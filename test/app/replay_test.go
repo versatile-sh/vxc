@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -211,6 +212,7 @@ func TestReplayHistorySelectedFraction(t *testing.T) {
 	if n == 0 {
 		t.Skip("VXTEST_REPLAY_HISTORY=<commits> not set")
 	}
+	records := os.Getenv("VXTEST_REPLAY_RECORDS")
 	for name, c := range corpora(t) {
 		t.Run(name, func(t *testing.T) {
 			dir := worktree(t, name)
@@ -220,13 +222,25 @@ func TestReplayHistorySelectedFraction(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			revs := strings.Fields(string(raw))
+			var cached []string
+			if records != "" {
+				slices.Reverse(revs)
+				cached = []string{"-cache", filepath.Join(records, name)}
+				checkout(t, dir, revs[0]+"^")
+				runAll(t, dir, cached, patterns(t, dir))
+			}
 			var def, docs []float64
 			allDef, allDocs := 0, 0
-			for _, rev := range strings.Fields(string(raw)) {
+			for _, rev := range revs {
 				checkout(t, dir, rev)
 				pats := patterns(t, dir)
-				p := plan(t, dir, append([]string{"-since", rev + "^"}, pats...)...)
-				d := plan(t, dir, append(append([]string{"-since", rev + "^"}, docsIgnore...), pats...)...)
+				args := append(append([]string{"-since", rev + "^"}, cached...), pats...)
+				if records != "" {
+					args = append(args, "--", "-short")
+				}
+				p := plan(t, dir, args...)
+				d := plan(t, dir, append(slices.Clone(docsIgnore), args...)...)
 				def = append(def, float64(len(p.Result.Selected))/float64(p.Result.Total))
 				docs = append(docs, float64(len(d.Result.Selected))/float64(d.Result.Total))
 				if p.Result.All {
@@ -235,10 +249,22 @@ func TestReplayHistorySelectedFraction(t *testing.T) {
 				if d.Result.All {
 					allDocs++
 				}
+				if records != "" {
+					runAll(t, dir, cached, pats)
+				}
 			}
 			checkout(t, dir, c.Head)
-			t.Logf("%s, %d first-parent commits: default %s, every package on %d; docs ignored %s, every package on %d", name, len(def), stats(def), allDef, stats(docs), allDocs)
+			t.Logf("%s, %d first-parent commits, records of the parent %v: default %s, every package on %d; docs ignored %s, every package on %d", name, len(def), records != "", stats(def), allDef, stats(docs), allDocs)
 		})
+	}
+}
+
+func runAll(t *testing.T, dir string, cached, pats []string) {
+	t.Helper()
+	var errOut bytes.Buffer
+	args := append(append(append([]string{"-all"}, cached...), pats...), "--", "-short")
+	if code := app.Test(t.Context(), dir, args, io.Discard, &errOut); code > 1 {
+		t.Fatalf("vxtest %v: exit %d\n%s", args, code, errOut.String())
 	}
 }
 

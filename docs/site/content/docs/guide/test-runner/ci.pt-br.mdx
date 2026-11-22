@@ -6,13 +6,14 @@ status: available
 
 {/* i18n-meta:5d801631378b */}
 
-{/* i18n-section:8462179c3d76 */}
+{/* i18n-section:be1c19189ffb */}
 
 ## O que o CI precisa
 
 - **Histórico.** A seleção precisa da base de merge do branch base e de `HEAD`. Um clone raso não tem, então o vxtest roda todos os pacotes com um aviso. Busque o histórico (`fetch-depth: 0`) ou pelo menos o branch base.
 - **A pasta de cache.** O cache de resultados e o livro de custos ficam em `vxc/test` dentro da pasta de cache do usuário (`--cache dir` ou `VXTEST_CACHE` muda o lugar). Restaure-a entre execuções, ou compartilhe com [`--remote`](/docs/guide/test-runner/result-cache#cache-remoto).
 - **Uma execução completa.** Rode `vxtest --all` na `main` ou de forma agendada: a seleção não enxerga o ambiente.
+- **Registros da `main`.** A execução de `vxtest --all` na `main` também grava, por pacote, os arquivos que seus testes leram. Um pull request que muda um arquivo que não é Go (docs, CI, scripts) então seleciona só os pacotes que o leram; um pacote sem registro próprio pode ler qualquer coisa e é selecionado. Compartilhe o cache entre a `main` e os pull requests (restaure-o, ou use `--remote`) e passe as mesmas flags de teste nos dois: os registros têm como chave o código e as flags. Nos últimos 20 commits do etcd, a fração de pacotes selecionados caiu de 0,47 (média; mediana 0,55) sem registros para 0,21 (mediana 0,15) com os registros do commit pai.
 
 {/* i18n-section:79e4d39890cc */}
 

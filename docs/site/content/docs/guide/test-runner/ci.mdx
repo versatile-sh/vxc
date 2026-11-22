@@ -9,6 +9,7 @@ status: available
 - **History.** The selection needs the merge base of the base branch and `HEAD`. A shallow clone has none, so vxtest runs every package with a warning. Fetch the history (`fetch-depth: 0`) or at least the base branch.
 - **The cache folder.** The result cache and the cost book live in `vxc/test` under the user cache directory (`--cache dir` or `VXTEST_CACHE` moves it). Restore it between runs, or share it with [`--remote`](/docs/guide/test-runner/result-cache#remote-cache).
 - **A full run.** Run `vxtest --all` on `main` or on a schedule: selection does not see the environment.
+- **Records from `main`.** The `vxtest --all` run on `main` also writes, per package, the files its tests read. A pull request that changes a non-Go file (docs, CI, scripts) then selects only the packages that read it; a package with no record of its own may read anything and is selected. Share the cache between `main` and pull requests (restore it, or `--remote`) and pass the same test flags on both: records are keyed by the code and the flags. On etcd's last 20 commits, the share of packages selected fell from 0.47 (mean; median 0.55) with no records to 0.21 (median 0.15) with the parent's records.
 
 ## GitHub Actions
 
