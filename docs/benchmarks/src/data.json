@@ -1124,6 +1124,12 @@
    "date": "2026-11-22",
    "title": "vxc_parser phase 1: declarations on a flat node store",
    "text": "vxc's own parser lives in a new module, `parser/`. It parses declarations, types, expressions and comments over the scanner's tokens into a node store of flat, pointer-free arrays that a worker reuses, keeps function bodies lazy by bracket matching, and converts to go/parser's go/ast tree on request. Node kinds, accessors, the visitor and the converter are generated from one schema. Through the converter it equals go/parser on every file of GOROOT/src (8,042 equal, 33 rejected by both, 12 whose first go/parser error lies inside a lazy body) and of the five corpora (21,195 files), every position compared as offset, line, column and file; 2.43 million fuzz inputs found no difference. Four cores, ten rounds paired with the shallow path: the store alone takes 0.51x the shallow path's time in process on prometheus and 0.41x on kubernetes, and 0.57x and 0.46x as separate processes; the store plus the go/ast converter, the same work as the shallow path, takes 0.70x and 0.88x in process and 0.79x and 0.75x as processes. Not wired into vxlint yet."
+  },
+  {
+   "date": "2026-11-22",
+   "title": "vxlint runs on vxc_parser",
+   "session": "vxc-parser-wire-2026-11-22",
+   "text": "vxlint's shallow path now parses with vxc_parser: bodies stay lazy, function literals included, and the converter hands the rules a go/ast tree with the file's real offsets, so the engine no longer rebuilds them; a file vxc_parser rejects or whose bodies a rule reads still gets go/parser's full tree, and -full-parse is unchanged. Findings are byte-identical to main's on the five corpora (JSON output, every rule and each rule alone). vxbench compare, 20 runs ABAB, four cores: CPU 0.93x on prometheus, 0.91x on hugo and 0.90x on kubernetes (all p < 0.01), no significant change on cobra and etcd; wall time and peak RSS show no significant difference on a machine shared with load 15 to 26."
   }
  ],
  "decisions": [
@@ -1177,7 +1183,7 @@
    "id": "parser",
    "name": "Go parser",
    "status": "inuse",
-   "text": "vxlint scans each file once with its own scanner, `parser/scan`, which matches go/scanner token for token, then hands go/parser the file with the function bodies no rule reads cut away (the shallow parse). vxc's own parser, `parser/syntax`, equals go/parser on std and the five corpora through its go/ast converter and is not wired in yet."
+   "text": "vxlint scans and parses each file once with vxc's own parser, `parser/syntax`, which matches go/parser through its go/ast converter and leaves the function bodies no rule reads unparsed (the shallow parse); a file whose bodies a rule reads goes to go/parser."
   },
   {
    "id": "typecheck",
@@ -1207,7 +1213,7 @@
  "roadmap": [
   {
    "title": "vxc_parser",
-   "status": "Phase 1 of 6 built",
+   "status": "Phase 1 of 6 built, in vxlint",
    "text": "vxc's own parser on a flat node store: declarations, comments and lazy bodies with a go/ast converter (phase 1), then the full grammar with go/parser's recovery and a version pass, vxlint's syntax rules on the store, profile-driven speed, the semantic layer and the formatter on it, and a ported type checker if its gate holds."
   },
   {
@@ -1427,8 +1433,8 @@
    "before": "Shallow path (scan, squeeze, go/parser on the squeezed text): prometheus 29.9 ms per pass in process (minimum 26.6), 49.0 ms as a process; kubernetes 871 ms in process, 879 ms as a process; 906 and 847 allocations per file; GC 2.8% and 1.3% of CPU; peak RSS 45.5 and 554 MiB. go/parser with bodies: 83.3 ms and 1,448 ms in process, 4,688 and 2,582 allocations per file.",
    "after": "Store: prometheus 15.8 ms in process (minimum 14.3), 28.6 ms as a process; kubernetes 326 ms and 372 ms; 2.0 and 0.6 allocations per file (buffer growth of a fresh parser); GC 1.5% and under 0.1%; peak RSS 37.5 and 349 MiB. Paired with the shallow path: 0.51x and 0.41x in process, 0.57x and 0.46x as processes, faster in 10 of 10 rounds each. Store plus go/ast converter: 20.5 ms and 731 ms in process, 0.70x and 0.88x (10 and 9 of 10 rounds), 0.79x and 0.75x as processes (10 of 10); 710 and 632 allocations per file. Against go/parser with bodies: the store 0.19x and 0.23x.",
    "method": "`vxbench probe parser` (separate processes, one warm pass then one timed pass) and `BenchmarkParse` in `bench/probe` (in process, benchstat), engines vxc (store, lazy bodies), vxc-goast (store plus converter), shallow (scan, squeeze, go/parser) and goparser (every body), GOMAXPROCS=4, cores 4-7 and 12-15, nice 19, measurement lock, MemoryMax 8G; 10 rounds, the four engines in turn, ratios paired by round. The machine was shared (load average 15 to 26), so spreads are wide and the paired ratios are the figures to read. In the first in-process kubernetes round the store ran right after go/parser and paid for its 1.5 GiB of garbage (median 1.26x, 3 of 10 faster); the benchmark now collects before timing and the second round is the one reported. Equality: `mise run parity-parser`, every field of the go/ast tree with every position as offset, line, column and file, with and without line directives.",
-   "status": "Measured, not wired",
-   "why": "Exact through the converter on std and the five corpora, faster than the shallow path both as a store and as a go/ast tree, and the store allocates almost nothing, so rules that read it directly skip go/ast's cost entirely. The converter alone matches the fork's 0.85x with the arena kept for later phases. Wiring vxlint onto it is phase 3 of the parser plan; phase 2 parses bodies and recovers from errors like go/parser."
+   "status": "Kept",
+   "why": "Exact through the converter on std and the five corpora, faster than the shallow path both as a store and as a go/ast tree, and the store allocates almost nothing, so rules that read it directly skip go/ast's cost entirely. The converter alone matches the fork's 0.85x with the arena kept for later phases. vxlint's shallow path runs on it since the wiring session: findings byte-identical to main on the five corpora, 7 to 10% less CPU on prometheus, hugo and kubernetes, wall time unchanged within the noise. Phase 2 parses bodies and recovers from errors like go/parser; phase 3 moves the rules onto the store."
   },
   {
    "name": "Roaring bitmap",

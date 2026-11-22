@@ -14,6 +14,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Changed
 
+- vxlint's shallow path runs on vxc_parser: the declarations come from `parser/syntax` with every function body lazy, function literals included, and reach the rules as go/ast through `parser/goast`, with the file's real offsets. A file vxc_parser rejects, or whose bodies a rule reads, still gets go/parser's full tree; `-full-parse` is unchanged. Findings are byte-identical; CPU is 7 to 10% lower on prometheus, hugo and kubernetes.
 - The scanner moved from `lint/golang/scan` to `parser/scan`, which also records each valid line directive; `lint/golang/scan` aliases it until its callers move.
 
 ### Fixed

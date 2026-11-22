@@ -56,11 +56,21 @@ func equivalent(t *testing.T, name string, src []byte) bool {
 
 func shell(fset *token.FileSet, f *ast.File) []string {
 	var out []string
+	bodies := map[*ast.BlockStmt]bool{}
+	ast.Inspect(f, func(m ast.Node) bool {
+		switch n := m.(type) {
+		case *ast.FuncDecl:
+			bodies[n.Body] = true
+		case *ast.FuncLit:
+			bodies[n.Body] = true
+		}
+		return true
+	})
 	ast.Inspect(f, func(m ast.Node) bool {
 		if m == nil {
 			return true
 		}
-		if b, ok := m.(*ast.BlockStmt); ok && b.Lbrace.IsValid() && isFuncBody(f, b) {
+		if b, ok := m.(*ast.BlockStmt); ok && b.Lbrace.IsValid() && bodies[b] {
 			out = append(out, fmt.Sprintf("body %s %s", at(fset, b.Lbrace), at(fset, b.Rbrace)))
 			return false
 		}
@@ -68,15 +78,6 @@ func shell(fset *token.FileSet, f *ast.File) []string {
 		return true
 	})
 	return out
-}
-
-func isFuncBody(f *ast.File, b *ast.BlockStmt) bool {
-	for _, d := range f.Decls {
-		if fn, ok := d.(*ast.FuncDecl); ok && fn.Body == b {
-			return true
-		}
-	}
-	return false
 }
 
 var unformatted = map[string]string{
@@ -117,13 +118,20 @@ func TestBodiesAreEmpty(t *testing.T) {
 	}
 }
 
-func TestFallsBackToTheFullParser(t *testing.T) {
-	cases := map[string]string{
+func TestLineDirectivesKeepTheirPositions(t *testing.T) {
+	for name, src := range map[string]string{
 		"line directive":  "package p\n\n//line x.go:10\nfunc F() {\n\tg()\n}\n",
 		"block directive": "package p\n\nfunc F() {\n\t/*line x.go:10*/ g()\n}\n",
-		"scanner error":   "package p\n\nfunc F() {\n\ts := \"a\n}\n",
-		"unbalanced":      "package p\n\nfunc F() {\n\tg()\n",
-		"extra closer":    "package p\n\n}\nfunc F() {}\n",
+	} {
+		t.Run(name, func(t *testing.T) { equivalent(t, "a.go", []byte(src)) })
+	}
+}
+
+func TestFallsBackToTheFullParser(t *testing.T) {
+	cases := map[string]string{
+		"scanner error": "package p\n\nfunc F() {\n\ts := \"a\n}\n",
+		"unbalanced":    "package p\n\nfunc F() {\n\tg()\n",
+		"extra closer":  "package p\n\n}\nfunc F() {}\n",
 	}
 	for name, src := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -193,7 +201,7 @@ func TestBodyDetection(t *testing.T) {
 		"package p\n": 0,
 		"package p\n\nfunc F() {}\nfunc G() {}\n":           2,
 		"package p\n\nfunc F()\n":                           0,
-		"package p\n\nvar f = func() {}\n":                  0,
+		"package p\n\nvar f = func() {}\n":                  1,
 		"package p\n\ntype F func()\n\nfunc G() {}\n":       1,
 		"package p\n\nfunc F() struct{} {\n}\n":             1,
 		"package p\n\nfunc F(a interface{ M() }) {\n}\n":    1,
