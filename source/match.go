@@ -80,7 +80,7 @@ func goodHeader(ctx *build.Context, src []byte) (bool, error) {
 	if goBuild != nil {
 		x, err := constraint.Parse(string(goBuild))
 		if err != nil {
-			return false, fmt.Errorf("parsing //go:build line: %v", err)
+			return false, fmt.Errorf("parsing //go:build line: %w", err)
 		}
 		return eval(x), nil
 	}

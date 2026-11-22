@@ -16,7 +16,10 @@ import (
 func TestLoadDecisionEqualsBuildMatchFile(t *testing.T) {
 	dirs := os.Getenv("GV_CONSTRAINT_DIRS")
 	if dirs == "" {
-		t.Fatal("set GV_CONSTRAINT_DIRS to a list of Go source trees separated by the path list separator; the parity tag runs only against real corpora")
+		dirs = os.Getenv("GV_PARITY_DIR")
+	}
+	if dirs == "" {
+		t.Fatal("set GV_CONSTRAINT_DIRS to a list of Go source trees separated by the path list separator, or GV_PARITY_DIR to one; the parity tag runs only against real corpora")
 	}
 	for _, dir := range filepath.SplitList(dirs) {
 		t.Run(filepath.Base(dir), func(t *testing.T) {

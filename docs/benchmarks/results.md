@@ -8,8 +8,10 @@ Rule `doccomment`, corpora at pinned commits, `vlint` v0.3.1 (go-lint a4a87c7), 
 
 | Corpus | Findings (both) | gvlint | vlint, warm build cache | vlint, empty build cache | Speedup warm | Speedup cold |
 |---|---|---|---|---|---|---|
-| prometheus 06170caae, 751 files | 15,381 | 0.152 s (0.134), 0.44 s CPU, 33 MB | 2.33 s (2.20), 6.6 s CPU, 871 MB | 219.7 s, 807 s CPU, 2,989 MB | 15x | about 1,450x |
+| prometheus 06170caae, 751 files | 15,381 | 0.152 s (0.134), 0.44 s CPU, 33 MB | 2.33 s (2.20), 6.6 s CPU, 871 MB | 219.7 s, 807 s CPU, 2,989 MB | 15x | about 1,500x |
 | cobra adbc881, 36 files | 576 | 0.010 s (0.009), 10 MB | 0.168 s (0.158), 43 MB | 7.24 s, 264 MB | 17x | about 720x |
+
+`vlint` is the linter Versatile runs today (go-lint v0.3.1); `vlint -doccomment` runs only the doccomment rule, the same rule gvlint runs here, so the findings match and the ratio compares equal work. The cold ratio compares cold with cold: gvlint cold 0.145 s against vlint cold 219.7 s.
 
 `vlint` loads every package with types even for a rule that only reads syntax; the cold column is the cost of compiling every dependency into an empty build cache, which is what a fresh CI runner pays.
 

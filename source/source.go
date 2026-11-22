@@ -46,7 +46,7 @@ func Load(path string) ([]byte, bool, error) {
 	}
 	ok, err := goodHeader(&defaultContext, src)
 	if err != nil {
-		return nil, false, fmt.Errorf("%s: %v", name, err)
+		return nil, false, fmt.Errorf("%s: %w", name, err)
 	}
 	return src, ok, nil
 }

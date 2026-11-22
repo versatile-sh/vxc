@@ -75,7 +75,7 @@ The same rule with the same findings, at four cores:
 | Peak memory | 33 MB | 871 MB | 2,989 MB |
 | Findings | 15,381 | 15,381 | 15,381 |
 
-That is 15x faster warm and about 1,450x cold. Method, every table and the caveats: [docs/benchmarks/results.md](docs/benchmarks/results.md). Open [docs/benchmarks/index.html](docs/benchmarks/index.html) in a browser for the sortable tables.
+`vlint` is the linter Versatile runs today (go-lint v0.3.1); `vlint -doccomment` runs only the doccomment rule, the same rule gvlint runs here, so the findings match and the ratio compares equal work. That is 15x faster warm and about 1,500x cold. Method, every table and the caveats: [docs/benchmarks/results.md](docs/benchmarks/results.md). Open [docs/benchmarks/index.html](docs/benchmarks/index.html) in a browser for the sortable tables.
 
 <a id="quick-start"></a>
 

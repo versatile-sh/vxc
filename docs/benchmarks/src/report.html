@@ -253,7 +253,7 @@ svg .strong { font-weight: 600; }
       </div>
     </div>
     <h3>The same rule, the same findings</h3>
-    <p class="prose">The doccomment rule, checked against <code>vlint -doccomment</code> on two real modules. Both tools report the same findings; the parity test proves it. vlint loads every package with types even for a rule that reads only syntax, and cold is the cost of compiling every dependency into an empty build cache, which a fresh CI runner pays.</p>
+    <p class="prose"><code>vlint</code> is the linter Versatile runs today (go-lint v0.3.1); <code>vlint -doccomment</code> runs only the doccomment rule, the same rule gvlint runs here, so the findings match and the ratio compares equal work. It is checked on two real modules. Both tools report the same findings; the parity test proves it. vlint loads every package with types even for a rule that reads only syntax, and cold is the cost of compiling every dependency into an empty build cache, which a fresh CI runner pays.</p>
     <div class="tablewrap"><table class="wide" id="headline"></table></div>
     <p class="links"><a href="#results">All results, filters and the cold and warm view</a><a href="#hood">Why it is fast</a></p>
     <h3>What ships today</h3>
