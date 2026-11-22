@@ -1,0 +1,198 @@
+// Package service runs syntax rules over many files in parallel and returns findings in a fixed order.
+package service
+
+import (
+	"fmt"
+	"go/parser"
+	"go/token"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"sync"
+	"sync/atomic"
+
+	"github.com/versatile-sh/go-versatile-lint/port"
+)
+
+// Schedule is how files are spread over the workers; every schedule yields the same findings.
+type Schedule int
+
+const (
+	// Pool feeds files to a fixed set of workers through one channel; the default and the measured best.
+	Pool Schedule = iota
+	// PackageBatch sends one directory at a time to the pool.
+	PackageBatch
+	// StaticShards gives worker i every file whose index is i modulo the worker count.
+	StaticShards
+	// GoroutinePerFile starts one goroutine per file behind a semaphore of the worker count.
+	GoroutinePerFile
+)
+
+// Loader reads one file, returning false when it is excluded from the build.
+type Loader func(path string) ([]byte, bool, error)
+
+// Options selects the rules, the loader, the worker count and the schedule of one run.
+type Options struct {
+	Rules    []port.SyntaxRule
+	Load     Loader
+	Workers  int
+	Schedule Schedule
+}
+
+// Result is the sorted findings of a run with the counts that explain them.
+type Result struct {
+	Findings []port.Finding
+	Files    int
+	Excluded int
+	Bytes    int64
+	Errors   []error
+}
+
+type run struct {
+	opts     Options
+	mu       sync.Mutex
+	res      Result
+	excluded atomic.Int64
+	bytes    atomic.Int64
+}
+
+// Lint parses every file once, runs every rule on it, and returns the findings sorted by position.
+func Lint(files []string, opts Options) Result {
+	if opts.Workers < 1 {
+		opts.Workers = runtime.GOMAXPROCS(0)
+	}
+	r := &run{opts: opts}
+	r.res.Files = len(files)
+	switch opts.Schedule {
+	case PackageBatch:
+		r.batches(files)
+	case StaticShards:
+		r.shards(files)
+	case GoroutinePerFile:
+		r.perFile(files)
+	default:
+		r.pool(files)
+	}
+	r.res.Excluded = int(r.excluded.Load())
+	r.res.Bytes = r.bytes.Load()
+	port.SortFindings(r.res.Findings)
+	return r.res
+}
+
+func (r *run) pool(files []string) {
+	ch := make(chan string, 1024)
+	r.workers(func(fset *token.FileSet) {
+		for p := range ch {
+			r.file(fset, p)
+		}
+	})(func() {
+		for _, f := range files {
+			ch <- f
+		}
+		close(ch)
+	})
+}
+
+func (r *run) batches(files []string) {
+	var order []string
+	dirs := map[string][]string{}
+	for _, p := range files {
+		d := filepath.Dir(p)
+		if _, ok := dirs[d]; !ok {
+			order = append(order, d)
+		}
+		dirs[d] = append(dirs[d], p)
+	}
+	ch := make(chan []string, len(order))
+	r.workers(func(fset *token.FileSet) {
+		for b := range ch {
+			for _, p := range b {
+				r.file(fset, p)
+			}
+		}
+	})(func() {
+		for _, d := range order {
+			ch <- dirs[d]
+		}
+		close(ch)
+	})
+}
+
+func (r *run) shards(files []string) {
+	var next atomic.Int64
+	n := r.opts.Workers
+	r.workers(func(fset *token.FileSet) {
+		w := int(next.Add(1) - 1)
+		for i := w; i < len(files); i += n {
+			r.file(fset, files[i])
+		}
+	})(func() {})
+}
+
+func (r *run) perFile(files []string) {
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, r.opts.Workers)
+	for _, p := range files {
+		wg.Add(1)
+		sem <- struct{}{}
+		go func() {
+			defer wg.Done()
+			r.file(token.NewFileSet(), p)
+			<-sem
+		}()
+	}
+	wg.Wait()
+}
+
+func (r *run) workers(body func(*token.FileSet)) func(feed func()) {
+	return func(feed func()) {
+		var wg sync.WaitGroup
+		for range r.opts.Workers {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				body(token.NewFileSet())
+			}()
+		}
+		feed()
+		wg.Wait()
+	}
+}
+
+func (r *run) file(fset *token.FileSet, path string) {
+	src, ok, err := r.opts.Load(path)
+	if err != nil {
+		r.fail(fmt.Errorf("%s: %w", path, err))
+		return
+	}
+	if !ok {
+		r.excluded.Add(1)
+		return
+	}
+	r.bytes.Add(int64(len(src)))
+	f, err := parser.ParseFile(fset, path, src, parser.ParseComments|parser.SkipObjectResolution)
+	if err != nil {
+		r.fail(err)
+		return
+	}
+	in := port.File{AST: f, Test: strings.HasSuffix(path, "_test.go")}
+	var local []port.Finding
+	for _, rule := range r.opts.Rules {
+		name := rule.Name()
+		rule.Check(in, func(pos token.Pos, format string, args ...any) {
+			local = append(local, port.Finding{Pos: fset.Position(pos), Rule: name, Message: fmt.Sprintf(format, args...)})
+		})
+	}
+	if len(local) == 0 {
+		return
+	}
+	r.mu.Lock()
+	r.res.Findings = append(r.res.Findings, local...)
+	r.mu.Unlock()
+}
+
+func (r *run) fail(err error) {
+	r.mu.Lock()
+	r.res.Errors = append(r.res.Errors, err)
+	r.mu.Unlock()
+}

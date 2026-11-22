@@ -1,0 +1,119 @@
+package service_test
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/versatile-sh/go-versatile-lint/core/doccomment"
+	"github.com/versatile-sh/go-versatile-lint/port"
+	"github.com/versatile-sh/go-versatile-lint/service"
+	"github.com/versatile-sh/go-versatile-lint/source"
+)
+
+func corpus(tb testing.TB, packages, filesPer int) []string {
+	tb.Helper()
+	root := tb.TempDir()
+	var paths []string
+	for p := range packages {
+		dir := filepath.Join(root, fmt.Sprintf("p%03d", p))
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			tb.Fatal(err)
+		}
+		for f := range filesPer {
+			var b strings.Builder
+			fmt.Fprintf(&b, "package p%03d\n\n", p)
+			for i := range 20 {
+				switch i % 4 {
+				case 0:
+					fmt.Fprintf(&b, "// F%d_%d is documented.\nfunc F%d_%d() {}\n\n", f, i, f, i)
+				case 1:
+					fmt.Fprintf(&b, "func G%d_%d() {}\n\n", f, i)
+				case 2:
+					fmt.Fprintf(&b, "func h%d_%d() int {\n\t// inline\n\treturn %d\n}\n\n", f, i, i)
+				default:
+					fmt.Fprintf(&b, "// T%d_%d is long.\n// Two.\n// Three.\ntype T%d_%d struct{ X int // x\n}\n\n", f, i, f, i)
+				}
+			}
+			path := filepath.Join(dir, fmt.Sprintf("f%02d.go", f))
+			if err := os.WriteFile(path, []byte(b.String()), 0o644); err != nil {
+				tb.Fatal(err)
+			}
+			paths = append(paths, path)
+		}
+	}
+	return paths
+}
+
+func run(files []string, workers int, s service.Schedule) service.Result {
+	return service.Lint(files, service.Options{Rules: []port.SyntaxRule{doccomment.Rule{}}, Load: source.Load, Workers: workers, Schedule: s})
+}
+
+func TestEveryScheduleAndWorkerCountGivesTheSameFindings(t *testing.T) {
+	files := corpus(t, 12, 7)
+	base := run(files, 1, service.Pool)
+	if len(base.Findings) != 12*7*20 {
+		t.Fatalf("baseline found %d, want %d", len(base.Findings), 12*7*20)
+	}
+	for _, s := range []service.Schedule{service.Pool, service.PackageBatch, service.StaticShards, service.GoroutinePerFile} {
+		for _, w := range []int{1, 2, 3, 8, 64} {
+			got := run(files, w, s)
+			if !slices.Equal(got.Findings, base.Findings) {
+				t.Fatalf("schedule %d with %d workers differs from the baseline", s, w)
+			}
+		}
+	}
+}
+
+func TestFindingsAreSortedByPosition(t *testing.T) {
+	res := run(corpus(t, 3, 3), 4, service.Pool)
+	if !slices.IsSortedFunc(res.Findings, func(a, b port.Finding) int {
+		return strings.Compare(fmt.Sprintf("%s\x00%09d\x00%09d", a.Pos.Filename, a.Pos.Line, a.Pos.Column), fmt.Sprintf("%s\x00%09d\x00%09d", b.Pos.Filename, b.Pos.Line, b.Pos.Column))
+	}) {
+		t.Fatal("findings are not sorted by file, line and column")
+	}
+}
+
+func TestLoadErrorsParseErrorsAndExclusionsAreCounted(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, body string) string {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	files := []string{
+		write("ok.go", "package p\n"),
+		write("broken.go", "package p\nfunc {\n"),
+		write("skip.go", "//go:build ignore\n\npackage p\n"),
+		filepath.Join(dir, "missing.go"),
+	}
+	res := run(files, 2, service.Pool)
+	if res.Files != 4 || res.Excluded != 1 || len(res.Errors) != 2 {
+		t.Fatalf("files=%d excluded=%d errors=%v", res.Files, res.Excluded, res.Errors)
+	}
+}
+
+func TestZeroWorkersFallsBackToGOMAXPROCS(t *testing.T) {
+	if res := run(corpus(t, 1, 2), 0, service.Pool); len(res.Findings) != 2*20 {
+		t.Fatalf("found %d, want %d", len(res.Findings), 2*20)
+	}
+}
+
+func BenchmarkLint(b *testing.B) {
+	files := corpus(b, 40, 10)
+	for _, s := range []struct {
+		name string
+		s    service.Schedule
+	}{{"pool", service.Pool}, {"batch", service.PackageBatch}, {"shards", service.StaticShards}, {"perfile", service.GoroutinePerFile}} {
+		b.Run(s.name, func(b *testing.B) {
+			for b.Loop() {
+				run(files, 4, s.s)
+			}
+		})
+	}
+}
