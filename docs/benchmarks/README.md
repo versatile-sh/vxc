@@ -12,19 +12,6 @@
 | `src/build-report.mjs` | Inlines the fonts, `data.json` and `i18n.json` into the template and writes `index.html` |
 | `index.html` | The result: one self-contained file, opened from disk, no network |
 
-## The tactics table
-
-`data.json` holds `tactics`, a list shown in the Under the hood tab under Optimization tactics. Every optimization tried, kept, reverted or still a candidate, gets one entry:
-
-| Field | Content |
-|---|---|
-| `name`, `hypothesis` | What was tried and why it should help |
-| `before`, `after` | The numbers, with the unit and the spread |
-| `method` | How they were measured |
-| `status`, `why` | `Kept`, `Reverted`, `Measured` or `Candidate`, and the reason |
-
-`i18n.json` carries the pt-BR text of each entry at the same index under `messages.pt-BR.data.tactics`, and the column headings under `hood.tcol`. Add a `log` entry of the day for the same work.
-
 ## Rebuild
 
 ```sh

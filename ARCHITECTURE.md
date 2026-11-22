@@ -49,8 +49,7 @@ port.SortFindings         file, line, column, rule, message
 |---|---|
 | `phases` | `packages.Load` with names and imports only, with types for the root packages, and with types for every package from source |
 | `schedules` | The doc-comment run under each schedule |
-| `parse` | Walk, load and parse with no rule, the parser's own cost, with the garbage collector's CPU share |
-| `scan` | Tokenize every `.go` file (vendor and testdata included) with `internal/scan` or `go/scanner`: MB/s, tokens/s, ns/token, allocations and GC share |
+| `parse` | Walk, load and parse with no rule, the parser's own cost |
 | `daemon` | One full load, then re-parse and re-type-check of single packages against the resident dependencies, with one typed rule; latency p50, p90 and max |
 
 `rust/treesitter-probe` is a separate Cargo crate that walks the same file set and parses it with tree-sitter-go, for a parser comparison against `gvbench probe parse`.
@@ -68,11 +67,8 @@ Dependencies point inward.
 | `source/` | Adapter: file walk and build-constraint load | standard library |
 | `probe/` | Adapter: `packages.Load` phases and the daemon recheck | `port`, `golang.org/x/tools/go/packages` |
 | `measure/` | Adapter: child wall, CPU and peak RSS from `wait4`; suite files | `port` |
-| `stats/` | Pure statistics for `gvbench compare` and `gvbench mutate`: bootstrap ratio interval, Mann-Whitney, Wilson, McNemar | standard library only |
-| `mutate/` | Pure mutators, one strategy per rule: where a known violation can be injected and which line a tool must report | standard library only |
 | `app/` | Composition root: flags, wiring, the real clock | everything |
 | `cmd/gvlint/`, `cmd/gvbench/` | Thin mains, one per binary | `app` |
-| `internal/scan/` | A Go scanner that writes a flat token stream into reused buffers; proven against `go/scanner` by the `parity` tag and a fuzz test. Not wired into `gvlint` yet | standard library |
 | `internal/paritytest/` | Differential test against `vlint`, behind the `parity` build tag | everything |
 | `rust/treesitter-probe/` | Cargo crate for the parser comparison | tree-sitter, rayon |
 
