@@ -8,6 +8,7 @@ import (
 	"runtime/debug"
 
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/migrate"
 )
 
 func main() {
@@ -15,7 +16,7 @@ func main() {
 	err := app.Lint(os.Args[1:], os.Stdout, os.Stderr)
 	switch {
 	case err == nil:
-	case errors.Is(err, app.ErrFindings):
+	case errors.Is(err, app.ErrFindings), errors.Is(err, migrate.ErrNothing):
 		os.Exit(1)
 	default:
 		fmt.Fprintln(os.Stderr, err)

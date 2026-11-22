@@ -15,6 +15,7 @@ import (
 	"github.com/versatile-sh/vxc/kit/output"
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/golang"
+	"github.com/versatile-sh/vxc/lint/migrate"
 	"github.com/versatile-sh/vxc/lint/rules"
 	"github.com/versatile-sh/vxc/lint/service"
 )
@@ -22,8 +23,11 @@ import (
 // ErrFindings is returned when a lint run reports at least one error-severity finding, so main exits with status 1.
 var ErrFindings = errors.New("findings reported")
 
-// Lint runs vxlint with the given arguments; out receives findings, errOut receives diagnostics.
+// Lint runs vxlint, or vxlint migrate when the first argument says so, with the given arguments; out receives findings, errOut receives diagnostics.
 func Lint(args []string, out, errOut io.Writer) error {
+	if len(args) > 0 && args[0] == "migrate" {
+		return migrate.Run(args[1:], out, errOut)
+	}
 	fs := flag.NewFlagSet("vxlint", flag.ContinueOnError)
 	fs.SetOutput(errOut)
 	workers := fs.Int("workers", runtime.GOMAXPROCS(0), "parallel workers")
