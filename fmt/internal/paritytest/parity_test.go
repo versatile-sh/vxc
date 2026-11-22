@@ -39,8 +39,6 @@ var profiles = []profile{
 	{"goimports", "goimports"},
 	{"gci", "gci"},
 	{"all", "gofmt, gofumpt, goimports, gci"},
-	{"golines", "golines"},
-	{"all-golines", "gofmt, gofumpt, goimports, gci, golines"},
 }
 
 type row struct {
@@ -236,9 +234,6 @@ func reference(t *testing.T, tools, dir string, files []string, enable string) {
 	}
 	if on("gci") {
 		batch(t, dir, files, tool("gci"), "write")
-	}
-	if on("golines") {
-		batch(t, dir, files, tool("golines"), "-w", "--no-ignore-generated", "--base-formatter=gofmt")
 	}
 }
 

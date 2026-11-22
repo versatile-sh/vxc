@@ -66,7 +66,6 @@ exclude:
 | `settings` | Shared settings that rules read; see Settings |
 | `exclude` | Globs of files that are not linted at all |
 | `full-parse` | `true` parses every file in full with `go/parser`, as `-full-parse` does; the default skips function bodies that no rule reads, which is faster but does not report a syntax error inside such a body |
-| `cache` | `false` runs without the result cache, as `-no-cache` does; the default reuses the findings of files that did not change, see Result cache |
 | `typed` | A list of typed analyzers to run with the syntax rules, or `[all]`; see [Typed analyzers](#typed-analyzers). `-typed` beats it |
 
 Unknown keys, unknown rule ids, unknown categories, unknown settings, an `extends` entry that is missing or loops, a level other than `off`, `warn` or `error`, an invalid glob, an invalid regular expression and an override without `files` are errors. Each is printed as `path:line: message`, and the run exits 2. `path` is the `-config` value as given, or the absolute path of the file that the search found.
@@ -107,7 +106,6 @@ rules: {no-init: error}
 | `overrides` | The lists are joined in order, so the child's overrides are checked last and win |
 | `exclude` | The lists are joined |
 | `full-parse` | The last file that sets it wins |
-| `cache` | The last file that sets it wins |
 | `settings` | Key by key |
 
 Globs of every file are relative to the folder of the config that `vxlint` loaded, not to the folder of the extended file. A missing file, an absolute path, an unknown preset and a cycle are errors reported at the `extends` line, as in `.vxlint.yml:2: extends "./base.yml": file not found`.
@@ -237,29 +235,6 @@ A trailing explanation is allowed: `//nolint:forbidigo // reason`. The names are
 
 `rules: {nolint-unused: warn}` reports a `//nolint:rule` that silences nothing for a rule that ran on the file, like `nolintlint`. It is off by default. A bare `//nolint` or `//nolint:all` is never reported, because vxlint cannot see the findings of the other linters it silences.
 
-## Result cache
-
-`vxlint` keeps the findings of every file it lints in `lint/` of the vxc cache: `vxc` under the user cache directory (`$XDG_CACHE_HOME`, else `~/.cache` on Linux; `~/Library/Caches` on macOS), or the folder `-cache-dir` names. The typed analyzers keep theirs in `typed/` of the same folder. A later run over a file whose findings cannot have changed replays them instead of parsing, so a run where nothing changed costs the folder walk and one `stat` per file. The output is byte-identical with and without the cache.
-
-A file's entry is keyed by:
-
-- the hash of its bytes (XXH3, 128 bits) and its path;
-- the `vxlint` binary (the hash of the executable, so a rebuild or an upgrade invalidates every entry);
-- the effective configuration for that file: the level of each running rule and of `nolint-unused` after categories, extends and overrides, and the rule options after the overrides that match it;
-- the rules that run, the shared settings, the folder of the config file, the module root and path, the build context (GOOS, GOARCH, cgo, the build tags and the toolchain's release tags), `-full-parse` and the working directory.
-
-So editing one file lints that file again; an override for one glob lints only the files it matches; a new `vxlint`, a new `-tags` or `-rules`, or a top-level option lints every file. The `//nolint` processing is part of the entry. A package-scoped finding (the `layout` folder finding) is cached with the file that reported it and kept once per package after the run, so adding or removing a file of the package moves it as an uncached run would.
-
-To avoid reading unchanged files, an index per linted folder records each file's size, modification and change times and inode next to its hash. The hash is taken from the index only when all four match and the file had not changed in the two seconds before the index was written; otherwise the file is read and hashed, and the hash decides. A `touch` without a change is a hit; an edit that keeps the size and restores the modification time is seen through the change time.
-
-- `-no-cache` or `cache: false` in `.vxlint.yml` reads and writes nothing, for the syntax rules and the typed analyzers.
-- `vxlint cache stats [-cache-dir dir] [-format text|json]` prints the folder and, for `lint` and `typed`, the number of entries, indexes and bytes; `vxlint cache clean` removes both folders. To lint a folder named `cache`, write `vxlint ./cache`.
-- The store holds at most 1 GiB; past it, the least recently used files are removed down to three quarters, at most once an hour.
-- Every file is written to a temporary name and renamed, so concurrent runs share the store. A corrupt or truncated entry or index is ignored and written again. A cache folder that cannot be created or written runs without the cache, with a warning on stderr.
-- Files with findings are also stored by key, where a run over another folder or with other settings finds them; files without findings live only in the index of the folder.
-
-The summary line on stderr ends with `cached=N`, the files whose findings were replayed.
-
 ## Typed analyzers
 
 `-typed a,b` (or `typed: [a, b]`) runs `go/analysis` analyzers on packages type-checked by the Tier T engine, next to the syntax rules. A name is an analyzer or a group: `govet` (the first six below), `staticcheck` (every SA check) and `versatile` (the last two). `-typed all` runs every one, `-typed none` none; `-rules none` with `-typed` runs only the typed analyzers.
@@ -286,7 +261,7 @@ Test files are analysed, as these tools do by default; positions follow `//line`
 
 ### Cache
 
-Results are kept in `typed/` of the vxc cache (`vxc` under the user cache directory: `$XDG_CACHE_HOME` or `~/.cache` on Linux, `~/Library/Caches` on macOS, `%LocalAppData%` on Windows; or the folder `-cache-dir` names). `-no-cache` and `cache: false` neither read nor write it. Entries are keyed by the content of the files, the Go version, `GOOS`, `GOARCH`, `CGO_ENABLED`, `GOFLAGS`, the build tags, the analyzers and the vxlint build, never by modification times, so a stale entry cannot be read; any of them changing is a miss. Nothing is evicted yet: delete the folder to reclaim the space (about 90 MB for prometheus with the six `govet` analyzers).
+Results are kept in `vxc/typed` under the user cache directory (`$XDG_CACHE_HOME` or `~/.cache` on Linux, `~/Library/Caches` on macOS, `%LocalAppData%` on Windows), or in `-cache-dir`. `-no-cache` neither reads nor writes it. Entries are keyed by the content of the files, the Go version, `GOOS`, `GOARCH`, `CGO_ENABLED`, `GOFLAGS`, the build tags, the analyzers and the vxlint build, never by modification times, so a stale entry cannot be read; any of them changing is a miss. Nothing is evicted yet: delete the folder to reclaim the space (about 90 MB for prometheus with the six `govet` analyzers).
 
 `-daemon` runs the typed analyzers in a background `vxlint daemon` that keeps the cache in memory between runs: the first `-daemon` run starts it, it stops after 15 minutes without a request, and `vxlint daemon -stop` stops it. The findings are the same as without `-daemon`; when no daemon can start, the run continues in the process with a warning.
 

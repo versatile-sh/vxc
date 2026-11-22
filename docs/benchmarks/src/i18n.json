@@ -82,26 +82,6 @@
       "checklist": "{done} de {n} funcionalidades da lista feitas; parciais: {partial}",
       "peersLabel": "Base dos pares",
       "fmtPeers": "{n} configurações de formatador medidas em {m} corpora"
-     },
-     "verdictsTitle": "Veredito por par",
-     "verdictsText": "Cada ferramenta do vxc contra cada par que faz o mesmo trabalho: mesmo resultado comprovado, depois as razões do par sobre o vxc (tempo quente e frio, CPU, memória) como faixa entre os corpora medidos, e a meta. Linhas `pending` e `partial` não têm razão. Gerado por `verdicts.mjs`.",
-     "verdictBlocker": "bloqueia release",
-     "verdictUnmeasured": "sem medição",
-     "verdictMet": "atingida",
-     "verdictGap": "não atingida, faltam {x}",
-     "verdictRoadmap": "roadmap, não é meta da v1",
-     "verdictSame": "sim, {n} corpora",
-     "vcol": {
-      "tool": "Ferramenta",
-      "peer": "Par",
-      "same": "Mesmo resultado",
-      "warm": "Quente",
-      "cold": "Frio",
-      "cpu": "CPU",
-      "ram": "Memória",
-      "cost": "Custo por 1.000 PRs",
-      "target": "Meta",
-      "status": "Status"
      }
     },
     "results": {
@@ -561,7 +541,7 @@
    },
    "data": {
     "pitch": "Ferramentas Go de alta performance: lint, formatação e testes em milissegundos.",
-    "machine": "AMD Ryzen 7 5700X (8 núcleos, 16 threads), 48 GB de RAM instalados (MemTotal cerca de 46 GiB após a memória reservada), Linux; 4 núcleos físicos (taskset 0-3), nice 19; um aquecimento e depois cinco execuções (duas no kubernetes); mediana",
+    "machine": "AMD Ryzen 7 5700X (8 núcleos, 16 threads), 48 GB RAM, Linux; 4 núcleos físicos (taskset 0-3), nice 19; um aquecimento e depois cinco execuções (duas no kubernetes); mediana",
     "tiers": {
      "equal": "Mesma regra, mesmos achados",
      "tool": "Linter isolado",
@@ -962,10 +942,6 @@
      {
       "title": "kit/load, o loader de pacotes próprio do vxc",
       "text": "O kit/load lista o que go list -e -deps -test -json lista sem o comando go: go.mod, go.work, replace, vendor/modules.txt e o cache de módulos, o grafo de módulos podado do cmd/go, go/build para os arquivos, padrões de embed resolvidos como o cmd/go faz, as variantes de teste e as dependências recompiladas para elas. Nos cinco corpora, para o build padrão, GOOS=windows e um conjunto de tags próprio, ele bateu com o go list em todos os pacotes e campos comparados: 0 diferenças em 15 comparações. Com o cache de diretórios do GOROOT e do cache de módulos ele roda 1,7x (etcd) a 6,4x (kubernetes) mais rápido que o go list com o cache de build quente, 1,2x a 5,2x com os dois caches vazios, e usa 1,8x a 5,5x menos memória (vxbench compare, 20 execuções, quatro núcleos)."
-     },
-     {
-      "title": "Casos de uso de mercado e o modelo econômico",
-      "text": "Cinco casos de uso em que empresas pagam pelo lint, em scripts de bench/usecases/: o ciclo interno (um PR real de 1 e de 10 arquivos editado de novo antes de cada execução no kubernetes), o CI de pull request reexecutando PRs mesclados de prometheus e kubernetes num runner novo e com caches restaurados, a execução completa do monorepo, a noturna e a fila de merge. Os preços vêm das páginas de preço do GitHub Actions e da Azure, e o coeficiente de energia do Cloud Carbon Footprint, lidos em 2026-11-22. Primeiro resultado: o ciclo interno de 1 arquivo no kubernetes, 0,955 s do golangci-lint contra 0,031 s do vxlint, 30,6x (IC 95% de 28,1 a 32,8). As demais linhas estão na fila do lock de medição."
      },
      {
       "title": "vxc_parser fase 1: declarações num armazém de nós plano",
@@ -2132,72 +2108,6 @@
       "As execuções frias limpam os caches do Go e do golangci-lint, mas não o cache de páginas do sistema, que exige root."
      ]
     },
-    "usecases": {
-     "scope": "Só a etapa de lint, mesmo trabalho: vxlint no-init, forbid-call e deny-import contra o golangci-lint só com gochecknoinits, forbidigo e depguard, com os mesmos achados verificados antes de toda razão. Checkout, download de módulos, build e testes ficam fora de todo número."
-    },
-    "cases": [
-     {
-      "name": "Caso 5 · CI a frio",
-      "description": "Cada par dos casos 1 e 2 em um runner de CI novo: clone novo e caches de build e do linter vazios antes de cada execução das duas ferramentas; o cache de módulos fica quente. Os pares com tipos compilam todas as dependências antes de verificar qualquer coisa.",
-      "peers": [
-       {
-        "config": "as configurações dos casos 1 e 2"
-       },
-       {
-        "config": "como no caso 1"
-       },
-       {
-        "config": "como no caso 2"
-       }
-      ],
-      "dropped": [],
-      "parity": "a paridade dos casos 1 e 2"
-     },
-     {
-      "name": "Caso 1 · funções init, chamadas proibidas, imports negados",
-      "description": "Nenhuma função `init`, nenhum `fmt.Print*` ou `context.Background`/`TODO` fora dos pontos de entrada e dos testes, nenhum import de mock ou de uma segunda biblioteca de log. O golangci-lint verifica os tipos de cada pacote para responder; o vxlint lê só a sintaxe.",
-      "peers": [
-       {
-        "config": "só gochecknoinits, forbidigo (analyze-types: true) e depguard, com as configurações e exclusões compartilhadas (bench/suites/go/cases/golangci-equal.yml)"
-       },
-       {
-        "config": "CLI avulsa, -tests=false -analyze_types, os dois padrões compartilhados; pareada com vxlint -rules forbid-call sem pastas ou arquivos excluídos (forbid-noexcl.vxlint.yml)"
-       }
-      ],
-      "dropped": [
-       {
-        "reason": "sem paridade: percorre todo arquivo .go sob o caminho, atravessando módulos aninhados, restrições de build e arquivos gerados, sem opção para parar (etcd: 68 contra 14)"
-       },
-       {
-        "reason": "não existe programa avulso: a v2 é uma biblioteca executada pelo golangci-lint"
-       }
-      ]
-     },
-     {
-      "name": "Caso 2 · comentários de documentação",
-      "description": "Uma função, método ou tipo exportado sem comentário de documentação. O doc-comment do vxlint verifica mais (tamanho, comentários em símbolos não exportados, comentários inline); os achados são comparados no subconjunto que as duas ferramentas verificam, definido por propriedades da declaração.",
-      "peers": [
-       {
-        "config": "regra exported com disableChecksOnConstants, disableChecksOnVariables, disableStutteringCheck; vendor e módulos aninhados excluídos (bench/suites/go/cases/revive-exported.toml)"
-       },
-       {
-        "config": "só revive, regra exported com os mesmos argumentos (golangci-revive.yml)"
-       }
-      ],
-      "dropped": [
-       {
-        "reason": "sem paridade: comentários de pacote e a forma de comentários de documentação existentes, nunca um comentário ausente em um símbolo"
-       },
-       {
-        "reason": "sem paridade: as mesmas verificações do staticcheck"
-       },
-       {
-        "reason": "sem paridade: o vxlint não exige comentário de pacote"
-       }
-      ],
-      "subset": "comentário de documentação ausente em função, método ou tipo exportado, em arquivos não gerados de um pacote que não é main, exceto métodos chamados Error, Read, ServeHTTP, String, Write, Unwrap, Len, Less, Swap e símbolos cujo comentário começa com Deprecated:"
-     }
-    ],
     "conformance": {
      "summary": "Cada linha roda todos os cenários da ferramenta no vxc e no par e compara achados, bytes formatados, pacotes ou testes que falham, e a classe de saída. Uma diferença falha, a menos que o DIVERGENCES.md a liste.",
      "notPeers": [
@@ -2300,26 +2210,6 @@
       "checklist": "{done} of {n} checklist features done; partial: {partial}",
       "peersLabel": "Peer baseline",
       "fmtPeers": "{n} formatter setups measured on {m} corpora"
-     },
-     "verdictsTitle": "Verdict per pair",
-     "verdictsText": "Each vxc tool against each peer doing the same work: the same result proven, then the peer-over-vxc ratios (warm and cold time, CPU, memory) as the range over the measured corpora, and the target. `pending` and `partial` rows carry no ratio. Generated by `verdicts.mjs`.",
-     "verdictBlocker": "release blocker",
-     "verdictUnmeasured": "unmeasured",
-     "verdictMet": "met",
-     "verdictGap": "not met, gap {x}",
-     "verdictRoadmap": "roadmap, not a v1 target",
-     "verdictSame": "yes, {n} corpora",
-     "vcol": {
-      "tool": "Tool",
-      "peer": "Peer",
-      "same": "Same result",
-      "warm": "Warm",
-      "cold": "Cold",
-      "cpu": "CPU",
-      "ram": "Memory",
-      "cost": "Cost per 1,000 PRs",
-      "target": "Target",
-      "status": "Status"
      }
     },
     "results": {

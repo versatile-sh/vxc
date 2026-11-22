@@ -96,7 +96,7 @@ func Migrate(path string) (*Result, error) {
 	} else {
 		settings = f.LintersSettings
 		for _, name := range f.Linters.Enable {
-			if slices.Contains(config.Order, name) || name == "swaggo" {
+			if slices.Contains(config.Order, name) || name == "golines" || name == "swaggo" {
 				r.enable(cfg, name)
 			}
 		}
@@ -238,8 +238,6 @@ func (r *Result) settings(cfg *config.Config, s map[string]any, goVersion string
 			err = remarshal(v, &cfg.Settings.GoImports)
 		case config.Gci:
 			err = remarshal(v, &cfg.Settings.Gci)
-		case config.Golines:
-			err = remarshal(v, &cfg.Settings.Golines)
 		}
 		if err != nil {
 			r.note("partial", "settings."+name, err.Error())

@@ -12,7 +12,7 @@ usage: vxlint [flags] [dir]
 
 | Flag | Argument | What it does |
 |---|---|---|
-| `-cache-dir` | `string` | directory of the vxc cache, results in lint/ and typed packages in typed/ (default: vxc under the user cache directory) |
+| `-cache-dir` | `string` | directory of the typed cache (default: vxc/typed under the user cache directory) |
 | `-config` | `string` | path of the .vxlint.yml to use (default: the nearest one up to the module root) |
 | `-count` |  | print only the totals |
 | `-daemon` |  | run the typed analyzers in the vxlint daemon of this build, started on first use and stopped after 15 minutes idle, which keeps the typed cache in memory |
@@ -20,7 +20,7 @@ usage: vxlint [flags] [dir]
 | `-full-parse` |  | parse every file in full, so a syntax error inside a function body is reported |
 | `-ignore-nolint` |  | report what //nolint directives would silence, to compare with tools that do not read them |
 | `-loader` | `string` | how the typed tier lists packages: kit (vxc's own loader, falling back to go list for what it does not support) or go-list (default "kit") |
-| `-no-cache` |  | run without reading or writing the cache, for the syntax rules and the typed analyzers |
+| `-no-cache` |  | run the typed analyzers without reading or writing the cache |
 | `-no-config` |  | ignore any .vxlint.yml |
 | `-remote-cache` | `string` | shared typed cache behind the local one: http(s)://host/prefix (vxlint cache-server) or s3://bucket/prefix (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION, AWS_ENDPOINT_URL) |
 | `-rules` | `string` | comma-separated rule names to run, or none; beats the config file (default: the enabled rules) |
@@ -51,7 +51,7 @@ Two rules on one folder:
 $ vxlint -rules no-init,env-root internal/store
 internal/store/store.go:17:1: don't use `init` function
 internal/store/store.go:28:12: os.Getenv: read configuration once in the composition root
-files=1 excluded=0 bytes=501 findings=2 errors=0 warnings=0 cached=0
+files=1 excluded=0 bytes=501 findings=2 errors=0 warnings=0
 $ echo $?
 1
 ```
@@ -60,7 +60,7 @@ Only the totals:
 
 ```text
 $ vxlint -count .
-files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0 cached=0
+files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0
 $ echo $?
 1
 ```
@@ -69,7 +69,7 @@ A config file by path:
 
 ```text
 $ vxlint -config recommended.yml -count .
-files=5 excluded=1 bytes=1489 findings=6 errors=0 warnings=3 cached=0
+files=5 excluded=1 bytes=1489 findings=6 errors=0 warnings=3
 $ echo $?
 1
 ```

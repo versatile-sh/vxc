@@ -27,7 +27,7 @@ Run in an example module, `example.com/shop`. 0, nothing to report:
 
 ```text
 $ vxlint internal/clean
-files=1 excluded=0 bytes=120 findings=0 errors=0 warnings=0 cached=0
+files=1 excluded=0 bytes=120 findings=0 errors=0 warnings=0
 $ echo $?
 0
 ```
@@ -38,7 +38,7 @@ $ echo $?
 $ vxlint -config recommended.yml internal/quiet
 internal/quiet/quiet.go:35:11: warning: time.Now: read time through the injected clock port
 internal/quiet/quiet.go:35:17: warning: //nolint directive for env-root suppresses nothing
-files=1 excluded=0 bytes=713 findings=2 errors=0 warnings=2 cached=0
+files=1 excluded=0 bytes=713 findings=2 errors=0 warnings=2
 $ echo $?
 0
 ```
@@ -48,7 +48,7 @@ $ echo $?
 ```text
 $ vxlint -rules no-init internal/store
 internal/store/store.go:17:1: don't use `init` function
-files=1 excluded=0 bytes=501 findings=1 errors=0 warnings=0 cached=0
+files=1 excluded=0 bytes=501 findings=1 errors=0 warnings=0
 $ echo $?
 1
 ```
@@ -57,12 +57,12 @@ $ echo $?
 
 ```text
 $ vxlint .
-files=1 excluded=0 bytes=113 findings=0 errors=0 warnings=0 cached=0
+files=1 excluded=0 bytes=113 findings=0 errors=0 warnings=0
 $ echo $?
 0
 $ vxlint -full-parse .
 broken.go:7:1: expected operand, found '}'
-files=1 excluded=0 bytes=113 findings=0 errors=1 warnings=0 cached=0
+files=1 excluded=0 bytes=113 findings=0 errors=1 warnings=0
 1 files failed to load or parse
 $ echo $?
 2

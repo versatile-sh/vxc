@@ -126,7 +126,6 @@ run = [
   { task = "vxparser" },
   { task = "rust" },
   "cd docs/assets/src && npm ci --silent && node readme-lint.mjs",
-  "node docs/benchmarks/src/verdicts.mjs --check",
   "node docs/benchmarks/src/build-report.mjs && git diff --exit-code docs/benchmarks/index.html",
   { task = "site:check" },
   { task = "semgrep" },
@@ -138,8 +137,8 @@ dir = "docs/assets/src"
 run = "npm ci && node build-banners.mjs"
 
 [tasks.report]
-description = "Regenerate the verdict scorecards, then rebuild docs/benchmarks/index.html from docs/benchmarks/src/data.json"
-run = ["cd docs/assets/src && npm ci --silent", "node docs/benchmarks/src/verdicts.mjs", "node docs/benchmarks/src/build-report.mjs"]
+description = "Rebuild docs/benchmarks/index.html from docs/benchmarks/src/data.json"
+run = ["cd docs/assets/src && npm ci --silent", "node docs/benchmarks/src/build-report.mjs"]
 
 [tasks."site:dev"]
 description = "Run the documentation site with reload, on http://localhost:3012"

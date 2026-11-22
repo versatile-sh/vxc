@@ -108,12 +108,9 @@ vxtest --dry-run --format json             # the same as JSON, every changed fil
 vxtest --since HEAD~1 -- -race -count=1    # flags after -- go to go test unchanged
 gotestsum --raw-command -- vxtest -- -json  # -json passes through, so gotestsum and tparse keep working
 vxtest --all ./...                         # no selection
-vxtest --cache ~/.cache/vxtest -- -count=1  # reuse passing results by content, also on a fresh checkout
 ```
 
 vxtest runs `go test` with your environment, so the selected run shares the build cache (`GOCACHE`) of every other `go test` run: a selection never pays to rebuild what a full run already compiled. Over the last 200 commits of etcd and prometheus, the default runs every package on 22 and 5 commits and selects a mean of 22% and 14% of the packages ([results](docs/benchmarks/results.md#vxtest-selection-on-etcd-and-prometheus)). The selection summary goes to standard error, so standard output stays what `go test` prints. The exit status is `go test`'s, 0 when nothing is selected, and 2 for a bad flag. `-tags` after `--` also applies to the package graph.
-
-**Result cache.** With `--cache <dir>` (or `VXTEST_CACHE`), vxtest keys each test binary on what goes into it, without building it: the toolchain, platform and flags, the module versions it links and the bytes of every file in the directories of its other packages. It reuses a passing result when that key, the test flags, and the content of every file and environment variable the last run read (from `-test.testlogfile`) are unchanged, so a hit costs no compile and no link. A binary that links a non-standard cgo package is built first and keyed by its bytes. Go's own test cache compares file modification times, so a fresh CI checkout misses it; this one compares content, so a fresh checkout at the same path, with the same toolchain, hits, and the directory can be shared between machines. Failures are never stored, machine-local variables (`HOME`, `PATH`, `TMPDIR` and the Go cache paths) do not count, and a flag outside `-run`, `-skip`, `-short`, `-v`, `-json`, `-timeout`, `-parallel`, `-cpu`, `-shuffle`, `-count=1`, `-p`, `-tags` and `-race` runs plain `go test`.
 
 **Keep a full run.** Selection reads code and files, not the environment: a test that depends on an environment variable, the network, the clock, a file outside its package tree that it reads through `../`, or another GOOS or tag set can fail without any change vxtest sees. Every company that selects tests in production also runs the whole suite on a schedule or after merge; do the same, for example `vxtest --all` nightly or on `main`.
 
@@ -198,7 +195,7 @@ Write a rule: [docs/rules/authoring.md](docs/rules/authoring.md). Reproduce the 
 | `-config`, `-no-config` | the nearest `.vxlint.yml` up to the module root | Use a given config file, or ignore any |
 | `-rules` | the enabled rules | Run exactly these rules, or `none`; beats the config file |
 | `-typed` | the `typed` list of the config file | Typed analyzers to run, `all` or `none` |
-| `-cache-dir`, `-no-cache` | `vxc` in the user cache directory | Where the cache of both tiers lives (`lint/`, `typed/`), or run without it |
+| `-cache-dir`, `-no-cache` | `vxc/typed` in the user cache directory | Where the typed cache lives, or run without it |
 | `-ignore-nolint` | off | Report what `//nolint` directives would silence, to compare with `go vet` or `staticcheck`, which do not read them |
 | `-remote-cache` | none | A shared typed cache behind the local one: `http(s)://host/prefix` (`vxlint cache-server`) or `s3://bucket/prefix` |
 | `-daemon` | off | Run the typed analyzers in a background daemon that keeps their cache in memory; `vxlint daemon -stop` stops it |

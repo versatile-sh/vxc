@@ -82,6 +82,17 @@ func tune(off []string) (tuning, error) {
 	return t, nil
 }
 
+func cacheRoot(r typedRequest) (string, error) {
+	if r.CacheDir != "" {
+		return r.CacheDir, nil
+	}
+	base, err := os.UserCacheDir()
+	if err != nil {
+		return "", fmt.Errorf("no user cache directory (set -cache-dir or -no-cache): %w", err)
+	}
+	return filepath.Join(base, "vxc"), nil
+}
+
 func runTyped(ctx context.Context, r typedRequest, mem *cache.Memory) (typedOutcome, error) {
 	t, err := tune(r.Off)
 	if err != nil {
@@ -99,7 +110,7 @@ func runTyped(ctx context.Context, r typedRequest, mem *cache.Memory) (typedOutc
 	var remote cache.Tolerant
 	loadDir := ""
 	if !r.NoCache {
-		root, err := cacheRoot(r.CacheDir)
+		root, err := cacheRoot(r)
 		if err != nil {
 			return typedOutcome{}, err
 		}

@@ -2,7 +2,6 @@ package golang
 
 import (
 	"bytes"
-	"fmt"
 	"go/build"
 	"go/parser"
 	"go/token"
@@ -40,11 +39,6 @@ func NewBuild(tags []string) *Build {
 		ctx.BuildTags = tags
 	}
 	return &Build{ctx: ctx}
-}
-
-// Key names the build context: GOOS, GOARCH, cgo, the build tags and the release tags of the toolchain.
-func (b *Build) Key() string {
-	return fmt.Sprint(b.ctx.GOOS, b.ctx.GOARCH, b.ctx.CgoEnabled, b.ctx.BuildTags, b.ctx.ReleaseTags)
 }
 
 // Load reads a file once and reports false when the build constraints of the go command's environment exclude it.

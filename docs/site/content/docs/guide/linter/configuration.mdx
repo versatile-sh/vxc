@@ -70,7 +70,6 @@ exclude:
 | `settings` | Shared settings that rules read; see Settings |
 | `exclude` | Globs of files that are not linted at all |
 | `full-parse` | `true` parses every file in full with `go/parser`, as `-full-parse` does; the default skips function bodies that no rule reads, which is faster but does not report a syntax error inside such a body |
-| `cache` | `false` runs without the result cache, as `-no-cache` does; the default reuses the findings of files that did not change, see Result cache |
 | `typed` | A list of typed analyzers to run with the syntax rules, or `[all]`; see [Typed analyzers](#typed-analyzers). `-typed` beats it |
 
 Unknown keys, unknown rule ids, unknown categories, unknown settings, an `extends` entry that is missing or loops, a level other than `off`, `warn` or `error`, an invalid glob, an invalid regular expression and an override without `files` are errors. Each is printed as `path:line: message`, and the run exits 2. `path` is the `-config` value as given, or the absolute path of the file that the search found.
@@ -111,7 +110,6 @@ rules: {no-init: error}
 | `overrides` | The lists are joined in order, so the child's overrides are checked last and win |
 | `exclude` | The lists are joined |
 | `full-parse` | The last file that sets it wins |
-| `cache` | The last file that sets it wins |
 | `settings` | Key by key |
 
 Globs of every file are relative to the folder of the config that `vxlint` loaded, not to the folder of the extended file. A missing file, an absolute path, an unknown preset and a cycle are errors reported at the `extends` line, as in `.vxlint.yml:2: extends "./base.yml": file not found`.

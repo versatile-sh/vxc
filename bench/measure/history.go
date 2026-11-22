@@ -66,9 +66,6 @@ func (r Row) Validate() error {
 			return fmt.Errorf("interval [%g, %g] is inverted", ci[0], ci[1])
 		}
 	}
-	if r.PValue != nil && (*r.PValue < 0 || *r.PValue > 1) {
-		return fmt.Errorf("p_value %g is outside [0, 1]", *r.PValue)
-	}
 	if r.Ratio != nil && r.BaselineTool == nil {
 		return errors.New("ratio without baseline_tool")
 	}

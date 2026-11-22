@@ -14,7 +14,6 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/engine"
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/golang"
@@ -43,8 +42,6 @@ type Options struct {
 	// FilterBodies tells which files Filter reads in full, the others may reach it with a nil AST; without it, a Filter
 	// forces the full parse of every file.
 	FilterBodies func(src []byte) bool
-	// Cache, when set, replays the findings of a file whose key it holds and records those of every other file it reads.
-	Cache *cache.Run
 }
 
 // Result is the sorted findings and errors of a run with the counts that explain them.
@@ -57,7 +54,6 @@ type Result struct {
 
 	Shallow      int
 	ShallowBytes int64
-	Cached       int
 }
 
 // FileError is a file that failed to load or parse; Error is the underlying message.
@@ -84,7 +80,6 @@ type run struct {
 
 	shallowFiles atomic.Int64
 	shallowBytes atomic.Int64
-	cached       atomic.Int64
 }
 
 // Lint parses every file once, runs every rule on it, and returns the findings sorted by position.
@@ -100,7 +95,6 @@ func Lint(files []string, opts Options) Result {
 	r.res.Excluded = int(r.excluded.Load())
 	r.res.Bytes = r.bytes.Load()
 	r.res.Shallow, r.res.ShallowBytes = int(r.shallowFiles.Load()), r.shallowBytes.Load()
-	r.res.Cached = int(r.cached.Load())
 	slices.SortFunc(r.res.Errors, func(a, b *FileError) int { return strings.Compare(a.Path, b.Path) })
 	port.SortFindings(r.res.Findings)
 	r.res.Findings = engine.OncePerPackage(r.res.Findings)
@@ -110,32 +104,16 @@ func Lint(files []string, opts Options) Result {
 type worker struct {
 	fset *token.FileSet
 	sp   shallow.Parser
-	lazy bool
 }
 
 func (r *run) file(w *worker, path string) {
-	c := r.opts.Cache
-	var p cache.Probe
-	if c != nil {
-		p = c.Probe(path)
-		if p.Known && r.replay(&p, path) {
-			return
-		}
-	}
 	src, ok, err := r.opts.Load(path)
 	if err != nil {
 		r.fail(path, fmt.Errorf("%s: %w", path, err))
 		return
 	}
-	cached := c != nil && src != nil
-	if cached && c.Read(&p, src) && r.replay(&p, path) {
-		return
-	}
 	if !ok {
 		r.excluded.Add(1)
-		if cached {
-			c.Put(&p, encode(outcome{excluded: true}), false)
-		}
 		return
 	}
 	r.bytes.Add(int64(len(src)))
@@ -145,7 +123,6 @@ func (r *run) file(w *worker, path string) {
 	}
 	rel, _ := r.opts.Module.Rel(abs)
 	in := port.File{Src: src, Test: strings.HasSuffix(path, "_test.go"), Path: path, PkgPath: r.opts.Module.PkgPath(abs), Rel: rel, Module: r.opts.Module.Path}
-	w.lazy = false
 	check := r.checkAST
 	if r.store {
 		check = r.checkStore
@@ -158,41 +135,11 @@ func (r *run) file(w *worker, path string) {
 	if r.opts.Filter != nil {
 		local = r.opts.Filter(in, w.fset, local)
 	}
-	if cached {
-		c.Put(&p, encode(outcome{shallow: w.lazy, bytes: len(src), findings: local}), len(local) > 0)
-	}
-	r.add(local)
-}
-
-func (r *run) replay(p *cache.Probe, path string) bool {
-	v, ok := r.opts.Cache.Get(p)
-	if !ok {
-		return false
-	}
-	o, ok := decode(v, path)
-	if !ok {
-		return false
-	}
-	r.cached.Add(1)
-	if o.excluded {
-		r.excluded.Add(1)
-		return true
-	}
-	r.bytes.Add(int64(o.bytes))
-	if o.shallow {
-		r.shallowFiles.Add(1)
-		r.shallowBytes.Add(int64(o.bytes))
-	}
-	r.add(o.findings)
-	return true
-}
-
-func (r *run) add(found []port.Finding) {
-	if len(found) == 0 {
+	if len(local) == 0 {
 		return
 	}
 	r.mu.Lock()
-	r.res.Findings = append(r.res.Findings, found...)
+	r.res.Findings = append(r.res.Findings, local...)
 	r.mu.Unlock()
 }
 
@@ -203,7 +150,7 @@ func (r *run) checkAST(w *worker, in *port.File) ([]port.Finding, error) {
 	}
 	in.AST = f
 	if shallow {
-		r.countShallow(w, in)
+		r.countShallow(in)
 	}
 	var local []port.Finding
 	r.astRules(w, *in, r.opts.Rules, &local)
@@ -237,7 +184,7 @@ func (r *run) checkStore(w *worker, in *port.File) ([]port.Finding, error) {
 	}
 	if len(rest) == 0 && (r.opts.Filter == nil || !r.opts.FilterBodies(in.Src)) {
 		if w.sp.Lazy() {
-			r.countShallow(w, in)
+			r.countShallow(in)
 		}
 		return local, nil
 	}
@@ -250,8 +197,7 @@ func (r *run) checkStore(w *worker, in *port.File) ([]port.Finding, error) {
 	return local, nil
 }
 
-func (r *run) countShallow(w *worker, in *port.File) {
-	w.lazy = true
+func (r *run) countShallow(in *port.File) {
 	r.shallowFiles.Add(1)
 	r.shallowBytes.Add(int64(len(in.Src)))
 }

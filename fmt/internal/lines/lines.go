@@ -25,7 +25,6 @@ type Config struct {
 	TabLen         int
 	ChainSplitDots bool
 	ReformatTags   bool
-	ShortenComment bool
 }
 
 // Default is golines' default configuration.
@@ -41,7 +40,7 @@ func Process(src []byte, cfg Config) ([]byte, error) {
 	}
 	for round := 0; ; round++ {
 		lines := strings.Split(string(content), "\n")
-		annotated, n := annotate(lines, blockCommentLines(content), cfg)
+		annotated, n := annotate(lines, cfg)
 		if n == 0 && (round > 0 || !cfg.ReformatTags || !hasMultipleTagEntries(lines)) || round > maxRounds {
 			break
 		}
@@ -51,11 +50,7 @@ func Process(src []byte, cfg Config) ([]byte, error) {
 		}
 		content = next
 	}
-	content = strip(content)
-	if cfg.ShortenComment {
-		content = shortenComments(content, cfg)
-	}
-	return format.Source(content)
+	return format.Source(strip(content))
 }
 
 func lineLength(line string, tabLen int) int {
@@ -83,32 +78,16 @@ func markerLen(line string) int {
 	return n
 }
 
-func isComment(line string) bool { return strings.HasPrefix(strings.Trim(line, " \t"), "//") }
-
-func blockCommentLines(src []byte) map[int]bool {
-	inside := map[int]bool{}
-	fset := token.NewFileSet()
-	tf := fset.AddFile("", -1, len(src))
-	var sc scanner.Scanner
-	sc.Init(tf, src, nil, scanner.ScanComments)
-	for {
-		pos, tok, lit := sc.Scan()
-		if tok == token.EOF {
-			return inside
-		}
-		if tok == token.COMMENT && strings.HasPrefix(lit, "/*") {
-			for l := tf.Line(pos) + 1; l <= tf.Line(pos+token.Pos(len(lit))); l++ {
-				inside[l-1] = true
-			}
-		}
-	}
+func isComment(line string) bool {
+	t := strings.TrimSpace(line)
+	return strings.HasPrefix(t, "//") || strings.HasPrefix(t, "/*")
 }
 
-func annotate(lines []string, inComment map[int]bool, cfg Config) ([]string, int) {
+func annotate(lines []string, cfg Config) ([]string, int) {
 	var out []string
 	n := 0
 	prev := -1
-	for i, line := range lines {
+	for _, line := range lines {
 		length := lineLength(line, cfg.TabLen)
 		switch {
 		case prev > -1 && length <= cfg.MaxLen:
@@ -116,7 +95,7 @@ func annotate(lines []string, inComment map[int]bool, cfg Config) ([]string, int
 		case prev > -1 && length < prev:
 			out[len(out)-1] = marker + strconv.Itoa(length)
 			n++
-		case prev == -1 && !isComment(line) && !inComment[i] && length > cfg.MaxLen:
+		case prev == -1 && !isComment(line) && length > cfg.MaxLen:
 			out = append(out, marker+strconv.Itoa(length))
 			n++
 		}
@@ -278,33 +257,6 @@ func (s *shortener) before(n ast.Node) {
 	off := s.tf.Offset(n.Pos())
 	if !s.lineStartsAt(off) {
 		s.inserts[off] += "\n"
-		return
-	}
-	s.singleBreakBefore(off)
-}
-
-func (s *shortener) commentedStart(off int) int {
-	for {
-		lineStart := bytes.LastIndexByte(s.src[:off], '\n') + 1
-		if strings.TrimSpace(string(s.src[lineStart:off])) != "" || lineStart == 0 {
-			return off
-		}
-		prevStart := bytes.LastIndexByte(s.src[:lineStart-1], '\n') + 1
-		prev := strings.TrimLeft(string(s.src[prevStart:lineStart-1]), " \t")
-		if !strings.HasPrefix(prev, "//") {
-			return off
-		}
-		off = prevStart + len(s.src[prevStart:lineStart-1]) - len(prev)
-	}
-}
-
-func (s *shortener) singleBreakBefore(off int) {
-	start := off
-	for start > 0 && (s.src[start-1] == ' ' || s.src[start-1] == '\t' || s.src[start-1] == '\n') {
-		start--
-	}
-	if bytes.Count(s.src[start:off], []byte("\n")) > 1 {
-		s.repls[start] = repl{end: off, text: "\n"}
 	}
 }
 
@@ -317,60 +269,27 @@ func (s *shortener) lineStartsAt(off int) bool {
 }
 
 func (s *shortener) after(n ast.Node, list bool) {
-	end := s.tf.Offset(n.End())
 	i := s.firstToken(n.End())
-	next := token.EOF
-	if i >= 0 {
-		next = s.kinds[i]
+	if i < 0 {
+		return
 	}
-	switch {
-	case breaksAfter(next):
-		if off := s.tf.Offset(s.toks[i]) + len(next.String()); !s.lineEndsAt(off) {
+	switch k := s.kinds[i]; {
+	case k == token.COMMA, k == token.PERIOD, k.Precedence() > 0:
+		if off := s.tf.Offset(s.toks[i]) + len(k.String()); !s.lineEndsAt(off) {
 			s.inserts[off] += "\n"
 		}
-	case list && (next == token.RPAREN || next == token.RBRACE):
-		if past := s.pastBlockComments(end); !s.lineEndsAt(past) {
-			s.inserts[end] += ","
-			s.inserts[past] += "\n"
+	case list && (k == token.RPAREN || k == token.RBRACE):
+		if !s.lineEndsAt(s.tf.Offset(n.End())) {
+			s.inserts[s.tf.Offset(n.End())] += ",\n"
 		}
-	case !list && s.lineCommentAt(end):
-		s.inserts[end] += "\n"
 	}
-}
-
-func breaksAfter(k token.Token) bool {
-	return k == token.COMMA || k == token.PERIOD || k.Precedence() > 0
-}
-
-func (s *shortener) pastBlockComments(off int) int {
-	for {
-		o := off
-		for o < len(s.src) && (s.src[o] == ' ' || s.src[o] == '\t') {
-			o++
-		}
-		if !bytes.HasPrefix(s.src[o:], []byte("/*")) {
-			return off
-		}
-		close := bytes.Index(s.src[o:], []byte("*/"))
-		if close < 0 || bytes.IndexByte(s.src[o:o+close], '\n') >= 0 {
-			return off
-		}
-		off = o + close + 2
-	}
-}
-
-func (s *shortener) lineCommentAt(off int) bool {
-	for off < len(s.src) && (s.src[off] == ' ' || s.src[off] == '\t') {
-		off++
-	}
-	return bytes.HasPrefix(s.src[off:], []byte("//"))
 }
 
 func (s *shortener) lineEndsAt(off int) bool {
 	for off < len(s.src) && (s.src[off] == ' ' || s.src[off] == '\t') {
 		off++
 	}
-	return off >= len(s.src) || s.src[off] == '\n' || s.lineCommentAt(off)
+	return off >= len(s.src) || s.src[off] == '\n' || bytes.HasPrefix(s.src[off:], []byte("//"))
 }
 
 func (s *shortener) replace(n ast.Node, text string) {
@@ -406,8 +325,6 @@ func (s *shortener) apply() []byte {
 func (s *shortener) list(n ast.Node, i int) {
 	if i == 0 {
 		s.before(n)
-	} else {
-		s.singleBreakBefore(s.commentedStart(s.tf.Offset(n.Pos())))
 	}
 	s.after(n, true)
 }
@@ -595,22 +512,4 @@ func (s *shortener) expr(e ast.Expr, force, chain bool) {
 	case *ast.UnaryExpr:
 		s.expr(x.X, force, chain)
 	}
-}
-
-// Untouched reports whether Process leaves src, a gofmt-formatted file, as it is without needing a round: no line to
-// shorten, no struct tags to align, no comment to wrap.
-func Untouched(src []byte, cfg Config) bool {
-	lines := strings.Split(string(src), "\n")
-	if _, n := annotate(lines, blockCommentLines(src), cfg); n > 0 || cfg.ReformatTags && hasMultipleTagEntries(lines) {
-		return false
-	}
-	if !cfg.ShortenComment {
-		return true
-	}
-	for _, l := range lines {
-		if isComment(l) && !directive.MatchString(l) && lineLength(l, cfg.TabLen) > cfg.MaxLen {
-			return false
-		}
-	}
-	return true
 }

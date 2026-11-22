@@ -18,8 +18,7 @@ source.Files(root)        the go list ./... file set, in lexical order
       │                   skips nested modules, testdata, vendor, "." and "_" names
       ▼
 service.Lint              W workers, each with its own token.FileSet
-      │   per file:       cache.Probe (stat, index) ─► a hit replays the file's findings and stops here
-      │                   Build.Load (go env tags, cgo, GOOS, GOARCH) ─► go/parser, or the shallow parse
+      │   per file:       Build.Load (go env tags, cgo, GOOS, GOARCH) ─► go/parser, or the shallow parse
       │                   ─► every SyntaxRule.Check ─► findings with resolved positions
       ▼
 port.SortFindings         file, line, column, rule, message
@@ -31,7 +30,6 @@ port.SortFindings         file, line, column, rule, message
 - **Build constraints** are decided by `source.Build` from the file name and the leading `//go:build` lines, under the tags, cgo setting, GOOS and GOARCH that `go env` reports. A parity test compares the resulting file set with `go list -json ./...`.
 - **Errors are data.** A file that fails to load or parse is listed in `Result.Errors`, printed, and makes the command exit 2.
 - **Policy runs after the rules.** With a `Filter`, the engine hands each file's findings to `app`'s filter, which drops those of an `off` rule, sets the severity of the rest from the config and the file, applies `//nolint` and appends unused-directive findings. A rule never learns about levels or directives.
-- **Results are cached per file.** With `Options.Cache`, `kit/cache` (`Files`) keys each file's filtered findings by the XXH3-128 hash of its bytes, its path, a salt for the run (schema, the hash of the `vxlint` executable, build context, `-full-parse`, the running rules, module, config folder, settings, working directory) and the file's effective configuration from `app` (the level of each running rule and of `nolint-unused`, the options after the overrides that match it). An index per root and salt maps size, modification time, change time and inode to the content hash, so an unchanged file is not read; it is trusted only when the file had not changed in the two seconds before the index was written, and a stat mismatch rehashes the bytes. Values live inline in the index; files with findings are also written to a content-addressed store shared by every root. Package-scoped findings are cached with the file that reported them and `OncePerPackage` runs on the merged set, so a sibling added or removed changes the result as without the cache. Every file is written by rename, a corrupt file is a miss, and an unwritable cache folder runs without the cache. Proven byte-identical on the five corpora (`TestCachedRunsOnTheCorporaMatchTheUncachedRun`, `parity` tag); details in [docs/configuration.md](docs/configuration.md#result-cache).
 - **Output is deterministic.** Findings are sorted, so the same input gives the same output on any schedule and any worker count.
 
 ## A Tier T run
@@ -64,7 +62,7 @@ findings of the full nodes, deduplicated across test variants, then the config l
 
 ### The cache
 
-`kit/cache` holds both tiers' caches under one root, `vxc` in the user cache directory or `-cache-dir`: a content-addressed `Store` (`Get`, `Put` by a SHA-256 `Key`) with `Dir` (one file per entry, written by rename, in `typed/`) and `Memory` for the Tier T packages, and `Files` (in `lint/`) for the per-file results of Tier S with its stat index and LRU trim. An entry never changes once written, so concurrent runs, checkouts of the same module and machines can share a store without invalidation. `-no-cache` and `cache: false` turn both off; `vxlint cache stats [-format json]` and `vxlint cache clean` cover both.
+`kit/cache` is a content-addressed `Store` (`Get`, `Put` by a SHA-256 `Key`): `Dir` (one file per entry, written by rename, under `vxc/typed` in the user cache directory or `-cache-dir`) and `Memory`. An entry never changes once written, so concurrent runs, checkouts of the same module and machines can share a store without invalidation.
 
 | Entry | Key | Holds |
 |---|---|---|
@@ -170,7 +168,7 @@ One Go workspace (`go.work`) with six modules; dependencies point inward: `lint`
 | Module | Folder | Role | Imports |
 |---|---|---|---|
 | `kit` | `kit/port/` | Contract: `Finding`, `File`, `Report`, `SyntaxRule`, `Clock` | standard library only |
-| | `kit/cache/` | Both tiers' caches: the content-addressed `Store`, `Dir`, `Memory` (Tier T) and `Files` with its stat index and LRU trim (Tier S) | `kit/port`, `github.com/zeebo/xxh3` |
+| | `kit/cache/` | Content-addressed store: `Store`, `Dir`, `Memory` | standard library only |
 | | `kit/engine/` | Schedules over workers, finding order and the once-per-package rule; no language knowledge | `port` |
 | | `kit/config/` | Configuration file parsing, strict validation with lines, rule levels per file | `nolint`, `go.yaml.in/yaml/v3` |
 | | `kit/nolint/` | Pure: `//nolint` directive placement, suppression and unused detection | `port`, standard library |
@@ -182,7 +180,7 @@ One Go workspace (`go.work`) with six modules; dependencies point inward: `lint`
 | | `lint/rules/<rule>/` | The rules, one folder each: pure, no I/O | `kit/port`, `lint/rules/internal` |
 | | `lint/rules/internal/` | Where a package sits in its module and where a rule's names are used | standard library |
 | | `lint/rules/` | The rule registry (`Build`, `Default`) and the `.vxlint.yml` options and schema | the rules, `kit/config` |
-| | `lint/service/` | One run: parse, rule dispatch, an optional `Filter` and result cache per file | `kit/engine`, `lint/golang`, `kit/cache` |
+| | `lint/service/` | One run: parse, rule dispatch, an optional `Filter` per file | `kit/engine`, `lint/golang` |
 | | `lint/typed/` | The Tier T engine: loader, package graph, schedule, export data, facts, cache keys, the analyzer registry | `kit/cache`, `kit/port`, `golang.org/x/tools` v0.53.0 (golangci-lint 2.15.0 builds with v0.52.0) and `honnef.co/go/tools` v0.8.2 |
 | | `lint/typed/errstring/`, `lint/typed/noskipenv/` | The two typed analyzers of `vlint`, ported from go-lint (MIT) | `golang.org/x/tools/go/analysis` |
 | | `lint/app/` | Composition root: flags, config discovery, the findings filter (levels, nolint) | everything in `kit` and `lint` |
@@ -219,7 +217,6 @@ One Go workspace (`go.work`) with six modules; dependencies point inward: `lint`
 | `test` | `test/selection/` | Pure: the trigger class of each changed file, its owning package, the reverse-dependency closure through test imports and the subprocess rule | `kit/load` |
 | | `test/gitdiff/` | Adapter: the changed files since a revision or a merge base, from `git diff --name-status --no-renames -z` and `git ls-files --others` | `test/selection` |
 | | `test/app/` | Composition root: flags, `go env -json`, `kit/load`, the summary, `go test` with the passthrough flags; the `replay` tag replays etcd and prometheus faults and commits | everything in `test`, `kit/load` |
-| | `test/resultcache/` | Adapter: the content-addressed result cache in a directory: binary key, test-log inputs hashed by content, atomic writes | standard library |
 | | `test/cmd/vxtest/` | Thin main | `test/app` |
 
 ## Test selection
@@ -239,7 +236,6 @@ go test [flags] <selected>       the exit status, standard output and -json stre
 
 - **Ownership is by directory, not by file list,** so a file excluded by build constraints, a deleted file and any non-Go file still reach the package that holds them. A non-Go file in a subdirectory of a root package is `outside`, so a repository whose root is a package does not treat `docs/` or `.github/` as its data.
 - **The subprocess rule** comes from the etcd e2e tests, which build `bin/etcd` and never import `server/etcdmain`: a change in the closure of any `main` package selects every test package that imports `os/exec` in its tests or through a non-main helper outside every `main` closure.
-- **Result cache** (`--cache dir` or `VXTEST_CACHE`). vxtest keys each test binary, before any build, on its sources (`resultcache.Sources`: toolchain, platform and flag salt; standard packages by path; module cache packages by version; other packages by the bytes of their directory's files and embedded files; a non-standard cgo package in the closure falls back to building with `go test -c` and keying on the binary's SHA-256) and the test arguments, builds only the misses (in batches without name clashes, sharing `GOCACHE`), and looks up the inputs the last passing run read (its `-test.testlogfile`: environment variables, files opened or stat'ed under the repository root). Files are hashed by content, not mtime, so a fresh checkout at the same path on another machine hits; machine-local variables such as `HOME`, `PATH` and `TMPDIR` are ignored. Only passes are stored; a flag outside `-run`, `-skip`, `-short`, `-v`, `-json`, `-timeout`, `-parallel`, `-cpu`, `-shuffle`, `-count=1`, `-p`, `-tags` and `-race` falls back to `go test`. The binary embeds its source paths, so the checkout path and the toolchain are part of the key.
 - **Fallbacks run everything** with a warning: no git, an unknown revision, no merge base, a load error.
 - **Proof.** `mise run replay` re-applies recorded injected faults (an `init` panic in one library file, then a full `go test -run ^$`) and replays the commits whose full `go test -short -count=1` run was recorded; every failing package must be selected.
 
