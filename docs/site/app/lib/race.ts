@@ -1,102 +1,155 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readRecords, type BenchRecord } from '../../../benchmarks/src/records.mjs';
+import { benchmarksDir } from './bench';
 import type { Lang } from './i18n';
-import type { RaceId, RacePair, RaceSide, RaceTab } from './race-model';
+import type { Measured, RaceId, RacePair, RaceSide, RaceTab, Savings, SavingStep } from './race-model';
 
 type Where = Record<string, string | string[]>;
 
-type PairSpec = { table: string; where: Where; ours: string; peer: string; setup: Record<Lang, string> };
+type Text = Record<Lang, string>;
 
-type TabSpec = { id: RaceId; tool: string; corpus: string; cpu: string; pairs: PairSpec[] };
+/** A comparison: a published table of tables.json narrowed to one vxc record, or no table while the pair is still to be measured. */
+type PairSpec = { table?: string; where?: Where; corpus?: string; cpu?: string; ours: string; peer: string; setup: Text };
 
-/** The hero chart: per tool, the published tables and the one record each pair narrows them to; etcd is the one corpus every tool was measured on. */
+type TabSpec = { id: RaceId; tool: string; pairs: PairSpec[] };
+
+const lockedCores = 'taskset -c 0-3 · GOMAXPROCS=4';
+
+/** The hero chart: per tool, its daily-use headline comparisons against the most used peers, largest repository first; a peer not measured yet stays as measuring. */
 export const raceSpec: TabSpec[] = [
-  {
-    id: 'test',
-    tool: 'vxtest',
-    corpus: 'etcd',
-    cpu: 'taskset -c 0-3 · GOMAXPROCS=4',
-    pairs: [
-      {
-        table: 'vxtest-v1',
-        where: { corpus: 'etcd-medium', mode: 'warm', baseline_tool: 'go test' },
-        ours: 'vxtest',
-        peer: 'go test',
-        setup: { en: 'go test -short -count=1 on every package; vxtest on the packages the change reaches', 'pt-br': 'go test -short -count=1 em todos os pacotes; vxtest nos pacotes que a mudança alcança' },
-      },
-      {
-        table: 'vxtest-v1',
-        where: { corpus: 'etcd-medium', mode: 'warm', baseline_tool: 'gotestsum' },
-        ours: 'vxtest',
-        peer: 'gotestsum',
-        setup: { en: 'gotestsum --format dots on every package', 'pt-br': 'gotestsum --format dots em todos os pacotes' },
-      },
-    ],
-  },
   {
     id: 'lint',
     tool: 'vxlint',
-    corpus: 'etcd',
-    cpu: 'taskset -c 0-3 · GOMAXPROCS=4',
     pairs: [
       {
-        table: 'cases',
-        where: { corpus: 'etcd', mode: 'warm', baseline_tool: 'revive', 'note~': 'case 2:' },
-        ours: 'vxlint',
-        peer: 'revive',
-        setup: {
-          en: 'Both read syntax only: revive exported, findings identical on the missing-doc subset',
-          'pt-br': 'Os dois só leem a sintaxe: revive exported, achados idênticos no subconjunto de doc faltando',
-        },
-      },
-      {
-        table: 'cases',
-        where: { corpus: 'etcd', mode: 'warm', baseline_tool: 'golangci-lint', 'note~': 'case 1:' },
+        table: 'golangci-equal-cold',
+        where: { corpus: 'prometheus' },
+        corpus: 'prometheus',
+        cpu: lockedCores,
         ours: 'vxlint',
         peer: 'golangci-lint',
         setup: {
-          en: 'gochecknoinits, forbidigo, depguard, same findings: golangci-lint loads and type-checks every package for rules vxlint reads from syntax',
-          'pt-br': 'gochecknoinits, forbidigo, depguard, mesmos achados: o golangci-lint carrega e checa os tipos de cada pacote para regras que o vxlint lê da sintaxe',
+          en: 'Fresh CI runner, empty caches: golangci-lint type-checks every package for three rules vxlint reads from syntax, same findings',
+          'pt-br': 'Runner de CI novo, caches vazios: o golangci-lint checa os tipos de cada pacote para três regras que o vxlint lê da sintaxe, mesmos achados',
         },
       },
+      {
+        table: 'usecases-measured',
+        where: { corpus: 'kubernetes', 'note~': 'uc1 inner loop, 10-file edit' },
+        corpus: 'kubernetes',
+        cpu: lockedCores,
+        ours: 'vxlint',
+        peer: 'golangci-lint',
+        setup: {
+          en: 'Editor or pre-commit after a 10-file edit, build and result caches warm on both sides, same rules',
+          'pt-br': 'Editor ou pre-commit depois de editar 10 arquivos, caches de build e de resultado quentes dos dois lados, as mesmas regras',
+        },
+      },
+      { ours: 'vxlint -typed', peer: 'go vet', setup: { en: 'The go vet analyzers on a fresh CI runner', 'pt-br': 'Os analisadores do go vet num runner de CI novo' } },
+      { ours: 'vxlint -typed', peer: 'staticcheck', setup: { en: 'The staticcheck SA checks on a fresh CI runner', 'pt-br': 'As checagens SA do staticcheck num runner de CI novo' } },
     ],
   },
   {
     id: 'fmt',
     tool: 'vxfmt',
-    corpus: 'etcd',
-    cpu: 'GOMAXPROCS=4',
     pairs: [
       {
-        table: 'vxfmt-warm',
-        where: { corpus: 'etcd', 'note~': 'vxfmt warm, all profile' },
+        table: 'vxfmt-rerun',
+        where: { corpus: 'kubernetes', 'note~': 'vxfmt cached, gofmt profile' },
+        corpus: 'kubernetes',
+        cpu: 'GOMAXPROCS=4',
+        ours: 'vxfmt',
+        peer: 'gofmt',
+        setup: { en: 'Second run in CI or the editor, nothing changed, the gofmt profile, the same files reported', 'pt-br': 'Segunda execução no CI ou no editor, nada mudou, o perfil gofmt, os mesmos arquivos apontados' },
+      },
+      {
+        table: 'vxfmt-rerun',
+        where: { corpus: 'kubernetes', 'note~': 'vxfmt cached, goimports profile' },
+        corpus: 'kubernetes',
+        cpu: 'GOMAXPROCS=4',
+        ours: 'vxfmt',
+        peer: 'goimports',
+        setup: { en: 'Second run, the goimports profile (what editors run through gopls)', 'pt-br': 'Segunda execução, o perfil goimports (o que os editores rodam pelo gopls)' },
+      },
+      {
+        table: 'vxfmt-rerun',
+        where: { corpus: 'kubernetes', 'note~': 'vxfmt cached, all profile' },
+        corpus: 'kubernetes',
+        cpu: 'GOMAXPROCS=4',
         ours: 'vxfmt',
         peer: 'golangci-lint fmt',
-        setup: { en: 'gofmt, gofumpt, goimports and gci in one run, the same files reported', 'pt-br': 'gofmt, gofumpt, goimports e gci numa execução, os mesmos arquivos apontados' },
+        setup: { en: 'Second run, gofmt, gofumpt, goimports and gci in one pass', 'pt-br': 'Segunda execução, gofmt, gofumpt, goimports e gci numa passada' },
       },
+    ],
+  },
+  {
+    id: 'test',
+    tool: 'vxtest',
+    pairs: [
+      {
+        table: 'vxtest-v1',
+        where: { corpus: 'etcd-small', baseline_tool: 'go test' },
+        corpus: 'etcd',
+        cpu: lockedCores,
+        ours: 'vxtest',
+        peer: 'go test',
+        setup: {
+          en: 'A pull request that only touches tests: go test -short -count=1 runs every package, vxtest the ones the change reaches',
+          'pt-br': 'Um pull request que só mexe em testes: go test -short -count=1 roda todos os pacotes, o vxtest os que a mudança alcança',
+        },
+      },
+      { ours: 'vxtest', peer: 'gotestsum', setup: { en: 'The same pull request through gotestsum', 'pt-br': 'O mesmo pull request pelo gotestsum' } },
     ],
   },
   {
     id: 'load',
     tool: 'kit/load',
-    corpus: 'etcd',
-    cpu: 'taskset -c 0-3 · GOMAXPROCS=4',
     pairs: [
       {
-        table: 'kit-load-loader',
-        where: { corpus: 'etcd' },
-        ours: 'kit/load',
-        peer: 'go list',
-        setup: { en: 'The loader fields of go list -deps -test, both caches warm', 'pt-br': 'Os campos do carregador de go list -deps -test, os dois caches quentes' },
-      },
-      {
         table: 'kit-load-full',
-        where: { corpus: 'etcd' },
+        where: { corpus: 'kubernetes' },
+        corpus: 'kubernetes',
+        cpu: lockedCores,
         ours: 'kit/load',
         peer: 'go list',
-        setup: { en: 'Every field of go list -json; kit/load with its cache off', 'pt-br': 'Todos os campos de go list -json; kit/load com o cache desligado' },
+        setup: { en: 'Every field of go list -deps -test -json, build cache warm, kit/load with its cache off', 'pt-br': 'Todos os campos de go list -deps -test -json, cache de build quente, kit/load com o cache desligado' },
       },
+      { ours: 'kit/load', peer: 'go/packages', setup: { en: 'The package graph through x/tools go/packages', 'pt-br': 'O grafo de pacotes pelo go/packages do x/tools' } },
+    ],
+  },
+];
+
+type StepSpec = { id: SavingStep['id']; tool: string; peer: string; options: (PairSpec & { id: string; table: string; corpus: string; cpu: string })[] };
+
+/** The pipeline steps of the savings calculator and the recorded scenarios each can be costed with, the default first. */
+export const savingSpec: StepSpec[] = [
+  {
+    id: 'lint',
+    tool: 'vxlint',
+    peer: 'golangci-lint',
+    options: [
+      { id: 'fresh', table: 'golangci-equal-cold', where: { corpus: 'prometheus' }, corpus: 'prometheus', cpu: lockedCores, ours: 'vxlint', peer: 'golangci-lint', setup: { en: 'Fresh runner, no cache restored', 'pt-br': 'Runner novo, sem cache restaurado' } },
+      { id: 'cached', table: 'golangci-equal-warm', where: { corpus: 'prometheus' }, corpus: 'prometheus', cpu: lockedCores, ours: 'vxlint', peer: 'golangci-lint', setup: { en: 'Build cache restored', 'pt-br': 'Cache de build restaurado' } },
+    ],
+  },
+  {
+    id: 'test',
+    tool: 'vxtest',
+    peer: 'go test',
+    options: [
+      { id: 'medium', table: 'vxtest-v1', where: { corpus: 'etcd-medium', baseline_tool: 'go test' }, corpus: 'etcd', cpu: lockedCores, ours: 'vxtest', peer: 'go test', setup: { en: 'A change that reaches 34 of 185 packages', 'pt-br': 'Uma mudança que alcança 34 de 185 pacotes' } },
+      { id: 'small', table: 'vxtest-v1', where: { corpus: 'etcd-small', baseline_tool: 'go test' }, corpus: 'etcd', cpu: lockedCores, ours: 'vxtest', peer: 'go test', setup: { en: 'A change to 2 test files (2 of 184 packages)', 'pt-br': 'Uma mudança em 2 arquivos de teste (2 de 184 pacotes)' } },
+      { id: 'large', table: 'vxtest-v1', where: { corpus: 'etcd-large', baseline_tool: 'go test' }, corpus: 'etcd', cpu: lockedCores, ours: 'vxtest', peer: 'go test', setup: { en: 'A change that reaches 45 of 183 packages', 'pt-br': 'Uma mudança que alcança 45 de 183 pacotes' } },
+    ],
+  },
+  {
+    id: 'fmt',
+    tool: 'vxfmt',
+    peer: 'golangci-lint fmt',
+    options: [
+      { id: 'fresh', table: 'vxfmt-cold', where: { corpus: 'prometheus', 'note~': 'vxfmt cold, all profile' }, corpus: 'prometheus', cpu: 'GOMAXPROCS=4', ours: 'vxfmt', peer: 'golangci-lint fmt', setup: { en: 'Fresh runner, no cache restored', 'pt-br': 'Runner novo, sem cache restaurado' } },
+      { id: 'cached', table: 'vxfmt-rerun', where: { corpus: 'prometheus', 'note~': 'vxfmt cached, all profile' }, corpus: 'prometheus', cpu: 'GOMAXPROCS=4', ours: 'vxfmt', peer: 'golangci-lint fmt', setup: { en: 'Cache restored', 'pt-br': 'Cache restaurado' } },
     ],
   },
 ];
@@ -130,36 +183,57 @@ function side(r: BenchRecord, ours: boolean): RaceSide {
     cpu: num(r.cpu_s),
     runs: num(r.runs),
     preliminary: preliminary(r),
+    legacy: r.v !== 2,
   };
 }
 
-/** The pair's vxc record (the last one when several match) joined with its baseline record of the same session, corpus, mode and note. */
-function pair(records: BenchRecord[], tables: Record<string, Where>, spec: PairSpec, lang: Lang): RacePair & { record: BenchRecord | null } {
+/** The vxc record a spec narrows a table to (the last one when several match), joined with its baseline record of the same session, corpus, mode and note. */
+function measure(records: BenchRecord[], tables: Record<string, Where>, spec: PairSpec): Measured | null {
+  if (!spec.table || !tables[spec.table]) return null;
   const where = { ...tables[spec.table], ...spec.where };
   const ours = records.filter((r) => typeof r.baseline_tool === 'string' && num(r.median_s) !== null && matches(r, where)).at(-1);
   const peer = ours && records.find((r) => r.tool === ours.baseline_tool && num(r.median_s) !== null && (['session', 'corpus', 'mode', 'note'] as const).every((k) => r[k] === ours[k]));
-  const base = { setup: spec.setup[lang], ours: spec.ours, peer: spec.peer };
-  if (!ours || !peer) return { ...base, measured: null, record: null };
-  return { ...base, measured: { ours: side(ours, true), peer: side(peer, false), ratio: num(ours.ratio) }, record: ours };
+  if (!ours || !peer) return null;
+  return { ours: side(ours, true), peer: side(peer, false), ratio: num(ours.ratio), commit: text(ours.corpus_commit) || null, mode: text(ours.mode) || null };
 }
 
-const benchmarks = join(process.cwd(), '../benchmarks');
+type Inputs = { records: BenchRecord[]; tables: Record<string, Where>; usdPerMinute: number; priceSource: string };
+
+function inputs(dir: string): Inputs {
+  const tables = Object.fromEntries((JSON.parse(readFileSync(join(dir, 'tables.json'), 'utf8')) as { tables: { id: string; where: Where }[] }).tables.map((t) => [t.id, t.where]));
+  const prices = (JSON.parse(readFileSync(join(dir, 'grid.json'), 'utf8')) as { prices: { usd_per_ci_minute: number; source: string } }).prices;
+  return { records: readRecords(join(dir, 'history.jsonl')), tables, usdPerMinute: prices.usd_per_ci_minute, priceSource: prices.source };
+}
+
+const pairOf = (input: Inputs, spec: PairSpec, lang: Lang): RacePair => ({
+  setup: spec.setup[lang],
+  corpus: spec.corpus ?? null,
+  cpu: spec.cpu ?? '',
+  ours: spec.ours,
+  peer: spec.peer,
+  measured: measure(input.records, input.tables, spec),
+});
 
 /** The hero chart from the published records: invalid and correction records are left out by readRecords, a pair with no record stays as measuring. */
-export function buildRace(dir: string = benchmarks, lang: Lang = 'en'): RaceTab[] {
-  const records = readRecords(join(dir, 'history.jsonl'));
-  const tables = Object.fromEntries((JSON.parse(readFileSync(join(dir, 'tables.json'), 'utf8')) as { tables: { id: string; where: Where }[] }).tables.map((t) => [t.id, t.where]));
-  return raceSpec.map((tab) => {
-    const pairs = tab.pairs.map((p) => pair(records, tables, p, lang));
-    const first = pairs.find((p) => p.record)?.record;
-    return {
-      id: tab.id,
-      tool: tab.tool,
-      corpus: tab.corpus,
-      commit: first ? text(first.corpus_commit) || null : null,
-      mode: first ? text(first.mode) || null : null,
-      cpu: tab.cpu,
-      pairs: pairs.map(({ record: _, ...p }) => p),
-    };
-  });
+export function buildRace(dir: string = benchmarksDir(), lang: Lang = 'en'): RaceTab[] {
+  const input = inputs(dir);
+  return raceSpec.map((tab) => ({ id: tab.id, tool: tab.tool, pairs: tab.pairs.map((p) => pairOf(input, p, lang)) }));
+}
+
+/** Watts drawn by one busy vCPU, as the economics model of methodology.md states it. */
+export const WATTS_PER_CPU = 3.76;
+
+/** The savings calculator's steps with every recorded scenario they can use; a scenario with no record is left out, and a step with none shows as measuring. */
+export function buildSavings(dir: string = benchmarksDir(), lang: Lang = 'en'): Savings {
+  const input = inputs(dir);
+  const steps = savingSpec.map((step) => ({
+    id: step.id,
+    tool: step.tool,
+    peer: step.peer,
+    options: step.options.flatMap((o) => {
+      const measured = measure(input.records, input.tables, o);
+      return measured ? [{ id: o.id, label: o.setup[lang], corpus: o.corpus, cpu: o.cpu, measured }] : [];
+    }),
+  }));
+  return { steps, usdPerMinute: input.usdPerMinute, priceSource: input.priceSource, wattsPerCpu: WATTS_PER_CPU };
 }

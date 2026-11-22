@@ -3,81 +3,89 @@ import { Link } from 'react-router';
 import { RotateCcw } from 'lucide-react';
 import type { Refs } from '@/lib/corpora';
 import type { Lang } from '@/lib/i18n';
-import { axis, longest, type RaceId, type RacePair, type RaceSide, type RaceTab } from '@/lib/race-model';
+import type { Measured, RaceId, RaceSide, RaceTab } from '@/lib/race-model';
 import { repoUrl } from '@/lib/shared';
-import { CorpusButton, CorpusLink } from './corpus-link';
+import { CorpusButton } from './corpus-link';
 import { PillTabs } from './pill-tabs';
 
 type Copy = {
   label: string;
-  title: Record<RaceId, (corpus: ReactNode) => ReactNode>;
+  title: Record<RaceId, string>;
   unit: string;
+  scale: string;
   modes: Record<string, string>;
   faster: string;
   measuring: string;
   prelim: string;
   runs: (n: string) => string;
   records: string;
+  legacy: string;
   replay: string;
   method: string;
-  head: { pair: string; tool: string; version: string; wall: string; cpu: string; runs: string; record: string };
+  grid: string;
+  head: { pair: string; corpus: string; mode: string; tool: string; version: string; wall: string; cpu: string; runs: string; record: string };
 };
 
 const copy: Record<Lang, Copy> = {
   en: {
     label: 'Benchmarks',
-    title: {
-      test: (c) => <>Testing a change to {c}</>,
-      lint: (c) => <>Linting {c}</>,
-      fmt: (c) => <>Checking the format of {c}</>,
-      load: (c) => <>Loading the packages of {c}</>,
-    },
+    title: { lint: 'Linting in CI and in the editor', fmt: 'Formatting, run after run', test: 'Testing a pull request', load: 'Loading the packages of a module' },
     unit: 'wall time, lower is better',
-    modes: { warm: 'warm build cache', cold: 'cold caches', rerun: 'cached rerun' },
+    scale: 'each comparison on its own scale',
+    modes: { warm: 'warm', cold: 'empty caches', rerun: 'second run' },
     faster: 'faster',
     measuring: 'measuring',
     prelim: 'preliminary',
     runs: (n) => `n=${n} per side`,
     records: 'records',
+    legacy: 'legacy format',
     replay: 'Replay',
     method: 'How it is measured',
-    head: { pair: 'Comparison', tool: 'Tool', version: 'Version', wall: 'Wall time', cpu: 'CPU time', runs: 'Runs', record: 'Record' },
+    grid: 'Every comparison',
+    head: { pair: 'Comparison', corpus: 'Repository', mode: 'Caches', tool: 'Tool', version: 'Version', wall: 'Wall time', cpu: 'CPU time', runs: 'Runs', record: 'Record' },
   },
   'pt-br': {
     label: 'Benchmarks',
-    title: {
-      test: (c) => <>Testando uma mudança no {c}</>,
-      lint: (c) => <>Lint do {c}</>,
-      fmt: (c) => <>Checando a formatação do {c}</>,
-      load: (c) => <>Carregando os pacotes do {c}</>,
-    },
+    title: { lint: 'Lint no CI e no editor', fmt: 'Formatação, execução após execução', test: 'Testando um pull request', load: 'Carregando os pacotes de um módulo' },
     unit: 'tempo de parede, menor é melhor',
-    modes: { warm: 'cache de build quente', cold: 'caches frios', rerun: 'reexecução com cache' },
+    scale: 'cada comparação na sua própria escala',
+    modes: { warm: 'quente', cold: 'caches vazios', rerun: 'segunda execução' },
     faster: 'mais rápido',
     measuring: 'medindo',
     prelim: 'preliminar',
     runs: (n) => `n=${n} por lado`,
     records: 'registros',
+    legacy: 'formato antigo',
     replay: 'Repetir',
     method: 'Como é medido',
-    head: { pair: 'Comparação', tool: 'Ferramenta', version: 'Versão', wall: 'Tempo de parede', cpu: 'Tempo de CPU', runs: 'Execuções', record: 'Registro' },
+    grid: 'Todas as comparações',
+    head: { pair: 'Comparação', corpus: 'Repositório', mode: 'Caches', tool: 'Ferramenta', version: 'Versão', wall: 'Tempo de parede', cpu: 'Tempo de CPU', runs: 'Execuções', record: 'Registro' },
   },
 };
 
 const format = (lang: Lang) => (v: number, digits: number) => new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v);
 
+const seconds = (lang: Lang) => {
+  const nf = format(lang);
+  return (s: number) => (s < 1 ? `${nf(s * 1000, 0)} ms` : `${nf(s, s < 10 ? 2 : 1)} s`);
+};
+
+/** A ratio as the chart prints it: whole above ten, one decimal below. */
+export const times = (lang: Lang, x: number) => `${format(lang)(x, x >= 10 ? 0 : 1)}×`;
+
 type Metric = 's' | 'cpu';
 
-function Row({ side, label, ours, metric, end, index, time, prelim }: { side: RaceSide | null; label: string; ours: boolean; metric: Metric; end: number; index: number; time: (s: number) => string; prelim: string }) {
-  const value = side?.[metric] ?? null;
-  const style = value !== null ? ({ '--w': `max(2px, ${(value / end) * 100}%)`, '--d': `${0.3 + (1.5 * value) / end}s`, '--i': index } as CSSProperties) : undefined;
+function Row({ side, ours, metric, end, index, time, prelim }: { side: RaceSide; ours: boolean; metric: Metric; end: number; index: number; time: (s: number) => string; prelim: string }) {
+  const value = side[metric];
+  const share = value !== null && end > 0 ? value / end : 0;
+  const style = { '--w': `max(2px, ${share * 100}%)`, '--d': `${0.3 + 1.5 * share}s`, '--i': index } as CSSProperties;
   return (
-    <div className="race-row" data-ours={ours || undefined} data-measuring={value === null || undefined} style={style}>
+    <div className="race-row" data-ours={ours || undefined} style={style}>
       <span className="race-name">
-        <span className="race-tool">{side?.tool ?? label}</span>
+        <span className="race-tool">{side.tool}</span>
         <span className="race-version">
-          {side?.version ?? ''}
-          {side?.preliminary ? <span className="race-prelim">{prelim}</span> : null}
+          {side.version ?? ''}
+          {side.preliminary ? <span className="race-prelim">{prelim}</span> : null}
         </span>
       </span>
       <span className="race-track">
@@ -88,45 +96,42 @@ function Row({ side, label, ours, metric, end, index, time, prelim }: { side: Ra
   );
 }
 
-const seconds = (lang: Lang) => {
-  const nf = format(lang);
-  return (s: number) => (s < 1 ? `${nf(s * 1000, 0)} ms` : `${nf(s, s < 10 ? 2 : 1)} s`);
-};
-
-/** The bars of one tab, on its own linear axis, for wall time or CPU time; every bar is one record and each group one measured pair. Only wall time prints a factor: it is the record's own ratio. */
+/** The bars of one tab for wall time or CPU time; each comparison is a vxc record and its peer's, on its own scale. Only wall time prints a factor: it is the record's own ratio. */
 export function RaceChart({ tab, metric, lang }: { tab: RaceTab; metric: Metric; lang: Lang }) {
   const t = copy[lang];
-  const nf = format(lang);
   const time = seconds(lang);
-  const { end, ticks } = axis(longest(tab, metric));
-  const tick = (v: number) => (v === 0 ? '0' : end < 1 ? `${nf(v * 1000, 0)} ms` : `${nf(v, Number.isInteger(v) ? 0 : 1)} s`);
-  const factor = (m: NonNullable<RacePair['measured']>) => (metric === 's' && m.ratio ? `${nf(m.ratio, m.ratio >= 10 ? 0 : 1)}× ${t.faster}` : '');
+  const factor = (m: Measured) => (metric === 's' && m.ratio ? `${times(lang, m.ratio)} ${t.faster}` : '');
+  const pending = tab.pairs.filter((p) => !p.measured);
   return (
     <div className="race-chart" aria-hidden="true">
-      {tab.pairs.map((pair, g) => (
-        <div className="race-group" key={pair.setup}>
-          <p className="race-setup">
-            <span>{pair.setup}</span>
-            <span className="race-factor">{pair.measured ? factor(pair.measured) : t.measuring}</span>
-          </p>
-          <Row side={pair.measured?.ours ?? null} label={pair.ours} ours metric={metric} end={end} index={g * 2} time={time} prelim={t.prelim} />
-          <Row side={pair.measured?.peer ?? null} label={pair.peer} ours={false} metric={metric} end={end} index={g * 2 + 1} time={time} prelim={t.prelim} />
-        </div>
-      ))}
-      <div className="race-axis">
-        <span className="race-ticks">
-          {ticks.map((v, i) => (
-            <span key={v} className="race-tick" data-odd={i % 2 === 1 || undefined} style={{ '--at': `${(v / end) * 100}%` } as CSSProperties}>
-              {tick(v)}
-            </span>
-          ))}
-        </span>
-      </div>
+      {tab.pairs.flatMap((pair, g) => {
+        const m = pair.measured;
+        if (!m) return [];
+        const end = Math.max(m.ours[metric] ?? 0, m.peer[metric] ?? 0);
+        return [
+          <div className="race-group" key={pair.setup}>
+            <p className="race-setup">
+              <span>{pair.setup}</span>
+              <span className="race-factor">{factor(m)}</span>
+            </p>
+            <Row side={m.ours} ours metric={metric} end={end} index={g * 2} time={time} prelim={t.prelim} />
+            <Row side={m.peer} ours={false} metric={metric} end={end} index={g * 2 + 1} time={time} prelim={t.prelim} />
+          </div>,
+        ];
+      })}
+      {pending.length ? (
+        <p className="race-pending">
+          <span className="race-factor" data-measuring="">
+            {t.measuring}
+          </span>{' '}
+          {pending.map((p) => `${p.ours} vs ${p.peer}`).join(' · ')}
+        </p>
+      ) : null}
     </div>
   );
 }
 
-/** The records of one tab as a table for screen readers: every side with its wall time, CPU time, runs and record id. */
+/** The records of one tab as a table for screen readers: every side with its repository, caches, wall time, CPU time, runs and record id. */
 export function RaceTable({ tab, caption, lang }: { tab: RaceTab; caption: ReactNode; lang: Lang }) {
   const t = copy[lang];
   const time = seconds(lang);
@@ -135,13 +140,11 @@ export function RaceTable({ tab, caption, lang }: { tab: RaceTab; caption: React
       <caption>{caption}</caption>
       <thead>
         <tr>
-          <th scope="col">{t.head.pair}</th>
-          <th scope="col">{t.head.tool}</th>
-          <th scope="col">{t.head.version}</th>
-          <th scope="col">{t.head.wall}</th>
-          <th scope="col">{t.head.cpu}</th>
-          <th scope="col">{t.head.runs}</th>
-          <th scope="col">{t.head.record}</th>
+          {[t.head.pair, t.head.corpus, t.head.mode, t.head.tool, t.head.version, t.head.wall, t.head.cpu, t.head.runs, t.head.record].map((h) => (
+            <th key={h} scope="col">
+              {h}
+            </th>
+          ))}
         </tr>
       </thead>
       <tbody>
@@ -150,6 +153,8 @@ export function RaceTable({ tab, caption, lang }: { tab: RaceTab; caption: React
             ? [pair.measured.ours, pair.measured.peer].map((s) => (
                 <tr key={s.id}>
                   <td>{pair.setup}</td>
+                  <td>{pair.corpus ?? ''}</td>
+                  <td>{pair.measured?.mode ? (t.modes[pair.measured.mode] ?? pair.measured.mode) : ''}</td>
                   <th scope="row">{s.tool}</th>
                   <td>{s.version ?? ''}</td>
                   <td>{time(s.s)}</td>
@@ -161,7 +166,8 @@ export function RaceTable({ tab, caption, lang }: { tab: RaceTab; caption: React
             : [
                 <tr key={pair.setup}>
                   <td>{pair.setup}</td>
-                  <th scope="row">{pair.ours}</th>
+                  <td colSpan={2} />
+                  <th scope="row">{pair.peer}</th>
                   <td colSpan={5}>{t.measuring}</td>
                 </tr>,
               ],
@@ -171,39 +177,49 @@ export function RaceTable({ tab, caption, lang }: { tab: RaceTab; caption: React
   );
 }
 
-function Panel({ tab, on, refs, lang }: { tab: RaceTab; on: boolean; refs: Refs; lang: Lang }) {
+function Panel({ tab, on, refs, lang, grid }: { tab: RaceTab; on: boolean; refs: Refs; lang: Lang; grid: string }) {
   const t = copy[lang];
-  const measured = tab.pairs.flatMap((p) => (p.measured ? [p.measured] : []));
-  const runs = [...new Set(measured.flatMap((m) => [m.ours.runs, m.peer.runs]).filter((n): n is number => n !== null))].join(', ');
-  const ids = measured.flatMap((m) => [m.ours.id, m.peer.id]);
-  const corpus = <CorpusLink refs={refs} id={tab.corpus} lang={lang} commit={tab.commit} />;
+  const measured = tab.pairs.flatMap((p) => (p.measured && p.corpus ? [{ corpus: p.corpus, cpu: p.cpu, m: p.measured }] : []));
+  const corpora = [...new Map(measured.map((x) => [`${x.corpus}@${x.m.commit}`, x])).values()];
+  const runs = [...new Set(measured.flatMap((x) => [x.m.ours.runs, x.m.peer.runs]).filter((n): n is number => n !== null))].join(', ');
+  const cpu = [...new Set(measured.map((x) => x.cpu))].join(' · ');
+  const ids = measured.flatMap((x) => [x.m.ours.id, x.m.peer.id]);
+  const legacy = measured.some((x) => x.m.ours.legacy || x.m.peer.legacy);
   return (
     <div role="tabpanel" id={`race-panel-${tab.id}`} aria-labelledby={`race-tab-${tab.id}`} className="race-panel" data-on={on || undefined}>
       <div className="race-head">
-        <h2 className="race-title">{t.title[tab.id](corpus)}</h2>
-        <p className="race-unit">{[tab.mode ? (t.modes[tab.mode] ?? tab.mode) : null, t.unit].filter(Boolean).join(' · ')}</p>
+        <h2 className="race-title">{t.title[tab.id]}</h2>
+        <p className="race-unit">
+          {t.unit} · {t.scale}
+        </p>
       </div>
       <RaceChart tab={tab} metric="s" lang={lang} />
       <div className="race-foot">
         <p className="race-facts">
-          <CorpusButton refs={refs} id={tab.corpus} lang={lang} commit={tab.commit} />
-          <span>{[tab.cpu, runs ? t.runs(runs) : null].filter(Boolean).join(' · ')}</span>
+          {corpora.map((x) => (
+            <CorpusButton key={`${x.corpus}@${x.m.commit}`} refs={refs} id={x.corpus} lang={lang} commit={x.m.commit} />
+          ))}
+          <span>{[cpu, runs ? t.runs(runs) : null].filter(Boolean).join(' · ')}</span>
           {ids.length ? (
             <span className="race-ids">
-              <a href={`${repoUrl}/blob/main/docs/benchmarks/history.jsonl`}>{t.records}</a> <code>{ids.join(' ')}</code>
+              <a href={`${repoUrl}/blob/main/docs/benchmarks/history.jsonl`}>{t.records}</a>
+              {legacy ? ` (${t.legacy})` : ''} <code>{ids.join(' ')}</code>
             </span>
           ) : null}
+          <Link className="race-grid" to={grid}>
+            {t.grid}
+          </Link>
         </p>
       </div>
-      <RaceTable tab={tab} lang={lang} caption={<>{t.title[tab.id](tab.corpus)} · {[tab.mode ? t.modes[tab.mode] : null, t.unit, tab.cpu].filter(Boolean).join(' · ')}</>} />
+      <RaceTable tab={tab} lang={lang} caption={`${t.title[tab.id]} · ${t.unit}`} />
     </div>
   );
 }
 
-/** The hero chart: one tab per tool, each a pair or two of published records on one corpus, every panel stacked in one box so a switch never moves the page; bars race in proportion to the measured times. */
-export function HeroRace({ tabs, refs, lang, method }: { tabs: RaceTab[]; refs: Refs; lang: Lang; method: string }) {
+/** The hero chart: one tab per tool, each its daily-use headline comparisons against the most used peers, every panel stacked in one box so a switch never moves the page; bars race in proportion to the measured times. */
+export function HeroRace({ tabs, refs, lang, method, grid }: { tabs: RaceTab[]; refs: Refs; lang: Lang; method: string; grid: string }) {
   const t = copy[lang];
-  const [active, setActive] = useState<RaceId>(tabs[0]?.id ?? 'test');
+  const [active, setActive] = useState<RaceId>(tabs[0]?.id ?? 'lint');
   const [run, setRun] = useState(0);
   const [first, setFirst] = useState(true);
   if (!tabs.length) return null;
@@ -242,7 +258,7 @@ export function HeroRace({ tabs, refs, lang, method }: { tabs: RaceTab[]; refs: 
       </div>
       <div className="race-stack" data-first={first || undefined}>
         {tabs.map((tab) => (
-          <Panel key={tab.id === active ? `${tab.id}-${run}` : tab.id} tab={tab} on={tab.id === active} refs={refs} lang={lang} />
+          <Panel key={tab.id === active ? `${tab.id}-${run}` : tab.id} tab={tab} on={tab.id === active} refs={refs} lang={lang} grid={grid} />
         ))}
       </div>
     </div>

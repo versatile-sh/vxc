@@ -1,27 +1,37 @@
 export type RaceId = 'test' | 'lint' | 'fmt' | 'load';
 
 /** One side of a measured pair: a published record of history.jsonl. */
-export type RaceSide = { id: string; tool: string; version: string | null; s: number; cpu: number | null; runs: number | null; preliminary: boolean };
+export type RaceSide = { id: string; tool: string; version: string | null; s: number; cpu: number | null; runs: number | null; preliminary: boolean; legacy: boolean };
 
-/** A vxc record and the peer record it names as its baseline, or null while the pair is being measured. */
-export type RacePair = { setup: string; ours: string; peer: string; measured: { ours: RaceSide; peer: RaceSide; ratio: number | null } | null };
+/** A measured vxc record and the peer record it names as its baseline. */
+export type Measured = { ours: RaceSide; peer: RaceSide; ratio: number | null; commit: string | null; mode: string | null };
 
-export type RaceTab = { id: RaceId; tool: string; corpus: string; commit: string | null; mode: string | null; cpu: string; pairs: RacePair[] };
+/** One comparison of a tab: the scenario it stands for, on one corpus, or null while it is being measured. */
+export type RacePair = { setup: string; corpus: string | null; cpu: string; ours: string; peer: string; measured: Measured | null };
 
-export type Axis = { end: number; ticks: number[] };
+export type RaceTab = { id: RaceId; tool: string; pairs: RacePair[] };
 
-/** A linear axis from zero past max in four or five round steps. */
-export function axis(max: number): Axis {
-  if (!(max > 0)) return { end: 1, ticks: [0, 1] };
-  const raw = max / 4;
-  const mag = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw)!;
-  const count = Math.ceil(max / step - 1e-9);
-  const ticks = Array.from({ length: count + 1 }, (_, i) => Number((i * step).toPrecision(6)));
-  return { end: ticks[ticks.length - 1]!, ticks };
-}
+/** One recorded way to run a step of a pipeline, as the savings calculator offers it. */
+export type SavingOption = { id: string; label: string; corpus: string; cpu: string; measured: Measured };
 
-/** The longest measured wall or CPU time of a tab, which sets its axis. */
-export function longest(tab: RaceTab, metric: 's' | 'cpu' = 's'): number {
-  return Math.max(0, ...tab.pairs.flatMap((p) => (p.measured ? [p.measured.ours[metric] ?? 0, p.measured.peer[metric] ?? 0] : [])));
+/** A pipeline step and the recorded scenarios it can be costed with; the first is the default. */
+export type SavingStep = { id: 'lint' | 'test' | 'fmt'; tool: string; peer: string; options: SavingOption[] };
+
+export type Savings = { steps: SavingStep[]; usdPerMinute: number; priceSource: string; wattsPerCpu: number };
+
+export type Team = { engineers: number; prsPerDay: number; runsPerPr: number; deploysPerDay: number; days: number; usdPerMinute: number };
+
+export const defaultTeam: Omit<Team, 'usdPerMinute'> = { engineers: 100, prsPerDay: 1.5, runsPerPr: 4, deploysPerDay: 20, days: 21 };
+
+export type Projection = { pipelines: number; prRuns: number; wallSaved: number; cpuSaved: number; ciMinutes: number; usd: number; waitHours: number; cpuHours: number; kwh: number };
+
+/** A month of the team's pipelines costed with the chosen recorded scenarios: every step runs once per pipeline, one after another, and the author waits on each PR run. */
+export function project(team: Team, chosen: Measured[], wattsPerCpu: number): Projection {
+  const prRuns = team.engineers * team.prsPerDay * team.runsPerPr * team.days;
+  const pipelines = prRuns + team.deploysPerDay * team.days;
+  const wallSaved = chosen.reduce((sum, m) => sum + Math.max(0, m.peer.s - m.ours.s), 0);
+  const cpuSaved = chosen.reduce((sum, m) => sum + Math.max(0, (m.peer.cpu ?? 0) - (m.ours.cpu ?? 0)), 0);
+  const ciMinutes = (pipelines * wallSaved) / 60;
+  const cpuHours = (pipelines * cpuSaved) / 3600;
+  return { pipelines, prRuns, wallSaved, cpuSaved, ciMinutes, usd: ciMinutes * team.usdPerMinute, waitHours: (prRuns * wallSaved) / 3600, cpuHours, kwh: (cpuHours * wattsPerCpu) / 1000 };
 }

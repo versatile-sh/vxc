@@ -11,6 +11,7 @@ type Strings = {
   meta: { title: string; description: string };
   hero: { lines: [string, string]; lead: string; note: string; start: string; numbers: string; github: string; by: string; copy: string; copied: string; install: string; scroll: string; tabs: Record<'go' | 'mise' | 'script' | 'brew', string>; coming: string };
   race: { lines: [string, string]; lead: string; report: string; method: string; gridLink: string };
+  savings: { lines: [string, string]; lead: string };
   suite: { lines: [string, string]; lead: string; rail: string; same: string; guide: string; bench: string; cpu: string; cpuUnit: string };
   parity: { lines: [string, string]; lead: string; tool: string; peer: string; on: string; proof: string; partial: string };
   grid: { lines: [string, string]; lead: string };
@@ -63,6 +64,10 @@ const en: Strings = {
     report: 'All vxlint benchmarks',
     method: 'How it is measured',
     gridLink: 'Benchmark grid',
+  },
+  savings: {
+    lines: ['A month of waiting on CI,', 'given back.'],
+    lead: 'Put in your team. Every second below comes from a recorded run of the tool and its peer, named with its repository and record ids; change the scenario of a step to see another recorded case.',
   },
   suite: {
     lines: ['Three tools, one install.', 'Use one, or all three.'],
@@ -198,6 +203,10 @@ const ptBr: Strings = {
     report: 'Todos os benchmarks do vxlint',
     gridLink: 'Grade de benchmarks',
     method: 'Como é medido',
+  },
+  savings: {
+    lines: ['Um mês esperando o CI,', 'de volta para o time.'],
+    lead: 'Coloque o seu time. Cada segundo abaixo vem de uma execução registrada da ferramenta e do par, citada com o repositório e os ids dos registros; troque o cenário de uma etapa para ver outro caso registrado.',
   },
   suite: {
     lines: ['Três ferramentas, uma instalação.', 'Use uma, ou as três.'],

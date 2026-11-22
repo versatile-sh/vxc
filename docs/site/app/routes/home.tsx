@@ -10,7 +10,8 @@ import { installCommand, org, repoUrl, withGo } from '@/lib/shared';
 import { ui } from '@/lib/ui';
 import { ExternalLink } from 'lucide-react';
 import { buildBench } from '@/lib/bench';
-import { buildRace } from '@/lib/race';
+import { buildRace, buildSavings } from '@/lib/race';
+import { SavingsCalculator } from '@/components/savings';
 import { HeroRace } from '@/components/hero-race';
 import { ToolTiles } from '@/components/tool-tiles';
 import { ParityTable } from '@/components/parity-table';
@@ -30,7 +31,7 @@ import { HEADLINE_FIT } from '@/lib/headline-fit';
 export function loader({ params }: Route.LoaderArgs) {
   if (params.lang && params.lang !== 'pt-br') throw new Response('Not found', { status: 404 });
   const lang = langOf(params.lang);
-  return { lang, bench: buildBench(undefined, lang), race: buildRace(undefined, lang) };
+  return { lang, bench: buildBench(undefined, lang), race: buildRace(undefined, lang), savings: buildSavings(undefined, lang) };
 }
 
 export async function clientLoader({ params, serverLoader }: Route.ClientLoaderArgs) {
@@ -117,7 +118,7 @@ function HeroTitle({ lang }: { lang: Lang }) {
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const { lang, bench, race } = loaderData;
+  const { lang, bench, race, savings } = loaderData;
   const t = ui[lang];
   const p = prefix(lang);
 
@@ -150,13 +151,23 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           </div>
           <div className="hero-seat">
             <Mascot stage={1} eager />
-            <HeroRace tabs={race} refs={bench.refs} lang={lang} method={`${p}/docs/guide/benchmarks`} />
+            <HeroRace tabs={race} refs={bench.refs} lang={lang} method={`${p}/docs/guide/benchmarks`} grid={`${p}/docs/guide/benchmark-grid`} />
           </div>
-          <a className="scroll-cue" href="#tools" aria-label={t.hero.scroll}>
+          <a className="scroll-cue" href="#savings" aria-label={t.hero.scroll}>
             <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M3.5 6l4.5 4.5L12.5 6" />
             </svg>
           </a>
+        </section>
+
+        <section className="band" id="savings" aria-labelledby="savings-title">
+          <div className="band-head suite-head">
+            <div id="savings-title">
+              <Headline lines={t.savings.lines} />
+            </div>
+            <p className="lead">{t.savings.lead}</p>
+          </div>
+          <SavingsCalculator data={savings} lang={lang} />
         </section>
 
         <section className="band" id="tools" aria-labelledby="tools-title">
