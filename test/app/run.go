@@ -227,7 +227,7 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 	}
 	var out bytes.Buffer
 	start := time.Now()
-	runErr := converted(exec.CommandContext(ctx, conv, "-t", "-p", p.ImportPath), cmd, &out)
+	runErr := converted(exec.CommandContext(ctx, conv, "-t", "-p", p.ImportPath), cmd, p.ImportPath, &out)
 	elapsed := time.Since(start).Seconds()
 	if cmd.ProcessState != nil {
 		book.Record(p.ImportPath, cost.Entry{Seconds: elapsed, RSSKiB: peakKiB(cmd.ProcessState)})
@@ -260,7 +260,7 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 	return outcome{output: output, summary: fmt.Sprintf("ok  \t%s\t%.3fs", p.ImportPath, elapsed), stored: stored}
 }
 
-func converted(conv, cmd *exec.Cmd, out *bytes.Buffer) error {
+func converted(conv, cmd *exec.Cmd, pkg string, out *bytes.Buffer) error {
 	r, w, err := os.Pipe()
 	if err != nil {
 		return err
@@ -273,7 +273,11 @@ func converted(conv, cmd *exec.Cmd, out *bytes.Buffer) error {
 		return err
 	}
 	r.Close()
+	start := time.Now()
 	runErr := cmd.Run()
+	if runErr != nil {
+		fmt.Fprintf(w, "\x16FAIL\t%s\t%.3fs\n", pkg, time.Since(start).Seconds())
+	}
 	w.Close()
 	if err := conv.Wait(); err != nil && runErr == nil {
 		return err
