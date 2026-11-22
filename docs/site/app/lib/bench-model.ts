@@ -53,6 +53,7 @@ export type Verdict = {
   cpu: Range;
   ram: Range;
   targets: Target[];
+  floor?: { min: number; red: number; unmeasured: number };
 };
 
 export type UseCaseRow = {

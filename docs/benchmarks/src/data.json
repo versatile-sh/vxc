@@ -5416,7 +5416,7 @@
       "peer": 3
      }
     ],
-    "conformanceScenarios": 617
+    "conformanceScenarios": 630
    },
    "more": [
     "No package loading and no build cache: a cold run costs what a warm run costs",
@@ -5493,6 +5493,11 @@
      "why": "CPU is what a shared runner bills; skipping the package load removes most of the peer's CPU on every corpus size."
     }
    ],
+   "floor": {
+    "min": 10,
+    "red": 1,
+    "unmeasured": 24
+   },
    "roadmap": null,
    "perCorpus": [
     {
@@ -5618,7 +5623,7 @@
     "proof": null,
     "corpora": null,
     "counts": null,
-    "conformanceScenarios": 617
+    "conformanceScenarios": 630
    },
    "more": [],
    "less": [],
@@ -5633,6 +5638,11 @@
    "ram": null,
    "cost": null,
    "targets": [],
+   "floor": {
+    "min": 10,
+    "red": 0,
+    "unmeasured": 1
+   },
    "roadmap": null,
    "perCorpus": []
   },
@@ -5646,7 +5656,7 @@
     "proof": null,
     "corpora": null,
     "counts": null,
-    "conformanceScenarios": 617
+    "conformanceScenarios": 630
    },
    "more": [],
    "less": [],
@@ -5661,6 +5671,11 @@
    "ram": null,
    "cost": null,
    "targets": [],
+   "floor": {
+    "min": 10,
+    "red": 0,
+    "unmeasured": 17
+   },
    "roadmap": null,
    "perCorpus": []
   },
@@ -5674,7 +5689,7 @@
     "proof": null,
     "corpora": null,
     "counts": null,
-    "conformanceScenarios": 617
+    "conformanceScenarios": 630
    },
    "more": [],
    "less": [],
@@ -5712,6 +5727,11 @@
      "why": "Peak memory at or below staticcheck's, so the typed tier fits wherever staticcheck runs today. A release blocker."
     }
    ],
+   "floor": {
+    "min": 10,
+    "red": 0,
+    "unmeasured": 1
+   },
    "roadmap": null,
    "perCorpus": []
   },
@@ -5725,7 +5745,7 @@
     "proof": null,
     "corpora": null,
     "counts": null,
-    "conformanceScenarios": 617
+    "conformanceScenarios": 630
    },
    "more": [],
    "less": [],
@@ -5740,6 +5760,11 @@
    "ram": null,
    "cost": null,
    "targets": [],
+   "floor": {
+    "min": 10,
+    "red": 0,
+    "unmeasured": 1
+   },
    "roadmap": null,
    "perCorpus": []
   },
@@ -5753,7 +5778,7 @@
     "proof": null,
     "corpora": null,
     "counts": null,
-    "conformanceScenarios": 617
+    "conformanceScenarios": 630
    },
    "more": [],
    "less": [],
@@ -5768,6 +5793,11 @@
    "ram": null,
    "cost": null,
    "targets": [],
+   "floor": {
+    "min": 10,
+    "red": 0,
+    "unmeasured": 1
+   },
    "roadmap": null,
    "perCorpus": []
   },
@@ -5829,6 +5859,11 @@
    },
    "cost": null,
    "targets": [],
+   "floor": {
+    "min": 10,
+    "red": 37,
+    "unmeasured": 0
+   },
    "roadmap": null,
    "perCorpus": [
     {
@@ -6087,6 +6122,11 @@
    },
    "cost": null,
    "targets": [],
+   "floor": {
+    "min": 10,
+    "red": 29,
+    "unmeasured": 0
+   },
    "roadmap": null,
    "perCorpus": [
     {
@@ -6295,6 +6335,11 @@
    },
    "cost": null,
    "targets": [],
+   "floor": {
+    "min": 10,
+    "red": 35,
+    "unmeasured": 0
+   },
    "roadmap": null,
    "perCorpus": [
     {
@@ -6553,6 +6598,11 @@
    },
    "cost": null,
    "targets": [],
+   "floor": {
+    "min": 10,
+    "red": 30,
+    "unmeasured": 0
+   },
    "roadmap": null,
    "perCorpus": [
     {
@@ -6785,6 +6835,11 @@
      "why": "With no cache, vxfmt still parses and prints each file once for the four formatters, against four passes and golangci-lint's start in the chain."
     }
    ],
+   "floor": {
+    "min": 10,
+    "red": 40,
+    "unmeasured": 0
+   },
    "roadmap": null,
    "perCorpus": [
     {
@@ -7056,6 +7111,11 @@
      "why": "go list's per-package work grows with the module; kit/load reads only file headers and its cache, so the gap shows on large modules, where a typed tier spends its load time."
     }
    ],
+   "floor": {
+    "min": 10,
+    "red": 30,
+    "unmeasured": 0
+   },
    "roadmap": null,
    "perCorpus": [
     {
@@ -7322,6 +7382,11 @@
      "why": "The same target as with the loader fields: the cost a typed tool pays on a large module."
     }
    ],
+   "floor": {
+    "min": 10,
+    "red": 13,
+    "unmeasured": 0
+   },
    "roadmap": null,
    "perCorpus": [
     {
@@ -7509,6 +7574,11 @@
    "ram": null,
    "cost": null,
    "targets": [],
+   "floor": {
+    "min": 10,
+    "red": 0,
+    "unmeasured": 1
+   },
    "roadmap": null,
    "perCorpus": []
   },
@@ -7522,7 +7592,7 @@
     "proof": null,
     "corpora": null,
     "counts": null,
-    "conformanceScenarios": 163
+    "conformanceScenarios": 178
    },
    "more": [
     "Affected-package selection with the reason for each (--explain)"
@@ -7539,6 +7609,11 @@
    "ram": null,
    "cost": null,
    "targets": [],
+   "floor": {
+    "min": 10,
+    "red": 0,
+    "unmeasured": 20
+   },
    "roadmap": "At least 3x faster on fresh-CI pull requests once the shared content cache exists; a roadmap item, not a v1 target.",
    "perCorpus": []
   },
@@ -7552,7 +7627,7 @@
     "proof": null,
     "corpora": null,
     "counts": null,
-    "conformanceScenarios": 163
+    "conformanceScenarios": 178
    },
    "more": [
     "Affected-package selection with the reason for each (--explain)"
@@ -7573,6 +7648,11 @@
    "ram": null,
    "cost": null,
    "targets": [],
+   "floor": {
+    "min": 10,
+    "red": 0,
+    "unmeasured": 3
+   },
    "roadmap": null,
    "perCorpus": []
   },
@@ -7586,7 +7666,7 @@
     "proof": null,
     "corpora": null,
     "counts": null,
-    "conformanceScenarios": 163
+    "conformanceScenarios": 178
    },
    "more": [],
    "less": [],
@@ -7601,6 +7681,11 @@
    "ram": null,
    "cost": null,
    "targets": [],
+   "floor": {
+    "min": 10,
+    "red": 0,
+    "unmeasured": 1
+   },
    "roadmap": null,
    "perCorpus": []
   }

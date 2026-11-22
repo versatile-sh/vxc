@@ -1,5 +1,6 @@
-/** Builds the verdict scorecards from verdict-spec.json, history.jsonl and data.json: writes data.json `verdicts` and `verdictBacklog`,
- * the Verdicts section of results.md and the targets section of methodology.md. `--check` fails when any of them is stale. */
+/** Builds the verdict scorecards from verdict-spec.json, history.jsonl and data.json: writes data.json `verdicts` and `verdictBacklog`, the Verdicts
+ * and 10x floor sections of results.md, the floor line of README.md and the targets section of methodology.md. `--check` fails when any is stale;
+ * `--floor` lists every scenario below the floor or unmeasured and exits 1 when any is; `--floor --report` prints the counts and exits 0. */
 import { readRecords } from "./records.mjs";
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -15,6 +16,23 @@ const history = readRecords(join(bench, "history.jsonl"));
 const r2 = (x) => (x == null || !Number.isFinite(x) ? null : Math.round(x * 100) / 100);
 const name = (t) => spec.names[t] ?? t;
 const COARSE_CPU_S = 0.05;
+const FLOOR = spec.floor.min_ratio;
+const field = { wall: "median_s", cpu: "cpu_s", rss: "rss_mb", instructions: "instructions" };
+const red = [];
+const unmeasured = [];
+
+function judge(pair, corpus, mode, ours, peer, scenario = null) {
+  for (const metric of spec.floor.metrics) {
+    const a = ours[field[metric]];
+    const b = peer[field[metric]];
+    if (a == null || b == null) {
+      if (metric !== "instructions") unmeasured.push({ pair, corpus, mode, metric, scenario });
+      continue;
+    }
+    const x = b / a;
+    if (x < FLOOR) red.push({ pair, corpus, mode, metric, x: r2(x), gap: r2(FLOOR / x), coarse: metric === "cpu" && a < COARSE_CPU_S, scenario });
+  }
+}
 
 const completeness = Object.fromEntries(Object.values(data.market).flatMap((m) => (m.completeness ?? []).map((c) => [c.feature, c.status])));
 function features(list, side) {
@@ -50,6 +68,20 @@ function scenarios(dir) {
   if (!existsSync(d)) return null;
   const walk = (p) => (statSync(p).isDirectory() ? readdirSync(p).flatMap((f) => walk(join(p, f))) : p.endsWith(".txtar") ? [p] : []);
   return walk(d).length;
+}
+
+const scenarioList = JSON.parse(readFileSync(join(bench, "scenarios.json"), "utf8")).scenarios;
+const scenarioById = new Map(scenarioList.map((s) => [s.id, s]));
+const latest = new Map(history.filter((h) => h.scenario).map((h) => [h.scenario, h]));
+const recorded = new Set();
+for (const s of scenarioList.filter((s) => s.baseline)) {
+  const ours = latest.get(s.id);
+  const peer = latest.get(s.baseline);
+  const label = `${name(s.tool)} vs ${name(scenarioById.get(s.baseline).tool)}`;
+  if (ours && peer) {
+    judge(label, s.corpus, s.mode, ours, peer, s.id);
+    recorded.add(`${label}|${s.corpus}|${s.mode}`);
+  } else unmeasured.push({ pair: label, corpus: s.corpus, mode: s.mode, metric: null, scenario: s.id });
 }
 
 const backlog = [];
@@ -94,6 +126,9 @@ const verdicts = spec.pairs.map((p) => {
     return { metric: t.metric, min: t.min, scope: t.scope, blocker: Boolean(t.blocker), measured: r2(lo), corpora: got.length, met: lo == null ? null : lo >= t.min, gap: lo == null || lo >= t.min ? null : r2(t.min / lo), why: t.why };
   });
   const label = `${p.tool} vs ${p.peer}`;
+  for (const [mode, list] of [["warm", warm], ["cold", cold], ["rerun", rerun]]) for (const x of list) if (!recorded.has(`${label}|${x.ours.corpus}|${mode}`)) judge(label, x.ours.corpus, mode, x.ours, x.peer);
+  if (!warm.length && !cold.length && !rerun.length) unmeasured.push({ pair: label, corpus: null, mode: null, metric: null, scenario: null });
+  const floor = { min: FLOOR, red: 0, unmeasured: 0 };
   for (const c of perCorpus) {
     for (const mode of ["warm", "cold"]) {
       const s = c[mode];
@@ -120,6 +155,7 @@ const verdicts = spec.pairs.map((p) => {
     ram: range(metric.ram),
     cost: null,
     targets,
+    floor,
     roadmap: p.roadmap ?? null,
     perCorpus,
   };
@@ -132,6 +168,12 @@ for (const h of history.filter((h) => h.baseline_tool && h.ratio != null)) {
     const key = { pair: `${name(h.tool)} vs ${name(h.baseline_tool)}`, corpus: h.corpus, mode: h.mode, missing: "cpu_s", session: h.session };
     if (!backlog.some((b) => b.pair === key.pair && b.corpus === key.corpus && b.mode === key.mode && b.missing === "cpu_s")) backlog.push(key);
   }
+}
+
+for (const v of verdicts) {
+  const label = `${v.tool} vs ${v.peer}`;
+  v.floor.red = red.filter((r) => r.pair === label).length;
+  v.floor.unmeasured = unmeasured.filter((u) => u.pair === label).length;
 }
 
 const n1 = (x) => (x >= 100 ? Math.round(x).toLocaleString("en-US") : x.toFixed(1));
@@ -178,6 +220,30 @@ const backlogSection = [
   "",
 ].join("\n");
 
+const redBy = Object.entries(Object.groupBy(red, (r) => r.pair.split(" vs ")[0])).map(([t, rs]) => `${t} ${rs.length}`).join(", ");
+const unmeasuredPairs = [...new Set(unmeasured.map((u) => u.pair))];
+const floorLine = `vxc's target: at least ${FLOOR}x against every peer in every scenario, on wall time, CPU time, peak memory and, where recorded, instructions. Current red list: ${red.length} scenario metrics below ${FLOOR}x (${redBy || "none"}) and ${unmeasured.length} unmeasured across ${unmeasuredPairs.length} pairs; [every row with its gap](docs/benchmarks/results.md#the-10x-floor).`;
+const floorSection = [
+  "## The 10x floor",
+  "",
+  `${spec.floor.why} Each row below is one peer, corpus, scenario and metric where the ratio of the peer over vxc is under ${FLOOR}x; the gap is ${FLOOR}x over the ratio. \`mise run bench:verdict\` exits non-zero while any row is below or unmeasured. CPU ratios marked coarse rest on under ${COARSE_CPU_S} s of vxc CPU time. Generated by \`node docs/benchmarks/src/verdicts.mjs\`.`,
+  "",
+  `${red.length} below ${FLOOR}x, ${unmeasured.length} unmeasured.`,
+  "",
+  "<!-- generated: verdicts.mjs -->",
+  "| Pair | Corpus | Scenario | Metric | Ratio | Gap to 10x |",
+  "|---|---|---|---|---|---|",
+  ...red.map((r) => `| ${cell(r.pair)} | ${r.corpus} | ${r.scenario ?? r.mode} | ${r.metric}${r.coarse ? " (coarse)" : ""} | ${n1(r.x)}x | ${n1(r.gap)}x |`),
+  "",
+  "Unmeasured:",
+  "",
+  "<!-- generated: verdicts.mjs -->",
+  "| Pair | Corpus | Scenario | Metric |",
+  "|---|---|---|---|",
+  ...unmeasured.map((u) => `| ${cell(u.pair)} | ${u.corpus ?? "all"} | ${u.scenario ?? u.mode ?? "all"} | ${u.metric ?? "all"} |`),
+  "",
+].join("\n");
+
 const method = [
   "## Verdict targets",
   "",
@@ -191,6 +257,8 @@ const method = [
   ]),
   "",
   "`warm`, `cold` and `rerun` are wall-time ratios of the peer over vxc; `cpu` is the ratio of CPU seconds; `ram` the ratio of peak memory, so `ram >= 1x` means vxc uses no more than the peer.",
+  "",
+  `Above every target sits the floor: ${spec.floor.why} The section "The 10x floor" of \`docs/benchmarks/results.md\` lists each peer, corpus, scenario and metric below it, and \`mise run bench:verdict\` fails while any is listed. A cached vxc run counts against a peer only under the cache fairness rule: the peer has no equivalent cache, or it runs with the cache its users have. A row turns green only through records: once both sides of a \`scenarios.json\` scenario are recorded with \`mise run bench\`, that pair replaces the session row of the same pair, corpus and mode.`,
   "",
 ].join("\n");
 
@@ -217,14 +285,34 @@ const resultsPath = join(bench, "results.md");
 const methodPath = join(bench, "methodology.md");
 const resultsIn = readFileSync(resultsPath, "utf8");
 let resultsOut = section(resultsIn, "## Verdicts", results, "## Go: the same rule");
+resultsOut = section(resultsOut, "## The 10x floor", floorSection, "## Measurement backlog");
 resultsOut = section(resultsOut, "## Measurement backlog", backlogSection, "## Go: the same rule");
 const methodIn = readFileSync(methodPath, "utf8");
 const methodOut = section(methodIn, "## Verdict targets", method, "## The machine");
+
+const readmePath = join(root, "README.md");
+const readmeIn = readFileSync(readmePath, "utf8");
+const marks = ["<!-- generated: verdicts.mjs floor -->\n", "\n<!-- /generated -->"];
+const at = readmeIn.indexOf(marks[0]);
+const end = readmeIn.indexOf(marks[1], at);
+if (at < 0 || end < 0) throw new Error("README.md: no floor line markers");
+const readmeOut = readmeIn.slice(0, at + marks[0].length) + floorLine + readmeIn.slice(end);
+
+if (process.argv.includes("--floor")) {
+  const report = process.argv.includes("--report");
+  if (!report) {
+    for (const r of red) console.log(`below ${r.pair} ${r.corpus} ${r.scenario ?? r.mode} ${r.metric}${r.coarse ? " (coarse)" : ""}: ${r.x}x, gap ${r.gap}x`);
+    for (const u of unmeasured) console.log(`unmeasured ${u.pair} ${u.corpus ?? "all"} ${u.scenario ?? u.mode ?? "all"} ${u.metric ?? "all"}`);
+  }
+  console.log(`${FLOOR}x floor: ${red.length} below, ${unmeasured.length} unmeasured`);
+  process.exit(report || (!red.length && !unmeasured.length) ? 0 : 1);
+}
 
 const outputs = [
   [join(here, "data.json"), dataText, dataOut],
   [resultsPath, resultsIn, resultsOut],
   [methodPath, methodIn, methodOut],
+  [readmePath, readmeIn, readmeOut],
 ];
 if (process.argv.includes("--check")) {
   const stale = outputs.filter(([, a, b]) => a !== b).map(([f]) => f);

@@ -69,6 +69,8 @@ Each verdict carries targets next to its measurement. A target is met when the l
 
 `warm`, `cold` and `rerun` are wall-time ratios of the peer over vxc; `cpu` is the ratio of CPU seconds; `ram` the ratio of peak memory, so `ram >= 1x` means vxc uses no more than the peer.
 
+Above every target sits the floor: vxc's target: at least 10x against every peer in every scenario, on wall time, CPU time, peak memory and, where both records hold them, instructions. A pair or metric with no record is unmeasured, which is not met. The section "The 10x floor" of `docs/benchmarks/results.md` lists each peer, corpus, scenario and metric below it, and `mise run bench:verdict` fails while any is listed. A cached vxc run counts against a peer only under the cache fairness rule: the peer has no equivalent cache, or it runs with the cache its users have. A row turns green only through records: once both sides of a `scenarios.json` scenario are recorded with `mise run bench`, that pair replaces the session row of the same pair, corpus and mode.
+
 ## The machine
 
 | Part | Value |

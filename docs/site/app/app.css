@@ -3048,6 +3048,26 @@ html.lenis body {
 .grid-bar[data-worse]::before {
   background: var(--grid-worse);
 }
+.grid-bar {
+  position: relative;
+}
+.grid-bar[data-floor]::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: var(--floor);
+  width: 2px;
+  background: var(--color-fd-foreground);
+}
+:is(#nd-page, .bench-grid) .grid-table .grid-ours[data-floor='below'],
+.verdict-table [data-floor='below'],
+.verdicts-compact [data-floor='below'] {
+  color: var(--grid-worse);
+}
+.verdict-table [data-floor='met'],
+.verdicts-compact [data-floor='met'] {
+  color: var(--answer);
+}
 @keyframes grid-bar-in {
   from {
     transform: scaleX(0);

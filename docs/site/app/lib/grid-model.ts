@@ -1,6 +1,9 @@
 import { z } from 'zod';
 
 export const tiers = ['S', 'T'] as const;
+
+/** vxc's target ratio against every peer in every scenario; the grid draws it on each bar and marks the ratios below it. */
+export const floorRatio = 10;
 export const modes = ['warm', 'cold', 'cached'] as const;
 
 const text = z.strictObject({ en: z.string().min(1), 'pt-br': z.string().min(1) });

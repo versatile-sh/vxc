@@ -74,6 +74,7 @@ publish)
   [[ -z $(git status --porcelain) && $(git rev-parse HEAD) == $(git rev-parse origin/main) ]] || { echo "main is dirty or not equal to origin/main" >&2; exit 1; }
   grep -q "^## \[$v\] - " CHANGELOG.md || { echo "CHANGELOG.md has no [$v] section" >&2; exit 1; }
   grep -q "^\[$v\]: " CHANGELOG.md || { echo "CHANGELOG.md has no [$v] compare link" >&2; exit 1; }
+  mise run bench:verdict || { echo "the 10x floor is red: every peer, corpus, scenario and metric must be at least 10x and measured" >&2; exit 1; }
   # prepare must be a no-op: pins, replaces and hashes already match the tree
   tools/release.sh prepare "$v" >/dev/null
   [[ -z $(git status --porcelain) ]] || { echo "prepare changes the tree; it was not run in the release PR:"; git status --short; git checkout -q -- .; exit 1; }

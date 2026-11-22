@@ -7,6 +7,7 @@ import {
   defaultSort,
   filterRows,
   firstDirection,
+  floorRatio,
   noFilters,
   organize,
   sortKeys,
@@ -80,8 +81,8 @@ function Head({ k, sort, onSort, t, last }: { k: SortKey; sort: Sort; onSort: (k
   );
 }
 
-function Bar({ w, worse }: { w: number; worse: boolean }) {
-  return <span className="grid-bar" data-worse={worse || undefined} style={{ ['--w' as string]: `max(4px, ${Math.min(100, w)}%)` }} aria-hidden="true" />;
+function Bar({ w, worse, floor }: { w: number; worse: boolean; floor?: number }) {
+  return <span className="grid-bar" data-worse={worse || undefined} data-floor={floor === undefined ? undefined : ''} style={{ ['--w' as string]: `max(4px, ${Math.min(100, w)}%)`, ['--floor' as string]: `${Math.min(100, floor ?? 0)}%` }} aria-hidden="true" />;
 }
 
 function Pair({ ours, peer }: { ours: string; peer: string }) {
@@ -133,8 +134,8 @@ function Row({ r, bench, lang, t, maxRatio, selectedId, onSelect, dock }: { r: G
       <td className="num">
         {shown ? (
           <>
-            <span className="grid-ours">{times(r.ratio!, lang)}</span>
-            <Bar w={logw} worse={worse} />
+            <span className="grid-ours" data-floor={r.ratio! >= floorRatio ? 'met' : 'below'}>{times(r.ratio!, lang)}</span>
+            <Bar w={logw} worse={worse} floor={(Math.log10(floorRatio) / Math.max(Math.log10(maxRatio), 1)) * 100} />
           </>
         ) : (
           none(r.equal_output === false ? t.equal.no : t.noRatio)

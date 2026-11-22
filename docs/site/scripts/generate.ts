@@ -331,7 +331,7 @@ page(
     ...benchOf(/^Verdicts$/),
     ...benchTools.flatMap((t) => [`## ${t.id}\n\n${t.lead}\n\n${t.component}`, ...benchOf(t.sections)]),
     ...(() => {
-      const rest = [...results].filter(([name, body]) => name !== "" && !benchUsed.has(name) && !internal.test(body) && name !== "Measurement backlog");
+      const rest = [...results].filter(([name, body]) => name !== "" && !benchUsed.has(name) && !internal.test(body) && name !== "Measurement backlog" && name !== "The 10x floor");
       return rest.length ? ["## Across tools", ...rest.map(([name, body]) => benchSection(name, body))] : [];
     })(),
     ...benchOf(/^Measurement backlog$/),

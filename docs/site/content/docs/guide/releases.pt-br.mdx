@@ -48,10 +48,12 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 - O vxlint verifica os corpos de função que nenhuma regra lê com um reconhecedor que executa a gramática do go/parser sobre os tokens e não constrói nós (`syntax.Parser.Recognize`); um corpo que ele não consegue provar válido é analisado por completo, e um arquivo com erro ainda recebe o primeiro erro do próprio go/parser. Reportar erros de sintaxe em corpos custa cerca de 8 por cento mais instruções do que não verificá-los (prometheus 1.33G, 1.44G, contra 1.98G da análise completa; kubernetes 6.85G, 7.38G, contra 10.29G), com os mesmos achados.
 - O vxlint reporta, por padrão, um erro de sintaxe dentro de um corpo de função que nenhuma regra lê, com o primeiro erro do go/parser: todo corpo é verificado uma vez. `-full-parse` e `full-parse: true` são mantidos e não mudam mais o que é reportado.
 
-{/* i18n-section:a6b018353068 */}
+{/* i18n-section:c3526aa40984 */}
 
 ### Adicionado
 
+- O vxlint hospeda os `bodyclose`, `unconvert` (com `fast-math` e `safe`) e `unparam` (com `check-exported`) do golangci-lint sob seus nomes.
+- O vxlint hospeda toda passada do go vet que o `govet` do golangci-lint pode ativar (46) e as verificações S, ST e QF do staticcheck ao lado das SA. O grupo `govet` agora são as 36 passadas padrão do golangci-lint (não inclui mais `nilness`) e o grupo `staticcheck` as verificações padrão do golangci-lint (SA, S, ST e QF menos seis verificações ST); o `vxlint migrate` e um `.golangci.yml` lido diretamente mapeiam por completo o `enable`, `disable`, `enable-all` e `disable-all` do govet e o `checks` do staticcheck (também `gosimple` e `stylecheck` da v1).
 - `vxc.yml` (ou `vxc.yaml`): um arquivo de configuração para a suíte, com uma seção `lint:`, `fmt:` e `test:` que aceitam, cada uma, exatamente as chaves do arquivo próprio da ferramenta, e uma `load:` reservada. Precedência: flags, variáveis de ambiente, a seção do `vxc.yml`, o arquivo por ferramenta, `.golangci.yml` (só vxlint), padrões; uma seção vence inteira sobre um arquivo por ferramenta, que então é ignorado com um aviso. JSON Schema: `docs/vxc.schema.json`.
 - O vxtest lê um arquivo de configuração: toda flag pode ser definida sob seu nome na seção `test:` do `vxc.yml` ou no `.vxtest.yml`; `-config`, `-no-config`.
 - `-explain-config` no vxlint, vxfmt e vxtest imprime o arquivo de configuração que a execução usa.

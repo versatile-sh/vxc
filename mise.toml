@@ -94,12 +94,13 @@ description = "Conformance matrix: every scenario of bench/conformance/scenarios
 run = "go run ./bench/cmd/vxbench conform -require-peers -min 100"
 
 [tasks."conform:fast"]
-description = "The conformance matrix without the scenarios tagged slow (three of the four vxtest layouts), the benchmark record check (vxbench results -check) and the exact work of the fast scenarios against their records, then the docs site drift check; in mise run check and both pre-push gates"
+description = "The conformance matrix without the scenarios tagged slow (three of the four vxtest layouts), the benchmark record check (vxbench results -check) and the exact work of the fast scenarios against their records, the count of scenarios below the 10x floor (printed, never failing), then the docs site drift check; in mise run check and both pre-push gates"
 run = [
   "go run ./bench/cmd/vxbench conform -require-peers -exclude-tags slow",
   "go run ./bench/cmd/vxbench scenario check",
   "go run ./bench/cmd/vxbench results -check",
   "go run ./bench/cmd/vxbench scenario verify -at head -work-only -tags fast",
+  "node docs/benchmarks/src/verdicts.mjs --floor --report",
   { task = "site:drift" },
 ]
 
@@ -156,6 +157,10 @@ run = "go run ./bench/cmd/vxbench scenario run"
 description = "Re-run recorded scenarios at the record's commit and fail on drift (instructions beyond the tolerance, different work): mise run bench:verify -- <scenario-id|commit>..."
 run = "go run ./bench/cmd/vxbench scenario verify"
 
+[tasks."bench:verdict"]
+description = "The 10x floor: fail when the verdicts are stale, or when any peer, corpus, scenario and metric of the records is below 10x or unmeasured, listing each with its gap; the last step of mise run check and of tools/release.sh publish"
+run = ["node docs/benchmarks/src/verdicts.mjs --check", "node docs/benchmarks/src/verdicts.mjs --floor"]
+
 [tasks.results]
 description = "Regenerate the record tables of docs/benchmarks/results.md from history.jsonl and tables.json"
 run = "go run ./bench/cmd/vxbench results"
@@ -181,7 +186,7 @@ description = "Release the modules: `mise run release -- prepare X.Y.Z` in the r
 run = "tools/release.sh"
 
 [tasks.check]
-description = "Everything: lint, tests, the bite check, the conformance matrix, the Rust probe, the README lint, the docs site, Semgrep"
+description = "Everything: lint, tests, the bite check, the conformance matrix, the Rust probe, the README lint, the docs site, Semgrep, then the 10x floor"
 run = [
   "tools/no-binaries.sh",
   { task = "lint" },
@@ -195,6 +200,7 @@ run = [
   "node docs/benchmarks/src/build-report.mjs && git diff --exit-code docs/benchmarks/index.html",
   { task = "site:check" },
   { task = "semgrep" },
+  { task = "bench:verdict" },
 ]
 
 [tasks.images]

@@ -1,4 +1,5 @@
 {
+ "floor": { "min_ratio": 10, "metrics": ["wall", "cpu", "rss", "instructions"], "why": "vxc's target: at least 10x against every peer in every scenario, on wall time, CPU time, peak memory and, where both records hold them, instructions. A pair or metric with no record is unmeasured, which is not met." },
  "sizes": { "cobra": "small", "etcd": "medium", "prometheus": "medium", "hugo": "medium", "kubernetes": "large" },
  "names": { "gvlint": "vxlint", "vxbench probe load": "kit/load" },
  "pairs": [

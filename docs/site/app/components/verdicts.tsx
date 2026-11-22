@@ -1,7 +1,7 @@
 import type { Range, Verdict } from '@/lib/bench-model';
 import type { Lang } from '@/lib/i18n';
 
-const copy: Record<Lang, { title: string; same: string; pending: string; more: string; less: string; warm: string; cold: string; cpu: string; ram: string; targets: string; met: string; gap: (x: string) => string; peer: string; faster: string; less_: string; status: Record<Verdict['status'], string>; proof: string; corpora: (n: number) => string }> = {
+const copy: Record<Lang, { title: string; same: string; pending: string; more: string; less: string; warm: string; cold: string; cpu: string; ram: string; targets: string; floor: string; below: (n: number) => string; unmeasured: (n: number) => string; met: string; gap: (x: string) => string; peer: string; faster: string; less_: string; status: Record<Verdict['status'], string>; proof: string; corpora: (n: number) => string }> = {
   en: {
     title: 'Verdicts',
     same: 'same result',
@@ -13,6 +13,9 @@ const copy: Record<Lang, { title: string; same: string; pending: string; more: s
     cpu: 'CPU',
     ram: 'RAM',
     targets: 'Targets',
+    floor: '10× floor',
+    below: (n) => `${n} below 10×`,
+    unmeasured: (n) => `${n} unmeasured`,
     met: 'met',
     gap: (x) => `${x} short`,
     peer: 'Peer',
@@ -33,6 +36,9 @@ const copy: Record<Lang, { title: string; same: string; pending: string; more: s
     cpu: 'CPU',
     ram: 'RAM',
     targets: 'Metas',
+    floor: 'Piso de 10×',
+    below: (n) => `${n} abaixo de 10×`,
+    unmeasured: (n) => `${n} sem medição`,
     met: 'atingida',
     gap: (x) => `faltam ${x}`,
     peer: 'Par',
@@ -48,9 +54,16 @@ function x(v: number, lang: Lang) {
   return `${new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'pt-BR', { maximumFractionDigits: v >= 100 ? 0 : 1 }).format(v)}×`;
 }
 
-function range(r: Range, lang: Lang, pending: string) {
+function range(r: Range, lang: Lang, pending: string, floor?: number) {
   if (!r) return <span className="missing">{pending}</span>;
-  return <strong>{r.lo === r.hi ? x(r.lo, lang) : `${x(r.lo, lang)}–${x(r.hi, lang)}`}</strong>;
+  return <strong data-floor={floor === undefined ? undefined : r.lo >= floor ? 'met' : 'below'}>{r.lo === r.hi ? x(r.lo, lang) : `${x(r.lo, lang)}–${x(r.hi, lang)}`}</strong>;
+}
+
+function Floor({ v, t }: { v: Verdict; t: (typeof copy)['en'] }) {
+  if (!v.floor) return <span className="missing">—</span>;
+  const { red, unmeasured } = v.floor;
+  if (!red && !unmeasured) return <span data-floor="met">{t.met}</span>;
+  return <span data-floor="below">{[red ? t.below(red) : null, unmeasured ? t.unmeasured(unmeasured) : null].filter(Boolean).join(', ')}</span>;
 }
 
 function Same({ v, t }: { v: Verdict; t: (typeof copy)['en'] }) {
@@ -94,7 +107,7 @@ export function Verdicts({ verdicts, lang, tool, compact = false }: { verdicts: 
               <span className="verdict-speed">
                 {v.speed?.warm ? (
                   <>
-                    {range(v.speed.warm, lang, t.pending)} {t.faster} ({t.warm.toLowerCase()})
+                    {range(v.speed.warm, lang, t.pending, v.floor?.min)} {t.faster} ({t.warm.toLowerCase()})
                   </>
                 ) : (
                   <span className="missing">{t.pending}</span>
@@ -121,6 +134,7 @@ export function Verdicts({ verdicts, lang, tool, compact = false }: { verdicts: 
               <th scope="col" className="num">{t.cpu}</th>
               <th scope="col" className="num">{t.ram}</th>
               <th scope="col">{t.targets}</th>
+              <th scope="col">{t.floor}</th>
             </tr>
           </thead>
           <tbody>
@@ -140,12 +154,15 @@ export function Verdicts({ verdicts, lang, tool, compact = false }: { verdicts: 
                 </td>
                 <td>{v.more.length ? <ul className="verdict-list">{v.more.map((m) => <li key={m}>{m}</li>)}</ul> : '—'}</td>
                 <td>{v.less.length ? <ul className="verdict-list">{v.less.map((m) => <li key={m}>{m}</li>)}</ul> : '—'}</td>
-                <td className="num">{range(v.speed?.warm ?? null, lang, t.pending)}</td>
-                <td className="num">{range(v.speed?.cold ?? null, lang, t.pending)}</td>
-                <td className="num">{range(v.cpu, lang, t.pending)}</td>
-                <td className="num">{range(v.ram, lang, t.pending)}</td>
+                <td className="num">{range(v.speed?.warm ?? null, lang, t.pending, v.floor?.min)}</td>
+                <td className="num">{range(v.speed?.cold ?? null, lang, t.pending, v.floor?.min)}</td>
+                <td className="num">{range(v.cpu, lang, t.pending, v.floor?.min)}</td>
+                <td className="num">{range(v.ram, lang, t.pending, v.floor?.min)}</td>
                 <td>
                   <Targets v={v} lang={lang} t={t} />
+                </td>
+                <td>
+                  <Floor v={v} t={t} />
                 </td>
               </tr>
             ))}
