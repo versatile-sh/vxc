@@ -38,6 +38,7 @@ vxfmt version
 | `-workers n` | Parallel workers (default `GOMAXPROCS`) |
 | `-stdin-filename name` | With no path, standard input stands for this file, for its module and its siblings |
 | `-lines start:end` | Keep only the changes that touch these lines (1-based, inclusive): range formatting, for one file or standard input; the file is formatted whole and the other changes are dropped |
+| `-token-check` | Gofmt profile only: prove an already formatted file with vxc_parser and vxc_printer before the go/printer pipeline; same output, about 45% fewer instructions on kubernetes ([results](benchmarks/results.md#vxfmt-token-check-kubernetes)). Off by default until the printer is the default |
 | `-stats` | Print how many files came from the cache, passed the single pass, were reformatted and changed |
 
 With no path, vxfmt formats standard input; like gofmt, it accepts a program fragment there. Exit status: 0 when done,

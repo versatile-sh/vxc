@@ -1,0 +1,70 @@
+package printer
+
+import (
+	"bytes"
+	"errors"
+	"sort"
+
+	vx "github.com/versatile-sh/vxc/parser/ast"
+	"github.com/versatile-sh/vxc/parser/scan"
+)
+
+var (
+	errUnsupported = errors.New("printer: node kind not printed")
+	errMultiline   = errors.New("printer: node does not fit on one line")
+)
+
+var unsupportedKinds = []vx.Kind{vx.KindBadExpr, vx.KindBadStmt, vx.KindBadDecl, vx.KindEmptyPath, vx.KindMisplacedAssign}
+
+// Print appends to buf what gofmt's printer writes for f, a file vxc_parser parsed with every body and no error; ok is
+// false for a file it does not print (a syntax error node).
+func Print(buf *bytes.Buffer, f *vx.File) (ok bool, err error) {
+	if f.Aborted {
+		return false, nil
+	}
+	for _, k := range unsupportedKinds {
+		if f.Seen[k>>6]&(1<<(k&63)) != 0 {
+			return false, nil
+		}
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			if e, isErr := r.(error); !isErr || !errors.Is(e, errUnsupported) {
+				panic(r)
+			}
+			ok, err = false, nil
+		}
+	}()
+	s := newSource(f)
+	p := newPrinter(0, s)
+	p.comments = s.groups
+	p.printNode(1)
+	return true, p.finish(buf)
+}
+
+// SameTokens reports whether nodes a and b of f are the same token sequence, which is go/ast structural equality.
+func SameTokens(f *vx.File, a, b vx.NodeID) bool {
+	s := &source{f: f}
+	ta, tb := tokenSpan(f, int(s.start(a))-1, int(s.end(a))-1), tokenSpan(f, int(s.start(b))-1, int(s.end(b))-1)
+	if len(ta) != len(tb) {
+		return false
+	}
+	for i := range ta {
+		x, y := ta[i], tb[i]
+		if f.TokKind[x] != f.TokKind[y] || !bytes.Equal(f.Src[f.TokOff[x]:f.TokEnd[x]], f.Src[f.TokOff[y]:f.TokEnd[y]]) {
+			return false
+		}
+	}
+	return true
+}
+
+func tokenSpan(f *vx.File, from, to int) []int {
+	lo := sort.Search(len(f.TokOff), func(i int) bool { return int(f.TokOff[i]) >= from })
+	var out []int
+	for i := lo; i < len(f.TokOff) && int(f.TokEnd[i]) <= to; i++ {
+		if k := f.TokKind[i]; k != scan.Comment && k != scan.Semicolon && k != scan.AutoSemi {
+			out = append(out, i)
+		}
+	}
+	return out
+}

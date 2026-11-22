@@ -218,6 +218,14 @@ func claims() []claim {
 				t.Fatalf("got %q %v", out, err)
 			}
 		}},
+		{doc, "| `-token-check` | Gofmt profile only: prove an already formatted file with vxc_parser and vxc_printer before the go/printer pipeline", func(t *testing.T) {
+			t.Helper()
+			tr := newTree(t, map[string]string{"a.go": messy, "b.go": clean})
+			out, _, err := tr.run("", "-no-config", "-no-cache", "-token-check", "-l", ".")
+			if err != nil || out != "a.go\n" {
+				t.Fatalf("got %q %v", out, err)
+			}
+		}},
 		{doc, "| `-stats` | Print how many files came from the cache, passed the single pass, were reformatted and changed |", func(t *testing.T) {
 			t.Helper()
 			tr := newTree(t, map[string]string{"a.go": clean})

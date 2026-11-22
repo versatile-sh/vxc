@@ -69,6 +69,7 @@ type options struct {
 	configPath string
 	noConfig   bool
 	noCache    bool
+	tokenCheck bool
 	cacheDir   string
 	workers    int
 	stdinName  string
@@ -123,6 +124,7 @@ func Main(args []string, in io.Reader, out, errOut io.Writer, getenv func(string
 	if err != nil {
 		return err
 	}
+	pipe.TokenCheck = o.tokenCheck
 	if !serve && getenv("GOMEMLIMIT") == "" {
 		debug.SetMemoryLimit(heapLimit(pipe))
 	}
@@ -170,6 +172,7 @@ func parseFlags(args []string, errOut io.Writer) (*options, []string, error) {
 	fs.StringVar(&o.stdinName, "stdin-filename", "", "file name standard input stands for, for its module and siblings")
 	fs.StringVar(&o.enable, "enable", "", "comma-separated formatters to run, replacing the config's list: "+strings.Join(config.Order, ", "))
 	lineRange := fs.String("lines", "", "start:end, 1-based and inclusive: keep only the changes that touch these lines (one file or standard input)")
+	fs.BoolVar(&o.tokenCheck, "token-check", false, "prove an already formatted file with vxc_parser and vxc_printer before the go/printer pipeline (gofmt profile)")
 	fs.BoolVar(&o.stats, "stats", false, "print counts of cached, fast-path, reformatted and changed files to standard error")
 	fs.Usage = func() {
 		fmt.Fprintln(errOut, "usage: vxfmt [flags] [path ...]\n       vxfmt lsp [flags]\n       vxfmt migrate [flags] [dir]\n       vxfmt version")

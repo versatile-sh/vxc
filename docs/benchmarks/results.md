@@ -461,6 +461,26 @@ The machine was shared with other sessions' builds and test runs (load average 2
 
 The ratios, CPU time and peak memory of the same pairs, as ranges over the five corpora, are in the Verdicts table. Peak memory is where vxfmt loses on the largest corpora (kubernetes: 237 to 490 MB against 85 to 165 MB for the peers); the cause is not profiled yet.
 
+## vxfmt token check (kubernetes)
+
+Layer 1 of the [printer ADR](../vxfmt-printer.md): `-token-check` proves an already formatted file with vxc_parser and `vxc_printer` (a port of go/printer to the node store) before the go/parser and go/printer pipeline runs. Gofmt profile only. Preliminary numbers: kubernetes 43cbb94ee84, `vxfmt -no-config -no-cache -l -workers 1 .` (gofmt `-s`; 13,927 files walked, 3,912 generated ones skipped by `exclusions.generated: lax`, 4 listed), `perf stat -e instructions:u,task-clock`, one CPU (`CPUQuota=100%`, cores 14-15, `nice 19`) on a shared machine, three runs each. Session `vxfmt-printer-2026-11-22`.
+
+| | Instructions | CPU s | Listed files |
+|---|---|---|---|
+| Before (go/parser and go/printer for every file) | 89.9-90.2 G | 8.30-8.59 | 4 |
+| After (`-token-check`) | 49.9-50.0 G | 4.80-4.85 | 4, the same list |
+
+Correctness, all byte for byte:
+
+| Check | Result |
+|---|---|
+| `vxc_printer` against go/printer (`gofmt.Config`), every file that go/parser accepts, formatted or not | cobra 36/36, etcd 1,107/1,107, prometheus 768/768, hugo 913/913, kubernetes 18,371/18,371, `GOROOT/src` 8,042/8,042 |
+| Files the check calls formatted that gofmt `-s` (or plain gofmt) would change | 0 on the five corpora and `GOROOT/src` |
+| Share of gofmt-clean files the check proves | cobra, etcd, prometheus, hugo 100%; kubernetes 18,197 of 18,219; `GOROOT/src` 7,791 of 7,792 |
+| `FuzzGofmtClean` (a "formatted" verdict must equal gofmt's output, with and without `-s`) | 1,208,910 executions in 8 minutes, no failure |
+
+The cut is smaller than the ADR's budget (400 instructions per token for a proved file): the check runs a full printer port, `text/tabwriter` and a subtree print per measured size, so it is layer 2's printer used as a proof. The remaining cost and the next steps are in the ADR's order of work.
+
 ## vxfmt cost breakdown (kubernetes)
 
 Where a vxfmt run spends its time, per profile, and what the dev loop costs. kubernetes 43cbb94ee84: 13,927 files, 151.6 MB, 4.22 M lines, 23.27 M tokens (go/scanner, comments included). Cold means `-no-cache -l`, the explicit file list of the golangci-lint selection, `GOMAXPROCS=4`, cores 12-15, `CPUQuota=200%`, `nice 19`, binary built from main at a59a5d7 plus a CPU profile switch that is not in the repository; instructions from `perf stat`, CPU seconds and peak RSS from getrusage. The machine was shared (load average 35 on 16 threads), so wall times are not comparable between rows and are given only as ranges; instructions and CPU seconds are. One run per cell. Session `vxfmt-breakdown-2026-11-22`.
@@ -519,7 +539,7 @@ All 13,927 files, one pass each, instructions from `perf stat` of a test binary,
 | main (fixed point, parse twice more) | 374.8 G | 35.2 |
 | a separate change: the fast path's pass is the first pass of the fixed point | 269.5 G | 25.4 |
 
-Byte-identical to main by the hash of `-d` on cobra, etcd, prometheus, hugo, kubernetes and GOROOT/src; `FuzzPipeline` 90 s, 190,738 executions. The 270 G is the floor of the fixed point (two passes per unformatted file); lower needs the printer of the ADR.
+Byte-identical to main by the hash of `-d` on cobra, etcd, prometheus, hugo, kubernetes and GOROOT/src; `FuzzPipeline` 90 s, 190,738 executions. Parity against the fixed point: since a separate change `mise run fmt-parity` runs the standalone gofumpt v0.12.0 until it lists nothing (at most three passes); profile `gofumpt`, inputs as they are, 0 differing files on cobra (36 files, 9 changed by the reference), etcd (1,096, 22), prometheus (768, 1), hugo (913, 43), kubernetes (13,936, 2,729) and the breaking suite (13, 10). The 270 G is the floor of the fixed point (two passes per unformatted file); lower needs the printer of the ADR.
 
 ### Dev loop (cache on, kubernetes)
 

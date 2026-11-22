@@ -1,6 +1,6 @@
 # vxfmt printer: ADR for `vxc_printer`
 
-Status: proposed. Nothing in this file is implemented. The current numbers are measurements of today's pipeline on kubernetes 43cbb94ee84 ([results.md](benchmarks/results.md#vxfmt-cost-breakdown-kubernetes)); the budgets are derived from them and are not measurements.
+Status: layer 1 implemented behind `-token-check` for the gofmt profile (`fmt/internal/printer`, `format.GofmtClean`); layers 2 and 3 proposed. The "today" numbers are measurements of the go/printer pipeline on kubernetes 43cbb94ee84 ([results.md](benchmarks/results.md#vxfmt-cost-breakdown-kubernetes)); the budgets are derived from them and are not measurements. Measured layer-1 numbers: [results.md](benchmarks/results.md#vxfmt-token-check-kubernetes).
 
 ## Context
 
@@ -74,7 +74,7 @@ Peer-default rule: the output is the peer's output. A difference from a peer is 
 ## Order of work
 
 1. Done: measurement, the gofumpt fixed-point regression (379 G to 270 G), the cache of unformatted files for listing runs.
-2. Token-level check behind a flag, gofmt profile, kubernetes proof.
-3. Printer for declarations and statements with exact fallback, gofmt profile; then expression lists and alignment; then comments.
+2. Done, behind `-token-check`: the check, gofmt profile. It is not token-level: `vxc_printer` is a port of go/printer of Go 1.27.3 to the node store (every node kind, comments, alignment through `text/tabwriter`), and the check parses with vxc_parser, rejects files whose imports `ast.SortImports` would move or that a `-s` rule would rewrite, prints, and compares with the source. Measured subtree sizes are not offset subtraction (depth-dependent spacing in multi-argument calls, attached comments in the sizing print), so `nodeSize` prints the subtree as go/printer does and stops at the first newline. The printer is byte-identical to go/printer on every file of the five corpora and `GOROOT/src` (formatted or not), so layer 2's printer exists for the gofmt profile.
+3. Next: make the port the default for the gofmt profile (print unformatted files too), then the budget work: sizes without printing where identical, the tabwriter fast path, line per token.
 4. gofumpt rules in the walk; then gci and goimports regrouping; then golines.
 5. Default when byte-identical everywhere and the fallback rate is under 1%.

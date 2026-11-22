@@ -44,16 +44,17 @@ type GoImports struct {
 }
 
 // Pipeline is the set of enabled formatters with their settings and the project they read; nil means disabled. Exact
-// runs every enabled formatter in turn, with no single pass and no skipped stage.
+// runs every enabled formatter in turn, with no single pass and no skipped stage; TokenCheck first tries GofmtClean.
 type Pipeline struct {
-	GoFmt     *GoFmt
-	GoFumpt   *GoFumpt
-	GoImports *GoImports
-	Gci       *gciconfig.Config
-	Golines   *lines.Config
-	Project   *gomod.Project
-	Source    goimports.Source
-	Exact     bool
+	GoFmt      *GoFmt
+	GoFumpt    *GoFumpt
+	GoImports  *GoImports
+	Gci        *gciconfig.Config
+	Golines    *lines.Config
+	Project    *gomod.Project
+	Source     goimports.Source
+	Exact      bool
+	TokenCheck bool
 }
 
 // Result is the formatted output of one file with what it depended on, for the cache.
@@ -93,6 +94,10 @@ func (p *Pipeline) File(ctx context.Context, filename string, src []byte, explic
 	var fumptSeed []byte
 	if gm != nil {
 		res.ModHash = gm.Hash
+	}
+	if p.TokenCheck && !p.Exact && !fragment && p.singleStage() && len(p.GoFmt.Rules) == 0 && GofmtClean(src, p.GoFmt.Simplify) {
+		res.Out, res.Local, res.Fast = src, true, true
+		return res, nil
 	}
 	if !p.Exact && !fragment && (p.GoFmt == nil || len(p.GoFmt.Rules) == 0) {
 		ok, local, out, seed := p.fast(ctx, filename, src, explicit, gm)

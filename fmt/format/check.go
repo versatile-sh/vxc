@@ -1,0 +1,204 @@
+package format
+
+import (
+	"bytes"
+	"strconv"
+	"sync"
+
+	"github.com/versatile-sh/vxc/fmt/internal/printer"
+	vx "github.com/versatile-sh/vxc/parser/ast"
+	"github.com/versatile-sh/vxc/parser/syntax"
+)
+
+type checker struct {
+	parser syntax.Parser
+	buf    bytes.Buffer
+}
+
+var checkers = sync.Pool{New: func() any { return &checker{parser: syntax.Parser{Bodies: syntax.All}} }}
+
+// GofmtClean reports whether gofmt (with -s when simplify is set) leaves src as it is, proved with vxc_parser and
+// vxc_printer and no go/ast tree; false means unknown, not unformatted.
+func GofmtClean(src []byte, simplify bool) bool {
+	c, _ := checkers.Get().(*checker)
+	defer checkers.Put(c)
+	f, err := c.parser.Parse(src)
+	if err != nil || f == nil || !importsSorted(f) || simplify && simplifiable(f) {
+		return false
+	}
+	c.buf.Reset()
+	c.buf.Grow(len(src))
+	ok, err := printer.Print(&c.buf, f)
+	return ok && err == nil && bytes.Equal(c.buf.Bytes(), src)
+}
+
+func lineOf(f *vx.File, off uint32) int {
+	lo, hi := 0, len(f.Lines)
+	for lo+1 < hi {
+		mid := (lo + hi) / 2
+		if f.Lines[mid] <= off {
+			lo = mid
+		} else {
+			hi = mid
+		}
+	}
+	return lo
+}
+
+func importsSorted(f *vx.File) bool {
+	for _, d := range f.Root(1).Decls() {
+		if f.Kind[d] != vx.KindGenDecl || f.TokKind[f.Tok[d]].Token().String() != "import" {
+			return true
+		}
+		g := f.GenDecl(d)
+		if g.Lparen() == vx.NoTok {
+			continue
+		}
+		specs := g.Specs()
+		if len(specs) == 0 {
+			continue
+		}
+		for j, s := range specs {
+			if !specSane(f, s) {
+				return false
+			}
+			if j == 0 || lineOf(f, specStart(f, s)) > 1+lineOf(f, specStart(f, specs[j-1])) {
+				continue
+			}
+			pp, pn := importKey(f, specs[j-1])
+			np, nn := importKey(f, s)
+			if pp > np || pp == np && pn >= nn {
+				return false
+			}
+		}
+		if lineOf(f, f.TokOff[g.Rparen()]) > lineOf(f, specStart(f, specs[len(specs)-1]))+1 {
+			return false
+		}
+	}
+	return true
+}
+
+func specStart(f *vx.File, s vx.NodeID) uint32 {
+	is := f.ImportSpec(s)
+	if is.Name() != 0 {
+		return f.IdentOffset(is.Name())
+	}
+	return f.TokOff[f.Tok[is.Path()]]
+}
+
+func specSane(f *vx.File, s vx.NodeID) bool {
+	is := f.ImportSpec(s)
+	path := is.Path()
+	if f.Kind[path] != vx.KindBasicLit {
+		return false
+	}
+	start, end := specStart(f, s), f.TokEnd[f.Tok[path]]
+	if lineOf(f, start) != lineOf(f, end) {
+		return false
+	}
+	for _, t := range f.Comments {
+		if o := f.TokOff[t]; o > start && o < end {
+			return false
+		}
+	}
+	return true
+}
+
+func importKey(f *vx.File, s vx.NodeID) (path, name string) {
+	is := f.ImportSpec(s)
+	path, err := strconv.Unquote(string(f.TokText(f.Tok[is.Path()])))
+	if err != nil {
+		path = ""
+	}
+	if is.Name() != 0 {
+		name = string(f.Name(f.Ident(is.Name()).NameID()))
+	}
+	return path, name
+}
+
+var simplifyRules = []struct {
+	kind vx.Kind
+	hit  func(f *vx.File, id vx.NodeID) bool
+}{
+	{vx.KindGenDecl, func(f *vx.File, id vx.NodeID) bool { return len(f.GenDecl(id).Specs()) == 0 }},
+	{vx.KindCompositeLit, elidable},
+	{vx.KindSliceExpr, lenSlice},
+	{vx.KindRangeStmt, blankRange},
+}
+
+func simplifiable(f *vx.File) bool {
+	hit := false
+	for _, r := range simplifyRules {
+		if f.Seen[r.kind>>6]&(1<<(r.kind&63)) == 0 {
+			continue
+		}
+		f.Each(r.kind, func(id vx.NodeID) { hit = hit || r.hit(f, id) })
+		if hit {
+			return true
+		}
+	}
+	return false
+}
+
+func blankRange(f *vx.File, id vx.NodeID) bool {
+	r := f.RangeStmt(id)
+	return isBlankIdent(f, r.Value()) || r.Value() == 0 && isBlankIdent(f, r.Key())
+}
+
+func isBlankIdent(f *vx.File, id vx.NodeID) bool {
+	return id != 0 && f.Kind[id] == vx.KindIdent && f.Ident(id).NameID() == vx.Blank
+}
+
+func elidable(f *vx.File, id vx.NodeID) bool {
+	var key, elt vx.NodeID
+	switch t := f.CompositeLit(id).Type(); f.Kind[t] {
+	case vx.KindArrayType:
+		elt = f.ArrayType(t).Elt()
+	case vx.KindMapType:
+		key, elt = f.MapType(t).Key(), f.MapType(t).Value()
+	default:
+		return false
+	}
+	for _, x := range f.CompositeLit(id).Elts() {
+		if f.Kind[x] == vx.KindKeyValueExpr {
+			if key != 0 && literalOf(f, key, f.KeyValueExpr(x).Key()) {
+				return true
+			}
+			x = f.KeyValueExpr(x).Value()
+		}
+		if literalOf(f, elt, x) {
+			return true
+		}
+	}
+	return false
+}
+
+func literalOf(f *vx.File, typ, x vx.NodeID) bool {
+	if f.Kind[x] == vx.KindCompositeLit {
+		if t := f.CompositeLit(x).Type(); t != 0 && printer.SameTokens(f, typ, t) {
+			return true
+		}
+	}
+	if f.Kind[typ] == vx.KindStarExpr && f.Kind[x] == vx.KindUnaryExpr && f.TokKind[f.Tok[x]].Token().String() == "&" {
+		inner := f.UnaryExpr(x).X()
+		if f.Kind[inner] == vx.KindCompositeLit {
+			if t := f.CompositeLit(inner).Type(); t != 0 && printer.SameTokens(f, f.StarExpr(typ).X(), t) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func lenSlice(f *vx.File, id vx.NodeID) bool {
+	s := f.SliceExpr(id)
+	if s.Max() != 0 || f.Kind[s.X()] != vx.KindIdent || f.Kind[s.High()] != vx.KindCallExpr {
+		return false
+	}
+	call := f.CallExpr(s.High())
+	args := call.Args()
+	if len(args) != 1 || call.Ellipsis() != vx.NoTok || f.Kind[call.Fun()] != vx.KindIdent || f.Kind[args[0]] != vx.KindIdent {
+		return false
+	}
+	return string(f.Name(f.Ident(call.Fun()).NameID())) == "len" && f.Ident(args[0]).NameID() == f.Ident(s.X()).NameID()
+}
