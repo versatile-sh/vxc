@@ -4,6 +4,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-22
+
 ### Added
 
 - `.vxlint.yml` gains four features. `categories` sets the level of every rule in a category (`correctness`, `suspicious`, `style`, `perf`, `restriction`, `pedantic`), and a rule's own level beats its category; every rule now has one category, listed with its reason in `docs/configuration.md`. `extends` merges a list of config files, relative to the file that names them, and the built-in preset `vxc:recommended`, in order with the child winning, and reports a missing file, an absolute path, an unknown preset and a cycle at the `extends` line. An override can now set rule `options` as well as levels, merged key by key over the file's options and applied per file. `settings` is a schema-validated map for values that rules read, starting with `module-prefixes`. The level of a rule is the default, then its category, then its own entry, then the overrides in order. Existing `.vxlint.yml` and `.gvlint.yml` files are unchanged, `docs/vxlint.schema.json` completes the new keys, and `vxlint migrate` is unchanged because golangci-lint presets do not map to these categories.
@@ -71,5 +73,6 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - The tree-sitter-go parse probe in Rust.
 - Tests: want-annotated golden fixtures, walker and build-constraint cases, schedule determinism under `-race`, a fuzz target, the measurement runner, and a differential test against `vlint` behind the `parity` tag.
 
-[Unreleased]: https://github.com/versatile-sh/vxc/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/versatile-sh/vxc/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/versatile-sh/vxc/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/versatile-sh/vxc/releases/tag/v0.1.0
