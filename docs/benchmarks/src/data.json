@@ -1081,11 +1081,13 @@
   {
    "date": "2026-11-22",
    "title": "Shallow parse: 1.3 times faster",
+   "session": "shallow-pass-2026-11-22",
    "text": "vxlint now hands go/parser each file with its function bodies cut down to their comments when no rule reads a body, scanned once with internal/scan. A body is kept for clock-seam, env-root and forbid-call only when it names one of their qualified functions, for adr-ref only when a string literal in it holds \"adr\", and for the //nolint reader only in files that mention nolint. vxbench compare against the previous binary, eight rules, four cores: prometheus wall 0.203 s to 0.161 s, 1.27x faster, 95% CI [1.15, 1.46]; kubernetes 0.754 s to 0.594 s, 1.27x faster, 95% CI [1.17, 1.36]; p < 0.05 on both, findings byte-identical. Findings are byte-identical on cobra, etcd, prometheus, hugo and kubernetes in every output format, and an oracle test compares the findings of each rule alone and of all rules on the shallow tree with go/parser's. Shallow files: 87.2% of prometheus (86.2% of the bytes), 80.1% of kubernetes (84.5%). Known limit: a syntax error inside a body that scans cleanly is not reported on the shallow path. The Optimization tactics section lists the blank-bodies form that was reverted and the two candidates left."
   },
   {
    "date": "2026-11-22",
    "title": "Same work as golangci-lint",
+   "session": "golangci-equal-2026-11-22",
    "text": "vxlint with no-init, forbid-call and deny-import against golangci-lint 2.15.0 with only gochecknoinits, forbidigo and depguard and the same settings: identical findings (sorted file:line:col: message) on cobra (3), etcd (44), prometheus (82), hugo (161) and kubernetes (838). Timed on cobra, etcd and prometheus, 20 interleaved runs, four cores, golangci-lint's build cache warm and its result cache cleaned before every run: vxlint is 14.1x faster on cobra (95% CI [13.1, 16.6]), 23.3x on etcd ([21.4, 25.6]) and 27.8x on prometheus ([26.3, 29.7]), Mann-Whitney p < 0.001 on each. With an empty build cache (3 runs) golangci-lint takes 10.7 s, 31.4 s and 270.0 s on the same three; vxlint has no cache and takes 0.03 s, 0.03 s and 0.14 s. Peak memory is 8x to 19x lower. Hugo and kubernetes were not timed in this session. The machine was shared with other sessions' work, so the vxlint minimum on prometheus (0.117 s) sits well under its median (0.184 s)."
   },
   {
@@ -1134,6 +1136,38 @@
   {
    "title": "Rules declare what they read in bodies",
    "text": "Pattern: the consumer states its need, the engine routes on it. A rule that implements `port.BodyRule` returns the qualified names or string literals it reads in function bodies; the engine merges them, reads the token pairs once and parses a body only where one matches, and a rule that says nothing gets the full tree. Where: `port/rule.go`, `core/*`, `internal/shallow/`, `service/lint.go`."
+  }
+ ],
+ "components": [
+  {
+   "id": "parser",
+   "name": "Go parser",
+   "status": "inuse",
+   "text": "vxlint scans each file once with its own scanner, `lint/golang/scan`, which matches go/scanner token for token, then hands go/parser the file with the function bodies no rule reads cut away (the shallow parse)."
+  },
+  {
+   "id": "typecheck",
+   "name": "Type checker (Tier T)",
+   "status": "probed",
+   "text": "Probes only: errcheck output identical to the standalone tool without compiling dependencies. The typed tier itself is planned; see the Roadmap."
+  },
+  {
+   "id": "resolver",
+   "name": "Resolver",
+   "status": "planned",
+   "text": "Not built. vxlint lists the files of a module and applies build constraints; it resolves no imports and no packages."
+  },
+  {
+   "id": "transformer",
+   "name": "Transformer",
+   "status": "planned",
+   "text": "Not built. No code in the repository yet."
+  },
+  {
+   "id": "minifier",
+   "name": "Minifier",
+   "status": "planned",
+   "text": "Not built. No code in the repository yet."
   }
  ],
  "roadmap": [
@@ -1259,6 +1293,7 @@
   },
   {
    "name": "Shallow parse: function bodies cut before go/parser",
+   "session": "shallow-pass-2026-11-22",
    "hypothesis": "Cut each function body down to its comments before go/parser runs, so every declaration, import, comment group, line and column is the real one and the bodies cost almost nothing; keep a body only for a file a rule needs it for.",
    "before": "go/parser: ParseFile is 64 to 66% of CPU, function bodies 56% of it.",
    "after": "Wall time 0.203 s to 0.161 s, 1.27x faster, 95% CI [1.15, 1.46] on prometheus (20 runs), 0.754 s to 0.594 s, 1.27x faster, 95% CI [1.17, 1.36] on kubernetes (10 runs); CPU 1.32x and 1.31x lower. Findings byte-identical on all five corpora and in every output format. Files on the shallow path: 87.2% (prometheus), 80.1% (kubernetes), 86.2% and 84.5% of the bytes.",
