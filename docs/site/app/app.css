@@ -861,31 +861,12 @@ div:has(> a > .repo-link) > a {
   color: var(--color-fd-muted-foreground);
 }
 
-@keyframes iris-open {
-  from {
-    clip-path: circle(0 at var(--iris-x, 50%) var(--iris-y, 50%));
-  }
-  to {
-    clip-path: circle(var(--iris-r, 150vmax) at var(--iris-x, 50%) var(--iris-y, 50%));
-  }
-}
-html[data-iris]::view-transition-old(root) {
-  animation: none;
-  z-index: 1;
-}
-html[data-iris]::view-transition-new(root) {
-  animation: iris-open 0.9s var(--ease-glide) both;
-  z-index: 2;
-}
-html[data-iris] *,
-html[data-iris] *::before,
-html[data-iris] *::after {
-  transition: none !important;
-}
-@media (prefers-reduced-motion: reduce) {
-  html[data-iris]::view-transition-new(root) {
-    animation: none;
-  }
+.iris-circle {
+  position: fixed;
+  z-index: 2147483000;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform, opacity;
 }
 
 :where(#nd-page, .landing) :is(h1, h2, h3, h4)[id],

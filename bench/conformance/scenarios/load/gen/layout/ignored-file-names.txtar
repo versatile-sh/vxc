@@ -1,0 +1,15 @@
+tool: kit/load
+peers: go-list
+category: success
+tags: load layout
+summary: files starting with _ or . are ignored
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- _b.go --
+package other
+-- .c.go --
+package other

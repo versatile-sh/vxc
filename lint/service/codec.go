@@ -3,6 +3,7 @@ package service
 import (
 	"encoding/binary"
 	"go/token"
+	"math"
 
 	"github.com/versatile-sh/vxc/kit/port"
 )
@@ -22,14 +23,15 @@ func encode(o outcome) []byte {
 	if o.shallow {
 		flags |= 2
 	}
-	b := binary.AppendUvarint([]byte{flags}, uint64(o.bytes))
-	b = binary.AppendUvarint(b, uint64(len(o.findings)))
+	b := binary.AppendVarint([]byte{flags}, int64(o.bytes))
+	b = binary.AppendVarint(b, int64(len(o.findings)))
 	for _, f := range o.findings {
-		for _, n := range []int{f.Pos.Offset, f.Pos.Line, f.Pos.Column, int(f.Severity)} {
-			b = binary.AppendUvarint(b, uint64(n))
+		for _, n := range []int{f.Pos.Offset, f.Pos.Line, f.Pos.Column} {
+			b = binary.AppendVarint(b, int64(n))
 		}
+		b = append(b, byte(f.Severity))
 		for _, s := range []string{f.Rule, f.Message, f.Package} {
-			b = binary.AppendUvarint(b, uint64(len(s)))
+			b = binary.AppendVarint(b, int64(len(s)))
 			b = append(b, s...)
 		}
 	}
@@ -44,8 +46,8 @@ func decode(b []byte, path string) (outcome, bool) {
 	b = b[1:]
 	bad := false
 	num := func() int {
-		v, n := binary.Uvarint(b)
-		if n <= 0 || v > uint64(len(b))<<32 {
+		v, n := binary.Varint(b)
+		if n <= 0 || v < 0 || v > math.MaxInt32 {
 			bad = true
 			return 0
 		}
@@ -73,7 +75,10 @@ func decode(b []byte, path string) (outcome, bool) {
 	for i := range o.findings {
 		f := &o.findings[i]
 		f.Pos = token.Position{Filename: path, Offset: num(), Line: num(), Column: num()}
-		f.Severity = port.Severity(num())
+		if len(b) == 0 {
+			return outcome{}, false
+		}
+		f.Severity, b = port.Severity(b[0]), b[1:]
 		f.Rule, f.Message, f.Package = str(), str(), str()
 	}
 	return o, !bad && len(b) == 0

@@ -1,0 +1,16 @@
+tool: vxlint
+peers: vlint
+category: success
+tags: vlint doc-comment
+rules: doc-comment
+summary: a //nolint directive
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+// Package m is a fixture.
+package m
+
+// F does.
+func F() {} //nolint:errcheck

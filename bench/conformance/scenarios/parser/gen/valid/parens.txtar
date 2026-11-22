@@ -1,0 +1,9 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser valid
+summary: parenthesised expressions
+-- a.go --
+package m
+
+func P(a, b int) bool { return (a+b) > (a-b) && !(a == b) }

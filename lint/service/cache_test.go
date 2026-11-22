@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/port"
-	"github.com/versatile-sh/vxc/lint/cache"
 	"github.com/versatile-sh/vxc/lint/golang"
 	"github.com/versatile-sh/vxc/lint/service"
 )
@@ -38,7 +38,7 @@ type fixture struct {
 	t     *testing.T
 	dir   string
 	cache string
-	store *cache.Store
+	store *cache.Files
 	now   time.Time
 	salt  cache.Hash
 	m     golang.Module

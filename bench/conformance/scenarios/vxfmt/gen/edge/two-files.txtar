@@ -1,0 +1,17 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: finding
+tags: vxfmt edge
+summary: two files formatted in one run
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+var  X = 1
+-- b.go --
+package m
+
+var  Y = 2

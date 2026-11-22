@@ -1,33 +1,35 @@
 ---
 title: "vxfmt"
-description: "Um formatador Go da suíte vxc. Planejado: ainda sem design e sem código."
-status: planned
+description: "Um formatador Go que roda gofmt, gofumpt, goimports e gci em uma só passada, idêntico byte a byte a cada um, em paralelo e com cache."
+status: available
 ---
 
-{/* i18n-meta:cf09768b810f */}
+{/* i18n-meta:71594cf73b15 */}
 
-{/* i18n-section:ecb893ec3976 */}
+{/* i18n-section:2b9062738976 */}
 
-O vxfmt ainda não existe: não há design nem código. O [roteiro](/docs/guide/roadmap) o lista como não iniciado.
+<ToolBenchmarks tool="vxfmt" compact />
 
-{/* i18n-section:301ed257654c */}
+O vxfmt roda gofmt (com `-s` e `-r`), gofumpt, goimports e gci em um só processo. Sua saída é idêntica byte a byte à dos quatro comandos executados um após o outro na ordem do golangci-lint, em versões fixadas: gofmt do Go 1.27.3, gofumpt v0.12.0, goimports do golang.org/x/tools v0.53.0 e gci v0.14.0.
 
-## A intenção
+{/* i18n-section:706249b54b0b */}
 
-Um formatador no mesmo kit do vxlint: o mesmo percorredor de arquivos, o mesmo paralelismo por arquivo e a mesma regra de que a saída é idêntica em toda execução. Nada sobre o estilo da saída foi decidido.
+## Recursos
 
-{/* i18n-section:016b145a6c86 */}
+- Um parse e uma impressão para um arquivo que já está formatado; qualquer outro arquivo passa por cada formatador exatamente como faz o seu comando. [Como](/docs/guide/formatter/beyond-gofmt)
+- goimports sem o comando `go`: nomes de pacote e imports ausentes vêm do go.work, do go.mod, de `vendor/` e de um índice de pacotes. [Ordenação](/docs/guide/formatter/sorting)
+- Paralelo por arquivo, com um cache de arquivos formatados indexado por versão, configuração e contexto do módulo.
+- `-l`, `-w`, `-d`, `-check` e entrada padrão. [CLI](/docs/guide/formatter/cli)
+- Um [`.vxfmt.yml`](/docs/guide/formatter/configuration) no formato da seção `formatters:` do golangci-lint v2 e o [`vxfmt migrate`](/docs/guide/formatter/migrate) para converter um.
 
-## O que usar hoje
+{/* i18n-section:11bdbdabd47a */}
 
-| Necessidade | Ferramenta |
-|---|---|
-| Formatar código Go | `gofmt -w .` |
-| Formatar e corrigir imports | `goimports -w .` |
-| Fazer o CI falhar em arquivos não formatados | `test -z "$(gofmt -l .)"` |
+## Prova
 
-{/* i18n-section:3c4d02da6271 */}
+O testdata do gofmt, os scripts de teste do gofumpt e as tabelas de teste do gci e do goimports passam pelo vxfmt e, em cobra, etcd, prometheus, hugo e kubernetes, como estão e com ruído de formatação adicionado, nenhum arquivo difere das ferramentas de referência, por formatador ou para a cadeia. Velocidade, CPU e memória contra cada ferramenta estão no [relatório de benchmarks](/docs/guide/benchmarks).
 
-## As páginas desta seção
+{/* i18n-section:2ccc91652974 */}
 
-Cada página abaixo ocupa o lugar onde a documentação do vxfmt estará e diz o que ela vai cobrir. Nenhuma delas descreve um comando que existe.
+## Comece
+
+[Início rápido](/docs/guide/formatter/quickstart) · [CI](/docs/guide/formatter/ci) · [Editores](/docs/guide/formatter/editors) · [O que ele não faz](/docs/guide/formatter/unsupported-features)

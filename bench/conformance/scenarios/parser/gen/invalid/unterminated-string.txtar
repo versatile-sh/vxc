@@ -1,0 +1,9 @@
+tool: vxc_parser
+peers: go/parser
+category: failure
+tags: parser invalid
+summary: an unterminated string is rejected by both
+-- a.go --
+package m
+
+var s = "x

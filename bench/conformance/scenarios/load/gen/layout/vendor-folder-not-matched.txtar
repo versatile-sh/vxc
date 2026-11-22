@@ -1,0 +1,14 @@
+tool: kit/load
+peers: go-list
+category: success
+tags: load layout vendor
+summary: ./... does not walk into vendor/
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- vendor/example.com/v/v.go --
+package v
+-- vendor/modules.txt --

@@ -1,0 +1,11 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser valid
+summary: a comment inside call arguments, indented with spaces and with trailing blanks
+-- a.go --
+package m  
+
+func g(a, b int) int { return a + b }  
+
+var X = g(1 /* b */, 2)  

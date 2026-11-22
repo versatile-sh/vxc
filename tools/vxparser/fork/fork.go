@@ -1,4 +1,4 @@
-// Package fork is go/parser run over the token arrays of lint/golang/scan, with function bodies skipped by brace matching
+// Package fork is go/parser run over the token arrays of parser/scan, with function bodies skipped by brace matching
 // and parsed on demand from the same tokens.
 package fork
 
@@ -9,7 +9,7 @@ import (
 	"go/token"
 	"sort"
 
-	"github.com/versatile-sh/vxc/lint/golang/scan"
+	"github.com/versatile-sh/vxc/parser/scan"
 )
 
 // Mode is a set of go/parser flags plus SkipBodies.

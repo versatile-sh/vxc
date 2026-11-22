@@ -1,0 +1,16 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: nolint deny-import
+rules: deny-import
+summary: //nolint naming another linter suppresses nothing here (deny-import)
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "log" //nolint:errcheck
+
+func F() { log.Print() }

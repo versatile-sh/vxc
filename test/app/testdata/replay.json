@@ -1,0 +1,366 @@
+{
+ "etcd": {
+  "head": "f872eb465ed3d2d056ec16742a1a2f8e322a5751",
+  "faults": [
+   {
+    "package": "go.etcd.io/etcd/cache/v3",
+    "file": "cache/cache.go",
+    "failing": [
+     "go.etcd.io/etcd/cache/v3",
+     "go.etcd.io/etcd/tests/v3/integration"
+    ]
+   },
+   {
+    "package": "go.etcd.io/etcd/tests/v3/robustness/traffic",
+    "file": "tests/robustness/traffic/etcd.go",
+    "failing": [
+     "go.etcd.io/etcd/tests/v3/e2e",
+     "go.etcd.io/etcd/tests/v3/robustness",
+     "go.etcd.io/etcd/tests/v3/robustness/traffic"
+    ]
+   },
+   {
+    "package": "go.etcd.io/etcd/pkg/v3/cobrautl",
+    "file": "pkg/cobrautl/error.go",
+    "failing": [
+     "go.etcd.io/etcd/etcdctl/v3/ctlv3/command",
+     "go.etcd.io/etcd/etcdutl/v3/etcdutl",
+     "go.etcd.io/etcd/tests/v3/common",
+     "go.etcd.io/etcd/tests/v3/e2e",
+     "go.etcd.io/etcd/tests/v3/framework/e2e",
+     "go.etcd.io/etcd/tests/v3/integration",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3/concurrency",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3/connectivity",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3/examples",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3/experimental/recipes",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3/lease",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3/naming",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3/snapshot",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3/watch",
+     "go.etcd.io/etcd/tests/v3/integration/embed",
+     "go.etcd.io/etcd/tests/v3/integration/proxy/grpcproxy",
+     "go.etcd.io/etcd/tests/v3/integration/snapshot",
+     "go.etcd.io/etcd/tests/v3/integration/v2store",
+     "go.etcd.io/etcd/tests/v3/robustness",
+     "go.etcd.io/etcd/tests/v3/robustness/client",
+     "go.etcd.io/etcd/tests/v3/robustness/options",
+     "go.etcd.io/etcd/tests/v3/robustness/report",
+     "go.etcd.io/etcd/tests/v3/robustness/traffic",
+     "go.etcd.io/etcd/tests/v3/robustness/validate"
+    ]
+   },
+   {
+    "package": "go.etcd.io/etcd/server/v3/etcdserver/api",
+    "file": "server/etcdserver/api/capability.go",
+    "failing": [
+     "go.etcd.io/etcd/etcdutl/v3/snapshot",
+     "go.etcd.io/etcd/server/v3/embed",
+     "go.etcd.io/etcd/server/v3/etcdmain",
+     "go.etcd.io/etcd/server/v3/etcdserver",
+     "go.etcd.io/etcd/server/v3/etcdserver/api/etcdhttp",
+     "go.etcd.io/etcd/server/v3/etcdserver/api/v3rpc",
+     "go.etcd.io/etcd/server/v3/etcdserver/apply",
+     "go.etcd.io/etcd/tests/v3/common",
+     "go.etcd.io/etcd/tests/v3/e2e",
+     "go.etcd.io/etcd/tests/v3/framework/e2e",
+     "go.etcd.io/etcd/tests/v3/integration",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3/concurrency",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3/connectivity",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3/examples",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3/experimental/recipes",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3/lease",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3/naming",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3/snapshot",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3/watch",
+     "go.etcd.io/etcd/tests/v3/integration/embed",
+     "go.etcd.io/etcd/tests/v3/integration/proxy/grpcproxy",
+     "go.etcd.io/etcd/tests/v3/integration/snapshot",
+     "go.etcd.io/etcd/tests/v3/integration/v2store",
+     "go.etcd.io/etcd/tests/v3/robustness",
+     "go.etcd.io/etcd/tests/v3/robustness/client",
+     "go.etcd.io/etcd/tests/v3/robustness/options",
+     "go.etcd.io/etcd/tests/v3/robustness/report",
+     "go.etcd.io/etcd/tests/v3/robustness/traffic",
+     "go.etcd.io/etcd/tests/v3/robustness/validate"
+    ]
+   },
+   {
+    "package": "go.etcd.io/etcd/server/v3/etcdserver/version",
+    "file": "server/etcdserver/version/doc.go",
+    "failing": [
+     "go.etcd.io/etcd/etcdutl/v3/etcdutl",
+     "go.etcd.io/etcd/etcdutl/v3/snapshot",
+     "go.etcd.io/etcd/server/v3/embed",
+     "go.etcd.io/etcd/server/v3/etcdmain",
+     "go.etcd.io/etcd/server/v3/etcdserver",
+     "go.etcd.io/etcd/server/v3/etcdserver/api/etcdhttp",
+     "go.etcd.io/etcd/server/v3/etcdserver/api/membership",
+     "go.etcd.io/etcd/server/v3/etcdserver/api/v3compactor",
+     "go.etcd.io/etcd/server/v3/etcdserver/api/v3rpc",
+     "go.etcd.io/etcd/server/v3/etcdserver/apply",
+     "go.etcd.io/etcd/server/v3/etcdserver/cindex",
+     "go.etcd.io/etcd/server/v3/etcdserver/txn",
+     "go.etcd.io/etcd/server/v3/etcdserver/version",
+     "go.etcd.io/etcd/server/v3/lease",
+     "go.etcd.io/etcd/server/v3/lease/leasehttp",
+     "go.etcd.io/etcd/server/v3/storage",
+     "go.etcd.io/etcd/server/v3/storage/backend",
+     "go.etcd.io/etcd/server/v3/storage/mvcc",
+     "go.etcd.io/etcd/server/v3/storage/schema",
+     "go.etcd.io/etcd/tests/v3/common",
+     "go.etcd.io/etcd/tests/v3/e2e",
+     "go.etcd.io/etcd/tests/v3/framework/e2e",
+     "go.etcd.io/etcd/tests/v3/integration",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3/concurrency",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3/connectivity",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3/examples",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3/experimental/recipes",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3/lease",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3/naming",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3/snapshot",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3/watch",
+     "go.etcd.io/etcd/tests/v3/integration/embed",
+     "go.etcd.io/etcd/tests/v3/integration/proxy/grpcproxy",
+     "go.etcd.io/etcd/tests/v3/integration/snapshot",
+     "go.etcd.io/etcd/tests/v3/integration/v2store",
+     "go.etcd.io/etcd/tests/v3/robustness",
+     "go.etcd.io/etcd/tests/v3/robustness/client",
+     "go.etcd.io/etcd/tests/v3/robustness/model",
+     "go.etcd.io/etcd/tests/v3/robustness/options",
+     "go.etcd.io/etcd/tests/v3/robustness/report",
+     "go.etcd.io/etcd/tests/v3/robustness/traffic",
+     "go.etcd.io/etcd/tests/v3/robustness/validate",
+     "go.etcd.io/etcd/v3/tools/benchmark/cmd"
+    ]
+   },
+   {
+    "package": "go.etcd.io/etcd/api/v3/versionpb",
+    "file": "api/versionpb/version.pb.go",
+    "failing": [
+     "go.etcd.io/etcd/api/v3/etcdserverpb",
+     "go.etcd.io/etcd/cache/v3",
+     "go.etcd.io/etcd/client/v3",
+     "go.etcd.io/etcd/client/v3/clientv3util",
+     "go.etcd.io/etcd/client/v3/concurrency",
+     "go.etcd.io/etcd/client/v3/leasing",
+     "go.etcd.io/etcd/client/v3/namespace",
+     "go.etcd.io/etcd/client/v3/ordering",
+     "go.etcd.io/etcd/client/v3/yaml",
+     "go.etcd.io/etcd/etcdctl/v3/ctlv3/command",
+     "go.etcd.io/etcd/etcdutl/v3/etcdutl",
+     "go.etcd.io/etcd/etcdutl/v3/snapshot",
+     "go.etcd.io/etcd/server/v3/auth",
+     "go.etcd.io/etcd/server/v3/config",
+     "go.etcd.io/etcd/server/v3/embed",
+     "go.etcd.io/etcd/server/v3/etcdmain",
+     "go.etcd.io/etcd/server/v3/etcdserver",
+     "go.etcd.io/etcd/server/v3/etcdserver/api/etcdhttp",
+     "go.etcd.io/etcd/server/v3/etcdserver/api/v3compactor",
+     "go.etcd.io/etcd/server/v3/etcdserver/api/v3discovery",
+     "go.etcd.io/etcd/server/v3/etcdserver/api/v3rpc",
+     "go.etcd.io/etcd/server/v3/etcdserver/apply",
+     "go.etcd.io/etcd/server/v3/etcdserver/cindex",
+     "go.etcd.io/etcd/server/v3/etcdserver/txn",
+     "go.etcd.io/etcd/server/v3/lease",
+     "go.etcd.io/etcd/server/v3/lease/leasehttp",
+     "go.etcd.io/etcd/server/v3/proxy/grpcproxy/adapter",
+     "go.etcd.io/etcd/server/v3/storage",
+     "go.etcd.io/etcd/server/v3/storage/backend",
+     "go.etcd.io/etcd/server/v3/storage/mvcc",
+     "go.etcd.io/etcd/server/v3/storage/schema",
+     "go.etcd.io/etcd/server/v3/storage/wal",
+     "go.etcd.io/etcd/tests/v3/common",
+     "go.etcd.io/etcd/tests/v3/e2e",
+     "go.etcd.io/etcd/tests/v3/framework/e2e",
+     "go.etcd.io/etcd/tests/v3/framework/testutils",
+     "go.etcd.io/etcd/tests/v3/integration",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3/concurrency",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3/connectivity",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3/examples",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3/experimental/recipes",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3/lease",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3/naming",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3/snapshot",
+     "go.etcd.io/etcd/tests/v3/integration/clientv3/watch",
+     "go.etcd.io/etcd/tests/v3/integration/embed",
+     "go.etcd.io/etcd/tests/v3/integration/proxy/grpcproxy",
+     "go.etcd.io/etcd/tests/v3/integration/snapshot",
+     "go.etcd.io/etcd/tests/v3/integration/v2store",
+     "go.etcd.io/etcd/tests/v3/robustness",
+     "go.etcd.io/etcd/tests/v3/robustness/client",
+     "go.etcd.io/etcd/tests/v3/robustness/model",
+     "go.etcd.io/etcd/tests/v3/robustness/options",
+     "go.etcd.io/etcd/tests/v3/robustness/report",
+     "go.etcd.io/etcd/tests/v3/robustness/traffic",
+     "go.etcd.io/etcd/tests/v3/robustness/validate",
+     "go.etcd.io/etcd/v3/tools/benchmark/cmd",
+     "go.etcd.io/etcd/v3/tools/etcd-dump-logs"
+    ]
+   }
+  ],
+  "commits": [
+   {
+    "commit": "6006f405800929b5e7e839e7a821d608a311579f",
+    "size": "all",
+    "reference_selected": 99,
+    "full_fail": [
+     "go.etcd.io/etcd/server/v3/embed"
+    ]
+   },
+   {
+    "commit": "7294df1ec72f047d7c9412825e1e09063d0e263a",
+    "size": "large",
+    "reference_selected": 34,
+    "full_fail": [
+     "go.etcd.io/etcd/server/v3/embed"
+    ]
+   },
+   {
+    "commit": "8d2f46d8895e880ffa048447004bccda84d2fda2",
+    "size": "large",
+    "reference_selected": 54,
+    "full_fail": [
+     "go.etcd.io/etcd/server/v3/embed"
+    ]
+   },
+   {
+    "commit": "c13fd851a6a36f36dcc96f9b687c93d384ec1c8a",
+    "size": "zero",
+    "reference_selected": 0,
+    "full_fail": [
+     "go.etcd.io/etcd/server/v3/embed"
+    ]
+   }
+  ],
+  "exec": {
+   "file": "server/main.go",
+   "faulty_failing_tests_only_in": "go.etcd.io/etcd/tests/v3/e2e"
+  }
+ },
+ "prom": {
+  "head": "06170caaea449ce139982c9ca9ddb5bf499ad488",
+  "faults": [
+   {
+    "package": "github.com/prometheus/prometheus/documentation/examples/custom-sd/adapter",
+    "file": "documentation/examples/custom-sd/adapter/adapter.go",
+    "failing": [
+     "github.com/prometheus/prometheus/documentation/examples/custom-sd/adapter"
+    ]
+   },
+   {
+    "package": "github.com/prometheus/prometheus/discovery/aws",
+    "file": "discovery/aws/aws.go",
+    "failing": [
+     "github.com/prometheus/prometheus/cmd/prometheus",
+     "github.com/prometheus/prometheus/cmd/promtool",
+     "github.com/prometheus/prometheus/config",
+     "github.com/prometheus/prometheus/discovery/aws"
+    ]
+   },
+   {
+    "package": "github.com/prometheus/prometheus/discovery/triton",
+    "file": "discovery/triton/metrics.go",
+    "failing": [
+     "github.com/prometheus/prometheus/cmd/prometheus",
+     "github.com/prometheus/prometheus/cmd/promtool",
+     "github.com/prometheus/prometheus/config",
+     "github.com/prometheus/prometheus/discovery/triton"
+    ]
+   },
+   {
+    "package": "github.com/prometheus/prometheus/scrape",
+    "file": "scrape/clientprotobuf.go",
+    "failing": [
+     "github.com/prometheus/prometheus/cmd/prometheus",
+     "github.com/prometheus/prometheus/cmd/promtool",
+     "github.com/prometheus/prometheus/promql",
+     "github.com/prometheus/prometheus/rules",
+     "github.com/prometheus/prometheus/scrape",
+     "github.com/prometheus/prometheus/storage/remote",
+     "github.com/prometheus/prometheus/tsdb",
+     "github.com/prometheus/prometheus/tsdb/agent",
+     "github.com/prometheus/prometheus/web",
+     "github.com/prometheus/prometheus/web/api/v1"
+    ]
+   }
+  ],
+  "commits": [
+   {
+    "commit": "1ef2a2952c2f8f17ac724ae36ce082aab513e895",
+    "size": "all",
+    "reference_selected": 92,
+    "full_fail": [
+     "github.com/prometheus/prometheus/cmd/prometheus"
+    ]
+   },
+   {
+    "commit": "b50814fd7d2d079ff3a5fdc10a50cda7925a29ba",
+    "size": "medium",
+    "reference_selected": 15,
+    "full_fail": [
+     "github.com/prometheus/prometheus/cmd/prometheus"
+    ]
+   },
+   {
+    "commit": "9aee60fd0d7f19b8786f05e279feabd00dca5fcd",
+    "size": "medium",
+    "reference_selected": 9,
+    "full_fail": [
+     "github.com/prometheus/prometheus/cmd/prometheus"
+    ]
+   },
+   {
+    "commit": "930ee31a6ea0cddaf1875cda185e46438ecfa906",
+    "size": "zero",
+    "reference_selected": 0,
+    "full_fail": [
+     "github.com/prometheus/prometheus/cmd/prometheus"
+    ]
+   },
+   {
+    "commit": "93f088d90a29ef51e268d35569c5506cfa270dd6",
+    "size": "all",
+    "reference_selected": 92,
+    "full_fail": [
+     "github.com/prometheus/prometheus/cmd/prometheus"
+    ]
+   },
+   {
+    "commit": "df0d3cc5bde0a153586897fa443e72b5b79c9064",
+    "size": "medium",
+    "reference_selected": 16,
+    "full_fail": [
+     "github.com/prometheus/prometheus/cmd/prometheus"
+    ]
+   },
+   {
+    "commit": "963274c60e357f9ba37dc96b0ec73db4ff644c6a",
+    "size": "medium",
+    "reference_selected": 27,
+    "full_fail": [
+     "github.com/prometheus/prometheus/cmd/prometheus"
+    ]
+   },
+   {
+    "commit": "e298fe6087273011138761122b0891dc0e812bb7",
+    "size": "large",
+    "reference_selected": 34,
+    "full_fail": [
+     "github.com/prometheus/prometheus/cmd/prometheus"
+    ]
+   },
+   {
+    "commit": "a601c670cc217ca4e287bf49a88bd9e02f48a9a4",
+    "size": "large",
+    "reference_selected": 34,
+    "full_fail": [
+     "github.com/prometheus/prometheus/cmd/prometheus"
+    ]
+   }
+  ]
+ }
+}

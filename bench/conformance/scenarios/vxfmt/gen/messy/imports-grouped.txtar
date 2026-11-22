@@ -1,0 +1,25 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: finding
+tags: vxfmt messy
+summary: std and module imports in groups, indented with spaces and with trailing blanks
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m  
+
+import (  
+  "fmt"  
+  "strings"  
+
+  "example.com/m/b"  
+)  
+
+var _ = fmt.Sprint(strings.ToUpper(b.X))  
+-- b/b.go --
+package b
+
+// X is a value.
+const X = "x"

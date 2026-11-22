@@ -1,0 +1,20 @@
+tool: vxlint
+peers: golangci-lint
+category: failure
+tags: config
+summary: a key of the wrong type is an error
+expect.vxlint: expected a mapping
+expect.golangci-lint: expected a map, got 'int'
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func init() {}
+-- .vxlint.yml --
+rules: 3
+-- .golangci.yml --
+version: "2"
+linters: 3

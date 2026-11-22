@@ -131,6 +131,19 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 			use(st, "doc-comment", Partial, "the enabled ST1000, ST1020, ST1021 or ST1022 map to doc-comment; the other checks are not migrated")
 		}
 	}
+	if sel.on("govet") && p.govet(d, d.obj(settings, "govet"), source) {
+		handled["govet"] = true
+	}
+	if sel.on("staticcheck") {
+		sa := saChecks(d.strs(d.obj(settings, "staticcheck"), "checks"))
+		note := ""
+		st := Migrated
+		if v2 {
+			st, note = Partial, "the SA checks run as typed analyzers; the S, ST and QF checks of golangci-lint v2's staticcheck are not migrated"
+		}
+		p.useTyped(source, "staticcheck", sa, st, note)
+		handled["staticcheck"] = handled["staticcheck"] || len(sa) > 0
+	}
 	if sel.on("nolintlint") && !d.flag(d.obj(settings, "nolintlint"), "allow-unused") {
 		use("nolintlint", "nolint-unused", Partial, "reports a nolint directive that silences nothing, only for vxlint rules; require-explanation and require-specific are not checked")
 	}
@@ -140,7 +153,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 		}
 	}
 	for _, n := range []string{"staticcheck", "revive"} {
-		if handled[n] {
+		if handled[n] && (n != "staticcheck" || v2) {
 			p.add(source, n, "", Unsupported, "its other checks are not migrated; keep running golangci-lint for them")
 		}
 	}

@@ -1,0 +1,18 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: success
+tags: vxfmt formatted
+summary: nested composite literals with elided types, already formatted
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+type P struct{ X, Y int }
+
+var Lines = [][]P{
+	{{1, 2}, {3, 4}},
+	{{5, 6}},
+}

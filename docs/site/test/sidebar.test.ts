@@ -27,9 +27,13 @@ test("every built docs page is in the sidebar exactly once", () => {
   expect(visible.map((p) => p.url).filter((u) => urls.filter((x) => x === u).length !== 1)).toEqual([]);
 });
 
-test("no label appears twice in the sidebar", () => {
-  const labels = entries.map((e) => e.label);
-  expect(labels.filter((l, i) => labels.indexOf(l) !== i)).toEqual([]);
+test("no label appears twice inside one group; groups may share labels such as Overview", () => {
+  for (const group of sidebar.children.filter((n): n is PageTree.Folder => n.type === "folder")) {
+    const labels = walk(group.children).map((e) => e.label);
+    expect({ group: group.name, repeated: labels.filter((l, i) => labels.indexOf(l) !== i) }).toEqual({ group: group.name, repeated: [] });
+  }
+  const top = sidebar.children.filter((n) => n.type === "folder").map((n) => String(n.name));
+  expect(top.filter((l, i) => top.indexOf(l) !== i)).toEqual([]);
 });
 
 test("the vxlint group holds every vxlint page and nothing else does", () => {

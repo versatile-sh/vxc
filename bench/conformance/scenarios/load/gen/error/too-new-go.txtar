@@ -1,0 +1,13 @@
+tool: kit/load
+peers: go-list
+category: failure
+tags: load error modules
+summary: a go.mod that asks for a newer Go than the local toolchain
+expect.kit/load: go.mod requires go >= 1.99
+expect.go-list: go.mod requires go >= 1.99
+-- go.mod --
+module example.com/m
+
+go 1.99
+-- a.go --
+package m

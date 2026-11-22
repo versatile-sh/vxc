@@ -1,0 +1,17 @@
+tool: kit/load
+peers: go-list
+category: success
+tags: load modules
+summary: a module path without a dot
+-- go.mod --
+module m
+
+go 1.24
+-- a.go --
+package m
+-- b/b.go --
+package b
+
+import (
+	_ "m"
+)

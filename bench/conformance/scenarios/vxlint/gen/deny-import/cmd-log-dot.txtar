@@ -1,0 +1,18 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: deny-import exclusion
+rules: deny-import
+summary: a dot import of log under cmd/ is allowed
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- cmd/x/x.go --
+package x
+
+import (
+	. "log"
+)
+
+func F() { Print() }

@@ -1,0 +1,19 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser valid
+summary: struct and interface embedding, indented with spaces and with trailing blanks
+-- a.go --
+package m  
+
+import "io"  
+
+type RW interface {  
+  io.Reader  
+  io.Writer  
+}  
+
+type S struct {  
+  io.Reader  
+  n int  
+}  

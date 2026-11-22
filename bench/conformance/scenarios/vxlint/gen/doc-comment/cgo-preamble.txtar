@@ -1,0 +1,19 @@
+tool: vxlint
+peers: vlint
+category: success
+tags: vlint doc-comment
+rules: doc-comment
+summary: a cgo preamble is not a comment
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+// Package m is a fixture.
+package m
+
+// #include <stdlib.h>
+import "C"
+
+// F frees.
+func F() { C.free(nil) }

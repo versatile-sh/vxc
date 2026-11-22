@@ -1,0 +1,22 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: deny-import
+rules: deny-import
+summary: log in two files of one package
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "log"
+
+func A() { log.Print() }
+-- b.go --
+package m
+
+import "log"
+
+func B() { log.Print() }
