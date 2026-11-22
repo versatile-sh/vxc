@@ -1,6 +1,7 @@
 package app
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -33,6 +34,28 @@ func analyzerNames(as []typed.Analyzer) []string {
 		out[i] = a.Name
 	}
 	return out
+}
+
+// startTyped runs the typed tier while the syntax tier lints and returns the wait for its outcome; the daemon's warning
+// reaches errOut only then, so the output keeps its order.
+func startTyped(r typedRequest, daemon bool, errOut io.Writer) func() (typedOutcome, error) {
+	var warn bytes.Buffer
+	run := runLocal
+	if daemon {
+		run = runInDaemon(&warn)
+	}
+	done := make(chan struct{})
+	var out typedOutcome
+	var err error
+	go func() {
+		defer close(done)
+		out, err = run(r)
+	}()
+	return func() (typedOutcome, error) {
+		<-done
+		_, _ = io.Copy(errOut, &warn)
+		return out, err
+	}
 }
 
 func runLocal(r typedRequest) (typedOutcome, error) {

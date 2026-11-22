@@ -128,6 +128,14 @@ func Lint(args []string, out, errOut io.Writer) error {
 	shallow := !*fullParse && (cfg == nil || !cfg.FullParse)
 	*noCache = *noCache || cfg != nil && cfg.NoCache
 	filter, filterBodies := newFilter(cfg, chosen, *ignoreNolint)
+	var typedRun func() (typedOutcome, error)
+	if len(analyzers) > 0 {
+		abs, err := filepath.Abs(root)
+		if err != nil {
+			return err
+		}
+		typedRun = startTyped(typedRequest{Root: abs, Names: analyzerNames(analyzers), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: splitList(*tags), Workers: *workers, Remote: *remote}, *daemon, errOut)
+	}
 	var res service.Result
 	if len(chosen) > 0 || len(analyzers) == 0 {
 		var results *cache.Run
@@ -151,17 +159,8 @@ func Lint(args []string, out, errOut io.Writer) error {
 		fmt.Fprintln(errOut, e)
 	}
 	typedErrors := 0
-	if len(analyzers) > 0 {
-		abs, err := filepath.Abs(root)
-		if err != nil {
-			return err
-		}
-		req := typedRequest{Root: abs, Names: analyzerNames(analyzers), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: splitList(*tags), Workers: *workers, Remote: *remote}
-		run := runLocal
-		if *daemon {
-			run = runInDaemon(errOut)
-		}
-		tr, err := run(req)
+	if typedRun != nil {
+		tr, err := typedRun()
 		if err != nil {
 			return err
 		}
