@@ -6,7 +6,7 @@ source: "docs/vxlint.schema.json"
 
 {/* i18n-meta:a55a7f8edb79 */}
 
-{/* i18n-section:9afd4e91fd1c */}
+{/* i18n-section:d502d6040ebc */}
 
 O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adicione esta linha no topo para ter completação e validação em editores que usam o YAML language server:
 
@@ -23,8 +23,6 @@ O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adici
 | `options` | mapa | Opções de uma regra, sob o id da regra. Uma lista que você informa substitui a lista padrão, não a estende. |
 | `overrides` | lista de objetos | Aplicados em ordem; o último override que casa vence. Um override define níveis e opções de regras. |
 | `full-parse` | booleano | Faz parse completo de todos os arquivos com go/parser, então um erro de sintaxe dentro de um corpo de função é reportado. |
-| `cache` | booleano | false executa sem o cache de resultados, como --no-cache faz; o padrão reaproveita os achados dos arquivos que não mudaram. |
-| `typed` | lista de strings | Analisadores tipados go/analysis a executar com as regras de sintaxe: nomes, os grupos govet, staticcheck e versatile, ou all. A flag -typed prevalece sobre ela. |
 | `exclude` | lista de strings | Globs de arquivos que não são analisados. |
 
 {/* i18n-section:8aae9acedfae */}
@@ -146,30 +144,6 @@ Faz parse completo de todos os arquivos com go/parser, então um erro de sintaxe
 
 ```yaml
 full-parse: true
-```
-
-{/* i18n-section:d09c4eea7c23 */}
-
-## `cache`
-
-Tipo: booleano.
-
-false executa sem o cache de resultados, como --no-cache faz; o padrão reaproveita os achados dos arquivos que não mudaram.
-
-```yaml
-cache: false
-```
-
-{/* i18n-section:678ba4ad0754 */}
-
-## `typed`
-
-Tipo: lista de strings.
-
-Analisadores tipados go/analysis a executar com as regras de sintaxe: nomes, os grupos govet, staticcheck e versatile, ou all. A flag -typed prevalece sobre ela.
-
-```yaml
-typed: [govet, staticcheck]
 ```
 
 {/* i18n-section:f328c77ce748 */}

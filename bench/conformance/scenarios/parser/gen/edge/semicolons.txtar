@@ -1,7 +1,0 @@
-tool: vxc_parser
-peers: go/parser
-category: success
-tags: parser edge
-summary: explicit semicolons on one line
--- a.go --
-package m; var A = 1; var B = 2

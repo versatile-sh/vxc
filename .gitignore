@@ -5,4 +5,3 @@
 *.test
 *.out
 /testdata/fuzz/
-/vxfmt

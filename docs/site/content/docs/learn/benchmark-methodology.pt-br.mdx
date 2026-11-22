@@ -51,7 +51,7 @@ Antes de qualquer medição, em cada corpus:
 
 A verificação é o teste de paridade em `lint/internal/paritytest`: `VX_PARITY_DIR=<corpus> go test -tags parity -count=1 -run TestGolangciRulesMatchGolangciLint ./lint/internal/paritytest`. As contagens de achados que ele confirmou estão nos resultados, por corpus e regra.
 
-{/* i18n-section:98dbe600929f */}
+{/* i18n-section:4b8848ad805c */}
 
 ## A quente e a frio
 
@@ -59,8 +59,6 @@ A verificação é o teste de paridade em `lint/internal/paritytest`: `VX_PARITY
 |---|---|---|---|
 | A quente | Cheio, de execuções anteriores | Esvaziado antes de cada execução com `golangci-lint cache clean` | Uma máquina de desenvolvedor que já compilou o projeto; o linter ainda analisa todos os pacotes |
 | A frio | Apagado antes de cada execução | Apagado antes de cada execução | Um runner de CI que começa sem cache restaurado |
-
-O golangci-lint indexa o cache de resultados só pelo conteúdo dos arquivos, não pelo ambiente: os mesmos arquivos analisados com `GOOS=windows` e depois no Linux repetem os issues do Windows (reproduzido com o golangci-lint 2.15.0: um `b_windows.go` com um `init` é reportado no Linux a partir do cache compartilhado, e não com um cache vazio). Por isso uma execução que muda `GOOS`, `GOARCH`, tags ou `CGO_ENABLED` nunca divide um cache do golangci-lint com uma execução de outro ambiente: cada ambiente ganha sua própria pasta de cache (`GOLANGCI_LINT_CACHE`), como faz a suíte de conformidade, ou o cache é esvaziado. Um cache compartilhado creditaria ao golangci-lint um trabalho que ele não fez, e poderia reportar achados errados para o build.
 
 O vxlint não tem nenhum tipo de cache, então suas execuções a quente e a frio fazem o mesmo trabalho. O cache de download de módulos continua cheio nos dois cenários: nenhum tempo de rede é medido. Um runner de CI que restaura um cache de build fica mais perto do cenário a quente.
 
@@ -183,13 +181,11 @@ O `golangci-equal.yml` ativa apenas `gochecknoinits`, `forbidigo` e `depguard`, 
 | Intervalo de Wilson | Intervalo de 95% do recall = detectados / N | Os mutantes são sorteios independentes dos pontos elegíveis. O recall é uma propriedade dos padrões injetados, não de toda violação real |
 | Teste de McNemar | Se duas ferramentas diferem nos mesmos mutantes, a partir dos mutantes que só uma delas detectou | Resultados pareados. Binomial exata quando a contagem discordante é menor que 25, qui-quadrado com correção de continuidade caso contrário |
 
-{/* i18n-section:a16867e44e36 */}
+{/* i18n-section:ecc1787bd960 */}
 
 ## O scanner
 
-`vxbench probe scan [-engine custom|std] [-workers n] <dir>` lê todo arquivo `.go` sob o diretório (vendor e testdata incluídos) para a memória, tokeniza uma vez para aquecer, depois uma vez medida, e imprime MB/s, tokens/s, ns por token, alocações e a parcela do coletor de lixo. Rode os dois motores alternadamente, dez vezes cada, sob o isolamento acima e com pelo menos 10 GB de memória livre, e reporte a mediana e o mínimo. O `go/scanner` paga por uma tabela de linhas que o `parser/scan` não constrói; o relatório diz isso ao lado da razão. O portão de paridade é `VX_SCAN_CORPUS=<dir> mise run parity-scan`.
-
-`vxbench probe parser [-parser vxc|vxc-goast|shallow|goparser] [-workers n] <dir>` lê todo arquivo `.go` dentro do diretório para a memória, faz o parse uma vez para aquecer e depois uma vez com cronômetro, e imprime o tempo, MB/s, alocações por arquivo, a fatia do coletor de lixo e o RSS de pico. `vxc` é o vxc_parser no seu armazém de nós com corpos preguiçosos, `vxc-goast` acrescenta a conversão para go/ast, `shallow` é o caminho atual do vxlint (scan, corpos cortados do texto, go/parser) e `goparser` faz o parse de todo corpo. `vxc-goast` e `shallow` fazem o mesmo trabalho (uma árvore go/ast sem instruções nos corpos); `vxc` é o armazém que uma regra leria quando as regras passarem para ele. Execute os quatro motores em sequência, dez rodadas, sob o isolamento acima, e leia as razões pareadas por rodada. `BenchmarkParse` em `bench/probe` (`VX_PARSER_CORPUS=<dir> VX_PARSER_BENCH=<corpus>`) executa os mesmos quatro num único processo para o benchstat. O gate de igualdade é `VX_PARSER_CORPUS=<dir> mise run parity-parser`.
+`vxbench probe scan [-engine custom|std] [-workers n] <dir>` lê todo arquivo `.go` sob o diretório (vendor e testdata incluídos) para a memória, tokeniza uma vez para aquecer, depois uma vez medida, e imprime MB/s, tokens/s, ns por token, alocações e a parcela do coletor de lixo. Rode os dois motores alternadamente, dez vezes cada, sob o isolamento acima e com pelo menos 10 GB de memória livre, e reporte a mediana e o mínimo. O `go/scanner` paga por uma tabela de linhas que o `lint/golang/scan` não constrói; o relatório diz isso ao lado da razão. O portão de paridade é `VX_SCAN_CORPUS=<dir> mise run parity-scan`.
 
 {/* i18n-section:9acbafca6cdc */}
 

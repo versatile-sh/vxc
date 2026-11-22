@@ -7,7 +7,7 @@ const routes: Record<string, string> = {
   "ARCHITECTURE.md": "/docs/learn/architecture",
   "docs/benchmarks/results.md": "/docs/guide/benchmarks",
   "docs/benchmarks/methodology.md": "/docs/learn/benchmark-methodology",
-  "docs/benchmarks/index.html": "/docs/guide/linter/benchmarks",
+  "docs/benchmarks/index.html": "/benchmarks/report.html",
   "docs/rules/authoring.md": "/docs/contribute/adding-rules",
   "CONTRIBUTING.md": "/docs/contribute",
   "CHANGELOG.md": "/docs/guide/releases",

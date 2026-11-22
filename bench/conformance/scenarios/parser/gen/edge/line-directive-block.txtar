@@ -1,9 +1,0 @@
-tool: vxc_parser
-peers: go/parser
-category: success
-tags: parser edge
-summary: a /*line*/ directive inside a line
--- a.go --
-package m
-
-var X = /*line other.go:7:3*/ 1

@@ -5,7 +5,7 @@ import type { Metric, View, ViewsCopy } from '@/lib/bench-copy';
 import type { Lang } from '@/lib/i18n';
 import { RankedChart } from './ranked-chart';
 import { PillTabs } from './pill-tabs';
-import { docsRoute, repoUrl } from '@/lib/shared';
+import { docsRoute, reportPath, repoUrl } from '@/lib/shared';
 
 const views: View[] = ['overview', 'results', 'evolution', 'proofs', 'hood', 'market'];
 const metrics: Metric[] = ['s', 'cpu', 'rss'];
@@ -383,7 +383,7 @@ function Proofs({ bench, lang, t }: { bench: Bench; lang: Lang; t: ViewsCopy }) 
         </table>
       </div>
       <p className="links-line">
-        <a href={`${lang === 'en' ? '' : '/pt-br'}${docsRoute}/learn/benchmark-methodology`}>{t.proofs.method}</a> · <a href={`${repoUrl}/blob/main/docs/benchmarks/history.jsonl`}>{t.proofs.history}</a>
+        <a href={`${lang === 'en' ? '' : '/pt-br'}${docsRoute}/learn/benchmark-methodology`}>{t.proofs.method}</a> · <a href={reportPath}>{t.proofs.report}</a> · <a href={`${repoUrl}/blob/main/docs/benchmarks/history.jsonl`}>{t.proofs.history}</a>
       </p>
     </div>
   );

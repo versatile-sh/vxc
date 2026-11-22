@@ -1,9 +1,0 @@
-tool: vxc_parser
-peers: go/parser
-category: failure
-tags: parser invalid
-summary: a hexadecimal literal without digits is rejected by both
--- a.go --
-package m
-
-var n = 0x

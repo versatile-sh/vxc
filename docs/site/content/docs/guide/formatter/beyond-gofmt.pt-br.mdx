@@ -1,34 +1,13 @@
 ---
 title: "Além do gofmt"
-description: "O que o vxfmt acrescenta ao gofmt: gofumpt, goimports e gci em uma só passada, um cache e nenhum subprocesso go."
-status: available
+description: "O que o vxfmt poderia fazer que o gofmt não faz."
+status: planned
 ---
 
-{/* i18n-meta:e62caaf492d8 */}
+{/* i18n-meta:54985fdd4009 */}
 
-{/* i18n-section:3922496bc059 */}
+{/* i18n-section:8fe9d8722bac */}
 
-O vxfmt não tem estilo próprio. Tudo o que ele faz em um arquivo é o que uma de quatro ferramentas de referência faz, em uma versão fixada, e sua saída é idêntica byte a byte à delas. O que ele acrescenta é a forma como o trabalho é feito.
+O vxfmt ainda não existe: não há design nem código. O [roteiro](/docs/guide/roadmap) o lista como não iniciado.
 
-| | Os quatro comandos | golangci-lint fmt | vxfmt |
-|---|---|---|---|
-| Parse por arquivo | um por ferramenta, goimports duas vezes | um por formatador, goimports duas vezes | um quando o arquivo já está formatado |
-| Paralelo | gofmt, gofumpt, gci | não | sim, um worker por núcleo |
-| Subprocessos `go` | goimports: `go env` e `go list` por processo | goimports: `go env` por arquivo | nenhum |
-| Cache de arquivos formatados | não | não | sim, por stat e hash do conteúdo |
-| Ordem dos formatadores | a sua | gofmt, gofumpt, goimports, gci | gofmt, gofumpt, goimports, gci |
-
-{/* i18n-section:e7d5c876dca2 */}
-
-## A passada única
-
-Um arquivo passa por parse uma vez. Nessa árvore o vxfmt confere que o goimports não adicionaria, removeria nem reordenaria nada e que o bloco de imports do gci já está no lugar, aplica as regras do gofumpt (ou o `-s` do gofmt) e imprime uma vez. Quando o que foi impresso é igual à entrada, o arquivo está pronto. Qualquer outro arquivo passa por cada formatador em sequência, como fazem os comandos. A passada única só diz "sem mudanças"; um teste de fuzz a compara com a cadeia simples.
-
-{/* i18n-section:5622e92d10b9 */}
-
-## Prova de compatibilidade
-
-- O testdata do próprio gofmt, os scripts de teste do gofumpt e as tabelas de teste do gci e do goimports rodam pelo vxfmt.
-- Todo arquivo de cobra, etcd, prometheus, hugo e kubernetes, como estão e com ruído de formatação adicionado, formatado por cada ferramenta de referência e pelo vxfmt, por formatador e para a cadeia: nenhum arquivo difere.
-
-O [relatório de benchmarks](/docs/guide/benchmarks) traz os números de velocidade e de hardware, medidos contra cada ferramenta nos mesmos arquivos com os mesmos formatadores.
+Esta página vai listar o que o vxfmt faz além do `gofmt`, se houver algo. Nada foi decidido.

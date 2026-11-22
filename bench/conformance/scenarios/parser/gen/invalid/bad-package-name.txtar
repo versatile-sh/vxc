@@ -1,7 +1,0 @@
-tool: vxc_parser
-peers: go/parser
-category: failure
-tags: parser invalid
-summary: a package name that is not an identifier is rejected by both
--- a.go --
-package 1m

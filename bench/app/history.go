@@ -79,10 +79,6 @@ func toolName(argv0 string) string { return filepath.Base(argv0) }
 func summaryRow(r measure.Row, sum measure.Summary) measure.Row {
 	n, med, min, cpu, rss := sum.Runs, measure.Round4(sum.WallMedian.Seconds()), measure.Round4(sum.WallMin.Seconds()), measure.Round4(sum.CPUMedian.Seconds()), measure.Round4(float64(sum.RSSMedian)/1024)
 	r.Runs, r.MedianS, r.MinS, r.CPUS, r.RSSMB = &n, &med, &min, &cpu, &rss
-	if sum.TreeMedian > 0 {
-		tree := measure.Round4(float64(sum.TreeMedian) / 1024)
-		r.TreeRSSMB = &tree
-	}
 	return r
 }
 
@@ -119,11 +115,13 @@ func (h historyFlags) appendCompare(raw [2][]measure.Sample, argv [2][]string, m
 			r.Findings = &findings
 		}
 		rows[i] = summaryRow(r, measure.Summarize(raw[i]))
+		lo, hi := stats.BootstrapMedianCI(values(raw[i], metrics[0].pick), resamples, seed, 0.95)
+		rows[i].CI95 = &[2]float64{measure.Round4(lo), measure.Round4(hi)}
 	}
 	a, b := values(raw[0], metrics[0].pick), values(raw[1], metrics[0].pick)
 	lo, hi := stats.BootstrapRatioCI(b, a, resamples, seed, 0.95)
 	ratio, ci := measure.Round4(stats.Median(a)/stats.Median(b)), [2]float64{measure.Round4(lo), measure.Round4(hi)}
-	p := measure.Round4(stats.MannWhitneyP(a, b))
+	p := stats.MannWhitneyP(a, b)
 	rows[1].BaselineTool, rows[1].Ratio, rows[1].RatioCI95, rows[1].PValue = &names[0], &ratio, &ci, &p
 	return measure.AppendHistory(h.file, rows[:]...)
 }

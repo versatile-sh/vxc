@@ -5,7 +5,7 @@ import { baseOptions } from '@/lib/layout.shared';
 import { SiteHeader } from '@/components/site-header';
 import { langOf, prefix, type Lang } from '@/lib/i18n';
 import { seo, softwareApplication } from '@/lib/seo';
-import { org, repoUrl } from '@/lib/shared';
+import { org, reportPath, repoUrl } from '@/lib/shared';
 import { ui } from '@/lib/ui';
 import { buildBench } from '@/lib/bench';
 import { BenchViews } from '@/components/bench-views';
@@ -125,9 +125,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             ))}
           </ul>
           <div className="actions">
-            <Link className="button secondary" to={`${p}/docs/guide/linter/benchmarks`}>
+            <a className="button secondary" href={reportPath}>
               {t.race.report}
-            </Link>
+            </a>
             <Link className="quiet" to={`${p}/docs/guide/benchmarks`}>
               {t.race.method}
             </Link>

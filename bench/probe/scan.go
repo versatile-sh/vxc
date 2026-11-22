@@ -14,14 +14,14 @@ import (
 	"time"
 
 	"github.com/versatile-sh/vxc/kit/port"
-	"github.com/versatile-sh/vxc/parser/scan"
+	"github.com/versatile-sh/vxc/lint/golang/scan"
 )
 
 // ScanEngine names the tokenizer a Scan run measures.
 type ScanEngine string
 
 const (
-	// ScanCustom is parser/scan.
+	// ScanCustom is lint/golang/scan.
 	ScanCustom ScanEngine = "custom"
 	// ScanStd is go/scanner with comments, one token.FileSet per worker.
 	ScanStd ScanEngine = "std"

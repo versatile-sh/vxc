@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// This file is go/parser/parser.go of Go 1.27.3 with the scanner replaced by the token arrays of parser/scan,
+// This file is go/parser/parser.go of Go 1.27.3 with the scanner replaced by the token arrays of lint/golang/scan,
 // object resolution removed and SkipBodies added; see the NOTICE file of the repository.
 
 package fork
@@ -15,12 +15,12 @@ import (
 	"go/token"
 	"strings"
 
-	"github.com/versatile-sh/vxc/parser/scan"
+	"github.com/versatile-sh/vxc/lint/golang/scan"
 )
 
 // The parser structure holds the parser's internal state.
 type parser struct {
-	file   *token.File
+	file    *token.File
 	errors scanner.ErrorList
 
 	src    []byte

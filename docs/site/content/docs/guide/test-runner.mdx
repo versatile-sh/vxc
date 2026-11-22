@@ -1,46 +1,21 @@
 ---
 title: "vxtest"
-description: "Runs go test on only the packages your change can affect, with the reason for each. On main, not yet released."
-status: coming-soon
+description: "Runs only the tests your change affects, without missing a failure. In research; nothing is built."
+status: research
 ---
 
-vxtest runs `go test` on the packages a change can affect, and on no other. It is on `main` and ships in the next release; until then, build it from the repository with `go build ./test/cmd/vxtest`.
+vxtest does not exist yet. It is in research, with no code.
 
-## How it selects
+## The intent
 
-vxtest lists the files changed since the merge base of `--base` (default `origin/main`) and `HEAD`, or since `--since <rev>`, including staged, unstaged and untracked files. It loads the package graph with vxc's own loader, without `go list`, and selects every package that owns a changed file plus every package whose test binary imports one of those: through its own imports, its tests' imports, or its external `_test` package. When it is unsure, it selects more.
+Run only the tests a change affects, without missing a failure that the full suite would have caught.
 
-| Changed file | Selects |
-|---|---|
-| A `.go` file of a package, also one excluded by build constraints or deleted | That package and its dependents |
-| A `_test.go` file | That package only |
-| An embedded file, a file under `testdata/` or `_dir/`, any other file in a package directory | The owning package and its dependents |
-| A C, C++, assembly or header file | Its package, every cgo package, and their dependents |
-| A package that a `main` package imports | Also every test package that runs a subprocess, because a test that builds and runs a binary does not import it |
-| A `go.mod` whose diff only changes `require` versions | The packages of the bumped modules and their dependents |
-| Any other `go.mod`, `go.sum`, `go.work`, `go.work.sum` change, `vendor/` | Every package |
-| A `.go` file in a directory with no package | Every package |
-| A file a test opens by a literal path, wherever it is | That test package |
-| Any other file outside every package: CI, config, docs, scripts | Nothing by default; `--outside all` runs every package |
-| No git, an unknown `--since`, no merge base (a shallow clone), a module that fails to load | Every package, with a warning |
+## What the research found so far
 
-## Usage
+Selecting test packages from the import graph of the changed files would run 1% to 9% of the test packages on a typical commit. That is a measured estimate from the research, not a benchmark of a tool.
 
-```sh
-vxtest                                     # go test on the selection against origin/main
-vxtest --dry-run --explain                 # the selection and the reason for each package, nothing run
-vxtest --dry-run --format json             # the same as JSON, every changed file with its class
-vxtest --since HEAD~1 -- -race -count=1    # flags after -- go to go test unchanged
-gotestsum --raw-command -- vxtest -- -json  # -json passes through, so gotestsum and tparse keep working
-vxtest --all ./...                         # no selection
-```
+The hard part is the second half of the intent: a selection that misses a failing test is worse than running everything. How vxtest proves a skipped test could not have failed is what the research has to answer before any code is written.
 
-The selection summary goes to standard error, so standard output stays what `go test` prints. The exit status is `go test`'s, 0 when nothing is selected, and 2 for a bad flag. `-tags` after `--` also applies to the package graph.
+## What to use today
 
-## Keep a full run
-
-Selection reads code and files, not the environment. A test that depends on an environment variable, the network, the clock, a file outside its package tree that it reads through `../`, or another GOOS or tag set can fail without any change vxtest sees. Every company that selects tests in production also runs the whole suite on a schedule or after merge. Do the same: for example `vxtest --all` nightly or on `main`.
-
-## Proof
-
-On etcd and prometheus, every package that failed in a full `go test` run after a fault was injected into one library file (10 faults, up to 59 failing packages) was selected. A change to the etcd server binary selects the end-to-end tests that run it. The replay of 13 recorded commits passes too, but each of those full runs had one failing package, the same on every commit of its repository, so it shows little. Speed against `go test ./...` and the selection peers is not measured yet, so no speed claim is made here.
+`go test ./...`, and `go test` with `-run` or a package list when you know what changed. See the [roadmap](/docs/guide/roadmap).

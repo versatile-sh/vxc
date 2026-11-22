@@ -1,26 +1,13 @@
 ---
 title: "Referência do arquivo de configuração"
-description: "Toda chave do .vxfmt.yml, com seu tipo, padrão e significado."
-status: available
+description: "Cada chave do arquivo de configuração do vxfmt, se ele tiver um."
+status: planned
 ---
 
-{/* i18n-meta:1fe27007c938 */}
+{/* i18n-meta:98892cb5d8ae */}
 
-{/* i18n-section:f991acfa7a3f */}
+{/* i18n-section:08ad61ebd799 */}
 
-| Chave | Tipo | Padrão | Significado |
-|---|---|---|---|
-| `enable` | lista de `gofmt`, `gofumpt`, `goimports`, `gci` | `[gofmt]` sem arquivo | Os formatadores a rodar, sempre na ordem gofmt, gofumpt, goimports, gci |
-| `settings.gofmt.simplify` | bool | `true` | `-s` do gofmt |
-| `settings.gofmt.rewrite-rules` | lista de `{pattern, replacement}` | nenhum | Regras `-r` do gofmt, aplicadas em ordem |
-| `settings.gofumpt.module-path` | string | o go.mod de cada arquivo | `-modpath` do gofumpt |
-| `settings.gofumpt.lang-version` | string como `go1.22` | a diretiva `go` do go.mod de cada arquivo, `go1.16` sem ela | `-lang` do gofumpt |
-| `settings.gofumpt.extra-rules` | bool | `false` | Todas as regras extras do gofumpt |
-| `settings.gofumpt.extra.group-params`, `clothe-returns`, `balance-calls` | bool | `false` | Uma regra extra cada |
-| `settings.goimports.local-prefixes` | lista de strings | nenhum | `-local` do goimports: caminhos de import que ordenam depois dos de terceiros |
-| `settings.gci.sections` | lista | `[standard, default]` | Seções do gci: `standard`, `default`, `prefix(a,b)`, `blank`, `dot`, `alias`, `localmodule` |
-| `settings.gci.custom-order` | bool | `false` | Mantém as seções na ordem escrita |
-| `settings.gci.no-lex-order` | bool | `false` | Não ordena as seções personalizadas por nome |
-| `settings.gci.no-inline-comments`, `no-prefix-comments` | bool | `false` | Descarta os comentários na linha e acima de um import |
-| `exclusions.generated` | `lax`, `strict` ou `disable` | `lax` | Deixa os arquivos gerados em paz: `lax` reconhece os marcadores do golangci-lint nos comentários antes da cláusula de pacote, `strict` apenas a linha `// Code generated ... DO NOT EDIT.`, `disable` os formata |
-| `exclusions.paths` | lista de expressões regulares | nenhum | Pula os arquivos percorridos cujo caminho, separado por barras, coincide |
+O vxfmt ainda não existe: não há design e não há código. O [roadmap](/docs/guide/roadmap) o lista como não iniciado.
+
+Esta página será gerada a partir do JSON Schema do vxfmt, como a [referência do arquivo de configuração do vxlint](/docs/guide/linter/config-file-reference) é.
