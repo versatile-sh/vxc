@@ -118,6 +118,8 @@ vxtest runs `go test` with your environment, so the selected run shares the buil
 
 **Cost.** Every test binary vxtest runs is timed and its peak memory recorded in the cache folder, per repository. The summary then gives the selected share of the recorded test time, not only of the packages (`cost` in `--dry-run --format json`), and runs start longest first.
 
+**Remote cache.** `--remote URL` (or `VXTEST_REMOTE`) shares the build cache and the test results between machines: vxtest runs every go command with `GOCACHEPROG` set to `vxtest cacheprog`, a server of Go's cache protocol that keeps outputs in `go` next to the result cache folder and reads and writes the remote, and layers the result cache over the same remote. A fresh CI runner with an empty `GOCACHE` reuses the packages and test results that another runner built. The remote is an `http(s)` server such as `vxlint cache-server -dir` or an `s3://bucket/prefix` (AWS Signature Version 4, `AWS_*` variables), the same stores as `vxlint -remote-cache`; an unreachable remote costs one failure per run, never the run. `vxtest cacheprog [-dir d] [-remote url]` can also be set as `GOCACHEPROG` for plain `go` commands.
+
 **Resources.** Each control applies to vxtest, the go command and the test binaries; with none given, `go test`'s behaviour is kept.
 
 | Control | vxtest | go test | gotestsum | Bazel |
@@ -214,8 +216,7 @@ Write a rule: [docs/rules/authoring.md](docs/rules/authoring.md). Reproduce the 
 |---|---|---|
 | `-workers` | `GOMAXPROCS` | Parallel workers for `lint` and the `schedules`, `parse` and `scan` probes |
 | `-schedule` | `pool` | `pool`, `batch`, `shards` or `perfile`; all give the same findings |
-| `-full-parse` | off | Build every function body into the tree, even when no rule reads it. A syntax error inside a body is reported either way, so the flag is kept for compatibility |
-| `-uniq-by-line` | on | Keep one finding per file and line, as golangci-lint does (the rule that sorts first wins); `-uniq-by-line=false`, or `uniq-by-line: false` in `.vxlint.yml`, reports every finding |
+| `-full-parse` | off | Parse every file in full: the default skips function bodies no rule reads, so a syntax error inside one is not reported; use it in CI |
 | `-config`, `-no-config` | the nearest `.vxlint.yml` up to the module root | Use a given config file, or ignore any |
 | `-rules` | the enabled rules | Run exactly these rules, or `none`; beats the config file |
 | `-typed` | the `typed` list of the config file | Typed analyzers to run, `all` or `none` |

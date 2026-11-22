@@ -173,14 +173,3 @@ func TestRecommendedPresetTurnsRestrictionRulesOffAndStyleToWarn(t *testing.T) {
 		t.Fatalf("out=%q err=%v", out, err)
 	}
 }
-
-func TestMaxWarningsFailsOnlyAboveTheLimit(t *testing.T) {
-	dir := fixture(t, map[string]string{"m.go": missing, ".vxlint.yml": "rules:\n  doc-comment: warn\n"})
-	if _, _, err := lint("-max-warnings", "1", dir); err != nil {
-		t.Fatalf("one warning at a limit of 1 must pass: %v", err)
-	}
-	_, errOut, err := lint("-max-warnings", "0", dir)
-	if !errors.Is(err, app.ErrFindings) || !strings.Contains(errOut, "1 warnings, more than -max-warnings 0") {
-		t.Fatalf("one warning at a limit of 0 must fail: %v %q", err, errOut)
-	}
-}

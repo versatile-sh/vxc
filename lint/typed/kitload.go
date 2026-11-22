@@ -28,11 +28,6 @@ func (k KitLoad) Load(ctx context.Context, dir string, patterns []string) (Env, 
 // Env runs go env in dir.
 func (k KitLoad) Env(ctx context.Context, dir string) (Env, error) { return k.goList().Env(ctx, dir) }
 
-// Compile runs the cgo preprocessor through go list, which kit/load does not replace.
-func (k KitLoad) Compile(ctx context.Context, dir string, paths []string) (map[string][]string, error) {
-	return k.goList().Compile(ctx, dir, paths)
-}
-
 func (k KitLoad) goList() GoList { return GoList{Tags: k.Tags, Environ: k.Environ} }
 
 // List runs kit/load, or go list when kit/load cannot answer exactly.

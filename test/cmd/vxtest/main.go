@@ -16,6 +16,9 @@ func main() {
 		fmt.Println("vxtest", moduleVersion())
 		return
 	}
+	if len(os.Args) > 1 && os.Args[1] == "cacheprog" {
+		os.Exit(app.CacheProg(os.Args[2:], os.Stdin, os.Stdout, os.Stderr))
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	dir, err := os.Getwd()
 	if err != nil {

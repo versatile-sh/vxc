@@ -3,7 +3,9 @@ peers: golangci-lint
 category: edge
 tags: forbid-call
 rules: forbid-call
-summary: a local variable named fmt shadows the import: neither tool reports it
+diverge: golangci-lint=shadowed-import
+class: vxlint=findings golangci-lint=clean
+summary: a local variable named fmt shadows the import; vxlint matches by name, forbidigo by type
 -- go.mod --
 module example.com/m
 

@@ -167,5 +167,5 @@ func fmtScenarios() []gen {
 		}
 		out = append(out, g)
 	}
-	return append(out, golinesScenarios()...)
+	return out
 }

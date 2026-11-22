@@ -225,6 +225,7 @@ One Go workspace (`go.work`) with six modules; dependencies point inward: `lint`
 | | `test/app/` | Composition root: flags, `go env -json`, `kit/load`, the summary, `go test` with the passthrough flags; the `replay` tag replays etcd and prometheus faults and commits | everything in `test`, `kit/load` |
 | | `test/resultcache/` | Adapter: the result cache on `kit/cache`: source keys of test binaries, test-log inputs hashed by content | `kit/cache`, `kit/load` |
 | | `test/cost/` | The cost book (seconds and peak memory per package, per repository), the scheduler (longest first, within the workers and a memory budget) and the shard split (longest first to the least loaded shard) | standard library |
+| | `test/cacheprog/` | `GOCACHEPROG` server: get, put and close over JSON, bodies as files in a local `kit/cache.Dir`, a remote `kit/cache` Store read on a local miss and written behind each put | `kit/cache` |
 | | `test/cmd/vxtest/` | Thin main | `test/app` |
 
 ## Test selection

@@ -32,12 +32,12 @@ func (g *globs) Set(v string) error {
 }
 
 type options struct {
-	base, since, format, outside, cache, vet, cpuset, shard string
-	res                                                     resources
-	noCache                                                 bool
-	all, dry, explain                                       bool
-	ignore                                                  globs
-	patterns, goFlags                                       []string
+	base, since, format, outside, cache, vet, cpuset, shard, remote string
+	res                                                             resources
+	noCache                                                         bool
+	all, dry, explain                                               bool
+	ignore                                                          globs
+	patterns, goFlags                                               []string
 }
 
 // Plan is what a dry run prints with -format json: the revision compared with, the fallback warning and the selection.
@@ -149,6 +149,7 @@ func parse(args []string, stderr io.Writer) (options, error) {
 	fs.BoolVar(&o.explain, "explain", false, "print why each package was selected")
 	fs.StringVar(&o.outside, "outside", "none", "a changed file outside every package and read by no test selects: none, or all to be conservative")
 	fs.StringVar(&o.cache, "cache", defaultCache(), "directory of the content-addressed result cache, shareable across machines")
+	fs.StringVar(&o.remote, "remote", os.Getenv("VXTEST_REMOTE"), "remote cache shared by machines, for go's build outputs (GOCACHEPROG) and the test results: http(s)://host/path or s3://bucket/prefix")
 	fs.BoolVar(&o.noCache, "no-cache", false, "run plain go test, with only go test's own cache")
 	fs.StringVar(&o.res.memory, "memory", "auto", "memory budget of the test binaries running at once, from their recorded peaks, also their GOMEMLIMIT share: auto (half the available memory), 0 (none), or a size such as 512M or 8G")
 	fs.IntVar(&o.res.cpus, "cpus", 0, "cores for the whole run: caps -procs times -threads (default: every core, or the -cpuset count)")
@@ -435,7 +436,7 @@ func goTest(ctx context.Context, dir string, o options, pkgs []string, stdout, s
 	args := append(append(append([]string{"test"}, before...), pkgs...), after...)
 	cmd := exec.CommandContext(ctx, "go", args...)
 	cmd.Dir, cmd.Stdin, cmd.Stdout, cmd.Stderr = dir, os.Stdin, stdout, stderr
-	cmd.Env = append(os.Environ(), o.res.env(workers)...)
+	cmd.Env = append(append(os.Environ(), o.res.env(workers)...), o.cacheProgEnv()...)
 	err := cmd.Run()
 	var exit *exec.ExitError
 	switch {

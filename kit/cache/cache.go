@@ -46,6 +46,9 @@ func (d Dir) Usage() (Usage, error) {
 	return usage(string(d), func(p string) (bool, bool) { return !strings.HasPrefix(filepath.Base(p), ".tmp-"), false })
 }
 
+// Path returns the file that holds the entry under k, whether or not it exists.
+func (d Dir) Path(k Key) string { return d.path(k) }
+
 func (d Dir) path(k Key) string {
 	h := k.String()
 	return filepath.Join(string(d), h[:2], h)

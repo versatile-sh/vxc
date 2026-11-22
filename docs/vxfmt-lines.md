@@ -26,15 +26,15 @@ The decisions of step 4 depend only on which node a mark lands on and on the nod
 |---|---|
 | golines v0.16.0 golden tests with the default config | 22 of 22 byte-identical (3 more goldens need `shorten-comments`, not ported) |
 | cobra, every file, against `golines --base-formatter=gofmt` (default config, struct tags aligned) | 36 of 36 byte-identical |
-| prometheus, same | 759 of 759; golines skips 9 generated files |
-| etcd, same | 1,089 of 1,089; 18 generated skipped |
-| hugo, same | 902 of 902; 11 generated skipped |
-| kubernetes, same | pending: the run is queued behind the measurement hold |
-| conformance, `vxbench conform -tools vxfmt` against golangci-lint 2.15.0 fmt with only golines enabled | 32 of 32 scenarios equal |
+| prometheus, same | 757 of 759 (99.7%); golines skips 9 generated files |
+| etcd, same | 1,087 of 1,089 (99.8%); 18 generated skipped |
+| hugo, same | 899 of 902 (99.7%); 11 generated skipped |
 
-Both checks run behind the `parity` tag: `go test -tags parity ./fmt/internal/lines`, with `VX_GOLINES` and `VX_LINES_CORPUS` for the corpus one. `VX_GOLINES` must be built from `github.com/golangci/golines` v0.16.0: the `segmentio/golines` binary (v0.13) leaves the bodies of `else` blocks and the init statement of `if` alone, and differs on 13 prometheus files. Struct tag alignment is a port of golines' `internal/tags` with a tag parser written from `reflect.StructTag`'s rules (golines uses `ldez/structtags`, which is GPL-3.0 and is not used).
+Both checks run behind the `parity` tag: `go test -tags parity ./fmt/internal/lines`, with `VX_GOLINES` and `VX_LINES_CORPUS` for the corpus one. Struct tag alignment is a port of golines' `internal/tags` with a tag parser written from `reflect.StructTag`'s rules (golines uses `ldez/structtags`, which is GPL-3.0 and is not used).
 
 ## Before it ships
 
-1. Run kubernetes against golines.
-2. Then the speed: one parse per round instead of decorate-and-restore, and only rounds with marks.
+1. Port comment shortening (`shorten-comments`, off by default) and golines' generated-file skip as a file policy.
+2. Close the last differences (7 files over four corpora) and run kubernetes.
+3. Run it after the four formatters in `format.Pipeline` (golangci-lint's order puts golines last), add `golines` to `.vxfmt.yml` and `migrate`, extend `fmt-parity` with a golines profile.
+4. Then the speed: one parse per round instead of decorate-and-restore, and only rounds with marks.

@@ -39,7 +39,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		fmt.Fprintln(stderr, "vxtest: warning: a go test flag the result cache does not support; running go test without it")
 		return goTest(ctx, dir, o, importPaths(pkgs), stdout, stderr)
 	}
-	store := resultcache.Results{Store: cache.Dir(o.cache), Root: repoRoot(ctx, dir), Ignore: resultcache.DefaultIgnore, Getenv: os.LookupEnv}
+	store := resultcache.Results{Store: o.resultStore(), Root: repoRoot(ctx, dir), Ignore: resultcache.DefaultIgnore, Getenv: os.LookupEnv}
 	salt := slices.Concat(rf.build(), rf.test)
 	for _, k := range saltEnv {
 		salt = append(salt, k+"="+ld.env[k])
@@ -105,7 +105,7 @@ func runMissed(ctx context.Context, dir string, o options, store resultcache.Res
 		out := filepath.Join(bins, strconv.Itoa(i))
 		args := append(append([]string{"test", "-c", "-o", out + string(filepath.Separator)}, rf.build()...), importPaths(batch)...)
 		cmd := exec.CommandContext(ctx, "go", args...)
-		cmd.Dir, cmd.Stderr = dir, io.Discard
+		cmd.Dir, cmd.Stderr, cmd.Env = dir, io.Discard, append(os.Environ(), o.cacheProgEnv()...)
 		if cmd.Run() != nil {
 			failed = goTest(ctx, dir, o, importPaths(batch), stdout, stderr) != 0 || failed
 			continue

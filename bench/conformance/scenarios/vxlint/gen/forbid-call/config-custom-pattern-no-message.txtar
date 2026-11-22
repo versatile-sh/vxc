@@ -15,7 +15,6 @@ import "strings"
 
 func F() string { return strings.Title("x") }
 -- .vxlint.yml --
-uniq-by-line: false
 options:
   forbid-call:
     patterns:

@@ -96,7 +96,7 @@ func TestGolangciRulesMatchGolangciLint(t *testing.T) {
 			if err := os.WriteFile(cfg, []byte(body), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			cmd := exec.CommandContext(t.Context(), "golangci-lint", "run", "-c", cfg, "--allow-parallel-runners", "--enable-only", linter,
+			cmd := exec.CommandContext(t.Context(), "golangci-lint", "run", "-c", cfg, "--enable-only", linter,
 				"--max-issues-per-linter=0", "--max-same-issues=0", "--output.text.path", "stdout",
 				"--output.text.print-issued-lines=false", "--output.text.colors=false", "--path-mode", "abs", "./...")
 			cmd.Dir = dir

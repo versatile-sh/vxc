@@ -20,11 +20,6 @@ usage: vxlint [flags] [dir]
 | `-full-parse` |  | parse every file in full, so a syntax error inside a function body is reported |
 | `-ignore-nolint` |  | report what //nolint directives would silence, to compare with tools that do not read them |
 | `-loader` | `string` | how the typed tier lists packages: kit (vxc's own loader, falling back to go list for what it does not support) or go-list (default "kit") |
-| `-max-warnings` | `int` | fail the run, exit 1, when there are more warnings than this; -1 never does (default -1) |
-| `-new` |  | report only findings on lines of the unstaged and untracked changes, or else of the last commit |
-| `-new-from-merge-base` | `rev` | report only findings on lines changed since the merge base of rev and HEAD |
-| `-new-from-patch` | `path` | report only findings on lines the unified patch at path adds |
-| `-new-from-rev` | `rev` | report only findings on lines changed since git revision rev, untracked files included |
 | `-no-cache` |  | run without reading or writing the cache, for the syntax rules and the typed analyzers |
 | `-no-config` |  | ignore any .vxlint.yml |
 | `-remote-cache` | `string` | shared typed cache behind the local one: http(s)://host/prefix (vxlint cache-server) or s3://bucket/prefix (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION, AWS_ENDPOINT_URL) |
@@ -33,8 +28,6 @@ usage: vxlint [flags] [dir]
 | `-tags` | `string` | comma-separated build tags; replaces the -tags of GOFLAGS |
 | `-typed` | `string` | comma-separated typed analyzers or groups to run (govet, staticcheck, versatile), all, or none; beats the typed list of the config file |
 | `-typed-off` | `string` | comma-separated engine levers to switch off, for measurement: critical-path, cutoff, list-cache, memory-budget, prefilter, scoped-facts, signature-deps |
-| `-uniq-by-line` |  | keep one finding per file and line, as golangci-lint does; -uniq-by-line=false reports every finding (default true) |
-| `-whole-files` |  | with a -new flag, report findings anywhere in a changed file |
 | `-workers` | `int` | parallel workers (default GOMAXPROCS) |
 
 Flags go before `dir`. One `dir` at most: a second argument is an error.
@@ -57,7 +50,8 @@ Two rules on one folder:
 ```text
 $ vxlint -rules no-init,env-root internal/store
 internal/store/store.go:17:1: don't use `init` function
-files=1 excluded=0 bytes=501 findings=1 errors=0 warnings=0 cached=0
+internal/store/store.go:28:12: os.Getenv: read configuration once in the composition root
+files=1 excluded=0 bytes=501 findings=2 errors=0 warnings=0 cached=0
 $ echo $?
 1
 ```
@@ -66,7 +60,7 @@ Only the totals:
 
 ```text
 $ vxlint -count .
-files=5 excluded=1 bytes=1489 findings=5 errors=0 warnings=0 cached=0
+files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0 cached=0
 $ echo $?
 1
 ```
@@ -75,7 +69,7 @@ A config file by path:
 
 ```text
 $ vxlint -config recommended.yml -count .
-files=5 excluded=1 bytes=1489 findings=5 errors=0 warnings=4 cached=0
+files=5 excluded=1 bytes=1489 findings=6 errors=0 warnings=3 cached=0
 $ echo $?
 1
 ```

@@ -1,8 +1,10 @@
 tool: vxc_parser
 peers: go/parser
-category: failure
+category: edge
 tags: parser lazy-body
-summary: a missing operand in a function body is rejected by both
+diverge: go/parser=lazy-bodies
+class: vxc_parser=clean go/parser=error
+summary: a missing operand in a function body: vxc_parser reads bodies only when asked
 -- a.go --
 package m
 

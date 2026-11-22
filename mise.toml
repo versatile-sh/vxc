@@ -20,7 +20,6 @@ run = [
   "test -z \"$(gofmt -l kit lint bench fmt parser test)\"",
   "go vet ./kit/... ./lint/... ./bench/... ./fmt/... ./parser/... ./test/...",
   "go vet -tags parity ./kit/... ./lint/... ./bench/... ./fmt/... ./parser/...",
-  "go vet -tags parity,history ./lint/internal/paritytest",
   "go vet -tags replay ./test/...",
   "vlint golangci -out .config/lint -check",
   "vlint ./kit/... ./lint/... ./bench/... ./fmt/... ./parser/... ./test/...",
@@ -68,10 +67,6 @@ run = "go test -tags bite -count=1 ./lint/internal/bite"
 [tasks.parity]
 description = "Differential test against vlint on a real module: VX_PARITY_DIR=<writable module checkout> mise run parity; the typed tests add seed files to it and remove them"
 run = "go test -tags parity -count=1 -v ./lint/internal/paritytest"
-
-[tasks.parity-diff]
-description = "The new-code filter of vxlint (-new-from-rev, -new-from-patch) against golangci/revgrep, the filter golangci-lint uses, on every line of the last 100 commits: VX_PARITY_DIR=<module checkout with history> mise run parity-diff"
-run = "go test -tags parity,history -count=1 -v -run TestDiffMatchesRevgrep ./lint/internal/paritytest"
 
 [tasks.fmt-parity]
 description = "Byte-for-byte comparison of vxfmt with gofmt -s, gofumpt, goimports, gci and their chain, on copies of the corpora as they are and with formatting noise, plus the breaking suite: VX_FMT_CORPUS=<dir holding cobra, etcd, prometheus, hugo, kubernetes> VX_FMT_TOOLS=<dir with gofumpt v0.12.0, goimports (x/tools v0.53.0), gci v0.14.0> mise run fmt-parity"

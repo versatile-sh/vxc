@@ -191,7 +191,7 @@ func golangci(t *testing.T, dir, linter, settings string) []string {
 	if err := os.WriteFile(cfg, []byte(fmt.Sprintf(typedGolangciConfig, linter, settings)), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.CommandContext(t.Context(), "golangci-lint", "run", "-c", cfg, "--allow-parallel-runners", "--enable-only", linter, "--output.text.path", "stdout",
+	cmd := exec.CommandContext(t.Context(), "golangci-lint", "run", "-c", cfg, "--enable-only", linter, "--output.text.path", "stdout",
 		"--output.text.print-issued-lines=false", "--output.text.colors=false", "--path-mode", "abs", "./...")
 	cmd.Dir = dir
 	var stdout, stderr bytes.Buffer

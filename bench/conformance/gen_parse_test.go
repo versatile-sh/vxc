@@ -49,7 +49,9 @@ func parserScenarios() []gen {
 		{"body-keyword", "package m\n\nfunc F() { if }\n", "an if without a condition in a body"},
 		{"closure-body", "package m\n\nvar F = func() { return return }\n", "a syntax error in a closure body"},
 	} {
-		out = append(out, ps("lazy-body/"+e.name, Failure, "lazy-body", e.summary+" is rejected by both", e.src))
+		g := ps("lazy-body/"+e.name, Edge, "lazy-body", e.summary+": vxc_parser reads bodies only when asked", e.src)
+		g.diverge, g.class = "go/parser=lazy-bodies", "vxc_parser=clean go/parser=error"
+		out = append(out, g)
 	}
 	for _, e := range []struct{ name, src, summary string }{
 		{"bom", "\ufeffpackage m\n", "a byte order mark at the start"},

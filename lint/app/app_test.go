@@ -167,15 +167,15 @@ func TestNolintOverAMultiLineStatementInABodyStillSuppresses(t *testing.T) {
 	}
 }
 
-func TestASyntaxErrorInABodyIsReportedByDefaultAndWithFullParse(t *testing.T) {
+func TestFullParseReportsASyntaxErrorInABody(t *testing.T) {
 	dir := t.TempDir()
 	write(t, dir, map[string]string{
 		"go.mod": "module example.com/m\n\ngo 1.22\n",
 		"a.go":   "// Package m is a fixture.\npackage m\n\n// F is broken inside.\nfunc F() {\n\tx := := 1\n}\n",
 	})
 	var out, errOut bytes.Buffer
-	if err := app.Lint([]string{"-rules", "no-init", dir}, &out, &errOut); err == nil || !strings.Contains(errOut.String(), "a.go:6") {
-		t.Fatalf("err = %v, errOut = %q, want a syntax error at a.go:6 by default", err, errOut.String())
+	if err := app.Lint([]string{"-rules", "no-init", dir}, &out, &errOut); err != nil {
+		t.Fatalf("the shallow path should not parse the body, err = %v", err)
 	}
 	errOut.Reset()
 	if err := app.Lint([]string{"-full-parse", "-rules", "no-init", dir}, &out, &errOut); err == nil || !strings.Contains(errOut.String(), "a.go:6") {
@@ -185,22 +185,6 @@ func TestASyntaxErrorInABodyIsReportedByDefaultAndWithFullParse(t *testing.T) {
 	errOut.Reset()
 	if err := app.Lint([]string{"-rules", "no-init", dir}, &out, &errOut); err == nil || !strings.Contains(errOut.String(), "a.go:6") {
 		t.Fatalf("config full-parse: err = %v, errOut = %q", err, errOut.String())
-	}
-}
-
-func TestUniqByLineKeepsOneFindingPerLineUnlessTurnedOff(t *testing.T) {
-	dir := t.TempDir()
-	write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.24\n", "a.go": "package m\n\nimport \"fmt\"\n\nfunc init() { fmt.Println() }\n"})
-	var out bytes.Buffer
-	_ = app.Lint([]string{"-rules", "no-init,forbid-call", dir}, &out, &bytes.Buffer{})
-	if n := strings.Count(out.String(), "a.go:5"); n != 1 || !strings.Contains(out.String(), "forbidden") {
-		t.Fatalf("default out = %q", out.String())
-	}
-	write(t, dir, map[string]string{".vxlint.yml": "uniq-by-line: false\n"})
-	out.Reset()
-	_ = app.Lint([]string{"-rules", "no-init,forbid-call", dir}, &out, &bytes.Buffer{})
-	if n := strings.Count(out.String(), "a.go:5"); n != 2 {
-		t.Fatalf("uniq-by-line: false out = %q", out.String())
 	}
 }
 

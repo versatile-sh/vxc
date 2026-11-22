@@ -232,9 +232,6 @@ func (r *run) checkStore(w *worker, in *port.File) ([]port.Finding, error) {
 	filtered := r.opts.Filter != nil && r.opts.FilterBodies(in.Src)
 	if len(rest) == 0 && !filtered {
 		if w.sp.Lazy() {
-			if err := w.sp.ParseBodies(w.fset, in.Path, in.Src); err != nil {
-				return nil, err
-			}
 			r.countShallow(w, in)
 		}
 		return local, nil

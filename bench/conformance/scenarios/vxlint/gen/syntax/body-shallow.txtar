@@ -1,0 +1,16 @@
+tool: vxlint
+peers: golangci-lint
+category: edge
+tags: syntax
+rules: no-init
+diverge: golangci-lint=shallow-body-syntax
+class: vxlint=clean golangci-lint=error
+summary: a syntax error inside a function body; the shallow parse of vxlint does not see it
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func F() { x := }

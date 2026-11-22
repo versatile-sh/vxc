@@ -64,7 +64,6 @@ type outFile struct {
 	Overrides []outOverride `yaml:"overrides,omitempty"`
 	Exclude   []string      `yaml:"exclude,omitempty"`
 	Typed     []string      `yaml:"typed,omitempty"`
-	Uniq      *bool         `yaml:"uniq-by-line,omitempty"`
 }
 
 const schemaLine = "# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json\n"
@@ -79,10 +78,6 @@ func (p *plan) render() (string, error) {
 		}
 	}
 	out := outFile{Rules: levelMap{levels}, Exclude: p.exclude, Typed: p.typed}
-	if p.noUniq {
-		off := false
-		out.Uniq = &off
-	}
 	var opts outOptions
 	if p.forbidSet {
 		none := []string{}

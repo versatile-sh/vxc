@@ -16,14 +16,9 @@ var FmtPeers = map[string][]string{
 	"gofmt-s":   {"-no-config"},
 	"gofumpt":   {"-no-config", "-enable", "gofumpt"},
 	"goimports": {"-no-config", "-enable", "goimports"},
-	"golines":   {"-config", ".conform-golines.yml"},
 }
 
-const (
-	plainGofmt    = "enable: [gofmt]\nsettings:\n  gofmt:\n    simplify: false\n"
-	onlyGolines   = "enable: [golines]\n"
-	golangciLines = "version: \"2\"\nformatters:\n  enable: [golines]\n"
-)
+const plainGofmt = "enable: [gofmt]\nsettings:\n  gofmt:\n    simplify: false\n"
 
 func goFiles(s *Scenario) []string {
 	var out []string
@@ -35,18 +30,11 @@ func goFiles(s *Scenario) []string {
 	return out
 }
 
-// filter formats one file of the scenario: it returns the formatted text on stdout, or in the file itself when it rewrites it.
-type filter func(file string) (ran, error)
-
 func formatted(ctx context.Context, dir string, env []string, s *Scenario, name string, args ...string) (Observation, map[string][]byte, error) {
-	return formattedWith(dir, s, func(f string) (ran, error) { return command(ctx, dir, env, name, append(args, f)...) })
-}
-
-func formattedWith(dir string, s *Scenario, run filter) (Observation, map[string][]byte, error) {
 	o := Observation{Class: Clean}
 	outs := map[string][]byte{}
 	for _, f := range goFiles(s) {
-		r, err := run(f)
+		r, err := command(ctx, dir, env, name, append(args, f)...)
 		if err != nil {
 			return o, nil, err
 		}
@@ -91,10 +79,8 @@ func Vxfmt(base []string, bin string) Side {
 			if len(s.Peers) != 1 || !ok {
 				return Observation{}, fmt.Errorf("vxfmt runs against one formatter peer, got %v", s.Peers)
 			}
-			for name, text := range map[string]string{".conform-gofmt.yml": plainGofmt, ".conform-golines.yml": onlyGolines} {
-				if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o600); err != nil {
-					return Observation{}, err
-				}
+			if err := os.WriteFile(filepath.Join(dir, ".conform-gofmt.yml"), []byte(plainGofmt), 0o600); err != nil {
+				return Observation{}, err
 			}
 			env := append(Env(base, s), "VXFMT_CACHE="+filepath.Join(dir, ".conform-cache"), "XDG_CACHE_HOME="+filepath.Join(dir, ".conform-cache"))
 			args = append([]string{"-no-cache"}, args...)
@@ -132,35 +118,6 @@ func Formatter(base []string, peer, name, pin string, version func(ctx context.C
 		},
 		Run: func(ctx context.Context, dir string, s *Scenario) (Observation, error) {
 			o, _, err := formatted(ctx, dir, Env(base, s), s, name, args...)
-			return o, err
-		},
-	}
-}
-
-// GolangciFmt is golangci-lint fmt with one formatter enabled, as a peer called peer: it rewrites each file in place, and the file is the output.
-func GolangciFmt(base []string, peer, formatter, config string) Side {
-	return Side{
-		Name:    peer,
-		Version: toolVersion("golangci-lint", "version", "--short"),
-		Run: func(ctx context.Context, dir string, s *Scenario) (Observation, error) {
-			cfg := filepath.Join(dir, ".conform-golangci.yml")
-			if err := os.WriteFile(cfg, []byte(config), 0o600); err != nil {
-				return Observation{}, err
-			}
-			env := append(Env(base, s), "GOLANGCI_LINT_CACHE="+golangciCache(s))
-			o, _, err := formattedWith(dir, s, func(f string) (ran, error) {
-				r, err := command(ctx, dir, env, "golangci-lint", "fmt", "-c", cfg, f)
-				if err != nil || r.exit != 0 {
-					return r, err
-				}
-				root, err := os.OpenRoot(dir)
-				if err != nil {
-					return r, err
-				}
-				defer root.Close()
-				r.stdout, err = root.ReadFile(f)
-				return r, err
-			})
 			return o, err
 		},
 	}

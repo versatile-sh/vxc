@@ -568,10 +568,7 @@ func (s *shortener) expr(e ast.Expr, force, chain bool) {
 	case *ast.CompositeLit:
 		if force || s.hasRecursive(x) {
 			for i, el := range x.Elts {
-				if i == 0 {
-					s.before(el)
-				}
-				s.after(el, true)
+				s.list(el, i)
 			}
 		}
 		s.exprs(x.Elts, false, chain)

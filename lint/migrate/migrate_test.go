@@ -32,7 +32,6 @@ func TestGolden(t *testing.T) {
 		{name: "subdir", dir: "subdir"},
 		{name: "modroot", dir: "modroot/pkg/inner"},
 		{name: "revive", dir: "revive"},
-		{name: "uniq", dir: "uniq"},
 		{name: "staticcheck", dir: "staticcheck"},
 		{name: "golint", dir: "golint"},
 		{name: "all-defaults", dir: "all-defaults"},

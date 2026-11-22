@@ -15,7 +15,7 @@ func TestSyntaxErrors(t *testing.T) {
 	declError := "// Package m is a fixture.\npackage m\n\n// F is documented.\nfunc F( {\n}\n"
 	table(t, []scenario{
 		{name: "error in a body is reported with -full-parse", files: map[string]string{"m.go": bodyError}, args: []string{"-full-parse", "-rules", docRule, "."}, exit: 2, stderr: []string{"m.go:6:"}},
-		{name: "error in a body no rule reads is reported by default", files: map[string]string{"m.go": bodyError}, args: []string{"-rules", docRule, "."}, exit: 2, stderr: []string{"m.go:6:"}},
+		{name: "error in a body on the shallow path degrades to a clean run", files: map[string]string{"m.go": bodyError}, args: []string{"-rules", docRule, "."}, exit: 0},
 		{name: "error in a declaration is reported on the shallow path", files: map[string]string{"m.go": declError}, args: []string{"-rules", docRule, "."}, exit: 2, stderr: []string{"m.go:5:"}},
 		{name: "error in a declaration is reported with -full-parse", files: map[string]string{"m.go": declError}, args: []string{"-full-parse", "-rules", docRule, "."}, exit: 2, stderr: []string{"m.go:5:"}},
 		{name: "unterminated string", files: map[string]string{"m.go": "package m\n\nvar s = \"abc\n"}, exit: 2, stderr: []string{"m.go:3:"}},
