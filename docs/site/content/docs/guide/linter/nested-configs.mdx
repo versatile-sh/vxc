@@ -1,32 +1,93 @@
 ---
 title: "Nested configs"
-description: "Which .vxlint.yml applies when a module has more than one, and how to vary rules by folder."
+description: "Which .vxlint.yml applies when a module has more than one, how to vary rules by folder with overrides, and how to share a base with extends."
 status: available
 ---
 
-vxlint uses one configuration file per run.
+vxlint uses one configuration file per run. It does not pick a file per linted file, and it does not merge a folder's file with its parent's. To vary rules by folder, use `overrides` in one file; to share settings between modules, use `extends`.
 
-## Which file
+## Which file a run uses
 
-`vxlint [dir]` looks for `.vxlint.yml` in `dir`, then in each parent folder up to and including the module root (the folder of the nearest `go.mod`), and uses the first one it finds. Files are not merged: a `.vxlint.yml` in a subfolder replaces the one at the root when you lint from that subfolder.
+`vxlint [dir]` looks for `.vxlint.yml` in `dir`, then in each parent folder up to and including the module root, and uses the first one it finds. That file applies to every file of the run.
 
 | Flag | Effect |
 |---|---|
-| `-config path` | Use that file and skip the search |
-| `-no-config` | Ignore any file |
+| `-config path` | Use that file; no search |
+| `-no-config` | No file: every rule at `error` except `nolint-unused` |
 
 Giving both is an error, exit 2.
 
-## Different rules per folder
+## What that means in a module with two files
 
-Use `overrides` in the one file instead of a second file. The levels of every override whose globs match a file apply in order, and the last one wins:
+A module with a root file and a second file in `internal/store/`:
 
-```yaml
-overrides:
-  - files: ["internal/legacy/**"]
-    rules: {doc-comment: off, layout: warn}
-  - files: ["**/*_gen.go"]
-    rules: {no-init: off}
+```yaml title=".vxlint.yml"
+rules:
+  no-init: off
+  forbid-call: off
 ```
 
-Overrides set levels only, not options. Globs are relative to the folder of the config file. Details: [Configuration](/docs/guide/linter/configuration).
+```yaml title="internal/store/.vxlint.yml"
+rules:
+  doc-comment: off
+  forbid-call: off
+```
+
+Linting `internal/store` finds its own file first, so `doc-comment` is off and `no-init` is on:
+
+```text
+$ vxlint internal/store
+internal/store/store.go:17:1: don't use `init` function
+internal/store/store.go:23:37: time.Now: read time through the injected clock port
+internal/store/store.go:28:12: os.Getenv: read configuration once in the composition root
+files=1 excluded=0 bytes=501 findings=3 errors=0 warnings=0
+```
+
+Linting the module from its root uses the root file for every file, `internal/store` included, so `doc-comment` is on there:
+
+```text
+$ vxlint .
+internal/quiet/quiet.go:35:11: time.Now: read time through the injected clock port
+internal/store/store.go:23:37: time.Now: read time through the injected clock port
+internal/store/store.go:28:12: os.Getenv: read configuration once in the composition root
+internal/store/store.go:31:6: exported Save has no doc comment
+files=4 excluded=0 bytes=1489 findings=4 errors=0 warnings=0
+```
+
+The same file gets different findings depending on where the run starts. Keep one `.vxlint.yml` per module, at its root.
+
+## Rules per folder: `overrides`
+
+```yaml
+rules:
+  no-init: off
+  forbid-call: off
+overrides:
+  - files: ["internal/store/**"]
+    rules: {doc-comment: off}
+```
+
+Now both runs agree. An override sets levels and options for the files its globs match; every matching override applies in order and the last one wins. Globs are relative to the folder of the config file. Details: [Configuration](/docs/guide/linter/configuration#overrides).
+
+## A shared base: `extends`
+
+Several modules of one repository can share a base and keep small files of their own:
+
+```yaml title="lint/base.yml"
+categories:
+  restriction: error
+rules:
+  nolint-unused: warn
+```
+
+```yaml title="service-a/.vxlint.yml"
+extends: [../lint/base.yml]
+rules:
+  doc-comment: warn
+```
+
+Paths in `extends` are relative to the file that names them, the later entry wins, and the file itself wins over all of them. `vxc:recommended` is the built-in preset. Globs in an extended file are relative to the folder of the file vxlint loaded, not of the extended one. Merge rules: [Configuration](/docs/guide/linter/configuration#extends).
+
+## Nested modules
+
+A folder with its own `go.mod` is a separate module: a run from the parent skips it. Lint it from its own folder, where its own `.vxlint.yml` applies.

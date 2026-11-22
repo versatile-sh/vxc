@@ -13,9 +13,74 @@ source: "docs/configuration.md"
 A failure is reported on standard error with the file and line where there is one, and it wins over findings: the findings of the files that did load are still printed.
 
 - A bad flag or argument, an unknown rule, format or schedule, a `-config` and `-no-config` together, or a path that does not exist.
-- An invalid configuration: every problem is listed as `.vxlint.yml:line: message`, and a `-config` file that is missing or unreadable is named.
+- An invalid configuration: every problem is listed as `path:line: message`, and a `-config` file that is missing or unreadable is named.
 - A file that cannot be read (permission denied, a dangling or looping symlink) or parsed: `file:line:col: message`. An unreadable directory fails the run. A malformed `//go:build` line fails its file.
 - A `go.mod` without a module directive, a path under a `go.work` that is not inside a module, no Go file under the path, or every Go file excluded by build constraints (see `-tags`).
 - A write to standard output that fails, for example a full disk. A reader that closes the pipe ends the process with SIGPIPE, and an interrupt (SIGINT) ends it at once; both leave a non-zero status and print no partial findings.
 
 What does not fail: a syntax error inside a function body on the shallow path (use `-full-parse`), a `//nolint` that names nothing (read as a bare directive), a byte order mark at the start of a file, nested modules, `testdata`, `vendor`, and files that start with `.` or `_` (all skipped). Positions ignore `//line` directives, so a finding always names the real file and line.
+
+## Examples
+
+Run in an example module, `example.com/shop`. 0, nothing to report:
+
+```text
+$ vxlint internal/clean
+files=1 excluded=0 bytes=120 findings=0 errors=0 warnings=0
+$ echo $?
+0
+```
+
+0, warnings only. `recommended.yml` extends `vxc:recommended`, turns `nolint-unused` on at `warn` and sets `clock-seam` to `warn` for `internal/quiet/**`:
+
+```text
+$ vxlint -config recommended.yml internal/quiet
+internal/quiet/quiet.go:35:11: warning: time.Now: read time through the injected clock port
+internal/quiet/quiet.go:35:17: warning: //nolint directive for env-root suppresses nothing
+files=1 excluded=0 bytes=713 findings=2 errors=0 warnings=2
+$ echo $?
+0
+```
+
+1, at least one `error` finding:
+
+```text
+$ vxlint -rules no-init internal/store
+internal/store/store.go:17:1: don't use `init` function
+files=1 excluded=0 bytes=501 findings=1 errors=0 warnings=0
+$ echo $?
+1
+```
+
+2, a file that does not parse, found by `-full-parse`. The same file passes without it, because the error is inside a function body:
+
+```text
+$ vxlint .
+files=1 excluded=0 bytes=113 findings=0 errors=0 warnings=0
+$ echo $?
+0
+$ vxlint -full-parse .
+broken.go:7:1: expected operand, found '}'
+files=1 excluded=0 bytes=113 findings=0 errors=1 warnings=0
+1 files failed to load or parse
+$ echo $?
+2
+```
+
+2, a bad flag value:
+
+```text
+$ vxlint -format xml .
+unknown format "xml"; known formats: text, json, sarif, github
+$ echo $?
+2
+```
+
+## The totals line
+
+`errors=` in the totals counts files that failed to load or parse, not findings at `error` level. A run with `errors=0` and error-level findings exits 1. To decide pass or fail, read the exit status; to count findings by level, read `severity` in [JSON](/docs/guide/linter/output-formats#json).
+
+## There is no
+
+- Threshold flag such as a maximum number of warnings: set a rule to `error` to make it fail the run.
+- Flag that turns warnings into a failure.

@@ -1,21 +1,110 @@
 ---
 title: "Editor setup"
-description: "Schema completion for .vxlint.yml today; a language server is planned."
+description: "Schema completion for .vxlint.yml, and vxlint findings in VS Code, GoLand and Neovim through the CLI."
 status: available
 ---
 
+vxlint has no language server and no editor extension. Two things work today: the JSON Schema validates `.vxlint.yml` as you type, and any editor that reads `file:line:col: message` lines can run the CLI and list the findings.
+
 ## The config file
 
-Editors that use the YAML language server validate and complete `.vxlint.yml` from the JSON Schema. Add this line at the top of the file:
+Editors that use the YAML language server (VS Code with the Red Hat YAML extension, Neovim with `yamlls`) complete and validate `.vxlint.yml` from the schema. Add this first line:
 
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
 ```
 
-An unknown key, an unknown rule id or a level other than `off`, `warn` or `error` is then underlined as you type.
+An unknown key, rule id, category or level is underlined. Every key: [Config file reference](/docs/guide/linter/config-file-reference).
 
-## Findings in the editor
+## The output editors read
 
-There is no vxlint extension and no language server yet. A daemon that keeps packages in memory and rechecks the edited one is planned; its probe measures a recheck at 1.9 ms p50 and 25 ms p90 on prometheus.
+Three lines of `vxlint -config recommended.yml` in the example module:
 
-Until then, run vxlint as a task or on save. Its text output, `file:line:col: message`, is the format most editors already parse as a problem list.
+```text
+internal/store/store.go:17:1: don't use `init` function
+internal/store/store.go:31:6: warning: exported Save has no doc comment
+files=4 excluded=0 bytes=1489 findings=6 errors=0 warnings=3
+```
+
+One finding per line on standard output, `warning:` after the position for a `warn` finding, and a totals line on standard error that a matcher should ignore. Paths are relative to the folder vxlint runs in, so run it from the module root.
+
+## VS Code
+
+A task with a problem matcher puts the findings in the Problems panel. `.vscode/tasks.json`:
+
+```json
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "vxlint",
+      "type": "shell",
+      "command": "vxlint -full-parse",
+      "options": { "cwd": "${workspaceFolder}" },
+      "presentation": { "reveal": "never" },
+      "problemMatcher": {
+        "owner": "vxlint",
+        "source": "vxlint",
+        "fileLocation": ["relative", "${workspaceFolder}"],
+        "severity": "error",
+        "pattern": {
+          "regexp": "^(.*):(\\d+):(\\d+):\\s+(?:(warning):\\s+)?(.*)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "severity": 4,
+          "message": 5
+        }
+      }
+    }
+  ]
+}
+```
+
+Run it with **Tasks: Run Task**, or bind it to a key in `keybindings.json`:
+
+```json
+{ "key": "ctrl+alt+l", "command": "workbench.action.tasks.runTask", "args": "vxlint" }
+```
+
+VS Code has no built-in way to run a task on save. The pattern was checked against both kinds of finding line and does not match the totals line.
+
+## GoLand
+
+Add a File Watcher (Settings, Tools, File Watchers, `+`, Custom):
+
+| Field | Value |
+|---|---|
+| File type | Go |
+| Program | `vxlint` (or its full path) |
+| Arguments | `-full-parse` |
+| Working directory | `$ProjectFileDir$` |
+| Output filters | `$FILE_PATH$:$LINE$:$COLUMN$: $MESSAGE$` |
+| Show console | On error |
+| Trigger the watcher on external changes | Off |
+
+The watcher runs on save and links each finding in its console to the file and line. GoLand does not show these findings as inline inspections.
+
+## Neovim
+
+`makeprg` and `errorformat` put the findings in the quickfix list; an autocommand runs them on save. In `init.lua`:
+
+```lua
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "go",
+  callback = function()
+    vim.opt_local.makeprg = "vxlint -full-parse"
+    vim.opt_local.errorformat = "%f:%l:%c: %tarning: %m,%f:%l:%c: %m,%-G%.%#"
+  end,
+})
+vim.api.nvim_create_autocmd("BufWritePost", {
+  pattern = "*.go",
+  command = "silent make! | cwindow",
+})
+```
+
+Start Neovim from the module root. `%tarning` marks `warning:` lines as warnings, and `%-G%.%#` drops the totals line. With the example module open on `internal/store/store.go`, `:write` fills the quickfix list with its 8 findings.
+
+## Other editors
+
+In Emacs, `M-x compile` with `vxlint -full-parse` from the module root: `compilation-mode` reads the `file:line:col: message` lines and jumps to each one. Any editor with a build or task runner that parses that format works the same way.

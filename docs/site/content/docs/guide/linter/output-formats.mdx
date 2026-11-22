@@ -1,45 +1,160 @@
 ---
 title: "Output formats"
-description: "Text, JSON, SARIF 2.1.0 and GitHub Actions annotations: what -format prints."
+description: "Text, JSON, SARIF 2.1.0 and GitHub Actions annotations: what -format prints, with real output."
 source: "docs/configuration.md"
 ---
 
 `-format` selects the output on standard output: `text` (the default, `file:line:col: message`), `json` (an array of `{file, line, col, rule, severity, message}`), `sarif` (SARIF 2.1.0) or `github` (GitHub Actions annotations, `::error file=...,line=...,col=...,title=rule::message`). The totals go to standard error.
 
+| Format | Shape | For |
+|---|---|---|
+| `text` | `file:line:col: message`, one line per finding | People, editors, `grep` |
+| `json` | One array of finding objects | Scripts and coding agents |
+| `sarif` | SARIF 2.1.0 log | Code-scanning tools |
+| `github` | `::error` and `::warning` workflow commands | Annotations in GitHub Actions |
 
+Findings are sorted by file, line and column in every format, whatever `-workers` and `-schedule` are. Paths are relative to the current folder. Every example below runs two rules on one file of an example module.
 
 ## Text
 
 ```text
-args.go:22:6: exported PositionalArgs has no doc comment
+$ vxlint -rules clock-seam,env-root internal/store
+internal/store/store.go:23:37: time.Now: read time through the injected clock port
+internal/store/store.go:28:12: os.Getenv: read configuration once in the composition root
+files=1 excluded=0 bytes=501 findings=2 errors=0 warnings=0
+$ echo $?
+1
 ```
 
-A finding at `warn` level carries `warning:` after the position. The totals go to standard error:
-
-```text
-files=36 excluded=1 bytes=511547 findings=576 errors=0 warnings=0
-```
+A finding at `warn` level has `warning:` after the position. The text format does not print the rule id: use `json` to get it.
 
 ## JSON
 
-```sh
-vxlint -format json . > findings.json
+```text
+$ vxlint -rules clock-seam,env-root -format json internal/store
+[
+  {
+    "file": "internal/store/store.go",
+    "line": 23,
+    "col": 37,
+    "rule": "clock-seam",
+    "severity": "error",
+    "message": "time.Now: read time through the injected clock port"
+  },
+  {
+    "file": "internal/store/store.go",
+    "line": 28,
+    "col": 12,
+    "rule": "env-root",
+    "severity": "error",
+    "message": "os.Getenv: read configuration once in the composition root"
+  }
+]
+files=1 excluded=0 bytes=501 findings=2 errors=0 warnings=0
+$ echo $?
+1
 ```
 
-One array of objects with `file`, `line`, `col`, `rule`, `severity` and `message`. This is the format for scripts and coding agents: see [Coding agents](/docs/guide/linter/coding-agents).
+| Field | Type | Value |
+|---|---|---|
+| `file` | string | Path relative to the current folder |
+| `line` | number | 1-based line |
+| `col` | number | 1-based column, in bytes |
+| `rule` | string | Rule id, as in `.vxlint.yml` |
+| `severity` | string | `error` or `warning` |
+| `message` | string | The finding |
+
+Standard output is always one valid JSON array: `[]` when nothing is found, and still an array when the run fails. The failure goes to standard error.
+
+```text
+$ vxlint -format json internal/clean
+[]
+files=1 excluded=0 bytes=120 findings=0 errors=0 warnings=0
+$ echo $?
+0
+```
 
 ## SARIF
 
-```sh
-vxlint -full-parse -format sarif . > vxlint.sarif
+```text
+$ vxlint -rules clock-seam -format sarif internal/store
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "vxlint",
+          "informationUri": "https://github.com/versatile-sh/vxc",
+          "rules": [
+            {
+              "id": "clock-seam"
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "clock-seam",
+          "level": "error",
+          "message": {
+            "text": "time.Now: read time through the injected clock port"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "internal/store/store.go"
+                },
+                "region": {
+                  "startLine": 23,
+                  "startColumn": 37
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+files=1 excluded=0 bytes=501 findings=1 errors=0 warnings=0
+$ echo $?
+1
 ```
 
-SARIF 2.1.0, for code-scanning tools that read it.
+`tool.driver.rules` lists the id of each rule that reported a finding. A result has a start line and column, no end position.
 
 ## GitHub Actions
 
-```sh
-vxlint -full-parse -format github .
+```text
+$ vxlint -rules clock-seam,env-root -format github internal/store
+::error file=internal/store/store.go,line=23,col=37,title=clock-seam::time.Now: read time through the injected clock port
+::error file=internal/store/store.go,line=28,col=12,title=env-root::os.Getenv: read configuration once in the composition root
+files=1 excluded=0 bytes=501 findings=2 errors=0 warnings=0
+$ echo $?
+1
 ```
 
-Each finding becomes a workflow command such as `::error file=...,line=...,col=...,title=rule::message`, which GitHub shows on the changed lines. See [CI](/docs/guide/linter/ci).
+GitHub shows each line as an annotation on the changed file. vxlint does not detect GitHub Actions by itself: pass `-format github`. See [CI](/docs/guide/linter/ci).
+
+## Totals only
+
+`-count` prints the totals line and no finding, with the same exit status:
+
+```text
+$ vxlint -count .
+files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0
+$ echo $?
+1
+```
+
+| Field | Counts |
+|---|---|
+| `files` | Go files found under the folder, after `exclude` globs and the skipped folders |
+| `excluded` | Of those, files left out by build constraints |
+| `bytes` | Bytes of source read |
+| `findings` | Findings printed, at both levels |
+| `errors` | Files that failed to load or parse, not error-level findings |
+| `warnings` | Findings at `warn` level |

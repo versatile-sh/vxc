@@ -1,17 +1,19 @@
 ---
 title: "Getting started"
-description: "Install vxlint with go install and run it on a module."
+description: "Build vxlint from its repository and run it on a module."
 ---
 
 ## Install
 
-Requires Go 1.27 or later.
+Requires Go 1.27.3 or later. Build vxlint from a checkout of the repository:
 
 ```sh
-go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest
+git clone https://github.com/versatile-sh/vxc.git
+cd vxc
+go install ./lint/cmd/vxlint
 ```
 
-The binary lands in `$(go env GOBIN)`, or `$(go env GOPATH)/bin` when `GOBIN` is unset. Put that folder on your `PATH`.
+The binary lands in `$(go env GOBIN)`, or `$(go env GOPATH)/bin` when `GOBIN` is unset. Put that folder on your `PATH`. `go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest` does not work: the `lint` module has a `replace` directive for its sibling module `kit`.
 
 ## Run it
 
@@ -20,11 +22,19 @@ cd your-module
 vxlint
 ```
 
-vxlint lints the module that holds the current folder: the files `go list ./...` would see, under the build constraints of your platform. Each finding is one line, and the totals go to standard error. On cobra:
+vxlint lints the current folder and every package below it, as `go list ./...` would see them, under the build constraints of your platform. Each finding is one line on standard output, and the totals go to standard error. In an example module:
 
 ```text
-args.go:22:6: exported PositionalArgs has no doc comment
-files=36 excluded=1 bytes=511547 findings=576 errors=0 warnings=0
+$ vxlint
+internal/quiet/quiet.go:27:2: use of `fmt.Println` forbidden because "write through an injected writer or logger"
+internal/quiet/quiet.go:35:11: time.Now: read time through the injected clock port
+internal/store/store.go:17:1: don't use `init` function
+internal/store/store.go:18:2: use of `fmt.Println` forbidden because "write through an injected writer or logger"
+internal/store/store.go:23:37: time.Now: read time through the injected clock port
+internal/store/store.go:28:12: os.Getenv: read configuration once in the composition root
+internal/store/store.go:31:6: exported Save has no doc comment
+internal/store/store.go:32:6: use of `context.Background` forbidden because "inherit the caller context"
+files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0
 ```
 
 ## Read the exit status

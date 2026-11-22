@@ -1,15 +1,30 @@
 ---
 title: "Multi-file analysis"
-description: "What a rule may know beyond its file today, and what needs the typed tier."
+description: "What a vxlint rule knows beyond its file today, what it cannot know, and why."
 status: available
 ---
 
-A Tier S rule reads one file. It also receives the file's path, its package import path, its module-relative folder and the module path read from `go.mod`, so rules such as `layout` can judge where a file sits and what it imports without opening another file.
+Every vxlint rule reads one parsed file. No rule sees another file's declarations, types or the import graph. That is why a run needs no package loading and no build cache, and also the limit of what vxlint checks.
 
-## Package-scoped findings
+## What a rule knows besides its file
 
-A finding that is true of the whole package, not of one file, is reported from the optional `port.PackageRule`. The engine keeps each distinct finding once per directory and package name, on the lexically smallest file path, so the output does not repeat it for every file. `layout` reports its folder finding this way.
+| Input | Lets a rule |
+|---|---|
+| The file's path relative to the module root | Allow a call in `app/` or `cmd/` (`clock-seam`, `env-root`, `forbid-call`) |
+| The package import path | Tell a test kit or a clock package by its name |
+| The module path, read from `go.mod` | Tell an import inside the module from one outside it (`layout`) |
+| Whether the file is a test or generated | Skip or include it |
 
-## What waits for Tier T
+With those, `layout` checks the direction of imports between the module's top-level folders without opening the imported package.
 
-A rule that needs another file's declarations, a type, or a scope that crosses files is not Tier S. It waits for the typed tier, which will check packages against dependencies kept in memory. See [Architecture](/docs/learn/architecture).
+## Package-level findings
+
+A finding true of a whole package, such as a banned folder name, is reported once per package, on the file with the smallest path, not once per file. `layout` reports its folder finding this way.
+
+## What it cannot check
+
+- Anything that needs types: an unchecked error, a misuse of a method set, a call through an interface.
+- Anything that needs another file: an unused export, an import cycle, a duplicate declaration.
+- A qualified name resolved by type: `forbid-call` resolves `fmt.Println` through the file's imports, so a value of a type that has a `Println` method is not matched.
+
+Use golangci-lint, `go vet` or staticcheck for these, after vxlint. A typed tier on packages kept in memory is planned and has no release date.

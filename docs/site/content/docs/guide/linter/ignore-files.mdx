@@ -1,30 +1,86 @@
 ---
 title: "Ignore files"
-description: "Which files vxlint skips by itself, and how to exclude more."
+description: "Which files vxlint skips by itself, how to exclude more with globs, and how build constraints select files."
 status: available
 ---
 
+vxlint lints the files `go list ./...` would see under the folder, minus the `exclude` globs of the config file. There is no ignore file and no ignore flag: exclusions live in `.vxlint.yml`, so every run, hook and CI job skips the same files.
+
 ## Skipped by default
 
-vxlint lints the files `go list ./...` would see:
+| Skipped | Why |
+|---|---|
+| A folder with its own `go.mod` | A nested module is linted on its own |
+| `testdata` and `vendor` folders | The go command ignores them |
+| Files and folders whose names start with `.` or `_` | The go command ignores them |
+| Files excluded by build constraints | They are not part of the build on this platform; see below |
+| Files that import `C` when cgo is off | Same |
 
-- It stops at nested modules: a folder with its own `go.mod` is not part of this run.
-- It skips `testdata` and `vendor` folders, and files and folders whose names start with `.` or `_`.
-- It honours build constraints (file name suffixes and `//go:build` lines) under the `GOOS`, `GOARCH`, cgo setting and tags that `go env` reports. Set `-tags`, or `GOFLAGS=-tags=...`, to lint files behind a tag.
-- `doc-comment` skips generated files (a `// Code generated ... DO NOT EDIT.` line).
+`doc-comment`, `no-init`, `adr-ref`, `layout` (imports), `forbid-call` and `deny-import` also skip generated files, those with a `// Code generated ... DO NOT EDIT.` line, but the file is still read.
 
-vxlint does not read `.gitignore`.
+vxlint does not read `.gitignore`. A file the go command would build is linted, tracked or not.
 
-## Exclude more
+## `exclude`
 
 ```yaml
 exclude:
-  - vendor/**
-  - "*.pb.go"
+  - internal/store/**
 ```
 
-Excluded files are not linted at all. A glob with no slash matches the base name at any depth; `**` spans folders. To keep a file linted but turn one rule off for it, use an override instead: [Nested configs](/docs/guide/linter/nested-configs).
+```text
+$ vxlint -count .
+files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0
+$ vxlint -config exclude.yml -count .
+files=4 excluded=1 bytes=988 findings=2 errors=0 warnings=0
+```
 
-## When everything is excluded
+An excluded file is not read at all. Globs are slash paths relative to the folder of the config file:
 
-A run where every Go file is excluded by build constraints exits 2 with a message, instead of passing with nothing checked. See [Exit codes](/docs/guide/linter/exit-codes).
+| Glob | Matches |
+|---|---|
+| `internal/legacy/**` | Every file under `internal/legacy/` |
+| `*.pb.go` | A base name, at any depth, because the glob has no slash |
+| `api/*.go` | Go files directly in `api/` |
+| `**/*_gen.go` | `_gen.go` files at any depth |
+
+`*`, `?` and `[...]` work inside one folder, as in Go's `path.Match`, and `**` spans folders. There is no negation: to keep one file of an excluded folder, narrow the glob.
+
+To keep a file linted but turn a rule off for it, use an override instead of `exclude`:
+
+```yaml
+overrides:
+  - files: ["**/*_gen.go"]
+    rules: {no-init: off}
+```
+
+## Build constraints
+
+File name suffixes such as `_linux.go` or `_arm64.go` and `//go:build` lines select files as the go command does, under `GOOS`, `GOARCH`, `CGO_ENABLED` and the tags of `GOFLAGS`, read through `go env`. `-tags` replaces the tags of `GOFLAGS`.
+
+```text
+$ vxlint -rules no-init .
+internal/store/store.go:17:1: don't use `init` function
+files=5 excluded=1 bytes=1489 findings=1 errors=0 warnings=0
+$ vxlint -rules no-init -tags integration .
+internal/store/store.go:17:1: don't use `init` function
+internal/tagged/tagged.go:6:1: don't use `init` function
+files=5 excluded=0 bytes=1598 findings=2 errors=0 warnings=0
+```
+
+`internal/tagged/tagged.go` starts with `//go:build integration`. `excluded=` counts the files that build constraints left out. To lint another platform, set the environment: `GOOS=windows vxlint .`.
+
+## When nothing is left
+
+A run where every Go file is left out by build constraints fails instead of passing with nothing checked:
+
+```text
+$ vxlint internal/tagged
+no Go files to lint under internal/tagged: all 1 are excluded by build constraints (see -tags)
+$ echo $?
+2
+```
+
+## See also
+
+- [Inline ignore comments](/docs/guide/linter/ignore-comments) for one finding
+- [`exclude` in the config reference](/docs/guide/linter/config-file-reference#exclude)
