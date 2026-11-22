@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"golang.org/x/tools/txtar"
@@ -81,8 +82,11 @@ func input(s *Scenario, name string) []byte {
 	return nil
 }
 
+const unstablePeer = "unstable-peer"
+
 // Vxfmt is the vxfmt side: the binary at bin on each Go file of the scenario, with the flags of the one peer the
-// scenario is compared with. Every output is formatted a second time and must not change: vxfmt is idempotent.
+// scenario is compared with. Every output is formatted a second time and must not change, unless the scenario is tagged
+// unstable-peer: the peer's own output changes on a rerun, and vxfmt prints the peer's output by default.
 func Vxfmt(base []string, bin string) Side {
 	return Side{
 		Name:    "vxfmt",
@@ -104,6 +108,9 @@ func Vxfmt(base []string, bin string) Side {
 				return o, err
 			}
 			for f, out := range outs {
+				if slices.Contains(s.Tags, unstablePeer) {
+					continue
+				}
 				if err := os.WriteFile(filepath.Join(dir, f), out, 0o600); err != nil {
 					return o, err
 				}

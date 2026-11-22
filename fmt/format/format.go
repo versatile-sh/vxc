@@ -30,11 +30,13 @@ type GoFmt struct {
 }
 
 // GoFumpt configures gofumpt; an empty LangVersion or ModulePath is read from the file's go.mod, as gofumpt does.
+// FixedPoint reruns gofumpt until its output is stable; otherwise its first pass is printed, as the gofumpt command does.
 type GoFumpt struct {
 	LangVersion string
 	ModulePath  string
 	IgnoreGoMod bool
 	Extra       gofumpt.Extra
+	FixedPoint  bool
 }
 
 // GoImports configures goimports: the comma-separated local prefixes of -local, and -format-only.
@@ -169,7 +171,11 @@ func (p *Pipeline) fast(ctx context.Context, filename string, src []byte, explic
 	if fumpt {
 		gofumpt.File(fset, f, p.fumptOptions(gm))
 		if !printsAs(&buf, fset, f, src) {
-			return false, false, nil, p.fumptSeed(&buf)
+			seed := p.fumptSeed(&buf)
+			if !p.GoFumpt.FixedPoint {
+				return false, false, seed, nil
+			}
+			return false, false, nil, seed
 		}
 	}
 	return true, local, nil, nil
@@ -219,7 +225,10 @@ func (p *Pipeline) chain(ctx context.Context, filename string, src []byte, expli
 	}
 	if p.GoFumpt != nil {
 		opts := p.fumptOptions(gm)
-		passes := fumptPasses
+		passes := 1
+		if p.GoFumpt.FixedPoint {
+			passes = fumptPasses
+		}
 		if seed != nil {
 			data, passes = seed, fumptPasses-1
 		}

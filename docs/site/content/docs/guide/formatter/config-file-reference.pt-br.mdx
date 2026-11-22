@@ -12,11 +12,13 @@ status: available
 |---|---|---|---|
 | `enable` | lista de `gofmt`, `gofumpt`, `goimports`, `gci` | `[gofmt]` sem arquivo | Os formatadores a rodar, sempre na ordem gofmt, gofumpt, goimports, gci |
 | `settings.gofmt.simplify` | bool | `true` | `-s` do gofmt |
+| `settings.gofmt.token-check` | bool | `true` | Só com o gofmt habilitado, prova que um arquivo já formatado não muda com vxc_parser e vxc_printer, sem imprimi-lo com go/printer: mesma saída, menos instruções. `false` (ou `-token-check=false`) usa sempre o go/printer |
 | `settings.gofmt.rewrite-rules` | lista de `{pattern, replacement}` | nenhum | Regras `-r` do gofmt, aplicadas em ordem |
 | `settings.gofumpt.module-path` | string | o go.mod de cada arquivo | `-modpath` do gofumpt |
 | `settings.gofumpt.lang-version` | string como `go1.22` | a diretiva `go` do go.mod de cada arquivo, `go1.16` sem ela | `-lang` do gofumpt |
 | `settings.gofumpt.extra-rules` | bool | `false` | Todas as regras extras do gofumpt |
 | `settings.gofumpt.extra.group-params`, `clothe-returns`, `balance-calls` | bool | `false` | Uma regra extra cada |
+| `settings.gofumpt.fixed-point` | bool | `false` | `false` imprime a primeira passada do gofumpt, como o comando gofumpt. `true` (ou `-gofumpt-fixed-point`, `VXFMT_GOFUMPT_FIXED_POINT=true`) roda o gofumpt de novo até a saída estabilizar, então uma segunda execução do vxfmt nunca muda um arquivo; custa uma segunda passada em cada arquivo alterado |
 | `settings.goimports.local-prefixes` | lista de strings | nenhum | `-local` do goimports: caminhos de import que ordenam depois dos de terceiros |
 | `settings.gci.sections` | lista | `[standard, default]` | Seções do gci: `standard`, `default`, `prefix(a,b)`, `blank`, `dot`, `alias`, `localmodule` |
 | `settings.gci.custom-order` | bool | `false` | Mantém as seções na ordem escrita |

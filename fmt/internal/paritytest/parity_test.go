@@ -213,7 +213,14 @@ func firstLines(s string, n int) string {
 	return strings.Join(lines[:min(n, len(lines))], "\n")
 }
 
-const fumptPasses = 3
+func fixedPoint() bool { return os.Getenv("VX_FMT_FIXED_POINT") == "1" }
+
+func fumptPasses() int {
+	if fixedPoint() {
+		return 3
+	}
+	return 1
+}
 
 func reference(t *testing.T, tools, dir string, files []string, enable string) {
 	t.Helper()
@@ -231,7 +238,7 @@ func reference(t *testing.T, tools, dir string, files []string, enable string) {
 				rest = append(rest, f)
 			}
 		}
-		for range fumptPasses {
+		for range fumptPasses() {
 			if rest = batch(t, dir, rest, tool("gofumpt"), "-l", "-w"); len(rest) == 0 {
 				break
 			}
@@ -252,7 +259,7 @@ func reference(t *testing.T, tools, dir string, files []string, enable string) {
 func vxfmt(t *testing.T, dir, enable string) {
 	t.Helper()
 	cfg := filepath.Join(t.TempDir(), "vxfmt.yml")
-	if err := os.WriteFile(cfg, []byte("enable: ["+enable+"]\nexclusions:\n  generated: disable\n"), 0o600); err != nil {
+	if err := os.WriteFile(cfg, []byte("enable: ["+enable+"]\nsettings:\n  gofumpt:\n    fixed-point: "+strconv.FormatBool(fixedPoint())+"\nexclusions:\n  generated: disable\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	t.Chdir(dir)

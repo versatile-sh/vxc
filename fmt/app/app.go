@@ -69,7 +69,8 @@ type options struct {
 	configPath string
 	noConfig   bool
 	noCache    bool
-	tokenCheck bool
+	tokenCheck *bool
+	fixedPoint *bool
 	cacheDir   string
 	workers    int
 	stdinName  string
@@ -102,6 +103,9 @@ func Main(args []string, in io.Reader, out, errOut io.Writer, getenv func(string
 	if err != nil {
 		return err
 	}
+	if err := applyOverrides(cfg, o, getenv); err != nil {
+		return err
+	}
 	cwd, err := os.Getwd()
 	if err != nil {
 		return err
@@ -124,7 +128,6 @@ func Main(args []string, in io.Reader, out, errOut io.Writer, getenv func(string
 	if err != nil {
 		return err
 	}
-	pipe.TokenCheck = o.tokenCheck
 	if !serve && getenv("GOMEMLIMIT") == "" {
 		debug.SetMemoryLimit(heapLimit(pipe))
 	}
@@ -172,7 +175,8 @@ func parseFlags(args []string, errOut io.Writer) (*options, []string, error) {
 	fs.StringVar(&o.stdinName, "stdin-filename", "", "file name standard input stands for, for its module and siblings")
 	fs.StringVar(&o.enable, "enable", "", "comma-separated formatters to run, replacing the config's list: "+strings.Join(config.Order, ", "))
 	lineRange := fs.String("lines", "", "start:end, 1-based and inclusive: keep only the changes that touch these lines (one file or standard input)")
-	fs.BoolVar(&o.tokenCheck, "token-check", false, "prove an already formatted file with vxc_parser and vxc_printer before the go/printer pipeline (gofmt profile)")
+	tokenCheck := fs.Bool("token-check", true, "prove an already formatted file with vxc_parser and vxc_printer before the go/printer pipeline (gofmt profile); overrides settings.gofmt.token-check")
+	fixedPoint := fs.Bool("gofumpt-fixed-point", false, "run gofumpt until its output is stable instead of printing its first pass; overrides settings.gofumpt.fixed-point and VXFMT_GOFUMPT_FIXED_POINT")
 	fs.BoolVar(&o.stats, "stats", false, "print counts of cached, fast-path, reformatted and changed files to standard error")
 	fs.Usage = func() {
 		fmt.Fprintln(errOut, "usage: vxfmt [flags] [path ...]\n       vxfmt lsp [flags]\n       vxfmt migrate [flags] [dir]\n       vxfmt version")
@@ -184,6 +188,14 @@ func parseFlags(args []string, errOut io.Writer) (*options, []string, error) {
 		}
 		return nil, nil, err
 	}
+	fs.Visit(func(f *flag.Flag) {
+		switch f.Name {
+		case "token-check":
+			o.tokenCheck = tokenCheck
+		case "gofumpt-fixed-point":
+			o.fixedPoint = fixedPoint
+		}
+	})
 	n := 0
 	for _, b := range []bool{*list, *write, *doDiff, *check} {
 		if b {
@@ -217,6 +229,25 @@ func parseFlags(args []string, errOut io.Writer) (*options, []string, error) {
 		return nil, nil, errors.New("cannot use -w with standard input")
 	}
 	return o, fs.Args(), nil
+}
+
+func applyOverrides(cfg *config.Config, o *options, getenv func(string) string) error {
+	if o.fixedPoint == nil {
+		if v := getenv("VXFMT_GOFUMPT_FIXED_POINT"); v != "" {
+			b, err := strconv.ParseBool(v)
+			if err != nil {
+				return fmt.Errorf("VXFMT_GOFUMPT_FIXED_POINT: %w", err)
+			}
+			o.fixedPoint = &b
+		}
+	}
+	if o.fixedPoint != nil {
+		cfg.Settings.GoFumpt.FixedPoint = *o.fixedPoint
+	}
+	if o.tokenCheck != nil {
+		cfg.Settings.GoFmt.TokenCheck = o.tokenCheck
+	}
+	return nil
 }
 
 func loadConfig(o *options) (*config.Config, error) {
@@ -271,8 +302,8 @@ func findUp(name string) (string, bool) {
 }
 
 func pipeline(cfg *config.Config, proj *gomod.Project, src *gomod.Source) (*format.Pipeline, error) {
-	p := &format.Pipeline{Project: proj, Source: src}
 	s := cfg.Settings
+	p := &format.Pipeline{Project: proj, Source: src, TokenCheck: s.GoFmt.TokenCheck == nil || *s.GoFmt.TokenCheck}
 	if cfg.Enabled(config.GoFmt) {
 		g := &format.GoFmt{Simplify: s.GoFmt.Simplify == nil || *s.GoFmt.Simplify}
 		for _, r := range s.GoFmt.RewriteRules {
@@ -286,7 +317,7 @@ func pipeline(cfg *config.Config, proj *gomod.Project, src *gomod.Source) (*form
 	}
 	if cfg.Enabled(config.GoFumpt) {
 		e := s.GoFumpt.Extra
-		p.GoFumpt = &format.GoFumpt{LangVersion: s.GoFumpt.LangVersion, ModulePath: s.GoFumpt.ModulePath, IgnoreGoMod: s.GoFumpt.IgnoreGoMod,
+		p.GoFumpt = &format.GoFumpt{LangVersion: s.GoFumpt.LangVersion, ModulePath: s.GoFumpt.ModulePath, IgnoreGoMod: s.GoFumpt.IgnoreGoMod, FixedPoint: s.GoFumpt.FixedPoint,
 			Extra: gofumpt.Extra{GroupParams: e.GroupParams, ClotheReturns: e.ClotheReturns, BalanceCalls: e.BalanceCalls}}
 	}
 	if cfg.Enabled(config.GoImports) {

@@ -51,7 +51,7 @@ Comparison note: on an empty `.go` file vxfmt exits 0 with no output; golangci-l
 
 | | |
 |---|---|
-| Decision | vxfmt runs gofumpt again on a result that gofumpt changed, up to three passes in all, and prints the fixed point; the standalone gofumpt v0.12.0 prints the first pass |
+| Decision | Only with `settings.gofumpt.fixed-point: true` (or `-gofumpt-fixed-point`): vxfmt runs gofumpt again on a result that gofumpt changed, up to three passes in all, and prints the fixed point; the standalone gofumpt v0.12.0, and vxfmt by default, print the first pass. Turn it on when a formatter rerun must change nothing (CI that checks idempotence, pre-commit hooks that loop) |
 | Where it shows | Two adjacent lone `type`, `var` or `const` declarations with trailing comments (gofumpt issue 365): the first pass joins them into a group and leaves the comment column of the second one space short, and a second run fixes it. Standalone gofumpt is therefore not idempotent on that input; vxfmt is |
 | Agreement | Every other scenario of the matrix prints the same bytes as gofumpt; a file gofumpt already leaves unchanged takes one pass |
-| Tests | Scenario `vxfmt/gen/peers/gofumpt/type-comments-join` pins both sides; `mise run fmt-parity` runs the standalone gofumpt to its fixed point (at most three passes), so its reference matches this decision |
+| Tests | Scenario `vxfmt/gen/peers/gofumpt/type-comments-join` pins both sides; `mise run fmt-parity` compares the default with one gofumpt run, and `VX_FMT_FIXED_POINT=1 mise run fmt-parity` compares the option with gofumpt run to its fixed point |

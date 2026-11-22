@@ -1,10 +1,8 @@
 tool: vxfmt
 peers: gofumpt
 category: edge
-tags: vxfmt peers gofumpt
-diverge: gofumpt=gofumpt-idempotent
-class: vxfmt=findings gofumpt=findings
-summary: joined type declarations with trailing comments stay aligned in one pass (gofumpt 365)
+tags: vxfmt peers gofumpt unstable-peer
+summary: joined type declarations with trailing comments: gofumpt's first pass, which a rerun changes (gofumpt 365)
 -- go.mod --
 module example.com/m
 

@@ -49,6 +49,7 @@ type Rewrite struct {
 type GoFmtSettings struct {
 	Simplify     *bool     `yaml:"simplify,omitempty"`
 	RewriteRules []Rewrite `yaml:"rewrite-rules,omitempty"`
+	TokenCheck   *bool     `yaml:"token-check,omitempty"`
 }
 
 // Extra holds gofumpt's opt-in rules.
@@ -65,6 +66,7 @@ type GoFumptSettings struct {
 	IgnoreGoMod bool   `yaml:"ignore-go-mod,omitempty"`
 	ExtraRules  bool   `yaml:"extra-rules,omitempty"`
 	Extra       Extra  `yaml:"extra,omitempty"`
+	FixedPoint  bool   `yaml:"fixed-point,omitempty"`
 }
 
 // GoImportsSettings holds the goimports settings.
@@ -173,6 +175,10 @@ func (c *Config) validate() error {
 	if c.Settings.GoFmt.Simplify == nil {
 		t := true
 		c.Settings.GoFmt.Simplify = &t
+	}
+	if c.Settings.GoFmt.TokenCheck == nil {
+		t := true
+		c.Settings.GoFmt.TokenCheck = &t
 	}
 	if c.Settings.GoFumpt.ExtraRules {
 		c.Settings.GoFumpt.Extra = Extra{GroupParams: true, ClotheReturns: true, BalanceCalls: true}

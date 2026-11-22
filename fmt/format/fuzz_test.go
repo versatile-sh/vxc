@@ -34,6 +34,7 @@ func fuzzPipelines(tb testing.TB, dir string) []*format.Pipeline {
 	return []*format.Pipeline{
 		{GoFmt: &format.GoFmt{Simplify: true}, Project: proj},
 		{GoFumpt: &format.GoFumpt{}, Project: proj},
+		{GoFumpt: &format.GoFumpt{FixedPoint: true}, Project: proj},
 		{GoImports: &format.GoImports{LocalPrefix: "example.com"}, Project: proj, Source: src},
 		{Gci: gci, Project: proj},
 		{GoFmt: &format.GoFmt{Simplify: true}, GoFumpt: &format.GoFumpt{}, GoImports: &format.GoImports{}, Gci: gci, Project: proj, Source: src},

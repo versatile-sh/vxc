@@ -38,7 +38,8 @@ vxfmt version
 | `-workers n` | Parallel workers (default `GOMAXPROCS`) |
 | `-stdin-filename name` | With no path, standard input stands for this file, for its module and its siblings |
 | `-lines start:end` | Keep only the changes that touch these lines (1-based, inclusive): range formatting, for one file or standard input; the file is formatted whole and the other changes are dropped |
-| `-token-check` | Gofmt profile only: prove an already formatted file with vxc_parser and vxc_printer before the go/printer pipeline; same output, about 45% fewer instructions on kubernetes ([results](benchmarks/results.md#vxfmt-token-check-kubernetes)). Off by default until the printer is the default |
+| `-token-check=false` | Turn off the token check, on by default (`settings.gofmt.token-check`): with only gofmt enabled, an already formatted file is proved with vxc_parser and vxc_printer before the go/printer pipeline; the output is the same, with about 45% fewer instructions on kubernetes ([results](benchmarks/results.md#vxfmt-token-check-kubernetes)). Turn it off to compare with the go/printer path or to rule it out while debugging |
+| `-gofumpt-fixed-point` | Run gofumpt until its output is stable instead of printing its first pass (`settings.gofumpt.fixed-point`, or `VXFMT_GOFUMPT_FIXED_POINT=true`); off by default, as the gofumpt command |
 | `-stats` | Print how many files came from the cache, passed the single pass, were reformatted and changed |
 
 With no path, vxfmt formats standard input; like gofmt, it accepts a program fragment there. Exit status: 0 when done,
@@ -63,12 +64,14 @@ settings:
     rewrite-rules:
       - pattern: 'interface{}'
         replacement: 'any'
+    token-check: true                       # default true: prove formatted files without go/printer; same output
   gofumpt:
     module-path: ''                         # empty: each file's go.mod, as the gofumpt command reads it (unless ignore-go-mod)
     lang-version: ''                        # empty: each file's go.mod go directive (go1.16 without one)
     ignore-go-mod: false                    # true: pass module-path and lang-version as given, as golangci-lint does (vxfmt migrate sets it)
     extra-rules: false
     extra: {group-params: false, clothe-returns: false, balance-calls: false}
+    fixed-point: false                      # default false: gofumpt's first pass, as the gofumpt command; true: rerun until stable
   goimports:
     local-prefixes: [example.com/me]
   gci:
@@ -151,9 +154,11 @@ Known byte differences and their causes are in [fmt/DIVERGENCES.md](../fmt/DIVER
 | Single pass against the formatter chain, output parses | `FuzzPipeline` (10 s in `mise run test`) | no failure |
 | Byte-for-byte against the reference tools on copies of cobra, etcd, prometheus, hugo and kubernetes, as they are and with formatting noise, for each formatter alone and for the chain, plus the breaking suite | `mise run fmt-parity` | 0 differing files |
 
-The reference chain is not always idempotent: on kubernetes, gofumpt changes three files again on a second run
-(gofumpt issue 365). vxfmt runs gofumpt to its fixed point, at most three passes, and prints that; `mise run fmt-parity`
-runs the standalone gofumpt the same way, so its reference is the fixed point too ([divergence](../fmt/DIVERGENCES.md#gofumpt-idempotent)).
+The reference chain is not always idempotent: on kubernetes, gofumpt changes some files again on a second run
+(gofumpt issue 365). By default vxfmt prints gofumpt's first pass, as the gofumpt command does, and `mise run fmt-parity`
+compares with one gofumpt run. With `settings.gofumpt.fixed-point: true` vxfmt reruns gofumpt until its output is stable
+(at most three passes), so a second run changes nothing; `VX_FMT_FIXED_POINT=1 mise run fmt-parity` compares that with the
+standalone gofumpt run the same way ([divergence](../fmt/DIVERGENCES.md#gofumpt-idempotent)).
 
 ## Not in v1
 

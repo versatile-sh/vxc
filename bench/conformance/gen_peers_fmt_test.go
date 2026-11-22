@@ -32,7 +32,7 @@ func gofumptRegressions() []gen {
 		{"const-join-plain", "two lone constants without iota are grouped", "package m\n\nconst a = 1\nconst b = 2\n"},
 		{"const-three-lone", "three adjacent lone constants", "package m\n\nconst a = 1\nconst b = 2\nconst c = 3\n"},
 		{"const-group-then-lone", "a const group followed by a lone const", "package m\n\nconst (\n→a = 1\n)\nconst b = 2\n"},
-		{"type-comments-join", "joined type declarations with trailing comments stay aligned in one pass (gofumpt 365)", "package m\n\ntype Tintptr *int // assignable to *int\ntype Tint int     // *Tint implements Tinter, interface{}\n"},
+		{"type-comments-join", "joined type declarations with trailing comments: gofumpt's first pass, which a rerun changes (gofumpt 365)", "package m\n\ntype Tintptr *int // assignable to *int\ntype Tint int     // *Tint implements Tinter, interface{}\n"},
 		{"var-comments-join", "joined var declarations with trailing comments stay aligned (gofumpt 365)", "package m\n\nvar Tintptr *int // assignable to *int\nvar Tint int     // *Tint implements Tinter, interface{}\n"},
 		{"const-comments-join", "joined const declarations with trailing comments stay aligned (gofumpt 365)", "package m\n\nconst Aaa = 1 // one\nconst B = 22 // two\n"},
 		{"type-comments-joined", "the output of the joined type declarations is stable (gofumpt 365)", "package m\n\ntype (\n→Tintptr *int // assignable to *int\n→Tint    int  // *Tint implements Tinter, interface{}\n)\n"},
@@ -110,10 +110,11 @@ func gofumptRegressions() []gen {
 		if strings.Contains(c.src, "example.com/m/b") {
 			extra = []string{"b/b.go", "package b\n\n// X is a value.\nconst X = \"x\"\n"}
 		}
-		g := pf("gofumpt/"+c.name, "gofumpt", "gofumpt", c.summary, c.src, extra...)
+		tags := "gofumpt"
 		if c.name == "type-comments-join" {
-			g.diverge, g.class = "gofumpt=gofumpt-idempotent", "vxfmt=findings gofumpt=findings"
+			tags += " " + unstablePeer
 		}
+		g := pf("gofumpt/"+c.name, "gofumpt", tags, c.summary, c.src, extra...)
 		if strings.HasPrefix(c.name, "test-file") {
 			g.files = []string{"go.mod", gomod("example.com/m"), "a_test.go", T(c.src), "b/b.go", "package b\n\n// X is a value.\nconst X = \"x\"\n"}
 		}
