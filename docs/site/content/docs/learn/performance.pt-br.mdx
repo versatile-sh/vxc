@@ -328,65 +328,65 @@ Uma mudança só é mantida quando é mais rápida além do ruído da máquina e
 
 ## Decisões de design
 
-{/* i18n-section:188b92d8bae7 */}
+{/* i18n-section:d8f5fc9e4bec */}
 
 ### Caminho relativo ao módulo calculado uma vez
 
-Padrão: resolver um fato na fronteira e passá-lo adiante. O motor calcula `port.File.Rel` uma vez por arquivo, e as regras o leem por `core/internal/module`, então nenhuma regra o recalcula. Onde: `service/lint.go`, `port/rule.go`.
+Padrão: resolver um fato na fronteira e passá-lo adiante. O motor calcula `port.File.Rel` uma vez por arquivo, e as regras o leem por `lint/rules/internal/module`, então nenhuma regra o recalcula. Onde: `lint/service/lint.go`, `kit/port/rule.go`.
 
-{/* i18n-section:f16dd4619cf9 */}
+{/* i18n-section:24d1c490dfce */}
 
 ### Um modelo de escopo para clock-seam e env-root
 
-Padrão: uma travessia, muitas regras. `core/internal/scope.Uses` resolve nomes de import, imports com ponto e sombreamento, e cada regra fornece só o caminho do import e os nomes das funções. Onde: `core/internal/scope`.
+Padrão: uma travessia, muitas regras. `lint/rules/internal/scope.Uses` resolve nomes de import, imports com ponto e sombreamento, e cada regra fornece só o caminho do import e os nomes das funções. Onde: `lint/rules/internal/scope`.
 
-{/* i18n-section:7e8dd44b2723 */}
+{/* i18n-section:b15d2e462c27 */}
 
 ### Portões de import e de código-fonte
 
-Padrão: uma guarda barata antes da travessia cara. clock-seam e env-root retornam antes de qualquer travessia da AST quando o arquivo não importa o pacote, e adr-ref pula um arquivo cujo código bruto não tem `adr`. Os achados permanecem idênticos. Onde: `core/internal/scope`, `core/adrref`, `port.File.Src`.
+Padrão: uma guarda barata antes da travessia cara. clock-seam e env-root retornam antes de qualquer travessia da AST quando o arquivo não importa o pacote, e adr-ref pula um arquivo cujo código bruto não tem `adr`. Os achados permanecem idênticos. Onde: `lint/rules/internal/scope`, `lint/rules/adrref`, `port.File.Src`.
 
-{/* i18n-section:71abad8f3d4f */}
+{/* i18n-section:c9777a72bf9f */}
 
 ### Contexto de build como valor
 
-Padrão: estratégia por meio de um pequeno tipo função. `source.Build` guarda GOOS, GOARCH, cgo e tags lidos uma vez de `go env`, e o seu `Load` é o `service.Loader` que o motor executa. Onde: `source/build.go`.
+Padrão: estratégia por meio de um pequeno tipo função. `golang.Build` guarda GOOS, GOARCH, cgo e tags lidos uma vez de `go env`, e o seu `Load` é o `service.Loader` que o motor executa. Onde: `lint/golang/build.go`.
 
-{/* i18n-section:b0d588d625ce */}
+{/* i18n-section:5beb0a0602cd */}
 
 ### Regras como um registro validado
 
-Padrão: registro mais seleção. `config.Build` é a lista única (`app.Rules()` a retorna com as opções padrão), e `-rules` escolhe pelo nome e rejeita ids desconhecidos. Onde: `config/build.go`, `app/policy.go`.
+Padrão: registro mais seleção. `rules.Build` é a lista única (`rules.BuildFor` a configura a partir do arquivo de configuração), e `-rules` escolhe pelo nome e rejeita ids desconhecidos. Onde: `lint/rules/rules.go`, `lint/app/policy.go`.
 
-{/* i18n-section:68de1ed82f7b */}
+{/* i18n-section:aeb1b91f87d8 */}
 
 ### Opções de regra por meio de um passo Configure imutável
 
-Padrão: estratégia com opções. Cada regra configurável tem um `Options` tipado cujo valor zero é o padrão compartilhado, e um `Configure(Options)` que retorna uma cópia; assim a regra continua pura e segura para concorrência, e os padrões são dados, não globais. Onde: `core/forbidcall`, `core/denyimport`, `core/clockseam`, `core/envroot`, `core/layout`.
+Padrão: estratégia com opções. Cada regra configurável tem um `Options` tipado cujo valor zero é o padrão compartilhado, e um `Configure(Options)` que retorna uma cópia; assim a regra continua pura e segura para concorrência, e os padrões são dados, não globais. Onde: `lint/rules/forbidcall`, `lint/rules/denyimport`, `lint/rules/clockseam`, `lint/rules/envroot`, `lint/rules/layout`.
 
-{/* i18n-section:822e78f33e2e */}
+{/* i18n-section:b61f89a59a90 */}
 
 ### Política como filtro depois das regras
 
-Padrão: decorar o resultado, não a regra. `service.Filter` recebe os achados de cada arquivo uma vez, e `app` aplica níveis, overrides e `//nolint` ali; assim nenhuma regra conhece severidade ou diretivas, e uma execução sem configuração e sem texto `nolint` não paga nada. Onde: `service/lint.go`, `app/policy.go`.
+Padrão: decorar o resultado, não a regra. `service.Filter` recebe os achados de cada arquivo uma vez, e `app` aplica níveis, overrides e `//nolint` ali; assim nenhuma regra conhece severidade ou diretivas, e uma execução sem configuração e sem texto `nolint` não paga nada. Onde: `lint/service/lint.go`, `lint/app/policy.go`.
 
-{/* i18n-section:cb63568a09d9 */}
+{/* i18n-section:2df22063b88d */}
 
 ### Diretivas como intervalos de linhas
 
-Padrão: resolver uma diretiva em intervalos de linhas uma vez por arquivo. `nolint.Parse` transforma cada comentário no intervalo que ele cobre (a sua linha, o nó abaixo, a primeira linha de uma declaração ou o arquivo), então a supressão é um teste de intervalo, e as diretivas não usadas saem da mesma contabilidade. Onde: `nolint/nolint.go`.
+Padrão: resolver uma diretiva em intervalos de linhas uma vez por arquivo. `nolint.Parse` transforma cada comentário no intervalo que ele cobre (a sua linha, o nó abaixo, a primeira linha de uma declaração ou o arquivo), então a supressão é um teste de intervalo, e as diretivas não usadas saem da mesma contabilidade. Onde: `kit/nolint/nolint.go`.
 
-{/* i18n-section:1b25029a7da2 */}
+{/* i18n-section:b592d4223904 */}
 
 ### Configuração estrita com números de linha
 
-Padrão: validar na fronteira e informar onde. O arquivo é decodificado rejeitando campos desconhecidos, níveis e globs se validam a partir do próprio nó YAML, e cada problema vira `path:line: message`, ordenado. Onde: `config/`.
+Padrão: validar na fronteira e informar onde. O arquivo é decodificado rejeitando campos desconhecidos, níveis e globs se validam a partir do próprio nó YAML, e cada problema vira `path:line: message`, ordenado. Onde: `kit/config/`.
 
-{/* i18n-section:f7a9fbd08f40 */}
+{/* i18n-section:fc4beeffedb6 */}
 
 ### Regras declaram o que leem nos corpos
 
-Padrão: o consumidor declara a sua necessidade, e o motor roteia com base nela. Uma regra que implementa `port.BodyRule` retorna os nomes qualificados ou literais de string que lê nos corpos de função; o motor junta essas listas, lê os pares de tokens uma vez e faz o parse de um corpo só onde algum casa, e uma regra que não declara nada recebe a árvore completa. Onde: `port/rule.go`, `core/*`, `internal/shallow/`, `service/lint.go`.
+Padrão: o consumidor declara a sua necessidade, e o motor roteia com base nela. Uma regra que implementa `port.BodyRule` retorna os nomes qualificados ou literais de string que lê nos corpos de função; o motor junta essas listas, lê os pares de tokens uma vez e faz o parse de um corpo só onde algum casa, e uma regra que não declara nada recebe a árvore completa. Onde: `kit/port/rule.go`, `lint/rules/*`, `lint/golang/shallow/`, `lint/service/lint.go`.
 
 {/* i18n-section:3c768afbd5dc */}
 
