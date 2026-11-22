@@ -1,16 +1,16 @@
 ---
 title: "Agentes de código"
-description: "Como um agente de código de IA deve executar o vxlint: o comando, a saída JSON, o código de saída, o ciclo e hooks para Claude Code e AGENTS.md."
+description: "Como um agente de código com IA deve executar o vxlint: saída em JSON, código de saída, -full-parse e um ciclo de correção."
 status: available
 ---
 
-{/* i18n-meta:e362f6fad2a1 */}
+{/* i18n-meta:79c49bfe3b0e */}
 
-{/* i18n-section:37045a471d8d */}
+{/* i18n-section:f14ed99eb721 */}
 
-O vxlint termina em bem menos de um segundo na maioria dos módulos, então um agente pode executá-lo após cada edição. A saída e o código de saída são estáveis, o que torna o ciclo mecânico.
+O vxlint responde em milissegundos, então um agente pode executá-lo depois de cada edição, em vez de só no fim. A saída e o código de saída são estáveis, o que torna o ciclo mecânico.
 
-{/* i18n-section:0e48b3c36c10 */}
+{/* i18n-section:83e0ccd0321d */}
 
 ## O comando
 
@@ -18,116 +18,45 @@ O vxlint termina em bem menos de um segundo na maioria dos módulos, então um a
 vxlint -full-parse -format json .
 ```
 
-- `-full-parse` reporta um erro de sintaxe em qualquer lugar, inclusive dentro do corpo de uma função que nenhuma regra lê.
-- `-format json` imprime um único array JSON na saída padrão. A linha de totais vai para a saída de erro, então a saída padrão sempre é JSON válido, mesmo quando a execução falha.
-- Execute da raiz do módulo, ou passe uma pasta de pacote para verificar só essa subárvore.
+- `-full-parse` faz o parse completo de todos os arquivos, então um erro de sintaxe dentro de um corpo de função é reportado em vez de pulado.
+- `-format json` imprime um array na saída padrão: objetos com `file`, `line`, `col`, `rule`, `severity` e `message`. Os totais vão para a saída de erro, então a saída padrão é sempre JSON válido.
 
-{/* i18n-section:cc47de4cb2f8 */}
+{/* i18n-section:e80993789f7a */}
 
-## A saída
+## Leia o código de saída primeiro
 
-```text
-$ vxlint -full-parse -rules no-init,doc-comment -format json internal/store
-[
-  {
-    "file": "internal/store/store.go",
-    "line": 17,
-    "col": 1,
-    "rule": "no-init",
-    "severity": "error",
-    "message": "don't use `init` function"
-  },
-  {
-    "file": "internal/store/store.go",
-    "line": 31,
-    "col": 6,
-    "rule": "doc-comment",
-    "severity": "error",
-    "message": "exported Save has no doc comment"
-  }
-]
-files=1 excluded=0 bytes=501 findings=2 errors=0 warnings=0
-$ echo $?
-1
-```
+| Código | O que o agente faz |
+|---|---|
+| 0 | Pronto: nenhum achado `error`. Achados `warn` podem existir no JSON |
+| 1 | Corrija os achados `error` e execute de novo |
+| 2 | Pare de corrigir código: a execução falhou. Leia a saída de erro, que nomeia o arquivo e a linha de uma flag inválida, de um `.vxlint.yml` inválido ou de um arquivo que não faz o parse |
 
-| Campo | Tipo | Uso |
-|---|---|---|
-| `file` | string | Caminho relativo à pasta atual |
-| `line`, `col` | number | Posição do achado, base 1 |
-| `rule` | string | Id da regra; a página dela é `/docs/guide/linter/rules/<rule>`, e em Markdown `/docs/guide/linter/rules/<rule>.md` |
-| `severity` | string | `error` falha a execução, `warning` não |
-| `message` | string | O que mudar |
+O código 2 tem precedência sobre os achados: os achados dos arquivos que foram carregados ainda são impressos, mas a execução não está limpa enquanto a falha não sumir.
 
-Os achados são ordenados por arquivo, linha e coluna. A saída não traz posição final, correção nem sugestão.
-
-{/* i18n-section:241376dbf4b7 */}
-
-## O código de saída
-
-| Código | Significado | O que o agente faz |
-|---|---|---|
-| 0 | Nenhum achado `error`; avisos podem estar no array | Concluído |
-| 1 | Pelo menos um achado `error` | Corrigir e executar de novo |
-| 2 | A execução falhou | Parar de editar código. Ler a saída de erro: ela nomeia a flag inválida, a linha do `.vxlint.yml` ou o arquivo que não compila |
-
-O código 2 prevalece sobre os achados: os achados dos arquivos que carregaram ainda são impressos. Não leia `errors=` nos totais como contagem de achados: ele conta arquivos que falharam ao carregar ou analisar.
-
-{/* i18n-section:5fd74efd75e8 */}
+{/* i18n-section:958a82fbde0f */}
 
 ## O ciclo
 
-1. Execute `vxlint -full-parse -format json .`.
-2. Código 2: corrija o que a saída de erro nomeia e volte ao passo 1.
-3. Agrupe os achados por `file`. Corrija cada um em `line`:`col`. Quando a mensagem não bastar, leia a página da regra: ela traz o motivo e exemplos corretos.
-4. Execute de novo. Pare no código 0.
+1. Execute `vxlint -full-parse -format json .` a partir da raiz do módulo.
+2. Se o código for 2, corrija a falha nomeada na saída de erro e volte ao passo 1.
+3. Agrupe os achados por `file`. Corrija cada um na posição `line`:`col`; o id da `rule` leva à sua página em `/docs/guide/linter/rules/<rule>`.
+4. Execute de novo. Pare quando o código for 0.
 
-Não adicione `//nolint` para encerrar o ciclo. Uma diretiva serve para um achado que está errado para aquela linha, com o motivo depois dela: `//nolint:clock-seam // benchmarks need wall time`. Ative `nolint-unused` para que uma diretiva obsoleta seja reportada.
+Nunca silencie um achado para encerrar o ciclo. Um `//nolint:<rule> // motivo` serve para um achado que está errado naquela linha, com o motivo escrito ao lado, e `nolint-unused` reporta uma diretiva que não silencia nada.
 
-{/* i18n-section:25b6013dfc79 */}
+{/* i18n-section:a82c93f822cd */}
 
-## AGENTS.md ou CLAUDE.md
+## Instruções para colar
+
+Para um `AGENTS.md` ou `CLAUDE.md`:
 
 ```markdown
 ## Lint
 
-After every change to Go code, run `vxlint -full-parse -format json .` from the module root.
-- Exit 0: clean. Exit 1: fix each finding (file, line, col, rule, message), then run again.
-- Exit 2: the run failed. Read stderr and fix the named file or .vxlint.yml line first.
-- Rule reasons and examples: https://vxc.versatile.sh/docs/guide/linter/rules/<rule>.md
-- Do not add //nolint unless the finding is wrong for that line; then write the reason after it.
+Run `vxlint -full-parse -format json .` after every change to Go code.
+Exit 0: clean. Exit 1: fix each finding in the JSON (file, line, col, rule, message), then run again.
+Exit 2: the run failed; read stderr and fix the named file or config first.
+Do not add //nolint comments unless the finding is wrong for that line, and then give the reason.
 ```
 
-{/* i18n-section:97ebbbafdf5d */}
-
-## Hook do Claude Code
-
-Um hook `PostToolUse` executa o vxlint na pasta de cada arquivo Go que o Claude edita. O código de saída 2 devolve a saída de erro ao Claude, então os achados vão para a saída de erro. Requer `jq` e o vxlint no `PATH`.
-
-`.claude/settings.json`:
-
-```json
-{
-  "hooks": {
-    "PostToolUse": [
-      {
-        "matcher": "Edit|Write",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "f=$(jq -r '.tool_input.file_path // empty'); case \"$f\" in *.go) vxlint -full-parse \"$(dirname \"$f\")\" >&2 || exit 2;; esac"
-          }
-        ]
-      }
-    ]
-  }
-}
-```
-
-Com a entrada de uma edição em `internal/store/store.go`, o comando imprime os achados desse pacote com caminhos absolutos e sai com 2; para um pacote limpo ou um arquivo que não é Go, sai com 0. Execute `/hooks` no Claude Code para conferir se ele está registrado.
-
-{/* i18n-section:34c42c9c5533 */}
-
-## Documentação legível por máquina
-
-O site inteiro está em [/llms.txt](/llms.txt) e [/llms-full.txt](/llms-full.txt), e cada página em Markdown no seu endereço mais `.md`.
+A documentação completa também está em [/llms.txt](/llms.txt) e [/llms-full.txt](/llms-full.txt), e cada página em Markdown no seu endereço, acrescido de `.md`.

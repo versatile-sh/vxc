@@ -4,15 +4,13 @@ import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layo
 import { getBreadcrumbItems } from 'fumadocs-core/breadcrumb';
 import { docs, source, type Status } from '@/lib/source';
 import { baseOptions } from '@/lib/layout.shared';
-import { DocsHeader } from '@/components/site-header';
 import { langOf, prefix } from '@/lib/i18n';
 import { docsTree } from '@/lib/sections';
 import { seo } from '@/lib/seo';
 import { ui } from '@/lib/ui';
 import { useMDXComponents } from '@/components/mdx';
-import { BenchContext } from '@/components/tool-benchmarks';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { BenchViews } from '@/components/bench-views';
+import { viewsCopy } from '@/lib/bench-copy';
 import { buildBench } from '@/lib/bench';
 import type { Bench } from '@/lib/bench-model';
 import { use, useEffect, useMemo } from 'react';
@@ -39,11 +37,11 @@ function pageData(params: { '*'?: string; lang?: string }) {
   };
 }
 
+const benchPages = new Set(['guide/linter/benchmarks.mdx', 'guide/linter/benchmarks.pt-br.mdx']);
 
 export function loader({ params }: Route.LoaderArgs) {
   const data = pageData(params);
-  const text = readFileSync(join(process.cwd(), 'content/docs', data.path), 'utf8');
-  return { ...data, bench: text.includes('<ToolBenchmarks') ? buildBench(undefined, data.lang) : null };
+  return { ...data, bench: benchPages.has(data.path) ? buildBench() : null };
 }
 
 export async function clientLoader({ params, serverLoader }: Route.ClientLoaderArgs) {
@@ -79,11 +77,10 @@ function Content({ path, status, lang, bench }: { path: string; status: Status |
     <DocsPage toc={toc} full={page.full}>
       <DocsTitle>{page.title}</DocsTitle>
       <DocsDescription>{page.description}</DocsDescription>
-      <BenchContext value={bench ? { bench, lang } : null}>
-        <DocsBody>
-          <Mdx components={useMDXComponents()} />
-        </DocsBody>
-      </BenchContext>
+      {bench ? <BenchViews bench={bench} lang={lang} t={viewsCopy[lang]} /> : null}
+      <DocsBody>
+        <Mdx components={useMDXComponents()} />
+      </DocsBody>
     </DocsPage>
   );
 }
@@ -95,7 +92,7 @@ export default function Page({ loaderData }: Route.ComponentProps) {
   usePreloadPages(lang);
 
   return (
-    <DocsLayout {...base} nav={{ ...base.nav, mode: 'top' }} slots={{ header: DocsHeader }} tabs={false} tree={pageTree}>
+    <DocsLayout {...base} nav={{ ...base.nav, mode: 'auto' }} tabs={false} tree={pageTree}>
       <Content path={path} status={status} lang={lang} bench={bench} />
     </DocsLayout>
   );

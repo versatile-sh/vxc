@@ -1,123 +1,41 @@
 ---
 title: "deny-import"
-description: "Reporta imports que uma lista da configuração depguard compartilhada nega para o arquivo."
+description: "Reporta imports que uma lista da configuração compartilhada do depguard nega para o arquivo; o valor zero usa essas listas."
 source: "lint/rules/denyimport"
 ---
 
-{/* i18n-meta:9ed3f1a77408 */}
+{/* i18n-meta:5ef3c4f65223 */}
 
-{/* i18n-section:1eb5d782417e */}
+{/* i18n-section:65922393f8de */}
 
-| Propriedade | Valor |
-|---|---|
-| Categoria | [`restriction`](/docs/guide/linter/configuration#categories) |
-| Nível padrão | `error` |
-| Em `vxc:recommended` | `off` |
-| Opções | `lists` |
-| Correção automática | Nenhuma |
-| Equivalente no golangci-lint | [`depguard`](https://github.com/OpenPeeDeeP/depguard) |
+`deny-import` · pacote `lint/rules/denyimport` · categoria `restriction` · ligada em `error` por padrão
 
-{/* i18n-section:105924c3741c */}
+Categoria `restriction`: proíbe os imports que você listar, mocks e um segundo logger por padrão. [Categorias](/docs/guide/linter/configuration#categories).
 
-## O que faz
+{/* i18n-section:3901eeb2dc34 */}
 
-Reporta imports que uma lista da configuração depguard compartilhada nega para o arquivo.
+## O que reporta
 
-{/* i18n-section:f5b703040c5f */}
+Reporta imports que uma lista da configuração compartilhada do depguard nega para o arquivo; o valor zero usa essas listas.
 
-## Por quê
+É o linter depguard com as listas da configuração compartilhada da Versatile, como regra de sintaxe por arquivo. O depguard é GPL-3.0: escrito a partir do comportamento documentado dele, sem código compartilhado (veja NOTICE).
 
-Alguns imports são uma decisão do projeto, não um bug. As duas listas padrão guardam as decisões da configuração compartilhada: nenhum framework de geração de mocks em testes (`gomock`, `testify/mock`), porque mocks gerados afirmam sequências de chamadas e quebram a cada refatoração, enquanto um fake escrito à mão verifica comportamento; e um único logger fora de `cmd/`, `log/slog`, porque uma segunda biblioteca de log significa um segundo formato, um segundo esquema de níveis e um segundo lugar para configurar a saída.
+Em uma diretiva `//nolint`, o nome do golangci-lint `depguard` também seleciona esta regra.
 
-Uma entrada `deny` é um prefixo de caminho de import, então `go.uber.org/zap` também nega `go.uber.org/zap/zapcore`; termine com `$` para casar um caminho exato, como `log$` faz para que `log/slog` continue permitido. `files` limita uma lista a arquivos `tests`, `sources` ou `all`, e `skip-dirs` nomeia pastas às quais ela não se aplica, casadas contra cada pasta do caminho relativo ao módulo.
+{/* i18n-section:566767e7fb7b */}
 
-{/* i18n-section:6dd1338b0554 */}
-
-## Exemplos
-
-Das fixtures de teste da regra. O teste falha se os achados da regra diferirem destes.
-
-{/* i18n-section:df30c40a871f */}
-
-### Incorreto
-
-```go title="src/example.com/m/a_test.go"
-package m
-
-import (
-	_ "github.com/golang/mock/gomock"
-	_ "github.com/golang/mocks"
-	_ "github.com/stretchr/testify/assert"
-	_ "github.com/stretchr/testify/mock"
-	_ "go.uber.org/mock/gomock"
-	_ "log"
-)
-```
-
-| Linha | Achado (padrão) |
-|---|---|
-| 4 | `import 'github.com/golang/mock/gomock' is not allowed from list 'no-mocks': write a hand fake` |
-| 5 | `import 'github.com/golang/mocks' is not allowed from list 'no-mocks'` |
-| 7 | `list 'no-mocks'` |
-| 8 | `list 'no-mocks'` |
-| 9 | `import 'log' is not allowed from list 'one-logger'` |
-
-{/* i18n-section:f626098f6266 */}
-
-### Correto
-
-```go title="src/example.com/m/cmd/x/b.go"
-package x
-
-import (
-	_ "go.uber.org/zap"
-	_ "log"
-)
-```
-
-{/* i18n-section:8ba65ed10d39 */}
-
-## Opções
-
-| Opção | O que faz | Padrão |
-|---|---|---|
-| `lists` | Lista de `{name, files, skip-dirs, deny}`; `files` é `tests`, `sources` ou `all`; `deny` é uma lista de `{pkg, message}` em que `pkg` é um prefixo de caminho de import, exato quando termina em `$` | `no-mocks` (tests) e `one-logger` (ignora `cmd`) |
-
-Um `lists` que você informa substitui as duas listas padrão:
-
-```yaml
-options:
-  deny-import:
-    lists:
-      - name: no-mocks
-        files: tests
-        deny:
-          - {pkg: github.com/golang/mock, message: write a hand fake}
-      - name: no-orm
-        files: sources
-        skip-dirs: [tools]
-        deny:
-          - {pkg: gorm.io/gorm, message: use database/sql}
-```
-
-{/* i18n-section:72c3c3ded6ac */}
-
-## Como usar
-
-Em `.vxlint.yml`:
+## Configurar
 
 ```yaml
 rules:
-  deny-import: error
+  deny-import: warn
 ```
 
-Para uma execução, só esta regra:
+| Regra | Opção | Padrão |
+|---|---|---|
+| `deny-import` | `lists`: lista de `{name, files, skip-dirs, deny}`; `files` é `tests`, `sources` ou `all`; `deny` é uma lista de `{pkg, message}`, em que `pkg` é um prefixo de caminho de import, exato quando termina em `$` | `no-mocks` (tests) e `one-logger` (pula `cmd`) |
 
-```sh
-vxlint -rules deny-import .
-```
-
-{/* i18n-section:396000d00b3b */}
+{/* i18n-section:93af9a0af160 */}
 
 ## Silenciar um achado
 
@@ -125,14 +43,38 @@ vxlint -rules deny-import .
 //nolint:deny-import // the reason
 ```
 
-O nome do golangci-lint também funciona: `//nolint:depguard`.
+Na linha do achado, ou em linha própria acima da declaração ou instrução. Todas as posições: [Comentários de ignore inline](/docs/guide/linter/ignore-comments).
 
-Na linha do achado, ou em uma linha própria acima da declaração ou da instrução. Todas as posições: [Comentários de ignore inline](/docs/guide/linter/ignore-comments).
+{/* i18n-section:dc0f1d1a5941 */}
 
-{/* i18n-section:504ea743aa7d */}
+## Exemplo
 
-## Referências
+Dos fixtures de teste da regra, `lint/rules/denyimport/testdata/src/example.com/m/a.go`:
 
-- Código-fonte: [`lint/rules/denyimport/denyimport.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/denyimport/denyimport.go)
-- Justificativa e exemplos: [`docs/rules/deny-import.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/deny-import.md)
-- Equivalente no golangci-lint: [depguard](https://github.com/OpenPeeDeeP/depguard)
+```go
+package m
+
+import (
+	_ "foo/log" // not the standard log
+	_ "github.com/golang/mock/gomock"
+	_ "github.com/rs/zerolog/log"
+	"github.com/sirupsen/logrus"
+	_ "go.uber.org/zap"
+	_ "go.uber.org/zap/zapcore"
+	. "log"
+	_ "log"
+	l "log"
+	_ "log/slog"
+	_ "mylog"
+)
+```
+
+| Linha | Reportado (padrão da mensagem) |
+|---|---|
+| 6 | `import 'github.com/rs/zerolog/log' is not allowed from list 'one-logger'` |
+| 7 | `import 'github.com/sirupsen/logrus' is not allowed from list 'one-logger'` |
+| 8 | `import 'go.uber.org/zap' is not allowed from list 'one-logger': use log/slog` |
+| 9 | `import 'go.uber.org/zap/zapcore' is not allowed from list 'one-logger': use log/slog` |
+| 10 | `import 'log' is not allowed from list 'one-logger'` |
+| 11 | `import 'log' is not allowed from list 'one-logger': use log/slog` |
+| 12 | `import 'log' is not allowed from list 'one-logger'` |

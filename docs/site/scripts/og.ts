@@ -40,4 +40,6 @@ for (const [lang, card] of Object.entries(cards)) {
 }
 const logo = spawnSync("magick", [join(here, "../../assets/mascot/vx-platypus-hat-01.png"), "-trim", "+repage", "-resize", "x96", join(here, "../public/vx-platypus.png")]);
 if (logo.status !== 0) throw new Error(String(logo.stderr));
-console.log("wrote public/og/en.png, public/og/pt-br.png and public/vx-platypus.png");
+const icon = spawnSync("magick", [join(here, "../../assets/mascot/vx-platypus-hat-01.png"), "-trim", "+repage", "-resize", "64x64", "-background", "none", "-gravity", "center", "-extent", "64x64", join(here, "../public/favicon.png")]);
+if (icon.status !== 0) throw new Error(String(icon.stderr));
+console.log("wrote public/og/en.png, public/og/pt-br.png, public/vx-platypus.png and public/favicon.png");

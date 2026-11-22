@@ -6,72 +6,32 @@ status: available
 
 {/* i18n-meta:e3987e8f4aed */}
 
-{/* i18n-section:ec402ce4beef */}
+{/* i18n-section:4f820d781d3b */}
 
-<ToolBenchmarks tool="vxlint" compact />
+O vxlint roda regras da Camada S: cada uma lê um arquivo parseado e nunca vê tipos. Como nada é compilado, uma execução no prometheus (751 arquivos) leva cerca de 0,15 s em quatro núcleos, com ou sem cache de build.
 
-vxlint é um linter para Go. Cada regra lê um arquivo analisado e nunca vê tipos, então uma execução não carrega pacote, não compila nada e não precisa de cache de build. No prometheus (751 arquivos) leva cerca de 0,15 s em quatro núcleos, a frio ou a quente: [Benchmarks](/docs/guide/linter/benchmarks).
-
-```sh
-cd your-module
-vxlint
-```
-
-{/* i18n-section:020696be910e */}
-
-## O que ele analisa
-
-- Módulos Go: os arquivos que `go list ./...` veria sob a pasta, em relação ao `go.mod` mais próximo. Uma subpasta analisa essa subárvore; uma raiz `go.work` sozinha não é um módulo.
-- As restrições de build da sua plataforma: sufixos de nome de arquivo e linhas `//go:build`, sob `GOOS`, `GOARCH`, cgo e as tags de `-tags` ou `GOFLAGS`.
-- Arquivos de teste, com as regras que se aplicam a eles.
-
-Ele ignora módulos aninhados, `testdata`, `vendor` e nomes que começam com `.` ou `_`: [Ignorar arquivos](/docs/guide/linter/ignore-files).
-
-{/* i18n-section:59dda19de4ea */}
-
-## O que ele verifica
-
-[Nove regras](/docs/guide/linter/rules), cada uma com uma categoria:
-
-| Categoria | Regras |
-|---|---|
-| `suspicious` | `clock-seam`, `env-root` |
-| `style` | `doc-comment` |
-| `restriction` | `layout`, `no-init`, `forbid-call`, `deny-import` |
-| `pedantic` | `adr-ref`, `nolint-unused` |
-
-`no-init`, `forbid-call` e `deny-import` reportam os mesmos achados que `gochecknoinits`, `forbidigo` e `depguard` do golangci-lint. Sem arquivo de configuração, toda regra roda em `error`, exceto `nolint-unused`.
-
-{/* i18n-section:bcd891a275d6 */}
+{/* i18n-section:77c24b2fb831 */}
 
 ## Recursos
 
-| Recurso | Página |
-|---|---|
-| `.vxlint.yml` com níveis, categorias, opções por regra, overrides por glob, `extends` e um preset | [Configuração](/docs/guide/linter/configuration) |
-| JSON Schema para autocompletar e validar em editores | [Referência do arquivo de configuração](/docs/guide/linter/config-file-reference) |
-| Comentários `//nolint` com a semântica do golangci-lint, e uma regra para os não usados | [Comentários de ignorar inline](/docs/guide/linter/ignore-comments) |
-| Saída em text, JSON, SARIF 2.1.0 e GitHub Actions | [Formatos de saída](/docs/guide/linter/output-formats) |
-| Código de saída 0, 1 ou 2 | [Códigos de saída](/docs/guide/linter/exit-codes) |
-| `vxlint migrate`, a partir de configurações do golangci-lint, revive e staticcheck | [Migrar](/docs/guide/linter/migrate) |
-| Os mesmos achados, na mesma ordem, em toda execução | [Formatos de saída](/docs/guide/linter/output-formats) |
+- Nove [regras](/docs/guide/linter/rules): cinco do go-lint, três linters só de sintaxe do golangci-lint e `nolint-unused`.
+- Um [`.vxlint.yml`](/docs/guide/linter/configuration) com os níveis `off`, `warn` e `error`, opções por regra, overrides por glob e arquivos excluídos, validado de forma estrita com números de linha. Um [JSON Schema](/docs/guide/linter/config-file-reference) dá autocompletar aos editores.
+- [Comentários `//nolint`](/docs/guide/linter/ignore-comments) com a semântica do golangci-lint.
+- [Saída](/docs/guide/linter/output-formats) em texto, JSON, SARIF 2.1.0 ou anotações do GitHub Actions.
+- [`vxlint migrate`](/docs/guide/linter/migrate), que escreve um `.vxlint.yml` a partir de uma configuração do golangci-lint, revive, staticcheck ou go-lint.
+- Os mesmos achados em toda execução: ordenados por arquivo, linha e coluna, qualquer que seja o agendamento ou o número de workers.
 
-{/* i18n-section:4e5e60c42238 */}
+{/* i18n-section:70c5593bb4d8 */}
 
-## Fora desta versão
+## Não nesta versão
 
-| Ausente | Alternativa |
-|---|---|
-| Regras com tipos | Mantenha golangci-lint, go vet ou staticcheck para elas; o vxlint roda antes deles |
-| Correções automáticas | Corrija à mão; a mensagem diz o que mudar |
-| Um language server ou extensão de editor | Rode a CLI ao salvar: [Configurar o editor](/docs/guide/linter/editors) |
-| Regras de outros pacotes ou plugins | As regras são código Go compilado junto: [Regras personalizadas](/docs/guide/linter/custom-rules) |
-| Um arquivo de configuração por pasta | Um arquivo por execução, com `overrides`: [Configurações aninhadas](/docs/guide/linter/nested-configs) |
+- Regras tipadas: uma camada tipada sobre pacotes mantidos em memória está planejada.
+- Um fixer: o vxlint reporta, nunca edita arquivos.
+- Um language server.
+- Um cache: uma execução já é rápida o bastante para que ainda não haja o que guardar.
 
-{/* i18n-section:9a8eb401db50 */}
+{/* i18n-section:6a071b77fff8 */}
 
-## Comece
+## Começar
 
-1. [Primeiros passos](/docs/guide/getting-started): instale.
-2. [Início rápido](/docs/guide/linter/quickstart): os comandos que você vai usar.
-3. [CI](/docs/guide/linter/ci) e [Agentes de código](/docs/guide/linter/coding-agents).
+[Início rápido](/docs/guide/linter/quickstart).

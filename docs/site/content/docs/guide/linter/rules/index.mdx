@@ -1,38 +1,21 @@
 ---
 title: "Rules"
-description: "Every rule vxlint ships: category, default level, options and what it reports."
+description: "Every rule vxlint ships, what it reports and where it comes from."
 source: "lint/rules"
 ---
 
-vxlint ships 9 rules. Each one reads one parsed file and never sees types, so a run needs no build and no cache. With no configuration file every rule runs at `error` except `nolint-unused`. No rule has an automatic fix.
+Every rule is a Tier S syntax rule: it reads one parsed file and never sees types. Each one is on at `error` unless a [configuration](/docs/guide/linter/configuration) says otherwise, except `nolint-unused`, which is off.
 
-| Rule | Category | Default | `vxc:recommended` | Options | golangci-lint | Reports |
-|---|---|---|---|---|---|---|
-| [`doc-comment`](/docs/guide/linter/rules/doc-comment) | `style` | `error` | `warn` | No |  | Reports missing, long or misplaced doc comments and every inline, trailing or block comment. |
-| [`adr-ref`](/docs/guide/linter/rules/adr-ref) | `pedantic` | `error` | `off` | No |  | Reports design-record ids and record-folder paths in comments and string literals, tests included. |
-| [`clock-seam`](/docs/guide/linter/rules/clock-seam) | `suspicious` | `error` | `error` | Yes |  | Reports time.Now, time.Since and time.Until, as calls or function values, outside app/, cmd/, main packages, tests and clock packages. |
-| [`env-root`](/docs/guide/linter/rules/env-root) | `suspicious` | `error` | `error` | Yes |  | Reports os.Getenv, os.LookupEnv and os.Environ used outside app/, cmd/, main packages, tests and test kits. |
-| [`layout`](/docs/guide/linter/rules/layout) | `restriction` | `error` | `off` | Yes |  | Reports folders outside the port/core/service/app layout and imports that point against the layers. |
-| [`no-init`](/docs/guide/linter/rules/no-init) | `restriction` | `error` | `off` | No | `gochecknoinits` | Reports every package-level func init() with no receiver, in test files too, as golangci-lint does. |
-| [`forbid-call`](/docs/guide/linter/rules/forbid-call) | `restriction` | `error` | `off` | Yes | `forbidigo` | Reports uses of fmt.Print*, context.Background and context.TODO outside app/, cmd/, main.go and test files. |
-| [`deny-import`](/docs/guide/linter/rules/deny-import) | `restriction` | `error` | `off` | Yes | `depguard` | Reports imports that a list of the shared depguard config denies for the file. |
-| [`nolint-unused`](/docs/guide/linter/rules/nolint-unused) | `pedantic` | `off` | `off` | No | `nolintlint` | A `//nolint` directive that silences nothing. |
-
-## Categories
-
-A category groups rules by intent, so a config can set them together: `categories: {restriction: warn}`. A rule's own entry under `rules` beats its category.
-
-| Category | Holds | Rules |
+| Rule | Reports | Ported from |
 |---|---|---|
-| `correctness` | Code that is wrong | None yet |
-| `suspicious` | Code that is probably wrong or hides an input | `clock-seam`, `env-root` |
-| `style` | How code is written, with no change in behaviour | `doc-comment` |
-| `perf` | Code that is slower than it needs to be | None yet |
-| `restriction` | A construct or a dependency the project bans | `layout`, `no-init`, `forbid-call`, `deny-import` |
-| `pedantic` | Strict checks that can flag valid code | `adr-ref`, `nolint-unused` |
+| [`doc-comment`](/docs/guide/linter/rules/doc-comment) | Reports missing, long or misplaced doc comments and every inline, trailing or block comment. | go-lint |
+| [`adr-ref`](/docs/guide/linter/rules/adr-ref) | Reports design-record ids and record-folder paths in comments and string literals, tests included. | go-lint |
+| [`clock-seam`](/docs/guide/linter/rules/clock-seam) | Reports time.Now, time.Since and time.Until, as calls or function values, outside app/, cmd/, main packages, tests and clock packages. | go-lint |
+| [`env-root`](/docs/guide/linter/rules/env-root) | Reports os.Getenv, os.LookupEnv and os.Environ used outside app/, cmd/, main packages, tests and test kits. | go-lint |
+| [`layout`](/docs/guide/linter/rules/layout) | Reports folders outside the port/core/service/app layout and imports that point against the layers. | go-lint |
+| [`no-init`](/docs/guide/linter/rules/no-init) | Reports every package-level func init() with no receiver, in test files too, as golangci-lint does. | golangci-lint `gochecknoinits` |
+| [`forbid-call`](/docs/guide/linter/rules/forbid-call) | Reports uses of fmt.Print*, context.Background and context.TODO outside app/, cmd/, main.go and test files. | golangci-lint `forbidigo` |
+| [`deny-import`](/docs/guide/linter/rules/deny-import) | Reports imports that a list of the shared depguard config denies for the file; the zero value uses those lists. | golangci-lint `depguard` |
+| [`nolint-unused`](/docs/guide/linter/rules/nolint-unused) | A `//nolint` directive that silences nothing | golangci-lint `nolintlint` |
 
-## golangci-lint names
-
-`no-init`, `forbid-call` and `deny-import` report the same findings as `gochecknoinits`, `forbidigo` and `depguard`, with the same message text, on the five corpora of the [benchmarks](/docs/guide/benchmarks). Those three golangci-lint names also work in `//nolint` directives. `nolint-unused` covers part of `nolintlint`: unused directives that name a vxlint rule.
-
-New rules: [Adding rules](/docs/contribute/adding-rules).
+Each ported rule is checked against its original by the parity test: the same findings on real modules. How to write a new one: [Adding rules](/docs/contribute/adding-rules).

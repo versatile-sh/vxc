@@ -149,7 +149,7 @@ A corpus is `{id, name, pin, size, rows}`. A row is:
 | `baseline_tool` | string or null | The incumbent this row is compared with |
 | `ratio` | number or null | Speedup: the baseline's median over this row's median, so 19.4 means 19.4 times faster; null without a baseline |
 | `ratio_ci95` | `[lo, hi]` or null | 95 percent bootstrap interval of `ratio` |
-| `source` | `vxbench compare`, `vxbench run`, `vxbench probe parser` or `backfill` | How the row got here; a `vxbench probe parser` row times one in-process parse pass, not a process |
+| `source` | `vxbench compare`, `vxbench run` or `backfill` | How the row got here |
 | `note` | string | Provenance: raw files, what the row compares, what was not recorded |
 
 In `vxbench compare`, `-a` is the baseline and `-b` the tool, so the `-b` row carries `ratio` and `ratio_ci95`. Null always means not measured or not recorded, never zero.

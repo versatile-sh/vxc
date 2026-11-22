@@ -1,10 +1,10 @@
 ---
 title: "Coding agents"
-description: "How an AI coding agent should run vxlint: the command, the JSON output, the exit status, the loop, and hooks for Claude Code and AGENTS.md."
+description: "How an AI coding agent should run vxlint: JSON output, the exit status, -full-parse and a fix loop."
 status: available
 ---
 
-vxlint finishes in well under a second on most modules, so an agent can run it after every edit. Its output and exit status are stable, which makes the loop mechanical.
+vxlint answers in milliseconds, so an agent can run it after every edit instead of once at the end. The output and the exit status are stable, which makes the loop mechanical.
 
 ## The command
 
@@ -12,104 +12,39 @@ vxlint finishes in well under a second on most modules, so an agent can run it a
 vxlint -full-parse -format json .
 ```
 
-- `-full-parse` reports a syntax error anywhere, including inside a function body that no rule reads.
-- `-format json` prints one JSON array on standard output. The totals line goes to standard error, so standard output always parses as JSON, even when the run fails.
-- Run it from the module root, or pass a package folder to check only that subtree.
+- `-full-parse` parses every file in full, so a syntax error inside a function body is reported instead of skipped.
+- `-format json` prints one array on standard output: objects with `file`, `line`, `col`, `rule`, `severity` and `message`. The totals go to standard error, so standard output is always valid JSON.
 
-## The output
+## Read the exit status first
 
-```text
-$ vxlint -full-parse -rules no-init,doc-comment -format json internal/store
-[
-  {
-    "file": "internal/store/store.go",
-    "line": 17,
-    "col": 1,
-    "rule": "no-init",
-    "severity": "error",
-    "message": "don't use `init` function"
-  },
-  {
-    "file": "internal/store/store.go",
-    "line": 31,
-    "col": 6,
-    "rule": "doc-comment",
-    "severity": "error",
-    "message": "exported Save has no doc comment"
-  }
-]
-files=1 excluded=0 bytes=501 findings=2 errors=0 warnings=0
-$ echo $?
-1
-```
+| Status | What the agent does |
+|---|---|
+| 0 | Done: no `error` finding. `warn` findings may exist in the JSON |
+| 1 | Fix the `error` findings, then run again |
+| 2 | Stop fixing code: the run failed. Read standard error, which names the file and line of a bad flag, a bad `.vxlint.yml` or a file that does not parse |
 
-| Field | Type | Use |
-|---|---|---|
-| `file` | string | Path relative to the current folder |
-| `line`, `col` | number | 1-based position of the finding |
-| `rule` | string | Rule id; its page is `/docs/guide/linter/rules/<rule>`, and as Markdown `/docs/guide/linter/rules/<rule>.md` |
-| `severity` | string | `error` fails the run, `warning` does not |
-| `message` | string | What to change |
-
-Findings are sorted by file, line and column. There is no end position, no fix and no suggestion in the output.
-
-## The exit status
-
-| Status | Meaning | What the agent does |
-|---|---|---|
-| 0 | No `error` finding; warnings may be in the array | Done |
-| 1 | At least one `error` finding | Fix them, run again |
-| 2 | The run failed | Stop editing code. Read standard error: it names the bad flag, the `.vxlint.yml` line or the file that does not parse |
-
-Status 2 wins over findings: the findings of the files that did load are still printed. Do not read `errors=` in the totals as a finding count: it counts files that failed to load or parse.
+A status of 2 wins over findings: the findings of the files that did load are still printed, but the run is not clean until the failure is gone.
 
 ## The loop
 
-1. Run `vxlint -full-parse -format json .`.
-2. Status 2: fix what standard error names, then go back to 1.
-3. Group the findings by `file`. Fix each at `line`:`col`. When the message is not enough, read the rule page: it has the reason and correct examples.
-4. Run again. Stop at status 0.
+1. Run `vxlint -full-parse -format json .` from the module root.
+2. If the status is 2, fix the failure named on standard error, then go back to 1.
+3. Group the findings by `file`. Fix each one at `line`:`col`; the `rule` id links to its page at `/docs/guide/linter/rules/<rule>`.
+4. Run again. Stop when the status is 0.
 
-Do not add `//nolint` to end the loop. A directive is for a finding that is wrong for that line, with the reason after it: `//nolint:clock-seam // benchmarks need wall time`. Turn on `nolint-unused` so a stale directive is reported.
+Never silence a finding to end the loop. A `//nolint:<rule> // reason` is for a finding that is wrong for that line, with the reason written next to it, and `nolint-unused` reports a directive that silences nothing.
 
-## AGENTS.md or CLAUDE.md
+## Instructions to paste
+
+For an `AGENTS.md` or `CLAUDE.md`:
 
 ```markdown
 ## Lint
 
-After every change to Go code, run `vxlint -full-parse -format json .` from the module root.
-- Exit 0: clean. Exit 1: fix each finding (file, line, col, rule, message), then run again.
-- Exit 2: the run failed. Read stderr and fix the named file or .vxlint.yml line first.
-- Rule reasons and examples: https://vxc.versatile.sh/docs/guide/linter/rules/<rule>.md
-- Do not add //nolint unless the finding is wrong for that line; then write the reason after it.
+Run `vxlint -full-parse -format json .` after every change to Go code.
+Exit 0: clean. Exit 1: fix each finding in the JSON (file, line, col, rule, message), then run again.
+Exit 2: the run failed; read stderr and fix the named file or config first.
+Do not add //nolint comments unless the finding is wrong for that line, and then give the reason.
 ```
 
-## Claude Code hook
-
-A `PostToolUse` hook runs vxlint on the folder of each Go file Claude edits. Exit status 2 sends standard error back to Claude, so the findings go to standard error. Needs `jq` and vxlint on `PATH`.
-
-`.claude/settings.json`:
-
-```json
-{
-  "hooks": {
-    "PostToolUse": [
-      {
-        "matcher": "Edit|Write",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "f=$(jq -r '.tool_input.file_path // empty'); case \"$f\" in *.go) vxlint -full-parse \"$(dirname \"$f\")\" >&2 || exit 2;; esac"
-          }
-        ]
-      }
-    ]
-  }
-}
-```
-
-Fed the input of an edit to `internal/store/store.go`, the command prints the findings of that package with absolute paths and exits 2; for a clean package or a file that is not Go, it exits 0. Run `/hooks` in Claude Code to check that it is registered.
-
-## Machine-readable docs
-
-The whole site is at [/llms.txt](/llms.txt) and [/llms-full.txt](/llms-full.txt), and every page as Markdown at its address plus `.md`.
+The whole documentation is also at [/llms.txt](/llms.txt) and [/llms-full.txt](/llms-full.txt), and each page as Markdown at its address plus `.md`.

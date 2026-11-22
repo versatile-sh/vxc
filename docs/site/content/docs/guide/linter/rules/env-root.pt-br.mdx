@@ -6,41 +6,50 @@ source: "lint/rules/envroot"
 
 {/* i18n-meta:75ea7a18953e */}
 
-{/* i18n-section:20349226a570 */}
+{/* i18n-section:c7d1e848c7a8 */}
 
-| Propriedade | Valor |
-|---|---|
-| Categoria | [`suspicious`](/docs/guide/linter/configuration#categories) |
-| Nível padrão | `error` |
-| Em `vxc:recommended` | `error` |
-| Opções | `allow-dirs` |
-| Correção automática | Nenhuma |
+`env-root` · pacote `lint/rules/envroot` · categoria `suspicious` · ligada em `error` por padrão
 
-{/* i18n-section:ca744b172117 */}
+Categoria `suspicious`: uma leitura de ambiente fora da raiz de composição esconde uma entrada. [Categorias](/docs/guide/linter/configuration#categories).
 
-## O que faz
+{/* i18n-section:a079d2f6aacd */}
+
+## O que reporta
 
 Reporta os.Getenv, os.LookupEnv e os.Environ usados fora de app/, cmd/, pacotes main, testes e kits de teste.
 
-{/* i18n-section:bcc1f327d3ae */}
+É a regra envroot do go-lint (MIT, veja NOTICE) como uma regra de sintaxe por arquivo: leituras de ambiente apenas na raiz de composição, em testes e em kits de teste.
 
-## Por quê
+{/* i18n-section:2479aa1b7b3d */}
 
-Uma leitura de ambiente no fundo de um pacote é uma entrada oculta: a mesma chamada se comporta de forma diferente em cada máquina, e um teste precisa mudar estado global do processo para alcançar um ramo, o que `t.Setenv` proíbe em testes paralelos. Leia o ambiente uma vez, na raiz de composição, transforme-o em configuração tipada e passe os valores para baixo.
+## Configurar
 
-A regra reporta `os.Getenv`, `os.LookupEnv` e `os.Environ`, chamados ou tomados como valores, sob qualquer nome de import de `os`. Ela os permite nas pastas de nível superior em `allow-dirs` (`app/` e `cmd/` por padrão), em pacotes `main`, em arquivos `_test.go` e em kits de teste (uma pasta de pacote cujo nome termina em `test`). `os.Args` não é reportado.
+```yaml
+rules:
+  env-root: warn
+```
 
-{/* i18n-section:6dd1338b0554 */}
+| Regra | Opção | Padrão |
+|---|---|---|
+| `clock-seam`, `env-root` | `allow-dirs`: pastas de primeiro nível onde a chamada é permitida, além de pacotes main, testes e kits de teste | `[app, cmd]` |
 
-## Exemplos
+{/* i18n-section:886f69db89b4 */}
 
-Das fixtures de teste da regra. O teste falha se os achados da regra diferirem destes.
+## Silenciar um achado
 
-{/* i18n-section:28f292e1323b */}
+```go
+//nolint:env-root // the reason
+```
 
-### Incorreto
+Na linha do achado, ou em uma linha própria acima da declaração ou instrução. Todas as posições: [Comentários de ignorar inline](/docs/guide/linter/ignore-comments).
 
-```go title="src/example.com/m/store/store.go"
+{/* i18n-section:2c296c6fa80d */}
+
+## Exemplo
+
+Dos fixtures de teste da regra, `lint/rules/envroot/testdata/src/example.com/m/store/store.go`:
+
+```go
 package store
 
 import "os"
@@ -61,79 +70,8 @@ func Args() []string {
 }
 ```
 
-| Linha | Achado (padrão) |
+| Linha | Reportado (padrão da mensagem) |
 |---|---|
 | 6 | `os.Getenv: read configuration once in the composition root` |
 | 10 | `os.LookupEnv: read configuration once in the composition root` |
 | 13 | `os.Environ: read configuration once in the composition root` |
-
-{/* i18n-section:5ab4f0f874fd */}
-
-### Correto
-
-```go title="src/example.com/m/app/app.go"
-package app
-
-import "os"
-
-func Load() string { return os.Getenv("DSN") }
-```
-
-```go title="src/example.com/m/store/store_test.go"
-package store
-
-import (
-	"os"
-	"testing"
-)
-
-func TestDSN(t *testing.T) { _ = os.Getenv("DSN") }
-```
-
-{/* i18n-section:cbbe435530f6 */}
-
-## Opções
-
-| Opção | O que faz | Padrão |
-|---|---|---|
-| `allow-dirs` | Pastas de nível superior onde a chamada é permitida, além de pacotes main, testes e kits de teste | `[app, cmd]` |
-
-```yaml
-options:
-  env-root:
-    allow-dirs: [app, cmd, config]
-```
-
-{/* i18n-section:e4dbf9b7a792 */}
-
-## Como usar
-
-No `.vxlint.yml`:
-
-```yaml
-rules:
-  env-root: error
-```
-
-Para uma execução, só esta regra:
-
-```sh
-vxlint -rules env-root .
-```
-
-{/* i18n-section:886f69db89b4 */}
-
-## Silenciar um achado
-
-```go
-//nolint:env-root // the reason
-```
-
-Na linha do achado, ou em uma linha própria acima da declaração ou instrução. Todas as posições: [Comentários de ignorar inline](/docs/guide/linter/ignore-comments).
-
-{/* i18n-section:719bac63539c */}
-
-## Referências
-
-- Código-fonte: [`lint/rules/envroot/envroot.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/envroot/envroot.go)
-- Justificativa e exemplos: [`docs/rules/env-root.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/env-root.md)

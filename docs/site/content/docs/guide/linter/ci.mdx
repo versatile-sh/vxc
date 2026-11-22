@@ -1,156 +1,44 @@
 ---
 title: "CI and other setup"
-description: "Run vxlint in GitHub Actions, GitLab CI and git hooks, with -full-parse, annotations or SARIF."
+description: "Run vxlint on every pull request with -full-parse, GitHub annotations or SARIF."
 status: available
 ---
 
-vxlint needs a Go toolchain to build and nothing else at run time: no module download, no build cache. A CI job builds it, runs it, and fails on exit status 1 or 2.
+## The rule for CI
 
-## Two rules for every CI job
-
-- Pass `-full-parse`, or set `full-parse: true` in `.vxlint.yml`. Without it, vxlint skips function bodies that no rule reads, and a syntax error inside one passes the lint step.
-- Fail on the exit status: 0 clean, 1 `error` findings, 2 a failure such as a bad config or a file that does not parse. Do not parse the totals line: its `errors=` counts load failures, not findings. [Exit codes](/docs/guide/linter/exit-codes).
-
-## Install in CI
-
-Pin a release, so a new rule does not change a build by itself:
-
-```sh
-go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.2.0
-```
-
-The build takes a few seconds and needs Go 1.27.3 or later.
+Always pass `-full-parse` in CI. By default vxlint skips function bodies that no rule reads, which is faster but does not report a syntax error inside such a body; the compiler would catch it later, but the lint step should not pass on a file that does not parse. `full-parse: true` in `.vxlint.yml` does the same.
 
 ## GitHub Actions
 
-`.github/workflows/vxlint.yml`:
-
 ```yaml
-name: vxlint
-on:
-  pull_request:
-  push:
-    branches: [main]
-permissions:
-  contents: read
+name: lint
+on: [pull_request]
 jobs:
   vxlint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
         with:
-          go-version: "1.27.3"
-          cache: false
-      - run: go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.2.0
+          go-version: "1.27"
+      - run: go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest
       - run: vxlint -full-parse -format github .
 ```
 
-`-format github` prints each finding as a workflow command, which GitHub shows as an annotation on the changed line. A `warn` finding becomes `::warning`:
+`-format github` prints each finding as a workflow command, which GitHub shows as an annotation on the changed line. Pin the actions by commit and vxlint by version in your own workflow.
 
-```text
-$ vxlint -config recommended.yml -format github .
-::warning file=internal/quiet/quiet.go,line=35,col=11,title=clock-seam::time.Now: read time through the injected clock port
-::warning file=internal/quiet/quiet.go,line=35,col=17,title=nolint-unused:://nolint directive for env-root suppresses nothing
-::error file=internal/store/store.go,line=17,col=1,title=no-init::don't use `init` function
-::error file=internal/store/store.go,line=23,col=37,title=clock-seam::time.Now: read time through the injected clock port
-::error file=internal/store/store.go,line=28,col=12,title=env-root::os.Getenv: read configuration once in the composition root
-::warning file=internal/store/store.go,line=31,col=6,title=doc-comment::exported Save has no doc comment
-files=5 excluded=1 bytes=1489 findings=6 errors=0 warnings=3
+## Code scanning (SARIF)
+
+```sh
+vxlint -full-parse -format sarif . > vxlint.sarif
 ```
 
-vxlint does not detect GitHub Actions: without `-format github` it prints plain text. Pin each action to a commit SHA in your own workflow.
-
-### Code scanning (SARIF)
-
-```yaml
-      - run: vxlint -full-parse -format sarif . > vxlint.sarif
-      - if: always()
-        uses: github/codeql-action/upload-sarif@v4
-        with:
-          sarif_file: vxlint.sarif
-          category: vxlint
-```
-
-The job needs `security-events: write`. `if: always()` uploads the file when vxlint exits 1. The SARIF format: [Output formats](/docs/guide/linter/output-formats#sarif).
-
-## GitLab CI
-
-```yaml
-vxlint:
-  stage: test
-  image: golang:1.27
-  script:
-    - go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.2.0
-    - vxlint -full-parse .
-```
-
-vxlint has no GitLab Code Quality or JUnit format. The job fails on exit status 1 or 2, and the log lists each finding as `file:line:col: message`.
+Upload the file with the code-scanning action of your platform. vxlint exits 1 when there are `error` findings, so let the upload step run even when the lint step fails.
 
 ## Any other CI
 
-Build as in [Install in CI](#install-in-ci), then run `vxlint -full-parse .` and let the exit status fail the step. Use `-format json` when a later step reads the findings.
+The exit status is the contract: 0 clean, 1 `error` findings, 2 a failure. See [Exit codes](/docs/guide/linter/exit-codes).
 
-## Git hooks
+## The cold-cache cost you do not pay
 
-vxlint lints a whole module in well under a second on most modules, so a hook runs it on the module rather than on the staged files.
-
-### lefthook
-
-`lefthook.yml`:
-
-```yaml
-pre-commit:
-  jobs:
-    - name: vxlint
-      glob: "*.go"
-      run: vxlint -full-parse
-```
-
-`glob` skips the hook when no Go file is staged. A finding blocks the commit; the end of lefthook's output:
-
-```text
-internal/store/store.go:31:6: exported Save has no doc comment
-internal/store/store.go:32:6: use of `context.Background` forbidden because "inherit the caller context"
-files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0
-
-exit status 1
-```
-
-### pre-commit
-
-`.pre-commit-config.yaml`, with vxlint on `PATH`:
-
-```yaml
-repos:
-  - repo: local
-    hooks:
-      - id: vxlint
-        name: vxlint
-        entry: vxlint -full-parse
-        language: system
-        types: [go]
-        pass_filenames: false
-```
-
-```text
-$ pre-commit run --all-files
-vxlint...................................................................Failed
-- hook id: vxlint
-- exit code: 1
-```
-
-`pass_filenames: false` matters: vxlint takes one folder, not a list of files.
-
-### A plain git hook
-
-`.git/hooks/pre-commit`, executable:
-
-```sh
-#!/bin/sh
-exec vxlint -full-parse
-```
-
-## Cache
-
-There is nothing to cache. A typed linter on a fresh runner compiles every dependency first; vxlint parses source only. The cold and warm numbers: [Benchmarks](/docs/guide/benchmarks).
+vxlint has no build cache to warm. A typed linter on a fresh runner compiles every dependency first: on prometheus, golangci-lint took 270 s with an empty cache for three rules that vxlint ran in 0.138 s. Details: [Benchmarks](/docs/guide/benchmarks).

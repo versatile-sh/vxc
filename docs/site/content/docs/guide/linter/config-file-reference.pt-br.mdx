@@ -1,163 +1,62 @@
 ---
 title: "Referência do arquivo de configuração"
-description: "Cada chave do .vxlint.yml com seu tipo e um exemplo, lidas do JSON Schema que os editores usam."
+description: "Cada chave do .vxlint.yml, lida do JSON Schema que os editores usam."
 source: "docs/vxlint.schema.json"
 ---
 
-{/* i18n-meta:a55a7f8edb79 */}
+{/* i18n-meta:bc42c361e38c */}
 
-{/* i18n-section:d502d6040ebc */}
+{/* i18n-section:f8fa51317f47 */}
 
-O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adicione esta linha no topo para ter completação e validação em editores que usam o YAML language server:
+Adicione esta linha no topo do `.vxlint.yml` para completar e validar em editores que usam o servidor de linguagem YAML:
 
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
 ```
 
-| Chave | Tipo | Descrição |
+{/* i18n-section:5448e259e6d4 */}
+
+## Chaves de nível superior
+
+| Chave | O que contém |
+|---|---|
+| `extends` | Arquivos de configuração, relativos a este arquivo, e presets embutidos como vxc:recommended, mesclados em ordem; o último vence, e este arquivo vence todos. |
+| `categories` | Nível de cada regra de uma categoria. A entrada própria da regra em rules vence a categoria; um override vence as duas. |
+| `settings` | Configurações que as regras leem. |
+| `rules` | Nível de cada regra; uma regra que não está listada assume o nível da sua categoria, ou então fica ligada em error, exceto nolint-unused, que fica desligada. |
+| `options` | Opções de uma regra, sob o id da regra. Uma lista que você informa substitui a lista padrão, não a estende. |
+| `overrides` | Aplicados em ordem; o último override que casar vence. Um override define níveis e opções de regra. |
+| `full-parse` | Fazer o parse de cada arquivo por completo com go/parser, para que um erro de sintaxe dentro de um corpo de função seja reportado. |
+| `exclude` | Globs de arquivos que não passam pelo lint. |
+
+{/* i18n-section:ce2c393129ad */}
+
+## Ids de regra
+
+`rules` e `overrides[].rules` aceitam estes ids, cada um definido como `off`, `warn` ou `error`:
+
+- [`doc-comment`](/docs/guide/linter/rules/doc-comment)
+- [`adr-ref`](/docs/guide/linter/rules/adr-ref)
+- [`clock-seam`](/docs/guide/linter/rules/clock-seam)
+- [`env-root`](/docs/guide/linter/rules/env-root)
+- [`layout`](/docs/guide/linter/rules/layout)
+- [`no-init`](/docs/guide/linter/rules/no-init)
+- [`forbid-call`](/docs/guide/linter/rules/forbid-call)
+- [`deny-import`](/docs/guide/linter/rules/deny-import)
+- [`nolint-unused`](/docs/guide/linter/rules/nolint-unused)
+
+{/* i18n-section:da3ecce5c60b */}
+
+## Opções
+
+| Regra | Opção | Descrição |
 |---|---|---|
-| `extends` | lista de strings | Arquivos de configuração, relativos a este arquivo, e presets embutidos como vxc:recommended, mesclados em ordem; o último vence, e este arquivo vence todos eles. |
-| `categories` | mapa | Nível de cada regra de uma categoria. A entrada própria de uma regra em rules vence a categoria; um override vence as duas. |
-| `settings` | mapa | Configurações que as regras leem. |
-| `rules` | mapa de id de regra para nível | Nível de cada regra; uma regra que não está listada assume o nível da categoria, senão fica ativa em error, exceto nolint-unused, que fica off. |
-| `options` | mapa | Opções de uma regra, sob o id da regra. Uma lista que você informa substitui a lista padrão, não a estende. |
-| `overrides` | lista de objetos | Aplicados em ordem; o último override que casa vence. Um override define níveis e opções de regras. |
-| `full-parse` | booleano | Faz parse completo de todos os arquivos com go/parser, então um erro de sintaxe dentro de um corpo de função é reportado. |
-| `exclude` | lista de strings | Globs de arquivos que não são analisados. |
+| `clock-seam` | `allow-dirs` | Pastas de primeiro nível, além de pacotes main, onde a chamada é permitida. Substitui app e cmd. |
+| `env-root` | `allow-dirs` | Pastas de primeiro nível, além de pacotes main, onde a chamada é permitida. Substitui app e cmd. |
+| `layout` | `forbidden-folders` | Nomes de pasta fora do layout. Substitui a lista compartilhada. |
+| `forbid-call` | `patterns` | Substitui os padrões compartilhados. |
+| `forbid-call` | `exclude-dirs` | Pastas onde as chamadas são permitidas. Substitui app e cmd. |
+| `forbid-call` | `exclude-files` | Nomes base de arquivo onde as chamadas são permitidas. Substitui main.go. |
+| `deny-import` | `lists` | Substitui as listas de proibição compartilhadas. |
 
-{/* i18n-section:8aae9acedfae */}
-
-## `extends`
-
-Tipo: lista de strings.
-
-Arquivos de configuração, relativos a este arquivo, e presets embutidos como vxc:recommended, mesclados em ordem; o último vence, e este arquivo vence todos eles.
-
-```yaml
-extends: [vxc:recommended, ./lint/base.yml]
-```
-
-{/* i18n-section:603910a33d6c */}
-
-## `categories`
-
-Tipo: mapa.
-
-Nível de cada regra de uma categoria. A entrada própria de uma regra em rules vence a categoria; um override vence as duas.
-
-Categorias: `correctness`, `suspicious`, `style`, `perf`, `restriction`, `pedantic`. Qual regra está em qual: [Regras](/docs/guide/linter/rules).
-
-```yaml
-categories:
-  restriction: warn
-  pedantic: off
-```
-
-{/* i18n-section:2aa8035ba676 */}
-
-## `settings`
-
-Tipo: mapa.
-
-Configurações que as regras leem.
-
-| Chave | Tipo | Descrição |
-|---|---|---|
-| `module-prefixes` | lista de strings | Prefixos de caminho de módulo que contam como código próprio deste projeto. |
-
-```yaml
-settings:
-  module-prefixes: [github.com/acme]
-```
-
-{/* i18n-section:accbc0a84c7e */}
-
-## `rules`
-
-Tipo: mapa de id de regra para nível.
-
-Nível de cada regra; uma regra que não está listada assume o nível da categoria, senão fica ativa em error, exceto nolint-unused, que fica off.
-
-Ids de regra: [`doc-comment`](/docs/guide/linter/rules/doc-comment), [`adr-ref`](/docs/guide/linter/rules/adr-ref), [`clock-seam`](/docs/guide/linter/rules/clock-seam), [`env-root`](/docs/guide/linter/rules/env-root), [`layout`](/docs/guide/linter/rules/layout), [`no-init`](/docs/guide/linter/rules/no-init), [`forbid-call`](/docs/guide/linter/rules/forbid-call), [`deny-import`](/docs/guide/linter/rules/deny-import), [`nolint-unused`](/docs/guide/linter/rules/nolint-unused).
-
-```yaml
-rules:
-  doc-comment: warn
-  nolint-unused: warn
-```
-
-{/* i18n-section:3e5b1be66244 */}
-
-## `options`
-
-Tipo: mapa.
-
-Opções de uma regra, sob o id da regra. Uma lista que você informa substitui a lista padrão, não a estende.
-
-| Regra | Opção | Tipo | Descrição |
-|---|---|---|---|
-| [`clock-seam`](/docs/guide/linter/rules/clock-seam#options) | `allow-dirs` | lista de strings | Pastas de nível superior, além dos pacotes main, onde a chamada é permitida. Substitui app e cmd. |
-| [`env-root`](/docs/guide/linter/rules/env-root#options) | `allow-dirs` | lista de strings | Pastas de nível superior, além dos pacotes main, onde a chamada é permitida. Substitui app e cmd. |
-| [`layout`](/docs/guide/linter/rules/layout#options) | `forbidden-folders` | lista de strings | Nomes de pasta fora do layout. Substitui a lista compartilhada. |
-| [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `patterns` | lista de objetos | Substitui os padrões compartilhados. |
-| [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `exclude-dirs` | lista de strings | Pastas onde as chamadas são permitidas. Substitui app e cmd. |
-| [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `exclude-files` | lista de strings | Nomes-base de arquivo onde as chamadas são permitidas. Substitui main.go. |
-| [`deny-import`](/docs/guide/linter/rules/deny-import#options) | `lists` | lista de objetos | Substitui as listas de proibição compartilhadas. |
-
-Os padrões e o formato de cada lista estão na página da regra.
-
-```yaml
-options:
-  clock-seam:
-    allow-dirs: [app, cmd, wiring]
-```
-
-{/* i18n-section:41f492afc1bd */}
-
-## `overrides`
-
-Tipo: lista de objetos.
-
-Aplicados em ordem; o último override que casa vence. Um override define níveis e opções de regras.
-
-| Chave | Tipo | Descrição |
-|---|---|---|
-| `files` (obrigatório) | lista de strings | Globs relativos à pasta do arquivo de configuração; ** atravessa pastas. |
-| `rules` | mapa de id de regra para nível |  |
-| `options` | mapa | Opções de regra para estes arquivos, mescladas chave a chave sobre as opções do arquivo; uma lista substitui a lista que ela nomeia. |
-
-```yaml
-overrides:
-  - files: ["internal/legacy/**"]
-    rules: {doc-comment: off}
-    options:
-      forbid-call: {exclude-dirs: [app, cmd, legacy]}
-```
-
-{/* i18n-section:b7c032297059 */}
-
-## `full-parse`
-
-Tipo: booleano.
-
-Faz parse completo de todos os arquivos com go/parser, então um erro de sintaxe dentro de um corpo de função é reportado.
-
-```yaml
-full-parse: true
-```
-
-{/* i18n-section:f328c77ce748 */}
-
-## `exclude`
-
-Tipo: lista de strings.
-
-Globs de arquivos que não são analisados.
-
-```yaml
-exclude:
-  - vendor/**
-  - "*.pb.go"
-```
-
-Mesclagem, precedência e globs: [Configuração](/docs/guide/linter/configuration).
+Padrões e exemplos: [Configuração](/docs/guide/linter/configuration).

@@ -6,25 +6,8 @@ status: available
 
 {/* i18n-meta:caa853a711fd */}
 
-{/* i18n-section:7471c5918715 */}
+{/* i18n-section:21518c09a835 */}
 
-O vxlint não tem sistema de plugins. Ele não carrega nenhuma regra em tempo de execução, nem de plugins Go, WebAssembly ou outra linguagem, e um arquivo de configuração não pode definir uma regra de padrão. Toda regra é um tipo Go no repositório, registrado em `lint/rules/rules.go` e compilado no binário.
+O vxlint não tem sistema de plugins: ele não carrega regras em tempo de execução, nem a partir de plugins Go nem de qualquer outra linguagem. Uma regra é um tipo Go no repositório, registrado em `lint/rules/rules.go` e compilado dentro do binário.
 
-{/* i18n-section:e104b19cd61e */}
-
-## O que dá para configurar sem código
-
-| Necessidade | Use |
-|---|---|
-| Proibir uma função ou método | [`forbid-call`](/docs/guide/linter/rules/forbid-call) `patterns`: uma expressão regular sobre o nome qualificado |
-| Proibir um import | [`deny-import`](/docs/guide/linter/rules/deny-import) `lists` |
-| Proibir um nome de pasta | [`layout`](/docs/guide/linter/rules/layout) `forbidden-folders` |
-| Permitir leituras do relógio ou do ambiente em mais pastas | `allow-dirs` de [`clock-seam`](/docs/guide/linter/rules/clock-seam) e [`env-root`](/docs/guide/linter/rules/env-root) |
-
-{/* i18n-section:da37a2edc206 */}
-
-## Escrever uma regra
-
-Uma regra implementa o contrato `SyntaxRule`: ela recebe um arquivo analisado com seu caminho, o caminho do pacote e o caminho do módulo, e reporta posições com uma mensagem. Escreva-a em um fork ou contribua com ela no upstream: [Adding rules](/docs/contribute/adding-rules) cobre o contrato, o layout de pastas, as fixtures golden, a verificação de mordida, o alvo de fuzz e o teste de paridade.
-
-Uma regra que precisa de tipos ou das declarações de outro arquivo ainda não pode ser escrita: veja [Análise multiarquivo](/docs/guide/linter/multi-file-analysis).
+Para adicionar uma regra, escreva-a em um fork ou contribua com ela: [Adicionando regras](/docs/contribute/adding-rules) cobre o contrato `SyntaxRule`, a organização das pastas, os fixtures golden, a verificação bite, o alvo de fuzz e o teste de paridade.

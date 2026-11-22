@@ -1,54 +1,13 @@
 ---
 title: "Configuração"
-description: "O arquivo .vxfmt.yml: quais formatadores rodam, suas configurações e os arquivos a deixar em paz."
-status: available
+description: "Como o vxfmt será configurado."
+status: planned
 ---
 
-{/* i18n-meta:59617126b7d0 */}
+{/* i18n-meta:4c17fe859c49 */}
 
-{/* i18n-section:b33d952ffdce */}
+{/* i18n-section:7414e133e696 */}
 
-O vxfmt lê o `.vxfmt.yml` mais próximo, do diretório atual até a raiz do sistema de arquivos; `-config` indica outro arquivo e `-no-config` o ignora. O arquivo tem o formato da seção `formatters:` de uma configuração do golangci-lint v2, então o [`vxfmt migrate`](/docs/guide/formatter/migrate) é quase uma cópia.
+O vxfmt ainda não existe: não há design nem código. O [roadmap](/docs/guide/roadmap) o lista como não iniciado.
 
-```yaml
-enable: [gofmt, gofumpt, goimports, gci]
-settings:
-  gofmt:
-    simplify: true
-    rewrite-rules:
-      - pattern: 'interface{}'
-        replacement: 'any'
-  gofumpt:
-    extra-rules: false
-  goimports:
-    local-prefixes: [example.com/me]
-  gci:
-    sections: [standard, default, prefix(example.com/me)]
-exclusions:
-  generated: lax
-  paths: ['^third_party/']
-```
-
-{/* i18n-section:988afd622667 */}
-
-## Por que um arquivo próprio
-
-O `.vxfmt.yml` é separado do `.vxlint.yml`: o formatador e o linter lançam e validam sua configuração de forma independente, e um time pode adotar um sem o outro.
-
-{/* i18n-section:1793723e86b1 */}
-
-## Validação
-
-Chaves desconhecidas, formatadores desconhecidos, um `enable` vazio, um modo de generated inválido, um padrão de caminho ou uma regra de reescrita inválidos são erros, relatados antes de qualquer arquivo ser lido. O vxfmt sai com 2.
-
-{/* i18n-section:45303f8ad4d0 */}
-
-## Padrões
-
-| Situação | Formatadores |
-|---|---|
-| Sem `.vxfmt.yml` | gofmt com `-s` |
-| `-enable a,b` | esses formatadores, com as configurações do arquivo |
-| `generated` não definido | `lax`, o padrão do golangci-lint: arquivos que parecem gerados são deixados em paz |
-
-Toda chave está listada na [referência do arquivo de configuração](/docs/guide/formatter/config-file-reference).
+Esta página vai documentar a configuração do vxfmt. Se ele recebe opções é parte do design que ainda não começou; o `gofmt` não recebe nenhuma.

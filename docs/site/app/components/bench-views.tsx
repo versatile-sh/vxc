@@ -1,11 +1,8 @@
 import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
 import { speedup, type Bench, type BenchGroup, type BenchRow, type Corpus, type Measure } from '@/lib/bench-model';
 import type { Metric, View, ViewsCopy } from '@/lib/bench-copy';
 import type { Lang } from '@/lib/i18n';
-import { RankedChart } from './ranked-chart';
-import { PillTabs } from './pill-tabs';
-import { docsRoute, repoUrl } from '@/lib/shared';
+import { docsRoute, reportPath, repoUrl } from '@/lib/shared';
 
 const views: View[] = ['overview', 'results', 'evolution', 'proofs', 'hood', 'market'];
 const metrics: Metric[] = ['s', 'cpu', 'rss'];
@@ -24,20 +21,30 @@ function times(x: number, lang: Lang): string {
   return `${new Intl.NumberFormat(locale(lang), { maximumFractionDigits: x >= 100 ? 0 : 1 }).format(x)}×`;
 }
 
-function Segmented<T extends string>(props: { label: string; value: T; options: T[]; names: Record<string, string>; onChange: (v: T) => void; mono?: boolean }) {
-  return <PillTabs {...props} />;
+function Segmented<T extends string>({ label, value, options, names, onChange, mono = false }: { label: string; value: T; options: T[]; names: Record<string, string>; onChange: (v: T) => void; mono?: boolean }) {
+  return (
+    <div role="group" aria-label={label} className={mono ? 'segmented mono-options' : 'segmented'}>
+      {options.map((o) => (
+        <button key={o} type="button" aria-pressed={value === o} onClick={() => onChange(o)}>
+          {names[o]}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 function Missing({ text }: { text: string }) {
   return <span className="missing">{text}</span>;
 }
 
-function logWidth(value: number | null, _min: number, max: number): string {
-  if (value === null || value <= 0 || max <= 0) return '0px';
-  return `max(4px, ${(value / max) * 100}%)`;
+function logWidth(value: number | null, min: number, max: number): string {
+  if (value === null || value <= 0) return '0%';
+  if (max <= min) return '100%';
+  const span = Math.log10(max / min);
+  return `${Math.max(4, 4 + 96 * (Math.log10(value / min) / span))}%`;
 }
 
-export function Ranked({ group, metric, lang, t, setup }: { group: BenchGroup; metric: Metric; lang: Lang; t: ViewsCopy; setup: boolean }) {
+function Ranked({ group, metric, lang, t, setup }: { group: BenchGroup; metric: Metric; lang: Lang; t: ViewsCopy; setup: boolean }) {
   const value = (m: Measure) => m[metric];
   const rows = [...group.rows].sort((a, b) => (value(a.warm) ?? value(a.cold) ?? Infinity) - (value(b.warm) ?? value(b.cold) ?? Infinity));
   const warmValues = rows.map((r) => value(r.warm)).filter((v): v is number => v !== null && v > 0);
@@ -110,116 +117,57 @@ export function Ranked({ group, metric, lang, t, setup }: { group: BenchGroup; m
   );
 }
 
-type Metric3 = 'warm' | 'cold' | 'rss';
-
-/** Three cards, warm, cold and peak memory: golangci-lint against vxlint on the same work, drawn to scale, with the per-repository table behind Details. */
-export function OverviewCards({ bench, lang, t }: { bench: Bench; lang: Lang; t: ViewsCopy }) {
-  const [open, setOpen] = useState<Metric3 | null>(null);
-  const [shown, setShown] = useState<Metric3>('warm');
-  const rows = bench.corpora.flatMap((corpus) => {
+function Overview({ bench, lang, t }: { bench: Bench; lang: Lang; t: ViewsCopy }) {
+  const cards: { big: string; label: string; detail: string }[] = [];
+  for (const corpus of bench.corpora) {
     const g = corpus.groups.find((x) => x.title === 'golangci-equal-2026-11-22');
-    if (!g) return [];
+    if (!g) continue;
+    const warm = speedup(g, 'warm');
+    const cold = speedup(g, 'cold');
+    const ci = bench.intervals.find((i) => i.corpus === corpus.id && i.session === g.title);
     const ours = g.rows.find((r) => r.ours)!;
     const base = g.rows.find((r) => !r.ours)!;
-    const ci = bench.intervals.find((i) => i.corpus === corpus.id && i.session === g.title);
-    return [{ corpus, ours, base, ci }];
-  });
-  const value = (r: (typeof rows)[number], m: Metric3, who: 'ours' | 'base') => (m === 'rss' ? r[who].warm.rss : r[who][m].s);
-  const ratio = (r: (typeof rows)[number], m: Metric3) => {
-    const a = value(r, m, 'base');
-    const b = value(r, m, 'ours');
-    return a && b ? a / b : null;
-  };
-  const metrics: Metric3[] = ['warm', 'cold', 'rss'];
-  const sm = shown;
-  const sunit: Metric = sm === 'rss' ? 'rss' : 's';
-  return (
-    <div className="metric-block">
-    <div className="metric-cards">
-      {metrics.map((m) => {
-        const best = rows.reduce<(typeof rows)[number] | null>((acc, r) => ((ratio(r, m) ?? 0) > (acc ? (ratio(acc, m) ?? 0) : 0) ? r : acc), null);
-        if (!best) return null;
-        const x = ratio(best, m)!;
-        const a = value(best, m, 'base')!;
-        const b = value(best, m, 'ours')!;
-        const unit: Metric = m === 'rss' ? 'rss' : 's';
-        const expanded = open === m;
-        return (
-          <section key={m} className="metric-card" aria-label={t.cards.title[m]} data-open={expanded || undefined}>
-            <p className="metric-name">{t.cards.title[m]}</p>
-            <p className="metric-head">{t.cards.headline[m](times(x, lang))}</p>
-            <div className="metric-bars">
-              <span className="metric-tool">golangci-lint</span>
-              <span className="metric-track">
-                <span className="lin-bar" style={{ ['--w' as string]: '100%' }} />
-                <span className="metric-value">{fmt(a, unit, lang)}</span>
-              </span>
-              <span className="metric-tool ours">vxlint</span>
-              <span className="metric-track" data-ours>
-                <span className="lin-bar" style={{ ['--w' as string]: `max(4px, ${(b / a) * 100}%)` }} />
-                <span className="metric-value">{fmt(b, unit, lang)}</span>
-              </span>
-            </div>
-            <p className="metric-caption">{t.cards.caption[m]}</p>
-            <button type="button" className="metric-toggle" aria-expanded={expanded} aria-controls="metric-details" onClick={() => { setOpen(expanded ? null : m); if (!expanded) setShown(m); }}>
-              {t.cards.details}
-              <ChevronDown aria-hidden="true" className="menu-chevron" />
-            </button>
-          </section>
-        );
-      })}
-    </div>
-    <div id="metric-details" className="metric-more" data-open={open ? true : undefined} aria-hidden={!open}>
-      <div>
-        <p className="metric-name">{t.cards.title[sm]}</p>
-        <div className="table-scroll">
-          <table className="rank-table metric-table">
-            <thead>
-              <tr>
-                <th scope="col">{t.corpus}</th>
-                <th scope="col" className="num">golangci-lint</th>
-                <th scope="col" className="num">vxlint</th>
-                <th scope="col" className="num">×</th>
-                {sm === 'warm' ? <th scope="col" className="num">{t.cards.ci}</th> : null}
-                <th scope="col" className="num">{t.cards.runs}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => {
-                const rx = ratio(r, sm);
-                return (
-                  <tr key={r.corpus.id}>
-                    <th scope="row">
-                      <span className="mono">{r.corpus.name}</span>
-                      <span className="metric-repo">
-                        {t.corpora[r.corpus.id]}
-                        {r.corpus.size ? ` · ${r.corpus.size}` : ''}
-                      </span>
-                    </th>
-                    <td className="num">{fmt(value(r, sm, 'base'), sunit, lang) ?? '—'}</td>
-                    <td className="num ours">{fmt(value(r, sm, 'ours'), sunit, lang) ?? '—'}</td>
-                    <td className="num">{rx ? <strong>{times(rx, lang)}</strong> : '—'}</td>
-                    {sm === 'warm' ? <td className="num">{r.ci ? `${times(r.ci.lo, lang)}–${times(r.ci.hi, lang)}` : '—'}</td> : null}
-                    <td className="num">{(sm === 'cold' ? r.base.cold.runs : r.base.warm.runs) ?? '—'}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        <a className="tool-bench-more" href={`${lang === 'en' ? '' : '/pt-br'}${docsRoute}/guide/linter/benchmarks`}>
-          {t.cards.all}
-        </a>
-      </div>
-    </div>
-    </div>
-  );
-}
-
-function Overview({ bench, lang, t }: { bench: Bench; lang: Lang; t: ViewsCopy }) {
+    if (warm) cards.push({ big: times(warm, lang), label: `${t.cards.faster} ${t.cards.vs} ${base.tool}`, detail: `${corpus.name}${ci ? ` · ${t.cards.ci} ${times(ci.lo, lang)}–${times(ci.hi, lang)} · ${ci.runs} ${t.cards.runs}` : ''}` });
+    if (cold) cards.push({ big: times(cold, lang), label: `${t.cards.fasterCold} ${t.cards.vs} ${base.tool}`, detail: `${corpus.name} · ${fmt(base.cold.s, 's', lang)} → ${fmt(ours.cold.s, 's', lang)}` });
+    if (ours.warm.rss && base.warm.rss) cards.push({ big: times(base.warm.rss / ours.warm.rss, lang), label: `${t.cards.memory} ${t.cards.vs} ${base.tool}`, detail: `${corpus.name} · ${fmt(base.warm.rss, 'rss', lang)} → ${fmt(ours.warm.rss, 'rss', lang)}` });
+  }
+  const prometheus = bench.corpora.find((c) => c.id === 'prometheus');
+  const pairs = (prometheus?.groups ?? []).filter((g) => g.kind === 'same');
   return (
     <div className="views-body">
-      <OverviewCards bench={bench} lang={lang} t={t} />
+      <ul className="stat-cards">
+        {cards.map((c) => (
+          <li key={`${c.label}-${c.detail}`}>
+            <span className="stat-big">{c.big}</span>
+            <span className="stat-label">{c.label}</span>
+            <span className="stat-detail">{c.detail}</span>
+          </li>
+        ))}
+      </ul>
+      {pairs.map((g) => {
+        const rows = [...g.rows].sort((x, y) => (x.warm.s ?? Infinity) - (y.warm.s ?? Infinity));
+        const values = rows.map((r) => r.warm.s).filter((v): v is number => v !== null);
+        const min = Math.min(...values);
+        const max = Math.max(...values);
+        return (
+          <figure key={g.title} className="bar-chart">
+            <figcaption>
+              prometheus · {t.titles[g.title] ?? g.title} · {t.metric.s}, {t.scenario.warm} · {t.logScale}
+            </figcaption>
+            <ol>
+              {rows.map((r) => (
+                <li key={r.tool} data-ours={r.ours || undefined}>
+                  <span className="bar-name">{r.tool}</span>
+                  <span className="bar-track">
+                    <span className="log-bar" style={{ ['--w' as string]: logWidth(r.warm.s, min / 2, max) }} />
+                  </span>
+                  <span className="bar-num">{fmt(r.warm.s, 's', lang)}</span>
+                </li>
+              ))}
+            </ol>
+          </figure>
+        );
+      })}
     </div>
   );
 }
@@ -255,7 +203,7 @@ function Results({ bench, lang, t }: { bench: Bench; lang: Lang; t: ViewsCopy })
         </section>
       ))}
       <p className="scenario-help">
-        {t.scenarioHelp.warm} {t.scenarioHelp.cold} {t.scenarioHelp.cached}
+        {t.scenarioHelp.warm} {t.scenarioHelp.cold} {t.scenarioHelp.cached} {t.logScale}
       </p>
     </div>
   );
@@ -383,7 +331,7 @@ function Proofs({ bench, lang, t }: { bench: Bench; lang: Lang; t: ViewsCopy }) 
         </table>
       </div>
       <p className="links-line">
-        <a href={`${lang === 'en' ? '' : '/pt-br'}${docsRoute}/learn/benchmark-methodology`}>{t.proofs.method}</a> · <a href={`${repoUrl}/blob/main/docs/benchmarks/history.jsonl`}>{t.proofs.history}</a>
+        <a href={`${lang === 'en' ? '' : '/pt-br'}${docsRoute}/learn/benchmark-methodology`}>{t.proofs.method}</a> · <a href={reportPath}>{t.proofs.report}</a> · <a href={`${repoUrl}/blob/main/docs/benchmarks/history.jsonl`}>{t.proofs.history}</a>
       </p>
     </div>
   );
@@ -484,9 +432,14 @@ export function BenchViews({ bench, lang, t }: { bench: Bench; lang: Lang; t: Vi
   const [view, setView] = useState<View>('overview');
   return (
     <div className="bench-views">
-      <RankedChart bench={bench} lang={lang} />
-      <PillTabs label={t.views.overview} value={view} options={views} names={t.views} onChange={setView} tabs />
-      <div role="tabpanel" aria-label={t.views[view]} key={view} className="views-panel">
+      <div className="views-tabs" role="tablist" aria-label={t.views.overview}>
+        {views.map((v) => (
+          <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)}>
+            {t.views[v]}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" aria-label={t.views[view]}>
         {view === 'overview' ? <Overview bench={bench} lang={lang} t={t} /> : null}
         {view === 'results' ? <Results bench={bench} lang={lang} t={t} /> : null}
         {view === 'evolution' ? <Evolution bench={bench} lang={lang} t={t} /> : null}

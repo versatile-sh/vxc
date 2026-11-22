@@ -1,40 +1,23 @@
 ---
-title: "Análise de vários arquivos"
-description: "O que uma regra do vxlint sabe além do seu arquivo hoje, o que ela não pode saber e por quê."
+title: "Análise de múltiplos arquivos"
+description: "O que uma regra pode saber além do próprio arquivo hoje, e o que depende da camada tipada."
 status: available
 ---
 
-{/* i18n-meta:1d69cb6c2519 */}
+{/* i18n-meta:800a9ddcbc0f */}
 
-{/* i18n-section:3ec0b236eaa2 */}
+{/* i18n-section:8c2877554366 */}
 
-Toda regra do vxlint lê um arquivo com parse feito. Nenhuma regra vê declarações, tipos ou o grafo de imports de outro arquivo. Por isso uma execução não precisa de carga de pacotes nem de cache de build, e esse é também o limite do que o vxlint verifica.
+Uma regra da Camada S lê um arquivo. Ela também recebe o caminho do arquivo, o caminho de importação do pacote, a pasta relativa ao módulo e o caminho do módulo lido de `go.mod`, para que regras como `layout` avaliem onde um arquivo fica e o que ele importa sem abrir outro arquivo.
 
-{/* i18n-section:8086b351970e */}
+{/* i18n-section:8468cb6d4f17 */}
 
-## O que uma regra sabe além do seu arquivo
+## Achados com escopo de pacote
 
-| Entrada | Permite que uma regra |
-|---|---|
-| O caminho do arquivo relativo à raiz do módulo | Permita uma chamada em `app/` ou `cmd/` (`clock-seam`, `env-root`, `forbid-call`) |
-| O caminho de import do pacote | Reconheça um kit de teste ou um pacote de relógio pelo nome |
-| O caminho do módulo, lido de `go.mod` | Distinga um import dentro do módulo de um fora dele (`layout`) |
-| Se o arquivo é de teste ou gerado | O pule ou o inclua |
+Um achado verdadeiro para o pacote inteiro, e não para um arquivo, é reportado a partir do `port.PackageRule` opcional. O engine mantém cada achado distinto uma vez por diretório e nome de pacote, no caminho de arquivo lexicograficamente menor, para que a saída não o repita para cada arquivo. `layout` reporta seu achado de pasta dessa forma.
 
-Com isso, o `layout` verifica a direção dos imports entre as pastas de nível superior do módulo sem abrir o pacote importado.
+{/* i18n-section:0946ecfac79f */}
 
-{/* i18n-section:82071b8b028e */}
+## O que espera pelo Tier T
 
-## Achados em nível de pacote
-
-Um achado válido para um pacote inteiro, como um nome de pasta proibido, é reportado uma vez por pacote, no arquivo de menor caminho, não uma vez por arquivo. O `layout` reporta seu achado de pasta assim.
-
-{/* i18n-section:2963cc6e6937 */}
-
-## O que ela não consegue verificar
-
-- Qualquer coisa que precise de tipos: um erro não verificado, um uso incorreto de um conjunto de métodos, uma chamada por interface.
-- Qualquer coisa que precise de outro arquivo: um export não usado, um ciclo de imports, uma declaração duplicada.
-- Um nome qualificado resolvido por tipo: o `forbid-call` resolve `fmt.Println` pelos imports do arquivo, então um valor de um tipo que tem um método `Println` não é casado.
-
-Use golangci-lint, `go vet` ou staticcheck para isso, depois do vxlint. Uma camada tipada sobre pacotes mantidos em memória está planejada e não tem data de lançamento.
+Uma regra que precisa de declarações de outro arquivo, de um tipo ou de um escopo que atravessa arquivos não é Tier S. Ela espera pela camada tipada, que vai checar pacotes contra dependências mantidas em memória. Veja [Arquitetura](/docs/learn/architecture).

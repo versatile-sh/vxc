@@ -25,7 +25,7 @@ export type ViewsCopy = {
   noCache: string;
   killed: string;
   logScale: string;
-  cards: { faster: string; fasterCold: string; memory: string; ci: string; runs: string; vs: string; title: Record<'warm' | 'cold' | 'rss', string>; headline: Record<'warm' | 'cold' | 'rss', (x: string) => string>; caption: Record<'warm' | 'cold' | 'rss', string>; details: string; all: string };
+  cards: { faster: string; fasterCold: string; memory: string; ci: string; runs: string; vs: string };
   evolution: { lead: string; session: string; date: string; time: string };
   proofs: { parityLead: string; rule: string; reference: string; ours: string; theirs: string; identical: string; ciLead: string; session: string; runs: string; ratio: string; ci: string; method: string; history: string; report: string };
   hood: { lead: string; tactic: string; status: string; before: string; after: string };
@@ -52,32 +52,22 @@ const en: ViewsCopy = {
   setup: 'Rules and setup',
   vsBest: 'vs best',
   cores: 'Cores',
-  chart: 'Warm, to scale',
+  chart: 'Warm, log scale',
   findings: 'findings in both',
   same: 'Same work, same findings',
   other: 'Different rule sets: context, never a ratio',
   parser: 'Parser only, no rule',
   titles: {
     'golangci-equal-2026-11-22': 'no-init, forbid-call, deny-import vs golangci-lint 2.15.0 (gochecknoinits, forbidigo, depguard)',
+    'verify-2026-11-22': 'Five go-lint rules (doc-comment, adr-ref, clock-seam, env-root, layout) vs vlint',
+    'v0.1.0': 'doc-comment vs vlint -doccomment (vxlint 0.1.0)',
   },
   notMeasured: 'not measured',
   noCache: 'no cache',
   killed: 'stopped at the memory cap',
   logScale: 'Bars use a logarithmic scale: each step is ten times the one before.',
-  cards: {
-    faster: 'faster, warm',
-    fasterCold: 'faster, empty cache',
-    memory: 'less peak RAM',
-    ci: '95% CI',
-    runs: 'runs',
-    vs: 'vs',
-    title: { warm: 'Warm', cold: 'Cold (empty cache)', rss: 'Peak memory' },
-    headline: { warm: (x) => `up to ${x} faster`, cold: (x) => `up to ${x} faster`, rss: (x) => `up to ${x} less memory` },
-    caption: { warm: 'same findings · 95% CI · 20 runs', cold: 'fresh clone, empty caches', rss: 'peak resident memory' },
-    details: 'Details',
-    all: 'All vxlint benchmarks →',
-  },
-  evolution: { lead: 'vxlint wall time with five syntax rules (doc-comment, adr-ref, clock-seam, env-root, layout), warm, four cores, across recorded sessions. Lower is better.', session: 'Session', date: 'Date', time: 'Wall time' },
+  cards: { faster: 'faster, warm', fasterCold: 'faster, empty cache', memory: 'less peak RAM', ci: '95% CI', runs: 'runs', vs: 'vs' },
+  evolution: { lead: 'vxlint wall time with the five go-lint rules, warm, four cores, across recorded sessions. Lower is better.', session: 'Session', date: 'Date', time: 'Wall time' },
   proofs: {
     parityLead: 'Before any timing, both tools ran the same rule on the same corpus and their findings were compared one by one.',
     rule: 'Rule',
@@ -133,32 +123,22 @@ const ptBr: ViewsCopy = {
   setup: 'Regras e configuração',
   vsBest: 'vs melhor',
   cores: 'Núcleos',
-  chart: 'Quente, em escala',
+  chart: 'Quente, escala log',
   findings: 'achados nos dois',
   same: 'Mesmo trabalho, mesmos achados',
   other: 'Conjuntos de regras diferentes: contexto, nunca uma razão',
   parser: 'Só o parser, sem regra',
   titles: {
     'golangci-equal-2026-11-22': 'no-init, forbid-call, deny-import vs golangci-lint 2.15.0 (gochecknoinits, forbidigo, depguard)',
+    'verify-2026-11-22': 'Cinco regras do go-lint (doc-comment, adr-ref, clock-seam, env-root, layout) vs vlint',
+    'v0.1.0': 'doc-comment vs vlint -doccomment (vxlint 0.1.0)',
   },
   notMeasured: 'não medido',
   noCache: 'sem cache',
   killed: 'parou no limite de memória',
   logScale: 'As barras usam escala logarítmica: cada passo é dez vezes o anterior.',
-  cards: {
-    faster: 'mais rápido, quente',
-    fasterCold: 'mais rápido, cache vazio',
-    memory: 'menos pico de RAM',
-    ci: 'IC 95%',
-    runs: 'execuções',
-    vs: 'vs',
-    title: { warm: 'Quente', cold: 'Frio (cache vazio)', rss: 'Pico de memória' },
-    headline: { warm: (x) => `até ${x} mais rápido`, cold: (x) => `até ${x} mais rápido`, rss: (x) => `até ${x} menos memória` },
-    caption: { warm: 'mesmos achados · IC 95% · 20 execuções', cold: 'clone novo, caches vazios', rss: 'pico de memória residente' },
-    details: 'Detalhes',
-    all: 'Todos os benchmarks do vxlint →',
-  },
-  evolution: { lead: 'Tempo de parede do vxlint com cinco regras de sintaxe (doc-comment, adr-ref, clock-seam, env-root, layout), quente, quatro núcleos, nas sessões registradas. Menor é melhor.', session: 'Sessão', date: 'Data', time: 'Tempo de parede' },
+  cards: { faster: 'mais rápido, quente', fasterCold: 'mais rápido, cache vazio', memory: 'menos pico de RAM', ci: 'IC 95%', runs: 'execuções', vs: 'vs' },
+  evolution: { lead: 'Tempo de parede do vxlint com as cinco regras do go-lint, quente, quatro núcleos, nas sessões registradas. Menor é melhor.', session: 'Sessão', date: 'Data', time: 'Tempo de parede' },
   proofs: {
     parityLead: 'Antes de qualquer medição, as duas ferramentas rodaram a mesma regra no mesmo corpus e os achados foram comparados um a um.',
     rule: 'Regra',

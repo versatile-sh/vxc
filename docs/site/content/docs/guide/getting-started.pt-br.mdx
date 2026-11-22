@@ -5,19 +5,19 @@ description: "Instale o vxlint com go install e execute-o em um módulo."
 
 {/* i18n-meta:9f84520959f3 */}
 
-{/* i18n-section:28ff770c0eae */}
+{/* i18n-section:5a090c8f3646 */}
 
-## Instalar
+## Instalação
 
-Requer Go 1.27.3 ou superior.
+Requer Go 1.27 ou posterior.
 
 ```sh
 go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest
 ```
 
-O binário vai para `$(go env GOBIN)`, ou para `$(go env GOPATH)/bin` quando `GOBIN` não está definido. Coloque essa pasta no `PATH`. Para fixar uma versão, use o número dela no lugar de `latest`, como `@v0.2.0`.
+O binário vai para `$(go env GOBIN)`, ou para `$(go env GOPATH)/bin` quando `GOBIN` não está definido. Coloque essa pasta no seu `PATH`.
 
-{/* i18n-section:579682ff6635 */}
+{/* i18n-section:3a963f3e59df */}
 
 ## Executar
 
@@ -26,19 +26,11 @@ cd your-module
 vxlint
 ```
 
-O vxlint analisa a pasta atual e todos os pacotes abaixo dela, como `go list ./...` os enxergaria, sob as restrições de build da sua plataforma. Cada achado é uma linha na saída padrão, e os totais vão para a saída de erro. Em um módulo de exemplo:
+O vxlint analisa o módulo que contém a pasta atual: os arquivos que `go list ./...` enxergaria, sob as restrições de build da sua plataforma. Cada achado ocupa uma linha, e os totais vão para a saída de erro. No cobra:
 
 ```text
-$ vxlint
-internal/quiet/quiet.go:27:2: use of `fmt.Println` forbidden because "write through an injected writer or logger"
-internal/quiet/quiet.go:35:11: time.Now: read time through the injected clock port
-internal/store/store.go:17:1: don't use `init` function
-internal/store/store.go:18:2: use of `fmt.Println` forbidden because "write through an injected writer or logger"
-internal/store/store.go:23:37: time.Now: read time through the injected clock port
-internal/store/store.go:28:12: os.Getenv: read configuration once in the composition root
-internal/store/store.go:31:6: exported Save has no doc comment
-internal/store/store.go:32:6: use of `context.Background` forbidden because "inherit the caller context"
-files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0
+args.go:22:6: exported PositionalArgs has no doc comment
+files=36 excluded=1 bytes=511547 findings=576 errors=0 warnings=0
 ```
 
 {/* i18n-section:755903004431 */}

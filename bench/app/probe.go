@@ -37,9 +37,7 @@ func probeCmd(ctx context.Context, args []string, out io.Writer) error {
 	depFacts := fs.Bool("dep-facts", true, "analyze: run fact analyzers on dependencies")
 	which := fs.String("analyzers", "errcheck,printf", "analyzers of the analyze probe")
 	gcPercent := fs.Int("gcpercent", 400, "GC target percent for the lint probe, the value vxlint sets")
-	cacheDir := fs.String("cache", "", "load: directory of the kit/load cache of GOROOT and module cache packages; empty for none")
 	tokenizer := fs.String("engine", string(probe.ScanCustom), "tokenizer for the scan probe: custom or std")
-	parseEngine := fs.String("parser", string(probe.ParseVxc), "parser for the parser probe: vxc, vxc-goast, shallow or goparser")
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
 	}
@@ -96,20 +94,6 @@ func probeCmd(ctx context.Context, args []string, out io.Writer) error {
 			return err
 		}
 		fmt.Fprintf(out, "scan engine=%s files=%d bytes=%d tokens=%d elapsed=%v workers=%d mb_s=%.1f tokens_s=%.0f ns_token=%.2f mallocs=%d gc_cpu_s=%.4f busy_cpu_s=%.4f gc_share=%.4f alloc_bytes=%d gc_cycles=%d\n", r.Engine, r.Files, r.Bytes, r.Tokens, r.Elapsed, *workers, r.MBPerSec(), r.TokensPerSec(), r.NsPerToken(), r.Mallocs, r.GC.GCCPUSeconds, r.GC.BusyCPUSeconds, r.GC.Share(), r.GC.AllocBytes, r.GC.Cycles)
-	case "parser":
-		files, err := probe.GoFiles(dir)
-		if err != nil {
-			return err
-		}
-		srcs, _, err := probe.ReadSources(files)
-		if err != nil {
-			return err
-		}
-		r, err := probe.Parse(time.Now, srcs, probe.ParseEngine(*parseEngine), *workers)
-		if err != nil {
-			return err
-		}
-		fmt.Fprintf(out, "parser engine=%s files=%d bytes=%d failed=%d elapsed=%v workers=%d mb_s=%.1f mallocs=%d allocs_per_file=%.1f alloc_bytes=%d gc_cpu_s=%.4f busy_cpu_s=%.4f gc_share=%.4f gc_cycles=%d peak_rss_mib=%d\n", r.Engine, r.Files, r.Bytes, r.Errors, r.Elapsed, *workers, r.MBPerSec(), r.Mallocs, r.AllocsPerFile(), r.GC.AllocBytes, r.GC.GCCPUSeconds, r.GC.BusyCPUSeconds, r.GC.Share(), r.GC.Cycles, r.PeakRSSKiB/1024)
 	case "daemon":
 		r, err := probe.Daemon(time.Now, dir, *pattern, *limit)
 		if err != nil {
@@ -122,12 +106,6 @@ func probeCmd(ctx context.Context, args []string, out io.Writer) error {
 			return err
 		}
 		fmt.Fprintf(out, "golist packages=%d roots=%d bytes=%d elapsed=%v test=%v loader_fields=%v\n", len(l.Packages), l.Roots, l.Bytes, l.Elapsed, *test, *loaderOnly)
-	case "load":
-		l, err := probe.KitLoad(ctx, time.Now, dir, *pattern, probe.KitLoadOptions{Test: *test, Workers: *workers, CacheDir: *cacheDir})
-		if err != nil {
-			return err
-		}
-		fmt.Fprintf(out, "load packages=%d roots=%d errors=%d env=%v elapsed=%v test=%v workers=%d cache=%v\n", l.Packages, l.Roots, l.Errors, l.Env, l.Elapsed, *test, *workers, *cacheDir != "")
 	case "typed":
 		t, err := probe.TypeCheck(ctx, time.Now, dir, *pattern, typedOpts)
 		if err != nil {

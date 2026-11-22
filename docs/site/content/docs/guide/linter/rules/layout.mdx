@@ -4,43 +4,40 @@ description: "Reports folders outside the port/core/service/app layout and impor
 source: "lint/rules/layout"
 ---
 
-| Property | Value |
-|---|---|
-| Category | [`restriction`](/docs/guide/linter/configuration#categories) |
-| Default level | `error` |
-| In `vxc:recommended` | `off` |
-| Options | `forbidden-folders` |
-| Automatic fix | None |
+`layout` · package `lint/rules/layout` · category `restriction` · on at `error` by default
 
-## What it does
+Category `restriction`: it bans folder names and import directions the project chose not to use. [Categories](/docs/guide/linter/configuration#categories).
 
-Reports folders outside the port/core/service/app layout and imports that point against the layers.
+## What it reports
 
-## Why
+Reports folders outside the port/core/service/app layout and imports that point against the layers. The folder finding is package-scoped: the engine keeps it once per package.
 
-The rule enforces one module layout, so that a folder name says what a package may depend on:
+It is the layout rule of go-lint (MIT, see NOTICE) as a per-file syntax rule: the allowed folder names and the direction of imports between layers.
 
-| Folder | Holds | May import (inside the module) |
+## Configure
+
+```yaml
+rules:
+  layout: warn
+```
+
+| Rule | Option | Default |
 |---|---|---|
-| `port/` | Interfaces and contracts | `port/`, `schema/`, `api/` |
-| `core/` | Domain logic | `core/`, `port/`, `schema/` |
-| `schema/` | Data shapes | `schema/` |
-| `api/` | Wire types | `api/`, `schema/` |
-| `service/`, adapter folders | Implementations of the ports | Anything except `app/` and `cmd/` |
-| `app/` | The composition root | Anything except `cmd/` |
-| `cmd/` | Entry points | Anything |
+| `layout` | `forbidden-folders`: folder names outside the layout. The import directions between layers are fixed | `domain, ports, application, adapters, adapter, bootstrap, infrastructure, infra, usecase, usecases, pkg, util, utils, common, helpers, shared, lib` |
 
-Nothing imports `cmd/`, and only `cmd/` and `main` packages import `app/`. Test files are exempt from the import directions, not from the folder names. Imports from outside the module are not checked.
+## Silence one finding
 
-Names such as `utils`, `common`, `pkg` or `domain` say what kind of code a folder holds, not what it is for, so the rule reports them at the module root and under `internal/`. It also reports a layer folder under `internal/`, such as `internal/core`. The folder finding is reported once per package, on its first file.
+```go
+//nolint:layout // the reason
+```
 
-## Examples
+On the line of the finding, or on its own line above the declaration or statement. Every placement: [Inline ignore comments](/docs/guide/linter/ignore-comments).
 
-From the rule's test fixtures. The test fails if the rule's findings differ from these.
+## Example
 
-### Incorrect
+From the rule's test fixtures, `lint/rules/layout/testdata/m/core/core.go`:
 
-```go title="m/core/core.go"
+```go
 package core
 
 import (
@@ -57,74 +54,7 @@ const Name = "core"
 var _, _, _ = rule.OK, fixture.X, store.New
 ```
 
-| Line | Finding (pattern) |
+| Line | Reported (message pattern) |
 |---|---|
 | 5 | `core imports internal/fixture: core/ may import only core/, port/, schema/` |
 | 7 | `core imports store: core/ may import only core/, port/, schema/` |
-
-```go title="m/utils/utils.go"
-package utils
-
-const Z = 1
-```
-
-| Line | Finding (pattern) |
-|---|---|
-| 1 | `folder utils/ is outside the layout` |
-
-### Correct
-
-```go title="m/core/core_test.go"
-package core
-
-import (
-	"testing"
-
-	"example.com/m/internal/fixture"
-	"example.com/m/store"
-)
-
-func TestCore(t *testing.T) { _, _ = fixture.X, store.New }
-```
-
-## Options
-
-| Option | What it does | Default |
-|---|---|---|
-| `forbidden-folders` | Folder names outside the layout. The import directions between layers are fixed | `domain, ports, application, adapters, adapter, bootstrap, infrastructure, infra, usecase, usecases, pkg, util, utils, common, helpers, shared, lib` |
-
-`forbidden-folders` replaces the list of banned folder names. The import directions are fixed.
-
-```yaml
-options:
-  layout:
-    forbidden-folders: [utils, common, helpers, pkg]
-```
-
-## How to use
-
-In `.vxlint.yml`:
-
-```yaml
-rules:
-  layout: error
-```
-
-For one run, only this rule:
-
-```sh
-vxlint -rules layout .
-```
-
-## Silence one finding
-
-```go
-//nolint:layout // the reason
-```
-
-On the line of the finding, or on its own line above the declaration or statement. Every placement: [Inline ignore comments](/docs/guide/linter/ignore-comments).
-
-## References
-
-- Source: [`lint/rules/layout/layout.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/layout/layout.go)
-- Rationale and examples: [`docs/rules/layout.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/layout.md)

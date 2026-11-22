@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-hero-dark.svg">
-    <img src="docs/assets/banner-hero-light.svg" alt="vxc: High-performance Go tools: lint, format and test in milliseconds. vxlint lints, vxfmt formats and vxtest runs only the affected tests today." width="100%">
+    <img src="docs/assets/banner-hero-light.svg" alt="vxc: High-performance Go tools: lint, format and test in milliseconds. vxlint lints today; vxfmt and vxtest are planned." width="100%">
   </picture>
 </p>
 
@@ -40,21 +40,18 @@ vxc is a suite of Go tools, each its own binary:
 |---|---|---|
 | `vxlint` | Linter | Available |
 | `vxbench` | Benchmark and probes for developers of the suite | Developer tool |
-| `vxfmt` | Formatter: gofmt, gofumpt, goimports and gci in one pass, byte-identical to each ([docs/vxfmt.md](docs/vxfmt.md)) | Available |
-| `vxtest` | Runs only the tests your change affects | Available on `main`, not yet released |
+| `vxfmt` | Formatter | Planned, not built |
+| `vxtest` | Runs only the tests your change affects | In research, not built |
 
-`vxlint` runs syntax rules per file without loading packages; a typed tier is planned. `vxtest` runs `go test` on the packages a change can affect. What ships today:
+`vxlint` runs syntax rules per file without loading packages; a typed tier is planned. What ships today:
 
 | Command | Does |
 |---|---|
 | `vxlint` | Runs the syntax rules over a module, in parallel, and prints findings sorted by position |
-| `vxfmt` | Formats Go files with gofmt (`-s`, `-r`), gofumpt, goimports and gci in one pass, with a cache; `-l`, `-w`, `-d`, `-check`, standard input; `vxfmt migrate` reads golangci-lint formatter settings |
-| `vxtest` | Runs `go test` on only the packages the change since a base can affect, with the reason for each |
-| `vxbench probe` | Measures the parts of a typed lint run: package listing (with `go list` or with `kit/load`, vxc's own loader), type checking, parsing, and in-memory rechecks |
+| `vxbench probe` | Measures the parts of a typed lint run: package listing, type checking, parsing, and in-memory rechecks |
 | `vxbench run` | Runs a benchmark suite file and reports wall time, CPU time and peak memory of every command |
 | `vxbench compare` | Interleaves two commands and reports medians, the B/A ratio with a bootstrap interval and a Mann-Whitney p-value |
 | `vxbench mutate` | Injects known violations into a copy of a module and reports each tool's recall with a Wilson interval and McNemar's test |
-| `vxbench conform` | Runs every conformance scenario on each vxc tool and on the tools it replaces, and fails on any difference its `DIVERGENCES.md` does not list |
 
 It ships the five syntax rules of [go-lint](https://github.com/versatile-sh/go-lint): `doc-comment` (a doc comment of at most two lines on exported symbols, no other comment), `adr-ref`, `clock-seam`, `env-root` and `layout`. Each is checked against `vlint -<rule>` by the parity test. Three more are the syntax-only linters of the shared golangci config, checked against `golangci-lint` by the same test: `no-init` (gochecknoinits), `forbid-call` (forbidigo) and `deny-import` (depguard). It does not replace golangci-lint: typed rules, a fixer and editor integration are not in this release.
 
@@ -62,7 +59,6 @@ It ships the five syntax rules of [go-lint](https://github.com/versatile-sh/go-l
 |---|---|---|
 | **A team running go-lint** | The doc-comment check in milliseconds, before every commit | [Quick start](#quick-start) |
 | **Someone measuring linters** | A reproducible suite runner and the probes | [Usage](#usage) |
-| **A team waiting on `go test ./...`** | The tests of the changed packages and of everything that imports them | [How it works](#how-it-works) |
 
 <a id="how-it-works"></a>
 
@@ -82,36 +78,6 @@ It ships the five syntax rules of [go-lint](https://github.com/versatile-sh/go-l
 4. Findings are sorted by file, line and column, so the output is the same on every run.
 
 Details: [ARCHITECTURE.md](ARCHITECTURE.md).
-
-**vxtest** runs `go test` on the packages a change can affect, and on no other. It lists the files changed since the merge base of `--base` (default `origin/main`) and `HEAD`, or since `--since <rev>`, including staged, unstaged and untracked files, loads the package graph with `kit/load` (no `go list`), and selects every package that owns a changed file plus every package whose test binary imports one of those, through its own imports, its tests' imports or its external `_test` package. When unsure it selects more:
-
-| Changed file | Selects |
-|---|---|
-| A `.go` file of a package, also one excluded by build constraints or deleted | That package and its dependents (`go`, `build-constraint`) |
-| A `_test.go` file | That package only (`test`) |
-| An embedded file, a file under `testdata/` or `_dir/`, any other file in a package directory | The owning package and its dependents (`embed`, `testdata`, `data`) |
-| A C, C++, assembly or header file | Its package, every cgo package, and their dependents (`cgo`) |
-| A package that a `main` package imports | Also every test package that runs a subprocess: one that imports `os/exec` in its tests or through a helper outside every `main` (`exec`), because a test that builds and runs a binary does not import it |
-| `go.mod`, `go.sum`, `go.work`, `go.work.sum`, `vendor/` | Every package (`module`) |
-| A `.go` file in a directory with no package (a deleted or new package) | Every package (`orphan-go`) |
-| A file outside every package: CI, config, docs | Every package by default; `--outside none` selects nothing, `--ignore 'docs/**'` drops a path (`outside`) |
-| No git, an unknown `--since`, no merge base (a shallow clone), a module that fails to load | Every package, with a warning |
-
-```sh
-go install github.com/versatile-sh/vxc/test/cmd/vxtest@latest   # after the first release that ships it; until then go build ./test/cmd/vxtest in this repository
-vxtest                                     # go test on the selection against origin/main
-vxtest --dry-run --explain                 # the selection and the reason for each package, nothing run
-vxtest --dry-run --format json             # the same as JSON, every changed file with its class
-vxtest --since HEAD~1 -- -race -count=1    # flags after -- go to go test unchanged
-gotestsum --raw-command -- vxtest -- -json  # -json passes through, so gotestsum and tparse keep working
-vxtest --all ./...                         # no selection
-```
-
-The selection summary goes to standard error, so standard output stays what `go test` prints. The exit status is `go test`'s, 0 when nothing is selected, and 2 for a bad flag. `-tags` after `--` also applies to the package graph.
-
-**Keep a full run.** Selection reads code and files, not the environment: a test that depends on an environment variable, the network, the clock, a file outside its package tree that it reads through `../`, or another GOOS or tag set can fail without any change vxtest sees. Every company that selects tests in production also runs the whole suite on a schedule or after merge; do the same, for example `vxtest --all` nightly or on `main`.
-
-Proof (`mise run replay`): on etcd and prometheus, every package that failed in a full `go test` run after a fault was injected into one library file was selected (10 faults, up to 59 failing packages), and a change to the etcd server binary selects the e2e tests that run it. The replay of 13 recorded commits passes too, but each of those full runs had one failing package, the same on every commit of its repository, so it shows little.
 
 <a id="results"></a>
 
@@ -167,7 +133,6 @@ vxlint migrate -write .                    # write .vxlint.yml from a golangci-l
 vxlint -workers 4 -schedule batch .        # fix the core budget and the schedule
 vxbench probe phases .                     # where a typed linter spends its time on this module
 vxbench probe daemon -limit 100 .          # recheck latency with packages kept in memory
-vxbench probe load -cache ~/.cache/vxc-load .  # list packages as go list -deps -test does, with kit/load, no go command
 vxbench run -out out/ bench/suites/go/suite.json  # a reproducible benchmark run
 vxbench compare -runs 20 -ok-exit 0,1,3 -dir corpus -a "vxlint -count ." -b "vlint -doccomment ./..."  # A against B with a confidence interval
 vxbench compare -runs 20 -reset-a "golangci-lint cache clean" -findings 3 -history docs/benchmarks/history.jsonl -a "golangci-lint run ./..." -b "vxlint ."  # a cache reset before every run of A, the shared finding count in the history rows
@@ -228,9 +193,8 @@ A suite file for `vxbench run` names a directory, an environment, a CPU list, a 
 
 ```sh
 mise install && lefthook install
-mise run check                                   # lint, race tests, fuzz, conformance, Rust probe, README lint, docs site, Semgrep
-mise run conform                                 # every tool against its peers: at least 100 equal scenarios each
-go test -race ./kit/... ./lint/... ./bench/... ./test/...  # the tests alone, from the workspace root
+mise run check                                   # lint, race tests, fuzz, Rust probe, README lint, docs site, Semgrep
+go test -race ./kit/... ./lint/... ./bench/...    # the tests alone, from the workspace root
 VX_PARITY_DIR=/path/to/module mise run parity   # same findings as vlint on a real module
 ```
 

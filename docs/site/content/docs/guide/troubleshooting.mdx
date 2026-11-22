@@ -15,10 +15,6 @@ A failure, whatever the findings. Standard error names the cause, with the file 
 | every file excluded by build constraints | Set `-tags` or `GOOS`/`GOARCH` to the platform the files are for |
 | `-config` and `-no-config` | Give one or the other |
 
-## Exit status 1 with `errors=0`
-
-`errors=` in the totals line counts files that failed to load or parse. Findings at `error` level are counted in `findings=`, and any of them makes the exit status 1. See [Exit codes](/docs/guide/linter/exit-codes#the-totals-line).
-
 ## A syntax error was not reported
 
 Without `-full-parse`, vxlint skips function bodies no rule reads, so a syntax error inside one is not reported. Use `-full-parse` in CI: [CI](/docs/guide/linter/ci).

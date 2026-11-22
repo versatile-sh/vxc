@@ -1,7 +1,0 @@
-package breaking
-
-import "fmt"
-
-func Broken( {
-	fmt.Println("x")
-}

@@ -66,24 +66,24 @@ exclude:
   - "*.pb.go"
 ```
 
-{/* i18n-section:90641336b088 */}
+{/* i18n-section:2d6952d8168a */}
 
 ## Chaves
 
 | Chave | Significado |
 |---|---|
-| `extends` | Lista de arquivos de configuração, relativos ao arquivo que os cita, e presets embutidos como `vxc:recommended`; veja Extends |
-| `categories` | Categoria para `off`, `warn` ou `error`: o nível de toda regra nela; veja Categorias |
-| `rules` | Id da regra para `off`, `warn` ou `error`. Uma regra não listada recebe o nível da sua categoria; senão fica ativa em `error`, exceto `nolint-unused`, que fica desligada |
-| `options` | Opções de uma regra, sob o id da regra; veja abaixo. Uma lista informada substitui a lista padrão, não a estende |
-| `overrides` | Lista de `{files, rules, options}`. Os níveis e as opções de todo override cujos globs casam com o arquivo se aplicam em ordem, e o último vence; veja Overrides |
+| `extends` | Uma lista de arquivos de configuração, relativos ao arquivo que os cita, e presets embutidos como `vxc:recommended`; veja Extends |
+| `categories` | Categoria para `off`, `warn` ou `error`: o nível de cada regra dela; veja Categorias |
+| `rules` | Id da regra para `off`, `warn` ou `error`. Uma regra que não está listada assume o nível da sua categoria, ou então fica ligada em `error`, exceto `nolint-unused`, que fica desligada |
+| `options` | Opções de uma regra, sob o id da regra; veja abaixo. Uma lista que você informa substitui a lista padrão, não a estende |
+| `overrides` | Uma lista de `{files, rules, options}`. Os níveis e as opções de cada override cujos globs casam com o arquivo se aplicam em ordem, e o último vence; veja Overrides |
 | `settings` | Configurações compartilhadas que as regras leem; veja Settings |
-| `exclude` | Globs de arquivos que não são analisados de forma alguma |
-| `full-parse` | `true` analisa cada arquivo por completo com `go/parser`, como `-full-parse` faz; o padrão pula corpos de função que nenhuma regra lê, o que é mais rápido, mas não reporta erro de sintaxe dentro de um corpo assim |
+| `exclude` | Globs de arquivos que não passam pelo lint de forma alguma |
+| `full-parse` | `true` faz o parse completo de cada arquivo com `go/parser`, como faz `-full-parse`; o padrão pula os corpos de função que nenhuma regra lê, o que é mais rápido, mas não reporta erro de sintaxe dentro desse corpo |
 
-Chaves desconhecidas, ids de regra desconhecidos, categorias desconhecidas, settings desconhecidos, uma entrada de `extends` ausente ou em loop, um nível diferente de `off`, `warn` ou `error`, um glob inválido, uma expressão regular inválida e um override sem `files` são erros. Cada um é impresso como `path:line: message`, e a execução sai com 2. `path` é o valor de `-config` como informado, ou o caminho absoluto do arquivo que a busca encontrou.
+Chaves desconhecidas, ids de regra desconhecidos, categorias desconhecidas, configurações desconhecidas, uma entrada de `extends` que não existe ou entra em ciclo, um nível diferente de `off`, `warn` ou `error`, um glob inválido, uma expressão regular inválida e um override sem `files` são erros. Cada um é impresso como `path:line: message`, e a execução termina com código de saída 2.
 
-Uma regra `off` no nível superior ainda roda nos arquivos em que um override a liga. Um achado `warn` é impresso com `warning:` após a posição e não faz a execução falhar.
+Uma regra que está `off` no nível superior ainda roda nos arquivos em que um override a liga. Um achado `warn` é impresso com `warning:` depois da posição e não faz a execução falhar.
 
 {/* i18n-section:25d62ac01d21 */}
 

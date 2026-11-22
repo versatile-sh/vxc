@@ -1,190 +1,70 @@
 ---
 title: "Início rápido"
-description: "Instale o vxlint, execute-o, escolha regras e níveis e ligue-o aos commits e à CI."
+description: "Execute o vxlint, escolha as regras e os seus níveis e conecte-o a um hook de commit."
 status: available
 ---
 
-{/* i18n-meta:1c594a32323b */}
+{/* i18n-meta:7d5403c292f5 */}
 
-{/* i18n-section:6c0aa04ea39e */}
-
-Os comandos que você usará todo dia, com a saída real. Os exemplos rodam em um módulo pequeno, `example.com/shop`, com dois pacotes que quebram regras de propósito.
-
-{/* i18n-section:863b914914fa */}
-
-## Instalar
-
-Exige Go 1.27.3 ou superior.
-
-```sh
-go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.2.0
-```
-
-O binário vai para `$(go env GOBIN)`, ou para `$(go env GOPATH)/bin` quando `GOBIN` não está definido. `@latest` instala a release mais recente.
-
-{/* i18n-section:75788bbab1bf */}
-
-## Uso
-
-```text
-vxlint [flags] [dir]
-```
-
-`dir` assume a pasta atual por padrão. Todas as flags: [Referência da CLI](/docs/guide/linter/cli).
-
-{/* i18n-section:2f25d9823b96 */}
+{/* i18n-section:e9648f2cfbdf */}
 
 ## Executar todas as regras
 
-```text
-$ vxlint
-internal/quiet/quiet.go:27:2: use of `fmt.Println` forbidden because "write through an injected writer or logger"
-internal/quiet/quiet.go:35:11: time.Now: read time through the injected clock port
-internal/store/store.go:17:1: don't use `init` function
-internal/store/store.go:18:2: use of `fmt.Println` forbidden because "write through an injected writer or logger"
-internal/store/store.go:23:37: time.Now: read time through the injected clock port
-internal/store/store.go:28:12: os.Getenv: read configuration once in the composition root
-internal/store/store.go:31:6: exported Save has no doc comment
-internal/store/store.go:32:6: use of `context.Background` forbidden because "inherit the caller context"
-files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0
-$ echo $?
-1
+```sh
+vxlint
 ```
 
-Sem `.vxlint.yml`, toda regra roda em `error`, exceto `nolint-unused`. Os achados vão para a saída padrão, ordenados por arquivo, linha e coluna; a linha de totais vai para a saída de erro. `errors=` conta arquivos que falharam no parse, não achados. Código de saída 1 significa pelo menos um achado `error`: [Códigos de saída](/docs/guide/linter/exit-codes).
+Sem arquivo de configuração, cada regra fica ligada em `error`, com os padrões compartilhados, exceto `nolint-unused`, que fica desligada.
 
-{/* i18n-section:b89fe2df7fe6 */}
+{/* i18n-section:f34515b9f4f1 */}
 
-## Fluxos comuns
+## Executar algumas regras
 
-{/* i18n-section:f1e2c2bb43d6 */}
-
-### Executar algumas regras
-
-```text
-$ vxlint -rules doc-comment,no-init .
-internal/store/store.go:17:1: don't use `init` function
-internal/store/store.go:31:6: exported Save has no doc comment
-files=5 excluded=1 bytes=1489 findings=2 errors=0 warnings=0
+```sh
+vxlint -rules doc-comment,no-init .
 ```
 
-`-rules` executa exatamente essas regras nesta execução e vence o arquivo de configuração. Os ids das regras: [Regras](/docs/guide/linter/rules).
+`-rules` executa exatamente as regras nomeadas e tem prioridade sobre o arquivo de configuração.
 
-{/* i18n-section:2ca25fa1725c */}
+{/* i18n-section:ce4b821d655b */}
 
-### Criar um arquivo de configuração
+## Só contar
 
-Não há comando `init`. Escreva `.vxlint.yml` na raiz do módulo, ou gere-o a partir de uma configuração do golangci-lint com [`vxlint migrate -write`](/docs/guide/linter/migrate). Um ponto de partida que mantém as regras que apontam problemas prováveis e deixa as regras de política desligadas:
+```sh
+vxlint -count .
+```
+
+{/* i18n-section:d0bf9a902e0f */}
+
+## Definir níveis em um arquivo
+
+Crie `.vxlint.yml` na raiz do módulo:
 
 ```yaml
-# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
-extends: [vxc:recommended]
-
 rules:
-  no-init: error
+  doc-comment: warn
   nolint-unused: warn
-
-overrides:
-  - files: ["internal/quiet/**"]
-    rules: {clock-seam: warn}
+exclude: ["*.pb.go"]
 ```
 
-```text
-$ vxlint -config recommended.yml
-internal/quiet/quiet.go:35:11: warning: time.Now: read time through the injected clock port
-internal/quiet/quiet.go:35:17: warning: //nolint directive for env-root suppresses nothing
-internal/store/store.go:17:1: don't use `init` function
-internal/store/store.go:23:37: time.Now: read time through the injected clock port
-internal/store/store.go:28:12: os.Getenv: read configuration once in the composition root
-internal/store/store.go:31:6: warning: exported Save has no doc comment
-files=5 excluded=1 bytes=1489 findings=6 errors=0 warnings=3
-```
+Um achado `warn` é impresso com `warning:` depois da posição e não faz a execução falhar. Todas as chaves: [Configuração](/docs/guide/linter/configuration).
 
-Com o nome `.vxlint.yml`, o arquivo é encontrado sem `-config`. Um achado `warn` imprime `warning:` e não falha a execução. Todas as chaves: [Configuração](/docs/guide/linter/configuration).
+{/* i18n-section:16e1d70cadf5 */}
 
-{/* i18n-section:91c891800c37 */}
+## Antes de cada commit
 
-### Silenciar um achado
-
-```go
-return time.Now() //nolint:clock-seam // benchmarks need wall time
-```
-
-Todas as posições: [Comentários de ignore inline](/docs/guide/linter/ignore-comments).
-
-{/* i18n-section:4a4baf9ee504 */}
-
-### Pular arquivos
-
-```yaml
-exclude:
-  - "*.pb.go"
-  - internal/legacy/**
-```
-
-[Arquivos ignorados](/docs/guide/linter/ignore-files).
-
-{/* i18n-section:b05eb4fa82d7 */}
-
-### Apenas contar
-
-```text
-$ vxlint -count .
-files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0
-```
-
-{/* i18n-section:567d900003fe */}
-
-### Saída legível por máquina
-
-```sh
-vxlint -format json .
-```
-
-`json`, `sarif` e `github`, com exemplos: [Formatos de saída](/docs/guide/linter/output-formats).
-
-{/* i18n-section:a0a80482832b */}
-
-### Falhar a CI de forma confiável
-
-```sh
-vxlint -full-parse .
-```
-
-Sem `-full-parse`, o vxlint pula corpos de função que nenhuma regra lê, então um erro de sintaxe dentro de um deles passa. Na CI, sempre adicione: [CI](/docs/guide/linter/ci).
-
-{/* i18n-section:2ef4eb1c707c */}
-
-### Antes de cada commit
-
-Com [lefthook](https://github.com/evilmartians/lefthook), em `lefthook.yml`:
+O vxlint termina em milissegundos na maioria dos módulos, então cabe em um hook de pre-commit. Com o [lefthook](https://github.com/evilmartians/lefthook):
 
 ```yaml
 pre-commit:
-  jobs:
-    - name: vxlint
+  commands:
+    vxlint:
       glob: "*.go"
-      run: vxlint -full-parse
+      run: vxlint
 ```
 
-O vxlint analisa o módulo inteiro em bem menos de um segundo na maioria dos módulos, então o hook não passa os arquivos em stage. Mais hooks: [CI](/docs/guide/linter/ci#git-hooks).
+{/* i18n-section:54882443d135 */}
 
-{/* i18n-section:d799726a38ba */}
+## No CI
 
-## Não existe
-
-| Comando | Em vez disso |
-|---|---|
-| `--fix` | Corrija à mão |
-| `--init` | Escreva o arquivo, ou `vxlint migrate -write` |
-| Um comando que lista regras | [Regras](/docs/guide/linter/rules) |
-| Um comando que imprime a configuração | Leia o arquivo; a precedência está em [Configuração](/docs/guide/linter/configuration#precedence) |
-
-{/* i18n-section:8484cedd480c */}
-
-## Próximos passos
-
-- [Configuração](/docs/guide/linter/configuration)
-- [CI](/docs/guide/linter/ci) e [Configuração de editores](/docs/guide/linter/editors)
-- [Agentes de código](/docs/guide/linter/coding-agents)
-- [Migrar](/docs/guide/linter/migrate) do golangci-lint
+Adicione `-full-parse`, para que um erro de sintaxe dentro de um corpo de função seja reportado: [CI](/docs/guide/linter/ci).

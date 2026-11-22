@@ -46,7 +46,6 @@ func compareCmd(args []string, out, errOut io.Writer) error {
 	rules := fs.String("rules", "", "comma-separated rule ids both commands run, for the history rows")
 	resetA := fs.String("reset-a", "", "command run, unmeasured, before every run of A, such as a cache clean")
 	resetB := fs.String("reset-b", "", "command run, unmeasured, before every run of B")
-	mode := fs.String("mode", "warm", "mode of the history rows: warm, or cold when the resets empty a cache before every run")
 	findings := fs.Int("findings", -1, "findings both commands report, for the history rows, -1 for none")
 	var hist historyFlags
 	hist.register(fs)
@@ -116,7 +115,7 @@ func compareCmd(args []string, out, errOut io.Writer) error {
 	if hist.file == "" {
 		return nil
 	}
-	return hist.appendCompare(raw, [2][]string{argvA, argvB}, compareMeta{dir: *dir, corpus: *corpusName, rules: *rules, mode: *mode, findings: *findings, resamples: *resamples, seed: *seed})
+	return hist.appendCompare(raw, [2][]string{argvA, argvB}, *dir, *corpusName, *rules, *findings, *resamples, *seed)
 }
 
 func parseExits(list string) ([]int, error) {

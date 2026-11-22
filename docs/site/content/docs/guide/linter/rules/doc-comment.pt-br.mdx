@@ -6,132 +6,30 @@ source: "lint/rules/doccomment"
 
 {/* i18n-meta:4a4c98fbd833 */}
 
-{/* i18n-section:62a6cc7ed1e7 */}
+{/* i18n-section:f9f6441a5d7a */}
 
-| Propriedade | Valor |
-|---|---|
-| Categoria | [`style`](/docs/guide/linter/configuration#categories) |
-| Nível padrão | `error` |
-| Em `vxc:recommended` | `warn` |
-| Opções | Nenhuma |
-| Correção automática | Nenhuma |
+`doc-comment` · pacote `lint/rules/doccomment` · categoria `style` · ligada em `error` por padrão
 
-{/* i18n-section:d029b4051f76 */}
+Categoria `style`: o jeito como um comentário é escrito não muda o comportamento. [Categorias](/docs/guide/linter/configuration#categories).
 
-## O que faz
+{/* i18n-section:be84390a5ed1 */}
 
-Reporta comentários de documentação ausentes, longos ou mal posicionados e todo comentário inline, de fim de linha ou de bloco.
+## O que ela reporta
 
-{/* i18n-section:65d478b44a31 */}
+Reporta doc comments ausentes, longos ou mal posicionados, e todo comentário inline, no fim da linha ou de bloco.
 
-## Por quê
+É a regra de comentários do go-lint (MIT, veja NOTICE) como regra de sintaxe por arquivo: um doc comment de no máximo duas linhas em símbolos exportados, e nada além disso.
 
-Um comentário de documentação é o contrato de um símbolo exportado: `go doc` e os editores o mostram a todo chamador. Mantido em duas linhas, diz o que o símbolo faz e continua verdadeiro por mais tempo. Todo outro comentário é reportado: um comentário inline, de fim de linha ou de bloco dentro do código costuma explicar o que nomes melhores ou uma função menor deveriam dizer, e fica desatualizado sem que nada falhe.
+{/* i18n-section:2856cdd92372 */}
 
-O que ela reporta: uma declaração exportada sem comentário de documentação, um comentário de documentação com mais de duas linhas, um comentário de documentação em símbolo ou grupo não exportado, e todo comentário inline, de fim de linha e de bloco. O que ela aceita: um comentário de cabeçalho antes da cláusula `package`, um comentário de documentação em um grupo de declarações, diretivas como `//go:generate` e `//nolint:rule`, e o bloco `// Output:` de uma função de exemplo. Arquivos gerados são ignorados.
-
-{/* i18n-section:6dd1338b0554 */}
-
-## Exemplos
-
-Dos fixtures de teste da regra. O teste falha se os achados da regra diferirem destes.
-
-{/* i18n-section:c920f5de100f */}
-
-### Incorreto
-
-```go title="port/port.go, lines 46 to 71"
-// Store keeps records.
-type Store interface {
-	// Get returns one record.
-	Get(id string) (Record, error)
-	Put(r Record) error
-}
-
-// Record is one stored row.
-type Record struct {
-	// ID is the key.
-	ID   string
-	Name string
-}
-
-// Long explains too much.
-// It goes on.
-// And on.
-func Long() {}
-
-func Missing() {}
-
-// helper is documented but unexported.
-func helper() int {
-	// inside a body
-	return low + high
-}
-```
-
-| Linha | Achado (padrão) |
-|---|---|
-| 50 | `trailing comment` |
-| 57 | `trailing comment` |
-| 60 | `doc comment has 3 lines, the limit is 2` |
-| 65 | `exported Missing has no doc comment`, `inline comment` |
-| 67 | `doc comment on unexported helper` |
-| 69 | `inline comment` |
-
-{/* i18n-section:eadf30c7f247 */}
-
-### Correto
-
-```go title="port/port.go, lines 1 to 9"
-// Copyright header before the package clause is allowed.
-
-// Package port is the contract.
-package port
-
-import "errors"
-
-// ErrNotFound is returned when the record does not exist.
-var ErrNotFound = errors.New("not found")
-```
-
-```go title="port/port.go, lines 13 to 17"
-// Codes are the wire codes.
-const (
-	CodeA = "a"
-	CodeB = "b"
-)
-```
-
-```go title="port/port.go, lines 78 to 82"
-// Method on an exported type is documented.
-func (Record) Method() {}
-
-//go:generate echo ok
-func directive() {}
-```
-
-{/* i18n-section:86cc3e5730fe */}
-
-## Opções
-
-Esta regra não tem opções.
-
-{/* i18n-section:8513d7e2da52 */}
-
-## Como usar
-
-No `.vxlint.yml`:
+## Configurar
 
 ```yaml
 rules:
-  doc-comment: error
+  doc-comment: warn
 ```
 
-Para uma execução, só esta regra:
-
-```sh
-vxlint -rules doc-comment .
-```
+Esta regra não tem opções.
 
 {/* i18n-section:b144b9ce71f9 */}
 
@@ -142,10 +40,3 @@ vxlint -rules doc-comment .
 ```
 
 Na linha do achado, ou na sua própria linha acima da declaração ou da instrução. Todas as posições: [Comentários de ignore inline](/docs/guide/linter/ignore-comments).
-
-{/* i18n-section:33614e1b640e */}
-
-## Referências
-
-- Código-fonte: [`lint/rules/doccomment/doccomment.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/doccomment/doccomment.go)
-- Justificativa e exemplos: [`docs/rules/doc-comment.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/doc-comment.md)

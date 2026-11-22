@@ -2,7 +2,6 @@ import { ChevronDown } from 'lucide-react';
 import { uiTranslations } from 'fumadocs-ui/i18n';
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
 import { DiscordMark, GitHubMark, Logo } from '@/components/logo';
-import { ThemeToggle } from '@/components/theme-toggle';
 import { i18n, prefix, type Lang } from './i18n';
 import { org, repoUrl } from './shared';
 import { pick, ui } from './ui';
@@ -58,7 +57,6 @@ export function baseOptions(lang: Lang = 'en'): BaseLayoutProps {
       { type: 'icon', url: org.discord, external: true, label: 'Discord', text: 'Discord', icon: <DiscordMark />, on: 'nav' },
       { type: 'icon', url: repoUrl, external: true, label: 'GitHub', text: 'GitHub', icon: <GitHubMark />, on: 'nav' },
     ],
-    themeSwitch: { component: <ThemeToggle label={lang === 'en' ? 'Switch the theme' : 'Trocar o tema'} /> },
     i18n: true,
   };
 }

@@ -1,43 +1,13 @@
 ---
 title: "Referência da CLI"
-description: "Todo comando e flag do vxfmt, com seus códigos de saída."
-status: available
+description: "Cada flag do vxfmt, quando ele existir."
+status: planned
 ---
 
-{/* i18n-meta:0054b0898617 */}
+{/* i18n-meta:b7b3a618afc0 */}
 
-{/* i18n-section:79ade5bda5d6 */}
+{/* i18n-section:9aad4e43a125 */}
 
-```
-vxfmt [flags] [path ...]
-vxfmt migrate [-write] [-force] [-format text|json] [dir]
-vxfmt version
-```
+O vxfmt ainda não existe: não há design nem código. O [roteiro](/docs/guide/roadmap) o lista como não iniciado.
 
-| Flag | Faz |
-|---|---|
-| (sem modo) | Imprime o código formatado de cada arquivo, como o gofmt |
-| `-l` | Lista os arquivos cuja formatação difere |
-| `-w` | Grava o resultado no arquivo, de forma atômica, preservando seu modo; com `-l`, lista também os arquivos |
-| `-d` | Imprime um diff unificado por arquivo, no formato do gofmt |
-| `-check` | Lista os arquivos que diferem; sai com 1 quando há algum |
-| `-config file` | Usa este `.vxfmt.yml` (padrão: o mais próximo, subindo a partir do diretório atual) |
-| `-no-config` | Ignora qualquer `.vxfmt.yml` e roda o gofmt com `-s` |
-| `-enable list` | Formatadores a rodar, separados por vírgula, substituindo a lista da configuração |
-| `-no-cache` | Não lê nem grava o cache |
-| `-cache-dir dir` | Diretório do cache (padrão `$VXFMT_CACHE`, senão o diretório de cache do usuário) |
-| `-workers n` | Workers paralelos (padrão `GOMAXPROCS`) |
-| `-stdin-filename name` | O arquivo que a entrada padrão representa, para seu módulo e seus vizinhos |
-| `-stats` | Imprime na saída de erro padrão as contagens de arquivos em cache, de passada única, reformatados, alterados e com falha |
-
-Sem caminho, o vxfmt formata a entrada padrão e aceita um fragmento de programa; `-w` é recusado nesse caso.
-
-{/* i18n-section:262be69344d7 */}
-
-## Códigos de saída
-
-| Código | Quando |
-|---|---|
-| 0 | Concluído; com `-l` ou `-w`, mesmo quando arquivos mudaram |
-| 1 | `-check` ou `-d` achou um arquivo a alterar; `migrate` não achou nada a migrar |
-| 2 | Um arquivo não pôde ser lido, passar por parse ou ser gravado (os outros ainda são formatados), uma flag inválida ou uma configuração inválida |
+Esta página será gerada a partir da ajuda do próprio binário do vxfmt, como a [referência da CLI do vxlint](/docs/guide/linter/cli) é.

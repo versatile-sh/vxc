@@ -4,116 +4,24 @@ description: "Reports missing, long or misplaced doc comments and every inline, 
 source: "lint/rules/doccomment"
 ---
 
-| Property | Value |
-|---|---|
-| Category | [`style`](/docs/guide/linter/configuration#categories) |
-| Default level | `error` |
-| In `vxc:recommended` | `warn` |
-| Options | None |
-| Automatic fix | None |
+`doc-comment` · package `lint/rules/doccomment` · category `style` · on at `error` by default
 
-## What it does
+Category `style`: how a comment is written changes no behavior. [Categories](/docs/guide/linter/configuration#categories).
+
+## What it reports
 
 Reports missing, long or misplaced doc comments and every inline, trailing or block comment.
 
-## Why
+It is the comment rule of go-lint (MIT, see NOTICE) as a per-file syntax rule: a doc comment of at most two lines on exported symbols, nothing else.
 
-A doc comment is the contract of an exported symbol: `go doc` and editors show it to every caller. Kept to two lines, it states what the symbol does and stays true longer. Every other comment is reported: an inline, trailing or block comment inside code usually explains what better names or a smaller function should say, and it goes stale without failing anything.
-
-What it reports: an exported declaration with no doc comment, a doc comment longer than two lines, a doc comment on an unexported symbol or group, and every inline, trailing and block comment. What it accepts: a header comment before the `package` clause, a doc comment on a group of declarations, directives such as `//go:generate` and `//nolint:rule`, and the `// Output:` block of an example function. Generated files are skipped.
-
-## Examples
-
-From the rule's test fixtures. The test fails if the rule's findings differ from these.
-
-### Incorrect
-
-```go title="port/port.go, lines 46 to 71"
-// Store keeps records.
-type Store interface {
-	// Get returns one record.
-	Get(id string) (Record, error)
-	Put(r Record) error
-}
-
-// Record is one stored row.
-type Record struct {
-	// ID is the key.
-	ID   string
-	Name string
-}
-
-// Long explains too much.
-// It goes on.
-// And on.
-func Long() {}
-
-func Missing() {}
-
-// helper is documented but unexported.
-func helper() int {
-	// inside a body
-	return low + high
-}
-```
-
-| Line | Finding (pattern) |
-|---|---|
-| 50 | `trailing comment` |
-| 57 | `trailing comment` |
-| 60 | `doc comment has 3 lines, the limit is 2` |
-| 65 | `exported Missing has no doc comment`, `inline comment` |
-| 67 | `doc comment on unexported helper` |
-| 69 | `inline comment` |
-
-### Correct
-
-```go title="port/port.go, lines 1 to 9"
-// Copyright header before the package clause is allowed.
-
-// Package port is the contract.
-package port
-
-import "errors"
-
-// ErrNotFound is returned when the record does not exist.
-var ErrNotFound = errors.New("not found")
-```
-
-```go title="port/port.go, lines 13 to 17"
-// Codes are the wire codes.
-const (
-	CodeA = "a"
-	CodeB = "b"
-)
-```
-
-```go title="port/port.go, lines 78 to 82"
-// Method on an exported type is documented.
-func (Record) Method() {}
-
-//go:generate echo ok
-func directive() {}
-```
-
-## Options
-
-This rule has no options.
-
-## How to use
-
-In `.vxlint.yml`:
+## Configure
 
 ```yaml
 rules:
-  doc-comment: error
+  doc-comment: warn
 ```
 
-For one run, only this rule:
-
-```sh
-vxlint -rules doc-comment .
-```
+This rule has no options.
 
 ## Silence one finding
 
@@ -122,8 +30,3 @@ vxlint -rules doc-comment .
 ```
 
 On the line of the finding, or on its own line above the declaration or statement. Every placement: [Inline ignore comments](/docs/guide/linter/ignore-comments).
-
-## References
-
-- Source: [`lint/rules/doccomment/doccomment.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/doccomment/doccomment.go)
-- Rationale and examples: [`docs/rules/doc-comment.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/doc-comment.md)

@@ -1,10 +1,10 @@
 {
   "name": "vxc",
   "pitch": ["High-performance Go tools: lint, format and test ", "in milliseconds", "."],
-  "sub": "vxlint lints, vxfmt formats and vxtest runs only the affected tests today.",
+  "sub": "vxlint lints today; vxfmt and vxtest are planned.",
   "badge": "MIT",
-  "tags": ["vxlint: 15x warm, ~1,500x cold", "Same findings as vlint", "vxtest: affected tests only", "Go"],
-  "heroLabel": "vxc: High-performance Go tools: lint, format and test in milliseconds. vxlint lints, vxfmt formats and vxtest runs only the affected tests today.",
+  "tags": ["vxlint: 15x warm, ~1,500x cold", "Same findings as vlint", "vxfmt, vxtest planned", "Go"],
+  "heroLabel": "vxc: High-performance Go tools: lint, format and test in milliseconds. vxlint lints today; vxfmt and vxtest are planned.",
   "mascot": {"src": "../mascot/vx-platypus-hat-01.png", "height": 0.4, "top": 14, "right": 24},
   "sections": [
     ["what-it-is", "overview", "What it ", "is", "../mascot/vx-platypus-hat-02.png"],

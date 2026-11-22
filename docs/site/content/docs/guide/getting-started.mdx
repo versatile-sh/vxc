@@ -5,13 +5,13 @@ description: "Install vxlint with go install and run it on a module."
 
 ## Install
 
-Requires Go 1.27.3 or later.
+Requires Go 1.27 or later.
 
 ```sh
 go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest
 ```
 
-The binary lands in `$(go env GOBIN)`, or `$(go env GOPATH)/bin` when `GOBIN` is unset. Put that folder on your `PATH`. To pin a release, use its version instead of `latest`, such as `@v0.2.0`.
+The binary lands in `$(go env GOBIN)`, or `$(go env GOPATH)/bin` when `GOBIN` is unset. Put that folder on your `PATH`.
 
 ## Run it
 
@@ -20,19 +20,11 @@ cd your-module
 vxlint
 ```
 
-vxlint lints the current folder and every package below it, as `go list ./...` would see them, under the build constraints of your platform. Each finding is one line on standard output, and the totals go to standard error. In an example module:
+vxlint lints the module that holds the current folder: the files `go list ./...` would see, under the build constraints of your platform. Each finding is one line, and the totals go to standard error. On cobra:
 
 ```text
-$ vxlint
-internal/quiet/quiet.go:27:2: use of `fmt.Println` forbidden because "write through an injected writer or logger"
-internal/quiet/quiet.go:35:11: time.Now: read time through the injected clock port
-internal/store/store.go:17:1: don't use `init` function
-internal/store/store.go:18:2: use of `fmt.Println` forbidden because "write through an injected writer or logger"
-internal/store/store.go:23:37: time.Now: read time through the injected clock port
-internal/store/store.go:28:12: os.Getenv: read configuration once in the composition root
-internal/store/store.go:31:6: exported Save has no doc comment
-internal/store/store.go:32:6: use of `context.Background` forbidden because "inherit the caller context"
-files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0
+args.go:22:6: exported PositionalArgs has no doc comment
+files=36 excluded=1 bytes=511547 findings=576 errors=0 warnings=0
 ```
 
 ## Read the exit status

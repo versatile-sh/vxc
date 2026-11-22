@@ -540,7 +540,7 @@ svg .dotm.hollow { fill: var(--raised); stroke: var(--accent); }
   var EN = "–";
   var TOOLS = [
     { id: "vxlint", state: "available", module: "lint" },
-    { id: "vxfmt", state: "available", module: "fmt" },
+    { id: "vxfmt", state: "planned" },
     { id: "vxtest", state: "research" },
     { id: "vxbench", state: "dev", module: "bench" }
   ];
@@ -965,7 +965,7 @@ svg .dotm.hollow { fill: var(--raised); stroke: var(--accent); }
     build($("evo-metrics"), ["ratio", "time", "cpu", "rss"].map(function (k) { return [k, t("evolution.metric" + k.charAt(0).toUpperCase() + k.slice(1))]; }), "data-evo-metric");
     press($("evo-corpora"), function (b) { return b.getAttribute("data-evo-corpus") === E.corpus; });
     press($("evo-metrics"), function (b) { return b.getAttribute("data-evo-metric") === E.metric; });
-    var rows = H.filter(function (r) { return r.corpus === E.corpus && r.suite !== "vxfmt"; });
+    var rows = H.filter(function (r) { return r.corpus === E.corpus; });
     var sessions = evoSessions(rows), series = evoSeries(rows, metric);
     if (!series.length) {
       $("evo-chart").innerHTML = '<p class="empty">' + esc(t("evolution.empty")) + "</p>";

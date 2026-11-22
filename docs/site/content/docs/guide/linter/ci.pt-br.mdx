@@ -1,182 +1,56 @@
 ---
 title: "CI e outras configurações"
-description: "Rode o vxlint no GitHub Actions, no GitLab CI e em hooks do git, com -full-parse, anotações ou SARIF."
+description: "Execute o vxlint em todo pull request com -full-parse, anotações do GitHub ou SARIF."
 status: available
 ---
 
-{/* i18n-meta:9b5cff98d1d6 */}
+{/* i18n-meta:118ada272319 */}
 
-{/* i18n-section:6138ee6e3ecd */}
+{/* i18n-section:ce2b7e53599a */}
 
-O vxlint precisa de uma toolchain Go para compilar e de mais nada em tempo de execução: sem download de módulos, sem cache de build. Um job de CI compila, executa e falha com código de saída 1 ou 2.
+## A regra para o CI
 
-{/* i18n-section:f0b03bc28fb6 */}
+Sempre passe `-full-parse` no CI. Por padrão o vxlint pula os corpos de função que nenhuma regra lê, o que é mais rápido, mas não reporta um erro de sintaxe dentro desse corpo; o compilador o pegaria depois, mas a etapa de lint não deve passar um arquivo que não faz o parse. `full-parse: true` no `.vxlint.yml` faz o mesmo.
 
-## Duas regras para todo job de CI
-
-- Passe `-full-parse`, ou defina `full-parse: true` em `.vxlint.yml`. Sem isso, o vxlint pula corpos de função que nenhuma regra lê, e um erro de sintaxe dentro de um deles passa na etapa de lint.
-- Falhe pelo código de saída: 0 limpo, 1 achados `error`, 2 uma falha como configuração inválida ou arquivo que não faz parse. Não faça parse da linha de totais: o `errors=` dela conta falhas de carga, não achados. [Códigos de saída](/docs/guide/linter/exit-codes).
-
-{/* i18n-section:b52adc8e921e */}
-
-## Instalar na CI
-
-Fixe uma release, para que uma regra nova não mude um build sozinha:
-
-```sh
-go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.2.0
-```
-
-O build leva alguns segundos e exige Go 1.27.3 ou superior.
-
-{/* i18n-section:5cf4446d2540 */}
+{/* i18n-section:ceba127f3367 */}
 
 ## GitHub Actions
 
-`.github/workflows/vxlint.yml`:
-
 ```yaml
-name: vxlint
-on:
-  pull_request:
-  push:
-    branches: [main]
-permissions:
-  contents: read
+name: lint
+on: [pull_request]
 jobs:
   vxlint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
         with:
-          go-version: "1.27.3"
-          cache: false
-      - run: go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.2.0
+          go-version: "1.27"
+      - run: go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest
       - run: vxlint -full-parse -format github .
 ```
 
-`-format github` imprime cada achado como um comando de workflow, que o GitHub mostra como anotação na linha alterada. Um achado `warn` vira `::warning`:
+`-format github` imprime cada achado como um comando de workflow, que o GitHub mostra como anotação na linha alterada. Fixe as actions pelo commit e o vxlint pela versão no seu próprio workflow.
 
-```text
-$ vxlint -config recommended.yml -format github .
-::warning file=internal/quiet/quiet.go,line=35,col=11,title=clock-seam::time.Now: read time through the injected clock port
-::warning file=internal/quiet/quiet.go,line=35,col=17,title=nolint-unused:://nolint directive for env-root suppresses nothing
-::error file=internal/store/store.go,line=17,col=1,title=no-init::don't use `init` function
-::error file=internal/store/store.go,line=23,col=37,title=clock-seam::time.Now: read time through the injected clock port
-::error file=internal/store/store.go,line=28,col=12,title=env-root::os.Getenv: read configuration once in the composition root
-::warning file=internal/store/store.go,line=31,col=6,title=doc-comment::exported Save has no doc comment
-files=5 excluded=1 bytes=1489 findings=6 errors=0 warnings=3
-```
+{/* i18n-section:a73cb71e8924 */}
 
-O vxlint não detecta o GitHub Actions: sem `-format github`, imprime texto simples. Fixe cada action em um SHA de commit no seu próprio workflow.
-
-{/* i18n-section:763ac8e39477 */}
-
-### Code scanning (SARIF)
-
-```yaml
-      - run: vxlint -full-parse -format sarif . > vxlint.sarif
-      - if: always()
-        uses: github/codeql-action/upload-sarif@v4
-        with:
-          sarif_file: vxlint.sarif
-          category: vxlint
-```
-
-O job precisa de `security-events: write`. `if: always()` envia o arquivo quando o vxlint sai com 1. O formato SARIF: [Formatos de saída](/docs/guide/linter/output-formats#sarif).
-
-{/* i18n-section:a80f90bc7b42 */}
-
-## GitLab CI
-
-```yaml
-vxlint:
-  stage: test
-  image: golang:1.27
-  script:
-    - go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.2.0
-    - vxlint -full-parse .
-```
-
-O vxlint não tem formato GitLab Code Quality nem JUnit. O job falha com código de saída 1 ou 2, e o log lista cada achado como `file:line:col: message`.
-
-{/* i18n-section:3192e39c775f */}
-
-## Qualquer outra CI
-
-Compile como em [Instalar na CI](#install-in-ci), depois rode `vxlint -full-parse .` e deixe o código de saída falhar a etapa. Use `-format json` quando uma etapa posterior ler os achados.
-
-{/* i18n-section:695ddaff112e */}
-
-## Hooks do git
-
-O vxlint analisa um módulo inteiro em bem menos de um segundo na maioria dos módulos, então o hook o executa no módulo e não nos arquivos em stage.
-
-{/* i18n-section:6aaa98b12570 */}
-
-### lefthook
-
-`lefthook.yml`:
-
-```yaml
-pre-commit:
-  jobs:
-    - name: vxlint
-      glob: "*.go"
-      run: vxlint -full-parse
-```
-
-`glob` pula o hook quando nenhum arquivo Go está em stage. Um achado bloqueia o commit; o fim da saída do lefthook:
-
-```text
-internal/store/store.go:31:6: exported Save has no doc comment
-internal/store/store.go:32:6: use of `context.Background` forbidden because "inherit the caller context"
-files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0
-
-exit status 1
-```
-
-{/* i18n-section:eb7571c752cd */}
-
-### pre-commit
-
-`.pre-commit-config.yaml`, com o vxlint no `PATH`:
-
-```yaml
-repos:
-  - repo: local
-    hooks:
-      - id: vxlint
-        name: vxlint
-        entry: vxlint -full-parse
-        language: system
-        types: [go]
-        pass_filenames: false
-```
-
-```text
-$ pre-commit run --all-files
-vxlint...................................................................Failed
-- hook id: vxlint
-- exit code: 1
-```
-
-`pass_filenames: false` importa: o vxlint recebe uma pasta, não uma lista de arquivos.
-
-{/* i18n-section:5c0ab62d2111 */}
-
-### Um hook do git simples
-
-`.git/hooks/pre-commit`, executável:
+## Análise de código (SARIF)
 
 ```sh
-#!/bin/sh
-exec vxlint -full-parse
+vxlint -full-parse -format sarif . > vxlint.sarif
 ```
 
-{/* i18n-section:ad86cfa0597e */}
+Envie o arquivo com a action de análise de código da sua plataforma. O vxlint sai com código 1 quando há achados `error`, então deixe a etapa de envio rodar mesmo quando a etapa de lint falhar.
 
-## Cache
+{/* i18n-section:88d26c9a51fd */}
 
-Não há nada para cachear. Um linter tipado em um runner novo compila todas as dependências primeiro; o vxlint só faz parse do código-fonte. Os números a frio e a quente: [Benchmarks](/docs/guide/benchmarks).
+## Qualquer outro CI
+
+O código de saída é o contrato: 0 limpo, 1 achados `error`, 2 uma falha. Veja [Códigos de saída](/docs/guide/linter/exit-codes).
+
+{/* i18n-section:6e3f52128479 */}
+
+## O custo de cache frio que você não paga
+
+O vxlint não tem cache de build para aquecer. Um linter tipado num runner novo compila antes todas as dependências: no prometheus, o golangci-lint levou 270 s com cache vazio para três regras que o vxlint executou em 0,138 s. Detalhes: [Benchmarks](/docs/guide/benchmarks).
