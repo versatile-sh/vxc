@@ -14,7 +14,7 @@ const benchUsage = `usage:
   gvbench run [-out dir] suite.json
   gvbench compare [-runs N] [-warmup W] [-cpus 0-3] [-memory 8G] [-seed S] [-ok-exit 0,1] [-out raw.tsv] -a "cmd A" -b "cmd B" [-dir corpus]
   gvbench mutate -corpus dir -rule id -n N -seed S -tools gvlint,vlint[,golangci=config.yml]
-  gvbench probe phases|schedules|parse|scan|daemon [-pattern ./...] [-limit n] [-workers n] [-engine custom|std] [dir]`
+  gvbench probe phases|schedules|parse|daemon [-pattern ./...] [-limit n] [dir]`
 
 // Bench runs gvbench with the given arguments; out receives results, errOut receives diagnostics.
 func Bench(args []string, out, errOut io.Writer) error {

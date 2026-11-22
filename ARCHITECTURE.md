@@ -15,18 +15,18 @@ Every rule belongs to one tier. The engine runs a tier only when an enabled rule
 
 ```
 source.Files(root)        the go list ./... file set, in lexical order
-      │                   skips nested modules, testdata, vendor, "." and "_" names
+      │                   skips nested modules, testdata, vendor, node_modules, "." and "_" names
       ▼
 service.Lint              W workers, each with its own token.FileSet
-      │   per file:       Build.Load (go env tags, cgo, GOOS, GOARCH) ─► go/parser
+      │   per file:       source.Load (build constraints of go/build.Default) ─► go/parser
       │                   ─► every SyntaxRule.Check ─► findings with resolved positions
       ▼
 port.SortFindings         file, line, column, rule, message
 ```
 
-- **One parse per file**, shared by every rule. A rule gets `port.File` (the tree, the source bytes, whether it is a test file, its path, its package import path, its module-relative directory and the module path) and a `port.Report` callback.
+- **One parse per file**, shared by every rule. A rule gets `port.File` (the tree, whether it is a test file, its path, its package import path and the module path) and a `port.Report` callback.
 - **Findings carry resolved `token.Position` values**, so they outlive the worker's file set. Each file's findings are appended under one lock, once.
-- **Build constraints** are decided by `source.Build` from the file name and the leading `//go:build` lines, under the tags, cgo setting, GOOS and GOARCH that `go env` reports. A parity test compares the resulting file set with `go list -json ./...`.
+- **Build constraints** go through `go/build.MatchFile`: a `//go:build windows` file is not linted on Linux, as `go list` sees it.
 - **Errors are data.** A file that fails to load or parse is listed in `Result.Errors`, printed, and makes the command exit 2.
 - **Output is deterministic.** Findings are sorted, so the same input gives the same output on any schedule and any worker count.
 
@@ -49,8 +49,7 @@ port.SortFindings         file, line, column, rule, message
 |---|---|
 | `phases` | `packages.Load` with names and imports only, with types for the root packages, and with types for every package from source |
 | `schedules` | The doc-comment run under each schedule |
-| `parse` | Walk, load and parse with no rule, the parser's own cost, with the garbage collector's CPU share |
-| `scan` | Tokenize every `.go` file (vendor and testdata included) with `internal/scan` or `go/scanner`: MB/s, tokens/s, ns/token, allocations and GC share |
+| `parse` | Walk, load and parse with no rule, the parser's own cost |
 | `daemon` | One full load, then re-parse and re-type-check of single packages against the resident dependencies, with one typed rule; latency p50, p90 and max |
 
 `rust/treesitter-probe` is a separate Cargo crate that walks the same file set and parses it with tree-sitter-go, for a parser comparison against `gvbench probe parse`.
@@ -72,7 +71,6 @@ Dependencies point inward.
 | `mutate/` | Pure mutators, one strategy per rule: where a known violation can be injected and which line a tool must report | standard library only |
 | `app/` | Composition root: flags, wiring, the real clock | everything |
 | `cmd/gvlint/`, `cmd/gvbench/` | Thin mains, one per binary | `app` |
-| `internal/scan/` | A Go scanner that writes a flat token stream into reused buffers; proven against `go/scanner` by the `parity` tag and a fuzz test. Not wired into `gvlint` yet | standard library |
 | `internal/paritytest/` | Differential test against `vlint`, behind the `parity` build tag | everything |
 | `rust/treesitter-probe/` | Cargo crate for the parser comparison | tree-sitter, rayon |
 

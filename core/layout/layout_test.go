@@ -31,7 +31,7 @@ func check(tb testing.TB, name, pkgPath, module string, src []byte) []port.Findi
 		tb.Fatalf("parse %s: %v", name, err)
 	}
 	var out []port.Finding
-	in := port.File{AST: f, Test: strings.HasSuffix(name, "_test.go"), Path: name, PkgPath: pkgPath, Rel: strings.TrimPrefix(strings.TrimPrefix(pkgPath, module), "/"), Module: module}
+	in := port.File{AST: f, Test: strings.HasSuffix(name, "_test.go"), Path: name, PkgPath: pkgPath, Module: module}
 	report := func(pos token.Pos, format string, args ...any) {
 		out = append(out, port.Finding{Pos: fset.Position(pos), Rule: layout.Name, Message: fmt.Sprintf(format, args...)})
 	}

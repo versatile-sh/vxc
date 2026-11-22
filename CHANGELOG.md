@@ -9,11 +9,6 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - Rule IDs are kebab-case (`doc-comment`, `adr-ref`, `clock-seam`, `env-root`); the `vlint` flags are unchanged.
 - The repository is go-versatile, the linter binary is gvlint, and the benchmark and probe tool is gvbench. The module path is `github.com/versatile-sh/go-versatile`.
 
-- A subtree is linted against the nearest `go.mod`; a `go.work` root without a module and a run that finds no Go file are errors (exit 2).
-- File selection follows the go command: symlinked roots are resolved, `node_modules` is walked, `-tags` comes from `gvlint -tags`, `GOFLAGS` or `go env`, and files that import `C` are excluded when cgo is off.
-- clock-seam and env-root share one scope model, so a dot import no longer reports declarations and every import name of `os` counts.
-- `gvlint -rules a,b` selects rules, `-h` exits 0 and extra arguments are rejected; load errors are sorted.
-
 ### Performance
 
 - `gvlint` on all five rules, four cores: prometheus 0.22 s to 0.12 s, kubernetes 0.98 s to 0.58 s, with identical findings. The `adr-ref` regexp is skipped on text without the letters "adr" (the main gain), files are read once when build constraints are evaluated, and the GC target is 400 percent. See `docs/benchmarks/results.md`.
@@ -21,10 +16,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
-- `internal/scan`, a Go scanner with a struct-of-arrays token stream in reused buffers and no per-token allocation, token-for-token and error-for-error identical to `go/scanner` on about 21,000 files of five corpora (`parity` tag) and under fuzzing. `gvbench probe scan` compares it with `go/scanner`; `probe parse` and `probe scan` report the garbage collector's CPU share. It is not used by `gvlint` yet.
 - Four rules ported from go-lint v0.3.1 as per-file syntax rules: `adr-ref` (design-record references in comments and strings; the `.proto` scan is not ported), `clock-seam` (wall-clock reads outside the composition root), `env-root` (environment reads outside the composition root), `layout` (folder names and the direction of imports between layers).
-- Three syntax-only linters of the Versatile shared golangci config, with golangci-lint's message text: `no-init` (gochecknoinits), `forbid-call` (forbidigo: `fmt.Print*`, `context.Background`, `context.TODO`, outside `app/`, `cmd/`, `main.go` and tests; the package is resolved by import name, not by type) and `deny-import` (depguard: no mocks in tests, one logger outside `cmd/`).
-- The parity test compares them with `golangci-lint` and now fails when the reference tool errors or gvlint cannot load a file.
 - Rules receive the file path, the package import path and the module path read from `go.mod`.
 - `gvbench run` sweeps CPU sets (`cpu_sets`), caps memory per run with a cgroup (`memory_max`) and stops a run at `timeout_s`; the output gains a `cpus` column.
 - The `parity` test compares every rule with `vlint -<rule>`.

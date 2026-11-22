@@ -5,10 +5,8 @@ import (
 	"fmt"
 	"go/parser"
 	"go/token"
-	"os"
 	"path/filepath"
 	"runtime"
-	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -42,64 +40,39 @@ type Options struct {
 	Module   Module
 }
 
-// Module is the absolute root directory and the module path read from its go.mod; the zero value leaves PkgPath empty.
+// Module is the root directory and the module path read from its go.mod; the zero value leaves PkgPath empty.
 type Module struct {
 	Root string
 	Path string
 }
 
-// Rel returns the directory of file relative to the module root, "" at the root, or false when the file is outside the module.
-func (m Module) Rel(file string) (string, bool) {
+// PkgPath returns the import path of the package that holds file, or "" when the file is outside the module.
+func (m Module) PkgPath(file string) string {
 	if m.Path == "" {
-		return "", false
+		return ""
 	}
 	rel, err := filepath.Rel(m.Root, filepath.Dir(file))
 	rel = filepath.ToSlash(rel)
 	if err != nil || rel == ".." || strings.HasPrefix(rel, "../") {
-		return "", false
+		return ""
 	}
 	if rel == "." {
-		rel = ""
-	}
-	return rel, true
-}
-
-// PkgPath returns the import path of the package that holds file, or "" when the file is outside the module.
-func (m Module) PkgPath(file string) string {
-	rel, ok := m.Rel(file)
-	switch {
-	case !ok:
-		return ""
-	case rel == "":
 		return m.Path
 	}
-	return m.Path + "/" + rel
+	return m.Path + "/" + filepath.ToSlash(rel)
 }
 
-// Result is the sorted findings and errors of a run with the counts that explain them.
+// Result is the sorted findings of a run with the counts that explain them.
 type Result struct {
 	Findings []port.Finding
 	Files    int
 	Excluded int
 	Bytes    int64
-	Errors   []*FileError
+	Errors   []error
 }
-
-// FileError is a file that failed to load or parse; Error is the underlying message.
-type FileError struct {
-	Path string
-	Err  error
-}
-
-// Error returns the underlying message.
-func (e *FileError) Error() string { return e.Err.Error() }
-
-// Unwrap returns the underlying error.
-func (e *FileError) Unwrap() error { return e.Err }
 
 type run struct {
 	opts     Options
-	cwd      string
 	mu       sync.Mutex
 	res      Result
 	excluded atomic.Int64
@@ -112,7 +85,6 @@ func Lint(files []string, opts Options) Result {
 		opts.Workers = runtime.GOMAXPROCS(0)
 	}
 	r := &run{opts: opts}
-	r.cwd, _ = os.Getwd()
 	r.res.Files = len(files)
 	switch opts.Schedule {
 	case PackageBatch:
@@ -126,7 +98,6 @@ func Lint(files []string, opts Options) Result {
 	}
 	r.res.Excluded = int(r.excluded.Load())
 	r.res.Bytes = r.bytes.Load()
-	slices.SortFunc(r.res.Errors, func(a, b *FileError) int { return strings.Compare(a.Path, b.Path) })
 	port.SortFindings(r.res.Findings)
 	r.res.Findings = oncePerPackage(r.res.Findings)
 	return r.res
@@ -234,7 +205,7 @@ func (r *run) workers(body func(*token.FileSet)) func(feed func()) {
 func (r *run) file(fset *token.FileSet, path string) {
 	src, ok, err := r.opts.Load(path)
 	if err != nil {
-		r.fail(path, fmt.Errorf("%s: %w", path, err))
+		r.fail(fmt.Errorf("%s: %w", path, err))
 		return
 	}
 	if !ok {
@@ -244,15 +215,10 @@ func (r *run) file(fset *token.FileSet, path string) {
 	r.bytes.Add(int64(len(src)))
 	f, err := parser.ParseFile(fset, path, src, parser.ParseComments|parser.SkipObjectResolution)
 	if err != nil {
-		r.fail(path, err)
+		r.fail(err)
 		return
 	}
-	abs := path
-	if !filepath.IsAbs(abs) {
-		abs = filepath.Join(r.cwd, abs)
-	}
-	rel, _ := r.opts.Module.Rel(abs)
-	in := port.File{AST: f, Src: src, Test: strings.HasSuffix(path, "_test.go"), Path: path, PkgPath: r.opts.Module.PkgPath(abs), Rel: rel, Module: r.opts.Module.Path}
+	in := port.File{AST: f, Test: strings.HasSuffix(path, "_test.go"), Path: path, PkgPath: r.opts.Module.PkgPath(path), Module: r.opts.Module.Path}
 	var local []port.Finding
 	for _, rule := range r.opts.Rules {
 		name := rule.Name()
@@ -273,8 +239,8 @@ func (r *run) file(fset *token.FileSet, path string) {
 	r.mu.Unlock()
 }
 
-func (r *run) fail(path string, err error) {
+func (r *run) fail(err error) {
 	r.mu.Lock()
-	r.res.Errors = append(r.res.Errors, &FileError{Path: path, Err: err})
+	r.res.Errors = append(r.res.Errors, err)
 	r.mu.Unlock()
 }

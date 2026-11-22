@@ -23,9 +23,9 @@ type Rule struct{}
 // Name returns the rule name.
 func (Rule) Name() string { return Name }
 
-// Check runs the rule on one file; generated files are skipped, and so is a file whose source has no "adr" at all.
+// Check runs the rule on one file; generated files are skipped.
 func (Rule) Check(f port.File, report port.Report) {
-	if ast.IsGenerated(f.AST) || (f.Src != nil && !hasADR(f.Src)) {
+	if ast.IsGenerated(f.AST) {
 		return
 	}
 	for _, cg := range f.AST.Comments {
@@ -47,7 +47,7 @@ func matches(s string) bool {
 	return hasADR(s) && pattern.MatchString(s)
 }
 
-func hasADR[T string | []byte](s T) bool {
+func hasADR(s string) bool {
 	for i := 0; i+2 < len(s); i++ {
 		if s[i]|0x20 == 'a' && s[i+1]|0x20 == 'd' && s[i+2]|0x20 == 'r' {
 			return true

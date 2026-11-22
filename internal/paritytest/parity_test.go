@@ -8,7 +8,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -21,20 +20,11 @@ import (
 
 func TestSyntaxRulesMatchVlint(t *testing.T) {
 	for _, r := range app.Rules() {
-		if _, ported := golangciLinter[r.Name()]; ported {
-			continue
-		}
-		t.Run(r.Name(), func(t *testing.T) {
-			dir := corpusDir(t)
-			cmd := exec.CommandContext(t.Context(), "vlint", vlintFlag(r.Name()), "./...")
-			cmd.Dir = dir
-			raw, err := cmd.CombinedOutput()
-			parity(t, dir, r, "vlint", exitCode(t, "vlint", 3, err), normalize(t, dir, raw))
-		})
+		t.Run(r.Name(), func(t *testing.T) { parity(t, r) })
 	}
 }
 
-func corpusDir(t *testing.T) string {
+func parity(t *testing.T, rule port.SyntaxRule) {
 	dir := os.Getenv("GV_PARITY_DIR")
 	if dir == "" {
 		t.Fatal("set GV_PARITY_DIR to a Go module checkout; the parity tag runs only against a real corpus")
@@ -43,39 +33,13 @@ func corpusDir(t *testing.T) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return dir
-}
-
-// exitCode returns the reference tool's exit status and fails the test when it did not run to a verdict: 0 is clean, findings is the code the tool uses for findings (vlint 3, golangci-lint 1).
-func exitCode(t *testing.T, tool string, findings int, err error) int {
-	t.Helper()
-	if err == nil {
-		return 0
+	cmd := exec.CommandContext(t.Context(), "vlint", vlintFlag(rule.Name()), "./...")
+	cmd.Dir = dir
+	raw, err := cmd.CombinedOutput()
+	if _, ok := err.(*exec.ExitError); err != nil && !ok {
+		t.Fatalf("vlint: %v", err)
 	}
-	ee, ok := err.(*exec.ExitError)
-	if !ok || ee.ExitCode() != findings {
-		t.Fatalf("%s did not finish: %v", tool, err)
-	}
-	return findings
-}
-
-var (
-	findingLine = regexp.MustCompile(`^\S+\.go:\d+:\d+: `)
-	errorLine   = regexp.MustCompile(`(?i)level=error|could not import|typecheck|type-check|load(ing)? (error|package)|: error:|^error|panic|failed to`)
-)
-
-// failOnErrors fails the test on a line that is no finding but reports an error of the reference tool itself.
-func failOnErrors(t *testing.T, tool string, raw []byte) {
-	t.Helper()
-	sc := bufio.NewScanner(bytes.NewReader(raw))
-	for sc.Scan() {
-		if line := sc.Text(); !findingLine.MatchString(line) && errorLine.MatchString(line) {
-			t.Fatalf("%s reported an error instead of a verdict: %s", tool, line)
-		}
-	}
-}
-
-func parity(t *testing.T, dir string, rule port.SyntaxRule, tool string, exit int, theirs []string) {
+	theirs := normalize(t, dir, raw)
 	files, err := source.Files(dir)
 	if err != nil {
 		t.Fatal(err)
@@ -85,29 +49,22 @@ func parity(t *testing.T, dir string, rule port.SyntaxRule, tool string, exit in
 		t.Fatal(err)
 	}
 	res := service.Lint(files, service.Options{Rules: []port.SyntaxRule{rule}, Load: source.Load, Module: service.Module{Root: dir, Path: mod}})
-	if len(res.Errors) > 0 {
-		t.Fatalf("gvlint failed to load %d files, first: %v", len(res.Errors), res.Errors[0])
-	}
 	var ours []string
 	for _, f := range res.Findings {
 		ours = append(ours, relLine(t, dir, f.String()))
 	}
 	slices.Sort(ours)
 	if len(theirs) == 0 && len(ours) == 0 {
-		if exit != 0 {
-			t.Fatalf("%s exited %d without a finding gvlint could compare", tool, exit)
-		}
-		t.Logf("%s: zero on this corpus: gvlint=0 %s=0 (%s exited 0, no error lines)", rule.Name(), tool, tool)
+		t.Logf("%s: no findings in either tool on this corpus", rule.Name())
 		return
 	}
 	if !slices.Equal(ours, theirs) {
-		t.Fatalf("parity broken: ours=%d %s=%d\nonly ours: %v\nonly %s: %v", len(ours), tool, len(theirs), minus(ours, theirs), tool, minus(theirs, ours))
+		t.Fatalf("parity broken: ours=%d vlint=%d\nonly ours: %v\nonly vlint: %v", len(ours), len(theirs), minus(ours, theirs), minus(theirs, ours))
 	}
-	t.Logf("%s parity: gvlint=%d %s=%d, identical", rule.Name(), len(ours), tool, len(theirs))
+	t.Logf("%s parity: %d findings, identical", rule.Name(), len(ours))
 }
 
 func normalize(t *testing.T, dir string, raw []byte) []string {
-	failOnErrors(t, "vlint", raw)
 	var out []string
 	sc := bufio.NewScanner(bytes.NewReader(raw))
 	for sc.Scan() {

@@ -4,10 +4,10 @@ package envroot
 
 import (
 	"go/ast"
-	"go/token"
+	"path"
+	"strconv"
+	"strings"
 
-	"github.com/versatile-sh/go-versatile/core/internal/module"
-	"github.com/versatile-sh/go-versatile/core/internal/scope"
 	"github.com/versatile-sh/go-versatile/port"
 )
 
@@ -23,15 +23,60 @@ type Rule struct{}
 func (Rule) Name() string { return Name }
 
 // Check runs the rule on one file; generated and test files are skipped, and so is every file of a composition root.
-// Every import name of os counts, dot imports included, and a local that shadows one silences only its own scope.
 func (Rule) Check(f port.File, report port.Report) {
 	if f.Test || ast.IsGenerated(f.AST) {
 		return
 	}
-	if rel, ok := module.Rel(f); ok && (module.CompositionRoot(f, rel) || module.TestKit(rel)) {
+	if rel, ok := relDir(f); ok && (compositionRoot(f.AST.Name.Name, rel) || testKit(rel)) {
 		return
 	}
-	scope.Uses(f.AST, "os", reads, func(pos token.Pos, name string) {
-		report(pos, "os.%s: read configuration once in the composition root", name)
+	local := osName(f.AST)
+	if local == "" {
+		return
+	}
+	ast.Inspect(f.AST, func(n ast.Node) bool {
+		sel, ok := n.(*ast.SelectorExpr)
+		if !ok || !reads[sel.Sel.Name] {
+			return true
+		}
+		if id, ok := sel.X.(*ast.Ident); ok && id.Name == local {
+			report(sel.Sel.Pos(), "os.%s: read configuration once in the composition root", sel.Sel.Name)
+		}
+		return true
 	})
+}
+
+func relDir(f port.File) (string, bool) {
+	if f.Module == "" {
+		return "", false
+	}
+	if f.PkgPath == f.Module {
+		return "", true
+	}
+	return strings.CutPrefix(f.PkgPath, f.Module+"/")
+}
+
+func osName(f *ast.File) string {
+	for _, is := range f.Imports {
+		if p, err := strconv.Unquote(is.Path.Value); err != nil || p != "os" {
+			continue
+		}
+		switch {
+		case is.Name == nil:
+			return "os"
+		case is.Name.Name == "_" || is.Name.Name == ".":
+			return ""
+		}
+		return is.Name.Name
+	}
+	return ""
+}
+
+func compositionRoot(pkg, rel string) bool {
+	top, _, _ := strings.Cut(rel, "/")
+	return pkg == "main" || top == "app" || top == "cmd"
+}
+
+func testKit(rel string) bool {
+	return rel != "" && strings.HasSuffix(path.Base(rel), "test")
 }

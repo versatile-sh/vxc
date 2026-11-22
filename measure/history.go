@@ -1,0 +1,98 @@
+package measure
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"math"
+	"os"
+	"slices"
+	"time"
+)
+
+// Row is one line of docs/benchmarks/history.jsonl: one measured tool on one corpus in one mode, optionally compared with a baseline tool.
+type Row struct {
+	Date          string      `json:"date"`
+	Session       string      `json:"session"`
+	GvlintCommit  string      `json:"gvlint_commit"`
+	GvlintVersion string      `json:"gvlint_version"`
+	Tool          string      `json:"tool"`
+	ToolVersion   string      `json:"tool_version"`
+	Corpus        string      `json:"corpus"`
+	CorpusCommit  string      `json:"corpus_commit"`
+	Rules         []string    `json:"rules"`
+	Mode          string      `json:"mode"`
+	Runs          *int        `json:"runs"`
+	MedianS       *float64    `json:"median_s"`
+	MinS          *float64    `json:"min_s"`
+	CI95          *[2]float64 `json:"ci95"`
+	CPUS          *float64    `json:"cpu_s"`
+	RSSMB         *float64    `json:"rss_mb"`
+	Findings      *int        `json:"findings"`
+	BaselineTool  *string     `json:"baseline_tool"`
+	Ratio         *float64    `json:"ratio"`
+	RatioCI95     *[2]float64 `json:"ratio_ci95"`
+	Source        string      `json:"source"`
+	Note          string      `json:"note"`
+}
+
+var sources = []string{"gvbench compare", "gvbench run", "backfill"}
+
+// Validate reports why a row may not enter the history: a missing identity field, an unknown mode or source, a bad date or an inverted interval.
+func (r Row) Validate() error {
+	if _, err := time.Parse(time.DateOnly, r.Date); err != nil {
+		return fmt.Errorf("date %q is not an ISO day", r.Date)
+	}
+	for name, v := range map[string]string{"session": r.Session, "tool": r.Tool, "corpus": r.Corpus} {
+		if v == "" {
+			return fmt.Errorf("%s is empty", name)
+		}
+	}
+	if r.Mode != "warm" && r.Mode != "cold" {
+		return fmt.Errorf("mode %q is neither warm nor cold", r.Mode)
+	}
+	if !slices.Contains(sources, r.Source) {
+		return fmt.Errorf("source %q is not one of %v", r.Source, sources)
+	}
+	for _, ci := range []*[2]float64{r.CI95, r.RatioCI95} {
+		if ci != nil && ci[0] > ci[1] {
+			return fmt.Errorf("interval [%g, %g] is inverted", ci[0], ci[1])
+		}
+	}
+	if r.Ratio != nil && r.BaselineTool == nil {
+		return errors.New("ratio without baseline_tool")
+	}
+	return nil
+}
+
+// AppendHistory validates rows and appends them to path as JSON lines in one write, creating the file; it never reads or rewrites what is there, and writes nothing when a row is invalid.
+func AppendHistory(path string, rows ...Row) error {
+	var buf bytes.Buffer
+	for i, r := range rows {
+		if err := r.Validate(); err != nil {
+			return fmt.Errorf("history row %d: %w", i, err)
+		}
+		if r.Rules == nil {
+			r.Rules = []string{}
+		}
+		line, err := json.Marshal(r)
+		if err != nil {
+			return err
+		}
+		buf.Write(line)
+		buf.WriteByte('\n')
+	}
+	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	if err != nil {
+		return err
+	}
+	if _, err := f.Write(buf.Bytes()); err != nil {
+		f.Close()
+		return err
+	}
+	return f.Close()
+}
+
+// Round4 rounds to four decimals so history lines stay short and stable.
+func Round4(v float64) float64 { return math.Round(v*1e4) / 1e4 }
