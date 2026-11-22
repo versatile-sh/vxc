@@ -109,11 +109,19 @@ run = [
   "go run ./bench/cmd/vxbench scenario verify -at head -work-only -tags fast",
   "node docs/benchmarks/src/verdicts.mjs --floor --report",
   { task = "site:drift" },
-]
+  ]
 
 [tasks."site:drift"]
 description = "When the branch changes a source the docs site is generated from (docs/site/scripts/generate.inputs: Go of lint, kit and parser, rule docs, the config and schema, benchmark data, the changelog and root docs), regenerate docs/site/content and fail on any difference"
 run = "tools/site-drift.sh"
+
+[tasks."pre-merge check"]
+description = "Before merging a pull request: build its merge into the current base tip and run the docs site gate there when it touches the site or a source of it; a change to the site's interface also needs a passing site:verify report for its head. Writes <git common dir>/pre-merge check/<head>.json: mise run build:all -- [<pr>], or -- --head <rev> [--base <rev>]"
+run = "tools/pre-merge check.sh"
+
+[tasks."site:verify"]
+description = "Build docs/site at HEAD, serve it and check it in a real browser with agent-browser: screenshots at 375 and 1440 wide in light and dark, scroll to the bottom, every tab selectable, no console errors, on / and /docs/guide or the pages in SITE_VERIFY_PAGES; report and screenshots in <git common dir>/site-verify/<HEAD>/"
+run = "tools/site-verify.sh"
 
 [tasks.bite]
 description = "Alter the check of each rule and fail when its golden tests still pass"
