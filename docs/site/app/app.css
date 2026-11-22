@@ -4007,3 +4007,33 @@ table.sr-only {
   line-height: 1.5;
   color: var(--color-fd-muted-foreground);
 }
+.oss-month {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.oss-month th[scope='row'] {
+  font-weight: 500;
+  text-align: left;
+  min-width: 14rem;
+}
+.oss-month-sub {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--color-fd-muted-foreground);
+}
+.oss-month-project {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+.oss-month-status {
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  color: var(--color-fd-muted-foreground);
+}
+.oss-month-status[data-status='blocked'] {
+  color: var(--color-fd-foreground);
+  text-decoration: underline wavy var(--color-fd-border);
+  text-underline-offset: 3px;
+}

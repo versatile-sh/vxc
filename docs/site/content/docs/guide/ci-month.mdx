@@ -1,0 +1,65 @@
+---
+title: "A real CI month: etcd, prometheus, hugo"
+description: "What three large open-source Go projects spent on CI in October 2026, read from public APIs, and what vxc saves on each line, counted only where a committed record measures their exact command."
+---
+
+Three open-source Go projects, one full calendar month (2026-10-01 to 2026-10-31, UTC), every CI job they ran, read from public data. The "saved" column fills in only where a committed benchmark record measures **the same command, on the same repository, under a runner profile that matches theirs**. Everything else says why it is empty. No ratio is borrowed from another repository, flag set, architecture or OS.
+
+## What they ran
+
+prometheus is still being collected (its October job data exceeds one hour of GitHub API quota); its column and lines appear when the collection completes.
+
+<OssCiMonth part="summary" />
+
+- **Sources.** prometheus and hugo: GitHub Actions REST API, `GET /repos/{owner}/{repo}/actions/runs?created=<day>` for each day of October (per day, to stay under the 1,000-result cap), then `GET /repos/{owner}/{repo}/actions/runs/{id}/jobs?filter=all` for every run, every attempt, with step timestamps. etcd: its unit, lint and e2e jobs run on [Prow](https://prow.k8s.io), not on GitHub Actions; every October build of every job in `kubernetes/test-infra` `config/jobs/etcd/etcd-{presubmits,postsubmits}.yaml` was read from the public bucket `gs://kubernetes-ci-logs` (`started.json` and `finished.json`), with October bounded by the build IDs (Prow IDs are snowflakes, time-ordered).
+- **Counting.** Job minutes = `completed_at − started_at` of every job that ran, failed and cancelled attempts included (they burn minutes), skipped jobs excluded. Billed minutes round each job up to the next minute, as GitHub bills.
+- **USD if private.** Public repositories run free on GitHub's standard runners; the dollar figures price the same minutes as if the repository were private, at GitHub's published per-minute rates (github/docs `actions-runner-pricing.md` @ `8e7396e`): `ubuntu-latest` on a public repository is a 4-vCPU machine, so `linux_4_core` 0.012 USD; Windows 4-core 0.022 USD. etcd's Prow pods are mapped to the GitHub size that holds their CPU request (2 CPU: 0.006; 3–4: 0.012; 6–7: 0.022; arm64 at the arm rates 0.005 / 0.008 / 0.014). That mapping is doubly hypothetical: the pods are neither GitHub runners nor billed.
+- **Wall time to green.** Per pull-request head commit whose CI went green: last job end minus first job start; the job that ended last is the critical path. For etcd, the latest build of each presubmit job for the commit, all passing.
+
+## Where the minutes go
+
+<OssCiMonth part="categories" project="etcd" />
+
+<OssCiMonth part="categories" project="prometheus" />
+
+<OssCiMonth part="categories" project="hugo" />
+
+Steps are classified by name (the command text for unnamed steps). A step that bundles several tools stays one bundle: prometheus's `make GO_ONLY=1 SKIP_GOLANGCI_LINT=1` runs style checks, the build and `go test -race ./...`; hugo's `mage -v check` runs the gofmt check, `go vet` and `go test -race`. etcd's `make verify` plus `make fix` runs golangci-lint twice and about fourteen other checks in one pod, so its lint and format shares cannot be split.
+
+## What vxc saves, line by line
+
+<OssCiMonth part="lines" />
+
+Statuses:
+
+- **measured**: both records of the named scenario exist in `docs/benchmarks/history.jsonl`; the saving is computed below.
+- **re-measuring**: the scenario that reproduces their exact command and cache state is committed in `docs/benchmarks/scenarios.json`; the saving appears only from a record of the current vxc binary.
+- **blocked: coverage**: vxlint does not yet run every linter their configuration enables ([linter coverage](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md)). It hands the missing ones to golangci-lint itself, so the job keeps golangci-lint's package loading; no saving is claimed until that run is measured.
+- **no scenario**: another architecture, OS, Go version or tag set; nothing measured.
+
+The **ceiling** is not a projection: it is what the line would save if vxc made it take zero seconds, from the real minutes. It bounds every future measurement.
+
+## The calculation
+
+For a measured line with `n` executions in the month, peer record `P` and vxc record `V` (medians under the `gh-public` profile: 4 vCPU, 16 GB):
+
+| Quantity | Formula |
+|---|---|
+| Job minutes saved | `n × (P.wall − V.wall) / 60` |
+| USD if private | `Σ over executions (ceil(job) − ceil(job − Δwall)) × rate(SKU)` |
+| CPU-hours saved | `n × (P.cpu − V.cpu) / 3600` |
+| Memory GB·hours saved | `n × (P.rss × P.wall − V.rss × V.wall) / 1024 / 3600` |
+| Developer wait saved | `Σ over green PRs whose critical-path job holds the line min(Δwall, slack)`, slack = gap to the next-latest job |
+| Energy | `CPU-hours × 3.76 W / 1000` kWh ([methodology](/docs/learn/benchmark-methodology)) |
+
+Absolute deltas, not ratios, are applied, so a bundled step needs no guessed share: the scenario times only the sub-command it reproduces.
+
+<OssCiMonth part="totals" />
+
+## What this says today
+
+- **etcd**: unit tests are a small slice of its month; the e2e, integration and robustness suites dominate, and the critical path of green pull requests is an e2e or integration job, so a faster unit test cannot shorten the wait for a pull request.
+- **hugo**: the Linux job that runs `mage -v check` is the critical path of almost every green pull request, and `staticcheck` alone is a sizeable share of the month, so vxtest and full staticcheck coverage in vxlint are the two levers that would move hugo's wait and bill.
+- **prometheus**: the lint job runs golangci-lint five times with 21 linters; vxlint covers 5 of them, so the lint job stays.
+
+Reproduce: the CI data comes from the public endpoints under "Sources"; the savings come from the `oss-month-*` scenarios of `docs/benchmarks/scenarios.json`, run with `vxbench`. When their records land, the saved columns fill in from them.

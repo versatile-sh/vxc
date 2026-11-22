@@ -8,6 +8,7 @@ import { BenchGrid } from './bench-grid';
 import { SectionBoundary } from './boundary';
 import { CodeTabTrigger } from './code-tabs';
 import { CorpusAnchor } from './corpus-link';
+import { OssCiMonth } from './oss-ci-month';
 
 function PageLink(props: React.ComponentProps<'a'>) {
   const lang = langOf(useParams().lang);
@@ -29,6 +30,7 @@ function Guarded<P extends object>(Widget: React.ComponentType<P>) {
 const GuardedToolBenchmarks = Guarded(ToolBenchmarks);
 const GuardedUseCases = Guarded(UseCases);
 const GuardedBenchGrid = Guarded(BenchGrid);
+const GuardedOssCiMonth = Guarded(OssCiMonth);
 
 export function getMDXComponents(components?: MDXComponents) {
   return {
@@ -39,6 +41,7 @@ export function getMDXComponents(components?: MDXComponents) {
     ToolBenchmarks: GuardedToolBenchmarks,
     UseCases: GuardedUseCases,
     BenchGrid: GuardedBenchGrid,
+    OssCiMonth: GuardedOssCiMonth,
     ...components,
   } satisfies MDXComponents;
 }

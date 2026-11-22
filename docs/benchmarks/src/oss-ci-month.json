@@ -1,0 +1,222 @@
+{
+ "window": [
+  "2026-10-01",
+  "2026-10-31"
+ ],
+ "generated": "2026-11-22",
+ "price_source": "github/docs@8e7396e5 content/billing/reference/actions-runner-pricing.md and data/reusables/billing/actions-standard-runner-prices.md",
+ "prices_usd_per_min": {
+  "linux_2_core": 0.006,
+  "linux_4_core": 0.012,
+  "linux_8_core": 0.022,
+  "linux_2_core_arm": 0.005,
+  "linux_4_core_arm": 0.008,
+  "linux_8_core_arm": 0.014,
+  "windows_4_core": 0.022
+ },
+ "watt_per_busy_vcpu": 3.76,
+ "projects": {
+  "prometheus": {},
+  "hugo": {
+   "platform": "GitHub Actions",
+   "runs": 445,
+   "jobs": 735,
+   "events": {
+    "dynamic": 103,
+    "push": 51,
+    "pull_request": 258,
+    "schedule": 31,
+    "release": 2
+   },
+   "ci_workflow": ".github/workflows/test.yml",
+   "ci_runs": {
+    "pull_request": 129,
+    "push": 51,
+    "reattempted": 17
+   },
+   "job_minutes": 19218,
+   "billed_minutes": 19571,
+   "usd_if_private": 301.43,
+   "reattempt_minutes": 615,
+   "categories": {
+    "test": 7859,
+    "unit-bundle": 5513,
+    "lint": 2604,
+    "setup": 1951,
+    "other workflows": 1139,
+    "other": 152
+   },
+   "workflows": {
+    ".github/workflows/test.yml": 18079,
+    ".github/workflows/image.yml": 768,
+    "dynamic/github-code-scanning/codeql": 293,
+    "dynamic/dependabot/dependabot-updates": 45,
+    ".github/workflows/stale.yml": 13,
+    "dynamic/agents/copilot-pull-request-reviewer": 12,
+    "dynamic/dependabot/update-graph": 8
+   },
+   "pr_wall_to_green_min": {
+    "n": 87,
+    "median": 80.6,
+    "p90": 87.2,
+    "critical_path": {
+     "test (1.27.x, ubuntu-latest)": 83,
+     "test (1.27.x, windows-latest)": 4
+    }
+   }
+  },
+  "etcd": {
+   "platform": "Prow (prow.k8s.io), pods on Kubernetes community infrastructure",
+   "builds": 3953,
+   "unfinished_builds": 0,
+   "events": {
+    "presubmits": 3140,
+    "postsubmits": 813
+   },
+   "retests": 89,
+   "job_minutes": 59112,
+   "billed_minutes": 60977,
+   "usd_if_private": 775.85,
+   "categories": {
+    "other tests (e2e, integration, robustness, fuzz, coverage)": 56312,
+    "unit test": 1594,
+    "lint+fmt bundle (make verify + make fix)": 578,
+    "build": 509,
+    "lint": 118
+   },
+   "pr_wall_to_green_min": {
+    "n": 49,
+    "median": 81.1,
+    "p90": 823.0,
+    "critical_path": {
+     "pull-etcd-e2e-arm64": 24,
+     "pull-etcd-e2e-amd64": 7,
+     "pull-etcd-grpcproxy-integration-arm64": 6,
+     "pull-etcd-robustness-arm64": 3
+    }
+   }
+  }
+ },
+ "lines": [
+  {
+   "id": "hugo-staticcheck",
+   "project": "hugo",
+   "what": "Run staticcheck step",
+   "status": "blocked",
+   "why": "vxlint hosts the SA checks of staticcheck but not S1, QF and most ST checks of its default set (docs/linters-coverage.md)",
+   "what_pt": "step Run staticcheck",
+   "why_pt": "o vxlint hospeda as checagens SA do staticcheck, mas n\u00e3o S1, QF e a maior parte das ST do conjunto padr\u00e3o",
+   "scenario": null,
+   "prs_where_line_is_critical_path": 83,
+   "executions": 177,
+   "job_minutes": 2604,
+   "ceiling_usd_if_private": 31.21,
+   "share_of_all_minutes": 0.1355,
+   "result": null
+  },
+  {
+   "id": "hugo-check",
+   "project": "hugo",
+   "what": "`mage -v check` on Linux: gofmt check + go vet + go test -p=2 -race ./... -tags withdeploy",
+   "status": "pending",
+   "why": "test part: scenario added, not measured; vet part blocked (vxlint hosts 6 go vet analyzers); fmt part: no gh-public record",
+   "what_pt": "`mage -v check` no Linux: checagem do gofmt + go vet + go test -p=2 -race ./... -tags withdeploy",
+   "why_pt": "parte de teste: cen\u00e1rio adicionado, n\u00e3o medido; parte do vet bloqueada (o vxlint hospeda 6 analisadores do go vet); parte de formata\u00e7\u00e3o: sem registro gh-public",
+   "scenario": [
+    "oss-month-hugo-test-restored-ghu-peer",
+    "oss-month-hugo-test-restored-ghu-vxtest"
+   ],
+   "prs_where_line_is_critical_path": 83,
+   "executions": 161,
+   "job_minutes": 5513,
+   "ceiling_usd_if_private": 66.13,
+   "share_of_all_minutes": 0.2869,
+   "result": null
+  },
+  {
+   "id": "hugo-other-tests",
+   "project": "hugo",
+   "what": "Windows `mage -v test`, Test 386",
+   "status": "no-scenario",
+   "why": "other OS or architecture; not measured",
+   "what_pt": "`mage -v test` no Windows, Test 386",
+   "why_pt": "outro sistema ou arquitetura; n\u00e3o medido",
+   "scenario": null,
+   "prs_where_line_is_critical_path": 87,
+   "executions": 312,
+   "job_minutes": 7859,
+   "ceiling_usd_if_private": 149.25,
+   "share_of_all_minutes": 0.4089,
+   "result": null
+  },
+  {
+   "id": "etcd-verify",
+   "project": "etcd",
+   "what": "pull/post-etcd-verify (`make verify` + `make fix`: golangci-lint twice, gofmt/goimports/gci, ~14 checks)",
+   "status": "blocked",
+   "why": "vxlint covers 5 of the 16 linters in etcd tools/.golangci.yaml (docs/linters-coverage.md) and hands the rest to golangci-lint",
+   "what_pt": "pull/post-etcd-verify (`make verify` + `make fix`: golangci-lint duas vezes, gofmt/goimports/gci, ~14 checagens)",
+   "why_pt": "o vxlint cobre 5 dos 16 linters de tools/.golangci.yaml do etcd e repassa os outros ao golangci-lint",
+   "scenario": null,
+   "prs_where_line_is_critical_path": 0,
+   "executions": 197,
+   "job_minutes": 578,
+   "ceiling_usd_if_private": 7.86,
+   "share_of_all_minutes": 0.0098,
+   "result": null
+  },
+  {
+   "id": "etcd-unit-amd64",
+   "project": "etcd",
+   "what": "pull/post-etcd-unit-test-amd64 (`make test-unit`: go test -short -failfast -timeout=3m -race -cpu=4 -p=2, every go.work module, fresh pod)",
+   "status": "pending",
+   "why": "scenario added, not measured yet; the older vxtest etcd records run without -race and with a warm cache, so they do not match",
+   "what_pt": "pull/post-etcd-unit-test-amd64 (`make test-unit`: go test -short -failfast -timeout=3m -race -cpu=4 -p=2, todo m\u00f3dulo do go.work, pod novo)",
+   "why_pt": "cen\u00e1rio adicionado, ainda n\u00e3o medido; os registros antigos do vxtest no etcd rodam sem -race e com cache quente, ent\u00e3o n\u00e3o batem",
+   "scenario": [
+    "oss-month-etcd-test-cold-ghu-peer",
+    "oss-month-etcd-test-cold-ghu-vxtest"
+   ],
+   "prs_where_line_is_critical_path": 0,
+   "executions": 197,
+   "job_minutes": 673,
+   "ceiling_usd_if_private": 9.25,
+   "share_of_all_minutes": 0.0114,
+   "result": null
+  },
+  {
+   "id": "etcd-unit-other",
+   "project": "etcd",
+   "what": "unit-test arm64 and 386",
+   "status": "no-scenario",
+   "why": "other architecture; not measured",
+   "what_pt": "unit-test arm64 e 386",
+   "why_pt": "outra arquitetura; n\u00e3o medido",
+   "scenario": null,
+   "prs_where_line_is_critical_path": 0,
+   "executions": 388,
+   "job_minutes": 921,
+   "ceiling_usd_if_private": 10.71,
+   "share_of_all_minutes": 0.0156,
+   "result": null
+  }
+ ],
+ "saved_totals_measured_lines_only": {
+  "hugo": {
+   "job_minutes_saved": 0,
+   "dev_wait_hours_saved": 0,
+   "cpu_hours_saved": 0,
+   "gb_hours_saved": 0,
+   "usd_if_private_saved": 0,
+   "kwh_saved": 0
+  },
+  "etcd": {
+   "job_minutes_saved": 0,
+   "dev_wait_hours_saved": 0,
+   "cpu_hours_saved": 0,
+   "gb_hours_saved": 0,
+   "usd_if_private_saved": 0,
+   "kwh_saved": 0
+  }
+ }
+}
