@@ -1,7 +1,7 @@
 Sources
   .golangci.yml  golangci-lint v2
 
-Migrated (17)
+Migrated (18)
   depguard -> deny-import
   govet -> typed: govet
   staticcheck -> typed: staticcheck
@@ -13,6 +13,7 @@ Migrated (17)
   errname -> typed: errname
   goprintffuncname -> typed: goprintffuncname
   ineffassign -> typed: ineffassign
+  misspell -> typed: misspell
   nilerr -> typed: nilerr
   nosprintfhostport -> typed: nosprintfhostport
   unconvert -> typed: unconvert
@@ -30,7 +31,7 @@ Unsupported: keep running the original linter for these (2)
   revive: its other checks are not migrated; keep running golangci-lint for them
   (every other linter): enable-all or default all turns on linters vxlint does not have
 
-Totals: migrated=17 partial=4 unsupported=2
+Totals: migrated=18 partial=4 unsupported=2
 //nolint directives keep working: vxlint reads them with the golangci-lint semantics.
 
 Proposed .vxlint.yml (dry run, add -write to create it):
@@ -64,6 +65,7 @@ typed:
   - goprintffuncname
   - govet
   - ineffassign
+  - misspell
   - nilerr
   - nosprintfhostport
   - staticcheck

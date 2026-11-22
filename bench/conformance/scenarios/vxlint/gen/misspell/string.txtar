@@ -1,0 +1,19 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: misspell hosted
+args: -rules none -typed misspell
+summary: a misspelling in a string
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [misspell]
+-- a.go --
+package m
+
+var s = "recieve"

@@ -38,6 +38,7 @@ var Linters = []Linter{
 	named("errname", errname.New()),
 	named("goprintffuncname", printffuncname.Analyzer),
 	named("ineffassign", ineffassign.Analyzer),
+	checked("misspell", misspellLinter),
 	named("nilerr", nilerr.Analyzer),
 	named("nosprintfhostport", hostport.Analyzer),
 	configurable("unconvert", unconvertLinter),
@@ -56,13 +57,25 @@ func named(name string, a *analysis.Analyzer) Linter {
 }
 
 func configurable[S any](name string, build func(S) *analysis.Analyzer) Linter {
+	return checked(name, func(s S) (*analysis.Analyzer, error) { return build(s), nil })
+}
+
+func checked[S any](name string, build func(S) (*analysis.Analyzer, error)) Linter {
 	var zero S
-	return Linter{Name: name, Analyzer: build(zero), Configure: func(m map[string]any) (*analysis.Analyzer, error) {
+	def, err := build(zero)
+	if err != nil {
+		panic(fmt.Sprintf("%s: default settings: %v", name, err))
+	}
+	return Linter{Name: name, Analyzer: def, Configure: func(m map[string]any) (*analysis.Analyzer, error) {
 		var s S
 		if err := decode(m, &s); err != nil {
 			return nil, fmt.Errorf("%s settings: %w", name, err)
 		}
-		return build(s), nil
+		a, err := build(s)
+		if err != nil {
+			return nil, fmt.Errorf("%s settings: %w", name, err)
+		}
+		return a, nil
 	}}
 }
 

@@ -8,6 +8,7 @@ require (
 	github.com/charithe/durationcheck v0.0.11
 	github.com/golangci/asciicheck v0.5.0
 	github.com/golangci/go-printf-func-name v0.1.1
+	github.com/golangci/misspell v0.8.0
 	github.com/golangci/revgrep v0.8.0
 	github.com/golangci/unconvert v0.0.0-20250410112200-a129a6e6413e
 	github.com/gordonklaus/ineffassign v0.2.0

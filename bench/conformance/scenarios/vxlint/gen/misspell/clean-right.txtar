@@ -1,0 +1,20 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: misspell hosted
+args: -rules none -typed misspell
+summary: correct words
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [misspell]
+-- a.go --
+package m
+
+// F is definitely right.
+func F() {}

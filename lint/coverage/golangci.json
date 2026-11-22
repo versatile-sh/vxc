@@ -1241,9 +1241,9 @@
    "default": false,
    "deprecated": false,
    "uses": 292,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed misspell",
+   "note": "`mode`, `locale`, `extra-words` and `ignore-rules` read through `typed-options`"
   },
   {
    "name": "musttag",
