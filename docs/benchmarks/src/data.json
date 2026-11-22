@@ -4800,7 +4800,7 @@
       "peer": 3
      }
     ],
-    "conformanceScenarios": 335
+    "conformanceScenarios": 530
    },
    "more": [
     "No package loading and no build cache: a cold run costs what a warm run costs",
@@ -5004,7 +5004,7 @@
     "proof": null,
     "corpora": null,
     "counts": null,
-    "conformanceScenarios": 335
+    "conformanceScenarios": 530
    },
    "more": [],
    "less": [],
@@ -5032,7 +5032,7 @@
     "proof": null,
     "corpora": null,
     "counts": null,
-    "conformanceScenarios": 335
+    "conformanceScenarios": 530
    },
    "more": [],
    "less": [],
@@ -5060,7 +5060,7 @@
     "proof": null,
     "corpora": null,
     "counts": null,
-    "conformanceScenarios": 335
+    "conformanceScenarios": 530
    },
    "more": [],
    "less": [],
@@ -5111,7 +5111,7 @@
     "proof": null,
     "corpora": null,
     "counts": null,
-    "conformanceScenarios": 335
+    "conformanceScenarios": 530
    },
    "more": [],
    "less": [],
@@ -5139,7 +5139,7 @@
     "proof": null,
     "corpora": null,
     "counts": null,
-    "conformanceScenarios": 335
+    "conformanceScenarios": 530
    },
    "more": [],
    "less": [],
@@ -5173,7 +5173,7 @@
      "kubernetes"
     ],
     "counts": null,
-    "conformanceScenarios": 150
+    "conformanceScenarios": 455
    },
    "more": [
     "Cache of unchanged files",
@@ -5435,7 +5435,7 @@
      "kubernetes"
     ],
     "counts": null,
-    "conformanceScenarios": 150
+    "conformanceScenarios": 455
    },
    "more": [
     "Cache of unchanged files",
@@ -5638,7 +5638,7 @@
      "kubernetes"
     ],
     "counts": null,
-    "conformanceScenarios": 150
+    "conformanceScenarios": 455
    },
    "more": [
     "Cache of unchanged files",
@@ -5901,7 +5901,7 @@
      "kubernetes"
     ],
     "counts": null,
-    "conformanceScenarios": 150
+    "conformanceScenarios": 455
    },
    "more": [
     "Cache of unchanged files",
@@ -6104,7 +6104,7 @@
      "kubernetes"
     ],
     "counts": null,
-    "conformanceScenarios": 150
+    "conformanceScenarios": 455
    },
    "more": [
     "Cache of unchanged files",
@@ -6908,7 +6908,7 @@
     "proof": null,
     "corpora": null,
     "counts": null,
-    "conformanceScenarios": 100
+    "conformanceScenarios": 141
    },
    "more": [
     "Affected-package selection with the reason for each (--explain)"
@@ -6938,7 +6938,7 @@
     "proof": null,
     "corpora": null,
     "counts": null,
-    "conformanceScenarios": 100
+    "conformanceScenarios": 141
    },
    "more": [
     "Affected-package selection with the reason for each (--explain)"
@@ -6972,7 +6972,7 @@
     "proof": null,
     "corpora": null,
     "counts": null,
-    "conformanceScenarios": 100
+    "conformanceScenarios": 141
    },
    "more": [],
    "less": [],
