@@ -66,6 +66,7 @@ exclude:
 | `settings` | Shared settings that rules read; see Settings |
 | `exclude` | Globs of files that are not linted at all |
 | `full-parse` | `true` parses every file in full with `go/parser`, as `-full-parse` does; the default skips function bodies that no rule reads, which is faster but does not report a syntax error inside such a body |
+| `uniq-by-line` | `true` (the default, as golangci-lint's `issues.uniq-by-line`) keeps one finding per file and line, the one of the rule that sorts first; `false` reports every finding |
 | `cache` | `false` runs without the result cache, as `-no-cache` does; the default reuses the findings of files that did not change, see Result cache |
 | `typed` | A list of typed analyzers to run with the syntax rules, or `[all]`; see [Typed analyzers](#typed-analyzers). `-typed` beats it |
 
@@ -107,6 +108,7 @@ rules: {no-init: error}
 | `overrides` | The lists are joined in order, so the child's overrides are checked last and win |
 | `exclude` | The lists are joined |
 | `full-parse` | The last file that sets it wins |
+| `uniq-by-line` | The last file that sets it wins |
 | `cache` | The last file that sets it wins |
 | `settings` | Key by key |
 
@@ -301,12 +303,14 @@ Memory: packages are checked in parallel only while the source they hold in memo
 ### Limits
 
 - A linted package with cgo files (`import "C"`) is checked through the cgo preprocessor, as `go vet` and golangci-lint check it: `go list -compiled` produces the Go files the compiler sees, and positions follow their `//line` directives back to the cgo sources. This needs a C compiler; without one the run stops with the cgo error (exit 2). Dependencies with cgo files are checked with a fake `C` package for their facts.
-- A type error or a syntax error in a linted package is an error (exit 2), printed with its position, as golangci-lint reports `typecheck`.
+- With `-typed`, a type error or a syntax error in a linted package is a finding of the rule `typecheck` (exit 1), at the position and with the text golangci-lint's `typecheck` prints; the package gets no other typed finding. Without `-typed` the syntax rules never type-check, so a file that parses but does not compile is linted as usual.
 - The first run on a module type-checks every dependency once; for the `printf` and `lostcancel` (through `ctrlflow`) facts the bodies of the dependencies are checked too. Later runs read the cache.
 
 ## Output and exit codes
 
-`-format` selects the output on standard output: `text` (the default, `file:line:col: message`), `json` (an array of `{file, line, col, rule, severity, message}`), `sarif` (SARIF 2.1.0) or `github` (GitHub Actions annotations, `::error file=...,line=...,col=...,title=rule::message`). The totals go to standard error.
+`-format` selects the output on standard output: `text` (the default, `file:line:col: message`), `json` (an array of `{file, line, col, rule, severity, message}`), `sarif` (SARIF 2.1.0, see below) or `github` (GitHub Actions annotations, `::error file=...,line=...,col=...,title=rule::message`). The totals go to standard error.
+
+The SARIF log is ready for GitHub code scanning: the driver carries vxlint's version, each reported rule its summary, its page on the documentation site (`helpUri`), its level with no configuration and its category as a tag, and each result its `ruleIndex` and `partialFingerprints.primaryLocationLineHash`, computed as `github/codeql-action` computes it, so an alert keeps its identity across commits when the log is uploaded through the API instead of the action.
 
 | Exit code | Meaning |
 |---|---|

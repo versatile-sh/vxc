@@ -41,18 +41,20 @@ func (r Rule) Configure(o Options) Rule {
 func (Rule) Name() string { return Name }
 
 // Check runs the rule on one file; the time import is resolved by name, and a local that shadows it silences only the scope it is declared in.
-func (r Rule) Check(f port.File, report port.Report) {
-	if !r.applies(f, ast.IsGenerated(f.AST), f.AST.Name.Name) {
-		return
+func (r Rule) Check(f port.File, report port.Report) { r.CheckStore(shallow.FromAST(f), report) }
+
+// CheckStore asks for the bodies when the tokens may hold a use the rule reports, then reports on the Full tree.
+func (r Rule) CheckStore(t shallow.Tree, report port.Report) bool {
+	if !r.applies(t.File, t.Generated(), t.PackageName()) || !scope.Possible(t, "time", funcs) {
+		return true
 	}
-	scope.Uses(f.AST, f.Src, "time", funcs, func(pos token.Pos, name string) {
+	if !t.Full {
+		return false
+	}
+	scope.Uses(t, "time", funcs, func(pos token.Pos, name string) {
 		report(pos, "time.%s: %s", name, message)
 	})
-}
-
-// CheckStore leaves the file to Check when its tokens may hold a use the rule reports, and is done otherwise.
-func (r Rule) CheckStore(t shallow.Tree, _ port.Report) bool {
-	return !r.applies(t.File, t.Generated(), t.PackageName()) || !scope.Possible(t, "time", funcs)
+	return true
 }
 
 // Bodies asks for the bodies that use a name of the time package, when the rule applies to the file.

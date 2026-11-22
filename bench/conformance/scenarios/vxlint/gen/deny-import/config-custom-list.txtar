@@ -20,6 +20,7 @@ var _ = sql.ErrNoRows
 
 func F() { log.Print() }
 -- .vxlint.yml --
+uniq-by-line: false
 options:
   deny-import:
     lists:

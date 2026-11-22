@@ -11,21 +11,48 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/parser/scan"
+	"github.com/versatile-sh/vxc/parser/semantic"
 	"github.com/versatile-sh/vxc/parser/syntax"
 
 	vx "github.com/versatile-sh/vxc/parser/ast"
 )
 
-// Tree is one file as a rule reads it from vxc_parser's node store: Store holds the declarations, function bodies lazy
-// unless parsed, and every token; Base is the token.Pos of offset 0, so findings resolve in the run's file set.
+// Tree is one file as a rule reads it from vxc_parser's node store: Store holds the declarations and every token, and its
+// function bodies once Full; Base is the token.Pos of offset 0, so findings resolve in the run's file set.
 type Tree struct {
 	port.File
 	Store *vx.File
 	Base  token.Pos
+	Full  bool
+	res   *Resolution
+}
+
+// Resolution holds one file's identifier resolution, computed once for every rule that asks; reuse it across files.
+type Resolution struct {
+	r    semantic.Resolver
+	info semantic.Info
+	done bool
+}
+
+// Reset forgets the resolution of the previous file or of its lazy bodies.
+func (r *Resolution) Reset() { r.done = false }
+
+// NewTree returns the Tree of store s for f, at base, resolving identifiers into res when a rule asks.
+func NewTree(f port.File, s *vx.File, base token.Pos, full bool, res *Resolution) Tree {
+	return Tree{File: f, Store: s, Base: base, Full: full, res: res}
+}
+
+// Resolved returns what each identifier of the store refers to, as go/parser's object resolution.
+func (t Tree) Resolved() *semantic.Info {
+	if !t.res.done {
+		t.res.r.Resolve(t.Store, &t.res.info)
+		t.res.done = true
+	}
+	return &t.res.info
 }
 
 // Rule is a port.SyntaxRule that reads the node store. CheckStore reports at Tree positions and returns false when it
-// needs the go/ast tree of the file instead, so the engine converts it and calls Check.
+// needs the function bodies, so the engine parses them and calls it again with a Full tree.
 type Rule interface {
 	port.SyntaxRule
 	CheckStore(t Tree, report port.Report) bool
@@ -37,11 +64,12 @@ type PackageRule interface {
 	CheckPackageStore(t Tree, report port.Report)
 }
 
-// FromAST parses f.Src into a store whose positions are those of f.AST, so a go/ast caller can run a store check.
+// FromAST parses f.Src, bodies included, into a store whose positions are those of f.AST, so a go/ast caller can run a
+// store check.
 func FromAST(f port.File) Tree {
-	p := syntax.Parser{}
+	p := syntax.Parser{Bodies: syntax.All}
 	s, _ := p.Parse(f.Src)
-	return Tree{File: f, Store: s, Base: f.AST.FileStart}
+	return Tree{File: f, Store: s, Base: f.AST.FileStart, Full: true, res: &Resolution{}}
 }
 
 // Tok returns the position of token t, or token.NoPos for vx.NoTok.

@@ -79,10 +79,12 @@ type Config[O any] struct {
 	Settings   map[string]any
 	Dir        string
 	NoCache    bool
+	NoUniq     bool
 	cats       map[string]string
 	nodes      []*yaml.Node
 	fullSet    bool
 	cacheSet   bool
+	uniqSet    bool
 	force      []string
 }
 
@@ -97,6 +99,7 @@ type layer[O any] struct {
 	Typed      []string           `yaml:"typed"`
 	Settings   map[string]any     `yaml:"settings"`
 	Cache      *bool              `yaml:"cache"`
+	Uniq       *bool              `yaml:"uniq-by-line"`
 }
 
 type layerOverride[O any] struct {
@@ -221,6 +224,9 @@ func parse[O any](path string, data []byte, schema Schema[O], stack []string) (*
 	for i, o := range l.Overrides {
 		own.Overrides = append(own.Overrides, Override{Files: o.Files, Rules: o.Rules, options: value(&root, "overrides", i, "options")})
 	}
+	if l.Uniq != nil {
+		own.NoUniq, own.uniqSet = !*l.Uniq, true
+	}
 	c.overlay(own)
 	for _, n := range c.nodes {
 		if err := n.Decode(&c.Options); err != nil {
@@ -299,6 +305,9 @@ func (c *Config[O]) overlay(p *Config[O]) {
 	c.Exclude = append(c.Exclude, p.Exclude...)
 	if p.fullSet {
 		c.FullParse, c.fullSet = p.FullParse, true
+	}
+	if p.uniqSet {
+		c.NoUniq, c.uniqSet = p.NoUniq, true
 	}
 	if p.cacheSet {
 		c.NoCache, c.cacheSet = p.NoCache, true

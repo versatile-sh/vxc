@@ -1,11 +1,9 @@
 tool: vxlint
 peers: golangci-lint
-category: edge
+category: finding
 tags: exit
 rules: no-init forbid-call
-diverge: golangci-lint=uniq-by-line
-class: vxlint=findings golangci-lint=findings
-summary: golangci-lint's default keeps one issue per line; vxlint reports each
+summary: one finding per line by default on both sides: the forbid-call one
 -- go.mod --
 module example.com/m
 

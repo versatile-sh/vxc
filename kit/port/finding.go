@@ -46,3 +46,26 @@ func SortFindings(fs []Finding) {
 		}
 	})
 }
+
+// UniqByLine keeps one finding per file and line, the way golangci-lint's issues.uniq-by-line does: the finding of the
+// rule that sorts first wins, and the sorted order of fs is kept.
+func UniqByLine(fs []Finding) []Finding {
+	type key struct {
+		file string
+		line int
+	}
+	best := map[key]int{}
+	for i, f := range fs {
+		k := key{f.Pos.Filename, f.Pos.Line}
+		if j, ok := best[k]; !ok || f.Rule < fs[j].Rule {
+			best[k] = i
+		}
+	}
+	out := fs[:0:0]
+	for i, f := range fs {
+		if best[key{f.Pos.Filename, f.Pos.Line}] == i {
+			out = append(out, f)
+		}
+	}
+	return out
+}
