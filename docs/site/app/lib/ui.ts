@@ -51,7 +51,7 @@ const en: Strings = {
   race: {
     lines: ['Same work, same findings.', 'A fraction of the time.'],
     lead: 'Every row is a measured run on a public Go project at a pinned commit, four physical cores, median of the runs. A speedup is claimed only where both tools reported the same findings; the other rows are context.',
-    report: 'Open the full report',
+    report: 'All vxlint benchmarks',
     method: 'How it is measured',
   },
   grid: {
@@ -139,7 +139,7 @@ const ptBr: Strings = {
   race: {
     lines: ['Mesmo trabalho, mesmos achados.', 'Uma fração do tempo.'],
     lead: 'Cada linha é uma execução medida num projeto Go público num commit fixo, quatro núcleos físicos, mediana das execuções. Um ganho só é declarado onde as duas ferramentas deram os mesmos achados; as outras linhas são contexto.',
-    report: 'Abrir o relatório completo',
+    report: 'Todos os benchmarks do vxlint',
     method: 'Como é medido',
   },
   grid: {

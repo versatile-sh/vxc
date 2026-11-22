@@ -7,7 +7,6 @@ const internal = /\b(vlint|go-lint)\b/i;
 const hits: string[] = [];
 let files = 0;
 for (const file of new Glob("**/*.{html,md,txt,xml}").scanSync(root)) {
-  if (file.startsWith("benchmarks/")) continue;
   files++;
   const text = readFileSync(join(root, file), "utf8");
   const m = internal.exec(text);

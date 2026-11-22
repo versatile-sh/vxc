@@ -281,7 +281,7 @@ page(
   fromRepo(
     "docs/benchmarks/results.md",
     [
-      "Every result below was measured as [Benchmark methodology](/docs/learn/benchmark-methodology) describes. The sortable tables, the chart and the parity table are in the [benchmark report](/benchmarks/report.html).",
+      "Every result below was measured as [Benchmark methodology](/docs/learn/benchmark-methodology) describes. The ranked chart, the cases and the proofs are on [vxlint benchmarks](/docs/guide/linter/benchmarks).",
       "",
       sections(goOnly(stripTitle(read("docs/benchmarks/results.md"))), 2).get("") ?? "",
       "",
@@ -720,7 +720,7 @@ page(
   { title: "Roadmap", description: "What ships, what is planned and what is only research, as the benchmark report records it.", draft: true },
   fromRepo(
     "docs/benchmarks/src/data.json",
-    ["| Item | Status | What |", "|---|---|---|", ...data.roadmap.map((r) => `| ${cell(r.title)} | ${cell(r.status)} | ${cell(r.text)} |`), "", "The same list is in the Overview tab of the [benchmark report](/benchmarks/report.html)."].join("\n"),
+    ["| Item | Status | What |", "|---|---|---|", ...data.roadmap.map((r) => `| ${cell(r.title)} | ${cell(r.status)} | ${cell(r.text)} |`),].join("\n"),
   ),
   "docs/benchmarks/src/data.json",
 );

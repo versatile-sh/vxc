@@ -1966,3 +1966,20 @@ html.lenis body {
 .metric-block > .metric-more .metric-table td {
   padding: 0.625rem 1rem !important;
 }
+
+.metric-more,
+.metric-more > div {
+  overflow: clip;
+}
+.table-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+@media (min-width: 768px) {
+  .metric-more .table-scroll {
+    overflow: visible;
+  }
+}
+.faq-list details::details-content {
+  overflow: clip;
+}
