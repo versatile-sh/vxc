@@ -1,6 +1,7 @@
 import Lenis from 'lenis';
 import { useEffect, useRef } from 'react';
-import { useLocation } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
+import { aimIris, canIris, pageLink, pointOf } from '@/lib/iris';
 
 function pointsToThisPageTop(event: MouseEvent): boolean {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
@@ -57,6 +58,25 @@ export function SmoothScroll() {
     window.scrollTo(0, 0);
     lenis.current?.scrollTo(0, { immediate: true, force: true });
   }, [pathname]);
+
+  return null;
+}
+
+/** Opens every page reached by a link of this site as an iris from the point of the click: versatile.sh's page-transitions.tsx at a0c3c7f on React Router's view transitions. */
+export function PageTransitions() {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    function open(event: MouseEvent) {
+      const target = pageLink(event);
+      if (!target || !canIris()) return;
+      event.preventDefault();
+      aimIris(document.documentElement, pointOf(event, target.link), window.innerWidth, window.innerHeight);
+      void navigate(`${target.url.pathname}${target.url.search}${target.url.hash}`, { viewTransition: true });
+    }
+    document.addEventListener('click', open, true);
+    return () => document.removeEventListener('click', open, true);
+  }, [navigate]);
 
   return null;
 }

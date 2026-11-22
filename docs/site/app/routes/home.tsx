@@ -10,7 +10,6 @@ import { ui } from '@/lib/ui';
 import { buildBench } from '@/lib/bench';
 import { BenchViews } from '@/components/bench-views';
 import { viewsCopy } from '@/lib/bench-copy';
-import { IrisLink } from '@/components/iris';
 import { SectionBoundary } from '@/components/boundary';
 import { InView } from '@/components/motion';
 import { InstallTabs } from '@/components/install-tabs';
@@ -85,12 +84,12 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             <Headline lines={t.hero.lines} level={1} />
             <p className="lead">{t.hero.lead}</p>
             <div className="actions hero-actions">
-              <IrisLink className="button primary" to={`${p}/docs/guide/getting-started`}>
+              <Link className="button primary" to={`${p}/docs/guide/getting-started`}>
                 {t.hero.start}
-              </IrisLink>
-              <IrisLink className="button secondary" to={`${p}/docs/guide/benchmarks`}>
+              </Link>
+              <Link className="button secondary" to={`${p}/docs/guide/benchmarks`}>
                 {t.hero.numbers}
-              </IrisLink>
+              </Link>
               <a className="button quiet-button" href={repoUrl}>
                 <GitHubMark />
                 {t.hero.github}
@@ -130,9 +129,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             ))}
           </ul>
           <div className="actions">
-            <IrisLink className="button secondary" to={`${p}/docs/guide/linter/benchmarks`}>
+            <Link className="button secondary" to={`${p}/docs/guide/linter/benchmarks`}>
               {t.race.report}
-            </IrisLink>
+            </Link>
             <Link className="quiet" to={`${p}/docs/guide/benchmarks`}>
               {t.race.method}
             </Link>
@@ -188,9 +187,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           <Headline lines={t.close.lines} />
           <p className="lead">{t.close.lead}</p>
           <div className="actions">
-            <IrisLink className="button primary" to={`${p}/docs/guide/linter/quickstart`}>
+            <Link className="button primary" to={`${p}/docs/guide/linter/quickstart`}>
               {t.close.start}
-            </IrisLink>
+            </Link>
             <a className="button secondary" href={org.discord}>
               <DiscordMark />
               {t.close.discord}

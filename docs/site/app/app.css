@@ -949,12 +949,27 @@ div:has(> a > .repo-link) > a {
   color: var(--color-fd-muted-foreground);
 }
 
-.iris-circle {
-  position: fixed;
-  z-index: 2147483000;
-  border-radius: 50%;
-  pointer-events: none;
-  will-change: transform, opacity;
+@keyframes iris-open {
+  from {
+    clip-path: circle(0 at var(--iris-x, 50%) var(--iris-y, 50%));
+  }
+  to {
+    clip-path: circle(var(--iris-r, 150vmax) at var(--iris-x, 50%) var(--iris-y, 50%));
+  }
+}
+::view-transition-old(root) {
+  animation: none;
+  z-index: 1;
+}
+::view-transition-new(root) {
+  animation: iris-open 0.95s var(--ease-glide) both;
+  z-index: 2;
+}
+.theme-swap,
+.theme-swap *,
+.theme-swap *::before,
+.theme-swap *::after {
+  transition: none !important;
 }
 
 :where(#nd-page, .landing) :is(h1, h2, h3, h4)[id],
@@ -1385,7 +1400,8 @@ div:has(> a > .repo-link) > a {
   border-radius: 9999px;
   color: var(--color-fd-muted-foreground);
 }
-.theme-toggle svg[data-active] {
+:root:not(.dark) .theme-toggle [data-sun],
+.dark .theme-toggle [data-moon] {
   background: var(--color-fd-accent);
   color: var(--color-fd-foreground);
 }

@@ -1,49 +1,105 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 
-beforeAll(() => GlobalRegistrator.register({ width: 1280, height: 800 }));
+beforeAll(() => GlobalRegistrator.register({ url: "https://vxc.versatile.sh/docs/guide", width: 1280, height: 800 }));
 afterAll(() => GlobalRegistrator.unregister());
 
+function motion(reduced: boolean) {
+  window.matchMedia = ((q: string) => ({ matches: reduced && q.includes("reduce"), media: q })) as typeof window.matchMedia;
+}
+
+function clickOn(href: string, attrs: Record<string, string> = {}, init: MouseEventInit = {}) {
+  document.body.innerHTML = "";
+  const link = document.createElement("a");
+  link.setAttribute("href", href);
+  for (const [k, v] of Object.entries(attrs)) link.setAttribute(k, v);
+  link.innerHTML = "<span>go</span>";
+  document.body.append(link);
+  const event = new MouseEvent("click", { bubbles: true, cancelable: true, button: 0, detail: 1, clientX: 40, clientY: 60, ...init });
+  Object.defineProperty(event, "target", { value: link.firstElementChild });
+  return event;
+}
+
 describe("the iris", () => {
-  test("its circle is centred on the pointer, sized past the farthest corner, and starts at scale 0", async () => {
-    const { irisCircle, irisRadius, IRIS_FRAMES } = await import("../app/lib/iris");
-    const el = irisCircle(document, 100, 200, 1280, 800, "rgb(14, 17, 22)");
-    const r = irisRadius(100, 200, 1280, 800);
-    expect(r).toBeGreaterThanOrEqual(Math.hypot(1180, 600) * 1.4);
-    expect(el.className).toBe("iris-circle");
-    expect(parseFloat(el.style.left) + r).toBeCloseTo(100, 3);
-    expect(parseFloat(el.style.top) + r).toBeCloseTo(200, 3);
-    expect(parseFloat(el.style.width)).toBeCloseTo(2 * r, 3);
-    expect(el.style.transform).toBe("scale(0)");
-    expect(IRIS_FRAMES.at(-1)).toEqual({ transform: "scale(1)" });
+  describe("pageLink", () => {
+    test("takes a plain click on a link to another page of the site", async () => {
+      const { pageLink } = await import("../app/lib/iris");
+      expect(pageLink(clickOn("/docs/guide/benchmarks?x=1#top"))?.url.pathname).toBe("/docs/guide/benchmarks");
+      expect(pageLink(clickOn("/pt-br"))?.url.pathname).toBe("/pt-br");
+    });
+
+    test("leaves the browser every link that is not a page of this site", async () => {
+      const { pageLink } = await import("../app/lib/iris");
+      expect(pageLink(clickOn("https://github.com/versatile-sh/vxc"))).toBeNull();
+      expect(pageLink(clickOn("/docs/guide"))).toBeNull();
+      expect(pageLink(clickOn("#install"))).toBeNull();
+      expect(pageLink(clickOn("/llms.txt"))).toBeNull();
+      expect(pageLink(clickOn("/api/search"))).toBeNull();
+      expect(pageLink(clickOn("/docs/learn", { target: "_blank" }))).toBeNull();
+      expect(pageLink(clickOn("/docs/learn", { download: "" }))).toBeNull();
+      expect(pageLink(clickOn("/docs/learn", {}, { metaKey: true }))).toBeNull();
+      expect(pageLink(clickOn("/docs/learn", {}, { button: 1 }))).toBeNull();
+    });
   });
 
-  test("it grows, runs the swap underneath while covered, then removes the circle", async () => {
-    const { iris } = await import("../app/lib/iris");
-    const order: string[] = [];
-    const real = Element.prototype.animate;
-    Element.prototype.animate = function (frames: Keyframe[]) {
-      order.push(`animate ${JSON.stringify(frames.at(-1))} on ${document.querySelectorAll(".iris-circle").length} circle`);
-      return { finished: Promise.resolve() } as unknown as Animation;
-    };
-    window.matchMedia = ((q: string) => ({ matches: false, media: q })) as typeof window.matchMedia;
-    await iris(10, 20, "#000", () => {
-      order.push(`swap with ${document.querySelectorAll(".iris-circle").length} circle`);
+  describe("pointOf", () => {
+    test("is the pointer for a pointer click and the middle of the box for a key press", async () => {
+      const { pointOf } = await import("../app/lib/iris");
+      const box = { getBoundingClientRect: () => ({ left: 100, top: 10, width: 40, height: 20 }) } as Element;
+      expect(pointOf(new MouseEvent("click", { detail: 1, clientX: 7, clientY: 9 }), box)).toEqual({ x: 7, y: 9 });
+      expect(pointOf(new MouseEvent("click", { detail: 0 }), box)).toEqual({ x: 120, y: 20 });
     });
-    Element.prototype.animate = real;
-    expect(order).toEqual(['animate {"transform":"scale(1)"} on 1 circle', "swap with 1 circle", 'animate {"opacity":0} on 1 circle']);
-    expect(document.querySelectorAll(".iris-circle").length).toBe(0);
   });
 
-  test("under reduced motion the swap runs at once and no circle is drawn", async () => {
-    const { iris } = await import("../app/lib/iris");
-    window.matchMedia = ((q: string) => ({ matches: q.includes("reduce"), media: q })) as typeof window.matchMedia;
-    let swapped = false;
-    await iris(10, 20, "#000", () => {
-      swapped = true;
+  describe("aimIris", () => {
+    test("puts the circle's centre on the point and its end past the farthest corner", async () => {
+      const { aimIris } = await import("../app/lib/iris");
+      const root = document.createElement("div");
+      aimIris(root, { x: 100, y: 200 }, 1280, 800);
+      expect(root.style.getPropertyValue("--iris-x")).toBe("100px");
+      expect(root.style.getPropertyValue("--iris-y")).toBe("200px");
+      expect(parseFloat(root.style.getPropertyValue("--iris-r"))).toBeGreaterThanOrEqual(Math.hypot(1180, 600) * 1.4);
     });
-    expect(swapped).toBe(true);
-    expect(document.querySelectorAll(".iris-circle").length).toBe(0);
+  });
+
+  describe("revealSwap", () => {
+    beforeEach(() => document.documentElement.classList.remove("theme-swap"));
+
+    test("swaps inside a view transition with element transitions off until it finishes", async () => {
+      const { revealSwap } = await import("../app/lib/iris");
+      motion(false);
+      let finish = () => {};
+      const seen: string[] = [];
+      document.startViewTransition = ((update: () => void) => {
+        seen.push(`swap-class ${document.documentElement.classList.contains("theme-swap")}`);
+        update();
+        return { finished: new Promise<void>((resolve) => (finish = resolve)) };
+      }) as typeof document.startViewTransition;
+      revealSwap({ x: 10, y: 20 }, () => seen.push("swapped"));
+      expect(seen).toEqual(["swap-class true", "swapped"]);
+      expect(document.documentElement.style.getPropertyValue("--iris-x")).toBe("10px");
+      finish();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(document.documentElement.classList.contains("theme-swap")).toBe(false);
+    });
+
+    test("under reduced motion swaps at once, with no view transition", async () => {
+      const { revealSwap } = await import("../app/lib/iris");
+      motion(true);
+      let transitions = 0;
+      document.startViewTransition = (() => {
+        transitions++;
+        return { finished: Promise.resolve() };
+      }) as unknown as typeof document.startViewTransition;
+      let swapped = false;
+      revealSwap({ x: 10, y: 20 }, () => {
+        swapped = true;
+      });
+      expect(swapped).toBe(true);
+      expect(transitions).toBe(0);
+      expect(document.documentElement.classList.contains("theme-swap")).toBe(false);
+    });
   });
 
   test("the wheel over the sidebar, the table of contents, code and tables is left to them", async () => {
