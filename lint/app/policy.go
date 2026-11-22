@@ -1,0 +1,129 @@
+package app
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"go/token"
+	"io"
+	"path/filepath"
+	"slices"
+
+	"github.com/versatile-sh/vxc/kit/config"
+	"github.com/versatile-sh/vxc/kit/nolint"
+	"github.com/versatile-sh/vxc/kit/port"
+	"github.com/versatile-sh/vxc/lint/rules"
+	"github.com/versatile-sh/vxc/lint/service"
+)
+
+func configPath(path string, none bool, root, modRoot string) (string, error) {
+	switch {
+	case none && path != "":
+		return "", errors.New("-config and -no-config cannot be used together")
+	case none:
+		return "", nil
+	case path != "":
+		return path, nil
+	}
+	found, _ := rules.Find(root, modRoot)
+	return found, nil
+}
+
+func loadConfig(path string, none bool, root, modRoot string, warn io.Writer) (cfg *rules.Config, err error) {
+	file, err := configPath(path, none, root, modRoot)
+	if err == nil && file != "" {
+		if filepath.Base(file) == rules.LegacyFileName {
+			fmt.Fprintf(warn, "warning: %s is deprecated; rename it to %s\n", file, rules.FileName)
+		}
+		cfg, err = rules.Load(file)
+	}
+	return cfg, err
+}
+
+func selectRules(spec string, cfg *rules.Config) ([]port.SyntaxRule, *rules.Config, error) {
+	all, err := rules.Build(optionsOf(cfg))
+	if err != nil {
+		return nil, nil, err
+	}
+	names := splitList(spec)
+	for _, n := range names {
+		if !slices.ContainsFunc(all, func(r port.SyntaxRule) bool { return r.Name() == n }) {
+			return nil, nil, fmt.Errorf("unknown rule %q; known rules: %s", n, ruleNames(all))
+		}
+	}
+	if len(names) > 0 {
+		cfg = cfg.Force(names)
+	}
+	return slices.DeleteFunc(all, func(r port.SyntaxRule) bool {
+		if len(names) > 0 {
+			return !slices.Contains(names, r.Name())
+		}
+		return !cfg.Enabled(r.Name())
+	}), cfg, nil
+}
+
+func optionsOf(cfg *rules.Config) rules.Options {
+	if cfg == nil {
+		return rules.Options{}
+	}
+	return cfg.Options
+}
+
+func dropExcluded(files []string, cfg *rules.Config) []string {
+	if cfg == nil || len(cfg.Exclude) == 0 {
+		return files
+	}
+	return slices.DeleteFunc(files, func(f string) bool { return cfg.Excluded(cfg.Rel(f)) })
+}
+
+func countErrors(found []port.Finding) int {
+	n := 0
+	for _, f := range found {
+		if f.Severity == port.Error {
+			n++
+		}
+	}
+	return n
+}
+
+var nolintMark = []byte("nolint")
+
+func mentionsNolint(src []byte) bool { return bytes.Contains(src, nolintMark) }
+
+func levelled(cfg *rules.Config, rel string, in []port.Finding) []port.Finding {
+	if cfg == nil {
+		return in
+	}
+	out := in[:0]
+	for _, k := range in {
+		switch cfg.Level(k.Rule, rel) {
+		case config.Warn:
+			k.Severity = port.Warn
+			out = append(out, k)
+		case config.Error:
+			out = append(out, k)
+		}
+	}
+	return out
+}
+
+func newFilter(cfg *rules.Config, chosen []port.SyntaxRule) service.Filter {
+	running := make([]string, len(chosen))
+	for i, r := range chosen {
+		running[i] = r.Name()
+	}
+	return func(f port.File, fset *token.FileSet, found []port.Finding) []port.Finding {
+		rel := cfg.Rel(f.Path)
+		found = levelled(cfg, rel, found)
+		if f.Src != nil && !mentionsNolint(f.Src) {
+			return found
+		}
+		idx := nolint.Parse(fset, f.AST)
+		found = idx.Suppress(found)
+		if cfg.Level(nolint.Unused, rel) == config.Off {
+			return found
+		}
+		active := func(rule string) bool { return slices.Contains(running, rule) && cfg.Level(rule, rel) != config.Off }
+		return append(found, levelled(cfg, rel, idx.Unused(active))...)
+	}
+}

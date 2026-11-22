@@ -1,15 +1,15 @@
 # Configuration
 
-`gvlint` runs with no configuration: every rule is on at `error`, with the shared defaults. A `.gvlint.yml` changes the level of a rule, its options, the level per file, and the files that are skipped.
+`vxlint` runs with no configuration: every rule is on at `error`, with the shared defaults. A `.vxlint.yml` changes the level of a rule, its options, the level per file, and the files that are skipped.
 
 ## Where the file is
 
-`gvlint [dir]` looks for `.gvlint.yml` in `dir`, then in each parent folder up to and including the module root (the folder of the nearest `go.mod`), and uses the first one it finds. `-config path` uses that file and skips the search. `-no-config` ignores any file. Giving both is an error.
+`vxlint [dir]` looks for `.vxlint.yml` in `dir`, then in each parent folder up to and including the module root (the folder of the nearest `go.mod`), and uses the first one it finds. `-config path` uses that file and skips the search. `-no-config` ignores any file. Giving both is an error.
 
 Add this line at the top of the file for completion and validation in editors that use the YAML language server:
 
 ```yaml
-# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/go-versatile/main/docs/gvlint.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
 ```
 
 ## An example
@@ -97,7 +97,7 @@ options:
 
 ## nolint directives
 
-`gvlint` reads `//nolint` comments with the semantics of golangci-lint, with no configuration.
+`vxlint` reads `//nolint` comments with the semantics of golangci-lint, with no configuration.
 
 | Form | Effect |
 |---|---|
@@ -107,13 +107,13 @@ options:
 | `func f() { //nolint:rule` | On the first line of a declaration, silences the whole declaration |
 | `//nolint:rule` before the `package` clause | Silences the rule in the whole file |
 
-A trailing explanation is allowed: `//nolint:forbidigo // reason`. The names are gvlint rule ids, and the golangci-lint linter names are mapped: `gochecknoinits` is `no-init`, `forbidigo` is `forbid-call` and `depguard` is `deny-import`. Names of other linters are ignored. A directive on a statement inside a function silences only that statement, not the declaration.
+A trailing explanation is allowed: `//nolint:forbidigo // reason`. The names are vxlint rule ids, and the golangci-lint linter names are mapped: `gochecknoinits` is `no-init`, `forbidigo` is `forbid-call` and `depguard` is `deny-import`. Names of other linters are ignored. A directive on a statement inside a function silences only that statement, not the declaration.
 
 `doc-comment` already treats `//nolint:rule` as a directive, not as documentation text.
 
 ### Unused directives
 
-`rules: {nolint-unused: warn}` reports a `//nolint:rule` that silences nothing for a rule that ran on the file, like `nolintlint`. It is off by default. A bare `//nolint` or `//nolint:all` is never reported, because gvlint cannot see the findings of the other linters it silences.
+`rules: {nolint-unused: warn}` reports a `//nolint:rule` that silences nothing for a rule that ran on the file, like `nolintlint`. It is off by default. A bare `//nolint` or `//nolint:all` is never reported, because vxlint cannot see the findings of the other linters it silences.
 
 ## Output and exit codes
 

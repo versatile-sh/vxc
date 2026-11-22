@@ -1,0 +1,18 @@
+{
+  "name": "go-linters",
+  "dir": "${GO_CORPUS}",
+  "env": ["GOMAXPROCS=4", "RAYON_NUM_THREADS=4", "GOCACHE=${VX_GOCACHE}"],
+  "cpus": "0-3",
+  "nice": 19,
+  "warmup": 1,
+  "runs": 5,
+  "commands": [
+    {"name": "vxlint-doc-comment", "tier": "equal", "argv": ["${VXLINT}", "-count", "-workers", "4", "."]},
+    {"name": "vlint-doc-comment", "tier": "equal", "reset": ["${VX_GOCACHE}"], "argv": ["vlint", "-doccomment", "./..."]},
+    {"name": "vlint-all", "tier": "project", "argv": ["vlint", "./..."]},
+    {"name": "golangci-lint", "tier": "project", "argv": ["golangci-lint", "run", "./..."]},
+    {"name": "go-vet", "tier": "project", "argv": ["go", "vet", "./..."]},
+    {"name": "vxlint-parse", "tier": "parser", "argv": ["${VXBENCH}", "probe", "parse", "-workers", "4", "."]},
+    {"name": "treesitter-parse", "tier": "parser", "argv": ["${VX_TREESITTER}", "."]}
+  ]
+}

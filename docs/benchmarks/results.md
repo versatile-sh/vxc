@@ -6,18 +6,18 @@ Measured on 2026-11-21 on an 8-core AMD Ryzen 7 5700X with 46 GB of memory, Linu
 
 Rule `doc-comment`, corpora at pinned commits, `vlint` v0.3.1 (go-lint a4a87c7), golangci-lint 2.15.0, Go 1.27.3. Both tools report the same findings, checked by the `parity` test on each corpus.
 
-| Corpus | Findings (both) | gvlint | vlint, warm build cache | vlint, empty build cache | Speedup warm | Speedup cold |
+| Corpus | Findings (both) | vxlint | vlint, warm build cache | vlint, empty build cache | Speedup warm | Speedup cold |
 |---|---|---|---|---|---|---|
 | prometheus 06170caae, 751 files | 15,381 | 0.152 s (0.134), 0.44 s CPU, 33 MB | 2.33 s (2.20), 6.6 s CPU, 871 MB | 219.7 s, 807 s CPU, 2,989 MB | 15x | about 1,500x |
 | cobra adbc881, 36 files | 576 | 0.010 s (0.009), 10 MB | 0.168 s (0.158), 43 MB | 7.24 s, 264 MB | 17x | about 720x |
 
-`vlint` is the linter Versatile runs today (go-lint v0.3.1); `vlint -doccomment` runs only the doc-comment rule, the same rule gvlint runs here, so the findings match and the ratio compares equal work. The cold ratio compares cold with cold: gvlint cold 0.145 s against vlint cold 219.7 s.
+`vlint` is the linter Versatile runs today (go-lint v0.3.1); `vlint -doccomment` runs only the doc-comment rule, the same rule vxlint runs here, so the findings match and the ratio compares equal work. The cold ratio compares cold with cold: vxlint cold 0.145 s against vlint cold 219.7 s.
 
 `vlint` loads every package with types even for a rule that only reads syntax; the cold column is the cost of compiling every dependency into an empty build cache, which is what a fresh CI runner pays.
 
 The parser alone, walking the same files with four threads:
 
-| Corpus | `gvbench probe parse` (gvlint · parse only, floor) | tree-sitter-go 0.25 (`rust/treesitter-probe`) | |
+| Corpus | `vxbench probe parse` (vxlint · parse only, floor) | tree-sitter-go 0.25 (`tools/rust/treesitter-probe`) | |
 |---|---|---|---|
 | prometheus | 0.114 s, 27 MB | 0.464 s, 66 MB | go/parser 4.1x faster |
 | cobra | 0.009 s | 0.025 s | go/parser 2.8x faster |
@@ -31,35 +31,35 @@ Other linters on the same corpora, warm build cache, different rule sets (no rat
 
 ## Same work as golangci-lint
 
-Three rules ported from golangci-lint, `no-init`, `forbid-call` and `deny-import`, against golangci-lint 2.15.0 (Go 1.27.3) with only `gochecknoinits`, `forbidigo` and `depguard` enabled, the settings of the parity test (`internal/paritytest`), `--max-issues-per-linter=0 --max-same-issues=0`. gvlint runs `gvlint -rules no-init,forbid-call,deny-import .`, golangci-lint runs `golangci-lint run -c golangci-equal.yml ./...`. Both exit 1 on findings. Session `golangci-equal-2026-11-22` in `history.jsonl`, gvlint at the commit of that session's code change.
+Three rules ported from golangci-lint, `no-init`, `forbid-call` and `deny-import`, against golangci-lint 2.15.0 (Go 1.27.3) with only `gochecknoinits`, `forbidigo` and `depguard` enabled, the settings of the parity test (`internal/paritytest`), `--max-issues-per-linter=0 --max-same-issues=0`. vxlint runs `vxlint -rules no-init,forbid-call,deny-import .`, golangci-lint runs `golangci-lint run -c golangci-equal.yml ./...`. Both exit 1 on findings. Session `golangci-equal-2026-11-22` in `history.jsonl`, vxlint at the commit of that session's code change.
 
 Before any timing, the findings of both tools were sorted as `file:line:col: message` and compared on all five corpora: they are identical on every one (cobra 3, etcd 44, prometheus 82, hugo 161, kubernetes 838; golangci-lint exits 1 with only a nolint warning on stderr for kubernetes).
 
-Warm: `gvbench compare`, 20 interleaved runs after one discarded pair, seed 1, four cores (`taskset -c 0-3`, `nice 19`, `GOMAXPROCS=4`, `MemoryMax=8G`), golangci-lint's build cache (`GOCACHE`) warm and `golangci-lint cache clean` run before every golangci-lint run, so there is a warm build cache and no result cache. Cold: `gvbench run`, 3 runs, `GOCACHE` and the result cache emptied before each golangci-lint run; gvlint has no cache. The ratio is golangci-lint over gvlint, with the 95% bootstrap interval of the medians; p is two-sided Mann-Whitney on wall time.
+Warm: `vxbench compare`, 20 interleaved runs after one discarded pair, seed 1, four cores (`taskset -c 0-3`, `nice 19`, `GOMAXPROCS=4`, `MemoryMax=8G`), golangci-lint's build cache (`GOCACHE`) warm and `golangci-lint cache clean` run before every golangci-lint run, so there is a warm build cache and no result cache. Cold: `vxbench run`, 3 runs, `GOCACHE` and the result cache emptied before each golangci-lint run; vxlint has no cache. The ratio is golangci-lint over vxlint, with the 95% bootstrap interval of the medians; p is two-sided Mann-Whitney on wall time.
 
-| cobra adbc881, 36 files, 3 findings in both | golangci-lint | gvlint | Ratio |
+| cobra adbc881, 36 files, 3 findings in both | golangci-lint | vxlint | Ratio |
 |---|---|---|---|
 | Warm wall, median (min) | 0.434 s (0.375) | 0.031 s (0.022) | 14.1x, 95% CI [13.1, 16.6], p < 0.001 |
 | Warm CPU, peak memory | 0.68 s, 120 MB | 0.02 s, 14 MB | |
 | Cold, median of 3 | 10.7 s | 0.030 s | 362x |
 
-| etcd f872eb4, 44 findings in both | golangci-lint | gvlint | Ratio |
+| etcd f872eb4, 44 findings in both | golangci-lint | vxlint | Ratio |
 |---|---|---|---|
 | Warm wall, median (min) | 0.743 s (0.662) | 0.032 s (0.024) | 23.3x, 95% CI [21.4, 25.6], p < 0.001 |
 | Warm CPU, peak memory | 1.49 s, 221 MB | 0.02 s, 15 MB | |
 | Cold, median of 3 | 31.4 s | 0.028 s | 1,125x |
 
-| prometheus 06170caae, 82 findings in both | golangci-lint | gvlint | Ratio |
+| prometheus 06170caae, 82 findings in both | golangci-lint | vxlint | Ratio |
 |---|---|---|---|
 | Warm wall, median (min) | 5.098 s (4.815) | 0.184 s (0.117) | 27.8x, 95% CI [26.3, 29.7], p < 0.001 |
 | Warm CPU, peak memory | 9.26 s, 1,097 MB | 0.30 s, 57 MB | |
 | Cold, median of 3 | 270.0 s | 0.138 s | 1,962x |
 
-Not measured: hugo (161 findings in both) and kubernetes (838 findings in both) were verified identical but not timed, because the run was stopped to hand the work over. The cold ratios have 3 runs per side, too few for an interval or a Mann-Whitney p below 0.1, so they carry none. The machine was shared with other sessions' benchmarks and a desktop (load average about 14), each holding the measurement lock for its own run, so the gvlint minimum on prometheus (0.117 s) is far from its median (0.184 s); the intervals above are wide enough to show the ratio is stable, the absolute gvlint times are not tight. gvlint reads syntax only and golangci-lint type-checks each package (`forbidigo` with `analyze-types: true`), which is the cost these rows measure.
+Not measured: hugo (161 findings in both) and kubernetes (838 findings in both) were verified identical but not timed, because the run was stopped to hand the work over. The cold ratios have 3 runs per side, too few for an interval or a Mann-Whitney p below 0.1, so they carry none. The machine was shared with other sessions' benchmarks and a desktop (load average about 14), each holding the measurement lock for its own run, so the vxlint minimum on prometheus (0.117 s) is far from its median (0.184 s); the intervals above are wide enough to show the ratio is stable, the absolute vxlint times are not tight. vxlint reads syntax only and golangci-lint type-checks each package (`forbidigo` with `analyze-types: true`), which is the cost these rows measure.
 
-## gvlint performance round 1
+## vxlint performance round 1
 
-All five rules (`doc-comment`, `adr-ref`, `clock-seam`, `env-root`, `layout`), `gvlint -count -workers 4 .`, four physical cores, `nice 19`, one warm-up and ten runs (five on kubernetes), median (minimum). The machine was shared with a desktop session, so each lever was compared with the previous binary in the same session; findings are byte-identical to the baseline on both corpora after every lever.
+All five rules (`doc-comment`, `adr-ref`, `clock-seam`, `env-root`, `layout`), `vxlint -count -workers 4 .`, four physical cores, `nice 19`, one warm-up and ten runs (five on kubernetes), median (minimum). The machine was shared with a desktop session, so each lever was compared with the previous binary in the same session; findings are byte-identical to the baseline on both corpora after every lever.
 
 | Corpus | Baseline | After round 1 | Peak memory |
 |---|---|---|---|
@@ -77,7 +77,7 @@ All five rules (`doc-comment`, `adr-ref`, `clock-seam`, `env-root`, `layout`), `
 
 Profile of the final version on kubernetes (CPU, four threads): `go/parser` is 58 percent (the scanner alone 29 percent), the rules' `ast.Walk` 15 percent, `source.Load` 10 percent (nearly all of it `go/build` reading the file header to match build constraints), and `adr-ref` 10 percent. Allocation is 895 MB per run, led by `parseIdent` (15 percent), `os.ReadFile` (10 percent) and `parseCallOrConversion` (7 percent).
 
-## gvlint performance round 2
+## vxlint performance round 2
 
 Same method as round 1, plus an alternating A/B script (25 to 60 runs per binary, medians, four cores, `nice 19`) because the suite medians drifted by 5 percent between sessions on a shared machine. Findings and stderr are byte-identical to the baseline on prometheus and kubernetes after every lever.
 

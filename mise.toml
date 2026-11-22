@@ -1,7 +1,10 @@
+[env]
+GOPRIVATE = "github.com/versatile-sh/*"
+
 [tools]
 go = "1.27.3"
 golangci-lint = "2.15.0"
-"go:github.com/versatile-sh/go-lint/cmd/vlint" = "0.3.1"
+"go:github.com/versatile-sh/go-lint/cmd/vlint" = "0.4.0"
 "go:github.com/mgechev/revive" = "1.17.1"
 
 [tasks.lint-fast]
@@ -9,43 +12,48 @@ description = "Fast tier (pre-commit): goimports and revive on the staged files"
 run = "vlint fast -fix"
 
 [tasks.lint]
-description = "Full lint: gofmt, go vet, config drift, vlint (every analyzer), golangci-lint and gvlint on this repository"
+description = "Full lint: gofmt, go vet, config drift, vlint (every analyzer), golangci-lint per module, vxlint on this repository and the directive-comment gate"
 run = [
-  "test -z \"$(gofmt -l .)\"",
-  "go vet ./...",
-  "go vet -tags parity ./...",
-  "vlint golangci -check",
-  "vlint ./...",
-  "golangci-lint run ./...",
-  "go run ./cmd/gvlint -full-parse .",
+  "test -z \"$(gofmt -l kit lint bench)\"",
+  "go vet ./kit/... ./lint/... ./bench/...",
+  "go vet -tags parity ./kit/... ./lint/... ./bench/...",
+  "vlint golangci -out .config/lint -check",
+  "vlint ./kit/... ./lint/... ./bench/...",
+  "for m in kit lint bench; do (cd $m && golangci-lint run -c ../.config/lint/.golangci.yml ./...) || exit 1; done",
+  "go run ./lint/cmd/vxlint -full-parse kit && go run ./lint/cmd/vxlint -full-parse lint && go run ./lint/cmd/vxlint -full-parse bench",
+  { task = "directives" },
 ]
 
+[tasks.directives]
+description = "Fail on any nolint or nosemgrep directive comment outside testdata"
+run = '''! git grep -nE '//\s*(nolint|nosemgrep)(:|\s*$)' -- '*.go' ':!*/testdata/*' ':!*_test.go' '''
+
 [tasks.test]
-description = "Race tests, then a short fuzz of the doccomment rule"
+description = "Race tests of every module, then a short fuzz of the doccomment rule and the scanner"
 run = [
-  "go test -race -count=1 ./...",
-  "go test -run '^$' -fuzz FuzzRule -fuzztime 10s ./core/doccomment",
-  "go test -run '^$' -fuzz FuzzScanner -fuzztime 10s ./internal/scan",
+  "go test -race -count=1 ./kit/... ./lint/... ./bench/...",
+  "go test -run '^$' -fuzz FuzzRule -fuzztime 10s ./lint/rules/doccomment",
+  "go test -run '^$' -fuzz FuzzScanner -fuzztime 10s ./lint/golang/scan",
 ]
 
 [tasks.parity]
-description = "Differential test against vlint on a real module: GV_PARITY_DIR=<module checkout> mise run parity"
-run = "go test -tags parity -count=1 -v ./internal/paritytest"
+description = "Differential test against vlint on a real module: VX_PARITY_DIR=<module checkout> mise run parity"
+run = "go test -tags parity -count=1 -v ./lint/internal/paritytest"
 
 [tasks.parity-scan]
-description = "Token-for-token comparison of internal/scan with go/scanner: GV_SCAN_CORPUS=<dir holding cobra, etcd, prometheus, hugo, kubernetes> mise run parity-scan"
-run = "go test -tags parity -count=1 -v -run Corpus ./internal/scan"
+description = "Token-for-token comparison of lint/golang/scan with go/scanner: VX_SCAN_CORPUS=<dir holding cobra, etcd, prometheus, hugo, kubernetes> mise run parity-scan"
+run = "go test -tags parity -count=1 -v -run Corpus ./lint/golang/scan"
 
 [tasks.bench]
-run = "go test -run '^$' -bench . -benchmem -count 10 ./service | tee bench.out"
+run = "go test -run '^$' -bench . -benchmem -count 10 ./lint/service | tee bench.out"
 
 [tasks.rust]
 description = "Build and lint the tree-sitter probe"
-dir = "rust/treesitter-probe"
+dir = "tools/rust/treesitter-probe"
 run = ["cargo fmt --check", "cargo clippy --release -- -D warnings", "cargo build --release"]
 
 [tasks.semgrep]
-description = "Semgrep on the new findings since the merge base; dangerous-exec-command is excluded because running the commands of a benchmark suite is the purpose of gvbench run (see SECURITY.md); math-random-used is excluded because the bootstrap and the mutant sampling must be seeded and reproducible, which crypto/rand cannot be"
+description = "Semgrep on the new findings since the merge base; dangerous-exec-command is excluded because running the commands of a benchmark suite is the purpose of vxbench run (see SECURITY.md); math-random-used is excluded because the bootstrap and the mutant sampling must be seeded and reproducible, which crypto/rand cannot be"
 run = """
 semgrep scan --metrics=off --disable-version-check --error --severity WARNING --severity ERROR \
   --config p/default --config p/secrets --config p/golang --config p/rust \

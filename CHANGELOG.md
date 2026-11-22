@@ -6,6 +6,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Changed
 
+- Renamed to vxc: the repository is `versatile-sh/vxc`, the linter binary `gvlint` is `vxlint`, the benchmark and probe tool `gvbench` is `vxbench`, the configuration file `.gvlint.yml` is `.vxlint.yml` and the `GV_*` environment variables are `VX_*`. `vxlint` still reads `.gvlint.yml` with a deprecation warning, and `vxbench run` still expands `${GV_*}` in suite files. History rows keep the names they were recorded with; new rows use the new ones.
+- The repository is a Go workspace of three modules: `kit` (port, engine, config, nolint, output), `lint` (vxlint: the Go front end, the rules, the app and the command) and `bench` (vxbench). The Rust probe moved to `tools/rust/treesitter-probe`, the benchmark suites to `bench/suites/` and the generated lint configuration to `.config/lint/` (`vlint golangci -out`, go-lint 0.4.0). The Go install path is `github.com/versatile-sh/vxc/lint/cmd/vxlint`.
+- Two inline `//nolint` annotations were removed by fixing their cause: `probe.GoList`, `TypeCheck` and `Analyze` take a context, and the typed probe counts pending dependencies in an `atomic.Int64`. `mise run check` fails on any `//nolint` or `//nosemgrep` directive comment in code.
+
 - `gvlint` exits 1 only when a finding has `error` severity; a finding at `warn` level is printed with `warning:` after the position and the summary line gains `warnings=N`. With no config file every finding is an error, so nothing changes for existing runs.
 - The rule list lives in `config.Build`, which `app.Rules()` calls; the rules that are configurable (`clock-seam`, `env-root`, `layout`, `forbid-call`, `deny-import`) take typed `Options` through an immutable `Configure` step, and their defaults are the settings that were hard-coded before. The zero `Rule{}` of each is unchanged.
 
@@ -52,5 +56,5 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - The tree-sitter-go parse probe in Rust.
 - Tests: want-annotated golden fixtures, walker and build-constraint cases, schedule determinism under `-race`, a fuzz target, the measurement runner, and a differential test against `vlint` behind the `parity` tag.
 
-[Unreleased]: https://github.com/versatile-sh/go-versatile/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/versatile-sh/go-versatile/releases/tag/v0.1.0
+[Unreleased]: https://github.com/versatile-sh/vxc/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/versatile-sh/vxc/releases/tag/v0.1.0

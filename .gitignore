@@ -1,6 +1,6 @@
-/gvlint
-/gvbench
-/rust/*/target/
+/vxlint
+/vxbench
+/tools/rust/*/target/
 /docs/assets/src/node_modules/
 *.test
 *.out

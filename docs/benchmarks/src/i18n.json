@@ -16,7 +16,7 @@
   "pt-BR": {
    "ui": {
     "app": {
-     "title": "benchmarks do go-versatile"
+     "title": "benchmarks do vxc"
     },
     "nav": {
      "label": "Seções do relatório"
@@ -37,17 +37,17 @@
      "hood": "Por dentro",
      "market": "Comparação de mercado",
      "log": "Diário de desenvolvimento",
-     "versus": "golangci-lint e gvlint",
+     "versus": "golangci-lint e vxlint",
      "roadmap": "Roteiro",
      "method": "Método"
     },
     "overview": {
      "title": "O que é",
-     "p1": "O go-versatile é uma suíte de ferramentas Go de alta performance: um linter hoje, com um formatador e um gvtest planejados (roda só os testes afetados pela sua mudança, sem perder falha). O gvlint é a primeira: um motor de lint que executa cada regra apenas com a informação de que ela precisa. Uma regra de sintaxe roda sobre um arquivo assim que ele é analisado: sem carregar pacotes, sem checagem de tipos, sem dependências compiladas.",
-     "p2": "É para equipes cujo linter é tão lento que acaba pulado antes do commit. O comando é `gvlint`. As regras com tipos são uma segunda camada planejada; nenhuma existe ainda.",
+     "p1": "O vxc é uma suíte de ferramentas Go de alta performance: um linter hoje, com um formatador e um vxtest planejados (roda só os testes afetados pela sua mudança, sem perder falha). O vxlint é a primeira: um motor de lint que executa cada regra apenas com a informação de que ela precisa. Uma regra de sintaxe roda sobre um arquivo assim que ele é analisado: sem carregar pacotes, sem checagem de tipos, sem dependências compiladas.",
+     "p2": "É para equipes cujo linter é tão lento que acaba pulado antes do commit. O comando é `vxlint`. As regras com tipos são uma segunda camada planejada; nenhuma existe ainda.",
      "notYet": "Ainda não.",
      "sameTitle": "Mesma regra, mesmos achados",
-     "sameText": "O `vlint` é o linter que a Versatile roda hoje (go-lint v0.3.1). O `vlint -doccomment` executa só a regra doc-comment, a mesma que o gvlint executa aqui; por isso os achados coincidem e a razão compara trabalho equivalente. A comparação vale para dois módulos reais, e o teste de paridade comprova que as duas ferramentas reportam os mesmos achados. O vlint carrega todos os pacotes com tipos mesmo para uma regra que lê apenas sintaxe, e o tempo frio é o custo de compilar todas as dependências com o cache de build vazio, que um runner de CI novo paga.",
+     "sameText": "O `vlint` é o linter que a Versatile roda hoje (go-lint v0.3.1). O `vlint -doccomment` executa só a regra doc-comment, a mesma que o vxlint executa aqui; por isso os achados coincidem e a razão compara trabalho equivalente. A comparação vale para dois módulos reais, e o teste de paridade comprova que as duas ferramentas reportam os mesmos achados. O vlint carrega todos os pacotes com tipos mesmo para uma regra que lê apenas sintaxe, e o tempo frio é o custo de compilar todas as dependências com o cache de build vazio, que um runner de CI novo paga.",
      "col": {
       "corpus": "Corpus",
       "tool": "Ferramenta",
@@ -58,7 +58,7 @@
       "warmX": "Ganho quente",
       "coldX": "Ganho frio"
      },
-     "caption": "Regra doc-comment, quatro núcleos. O ganho frio fica em branco onde o gvlint não tem medição fria.",
+     "caption": "Regra doc-comment, quatro núcleos. O ganho frio fica em branco onde o vxlint não tem medição fria.",
      "baseline": "referência",
      "linkResults": "Todos os resultados, filtros e a visão frio e quente",
      "linkHood": "Por que é rápido",
@@ -66,7 +66,7 @@
     },
     "results": {
      "title": "Resultados",
-     "intro": "Tempo de relógio, tempo de CPU, pico de memória e achados do gvlint e das ferramentas ao redor, nos mesmos corpora. Só existe razão entre linhas da categoria “Mesma regra, mesmos achados”.",
+     "intro": "Tempo de relógio, tempo de CPU, pico de memória e achados do vxlint e das ferramentas ao redor, nos mesmos corpora. Só existe razão entre linhas da categoria “Mesma regra, mesmos achados”.",
      "presets": "Atalhos",
      "corpus": "Corpus",
      "view": "Visão",
@@ -81,7 +81,7 @@
      "parserNote": "**{parse}** é o piso da mesma ferramenta, só com parse: percorre, carrega e analisa cada arquivo, sem regra. **{full}** é a execução completa: parse, regras e relatório. Em {corpus}, {parseMs} dos {fullMs} ms são de parse.",
      "warmTitle": "Tempo quente",
      "chartNote": "Escala logarítmica. O gráfico segue os filtros de corpus, categoria, análise e busca.",
-     "pairIntro": "**Quente** é a mediana de execuções repetidas depois de um aquecimento, com o cache de build cheio: o que o desenvolvedor vê na própria máquina. **Frio** é a primeira execução com o cache de build vazio, o que um runner de CI novo paga. O gvlint não mantém cache, então os dois tempos são a mesma execução dentro do ruído; uma ferramenta que compila dependências paga a maior parte do tempo no frio.",
+     "pairIntro": "**Quente** é a mediana de execuções repetidas depois de um aquecimento, com o cache de build cheio: o que o desenvolvedor vê na própria máquina. **Frio** é a primeira execução com o cache de build vazio, o que um runner de CI novo paga. O vxlint não mantém cache, então os dois tempos são a mesma execução dentro do ruído; uma ferramenta que compila dependências paga a maior parte do tempo no frio.",
      "legendCold": "Frio, cache vazio",
      "legendWarm": "Quente, cache cheio",
      "pairNote": "Escala logarítmica. Uma linha com uma só barra foi medida em um único estado.",
@@ -154,7 +154,7 @@
     },
     "hood": {
      "title": "Por dentro",
-     "intro": "O gvlint executa cada regra apenas com a informação de que ela precisa. Uma regra que lê sintaxe nunca espera o carregamento de pacotes nem a checagem de tipos, que é onde um linter com tipos gasta quase todo o seu tempo.",
+     "intro": "O vxlint executa cada regra apenas com a informação de que ela precisa. Uma regra que lê sintaxe nunca espera o carregamento de pacotes nem a checagem de tipos, que é onde um linter com tipos gasta quase todo o seu tempo.",
      "tiersTitle": "Duas camadas",
      "tiers": {
       "title": "As duas camadas",
@@ -230,7 +230,7 @@
     },
     "market": {
      "title": "Comparação de mercado",
-     "intro": "A mesma ideia já deu certo em TypeScript. As ferramentas Go abaixo foram medidas na mesma máquina e com o mesmo procedimento do gvlint; a tabela do panorama diz para que serve cada uma.",
+     "intro": "A mesma ideia já deu certo em TypeScript. As ferramentas Go abaixo foram medidas na mesma máquina e com o mesmo procedimento do vxlint; a tabela do panorama diz para que serve cada uma.",
      "tsTitle": "A referência em TypeScript",
      "tsText": "O mesmo procedimento aplicado a ferramentas de TypeScript em uma aplicação React privada de 2.562 arquivos e 240 mil linhas. A razão só é dada onde as duas ferramentas reportaram os mesmos achados.",
      "col": {
@@ -239,7 +239,7 @@
       "fast": "Mais rápida",
       "x": "Ganho"
      },
-     "tsAfter": "O que isso mostra é um único mecanismo: fazer o parse uma vez, não usar tipos, rodar em paralelo. O oxlint faz isso nas regras de sintaxe e ganha duas ordens de grandeza sobre um host JavaScript. Quando regras personalizadas rodam dentro dele como JavaScript, a maior parte do ganho se perde. Um verificador de tipos reescrito de forma nativa ganha cerca de seis vezes, porque ainda precisa fazer a checagem de tipos. O gvlint aplica o primeiro mecanismo ao Go.",
+     "tsAfter": "O que isso mostra é um único mecanismo: fazer o parse uma vez, não usar tipos, rodar em paralelo. O oxlint faz isso nas regras de sintaxe e ganha duas ordens de grandeza sobre um host JavaScript. Quando regras personalizadas rodam dentro dele como JavaScript, a maior parte do ganho se perde. Um verificador de tipos reescrito de forma nativa ganha cerca de seis vezes, porque ainda precisa fazer a checagem de tipos. O vxlint aplica o primeiro mecanismo ao Go.",
      "goTitle": "As ferramentas Go medidas",
      "goCol": {
       "tool": "Ferramenta",
@@ -256,8 +256,8 @@
      "intro": "O que foi tentado, medido e descartado, em ordem."
     },
     "versus": {
-     "title": "golangci-lint e gvlint",
-     "intro": "O gvlint não substitui o golangci-lint. Hoje tem oito regras de sintaxe (5 do go-lint, 3 do golangci-lint) e pouco mais; a tabela mostra o que falta. As células marcadas “Não avaliado” não foram verificadas. A coluna do vlint reflete as flags da v0.3.1."
+     "title": "golangci-lint e vxlint",
+     "intro": "O vxlint não substitui o golangci-lint. Hoje tem oito regras de sintaxe (5 do go-lint, 3 do golangci-lint) e pouco mais; a tabela mostra o que falta. As células marcadas “Não avaliado” não foram verificadas. A coluna do vlint reflete as flags da v0.3.1."
     },
     "roadmap": {
      "title": "Roteiro",
@@ -277,10 +277,10 @@
     },
     "suite": {
      "role": {
-      "gvlint": "linter",
-      "gvbench": "benchmark e sondas para desenvolvedores",
-      "gvfmt": "formatador",
-      "gvtest": "Roda só os testes afetados pela mudança"
+      "vxlint": "linter",
+      "vxbench": "benchmark e sondas para desenvolvedores",
+      "vxfmt": "formatador",
+      "vxtest": "Roda só os testes afetados pela mudança"
      },
      "state": {
       "available": "disponível",
@@ -295,7 +295,7 @@
     },
     "evolution": {
      "title": "Evolução",
-     "intro": "Como a velocidade do gvlint mudou ao longo do tempo, a partir do histórico somente de acréscimo de cada medição publicada. Por padrão cada linha é a razão sobre o incumbente: quantas vezes o gvlint é mais rápido que o vlint nas mesmas regras. O seletor mostra o tempo mediano absoluto.",
+     "intro": "Como a velocidade do vxlint mudou ao longo do tempo, a partir do histórico somente de acréscimo de cada medição publicada. Por padrão cada linha é a razão sobre o incumbente: quantas vezes o vxlint é mais rápido que o vlint nas mesmas regras. O seletor mostra o tempo mediano absoluto.",
      "corpus": "Corpus",
      "metric": "Eixo Y",
      "metricRatio": "Razão sobre o incumbente",
@@ -375,7 +375,7 @@
        null,
        {
         "note": "doc-comment, adr-ref, clock-seam, env-root, layout · após a rodada 2 de desempenho",
-        "tool": "gvlint · cinco regras"
+        "tool": "vxlint · cinco regras"
        },
        {
         "note": "mesma regra · referência do ganho"
@@ -423,7 +423,7 @@
        null,
        {
         "note": "só parse",
-        "tool": "gvlint · só parse (piso)"
+        "tool": "vxlint · só parse (piso)"
        },
        {
         "note": "só parse, Rust"
@@ -454,7 +454,7 @@
        },
        {
         "note": "só parse",
-        "tool": "gvlint · só parse (piso)"
+        "tool": "vxlint · só parse (piso)"
        },
        {
         "note": "só parse, Rust"
@@ -473,7 +473,7 @@
        null,
        {
         "note": "doc-comment, adr-ref, clock-seam, env-root, layout · após a rodada 2 de desempenho",
-        "tool": "gvlint · cinco regras"
+        "tool": "vxlint · cinco regras"
        },
        {
         "note": "com tipos"
@@ -539,15 +539,15 @@
     ],
     "ships": [
      {
-      "name": "gvlint",
+      "name": "vxlint",
       "text": "Executa as regras de sintaxe sobre um módulo em paralelo e imprime os achados ordenados por arquivo, linha e coluna. Sai com 0 sem achados de erro, 1 com achados de erro e 2 em uma falha: flag ou configuração inválida, ou arquivo que não pode ser carregado."
      },
      {
-      "name": "gvbench probe",
+      "name": "vxbench probe",
       "text": "Mede as partes de uma execução de lint com tipos: listagem de pacotes, checagem de tipos, parse e rechecagens em memória."
      },
      {
-      "name": "gvbench run",
+      "name": "vxbench run",
       "text": "Executa um arquivo de suíte e reporta tempo de relógio, tempo de CPU e pico de memória por comando, com conjuntos de CPU, limite de memória por cgroup e timeout por execução."
      },
      {
@@ -560,7 +560,7 @@
      },
      {
       "name": "Configuração, nolint e formatos de saída",
-      "text": "Um `.gvlint.yml` com níveis off, warn e error por regra, opções por regra, overrides ordenados por glob e arquivos excluídos, validado com número de linha; `//nolint` com a semântica do golangci-lint; `-format text|json|sarif|github`."
+      "text": "Um `.vxlint.yml` com níveis off, warn e error por regra, opções por regra, overrides ordenados por glob e arquivos excluídos, validado com número de linha; `//nolint` com a semântica do golangci-lint; `-format text|json|sarif|github`."
      }
     ],
     "phases": {
@@ -583,7 +583,7 @@
       },
       {
        "label": "parse mais uma regra",
-       "note": "o que o gvlint faz"
+       "note": "o que o vxlint faz"
       }
      ]
     },
@@ -634,7 +634,7 @@
      {
       "role": "Rust e tree-sitter, só sintaxe.",
       "types": "Não",
-      "measured": "4,45 s no prometheus, 34× mais lento que o gvlint; 88,6 s no kubernetes, 100×."
+      "measured": "4,45 s no prometheus, 34× mais lento que o vxlint; 88,6 s no kubernetes, 100×."
      },
      {
       "role": "Executa analisadores Go como ação de build com cache.",
@@ -677,7 +677,7 @@
      },
      {
       "title": "Limites de memória e timeouts no executor de benchmark",
-      "text": "Uma ferramenta com tipos usou 27 GB no prometheus. O gvbench run agora limita a memória por execução com um cgroup e interrompe a execução em um timeout, e a linha do resultado diz que foi interrompida."
+      "text": "Uma ferramenta com tipos usou 27 GB no prometheus. O vxbench run agora limita a memória por execução com um cgroup e interrompe a execução em um timeout, e a linha do resultado diz que foi interrompida."
      },
      {
       "title": "Correções de corretude de uma revisão independente",
@@ -685,19 +685,19 @@
      },
      {
       "title": "Scanner próprio: 2,7 vezes o go/scanner",
-      "text": "O internal/scan tokeniza 226 MB de Go (21.195 arquivos, 36,5 milhões de tokens) a 1.835 MB/s com quatro workers contra 678 MB/s do go/scanner, com 420 alocações em vez de 14,9 milhões, e coincide com ele token a token e erro a erro em todos os arquivos e após 60 s de fuzz. Um hash perfeito de palavras-chave, variáveis locais no laço e uma reescrita para checagem de limites não ajudaram de ponta a ponta e foram descartados. O coletor de lixo fica abaixo de 5% da CPU do gvlint. Nada está ligado ao gvlint ainda; a seção Táticas de otimização lista cada número."
+      "text": "O internal/scan tokeniza 226 MB de Go (21.195 arquivos, 36,5 milhões de tokens) a 1.835 MB/s com quatro workers contra 678 MB/s do go/scanner, com 420 alocações em vez de 14,9 milhões, e coincide com ele token a token e erro a erro em todos os arquivos e após 60 s de fuzz. Um hash perfeito de palavras-chave, variáveis locais no laço e uma reescrita para checagem de limites não ajudaram de ponta a ponta e foram descartados. O coletor de lixo fica abaixo de 5% da CPU do vxlint. Nada está ligado ao vxlint ainda; a seção Táticas de otimização lista cada número."
      },
      {
       "title": "Três linters de sintaxe do golangci-lint portados",
-      "text": "Três linters de sintaxe do golangci-lint portados como regras do gvlint: no-init (gochecknoinits, MIT, reimplementada), forbid-call (forbidigo, Apache-2.0, com crédito), deny-import (depguard, GPL-3.0: reimplementada a partir da documentação, nenhum código copiado). Achados idênticos aos do golangci-lint nos cinco corpora: kubernetes no-init 229, forbid-call 561, deny-import 48; hugo 61/82/18; prometheus 52/26/4; etcd 14/18/12; cobra 1/2/0. O teste de paridade agora falha quando a ferramenta de referência dá erro ou não analisa nada."
+      "text": "Três linters de sintaxe do golangci-lint portados como regras do vxlint: no-init (gochecknoinits, MIT, reimplementada), forbid-call (forbidigo, Apache-2.0, com crédito), deny-import (depguard, GPL-3.0: reimplementada a partir da documentação, nenhum código copiado). Achados idênticos aos do golangci-lint nos cinco corpora: kubernetes no-init 229, forbid-call 561, deny-import 48; hugo 61/82/18; prometheus 52/26/4; etcd 14/18/12; cobra 1/2/0. O teste de paridade agora falha quando a ferramenta de referência dá erro ou não analisa nada."
      },
      {
-      "title": "gvbench compare e gvbench mutate",
-      "text": "gvbench compare e gvbench mutate: execuções A/B intercaladas com intervalo de confiança de 95% por bootstrap da razão e p-valor de Mann–Whitney; mutação semeada com intervalos de Wilson para o recall e teste de McNemar para a detecção pareada. No cobra, cinco regras contra as mesmas cinco regras do vlint, com achados idênticos: 19,4 vezes mais rápido em tempo de parede, IC de 95% [14,1; 26,5], p < 0,001; 19,2 vezes menos CPU; 4,3 vezes menos memória. Mutação, 50 violações injetadas por regra (doc-comment, clock-seam): recall de 100% para as duas ferramentas, Wilson [92,9%; 100%], McNemar b = c = 0."
+      "title": "vxbench compare e vxbench mutate",
+      "text": "vxbench compare e vxbench mutate: execuções A/B intercaladas com intervalo de confiança de 95% por bootstrap da razão e p-valor de Mann–Whitney; mutação semeada com intervalos de Wilson para o recall e teste de McNemar para a detecção pareada. No cobra, cinco regras contra as mesmas cinco regras do vlint, com achados idênticos: 19,4 vezes mais rápido em tempo de parede, IC de 95% [14,1; 26,5], p < 0,001; 19,2 vezes menos CPU; 4,3 vezes menos memória. Mutação, 50 violações injetadas por regra (doc-comment, clock-seam): recall de 100% para as duas ferramentas, Wilson [92,9%; 100%], McNemar b = c = 0."
      },
      {
       "title": "Arquivo de configuração, nolint e formatos de saída",
-      "text": "Um `.gvlint.yml` com níveis por regra, opções tipadas por regra, overrides ordenados e exclusões, validado com rigor e número de linha; `//nolint` com a semântica de posicionamento do golangci-lint e uma checagem `nolint-unused` opcional; e saída em texto, JSON, SARIF 2.1.0 e anotações do GitHub, com saída 1 só para achados de severidade erro. Sem configuração, os padrões reproduzem byte a byte os achados da versão anterior no prometheus (15.676 achados) e, no kubernetes, todos exceto os 7 que um //nolint:forbidigo na declaração envolvente agora silencia (66.309 para 66.302); os testes de paridade rodam as regras sem o filtro e não mudaram."
+      "text": "Um `.vxlint.yml` com níveis por regra, opções tipadas por regra, overrides ordenados e exclusões, validado com rigor e número de linha; `//nolint` com a semântica de posicionamento do golangci-lint e uma checagem `nolint-unused` opcional; e saída em texto, JSON, SARIF 2.1.0 e anotações do GitHub, com saída 1 só para achados de severidade erro. Sem configuração, os padrões reproduzem byte a byte os achados da versão anterior no prometheus (15.676 achados) e, no kubernetes, todos exceto os 7 que um //nolint:forbidigo na declaração envolvente agora silencia (66.309 para 66.302); os testes de paridade rodam as regras sem o filtro e não mudaram."
      },
      {
       "title": "Teste de morte da camada T",
@@ -705,11 +705,11 @@
      },
      {
       "title": "Parse raso: 1,3 vez mais rápido",
-      "text": "O gvlint agora entrega ao go/parser cada arquivo com os corpos de função cortados até os comentários quando nenhuma regra lê um corpo, escaneado uma vez com o internal/scan. Um corpo é mantido para clock-seam, env-root e forbid-call só quando cita uma função qualificada delas, para o adr-ref só quando um literal de string nele tem \"adr\", e para o leitor de //nolint só nos arquivos que mencionam nolint. gvbench compare contra o binário anterior, oito regras, quatro núcleos: prometheus 0,203 s para 0,161 s, 1,27 vez mais rápido, IC de 95% [1,15; 1,46]; kubernetes 0,754 s para 0,594 s, 1,27 vez mais rápido, IC de 95% [1,17; 1,36]; achados idênticos byte a byte. Os achados são idênticos no cobra, etcd, prometheus, hugo e kubernetes em todos os formatos de saída, e um teste oráculo compara os achados de cada regra sozinha e de todas juntas na árvore rasa com os do go/parser. Arquivos rasos: 87,2% do prometheus (86,2% dos bytes), 80,1% do kubernetes (84,5%). Limite conhecido: um erro de sintaxe dentro de um corpo que o scanner aceita não é reportado no caminho raso. A seção Táticas de otimização lista a forma de corpos em branco que foi revertida e os dois candidatos que restam."
+      "text": "O vxlint agora entrega ao go/parser cada arquivo com os corpos de função cortados até os comentários quando nenhuma regra lê um corpo, escaneado uma vez com o internal/scan. Um corpo é mantido para clock-seam, env-root e forbid-call só quando cita uma função qualificada delas, para o adr-ref só quando um literal de string nele tem \"adr\", e para o leitor de //nolint só nos arquivos que mencionam nolint. vxbench compare contra o binário anterior, oito regras, quatro núcleos: prometheus 0,203 s para 0,161 s, 1,27 vez mais rápido, IC de 95% [1,15; 1,46]; kubernetes 0,754 s para 0,594 s, 1,27 vez mais rápido, IC de 95% [1,17; 1,36]; achados idênticos byte a byte. Os achados são idênticos no cobra, etcd, prometheus, hugo e kubernetes em todos os formatos de saída, e um teste oráculo compara os achados de cada regra sozinha e de todas juntas na árvore rasa com os do go/parser. Arquivos rasos: 87,2% do prometheus (86,2% dos bytes), 80,1% do kubernetes (84,5%). Limite conhecido: um erro de sintaxe dentro de um corpo que o scanner aceita não é reportado no caminho raso. A seção Táticas de otimização lista a forma de corpos em branco que foi revertida e os dois candidatos que restam."
      },
      {
       "title": "O mesmo trabalho do golangci-lint",
-      "text": "O gvlint com no-init, forbid-call e deny-import contra o golangci-lint 2.15.0 com apenas gochecknoinits, forbidigo e depguard e as mesmas configurações: achados idênticos (file:line:col: message ordenados) em cobra (3), etcd (44), prometheus (82), hugo (161) e kubernetes (838). Medido em cobra, etcd e prometheus, 20 execuções intercaladas, quatro núcleos, cache de build do golangci-lint quente e seu cache de resultados limpo antes de cada execução: o gvlint é 14,1 vezes mais rápido no cobra (IC 95% [13,1; 16,6]), 23,3 vezes no etcd ([21,4; 25,6]) e 27,8 vezes no prometheus ([26,3; 29,7]), Mann-Whitney p < 0,001 em todos. Com o cache de build vazio (3 execuções) o golangci-lint leva 10,7 s, 31,4 s e 270,0 s nos mesmos três; o gvlint não tem cache e leva 0,03 s, 0,03 s e 0,14 s. O pico de memória é de 8 a 19 vezes menor. Hugo e kubernetes não foram medidos nesta sessão. A máquina foi compartilhada com o trabalho de outras sessões, então o mínimo do gvlint no prometheus (0,117 s) fica bem abaixo da mediana (0,184 s)."
+      "text": "O vxlint com no-init, forbid-call e deny-import contra o golangci-lint 2.15.0 com apenas gochecknoinits, forbidigo e depguard e as mesmas configurações: achados idênticos (file:line:col: message ordenados) em cobra (3), etcd (44), prometheus (82), hugo (161) e kubernetes (838). Medido em cobra, etcd e prometheus, 20 execuções intercaladas, quatro núcleos, cache de build do golangci-lint quente e seu cache de resultados limpo antes de cada execução: o vxlint é 14,1 vezes mais rápido no cobra (IC 95% [13,1; 16,6]), 23,3 vezes no etcd ([21,4; 25,6]) e 27,8 vezes no prometheus ([26,3; 29,7]), Mann-Whitney p < 0,001 em todos. Com o cache de build vazio (3 execuções) o golangci-lint leva 10,7 s, 31,4 s e 270,0 s nos mesmos três; o vxlint não tem cache e leva 0,03 s, 0,03 s e 0,14 s. O pico de memória é de 8 a 19 vezes menor. Hugo e kubernetes não foram medidos nesta sessão. A máquina foi compartilhada com o trabalho de outras sessões, então o mínimo do vxlint no prometheus (0,117 s) fica bem abaixo da mediana (0,184 s)."
      }
     ],
     "decisions": [
@@ -781,12 +781,12 @@
       "text": "Um de cada vez, cada um com um teste de paridade que compara os achados com o original em módulos reais."
      },
      {
-      "title": "gvfmt",
+      "title": "vxfmt",
       "status": "Não iniciado",
       "text": "Um formatador no mesmo conjunto de ferramentas. Ainda sem design e sem código."
      },
      {
-      "title": "gvtest",
+      "title": "vxtest",
       "status": "Pesquisa começando, nada construído",
       "text": "Roda só os testes afetados pela sua mudança, sem perder falha. Pesquisa iniciada: a seleção por grafo de imports rodaria 1–9% dos pacotes de teste em um commit típico; ainda sem código."
      }
@@ -817,8 +817,8 @@
      "cols": [
       null,
       null,
-      "gvlint hoje",
-      "gvlint planejado"
+      "vxlint hoje",
+      "vxlint planejado"
      ],
      "rows": [
       [
@@ -839,7 +839,7 @@
        "Arquivo de configuração",
        null,
        "Flags; `vlint golangci` gera e verifica a configuração do golangci-lint",
-       "`.gvlint.yml`, validado com número de linha, com JSON Schema",
+       "`.vxlint.yml`, validado com número de linha, com JSON Schema",
        "Entregue"
       ],
       [
@@ -902,7 +902,7 @@
        "Limites de memória e de tempo",
        "`--timeout`, sem limite de memória",
        "Nenhum encontrado",
-       "Nenhum no `gvlint`; o `gvbench run` limita memória e tempo por execução",
+       "Nenhum no `vxlint`; o `vxbench run` limita memória e tempo por execução",
        "Não agendado"
       ]
      ]
@@ -913,7 +913,7 @@
       "hypothesis": "O go/scanner gasta tempo em uma string por literal, em uma tabela de linhas com mutex e em leituras rune a rune; faixas de bytes em slices reutilizados e uma tabela de classes ASCII eliminam os três.",
       "before": "go/scanner: 678 MB/s (726 na melhor execução), 9,14 ns por token, 14,9 milhões de alocações por passada em 21.195 arquivos, 226 MB, 36,5 milhões de tokens.",
       "after": "internal/scan: 1.835 MB/s (1.880 na melhor), 3,38 ns por token, 420 alocações por passada (só crescimento de buffers, 0 por arquivo depois de aquecido): 2,7 vezes mais rápido. O go/scanner também paga a tabela de linhas, que o internal/scan não monta.",
-      "method": "`gvbench probe scan`, 4 workers, núcleos 0-3, nice 19, GOMAXPROCS=4, trava de medição, MemoryMax 8G; 10 execuções, ABAB contra o go/scanner, mediana (mínimo); os cinco corpora, com vendor e testdata.",
+      "method": "`vxbench probe scan`, 4 workers, núcleos 0-3, nice 19, GOMAXPROCS=4, trava de medição, MemoryMax 8G; 10 execuções, ABAB contra o go/scanner, mediana (mínimo); os cinco corpora, com vendor e testdata.",
       "status": "Mantida",
       "why": "Idêntica ao go/scanner, token a token e erro a erro, em todos os arquivos, e após 60 s de fuzz."
      },
@@ -972,20 +972,20 @@
       "why": "Nenhuma checagem saiu, então não havia o que medir."
      },
      {
-      "name": "Parcela do coletor de lixo no gvlint (a pergunta \"sem GC\")",
-      "hypothesis": "Se o coletor consome grande parte da CPU do gvlint, uma linguagem sem ele compensaria; se não, o custo é a alocação, não a coleta.",
+      "name": "Parcela do coletor de lixo no vxlint (a pergunta \"sem GC\")",
+      "hypothesis": "Se o coletor consome grande parte da CPU do vxlint, uma linguagem sem ele compensaria; se não, o custo é a alocação, não a coleta.",
       "before": "`probe parse` (go/parser, sem regras, alvo do GC 100): GC 11,6% da CPU no prometheus, 8,5% no kubernetes; 39 e 74 ciclos.",
-      "after": "`probe lint` (cinco regras, alvo do GC 400, como o gvlint roda): GC 4,2% no prometheus (7 ciclos, 11 ms de 274 ms de CPU), 2,8% no kubernetes (15 ciclos, 47 ms de 1,68 s). O GODEBUG=gctrace=1 no binário real concorda: 2,8 a 3,6% e 2,2 a 3,7%. O perfil de CPU mostra runtime.mallocgc em 9 a 11%. Só o go/scanner: GC 0,5 a 1,0%; internal/scan: nenhum ciclo numa passada. A passada rasa que mudaria o número do próprio gvlint não foi construída, então ainda não há \"depois\" para o gvlint.",
-      "method": "runtime/metrics (/cpu/classes/gc/total, /cpu/classes/total menos ocioso, /gc/heap/allocs) lido por `gvbench probe lint`, 4 workers, núcleos 0-3, trava de medição, 5 execuções, mediana; o gctrace soma todos os campos de cpu de cada linha gc em 5 execuções.",
+      "after": "`probe lint` (cinco regras, alvo do GC 400, como o vxlint roda): GC 4,2% no prometheus (7 ciclos, 11 ms de 274 ms de CPU), 2,8% no kubernetes (15 ciclos, 47 ms de 1,68 s). O GODEBUG=gctrace=1 no binário real concorda: 2,8 a 3,6% e 2,2 a 3,7%. O perfil de CPU mostra runtime.mallocgc em 9 a 11%. Só o go/scanner: GC 0,5 a 1,0%; internal/scan: nenhum ciclo numa passada. A passada rasa que mudaria o número do próprio vxlint não foi construída, então ainda não há \"depois\" para o vxlint.",
+      "method": "runtime/metrics (/cpu/classes/gc/total, /cpu/classes/total menos ocioso, /gc/heap/allocs) lido por `vxbench probe lint`, 4 workers, núcleos 0-3, trava de medição, 5 execuções, mediana; o gctrace soma todos os campos de cpu de cada linha gc em 5 execuções.",
       "status": "Medido",
-      "why": "O coletor fica abaixo de 5% da CPU do gvlint na configuração que o gvlint já usa, então \"sem GC\" vale no máximo isso; alocar a árvore (cerca de 10% no perfil, 845 MB para 80 MB de código no kubernetes) é o custo maior, e uma arena plana o resolve em Go."
+      "why": "O coletor fica abaixo de 5% da CPU do vxlint na configuração que o vxlint já usa, então \"sem GC\" vale no máximo isso; alocar a árvore (cerca de 10% no perfil, 845 MB para 80 MB de código no kubernetes) é o custo maior, e uma arena plana o resolve em Go."
      },
      {
       "name": "Parse raso: corpos de função cortados antes do go/parser",
       "hypothesis": "Cortar cada corpo de função até seus comentários antes de o go/parser rodar, de modo que toda declaração, import, grupo de comentários, linha e coluna seja a real e os corpos quase não custem; manter um corpo só para o arquivo em que uma regra precisa dele.",
       "before": "go/parser: ParseFile é 64 a 66% da CPU, corpos de função 56% disso.",
       "after": "Tempo de parede 0,203 s para 0,161 s, 1,27 vez mais rápido, IC de 95% [1,15; 1,46] no prometheus (20 execuções), 0,754 s para 0,594 s, 1,27 vez mais rápido, IC de 95% [1,17; 1,36] no kubernetes (10 execuções); CPU 1,32 e 1,31 vez menor. Achados idênticos byte a byte nos cinco corpora e em todos os formatos de saída. Arquivos no caminho raso: 87,2% (prometheus), 80,1% (kubernetes), 86,2% e 84,5% dos bytes.",
-      "method": "`gvbench compare` do binário de origin/main contra o do branch, `gvlint -count -workers 4 .` com as oito regras, ABAB intercalado, um aquecimento, núcleos 0-3, nice 19, GOMAXPROCS=4, MemoryMax 8G, trava de medição; 20 execuções no prometheus, 10 no kubernetes; linhas em history.jsonl, sessão shallow-pass-2026-11-22.",
+      "method": "`vxbench compare` do binário de origin/main contra o do branch, `vxlint -count -workers 4 .` com as oito regras, ABAB intercalado, um aquecimento, núcleos 0-3, nice 19, GOMAXPROCS=4, MemoryMax 8G, trava de medição; 20 execuções no prometheus, 10 no kubernetes; linhas em history.jsonl, sessão shallow-pass-2026-11-22.",
       "status": "Mantido",
       "why": "Significativo nos dois corpora. Limites: um erro de sintaxe dentro de um corpo que o scanner aceita deixa de ser reportado no caminho raso, e uma regra ou filtro que não declara o que lê recebe a árvore completa."
      },
@@ -1021,7 +1021,7 @@
       "hypothesis": "Manter as quebras de linha, cada comentário na sua coluna e a chave de fechamento, e descartar o resto, de modo que o go/parser leia um quarto dos bytes; linhas e colunas ficam, os offsets encolhem e o motor reconstrói Position.Offset a partir da linha e da coluna.",
       "before": "go/scanner.Scan 23,1% da CPU na forma em branco (mesmo benchmark, perfil sem trava).",
       "after": "go/scanner.Scan 18,9% da CPU na forma compactada; a varredura das sequências em branco sumiu.",
-      "method": "pprof de um benchmark Go sobre os arquivos do prometheus, sem trava, mesmo conjunto de núcleos; os números publicados são as linhas do `gvbench compare` da entrada Mantida.",
+      "method": "pprof de um benchmark Go sobre os arquivos do prometheus, sem trava, mesmo conjunto de núcleos; os números publicados são as linhas do `vxbench compare` da entrada Mantida.",
       "status": "Mantido",
       "why": "Parte da mudança mantida. O oráculo compara achados com os offsets, então um Offset errado o reprova."
      },
@@ -1045,7 +1045,7 @@
      },
      {
       "name": "Bitmap Roaring",
-      "hypothesis": "Conjuntos de inteiros exatos e comprimidos: os arquivos que importam time ou os para o filtro da passada rasa, conjuntos de dependência reversa para invalidação no daemon e seleção no gvtest, linhas de base de achados por arquivo.",
+      "hypothesis": "Conjuntos de inteiros exatos e comprimidos: os arquivos que importam time ou os para o filtro da passada rasa, conjuntos de dependência reversa para invalidação no daemon e seleção no vxtest, linhas de base de achados por arquivo.",
       "before": "Não medido.",
       "after": "Não medido.",
       "method": "Nenhum ainda.",
@@ -1094,7 +1094,7 @@
   "en": {
    "ui": {
     "app": {
-     "title": "go-versatile benchmarks"
+     "title": "vxc benchmarks"
     },
     "nav": {
      "label": "Report sections"
@@ -1115,17 +1115,17 @@
      "hood": "Under the hood",
      "market": "Market comparison",
      "log": "Development log",
-     "versus": "golangci-lint vs gvlint",
+     "versus": "golangci-lint vs vxlint",
      "roadmap": "Roadmap",
      "method": "Method"
     },
     "overview": {
      "title": "What it is",
-     "p1": "go-versatile is a suite of high-performance Go tools: a linter today, with a formatter and gvtest planned (runs only the tests your change affects, without missing a failure). gvlint is the first: a lint engine that runs each rule with only the information that rule needs. A syntax rule runs on one parsed file as soon as it is parsed: no package loading, no type checking, no compiled dependencies.",
-     "p2": "It is for teams whose linter is slow enough to be skipped before a commit. The command is `gvlint`. Typed rules are a planned second tier; none ships yet.",
+     "p1": "vxc is a suite of high-performance Go tools: a linter today, with a formatter and vxtest planned (runs only the tests your change affects, without missing a failure). vxlint is the first: a lint engine that runs each rule with only the information that rule needs. A syntax rule runs on one parsed file as soon as it is parsed: no package loading, no type checking, no compiled dependencies.",
+     "p2": "It is for teams whose linter is slow enough to be skipped before a commit. The command is `vxlint`. Typed rules are a planned second tier; none ships yet.",
      "notYet": "Not yet.",
      "sameTitle": "The same rule, the same findings",
-     "sameText": "`vlint` is the linter Versatile runs today (go-lint v0.3.1); `vlint -doccomment` runs only the doc-comment rule, the same rule gvlint runs here, so the findings match and the ratio compares equal work. It is checked on two real modules. Both tools report the same findings; the parity test proves it. vlint loads every package with types even for a rule that reads only syntax, and cold is the cost of compiling every dependency into an empty build cache, which a fresh CI runner pays.",
+     "sameText": "`vlint` is the linter Versatile runs today (go-lint v0.3.1); `vlint -doccomment` runs only the doc-comment rule, the same rule vxlint runs here, so the findings match and the ratio compares equal work. It is checked on two real modules. Both tools report the same findings; the parity test proves it. vlint loads every package with types even for a rule that reads only syntax, and cold is the cost of compiling every dependency into an empty build cache, which a fresh CI runner pays.",
      "col": {
       "corpus": "Corpus",
       "tool": "Tool",
@@ -1136,7 +1136,7 @@
       "warmX": "Warm speedup",
       "coldX": "Cold speedup"
      },
-     "caption": "doc-comment rule, four cores. Cold speedup is blank where gvlint has no cold measurement.",
+     "caption": "doc-comment rule, four cores. Cold speedup is blank where vxlint has no cold measurement.",
      "baseline": "baseline",
      "linkResults": "All results, filters and the cold and warm view",
      "linkHood": "Why it is fast",
@@ -1144,7 +1144,7 @@
     },
     "results": {
      "title": "Results",
-     "intro": "Wall time, CPU time, peak memory and findings of gvlint and the tools around it, on the same corpora. A ratio exists only between rows of the tier “Same rule, same findings”.",
+     "intro": "Wall time, CPU time, peak memory and findings of vxlint and the tools around it, on the same corpora. A ratio exists only between rows of the tier “Same rule, same findings”.",
      "presets": "Presets",
      "corpus": "Corpus",
      "view": "View",
@@ -1159,7 +1159,7 @@
      "parserNote": "**{parse}** is the parse-only floor of the same tool: walk, load and parse every file, no rule. **{full}** is the full run: parse, rules and report. On {corpus}, {parseMs} of the {fullMs} ms is parsing.",
      "warmTitle": "Warm time",
      "chartNote": "Log scale. The chart follows the corpus, tier, analysis and search filters.",
-     "pairIntro": "**Warm** is the median of repeated runs after a warm-up, with the build cache full: what a developer sees locally. **Cold** is the first run with an empty build cache, which is what a fresh CI runner pays. gvlint keeps no cache, so its two times are the same run within noise; a tool that compiles dependencies pays most of its time cold.",
+     "pairIntro": "**Warm** is the median of repeated runs after a warm-up, with the build cache full: what a developer sees locally. **Cold** is the first run with an empty build cache, which is what a fresh CI runner pays. vxlint keeps no cache, so its two times are the same run within noise; a tool that compiles dependencies pays most of its time cold.",
      "legendCold": "Cold, empty cache",
      "legendWarm": "Warm, cache full",
      "pairNote": "Log scale. A row with one bar was measured in one state only.",
@@ -1232,7 +1232,7 @@
     },
     "hood": {
      "title": "Under the hood",
-     "intro": "gvlint runs each rule with only the information it needs. A rule that reads syntax never waits for package loading or type checking, which is where a typed linter spends almost all of its time.",
+     "intro": "vxlint runs each rule with only the information it needs. A rule that reads syntax never waits for package loading or type checking, which is where a typed linter spends almost all of its time.",
      "tiersTitle": "Two tiers",
      "tiers": {
       "title": "The two tiers",
@@ -1308,7 +1308,7 @@
     },
     "market": {
      "title": "Market comparison",
-     "intro": "The same idea has already paid off in TypeScript. The Go tools below were measured on the same machine and procedure as gvlint; the landscape table says what each one is for.",
+     "intro": "The same idea has already paid off in TypeScript. The Go tools below were measured on the same machine and procedure as vxlint; the landscape table says what each one is for.",
      "tsTitle": "The TypeScript reference",
      "tsText": "The same procedure applied to TypeScript tools on a private React application of 2,562 files and 240k lines. A ratio is given only where both tools reported the same findings.",
      "col": {
@@ -1317,7 +1317,7 @@
       "fast": "Faster",
       "x": "Speedup"
      },
-     "tsAfter": "What it shows is one mechanism: parse once, use no types, run in parallel. oxlint does that for syntax rules and gains two orders of magnitude over a JavaScript host. When custom rules run inside it as JavaScript, most of the gain goes. A type checker rewritten natively gains about six times, because it still has to do the type checking. gvlint applies the first mechanism to Go.",
+     "tsAfter": "What it shows is one mechanism: parse once, use no types, run in parallel. oxlint does that for syntax rules and gains two orders of magnitude over a JavaScript host. When custom rules run inside it as JavaScript, most of the gain goes. A type checker rewritten natively gains about six times, because it still has to do the type checking. vxlint applies the first mechanism to Go.",
      "goTitle": "The Go tools measured",
      "goCol": {
       "tool": "Tool",
@@ -1334,8 +1334,8 @@
      "intro": "What was tried, measured and dropped, in order."
     },
     "versus": {
-     "title": "golangci-lint and gvlint",
-     "intro": "gvlint does not replace golangci-lint. Today it has eight syntax rules (5 from go-lint, 3 from golangci-lint) and little else; the table says what is missing. Cells marked “Not assessed” were not checked. The vlint column reflects the flags of v0.3.1."
+     "title": "golangci-lint and vxlint",
+     "intro": "vxlint does not replace golangci-lint. Today it has eight syntax rules (5 from go-lint, 3 from golangci-lint) and little else; the table says what is missing. Cells marked “Not assessed” were not checked. The vlint column reflects the flags of v0.3.1."
     },
     "roadmap": {
      "title": "Roadmap",
@@ -1355,10 +1355,10 @@
     },
     "suite": {
      "role": {
-      "gvlint": "linter",
-      "gvbench": "benchmark and probes for developers",
-      "gvfmt": "formatter",
-      "gvtest": "Runs only the tests your change affects"
+      "vxlint": "linter",
+      "vxbench": "benchmark and probes for developers",
+      "vxfmt": "formatter",
+      "vxtest": "Runs only the tests your change affects"
      },
      "state": {
       "available": "available",
@@ -1373,7 +1373,7 @@
     },
     "evolution": {
      "title": "Evolution",
-     "intro": "How the speed of gvlint moved over time, from the append-only history of every published measurement. By default each line is the ratio over the incumbent: how many times faster gvlint is than vlint on the same rules. The toggle shows the absolute median time instead.",
+     "intro": "How the speed of vxlint moved over time, from the append-only history of every published measurement. By default each line is the ratio over the incumbent: how many times faster vxlint is than vlint on the same rules. The toggle shows the absolute median time instead.",
      "corpus": "Corpus",
      "metric": "Y axis",
      "metricRatio": "Ratio over the incumbent",

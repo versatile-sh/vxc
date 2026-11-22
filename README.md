@@ -17,7 +17,9 @@
   <a href="docs/README.md">Docs</a>
 </p>
 
-go-versatile is a suite of high-performance Go tools, in the spirit of oxc: the repository is the suite and each tool is its own binary. Today it ships `gvlint`, a linter that runs a syntax rule on each file as soon as it is parsed, with no package loading and no type checking. It is for teams whose linter is slow enough to be skipped before a commit.
+vxc is a suite of high-performance Go tools, in the spirit of oxc: the repository is the suite and each tool is its own binary. Today it ships `vxlint`, a linter that runs a syntax rule on each file as soon as it is parsed, with no package loading and no type checking. It is for teams whose linter is slow enough to be skipped before a commit.
+
+<sub>vxc stands for versatile experience compiler.</sub>
 
 <a id="what-it-is"></a>
 
@@ -26,24 +28,24 @@ go-versatile is a suite of high-performance Go tools, in the spirit of oxc: the 
   <img src="docs/assets/section-what-it-is-light.svg" alt="What it is" width="100%">
 </picture>
 
-go-versatile is a suite of Go tools, each its own binary:
+vxc is a suite of Go tools, each its own binary:
 
 | Tool | Does | Status |
 |---|---|---|
-| `gvlint` | Linter | Available |
-| `gvbench` | Benchmark and probes for developers of the suite | Developer tool |
-| `gvfmt` | Formatter | Planned, not built |
-| `gvtest` | Runs only the tests your change affects | In research, not built |
+| `vxlint` | Linter | Available |
+| `vxbench` | Benchmark and probes for developers of the suite | Developer tool |
+| `vxfmt` | Formatter | Planned, not built |
+| `vxtest` | Runs only the tests your change affects | In research, not built |
 
-`gvlint` runs syntax rules per file without loading packages; a typed tier is planned. What ships today:
+`vxlint` runs syntax rules per file without loading packages; a typed tier is planned. What ships today:
 
 | Command | Does |
 |---|---|
-| `gvlint` | Runs the syntax rules over a module, in parallel, and prints findings sorted by position |
-| `gvbench probe` | Measures the parts of a typed lint run: package listing, type checking, parsing, and in-memory rechecks |
-| `gvbench run` | Runs a benchmark suite file and reports wall time, CPU time and peak memory of every command |
-| `gvbench compare` | Interleaves two commands and reports medians, the B/A ratio with a bootstrap interval and a Mann-Whitney p-value |
-| `gvbench mutate` | Injects known violations into a copy of a module and reports each tool's recall with a Wilson interval and McNemar's test |
+| `vxlint` | Runs the syntax rules over a module, in parallel, and prints findings sorted by position |
+| `vxbench probe` | Measures the parts of a typed lint run: package listing, type checking, parsing, and in-memory rechecks |
+| `vxbench run` | Runs a benchmark suite file and reports wall time, CPU time and peak memory of every command |
+| `vxbench compare` | Interleaves two commands and reports medians, the B/A ratio with a bootstrap interval and a Mann-Whitney p-value |
+| `vxbench mutate` | Injects known violations into a copy of a module and reports each tool's recall with a Wilson interval and McNemar's test |
 
 It ships the five syntax rules of [go-lint](https://github.com/versatile-sh/go-lint): `doc-comment` (a doc comment of at most two lines on exported symbols, no other comment), `adr-ref`, `clock-seam`, `env-root` and `layout`. Each is checked against `vlint -<rule>` by the parity test. Three more are the syntax-only linters of the shared golangci config, checked against `golangci-lint` by the same test: `no-init` (gochecknoinits), `forbid-call` (forbidigo) and `deny-import` (depguard). It does not replace golangci-lint: typed rules, a fixer and editor integration are not in this release.
 
@@ -80,13 +82,13 @@ Details: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 The same rule with the same findings, at four cores:
 
-| prometheus, 751 files | gvlint | vlint, warm cache | vlint, cold cache |
+| prometheus, 751 files | vxlint | vlint, warm cache | vlint, cold cache |
 |---|---|---|---|
 | Wall time | 0.152 s | 2.33 s | 220 s |
 | Peak memory | 33 MB | 871 MB | 2,989 MB |
 | Findings | 15,381 | 15,381 | 15,381 |
 
-`vlint` is the linter Versatile runs today (go-lint v0.3.1); `vlint -doccomment` runs only the doc-comment rule, the same rule gvlint runs here, so the findings match and the ratio compares equal work. That is 15x faster warm and about 1,500x cold. Method, every table and the caveats: [docs/benchmarks/results.md](docs/benchmarks/results.md). Open [docs/benchmarks/index.html](docs/benchmarks/index.html) in a browser for the sortable tables.
+`vlint` is the linter Versatile runs today (go-lint v0.3.1); `vlint -doccomment` runs only the doc-comment rule, the same rule vxlint runs here, so the findings match and the ratio compares equal work. That is 15x faster warm and about 1,500x cold. Method, every table and the caveats: [docs/benchmarks/results.md](docs/benchmarks/results.md). Open [docs/benchmarks/index.html](docs/benchmarks/index.html) in a browser for the sortable tables.
 
 <a id="quick-start"></a>
 
@@ -98,9 +100,9 @@ The same rule with the same findings, at four cores:
 Requires Go 1.27 or later.
 
 ```sh
-go install github.com/versatile-sh/go-versatile/cmd/gvlint@latest
+go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest
 cd your-module
-gvlint
+vxlint
 ```
 
 On cobra it ends with one line per finding (576 of them) and a summary on standard error:
@@ -120,14 +122,14 @@ The exit status is 0 with no error findings, 1 with at least one, and 2 when a f
 </picture>
 
 ```sh
-gvlint -count .                            # totals only
-gvlint -workers 4 -schedule batch .        # fix the core budget and the schedule
-gvbench probe phases .                     # where a typed linter spends its time on this module
-gvbench probe daemon -limit 100 .          # recheck latency with packages kept in memory
-gvbench run -out out/ bench/go/suite.json  # a reproducible benchmark run
-gvbench compare -runs 20 -ok-exit 0,1,3 -dir corpus -a "gvlint -count ." -b "vlint -doccomment ./..."  # A against B with a confidence interval
-gvbench compare -runs 20 -reset-a "golangci-lint cache clean" -findings 3 -history docs/benchmarks/history.jsonl -a "golangci-lint run ./..." -b "gvlint ."  # a cache reset before every run of A, the shared finding count in the history rows
-gvbench mutate -corpus corpus -rule doc-comment -n 50 -seed 1 -tools gvlint,vlint  # detection recall per tool
+vxlint -count .                            # totals only
+vxlint -workers 4 -schedule batch .        # fix the core budget and the schedule
+vxbench probe phases .                     # where a typed linter spends its time on this module
+vxbench probe daemon -limit 100 .          # recheck latency with packages kept in memory
+vxbench run -out out/ bench/suites/go/suite.json  # a reproducible benchmark run
+vxbench compare -runs 20 -ok-exit 0,1,3 -dir corpus -a "vxlint -count ." -b "vlint -doccomment ./..."  # A against B with a confidence interval
+vxbench compare -runs 20 -reset-a "golangci-lint cache clean" -findings 3 -history docs/benchmarks/history.jsonl -a "golangci-lint run ./..." -b "vxlint ."  # a cache reset before every run of A, the shared finding count in the history rows
+vxbench mutate -corpus corpus -rule doc-comment -n 50 -seed 1 -tools vxlint,vlint  # detection recall per tool
 ```
 
 Write a rule: [docs/rules/authoring.md](docs/rules/authoring.md). Reproduce the numbers: [docs/benchmarks/methodology.md](docs/benchmarks/methodology.md).
@@ -144,13 +146,13 @@ Write a rule: [docs/rules/authoring.md](docs/rules/authoring.md). Reproduce the 
 | `-workers` | `GOMAXPROCS` | Parallel workers for `lint` and the `schedules`, `parse` and `scan` probes |
 | `-schedule` | `pool` | `pool`, `batch`, `shards` or `perfile`; all give the same findings |
 | `-full-parse` | off | Parse every file in full: the default skips function bodies no rule reads, so a syntax error inside one is not reported; use it in CI |
-| `-config`, `-no-config` | the nearest `.gvlint.yml` up to the module root | Use a given config file, or ignore any |
+| `-config`, `-no-config` | the nearest `.vxlint.yml` up to the module root | Use a given config file, or ignore any |
 | `-rules` | the enabled rules | Run exactly these rules; beats the config file |
 | `-format` | `text` | `text`, `json`, `sarif` (2.1.0) or `github` (Actions annotations) |
 | `-pattern` | `./...` | Package pattern of the typed probes |
 | `GOOS`, `GOARCH`, `GOFLAGS=-tags=...` | the host | The build constraints `lint` honours, read by `go/build` |
 
-A `.gvlint.yml` sets each rule to `off`, `warn` or `error`, the options of a rule, per-file overrides and excluded files, and is validated strictly: an unknown key or rule is an error with its line number. A `//nolint:rule` comment silences a finding with the semantics of golangci-lint, and the golangci linter names `gochecknoinits`, `forbidigo` and `depguard` are accepted.
+A `.vxlint.yml` sets each rule to `off`, `warn` or `error`, the options of a rule, per-file overrides and excluded files, and is validated strictly: an unknown key or rule is an error with its line number. A `//nolint:rule` comment silences a finding with the semantics of golangci-lint, and the golangci linter names `gochecknoinits`, `forbidigo` and `depguard` are accepted.
 
 ```yaml
 rules:
@@ -165,9 +167,9 @@ overrides:
 exclude: ["*.pb.go"]
 ```
 
-Every key, option and default: [docs/configuration.md](docs/configuration.md), with a JSON Schema for editors in [docs/gvlint.schema.json](docs/gvlint.schema.json).
+Every key, option and default: [docs/configuration.md](docs/configuration.md), with a JSON Schema for editors in [docs/vxlint.schema.json](docs/vxlint.schema.json).
 
-A suite file for `gvbench run` names a directory, an environment, a CPU list, a niceness, the warm-up and run counts, and the commands; a command may set `ok_exit` (accepted exit codes, default 0 and 1), `cold_runs` with `reset` paths or a `reset_cmd` (cache reset before each cold run), and an unset `${VAR}` is an error; `${VAR}` is expanded from the environment. Examples: `bench/go/suite.json`, `bench/typescript/suite.json`.
+A suite file for `vxbench run` names a directory, an environment, a CPU list, a niceness, the warm-up and run counts, and the commands; a command may set `ok_exit` (accepted exit codes, default 0 and 1), `cold_runs` with `reset` paths or a `reset_cmd` (cache reset before each cold run), and an unset `${VAR}` is an error; `${VAR}` is expanded from the environment. Examples: `bench/suites/go/suite.json`, `bench/suites/typescript/suite.json`.
 
 <a id="development-and-tests"></a>
 
@@ -179,8 +181,8 @@ A suite file for `gvbench run` names a directory, an environment, a CPU list, a 
 ```sh
 mise install && lefthook install
 mise run check                                   # lint, race tests, fuzz, Rust probe, README lint, Semgrep
-go test -race ./...                              # the tests alone
-GV_PARITY_DIR=/path/to/module mise run parity   # same findings as vlint on a real module
+go test -race ./kit/... ./lint/... ./bench/...    # the tests alone, from the workspace root
+VX_PARITY_DIR=/path/to/module mise run parity   # same findings as vlint on a real module
 ```
 
 The tests cover the rule with want-annotated fixtures and a fuzz target, the walker and build constraints, identical output across every schedule and worker count under the race detector, the measurement runner, and the command line. Requirements and code rules: [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -192,7 +194,7 @@ The tests cover the rule with want-annotated fixtures and a fuzz target, the wal
   <img src="docs/assets/section-security-light.svg" alt="Security" width="100%">
 </picture>
 
-`gvlint` only reads files. `gvbench run` runs the commands of the suite you give it: treat a suite file like a script. To report a vulnerability, see [SECURITY.md](SECURITY.md).
+`vxlint` only reads files. `vxbench run` runs the commands of the suite you give it: treat a suite file like a script. To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 <a id="contributing"></a>
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>go-versatile</title>
+<title>vxc</title>
 <meta name="color-scheme" content="dark light">
 <script type="application/json" id="i18n"></script>
 <script>
@@ -278,7 +278,7 @@ svg .ref { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; }
 <body>
 <div class="page">
   <header class="top">
-    <div class="brand"><img class="mascot" id="mascot" alt="" width="72" height="72"><h1 id="name" aria-label="go-versatile" translate="no"><span class="pill" aria-hidden="true">go</span><span aria-hidden="true">versatile</span></h1></div>
+    <div class="brand"><img class="mascot" id="mascot" alt="" width="72" height="72"><h1 id="name" aria-label="vxc" translate="no"><span class="pill" aria-hidden="true">go</span><span aria-hidden="true">versatile</span></h1></div>
     <div class="tools">
       <span class="version" id="version"></span>
       <div class="seg lang" id="langs" role="group" data-i18n-attr="aria-label:lang.label"></div>
@@ -288,7 +288,7 @@ svg .ref { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; }
     <div class="suite">
       <ul id="suite"></ul>
       <div class="install">
-        <code id="install-cmd">go install github.com/versatile-sh/go-versatile/cmd/gvlint@latest</code>
+        <code id="install-cmd">go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest</code>
         <button class="btn" id="copy" type="button"></button>
         <span class="sr" id="copy-status" role="status"></span>
       </div>
@@ -488,7 +488,9 @@ svg .ref { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; }
   var BASE = JSON.parse(document.getElementById("data").textContent);
   var HATS = JSON.parse(document.getElementById("hats").textContent);
   var I18N = JSON.parse(document.getElementById("i18n").textContent);
-  var H = JSON.parse(document.getElementById("history").textContent);
+  var H = JSON.parse(document.getElementById("history").textContent).map(function (r) {
+    return Object.assign({}, r, { tool: r.tool === "gvlint" ? "vxlint" : r.tool, vxlint_commit: r.vxlint_commit || r.gvlint_commit });
+  });
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var md = function (s) { return esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>"); };
@@ -722,9 +724,9 @@ svg .ref { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; }
   }
 
   function drawParity() {
-    table($("parity"), [t("parity.corpus"), t("parity.rule"), t("parity.reference"), "gvlint", t("parity.referenceCount"), t("parity.state")], D.parity.map(function (p) {
-      var same = p.gvlint === p.vlint;
-      return { cells: [esc(p.corpus), esc(p.rule), esc(p.reference), fmtInt(p.gvlint), fmtInt(p.vlint), esc(t(same ? "parity.identical" : "parity.differs"))] };
+    table($("parity"), [t("parity.corpus"), t("parity.rule"), t("parity.reference"), "vxlint", t("parity.referenceCount"), t("parity.state")], D.parity.map(function (p) {
+      var same = p.vxlint === p.vlint;
+      return { cells: [esc(p.corpus), esc(p.rule), esc(p.reference), fmtInt(p.vxlint), fmtInt(p.vlint), esc(t(same ? "parity.identical" : "parity.differs"))] };
     }), { num: [3, 4] });
   }
 
@@ -861,7 +863,7 @@ svg .ref { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; }
   }
 
   var E = { corpus: null, metric: "ratio" };
-  function evoCls(s, i) { return (s.tool === "gvlint" ? "ours" : i % 2 ? "alt" : "") + (i >= 4 ? " hollow" : ""); }
+  function evoCls(s, i) { return (s.tool === "vxlint" ? "ours" : i % 2 ? "alt" : "") + (i >= 4 ? " hollow" : ""); }
 
   function evoCorpora() {
     return H.reduce(function (ids, r) { if (ids.indexOf(r.corpus) < 0) ids.push(r.corpus); return ids; }, []);
@@ -880,7 +882,7 @@ svg .ref { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; }
       if (v == null) return;
       var key = [r.tool, ratio ? r.baseline_tool : "", r.mode, r.rules.join(",")].join("|");
       if (!by[key]) { by[key] = { tool: r.tool, baseline: ratio ? r.baseline_tool : null, mode: r.mode, rules: r.rules, pts: [] }; list.push(by[key]); }
-      by[key].pts.push({ session: r.session, date: r.date, commit: r.gvlint_commit, v: v, ci: ratio ? r.ratio_ci95 : r.ci95 });
+      by[key].pts.push({ session: r.session, date: r.date, commit: r.vxlint_commit, v: v, ci: ratio ? r.ratio_ci95 : r.ci95 });
     });
     return list;
   }
@@ -1036,7 +1038,7 @@ svg .ref { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; }
     paintStatic();
     $("version").textContent = D.version;
     $("pitch").textContent = D.pitch;
-    $("suite").innerHTML = [["gvlint", "available", D.version], ["gvbench", "dev"], ["gvfmt", "planned"], ["gvtest", "research"]].map(function (r) {
+    $("suite").innerHTML = [["vxlint", "available", D.version], ["vxbench", "dev"], ["vxfmt", "planned"], ["vxtest", "research"]].map(function (r) {
       var st = t("suite.state." + r[1]) + (r[2] ? " " + r[2] : "");
       return '<li data-state="' + (r[1] === "available" ? "available" : "other") + '"><span class="tn">' + r[0] + '</span><span class="tr">' + esc(t("suite.role." + r[0])) + '</span><span class="ts">' + esc(st) + "</span></li>";
     }).join("");

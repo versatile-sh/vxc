@@ -1,0 +1,208 @@
+// Package service runs syntax rules over many files in parallel and returns findings in a fixed order.
+package service
+
+import (
+	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"os"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strings"
+	"sync"
+	"sync/atomic"
+
+	"github.com/versatile-sh/vxc/kit/engine"
+	"github.com/versatile-sh/vxc/kit/port"
+	"github.com/versatile-sh/vxc/lint/golang"
+	"github.com/versatile-sh/vxc/lint/golang/shallow"
+)
+
+// Loader reads one file, returning false when it is excluded from the build.
+type Loader func(path string) ([]byte, bool, error)
+
+// Filter rewrites the findings of one file after every rule ran: it may drop findings, change their severity or add some.
+// It runs on the worker's goroutine, so it must be safe for concurrent use.
+type Filter func(f port.File, fset *token.FileSet, found []port.Finding) []port.Finding
+
+// Options selects the rules, the loader, the worker count and the schedule of one run; Module maps a file to its import path.
+// Filter, when set, post-processes each file's findings.
+type Options struct {
+	Rules    []port.SyntaxRule
+	Load     Loader
+	Workers  int
+	Schedule engine.Schedule
+	Module   golang.Module
+	Filter   Filter
+
+	// Shallow skips the function bodies that no rule reads, when every rule is a port.BodyRule; findings do not change.
+	Shallow bool
+	// FilterBodies tells which files Filter reads in full; without it, a Filter forces the full parse of every file.
+	FilterBodies func(src []byte) bool
+}
+
+// Result is the sorted findings and errors of a run with the counts that explain them.
+type Result struct {
+	Findings []port.Finding
+	Files    int
+	Excluded int
+	Bytes    int64
+	Errors   []*FileError
+
+	Shallow      int
+	ShallowBytes int64
+}
+
+// FileError is a file that failed to load or parse; Error is the underlying message.
+type FileError struct {
+	Path string
+	Err  error
+}
+
+// Error returns the underlying message.
+func (e *FileError) Error() string { return e.Err.Error() }
+
+// Unwrap returns the underlying error.
+func (e *FileError) Unwrap() error { return e.Err }
+
+type run struct {
+	opts     Options
+	cwd      string
+	mu       sync.Mutex
+	res      Result
+	excluded atomic.Int64
+	bytes    atomic.Int64
+	shallow  bool
+
+	shallowFiles atomic.Int64
+	shallowBytes atomic.Int64
+}
+
+// Lint parses every file once, runs every rule on it, and returns the findings sorted by position.
+func Lint(files []string, opts Options) Result {
+	if opts.Workers < 1 {
+		opts.Workers = runtime.GOMAXPROCS(0)
+	}
+	r := &run{opts: opts, shallow: opts.Shallow && allBodyRules(opts.Rules) && (opts.Filter == nil || opts.FilterBodies != nil)}
+	r.cwd, _ = os.Getwd()
+	r.res.Files = len(files)
+	engine.Run(files, opts.Workers, opts.Schedule, func() *worker { return &worker{fset: token.NewFileSet()} }, r.file)
+	r.res.Excluded = int(r.excluded.Load())
+	r.res.Bytes = r.bytes.Load()
+	r.res.Shallow, r.res.ShallowBytes = int(r.shallowFiles.Load()), r.shallowBytes.Load()
+	slices.SortFunc(r.res.Errors, func(a, b *FileError) int { return strings.Compare(a.Path, b.Path) })
+	port.SortFindings(r.res.Findings)
+	r.res.Findings = engine.OncePerPackage(r.res.Findings)
+	return r.res
+}
+
+type worker struct {
+	fset *token.FileSet
+	sp   shallow.Parser
+}
+
+func (r *run) file(w *worker, path string) {
+	src, ok, err := r.opts.Load(path)
+	if err != nil {
+		r.fail(path, fmt.Errorf("%s: %w", path, err))
+		return
+	}
+	if !ok {
+		r.excluded.Add(1)
+		return
+	}
+	r.bytes.Add(int64(len(src)))
+	abs := path
+	if !filepath.IsAbs(abs) {
+		abs = filepath.Join(r.cwd, abs)
+	}
+	rel, _ := r.opts.Module.Rel(abs)
+	in := port.File{Src: src, Test: strings.HasSuffix(path, "_test.go"), Path: path, PkgPath: r.opts.Module.PkgPath(abs), Rel: rel, Module: r.opts.Module.Path}
+	f, shallow, err := r.parse(w, &in)
+	if err != nil {
+		r.fail(path, err)
+		return
+	}
+	in.AST = f
+	if shallow {
+		r.shallowFiles.Add(1)
+		r.shallowBytes.Add(int64(len(src)))
+	}
+	position := func(pos token.Pos) token.Position {
+		p := w.fset.Position(pos)
+		if shallow {
+			p.Offset = w.sp.Offset(src, p)
+		}
+		return p
+	}
+	var local []port.Finding
+	for _, rule := range r.opts.Rules {
+		name := rule.Name()
+		rule.Check(in, func(pos token.Pos, format string, args ...any) {
+			local = append(local, port.Finding{Pos: position(pos), Rule: name, Message: fmt.Sprintf(format, args...)})
+		})
+		if pr, ok := rule.(port.PackageRule); ok {
+			pr.CheckPackage(in, func(pos token.Pos, format string, args ...any) {
+				local = append(local, port.Finding{Pos: position(pos), Rule: name, Message: fmt.Sprintf(format, args...), Package: f.Name.Name})
+			})
+		}
+	}
+	if r.opts.Filter != nil {
+		local = r.opts.Filter(in, w.fset, local)
+	}
+	if len(local) == 0 {
+		return
+	}
+	r.mu.Lock()
+	r.res.Findings = append(r.res.Findings, local...)
+	r.mu.Unlock()
+}
+
+func (r *run) parse(w *worker, in *port.File) (*ast.File, bool, error) {
+	if !r.shallow || r.opts.Filter != nil && r.opts.FilterBodies(in.Src) {
+		f, err := parser.ParseFile(w.fset, in.Path, in.Src, parser.ParseComments|parser.SkipObjectResolution)
+		return f, false, err
+	}
+	return w.sp.Parse(w.fset, in.Path, in.Src, func(f *ast.File) port.Need {
+		in.AST = f
+		return r.need(*in)
+	})
+}
+
+func (r *run) need(in port.File) port.Need {
+	var all port.Need
+	for _, rule := range r.opts.Rules {
+		n := rule.(port.BodyRule).Bodies(in)
+		all.All = all.All || n.All
+		all.Uses = append(all.Uses, n.Uses...)
+		all.Literal = either(all.Literal, n.Literal)
+	}
+	return all
+}
+
+func either(a, b func([]byte) bool) func([]byte) bool {
+	switch {
+	case a == nil:
+		return b
+	case b == nil:
+		return a
+	}
+	return func(text []byte) bool { return a(text) || b(text) }
+}
+
+func allBodyRules(rules []port.SyntaxRule) bool {
+	for _, rule := range rules {
+		if _, ok := rule.(port.BodyRule); !ok {
+			return false
+		}
+	}
+	return true
+}
+
+func (r *run) fail(path string, err error) {
+	r.mu.Lock()
+	r.res.Errors = append(r.res.Errors, &FileError{Path: path, Err: err})
+	r.mu.Unlock()
+}

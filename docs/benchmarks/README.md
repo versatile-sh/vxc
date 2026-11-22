@@ -56,11 +56,11 @@ Top level keys:
 | `tiers` | object, id to label | Tier chips in the Results tab |
 | `kinds` | object, `syntax` and `typed` to label | Analysis chips and the presets |
 | `corpora` | array, see below | Overview, Results, Method |
-| `parity` | array of `{corpus, rule, gvlint, vlint}` | Parity table |
+| `parity` | array of `{corpus, rule, vxlint, vlint}` | Parity table |
 | `ships`, `notShipped` | list of `{name, text}`, string | Overview |
 | `schedules`, `phases`, `recheck` | `{corpus, items: [{label, note, v, ours}]}`; schedules use `lo` and optional `hi` instead of `v`, plus `speedup` | Charts in the Under the hood tab |
 | `landscape`, `tsReference`, `patterns` | arrays; a `tsReference` entry is `{work, slow: {tool, s}, fast: {tool, s}, x}` with numbers, never formatted strings | Market comparison tab |
-| `matrix` | `{cols, rows}`; a row is the feature, then one cell per column | golangci-lint vs gvlint tab |
+| `matrix` | `{cols, rows}`; a row is the feature, then one cell per column | golangci-lint vs vxlint tab |
 | `log` | array of `{date, title, text}`, `date` an ISO day, grouped by date in order | Development log tab |
 | `decisions` | array of `{title, text}`; the text names the pattern, why and where in the code | Design decisions, in the Under the hood tab |
 | `roadmap` | array of `{title, status, text}` | Roadmap tab |
@@ -84,14 +84,14 @@ A corpus is `{id, name, pin, size, rows}`. A row is:
 
 `docs/benchmarks/history.jsonl` is the versioned record of every published benchmark number: one JSON object per line, one line per measured tool on one corpus in one mode. It is append-only: never edit or reorder a line, add a new one. A wrong line is corrected by a later line that says so in its `note`.
 
-`gvbench run -history docs/benchmarks/history.jsonl suite.json` and `gvbench compare -history docs/benchmarks/history.jsonl ...` append the rows by themselves. Both also take `-session <id>` (default: the date and the gvlint commit) and `-note <text>`; `compare` also takes `-corpus <name>` and `-rules a,b`. The gvlint commit is `git rev-parse --short HEAD` and the gvlint version is `git describe --tags --abbrev=0`, both read in the current directory and left empty outside a git checkout. The tool version is the `version` field of the command, then of the suite, then the first line of `<argv0> --version`. In a suite, `corpus`, `corpus_commit`, `version`, and per command `version`, `rules` and `baseline` (the name of another command of the suite) feed the rows. A `run` ratio needs the baseline command in the same suite.
+`vxbench run -history docs/benchmarks/history.jsonl suite.json` and `vxbench compare -history docs/benchmarks/history.jsonl ...` append the rows by themselves. Both also take `-session <id>` (default: the date and the vxlint commit) and `-note <text>`; `compare` also takes `-corpus <name>` and `-rules a,b`. The vxlint commit is `git rev-parse --short HEAD` and the vxlint version is `git describe --tags --abbrev=0`, both read in the current directory and left empty outside a git checkout. The tool version is the `version` field of the command, then of the suite, then the first line of `<argv0> --version`. In a suite, `corpus`, `corpus_commit`, `version`, and per command `version`, `rules` and `baseline` (the name of another command of the suite) feed the rows. A `run` ratio needs the baseline command in the same suite.
 
 | Field | Type | Meaning |
 |---|---|---|
 | `date` | ISO day | UTC day of the measurement |
 | `session` | string | One measuring session; the report's Evolution tab orders its x axis by `date`, then by first appearance in the file. Rows of one session are strictly comparable, rows of different sessions are not (the machine drifts by about 5 percent between sessions) |
-| `gvlint_commit`, `gvlint_version` | string | The go-versatile build that was measured; empty when not recorded |
-| `tool`, `tool_version` | string | The measured tool, for example `gvlint` or `vlint`, and its version |
+| `vxlint_commit`, `vxlint_version` | string | The vxc build that was measured; empty when not recorded |
+| `tool`, `tool_version` | string | The measured tool, for example `vxlint` or `vlint`, and its version |
 | `corpus`, `corpus_commit` | string | A corpus id of `data.json` and its pinned commit; empty when not recorded |
 | `rules` | list of strings | The rules run; for `vlint`, the rules it was restricted to |
 | `mode` | `warm` or `cold` | Warm build cache, or an empty one |
@@ -103,12 +103,12 @@ A corpus is `{id, name, pin, size, rows}`. A row is:
 | `baseline_tool` | string or null | The incumbent this row is compared with |
 | `ratio` | number or null | Speedup: the baseline's median over this row's median, so 19.4 means 19.4 times faster; null without a baseline |
 | `ratio_ci95` | `[lo, hi]` or null | 95 percent bootstrap interval of `ratio` |
-| `source` | `gvbench compare`, `gvbench run` or `backfill` | How the row got here |
+| `source` | `vxbench compare`, `vxbench run` or `backfill` | How the row got here |
 | `note` | string | Provenance: raw files, what the row compares, what was not recorded |
 
-In `gvbench compare`, `-a` is the baseline and `-b` the tool, so the `-b` row carries `ratio` and `ratio_ci95`. Null always means not measured or not recorded, never zero.
+In `vxbench compare`, `-a` is the baseline and `-b` the tool, so the `-b` row carries `ratio` and `ratio_ci95`. Null always means not measured or not recorded, never zero.
 
-Rows with `source` `backfill` were written by hand from the raw files of the research-harness study `go-versatile-lint` (`spikes/raw/repo-v0.1.0`, `perf-round-1`, `perf-round-2`, `verify-2026-11-22`) and from `results.md`; the `note` of each row names its files. In the backfill a `perf-round-N-base` and `perf-round-N-final` session pair are the binaries before and after a round, and `gvlint_commit` is the parent or the merge of the round. `ratio` is computed from the two medians of the row's session. The `stats-demo` row carries only the published ratio and its interval.
+Rows with `source` `backfill` were written by hand from the raw files of the research-harness study `go-versatile-lint` (`spikes/raw/repo-v0.1.0`, `perf-round-1`, `perf-round-2`, `verify-2026-11-22`) and from `results.md`; the `note` of each row names its files. In the backfill a `perf-round-N-base` and `perf-round-N-final` session pair are the binaries before and after a round, and `vxlint_commit` is the parent or the merge of the round. `ratio` is computed from the two medians of the row's session. The `stats-demo` row carries only the published ratio and its interval.
 
 ### Evolution tab
 

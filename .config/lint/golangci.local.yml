@@ -1,0 +1,22 @@
+exclusions:
+  rules:
+    # A linter reads the source files it was pointed at, and the probes read the files packages.Load listed.
+    - path: '(^|/)(golang/(source|build)|probe/(daemon|scan))\.go$'
+      linters: [gosec]
+      text: 'G304'
+    # The benchmark runner reads the suite file it was given, writes outputs into the directory it was given and runs its commands.
+    - path: '(^|/)(measure/(suite|measure)|app/(bench|benchrun|mutate))\.go$'
+      linters: [gosec]
+      text: 'G(204|304|122|703)'
+    # Scanner offsets are uint32 because Scan rejects sources over 4 GiB; the rest is a port of go/scanner's int arithmetic.
+    - path: '(^|/)golang/scan/(scan|slow)\.go$'
+      linters: [gosec]
+      text: 'G115'
+    # Reproducible samples need a seeded generator, not a cryptographic one.
+    - path: '(^|/)(stats/stats|app/mutate)\.go$'
+      linters: [gosec]
+      text: 'G404'
+    # The modules of this repository resolve each other by relative path, for golangci-lint, which ignores go.work.
+    - path: 'go\.mod$'
+      linters: [gomoddirectives]
+      text: 'local replacement'

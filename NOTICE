@@ -1,41 +1,41 @@
-go-versatile
+vxc
 Copyright (c) 2026 Versatile (versatile.sh). MIT License, see LICENSE.
 
-core/doccomment/doccomment.go and the fixtures under core/doccomment/testdata/ are adapted from the doccomment
+lint/rules/doccomment/doccomment.go and the fixtures under lint/rules/doccomment/testdata/ are adapted from the doccomment
 analyzer of go-lint (https://github.com/versatile-sh/go-lint, v0.3.1, commit a4a87c7), MIT License,
 Copyright (c) 2026 Versatile (versatile.sh). The rule body is unchanged; the analysis.Pass driver was replaced by a
 per-file syntax rule interface.
 
-core/clockseam/clockseam.go and the fixtures under core/clockseam/testdata/ are adapted from the clockseam
+lint/rules/clockseam/clockseam.go and the fixtures under lint/rules/clockseam/testdata/ are adapted from the clockseam
 analyzer of go-lint (https://github.com/versatile-sh/go-lint, v0.3.1, commit a4a87c7), MIT License,
 Copyright (c) 2026 Versatile (versatile.sh). The rule logic is unchanged; the analysis.Pass driver was replaced by a
 per-file syntax rule interface and the time import is resolved by name instead of by type information.
 
-core/layout/layout.go, core/internal/module/module.go and the fixtures under core/layout/testdata/ are adapted from
+lint/rules/layout/layout.go, lint/rules/internal/module/module.go and the fixtures under lint/rules/layout/testdata/ are adapted from
 the layout analyzer and the module helper of go-lint (https://github.com/versatile-sh/go-lint, v0.3.1, commit a4a87c7),
 MIT License, Copyright (c) 2026 Versatile (versatile.sh). The rule logic is unchanged; the analysis.Pass driver was
 replaced by a per-file syntax rule interface and the module is taken from the engine instead of go.mod.
 
-core/adrref/adrref.go, core/envroot/envroot.go and the fixtures under their testdata/ directories are adapted from the
+lint/rules/adrref/adrref.go, lint/rules/envroot/envroot.go and the fixtures under their testdata/ directories are adapted from the
 adrref and envroot analyzers of go-lint (https://github.com/versatile-sh/go-lint, v0.3.1, commit a4a87c7), MIT License,
 Copyright (c) 2026 Versatile (versatile.sh). The analysis.Pass drivers were replaced by per-file syntax rule
 interfaces; envroot matches the os import by name instead of by type information.
 
-internal/scan/slow.go is derived from go/scanner of the Go standard library (https://go.dev/LICENSE, BSD 3-Clause,
+lint/golang/scan/slow.go is derived from go/scanner of the Go standard library (https://go.dev/LICENSE, BSD 3-Clause,
 Copyright 2009 The Go Authors): the error paths, the number, escape and line-directive validation, and the rune-level
-reading are a port that reports the same errors at the same offsets. internal/scan/skip_test.go tries the keyword hash
+reading are a port that reports the same errors at the same offsets. lint/golang/scan/skip_test.go tries the keyword hash
 shape of cmd/compile/internal/syntax/scanner.go (same licence); no code was copied from that file.
 
-core/noinit is the gochecknoinits linter (https://github.com/leighmcculloch/gochecknoinits, MIT License, Copyright (c)
+lint/rules/noinit is the gochecknoinits linter (https://github.com/leighmcculloch/gochecknoinits, MIT License, Copyright (c)
 2018 Leigh McCulloch, as run by golangci-lint v2.15.0). It was reimplemented from the documented behaviour, a package-level
 func init without a receiver; no upstream code was copied. The message text matches golangci-lint's for line parity.
 
-core/forbidcall is the forbidigo linter (https://github.com/ashanbrown/forbidigo v2.3.1, Apache License 2.0, Copyright
+lint/rules/forbidcall is the forbidigo linter (https://github.com/ashanbrown/forbidigo v2.3.1, Apache License 2.0, Copyright
 2019 Andrew Shannon Brown, as run by golangci-lint v2.15.0). The set of nodes that are walked and the nodes that are
 skipped (function and type names, field names, import aliases) follow forbidigo's visitor, rewritten for a syntax-only
 rule that resolves the package through the file's imports instead of go/types; the message text matches forbidigo's.
 The patterns and exclusions are those of the Versatile shared golangci config.
 
-core/denyimport is the depguard linter (https://github.com/OpenPeeDeeP/depguard v2.2.1), which is GPL-3.0 licensed, as
+lint/rules/denyimport is the depguard linter (https://github.com/OpenPeeDeeP/depguard v2.2.1), which is GPL-3.0 licensed, as
 is golangci-lint. No depguard or golangci-lint code was copied: the rule was written from depguard's README and from
 black-box runs of golangci-lint v2.15.0, and only the message text is reproduced, for line parity.

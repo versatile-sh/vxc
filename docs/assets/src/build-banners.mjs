@@ -75,9 +75,10 @@ const mascotOf = (m, h) => {
   // with `top` the mascot floats in the corner and reserves no width
   return { b64: png.toString("base64"), size, mw, right, reserved: top === undefined ? mw + right + 16 : 0, y: top ?? r((h - size) / 2) };
 };
-const mascotEl = (m, w) => {
+const mascotEl = (t, m, w) => {
   const x = r(w - m.right - m.mw);
-  return `<image href="data:image/png;base64,${m.b64}" x="${x}" y="${m.y}" width="${m.mw}" height="${m.size}"/>`;
+  const glow = t === THEMES.dark ? `<defs><radialGradient id="mg"><stop offset="0.45" stop-color="#c6f432" stop-opacity="0.2"/><stop offset="1" stop-color="#c6f432" stop-opacity="0"/></radialGradient></defs><circle cx="${r(x + m.mw / 2)}" cy="${r(m.y + m.size / 2)}" r="${r(m.size * 0.62)}" fill="url(#mg)"/>` : "";
+  return `${glow}<image href="data:image/png;base64,${m.b64}" x="${x}" y="${m.y}" width="${m.mw}" height="${m.size}"/>`;
 };
 
 const frame = (t, w, h, label, body, kind, mascot) => {
@@ -85,7 +86,7 @@ const frame = (t, w, h, label, body, kind, mascot) => {
   for (let x = 64; x < w; x += 64) grid.push(`M${x} 0V${h}`);
   for (let y = 64; y < h; y += 64) grid.push(`M0 ${y}H${w}`);
   const glow = t.glow ? `<rect width="${w}" height="${h}" fill="url(#l)"/>` : "";
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"${kind ? ` data-kind="${kind}"` : ""} role="img" aria-label="${esc(label)}"><title>${esc(label)}</title><defs><radialGradient id="l" cx="0.5" cy="0" r="0.75"><stop offset="0" stop-color="#fff" stop-opacity="${t.glow}"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><clipPath id="c"><rect width="${w}" height="${h}" rx="16"/></clipPath>${defs()}</defs><g clip-path="url(#c)"><rect width="${w}" height="${h}" fill="${t.bg}"/><path d="${grid.join("")}" stroke="${t.line}" stroke-opacity="${t.grid}" fill="none"/>${glow}${body}${mascot ? mascotEl(mascot, w) : ""}</g><rect x="0.5" y="0.5" width="${w - 1}" height="${h - 1}" rx="15.5" fill="none" stroke="${t.line}" stroke-opacity="0.18"/></svg>\n`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"${kind ? ` data-kind="${kind}"` : ""} role="img" aria-label="${esc(label)}"><title>${esc(label)}</title><defs><radialGradient id="l" cx="0.5" cy="0" r="0.75"><stop offset="0" stop-color="#fff" stop-opacity="${t.glow}"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><clipPath id="c"><rect width="${w}" height="${h}" rx="16"/></clipPath>${defs()}</defs><g clip-path="url(#c)"><rect width="${w}" height="${h}" fill="${t.bg}"/><path d="${grid.join("")}" stroke="${t.line}" stroke-opacity="${t.grid}" fill="none"/>${glow}${body}${mascot ? mascotEl(t, mascot, w) : ""}</g><rect x="0.5" y="0.5" width="${w - 1}" height="${h - 1}" rx="15.5" fill="none" stroke="${t.line}" stroke-opacity="0.18"/></svg>\n`;
 };
 
 const wordmark = (t, x, y, size) => runs([[mono, "versatile", size, t.ink], [mono, ".sh", size, t.accentText]], x, y);

@@ -1,6 +1,6 @@
 # Architecture
 
-go-versatile is a suite of Go tools: `gvlint` (linter, available), `gvbench` (benchmark and probes, for developers), `gvfmt` (formatter, planned) and `gvtest` (runs only the tests your change affects, without missing a failure, in research). `gvlint` runs each rule with only the information that rule needs. A rule that reads syntax runs on one parsed file at a time and never waits for package loading or type checking. Measured effect: [docs/benchmarks/results.md](docs/benchmarks/results.md).
+vxc is a suite of Go tools: `vxlint` (linter, available), `vxbench` (benchmark and probes, for developers), `vxfmt` (formatter, planned) and `vxtest` (runs only the tests your change affects, without missing a failure, in research). `vxlint` runs each rule with only the information that rule needs. A rule that reads syntax runs on one parsed file at a time and never waits for package loading or type checking. Measured effect: [docs/benchmarks/results.md](docs/benchmarks/results.md).
 
 ## Tiers
 
@@ -9,7 +9,7 @@ Every rule belongs to one tier. The engine runs a tier only when an enabled rule
 | Tier | Input | Parallel unit | In this release |
 |---|---|---|---|
 | **S** (syntax) | One parsed file, no types | File | Yes: `port.SyntaxRule`, `service.Lint` |
-| **T** (typed) | Packages type-checked against dependencies held in memory | Package | Measured by `gvbench probe daemon`; no typed rule ships yet |
+| **T** (typed) | Packages type-checked against dependencies held in memory | Package | Measured by `vxbench probe daemon`; no typed rule ships yet |
 
 ## A Tier S run
 
@@ -25,7 +25,7 @@ port.SortFindings         file, line, column, rule, message
 ```
 
 - **One parse per file**, shared by every rule. A rule gets `port.File` (the tree, the source bytes, whether it is a test file, its path, its package import path, its module-relative directory and the module path) and a `port.Report` callback.
-- **Two speeds.** When every rule is a `port.BodyRule`, `internal/shallow` scans the file once, cuts each function body down to its comments and hands that text to `go/parser`; the tree has the real declarations, imports, comments, lines and columns, and empty bodies. A file goes to the full parse when a rule needs a body for it: `clock-seam`, `env-root` and `forbid-call` only for a body that names one of their qualified functions, `adr-ref` only for a body with "adr" in a string literal. It also goes there on a lexical error, unbalanced braces, a `//line` directive, a rule that does not declare its needs, or, when a `Filter` is set, a file its `FilterBodies` names (the `//nolint` reader needs the bodies of files that mention `nolint`). Offsets of a shallow tree are shorter than the file's, so the engine rebuilds `Position.Offset` from the line and column; findings are identical to the full parse (`TestShallowPassFindsWhatGoParserFinds`, and the five corpora under the `parity` tag). A syntax error inside a body that scans cleanly is not reported on the shallow path; `-full-parse` (or `full-parse: true`) forces `go/parser` for every file.
+- **Two speeds.** When every rule is a `port.BodyRule`, `lint/golang/shallow` scans the file once, cuts each function body down to its comments and hands that text to `go/parser`; the tree has the real declarations, imports, comments, lines and columns, and empty bodies. A file goes to the full parse when a rule needs a body for it: `clock-seam`, `env-root` and `forbid-call` only for a body that names one of their qualified functions, `adr-ref` only for a body with "adr" in a string literal. It also goes there on a lexical error, unbalanced braces, a `//line` directive, a rule that does not declare its needs, or, when a `Filter` is set, a file its `FilterBodies` names (the `//nolint` reader needs the bodies of files that mention `nolint`). Offsets of a shallow tree are shorter than the file's, so the engine rebuilds `Position.Offset` from the line and column; findings are identical to the full parse (`TestShallowPassFindsWhatGoParserFinds`, and the five corpora under the `parity` tag). A syntax error inside a body that scans cleanly is not reported on the shallow path; `-full-parse` (or `full-parse: true`) forces `go/parser` for every file.
 - **Findings carry resolved `token.Position` values**, so they outlive the worker's file set. Each file's findings are appended under one lock, once.
 - **Build constraints** are decided by `source.Build` from the file name and the leading `//go:build` lines, under the tags, cgo setting, GOOS and GOARCH that `go env` reports. A parity test compares the resulting file set with `go list -json ./...`.
 - **Errors are data.** A file that fails to load or parse is listed in `Result.Errors`, printed, and makes the command exit 2.
@@ -34,7 +34,7 @@ port.SortFindings         file, line, column, rule, message
 
 ## Schedules
 
-`service.Schedule` selects how files reach the workers. All four return identical findings (`TestEveryScheduleAndWorkerCountGivesTheSameFindings`); they differ only in time, measured by `gvbench probe schedules`.
+`service.Schedule` selects how files reach the workers. All four return identical findings (`TestEveryScheduleAndWorkerCountGivesTheSameFindings`); they differ only in time, measured by `vxbench probe schedules`.
 
 | Schedule | How |
 |---|---|
@@ -45,7 +45,7 @@ port.SortFindings         file, line, column, rule, message
 
 ## Probes
 
-`gvbench probe` measures the parts of a lint run that the engine does not own:
+`vxbench probe` measures the parts of a lint run that the engine does not own:
 
 | Probe | Measures |
 |---|---|
@@ -56,34 +56,39 @@ port.SortFindings         file, line, column, rule, message
 | `typed` | A direct `go/types` loader: one `go list`, then every package parsed and checked in parallel along the import graph; bodies for root packages, optionally for dependencies |
 | `analyze` | The typed loader plus a minimal `go/analysis` driver with an in-memory fact store, running errcheck and printf; compare with `errcheck` and `go vet -printf` |
 | `parse` | Walk, load and parse with no rule, the parser's own cost, with the garbage collector's CPU share |
-| `scan` | Tokenize every `.go` file (vendor and testdata included) with `internal/scan` or `go/scanner`: MB/s, tokens/s, ns/token, allocations and GC share |
+| `scan` | Tokenize every `.go` file (vendor and testdata included) with `lint/golang/scan` or `go/scanner`: MB/s, tokens/s, ns/token, allocations and GC share |
 | `daemon` | One full load, then re-parse and re-type-check of single packages against the resident dependencies, with one typed rule; latency p50, p90 and max |
 
-`rust/treesitter-probe` is a separate Cargo crate that walks the same file set and parses it with tree-sitter-go, for a parser comparison against `gvbench probe parse`.
+`tools/rust/treesitter-probe` is a separate Cargo crate that walks the same file set and parses it with tree-sitter-go, for a parser comparison against `vxbench probe parse`.
 
 ## Code layout
 
-Dependencies point inward.
+One Go workspace (`go.work`) with three modules; dependencies point inward and `bench` imports `lint`, never the reverse. Each module keeps the port, core, service, app and cmd layers it needs. `vxfmt/` and `vxtest/` are planned modules and do not exist yet.
 
-| Folder | Role | Imports |
-|---|---|---|
-| `port/` | Contract: `Finding`, `File`, `Report`, `SyntaxRule`, `Clock` | standard library only |
-| `core/doccomment/`, `core/adrref/`, `core/clockseam/`, `core/envroot/`, `core/layout/` | The rules: pure, no I/O | `port`, `core/internal/module` |
-| `core/internal/module/` | Where a package sits in its module: composition root, test kit, top folder | standard library |
-| `config/` | Adapter: `.gvlint.yml` parsing, strict validation, rule levels per file, the rule registry (`Build`) | `core/*` options, `port`, `nolint`, `go.yaml.in/yaml/v3` |
-| `nolint/` | Pure: `//nolint` directive placement, suppression and unused detection | `port`, standard library |
-| `render/` | Pure: text, JSON, SARIF 2.1.0 and GitHub annotation output | `port`, standard library |
-| `service/` | The engine: schedules, parse, rule dispatch, sorting; an optional `Filter` post-processes each file's findings | `port`, `internal/shallow` |
-| `source/` | Adapter: file walk and build-constraint load | standard library |
-| `probe/` | Adapter: `packages.Load` phases and the daemon recheck | `port`, `golang.org/x/tools/go/packages` |
-| `measure/` | Adapter: child wall, CPU and peak RSS from `wait4`; suite files | `port` |
-| `stats/` | Pure statistics for `gvbench compare` and `gvbench mutate`: bootstrap ratio interval, Mann-Whitney, Wilson, McNemar | standard library only |
-| `mutate/` | Pure mutators, one strategy per rule: where a known violation can be injected and which line a tool must report | standard library only |
-| `app/` | Composition root: flags, config discovery, the findings filter (levels, nolint), the real clock | everything |
-| `cmd/gvlint/`, `cmd/gvbench/` | Thin mains, one per binary | `app` |
-| `internal/shallow/` | Per-file choice between the shallow parse and `go/parser`, from the token stream of `internal/scan` | `internal/scan`, `port`, standard library |
-| `internal/scan/` | A Go scanner that writes a flat token stream into reused buffers; proven against `go/scanner` by the `parity` tag and a fuzz test. Used by `internal/shallow` | standard library |
-| `internal/paritytest/` | Differential test against `vlint`, behind the `parity` build tag | everything |
-| `rust/treesitter-probe/` | Cargo crate for the parser comparison | tree-sitter, rayon |
+| Module | Folder | Role | Imports |
+|---|---|---|---|
+| `kit` | `kit/port/` | Contract: `Finding`, `File`, `Report`, `SyntaxRule`, `Clock` | standard library only |
+| | `kit/engine/` | Schedules over workers, finding order and the once-per-package rule; no language knowledge | `port` |
+| | `kit/config/` | Configuration file parsing, strict validation with lines, rule levels per file | `nolint`, `go.yaml.in/yaml/v3` |
+| | `kit/nolint/` | Pure: `//nolint` directive placement, suppression and unused detection | `port`, standard library |
+| | `kit/output/` | Pure: text, JSON, SARIF 2.1.0 and GitHub annotation output | `port`, standard library |
+| `lint` | `lint/golang/` | Go front end: file walk, build-constraint load, module paths | standard library |
+| | `lint/golang/scan/` | A Go scanner that writes a flat token stream into reused buffers; proven against `go/scanner` by the `parity` tag and a fuzz test | standard library |
+| | `lint/golang/shallow/` | Per-file choice between the shallow parse and `go/parser`, from the token stream of `scan` | `scan`, `kit/port` |
+| | `lint/rules/<rule>/` | The rules, one folder each: pure, no I/O | `kit/port`, `lint/rules/internal` |
+| | `lint/rules/internal/` | Where a package sits in its module and where a rule's names are used | standard library |
+| | `lint/rules/` | The rule registry (`Build`, `Default`) and the `.vxlint.yml` options and schema | the rules, `kit/config` |
+| | `lint/service/` | One run: parse, rule dispatch, an optional `Filter` per file | `kit/engine`, `lint/golang` |
+| | `lint/app/` | Composition root: flags, config discovery, the findings filter (levels, nolint) | everything in `kit` and `lint` |
+| | `lint/cmd/vxlint/` | Thin main | `lint/app` |
+| | `lint/internal/paritytest/` | Differential test against `vlint`, behind the `parity` build tag | everything |
+| `bench` | `bench/probe/` | Adapter: `packages.Load` phases and the daemon recheck | `kit/port`, `golang.org/x/tools/go/packages` |
+| | `bench/measure/` | Adapter: child wall, CPU and peak RSS from `wait4`; suite files; history rows | `kit/port` |
+| | `bench/stats/` | Pure statistics for `vxbench compare` and `vxbench mutate`: bootstrap ratio interval, Mann-Whitney, Wilson, McNemar | standard library only |
+| | `bench/mutate/` | Pure mutators, one strategy per rule: where a known violation can be injected and which line a tool must report | standard library only |
+| | `bench/suites/` | Benchmark suite files for the Go and TypeScript comparisons | none |
+| | `bench/app/` | Composition root: the benchmark runner, compare, mutate and probes | everything |
+| | `bench/cmd/vxbench/` | Thin main | `bench/app` |
+| | `tools/rust/treesitter-probe/` | Cargo crate for the parser comparison | tree-sitter, rayon |
 
-Nothing outside `app/`, `cmd/` and tests reads the wall clock: probes and the benchmark runner take a `port.Clock`, and `app/` passes `time.Now`.
+Nothing outside `app/`, `cmd/` and tests reads the wall clock: probes and the benchmark runner take a `port.Clock`, and `app/` passes `time.Now`. The generated lint configuration lives in `.config/lint/`.

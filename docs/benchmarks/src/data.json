@@ -1,6 +1,6 @@
 {
- "name": "go-versatile",
- "short": "gvlint",
+ "name": "vxc",
+ "short": "vxlint",
  "version": "v0.1.0+",
  "pitch": "High-performance Go tools: lint, format and test in milliseconds.",
  "measured": [
@@ -25,7 +25,7 @@
    "size": "751 files · 412k lines",
    "rows": [
     {
-     "tool": "gvlint",
+     "tool": "vxlint",
      "tier": "equal",
      "note": "doc-comment",
      "warm_s": 0.152,
@@ -38,7 +38,7 @@
      "kind": "syntax"
     },
     {
-     "tool": "gvlint · five rules",
+     "tool": "vxlint · five rules",
      "tier": "tool",
      "note": "doc-comment, adr-ref, clock-seam, env-root, layout · after perf round 2",
      "warm_s": 0.085,
@@ -237,7 +237,7 @@
      "kind": "typed"
     },
     {
-     "tool": "gvlint · parse only (floor)",
+     "tool": "vxlint · parse only (floor)",
      "tier": "parser",
      "note": "parse only",
      "warm_s": 0.114,
@@ -256,7 +256,7 @@
      "kind": "syntax"
     },
     {
-     "tool": "gvlint · no-init, forbid-call, deny-import",
+     "tool": "vxlint · no-init, forbid-call, deny-import",
      "tier": "equal",
      "note": "same three rules as golangci-lint",
      "warm_s": 0.184,
@@ -288,7 +288,7 @@
    "size": "36 files · 17k lines",
    "rows": [
     {
-     "tool": "gvlint",
+     "tool": "vxlint",
      "tier": "equal",
      "note": "doc-comment",
      "warm_s": 0.01,
@@ -337,7 +337,7 @@
      "kind": "typed"
     },
     {
-     "tool": "gvlint · parse only (floor)",
+     "tool": "vxlint · parse only (floor)",
      "tier": "parser",
      "note": "parse only",
      "warm_s": 0.009,
@@ -356,7 +356,7 @@
      "kind": "syntax"
     },
     {
-     "tool": "gvlint · no-init, forbid-call, deny-import",
+     "tool": "vxlint · no-init, forbid-call, deny-import",
      "tier": "equal",
      "note": "same three rules as golangci-lint",
      "warm_s": 0.031,
@@ -388,7 +388,7 @@
    "size": "5.7M lines",
    "rows": [
     {
-     "tool": "gvlint",
+     "tool": "vxlint",
      "tier": "equal",
      "note": "doc-comment",
      "warm_s": 0.891,
@@ -398,7 +398,7 @@
      "kind": "syntax"
     },
     {
-     "tool": "gvlint · five rules",
+     "tool": "vxlint · five rules",
      "tier": "tool",
      "note": "doc-comment, adr-ref, clock-seam, env-root, layout · after perf round 2",
      "warm_s": 0.527,
@@ -592,119 +592,119 @@
    "corpus": "prometheus",
    "rule": "doc-comment",
    "reference": "vlint",
-   "gvlint": 15381,
+   "vxlint": 15381,
    "vlint": 15381
   },
   {
    "corpus": "cobra",
    "rule": "doc-comment",
    "reference": "vlint",
-   "gvlint": 576,
+   "vxlint": 576,
    "vlint": 576
   },
   {
    "corpus": "kubernetes",
    "rule": "no-init",
    "reference": "golangci-lint",
-   "gvlint": 229,
+   "vxlint": 229,
    "vlint": 229
   },
   {
    "corpus": "kubernetes",
    "rule": "forbid-call",
    "reference": "golangci-lint",
-   "gvlint": 561,
+   "vxlint": 561,
    "vlint": 561
   },
   {
    "corpus": "kubernetes",
    "rule": "deny-import",
    "reference": "golangci-lint",
-   "gvlint": 48,
+   "vxlint": 48,
    "vlint": 48
   },
   {
    "corpus": "hugo",
    "rule": "no-init",
    "reference": "golangci-lint",
-   "gvlint": 61,
+   "vxlint": 61,
    "vlint": 61
   },
   {
    "corpus": "hugo",
    "rule": "forbid-call",
    "reference": "golangci-lint",
-   "gvlint": 82,
+   "vxlint": 82,
    "vlint": 82
   },
   {
    "corpus": "hugo",
    "rule": "deny-import",
    "reference": "golangci-lint",
-   "gvlint": 18,
+   "vxlint": 18,
    "vlint": 18
   },
   {
    "corpus": "prometheus",
    "rule": "no-init",
    "reference": "golangci-lint",
-   "gvlint": 52,
+   "vxlint": 52,
    "vlint": 52
   },
   {
    "corpus": "prometheus",
    "rule": "forbid-call",
    "reference": "golangci-lint",
-   "gvlint": 26,
+   "vxlint": 26,
    "vlint": 26
   },
   {
    "corpus": "prometheus",
    "rule": "deny-import",
    "reference": "golangci-lint",
-   "gvlint": 4,
+   "vxlint": 4,
    "vlint": 4
   },
   {
    "corpus": "etcd",
    "rule": "no-init",
    "reference": "golangci-lint",
-   "gvlint": 14,
+   "vxlint": 14,
    "vlint": 14
   },
   {
    "corpus": "etcd",
    "rule": "forbid-call",
    "reference": "golangci-lint",
-   "gvlint": 18,
+   "vxlint": 18,
    "vlint": 18
   },
   {
    "corpus": "etcd",
    "rule": "deny-import",
    "reference": "golangci-lint",
-   "gvlint": 12,
+   "vxlint": 12,
    "vlint": 12
   },
   {
    "corpus": "cobra",
    "rule": "no-init",
    "reference": "golangci-lint",
-   "gvlint": 1,
+   "vxlint": 1,
    "vlint": 1
   },
   {
    "corpus": "cobra",
    "rule": "forbid-call",
    "reference": "golangci-lint",
-   "gvlint": 2,
+   "vxlint": 2,
    "vlint": 2
   },
   {
    "corpus": "cobra",
    "rule": "deny-import",
    "reference": "golangci-lint",
-   "gvlint": 0,
+   "vxlint": 0,
    "vlint": 0
   }
  ],
@@ -714,15 +714,15 @@
  },
  "ships": [
   {
-   "name": "gvlint",
+   "name": "vxlint",
    "text": "Runs the syntax rules over a module in parallel and prints findings sorted by file, line and column. Exit 0 with no error findings, 1 with error findings, 2 on a failure: a bad flag or config, or a file that cannot be loaded."
   },
   {
-   "name": "gvbench probe",
+   "name": "vxbench probe",
    "text": "Measures the parts of a typed lint run: package listing, type checking, parsing and in-memory rechecks."
   },
   {
-   "name": "gvbench run",
+   "name": "vxbench run",
    "text": "Runs a suite file and reports wall time, CPU time and peak memory per command, with CPU sets, a cgroup memory cap and a timeout per run."
   },
   {
@@ -735,7 +735,7 @@
   },
   {
    "name": "Config, nolint and output formats",
-   "text": "A `.gvlint.yml` with rule levels off, warn and error, per-rule options, ordered overrides by glob and excluded files, validated with line numbers; `//nolint` with golangci-lint semantics; `-format text|json|sarif|github`."
+   "text": "A `.vxlint.yml` with rule levels off, warn and error, per-rule options, ordered overrides by glob and excluded files, validated with line numbers; `//nolint` with golangci-lint semantics; `-format text|json|sarif|github`."
   }
  ],
  "notShipped": "No typed rules, no cache and no fixer. Output is text, JSON, SARIF and GitHub annotations.",
@@ -793,7 +793,7 @@
    },
    {
     "label": "parse plus one rule",
-    "note": "what gvlint does",
+    "note": "what vxlint does",
     "v": 0.12,
     "ours": true
    }
@@ -862,7 +862,7 @@
    "tool": "woofmt",
    "role": "Rust and tree-sitter, syntax only.",
    "types": "No",
-   "measured": "4.45 s on prometheus, 34x slower than gvlint; 88.6 s on kubernetes, 100x."
+   "measured": "4.45 s on prometheus, 34x slower than vxlint; 88.6 s on kubernetes, 100x."
   },
   {
    "tool": "Bazel nogo",
@@ -917,8 +917,8 @@
   "cols": [
    "golangci-lint",
    "vlint",
-   "gvlint today",
-   "gvlint planned"
+   "vxlint today",
+   "vxlint planned"
   ],
   "rows": [
    [
@@ -939,7 +939,7 @@
     "Config file",
     "`.golangci.yml`",
     "Flags; `vlint golangci` generates and checks the golangci-lint config",
-    "`.gvlint.yml`, validated with line numbers, with a JSON Schema",
+    "`.vxlint.yml`, validated with line numbers, with a JSON Schema",
     "Shipped"
    ],
    [
@@ -1002,7 +1002,7 @@
     "Memory and timeout limits",
     "`--timeout`, no memory cap",
     "None seen",
-    "None in `gvlint`; `gvbench run` caps memory and time per run",
+    "None in `vxlint`; `vxbench run` caps memory and time per run",
     "Not scheduled"
    ]
   ]
@@ -1046,7 +1046,7 @@
   {
    "date": "2026-11-22",
    "title": "Memory caps and timeouts in the bench runner",
-   "text": "A typed tool used 27 GB on prometheus. gvbench run now caps memory per run with a cgroup and stops a run at a timeout, and the result row says it was killed."
+   "text": "A typed tool used 27 GB on prometheus. vxbench run now caps memory per run with a cgroup and stops a run at a timeout, and the result row says it was killed."
   },
   {
    "date": "2026-11-22",
@@ -1056,22 +1056,22 @@
   {
    "date": "2026-11-22",
    "title": "Custom scanner: 2.7 times go/scanner",
-   "text": "internal/scan tokenizes 226 MB of Go (21,195 files, 36.5 million tokens) at 1,835 MB/s with four workers against 678 MB/s for go/scanner, with 420 allocations instead of 14.9 million, and matches it token for token and error for error on every file and under 60 s of fuzzing. A perfect keyword hash, locals in the loop and a bounds-check rewrite did not help end to end and were dropped. The garbage collector is under 5% of gvlint's CPU. Nothing is wired into gvlint yet; the Optimization tactics section lists every number."
+   "text": "internal/scan tokenizes 226 MB of Go (21,195 files, 36.5 million tokens) at 1,835 MB/s with four workers against 678 MB/s for go/scanner, with 420 allocations instead of 14.9 million, and matches it token for token and error for error on every file and under 60 s of fuzzing. A perfect keyword hash, locals in the loop and a bounds-check rewrite did not help end to end and were dropped. The garbage collector is under 5% of vxlint's CPU. Nothing is wired into vxlint yet; the Optimization tactics section lists every number."
   },
   {
    "date": "2026-11-22",
    "title": "Three golangci-lint syntax linters ported",
-   "text": "Three golangci-lint syntax linters ported as gvlint rules: no-init (gochecknoinits, MIT, reimplemented), forbid-call (forbidigo, Apache-2.0, credited), deny-import (depguard, GPL-3.0: reimplemented from its documentation, no code copied). Identical findings to golangci-lint on all five corpora: kubernetes no-init 229, forbid-call 561, deny-import 48; hugo 61/82/18; prometheus 52/26/4; etcd 14/18/12; cobra 1/2/0. The parity test now fails when the reference tool errors or analyses nothing."
+   "text": "Three golangci-lint syntax linters ported as vxlint rules: no-init (gochecknoinits, MIT, reimplemented), forbid-call (forbidigo, Apache-2.0, credited), deny-import (depguard, GPL-3.0: reimplemented from its documentation, no code copied). Identical findings to golangci-lint on all five corpora: kubernetes no-init 229, forbid-call 561, deny-import 48; hugo 61/82/18; prometheus 52/26/4; etcd 14/18/12; cobra 1/2/0. The parity test now fails when the reference tool errors or analyses nothing."
   },
   {
    "date": "2026-11-22",
-   "title": "gvbench compare and mutate",
-   "text": "gvbench compare and gvbench mutate: interleaved A/B runs with a 95% bootstrap interval of the ratio and the Mann–Whitney p-value; seeded mutation with Wilson intervals for recall and McNemar's test for paired detection. On cobra, five rules vs vlint's same five rules with identical findings: 19.4x faster wall time, 95% CI [14.1, 26.5], p < 0.001; 19.2x less CPU; 4.3x less memory. Mutation, 50 injected violations per rule (doc-comment, clock-seam): recall 100% for both tools, Wilson [92.9%, 100%], McNemar b = c = 0."
+   "title": "vxbench compare and mutate",
+   "text": "vxbench compare and vxbench mutate: interleaved A/B runs with a 95% bootstrap interval of the ratio and the Mann–Whitney p-value; seeded mutation with Wilson intervals for recall and McNemar's test for paired detection. On cobra, five rules vs vlint's same five rules with identical findings: 19.4x faster wall time, 95% CI [14.1, 26.5], p < 0.001; 19.2x less CPU; 4.3x less memory. Mutation, 50 injected violations per rule (doc-comment, clock-seam): recall 100% for both tools, Wilson [92.9%, 100%], McNemar b = c = 0."
   },
   {
    "date": "2026-11-22",
    "title": "Config file, nolint and output formats",
-   "text": "A `.gvlint.yml` with rule levels, typed per-rule options, ordered overrides and excludes, validated strictly with line numbers; `//nolint` with golangci-lint placement semantics and an opt-in `nolint-unused` check; and text, JSON, SARIF 2.1.0 and GitHub annotation output, with exit 1 only on error-severity findings. With no config the defaults reproduce the findings of the previous build byte for byte on prometheus (15,676 findings) and, on kubernetes, every finding except the 7 that a //nolint:forbidigo on the enclosing declaration now silences (66,309 to 66,302); the parity tests run the rules without the filter and are unchanged."
+   "text": "A `.vxlint.yml` with rule levels, typed per-rule options, ordered overrides and excludes, validated strictly with line numbers; `//nolint` with golangci-lint placement semantics and an opt-in `nolint-unused` check; and text, JSON, SARIF 2.1.0 and GitHub annotation output, with exit 1 only on error-severity findings. With no config the defaults reproduce the findings of the previous build byte for byte on prometheus (15,676 findings) and, on kubernetes, every finding except the 7 that a //nolint:forbidigo on the enclosing declaration now silences (66,309 to 66,302); the parity tests run the rules without the filter and are unchanged."
   },
   {
    "date": "2026-11-22",
@@ -1081,12 +1081,12 @@
   {
    "date": "2026-11-22",
    "title": "Shallow parse: 1.3 times faster",
-   "text": "gvlint now hands go/parser each file with its function bodies cut down to their comments when no rule reads a body, scanned once with internal/scan. A body is kept for clock-seam, env-root and forbid-call only when it names one of their qualified functions, for adr-ref only when a string literal in it holds \"adr\", and for the //nolint reader only in files that mention nolint. gvbench compare against the previous binary, eight rules, four cores: prometheus wall 0.203 s to 0.161 s, 1.27x faster, 95% CI [1.15, 1.46]; kubernetes 0.754 s to 0.594 s, 1.27x faster, 95% CI [1.17, 1.36]; p < 0.05 on both, findings byte-identical. Findings are byte-identical on cobra, etcd, prometheus, hugo and kubernetes in every output format, and an oracle test compares the findings of each rule alone and of all rules on the shallow tree with go/parser's. Shallow files: 87.2% of prometheus (86.2% of the bytes), 80.1% of kubernetes (84.5%). Known limit: a syntax error inside a body that scans cleanly is not reported on the shallow path. The Optimization tactics section lists the blank-bodies form that was reverted and the two candidates left."
+   "text": "vxlint now hands go/parser each file with its function bodies cut down to their comments when no rule reads a body, scanned once with internal/scan. A body is kept for clock-seam, env-root and forbid-call only when it names one of their qualified functions, for adr-ref only when a string literal in it holds \"adr\", and for the //nolint reader only in files that mention nolint. vxbench compare against the previous binary, eight rules, four cores: prometheus wall 0.203 s to 0.161 s, 1.27x faster, 95% CI [1.15, 1.46]; kubernetes 0.754 s to 0.594 s, 1.27x faster, 95% CI [1.17, 1.36]; p < 0.05 on both, findings byte-identical. Findings are byte-identical on cobra, etcd, prometheus, hugo and kubernetes in every output format, and an oracle test compares the findings of each rule alone and of all rules on the shallow tree with go/parser's. Shallow files: 87.2% of prometheus (86.2% of the bytes), 80.1% of kubernetes (84.5%). Known limit: a syntax error inside a body that scans cleanly is not reported on the shallow path. The Optimization tactics section lists the blank-bodies form that was reverted and the two candidates left."
   },
   {
    "date": "2026-11-22",
    "title": "Same work as golangci-lint",
-   "text": "gvlint with no-init, forbid-call and deny-import against golangci-lint 2.15.0 with only gochecknoinits, forbidigo and depguard and the same settings: identical findings (sorted file:line:col: message) on cobra (3), etcd (44), prometheus (82), hugo (161) and kubernetes (838). Timed on cobra, etcd and prometheus, 20 interleaved runs, four cores, golangci-lint's build cache warm and its result cache cleaned before every run: gvlint is 14.1x faster on cobra (95% CI [13.1, 16.6]), 23.3x on etcd ([21.4, 25.6]) and 27.8x on prometheus ([26.3, 29.7]), Mann-Whitney p < 0.001 on each. With an empty build cache (3 runs) golangci-lint takes 10.7 s, 31.4 s and 270.0 s on the same three; gvlint has no cache and takes 0.03 s, 0.03 s and 0.14 s. Peak memory is 8x to 19x lower. Hugo and kubernetes were not timed in this session. The machine was shared with other sessions' work, so the gvlint minimum on prometheus (0.117 s) sits well under its median (0.184 s)."
+   "text": "vxlint with no-init, forbid-call and deny-import against golangci-lint 2.15.0 with only gochecknoinits, forbidigo and depguard and the same settings: identical findings (sorted file:line:col: message) on cobra (3), etcd (44), prometheus (82), hugo (161) and kubernetes (838). Timed on cobra, etcd and prometheus, 20 interleaved runs, four cores, golangci-lint's build cache warm and its result cache cleaned before every run: vxlint is 14.1x faster on cobra (95% CI [13.1, 16.6]), 23.3x on etcd ([21.4, 25.6]) and 27.8x on prometheus ([26.3, 29.7]), Mann-Whitney p < 0.001 on each. With an empty build cache (3 runs) golangci-lint takes 10.7 s, 31.4 s and 270.0 s on the same three; vxlint has no cache and takes 0.03 s, 0.03 s and 0.14 s. Peak memory is 8x to 19x lower. Hugo and kubernetes were not timed in this session. The machine was shared with other sessions' work, so the vxlint minimum on prometheus (0.117 s) sits well under its median (0.184 s)."
   }
  ],
  "decisions": [
@@ -1158,12 +1158,12 @@
    "text": "One at a time, each with a parity test that compares findings with the original on real modules."
   },
   {
-   "title": "gvfmt",
+   "title": "vxfmt",
    "status": "Not started",
    "text": "A formatter in the same kit. No design and no code yet."
   },
   {
-   "title": "gvtest",
+   "title": "vxtest",
    "status": "Research starting, nothing built",
    "text": "Runs only the tests your change affects, without missing a failure. Research started: import-graph selection would run 1–9% of test packages on a typical commit; no code yet."
   }
@@ -1185,7 +1185,7 @@
    "hypothesis": "go/scanner spends its time on one string per literal, a mutex-guarded line table and rune-by-rune reads; byte ranges in reused slices and an ASCII class table remove all three.",
    "before": "go/scanner: 678 MB/s (726 on the best run), 9.14 ns per token, 14.9 million allocations per pass over 21,195 files, 226 MB, 36.5 million tokens.",
    "after": "internal/scan: 1,835 MB/s (1,880 best), 3.38 ns per token, 420 allocations per pass (buffer growth only, 0 per file once warm): 2.7 times faster. go/scanner also pays for the line table, which internal/scan does not build.",
-   "method": "`gvbench probe scan`, 4 workers, cores 0-3, nice 19, GOMAXPROCS=4, measurement lock, MemoryMax 8G; 10 runs, ABAB against go/scanner, median (minimum); all five corpora, vendor and testdata included.",
+   "method": "`vxbench probe scan`, 4 workers, cores 0-3, nice 19, GOMAXPROCS=4, measurement lock, MemoryMax 8G; 10 runs, ABAB against go/scanner, median (minimum); all five corpora, vendor and testdata included.",
    "status": "Kept",
    "why": "Token-for-token and error-for-error identical to go/scanner on every file, and under 60 s of fuzzing."
   },
@@ -1244,20 +1244,20 @@
    "why": "No check was removed, so there was nothing to time."
   },
   {
-   "name": "Garbage collector share of gvlint (the \"no GC\" question)",
-   "hypothesis": "If the collector takes a large share of gvlint's CPU, a language without one would pay back; if not, the cost is allocation, not collection.",
+   "name": "Garbage collector share of vxlint (the \"no GC\" question)",
+   "hypothesis": "If the collector takes a large share of vxlint's CPU, a language without one would pay back; if not, the cost is allocation, not collection.",
    "before": "`probe parse` (go/parser, no rules, GC target 100): GC 11.6% of CPU on prometheus, 8.5% on kubernetes; 39 and 74 cycles.",
-   "after": "`probe lint` (five rules, GC target 400, as gvlint runs): GC 4.2% on prometheus (7 cycles, 11 ms of 274 ms CPU), 2.8% on kubernetes (15 cycles, 47 ms of 1.68 s). GODEBUG=gctrace=1 on the real binary agrees: 2.8 to 3.6% and 2.2 to 3.7%. The CPU profile shows runtime.mallocgc at 9 to 11%. go/scanner alone: GC 0.5 to 1.0%; internal/scan: no cycle in a pass. The shallow pass that would change gvlint's own number is not built, so there is no \"after\" for gvlint yet.",
-   "method": "runtime/metrics (/cpu/classes/gc/total, /cpu/classes/total minus idle, /gc/heap/allocs) read by `gvbench probe lint`, 4 workers, cores 0-3, measurement lock, 5 runs, median; gctrace sums every cpu field of every gc line over 5 runs.",
+   "after": "`probe lint` (five rules, GC target 400, as vxlint runs): GC 4.2% on prometheus (7 cycles, 11 ms of 274 ms CPU), 2.8% on kubernetes (15 cycles, 47 ms of 1.68 s). GODEBUG=gctrace=1 on the real binary agrees: 2.8 to 3.6% and 2.2 to 3.7%. The CPU profile shows runtime.mallocgc at 9 to 11%. go/scanner alone: GC 0.5 to 1.0%; internal/scan: no cycle in a pass. The shallow pass that would change vxlint's own number is not built, so there is no \"after\" for vxlint yet.",
+   "method": "runtime/metrics (/cpu/classes/gc/total, /cpu/classes/total minus idle, /gc/heap/allocs) read by `vxbench probe lint`, 4 workers, cores 0-3, measurement lock, 5 runs, median; gctrace sums every cpu field of every gc line over 5 runs.",
    "status": "Measured",
-   "why": "The collector is below 5% of gvlint's CPU at the setting gvlint already uses, so \"no GC\" is worth at most that; allocating the tree (about 10% in the profile, 845 MB for an 80 MB source on kubernetes) is the larger cost and a flat arena addresses it in Go."
+   "why": "The collector is below 5% of vxlint's CPU at the setting vxlint already uses, so \"no GC\" is worth at most that; allocating the tree (about 10% in the profile, 845 MB for an 80 MB source on kubernetes) is the larger cost and a flat arena addresses it in Go."
   },
   {
    "name": "Shallow parse: function bodies cut before go/parser",
    "hypothesis": "Cut each function body down to its comments before go/parser runs, so every declaration, import, comment group, line and column is the real one and the bodies cost almost nothing; keep a body only for a file a rule needs it for.",
    "before": "go/parser: ParseFile is 64 to 66% of CPU, function bodies 56% of it.",
    "after": "Wall time 0.203 s to 0.161 s, 1.27x faster, 95% CI [1.15, 1.46] on prometheus (20 runs), 0.754 s to 0.594 s, 1.27x faster, 95% CI [1.17, 1.36] on kubernetes (10 runs); CPU 1.32x and 1.31x lower. Findings byte-identical on all five corpora and in every output format. Files on the shallow path: 87.2% (prometheus), 80.1% (kubernetes), 86.2% and 84.5% of the bytes.",
-   "method": "`gvbench compare` of the origin/main binary against the branch binary, `gvlint -count -workers 4 .` on all eight rules, interleaved ABAB, one warm-up, cores 0-3, nice 19, GOMAXPROCS=4, MemoryMax 8G, measurement lock; 20 runs on prometheus, 10 on kubernetes; rows in history.jsonl, session shallow-pass-2026-11-22.",
+   "method": "`vxbench compare` of the origin/main binary against the branch binary, `vxlint -count -workers 4 .` on all eight rules, interleaved ABAB, one warm-up, cores 0-3, nice 19, GOMAXPROCS=4, MemoryMax 8G, measurement lock; 20 runs on prometheus, 10 on kubernetes; rows in history.jsonl, session shallow-pass-2026-11-22.",
    "status": "Kept",
    "why": "Significant on both corpora. Limits: a syntax error inside a body that scans cleanly is not reported on the shallow path, and a rule or filter that does not declare what it reads gets the full tree."
   },
@@ -1293,7 +1293,7 @@
    "hypothesis": "Keep the newlines, each comment at its column and the closing brace, and drop everything else, so go/parser scans a quarter of the bytes; lines and columns stay, offsets shrink, and the engine rebuilds Position.Offset from the line and column.",
    "before": "go/scanner.Scan 23.1% of CPU in the blanked form (same benchmark, unlocked profile).",
    "after": "go/scanner.Scan 18.9% of CPU in the squeezed form; the walk of the blank runs is gone.",
-   "method": "pprof of a Go benchmark over the prometheus files, unlocked, one core set; the published numbers are the `gvbench compare` rows of the Kept entry.",
+   "method": "pprof of a Go benchmark over the prometheus files, unlocked, one core set; the published numbers are the `vxbench compare` rows of the Kept entry.",
    "status": "Kept",
    "why": "Part of the kept change. The oracle compares findings with the offsets included, so a wrong Offset fails it."
   },
@@ -1317,7 +1317,7 @@
   },
   {
    "name": "Roaring bitmap",
-   "hypothesis": "Exact compressed integer sets: the files that import time or os for the shallow-pass gate, reverse-dependency sets for daemon invalidation and gvtest selection, per-file findings baselines.",
+   "hypothesis": "Exact compressed integer sets: the files that import time or os for the shallow-pass gate, reverse-dependency sets for daemon invalidation and vxtest selection, per-file findings baselines.",
    "before": "Not measured.",
    "after": "Not measured.",
    "method": "None yet.",
