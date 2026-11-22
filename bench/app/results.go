@@ -102,6 +102,7 @@ func resultsCmd(args []string, out, errOut io.Writer) error {
 	}
 	problems = append(problems, checkTables(gen)...)
 	problems = append(problems, checkRecords(recs)...)
+	problems = append(problems, checkRatioCaches(tf, all)...)
 	problems = append(problems, checkCitations(*root, all)...)
 	problems = append(problems, checkAppendOnly(*root, *base, recs)...)
 	if len(problems) > 0 {
@@ -300,20 +301,84 @@ func baselineOf(r entry, all []entry) *entry {
 }
 
 func relative(r entry, all []entry, spec string) any {
-	tool, path, _ := strings.Cut(spec, ":")
+	_, path, _ := strings.Cut(spec, ":")
 	mine, ok := lookup(r.fields, path).(float64)
 	if !ok {
 		return nil
 	}
-	for _, o := range all {
-		f := o.fields
+	if ref := relativeOf(r, all, spec); ref != nil {
+		return mine / lookup(ref.fields, path).(float64)
+	}
+	return nil
+}
+
+func relativeOf(r entry, all []entry, spec string) *entry {
+	tool, path, _ := strings.Cut(spec, ":")
+	for i := range all {
+		f := all[i].fields
 		if f["tool"] == tool && f["session"] == r.fields["session"] && f["corpus"] == r.fields["corpus"] && f["mode"] == r.fields["mode"] && f["note"] == r.fields["note"] {
 			if ref, ok := lookup(f, path).(float64); ok && ref > 0 {
-				return mine / ref
+				return &all[i]
 			}
 		}
 	}
 	return nil
+}
+
+func sameWork(a, b string) bool {
+	state := func(c string) (string, string) {
+		f := map[string]string{}
+		for _, kv := range strings.Fields(c) {
+			k, v, _ := strings.Cut(kv, "=")
+			f[k] = v
+		}
+		if f["result"] == "none" {
+			f["result"] = "cold"
+		}
+		return f["result"], f["build"]
+	}
+	ra, ba := state(a)
+	rb, bb := state(b)
+	return ra == rb && (ba == "" || bb == "" || ba == bb)
+}
+
+func checkRatioCaches(tf tableFile, all []entry) []string {
+	var out []string
+	unequal := func(a, b *entry, what string) {
+		ca, _ := a.fields["cache"].(string)
+		cb, _ := b.fields["cache"].(string)
+		if b.invalid != "" || (ca == "" && cb == "") || (ca != "" && cb != "" && sameWork(ca, cb)) {
+			return
+		}
+		out = append(out, fmt.Sprintf("record %s (%v, %v) is published as %s against record %s (%v), but its cache is %q and the other side's is %q: measure both sides in the same cache state (scenarios with equal cache), or append a correction marking the unequal record invalid", a.id, a.fields["tool"], a.fields["corpus"], what, b.id, b.fields["tool"], ca, cb))
+	}
+	for i := range all {
+		r := &all[i]
+		if r.correction || r.invalid != "" || r.fields["baseline_tool"] == nil {
+			continue
+		}
+		if peer := baselineOf(*r, all); peer != nil {
+			unequal(r, peer, "a ratio")
+		}
+	}
+	for _, spec := range tf.Tables {
+		for _, c := range spec.Columns {
+			rel, ok := strings.CutPrefix(c[1], "rel:")
+			if !ok {
+				continue
+			}
+			for i := range all {
+				r := &all[i]
+				if r.correction || r.invalid != "" || !matches(r.fields, spec.Where) {
+					continue
+				}
+				if ref := relativeOf(*r, all, rel); ref != nil {
+					unequal(r, ref, "column "+c[0]+" of table "+spec.ID)
+				}
+			}
+		}
+	}
+	return out
 }
 
 func lookup(f map[string]any, path string) any {

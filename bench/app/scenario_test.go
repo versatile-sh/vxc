@@ -102,6 +102,11 @@ func TestCacheStateIsEnforcedPerSideAndAcrossAPair(t *testing.T) {
 	if err := checkCache(cached, all); err == nil || !strings.Contains(err.Error(), "not equal work") {
 		t.Fatalf("cached side against an uncached baseline accepted: %v", err)
 	}
+	coldBuild := ours
+	coldBuild.Cache, coldBuild.Reset = CacheState{Result: "none", Build: "cold"}, []string{"{gocache}"}
+	if err := checkCache(coldBuild, all); err == nil || !strings.Contains(err.Error(), "not equal work") {
+		t.Fatalf("cold build cache against a warm-build baseline accepted: %v", err)
+	}
 	unreset := peer
 	unreset.Reset = nil
 	if err := checkCache(unreset, all); err == nil || !strings.Contains(err.Error(), "reset") {

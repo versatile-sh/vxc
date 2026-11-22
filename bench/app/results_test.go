@@ -105,3 +105,28 @@ func TestRecordsAfterTheCutoffMustCarryTheReproductionFields(t *testing.T) {
 		t.Fatalf("got %v", got)
 	}
 }
+
+func TestResultsCheckRefusesARatioBetweenUnequalCacheStates(t *testing.T) {
+	rec := func(id, tool, cache string, base any) entry {
+		return entry{id: id, fields: map[string]any{"id": id, "tool": tool, "session": "s1", "corpus": "kubernetes", "mode": "lint", "note": "n", "rules": []any{}, "cpu_s": 2.0, "cache": cache, "baseline_tool": base}}
+	}
+	tf := tableFile{Tables: []TableSpec{{ID: "t1", Where: map[string]any{"session": "s1"}, Columns: [][]string{{"CPU over peer", "rel:peer:cpu_s"}}}}}
+	equal := []entry{rec("a", "peer", "result=cold build=warm", nil), rec("b", "vxlint", "result=none", "peer")}
+	if out := checkRatioCaches(tf, equal); len(out) != 0 {
+		t.Fatalf("equal caches refused: %v", out)
+	}
+	unequal := []entry{rec("a", "peer", "result=none build=cold", nil), rec("b", "vxlint", "result=warm build=warm", "peer")}
+	out := checkRatioCaches(tf, unequal)
+	if len(out) != 2 || !strings.Contains(out[0], `cache is "result=warm build=warm" and the other side's is "result=none build=cold"`) || !strings.Contains(out[1], "column CPU over peer of table t1") {
+		t.Fatalf("unequal caches not refused as a ratio and a rel column: %v", out)
+	}
+	undeclared := []entry{rec("a", "peer", "", nil), rec("b", "vxlint", "result=none", "peer")}
+	undeclared[0].fields["cache"] = nil
+	if out := checkRatioCaches(tf, undeclared); len(out) != 2 {
+		t.Fatalf("a side without a declared cache state was not refused: %v", out)
+	}
+	unequal[0].invalid = "cold peer"
+	if out := checkRatioCaches(tf, unequal); len(out) != 0 {
+		t.Fatalf("a side marked invalid still refused: %v", out)
+	}
+}

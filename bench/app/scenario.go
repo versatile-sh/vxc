@@ -126,8 +126,8 @@ func checkCache(sc Scenario, all []Scenario) error {
 	switch {
 	case i < 0:
 		return fmt.Errorf("%s: scenario %q: baseline %q does not exist", scenarioFile, sc.ID, sc.Baseline)
-	case (all[i].Cache.Result == "warm") != (sc.Cache.Result == "warm"):
-		return fmt.Errorf("%s: scenario %q: result cache %s against baseline %s is not equal work", scenarioFile, sc.ID, sc.Cache.Result, all[i].Cache.Result)
+	case !sameWork(sc.Cache.String(), all[i].Cache.String()):
+		return fmt.Errorf("%s: scenario %q: cache %s against baseline %s is not equal work", scenarioFile, sc.ID, sc.Cache, all[i].Cache)
 	case all[i].Corpus != sc.Corpus || all[i].Mode != sc.Mode:
 		return fmt.Errorf("%s: scenario %q: baseline on another corpus or mode", scenarioFile, sc.ID)
 	}
