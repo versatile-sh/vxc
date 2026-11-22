@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -132,6 +133,23 @@ func checkCache(sc Scenario, all []Scenario) error {
 	return nil
 }
 
+var hexCommit = regexp.MustCompile(`^[0-9a-f]{40}$`)
+
+// checkFields rejects a scenario a record could not carry, before anything is primed or measured: its mode, cores, memory ceiling and corpus pin.
+func checkFields(sc Scenario, pin Corpus) error {
+	switch {
+	case !measure.ValidMode(sc.Mode):
+		return fmt.Errorf("%s: scenario %q: mode %q is not a record mode", scenarioFile, sc.ID, sc.Mode)
+	case measure.Threads(sc.CPUs) < 1:
+		return fmt.Errorf("%s: scenario %q: cpus %q is not a taskset list", scenarioFile, sc.ID, sc.CPUs)
+	case sc.Memory == "":
+		return fmt.Errorf("%s: scenario %q: memory_max is empty", scenarioFile, sc.ID)
+	case !hexCommit.MatchString(pin.Commit) || (pin.Tree != "" && !hexCommit.MatchString(pin.Tree)):
+		return fmt.Errorf("%s: scenario %q: corpus %q needs a full commit and tree hash", scenarioFile, sc.ID, sc.Corpus)
+	}
+	return nil
+}
+
 // Scenarios is docs/benchmarks/scenarios.json: the corpora by id and every scenario.
 type Scenarios struct {
 	Corpora   map[string]Corpus `json:"corpora"`
@@ -156,6 +174,9 @@ func loadScenarios(root string) (Scenarios, error) {
 			return s, fmt.Errorf("%s: scenario %q needs argv, runs >= 1 and cpus", scenarioFile, sc.ID)
 		case s.Corpora[sc.Corpus].Commit == "":
 			return s, fmt.Errorf("%s: scenario %q names corpus %q, which has no pinned commit", scenarioFile, sc.ID, sc.Corpus)
+		}
+		if err := checkFields(sc, s.Corpora[sc.Corpus]); err != nil {
+			return s, err
 		}
 		if err := checkCache(sc, s.Scenarios); err != nil {
 			return s, err
@@ -207,27 +228,36 @@ func envOr(name, def string) string {
 }
 
 func scenarioCmd(args []string, out, errOut io.Writer) error {
-	if len(args) == 0 || (args[0] != "run" && args[0] != "verify") {
-		return errors.New("usage: vxbench scenario run|verify [flags] <scenario-id|commit>")
+	if len(args) == 0 || !slices.Contains([]string{"run", "verify", "check", "append"}, args[0]) {
+		return errors.New("usage: vxbench scenario run|verify|check|append [flags] <scenario-id|commit|row.json>")
 	}
 	verb := args[0]
 	fs := flag.NewFlagSet("vxbench scenario "+verb, flag.ContinueOnError)
 	fs.SetOutput(errOut)
 	var f scenarioFlags
 	f.register(fs)
-	if verb == "run" {
+	if verb == "run" || verb == "append" {
 		fs.StringVar(&f.history, "history", historyFile, "history file the records are appended to, relative to -root")
+	}
+	if verb == "run" {
 		fs.StringVar(&f.session, "session", "", "session id of the records, the date and the commit when empty")
-	} else {
+	}
+	if verb == "verify" {
 		fs.StringVar(&f.at, "at", "record", "build the vxc binaries at the record's commit (record) or from the -root tree (head)")
 		fs.BoolVar(&f.workOnly, "work-only", false, "compare only the exact work (exit, output lines and hash); no hardware counters needed")
 	}
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
 	}
+	if verb == "append" {
+		return appendRows(f, fs.Args(), out)
+	}
 	all, err := loadScenarios(f.root)
 	if err != nil {
 		return err
+	}
+	if verb == "check" {
+		return checkScenarios(all, out)
 	}
 	if verb == "run" {
 		chosen, err := all.pick(fs.Args(), splitList(f.tags))
@@ -277,6 +307,9 @@ func runScenarios(all Scenarios, chosen []Scenario, f scenarioFlags, out io.Writ
 	}
 	linkBaselines(chosen, rows)
 	if err := proveSubsets(chosen, rows, sets); err != nil {
+		return err
+	}
+	if err := writeSidecars(f.caches, chosen, rows); err != nil {
 		return err
 	}
 	return measure.AppendHistory(filepath.Join(f.root, f.history), rows...)
@@ -758,4 +791,55 @@ func seedCache(suite measure.Suite, sc Scenario, expand func([]string) []string)
 		}
 	}
 	return linkTree(seed, expand([]string{"{cache}/go"})[0])
+}
+
+func checkScenarios(all Scenarios, out io.Writer) error {
+	for _, sc := range all.Scenarios {
+		if built(sc) {
+			continue
+		}
+		if _, err := checkPeers(sc.Argv); err != nil {
+			return fmt.Errorf("scenario %q: %w", sc.ID, err)
+		}
+	}
+	fmt.Fprintf(out, "%d scenarios valid\n", len(all.Scenarios))
+	return nil
+}
+
+// writeSidecars keeps each finished row beside the scenario's caches, so a rejected record can be appended again without measuring.
+func writeSidecars(caches string, chosen []Scenario, rows []measure.Row) error {
+	for i, sc := range chosen {
+		raw, err := json.Marshal(rows[i])
+		if err != nil {
+			return err
+		}
+		dir := filepath.Join(caches, sc.ID)
+		if err := os.MkdirAll(dir, 0o750); err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(dir, "row.json"), raw, 0o600); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func appendRows(f scenarioFlags, files []string, out io.Writer) error {
+	var rows []measure.Row
+	for _, name := range files {
+		raw, err := os.ReadFile(name)
+		if err != nil {
+			return err
+		}
+		var r measure.Row
+		if err := json.Unmarshal(raw, &r); err != nil {
+			return fmt.Errorf("%s: %w", name, err)
+		}
+		rows = append(rows, r)
+	}
+	if err := measure.AppendHistory(filepath.Join(f.root, f.history), rows...); err != nil {
+		return err
+	}
+	fmt.Fprintf(out, "%d rows appended\n", len(rows))
+	return nil
 }

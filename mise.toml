@@ -97,6 +97,7 @@ run = "go run ./bench/cmd/vxbench conform -require-peers -min 100"
 description = "The conformance matrix without the scenarios tagged slow (three of the four vxtest layouts), the benchmark record check (vxbench results -check) and the exact work of the fast scenarios against their records, then the docs site drift check; in mise run check and both pre-push gates"
 run = [
   "go run ./bench/cmd/vxbench conform -require-peers -exclude-tags slow",
+  "go run ./bench/cmd/vxbench scenario check",
   "go run ./bench/cmd/vxbench results -check",
   "go run ./bench/cmd/vxbench scenario verify -at head -work-only -tags fast",
   { task = "site:drift" },

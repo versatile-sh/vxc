@@ -53,11 +53,11 @@ func TestScenarioFileNeedsPinnedCorporaAndUniqueIDs(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	write(`{"corpora":{"c":{"commit":"abc"}},"scenarios":[{"id":"a","corpus":"c","argv":["x"],"runs":1,"cpus":"1","cache":{"result":"none"},"reset":["r"]},{"id":"a","corpus":"c","argv":["x"],"runs":1,"cpus":"1","cache":{"result":"none"},"reset":["r"]}]}`)
+	write(`{"corpora":{"c":{"commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}},"scenarios":[{"id":"a","corpus":"c","mode":"warm","memory_max":"1G","argv":["x"],"runs":1,"cpus":"1","cache":{"result":"none"},"reset":["r"]},{"id":"a","corpus":"c","mode":"warm","memory_max":"1G","argv":["x"],"runs":1,"cpus":"1","cache":{"result":"none"},"reset":["r"]}]}`)
 	if _, err := loadScenarios(root); err == nil || !strings.Contains(err.Error(), "twice") {
 		t.Fatalf("duplicate id: %v", err)
 	}
-	write(`{"corpora":{},"scenarios":[{"id":"a","corpus":"c","argv":["x"],"runs":1,"cpus":"1","cache":{"result":"none"},"reset":["r"]}]}`)
+	write(`{"corpora":{},"scenarios":[{"id":"a","corpus":"c","mode":"warm","memory_max":"1G","argv":["x"],"runs":1,"cpus":"1","cache":{"result":"none"},"reset":["r"]}]}`)
 	if _, err := loadScenarios(root); err == nil || !strings.Contains(err.Error(), "no pinned commit") {
 		t.Fatalf("unpinned corpus: %v", err)
 	}
@@ -176,5 +176,25 @@ func TestLinkTreeCreatesTheParentOfTheDestination(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(to, "f")); err != nil {
 		t.Fatalf("file not linked: %v", err)
+	}
+}
+
+func TestScenarioFieldsAreRejectedBeforeAnythingRuns(t *testing.T) {
+	pin := Corpus{Commit: strings.Repeat("a", 40), Tree: strings.Repeat("b", 40)}
+	ok := Scenario{ID: "s", Mode: "warm", CPUs: "4-7", Memory: "6G"}
+	if err := checkFields(ok, pin); err != nil {
+		t.Fatalf("a valid scenario rejected: %v", err)
+	}
+	for name, bad := range map[string]Scenario{
+		"mode":   {ID: "s", Mode: "selection", CPUs: "4-7", Memory: "6G"},
+		"cpus":   {ID: "s", Mode: "warm", CPUs: "all", Memory: "6G"},
+		"memory": {ID: "s", Mode: "warm", CPUs: "4"},
+	} {
+		if err := checkFields(bad, pin); err == nil || !strings.Contains(err.Error(), name) {
+			t.Fatalf("%s: %v", name, err)
+		}
+	}
+	if err := checkFields(ok, Corpus{Commit: "abc"}); err == nil {
+		t.Fatal("a short corpus commit accepted")
 	}
 }

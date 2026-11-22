@@ -138,6 +138,9 @@ var sources = []string{"vxbench scenario", "vxbench compare", "vxbench run", "vx
 
 var modes = []string{"warm", "cold", "rerun", "inner", "new-from-rev"}
 
+// ValidMode reports whether m is a mode a record may carry.
+func ValidMode(m string) bool { return slices.Contains(modes, m) }
+
 // Validate reports why a row may not enter the history: a missing identity field, an unknown mode or source, a bad date or an inverted interval.
 func (r Row) Validate() error {
 	if _, err := time.Parse(time.DateOnly, r.Date); err != nil {
