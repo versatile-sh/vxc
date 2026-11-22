@@ -25,11 +25,9 @@ A `//nolint` directive in `vxlint` accepts the golangci-lint linter names (`goch
 
 The new-code flags (`-new-from-rev`, `-new-from-patch` and the others) read a patch line of any length. golangci-lint's filter, golangci/revgrep v0.8.0, reads the patch with a 4,096-byte line buffer and skips the pieces of a longer line, so an added line of 4,096 bytes or more is not new for it and its findings are dropped. `vxlint` counts that line as new. `mise run parity-diff` skips such files and prints how many it skipped (8 file diffs in prometheus's last 300 non-merge commits).
 
-## unreadable-file
+## fail-unreadable
 
-Peer: golangci-lint 2.15.0. A `.go` file without read permission in the walk makes vxlint exit 2 with the open error. golangci-lint skips the file silently, exits 0 and reports nothing for it, so a file that cannot be read is never linted and nothing says so. vxlint treats a file it cannot read as an error because a clean exit would claim a check that did not happen.
-
-Comparison note: with `b.go` at mode 000 next to a clean `a.go`, vxlint exits 2 and golangci-lint exits 0.
+Status: an explicit option, off by default. By default `vxlint` skips a `.go` file without read permission silently, exits 0 and reports nothing for it, as golangci-lint 2.15.0 does. With `-fail-unreadable` it exits 2 with the open error, because a clean exit would claim a check that did not happen. Scenario `matrix/unreadable-file-strict` pins the option; `matrix/unreadable-file` pins the default.
 
 ## patch-path-forms
 

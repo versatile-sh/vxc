@@ -154,16 +154,24 @@ func edgeScenarios(tool string) []gen {
 				g.unreadableFile = t.file(g.unreadableFile)
 			}
 			out = append(out, g)
+			if t.name == "vxlint" && k.name == "unreadable-file" {
+				strict := g
+				strict.name += "-strict"
+				strict.args = "-fail-unreadable"
+				strict.summary = "vxlint -fail-unreadable: a file without read permission is an error"
+				strict.diverge, strict.class = "golangci-lint="+unreadableStrict, "vxlint=error golangci-lint=clean"
+				out = append(out, strict)
+			}
 		}
 	}
 	return out
 }
 
 const (
-	generatedLax       = "generated-lax"
-	golangciFmtErr     = "golangci-fmt-empty-file"
-	unreadableSkip     = "unreadable-file"
-	unreadableSetup = "unreadable-setup-failed"
+	generatedLax     = "generated-lax"
+	golangciFmtErr   = "golangci-fmt-empty-file"
+	unreadableStrict = "fail-unreadable"
+	unreadableSetup  = "unreadable-setup-failed"
 )
 
 func markDivergence(tool, kind string, g *gen) {
@@ -174,9 +182,6 @@ func markDivergence(tool, kind string, g *gen) {
 	case tool == "vxtest" && (kind == "unreadable-dir" || kind == "unreadable-file"):
 		g.diverge = "go-test=" + unreadableSetup
 		g.class = "vxtest=clean go-test=findings"
-	case tool == "vxlint" && kind == "unreadable-file":
-		g.diverge = "golangci-lint=" + unreadableSkip
-		g.class = "vxlint=error golangci-lint=clean"
 	}
 }
 

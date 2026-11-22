@@ -162,7 +162,7 @@ Globs are slash paths relative to the folder of the config file. `*`, `?` and `[
 | `clock-seam`, `env-root` | `allow-dirs`: top-level folders where the call is allowed, besides main packages, tests and test kits | `[app, cmd]` |
 | `layout` | `forbidden-folders`: folder names outside the layout. The import directions between layers are fixed | `domain, ports, application, adapters, adapter, bootstrap, infrastructure, infra, usecase, usecases, pkg, util, utils, common, helpers, shared, lib` |
 | `forbid-call` | `patterns`: list of `{match, message}`; `match` is a regular expression tested on the qualified name such as `fmt.Println` | `^fmt\.Print.*$` and `^context\.(Background\|TODO)$` |
-| `forbid-call` | `exclude-dirs`, `exclude-files`: folders and file base names where the calls are allowed; tests and generated files always are | `[app, cmd]`, `[main.go]` |
+| `forbid-call` | `exclude-dirs`, `exclude-files`: folders and file base names where the calls are allowed; generated files always are, and test files are checked unless `tests: false` | `[app, cmd]`, `[main.go]` |
 | `deny-import` | `lists`: list of `{name, files, skip-dirs, deny}`; `files` is `tests`, `sources` or `all`; `deny` is a list of `{pkg, message}` where `pkg` is an import path prefix, exact when it ends in `$` | `no-mocks` (tests) and `one-logger` (skips `cmd`) |
 
 The default `deny-import` lists, written as a config:
@@ -338,7 +338,7 @@ A failure is reported on standard error with the file and line where there is on
 
 - A bad flag or argument, an unknown rule, format or schedule, a `-config` and `-no-config` together, or a path that does not exist.
 - An invalid configuration: every problem is listed as `path:line: message`, and a `-config` file that is missing or unreadable is named.
-- A file that cannot be read (permission denied, a dangling or looping symlink) or parsed: `file:line:col: message`. An unreadable directory fails the run. A malformed `//go:build` line fails its file.
+- A file that cannot be read (a dangling or looping symlink, and with `-fail-unreadable` permission denied) or parsed: `file:line:col: message`. An unreadable directory fails the run. A malformed `//go:build` line fails its file.
 - A `go.mod` without a module directive, a path under a `go.work` that is not inside a module, no Go file under the path, or every Go file excluded by build constraints (see `-tags`).
 - A typed run that cannot list its packages (a missing module, an import cycle), a type or syntax error in a linted package, a cgo package that the cgo preprocessor cannot build, or an unknown analyzer or lever. A typed cache that cannot be written is only a warning.
 - A write to standard output that fails, for example a full disk. A reader that closes the pipe ends the process with SIGPIPE, and an interrupt (SIGINT) ends it at once; both leave a non-zero status and print no partial findings.

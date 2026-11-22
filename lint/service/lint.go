@@ -3,10 +3,12 @@ package service
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -38,6 +40,8 @@ type Options struct {
 	Schedule engine.Schedule
 	Module   golang.Module
 	Filter   Filter
+	// FailUnreadable makes a file without read permission an error; by default it is skipped silently, as golangci-lint does.
+	FailUnreadable bool
 	// Physical reports the position in the file read; by default a //line directive moves the position, as in golangci-lint.
 	Physical bool
 
@@ -128,6 +132,10 @@ func (r *run) file(w *worker, path string) {
 	}
 	src, ok, err := r.opts.Load(path)
 	if err != nil {
+		if !r.opts.FailUnreadable && errors.Is(err, fs.ErrPermission) {
+			r.excluded.Add(1)
+			return
+		}
 		r.fail(path, fmt.Errorf("%s: %w", path, err))
 		return
 	}

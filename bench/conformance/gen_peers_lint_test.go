@@ -156,7 +156,7 @@ func peerForbidCall() []gen {
 		{"upper-cmd", Finding, "a folder named CMD is not cmd", []string{"CMD/a.go", "package cmdx\n\nimport \"fmt\"\n\nfunc F() { fmt.Println() }\n"}},
 		{"main-go-nested", Success, "a main.go in any folder is excluded", []string{"x/main.go", "package x\n\nimport \"fmt\"\n\nfunc F() { fmt.Println() }\n"}},
 		{"main-go-upper", Finding, "a file named Main.go is not main.go", []string{"Main.go", "package m\n\nimport \"fmt\"\n\nfunc F() { fmt.Println() }\n"}},
-		{"xtest", Success, "a call in an external test package is allowed", []string{"a.go", "package m\n", "a_test.go", "package m_test\n\nimport \"fmt\"\n\nfunc f() { fmt.Println() }\n"}},
+		{"xtest", Finding, "a call in an external test package is reported like any other file, as run.tests defaults to true", []string{"a.go", "package m\n", "a_test.go", "package m_test\n\nimport \"fmt\"\n\nfunc f() { fmt.Println() }\n"}},
 		{"testdata-folder", Success, "a call under testdata is not part of the build", []string{"a.go", "package m\n", "testdata/x.go", "package x\n\nimport \"fmt\"\n\nfunc F() { fmt.Println() }\n"}},
 		{"underscore-folder", Success, "a call under a folder starting with underscore is not part of the build", []string{"a.go", "package m\n", "_x/x.go", "package x\n\nimport \"fmt\"\n\nfunc F() { fmt.Println() }\n"}},
 		{"dot-folder", Success, "a call under a folder starting with a dot is not part of the build", []string{"a.go", "package m\n", ".x/x.go", "package x\n\nimport \"fmt\"\n\nfunc F() { fmt.Println() }\n"}},
