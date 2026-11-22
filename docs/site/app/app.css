@@ -590,6 +590,19 @@ div:has(> a > .repo-link) > a {
 .display {
   font-size: clamp(3rem, 6.5vw, 5.25rem);
 }
+.display > span,
+.headline > span {
+  text-wrap: balance;
+}
+.hero-copy {
+  container-type: inline-size;
+}
+.hero .display {
+  font-size: min(calc(100cqi / var(--fit-narrow)), max(2.25rem, calc(100cqi / var(--fit-wide))), 5.25rem);
+}
+.hero .sentence {
+  white-space: nowrap;
+}
 .headline {
   font-size: clamp(2.5rem, 4.5vw, 3.75rem);
 }

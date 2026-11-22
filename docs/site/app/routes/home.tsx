@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
 import { Link } from 'react-router';
 import type { Route } from './+types/home';
@@ -13,6 +14,8 @@ import { viewsCopy } from '@/lib/bench-copy';
 import { SectionBoundary } from '@/components/boundary';
 import { InstallTabs } from '@/components/install-tabs';
 import { DiscordMark, GitHubMark } from '@/components/logo';
+import { noOrphan, sentences } from '@/lib/headline';
+import { HEADLINE_FIT } from '@/lib/headline-fit';
 
 export function loader({ params }: Route.LoaderArgs) {
   if (params.lang && params.lang !== 'pt-br') throw new Response('Not found', { status: 404 });
@@ -57,13 +60,29 @@ function Mascot({ stage, eager = false }: { stage: number; eager?: boolean }) {
   );
 }
 
-function Headline({ lines, level = 2 }: { lines: [string, string]; level?: 1 | 2 }) {
-  const Tag = level === 1 ? 'h1' : 'h2';
+function Headline({ lines }: { lines: [string, string] }) {
   return (
-    <Tag className={level === 1 ? 'display' : 'headline'}>
-      <span className="roman">{lines[0]}</span>
-      <span className="answer">{lines[1]}</span>
-    </Tag>
+    <h2 className="headline">
+      <span className="roman">{noOrphan(lines[0])}</span>
+      <span className="answer">{noOrphan(lines[1])}</span>
+    </h2>
+  );
+}
+
+function HeroTitle({ lang }: { lang: Lang }) {
+  const { lines, wide, narrow } = HEADLINE_FIT[lang];
+  return (
+    <h1 className="display" style={{ '--fit-wide': wide, '--fit-narrow': narrow } as React.CSSProperties}>
+      <span className="roman">{noOrphan(lines[0])}</span>
+      <span className="answer">
+        {sentences(lines[1]).map((sentence, index) => (
+          <Fragment key={sentence}>
+            {index > 0 ? ' ' : null}
+            <span className="sentence">{sentence}</span>
+          </Fragment>
+        ))}
+      </span>
+    </h1>
   );
 }
 
@@ -80,7 +99,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             <a className="by" href={org.url}>
               {t.hero.by}
             </a>
-            <Headline lines={t.hero.lines} level={1} />
+            <HeroTitle lang={lang} />
             <p className="lead">{t.hero.lead}</p>
             <div className="actions hero-actions">
               <Link className="button primary" to={`${p}/docs/guide/getting-started`}>
