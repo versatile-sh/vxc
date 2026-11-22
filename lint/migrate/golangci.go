@@ -132,7 +132,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 		}
 	}
 	if sel.on("nolintlint") && !d.flag(d.obj(settings, "nolintlint"), "allow-unused") {
-		use("nolintlint", "nolint-unused", Partial, "reports unused //nolint:rule only for vxlint rules; require-explanation and require-specific are not checked")
+		use("nolintlint", "nolint-unused", Partial, "reports a nolint directive that silences nothing, only for vxlint rules; require-explanation and require-specific are not checked")
 	}
 	for _, n := range sel.names() {
 		if !handled[n] {
