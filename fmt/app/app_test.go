@@ -204,3 +204,31 @@ func TestUnreadableDirectoryEndsTheWalkAfterTheFilesBeforeIt(t *testing.T) {
 		t.Fatalf("got %q %q %v, want gofmt's: a/a.go, the error, exit 2", out, errOut, err)
 	}
 }
+
+func TestCacheAnswersAListOfAnUnformattedFileAndNothingElse(t *testing.T) {
+	tr := newTree(t, map[string]string{"a.go": messy, "b.go": clean})
+	out, stats, _ := tr.run("", "-l", "-stats", ".")
+	if out != "a.go\n" || !strings.Contains(stats, "cached=0") || !strings.Contains(stats, "changed=1") {
+		t.Fatalf("first run: %q %q", out, stats)
+	}
+	out, stats, _ = tr.run("", "-l", "-stats", ".")
+	if out != "a.go\n" || !strings.Contains(stats, "cached=2") || !strings.Contains(stats, "changed=1") {
+		t.Fatalf("second run: %q %q", out, stats)
+	}
+	out, _, err := tr.run("", "-d", ".")
+	if !errors.Is(err, app.ErrChanged) || !strings.Contains(out, "+++ a.go\n") {
+		t.Fatalf("-d reused a listing: %q %v", out, err)
+	}
+	if _, _, err := tr.run("", "-w", "."); err != nil || tr.read("a.go") != clean {
+		t.Fatalf("-w: %v %q", err, tr.read("a.go"))
+	}
+	if out, _, err := tr.run("", "-l", "."); err != nil || out != "" {
+		t.Fatalf("after -w: %q %v", out, err)
+	}
+	if err := os.WriteFile(filepath.Join(tr.dir, "a.go"), []byte(messy), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if out, _, _ := tr.run("", "-l", "."); out != "a.go\n" {
+		t.Fatalf("edit not seen: %q", out)
+	}
+}

@@ -549,9 +549,10 @@ func (r *runner) one(f walk.File) result {
 		r.failed.Add(1)
 		return result{err: err}
 	}
-	if r.cache != nil && r.o.mode != modePrint && r.cache.Stat(f.Path, info) {
-		r.cached.Add(1)
-		return result{}
+	if r.cache != nil && r.o.mode != modePrint {
+		if res, ok := r.known(f.Path, r.cache.Stat(f.Path, info)); ok {
+			return res
+		}
 	}
 	defer r.hold(info.Size())()
 	src, err := os.ReadFile(f.Path)
@@ -565,9 +566,10 @@ func (r *runner) one(f walk.File) result {
 	var key cache.Key
 	if r.cache != nil {
 		key = r.cache.ContentKey(r.modHash(f.Path), src)
-		if r.o.mode != modePrint && r.cache.Content(f.Path, info, key) {
-			r.cached.Add(1)
-			return result{}
+		if r.o.mode != modePrint {
+			if res, ok := r.known(f.Path, r.cache.Content(f.Path, info, key)); ok {
+				return res
+			}
 		}
 	}
 	res, err := r.pipe.File(context.Background(), f.Path, src, f.Explicit, false)
@@ -595,7 +597,11 @@ func (r *runner) one(f walk.File) result {
 	}
 	r.changed.Add(1)
 	if r.cache != nil {
-		r.cache.Forget(f.Path)
+		if r.listsOnly() && r.o.lines == nil {
+			r.cache.PutUnformatted(f.Path, info, key, res.Local)
+		} else {
+			r.cache.Forget(f.Path)
+		}
 	}
 	switch r.o.mode {
 	case modePrint:
@@ -614,6 +620,23 @@ func (r *runner) one(f walk.File) result {
 		return result{text: []byte(f.Path + "\n"), changed: true}
 	}
 	return result{changed: true}
+}
+
+func (r *runner) listsOnly() bool {
+	return r.o.mode == modeList || r.o.mode == modeCheck
+}
+
+func (r *runner) known(path string, v cache.Verdict) (result, bool) {
+	switch {
+	case v == cache.Clean:
+		r.cached.Add(1)
+		return result{}, true
+	case v == cache.Unformatted && r.listsOnly() && r.o.lines == nil:
+		r.cached.Add(1)
+		r.changed.Add(1)
+		return result{text: []byte(path + "\n"), changed: true}, true
+	}
+	return result{}, false
 }
 
 func (r *runner) limit(src, out []byte) []byte {

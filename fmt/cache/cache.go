@@ -1,4 +1,4 @@
-// Package cache remembers which files a configuration already leaves unchanged, keyed by tool version, configuration,
+// Package cache remembers which files a configuration already leaves unchanged, and which it changes, keyed by tool version, configuration,
 // module context and file bytes, so a rerun skips them; a stat match skips even the read.
 package cache
 
@@ -19,10 +19,30 @@ import (
 type Key [16]byte
 
 type entry struct {
-	Size  int64
-	MTime int64
-	Key   Key
-	Dir   Key
+	Size        int64
+	MTime       int64
+	Key         Key
+	Dir         Key
+	Unformatted bool
+}
+
+// Verdict is what the cache knows of a file under its key.
+type Verdict uint8
+
+const (
+	// Unknown means the file was never recorded, or changed since.
+	Unknown Verdict = iota
+	// Clean means the configuration leaves the file unchanged.
+	Clean
+	// Unformatted means the configuration changes the file; a run that only lists files can answer from it.
+	Unformatted
+)
+
+func (e entry) verdict() Verdict {
+	if e.Unformatted {
+		return Unformatted
+	}
+	return Clean
 }
 
 // Cache is the set of files known clean under one namespace; it is safe for concurrent use.
@@ -60,32 +80,44 @@ func (c *Cache) ContentKey(modHash string, src []byte) Key {
 	return k
 }
 
-// Stat reports whether path is known clean by its size and modification time alone.
-func (c *Cache) Stat(path string, info fs.FileInfo) bool {
+// Stat returns what is known of path by its size and modification time alone.
+func (c *Cache) Stat(path string, info fs.FileInfo) Verdict {
 	c.mu.Lock()
 	e, ok := c.entries[path]
 	c.mu.Unlock()
-	return ok && e.Size == info.Size() && e.MTime == info.ModTime().UnixNano() && c.dirOK(path, e.Dir)
+	if ok && e.Size == info.Size() && e.MTime == info.ModTime().UnixNano() && c.dirOK(path, e.Dir) {
+		return e.verdict()
+	}
+	return Unknown
 }
 
-// Content reports whether path is known clean with content key k, and refreshes its stat when it is.
-func (c *Cache) Content(path string, info fs.FileInfo, k Key) bool {
+// Content returns what is known of path with content key k, and refreshes its stat when it is known.
+func (c *Cache) Content(path string, info fs.FileInfo, k Key) Verdict {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	e, ok := c.entries[path]
 	if !ok || e.Key != k || !c.dirOK(path, e.Dir) {
-		return false
+		return Unknown
 	}
 	e.Size, e.MTime = info.Size(), info.ModTime().UnixNano()
 	c.entries[path] = e
 	c.dirty = true
-	return true
+	return e.verdict()
 }
 
 // Put records path as clean with content key k; local is false when the result read the file's siblings, so a change
 // to any Go file of its directory invalidates it.
 func (c *Cache) Put(path string, info fs.FileInfo, k Key, local bool) {
-	e := entry{Size: info.Size(), MTime: info.ModTime().UnixNano(), Key: k}
+	c.put(path, info, k, local, false)
+}
+
+// PutUnformatted records path as changed by the configuration, with the same key and sibling rules as Put.
+func (c *Cache) PutUnformatted(path string, info fs.FileInfo, k Key, local bool) {
+	c.put(path, info, k, local, true)
+}
+
+func (c *Cache) put(path string, info fs.FileInfo, k Key, local, unformatted bool) {
+	e := entry{Size: info.Size(), MTime: info.ModTime().UnixNano(), Key: k, Unformatted: unformatted}
 	if !local {
 		e.Dir = c.dirStamp(filepath.Dir(path))
 	}
@@ -174,7 +206,7 @@ func (c *Cache) Save(keep func(path string) bool) error {
 	return os.Rename(tmp.Name(), c.path)
 }
 
-// Len returns the number of files known clean.
+// Len returns the number of files recorded.
 func (c *Cache) Len() int {
 	c.mu.Lock()
 	defer c.mu.Unlock()
