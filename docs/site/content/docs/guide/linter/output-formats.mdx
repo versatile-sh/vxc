@@ -4,9 +4,7 @@ description: "Text, JSON, SARIF 2.1.0 and GitHub Actions annotations: what -form
 source: "docs/configuration.md"
 ---
 
-`-format` selects the output on standard output: `text` (the default, `file:line:col: message`), `json` (an array of `{file, line, col, rule, severity, message}`), `sarif` (SARIF 2.1.0, see below) or `github` (GitHub Actions annotations, `::error file=...,line=...,col=...,title=rule::message`). The totals go to standard error.
-
-The SARIF log is ready for GitHub code scanning: the driver carries vxlint's version, each reported rule its summary, its page on the documentation site (`helpUri`), its level with no configuration and its category as a tag, and each result its `ruleIndex` and `partialFingerprints.primaryLocationLineHash`, computed as `github/codeql-action` computes it, so an alert keeps its identity across commits when the log is uploaded through the API instead of the action.
+`-format` selects the output on standard output: `text` (the default, `file:line:col: message`), `json` (an array of `{file, line, col, rule, severity, message}`), `sarif` (SARIF 2.1.0) or `github` (GitHub Actions annotations, `::error file=...,line=...,col=...,title=rule::message`). The totals go to standard error.
 
 | Format | Shape | For |
 |---|---|---|
@@ -88,23 +86,10 @@ $ vxlint -rules clock-seam -format sarif internal/store
       "tool": {
         "driver": {
           "name": "vxlint",
-          "version": "(devel)",
           "informationUri": "https://github.com/versatile-sh/vxc",
           "rules": [
             {
-              "id": "clock-seam",
-              "shortDescription": {
-                "text": "Reports time.Now, time.Since and time.Until, as calls or function values, outside app/, cmd/, main packages, tests and clock packages."
-              },
-              "helpUri": "https://vxc.versatile.sh/docs/guide/linter/rules/clock-seam",
-              "defaultConfiguration": {
-                "level": "error"
-              },
-              "properties": {
-                "tags": [
-                  "suspicious"
-                ]
-              }
+              "id": "clock-seam"
             }
           ]
         }
@@ -112,7 +97,6 @@ $ vxlint -rules clock-seam -format sarif internal/store
       "results": [
         {
           "ruleId": "clock-seam",
-          "ruleIndex": 0,
           "level": "error",
           "message": {
             "text": "time.Now: read time through the injected clock port"
@@ -129,10 +113,7 @@ $ vxlint -rules clock-seam -format sarif internal/store
                 }
               }
             }
-          ],
-          "partialFingerprints": {
-            "primaryLocationLineHash": "343ad55aacd70c4b:1"
-          }
+          ]
         }
       ]
     }
@@ -143,7 +124,7 @@ $ echo $?
 1
 ```
 
-`tool.driver.rules` lists each rule that reported a finding, with its summary, its page on this site, its level with no configuration and its category. A result has a start line and column, no end position, and the line fingerprint GitHub code scanning uses to track an alert across commits.
+`tool.driver.rules` lists the id of each rule that reported a finding. A result has a start line and column, no end position.
 
 ## GitHub Actions
 

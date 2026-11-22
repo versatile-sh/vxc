@@ -220,7 +220,6 @@ One Go workspace (`go.work`) with six modules; dependencies point inward: `lint`
 | | `test/gitdiff/` | Adapter: the changed files since a revision or a merge base, from `git diff --name-status --no-renames -z` and `git ls-files --others` | `test/selection` |
 | | `test/app/` | Composition root: flags, `go env -json`, `kit/load`, the summary, `go test` with the passthrough flags; the `replay` tag replays etcd and prometheus faults and commits | everything in `test`, `kit/load` |
 | | `test/resultcache/` | Adapter: the result cache on `kit/cache`: source keys of test binaries, test-log inputs hashed by content | `kit/cache`, `kit/load` |
-| | `test/cost/` | The cost book (seconds and peak memory per package, per repository), the scheduler (longest first, within the workers and a memory budget) and the shard split (longest first to the least loaded shard) | standard library |
 | | `test/cmd/vxtest/` | Thin main | `test/app` |
 
 ## Test selection

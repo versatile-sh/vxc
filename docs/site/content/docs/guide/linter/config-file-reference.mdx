@@ -19,7 +19,6 @@ The file is YAML, named `.vxlint.yml`. Unknown keys are errors. Add this line at
 | `options` | map | Options of one rule, under the rule id. A list you give replaces the default list, it does not extend it. |
 | `overrides` | list of objects | Applied in order; the last matching override wins. An override sets rule levels and rule options. |
 | `full-parse` | boolean | Parse every file in full with go/parser, so a syntax error inside a function body is reported. |
-| `uniq-by-line` | boolean | true (the default, as golangci-lint issues.uniq-by-line) keeps one finding per file and line, the one of the rule that sorts first; false reports every finding. |
 | `cache` | boolean | false runs without the result cache, as --no-cache does; the default reuses the findings of files that did not change. |
 | `typed` | list of strings | Typed go/analysis analyzers to run with the syntax rules: names, the groups govet, staticcheck and versatile, or all. The -typed flag beats it. |
 | `exclude` | list of strings | Globs of files that are not linted. |
@@ -129,16 +128,6 @@ Parse every file in full with go/parser, so a syntax error inside a function bod
 
 ```yaml
 full-parse: true
-```
-
-## `uniq-by-line`
-
-Type: boolean.
-
-true (the default, as golangci-lint issues.uniq-by-line) keeps one finding per file and line, the one of the rule that sorts first; false reports every finding.
-
-```yaml
-uniq-by-line: false
 ```
 
 ## `cache`

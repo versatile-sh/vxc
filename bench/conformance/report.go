@@ -16,7 +16,7 @@ func Tools(root string, bins map[string]string, env []string) []Tool {
 	vxlintBin := bins["vxlint"]
 	return []Tool{
 		{Name: "vxlint", Self: Vxlint(env, vxlintBin), Peers: []Side{GolangciLint(env), Vlint(env)}, Divergences: filepath.Join(root, "lint", "DIVERGENCES.md"),
-			Rewrites: map[string]func(string) string{"nolint-unused-text": NolintText}},
+			Rewrites: map[string]func(string) string{"nolint-unused-text": NolintText}, Supersets: map[string]bool{"uniq-by-line": true}},
 		{Name: "vxfmt", Self: Vxfmt(env, bins["vxfmt"]), SelfPerPeer: true, Divergences: filepath.Join(root, "fmt", "DIVERGENCES.md"), Peers: []Side{
 			Formatter(env, "gofmt", "gofmt", "go1.27.3", toolVersion("go", "version")),
 			Formatter(env, "gofmt-s", "gofmt", "go1.27.3", toolVersion("go", "version"), "-s"),

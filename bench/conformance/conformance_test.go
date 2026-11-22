@@ -20,14 +20,15 @@ func scenario(t *testing.T, header string) *Scenario {
 
 const base = "tool: vxlint\npeers: golangci-lint\nsummary: s\n"
 
-var tool = Tool{Name: "vxlint", Self: Side{Name: "vxlint"}, Peers: []Side{{Name: "golangci-lint"}}, Rewrites: map[string]func(string) string{"nolint-unused-text": NolintText}}
+var tool = Tool{Name: "vxlint", Self: Side{Name: "vxlint"}, Peers: []Side{{Name: "golangci-lint"}}, Rewrites: map[string]func(string) string{"nolint-unused-text": NolintText}, Supersets: map[string]bool{"uniq-by-line": true}}
 
 func TestJudge(t *testing.T) {
 	finding := Observation{Class: Findings, Lines: []string{"a.go:1:1: x"}}
 	other := Observation{Class: Findings, Lines: []string{"a.go:2:1: x"}}
 	clean := Observation{Class: Clean}
 	failed := Observation{Class: Errored, Reason: "a.go:1:1: expected ')'"}
-	listed := map[string]bool{"type-errors": true, "nolint-unused-text": true}
+	listed := map[string]bool{"type-errors": true, "nolint-unused-text": true, "uniq-by-line": true}
+	two := Observation{Class: Findings, Lines: []string{"a.go:1:1: x", "a.go:2:1: x"}}
 	for _, c := range []struct {
 		name, header string
 		mine, theirs Observation
@@ -49,6 +50,8 @@ func TestJudge(t *testing.T) {
 		{"listed divergence", "category: edge\ndiverge: golangci-lint=type-errors\nclass: vxlint=findings golangci-lint=error", finding, failed, Divergent},
 		{"divergence without class pins", "category: edge\ndiverge: golangci-lint=type-errors", finding, failed, Fail},
 		{"stale divergence", "category: edge\ndiverge: golangci-lint=type-errors\nclass: vxlint=findings golangci-lint=findings", finding, finding, Fail},
+		{"superset divergence", "category: edge\ndiverge: golangci-lint=uniq-by-line\nclass: vxlint=findings golangci-lint=findings", two, finding, Divergent},
+		{"superset divergence that drops a line", "category: edge\ndiverge: golangci-lint=uniq-by-line\nclass: vxlint=findings golangci-lint=findings", finding, two, Fail},
 		{"unlisted divergence id", "category: edge\ndiverge: golangci-lint=nope\nclass: vxlint=findings golangci-lint=error", finding, failed, Fail},
 		{
 			"rewrite divergence", "category: finding\ndiverge: golangci-lint=nolint-unused-text",

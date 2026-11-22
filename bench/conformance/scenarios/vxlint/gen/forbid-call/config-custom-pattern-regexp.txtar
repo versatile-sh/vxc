@@ -15,7 +15,6 @@ import "errors"
 
 var A, B = errors.New("a"), errors.Join(nil)
 -- .vxlint.yml --
-uniq-by-line: false
 options:
   forbid-call:
     patterns:

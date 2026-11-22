@@ -223,7 +223,7 @@ page(
       "",
       session("shop", "-rules clock-seam -format sarif internal/store"),
       "",
-      "`tool.driver.rules` lists each rule that reported a finding, with its summary, its page on this site, its level with no configuration and its category. A result has a start line and column, no end position, and the line fingerprint GitHub code scanning uses to track an alert across commits.",
+      "`tool.driver.rules` lists the id of each rule that reported a finding. A result has a start line and column, no end position.",
       "",
       "## GitHub Actions",
       "",

@@ -1,14 +1,11 @@
 package app_test
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/versatile-sh/vxc/test/app"
 )
 
 var reader = map[string]string{
@@ -72,20 +69,5 @@ func TestResultCacheJSONAndUnsupportedFlags(t *testing.T) {
 	code, out, errOut := run(t, dir, "-all", "-cache", cache, "--", "-cover")
 	if code != 0 || !strings.Contains(errOut, "does not support") || !strings.Contains(out, "coverage") {
 		t.Fatalf("unsupported flag must fall back to go test: code %d out %q err %q", code, out, errOut)
-	}
-}
-
-func TestRecordedCostWeighsTheSelection(t *testing.T) {
-	dir := repo(t)
-	cache := t.TempDir()
-	run(t, dir, "-all", "-cache", cache, "--", "-count=1")
-	write(t, dir, map[string]string{"c/c.go": "package c\n\nconst Y = 1\n"})
-	code, out, errOut := run(t, dir, "-dry-run", "-format", "json", "-cache", cache, "-since", "HEAD")
-	var plan app.Plan
-	if err := json.Unmarshal([]byte(out), &plan); err != nil || code != 0 {
-		t.Fatalf("code %d: %v\n%s", code, err, out)
-	}
-	if plan.Cost == nil || plan.Cost.Recorded != 3 || plan.Cost.SelectedSeconds <= 0 || plan.Cost.SelectedSeconds >= plan.Cost.TotalSeconds || !strings.Contains(errOut, "of recorded test time selected") {
-		t.Fatalf("cost %+v err %q", plan.Cost, errOut)
 	}
 }
