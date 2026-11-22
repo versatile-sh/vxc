@@ -1,13 +1,16 @@
 package config_test
 
 import (
+	"encoding/json"
 	"flag"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/versatile-sh/go-versatile/config"
+	"github.com/versatile-sh/go-versatile/nolint"
 )
 
 var update = flag.Bool("update", false, "rewrite the golden files")
@@ -112,5 +115,28 @@ func TestFindSearchesUpToTheStopFolder(t *testing.T) {
 	}
 	if got, ok := config.Find(sub, root); !ok || got != want {
 		t.Fatalf("Find = %q %v, want %q", got, ok, want)
+	}
+}
+
+func TestSchemaListsTheRulesOfTheEngine(t *testing.T) {
+	raw, err := os.ReadFile("../docs/gvlint.schema.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var schema struct {
+		Definitions struct {
+			Levels struct {
+				PropertyNames struct {
+					Enum []string `json:"enum"`
+				} `json:"propertyNames"`
+			} `json:"levels"`
+		} `json:"definitions"`
+	}
+	if err := json.Unmarshal(raw, &schema); err != nil {
+		t.Fatal(err)
+	}
+	want := append(config.Names(), nolint.Unused)
+	if !slices.Equal(schema.Definitions.Levels.PropertyNames.Enum, want) {
+		t.Fatalf("schema rules = %v, engine rules = %v", schema.Definitions.Levels.PropertyNames.Enum, want)
 	}
 }

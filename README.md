@@ -107,10 +107,10 @@ On cobra it ends with one line per finding (576 of them) and a summary on standa
 
 ```text
 args.go:22:6: exported PositionalArgs has no doc comment
-files=36 excluded=1 bytes=511547 findings=576 errors=0
+files=36 excluded=1 bytes=511547 findings=576 errors=0 warnings=0
 ```
 
-The exit status is 0 with no findings, 1 with findings, and 2 when a file cannot be loaded or parsed.
+The exit status is 0 with no error findings, 1 with at least one, and 2 when a flag, the config file or a file is bad. A finding at `warn` level is printed but does not fail the run.
 
 <a id="usage"></a>
 
@@ -142,8 +142,28 @@ Write a rule: [docs/rules/authoring.md](docs/rules/authoring.md). Reproduce the 
 |---|---|---|
 | `-workers` | `GOMAXPROCS` | Parallel workers for `lint` and the `schedules`, `parse` and `scan` probes |
 | `-schedule` | `pool` | `pool`, `batch`, `shards` or `perfile`; all give the same findings |
+| `-config`, `-no-config` | the nearest `.gvlint.yml` up to the module root | Use a given config file, or ignore any |
+| `-rules` | the enabled rules | Run exactly these rules; beats the config file |
+| `-format` | `text` | `text`, `json`, `sarif` (2.1.0) or `github` (Actions annotations) |
 | `-pattern` | `./...` | Package pattern of the typed probes |
 | `GOOS`, `GOARCH`, `GOFLAGS=-tags=...` | the host | The build constraints `lint` honours, read by `go/build` |
+
+A `.gvlint.yml` sets each rule to `off`, `warn` or `error`, the options of a rule, per-file overrides and excluded files, and is validated strictly: an unknown key or rule is an error with its line number. A `//nolint:rule` comment silences a finding with the semantics of golangci-lint, and the golangci linter names `gochecknoinits`, `forbidigo` and `depguard` are accepted.
+
+```yaml
+rules:
+  doc-comment: warn
+  nolint-unused: warn
+options:
+  forbid-call:
+    exclude-dirs: [app, cmd, tools]
+overrides:
+  - files: ["internal/legacy/**"]
+    rules: {doc-comment: off}
+exclude: ["*.pb.go"]
+```
+
+Every key, option and default: [docs/configuration.md](docs/configuration.md), with a JSON Schema for editors in [docs/gvlint.schema.json](docs/gvlint.schema.json).
 
 A suite file for `gvbench run` names a directory, an environment, a CPU list, a niceness, the warm-up and run counts, and the commands; a command may set `ok_exit` (accepted exit codes, default 0 and 1), `cold_runs` with `reset` paths or a `reset_cmd` (cache reset before each cold run), and an unset `${VAR}` is an error; `${VAR}` is expanded from the environment. Examples: `bench/go/suite.json`, `bench/typescript/suite.json`.
 

@@ -28,6 +28,7 @@ port.SortFindings         file, line, column, rule, message
 - **Findings carry resolved `token.Position` values**, so they outlive the worker's file set. Each file's findings are appended under one lock, once.
 - **Build constraints** are decided by `source.Build` from the file name and the leading `//go:build` lines, under the tags, cgo setting, GOOS and GOARCH that `go env` reports. A parity test compares the resulting file set with `go list -json ./...`.
 - **Errors are data.** A file that fails to load or parse is listed in `Result.Errors`, printed, and makes the command exit 2.
+- **Policy runs after the rules.** With a `Filter`, the engine hands each file's findings to `app`'s filter, which drops those of an `off` rule, sets the severity of the rest from the config and the file, applies `//nolint` and appends unused-directive findings. A rule never learns about levels or directives.
 - **Output is deterministic.** Findings are sorted, so the same input gives the same output on any schedule and any worker count.
 
 ## Schedules
@@ -64,13 +65,16 @@ Dependencies point inward.
 | `port/` | Contract: `Finding`, `File`, `Report`, `SyntaxRule`, `Clock` | standard library only |
 | `core/doccomment/`, `core/adrref/`, `core/clockseam/`, `core/envroot/`, `core/layout/` | The rules: pure, no I/O | `port`, `core/internal/module` |
 | `core/internal/module/` | Where a package sits in its module: composition root, test kit, top folder | standard library |
-| `service/` | The engine: schedules, parse, rule dispatch, sorting | `port` |
+| `config/` | Adapter: `.gvlint.yml` parsing, strict validation, rule levels per file, the rule registry (`Build`) | `core/*` options, `port`, `nolint`, `go.yaml.in/yaml/v3` |
+| `nolint/` | Pure: `//nolint` directive placement, suppression and unused detection | `port`, standard library |
+| `render/` | Pure: text, JSON, SARIF 2.1.0 and GitHub annotation output | `port`, standard library |
+| `service/` | The engine: schedules, parse, rule dispatch, sorting; an optional `Filter` post-processes each file's findings | `port` |
 | `source/` | Adapter: file walk and build-constraint load | standard library |
 | `probe/` | Adapter: `packages.Load` phases and the daemon recheck | `port`, `golang.org/x/tools/go/packages` |
 | `measure/` | Adapter: child wall, CPU and peak RSS from `wait4`; suite files | `port` |
 | `stats/` | Pure statistics for `gvbench compare` and `gvbench mutate`: bootstrap ratio interval, Mann-Whitney, Wilson, McNemar | standard library only |
 | `mutate/` | Pure mutators, one strategy per rule: where a known violation can be injected and which line a tool must report | standard library only |
-| `app/` | Composition root: flags, wiring, the real clock | everything |
+| `app/` | Composition root: flags, config discovery, the findings filter (levels, nolint), the real clock | everything |
 | `cmd/gvlint/`, `cmd/gvbench/` | Thin mains, one per binary | `app` |
 | `internal/scan/` | A Go scanner that writes a flat token stream into reused buffers; proven against `go/scanner` by the `parity` tag and a fuzz test. Not wired into `gvlint` yet | standard library |
 | `internal/paritytest/` | Differential test against `vlint`, behind the `parity` build tag | everything |

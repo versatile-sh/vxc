@@ -64,7 +64,7 @@ func Find(start, stop string) (string, bool) {
 
 // Load reads and validates the file at path.
 func Load(path string) (*Config, error) {
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(filepath.Clean(path))
 	if err != nil {
 		return nil, err
 	}
@@ -178,8 +178,11 @@ func line(n *yaml.Node, path ...any) int {
 
 // Rel returns file as a slash path relative to the folder that holds the config, the form the globs match.
 func (c *Config) Rel(file string) string {
+	if c == nil {
+		return filepath.ToSlash(file)
+	}
 	abs, err := filepath.Abs(file)
-	if err != nil || c == nil {
+	if err != nil {
 		return filepath.ToSlash(file)
 	}
 	rel, err := filepath.Rel(c.Dir, abs)

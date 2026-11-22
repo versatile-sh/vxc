@@ -7,5 +7,6 @@ The documents of go-versatile:
 | [benchmarks/results.md](benchmarks/results.md) | See every measured result with its corpus, versions and caveats |
 | [benchmarks/index.html](benchmarks/index.html) | Sort and filter every result in a browser, with the chart and the parity table |
 | [benchmarks/README.md](benchmarks/README.md) | Rebuild the report page and extend its data |
+| [configuration.md](configuration.md) | Configure gvlint: `.gvlint.yml`, `//nolint`, output formats and exit codes |
 | [rules/authoring.md](rules/authoring.md) | Write and test a rule |
 | [CONTRIBUTING.md](../CONTRIBUTING.md) | Set up the toolchain and pass the check |

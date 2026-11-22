@@ -1,4 +1,4 @@
-package report_test
+package render_test
 
 import (
 	"bytes"
@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/go-versatile/port"
-	"github.com/versatile-sh/go-versatile/report"
+	"github.com/versatile-sh/go-versatile/render"
 )
 
 var update = flag.Bool("update", false, "rewrite the golden files")
@@ -20,20 +20,20 @@ var sample = []port.Finding{
 	{Pos: token.Position{Filename: "c d/e,f:g.go", Line: 10, Column: 1}, Rule: "doc-comment", Message: "100% wrong\nsecond line", Severity: port.Warn},
 }
 
-func render(t *testing.T, format string, findings []port.Finding) []byte {
+func output(t *testing.T, format string, findings []port.Finding) []byte {
 	t.Helper()
 	var b bytes.Buffer
-	if err := report.Write(&b, format, findings); err != nil {
+	if err := render.Write(&b, format, findings); err != nil {
 		t.Fatal(err)
 	}
 	return b.Bytes()
 }
 
 func TestEveryFormatMatchesItsGolden(t *testing.T) {
-	for _, format := range report.Formats {
+	for _, format := range render.Formats {
 		t.Run(format, func(t *testing.T) {
 			golden := filepath.Join("testdata", format+".golden")
-			got := render(t, format, sample)
+			got := output(t, format, sample)
 			if *update {
 				if err := os.WriteFile(golden, got, 0o600); err != nil {
 					t.Fatal(err)
@@ -51,20 +51,20 @@ func TestEveryFormatMatchesItsGolden(t *testing.T) {
 }
 
 func TestNoFindingsIsAnEmptyDocument(t *testing.T) {
-	if got := render(t, "text", nil); len(got) != 0 {
+	if got := output(t, "text", nil); len(got) != 0 {
 		t.Errorf("text = %q", got)
 	}
-	if got := render(t, "github", nil); len(got) != 0 {
+	if got := output(t, "github", nil); len(got) != 0 {
 		t.Errorf("github = %q", got)
 	}
 	var arr []any
-	if err := json.Unmarshal(render(t, "json", nil), &arr); err != nil || arr == nil {
+	if err := json.Unmarshal(output(t, "json", nil), &arr); err != nil || arr == nil {
 		t.Errorf("json = %v %v, want []", arr, err)
 	}
 }
 
 func TestUnknownFormatIsAnError(t *testing.T) {
-	if err := report.Write(&bytes.Buffer{}, "xml", nil); err == nil {
+	if err := render.Write(&bytes.Buffer{}, "xml", nil); err == nil {
 		t.Fatal("want an error")
 	}
 }
@@ -102,7 +102,7 @@ func TestSarifHasTheRequiredFieldsOfTheSchema(t *testing.T) {
 			} `json:"results"`
 		} `json:"runs"`
 	}
-	if err := json.Unmarshal(render(t, "sarif", sample), &log); err != nil {
+	if err := json.Unmarshal(output(t, "sarif", sample), &log); err != nil {
 		t.Fatal(err)
 	}
 	if log.Version != "2.1.0" || log.Schema == "" || len(log.Runs) != 1 {

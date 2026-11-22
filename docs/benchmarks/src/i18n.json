@@ -346,7 +346,7 @@
      "syntax": "Só sintaxe",
      "typed": "Com tipos"
     },
-    "notShipped": "Sem regras com tipos, sem arquivo de configuração, sem diretivas nolint, sem cache, sem correção automática, só saída em texto.",
+    "notShipped": "Sem regras com tipos, sem cache e sem correção automática. A saída é texto, JSON, SARIF e anotações do GitHub.",
     "schedules": {
      "corpus": "kubernetes, 4 núcleos",
      "items": [
@@ -528,7 +528,7 @@
     "ships": [
      {
       "name": "gvlint",
-      "text": "Executa as regras de sintaxe sobre um módulo em paralelo e imprime os achados ordenados por arquivo, linha e coluna. Sai com 0 sem achados, 1 com achados e 2 quando um arquivo não pode ser carregado."
+      "text": "Executa as regras de sintaxe sobre um módulo em paralelo e imprime os achados ordenados por arquivo, linha e coluna. Sai com 0 sem achados de erro, 1 com achados de erro e 2 em uma falha: flag ou configuração inválida, ou arquivo que não pode ser carregado."
      },
      {
       "name": "gvbench probe",
@@ -545,6 +545,10 @@
      {
       "name": "Quatro estratégias de distribuição",
       "text": "pool, batch, shards e perfile. Todas dão saída idêntica e ordenada; diferem só no tempo."
+     },
+     {
+      "name": "Configuração, nolint e formatos de saída",
+      "text": "Um `.gvlint.yml` com níveis off, warn e error por regra, opções por regra, overrides ordenados por glob e arquivos excluídos, validado com número de linha; `//nolint` com a semântica do golangci-lint; `-format text|json|sarif|github`."
      }
     ],
     "phases": {
@@ -678,6 +682,10 @@
      {
       "title": "gvbench compare e gvbench mutate",
       "text": "gvbench compare e gvbench mutate: execuções A/B intercaladas com intervalo de confiança de 95% por bootstrap da razão e p-valor de Mann–Whitney; mutação semeada com intervalos de Wilson para o recall e teste de McNemar para a detecção pareada. No cobra, cinco regras contra as mesmas cinco regras do vlint, com achados idênticos: 19,4 vezes mais rápido em tempo de parede, IC de 95% [14,1; 26,5], p < 0,001; 19,2 vezes menos CPU; 4,3 vezes menos memória. Mutação, 50 violações injetadas por regra (doc-comment, clock-seam): recall de 100% para as duas ferramentas, Wilson [92,9%; 100%], McNemar b = c = 0."
+     },
+     {
+      "title": "Arquivo de configuração, nolint e formatos de saída",
+      "text": "Um `.gvlint.yml` com níveis por regra, opções tipadas por regra, overrides ordenados e exclusões, validado com rigor e número de linha; `//nolint` com a semântica de posicionamento do golangci-lint e uma checagem `nolint-unused` opcional; e saída em texto, JSON, SARIF 2.1.0 e anotações do GitHub, com saída 1 só para achados de severidade erro. Sem configuração, os padrões reproduzem byte a byte os achados da versão anterior no prometheus (15.676 achados) e, no kubernetes, todos exceto os 7 que um //nolint:forbidigo na declaração envolvente agora silencia (66.309 para 66.302); os testes de paridade rodam as regras sem o filtro e não mudaram."
      }
     ],
     "decisions": [
@@ -699,7 +707,23 @@
      },
      {
       "title": "Regras como registro validado",
-      "text": "Padrão: registro mais seleção. `app.Rules()` é a lista única, e `-rules` escolhe nela pelo nome e rejeita ids desconhecidos. Onde: `app/app.go`."
+      "text": "Padrão: registro mais seleção. `config.Build` é a lista única (`app.Rules()` a devolve com as opções padrão), e `-rules` escolhe nela pelo nome e rejeita ids desconhecidos. Onde: `config/build.go`, `app/policy.go`."
+     },
+     {
+      "title": "Opções da regra por um passo Configure imutável",
+      "text": "Padrão: estratégia com opções. Cada regra configurável tem um `Options` tipado cujo valor zero é o padrão compartilhado e um `Configure(Options)` que devolve uma cópia, de modo que a regra segue pura e segura para concorrência e os padrões são dados, não globais. Onde: `core/forbidcall`, `core/denyimport`, `core/clockseam`, `core/envroot`, `core/layout`."
+     },
+     {
+      "title": "Política como filtro depois das regras",
+      "text": "Padrão: decorar o resultado, não a regra. `service.Filter` recebe os achados de cada arquivo uma vez, e o `app` aplica níveis, overrides e `//nolint` ali, então nenhuma regra conhece severidade ou diretivas e uma execução sem configuração e sem o texto `nolint` não paga nada. Onde: `service/lint.go`, `app/policy.go`."
+     },
+     {
+      "title": "Diretivas como intervalos de linhas",
+      "text": "Padrão: resolver a diretiva em intervalos de linhas uma vez por arquivo. `nolint.Parse` transforma cada comentário no intervalo que ele cobre (sua linha, o nó abaixo, a primeira linha de uma declaração ou o arquivo), então a supressão é um teste de intervalo e as diretivas sem uso saem da mesma contabilidade. Onde: `nolint/nolint.go`."
+     },
+     {
+      "title": "Configuração estrita com número de linha",
+      "text": "Padrão: validar na fronteira e dizer onde. O arquivo é decodificado rejeitando campos desconhecidos, níveis e globs se validam a partir do nó YAML, e todo problema vira `path:line: mensagem`, ordenado. Onde: `config/`."
      }
     ],
     "roadmap": [
@@ -720,8 +744,8 @@
      },
      {
       "title": "Configuração, nolint e SARIF",
-      "status": "Planejado",
-      "text": "Um arquivo de configuração, diretivas nolint e saída SARIF: as partes que decidem se uma equipe consegue adotar a ferramenta."
+      "status": "Entregue",
+      "text": "Um arquivo de configuração, diretivas nolint e saída SARIF, além de JSON e anotações do GitHub. Veja `docs/configuration.md`."
      },
      {
       "title": "Portar linters de sintaxe do golangci",
@@ -787,15 +811,15 @@
        "Arquivo de configuração",
        null,
        "Flags; `vlint golangci` gera e verifica a configuração do golangci-lint",
-       "Não, só flags",
-       "Arquivo de configuração"
+       "`.gvlint.yml`, validado com número de linha, com JSON Schema",
+       "Entregue"
       ],
       [
        "Diretivas `nolint`",
        "Sim",
        "Não avaliado",
-       "Não",
-       "Sim"
+       "Sim, com a semântica do golangci-lint",
+       "Entregue"
       ],
       [
        "`new-from-rev`, só os problemas novos",
@@ -815,8 +839,8 @@
        "Formatos de saída",
        "Texto, JSON, checkstyle, JUnit, SARIF e outros",
        "Não avaliado",
-       "Texto",
-       "SARIF e JSON"
+       "Texto, JSON, SARIF 2.1.0 e anotações do GitHub",
+       "Entregue"
       ],
       [
        "Cache",

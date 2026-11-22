@@ -1,5 +1,5 @@
-// Package report renders findings as text, JSON, SARIF 2.1.0 or GitHub Actions annotations.
-package report
+// Package render renders findings as text, JSON, SARIF 2.1.0 or GitHub Actions annotations.
+package render
 
 import (
 	"encoding/json"

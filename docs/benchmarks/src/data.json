@@ -667,7 +667,7 @@
  "ships": [
   {
    "name": "gvlint",
-   "text": "Runs the syntax rules over a module in parallel and prints findings sorted by file, line and column. Exit 0 with no findings, 1 with findings, 2 when a file cannot be loaded."
+   "text": "Runs the syntax rules over a module in parallel and prints findings sorted by file, line and column. Exit 0 with no error findings, 1 with error findings, 2 on a failure: a bad flag or config, or a file that cannot be loaded."
   },
   {
    "name": "gvbench probe",
@@ -684,9 +684,13 @@
   {
    "name": "Four schedules",
    "text": "pool, batch, shards and perfile. All give identical, sorted output; they differ only in time."
+  },
+  {
+   "name": "Config, nolint and output formats",
+   "text": "A `.gvlint.yml` with rule levels off, warn and error, per-rule options, ordered overrides by glob and excluded files, validated with line numbers; `//nolint` with golangci-lint semantics; `-format text|json|sarif|github`."
   }
  ],
- "notShipped": "No typed rules, no configuration file, no nolint directives, no cache, no fixer, text output only.",
+ "notShipped": "No typed rules, no cache and no fixer. Output is text, JSON, SARIF and GitHub annotations.",
  "schedules": {
   "corpus": "kubernetes, 4 cores",
   "items": [
@@ -887,15 +891,15 @@
     "Config file",
     "`.golangci.yml`",
     "Flags; `vlint golangci` generates and checks the golangci-lint config",
-    "No, flags only",
-    "Config file"
+    "`.gvlint.yml`, validated with line numbers, with a JSON Schema",
+    "Shipped"
    ],
    [
     "`nolint` directives",
     "Yes",
     "Not assessed",
-    "No",
-    "Yes"
+    "Yes, with golangci-lint semantics",
+    "Shipped"
    ],
    [
     "`new-from-rev`, only new issues",
@@ -915,8 +919,8 @@
     "Output formats",
     "Text, JSON, checkstyle, JUnit, SARIF and others",
     "Not assessed",
-    "Text",
-    "SARIF and JSON"
+    "Text, JSON, SARIF 2.1.0 and GitHub annotations",
+    "Shipped"
    ],
    [
     "Cache",
@@ -1015,6 +1019,11 @@
    "date": "2026-11-22",
    "title": "gvbench compare and mutate",
    "text": "gvbench compare and gvbench mutate: interleaved A/B runs with a 95% bootstrap interval of the ratio and the Mann–Whitney p-value; seeded mutation with Wilson intervals for recall and McNemar's test for paired detection. On cobra, five rules vs vlint's same five rules with identical findings: 19.4x faster wall time, 95% CI [14.1, 26.5], p < 0.001; 19.2x less CPU; 4.3x less memory. Mutation, 50 injected violations per rule (doc-comment, clock-seam): recall 100% for both tools, Wilson [92.9%, 100%], McNemar b = c = 0."
+  },
+  {
+   "date": "2026-11-22",
+   "title": "Config file, nolint and output formats",
+   "text": "A `.gvlint.yml` with rule levels, typed per-rule options, ordered overrides and excludes, validated strictly with line numbers; `//nolint` with golangci-lint placement semantics and an opt-in `nolint-unused` check; and text, JSON, SARIF 2.1.0 and GitHub annotation output, with exit 1 only on error-severity findings. With no config the defaults reproduce the findings of the previous build byte for byte on prometheus (15,676 findings) and, on kubernetes, every finding except the 7 that a //nolint:forbidigo on the enclosing declaration now silences (66,309 to 66,302); the parity tests run the rules without the filter and are unchanged."
   }
  ],
  "decisions": [
@@ -1036,7 +1045,23 @@
   },
   {
    "title": "Rules as a validated registry",
-   "text": "Pattern: registry plus selection. `app.Rules()` is the single list, and `-rules` picks from it by name and rejects unknown ids. Where: `app/app.go`."
+   "text": "Pattern: registry plus selection. `config.Build` is the single list (`app.Rules()` returns it with the default options), and `-rules` picks from it by name and rejects unknown ids. Where: `config/build.go`, `app/policy.go`."
+  },
+  {
+   "title": "Rule options through an immutable Configure step",
+   "text": "Pattern: strategy with options. Each configurable rule has a typed `Options` whose zero value is the shared default and a `Configure(Options)` that returns a copy, so a rule stays pure and concurrency-safe and the defaults are data, not globals. Where: `core/forbidcall`, `core/denyimport`, `core/clockseam`, `core/envroot`, `core/layout`."
+  },
+  {
+   "title": "Policy as a filter after the rules",
+   "text": "Pattern: decorate the result, not the rule. `service.Filter` receives each file's findings once, and `app` applies levels, overrides and `//nolint` there, so no rule knows about severity or directives and a run with no config and no `nolint` text pays nothing. Where: `service/lint.go`, `app/policy.go`."
+  },
+  {
+   "title": "Directives as line ranges",
+   "text": "Pattern: resolve a directive to line spans once per file. `nolint.Parse` turns each comment into the range it covers (its line, the node below, a declaration's first line or the file), so suppression is a range test and unused directives fall out of the same bookkeeping. Where: `nolint/nolint.go`."
+  },
+  {
+   "title": "Strict config with line numbers",
+   "text": "Pattern: validate at the boundary and report where. The file is decoded with unknown fields rejected, levels and globs validate themselves from their YAML node, and every problem becomes `path:line: message`, sorted. Where: `config/`."
   }
  ],
  "roadmap": [
@@ -1057,8 +1082,8 @@
   },
   {
    "title": "Config, nolint and SARIF",
-   "status": "Planned",
-   "text": "A configuration file, nolint directives and SARIF output: the parts that decide whether a team can adopt it."
+   "status": "Shipped",
+   "text": "A configuration file, nolint directives and SARIF output, with JSON and GitHub annotation formats too. See `docs/configuration.md`."
   },
   {
    "title": "Port golangci syntax linters",

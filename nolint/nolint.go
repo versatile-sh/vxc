@@ -36,9 +36,7 @@ type Index struct {
 	spans   []span
 }
 
-// Parse reads every //nolint directive of f. A directive covers its own line; one that starts a line covers the
-// declaration, statement or field that starts on the line after its comment group; one that ends a declaration's first
-// line covers that whole declaration; one before the package clause covers the file.
+// Parse reads every //nolint directive of f; each covers a range of lines, see the package tests for the placement cases.
 func Parse(fset *token.FileSet, f *ast.File) *Index {
 	x := &Index{}
 	var found []*ast.Comment

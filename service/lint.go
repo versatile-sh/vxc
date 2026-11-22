@@ -33,13 +33,19 @@ const (
 // Loader reads one file, returning false when it is excluded from the build.
 type Loader func(path string) ([]byte, bool, error)
 
+// Filter rewrites the findings of one file after every rule ran: it may drop findings, change their severity or add some.
+// It runs on the worker's goroutine, so it must be safe for concurrent use.
+type Filter func(f port.File, fset *token.FileSet, found []port.Finding) []port.Finding
+
 // Options selects the rules, the loader, the worker count and the schedule of one run; Module maps a file to its import path.
+// Filter, when set, post-processes each file's findings.
 type Options struct {
 	Rules    []port.SyntaxRule
 	Load     Loader
 	Workers  int
 	Schedule Schedule
 	Module   Module
+	Filter   Filter
 }
 
 // Module is the absolute root directory and the module path read from its go.mod; the zero value leaves PkgPath empty.
@@ -264,6 +270,9 @@ func (r *run) file(fset *token.FileSet, path string) {
 				local = append(local, port.Finding{Pos: fset.Position(pos), Rule: name, Message: fmt.Sprintf(format, args...), Package: f.Name.Name})
 			})
 		}
+	}
+	if r.opts.Filter != nil {
+		local = r.opts.Filter(in, fset, local)
 	}
 	if len(local) == 0 {
 		return

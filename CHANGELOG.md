@@ -6,6 +6,9 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Changed
 
+- `gvlint` exits 1 only when a finding has `error` severity; a finding at `warn` level is printed with `warning:` after the position and the summary line gains `warnings=N`. With no config file every finding is an error, so nothing changes for existing runs.
+- The rule list lives in `config.Build`, which `app.Rules()` calls; the rules that are configurable (`clock-seam`, `env-root`, `layout`, `forbid-call`, `deny-import`) take typed `Options` through an immutable `Configure` step, and their defaults are the settings that were hard-coded before. The zero `Rule{}` of each is unchanged.
+
 - Rule IDs are kebab-case (`doc-comment`, `adr-ref`, `clock-seam`, `env-root`); the `vlint` flags are unchanged.
 - The repository is go-versatile, the linter binary is gvlint, and the benchmark and probe tool is gvbench. The module path is `github.com/versatile-sh/go-versatile`.
 
@@ -20,6 +23,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - Round 2: build constraints are decided from the file name and the leading `//go:build` lines instead of `go/build`, with a differential test against `build.Default.MatchFile`; kubernetes 0.56 s to 0.53 s, prometheus 0.087 s to 0.085 s. Findings are identical.
 
 ### Added
+
+- A `.gvlint.yml`, found from the linted folder up to the module root (`-config path`, `-no-config`): rule levels `off`, `warn` and `error`, per-rule options, ordered `overrides` by glob and `exclude`, validated strictly with line numbers. `-rules` beats the file. See `docs/configuration.md` and the editor schema `docs/gvlint.schema.json`. The module gains the dependency `go.yaml.in/yaml/v3`.
+- `//nolint` directives with the semantics of golangci-lint: bare, `//nolint:a,b` and `all`, the same line, a declaration, a statement or a field below, a declaration's first line, and the whole file before the package clause. The linter names `gochecknoinits`, `forbidigo` and `depguard` map to `no-init`, `forbid-call` and `deny-import`. The `nolint-unused` option, off by default, reports directives that silence nothing.
+- `-format text|json|sarif|github`: a JSON array of `{file, line, col, rule, severity, message}`, SARIF 2.1.0, and GitHub Actions annotations.
 
 - `internal/scan`, a Go scanner with a struct-of-arrays token stream in reused buffers and no per-token allocation, token-for-token and error-for-error identical to `go/scanner` on about 21,000 files of five corpora (`parity` tag) and under fuzzing. `gvbench probe scan` compares it with `go/scanner`; `probe parse` and `probe scan` report the garbage collector's CPU share. It is not used by `gvlint` yet.
 - Four rules ported from go-lint v0.3.1 as per-file syntax rules: `adr-ref` (design-record references in comments and strings; the `.proto` scan is not ported), `clock-seam` (wall-clock reads outside the composition root), `env-root` (environment reads outside the composition root), `layout` (folder names and the direction of imports between layers).
