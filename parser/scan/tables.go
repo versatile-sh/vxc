@@ -9,6 +9,13 @@ const (
 )
 
 const (
+	shapeOther = iota
+	shapeOpen
+	shapeClose
+	shapeComment
+)
+
+const (
 	strPlain = iota
 	strQuote
 	strBackslash
@@ -53,8 +60,19 @@ var (
 		}
 		return strPlain
 	})
-	simple   = byteTable(func(c byte) bool { return c != 0 && strings.IndexByte("abfnrtv\\", c) >= 0 })
-	numSlow  = byteTable(func(c byte) bool { return strings.IndexByte(".eEpPiI_xXoObB", c) >= 0 })
+	simple  = byteTable(func(c byte) bool { return c != 0 && strings.IndexByte("abfnrtv\\", c) >= 0 })
+	numSlow = byteTable(func(c byte) bool { return strings.IndexByte(".eEpPiI_xXoObB", c) >= 0 })
+	shape   = byteTable(func(c byte) uint8 {
+		switch Kind(c) {
+		case Lparen, Lbrack, Lbrace:
+			return shapeOpen
+		case Rparen, Rbrack, Rbrace:
+			return shapeClose
+		case Comment:
+			return shapeComment
+		}
+		return shapeOther
+	})
 	semiKind = byteTable(func(c byte) bool {
 		switch Kind(c) {
 		case Ident, Break, Continue, Fallthrough, Return, Int, Float, Imag, Char, String, Rparen, Rbrack, Rbrace, Inc, Dec:

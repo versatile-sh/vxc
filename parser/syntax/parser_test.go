@@ -52,7 +52,7 @@ func TestParentsAndWalkCoverEveryNode(t *testing.T) {
 	seen := 0
 	f.Walk(1, func(id ast.NodeID) bool {
 		seen++
-		if id != 1 && f.Parent[id] == 0 {
+		if id != 1 && f.Parent(id) == 0 {
 			t.Errorf("node %d (%s) has no parent", id, f.Kind[id])
 		}
 		return true

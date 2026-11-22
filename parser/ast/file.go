@@ -22,7 +22,7 @@ const NoTok = ^uint32(0)
 // Group is a comment group: the indexes in File.Comments of its first comment and one past its last.
 type Group struct{ Start, End uint32 }
 
-// File is the node store of one file: node i is Kind[i], main token Tok[i], schema-defined words A[i] and B[i], Parent[i].
+// File is the node store of one file: node i is Kind[i], main token Tok[i], schema-defined words A[i] and B[i]; Parent(i) is computed on first use.
 // Node 0 means none and node 1 is the Root; a File stays valid until its parser parses the next file.
 type File struct {
 	Src []byte
@@ -33,12 +33,11 @@ type File struct {
 	Match   []uint32
 	Lines   []uint32
 
-	Kind   []Kind
-	Tok    []uint32
-	A      []uint32
-	B      []uint32
-	Parent []NodeID
-	Extra  []uint32
+	Kind  []Kind
+	Tok   []uint32
+	A     []uint32
+	B     []uint32
+	Extra []uint32
 
 	NameOff  []uint32
 	NameLen  []uint32
@@ -55,6 +54,8 @@ type File struct {
 	// Seen has bit k set once a node of Kind k was added; a node later set to KindNone keeps its bit, so Seen only over-approximates.
 	Seen      [4]uint64
 	nameTable []uint32
+	parent    []NodeID
+	parents   int
 }
 
 // Reset empties the store, keeping its buffers, and makes src the file it describes.
@@ -64,7 +65,7 @@ func (f *File) Reset(src []byte) {
 	f.Tok = append(f.Tok[:0], NoTok)
 	f.A = append(f.A[:0], 0)
 	f.B = append(f.B[:0], 0)
-	f.Parent = append(f.Parent[:0], 0)
+	f.parents = 0
 	f.Extra = append(f.Extra[:0], 0)
 	f.NameOff, f.NameLen, f.NameHash = append(f.NameOff[:0], 0), append(f.NameLen[:0], 0), append(f.NameHash[:0], 0)
 	f.Comments, f.Groups, f.Imports = f.Comments[:0], f.Groups[:0], f.Imports[:0]
@@ -84,7 +85,6 @@ func (f *File) add(k Kind, tok, a, b uint32) NodeID {
 	f.Tok = append(f.Tok, tok)
 	f.A = append(f.A, a)
 	f.B = append(f.B, b)
-	f.Parent = append(f.Parent, 0)
 	return id
 }
 
@@ -186,11 +186,21 @@ func (f *File) grow() {
 	}
 }
 
-// SetParents fills Parent from the children of every node.
-func (f *File) SetParents() {
-	for id := NodeID(1); id < NodeID(len(f.Kind)); id++ {
-		f.Children(id, func(c NodeID) { f.Parent[c] = id })
+// Parent returns the parent of node id, 0 for the root; the table is built on first use after the store changes size.
+func (f *File) Parent(id NodeID) NodeID {
+	if f.parents != len(f.Kind) {
+		f.setParents()
 	}
+	return f.parent[id]
+}
+
+func (f *File) setParents() {
+	n := len(f.Kind)
+	f.parent = append(f.parent[:0], make([]NodeID, n)...)
+	for id := NodeID(1); id < NodeID(n); id++ {
+		f.Children(id, func(c NodeID) { f.parent[c] = id })
+	}
+	f.parents = n
 }
 
 // Each calls fn with every node of kind k, in construction order.

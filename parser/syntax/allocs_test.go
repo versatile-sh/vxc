@@ -7,7 +7,7 @@ import (
 	"github.com/versatile-sh/vxc/parser/syntax"
 )
 
-const guardPR = "versatile-sh/vxc#237"
+const ballastPR = "versatile-sh/vxc#273"
 
 func TestAllocationCeilings(t *testing.T) {
 	lazy := &syntax.Parser{}
@@ -20,12 +20,12 @@ func TestAllocationCeilings(t *testing.T) {
 		}
 	}
 	memguard.Check(t, []memguard.Row{
-		{Name: "Parse, lazy bodies, warm parser", Op: parse(lazy), Allocs: 1, Bytes: 120, PR: guardPR},
-		{Name: "Parse, every body, warm parser", Op: parse(all), Allocs: 8, Bytes: 296, PR: guardPR},
+		{Name: "Parse, lazy bodies, warm parser", Op: parse(lazy), Allocs: 0, PR: ballastPR},
+		{Name: "Parse, every body, warm parser", Op: parse(all), Allocs: 7, Bytes: 168, PR: ballastPR},
 		{Name: "Parse, every body, parser kept", Keep: func() any {
 			p := &syntax.Parser{Bodies: syntax.All}
 			parse(p)()
 			return p
-		}, Live: 164 << 10, PR: guardPR},
+		}, Live: 138 << 10, PR: ballastPR},
 	})
 }

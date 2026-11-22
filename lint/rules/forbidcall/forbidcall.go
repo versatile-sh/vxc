@@ -165,7 +165,7 @@ func (v *visitor) Visit(id vx.NodeID) {
 			match(v.s.patterns, v.report, pos, string(x)+"."+string(name), pkg+"."+string(name))
 		}
 	case vx.KindIdent:
-		if len(v.dots) > 0 && v.info.IsUnresolved(id) && st.Kind[st.Parent[id]] != vx.KindSelectorExpr && reached(t, id) {
+		if len(v.dots) > 0 && v.info.IsUnresolved(id) && st.Kind[st.Parent(id)] != vx.KindSelectorExpr && reached(t, id) {
 			name, pos := t.Ident(id)
 			for _, pkg := range v.dots {
 				match(v.s.patterns, v.report, pos, string(name), pkg+"."+string(name))
@@ -203,7 +203,7 @@ func (v *visitor) bare(id []byte) bool {
 func reached(t shallow.Tree, id vx.NodeID) bool {
 	st := t.Store
 	for c := id; c > 1; {
-		p := st.Parent[c]
+		p := st.Parent(c)
 		switch st.Kind[p] {
 		case vx.KindFuncDecl:
 			fn := st.FuncDecl(p)

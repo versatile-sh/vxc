@@ -3,11 +3,11 @@
 package syntax
 
 import (
+	"bytes"
 	"fmt"
 	"go/build/constraint"
 	"go/token"
 	"sort"
-	"strings"
 
 	"github.com/versatile-sh/vxc/parser/ast"
 	"github.com/versatile-sh/vxc/parser/goast"
@@ -64,7 +64,6 @@ type Parser struct {
 	rc       recognizer
 	f        ast.File
 	runs     []run
-	opens    []uint32
 	stack    []ast.NodeID
 	params   []param
 	kinds    []scan.Kind
@@ -78,6 +77,7 @@ type Parser struct {
 	i        uint32
 	tok      scan.Kind
 	lead     uint32
+	lineCur  int
 	line     uint32
 	run      int
 	exprLev  int
@@ -104,7 +104,6 @@ func (p *Parser) Parse(src []byte) (*ast.File, error) {
 	p.lazy = p.Bodies == Lazy && p.balanced
 	p.f.ResetNames(len(p.kinds))
 	p.parse(p.parseFile)
-	p.f.SetParents()
 	if len(p.errs) == 0 {
 		return &p.f, nil
 	}
@@ -121,10 +120,9 @@ func (p *Parser) ParseBody(id ast.NodeID) error {
 	return p.ParseBodies([]ast.NodeID{id})
 }
 
-// ParseBodies parses the lazy function bodies ids in order, as ParseBody does, setting the parents once; it stops at the
+// ParseBodies parses the lazy function bodies ids in order, as ParseBody does; it stops at the
 // first body with errors and returns them.
 func (p *Parser) ParseBodies(ids []ast.NodeID) error {
-	defer p.f.SetParents()
 	for _, id := range ids {
 		if errs := p.parseLazyBody(id); len(errs) > 0 {
 			return append(ParseErrors(nil), errs...)
@@ -183,18 +181,16 @@ func (p *Parser) abort() {
 
 func (p *Parser) lines() { p.f.Lines = scan.Lines(p.f.Lines, p.f.Src) }
 
-func (p *Parser) lineFor(off uint32) int {
-	l := p.f.Lines
-	lo, hi := 0, len(l)
-	for lo < hi {
-		mid := int(uint(lo+hi) >> 1)
-		if l[mid] > off {
-			hi = mid
-		} else {
-			lo = mid + 1
-		}
+func (p *Parser) lineAt(off uint32) int {
+	l, c := p.f.Lines, p.lineCur
+	for c+1 < len(l) && l[c+1] <= off {
+		c++
 	}
-	return lo
+	for l[c] > off {
+		c--
+	}
+	p.lineCur = c
+	return c + 1
 }
 
 func (p *Parser) prepare() {
@@ -204,44 +200,25 @@ func (p *Parser) prepare() {
 		f.Match = make([]uint32, n)
 	}
 	f.Match = f.Match[:n]
-	match := f.Match
-	p.opens, p.runs, p.balanced = p.opens[:0], p.runs[:0], true
-	comments := f.Comments[:0]
-	runStart := -1
-	for i, k := range p.kinds {
-		switch k {
-		case scan.Comment:
-			comments = append(comments, uint32(i))
-			if runStart < 0 {
-				runStart = i
-			}
-			continue
-		case scan.Lparen, scan.Lbrack, scan.Lbrace:
-			p.opens = append(p.opens, uint32(i))
-		case scan.Rparen, scan.Rbrack, scan.Rbrace:
-			if len(p.opens) == 0 || p.kinds[p.opens[len(p.opens)-1]]+(scan.Rparen-scan.Lparen) != k {
-				p.balanced = false
-				break
-			}
-			o := p.opens[len(p.opens)-1]
-			p.opens = p.opens[:len(p.opens)-1]
-			match[o], match[i] = uint32(i), o
-		}
-		if runStart >= 0 {
-			p.runs = append(p.runs, run{next: uint32(i)})
-			runStart = -1
+	pairs, balanced := p.sc.Brackets()
+	for j := 0; j+1 < len(pairs); j += 2 {
+		f.Match[pairs[j]], f.Match[pairs[j+1]] = pairs[j+1], pairs[j]
+	}
+	p.balanced = balanced
+	f.Comments = p.sc.Comments()
+	p.runs = p.runs[:0]
+	for j, c := range f.Comments {
+		if j+1 == len(f.Comments) || f.Comments[j+1] != c+1 {
+			p.runs = append(p.runs, run{next: c + 1})
 		}
 	}
-	if len(p.opens) > 0 {
-		p.balanced = false
-	}
-	f.Comments = comments
 	p.groupComments()
 }
 
 func (p *Parser) groupComments() {
 	f := &p.f
 	ci := 0
+	p.lineCur = 0
 	for r := range p.runs {
 		next := p.runs[r].next
 		first := next
@@ -249,12 +226,12 @@ func (p *Parser) groupComments() {
 			first--
 		}
 		i := first
-		lineOfTok := func(t uint32) int { return p.lineFor(f.TokOff[t]) }
+		lineOfTok := func(t uint32) int { return p.lineAt(f.TokOff[t]) }
 		consume := func(n int) (uint32, int) {
 			start := ci
 			endline := lineOfTok(i)
 			for i < next && lineOfTok(i) <= endline+n {
-				endline = p.lineFor(f.TokEnd[i] - 1)
+				endline = p.lineAt(f.TokEnd[i] - 1)
 				i++
 				ci++
 			}
@@ -283,12 +260,14 @@ func (p *Parser) groupComments() {
 	}
 }
 
+var goBuild = []byte("//go:build")
+
 func (p *Parser) goVersion(from, to uint32) {
 	for t := from; t < to; t++ {
-		text := p.f.LitText(t)
-		if !strings.HasPrefix(text, "//go:build") {
+		if !bytes.HasPrefix(p.f.TokText(t), goBuild) {
 			continue
 		}
+		text := p.f.LitText(t)
 		if x, err := constraint.Parse(text); err == nil {
 			p.f.GoVersion = constraint.GoVersion(x)
 		}

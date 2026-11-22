@@ -82,7 +82,7 @@ func (v *visitor) Visit(id vx.NodeID) {
 }
 
 func declaring(s *vx.File, id vx.NodeID) bool {
-	switch p := s.Parent[id]; s.Kind[p] {
+	switch p := s.Parent(id); s.Kind[p] {
 	case vx.KindSelectorExpr:
 		return s.SelectorExpr(p).Sel() == id
 	case vx.KindKeyValueExpr:

@@ -23,16 +23,20 @@ type ParseEngine string
 const (
 	// ParseVxc is vxc_parser: scan, declarations, comments, lazy bodies, into the node store.
 	ParseVxc ParseEngine = "vxc"
+	// ParseVxcAll is vxc_parser with every function body parsed, the same work as go/parser.
+	ParseVxcAll ParseEngine = "vxc-all"
 	// ParseVxcGoAST is vxc_parser followed by the go/ast converter.
 	ParseVxcGoAST ParseEngine = "vxc-goast"
 	// ParseShallow is today's vxlint path: scan, cut the bodies out of the text, go/parser.
 	ParseShallow ParseEngine = "shallow"
+	// ParseNone reads the files and parses nothing: the floor a process-level count subtracts.
+	ParseNone ParseEngine = "none"
 	// ParseGoParser is go/parser on the whole file, bodies included.
 	ParseGoParser ParseEngine = "goparser"
 )
 
 // ParseEngines lists the engines in the order the comparison prints them.
-var ParseEngines = []ParseEngine{ParseVxc, ParseVxcGoAST, ParseShallow, ParseGoParser}
+var ParseEngines = []ParseEngine{ParseVxc, ParseVxcAll, ParseVxcGoAST, ParseShallow, ParseGoParser}
 
 // Parsed is the outcome of one parsing pass over every file.
 type Parsed struct {
@@ -100,6 +104,11 @@ func ParsePass(srcs [][]byte, engine ParseEngine, workers int) int64 {
 			var p syntax.Parser
 			return func(src []byte) bool { _, err := p.Parse(src); return err == nil }
 		}
+	case ParseVxcAll:
+		one = func() func([]byte) bool {
+			p := syntax.Parser{Bodies: syntax.All}
+			return func(src []byte) bool { _, err := p.Parse(src); return err == nil }
+		}
 	case ParseVxcGoAST:
 		one = func() func([]byte) bool {
 			var p syntax.Parser
@@ -119,6 +128,8 @@ func ParsePass(srcs [][]byte, engine ParseEngine, workers int) int64 {
 			none := func(*ast.File) port.Need { return port.Need{} }
 			return func(src []byte) bool { _, _, err := p.Parse(fset, "f.go", src, none); return err == nil }
 		}
+	case ParseNone:
+		one = func() func([]byte) bool { return func([]byte) bool { return true } }
 	case ParseGoParser:
 		one = func() func([]byte) bool {
 			fset := token.NewFileSet()

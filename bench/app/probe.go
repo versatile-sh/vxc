@@ -39,7 +39,7 @@ func probeCmd(ctx context.Context, args []string, out io.Writer) error {
 	gcPercent := fs.Int("gcpercent", 400, "GC target percent for the lint probe, the value vxlint sets")
 	cacheDir := fs.String("cache", "", "load: directory of the kit/load cache of package directories; empty for none")
 	tokenizer := fs.String("engine", string(probe.ScanCustom), "tokenizer for the scan probe: custom or std")
-	parseEngine := fs.String("parser", string(probe.ParseVxc), "parser for the parser probe: vxc, vxc-goast, shallow or goparser")
+	parseEngine := fs.String("parser", string(probe.ParseVxc), "parser for the parser probe: vxc, vxc-all, vxc-goast, shallow, goparser or none")
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
 	}

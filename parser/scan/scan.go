@@ -36,6 +36,10 @@ type Scanner struct {
 	end        []uint32
 	errs       []Error
 	dirs       []LineDirective
+	opens      []uint32
+	pairs      []uint32
+	comments   []uint32
+	balanced   bool
 	ch         rune
 	offset     int
 	rdOffset   int
@@ -49,12 +53,16 @@ func (s *Scanner) Scan(src []byte) error {
 	}
 	s.src = src
 	s.kind, s.off, s.end, s.errs, s.dirs = s.kind[:0], s.off[:0], s.end[:0], s.errs[:0], s.dirs[:0]
+	s.opens, s.pairs, s.comments, s.balanced = s.opens[:0], s.pairs[:0], s.comments[:0], true
 	s.rdOffset = 0
 	s.next()
 	if s.ch == bom {
 		s.next()
 	}
 	s.run()
+	if len(s.opens) > 0 {
+		s.balanced = false
+	}
 	s.lookaheadErrors()
 	return nil
 }
@@ -102,13 +110,39 @@ func (s *Scanner) Errors() []Error { return s.errs }
 // token.File.AddLineColumnInfo calls; the slice is valid until the next Scan.
 func (s *Scanner) LineDirectives() []LineDirective { return s.dirs }
 
+// Comments returns the indexes of the comment tokens in order; the slice is valid until the next Scan.
+func (s *Scanner) Comments() []uint32 { return s.comments }
+
+// Brackets returns each matched bracket pair as its open and close token indexes, and whether every bracket matched;
+// the slice is valid until the next Scan.
+func (s *Scanner) Brackets() (pairs []uint32, balanced bool) { return s.pairs, s.balanced }
+
 // Text returns the source bytes of token i without copying; comments and raw strings keep their carriage returns.
 func (s *Scanner) Text(i int) []byte { return s.src[s.off[i]:s.end[i]] }
 
 func (s *Scanner) emit(k Kind, off, end int) {
+	i := uint32(len(s.kind))
 	s.kind = append(s.kind, k)
 	s.off = append(s.off, uint32(off))
 	s.end = append(s.end, uint32(end))
+	switch shape[k] {
+	case shapeOpen:
+		s.opens = append(s.opens, i)
+	case shapeClose:
+		s.close(k, i)
+	case shapeComment:
+		s.comments = append(s.comments, i)
+	}
+}
+
+func (s *Scanner) close(k Kind, i uint32) {
+	n := len(s.opens)
+	if n == 0 || s.kind[s.opens[n-1]]+(Rparen-Lparen) != k {
+		s.balanced = false
+		return
+	}
+	s.pairs = append(s.pairs, s.opens[n-1], i)
+	s.opens = s.opens[:n-1]
 }
 
 func (s *Scanner) run() {

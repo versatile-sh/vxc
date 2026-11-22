@@ -199,7 +199,7 @@ func compareFile(t *testing.T, src []byte, path string, base int, pkg *types.Pac
 }
 
 func classify(f *vx.File, info *semantic.Info, id vx.NodeID, o types.Object, known bool, sym int32, resolved, unresolved, def bool, pkg *types.Package, base int) string {
-	parent := f.Parent[id]
+	parent := f.Parent(id)
 	isSel := f.Kind[parent] == vx.KindSelectorExpr && f.SelectorExpr(parent).Sel() == id
 	switch {
 	case resolved && o != nil:
