@@ -4,6 +4,8 @@ description: "A Go formatter that runs gofmt, gofumpt, goimports and gci in one 
 status: available
 ---
 
+<ToolBenchmarks tool="vxfmt" compact />
+
 vxfmt runs gofmt (with `-s` and `-r`), gofumpt, goimports and gci in one process. Its output is byte-identical to the four commands run one after the other in golangci-lint's order, at pinned versions: gofmt of Go 1.27.3, gofumpt v0.12.0, goimports of golang.org/x/tools v0.53.0 and gci v0.14.0.
 
 ## Features
