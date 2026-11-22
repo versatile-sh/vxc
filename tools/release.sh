@@ -61,7 +61,7 @@ prepare)
       LC_ALL=C sort -o "$m/go.sum" "$m/go.sum"
       [[ -s $m/go.sum ]] || rm "$m/go.sum"
     done
-    sums=$(cat $(for m in $mods; do echo "$m/go.sum"; done) 2>/dev/null | md5sum)
+    sums=$( (cat $(for m in $mods; do echo "$m/go.sum"; done) 2>/dev/null || true) | md5sum)
     [[ ${last:-} != "$sums" ]] || break
     last=$sums
   done
