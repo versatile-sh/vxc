@@ -1,9 +1,0 @@
-tool: vxc_parser
-peers: go/parser
-category: failure
-tags: parser invalid
-summary: invalid UTF-8 in a string is rejected by both
--- a.go --
-package m
-
-var s = "ÿ"

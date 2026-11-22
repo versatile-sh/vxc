@@ -1,9 +1,0 @@
-tool: vxc_parser
-peers: go/parser
-category: success
-tags: parser edge
-summary: imaginary literal forms
--- a.go --
-package m
-
-var X = []complex128{1i, 0x1p-2i, 1_0i}

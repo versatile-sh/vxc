@@ -3,19 +3,18 @@
 package scope
 
 import (
-	"bytes"
 	"go/ast"
 	"go/token"
+	"strconv"
 
 	"github.com/versatile-sh/vxc/kit/port"
-	"github.com/versatile-sh/vxc/lint/golang/shallow"
 )
 
-// Uses calls report for every selector or dot-imported identifier naming one of names of importPath, a local declaration
-// shadowing the import in its own scope; a file whose source src, when not nil, holds no name is not walked.
-func Uses(f *ast.File, src []byte, importPath string, names map[string]bool, report func(pos token.Pos, name string)) {
-	qualifiers, dot := imports(shallow.ASTImports(f), importPath)
-	if len(qualifiers) == 0 && !dot || src != nil && !mentions(src, names) {
+// Uses calls report for every selector or dot-imported identifier that names one of names in the package at importPath.
+// A local declaration shadows the import only inside its own scope, and declaring identifiers are never uses.
+func Uses(f *ast.File, importPath string, names map[string]bool, report func(pos token.Pos, name string)) {
+	qualifiers, dot := imports(f, importPath)
+	if len(qualifiers) == 0 && !dot {
 		return
 	}
 	declared := declaredScopes(f)
@@ -62,7 +61,7 @@ func Uses(f *ast.File, src []byte, importPath string, names map[string]bool, rep
 
 // Wants returns the uses of names that the imports of importPath allow in f, one per qualifier plus one bare for a dot import.
 func Wants(f *ast.File, importPath string, names map[string]bool) []port.Use {
-	qualifiers, dot := imports(shallow.ASTImports(f), importPath)
+	qualifiers, dot := imports(f, importPath)
 	match := func(name []byte) bool { return names[string(name)] }
 	var out []port.Use
 	for q := range qualifiers {
@@ -74,15 +73,6 @@ func Wants(f *ast.File, importPath string, names map[string]bool) []port.Use {
 	return out
 }
 
-func mentions(src []byte, names map[string]bool) bool {
-	for n := range names {
-		if bytes.Contains(src, []byte(n)) {
-			return true
-		}
-	}
-	return false
-}
-
 func skipIdents(skip map[*ast.Ident]bool, exprs ...ast.Expr) {
 	for _, e := range exprs {
 		if id, ok := e.(*ast.Ident); ok {
@@ -91,37 +81,23 @@ func skipIdents(skip map[*ast.Ident]bool, exprs ...ast.Expr) {
 	}
 }
 
-func imports(imps []shallow.Import, importPath string) (map[string]bool, bool) {
+func imports(f *ast.File, importPath string) (map[string]bool, bool) {
 	qualifiers := map[string]bool{}
 	dot := false
-	for _, spec := range imps {
-		if !spec.OK || spec.Path != importPath {
+	for _, spec := range f.Imports {
+		if p, err := strconv.Unquote(spec.Path.Value); err != nil || p != importPath {
 			continue
 		}
 		switch {
 		case spec.Name == nil:
 			qualifiers[defaultName(importPath)] = true
-		case string(spec.Name) == ".":
+		case spec.Name.Name == ".":
 			dot = true
-		case string(spec.Name) != "_":
-			qualifiers[string(spec.Name)] = true
+		case spec.Name.Name != "_":
+			qualifiers[spec.Name.Name] = true
 		}
 	}
 	return qualifiers, dot
-}
-
-// Possible reports whether the tokens of t may hold a use Uses would report; when false, Uses reports nothing.
-func Possible(t shallow.Tree, importPath string, names map[string]bool) bool {
-	qualifiers, dot := imports(t.Imports(), importPath)
-	if len(qualifiers) == 0 && !dot {
-		return false
-	}
-	named := func(name []byte) bool { return names[string(name)] }
-	var bare func([]byte) bool
-	if dot {
-		bare = named
-	}
-	return t.Selects(func(q []byte) bool { return qualifiers[string(q)] }, func(_, name []byte) bool { return named(name) }, bare)
 }
 
 func defaultName(importPath string) string {

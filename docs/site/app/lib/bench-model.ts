@@ -35,64 +35,7 @@ export type Peer = { tool: string; approach: string; numbers: string; license: s
 
 export type Market = { completeness: Feature[]; landscape: Peer[]; peers: FormatPeer[] };
 
-export type UseCaseRow = {
-  id: string;
-  useCase: string;
-  corpus: string;
-  scope: string;
-  mode: string;
-  tool: string;
-  incumbent: string;
-  status: string;
-  runs: number;
-  incumbentWallS: number | null;
-  vxcWallS: number | null;
-  incumbentCpuS?: number | null;
-  vxcCpuS?: number | null;
-  incumbentRssMB?: number | null;
-  vxcRssMB?: number | null;
-  wallRatio: number | null;
-  wallRatioCI95?: [number, number] | null;
-  pValue?: number | null;
-  pBelow?: boolean;
-  cpuRatio?: number | null;
-  findings?: number | null;
-};
-
-export type CaseRow = {
-  scenario: string;
-  corpus: string;
-  peer: string;
-  peerVersion?: string;
-  pending: boolean;
-  runs?: number;
-  findings?: number | null;
-  peer_s?: number;
-  vxlint_s?: number;
-  ratio?: number;
-  ratio_ci95?: [number, number] | null;
-  p?: number | null;
-  p_holm?: number | null;
-  peer_rss_mb?: number;
-  vxlint_rss_mb?: number;
-};
-
-export type Case = {
-  id: string;
-  name: string;
-  description: string;
-  rules: { vxlint: string[]; peer: string[] };
-  peers: { tool: string; version: string; config: string }[];
-  parity: string;
-  corpora: string[];
-  scenarios: string[];
-  maxRatio?: number | null;
-  rows: CaseRow[];
-};
-
 export type Bench = {
-  usecases: { session: string; scope: string; rows: UseCaseRow[] } | null;
-  cases: Case[];
   machine: string;
   versions: string;
   corpora: Corpus[];

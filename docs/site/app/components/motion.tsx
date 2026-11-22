@@ -12,14 +12,6 @@ function pointsToThisPageTop(event: MouseEvent): boolean {
   return url.hash === '' || url.hash === '#top';
 }
 
-/** Elements that scroll on their own: the wheel over them scrolls them, never the page. */
-export const OWN_SCROLL = '[data-lenis-prevent], #nd-sidebar, #nd-sidebar-mobile, #nd-toc, pre, .table-scroll, .tools-popover, .site-menu, [role="dialog"]';
-
-/** Whether Lenis must leave a wheel or touch event on node to the browser. */
-export function ownScroll(node: HTMLElement): boolean {
-  return typeof node.closest === 'function' && node.closest(OWN_SCROLL) !== null;
-}
-
 /** Eases wheel scrolling and anchor jumps and opens every page reached by a link at its top: versatile.sh's smooth-scroll.tsx at a0c3c7f on React Router. */
 export function SmoothScroll() {
   const { pathname } = useLocation();
@@ -29,7 +21,7 @@ export function SmoothScroll() {
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--site-header')) * 16 || 76;
-    const instance = new Lenis({ autoRaf: true, lerp: 0.09, anchors: { offset: -(header + 16) }, prevent: ownScroll });
+    const instance = new Lenis({ autoRaf: true, lerp: 0.09, anchors: { offset: -(header + 16) } });
     lenis.current = instance;
     return () => {
       instance.destroy();

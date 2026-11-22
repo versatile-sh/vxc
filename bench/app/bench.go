@@ -17,7 +17,6 @@ const benchUsage = `usage:
   vxbench run [-out dir] [-history file] [-session id] [-note text] suite.json
   vxbench compare [-runs N] [-warmup W] [-cpus 0-3] [-memory 8G] [-seed S] [-ok-exit 0,1] [-out raw.tsv] [-history file] [-session id] [-note text] [-corpus name] [-rules a,b] [-findings n] [-reset-a cmd] [-reset-b cmd] [-mode warm|cold] -a "baseline cmd" -b "cmd" [-dir corpus]
   vxbench mutate -corpus dir -rule id -n N -seed S -tools vxlint,vlint[,golangci=config.yml]
-  vxbench conform [-root .] [-scenarios bench/conformance/scenarios] [-tools vxlint,kit/load] [-tags t1,t2] [-exclude-tags t3] [-out dir] [-min 100] [-require-peers] [-vxlint bin] [-vxfmt bin] [-vxtest bin]
   vxbench probe phases|schedules|parse|scan|daemon|golist|load|typed|analyze [-pattern ./...] [-limit n] [-workers n] [-engine custom|std] [-test=false] [-dep-bodies] [-loader-fields] [-cache dir] [-analyzers errcheck,printf] [dir]`
 
 // Bench runs vxbench with the given arguments; out receives results, errOut receives diagnostics.
@@ -34,8 +33,6 @@ func Bench(args []string, out, errOut io.Writer) error {
 		return mutateCmd(args[1:], out, errOut)
 	case "probe":
 		return probeCmd(context.Background(), args[1:], out)
-	case "conform":
-		return conformCmd(context.Background(), args[1:], out, errOut)
 	}
 	return fmt.Errorf("unknown command %q\n%s", args[0], benchUsage)
 }

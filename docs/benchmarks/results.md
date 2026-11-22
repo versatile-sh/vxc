@@ -1,6 +1,6 @@
 # Benchmark results
 
-Measured on 2026-11-21 on an 8-core AMD Ryzen 7 5700X with 48 GB of RAM installed (the kernel reports a MemTotal of about 46 GiB because of reserved memory), Linux, following [methodology.md](methodology.md): four physical cores, `nice 19`, one warm-up and five runs, median (minimum). A desktop session was running on the machine.
+Measured on 2026-11-21 on an 8-core AMD Ryzen 7 5700X with 48 GB of RAM, Linux, following [methodology.md](methodology.md): four physical cores, `nice 19`, one warm-up and five runs, median (minimum). A desktop session was running on the machine.
 
 ## Go: the same rule, the same findings
 
@@ -135,96 +135,6 @@ Without the kit/load cache, against `go list -json` with every field and a warm 
 | kubernetes | 5.018 s (4.293), 10.12 s CPU, 493 MB | 0.407 s (0.335), 1.23 s CPU, 48 MB | 12.3x [9.3, 14.7] | 8.2x | 10.2x |
 
 kit/load reads each directory with `go/build` and spends most of an uncached run in file headers (open, read, `go/parser` on the import block). Comparing its own medians across the warm and the full-JSON tables (same session, different pairs): with the cache cobra 0.054 s against 0.137 s without, etcd 0.064 against 0.150, prometheus 0.267 against 0.454; hugo (0.185 against 0.163) and kubernetes (0.463 against 0.407) show no gain within this session's noise. kubernetes vendors its dependencies and `vendor/` is never cached, so only its GOROOT packages hit the cache. In process (`BenchmarkLoad` under the `parity` tag, `-count 10`, cores 4-7 and 12-15, `nice 19`, `GOMAXPROCS=4`, benchstat), the cache cuts allocated bytes per load by 90% on cobra, 75% on etcd, 85% on prometheus, 65% on hugo and 9% on kubernetes (p < 0.001 each). The times of that run spread from 4% to 808% around the median because other workloads held those cores, so they support no claim; the direct cached/uncached wall-time A/B is still to be run on idle cores.
-
-## Market use cases and savings
-
-The equal-work pair of the benchmarks (vxlint `no-init`, `forbid-call`, `deny-import` against golangci-lint 2.15.0 with only `gochecknoinits`, `forbidigo`, `depguard`) timed where a company pays for linting, by the scripts of `bench/usecases/` and the procedure of [methodology.md](methodology.md#market-use-cases). Lint stage only: checkout, module download, build and tests are outside every number. Session `usecases-2026-11-22`; the machine was shared with other sessions' builds and fuzzers (load average 39 to 58 on 16 threads), which slows both sides. A cell marked pending is queued on the measurement lock and not measured yet; vxfmt and vxtest do not ship yet, so their vxc side is empty.
-
-### Measured
-
-| Use case | Corpus, scope | golangci-lint | vxlint | Ratio |
-|---|---|---|---|---|
-| 1. Inner loop, 1-file edit (PR merge `112c4b98a8b`, `pkg/features`), caches warm, 1 finding in both | kubernetes `43cbb94ee` | 0.955 s (0.751), 1.75 s CPU, 111 MB | 0.031 s (0.024), 0.02 s CPU, 14 MB | 30.6x wall, 95% CI [28.1, 32.8], p < 0.001; 88.3x CPU |
-| 1. Inner loop, 10-file edit (PR merge `5ea8f9b0cf0`) | kubernetes | pending | pending | pending |
-| 2. PR CI, fresh runner, 8 merged commits | prometheus | pending | pending | pending |
-| 2. PR CI, caches restored from `main`, 8 merged commits | prometheus | pending | pending | pending |
-| 2. PR CI, fresh runner, 4 merged PRs | kubernetes | pending | pending | pending |
-| 2. PR CI, caches restored from `main`, 4 merged PRs | kubernetes | pending | pending | pending |
-| 3. Monorepo full run, warm build cache | kubernetes | pending | pending | pending |
-| 3. Monorepo full run, cold | kubernetes | pending | pending | pending |
-
-Inner loop: 20 interleaved runs per side after one discarded pair, every run preceded by a new edit of the PR's files, so golangci-lint's result cache misses for the edited package as it does on a developer machine; median (minimum).
-
-The same 1-file and 10-file edits through `gofmt -l`, `goimports -l` (x/tools v0.53.0) and `go test` of the edited packages are recorded as the incumbent cost for vxfmt and vxtest: pending.
-
-### Derived from the measured rows
-
-| Use case | golangci-lint | vxlint |
-|---|---|---|
-| 4. Nightly full run, kubernetes, cost per run and per year | pending (row 3 cold) | pending |
-| 5. Merge queue, PRs per hour one runner validates, lint stage | pending (row 2) | pending |
-
-### Projections
-
-Every figure here is a projection from a measured row, with the formulas and prices of [the economics model](methodology.md#the-economics-model) (GitHub `linux_4_core` 0.012 USD a minute, Azure `Standard_D4s_v5` 0.048 USD a vCPU-hour, 3.76 W a busy vCPU, read on 2026-11-22).
-
-| Per 1,000 PRs a month | golangci-lint | vxlint | Saved |
-|---|---|---|---|
-| Runner minutes | pending (row 2) | pending | pending |
-| GitHub cost, lint as a step | pending | pending | pending |
-| GitHub cost, lint as its own job (rounded up per job) | pending | pending | pending |
-| Cloud CPU cost | pending | pending | pending |
-| Energy | pending | pending | pending |
-
-| Per 100 engineers a month (10 PRs and 20 linted edits a day each, 21 workdays) | golangci-lint | vxlint | Saved |
-|---|---|---|---|
-| Developer wait on the 1-file inner-loop lint, 42,000 edits | 11.1 hours | 0.36 hours | 10.8 hours |
-| CI runner minutes, 1,000 PRs | pending (row 2) | pending | pending |
-
-The developer-wait row is arithmetic on the measured 1-file medians: 42,000 x 0.955 s = 11.1 hours against 42,000 x 0.031 s = 0.36 hours. It is time a developer waits for the hook, not money; no wage is assumed.
-
-## vxtest: selection on etcd and prometheus
-
-vxtest at the commit of this section, on full-history clones of etcd (`f872eb465`) and prometheus (`06170caae`), every workspace module (`go.work` use directories), Go 1.27.3, `GOPROXY=off`.
-
-### Safety
-
-`mise run replay` (selection only; the oracle is a full `go test -short -count=1 -json` run recorded at each commit, or a full `go test -run ^$` run after one injected fault):
-
-| Check | etcd | prometheus | Missed |
-|---|---|---|---|
-| `init` panic injected into one library file, every failing package selected | 6 faults, 2 to 59 failing packages | 4 faults, 1 to 10 failing packages | 0 |
-| A change to `server/main.go` selects `tests/v3/e2e`, whose tests run the built `bin/etcd` | selected (22 of 185 packages) | n/a | 0 |
-| Recorded commits: packages failing in the full run | 4 commits | 9 commits | 0 under the default policy |
-
-Each recorded full run had exactly one failing package, the same on every commit of its repository (`server/v3/embed`, `cmd/prometheus`): a failure of the environment, not of the change. It is reported apart, as a baseline failure, and it is the only package a docs-only commit misses when `--ignore` drops the docs. The commit replay therefore shows little; the injected faults are the proof.
-
-### How much it selects
-
-Over the last 200 first-parent commits (selected packages over all packages of the workspace, test-less packages included):
-
-| Corpus | Policy | Mean | Median | p90 | Commits that run every package |
-|---|---|---|---|---|---|
-| etcd | default | 0.216 | 0.005 | 1.000 | 22 |
-| etcd | `--outside all` | 0.699 | 1.000 | 1.000 | 129 |
-| prometheus | default | 0.135 | 0.098 | 0.279 | 5 |
-| prometheus | `--outside all` | 0.466 | 0.198 | 1.000 | 79 |
-
-Under `--outside all`, a file outside every package forced a full run on 89 etcd commits (`CHANGELOG/` 59, `.github/` 44, `scripts/` 35, `Documentation/` 8) and 65 prometheus commits (`docs/` 52, `.github/` 21, `.agents/` 9), and a `go.mod`, `go.sum` or `go.work` change on 40 and 14. The default now selects a package for an outside file only when one of its tests opens that file by a literal path, and a `go.mod` diff that only moves `require` versions selects the packages of those modules and their dependents; the full runs left are module changes that are not pure bumps (a `go` or `toolchain` line, `replace`, `go.work`) and Go files with no package. The injected faults above stay 0 missed under the default; the recorded commits' only misses are the baseline failures, on a docs-only commit (etcd `c13fd851a6a3`) and a jsonnet-only one (prometheus `1ef2a2952c2f`).
-
-Package counts over-promise. Weighted by each package's run time in the recorded full run, the selection is a larger share:
-
-| Commit | Packages selected | Share of the run time selected |
-|---|---|---|
-| etcd 7294df1ec72f | 33 of 100 | 18.1 of 96.8 s (0.19) |
-| etcd 8d2f46d8895e | 53 of 100 | 70.0 of 96.3 s (0.73) |
-| prometheus 9aee60fd0d7f | 9 of 92 | 327.7 of 449.9 s (0.73) |
-| prometheus b50814fd7d2d | 15 of 92 | 342.3 of 441.4 s (0.78) |
-| prometheus df0d3cc5bde0 | 16 of 92 | 394.3 of 435.5 s (0.91) |
-| prometheus 963274c60e35 | 27 of 92 | 395.2 of 430.6 s (0.92) |
-| prometheus e298fe608727, a601c670cc21 | 34 of 92 | 398.9 of 431.1 s, 430.5 of 462.8 s (0.93) |
-
-On prometheus the run time sits in a few packages (`tsdb`, `promql`, `scrape`, `cmd/prometheus`) that most changes reach, so selection saves little there; the lever on prometheus is inside those packages (per-test selection, sharding), not package selection. These times are the packages' own `Elapsed`; compile and link of the selected packages come on top.
 
 ## TypeScript linters, for reference
 
