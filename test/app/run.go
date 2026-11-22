@@ -196,15 +196,14 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 	if err != nil {
 		return outcome{output: []byte(err.Error() + "\n"), summary: "FAIL\t" + p.ImportPath + "\t[test2json]", failed: true}
 	}
-	argv := append(append([]string{conv, "-t", "-p", p.ImportPath, bin}, rf.test...), "-test.testlogfile="+logf)
-	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
-	var out bytes.Buffer
-	cmd.Dir, cmd.Stdout, cmd.Stderr = p.Dir, &out, &out
+	cmd := exec.CommandContext(ctx, bin, append(slices.Clone(rf.test), "-test.testlogfile="+logf)...)
+	cmd.Dir = p.Dir
 	if len(rf.env) > 0 {
 		cmd.Env = append(os.Environ(), rf.env...)
 	}
+	var out bytes.Buffer
 	start := time.Now()
-	runErr := cmd.Run()
+	runErr := converted(exec.CommandContext(ctx, conv, "-t", "-p", p.ImportPath), cmd, &out)
 	elapsed := time.Since(start).Seconds()
 	if cmd.ProcessState != nil {
 		book.Record(p.ImportPath, cost.Entry{Seconds: elapsed, RSSKiB: peakKiB(cmd.ProcessState)})
@@ -233,6 +232,27 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 		}
 	}
 	return outcome{output: output, summary: fmt.Sprintf("ok  \t%s\t%.3fs", p.ImportPath, elapsed), stored: stored}
+}
+
+func converted(conv, cmd *exec.Cmd, out *bytes.Buffer) error {
+	r, w, err := os.Pipe()
+	if err != nil {
+		return err
+	}
+	conv.Stdin, conv.Stdout, conv.Stderr = r, out, out
+	cmd.Stdout, cmd.Stderr = w, w
+	if err := conv.Start(); err != nil {
+		r.Close()
+		w.Close()
+		return err
+	}
+	r.Close()
+	runErr := cmd.Run()
+	w.Close()
+	if err := conv.Wait(); err != nil && runErr == nil {
+		return err
+	}
+	return runErr
 }
 
 func report(w io.Writer, pkg string, r outcome, rf goFlags) {
