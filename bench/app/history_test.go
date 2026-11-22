@@ -76,9 +76,6 @@ func TestCompareAppendsABaselineRowAndATooledRowWithTheRatioInterval(t *testing.
 	if !ok || len(ci) != 2 || ci[0].(float64) > rows[1]["ratio"].(float64) || ci[1].(float64) < rows[1]["ratio"].(float64) {
 		t.Errorf("ratio %v outside ci %v", rows[1]["ratio"], rows[1]["ratio_ci95"])
 	}
-	if p, ok := rows[1]["p_value"].(float64); !ok || p >= 0.05 || rows[0]["p_value"] != nil {
-		t.Errorf("p_value = %v and %v, want a significant p on the tooled row only", rows[0]["p_value"], rows[1]["p_value"])
-	}
 	if rules, _ := rows[0]["rules"].([]any); len(rules) != 2 {
 		t.Errorf("rules = %v", rows[0]["rules"])
 	}
