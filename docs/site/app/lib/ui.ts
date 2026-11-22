@@ -10,7 +10,7 @@ type Strings = {
   tools: Tool[];
   meta: { title: string; description: string };
   hero: { lines: [string, string]; lead: string; note: string; start: string; numbers: string; github: string; by: string; copy: string; copied: string; install: string; scroll: string; tabs: Record<'go' | 'mise' | 'script' | 'brew', string>; coming: string };
-  race: { lines: [string, string]; lead: string; report: string; method: string };
+  race: { lines: [string, string]; lead: string; report: string; method: string; gridLink: string };
   grid: { lines: [string, string]; lead: string };
   how: { lines: [string, string]; steps: { title: string; text: string }[]; output: string };
   faq: { lines: [string, string]; items: { q: string; a: string }[] };
@@ -60,6 +60,7 @@ const en: Strings = {
     lead: 'Every row is a measured run on a public Go project at a pinned commit, four physical cores, median of the runs. A speedup is claimed only where both tools reported the same findings; the other rows are context.',
     report: 'All vxlint benchmarks',
     method: 'How it is measured',
+    gridLink: 'Benchmark grid',
   },
   grid: {
     lines: ['One toolchain,', 'built one tool at a time.'],
@@ -174,6 +175,7 @@ const ptBr: Strings = {
     lines: ['Mesmo trabalho, mesmos achados.', 'Uma fração do tempo.'],
     lead: 'Cada linha é uma execução medida num projeto Go público num commit fixo, quatro núcleos físicos, mediana das execuções. Um ganho só é declarado onde as duas ferramentas deram os mesmos achados; as outras linhas são contexto.',
     report: 'Todos os benchmarks do vxlint',
+    gridLink: 'Grade de benchmarks',
     method: 'Como é medido',
   },
   grid: {

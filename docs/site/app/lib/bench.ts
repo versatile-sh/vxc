@@ -65,7 +65,7 @@ const overlay = <T extends object>(items: T[], pt: Record<string, string>[] | un
 
 const goOnly = <T,>(items: T[]): T[] => items.filter((x) => !/\b(oxc|oxlint|eslint|biome|prettier|oxfmt|ruff|black|dprint|typescript)\b/i.test(JSON.stringify(x)));
 
-const internal = /\b(vlint|gvlint golangci)\b/i;
+export const internal = /\b(vlint|gvlint golangci)\b/i;
 
 const publicText = (s: string) => s.replace(/go-lint \(vlint\),?\s*/g, '').replace(/,?\s*vlint\b[^,;.]*/g, '').replace(/\bgo-lint\b/g, 'the Versatile rule set');
 

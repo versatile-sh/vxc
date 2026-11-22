@@ -11,9 +11,12 @@ import { seo } from '@/lib/seo';
 import { ui } from '@/lib/ui';
 import { useMDXComponents } from '@/components/mdx';
 import { BenchContext } from '@/components/tool-benchmarks';
+import { GridContext } from '@/components/bench-grid';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildBench } from '@/lib/bench';
+import { loadGrid } from '@/lib/grid';
+import type { Grid } from '@/lib/grid-model';
 import type { Bench } from '@/lib/bench-model';
 import { use, useEffect, useMemo } from 'react';
 
@@ -43,7 +46,9 @@ function pageData(params: { '*'?: string; lang?: string }) {
 export function loader({ params }: Route.LoaderArgs) {
   const data = pageData(params);
   const text = readFileSync(join(process.cwd(), 'content/docs', data.path), 'utf8');
-  return { ...data, bench: (text.includes('<ToolBenchmarks') || text.includes('<UseCases')) ? buildBench(undefined, data.lang) : null };
+  const grid = text.includes('<BenchGrid');
+  const bench = grid || text.includes('<ToolBenchmarks') || text.includes('<UseCases') ? buildBench(undefined, data.lang) : null;
+  return { ...data, bench, grid: bench && grid ? loadGrid(bench) : null };
 }
 
 export async function clientLoader({ params, serverLoader }: Route.ClientLoaderArgs) {
@@ -68,7 +73,7 @@ function usePreloadPages(lang: string) {
   }, [lang]);
 }
 
-function Content({ path, status, lang, bench }: { path: string; status: Status | null; lang: 'en' | 'pt-br'; bench: Bench | null }) {
+function Content({ path, status, lang, bench, grid }: { path: string; status: Status | null; lang: 'en' | 'pt-br'; bench: Bench | null; grid: Grid | null }) {
   const page = docs.getPage(path);
   if (!page) throw new Error(`unknown page: ${path}`);
 
@@ -80,23 +85,25 @@ function Content({ path, status, lang, bench }: { path: string; status: Status |
       <DocsTitle>{page.title}</DocsTitle>
       <DocsDescription>{page.description}</DocsDescription>
       <BenchContext value={bench ? { bench, lang } : null}>
-        <DocsBody>
-          <Mdx components={useMDXComponents()} />
-        </DocsBody>
+        <GridContext value={bench && grid ? { grid, bench, lang } : null}>
+          <DocsBody>
+            <Mdx components={useMDXComponents()} />
+          </DocsBody>
+        </GridContext>
       </BenchContext>
     </DocsPage>
   );
 }
 
 export default function Page({ loaderData }: Route.ComponentProps) {
-  const { path, lang, status, url, bench } = loaderData;
+  const { path, lang, status, url, bench, grid } = loaderData;
   const pageTree = useMemo(() => docsTree(source.getPageTree(lang), prefix(lang), ui[lang].sidebar), [lang]);
   const base = baseOptions(lang);
   usePreloadPages(lang);
 
   return (
     <DocsLayout {...base} nav={{ ...base.nav, mode: 'top' }} slots={{ header: DocsHeader }} tabs={false} tree={pageTree}>
-      <Content path={path} status={status} lang={lang} bench={bench} />
+      <Content path={path} status={status} lang={lang} bench={bench} grid={grid} />
     </DocsLayout>
   );
 }

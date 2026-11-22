@@ -170,6 +170,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             <Link className="button secondary" to={`${p}/docs/guide/linter/benchmarks`}>
               {t.race.report}
             </Link>
+            <Link className="quiet" to={`${p}/docs/guide/benchmark-grid`}>
+              {t.race.gridLink}
+            </Link>
             <Link className="quiet" to={`${p}/docs/guide/benchmarks`}>
               {t.race.method}
             </Link>

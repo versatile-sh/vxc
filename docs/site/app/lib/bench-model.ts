@@ -77,6 +77,11 @@ export type UseCaseRow = {
   pBelow?: boolean;
   cpuRatio?: number | null;
   findings?: number | null;
+  parityDifferences?: number | null;
+  prs?: { parity?: boolean }[];
+  session?: string;
+  unbacked?: string;
+  invalid?: string;
 };
 
 export type CaseRow = {
@@ -95,6 +100,12 @@ export type CaseRow = {
   p_holm?: number | null;
   peer_rss_mb?: number;
   vxlint_rss_mb?: number;
+  peer_cpu_s?: number;
+  vxlint_cpu_s?: number;
+  session?: string;
+  coldDefinition?: string;
+  unbacked?: string;
+  invalid?: string;
   /** For a combined case, the position of the case this row comes from; null otherwise. */
   source?: number | null;
 };

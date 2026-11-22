@@ -1,0 +1,15 @@
+---
+title: "Grade de benchmarks"
+description: "Toda comparação medida do vxc com seus pares em uma tabela: latência, CPU, memória, quantas vezes e quantos por cento melhor, posição, prova de saída igual e o que poupa no CI, agrupada por tier."
+full: true
+---
+
+{/* i18n-meta:50c3eb9ef0b0 */}
+
+{/* i18n-section:3a9b804e7ccc */}
+
+Cada linha é uma ferramenta contra um par em um repositório, e uma linha só aparece depois que as duas ferramentas deram os mesmos achados. Cada bloco abre com o que o caso verifica e quem é o par. Passe o mouse ou foque o cabeçalho de uma coluna para ler o que ela mede; o botão de informação de uma linha mostra como aquela linha foi medida: execuções, caches, carga da máquina e commits. Uma linha marcada como prelim foi medida numa máquina carregada ou com poucas execuções, então leia a ordem, não os dígitos.
+
+O procedimento está em [Metodologia de benchmark](/docs/learn/benchmark-methodology), e todo número vem dos mesmos arquivos de [Todos os resultados de benchmark](/docs/guide/benchmarks).
+
+<BenchGrid />
