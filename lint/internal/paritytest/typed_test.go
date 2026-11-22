@@ -16,6 +16,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/typedhost"
 	"github.com/versatile-sh/vxc/lint/typed"
 )
 
@@ -178,7 +179,7 @@ func vxlintTyped(t *testing.T, dir, names string, extra ...string) []string {
 	t.Helper()
 	var out, errOut bytes.Buffer
 	args := append([]string{"-rules", "none", "-typed", names, "-no-config", "-uniq-by-line=false"}, append(extra, dir)...)
-	err := app.Lint(args, &out, &errOut)
+	err := app.Tool{Host: typedhost.Host{}}.Lint(args, &out, &errOut)
 	if err != nil && !errors.Is(err, app.ErrFindings) {
 		t.Fatalf("vxlint: %v\n%s", err, errOut.String())
 	}

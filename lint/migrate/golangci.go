@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/versatile-sh/vxc/lint/host"
+	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
 var v1Default = []string{"errcheck", "gosimple", "govet", "ineffassign", "staticcheck", "unused"}
@@ -159,14 +159,14 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	if sel.on("nolintlint") && !d.flag(d.obj(settings, "nolintlint"), "allow-unused") {
 		use("nolintlint", "nolint-unused", Partial, "reports a nolint directive that silences nothing, only for vxlint rules; require-explanation and require-specific are not checked")
 	}
-	for _, l := range host.Linters {
-		if sel.on(l.Name) {
+	for _, name := range typedapi.Hosted() {
+		if sel.on(name) {
 			st, note := Migrated, ""
-			if s := d.obj(settings, l.Name); len(s) > 0 {
-				st, note = p.hostSettings(l, s)
+			if s := d.obj(settings, name); len(s) > 0 {
+				st, note = p.hostSettings(name, s)
 			}
-			p.useTyped(source, l.Name, []string{l.Name}, st, note)
-			handled[l.Name] = true
+			p.useTyped(source, name, []string{name}, st, note)
+			handled[name] = true
 		}
 	}
 	for _, n := range sel.names() {
@@ -420,16 +420,16 @@ func staticcheckDoc(checks []string) bool {
 
 var docChecks = []string{"ST1000", "ST1020", "ST1021", "ST1022"}
 
-func (p *plan) hostSettings(l host.Linter, s map[string]any) (Status, string) {
-	if l.Configure == nil {
+func (p *plan) hostSettings(name string, s map[string]any) (Status, string) {
+	if !typedapi.TakesSettings(name) {
 		return Partial, "runs with golangci-lint's default settings; its settings are not read yet"
 	}
-	if _, err := l.Configure(s); err != nil {
+	if err := typedapi.CheckSettings(name, s); err != nil {
 		return Partial, "runs with golangci-lint's default settings: " + err.Error()
 	}
 	if p.typedOpts == nil {
 		p.typedOpts = map[string]map[string]any{}
 	}
-	p.typedOpts[l.Name] = s
+	p.typedOpts[name] = s
 	return Migrated, ""
 }

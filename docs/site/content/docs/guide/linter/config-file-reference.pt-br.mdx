@@ -6,7 +6,7 @@ source: "docs/vxlint.schema.json"
 
 {/* i18n-meta:a55a7f8edb79 */}
 
-{/* i18n-section:b71fd525d6c6 */}
+{/* i18n-section:bff44a33748e */}
 
 O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adicione esta linha no topo para ter completação e validação em editores que usam o YAML language server:
 
@@ -27,6 +27,8 @@ O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adici
 | `cache` | booleano | false executa sem o cache de resultados, como --no-cache faz; o padrão reaproveita os achados dos arquivos que não mudaram. |
 | `typed-options` | mapa | Configurações de analisadores tipados pelo nome, com as chaves do linters.settings do golangci-lint para aquele linter (errcheck, unused); uma chave que o analisador não aceita é um erro. |
 | `typed` | lista de strings | Analisadores tipados go/analysis a executar com as regras de sintaxe: nomes, os grupos govet, staticcheck e versatile, ou all. A flag -typed prevalece sobre ela. |
+| `typed-engine` | `auto` \| `inprocess` \| `subprocess` \| `daemon` \| `off` | Configurável: onde os analisadores tipados rodam. auto (o padrão) é inprocess quando o binário linka o motor tipado e subprocess quando não linka; inprocess os executa no processo do vxlint; subprocess em um processo separado do motor tipado por execução; daemon em um daemon em segundo plano que mantém o cache tipado na memória; off não os executa. A flag -typed-engine e VXLINT_TYPED_ENGINE prevalecem sobre ela. |
+| `typed-executable` | string | Configurável: o executável do motor tipado que subprocess e daemon iniciam, relativo à pasta deste arquivo. Padrão: o binário em execução quando ele linka o motor tipado, senão vxlint-typed ao lado dele, senão vxlint-typed no PATH. A flag -typed-executable e VXLINT_TYPED_EXECUTABLE prevalecem sobre ela. |
 | `exclude` | lista de strings | Globs de arquivos que não são analisados, ancorados na pasta da configuração. |
 | `exclude-regexp` | lista de strings | Expressões regulares casadas em qualquer ponto do caminho com barras de um arquivo, relativo à pasta da configuração, como o golangci-lint casa exclusions.paths; um arquivo que casa não é analisado. |
 
@@ -210,6 +212,30 @@ Analisadores tipados go/analysis a executar com as regras de sintaxe: nomes, os 
 
 ```yaml
 typed: [govet, staticcheck]
+```
+
+{/* i18n-section:7fd77bdd4bfc */}
+
+## `typed-engine`
+
+Tipo: `auto` \| `inprocess` \| `subprocess` \| `daemon` \| `off`.
+
+Configurável: onde os analisadores tipados rodam. auto (o padrão) é inprocess quando o binário linka o motor tipado e subprocess quando não linka; inprocess os executa no processo do vxlint; subprocess em um processo separado do motor tipado por execução; daemon em um daemon em segundo plano que mantém o cache tipado na memória; off não os executa. A flag -typed-engine e VXLINT_TYPED_ENGINE prevalecem sobre ela.
+
+```yaml
+typed-engine: subprocess
+```
+
+{/* i18n-section:2af101873c74 */}
+
+## `typed-executable`
+
+Tipo: string.
+
+Configurável: o executável do motor tipado que subprocess e daemon iniciam, relativo à pasta deste arquivo. Padrão: o binário em execução quando ele linka o motor tipado, senão vxlint-typed ao lado dele, senão vxlint-typed no PATH. A flag -typed-executable e VXLINT_TYPED_EXECUTABLE prevalecem sobre ela.
+
+```yaml
+typed-executable: ../bin/vxlint-typed
 ```
 
 {/* i18n-section:cefaf157823c */}

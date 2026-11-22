@@ -3,8 +3,6 @@
 package host
 
 import (
-	"bytes"
-	"encoding/json"
 	"fmt"
 
 	errname "github.com/Antonboom/errname/pkg/analyzer"
@@ -18,6 +16,8 @@ import (
 	hostport "github.com/stbenjam/no-sprintf-host-port/pkg/analyzer"
 	"github.com/timakin/bodyclose/passes/bodyclose"
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
 // Linter is one hosted golangci-lint linter: the analyzer with golangci-lint's default settings and, when the linter
@@ -67,9 +67,9 @@ func checked[S any](name string, build func(S) (*analysis.Analyzer, error)) Lint
 		panic(fmt.Sprintf("%s: default settings: %v", name, err))
 	}
 	return Linter{Name: name, Analyzer: def, Configure: func(m map[string]any) (*analysis.Analyzer, error) {
-		var s S
-		if err := decode(m, &s); err != nil {
-			return nil, fmt.Errorf("%s settings: %w", name, err)
+		s, err := typedapi.DecodeSettings[S](name, m)
+		if err != nil {
+			return nil, err
 		}
 		a, err := build(s)
 		if err != nil {
@@ -77,14 +77,4 @@ func checked[S any](name string, build func(S) (*analysis.Analyzer, error)) Lint
 		}
 		return a, nil
 	}}
-}
-
-func decode(m map[string]any, into any) error {
-	raw, err := json.Marshal(m)
-	if err != nil {
-		return err
-	}
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.DisallowUnknownFields()
-	return dec.Decode(into)
 }

@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/typedhost"
 	"github.com/versatile-sh/vxc/lint/migrate"
 )
 
@@ -54,7 +55,7 @@ func TestMigratedConfigMatchesGolangciLint(t *testing.T) {
 		theirs = append(theirs, trimLinter(l))
 	}
 	var out, errOut bytes.Buffer
-	if err := app.Lint([]string{"-format", "text", dir}, &out, &errOut); err != nil && err != app.ErrFindings {
+	if err := (app.Tool{Host: typedhost.Host{}}).Lint([]string{"-format", "text", dir}, &out, &errOut); err != nil && err != app.ErrFindings {
 		t.Fatalf("%v\n%s", err, errOut.String())
 	}
 	ours := normalize(t, dir, out.Bytes())

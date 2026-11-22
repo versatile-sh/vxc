@@ -15,6 +15,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/host"
 	"github.com/versatile-sh/vxc/lint/typed/errstring"
 	"github.com/versatile-sh/vxc/lint/typed/noskipenv"
+	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
 // Analyzer is a go/analysis analyzer the engine can run, with the imports it needs to report anything: a package that
@@ -33,13 +34,10 @@ var Registry = registry()
 // Members lists every registered analyzer of a linter (govet, staticcheck, versatile, a host linter), sorted.
 var Members = members()
 
-// Groups names the analyzers a linter runs with no settings: golangci-lint's defaults for govet and staticcheck, every
-// member for the others.
-var Groups = groups()
+// Groups names the analyzers a linter runs with no settings, as typedapi.Groups does.
+var Groups = typedapi.Groups
 
 var vetImports = map[string][]string{"errorsas": {"errors"}, "lostcancel": {"context"}}
-
-var staticcheckOff = []string{"ST1000", "ST1003", "ST1016", "ST1020", "ST1021", "ST1022"}
 
 func registry() map[string]Analyzer {
 	r := map[string]Analyzer{
@@ -70,16 +68,6 @@ func members() map[string][]string {
 	for _, names := range out {
 		sort.Strings(names)
 	}
-	return out
-}
-
-func groups() map[string][]string {
-	out := map[string][]string{}
-	for g, names := range Members {
-		out[g] = names
-	}
-	out["govet"] = slices.Sorted(slices.Values(host.GovetDefaults))
-	out["staticcheck"] = slices.DeleteFunc(slices.Clone(Members["staticcheck"]), func(n string) bool { return slices.Contains(staticcheckOff, n) })
 	return out
 }
 

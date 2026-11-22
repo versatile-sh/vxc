@@ -1,0 +1,14 @@
+// Command vxlint-typed is the typed engine that a syntax-only vxlint runs as a subprocess or a daemon; it is also a full
+// vxlint.
+package main
+
+import (
+	"os"
+
+	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/typedhost"
+)
+
+func main() {
+	os.Exit(app.Tool{Host: typedhost.Host{}}.Main("vxlint-typed", os.Args[1:], os.Stdout, os.Stderr))
+}

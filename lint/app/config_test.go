@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/typedhost"
 )
 
 func fixture(t *testing.T, files map[string]string) string {
@@ -30,7 +31,7 @@ func fixture(t *testing.T, files map[string]string) string {
 
 func lint(args ...string) (out, errOut string, err error) {
 	var o, e bytes.Buffer
-	err = app.Lint(args, &o, &e)
+	err = app.Tool{Host: typedhost.Host{}}.Lint(args, &o, &e)
 	return o.String(), e.String(), err
 }
 

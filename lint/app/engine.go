@@ -1,0 +1,283 @@
+package app
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"net"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/versatile-sh/vxc/kit/config"
+	"github.com/versatile-sh/vxc/lint/rules"
+	"github.com/versatile-sh/vxc/lint/typedapi"
+)
+
+const (
+	engineEnv     = "VXLINT_TYPED_ENGINE"
+	executableEnv = "VXLINT_TYPED_EXECUTABLE"
+	typedBinary   = "vxlint-typed"
+	workerCommand = "typed-worker"
+	maxSocketPath = 100
+)
+
+type placement struct {
+	engine     string
+	executable string
+}
+
+func choosePlacement(flagEngine, flagExe string, daemon bool, cfg *rules.Config, getenv func(string) string) (placement, error) {
+	p := placement{engine: "auto"}
+	if cfg != nil {
+		p.engine = cmp(string(cfg.Engine), p.engine)
+		p.executable = cfg.EngineExe
+	}
+	if daemon {
+		p.engine = "daemon"
+	}
+	p.engine = cmp(flagEngine, cmp(getenv(engineEnv), p.engine))
+	p.executable = cmp(flagExe, cmp(getenv(executableEnv), p.executable))
+	if !slices.Contains(config.Engines, p.engine) {
+		return p, fmt.Errorf("unknown typed engine %q; known: %s", p.engine, strings.Join(config.Engines, ", "))
+	}
+	return p, nil
+}
+
+func cmp(first, fallback string) string {
+	if first != "" {
+		return first
+	}
+	return fallback
+}
+
+type typedRunner func(typedapi.Request) (typedapi.Outcome, error)
+
+func (t Tool) runner(p placement, errOut io.Writer) (typedRunner, error) {
+	local := func(r typedapi.Request) (typedapi.Outcome, error) { return t.Host.Run(context.Background(), r) }
+	switch p.engine {
+	case "inprocess":
+		if t.Host == nil {
+			return nil, errors.New("this vxlint build does not link the typed engine; use -typed-engine subprocess or daemon, or install the full vxlint")
+		}
+		return local, nil
+	case "auto":
+		if t.Host != nil {
+			return local, nil
+		}
+	case "daemon":
+		return t.inDaemon(p, errOut), nil
+	}
+	return t.inSubprocess(p), nil
+}
+
+func (t Tool) engineCommand(p placement, args ...string) (*exec.Cmd, error) {
+	exe, prefix, err := t.locate(p.executable)
+	if err != nil {
+		return nil, err
+	}
+	return exec.CommandContext(context.Background(), exe, append(prefix, args...)...), nil
+}
+
+func (t Tool) locate(explicit string) (string, []string, error) {
+	if explicit != "" {
+		return explicit, nil, nil
+	}
+	self, err := os.Executable()
+	if err == nil && t.Host != nil {
+		return self, t.Self, nil
+	}
+	tried := []string{}
+	if err == nil {
+		sibling := filepath.Join(filepath.Dir(self), typedBinary)
+		if _, err := os.Stat(sibling); err == nil {
+			return sibling, nil, nil
+		}
+		tried = append(tried, sibling)
+	}
+	if p, err := exec.LookPath(typedBinary); err == nil {
+		return p, nil, nil
+	}
+	tried = append(tried, typedBinary+" on PATH")
+	return "", nil, fmt.Errorf("no typed engine: this vxlint build does not link it and none of %s exists; install vxlint-typed next to vxlint, set -typed-executable, or use the full vxlint", strings.Join(tried, ", "))
+}
+
+func (t Tool) inSubprocess(p placement) typedRunner {
+	return func(r typedapi.Request) (typedapi.Outcome, error) {
+		cmd, err := t.engineCommand(p, workerCommand)
+		if err != nil {
+			return typedapi.Outcome{}, err
+		}
+		r.Environ, r.Build = os.Environ(), typedapi.Release()
+		var stderr bytes.Buffer
+		cmd.Stderr = &stderr
+		stdin, err := cmd.StdinPipe()
+		if err != nil {
+			return typedapi.Outcome{}, err
+		}
+		stdout, err := cmd.StdoutPipe()
+		if err != nil {
+			return typedapi.Outcome{}, err
+		}
+		if err := cmd.Start(); err != nil {
+			return typedapi.Outcome{}, fmt.Errorf("typed engine %s: %w", cmd.Path, err)
+		}
+		o, askErr := typedapi.Ask(stdin, stdout, r)
+		_ = stdin.Close()
+		if err := cmd.Wait(); err != nil && askErr == nil {
+			askErr = err
+		}
+		if askErr != nil {
+			return typedapi.Outcome{}, fmt.Errorf("typed engine %s: %w%s", cmd.Path, askErr, suffix(stderr.Bytes()))
+		}
+		return o, nil
+	}
+}
+
+func suffix(stderr []byte) string {
+	if s := bytes.TrimSpace(stderr); len(s) > 0 {
+		return ": " + string(s)
+	}
+	return ""
+}
+
+func (t Tool) inDaemon(p placement, errOut io.Writer) typedRunner {
+	return func(r typedapi.Request) (typedapi.Outcome, error) {
+		r.Environ, r.Build = os.Environ(), typedapi.Release()
+		o, err := t.askDaemon(p, r)
+		if err == nil {
+			return o, nil
+		}
+		fallback := "running in this process"
+		if t.Host == nil {
+			fallback = "running it in a subprocess"
+		}
+		fmt.Fprintf(errOut, "warning: no vxlint daemon (%v); %s\n", err, fallback)
+		if t.Host != nil {
+			return t.Host.Run(context.Background(), r)
+		}
+		return t.inSubprocess(p)(r)
+	}
+}
+
+func dial(sock string) (net.Conn, error) {
+	return new(net.Dialer).DialContext(context.Background(), "unix", sock)
+}
+
+func socketPath() (string, error) {
+	base, err := os.UserCacheDir()
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256([]byte(typedapi.BuildVersion()))
+	name := hex.EncodeToString(sum[:8]) + ".sock"
+	sock := filepath.Join(base, "vxc", "daemon", name)
+	if len(sock) > maxSocketPath {
+		sock = filepath.Join(os.TempDir(), "vxc-"+strconv.Itoa(os.Getuid()), name)
+	}
+	return sock, nil
+}
+
+func (t Tool) askDaemon(p placement, r typedapi.Request) (typedapi.Outcome, error) {
+	sock, err := socketPath()
+	if err != nil {
+		return typedapi.Outcome{}, err
+	}
+	conn, err := dial(sock)
+	if err != nil {
+		if conn, err = t.startDaemon(p, sock); err != nil {
+			return typedapi.Outcome{}, err
+		}
+	}
+	defer conn.Close()
+	return typedapi.Ask(conn, conn, r)
+}
+
+func (t Tool) startDaemon(p placement, sock string) (net.Conn, error) {
+	cmd, err := t.engineCommand(p, "daemon", "-socket", sock)
+	if err != nil {
+		return nil, err
+	}
+	if err := os.MkdirAll(filepath.Dir(sock), 0o700); err != nil {
+		return nil, err
+	}
+	logf, err := os.OpenFile(strings.TrimSuffix(sock, ".sock")+".log", os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	if err != nil {
+		return nil, err
+	}
+	defer logf.Close()
+	cmd.Stdout, cmd.Stderr = logf, logf
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	if err := cmd.Start(); err != nil {
+		return nil, err
+	}
+	_ = cmd.Process.Release()
+	var last error
+	for range 100 {
+		conn, err := dial(sock)
+		if err == nil {
+			return conn, nil
+		}
+		last = err
+		time.Sleep(20 * time.Millisecond)
+	}
+	return nil, last
+}
+
+func (t Tool) daemonCmd(args []string, errOut io.Writer) error {
+	fs := flag.NewFlagSet("vxlint daemon", flag.ContinueOnError)
+	fs.SetOutput(errOut)
+	idle := fs.Duration("idle", 15*time.Minute, "exit after this long without a request")
+	sock := fs.String("socket", "", "socket path (default: under vxc/daemon in the user cache directory, one per vxlint build)")
+	stop := fs.Bool("stop", false, "stop the daemon of this build, if one runs")
+	if err := fs.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return nil
+		}
+		return err
+	}
+	if *sock == "" {
+		p, err := socketPath()
+		if err != nil {
+			return err
+		}
+		*sock = p
+	}
+	if *stop {
+		return stopDaemon(*sock)
+	}
+	if t.Host == nil {
+		return errors.New("this vxlint build does not link the typed engine; run vxlint-typed daemon, or let -typed-engine daemon start it")
+	}
+	return t.Host.Serve(*sock, *idle)
+}
+
+func stopDaemon(sock string) error {
+	conn, err := dial(sock)
+	if err != nil {
+		return nil
+	}
+	defer conn.Close()
+	_, err = typedapi.Ask(conn, conn, typedapi.Request{Stop: true})
+	return err
+}
+
+func (t Tool) worker(stdin io.Reader, stdout io.Writer) error {
+	if t.Host == nil {
+		return errors.New("this vxlint build does not link the typed engine")
+	}
+	_, err := typedapi.Respond(stdin, stdout, func(r typedapi.Request) (typedapi.Outcome, error) {
+		return t.Host.Run(context.Background(), r)
+	})
+	return err
+}

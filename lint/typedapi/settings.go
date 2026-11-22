@@ -1,0 +1,94 @@
+package typedapi
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+)
+
+// ErrcheckSettings are the linters.settings.errcheck keys of golangci-lint that the hosted errcheck reads.
+type ErrcheckSettings struct {
+	CheckTypeAssertions      bool     `json:"check-type-assertions"`
+	CheckBlank               bool     `json:"check-blank"`
+	DisableDefaultExclusions bool     `json:"disable-default-exclusions"`
+	ExcludeFunctions         []string `json:"exclude-functions"`
+	Verbose                  bool     `json:"verbose"`
+}
+
+// UnusedSettings are the linters.settings.unused keys of golangci-lint that the hosted unused reads; nil keeps the default.
+type UnusedSettings struct {
+	FieldWritesAreUses     *bool `json:"field-writes-are-uses"`
+	PostStatementsAreReads bool  `json:"post-statements-are-reads"`
+	ExportedFieldsAreUsed  *bool `json:"exported-fields-are-used"`
+	ParametersAreUsed      *bool `json:"parameters-are-used"`
+	LocalVariablesAreUsed  *bool `json:"local-variables-are-used"`
+	GeneratedIsUsed        *bool `json:"generated-is-used"`
+}
+
+// UnconvertSettings are the linters.settings.unconvert keys of golangci-lint that the hosted unconvert reads.
+type UnconvertSettings struct {
+	FastMath bool `json:"fast-math"`
+	Safe     bool `json:"safe"`
+}
+
+// UnparamSettings are the linters.settings.unparam keys of golangci-lint that the hosted unparam reads.
+type UnparamSettings struct {
+	CheckExported bool `json:"check-exported"`
+}
+
+// MisspellWord is one extra-words entry of linters.settings.misspell.
+type MisspellWord struct {
+	Typo       string `json:"typo"`
+	Correction string `json:"correction"`
+}
+
+// MisspellSettings are the linters.settings.misspell keys of golangci-lint that the hosted misspell reads.
+type MisspellSettings struct {
+	Mode        string         `json:"mode"`
+	Locale      string         `json:"locale"`
+	ExtraWords  []MisspellWord `json:"extra-words"`
+	IgnoreRules []string       `json:"ignore-rules"`
+}
+
+var settingsCheck = map[string]func(map[string]any) error{
+	"errcheck":  func(m map[string]any) error { _, err := DecodeSettings[ErrcheckSettings]("errcheck", m); return err },
+	"misspell":  func(m map[string]any) error { _, err := DecodeSettings[MisspellSettings]("misspell", m); return err },
+	"unconvert": func(m map[string]any) error { _, err := DecodeSettings[UnconvertSettings]("unconvert", m); return err },
+	"unparam":   func(m map[string]any) error { _, err := DecodeSettings[UnparamSettings]("unparam", m); return err },
+	"unused":    func(m map[string]any) error { _, err := DecodeSettings[UnusedSettings]("unused", m); return err },
+}
+
+// DecodeSettings reads the settings of the hosted analyzer name into S, refusing a key S does not declare.
+func DecodeSettings[S any](name string, m map[string]any) (S, error) {
+	var s S
+	raw, err := json.Marshal(m)
+	if err == nil {
+		dec := json.NewDecoder(bytes.NewReader(raw))
+		dec.DisallowUnknownFields()
+		err = dec.Decode(&s)
+	}
+	if err != nil {
+		return s, fmt.Errorf("%s settings: %w", name, err)
+	}
+	return s, nil
+}
+
+// TakesSettings reports whether the hosted analyzer name reads settings.
+func TakesSettings(name string) bool {
+	_, ok := settingsCheck[name]
+	return ok
+}
+
+// CheckSettings validates the settings of the hosted analyzer name as the engine will read them.
+func CheckSettings(name string, m map[string]any) error {
+	check, ok := settingsCheck[name]
+	if !ok {
+		return fmt.Errorf("typed analyzer %s takes no settings", name)
+	}
+	return check(m)
+}
+
+// Hosted returns the golangci-lint linters the typed engine hosts under their own names, in order.
+func Hosted() []string {
+	return append([]string(nil), hosted...)
+}

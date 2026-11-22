@@ -17,25 +17,10 @@ import (
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/golang"
 	"github.com/versatile-sh/vxc/lint/rules"
+	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
 const cacheSchema = "vxlint-syntax-1"
-
-const (
-	projectTier = "typed"
-	depsTier    = "typed-deps"
-)
-
-func cacheRoot(flag string) (string, error) {
-	if flag != "" {
-		return flag, nil
-	}
-	dir, err := os.UserCacheDir()
-	if err != nil {
-		return "", fmt.Errorf("no user cache directory (set -cache-dir or -no-cache): %w", err)
-	}
-	return filepath.Join(dir, "vxc"), nil
-}
 
 type cacheUsage struct {
 	Dir       string      `json:"dir"`
@@ -57,7 +42,7 @@ func cacheCommand(args []string, out, errOut io.Writer) error {
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
 	}
-	root, err := cacheRoot(*dirFlag)
+	root, err := typedapi.CacheRoot(*dirFlag)
 	if err != nil {
 		return err
 	}
@@ -65,9 +50,9 @@ func cacheCommand(args []string, out, errOut io.Writer) error {
 	case fs.NArg() > 0 || *format != "text" && *format != "json":
 		return usage
 	case args[0] == "clean":
-		dirs := []string{filepath.Join(root, "lint"), filepath.Join(root, projectTier)}
+		dirs := []string{filepath.Join(root, "lint"), filepath.Join(root, typedapi.ProjectTier)}
 		if !*results {
-			dirs = append(dirs, filepath.Join(root, depsTier))
+			dirs = append(dirs, filepath.Join(root, typedapi.DepsTier))
 		}
 		var errs []error
 		for _, d := range dirs {
@@ -82,8 +67,8 @@ func cacheCommand(args []string, out, errOut io.Writer) error {
 		u := cacheUsage{Dir: root}
 		var lerr, terr, derr error
 		u.Lint, lerr = cache.Stat(filepath.Join(root, "lint"))
-		u.Typed, terr = cache.Dir(filepath.Join(root, projectTier)).Usage()
-		u.TypedDeps, derr = cache.Dir(filepath.Join(root, depsTier)).Usage()
+		u.Typed, terr = cache.Dir(filepath.Join(root, typedapi.ProjectTier)).Usage()
+		u.TypedDeps, derr = cache.Dir(filepath.Join(root, typedapi.DepsTier)).Usage()
 		if err := errors.Join(lerr, terr, derr); err != nil {
 			return err
 		}
@@ -116,7 +101,7 @@ func openCache(c cacheRun, warn io.Writer) *cache.Run {
 }
 
 func beginCache(c cacheRun) (*cache.Run, error) {
-	dir, err := cacheRoot(c.dir)
+	dir, err := typedapi.CacheRoot(c.dir)
 	if err != nil {
 		return nil, err
 	}

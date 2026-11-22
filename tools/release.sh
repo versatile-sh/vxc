@@ -51,8 +51,9 @@ prepare)
     }
   done
   # go.work keeps local development on the working tree: the workspace cannot override a version it has no tag for
+  others=$(perl -0ne 'print $1 if /\nreplace \((.*?)\n\)\n/s' go.work | grep -vF "$base/" | grep . || true)
   perl -0pi -e 's/\nreplace \(.*?\n\)\n//s' go.work
-  { printf '\nreplace (\n'; for m in $mods; do [[ $m == cmd/* ]] || printf '\t%s/%s v%s => ./%s\n' "$base" "$m" "$v" "$m"; done; printf ')\n'; } >> go.work
+  { printf '\nreplace (\n'; for m in $mods; do [[ $m == cmd/* ]] || printf '\t%s/%s v%s => ./%s\n' "$base" "$m" "$v" "$m"; done; [[ -z $others ]] || printf '%s\n' "$others"; printf ')\n'; } >> go.work
   # a module's hash covers its go.mod and go.sum, so repeat until nothing moves
   for _ in $mods x; do
     for m in $mods; do
@@ -89,10 +90,10 @@ publish)
   export GOPROXY=direct GOPRIVATE=github.com/versatile-sh GOWORK=off
   for m in $mods; do [[ $m == cmd/vxc ]] || go list -m "$(path "$m")@v$v"; done
   out=$(mktemp -d)
-  for c in $(ls -d */cmd/* 2>/dev/null | grep -E "^($alt)/"); do GOBIN=$out go install "$base/$c@v$v"; echo "installed $c"; done
-  GOBIN=$out GOPRIVATE=github.com/versatile-sh,vxc.versatile.sh go install "$(path cmd/vxc)@v$v" && echo "installed cmd/vxc" ||
+  for c in $(find */cmd -name main.go -not -path '*/testdata/*' -printf '%h\n' | grep -E "^($alt)/" | sort); do GOBIN=$out/${c//\//_} go install "$base/$c@v$v"; echo "installed $c"; done
+  GOBIN=$out/vxc GOPRIVATE=github.com/versatile-sh,vxc.versatile.sh go install "$(path cmd/vxc)@v$v" && echo "installed cmd/vxc" ||
     echo "vxc.versatile.sh/cmd/vxc@v$v does not resolve yet: the site must answer ?go-get=1 publicly and the repository must be public" >&2
-  for b in "$out"/*; do "$b" -version; done
+  for b in "$out"/*/*; do "$b" -version; done
   ;;
 *) echo "usage: release.sh prepare|publish X.Y.Z" >&2; exit 2 ;;
 esac

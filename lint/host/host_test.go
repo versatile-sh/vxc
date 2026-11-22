@@ -10,6 +10,7 @@ import (
 	"golang.org/x/tools/go/analysis/analysistest"
 
 	"github.com/versatile-sh/vxc/lint/host"
+	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
 func TestLinters(t *testing.T) {
@@ -55,7 +56,7 @@ func TestUnknownSetting(t *testing.T) {
 }
 
 func TestGovetDefaultsArePasses(t *testing.T) {
-	for _, n := range host.GovetDefaults {
+	for _, n := range typedapi.GovetDefaults {
 		if !slices.ContainsFunc(host.GovetPasses, func(a *analysis.Analyzer) bool { return a.Name == n }) {
 			t.Errorf("default %s is not a pass", n)
 		}

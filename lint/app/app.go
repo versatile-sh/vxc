@@ -2,6 +2,7 @@
 package app
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"flag"
@@ -10,11 +11,13 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/versatile-sh/vxc/kit/cache"
+	"github.com/versatile-sh/vxc/kit/config"
 	"github.com/versatile-sh/vxc/kit/engine"
 	"github.com/versatile-sh/vxc/kit/output"
 	"github.com/versatile-sh/vxc/kit/port"
@@ -22,17 +25,33 @@ import (
 	"github.com/versatile-sh/vxc/lint/migrate"
 	"github.com/versatile-sh/vxc/lint/rules"
 	"github.com/versatile-sh/vxc/lint/service"
+	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
 // ErrFindings is returned when a lint run reports an error-severity finding, or more warnings than -max-warnings,
 // so main exits with status 1.
 var ErrFindings = errors.New("findings reported")
 
-// Lint runs vxlint, vxlint migrate or vxlint daemon when the first argument says so, or forwards the run to the daemon
-// with -daemon; out receives findings, errOut receives diagnostics.
+// Tool is vxlint with the typed engine Host linked in, or a nil Host for a syntax-only build; Self is the arguments that
+// reach the lint command in this executable, none for vxlint and lint for vxc.
+type Tool struct {
+	Host typedapi.Host
+	Self []string
+}
+
+// Lint runs a syntax-only vxlint, which runs the typed analyzers in a vxlint-typed subprocess or daemon.
 func Lint(args []string, out, errOut io.Writer) error {
+	return Tool{}.Lint(args, out, errOut)
+}
+
+// Lint runs vxlint, or its daemon, migrate, cache, cache-server or typed-worker command when the first argument names
+// it; out receives findings, errOut receives diagnostics.
+func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	if len(args) > 0 && args[0] == "daemon" {
-		return daemonCmd(args[1:], errOut)
+		return t.daemonCmd(args[1:], errOut)
+	}
+	if len(args) > 0 && args[0] == workerCommand {
+		return t.worker(os.Stdin, out)
 	}
 	if len(args) > 0 && args[0] == "cache-server" {
 		return cacheServer(args[1:], errOut)
@@ -68,11 +87,13 @@ func Lint(args []string, out, errOut io.Writer) error {
 	var tf struct{ names, cacheDir, loader, off string }
 	noCache := fs.Bool("no-cache", false, "run without reading or writing the cache, for the syntax rules and the typed analyzers")
 	remote := fs.String("remote-cache", "", "shared typed cache behind the local one: http(s)://host/prefix (vxlint cache-server) or s3://bucket/prefix (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION, AWS_ENDPOINT_URL)")
-	daemon := fs.Bool("daemon", false, "run the typed analyzers in the vxlint daemon of this build, started on first use and stopped after 15 minutes idle, which keeps the typed cache in memory")
+	daemon := fs.Bool("daemon", false, "the same as -typed-engine daemon")
+	typedEngine := fs.String("typed-engine", "", "configurable: where the typed analyzers run: "+strings.Join(config.Engines, ", ")+"; beats "+engineEnv+" and typed-engine of the config file (default auto: inprocess when this build links the typed engine, else subprocess)")
+	executable := fs.String("typed-executable", "", "configurable: the typed engine executable for subprocess and daemon; beats "+executableEnv+" and typed-executable of the config file (default: this executable when it links the engine, else vxlint-typed next to it, else on PATH)")
 	fs.StringVar(&tf.names, "typed", "", "comma-separated typed analyzers or groups to run (govet, staticcheck, versatile), all, or none; beats the typed list of the config file")
 	fs.StringVar(&tf.cacheDir, "cache-dir", "", "directory of the vxc cache, results in lint/ and typed packages in typed/ (default: vxc under the user cache directory)")
 	fs.StringVar(&tf.loader, "loader", "kit", "how the typed tier lists packages: kit (vxc's own loader, falling back to go list for what it does not support) or go-list")
-	fs.StringVar(&tf.off, "typed-off", "", "comma-separated engine levers to switch off, for measurement: "+known(leverSwitches))
+	fs.StringVar(&tf.off, "typed-off", "", "comma-separated engine levers to switch off, for measurement: "+strings.Join(typedapi.Levers, ", "))
 	fs.Usage = func() {
 		fmt.Fprintln(errOut, "usage: vxlint [flags] [dir]")
 		fs.PrintDefaults()
@@ -138,13 +159,26 @@ func Lint(args []string, out, errOut io.Writer) error {
 	shallow := !*fullParse && (cfg == nil || !cfg.FullParse)
 	*noCache = *noCache || cfg != nil && cfg.NoCache
 	filter, filterBodies := newFilter(cfg, chosen, *ignoreNolint)
-	var typedRun func() (typedOutcome, error)
+	place, err := choosePlacement(*typedEngine, *executable, *daemon, cfg, os.Getenv)
+	if err != nil {
+		return err
+	}
+	if len(analyzers) > 0 && place.engine == "off" {
+		fmt.Fprintf(errOut, "typed: off (typed-engine off); %d analyzers not run\n", len(analyzers))
+		analyzers = nil
+	}
+	var typedRun func() (typedapi.Outcome, error)
 	if len(analyzers) > 0 {
 		abs, err := filepath.Abs(root)
 		if err != nil {
 			return err
 		}
-		typedRun = startTyped(typedRequest{Root: abs, Names: analyzerNames(analyzers), Settings: typedSettings(cfg), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: splitList(*tags), Workers: *workers, Remote: *remote}, *daemon, errOut)
+		var warn bytes.Buffer
+		run, err := t.runner(place, &warn)
+		if err != nil {
+			return err
+		}
+		typedRun = startTyped(run, &warn, errOut, typedapi.Request{Root: abs, Names: analyzerNames(analyzers), Settings: typedSettings(cfg), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: splitList(*tags), Workers: *workers, Remote: *remote})
 	}
 	delegated := startDelegate(context.Background(), deleg, root)
 	var res service.Result
@@ -254,4 +288,47 @@ func dirArg(fs *flag.FlagSet) string {
 		return fs.Arg(0)
 	}
 	return "."
+}
+
+func analyzerNames(as []typedapi.Entry) []string {
+	out := make([]string, len(as))
+	for i, a := range as {
+		out[i] = a.Name
+	}
+	return out
+}
+
+func startTyped(run typedRunner, warn *bytes.Buffer, errOut io.Writer, r typedapi.Request) func() (typedapi.Outcome, error) {
+	done := make(chan struct{})
+	var out typedapi.Outcome
+	var err error
+	go func() {
+		defer close(done)
+		out, err = run(r)
+	}()
+	return func() (typedapi.Outcome, error) {
+		<-done
+		_, _ = io.Copy(errOut, warn)
+		return out, err
+	}
+}
+
+// Main runs the command line of the vxlint binary called name and returns its exit status: 0 clean, 1 findings or nothing
+// to migrate, 2 a failure.
+func (t Tool) Main(name string, args []string, out, errOut io.Writer) int {
+	if len(args) == 1 && (args[0] == "-version" || args[0] == "--version") {
+		fmt.Fprintln(out, name, Version())
+		return 0
+	}
+	debug.SetGCPercent(400)
+	err := t.Lint(args, out, errOut)
+	switch {
+	case err == nil:
+		return 0
+	case errors.Is(err, ErrFindings), errors.Is(err, migrate.ErrNothing):
+		return 1
+	default:
+		fmt.Fprintln(errOut, err)
+		return 2
+	}
 }

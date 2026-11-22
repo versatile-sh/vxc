@@ -263,3 +263,22 @@ func TestExcludeRegexpIsUnanchoredAndValidated(t *testing.T) {
 		t.Error("a regular expression that does not compile was accepted")
 	}
 }
+
+func TestTypedEngineIsValidatedAndTheExecutableIsRelativeToItsFile(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "sub/base.yml", "typed-engine: subprocess\ntyped-executable: ../bin/vxlint-typed\n")
+	c, err := config.Parse(filepath.Join(dir, "root.yml"), []byte("extends: [sub/base.yml]\n"), layered)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Engine != "subprocess" || c.EngineExe != filepath.Join(dir, "bin", "vxlint-typed") {
+		t.Fatalf("Engine %q, EngineExe %q", c.Engine, c.EngineExe)
+	}
+	c, err = config.Parse(filepath.Join(dir, "root.yml"), []byte("extends: [sub/base.yml]\ntyped-engine: daemon\n"), layered)
+	if err != nil || c.Engine != "daemon" {
+		t.Fatalf("the file wins over its extends: %v, %v", c, err)
+	}
+	if _, err := config.Parse("t.yml", []byte("typed-engine: remote\n"), layered); err == nil || !strings.Contains(err.Error(), "t.yml:1: typed-engine takes one of auto, inprocess, subprocess, daemon, off") {
+		t.Fatalf("unknown engine: %v", err)
+	}
+}

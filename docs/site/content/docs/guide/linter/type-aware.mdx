@@ -25,4 +25,18 @@ The parity tests compare every finding, position and message on cobra, etcd and 
 - A package that imports nothing an enabled analyzer looks for (`errors` for `errorsas`, `context` for `lostcancel`, `testing` for `noskipenv`) is not analysed for findings.
 - The `go list` result is cached too, keyed on the module files and the content of every `.go` file.
 
+## Where it runs
+
+Where the typed analyzers run is configurable with `typed-engine` in `.vxlint.yml`, `VXLINT_TYPED_ENGINE` or `-typed-engine`; every option gives the same findings.
+
+| Option | Runs the typed analyzers |
+|---|---|
+| `auto` (default) | In process in `vxlint` and `vxc`, which link the typed engine; in a subprocess in the syntax-only `vxlint` |
+| `inprocess` | In the vxlint process |
+| `subprocess` | In a `vxlint-typed` process started for the run |
+| `daemon` | In a background daemon that keeps the typed cache in memory |
+| `off` | Nowhere; stderr says how many were skipped |
+
+The syntax-only `vxlint` (`go install github.com/versatile-sh/vxc/lint/cmd/lean/vxlint@latest`) links none of the typed engine, so a run with only the syntax rules starts faster; install `vxlint-typed` next to it for the typed analyzers, or name it with `typed-executable`.
+
 The configuration, the cache and the limits (cgo packages, type errors) are in [Configuration](/docs/guide/linter/configuration); the design is in [Architecture](/docs/learn/architecture).

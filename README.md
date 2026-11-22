@@ -185,6 +185,12 @@ cd your-module
 vxlint
 ```
 
+That `vxlint` links the typed engine. For the fastest start when most runs need only the syntax rules, install the syntax-only `vxlint` and the typed engine it starts next to it, `vxlint-typed`; the findings are the same ([Where the typed engine runs](docs/configuration.md#where-the-typed-engine-runs)):
+
+```sh
+go install github.com/versatile-sh/vxc/lint/cmd/lean/vxlint@latest github.com/versatile-sh/vxc/lint/cmd/vxlint-typed@latest
+```
+
 On cobra it ends with one line per finding (576 of them) and a summary on standard error:
 
 ```text
@@ -241,7 +247,9 @@ Write a rule: [docs/rules/authoring.md](docs/rules/authoring.md). Reproduce the 
 | `-ignore-nolint` | off | Report what `//nolint` directives would silence, to compare with `go vet` or `staticcheck`, which do not read them |
 | `-timings` | off | Print the calls and the time of each syntax rule and phase (load, parse, bodies) to stderr, to see where a run spends its time; use it with `-no-cache`, since files replayed from the cache run no rule |
 | `-remote-cache` | none | A shared typed cache behind the local one: `http(s)://host/prefix` (`vxlint cache-server`) or `s3://bucket/prefix` |
-| `-daemon` | off | Run the typed analyzers in a background daemon that keeps their cache in memory; `vxlint daemon -stop` stops it |
+| `-typed-engine`, `VXLINT_TYPED_ENGINE` | `auto` | Configurable, also `typed-engine` in `.vxlint.yml`: where the typed analyzers run, `auto`, `inprocess`, `subprocess`, `daemon` or `off`; `auto` is `inprocess` in a binary that links the typed engine and `subprocess` in the syntax-only one ([Where the typed engine runs](docs/configuration.md#where-the-typed-engine-runs)) |
+| `-typed-executable`, `VXLINT_TYPED_EXECUTABLE` | this binary, else `vxlint-typed` next to it, else on `PATH` | Configurable, also `typed-executable` in `.vxlint.yml`: the typed engine that `subprocess` and `daemon` start |
+| `-daemon` | off | The same as `-typed-engine daemon`: a background daemon keeps the typed cache in memory; `vxlint daemon -stop` stops it |
 | `-loader` | `kit` | How the typed tier lists packages: `kit` (vxc's own loader, with a `go list` fallback) or `go-list` |
 | `-typed-off` | none | Engine levers to switch off for measurement; findings do not change |
 | `-format` | `text` | `text`, `json`, `sarif` (2.1.0) or `github` (Actions annotations) |

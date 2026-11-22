@@ -1,0 +1,186 @@
+// Package typedapi is the light contract of the typed engine: its analyzer catalog, the request and outcome that cross a
+// process boundary, and the build identity; it links none of the engine, so a syntax-only vxlint can import it.
+package typedapi
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"runtime/debug"
+	"strings"
+	"time"
+
+	"github.com/versatile-sh/vxc/kit/port"
+)
+
+// Request asks for one typed run over the module at Root; Stop asks a daemon to exit instead.
+type Request struct {
+	Root     string
+	Names    []string
+	Off      []string
+	Loader   string
+	CacheDir string
+	NoCache  bool
+	Tags     []string
+	Workers  int
+	Environ  []string
+	Remote   string
+	Settings map[string]map[string]any
+	Build    string
+	Stop     bool
+}
+
+// Stats counts the packages a typed run listed, checked and replayed from the cache.
+type Stats struct {
+	Packages  int
+	Roots     int
+	Checked   int
+	Hits      int
+	Prefilter int
+	DepErrors int
+}
+
+// Outcome is what a typed run reports: findings, the errors that fail the run, cache warnings and stats.
+type Outcome struct {
+	Findings  []port.Finding
+	Errors    []string
+	CacheErr  string
+	RemoteErr string
+	Stats     Stats
+}
+
+// Reply is the answer of a worker or a daemon to one Request, with Err set when the run could not happen.
+type Reply struct {
+	Outcome Outcome
+	Err     string
+}
+
+// Host is the typed engine linked into a binary: it runs one request, or serves requests on a socket until idle.
+type Host interface {
+	Run(ctx context.Context, r Request) (Outcome, error)
+	Serve(sock string, idle time.Duration) error
+}
+
+// ProjectTier and DepsTier are the folders of the vxc cache that hold the typed results of the linted module and of the
+// standard library and module dependencies.
+const (
+	ProjectTier = "typed"
+	DepsTier    = "typed-deps"
+)
+
+// Levers lists the engine optimisations -typed-off can switch off, for measurement.
+var Levers = []string{"critical-path", "cutoff", "list-cache", "memory-budget", "prefilter", "scoped-facts", "shared-imports", "signature-deps"}
+
+// CacheRoot returns the vxc cache folder, which holds lint/ and typed/: dir when set, else vxc under the user cache folder.
+func CacheRoot(dir string) (string, error) {
+	if dir != "" {
+		return dir, nil
+	}
+	base, err := os.UserCacheDir()
+	if err != nil {
+		return "", fmt.Errorf("no user cache directory (set -cache-dir or -no-cache): %w", err)
+	}
+	return filepath.Join(base, "vxc"), nil
+}
+
+// BuildVersion identifies this build of vxc for cache keys and daemon sockets: the module, its version, its commit and
+// its dependencies, or the hash of the executable for a modified checkout.
+func BuildVersion() string {
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		return executableHash()
+	}
+	modified, revision := "", ""
+	for _, s := range info.Settings {
+		switch s.Key {
+		case "vcs.revision":
+			revision = s.Value
+		case "vcs.modified":
+			modified = s.Value
+		}
+	}
+	if info.Main.Version == "(devel)" && (revision == "" || modified == "true") {
+		return executableHash()
+	}
+	var b strings.Builder
+	fmt.Fprint(&b, info.Main.Path, "@", info.Main.Version, "@", revision)
+	for _, d := range info.Deps {
+		fmt.Fprint(&b, ";", d.Path, "@", d.Version)
+	}
+	return b.String()
+}
+
+// Release names the vxc source a binary was built from, the same for every binary of one checkout or tag: the module
+// version and commit, with "+modified" for uncommitted changes.
+func Release() string {
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		return ""
+	}
+	out := info.Main.Version
+	for _, s := range info.Settings {
+		switch {
+		case s.Key == "vcs.revision":
+			out += "@" + s.Value
+		case s.Key == "vcs.modified" && s.Value == "true":
+			out += "+modified"
+		}
+	}
+	return out
+}
+
+func executableHash() string {
+	exe, err := os.Executable()
+	if err != nil {
+		return "unknown"
+	}
+	b, err := os.ReadFile(exe)
+	if err != nil {
+		return "unknown"
+	}
+	sum := sha256.Sum256(b)
+	return hex.EncodeToString(sum[:])
+}
+
+// Respond reads one Request from in, runs it unless it is a Stop, and writes the Reply to out; it reports whether the
+// request asked to stop. A request from another vxc release is refused, so a stale engine never answers.
+func Respond(in io.Reader, out io.Writer, run func(Request) (Outcome, error)) (stop bool, err error) {
+	var r Request
+	if err := json.NewDecoder(in).Decode(&r); err != nil {
+		return false, err
+	}
+	var rep Reply
+	switch mine := Release(); {
+	case r.Stop:
+	case r.Build != "" && mine != "" && r.Build != mine:
+		rep.Err = fmt.Sprintf("the typed engine is vxc %s and vxlint is %s; install both from the same release", mine, r.Build)
+	default:
+		o, err := run(r)
+		if err != nil {
+			rep.Err = err.Error()
+		}
+		rep.Outcome = o
+	}
+	return r.Stop, json.NewEncoder(out).Encode(rep)
+}
+
+// Ask writes r to w and reads the Reply from rd, returning its outcome or its error.
+func Ask(w io.Writer, rd io.Reader, r Request) (Outcome, error) {
+	if err := json.NewEncoder(w).Encode(r); err != nil {
+		return Outcome{}, err
+	}
+	var rep Reply
+	if err := json.NewDecoder(rd).Decode(&rep); err != nil {
+		return Outcome{}, err
+	}
+	if rep.Err != "" {
+		return Outcome{}, errors.New(rep.Err)
+	}
+	return rep.Outcome, nil
+}

@@ -6,25 +6,16 @@ import (
 	"go/token"
 	"reflect"
 	"strings"
+	"sync"
 	"unicode"
 
 	"github.com/golangci/misspell"
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-type misspellWord struct {
-	Typo       string `json:"typo"`
-	Correction string `json:"correction"`
-}
-
-type misspellSettings struct {
-	Mode        string         `json:"mode"`
-	Locale      string         `json:"locale"`
-	ExtraWords  []misspellWord `json:"extra-words"`
-	IgnoreRules []string       `json:"ignore-rules"`
-}
-
-func misspellLinter(s misspellSettings) (*analysis.Analyzer, error) {
+func misspellLinter(s typedapi.MisspellSettings) (*analysis.Analyzer, error) {
 	r := &misspell.Replacer{Replacements: misspell.DictMain}
 	switch strings.ToUpper(s.Locale) {
 	case "":
@@ -51,7 +42,7 @@ func misspellLinter(s misspellSettings) (*analysis.Analyzer, error) {
 	if len(s.IgnoreRules) > 0 {
 		r.RemoveRule(s.IgnoreRules)
 	}
-	r.Compile()
+	compile := sync.OnceFunc(r.Compile)
 	replace := r.Replace
 	if strings.EqualFold(s.Mode, "restricted") {
 		replace = r.ReplaceGo
@@ -61,6 +52,7 @@ func misspellLinter(s misspellSettings) (*analysis.Analyzer, error) {
 		Doc:        "reports commonly misspelled English words, with golangci-lint's misspell settings and wording",
 		ResultType: reflect.TypeFor[struct{}](),
 		Run: func(pass *analysis.Pass) (any, error) {
+			compile()
 			for _, f := range pass.Files {
 				tf := pass.Fset.File(f.Pos())
 				src, err := pass.ReadFile(pass.Fset.PositionFor(f.Pos(), false).Filename)

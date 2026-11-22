@@ -9,17 +9,11 @@ import (
 	"github.com/kisielk/errcheck/errcheck"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/packages"
+
+	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-type errcheckSettings struct {
-	CheckTypeAssertions      bool     `json:"check-type-assertions"`
-	CheckBlank               bool     `json:"check-blank"`
-	DisableDefaultExclusions bool     `json:"disable-default-exclusions"`
-	ExcludeFunctions         []string `json:"exclude-functions"`
-	Verbose                  bool     `json:"verbose"`
-}
-
-func errcheckLinter(s errcheckSettings) *analysis.Analyzer {
+func errcheckLinter(s typedapi.ErrcheckSettings) *analysis.Analyzer {
 	ex := errcheck.Exclusions{BlankAssignments: !s.CheckBlank, TypeAssertions: !s.CheckTypeAssertions}
 	if !s.DisableDefaultExclusions {
 		ex.Symbols = append(ex.Symbols, errcheck.DefaultExcludedSymbols...)

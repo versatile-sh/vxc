@@ -472,6 +472,8 @@ const keyExamples: Record<string, string> = {
   cache: "cache: false",
   typed: "typed: [govet, staticcheck]",
   "typed-options": "typed-options:\n  errcheck: {check-type-assertions: true}\n  unused: {field-writes-are-uses: false}",
+  "typed-engine": "typed-engine: subprocess",
+  "typed-executable": "typed-executable: ../bin/vxlint-typed",
   "uniq-by-line": "uniq-by-line: false",
   exclude: 'exclude:\n  - vendor/**\n  - "*.pb.go"',
   "exclude-regexp": 'exclude-regexp:\n  - "_gen\\.go$"\n  - "^third_party/"',

@@ -124,6 +124,8 @@ exclude:
 | `cache` | `false` runs without the result cache, as `-no-cache` does; the default reuses the findings of files that did not change, see Result cache |
 | `typed` | A list of typed analyzers to run with the syntax rules, or `[all]`; see [Typed analyzers](#typed-analyzers). `-typed` beats it |
 | `typed-options` | Settings of a typed analyzer by name, with the keys of golangci-lint's `linters.settings` for that linter: `errcheck` takes `check-type-assertions`, `check-blank`, `disable-default-exclusions`, `exclude-functions` and `verbose`; `misspell` takes `mode`, `locale`, `extra-words` and `ignore-rules`; `unconvert` takes `fast-math` and `safe`; `unparam` takes `check-exported`; `unused` takes `field-writes-are-uses`, `post-statements-are-reads`, `exported-fields-are-used`, `parameters-are-used`, `local-variables-are-used` and `generated-is-used`. An unknown key is an error; `vxlint migrate` and a `.golangci.yml` read directly fill it |
+| `typed-engine` | Configurable: where the typed analyzers run, one of `auto` (the default), `inprocess`, `subprocess`, `daemon` or `off`; see [Where the typed engine runs](#where-the-typed-engine-runs). `-typed-engine` and `VXLINT_TYPED_ENGINE` beat it |
+| `typed-executable` | Configurable: the path of the typed engine executable that `subprocess` and `daemon` start, relative to the folder of the file that sets it; see [Where the typed engine runs](#where-the-typed-engine-runs). `-typed-executable` and `VXLINT_TYPED_EXECUTABLE` beat it |
 
 Unknown keys, unknown rule ids, unknown categories, unknown settings, an `extends` entry that is missing or loops, a level other than `off`, `warn` or `error`, an invalid glob, an invalid regular expression and an override without `files` are errors. Each is printed as `path:line: message`, and the run exits 2. `path` is the `-config` value as given, or the absolute path of the file that the search found.
 
@@ -338,7 +340,7 @@ The summary line on stderr ends with `cached=N`, the files whose findings were r
 | `unused` | staticcheck's `U1000` graph, `honnef.co/go/tools` v0.8.2 (MIT), with golangci-lint's defaults; `typed-options` takes its golangci-lint settings | An unused constant, variable, function, type or field, as `func f is unused` | |
 | `misspell`, `unconvert`, `unparam` | `github.com/golangci/misspell` (MIT), `github.com/golangci/unconvert` (BSD-3-Clause) and `mvdan.cc/unparam` (BSD-3-Clause) at golangci-lint 2.15.0's pins, run through their library entry points with golangci-lint's settings | A misspelled word anywhere in the file (`` `x` is a misspelling of `y` ``; comments only with `mode: restricted`); an unnecessary conversion (`unnecessary conversion`); a parameter or result that is unused or always the same | |
 | `asciicheck`, `bodyclose`, `containedctx`, `durationcheck`, `errname`, `goprintffuncname`, `nilerr`, `nosprintfhostport`, `wastedassign` | the upstream analyzer golangci-lint 2.15.0 pins for each (MIT or Apache-2.0), unmodified; none has settings in golangci-lint | What the golangci-lint linter of the same name reports, in its words | |
-| `SA1000` … `SA9010`, `S1000` …, `ST1000` …, `QF1001` … | staticcheck, `honnef.co/go/tools` v0.8.2 (MIT), unmodified | The SA (correctness), S (simple), ST (style) and QF (quick fix) checks of staticcheck 2026.2.2; ST checks read their settings from `staticcheck.conf`, as staticcheck does | |
+| `SA1000` … `SA9010`, `S1000` …, `ST1000` …, `QF1001` … | staticcheck, `honnef.co/go/tools` v0.8.2 (MIT); the checks are unmodified, and builds from this repository build each check's documentation faster at startup (`tools/staticcheck-init-docs.patch`, same text) | The SA (correctness), S (simple), ST (style) and QF (quick fix) checks of staticcheck 2026.2.2; ST checks read their settings from `staticcheck.conf`, as staticcheck does | |
 | the other go vet passes (`appends`, `assign`, `atomic`, `bools`, ... `waitgroup`, `shadow`, `fieldalignment`) | `golang.org/x/tools` (BSD-3-Clause), unmodified | What `go vet` and golangci-lint's `govet` report for that pass | |
 
 The `parity` tests check, on cobra, etcd and prometheus with seeded violations, that the findings are the same position and message as:
@@ -353,7 +355,28 @@ Test files are analysed, as these tools do by default; positions follow `//line`
 
 Results are kept in `typed/` of the vxc cache (`vxc` under the user cache directory: `$XDG_CACHE_HOME` or `~/.cache` on Linux, `~/Library/Caches` on macOS, `%LocalAppData%` on Windows; or the folder `-cache-dir` names). `-no-cache` and `cache: false` neither read nor write it. Entries are keyed by the content of the files, the Go version, `GOOS`, `GOARCH`, `CGO_ENABLED`, `GOFLAGS`, the build tags, the analyzers and the vxlint build, never by modification times, so a stale entry cannot be read; any of them changing is a miss. Nothing is evicted yet: delete the folder to reclaim the space (about 90 MB for prometheus with the six `govet` analyzers).
 
-`-daemon` runs the typed analyzers in a background `vxlint daemon` that keeps the cache in memory between runs: the first `-daemon` run starts it, it stops after 15 minutes without a request, and `vxlint daemon -stop` stops it. The findings are the same as without `-daemon`; when no daemon can start, the run continues in the process with a warning.
+### Where the typed engine runs
+
+Where the typed analyzers run is configurable, and every placement reports the same findings. Choose it with `typed-engine` in `.vxlint.yml`, the `VXLINT_TYPED_ENGINE` environment variable or the `-typed-engine` flag; the flag beats the variable, which beats the file.
+
+| `typed-engine` | Where the typed analyzers run |
+|---|---|
+| `auto` (default) | `inprocess` when the binary links the typed engine, `subprocess` when it does not |
+| `inprocess` | In the vxlint process, next to the syntax rules: one process and no transfer. A syntax-only vxlint refuses it (exit 2) |
+| `subprocess` | In a separate typed engine process started for the run, which receives the request on standard input and answers on standard output |
+| `daemon` | In a background daemon that keeps the typed cache in memory between runs: the first run starts it, it stops after 15 minutes without a request, and `vxlint daemon -stop` stops it. When no daemon can start, the run continues in the process (or in a subprocess, for a syntax-only vxlint) with a warning. `-daemon` is the same as `-typed-engine daemon` |
+| `off` | Nowhere: the typed analyzers the config or `-typed` names are not run, and stderr says how many were skipped |
+
+Four binaries carry vxlint; each links the typed engine or not, and `auto` follows:
+
+| Binary | Install | Links the typed engine | `auto` means |
+|---|---|---|---|
+| `vxlint` | `go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest` | yes | `inprocess` |
+| `vxc` (`vxc lint`) | `go install vxc.versatile.sh/cmd/vxc@latest` | yes | `inprocess` |
+| syntax-only `vxlint` | `go install github.com/versatile-sh/vxc/lint/cmd/lean/vxlint@latest` | no: it starts faster, and runs the typed analyzers in `vxlint-typed` | `subprocess` |
+| `vxlint-typed` | `go install github.com/versatile-sh/vxc/lint/cmd/vxlint-typed@latest` | yes: the typed engine a syntax-only vxlint starts, and a full vxlint itself | `inprocess` |
+
+The typed engine executable that `subprocess` and `daemon` start is also configurable: `typed-executable` in `.vxlint.yml` (relative to the folder of the file that sets it), `VXLINT_TYPED_EXECUTABLE` or `-typed-executable`, in the same order of precedence. Without one, a binary that links the engine starts itself (`vxlint typed-worker`, `vxc lint typed-worker`); a syntax-only vxlint starts `vxlint-typed` next to its own executable, else `vxlint-typed` on `PATH`, and exits 2 naming the places it tried when there is none. The engine refuses a request from a vxlint of another release, so install both from the same version.
 
 `-remote-cache URL` shares the typed cache between machines: a run reads the local cache, then the remote, and writes both. `http://host:port/prefix` talks to `vxlint cache-server -addr host:port -dir path` or any server that answers GET and PUT of `<prefix>/<key>`; `s3://bucket/prefix` uses S3 or a compatible store with `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` and `AWS_ENDPOINT_URL`. Each entry carries a checksum, so a corrupted entry is a miss; an unreachable remote is a warning and the run goes on with the local cache. Entries of the linted module are keyed by its absolute path, so checkouts share them only at the same path (CI runners usually are); dependencies and the standard library are shared across paths.
 
@@ -402,7 +425,7 @@ A failure is reported on standard error with the file and line where there is on
 - An invalid configuration: every problem is listed as `path:line: message`, and a `-config` file that is missing or unreadable is named.
 - A file that cannot be read (a dangling or looping symlink, and with `-fail-unreadable` permission denied) or parsed: `file:line:col: message`. An unreadable directory fails the run. A malformed `//go:build` line fails its file.
 - A `go.mod` without a module directive, a path under a `go.work` that is not inside a module, no Go file under the path, or every Go file excluded by build constraints (see `-tags`).
-- A typed run that cannot list its packages (a missing module, an import cycle), a type or syntax error in a linted package, a cgo package that the cgo preprocessor cannot build, or an unknown analyzer or lever. A typed cache that cannot be written is only a warning.
+- A typed run that cannot list its packages (a missing module, an import cycle), a type or syntax error in a linted package, a cgo package that the cgo preprocessor cannot build, an unknown analyzer, lever or typed engine, a typed engine executable that cannot be found or is of another release, or `-typed-engine inprocess` in a syntax-only vxlint. A typed cache that cannot be written is only a warning.
 - A write to standard output that fails, for example a full disk. A reader that closes the pipe ends the process with SIGPIPE, and an interrupt (SIGINT) ends it at once; both leave a non-zero status and print no partial findings.
 
 What does not fail: a `//nolint` that names nothing (read as a bare directive), a byte order mark at the start of a file, nested modules, `testdata`, `vendor`, and files that start with `.` or `_` (all skipped). Positions of the syntax rules ignore `//line` directives, so a finding always names the real file and line; typed findings follow them, as golangci-lint does.

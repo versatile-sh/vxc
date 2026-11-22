@@ -9,14 +9,11 @@ import (
 	"golang.org/x/tools/go/analysis/passes/buildssa"
 	"golang.org/x/tools/go/packages"
 	"mvdan.cc/unparam/check"
+
+	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-type unconvertSettings struct {
-	FastMath bool `json:"fast-math"`
-	Safe     bool `json:"safe"`
-}
-
-func unconvertLinter(s unconvertSettings) *analysis.Analyzer {
+func unconvertLinter(s typedapi.UnconvertSettings) *analysis.Analyzer {
 	return &analysis.Analyzer{
 		Name:       "unconvert",
 		Doc:        "reports unnecessary type conversions, with golangci-lint's unconvert settings and wording",
@@ -35,11 +32,7 @@ func unconvertLinter(s unconvertSettings) *analysis.Analyzer {
 	}
 }
 
-type unparamSettings struct {
-	CheckExported bool `json:"check-exported"`
-}
-
-func unparamLinter(s unparamSettings) *analysis.Analyzer {
+func unparamLinter(s typedapi.UnparamSettings) *analysis.Analyzer {
 	return &analysis.Analyzer{
 		Name:       "unparam",
 		Doc:        "reports unused function parameters and results, with golangci-lint's unparam settings",

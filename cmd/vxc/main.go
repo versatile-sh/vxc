@@ -14,7 +14,7 @@ import (
 	"github.com/versatile-sh/vxc/fmt/lsp"
 	fmtmigrate "github.com/versatile-sh/vxc/fmt/migrate"
 	lintapp "github.com/versatile-sh/vxc/lint/app"
-	lintmigrate "github.com/versatile-sh/vxc/lint/migrate"
+	"github.com/versatile-sh/vxc/lint/app/typedhost"
 	testapp "github.com/versatile-sh/vxc/test/app"
 )
 
@@ -66,17 +66,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 }
 
 func lint(args []string, stdout, stderr io.Writer) int {
-	debug.SetGCPercent(400)
-	err := lintapp.Lint(args, stdout, stderr)
-	switch {
-	case err == nil:
-		return 0
-	case errors.Is(err, lintapp.ErrFindings), errors.Is(err, lintmigrate.ErrNothing):
-		return 1
-	default:
-		fmt.Fprintln(stderr, err)
-		return 2
-	}
+	return lintapp.Tool{Host: typedhost.Host{}, Self: []string{"lint"}}.Main("vxc lint", args, stdout, stderr)
 }
 
 func format(args []string, stdin io.Reader, stdout, stderr io.Writer) int {

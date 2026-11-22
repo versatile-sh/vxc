@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+version=v0.8.2
+here=$(cd "$(dirname "$0")" && pwd)
+dest=$here/vendor/honnef.co/go/tools
+src=$(go env GOMODCACHE)/honnef.co/go/tools@$version
+[ -d "$src" ] || go mod download honnef.co/go/tools@$version
+rm -rf "$dest"
+mkdir -p "$dest"
+(cd "$src" && find . -type f \( -name '*.go' ! -name '*_test.go' -o -name go.mod -o -name go.sum -o -name 'LICENSE*' \) \
+  ! -path '*/testdata/*' ! -path './cmd/*' ! -path './_benchmarks/*' -print0 | xargs -0 -I{} install -D -m 0644 {} "$dest/{}")
+patch -s -d "$dest" -p1 < "$here/staticcheck-init-docs.patch"
+echo "vendored honnef.co/go/tools $version with staticcheck-init-docs.patch into $dest"

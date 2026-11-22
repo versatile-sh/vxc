@@ -1,0 +1,189 @@
+// Package typedhost links the typed engine into a binary: it runs a typed request in this process or serves requests on a
+// daemon socket, so the syntax-only vxlint that does not import it links none of the engine.
+package typedhost
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"maps"
+	"net"
+	"os"
+	"path/filepath"
+	"runtime/debug"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/versatile-sh/vxc/kit/cache"
+	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typedapi"
+)
+
+// Host runs the typed engine of this binary; the zero value is ready to use.
+type Host struct{}
+
+var _ typedapi.Host = Host{}
+
+type tuning struct {
+	levers    typed.Levers
+	listCache bool
+	budget    int64
+}
+
+var leverSwitches = map[string]func(*tuning){
+	"signature-deps": func(t *tuning) { t.levers.SignatureOnlyDeps = false },
+	"cutoff":         func(t *tuning) { t.levers.Cutoff = false },
+	"prefilter":      func(t *tuning) { t.levers.Prefilter = false },
+	"critical-path":  func(t *tuning) { t.levers.CriticalPath = false },
+	"scoped-facts":   func(t *tuning) { t.levers.ScopedFacts = false },
+	"shared-imports": func(t *tuning) { t.levers.SharedImports = false },
+	"list-cache":     func(t *tuning) { t.listCache = false },
+	"memory-budget":  func(t *tuning) { t.budget = 0 },
+}
+
+var loaders = map[string]func(r typedapi.Request, cacheDir string) typed.Lister{
+	"kit": func(r typedapi.Request, cacheDir string) typed.Lister {
+		return typed.KitLoad{Tags: r.Tags, Environ: r.Environ, CacheDir: cacheDir}
+	},
+	"go-list": func(r typedapi.Request, _ string) typed.Lister { return typed.GoList{Tags: r.Tags, Environ: r.Environ} },
+}
+
+func known[V any](m map[string]V) string { return strings.Join(slices.Sorted(maps.Keys(m)), ", ") }
+
+func tune(off []string) (tuning, error) {
+	t := tuning{levers: typed.AllLevers(), listCache: true, budget: typed.DefaultBudget}
+	for _, name := range off {
+		sw, ok := leverSwitches[name]
+		if !ok {
+			return t, fmt.Errorf("unknown lever %q; known levers: %s", name, known(leverSwitches))
+		}
+		sw(&t)
+	}
+	return t, nil
+}
+
+type state struct {
+	mem      *cache.Memory
+	universe *typed.Universe
+}
+
+// Run runs one typed request in this process.
+func (Host) Run(ctx context.Context, r typedapi.Request) (typedapi.Outcome, error) {
+	return run(ctx, r, state{})
+}
+
+func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, error) {
+	t, err := tune(r.Off)
+	if err != nil {
+		return typedapi.Outcome{}, err
+	}
+	newLister, ok := loaders[r.Loader]
+	if !ok {
+		return typedapi.Outcome{}, fmt.Errorf("unknown loader %q; known loaders: %s", r.Loader, known(loaders))
+	}
+	as, err := typed.Select(r.Names)
+	if err == nil {
+		as, err = typed.Configure(as, r.Settings)
+	}
+	if err != nil {
+		return typedapi.Outcome{}, err
+	}
+	salt, err := json.Marshal(r.Settings)
+	if err != nil {
+		return typedapi.Outcome{}, err
+	}
+	var store, deps cache.Store
+	var remote cache.Tolerant
+	loadDir := ""
+	if !r.NoCache {
+		root, err := typedapi.CacheRoot(r.CacheDir)
+		if err != nil {
+			return typedapi.Outcome{}, err
+		}
+		if r.Remote != "" {
+			rs, err := remoteStore(r.Remote, r.Environ)
+			if err != nil {
+				return typedapi.Outcome{}, err
+			}
+			remote = cache.NewTolerant(rs)
+		}
+		tier := func(dir string) cache.Store {
+			var s cache.Store = cache.Dir(filepath.Join(root, dir))
+			if remote.Store != nil {
+				s = cache.Layered{Fast: s, Slow: remote}
+			}
+			if st.mem != nil {
+				s = cache.Layered{Fast: st.mem, Slow: s}
+			}
+			return s
+		}
+		store, deps, loadDir = tier(typedapi.ProjectTier), tier(typedapi.DepsTier), filepath.Join(root, "load")
+	}
+	lister := newLister(r, loadDir)
+	var loader typed.Loader = lister
+	if store != nil && t.listCache {
+		loader = typed.CachedList{List: lister, Store: store}
+	}
+	defer debug.SetGCPercent(debug.SetGCPercent(100))
+	res, err := typed.Run(ctx, typed.Options{Dir: r.Root, Patterns: []string{"./..."}, Analyzers: as, Loader: loader, Store: store, DepStore: deps, Workers: r.Workers, Version: typedapi.BuildVersion(), Levers: t.levers, Budget: t.budget, Universe: st.universe, Settings: string(salt)})
+	if err != nil {
+		return typedapi.Outcome{}, err
+	}
+	s := res.Stats
+	out := typedapi.Outcome{Findings: res.Findings, Stats: typedapi.Stats{Packages: s.Packages, Roots: s.Roots, Checked: s.Checked, Hits: s.Hits, Prefilter: s.Prefilter, DepErrors: s.DepErrors}}
+	for _, e := range res.Errors {
+		out.Errors = append(out.Errors, e.Error())
+	}
+	if res.CacheErr != nil {
+		out.CacheErr = res.CacheErr.Error()
+	}
+	if remote.Store != nil && remote.Err() != nil {
+		out.RemoteErr = remote.Err().Error()
+	}
+	return out, nil
+}
+
+func remoteStore(spec string, environ []string) (cache.Store, error) {
+	if environ == nil {
+		environ = os.Environ()
+	}
+	return cache.OpenRemote(spec, environ, cache.Context{Context: context.Background, Clock: time.Now})
+}
+
+// Serve answers typed requests on the unix socket sock, keeping the typed cache in memory, until idle passes without one
+// or a request asks it to stop.
+func (Host) Serve(sock string, idle time.Duration) error {
+	if err := os.MkdirAll(filepath.Dir(sock), 0o700); err != nil {
+		return err
+	}
+	if c, err := new(net.Dialer).DialContext(context.Background(), "unix", sock); err == nil {
+		_ = c.Close()
+		return fmt.Errorf("a daemon already listens on %s", sock)
+	}
+	_ = os.Remove(sock)
+	ln, err := new(net.ListenConfig).Listen(context.Background(), "unix", sock)
+	if err != nil {
+		return err
+	}
+	defer os.Remove(sock)
+	st := state{mem: cache.NewMemory(), universe: typed.NewUniverse()}
+	timer := time.AfterFunc(idle, func() { _ = ln.Close() })
+	for {
+		conn, err := ln.Accept()
+		if err != nil {
+			return nil
+		}
+		timer.Stop()
+		if answer(conn, st) {
+			return nil
+		}
+		timer.Reset(idle)
+	}
+}
+
+func answer(conn net.Conn, st state) (stop bool) {
+	defer conn.Close()
+	stop, _ = typedapi.Respond(conn, conn, func(r typedapi.Request) (typedapi.Outcome, error) { return run(context.Background(), r, st) })
+	return stop
+}

@@ -5,16 +5,9 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 	"honnef.co/go/tools/unused"
-)
 
-type unusedSettings struct {
-	FieldWritesAreUses     *bool `json:"field-writes-are-uses"`
-	PostStatementsAreReads bool  `json:"post-statements-are-reads"`
-	ExportedFieldsAreUsed  *bool `json:"exported-fields-are-used"`
-	ParametersAreUsed      *bool `json:"parameters-are-used"`
-	LocalVariablesAreUsed  *bool `json:"local-variables-are-used"`
-	GeneratedIsUsed        *bool `json:"generated-is-used"`
-}
+	"github.com/versatile-sh/vxc/lint/typedapi"
+)
 
 func or(b *bool, def bool) bool {
 	if b == nil {
@@ -23,8 +16,8 @@ func or(b *bool, def bool) bool {
 	return *b
 }
 
-func unusedLinter(s unusedSettings) *analysis.Analyzer {
-	if s != (unusedSettings{}) {
+func unusedLinter(s typedapi.UnusedSettings) *analysis.Analyzer {
+	if s != (typedapi.UnusedSettings{}) {
 		d := unused.DefaultOptions
 		unused.DefaultOptions = unused.Options{
 			FieldWritesAreUses:     or(s.FieldWritesAreUses, d.FieldWritesAreUses),

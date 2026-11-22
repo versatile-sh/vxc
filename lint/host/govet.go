@@ -99,9 +99,3 @@ var GovetPasses = []*analysis.Analyzer{
 	unusedwrite.Analyzer,
 	waitgroup.Analyzer,
 }
-
-// GovetDefaults names the passes golangci-lint's govet runs with no settings: go vet's own defaults.
-var GovetDefaults = []string{"appends", "asmdecl", "assign", "atomic", "bools", "buildtag", "cgocall", "composites", "copylocks",
-	"defers", "directive", "errorsas", "framepointer", "hostport", "httpresponse", "ifaceassert", "inline", "loopclosure",
-	"lostcancel", "nilfunc", "printf", "shift", "sigchanyzer", "slog", "stdmethods", "stdversion", "stringintconv",
-	"structtag", "testinggoroutine", "tests", "timeformat", "unmarshal", "unreachable", "unsafeptr", "unusedresult", "waitgroup"}

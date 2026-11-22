@@ -8,18 +8,10 @@ import (
 	"io"
 	"net"
 	"net/http"
-	"os"
 	"time"
 
 	"github.com/versatile-sh/vxc/kit/cache"
 )
-
-func remoteStore(spec string, environ []string) (cache.Store, error) {
-	if environ == nil {
-		environ = os.Environ()
-	}
-	return cache.OpenRemote(spec, environ, cache.Context{Context: context.Background, Clock: time.Now})
-}
 
 func cacheServer(args []string, errOut io.Writer) error {
 	fs := flag.NewFlagSet("vxlint cache-server", flag.ContinueOnError)

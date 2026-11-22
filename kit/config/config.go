@@ -78,6 +78,8 @@ type Config[O any] struct {
 	FullParse  bool
 	Typed      []string
 	TypedOpts  map[string]map[string]any
+	Engine     Engine
+	EngineExe  string
 	Settings   map[string]any
 	Dir        string
 	NoCache    bool
@@ -101,6 +103,8 @@ type layer[O any] struct {
 	FullParse  *bool                     `yaml:"full-parse"`
 	Typed      []string                  `yaml:"typed"`
 	TypedOpts  map[string]map[string]any `yaml:"typed-options"`
+	Engine     Engine                    `yaml:"typed-engine"`
+	EngineExe  string                    `yaml:"typed-executable"`
 	Settings   map[string]any            `yaml:"settings"`
 	Cache      *bool                     `yaml:"cache"`
 	Uniq       *bool                     `yaml:"uniq-by-line"`
@@ -231,7 +235,15 @@ func parse[O any](s Section, schema Schema[O], stack []string) (*Config[O], erro
 	for _, p := range parents {
 		c.overlay(p)
 	}
-	own := &Config[O]{Rules: l.Rules, Categories: l.Categories, Exclude: l.Exclude, ExcludeRE: l.ExcludeRE, Settings: l.Settings, Typed: l.Typed, TypedOpts: l.TypedOpts, fullSet: l.FullParse != nil}
+	own := &Config[O]{Rules: l.Rules, Categories: l.Categories, Exclude: l.Exclude, ExcludeRE: l.ExcludeRE, Settings: l.Settings, Typed: l.Typed, TypedOpts: l.TypedOpts, Engine: l.Engine, fullSet: l.FullParse != nil}
+	if l.EngineExe != "" {
+		own.EngineExe = l.EngineExe
+		if !filepath.IsAbs(own.EngineExe) {
+			if abs, err := filepath.Abs(filepath.Join(filepath.Dir(s.Path), own.EngineExe)); err == nil {
+				own.EngineExe = abs
+			}
+		}
+	}
 	if l.FullParse != nil {
 		own.FullParse = *l.FullParse
 	}
@@ -346,6 +358,12 @@ func (c *Config[O]) overlay(p *Config[O]) {
 			c.TypedOpts = map[string]map[string]any{}
 		}
 		c.TypedOpts[name] = o
+	}
+	if p.Engine != "" {
+		c.Engine = p.Engine
+	}
+	if p.EngineExe != "" {
+		c.EngineExe = p.EngineExe
 	}
 	if len(p.Settings) > 0 {
 		if c.Settings == nil {

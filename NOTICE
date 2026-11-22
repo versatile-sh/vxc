@@ -80,6 +80,13 @@ lint/typed runs, unmodified and as dependencies, the go/analysis passes copylock
 unusedresult of golang.org/x/tools v0.53.0 (BSD 3-Clause, Copyright 2009 The Go Authors) and the SA checks of
 staticcheck, honnef.co/go/tools v0.8.2 (MIT License, Copyright (c) 2016 Dominik Honnef).
 
+tools/vendor/honnef.co/go/tools/ is staticcheck, honnef.co/go/tools v0.8.2 (https://github.com/dominikh/go-tools, MIT
+License, Copyright (c) 2016 Dominik Honnef; its LICENSE and LICENSE-THIRD-PARTY are kept in that folder), without its
+tests, test data and commands, written by tools/vendor-staticcheck.sh. One change is applied, tools/staticcheck-init-docs.patch:
+the documentation each analyzer carries is built at startup with shared string replacers and without its Markdown form,
+which nothing reads at startup; the text is byte-identical and no check changes. Builds from this repository use it through
+go.work; a `go install` of a released module uses the upstream module, with the same findings and a slower start.
+
 fmt/internal/lines is a port of the line shortener of golines (https://github.com/golangci/golines v0.16.0, MIT License,
 Copyright (c) 2025 Golangci Team, Copyright (c) 2019 Segment.io, Inc.): its marking rule and its walk over declarations,
 statements and expressions, rewritten from dave/dst decorations to line-break insertions on go/ast and the token stream.

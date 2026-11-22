@@ -23,7 +23,7 @@ status: available
 
 Os testes de paridade comparam todos os achados, posições e mensagens no cobra, no etcd e no prometheus, com violações plantadas em uma amostra de pacotes, incluindo um wrapper de printf em um pacote chamado a partir de outro. `//nolint:govet` silencia os seis analisadores do `govet` e `//nolint:staticcheck`, as verificações SA.
 
-{/* i18n-section:d1f8e6c61dd8 */}
+{/* i18n-section:5122f004c8e2 */}
 
 ## Como ele se mantém barato
 
@@ -32,5 +32,21 @@ Os testes de paridade comparam todos os achados, posições e mensagens no cobra
 - Uma dependência entra nas chaves de seus dependentes por meio de um hash de sua API e de seus fatos, de modo que uma edição dentro do corpo de uma função verifica de novo apenas aquele pacote.
 - Um pacote que não importa nada que um analisador habilitado procure (`errors` para `errorsas`, `context` para `lostcancel`, `testing` para `noskipenv`) não é analisado em busca de achados.
 - O resultado de `go list` também é mantido em cache, com chave formada pelos arquivos do módulo e pelo conteúdo de todo arquivo `.go`.
+
+{/* i18n-section:83b7ec5cbef8 */}
+
+## Onde ele roda
+
+Onde os analisadores tipados rodam é configurável com `typed-engine` no `.vxlint.yml`, `VXLINT_TYPED_ENGINE` ou `-typed-engine`; toda opção dá os mesmos achados.
+
+| Opção | Roda os analisadores tipados |
+|---|---|
+| `auto` (padrão) | No próprio processo no `vxlint` e no `vxc`, que linkam o motor tipado; em um subprocesso no `vxlint` só de sintaxe |
+| `inprocess` | No processo do vxlint |
+| `subprocess` | Em um processo `vxlint-typed` iniciado para a execução |
+| `daemon` | Em um daemon em segundo plano que mantém o cache tipado na memória |
+| `off` | Em lugar nenhum; o stderr diz quantos foram pulados |
+
+O `vxlint` só de sintaxe (`go install github.com/versatile-sh/vxc/lint/cmd/lean/vxlint@latest`) não linka nada do motor tipado, então uma execução só com as regras de sintaxe começa mais rápido; instale o `vxlint-typed` ao lado dele para os analisadores tipados, ou indique-o com `typed-executable`.
 
 A configuração, o cache e os limites (pacotes cgo, erros de tipo) estão em [Configuração](/docs/guide/linter/configuration); o design está em [Arquitetura](/docs/learn/architecture).

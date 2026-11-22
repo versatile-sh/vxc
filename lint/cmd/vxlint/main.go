@@ -1,29 +1,13 @@
-// Command vxlint is the vxc linter: vxlint [flags] [dir].
+// Command vxlint is the vxc linter with the typed engine linked in: vxlint [flags] [dir].
 package main
 
 import (
-	"errors"
-	"fmt"
 	"os"
-	"runtime/debug"
 
 	"github.com/versatile-sh/vxc/lint/app"
-	"github.com/versatile-sh/vxc/lint/migrate"
+	"github.com/versatile-sh/vxc/lint/app/typedhost"
 )
 
 func main() {
-	if len(os.Args) == 2 && (os.Args[1] == "-version" || os.Args[1] == "--version") {
-		fmt.Println("vxlint", app.Version())
-		return
-	}
-	debug.SetGCPercent(400)
-	err := app.Lint(os.Args[1:], os.Stdout, os.Stderr)
-	switch {
-	case err == nil:
-	case errors.Is(err, app.ErrFindings), errors.Is(err, migrate.ErrNothing):
-		os.Exit(1)
-	default:
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(2)
-	}
+	os.Exit(app.Tool{Host: typedhost.Host{}}.Main("vxlint", os.Args[1:], os.Stdout, os.Stderr))
 }

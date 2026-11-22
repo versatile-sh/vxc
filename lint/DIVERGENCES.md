@@ -40,3 +40,9 @@ A folder whose name is not a valid import path element, such as `a b` or `café`
 ## physical-positions
 
 Status: an explicit option, off by default. By default `vxlint` reports the position a `//line` directive names, as golangci-lint does. With `-physical-positions` it reports the position in the file it read, so an editor jumps to the code that is wrong; the finding and its text are the same. Scenario `forbid-call/line-directive-physical`; the default is pinned by `forbid-call/line-directive` and `deny-import/log-line-directive`.
+
+## staticcheck-init-docs
+
+Status: no difference in findings; recorded because vxlint builds staticcheck from a patched copy.
+
+Builds from this repository use `tools/vendor/honnef.co/go/tools`, staticcheck v0.8.2 with `tools/staticcheck-init-docs.patch`: each analyzer's documentation is built at startup with two shared string replacers instead of four new ones, and without the Markdown form. `analysis.Analyzer.Doc` stays byte-identical (`TestStaticcheckDocsAreTheCompiledDocs` in `lint/typed` compares it with `Doc.Compile().String()` for every SA check), so messages, positions and the SA findings are the same as upstream staticcheck's. A `go install` of a released module ignores `go.work` and uses the upstream module unchanged.
