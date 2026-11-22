@@ -5,7 +5,7 @@
   "badge": "MIT",
   "tags": ["vxlint: 15x warm, ~1,500x cold", "Same findings as vlint", "vxfmt, vxtest planned", "Go"],
   "heroLabel": "vxc: High-performance Go tools: lint, format and test in milliseconds. vxlint lints today; vxfmt and vxtest are planned.",
-  "mascot": {"src": "../mascot/vx-platypus-hat-1.png", "height": 0.3, "top": 24},
+  "mascot": {"src": "../mascot/vx-platypus-hat-1.png", "height": 0.5, "top": 20, "right": 28},
   "sections": [
     ["what-it-is", "overview", "What it ", "is", "../mascot/vx-platypus-hat-1.png"],
     ["how-it-works", "overview", "How it ", "works", "../mascot/vx-platypus-hat-1.png"],

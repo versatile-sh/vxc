@@ -67,16 +67,18 @@ const mark = (x, y, s) =>
 const mascotCache = new Map();
 const mascotOf = (m, h) => {
   if (!m) return null;
-  const { src, height = 0.8, right = 24, top } = typeof m === "string" ? { src: m } : m;
-  if (!mascotCache.has(src)) mascotCache.set(src, readFileSync(resolve(here, src)).toString("base64"));
+  const { src, height = 0.94, right = 24, top } = typeof m === "string" ? { src: m } : m;
+  if (!mascotCache.has(src)) mascotCache.set(src, readFileSync(resolve(here, src)));
+  const png = mascotCache.get(src);
   const size = r(h * height);
+  const mw = r((size * png.readUInt32BE(16)) / png.readUInt32BE(20));
   // with `top` the mascot floats in the corner and reserves no width
-  return { b64: mascotCache.get(src), size, right, reserved: top === undefined ? size + right + 16 : 0, y: top ?? r((h - size) / 2) };
+  return { b64: png.toString("base64"), size, mw, right, reserved: top === undefined ? mw + right + 16 : 0, y: top ?? r((h - size) / 2) };
 };
 const mascotEl = (t, m, w) => {
-  const x = r(w - m.right - m.size);
-  const glow = t === THEMES.dark ? `<defs><radialGradient id="mg"><stop offset="0.45" stop-color="#c6f432" stop-opacity="0.2"/><stop offset="1" stop-color="#c6f432" stop-opacity="0"/></radialGradient></defs><circle cx="${r(x + m.size / 2)}" cy="${r(m.y + m.size / 2)}" r="${r(m.size * 0.62)}" fill="url(#mg)"/>` : "";
-  return `${glow}<image href="data:image/png;base64,${m.b64}" x="${x}" y="${m.y}" width="${m.size}" height="${m.size}"/>`;
+  const x = r(w - m.right - m.mw);
+  const glow = t === THEMES.dark ? `<defs><radialGradient id="mg"><stop offset="0.45" stop-color="#c6f432" stop-opacity="0.2"/><stop offset="1" stop-color="#c6f432" stop-opacity="0"/></radialGradient></defs><circle cx="${r(x + m.mw / 2)}" cy="${r(m.y + m.size / 2)}" r="${r(m.size * 0.62)}" fill="url(#mg)"/>` : "";
+  return `${glow}<image href="data:image/png;base64,${m.b64}" x="${x}" y="${m.y}" width="${m.mw}" height="${m.size}"/>`;
 };
 
 const frame = (t, w, h, label, body, kind, mascot) => {
