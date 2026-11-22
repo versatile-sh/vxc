@@ -1,0 +1,85 @@
+// Package measure runs a command and reads what the kernel accounted for it: wall time, CPU time and peak memory.
+package measure
+
+import (
+	"context"
+	"errors"
+	"io"
+	"os/exec"
+	"slices"
+	"syscall"
+	"time"
+
+	"github.com/versatile-sh/go-versatile-lint/port"
+)
+
+// Sample is one run: wall clock, user and system CPU, the peak resident set of the largest process in KiB, the exit code.
+type Sample struct {
+	Wall      time.Duration
+	User      time.Duration
+	Sys       time.Duration
+	MaxRSSKiB int64
+	Exit      int
+}
+
+// Run executes argv in dir until ctx ends, timed with now, with env appended to the inherited environment, sending stdout and stderr to out.
+func Run(ctx context.Context, now port.Clock, dir string, env []string, out io.Writer, argv ...string) (Sample, error) {
+	if len(argv) == 0 {
+		return Sample{}, errors.New("empty command")
+	}
+	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
+	cmd.Dir, cmd.Stdout, cmd.Stderr = dir, out, out
+	cmd.Env = append(cmd.Environ(), env...)
+	start := now()
+	err := cmd.Run()
+	wall := now().Sub(start)
+	var exit *exec.ExitError
+	if err != nil && !errors.As(err, &exit) {
+		return Sample{}, err
+	}
+	ru, ok := cmd.ProcessState.SysUsage().(*syscall.Rusage)
+	if !ok {
+		return Sample{}, errors.New("no rusage on this platform")
+	}
+	return Sample{
+		Wall:      wall,
+		User:      time.Duration(ru.Utime.Nano()),
+		Sys:       time.Duration(ru.Stime.Nano()),
+		MaxRSSKiB: ru.Maxrss,
+		Exit:      cmd.ProcessState.ExitCode(),
+	}, nil
+}
+
+// Summary is the median and the minimum of the wall time and the median CPU and memory of several samples.
+type Summary struct {
+	Runs       int
+	WallMedian time.Duration
+	WallMin    time.Duration
+	CPUMedian  time.Duration
+	RSSMedian  int64
+}
+
+// Summarize reduces samples to their medians and minimum; it returns the zero Summary for no samples.
+func Summarize(samples []Sample) Summary {
+	if len(samples) == 0 {
+		return Summary{}
+	}
+	wall := make([]time.Duration, len(samples))
+	cpu := make([]time.Duration, len(samples))
+	rss := make([]int64, len(samples))
+	for i, s := range samples {
+		wall[i], cpu[i], rss[i] = s.Wall, s.User+s.Sys, s.MaxRSSKiB
+	}
+	slices.Sort(wall)
+	slices.Sort(cpu)
+	slices.Sort(rss)
+	return Summary{Runs: len(samples), WallMedian: median(wall), WallMin: wall[0], CPUMedian: median(cpu), RSSMedian: median(rss)}
+}
+
+func median[T int64 | time.Duration](sorted []T) T {
+	n := len(sorted)
+	if n%2 == 1 {
+		return sorted[n/2]
+	}
+	return (sorted[n/2-1] + sorted[n/2]) / 2
+}
