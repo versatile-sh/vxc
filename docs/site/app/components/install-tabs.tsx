@@ -1,0 +1,27 @@
+import { useState } from 'react';
+import { installCommand } from '@/lib/shared';
+import { CopyCommand } from './copy';
+import { PillTabs } from './pill-tabs';
+
+type Method = 'go' | 'mise' | 'script' | 'brew';
+
+const commands: Partial<Record<Method, string>> = {
+  go: installCommand,
+  mise: 'mise use -g go:vxc.versatile.sh/cmd/vxc@latest',
+};
+
+const methods: Method[] = ['go', 'mise', 'script', 'brew'];
+
+/** The install methods as pill tabs: a copyable command for the ones that work, a plain note for the ones still coming. */
+export function InstallTabs({ label, tabs, coming, copy, copied }: { label: string; tabs: Record<Method, string>; coming: string; copy: string; copied: string }) {
+  const [method, setMethod] = useState<Method>('go');
+  const command = commands[method];
+  return (
+    <div className="install">
+      <PillTabs label={label} value={method} options={methods} names={tabs} onChange={setMethod} tabs />
+      <div role="tabpanel" aria-label={tabs[method]} className="install-panel" key={method}>
+        {command ? <CopyCommand command={command} label={copy} done={copied} /> : <p className="install-coming">{coming}</p>}
+      </div>
+    </div>
+  );
+}

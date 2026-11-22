@@ -5,7 +5,7 @@ import { baseOptions } from '@/lib/layout.shared';
 import { SiteHeader } from '@/components/site-header';
 import { langOf, prefix, type Lang } from '@/lib/i18n';
 import { seo, softwareApplication } from '@/lib/seo';
-import { org, repoUrl } from '@/lib/shared';
+import { org, repoUrl, withGo } from '@/lib/shared';
 import { ui } from '@/lib/ui';
 import { buildBench } from '@/lib/bench';
 import { BenchViews } from '@/components/bench-views';
@@ -13,10 +13,8 @@ import { viewsCopy } from '@/lib/bench-copy';
 import { IrisLink } from '@/components/iris';
 import { SectionBoundary } from '@/components/boundary';
 import { InView } from '@/components/motion';
-import { CopyCommand } from '@/components/copy';
+import { InstallTabs } from '@/components/install-tabs';
 import { DiscordMark, GitHubMark } from '@/components/logo';
-
-const install = 'go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest';
 
 export function loader({ params }: Route.LoaderArgs) {
   if (params.lang && params.lang !== 'pt-br') throw new Response('Not found', { status: 404 });
@@ -41,7 +39,7 @@ export function meta({ loaderData: data }: Route.MetaArgs) {
       softwareApplication(lang),
       {
         '@type': 'FAQPage',
-        mainEntity: t.faq.items.map((item) => ({ '@type': 'Question', name: item.q, acceptedAnswer: { '@type': 'Answer', text: item.a } })),
+        mainEntity: t.faq.items.map((item) => ({ '@type': 'Question', name: item.q, acceptedAnswer: { '@type': 'Answer', text: withGo(item.a) } })),
       },
     ],
   });
@@ -86,16 +84,20 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             </a>
             <Headline lines={t.hero.lines} level={1} />
             <p className="lead">{t.hero.lead}</p>
-            <div className="actions">
+            <div className="actions hero-actions">
               <IrisLink className="button primary" to={`${p}/docs/guide/getting-started`}>
                 {t.hero.start}
               </IrisLink>
-              <a className="button secondary" href="#numbers">
+              <IrisLink className="button secondary" to={`${p}/docs/guide/benchmarks`}>
                 {t.hero.numbers}
+              </IrisLink>
+              <a className="button quiet-button" href={repoUrl}>
+                <GitHubMark />
+                {t.hero.github}
               </a>
             </div>
-            <CopyCommand command={install} label={t.hero.copy} done={t.hero.copied} />
-            <p className="note">{t.hero.note}</p>
+            <InstallTabs label={t.hero.install} tabs={t.hero.tabs} coming={t.hero.coming} copy={t.hero.copy} copied={t.hero.copied} />
+            <p className="note">{withGo(t.hero.note)}</p>
           </div>
           <Mascot stage={1} eager />
         </section>
@@ -128,9 +130,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             ))}
           </ul>
           <div className="actions">
-            <Link className="button secondary" to={`${p}/docs/guide/linter/benchmarks`}>
+            <IrisLink className="button secondary" to={`${p}/docs/guide/linter/benchmarks`}>
               {t.race.report}
-            </Link>
+            </IrisLink>
             <Link className="quiet" to={`${p}/docs/guide/benchmarks`}>
               {t.race.method}
             </Link>
@@ -175,7 +177,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             {t.faq.items.map((item) => (
               <details key={item.q}>
                 <summary>{item.q}</summary>
-                <p>{item.a}</p>
+                <p>{withGo(item.a)}</p>
               </details>
             ))}
           </div>

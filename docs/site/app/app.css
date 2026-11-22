@@ -429,6 +429,52 @@ div:has(> a > .repo-link) > a {
 .button.secondary:hover {
   border-color: var(--color-fd-foreground);
 }
+.button.quiet-button {
+  padding-inline: 1rem;
+  color: var(--color-fd-muted-foreground);
+}
+.button.quiet-button:hover {
+  color: var(--color-fd-foreground);
+}
+.button svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex-shrink: 0;
+}
+@media (max-width: 479px) {
+  .hero-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .hero-actions > .primary {
+    grid-column: 1 / -1;
+  }
+}
+.install {
+  display: grid;
+  gap: 0.625rem;
+  max-width: 44rem;
+}
+.install .pill-tabs button {
+  height: 2rem;
+  padding-inline: 0.875rem;
+  font-size: 0.8125rem;
+}
+.install-panel {
+  animation: panel-in 150ms ease-out both;
+}
+.install-coming {
+  margin: 0;
+  min-height: 3.375rem;
+  display: flex;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--color-fd-muted-foreground);
+}
 .quiet {
   color: var(--color-fd-muted-foreground);
   text-decoration: underline;

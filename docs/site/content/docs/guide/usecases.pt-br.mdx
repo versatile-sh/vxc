@@ -10,7 +10,7 @@ source: "docs/benchmarks/results.md"
 
 O par de trabalho igual dos benchmarks (vxlint `no-init`, `forbid-call`, `deny-import` contra golangci-lint 2.15.0 só com `gochecknoinits`, `forbidigo`, `depguard`) cronometrado onde uma empresa paga pelo lint, pelos scripts de `bench/usecases/` e pelo procedimento de [methodology.md](/docs/learn/benchmark-methodology#market-use-cases). Só a etapa de lint: checkout, download de módulos, build e testes ficam fora de todos os números. Sessão `usecases-2026-11-22`; a máquina era compartilhada com builds e fuzzers de outras sessões (load average de 39 a 58 em 16 threads), o que deixa os dois lados mais lentos. Célula marcada como pendente ainda não foi medida; vxfmt e vxtest ainda não foram lançados, então o lado do vxc deles fica vazio.
 
-{/* i18n-section:bd8e74b61c0b */}
+{/* i18n-section:0f05376db6de */}
 
 ### Medido
 
@@ -22,14 +22,14 @@ O par de trabalho igual dos benchmarks (vxlint `no-init`, `forbid-call`, `deny-i
 | 2. CI de PR, caches restaurados da `main`, os mesmos 8 commits | prometheus | 60,6 s, 225 s de CPU, 2.070 MB | 0,111 s, 0,23 s de CPU, 48 MB | 509x de tempo, IC 95% [363, 746], teste do sinal p = 0,008; 951x de CPU |
 | 2. CI de PR, runner novo, 4 PRs mergeados | kubernetes | ainda não comparável (ver abaixo) | | |
 | 2. CI de PR, caches restaurados da `main`, 4 PRs mergeados | kubernetes | ainda não comparável (ver abaixo) | | |
-| 3. Execução completa de monorepo, cache de build quente | kubernetes | ainda não comparável (ver abaixo) | | |
-| 3. Execução completa de monorepo, frio | kubernetes | ainda não comparável (ver abaixo) | | |
+| 3. Execução completa de monorepo, cache de build quente, 3.623 achados em ambos | kubernetes `43cbb94ee84` | 11,40 s, 35,0 s de CPU, 3.873 MB | 0,093 s, 0,081 s de CPU, 53 MB | 123x de tempo, IC de 95% [115, 134], p = 0,008; 433x de CPU (5 execuções) |
+| 3. Execução completa de monorepo, frio, 3.623 achados em ambos | kubernetes `43cbb94ee84` | 457 s, 1.743 s de CPU, 3.744 MB | 0,112 s, 0,083 s de CPU, 53 MB | sem razão: 3 execuções por lado não chegam a p \< 0,1 no bootstrap |
 
 Loop interno: 20 execuções intercaladas por lado depois de um par descartado, cada execução precedida de uma nova edição dos arquivos do PR, para o cache de resultados do golangci-lint errar no pacote editado como erra na máquina de um desenvolvedor; mediana (mínimo).
 
 CI de PR: uma execução por ferramenta por commit, as duas ferramentas alternando no mesmo checkout; mediana sobre os 8 commits de cada lado, e a razão é a mediana das razões por commit, com intervalo bootstrap com semente sobre os commits e um teste do sinal bilateral exato (8 de 8 commits mais rápidos dá p = 0,008). Todo commit teve achados idênticos nas duas ferramentas. Nas linhas restauradas o golangci-lint variou de 47 s a 225 s: o cache do head fixado não ajudou o commit `930ee31a6ea0`.
 
-Kubernetes, módulo inteiro: o golangci-lint reportou 838 achados e o vxlint 831. Os 7 a mais são achados do `forbidigo` em `context.TODO` em dois arquivos auxiliares, que não são de teste, em `test/integration` (`apiserver/apidefinitions/helper.go`, `apiserver/cel/authorizerselector/helper.go`). Até essa diferença ser explicada e corrigida, as linhas do módulo inteiro do kubernetes ficam sem razão. O replay do quarto PR do kubernetes também foi interrompido por um SIGTERM vindo de fora do script. Os escopos de 1 e de 10 arquivos do loop interno não incluem esses arquivos e batem exatamente.
+Kubernetes, módulo inteiro: as duas ferramentas reportam 3.623 achados com 0 diferenças depois que a exclusão de `_test.go` do forbidigo saiu do `golangci-equal.yml`, a causa dos 7 achados a mais de 838 contra 831 antes. As linhas de execução completa foram medidas com a máquina carregada (carga média de 25 a 28 em 16 threads); o vxlint rodou sem `-no-cache`, como o script uc3 faz.
 
 As mesmas edições pelos formatadores e runners de teste atuais, cada execução depois de uma edição nova, mediana; vxfmt e vxtest ainda não foram lançados, então não há lado do vxc nem razão:
 
@@ -38,13 +38,13 @@ As mesmas edições pelos formatadores e runners de teste atuais, cada execuçã
 | 1 arquivo | 0,025 s, 8 MB | 0,041 s, 12 MB | 1,01 s, 0,65 s de CPU, 92 MB |
 | 10 arquivos | 0,051 s, 10 MB | 0,091 s, 13 MB | 16,0 s, 29,1 s de CPU, 2.949 MB; saída 1 em todas as execuções, porque `test/e2e_node` precisa do próprio harness |
 
-{/* i18n-section:d631a19b66d6 */}
+{/* i18n-section:2775725ab41f */}
 
 ### Derivado das linhas medidas
 
 | Caso de uso | golangci-lint | vxlint |
 |---|---|---|
-| 4. Execução completa noturna, kubernetes, custo por execução e por ano | pendente (linha 3 fria, paridade) | pendente |
+| 4. Execução completa noturna, kubernetes, frio, custo por execução e por ano | 0,0232 USD de CPU em nuvem por execução, 8,48 USD por ano; 0,096 USD por execução como etapa de 4 núcleos do GitHub | 0,000001 USD por execução, 0,0004 USD por ano; 0,012 USD por execução como etapa do GitHub (mínimo faturado) |
 | 5. Fila de merge, prometheus, PRs por hora que um runner valida, etapa de lint, caches restaurados | 59 | cerca de 32.600 |
 | 5. Fila de merge, prometheus, runner novo por PR | 16 | cerca de 31.700 |
 

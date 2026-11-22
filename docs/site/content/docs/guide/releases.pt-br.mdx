@@ -37,10 +37,11 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 - O vxlint verifica os corpos de função que nenhuma regra lê com um reconhecedor que roda a gramática do go/parser sobre os tokens e não constrói nós (`syntax.Parser.Recognize`); um corpo que ele não consegue provar válido é analisado por completo, e um arquivo com erro ainda recebe o primeiro erro do próprio go/parser. Reportar erros de sintaxe nos corpos custa cerca de 8 por cento mais instruções do que não verificá-los (prometheus 1,33G, 1,44G, contra 1,98G do parse completo; kubernetes 6,85G, 7,38G, contra 10,29G), com os mesmos achados.
 - O vxlint reporta, por padrão, um erro de sintaxe dentro de um corpo de função que nenhuma regra lê, com o primeiro erro do go/parser: todo corpo é verificado uma vez. `-full-parse` e `full-parse: true` são mantidos e não mudam mais o que é reportado.
 
-{/* i18n-section:c94e4b4cb42f */}
+{/* i18n-section:ea5e6f05f2fd */}
 
 ### Adicionado
 
+- O vxtest guarda o binário de teste já linkado de um pacote cujo resultado não está em cache (uma falha, ou um `TestMain` que nunca chama `m.Run`) em `bin` na pasta do cache, um por pacote, e o reexecuta sem linkar quando a chave de fonte não mudou. Reexecução sem mudança no etcd, preliminar (núcleos 12-15, fora do lock): de 9,6 para 1,1-1,2 s de CPU, de 5 links para 0.
 - Visões de trace do vxtest: `--trace FILE` também grava `FILE.chrome.json` (formato Chrome Trace Event, uma linha por worker); `vxtest stats --phases --html PAGE [--from FILE]` grava uma página autocontida com barras de fase por pacote.
 - Telemetria do vxtest: um resumo de fases em uma linha após toda execução (select, compile, link, vet, test, go; parede e CPU, acertos de cache, testes executados e pulados), `--trace FILE` por pacote como JSON, `vxtest stats --phases` para a última execução.
 - O vxtest faz a execução falhar, como o `go test` faz, quando um diretório sob o padrão não pode ser lido: o erro do padrão é reportado como `FAIL <pattern> [setup failed]` com sua mensagem, nunca é guardado em cache, em vez de `[no test files]` e saída 0. A divergência `unreadable-setup-failed` deixou de existir.

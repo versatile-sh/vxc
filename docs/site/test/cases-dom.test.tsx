@@ -76,3 +76,21 @@ describe("a section boundary", () => {
     await act(() => root.unmount());
   });
 });
+
+describe("the install tabs", () => {
+  test("copy a command for the methods that work and say the others are coming", async () => {
+    const React = await import("react");
+    const { createRoot } = await import("react-dom/client");
+    const { act } = await import("react");
+    const { InstallTabs } = await import("../app/components/install-tabs");
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    const tabs = { go: "go install", mise: "mise", script: "Install script", brew: "Homebrew" };
+    await act(() => root.render(React.createElement(InstallTabs, { label: "Install", tabs, coming: "Coming soon.", copy: "Copy", copied: "Copied" })));
+    expect(host.querySelector(".command code")?.textContent).toContain("go install vxc.versatile.sh/cmd/vxc@latest");
+    await act(() => host.querySelector<HTMLElement>('[data-value="brew"]')!.click());
+    expect(host.querySelector(".command")).toBeNull();
+    expect(host.querySelector(".install-coming")?.textContent).toBe("Coming soon.");
+    await act(() => root.unmount());
+  });
+});

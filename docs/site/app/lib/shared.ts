@@ -10,3 +10,12 @@ export const org = {
   discord: 'https://discord.gg/h92jrzRK2H',
   email: 'hello@versatile.sh',
 };
+
+/** The oldest Go that installs vxc, which fetches the toolchain it is built with when yours is older; the code a tool checks may target any Go version. */
+export const goMin = '1.21';
+
+/** The install command of the vxc entry binary, served through the vanity import path of this site. */
+export const installCommand = 'go install vxc.versatile.sh/cmd/vxc@latest';
+
+/** Puts the minimum Go version into a sentence of the copy. */
+export const withGo = (text: string) => text.replaceAll('{go}', goMin);

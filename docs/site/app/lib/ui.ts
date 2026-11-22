@@ -9,7 +9,7 @@ type Strings = {
   status: Record<Status, string>;
   tools: Tool[];
   meta: { title: string; description: string };
-  hero: { lines: [string, string]; lead: string; note: string; start: string; numbers: string; by: string; copy: string; copied: string };
+  hero: { lines: [string, string]; lead: string; note: string; start: string; numbers: string; github: string; by: string; copy: string; copied: string; install: string; tabs: Record<'go' | 'mise' | 'script' | 'brew', string>; coming: string };
   race: { lines: [string, string]; lead: string; report: string; method: string };
   grid: { lines: [string, string]; lead: string };
   how: { lines: [string, string]; steps: { title: string; text: string }[]; output: string };
@@ -38,17 +38,21 @@ const en: Strings = {
   meta: {
     title: 'vxc: high-performance Go tools',
     description:
-      'High-performance Go tools: lint, format and test in milliseconds. vxlint runs syntax rules per file with no package loading, 14x to 28x faster than golangci-lint on the same work.',
+      'A suite of Go tools: vxlint, 14x to 28x faster than golangci-lint on the same work with the same findings; vxfmt, byte-identical to gofmt, gofumpt and goimports; vxtest, go test on only what a change can affect.',
   },
   hero: {
-    lines: ['High-performance Go tools.', 'Lint in milliseconds.'],
-    lead: 'vxc is a suite of Go tools, each its own binary. vxlint runs syntax rules on each file as soon as it is parsed, with no package loading and no type checking; vxfmt formats like gofmt, gofumpt, goimports and gci in one pass.',
-    note: 'Requires Go 1.27 or later.',
+    lines: ['High-performance Go tools.', 'Lint, format, test. Same output.'],
+    lead: 'vxc is a suite of Go tools on one parser and one package loader: vxlint lints, vxfmt formats, vxtest tests only what a change can affect. On the same work with the same findings, vxlint is 14× to 28× faster than golangci-lint warm; vxfmt matches gofmt, gofumpt and goimports byte for byte on 150 of 150 scenarios each.',
+    note: 'Installing needs Go {go} or later (an older Go fetches the toolchain by itself); the code you check can target any Go version.',
     start: 'Get started',
     numbers: 'See the benchmarks',
+    github: 'GitHub',
     by: 'by versatile.sh',
     copy: 'Copy the command',
     copied: 'Copied',
+    install: 'Install',
+    tabs: { go: 'go install', mise: 'mise', script: 'Install script', brew: 'Homebrew' },
+    coming: 'Coming with the first release that ships prebuilt binaries, which need no Go at all. Until then, use go install.',
   },
   race: {
     lines: ['Same work, same findings.', 'A fraction of the time.'],
@@ -74,12 +78,32 @@ const en: Strings = {
     lines: ['Questions,', 'answered plainly.'],
     items: [
       {
-        q: 'Does vxlint replace golangci-lint?',
-        a: 'No. vxlint ships eight syntax rules and nolint-unused. Typed rules, a fixer and editor integration are not in this release, so golangci-lint still runs the typed checks.',
+        q: 'What is vxc?',
+        a: 'A suite of Go developer tools built on one parser and one package loader. Each tool is its own binary, and the vxc command runs any of them: vxc lint, vxc fmt, vxc test.',
       },
       {
-        q: 'Which rules does it run?',
-        a: 'doc-comment, adr-ref, clock-seam, env-root and layout; no-init, forbid-call and deny-import, the syntax-only linters gochecknoinits, forbidigo and depguard; and nolint-unused, off by default.',
+        q: 'Which tools exist today?',
+        a: 'vxlint, the linter; vxfmt, the formatter; vxtest, the test runner. The parser and the package loader ship inside them, not as tools of their own. Anything else stays off this site until it ships.',
+      },
+      {
+        q: 'Does vxfmt match gofmt and gofumpt byte for byte?',
+        a: 'Yes, at pinned versions. Its conformance run puts 150 scenarios through vxfmt and through gofmt, gofmt -s, gofumpt and goimports: 150 of 150 equal for each, no divergence. On cobra, etcd, prometheus, hugo and kubernetes no file differs.',
+      },
+      {
+        q: 'How does vxtest pick the tests to run?',
+        a: 'It lists the files changed since the merge base with --base (origin/main by default), loads the package graph, and runs go test on every package that owns a changed file and every package whose tests import one. When it cannot be sure (no git history, a go.mod change, a module that fails to load) it runs every package and says why.',
+      },
+      {
+        q: 'Is it safe to switch?',
+        a: 'Every speed claim is made only where both tools gave the same result, and each tool runs a conformance matrix against its peers: vxlint against golangci-lint, 189 of 204 scenarios equal and 15 documented divergences; vxtest against go test, 100 of 100; the loader against go list, 135 of 135; the parser against go/parser, 154 of 162 with 8 documented divergences. No scenario fails.',
+      },
+      {
+        q: 'How do I install it?',
+        a: 'go install vxc.versatile.sh/cmd/vxc@latest installs the vxc command; each tool also installs on its own. Installing needs Go {go} or later; the code you check can target any Go version. An install script and Homebrew, with prebuilt binaries, are coming.',
+      },
+      {
+        q: 'Does vxlint replace golangci-lint?',
+        a: 'No. vxlint ships eight syntax rules and nolint-unused. Typed rules, a fixer and editor integration are not in this release, so golangci-lint still runs the typed checks.',
       },
       {
         q: 'Why is it so much faster?',
@@ -93,7 +117,7 @@ const en: Strings = {
   },
   close: {
     lines: ['Lint before you commit.', 'It is already done.'],
-    lead: 'Install vxlint, run it on a module, and read the findings in the time it takes to look at the terminal.',
+    lead: 'Install vxc, run vxc lint and vxc fmt on a module, and read the result in the time it takes to look at the terminal.',
     start: 'Read the quickstart',
     discord: 'Join the Discord',
   },
@@ -128,17 +152,21 @@ const ptBr: Strings = {
   meta: {
     title: 'vxc: ferramentas Go de alto desempenho',
     description:
-      'Ferramentas Go de alto desempenho: lint, formatação e testes em milissegundos. O vxlint roda regras de sintaxe por arquivo sem carregar pacotes, de 14x a 28x mais rápido que o golangci-lint no mesmo trabalho.',
+      'Uma suíte de ferramentas Go: o vxlint, de 14x a 28x mais rápido que o golangci-lint no mesmo trabalho e com os mesmos achados; o vxfmt, idêntico byte a byte a gofmt, gofumpt e goimports; o vxtest, go test só no que uma mudança pode afetar.',
   },
   hero: {
-    lines: ['Ferramentas Go de alto desempenho.', 'Lint em milissegundos.'],
-    lead: 'O vxc é uma suíte de ferramentas Go, cada uma com seu binário. O vxlint roda regras de sintaxe em cada arquivo assim que o arquivo é lido, sem carregar pacotes e sem checar tipos; o vxfmt formata como gofmt, gofumpt, goimports e gci em uma passada.',
-    note: 'Requer Go 1.27 ou mais novo.',
+    lines: ['Ferramentas Go de alto desempenho.', 'Lint, formatação, testes. Mesma saída.'],
+    lead: 'O vxc é uma suíte de ferramentas Go sobre um parser e um carregador de pacotes próprios: o vxlint faz lint, o vxfmt formata, o vxtest testa só o que uma mudança pode afetar. No mesmo trabalho e com os mesmos achados, o vxlint é de 14× a 28× mais rápido que o golangci-lint a quente; o vxfmt bate byte a byte com gofmt, gofumpt e goimports em 150 de 150 cenários cada.',
+    note: 'Instalar pede Go {go} ou mais novo (um Go mais antigo baixa a toolchain sozinho); o código que você checa pode mirar qualquer versão do Go.',
     start: 'Começar',
-    numbers: 'Ver os números',
+    numbers: 'Ver os benchmarks',
+    github: 'GitHub',
     by: 'por versatile.sh',
     copy: 'Copiar o comando',
     copied: 'Copiado',
+    install: 'Instalar',
+    tabs: { go: 'go install', mise: 'mise', script: 'Script de instalação', brew: 'Homebrew' },
+    coming: 'Chega com a primeira versão que publicar binários prontos, que não precisam de Go. Até lá, use go install.',
   },
   race: {
     lines: ['Mesmo trabalho, mesmos achados.', 'Uma fração do tempo.'],
@@ -164,12 +192,32 @@ const ptBr: Strings = {
     lines: ['Perguntas,', 'respostas diretas.'],
     items: [
       {
-        q: 'O vxlint substitui o golangci-lint?',
-        a: 'Não. O vxlint traz oito regras de sintaxe e a nolint-unused. Regras tipadas, correção automática e integração com editores não estão nesta versão, então o golangci-lint continua rodando as checagens tipadas.',
+        q: 'O que é o vxc?',
+        a: 'Uma suíte de ferramentas Go sobre um parser e um carregador de pacotes próprios. Cada ferramenta é um binário, e o comando vxc roda qualquer uma: vxc lint, vxc fmt, vxc test.',
       },
       {
-        q: 'Quais regras ele roda?',
-        a: 'doc-comment, adr-ref, clock-seam, env-root e layout; no-init, forbid-call e deny-import, os linters só de sintaxe gochecknoinits, forbidigo e depguard; e nolint-unused, desligada por padrão.',
+        q: 'Quais ferramentas existem hoje?',
+        a: 'O vxlint, o linter; o vxfmt, o formatador; o vxtest, o executor de testes. O parser e o carregador de pacotes vêm dentro delas, não como ferramentas à parte. O resto fica fora deste site até ser lançado.',
+      },
+      {
+        q: 'O vxfmt bate byte a byte com gofmt e gofumpt?',
+        a: 'Sim, em versões fixas. A rodada de conformidade passa 150 cenários pelo vxfmt e por gofmt, gofmt -s, gofumpt e goimports: 150 de 150 iguais em cada um, sem divergência. Em cobra, etcd, prometheus, hugo e kubernetes nenhum arquivo difere.',
+      },
+      {
+        q: 'Como o vxtest escolhe os testes?',
+        a: 'Ele lista os arquivos alterados desde a base de merge com --base (origin/main por padrão), carrega o grafo de pacotes e roda go test em cada pacote dono de um arquivo alterado e em cada pacote cujos testes importam um deles. Quando não tem certeza (sem histórico git, mudança no go.mod, módulo que não carrega), roda todos os pacotes e diz por quê.',
+      },
+      {
+        q: 'É seguro trocar?',
+        a: 'Todo ganho de velocidade só é declarado onde as duas ferramentas deram o mesmo resultado, e cada ferramenta roda uma matriz de conformidade contra os pares: vxlint contra golangci-lint, 189 de 204 cenários iguais e 15 divergências documentadas; vxtest contra go test, 100 de 100; o carregador contra go list, 135 de 135; o parser contra go/parser, 154 de 162 com 8 divergências documentadas. Nenhum cenário falha.',
+      },
+      {
+        q: 'Como instalo?',
+        a: 'go install vxc.versatile.sh/cmd/vxc@latest instala o comando vxc; cada ferramenta também se instala sozinha. Instalar pede Go {go} ou mais novo; o código que você checa pode mirar qualquer versão do Go. Um script de instalação e o Homebrew, com binários prontos, estão chegando.',
+      },
+      {
+        q: 'O vxlint substitui o golangci-lint?',
+        a: 'Não. O vxlint traz oito regras de sintaxe e a nolint-unused. Regras tipadas, correção automática e integração com editores não estão nesta versão, então o golangci-lint continua rodando as checagens tipadas.',
       },
       {
         q: 'Por que é tão mais rápido?',
@@ -183,7 +231,7 @@ const ptBr: Strings = {
   },
   close: {
     lines: ['Lint antes do commit.', 'Já terminou.'],
-    lead: 'Instale o vxlint, rode num módulo e leia os achados no tempo de olhar para o terminal.',
+    lead: 'Instale o vxc, rode vxc lint e vxc fmt num módulo e leia o resultado no tempo de olhar para o terminal.',
     start: 'Ler o guia rápido',
     discord: 'Entrar no Discord',
   },
