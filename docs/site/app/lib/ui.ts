@@ -32,7 +32,6 @@ const en: Strings = {
   },
   tools: [
     { id: 'vxlint', name: 'vxlint', what: 'Linter: syntax rules per file, in parallel', status: 'available', href: '/docs/guide/linter' },
-    { id: 'vxbench', name: 'vxbench', what: 'Benchmarks and probes for the suite', status: 'developer', href: '/docs/guide/bench' },
   ],
   meta: {
     title: 'vxc: high-performance Go tools',
@@ -158,7 +157,6 @@ const ptBr: Strings = {
   },
   tools: [
     { id: 'vxlint', name: 'vxlint', what: 'Linter: regras de sintaxe por arquivo, em paralelo', status: 'available', href: '/docs/guide/linter' },
-    { id: 'vxbench', name: 'vxbench', what: 'Benchmarks e sondas da suíte', status: 'developer', href: '/docs/guide/bench' },
   ],
   meta: {
     title: 'vxc: ferramentas Go de alto desempenho',

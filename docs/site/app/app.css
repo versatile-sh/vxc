@@ -87,6 +87,7 @@
 }
 
 html {
+  scroll-behavior: smooth;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
@@ -138,24 +139,12 @@ textarea {
   gap: 0.5rem;
 }
 .logo img {
-  height: 2.1rem;
+  height: 2.375rem;
   width: auto;
 }
 .logo-word {
-  height: 1.15rem;
+  height: 1.5rem;
   width: auto;
-}
-#nd-sidebar div:has(> a > .logo) {
-  position: relative;
-  justify-content: center;
-  align-items: center;
-}
-#nd-sidebar a:has(> .logo) {
-  margin-inline: auto;
-}
-#nd-sidebar div:has(> a > .logo) > button {
-  position: absolute;
-  inset-inline-end: 0;
 }
 .menu-trigger {
   display: inline-flex;
@@ -1108,5 +1097,15 @@ html[data-iris] *::after {
 @media (prefers-reduced-motion: reduce) {
   html[data-iris]::view-transition-new(root) {
     animation: none;
+  }
+}
+
+:where(#nd-page, .landing) :is(h1, h2, h3, h4)[id],
+:where(#nd-page, .landing) [id] {
+  scroll-margin-top: calc(var(--fd-header-height, 3.5rem) + 1.5rem);
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 }
