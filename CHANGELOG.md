@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+
+- `vxlint migrate [-write] [-force] [-format json] [dir]` reads golangci-lint (v1 and v2, YAML, TOML and JSON, also under `.config/lint/`), revive, staticcheck and go-lint configs and prints the `.vxlint.yml` that reproduces the supported rules, with a report of migrated, partial and unsupported settings. It is a dry run by default, refuses to overwrite without `-force`, never edits the originals, and exits 1 when there is nothing to migrate. A round-trip parity test compares the findings of the migrated config with golangci-lint's.
+
 ### Fixed
 
 - Findings carry the real file and line when a file has a `//line` directive; they used to name the directive's file.

@@ -123,6 +123,7 @@ The exit status is 0 with no error findings, 1 with at least one, and 2 when a f
 
 ```sh
 vxlint -count .                            # totals only
+vxlint migrate -write .                    # write .vxlint.yml from a golangci-lint, revive or staticcheck config
 vxlint -workers 4 -schedule batch .        # fix the core budget and the schedule
 vxbench probe phases .                     # where a typed linter spends its time on this module
 vxbench probe daemon -limit 100 .          # recheck latency with packages kept in memory

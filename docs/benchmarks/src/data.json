@@ -1087,6 +1087,11 @@
    "date": "2026-11-22",
    "title": "Same work as golangci-lint",
    "text": "vxlint with no-init, forbid-call and deny-import against golangci-lint 2.15.0 with only gochecknoinits, forbidigo and depguard and the same settings: identical findings (sorted file:line:col: message) on cobra (3), etcd (44), prometheus (82), hugo (161) and kubernetes (838). Timed on cobra, etcd and prometheus, 20 interleaved runs, four cores, golangci-lint's build cache warm and its result cache cleaned before every run: vxlint is 14.1x faster on cobra (95% CI [13.1, 16.6]), 23.3x on etcd ([21.4, 25.6]) and 27.8x on prometheus ([26.3, 29.7]), Mann-Whitney p < 0.001 on each. With an empty build cache (3 runs) golangci-lint takes 10.7 s, 31.4 s and 270.0 s on the same three; vxlint has no cache and takes 0.03 s, 0.03 s and 0.14 s. Peak memory is 8x to 19x lower. Hugo and kubernetes were not timed in this session. The machine was shared with other sessions' work, so the vxlint minimum on prometheus (0.117 s) sits well under its median (0.184 s)."
+  },
+  {
+   "date": "2026-11-22",
+   "title": "vxlint migrate",
+   "text": "`vxlint migrate` reads the config of other Go linters (golangci-lint v1 and v2 in YAML, TOML or JSON, revive, staticcheck and the go-lint shared config) and prints the .vxlint.yml that reproduces what vxlint supports: gochecknoinits to no-init, forbidigo to forbid-call with its patterns, depguard to deny-import with its lists, the doc rules of revive, godoclint and stylecheck to doc-comment, severities, and path exclusions to exclude and per-glob overrides. The report counts migrated, partial and unsupported settings; every rule that is not migrated is written as off so the file runs only what the old config ran. The default is a dry run, -write refuses to overwrite without -force, the original configs are never touched, and the exit code is 1 when nothing maps. A round-trip test migrates a fixture golangci-lint config and compares the findings of vxlint with golangci-lint's: identical. Known limit: exclusions with a text filter and regular expressions that are not plain paths are reported as unsupported, not translated."
   }
  ],
  "decisions": [
