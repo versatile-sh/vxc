@@ -30,7 +30,7 @@ run = [
   "vlint golangci -out .config/lint -check",
   "vlint ./kit/... ./lint/... ./bench/... ./fmt/... ./parser/... ./test/...",
   "for m in kit lint bench fmt parser test; do (cd $m && golangci-lint run -c ../.config/lint/.golangci.yml ./...) || exit 1; done",
-  "go run ./lint/cmd/vxlint -full-parse kit && go run ./lint/cmd/vxlint -full-parse lint && go run ./lint/cmd/vxlint -full-parse bench && go run ./lint/cmd/vxlint -full-parse fmt && go run ./lint/cmd/vxlint -full-parse parser && go run ./lint/cmd/vxlint -full-parse test",
+  "for m in kit lint bench fmt parser test; do go run ./lint/cmd/vxlint -full-parse -config .config/lint/vxlint.yml $m || exit 1; done",
   { task = "directives" },
 ]
 

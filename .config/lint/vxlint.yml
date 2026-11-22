@@ -1,0 +1,4 @@
+# vxlint on this repository: test files may call context.Background and fmt.Print*, as the golangci-lint config allows.
+options:
+  forbid-call:
+    tests: false
