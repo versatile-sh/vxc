@@ -59,7 +59,7 @@ func docAbove3() {
 }
 
 func declLine() { //nolint:forbidigo
-	bad()
+	bad() // want
 	worse() // want
 }
 
@@ -70,7 +70,7 @@ func notDecl() {
 }
 
 var ( //nolint:forbidigo
-	a = bad
+	a = bad // want
 	b = worse // want
 )
 

@@ -80,11 +80,6 @@ func Parse(fset *token.FileSet, f *ast.File) *Index {
 			x.spans = append(x.spans, span{1, math.MaxInt, e})
 		case code[line] != token.NoPos && code[line] < c.Pos():
 			x.spans = append(x.spans, span{line, line, e})
-			for _, n := range starts[line] {
-				if isDecl(n) {
-					x.spans = append(x.spans, span{line, fset.PositionFor(n.End(), false).Line, e})
-				}
-			}
 		default:
 			x.spans = append(x.spans, span{line, groupEnd[c], e})
 			for _, n := range starts[groupEnd[c]+1] {

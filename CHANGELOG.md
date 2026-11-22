@@ -6,6 +6,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Fixed
 
+- A trailing `//nolint` on the first line of a declaration silences that line only, as golangci-lint does; it no longer covers the whole function or group (kubernetes whole module: 7 forbidigo findings on `context.TODO` had been missing).
 - vxlint reports a finding at the position a `//line` directive names (golangci-lint's default, printed with column 0 when the directive has none); `-physical-positions` reports the position in the file read.
 - vxlint skips a Go file without read permission silently, as golangci-lint does; `-fail-unreadable` makes it an error.
 - `.vxlint.yml` takes `exclude-regexp`, unanchored regular expressions matched as golangci-lint matches `exclusions.paths`; `vxlint migrate` writes `exclusions.paths`, `exclude-dirs`, `exclude-files` and `skip-dirs` there unchanged.

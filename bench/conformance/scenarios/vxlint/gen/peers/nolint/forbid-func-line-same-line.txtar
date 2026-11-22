@@ -1,0 +1,16 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: peers nolint forbid-call
+rules: forbid-call
+summary: a trailing //nolint covers a one-line function
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "context"
+
+func F() { _ = context.TODO() } //nolint:forbidigo
