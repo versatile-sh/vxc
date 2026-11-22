@@ -1,0 +1,47 @@
+tool: vxtest
+peers: go-test
+category: finding
+tags: vxtest fail granular
+summary: a function stored in a table and called through it changes
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+var table = map[string]func() int{"one": one}
+
+func one() int { return 1 }
+
+func Get(k string) int { return table[k]() }
+
+func Other() int { return 7 }
+-- a/a_test.go --
+package a
+
+import (
+	"testing"
+)
+
+func TestTarget(t *testing.T) {
+	if Get("one") != 1 {
+		t.Fatal("one")
+	}
+}
+
+func TestBystander(t *testing.T) {
+	if Other() != 7 {
+		t.Fatal("other")
+	}
+}
+-- .change/a/a.go --
+package a
+
+var table = map[string]func() int{"one": one}
+
+func one() int { return 2 }
+
+func Get(k string) int { return table[k]() }
+
+func Other() int { return 7 }

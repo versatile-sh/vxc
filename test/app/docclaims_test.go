@@ -21,16 +21,32 @@ func spaces(s string) string {
 func TestDocClaims(t *testing.T) {
 	for _, c := range claims() {
 		t.Run(c.text, func(t *testing.T) {
-			doc, err := os.ReadFile(filepath.Join("..", "..", c.doc))
-			if err != nil {
-				t.Fatal(err)
-			}
-			if !strings.Contains(spaces(string(doc)), spaces(c.text)) {
+			if !strings.Contains(spaces(readGuide(t, c.doc)), spaces(c.text)) {
 				t.Fatalf("%s no longer says %q: update the claim and its check together", c.doc, c.text)
 			}
 			c.check(t)
 		})
 	}
+}
+
+func readGuide(t *testing.T, dir string) string {
+	t.Helper()
+	files, err := filepath.Glob(filepath.Join("..", "..", dir, "*.mdx"))
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no guide pages under %s: %v", dir, err)
+	}
+	var all strings.Builder
+	for _, f := range files {
+		if strings.HasSuffix(f, ".pt-br.mdx") {
+			continue
+		}
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		all.Write(b)
+	}
+	return all.String()
 }
 
 func selects(t *testing.T, dir string, change map[string]string, extra []string, want ...string) {
@@ -43,7 +59,7 @@ func selects(t *testing.T, dir string, change map[string]string, extra []string,
 }
 
 func claims() []claim {
-	const doc = "docs/site/content/docs/guide/test-runner.mdx"
+	const doc = "docs/site/content/docs/guide/test-runner"
 	return []claim{
 		{doc, "| A `.go` file of a package, also one excluded by build constraints or deleted | That package and its dependents |", func(t *testing.T) {
 			t.Helper()
@@ -106,7 +122,7 @@ func claims() []claim {
 				t.Fatalf("staged and untracked: code %d out %q", code, out)
 			}
 		}},
-		{doc, "The selection summary goes to standard error, so standard output stays what `go test` prints.", func(t *testing.T) {
+		{doc, "The selection summary and the phase line go to standard error, so standard output is exactly what `go test` prints.", func(t *testing.T) {
 			t.Helper()
 			dir := repo(t)
 			write(t, dir, map[string]string{"c/c.go": "package c\n\nconst X = 1\n"})
@@ -115,7 +131,7 @@ func claims() []claim {
 				t.Fatalf("code %d out %q err %q", code, out, errOut)
 			}
 		}},
-		{doc, "The exit status is `go test`'s, 0 when nothing is selected, and 2 for a bad flag.", func(t *testing.T) {
+		{doc, "| 0 | Nothing selected, or `go test` passed |", func(t *testing.T) {
 			t.Helper()
 			dir := repo(t)
 			write(t, dir, map[string]string{"a/a.go": "package a\n\nfunc A() int { return 2 }\n"})

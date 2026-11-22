@@ -1,0 +1,50 @@
+tool: vxtest
+peers: go-test
+category: finding
+tags: vxtest fail granular
+summary: a Less method called by sort changes
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+type S []int
+
+func (s S) Len() int           { return len(s) }
+func (s S) Less(i, j int) bool { return s[i] < s[j] }
+func (s S) Swap(i, j int)      { s[i], s[j] = s[j], s[i] }
+
+func Other() int { return 7 }
+-- a/a_test.go --
+package a
+
+import (
+	"testing"
+	"sort"
+)
+
+func TestTarget(t *testing.T) {
+	s := S{2, 1}
+	sort.Sort(s)
+	if s[0] != 1 {
+		t.Fatal(s)
+	}
+}
+
+func TestBystander(t *testing.T) {
+	if Other() != 7 {
+		t.Fatal("other")
+	}
+}
+-- .change/a/a.go --
+package a
+
+type S []int
+
+func (s S) Len() int           { return len(s) }
+func (s S) Less(i, j int) bool { return s[i] > s[j] }
+func (s S) Swap(i, j int)      { s[i], s[j] = s[j], s[i] }
+
+func Other() int { return 7 }

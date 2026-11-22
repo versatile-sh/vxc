@@ -1,0 +1,1133 @@
+// Package reach narrows a package selection to tests: it hashes every top-level declaration at the base and at the
+// head, type-checks the repository, and keeps the tests whose static call graph reaches a declaration whose hash
+// changed. Interface calls resolve by method name and identical signature (class hierarchy analysis), a repository
+// method is also reachable from library code when its type implements an interface the library declares, and
+// anything it cannot see through (init, reflection, unsafe, linkname, cgo, embed, generated code, a changed
+// TestMain, dot imports, a file that does not parse) widens the answer to whole packages.
+package reach
+
+import (
+	"go/ast"
+	"go/parser"
+	"go/scanner"
+	"go/token"
+	"go/types"
+	"hash/fnv"
+	"maps"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+)
+
+// Kind says which part of a package a file belongs to: its library files, its in-package tests or its external tests.
+type Kind int
+
+// The file kinds. An external test file lives in the namespace of the package path plus "_test".
+const (
+	Lib Kind = iota
+	Test
+	XTest
+)
+
+// File is one Go source file of a package.
+type File struct {
+	Name string
+	Kind Kind
+	Src  []byte
+}
+
+// Pkg is a package of the repository at the head: its import path and its files, test files included.
+type Pkg struct {
+	Path  string
+	Files []File
+}
+
+// Change is one changed file of a package; Base is nil for an added file and Head for a deleted one.
+type Change struct {
+	Pkg        string
+	Kind       Kind
+	Name       string
+	Base, Head []byte
+}
+
+// Source locates a package outside the repository: its directory and the names of its non-test Go files.
+type Source struct {
+	Dir   string
+	Files []string
+}
+
+// Input is everything Analyze needs. Ext locates a package outside Pkgs by import path (nil when unknown);
+// Universe lists the packages to decide; Exec says a changed file belongs to a binary that tests may run.
+type Input struct {
+	Pkgs     []Pkg
+	Ext      func(importPath string) *Source
+	Changes  []Change
+	Universe []string
+	Exec     bool
+	Explain  bool
+	Wild     map[string]string
+}
+
+// Plan is the answer: Whole maps a package to why every one of its tests must run, Tests maps the other packages to
+// the tests to run, Build lists packages to compile only, Changed counts the declarations whose hash differs and
+// Untyped lists repository packages that did not type-check, which makes the plan unsafe to use.
+type Plan struct {
+	Whole   map[string]string
+	Tests   map[string][]string
+	Build   []string
+	Changed int
+	Untyped []string
+	Why     map[string][]string
+}
+
+type icall struct {
+	name  string
+	iface *types.Interface
+}
+
+type node struct {
+	id, ns, pkg string
+	method      string
+	fn          *types.Func
+	root, test  bool
+	tmain       bool
+	execUse     bool
+	isFunc      bool
+	dynamic     bool
+	hash, sig   uint64
+	decl        ast.Node
+	fi          *fileInfo
+	deps        []string
+	icalls      []icall
+	exts        []string
+	callable    int8
+}
+
+type fileInfo struct {
+	pkg       string
+	ns        string
+	kind      Kind
+	file      *ast.File
+	nodes     []*node
+	imports   []string
+	unsafe    bool
+	generated bool
+	failed    bool
+	initHash  []uint64
+	importSet []string
+}
+
+func ns(pkg string, k Kind) string {
+	if k == XTest {
+		return pkg + "_test"
+	}
+	return pkg
+}
+
+func parse(fset *token.FileSet, pkg string, f File) *fileInfo {
+	fi := &fileInfo{pkg: pkg, ns: ns(pkg, f.Kind), kind: f.Kind}
+	file, err := parser.ParseFile(fset, f.Name, f.Src, parser.ParseComments|parser.SkipObjectResolution)
+	if err != nil || file == nil {
+		fi.failed = true
+		return fi
+	}
+	fi.file = file
+	tf := fset.File(file.Pos())
+	text := func(a, b token.Pos) []byte { return f.Src[tf.Offset(a):tf.Offset(b)] }
+	for _, cg := range file.Comments {
+		for _, c := range cg.List {
+			t := c.Text
+			if strings.HasPrefix(t, "//go:linkname") || strings.HasPrefix(t, "//go:embed") || strings.HasPrefix(t, "//go:cgo") {
+				fi.unsafe = true
+			}
+			if strings.HasPrefix(t, "// Code generated") && strings.Contains(t, "DO NOT EDIT") && c.Pos() < file.Package {
+				fi.generated = true
+			}
+		}
+	}
+	for _, im := range file.Imports {
+		p := strings.Trim(im.Path.Value, "\"`")
+		fi.imports = append(fi.imports, p)
+		name := ""
+		if im.Name != nil {
+			name = im.Name.Name
+		}
+		if p == "unsafe" || p == "C" || name == "." {
+			fi.unsafe = true
+		}
+		if name == "_" {
+			fi.importSet = append(fi.importSet, "_ "+p)
+		}
+	}
+	add := func(n *node) {
+		n.fi = fi
+		fi.nodes = append(fi.nodes, n)
+	}
+	for _, d := range file.Decls {
+		switch d := d.(type) {
+		case *ast.FuncDecl:
+			n := &node{ns: fi.ns, pkg: pkg, hash: tokenHash(text(d.Pos(), d.End())), decl: d, isFunc: true}
+			n.sig = n.hash
+			if d.Body != nil {
+				n.sig = tokenHash(text(d.Pos(), d.Body.Lbrace))
+			}
+			n.id = fi.ns + "|" + d.Name.Name
+			switch {
+			case d.Recv != nil && len(d.Recv.List) == 1:
+				n.method = d.Name.Name
+				n.id = fi.ns + "|" + recvName(d.Recv.List[0].Type) + "." + d.Name.Name
+			case d.Name.Name == "init" || d.Name.Name == "_":
+				n.root, n.id = true, ""
+				fi.initHash = append(fi.initHash, n.hash)
+			case d.Recv == nil && f.Kind == Test && d.Name.Name == "TestMain":
+				n.tmain = true
+			case d.Recv == nil && f.Kind != Lib && isTest(d.Name.Name):
+				n.test = true
+			}
+			add(n)
+		case *ast.GenDecl:
+			if d.Tok == token.IMPORT {
+				continue
+			}
+			whole := tokenHash(text(d.Pos(), d.End()))
+			for _, s := range d.Specs {
+				switch s := s.(type) {
+				case *ast.TypeSpec:
+					n := &node{ns: fi.ns, pkg: pkg, id: fi.ns + "|" + s.Name.Name, hash: tokenHash(text(s.Pos(), s.End())), decl: s}
+					n.sig = n.hash
+					add(n)
+				case *ast.ValueSpec:
+					h := tokenHash(text(s.Pos(), s.End()))
+					if d.Tok == token.CONST {
+						h = whole
+					}
+					call := false
+					for _, v := range s.Values {
+						ast.Inspect(v, func(x ast.Node) bool {
+							if _, ok := x.(*ast.CallExpr); ok {
+								call = true
+							}
+							return !call
+						})
+					}
+					for i, nm := range s.Names {
+						n := &node{ns: fi.ns, pkg: pkg, id: fi.ns + "|" + nm.Name, hash: h, sig: h, decl: s}
+						n.root = call && d.Tok == token.VAR
+						if nm.Name == "_" {
+							n.id = ""
+							if n.root {
+								fi.initHash = append(fi.initHash, h)
+							}
+						}
+						if i > 0 && len(s.Values) != len(s.Names) {
+							n.decl = nil
+						}
+						add(n)
+					}
+				}
+			}
+		}
+	}
+	return fi
+}
+
+func isTest(name string) bool {
+	for _, p := range []string{"Test", "Example", "Fuzz"} {
+		if rest, ok := strings.CutPrefix(name, p); ok {
+			r, _ := utf8.DecodeRuneInString(rest)
+			return rest == "" || !unicode.IsLower(r)
+		}
+	}
+	return false
+}
+
+func recvName(e ast.Expr) string {
+	for {
+		switch v := e.(type) {
+		case *ast.StarExpr:
+			e = v.X
+		case *ast.ParenExpr:
+			e = v.X
+		case *ast.IndexExpr:
+			e = v.X
+		case *ast.IndexListExpr:
+			e = v.X
+		case *ast.Ident:
+			return v.Name
+		default:
+			return "?"
+		}
+	}
+}
+
+func tokenHash(src []byte) uint64 {
+	var s scanner.Scanner
+	fset := token.NewFileSet()
+	s.Init(fset.AddFile("", fset.Base(), len(src)), src, nil, 0)
+	h := fnv.New64a()
+	for {
+		_, tok, lit := s.Scan()
+		if tok == token.EOF {
+			return h.Sum64()
+		}
+		h.Write([]byte(tok.String()))
+		h.Write([]byte{0})
+		h.Write([]byte(lit))
+		h.Write([]byte{1})
+	}
+}
+
+type extInfo struct {
+	imports []string
+	ifaces  map[string]bool
+	dynamic bool
+}
+
+type analysis struct {
+	in         Input
+	fset       *token.FileSet
+	repo       map[string]*Pkg
+	heads      map[string][]*fileInfo
+	nodes      map[string]*node
+	byName     map[string][]string
+	rev        map[string][]string
+	ifaceUsers map[string][]*node
+	extUsers   map[string][]string
+	dynUsers   []string
+	flagged    map[string]string
+	tests      map[string][]string
+	self       map[string]string
+	closures   map[string]map[string]bool
+	imports    map[string][]string
+	libImps    map[string][]string
+	diff       diff
+	done       map[string]*types.Package
+	busy       map[string]bool
+	infos      map[string]*types.Info
+	typeErrs   map[string]int
+	ext        map[string]*extInfo
+	extIfaces  map[string][]*types.Interface
+	anon       map[string]bool
+	nameToExts map[string][]string
+	cbMemo     map[string]map[string]bool
+	impl       map[icall]map[string]bool
+	types      []*types.Named
+	embedders  map[*types.Named][]*types.Named
+}
+
+// Analyze returns the plan for the changes.
+func Analyze(in Input) Plan {
+	a := &analysis{in: in, fset: token.NewFileSet(), repo: map[string]*Pkg{}, heads: map[string][]*fileInfo{}, nodes: map[string]*node{},
+		byName: map[string][]string{}, rev: map[string][]string{}, ifaceUsers: map[string][]*node{}, extUsers: map[string][]string{},
+		flagged: map[string]string{}, tests: map[string][]string{}, self: map[string]string{}, closures: map[string]map[string]bool{},
+		imports: map[string][]string{}, libImps: map[string][]string{}, done: map[string]*types.Package{}, busy: map[string]bool{},
+		infos: map[string]*types.Info{}, typeErrs: map[string]int{}, ext: map[string]*extInfo{}, extIfaces: map[string][]*types.Interface{},
+		anon: map[string]bool{}, nameToExts: map[string][]string{}, cbMemo: map[string]map[string]bool{}, impl: map[icall]map[string]bool{}}
+	for i := range in.Pkgs {
+		a.repo[in.Pkgs[i].Path] = &in.Pkgs[i]
+	}
+	if err, ok := types.Universe.Lookup("error").Type().Underlying().(*types.Interface); ok {
+		a.extIfaces["Error"] = append(a.extIfaces["Error"], err)
+	}
+	a.parseHeads()
+	a.diff = a.changedSet()
+	a.typecheck()
+	a.link()
+	return a.plan()
+}
+
+func (a *analysis) parseHeads() {
+	for _, p := range a.in.Pkgs {
+		for _, f := range p.Files {
+			fi := parse(a.fset, p.Path, f)
+			a.heads[p.Path] = append(a.heads[p.Path], fi)
+			if fi.failed {
+				a.flagged[p.Path] = "a file does not parse"
+				continue
+			}
+			if fi.unsafe {
+				a.flagged[p.Path] = "unsafe, linkname, cgo, embed or a dot import"
+			}
+			if fi.generated {
+				a.flagged[p.Path] = "generated code"
+			}
+			for _, ip := range fi.imports {
+				a.imports[p.Path] = append(a.imports[p.Path], ip)
+				if f.Kind == Lib {
+					a.libImps[p.Path] = append(a.libImps[p.Path], ip)
+				}
+			}
+			for _, n := range fi.nodes {
+				if n.id == "" {
+					n.id = n.ns + "|#" + strconv.Itoa(len(a.nodes))
+				}
+				a.nodes[n.id] = n
+				if n.method != "" {
+					a.byName[n.method] = append(a.byName[n.method], n.id)
+				}
+				if n.test {
+					a.tests[p.Path] = append(a.tests[p.Path], n.id)
+				}
+			}
+		}
+	}
+}
+
+func (a *analysis) Import(p string) (*types.Package, error) {
+	if p == "unsafe" {
+		return types.Unsafe, nil
+	}
+	if t, ok := a.done[p]; ok {
+		return t, nil
+	}
+	if a.busy[p] {
+		return nil, os.ErrInvalid
+	}
+	a.busy[p] = true
+	defer delete(a.busy, p)
+	if rp, ok := a.repo[p]; ok {
+		return a.checkRepo(rp, false), nil
+	}
+	if a.in.Ext != nil {
+		for _, q := range []string{p, "vendor/" + p} {
+			if src := a.in.Ext(q); src != nil {
+				return a.checkExt(p, src), nil
+			}
+		}
+	}
+	return nil, os.ErrNotExist
+}
+
+func (a *analysis) checkRepo(p *Pkg, xtest bool) *types.Package {
+	path := p.Path
+	if xtest {
+		path += "_test"
+	}
+	var files []*ast.File
+	var infos []*fileInfo
+	for _, fi := range a.heads[p.Path] {
+		if fi.file != nil && (fi.kind == XTest) == xtest {
+			files = append(files, fi.file)
+			infos = append(infos, fi)
+		}
+	}
+	info := &types.Info{Defs: map[*ast.Ident]types.Object{}, Uses: map[*ast.Ident]types.Object{}, Selections: map[*ast.SelectorExpr]*types.Selection{}}
+	conf := types.Config{Importer: a, FakeImportC: true, Error: func(error) { a.typeErrs[p.Path]++ }}
+	tp, _ := conf.Check(path, a.fset, files, info)
+	a.infos[path] = info
+	a.done[path] = tp
+	for _, fi := range infos {
+		for _, n := range fi.nodes {
+			if n.method != "" {
+				if d, ok := n.decl.(*ast.FuncDecl); ok {
+					n.fn, _ = info.Defs[d.Name].(*types.Func)
+				}
+			}
+		}
+	}
+	return tp
+}
+
+func (a *analysis) checkExt(p string, src *Source) *types.Package {
+	ei := &extInfo{ifaces: map[string]bool{}}
+	a.ext[p] = ei
+	var files []*ast.File
+	for _, n := range src.Files {
+		raw, err := os.ReadFile(filepath.Clean(filepath.Join(src.Dir, n)))
+		if err != nil {
+			continue
+		}
+		f, err := parser.ParseFile(a.fset, filepath.Join(src.Dir, n), raw, parser.SkipObjectResolution)
+		if err != nil {
+			continue
+		}
+		files = append(files, f)
+		for _, im := range f.Imports {
+			ei.imports = append(ei.imports, strings.Trim(im.Path.Value, "\"`"))
+		}
+		named := map[*ast.InterfaceType]bool{}
+		ast.Inspect(f, func(x ast.Node) bool {
+			switch v := x.(type) {
+			case *ast.TypeSpec:
+				if it, ok := v.Type.(*ast.InterfaceType); ok {
+					named[it] = true
+				}
+			case *ast.InterfaceType:
+				for _, m := range v.Methods.List {
+					for _, nm := range m.Names {
+						ei.ifaces[nm.Name] = true
+						if !named[v] {
+							a.anon[nm.Name] = true
+						}
+					}
+				}
+			case *ast.CallExpr:
+				if s, ok := v.Fun.(*ast.SelectorExpr); ok && (s.Sel.Name == "MethodByName" || s.Sel.Name == "Method" && len(v.Args) == 1) && p != "reflect" {
+					ei.dynamic = true
+				}
+			}
+			return true
+		})
+	}
+	conf := types.Config{Importer: a, FakeImportC: true, IgnoreFuncBodies: true, Error: func(error) {}}
+	tp, _ := conf.Check(p, a.fset, files, nil)
+	a.done[p] = tp
+	if tp != nil {
+		for _, nm := range tp.Scope().Names() {
+			tn, ok := tp.Scope().Lookup(nm).(*types.TypeName)
+			if !ok {
+				continue
+			}
+			if it, ok := tn.Type().Underlying().(*types.Interface); ok && !tn.IsAlias() {
+				for i := 0; i < it.NumMethods(); i++ {
+					a.extIfaces[it.Method(i).Name()] = append(a.extIfaces[it.Method(i).Name()], it)
+				}
+			}
+		}
+	}
+	return tp
+}
+
+func (a *analysis) typecheck() {
+	for _, p := range a.in.Pkgs {
+		if _, err := a.Import(p.Path); err != nil {
+			a.typeErrs[p.Path]++
+		}
+	}
+	for i := range a.in.Pkgs {
+		p := &a.in.Pkgs[i]
+		if slices.ContainsFunc(p.Files, func(f File) bool { return f.Kind == XTest }) {
+			a.checkRepo(p, true)
+		}
+	}
+}
+
+func (a *analysis) isRepo(path string) bool {
+	return a.repo[strings.TrimSuffix(path, "_test")] != nil
+}
+
+func named(t types.Type) *types.Named {
+	for {
+		switch v := t.(type) {
+		case *types.Pointer:
+			t = v.Elem()
+		case *types.Alias:
+			t = types.Unalias(v)
+		case *types.Named:
+			return v.Origin()
+		default:
+			return nil
+		}
+	}
+}
+
+func (a *analysis) typeEdge(n *node, t types.Type) {
+	if nt := named(t); nt != nil && nt.Obj().Pkg() != nil && nt.Obj().Parent() == nt.Obj().Pkg().Scope() {
+		a.dep(n, nt.Obj().Pkg().Path()+"|"+nt.Obj().Name())
+	}
+}
+
+func (a *analysis) dep(n *node, id string) {
+	if _, ok := a.nodes[id]; ok && !slices.Contains(n.deps, id) {
+		n.deps = append(n.deps, id)
+	}
+}
+
+var reflective = map[string]bool{"text/template.Execute": true, "text/template.ExecuteTemplate": true, "html/template.Execute": true, "html/template.ExecuteTemplate": true,
+	"net/rpc.Register": true, "net/rpc.RegisterName": true, "plugin.Lookup": true}
+
+var spawns = map[string]bool{"Command": true, "CommandContext": true, "Start": true, "Run": true, "Output": true, "CombinedOutput": true}
+
+func (a *analysis) use(n *node, obj types.Object) {
+	if obj.Pkg() == nil {
+		return
+	}
+	path := obj.Pkg().Path()
+	id := ""
+	switch o := obj.(type) {
+	case *types.Func:
+		o = o.Origin()
+		sig, _ := o.Type().(*types.Signature)
+		if sig != nil && sig.Recv() != nil {
+			nt := named(sig.Recv().Type())
+			if nt == nil {
+				return
+			}
+			id = path + "|" + nt.Obj().Name() + "." + o.Name()
+		} else {
+			id = path + "|" + o.Name()
+		}
+	case *types.Var:
+		if o.IsField() || o.Parent() != o.Pkg().Scope() {
+			return
+		}
+		id = path + "|" + o.Name()
+	case *types.Const, *types.TypeName:
+		if obj.Parent() != obj.Pkg().Scope() {
+			return
+		}
+		id = path + "|" + obj.Name()
+	default:
+		return
+	}
+	if a.isRepo(path) {
+		a.dep(n, id)
+		return
+	}
+	if n.isFunc && (path == "os/exec" && spawns[obj.Name()] || path == "os" && obj.Name() == "StartProcess") {
+		n.execUse = true
+	}
+	if reflective[path+"."+obj.Name()] {
+		n.dynamic = true
+	}
+	if !slices.Contains(n.exts, path) {
+		n.exts = append(n.exts, path)
+	}
+}
+
+func (a *analysis) selection(n *node, sel *types.Selection) {
+	t := sel.Recv()
+	a.typeEdge(n, t)
+	idx := sel.Index()
+	for k := 0; k < len(idx)-1; k++ {
+		for {
+			if p, ok := t.(*types.Pointer); ok {
+				t = p.Elem()
+				continue
+			}
+			break
+		}
+		st, ok := t.Underlying().(*types.Struct)
+		if !ok || idx[k] >= st.NumFields() {
+			break
+		}
+		t = st.Field(idx[k]).Type()
+		a.typeEdge(n, t)
+	}
+	fn, ok := sel.Obj().(*types.Func)
+	if !ok {
+		return
+	}
+	sig, _ := fn.Type().(*types.Signature)
+	if sig == nil || sig.Recv() == nil {
+		return
+	}
+	if it, isIface := sig.Recv().Type().Underlying().(*types.Interface); isIface {
+		n.icalls = append(n.icalls, icall{fn.Name(), it})
+		a.ifaceUsers[fn.Name()] = append(a.ifaceUsers[fn.Name()], n)
+	}
+}
+
+func (a *analysis) link() {
+	for _, n := range a.nodes {
+		if n.decl == nil || n.fi == nil {
+			continue
+		}
+		info := a.infos[ns(n.pkg, n.fi.kind)]
+		if info == nil {
+			continue
+		}
+		ast.Inspect(n.decl, func(x ast.Node) bool {
+			switch v := x.(type) {
+			case *ast.Ident:
+				if obj := info.Uses[v]; obj != nil {
+					a.use(n, obj)
+				}
+			case *ast.SelectorExpr:
+				if sel := info.Selections[v]; sel != nil {
+					a.selection(n, sel)
+				}
+			case *ast.CallExpr:
+				if s, ok := v.Fun.(*ast.SelectorExpr); ok && (s.Sel.Name == "MethodByName" || s.Sel.Name == "Method" && len(v.Args) == 1) {
+					n.dynamic = true
+				}
+			}
+			return true
+		})
+		for _, d := range n.deps {
+			a.rev[d] = append(a.rev[d], n.id)
+		}
+		for _, e := range n.exts {
+			a.extUsers[e] = append(a.extUsers[e], n.id)
+		}
+		if n.dynamic {
+			a.dynUsers = append(a.dynUsers, n.id)
+		}
+	}
+	for e := range a.extUsers {
+		for name := range a.callbackNames(e) {
+			a.nameToExts[name] = append(a.nameToExts[name], e)
+		}
+	}
+}
+
+func (a *analysis) callbackNames(p string) map[string]bool {
+	if m, ok := a.cbMemo[p]; ok {
+		return m
+	}
+	m := map[string]bool{"Error": true}
+	a.cbMemo[p] = m
+	if e := a.ext[p]; e != nil {
+		for n := range e.ifaces {
+			m[n] = true
+		}
+		for _, q := range e.imports {
+			for n := range a.callbackNames(q) {
+				m[n] = true
+			}
+		}
+	}
+	return m
+}
+
+func (a *analysis) embeddersOf(nt *types.Named) []*types.Named {
+	if a.embedders == nil {
+		a.embedders = map[*types.Named][]*types.Named{}
+		a.allTypes()
+		for _, t := range a.types {
+			if st, ok := t.Underlying().(*types.Struct); ok {
+				for i := 0; i < st.NumFields(); i++ {
+					if f := st.Field(i); f.Embedded() {
+						if e := named(f.Type()); e != nil {
+							a.embedders[e] = append(a.embedders[e], t)
+						}
+					}
+				}
+			}
+		}
+	}
+	var out []*types.Named
+	seen := map[*types.Named]bool{nt: true}
+	queue := []*types.Named{nt}
+	for len(queue) > 0 {
+		x := queue[0]
+		queue = queue[1:]
+		for _, e := range a.embedders[x] {
+			if !seen[e] {
+				seen[e] = true
+				out = append(out, e)
+				queue = append(queue, e)
+			}
+		}
+	}
+	return out
+}
+
+func (a *analysis) isCallable(n *node) bool {
+	if n.callable == 0 {
+		n.callable = 2
+		if n.fn == nil || a.anon[n.method] {
+			n.callable = 1
+		} else if sig, ok := n.fn.Type().(*types.Signature); ok && sig.Recv() != nil {
+			t := sig.Recv().Type()
+			if p, ok := t.(*types.Pointer); ok {
+				t = p.Elem()
+			}
+			cands := []types.Type{t}
+			if nt := named(t); nt != nil {
+				for _, e := range a.embeddersOf(nt) {
+					cands = append(cands, e)
+				}
+			}
+		scan:
+			for _, it := range a.extIfaces[n.method] {
+				for _, c := range cands {
+					if types.Implements(c, it) || types.Implements(types.NewPointer(c), it) {
+						n.callable = 1
+						break scan
+					}
+				}
+			}
+		}
+	}
+	return n.callable == 1
+}
+
+type decls struct {
+	hash map[string]uint64
+	sig  map[string]uint64
+	init []uint64
+	imps []string
+	bad  bool
+}
+
+func (a *analysis) declsOf(pkg string, kind Kind, name string, src []byte) decls {
+	d := decls{hash: map[string]uint64{}, sig: map[string]uint64{}}
+	if src == nil {
+		return d
+	}
+	fi := parse(token.NewFileSet(), pkg, File{Name: name, Kind: kind, Src: src})
+	d.bad = fi.failed
+	d.init = fi.initHash
+	d.imps = fi.importSet
+	for _, n := range fi.nodes {
+		if n.id == "" {
+			continue
+		}
+		d.hash[n.id], d.sig[n.id] = n.hash, n.sig
+		if _, ok := a.nodes[n.id]; !ok {
+			a.nodes[n.id] = &node{id: n.id, ns: n.ns, pkg: pkg, method: n.method}
+			if n.method != "" {
+				a.byName[n.method] = append(a.byName[n.method], n.id)
+			}
+		}
+	}
+	return d
+}
+
+type diff struct {
+	changed map[string]bool
+	wild    map[string]string
+	api     map[string]bool
+}
+
+func (a *analysis) changedSet() diff {
+	changed, wild, api := map[string]bool{}, map[string]string{}, map[string]bool{}
+	type side struct{ base, head decls }
+	per := map[string]*side{}
+	fresh := func() decls { return decls{hash: map[string]uint64{}, sig: map[string]uint64{}} }
+	for _, c := range a.in.Changes {
+		s := per[c.Pkg]
+		if s == nil {
+			s = &side{fresh(), fresh()}
+			per[c.Pkg] = s
+		}
+		for _, x := range []struct {
+			into *decls
+			src  []byte
+		}{{&s.base, c.Base}, {&s.head, c.Head}} {
+			d := a.declsOf(c.Pkg, c.Kind, c.Name, x.src)
+			if d.bad {
+				wild[c.Pkg] = "a changed file does not parse"
+			}
+			for k, v := range d.hash {
+				x.into.hash[k], x.into.sig[k] = v, d.sig[k]
+			}
+			x.into.init = append(x.into.init, d.init...)
+			x.into.imps = append(x.into.imps, d.imps...)
+		}
+	}
+	for p, s := range per {
+		slices.Sort(s.base.init)
+		slices.Sort(s.head.init)
+		slices.Sort(s.base.imps)
+		slices.Sort(s.head.imps)
+		if !slices.Equal(s.base.init, s.head.init) {
+			wild[p] = "init or a package variable initializer changed"
+		}
+		if !slices.Equal(s.base.imps, s.head.imps) {
+			wild[p] = "a blank import changed"
+		}
+		for k, h := range s.head.hash {
+			if bh, ok := s.base.hash[k]; !ok || bh != h {
+				changed[k] = true
+				if !ok || s.base.sig[k] != s.head.sig[k] || !a.nodes[k].isFunc {
+					api[p] = true
+				}
+			}
+		}
+		for k := range s.base.hash {
+			if _, ok := s.head.hash[k]; !ok {
+				changed[k] = true
+				api[p] = true
+			}
+		}
+		if why, ok := a.flagged[p]; ok && len(changed) > 0 {
+			for k := range changed {
+				if a.nodes[k].pkg == p {
+					wild[p] = why
+				}
+			}
+		}
+	}
+	for k := range changed {
+		n := a.nodes[k]
+		if n.root {
+			wild[n.pkg] = "a package variable initializer changed"
+		}
+		if n.tmain {
+			a.self[n.pkg] = "TestMain changed"
+		}
+	}
+	return diff{changed, wild, api}
+}
+
+func (a *analysis) closure(p string) map[string]bool {
+	if c, ok := a.closures[p]; ok {
+		return c
+	}
+	c := map[string]bool{p: true}
+	queue := slices.Clone(a.imports[p])
+	for len(queue) > 0 {
+		q := queue[0]
+		queue = queue[1:]
+		if c[q] {
+			continue
+		}
+		if _, ok := a.repo[q]; !ok {
+			continue
+		}
+		c[q] = true
+		queue = append(queue, a.libImps[q]...)
+	}
+	a.closures[p] = c
+	return c
+}
+
+func (a *analysis) plan() Plan {
+	changed, wild, api := a.diff.changed, maps.Clone(a.diff.wild), a.diff.api
+	for p, why := range a.in.Wild {
+		wild[p] = why
+	}
+	pl := Plan{Whole: map[string]string{}, Tests: map[string][]string{}, Changed: len(changed), Why: map[string][]string{}}
+	for p, n := range a.typeErrs {
+		if n > 0 && a.repo[p] != nil {
+			pl.Untyped = append(pl.Untyped, p)
+		}
+	}
+	slices.Sort(pl.Untyped)
+	reach := map[string]bool{}
+	via := map[string]string{}
+	queue := make([]string, 0, len(changed))
+	cur := ""
+	push := func(id string) {
+		if !reach[id] {
+			reach[id] = true
+			via[id] = cur
+			queue = append(queue, id)
+		}
+	}
+	for id := range changed {
+		push(id)
+	}
+	dyn := false
+	drain := func() {
+		for len(queue) > 0 {
+			id := queue[0]
+			queue = queue[1:]
+			cur = id
+			for _, u := range a.rev[id] {
+				push(u)
+			}
+			n := a.nodes[id]
+			if n == nil || n.method == "" {
+				continue
+			}
+			for _, u := range a.ifaceUsers[n.method] {
+				if n.fn == nil || u.calls(a, n) {
+					push(u.id)
+				}
+			}
+			if a.isCallable(n) {
+				for _, e := range a.nameToExts[n.method] {
+					for _, u := range a.extUsers[e] {
+						push(u)
+					}
+				}
+			}
+			if !dyn {
+				dyn = true
+				for _, u := range a.dynUsers {
+					push(u)
+				}
+			}
+		}
+	}
+	drain()
+	fromChange := maps.Clone(reach)
+	if a.in.Exec {
+		cur = ""
+		for id, n := range a.nodes {
+			if n.execUse {
+				push(id)
+			}
+		}
+		drain()
+	}
+	rootPkgs := map[string]bool{}
+	tmain := map[string]bool{}
+	reachPkg := map[string]bool{}
+	for id := range reach {
+		n := a.nodes[id]
+		if n == nil {
+			continue
+		}
+		reachPkg[n.pkg] = true
+		if !fromChange[id] {
+			continue
+		}
+		if n.tmain {
+			tmain[n.pkg] = true
+		}
+		if n.root {
+			rootPkgs[n.pkg] = true
+			if a.in.Explain {
+				pl.Why["#roots"] = append(pl.Why["#roots"], id)
+				for x := id; x != ""; x = via[x] {
+					pl.Why["#root:"+id] = append(pl.Why["#root:"+id], x)
+				}
+			}
+		}
+	}
+	for _, p := range a.in.Universe {
+		cl := a.closure(p)
+		why := ""
+		for w, r := range wild {
+			if cl[w] {
+				why = r + " in " + w
+				break
+			}
+		}
+		if why == "" {
+			why = a.self[p]
+		}
+		if why == "" {
+			if f, ok := a.flagged[p]; ok && reachPkg[p] {
+				why = f
+			}
+		}
+		if why != "" {
+			pl.Whole[p] = why
+			continue
+		}
+		all := tmain[p]
+		for r := range rootPkgs {
+			if cl[r] {
+				all = true
+			}
+		}
+		var run []string
+		for _, id := range a.tests[p] {
+			if all || reach[id] {
+				run = append(run, strings.TrimPrefix(strings.TrimPrefix(id, p+"_test|"), p+"|"))
+			}
+		}
+		slices.Sort(run)
+		pl.Tests[p] = run
+		if a.in.Explain {
+			for _, t := range run {
+				id := p + "|" + t
+				for x := id; x != ""; x = via[x] {
+					pl.Why[id] = append(pl.Why[id], x)
+				}
+			}
+		}
+	}
+	built := map[string]bool{}
+	for _, p := range a.in.Universe {
+		if reachPkg[p] {
+			built[p] = true
+		}
+	}
+	for q := range api {
+		built[q] = true
+		for _, p := range a.in.Universe {
+			if a.closure(p)[q] {
+				built[p] = true
+			}
+		}
+	}
+	for p := range built {
+		if len(pl.Tests[p]) == 0 && pl.Whole[p] == "" {
+			pl.Build = append(pl.Build, p)
+		}
+	}
+	slices.Sort(pl.Build)
+	if a.in.Explain {
+		pl.Why["#changed"] = slices.Sorted(keys(changed))
+	}
+	return pl
+}
+
+func (u *node) calls(a *analysis, m *node) bool {
+	for _, c := range u.icalls {
+		if c.name == m.method && a.targets(c)[m.id] {
+			return true
+		}
+	}
+	return false
+}
+
+func (a *analysis) targets(c icall) map[string]bool {
+	if m, ok := a.impl[c]; ok {
+		return m
+	}
+	a.allTypes()
+	m := map[string]bool{}
+	a.impl[c] = m
+	for _, nt := range a.types {
+		if _, isIface := nt.Underlying().(*types.Interface); isIface {
+			continue
+		}
+		var recv types.Type = nt
+		if nt.TypeParams().Len() > 0 {
+			for i := 0; i < nt.NumMethods(); i++ {
+				if nt.Method(i).Name() == c.name {
+					m[a.methodID(nt.Method(i))] = true
+				}
+			}
+			continue
+		}
+		if !types.Implements(recv, c.iface) {
+			recv = types.NewPointer(nt)
+			if !types.Implements(recv, c.iface) {
+				continue
+			}
+		}
+		if obj, _, _ := types.LookupFieldOrMethod(recv, true, nt.Obj().Pkg(), c.name); obj != nil {
+			if fn, ok := obj.(*types.Func); ok {
+				m[a.methodID(fn)] = true
+			}
+		}
+	}
+	return m
+}
+
+func (a *analysis) allTypes() {
+	if a.types != nil {
+		return
+	}
+	a.types = []*types.Named{}
+	for _, p := range a.in.Pkgs {
+		for _, path := range []string{p.Path, p.Path + "_test"} {
+			tp := a.done[path]
+			if tp == nil {
+				continue
+			}
+			for _, nm := range tp.Scope().Names() {
+				if tn, ok := tp.Scope().Lookup(nm).(*types.TypeName); ok && !tn.IsAlias() {
+					if nt, ok := tn.Type().(*types.Named); ok {
+						a.types = append(a.types, nt)
+					}
+				}
+			}
+		}
+	}
+}
+
+func (a *analysis) methodID(fn *types.Func) string {
+	fn = fn.Origin()
+	sig, _ := fn.Type().(*types.Signature)
+	if sig == nil || sig.Recv() == nil {
+		return ""
+	}
+	nt := named(sig.Recv().Type())
+	if nt == nil || fn.Pkg() == nil {
+		return ""
+	}
+	return fn.Pkg().Path() + "|" + nt.Obj().Name() + "." + fn.Name()
+}
+
+func keys(m map[string]bool) func(func(string) bool) {
+	return func(yield func(string) bool) {
+		for k := range m {
+			if !yield(k) {
+				return
+			}
+		}
+	}
+}

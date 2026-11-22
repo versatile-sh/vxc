@@ -1,0 +1,40 @@
+tool: vxtest
+peers: go-test
+category: finding
+tags: vxtest fail granular
+summary: an embedded file the test reads changes
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+import _ "embed"
+
+//go:embed data.txt
+var Data string
+
+func Other() int { return 7 }
+-- a/data.txt --
+ok
+-- a/a_test.go --
+package a
+
+import (
+	"testing"
+)
+
+func TestTarget(t *testing.T) {
+	if Data != "ok\n" {
+		t.Fatal(Data)
+	}
+}
+
+func TestBystander(t *testing.T) {
+	if Other() != 7 {
+		t.Fatal("other")
+	}
+}
+-- .change/a/data.txt --
+bad

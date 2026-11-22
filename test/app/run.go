@@ -37,6 +37,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	rf := parseGoFlags(o.goFlags)
 	rf.workers = o.res.workers(rf.workers, rf.pSet)
 	rf.env = o.res.env(rf.workers)
+	rf.runs = o.runs
 	if !rf.cacheable {
 		fmt.Fprintln(stderr, "vxtest: warning: a go test flag the result cache does not support; running go test without it")
 		return goTest(ctx, dir, o, importPaths(pkgs), stdout, stderr)
@@ -60,7 +61,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 			results[i] = setupFailed(p)
 		case len(p.TestGoFiles)+len(p.XTestGoFiles) == 0:
 			results[i] = outcome{summary: "?   \t" + p.ImportPath + "\t[no test files]"}
-		case ok && !rf.fresh && hit(store, k, p, &results[i]):
+		case ok && !rf.fresh && o.runs[p.ImportPath] == "" && hit(store, k, p, &results[i]):
 			o.tr.Add(trace.Test, p.ImportPath, 0, 0, true)
 		default:
 			missed = append(missed, p)
@@ -178,6 +179,10 @@ func runMissed(ctx context.Context, dir string, o options, store resultcache.Res
 
 func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr *trace.Trace, keys map[string]cache.Key, p *load.Package, bin string, rf goFlags, stderr io.Writer) outcome {
 	key, keyed := keys[p.ImportPath]
+	if run, narrowed := rf.runs[p.ImportPath]; narrowed {
+		rf.test = append(slices.Clone(rf.test), "-test.run="+run)
+		keyed = false
+	}
 	if !keyed && !rf.fresh {
 		k, err := resultcache.BinaryKey(bin, rf.test)
 		key, keyed = k, err == nil

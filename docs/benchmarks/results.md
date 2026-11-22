@@ -664,6 +664,25 @@ Package counts over-promise. Weighted by each package's run time in the recorded
 
 On prometheus the run time sits in a few packages (`tsdb`, `promql`, `scrape`, `cmd/prometheus`) that most changes reach, so selection saves little there; the lever on prometheus is inside those packages (per-test selection, sharding), not package selection. These times are the packages' own `Elapsed`; compile and link of the selected packages come on top.
 
+### Test granularity (`--granularity test`)
+
+`mise run replay` with the `replay` tag, `TestReplayInjectedFunctionFaults`: one body-level fault injected into one function of etcd (`f872eb465`), a full `go test -short -count=1 -json` run as the oracle, then the selection of `--granularity test` compared with it. A fault is missed when a test that fails in the oracle is not in the selection.
+
+| Fault | Package mode: packages, failing (tests, packages) | Test mode: tests run | Missed |
+|---|---|---|---|
+| `lessor.Grant` | 53, 3 tests in 3 packages | 826 | 0 |
+| `storeTxnCommon.rangeKeys` | 51, 2 tests in 4 packages | 1093 | 0 |
+| `WAL.Reopen` | 63, none | 792 | 0 |
+| `OpResponse.Put` | 79, none | 1229 | 0 |
+| `writeFields` | 53, 1 test in 1 package | 1102 | 0 |
+| `RaftCluster.Member` | 61, 5 tests in 5 packages | 1189 | 0 |
+| `wrapTLS` | 82, 3 tests in 3 packages | 376 | 0 |
+| `batchTx.Lock` | 60, 6 tests in 6 packages | 1162 | 0 |
+| `fifo.Schedule` | 52, 3 tests in 7 packages | 899 | 0 |
+| `fifo.Pending` | 52, none | 311 | 0 |
+
+10 faults, 0 missed. On etcd commit `f60b69af` test granularity narrowed the selection from 34 to 9 packages. The default stays `package`. CPU seconds saved were not measured in this pass: the replay checks selection, not timing.
+
 ## vxtest vs go test and gotestsum (etcd, typical PR)
 
 Full suite against the affected subset, n=3 per side. Session `vxtest-v1-2026-11-22` in `history.jsonl`. etcd at three real first-parent commits, labelled by what drives the cost (the packages the change reaches), not by diff size, every `go.work` module, `-short -count=1`; vxtest selects against the parent commit with `--no-cache` (selection only, the result cache off). `vxbench compare`, interleaved runs, cores 0-3, `GOMAXPROCS=4`, `MemoryMax=8G`, under the measurement lock, warm build cache shared by both sides, Go 1.27.3. Median (CPU seconds are user plus system of the whole process tree). With 3 runs per side the smallest possible Mann-Whitney p is 0.1, so no row is significant at 0.05; more runs follow.

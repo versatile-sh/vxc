@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -87,7 +88,11 @@ func Vxtest(base []string, bin string) Side {
 			if err := applyChange(dir, s); err != nil {
 				return Observation{}, err
 			}
-			r, err := command(ctx, dir, env, bin, append([]string{"-since", "HEAD", "./...", "--"}, append(testFlags, s.Args...)...)...)
+			granularity := "package"
+			if slices.Contains(s.Tags, "granular") {
+				granularity = "test"
+			}
+			r, err := command(ctx, dir, env, bin, append([]string{"-since", "HEAD", "-granularity", granularity, "./...", "--"}, append(testFlags, s.Args...)...)...)
 			if err != nil {
 				return Observation{}, err
 			}

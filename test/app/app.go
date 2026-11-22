@@ -34,24 +34,27 @@ func (g *globs) Set(v string) error {
 }
 
 type options struct {
-	base, since, format, outside, cache, vet, cpuset, shard, remote, traceFile string
-	tr                                                                         *trace.Trace
-	startAt                                                                    time.Time
-	cpuAt                                                                      float64
-	res                                                                        resources
-	noCache                                                                    bool
-	all, dry, explain                                                          bool
-	ignore                                                                     globs
-	patterns, goFlags                                                          []string
+	base, since, format, outside, cache, vet, cpuset, shard, remote, traceFile, granularity string
+	tr                                                                                      *trace.Trace
+	startAt                                                                                 time.Time
+	cpuAt                                                                                   float64
+	res                                                                                     resources
+	noCache                                                                                 bool
+	all, dry, explain                                                                       bool
+	ignore                                                                                  globs
+	patterns, goFlags                                                                       []string
+	gran                                                                                    *Granular
+	runs                                                                                    map[string]string
 }
 
 // Plan is what a dry run prints with -format json: the revision compared with, the fallback warning and the selection.
 type Plan struct {
-	Base    string           `json:"base,omitempty"`
-	Rev     string           `json:"rev,omitempty"`
-	Warning string           `json:"warning,omitempty"`
-	Result  selection.Result `json:"result"`
-	Cost    *Cost            `json:"cost,omitempty"`
+	Base     string           `json:"base,omitempty"`
+	Rev      string           `json:"rev,omitempty"`
+	Warning  string           `json:"warning,omitempty"`
+	Result   selection.Result `json:"result"`
+	Cost     *Cost            `json:"cost,omitempty"`
+	Granular *Granular        `json:"granular,omitempty"`
 
 	loaded loaded
 }
@@ -115,6 +118,7 @@ func Test(ctx context.Context, dir string, args []string, stdout, stderr io.Writ
 			chosen = append(chosen, plan.loaded.universe[i])
 		}
 	}
+	o.gran = plan.Granular
 	return execute(ctx, dir, o, plan.loaded, chosen, stdout, stderr)
 }
 
@@ -138,10 +142,69 @@ func execute(ctx context.Context, dir string, o options, ld loaded, pkgs []*load
 	if ld.res == nil {
 		return goTest(ctx, dir, o, o.patterns, stdout, stderr)
 	}
+	if o.gran == nil {
+		return runAll(ctx, dir, o, pkgs, ld, stdout, stderr)
+	}
+	var whole, narrowed, compile []*load.Package
+	for _, p := range pkgs {
+		switch {
+		case len(o.gran.Tests[p.ImportPath]) > 0:
+			narrowed = append(narrowed, p)
+		case slices.Contains(o.gran.Build, p.ImportPath):
+			compile = append(compile, p)
+		default:
+			whole = append(whole, p)
+		}
+	}
+	code := 0
+	if len(whole) > 0 {
+		code = runAll(ctx, dir, o, whole, ld, stdout, stderr)
+	}
+	if len(narrowed) > 0 {
+		n := o
+		n.runs = map[string]string{}
+		var all []string
+		for _, p := range narrowed {
+			n.runs[p.ImportPath] = runRegex(o.gran.Tests[p.ImportPath])
+			all = append(all, o.gran.Tests[p.ImportPath]...)
+		}
+		if o.cache == "" {
+			slices.Sort(all)
+			n.goFlags = append(slices.Clone(o.goFlags), "-run", runRegex(slices.Compact(all)))
+		}
+		if c := runAll(ctx, dir, n, narrowed, ld, stdout, stderr); c != 0 {
+			code = c
+		}
+	}
+	if len(compile) > 0 && !compiles(ctx, dir, o, compile) {
+		if c := runAll(ctx, dir, o, compile, ld, stdout, stderr); c != 0 {
+			code = c
+		}
+	}
+	return code
+}
+
+func runAll(ctx context.Context, dir string, o options, pkgs []*load.Package, ld loaded, stdout, stderr io.Writer) int {
 	if o.cache != "" {
 		return cachedTest(ctx, dir, o, pkgs, ld, stdout, stderr)
 	}
 	return goTest(ctx, dir, o, importPaths(pkgs), stdout, stderr)
+}
+
+func runRegex(tests []string) string {
+	return "^(" + strings.Join(tests, "|") + ")$"
+}
+
+func compiles(ctx context.Context, dir string, o options, pkgs []*load.Package) bool {
+	g := parseGoFlags(o.goFlags)
+	args := []string{"build", "-o", os.DevNull}
+	if g.hasTags {
+		args = append(args, "-tags="+strings.Join(g.tags, ","))
+	}
+	cmd := exec.CommandContext(ctx, "go", append(args, importPaths(pkgs)...)...)
+	cmd.Dir, cmd.Stdout, cmd.Stderr = dir, io.Discard, io.Discard
+	cmd.Env = append(os.Environ(), o.cacheProgEnv()...)
+	return cmd.Run() == nil
 }
 
 func parse(args []string, stderr io.Writer) (options, error) {
@@ -154,6 +217,7 @@ func parse(args []string, stderr io.Writer) (options, error) {
 	fs.SetOutput(stderr)
 	fs.StringVar(&o.base, "base", "origin/main", "compare with the merge base of this ref and HEAD")
 	fs.StringVar(&o.since, "since", "", "compare with this revision directly instead of a merge base")
+	fs.StringVar(&o.granularity, "granularity", "package", "what selection keeps: package (every test of a selected package, as go test) or test (only the tests that reach a changed declaration)")
 	fs.BoolVar(&o.all, "all", false, "run every package, no selection")
 	fs.BoolVar(&o.dry, "dry-run", false, "print the selection and do not run go test")
 	fs.StringVar(&o.format, "format", "text", "dry-run output: text or json")
@@ -207,6 +271,8 @@ func parse(args []string, stderr io.Writer) (options, error) {
 		return o, fmt.Errorf("unknown -vet %q: on, off or auto", o.vet)
 	case o.format != "text" && o.format != "json":
 		return o, fmt.Errorf("unknown format %q: text or json", o.format)
+	case o.granularity != "package" && o.granularity != "test":
+		return o, fmt.Errorf("unknown -granularity %q: package or test", o.granularity)
 	case o.outside != "all" && o.outside != "none":
 		return o, fmt.Errorf("unknown -outside %q: all or none", o.outside)
 	}
@@ -243,6 +309,9 @@ func choose(ctx context.Context, dir string, o options) (Plan, error) {
 		in.Changes[i].Path = filepath.Join(in.Root, strings.TrimPrefix(c.Path, diff.Root))
 	}
 	plan.Result = selection.Select(in)
+	if o.granularity == "test" && !plan.Result.All {
+		plan.Result, plan.Granular = narrow(ctx, o, diff, ld, in, plan.Result)
+	}
 	return plan, nil
 }
 
@@ -387,6 +456,17 @@ func summary(w io.Writer, plan Plan, explain bool) {
 	fmt.Fprintln(w)
 	if c := plan.Cost; c != nil && c.TotalSeconds > 0 {
 		fmt.Fprintf(w, "vxtest: %.1fs of %.1fs of recorded test time selected (%.0f%%; %d of %d packages recorded)\n", c.SelectedSeconds, c.TotalSeconds, 100*c.SelectedSeconds/c.TotalSeconds, c.Recorded, r.Total)
+	}
+	if g := plan.Granular; g != nil {
+		if g.Skipped != "" {
+			fmt.Fprintf(w, "vxtest: test granularity not applied: %s\n", g.Skipped)
+		} else {
+			n := 0
+			for _, t := range g.Tests {
+				n += len(t)
+			}
+			fmt.Fprintf(w, "vxtest: test granularity: %d declarations changed; %d tests in %d packages, %d packages whole, %d compile only\n", g.Changed, n, len(g.Tests), len(g.Whole), len(g.Build))
+		}
 	}
 	if explain {
 		for _, s := range r.Selected {

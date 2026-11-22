@@ -1,0 +1,33 @@
+tool: vxtest
+peers: go-test
+category: finding
+tags: vxtest fail granular
+summary: a dependent package binary runs the init of its import
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+func init() {}
+
+func N() int { return 1 }
+-- b/b.go --
+package b
+
+import "example.com/m/a"
+
+func M() int { return a.N() }
+-- b/b_test.go --
+package b
+
+import "testing"
+
+func TestUnrelated(t *testing.T) {}
+-- .change/a/a.go --
+package a
+
+func init() { panic("init") }
+
+func N() int { return 1 }

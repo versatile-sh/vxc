@@ -71,6 +71,7 @@ type Result struct {
 	All      bool       `json:"all"`
 	Why      []Trigger  `json:"why,omitempty"`
 	Selected []Selected `json:"selected"`
+	Exec     []string   `json:"exec,omitempty"`
 	Total    int        `json:"total"`
 	Files    []Trigger  `json:"files"`
 }
@@ -157,6 +158,9 @@ func Select(in Input) Result {
 	affected := g.dependents(lib)
 	execs := g.execConsumers(in, lib)
 	for _, p := range in.Universe {
+		if _, ok := execs[p.ImportPath]; ok {
+			res.Exec = append(res.Exec, p.ImportPath)
+		}
 		if t, ok := g.reach(p, affected, tests, execs); ok {
 			res.Selected = append(res.Selected, Selected{Package: p.ImportPath, Trigger: t})
 		}

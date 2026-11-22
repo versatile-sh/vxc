@@ -1,0 +1,40 @@
+tool: vxtest
+peers: go-test
+category: finding
+tags: vxtest fail granular
+summary: a signature change breaks a caller no test reaches
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+func F() int { return 1 }
+
+func Unused() int { return F() }
+
+func Other() int { return 7 }
+-- a/a_test.go --
+package a
+
+import (
+	"testing"
+)
+
+func TestTarget(t *testing.T) {
+}
+
+func TestBystander(t *testing.T) {
+	if Other() != 7 {
+		t.Fatal("other")
+	}
+}
+-- .change/a/a.go --
+package a
+
+func F() int64 { return 1 }
+
+func Unused() int { return F() }
+
+func Other() int { return 7 }

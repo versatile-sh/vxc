@@ -1,0 +1,43 @@
+tool: vxtest
+peers: go-test
+category: finding
+tags: vxtest fail granular
+summary: a library change breaks a test in a dependent package
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+func N() int { return 1 }
+
+func Cold() int { return 5 }
+-- b/b.go --
+package b
+-- b/b_test.go --
+package b
+
+import (
+	"testing"
+
+	"example.com/m/a"
+)
+
+func TestN(t *testing.T) {
+	if a.N() != 1 {
+		t.Fatal("n")
+	}
+}
+
+func TestCold(t *testing.T) {
+	if a.Cold() != 5 {
+		t.Fatal("cold")
+	}
+}
+-- .change/a/a.go --
+package a
+
+func N() int { return 1 }
+
+func Cold() int { return 6 }

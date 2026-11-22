@@ -1,0 +1,43 @@
+tool: vxtest
+peers: go-test
+category: finding
+tags: vxtest fail granular
+summary: a function called by a package variable initializer changes
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+var X = compute()
+
+func compute() int { return 1 }
+
+func Other() int { return 7 }
+-- a/a_test.go --
+package a
+
+import (
+	"testing"
+)
+
+func TestTarget(t *testing.T) {
+	if X != 1 {
+		t.Fatal(X)
+	}
+}
+
+func TestBystander(t *testing.T) {
+	if Other() != 7 {
+		t.Fatal("other")
+	}
+}
+-- .change/a/a.go --
+package a
+
+var X = compute()
+
+func compute() int { return 2 }
+
+func Other() int { return 7 }

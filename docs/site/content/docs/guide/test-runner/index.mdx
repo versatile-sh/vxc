@@ -24,6 +24,19 @@ vxtest --all ./...              # no selection
 | CI shards balanced by recorded run time | [Sharding](/docs/guide/test-runner/sharding) | on `main`, next release |
 | A phase summary after every run, a trace file, per-test stats and flaky candidates | [Stats and phases](/docs/guide/test-runner/stats) | on `main`, next release |
 
+## Test granularity
+
+`--granularity test` narrows a selected package to the tests that can reach a changed declaration, and runs them with an anchored `-run`. The default, `package`, runs every test of a selected package, as `go test` does.
+
+1. vxtest hashes every top-level declaration (function, method, type, variable, constant) of each changed file at the base and at the head, ignoring comments and layout. The changed set is the declarations whose hash differs, plus the ones removed.
+2. It type-checks the repository (and the signatures of everything it imports) and builds a call graph from what the code names: calls, function values, method values, types, fields. A call through an interface reaches every method of a type that implements it, including promoted ones; a method of a type that implements an interface declared by a library (`fmt.Stringer`, `sort.Interface`, `error`) is reachable from every function that calls into that library.
+3. A test runs when it reaches a changed declaration, or when a package initializer or `TestMain` of its binary does. A subtest runs with its top-level test.
+4. A package whose tests all miss the change is not built, linked or vetted. When its own declarations changed, or a signature, type, variable or constant changed in a package it imports, it is compiled with `go build` so a break still fails the run.
+
+Everything vxtest cannot see through falls back to every test of the package and its dependents: an `init`, a package variable initializer that calls a function, a changed `TestMain`, `unsafe`, `go:linkname`, cgo, `go:embed`, generated code, a dot import, a blank import, a file that does not parse. A changed file that is not Go (embedded, testdata, build constraints, `go.mod`) keeps the package selection, as does any of `-run`, `-skip`, `-bench`, `-fuzz` or `-list`, and so does a type error in a package of the repository. A test that runs a binary built from the change (a function that starts a process) runs whenever the change is in a `main` closure.
+
+Known limit: a method called by a name chosen at run time through a library that wraps `reflect` or `text/template` (other than `Execute` and `ExecuteTemplate` of the standard templates, and the `reflect` calls in the repository's own code) is not seen. Keep the periodic full run.
+
 ## Keep a full run
 
 Selection reads code and files, not the environment. A test that depends on an environment variable, the network, the clock, a file outside its package tree that it reads through `../`, or another GOOS or tag set can fail without any change vxtest sees. Every company that selects tests in production also runs the whole suite on a schedule or after merge. Do the same: for example `vxtest --all` nightly or on `main`.

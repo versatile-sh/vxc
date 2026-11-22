@@ -1,0 +1,55 @@
+tool: vxtest
+peers: go-test
+category: finding
+tags: vxtest fail granular
+summary: a TestMain that calls a library setup the change breaks
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+var ready bool
+
+func Setup() { ready = true }
+
+func Other() int { return 7 }
+-- a/main_test.go --
+package a
+
+import (
+	"os"
+	"testing"
+)
+
+func TestMain(m *testing.M) {
+	Setup()
+	os.Exit(m.Run())
+}
+-- a/a_test.go --
+package a
+
+import (
+	"testing"
+)
+
+func TestTarget(t *testing.T) {
+	if !ready {
+		t.Fatal("not ready")
+	}
+}
+
+func TestBystander(t *testing.T) {
+	if Other() != 7 {
+		t.Fatal("other")
+	}
+}
+-- .change/a/a.go --
+package a
+
+var ready bool
+
+func Setup() { ready = false }
+
+func Other() int { return 7 }

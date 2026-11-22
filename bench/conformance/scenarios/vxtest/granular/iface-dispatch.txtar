@@ -1,0 +1,51 @@
+tool: vxtest
+peers: go-test
+category: finding
+tags: vxtest fail granular
+summary: an interface method called through a Speaker value changes in the implementation
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+type Speaker interface{ Say() string }
+
+type Dog struct{}
+
+func (Dog) Say() string { return "woof" }
+
+func Talk(s Speaker) string { return s.Say() }
+
+func Other() int { return 7 }
+-- a/a_test.go --
+package a
+
+import (
+	"testing"
+)
+
+func TestTarget(t *testing.T) {
+	if Talk(Dog{}) != "woof" {
+		t.Fatal("talk")
+	}
+}
+
+func TestBystander(t *testing.T) {
+	if Other() != 7 {
+		t.Fatal("other")
+	}
+}
+-- .change/a/a.go --
+package a
+
+type Speaker interface{ Say() string }
+
+type Dog struct{}
+
+func (Dog) Say() string { return "meow" }
+
+func Talk(s Speaker) string { return s.Say() }
+
+func Other() int { return 7 }

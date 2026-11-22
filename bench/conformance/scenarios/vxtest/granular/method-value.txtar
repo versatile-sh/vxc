@@ -1,0 +1,47 @@
+tool: vxtest
+peers: go-test
+category: finding
+tags: vxtest fail granular
+summary: a method value passed as a function changes
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+type C struct{ n int }
+
+func (c C) Val() int { return c.n }
+
+func Apply(f func() int) int { return f() }
+
+func Other() int { return 7 }
+-- a/a_test.go --
+package a
+
+import (
+	"testing"
+)
+
+func TestTarget(t *testing.T) {
+	if Apply(C{1}.Val) != 1 {
+		t.Fatal("val")
+	}
+}
+
+func TestBystander(t *testing.T) {
+	if Other() != 7 {
+		t.Fatal("other")
+	}
+}
+-- .change/a/a.go --
+package a
+
+type C struct{ n int }
+
+func (c C) Val() int { return c.n + 1 }
+
+func Apply(f func() int) int { return f() }
+
+func Other() int { return 7 }

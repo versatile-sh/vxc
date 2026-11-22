@@ -17,6 +17,7 @@ type goFlags struct {
 	pSet          bool
 	env           []string
 	cacheable     bool
+	runs          map[string]string
 }
 
 type flagRule struct {

@@ -1,0 +1,47 @@
+tool: vxtest
+peers: go-test
+category: finding
+tags: vxtest fail granular
+summary: a method promoted through an embedded struct changes
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+type Base struct{}
+
+func (Base) Name() string { return "base" }
+
+type Derived struct{ Base }
+
+func Other() int { return 7 }
+-- a/a_test.go --
+package a
+
+import (
+	"testing"
+)
+
+func TestTarget(t *testing.T) {
+	if (Derived{}).Name() != "base" {
+		t.Fatal("name")
+	}
+}
+
+func TestBystander(t *testing.T) {
+	if Other() != 7 {
+		t.Fatal("other")
+	}
+}
+-- .change/a/a.go --
+package a
+
+type Base struct{}
+
+func (Base) Name() string { return "other" }
+
+type Derived struct{ Base }
+
+func Other() int { return 7 }

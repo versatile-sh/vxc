@@ -1,0 +1,44 @@
+tool: vxtest
+peers: go-test
+category: finding
+tags: vxtest fail granular
+summary: a String method called by fmt changes
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+type T struct{}
+
+func (T) String() string { return "t" }
+
+func Other() int { return 7 }
+-- a/a_test.go --
+package a
+
+import (
+	"testing"
+	"fmt"
+)
+
+func TestTarget(t *testing.T) {
+	if fmt.Sprint(T{}) != "t" {
+		t.Fatal("string")
+	}
+}
+
+func TestBystander(t *testing.T) {
+	if Other() != 7 {
+		t.Fatal("other")
+	}
+}
+-- .change/a/a.go --
+package a
+
+type T struct{}
+
+func (T) String() string { return "u" }
+
+func Other() int { return 7 }
