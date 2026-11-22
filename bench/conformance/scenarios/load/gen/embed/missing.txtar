@@ -1,0 +1,18 @@
+tool: kit/load
+peers: go-list
+category: finding
+tags: load embed error
+summary: a pattern that matches nothing
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import _ "embed"
+
+//go:embed nothere.txt
+var s string
+
+var _ = s

@@ -1,0 +1,17 @@
+tool: vxlint
+peers: vlint
+category: finding
+tags: vlint doc-comment
+rules: doc-comment
+summary: a comment separated from the function by a blank line
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+// Package m is a fixture.
+package m
+
+// F does nothing.
+
+func F() {}

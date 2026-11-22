@@ -1,0 +1,18 @@
+tool: vxlint
+peers: vlint
+category: finding
+tags: vlint doc-comment
+rules: doc-comment
+summary: a trailing comment in a function body
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+// Package m is a fixture.
+package m
+
+// F does.
+func F() int {
+	return 1 // one
+}

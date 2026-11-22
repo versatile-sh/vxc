@@ -3,11 +3,11 @@
 package layout
 
 import (
-	"go/ast"
-	"strconv"
+	"go/token"
 	"strings"
 
 	"github.com/versatile-sh/vxc/kit/port"
+	"github.com/versatile-sh/vxc/lint/golang/shallow"
 	"github.com/versatile-sh/vxc/lint/rules/internal/module"
 )
 
@@ -59,32 +59,42 @@ func (Rule) Name() string { return Name }
 
 // CheckPackage reports the folder finding, generated files included; the engine keeps one per package.
 func (r Rule) CheckPackage(f port.File, report port.Report) {
-	if rel, ok := module.Rel(f); ok {
-		folder(f, rel, r.folders(), report)
+	r.CheckPackageStore(shallow.FromAST(f), report)
+}
+
+// CheckPackageStore runs CheckPackage on the node store.
+func (r Rule) CheckPackageStore(t shallow.Tree, report port.Report) {
+	if rel, ok := module.Rel(t.File); ok {
+		_, pos := t.Ident(t.Store.Root(1).Name())
+		folder(pos, rel, r.folders(), report)
 	}
 }
 
 // Check runs the import-direction checks on one file; it needs f.Module and f.PkgPath and stays silent without them.
-func (Rule) Check(f port.File, report port.Report) {
-	rel, ok := module.Rel(f)
-	if !ok || ast.IsGenerated(f.AST) {
-		return
+func (r Rule) Check(f port.File, report port.Report) { r.CheckStore(shallow.FromAST(f), report) }
+
+// CheckStore runs Check on the node store.
+func (Rule) CheckStore(t shallow.Tree, report port.Report) bool {
+	rel, ok := module.Rel(t.File)
+	if !ok || t.Generated() {
+		return true
 	}
 	from := module.Top(rel)
-	main := f.AST.Name.Name == "main"
-	for _, spec := range f.AST.Imports {
-		path, err := strconv.Unquote(spec.Path.Value)
-		if err != nil {
+	name, _ := t.Ident(t.Store.Root(1).Name())
+	main := string(name) == "main"
+	for _, spec := range t.Imports() {
+		if !spec.OK {
 			continue
 		}
-		target, inside := module.Within(f.Module, path)
+		target, inside := module.Within(t.Module, spec.Path)
 		if !inside {
 			continue
 		}
-		if why := denied(rel, from, module.Top(target), f.Test, main); why != "" {
-			report(spec.Pos(), "%s imports %s: %s", display(rel), display(target), why)
+		if why := denied(rel, from, module.Top(target), t.Test, main); why != "" {
+			report(spec.Pos, "%s imports %s: %s", display(rel), display(target), why)
 		}
 	}
+	return true
 }
 
 func set(names ...string) map[string]bool {
@@ -95,7 +105,7 @@ func set(names ...string) map[string]bool {
 	return m
 }
 
-func folder(f port.File, rel string, names map[string]bool, report port.Report) {
+func folder(pos token.Pos, rel string, names map[string]bool, report port.Report) {
 	parts := strings.Split(rel, "/")
 	bad := ""
 	switch {
@@ -107,7 +117,7 @@ func folder(f port.File, rel string, names map[string]bool, report port.Report) 
 	if bad == "" {
 		return
 	}
-	report(f.AST.Name.Pos(), "folder %s/ is outside the layout: use app/, cmd/, port/, core/, service/, schema/, api/ or a flat adapter folder at the module root", bad)
+	report(pos, "folder %s/ is outside the layout: use app/, cmd/, port/, core/, service/, schema/, api/ or a flat adapter folder at the module root", bad)
 }
 
 func denied(rel, from, to string, test, main bool) string {

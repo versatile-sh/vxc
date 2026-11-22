@@ -1,0 +1,9 @@
+tool: vxc_parser
+peers: go/parser
+category: failure
+tags: parser invalid
+summary: an expression cut short at the end of the file is rejected by both
+-- a.go --
+package m
+
+var x = 1 +

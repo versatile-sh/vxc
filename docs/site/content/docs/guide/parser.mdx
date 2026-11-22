@@ -14,6 +14,10 @@ vxlint does not use a parser of its own design: it uses `go/parser` from the sta
 
 When no rule reads a function body, `lint/golang/shallow` scans the file once, cuts each body down to its comments and hands that text to `go/parser`. The tree has the real declarations, imports, comments, lines and columns, and empty bodies. A file goes to the full parse when a rule needs a body in it, on a lexical error, unbalanced braces or a `//line` directive. Findings are identical to the full parse on all five corpora. `-full-parse` forces the full parse for every file.
 
+## Verdict
+
+The verdict of vxc_parser against each peer that does the same work is a row of the [Verdicts](/docs/guide/benchmarks#verdicts) table: whether the result is the same, then warm and cold time, CPU time and peak memory as the peer over vxc_parser, the cost per 1,000 pull requests and the target. A peer without a proven same result has no ratio.
+
 ## Status
 
 Both packages are internal to vxc: there is no public parser API and no import path promised to stay stable. A comparison with tree-sitter-go found it about 4 to 5 times slower than `go/parser` on the same files, so the parser stays `go/parser`. Details: [Architecture](/docs/learn/architecture) and [Performance](/docs/learn/performance).

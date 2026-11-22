@@ -6,16 +6,16 @@ Migrated (3)
   forbidigo -> forbid-call
   depguard -> deny-import
 
-Partial (1)
+Partial (2)
   revive -> doc-comment: exported map to doc-comment, which wants a doc comment of at most two lines on exported symbols and bans inline comments, and does not require the comment to start with the name
+  govet -> typed: copylocks, errorsas, lostcancel, printf, unusedresult: the analyzers vxlint runs are migrated to typed; keep golangci-lint for the other go vet analyzers
 
-Unsupported: keep running the original linter for these (4)
+Unsupported: keep running the original linter for these (3)
   errcheck: keep running golangci-lint for it
-  govet: keep running golangci-lint for it
   nosuchlinter: keep running golangci-lint for it
   revive: its other checks are not migrated; keep running golangci-lint for them
 
-Totals: migrated=3 partial=1 unsupported=4
+Totals: migrated=3 partial=2 unsupported=3
 //nolint directives keep working: vxlint reads them with the golangci-lint semantics.
 
 Proposed .vxlint.yml (dry run, add -write to create it):
@@ -64,3 +64,9 @@ overrides:
 exclude:
   - '**/*vendor/**'
   - '**/*.pb.go'
+typed:
+  - copylocks
+  - errorsas
+  - lostcancel
+  - printf
+  - unusedresult

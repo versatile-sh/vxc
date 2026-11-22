@@ -5,6 +5,7 @@ import { viewsCopy } from '@/lib/bench-copy';
 import { prefix, type Lang } from '@/lib/i18n';
 import { BenchViews, OverviewCards } from './bench-views';
 import { RankedChart } from './ranked-chart';
+import { Verdicts } from './verdicts';
 
 /** The benchmark data a docs page was built with, when its source includes ToolBenchmarks. */
 export const BenchContext = createContext<{ bench: Bench; lang: Lang } | null>(null);
@@ -58,12 +59,25 @@ export function ToolBenchmarks({ tool, compact = false }: { tool: 'vxlint' | 'vx
   const ctx = use(BenchContext);
   if (!ctx) return null;
   const { bench, lang } = ctx;
-  if (tool === 'vxfmt') return <FormatterPeers bench={bench} lang={lang} />;
+  if (tool === 'vxfmt')
+    return (
+      <>
+        <Verdicts verdicts={bench.verdicts} lang={lang} tool="vxfmt" compact />
+        <FormatterPeers bench={bench} lang={lang} />
+      </>
+    );
   const t = viewsCopy[lang];
-  if (!compact) return <BenchViews bench={bench} lang={lang} t={t} />;
+  if (!compact)
+    return (
+      <>
+        <Verdicts verdicts={bench.verdicts} lang={lang} />
+        <BenchViews bench={bench} lang={lang} t={t} />
+      </>
+    );
   const identical = bench.parity.filter((p) => p.ours === p.theirs);
   return (
     <section className="tool-bench" aria-label={t.views.overview}>
+      <Verdicts verdicts={bench.verdicts} lang={lang} tool={tool} compact />
       <RankedChart bench={bench} lang={lang} />
       <OverviewCards bench={bench} lang={lang} t={t} />
       <p className="parity-line">

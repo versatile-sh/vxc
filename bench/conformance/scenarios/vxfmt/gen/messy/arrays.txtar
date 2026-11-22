@@ -1,0 +1,15 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: finding
+tags: vxfmt messy
+summary: array lengths and ellipsis, indented with spaces and with trailing blanks
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m  
+
+var A = [...]string{"a", "b"}  
+
+var B [2][3]int  

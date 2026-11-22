@@ -1,0 +1,13 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser valid
+summary: a map literal
+-- a.go --
+package m
+
+var Codes = map[string]int{
+	"ok":        200,
+	"not found": 404,
+	"teapot":    418,
+}

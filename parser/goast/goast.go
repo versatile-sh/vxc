@@ -3,10 +3,8 @@
 package goast
 
 import (
-	"bytes"
 	"go/ast"
 	"go/token"
-	"path/filepath"
 
 	vx "github.com/versatile-sh/vxc/parser/ast"
 )
@@ -22,31 +20,13 @@ type converter struct {
 // Convert adds the file to fset under filename, with its line table and line directives, and returns its go/ast tree.
 // Function bodies the store left lazy convert to blocks without statements.
 func Convert(fset *token.FileSet, filename string, f *vx.File) *ast.File {
-	file := fset.AddFile(filename, -1, len(f.Src))
-	lines := make([]int, len(f.Lines))
-	for i, l := range f.Lines {
-		lines[i] = int(l)
-	}
-	file.SetLines(lines)
-	dir, _ := filepath.Split(filename)
-	for _, d := range f.LineDirs {
-		name := d.Filename
-		if name == "" && d.HasColumn {
-			name = file.Position(file.Pos(d.Offset)).Filename
-		} else if name != "" {
-			name = filepath.Clean(name)
-			if !filepath.IsAbs(name) {
-				name = filepath.Join(dir, name)
-			}
-		}
-		file.AddLineColumnInfo(d.Next, name, d.Line, d.Column)
-	}
+	file := f.TokenFile(fset, filename)
 	c := &converter{f: f, file: file, base: file.Base(), names: make([]string, len(f.NameOff))}
 	c.groups = make([]*ast.CommentGroup, len(f.Groups))
 	for i, g := range f.Groups {
 		list := make([]*ast.Comment, g.End-g.Start)
 		for j, t := range f.Comments[g.Start:g.End] {
-			list[j] = &ast.Comment{Slash: c.pos(t), Text: commentText(f.TokText(t))}
+			list[j] = &ast.Comment{Slash: c.pos(t), Text: f.LitText(t)}
 		}
 		c.groups[i] = &ast.CommentGroup{List: list}
 	}
@@ -54,6 +34,9 @@ func Convert(fset *token.FileSet, filename string, f *vx.File) *ast.File {
 }
 
 func (c *converter) root(id vx.NodeID) *ast.File {
+	if c.f.Aborted {
+		return &ast.File{Name: new(ast.Ident), FileStart: token.Pos(c.base), FileEnd: token.Pos(c.base + len(c.f.Src))}
+	}
 	r := c.f.Root(id)
 	out := &ast.File{
 		Doc:       c.group(r.Doc()),
@@ -83,7 +66,30 @@ func (c *converter) ident(id vx.NodeID) *ast.Ident {
 	if c.names[name] == "" {
 		c.names[name] = string(c.f.Name(name))
 	}
-	return &ast.Ident{NamePos: c.pos(n.Tok()), Name: c.names[name]}
+	pos := c.pos(n.Tok())
+	if n.Tok() == vx.NoTok {
+		pos = c.raw(n.Pos())
+	}
+	return &ast.Ident{NamePos: pos, Name: c.names[name]}
+}
+
+func (c *converter) emptyPath(id vx.NodeID) *ast.BasicLit {
+	pos := c.pos(c.f.Tok[id])
+	return &ast.BasicLit{ValuePos: pos, ValueEnd: pos, Kind: token.STRING}
+}
+
+func (c *converter) raw(v uint32) token.Pos {
+	if v == 0 {
+		return token.NoPos
+	}
+	return token.Pos(c.base + int(v) - 1)
+}
+
+func (c *converter) tokOp(t uint32) token.Token {
+	if t == vx.NoTok {
+		return token.ILLEGAL
+	}
+	return c.f.TokKind[t].Token()
 }
 
 func (c *converter) pos(t uint32) token.Pos {
@@ -95,22 +101,9 @@ func (c *converter) pos(t uint32) token.Pos {
 
 func (c *converter) end(t uint32) token.Pos { return token.Pos(c.base + int(c.f.TokEnd[t])) }
 
-func (c *converter) closing(t uint32) token.Pos {
-	if t == vx.NoTok {
-		return token.NoPos
-	}
-	return c.pos(c.f.Match[t])
-}
-
 func (c *converter) op(t uint32) token.Token { return c.f.TokKind[t].Token() }
 
-func (c *converter) text(t uint32) string {
-	b := c.f.TokText(t)
-	if len(b) > 0 && b[0] == '`' && bytes.IndexByte(b, '\r') >= 0 {
-		return string(stripCR(b, false))
-	}
-	return string(b)
-}
+func (c *converter) text(t uint32) string { return c.f.LitText(t) }
 
 func (c *converter) group(g uint32) *ast.CommentGroup {
 	if g == 0 {
@@ -119,24 +112,17 @@ func (c *converter) group(g uint32) *ast.CommentGroup {
 	return c.groups[g-1]
 }
 
-func commentText(b []byte) string {
-	if bytes.IndexByte(b, '\r') < 0 {
-		return string(b)
+// Span returns the offsets go/ast's Pos and End give for node id, or -1 for an invalid position.
+func Span(f *vx.File, id vx.NodeID) (pos, end int) {
+	c := &converter{f: f, base: 1, names: make([]string, len(f.NameOff)), groups: make([]*ast.CommentGroup, len(f.Groups))}
+	for i := range c.groups {
+		c.groups[i] = &ast.CommentGroup{}
 	}
-	if b[1] == '/' && b[len(b)-1] == '\r' {
-		b = b[:len(b)-1]
-	}
-	return string(stripCR(b, b[1] == '*'))
+	n := c.node(id)
+	return int(n.Pos()) - 1, int(n.End()) - 1
 }
 
-func stripCR(b []byte, comment bool) []byte {
-	c := make([]byte, len(b))
-	i := 0
-	for j, ch := range b {
-		if ch != '\r' || comment && i > len("/*") && c[i-1] == '*' && j+1 < len(b) && b[j+1] == '/' {
-			c[i] = ch
-			i++
-		}
-	}
-	return c[:i]
+func (c *converter) misplacedAssign(id vx.NodeID) *ast.BinaryExpr {
+	n := c.f.MisplacedAssign(id)
+	return &ast.BinaryExpr{X: c.asExpr(n.X()), OpPos: c.pos(n.Tok()), Op: token.EQL, Y: c.asExpr(n.Y())}
 }

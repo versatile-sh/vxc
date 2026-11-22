@@ -70,3 +70,17 @@ module cache and GOROOT at test time; none is copied into this repository.
 No golangci-lint code (GPL-3.0) was copied: vxfmt's file selection, formatter order, generated-file matching and
 migrate were written from its documentation, from reading its source for behaviour, and from black-box runs of
 golangci-lint 2.15.0; only the generated-file marker strings are reproduced, for identical file selection.
+
+lint/typed/errstring/ and lint/typed/noskipenv/, with their fixtures under testdata/, are the errstring and noskipenv
+analyzers of go-lint (https://github.com/versatile-sh/go-lint, v0.4.1), MIT License, Copyright (c) 2026 Versatile
+(versatile.sh). The analyzers are unchanged except that errstring reads the test and generated status of a file directly
+instead of through go-lint's module helper.
+
+lint/typed runs, unmodified and as dependencies, the go/analysis passes copylock, errorsas, lostcancel, nilness, printf and
+unusedresult of golang.org/x/tools v0.53.0 (BSD 3-Clause, Copyright 2009 The Go Authors) and the SA checks of
+staticcheck, honnef.co/go/tools v0.8.2 (MIT License, Copyright (c) 2016 Dominik Honnef).
+
+fmt/internal/lines is a port of the line shortener of golines (https://github.com/golangci/golines v0.16.0, MIT License,
+Copyright (c) 2025 Golangci Team, Copyright (c) 2019 Segment.io, Inc.): its marking rule and its walk over declarations,
+statements and expressions, rewritten from dave/dst decorations to line-break insertions on go/ast and the token stream.
+Its test fixtures are read from the module cache at test time; none is copied into this repository.

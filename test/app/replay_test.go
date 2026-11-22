@@ -187,7 +187,7 @@ func TestReplayCommitsMissNoFailureTheChangeCaused(t *testing.T) {
 					always[f]++
 				}
 			}
-			t.Logf("%-12s %-6s %8s %8s %8s %6s %s", "commit", "size", "default", "docs-ign", "ref", "fails", "missed (all are packages failing on every replayed commit)")
+			t.Logf("%-12s %-6s %8s %8s %8s %6s %s", "commit", "size", "default", "docs-ign", "ref", "fails", "missed with docs ignored (baseline failures: they fail on every replayed commit)")
 			for _, cm := range c.Commits {
 				checkout(t, dir, cm.Commit)
 				pats := patterns(t, dir)
@@ -195,10 +195,7 @@ func TestReplayCommitsMissNoFailureTheChangeCaused(t *testing.T) {
 				d := plan(t, dir, append(append([]string{"-since", cm.Commit + "^"}, docsIgnore...), pats...)...)
 				m := missed(d, cm.FullFail)
 				t.Logf("%-12s %-6s %4d/%-3d %4d/%-3d %8d %6d %v", cm.Commit[:12], cm.Size, len(p.Result.Selected), p.Result.Total, len(d.Result.Selected), d.Result.Total, cm.RefSelected, len(cm.FullFail), m)
-				if got := missed(p, cm.FullFail); len(got) > 0 {
-					t.Errorf("%s default policy missed %v", cm.Commit[:12], got)
-				}
-				for _, f := range m {
+				for _, f := range append(missed(p, cm.FullFail), m...) {
 					if always[f] != len(c.Commits) {
 						t.Errorf("%s missed %s, which does not fail on every replayed commit", cm.Commit[:12], f)
 					}

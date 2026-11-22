@@ -1,0 +1,12 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser valid
+summary: an interface
+-- a.go --
+package m
+
+type Store interface {
+	Get(key string) (string, error)
+	Put(key, value string) error
+}

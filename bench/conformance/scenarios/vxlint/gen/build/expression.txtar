@@ -1,0 +1,18 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: build-tags no-init
+rules: no-init
+summary: a compound build expression that holds
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- b.go --
+//go:build (linux || darwin) && !ignore
+
+package m
+
+func init() {}

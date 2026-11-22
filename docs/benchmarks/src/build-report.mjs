@@ -58,7 +58,7 @@ const bite = tests.find((t) => t.f === "lint/internal/bite/bite_test.go");
 const operators = bite ? (bite.src.match(/var operators = map\[string\]string\{([^}]*)\}/) || ["", ""])[1].match(/^\s*"\w+":/gm) || [] : [];
 const rules = tracked.filter((f) => /^lint\/rules\/([^/]+)\/\1\.go$/.test(f)).length;
 const scale = JSON.stringify({
-  modules: { lint: module("lint"), bench: module("bench"), kit: module("kit"), fmt: module("fmt"), parser: module("parser") },
+  modules: { lint: module("lint"), bench: module("bench"), kit: module("kit"), fmt: module("fmt"), parser: module("parser"), test: module("test") },
   parity: { files: parityTagged.length, tests: sum(parityTagged, "Test") },
   bite: { rules, operators: operators.length, checks: rules * operators.length },
   breaking: { tests: sum(tests.filter((t) => t.f.startsWith("lint/internal/breaking/")), "Test") },

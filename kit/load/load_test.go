@@ -108,7 +108,10 @@ func TestLoadReportsBrokenSetups(t *testing.T) {
 		{name: "missing module", files: tree{"go.mod": modMain, "a.go": "package m\n\nimport _ \"example.com/dep\"\n"}, want: "example.com/dep@v1.0.0 is not in the module cache"},
 		{name: "unknown import", files: tree{"go.mod": "module example.com/m\n\ngo 1.22\n", "a.go": "package m\n\nimport _ \"example.com/other\"\n"}, want: "no required module provides package example.com/other"},
 		{name: "bad go.mod", files: tree{"go.mod": "module example.com/m\n\ngo 1.22\nrequire (\n", "a.go": "package m\n"}, fatal: true, want: "go.mod:"},
-		{name: "no go.mod", files: tree{"a.go": "package m\n"}, fatal: true, want: "go.mod file not found"},
+		{name: "no go.mod", files: tree{"a.go": "package m\n"}, want: "does not contain main module or its selected dependencies"},
+		{name: "missing folder", files: tree{"go.mod": "module example.com/m\n\ngo 1.22\n", "a.go": "package m\n"}, pattern: "./nothere", want: "nothere: directory not found"},
+		{name: "inconsistent vendoring", files: tree{"go.mod": modMain, "a.go": "package m\n", "vendor/modules.txt": "# example.com/dep v0.9.0\n## explicit\nexample.com/dep\n"}, fatal: true, want: "inconsistent vendoring"},
+		{name: "unpruned graph without go.sum", files: tree{"go.mod": "module example.com/m\n\ngo 1.13\n\nrequire example.com/dep v1.0.0\n", "a.go": "package m\n"}, fatal: true, want: "missing go.sum entry for go.mod file"},
 		{name: "replace to a missing directory", files: tree{"go.mod": modMain + "\nreplace example.com/dep => ../nowhere\n", "a.go": "package m\n\nimport _ \"example.com/dep\"\n"}, want: "replacement directory"},
 		{name: "import cycle", files: tree{"go.mod": "module example.com/m\n\ngo 1.22\n", "a/a.go": "package a\n\nimport _ \"example.com/m/b\"\n", "b/b.go": "package b\n\nimport _ \"example.com/m/a\"\n"}, want: "import cycle not allowed"},
 		{name: "case-insensitive import collision", files: tree{"go.mod": "module example.com/m\n\ngo 1.22\n", "a.go": "package m\n\nimport (\n\t_ \"example.com/m/Foo\"\n\t_ \"example.com/m/foo\"\n)\n", "Foo/f.go": "package foo\n", "foo/f.go": "package foo\n"}, pattern: ".", want: "case-insensitive import collision"},
@@ -245,5 +248,22 @@ func TestLoadRefusesAModuleThatNeedsANewerGo(t *testing.T) {
 	cfg.GoVersion = "go1.99.0"
 	if _, err := load.Load(cfg, "./..."); err != nil {
 		t.Errorf("Load with a new enough Go: %v", err)
+	}
+}
+
+func TestLoadReadsTheWorkspaceAsGoListDoes(t *testing.T) {
+	cfg := config(t, tree{"go.work": "go 1.22\n\nuse ./a\n", "a/go.mod": "module example.com/a\n\ngo 1.22\n", "a/a.go": "package a\n"}, nil)
+	cfg.GOWORK = ""
+	res, err := load.Load(cfg, "./...")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p := byPath(res)["./..."]; p == nil || p.Err == nil || !strings.Contains(p.Err.Error(), "does not contain modules listed in go.work") {
+		t.Errorf("./... at a workspace root that is no module: %+v, want go list's pattern error", p)
+	}
+	cfg = config(t, tree{"go.work": "go 1.22\n\nuse ./nothere\n", "a.go": "package m\n"}, nil)
+	cfg.GOWORK = ""
+	if _, err := load.Load(cfg, "./..."); err == nil || !strings.Contains(err.Error(), "cannot load module nothere listed in go.work file: open nothere/go.mod") {
+		t.Errorf("Load = %v, want go's error naming the missing folder", err)
 	}
 }

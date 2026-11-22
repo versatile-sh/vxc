@@ -7,7 +7,7 @@
   "warmup": 1,
   "runs": 5,
   "commands": [
-    {"name": "vxlint-doc-comment", "tier": "equal", "argv": ["${VXLINT}", "-count", "-workers", "4", "."]},
+    {"name": "vxlint-doc-comment", "tier": "equal", "argv": ["${VXLINT}", "-no-cache", "-count", "-workers", "4", "."]},
     {"name": "vlint-doc-comment", "tier": "equal", "reset": ["${VX_GOCACHE}"], "argv": ["vlint", "-doccomment", "./..."]},
     {"name": "vlint-all", "tier": "project", "argv": ["vlint", "./..."]},
     {"name": "golangci-lint", "tier": "project", "argv": ["golangci-lint", "run", "./..."]},

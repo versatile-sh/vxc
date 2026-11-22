@@ -1,0 +1,11 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser edge
+summary: a go:build line after a comment
+-- a.go --
+// Doc.
+
+//go:build go1.22
+
+package m

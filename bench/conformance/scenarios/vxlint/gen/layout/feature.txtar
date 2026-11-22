@@ -1,0 +1,17 @@
+tool: vxlint
+peers: vlint
+category: success
+tags: vlint layout
+rules: layout
+summary: a folder named after a feature
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- billing/x.go --
+package billing
+
+// X is a symbol.
+const X = 1

@@ -17,9 +17,11 @@ vxtest lists the files changed since the merge base of `--base` (default `origin
 | An embedded file, a file under `testdata/` or `_dir/`, any other file in a package directory | The owning package and its dependents |
 | A C, C++, assembly or header file | Its package, every cgo package, and their dependents |
 | A package that a `main` package imports | Also every test package that runs a subprocess, because a test that builds and runs a binary does not import it |
-| `go.mod`, `go.sum`, `go.work`, `go.work.sum`, `vendor/` | Every package |
+| A `go.mod` whose diff only changes `require` versions | The packages of the bumped modules and their dependents |
+| Any other `go.mod`, `go.sum`, `go.work`, `go.work.sum` change, `vendor/` | Every package |
 | A `.go` file in a directory with no package | Every package |
-| A file outside every package: CI, config, docs | Every package by default; `--outside none` selects nothing, `--ignore 'docs/**'` drops a path |
+| A file a test opens by a literal path, wherever it is | That test package |
+| Any other file outside every package: CI, config, docs, scripts | Nothing by default; `--outside all` runs every package |
 | No git, an unknown `--since`, no merge base (a shallow clone), a module that fails to load | Every package, with a warning |
 
 ## Usage
@@ -42,3 +44,7 @@ Selection reads code and files, not the environment. A test that depends on an e
 ## Proof
 
 On etcd and prometheus, every package that failed in a full `go test` run after a fault was injected into one library file (10 faults, up to 59 failing packages) was selected. A change to the etcd server binary selects the end-to-end tests that run it. The replay of 13 recorded commits passes too, but each of those full runs had one failing package, the same on every commit of its repository, so it shows little. Speed against `go test ./...` and the selection peers is not measured yet, so no speed claim is made here.
+
+## Verdict
+
+The verdict of vxtest against each peer that does the same work is a row of the [Verdicts](/docs/guide/benchmarks#verdicts) table: whether the result is the same, then warm and cold time, CPU time and peak memory as the peer over vxtest, the cost per 1,000 pull requests and the target. A peer without a proven same result has no ratio.

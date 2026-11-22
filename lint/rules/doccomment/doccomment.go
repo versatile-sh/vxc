@@ -3,12 +3,14 @@
 package doccomment
 
 import (
-	"go/ast"
-	"go/token"
+	"bytes"
 	"regexp"
-	"strings"
 
 	"github.com/versatile-sh/vxc/kit/port"
+	"github.com/versatile-sh/vxc/lint/golang/shallow"
+	"github.com/versatile-sh/vxc/parser/scan"
+
+	vx "github.com/versatile-sh/vxc/parser/ast"
 )
 
 // Name is the rule name used in findings and in rule selection.
@@ -27,189 +29,212 @@ type Rule struct{ port.NoBodies }
 func (Rule) Name() string { return Name }
 
 // Check runs the rule on one file; generated files are skipped, test files need no doc comment on exported symbols.
-func (Rule) Check(f port.File, report port.Report) {
-	if ast.IsGenerated(f.AST) {
-		return
+func (r Rule) Check(f port.File, report port.Report) { r.CheckStore(shallow.FromAST(f), report) }
+
+// CheckStore runs Check on the node store.
+func (Rule) CheckStore(t shallow.Tree, report port.Report) bool {
+	if t.Generated() {
+		return true
 	}
-	c := &checker{report: report, test: f.Test, seen: map[*ast.CommentGroup]bool{}}
-	c.file(f.AST)
+	c := &checker{t: t, s: t.Store, report: report, seen: make([]bool, len(t.Store.Groups)+1)}
+	c.file()
+	return true
 }
 
 type checker struct {
+	t      shallow.Tree
+	s      *vx.File
 	report port.Report
-	test   bool
-	seen   map[*ast.CommentGroup]bool
+	seen   []bool
 }
 
-func (c *checker) file(f *ast.File) {
-	if f.Doc != nil {
-		c.length(f.Doc)
+func (c *checker) file() {
+	root := c.s.Root(1)
+	if root.Doc() != 0 {
+		c.length(root.Doc())
 	}
-	for _, d := range f.Decls {
-		switch x := d.(type) {
-		case *ast.FuncDecl:
-			c.symbol(x.Name, funcExported(x), x.Doc)
-		case *ast.GenDecl:
-			c.gen(x)
+	for _, d := range root.Decls() {
+		switch c.s.Kind[d] {
+		case vx.KindFuncDecl:
+			fn := c.s.FuncDecl(d)
+			c.symbol(fn.Name(), c.funcExported(fn), fn.Doc())
+		case vx.KindGenDecl:
+			c.gen(c.s.GenDecl(d))
 		}
 	}
-	for _, cg := range f.Comments {
-		if c.seen[cg] || cg.End() < f.Package || allDirectives(cg) || exampleOutput.MatchString(cg.List[0].Text) {
+	pkg := int(c.s.TokOff[c.t.Package()])
+	for i := range c.s.Groups {
+		g := uint32(i) + 1
+		list := c.t.Group(g)
+		last := list[len(list)-1]
+		end := int(c.s.TokOff[last]) + len(c.t.Text(last))
+		if c.seen[g] || end < pkg || c.allDirectives(g) || exampleOutput.Match(c.t.Text(list[0])) {
 			continue
 		}
-		c.report(cg.Pos(), "inline comment: delete it, or fold real knowledge into the doc comment of an exported symbol")
+		c.report(c.t.Tok(list[0]), "inline comment: delete it, or fold real knowledge into the doc comment of an exported symbol")
 	}
 }
 
-func (c *checker) gen(d *ast.GenDecl) {
-	switch d.Tok {
-	case token.IMPORT:
-		for _, s := range d.Specs {
-			if is, ok := s.(*ast.ImportSpec); ok && is.Path.Value == `"C"` {
-				c.seen[d.Doc] = true
-				c.seen[is.Doc] = true
+func (c *checker) gen(d vx.GenDecl) {
+	grouped := d.Lparen() != vx.NoTok
+	switch c.s.TokKind[d.Tok()] {
+	case scan.Import:
+		for _, id := range d.Specs() {
+			if c.s.Kind[id] != vx.KindImportSpec {
+				continue
+			}
+			is := c.s.ImportSpec(id)
+			if path := is.Path(); c.s.Kind[path] == vx.KindBasicLit && string(c.s.TokText(c.s.Tok[path])) == `"C"` {
+				c.seen[d.Doc()] = true
+				c.seen[is.Doc()] = true
 			}
 		}
-	case token.TYPE:
-		for _, s := range d.Specs {
-			ts := s.(*ast.TypeSpec)
-			doc := ts.Doc
-			if doc == nil && !d.Lparen.IsValid() {
-				doc = d.Doc
+	case scan.Type:
+		for _, id := range d.Specs() {
+			ts := c.s.TypeSpec(id)
+			doc := ts.Doc()
+			if doc == 0 && !grouped {
+				doc = d.Doc()
 			}
-			c.symbol(ts.Name, ts.Name.IsExported(), doc)
-			c.members(ts.Type)
+			name, _ := c.t.Ident(ts.Name())
+			c.symbol(ts.Name(), shallow.Exported(name), doc)
+			c.members(ts.Type())
 		}
-		if d.Lparen.IsValid() && d.Doc != nil {
+		if grouped && d.Doc() != 0 {
 			c.group(d)
 		}
-	case token.CONST, token.VAR:
-		grouped := d.Lparen.IsValid()
-		for _, s := range d.Specs {
-			vs := s.(*ast.ValueSpec)
+	case scan.Const, scan.Var:
+		for _, id := range d.Specs() {
+			vs := c.s.ValueSpec(id)
+			names := vs.Names()
 			exported := false
-			for _, n := range vs.Names {
-				exported = exported || n.IsExported()
+			for _, n := range names {
+				name, _ := c.t.Ident(n)
+				exported = exported || shallow.Exported(name)
 			}
-			doc := vs.Doc
-			if doc == nil && !grouped {
-				doc = d.Doc
+			doc := vs.Doc()
+			if doc == 0 && !grouped {
+				doc = d.Doc()
 			}
-			if doc != nil || !grouped || d.Doc == nil || !exported {
-				c.symbol(vs.Names[0], exported, doc)
+			if doc != 0 || !grouped || d.Doc() == 0 || !exported {
+				c.symbol(names[0], exported, doc)
 			}
-			c.trailing(vs.Comment)
+			c.trailing(vs.Comment())
 		}
-		if grouped && d.Doc != nil {
+		if grouped && d.Doc() != 0 {
 			c.group(d)
 		}
 	}
 }
 
-func (c *checker) group(d *ast.GenDecl) {
-	for _, s := range d.Specs {
-		switch x := s.(type) {
-		case *ast.ValueSpec:
-			for _, n := range x.Names {
-				if n.IsExported() {
-					c.length(d.Doc)
-					return
-				}
-			}
-		case *ast.TypeSpec:
-			if x.Name.IsExported() {
-				c.length(d.Doc)
+func (c *checker) group(d vx.GenDecl) {
+	for _, id := range d.Specs() {
+		var names []vx.NodeID
+		switch c.s.Kind[id] {
+		case vx.KindValueSpec:
+			names = c.s.ValueSpec(id).Names()
+		case vx.KindTypeSpec:
+			names = []vx.NodeID{c.s.TypeSpec(id).Name()}
+		}
+		for _, n := range names {
+			if name, _ := c.t.Ident(n); shallow.Exported(name) {
+				c.length(d.Doc())
 				return
 			}
 		}
 	}
-	c.seen[d.Doc] = true
-	c.report(d.Doc.Pos(), "doc comment on an unexported group: delete it")
+	c.seen[d.Doc()] = true
+	c.report(c.t.Tok(c.t.Group(d.Doc())[0]), "doc comment on an unexported group: delete it")
 }
 
-func (c *checker) symbol(name *ast.Ident, exported bool, doc *ast.CommentGroup) {
-	if doc != nil && allDirectives(doc) {
+func (c *checker) symbol(id vx.NodeID, exported bool, doc uint32) {
+	if doc != 0 && c.allDirectives(doc) {
 		c.seen[doc] = true
-		doc = nil
+		doc = 0
 	}
+	name, pos := c.t.Ident(id)
 	switch {
-	case doc == nil && exported && !c.test && name.Name != "_":
-		c.report(name.Pos(), "exported %s has no doc comment", name.Name)
-	case doc == nil:
+	case doc == 0 && exported && !c.t.Test && string(name) != "_":
+		c.report(pos, "exported %s has no doc comment", name)
+	case doc == 0:
 	case exported:
 		c.length(doc)
 	default:
 		c.seen[doc] = true
-		c.report(doc.Pos(), "doc comment on unexported %s: delete it, the name and the test carry the intent", name.Name)
+		c.report(c.t.Tok(c.t.Group(doc)[0]), "doc comment on unexported %s: delete it, the name and the test carry the intent", name)
 	}
 }
 
-func (c *checker) members(t ast.Expr) {
-	ast.Inspect(t, func(n ast.Node) bool {
-		var fields *ast.FieldList
-		switch x := n.(type) {
-		case *ast.StructType:
-			fields = x.Fields
-		case *ast.InterfaceType:
-			fields = x.Methods
+func (c *checker) members(typ vx.NodeID) {
+	c.s.Walk(typ, func(id vx.NodeID) bool {
+		var fields vx.NodeID
+		switch c.s.Kind[id] {
+		case vx.KindStructType:
+			fields = c.s.StructType(id).Fields()
+		case vx.KindInterfaceType:
+			fields = c.s.InterfaceType(id).Methods()
 		}
-		if fields == nil {
+		if fields == 0 {
 			return true
 		}
-		for _, fl := range fields.List {
-			if fl.Doc != nil {
-				c.length(fl.Doc)
+		for _, fl := range c.s.FieldList(fields).List() {
+			field := c.s.Field(fl)
+			if field.Doc() != 0 {
+				c.length(field.Doc())
 			}
-			c.trailing(fl.Comment)
+			c.trailing(field.Comment())
 		}
 		return true
-	})
+	}, nil)
 }
 
-func (c *checker) trailing(cg *ast.CommentGroup) {
-	if cg != nil && !allDirectives(cg) {
-		c.seen[cg] = true
-		c.report(cg.Pos(), "trailing comment: delete it, or move it into the doc comment")
+func (c *checker) trailing(g uint32) {
+	if g != 0 && !c.allDirectives(g) {
+		c.seen[g] = true
+		c.report(c.t.Tok(c.t.Group(g)[0]), "trailing comment: delete it, or move it into the doc comment")
 	}
 }
 
-func (c *checker) length(doc *ast.CommentGroup) {
+func (c *checker) length(doc uint32) {
 	c.seen[doc] = true
 	lines := 0
-	for _, cm := range doc.List {
-		if !directive.MatchString(cm.Text) {
-			lines += strings.Count(strings.TrimRight(cm.Text, "\n"), "\n") + 1
+	for _, cm := range c.t.Group(doc) {
+		if text := c.t.Text(cm); !directive.Match(text) {
+			lines += bytes.Count(bytes.TrimRight(text, "\n"), []byte("\n")) + 1
 		}
 	}
 	if lines > maxLines {
-		c.report(doc.Pos(), "doc comment has %d lines, the limit is %d", lines, maxLines)
+		c.report(c.t.Tok(c.t.Group(doc)[0]), "doc comment has %d lines, the limit is %d", lines, maxLines)
 	}
 }
 
-func funcExported(f *ast.FuncDecl) bool {
-	if !f.Name.IsExported() {
+func (c *checker) funcExported(fn vx.FuncDecl) bool {
+	if name, _ := c.t.Ident(fn.Name()); !shallow.Exported(name) {
 		return false
 	}
-	if f.Recv == nil || len(f.Recv.List) == 0 {
+	if fn.Recv() == 0 || len(c.s.FieldList(fn.Recv()).List()) == 0 {
 		return true
 	}
-	t := f.Recv.List[0].Type
-	if s, ok := t.(*ast.StarExpr); ok {
-		t = s.X
+	t := c.s.Field(c.s.FieldList(fn.Recv()).List()[0]).Type()
+	if c.s.Kind[t] == vx.KindStarExpr {
+		t = c.s.StarExpr(t).X()
 	}
-	switch x := t.(type) {
-	case *ast.IndexExpr:
-		t = x.X
-	case *ast.IndexListExpr:
-		t = x.X
+	switch c.s.Kind[t] {
+	case vx.KindIndexExpr:
+		t = c.s.IndexExpr(t).X()
+	case vx.KindIndexListExpr:
+		t = c.s.IndexListExpr(t).X()
 	}
-	id, ok := t.(*ast.Ident)
-	return ok && id.IsExported()
+	if c.s.Kind[t] != vx.KindIdent {
+		return false
+	}
+	name, _ := c.t.Ident(t)
+	return shallow.Exported(name)
 }
 
-func allDirectives(cg *ast.CommentGroup) bool {
-	for _, cm := range cg.List {
-		if !directive.MatchString(cm.Text) {
+func (c *checker) allDirectives(g uint32) bool {
+	for _, cm := range c.t.Group(g) {
+		if !directive.Match(c.t.Text(cm)) {
 			return false
 		}
 	}
