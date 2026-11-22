@@ -1,0 +1,5 @@
+overrides:
+  - files: ["x/**"]
+    options:
+      clock-seam:
+        allow-dirs: 3

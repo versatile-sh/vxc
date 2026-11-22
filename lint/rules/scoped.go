@@ -1,0 +1,86 @@
+package rules
+
+import (
+	"slices"
+	"sync"
+
+	"github.com/versatile-sh/vxc/kit/port"
+)
+
+// BuildFor returns every syntax rule in its fixed order, configured with the options of cfg. A rule that an override gives
+// options runs with the options that apply to each file; the others are built once. A nil cfg gives the defaults.
+func BuildFor(cfg *Config) ([]port.SyntaxRule, error) {
+	var o Options
+	if cfg != nil {
+		o = cfg.Options
+	}
+	built, err := Build(o)
+	if err != nil {
+		return nil, err
+	}
+	for _, name := range cfg.OptionRules() {
+		if i := slices.IndexFunc(built, func(r port.SyntaxRule) bool { return r.Name() == name }); i >= 0 {
+			built[i] = scope(&scoped{cfg: cfg, idx: i, base: built[i]})
+		}
+	}
+	return built, nil
+}
+
+type scoped struct {
+	cfg   *Config
+	idx   int
+	base  port.SyntaxRule
+	cache sync.Map
+}
+
+func (s *scoped) pick(f port.File) port.SyntaxRule {
+	o, key := s.cfg.OptionsFor(s.cfg.Rel(f.Path))
+	if key == "" {
+		return s.base
+	}
+	if r, ok := s.cache.Load(key); ok {
+		return r.(port.SyntaxRule)
+	}
+	rules, err := Build(o)
+	if err != nil {
+		return s.base
+	}
+	s.cache.Store(key, rules[s.idx])
+	return rules[s.idx]
+}
+
+func (s *scoped) Name() string { return s.base.Name() }
+
+func (s *scoped) Check(f port.File, report port.Report) { s.pick(f).Check(f, report) }
+
+type scopedBody struct{ *scoped }
+
+func (s scopedBody) Bodies(f port.File) port.Need { return s.pick(f).(port.BodyRule).Bodies(f) }
+
+type scopedPackage struct{ *scoped }
+
+func (s scopedPackage) CheckPackage(f port.File, report port.Report) {
+	s.pick(f).(port.PackageRule).CheckPackage(f, report)
+}
+
+type scopedBoth struct{ *scoped }
+
+func (s scopedBoth) Bodies(f port.File) port.Need { return s.pick(f).(port.BodyRule).Bodies(f) }
+
+func (s scopedBoth) CheckPackage(f port.File, report port.Report) {
+	s.pick(f).(port.PackageRule).CheckPackage(f, report)
+}
+
+func scope(s *scoped) port.SyntaxRule {
+	_, body := s.base.(port.BodyRule)
+	_, pkg := s.base.(port.PackageRule)
+	switch {
+	case body && pkg:
+		return scopedBoth{s}
+	case body:
+		return scopedBody{s}
+	case pkg:
+		return scopedPackage{s}
+	}
+	return s
+}

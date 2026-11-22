@@ -1,0 +1,1 @@
+testdata/invalid/cycle-a.yml:2: extends cycle: cycle-b.yml -> cycle-a.yml -> cycle-b.yml

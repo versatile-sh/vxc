@@ -152,3 +152,24 @@ func TestLegacyConfigNameStillWorksWithAWarning(t *testing.T) {
 		t.Fatalf("err=%v stderr=%q", err, errOut)
 	}
 }
+
+func TestCategoriesExtendsAndOverrideOptionsReachTheFindings(t *testing.T) {
+	const printer = "package m\n\nimport \"fmt\"\n\nfunc F() { fmt.Println() }\n"
+	cfg := "extends: [base.yml]\ncategories: {restriction: error}\nrules: {doc-comment: off}\noverrides:\n  - files: [tools/**]\n    options: {forbid-call: {exclude-dirs: [tools]}}\n"
+	dir := fixture(t, map[string]string{"base.yml": "categories: {restriction: off, style: warn}\n", "m.go": printer, "tools/t.go": strings.Replace(printer, "package m", "package tools", 1), "libs/l.go": strings.Replace(printer, "package m", "package libs", 1), ".vxlint.yml": cfg})
+	out, _, err := lint(dir)
+	if !errors.Is(err, app.ErrFindings) {
+		t.Fatalf("err = %v", err)
+	}
+	if !strings.Contains(out, filepath.Join(dir, "m.go")) || !strings.Contains(out, filepath.Join(dir, "libs/l.go")) || strings.Contains(out, "tools/t.go") {
+		t.Fatalf("the override options did not reach forbid-call: %q", out)
+	}
+}
+
+func TestRecommendedPresetTurnsRestrictionRulesOffAndStyleToWarn(t *testing.T) {
+	dir := fixture(t, map[string]string{"m.go": "package m\n\nimport \"fmt\"\n\nfunc init() {}\n\nfunc Missing() { fmt.Println() }\n", ".vxlint.yml": "extends: [vxc:recommended]\n"})
+	out, _, err := lint(dir)
+	if err != nil || strings.Contains(out, "no-init") || strings.Contains(out, "fmt.Println") || !strings.Contains(out, "warning: exported Missing has no doc comment") {
+		t.Fatalf("out=%q err=%v", out, err)
+	}
+}
