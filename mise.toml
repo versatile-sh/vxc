@@ -129,6 +129,7 @@ run = "tools/release.sh"
 [tasks.check]
 description = "Everything: lint, tests, the bite check, the conformance matrix, the Rust probe, the README lint, the docs site, Semgrep"
 run = [
+  "tools/no-binaries.sh",
   { task = "lint" },
   { task = "test" },
   { task = "bite" },
