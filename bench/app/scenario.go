@@ -582,7 +582,7 @@ func oneRun(suite measure.Suite, cmd measure.Command, sc Scenario, dir string, w
 		instr = got[instructionsEv]
 	}
 	var results []string
-	if sc.Output.Equality != "" {
+	if sc.Output.Format == formatTestJSON {
 		results = testResults(buf.Bytes())
 	}
 	return sm, sc.Output.work(buf.Bytes(), dir, sm.Exit), instr, results, nil
