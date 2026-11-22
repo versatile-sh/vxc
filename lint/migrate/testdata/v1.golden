@@ -38,6 +38,7 @@ options:
       - match: ^time\.Sleep$
     exclude-dirs: []
     exclude-files: []
+    tests: false
   deny-import:
     lists:
       - name: main

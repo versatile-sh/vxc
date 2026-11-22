@@ -30,6 +30,7 @@ type outForbid struct {
 	Patterns     []outPattern `yaml:"patterns"`
 	ExcludeDirs  *[]string    `yaml:"exclude-dirs,omitempty"`
 	ExcludeFiles *[]string    `yaml:"exclude-files,omitempty"`
+	Tests        *bool        `yaml:"tests,omitempty"`
 }
 
 type outDenied struct {
@@ -89,6 +90,10 @@ func (p *plan) render() (string, error) {
 		f := &outForbid{ExcludeDirs: &none, ExcludeFiles: &none}
 		for _, x := range p.forbid {
 			f.Patterns = append(f.Patterns, outPattern{x.match, x.message})
+		}
+		if p.noTests {
+			off := false
+			f.Tests = &off
 		}
 		opts.ForbidCall = f
 	}

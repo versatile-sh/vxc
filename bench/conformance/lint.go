@@ -318,7 +318,7 @@ func Vlint(base []string) Side {
 }
 
 // GolangciConfig is the shared Versatile golangci-lint config for the linters the rules port: vxlint's exclusions
-// (generated files; forbidigo in app/, cmd/, main.go, tests) and golangci-lint's default of one issue per line, as vxlint reports.
+// (generated files; forbidigo in app/, cmd/, main.go) and golangci-lint's default of one issue per line, as vxlint reports.
 func GolangciConfig(rules []string) string {
 	var enable []string
 	var settings strings.Builder
@@ -339,8 +339,6 @@ linters:
       - path: '(^|/)(app|cmd)/'
         linters: [forbidigo]
       - path: '(^|/)main\.go$'
-        linters: [forbidigo]
-      - path: '_test\.go'
         linters: [forbidigo]
 issues:
   max-issues-per-linter: 0

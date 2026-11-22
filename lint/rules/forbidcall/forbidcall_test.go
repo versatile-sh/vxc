@@ -164,3 +164,32 @@ func TestDeclaredNameShadowsTheImport(t *testing.T) {
 		t.Errorf("findings at lines %v, want only the unshadowed call at 16", lines)
 	}
 }
+
+func TestTestsSettingDecidesWhetherTestFilesAreChecked(t *testing.T) {
+	off := false
+	for _, c := range []struct {
+		name string
+		o    forbidcall.Options
+		want int
+	}{
+		{"own patterns check tests", forbidcall.Options{Patterns: []forbidcall.Pattern{{Match: `^strings\.`}}}, 1},
+		{"tests false", forbidcall.Options{Patterns: []forbidcall.Pattern{{Match: `^strings\.`}}, Tests: &off}, 0},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			rule, err := forbidcall.Rule{}.Configure(c.o)
+			if err != nil {
+				t.Fatal(err)
+			}
+			src := []byte("package m\n\nimport \"strings\"\n\nvar _ = strings.ToUpper(\"x\")\n")
+			f, err := parser.ParseFile(token.NewFileSet(), "a_test.go", src, parser.ParseComments)
+			if err != nil {
+				t.Fatal(err)
+			}
+			n := 0
+			rule.Check(port.File{AST: f, Src: src, Path: "a_test.go", Test: true, PkgPath: modulePath, Module: modulePath}, func(token.Pos, string, ...any) { n++ })
+			if n != c.want {
+				t.Errorf("findings = %d, want %d", n, c.want)
+			}
+		})
+	}
+}

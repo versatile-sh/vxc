@@ -1,0 +1,43 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: forbid-call
+rules: forbid-call
+summary: forbid-call with its own patterns reports a _test.go file, as golangci-lint does by default (run.tests)
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .vxlint.yml --
+rules:
+  forbid-call: error
+options:
+  forbid-call:
+    patterns:
+      - match: ^strings\.
+        message: no strings
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [forbidigo]
+  settings:
+    forbidigo:
+      forbid:
+        - pattern: ^strings\.
+          msg: no strings
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- p/p.go --
+package p
+
+import "strings"
+
+var a = strings.ToUpper("x")
+-- p/p_test.go --
+package p
+
+import "strings"
+
+var b = strings.ToUpper("y")
