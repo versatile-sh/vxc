@@ -5,14 +5,10 @@ Migrated (0)
 
 Partial (0)
 
-Unsupported: keep running the original linter for these (5)
+Unsupported: keep running the original linter for these (1)
   errcheck: keep running golangci-lint for it
-  govet: keep running golangci-lint for it
-  ineffassign: keep running golangci-lint for it
-  staticcheck: keep running golangci-lint for it
-  unused: keep running golangci-lint for it
 
-Totals: migrated=0 partial=0 unsupported=5
+Totals: migrated=0 partial=0 unsupported=1
 //nolint directives keep working: vxlint reads them with the golangci-lint semantics.
 
 Nothing to migrate.
