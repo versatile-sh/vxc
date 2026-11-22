@@ -2,10 +2,13 @@ package measure_test
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -30,6 +33,14 @@ func child(mode string) {
 			buf[i] = byte(i)
 		}
 		fmt.Println("allocated", len(buf))
+		os.Exit(0)
+	case "spawn":
+		c := exec.Command("sleep", "60")
+		if err := c.Start(); err != nil {
+			os.Exit(98)
+		}
+		os.WriteFile(os.Getenv(childEnv+"_PID"), []byte(strconv.Itoa(c.Process.Pid)), 0o600)
+		time.Sleep(time.Minute)
 		os.Exit(0)
 	case "fail":
 		fmt.Println("failing")
@@ -131,4 +142,37 @@ func TestThreadsCountsATasksetList(t *testing.T) {
 			t.Errorf("Threads(%q) = %d, want %d", in, got, want)
 		}
 	}
+}
+
+func alive(pid int) bool {
+	raw, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/stat")
+	if err != nil {
+		return false
+	}
+	_, rest, _ := strings.Cut(string(raw), ") ")
+	return !strings.HasPrefix(rest, "Z")
+}
+
+func TestRunKillsTheWholeProcessGroupOnTimeout(t *testing.T) {
+	pidFile := filepath.Join(t.TempDir(), "pid")
+	ctx, cancel := context.WithTimeout(t.Context(), 1500*time.Millisecond)
+	defer cancel()
+	if _, err := measure.Run(ctx, time.Now, t.TempDir(), []string{childEnv + "=spawn", childEnv + "_PID=" + pidFile}, &bytes.Buffer{}, os.Args[0]); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(pidFile)
+	if err != nil {
+		t.Fatalf("the child never started its grandchild: %v", err)
+	}
+	pid, err := strconv.Atoi(string(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 40 {
+		if !alive(pid) {
+			return
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	t.Fatalf("grandchild %d outlived the timeout", pid)
 }
