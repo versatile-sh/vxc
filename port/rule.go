@@ -7,6 +7,7 @@ import (
 )
 
 // Finding is one problem a rule reports, with a resolved position so it outlives the file set that produced it.
+// A non-empty Package makes it package-scoped: the engine keeps one per directory, package name, rule and message.
 type Finding struct {
 	Pos     token.Position
 	Rule    string
@@ -14,12 +15,14 @@ type Finding struct {
 	Package string
 }
 
-// File is one parsed source file handed to a syntax rule, with the facts a rule cannot derive from the tree alone.
+// File is one parsed source file handed to a syntax rule; Path is as read, and Rel is the package directory relative
+// to the module root ("" at the root), meaningful only when PkgPath is set.
 type File struct {
 	AST     *ast.File
 	Test    bool
 	Path    string
 	PkgPath string
+	Rel     string
 	Module  string
 }
 
@@ -27,6 +30,7 @@ type File struct {
 type Report func(pos token.Pos, format string, args ...any)
 
 // SyntaxRule checks one parsed file at a time with no type information, so the engine may run it on any file in any order.
+// A rule must be stateless and safe for concurrent use: the engine calls it from many goroutines.
 type SyntaxRule interface {
 	Name() string
 	Check(f File, report Report)

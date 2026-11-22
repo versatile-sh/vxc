@@ -42,7 +42,7 @@ func check(tb testing.TB, fset *token.FileSet, name string, src []byte) []port.F
 		pkg += "/" + filepath.ToSlash(rel)
 	}
 	var out []port.Finding
-	in := port.File{AST: f, Test: strings.HasSuffix(name, "_test.go"), Path: name, PkgPath: pkg, Module: modulePath}
+	in := port.File{AST: f, Test: strings.HasSuffix(name, "_test.go"), Path: name, PkgPath: pkg, Rel: strings.TrimPrefix(strings.TrimPrefix(pkg, modulePath), "/"), Module: modulePath}
 	envroot.Rule{}.Check(in, func(pos token.Pos, format string, args ...any) {
 		out = append(out, port.Finding{Pos: fset.Position(pos), Rule: envroot.Name, Message: fmt.Sprintf(format, args...)})
 	})

@@ -10,10 +10,7 @@ import (
 
 // Rel returns the package directory relative to the module root ("" at the root), or false when the file is outside a known module.
 func Rel(f port.File) (string, bool) {
-	if f.Module == "" || f.PkgPath == "" {
-		return "", false
-	}
-	return Within(f.Module, f.PkgPath)
+	return f.Rel, f.Module != "" && f.PkgPath != ""
 }
 
 // Within returns the module-relative path of an import path, or false when the import is outside the module.

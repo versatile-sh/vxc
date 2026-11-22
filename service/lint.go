@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"go/parser"
 	"go/token"
+	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -40,29 +42,41 @@ type Options struct {
 	Module   Module
 }
 
-// Module is the root directory and the module path read from its go.mod; the zero value leaves PkgPath empty.
+// Module is the absolute root directory and the module path read from its go.mod; the zero value leaves PkgPath empty.
 type Module struct {
 	Root string
 	Path string
 }
 
-// PkgPath returns the import path of the package that holds file, or "" when the file is outside the module.
-func (m Module) PkgPath(file string) string {
+// Rel returns the directory of file relative to the module root, "" at the root, or false when the file is outside the module.
+func (m Module) Rel(file string) (string, bool) {
 	if m.Path == "" {
-		return ""
+		return "", false
 	}
 	rel, err := filepath.Rel(m.Root, filepath.Dir(file))
 	rel = filepath.ToSlash(rel)
 	if err != nil || rel == ".." || strings.HasPrefix(rel, "../") {
-		return ""
+		return "", false
 	}
 	if rel == "." {
-		return m.Path
+		rel = ""
 	}
-	return m.Path + "/" + filepath.ToSlash(rel)
+	return rel, true
 }
 
-// Result is the sorted findings of a run with the counts that explain them.
+// PkgPath returns the import path of the package that holds file, or "" when the file is outside the module.
+func (m Module) PkgPath(file string) string {
+	rel, ok := m.Rel(file)
+	switch {
+	case !ok:
+		return ""
+	case rel == "":
+		return m.Path
+	}
+	return m.Path + "/" + rel
+}
+
+// Result is the sorted findings and errors of a run with the counts that explain them.
 type Result struct {
 	Findings []port.Finding
 	Files    int
@@ -73,7 +87,8 @@ type Result struct {
 
 type run struct {
 	opts     Options
-	mu       sync.Mutex
+	cwd      string
+	mu      sync.Mutex
 	res      Result
 	excluded atomic.Int64
 	bytes    atomic.Int64
@@ -85,6 +100,7 @@ func Lint(files []string, opts Options) Result {
 		opts.Workers = runtime.GOMAXPROCS(0)
 	}
 	r := &run{opts: opts}
+	r.cwd, _ = os.Getwd()
 	r.res.Files = len(files)
 	switch opts.Schedule {
 	case PackageBatch:
@@ -98,6 +114,7 @@ func Lint(files []string, opts Options) Result {
 	}
 	r.res.Excluded = int(r.excluded.Load())
 	r.res.Bytes = r.bytes.Load()
+	slices.SortFunc(r.res.Errors, func(a, b error) int { return strings.Compare(a.Error(), b.Error()) })
 	port.SortFindings(r.res.Findings)
 	r.res.Findings = oncePerPackage(r.res.Findings)
 	return r.res
@@ -218,7 +235,12 @@ func (r *run) file(fset *token.FileSet, path string) {
 		r.fail(err)
 		return
 	}
-	in := port.File{AST: f, Test: strings.HasSuffix(path, "_test.go"), Path: path, PkgPath: r.opts.Module.PkgPath(path), Module: r.opts.Module.Path}
+	abs := path
+	if !filepath.IsAbs(abs) {
+		abs = filepath.Join(r.cwd, abs)
+	}
+	rel, _ := r.opts.Module.Rel(abs)
+	in := port.File{AST: f, Test: strings.HasSuffix(path, "_test.go"), Path: path, PkgPath: r.opts.Module.PkgPath(abs), Rel: rel, Module: r.opts.Module.Path}
 	var local []port.Finding
 	for _, rule := range r.opts.Rules {
 		name := rule.Name()
