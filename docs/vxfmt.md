@@ -107,7 +107,7 @@ the process environment, then the `go env` file, then the defaults: no `go env` 
 
 A directory is walked with golangci-lint fmt's rule: Go files, skipping `vendor`, `testdata`, `node_modules` and names
 that start with a dot. Then `exclusions.paths` and `exclusions.generated` drop files. A file named on the command line is
-always formatted.
+formatted whatever its name or place, and `exclusions.paths` does not apply to it; `exclusions.generated` does, as in golangci-lint fmt.
 
 ## How it runs
 

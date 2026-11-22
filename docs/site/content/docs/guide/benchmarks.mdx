@@ -387,18 +387,3 @@ Package counts over-promise. Weighted by each package's run time in the recorded
 | prometheus e298fe608727, a601c670cc21 | 34 of 92 | 398.9 of 431.1 s, 430.5 of 462.8 s (0.93) |
 
 On prometheus the run time sits in a few packages (`tsdb`, `promql`, `scrape`, `cmd/prometheus`) that most changes reach, so selection saves little there; the lever on prometheus is inside those packages (per-test selection, sharding), not package selection. These times are the packages' own `Elapsed`; compile and link of the selected packages come on top.
-## vxtest vs go test and gotestsum (etcd, typical PR)
-
-Full suite against the affected subset, n=3 per side. Session `vxtest-v1-2026-11-22` in `history.jsonl`. etcd at three real first-parent commits, every `go.work` module, `-short -count=1`; vxtest selects against the parent commit with `--no-cache` (selection only, the result cache off). `vxbench compare`, interleaved runs, cores 0-3, `GOMAXPROCS=4`, `MemoryMax=8G`, under the measurement lock, warm build cache shared by both sides, Go 1.27.3. Median (CPU seconds are user plus system of the whole process tree). With 3 runs per side the smallest possible Mann-Whitney p is 0.1, so no row is significant at 0.05; more runs follow.
-
-| Commit (change) | Tool | CPU s | Wall s | Peak RSS MB | CPU vs vxtest | p (CPU) |
-|---|---|---|---|---|---|---|
-| `5b75ac62cf04` (small) | go test | 71.0 | 76.7 | 445 | 21.7x | 0.1 |
-| | vxtest | 3.3 | 2.8 | 443 | 1x | |
-| `f60b69afdf11` (medium) | go test | 71.4 | 53.7 | 442 | 2.6x | 0.1 |
-| | gotestsum | 70.2 | 39.3 | 442 | 2.5x | 0.1 |
-| | vxtest | 27.6 | 10.8 | 443 | 1x | |
-| `7294df1ec72f` (large) | go test | 67.6 | 48.5 | 442 | 1.9x | 0.2 |
-| | vxtest | 36.1 | 14.6 | 443 | 1x | |
-
-The comparison is the full suite against the affected subset; that the subset's outcome equals the full run's is checked separately per test (packages vxtest ran: same result per test as in the full run; packages it skipped: same results at the parent and at the commit; exit codes), and the table of that check is added here when it completes. Not yet measured: prometheus, the no-change rerun with the result cache, a fresh CI runner, `--vet off`.
