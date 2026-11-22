@@ -1,9 +1,0 @@
-tool: vxc_parser
-peers: go/parser
-category: success
-tags: parser edge
-summary: a function type with variadic and multiple results
--- a.go --
-package m
-
-var F func(int, ...string) (bool, error)

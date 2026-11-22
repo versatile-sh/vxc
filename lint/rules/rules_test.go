@@ -24,7 +24,7 @@ func run(t *testing.T, yml, rule, rel, src string) int {
 	if err != nil {
 		t.Fatal(err)
 	}
-	in := port.File{AST: f, Src: []byte(src), Path: rel + "/x.go", PkgPath: "m/" + rel, Rel: rel, Module: "m"}
+	in := port.File{AST: f, Path: rel + "/x.go", PkgPath: "m/" + rel, Rel: rel, Module: "m"}
 	n := 0
 	for _, r := range rules {
 		if r.Name() == rule {

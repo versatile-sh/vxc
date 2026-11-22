@@ -6,7 +6,7 @@ source: "vxlint -h"
 
 {/* i18n-meta:1cf8dbc7fb26 */}
 
-{/* i18n-section:d6f878850d18 */}
+{/* i18n-section:27f3fc7cb53a */}
 
 ```text
 usage: vxlint [flags] [dir]
@@ -16,19 +16,14 @@ usage: vxlint [flags] [dir]
 
 | Flag | Argumento | O que faz |
 |---|---|---|
-| `-cache-dir` | `string` | diretório do cache do vxc, resultados em lint/ e pacotes tipados em typed/ (padrão: vxc sob o diretório de cache do usuário) |
 | `-config` | `string` | caminho do .vxlint.yml a usar (padrão: o mais próximo, até a raiz do módulo) |
 | `-count` |  | imprime apenas os totais |
 | `-format` | `string` | text, json, sarif, github (padrão "text") |
 | `-full-parse` |  | analisa cada arquivo por completo, para que um erro de sintaxe dentro do corpo de uma função seja reportado |
-| `-ignore-nolint` |  | reporta o que as diretivas //nolint silenciariam, para comparar com ferramentas que não as leem |
-| `-no-cache` |  | executa sem ler nem gravar o cache, para as regras de sintaxe e os analisadores tipados |
 | `-no-config` |  | ignora qualquer .vxlint.yml |
-| `-rules` | `string` | nomes de regras a executar, separados por vírgula, ou none; prevalece sobre o arquivo de configuração (padrão: as regras ativas) |
+| `-rules` | `string` | nomes de regras a executar, separados por vírgula; prevalece sobre o arquivo de configuração (padrão: as regras ativas) |
 | `-schedule` | `string` | pool, batch, shards ou perfile (padrão "pool") |
 | `-tags` | `string` | build tags separadas por vírgula; substitui o -tags de GOFLAGS |
-| `-typed` | `string` | analisadores tipados ou grupos a executar, separados por vírgula (govet, staticcheck, versatile), all ou none; prevalece sobre a lista typed do arquivo de configuração |
-| `-typed-off` | `string` | alavancas do motor a desligar, separadas por vírgula, para medição: signature-deps, cutoff, prefilter, critical-path, scoped-facts, list-cache, memory-budget |
 | `-workers` | `int` | workers paralelos (padrão GOMAXPROCS) |
 
 As flags vão antes de `dir`. No máximo um `dir`: um segundo argumento é erro.
@@ -46,7 +41,7 @@ As flags vão antes de `dir`. No máximo um `dir`: um segundo argumento é erro.
 | Analisar arquivos atrás de uma build tag | `-tags` |
 | Ajustar a execução | `-workers`, `-schedule`: os achados são os mesmos para qualquer valor |
 
-{/* i18n-section:2d3e33546408 */}
+{/* i18n-section:88073368b241 */}
 
 ## Exemplos
 
@@ -56,7 +51,7 @@ Duas regras em uma pasta:
 $ vxlint -rules no-init,env-root internal/store
 internal/store/store.go:17:1: don't use `init` function
 internal/store/store.go:28:12: os.Getenv: read configuration once in the composition root
-files=1 excluded=0 bytes=501 findings=2 errors=0 warnings=0 cached=0
+files=1 excluded=0 bytes=501 findings=2 errors=0 warnings=0
 $ echo $?
 1
 ```
@@ -65,7 +60,7 @@ Só os totais:
 
 ```text
 $ vxlint -count .
-files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0 cached=0
+files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0
 $ echo $?
 1
 ```
@@ -74,7 +69,7 @@ Um arquivo de configuração por caminho:
 
 ```text
 $ vxlint -config recommended.yml -count .
-files=5 excluded=1 bytes=1489 findings=6 errors=0 warnings=3 cached=0
+files=5 excluded=1 bytes=1489 findings=6 errors=0 warnings=3
 $ echo $?
 1
 ```

@@ -19,8 +19,6 @@ The file is YAML, named `.vxlint.yml`. Unknown keys are errors. Add this line at
 | `options` | map | Options of one rule, under the rule id. A list you give replaces the default list, it does not extend it. |
 | `overrides` | list of objects | Applied in order; the last matching override wins. An override sets rule levels and rule options. |
 | `full-parse` | boolean | Parse every file in full with go/parser, so a syntax error inside a function body is reported. |
-| `cache` | boolean | false runs without the result cache, as --no-cache does; the default reuses the findings of files that did not change. |
-| `typed` | list of strings | Typed go/analysis analyzers to run with the syntax rules: names, the groups govet, staticcheck and versatile, or all. The -typed flag beats it. |
 | `exclude` | list of strings | Globs of files that are not linted. |
 
 ## `extends`
@@ -128,26 +126,6 @@ Parse every file in full with go/parser, so a syntax error inside a function bod
 
 ```yaml
 full-parse: true
-```
-
-## `cache`
-
-Type: boolean.
-
-false runs without the result cache, as --no-cache does; the default reuses the findings of files that did not change.
-
-```yaml
-cache: false
-```
-
-## `typed`
-
-Type: list of strings.
-
-Typed go/analysis analyzers to run with the syntax rules: names, the groups govet, staticcheck and versatile, or all. The -typed flag beats it.
-
-```yaml
-typed: [govet, staticcheck]
 ```
 
 ## `exclude`

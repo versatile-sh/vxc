@@ -1,9 +1,0 @@
-tool: vxc_parser
-peers: go/parser
-category: failure
-tags: parser invalid
-summary: a var name that starts with a digit is rejected by both
--- a.go --
-package m
-
-var 1x = 1

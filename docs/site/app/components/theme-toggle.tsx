@@ -1,6 +1,7 @@
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useSyncExternalStore } from 'react';
+import { flushSync } from 'react-dom';
 import { iris } from '@/lib/iris';
 
 const noop = () => () => {};
@@ -19,12 +20,9 @@ export function ThemeToggle({ label }: { label: string }) {
       data-theme-toggle=""
       onClick={(event) => {
         const next = current === 'dark' ? 'light' : 'dark';
-        const root = document.documentElement;
-        void iris(event.clientX || window.innerWidth / 2, event.clientY || window.innerHeight / 2, next === 'dark' ? '#0e1116' : '#f5f5f2', () => {
-          root.classList.remove('light', 'dark');
-          root.classList.add(next);
-          root.style.colorScheme = next;
-          setTheme(next);
+        iris(event.clientX || window.innerWidth / 2, event.clientY || window.innerHeight / 2, (done) => {
+          flushSync(() => setTheme(next));
+          done();
         });
       }}
     >

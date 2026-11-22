@@ -1,8 +1,0 @@
-ignoreGeneratedHeader = false
-severity = "warning"
-confidence = 0.0
-errorCode = 1
-warningCode = 1
-
-[rule.exported]
-arguments = ["disableChecksOnConstants", "disableChecksOnVariables", "disableStutteringCheck"]

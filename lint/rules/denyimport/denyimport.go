@@ -4,11 +4,12 @@ package denyimport
 
 import (
 	"fmt"
+	"go/ast"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/versatile-sh/vxc/kit/port"
-	"github.com/versatile-sh/vxc/lint/golang/shallow"
 	"github.com/versatile-sh/vxc/lint/rules/internal/module"
 )
 
@@ -81,35 +82,31 @@ func (l List) applies(f port.File) bool {
 
 // Check runs the rule on one file; generated files are skipped. A deny entry is a string prefix of the import path,
 // exact when it ends in "$"; SkipDirs match folders of the module-relative path, not the absolute one.
-func (r Rule) Check(f port.File, report port.Report) { r.CheckStore(shallow.FromAST(f), report) }
-
-// CheckStore runs Check on the node store.
-func (r Rule) CheckStore(t shallow.Tree, report port.Report) bool {
-	if t.Generated() {
-		return true
+func (r Rule) Check(f port.File, report port.Report) {
+	if ast.IsGenerated(f.AST) {
+		return
 	}
 	lists := r.lists
 	if lists == nil {
 		lists = defaultLists
 	}
-	imports := t.Imports()
 	for _, l := range lists {
-		if !l.applies(t.File) {
+		if !l.applies(f) {
 			continue
 		}
-		for _, is := range imports {
-			if !is.OK {
+		for _, is := range f.AST.Imports {
+			p, err := strconv.Unquote(is.Path.Value)
+			if err != nil {
 				continue
 			}
 			for _, d := range l.Deny {
-				if matches(d.Pkg, is.Path) {
-					report(is.Pos, "import '%s' is not allowed from list '%s': %s", is.Path, l.Name, d.Message)
+				if matches(d.Pkg, p) {
+					report(is.Pos(), "import '%s' is not allowed from list '%s': %s", p, l.Name, d.Message)
 					break
 				}
 			}
 		}
 	}
-	return true
 }
 
 func matches(pattern, importPath string) bool {

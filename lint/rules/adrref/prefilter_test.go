@@ -6,7 +6,7 @@ func TestPrefilterKeepsEveryMatch(t *testing.T) {
 	alphabet := []string{"a", "A", "d", "D", "r", "R", "-", "/", "s", "1", " ", "_", "K", "ſ"}
 	var walk func(prefix string, depth int)
 	walk = func(prefix string, depth int) {
-		if matches([]byte(prefix)) != pattern.MatchString(prefix) {
+		if matches(prefix) != pattern.MatchString(prefix) {
 			t.Fatalf("matches(%q) differs from the pattern", prefix)
 		}
 		if depth == 0 {

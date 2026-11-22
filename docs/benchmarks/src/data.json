@@ -7,7 +7,7 @@
   "2026-11-21",
   "2026-11-22"
  ],
- "machine": "AMD Ryzen 7 5700X (8 cores, 16 threads), 48 GB RAM installed (MemTotal about 46 GiB after reserved memory), Linux; 4 physical cores (taskset 0-3), nice 19; one warm-up then five runs (two on kubernetes); median",
+ "machine": "AMD Ryzen 7 5700X (8 cores, 16 threads), 48 GB RAM, Linux; 4 physical cores (taskset 0-3), nice 19; one warm-up then five runs (two on kubernetes); median",
  "versions": "Go 1.27.3 · vlint v0.3.1 (go-lint a4a87c7) · golangci-lint 2.15.0 · staticcheck 2026.2.2 · revive 1.17.1 · gocritic 0.15.0 · errcheck 1.30.0 · ineffassign 0.2.0 · woofmt 0.1.5 · tree-sitter-go 0.25",
  "tiers": {
   "equal": "Same rule, same findings",
@@ -1119,64 +1119,48 @@
    "date": "2026-11-22",
    "title": "kit/load, vxc's own package loader",
    "text": "kit/load lists what go list -e -deps -test -json lists without the go command: go.mod, go.work, replace, vendor/modules.txt and the module cache, the pruned module graph of cmd/go, go/build for files, embed patterns resolved as cmd/go does, the test variants and the dependencies recompiled for them. On the five corpora, for the default build, GOOS=windows and a custom tag set, it matched go list on every package and field compared: 0 differences in 15 comparisons. With its cache of GOROOT and module cache directories it runs 1.7x (etcd) to 6.4x (kubernetes) faster than go list with a warm build cache, 1.2x to 5.2x with both caches empty, and uses 1.8x to 5.5x less memory (vxbench compare, 20 runs, four cores)."
-  },
-  {
-   "date": "2026-11-22",
-   "title": "vxc_parser phase 1: declarations on a flat node store",
-   "text": "vxc's own parser lives in a new module, `parser/`. It parses declarations, types, expressions and comments over the scanner's tokens into a node store of flat, pointer-free arrays that a worker reuses, keeps function bodies lazy by bracket matching, and converts to go/parser's go/ast tree on request. Node kinds, accessors, the visitor and the converter are generated from one schema. Through the converter it equals go/parser on every file of GOROOT/src (8,042 equal, 33 rejected by both, 12 whose first go/parser error lies inside a lazy body) and of the five corpora (21,195 files), every position compared as offset, line, column and file; 2.43 million fuzz inputs found no difference. Four cores, ten rounds paired with the shallow path: the store alone takes 0.51x the shallow path's time in process on prometheus and 0.41x on kubernetes, and 0.57x and 0.46x as separate processes; the store plus the go/ast converter, the same work as the shallow path, takes 0.70x and 0.88x in process and 0.79x and 0.75x as processes. Not wired into vxlint yet."
-  },
-  {
-   "date": "2026-11-22",
-   "title": "vxlint runs on vxc_parser",
-   "session": "vxc-parser-wire-2026-11-22",
-   "text": "vxlint's shallow path now parses with vxc_parser: bodies stay lazy, function literals included, and the converter hands the rules a go/ast tree with the file's real offsets, so the engine no longer rebuilds them; a file vxc_parser rejects or whose bodies a rule reads still gets go/parser's full tree, and -full-parse is unchanged. Findings are byte-identical to main's on the five corpora (JSON output, every rule and each rule alone). vxbench compare, 20 runs ABAB, four cores: CPU 0.93x on prometheus, 0.91x on hugo and 0.90x on kubernetes (all p < 0.01), no significant change on cobra and etcd; wall time and peak RSS show no significant difference on a machine shared with load 15 to 26."
-  },
-  {
-   "date": "2026-11-22",
-   "title": "vxc_parser phase 2: the whole grammar, go/parser's errors, a version pass",
-   "text": "vxc_parser now parses statements too and reports errors and recovers exactly as go/parser does: same messages at the same offsets, same Bad nodes, same bailout after ten errors. With every body parsed its tree and its error list equal go/parser's on every file of GOROOT/src (8,087, 45 of them broken), GOROOT/test (3,405, 80 broken), the five corpora and the module cache (221,290 files, 222 broken); bodies parsed on demand with ParseBody give the same trees. The version pass reports type aliases, generic aliases, type parameters, generic methods and Go 1.13 number literals with go/types' messages; with go/types as the oracle at go1.13, 1.18, 1.21, 1.22 and 1.27 its errors are equal on all of std, GOROOT/test and the five corpora (1,094 files with version errors at go1.13). Ten minutes of fuzzing compared trees, errors, lazy and on-demand parses."
   }
  ],
  "decisions": [
   {
    "title": "Module-relative path computed once",
-   "text": "Pattern: resolve a fact at the boundary and pass it down. The engine computes `port.File.Rel` once per file and rules read it through `lint/rules/internal/module`, so no rule re-derives it. Where: `lint/service/lint.go`, `kit/port/rule.go`."
+   "text": "Pattern: resolve a fact at the boundary and pass it down. The engine computes `port.File.Rel` once per file and rules read it through `core/internal/module`, so no rule re-derives it. Where: `service/lint.go`, `port/rule.go`."
   },
   {
    "title": "One scope model for clock-seam and env-root",
-   "text": "Pattern: one traversal, many rules. `lint/rules/internal/scope.Uses` resolves import names, dot imports and shadowing, and each rule only supplies the import path and the function names. Where: `lint/rules/internal/scope`."
+   "text": "Pattern: one traversal, many rules. `core/internal/scope.Uses` resolves import names, dot imports and shadowing, and each rule only supplies the import path and the function names. Where: `core/internal/scope`."
   },
   {
    "title": "Import and source gates",
-   "text": "Pattern: cheap guard before the expensive walk. clock-seam and env-root return before any AST walk when the file does not import the package, and adr-ref skips a file whose raw source holds no `adr`. Findings stay identical. Where: `lint/rules/internal/scope`, `lint/rules/adrref`, `port.File.Src`."
+   "text": "Pattern: cheap guard before the expensive walk. clock-seam and env-root return before any AST walk when the file does not import the package, and adr-ref skips a file whose raw source holds no `adr`. Findings stay identical. Where: `core/internal/scope`, `core/adrref`, `port.File.Src`."
   },
   {
    "title": "Build context as a value",
-   "text": "Pattern: strategy through a small function type. `golang.Build` holds GOOS, GOARCH, cgo and tags read once from `go env`, and its `Load` is the `service.Loader` the engine runs. Where: `lint/golang/build.go`."
+   "text": "Pattern: strategy through a small function type. `source.Build` holds GOOS, GOARCH, cgo and tags read once from `go env`, and its `Load` is the `service.Loader` the engine runs. Where: `source/build.go`."
   },
   {
    "title": "Rules as a validated registry",
-   "text": "Pattern: registry plus selection. `rules.Build` is the single list (`rules.BuildFor` configures it from the config file), and `-rules` picks from it by name and rejects unknown ids. Where: `lint/rules/rules.go`, `lint/app/policy.go`."
+   "text": "Pattern: registry plus selection. `config.Build` is the single list (`app.Rules()` returns it with the default options), and `-rules` picks from it by name and rejects unknown ids. Where: `config/build.go`, `app/policy.go`."
   },
   {
    "title": "Rule options through an immutable Configure step",
-   "text": "Pattern: strategy with options. Each configurable rule has a typed `Options` whose zero value is the shared default and a `Configure(Options)` that returns a copy, so a rule stays pure and concurrency-safe and the defaults are data, not globals. Where: `lint/rules/forbidcall`, `lint/rules/denyimport`, `lint/rules/clockseam`, `lint/rules/envroot`, `lint/rules/layout`."
+   "text": "Pattern: strategy with options. Each configurable rule has a typed `Options` whose zero value is the shared default and a `Configure(Options)` that returns a copy, so a rule stays pure and concurrency-safe and the defaults are data, not globals. Where: `core/forbidcall`, `core/denyimport`, `core/clockseam`, `core/envroot`, `core/layout`."
   },
   {
    "title": "Policy as a filter after the rules",
-   "text": "Pattern: decorate the result, not the rule. `service.Filter` receives each file's findings once, and `app` applies levels, overrides and `//nolint` there, so no rule knows about severity or directives and a run with no config and no `nolint` text pays nothing. Where: `lint/service/lint.go`, `lint/app/policy.go`."
+   "text": "Pattern: decorate the result, not the rule. `service.Filter` receives each file's findings once, and `app` applies levels, overrides and `//nolint` there, so no rule knows about severity or directives and a run with no config and no `nolint` text pays nothing. Where: `service/lint.go`, `app/policy.go`."
   },
   {
    "title": "Directives as line ranges",
-   "text": "Pattern: resolve a directive to line spans once per file. `nolint.Parse` turns each comment into the range it covers (its line, the node below, a declaration's first line or the file), so suppression is a range test and unused directives fall out of the same bookkeeping. Where: `kit/nolint/nolint.go`."
+   "text": "Pattern: resolve a directive to line spans once per file. `nolint.Parse` turns each comment into the range it covers (its line, the node below, a declaration's first line or the file), so suppression is a range test and unused directives fall out of the same bookkeeping. Where: `nolint/nolint.go`."
   },
   {
    "title": "Strict config with line numbers",
-   "text": "Pattern: validate at the boundary and report where. The file is decoded with unknown fields rejected, levels and globs validate themselves from their YAML node, and every problem becomes `path:line: message`, sorted. Where: `kit/config/`."
+   "text": "Pattern: validate at the boundary and report where. The file is decoded with unknown fields rejected, levels and globs validate themselves from their YAML node, and every problem becomes `path:line: message`, sorted. Where: `config/`."
   },
   {
    "title": "Rules declare what they read in bodies",
-   "text": "Pattern: the consumer states its need, the engine routes on it. A rule that implements `port.BodyRule` returns the qualified names or string literals it reads in function bodies; the engine merges them, reads the token pairs once and parses a body only where one matches, and a rule that says nothing gets the full tree. Where: `kit/port/rule.go`, `lint/rules/*`, `lint/golang/shallow/`, `lint/service/lint.go`."
+   "text": "Pattern: the consumer states its need, the engine routes on it. A rule that implements `port.BodyRule` returns the qualified names or string literals it reads in function bodies; the engine merges them, reads the token pairs once and parses a body only where one matches, and a rule that says nothing gets the full tree. Where: `port/rule.go`, `core/*`, `internal/shallow/`, `service/lint.go`."
   },
   {
    "title": "Port the go command's rules, verify against go list",
@@ -1188,7 +1172,7 @@
    "id": "parser",
    "name": "Go parser",
    "status": "inuse",
-   "text": "vxlint scans and parses each file once with vxc's own parser, `parser/syntax`, which matches go/parser through its go/ast converter and leaves the function bodies no rule reads unparsed (the shallow parse); a file whose bodies a rule reads goes to go/parser."
+   "text": "vxlint scans each file once with its own scanner, `lint/golang/scan`, which matches go/scanner token for token, then hands go/parser the file with the function bodies no rule reads cut away (the shallow parse)."
   },
   {
    "id": "typecheck",
@@ -1216,11 +1200,6 @@
   }
  ],
  "roadmap": [
-  {
-   "title": "vxc_parser",
-   "status": "Phases 1 and 2 of 6 built, in vxlint",
-   "text": "vxc's own parser on a flat node store: declarations, comments and lazy bodies with a go/ast converter (phase 1), then the full grammar with go/parser's recovery and a version pass, vxlint's syntax rules on the store, profile-driven speed, the semantic layer and the formatter on it, and a ported type checker if its gate holds."
-  },
   {
    "title": "Typed tier",
    "status": "Planned",
@@ -1431,15 +1410,6 @@
    "method": "Binaries built with an overlay of main.go, `vxlint -count -workers 4 .` and `vxbench probe parse -workers 4`, 12 rounds interleaved ABAB per corpus, cores 4-7 and 12-15, nice 19, GOMAXPROCS=4, measurement lock, MemoryMax 8G; wall, CPU and peak RSS from wait4, cycles and GC CPU from GODEBUG=gctrace=1; benchstat.",
    "status": "Rejected",
    "why": "With no collection every allocation lands on fresh pages, so RSS grows with the input (2.6x on kubernetes), consistent with page faults costing more than the collector did. The 1 and 4 GiB limits never engaged (peak 580 MiB), so the off variants are one experiment. GOGC=400, already the default, is fastest; the collector is 1.4 to 2.3% of vxlint's CPU there, and the 12% figure is probe parse at GOGC=100. No change to vxlint."
-  },
-  {
-   "name": "Own parser on a flat node store (vxc_parser phase 1)",
-   "hypothesis": "Parse declarations straight into pointer-free arrays (kind, main token, two payload words, parent; lists in one array; names interned per file) over the tokens the scanner already made, skip bodies by bracket matching, and build go/ast only when asked.",
-   "before": "Shallow path (scan, squeeze, go/parser on the squeezed text): prometheus 29.9 ms per pass in process (minimum 26.6), 49.0 ms as a process; kubernetes 871 ms in process, 879 ms as a process; 906 and 847 allocations per file; GC 2.8% and 1.3% of CPU; peak RSS 45.5 and 554 MiB. go/parser with bodies: 83.3 ms and 1,448 ms in process, 4,688 and 2,582 allocations per file.",
-   "after": "Store: prometheus 15.8 ms in process (minimum 14.3), 28.6 ms as a process; kubernetes 326 ms and 372 ms; 2.0 and 0.6 allocations per file (buffer growth of a fresh parser); GC 1.5% and under 0.1%; peak RSS 37.5 and 349 MiB. Paired with the shallow path: 0.51x and 0.41x in process, 0.57x and 0.46x as processes, faster in 10 of 10 rounds each. Store plus go/ast converter: 20.5 ms and 731 ms in process, 0.70x and 0.88x (10 and 9 of 10 rounds), 0.79x and 0.75x as processes (10 of 10); 710 and 632 allocations per file. Against go/parser with bodies: the store 0.19x and 0.23x.",
-   "method": "`vxbench probe parser` (separate processes, one warm pass then one timed pass) and `BenchmarkParse` in `bench/probe` (in process, benchstat), engines vxc (store, lazy bodies), vxc-goast (store plus converter), shallow (scan, squeeze, go/parser) and goparser (every body), GOMAXPROCS=4, cores 4-7 and 12-15, nice 19, measurement lock, MemoryMax 8G; 10 rounds, the four engines in turn, ratios paired by round. The machine was shared (load average 15 to 26), so spreads are wide and the paired ratios are the figures to read. In the first in-process kubernetes round the store ran right after go/parser and paid for its 1.5 GiB of garbage (median 1.26x, 3 of 10 faster); the benchmark now collects before timing and the second round is the one reported. Equality: `mise run parity-parser`, every field of the go/ast tree with every position as offset, line, column and file, with and without line directives.",
-   "status": "Kept",
-   "why": "Exact through the converter on std and the five corpora, faster than the shallow path both as a store and as a go/ast tree, and the store allocates almost nothing, so rules that read it directly skip go/ast's cost entirely. The converter alone matches the fork's 0.85x with the arena kept for later phases. vxlint's shallow path runs on it since the wiring session: findings byte-identical to main on the five corpora, 7 to 10% less CPU on prometheus, hugo and kubernetes, wall time unchanged within the noise. Phase 2 parses bodies and recovers from errors like go/parser; phase 3 moves the rules onto the store."
   },
   {
    "name": "Roaring bitmap",
@@ -2013,62 +1983,62 @@
     {
      "feature": "Byte-identical gofmt output, pinned Go version",
      "peers": "gofmt, gofumpt, golangci-lint fmt",
-     "status": "Done: gofmt of Go 1.27.3; its testdata and the five corpora, 0 differing files"
+     "status": "Not started"
     },
     {
      "feature": "-s simplify",
      "peers": "gofmt, gofumpt, golangci-lint fmt",
-     "status": "Done: gofmt -s, also run by gofumpt"
+     "status": "Not started"
     },
     {
      "feature": "-r rewrite rules",
      "peers": "gofmt",
-     "status": "Done: gofmt -r rules, in order; gofmt's rewrite testdata passes"
+     "status": "Not started"
     },
     {
      "feature": "-l, -d, -w, stdin fragment mode",
      "peers": "gofmt, gofumpt",
-     "status": "Done: -l, -d, -w, -check, standard input with fragments"
+     "status": "Not started"
     },
     {
      "feature": "Import grouping and sorting",
      "peers": "goimports, gci, gofumpt, goimports-reviser",
-     "status": "Done: gofmt, gofumpt, goimports and gci, each byte-identical; gci sections"
+     "status": "Not started"
     },
     {
      "feature": "Missing-import resolution",
      "peers": "goimports, gopls",
-     "status": "Partial: main modules, build list or vendor/, GOROOT, with a persistent index, no go command; not the rest of the module cache"
+     "status": "Not started"
     },
     {
      "feature": "Stricter style rules",
      "peers": "gofumpt",
-     "status": "Done: gofumpt v0.12.0 rules and extra rules; its test scripts pass"
+     "status": "Not started"
     },
     {
      "feature": "Long-line shortening",
      "peers": "golines",
-     "status": "Not started: planned for v2 as a token-level pass"
+     "status": "Not started"
     },
     {
      "feature": "Doc comment reformatting",
      "peers": "gofmt, gofumpt",
-     "status": "Done: go/printer of Go 1.27.3"
+     "status": "Not started"
     },
     {
      "feature": "Bounded per-file parallelism",
      "peers": "gofmt, gofumpt, dprint",
-     "status": "Done: worker pool, one file per worker"
+     "status": "Not started"
     },
     {
      "feature": "Cache of unchanged files",
      "peers": "dprint, Ruff, Black, Prettier",
-     "status": "Done: by stat, then content hash of version, config, module context and bytes"
+     "status": "Not started"
     },
     {
      "feature": "LSP whole-file formatting",
      "peers": "gopls",
-     "status": "Not started: standard input with -stdin-filename for editors"
+     "status": "Not started"
     },
     {
      "feature": "Range formatting",
@@ -2078,12 +2048,12 @@
     {
      "feature": "Idempotency fuzzing and ecosystem diff CI",
      "peers": "gofumpt, Ruff, Biome, Black, rustfmt",
-     "status": "Partial: fuzz of the single pass against the chain and output parsing; differential over five corpora by `mise run fmt-parity`, not in CI"
+     "status": "Not started"
     },
     {
      "feature": "Settings from go.mod (Go version, module path)",
      "peers": "gofumpt, gci",
-     "status": "Done: gofumpt language version and module path from each file's go.mod"
+     "status": "Not started"
     }
    ]
   },
@@ -2335,7 +2305,7 @@
     {
      "feature": "Drop-in go test flags and -json output",
      "peers": "go test, gotestsum",
-     "status": "Done: flags after -- go to go test unchanged, -json included; go test's exit status and standard output"
+     "status": "Not started"
     },
     {
      "feature": "Failure summary and JUnit XML",
@@ -2355,12 +2325,12 @@
     {
      "feature": "Affected-package selection from git diff",
      "peers": "gta, gochanged, Symflower, Pants, bazel-diff",
-     "status": "Done: merge base of --base and HEAD, or --since; staged, unstaged and untracked files; replay on etcd and prometheus, 0 missed failures"
+     "status": "Measured offline only"
     },
     {
      "feature": "Embed, testdata and go.mod/go.work fail-open rules",
      "peers": "gta, gochanged",
-     "status": "Done: embed owners, testdata and package data, cgo, build-constraint files; a pure require bump selects its modules' importers; other go.mod, go.sum, go.work and vendor changes and orphan Go files select all; files outside every package select the tests that open them; no git or no merge base falls back to all"
+     "status": "Not started"
     },
     {
      "feature": "Runtime file-read dependency recording",
@@ -2385,7 +2355,7 @@
     {
      "feature": "Mandatory tests, full-run override, periodic full run",
      "peers": "Stripe, Shopify, Microsoft TIA, OpenClover",
-     "status": "Partial: --all overrides the selection and the README recommends a periodic full run; no mandatory-test list"
+     "status": "Not started"
     },
     {
      "feature": "Shadow mode with recall report",
@@ -2395,7 +2365,7 @@
     {
      "feature": "Explain why a test was selected",
      "peers": "gochanged --why, Nx --explain",
-     "status": "Done: --explain per package, --dry-run --format json with every changed file's class"
+     "status": "Not started"
     },
     {
      "feature": "Per-test (function) selection",
@@ -3457,1081 +3427,6 @@
    "Kubernetes ran 3 warm runs instead of 5 for golines, golangci-lint's goimports and all five, and 1 cold run instead of 3.",
    "golangci-lint fmt skips generated files and third-party paths by default, so its reported files differ from the standalone tool's (kubernetes: 4 for its gofmt, 142 for gofmt). Compare reported files only under the same selection.",
    "Cold runs clear the Go and golangci-lint caches but not the OS page cache, which needs root."
-  ]
- },
- "cases": [
-  {
-   "id": "case-5",
-   "name": "Case 5 · cold CI",
-   "description": "Every pair of cases 1 and 2 on a fresh CI runner: a fresh clone and empty build and linter caches before every run of both tools; the module cache stays warm. The typed peers compile every dependency before they check anything.",
-   "rules": {
-    "vxlint": [
-     "no-init",
-     "forbid-call",
-     "deny-import",
-     "doc-comment"
-    ],
-    "peer": [
-     "gochecknoinits",
-     "forbidigo",
-     "depguard",
-     "revive exported"
-    ]
-   },
-   "peers": [
-    {
-     "tool": "golangci-lint",
-     "version": "2.15.0",
-     "config": "the configurations of cases 1 and 2"
-    },
-    {
-     "tool": "forbidigo",
-     "version": "v2.3.1",
-     "config": "as in case 1"
-    },
-    {
-     "tool": "revive",
-     "version": "1.17.1",
-     "config": "as in case 2"
-    }
-   ],
-   "dropped": [],
-   "parity": "the parity of cases 1 and 2",
-   "corpora": [
-    "cobra",
-    "etcd",
-    "prometheus",
-    "hugo",
-    "kubernetes"
-   ],
-   "scenarios": [
-    "cold-ci"
-   ],
-   "rows": [
-    {
-     "scenario": "cold-ci",
-     "corpus": "cobra",
-     "peer": "golangci-lint",
-     "peerVersion": "2.15.0",
-     "pending": false,
-     "session": "golangci-equal-2026-11-22",
-     "runs": 3,
-     "findings": null,
-     "peer_s": 10.6812,
-     "peer_min_s": 10.6054,
-     "peer_ci95": null,
-     "peer_cpu_s": 29.5555,
-     "peer_rss_mb": 273.4,
-     "peer_cores": 2.77,
-     "vxlint_s": 0.0295,
-     "vxlint_min_s": 0.029,
-     "vxlint_ci95": null,
-     "vxlint_cpu_s": 0.0255,
-     "vxlint_rss_mb": 14.2,
-     "vxlint_cores": 0.86,
-     "ratio": 362.0746,
-     "ratio_ci95": null,
-     "p": null,
-     "p_holm": null,
-     "coldDefinition": "empty GOCACHE and golangci cache, same checkout (vxbench run, 3 runs); the fresh-clone cold-CI rows are pending",
-     "case": "case-1"
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "cobra",
-     "peer": "forbidigo",
-     "peerVersion": "v2.3.1",
-     "pending": true,
-     "case": "case-1"
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "cobra",
-     "peer": "revive",
-     "peerVersion": "1.17.1",
-     "pending": true,
-     "case": "case-2"
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "cobra",
-     "peer": "golangci-lint",
-     "peerVersion": "2.15.0",
-     "pending": true,
-     "case": "case-2"
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "etcd",
-     "peer": "golangci-lint",
-     "peerVersion": "2.15.0",
-     "pending": false,
-     "session": "golangci-equal-2026-11-22",
-     "runs": 3,
-     "findings": null,
-     "peer_s": 31.3823,
-     "peer_min_s": 31.0288,
-     "peer_ci95": null,
-     "peer_cpu_s": 98.0671,
-     "peer_rss_mb": 268.8,
-     "peer_cores": 3.12,
-     "vxlint_s": 0.0279,
-     "vxlint_min_s": 0.0253,
-     "vxlint_ci95": null,
-     "vxlint_cpu_s": 0.0204,
-     "vxlint_rss_mb": 15.0,
-     "vxlint_cores": 0.73,
-     "ratio": 1124.8136,
-     "ratio_ci95": null,
-     "p": null,
-     "p_holm": null,
-     "coldDefinition": "empty GOCACHE and golangci cache, same checkout (vxbench run, 3 runs); the fresh-clone cold-CI rows are pending",
-     "case": "case-1"
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "etcd",
-     "peer": "forbidigo",
-     "peerVersion": "v2.3.1",
-     "pending": true,
-     "case": "case-1"
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "etcd",
-     "peer": "revive",
-     "peerVersion": "1.17.1",
-     "pending": true,
-     "case": "case-2"
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "etcd",
-     "peer": "golangci-lint",
-     "peerVersion": "2.15.0",
-     "pending": true,
-     "case": "case-2"
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "prometheus",
-     "peer": "golangci-lint",
-     "peerVersion": "2.15.0",
-     "pending": false,
-     "session": "golangci-equal-2026-11-22",
-     "runs": 3,
-     "findings": null,
-     "peer_s": 269.955,
-     "peer_min_s": 268.3527,
-     "peer_ci95": null,
-     "peer_cpu_s": 864.1632,
-     "peer_rss_mb": 3133.4,
-     "peer_cores": 3.2,
-     "vxlint_s": 0.1376,
-     "vxlint_min_s": 0.1308,
-     "vxlint_ci95": null,
-     "vxlint_cpu_s": 0.3131,
-     "vxlint_rss_mb": 53.2,
-     "vxlint_cores": 2.28,
-     "ratio": 1961.8823,
-     "ratio_ci95": null,
-     "p": null,
-     "p_holm": null,
-     "coldDefinition": "empty GOCACHE and golangci cache, same checkout (vxbench run, 3 runs); the fresh-clone cold-CI rows are pending",
-     "case": "case-1"
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "prometheus",
-     "peer": "forbidigo",
-     "peerVersion": "v2.3.1",
-     "pending": true,
-     "case": "case-1"
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "prometheus",
-     "peer": "revive",
-     "peerVersion": "1.17.1",
-     "pending": true,
-     "case": "case-2"
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "prometheus",
-     "peer": "golangci-lint",
-     "peerVersion": "2.15.0",
-     "pending": true,
-     "case": "case-2"
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "hugo",
-     "peer": "golangci-lint",
-     "peerVersion": "2.15.0",
-     "pending": true,
-     "case": "case-1"
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "hugo",
-     "peer": "forbidigo",
-     "peerVersion": "v2.3.1",
-     "pending": true,
-     "case": "case-1"
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "hugo",
-     "peer": "revive",
-     "peerVersion": "1.17.1",
-     "pending": true,
-     "case": "case-2"
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "hugo",
-     "peer": "golangci-lint",
-     "peerVersion": "2.15.0",
-     "pending": true,
-     "case": "case-2"
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "kubernetes",
-     "peer": "golangci-lint",
-     "peerVersion": "2.15.0",
-     "pending": true,
-     "case": "case-1"
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "kubernetes",
-     "peer": "forbidigo",
-     "peerVersion": "v2.3.1",
-     "pending": true,
-     "case": "case-1"
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "kubernetes",
-     "peer": "revive",
-     "peerVersion": "1.17.1",
-     "pending": true,
-     "case": "case-2"
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "kubernetes",
-     "peer": "golangci-lint",
-     "peerVersion": "2.15.0",
-     "pending": true,
-     "case": "case-2"
-    }
-   ],
-   "maxRatio": 1961.8823
-  },
-  {
-   "id": "case-1",
-   "name": "Case 1 · init functions, forbidden calls, denied imports",
-   "description": "No `init` functions, no `fmt.Print*` or `context.Background`/`TODO` outside entry points and tests, no mock or second logging library imports. golangci-lint type-checks every package to answer; vxlint reads the syntax only.",
-   "rules": {
-    "vxlint": [
-     "no-init",
-     "forbid-call",
-     "deny-import"
-    ],
-    "peer": [
-     "gochecknoinits",
-     "forbidigo",
-     "depguard"
-    ]
-   },
-   "peers": [
-    {
-     "tool": "golangci-lint",
-     "version": "2.15.0",
-     "config": "only gochecknoinits, forbidigo (analyze-types: true), depguard, with the shared settings and exclusions (bench/suites/go/cases/golangci-equal.yml)"
-    },
-    {
-     "tool": "forbidigo",
-     "version": "v2.3.1",
-     "config": "stand-alone CLI, -tests=false -analyze_types, the two shared patterns; paired with vxlint -rules forbid-call and no excluded folders or files (forbid-noexcl.vxlint.yml)"
-    }
-   ],
-   "dropped": [
-    {
-     "tool": "gochecknoinits (stand-alone)",
-     "reason": "no parity: walks every .go file under the path, across nested modules, build constraints and generated files, with no option to stop (etcd: 68 against 14)"
-    },
-    {
-     "tool": "depguard (stand-alone)",
-     "reason": "no stand-alone program: v2 is a library run through golangci-lint"
-    }
-   ],
-   "parity": [
-    {
-     "corpus": "cobra",
-     "peer": "golangci-lint",
-     "vxlint": 3,
-     "peerCount": 3,
-     "identical": true
-    },
-    {
-     "corpus": "etcd",
-     "peer": "golangci-lint",
-     "vxlint": 44,
-     "peerCount": 44,
-     "identical": true
-    },
-    {
-     "corpus": "prometheus",
-     "peer": "golangci-lint",
-     "vxlint": 82,
-     "peerCount": 82,
-     "identical": true
-    },
-    {
-     "corpus": "hugo",
-     "peer": "golangci-lint",
-     "vxlint": 161,
-     "peerCount": 161,
-     "identical": true
-    },
-    {
-     "corpus": "kubernetes",
-     "peer": "golangci-lint",
-     "vxlint": 838,
-     "peerCount": 838,
-     "identical": true
-    },
-    {
-     "corpus": "cobra",
-     "peer": "forbidigo",
-     "vxlint": 2,
-     "peerCount": 2,
-     "identical": true,
-     "removedGenerated": 0
-    },
-    {
-     "corpus": "etcd",
-     "peer": "forbidigo",
-     "vxlint": 98,
-     "peerCount": 98,
-     "identical": true,
-     "removedGenerated": 0
-    },
-    {
-     "corpus": "prometheus",
-     "peer": "forbidigo",
-     "vxlint": 117,
-     "peerCount": 117,
-     "identical": true,
-     "removedGenerated": 7
-    },
-    {
-     "corpus": "hugo",
-     "peer": "forbidigo",
-     "vxlint": 86,
-     "peerCount": 86,
-     "identical": true,
-     "removedGenerated": 0
-    },
-    {
-     "corpus": "kubernetes",
-     "peer": "forbidigo",
-     "vxlint": 899,
-     "peerCount": 899,
-     "identical": true,
-     "removedGenerated": 0
-    }
-   ],
-   "corpora": [
-    "cobra",
-    "etcd",
-    "prometheus",
-    "hugo",
-    "kubernetes"
-   ],
-   "scenarios": [
-    "warm",
-    "cold-ci"
-   ],
-   "rows": [
-    {
-     "scenario": "warm",
-     "corpus": "cobra",
-     "peer": "golangci-lint",
-     "peerVersion": "2.15.0",
-     "pending": false,
-     "session": "golangci-equal-2026-11-22",
-     "runs": 20,
-     "findings": 3,
-     "peer_s": 0.4339,
-     "peer_min_s": 0.3748,
-     "peer_ci95": null,
-     "peer_cpu_s": 0.6844,
-     "peer_rss_mb": 119.6,
-     "peer_cores": 1.58,
-     "vxlint_s": 0.0308,
-     "vxlint_min_s": 0.0222,
-     "vxlint_ci95": null,
-     "vxlint_cpu_s": 0.0235,
-     "vxlint_rss_mb": 14.2,
-     "vxlint_cores": 0.76,
-     "ratio": 14.0924,
-     "ratio_ci95": [
-      13.0877,
-      16.6037
-     ],
-     "p": null,
-     "p_holm": null
-    },
-    {
-     "scenario": "warm",
-     "corpus": "cobra",
-     "peer": "forbidigo",
-     "peerVersion": "v2.3.1",
-     "pending": true
-    },
-    {
-     "scenario": "warm",
-     "corpus": "etcd",
-     "peer": "golangci-lint",
-     "peerVersion": "2.15.0",
-     "pending": false,
-     "session": "golangci-equal-2026-11-22",
-     "runs": 20,
-     "findings": 44,
-     "peer_s": 0.7427,
-     "peer_min_s": 0.6619,
-     "peer_ci95": null,
-     "peer_cpu_s": 1.4925,
-     "peer_rss_mb": 220.7,
-     "peer_cores": 2.01,
-     "vxlint_s": 0.0319,
-     "vxlint_min_s": 0.024,
-     "vxlint_ci95": null,
-     "vxlint_cpu_s": 0.0221,
-     "vxlint_rss_mb": 15.0,
-     "vxlint_cores": 0.69,
-     "ratio": 23.2897,
-     "ratio_ci95": [
-      21.42,
-      25.5653
-     ],
-     "p": null,
-     "p_holm": null
-    },
-    {
-     "scenario": "warm",
-     "corpus": "etcd",
-     "peer": "forbidigo",
-     "peerVersion": "v2.3.1",
-     "pending": true
-    },
-    {
-     "scenario": "warm",
-     "corpus": "prometheus",
-     "peer": "golangci-lint",
-     "peerVersion": "2.15.0",
-     "pending": false,
-     "session": "golangci-equal-2026-11-22",
-     "runs": 20,
-     "findings": 82,
-     "peer_s": 5.098,
-     "peer_min_s": 4.8147,
-     "peer_ci95": null,
-     "peer_cpu_s": 9.2618,
-     "peer_rss_mb": 1096.9,
-     "peer_cores": 1.82,
-     "vxlint_s": 0.1835,
-     "vxlint_min_s": 0.1173,
-     "vxlint_ci95": null,
-     "vxlint_cpu_s": 0.296,
-     "vxlint_rss_mb": 57.1,
-     "vxlint_cores": 1.61,
-     "ratio": 27.7749,
-     "ratio_ci95": [
-      26.2978,
-      29.7158
-     ],
-     "p": null,
-     "p_holm": null
-    },
-    {
-     "scenario": "warm",
-     "corpus": "prometheus",
-     "peer": "forbidigo",
-     "peerVersion": "v2.3.1",
-     "pending": true
-    },
-    {
-     "scenario": "warm",
-     "corpus": "hugo",
-     "peer": "golangci-lint",
-     "peerVersion": "2.15.0",
-     "pending": true
-    },
-    {
-     "scenario": "warm",
-     "corpus": "hugo",
-     "peer": "forbidigo",
-     "peerVersion": "v2.3.1",
-     "pending": true
-    },
-    {
-     "scenario": "warm",
-     "corpus": "kubernetes",
-     "peer": "golangci-lint",
-     "peerVersion": "2.15.0",
-     "pending": true
-    },
-    {
-     "scenario": "warm",
-     "corpus": "kubernetes",
-     "peer": "forbidigo",
-     "peerVersion": "v2.3.1",
-     "pending": true
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "cobra",
-     "peer": "golangci-lint",
-     "peerVersion": "2.15.0",
-     "pending": false,
-     "session": "golangci-equal-2026-11-22",
-     "runs": 3,
-     "findings": null,
-     "peer_s": 10.6812,
-     "peer_min_s": 10.6054,
-     "peer_ci95": null,
-     "peer_cpu_s": 29.5555,
-     "peer_rss_mb": 273.4,
-     "peer_cores": 2.77,
-     "vxlint_s": 0.0295,
-     "vxlint_min_s": 0.029,
-     "vxlint_ci95": null,
-     "vxlint_cpu_s": 0.0255,
-     "vxlint_rss_mb": 14.2,
-     "vxlint_cores": 0.86,
-     "ratio": 362.0746,
-     "ratio_ci95": null,
-     "p": null,
-     "p_holm": null,
-     "coldDefinition": "empty GOCACHE and golangci cache, same checkout (vxbench run, 3 runs); the fresh-clone cold-CI rows are pending"
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "cobra",
-     "peer": "forbidigo",
-     "peerVersion": "v2.3.1",
-     "pending": true
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "etcd",
-     "peer": "golangci-lint",
-     "peerVersion": "2.15.0",
-     "pending": false,
-     "session": "golangci-equal-2026-11-22",
-     "runs": 3,
-     "findings": null,
-     "peer_s": 31.3823,
-     "peer_min_s": 31.0288,
-     "peer_ci95": null,
-     "peer_cpu_s": 98.0671,
-     "peer_rss_mb": 268.8,
-     "peer_cores": 3.12,
-     "vxlint_s": 0.0279,
-     "vxlint_min_s": 0.0253,
-     "vxlint_ci95": null,
-     "vxlint_cpu_s": 0.0204,
-     "vxlint_rss_mb": 15.0,
-     "vxlint_cores": 0.73,
-     "ratio": 1124.8136,
-     "ratio_ci95": null,
-     "p": null,
-     "p_holm": null,
-     "coldDefinition": "empty GOCACHE and golangci cache, same checkout (vxbench run, 3 runs); the fresh-clone cold-CI rows are pending"
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "etcd",
-     "peer": "forbidigo",
-     "peerVersion": "v2.3.1",
-     "pending": true
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "prometheus",
-     "peer": "golangci-lint",
-     "peerVersion": "2.15.0",
-     "pending": false,
-     "session": "golangci-equal-2026-11-22",
-     "runs": 3,
-     "findings": null,
-     "peer_s": 269.955,
-     "peer_min_s": 268.3527,
-     "peer_ci95": null,
-     "peer_cpu_s": 864.1632,
-     "peer_rss_mb": 3133.4,
-     "peer_cores": 3.2,
-     "vxlint_s": 0.1376,
-     "vxlint_min_s": 0.1308,
-     "vxlint_ci95": null,
-     "vxlint_cpu_s": 0.3131,
-     "vxlint_rss_mb": 53.2,
-     "vxlint_cores": 2.28,
-     "ratio": 1961.8823,
-     "ratio_ci95": null,
-     "p": null,
-     "p_holm": null,
-     "coldDefinition": "empty GOCACHE and golangci cache, same checkout (vxbench run, 3 runs); the fresh-clone cold-CI rows are pending"
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "prometheus",
-     "peer": "forbidigo",
-     "peerVersion": "v2.3.1",
-     "pending": true
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "hugo",
-     "peer": "golangci-lint",
-     "peerVersion": "2.15.0",
-     "pending": true
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "hugo",
-     "peer": "forbidigo",
-     "peerVersion": "v2.3.1",
-     "pending": true
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "kubernetes",
-     "peer": "golangci-lint",
-     "peerVersion": "2.15.0",
-     "pending": true
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "kubernetes",
-     "peer": "forbidigo",
-     "peerVersion": "v2.3.1",
-     "pending": true
-    }
-   ],
-   "maxRatio": 1961.8823
-  },
-  {
-   "id": "case-2",
-   "name": "Case 2 · doc comments",
-   "description": "An exported function, method or type without a doc comment. vxlint's doc-comment checks more (length, comments on unexported symbols, inline comments); the findings are compared on the subset both tools check, defined by declaration properties.",
-   "rules": {
-    "vxlint": [
-     "doc-comment"
-    ],
-    "peer": [
-     "revive exported"
-    ]
-   },
-   "peers": [
-    {
-     "tool": "revive",
-     "version": "1.17.1",
-     "config": "rule exported with disableChecksOnConstants, disableChecksOnVariables, disableStutteringCheck; vendor and nested modules excluded (bench/suites/go/cases/revive-exported.toml)"
-    },
-    {
-     "tool": "golangci-lint",
-     "version": "2.15.0",
-     "config": "only revive, rule exported with the same arguments (golangci-revive.yml)"
-    }
-   ],
-   "dropped": [
-    {
-     "tool": "staticcheck 2026.2.2 (ST1000, ST1020, ST1021, ST1022)",
-     "reason": "no parity: package comments and the form of existing doc comments, never a missing doc comment on a symbol"
-    },
-    {
-     "tool": "golangci-lint staticcheck/stylecheck ST checks",
-     "reason": "no parity: the same checks as staticcheck"
-    },
-    {
-     "tool": "revive package-comments",
-     "reason": "no parity: vxlint does not require a package comment"
-    }
-   ],
-   "subset": "missing doc comment on an exported function, method or type, in non-generated files of a non-main package, except methods named Error, Read, ServeHTTP, String, Write, Unwrap, Len, Less, Swap and symbols whose doc comment starts with Deprecated:",
-   "parity": [
-    {
-     "corpus": "cobra",
-     "subset": 3,
-     "vxlint": 5,
-     "revive": 3,
-     "golangciRevive": 3,
-     "identical": true,
-     "removed": {
-      "vxlint": {
-       "var-const": 2
-      },
-      "revive": {}
-     }
-    },
-    {
-     "corpus": "etcd",
-     "subset": 1,
-     "vxlint": 4,
-     "revive": 1,
-     "golangciRevive": 1,
-     "identical": true,
-     "removed": {
-      "vxlint": {
-       "package-main": 2,
-       "var-const": 1
-      },
-      "revive": {}
-     }
-    },
-    {
-     "corpus": "prometheus",
-     "subset": 626,
-     "vxlint": 840,
-     "revive": 630,
-     "golangciRevive": 630,
-     "identical": true,
-     "removed": {
-      "vxlint": {
-       "exempt-method": 74,
-       "package-main": 4,
-       "var-const": 136
-      },
-      "revive": {
-       "exempt-method": 4
-      }
-     }
-    },
-    {
-     "corpus": "hugo",
-     "subset": 1086,
-     "vxlint": 1374,
-     "revive": 1105,
-     "golangciRevive": 1105,
-     "identical": true,
-     "removed": {
-      "vxlint": {
-       "exempt-method": 82,
-       "var-const": 206
-      },
-      "revive": {
-       "deprecated-doc": 6,
-       "exempt-method": 13
-      }
-     }
-    },
-    {
-     "corpus": "kubernetes",
-     "subset": 2106,
-     "vxlint": 2857,
-     "revive": 2109,
-     "golangciRevive": 2109,
-     "identical": true,
-     "removed": {
-      "vxlint": {
-       "exempt-method": 130,
-       "package-main": 9,
-       "var-const": 612
-      },
-      "revive": {
-       "deprecated-doc": 3
-      }
-     }
-    }
-   ],
-   "corpora": [
-    "cobra",
-    "etcd",
-    "prometheus",
-    "hugo",
-    "kubernetes"
-   ],
-   "scenarios": [
-    "warm",
-    "cold-ci"
-   ],
-   "rows": [
-    {
-     "scenario": "warm",
-     "corpus": "cobra",
-     "peer": "revive",
-     "peerVersion": "1.17.1",
-     "pending": true
-    },
-    {
-     "scenario": "warm",
-     "corpus": "cobra",
-     "peer": "golangci-lint",
-     "peerVersion": "2.15.0",
-     "pending": true
-    },
-    {
-     "scenario": "warm",
-     "corpus": "etcd",
-     "peer": "revive",
-     "peerVersion": "1.17.1",
-     "pending": true
-    },
-    {
-     "scenario": "warm",
-     "corpus": "etcd",
-     "peer": "golangci-lint",
-     "peerVersion": "2.15.0",
-     "pending": true
-    },
-    {
-     "scenario": "warm",
-     "corpus": "prometheus",
-     "peer": "revive",
-     "peerVersion": "1.17.1",
-     "pending": true
-    },
-    {
-     "scenario": "warm",
-     "corpus": "prometheus",
-     "peer": "golangci-lint",
-     "peerVersion": "2.15.0",
-     "pending": true
-    },
-    {
-     "scenario": "warm",
-     "corpus": "hugo",
-     "peer": "revive",
-     "peerVersion": "1.17.1",
-     "pending": true
-    },
-    {
-     "scenario": "warm",
-     "corpus": "hugo",
-     "peer": "golangci-lint",
-     "peerVersion": "2.15.0",
-     "pending": true
-    },
-    {
-     "scenario": "warm",
-     "corpus": "kubernetes",
-     "peer": "revive",
-     "peerVersion": "1.17.1",
-     "pending": true
-    },
-    {
-     "scenario": "warm",
-     "corpus": "kubernetes",
-     "peer": "golangci-lint",
-     "peerVersion": "2.15.0",
-     "pending": true
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "cobra",
-     "peer": "revive",
-     "peerVersion": "1.17.1",
-     "pending": true
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "cobra",
-     "peer": "golangci-lint",
-     "peerVersion": "2.15.0",
-     "pending": true
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "etcd",
-     "peer": "revive",
-     "peerVersion": "1.17.1",
-     "pending": true
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "etcd",
-     "peer": "golangci-lint",
-     "peerVersion": "2.15.0",
-     "pending": true
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "prometheus",
-     "peer": "revive",
-     "peerVersion": "1.17.1",
-     "pending": true
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "prometheus",
-     "peer": "golangci-lint",
-     "peerVersion": "2.15.0",
-     "pending": true
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "hugo",
-     "peer": "revive",
-     "peerVersion": "1.17.1",
-     "pending": true
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "hugo",
-     "peer": "golangci-lint",
-     "peerVersion": "2.15.0",
-     "pending": true
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "kubernetes",
-     "peer": "revive",
-     "peerVersion": "1.17.1",
-     "pending": true
-    },
-    {
-     "scenario": "cold-ci",
-     "corpus": "kubernetes",
-     "peer": "golangci-lint",
-     "peerVersion": "2.15.0",
-     "pending": true
-    }
-   ],
-   "maxRatio": null
-  }
- ],
- "conformance": {
-  "measured": "2026-11-22",
-  "command": "mise run conform",
-  "source": "bench/conformance: vxbench conform, scenarios in bench/conformance/scenarios, divergences in each module's DIVERGENCES.md",
-  "summary": "Each row runs every scenario of the tool on vxc and on the peer and compares findings, formatted bytes, packages or failing tests, and the exit class. A difference fails unless DIVERGENCES.md lists it.",
-  "rows": [
-   {
-    "tool": "vxlint",
-    "peer": "golangci-lint",
-    "version": "2.15.0",
-    "scenarios": 204,
-    "equal": 189,
-    "divergences": 15,
-    "failures": 0
-   },
-   {
-    "tool": "vxlint",
-    "peer": "vlint",
-    "version": "vlint github.com/versatile-sh/go-lint v0.4.1",
-    "scenarios": 130,
-    "equal": 130,
-    "divergences": 0,
-    "failures": 0
-   },
-   {
-    "tool": "vxfmt",
-    "peer": "gofmt",
-    "version": "go version go1.27.3 linux/amd64",
-    "scenarios": 150,
-    "equal": 150,
-    "divergences": 0,
-    "failures": 0
-   },
-   {
-    "tool": "vxfmt",
-    "peer": "gofmt-s",
-    "version": "go version go1.27.3 linux/amd64",
-    "scenarios": 150,
-    "equal": 150,
-    "divergences": 0,
-    "failures": 0
-   },
-   {
-    "tool": "vxfmt",
-    "peer": "gofumpt",
-    "version": "v0.12.0 (go1.27.3)",
-    "scenarios": 150,
-    "equal": 150,
-    "divergences": 0,
-    "failures": 0
-   },
-   {
-    "tool": "vxfmt",
-    "peer": "goimports",
-    "version": "goimports golang.org/x/tools v0.53.0",
-    "scenarios": 150,
-    "equal": 150,
-    "divergences": 0,
-    "failures": 0
-   },
-   {
-    "tool": "vxc_parser",
-    "peer": "go/parser",
-    "version": "go/parser go1.27.3",
-    "scenarios": 162,
-    "equal": 154,
-    "divergences": 8,
-    "failures": 0
-   },
-   {
-    "tool": "vxtest",
-    "peer": "go-test",
-    "version": "go version go1.27.3 linux/amd64",
-    "scenarios": 100,
-    "equal": 100,
-    "divergences": 0,
-    "failures": 0
-   },
-   {
-    "tool": "kit/load",
-    "peer": "go-list",
-    "version": "go version go1.27.3 linux/amd64",
-    "scenarios": 135,
-    "equal": 135,
-    "divergences": 0,
-    "failures": 0
-   }
-  ],
-  "notPeers": [
-   {
-    "tool": "vxlint",
-    "peer": "revive",
-    "reason": "doc-comment ports go-lint's comment rule, not revive's exported rule; vxlint migrate maps revive to it only as partial"
-   },
-   {
-    "tool": "vxlint",
-    "peer": "staticcheck",
-    "reason": "ST1000, ST1020, ST1021 and ST1022 check doc comment wording, a different rule; vxlint migrate maps them only as partial"
-   }
-  ],
-  "found": [
-   {
-    "tool": "vxlint",
-    "text": "forbid-call printed `forbidden because \"\"` for a pattern without a message; forbidigo names the pattern (fixed)"
-   },
-   {
-    "tool": "kit/load",
-    "text": "five errors go list reports were missing or on the wrong package: an import cycle, an import cycle through a test, a local import, an import of a main package, a go.mod that needs a newer Go (fixed)"
-   },
-   {
-    "tool": "kit/load",
-    "text": "five setups shaped differently from go list: no go.mod, ./... at a workspace root that is no module, a missing folder, an inconsistent vendor/modules.txt, an unpruned module without go.sum lines; and a go.work entry to a missing folder that was not named (fixed in #78)"
-   },
-   {
-    "tool": "vxlint",
-    "text": "-rules rejected nolint-unused, which .vxlint.yml accepts (fixed in #80)"
-   },
-   {
-    "tool": "vxc_parser",
-    "text": "a carriage return inside a //go:build line gave a Go version go/parser does not see (fixed; found by FuzzParse); expected-token errors named the token kind (found INT) where go/parser names the token (found 1) (fixed)"
-   },
-   {
-    "tool": "golangci-lint",
-    "text": "golangci-lint keys its cache on file contents only: the same files linted under GOOS=windows and then on Linux replay the Windows issues (a peer bug; the suite gives it a cache per environment)"
-   }
   ]
  }
 }

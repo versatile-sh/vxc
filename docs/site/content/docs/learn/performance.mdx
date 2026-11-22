@@ -181,15 +181,6 @@ A change is kept only when it is faster beyond the noise of the machine and the 
 - After: Off with a 1 GiB limit, from the environment or programmatically: 0 cycles; prometheus 98.5 to 100.8 ms, 122 MiB; kubernetes 510 to 516 ms, 12.6% slower than GOGC=100 (p = 0.001) and slower than 400, 580 MiB peak RSS (2.6x). A 4 GiB limit gives the same. probe parse: GOGC=400 takes 79 and 371 ms, off 91 to 96 and 454 to 465 ms, with 145 and 732 MiB against 53 and 158 MiB.
 - Method: Binaries built with an overlay of main.go, `vxlint -count -workers 4 .` and `vxbench probe parse -workers 4`, 12 rounds interleaved ABAB per corpus, cores 4-7 and 12-15, nice 19, GOMAXPROCS=4, measurement lock, MemoryMax 8G; wall, CPU and peak RSS from wait4, cycles and GC CPU from GODEBUG=gctrace=1; benchstat.
 
-### Own parser on a flat node store (vxc_parser phase 1)
-
-**Kept.** Exact through the converter on std and the five corpora, faster than the shallow path both as a store and as a go/ast tree, and the store allocates almost nothing, so rules that read it directly skip go/ast's cost entirely. The converter alone matches the fork's 0.85x with the arena kept for later phases. vxlint's shallow path runs on it since the wiring session: findings byte-identical to main on the five corpora, 7 to 10% less CPU on prometheus, hugo and kubernetes, wall time unchanged within the noise. Phase 2 parses bodies and recovers from errors like go/parser; phase 3 moves the rules onto the store.
-
-- Hypothesis: Parse declarations straight into pointer-free arrays (kind, main token, two payload words, parent; lists in one array; names interned per file) over the tokens the scanner already made, skip bodies by bracket matching, and build go/ast only when asked.
-- Before: Shallow path (scan, squeeze, go/parser on the squeezed text): prometheus 29.9 ms per pass in process (minimum 26.6), 49.0 ms as a process; kubernetes 871 ms in process, 879 ms as a process; 906 and 847 allocations per file; GC 2.8% and 1.3% of CPU; peak RSS 45.5 and 554 MiB. go/parser with bodies: 83.3 ms and 1,448 ms in process, 4,688 and 2,582 allocations per file.
-- After: Store: prometheus 15.8 ms in process (minimum 14.3), 28.6 ms as a process; kubernetes 326 ms and 372 ms; 2.0 and 0.6 allocations per file (buffer growth of a fresh parser); GC 1.5% and under 0.1%; peak RSS 37.5 and 349 MiB. Paired with the shallow path: 0.51x and 0.41x in process, 0.57x and 0.46x as processes, faster in 10 of 10 rounds each. Store plus go/ast converter: 20.5 ms and 731 ms in process, 0.70x and 0.88x (10 and 9 of 10 rounds), 0.79x and 0.75x as processes (10 of 10); 710 and 632 allocations per file. Against go/parser with bodies: the store 0.19x and 0.23x.
-- Method: `vxbench probe parser` (separate processes, one warm pass then one timed pass) and `BenchmarkParse` in `bench/probe` (in process, benchstat), engines vxc (store, lazy bodies), vxc-goast (store plus converter), shallow (scan, squeeze, go/parser) and goparser (every body), GOMAXPROCS=4, cores 4-7 and 12-15, nice 19, measurement lock, MemoryMax 8G; 10 rounds, the four engines in turn, ratios paired by round. The machine was shared (load average 15 to 26), so spreads are wide and the paired ratios are the figures to read. In the first in-process kubernetes round the store ran right after go/parser and paid for its 1.5 GiB of garbage (median 1.26x, 3 of 10 faster); the benchmark now collects before timing and the second round is the one reported. Equality: `mise run parity-parser`, every field of the go/ast tree with every position as offset, line, column and file, with and without line directives.
-
 ### Roaring bitmap
 
 **Candidate.** The best fit: no accuracy risk. With a closed set of five rules, a plain bitset per rule is smaller and faster today.
@@ -266,43 +257,43 @@ A change is kept only when it is faster beyond the noise of the machine and the 
 
 ### Module-relative path computed once
 
-Pattern: resolve a fact at the boundary and pass it down. The engine computes `port.File.Rel` once per file and rules read it through `lint/rules/internal/module`, so no rule re-derives it. Where: `lint/service/lint.go`, `kit/port/rule.go`.
+Pattern: resolve a fact at the boundary and pass it down. The engine computes `port.File.Rel` once per file and rules read it through `core/internal/module`, so no rule re-derives it. Where: `service/lint.go`, `port/rule.go`.
 
 ### One scope model for clock-seam and env-root
 
-Pattern: one traversal, many rules. `lint/rules/internal/scope.Uses` resolves import names, dot imports and shadowing, and each rule only supplies the import path and the function names. Where: `lint/rules/internal/scope`.
+Pattern: one traversal, many rules. `core/internal/scope.Uses` resolves import names, dot imports and shadowing, and each rule only supplies the import path and the function names. Where: `core/internal/scope`.
 
 ### Import and source gates
 
-Pattern: cheap guard before the expensive walk. clock-seam and env-root return before any AST walk when the file does not import the package, and adr-ref skips a file whose raw source holds no `adr`. Findings stay identical. Where: `lint/rules/internal/scope`, `lint/rules/adrref`, `port.File.Src`.
+Pattern: cheap guard before the expensive walk. clock-seam and env-root return before any AST walk when the file does not import the package, and adr-ref skips a file whose raw source holds no `adr`. Findings stay identical. Where: `core/internal/scope`, `core/adrref`, `port.File.Src`.
 
 ### Build context as a value
 
-Pattern: strategy through a small function type. `golang.Build` holds GOOS, GOARCH, cgo and tags read once from `go env`, and its `Load` is the `service.Loader` the engine runs. Where: `lint/golang/build.go`.
+Pattern: strategy through a small function type. `source.Build` holds GOOS, GOARCH, cgo and tags read once from `go env`, and its `Load` is the `service.Loader` the engine runs. Where: `source/build.go`.
 
 ### Rules as a validated registry
 
-Pattern: registry plus selection. `rules.Build` is the single list (`rules.BuildFor` configures it from the config file), and `-rules` picks from it by name and rejects unknown ids. Where: `lint/rules/rules.go`, `lint/app/policy.go`.
+Pattern: registry plus selection. `config.Build` is the single list (`app.Rules()` returns it with the default options), and `-rules` picks from it by name and rejects unknown ids. Where: `config/build.go`, `app/policy.go`.
 
 ### Rule options through an immutable Configure step
 
-Pattern: strategy with options. Each configurable rule has a typed `Options` whose zero value is the shared default and a `Configure(Options)` that returns a copy, so a rule stays pure and concurrency-safe and the defaults are data, not globals. Where: `lint/rules/forbidcall`, `lint/rules/denyimport`, `lint/rules/clockseam`, `lint/rules/envroot`, `lint/rules/layout`.
+Pattern: strategy with options. Each configurable rule has a typed `Options` whose zero value is the shared default and a `Configure(Options)` that returns a copy, so a rule stays pure and concurrency-safe and the defaults are data, not globals. Where: `core/forbidcall`, `core/denyimport`, `core/clockseam`, `core/envroot`, `core/layout`.
 
 ### Policy as a filter after the rules
 
-Pattern: decorate the result, not the rule. `service.Filter` receives each file's findings once, and `app` applies levels, overrides and `//nolint` there, so no rule knows about severity or directives and a run with no config and no `nolint` text pays nothing. Where: `lint/service/lint.go`, `lint/app/policy.go`.
+Pattern: decorate the result, not the rule. `service.Filter` receives each file's findings once, and `app` applies levels, overrides and `//nolint` there, so no rule knows about severity or directives and a run with no config and no `nolint` text pays nothing. Where: `service/lint.go`, `app/policy.go`.
 
 ### Directives as line ranges
 
-Pattern: resolve a directive to line spans once per file. `nolint.Parse` turns each comment into the range it covers (its line, the node below, a declaration's first line or the file), so suppression is a range test and unused directives fall out of the same bookkeeping. Where: `kit/nolint/nolint.go`.
+Pattern: resolve a directive to line spans once per file. `nolint.Parse` turns each comment into the range it covers (its line, the node below, a declaration's first line or the file), so suppression is a range test and unused directives fall out of the same bookkeeping. Where: `nolint/nolint.go`.
 
 ### Strict config with line numbers
 
-Pattern: validate at the boundary and report where. The file is decoded with unknown fields rejected, levels and globs validate themselves from their YAML node, and every problem becomes `path:line: message`, sorted. Where: `kit/config/`.
+Pattern: validate at the boundary and report where. The file is decoded with unknown fields rejected, levels and globs validate themselves from their YAML node, and every problem becomes `path:line: message`, sorted. Where: `config/`.
 
 ### Rules declare what they read in bodies
 
-Pattern: the consumer states its need, the engine routes on it. A rule that implements `port.BodyRule` returns the qualified names or string literals it reads in function bodies; the engine merges them, reads the token pairs once and parses a body only where one matches, and a rule that says nothing gets the full tree. Where: `kit/port/rule.go`, `lint/rules/*`, `lint/golang/shallow/`, `lint/service/lint.go`.
+Pattern: the consumer states its need, the engine routes on it. A rule that implements `port.BodyRule` returns the qualified names or string literals it reads in function bodies; the engine merges them, reads the token pairs once and parses a body only where one matches, and a rule that says nothing gets the full tree. Where: `port/rule.go`, `core/*`, `internal/shallow/`, `service/lint.go`.
 
 ### Port the go command's rules, verify against go list
 

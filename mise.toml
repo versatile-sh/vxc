@@ -7,8 +7,6 @@ bun = "1.4.4"
 golangci-lint = "2.15.0"
 "go:github.com/versatile-sh/go-lint/cmd/vlint" = "0.4.1"
 "go:github.com/mgechev/revive" = "1.17.1"
-"go:mvdan.cc/gofumpt" = "0.12.0"
-"go:golang.org/x/tools/cmd/goimports" = "0.53.0"
 
 [tasks.lint-fast]
 description = "Fast tier (pre-commit): goimports and revive on the staged files"
@@ -17,14 +15,13 @@ run = "vlint fast -fix"
 [tasks.lint]
 description = "Full lint: gofmt, go vet, config drift, vlint (every analyzer), golangci-lint per module, vxlint on this repository and the directive-comment gate"
 run = [
-  "test -z \"$(gofmt -l kit lint bench fmt parser test)\"",
-  "go vet ./kit/... ./lint/... ./bench/... ./fmt/... ./parser/... ./test/...",
-  "go vet -tags parity ./kit/... ./lint/... ./bench/... ./fmt/... ./parser/...",
-  "go vet -tags replay ./test/...",
+  "test -z \"$(gofmt -l kit lint bench)\"",
+  "go vet ./kit/... ./lint/... ./bench/...",
+  "go vet -tags parity ./kit/... ./lint/... ./bench/...",
   "vlint golangci -out .config/lint -check",
-  "vlint ./kit/... ./lint/... ./bench/... ./fmt/... ./parser/... ./test/...",
-  "for m in kit lint bench fmt parser test; do (cd $m && golangci-lint run -c ../.config/lint/.golangci.yml ./...) || exit 1; done",
-  "go run ./lint/cmd/vxlint -full-parse kit && go run ./lint/cmd/vxlint -full-parse lint && go run ./lint/cmd/vxlint -full-parse bench && go run ./lint/cmd/vxlint -full-parse fmt && go run ./lint/cmd/vxlint -full-parse parser && go run ./lint/cmd/vxlint -full-parse test",
+  "vlint ./kit/... ./lint/... ./bench/...",
+  "for m in kit lint bench; do (cd $m && golangci-lint run -c ../.config/lint/.golangci.yml ./...) || exit 1; done",
+  "go run ./lint/cmd/vxlint -full-parse kit && go run ./lint/cmd/vxlint -full-parse lint && go run ./lint/cmd/vxlint -full-parse bench",
   { task = "directives" },
 ]
 
@@ -33,13 +30,11 @@ description = "Fail on any nolint or nosemgrep directive comment outside testdat
 run = '''! git grep -nE '//\s*(nolint|nosemgrep)(:|\s*$)' -- '*.go' ':!*/testdata/*' ':!*_test.go' '''
 
 [tasks.test]
-description = "Race tests of every module (the parser's include the check that its generated code is current), then a short fuzz of the doccomment rule, the scanner, the vxfmt pipeline and the parser against go/parser"
+description = "Race tests of every module, then a short fuzz of the doccomment rule and the scanner"
 run = [
-  "go test -race -count=1 ./kit/... ./lint/... ./bench/... ./fmt/... ./parser/... ./test/...",
+  "go test -race -count=1 ./kit/... ./lint/... ./bench/...",
   "go test -run '^$' -fuzz FuzzRule -fuzztime 10s ./lint/rules/doccomment",
-  "go test -run '^$' -fuzz FuzzScanner -fuzztime 10s ./parser/scan",
-  "go test -run '^$' -fuzz FuzzPipeline -fuzztime 10s ./fmt/format",
-  "go test -run '^$' -fuzz FuzzParse -fuzztime 10s ./parser/internal/differ",
+  "go test -run '^$' -fuzz FuzzScanner -fuzztime 10s ./lint/golang/scan",
 ]
 
 [tasks.vxparser]
@@ -52,46 +47,21 @@ run = [
   "go test -run '^$' -fuzz FuzzFork -fuzztime 10s ./fork",
 ]
 
-[tasks.conform]
-description = "Conformance matrix: every scenario of bench/conformance/scenarios on vxlint (golangci-lint, vlint), vxfmt (gofmt, gofmt -s, gofumpt, goimports), vxc_parser (go/parser), vxtest (go test) and kit/load (go list); fails on any difference DIVERGENCES.md does not list, on a peer that is missing or not at its pin, and below 100 equal scenarios per tool and peer; `mise run conform -- -out dir` also writes conformance.json and conformance.md"
-run = "go run ./bench/cmd/vxbench conform -require-peers -min 100"
-
-[tasks."conform:fast"]
-description = "The conformance matrix without the scenarios tagged slow (three of the four vxtest layouts), in mise run check: well under 60 s"
-run = "go run ./bench/cmd/vxbench conform -require-peers -exclude-tags slow"
-
 [tasks.bite]
 description = "Alter the check of each rule and fail when its golden tests still pass"
 run = "go test -tags bite -count=1 ./lint/internal/bite"
 
 [tasks.parity]
-description = "Differential test against vlint on a real module: VX_PARITY_DIR=<writable module checkout> mise run parity; the typed tests add seed files to it and remove them"
+description = "Differential test against vlint on a real module: VX_PARITY_DIR=<module checkout> mise run parity"
 run = "go test -tags parity -count=1 -v ./lint/internal/paritytest"
 
-[tasks.fmt-parity]
-description = "Byte-for-byte comparison of vxfmt with gofmt -s, gofumpt, goimports, gci and their chain, on copies of the corpora as they are and with formatting noise, plus the breaking suite: VX_FMT_CORPUS=<dir holding cobra, etcd, prometheus, hugo, kubernetes> VX_FMT_TOOLS=<dir with gofumpt v0.12.0, goimports (x/tools v0.53.0), gci v0.14.0> mise run fmt-parity"
-run = "go test -tags parity -count=1 -v -timeout 4h -run Differential ./fmt/internal/paritytest"
-
 [tasks.parity-scan]
-description = "Token-for-token comparison of parser/scan with go/scanner: VX_SCAN_CORPUS=<dir holding cobra, etcd, prometheus, hugo, kubernetes> mise run parity-scan"
-run = "go test -tags parity -count=1 -v -run Corpus ./parser/scan"
-
-[tasks.parity-parser]
-description = "vxc_parser through the go/ast converter against go/parser (trees and errors, with every body, lazy and on demand) and its version pass against go/types at go1.13, 1.18, 1.21, 1.22 and 1.27, on GOROOT/src, GOROOT/test and, with VX_PARSER_CORPUS=<dir holding cobra, etcd, prometheus, hugo, kubernetes>, the five corpora (VX_PARSER_MODCACHE=<dir> adds the module cache): counts per class, fails on any unexplained difference"
-run = "go test -tags parity -count=1 -v -timeout 300m -run Corpus ./parser/internal/differ"
-
-[tasks.parser-gen]
-description = "Regenerate the node store, accessors, visitors and go/ast converter from the parser's node schema"
-dir = "parser"
-run = "go run ./internal/schema/gen"
+description = "Token-for-token comparison of lint/golang/scan with go/scanner: VX_SCAN_CORPUS=<dir holding cobra, etcd, prometheus, hugo, kubernetes> mise run parity-scan"
+run = "go test -tags parity -count=1 -v -run Corpus ./lint/golang/scan"
 
 [tasks.parity-load]
 description = "kit/load against go list -e -deps -test -json, default build, GOOS=windows and custom tags, with and without its cache: VX_LOAD_CORPUS=<dir holding cobra, etcd, prometheus, hugo, kubernetes> mise run parity-load"
 run = "cd kit && go test -tags parity -count=1 -v -timeout 30m -run Corpus ./load"
-
-[tasks.replay]
-description = "vxtest selection replayed on etcd and prometheus: injected faults and recorded commits must miss no failure of the full go test run; VXTEST_REPLAY_ETCD=<etcd work tree> VXTEST_REPLAY_PROM=<prometheus work tree> [VXTEST_REPLAY_HISTORY=200] mise run replay"
-run = "cd test && go test -tags replay -count=1 -v -timeout 60m -run Replay ./app"
 
 [tasks.bench]
 run = "go test -run '^$' -bench . -benchmem -count 10 ./lint/service | tee bench.out"
@@ -117,12 +87,11 @@ description = "Release the modules: `mise run release -- prepare X.Y.Z` in the r
 run = "tools/release.sh"
 
 [tasks.check]
-description = "Everything: lint, tests, the bite check, the conformance matrix, the Rust probe, the README lint, the docs site, Semgrep"
+description = "Everything: lint, tests, the bite check, the Rust probe, the README lint, the docs site, Semgrep"
 run = [
   { task = "lint" },
   { task = "test" },
   { task = "bite" },
-  { task = "conform:fast" },
   { task = "vxparser" },
   { task = "rust" },
   "cd docs/assets/src && npm ci --silent && node readme-lint.mjs",
@@ -163,5 +132,4 @@ run = [
   "bun scripts/check-links.ts",
   "bun scripts/check-sidebar.ts",
   "bun scripts/check-header.ts",
-  "bun scripts/check-public.ts",
 ]

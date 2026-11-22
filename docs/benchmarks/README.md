@@ -30,7 +30,7 @@ What each tool section reads:
 |---|---|
 | Overview | `suite.role` and `suite.state` of `i18n.json`; the `ships` whose name starts with `vxbench` go to vxbench, the others to vxlint; the `roadmap` entry whose title is the tool id |
 | Completeness | `market.<tool>.completeness`; vxlint adds `matrix` and the `parity` table |
-| Speed | For vxfmt, the peer baseline of `fmtPeers` (warm median, 95% interval, minimum, cold median, ratio to gofmt, the goimports profile, findings, ranked ideas marked as estimates, caveats). For every tool, every `history.jsonl` row of the tool with a `baseline_tool` that is another tool and a `ratio`, paired with the baseline's row of the same session, corpus, mode and rules. A p-value is shown when the row has `p_value`; rows from the `cases-2026-11-22` session on have it. vxlint also gets the Results grid of `corpora` |
+| Speed | For vxfmt, the peer baseline of `fmtPeers` (warm median, 95% interval, minimum, cold median, ratio to gofmt, the goimports profile, findings, ranked ideas marked as estimates, caveats). For every tool, every `history.jsonl` row of the tool with a `baseline_tool` that is another tool and a `ratio`, paired with the baseline's row of the same session, corpus, mode and rules. A p-value is shown when the row has `p_value`; no row has it yet. vxlint also gets the Results grid of `corpora` |
 | Hardware | For vxfmt, CPU time, cores busy and peak memory of each `fmtPeers` row against gofmt. For every tool, the same pairs: CPU time, peak memory, cores busy (`cpu_s / median_s`) and the peer-over-tool ratios of `cpu_s` and `rss_mb`. Nothing is derived from the corpus size |
 | Evolution | The Evolution chart of `history.jsonl` (ratio, median time, CPU time or peak memory) for vxlint, the `log` entries whose `session` names a session of the tool, the `tactics` with status `Kept`, and the test counts |
 | Market | `market.<tool>`; vxlint also keeps `tsReference`, `landscape` and `patterns` |
@@ -111,7 +111,6 @@ Top level keys:
 | `decisions` | array of `{title, text}`; the text names the pattern, why and where in the code | Design decisions, in the Under the hood tab |
 | `roadmap` | array of `{title, status, text}` | Roadmap tab |
 | `method.notes` | array of strings | Method tab |
-| `cases` | array, see The cases block | The same-work Cases chart of the public site |
 
 Text fields accept backticks for inline code and `**bold**`. Nothing else is interpreted; everything is escaped. Write numbers that the page can compute as numbers, so each locale formats them; a number inside a sentence is written in the sentence of each locale.
 
@@ -127,24 +126,6 @@ A corpus is `{id, name, pin, size, rows}`. A row is:
 | `ours` | `true` highlights the row and colours its bars |
 | `status` | `killed` greys the row |
 
-## The cases block
-
-`data.json` holds `cases`, the same-work cases of [methodology.md](methodology.md), ordered so the case with the largest speedup comes first. Each case is:
-
-| Field | Content |
-|---|---|
-| `id`, `name`, `description` | `case-1`, a short name such as "Case 1 · init functions, forbidden calls, denied imports", and one sentence on what the job is |
-| `rules` | `{vxlint, peer}`: the vxlint rules and the peer checks that do the same job |
-| `corpora`, `scenarios` | The corpus ids and the scenarios measured, `warm` and `cold-ci` |
-| `peers` | `{tool, version, config}` for every peer that passed parity |
-| `dropped` | `{tool, reason}` for every tool considered and left out, with the reason |
-| `parity` | Per corpus, the finding counts compared and whether they were identical; case 2 also has `subset` and the counts each subset clause removed |
-| `rows` | One per peer, scenario and corpus: the peer's and vxlint's median, minimum, `ci95`, CPU time, peak memory and cores busy, the runs per side, `ratio` (peer over vxlint) with `ratio_ci95`, `p` (Mann-Whitney, wall time) and `p_holm` (Holm-adjusted within the peers of one case, scenario and corpus). Case 5 rows carry the `case` they come from |
-| `maxRatio` | The largest `ratio` of the rows, the sort key |
-| `pending` | On a row: `true` when it is not measured yet; its numbers are absent. Rows measured in an earlier session name it in `session`, and a cold row measured without a fresh clone says so in `coldDefinition` |
-
-The rows come from the `cases-2026-11-22` session of `history.jsonl`, except the case 1 golangci-lint rows of cobra, etcd and prometheus, which come from `golangci-equal-2026-11-22` until that session lands. `i18n.json` carries the pt-BR `name`, `description`, `subset`, peer `config` and `dropped` reasons at the same index under `messages.pt-BR.data.cases`.
-
 ## history.jsonl
 
 `docs/benchmarks/history.jsonl` is the versioned record of every published benchmark number: one JSON object per line, one line per measured tool on one corpus in one mode. It is append-only: never edit or reorder a line, add a new one. A wrong line is corrected by a later line that says so in its `note`.
@@ -159,17 +140,16 @@ The rows come from the `cases-2026-11-22` session of `history.jsonl`, except the
 | `tool`, `tool_version` | string | The measured tool, for example `vxlint` or `vlint`, and its version |
 | `corpus`, `corpus_commit` | string | A corpus id of `data.json` and its pinned commit; empty when not recorded |
 | `rules` | list of strings | The rules run; for `vlint`, the rules it was restricted to |
-| `mode` | `warm` or `cold` | Warm build cache, or an empty one; `vxbench compare -mode cold` marks the rows of a compare whose reset commands empty every cache |
+| `mode` | `warm` or `cold` | Warm build cache, or an empty one |
 | `runs` | integer or null | Measured runs behind the median |
 | `median_s`, `min_s` | seconds or null | Wall time |
-| `ci95` | `[lo, hi]` or null | 95 percent bootstrap interval of the median; `vxbench compare` records it for both rows, `vxbench run` leaves it null |
+| `ci95` | `[lo, hi]` or null | 95 percent interval of the median; no command computes it yet, so it is null |
 | `cpu_s`, `rss_mb` | number or null | Median user plus system CPU in seconds; median peak resident set in MiB |
 | `findings` | integer or null | Findings reported |
 | `baseline_tool` | string or null | The incumbent this row is compared with |
 | `ratio` | number or null | Speedup: the baseline's median over this row's median, so 19.4 means 19.4 times faster; null without a baseline |
 | `ratio_ci95` | `[lo, hi]` or null | 95 percent bootstrap interval of `ratio` |
-| `p_value` | number, absent when not recorded | Two-sided Mann-Whitney p of wall time between the row and its baseline; `vxbench compare` writes it on the `-b` row |
-| `source` | `vxbench compare`, `vxbench run`, `vxbench probe parser` or `backfill` | How the row got here; a `vxbench probe parser` row times one in-process parse pass, not a process |
+| `source` | `vxbench compare`, `vxbench run` or `backfill` | How the row got here |
 | `note` | string | Provenance: raw files, what the row compares, what was not recorded |
 
 In `vxbench compare`, `-a` is the baseline and `-b` the tool, so the `-b` row carries `ratio` and `ratio_ci95`. Null always means not measured or not recorded, never zero.

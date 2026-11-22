@@ -26,7 +26,6 @@ var metrics = []metric{
 	{"wall_s", "faster", func(s measure.Sample) float64 { return s.Wall.Seconds() }, "%.3f"},
 	{"cpu_s", "cheaper", func(s measure.Sample) float64 { return (s.User + s.Sys).Seconds() }, "%.3f"},
 	{"maxrss_kib", "lighter", func(s measure.Sample) float64 { return float64(s.MaxRSSKiB) }, "%.0f"},
-	{"tree_rss_kib", "lighter", func(s measure.Sample) float64 { return float64(s.TreeRSSKiB) }, "%.0f"},
 }
 
 func compareCmd(args []string, out, errOut io.Writer) error {
@@ -58,9 +57,6 @@ func compareCmd(args []string, out, errOut io.Writer) error {
 	if len(argvA) == 0 || len(argvB) == 0 || *runs < 1 || *resamples < 10000 {
 		return errors.New("compare needs -a and -b commands, -runs >= 1 and -resamples >= 10000")
 	}
-	if *mode != "warm" && *mode != "cold" {
-		return fmt.Errorf("-mode %q is neither warm nor cold", *mode)
-	}
 	s := measure.Suite{Name: "compare", Dir: *dir, CPUs: *cpus, Memory: *memory, Nice: 19}
 	ok, err := parseExits(*okExit)
 	if err != nil {
@@ -79,7 +75,7 @@ func compareCmd(args []string, out, errOut io.Writer) error {
 	}
 	var raw [2][]measure.Sample
 	var rows strings.Builder
-	rows.WriteString("run\ttool\twall_s\tuser_s\tsys_s\tcpu_s\tmaxrss_kib\ttree_rss_kib\texit\n")
+	rows.WriteString("run\ttool\twall_s\tuser_s\tsys_s\tcpu_s\tmaxrss_kib\texit\n")
 	for run := range *runs {
 		for i, c := range cmds {
 			if err := resetCache(s, c); err != nil {
@@ -89,7 +85,7 @@ func compareCmd(args []string, out, errOut io.Writer) error {
 			if err != nil {
 				return fmt.Errorf("run %d of %s: %w", run, c.Name, err)
 			}
-			fmt.Fprintf(&rows, "%d\t%s\t%.3f\t%.2f\t%.2f\t%.3f\t%d\t%d\t%d\n", run, c.Name, sm.Wall.Seconds(), sm.User.Seconds(), sm.Sys.Seconds(), (sm.User + sm.Sys).Seconds(), sm.MaxRSSKiB, sm.TreeRSSKiB, sm.Exit)
+			fmt.Fprintf(&rows, "%d\t%s\t%.3f\t%.2f\t%.2f\t%.3f\t%d\t%d\n", run, c.Name, sm.Wall.Seconds(), sm.User.Seconds(), sm.Sys.Seconds(), (sm.User + sm.Sys).Seconds(), sm.MaxRSSKiB, sm.Exit)
 			if !c.Accepts(sm.Exit) {
 				fmt.Fprintf(errOut, "run %d of %s: exit %d is not in the accepted set, run dropped\n", run, c.Name, sm.Exit)
 				continue

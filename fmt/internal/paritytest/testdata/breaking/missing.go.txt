@@ -1,7 +1,0 @@
-package breaking
-
-func Missing() {
-	_ = filepath.Join("a", "b")
-	_ = strings.TrimSpace(" x ")
-	_ = sub.X
-}
