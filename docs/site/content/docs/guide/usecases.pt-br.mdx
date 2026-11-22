@@ -6,58 +6,70 @@ source: "docs/benchmarks/results.md"
 
 {/* i18n-meta:6462d1c692ce */}
 
-{/* i18n-section:85248eace051 */}
+{/* i18n-section:112d42953099 */}
 
-O par de trabalho igual dos benchmarks (vxlint `no-init`, `forbid-call`, `deny-import` contra o golangci-lint 2.15.0 com apenas `gochecknoinits`, `forbidigo`, `depguard`) cronometrado onde uma empresa paga por lint, pelos scripts de `bench/usecases/` e pelo procedimento de [methodology.md](/docs/learn/benchmark-methodology#casos-de-uso-de-mercado). Apenas a etapa de lint: checkout, download de módulos, build e testes ficam fora de todo número. Sessão `usecases-2026-11-22`; a máquina era compartilhada com builds e fuzzers de outras sessões (carga média de 39 a 58 em 16 threads), o que atrasa os dois lados. Uma célula marcada como pendente está na fila do lock de medição e ainda não foi medida; o vxfmt e o vxtest ainda não são distribuídos, então o lado do vxc deles está vazio.
+O par de trabalho igual dos benchmarks (vxlint `no-init`, `forbid-call`, `deny-import` contra golangci-lint 2.15.0 só com `gochecknoinits`, `forbidigo`, `depguard`) cronometrado onde uma empresa paga pelo lint, pelos scripts de `bench/usecases/` e pelo procedimento de [methodology.md](/docs/learn/benchmark-methodology#market-use-cases). Só a etapa de lint: checkout, download de módulos, build e testes ficam fora de todos os números. Sessão `usecases-2026-11-22`; a máquina era compartilhada com builds e fuzzers de outras sessões (load average de 39 a 58 em 16 threads), o que deixa os dois lados mais lentos. Célula marcada como pendente ainda não foi medida; vxfmt e vxtest ainda não foram lançados, então o lado do vxc deles fica vazio.
 
-{/* i18n-section:f1b59a6d3fe5 */}
+{/* i18n-section:bd8e74b61c0b */}
 
 ### Medido
 
 | Caso de uso | Corpus, escopo | golangci-lint | vxlint | Razão |
 |---|---|---|---|---|
-| 1. Ciclo interno, edição de 1 arquivo (merge do PR `112c4b98a8b`, `pkg/features`), caches quentes, 1 achado em ambos | kubernetes `43cbb94ee` | 0,955 s (0,751), 1,75 s de CPU, 111 MB | 0,031 s (0,024), 0,02 s de CPU, 14 MB | 30,6x de parede, IC 95% [28,1; 32,8], p \< 0,001; 88,3x de CPU |
-| 1. Ciclo interno, edição de 10 arquivos (merge do PR `5ea8f9b0cf0`) | kubernetes | pendente | pendente | pendente |
-| 2. CI de PR, runner novo, 8 commits mesclados | prometheus | pendente | pendente | pendente |
-| 2. CI de PR, caches restaurados de `main`, 8 commits mesclados | prometheus | pendente | pendente | pendente |
-| 2. CI de PR, runner novo, 4 PRs mesclados | kubernetes | pendente | pendente | pendente |
-| 2. CI de PR, caches restaurados de `main`, 4 PRs mesclados | kubernetes | pendente | pendente | pendente |
-| 3. Execução completa do monorepo, cache de build quente | kubernetes | pendente | pendente | pendente |
-| 3. Execução completa do monorepo, a frio | kubernetes | pendente | pendente | pendente |
+| 1. Loop interno, edição de 1 arquivo (merge do PR `112c4b98a8b`, `pkg/features`), caches quentes, 1 achado nos dois | kubernetes `43cbb94ee` | 0,955 s (0,751), 1,75 s de CPU, 111 MB | 0,031 s (0,024), 0,02 s de CPU, 14 MB | 30,6x de tempo, IC 95% [28,1, 32,8], p \< 0,001; 88,3x de CPU |
+| 1. Loop interno, edição de 10 arquivos (merge do PR `5ea8f9b0cf0`, 3 diretórios), caches quentes, 56 achados nos dois | kubernetes `43cbb94ee` | 9,53 s, 25,4 s de CPU, 2.075 MB | 0,105 s, 0,14 s de CPU, 25 MB | 90,5x de tempo, IC 95% [75,0, 99,8], p \< 0,001; 181,8x de CPU |
+| 2. CI de PR, runner novo, 8 commits mergeados, 81 ou 82 achados nos dois em cada | prometheus | 223,6 s, 792 s de CPU, 3.105 MB | 0,114 s, 0,24 s de CPU, 49 MB | 1.935x de tempo, IC 95% [1.260, 2.234], teste do sinal p = 0,008; 3.332x de CPU |
+| 2. CI de PR, caches restaurados da `main`, os mesmos 8 commits | prometheus | 60,6 s, 225 s de CPU, 2.070 MB | 0,111 s, 0,23 s de CPU, 48 MB | 509x de tempo, IC 95% [363, 746], teste do sinal p = 0,008; 951x de CPU |
+| 2. CI de PR, runner novo, 4 PRs mergeados | kubernetes | ainda não comparável (ver abaixo) | | |
+| 2. CI de PR, caches restaurados da `main`, 4 PRs mergeados | kubernetes | ainda não comparável (ver abaixo) | | |
+| 3. Execução completa de monorepo, cache de build quente | kubernetes | ainda não comparável (ver abaixo) | | |
+| 3. Execução completa de monorepo, frio | kubernetes | ainda não comparável (ver abaixo) | | |
 
-Ciclo interno: 20 execuções intercaladas por lado após um par descartado, cada execução precedida por uma nova edição dos arquivos do PR, de modo que o cache de resultado do golangci-lint falha para o pacote editado como acontece em uma máquina de desenvolvedor; mediana (mínimo).
+Loop interno: 20 execuções intercaladas por lado depois de um par descartado, cada execução precedida de uma nova edição dos arquivos do PR, para o cache de resultados do golangci-lint errar no pacote editado como erra na máquina de um desenvolvedor; mediana (mínimo).
 
-As mesmas edições de 1 e de 10 arquivos por meio de `gofmt -l`, `goimports -l` (x/tools v0.53.0) e `go test` dos pacotes editados ficam registradas como o custo das ferramentas atuais para o vxfmt e o vxtest: pendente.
+CI de PR: uma execução por ferramenta por commit, as duas ferramentas alternando no mesmo checkout; mediana sobre os 8 commits de cada lado, e a razão é a mediana das razões por commit, com intervalo bootstrap com semente sobre os commits e um teste do sinal bilateral exato (8 de 8 commits mais rápidos dá p = 0,008). Todo commit teve achados idênticos nas duas ferramentas. Nas linhas restauradas o golangci-lint variou de 47 s a 225 s: o cache do head fixado não ajudou o commit `930ee31a6ea0`.
 
-{/* i18n-section:791bf723e8f0 */}
+Kubernetes, módulo inteiro: o golangci-lint reportou 838 achados e o vxlint 831. Os 7 a mais são achados do `forbidigo` em `context.TODO` em dois arquivos auxiliares, que não são de teste, em `test/integration` (`apiserver/apidefinitions/helper.go`, `apiserver/cel/authorizerselector/helper.go`). Até essa diferença ser explicada e corrigida, as linhas do módulo inteiro do kubernetes ficam sem razão. O replay do quarto PR do kubernetes também foi interrompido por um SIGTERM vindo de fora do script. Os escopos de 1 e de 10 arquivos do loop interno não incluem esses arquivos e batem exatamente.
+
+As mesmas edições pelos formatadores e runners de teste atuais, cada execução depois de uma edição nova, mediana; vxfmt e vxtest ainda não foram lançados, então não há lado do vxc nem razão:
+
+| Edição | `gofmt -l` (20 execuções) | `goimports -l`, x/tools v0.53.0 (20 execuções) | `go test` dos pacotes editados (3 execuções) |
+|---|---|---|---|
+| 1 arquivo | 0,025 s, 8 MB | 0,041 s, 12 MB | 1,01 s, 0,65 s de CPU, 92 MB |
+| 10 arquivos | 0,051 s, 10 MB | 0,091 s, 13 MB | 16,0 s, 29,1 s de CPU, 2.949 MB; saída 1 em todas as execuções, porque `test/e2e_node` precisa do próprio harness |
+
+{/* i18n-section:d631a19b66d6 */}
 
 ### Derivado das linhas medidas
 
 | Caso de uso | golangci-lint | vxlint |
 |---|---|---|
-| 4. Execução completa noturna, kubernetes, custo por execução e por ano | pendente (linha 3 a frio) | pendente |
-| 5. Fila de merge, PRs por hora que um runner valida, etapa de lint | pendente (linha 2) | pendente |
+| 4. Execução completa noturna, kubernetes, custo por execução e por ano | pendente (linha 3 fria, paridade) | pendente |
+| 5. Fila de merge, prometheus, PRs por hora que um runner valida, etapa de lint, caches restaurados | 59 | cerca de 32.600 |
+| 5. Fila de merge, prometheus, runner novo por PR | 16 | cerca de 31.700 |
 
-{/* i18n-section:c9e84503a7d8 */}
+{/* i18n-section:37748e392f9f */}
 
 ### Projeções
 
-Cada número aqui é uma projeção a partir de uma linha medida, com as fórmulas e os preços do [modelo de economia](/docs/learn/benchmark-methodology#o-modelo-de-economia) (GitHub `linux_4_core` 0,012 USD por minuto, Azure `Standard_D4s_v5` 0,048 USD por vCPU-hora, 3,76 W por vCPU ocupada, lidos em 2026-11-22).
+Todo número aqui é uma projeção a partir de uma linha medida, com as fórmulas e os preços do [modelo de economia](/docs/learn/benchmark-methodology#the-economics-model) (GitHub `linux_4_core` 0,012 USD por minuto, Azure `Standard_D4s_v5` 0,048 USD por vCPU-hora, 3,76 W por vCPU ocupada, lidos em 2026-11-22).
 
-| Por 1.000 PRs ao mês | golangci-lint | vxlint | Economia |
+| Por 1.000 PRs por mês, prometheus, caches restaurados da `main` (o caso conservador) | golangci-lint | vxlint | Economia |
 |---|---|---|---|
-| Minutos de runner | pendente (linha 2) | pendente | pendente |
-| Custo no GitHub, lint como uma etapa | pendente | pendente | pendente |
-| Custo no GitHub, lint como job próprio (arredondado para cima por job) | pendente | pendente | pendente |
-| Custo de CPU na nuvem | pendente | pendente | pendente |
-| Energia | pendente | pendente | pendente |
+| Minutos de runner | 1.010 | 1,8 | 1.008 |
+| Custo no GitHub, lint como step | 12,12 USD | 0,02 USD | 12,10 USD |
+| Custo no GitHub, lint como job próprio (arredondado por job) | 24,00 USD | 12,00 USD | 12,00 USD |
+| Custo de CPU na nuvem | 3,00 USD | 0,003 USD | 3,00 USD |
+| Energia | 0,235 kWh | 0,0002 kWh | 0,235 kWh |
 
-| Por 100 engenheiros ao mês (10 PRs e 20 edições com lint por dia cada, 21 dias úteis) | golangci-lint | vxlint | Economia |
+| Por 100 engenheiros por mês (10 PRs e 20 edições com lint por dia cada, 21 dias úteis) | golangci-lint | vxlint | Economia |
 |---|---|---|---|
-| Espera do desenvolvedor pelo lint do ciclo interno de 1 arquivo, 42.000 edições | 11,1 horas | 0,36 hora | 10,8 horas |
-| Minutos de runner de CI, 1.000 PRs | pendente (linha 2) | pendente | pendente |
+| Espera do desenvolvedor no lint de 1 arquivo do loop interno, 42.000 edições | 11,1 horas | 0,36 hora | 10,8 horas |
+| Minutos de runner de CI, 1.000 PRs (prometheus, caches restaurados) | 1.010 | 1,8 | 1.008 |
 
-A linha de espera do desenvolvedor é aritmética sobre as medianas medidas de 1 arquivo: 42.000 x 0,955 s = 11,1 horas contra 42.000 x 0,031 s = 0,36 hora. É tempo que um desenvolvedor espera pelo hook, não dinheiro; nenhum salário é presumido.
+Num runner novo sem cache, os mesmos 1.000 PRs custam 3.727 minutos de runner, 44,72 USD como step (48,00 USD como job próprio) e 10,56 USD de CPU na nuvem para o golangci-lint, contra 1,9 minuto, 0,02 USD (12,00 USD como job próprio, o piso de um minuto) e 0,003 USD para o vxlint. São centavos a dezenas de dólares por 1.000 PRs para três regras; o dinheiro cresce com o volume de PRs e com o conjunto de regras, que este par de trabalho igual não mede.
+
+A linha de espera do desenvolvedor é aritmética sobre as medianas medidas de 1 arquivo: 42.000 x 0,955 s = 11,1 horas contra 42.000 x 0,031 s = 0,36 hora. É tempo que o desenvolvedor espera pelo hook, não dinheiro; nenhum salário é assumido.
 
 {/* i18n-section:536409f85fc3 */}
 
