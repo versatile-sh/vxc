@@ -50,9 +50,15 @@ func Names() []string {
 	return names
 }
 
-// Schema is the rule ids and the options check that kit/config parses a .vxlint.yml against.
+// Schema is the rule ids, categories, presets, settings and the options check that kit/config parses a .vxlint.yml against.
 func Schema() config.Schema[Options] {
-	return config.Schema[Options]{Rules: Names(), Check: func(o Options) error { _, err := Build(o); return err }}
+	return config.Schema[Options]{
+		Rules:      Names(),
+		Categories: Categories,
+		Presets:    Presets,
+		Settings:   Settings,
+		Check:      func(o Options) error { _, err := Build(o); return err },
+	}
 }
 
 // Default returns every syntax rule with the default options, in the fixed order.

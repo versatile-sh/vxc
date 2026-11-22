@@ -37,6 +37,16 @@ run = [
   "go test -run '^$' -fuzz FuzzScanner -fuzztime 10s ./lint/golang/scan",
 ]
 
+[tasks.vxparser]
+description = "Vet and test the parser spike in tools/vxparser (its own module, outside go.work and the lint gate), then a short fuzz of the fork against go/parser; VX_PARSE_CORPUS=<dir> adds the corpus equality tests"
+dir = "tools/vxparser"
+env = { GOWORK = "off" }
+run = [
+  "go vet ./...",
+  "go test -count=1 ./...",
+  "go test -run '^$' -fuzz FuzzFork -fuzztime 10s ./fork",
+]
+
 [tasks.bite]
 description = "Alter the check of each rule and fail when its golden tests still pass"
 run = "go test -tags bite -count=1 ./lint/internal/bite"
@@ -48,6 +58,10 @@ run = "go test -tags parity -count=1 -v ./lint/internal/paritytest"
 [tasks.parity-scan]
 description = "Token-for-token comparison of lint/golang/scan with go/scanner: VX_SCAN_CORPUS=<dir holding cobra, etcd, prometheus, hugo, kubernetes> mise run parity-scan"
 run = "go test -tags parity -count=1 -v -run Corpus ./lint/golang/scan"
+
+[tasks.parity-load]
+description = "kit/load against go list -e -deps -test -json, default build, GOOS=windows and custom tags, with and without its cache: VX_LOAD_CORPUS=<dir holding cobra, etcd, prometheus, hugo, kubernetes> mise run parity-load"
+run = "cd kit && go test -tags parity -count=1 -v -timeout 30m -run Corpus ./load"
 
 [tasks.bench]
 run = "go test -run '^$' -bench . -benchmem -count 10 ./lint/service | tee bench.out"
@@ -68,12 +82,17 @@ semgrep scan --metrics=off --disable-version-check --error --severity WARNING --
   --baseline-commit "$(git merge-base HEAD origin/main)"
 """
 
+[tasks.release]
+description = "Release the modules: `mise run release -- prepare X.Y.Z` in the release PR, `mise run release -- publish X.Y.Z` on main after it merged (tags, GitHub release); see tools/release.sh"
+run = "tools/release.sh"
+
 [tasks.check]
 description = "Everything: lint, tests, the bite check, the Rust probe, the README lint, the docs site, Semgrep"
 run = [
   { task = "lint" },
   { task = "test" },
   { task = "bite" },
+  { task = "vxparser" },
   { task = "rust" },
   "cd docs/assets/src && npm ci --silent && node readme-lint.mjs",
   "node docs/benchmarks/src/build-report.mjs && git diff --exit-code docs/benchmarks/index.html",
@@ -111,4 +130,5 @@ run = [
   "bun run typecheck",
   "bun run build",
   "bun scripts/check-links.ts",
+  "bun scripts/check-sidebar.ts",
 ]

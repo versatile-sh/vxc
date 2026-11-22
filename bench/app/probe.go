@@ -37,6 +37,7 @@ func probeCmd(ctx context.Context, args []string, out io.Writer) error {
 	depFacts := fs.Bool("dep-facts", true, "analyze: run fact analyzers on dependencies")
 	which := fs.String("analyzers", "errcheck,printf", "analyzers of the analyze probe")
 	gcPercent := fs.Int("gcpercent", 400, "GC target percent for the lint probe, the value vxlint sets")
+	cacheDir := fs.String("cache", "", "load: directory of the kit/load cache of GOROOT and module cache packages; empty for none")
 	tokenizer := fs.String("engine", string(probe.ScanCustom), "tokenizer for the scan probe: custom or std")
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
@@ -106,6 +107,12 @@ func probeCmd(ctx context.Context, args []string, out io.Writer) error {
 			return err
 		}
 		fmt.Fprintf(out, "golist packages=%d roots=%d bytes=%d elapsed=%v test=%v loader_fields=%v\n", len(l.Packages), l.Roots, l.Bytes, l.Elapsed, *test, *loaderOnly)
+	case "load":
+		l, err := probe.KitLoad(ctx, time.Now, dir, *pattern, probe.KitLoadOptions{Test: *test, Workers: *workers, CacheDir: *cacheDir})
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "load packages=%d roots=%d errors=%d env=%v elapsed=%v test=%v workers=%d cache=%v\n", l.Packages, l.Roots, l.Errors, l.Env, l.Elapsed, *test, *workers, *cacheDir != "")
 	case "typed":
 		t, err := probe.TypeCheck(ctx, time.Now, dir, *pattern, typedOpts)
 		if err != nil {

@@ -1,4 +1,6 @@
-import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration, useParams } from 'react-router';
+import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation, useParams } from 'react-router';
+import { useLayoutEffect } from 'react';
+import { settleIris } from '@/lib/iris';
 import { RootProvider } from 'fumadocs-ui/provider/react-router';
 import { i18nProvider } from 'fumadocs-ui/i18n';
 import type { Route } from './+types/root';
@@ -13,8 +15,10 @@ import { hreflang, langOf } from '@/lib/i18n';
 import { translations } from '@/lib/layout.shared';
 
 export const links: Route.LinksFunction = () => [
-  { rel: 'icon', href: '/icon.svg', type: 'image/svg+xml' },
-  { rel: 'icon', href: '/favicon.png', type: 'image/png' },
+  { rel: 'icon', href: '/favicon.ico', sizes: '16x16 32x32 48x48' },
+  { rel: 'icon', href: '/icon-32.png', type: 'image/png', sizes: '32x32' },
+  { rel: 'apple-touch-icon', href: '/apple-touch-icon.png', sizes: '180x180' },
+  { rel: 'manifest', href: '/site.webmanifest' },
   ...[geistLatin, serifLatin, serifLatinItalic].map((href) => ({
     rel: 'preload',
     href,
@@ -51,6 +55,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
+  const location = useLocation();
+  useLayoutEffect(() => settleIris(), [location.key]);
   return <Outlet />;
 }
 

@@ -1,0 +1,1 @@
+testdata/invalid/override-option-type.yml:5: cannot unmarshal !!int `3` into []string

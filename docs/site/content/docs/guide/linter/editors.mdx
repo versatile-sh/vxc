@@ -16,6 +16,6 @@ An unknown key, an unknown rule id or a level other than `off`, `warn` or `error
 
 ## Findings in the editor
 
-There is no vxlint extension and no language server yet. A daemon that keeps packages in memory and rechecks the edited one is planned; its probe measures a recheck at 1.9 ms p50 and 25 ms p90 on prometheus. See [LSP config reference](/docs/guide/linter/lsp-config-reference) and the [roadmap](/docs/guide/roadmap).
+There is no vxlint extension and no language server yet. A daemon that keeps packages in memory and rechecks the edited one is planned; its probe measures a recheck at 1.9 ms p50 and 25 ms p90 on prometheus.
 
 Until then, run vxlint as a task or on save. Its text output, `file:line:col: message`, is the format most editors already parse as a problem list.

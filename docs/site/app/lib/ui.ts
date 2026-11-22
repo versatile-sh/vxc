@@ -5,20 +5,12 @@ type Tool = { id: string; name: string; what: string; status: Status; href: stri
 
 type Strings = {
   nav: { guide: string; tools: string; learn: string; contribute: string; benchmarks: string };
+  sidebar: { introduction: string; configure: string; features: string; reference: string; resources: string; contribute: string; overview: string; rules: string; results: string };
   status: Record<Status, string>;
   tools: Tool[];
   meta: { title: string; description: string };
   hero: { lines: [string, string]; lead: string; note: string; start: string; numbers: string; by: string; copy: string; copied: string };
-  race: {
-    lines: [string, string];
-    lead: string;
-    warm: string;
-    cold: string;
-    corpus: string;
-    vlint: string;
-    report: string;
-    method: string;
-  };
+  race: { lines: [string, string]; lead: string; report: string; method: string };
   grid: { lines: [string, string]; lead: string };
   how: { lines: [string, string]; steps: { title: string; text: string }[]; output: string };
   faq: { lines: [string, string]; items: { q: string; a: string }[] };
@@ -27,17 +19,9 @@ type Strings = {
   notFound: { title: string; back: string };
 };
 
-export const numbers = {
-  golangci: [
-    { corpus: 'cobra', files: '36 files', golangci: 0.434, vxlint: 0.031, ratio: '14.1x', cold: '362x', coldGolangci: '10.7 s' },
-    { corpus: 'etcd', files: '44 findings', golangci: 0.743, vxlint: 0.032, ratio: '23.3x', cold: '1,125x', coldGolangci: '31.4 s' },
-    { corpus: 'prometheus', files: '82 findings', golangci: 5.098, vxlint: 0.184, ratio: '27.8x', cold: '1,962x', coldGolangci: '270.0 s' },
-  ],
-  vlint: { warm: '15x', cold: '1,500x', vxlint: '0.152 s', vlintWarm: '2.33 s', vlintCold: '219.7 s', findings: '15,381' },
-};
-
 const en: Strings = {
   nav: { guide: 'Guide', tools: 'Tools', learn: 'Learn', contribute: 'Contribute', benchmarks: 'Benchmarks' },
+  sidebar: { introduction: 'Introduction', configure: 'Configure and integrate', features: 'Features', reference: 'Reference', resources: 'Resources', contribute: 'Contribute', overview: 'Overview', rules: 'Rules', results: 'All benchmark results' },
   status: {
     available: 'Available',
     developer: 'Developer tool',
@@ -48,14 +32,6 @@ const en: Strings = {
   },
   tools: [
     { id: 'vxlint', name: 'vxlint', what: 'Linter: syntax rules per file, in parallel', status: 'available', href: '/docs/guide/linter' },
-    { id: 'vxfmt', name: 'vxfmt', what: 'Formatter', status: 'planned', href: '/docs/guide/formatter' },
-    { id: 'vxtest', name: 'vxtest', what: 'Runs only the tests a change affects', status: 'research', href: '/docs/guide/test-runner' },
-    { id: 'vxbench', name: 'vxbench', what: 'Benchmarks and probes for the suite', status: 'developer', href: '/docs/guide/bench' },
-    { id: 'parser', name: 'Parser', what: 'Scanner and shallow parse', status: 'internal', href: '/docs/guide/parser' },
-    { id: 'type-checker', name: 'Type checker', what: 'Tier T: typed rules on resident packages', status: 'planned', href: '/docs/guide/type-checker' },
-    { id: 'resolver', name: 'Resolver', what: 'Module paths and build constraints', status: 'internal', href: '/docs/guide/resolver' },
-    { id: 'transformer', name: 'Transformer', what: 'Source-to-source rewrites', status: 'research', href: '/docs/guide/transformer' },
-    { id: 'minifier', name: 'Minifier', what: 'Smaller Go output', status: 'research', href: '/docs/guide/minifier' },
   ],
   meta: {
     title: 'vxc: high-performance Go tools',
@@ -67,18 +43,14 @@ const en: Strings = {
     lead: 'vxc is a suite of Go tools, each its own binary. vxlint ships today: it runs syntax rules on each file as soon as it is parsed, with no package loading and no type checking.',
     note: 'vxfmt and vxtest are planned. Requires Go 1.27 or later.',
     start: 'Get started',
-    numbers: 'See the numbers',
+    numbers: 'See the benchmarks',
     by: 'by versatile.sh',
     copy: 'Copy the command',
     copied: 'Copied',
   },
   race: {
-    lines: ['Same rules, same findings.', 'A fraction of the time.'],
-    lead: 'Three rules ported from golangci-lint, checked to report identical findings on every corpus, timed on four pinned cores. Bars are the median wall time with a warm build cache.',
-    warm: 'warm',
-    cold: 'empty build cache',
-    corpus: 'Corpus',
-    vlint: 'Against vlint, the linter Versatile runs today, on the doc-comment rule over prometheus: 15x faster warm and about 1,500x faster cold, 15,381 findings in both.',
+    lines: ['Same work, same findings.', 'A fraction of the time.'],
+    lead: 'Every row is a measured run on a public Go project at a pinned commit, four physical cores, median of the runs. A speedup is claimed only where both tools reported the same findings; the other rows are context.',
     report: 'Open the full report',
     method: 'How it is measured',
   },
@@ -105,7 +77,7 @@ const en: Strings = {
       },
       {
         q: 'Which rules does it run?',
-        a: 'doc-comment, adr-ref, clock-seam, env-root and layout from go-lint; no-init, forbid-call and deny-import, the syntax-only linters gochecknoinits, forbidigo and depguard; and nolint-unused, off by default.',
+        a: 'doc-comment, adr-ref, clock-seam, env-root and layout; no-init, forbid-call and deny-import, the syntax-only linters gochecknoinits, forbidigo and depguard; and nolint-unused, off by default.',
       },
       {
         q: 'Why is it so much faster?',
@@ -114,10 +86,6 @@ const en: Strings = {
       {
         q: 'How do I run it in CI?',
         a: 'Run vxlint -full-parse, so a syntax error inside a function body is reported, and pick -format github for annotations or -format sarif for code scanning. Exit 1 means error findings; exit 2 means a failure.',
-      },
-      {
-        q: 'Is there a formatter or a test runner?',
-        a: 'Not yet. vxfmt is planned and vxtest is in research; neither binary exists. Their pages say what each is meant to do.',
       },
     ],
   },
@@ -141,6 +109,7 @@ const en: Strings = {
 
 const ptBr: Strings = {
   nav: { guide: 'Guia', tools: 'Ferramentas', learn: 'Aprender', contribute: 'Contribuir', benchmarks: 'Benchmarks' },
+  sidebar: { introduction: 'Introdução', configure: 'Configurar e integrar', features: 'Funcionalidades', reference: 'Referência', resources: 'Recursos', contribute: 'Contribuir', overview: 'Visão geral', rules: 'Regras', results: 'Todos os resultados' },
   status: {
     available: 'Disponível',
     developer: 'Ferramenta de desenvolvimento',
@@ -151,14 +120,6 @@ const ptBr: Strings = {
   },
   tools: [
     { id: 'vxlint', name: 'vxlint', what: 'Linter: regras de sintaxe por arquivo, em paralelo', status: 'available', href: '/docs/guide/linter' },
-    { id: 'vxfmt', name: 'vxfmt', what: 'Formatador', status: 'planned', href: '/docs/guide/formatter' },
-    { id: 'vxtest', name: 'vxtest', what: 'Roda só os testes que uma mudança afeta', status: 'research', href: '/docs/guide/test-runner' },
-    { id: 'vxbench', name: 'vxbench', what: 'Benchmarks e sondas da suíte', status: 'developer', href: '/docs/guide/bench' },
-    { id: 'parser', name: 'Parser', what: 'Scanner e parse raso', status: 'internal', href: '/docs/guide/parser' },
-    { id: 'type-checker', name: 'Verificador de tipos', what: 'Camada T: regras tipadas sobre pacotes residentes', status: 'planned', href: '/docs/guide/type-checker' },
-    { id: 'resolver', name: 'Resolver', what: 'Caminhos de módulo e restrições de build', status: 'internal', href: '/docs/guide/resolver' },
-    { id: 'transformer', name: 'Transformer', what: 'Reescritas de código para código', status: 'research', href: '/docs/guide/transformer' },
-    { id: 'minifier', name: 'Minifier', what: 'Saída Go menor', status: 'research', href: '/docs/guide/minifier' },
   ],
   meta: {
     title: 'vxc: ferramentas Go de alto desempenho',
@@ -176,12 +137,8 @@ const ptBr: Strings = {
     copied: 'Copiado',
   },
   race: {
-    lines: ['Mesmas regras, mesmos achados.', 'Uma fração do tempo.'],
-    lead: 'Três regras portadas do golangci-lint, conferidas para dar achados idênticos em cada corpus, medidas em quatro núcleos fixos. As barras são a mediana do tempo de parede com o cache de build quente.',
-    warm: 'quente',
-    cold: 'cache de build vazio',
-    corpus: 'Corpus',
-    vlint: 'Contra o vlint, o linter que a Versatile usa hoje, na regra doc-comment sobre o prometheus: 15x mais rápido quente e cerca de 1.500x mais rápido frio, 15.381 achados nos dois.',
+    lines: ['Mesmo trabalho, mesmos achados.', 'Uma fração do tempo.'],
+    lead: 'Cada linha é uma execução medida num projeto Go público num commit fixo, quatro núcleos físicos, mediana das execuções. Um ganho só é declarado onde as duas ferramentas deram os mesmos achados; as outras linhas são contexto.',
     report: 'Abrir o relatório completo',
     method: 'Como é medido',
   },
@@ -208,7 +165,7 @@ const ptBr: Strings = {
       },
       {
         q: 'Quais regras ele roda?',
-        a: 'doc-comment, adr-ref, clock-seam, env-root e layout do go-lint; no-init, forbid-call e deny-import, os linters só de sintaxe gochecknoinits, forbidigo e depguard; e nolint-unused, desligada por padrão.',
+        a: 'doc-comment, adr-ref, clock-seam, env-root e layout; no-init, forbid-call e deny-import, os linters só de sintaxe gochecknoinits, forbidigo e depguard; e nolint-unused, desligada por padrão.',
       },
       {
         q: 'Por que é tão mais rápido?',
@@ -217,10 +174,6 @@ const ptBr: Strings = {
       {
         q: 'Como rodo no CI?',
         a: 'Rode vxlint -full-parse, para que um erro de sintaxe dentro de um corpo de função seja relatado, e escolha -format github para anotações ou -format sarif para code scanning. Saída 1 quer dizer achados de erro; saída 2, uma falha.',
-      },
-      {
-        q: 'Existe um formatador ou um executor de testes?',
-        a: 'Ainda não. O vxfmt está planejado e o vxtest em pesquisa; nenhum dos dois binários existe. As páginas deles dizem o que cada um deve fazer.',
       },
     ],
   },

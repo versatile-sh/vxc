@@ -10,29 +10,22 @@ source: "docs/benchmarks/methodology.md"
 
 Todo número em [results.md](/docs/guide/benchmarks) vem do procedimento abaixo. Um número medido de outra forma não entra nos resultados.
 
-{/* i18n-section:80d02adc9ebc */}
+{/* i18n-section:da17d1fec18d */}
 
 ## Princípios
 
-1. **Trabalho igual primeiro.** Um ganho só é afirmado entre execuções que reportam os mesmos achados. Quando os conjuntos de regras diferem, a linha é rotulada com a sua camada e nunca vira uma razão contra outra camada.
-2. **Um benchmark por vez.** Duas medições na mesma máquina contaminam uma à outra. Uma execução que se sobrepôs a outro trabalho pesado é descartada e repetida; os resultados informam isso.
-3. **Orçamento fixo de núcleos.** Cada ferramenta roda fixada em quatro núcleos físicos (`taskset -c 0-3` em uma máquina em que as CPUs 0 a 3 são núcleos distintos, verificado com `lscpu -e`) com `nice 19`, com `GOMAXPROCS=4`, `RAYON_NUM_THREADS=4` e oxlint `--threads 4`. Os irmãos SMT desses núcleos ficam ociosos.
-4. **Aquecimento e depois repetição.** Uma execução de aquecimento descartada, depois cinco execuções medidas. Os resultados reportam a mediana e o tempo de parede mínimo, a mediana do tempo de CPU e a mediana do pico de RSS.
-5. **Frio significa cache vazio, e só onde existe cache.** Uma execução fria apaga antes o cache da ferramenta (`GOCACHE` para ferramentas Go, `.eslintcache` para ESLint). Em uma suíte, essa é a lista `reset`: a execução de aquecimento desse comando é a execução fria e é reportada separadamente.
-6. **Entradas fixadas.** Cada corpus é um repositório público em um commit registrado; cada ferramenta tem uma versão registrada.
-
-{/* i18n-section:0c3586a2e936 */}
+{/* i18n-section:a014819422f2 */}
 
 ## O que é medido
 
-`vxbench run` executa cada comando de um arquivo de suíte por `measure.Run`, que lê a contabilidade do kernel sobre o filho em `wait4`:
+`vxbench run` executa cada comando de um arquivo de suite por `measure.Run`, que lê a contabilidade do kernel sobre o processo filho em `wait4`:
 
-| Coluna | Origem | Ressalva |
+| Coluna | Fonte | Ressalva |
 |---|---|---|
 | `wall_s` | relógio monotônico em torno do filho | inclui o início do processo |
-| `user_s`, `sys_s` | `rusage` do filho e dos descendentes que ele esperou | um daemon que a ferramenta deixa rodando não é contado |
-| `maxrss_kib` | `ru_maxrss` | o pico do **maior processo individual** da árvore, não a soma; uma ferramenta que cria um auxiliar (oxlint `--type-aware` executa `tsgolint`) é subestimada |
-| `exit` | código de saída | 1 geralmente significa achados; 2 significa erro de configuração ou fatal, leia a saída |
+| `user_s`, `sys_s` | `rusage` do filho e dos descendentes que ele esperou | um daemon que uma ferramenta deixa rodando não é contado |
+| `maxrss_kib` | `ru_maxrss` | o pico do **maior processo isolado** da árvore, não a soma; uma ferramenta que cria um processo auxiliar tem o valor subestimado |
+| `exit` | código de saída | 1 geralmente indica achados; 2 indica erro de configuração ou fatal, leia a saída |
 
 {/* i18n-section:991245327714 */}
 
@@ -77,7 +70,7 @@ Cada ferramenta roda em cada mutante: `vxlint` em processo, apenas com essa regr
 
 Os mutantes mantêm o arquivo parseável, mas não necessariamente correto em tipos: uma ferramenta tipada que não consegue carregar o pacote mutado pode deixá-lo passar, e um mutante `layout` pode criar um ciclo de import. Execute os dois comandos sob o lock e o orçamento de núcleos dos princípios acima.
 
-{/* i18n-section:a51bfb3c9a45 */}
+{/* i18n-section:41144f320d28 */}
 
 ## Reproduzir
 
@@ -91,15 +84,13 @@ export VX_TREESITTER=$PWD/tools/rust/treesitter-probe/target/release/treesitter-
 mkdir -p out && ./vxbench run -out out bench/suites/go/suite.json > go.tsv
 ```
 
-Para a suíte TypeScript, instale as ferramentas fixadas de `bench/suites/typescript/package.json` em um diretório próprio (`TS_TOOLS`), copie `bench/suites/typescript/eslint.parity.mjs` e `oxlint.parity.json` para a aplicação (`TS_APP`) e execute `./vxbench run bench/suites/typescript/suite.json`.
-
 Paridade em um módulo Go:
 
 ```sh
 VX_PARITY_DIR=/path/to/module mise run parity
 ```
 
-O teste falha, nunca é pulado, quando o diretório não existe ou quando `vlint` não reporta nada.
+O teste falha e nunca é pulado quando o diretório não existe ou quando `vlint` não reporta nada.
 
 {/* i18n-section:6192f4249331 */}
 

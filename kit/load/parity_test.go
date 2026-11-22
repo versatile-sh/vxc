@@ -49,8 +49,10 @@ func TestCorpusMatchesGoList(t *testing.T) {
 				dir := filepath.Join(corpus, name)
 				env := append(os.Environ(), append([]string{"GOPROXY=off"}, builds[b]...)...)
 				want := goList(t, dir, env)
-				got := ourLoad(t, dir, env)
-				diffs := compare(want, got)
+				cache := t.TempDir()
+				_ = ourLoad(t, dir, env, cache)
+				got := ourLoad(t, dir, env, cache)
+				diffs := append(compare(want, ourLoad(t, dir, env, "")), compare(want, got)...)
 				for i, d := range diffs {
 					if i == 20 {
 						t.Errorf("... %d more", len(diffs)-20)
@@ -87,7 +89,7 @@ func goList(t *testing.T, dir string, env []string) map[string]listed {
 	}
 }
 
-func ourLoad(t *testing.T, dir string, env []string) map[string]listed {
+func ourLoad(t *testing.T, dir string, env []string, cache string) map[string]listed {
 	t.Helper()
 	cmd := exec.Command("go", "env", "-json")
 	cmd.Dir, cmd.Env = dir, env
@@ -100,7 +102,7 @@ func ourLoad(t *testing.T, dir string, env []string) map[string]listed {
 		t.Fatal(err)
 	}
 	cfg := load.FromGoEnv(goEnv, dir)
-	cfg.Tests = true
+	cfg.Tests, cfg.CacheDir = true, cache
 	res, err := load.Load(cfg, "./...")
 	if err != nil {
 		t.Fatal(err)
@@ -174,4 +176,33 @@ func modString(m *struct{ Path, Version string }) string {
 		return ""
 	}
 	return m.Path + "@" + m.Version
+}
+
+func BenchmarkLoad(b *testing.B) {
+	corpus := os.Getenv("VX_LOAD_CORPUS")
+	if corpus == "" {
+		b.Skip("VX_LOAD_CORPUS is the directory holding the corpora")
+	}
+	for _, name := range strings.Split(os.Getenv("VX_LOAD_BENCH"), ",") {
+		dir := filepath.Join(corpus, name)
+		cmd := exec.Command("go", "env", "-json")
+		cmd.Dir = dir
+		raw, err := cmd.Output()
+		if err != nil {
+			b.Fatal(err)
+		}
+		goEnv := map[string]string{}
+		if err := json.Unmarshal(raw, &goEnv); err != nil {
+			b.Fatal(err)
+		}
+		cfg := load.FromGoEnv(goEnv, dir)
+		cfg.Tests, cfg.CacheDir = true, os.Getenv("VX_LOAD_CACHE")
+		b.Run(name, func(b *testing.B) {
+			for b.Loop() {
+				if _, err := load.Load(cfg, "./..."); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
+	}
 }

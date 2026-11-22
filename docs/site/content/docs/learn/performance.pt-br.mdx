@@ -157,27 +157,60 @@ Cada mudança no motor é medida como descreve a [Metodologia de benchmark](/doc
 - Depois: go/scanner.Scan com 18,9% da CPU na forma comprimida; a varredura das sequências em branco deixou de existir.
 - Método: pprof de um benchmark em Go sobre os arquivos de prometheus, sem trava, um conjunto de núcleos; os números publicados são as linhas do `vxbench compare` da entrada Mantido.
 
-{/* i18n-section:5dfffc5a5a18 */}
+{/* i18n-section:d1ee30041c5c */}
 
 ### Parse só do cabeçalho antes do parse raso
 
-**Candidato.** O parse raso desperdiçado, estimado em cerca de 40% de um parse completo desses arquivos, é pago só por eles; o parse do cabeçalho custaria em todos os arquivos. Vale tentar só se o perfil mostrar o parse duplo acima do custo do cabeçalho.
+**Superado.** O parse raso desperdiçado, estimado em cerca de 40% de um parse completo desses arquivos, é pago só por eles; o parse do cabeçalho custaria em todos. Só vale tentar se o perfil mostrar o parse duplo acima do custo do cabeçalho. Superado pelos corpos sob demanda do fork: um arquivo que precisa de um corpo parseia só esse corpo a partir dos tokens que já tem, então nem o parse duplo nem um parse de cabeçalho são necessários (não medido no vxlint).
 
 - Hipótese: fazer o parse só da cláusula de pacote e dos imports (parser.ImportsOnly) para decidir o roteamento, de modo que um arquivo que precisa dos corpos não seja analisado duas vezes.
 - Antes: todo arquivo que precisa de um corpo paga o parse raso e depois o parse completo: 12,8% dos arquivos de prometheus e 19,9% dos de kubernetes.
 - Depois: não construído.
 - Método: ainda não definido.
 
-{/* i18n-section:3dc97dc14bb4 */}
+{/* i18n-section:28a0cd178566 */}
 
-### Bifurcar o go/parser sobre os arrays de tokens do internal/scan
+### Fork do go/parser sobre os arrays de tokens do internal/scan
 
-**Candidato.** Exige uma cópia de cerca de 2.900 linhas do go/parser mantida em sincronia com a versão do Go; os testes de oráculo e de corpus tornam isso verificável, e a estimativa de mais 10 a 15% não foi medida.
+**Medido, não ligado.** Mais rápido que o caminho raso e exato, com os offsets reais do arquivo (sem reconstruir Offset) e um corpo parseado sob demanda em vez de um segundo parse completo. Custa uma cópia das 2.900 linhas do go/parser com cerca de 150 alteradas, acompanhando cada versão do Go (tools/vxparser, módulo próprio). Ligar no vxlint é o passo seguinte; erro léxico ou diretiva de linha continuam com o go/parser.
 
-- Hipótese: rodar o código de declarações do go/parser sobre o fluxo de tokens que o internal/scan já produziu, e pular cada corpo pela correspondência de chaves, para que nada varra os corpos duas vezes e o go/scanner desapareça.
-- Antes: o internal/scan custa cerca de 10% da CPU como passada extra no caminho raso, e o go/scanner ainda roda sobre o texto comprimido.
-- Depois: não construído.
-- Método: ainda não definido.
+- Hipótese: rodar o código de declarações do go/parser sobre o fluxo de tokens que o internal/scan já produziu e pular cada corpo com o casamento de chaves, de modo que nada varra os corpos duas vezes e o go/scanner suma.
+- Antes: caminho raso (scan, compactação, go/parser sobre o texto compactado): prometheus 98,8 ms por passada (mínimo 79,1), kubernetes 649 ms (469); 39,8 e 49,7 ns por token; 691 mil e 4,67 milhões de alocações; 36,6 e 220 MiB. go/parser só sobre o texto já compactado: 55,3 e 326 ms. go/parser sobre o arquivo inteiro: 216 e 1.146 ms, 87 ns por token, 3,59 e 19,2 milhões de alocações, 115 e 609 MiB, GC 3,8% e 2,0% da CPU.
+- Depois: fork com corpos pulados, scan e tabela de linhas incluídos: prometheus 80,3 ms (mínimo 68,4), kubernetes 452 ms (398); 32,4 e 34,6 ns por token; 654 mil e 4,46 milhões de alocações; 28,2 e 177 MiB; GC 1,9% e 1,0%. Pareado por rodada, leva 0,85x o tempo do caminho raso no prometheus (mais rápido em 10 de 10 rodadas) e 0,75x no kubernetes (9 de 10, de 0,46 a 1,00 entre rodadas); a execução mais rápida de cada um dá 0,86x e 0,85x, então cerca de 0,85x nos dois. Contra o go/parser: 0,37x e 0,40x. Com os corpos parseados, o fork leva 0,92x e 0,95x o tempo do go/parser: tirar só o go/scanner vale 5 a 8%. No perfil do fork, o scan é 32% da CPU, o mallocgc 11% e os workers do GC 2%.
+- Método: benchmarks Go `BenchmarkParse` (tools/vxparser/parsebench) e `BenchmarkSqueezedParse` (lint/golang/shallow): uma goroutine por passada sobre o conjunto de arquivos do vxlint em cada corpus (os arquivos que o go/parser aceita), GOMAXPROCS=4, núcleos 4-7 e 12-15, nice 19, sem lock; 10 rodadas intercaladas ABAB, mediana do benchstat e a razão entre as duas variantes na mesma rodada. A máquina estava compartilhada (load average até 35), então a dispersão é larga (± 40 a 90%) e as razões pareadas são os números a ler. Igualdade: reflect.DeepEqual do ast.File inteiro (todas as posições, logo todos os offsets) e da tabela de linhas contra o go/parser em todo arquivo .go de cobra (36), prometheus (786) e kubernetes (18.371): 19.193 idênticos, 0 recusados, 0 divergentes. Corpos parseados sob demanda a partir dos mesmos tokens dão a árvore completa, com grupos de comentário e doc comments compartilhados com f.Comments; a forma em linha e coluna é igual à do caminho raso. FuzzFork, 5 minutos, 2,27 milhões de entradas: as árvores batem sempre que o go/parser tem sucesso, e quando ele falha o primeiro erro bate ou está num corpo pulado.
+
+{/* i18n-section:e9ac633ab52e */}
+
+### cmd/compile/internal/syntax como parser
+
+**Rejeitado.** No máximo 14% mais rápido que o go/parser e 2 vezes mais lento que o fork, com mais memória, e toda regra e o go/types precisariam de uma conversão para go/ast.
+
+- Hipótese: o parser do próprio compilador, com scanner próprio e nós mais enxutos, supera o go/parser.
+- Antes: go/parser sobre o arquivo inteiro: prometheus 216 ms, kubernetes 1.146 ms, 3,59 e 19,2 milhões de alocações, 115 e 609 MiB.
+- Depois: syntax (copiado sem mudanças em tools/vxparser/syntax): 194 e 950 ms, pareado 0,98x e 0,86x o tempo do go/parser; 3,06 e 16,8 milhões de alocações; 171 e 929 MiB, 1,5x os bytes do go/parser; GC 5,4% e 1,5%. A árvore não guarda comentários e não é go/ast.
+- Método: benchmarks Go `BenchmarkParse` (tools/vxparser/parsebench) e `BenchmarkSqueezedParse` (lint/golang/shallow): uma goroutine por passada sobre o conjunto de arquivos do vxlint em cada corpus (os arquivos que o go/parser aceita), GOMAXPROCS=4, núcleos 4-7 e 12-15, nice 19, sem lock; 10 rodadas intercaladas ABAB, mediana do benchstat e a razão entre as duas variantes na mesma rodada. A máquina estava compartilhada (load average até 35), então a dispersão é larga (± 40 a 90%) e as razões pareadas são os números a ler.
+
+{/* i18n-section:a21b4306ec61 */}
+
+### Esboço indexado numa arena, go/ast sob demanda
+
+**Medido, não seguido.** O esboço só compensa quando uma regra o lê diretamente. Enquanto as regras querem go/ast, uma arena economiza no máximo os 13% da CPU do fork que alocação e GC ocupam, e o esboço sozinho já custa cerca de um scan. Rever quando as regras puderem rodar sobre intervalos de tokens.
+
+- Hipótese: um nó por declaração e por spec em slices que o worker reaproveita, intervalos de tokens para tipos e expressões, nenhum objeto no heap por nó; construir go/ast só para o que uma regra lê.
+- Antes: fork, go/ast para toda declaração, corpos pulados: prometheus 80,3 ms, kubernetes 452 ms; 654 mil e 4,46 milhões de alocações.
+- Depois: esboço, scan incluído: 40,9 e 196 ms (0,18x o tempo do go/parser, quase só o scan), 85 e 106 alocações por passada (só crescimento de buffer), 3,3 e 18 MiB. Converter depois toda declaração para go/ast, parseando-a de novo com o fork: 1,07x e 1,05x o tempo do fork; nenhuma conversão estrutural da arena para go/ast foi construída. Alocação e GC são 13% da CPU do fork, o teto do que uma arena economiza enquanto as regras querem go/ast.
+- Método: benchmarks Go `BenchmarkParse` (tools/vxparser/parsebench) e `BenchmarkSqueezedParse` (lint/golang/shallow): uma goroutine por passada sobre o conjunto de arquivos do vxlint em cada corpus (os arquivos que o go/parser aceita), GOMAXPROCS=4, núcleos 4-7 e 12-15, nice 19, sem lock; 10 rodadas intercaladas ABAB, mediana do benchstat e a razão entre as duas variantes na mesma rodada. A máquina estava compartilhada (load average até 35), então a dispersão é larga (± 40 a 90%) e as razões pareadas são os números a ler. TestOutlineOfTheCorpora: toda declaração do esboço vira um nó go/ast DeepEqual ao do fork nos 19.193 arquivos.
+
+{/* i18n-section:9d52d76740e7 */}
+
+### Coletor desligado com limite de memória
+
+**Rejeitado.** Sem coleta, toda alocação cai em páginas novas, então o RSS cresce com a entrada (2,6x no kubernetes), o que condiz com faltas de página custando mais do que o coletor custava. Os limites de 1 e 4 GiB nunca atuaram (pico de 580 MiB), então as variantes desligadas são um único experimento. GOGC=400, já o padrão, é o mais rápido; o coletor é 1,4 a 2,3% da CPU do vxlint nele, e os 12% são do probe parse com GOGC=100. Nenhuma mudança no vxlint.
+
+- Hipótese: GOGC=off com GOMEMLIMIT, ou debug.SetGCPercent(-1) com uma guarda SetMemoryLimit no início, tira a CPU do coletor do vxlint.
+- Antes: vxlint como publicado (SetGCPercent(400)): prometheus 92,4 ms de parede, 310 ms de CPU, 59 MiB de RSS de pico, 5 ciclos, GC 2,3% da CPU; kubernetes 452 ms, 1,51 s, 219 MiB, 9 ciclos, 1,4%. GOGC=100: 108 e 458 ms, 40 e 132 MiB, GC 9,8% e 5,3%.
+- Depois: desligado com limite de 1 GiB, pelo ambiente ou no código: 0 ciclos; prometheus 98,5 a 100,8 ms, 122 MiB; kubernetes 510 a 516 ms, 12,6% mais lento que GOGC=100 (p = 0,001) e mais lento que 400, 580 MiB de RSS de pico (2,6x). Limite de 4 GiB dá o mesmo. probe parse: GOGC=400 leva 79 e 371 ms, desligado 91 a 96 e 454 a 465 ms, com 145 e 732 MiB contra 53 e 158 MiB.
+- Método: binários compilados com overlay do main.go, `vxlint -count -workers 4 .` e `vxbench probe parse -workers 4`, 12 rodadas intercaladas ABAB por corpus, núcleos 4-7 e 12-15, nice 19, GOMAXPROCS=4, lock de medição, MemoryMax 8G; parede, CPU e RSS de pico do wait4, ciclos e CPU do GC do GODEBUG=gctrace=1; benchstat.
 
 {/* i18n-section:bb31e544008e */}
 
@@ -233,6 +266,39 @@ Cada mudança no motor é medida como descreve a [Metodologia de benchmark](/doc
 - Antes: não medido.
 - Depois: não medido.
 - Método: ainda não definido.
+
+{/* i18n-section:c5f3211d140e */}
+
+### Cache de diretórios de pacote imutáveis
+
+**Mantido.** Ganho claro de tempo onde a maioria dos pacotes vem do cache de módulos, nenhum visível em hugo e kubernetes (o kubernetes usa vendor, e vendor/ nunca entra no cache). Dentro do processo o cache corta de 65% a 90% dos bytes alocados, exceto no kubernetes (9%); os tempos dentro do processo tiveram ruído demais para uma afirmação.
+
+- Hipótese: diretórios sob GOROOT/src e GOMODCACHE nunca mudam para um dado caminho e versão, então suas listas de arquivos e imports podem ser guardadas por diretório e configuração de build, como faz o índice de módulos do go list.
+- Antes: kit/load sem cache, medianas do vxbench compare na mesma sessão: cobra 0,137 s, etcd 0,150 s, prometheus 0,454 s, hugo 0,163 s, kubernetes 0,407 s.
+- Depois: com o cache quente: cobra 0,054 s, etcd 0,064 s, prometheus 0,267 s, hugo 0,185 s, kubernetes 0,463 s. A frio (cache esvaziado antes de cada execução) paga as escritas: prometheus 0,539 s.
+- Método: vxbench compare, 20 execuções, quatro núcleos, trava de medição; medianas de duas comparações diferentes da mesma sessão, não um A/B direto.
+
+{/* i18n-section:df0229da2c8e */}
+
+### Variantes de teste em paralelo, recompilação só com teste externo
+
+**Mantido.** Mesma saída (teste de paridade com e sem a mudança); a passagem em série era a fase isolada mais longa.
+
+- Hipótese: montar p [p.test], p_test e as dependências recompiladas é independente por raiz, e só um teste externo (ou um ciclo de import de teste) pode fazer uma dependência importar o pacote sob teste.
+- Antes: kubernetes, BenchmarkLoad: 751 ms/op; variantes de teste com 23% da CPU, em série.
+- Depois: 488 ms/op, junto com a mudança de HasSubdir abaixo.
+- Método: benchmark Go, 5 iterações, núcleos 4-7, fora da trava e com a máquina carregada: indicação, não afirmação.
+
+{/* i18n-section:932a6f9a5993 */}
+
+### HasSubdir por prefixo no go/build
+
+**Mantido.** Paridade inalterada em todos os corpora.
+
+- Hipótese: go/build.ImportDir pergunta se cada diretório está sob o GOROOT e, quando o teste de prefixo falha, resolve symlinks dos dois caminhos; um teste de prefixo simples basta porque o loader passa caminhos resolvidos.
+- Antes: filepath.EvalSymlinks com 9% da CPU no kubernetes.
+- Depois: sumiu do perfil; o tempo combinado está na tática anterior.
+- Método: perfil de CPU do BenchmarkLoad no kubernetes.
 
 {/* i18n-section:3dc77ef34937 */}
 
@@ -297,3 +363,9 @@ Padrão: validar na fronteira e informar onde. O arquivo é decodificado rejeita
 ### Regras declaram o que leem nos corpos
 
 Padrão: o consumidor declara a sua necessidade, e o motor roteia com base nela. Uma regra que implementa `port.BodyRule` retorna os nomes qualificados ou literais de string que lê nos corpos de função; o motor junta essas listas, lê os pares de tokens uma vez e faz o parse de um corpo só onde algum casa, e uma regra que não declara nada recebe a árvore completa. Onde: `port/rule.go`, `core/*`, `internal/shallow/`, `service/lint.go`.
+
+{/* i18n-section:3c768afbd5dc */}
+
+### Portar as regras do comando go, verificar contra o go list
+
+Padrão: reimplementar um contrato a partir do código-fonte e prová-lo por teste diferencial. O kit/load segue o código de load, modload e test do cmd/go (imports implícitos de cgo e de main, a poda do readModGraph, recompileForTest) e reutiliza go/build para os arquivos; o teste de paridade compara cada campo listado com o go list em cinco corpora e três configurações de build. As configurações chegam em load.Config, montado a partir de go env -json, então o kit não lê o ambiente. Onde: `kit/load/`, `kit/load/parity_test.go`.

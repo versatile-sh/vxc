@@ -22,12 +22,13 @@ mise run site:check    # the gate, part of mise run check
 | `scripts/assets.ts` | Copies the mascot stages and the benchmark report into `public/` before a build |
 | `scripts/postbuild.ts` | Writes each page as Markdown (`<page>.md`), `llms.txt`, `llms-full.txt`, `sitemap.xml` and `robots.txt` |
 | `scripts/check-links.ts` | Fails on any internal link of the built site that leads nowhere |
+| `scripts/check-sidebar.ts` | Fails when a label or a link appears twice in a built sidebar, or a sidebar link leads nowhere |
 | `scripts/i18n.ts` | `status`, `check`, `extract`, `apply` for the pt-BR pages |
-| `scripts/og.ts` | Renders the social cards `public/og/{en,pt-br}.png` (needs `rsvg-convert`; run by hand, commit the result) |
+| `scripts/og.ts` | Renders the social cards `public/og/{en,pt-br}.png` and the logo mascot `public/vx-platypus.png` from mascot stage 1 (needs `rsvg-convert` and ImageMagick; run by hand, commit the result). The favicon set (`favicon.ico`, `icon-32/192/512.png`, `apple-touch-icon.png`) is copied from versatile-media `mascot/vx-platypus/favicon/` |
 
 ## Generated pages
 
-The rule pages come from `lint/rules` (package and `Rule` doc comments, the options table of `docs/configuration.md`, a test fixture with its `// want` lines), the CLI reference from `vxlint -h`, the config reference from `docs/vxlint.schema.json`, the roadmap and the performance page from `docs/benchmarks/src/data.json`, and the configuration, nolint, output, exit-code, architecture, contributing, security, benchmark and release pages from the Markdown files of the same subject. Edit the source and run `bun run generate`; `site:check` fails while a generated page differs from its source. The numbers on the landing page live in `app/lib/ui.ts`, and a test fails when one of them is not in `docs/benchmarks/results.md`.
+The rule pages come from `lint/rules` (package and `Rule` doc comments, the options table of `docs/configuration.md`, a test fixture with its `// want` lines), the CLI reference from `vxlint -h`, the config reference from `docs/vxlint.schema.json`, the roadmap and the performance page from `docs/benchmarks/src/data.json`, and the configuration, nolint, output, exit-code, architecture, contributing, security, benchmark and release pages from the Markdown files of the same subject. Edit the source and run `bun run generate`; `site:check` fails while a generated page differs from its source. The benchmark grid of the landing page is built at build time from `docs/benchmarks/history.jsonl` (the same-work pairs) and `docs/benchmarks/src/data.json` (the other rows, the corpora and the formatter peers) by `app/lib/bench.ts`; a test checks its speedups against `docs/benchmarks/results.md`. A tool or scenario with no measurement shows "not measured".
 
 ## Languages
 
@@ -44,3 +45,9 @@ English is the default language and has no URL prefix; pt-BR lives under `/pt-br
 - The landing page is a real page at `/`, not a redirect to the docs.
 - Machine-readable output is kept and extended: `llms.txt`, `llms-full.txt` and every page as Markdown, plus `sitemap.xml`, `robots.txt`, canonical and hreflang links, Open Graph cards and JSON-LD.
 - No Mermaid, artifact, catalog or diagram components: no page uses them yet.
+
+## Navigation and visibility
+
+The header holds Guide, Tools (a menu of shipped tools), Benchmarks and Contribute. The sidebar is one tree for all docs, built by `app/lib/sections.ts`: Introduction, a collapsible group per shipped tool (vxlint: Overview, Configure and integrate, Features, Reference, Benchmarks), then Resources and Contribute; each page appears once, and `test/sidebar.test.ts` fails otherwise. A new page must be placed there to show up in the sidebar.
+
+A page with `status: planned`, `research`, `internal` or `coming-soon`, or `draft: true`, stays in the repository but is left out of the build: no route, no search entry, no sitemap or `llms.txt` line (`src/visibility.ts`). When the tool ships, change its status and add its folder back to `content/docs/guide/meta.json`.

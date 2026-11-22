@@ -3,23 +3,37 @@ package load
 import (
 	"slices"
 	"strings"
+	"sync"
 )
 
 var testMainDeps = []string{"os", "reflect", "testing", "testing/internal/testdeps", "runtime"}
 
 func (l *loader) tests(roots []*Package) []*Package {
-	all := slices.Clone(roots)
-	for _, p := range roots {
+	sets := make([][3]*Package, len(roots))
+	var wg sync.WaitGroup
+	for i, p := range roots {
 		if len(p.TestGoFiles)+len(p.XTestGoFiles) == 0 {
 			continue
 		}
-		pmain, ptest, pxtest := l.testPackages(p)
-		all = append(all, pmain)
-		if ptest != p {
-			all = append(all, ptest)
+		wg.Go(func() {
+			l.sem <- struct{}{}
+			defer func() { <-l.sem }()
+			pmain, ptest, pxtest := l.testPackages(p)
+			sets[i] = [3]*Package{pmain, ptest, pxtest}
+		})
+	}
+	wg.Wait()
+	all := slices.Clone(roots)
+	for i, set := range sets {
+		if set[0] == nil {
+			continue
 		}
-		if pxtest != nil {
-			all = append(all, pxtest)
+		all = append(all, set[0])
+		if set[1] != roots[i] {
+			all = append(all, set[1])
+		}
+		if set[2] != nil {
+			all = append(all, set[2])
 		}
 	}
 	rename(order(all))
@@ -67,8 +81,11 @@ func (l *loader) testPackages(p *Package) (pmain, ptest, pxtest *Package) {
 	}
 	slices.Sort(pmain.Imports)
 	pmain.Imports = slices.Compact(pmain.Imports)
-	recompile(pmain, p, ptest, pxtest)
-	if cyclesBack(ptest) {
+	cycle := cyclesBack(ptest)
+	if pxtest != nil || cycle {
+		recompile(pmain, p, ptest, pxtest)
+	}
+	if cycle {
 		ptest.setErr(errorf("import cycle not allowed in test"))
 	}
 	return pmain, ptest, pxtest

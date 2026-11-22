@@ -62,6 +62,7 @@ port.SortFindings         file, line, column, rule, message
 | `parse` | Walk, load and parse with no rule, the parser's own cost, with the garbage collector's CPU share |
 | `scan` | Tokenize every `.go` file (vendor and testdata included) with `lint/golang/scan` or `go/scanner`: MB/s, tokens/s, ns/token, allocations and GC share |
 | `daemon` | One full load, then re-parse and re-type-check of single packages against the resident dependencies, with one typed rule; latency p50, p90 and max |
+| `load` | `kit/load` on the pattern, after one `go env -json`: packages, roots, errors, the time of `go env` and of the load; `-cache dir` keeps the GOROOT and module cache packages between runs |
 
 `tools/rust/treesitter-probe` is a separate Cargo crate that walks the same file set and parses it with tree-sitter-go, for a parser comparison against `vxbench probe parse`.
 
@@ -76,6 +77,7 @@ One Go workspace (`go.work`) with three modules; dependencies point inward and `
 | | `kit/config/` | Configuration file parsing, strict validation with lines, rule levels per file | `nolint`, `go.yaml.in/yaml/v3` |
 | | `kit/nolint/` | Pure: `//nolint` directive placement, suppression and unused detection | `port`, standard library |
 | | `kit/output/` | Pure: text, JSON, SARIF 2.1.0 and GitHub annotation output | `port`, standard library |
+| | `kit/load/` | Package loader: what `go list -e -deps [-test]` lists, without the go command (see below) | `golang.org/x/mod`, standard library |
 | `lint` | `lint/golang/` | Go front end: file walk, build-constraint load, module paths | standard library |
 | | `lint/golang/scan/` | A Go scanner that writes a flat token stream into reused buffers; proven against `go/scanner` by the `parity` tag and a fuzz test | standard library |
 | | `lint/golang/shallow/` | Per-file choice between the shallow parse and `go/parser`, from the token stream of `scan` | `scan`, `kit/port` |
@@ -88,7 +90,7 @@ One Go workspace (`go.work`) with three modules; dependencies point inward and `
 | | `lint/internal/breaking/` | Table-driven scenarios that run the built `vxlint` on broken inputs and environments and assert exit code, stderr and findings | `lint/app` |
 | | `lint/internal/bite/` | Bite check, behind the `bite` tag: alters each rule and fails when its golden tests still pass | none |
 | | `lint/internal/paritytest/` | Differential test against `vlint`, behind the `parity` build tag | everything |
-| `bench` | `bench/probe/` | Adapter: `packages.Load` phases and the daemon recheck | `kit/port`, `golang.org/x/tools/go/packages` |
+| `bench` | `bench/probe/` | Adapter: `packages.Load` phases, the daemon recheck and the `kit/load` run | `kit/port`, `kit/load`, `golang.org/x/tools/go/packages` |
 | | `bench/measure/` | Adapter: child wall, CPU and peak RSS from `wait4`; suite files; history rows | `kit/port` |
 | | `github.com/versatile-sh/bench-engine/core/stats` | Statistics for `vxbench compare` and `vxbench mutate`: bootstrap ratio interval, Mann-Whitney, Wilson, McNemar (imported, not part of this repository) | standard library only |
 | | `bench/mutate/` | Pure mutators, one strategy per rule: where a known violation can be injected and which line a tool must report | standard library only |
@@ -96,5 +98,28 @@ One Go workspace (`go.work`) with three modules; dependencies point inward and `
 | | `bench/app/` | Composition root: the benchmark runner, compare, mutate and probes | everything |
 | | `bench/cmd/vxbench/` | Thin main | `bench/app` |
 | | `tools/rust/treesitter-probe/` | Cargo crate for the parser comparison | tree-sitter, rayon |
+
+## Package loading
+
+`kit/load` lists the packages that patterns match and everything they import, with the fields of `go list -e -deps -test -json` that a typed tier reads: import path, name, directory, `GoFiles`, `CgoFiles`, `TestGoFiles`, `XTestGoFiles`, `EmbedFiles`, resolved `Imports`, module, `ForTest`, `DepOnly`, `Standard` and the error. It runs no go command; the caller passes the settings in `load.Config`, built from `go env -json` by `load.FromGoEnv`, so the package reads no environment.
+
+```
+load.Load(cfg, "./...")
+  modules     go.work or go.mod (golang.org/x/mod/modfile), replace and exclude, vendor/modules.txt;
+              versions: the root requirements of a pruned module, else the pruned module graph read from
+              GOMODCACHE/cache/download/*/@v/*.mod, as cmd/go's readModGraph does
+  match       directory patterns walk the tree: skip testdata, "." and "_" names, nested modules, below vendor
+  per package GOROOT (with GOROOT/src/vendor for standard importers), the main modules, then vendor/ or the module
+              cache; go/build.ImportDir under explicit GOOS, GOARCH, tags, cgo and go1.N release tags; embed
+              patterns resolved like cmd/go; packages load in parallel as their importers find them
+  checks      internal/ visibility, import cycles, case-insensitive import path and file name collisions
+  tests       "p [p.test]", "p_test [p.test]", "p.test" and the dependencies recompiled for the test, as cmd/go
+```
+
+- **Implicit dependencies.** `Imported` holds what the build links: the resolved imports plus `unsafe`, `runtime/cgo` and `syscall` for a cgo package and `runtime` for a main package, as in `cmd/go`; `Imports` keeps the source list with `"C"`. A cgo package is flagged in `Package.Cgo` and needs no `go list` fallback for listing.
+- **Errors are data.** An unreadable `go.mod` or `go.work`, or no module at all, fails the load. A missing module (`module x@v is not in the module cache`), a replacement directory that does not exist, an import no module provides, an ambiguous import, a cycle, an internal import and a collision become the package's `Err`, as with `go list -e`. Nothing is fetched.
+- **Cache.** With `Config.CacheDir`, the result of reading a directory under `GOROOT/src` or `GOMODCACHE` (immutable trees) is stored under a key of the directory and the build settings and read back on the next load. Main module and `vendor/` directories are always read.
+- **Parity.** `mise run parity-load` compares the result with `go list -e -deps -test -json ./...` on cobra, etcd, prometheus, hugo and kubernetes, for the default build, `GOOS=windows` and `-tags=withdeploy,providerless,integration`, with and without the cache: the same package set and, per package, the same name, directory, file lists, imports, module, `ForTest`, `DepOnly`, `Standard` and error presence. The `GoFiles` of a `p.test` package are not compared: `go list` names a generated file in its build cache.
+- **Not supported.** The patterns `all`, `std`, `cmd` and `...` wildcards other than a trailing `/...`; `-buildmode`, `-race`, `-cover`, `-linkshared` and `-ldflags=-linkmode=external`, which add implicit dependencies; `exclude` redirection to the next version (an excluded requirement is dropped); the `ignore` directive of `go.mod`; GOPATH mode; overlays.
 
 Nothing outside `app/`, `cmd/` and tests reads the wall clock: probes and the benchmark runner take a `port.Clock`, and `app/` passes `time.Now`. The generated lint configuration lives in `.config/lint/`.

@@ -178,3 +178,23 @@ func TestFromGoEnvReadsTheFlags(t *testing.T) {
 		t.Errorf("config = %+v", c)
 	}
 }
+
+func TestLoadCacheGivesTheSameResult(t *testing.T) {
+	cfg := config(t, tree{"go.mod": modMain, "a.go": "package m\n\nimport _ \"example.com/dep\"\n"}, depCache)
+	cfg.CacheDir = t.TempDir()
+	var runs [2]*load.Package
+	for i := range runs {
+		res, err := load.Load(cfg, ".")
+		if err != nil {
+			t.Fatal(err)
+		}
+		runs[i] = byPath(res)["example.com/dep"]
+	}
+	entries, err := os.ReadDir(cfg.CacheDir)
+	if err != nil || len(entries) == 0 {
+		t.Fatalf("cache is empty: %v", err)
+	}
+	if !slices.Equal(runs[0].GoFiles, runs[1].GoFiles) || !slices.Equal(runs[0].EmbedFiles, runs[1].EmbedFiles) || !slices.Equal(runs[0].Imports, runs[1].Imports) || runs[1].Name != "dep" {
+		t.Errorf("cold %+v, warm %+v", runs[0], runs[1])
+	}
+}

@@ -15,7 +15,7 @@ import (
 )
 
 // Config is everything a load reads from outside the files: the directory patterns are relative to and the
-// settings the go command would take from its environment. FromGoEnv builds one from go env -json.
+// settings the go command would take from its environment; CacheDir, when set, keeps what GOROOT and module cache dirs hold.
 type Config struct {
 	Dir        string
 	GOROOT     string
@@ -29,6 +29,7 @@ type Config struct {
 	Mod        string
 	Tests      bool
 	Workers    int
+	CacheDir   string
 }
 
 // Module is the module that provides a package: a main module, a module cache entry or a vendored module.
@@ -107,6 +108,11 @@ func Load(cfg Config, patterns ...string) (*Result, error) {
 	if cfg.GOROOT == "" || cfg.GOOS == "" || cfg.GOARCH == "" {
 		return nil, errors.New("load: GOROOT, GOOS and GOARCH must be set")
 	}
+	dir, err := filepath.Abs(cfg.Dir)
+	if err != nil {
+		return nil, err
+	}
+	cfg.Dir = dir
 	if cfg.Workers <= 0 {
 		cfg.Workers = runtime.GOMAXPROCS(0)
 	}
@@ -160,6 +166,10 @@ func buildContext(cfg Config) build.Context {
 	ctx := build.Default
 	ctx.GOROOT, ctx.GOPATH, ctx.GOOS, ctx.GOARCH = cfg.GOROOT, "", cfg.GOOS, cfg.GOARCH
 	ctx.CgoEnabled, ctx.BuildTags, ctx.Dir = cfg.CgoEnabled, cfg.Tags, ""
+	ctx.HasSubdir = func(root, dir string) (string, bool) {
+		rel, ok := strings.CutPrefix(dir, root+string(filepath.Separator))
+		return filepath.ToSlash(rel), ok
+	}
 	if minor, ok := goMinor(cfg.GoVersion); ok {
 		ctx.ReleaseTags = nil
 		for i := 1; i <= minor; i++ {

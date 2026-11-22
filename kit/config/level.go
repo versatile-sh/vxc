@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"slices"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -57,6 +58,17 @@ func (ls *Levels) UnmarshalYAML(n *yaml.Node) error {
 		*ls = append(*ls, Entry{k.Value, l, k.Line})
 	}
 	return nil
+}
+
+func (ls Levels) set(e Entry) Levels {
+	for i := range ls {
+		if ls[i].Rule == e.Rule {
+			ls = slices.Clone(ls)
+			ls[i] = e
+			return ls
+		}
+	}
+	return append(slices.Clone(ls), e)
 }
 
 func (ls Levels) get(rule string) (Level, bool) {

@@ -16,8 +16,8 @@ Uma regra da Camada S lê um arquivo. Ela também recebe o caminho do arquivo, o
 
 Um achado verdadeiro para o pacote inteiro, e não para um arquivo, é reportado a partir do `port.PackageRule` opcional. O engine mantém cada achado distinto uma vez por diretório e nome de pacote, no caminho de arquivo lexicograficamente menor, para que a saída não o repita para cada arquivo. `layout` reporta seu achado de pasta dessa forma.
 
-{/* i18n-section:9f9e62251095 */}
+{/* i18n-section:0946ecfac79f */}
 
-## O que espera pela Camada T
+## O que espera pelo Tier T
 
-Uma regra que precisa das declarações de outro arquivo, de um tipo ou de um escopo que cruza arquivos não é da Camada S. Ela espera pela [camada tipada](/docs/guide/linter/type-aware), que vai verificar pacotes contra dependências mantidas em memória. Veja [Arquitetura](/docs/learn/architecture).
+Uma regra que precisa de declarações de outro arquivo, de um tipo ou de um escopo que atravessa arquivos não é Tier S. Ela espera pela camada tipada, que vai checar pacotes contra dependências mantidas em memória. Veja [Arquitetura](/docs/learn/architecture).

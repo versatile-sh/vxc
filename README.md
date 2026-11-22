@@ -48,7 +48,7 @@ vxc is a suite of Go tools, each its own binary:
 | Command | Does |
 |---|---|
 | `vxlint` | Runs the syntax rules over a module, in parallel, and prints findings sorted by position |
-| `vxbench probe` | Measures the parts of a typed lint run: package listing, type checking, parsing, and in-memory rechecks |
+| `vxbench probe` | Measures the parts of a typed lint run: package listing (with `go list` or with `kit/load`, vxc's own loader), type checking, parsing, and in-memory rechecks |
 | `vxbench run` | Runs a benchmark suite file and reports wall time, CPU time and peak memory of every command |
 | `vxbench compare` | Interleaves two commands and reports medians, the B/A ratio with a bootstrap interval and a Mann-Whitney p-value |
 | `vxbench mutate` | Injects known violations into a copy of a module and reports each tool's recall with a Wilson interval and McNemar's test |
@@ -133,6 +133,7 @@ vxlint migrate -write .                    # write .vxlint.yml from a golangci-l
 vxlint -workers 4 -schedule batch .        # fix the core budget and the schedule
 vxbench probe phases .                     # where a typed linter spends its time on this module
 vxbench probe daemon -limit 100 .          # recheck latency with packages kept in memory
+vxbench probe load -cache ~/.cache/vxc-load .  # list packages as go list -deps -test does, with kit/load, no go command
 vxbench run -out out/ bench/suites/go/suite.json  # a reproducible benchmark run
 vxbench compare -runs 20 -ok-exit 0,1,3 -dir corpus -a "vxlint -count ." -b "vlint -doccomment ./..."  # A against B with a confidence interval
 vxbench compare -runs 20 -reset-a "golangci-lint cache clean" -findings 3 -history docs/benchmarks/history.jsonl -a "golangci-lint run ./..." -b "vxlint ."  # a cache reset before every run of A, the shared finding count in the history rows
@@ -159,9 +160,12 @@ Write a rule: [docs/rules/authoring.md](docs/rules/authoring.md). Reproduce the 
 | `-pattern` | `./...` | Package pattern of the typed probes |
 | `GOOS`, `GOARCH`, `GOFLAGS=-tags=...` | the host | The build constraints `lint` honours, read by `go/build` |
 
-A `.vxlint.yml` sets each rule to `off`, `warn` or `error`, the options of a rule, per-file overrides and excluded files, and is validated strictly: an unknown key or rule is an error with its line number. A `//nolint:rule` comment silences a finding with the semantics of golangci-lint, and the golangci linter names `gochecknoinits`, `forbidigo` and `depguard` are accepted.
+A `.vxlint.yml` sets each rule, or a whole category of rules, to `off`, `warn` or `error`, the options of a rule, per-file overrides of levels and options, shared settings and excluded files, can `extends` other files and the `vxc:recommended` preset, and is validated strictly: an unknown key or rule is an error with its line number. A `//nolint:rule` comment silences a finding with the semantics of golangci-lint, and the golangci linter names `gochecknoinits`, `forbidigo` and `depguard` are accepted.
 
 ```yaml
+extends: [vxc:recommended]
+categories:
+  restriction: warn
 rules:
   doc-comment: warn
   nolint-unused: warn
@@ -171,6 +175,9 @@ options:
 overrides:
   - files: ["internal/legacy/**"]
     rules: {doc-comment: off}
+  - files: ["tools/**"]
+    options:
+      forbid-call: {exclude-dirs: [tools]}
 exclude: ["*.pb.go"]
 ```
 

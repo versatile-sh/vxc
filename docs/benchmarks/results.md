@@ -98,6 +98,44 @@ Profile of the final version on kubernetes (CPU, four threads): `go/parser.Parse
 
 A custom scanner and declaration-level parser is the only large lever left. The five rules need the comments, the imports, the top-level declarations with their docs and struct fields, string literals and `pkg.Name` selectors; function bodies can be skipped by brace matching after scanning them for comments and strings. Estimate: 2 to 3 times less CPU than `go/parser` plus the walks, which would put kubernetes near 0.2 s and prometheus near 0.05 s on four cores, with the file reads and the directory walk as the floor. The cost is exact equivalence for `doc-comment` (grouped declarations, directives) and for the shadowing logic of `clock-seam`, which needs a real scope model.
 
+## Package loading: kit/load against go list
+
+`kit/load` is vxc's own package loader (see [ARCHITECTURE.md](../../ARCHITECTURE.md#package-loading)). Before any timing, `mise run parity-load` compared it with `go list -e -deps -test -json ./...` on the five corpora for the default build, `GOOS=windows` and `-tags=withdeploy,providerless,integration`, with and without its cache: the package set (cobra 155, etcd 686, prometheus 1,876, hugo 3,462, kubernetes 5,665 in the default build, test variants included) and, per package, the name, directory, `GoFiles`, `CgoFiles`, `TestGoFiles`, `XTestGoFiles`, `EmbedFiles`, `Imports`, module, `ForTest`, `DepOnly`, `Standard` and error presence are identical: 0 differences in 15 comparisons.
+
+`vxbench compare`, 20 interleaved runs after the warm-up, seed 1, four cores (`taskset -c 0-3`, `nice 19`, `GOMAXPROCS=4`, `MemoryMax=8G`), under the measurement lock, Go 1.27.3 (etcd's `go.work` selects the go1.27.4 toolchain for both sides). kit/load runs as `vxbench probe load -workers 4 [-cache dir] .`, which includes one `go env -json` (about 6 ms) and the process start. The ratio is go list over kit/load, with the 95% bootstrap interval of the medians; p < 0.001 on wall time for every row except cobra cold (p = 0.049) and cobra full JSON (no significant difference). Session `kit-load-2026-11-22` in `history.jsonl`. Wall time is median (minimum). A desktop session and other workloads ran on the remaining cores, which is visible in the gap between median and minimum. Both caches, go list's `GOCACHE` and the kit/load cache, lived on tmpfs. go list encodes and writes its JSON output; `vxbench probe load` prints one line.
+
+Warm: go list with a warm `GOCACHE` (its module index), asked for the same fields (`-json=ImportPath,Name,Dir,GoFiles,CgoFiles,TestGoFiles,XTestGoFiles,EmbedFiles,Imports,Module,ForTest,DepOnly,Standard,Error`); kit/load with a warm cache.
+
+| Corpus | go list | kit/load | Wall ratio [95% CI] | CPU ratio | RSS ratio |
+|---|---|---|---|---|---|
+| cobra | 0.134 s (0.120), 0.12 s CPU, 27 MB | 0.054 s (0.041), 0.04 s CPU, 15 MB | 2.5x [2.3, 2.9] | 3.2x | 1.8x |
+| etcd | 0.106 s (0.093), 0.20 s CPU, 40 MB | 0.064 s (0.056), 0.10 s CPU, 15 MB | 1.7x [1.6, 1.8] | 2.0x | 2.6x |
+| prometheus | 1.028 s (0.420), 1.31 s CPU, 109 MB | 0.267 s (0.110), 0.31 s CPU, 22 MB | 3.9x [2.4, 5.7] | 4.2x | 4.9x |
+| hugo | 0.659 s (0.432), 0.86 s CPU, 68 MB | 0.185 s (0.099), 0.24 s CPU, 20 MB | 3.6x [2.5, 4.5] | 3.6x | 3.2x |
+| kubernetes | 2.958 s (1.946), 6.23 s CPU, 275 MB | 0.463 s (0.326), 1.33 s CPU, 50 MB | 6.4x [4.3, 7.0] | 4.7x | 5.5x |
+
+Cold: go list's `GOCACHE` and kit/load's cache deleted before every run. The module cache and the page cache stay warm for both, so cold here means "no index", not "nothing read from disk".
+
+| Corpus | go list | kit/load | Wall ratio [95% CI] | CPU ratio | RSS ratio |
+|---|---|---|---|---|---|
+| cobra | 0.363 s (0.161), 0.34 s CPU, 27 MB | 0.310 s (0.171), 0.28 s CPU, 22 MB | 1.2x [1.0, 1.3] | 1.2x | 1.2x |
+| etcd | 0.290 s (0.245), 0.79 s CPU, 45 MB | 0.212 s (0.179), 0.41 s CPU, 22 MB | 1.4x [1.3, 1.6] | 1.9x | 2.0x |
+| prometheus | 2.181 s (1.755), 3.73 s CPU, 135 MB | 0.539 s (0.367), 1.29 s CPU, 25 MB | 4.0x [3.2, 4.6] | 2.9x | 5.3x |
+| hugo | 1.498 s (0.737), 1.71 s CPU, 71 MB | 0.686 s (0.276), 0.75 s CPU, 22 MB | 2.2x [1.6, 3.0] | 2.3x | 3.1x |
+| kubernetes | 3.484 s (2.318), 6.12 s CPU, 268 MB | 0.675 s (0.406), 1.46 s CPU, 49 MB | 5.2x [2.2, 10.1] | 4.2x | 5.5x |
+
+Without the kit/load cache, against `go list -json` with every field and a warm `GOCACHE` (what a tool that decodes the whole `go list` output pays):
+
+| Corpus | go list | kit/load | Wall ratio [95% CI] | CPU ratio | RSS ratio |
+|---|---|---|---|---|---|
+| cobra | 0.222 s (0.088), 0.21 s CPU, 31 MB | 0.137 s (0.052), 0.15 s CPU, 14 MB | 1.6x [0.9, 3.1] | 1.5x | 2.2x |
+| etcd | 0.252 s (0.211), 0.50 s CPU, 62 MB | 0.150 s (0.117), 0.34 s CPU, 17 MB | 1.7x [1.3, 2.2] | 1.5x | 3.6x |
+| prometheus | 1.267 s (0.970), 2.44 s CPU, 149 MB | 0.454 s (0.341), 1.18 s CPU, 24 MB | 2.8x [2.2, 3.3] | 2.1x | 6.0x |
+| hugo | 1.453 s (1.183), 2.39 s CPU, 149 MB | 0.163 s (0.118), 0.41 s CPU, 20 MB | 8.9x [7.3, 9.7] | 5.8x | 7.4x |
+| kubernetes | 5.018 s (4.293), 10.12 s CPU, 493 MB | 0.407 s (0.335), 1.23 s CPU, 48 MB | 12.3x [9.3, 14.7] | 8.2x | 10.2x |
+
+kit/load reads each directory with `go/build` and spends most of an uncached run in file headers (open, read, `go/parser` on the import block). Comparing its own medians across the warm and the full-JSON tables (same session, different pairs): with the cache cobra 0.054 s against 0.137 s without, etcd 0.064 against 0.150, prometheus 0.267 against 0.454; hugo (0.185 against 0.163) and kubernetes (0.463 against 0.407) show no gain within this session's noise. kubernetes vendors its dependencies and `vendor/` is never cached, so only its GOROOT packages hit the cache. In process (`BenchmarkLoad` under the `parity` tag, `-count 10`, cores 4-7 and 12-15, `nice 19`, `GOMAXPROCS=4`, benchstat), the cache cuts allocated bytes per load by 90% on cobra, 75% on etcd, 85% on prometheus, 65% on hugo and 9% on kubernetes (p < 0.001 each). The times of that run spread from 4% to 808% around the median because other workloads held those cores, so they support no claim; the direct cached/uncached wall-time A/B is still to be run on idle cores.
+
 ## TypeScript linters, for reference
 
 The same procedure applied to the TypeScript tools, on a private React application of 2,562 files and 240,137 lines. A ratio is given only where both tools reported the same findings.

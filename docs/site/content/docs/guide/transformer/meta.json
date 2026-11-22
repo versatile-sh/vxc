@@ -1,7 +1,7 @@
 {
   "title": "Transformer",
   "pages": [
-    "index",
+    "[Overview](/docs/guide/transformer)",
     "lowering",
     "plugins",
     "global-variable-replacement",

@@ -19,6 +19,20 @@ type sourceInfo struct {
 }
 
 func (l *loader) read(p *Package) *sourceInfo {
+	file := l.cacheFile(p)
+	if file != "" {
+		if info, ok := readCache(file, p); ok {
+			return info
+		}
+	}
+	info := l.readDir(p)
+	if file != "" {
+		writeCache(file, p, info)
+	}
+	return info
+}
+
+func (l *loader) readDir(p *Package) *sourceInfo {
 	bp, err := l.ctx.ImportDir(p.Dir, 0)
 	info := &sourceInfo{}
 	if bp == nil {

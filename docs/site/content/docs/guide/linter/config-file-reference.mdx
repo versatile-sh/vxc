@@ -14,9 +14,12 @@ Add this line at the top of `.vxlint.yml` for completion and validation in edito
 
 | Key | What it holds |
 |---|---|
-| `rules` | Level of each rule; a rule that is not listed is on at error, except nolint-unused, which is off. |
-| `options` | Options of one rule, under the rule id; see below |
-| `overrides` | Applied in order; the last matching override wins. |
+| `extends` | Config files, relative to this file, and built-in presets such as vxc:recommended, merged in order; a later one wins, and this file wins over all of them. |
+| `categories` | Level of every rule of a category. A rule's own entry under rules beats its category; an override beats both. |
+| `settings` | Settings that rules read. |
+| `rules` | Level of each rule; a rule that is not listed takes the level of its category, else is on at error, except nolint-unused, which is off. |
+| `options` | Options of one rule, under the rule id. A list you give replaces the default list, it does not extend it. |
+| `overrides` | Applied in order; the last matching override wins. An override sets rule levels and rule options. |
 | `full-parse` | Parse every file in full with go/parser, so a syntax error inside a function body is reported. |
 | `exclude` | Globs of files that are not linted. |
 

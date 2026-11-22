@@ -1,7 +1,6 @@
 {
   "title": "Regras",
   "pages": [
-    "index",
     "doc-comment",
     "adr-ref",
     "clock-seam",

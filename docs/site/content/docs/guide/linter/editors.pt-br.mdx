@@ -18,10 +18,10 @@ Editores que usam o YAML language server validam e completam o `.vxlint.yml` a p
 
 Uma chave desconhecida, um id de regra desconhecido ou um nível diferente de `off`, `warn` ou `error` passa a ser sublinhado enquanto você digita.
 
-{/* i18n-section:4d810f4b4d8a */}
+{/* i18n-section:69c650d89236 */}
 
 ## Achados no editor
 
-Ainda não há extensão do vxlint nem servidor de linguagem. Está planejado um daemon que mantém os pacotes em memória e verifica de novo o pacote editado; a sua sonda mede uma reverificação em 1,9 ms p50 e 25 ms p90 no prometheus. Veja [referência de configuração do LSP](/docs/guide/linter/lsp-config-reference) e o [roadmap](/docs/guide/roadmap).
+Ainda não existe extensão do vxlint nem language server. Um daemon que mantém os pacotes em memória e reexecuta a checagem do pacote editado está planejado; o probe dele mede uma reexecução em 1,9 ms p50 e 25 ms p90 no prometheus.
 
-Até lá, execute o vxlint como uma tarefa ou ao salvar. A sua saída de texto, `file:line:col: message`, é o formato que a maioria dos editores já lê como lista de problemas.
+Até lá, execute o vxlint como task ou ao salvar. A saída de texto dele, `file:line:col: message`, é o formato que a maioria dos editores já interpreta como lista de problemas.

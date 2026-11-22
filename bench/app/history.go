@@ -82,7 +82,14 @@ func summaryRow(r measure.Row, sum measure.Summary) measure.Row {
 	return r
 }
 
-func (h historyFlags) appendCompare(raw [2][]measure.Sample, argv [2][]string, dir, corpus, rules string, findings, resamples int, seed uint64) error {
+type compareMeta struct {
+	dir, corpus, rules, mode string
+	findings, resamples      int
+	seed                     uint64
+}
+
+func (h historyFlags) appendCompare(raw [2][]measure.Sample, argv [2][]string, m compareMeta) error {
+	dir, corpus, rules, findings, resamples, seed := m.dir, m.corpus, m.rules, m.findings, m.resamples, m.seed
 	if corpus == "" {
 		abs, err := filepath.Abs(dir)
 		if err != nil {
@@ -102,7 +109,7 @@ func (h historyFlags) appendCompare(raw [2][]measure.Sample, argv [2][]string, d
 	note := strings.TrimSpace(h.note + " A is the baseline, ratio is median A over median B")
 	var rows [2]measure.Row
 	for i := range rows {
-		r := st.row(names[i], corpus, commit, "vxbench compare", "warm", note)
+		r := st.row(names[i], corpus, commit, "vxbench compare", m.mode, note)
 		r.ToolVersion, r.Rules = probeVersion(argv[i][0]), ruleList
 		if findings >= 0 {
 			r.Findings = &findings

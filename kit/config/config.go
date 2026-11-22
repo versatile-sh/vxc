@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -18,16 +20,38 @@ import (
 	"github.com/versatile-sh/vxc/kit/nolint"
 )
 
-// Override sets rule levels for the files its globs match; the last matching override wins.
+// Categories are the groups a rule can belong to, in the order the documentation lists them.
+var Categories = []string{"correctness", "suspicious", "style", "perf", "restriction", "pedantic"}
+
+// Kind is the type of a setting.
+type Kind uint8
+
+const (
+	// String is a single string.
+	String Kind = iota
+	// Strings is a list of strings.
+	Strings
+	// Bool is true or false.
+	Bool
+	// Int is a whole number.
+	Int
+)
+
+// Override sets rule levels and rule options for the files its globs match; the last matching override wins.
 type Override struct {
-	Files []Glob `yaml:"files"`
-	Rules Levels `yaml:"rules"`
+	Files   []Glob
+	Rules   Levels
+	options *yaml.Node
 }
 
-// Schema is a tool's rule ids and the check of its options block, which joins the *OptionError of each rejected rule.
+// Schema is a tool's rule ids, their categories, its built-in presets, its settings with their kind, and the check of an
+// options block, which joins the *OptionError of each rejected rule.
 type Schema[O any] struct {
-	Rules []string
-	Check func(O) error
+	Rules      []string
+	Categories map[string]string
+	Presets    map[string]string
+	Settings   map[string]Kind
+	Check      func(O) error
 }
 
 // OptionError is an options block that its rule rejected.
@@ -42,23 +66,63 @@ func (e *OptionError) Error() string { return "options." + e.Rule + ": " + e.Err
 // Unwrap returns the rule's error.
 func (e *OptionError) Unwrap() error { return e.Err }
 
-// Config is a parsed configuration file. A nil *Config means no file: every rule on at error, nolint-unused off, nothing excluded.
+// Config is a parsed configuration file with its extends already merged in. A nil *Config means no file: every rule on at
+// error, nolint-unused off, nothing excluded.
 type Config[O any] struct {
-	Rules     Levels     `yaml:"rules"`
-	Options   O          `yaml:"options"`
-	Overrides []Override `yaml:"overrides"`
-	Exclude   []Glob     `yaml:"exclude"`
-	FullParse bool       `yaml:"full-parse"`
-	Dir       string     `yaml:"-"`
+	Rules      Levels
+	Categories Levels
+	Options    O
+	Overrides  []Override
+	Exclude    []Glob
+	FullParse  bool
+	Settings   map[string]any
+	Dir        string
+	cats       map[string]string
+	nodes      []*yaml.Node
+	fullSet    bool
+	force      []string
 }
 
-var typeParams = regexp.MustCompile(`(Config)\[[^\]]*\]`)
+type layer[O any] struct {
+	Extends    []Ref              `yaml:"extends"`
+	Categories Levels             `yaml:"categories"`
+	Rules      Levels             `yaml:"rules"`
+	Options    O                  `yaml:"options"`
+	Overrides  []layerOverride[O] `yaml:"overrides"`
+	Exclude    []Glob             `yaml:"exclude"`
+	FullParse  *bool              `yaml:"full-parse"`
+	Settings   map[string]any     `yaml:"settings"`
+}
+
+type layerOverride[O any] struct {
+	Files   []Glob `yaml:"files"`
+	Rules   Levels `yaml:"rules"`
+	Options O      `yaml:"options"`
+}
+
+// Ref is one entry of extends with the line it was written on.
+type Ref struct {
+	Path string
+	Line int
+}
+
+// UnmarshalYAML reads a non-empty string.
+func (r *Ref) UnmarshalYAML(n *yaml.Node) error {
+	if n.Kind != yaml.ScalarNode || n.Value == "" {
+		return problem(n, "extends takes a list of config file paths or preset names")
+	}
+	*r = Ref{n.Value, n.Line}
+	return nil
+}
+
+var typeParams = regexp.MustCompile(`(Config|layer|layerOverride)\[[^\]]*\]`)
 
 var lineMessage = regexp.MustCompile(`^(?:yaml: )?(?:unmarshal errors:\n\s*)?line (\d+): (.*)$`)
 
 type finding struct {
 	line int
 	msg  string
+	raw  bool
 }
 
 // Find returns the nearest file called one of names, tried in that order in each folder, from start up to and including stop,
@@ -92,29 +156,174 @@ func Load[O any](path string, schema Schema[O]) (*Config[O], error) {
 	return Parse(path, data, schema)
 }
 
-// Parse validates data as a configuration file found at path. Every problem is reported as path:line: message, sorted by line.
+// Parse validates data as a configuration file found at path and merges its extends, read relative to path. Every problem is
+// reported as path:line: message, sorted by line.
 func Parse[O any](path string, data []byte, schema Schema[O]) (*Config[O], error) {
-	c := &Config[O]{}
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return nil, err
+	}
+	c, err := parse(path, data, schema, []string{abs})
+	if err != nil {
+		return nil, err
+	}
+	c.Dir = filepath.Dir(abs)
+	return c, nil
+}
+
+func parse[O any](path string, data []byte, schema Schema[O], stack []string) (*Config[O], error) {
+	l := &layer[O]{}
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 	dec.KnownFields(true)
 	var found []finding
-	if err := dec.Decode(c); err != nil && !errors.Is(err, io.EOF) {
+	var root yaml.Node
+	if err := dec.Decode(l); err != nil && !errors.Is(err, io.EOF) {
 		found = fromYAML(err)
 	}
+	var parents []*Config[O]
 	if len(found) == 0 {
-		found = c.validate(data, schema)
+		_ = yaml.Unmarshal(data, &root)
+		found = l.validate(&root, schema)
+	}
+	if len(found) == 0 {
+		parents, found = extend(path, l.Extends, schema, stack)
 	}
 	if len(found) > 0 {
 		slices.SortStableFunc(found, func(a, b finding) int { return a.line - b.line })
 		lines := make([]string, len(found))
 		for i, f := range found {
-			lines[i] = path + ":" + strconv.Itoa(f.line) + ": " + f.msg
+			lines[i] = f.msg
+			if !f.raw {
+				lines[i] = path + ":" + strconv.Itoa(f.line) + ": " + f.msg
+			}
 		}
 		return nil, errors.New(strings.Join(lines, "\n"))
 	}
-	abs, err := filepath.Abs(filepath.Dir(path))
-	c.Dir = abs
-	return c, err
+	c := &Config[O]{cats: schema.Categories}
+	for _, p := range parents {
+		c.overlay(p)
+	}
+	own := &Config[O]{Rules: l.Rules, Categories: l.Categories, Exclude: l.Exclude, Settings: l.Settings, fullSet: l.FullParse != nil}
+	if l.FullParse != nil {
+		own.FullParse = *l.FullParse
+	}
+	if n := value(&root, "options"); n != nil {
+		own.nodes = []*yaml.Node{n}
+	}
+	for i, o := range l.Overrides {
+		own.Overrides = append(own.Overrides, Override{Files: o.Files, Rules: o.Rules, options: value(&root, "overrides", i, "options")})
+	}
+	c.overlay(own)
+	for _, n := range c.nodes {
+		if err := n.Decode(&c.Options); err != nil {
+			return nil, err
+		}
+	}
+	return c, nil
+}
+
+func extend[O any](path string, refs []Ref, schema Schema[O], stack []string) ([]*Config[O], []finding) {
+	var out []*Config[O]
+	var found []finding
+	for _, r := range refs {
+		name, text, err := source(path, r, schema)
+		if err == nil && slices.Contains(stack, name) {
+			var names []string
+			for _, n := range append(slices.Clone(stack[slices.Index(stack, name):]), name) {
+				names = append(names, display(schema, n))
+			}
+			err = fmt.Errorf("extends cycle: %s", strings.Join(names, " -> "))
+		}
+		if err == nil && text == nil {
+			text, err = os.ReadFile(filepath.Clean(name))
+			if errors.Is(err, fs.ErrNotExist) {
+				err = fmt.Errorf("extends %q: file not found", r.Path)
+			}
+		}
+		if err != nil {
+			found = append(found, finding{line: r.Line, msg: err.Error()})
+			continue
+		}
+		child := name
+		if _, ok := schema.Presets[name]; !ok {
+			child = filepath.Join(filepath.Dir(path), r.Path)
+		}
+		c, err := parse(child, text, schema, append(slices.Clone(stack), name))
+		if err != nil {
+			found = append(found, finding{line: r.Line, msg: err.Error(), raw: true})
+			continue
+		}
+		out = append(out, c)
+	}
+	return out, found
+}
+
+func display[O any](schema Schema[O], name string) string {
+	if _, ok := schema.Presets[name]; ok {
+		return name
+	}
+	return filepath.Base(name)
+}
+
+func source[O any](path string, r Ref, schema Schema[O]) (string, []byte, error) {
+	if text, ok := schema.Presets[r.Path]; ok {
+		return r.Path, []byte(text), nil
+	}
+	switch {
+	case strings.HasPrefix(r.Path, "vxc:"):
+		return "", nil, fmt.Errorf("unknown preset %q; known presets: %s", r.Path, strings.Join(slices.Sorted(maps.Keys(schema.Presets)), ", "))
+	case filepath.IsAbs(r.Path):
+		return "", nil, fmt.Errorf("extends %q: the path must be relative to this file", r.Path)
+	}
+	abs, err := filepath.Abs(filepath.Join(filepath.Dir(path), r.Path))
+	return abs, nil, err
+}
+
+func (c *Config[O]) overlay(p *Config[O]) {
+	for _, e := range p.Rules {
+		c.Rules = c.Rules.set(e)
+	}
+	for _, e := range p.Categories {
+		c.Categories = c.Categories.set(e)
+	}
+	c.nodes = append(c.nodes, p.nodes...)
+	c.Overrides = append(c.Overrides, p.Overrides...)
+	c.Exclude = append(c.Exclude, p.Exclude...)
+	if p.fullSet {
+		c.FullParse, c.fullSet = p.FullParse, true
+	}
+	if len(p.Settings) > 0 {
+		if c.Settings == nil {
+			c.Settings = map[string]any{}
+		}
+		maps.Copy(c.Settings, p.Settings)
+	}
+}
+
+func value(n *yaml.Node, path ...any) *yaml.Node {
+	if n.Kind == yaml.DocumentNode && len(n.Content) > 0 {
+		n = n.Content[0]
+	}
+	for _, step := range path {
+		var next *yaml.Node
+		switch s := step.(type) {
+		case string:
+			for i := 0; i+1 < len(n.Content); i += 2 {
+				if n.Content[i].Value == s {
+					next = n.Content[i+1]
+				}
+			}
+		case int:
+			if s < len(n.Content) {
+				next = n.Content[s]
+			}
+		}
+		if next == nil {
+			return nil
+		}
+		n = next
+	}
+	return n
 }
 
 func fromYAML(err error) []finding {
@@ -125,43 +334,78 @@ func fromYAML(err error) []finding {
 	}
 	var out []finding
 	for _, m := range msgs {
-		m = typeParams.ReplaceAllString(m, "$1")
+		m = strings.NewReplacer("config.layerOverride", "config.Override", "config.layer", "config.Config").Replace(typeParams.ReplaceAllString(m, "$1"))
 		if sub := lineMessage.FindStringSubmatch(m); sub != nil {
 			n, _ := strconv.Atoi(sub[1])
-			out = append(out, finding{n, sub[2]})
+			out = append(out, finding{line: n, msg: sub[2]})
 		} else {
-			out = append(out, finding{1, strings.TrimPrefix(m, "yaml: ")})
+			out = append(out, finding{line: 1, msg: strings.TrimPrefix(m, "yaml: ")})
 		}
 	}
 	return out
 }
 
-func (c *Config[O]) validate(data []byte, schema Schema[O]) []finding {
-	var root yaml.Node
-	_ = yaml.Unmarshal(data, &root)
+func (l *layer[O]) validate(root *yaml.Node, schema Schema[O]) []finding {
 	known := append(slices.Clone(schema.Rules), nolint.Unused)
 	var out []finding
 	check := func(ls Levels) {
 		for _, e := range ls {
 			if !slices.Contains(known, e.Rule) {
-				out = append(out, finding{e.Line, fmt.Sprintf("unknown rule %q; known rules: %s", e.Rule, strings.Join(known, ", "))})
+				out = append(out, finding{line: e.Line, msg: fmt.Sprintf("unknown rule %q; known rules: %s", e.Rule, strings.Join(known, ", "))})
 			}
 		}
 	}
-	check(c.Rules)
-	for i, o := range c.Overrides {
-		check(o.Rules)
-		if len(o.Files) == 0 {
-			out = append(out, finding{line(&root, "overrides", i), "an override needs a non-empty files list"})
+	checkOptions := func(o O, at ...any) {
+		for _, e := range unwrap(schema.Check(o)) {
+			var oe *OptionError
+			if errors.As(e, &oe) {
+				out = append(out, finding{line: line(root, append(at, oe.Rule)...), msg: oe.Error()})
+			}
 		}
 	}
-	for _, e := range unwrap(schema.Check(c.Options)) {
-		var oe *OptionError
-		if errors.As(e, &oe) {
-			out = append(out, finding{line(&root, "options", oe.Rule), oe.Error()})
+	for _, e := range l.Categories {
+		if !slices.Contains(Categories, e.Rule) {
+			out = append(out, finding{line: e.Line, msg: fmt.Sprintf("unknown category %q; known categories: %s", e.Rule, strings.Join(Categories, ", "))})
+		}
+	}
+	check(l.Rules)
+	for i, o := range l.Overrides {
+		check(o.Rules)
+		if len(o.Files) == 0 {
+			out = append(out, finding{line: line(root, "overrides", i), msg: "an override needs a non-empty files list"})
+		}
+		checkOptions(o.Options, "overrides", i, "options")
+	}
+	checkOptions(l.Options, "options")
+	for name, v := range l.Settings {
+		kind, ok := schema.Settings[name]
+		at := line(root, "settings", name)
+		switch {
+		case !ok:
+			out = append(out, finding{line: at, msg: fmt.Sprintf("unknown setting %q; known settings: %s", name, strings.Join(slices.Sorted(maps.Keys(schema.Settings)), ", "))})
+		case !isKind(v, kind):
+			out = append(out, finding{line: at, msg: fmt.Sprintf("setting %q must be %s", name, kindNames[kind])})
 		}
 	}
 	return out
+}
+
+var kindNames = map[Kind]string{String: "a string", Strings: "a list of strings", Bool: "true or false", Int: "a whole number"}
+
+func isKind(v any, k Kind) bool {
+	switch k {
+	case String:
+		_, ok := v.(string)
+		return ok
+	case Bool:
+		_, ok := v.(bool)
+		return ok
+	case Int:
+		_, ok := v.(int)
+		return ok
+	}
+	list, ok := v.([]any)
+	return ok && !slices.ContainsFunc(list, func(e any) bool { _, s := e.(string); return !s })
 }
 
 func unwrap(err error) []error {
@@ -218,14 +462,12 @@ func (c *Config[O]) Excluded(rel string) bool {
 	return c != nil && anyMatch(c.Exclude, rel)
 }
 
-// Level returns the level of rule for the file rel: the top-level setting, then each matching override in order.
+// Level returns the level of rule for the file rel: the default, then its category, then the rule's own setting, then each
+// matching override in order.
 func (c *Config[O]) Level(rule, rel string) Level {
-	lv := defaultLevel(rule)
+	lv := c.topLevel(rule)
 	if c == nil {
 		return lv
-	}
-	if v, ok := c.Rules.get(rule); ok {
-		lv = v
 	}
 	for _, o := range c.Overrides {
 		if v, ok := o.Rules.get(rule); ok && anyMatch(o.Files, rel) {
@@ -235,19 +477,31 @@ func (c *Config[O]) Level(rule, rel string) Level {
 	return lv
 }
 
+func (c *Config[O]) topLevel(rule string) Level {
+	lv := defaultLevel(rule)
+	if c == nil {
+		return lv
+	}
+	if cat := c.cats[rule]; cat != "" {
+		if v, ok := c.Categories.get(cat); ok {
+			lv = v
+		}
+	}
+	if v, ok := c.Rules.get(rule); ok {
+		lv = v
+	}
+	if lv == Off && slices.Contains(c.force, rule) {
+		lv = Error
+	}
+	return lv
+}
+
 // Enabled reports whether rule can run on some file: it is not off at the top level, or an override turns it on.
 func (c *Config[O]) Enabled(rule string) bool {
-	if c == nil {
-		return defaultLevel(rule) != Off
-	}
-	top, ok := c.Rules.get(rule)
-	if !ok {
-		top = defaultLevel(rule)
-	}
-	if top != Off {
+	if c.topLevel(rule) != Off {
 		return true
 	}
-	return slices.ContainsFunc(c.Overrides, func(o Override) bool {
+	return c != nil && slices.ContainsFunc(c.Overrides, func(o Override) bool {
 		v, ok := o.Rules.get(rule)
 		return ok && v != Off
 	})
@@ -260,8 +514,65 @@ func (c *Config[O]) Force(rules []string) *Config[O] {
 		return nil
 	}
 	out := *c
-	out.Rules = slices.DeleteFunc(slices.Clone(c.Rules), func(e Entry) bool { return e.Level == Off && slices.Contains(rules, e.Rule) })
+	out.force = rules
 	return &out
+}
+
+// OptionsKey names the set of overrides with options that match the file rel, "" when none does. Files with the same key get the
+// same options, and it costs no decoding.
+func (c *Config[O]) OptionsKey(rel string) string {
+	var key strings.Builder
+	if c != nil {
+		for i, ov := range c.Overrides {
+			if ov.options != nil && anyMatch(ov.Files, rel) {
+				key.WriteString(strconv.Itoa(i) + ",")
+			}
+		}
+	}
+	return key.String()
+}
+
+// OptionsFor returns the options for the file rel: the file's options with the options of each matching override applied in
+// order, key by key.
+func (c *Config[O]) OptionsFor(rel string) O {
+	var zero O
+	if c == nil {
+		return zero
+	}
+	o := c.Options
+	for _, ov := range c.Overrides {
+		if ov.options != nil && anyMatch(ov.Files, rel) {
+			_ = ov.options.Decode(&o)
+		}
+	}
+	return o
+}
+
+// OptionRules returns the ids of the rules that some override gives options.
+func (c *Config[O]) OptionRules() []string {
+	var out []string
+	if c == nil {
+		return out
+	}
+	for _, o := range c.Overrides {
+		if o.options == nil {
+			continue
+		}
+		for i := 0; i+1 < len(o.options.Content); i += 2 {
+			if k := o.options.Content[i].Value; !slices.Contains(out, k) {
+				out = append(out, k)
+			}
+		}
+	}
+	return out
+}
+
+// Setting returns the value of a key of the settings map, or nil when it is not set.
+func (c *Config[O]) Setting(name string) any {
+	if c == nil {
+		return nil
+	}
+	return c.Settings[name]
 }
 
 func defaultLevel(rule string) Level {
