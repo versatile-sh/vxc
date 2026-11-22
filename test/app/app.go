@@ -13,9 +13,11 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/versatile-sh/vxc/kit/load"
+	"github.com/versatile-sh/vxc/test/cost"
 	"github.com/versatile-sh/vxc/test/gitdiff"
 	"github.com/versatile-sh/vxc/test/selection"
 )
@@ -30,11 +32,11 @@ func (g *globs) Set(v string) error {
 }
 
 type options struct {
-	base, since, format, outside, cache, vet string
-	noCache                                  bool
-	all, dry, explain                        bool
-	ignore                                   globs
-	patterns, goFlags                        []string
+	base, since, format, outside, cache, vet, mem string
+	noCache                                       bool
+	all, dry, explain                             bool
+	ignore                                        globs
+	patterns, goFlags                             []string
 }
 
 // Plan is what a dry run prints with -format json: the revision compared with, the fallback warning and the selection.
@@ -43,8 +45,16 @@ type Plan struct {
 	Rev     string           `json:"rev,omitempty"`
 	Warning string           `json:"warning,omitempty"`
 	Result  selection.Result `json:"result"`
+	Cost    *Cost            `json:"cost,omitempty"`
 
 	loaded loaded
+}
+
+// Cost is the recorded run time of the selected packages and of every package, and how many have a record.
+type Cost struct {
+	SelectedSeconds float64 `json:"selected_seconds"`
+	TotalSeconds    float64 `json:"total_seconds"`
+	Recorded        int     `json:"recorded"`
 }
 
 // Test runs vxtest in dir with args and returns the exit code: go test's, or 2 for a usage or setup error.
@@ -73,6 +83,9 @@ func Test(ctx context.Context, dir string, args []string, stdout, stderr io.Writ
 	}
 	if plan.Warning != "" {
 		fmt.Fprintln(stderr, "vxtest: warning:", plan.Warning)
+	}
+	if o.cache != "" && plan.loaded.res != nil {
+		plan.Cost = weigh(cost.Open(o.cache, repoRoot(ctx, dir)), plan)
 	}
 	summary(stderr, plan, o.explain)
 	if o.dry {
@@ -119,6 +132,7 @@ func parse(args []string, stderr io.Writer) (options, error) {
 	fs.StringVar(&o.outside, "outside", "none", "a changed file outside every package and read by no test selects: none, or all to be conservative")
 	fs.StringVar(&o.cache, "cache", defaultCache(), "directory of the content-addressed result cache, shareable across machines")
 	fs.BoolVar(&o.noCache, "no-cache", false, "run plain go test, with only go test's own cache")
+	fs.StringVar(&o.mem, "mem", "auto", "memory budget in MiB for the test binaries running at once, from their recorded peaks: auto (half of the available memory) or 0 for none")
 	fs.StringVar(&o.vet, "vet", "on", "go test's vet: on (unchanged), off, or auto (drop the analyzers the typed: list of .vxlint.yml runs)")
 	fs.Var(&o.ignore, "ignore", "glob of changed files that select nothing, relative to the repository root; repeatable, dir/** for a tree")
 	fs.Usage = func() {
@@ -136,6 +150,8 @@ func parse(args []string, stderr io.Writer) (options, error) {
 		o.cache = ""
 	}
 	switch {
+	case o.mem != "auto" && !isCount(o.mem):
+		return o, fmt.Errorf("unknown -mem %q: auto or a number of MiB", o.mem)
 	case o.vet != "on" && o.vet != "off" && o.vet != "auto":
 		return o, fmt.Errorf("unknown -vet %q: on, off or auto", o.vet)
 	case o.format != "text" && o.format != "json":
@@ -214,6 +230,33 @@ func loadPackages(ctx context.Context, dir string, o options) (loaded, error) {
 	return loaded{res: res, universe: universe, env: env}, nil
 }
 
+func isCount(s string) bool {
+	n, err := strconv.ParseInt(s, 10, 64)
+	return err == nil && n >= 0
+}
+
+func (o options) memBudget() int64 {
+	if o.mem != "auto" {
+		n, _ := strconv.ParseInt(o.mem, 10, 64)
+		return n * 1024
+	}
+	return memAvailableKiB() / 2
+}
+
+func memAvailableKiB() int64 {
+	raw, err := os.ReadFile("/proc/meminfo")
+	if err != nil {
+		return 0
+	}
+	for line := range strings.SplitSeq(string(raw), "\n") {
+		if v, ok := strings.CutPrefix(line, "MemAvailable:"); ok {
+			n, _ := strconv.ParseInt(strings.TrimSuffix(strings.TrimSpace(v), " kB"), 10, 64)
+			return n
+		}
+	}
+	return 0
+}
+
 func repoRoot(ctx context.Context, dir string) string {
 	top, err := exec.CommandContext(ctx, "git", "-C", dir, "rev-parse", "--show-toplevel").Output()
 	if err != nil {
@@ -260,6 +303,22 @@ func goEnv(ctx context.Context, dir string) (load.Config, map[string]string, err
 	return load.FromGoEnv(env, real(dir)), env, nil
 }
 
+func weigh(book *cost.Book, plan Plan) *Cost {
+	all := importPaths(plan.loaded.universe)
+	selected := all
+	if !plan.Result.All {
+		selected = make([]string, len(plan.Result.Selected))
+		for i, s := range plan.Result.Selected {
+			selected[i] = s.Package
+		}
+	}
+	sel, total, known := book.Share(selected, all)
+	if known == 0 {
+		return nil
+	}
+	return &Cost{SelectedSeconds: sel, TotalSeconds: total, Recorded: known}
+}
+
 func summary(w io.Writer, plan Plan, explain bool) {
 	r := plan.Result
 	against := plan.Base
@@ -288,6 +347,9 @@ func summary(w io.Writer, plan Plan, explain bool) {
 		fmt.Fprintf(w, "; by trigger: %s", strings.Join(classes, ", "))
 	}
 	fmt.Fprintln(w)
+	if c := plan.Cost; c != nil && c.TotalSeconds > 0 {
+		fmt.Fprintf(w, "vxtest: %.1fs of %.1fs of recorded test time selected (%.0f%%; %d of %d packages recorded)\n", c.SelectedSeconds, c.TotalSeconds, 100*c.SelectedSeconds/c.TotalSeconds, c.Recorded, r.Total)
+	}
 	if explain {
 		for _, s := range r.Selected {
 			fmt.Fprintf(w, "  %s  %s %s", s.Package, s.Trigger.Class, s.Trigger.File)

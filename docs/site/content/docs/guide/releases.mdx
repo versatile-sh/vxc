@@ -10,6 +10,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- vxtest records each test binary's time and peak memory: the summary and `--dry-run --format json` (`cost`) give the selected share of the recorded test time, and runs start longest first within `-p` and a memory budget (`--mem`, MiB; `auto` is half the available memory).
 - vxtest keeps passing test results by content, on by default (`vxc/test` under the user cache directory, `--cache dir`, `VXTEST_CACHE`, `--no-cache`): test binaries are keyed on their sources before any build, so a hit costs no compile, link or run, and a fresh checkout reuses results that `go test` reruns because file times changed. Failures are not stored; an unsupported `go test` flag runs plain `go test`.
 - `vxtest --vet off|auto`: `-vet=off`, or drop the `go test` vet analyzers that `.vxlint.yml`'s `typed:` list runs; the default leaves `go test`'s vet unchanged.
 - vxtest: a file outside every package selects nothing by default unless a test opens it by a literal path (then that test package runs); `--outside all` keeps the old behaviour. A `go.mod` diff that only changes `require` versions (go 1.17 or later) selects the packages of the bumped modules and their dependents instead of everything.
