@@ -6,9 +6,9 @@ source: "docs/configuration.md"
 
 {/* i18n-meta:a3075b3be9b5 */}
 
-{/* i18n-section:ded36df70a88 */}
+{/* i18n-section:2a366031613e */}
 
-`vxlint migrate [dir]` lê a configuração de outros linters de Go e imprime o `.vxlint.yml` que reproduz o que o vxlint suporta, com um relatório. Ele só lê configurações: nunca as edita nem as apaga, e não toca em scripts, CI nem código-fonte.
+`vxlint migrate [dir]` lê a configuração de outros linters de Go e imprime o `.vxlint.yml` que reproduz o que o vxlint suporta, com um relatório. Ele só lê configurações: nunca as edita nem apaga, e não toca em scripts, CI nem código-fonte.
 
 ```sh
 vxlint migrate .                 # dry run: the report and the proposed file
@@ -17,22 +17,20 @@ vxlint migrate -write -force .   # replace an existing .vxlint.yml
 vxlint migrate -format json .    # the same as one JSON object
 ```
 
-Ele procura em `dir` e na raiz do módulo, e em `.config/lint/` de cada um, por `.golangci.yml`, `.yaml`, `.toml` ou `.json` (golangci-lint v1 e v2, distinguidos por `version`), `revive.toml` ou `.revive.toml`, e `staticcheck.conf`. Uma configuração do golangci gerada pela configuração de lint compartilhada da Versatile é lida como essa configuração compartilhada, com seu overlay `lint/golangci.local.yml`. Um erro de sintaxe ou um tipo errado é reportado como `file:line: message` e sai com 2.
+Ele procura em `dir`, na raiz do módulo e em `.config/lint/` de cada um, por `.golangci.yml`, `.yaml`, `.toml` ou `.json` (golangci-lint v1 e v2, distinguidos pelo `version`), `revive.toml` ou `.revive.toml`, e `staticcheck.conf`. Uma configuração do golangci gerada pela configuração de lint compartilhada da Versatile é lida como essa configuração compartilhada, com a sobreposição `lint/golangci.local.yml`. Um erro de sintaxe ou um tipo errado é reportado como `file:line: message` e sai com código de saída 2.
 
 | Origem | vxlint | Mapeamento |
 |---|---|---|
 | `gochecknoinits` | `no-init` | Completo |
-| `forbidigo` | `forbid-call` | Padrões e mensagens de `forbid`. Parcial com `analyze-types` (o pacote é resolvido pelo nome de importação) ou um filtro `pkg`; os padrões padrão também nomeiam builtins que não são casados |
-| `depguard` | `deny-import` | Entradas `deny` por regra; `files` de `$test` ou `**/*_test.go` vira `tests`, uma negação `sources`, `!**/cmd/**` vira `skip-dirs`. Parcial com uma lista `allow` ou outro filtro `files` |
+| `forbidigo` | `forbid-call` | Padrões `forbid` e mensagens. Parcial com `analyze-types` (o pacote é resolvido pelo nome de importação) ou um filtro `pkg`; os padrões padrão também citam builtins, que não são casados |
+| `depguard` | `deny-import` | Entradas `deny` por regra; `files` de `$test` ou `**/*_test.go` vira `tests`, uma negação vira `sources`, e `!**/cmd/**` vira `skip-dirs`. Parcial com uma lista `allow` ou outro filtro `files` |
 | `revive` (`exported`, `package-comments`), `godoclint`, `stylecheck` ou `staticcheck` com ST1000, ST1020, ST1021 ou ST1022 | `doc-comment` | Parcial: o vxlint quer no máximo duas linhas e proíbe comentários inline |
-| `govet` | `typed:` copylocks, errorsas, lostcancel, nilness, printf, unusedresult | Os analisadores que o vxlint executa, a partir de `enable-all`, `disable-all`, `enable` e `disable` (o conjunto padrão dá os cinco dos padrões do `go vet`); Parcial, a menos que `disable-all` habilite apenas esses |
-| `staticcheck` | `typed: [staticcheck]`, ou as verificações SA listadas | As verificações SA de `checks` (padrão todas); Parcial no golangci-lint v2, cujo staticcheck também executa as verificações S, ST e QF |
-| `nolintlint` | `nolint-unused` | Parcial: apenas `//nolint:rule` não usados de regras do vxlint |
+| `nolintlint` | `nolint-unused` | Parcial: somente `//nolint:regra` não usados de regras do vxlint |
 | Configuração de lint compartilhada da Versatile | `doc-comment`, `adr-ref`, `clock-seam`, `env-root`, `layout` | Completo; `errstring` e `noskipenv` não têm regra |
 | Severidades | nível `warn` ou `error` | `severity.default` e `severity.rules` com `linters` |
-| Exclusões | `exclude` e `overrides` | `exclusions.paths`, `exclude-dirs`, `exclude-files` e `run.skip-dirs` passam inalterados como `exclude-regexp`, e uma regra de exclusão com `path` e `linters` vira um override que desliga a regra (`off`) |
+| Exclusões | `exclude` e `overrides` | Expressões regulares de caminho simples viram globs, e uma regra de exclusão com `path` e `linters` vira um override que coloca a regra em `off` |
 
-Os presets do golangci-lint (`linters.presets`) não mapeiam para as categorias do vxlint, que agrupam as regras do próprio vxlint, então o migrate continua lendo-os como antes e não escreve `categories`. Toda regra que não é migrada é escrita como `off`, de modo que o arquivo executa só o que a configuração antiga executava. Todo o resto é listado como não suportado: outros linters, exclusões com `text`, `source` ou `path-except`, expressões regulares que não são caminhos simples e `issues.new*`. Continue executando a ferramenta original para isso. Os comentários `//nolint` não precisam de mudança: o vxlint os lê com a semântica do golangci-lint. Códigos de saída: 0 concluído, 1 nada a migrar, 2 um erro, incluindo um `.vxlint.yml` existente sem `-force`.
+As predefinições do golangci-lint (`linters.presets`) não mapeiam para as categorias do vxlint, que agrupam as regras próprias do vxlint; por isso o migrate continua lendo-as como antes e não escreve `categories`. Toda regra que não é migrada é escrita como `off`, para que o arquivo rode somente o que a configuração antiga rodava. Todo o resto é listado como não suportado: outros linters, exclusões com `text`, `source` ou `path-except`, expressões regulares que não são caminhos simples, e `issues.new*`. Continue executando a ferramenta original para esses casos. Comentários `//nolint` não precisam de mudança: o vxlint os lê com a semântica do golangci-lint. Códigos de saída: 0 concluído, 1 nada a migrar, 2 erro, incluindo um `.vxlint.yml` existente sem `-force`.
 
 {/* i18n-section:fd37a559d78c */}
 

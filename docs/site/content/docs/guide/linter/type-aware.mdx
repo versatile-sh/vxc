@@ -1,6 +1,6 @@
 ---
 title: "Type-aware linting"
-description: "Tier T: go vet, staticcheck SA and Versatile analyzers on type-checked packages, with the findings of the original tools and a persistent cache."
+description: "Tier T: go vet, staticcheck SA and go-lint analyzers on type-checked packages, with the findings of the original tools and a persistent cache."
 status: available
 ---
 
@@ -13,7 +13,7 @@ status: available
 | `copylocks`, `errorsas`, `lostcancel`, `nilness`, `printf`, `unusedresult` | golangci-lint 2.15.0 with `govet` and only these analyzers |
 | `copylocks`, `errorsas`, `lostcancel`, `printf`, `unusedresult` | `go vet` with the same analyzers |
 | The 95 SA checks (`-typed staticcheck`) | `staticcheck -checks 'SA*'` 2026.2.2, and golangci-lint with `staticcheck` and `checks: ["SA*"]` |
-| `errstring`, `noskipenv` | the earlier Versatile rule set |
+| `errstring`, `noskipenv` | `vlint -errstring -noskipenv` |
 
 The parity tests compare every finding, position and message on cobra, etcd and prometheus, with violations seeded into a sample of packages, including a printf wrapper in one package called from another. `//nolint:govet` silences the six `govet` analyzers and `//nolint:staticcheck` the SA checks.
 

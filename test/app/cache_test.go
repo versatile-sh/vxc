@@ -116,3 +116,17 @@ func TestStatsListsTestsAndFlips(t *testing.T) {
 		t.Fatalf("stats %+v", s)
 	}
 }
+
+func TestUnreadableDirectoryFailsTheRun(t *testing.T) {
+	env(t)
+	dir := t.TempDir()
+	write(t, dir, map[string]string{"go.mod": "module example.com/u\n\ngo 1.22\n", "a_test.go": "package u\n\nimport \"testing\"\n\nfunc TestOK(t *testing.T) {}\n", "locked/x_test.go": "package u\n"})
+	if err := os.Chmod(filepath.Join(dir, "locked"), 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(filepath.Join(dir, "locked"), 0o750) })
+	code, out, errOut := run(t, dir, "-all", "--", "-count=1")
+	if code != 1 || !strings.Contains(out, "[setup failed]") || !strings.Contains(out, "permission denied") {
+		t.Fatalf("an unreadable directory must fail the run as go test does: code %d out %q err %q", code, out, errOut)
+	}
+}

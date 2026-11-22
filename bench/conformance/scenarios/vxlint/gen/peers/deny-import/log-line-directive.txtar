@@ -3,6 +3,8 @@ peers: golangci-lint
 category: finding
 tags: peers deny-import
 rules: deny-import
+diverge: golangci-lint=line-directive-position
+class: vxlint=findings golangci-lint=findings
 summary: log after a //line directive
 -- go.mod --
 module example.com/m

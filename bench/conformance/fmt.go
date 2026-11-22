@@ -37,6 +37,7 @@ func goFiles(s *Scenario) []string {
 	return out
 }
 
+// filter formats one file of the scenario: it returns the formatted text on stdout, or in the file itself when it rewrites it.
 type filter func(file string) (ran, error)
 
 func formatted(ctx context.Context, dir string, env []string, s *Scenario, name string, args ...string) (Observation, map[string][]byte, error) {

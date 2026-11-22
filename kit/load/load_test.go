@@ -276,7 +276,7 @@ func TestLoadKeepsListingPastAnUnreadableDirectory(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = os.Chmod(locked, 0o750) })
 	if _, err := os.ReadDir(locked); err == nil {
-		t.Fatal("directory permissions are not enforced here (root)")
+		t.Skip("directory permissions are not enforced here (root)")
 	}
 	res, err := load.Load(cfg, "./...", "example.com/m/...")
 	if err != nil {

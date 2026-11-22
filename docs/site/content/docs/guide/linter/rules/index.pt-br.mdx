@@ -6,7 +6,7 @@ source: "lint/rules"
 
 {/* i18n-meta:712f3919f947 */}
 
-{/* i18n-section:d1d15c6d1926 */}
+{/* i18n-section:db7671046801 */}
 
 O vxlint traz 9 regras. Cada uma lê um arquivo analisado e nunca vê tipos, então uma execução não precisa de build nem de cache. Sem arquivo de configuração, toda regra roda em `error`, exceto `nolint-unused`. Nenhuma regra tem correção automática.
 
@@ -18,7 +18,7 @@ O vxlint traz 9 regras. Cada uma lê um arquivo analisado e nunca vê tipos, ent
 | [`env-root`](/docs/guide/linter/rules/env-root) | `suspicious` | `error` | `error` | Sim |  | Reporta os.Getenv, os.LookupEnv e os.Environ usados fora de app/, cmd/, pacotes main, testes e kits de teste. |
 | [`layout`](/docs/guide/linter/rules/layout) | `restriction` | `error` | `off` | Sim |  | Reporta pastas fora do layout port/core/service/app e imports que apontam contra as camadas. |
 | [`no-init`](/docs/guide/linter/rules/no-init) | `restriction` | `error` | `off` | Não | `gochecknoinits` | Reporta todo func init() de nível de pacote sem receiver, também em arquivos de teste, como o golangci-lint faz. |
-| [`forbid-call`](/docs/guide/linter/rules/forbid-call) | `restriction` | `error` | `off` | Sim | `forbidigo` | Reporta usos de fmt.Print*, context.Background e context.TODO fora de app/, cmd/ e main.go, arquivos de teste incluídos, a menos que `tests: false`. |
+| [`forbid-call`](/docs/guide/linter/rules/forbid-call) | `restriction` | `error` | `off` | Sim | `forbidigo` | Reporta usos de fmt.Print*, context.Background e context.TODO fora de app/, cmd/, main.go e arquivos de teste. |
 | [`deny-import`](/docs/guide/linter/rules/deny-import) | `restriction` | `error` | `off` | Sim | `depguard` | Reporta imports que uma lista da configuração depguard compartilhada nega para o arquivo. |
 | [`nolint-unused`](/docs/guide/linter/rules/nolint-unused) | `pedantic` | `off` | `off` | Não | `nolintlint` | Uma diretiva `//nolint` que não silencia nada. |
 

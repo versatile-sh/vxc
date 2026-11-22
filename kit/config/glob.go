@@ -2,7 +2,6 @@ package config
 
 import (
 	"path"
-	"regexp"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
@@ -54,17 +53,4 @@ func anyMatch(globs []Glob, rel string) bool {
 		}
 	}
 	return false
-}
-
-// Regexp is a regular expression matched anywhere in a slash path, as golangci-lint matches exclusions.paths.
-type Regexp struct{ *regexp.Regexp }
-
-// UnmarshalYAML reads an expression and fails with its line when it does not compile.
-func (r *Regexp) UnmarshalYAML(n *yaml.Node) error {
-	re, err := regexp.Compile(n.Value)
-	if err != nil || n.Kind != yaml.ScalarNode {
-		return problem(n, "invalid regular expression %q", n.Value)
-	}
-	r.Regexp = re
-	return nil
 }

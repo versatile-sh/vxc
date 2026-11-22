@@ -149,6 +149,6 @@ func (h historyFlags) appendCompare(raw [2][]measure.Sample, argv [2][]string, m
 	lo, hi := stats.BootstrapRatioCI(b, a, resamples, seed, 0.95)
 	ratio, ci := measure.Round4(stats.Median(a)/stats.Median(b)), [2]float64{measure.Round4(lo), measure.Round4(hi)}
 	p := measure.Round4(stats.MannWhitneyP(a, b))
-	rows[1].BaselineTool, rows[1].Ratio, rows[1].RatioCI95, rows[1].PValue = &names[0], &ratio, &ci, p
+	rows[1].BaselineTool, rows[1].Ratio, rows[1].RatioCI95, rows[1].PValue = &names[0], &ratio, &ci, &p
 	return measure.AppendHistory(h.file, rows[:]...)
 }

@@ -19,13 +19,13 @@ type Build struct {
 	ctx build.Context
 }
 
-var defaultBuild = sync.OnceValue(func() *Build { return NewBuild(nil, nil) })
+var defaultBuild = sync.OnceValue(func() *Build { return NewBuild(nil) })
 
-// NewBuild derives GOOS, GOARCH, CGO_ENABLED and the -tags of GOFLAGS from environ as go env does, without running it.
-// A non-empty tags list replaces the -tags of GOFLAGS.
-func NewBuild(tags, environ []string) *Build {
+// NewBuild derives GOOS, GOARCH, CGO_ENABLED and the -tags of GOFLAGS as go env does, without running it, so go env -w
+// values count. A non-empty tags list replaces the -tags of GOFLAGS.
+func NewBuild(tags []string) *Build {
 	ctx := build.Default
-	env := goEnv(lookup(environ))
+	env := goEnv()
 	if v := env["GOOS"]; v != "" {
 		ctx.GOOS = v
 	}
@@ -47,7 +47,7 @@ func (b *Build) Key() string {
 	return fmt.Sprint(b.ctx.GOOS, b.ctx.GOARCH, b.ctx.CgoEnabled, b.ctx.BuildTags, b.ctx.ReleaseTags)
 }
 
-// Load reads a file once and reports false when the build constraints of an empty environment exclude it.
+// Load reads a file once and reports false when the build constraints of the go command's environment exclude it.
 func Load(path string) ([]byte, bool, error) {
 	return defaultBuild().Load(path)
 }
@@ -85,20 +85,10 @@ func importsC(src []byte) bool {
 	return false
 }
 
-func lookup(environ []string) func(string) string {
-	m := map[string]string{}
-	for _, kv := range environ {
-		if k, v, ok := strings.Cut(kv, "="); ok {
-			m[k] = v
-		}
-	}
-	return func(key string) string { return m[key] }
-}
-
-func goEnv(getenv func(string) string) map[string]string {
-	file := envFile(getenv)
+func goEnv() map[string]string {
+	file := envFile()
 	get := func(key string) string {
-		if v := getenv(key); v != "" {
+		if v := os.Getenv(key); v != "" {
 			return v
 		}
 		return file[key]
@@ -110,7 +100,7 @@ func goEnv(getenv func(string) string) map[string]string {
 	if goarch == "" {
 		goarch = runtime.GOARCH
 	}
-	cgo := goos == runtime.GOOS && goarch == runtime.GOARCH && nativeCgo(getenv)
+	cgo := goos == runtime.GOOS && goarch == runtime.GOARCH && nativeCgo()
 	if v := get("CGO_ENABLED"); v == "0" || v == "1" {
 		cgo = v == "1"
 	}
@@ -121,11 +111,11 @@ func goEnv(getenv func(string) string) map[string]string {
 	return map[string]string{"GOOS": goos, "GOARCH": goarch, "CGO_ENABLED": enabled, "GOFLAGS": get("GOFLAGS")}
 }
 
-func nativeCgo(getenv func(string) string) bool {
+func nativeCgo() bool {
 	if !cgoPorts[runtime.GOOS+"/"+runtime.GOARCH] {
 		return false
 	}
-	if getenv("CC") != "" {
+	if os.Getenv("CC") != "" {
 		return true
 	}
 	_, err := exec.LookPath(defaultCC(runtime.GOOS))
@@ -148,9 +138,9 @@ var cgoPorts = set("aix/ppc64", "android/386", "android/amd64", "android/arm", "
 	"openbsd/amd64", "openbsd/arm", "openbsd/arm64", "openbsd/riscv64", "solaris/amd64", "windows/386", "windows/amd64",
 	"windows/arm64")
 
-func envFile(getenv func(string) string) map[string]string {
+func envFile() map[string]string {
 	m := map[string]string{}
-	if file := getenv("GOENV"); file != "off" {
+	if file := os.Getenv("GOENV"); file != "off" {
 		if file == "" {
 			if dir, err := os.UserConfigDir(); err == nil && dir != "" {
 				file = filepath.Join(dir, "go", "env")
@@ -158,14 +148,14 @@ func envFile(getenv func(string) string) map[string]string {
 		}
 		readEnvFile(m, file, false)
 	}
-	if root := goroot(getenv, m); root != "" {
+	if root := goroot(m); root != "" {
 		readEnvFile(m, filepath.Join(root, "go.env"), true)
 	}
 	return m
 }
 
-func goroot(getenv func(string) string, file map[string]string) string {
-	if v := getenv("GOROOT"); v != "" {
+func goroot(file map[string]string) string {
+	if v := os.Getenv("GOROOT"); v != "" {
 		return v
 	}
 	if v := file["GOROOT"]; v != "" {

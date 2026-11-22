@@ -61,9 +61,9 @@ overrides:
       - '**/*_test.go'
     rules:
       no-init: "off"
-exclude-regexp:
-  - vendor/
-  - .*\.pb\.go$
+exclude:
+  - '**/*vendor/**'
+  - '**/*.pb.go'
 typed:
   - copylocks
   - errorsas

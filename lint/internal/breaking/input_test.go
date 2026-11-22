@@ -55,9 +55,9 @@ func TestScale(t *testing.T) {
 	calls := "package m\n\n// F is documented.\nfunc F() int {\n\treturn " + strings.Repeat("F()+", 100000) + "1\n}\n"
 	table(t, []scenario{
 		{name: "binary chain of two million terms", files: map[string]string{"m.go": chain}, exit: 2, stderr: []string{"m.go:3:", "max nesting depth"}},
-		{name: "binary chain of two million terms in a body", files: map[string]string{"m.go": chainInBody}, exit: 2, stderr: []string{"m.go:5:", "max nesting depth"}},
+		{name: "binary chain of two million terms in a body", files: map[string]string{"m.go": chainInBody}, exit: 0},
 		{name: "binary chain of two million terms with -full-parse", files: map[string]string{"m.go": chainInBody}, args: []string{"-full-parse", "."}, exit: 2, stderr: []string{"m.go:5:", "max nesting depth"}},
-		{name: "a hundred thousand calls in one expression", files: map[string]string{"m.go": calls}, exit: 2, stderr: []string{"m.go:5:", "max nesting depth"}},
+		{name: "a hundred thousand calls in one expression", files: map[string]string{"m.go": calls}, exit: 0},
 		{name: "ten megabyte generated file", files: map[string]string{"gen.go": big}, exit: 0},
 		{name: "ten megabyte generated file with -full-parse", files: map[string]string{"gen.go": big}, args: []string{"-full-parse", "."}, exit: 0},
 		{name: "expression nested past the parser limit", files: map[string]string{"m.go": deep}, exit: 2, stderr: []string{"m.go:"}},
@@ -127,8 +127,8 @@ func TestNolintDirectives(t *testing.T) {
 		{name: "bare directive silences", files: map[string]string{"m.go": src("//nolint")}, args: []string{"-rules", docRule, "."}, exit: 0},
 		{name: "named directive silences", files: map[string]string{"m.go": src("//nolint:doc-comment")}, args: []string{"-rules", docRule, "."}, exit: 0},
 		{name: "directive for another rule does not silence", files: map[string]string{"m.go": src("//nolint:no-init")}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"m.go:3:6"}},
-		{name: "empty name list after the colon suppresses nothing, as in golangci-lint", files: map[string]string{"m.go": src("//nolint:")}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"m.go:3:6"}},
-		{name: "only separators in the name list suppress nothing, as in golangci-lint", files: map[string]string{"m.go": src("//nolint:,,")}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"m.go:3:6"}},
+		{name: "empty name list after the colon", files: map[string]string{"m.go": src("//nolint:")}, args: []string{"-rules", docRule, "."}, exit: 0},
+		{name: "only separators in the name list reads as a bare directive", files: map[string]string{"m.go": src("//nolint:,,")}, args: []string{"-rules", docRule, "."}, exit: 0},
 		{name: "trailing comma", files: map[string]string{"m.go": src("//nolint:doc-comment,")}, args: []string{"-rules", docRule, "."}, exit: 0},
 		{name: "space before the keyword", files: map[string]string{"m.go": src("// nolint:doc-comment")}, args: []string{"-rules", docRule, "."}, exit: 0},
 		{name: "keyword glued to a longer word", files: map[string]string{"m.go": src("//nolintx")}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"m.go:3:6"}},

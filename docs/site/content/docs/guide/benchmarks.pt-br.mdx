@@ -6,11 +6,11 @@ source: "docs/benchmarks/results.md"
 
 {/* i18n-meta:b10f32bcd537 */}
 
-{/* i18n-section:17c805d14546 */}
+{/* i18n-section:33bfc993a090 */}
 
 Todos os resultados abaixo foram medidos como descreve [Metodologia de benchmark](/docs/learn/benchmark-methodology). O gráfico em ranking, os casos e as provas estão em [benchmarks do vxlint](/docs/guide/linter/benchmarks).
 
-Medido em 2026-11-21 em um AMD Ryzen 7 5700X de 8 núcleos com 48 GB de RAM instalados (o kernel informa um MemTotal de cerca de 46 GiB por causa da memória reservada), Linux, seguindo [methodology.md](/docs/learn/benchmark-methodology): quatro núcleos físicos, `nice 19`, um aquecimento e cinco execuções, mediana (mínimo). Uma sessão de desktop estava em execução na máquina.
+Medido em 2026-11-21 em um AMD Ryzen 7 5700X de 8 núcleos com 48 GB de RAM, Linux, seguindo [methodology.md](/docs/learn/benchmark-methodology): quatro núcleos físicos, `nice 19`, um aquecimento e cinco execuções, mediana (mínimo). Uma sessão de desktop estava em execução na máquina.
 
 {/* i18n-section:5705b3265450 */}
 
@@ -25,233 +25,6 @@ Medido em 2026-11-21 em um AMD Ryzen 7 5700X de 8 núcleos com 48 GB de RAM inst
 | `Nx, 95% CI [low, high]` | A razão das medianas e a faixa em que a razão verdadeira cai com 95% de confiança |
 | `p` | A chance de uma diferença desse tamanho vir só do ruído (Mann–Whitney bilateral); abaixo de 0,05 conta |
 | Linha sem razão | Trabalho diferente: contexto, não ganho de velocidade |
-
-{/* i18n-section:e2a531f4f25c */}
-
-## Placar preliminar (2026-11-22, carga média 50-75)
-
-PRELIMINAR. Medido no vxc main em 62aa088, fora do bloqueio de medição, em uma máquina executando outro trabalho pesado (carga média de 50 a 75 em 16 threads, outros jobs de benchmark nos mesmos núcleos 12-15). Todo comando rodou sob `systemd-run --user --scope -p CPUQuota=400% -p MemoryMax=6G -p MemorySwapMax=0` com `nice -n 19 taskset -c 12-15`. CPU-s é usuário mais sistema de toda a árvore de processos e o pico de RSS é o maior da árvore, ambos vindos de `wait4` (os mesmos números do GNU `time -f '%U %S %M'`, que esta máquina não tem); os dois continuam significativos sob carga. O tempo de parede é reportado, mas é ruidoso e não deve ser usado em ranking. O relógio por trás de CPU-s avança em passos de 10 ms, então uma razão sobre uma CPU do vxc abaixo de 0,015 s é um limite inferior. Medianas de n execuções (n está em cada tabela; menos de 5 onde a máquina estava lenta demais para terminar na janela de tempo). Sem valores p, sem intervalos de confiança. Corpora em seus commits fixados, somente leitura, com `-no-cache` e caches privados (cópias para as linhas que editam ou fazem checkout). Pares nas versões fixadas do mise (golangci-lint 2.15.0, go 1.27.3). Os dados brutos por execução não são commitados; as medianas estão em `history.jsonl` na sessão `preliminary-2026-11-22` (marcada `preliminary`).
-
-Mesmo trabalho: a linha 1 teve a paridade conferida primeiro, com as linhas de achados normalizadas como em [methodology.md](/docs/learn/benchmark-methodology#como-a-paridade-é-provada): cobra com 3 achados e etcd com 44 achados, iguais nas duas ferramentas, 0 diferenças. As linhas 2 e 3 usam a mesma configuração (`bench/usecases/golangci-equal.yml` contra `-rules no-init,forbid-call,deny-import`).
-
-Não medido nesta passada (o lado do golangci-lint não terminou dentro da janela de tempo nos núcleos carregados; o build a frio desses corpora exige muitos minutos de CPU): a linha 1 em prometheus e kubernetes (a quente e a frio), a linha 1 a frio com n=2 apenas em cobra e etcd, a linha 2 apenas o diretório `pkg/features` do kubernetes, a linha 3 apenas o lado do vxlint (os três merges do prometheus 097e4784abcf, 930ee31a6ea0 e 4b8e14e6180f, cada um com 0 achados novos; o `--new-from-rev` do golangci-lint não foi cronometrado). A linha 5 não é trabalho igual: o vxc_parser mantém os corpos de função preguiçosos e o go/parser os analisa todos; a terceira e a quarta linhas são as comparáveis. Um número em nível de processo inclui a leitura dos arquivos e uma passada de aquecimento não cronometrada. A linha 4 `kit/load (cache próprio)` lê seu próprio índice em disco, preparado por uma execução anterior.
-
-Contra a v0.3.0 (linhas 1 e 2): a CPU das regras de sintaxe está no nível do relógio de 10 ms ou abaixo nas duas versões nesses corpora, então ainda não dá para mostrar mudança em CPU-s; a v0.3.0 não tem cache nem a flag `-no-cache`. O pico de RSS do main é maior (17-23 MB contra 11-12 MB). Reexecute em uma máquina quieta com um corpus maior antes de afirmar uma melhoria.
-
-**Linha 1: cobra, a frio**
-
-| Ferramenta | n | Parede (s, ruidosa) | CPU-s | RSS (MB) | CPU-s vs vxc |
-|---|---|---|---|---|---|
-| vxlint | 2 | 0.12 | 0.03 | 23 | 1.0x (referência) |
-| golangci-lint 2.15.0 | 2 | 89.61 | 28.50 | 273 | 1139.8x |
-
-**Linha 1: cobra, a quente**
-
-| Ferramenta | n | Parede (s, ruidosa) | CPU-s | RSS (MB) | CPU-s vs vxc |
-|---|---|---|---|---|---|
-| vxlint | 5 | 0.13 | 0.02 | 23 | 1.0x (referência) |
-| vxlint v0.3.0 | 5 | 0.27 | 0.03 | 12 | 1.5x |
-| golangci-lint 2.15.0 | 5 | 5.88 | 0.69 | 122 | 34.5x |
-
-**Linha 1: etcd, a frio**
-
-| Ferramenta | n | Parede (s, ruidosa) | CPU-s | RSS (MB) | CPU-s vs vxc |
-|---|---|---|---|---|---|
-| vxlint | 2 | 0.06 | 0.01 | 17 | 1.0x (referência) |
-| golangci-lint 2.15.0 | 2 | 270.25 | 103.88 | 279 | \>10388x (CPU do vxc abaixo de 0.015 s: abaixo da resolução do relógio) |
-
-**Linha 1: etcd, a quente**
-
-| Ferramenta | n | Parede (s, ruidosa) | CPU-s | RSS (MB) | CPU-s vs vxc |
-|---|---|---|---|---|---|
-| vxlint v0.3.0 | 5 | 0.07 | 0.01 | 11 | 0.5x |
-| vxlint | 5 | 0.08 | 0.02 | 17 | 1.0x (referência) |
-| golangci-lint 2.15.0 | 5 | 5.06 | 1.50 | 220 | 75.0x |
-
-**Linha 2: kubernetes, ciclo interno**
-
-| Ferramenta | n | Parede (s, ruidosa) | CPU-s | RSS (MB) | CPU-s vs vxc |
-|---|---|---|---|---|---|
-| vxlint | 5 | 0.05 | 0.00 | 15 | 1.0x (referência) |
-| vxlint v0.3.0 | 5 | 0.12 | 0.02 | 11 | \>2x (CPU do vxc abaixo de 0.015 s: abaixo da resolução do relógio) |
-| golangci-lint 2.15.0 | 5 | 2.57 | 0.60 | 100 | \>60x (CPU do vxc abaixo de 0.015 s: abaixo da resolução do relógio) |
-
-**Linha 3: prometheus-097e4784abcf, new-from-rev**
-
-| Ferramenta | n | Parede (s, ruidosa) | CPU-s | RSS (MB) | CPU-s vs vxc |
-|---|---|---|---|---|---|
-| vxlint | 5 | 0.32 | 0.05 | 21 | 1.0x (referência) |
-
-**Linha 3: prometheus-4b8e14e6180f, new-from-rev**
-
-| Ferramenta | n | Parede (s, ruidosa) | CPU-s | RSS (MB) | CPU-s vs vxc |
-|---|---|---|---|---|---|
-| vxlint | 5 | 0.58 | 0.14 | 31 | 1.0x (referência) |
-
-**Linha 3: prometheus-930ee31a6ea0, new-from-rev**
-
-| Ferramenta | n | Parede (s, ruidosa) | CPU-s | RSS (MB) | CPU-s vs vxc |
-|---|---|---|---|---|---|
-| vxlint | 5 | 0.29 | 0.05 | 16 | 1.0x (referência) |
-
-**Linha 4: cobra, a quente**
-
-| Ferramenta | n | Parede (s, ruidosa) | CPU-s | RSS (MB) | CPU-s vs vxc |
-|---|---|---|---|---|---|
-| kit/load (cache próprio) | 5 | 0.49 | 0.03 | 15 | 1.0x (referência) |
-| kit/load (sem cache) | 5 | 0.96 | 0.12 | 17 | 4.0x |
-| go list -e -deps -test -json | 5 | 1.46 | 0.16 | 32 | 5.3x |
-
-**Linha 4: etcd, a quente**
-
-| Ferramenta | n | Parede (s, ruidosa) | CPU-s | RSS (MB) | CPU-s vs vxc |
-|---|---|---|---|---|---|
-| kit/load (cache próprio) | 5 | 2.59 | 0.19 | 21 | 1.0x (referência) |
-| kit/load (sem cache) | 5 | 3.78 | 0.49 | 19 | 2.6x |
-| go list -e -deps -test -json | 5 | 5.63 | 0.58 | 65 | 3.1x |
-
-**Linha 4: kubernetes, a quente**
-
-| Ferramenta | n | Parede (s, ruidosa) | CPU-s | RSS (MB) | CPU-s vs vxc |
-|---|---|---|---|---|---|
-| kit/load (cache próprio) | 3 | 7.06 | 1.81 | 53 | 1.0x (referência) |
-| kit/load (sem cache) | 3 | 8.31 | 1.93 | 51 | 1.1x |
-| go list -e -deps -test -json | 3 | 78.64 | 16.03 | 456 | 8.9x |
-
-**Linha 4: prometheus, a quente**
-
-| Ferramenta | n | Parede (s, ruidosa) | CPU-s | RSS (MB) | CPU-s vs vxc |
-|---|---|---|---|---|---|
-| kit/load (cache próprio) | 5 | 1.17 | 0.28 | 26 | 1.0x (referência) |
-| kit/load (sem cache) | 5 | 5.81 | 1.28 | 31 | 4.6x |
-| go list -e -deps -test -json | 5 | 11.40 | 2.65 | 163 | 9.5x |
-
-**Linha 5: cobra, a quente**
-
-| Ferramenta | n | Parede (s, ruidosa) | CPU-s | RSS (MB) | CPU-s vs vxc |
-|---|---|---|---|---|---|
-| vxc_parser (corpos preguiçosos) | 5 | 0.16 | 0.02 | 15 | 1.0x (referência) |
-| vxc_parser + conversor para go/ast | 5 | 0.14 | 0.03 | 16 | 1.5x |
-| shallow + go/parser (vxlint hoje) | 5 | 0.21 | 0.04 | 18 | 2.0x |
-| go/parser (todos os corpos) | 5 | 0.23 | 0.05 | 17 | 2.5x |
-
-**Linha 5: etcd, a quente**
-
-| Ferramenta | n | Parede (s, ruidosa) | CPU-s | RSS (MB) | CPU-s vs vxc |
-|---|---|---|---|---|---|
-| vxc_parser (corpos preguiçosos) | 5 | 0.49 | 0.13 | 28 | 1.0x (referência) |
-| vxc_parser + conversor para go/ast | 5 | 0.70 | 0.18 | 38 | 1.4x |
-| shallow + go/parser (vxlint hoje) | 5 | 0.83 | 0.26 | 41 | 2.0x |
-| go/parser (todos os corpos) | 5 | 1.13 | 0.36 | 44 | 2.8x |
-
-**Linha 5: kubernetes, a quente**
-
-| Ferramenta | n | Parede (s, ruidosa) | CPU-s | RSS (MB) | CPU-s vs vxc |
-|---|---|---|---|---|---|
-| vxc_parser (corpos preguiçosos) | 4 | 8.18 | 2.41 | 365 | 1.0x (referência) |
-| vxc_parser + conversor para go/ast | 4 | 10.38 | 3.20 | 558 | 1.3x |
-| shallow + go/parser (vxlint hoje) | 4 | 15.32 | 4.94 | 559 | 2.1x |
-| go/parser (todos os corpos) | 4 | 20.72 | 6.10 | 559 | 2.5x |
-
-**Linha 5: prometheus, a quente**
-
-| Ferramenta | n | Parede (s, ruidosa) | CPU-s | RSS (MB) | CPU-s vs vxc |
-|---|---|---|---|---|---|
-| vxc_parser (corpos preguiçosos) | 5 | 0.68 | 0.19 | 42 | 1.0x (referência) |
-| vxc_parser + conversor para go/ast | 5 | 0.80 | 0.25 | 52 | 1.3x |
-| shallow + go/parser (vxlint hoje) | 5 | 1.18 | 0.43 | 62 | 2.3x |
-| go/parser (todos os corpos) | 5 | 1.81 | 0.61 | 66 | 3.2x |
-
-{/* i18n-section:e822fe4b3f5c */}
-
-## Vereditos
-
-Uma linha por ferramenta do vxc e par que faz o mesmo trabalho: se o resultado é o mesmo, depois as razões do par sobre o vxc (tempo, tempo de CPU, pico de memória) como a faixa sobre os corpora medidos. Uma razão só aparece onde o mesmo resultado foi provado antes da medição de tempo; linhas `pending` e `partial` não trazem nenhuma. Gerado por `node docs/benchmarks/src/verdicts.mjs` a partir de `history.jsonl`, dos dados de paridade e de `src/verdict-spec.json`; as metas e seus motivos estão em [methodology.md](/docs/learn/benchmark-methodology#metas-dos-vereditos).
-
-| Ferramenta | Par | Mesmo resultado | A quente | A frio | CPU | Memória | Custo por 1.000 PRs | Meta | Status |
-|---|---|---|---|---|---|---|---|---|---|
-| vxlint | golangci-lint 2.15.0 | sim, 5 corpora | 14.1-27.8x | 362-1,962x | 29.1-67.5x | 8.4-19.2x | ainda sem preço | a quente \>= 30x: não atingida, 23.3x, diferença 1.3x; a frio \>= 100x: atingida; cpu \>= 30x: não atingida, 29.1x, diferença 1.0x | medido |
-| vxfmt | golangci-lint fmt 2.15.0 | sim, 5 corpora | 4.8-15.8x | 4.8-13.2x | 1.8-5.0x | 0.4-2.0x | ainda sem preço | reexecução \>= 10x: não atingida, 4.7x, diferença 2.1x; a frio \>= 3x: atingida | medido |
-| kit/load | go list (all fields) 1.27.3, 1.27.4 | sim, 5 corpora | 1.6-12.3x |  | 1.5-8.2x | 2.2-10.2x | ainda sem preço | a quente \>= 5x: atingida | medido |
-| vxfmt | goimports 0.53.0 | sim, 5 corpora | 2.9-10.7x | 3.0-6.2x | 2.0-5.1x | 0.2-1.1x | ainda sem preço | nenhuma definida | medido |
-| kit/load | go list 1.27.3, 1.27.4 | sim, 5 corpora | 1.7-6.4x | 1.2-5.2x | 2.0-4.7x | 1.8-5.5x | ainda sem preço | a quente \>= 5x: atingida | medido |
-| vxfmt | gci 0.14.0 | sim, 5 corpora | 1.1-1.7x |  | 1.2-1.7x | 0.9-3.1x | ainda sem preço | nenhuma definida | medido |
-| vxfmt | gofmt 1.27.3 | sim, 5 corpora | 1.3-1.5x | 1.0-1.8x | 1.2-1.4x | 0.4-1.2x | ainda sem preço | nenhuma definida | medido |
-| vxfmt | gofumpt 0.12.0 | sim, 5 corpora | 0.8-1.4x |  | 0.7-1.2x | 0.5-2.1x | ainda sem preço | nenhuma definida | medido |
-| vxc_parser | go/parser | sim, 6 corpora |  |  |  |  | ainda sem preço | nenhuma definida | parcial |
-| vxlint | revive | não provado |  |  |  |  | ainda sem preço | nenhuma definida | pendente |
-| vxlint | staticcheck | não provado |  |  |  |  | ainda sem preço | nenhuma definida | pendente |
-| vxlint camada tipada | staticcheck | não provado |  |  |  |  | ainda sem preço | a quente \>= 5x (bloqueante): não medido; ram \>= 1x (bloqueante): não medido | pendente |
-| vxlint camada tipada | go vet | não provado |  |  |  |  | ainda sem preço | nenhuma definida | pendente |
-| vxlint camada tipada | golangci-lint | não provado |  |  |  |  | ainda sem preço | nenhuma definida | pendente |
-| vxtest | go test | não provado |  |  |  |  | ainda sem preço | roadmap | pendente |
-| vxtest | gotestsum | não provado |  |  |  |  | ainda sem preço | nenhuma definida | pendente |
-| vxtest | gta | não provado |  |  |  |  | ainda sem preço | nenhuma definida | pendente |
-
-**vxlint contra golangci-lint.** Faz o mesmo trabalho que o golangci-lint (no-init, forbid-call, deny-import contra gochecknoinits, forbidigo, depguard com as mesmas configurações) com o mesmo resultado em kubernetes, hugo, prometheus, etcd, cobra; 14,1-27,8x mais rápido a quente, 362-1.962x a frio, 29,1-67,5x menos CPU, 8,4-19,2x menos memória. Mais: Sem carregamento de pacotes e sem cache de build: uma execução a frio custa o que custa uma a quente; migração de configuração de outros linters. Menos: Regras tipadas (go/types); regras de SSA e de fluxo de dados; executa analisadores go/analysis existentes; cache de resultado; correção automática; apenas problemas novos desde uma revisão; oito regras portadas contra mais de cem linters.
-
-**vxfmt contra golangci-lint fmt.** Faz o mesmo trabalho que o golangci-lint fmt (a cadeia gofmt, gofumpt, goimports e gci na ordem do golangci-lint, saída idêntica byte a byte) com o mesmo resultado em cobra, etcd, prometheus, hugo, kubernetes; 4,8-15,8x mais rápido a quente, 4,8-13,2x a frio, 1,8-5,0x menos CPU, 0,4-2,0x menos memória. Mais: Cache de arquivos inalterados; regras de reescrita -r. Menos: Encurtamento de linhas longas; resolução de imports ausentes.
-
-**kit/load contra go list (todos os campos).** Faz o mesmo trabalho que go list (todos os campos) (go list -e -deps -test -json com todos os campos, que é o que paga uma ferramenta que decodifica a saída inteira; kit/load sem o seu cache) com o mesmo resultado em cobra, etcd, prometheus, hugo, kubernetes; 1,6-12,3x mais rápido a quente, 1,5-8,2x menos CPU, 2,2-10,2x menos memória. Mais: Lista pacotes sem executar o comando go. Menos: Apenas os campos do loader: sem arquivos compilados, dados de exportação nem obsolescência.
-
-**vxfmt contra goimports.** Faz o mesmo trabalho que o goimports (goimports em cada arquivo, saída idêntica byte a byte) com o mesmo resultado em cobra, etcd, prometheus, hugo, kubernetes; 2,9-10,7x mais rápido a quente, 3,0-6,2x a frio, 2,0-5,1x menos CPU, 0,2-1,1x menos memória. Mais: Cache de arquivos inalterados; regras de estilo mais estritas. Menos: Resolução de imports ausentes.
-
-**kit/load contra go list.** Faz o mesmo trabalho que go list (go list -e -deps -test com os campos do loader, o mesmo conjunto de pacotes e campos) com o mesmo resultado em cobra, etcd, prometheus, hugo, kubernetes; 1,7-6,4x mais rápido a quente, 1,2-5,2x a frio, 2,0-4,7x menos CPU, 1,8-5,5x menos memória. Mais: Cache de índice em disco próprio, separado do GOCACHE; lista pacotes sem executar o comando go. Menos: Apenas os campos do loader: sem arquivos compilados, dados de exportação nem obsolescência.
-
-**vxfmt contra gci.** Faz o mesmo trabalho que o gci (gci com as mesmas seções em cada arquivo, saída idêntica byte a byte) com o mesmo resultado em cobra, etcd, prometheus, hugo, kubernetes; 1,1-1,7x mais rápido a quente, 1,2-1,7x menos CPU, 0,9-3,1x menos memória. Mais: Cache de arquivos inalterados; regras de estilo mais estritas; regras de reescrita -r.
-
-**vxfmt contra gofmt.** Faz o mesmo trabalho que o gofmt (gofmt -s em cada arquivo, saída idêntica byte a byte) com o mesmo resultado em cobra, etcd, prometheus, hugo, kubernetes; 1,3-1,5x mais rápido a quente, 1,0-1,8x a frio, 1,2-1,4x menos CPU, 0,4-1,2x menos memória. Mais: Cache de arquivos inalterados; paralelismo limitado por arquivo; agrupamento e ordenação de imports.
-
-**vxfmt contra gofumpt.** Faz o mesmo trabalho que o gofumpt (gofumpt em cada arquivo, saída idêntica byte a byte) com o mesmo resultado em cobra, etcd, prometheus, hugo, kubernetes; 0,8-1,4x mais rápido a quente, 0,7-1,2x menos CPU, 0,5-2,1x menos memória. Mais: Cache de arquivos inalterados; agrupamento e ordenação de imports; regras de reescrita -r.
-
-**vxc_parser contra go/parser.** Mesmo resultado provado (uma árvore go/ast de cada arquivo; o go/parser analisa todos os corpos e o vxc_parser mantém os corpos preguiçosos, então ainda não existe medição de tempo de trabalho igual); ainda não cronometrado como trabalho igual. Mais: Corpos de função preguiçosos; armazenamento plano de nós com acessores e visitantes gerados. Menos: Os corpos de função ainda não são analisados para dentro do armazenamento; sem API pública.
-
-Razões de CPU abaixo de 0,05 s de tempo de CPU do vxc são grosseiras: o relógio que as registra avança em passos de 10 ms. O custo continua vazio até que a economia dos casos de uso seja mesclada.
-
-{/* i18n-section:03304557ae63 */}
-
-## Pendências de medição
-
-Gerado junto com os vereditos: todo par medido cujo tempo de CPU, pico de memória ou valor p não foi registrado, e todo veredito ainda sem medição de tempo.
-
-| Par | Corpus | Cenário | Faltando |
-|---|---|---|---|
-| vxlint vs golangci-lint | cobra | quente | p_value |
-| vxlint vs golangci-lint | cobra | quente | resolução de cpu_s: 0.0235 s está abaixo de 0.05 s, a razão de CPU é grosseira |
-| vxlint vs golangci-lint | etcd | quente | p_value |
-| vxlint vs golangci-lint | etcd | quente | resolução de cpu_s: 0.0221 s está abaixo de 0.05 s, a razão de CPU é grosseira |
-| vxlint vs golangci-lint | prometheus | quente | p_value |
-| vxlint vs revive | todos | todos | prova de paridade e medição de tempo |
-| vxlint vs staticcheck | todos | todos | prova de paridade e medição de tempo |
-| vxlint typed tier vs staticcheck | todos | todos | prova de paridade e medição de tempo |
-| vxlint typed tier vs go vet | todos | todos | prova de paridade e medição de tempo |
-| vxlint typed tier vs golangci-lint | todos | todos | prova de paridade e medição de tempo |
-| kit/load vs go list | cobra | quente | p_value |
-| kit/load vs go list | cobra | frio | p_value |
-| kit/load vs go list | cobra | quente | resolução de cpu_s: 0.0382 s está abaixo de 0.05 s, a razão de CPU é grosseira |
-| kit/load vs go list | etcd | quente | p_value |
-| kit/load vs go list | etcd | frio | p_value |
-| kit/load vs go list | prometheus | quente | p_value |
-| kit/load vs go list | prometheus | frio | p_value |
-| kit/load vs go list | hugo | quente | p_value |
-| kit/load vs go list | hugo | frio | p_value |
-| kit/load vs go list | kubernetes | quente | p_value |
-| kit/load vs go list | kubernetes | frio | p_value |
-| kit/load vs go list (todos os campos) | cobra | quente | p_value |
-| kit/load vs go list (todos os campos) | etcd | quente | p_value |
-| kit/load vs go list (todos os campos) | prometheus | quente | p_value |
-| kit/load vs go list (todos os campos) | hugo | quente | p_value |
-| kit/load vs go list (todos os campos) | kubernetes | quente | p_value |
-| vxc_parser vs go/parser | todos | todos | medição de tempo do trabalho igual provado |
-| vxtest vs go test | todos | todos | prova de paridade e medição de tempo |
-| vxtest vs gotestsum | todos | todos | prova de paridade e medição de tempo |
-| vxtest vs gta | todos | todos | prova de paridade e medição de tempo |
-| vxc_parser vs shallow parse | prometheus | quente | cpu_s |
-| vxc_parser+goast vs shallow parse | prometheus | quente | cpu_s |
-| go/parser vs shallow parse | prometheus | quente | cpu_s |
-| vxc_parser vs shallow parse | kubernetes | quente | cpu_s |
-| vxc_parser+goast vs shallow parse | kubernetes | quente | cpu_s |
-| go/parser vs shallow parse | kubernetes | quente | cpu_s |
 
 {/* i18n-section:5d273af517ae */}
 
@@ -370,21 +143,21 @@ O kit/load lê cada diretório com `go/build` e passa a maior parte de uma execu
 
 {/* i18n-section:131123568a17 */}
 
-## vxfmt contra seus pares
+## vxfmt contra os pares
 
-O vxfmt e cada par formatam os mesmos arquivos com as mesmas configurações e reportam o mesmo conjunto de arquivos não formatados (`equal.sh`: as listas são idênticas em cobra, etcd, prometheus e hugo; no kubernetes o perfil do golangci-lint reporta 4.645 arquivos para o vxfmt contra 4.641 para o golangci-lint fmt, uma diferença de 4 arquivos ainda não explicada; os outros 24 pares são idênticos). Cada lado recebe a lista explícita de arquivos da seleção do próprio golangci-lint, em modo de listagem (`-l`, `golangci-lint fmt --diff`), quatro threads (`GOMAXPROCS=4`). Perfis: `gofmt` (sem `-s`), `gofumpt`, `goimports`, `gci` (seções padrão) e `all`, os quatro na ordem do golangci-lint contra `golangci-lint fmt`. Sessão `vxfmt-v1-2026-11-22`; `vxbench compare`, intercalado, 3 a 10 execuções conforme o custo (3 ou 5 no kubernetes e nos perfis lentos), núcleos 4-7 e 12-15, 8 GB. Pares: gofmt Go 1.27.3, gofumpt v0.12.0, goimports x/tools v0.53.0, gci v0.14.0, golangci-lint 2.15.0.
+O vxfmt e cada par formatam os mesmos arquivos com as mesmas configurações e apontam o mesmo conjunto de arquivos não formatados (`equal.sh`: as listas são idênticas em cobra, etcd, prometheus e hugo; no kubernetes o perfil do golangci-lint aponta 4.645 arquivos no vxfmt contra 4.641 no golangci-lint fmt, uma diferença de 4 arquivos ainda não explicada; os outros 24 pares são idênticos). Cada lado recebe a lista explícita de arquivos da seleção do próprio golangci-lint, em modo de listagem (`-l`, `golangci-lint fmt --diff`), com quatro threads (`GOMAXPROCS=4`). Perfis: `gofmt` (sem `-s`), `gofumpt`, `goimports`, `gci` (seções padrão) e `all`, os quatro na ordem do golangci-lint contra `golangci-lint fmt`. Sessão `vxfmt-v1-2026-11-22`; `vxbench compare`, intercalado, de 3 a 10 execuções conforme o custo (3 ou 5 no kubernetes e nos perfis lentos), núcleos 4-7 e 12-15, 8 GB. Pares: gofmt Go 1.27.3, gofumpt v0.12.0, goimports x/tools v0.53.0, gci v0.14.0, golangci-lint 2.15.0.
 
-- A quente: o par com seus caches de build e de linter quentes; o vxfmt com `-no-cache`, então todo arquivo é formatado.
-- A frio: os caches do par e o diretório de cache do vxfmt removidos antes de cada execução (medido para gofmt, goimports e o perfil all).
-- Reexecução sem mudança: o vxfmt com seu cache de arquivos sabidamente formatados, preenchido por uma primeira execução; o par não tem esse cache e refaz todo o trabalho. Um arquivo que não está formatado nunca entra no cache, então em um corpus com muitos deles (gofumpt e gci no kubernetes, o perfil all no etcd e no kubernetes) a reexecução ainda formata esses arquivos toda vez.
+- Quente: o par com os caches de build e do linter quentes; o vxfmt com `-no-cache`, então todo arquivo é formatado.
+- Frio: os caches do par e o diretório de cache do vxfmt apagados antes de cada execução (medido para gofmt, goimports e o perfil all).
+- Reexecução sem mudança: o vxfmt com o cache de arquivos conhecidos como formatados, preenchido por uma primeira execução; o par não tem esse cache e refaz todo o trabalho. Um arquivo não formatado nunca entra no cache; por isso, num corpus com muitos deles (gofumpt e gci no kubernetes, o perfil all no etcd e no kubernetes), a reexecução ainda formata esses arquivos todas as vezes.
 
-A máquina era compartilhada com builds e execuções de testes de outras sessões (carga média de 22 a 57 em 16 threads) enquanto isto rodava, o que atrasa os dois lados; o valor p é o teste de Mann-Whitney do `vxbench compare` sobre os tempos de parede, e três execuções não conseguem ficar abaixo de p = 0,1. O vxfmt era a 0.1.0 (8bb9c4f) nas primeiras linhas e a 0.1.1-dev (o gci usa os pacotes padrão da toolchain) a partir da troca das 07:55; o `history.jsonl` registra a versão por linha. Onde o vxfmt é mais lento que o par (gofumpt no kubernetes a quente, 0,8x) a tabela mostra.
+A máquina era compartilhada com compilações e testes de outras sessões (carga média de 22 a 57 em 16 threads) durante a medição, o que atrasa os dois lados; o valor p é o teste de Mann-Whitney do `vxbench compare` sobre os tempos de parede, e três execuções não passam de p = 0,1. O vxfmt era 0.1.0 (8bb9c4f) nas primeiras linhas e 0.1.1-dev (o gci usa os pacotes padrão da toolchain) a partir da troca das 07:55; o `history.jsonl` registra a versão por linha. Onde o vxfmt é mais lento que o par (gofumpt no kubernetes, quente, 0,8x) a tabela mostra.
 
 {/* i18n-section:2480f145d66d */}
 
-### A quente
+### Quente
 
-| Corpus | Perfil | Par | Par s | vxfmt s | Par sobre vxfmt | Par CPU s | vxfmt CPU s | Par RSS MB | vxfmt RSS MB | execuções | p |
+| Corpus | Perfil | Par | Par s | vxfmt s | Par sobre vxfmt | CPU do par s | CPU do vxfmt s | RSS do par MB | RSS do vxfmt MB | execuções | p |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | cobra | gofmt | gofmt | 0.069 | 0.055 | 1.2 | 0.09 | 0.07 | 12 | 21 | 10 | 0.009 |
 | cobra | gofumpt | gofumpt | 0.185 | 0.158 | 1.2 | 0.13 | 0.17 | 14 | 27 | 10 | 0.631 |
@@ -414,9 +187,9 @@ A máquina era compartilhada com builds e execuções de testes de outras sessõ
 
 {/* i18n-section:f3e2ec22f453 */}
 
-### A frio
+### Frio
 
-| Corpus | Perfil | Par | Par s | vxfmt s | Par sobre vxfmt | Par CPU s | vxfmt CPU s | Par RSS MB | vxfmt RSS MB | execuções | p |
+| Corpus | Perfil | Par | Par s | vxfmt s | Par sobre vxfmt | CPU do par s | CPU do vxfmt s | RSS do par MB | RSS do vxfmt MB | execuções | p |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | cobra | gofmt | gofmt | 0.071 | 0.057 | 1.2 | 0.09 | 0.07 | 13 | 22 | 5 | 0.056 |
 | cobra | goimports | goimports | 0.177 | 0.059 | 3.0 | 0.17 | 0.10 | 14 | 26 | 3 | 0.400 |
@@ -436,9 +209,9 @@ A máquina era compartilhada com builds e execuções de testes de outras sessõ
 
 {/* i18n-section:2f3ace19944c */}
 
-### Reexecução sem mudança (cache do vxfmt contra o par, que não tem nenhum)
+### Reexecução sem mudança (cache do vxfmt contra o par, que não tem)
 
-| Corpus | Perfil | Par | Par s | vxfmt s | Par sobre vxfmt | Par CPU s | vxfmt CPU s | Par RSS MB | vxfmt RSS MB | execuções | p |
+| Corpus | Perfil | Par | Par s | vxfmt s | Par sobre vxfmt | CPU do par s | CPU do vxfmt s | RSS do par MB | RSS do vxfmt MB | execuções | p |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | cobra | gofmt | gofmt | 0.069 | 0.029 | 2.4 | 0.09 | 0.01 | 11 | 11 | 10 | \< 0.001 |
 | cobra | gofumpt | gofumpt | 0.152 | 0.159 | 1.0 | 0.13 | 0.14 | 13 | 26 | 10 | 0.971 |
@@ -466,126 +239,4 @@ A máquina era compartilhada com builds e execuções de testes de outras sessõ
 | kubernetes | gci | gci | 15.094 | 7.003 | 2.2 | 32.13 | 14.54 | 740 | 238 | 5 | 0.008 |
 | kubernetes | all | golangci-lint | 246.260 | 28.506 | 8.6 | 233.87 | 90.60 | 163 | 410 | 3 | 0.100 |
 
-As razões, o tempo de CPU e o pico de memória dos mesmos pares, como faixas sobre os cinco corpora, estão na tabela de Vereditos. O pico de memória é onde o vxfmt perde nos maiores corpora (kubernetes: 237 a 490 MB contra 85 a 165 MB dos pares); a causa ainda não foi perfilada.
-
-{/* i18n-section:2efca85c861d */}
-
-## Casos de uso de mercado e economia
-
-O par de trabalho igual dos benchmarks (vxlint `no-init`, `forbid-call`, `deny-import` contra o golangci-lint 2.15.0 com apenas `gochecknoinits`, `forbidigo`, `depguard`) cronometrado onde uma empresa paga por lint, pelos scripts de `bench/usecases/` e pelo procedimento de [methodology.md](/docs/learn/benchmark-methodology#casos-de-uso-de-mercado). Apenas a etapa de lint: checkout, download de módulos, build e testes ficam fora de todo número. Sessão `usecases-2026-11-22`; a máquina era compartilhada com builds e fuzzers de outras sessões (carga média de 39 a 58 em 16 threads), o que atrasa os dois lados. Uma célula marcada como pendente está na fila do lock de medição e ainda não foi medida; o vxfmt e o vxtest ainda não são distribuídos, então o lado do vxc deles está vazio.
-
-{/* i18n-section:f1b59a6d3fe5 */}
-
-### Medido
-
-| Caso de uso | Corpus, escopo | golangci-lint | vxlint | Razão |
-|---|---|---|---|---|
-| 1. Ciclo interno, edição de 1 arquivo (merge do PR `112c4b98a8b`, `pkg/features`), caches quentes, 1 achado em ambos | kubernetes `43cbb94ee` | 0,955 s (0,751), 1,75 s de CPU, 111 MB | 0,031 s (0,024), 0,02 s de CPU, 14 MB | 30,6x de parede, IC 95% [28,1; 32,8], p \< 0,001; 88,3x de CPU |
-| 1. Ciclo interno, edição de 10 arquivos (merge do PR `5ea8f9b0cf0`) | kubernetes | pendente | pendente | pendente |
-| 2. CI de PR, runner novo, 8 commits mesclados | prometheus | pendente | pendente | pendente |
-| 2. CI de PR, caches restaurados de `main`, 8 commits mesclados | prometheus | pendente | pendente | pendente |
-| 2. CI de PR, runner novo, 4 PRs mesclados | kubernetes | pendente | pendente | pendente |
-| 2. CI de PR, caches restaurados de `main`, 4 PRs mesclados | kubernetes | pendente | pendente | pendente |
-| 3. Execução completa do monorepo, cache de build quente | kubernetes | pendente | pendente | pendente |
-| 3. Execução completa do monorepo, a frio | kubernetes | pendente | pendente | pendente |
-
-Ciclo interno: 20 execuções intercaladas por lado após um par descartado, cada execução precedida por uma nova edição dos arquivos do PR, de modo que o cache de resultado do golangci-lint falha para o pacote editado como acontece em uma máquina de desenvolvedor; mediana (mínimo).
-
-As mesmas edições de 1 e de 10 arquivos por meio de `gofmt -l`, `goimports -l` (x/tools v0.53.0) e `go test` dos pacotes editados ficam registradas como o custo das ferramentas atuais para o vxfmt e o vxtest: pendente.
-
-{/* i18n-section:791bf723e8f0 */}
-
-### Derivado das linhas medidas
-
-| Caso de uso | golangci-lint | vxlint |
-|---|---|---|
-| 4. Execução completa noturna, kubernetes, custo por execução e por ano | pendente (linha 3 a frio) | pendente |
-| 5. Fila de merge, PRs por hora que um runner valida, etapa de lint | pendente (linha 2) | pendente |
-
-{/* i18n-section:c9e84503a7d8 */}
-
-### Projeções
-
-Cada número aqui é uma projeção a partir de uma linha medida, com as fórmulas e os preços do [modelo de economia](/docs/learn/benchmark-methodology#o-modelo-de-economia) (GitHub `linux_4_core` 0,012 USD por minuto, Azure `Standard_D4s_v5` 0,048 USD por vCPU-hora, 3,76 W por vCPU ocupada, lidos em 2026-11-22).
-
-| Por 1.000 PRs ao mês | golangci-lint | vxlint | Economia |
-|---|---|---|---|
-| Minutos de runner | pendente (linha 2) | pendente | pendente |
-| Custo no GitHub, lint como uma etapa | pendente | pendente | pendente |
-| Custo no GitHub, lint como job próprio (arredondado para cima por job) | pendente | pendente | pendente |
-| Custo de CPU na nuvem | pendente | pendente | pendente |
-| Energia | pendente | pendente | pendente |
-
-| Por 100 engenheiros ao mês (10 PRs e 20 edições com lint por dia cada, 21 dias úteis) | golangci-lint | vxlint | Economia |
-|---|---|---|---|
-| Espera do desenvolvedor pelo lint do ciclo interno de 1 arquivo, 42.000 edições | 11,1 horas | 0,36 hora | 10,8 horas |
-| Minutos de runner de CI, 1.000 PRs | pendente (linha 2) | pendente | pendente |
-
-A linha de espera do desenvolvedor é aritmética sobre as medianas medidas de 1 arquivo: 42.000 x 0,955 s = 11,1 horas contra 42.000 x 0,031 s = 0,36 hora. É tempo que um desenvolvedor espera pelo hook, não dinheiro; nenhum salário é presumido.
-
-{/* i18n-section:464c49ca3e24 */}
-
-## vxtest: seleção em etcd e prometheus
-
-vxtest no commit desta seção, em clones com histórico completo de etcd (`f872eb465`) e prometheus (`06170caae`), todos os módulos do workspace (diretórios `use` do `go.work`), Go 1.27.3, `GOPROXY=off`.
-
-{/* i18n-section:0a7677bf96c9 */}
-
-### Segurança
-
-`mise run replay` (apenas seleção; o oráculo é uma execução completa de `go test -short -count=1 -json` registrada em cada commit, ou uma execução completa de `go test -run ^$` após uma falha injetada):
-
-| Verificação | etcd | prometheus | Perdidos |
-|---|---|---|---|
-| Pânico em `init` injetado em um arquivo de biblioteca, todo pacote com falha selecionado | 6 falhas, 2 a 59 pacotes com falha | 4 falhas, 1 a 10 pacotes com falha | 0 |
-| Uma mudança em `server/main.go` seleciona `tests/v3/e2e`, cujos testes executam o `bin/etcd` compilado | selecionado (22 de 185 pacotes) | n/a | 0 |
-| Commits registrados: pacotes com falha na execução completa | 4 commits | 9 commits | 0 sob a política padrão |
-
-Cada execução completa registrada teve exatamente um pacote com falha, o mesmo em todo commit do seu repositório (`server/v3/embed`, `cmd/prometheus`): uma falha do ambiente, não da mudança. Ela é reportada à parte, como falha da linha de base, e é o único pacote que um commit só de documentação deixa passar quando `--ignore` descarta a documentação. O replay dos commits mostra, portanto, pouco; as falhas injetadas são a prova.
-
-{/* i18n-section:02a8d065ab6b */}
-
-### Quanto ele seleciona
-
-Sobre os últimos 200 commits first-parent (pacotes selecionados sobre todos os pacotes do workspace, incluindo pacotes sem testes):
-
-| Corpus | Política | Média | Mediana | p90 | Commits que executam todos os pacotes |
-|---|---|---|---|---|---|
-| etcd | padrão | 0,216 | 0,005 | 1,000 | 22 |
-| etcd | `--outside all` | 0,699 | 1,000 | 1,000 | 129 |
-| prometheus | padrão | 0,135 | 0,098 | 0,279 | 5 |
-| prometheus | `--outside all` | 0,466 | 0,198 | 1,000 | 79 |
-
-Sob `--outside all`, um arquivo fora de todo pacote forçou uma execução completa em 89 commits do etcd (`CHANGELOG/` 59, `.github/` 44, `scripts/` 35, `Documentation/` 8) e em 65 commits do prometheus (`docs/` 52, `.github/` 21, `.agents/` 9), e uma mudança em `go.mod`, `go.sum` ou `go.work` em 40 e 14. O padrão agora seleciona um pacote para um arquivo externo apenas quando um de seus testes abre esse arquivo por um caminho literal, e um diff de `go.mod` que só move versões de `require` seleciona os pacotes desses módulos e seus dependentes; as execuções completas que restam são mudanças de módulo que não são simples atualizações de versão (uma linha `go` ou `toolchain`, `replace`, `go.work`) e arquivos Go sem pacote. As falhas injetadas acima continuam com 0 perdidas no padrão; as únicas perdas dos commits registrados são as falhas da linha de base, em um commit só de documentação (etcd `c13fd851a6a3`) e em um só de jsonnet (prometheus `1ef2a2952c2f`).
-
-A contagem de pacotes promete demais. Ponderada pelo tempo de execução de cada pacote na execução completa registrada, a seleção é uma fatia maior:
-
-| Commit | Pacotes selecionados | Fatia do tempo de execução selecionada |
-|---|---|---|
-| etcd 7294df1ec72f | 33 de 100 | 18,1 de 96,8 s (0,19) |
-| etcd 8d2f46d8895e | 53 de 100 | 70,0 de 96,3 s (0,73) |
-| prometheus 9aee60fd0d7f | 9 de 92 | 327,7 de 449,9 s (0,73) |
-| prometheus b50814fd7d2d | 15 de 92 | 342,3 de 441,4 s (0,78) |
-| prometheus df0d3cc5bde0 | 16 de 92 | 394,3 de 435,5 s (0,91) |
-| prometheus 963274c60e35 | 27 de 92 | 395,2 de 430,6 s (0,92) |
-| prometheus e298fe608727, a601c670cc21 | 34 de 92 | 398,9 de 431,1 s, 430,5 de 462,8 s (0,93) |
-
-No prometheus o tempo de execução está em poucos pacotes (`tsdb`, `promql`, `scrape`, `cmd/prometheus`) que a maioria das mudanças alcança, então a seleção economiza pouco ali; a alavanca no prometheus está dentro desses pacotes (seleção por teste, sharding), não na seleção de pacotes. Esses tempos são o `Elapsed` próprio dos pacotes; a compilação e o link dos pacotes selecionados vêm além disso.
-
-{/* i18n-section:96dbdbfba04d */}
-
-## vxtest contra go test e gotestsum (etcd, PR típico)
-
-A suíte completa contra o subconjunto afetado, n=3 por lado. Sessão `vxtest-v1-2026-11-22` em `history.jsonl`. etcd em três commits first-parent reais, todos os módulos do `go.work`, `-short -count=1`; o vxtest seleciona contra o commit pai com `--no-cache` (apenas seleção, o cache de resultados desligado). `vxbench compare`, execuções intercaladas, núcleos 0-3, `GOMAXPROCS=4`, `MemoryMax=8G`, sob o bloqueio de medição, cache de build quente compartilhado pelos dois lados, Go 1.27.3. Mediana (os segundos de CPU são usuário mais sistema de toda a árvore de processos). Com 3 execuções por lado, o menor p possível de Mann-Whitney é 0,1, então nenhuma linha é significativa a 0,05; mais execuções virão.
-
-| Commit (mudança) | Ferramenta | CPU s | Parede s | Pico de RSS MB | CPU vs vxtest | p (CPU) |
-|---|---|---|---|---|---|---|
-| `5b75ac62cf04` (pequena) | go test | 71.0 | 76.7 | 445 | 21.7x | 0.1 |
-| | vxtest | 3.3 | 2.8 | 443 | 1x | |
-| `f60b69afdf11` (média) | go test | 71.4 | 53.7 | 442 | 2.6x | 0.1 |
-| | gotestsum | 70.2 | 39.3 | 442 | 2.5x | 0.1 |
-| | vxtest | 27.6 | 10.8 | 443 | 1x | |
-| `7294df1ec72f` (grande) | go test | 67.6 | 48.5 | 442 | 1.9x | 0.2 |
-| | vxtest | 36.1 | 14.6 | 443 | 1x | |
-
-A comparação é a suíte completa contra o subconjunto afetado; que o resultado do subconjunto seja igual ao da execução completa é conferido à parte, por teste (pacotes que o vxtest executou: mesmo resultado por teste que na execução completa; pacotes que ele pulou: mesmos resultados no pai e no commit; códigos de saída), e a tabela dessa conferência é acrescentada aqui quando terminar. Ainda não medido: prometheus, a reexecução sem mudança com o cache de resultados, um runner de CI novo, `--vet off`.
+As razões, o tempo de CPU e o pico de memória dos mesmos pares, como faixas sobre os cinco corpora, estão na tabela de Veredictos. O pico de memória é onde o vxfmt perde nos maiores corpora (kubernetes: 237 a 490 MB contra 85 a 165 MB nos pares); a causa ainda não foi perfilada.

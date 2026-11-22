@@ -3,8 +3,6 @@ peers: go-test
 category: edge
 tags: vxtest matrix
 unreadable: locked
-diverge: go-test=unreadable-setup-failed
-class: vxtest=clean go-test=findings
 summary: vxtest: a directory without read permission next to a good file
 -- go.mod --
 module example.com/m

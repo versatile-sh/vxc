@@ -28,12 +28,6 @@ O vxfmt roda gofmt (com `-s` e `-r`), gofumpt, goimports e gci em um só process
 
 O testdata do gofmt, os scripts de teste do gofumpt e as tabelas de teste do gci e do goimports passam pelo vxfmt e, em cobra, etcd, prometheus, hugo e kubernetes, como estão e com ruído de formatação adicionado, nenhum arquivo difere das ferramentas de referência, por formatador ou para a cadeia. Velocidade, CPU e memória contra cada ferramenta estão no [relatório de benchmarks](/docs/guide/benchmarks).
 
-{/* i18n-section:7d9ac73d44ec */}
-
-## Veredito
-
-O veredito do vxfmt contra cada par que faz o mesmo trabalho é uma linha da tabela [Vereditos](/docs/guide/benchmarks#vereditos): se o resultado é o mesmo, depois o tempo a quente e a frio, o tempo de CPU e o pico de memória como o par sobre o vxfmt, o custo por 1.000 pull requests e a meta. Um par sem resultado igual comprovado não tem razão.
-
 {/* i18n-section:2ccc91652974 */}
 
 ## Comece

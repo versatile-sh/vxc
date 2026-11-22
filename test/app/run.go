@@ -50,6 +50,8 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	var missed []*load.Package
 	for i, p := range pkgs {
 		switch k, ok := keys[p.ImportPath]; {
+		case p.Err != nil && len(p.GoFiles)+len(p.TestGoFiles)+len(p.XTestGoFiles) == 0:
+			results[i] = setupFailed(p)
 		case len(p.TestGoFiles)+len(p.XTestGoFiles) == 0:
 			results[i] = outcome{summary: "?   \t" + p.ImportPath + "\t[no test files]"}
 		case ok && hit(store, k, p, &results[i]):
@@ -260,4 +262,10 @@ func finishJSON(stream []byte, pkg string, failed bool, elapsed float64) []byte 
 func outputEvent(pkg, line string) []byte {
 	b, _ := json.Marshal(event{Time: time.Now(), Action: "output", Package: pkg, Output: line})
 	return append(b, '\n')
+}
+
+func setupFailed(p *load.Package) outcome {
+	out := slices.Concat(outputEvent(p.ImportPath, "# "+p.ImportPath+"\n"), outputEvent(p.ImportPath, p.Err.Error()+"\n"))
+	b, _ := json.Marshal(event{Time: time.Now(), Action: "fail", Package: p.ImportPath})
+	return outcome{output: append(append(out, b...), '\n'), summary: "FAIL\t" + p.ImportPath + " [setup failed]", failed: true}
 }

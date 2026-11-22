@@ -274,6 +274,7 @@ func (n *node) check(srcs [][]byte) error {
 	return nil
 }
 
+// typecheckFindings turns parse and type errors into findings of the rule golangci-lint calls typecheck.
 func typecheckFindings(fset *token.FileSet, errs []error) []finding {
 	var out []finding
 	add := func(p token.Position, msg string) {

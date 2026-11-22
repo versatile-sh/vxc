@@ -20,7 +20,7 @@ Todo número em [results.md](/docs/guide/benchmarks) vem do procedimento abaixo.
 
 O resto desta página descreve cada etapa com precisão.
 
-{/* i18n-section:798dac3dc12a */}
+{/* i18n-section:0e1e02cb8e73 */}
 
 ## Mesmo trabalho
 
@@ -36,7 +36,7 @@ Cada linha dos resultados tem um tier:
 | `per-linter` | Um linter do golangci-lint sozinho | Não: contexto |
 | `parser`, `typecheck` | Uma fase, não um linter | Não: contexto |
 
-Os pares `equal` estão agrupados em [casos de mesmo trabalho](#casos-de-mesmo-trabalho): `no-init`, `forbid-call` e `deny-import` do vxlint contra o golangci-lint com apenas `gochecknoinits`, `forbidigo` e `depguard` ativados e contra o forbidigo avulso (caso 1), e a parte de documentação ausente do `doc-comment` contra o `exported` do revive, sozinho e dentro do golangci-lint (caso 2).
+Os pares `equal` hoje são `no-init`, `forbid-call` e `deny-import` do vxlint contra o golangci-lint com apenas `gochecknoinits`, `forbidigo` e `depguard` ativados, com as mesmas configurações.
 
 {/* i18n-section:677da46302db */}
 
@@ -64,35 +64,14 @@ O golangci-lint indexa o cache de resultados só pelo conteúdo dos arquivos, n�
 
 O vxlint não tem nenhum tipo de cache, então suas execuções a quente e a frio fazem o mesmo trabalho. O cache de download de módulos continua cheio nos dois cenários: nenhum tempo de rede é medido. Um runner de CI que restaura um cache de build fica mais perto do cenário a quente.
 
-{/* i18n-section:a0786af4a433 */}
-
-## Metas dos vereditos
-
-Cada veredito traz metas ao lado da sua medição. Uma meta é atingida quando a menor razão entre os corpora do seu escopo a alcança; a diferença é a meta sobre essa menor razão. Tamanhos dos corpora: cobra pequeno; etcd, prometheus e hugo médios; kubernetes grande. Uma meta bloqueante precisa ser atingida antes de a ferramenta ser lançada. Gerado a partir de `src/verdict-spec.json`.
-
-| Ferramenta | Par | Meta | Escopo | Por quê |
-|---|---|---|---|---|
-| vxlint | golangci-lint | a quente \>= 30x | corpora médios e grandes | O golangci-lint paga para carregar e verificar os tipos de todo pacote, mesmo para estas regras de sintaxe; o piso do vxlint é um parse de cada arquivo, e a razão a quente medida já cresce com o corpus. Corpora pequenos são dominados pelo início do processo, então não são cobrados dela. |
-| vxlint | golangci-lint | a frio \>= 100x | todo corpus | Um runner de CI novo compila toda dependência para o golangci-lint; o vxlint não precisa de cache de build, então a frio é igual a quente do lado dele. |
-| vxlint | golangci-lint | cpu \>= 30x | todo corpus | CPU é o que um runner compartilhado cobra; pular o carregamento de pacotes remove a maior parte da CPU do par em todo tamanho de corpus. |
-| vxlint camada tipada | staticcheck | a quente \>= 5x, bloqueante | todo corpus | O staticcheck verifica os tipos de cada pacote a partir do código-fonte e constrói SSA para cada verificação; a camada tipada carrega pacotes com o kit/load e executa só os analisadores que uma regra habilitada precisa. Um bloqueio de lançamento para a camada tipada. |
-| vxlint camada tipada | staticcheck | ram \>= 1x, bloqueante | todo corpus | Pico de memória igual ou abaixo do do staticcheck, para que a camada tipada caiba onde o staticcheck roda hoje. Um bloqueio de lançamento. |
-| vxfmt | golangci-lint fmt | reexecução \>= 10x | todo corpus | Uma reexecução sem mudança é o caso comum em uma máquina de desenvolvedor e no pre-commit; o cache do vxfmt responde por stat e hash de conteúdo, enquanto a cadeia formata cada arquivo quatro vezes. |
-| vxfmt | golangci-lint fmt | a frio \>= 3x | todo corpus | Sem cache, o vxfmt ainda faz o parse e a impressão de cada arquivo uma vez para os quatro formatadores, contra quatro passadas e o início do golangci-lint na cadeia. |
-| kit/load | go list | a quente \>= 5x | corpora grandes | O trabalho por pacote do go list cresce com o módulo; o kit/load lê só os cabeçalhos dos arquivos e o seu cache, então a diferença aparece em módulos grandes, onde uma camada tipada gasta seu tempo de carga. |
-| kit/load | go list (todos os campos) | a quente \>= 5x | corpora grandes | A mesma meta que com os campos do loader: o custo que uma ferramenta tipada paga em um módulo grande. |
-| vxtest | go test | nenhuma na v1 | | Pelo menos 3x mais rápido em pull requests de CI novo quando o cache de conteúdo compartilhado existir; um item do roadmap, não uma meta da v1. |
-
-`a quente`, `a frio` e `reexecução` são razões de tempo de parede do par sobre o vxc; `cpu` é a razão de segundos de CPU; `ram`, a razão de pico de memória, então `ram >= 1x` significa que o vxc usa no máximo o que o par usa.
-
-{/* i18n-section:deea41349b9e */}
+{/* i18n-section:25f0d7fd8388 */}
 
 ## A máquina
 
 | Parte | Valor |
 |---|---|
 | CPU | AMD Ryzen 7 5700X, 8 núcleos, 16 threads; as execuções usam 4 núcleos físicos |
-| Memória | 48 GB de RAM instalados; o kernel informa um MemTotal de cerca de 46 GiB porque parte dela é reservada (firmware, dispositivos integrados) |
+| Memória | 48 GB de RAM |
 | Sistema | Linux, com uma sessão de desktop aberta |
 | Go | 1.27.3 |
 
@@ -127,7 +106,7 @@ Cada execução é isolada da mesma forma:
 | Uma de cada vez | Um bloqueio de medição; uma execução que sobrepôs outro trabalho pesado é descartada e repetida | Dois benchmarks na mesma máquina se atrapalham |
 | Entradas fixadas | Cada corpus em um commit registrado; cada ferramenta em uma versão registrada | O resultado pode ser reproduzido |
 
-{/* i18n-section:d616eba4c424 */}
+{/* i18n-section:d8536ebd736d */}
 
 ## Execuções e estatística
 
@@ -144,7 +123,7 @@ Com precisão, `vxbench compare -a "<cmd A>" -b "<cmd B>"`:
 | Bootstrap, percentil | Intervalo de 95% da razão das medianas: os dois lados são reamostrados com reposição 10.000 vezes a partir de um gerador com semente, e os percentis 2,5 e 97,5 das razões reamostradas são os limites. As mesmas execuções e a mesma semente dão o mesmo intervalo | As execuções são independentes dentro de um lado. Com cerca de 10 execuções o intervalo fica um pouco estreito demais, por isso as razões publicadas usam 20 ou mais |
 | Mann–Whitney U, bilateral | Se os tempos de um lado tendem a ser maiores, sem assumir distribuição normal | Amostras independentes. Distribuição exata sem empates e com no máximo 25 execuções por lado; caso contrário, aproximação normal com correção de empates e de continuidade. Testa um deslocamento, não a razão |
 
-O veredito diz "A faster" ou "B faster" só quando p \< 0,05 e o intervalo exclui 1; caso contrário diz "no significant difference", o que não é evidência de igualdade. Em um caso de mesmo trabalho vários pares são comparados com o vxlint no mesmo corpus, então seus valores p são ajustados em conjunto pelo método de Holm (veja [Estatística de um caso](#estatística-de-um-caso)). As execuções a frio da sessão `golangci-equal-2026-11-22` usaram `vxbench run` com três execuções por lado e trazem só uma razão das medianas; as execuções de CI a frio dos casos usam `vxbench compare -mode cold`, com um intervalo e um valor p. Com três execuções por lado, o menor p bilateral de Mann–Whitney é 0,1, com cinco 0,008, então um par de três execuções reporta a razão e o intervalo, mas nenhum veredito, por maior que seja a diferença.
+O veredito diz "A faster" ou "B faster" só quando p \< 0,05 e o intervalo exclui 1; caso contrário diz "no significant difference", o que não é evidência de igualdade. Nenhuma correção para comparações múltiplas é aplicada: cada razão publicada é uma afirmação própria sobre o seu corpus. As execuções a frio são lentas, então recebem três execuções por lado e uma razão das medianas sem intervalo nem valor p: com três execuções por lado, o menor p bilateral de Mann–Whitney é 0,1, então nenhum veredito é possível, por maior que seja a diferença.
 
 `-ok-exit` lista os códigos de saída que contam como execução válida (padrão 0 e 1, já que um linter sai com 1 quando há achados); uma execução fora da lista é descartada e reportada. `-reset-a` e `-reset-b` rodam um comando, sem medir, antes de cada execução daquele lado, como uma limpeza de cache. `-out` grava cada execução bruta em TSV.
 
@@ -160,96 +139,6 @@ O `vxbench` lê a contabilidade do kernel de cada processo filho em `wait4`:
 | `user_s`, `sys_s` | `rusage` do filho e dos descendentes que ele aguardou | Um daemon que a ferramenta deixa rodando não é contado |
 | `maxrss_kib` | `ru_maxrss` | O pico do maior processo individual da árvore, não a soma |
 | `exit` | Status de saída | 1 geralmente significa achados; 2 significa erro de configuração ou fatal |
-
-{/* i18n-section:e9b28a51f4e3 */}
-
-## Casos de mesmo trabalho
-
-Um **caso** é um trabalho que o vxlint e uma ferramenta Go conhecida fazem: as mesmas regras, nos mesmos arquivos, reportando os mesmos achados. Só então "N vezes mais rápido" quer dizer alguma coisa, porque os dois programas responderam à mesma pergunta. Uma ferramenta que verifica mais, ou menos, ou outros arquivos, é um trabalho diferente, e seu tempo não diz nada sobre o nosso.
-
-Cada caso tem um comando do vxlint, um ou mais **pares** (as outras ferramentas, cada uma com versão e configuração registradas), cinco corpora e dois **cenários**:
-
-| Cenário | O que simula | Como |
-|---|---|---|
-| `warm` | Um desenvolvedor executando o linter de novo em uma máquina que já compilou o projeto | O cache de build do Go (`GOCACHE`) está quente; o cache de resultados do golangci-lint é limpo antes de cada execução do golangci-lint, então ele reanalisa em vez de reproduzir uma resposta em cache. O vxlint não tem cache |
-| `cold-ci` | Um runner de CI novo | Antes de cada execução das **duas** ferramentas: um `git clone` novo do corpus no commit fixado, um `GOCACHE` vazio e um cache do golangci-lint vazio (`bench/suites/go/cases` não tem outro cache para esvaziar: o revive e o forbidigo não mantêm nenhum próprio, o staticcheck não é um par). O clone e a limpeza do cache ficam fora do cronômetro. O cache de módulos (`GOMODCACHE`) continua quente, então nenhum número inclui um download pela rede |
-
-Nenhum cache de resultados serve uma resposta em qualquer dos cenários: o do golangci-lint é limpo ou esvaziado, o revive e o forbidigo não mantêm nenhum, e o vxlint roda com `-no-cache` (o binário da sessão `cases-2026-11-22` é anterior ao cache de resultado por arquivo do vxlint e não tem nenhum). Uma reexecução servida por caches de resultado é um trabalho diferente e, quando medida, um cenário `cached` separado com as duas ferramentas em cache.
-
-As configurações ficam em [`bench/suites/go/cases`](https://github.com/versatile-sh/vxc/blob/main/bench/suites/go/cases): `golangci-equal.yml`, `golangci-revive.yml`, `revive-exported.toml` e `forbid-noexcl.vxlint.yml`.
-
-{/* i18n-section:da240f518594 */}
-
-### Caso 1 · funções init, chamadas proibidas, importações negadas
-
-O vxlint roda `vxlint -no-config -rules no-init,forbid-call,deny-import .`; o par é o golangci-lint 2.15.0 com apenas `gochecknoinits`, `forbidigo` (`analyze-types: true`) e `depguard`, as configurações da configuração compartilhada da Versatile (`golangci-equal.yml`), `--max-issues-per-linter=0 --max-same-issues=0`. A paridade é `TestGolangciRulesMatchGolangciLint`, um linter por vez.
-
-Os três linters existem como programas avulsos só em parte:
-
-| Linter | Programa avulso | No caso |
-|---|---|---|
-| `forbidigo` | `github.com/ashanbrown/forbidigo/v2` v2.3.1, a versão dentro do golangci-lint 2.15.0 | Sim, como par próprio: ele não consegue expressar as exclusões de caminho do golangci-lint, então o vxlint roda `forbid-call` sem pastas nem arquivos excluídos (`forbid-noexcl.vxlint.yml`) e o forbidigo roda `-tests=false -analyze_types` com os dois padrões compartilhados. Paridade: `TestForbidCallMatchesForbidigoCLI` |
-| `gochecknoinits` | `github.com/leighmcculloch/gochecknoinits` v0.0.0-20210416043744, uma base de código diferente da cópia embutida no golangci-lint | Não: ele percorre todo arquivo `.go` sob o caminho, entre módulos aninhados (etcd `api/`, prometheus `documentation/examples`), arquivos excluídos por restrições de build (hugo `commands/hugo_windows.go`, `magefile.go`) e arquivos gerados, e não tem opção para parar. No etcd ele reporta 68 funções init onde o vxlint e o golangci-lint reportam 14 |
-| `depguard` | Nenhum: a v2 é uma biblioteca, executada só pelo golangci-lint | Não |
-
-{/* i18n-section:894705bb15a3 */}
-
-### Caso 2 · comentários de documentação em símbolos exportados
-
-O `doc-comment` do vxlint verifica mais que qualquer par: um comentário de documentação ausente em um símbolo exportado, mas também comentários de documentação com mais de duas linhas, comentários de documentação em símbolos não exportados e todo comentário inline, de fim de linha ou de bloco. Ele não tem opção para verificar menos. Os pares verificam, segundo sua documentação e seu código-fonte:
-
-| Ferramenta e verificação | O que reporta | Sobreposição com `doc-comment` |
-|---|---|---|
-| revive 1.17.1 `exported` | Uma função, método, tipo, const ou var exportado sem comentário de documentação (uma vez por grupo de declaração para const e var); um comentário de documentação que não começa com o nome; nomes que repetem o nome do pacote. Ele ignora arquivos de teste, o pacote `main`, métodos chamados `Error`, `Read`, `ServeHTTP`, `String`, `Write`, `Unwrap`, e `Len`, `Less`, `Swap` em tipos ordenáveis, e trata um comentário de documentação que começa com `Deprecated: ` como ausente | O comentário de documentação ausente de uma função, método ou tipo exportado |
-| revive `package-comments` | Um pacote sem comentário de pacote, ou com um de forma errada | Nenhuma: o vxlint não exige comentário de pacote |
-| staticcheck 2026.2.2 `ST1000` | Um pacote sem comentário de pacote | Nenhuma |
-| staticcheck `ST1020`, `ST1021`, `ST1022` | A **forma** de um comentário de documentação existente de uma função, tipo, var ou const exportado | Nenhuma: o vxlint nunca lê a primeira palavra de um comentário de documentação |
-| golangci-lint `revive`, `stylecheck` (as verificações ST do staticcheck, incorporadas ao `staticcheck` na v2) | O mesmo que a ferramenta que ele envolve | Como acima |
-
-O staticcheck, `ST1000`/`ST1020`/`ST1021`/`ST1022` pelo golangci-lint, e o `package-comments` do revive, portanto, **não têm paridade** com o `doc-comment` e não são pares: no prometheus o staticcheck reporta 342 achados `ST1000` e 4 `ST1020` e nenhum deles é um comentário de documentação ausente em um símbolo. Os pares são o revive e o golangci-lint executando o revive, com o `exported` configurado para a semântica mais próxima (`disableChecksOnConstants`, `disableChecksOnVariables`, `disableStutteringCheck`). O revive roda só no módulo raiz, como o vxlint e o golangci-lint: `-exclude vendor/...` e um `-exclude <dir>/...` por `go.mod` aninhado.
-
-Os achados são comparados no **maior subconjunto comum**, definido por propriedades da declaração e aplicado de forma idêntica aos dois lados (`TestDocCommentMatchesRevive`, `TestDocCommentMatchesGolangciRevive`):
-
-1. Mantenha só os achados de documentação ausente: `exported X has no doc comment` do vxlint, `exported function|method|type X should have comment or be unexported` do revive.
-2. Normalize os dois para `file:line: Name` (o revive nomeia um método `T.Name`, o vxlint `Name`; o revive aponta para `func`, o vxlint para o nome, na mesma linha).
-3. Descarte, nos dois lados: declarações de const e var, arquivos do pacote `main`, arquivos gerados, métodos chamados `Error`, `Read`, `ServeHTTP`, `String`, `Write`, `Unwrap`, `Len`, `Less` ou `Swap`, símbolos cujo comentário de documentação começa com `Deprecated: `, e arquivos que o comando go não compila para o host (nenhum foi encontrado).
-4. As duas listas ordenadas precisam ser iguais.
-
-O teste registra quantos achados cada cláusula removeu de cada lado; as contagens estão em [results.md](/docs/guide/benchmarks). O vxlint ainda executa a regra inteira no comando cronometrado, então seu tempo inclui as verificações que nenhum par faz.
-
-{/* i18n-section:ea50529d3cd2 */}
-
-### Caso 5 · CI a frio
-
-O cenário `cold-ci` de todo par dos casos 1 e 2, reunido em um caso porque é o que um runner de CI paga em todo checkout novo: os pares tipados compilam toda dependência em um cache de build vazio antes de poderem verificar qualquer coisa, e o vxlint lê só a sintaxe.
-
-{/* i18n-section:d5952e476334 */}
-
-### Paridade dos casos
-
-Antes de qualquer medição de tempo, cada par roda seu teste de paridade nos cinco corpora (`VX_PARITY_DIR=<corpus> mise run parity`, com os binários dos pares primeiro no `PATH`; um shim `revive` quebrado do mise não deve esconder o binário real). A comparação é sobre linhas `file:line:col: message` ordenadas, após esta normalização e nada além dela:
-
-- caminhos tornados relativos à raiz do corpus, sufixo ` (linter)` do golangci-lint e prefixo `exported: ` removidos;
-- o forbidigo imprime `message at path:line:col` e é convertido em `path:line:col: message`; o forbidigo avulso não tem opção para ignorar arquivos gerados, então seus achados em arquivos que `go/ast.IsGenerated` reporta como gerados são removidos e contados (prometheus 7, todos em `promql/parser/generated_parser.y.go`; nenhum nos outros corpora);
-- o gochecknoinits não imprime coluna: ele não é um par, então isso nunca se aplica;
-- o caso 2 aplica o subconjunto acima.
-
-Um par só é publicado quando as listas são iguais em **todo** corpus; uma diferença em qualquer lugar tira o par, com o motivo, daquele caso. O comando cronometrado de um forbidigo avulso passa os padrões sem suas mensagens, porque o `vxbench compare` divide um comando nos espaços; as mensagens mudam o texto de um achado, não o trabalho.
-
-{/* i18n-section:3aad3de0f28a */}
-
-### Estatística de um caso
-
-Todo par é um `vxbench compare` com o par como A e o vxlint como B, sob o [isolamento](#isolamento) acima: intercalado, quatro núcleos físicos, `nice 19`, `GOMAXPROCS=4`, o limite de 8 GB, o bloqueio de medição (`flock ~/.cache/gvl-bench/measure.lock`), e só quando há pelo menos 10 GB de memória disponíveis. Todo corpus é um clone privado no commit fixado, então nenhuma outra sessão pode adicionar ou mudar um arquivo durante uma medição.
-
-| Cenário | Execuções por lado | Aquecimento |
-|---|---|---|
-| `warm` | 20 | um par descartado |
-| `cold-ci` | 5 (3 para os pares tipados em hugo e kubernetes, onde uma execução a frio leva muitos minutos) | nenhum: toda execução é a frio |
-
-Cada linha do histórico registra a mediana, o mínimo, o intervalo de bootstrap de 95% da mediana (`ci95`), o tempo de CPU mediano e o pico de memória; a linha do vxlint também registra a razão das medianas, seu intervalo de bootstrap de 95% (`ratio_ci95`) e o p de Mann-Whitney bilateral do tempo de parede (`p_value`). Dentro de um caso, cenário e corpus, os pares formam uma família, e seus valores p são ajustados pelo método de Holm (`p_holm` nos `cases` do `data.json`), então uma afirmação de que todo par é mais lento vale a 5% para a família, não só para cada par. Núcleos ocupados é o tempo de CPU sobre o tempo de parede. Com 5 execuções por lado, o menor p bilateral possível de Mann-Whitney é 0,008, com 3 execuções 0,1: um par a frio de 3 execuções reporta sua razão e seu intervalo, mas não pode alcançar significância, e diz isso.
-
-Cada par tem suas próprias execuções do vxlint, então um caso tem uma mediana do vxlint por par; o bloco `cases` mostra cada par contra as execuções do vxlint do seu próprio par.
 
 {/* i18n-section:146901c81cc2 */}
 
@@ -307,50 +196,3 @@ O `golangci-equal.yml` ativa apenas `gochecknoinits`, `forbidigo` e `depguard`, 
 ## Microbenchmarks
 
 `mise run bench` roda `BenchmarkLint` dez vezes por agenda em um corpus gerado e grava `bench.out`. Compare duas revisões com [benchstat](https://pkg.go.dev/golang.org/x/perf/cmd/benchstat). Uma mudança no motor que deixe qualquer agenda mais lenta além do ruído que o benchstat reporta não é integrada sem um motivo no seu pull request.
-
-{/* i18n-section:ca3d71e0a43f */}
-
-## Casos de uso de mercado
-
-As tabelas acima cronometram uma ferramenta em um corpus. Os casos de uso cronometram o mesmo par de trabalho igual nas situações em que uma empresa paga por lint, e transformam os segundos medidos em dinheiro e energia. Cada um é um script em `bench/usecases/`, executado sob o isolamento acima (`flock` no bloqueio de medição, `vxbench compare` com `taskset -c 0-3`, `nice 19`, `GOMAXPROCS=4` e um escopo `systemd-run` com `MemoryMax=8G`, `MemorySwapMax=0`). Os scripts trabalham em clones dos corpora em `~/.cache/gvl-bench/usecases/work`; os próprios corpora nunca são gravados.
-
-Como grandes empresas executam essas verificações, segundo as notas de mercado do estudo (`studies/go-versatile-lint/notes/vxtest-market.md`, `vxfmt-market.md`, `bench-market.md`, `peers.md` no harness de pesquisa): toda empresa que seleciona trabalho por mudança também executa tudo em um agendamento (post-submit no Google, a cada poucas horas na Meta, TIA na Microsoft, a cada deploy na Shopify); a Uber valida milhares de diffs por dia por uma fila de merge em um monorepo Bazel; os runners de CI começam de um clone novo e restauram caches de build quando podem, e o cache de testes do próprio Go falha em um checkout novo porque indexa os arquivos pela data de modificação. Os cinco casos de uso seguem esse formato.
-
-| Caso de uso | Script | O que executa | Estatística |
-|---|---|---|---|
-| Ciclo interno do desenvolvedor | `uc1-inner-loop.sh` | kubernetes em `43cbb94ee`, os arquivos de um PR real mesclado editados de novo antes de cada execução: o mais recente dos últimos 200 merges de PR que tocou exatamente um arquivo `.go` do módulo raiz fora de `test/` (`112c4b98a8b`, `pkg/features/kube_features.go`), e o mais recente que tocou exatamente dez (`5ea8f9b0cf0`); as duas ferramentas fazem lint do menor conjunto de diretórios que contém os arquivos, recursivamente; caches de build e de lint quentes, como em uma máquina de desenvolvedor. As execuções de gofmt, goimports e `go test` da mesma edição ficam registradas ao lado, sem lado do vxc até o vxfmt e o vxtest serem distribuídos | `vxbench compare`, 20 execuções intercaladas, intervalo de bootstrap e p de Mann-Whitney |
-| CI de pull request | `uc2-pr-replay.sh` | PRs reais mesclados com checkout um de cada vez: 8 commits do prometheus da lista de replay do estudo, estratificados pelos arquivos alterados, e 4 merges de PR do kubernetes, estratificados do mesmo modo a partir dos últimos 200 merges first-parent; o módulo inteiro com lint, uma vez com todo cache vazio (um runner novo) e uma vez com os caches de build e de lint restaurados de um snapshot tirado no head fixado (um runner que restaura o cache de `main`) | uma execução por ferramenta por PR, as duas a partir do mesmo checkout; a razão é a mediana sobre os PRs da razão por PR, com um intervalo de bootstrap com semente sobre os PRs e um teste de sinais bilateral exato |
-| Execução completa do monorepo | `uc3-full-run.sh` | kubernetes, módulo inteiro, cache de build quente com o cache de resultados de lint esvaziado (20 execuções), e a frio (3 execuções) | como em Execuções e estatística; as linhas a frio não trazem intervalo |
-| Execução completa noturna | nenhum, derivado | a execução completa a frio da linha anterior, precificada | aritmética sobre medianas medidas |
-| Vazão da fila de merge | nenhum, derivado | PRs por hora que um runner valida um de cada vez: 3600 dividido pelo tempo de parede mediano por PR das linhas de CI de PR | aritmética sobre medianas medidas |
-
-O estado do cache faz parte de cada cenário. O ciclo interno é uma reexecução com cache dos dois lados: o golangci-lint mantém seus caches de build e de resultado e falha só nos pacotes editados, e o vxlint, quando seu cache de resultado por arquivo for distribuído, mantém esse cache do mesmo modo. O CI de pull request em um runner novo e a execução completa a frio começam com todo cache das duas ferramentas vazio; ali `VX_NOCACHE=-no-cache` faz os scripts executarem o vxlint sem o seu cache. O vxlint medido na sessão `usecases-2026-11-22` (main em `048f231`) não tem cache, então suas execuções a quente e a frio fazem o mesmo trabalho.
-
-Antes de qualquer razão, os achados das duas ferramentas são comparados linha a linha para aquele escopo e commit exatos (`parity.sh` para o ciclo interno e a execução completa; as saídas das próprias execuções medidas para o replay de PRs). Um PR cujos achados diferem, ou em que o golangci-lint falha em vez de reportar, é descartado e contado.
-
-Fora de todo número: o clone, o download de módulos (o cache de módulos continua cheio, o que favorece o golangci-lint, o único lado que precisa de módulos), a restauração do cache (não medida, antes da execução cronometrada), o build e os testes. O vxfmt e o vxtest ainda não são distribuídos, então suas linhas trazem o tempo da ferramenta atual e um lado do vxc vazio; os scripts os incorporam assim que chegarem.
-
-{/* i18n-section:8bc2d8f7b749 */}
-
-### O modelo de economia
-
-Todo número de dinheiro ou energia é uma projeção a partir de uma linha medida, marcada como tal e mantida à parte das medições. Os preços foram lidos das páginas oficiais em 2026-11-22:
-
-| Entrada | Valor | Fonte |
-|---|---|---|
-| Runner hospedado do GitHub, Linux 4 núcleos x64 (`linux_4_core`) | 0,012 USD por minuto; cada job é arredondado para cima ao minuto inteiro | [GitHub Actions runner pricing](https://docs.github.com/en/billing/reference/actions-runner-pricing) |
-| Runner hospedado do GitHub, Linux 2 núcleos x64 (`actions_linux`) | 0,006 USD por minuto | mesma página |
-| vCPU na nuvem, Azure `Standard_D4s_v5`, Linux, East US, pay-as-you-go | 0,192 USD por hora para 4 vCPU, ou seja, 0,048 USD por vCPU-hora | [Azure Retail Prices API](https://prices.azure.com/api/retail/prices) |
-| Energia por vCPU ocupada | 3,76 W (máximo médio do Azure, sem sobrecarga de data center) | [Cloud Carbon Footprint methodology](https://www.cloudcarbonfootprint.org/docs/methodology) |
-
-| Projeção | Fórmula |
-|---|---|
-| Minutos de runner por 1.000 PRs | 1.000 x segundos de parede medianos / 60 |
-| Custo no GitHub, lint como uma etapa | minutos de runner x 0,012 USD; a etapa vive em um job que roda de qualquer modo, então nenhum arredondamento é cobrado dela |
-| Custo no GitHub, lint como job próprio | 1.000 x ceil(segundos de parede medianos / 60) x 0,012 USD |
-| Custo de CPU na nuvem | 1.000 x segundos de CPU medianos x 0,048 / 3600 USD; um núcleo medido contado como uma vCPU |
-| Energia | 1.000 x segundos de CPU medianos x 3,76 W / 3600 / 1000 kWh |
-| PRs por hora de runner | 3600 / segundos de parede medianos |
-| Espera do desenvolvedor, 100 engenheiros | 100 x 20 edições com lint por dia x 21 dias úteis x segundos de parede medianos do ciclo interno / 3600 horas |
-
-As premissas pendem contra o vxc: os quatro núcleos medidos são núcleos físicos, precificados como quatro vCPUs na nuvem (dois núcleos físicos); a máquina medida estava carregada, o que atrasa os dois lados; restaurar um cache de vários gigabytes custa à ferramenta atual um tempo que não é contado; os números das equipes (10 PRs por engenheiro ao mês, 20 edições com lint por dia) são números redondos escolhidos para a aritmética, não dados de pesquisa. As economias valem para esta carga de trabalho igual, não para a configuração inteira do golangci-lint de um projeto.

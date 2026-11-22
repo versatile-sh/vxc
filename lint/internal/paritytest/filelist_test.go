@@ -39,7 +39,7 @@ func TestFileSetMatchesGoList(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	build := golang.NewBuild(nil, os.Environ())
+	build := golang.NewBuild(nil)
 	var ours []string
 	for _, f := range files {
 		if _, ok, err := build.Load(f); err != nil {

@@ -197,7 +197,7 @@ func TestUnreadableDirectoryEndsTheWalkAfterTheFilesBeforeIt(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = os.Chmod(filepath.Join(tr.dir, "locked"), 0o750) })
 	if _, err := os.ReadDir("locked"); err == nil {
-		t.Fatal("directory permissions are not enforced here (root)")
+		t.Skip("directory permissions are not enforced here (root)")
 	}
 	out, errOut, err := tr.run("", "-l", ".")
 	if !errors.Is(err, app.ErrFailed) || out != "a/a.go\n" || errOut != "open locked: permission denied\n" {

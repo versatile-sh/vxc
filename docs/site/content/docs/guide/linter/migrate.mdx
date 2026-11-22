@@ -26,7 +26,7 @@ It looks in `dir` and in the module root, and in `.config/lint/` of each, for `.
 | `nolintlint` | `nolint-unused` | Partial: only unused `//nolint:rule` of vxlint rules |
 | Versatile shared lint config | `doc-comment`, `adr-ref`, `clock-seam`, `env-root`, `layout` | Complete; `errstring` and `noskipenv` have no rule |
 | Severities | level `warn` or `error` | `severity.default` and `severity.rules` with `linters` |
-| Exclusions | `exclude` and `overrides` | `exclusions.paths`, `exclude-dirs`, `exclude-files` and `run.skip-dirs` carry over unchanged as `exclude-regexp`, and an exclusion rule with `path` and `linters` becomes an override that turns the rule `off` |
+| Exclusions | `exclude` and `overrides` | Plain path regular expressions become globs, and an exclusion rule with `path` and `linters` becomes an override that turns the rule `off` |
 
 golangci-lint presets (`linters.presets`) do not map to vxlint categories, which group vxlint's own rules, so migrate keeps reading them as before and writes no `categories`. Every rule that is not migrated is written as `off`, so the file runs only what the old config ran. Anything else is listed as unsupported: other linters, exclusions with `text`, `source` or `path-except`, regular expressions that are not plain paths, and `issues.new*`. Keep running the original tool for those. `//nolint` comments need no change: vxlint reads them with the golangci-lint semantics. Exit codes: 0 done, 1 nothing to migrate, 2 an error, including an existing `.vxlint.yml` without `-force`.
 

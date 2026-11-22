@@ -14,8 +14,8 @@ package m
 func init() {}
 -- .vxlint.yml --
 uniq-by-line: false
-exclude-regexp:
-  - '.*\.pb\.go$'
+exclude:
+  - "*.pb.go"
 -- .golangci.yml --
 version: "2"
 linters:

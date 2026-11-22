@@ -170,14 +170,9 @@
       }
     },
     "exclude": {
-      "description": "Globs of files that are not linted, anchored at the folder of the config.",
+      "description": "Globs of files that are not linted.",
       "type": "array",
       "items": { "type": "string" }
-    },
-    "exclude-regexp": {
-      "description": "Regular expressions matched anywhere in the slash path of a file, relative to the config folder, as golangci-lint matches exclusions.paths; a file that matches is not linted.",
-      "type": "array",
-      "items": { "type": "string", "format": "regex" }
     }
   }
 }
