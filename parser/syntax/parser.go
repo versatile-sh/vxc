@@ -198,8 +198,8 @@ func (p *Parser) groupComments() {
 func (p *Parser) goVersion(from, to uint32) {
 	for t := from; t < to; t++ {
 		text := p.f.TokText(t)
-		if text[1] == '/' && bytes.IndexByte(text, '\r') >= 0 {
-			text = bytes.ReplaceAll(text, []byte("\r"), nil)
+		if text[1] == '/' && len(text) > 0 && text[len(text)-1] == '\r' {
+			text = text[:len(text)-1]
 		}
 		if !bytes.HasPrefix(text, []byte("//go:build")) {
 			continue
