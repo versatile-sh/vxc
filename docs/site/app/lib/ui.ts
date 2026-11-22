@@ -38,11 +38,11 @@ const en: Strings = {
   meta: {
     title: 'vxc: high-performance Go tools',
     description:
-      'A suite of Go tools: vxlint, 14x to 28x faster than golangci-lint on the same work with the same findings; vxfmt, byte-identical to gofmt, gofumpt and goimports; vxtest, go test on only what a change can affect.',
+      'A suite of Go tools on one parser and one package loader: vxlint lints, vxfmt formats byte for byte like gofmt, gofumpt and goimports, vxtest runs go test on only what a change can affect. Every speed claim is a recorded run with the same output.',
   },
   hero: {
     lines: ['High-performance Go tools.', 'Lint, format, test. Same output.'],
-    lead: 'vxc is a suite of Go tools on one parser and one package loader: vxlint lints, vxfmt formats, vxtest tests only what a change can affect. On the same work with the same findings, vxlint is 14× to 28× faster than golangci-lint warm; vxfmt matches gofmt, gofumpt and goimports byte for byte on 150 of 150 scenarios each.',
+    lead: 'Lint, format and test Go on one parser and one package loader. Put {vxlint}, {vxfmt} or {vxtest} beside the tools you run today, or run all three as one vxc command. Every bar of the chart is a recorded run with the same output on both sides.',
     note: 'Installing needs Go {go} or later (an older Go fetches the toolchain by itself); the code you check can target any Go version.',
     start: 'Get started',
     numbers: 'See the benchmarks',
@@ -154,11 +154,11 @@ const ptBr: Strings = {
   meta: {
     title: 'vxc: ferramentas Go de alto desempenho',
     description:
-      'Uma suíte de ferramentas Go: o vxlint, de 14x a 28x mais rápido que o golangci-lint no mesmo trabalho e com os mesmos achados; o vxfmt, idêntico byte a byte a gofmt, gofumpt e goimports; o vxtest, go test só no que uma mudança pode afetar.',
+      'Uma suíte de ferramentas Go sobre um parser e um carregador de pacotes: o vxlint faz lint, o vxfmt formata byte a byte como gofmt, gofumpt e goimports, o vxtest roda go test só no que uma mudança pode afetar. Todo ganho de velocidade é uma execução registrada com a mesma saída.',
   },
   hero: {
     lines: ['Ferramentas Go de alto desempenho.', 'Lint, formatação, testes. Mesma saída.'],
-    lead: 'O vxc é uma suíte de ferramentas Go sobre um parser e um carregador de pacotes próprios: o vxlint faz lint, o vxfmt formata, o vxtest testa só o que uma mudança pode afetar. No mesmo trabalho e com os mesmos achados, o vxlint é de 14× a 28× mais rápido que o golangci-lint a quente; o vxfmt bate byte a byte com gofmt, gofumpt e goimports em 150 de 150 cenários cada.',
+    lead: 'Lint, formatação e testes de Go sobre um parser e um carregador de pacotes. Coloque o {vxlint}, o {vxfmt} ou o {vxtest} ao lado das ferramentas que você já roda, ou rode os três como um só comando vxc. Cada barra do gráfico é uma execução registrada com a mesma saída dos dois lados.',
     note: 'Instalar pede Go {go} ou mais novo (um Go mais antigo baixa a toolchain sozinho); o código que você checa pode mirar qualquer versão do Go.',
     start: 'Começar',
     numbers: 'Ver os benchmarks',

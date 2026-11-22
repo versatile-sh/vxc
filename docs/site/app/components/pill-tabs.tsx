@@ -17,8 +17,8 @@ function slide(from: Element | null | undefined, to: Element | null | undefined)
   to.animate([{ transform: `translateX(${start.left - end.left}px) scaleX(${start.width / end.width})` }, { transform: 'none' }], SLIDE);
 }
 
-/** A row of pill tabs whose selection slides from the old tab to the new one, with arrow keys; the slide is versatile.sh's detail-tabs.tsx at a0c3c7f. */
-export function PillTabs<T extends string>({ label, value, options, names, onChange, mono = false, tabs = false }: { label: string; value: T; options: readonly T[]; names: Record<string, string>; onChange: (v: T) => void; mono?: boolean; tabs?: boolean }) {
+/** A row of pill tabs whose selection slides from the old tab to the new one, with arrow keys; the slide is versatile.sh's detail-tabs.tsx at a0c3c7f. With ids, tab <ids>-tab-<v> controls panel <ids>-panel-<v>. */
+export function PillTabs<T extends string>({ label, value, options, names, onChange, mono = false, tabs = false, ids }: { label: string; value: T; options: readonly T[]; names: Record<string, string>; onChange: (v: T) => void; mono?: boolean; tabs?: boolean; ids?: string }) {
   const list = useRef<HTMLDivElement>(null);
   const pill = (v: T) => list.current?.querySelector(`[data-value="${v}"] [data-pill]`);
   const select = (next: T) => {
@@ -44,6 +44,8 @@ export function PillTabs<T extends string>({ label, value, options, names, onCha
             key={o}
             type="button"
             data-value={o}
+            id={ids ? `${ids}-tab-${o}` : undefined}
+            aria-controls={ids ? `${ids}-panel-${o}` : undefined}
             role={tabs ? 'tab' : 'radio'}
             aria-selected={tabs ? on : undefined}
             aria-checked={tabs ? undefined : on}

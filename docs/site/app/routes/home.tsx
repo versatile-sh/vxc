@@ -10,6 +10,8 @@ import { org, repoUrl, withGo } from '@/lib/shared';
 import { ui } from '@/lib/ui';
 import { ExternalLink } from 'lucide-react';
 import { buildBench } from '@/lib/bench';
+import { buildRace } from '@/lib/race';
+import { HeroRace } from '@/components/hero-race';
 import { corpusTitle, corpusUrl, opensInNewTab } from '@/lib/corpora';
 import { BenchViews } from '@/components/bench-views';
 import { viewsCopy } from '@/lib/bench-copy';
@@ -25,7 +27,7 @@ import { HEADLINE_FIT } from '@/lib/headline-fit';
 export function loader({ params }: Route.LoaderArgs) {
   if (params.lang && params.lang !== 'pt-br') throw new Response('Not found', { status: 404 });
   const lang = langOf(params.lang);
-  return { lang, bench: buildBench(undefined, lang) };
+  return { lang, bench: buildBench(undefined, lang), race: buildRace(undefined, lang) };
 }
 
 export async function clientLoader({ params, serverLoader }: Route.ClientLoaderArgs) {
@@ -74,6 +76,19 @@ function Headline({ lines }: { lines: [string, string] }) {
   );
 }
 
+function ToolText({ text, tools, p }: { text: string; tools: { id: string; name: string; href: string }[]; p: string }) {
+  return text.split(/\{(\w+)\}/).map((part, i) => {
+    const tool = i % 2 === 1 ? tools.find((x) => x.id === part) : undefined;
+    return tool ? (
+      <Link key={i} className="lead-link" to={`${p}${tool.href}`}>
+        {tool.name}
+      </Link>
+    ) : (
+      part
+    );
+  });
+}
+
 const WRITE_SECONDS = 0.9;
 
 function HeroTitle({ lang }: { lang: Lang }) {
@@ -99,7 +114,7 @@ function HeroTitle({ lang }: { lang: Lang }) {
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const { lang, bench } = loaderData;
+  const { lang, bench, race } = loaderData;
   const t = ui[lang];
   const p = prefix(lang);
 
@@ -112,7 +127,10 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               {t.hero.by}
             </a>
             <HeroTitle lang={lang} />
-            <p className="lead">{t.hero.lead}</p>
+            <p className="lead">
+              <ToolText text={t.hero.lead} tools={t.tools} p={p} />
+            </p>
+            <InstallTabs label={t.hero.install} tabs={t.hero.tabs} coming={t.hero.coming} copy={t.hero.copy} copied={t.hero.copied} />
             <div className="actions hero-actions">
               <Link className="button primary" to={`${p}/docs/guide/getting-started`}>
                 {t.hero.start}
@@ -125,10 +143,12 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                 {t.hero.github}
               </a>
             </div>
-            <InstallTabs label={t.hero.install} tabs={t.hero.tabs} coming={t.hero.coming} copy={t.hero.copy} copied={t.hero.copied} />
             <p className="note">{withGo(t.hero.note)}</p>
           </div>
-          <Mascot stage={1} eager />
+          <div className="hero-seat">
+            <Mascot stage={1} eager />
+            <HeroRace tabs={race} refs={bench.refs} lang={lang} method={`${p}/docs/guide/benchmarks`} />
+          </div>
           <a className="scroll-cue" href="#numbers" aria-label={t.hero.scroll}>
             <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M3.5 6l4.5 4.5L12.5 6" />
