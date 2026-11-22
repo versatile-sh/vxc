@@ -1,0 +1,28 @@
+version: "2"
+linters:
+  default: none
+  enable: [gochecknoinits, forbidigo, depguard]
+  settings:
+    forbidigo:
+      forbid:
+        - pattern: '^fmt\.Print.*$'
+          msg: write through an injected writer
+    depguard:
+      rules:
+        no-rand-in-tests:
+          files: ["$test"]
+          deny:
+            - pkg: math/rand$
+              desc: seed a source
+        one-logger:
+          files: ["!**/cmd/**"]
+          deny:
+            - pkg: log$
+              desc: use log/slog
+  exclusions:
+    generated: strict
+    rules:
+      - path: '(^|/)cmd/'
+        linters: [forbidigo]
+      - path: '(^|/)gen/'
+        linters: [gochecknoinits]
