@@ -8,6 +8,7 @@ The documents of vxc:
 | [benchmarks/index.html](benchmarks/index.html) | Sort and filter every result in a browser, with the chart and the parity table |
 | [benchmarks/README.md](benchmarks/README.md) | Rebuild the report page and extend its data |
 | [configuration.md](configuration.md) | Configure vxlint: `.vxlint.yml`, `//nolint`, output formats and exit codes |
+| [linters-coverage.md](linters-coverage.md) | See every golangci-lint linter and formatter, how often real configs enable it and what vxlint runs for it |
 | [vxfmt.md](vxfmt.md) | Use and configure vxfmt: modes, `.vxfmt.yml`, `vxfmt migrate`, what each formatter reads, compatibility and proof |
 | [rules/authoring.md](rules/authoring.md) | Write and test a rule |
 | [CONTRIBUTING.md](../CONTRIBUTING.md) | Set up the toolchain and pass the check |
