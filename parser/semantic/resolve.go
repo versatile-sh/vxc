@@ -28,10 +28,11 @@ func (k Kind) String() string { return kindNames[k] }
 
 const maxScopeDepth = 1e3
 
-// Info is one file's resolution: symbol i is Kind[i], Name[i], Decl[i] (a RangeStmt for range variables) and Data[i] (a
-// const or var spec index, else -1); Obj[id] is identifier id's symbol plus one, 0 for none.
+// Info is one file's resolution: symbol i is Kind[i], declared by identifier Ident[i] named Name[i] in node Decl[i] (a
+// RangeStmt for range variables) with Data[i]; Obj[id] is identifier id's symbol+1, 0 for none, -1 when unresolved.
 type Info struct {
 	Kind       []Kind
+	Ident      []ast.NodeID
 	Name       []uint32
 	Decl       []ast.NodeID
 	Data       []int32
@@ -61,7 +62,7 @@ const unresolvedMark = -1
 // identifiers left for the package or the universe. Lazy bodies are not entered.
 func (r *Resolver) Resolve(f *ast.File, info *Info) {
 	r.f, r.info = f, info
-	info.Kind, info.Name, info.Decl, info.Data = info.Kind[:0], info.Name[:0], info.Decl[:0], info.Data[:0]
+	info.Kind, info.Ident, info.Name, info.Decl, info.Data = info.Kind[:0], info.Ident[:0], info.Name[:0], info.Decl[:0], info.Data[:0]
 	info.Unresolved, info.TooDeep = info.Unresolved[:0], false
 	if cap(info.Obj) < f.Len() {
 		info.Obj = make([]int32, f.Len())
@@ -91,7 +92,6 @@ func (r *Resolver) Resolve(f *ast.File, info *Info) {
 		if sym, ok := pkg[r.name(id)]; ok {
 			info.Obj[id] = sym + 1
 		} else {
-			info.Obj[id] = 0
 			info.Unresolved = append(info.Unresolved, id)
 		}
 	}
@@ -114,8 +114,10 @@ func (r *Resolver) closeScope() {
 
 func (r *Resolver) top() scope { return r.scopes[len(r.scopes)-1] }
 
-func (r *Resolver) newSymbol(kind Kind, name uint32, decl ast.NodeID, data int32) int32 {
+func (r *Resolver) newSymbol(kind Kind, ident, decl ast.NodeID, data int32) int32 {
 	in := r.info
+	name := r.name(ident)
+	in.Ident = append(in.Ident, ident)
 	in.Kind = append(in.Kind, kind)
 	in.Name = append(in.Name, name)
 	in.Decl = append(in.Decl, decl)
@@ -126,7 +128,7 @@ func (r *Resolver) newSymbol(kind Kind, name uint32, decl ast.NodeID, data int32
 func (r *Resolver) declare(decl ast.NodeID, data int32, s scope, kind Kind, idents ...ast.NodeID) {
 	for _, id := range idents {
 		name := r.name(id)
-		sym := r.newSymbol(kind, name, decl, data)
+		sym := r.newSymbol(kind, id, decl, data)
 		if r.f.Kind[decl] != ast.KindIdent {
 			r.info.Obj[id] = sym + 1
 		}
@@ -145,7 +147,7 @@ func (r *Resolver) shortVarDecl(decl ast.NodeID, lhs []ast.NodeID) {
 			continue
 		}
 		name := r.name(x)
-		sym := r.newSymbol(Var, name, decl, -1)
+		sym := r.newSymbol(Var, x, decl, -1)
 		r.info.Obj[x] = sym + 1
 		if name == ast.Blank {
 			continue
@@ -523,4 +525,14 @@ func (r *Resolver) walkBody(body ast.NodeID) {
 func (in *Info) Of(id ast.NodeID) (int32, bool) {
 	o := in.Obj[id]
 	return o - 1, o > 0
+}
+
+// IsUnresolved reports whether identifier node id names nothing declared in the file: a package-level name of another
+// file, an imported package, a dot-imported name or a predeclared one. Selected names and literal keys are never.
+func (in *Info) IsUnresolved(id ast.NodeID) bool { return in.Obj[id] == unresolvedMark }
+
+// Declares reports whether identifier node id is the one that declares its symbol.
+func (in *Info) Declares(id ast.NodeID) bool {
+	sym, ok := in.Of(id)
+	return ok && in.Ident[sym] == id
 }

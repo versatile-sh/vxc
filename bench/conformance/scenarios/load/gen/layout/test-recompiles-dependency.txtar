@@ -1,0 +1,24 @@
+tool: kit/load
+peers: go-list
+category: success
+tags: load layout test
+summary: a test of b makes a, which imports b, recompile for b's test
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+import (
+	_ "example.com/m/b"
+)
+-- b/b.go --
+package b
+-- b/b_test.go --
+package b_test
+
+import (
+	_ "example.com/m/a"
+	_ "example.com/m/b"
+)

@@ -1,0 +1,16 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: deny-import
+rules: deny-import
+summary: log/syslog is allowed: the log pattern ends with $
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "log/syslog"
+
+var _ = syslog.LOG_INFO

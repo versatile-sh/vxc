@@ -1,0 +1,33 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: forbid-call config
+rules: forbid-call
+summary: fmt.Println is allowed once the patterns are replaced
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "fmt"
+
+func F() { fmt.Println() }
+-- .vxlint.yml --
+options:
+  forbid-call:
+    patterns:
+      - match: '^os\.Exit$'
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [forbidigo]
+  settings:
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: '^os\.Exit$'
+issues:
+  uniq-by-line: false

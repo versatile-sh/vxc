@@ -1,0 +1,13 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser valid
+summary: struct fields with trailing comments
+-- a.go --
+package m
+
+type T struct {
+	A    int    // a
+	BB   string // bb
+	CCCC bool   // cccc
+}

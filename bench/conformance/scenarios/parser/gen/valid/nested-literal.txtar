@@ -1,0 +1,14 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser valid
+summary: nested composite literals with elided types
+-- a.go --
+package m
+
+type P struct{ X, Y int }
+
+var Lines = [][]P{
+	{{1, 2}, {3, 4}},
+	{{5, 6}},
+}

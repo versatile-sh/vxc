@@ -1,0 +1,16 @@
+tool: kit/load
+peers: go-list
+category: success
+tags: load cgo
+env: CGO_ENABLED=0
+summary: a cgo file with cgo off
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- c.go --
+package m
+
+import "C"

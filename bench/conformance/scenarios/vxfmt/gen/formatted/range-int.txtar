@@ -1,0 +1,20 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: success
+tags: vxfmt formatted
+summary: range over an int and over a function, already formatted
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func Each(n int, seq func(func(int) bool)) {
+	for i := range n {
+		_ = i
+	}
+	for v := range seq {
+		_ = v
+	}
+}

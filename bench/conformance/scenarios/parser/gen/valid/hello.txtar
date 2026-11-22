@@ -1,0 +1,13 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser valid
+summary: a function call
+-- a.go --
+package m
+
+import "fmt"
+
+func Hello(name string) {
+	fmt.Println("hello", name)
+}

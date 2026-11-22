@@ -1,0 +1,9 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser edge
+summary: the Go version of a go:build line
+-- a.go --
+//go:build go1.21 && linux
+
+package m

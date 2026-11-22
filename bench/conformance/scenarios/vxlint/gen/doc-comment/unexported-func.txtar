@@ -1,0 +1,17 @@
+tool: vxlint
+peers: vlint
+category: success
+tags: vlint doc-comment
+rules: doc-comment
+summary: an unexported function needs no doc comment
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+// Package m is a fixture.
+package m
+
+func f() {}
+
+var _ = f

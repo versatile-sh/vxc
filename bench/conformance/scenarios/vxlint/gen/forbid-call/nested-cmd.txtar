@@ -1,0 +1,16 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: forbid-call exclusion
+rules: forbid-call
+summary: a cmd folder deeper in the tree is excluded too
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- tools/cmd/x/x.go --
+package x
+
+import "fmt"
+
+func F() { fmt.Println() }

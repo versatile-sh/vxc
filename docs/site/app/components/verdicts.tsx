@@ -1,0 +1,157 @@
+import type { Range, Verdict } from '@/lib/bench-model';
+import type { Lang } from '@/lib/i18n';
+
+const copy: Record<Lang, { title: string; same: string; pending: string; more: string; less: string; warm: string; cold: string; cpu: string; ram: string; targets: string; met: string; gap: (x: string) => string; peer: string; faster: string; less_: string; status: Record<Verdict['status'], string>; proof: string; corpora: (n: number) => string }> = {
+  en: {
+    title: 'Verdicts',
+    same: 'same result',
+    pending: 'pending measurement',
+    more: 'vxc has, the peer lacks',
+    less: 'the peer has, vxc lacks',
+    warm: 'Warm',
+    cold: 'Cold',
+    cpu: 'CPU',
+    ram: 'RAM',
+    targets: 'Targets',
+    met: 'met',
+    gap: (x) => `${x} short`,
+    peer: 'Peer',
+    faster: 'faster',
+    less_: 'less',
+    status: { measured: 'measured', partial: 'partly measured', pending: 'pending' },
+    proof: 'Proof',
+    corpora: (n) => `on ${n} repositories`,
+  },
+  'pt-br': {
+    title: 'Veredictos',
+    same: 'mesmo resultado',
+    pending: 'medição pendente',
+    more: 'o vxc tem, o par não',
+    less: 'o par tem, o vxc não',
+    warm: 'Quente',
+    cold: 'Frio',
+    cpu: 'CPU',
+    ram: 'RAM',
+    targets: 'Metas',
+    met: 'atingida',
+    gap: (x) => `faltam ${x}`,
+    peer: 'Par',
+    faster: 'mais rápido',
+    less_: 'menos',
+    status: { measured: 'medido', partial: 'medido em parte', pending: 'pendente' },
+    proof: 'Prova',
+    corpora: (n) => `em ${n} repositórios`,
+  },
+};
+
+function x(v: number, lang: Lang) {
+  return `${new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'pt-BR', { maximumFractionDigits: v >= 100 ? 0 : 1 }).format(v)}×`;
+}
+
+function range(r: Range, lang: Lang, pending: string) {
+  if (!r) return <span className="missing">{pending}</span>;
+  return <strong>{r.lo === r.hi ? x(r.lo, lang) : `${x(r.lo, lang)}–${x(r.hi, lang)}`}</strong>;
+}
+
+function Same({ v, t }: { v: Verdict; t: (typeof copy)['en'] }) {
+  if (!v.sameResult || !v.sameResult.corpora.length) return <span className="missing">{t.pending}</span>;
+  return (
+    <span className="verdict-same" title={`${t.proof}: ${v.sameResult.proof}`}>
+      <span className="ok">✓</span> {t.same} {t.corpora(v.sameResult.corpora.length)}
+    </span>
+  );
+}
+
+function Targets({ v, lang, t }: { v: Verdict; lang: Lang; t: (typeof copy)['en'] }) {
+  if (!v.targets.length) return <span className="missing">—</span>;
+  return (
+    <ul className="verdict-targets">
+      {v.targets.map((g) => (
+        <li key={g.metric} data-met={g.met || undefined} title={g.why}>
+          {g.metric} ≥ {x(g.min, lang)}: {g.met ? t.met : g.gap ? t.gap(x(g.gap, lang)) : t.pending}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Each peer of a tool: the same result and its proof, what each side has, the speed, CPU and memory ranges, and the targets. */
+export function Verdicts({ verdicts, lang, tool, compact = false }: { verdicts: Verdict[]; lang: Lang; tool?: string; compact?: boolean }) {
+  const t = copy[lang];
+  const list = tool ? verdicts.filter((v) => v.tool === tool) : verdicts;
+  if (!list.length) return null;
+  if (compact)
+    return (
+      <section className="verdicts-compact" aria-label={t.title}>
+        <p className="metric-name">{t.title}</p>
+        <ul>
+          {list.map((v) => (
+            <li key={`${v.tool}-${v.peer}`}>
+              <span className="verdict-peer">
+                vs <b>{v.peer}</b> {v.peerVersion ? <span className="ranked-setup">{v.peerVersion}</span> : null}
+              </span>
+              <Same v={v} t={t} />
+              <span className="verdict-speed">
+                {v.speed?.warm ? (
+                  <>
+                    {range(v.speed.warm, lang, t.pending)} {t.faster} ({t.warm.toLowerCase()})
+                  </>
+                ) : (
+                  <span className="missing">{t.pending}</span>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  return (
+    <section className="verdicts-full" aria-label={t.title}>
+      <h3 className="ranked-title">{t.title}</h3>
+      <div className="table-scroll">
+        <table className="rank-table text-table verdict-table">
+          <thead>
+            <tr>
+              <th scope="col">{t.peer}</th>
+              <th scope="col">{t.same}</th>
+              <th scope="col">{t.more}</th>
+              <th scope="col">{t.less}</th>
+              <th scope="col" className="num">{t.warm}</th>
+              <th scope="col" className="num">{t.cold}</th>
+              <th scope="col" className="num">{t.cpu}</th>
+              <th scope="col" className="num">{t.ram}</th>
+              <th scope="col">{t.targets}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.map((v) => (
+              <tr key={`${v.tool}-${v.peer}`}>
+                <th scope="row">
+                  <span className="mono">
+                    {v.tool} vs {v.peer}
+                  </span>
+                  <span className="metric-repo">
+                    {v.peerVersion ? `${v.peerVersion} · ` : ''}
+                    {t.status[v.status]}
+                  </span>
+                </th>
+                <td>
+                  <Same v={v} t={t} />
+                </td>
+                <td>{v.more.length ? <ul className="verdict-list">{v.more.map((m) => <li key={m}>{m}</li>)}</ul> : '—'}</td>
+                <td>{v.less.length ? <ul className="verdict-list">{v.less.map((m) => <li key={m}>{m}</li>)}</ul> : '—'}</td>
+                <td className="num">{range(v.speed?.warm ?? null, lang, t.pending)}</td>
+                <td className="num">{range(v.speed?.cold ?? null, lang, t.pending)}</td>
+                <td className="num">{range(v.cpu, lang, t.pending)}</td>
+                <td className="num">{range(v.ram, lang, t.pending)}</td>
+                <td>
+                  <Targets v={v} lang={lang} t={t} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}

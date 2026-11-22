@@ -10,7 +10,7 @@ source: "ARCHITECTURE.md"
 
 vxc é uma suíte de ferramentas Go: `vxlint` (linter, disponível), `vxbench` (benchmark e sondas, para desenvolvedores), `vxfmt` (formatador, disponível) e `vxtest` (roda só os testes que a sua mudança afeta, sem deixar passar uma falha, disponível no `main`). O `vxlint` roda cada regra só com a informação de que ela precisa. Uma regra que lê sintaxe roda sobre um arquivo analisado por vez e nunca espera carga de pacotes nem checagem de tipos. Efeito medido: [docs/benchmarks/results.md](/docs/guide/benchmarks).
 
-{/* i18n-section:216d1db9a12f */}
+{/* i18n-section:8eb184ed5cb4 */}
 
 ## Camadas
 
@@ -19,9 +19,9 @@ Cada regra pertence a uma camada. O engine executa uma camada somente quando uma
 | Camada | Entrada | Unidade paralela | Nesta versão |
 |---|---|---|---|
 | **S** (sintaxe) | Um arquivo parseado, sem tipos | Arquivo | Sim: `port.SyntaxRule`, `service.Lint` |
-| **T** (tipada) | Pacotes com tipos verificados contra dependências mantidas em memória | Pacote | Medida por `vxbench probe daemon`; nenhuma regra tipada foi lançada ainda |
+| **T** (tipada) | Um pacote com tipos verificados contra os dados de exportação das suas dependências diretas | Pacote | Sim: `lint/typed`, seis analisadores do `go vet`, as verificações SA do staticcheck e dois analisadores do go-lint, com `-typed` ou `typed:` na configuração |
 
-{/* i18n-section:1d4fbddb2b68 */}
+{/* i18n-section:96829126c947 */}
 
 ## Uma execução da Camada S
 
@@ -30,7 +30,8 @@ source.Files(root)        the go list ./... file set, in lexical order
       │                   skips nested modules, testdata, vendor, "." and "_" names
       ▼
 service.Lint              W workers, each with its own token.FileSet
-      │   per file:       Build.Load (go env tags, cgo, GOOS, GOARCH) ─► go/parser, or the shallow parse
+      │   per file:       cache.Probe (stat, index) ─► a hit replays the file's findings and stops here
+      │                   Build.Load (go env tags, cgo, GOOS, GOARCH) ─► go/parser, or the shallow parse
       │                   ─► every SyntaxRule.Check ─► findings with resolved positions
       ▼
 port.SortFindings         file, line, column, rule, message
@@ -42,7 +43,63 @@ port.SortFindings         file, line, column, rule, message
 - **As restrições de build** são decididas por `source.Build` a partir do nome do arquivo e das linhas `//go:build` iniciais, sob as tags, a configuração de cgo, GOOS e GOARCH que `go env` informa. Um teste de paridade compara o conjunto de arquivos resultante com `go list -json ./...`.
 - **Erros são dados.** Um arquivo que falha ao carregar ou ao fazer o parse é listado em `Result.Errors`, impresso, e faz o comando sair com código 2.
 - **A política roda depois das regras.** Com um `Filter`, o engine entrega os achados de cada arquivo ao filtro do `app`, que descarta os de uma regra `off`, define a severidade das demais a partir da configuração e do arquivo, aplica `//nolint` e acrescenta achados de diretivas não usadas. Uma regra nunca toma conhecimento de níveis ou diretivas.
+- **Os resultados são guardados em cache por arquivo.** Com `Options.Cache`, o `kit/cache` (`Files`) indexa os achados filtrados de cada arquivo pelo hash XXH3-128 dos seus bytes, seu caminho, um salt da execução (schema, o hash do executável do `vxlint`, contexto de build, `-full-parse`, as regras em execução, módulo, pasta da configuração, settings, diretório de trabalho) e a configuração efetiva do arquivo vinda do `app` (o nível de cada regra em execução e de `nolint-unused`, as opções após os overrides que casam com ele). Um índice por raiz e salt mapeia tamanho, data de modificação, data de mudança e inode para o hash do conteúdo, então um arquivo que não mudou não é lido; ele só é confiável quando o arquivo não tinha mudado nos dois segundos anteriores à gravação do índice, e um stat que não confere refaz o hash dos bytes. Os valores ficam inline no índice; arquivos com achados também são gravados em um armazenamento endereçado por conteúdo compartilhado por todas as raízes. Achados de escopo de pacote são guardados com o arquivo que os reportou e `OncePerPackage` roda sobre o conjunto mesclado, então um arquivo irmão adicionado ou removido muda o resultado como sem o cache. Cada arquivo é gravado por rename, um arquivo corrompido é um miss, e uma pasta de cache sem permissão de escrita roda sem o cache. Comprovado idêntico byte a byte nos cinco corpora (`TestCachedRunsOnTheCorporaMatchTheUncachedRun`, tag `parity`); detalhes em [docs/configuration.md](/docs/guide/linter/configuration#result-cache).
 - **A saída é determinística.** Os achados são ordenados, então a mesma entrada gera a mesma saída em qualquer agendamento e com qualquer número de workers.
+
+{/* i18n-section:99e74eda695a */}
+
+## Uma execução da Camada T
+
+```
+Loader.Load(dir, ./...)    go env + go list -e -deps -test, or the cached listing (CachedList)
+      │                    test variants are their own nodes; p is analysed through p [p.test] when that exists
+      ▼
+graph                      one node per package; mode per node:
+      │                      full   root package: the enabled analyzers that can report there, plus the fact analyzers
+      │                      facts  dependency, when an enabled analyzer needs facts (printf, ctrlflow): bodies checked
+      │                      sig    dependency otherwise: IgnoreFuncBodies, export data only
+      ▼
+schedule                   W workers take ready nodes, longest path to the end of the graph first
+      │   per node:        key = H(env, analyzer set, mode, files, the out hash of each direct dependency)
+      │                    hit  ─► out hash, findings; export data and facts read only when a dependent needs them
+      │                    miss ─► parse, go/types with an importer that reads the dependencies' export data,
+      │                            analyzers, export data (gcexportdata), facts (objectpath + gob), out hash, store
+      ▼
+findings of the full nodes, deduplicated across test variants, then the config levels and //nolint
+```
+
+- **Uma unidade por pacote.** Um nó nunca vê o `*types.Package` de outro nó: ele lê os dados de exportação das suas dependências diretas para um mapa de importação novo, como as unidades do `go vet`. Os dados de exportação são profundos, então as dependências diretas carregam todo tipo que um pacote consegue alcançar. É isso que permite que um nó venha do cache e seu vizinho seja reverificado na mesma execução, e é o que um daemon e um cache remoto reaproveitam.
+- **Fatos por nome.** Um fato é guardado como (analisador, caminho do pacote, `objectpath`, tipo do fato, bytes gob). Um nó vê os fatos de todo pacote das suas dependências transitivas, decodificados uma vez por pacote.
+- **As chaves são conteúdo, nunca tempo.** Um arquivo do módulo principal, de um módulo do workspace, de um diretório substituído ou de `vendor/` é indexado pelo SHA-256 dos seus bytes; um arquivo sob `GOMODCACHE`, pelo caminho e pela versão do módulo; um arquivo da biblioteca padrão, pela versão do Go e por `GOROOT`. Toda chave também contém `GOOS`, `GOARCH`, `CGO_ENABLED`, `GOFLAGS`, `GOEXPERIMENT`, as build tags, o conjunto de analisadores, o modo do nó e um build id do vxlint (versões dos módulos e revisão do VCS, ou o SHA-256 do binário em um build modificado).
+- **Corte antecipado.** Uma dependência entra nas chaves dos seus dependentes pelo seu out hash: o SHA-256 da sua impressão digital de API (todo objeto de nível de pacote, inclusive os não exportados, com seu tipo, tipo subjacente e métodos, sem posições), dos seus fatos e dos out hashes das suas próprias dependências. A edição de um corpo que mantém a API e os fatos deixa o out hash igual, então os dependentes dão hit. Incorporar os out hashes das dependências faz uma mudança alcançar pacotes a duas importações de distância que nunca importam o pacote alterado.
+- **Memória.** Um worker só aceita um cache miss enquanto os pacotes em verificação somam menos de `DefaultBudget` (4 MiB) de código-fonte, e um pacote só de assinatura conta um quarto; um pacote maior roda sozinho. Um pacote mantém sua sintaxe, seu `types.Info` e os resultados da análise só enquanto é verificado; depois ficam apenas seus dados de exportação (até o último dependente terminar), seus fatos codificados e seus achados. A execução tipada usa `GOGC=100`.
+- **Pré-filtro.** Um analisador pode declarar as importações de que precisa para reportar qualquer coisa (`errorsas`: errors, `lostcancel`: context, `noskipenv`: testing). Uma raiz que não importa nenhuma delas, para todo analisador habilitado, é verificada como dependência (só a assinatura, ou os fatos), nunca para achados. Analisadores desconhecidos não declaram nada e sempre rodam.
+- **Erros são dados.** Um erro do `go list`, um erro de tipo ou de sintaxe em um pacote raiz, um ciclo de importação, um arquivo cgo em um pacote raiz (o pré-processador cgo ainda não é executado) e um panic de analisador são listados em `Result.Errors` e fazem o comando sair com código 2. Um erro de tipo em uma dependência só interrompe seus analisadores de fatos. Um cache que não pode ser gravado é um aviso, nunca uma execução que falha.
+
+{/* i18n-section:c284142212f3 */}
+
+### O cache
+
+`kit/cache` guarda os caches das duas camadas sob uma raiz, `vxc` no diretório de cache do usuário ou `-cache-dir`: um `Store` endereçado por conteúdo (`Get`, `Put` por uma `Key` SHA-256) com `Dir` (um arquivo por entrada, gravado por rename, em `typed/`) e `Memory` para os pacotes da Camada T, e `Files` (em `lint/`) para os resultados por arquivo da Camada S, com seu índice de stat e remoção LRU. Uma entrada nunca muda depois de gravada, então execuções concorrentes, checkouts do mesmo módulo e máquinas podem compartilhar um armazém sem invalidação. `-no-cache` e `cache: false` desligam os dois; `vxlint cache stats [-format json]` e `vxlint cache clean` cobrem os dois.
+
+| Entrada | Chave | Guarda |
+|---|---|---|
+| Pacote | a chave do nó | out hash, achados (arquivo absoluto, linha, coluna, offset, analisador, mensagem), se erros de dependência interromperam seus fatos |
+| Dados de exportação | H(chave do nó, "export") | bytes `gcexportdata` do pacote |
+| Fatos | H(chave do nó, "facts") | os registros de fatos do pacote, quando ele tem algum |
+| Raízes da listagem | H(env, dir, padrões, go.mod, go.sum, go.work, go.work.sum) | as raízes de módulo mutáveis da última listagem |
+| Listagem | H(chave das raízes, todo `.go`, `go.mod`, `go.sum` e `modules.txt` sob essas raízes) | os pacotes decodificados do `go list`; uma listagem com erro de pacote nunca é guardada |
+
+O formato foi pensado para os próximos dois passos:
+
+- **Daemon** (nota de design). Um processo residente mantém na memória o grafo, os fatos decodificados e o `*types.Package` e a sintaxe de cada nó, observa os arquivos das raízes mutáveis e, em uma edição, recalcula só a chave do pacote alterado. Ele reverifica o nó e percorre os dependentes enquanto o out hash muda, exatamente como uma execução faz, então suas respostas são iguais às de uma execução a frio. O armazém continua sendo a fonte da verdade: o daemon grava as mesmas entradas, então uma execução posterior da CLI ou um daemon reiniciado começa a quente. Os arquivos são hasheados, nunca comparados por mtime.
+- **Cache remoto** (nota de design). Como toda chave é um hash de conteúdo e toda entrada é imutável, um armazém remoto é só outro `Store`: `GET`/`PUT` por chave via HTTP ou compatível com S3, com leitura passando pelo `Dir` local e gravação de volta após um miss. A integridade vem da chave na entrada de pacote e de um hash dos bytes nas entradas de exportação e de fatos, conferido após o download. As chaves contêm caminhos absolutos do módulo principal (os achados os nomeiam), então os runners de CI precisam fazer o checkout no mesmo caminho para compartilhar entradas de pacote; as entradas de dependência sob `GOMODCACHE` e `GOROOT` são compartilhadas entre caminhos quando esses são os mesmos.
+
+{/* i18n-section:4933428e6b17 */}
+
+### Loader
+
+`typed.Loader` (`Load(ctx, dir, patterns) → Env, []*Package`) é o único lugar em que o engine conhece o grafo de pacotes. `GoList` executa `go env` e `go list -e -deps -test -json`; `CachedList` o envolve com as entradas de listagem acima, então uma execução a quente sem mudança executa só `go env`. Um carregador de pacotes em `kit` que não executa o comando go se encaixa atrás da mesma interface.
 
 {/* i18n-section:45826f8456f5 */}
 
@@ -129,7 +186,7 @@ parser/version       the version pass: the gates that need no types (type alias,
 - **Tabela de portões.** Um teste extrai todo portão de versão do código do go/types e falha quando aparece um que nem a passada de versão nem a sua lista de portões do verificador de tipos cita.
 - **Fases.** A seguir, as regras sintáticas do vxlint sobre o armazém (fase 3).
 
-{/* i18n-section:5a39e7a07540 */}
+{/* i18n-section:ecbe9f6c365a */}
 
 ## Layout do código
 
@@ -138,6 +195,7 @@ Um workspace Go (`go.work`) com seis módulos; as dependências apontam para den
 | Módulo | Pasta | Papel | Importa |
 |---|---|---|---|
 | `kit` | `kit/port/` | Contrato: `Finding`, `File`, `Report`, `SyntaxRule`, `Clock` | somente biblioteca padrão |
+| | `kit/cache/` | Os caches das duas camadas: o `Store` endereçado por conteúdo, `Dir`, `Memory` (Camada T) e `Files` com seu índice de stat e remoção LRU (Camada S) | `kit/port`, `github.com/zeebo/xxh3` |
 | | `kit/engine/` | Agendamentos sobre workers, ordem dos achados e a regra de uma vez por pacote; sem conhecimento de linguagem | `port` |
 | | `kit/config/` | Parse do arquivo de configuração, validação estrita com linhas, níveis de regra por arquivo | `nolint`, `go.yaml.in/yaml/v3` |
 | | `kit/nolint/` | Puro: posicionamento das diretivas `//nolint`, supressão e detecção de não usadas | `port`, biblioteca padrão |
@@ -149,7 +207,9 @@ Um workspace Go (`go.work`) com seis módulos; as dependências apontam para den
 | | `lint/rules/<rule>/` | As regras, uma pasta cada: puras, sem I/O | `kit/port`, `lint/rules/internal` |
 | | `lint/rules/internal/` | Onde um pacote fica no seu módulo e onde os nomes de uma regra são usados | biblioteca padrão |
 | | `lint/rules/` | O registro de regras (`Build`, `Default`) e as opções e o schema do `.vxlint.yml` | as regras, `kit/config` |
-| | `lint/service/` | Uma execução: parse, despacho de regras, um `Filter` opcional por arquivo | `kit/engine`, `lint/golang` |
+| | `lint/service/` | Uma execução: parse, despacho de regras, um `Filter` opcional e o cache de resultados por arquivo | `kit/engine`, `lint/golang`, `kit/cache` |
+| | `lint/typed/` | O engine da Camada T: loader, grafo de pacotes, agendamento, dados de exportação, fatos, chaves de cache, o registro de analisadores | `kit/cache`, `kit/port`, `golang.org/x/tools` v0.53.0 (o golangci-lint 2.15.0 compila com v0.52.0) e `honnef.co/go/tools` v0.8.2 |
+| | `lint/typed/errstring/`, `lint/typed/noskipenv/` | Os dois analisadores tipados do `vlint`, portados do go-lint (MIT) | `golang.org/x/tools/go/analysis` |
 | | `lint/app/` | Raiz de composição: flags, descoberta de configuração, o filtro de achados (níveis, nolint) | tudo em `kit` e `lint` |
 | | `lint/cmd/vxlint/` | Main enxuto | `lint/app` |
 | | `lint/internal/breaking/` | Cenários em tabela que executam o `vxlint` compilado sobre entradas e ambientes quebrados e verificam código de saída, stderr e achados | `lint/app` |
@@ -166,6 +226,7 @@ Um workspace Go (`go.work`) com seis módulos; as dependências apontam para den
 | | `bench/measure/` | Adaptador: tempo de parede, CPU e pico de RSS do processo filho via `wait4`; arquivos de suíte; linhas do histórico | `kit/port` |
 | | `github.com/versatile-sh/bench-engine/core/stats` | Estatísticas para `vxbench compare` e `vxbench mutate`: intervalo de razão por bootstrap, Mann-Whitney, Wilson, McNemar (importado, não faz parte deste repositório) | somente biblioteca padrão |
 | | `bench/mutate/` | Mutadores puros, uma estratégia por regra: onde uma violação conhecida pode ser injetada e qual linha uma ferramenta deve reportar | somente biblioteca padrão |
+| | `bench/conformance/` | `vxbench conform`: cenários txtar rodados em cada ferramenta do vxc e nos seus pares, comparados depois de normalizadores documentados, com o `DIVERGENCES.md` de cada módulo; os geradores dos cenários são os seus testes | `kit/load`, `parser`, os binários das ferramentas e os pares |
 | | `bench/suites/` | Arquivos de suíte de benchmark para as comparações de Go e TypeScript | nenhum |
 | | `bench/app/` | Raiz de composição: o executor de benchmark, compare, mutate e as sondas | tudo |
 | | `bench/cmd/vxbench/` | Main enxuto | `bench/app` |

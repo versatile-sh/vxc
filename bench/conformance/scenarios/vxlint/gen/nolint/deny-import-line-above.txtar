@@ -1,0 +1,19 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: nolint deny-import
+rules: deny-import
+summary: a //nolint on its own line above a statement covers only that line (deny-import)
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+//nolint:depguard
+import "strings"
+
+import "log"
+
+func F() { log.Print(strings.ToUpper("")) }

@@ -1,0 +1,11 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser valid
+summary: a go:build line
+-- a.go --
+//go:build linux && amd64
+
+package m
+
+var X = 1

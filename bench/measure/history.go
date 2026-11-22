@@ -33,10 +33,12 @@ type Row struct {
 	CI95          *[2]float64 `json:"ci95"`
 	CPUS          *float64    `json:"cpu_s"`
 	RSSMB         *float64    `json:"rss_mb"`
+	TreeRSSMB     *float64    `json:"tree_rss_mb,omitempty"`
 	Findings      *int        `json:"findings"`
 	BaselineTool  *string     `json:"baseline_tool"`
 	Ratio         *float64    `json:"ratio"`
 	RatioCI95     *[2]float64 `json:"ratio_ci95"`
+	PValue        *float64    `json:"p_value,omitempty"`
 	Source        string      `json:"source"`
 	Note          string      `json:"note"`
 }
@@ -63,6 +65,9 @@ func (r Row) Validate() error {
 		if ci != nil && ci[0] > ci[1] {
 			return fmt.Errorf("interval [%g, %g] is inverted", ci[0], ci[1])
 		}
+	}
+	if r.PValue != nil && (*r.PValue < 0 || *r.PValue > 1) {
+		return fmt.Errorf("p_value %g is outside [0, 1]", *r.PValue)
 	}
 	if r.Ratio != nil && r.BaselineTool == nil {
 		return errors.New("ratio without baseline_tool")

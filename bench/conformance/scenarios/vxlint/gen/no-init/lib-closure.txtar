@@ -1,0 +1,18 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: no-init
+rules: no-init
+summary: an init that assigns a closure in a library package
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+var f func()
+
+func init() {
+	f = func() {}
+}

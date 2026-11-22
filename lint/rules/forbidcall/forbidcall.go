@@ -14,6 +14,8 @@ import (
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/golang/shallow"
 	"github.com/versatile-sh/vxc/lint/rules/internal/module"
+
+	vx "github.com/versatile-sh/vxc/parser/ast"
 )
 
 // Name is the rule name used in findings and in rule selection.
@@ -94,77 +96,75 @@ func (Rule) Name() string { return Name }
 
 // Check runs the rule on one file. Differences from analyze-types: a local variable that shadows an import name is
 // still matched, and only identifiers brought in by a dot import are matched bare.
-func (r Rule) Check(f port.File, report port.Report) {
-	s := r.settings()
-	if !applies(f, ast.IsGenerated(f.AST), s) {
-		return
-	}
-	names, dots := imports(shallow.ASTImports(f.AST))
-	if len(names) == 0 && len(dots) == 0 {
-		return
-	}
-	var walk func(n ast.Node)
-	visit := func(n ast.Node) bool {
-		switch n := n.(type) {
-		case *ast.FuncDecl:
-			walk(n.Type)
-			if n.Body != nil {
-				walk(n.Body)
-			}
-			return false
-		case *ast.ValueSpec:
-			if n.Type != nil {
-				walk(n.Type)
-			}
-			for _, v := range n.Values {
-				walk(v)
-			}
-			return false
-		case *ast.ImportSpec:
-			return false
-		case *ast.TypeSpec:
-			if n.TypeParams != nil {
-				walk(n.TypeParams)
-			}
-			walk(n.Type)
-			return false
-		case *ast.Field:
-			if n.Type != nil {
-				walk(n.Type)
-			}
-			return false
-		case *ast.SelectorExpr:
-			x, isIdent := n.X.(*ast.Ident)
-			if !isIdent {
-				walk(n.X)
-				return false
-			}
-			if pkg, ok := names[x.Name]; ok {
-				match(s.patterns, report, n.Pos(), x.Name+"."+n.Sel.Name, pkg+"."+n.Sel.Name)
-			}
-			return false
-		case *ast.Ident:
-			for _, pkg := range dots {
-				match(s.patterns, report, n.Pos(), n.Name, pkg+"."+n.Name)
-			}
-		}
-		return true
-	}
-	walk = func(n ast.Node) { ast.Inspect(n, visit) }
-	walk(f.AST)
-}
+func (r Rule) Check(f port.File, report port.Report) { r.CheckStore(shallow.FromAST(f), report) }
 
-// CheckStore leaves the file to Check when its tokens may hold a selector or dot-imported name a pattern matches, and
-// is done otherwise.
-func (r Rule) CheckStore(t shallow.Tree, _ port.Report) bool {
+// CheckStore asks for the bodies when the tokens may hold a selector or dot-imported name a pattern matches, then
+// reports on the Full tree.
+func (r Rule) CheckStore(t shallow.Tree, report port.Report) bool {
 	s := r.settings()
 	if !applies(t.File, t.Generated(), s) {
 		return true
 	}
 	names, dots := imports(t.Imports())
-	if len(names) == 0 && len(dots) == 0 {
+	if len(names) == 0 && len(dots) == 0 || !possible(t, s, names, dots) {
 		return true
 	}
+	if !t.Full {
+		return false
+	}
+	st := t.Store
+	var visit func(id vx.NodeID) bool
+	walk := func(id vx.NodeID) {
+		if id != 0 {
+			st.Walk(id, visit, nil)
+		}
+	}
+	visit = func(id vx.NodeID) bool {
+		switch st.Kind[id] {
+		case vx.KindFuncDecl:
+			fn := st.FuncDecl(id)
+			walk(fn.Type())
+			walk(fn.Body())
+		case vx.KindValueSpec:
+			vs := st.ValueSpec(id)
+			walk(vs.Type())
+			for _, v := range vs.Values() {
+				walk(v)
+			}
+		case vx.KindImportSpec:
+		case vx.KindTypeSpec:
+			ts := st.TypeSpec(id)
+			walk(ts.TypeParams())
+			walk(ts.Type())
+		case vx.KindField:
+			walk(st.Field(id).Type())
+		case vx.KindSelectorExpr:
+			sel := st.SelectorExpr(id)
+			if st.Kind[sel.X()] != vx.KindIdent {
+				walk(sel.X())
+				return false
+			}
+			x, pos := t.Ident(sel.X())
+			if pkg, ok := names[string(x)]; ok {
+				name, _ := t.Ident(sel.Sel())
+				match(s.patterns, report, pos, string(x)+"."+string(name), pkg+"."+string(name))
+			}
+		case vx.KindIdent:
+			name, pos := t.Ident(id)
+			for _, pkg := range dots {
+				match(s.patterns, report, pos, string(name), pkg+"."+string(name))
+			}
+			return true
+		default:
+			return true
+		}
+		return false
+	}
+	walk(1)
+	return true
+}
+
+func possible(t shallow.Tree, s *settings, names map[string]string, dots []string) bool {
 	var bare func([]byte) bool
 	if len(dots) > 0 {
 		bare = func(id []byte) bool {
@@ -175,7 +175,7 @@ func (r Rule) CheckStore(t shallow.Tree, _ port.Report) bool {
 		_, ok := names[string(q)]
 		return ok
 	}
-	return !t.Selects(qualifier, func(q, sel []byte) bool { return forbidden(s.patterns, names[string(q)], sel) }, bare)
+	return t.Selects(qualifier, func(q, sel []byte) bool { return forbidden(s.patterns, names[string(q)], sel) }, bare)
 }
 
 // Bodies asks for the bodies that use a name a pattern could match, through a named or dot import.

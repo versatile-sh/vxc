@@ -45,10 +45,16 @@ func selectRules(spec string, cfg *rules.Config) ([]port.SyntaxRule, *rules.Conf
 		return nil, nil, err
 	}
 	names := splitList(spec)
+	if slices.Equal(names, []string{"none"}) {
+		return nil, cfg, nil
+	}
 	for _, n := range names {
-		if !slices.ContainsFunc(all, func(r port.SyntaxRule) bool { return r.Name() == n }) {
-			return nil, nil, fmt.Errorf("unknown rule %q; known rules: %s", n, ruleNames(all))
+		if n != nolint.Unused && !slices.ContainsFunc(all, func(r port.SyntaxRule) bool { return r.Name() == n }) {
+			return nil, nil, fmt.Errorf("unknown rule %q; known rules: %s, %s", n, ruleNames(all), nolint.Unused)
 		}
+	}
+	if cfg == nil && slices.Contains(names, nolint.Unused) {
+		cfg = &rules.Config{}
 	}
 	if len(names) > 0 {
 		cfg = cfg.Force(names)
@@ -95,7 +101,7 @@ func levelled(cfg *rules.Config, rel string, in []port.Finding) []port.Finding {
 	return out
 }
 
-func newFilter(cfg *rules.Config, chosen []port.SyntaxRule) (service.Filter, func(src []byte) bool) {
+func newFilter(cfg *rules.Config, chosen []port.SyntaxRule, ignoreNolint bool) (service.Filter, func(src []byte) bool) {
 	running := make([]string, len(chosen))
 	for i, r := range chosen {
 		running[i] = r.Name()
@@ -105,7 +111,7 @@ func newFilter(cfg *rules.Config, chosen []port.SyntaxRule) (service.Filter, fun
 	return func(f port.File, fset *token.FileSet, found []port.Finding) []port.Finding {
 		rel := cfg.Rel(f.Path)
 		found = levelled(cfg, rel, found)
-		if f.Src != nil && !relevant(f.Src) {
+		if ignoreNolint || f.Src != nil && !relevant(f.Src) {
 			return found
 		}
 		idx := nolint.Parse(fset, f.AST)

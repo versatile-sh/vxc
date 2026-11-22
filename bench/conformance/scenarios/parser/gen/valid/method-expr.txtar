@@ -1,0 +1,15 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser valid
+summary: method values and expressions
+-- a.go --
+package m
+
+type T struct{}
+
+func (T) M() {}
+
+var F = T.M
+
+var G = T{}.M

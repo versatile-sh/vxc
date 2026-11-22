@@ -1,0 +1,9 @@
+tool: vxc_parser
+peers: go/parser
+category: failure
+tags: parser invalid
+summary: an invalid octal literal is rejected by both
+-- a.go --
+package m
+
+var n = 09

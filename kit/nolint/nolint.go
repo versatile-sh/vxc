@@ -18,6 +18,8 @@ const Unused = "nolint-unused"
 
 var aliases = map[string]string{"gochecknoinits": "no-init", "forbidigo": "forbid-call", "depguard": "deny-import"}
 
+var groups = map[string][]string{"govet": {"copylocks", "errorsas", "lostcancel", "nilness", "printf", "unusedresult"}}
+
 var directive = regexp.MustCompile(`^//\s*nolint(?::\s*([\w-]+(?:\s*,\s*[\w-]+)*))?\b`)
 
 type entry struct {
@@ -157,7 +159,7 @@ func (x *Index) covers(f port.Finding) bool {
 			hit = true
 		}
 		for _, n := range s.entry.names {
-			if n == f.Rule {
+			if n == f.Rule || slices.Contains(groups[n], f.Rule) || n == "staticcheck" && strings.HasPrefix(f.Rule, "SA") {
 				s.entry.used[n] = true
 				hit = true
 			}
