@@ -46,7 +46,7 @@ func goFilesOf(dir string) ([]string, error) {
 	var out []string
 	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
-			return nil
+			return err
 		}
 		if d.IsDir() && d.Name() == ".git" {
 			return filepath.SkipDir

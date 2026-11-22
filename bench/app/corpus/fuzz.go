@@ -166,7 +166,7 @@ func saveRepro(dir, name string, src []byte) {
 func FuzzParser(ctx context.Context, seeds, repros string, limit time.Duration, r *Result) error {
 	files, err := seedFiles(seeds)
 	if err != nil || len(files) == 0 {
-		return fmt.Errorf("no seeds in %s: %v", seeds, err)
+		return fmt.Errorf("no seeds in %s: %w", seeds, err)
 	}
 	rng := rand.New(rand.NewPCG(1, 2))
 	vxc, peer := conformance.VxcParser(), conformance.GoParser()
@@ -201,7 +201,7 @@ func FuzzParser(ctx context.Context, seeds, repros string, limit time.Duration, 
 func FuzzFmt(ctx context.Context, seeds, repros, vxfmt, peerName string, limit time.Duration, r *Result) error {
 	files, err := seedFiles(seeds)
 	if err != nil || len(files) == 0 {
-		return fmt.Errorf("no seeds in %s: %v", seeds, err)
+		return fmt.Errorf("no seeds in %s: %w", seeds, err)
 	}
 	base := os.Environ()
 	var peer conformance.Side

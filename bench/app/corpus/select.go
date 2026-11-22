@@ -57,8 +57,6 @@ type proxy struct {
 	base  string
 	cache string
 	c     *http.Client
-	mu    sync.Mutex
-	tick  <-chan time.Time
 }
 
 func newProxy(cache string) *proxy {
@@ -110,7 +108,6 @@ func (p *proxy) path(mod, suffix string) (string, error) {
 	return p.base + "/" + esc + "/" + suffix, nil
 }
 
-// latest resolves a module path to its newest version and go.mod.
 func (p *proxy) latest(ctx context.Context, mod string) (string, []byte, error) {
 	u, err := p.path(mod, "@latest")
 	if err != nil {
@@ -118,7 +115,7 @@ func (p *proxy) latest(ctx context.Context, mod string) (string, []byte, error) 
 	}
 	b, code, err := p.get(ctx, u)
 	if err != nil || code != 200 {
-		return "", nil, fmt.Errorf("%s @latest: %d %v", mod, code, err)
+		return "", nil, fmt.Errorf("%s @latest: %d %w", mod, code, err)
 	}
 	var info struct{ Version string }
 	if err := json.Unmarshal(b, &info); err != nil {
@@ -139,7 +136,7 @@ func (p *proxy) mod(ctx context.Context, mod, ver string) ([]byte, error) {
 	}
 	b, code, err := p.get(ctx, u)
 	if err != nil || code != 200 {
-		return nil, fmt.Errorf("%s@%s .mod: %d %v", mod, ver, code, err)
+		return nil, fmt.Errorf("%s@%s .mod: %d %w", mod, ver, code, err)
 	}
 	return b, nil
 }
@@ -315,7 +312,6 @@ func Select(ctx context.Context, work, out string, lim Limits, log io.Writer) er
 	}
 	fmt.Fprintf(log, "kinds: %d modules so far\n", len(picked))
 
-	// oldest versions of the most imported modules: pre-modules code and old go directives
 	var old []string
 	old = append(old, top[:min(len(top), 200)]...)
 	rng.Shuffle(len(old), func(i, j int) { old[i], old[j] = old[j], old[i] })
@@ -358,7 +354,6 @@ func Select(ctx context.Context, work, out string, lim Limits, log io.Writer) er
 	})
 	fmt.Fprintf(log, "oldest releases: %d\n", n)
 
-	// age strata sampled from the module index
 	type cand struct{ Path, Version string }
 	var pool []cand
 	start := time.Date(2019, 4, 10, 0, 0, 0, 0, time.UTC)
@@ -424,7 +419,6 @@ func Select(ctx context.Context, work, out string, lim Limits, log io.Writer) er
 	flush()
 	fmt.Fprintf(log, "age strata: %v\n", bucket)
 
-	// sizes and the final filter
 	var all []Entry
 	for _, e := range picked {
 		all = append(all, e)

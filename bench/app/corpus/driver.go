@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"hash/fnv"
 	"io"
@@ -13,7 +14,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"slices"
 	"strings"
 	"syscall"
@@ -41,29 +41,22 @@ type runner struct {
 
 func sanitize(s string) string { return regexp.MustCompile(`[^A-Za-z0-9._-]`).ReplaceAllString(s, "_") }
 
-// sub runs a command in its own process group under a deadline and reports whether the deadline killed it.
 func subRun(parent context.Context, limit time.Duration, dir string, env []string, name string, args ...string) (stdout, stderr []byte, code int, timedOut bool) {
 	ctx, cancel := context.WithTimeout(parent, limit)
 	defer cancel()
-	cmd := exec.Command(name, args...)
+	cmd := exec.CommandContext(ctx, name, args...)
 	cmd.Dir, cmd.Env = dir, append(os.Environ(), env...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
 	var out, errb bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errb
 	if err := cmd.Start(); err != nil {
 		return nil, []byte(err.Error()), -1, false
 	}
-	done := make(chan error, 1)
-	go func() { done <- cmd.Wait() }()
-	var err error
-	select {
-	case err = <-done:
-	case <-ctx.Done():
-		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
-		err = <-done
-		timedOut = true
-	}
-	if ee, ok := err.(*exec.ExitError); ok {
+	err := cmd.Wait()
+	timedOut = ctx.Err() != nil
+	var ee *exec.ExitError
+	if errors.As(err, &ee) {
 		code = ee.ExitCode()
 	}
 	return out.Bytes(), errb.Bytes(), code, timedOut
@@ -137,15 +130,15 @@ func Run(ctx context.Context, cfg Config, log io.Writer) error {
 		}
 		n++
 		fmt.Fprintf(log, "%d/%d %s done\n", i+1, len(entries), e.Key())
-		r.hygiene(n)
+		r.hygiene(ctx, n)
 	}
 	return nil
 }
 
-func (r *runner) hygiene(n int) {
+func (r *runner) hygiene(ctx context.Context, n int) {
 	mod, gc := filepath.Join(r.cfg.Work, "modcache"), filepath.Join(r.cfg.Work, "gocache")
 	if n%r.cfg.WipeEvery == 0 || dirSize(gc) > r.cfg.GoCacheMax {
-		_ = exec.Command("go", "clean", "-cache").Run()
+		_ = exec.CommandContext(ctx, "go", "clean", "-cache").Run()
 		_ = os.RemoveAll(gc)
 	}
 	if dirSize(mod) > r.cfg.ModCacheMax {
@@ -173,7 +166,7 @@ func (r *runner) module(ctx context.Context, e Entry) []Result {
 	if _, e2, c, _ := subRun(ctx, 5*time.Minute, r.cfg.Work, nil, "cp", "-r", dl.Dir, dir); c != 0 {
 		return fail("copy: " + string(e2))
 	}
-	_ = exec.Command("chmod", "-R", "u+w", dir).Run()
+	_ = exec.CommandContext(ctx, "chmod", "-R", "u+w", dir).Run()
 	if _, err := os.Stat(filepath.Join(dir, "go.mod")); err != nil {
 		if b, err := os.ReadFile(dl.GoMod); err == nil {
 			_ = os.WriteFile(filepath.Join(dir, "go.mod"), b, 0o644)
@@ -216,7 +209,6 @@ func (r *runner) module(ctx context.Context, e Entry) []Result {
 
 func slicesConcat(a, b []string) []string { return append(append([]string{}, a...), b...) }
 
-// finish sets Status from the counts a stage reported.
 func finish(x Result) Result {
 	if x.Status != "" && x.Status != Pass {
 		return x
@@ -288,7 +280,6 @@ func (r *runner) fmtStage(ctx context.Context, dir string, e Entry) []Result {
 
 var subtest = regexp.MustCompile(`^(\s*)--- (PASS|FAIL|SKIP): (\S+)`)
 
-// lintStage runs the lint parity tests; the typed ones only when go list sees the module whole.
 func (r *runner) lintStage(ctx context.Context, dir string, typed bool) []Result {
 	groups := []struct{ test, tool, peer string }{
 		{"TestGolangciRulesMatchGolangciLint", "vxlint", "golangci-lint"},
@@ -362,7 +353,6 @@ func firstLines(s string, n int) string {
 	return strings.Join(l[:min(n, len(l))], "\n")
 }
 
-// keepSeeds copies a few small Go files of the module aside; the fuzzers mutate them after the module is gone.
 func (r *runner) keepSeeds(dir string, e Entry) {
 	files, _ := goFilesOf(dir)
 	h := fnv.New64a()
@@ -388,7 +378,6 @@ func (r *runner) keepSeeds(dir string, e Entry) {
 
 var safeMutators = []string{"crlf", "bom", "long-line", "trailing-space"}
 
-// mutateModule applies compile-safe mutations to a handful of files in place and returns how many it changed.
 func mutateModule(dir string, e Entry) int {
 	files, _ := goFilesOf(dir)
 	h := fnv.New64a()
@@ -413,13 +402,13 @@ func mutateModule(dir string, e Entry) int {
 	return n
 }
 
-// goroot checks a copy of Go's own src or test tree: parser, formatters and, for src, the loader.
 func (r *runner) goroot(ctx context.Context, dir string, e Entry, sub string) []Result {
-	root := runtime.GOROOT()
+	goenv, _, _, _ := subRun(ctx, time.Minute, r.cfg.Work, nil, "go", "env", "GOROOT")
+	root := strings.TrimSpace(string(goenv))
 	if _, e2, c, _ := subRun(ctx, 10*time.Minute, r.cfg.Work, nil, "cp", "-r", filepath.Join(root, sub), dir); c != 0 {
 		return []Result{{Tool: "fetch", Peer: "GOROOT", Status: Crash, Detail: "copy: " + string(e2)}}
 	}
-	_ = exec.Command("chmod", "-R", "u+w", dir).Run()
+	_ = exec.CommandContext(ctx, "chmod", "-R", "u+w", dir).Run()
 	var res []Result
 	for _, tool := range []string{"parse"} {
 		start := time.Now()

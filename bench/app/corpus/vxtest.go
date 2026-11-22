@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"hash/fnv"
 	"math/rand/v2"
@@ -29,7 +30,8 @@ func run(ctx context.Context, dir string, env []string, name string, args ...str
 	var out, errb bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errb
 	err := cmd.Run()
-	if ee, ok := err.(*exec.ExitError); ok {
+	var ee *exec.ExitError
+	if errors.As(err, &ee) {
 		return out.Bytes(), errb.Bytes(), ee.ExitCode(), nil
 	}
 	return out.Bytes(), errb.Bytes(), 0, err
@@ -40,7 +42,7 @@ var offline = []string{"GOPROXY=off", "GOFLAGS=-mod=mod", "GOTOOLCHAIN=local", "
 func listModule(ctx context.Context, dir string) ([]listedPkg, error) {
 	out, errb, code, err := run(ctx, dir, offline, "go", "list", "-e", "-json=ImportPath,Dir,GoFiles,TestGoFiles,XTestGoFiles,Imports,TestImports,XTestImports,Error", "./...")
 	if err != nil || code != 0 {
-		return nil, fmt.Errorf("go list: exit %d %v %.200s", code, err, errb)
+		return nil, fmt.Errorf("go list: exit %d %w %.200s", code, err, errb)
 	}
 	var pkgs []listedPkg
 	dec := json.NewDecoder(bytes.NewReader(out))
@@ -54,8 +56,6 @@ func listModule(ctx context.Context, dir string) ([]listedPkg, error) {
 	return pkgs, nil
 }
 
-// closure returns the packages with tests that must run when a file of edited changes: edited itself and every
-// package that imports it, directly, through other packages of the module, or from its tests.
 func closure(pkgs []listedPkg, edited string, testFile bool) []string {
 	imports := map[string][]string{}
 	for _, p := range pkgs {
@@ -100,7 +100,7 @@ func initGit(ctx context.Context, dir string) error {
 	_ = os.RemoveAll(filepath.Join(dir, ".git"))
 	for _, a := range [][]string{{"init", "-q"}, {"add", "-A"}, {"commit", "-q", "-m", "base"}} {
 		if _, e, code, err := run(ctx, dir, gitEnv, "git", a...); err != nil || code != 0 {
-			return fmt.Errorf("git %v: %d %v %.200s", a, code, err, e)
+			return fmt.Errorf("git %v: %d %w %.200s", a, code, err, e)
 		}
 	}
 	return nil
@@ -109,7 +109,7 @@ func initGit(ctx context.Context, dir string) error {
 func selectedBy(ctx context.Context, dir, bin string) ([]string, error) {
 	out, errb, code, err := run(ctx, dir, append(slices.Clone(offline), gitEnv...), bin, "-since", "HEAD", "-dry-run", "-no-cache", "-format", "json", "./...")
 	if err != nil || code != 0 {
-		return nil, fmt.Errorf("vxtest: exit %d %v %.200s", code, err, errb)
+		return nil, fmt.Errorf("vxtest: exit %d %w %.200s", code, err, errb)
 	}
 	var res struct {
 		Result struct {
@@ -133,8 +133,7 @@ func selectedBy(ctx context.Context, dir, bin string) ([]string, error) {
 func StageSelect(ctx context.Context, dir, bin string, r *Result) error {
 	pkgs, err := listModule(ctx, dir)
 	if err != nil {
-		r.Status, r.Detail = Skip, err.Error()
-		return nil
+		return skipped(r, err)
 	}
 	if err := initGit(ctx, dir); err != nil {
 		return err
@@ -207,8 +206,7 @@ func abbreviate(l []string) string {
 func StageExec(ctx context.Context, dir, bin string, r *Result) error {
 	pkgs, err := listModule(ctx, dir)
 	if err != nil {
-		r.Status, r.Detail = Skip, err.Error()
-		return nil
+		return skipped(r, err)
 	}
 	tested := 0
 	for _, p := range pkgs {
@@ -251,5 +249,10 @@ func StageExec(ctx context.Context, dir, bin string, r *Result) error {
 		r.Equal = tested
 		r.Detail = fmt.Sprintf("exit %d, %d failing packages", gCode, len(failing(gOut)))
 	}
+	return nil
+}
+
+func skipped(r *Result, err error) error {
+	r.Status, r.Detail = Skip, err.Error()
 	return nil
 }

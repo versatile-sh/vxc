@@ -12,7 +12,7 @@ import (
 // Main runs a vxcorpus subcommand.
 func Main(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	if len(args) == 0 {
-		return errors.New("usage: vxcorpus select|run ...")
+		return errors.New("usage: vxcorpus select|run|fuzz|report|stage")
 	}
 	switch args[0] {
 	case "select":

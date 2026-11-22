@@ -134,6 +134,10 @@ linters:
       - path: '(^|/)(conformance/(lint|load|run)|app/conform)\.go$'
         linters: [gosec]
         text: 'G(204|304)'
+      # vxcorpus downloads modules into its work tree, copies and rewrites them, runs the tools and peers on them, and draws seeded samples so a run can be replayed.
+      - path: '(^|/)app/corpus/'
+        linters: [gosec]
+        text: 'G(204|301|302|304|306|404|702|703)'
       # A scenario's unreadable directories get their owner bits back so the run can remove them.
       - path: '(^|/)conformance/scenario\.go$'
         linters: [gosec]

@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/versatile-sh/vxc/bench/corpus"
+	"github.com/versatile-sh/vxc/bench/app/corpus"
 )
 
 func main() {
