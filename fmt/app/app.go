@@ -449,9 +449,9 @@ func (r *runner) stdin(in io.Reader) error {
 }
 
 func (r *runner) files(paths []string) error {
-	files, err := walk.Files(paths, r.cfg.Excluded)
-	if err != nil {
-		return err
+	files, walkErr := walk.Files(paths, r.cfg.Excluded)
+	if walkErr != nil && len(files) == 0 {
+		return walkErr
 	}
 	results := make([]result, len(files))
 	index := make(map[string]int, len(files))
@@ -468,7 +468,7 @@ func (r *runner) files(paths []string) error {
 		results[i] = res
 		mu.Unlock()
 	})
-	failed := false
+	failed := walkErr != nil
 	changed := false
 	for _, res := range results {
 		if res.err != nil {
@@ -483,7 +483,10 @@ func (r *runner) files(paths []string) error {
 			}
 		}
 	}
-	if r.cache != nil {
+	if walkErr != nil {
+		fmt.Fprintln(r.errOut, walkErr)
+	}
+	if r.cache != nil && walkErr == nil {
 		keep := func(p string) bool { _, ok := index[p]; return ok || !underAny(p, paths) }
 		if err := r.cache.Save(keep); err != nil {
 			fmt.Fprintln(r.errOut, "vxfmt: cache:", err)
