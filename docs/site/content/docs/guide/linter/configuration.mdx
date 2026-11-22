@@ -68,7 +68,8 @@ exclude:
 | `options` | Options of one rule, under the rule id; see below. A list you give replaces the default list, it does not extend it |
 | `overrides` | A list of `{files, rules, options}`. The levels and the options of every override whose globs match the file apply in order, and the last one wins; see Overrides |
 | `settings` | Shared settings that rules read; see Settings |
-| `exclude` | Globs of files that are not linted at all |
+| `exclude` | Globs of files that are not linted at all, anchored at the folder of the config |
+| `exclude-regexp` | Regular expressions that are not anchored, matched anywhere in the slash path of a file relative to the config folder, as golangci-lint matches `exclusions.paths`; a file that matches is not linted. `legacy/` also matches `x/legacy/a.go` |
 | `full-parse` | `true` builds every function body into the tree, as `-full-parse` does; a syntax error inside a body is reported either way, so the key is kept for compatibility |
 | `uniq-by-line` | `true` (the default, as golangci-lint's `issues.uniq-by-line`) keeps one finding per file and line, the one of the rule that sorts first; `false` reports every finding |
 | `cache` | `false` runs without the result cache, as `-no-cache` does; the default reuses the findings of files that did not change, see Result cache |
@@ -110,7 +111,7 @@ rules: {no-init: error}
 | `rules`, `categories` | Key by key: the later level wins |
 | `options` | Option by option: a list you give replaces the list it names, the other options stay |
 | `overrides` | The lists are joined in order, so the child's overrides are checked last and win |
-| `exclude` | The lists are joined |
+| `exclude`, `exclude-regexp` | The lists are joined |
 | `full-parse` | The last file that sets it wins |
 | `uniq-by-line` | The last file that sets it wins |
 | `cache` | The last file that sets it wins |
@@ -165,7 +166,7 @@ Globs are slash paths relative to the folder of the config file. `*`, `?` and `[
 | `clock-seam`, `env-root` | `allow-dirs`: top-level folders where the call is allowed, besides main packages, tests and test kits | `[app, cmd]` |
 | `layout` | `forbidden-folders`: folder names outside the layout. The import directions between layers are fixed | `domain, ports, application, adapters, adapter, bootstrap, infrastructure, infra, usecase, usecases, pkg, util, utils, common, helpers, shared, lib` |
 | `forbid-call` | `patterns`: list of `{match, message}`; `match` is a regular expression tested on the qualified name such as `fmt.Println` | `^fmt\.Print.*$` and `^context\.(Background\|TODO)$` |
-| `forbid-call` | `exclude-dirs`, `exclude-files`: folders and file base names where the calls are allowed; tests and generated files always are | `[app, cmd]`, `[main.go]` |
+| `forbid-call` | `exclude-dirs`, `exclude-files`: folders and file base names where the calls are allowed; generated files always are, and test files are checked unless `tests: false` | `[app, cmd]`, `[main.go]` |
 | `deny-import` | `lists`: list of `{name, files, skip-dirs, deny}`; `files` is `tests`, `sources` or `all`; `deny` is a list of `{pkg, message}` where `pkg` is an import path prefix, exact when it ends in `$` | `no-mocks` (tests) and `one-logger` (skips `cmd`) |
 
 The default `deny-import` lists, written as a config:

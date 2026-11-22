@@ -12,7 +12,7 @@ status: available
 
 O vxtest roda `go test` nos pacotes que uma mudança pode afetar, e em nenhum outro. Ele está no `main` e sai na próxima release; até lá, compile a partir do repositório com `go build ./test/cmd/vxtest`.
 
-{/* i18n-section:c50b260c1dca */}
+{/* i18n-section:c5314776bc6e */}
 
 ## Como ele seleciona
 
@@ -31,6 +31,8 @@ O vxtest lista os arquivos alterados desde a base de merge de `--base` (padrão 
 | Um arquivo que um teste abre por um caminho literal, onde quer que esteja | Esse pacote de teste |
 | Qualquer outro arquivo fora de todo pacote: CI, configuração, documentação, scripts | Nada por padrão; `--outside all` executa todos os pacotes |
 | Sem git, um `--since` desconhecido, sem base de merge (um clone raso), um módulo que falha ao carregar | Todos os pacotes, com um aviso |
+
+Limite conhecido: a regra do caminho literal lê o código-fonte de cada arquivo de teste, então ela enxerga `os.Open`, `os.ReadFile`, `os.Stat` e `filepath.Join` com argumentos literais (um caminho relativo como `../b/b.go` é resolvido contra o diretório do pacote) e listas `Paths` no estilo godog. Um caminho montado em tempo de execução (uma variável, uma variável de ambiente, `runtime.Caller`, um glob), ou um arquivo lido por um helper de outro pacote ou por um subprocesso, não é visto, e uma mudança nesse arquivo não seleciona nada. Execute a suíte completa (`vxtest --all`) periodicamente, por exemplo toda noite ou antes de um release, como rede de segurança.
 
 {/* i18n-section:696a8adb520b */}
 

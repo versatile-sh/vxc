@@ -6,7 +6,7 @@ source: "docs/configuration.md"
 
 {/* i18n-meta:a3075b3be9b5 */}
 
-{/* i18n-section:a820bded7957 */}
+{/* i18n-section:ded36df70a88 */}
 
 `vxlint migrate [dir]` lê a configuração de outros linters de Go e imprime o `.vxlint.yml` que reproduz o que o vxlint suporta, com um relatório. Ele só lê configurações: nunca as edita nem as apaga, e não toca em scripts, CI nem código-fonte.
 
@@ -30,7 +30,7 @@ Ele procura em `dir` e na raiz do módulo, e em `.config/lint/` de cada um, por 
 | `nolintlint` | `nolint-unused` | Parcial: apenas `//nolint:rule` não usados de regras do vxlint |
 | Configuração de lint compartilhada da Versatile | `doc-comment`, `adr-ref`, `clock-seam`, `env-root`, `layout` | Completo; `errstring` e `noskipenv` não têm regra |
 | Severidades | nível `warn` ou `error` | `severity.default` e `severity.rules` com `linters` |
-| Exclusões | `exclude` e `overrides` | Expressões regulares de caminho simples viram globs, e uma regra de exclusão com `path` e `linters` vira um override que desliga a regra (`off`) |
+| Exclusões | `exclude` e `overrides` | `exclusions.paths`, `exclude-dirs`, `exclude-files` e `run.skip-dirs` passam inalterados como `exclude-regexp`, e uma regra de exclusão com `path` e `linters` vira um override que desliga a regra (`off`) |
 
 Os presets do golangci-lint (`linters.presets`) não mapeiam para as categorias do vxlint, que agrupam as regras do próprio vxlint, então o migrate continua lendo-os como antes e não escreve `categories`. Toda regra que não é migrada é escrita como `off`, de modo que o arquivo executa só o que a configuração antiga executava. Todo o resto é listado como não suportado: outros linters, exclusões com `text`, `source` ou `path-except`, expressões regulares que não são caminhos simples e `issues.new*`. Continue executando a ferramenta original para isso. Os comentários `//nolint` não precisam de mudança: o vxlint os lê com a semântica do golangci-lint. Códigos de saída: 0 concluído, 1 nada a migrar, 2 um erro, incluindo um `.vxlint.yml` existente sem `-force`.
 

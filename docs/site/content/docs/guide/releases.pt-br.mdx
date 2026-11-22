@@ -14,20 +14,37 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 
 ## Não lançado
 
+{/* i18n-section:7ddfcef0b4c7 */}
+
+### Corrigido
+
+- O vxlint reporta um achado na posição que uma diretiva `//line` nomeia (o padrão do golangci-lint, impresso com coluna 0 quando a diretiva não tem uma); `-physical-positions` reporta a posição no arquivo lido.
+- O vxlint ignora em silêncio um arquivo Go sem permissão de leitura, como o golangci-lint faz; `-fail-unreadable` faz disso um erro.
+- O `.vxlint.yml` aceita `exclude-regexp`, expressões regulares sem âncora casadas como o golangci-lint casa `exclusions.paths`; o `vxlint migrate` escreve ali, sem alteração, `exclusions.paths`, `exclude-dirs`, `exclude-files` e `skip-dirs`.
+- As diretivas `//nolint` são lidas como o golangci-lint as lê: os nomes não diferenciam maiúsculas de minúsculas, `//nolint:` e `//nolint: ` sem nome não suprimem nada, um motivo depois de um travessão se junta ao nome, barras iniciais extras são aceitas, uma tabulação depois das barras não é uma diretiva, e uma diretiva acima da cláusula package cobre o arquivo só quando encosta na cláusula.
+- O vxlint sai com 0 quando todo arquivo Go é excluído por `exclude`, em vez de reportar que nenhum arquivo Go foi encontrado.
+- O vxfmt imprime todo erro de sintaxe de um arquivo, como o gofmt faz, em vez do primeiro e de uma contagem.
+- O vxfmt executa o gofumpt até um ponto fixo (no máximo três passadas), então sua saída é estável onde a do gofumpt v0.12.0 não é (issue 365 do gofumpt).
+- O `kit/load` respeita a diretiva `ignore` do go.mod ao expandir `./...`, e reporta fontes C, C++, Objective-C e Fortran em um pacote que não usa cgo.
+
 {/* i18n-section:2dbe5c63ae74 */}
 
 ### Alterado
 
 - O vxlint reporta, por padrão, um erro de sintaxe dentro de um corpo de função que nenhuma regra lê, com o primeiro erro do go/parser: o vxc_parser analisa todo corpo em uma passada só de sintaxe, sem construir go/ast. Isso custa cerca de 46 por cento mais instruções nas regras limitadas pelo parse (prometheus 1,37G para 1,98G, kubernetes 6,9G para 10,2G). `-full-parse` e `full-parse: true` são mantidos e não mudam mais o que é reportado.
 
-{/* i18n-section:50a8ffb380fc */}
+{/* i18n-section:da6d9207f575 */}
 
 ### Adicionado
 
+- Cache de resultados do vxtest: um acerto não compila mais o binário de teste. A chave de fonte percorria o próprio main de teste gerado, cujo `_testmain.go` não está em disco, então nenhum binário recebia uma chave de fonte e toda execução compilava e ligava todos os binários para indexá-los pelos seus bytes; uma reexecução do `client/pkg` do etcd cai de 6,6 s para 0,5 s.
+- Suporte a Gherkin no vxtest: arquivos `.feature` citados em uma lista `Paths:` no estilo godog selecionam o pacote de teste que os lê, onde quer que estejam; cenários executados como subtestes recebem tempos por cenário em `vxtest stats`; quatro cenários de conformidade `gherkin`.
+- Cache de resultados do vxtest: os binários de teste são indexados apenas pelos seus arquivos Go, C, assembly e embutidos, então arquivos que uma execução de teste deixa no diretório de um pacote não os invalidam mais.
+- `vxtest stats`: os pacotes e testes mais lentos e os testes que passaram e falharam, a partir de tempos e resultados por teste registrados em toda execução (os binários de teste agora rodam sob `go tool test2json`, guardados como eventos e exibidos como texto ou `-json`).
 - `vxtest --remote URL` (ou `VXTEST_REMOTE`) e `vxtest cacheprog`: um servidor `GOCACHEPROG` sobre o `kit/cache` que compartilha as saídas de build do go e os resultados de teste do vxtest por um remoto http(s) ou S3, para que um runner de CI novo reaproveite os builds de outro runner. `kit/cache.OpenRemote` agora abre os armazéns remotos tanto para o vxlint quanto para o vxtest.
 - `vxlint -new-from-rev rev`, `-new-from-merge-base rev`, `-new-from-patch file`, `-new` e `-whole-files` reportam só os achados em linhas que uma mudança adiciona, com a semântica do golangci-lint para as mesmas flags; as regras de sintaxe analisam só as pastas que contêm um arquivo alterado. O novo pacote `kit/diff` lê as linhas alteradas de um patch unificado ou do git; `mise run parity-diff` o compara com o golangci/revgrep, o filtro que o golangci-lint usa, em cada linha dos últimos 100 commits de um corpus.
 - `vxtest --cache <dir>` (ou `VXTEST_CACHE`): um cache de resultados indexado pelos fontes do binário de teste (sem build em um acerto), pelas flags de teste e pelos arquivos e variáveis de ambiente que cada execução aprovada leu, guardado com o `kit/cache`; um checkout novo no mesmo caminho com a mesma toolchain reaproveita resultados que o `go test` reexecutaria porque as datas dos arquivos mudaram. As falhas não são guardadas; uma flag do `go test` não suportada executa o `go test` simples.
-- `vxlint -max-warnings N` sai com 1 quando uma execução tem mais de N avisos, como a flag do ESLint, para que uma equipe mantenha a contagem de avisos de uma base de código no nível atual e a reduza com o tempo; -1, o padrão, nunca falha por avisos.
+- `vxlint -max-warnings N` sai com 1 quando uma execução tem mais de N avisos, como a flag de mesmo nome em outros linters, para que uma equipe mantenha a contagem de avisos de uma base de código no nível atual e a reduza com o tempo; -1, o padrão, nunca falha por avisos.
 - A saída SARIF do vxlint traz metadados de regra e impressões digitais de linha: o `version` e o `semanticVersion` do driver; para cada regra reportada, uma `shortDescription` (a primeira frase da sua documentação, mantida igual por um teste), um `helpUri` para sua página no site de documentação, seu `defaultConfiguration.level` e sua categoria como tag; para cada resultado, seu `ruleIndex` e `partialFingerprints.primaryLocationLineHash`, idêntico byte a byte ao hash que o `github/codeql-action` calcula (`kit/output.LineHashes`, conferido contra vetores do `src/fingerprints.ts` da action). `kit/output.WriteWith` recebe os metadados; `Write` não mudou.
 - O vxlint mantém um achado por arquivo e linha por padrão, como o `issues.uniq-by-line` do golangci-lint faz (vence a regra que ordena primeiro); `uniq-by-line: false` no `.vxlint.yml` reporta todos os achados, e o `vxlint migrate` o escreve a partir de `issues.uniq-by-line: false`.
 - Controles de recursos do vxtest: `--procs`, `--threads` (`GOMAXPROCS` de cada binário de teste), `--cpus`, `--cpuset` e `--nice` (Linux), `--memory` (um tamanho como `8G`, o orçamento do agendador e a fatia de `GOMEMLIMIT` de cada binário) e `--shard i/n` balanceado pelo tempo de execução registrado; sem nenhum deles, o comportamento do `go test` é mantido.
@@ -50,12 +67,10 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 - vxc_parser fase 2: `parser/syntax` parseia a gramática inteira, instruções incluídas, com os erros, a recuperação e a desistência do go/parser, então um arquivo quebrado dá a árvore e a lista de erros do go/parser. Os corpos de função continuam preguiçosos por padrão; `Parser.ParseBody` parseia um sob demanda e `Bodies: syntax.All` parseia todos. `parser/version` reporta os recursos da linguagem que um arquivo usa antes da sua versão do Go (aliases de tipo, aliases de tipo genéricos, parâmetros de tipo, métodos genéricos, literais numéricos do Go 1.13) com as mensagens e posições do go/types, e um teste falha quando o go/types ganha um portão que a passada não considera. `mise run parity-parser` agora também compara listas de erros, corpos parseados sob demanda e a passada de versão contra o go/types em go1.13, 1.18, 1.21, 1.22 e 1.27, também em `GOROOT/test`.
 - `vxbench -version` e `vxtest -version` (também `--version`) imprimem a versão do módulo gravada na compilação.
 
-{/* i18n-section:8cb8f9a9baea */}
+{/* i18n-section:c1beb48140d0 */}
 
 ### Corrigido
 
-- A camada tipada verifica pacotes cgo também com o `-loader kit` padrão: o passo do pré-processador cgo roda pelo `go list`, que o kit/load não substitui.
-- O `vxlint -daemon` funciona quando o caminho do socket no diretório de cache do usuário é longo demais para um socket Unix: o socket passa para `vxc-daemon-<uid>` no diretório temporário.
 - O `vxlint -rules` aceita `nolint-unused`, como o `.vxlint.yml` aceita: `-rules no-init,nolint-unused` reporta as diretivas `//nolint` que não suprimem nada, com ou sem arquivo de configuração.
 - `kit/load` iguala o `go list` em mais cinco situações: fora de qualquer módulo, e para um padrão relativo fora dos módulos principais (como `./...` na raiz de um workspace que não é módulo), o padrão é listado com o erro do go em vez de falhar o carregamento; uma pasta que não existe é listada sob o padrão como escrito; um `vendor/modules.txt` que não bate com o `go.mod` e um módulo sem poda (go anterior a 1.17) cujos requisitos não têm suas linhas no `go.sum` falham o carregamento como o go faz; uma entrada do `go.work` cuja pasta não existe é citada no erro. Encontrado pela suíte de conformidade contra o `go list`.
 - `kit/load` reporta quatro erros de pacote como o `go list -e` faz: um ciclo de importação no pacote ao qual o ciclo retorna, um teste cujas importações levam de volta ao pacote em teste ("import cycle not allowed in test", com as cópias de teste recompiladas), uma importação local como `"./b"` e a importação de um pacote main. Também recusa um `go.mod` ou `go.work` cuja linha `go` é mais nova que o Go em execução, como o `go list` faz com `GOTOOLCHAIN=local`. Encontrado pela suíte de conformidade contra o `go list`.

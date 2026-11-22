@@ -259,7 +259,7 @@ page(
 page(
   "contribute/index",
   { title: "Contributing", description: "The toolchain, the check every change passes, the code rules and how a pull request is merged." },
-  fromRepo("CONTRIBUTING.md", stripTitle(read("CONTRIBUTING.md"))),
+  fromRepo("CONTRIBUTING.md", neutralNames(stripTitle(read("CONTRIBUTING.md")))),
   "CONTRIBUTING.md",
 );
 
@@ -439,6 +439,7 @@ const keyExamples: Record<string, string> = {
   typed: "typed: [govet, staticcheck]",
   "uniq-by-line": "uniq-by-line: false",
   exclude: 'exclude:\n  - vendor/**\n  - "*.pb.go"',
+  "exclude-regexp": 'exclude-regexp:\n  - "_gen\\.go$"\n  - "^third_party/"',
 };
 
 const ruleOptions = deref(schema.definitions.ruleOptions!).properties!;

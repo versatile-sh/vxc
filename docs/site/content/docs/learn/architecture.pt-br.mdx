@@ -76,7 +76,7 @@ findings of the full nodes, deduplicated across test variants, then the config l
 - **Pré-filtro.** Um analisador pode declarar as importações de que precisa para reportar qualquer coisa (`errorsas`: errors, `lostcancel`: context, `noskipenv`: testing). Uma raiz que não importa nenhuma delas, para todo analisador habilitado, é verificada como dependência (só a assinatura, ou os fatos), nunca para achados. Analisadores desconhecidos não declaram nada e sempre rodam.
 - **Erros são dados.** Um erro do `go list`, um erro de tipo ou de sintaxe em um pacote raiz, um ciclo de importação, um pacote cgo que o pré-processador do cgo não consegue compilar (os pacotes raiz com arquivos cgo são verificados a partir dos arquivos que `go list -compiled` devolve, como o `go vet` faz) e um panic de analisador são listados em `Result.Errors` e fazem o comando sair com código 2. Um erro de tipo em uma dependência só interrompe seus analisadores de fatos. Um cache que não pode ser gravado é um aviso, nunca uma execução que falha.
 
-{/* i18n-section:794540030ba9 */}
+{/* i18n-section:9bf7a9474106 */}
 
 ### O cache
 
@@ -189,7 +189,7 @@ parser/version       the version pass: the gates that need no types (type alias,
 - **Tabela de portões.** Um teste extrai todo portão de versão do código do go/types e falha quando aparece um que nem a passada de versão nem a sua lista de portões do verificador de tipos cita.
 - **Fases.** A seguir, as regras sintáticas do vxlint sobre o armazém (fase 3).
 
-{/* i18n-section:faa91351fd37 */}
+{/* i18n-section:3578ffa3237a */}
 
 ## Layout do código
 
@@ -202,6 +202,7 @@ Um workspace Go (`go.work`) com seis módulos; as dependências apontam para den
 | | `kit/engine/` | Agendamentos sobre workers, ordem dos achados e a regra de uma vez por pacote; sem conhecimento de linguagem | `port` |
 | | `kit/config/` | Parse do arquivo de configuração, validação estrita com linhas, níveis de regra por arquivo | `nolint`, `go.yaml.in/yaml/v3` |
 | | `kit/nolint/` | Puro: posicionamento das diretivas `//nolint`, supressão e detecção de não usadas | `port`, biblioteca padrão |
+| | `kit/peers/` | Fixa todo par com que o vxc é comparado em `peers.toml` (e o que o golangci-lint embute); `Verify` falha quando o par instalado difere. Lido pela conformidade, pelos testes de paridade e pelo `vxbench` | biblioteca padrão |
 | | `kit/output/` | Puro: saída em texto, JSON, SARIF 2.1.0 e anotações do GitHub | `port`, biblioteca padrão |
 | | `kit/load/` | Carregador de pacotes: o que `go list -e -deps [-test]` lista, sem o comando go (veja abaixo) | `golang.org/x/mod`, biblioteca padrão |
 | `lint` | `lint/golang/` | Frente Go: percurso de arquivos, carga de restrições de build, caminhos de módulo | biblioteca padrão |

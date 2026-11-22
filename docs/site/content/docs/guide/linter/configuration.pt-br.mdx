@@ -66,7 +66,7 @@ exclude:
   - "*.pb.go"
 ```
 
-{/* i18n-section:13bb9caf7ebb */}
+{/* i18n-section:d09a8b0dde4d */}
 
 ## Chaves
 
@@ -78,7 +78,8 @@ exclude:
 | `options` | Opções de uma regra, sob o id da regra; veja abaixo. Uma lista que você informa substitui a lista padrão, não a estende |
 | `overrides` | Uma lista de `{files, rules, options}`. Os níveis e as opções de todo override cujos globs casam com o arquivo se aplicam em ordem, e o último vence; veja Overrides |
 | `settings` | Configurações compartilhadas que as regras leem; veja Configurações |
-| `exclude` | Globs de arquivos que não são analisados de forma alguma |
+| `exclude` | Globs de arquivos que não são analisados de forma alguma, ancorados na pasta da configuração |
+| `exclude-regexp` | Expressões regulares sem âncora, casadas em qualquer ponto do caminho com barras de um arquivo relativo à pasta da configuração, como o golangci-lint casa `exclusions.paths`; um arquivo que casa não é analisado. `legacy/` também casa `x/legacy/a.go` |
 | `full-parse` | `true` constrói cada corpo de função para dentro da árvore, como `-full-parse` faz; um erro de sintaxe dentro de um corpo é reportado de qualquer modo, então a chave é mantida por compatibilidade |
 | `uniq-by-line` | `true` (o padrão, como o `issues.uniq-by-line` do golangci-lint) mantém um achado por arquivo e linha, o da regra que ordena primeiro; `false` reporta todos os achados |
 | `cache` | `false` executa sem o cache de resultados, como `-no-cache` faz; o padrão reaproveita os achados dos arquivos que não mudaram, veja Cache de resultados |
@@ -113,7 +114,7 @@ categories: {restriction: warn, pedantic: off}
 rules: {no-init: error}
 ```
 
-{/* i18n-section:e157b42bfe17 */}
+{/* i18n-section:bd2d42b826c4 */}
 
 ## Extends
 
@@ -124,7 +125,7 @@ rules: {no-init: error}
 | `rules`, `categories` | Chave a chave: o nível posterior vence |
 | `options` | Opção a opção: uma lista que você informa substitui a lista que ela nomeia, as outras opções permanecem |
 | `overrides` | As listas são unidas em ordem, então os overrides do filho são verificados por último e vencem |
-| `exclude` | As listas são unidas |
+| `exclude`, `exclude-regexp` | As listas são unidas |
 | `full-parse` | O último arquivo que o define vence |
 | `uniq-by-line` | O último arquivo que o define vence |
 | `cache` | O último arquivo que o define vence |
@@ -178,7 +179,7 @@ overrides:
 
 Globs são caminhos com barra relativos à pasta do arquivo de configuração. `*`, `?` e `[...]` funcionam como em `path.Match` dentro de uma pasta, e `**` atravessa qualquer número de pastas. Um glob sem barra, como `*.pb.go`, casa com o nome base em qualquer profundidade.
 
-{/* i18n-section:30b108229108 */}
+{/* i18n-section:f7f7d8fb4359 */}
 
 ## Opções
 
@@ -187,7 +188,7 @@ Globs são caminhos com barra relativos à pasta do arquivo de configuração. `
 | `clock-seam`, `env-root` | `allow-dirs`: pastas de primeiro nível onde a chamada é permitida, além de pacotes main, testes e kits de teste | `[app, cmd]` |
 | `layout` | `forbidden-folders`: nomes de pasta fora do layout. As direções de import entre camadas são fixas | `domain, ports, application, adapters, adapter, bootstrap, infrastructure, infra, usecase, usecases, pkg, util, utils, common, helpers, shared, lib` |
 | `forbid-call` | `patterns`: lista de `{match, message}`; `match` é uma expressão regular testada sobre o nome qualificado, como `fmt.Println` | `^fmt\.Print.*$` e `^context\.(Background\|TODO)$` |
-| `forbid-call` | `exclude-dirs`, `exclude-files`: pastas e nomes base de arquivo onde as chamadas são permitidas; testes e arquivos gerados sempre são | `[app, cmd]`, `[main.go]` |
+| `forbid-call` | `exclude-dirs`, `exclude-files`: pastas e nomes base de arquivo onde as chamadas são permitidas; arquivos gerados sempre são, e arquivos de teste são verificados a menos que `tests: false` | `[app, cmd]`, `[main.go]` |
 | `deny-import` | `lists`: lista de `{name, files, skip-dirs, deny}`; `files` é `tests`, `sources` ou `all`; `deny` é uma lista de `{pkg, message}` em que `pkg` é um prefixo de caminho de import, exato quando termina em `$` | `no-mocks` (testes) e `one-logger` (pula `cmd`) |
 
 As listas padrão de `deny-import`, escritas como configuração:

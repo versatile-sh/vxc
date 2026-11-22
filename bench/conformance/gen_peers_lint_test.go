@@ -17,17 +17,25 @@ func peerLintScenarios() []gen {
 			out[i].diverge, out[i].class = "golangci-lint="+d[0], "vxlint="+d[1]+" golangci-lint="+d[2]
 		}
 	}
+	for _, g := range out {
+		if g.name == "peers/forbid-call/line-directive" {
+			g.name += "-physical"
+			g.args = "-physical-positions"
+			g.summary = "with -physical-positions a //line directive does not move the reported position"
+			g.diverge, g.class = "golangci-lint=physical-positions", "vxlint=findings golangci-lint=findings"
+			out = append(out, g)
+			break
+		}
+	}
 	return out
 }
 
 var peerLintDivergences = map[string][3]string{
-	"peers/new-code/no-prefix":               {"patch-path-forms", "findings", "clean"},
-	"peers/new-code/tab-after-path":          {"patch-path-forms", "findings", "clean"},
-	"peers/forbid-call/line-directive":       {"line-directive-position", "findings", "findings"},
-	"peers/deny-import/log-line-directive":   {"line-directive-position", "findings", "findings"},
-	"peers/forbid-call/space-in-dir":         {"folder-names", "findings", "error"},
-	"peers/forbid-call/unicode-package-dir":  {"folder-names", "findings", "error"},
-	"peers/exclusions/glob-nested-same-name": {"exclude-glob-anchoring", "findings", "clean"},
+	"peers/new-code/no-prefix":                  {"patch-path-forms", "findings", "clean"},
+	"peers/new-code/tab-after-path":             {"patch-path-forms", "findings", "clean"},
+	"peers/forbid-call/line-directive-physical": {"physical-positions", "findings", "findings"},
+	"peers/forbid-call/space-in-dir":            {"folder-names", "findings", "error"},
+	"peers/forbid-call/unicode-package-dir":     {"folder-names", "findings", "error"},
 }
 
 func peerNolint() []gen {
@@ -148,7 +156,7 @@ func peerForbidCall() []gen {
 		{"upper-cmd", Finding, "a folder named CMD is not cmd", []string{"CMD/a.go", "package cmdx\n\nimport \"fmt\"\n\nfunc F() { fmt.Println() }\n"}},
 		{"main-go-nested", Success, "a main.go in any folder is excluded", []string{"x/main.go", "package x\n\nimport \"fmt\"\n\nfunc F() { fmt.Println() }\n"}},
 		{"main-go-upper", Finding, "a file named Main.go is not main.go", []string{"Main.go", "package m\n\nimport \"fmt\"\n\nfunc F() { fmt.Println() }\n"}},
-		{"xtest", Success, "a call in an external test package is allowed", []string{"a.go", "package m\n", "a_test.go", "package m_test\n\nimport \"fmt\"\n\nfunc f() { fmt.Println() }\n"}},
+		{"xtest", Finding, "a call in an external test package is reported like any other file, as run.tests defaults to true", []string{"a.go", "package m\n", "a_test.go", "package m_test\n\nimport \"fmt\"\n\nfunc f() { fmt.Println() }\n"}},
 		{"testdata-folder", Success, "a call under testdata is not part of the build", []string{"a.go", "package m\n", "testdata/x.go", "package x\n\nimport \"fmt\"\n\nfunc F() { fmt.Println() }\n"}},
 		{"underscore-folder", Success, "a call under a folder starting with underscore is not part of the build", []string{"a.go", "package m\n", "_x/x.go", "package x\n\nimport \"fmt\"\n\nfunc F() { fmt.Println() }\n"}},
 		{"dot-folder", Success, "a call under a folder starting with a dot is not part of the build", []string{"a.go", "package m\n", ".x/x.go", "package x\n\nimport \"fmt\"\n\nfunc F() { fmt.Println() }\n"}},
@@ -289,12 +297,12 @@ func peerExclusions() []gen {
 		name, category, summary, vx, gc string
 		files                           []string
 	}{
-		{"glob-subtree", Success, "a path exclusion for a subtree", "exclude:\n  - legacy/**\n", "    paths:\n      - legacy/\n", []string{"legacy/a.go", "package legacy\n\nfunc init() {}\n"}},
-		{"glob-file-suffix", Success, "a path exclusion by file suffix", "exclude:\n  - \"*.pb.go\"\n", "    paths:\n      - '.*\\.pb\\.go$'\n", []string{"a.pb.go", "package m\n\nfunc init() {}\n"}},
-		{"glob-other-file-kept", Finding, "a path exclusion leaves a sibling reported", "exclude:\n  - \"*.pb.go\"\n", "    paths:\n      - '.*\\.pb\\.go$'\n", []string{"a.pb.go", "package m\n\nfunc init() {}\n", "b.go", "package m\n\nfunc init() {}\n"}},
-		{"glob-nested-suffix", Success, "a suffix exclusion in a nested folder", "exclude:\n  - \"*.pb.go\"\n", "    paths:\n      - '.*\\.pb\\.go$'\n", []string{"x/y/a.pb.go", "package y\n\nfunc init() {}\n"}},
-		{"glob-prefix-not-subtree", Finding, "an exclusion of legacy does not cover legacy2", "exclude:\n  - legacy/**\n", "    paths:\n      - legacy/\n", []string{"legacy2/a.go", "package legacy2\n\nfunc init() {}\n"}},
-		{"glob-nested-same-name", Edge, "an exclusion of legacy against a nested legacy folder", "exclude:\n  - legacy/**\n", "    paths:\n      - legacy/\n", []string{"x/legacy/a.go", "package legacy\n\nfunc init() {}\n"}},
+		{"glob-subtree", Success, "an anchored glob exclusion for a subtree", "exclude:\n  - legacy/**\n", "    paths:\n      - '^legacy/'\n", []string{"legacy/a.go", "package legacy\n\nfunc init() {}\n"}},
+		{"glob-file-suffix", Success, "a path exclusion by file suffix", "exclude-regexp:\n  - '.*\\.pb\\.go$'\n", "    paths:\n      - '.*\\.pb\\.go$'\n", []string{"a.pb.go", "package m\n\nfunc init() {}\n"}},
+		{"glob-other-file-kept", Finding, "a path exclusion leaves a sibling reported", "exclude-regexp:\n  - '.*\\.pb\\.go$'\n", "    paths:\n      - '.*\\.pb\\.go$'\n", []string{"a.pb.go", "package m\n\nfunc init() {}\n", "b.go", "package m\n\nfunc init() {}\n"}},
+		{"glob-nested-suffix", Success, "a suffix exclusion in a nested folder", "exclude-regexp:\n  - '.*\\.pb\\.go$'\n", "    paths:\n      - '.*\\.pb\\.go$'\n", []string{"x/y/a.pb.go", "package y\n\nfunc init() {}\n"}},
+		{"glob-prefix-not-subtree", Finding, "an exclusion of legacy does not cover legacy2", "exclude-regexp:\n  - 'legacy/'\n", "    paths:\n      - legacy/\n", []string{"legacy2/a.go", "package legacy2\n\nfunc init() {}\n"}},
+		{"regexp-nested-same-name", Success, "an unanchored exclusion of legacy also covers a nested legacy folder", "exclude-regexp:\n  - 'legacy/'\n", "    paths:\n      - legacy/\n", []string{"x/legacy/a.go", "package legacy\n\nfunc init() {}\n"}},
 		{"rule-by-path", Success, "a rule exclusion by path and linter", "overrides:\n  - files: [\"legacy/**\"]\n    rules: {no-init: off}\n", "    rules:\n      - path: '^legacy/'\n        linters: [gochecknoinits]\n", []string{"legacy/a.go", "package legacy\n\nfunc init() {}\n"}},
 		{"rule-by-path-kept", Finding, "a rule exclusion by path leaves other folders reported", "overrides:\n  - files: [\"legacy/**\"]\n    rules: {no-init: off}\n", "    rules:\n      - path: '^legacy/'\n        linters: [gochecknoinits]\n", []string{"legacy/a.go", "package legacy\n\nfunc init() {}\n", "b.go", "package m\n\nfunc init() {}\n"}},
 		{"rule-by-test-files", Success, "a rule exclusion for test files", "overrides:\n  - files: [\"**/*_test.go\"]\n    rules: {no-init: off}\n", "    rules:\n      - path: '_test\\.go$'\n        linters: [gochecknoinits]\n", []string{"a.go", "package m\n", "a_test.go", "package m\n\nfunc init() {}\n"}},

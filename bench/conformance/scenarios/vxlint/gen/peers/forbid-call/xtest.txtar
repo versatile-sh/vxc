@@ -1,9 +1,9 @@
 tool: vxlint
 peers: golangci-lint
-category: success
+category: finding
 tags: peers forbid-call
 rules: forbid-call
-summary: a call in an external test package is allowed
+summary: a call in an external test package is reported like any other file, as run.tests defaults to true
 -- go.mod --
 module example.com/m
 
