@@ -427,6 +427,12 @@
        },
        {
         "note": "só parse, Rust"
+       },
+       {
+        "note": "as mesmas três regras do golangci-lint"
+       },
+       {
+        "note": "gochecknoinits, forbidigo, depguard · referência do ganho"
        }
       ]
      },
@@ -452,6 +458,12 @@
        },
        {
         "note": "só parse, Rust"
+       },
+       {
+        "note": "as mesmas três regras do golangci-lint"
+       },
+       {
+        "note": "gochecknoinits, forbidigo, depguard · referência do ganho"
        }
       ]
      },
@@ -694,6 +706,10 @@
      {
       "title": "Parse raso: 1,3 vez mais rápido",
       "text": "O gvlint agora entrega ao go/parser cada arquivo com os corpos de função cortados até os comentários quando nenhuma regra lê um corpo, escaneado uma vez com o internal/scan. Um corpo é mantido para clock-seam, env-root e forbid-call só quando cita uma função qualificada delas, para o adr-ref só quando um literal de string nele tem \"adr\", e para o leitor de //nolint só nos arquivos que mencionam nolint. gvbench compare contra o binário anterior, oito regras, quatro núcleos: prometheus 0,203 s para 0,161 s, 1,27 vez mais rápido, IC de 95% [1,15; 1,46]; kubernetes 0,754 s para 0,594 s, 1,27 vez mais rápido, IC de 95% [1,17; 1,36]; achados idênticos byte a byte. Os achados são idênticos no cobra, etcd, prometheus, hugo e kubernetes em todos os formatos de saída, e um teste oráculo compara os achados de cada regra sozinha e de todas juntas na árvore rasa com os do go/parser. Arquivos rasos: 87,2% do prometheus (86,2% dos bytes), 80,1% do kubernetes (84,5%). Limite conhecido: um erro de sintaxe dentro de um corpo que o scanner aceita não é reportado no caminho raso. A seção Táticas de otimização lista a forma de corpos em branco que foi revertida e os dois candidatos que restam."
+     },
+     {
+      "title": "O mesmo trabalho do golangci-lint",
+      "text": "O gvlint com no-init, forbid-call e deny-import contra o golangci-lint 2.15.0 com apenas gochecknoinits, forbidigo e depguard e as mesmas configurações: achados idênticos (file:line:col: message ordenados) em cobra (3), etcd (44), prometheus (82), hugo (161) e kubernetes (838). Medido em cobra, etcd e prometheus, 20 execuções intercaladas, quatro núcleos, cache de build do golangci-lint quente e seu cache de resultados limpo antes de cada execução: o gvlint é 14,1 vezes mais rápido no cobra (IC 95% [13,1; 16,6]), 23,3 vezes no etcd ([21,4; 25,6]) e 27,8 vezes no prometheus ([26,3; 29,7]), Mann-Whitney p < 0,001 em todos. Com o cache de build vazio (3 execuções) o golangci-lint leva 10,7 s, 31,4 s e 270,0 s nos mesmos três; o gvlint não tem cache e leva 0,03 s, 0,03 s e 0,14 s. O pico de memória é de 8 a 19 vezes menor. Hugo e kubernetes não foram medidos nesta sessão. A máquina foi compartilhada com o trabalho de outras sessões, então o mínimo do gvlint no prometheus (0,117 s) fica bem abaixo da mediana (0,184 s)."
      }
     ],
     "decisions": [

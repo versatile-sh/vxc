@@ -254,6 +254,30 @@
      "cpu_s": 1.72,
      "rss_mb": 66,
      "kind": "syntax"
+    },
+    {
+     "tool": "gvlint · no-init, forbid-call, deny-import",
+     "tier": "equal",
+     "note": "same three rules as golangci-lint",
+     "warm_s": 0.184,
+     "cold_s": 0.138,
+     "cpu_s": 0.3,
+     "rss_mb": 57,
+     "findings": 82,
+     "speedup": 27.8,
+     "ours": true,
+     "kind": "syntax"
+    },
+    {
+     "tool": "golangci-lint · three linters",
+     "tier": "equal",
+     "note": "gochecknoinits, forbidigo, depguard · speedup baseline",
+     "warm_s": 5.098,
+     "cold_s": 270.0,
+     "cpu_s": 9.26,
+     "rss_mb": 1097,
+     "findings": 82,
+     "kind": "typed"
     }
    ]
   },
@@ -330,6 +354,30 @@
      "cpu_s": 0.06,
      "rss_mb": 23,
      "kind": "syntax"
+    },
+    {
+     "tool": "gvlint · no-init, forbid-call, deny-import",
+     "tier": "equal",
+     "note": "same three rules as golangci-lint",
+     "warm_s": 0.031,
+     "cold_s": 0.03,
+     "cpu_s": 0.02,
+     "rss_mb": 14,
+     "findings": 3,
+     "speedup": 14.1,
+     "ours": true,
+     "kind": "syntax"
+    },
+    {
+     "tool": "golangci-lint · three linters",
+     "tier": "equal",
+     "note": "gochecknoinits, forbidigo, depguard · speedup baseline",
+     "warm_s": 0.434,
+     "cold_s": 10.7,
+     "cpu_s": 0.68,
+     "rss_mb": 120,
+     "findings": 3,
+     "kind": "typed"
     }
    ]
   },
@@ -1034,6 +1082,11 @@
    "date": "2026-11-22",
    "title": "Shallow parse: 1.3 times faster",
    "text": "gvlint now hands go/parser each file with its function bodies cut down to their comments when no rule reads a body, scanned once with internal/scan. A body is kept for clock-seam, env-root and forbid-call only when it names one of their qualified functions, for adr-ref only when a string literal in it holds \"adr\", and for the //nolint reader only in files that mention nolint. gvbench compare against the previous binary, eight rules, four cores: prometheus wall 0.203 s to 0.161 s, 1.27x faster, 95% CI [1.15, 1.46]; kubernetes 0.754 s to 0.594 s, 1.27x faster, 95% CI [1.17, 1.36]; p < 0.05 on both, findings byte-identical. Findings are byte-identical on cobra, etcd, prometheus, hugo and kubernetes in every output format, and an oracle test compares the findings of each rule alone and of all rules on the shallow tree with go/parser's. Shallow files: 87.2% of prometheus (86.2% of the bytes), 80.1% of kubernetes (84.5%). Known limit: a syntax error inside a body that scans cleanly is not reported on the shallow path. The Optimization tactics section lists the blank-bodies form that was reverted and the two candidates left."
+  },
+  {
+   "date": "2026-11-22",
+   "title": "Same work as golangci-lint",
+   "text": "gvlint with no-init, forbid-call and deny-import against golangci-lint 2.15.0 with only gochecknoinits, forbidigo and depguard and the same settings: identical findings (sorted file:line:col: message) on cobra (3), etcd (44), prometheus (82), hugo (161) and kubernetes (838). Timed on cobra, etcd and prometheus, 20 interleaved runs, four cores, golangci-lint's build cache warm and its result cache cleaned before every run: gvlint is 14.1x faster on cobra (95% CI [13.1, 16.6]), 23.3x on etcd ([21.4, 25.6]) and 27.8x on prometheus ([26.3, 29.7]), Mann-Whitney p < 0.001 on each. With an empty build cache (3 runs) golangci-lint takes 10.7 s, 31.4 s and 270.0 s on the same three; gvlint has no cache and takes 0.03 s, 0.03 s and 0.14 s. Peak memory is 8x to 19x lower. Hugo and kubernetes were not timed in this session. The machine was shared with other sessions' work, so the gvlint minimum on prometheus (0.117 s) sits well under its median (0.184 s)."
   }
  ],
  "decisions": [

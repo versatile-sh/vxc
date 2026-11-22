@@ -126,6 +126,7 @@ gvbench probe phases .                     # where a typed linter spends its tim
 gvbench probe daemon -limit 100 .          # recheck latency with packages kept in memory
 gvbench run -out out/ bench/go/suite.json  # a reproducible benchmark run
 gvbench compare -runs 20 -ok-exit 0,1,3 -dir corpus -a "gvlint -count ." -b "vlint -doccomment ./..."  # A against B with a confidence interval
+gvbench compare -runs 20 -reset-a "golangci-lint cache clean" -findings 3 -history docs/benchmarks/history.jsonl -a "golangci-lint run ./..." -b "gvlint ."  # a cache reset before every run of A, the shared finding count in the history rows
 gvbench mutate -corpus corpus -rule doc-comment -n 50 -seed 1 -tools gvlint,vlint  # detection recall per tool
 ```
 

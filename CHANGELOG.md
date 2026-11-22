@@ -26,6 +26,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- `gvbench compare -reset-a/-reset-b` run a command before every run of a side, and `-findings` records the shared finding count in the history rows.
+- Same-work comparison against golangci-lint 2.15.0 (gochecknoinits, forbidigo, depguard): identical findings on cobra, etcd, prometheus, hugo and kubernetes; gvlint 14x to 28x faster warm on cobra, etcd and prometheus. See `docs/benchmarks/results.md`.
 - `internal/shallow`, the per-file choice between the shallow parse and `go/parser`; `port.BodyRule`, the interface through which a rule declares what it reads in function bodies (a rule without it always gets the full tree); `service.Options.Shallow` and `FilterBodies`.
 - A `.gvlint.yml`, found from the linted folder up to the module root (`-config path`, `-no-config`): rule levels `off`, `warn` and `error`, per-rule options, ordered `overrides` by glob and `exclude`, validated strictly with line numbers. `-rules` beats the file. See `docs/configuration.md` and the editor schema `docs/gvlint.schema.json`. The module gains the dependency `go.yaml.in/yaml/v3`.
 - `//nolint` directives with the semantics of golangci-lint: bare, `//nolint:a,b` and `all`, the same line, a declaration, a statement or a field below, a declaration's first line, and the whole file before the package clause. The linter names `gochecknoinits`, `forbidigo` and `depguard` map to `no-init`, `forbid-call` and `deny-import`. The `nolint-unused` option, off by default, reports directives that silence nothing.
