@@ -87,7 +87,7 @@ func (p Pins) VerifyEmbedded(ctx context.Context, name string) (string, error) {
 	if !ok {
 		return "", fmt.Errorf("embedded %s is not in peers.toml", name)
 	}
-	got, err := moduleOf("golangci-lint", embeddedModules[name])
+	got, err := moduleOf(ctx, "golangci-lint", embeddedModules[name])
 	if err != nil {
 		return "", err
 	}
@@ -137,17 +137,23 @@ func Installed(ctx context.Context, name string) (string, error) {
 	if !ok {
 		return "", fmt.Errorf("no way to read the version of %s", name)
 	}
-	return moduleOf(name, mod)
+	return moduleOf(ctx, name, mod)
 }
 
-func moduleOf(binary, module string) (string, error) {
+func moduleOf(ctx context.Context, binary, module string) (string, error) {
 	path, err := exec.LookPath(binary)
 	if err != nil {
 		return "", err
 	}
 	info, err := buildinfo.ReadFile(path)
 	if err != nil {
-		return "", err
+		real, werr := output(exec.CommandContext(ctx, "mise", "which", binary))
+		if werr != nil {
+			return "", err
+		}
+		if info, err = buildinfo.ReadFile(real); err != nil {
+			return "", err
+		}
 	}
 	for _, m := range append([]*debug.Module{&info.Main}, info.Deps...) {
 		if m.Path == module {
