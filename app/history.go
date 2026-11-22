@@ -82,7 +82,7 @@ func summaryRow(r measure.Row, sum measure.Summary) measure.Row {
 	return r
 }
 
-func (h historyFlags) appendCompare(raw [2][]measure.Sample, argv [2][]string, dir, corpus, rules string, resamples int, seed uint64) error {
+func (h historyFlags) appendCompare(raw [2][]measure.Sample, argv [2][]string, dir, corpus, rules string, findings, resamples int, seed uint64) error {
 	if corpus == "" {
 		abs, err := filepath.Abs(dir)
 		if err != nil {
@@ -104,6 +104,9 @@ func (h historyFlags) appendCompare(raw [2][]measure.Sample, argv [2][]string, d
 	for i := range rows {
 		r := st.row(names[i], corpus, commit, "gvbench compare", "warm", note)
 		r.ToolVersion, r.Rules = probeVersion(argv[i][0]), ruleList
+		if findings >= 0 {
+			r.Findings = &findings
+		}
 		rows[i] = summaryRow(r, measure.Summarize(raw[i]))
 	}
 	a, b := values(raw[0], metrics[0].pick), values(raw[1], metrics[0].pick)

@@ -44,6 +44,9 @@ func compareCmd(args []string, out, errOut io.Writer) error {
 	tsv := fs.String("out", "", "file for the raw runs as TSV")
 	corpusName := fs.String("corpus", "", "corpus name of the history rows, the base name of -dir when empty")
 	rules := fs.String("rules", "", "comma-separated rule ids both commands run, for the history rows")
+	resetA := fs.String("reset-a", "", "command run, unmeasured, before every run of A, such as a cache clean")
+	resetB := fs.String("reset-b", "", "command run, unmeasured, before every run of B")
+	findings := fs.Int("findings", -1, "findings both commands report, for the history rows, -1 for none")
 	var hist historyFlags
 	hist.register(fs)
 	if err := fs.Parse(args); err != nil {
@@ -58,9 +61,12 @@ func compareCmd(args []string, out, errOut io.Writer) error {
 	if err != nil {
 		return err
 	}
-	cmds := [2]measure.Command{{Name: "A", Argv: argvA, OkExit: ok}, {Name: "B", Argv: argvB, OkExit: ok}}
+	cmds := [2]measure.Command{{Name: "A", Argv: argvA, OkExit: ok, ResetCmd: strings.Fields(*resetA)}, {Name: "B", Argv: argvB, OkExit: ok, ResetCmd: strings.Fields(*resetB)}}
 	for range *warmup {
 		for _, c := range cmds {
+			if err := resetCache(s, c); err != nil {
+				return err
+			}
 			if _, _, err := runOnce(s, c, *cpus, ""); err != nil {
 				return fmt.Errorf("warm-up of %s: %w", c.Name, err)
 			}
@@ -71,6 +77,9 @@ func compareCmd(args []string, out, errOut io.Writer) error {
 	rows.WriteString("run\ttool\twall_s\tuser_s\tsys_s\tcpu_s\tmaxrss_kib\texit\n")
 	for run := range *runs {
 		for i, c := range cmds {
+			if err := resetCache(s, c); err != nil {
+				return err
+			}
 			sm, _, err := runOnce(s, c, *cpus, "")
 			if err != nil {
 				return fmt.Errorf("run %d of %s: %w", run, c.Name, err)
@@ -106,7 +115,7 @@ func compareCmd(args []string, out, errOut io.Writer) error {
 	if hist.file == "" {
 		return nil
 	}
-	return hist.appendCompare(raw, [2][]string{argvA, argvB}, *dir, *corpusName, *rules, *resamples, *seed)
+	return hist.appendCompare(raw, [2][]string{argvA, argvB}, *dir, *corpusName, *rules, *findings, *resamples, *seed)
 }
 
 func parseExits(list string) ([]int, error) {

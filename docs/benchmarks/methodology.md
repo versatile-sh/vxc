@@ -28,7 +28,7 @@ Two commands turn runs into claims. Both use only the standard library; the arit
 
 ### `gvbench compare`
 
-`gvbench compare -a "<cmd A>" -b "<cmd B>"` runs A and B alternately (A, B, A, B, ...) so slow drift of the machine hits both equally, after `-warmup` discarded pairs. For wall time, CPU time and peak RSS it prints the median and minimum of each side, the ratio of medians B/A with a 95% bootstrap interval, the two-sided Mann-Whitney U p-value and a verdict line. `-ok-exit` lists the exit codes that count as a valid run (default 0 and 1; `vlint` exits 3 on findings); a run outside it is dropped and reported. `-out` writes every raw run as TSV.
+`gvbench compare -a "<cmd A>" -b "<cmd B>"` runs A and B alternately (A, B, A, B, ...) so slow drift of the machine hits both equally, after `-warmup` discarded pairs. For wall time, CPU time and peak RSS it prints the median and minimum of each side, the ratio of medians B/A with a 95% bootstrap interval, the two-sided Mann-Whitney U p-value and a verdict line. `-ok-exit` lists the exit codes that count as a valid run (default 0 and 1; `vlint` exits 3 on findings); a run outside it is dropped and reported. `-out` writes every raw run as TSV. `-reset-a` and `-reset-b` run a command, unmeasured, before every run of that side (a cache clean); `-findings` records the shared finding count in the history rows.
 
 | Method | Use | Assumptions and limits |
 |---|---|---|

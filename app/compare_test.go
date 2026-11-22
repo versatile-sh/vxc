@@ -62,3 +62,24 @@ func TestCompareRejectsBadInvocations(t *testing.T) {
 		}
 	}
 }
+
+func TestCompareResetsBeforeEveryRunOfItsSide(t *testing.T) {
+	dir := t.TempDir()
+	log := filepath.Join(dir, "resets")
+	hist := filepath.Join(dir, "history.jsonl")
+	var out, errOut bytes.Buffer
+	args := []string{"compare", "-runs", "3", "-warmup", "1", "-cpus", "", "-memory", "", "-dir", dir, "-a", "true", "-b", "true", "-reset-a", "touch " + log + ".x", "-findings", "7", "-history", hist, "-session", "t"}
+	if err := Bench(args, &out, &errOut); err != nil {
+		t.Fatalf("%v\n%s", err, errOut.String())
+	}
+	if _, err := os.Stat(log + ".x"); err != nil {
+		t.Errorf("reset-a did not run: %v", err)
+	}
+	raw, err := os.ReadFile(hist)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Count(string(raw), `"findings":7`); got != 2 {
+		t.Errorf("findings recorded on %d rows, want 2:\n%s", got, raw)
+	}
+}

@@ -13,7 +13,7 @@ import (
 
 const benchUsage = `usage:
   gvbench run [-out dir] [-history file] [-session id] [-note text] suite.json
-  gvbench compare [-runs N] [-warmup W] [-cpus 0-3] [-memory 8G] [-seed S] [-ok-exit 0,1] [-out raw.tsv] [-history file] [-session id] [-note text] [-corpus name] [-rules a,b] -a "baseline cmd" -b "cmd" [-dir corpus]
+  gvbench compare [-runs N] [-warmup W] [-cpus 0-3] [-memory 8G] [-seed S] [-ok-exit 0,1] [-out raw.tsv] [-history file] [-session id] [-note text] [-corpus name] [-rules a,b] [-findings n] [-reset-a cmd] [-reset-b cmd] -a "baseline cmd" -b "cmd" [-dir corpus]
   gvbench mutate -corpus dir -rule id -n N -seed S -tools gvlint,vlint[,golangci=config.yml]
   gvbench probe phases|schedules|parse|scan|daemon|golist|typed|analyze [-pattern ./...] [-limit n] [-workers n] [-engine custom|std] [-test=false] [-dep-bodies] [-loader-fields] [-analyzers errcheck,printf] [dir]`
 
