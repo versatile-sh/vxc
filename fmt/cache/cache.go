@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 )
 
 // Key is the content key of a file under one namespace.
@@ -24,7 +25,12 @@ type entry struct {
 	Key         Key
 	Dir         Key
 	Unformatted bool
+	Stamped     int64
 }
+
+const racyWindow = 2 * time.Second
+
+func racy(mtime, at int64) bool { return at-mtime < int64(racyWindow) }
 
 // Verdict is what the cache knows of a file under its key.
 type Verdict uint8
@@ -80,12 +86,13 @@ func (c *Cache) ContentKey(modHash string, src []byte) Key {
 	return k
 }
 
-// Stat returns what is known of path by its size and modification time alone.
+// Stat returns what is known of path by its size and modification time alone; an entry recorded within two seconds of
+// the file's modification time is not trusted, since a same-size rewrite in that window keeps both.
 func (c *Cache) Stat(path string, info fs.FileInfo) Verdict {
 	c.mu.Lock()
 	e, ok := c.entries[path]
 	c.mu.Unlock()
-	if ok && e.Size == info.Size() && e.MTime == info.ModTime().UnixNano() && c.dirOK(path, e.Dir) {
+	if ok && !racy(e.MTime, e.Stamped) && e.Size == info.Size() && e.MTime == info.ModTime().UnixNano() && c.dirOK(path, e.Dir) {
 		return e.verdict()
 	}
 	return Unknown
@@ -99,7 +106,7 @@ func (c *Cache) Content(path string, info fs.FileInfo, k Key) Verdict {
 	if !ok || e.Key != k || !c.dirOK(path, e.Dir) {
 		return Unknown
 	}
-	e.Size, e.MTime = info.Size(), info.ModTime().UnixNano()
+	e.Size, e.MTime, e.Stamped = info.Size(), info.ModTime().UnixNano(), time.Now().UnixNano()
 	c.entries[path] = e
 	c.dirty = true
 	return e.verdict()
@@ -117,7 +124,7 @@ func (c *Cache) PutUnformatted(path string, info fs.FileInfo, k Key, local bool)
 }
 
 func (c *Cache) put(path string, info fs.FileInfo, k Key, local, unformatted bool) {
-	e := entry{Size: info.Size(), MTime: info.ModTime().UnixNano(), Key: k, Unformatted: unformatted}
+	e := entry{Size: info.Size(), MTime: info.ModTime().UnixNano(), Key: k, Unformatted: unformatted, Stamped: time.Now().UnixNano()}
 	if !local {
 		e.Dir = c.dirStamp(filepath.Dir(path))
 	}
@@ -160,10 +167,16 @@ func (c *Cache) dirStamp(dir string) Key {
 			}
 		}
 		sort.Strings(names)
+		at := time.Now().UnixNano()
 		for _, n := range names {
 			i := infos[n]
 			_, _ = h.Write([]byte(n))
 			_, _ = h.Write(strconv.AppendInt(strconv.AppendInt(append([]byte{0}, ':'), i.Size(), 10), i.ModTime().UnixNano(), 10))
+			if racy(i.ModTime().UnixNano(), at) {
+				if data, err := fs.ReadFile(os.DirFS(dir), n); err == nil {
+					_, _ = h.Write(data)
+				}
+			}
 		}
 	}
 	var k Key
