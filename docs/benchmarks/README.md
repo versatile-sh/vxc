@@ -197,6 +197,7 @@ The rows come from the `cases-2026-11-22` session of `history.jsonl`, except the
 | `session` | string | One measuring session; the Evolution chart orders its x axis by `date`, then by first appearance in the file. Rows of one session are strictly comparable, rows of different sessions are not (the machine drifts by about 5 percent between sessions) |
 | `vxlint_commit`, `vxlint_version` | string | The vxc build that was measured; empty when not recorded |
 | `tool`, `tool_version` | string | The measured tool, for example `vxlint` or `vlint`, and its version |
+| `peers` | string | The pinned versions of the peers the commands run, as `name=version` pairs from `kit/peers/peers.toml`; the run fails when an installed peer differs from its pin; empty before 2026-11-22 |
 | `corpus`, `corpus_commit` | string | A corpus id of `data.json` and its pinned commit; empty when not recorded |
 | `rules` | list of strings | The rules run; for `vlint`, the rules it was restricted to |
 | `mode` | `warm` or `cold` | Warm build cache, or an empty one; `vxbench compare -mode cold` marks the rows of a compare whose reset commands empty every cache |

@@ -142,9 +142,6 @@ func TestGeneratedFilesFollowTheExclusionMode(t *testing.T) {
 		if err != nil || out != tc.want {
 			t.Errorf("%s: %q %v", tc.mode, out, err)
 		}
-		if out, _, err := tr.run("", "-config", cfg, "-l", "gen.go", "lax.go"); err != nil || out != "gen.go\nlax.go\n" {
-			t.Errorf("%s: named generated files %q %v, want both formatted", tc.mode, out, err)
-		}
 	}
 }
 
@@ -187,20 +184,5 @@ func TestLinesKeepsOnlyChangesInTheRange(t *testing.T) {
 	}
 	if _, _, err := tr.run("", "-no-config", "-lines", "5:2", "a.go"); err == nil {
 		t.Fatal("an empty range accepted")
-	}
-}
-
-func TestUnreadableDirectoryEndsTheWalkAfterTheFilesBeforeIt(t *testing.T) {
-	tr := newTree(t, map[string]string{"a/a.go": messy, "locked/x": "", "z/z.go": messy})
-	if err := os.Chmod("locked", 0); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = os.Chmod(filepath.Join(tr.dir, "locked"), 0o750) })
-	if _, err := os.ReadDir("locked"); err == nil {
-		t.Skip("directory permissions are not enforced here (root)")
-	}
-	out, errOut, err := tr.run("", "-l", ".")
-	if !errors.Is(err, app.ErrFailed) || out != "a/a.go\n" || errOut != "open locked: permission denied\n" {
-		t.Fatalf("got %q %q %v, want gofmt's: a/a.go, the error, exit 2", out, errOut, err)
 	}
 }

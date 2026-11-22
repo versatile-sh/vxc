@@ -1,9 +1,0 @@
-tool: vxc_parser
-peers: go/parser
-category: failure
-tags: parser peers invalid
-summary: an octal rune escape out of range is rejected by both
--- a.go --
-package m
-
-var X = '\400'

@@ -20,27 +20,18 @@ type Entry struct {
 	RSSKiB  int64   `json:"rss_kib"`
 }
 
-// TestEntry is what the runs of one test recorded: the last wall seconds and how many runs passed and failed.
-type TestEntry struct {
-	Seconds float64 `json:"seconds"`
-	Passes  int     `json:"passes"`
-	Fails   int     `json:"fails"`
-}
-
-// Book holds the entries of one repository, per package and per test (package and test name joined by a space),
-// read from and saved to a file under the cache directory.
+// Book holds the entries of one repository, read from and saved to a file under the cache directory.
 type Book struct {
 	path    string
 	mu      sync.Mutex
-	Entries map[string]Entry     `json:"entries"`
-	Tests   map[string]TestEntry `json:"tests"`
+	Entries map[string]Entry `json:"entries"`
 }
 
 // Open reads the book of the repository at root from dir; a missing or unreadable book is empty, and with no dir
 // the book lives in memory only.
 func Open(dir, root string) *Book {
 	if dir == "" {
-		return &Book{Entries: map[string]Entry{}, Tests: map[string]TestEntry{}}
+		return &Book{Entries: map[string]Entry{}}
 	}
 	sum := sha256.Sum256([]byte(root))
 	b := &Book{path: filepath.Join(dir, "costs", hex.EncodeToString(sum[:])+".json"), Entries: map[string]Entry{}}
@@ -50,9 +41,6 @@ func Open(dir, root string) *Book {
 	if b.Entries == nil {
 		b.Entries = map[string]Entry{}
 	}
-	if b.Tests == nil {
-		b.Tests = map[string]TestEntry{}
-	}
 	return b
 }
 
@@ -61,20 +49,6 @@ func (b *Book) Record(pkg string, e Entry) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.Entries[pkg] = e
-}
-
-// RecordTest adds one run of test in pkg: its seconds and whether it passed.
-func (b *Book) RecordTest(pkg, test string, seconds float64, passed bool) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	e := b.Tests[pkg+" "+test]
-	e.Seconds = seconds
-	if passed {
-		e.Passes++
-	} else {
-		e.Fails++
-	}
-	b.Tests[pkg+" "+test] = e
 }
 
 // Get returns the entry of pkg.

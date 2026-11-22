@@ -2,7 +2,7 @@ package conformance
 
 import "strings"
 
-const fmtPeers = "gofmt gofmt-s gofumpt goimports"
+const fmtPeers = "gofmt gofmt-s gofumpt goimports goimports-embedded"
 
 func vf(name, category, tags, summary, src string, extra ...string) gen {
 	return gen{name: name, tool: "vxfmt", peers: fmtPeers, category: category, tags: "vxfmt " + tags, summary: summary,

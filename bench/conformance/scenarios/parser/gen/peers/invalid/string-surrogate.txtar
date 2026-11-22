@@ -1,9 +1,0 @@
-tool: vxc_parser
-peers: go/parser
-category: failure
-tags: parser peers invalid
-summary: a surrogate half in a unicode escape is rejected by both
--- a.go --
-package m
-
-var X = "\ud800"

@@ -146,7 +146,7 @@ func (l *loader) walk(root string, keep func(string) bool, pattern string, local
 		}
 		if p != root {
 			name := d.Name()
-			if name[0] == '.' || name[0] == '_' || name == "testdata" || regular(filepath.Join(p, "go.mod")) || l.ignored(p) {
+			if name[0] == '.' || name[0] == '_' || name == "testdata" || regular(filepath.Join(p, "go.mod")) {
 				return filepath.SkipDir
 			}
 		}
@@ -169,27 +169,6 @@ func (l *loader) walk(root string, keep func(string) bool, pattern string, local
 		out = append(out, candidate{path: pattern, err: errorf("pattern %s: %w", pattern, first)})
 	}
 	return out
-}
-
-// ignored reports whether a main module's go.mod ignore directive covers the directory: a path starting with ./ names a
-// directory of the module, any other path an import path prefix.
-func (l *loader) ignored(dir string) bool {
-	for _, m := range l.mods.mains {
-		f := l.mods.mainFile[m.Path]
-		if f == nil || dir != m.Dir && !strings.HasPrefix(dir, m.Dir+string(filepath.Separator)) {
-			continue
-		}
-		for _, ig := range f.Ignore {
-			if strings.HasPrefix(ig.Path, "./") {
-				if rel, err := filepath.Rel(m.Dir, dir); err == nil && within(filepath.ToSlash(rel), strings.TrimSuffix(filepath.ToSlash(filepath.Clean(ig.Path)), "/")) {
-					return true
-				}
-			} else if path, _, err := l.dirPath(dir); err == nil && within(path, ig.Path) {
-				return true
-			}
-		}
-	}
-	return false
 }
 
 // readErr is the error of a failed directory read as go list prints it: the operation and the path, not the walk's wrapping.

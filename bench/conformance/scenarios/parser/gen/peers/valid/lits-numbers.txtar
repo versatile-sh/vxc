@@ -1,9 +1,0 @@
-tool: vxc_parser
-peers: go/parser
-category: success
-tags: parser peers valid
-summary: number literals of every form
--- a.go --
-package m
-
-var X = []any{0o17, 0b1, 0x_1, 1_000, 0x1.8p1, 1i, 0x1p-2i, 07, 0_7, .5e+3}

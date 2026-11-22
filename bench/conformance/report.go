@@ -18,11 +18,12 @@ func Tools(root string, bins map[string]string, env []string) []Tool {
 		{Name: "vxlint", Self: Vxlint(env, vxlintBin), Peers: []Side{GolangciLint(env), Vlint(env)}, Divergences: filepath.Join(root, "lint", "DIVERGENCES.md"),
 			Rewrites: map[string]func(string) string{"nolint-unused-text": NolintText}},
 		{Name: "vxfmt", Self: Vxfmt(env, bins["vxfmt"]), SelfPerPeer: true, Divergences: filepath.Join(root, "fmt", "DIVERGENCES.md"), Peers: []Side{
-			Formatter(env, "gofmt", "gofmt", "go1.27.3", toolVersion("go", "version")),
-			Formatter(env, "gofmt-s", "gofmt", "go1.27.3", toolVersion("go", "version"), "-s"),
-			Formatter(env, "gofumpt", "gofumpt", "v0.12.0", toolVersion("gofumpt", "--version")),
-			Formatter(env, "goimports", "goimports", "v0.53.0", moduleVersion("goimports")),
-			GolangciFmt(env, "golines", "golines", golangciLines),
+			Formatter(env, "gofmt", "gofmt", pinned("go")),
+			Formatter(env, "gofmt-s", "gofmt", pinned("go"), "-s"),
+			Formatter(env, "gofumpt", "gofumpt", pinned("gofumpt")),
+			Formatter(env, "goimports", "goimports", pinned("goimports")),
+			GolangciFmt(env, "goimports-embedded", golangciGoimports, pinnedEmbedded("goimports")),
+			GolangciFmt(env, "golines", golangciLines, pinnedEmbedded("golines")),
 		}},
 		{Name: "vxc_parser", Self: VxcParser(), Peers: []Side{GoParser()}, Divergences: filepath.Join(root, "parser", "DIVERGENCES.md")},
 		{Name: "vxtest", Self: Vxtest(env, bins["vxtest"]), Peers: []Side{GoTest(env)}, Divergences: filepath.Join(root, "test", "DIVERGENCES.md")},
@@ -59,6 +60,7 @@ type Report struct {
 	Cells    map[string][]Cell            `json:"cells"`
 	Pending  map[string][]string          `json:"pending"`
 	NotPeers map[string]map[string]string `json:"notPeers"`
+	Pins     string                       `json:"pins"`
 }
 
 // Summarise counts the cells of one tool per peer.
@@ -115,7 +117,8 @@ func (r *Report) WriteJSON(w io.Writer) error {
 // WriteMarkdown writes the matrix, the pending tools, and every divergence and failure with its detail.
 func (r *Report) WriteMarkdown(w io.Writer) error {
 	var b strings.Builder
-	b.WriteString("# Conformance matrix\n\n| Tool | Peer | Version | Scenarios | Equal | Listed divergences | Failures | Skipped |\n|---|---|---|---:|---:|---:|---:|---:|\n")
+	fmt.Fprintf(&b, "# Conformance matrix\n\nPeer pins (kit/peers/peers.toml): %s\n\n", r.Pins)
+	b.WriteString("| Tool | Peer | Version | Scenarios | Equal | Listed divergences | Failures | Skipped |\n|---|---|---|---:|---:|---:|---:|---:|\n")
 	for _, c := range r.Matrix {
 		fmt.Fprintf(&b, "| %s | %s | %s | %d | %d | %d | %d | %d |\n", c.Tool, c.Peer, c.Version, c.Scenarios, c.Equal, c.Divergences, c.Failures, c.Skipped)
 	}

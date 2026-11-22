@@ -177,8 +177,6 @@ func (p *Pipeline) fumptOptions(gm *gomod.GoMod) gofumpt.Options {
 	return o
 }
 
-const fumptPasses = 3
-
 func (p *Pipeline) chain(ctx context.Context, filename string, src []byte, explicit, fragment bool, gm *gomod.GoMod) ([]byte, error) {
 	data := src
 	var err error
@@ -189,20 +187,13 @@ func (p *Pipeline) chain(ctx context.Context, filename string, src []byte, expli
 	}
 	if p.GoFumpt != nil {
 		opts := p.fumptOptions(gm)
-		for range fumptPasses {
-			next, err := gofmt.Apply(filename, data, fragment, func(fset *token.FileSet, f *ast.File) {
-				if explicit || !isGenerated(f) {
-					gofumpt.File(fset, f, opts)
-				}
-			})
-			if err != nil {
-				return nil, err
+		data, err = gofmt.Apply(filename, data, fragment, func(fset *token.FileSet, f *ast.File) {
+			if explicit || !isGenerated(f) {
+				gofumpt.File(fset, f, opts)
 			}
-			stable := bytes.Equal(next, data)
-			data = next
-			if stable {
-				break
-			}
+		})
+		if err != nil {
+			return nil, err
 		}
 	}
 	printed := !p.Exact && (p.GoFmt != nil || p.GoFumpt != nil)

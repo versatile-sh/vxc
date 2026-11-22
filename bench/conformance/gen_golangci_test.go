@@ -96,7 +96,7 @@ func forbidCallScenarios() []gen {
 		src := "package m\n\nimport (\n\t" + u.imports + "\n)\n\n" + u.src
 		out = append(out,
 			golangci("forbid-call/cmd-"+u.name, Success, "forbid-call exclusion", "forbid-call", u.summary+" under cmd/ is allowed", "cmd/x/x.go", strings.Replace(src, "package m", "package x", 1)),
-			golangci("forbid-call/test-"+u.name, Finding, "forbid-call test-file", "forbid-call", u.summary+" in a test file is reported, as run.tests defaults to true", "a.go", "package m\n", "a_test.go", src),
+			golangci("forbid-call/test-"+u.name, Success, "forbid-call test-file exclusion", "forbid-call", u.summary+" in a test file is allowed", "a.go", "package m\n", "a_test.go", src),
 		)
 	}
 	out = append(out,

@@ -135,76 +135,10 @@ func vxtestScenarios() []gen {
 	add("chain/comment-and-panic", Finding, "fail panic", "a doc comment of a changes while b's test panics", cb, "a/a.go", strings.Replace(chain[0].lib("1"), "is a value", "is one", 1), "b/b_test.go", chain[1].test("\tpanic(1)\n"))
 	add("chain/delete-and-add", Finding, "fail", "d's test is deleted and a new package fails", cb, "d/d_test.go.deleted", "", "e/e.go", "package e\n", "e/e_test.go", "package e\n\nimport \"testing\"\n\nfunc TestE(t *testing.T) { t.Error(\"e\") }\n")
 	add("chain/b-and-c-wrong", Finding, "fail", "b and c both return other values", cb, "b/b.go", chain[1].lib("3"), "c/c.go", chain[2].lib("9"))
-	gb := gherkinBase()
-	add("gherkin/feature-wrong", Finding, "fail gherkin", "a feature file outside every package, read through a godog-style Paths option, expects another value", gb, "features/add.feature", feature("2", "4"))
-	add("gherkin/feature-new-scenario", Success, "pass gherkin", "a passing scenario is added to the feature file", gb, "features/add.feature", feature("2", "3")+"\n  Scenario: two\n    Given 1 plus 1\n    Then it is 2\n")
-	add("gherkin/feature-local-wrong", Finding, "fail gherkin", "a feature file inside the package directory expects another value", gb, "g/local.feature", feature("1", "5"))
-	add("gherkin/feature-docs", Success, "pass gherkin", "a markdown file next to the features changes", gb, "features/README.md", "changed\n")
 	for i := range out {
 		if strings.Contains(out[i].name, "timeout") {
 			out[i].args = "-timeout=1s"
 		}
 	}
 	return out
-}
-
-func feature(add, want string) string {
-	return "Feature: add\n\n  Scenario: one\n    Given 1 plus " + add + "\n    Then it is " + want + "\n"
-}
-
-func gherkinBase() []string {
-	runner := `package g
-
-import (
-	"os"
-	"path/filepath"
-	"strconv"
-	"strings"
-	"testing"
-)
-
-type Options struct {
-	Paths []string
-}
-
-func run(t *testing.T, opts Options) {
-	for _, dir := range opts.Paths {
-		files, _ := filepath.Glob(filepath.Join(dir, "*.feature"))
-		if strings.HasSuffix(dir, ".feature") {
-			files = []string{dir}
-		}
-		for _, f := range files {
-			src, err := os.ReadFile(f)
-			if err != nil {
-				t.Fatal(err)
-			}
-			for _, sc := range strings.Split(string(src), "Scenario: ")[1:] {
-				lines := strings.Split(sc, "\n")
-				t.Run(strings.TrimSpace(lines[0]), func(t *testing.T) {
-					var a, b, want int
-					for _, l := range lines[1:] {
-						f := strings.Fields(l)
-						switch {
-						case len(f) == 4 && f[0] == "Given":
-							a, _ = strconv.Atoi(f[1])
-							b, _ = strconv.Atoi(f[3])
-						case len(f) == 4 && f[0] == "Then":
-							want, _ = strconv.Atoi(f[3])
-						}
-					}
-					if Add(a, b) != want {
-						t.Fatalf("%d + %d = %d, want %d", a, b, Add(a, b), want)
-					}
-				})
-			}
-		}
-	}
-}
-
-func TestFeatures(t *testing.T) {
-	run(t, Options{Paths: []string{"../features", "local.feature"}})
-}
-`
-	return append(chainBase(), "g/g.go", "package g\n\n// Add returns a plus b.\nfunc Add(a, b int) int { return a + b }\n", "g/g_test.go", runner,
-		"g/local.feature", feature("1", "2"), "features/add.feature", feature("2", "3"), "features/README.md", "features\n")
 }

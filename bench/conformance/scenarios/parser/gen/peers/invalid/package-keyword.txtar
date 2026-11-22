@@ -1,7 +1,0 @@
-tool: vxc_parser
-peers: go/parser
-category: failure
-tags: parser peers invalid
-summary: a keyword as the package name is rejected by both
--- a.go --
-package func

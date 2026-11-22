@@ -3,7 +3,6 @@
 package walk
 
 import (
-	"errors"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -19,12 +18,9 @@ type File struct {
 	Explicit bool
 }
 
-// Files lists the Go files under each path in walk order; a file argument is kept as given, whatever its name. A
-// directory that cannot be read ends the walk of that path, as in gofmt: the files found before it are returned along
-// with the error, and the other paths are still walked.
+// Files lists the Go files under each path in walk order; a file argument is kept as given, whatever its name.
 func Files(paths []string, excluded func(rel string) bool) ([]File, error) {
 	var out []File
-	var walkErrs []error
 	for _, root := range paths {
 		info, err := os.Stat(root)
 		if err != nil {
@@ -54,10 +50,10 @@ func Files(paths []string, excluded func(rel string) bool) ([]File, error) {
 			return nil
 		})
 		if err != nil {
-			walkErrs = append(walkErrs, err)
+			return nil, err
 		}
 	}
-	return out, errors.Join(walkErrs...)
+	return out, nil
 }
 
 func relPath(path string) string {

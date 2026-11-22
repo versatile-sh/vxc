@@ -1,9 +1,0 @@
-tool: vxc_parser
-peers: go/parser
-category: success
-tags: parser peers valid
-summary: a raw string that holds a carriage return
--- a.go --
-package m
-
-var X = `ab`

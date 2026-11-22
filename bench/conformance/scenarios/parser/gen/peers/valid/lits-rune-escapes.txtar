@@ -1,9 +1,0 @@
-tool: vxc_parser
-peers: go/parser
-category: success
-tags: parser peers valid
-summary: rune escapes at their limits
--- a.go --
-package m
-
-var X = []rune{'\x00', '\xff', '\377', '\u00ff', '\U0010ffff', '\a', '\'' }

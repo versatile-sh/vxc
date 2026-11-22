@@ -12,8 +12,8 @@ func TestParseGoFlags(t *testing.T) {
 		build     []string
 		test      []string
 	}{
-		{nil, true, nil, []string{"-test.timeout=10m0s", "-test.paniconexit0", "-test.v=test2json"}},
-		{[]string{"-run", "TestA", "-short", "-count=1", "-tags", "a,b", "-race"}, true, []string{"-tags=a,b", "-race"}, []string{"-test.run=TestA", "-test.short", "-test.timeout=10m0s", "-test.paniconexit0", "-test.v=test2json"}},
+		{nil, true, nil, []string{"-test.timeout=10m0s", "-test.paniconexit0"}},
+		{[]string{"-run", "TestA", "-short", "-count=1", "-tags", "a,b", "-race"}, true, []string{"-tags=a,b", "-race"}, []string{"-test.run=TestA", "-test.short", "-test.timeout=10m0s", "-test.paniconexit0"}},
 		{[]string{"-timeout=1m", "-json"}, true, nil, []string{"-test.timeout=1m", "-test.paniconexit0", "-test.v=test2json"}},
 		{[]string{"-count=3"}, false, nil, nil},
 		{[]string{"-coverprofile", "c.out", "-tags=x"}, false, []string{"-tags=x"}, nil},

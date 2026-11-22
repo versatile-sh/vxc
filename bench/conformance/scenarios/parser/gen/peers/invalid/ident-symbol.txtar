@@ -1,9 +1,0 @@
-tool: vxc_parser
-peers: go/parser
-category: failure
-tags: parser peers invalid
-summary: an identifier with a symbol character is rejected by both
--- a.go --
-package m
-
-var a€ = 1

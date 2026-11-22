@@ -1,9 +1,9 @@
 tool: vxlint
 peers: golangci-lint
-category: finding
-tags: forbid-call test-file
+category: success
+tags: forbid-call test-file exclusion
 rules: forbid-call
-summary: fmt.Printf in a test file is reported, as run.tests defaults to true
+summary: fmt.Printf in a test file is allowed
 -- go.mod --
 module example.com/m
 

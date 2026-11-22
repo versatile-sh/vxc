@@ -174,6 +174,7 @@ One Go workspace (`go.work`) with six modules; dependencies point inward: `lint`
 | | `kit/engine/` | Schedules over workers, finding order and the once-per-package rule; no language knowledge | `port` |
 | | `kit/config/` | Configuration file parsing, strict validation with lines, rule levels per file | `nolint`, `go.yaml.in/yaml/v3` |
 | | `kit/nolint/` | Pure: `//nolint` directive placement, suppression and unused detection | `port`, standard library |
+| | `kit/peers/` | Pins every peer vxc is compared with in `peers.toml` (and what golangci-lint embeds); `Verify` fails when the installed peer differs. Read by conformance, the parity tests and `vxbench` | standard library |
 | | `kit/output/` | Pure: text, JSON, SARIF 2.1.0 and GitHub annotation output | `port`, standard library |
 | | `kit/load/` | Package loader: what `go list -e -deps [-test]` lists, without the go command (see below) | `golang.org/x/mod`, standard library |
 | `lint` | `lint/golang/` | Go front end: file walk, build-constraint load, module paths | standard library |

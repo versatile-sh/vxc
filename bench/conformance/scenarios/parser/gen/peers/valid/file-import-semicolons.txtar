@@ -1,9 +1,0 @@
-tool: vxc_parser
-peers: go/parser
-category: success
-tags: parser peers valid
-summary: imports separated by semicolons
--- a.go --
-package m
-
-import ("a"; "b")

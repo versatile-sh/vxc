@@ -65,8 +65,7 @@
               }
             },
             "exclude-dirs": { "description": "Folders where the calls are allowed. Replaces app and cmd.", "$ref": "#/definitions/names" },
-            "exclude-files": { "description": "File base names where the calls are allowed. Replaces main.go.", "$ref": "#/definitions/names" },
-            "tests": { "description": "Check _test.go files, as golangci-lint's run.tests does. Defaults to true.", "type": "boolean" }
+            "exclude-files": { "description": "File base names where the calls are allowed. Replaces main.go.", "$ref": "#/definitions/names" }
           }
         },
         "deny-import": {

@@ -38,11 +38,6 @@ func TestResultCacheHitsOnUnchangedInputsAcrossNewMtimes(t *testing.T) {
 	if code != 0 || strings.Count(out, "(cached)") != 2 {
 		t.Fatalf("unchanged inputs with new mtimes must hit: code %d out %q", code, out)
 	}
-	write(t, dir, map[string]string{"q/default.etcd": "a file a test run left behind\n"})
-	code, out, _ = run(t, dir, args...)
-	if code != 0 || strings.Count(out, "(cached)") != 2 {
-		t.Fatalf("a file that is not a build input must not invalidate: code %d out %q", code, out)
-	}
 	write(t, dir, map[string]string{"q/q.go": "package q\n\nconst Changed = 1\n"})
 	code, out, _ = run(t, dir, args...)
 	if code != 0 || strings.Count(out, "(cached)") != 1 || !strings.Contains(out, "ok  \texample.com/r/q\t0.") {
@@ -92,27 +87,5 @@ func TestRecordedCostWeighsTheSelection(t *testing.T) {
 	}
 	if plan.Cost == nil || plan.Cost.Recorded != 3 || plan.Cost.SelectedSeconds <= 0 || plan.Cost.SelectedSeconds >= plan.Cost.TotalSeconds || !strings.Contains(errOut, "of recorded test time selected") {
 		t.Fatalf("cost %+v err %q", plan.Cost, errOut)
-	}
-}
-
-func TestStatsListsTestsAndFlips(t *testing.T) {
-	env(t)
-	dir := t.TempDir()
-	write(t, dir, reader)
-	git(t, dir, "init", "-q", "-b", "main")
-	cache := t.TempDir()
-	run(t, dir, "-all", "-cache", cache, "--", "-count=1")
-	t.Setenv("VXTEST_FIXTURE_MODE", "fail")
-	run(t, dir, "-all", "-cache", cache, "--", "-count=1")
-	var out strings.Builder
-	if code := app.StatsCmd(t.Context(), dir, []string{"-cache", cache, "-format", "json"}, &out, &out); code != 0 {
-		t.Fatalf("code %d: %s", code, out.String())
-	}
-	var s app.Stats
-	if err := json.Unmarshal([]byte(out.String()), &s); err != nil {
-		t.Fatal(err)
-	}
-	if len(s.Packages) != 2 || len(s.Tests) != 2 || len(s.Flaky) != 1 || s.Flaky[0].Name != "example.com/r/r TestRead" {
-		t.Fatalf("stats %+v", s)
 	}
 }

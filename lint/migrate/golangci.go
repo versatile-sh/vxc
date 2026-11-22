@@ -177,7 +177,6 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	if run := d.obj(m, "run"); run != nil {
 		if v, ok := run["tests"].(bool); ok && !v {
 			p.addExclude("**/*_test.go")
-			p.noTests = true
 		}
 		for _, k := range []string{"skip-dirs", "skip-files"} {
 			p.excludeRegexes(d.strs(run, k), source, k)

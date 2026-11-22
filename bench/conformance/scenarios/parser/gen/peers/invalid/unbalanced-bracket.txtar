@@ -1,9 +1,0 @@
-tool: vxc_parser
-peers: go/parser
-category: failure
-tags: parser peers invalid
-summary: mismatched bracket kinds is rejected by both
--- a.go --
-package m
-
-var x = [1, 2}

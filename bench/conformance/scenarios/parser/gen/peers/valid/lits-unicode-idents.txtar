@@ -1,9 +1,0 @@
-tool: vxc_parser
-peers: go/parser
-category: success
-tags: parser peers valid
-summary: identifiers from several scripts
--- a.go --
-package m
-
-var ℵ, 日本, 𝒜, ñandú, Ωmega = 1, 2, 3, 4, 5

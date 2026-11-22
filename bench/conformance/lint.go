@@ -14,6 +14,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/versatile-sh/vxc/kit/peers"
 )
 
 // Linters maps a vxlint rule to the golangci-lint linter it ports.
@@ -78,36 +80,31 @@ func lines(raw []byte) []string {
 	return out
 }
 
-func toolVersion(name string, args ...string) func(ctx context.Context) (string, error) {
-	return func(ctx context.Context) (string, error) {
-		if _, err := exec.LookPath(name); err != nil {
-			return "", err
-		}
-		out, err := exec.CommandContext(ctx, name, args...).CombinedOutput()
-		if err != nil {
-			return "", fmt.Errorf("%s %s: %w", name, strings.Join(args, " "), err)
-		}
-		first, _, _ := strings.Cut(strings.TrimSpace(string(out)), "\n")
-		return first, nil
+var pins = func() peers.Pins {
+	p, err := peers.Load()
+	if err != nil {
+		panic(err)
 	}
+	return p
+}()
+
+// pinned is a Side.Version that reads the installed peer and fails when it is not the version peers.toml pins.
+func pinned(name string) func(ctx context.Context) (string, error) {
+	return func(ctx context.Context) (string, error) { return pins.Verify(ctx, name) }
 }
 
-func moduleVersion(name string) func(ctx context.Context) (string, error) {
+// pinnedEmbedded is pinned for a tool that runs inside golangci-lint: both golangci-lint and what it embeds must be as peers.toml says.
+func pinnedEmbedded(tool string) func(ctx context.Context) (string, error) {
 	return func(ctx context.Context) (string, error) {
-		path, err := exec.LookPath(name)
+		v, err := pins.Verify(ctx, "golangci-lint")
 		if err != nil {
 			return "", err
 		}
-		out, err := exec.CommandContext(ctx, "go", "version", "-m", path).Output()
+		e, err := pins.VerifyEmbedded(ctx, tool)
 		if err != nil {
 			return "", err
 		}
-		for _, l := range lines(out) {
-			if f := strings.Fields(l); len(f) >= 3 && f[0] == "mod" {
-				return name + " " + f[1] + " " + f[2], nil
-			}
-		}
-		return name + " (no module version)", nil
+		return v + " embedding " + tool + " " + e, nil
 	}
 }
 
@@ -166,7 +163,7 @@ func Vxlint(base []string, bin string) Side {
 func GolangciLint(base []string) Side {
 	return Side{
 		Name:    "golangci-lint",
-		Version: toolVersion("golangci-lint", "version", "--short"),
+		Version: pinned("golangci-lint"),
 		Run: func(ctx context.Context, dir string, s *Scenario) (Observation, error) {
 			cfg := filepath.Join(dir, ".golangci.yml")
 			if !s.Has(".golangci.yml") {
@@ -278,7 +275,7 @@ func ruleOf(linter string) string {
 func Vlint(base []string) Side {
 	return Side{
 		Name:    "vlint",
-		Version: moduleVersion("vlint"),
+		Version: pinned("vlint"),
 		Run: func(ctx context.Context, dir string, s *Scenario) (Observation, error) {
 			var args []string
 			for _, r := range s.Rules {
@@ -318,7 +315,7 @@ func Vlint(base []string) Side {
 }
 
 // GolangciConfig is the shared Versatile golangci-lint config for the linters the rules port: vxlint's exclusions
-// (generated files; forbidigo in app/, cmd/, main.go) and golangci-lint's default of one issue per line, as vxlint reports.
+// (generated files; forbidigo in app/, cmd/, main.go, tests) and golangci-lint's default of one issue per line, as vxlint reports.
 func GolangciConfig(rules []string) string {
 	var enable []string
 	var settings strings.Builder
@@ -339,6 +336,8 @@ linters:
       - path: '(^|/)(app|cmd)/'
         linters: [forbidigo]
       - path: '(^|/)main\.go$'
+        linters: [forbidigo]
+      - path: '_test\.go'
         linters: [forbidigo]
 issues:
   max-issues-per-linter: 0

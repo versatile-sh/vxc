@@ -145,11 +145,10 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, key
 		}
 	}
 	logf := bin + ".log"
-	conv, err := test2json()
-	if err != nil {
-		return outcome{output: []byte(err.Error() + "\n"), summary: "FAIL\t" + p.ImportPath + "\t[test2json]", failed: true}
+	argv := append(append([]string{bin}, rf.test...), "-test.testlogfile="+logf)
+	if rf.json {
+		argv = append([]string{"go", "tool", "test2json", "-t", "-p", p.ImportPath}, argv...)
 	}
-	argv := append(append([]string{conv, "-t", "-p", p.ImportPath, bin}, rf.test...), "-test.testlogfile="+logf)
 	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
 	var out bytes.Buffer
 	cmd.Dir, cmd.Stdout, cmd.Stderr = p.Dir, &out, &out
@@ -162,25 +161,26 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, key
 	if cmd.ProcessState != nil {
 		book.Record(p.ImportPath, cost.Entry{Seconds: elapsed, RSSKiB: peakKiB(cmd.ProcessState)})
 	}
-	recordTests(book, p.ImportPath, events(out.Bytes()))
-	output := append(out.Bytes(), finishJSON(out.Bytes(), p.ImportPath, runErr != nil, elapsed)...)
+	if rf.json {
+		out.Write(finishJSON(out.Bytes(), p.ImportPath, runErr != nil, elapsed))
+	}
 	if runErr != nil {
 		var exit *exec.ExitError
-		if !errors.As(runErr, &exit) {
-			output = append(output, outputEvent(p.ImportPath, runErr.Error()+"\n")...)
+		if !errors.As(runErr, &exit) && !rf.json {
+			fmt.Fprintf(&out, "%v\n", runErr)
 		}
-		return outcome{output: output, summary: fmt.Sprintf("FAIL\t%s\t%.3fs", p.ImportPath, elapsed), failed: true}
+		return outcome{output: out.Bytes(), summary: fmt.Sprintf("FAIL\t%s\t%.3fs", p.ImportPath, elapsed), failed: true}
 	}
 	if keyed {
 		if log, err := os.ReadFile(logf); err == nil {
 			if ins, err := store.ParseLog(log, p.Dir); err == nil {
-				if err := store.Put(key, ins, resultcache.Result{Package: p.ImportPath, Output: output, Elapsed: elapsed}); err != nil {
+				if err := store.Put(key, ins, resultcache.Result{Package: p.ImportPath, Output: out.Bytes(), Elapsed: elapsed}); err != nil {
 					fmt.Fprintln(stderr, "vxtest: warning: result cache:", err)
 				}
 			}
 		}
 	}
-	return outcome{output: output, summary: fmt.Sprintf("ok  \t%s\t%.3fs", p.ImportPath, elapsed)}
+	return outcome{output: out.Bytes(), summary: fmt.Sprintf("ok  \t%s\t%.3fs", p.ImportPath, elapsed)}
 }
 
 func report(w io.Writer, pkg string, r outcome, rf goFlags) {
@@ -189,7 +189,7 @@ func report(w io.Writer, pkg string, r outcome, rf goFlags) {
 		return
 	}
 	if r.failed || rf.verbose {
-		fmt.Fprintf(w, "%s", text(events(r.output), rf.verbose))
+		fmt.Fprintf(w, "%s", r.output)
 	}
 	fmt.Fprintln(w, r.summary)
 }
@@ -255,9 +255,4 @@ func finishJSON(stream []byte, pkg string, failed bool, elapsed float64) []byte 
 	_ = enc.Encode(event{Time: now, Action: "output", Package: pkg, Output: frame})
 	_ = enc.Encode(event{Time: now, Action: action, Package: pkg, Elapsed: elapsed})
 	return b.Bytes()
-}
-
-func outputEvent(pkg, line string) []byte {
-	b, _ := json.Marshal(event{Time: time.Now(), Action: "output", Package: pkg, Output: line})
-	return append(b, '\n')
 }

@@ -1,6 +1,6 @@
-// Package p is documented.
-//
 //nolint:forbidigo
+
+// Package p is documented.
 package p
 
 func bad()   {}

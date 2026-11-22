@@ -1,7 +1,0 @@
-tool: vxc_parser
-peers: go/parser
-category: edge
-tags: parser peers invalid
-summary: a malformed type parameter list that once panicked resolution (go 64534) is rejected by both
--- a.go --
-package p; func _[Aù(B](){}

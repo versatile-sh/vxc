@@ -28,13 +28,11 @@ type Pattern struct {
 }
 
 // Options configures the rule; a field left nil keeps the shared default. Patterns replace the default list,
-// ExcludeDirs names folders and ExcludeFiles base names where the calls are allowed; generated files always are. Tests says whether
-// _test.go files are checked, as golangci-lint's run.tests does: it defaults to true.
+// ExcludeDirs names folders and ExcludeFiles base names where the calls are allowed; test and generated files always are.
 type Options struct {
 	Patterns     []Pattern `yaml:"patterns"`
 	ExcludeDirs  []string  `yaml:"exclude-dirs"`
 	ExcludeFiles []string  `yaml:"exclude-files"`
-	Tests        *bool     `yaml:"tests"`
 }
 
 type compiled struct {
@@ -46,7 +44,6 @@ type settings struct {
 	patterns []compiled
 	dirs     []string
 	files    []string
-	tests    bool
 }
 
 var defaults = settings{
@@ -56,12 +53,11 @@ var defaults = settings{
 	},
 	dirs:  []string{"app", "cmd"},
 	files: []string{"main.go"},
-	tests: true,
 }
 
 var versionDir = regexp.MustCompile(`^v[0-9]+$`)
 
-// Rule reports uses of fmt.Print*, context.Background and context.TODO outside app/, cmd/ and main.go, test files included unless `tests: false`.
+// Rule reports uses of fmt.Print*, context.Background and context.TODO outside app/, cmd/, main.go and test files.
 // The zero value uses those defaults; Configure returns a copy with other options.
 type Rule struct{ cfg *settings }
 
@@ -83,9 +79,6 @@ func (r Rule) Configure(o Options) (Rule, error) {
 	}
 	if o.ExcludeFiles != nil {
 		s.files = o.ExcludeFiles
-	}
-	if o.Tests != nil {
-		s.tests = *o.Tests
 	}
 	r.cfg = &s
 	return r, nil
@@ -205,7 +198,7 @@ func (r Rule) Bodies(f port.File) port.Need {
 }
 
 func applies(f port.File, generated bool, s *settings) bool {
-	return (s.tests || !f.Test) && !generated && !module.HasDir(f, s.dirs...) && !slices.Contains(s.files, path.Base(strings.ReplaceAll(f.Path, `\`, "/")))
+	return !f.Test && !generated && !module.HasDir(f, s.dirs...) && !slices.Contains(s.files, path.Base(strings.ReplaceAll(f.Path, `\`, "/")))
 }
 
 func forbidden(patterns []compiled, pkg string, name []byte) bool {
