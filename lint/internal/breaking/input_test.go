@@ -8,7 +8,10 @@ import (
 	"testing"
 )
 
-const docRule = "doc-comment"
+const (
+	docRule         = "doc-comment"
+	scaleRSSPerByte = 256
+)
 
 func TestSyntaxErrors(t *testing.T) {
 	bodyError := "// Package m is a fixture.\npackage m\n\n// F is documented.\nfunc F() {\n\tx := := 1\n}\n"
@@ -58,8 +61,8 @@ func TestScale(t *testing.T) {
 		{name: "binary chain of two million terms in a body", files: map[string]string{"m.go": chainInBody}, exit: 2, stderr: []string{"m.go:5:", "max nesting depth"}},
 		{name: "binary chain of two million terms with -full-parse", files: map[string]string{"m.go": chainInBody}, args: []string{"-full-parse", "."}, exit: 2, stderr: []string{"m.go:5:", "max nesting depth"}},
 		{name: "a hundred thousand calls in one expression", files: map[string]string{"m.go": calls}, exit: 2, stderr: []string{"m.go:5:", "max nesting depth"}},
-		{name: "ten megabyte generated file", files: map[string]string{"gen.go": big}, exit: 0},
-		{name: "ten megabyte generated file with -full-parse", files: map[string]string{"gen.go": big}, args: []string{"-full-parse", "."}, exit: 0},
+		{name: "ten megabyte generated file", files: map[string]string{"gen.go": big}, exit: 0, rssPerByte: scaleRSSPerByte},
+		{name: "ten megabyte generated file with -full-parse", files: map[string]string{"gen.go": big}, args: []string{"-full-parse", "."}, exit: 0, rssPerByte: scaleRSSPerByte},
 		{name: "expression nested past the parser limit", files: map[string]string{"m.go": deep}, exit: 2, stderr: []string{"m.go:"}},
 		{name: "statements nested deeply", files: map[string]string{"m.go": nestedFunc}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"m.go:3:6"}},
 	})

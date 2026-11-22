@@ -172,7 +172,7 @@
           "minimum": 1
         },
         "limit": {
-          "description": "Soft memory limit, as GOMEMLIMIT: bytes with an optional B, KiB, MiB, GiB or TiB suffix, or off. Default: none for vxlint; 64MiB for vxfmt, 128MiB with goimports, none for vxfmt lsp. Configurable.",
+          "description": "Soft memory limit, as GOMEMLIMIT: bytes with an optional B, KiB, MiB, GiB or TiB suffix, or off. Default: 2GiB for vxlint; 64MiB for vxfmt, 128MiB with goimports, none for vxfmt lsp. Configurable.",
           "type": "string",
           "pattern": "^(off|[0-9]+(B|KiB|MiB|GiB|TiB)?)$"
         }

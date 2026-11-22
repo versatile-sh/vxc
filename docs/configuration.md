@@ -289,7 +289,7 @@ lint:
 | Key | Means | Default |
 |---|---|---|
 | `gc_percent` | The collector target, as `GOGC`: how far the heap may grow over the live heap before a collection. A positive integer; the collector cannot be turned off (measured: 2.6x the RSS on kubernetes and a slower run). | `400` for vxlint and vxfmt; vxlint's typed analyzers run at `100` unless you set one |
-| `limit` | A soft memory limit, as `GOMEMLIMIT`: bytes with an optional `B`, `KiB`, `MiB`, `GiB` or `TiB` suffix, or `off`. | none for vxlint; `64MiB` for vxfmt, `128MiB` with goimports; none for `vxfmt lsp` |
+| `limit` | A soft memory limit, as `GOMEMLIMIT`: bytes with an optional `B`, `KiB`, `MiB`, `GiB` or `TiB` suffix, or `off`. | `2GiB` for vxlint; `64MiB` for vxfmt, `128MiB` with goimports; none for `vxfmt lsp` |
 
 Each setting is taken from the first source that has it, per key:
 

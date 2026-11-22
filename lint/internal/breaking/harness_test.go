@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -21,40 +22,41 @@ const (
 var binary string
 
 func TestMain(m *testing.M) {
+	os.Exit(runTests(m))
+}
+
+func runTests(m *testing.M) int {
 	dir, err := os.MkdirTemp("", "vxlint-breaking")
 	if err != nil {
 		panic(err)
 	}
-	if err := os.Setenv("XDG_CACHE_HOME", filepath.Join(dir, "cache")); err != nil {
-		panic(err)
-	}
+	defer os.RemoveAll(dir)
 	binary = filepath.Join(dir, "vxlint")
 	build := exec.Command("go", "build", "-o", binary, "../../cmd/vxlint")
 	build.Stderr = os.Stderr
 	if err := build.Run(); err != nil {
-		os.RemoveAll(dir)
 		panic(err)
 	}
-	code := m.Run()
-	os.RemoveAll(dir)
-	os.Exit(code)
+	return m.Run()
 }
 
 type scenario struct {
-	name   string
-	files  map[string]string
-	setup  func(dir string) error
-	args   []string
-	env    []string
-	exit   int
-	stderr []string
-	stdout []string
-	absent []string
+	name       string
+	files      map[string]string
+	setup      func(dir string) error
+	args       []string
+	env        []string
+	exit       int
+	stderr     []string
+	stdout     []string
+	absent     []string
+	rssPerByte int64
 }
 
 type result struct {
 	exit           int
 	stdout, stderr string
+	maxRSS         int64
 }
 
 func materialize(t *testing.T, files map[string]string) string {
@@ -83,7 +85,7 @@ func runBinary(t *testing.T, bin, dir string, env []string, args ...string) resu
 	defer cancel()
 	cmd := exec.CommandContext(ctx, bin, args...)
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), env...)
+	cmd.Env = append(append(os.Environ(), "XDG_CACHE_HOME="+t.TempDir()), env...)
 	var out, errOut bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errOut
 	err := cmd.Run()
@@ -97,7 +99,11 @@ func runBinary(t *testing.T, bin, dir string, env []string, args ...string) resu
 	} else if err != nil {
 		t.Fatal(err)
 	}
-	return result{code, out.String(), errOut.String()}
+	var rss int64
+	if usage, ok := cmd.ProcessState.SysUsage().(*syscall.Rusage); ok {
+		rss = usage.Maxrss << 10
+	}
+	return result{code, out.String(), errOut.String(), rss}
 }
 
 func noCrash(t *testing.T, r result) {
@@ -144,6 +150,9 @@ func check(t *testing.T, sc scenario) {
 			t.Errorf("stdout lacks %q:\n%.600s", want, r.stdout)
 		}
 	}
+	if limit := sc.rssPerByte * inputBytes(files); limit > 0 && r.maxRSS > limit {
+		t.Errorf("peak RSS %d MiB exceeds %d bytes per input byte (%d MiB)", r.maxRSS>>20, sc.rssPerByte, limit>>20)
+	}
 	for _, bad := range sc.absent {
 		if strings.Contains(r.stdout+r.stderr, bad) {
 			t.Errorf("output holds %q:\n%.600s%.600s", bad, r.stdout, r.stderr)
@@ -156,4 +165,14 @@ func table(t *testing.T, scenarios []scenario) {
 	for _, sc := range scenarios {
 		t.Run(sc.name, func(t *testing.T) { check(t, sc) })
 	}
+}
+
+func inputBytes(files map[string]string) int64 {
+	var n int64
+	for name, body := range files {
+		if strings.HasSuffix(name, ".go") {
+			n += int64(len(body))
+		}
+	}
+	return n
 }

@@ -19,8 +19,8 @@ import (
 	"github.com/versatile-sh/vxc/lint/service"
 )
 
-// DefaultMemory is vxlint's collector target when neither GOGC nor a memory: section sets one; there is no default limit.
-var DefaultMemory = memory.Config{GCPercent: 400}
+// DefaultMemory is vxlint's collector target and soft limit (2 GiB) when neither the environment nor a memory: section sets them.
+var DefaultMemory = memory.Config{GCPercent: 400, Limit: "2GiB"}
 
 func applyMemory(cfg *rules.Config) error {
 	var own memory.Config
