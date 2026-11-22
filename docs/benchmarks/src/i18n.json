@@ -611,6 +611,10 @@
      {
       "title": "Limites de memória e timeouts no executor de benchmark",
       "text": "Uma ferramenta com tipos usou 27 GB no prometheus. O gvbench run agora limita a memória por execução com um cgroup e interrompe a execução em um timeout, e a linha do resultado diz que foi interrompida."
+     },
+     {
+      "title": "gvbench compare e gvbench mutate",
+      "text": "gvbench compare e gvbench mutate: execuções A/B intercaladas com intervalo de confiança de 95% por bootstrap da razão e p-valor de Mann–Whitney; mutação semeada com intervalos de Wilson para o recall e teste de McNemar para a detecção pareada. No cobra, cinco regras contra as mesmas cinco regras do vlint, com achados idênticos: 19,4 vezes mais rápido em tempo de parede, IC de 95% [14,1; 26,5], p < 0,001; 19,2 vezes menos CPU; 4,3 vezes menos memória. Mutação, 50 violações injetadas por regra (doc-comment, clock-seam): recall de 100% para as duas ferramentas, Wilson [92,9%; 100%], McNemar b = c = 0."
      }
     ],
     "roadmap": [
@@ -657,7 +661,8 @@
       "RAM é o conjunto residente do maior processo, não a soma da árvore.",
       "O golangci-lint limita os achados por linter por padrão, então suas contagens são limites inferiores: o errcheck reporta 760 achados sozinho e 50 dentro do golangci-lint.",
       "Um traço significa que o valor não foi medido. Linhas interrompidas foram paradas em um limite de memória ou de tempo.",
-      "Uma sessão de desktop estava aberta durante as medições, e cada ferramenta foi fixada em quatro núcleos físicos com nice 19."
+      "Uma sessão de desktop estava aberta durante as medições, e cada ferramenta foi fixada em quatro núcleos físicos com nice 19.",
+      "Estatística (intervalos, Mann–Whitney, Wilson e McNemar): ver `docs/benchmarks/methodology.md`, seção Statistics."
      ]
     },
     "tsReference": [

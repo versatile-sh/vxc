@@ -12,6 +12,8 @@ import (
 
 const benchUsage = `usage:
   gvbench run [-out dir] suite.json
+  gvbench compare [-runs N] [-warmup W] [-cpus 0-3] [-memory 8G] [-seed S] [-ok-exit 0,1] [-out raw.tsv] -a "cmd A" -b "cmd B" [-dir corpus]
+  gvbench mutate -corpus dir -rule id -n N -seed S -tools gvlint,vlint[,golangci=config.yml]
   gvbench probe phases|schedules|parse|daemon [-pattern ./...] [-limit n] [dir]`
 
 // Bench runs gvbench with the given arguments; out receives results, errOut receives diagnostics.
@@ -22,6 +24,10 @@ func Bench(args []string, out, errOut io.Writer) error {
 	switch args[0] {
 	case "run":
 		return run(args[1:], out, errOut)
+	case "compare":
+		return compareCmd(args[1:], out, errOut)
+	case "mutate":
+		return mutateCmd(args[1:], out, errOut)
 	case "probe":
 		return probeCmd(args[1:], out)
 	}
@@ -43,12 +49,13 @@ func run(args []string, out, errOut io.Writer) error {
 		return err
 	}
 	fmt.Fprintf(out, "suite\tcommand\ttier\tcpus\trun\twall_s\tuser_s\tsys_s\tmaxrss_kib\texit\n")
+	var failures []error
 	for _, c := range s.Commands {
 		for _, cpus := range s.Sets() {
 			if err := benchOne(s, c, cpus, *outDir, out, errOut); err != nil {
-				return fmt.Errorf("%s: %w", c.Name, err)
+				failures = append(failures, fmt.Errorf("%s: %w", c.Name, err))
 			}
 		}
 	}
-	return nil
+	return errors.Join(failures...)
 }

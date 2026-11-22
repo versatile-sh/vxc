@@ -34,6 +34,7 @@ func (s *Suite) expand(lookup func(string) (string, bool)) error {
 		c.Name, c.Tier = ex(c.Name), ex(c.Tier)
 		all(c.Argv)
 		all(c.Reset)
+		all(c.ResetCmd)
 	}
 	if len(unset) > 0 {
 		return fmt.Errorf("unset environment variables: %s", strings.Join(unset, ", "))

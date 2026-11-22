@@ -133,8 +133,9 @@ func TestBenchStopsARunAtTheTimeoutAndMovesOn(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out, errOut bytes.Buffer
-	if err := app.Bench([]string{"run", suite}, &out, &errOut); err != nil {
-		t.Fatal(err)
+	err := app.Bench([]string{"run", suite}, &out, &errOut)
+	if err == nil || !strings.Contains(err.Error(), "no valid sample") {
+		t.Fatalf("err = %v, want a no-valid-sample failure", err)
 	}
 	if got := strings.Count(out.String(), "\t-9\n"); got != 2 {
 		t.Fatalf("%d timed-out lines, want one per CPU set:\n%s", got, out.String())
