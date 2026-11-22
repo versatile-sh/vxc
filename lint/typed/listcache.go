@@ -179,8 +179,6 @@ func manifest(k1 cache.Key, roots []string) (map[string]cache.Key, cache.Key, er
 	return out, sha256.Sum256(b.Bytes()), nil
 }
 
-// header returns the part of a Go file that a listing reads: build lines, package clause, cgo preamble and imports, or
-// the whole file when it imports embed, does not parse, or is not a .go file.
 func header(fset *token.FileSet, name string, src []byte) []byte {
 	if !strings.HasSuffix(name, ".go") {
 		return src

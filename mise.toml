@@ -19,10 +19,40 @@ golangci-lint = "2.15.0"
 description = "Fast tier (pre-commit): goimports and revive on the staged files"
 run = "vlint fast -fix"
 
-[tasks.lint]
-description = "Full lint: gofmt, go vet, config drift, vlint (every analyzer), golangci-lint per module, vxlint on this repository and the directive-comment gate"
+[tasks.tools]
+description = "Build vxfmt, vxlint and vxtest from this checkout into .bin: the gates run the tools the repository ships, built once per run and cached by the go build cache"
+run = "go build -o .bin/ ./fmt/cmd/vxfmt ./lint/cmd/vxlint ./test/cmd/vxtest"
+
+[tasks."fmt:check"]
+description = "Fail when vxfmt (gofmt -s and goimports, as .vxfmt.yml says) would change a file of a module, or gofmt would change a testdata file, which a directory walk skips"
+depends = ["tools"]
 run = [
-  "test -z \"$(gofmt -l kit lint bench fmt parser test)\"",
+  ".bin/vxfmt -check kit lint bench fmt parser test",
+  "git ls-files kit lint bench fmt parser test | grep '/testdata/.*[.]go$' | xargs -r .bin/vxfmt -check -enable gofmt",
+]
+
+[tasks.fmt]
+description = "Format every module with vxfmt, as fmt:check wants"
+depends = ["tools"]
+run = [
+  ".bin/vxfmt -w kit lint bench fmt parser test",
+  "git ls-files kit lint bench fmt parser test | grep '/testdata/.*[.]go$' | xargs -r .bin/vxfmt -w -enable gofmt",
+]
+
+[tasks."fmt:files"]
+description = "Format the Go files given as arguments with vxfmt, as lefthook does on the staged ones"
+depends = ["tools"]
+run = ".bin/vxfmt -w"
+
+[tasks."lint:vx"]
+description = "vxlint, every rule and the repository's config, on each module"
+depends = ["tools"]
+run = "for m in kit lint bench fmt parser test; do .bin/vxlint -full-parse -config .config/lint/vxlint.yml $m || exit 1; done"
+
+[tasks.lint]
+description = "Full lint: vxfmt, go vet, config drift, vlint (every analyzer), golangci-lint per module, vxlint on this repository and the directive-comment gate"
+run = [
+  { task = "fmt:check" },
   "go vet ./kit/... ./lint/... ./bench/... ./fmt/... ./parser/... ./test/...",
   "go vet -tags parity ./kit/... ./lint/... ./bench/... ./fmt/... ./parser/...",
   "go vet -tags parity,history ./lint/internal/paritytest",
@@ -30,7 +60,7 @@ run = [
   "vlint golangci -out .config/lint -check",
   "vlint ./kit/... ./lint/... ./bench/... ./fmt/... ./parser/... ./test/...",
   "for m in kit lint bench fmt parser test; do (cd $m && golangci-lint run -c ../.config/lint/.golangci.yml ./...) || exit 1; done",
-  "for m in kit lint bench fmt parser test; do go run ./lint/cmd/vxlint -full-parse -config .config/lint/vxlint.yml $m || exit 1; done",
+  { task = "lint:vx" },
   { task = "directives" },
 ]
 
@@ -39,9 +69,10 @@ description = "Fail on any nolint or nosemgrep directive comment outside testdat
 run = '''! git grep -nE '//\s*(nolint|nosemgrep)(:|\s*$)' -- '*.go' ':!*/testdata/*' ':!*_test.go' '''
 
 [tasks.test]
-description = "Race tests of every module (the parser's include the check that its generated code is current), then a short fuzz of the doccomment rule, the scanner, the vxfmt pipeline and the parser against go/parser"
+description = "Race tests of every module through vxtest --all, the full suite without selection (the parser's include the check that its generated code is current), then a short fuzz of the doccomment rule, the scanner, the vxfmt pipeline and the parser against go/parser"
+depends = ["tools"]
 run = [
-  "go test -race -count=1 ./kit/... ./lint/... ./bench/... ./fmt/... ./parser/... ./test/...",
+  ".bin/vxtest --all ./kit/... ./lint/... ./bench/... ./fmt/... ./parser/... ./test/... -- -race -count=1",
   "go test -run '^$' -fuzz FuzzRule -fuzztime 10s ./lint/rules/doccomment",
   "go test -run '^$' -fuzz FuzzScanner -fuzztime 10s ./parser/scan",
   "go test -run '^$' -fuzz FuzzPipeline -fuzztime 10s ./fmt/format",

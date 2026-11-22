@@ -78,7 +78,6 @@ func dial(sock string) (net.Conn, error) {
 	return new(net.Dialer).DialContext(context.Background(), "unix", sock)
 }
 
-// socketPath is the daemon socket of this build, under a short temp directory when the cache path would exceed the unix socket limit.
 func socketPath() (string, error) {
 	base, err := os.UserCacheDir()
 	if err != nil {
@@ -219,7 +218,6 @@ func stopDaemon(sock string) error {
 	return json.NewDecoder(conn).Decode(&rep)
 }
 
-// daemonState is what the daemon keeps between requests: the cache entries and the decoded types.
 type daemonState struct {
 	mem      *cache.Memory
 	universe *typed.Universe

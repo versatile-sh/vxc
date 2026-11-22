@@ -354,8 +354,6 @@ func (i *importer) ImportFrom(path, _ string, _ types.ImportMode) (*types.Packag
 	return gcexportdata.Read(bytes.NewReader(data), i.fset, i.imports, d.pkg.Path())
 }
 
-// decoded returns the run's one copy of the package's types, decoding its dependencies first so that a read only fills
-// this package and never writes into a package another check may be reading.
 func (n *node) decoded() (*types.Package, error) {
 	n.g.decode.Lock()
 	defer n.g.decode.Unlock()

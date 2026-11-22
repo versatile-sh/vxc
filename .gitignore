@@ -7,3 +7,4 @@
 /testdata/fuzz/
 /vxfmt
 /cmd/vxc/vxc
+/.bin/
