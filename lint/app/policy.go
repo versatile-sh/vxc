@@ -47,9 +47,12 @@ func selectRules(spec string, cfg *rules.Config) ([]port.SyntaxRule, *rules.Conf
 	}
 	names := splitList(spec)
 	for _, n := range names {
-		if !slices.ContainsFunc(all, func(r port.SyntaxRule) bool { return r.Name() == n }) {
-			return nil, nil, fmt.Errorf("unknown rule %q; known rules: %s", n, ruleNames(all))
+		if n != nolint.Unused && !slices.ContainsFunc(all, func(r port.SyntaxRule) bool { return r.Name() == n }) {
+			return nil, nil, fmt.Errorf("unknown rule %q; known rules: %s, %s", n, ruleNames(all), nolint.Unused)
 		}
+	}
+	if cfg == nil && slices.Contains(names, nolint.Unused) {
+		cfg = &rules.Config{}
 	}
 	if len(names) > 0 {
 		cfg = cfg.Force(names)
