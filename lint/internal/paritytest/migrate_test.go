@@ -42,7 +42,7 @@ func TestMigratedConfigMatchesGolangciLint(t *testing.T) {
 	if err := migrate.Run([]string{"-write", dir}, &sink, &sink); err != nil {
 		t.Fatalf("%v\n%s", err, sink.String())
 	}
-	cmd := exec.CommandContext(t.Context(), "golangci-lint", "run", "--max-issues-per-linter=0", "--max-same-issues=0",
+	cmd := exec.CommandContext(t.Context(), "golangci-lint", "run", "--allow-parallel-runners", "--max-issues-per-linter=0", "--max-same-issues=0",
 		"--output.text.path", "stdout", "--output.text.print-issued-lines=false", "--output.text.colors=false", "--path-mode", "abs", "./...")
 	cmd.Dir = dir
 	var stdout, stderr bytes.Buffer
