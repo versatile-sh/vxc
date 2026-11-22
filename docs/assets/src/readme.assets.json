@@ -1,10 +1,10 @@
 {
   "name": "go-versatile",
-  "pitch": ["A Go linter that answers ", "in milliseconds", "."],
-  "sub": "Syntax rules per file, typed rules only when a rule needs types.",
+  "pitch": ["High-performance Go tools: lint, format and test ", "in milliseconds", "."],
+  "sub": "gvlint lints today; gvfmt and gvtest are planned.",
   "badge": "MIT",
-  "tags": ["17x warm, 1,150x cold", "Same findings as vlint", "4 cores", "Go"],
-  "heroLabel": "go-versatile: a Go linter that answers in milliseconds. Syntax rules per file, typed rules only when a rule needs types.",
+  "tags": ["gvlint: 17x warm, 1,150x cold", "Same findings as vlint", "gvfmt, gvtest planned", "Go"],
+  "heroLabel": "go-versatile: High-performance Go tools: lint, format and test in milliseconds. gvlint lints today; gvfmt and gvtest are planned.",
   "sections": [
     ["what-it-is", "overview", "What it ", "is"],
     ["how-it-works", "overview", "How it ", "works"],

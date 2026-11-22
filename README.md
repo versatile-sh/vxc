@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-hero-dark.svg">
-    <img src="docs/assets/banner-hero-light.svg" alt="go-versatile: a Go linter that answers in milliseconds. Syntax rules per file, typed rules only when a rule needs types." width="100%">
+    <img src="docs/assets/banner-hero-light.svg" alt="go-versatile: High-performance Go tools: lint, format and test in milliseconds. gvlint lints today; gvfmt and gvtest are planned." width="100%">
   </picture>
 </p>
 
@@ -17,7 +17,7 @@
   <a href="docs/README.md">Docs</a>
 </p>
 
-go-versatile is a toolkit for Go, in the spirit of oxc: the repository is the kit and each tool is its own binary. Its first tool, `gvlint`, is a lint engine that runs a syntax rule on each file as soon as it is parsed, with no package loading and no type checking. It is for teams whose linter is slow enough to be skipped before a commit.
+go-versatile is a suite of high-performance Go tools, in the spirit of oxc: the repository is the suite and each tool is its own binary. Today it ships `gvlint`, a linter that runs a syntax rule on each file as soon as it is parsed, with no package loading and no type checking. It is for teams whose linter is slow enough to be skipped before a commit.
 
 <a id="what-it-is"></a>
 
@@ -26,7 +26,16 @@ go-versatile is a toolkit for Go, in the spirit of oxc: the repository is the ki
   <img src="docs/assets/section-what-it-is-light.svg" alt="What it is" width="100%">
 </picture>
 
-Two binaries, `gvlint` for users and `gvbench` for developers of the kit. `gvfmt` and `gvtest` are on the roadmap and not built.
+go-versatile is a suite of Go tools, each its own binary:
+
+| Tool | Does | Status |
+|---|---|---|
+| `gvlint` | Linter | Available |
+| `gvbench` | Benchmark and probes for developers of the suite | Developer tool |
+| `gvfmt` | Formatter | Planned, not built |
+| `gvtest` | Faster `go test` front end | In research, not built |
+
+`gvlint` runs syntax rules per file without loading packages; a typed tier is planned. What ships today:
 
 | Command | Does |
 |---|---|
@@ -34,11 +43,11 @@ Two binaries, `gvlint` for users and `gvbench` for developers of the kit. `gvfmt
 | `gvbench probe` | Measures the parts of a typed lint run: package listing, type checking, parsing, and in-memory rechecks |
 | `gvbench run` | Runs a benchmark suite file and reports wall time, CPU time and peak memory of every command |
 
-It ships the five syntax rules of [go-lint](https://github.com/versatile-sh/go-lint): `doccomment` (a doc comment of at most two lines on exported symbols, no other comment), `adrref`, `clockseam`, `envroot` and `layout`. Each is checked against `vlint -<rule>` by the parity test. It does not replace golangci-lint: typed rules, a fixer and editor integration are not in this release.
+It ships the five syntax rules of [go-lint](https://github.com/versatile-sh/go-lint): `doc-comment` (a doc comment of at most two lines on exported symbols, no other comment), `adr-ref`, `clock-seam`, `env-root` and `layout`. Each is checked against `vlint -<rule>` by the parity test. It does not replace golangci-lint: typed rules, a fixer and editor integration are not in this release.
 
 | For | You get | Start with |
 |---|---|---|
-| **A team running go-lint** | The doccomment check in milliseconds, before every commit | [Quick start](#quick-start) |
+| **A team running go-lint** | The doc-comment check in milliseconds, before every commit | [Quick start](#quick-start) |
 | **Someone measuring linters** | A reproducible suite runner and the probes | [Usage](#usage) |
 
 <a id="how-it-works"></a>
@@ -75,7 +84,7 @@ The same rule with the same findings, at four cores:
 | Peak memory | 33 MB | 871 MB | 2,989 MB |
 | Findings | 15,381 | 15,381 | 15,381 |
 
-`vlint` is the linter Versatile runs today (go-lint v0.3.1); `vlint -doccomment` runs only the doccomment rule, the same rule gvlint runs here, so the findings match and the ratio compares equal work. That is 15x faster warm and about 1,500x cold. Method, every table and the caveats: [docs/benchmarks/results.md](docs/benchmarks/results.md). Open [docs/benchmarks/index.html](docs/benchmarks/index.html) in a browser for the sortable tables.
+`vlint` is the linter Versatile runs today (go-lint v0.3.1); `vlint -doccomment` runs only the doc-comment rule, the same rule gvlint runs here, so the findings match and the ratio compares equal work. That is 15x faster warm and about 1,500x cold. Method, every table and the caveats: [docs/benchmarks/results.md](docs/benchmarks/results.md). Open [docs/benchmarks/index.html](docs/benchmarks/index.html) in a browser for the sortable tables.
 
 <a id="quick-start"></a>
 
@@ -175,4 +184,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). How it is built: [ARCHITECTURE.md](ARCHI
   <img src="docs/assets/section-license-light.svg" alt="License" width="100%">
 </picture>
 
-MIT. The doccomment rule and its fixtures are adapted from go-lint, also MIT; see [NOTICE](NOTICE). See [LICENSE](LICENSE).
+MIT. The doc-comment rule and its fixtures are adapted from go-lint, also MIT; see [NOTICE](NOTICE). See [LICENSE](LICENSE).

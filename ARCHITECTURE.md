@@ -1,6 +1,6 @@
 # Architecture
 
-go-versatile runs each rule with only the information that rule needs. A rule that reads syntax runs on one parsed file at a time and never waits for package loading or type checking. Measured effect: [docs/benchmarks/results.md](docs/benchmarks/results.md).
+go-versatile is a suite of Go tools: `gvlint` (linter, available), `gvbench` (benchmark and probes, for developers), `gvfmt` (formatter, planned) and `gvtest` (faster `go test` front end, in research). `gvlint` runs each rule with only the information that rule needs. A rule that reads syntax runs on one parsed file at a time and never waits for package loading or type checking. Measured effect: [docs/benchmarks/results.md](docs/benchmarks/results.md).
 
 ## Tiers
 
@@ -48,7 +48,7 @@ port.SortFindings         file, line, column, rule, message
 | Probe | Measures |
 |---|---|
 | `phases` | `packages.Load` with names and imports only, with types for the root packages, and with types for every package from source |
-| `schedules` | The doccomment run under each schedule |
+| `schedules` | The doc-comment run under each schedule |
 | `parse` | Walk, load and parse with no rule, the parser's own cost |
 | `daemon` | One full load, then re-parse and re-type-check of single packages against the resident dependencies, with one typed rule; latency p50, p90 and max |
 
