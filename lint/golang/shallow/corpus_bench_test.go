@@ -42,7 +42,7 @@ func squeezedCorpus(b *testing.B, dir string) (texts [][]byte, size, tokens int6
 func BenchmarkSqueezedParse(b *testing.B) {
 	root := os.Getenv("VX_PARSE_CORPUS")
 	if root == "" {
-		b.Skip("set VX_PARSE_CORPUS to a directory holding prometheus, kubernetes and cobra")
+		b.Fatal("set VX_PARSE_CORPUS to a directory holding prometheus, kubernetes and cobra")
 	}
 	for _, name := range []string{"cobra", "prometheus", "kubernetes"} {
 		b.Run("corpus="+name+"/engine=squeezed", func(b *testing.B) {

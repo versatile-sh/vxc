@@ -127,7 +127,7 @@ Each change to the engine is measured the way [Benchmark methodology](/docs/lear
 
 ### Header-only parse before the shallow parse
 
-**Candidate.** The wasted shallow parse, estimated at about 40% of a full parse of those files, is paid only by them; the header parse would cost on every file. Worth trying only if the profile shows the double parse above the header cost.
+**Superseded.** The wasted shallow parse, estimated at about 40% of a full parse of those files, is paid only by them; the header parse would cost on every file. Worth trying only if the profile shows the double parse above the header cost. Superseded by the fork's bodies on demand: a file that needs a body parses only that body from the tokens it already has, so neither the double parse nor a header parse is needed (not measured on vxlint).
 
 - Hypothesis: Parse only the package clause and imports (parser.ImportsOnly) to decide the routing, so a file that needs its bodies is not parsed twice.
 - Before: Every file that needs a body pays the shallow parse and then the full parse: 12.8% of the prometheus files, 19.9% of the kubernetes files.
@@ -136,12 +136,39 @@ Each change to the engine is measured the way [Benchmark methodology](/docs/lear
 
 ### Fork go/parser over the token arrays of internal/scan
 
-**Candidate.** Needs a copy of about 2,900 lines of go/parser kept in step with the Go release; the oracle and corpus tests make it checkable, and the estimate of a further 10 to 15% is unmeasured.
+**Measured, not wired.** Faster than the shallow path and exact, with the file's real offsets (no Offset rebuild) and a body parsed on demand instead of a second full parse. It costs a copy of go/parser's 2,900 lines with about 150 changed, kept in step with each Go release (tools/vxparser, its own module). Wiring it into vxlint is the follow-up; a lexical error or a line directive stays with go/parser.
 
 - Hypothesis: Run go/parser's declaration code on the token stream that internal/scan already produced and jump over each body with the brace match, so nothing scans the bodies twice and go/scanner disappears.
-- Before: internal/scan costs about 10% of CPU as an extra pass in the shallow path, and go/scanner still runs over the squeezed text.
-- After: Not built.
-- Method: None yet.
+- Before: Shallow path (scan, squeeze, go/parser on the squeezed text): prometheus 98.8 ms per pass (minimum 79.1), kubernetes 649 ms (469); 39.8 and 49.7 ns per token; 691 thousand and 4.67 million allocations; 36.6 and 220 MiB. go/parser on the squeezed text alone: 55.3 and 326 ms. go/parser on the whole file: 216 and 1,146 ms, 87 ns per token, 3.59 and 19.2 million allocations, 115 and 609 MiB, GC 3.8% and 2.0% of CPU.
+- After: Fork with bodies skipped, scan and line table included: prometheus 80.3 ms (minimum 68.4), kubernetes 452 ms (398); 32.4 and 34.6 ns per token; 654 thousand and 4.46 million allocations; 28.2 and 177 MiB; GC 1.9% and 1.0%. Paired by round it takes 0.85x the shallow path's time on prometheus (faster in 10 of 10 rounds) and 0.75x on kubernetes (9 of 10, from 0.46 to 1.00 across rounds); the fastest run of each gives 0.86x and 0.85x, so about 0.85x on both. Against go/parser: 0.37x and 0.40x. With bodies parsed, the fork takes 0.92x and 0.95x go/parser's time: dropping go/scanner alone is worth 5 to 8%. In its profile the scan is 32% of CPU, mallocgc 11% and the GC workers 2%.
+- Method: Go benchmarks `BenchmarkParse` (tools/vxparser/parsebench) and `BenchmarkSqueezedParse` (lint/golang/shallow): one goroutine per pass over the vxlint file set of each corpus (the files go/parser accepts), GOMAXPROCS=4, cores 4-7 and 12-15, nice 19, no lock; 10 rounds interleaved ABAB, benchstat median, and the ratio of the two variants in the same round. The machine was shared (load average up to 35), so the spreads are wide (± 40 to 90%) and the paired ratios are the figures to read. Equality: reflect.DeepEqual of the whole ast.File (every position, so every offset) and of the line table against go/parser on every .go file of cobra (36), prometheus (786) and kubernetes (18,371): 19,193 identical, 0 declined, 0 mismatching. Bodies parsed on demand from the same tokens give the full tree, comment groups and doc comments shared with f.Comments; the line and column shape equals the shallow path's. FuzzFork, 5 minutes, 2.27 million inputs: the trees match whenever go/parser succeeds, and when it fails the first error matches or lies in a skipped body.
+
+### cmd/compile/internal/syntax as the parser
+
+**Rejected.** At best 14% faster than go/parser and 2 times slower than the fork, with more memory, and every rule and go/types would need a conversion to go/ast.
+
+- Hypothesis: The compiler's own parser, with its own scanner and leaner nodes, beats go/parser.
+- Before: go/parser on the whole file: prometheus 216 ms, kubernetes 1,146 ms, 3.59 and 19.2 million allocations, 115 and 609 MiB.
+- After: syntax (copied unchanged into tools/vxparser/syntax): 194 and 950 ms, paired 0.98x and 0.86x go/parser's time; 3.06 and 16.8 million allocations; 171 and 929 MiB, 1.5x go/parser's bytes; GC 5.4% and 1.5%. Its tree keeps no comments and is not go/ast.
+- Method: Go benchmarks `BenchmarkParse` (tools/vxparser/parsebench) and `BenchmarkSqueezedParse` (lint/golang/shallow): one goroutine per pass over the vxlint file set of each corpus (the files go/parser accepts), GOMAXPROCS=4, cores 4-7 and 12-15, nice 19, no lock; 10 rounds interleaved ABAB, benchstat median, and the ratio of the two variants in the same round. The machine was shared (load average up to 35), so the spreads are wide (± 40 to 90%) and the paired ratios are the figures to read.
+
+### Index-based outline in an arena, go/ast on demand
+
+**Measured, not pursued.** The outline pays only when a rule reads it directly. While rules want go/ast, an arena can save at most the 13% of the fork's CPU that allocation and GC take, and the outline itself already costs about a scan. Revisit when rules can run on token spans.
+
+- Hypothesis: One node per declaration and per spec in slices a worker reuses, token spans for types and expressions, no heap object per node; build go/ast only for what a rule reads.
+- Before: Fork, go/ast for every declaration, bodies skipped: prometheus 80.3 ms, kubernetes 452 ms; 654 thousand and 4.46 million allocations.
+- After: Outline, scan included: 40.9 and 196 ms (0.18x go/parser's time, about the scan alone), 85 and 106 allocations per pass (buffer growth only), 3.3 and 18 MiB. Converting every declaration to go/ast afterwards, by re-parsing it with the fork: 1.07x and 1.05x the fork's time; no structural arena-to-go/ast conversion was built. Allocation and GC are 13% of the fork's CPU, the ceiling of what an arena saves while rules want go/ast.
+- Method: Go benchmarks `BenchmarkParse` (tools/vxparser/parsebench) and `BenchmarkSqueezedParse` (lint/golang/shallow): one goroutine per pass over the vxlint file set of each corpus (the files go/parser accepts), GOMAXPROCS=4, cores 4-7 and 12-15, nice 19, no lock; 10 rounds interleaved ABAB, benchstat median, and the ratio of the two variants in the same round. The machine was shared (load average up to 35), so the spreads are wide (± 40 to 90%) and the paired ratios are the figures to read. TestOutlineOfTheCorpora: every declaration of the outline converts to a go/ast node DeepEqual to the fork's on all 19,193 files.
+
+### Garbage collector off with a memory limit
+
+**Rejected.** With no collection every allocation lands on fresh pages, so RSS grows with the input (2.6x on kubernetes), consistent with page faults costing more than the collector did. The 1 and 4 GiB limits never engaged (peak 580 MiB), so the off variants are one experiment. GOGC=400, already the default, is fastest; the collector is 1.4 to 2.3% of vxlint's CPU there, and the 12% figure is probe parse at GOGC=100. No change to vxlint.
+
+- Hypothesis: GOGC=off with GOMEMLIMIT, or debug.SetGCPercent(-1) with a SetMemoryLimit guard at start, removes the collector's CPU from vxlint.
+- Before: vxlint as shipped (SetGCPercent(400)): prometheus 92.4 ms wall, 310 ms CPU, 59 MiB peak RSS, 5 cycles, GC 2.3% of CPU; kubernetes 452 ms, 1.51 s, 219 MiB, 9 cycles, 1.4%. GOGC=100: 108 and 458 ms, 40 and 132 MiB, GC 9.8% and 5.3%.
+- After: Off with a 1 GiB limit, from the environment or programmatically: 0 cycles; prometheus 98.5 to 100.8 ms, 122 MiB; kubernetes 510 to 516 ms, 12.6% slower than GOGC=100 (p = 0.001) and slower than 400, 580 MiB peak RSS (2.6x). A 4 GiB limit gives the same. probe parse: GOGC=400 takes 79 and 371 ms, off 91 to 96 and 454 to 465 ms, with 145 and 732 MiB against 53 and 158 MiB.
+- Method: Binaries built with an overlay of main.go, `vxlint -count -workers 4 .` and `vxbench probe parse -workers 4`, 12 rounds interleaved ABAB per corpus, cores 4-7 and 12-15, nice 19, GOMAXPROCS=4, measurement lock, MemoryMax 8G; wall, CPU and peak RSS from wait4, cycles and GC CPU from GODEBUG=gctrace=1; benchstat.
 
 ### Roaring bitmap
 
