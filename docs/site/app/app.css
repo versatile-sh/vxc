@@ -526,7 +526,9 @@ div:has(> a > .repo-link) > a {
 }
 .install {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.625rem;
+  min-width: 0;
   max-width: 44rem;
 }
 .install .pill-tabs button {
@@ -826,19 +828,21 @@ div:has(> a > .repo-link) > a {
   min-height: calc(100svh - var(--site-header));
 }
 .hero-seat {
-  position: relative;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
-  padding-top: 5.25rem;
 }
 .hero-seat .mascot {
-  position: absolute;
-  top: 0;
-  right: 8%;
-  width: 8rem;
+  position: relative;
+  z-index: 1;
+  align-self: flex-end;
+  width: 7rem;
+  margin-right: 8%;
+  margin-bottom: -2px;
   transition: translate 350ms var(--ease-settle);
 }
 .hero-seat:hover .mascot {
-  translate: 0 -0.75rem;
+  translate: 0 -0.5rem;
 }
 @media (min-width: 1024px) {
   .hero {
@@ -846,11 +850,8 @@ div:has(> a > .repo-link) > a {
     gap: 3.5rem;
     padding-top: 2rem;
   }
-  .hero-seat {
-    padding-top: 7.25rem;
-  }
   .hero-seat .mascot {
-    width: 10.5rem;
+    width: 9rem;
   }
 }
 .lead-link {
@@ -935,6 +936,7 @@ div:has(> a > .repo-link) > a {
 
 .split {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 3rem;
 }
 @media (min-width: 1024px) {
@@ -1857,8 +1859,10 @@ li[data-ours] .ranked-time {
   }
 }
 
-.ranked-rows li {
-  grid-template-columns: 1.75rem minmax(12rem, 18rem) minmax(0, 1fr) 11rem;
+@media (min-width: 768px) {
+  .ranked-rows li {
+    grid-template-columns: 1.75rem minmax(12rem, 18rem) minmax(0, 1fr) 11rem;
+  }
 }
 .ranked-track {
   display: flex;
@@ -3810,6 +3814,7 @@ html.lenis body {
   translate: 0.1875rem 0;
 }
 .parity-frame {
+  position: relative;
   overflow-x: auto;
   border: 1px solid var(--color-fd-border);
   border-radius: 12px;

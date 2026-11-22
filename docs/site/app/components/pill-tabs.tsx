@@ -17,6 +17,15 @@ function slide(from: Element | null | undefined, to: Element | null | undefined)
   to.animate([{ transform: `translateX(${start.left - end.left}px) scaleX(${start.width / end.width})` }, { transform: 'none' }], SLIDE);
 }
 
+/** Scrolls only the tab row sideways until tab is inside it; the page never moves. */
+function reveal(row: HTMLElement | null, tab: HTMLElement | null | undefined) {
+  if (!row || !tab) return;
+  const r = row.getBoundingClientRect();
+  const t = tab.getBoundingClientRect();
+  if (t.left < r.left) row.scrollLeft -= r.left - t.left;
+  else if (t.right > r.right) row.scrollLeft += t.right - r.right;
+}
+
 /** A row of pill tabs whose selection slides from the old tab to the new one, with arrow keys; the slide is versatile.sh's detail-tabs.tsx at a0c3c7f. With ids, tab <ids>-tab-<v> controls panel <ids>-panel-<v>. */
 export function PillTabs<T extends string>({ label, value, options, names, onChange, mono = false, tabs = false, ids }: { label: string; value: T; options: readonly T[]; names: Record<string, string>; onChange: (v: T) => void; mono?: boolean; tabs?: boolean; ids?: string }) {
   const list = useRef<HTMLDivElement>(null);
@@ -24,7 +33,7 @@ export function PillTabs<T extends string>({ label, value, options, names, onCha
   const select = (next: T) => {
     if (next === value) return;
     slide(pill(value), pill(next));
-    list.current?.querySelector(`[data-value="${next}"]`)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    reveal(list.current, list.current?.querySelector<HTMLElement>(`[data-value="${next}"]`));
     onChange(next);
   };
   const step = (event: KeyboardEvent<HTMLDivElement>) => {
