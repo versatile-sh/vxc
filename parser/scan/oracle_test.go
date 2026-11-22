@@ -17,11 +17,11 @@ func stdScan(src []byte) ([]goTok, []Error) {
 	fset := token.NewFileSet()
 	file := fset.AddFile("", -1, len(src))
 	var errs []Error
+	var toks []goTok
 	var s scanner.Scanner
 	s.Init(file, src, func(pos token.Position, msg string) {
-		errs = append(errs, Error{Offset: pos.Offset, Msg: msg})
+		errs = append(errs, Error{Offset: pos.Offset, Msg: msg, Token: len(toks)})
 	}, scanner.ScanComments)
-	var toks []goTok
 	for {
 		pos, tok, lit := s.Scan()
 		toks = append(toks, goTok{file.Offset(pos), tok, lit})

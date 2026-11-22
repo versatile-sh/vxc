@@ -2,12 +2,15 @@
 package output
 
 import (
+	"bufio"
 	"encoding/json"
 	"fmt"
+	"go/token"
 	"io"
 	"net/url"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/versatile-sh/vxc/kit/port"
@@ -32,16 +35,39 @@ func Write(w io.Writer, format string, findings []port.Finding) error {
 }
 
 func text(w io.Writer, findings []port.Finding) error {
+	bw := bufio.NewWriterSize(w, 64<<10)
+	var line []byte
 	for _, f := range findings {
-		line := f.String()
+		line = appendPosition(line[:0], f.Pos)
+		line = append(line, ": "...)
 		if f.Severity == port.Warn {
-			line = fmt.Sprintf("%s: warning: %s", f.Pos, f.Message)
+			line = append(line, "warning: "...)
 		}
-		if _, err := fmt.Fprintln(w, line); err != nil {
+		line = append(append(line, f.Message...), '\n')
+		if _, err := bw.Write(line); err != nil {
 			return err
 		}
 	}
-	return nil
+	return bw.Flush()
+}
+
+func appendPosition(b []byte, pos token.Position) []byte {
+	start := len(b)
+	b = append(b, pos.Filename...)
+	if pos.IsValid() {
+		if pos.Filename != "" {
+			b = append(b, ':')
+		}
+		b = strconv.AppendInt(b, int64(pos.Line), 10)
+		if pos.Column != 0 {
+			b = append(b, ':')
+			b = strconv.AppendInt(b, int64(pos.Column), 10)
+		}
+	}
+	if len(b) == start {
+		b = append(b, '-')
+	}
+	return b
 }
 
 type jsonFinding struct {

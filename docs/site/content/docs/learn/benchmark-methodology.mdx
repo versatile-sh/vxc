@@ -48,6 +48,8 @@ The check is the parity test in `lint/internal/paritytest`: `VX_PARITY_DIR=<corp
 | Warm | Full, from earlier runs | Emptied before every run with `golangci-lint cache clean` | A developer machine that has built the project before; the linter still analyses every package |
 | Cold | Deleted before every run | Deleted before every run | A CI runner that starts with no cache restored |
 
+golangci-lint keys its result cache on file contents only, not on the environment: the same files linted under `GOOS=windows` and then on Linux replay the Windows issues (reproduced with golangci-lint 2.15.0: a `b_windows.go` with an `init` is reported on Linux from the shared cache, and not with an empty one). So a run that changes `GOOS`, `GOARCH`, tags or `CGO_ENABLED` never shares a golangci-lint cache with a run under another environment: each environment gets its own cache folder (`GOLANGCI_LINT_CACHE`), as the conformance suite does, or the cache is emptied. A shared cache would credit golangci-lint with work it did not do, and could report findings that are wrong for the build.
+
 vxlint has no cache of any kind, so its warm and cold runs do the same work. The module download cache stays filled in both scenarios: no network time is measured. A CI runner that restores a build cache is closer to warm.
 
 ## The machine

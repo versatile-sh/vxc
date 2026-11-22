@@ -1130,6 +1130,11 @@
    "title": "vxlint runs on vxc_parser",
    "session": "vxc-parser-wire-2026-11-22",
    "text": "vxlint's shallow path now parses with vxc_parser: bodies stay lazy, function literals included, and the converter hands the rules a go/ast tree with the file's real offsets, so the engine no longer rebuilds them; a file vxc_parser rejects or whose bodies a rule reads still gets go/parser's full tree, and -full-parse is unchanged. Findings are byte-identical to main's on the five corpora (JSON output, every rule and each rule alone). vxbench compare, 20 runs ABAB, four cores: CPU 0.93x on prometheus, 0.91x on hugo and 0.90x on kubernetes (all p < 0.01), no significant change on cobra and etcd; wall time and peak RSS show no significant difference on a machine shared with load 15 to 26."
+  },
+  {
+   "date": "2026-11-22",
+   "title": "vxc_parser phase 2: the whole grammar, go/parser's errors, a version pass",
+   "text": "vxc_parser now parses statements too and reports errors and recovers exactly as go/parser does: same messages at the same offsets, same Bad nodes, same bailout after ten errors. With every body parsed its tree and its error list equal go/parser's on every file of GOROOT/src (8,087, 45 of them broken), GOROOT/test (3,405, 80 broken), the five corpora and the module cache (221,290 files, 222 broken); bodies parsed on demand with ParseBody give the same trees. The version pass reports type aliases, generic aliases, type parameters, generic methods and Go 1.13 number literals with go/types' messages; with go/types as the oracle at go1.13, 1.18, 1.21, 1.22 and 1.27 its errors are equal on all of std, GOROOT/test and the five corpora (1,094 files with version errors at go1.13). Ten minutes of fuzzing compared trees, errors, lazy and on-demand parses."
   }
  ],
  "decisions": [
@@ -1213,7 +1218,7 @@
  "roadmap": [
   {
    "title": "vxc_parser",
-   "status": "Phase 1 of 6 built, in vxlint",
+   "status": "Phases 1 and 2 of 6 built, in vxlint",
    "text": "vxc's own parser on a flat node store: declarations, comments and lazy bodies with a go/ast converter (phase 1), then the full grammar with go/parser's recovery and a version pass, vxlint's syntax rules on the store, profile-driven speed, the semantic layer and the formatter on it, and a ported type checker if its gate holds."
   },
   {
@@ -2355,7 +2360,7 @@
     {
      "feature": "Embed, testdata and go.mod/go.work fail-open rules",
      "peers": "gta, gochanged",
-     "status": "Done: embed owners, testdata and package data, cgo, build-constraint files; go.mod, go.sum, go.work, vendor, orphan Go files and files outside every package select all; no git or no merge base falls back to all"
+     "status": "Done: embed owners, testdata and package data, cgo, build-constraint files; a pure require bump selects its modules' importers; other go.mod, go.sum, go.work and vendor changes and orphan Go files select all; files outside every package select the tests that open them; no git or no merge base falls back to all"
     },
     {
      "feature": "Runtime file-read dependency recording",
@@ -3452,6 +3457,133 @@
    "Kubernetes ran 3 warm runs instead of 5 for golines, golangci-lint's goimports and all five, and 1 cold run instead of 3.",
    "golangci-lint fmt skips generated files and third-party paths by default, so its reported files differ from the standalone tool's (kubernetes: 4 for its gofmt, 142 for gofmt). Compare reported files only under the same selection.",
    "Cold runs clear the Go and golangci-lint caches but not the OS page cache, which needs root."
+  ]
+ },
+ "conformance": {
+  "measured": "2026-11-22",
+  "command": "mise run conform",
+  "source": "bench/conformance: vxbench conform, scenarios in bench/conformance/scenarios, divergences in each module's DIVERGENCES.md",
+  "summary": "Each row runs every scenario of the tool on vxc and on the peer and compares findings, formatted bytes, packages or failing tests, and the exit class. A difference fails unless DIVERGENCES.md lists it.",
+  "rows": [
+   {
+    "tool": "vxlint",
+    "peer": "golangci-lint",
+    "version": "2.15.0",
+    "scenarios": 204,
+    "equal": 189,
+    "divergences": 15,
+    "failures": 0
+   },
+   {
+    "tool": "vxlint",
+    "peer": "vlint",
+    "version": "vlint github.com/versatile-sh/go-lint v0.4.1",
+    "scenarios": 130,
+    "equal": 130,
+    "divergences": 0,
+    "failures": 0
+   },
+   {
+    "tool": "vxfmt",
+    "peer": "gofmt",
+    "version": "go version go1.27.3 linux/amd64",
+    "scenarios": 150,
+    "equal": 150,
+    "divergences": 0,
+    "failures": 0
+   },
+   {
+    "tool": "vxfmt",
+    "peer": "gofmt-s",
+    "version": "go version go1.27.3 linux/amd64",
+    "scenarios": 150,
+    "equal": 150,
+    "divergences": 0,
+    "failures": 0
+   },
+   {
+    "tool": "vxfmt",
+    "peer": "gofumpt",
+    "version": "v0.12.0 (go1.27.3)",
+    "scenarios": 150,
+    "equal": 150,
+    "divergences": 0,
+    "failures": 0
+   },
+   {
+    "tool": "vxfmt",
+    "peer": "goimports",
+    "version": "goimports golang.org/x/tools v0.53.0",
+    "scenarios": 150,
+    "equal": 150,
+    "divergences": 0,
+    "failures": 0
+   },
+   {
+    "tool": "vxc_parser",
+    "peer": "go/parser",
+    "version": "go/parser go1.27.3",
+    "scenarios": 162,
+    "equal": 154,
+    "divergences": 8,
+    "failures": 0
+   },
+   {
+    "tool": "vxtest",
+    "peer": "go-test",
+    "version": "go version go1.27.3 linux/amd64",
+    "scenarios": 100,
+    "equal": 100,
+    "divergences": 0,
+    "failures": 0
+   },
+   {
+    "tool": "kit/load",
+    "peer": "go-list",
+    "version": "go version go1.27.3 linux/amd64",
+    "scenarios": 135,
+    "equal": 135,
+    "divergences": 0,
+    "failures": 0
+   }
+  ],
+  "notPeers": [
+   {
+    "tool": "vxlint",
+    "peer": "revive",
+    "reason": "doc-comment ports go-lint's comment rule, not revive's exported rule; vxlint migrate maps revive to it only as partial"
+   },
+   {
+    "tool": "vxlint",
+    "peer": "staticcheck",
+    "reason": "ST1000, ST1020, ST1021 and ST1022 check doc comment wording, a different rule; vxlint migrate maps them only as partial"
+   }
+  ],
+  "found": [
+   {
+    "tool": "vxlint",
+    "text": "forbid-call printed `forbidden because \"\"` for a pattern without a message; forbidigo names the pattern (fixed)"
+   },
+   {
+    "tool": "kit/load",
+    "text": "five errors go list reports were missing or on the wrong package: an import cycle, an import cycle through a test, a local import, an import of a main package, a go.mod that needs a newer Go (fixed)"
+   },
+   {
+    "tool": "kit/load",
+    "text": "five setups shaped differently from go list: no go.mod, ./... at a workspace root that is no module, a missing folder, an inconsistent vendor/modules.txt, an unpruned module without go.sum lines; and a go.work entry to a missing folder that was not named (fixed in #78)"
+   },
+   {
+    "tool": "vxlint",
+    "text": "-rules rejected nolint-unused, which .vxlint.yml accepts (fixed in #80)"
+   },
+   {
+    "tool": "vxc_parser",
+    "text": "a carriage return inside a //go:build line gave a Go version go/parser does not see (fixed; found by FuzzParse); expected-token errors named the token kind (found INT) where go/parser names the token (found 1) (fixed)"
+   },
+   {
+    "tool": "golangci-lint",
+    "text": "golangci-lint keys its cache on file contents only: the same files linted under GOOS=windows and then on Linux replay the Windows issues (a peer bug; the suite gives it a cache per environment)"
+   }
   ]
  }
 }

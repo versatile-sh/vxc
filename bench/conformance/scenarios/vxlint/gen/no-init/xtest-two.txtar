@@ -1,0 +1,18 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: no-init test-file
+rules: no-init
+summary: two inits in one file, each reported in an external test package
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- a_test.go --
+package m_test
+
+func init() {}
+
+func init() {}

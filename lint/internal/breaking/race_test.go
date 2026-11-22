@@ -35,7 +35,7 @@ func raceBinary(t *testing.T) string {
 func TestEverySchedulePrintsTheSameFindingsUnderTheRaceDetector(t *testing.T) {
 	bin := raceBinary(t)
 	dir := racyModule(t)
-	want := runBinary(t, bin, dir, nil, "-workers", "1", ".")
+	want := runBinary(t, bin, dir, nil, "-no-cache", "-workers", "1", ".")
 	if want.exit != 1 || strings.Count(want.stdout, "\n") < 480 || strings.Contains(want.stderr, "DATA RACE") {
 		t.Fatalf("baseline: exit=%d, %d lines\n%.400s", want.exit, strings.Count(want.stdout, "\n"), want.stderr)
 	}
@@ -46,7 +46,7 @@ func TestEverySchedulePrintsTheSameFindingsUnderTheRaceDetector(t *testing.T) {
 				wg.Add(1)
 				go func() {
 					defer wg.Done()
-					got := runBinary(t, bin, dir, nil, "-schedule", schedule, "-workers", workers, parse, ".")
+					got := runBinary(t, bin, dir, nil, "-no-cache", "-schedule", schedule, "-workers", workers, parse, ".")
 					if strings.Contains(got.stderr, "DATA RACE") {
 						t.Errorf("%s/%s/%s: data race\n%.600s", schedule, workers, parse, got.stderr)
 					}

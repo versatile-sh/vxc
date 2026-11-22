@@ -1,0 +1,13 @@
+tool: kit/load
+peers: go-list
+category: failure
+tags: load modules workspace error
+summary: a go.work entry whose folder is missing
+expect.kit/load: cannot load module nothere listed in go.work file
+expect.go-list: cannot load module nothere listed in go.work file
+-- go.work --
+go 1.24
+
+use ./nothere
+-- a.go --
+package m

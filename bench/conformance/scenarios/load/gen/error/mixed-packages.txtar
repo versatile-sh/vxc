@@ -1,0 +1,13 @@
+tool: kit/load
+peers: go-list
+category: finding
+tags: load error
+summary: two package names in one folder
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package a
+-- b.go --
+package b

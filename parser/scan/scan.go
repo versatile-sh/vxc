@@ -6,15 +6,18 @@ import (
 	"encoding/binary"
 	"errors"
 	"math"
+	"sort"
 	"unicode/utf8"
 )
 
 var errTooLarge = errors.New("scan: source larger than 4 GiB")
 
-// Error is a lexical error: the byte offset it is reported at and go/scanner's message.
+// Error is a lexical error: the byte offset it is reported at, go/scanner's message, and the index of the token being
+// scanned when go/scanner reports it.
 type Error struct {
 	Offset int
 	Msg    string
+	Token  int
 }
 
 // LineDirective is one valid line directive: Next is the offset of the line it applies from, Offset the offset after
@@ -52,7 +55,32 @@ func (s *Scanner) Scan(src []byte) error {
 		s.next()
 	}
 	s.run()
+	s.lookaheadErrors()
 	return nil
+}
+
+func (s *Scanner) lookaheadErrors() {
+	for i, e := range s.errs {
+		switch e.Msg {
+		case "illegal character NUL", "illegal UTF-8 encoding", "illegal byte order mark":
+		default:
+			continue
+		}
+		if e.Offset == 0 {
+			s.errs[i].Token = 0
+			continue
+		}
+		x := uint32(e.Offset - 1)
+		t := sort.Search(len(s.off), func(j int) bool { return s.off[j] > x }) - 1
+		owner := t + 1
+		for j := t; j >= 0 && j >= t-2; j-- {
+			if s.off[j] <= x && x < s.end[j] {
+				owner = j
+			}
+		}
+		t = owner
+		s.errs[i].Token = t
+	}
 }
 
 // Len returns the number of tokens.

@@ -1,0 +1,11 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser valid
+summary: a line longer than any limit stays as is, indented with spaces and with trailing blanks
+-- a.go --
+package m  
+
+func Long(aaaaaaaaaaaaaaaaaaaa, bbbbbbbbbbbbbbbbbbbbbbbb, cccccccccccccccccccccccccc, dddddddddddddddddddddddddd, eeeeeeeeeeeeeeeeeeeeee int) int {  
+  return aaaaaaaaaaaaaaaaaaaa + bbbbbbbbbbbbbbbbbbbbbbbb + cccccccccccccccccccccccccc + dddddddddddddddddddddddddd + eeeeeeeeeeeeeeeeeeeeee  
+}  

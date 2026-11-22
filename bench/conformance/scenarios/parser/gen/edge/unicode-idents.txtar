@@ -1,0 +1,9 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser edge
+summary: unicode identifiers
+-- a.go --
+package m
+
+var café, π = 1, 3.14

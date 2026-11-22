@@ -25,6 +25,9 @@ func TestMain(m *testing.M) {
 	if err != nil {
 		panic(err)
 	}
+	if err := os.Setenv("XDG_CACHE_HOME", filepath.Join(dir, "cache")); err != nil {
+		panic(err)
+	}
 	binary = filepath.Join(dir, "vxlint")
 	build := exec.Command("go", "build", "-o", binary, "../../cmd/vxlint")
 	build.Stderr = os.Stderr

@@ -1,0 +1,13 @@
+tool: kit/load
+peers: go-list
+category: success
+tags: load layout
+summary: a folder without Go files whose child has some
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- x/y/y.go --
+package y

@@ -1,0 +1,23 @@
+tool: kit/load
+peers: go-list
+category: success
+tags: load modules workspace test
+args: ./a/...
+summary: a workspace module with tests
+-- go.work --
+go 1.24
+
+use ./a
+-- a/go.mod --
+module example.com/a
+
+go 1.24
+-- a/a.go --
+package a
+-- a/a_test.go --
+package a_test
+
+import (
+	_ "testing"
+	_ "example.com/a"
+)

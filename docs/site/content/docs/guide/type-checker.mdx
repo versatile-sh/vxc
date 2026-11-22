@@ -1,16 +1,16 @@
 ---
 title: "Type checker"
-description: "Tier T: typed rules on packages kept in memory. Planned; measured by probes, not built."
-status: planned
+description: "Tier T uses go/types, one package at a time, against the export data of its dependencies, with a content-addressed cache."
+status: available
 ---
 
 vxc has no type checker of its own and does not plan to replace `go/types`. Tier T is about when and how types are loaded.
 
-## The plan
+## What runs
 
-Type-check packages without compiling every dependency: types for the root packages from export data, or signature-only checking from source. Keep them resident, recheck only the edited package, and run typed rules on the result.
+Each package is checked alone with `go/types`, against the export data (`gcexportdata`) of its direct dependencies. A dependency is checked by signature only (`IgnoreFuncBodies`) unless an enabled analyzer needs its facts. Packages are scheduled along the import graph, the longest remaining path first. Export data, facts and findings go to a content-addressed cache, and a dependency's API and facts hash decides whether its dependents are checked again.
 
-## Measured so far
+## Measured before it was built
 
 | Probe, prometheus | Result |
 |---|---|
@@ -19,4 +19,4 @@ Type-check packages without compiling every dependency: types for the root packa
 | Types for the roots from export data, cold build cache | 130 s |
 | Recheck of one package with the rest resident | 1.9 ms p50, 25 ms p90, 100 ms max |
 
-These come from `vxbench probe phases` and `vxbench probe daemon`. They show the cost a typed tier has to avoid and the latency it could reach; they are not a shipped feature. See [Type-aware linting](/docs/guide/linter/type-aware).
+These come from `vxbench probe phases` and `vxbench probe daemon`. The engine's own numbers are on [Performance](/docs/learn/performance); its use is in [Type-aware linting](/docs/guide/linter/type-aware).

@@ -96,7 +96,7 @@ func parse(args []string, stderr io.Writer) (options, error) {
 	fs.BoolVar(&o.dry, "dry-run", false, "print the selection and do not run go test")
 	fs.StringVar(&o.format, "format", "text", "dry-run output: text or json")
 	fs.BoolVar(&o.explain, "explain", false, "print why each package was selected")
-	fs.StringVar(&o.outside, "outside", "all", "a changed file outside every package selects: all or none")
+	fs.StringVar(&o.outside, "outside", "none", "a changed file outside every package and read by no test selects: none, or all to be conservative")
 	fs.Var(&o.ignore, "ignore", "glob of changed files that select nothing, relative to the repository root; repeatable, dir/** for a tree")
 	fs.Usage = func() {
 		fmt.Fprintln(stderr, "usage: vxtest [flags] [packages] [-- go test flags]")
@@ -144,12 +144,18 @@ func choose(ctx context.Context, dir string, o options) (Plan, error) {
 	if err != nil {
 		return fallback(plan, fmt.Errorf("load: %w", err))
 	}
-	in := selection.Input{Root: real(diff.Root), Packages: res.Packages, Changes: diff.Changes, Ignore: o.ignore, OutsideNone: o.outside == "none"}
+	in := selection.Input{Root: real(diff.Root), Packages: res.Packages, Changes: diff.Changes, Ignore: o.ignore, OutsideAll: o.outside == "all", Bumps: bumps(ctx, diff)}
 	for _, p := range res.Roots {
 		if p.ForTest == "" && !strings.HasSuffix(p.ImportPath, ".test") {
 			in.Universe = append(in.Universe, p)
 		}
 	}
+	in.TestInputs = testInputs(in.Universe)
+	moved := map[string][]string{}
+	for k, v := range in.Bumps {
+		moved[filepath.Join(in.Root, strings.TrimPrefix(k, diff.Root))] = v
+	}
+	in.Bumps = moved
 	for i, c := range in.Changes {
 		in.Changes[i].Path = filepath.Join(in.Root, strings.TrimPrefix(c.Path, diff.Root))
 	}

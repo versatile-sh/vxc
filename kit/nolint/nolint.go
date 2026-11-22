@@ -2,10 +2,12 @@
 package nolint
 
 import (
+	"bytes"
 	"go/ast"
 	"go/token"
 	"math"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/versatile-sh/vxc/kit/port"
@@ -15,6 +17,8 @@ import (
 const Unused = "nolint-unused"
 
 var aliases = map[string]string{"gochecknoinits": "no-init", "forbidigo": "forbid-call", "depguard": "deny-import"}
+
+var groups = map[string][]string{"govet": {"copylocks", "errorsas", "lostcancel", "nilness", "printf", "unusedresult"}}
 
 var directive = regexp.MustCompile(`^//\s*nolint(?::\s*([\w-]+(?:\s*,\s*[\w-]+)*))?\b`)
 
@@ -155,7 +159,7 @@ func (x *Index) covers(f port.Finding) bool {
 			hit = true
 		}
 		for _, n := range s.entry.names {
-			if n == f.Rule {
+			if n == f.Rule || slices.Contains(groups[n], f.Rule) || n == "staticcheck" && strings.HasPrefix(f.Rule, "SA") {
 				s.entry.used[n] = true
 				hit = true
 			}
@@ -178,4 +182,40 @@ func (x *Index) Unused(active func(rule string) bool) []port.Finding {
 		}
 	}
 	return out
+}
+
+var mark, slashes = []byte("nolint"), []byte("//")
+
+// Relevant reports whether src may hold a directive that Parse reads and that names a rule running(name) accepts, or
+// all rules; when it reports false, Suppress and Unused change nothing. A file with a carriage return is always relevant.
+func Relevant(src []byte, running func(rule string) bool) bool {
+	if bytes.IndexByte(src, '\r') >= 0 {
+		return bytes.Contains(src, mark)
+	}
+	for at := 0; ; at++ {
+		i := bytes.Index(src[at:], slashes)
+		if i < 0 {
+			return false
+		}
+		at += i
+		start := at + len(slashes)
+		for start < len(src) && (src[start] == ' ' || src[start] == '\t' || src[start] == '\f') {
+			start++
+		}
+		if !bytes.HasPrefix(src[start:], mark) {
+			continue
+		}
+		end := bytes.IndexByte(src[start:], '\n')
+		if end < 0 {
+			end = len(src) - start
+		}
+		m := directive.FindSubmatch(src[at : start+end])
+		if m == nil {
+			continue
+		}
+		e := newEntry(token.Position{}, string(m[1]))
+		if e.all || slices.ContainsFunc(e.names, running) {
+			return true
+		}
+	}
 }

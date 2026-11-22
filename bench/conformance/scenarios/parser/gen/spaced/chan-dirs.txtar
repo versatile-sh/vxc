@@ -1,0 +1,9 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser valid
+summary: channel direction types, indented with spaces and with trailing blanks
+-- a.go --
+package m  
+
+func Pipe(in <-chan int, out chan<- int, both chan (<-chan int)) {}  

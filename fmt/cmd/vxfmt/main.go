@@ -8,6 +8,7 @@ import (
 	"runtime/debug"
 
 	"github.com/versatile-sh/vxc/fmt/app"
+	"github.com/versatile-sh/vxc/fmt/lsp"
 	"github.com/versatile-sh/vxc/fmt/migrate"
 )
 
@@ -20,7 +21,7 @@ func main() {
 	err := app.Main(os.Args[1:], os.Stdin, os.Stdout, os.Stderr, os.Getenv)
 	switch {
 	case err == nil:
-	case errors.Is(err, app.ErrChanged), errors.Is(err, migrate.ErrNothing):
+	case errors.Is(err, app.ErrChanged), errors.Is(err, migrate.ErrNothing), errors.Is(err, lsp.ErrExitWithoutShutdown):
 		os.Exit(1)
 	case errors.Is(err, app.ErrFailed):
 		os.Exit(2)

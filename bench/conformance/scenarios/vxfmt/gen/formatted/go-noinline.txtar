@@ -1,0 +1,16 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: success
+tags: vxfmt formatted
+summary: a go:noinline directive after a doc comment, already formatted
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+// F is not inlined.
+//
+//go:noinline
+func F() int { return 1 }

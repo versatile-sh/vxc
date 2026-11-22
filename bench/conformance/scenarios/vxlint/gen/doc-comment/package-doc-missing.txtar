@@ -1,0 +1,15 @@
+tool: vxlint
+peers: vlint
+category: success
+tags: vlint doc-comment
+rules: doc-comment
+summary: a package without a package doc
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+// F does.
+func F() {}

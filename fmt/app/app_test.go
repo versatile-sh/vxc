@@ -171,3 +171,18 @@ func TestConfigErrors(t *testing.T) {
 		t.Fatal("a missing path was accepted")
 	}
 }
+
+func TestLinesKeepsOnlyChangesInTheRange(t *testing.T) {
+	two := "package p\n\nfunc A() {\nx:=1\n_ = x\n}\n\nfunc B() {\ny:=2\n_ = y\n}\n"
+	tr := newTree(t, map[string]string{"a.go": two})
+	out, _, err := tr.run("", "-no-config", "-lines", "3:6", "a.go")
+	if err != nil || out != "package p\n\nfunc A() {\n\tx := 1\n\t_ = x\n}\n\nfunc B() {\ny:=2\n_ = y\n}\n" {
+		t.Fatalf("got %q %v", out, err)
+	}
+	if _, _, err := tr.run("", "-no-config", "-lines", "3:6", "a.go", "a.go"); err == nil {
+		t.Fatal("-lines with two files accepted")
+	}
+	if _, _, err := tr.run("", "-no-config", "-lines", "5:2", "a.go"); err == nil {
+		t.Fatal("an empty range accepted")
+	}
+}

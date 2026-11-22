@@ -1,0 +1,19 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: finding
+tags: vxfmt messy
+summary: an anonymous struct value, indented with spaces and with trailing blanks
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m  
+
+var Config = struct {  
+  Host string  
+  Port int  
+}{  
+  Host: "localhost",  
+  Port: 8080,  
+}  

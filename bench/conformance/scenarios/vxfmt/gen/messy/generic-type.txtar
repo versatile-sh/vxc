@@ -1,0 +1,19 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: finding
+tags: vxfmt messy
+summary: a generic type with a method, indented with spaces and with trailing blanks
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m  
+
+type Stack[T any] struct {  
+  items []T  
+}  
+
+func (s *Stack[T]) Push(v T) {  
+  s.items = append(s.items, v)  
+}  

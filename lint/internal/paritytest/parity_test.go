@@ -115,7 +115,7 @@ func normalize(t *testing.T, dir string, raw []byte) []string {
 		if !strings.Contains(line, ".go:") {
 			continue
 		}
-		out = append(out, relLine(t, dir, line))
+		out = append(out, relLine(t, dir, strings.TrimRight(line, " \t")))
 	}
 	slices.Sort(out)
 	return out

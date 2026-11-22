@@ -1,0 +1,22 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: success
+tags: vxfmt formatted
+summary: a type switch, already formatted
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func Name(v any) string {
+	switch x := v.(type) {
+	case int:
+		_ = x
+		return "int"
+	case string, []byte:
+		return "text"
+	}
+	return ""
+}

@@ -1,0 +1,12 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser valid
+summary: a go:embed directive
+-- a.go --
+package m
+
+import _ "embed"
+
+//go:embed a.go
+var src string

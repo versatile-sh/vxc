@@ -1,0 +1,11 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser valid
+summary: type aliases, generic too, indented with spaces and with trailing blanks
+-- a.go --
+package m  
+
+type ID = int64  
+
+type List[T any] = []T  
