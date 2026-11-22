@@ -8,11 +8,13 @@ import (
 
 // Finding is one problem a rule reports, with a resolved position so it outlives the file set that produced it.
 // A non-empty Package makes it package-scoped: the engine keeps one per directory, package name, rule and message.
+// Severity is Error unless a policy lowers it.
 type Finding struct {
-	Pos     token.Position
-	Rule    string
-	Message string
-	Package string
+	Pos      token.Position
+	Rule     string
+	Message  string
+	Package  string
+	Severity Severity
 }
 
 // File is one parsed source file handed to a syntax rule; Path is as read, Src its bytes (nil when unknown), and Rel
