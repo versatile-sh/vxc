@@ -1,0 +1,4 @@
+github.com/versatile-sh/vxc/kit v0.2.0 h1:jCSMJgLw2uyXnTtz4rDHWzjuFPgqoGslgfzb5/BT5uA=
+github.com/versatile-sh/vxc/kit v0.2.0/go.mod h1:4pAzD5BGMRBEgoJzslB0r/9zSOMLmmggvjzwkli/TXg=
+golang.org/x/mod v0.43.0 h1:MFuq5J6s35W9D3IjkwyWc9vHh0nENOrt5K8Iof4ofmg=
+golang.org/x/mod v0.43.0/go.mod h1:4ec1JnuyBz5+FIVhg86UsA39YG8BpnrZdJYSNHmGzHY=

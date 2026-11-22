@@ -6,6 +6,7 @@ use (
 	./kit
 	./lint
 	./parser
+	./test
 )
 
 replace (
