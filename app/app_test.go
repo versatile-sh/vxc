@@ -89,12 +89,14 @@ func TestDaemonProbeFindsTheDiscardedError(t *testing.T) {
 func TestBenchMeasuresEveryRunAndKeepsTheLastOutput(t *testing.T) {
 	dir := t.TempDir()
 	suite := filepath.Join(dir, "s.json")
-	body := `{"name":"s","dir":".","warmup":1,"runs":2,"commands":[{"name":"echo","tier":"t","argv":["sh","-c","echo hi"],"reset":["cache"]}]}`
+	body := `{"name":"s","dir":".","warmup":1,"runs":2,"commands":[{"name":"echo","tier":"t","argv":["sh","-c","echo hi"],"reset":["cache","` + filepath.Join(dir, "abs") + `"]}]}`
 	if err := os.WriteFile(suite, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Mkdir(filepath.Join(dir, "cache"), 0o755); err != nil {
-		t.Fatal(err)
+	for _, d := range []string{"cache", "abs"} {
+		if err := os.Mkdir(filepath.Join(dir, d), 0o755); err != nil {
+			t.Fatal(err)
+		}
 	}
 	var out, errOut bytes.Buffer
 	if err := app.Run([]string{"bench", "-out", dir, suite}, &out, &errOut); err != nil {
@@ -103,8 +105,10 @@ func TestBenchMeasuresEveryRunAndKeepsTheLastOutput(t *testing.T) {
 	if got := strings.Count(out.String(), "\ns\techo\tt\t"); got != 3 {
 		t.Fatalf("%d measured lines, want 3 (one warm-up, two runs):\n%s", got, out.String())
 	}
-	if _, err := os.Stat(filepath.Join(dir, "cache")); !os.IsNotExist(err) {
-		t.Fatal("reset path survived")
+	for _, d := range []string{"cache", "abs"} {
+		if _, err := os.Stat(filepath.Join(dir, d)); !os.IsNotExist(err) {
+			t.Fatalf("reset path %s survived", d)
+		}
 	}
 	last, err := os.ReadFile(filepath.Join(dir, "echo.txt"))
 	if err != nil || string(last) != "hi\n" {

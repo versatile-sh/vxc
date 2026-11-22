@@ -38,7 +38,10 @@ func bench(args []string, out, errOut io.Writer) error {
 
 func benchOne(s measure.Suite, c measure.Command, outDir string, out, errOut io.Writer) error {
 	for _, p := range c.Reset {
-		if err := os.RemoveAll(filepath.Join(s.Dir, p)); err != nil {
+		if !filepath.IsAbs(p) {
+			p = filepath.Join(s.Dir, p)
+		}
+		if err := os.RemoveAll(p); err != nil {
 			return err
 		}
 	}

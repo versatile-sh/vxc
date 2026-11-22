@@ -18,7 +18,7 @@ import (
 type Schedule int
 
 const (
-	// Pool feeds files to a fixed set of workers through one channel; the default and the measured best.
+	// Pool feeds files to a fixed set of workers through one channel; the default.
 	Pool Schedule = iota
 	// PackageBatch sends one directory at a time to the pool.
 	PackageBatch

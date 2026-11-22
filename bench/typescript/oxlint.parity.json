@@ -1,0 +1,2 @@
+{ "plugins": ["typescript","react"], "categories": {"correctness":"off","suspicious":"off","pedantic":"off","perf":"off","style":"off","restriction":"off","nursery":"off"}, "rules": { "typescript/no-explicit-any": "error", "react/rules-of-hooks": "error",
+ "eqeqeq":"error","prefer-const":"error","no-console":"error","typescript/no-non-null-assertion":"error","no-empty":"error","no-debugger":"error","no-var":"error","no-nested-ternary":"error","no-param-reassign":"error" } }

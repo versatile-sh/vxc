@@ -1,0 +1,35 @@
+# Writing a rule
+
+A rule is a type that implements `port.SyntaxRule`:
+
+```go
+type SyntaxRule interface {
+	Name() string
+	Check(f File, report Report)
+}
+```
+
+## Contract
+
+- **Pure.** `Check` reads only `f.AST` and `f.Test`. No I/O, no globals that change, no clock. The engine calls it from many goroutines at once, on files in any order.
+- **One file at a time.** A rule that needs another file, a type or a scope that crosses files is not Tier S; it waits for Tier T (see [ARCHITECTURE.md](../../ARCHITECTURE.md)).
+- **Report positions inside the file.** `report(pos, format, args...)` takes a `token.Pos` from the tree it was given. The engine resolves it before the file set is reused.
+- **Deterministic.** The engine sorts findings, but a rule must still report the same set for the same input every time.
+- **Skip generated files** with `ast.IsGenerated` when the rule is about style, as `doccomment` does.
+
+## Layout
+
+```
+core/<rule>/<rule>.go         the rule, package name = folder name
+core/<rule>/<rule>_test.go    the want-annotated golden test and a fuzz target
+core/<rule>/testdata/<case>/  fixture files with // want annotations
+```
+
+Register the rule in `app.rules()`.
+
+## Tests
+
+1. **Golden fixtures.** Write the cases as Go files under `testdata/`. On the line where a finding is expected, add `// want` and one backquoted regular expression per finding. The test fails on a finding without a matching annotation and on an annotation with no finding. Copy the test of `core/doccomment` as the starting point.
+2. **Bite check.** Break the rule on purpose (change a limit, drop a case) and confirm the golden test fails before you open the pull request.
+3. **Fuzz.** Seed `FuzzRule` with the fixtures. The rule must not panic on any file `go/parser` accepts.
+4. **Parity.** A rule ported from another linter has a differential run on a real module: the same findings, or a written list of the differences and why.

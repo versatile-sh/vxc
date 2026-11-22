@@ -1,0 +1,36 @@
+{
+  "name": "go-versatile-lint",
+  "pitch": ["A Go linter that answers ", "in milliseconds", "."],
+  "sub": "Syntax rules per file, typed rules only when a rule needs types.",
+  "badge": "MIT",
+  "tags": ["17x warm, 1,150x cold", "Same findings as vlint", "4 cores", "Go"],
+  "heroLabel": "go-versatile-lint: a Go linter that answers in milliseconds. Syntax rules per file, typed rules only when a rule needs types.",
+  "sections": [
+    ["what-it-is", "overview", "What it ", "is"],
+    ["how-it-works", "overview", "How it ", "works"],
+    ["results", "measured", "", "Results"],
+    ["quick-start", "start here", "Quick ", "start"],
+    ["usage", "start here", "", "Usage"],
+    ["configuration", "reference", "", "Configuration"],
+    ["development-and-tests", "develop", "Development and ", "tests"],
+    ["security", "project", "", "Security"],
+    ["contributing", "project", "", "Contributing"],
+    ["license", "project", "", "License"]
+  ],
+  "diagrams": [
+    {
+      "slug": "flow",
+      "kind": "pipeline",
+      "why": "A lint run is a pipeline: files are found, parsed once in parallel, checked by every rule and reported in a fixed order; typed work happens only on demand.",
+      "label": "How a lint run flows. The walker lists the Go files the go tool would build, skipping nested modules and honouring build constraints. A pool of workers parses each file once and runs every syntax rule on it. Typed rules, when enabled, check packages against dependencies kept in memory. The reporter sorts every finding by file, line and column.",
+      "gap": 64,
+      "cards": [
+        {"title": "walk", "sub": "source", "rows": ["go list files", "no nested mods", ["build tags", "muted"]]},
+        {"title": "parse", "sub": "service", "rows": ["parse once", "worker pool", ["4 cores", "accent"]]},
+        {"title": "rules", "sub": "port.SyntaxRule", "rows": ["syntax: per file", "typed: resident", ["types on demand", "accent"]]},
+        {"title": "report", "sub": "sorted", "rows": ["file, line, col", "any schedule"]}
+      ],
+      "arrows": [{"label": ""}, {"label": ""}, {"label": "out", "accent": true}]
+    }
+  ]
+}
