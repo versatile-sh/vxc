@@ -1129,43 +1129,43 @@
  "decisions": [
   {
    "title": "Module-relative path computed once",
-   "text": "Pattern: resolve a fact at the boundary and pass it down. The engine computes `port.File.Rel` once per file and rules read it through `lint/rules/internal/module`, so no rule re-derives it. Where: `lint/service/lint.go`, `kit/port/rule.go`."
+   "text": "Pattern: resolve a fact at the boundary and pass it down. The engine computes `port.File.Rel` once per file and rules read it through `core/internal/module`, so no rule re-derives it. Where: `service/lint.go`, `port/rule.go`."
   },
   {
    "title": "One scope model for clock-seam and env-root",
-   "text": "Pattern: one traversal, many rules. `lint/rules/internal/scope.Uses` resolves import names, dot imports and shadowing, and each rule only supplies the import path and the function names. Where: `lint/rules/internal/scope`."
+   "text": "Pattern: one traversal, many rules. `core/internal/scope.Uses` resolves import names, dot imports and shadowing, and each rule only supplies the import path and the function names. Where: `core/internal/scope`."
   },
   {
    "title": "Import and source gates",
-   "text": "Pattern: cheap guard before the expensive walk. clock-seam and env-root return before any AST walk when the file does not import the package, and adr-ref skips a file whose raw source holds no `adr`. Findings stay identical. Where: `lint/rules/internal/scope`, `lint/rules/adrref`, `port.File.Src`."
+   "text": "Pattern: cheap guard before the expensive walk. clock-seam and env-root return before any AST walk when the file does not import the package, and adr-ref skips a file whose raw source holds no `adr`. Findings stay identical. Where: `core/internal/scope`, `core/adrref`, `port.File.Src`."
   },
   {
    "title": "Build context as a value",
-   "text": "Pattern: strategy through a small function type. `golang.Build` holds GOOS, GOARCH, cgo and tags read once from `go env`, and its `Load` is the `service.Loader` the engine runs. Where: `lint/golang/build.go`."
+   "text": "Pattern: strategy through a small function type. `source.Build` holds GOOS, GOARCH, cgo and tags read once from `go env`, and its `Load` is the `service.Loader` the engine runs. Where: `source/build.go`."
   },
   {
    "title": "Rules as a validated registry",
-   "text": "Pattern: registry plus selection. `rules.Build` is the single list (`rules.BuildFor` configures it from the config file), and `-rules` picks from it by name and rejects unknown ids. Where: `lint/rules/rules.go`, `lint/app/policy.go`."
+   "text": "Pattern: registry plus selection. `config.Build` is the single list (`app.Rules()` returns it with the default options), and `-rules` picks from it by name and rejects unknown ids. Where: `config/build.go`, `app/policy.go`."
   },
   {
    "title": "Rule options through an immutable Configure step",
-   "text": "Pattern: strategy with options. Each configurable rule has a typed `Options` whose zero value is the shared default and a `Configure(Options)` that returns a copy, so a rule stays pure and concurrency-safe and the defaults are data, not globals. Where: `lint/rules/forbidcall`, `lint/rules/denyimport`, `lint/rules/clockseam`, `lint/rules/envroot`, `lint/rules/layout`."
+   "text": "Pattern: strategy with options. Each configurable rule has a typed `Options` whose zero value is the shared default and a `Configure(Options)` that returns a copy, so a rule stays pure and concurrency-safe and the defaults are data, not globals. Where: `core/forbidcall`, `core/denyimport`, `core/clockseam`, `core/envroot`, `core/layout`."
   },
   {
    "title": "Policy as a filter after the rules",
-   "text": "Pattern: decorate the result, not the rule. `service.Filter` receives each file's findings once, and `app` applies levels, overrides and `//nolint` there, so no rule knows about severity or directives and a run with no config and no `nolint` text pays nothing. Where: `lint/service/lint.go`, `lint/app/policy.go`."
+   "text": "Pattern: decorate the result, not the rule. `service.Filter` receives each file's findings once, and `app` applies levels, overrides and `//nolint` there, so no rule knows about severity or directives and a run with no config and no `nolint` text pays nothing. Where: `service/lint.go`, `app/policy.go`."
   },
   {
    "title": "Directives as line ranges",
-   "text": "Pattern: resolve a directive to line spans once per file. `nolint.Parse` turns each comment into the range it covers (its line, the node below, a declaration's first line or the file), so suppression is a range test and unused directives fall out of the same bookkeeping. Where: `kit/nolint/nolint.go`."
+   "text": "Pattern: resolve a directive to line spans once per file. `nolint.Parse` turns each comment into the range it covers (its line, the node below, a declaration's first line or the file), so suppression is a range test and unused directives fall out of the same bookkeeping. Where: `nolint/nolint.go`."
   },
   {
    "title": "Strict config with line numbers",
-   "text": "Pattern: validate at the boundary and report where. The file is decoded with unknown fields rejected, levels and globs validate themselves from their YAML node, and every problem becomes `path:line: message`, sorted. Where: `kit/config/`."
+   "text": "Pattern: validate at the boundary and report where. The file is decoded with unknown fields rejected, levels and globs validate themselves from their YAML node, and every problem becomes `path:line: message`, sorted. Where: `config/`."
   },
   {
    "title": "Rules declare what they read in bodies",
-   "text": "Pattern: the consumer states its need, the engine routes on it. A rule that implements `port.BodyRule` returns the qualified names or string literals it reads in function bodies; the engine merges them, reads the token pairs once and parses a body only where one matches, and a rule that says nothing gets the full tree. Where: `kit/port/rule.go`, `lint/rules/*`, `lint/golang/shallow/`, `lint/service/lint.go`."
+   "text": "Pattern: the consumer states its need, the engine routes on it. A rule that implements `port.BodyRule` returns the qualified names or string literals it reads in function bodies; the engine merges them, reads the token pairs once and parses a body only where one matches, and a rule that says nothing gets the full tree. Where: `port/rule.go`, `core/*`, `internal/shallow/`, `service/lint.go`."
   },
   {
    "title": "Port the go command's rules, verify against go list",
