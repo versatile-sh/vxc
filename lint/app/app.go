@@ -161,7 +161,7 @@ func Lint(args []string, out, errOut io.Writer) error {
 		fmt.Fprintf(errOut, "typed: packages=%d roots=%d checked=%d cached=%d prefiltered=%d\n", s.Packages, s.Roots, s.Checked, s.Hits, s.Prefilter)
 	}
 	if !*count {
-		if err := output.Write(out, *format, res.Findings); err != nil {
+		if err := output.WriteWith(out, *format, res.Findings, outputMeta()); err != nil {
 			return err
 		}
 	}
