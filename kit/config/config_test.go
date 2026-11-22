@@ -173,7 +173,7 @@ func TestOverridesOptionsApplyKeyByKeyOnTopOfTheFileOptions(t *testing.T) {
 		{"x/a.go", listOptions{[]string{"c"}, 3}, "0,"},
 		{"x/deep/a.go", listOptions{[]string{"c"}, 9}, "0,1,"},
 	} {
-		got, key := c.OptionsFor(tc.file)
+		got, key := c.OptionsFor(tc.file), c.OptionsKey(tc.file)
 		if !reflect.DeepEqual(got, tc.want) || key != tc.key {
 			t.Errorf("%s = %v %q, want %v %q", tc.file, got, key, tc.want, tc.key)
 		}

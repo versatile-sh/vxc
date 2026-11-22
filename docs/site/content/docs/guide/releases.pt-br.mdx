@@ -14,10 +14,11 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 
 ## Não lançado
 
-{/* i18n-section:a0a1db7156cf */}
+{/* i18n-section:8a20039e67bd */}
 
 ### Adicionado
 
+- O `.vxlint.yml` ganha quatro recursos. `categories` define o nível de cada regra de uma categoria (`correctness`, `suspicious`, `style`, `perf`, `restriction`, `pedantic`), e o nível próprio de uma regra vence a categoria; toda regra agora tem uma categoria, listada com o motivo em `docs/configuration.md`. `extends` mescla uma lista de arquivos de configuração, relativos ao arquivo que os cita, e o preset embutido `vxc:recommended`, em ordem e com o filho vencendo, e reporta na linha do `extends` um arquivo ausente, um caminho absoluto, um preset desconhecido e um ciclo. Um override agora pode definir `options` de regra além de níveis, mescladas chave a chave sobre as opções do arquivo e aplicadas por arquivo. `settings` é um mapa validado por schema para valores que as regras leem, começando por `module-prefixes`. O nível de uma regra é o padrão, depois sua categoria, depois sua entrada própria, depois os overrides em ordem. Os arquivos `.vxlint.yml` e `.gvlint.yml` existentes não mudam, `docs/vxlint.schema.json` completa as novas chaves, e o `vxlint migrate` não mudou porque os presets do golangci-lint não equivalem a essas categorias.
 - O site de documentação, https://vxc.versatile.sh, em `docs/site`: uma página inicial e os docs em inglês com tradução para pt-BR, estruturados como um guia com uma seção por ferramenta e seu status, learn e contribute. As páginas de regras, as referências de CLI e de config, o roadmap e as páginas que espelham o Markdown do repositório são geradas a partir das suas fontes, e `mise run check` falha enquanto alguma delas estiver desatualizada ou uma tradução estiver atrasada. Cada página também é servida em Markdown, com `llms.txt`, `llms-full.txt`, um sitemap e dados estruturados. `mise run site:dev`, `site:build` e `site:check`.
 - `vxlint migrate [-write] [-force] [-format json] [dir]` lê as configs do golangci-lint (v1 e v2, em YAML, TOML e JSON, também em `.config/lint/`), do revive, do staticcheck e do go-lint, e imprime o `.vxlint.yml` que reproduz as regras suportadas, com um relatório das configurações migradas, parciais e não suportadas. Por padrão é uma simulação (dry run), recusa sobrescrever sem `-force`, nunca edita os originais e sai com código 1 quando não há nada para migrar. Um teste de paridade de ida e volta compara os achados da config migrada com os do golangci-lint.
 

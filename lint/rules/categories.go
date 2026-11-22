@@ -2,9 +2,8 @@ package rules
 
 import "github.com/versatile-sh/vxc/kit/config"
 
-// Categories gives every rule its category: correctness (code that is wrong), suspicious (code that is probably wrong or hides
-// an input), style (how code is written), perf (code that is slower than it needs to be), restriction (a construct the project
-// bans) and pedantic (strict checks that can flag valid code). No rule is in correctness or perf yet.
+// Categories gives every rule one category: correctness, suspicious, style, perf, restriction or pedantic, as defined in
+// docs/configuration.md. No rule is in correctness or perf yet.
 var Categories = map[string]string{
 	"doc-comment":   "style",
 	"adr-ref":       "pedantic",

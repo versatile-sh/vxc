@@ -44,9 +44,8 @@ type Override struct {
 	options *yaml.Node
 }
 
-// Schema is a tool's rule ids and the check of its options block, which joins the *OptionError of each rejected rule.
-// Categories maps a rule id to its category, Presets maps a built-in name such as vxc:recommended to the YAML text of a
-// config, and Settings names the keys of the settings map with their kind.
+// Schema is a tool's rule ids, their categories, its built-in presets, its settings with their kind, and the check of an
+// options block, which joins the *OptionError of each rejected rule.
 type Schema[O any] struct {
 	Rules      []string
 	Categories map[string]string
@@ -519,22 +518,34 @@ func (c *Config[O]) Force(rules []string) *Config[O] {
 	return &out
 }
 
-// OptionsFor returns the options for the file rel: the file's options with the options of each matching override applied in
-// order, key by key. The second result names the set of overrides that applied, "" when none did.
-func (c *Config[O]) OptionsFor(rel string) (O, string) {
-	var zero O
-	if c == nil {
-		return zero, ""
-	}
-	o, key := c.Options, ""
-	for i, ov := range c.Overrides {
-		if ov.options != nil && anyMatch(ov.Files, rel) {
-			if err := ov.options.Decode(&o); err == nil {
-				key += strconv.Itoa(i) + ","
+// OptionsKey names the set of overrides with options that match the file rel, "" when none does. Files with the same key get the
+// same options, and it costs no decoding.
+func (c *Config[O]) OptionsKey(rel string) string {
+	var key strings.Builder
+	if c != nil {
+		for i, ov := range c.Overrides {
+			if ov.options != nil && anyMatch(ov.Files, rel) {
+				key.WriteString(strconv.Itoa(i) + ",")
 			}
 		}
 	}
-	return o, key
+	return key.String()
+}
+
+// OptionsFor returns the options for the file rel: the file's options with the options of each matching override applied in
+// order, key by key.
+func (c *Config[O]) OptionsFor(rel string) O {
+	var zero O
+	if c == nil {
+		return zero
+	}
+	o := c.Options
+	for _, ov := range c.Overrides {
+		if ov.options != nil && anyMatch(ov.Files, rel) {
+			_ = ov.options.Decode(&o)
+		}
+	}
+	return o
 }
 
 // OptionRules returns the ids of the rules that some override gives options.

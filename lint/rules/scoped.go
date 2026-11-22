@@ -34,14 +34,15 @@ type scoped struct {
 }
 
 func (s *scoped) pick(f port.File) port.SyntaxRule {
-	o, key := s.cfg.OptionsFor(s.cfg.Rel(f.Path))
+	rel := s.cfg.Rel(f.Path)
+	key := s.cfg.OptionsKey(rel)
 	if key == "" {
 		return s.base
 	}
 	if r, ok := s.cache.Load(key); ok {
 		return r.(port.SyntaxRule)
 	}
-	rules, err := Build(o)
+	rules, err := Build(s.cfg.OptionsFor(rel))
 	if err != nil {
 		return s.base
 	}
