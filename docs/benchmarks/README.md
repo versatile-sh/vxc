@@ -9,37 +9,13 @@
 | `src/report.html` | Template: styles, the page markup and the script. It holds no data and no copy |
 | `src/data.json` | Every number, and the English text of the data (notes, labels, log, roadmap) |
 | `src/i18n.json` | The locales and the dictionary of every other string, in `pt-BR` and `en` |
-| `history.jsonl` | The append-only record of every published number, inlined for the Speed, Hardware and Evolution sections; see below |
-| `src/build-report.mjs` | Inlines the fonts, `data.json`, `history.jsonl`, `i18n.json` and the test counts into the template and writes `index.html` |
+| `history.jsonl` | The append-only record of every published number, inlined for the Evolution tab; see below |
+| `src/build-report.mjs` | Inlines the fonts, `data.json`, `history.jsonl` and `i18n.json` into the template and writes `index.html` |
 | `index.html` | The result: one self-contained file, opened from disk, no network |
-
-## Page structure
-
-One tab per tool, then the cross-cutting tabs:
-
-| Tab | Holds |
-|---|---|
-| Overview | The pitch, a card per tool (status, completeness, then speed and memory against each peer from the latest session of `history.jsonl`), a card per engine component (`components`), the equal-work headline table and what ships |
-| `vxlint`, `vxfmt`, `vxtest`, `vxbench` | The same six sections for each tool, in this order: Overview, Completeness vs peers, Speed vs peers, Hardware, Evolution, Market. A section without data shows what is missing and where it would come from |
-| Under the hood | Tiers, pipeline, schedules, phases, recheck, design decisions, optimization tactics |
-| Development log, Roadmap, Method | As before |
-
-What each tool section reads:
-
-| Section | Source |
-|---|---|
-| Overview | `suite.role` and `suite.state` of `i18n.json`; the `ships` whose name starts with `vxbench` go to vxbench, the others to vxlint; the `roadmap` entry whose title is the tool id |
-| Completeness | `market.<tool>.completeness`; vxlint adds `matrix` and the `parity` table |
-| Speed | Every `history.jsonl` row of the tool with a `baseline_tool` that is another tool and a `ratio`, paired with the baseline's row of the same session, corpus, mode and rules. A p-value is shown when the row has `p_value`; no row has it yet. vxlint also gets the Results grid of `corpora` |
-| Hardware | The same pairs: CPU time, peak memory, cores busy (`cpu_s / median_s`) and the peer-over-tool ratios of `cpu_s` and `rss_mb`. Nothing is derived from the corpus size |
-| Evolution | The Evolution chart of `history.jsonl` (ratio, median time, CPU time or peak memory) for vxlint, the `log` entries whose `session` names a session of the tool, the `tactics` with status `Kept`, and the test counts |
-| Market | `market.<tool>`; vxlint also keeps `tsReference`, `landscape` and `patterns` |
-
-The test counts are computed by `build-report.mjs` from `git ls-files`: `func Test`, `func Fuzz` and `func Benchmark` in the `_test.go` files of each module (`lint` for vxlint, `bench` for vxbench, `kit` shared), the files under `testdata`, the tests behind `//go:build parity`, the bite checks (rules in `lint/rules` times the mutation operators of `lint/internal/bite`) and the tests in `lint/internal/breaking`. Adding or removing a test changes `index.html`, so run `mise run report` with it.
 
 ## The tactics table
 
-`data.json` holds `tactics`, a list shown in the Under the hood tab under Optimization tactics, and, for the entries with status `Kept`, in the Evolution section of vxlint. Every optimization tried, kept, reverted or still a candidate, gets one entry:
+`data.json` holds `tactics`, a list shown in the Under the hood tab under Optimization tactics. Every optimization tried, kept, reverted or still a candidate, gets one entry:
 
 | Field | Content |
 |---|---|
@@ -47,27 +23,8 @@ The test counts are computed by `build-report.mjs` from `git ls-files`: `func Te
 | `before`, `after` | The numbers, with the unit and the spread |
 | `method` | How they were measured |
 | `status`, `why` | `Kept`, `Reverted`, `Measured` or `Candidate`, and the reason |
-| `session` | Optional: the `history.jsonl` session that measured the result |
 
 `i18n.json` carries the pt-BR text of each entry at the same index under `messages.pt-BR.data.tactics`, and the column headings under `hood.tcol`. Add a `log` entry of the day for the same work.
-
-## The market object
-
-`data.json` holds `market`, one block per tool (`vxlint`, `vxfmt`, `vxtest`), drawn from the study notes named in its `notes` field. Each field is optional: a tool without a block, or a block without a field, shows an empty state in its section. Each block has:
-
-| Field | Content |
-|---|---|
-| `title`, `notes`, `accessed` | Heading, the study notes it comes from, the access date of the sources |
-| `landscape` | One row per peer: `tool`, `approach`, `numbers` (with their method), `license`, `activity`, `source` URL |
-| `bigCompanies` | `who`, what they `uses`, `source` |
-| `borrow` | `what` we can take, `from` where, under which `license` |
-| `peers` | `direct` peers to run on the same corpus (`tool`, `why`) and `reference` ratios that are only cited |
-| `protocol` | The benchmark protocol, one step per entry |
-| `completeness` | The feature checklist: `feature`, the `peers` that have it, the vxc `status`. Completeness equal to or above the peers comes before any performance claim |
-
-The Completeness section of each tool draws `completeness`; the mark beside a status follows its English text (`Done` filled, `Partial`, `Probe only` and `Measured offline only` half, the rest empty) and the text itself is always shown. The Market section draws `title`, `landscape`, `bigCompanies`, `borrow`, `peers`, `protocol`, then `notes` and `accessed` as the sources. The tool cards of the Overview count the `Done` and partial features.
-
-`i18n.json` carries the pt-BR text at the same keys and indexes under `messages.pt-BR.data.market`; tool names, licences, activity and URLs are not translated.
 
 ## Rebuild
 
@@ -96,17 +53,15 @@ Top level keys:
 | `name`, `short`, `version`, `pitch` | strings | Header |
 | `machine`, `versions` | strings | Method tab |
 | `measured` | `[first, last]`, two ISO dates | Method tab, formatted as a range per locale |
-| `tiers` | object, id to label | Tier chips of the Results grid |
+| `tiers` | object, id to label | Tier chips in the Results tab |
 | `kinds` | object, `syntax` and `typed` to label | Analysis chips and the presets |
-| `corpora` | array, see below | Overview, the Results grid of vxlint, Method |
-| `parity` | array of `{corpus, rule, vxlint, vlint}` | Parity table and the vxlint card |
+| `corpora` | array, see below | Overview, Results, Method |
+| `parity` | array of `{corpus, rule, vxlint, vlint}` | Parity table |
 | `ships`, `notShipped` | list of `{name, text}`, string | Overview |
 | `schedules`, `phases`, `recheck` | `{corpus, items: [{label, note, v, ours}]}`; schedules use `lo` and optional `hi` instead of `v`, plus `speedup` | Charts in the Under the hood tab |
-| `landscape`, `tsReference`, `patterns` | arrays; a `tsReference` entry is `{work, slow: {tool, s}, fast: {tool, s}, x}` with numbers, never formatted strings | Market section of vxlint |
-| `matrix` | `{cols, rows}`; a row is the feature, then one cell per column | Completeness section of vxlint |
-| `log` | array of `{date, title, text, session}`, `date` an ISO day, grouped by date in order; the optional `session` names the `history.jsonl` session the entry reports | Development log tab, Evolution section |
-| `components` | array of `{id, name, status, text}`, `status` one of `inuse`, `probed`, `planned` | Component cards of the Overview tab |
-| `market` | object, see The market object | Completeness and Market sections |
+| `landscape`, `tsReference`, `patterns` | arrays; a `tsReference` entry is `{work, slow: {tool, s}, fast: {tool, s}, x}` with numbers, never formatted strings | Market comparison tab |
+| `matrix` | `{cols, rows}`; a row is the feature, then one cell per column | golangci-lint vs vxlint tab |
+| `log` | array of `{date, title, text}`, `date` an ISO day, grouped by date in order | Development log tab |
 | `decisions` | array of `{title, text}`; the text names the pattern, why and where in the code | Design decisions, in the Under the hood tab |
 | `roadmap` | array of `{title, status, text}` | Roadmap tab |
 | `method.notes` | array of strings | Method tab |
@@ -134,7 +89,7 @@ A corpus is `{id, name, pin, size, rows}`. A row is:
 | Field | Type | Meaning |
 |---|---|---|
 | `date` | ISO day | UTC day of the measurement |
-| `session` | string | One measuring session; the Evolution chart orders its x axis by `date`, then by first appearance in the file. Rows of one session are strictly comparable, rows of different sessions are not (the machine drifts by about 5 percent between sessions) |
+| `session` | string | One measuring session; the report's Evolution tab orders its x axis by `date`, then by first appearance in the file. Rows of one session are strictly comparable, rows of different sessions are not (the machine drifts by about 5 percent between sessions) |
 | `vxlint_commit`, `vxlint_version` | string | The vxc build that was measured; empty when not recorded |
 | `tool`, `tool_version` | string | The measured tool, for example `vxlint` or `vlint`, and its version |
 | `corpus`, `corpus_commit` | string | A corpus id of `data.json` and its pinned commit; empty when not recorded |
@@ -155,9 +110,9 @@ In `vxbench compare`, `-a` is the baseline and `-b` the tool, so the `-b` row ca
 
 Rows with `source` `backfill` were written by hand from the raw files of the research-harness study `go-versatile-lint` (`spikes/raw/repo-v0.1.0`, `perf-round-1`, `perf-round-2`, `verify-2026-11-22`) and from `results.md`; the `note` of each row names its files. In the backfill a `perf-round-N-base` and `perf-round-N-final` session pair are the binaries before and after a round, and `vxlint_commit` is the parent or the merge of the round. `ratio` is computed from the two medians of the row's session. The `stats-demo` row carries only the published ratio and its interval.
 
-### Evolution section
+### Evolution tab
 
-The report inlines the file and draws one line per (tool, baseline, mode, rules) series for the chosen corpus: the ratio over the baseline on a log axis with its interval as a band, or, with the toggle, the absolute median time, the CPU time or the peak memory on a log axis. A series whose baseline is the tool itself is labelled as the previous build. A table with the same values sits under the chart. Points of different sessions are not strictly comparable, and series of different rule sets are different lines on purpose.
+The report inlines the file and draws one line per (tool, baseline, mode, rules) series for the chosen corpus: the ratio over the baseline on a log axis with its interval as a band, or, with the toggle, the absolute median on a log axis. A table with the same values sits under the chart. Points of different sessions are not strictly comparable, and series of different rule sets are different lines on purpose.
 
 ## Languages
 
@@ -195,8 +150,8 @@ Add it to the corpus `rows`. Give it a `tier` and, for the presets, a `kind`. A 
 
 ## Presets
 
-The preset buttons of the Results grid are defined in `PRESETS` in `src/report.html` (their label and note are in the dictionary under `presets.<id>`): each sets tier filters, a kind, a required column and a sort key in one step. When a preset leaves the current corpus empty the page switches to the first corpus that has rows.
+The preset buttons of the Results tab are defined in `PRESETS` in `src/report.html` (their label and note are in the dictionary under `presets.<id>`): each sets tier filters, a kind, a required column and a sort key in one step. When a preset leaves the current corpus empty the page switches to the first corpus that has rows.
 
 ## Navigation
 
-The tabs are hash routed: `index.html#overview`, `#vxlint`, `#vxfmt`, `#vxtest`, `#vxbench`, `#hood`, `#log`, `#roadmap`, `#method`. A section of a tool is `#<tool>-<section>`, for example `#vxlint-hardware`. The old routes still land on their content: `#results` on `#vxlint-speed`, `#evolution` on `#vxlint-evolution`, `#versus` on `#vxlint-completeness`, `#market` on `#vxlint-market`. Arrow keys, Home and End move between tabs. The mascot's hat grows one size per tab, nine tabs for nine hats.
+The tabs are hash routed: `index.html#results`, `#evolution`, `#hood`, `#market`, `#log`, `#versus`, `#roadmap`, `#method`. Arrow keys, Home and End move between tabs.

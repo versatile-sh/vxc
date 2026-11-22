@@ -1,0 +1,23 @@
+{
+  "title": "vxfmt",
+  "pages": [
+    "index",
+    "---Configure and integrate---",
+    "quickstart",
+    "configuration",
+    "editors",
+    "ci",
+    "---Features---",
+    "ignore-files",
+    "ignore-comments",
+    "sorting",
+    "beyond-gofmt",
+    "---Migration---",
+    "migrate",
+    "---Reference---",
+    "cli",
+    "config-file-reference",
+    "language-support",
+    "unsupported-features"
+  ]
+}

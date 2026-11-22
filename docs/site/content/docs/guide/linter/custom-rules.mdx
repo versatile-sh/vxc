@@ -1,0 +1,9 @@
+---
+title: "Custom rules"
+description: "Rules are Go code compiled into vxlint. There is no plugin loader."
+status: available
+---
+
+vxlint has no plugin system: it does not load rules at run time, from Go plugins or from any other language. A rule is a Go type in the repository, registered in `lint/rules/rules.go` and compiled into the binary.
+
+To add a rule, write it in a fork or contribute it: [Adding rules](/docs/contribute/adding-rules) covers the `SyntaxRule` contract, the folder layout, the golden fixtures, the bite check, the fuzz target and the parity test.

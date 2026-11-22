@@ -1,0 +1,14 @@
+---
+title: "Profiling"
+description: "How a performance change is measured and accepted."
+---
+
+A change that claims a speedup carries its numbers in the pull request, measured the accepted way: same findings, four cores, warm-up plus five runs, median and minimum. Use `vxbench compare` against the previous binary for a ratio with an interval:
+
+```sh
+vxbench compare -runs 20 -cpus 0-3 -seed 1 -dir corpus -a "./vxlint-before -count ." -b "./vxlint-after -count ."
+```
+
+Go's profiler finds where the time goes. The rounds so far found `go/parser` at about 60% of CPU, which is why the scanner and the shallow parse exist: [Performance](/docs/learn/performance).
+
+Every change to the engine, performance or design patterns updates the report's log, decisions and tactics in `docs/benchmarks/src/data.json` (and its pt-BR text in `i18n.json`) in the same pull request, and a published number appends its rows to `docs/benchmarks/history.jsonl`. Procedure: [Benchmark methodology](/docs/learn/benchmark-methodology).

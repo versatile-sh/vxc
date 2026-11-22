@@ -1,0 +1,63 @@
+---
+title: "env-root"
+description: "Reports os.Getenv, os.LookupEnv and os.Environ used outside app/, cmd/, main packages, tests and test kits."
+source: "lint/rules/envroot"
+---
+
+`env-root` · package `lint/rules/envroot` · on at `error` by default
+
+## What it reports
+
+Reports os.Getenv, os.LookupEnv and os.Environ used outside app/, cmd/, main packages, tests and test kits.
+
+It is the envroot rule of go-lint (MIT, see NOTICE) as a per-file syntax rule: environment reads only in the composition root, tests and test kits.
+
+## Configure
+
+```yaml
+rules:
+  env-root: warn
+```
+
+| Rule | Option | Default |
+|---|---|---|
+| `clock-seam`, `env-root` | `allow-dirs`: top-level folders where the call is allowed, besides main packages, tests and test kits | `[app, cmd]` |
+
+## Silence one finding
+
+```go
+//nolint:env-root // the reason
+```
+
+On the line of the finding, or on its own line above the declaration or statement. Every placement: [Inline ignore comments](/docs/guide/linter/ignore-comments).
+
+## Example
+
+From the rule's test fixtures, `lint/rules/envroot/testdata/src/example.com/m/store/store.go`:
+
+```go
+package store
+
+import "os"
+
+func DSN() string {
+	return os.Getenv("DSN")
+}
+
+func Lookup() (string, bool) {
+	return os.LookupEnv("DSN")
+}
+
+var environ = os.Environ
+
+func Args() []string {
+	_ = environ
+	return os.Args
+}
+```
+
+| Line | Reported (message pattern) |
+|---|---|
+| 6 | `os.Getenv: read configuration once in the composition root` |
+| 10 | `os.LookupEnv: read configuration once in the composition root` |
+| 13 | `os.Environ: read configuration once in the composition root` |

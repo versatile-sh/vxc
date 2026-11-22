@@ -1,0 +1,28 @@
+{
+  "title": "Guide",
+  "description": "Use the tools",
+  "root": true,
+  "icon": "BookOpen",
+  "pages": [
+    "---Introduction---",
+    "index",
+    "getting-started",
+    "roadmap",
+    "---Tools---",
+    "linter",
+    "formatter",
+    "test-runner",
+    "bench",
+    "parser",
+    "type-checker",
+    "resolver",
+    "transformer",
+    "minifier",
+    "---Resources---",
+    "benchmarks",
+    "troubleshooting",
+    "projects",
+    "releases",
+    "about"
+  ]
+}

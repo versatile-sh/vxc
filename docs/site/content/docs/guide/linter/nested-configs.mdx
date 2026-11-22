@@ -1,0 +1,32 @@
+---
+title: "Nested configs"
+description: "Which .vxlint.yml applies when a module has more than one, and how to vary rules by folder."
+status: available
+---
+
+vxlint uses one configuration file per run.
+
+## Which file
+
+`vxlint [dir]` looks for `.vxlint.yml` in `dir`, then in each parent folder up to and including the module root (the folder of the nearest `go.mod`), and uses the first one it finds. Files are not merged: a `.vxlint.yml` in a subfolder replaces the one at the root when you lint from that subfolder.
+
+| Flag | Effect |
+|---|---|
+| `-config path` | Use that file and skip the search |
+| `-no-config` | Ignore any file |
+
+Giving both is an error, exit 2.
+
+## Different rules per folder
+
+Use `overrides` in the one file instead of a second file. The levels of every override whose globs match a file apply in order, and the last one wins:
+
+```yaml
+overrides:
+  - files: ["internal/legacy/**"]
+    rules: {doc-comment: off, layout: warn}
+  - files: ["**/*_gen.go"]
+    rules: {no-init: off}
+```
+
+Overrides set levels only, not options. Globs are relative to the folder of the config file. Details: [Configuration](/docs/guide/linter/configuration).

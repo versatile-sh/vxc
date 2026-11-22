@@ -1,0 +1,18 @@
+---
+title: "Migrate"
+description: "A vxlint migrate command is being built. It is not released yet."
+status: coming-soon
+---
+
+A `vxlint migrate` command, which writes a `.vxlint.yml` from an existing golangci-lint configuration, is in development and not on the main branch yet. This page will document it when it ships.
+
+Until then, map the linters by hand. vxlint covers these golangci-lint linters with the same findings, checked by the parity test:
+
+| golangci-lint | vxlint rule |
+|---|---|
+| `gochecknoinits` | [`no-init`](/docs/guide/linter/rules/no-init) |
+| `forbidigo` | [`forbid-call`](/docs/guide/linter/rules/forbid-call) |
+| `depguard` | [`deny-import`](/docs/guide/linter/rules/deny-import) |
+| `nolintlint` (unused directives) | [`nolint-unused`](/docs/guide/linter/rules/nolint-unused) |
+
+The `//nolint` comments you already have keep working: vxlint reads the golangci-lint names `gochecknoinits`, `forbidigo` and `depguard` as its own rule ids. Keep golangci-lint for every typed linter.

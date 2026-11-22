@@ -1,0 +1,58 @@
+---
+title: "layout"
+description: "Reports folders outside the port/core/service/app layout and imports that point against the layers."
+source: "lint/rules/layout"
+---
+
+`layout` · package `lint/rules/layout` · on at `error` by default
+
+## What it reports
+
+Reports folders outside the port/core/service/app layout and imports that point against the layers. The folder finding is package-scoped: the engine keeps it once per package.
+
+It is the layout rule of go-lint (MIT, see NOTICE) as a per-file syntax rule: the allowed folder names and the direction of imports between layers.
+
+## Configure
+
+```yaml
+rules:
+  layout: warn
+```
+
+| Rule | Option | Default |
+|---|---|---|
+| `layout` | `forbidden-folders`: folder names outside the layout. The import directions between layers are fixed | `domain, ports, application, adapters, adapter, bootstrap, infrastructure, infra, usecase, usecases, pkg, util, utils, common, helpers, shared, lib` |
+
+## Silence one finding
+
+```go
+//nolint:layout // the reason
+```
+
+On the line of the finding, or on its own line above the declaration or statement. Every placement: [Inline ignore comments](/docs/guide/linter/ignore-comments).
+
+## Example
+
+From the rule's test fixtures, `lint/rules/layout/testdata/m/core/core.go`:
+
+```go
+package core
+
+import (
+	"example.com/m/core/rule"
+	"example.com/m/internal/fixture"
+	"example.com/m/port"
+	"example.com/m/store"
+)
+
+var _ port.Store
+
+const Name = "core"
+
+var _, _, _ = rule.OK, fixture.X, store.New
+```
+
+| Line | Reported (message pattern) |
+|---|---|
+| 5 | `core imports internal/fixture: core/ may import only core/, port/, schema/` |
+| 7 | `core imports store: core/ may import only core/, port/, schema/` |

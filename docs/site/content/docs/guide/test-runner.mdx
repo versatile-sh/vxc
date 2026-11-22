@@ -1,0 +1,21 @@
+---
+title: "vxtest"
+description: "Runs only the tests your change affects, without missing a failure. In research; nothing is built."
+status: research
+---
+
+vxtest does not exist yet. It is in research, with no code.
+
+## The intent
+
+Run only the tests a change affects, without missing a failure that the full suite would have caught.
+
+## What the research found so far
+
+Selecting test packages from the import graph of the changed files would run 1% to 9% of the test packages on a typical commit. That is a measured estimate from the research, not a benchmark of a tool.
+
+The hard part is the second half of the intent: a selection that misses a failing test is worse than running everything. How vxtest proves a skipped test could not have failed is what the research has to answer before any code is written.
+
+## What to use today
+
+`go test ./...`, and `go test` with `-run` or a package list when you know what changed. See the [roadmap](/docs/guide/roadmap).

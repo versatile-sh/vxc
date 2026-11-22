@@ -1,0 +1,30 @@
+---
+title: "doc-comment"
+description: "Reports missing, long or misplaced doc comments and every inline, trailing or block comment."
+source: "lint/rules/doccomment"
+---
+
+`doc-comment` · package `lint/rules/doccomment` · on at `error` by default
+
+## What it reports
+
+Reports missing, long or misplaced doc comments and every inline, trailing or block comment.
+
+It is the comment rule of go-lint (MIT, see NOTICE) as a per-file syntax rule: a doc comment of at most two lines on exported symbols, nothing else.
+
+## Configure
+
+```yaml
+rules:
+  doc-comment: warn
+```
+
+This rule has no options.
+
+## Silence one finding
+
+```go
+//nolint:doc-comment // the reason
+```
+
+On the line of the finding, or on its own line above the declaration or statement. Every placement: [Inline ignore comments](/docs/guide/linter/ignore-comments).

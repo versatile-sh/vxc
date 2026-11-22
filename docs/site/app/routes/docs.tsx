@@ -1,0 +1,91 @@
+import type { Route } from './+types/docs';
+import { DocsLayout } from 'fumadocs-ui/layouts/docs';
+import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/docs/page';
+import { getBreadcrumbItems } from 'fumadocs-core/breadcrumb';
+import { docs, source, type Status } from '@/lib/source';
+import { baseOptions } from '@/lib/layout.shared';
+import { langOf, prefix } from '@/lib/i18n';
+import { seo } from '@/lib/seo';
+import { ui } from '@/lib/ui';
+import { useMDXComponents } from '@/components/mdx';
+import { StatusBadge } from '@/components/status';
+import { use, useEffect, useMemo } from 'react';
+
+function pageData(params: { '*'?: string; lang?: string }) {
+  if (params.lang && params.lang !== 'pt-br') throw new Response('Not found', { status: 404 });
+  const lang = langOf(params.lang);
+  const slugs = (params['*'] ?? '').split('/').filter((v) => v.length > 0);
+  const page = source.getPage(slugs, lang);
+  if (!page) throw new Response('Not found', { status: 404 });
+  const tree = source.getPageTree(lang);
+  const crumbs = getBreadcrumbItems(page.url, tree, { includePage: true, includeRoot: true })
+    .filter((c) => typeof c.name === 'string' && c.url)
+    .map((c) => ({ name: c.name as string, path: c.url!.slice(prefix(lang).length) }));
+
+  return {
+    path: page.path,
+    url: page.url.slice(prefix(lang).length),
+    lang,
+    title: page.data.title,
+    description: page.data.description ?? '',
+    status: (page.data.status ?? null) as Status | null,
+    crumbs,
+  };
+}
+
+export function loader({ params }: Route.LoaderArgs) {
+  return pageData(params);
+}
+
+export async function clientLoader({ params }: Route.ClientLoaderArgs) {
+  const data = pageData(params);
+  await docs.getPage(data.path)?.preload();
+  return data;
+}
+
+export function meta({ loaderData: data }: Route.MetaArgs) {
+  if (!data) return [{ title: 'vxc' }];
+  return seo({ lang: data.lang, path: data.url, title: `${data.title} · vxc`, description: data.description, crumbs: data.crumbs });
+}
+
+function usePreloadPages(lang: string) {
+  useEffect(() => {
+    const idle = window.requestIdleCallback ?? ((run: () => void) => window.setTimeout(run, 200));
+    const cancel = window.cancelIdleCallback ?? window.clearTimeout;
+    const id = idle(() => {
+      for (const page of source.getPages(lang)) void docs.getPage(page.path)?.preload();
+    });
+    return () => cancel(id);
+  }, [lang]);
+}
+
+function Content({ path, status, lang }: { path: string; status: Status | null; lang: 'en' | 'pt-br' }) {
+  const page = docs.getPage(path);
+  if (!page) throw new Error(`unknown page: ${path}`);
+
+  const { toc } = use(page.load());
+  const Mdx = page.body;
+
+  return (
+    <DocsPage toc={toc} full={page.full}>
+      <DocsTitle>{page.title}</DocsTitle>
+      {status ? <StatusBadge status={status} label={ui[lang].status[status]} /> : null}
+      <DocsDescription>{page.description}</DocsDescription>
+      <DocsBody>
+        <Mdx components={useMDXComponents()} />
+      </DocsBody>
+    </DocsPage>
+  );
+}
+
+export default function Page({ loaderData }: Route.ComponentProps) {
+  const { path, lang, status } = loaderData;
+  const pageTree = useMemo(() => source.getPageTree(lang), [lang]);
+  usePreloadPages(lang);
+
+  return (
+    <DocsLayout {...baseOptions(lang)} tree={pageTree}>
+      <Content path={path} status={status} lang={lang} />
+    </DocsLayout>
+  );
+}

@@ -1,0 +1,22 @@
+---
+title: "vxbench probe"
+description: "Measure the parts of a lint run: listing, type checking, parsing, scanning and rechecks."
+status: developer
+---
+
+```sh
+vxbench probe phases|schedules|parse|scan|daemon|golist|typed|analyze [-pattern ./...] [-limit n] [-workers n] [dir]
+```
+
+| Probe | Measures |
+|---|---|
+| `phases` | Package loading with names and imports only, with types for the roots, and with types for every package from source |
+| `schedules` | The doc-comment run under each worker schedule |
+| `parse` | Walk, load and parse with no rule: the parser's own cost, with the garbage collector's CPU share |
+| `scan` | Tokenize every file with vxc's scanner or `go/scanner` (`-engine custom\|std`) |
+| `golist` | `go list -deps -json`, the floor of any loader that uses the go command |
+| `typed` | A direct `go/types` loader that checks packages in parallel along the import graph |
+| `analyze` | The typed loader plus a minimal `go/analysis` driver running errcheck and printf |
+| `daemon` | One full load, then re-checks of single packages against resident dependencies: p50, p90 and max |
+
+Details of each: [Architecture](/docs/learn/architecture).

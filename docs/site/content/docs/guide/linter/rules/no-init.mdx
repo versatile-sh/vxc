@@ -1,0 +1,69 @@
+---
+title: "no-init"
+description: "Reports every package-level func init() with no receiver, in test files too, as golangci-lint does."
+source: "lint/rules/noinit"
+---
+
+`no-init` · package `lint/rules/noinit` · on at `error` by default
+
+## What it reports
+
+Reports every package-level func init() with no receiver, in test files too, as golangci-lint does.
+
+It is the gochecknoinits linter of golangci-lint as a per-file syntax rule: no init functions.
+
+In a `//nolint` directive, the golangci-lint name `gochecknoinits` also selects this rule.
+
+## Configure
+
+```yaml
+rules:
+  no-init: warn
+```
+
+This rule has no options.
+
+## Silence one finding
+
+```go
+//nolint:no-init // the reason
+```
+
+On the line of the finding, or on its own line above the declaration or statement. Every placement: [Inline ignore comments](/docs/guide/linter/ignore-comments).
+
+## Example
+
+From the rule's test fixtures, `lint/rules/noinit/testdata/src/example.com/m/init.go`:
+
+```go
+package m
+
+func init() {}
+
+func init() {
+	func() { init := 1; _ = init }()
+}
+
+type T struct{}
+
+func (T) init() {}
+
+func (*T) init(x int) {}
+
+func Init() {}
+
+func initialize() {}
+
+func f() {
+	init := func() {}
+	init()
+}
+
+func init[P any]() {}
+```
+
+| Line | Reported (message pattern) |
+|---|---|
+| 3 | `don't use .init. function` |
+| 5 | `don't use .init. function` |
+| 24 | `don't use .init. function` |

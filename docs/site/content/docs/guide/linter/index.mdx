@@ -1,0 +1,26 @@
+---
+title: "vxlint"
+description: "A Go linter that runs syntax rules per file, with no package loading and no type checking."
+status: available
+---
+
+vxlint runs Tier S rules: each reads one parsed file and never sees types. Because nothing is compiled, a run on prometheus (751 files) takes about 0.15 s on four cores, with or without a build cache.
+
+## Features
+
+- Nine [rules](/docs/guide/linter/rules): five from go-lint, three syntax-only linters of golangci-lint, and `nolint-unused`.
+- A [`.vxlint.yml`](/docs/guide/linter/configuration) with levels `off`, `warn` and `error`, per-rule options, overrides by glob and excluded files, validated strictly with line numbers. A [JSON Schema](/docs/guide/linter/config-file-reference) gives editors completion.
+- [`//nolint` comments](/docs/guide/linter/ignore-comments) with the semantics of golangci-lint.
+- [Output](/docs/guide/linter/output-formats) as text, JSON, SARIF 2.1.0 or GitHub Actions annotations.
+- The same findings on every run: sorted by file, line and column, whatever the schedule or worker count.
+
+## Not in this release
+
+- Typed rules ([type-aware linting](/docs/guide/linter/type-aware) is planned).
+- A fixer ([automatic fixes](/docs/guide/linter/automatic-fixes) are planned).
+- A language server ([LSP](/docs/guide/linter/lsp-config-reference) is planned).
+- A cache. A run is fast enough that there is nothing to keep yet; a content-hash cache is on the [roadmap](/docs/guide/roadmap).
+
+## Start
+
+[Quickstart](/docs/guide/linter/quickstart).

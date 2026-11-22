@@ -1,0 +1,30 @@
+---
+title: "Documentation"
+description: "How this site is built: English pages with pt-BR translations, and pages generated from the repository."
+---
+
+The site lives in `docs/site` of the repository: Fumadocs on React Router, every page prerendered to a static file, with a static search index.
+
+## Run it
+
+```sh
+mise run site:dev      # http://localhost:3012, with reload
+mise run site:build    # the static site in docs/site/build/client
+mise run site:check    # generated pages current, translations current, tests and a build
+```
+
+## Pages generated from the repository
+
+Pages whose front matter has a `source` key are written by `docs/site/scripts/generate.ts` from that source: the rule pages from `lint/rules`, the CLI reference from `vxlint -h`, the config reference from the JSON Schema, and the pages that mirror `docs/configuration.md`, `ARCHITECTURE.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md` and the benchmark results. Change the source, then run `bun run generate` in `docs/site`. `site:check` fails while a generated page is stale.
+
+## Languages
+
+English is the source and has no URL prefix. pt-BR is translated from it section by section into `page.pt-br.mdx`, and lives under `/pt-br/`. Never edit a `.pt-br.mdx` by hand:
+
+```sh
+bun scripts/i18n.ts status            # what is missing or behind
+bun scripts/i18n.ts extract <page>    # only the pending sections, code taken out
+bun scripts/i18n.ts apply <page> <file>
+```
+
+Details: `docs/site/README.md`.

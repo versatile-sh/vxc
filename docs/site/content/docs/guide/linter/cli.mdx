@@ -1,0 +1,27 @@
+---
+title: "CLI reference"
+description: "Every flag of vxlint, read from the binary's own help."
+source: "vxlint -h"
+---
+
+```text
+usage: vxlint [flags] [dir]
+```
+
+`dir` defaults to the current folder. The run covers the files `go list ./...` would see under it, against the nearest `go.mod`.
+
+| Flag | Argument | What it does |
+|---|---|---|
+| `-config` | `string` | path of the .vxlint.yml to use (default: the nearest one up to the module root) |
+| `-count` |  | print only the totals |
+| `-format` | `string` | text, json, sarif, github (default "text") |
+| `-full-parse` |  | parse every file in full, so a syntax error inside a function body is reported |
+| `-no-config` |  | ignore any .vxlint.yml |
+| `-rules` | `string` | comma-separated rule names to run; beats the config file (default: the enabled rules) |
+| `-schedule` | `string` | pool, batch, shards or perfile (default "pool") |
+| `-tags` | `string` | comma-separated build tags; replaces the -tags of GOFLAGS |
+| `-workers` | `int` | parallel workers (default GOMAXPROCS) |
+
+Build constraints come from the environment: `GOOS`, `GOARCH` and `GOFLAGS=-tags=...`, read the way `go/build` reads them. `-tags` replaces the tags of `GOFLAGS`.
+
+Exit statuses: [Exit codes](/docs/guide/linter/exit-codes). The configuration file: [Configuration](/docs/guide/linter/configuration).

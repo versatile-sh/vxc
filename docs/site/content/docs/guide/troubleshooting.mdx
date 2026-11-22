@@ -1,0 +1,32 @@
+---
+title: "Troubleshooting"
+description: "The failures vxlint reports, what they mean and how to fix them."
+---
+
+## Exit status 2
+
+A failure, whatever the findings. Standard error names the cause, with the file and line where there is one:
+
+| Message about | Fix |
+|---|---|
+| `.vxlint.yml:<line>: ...` | An unknown key, rule id or level, a bad glob or regular expression, or an override without `files`. Fix that line; the [schema](/docs/guide/linter/config-file-reference) catches these in the editor |
+| `file:line:col: ...` | A file that cannot be read or parsed. A malformed `//go:build` line fails its file |
+| no module / no Go file | Run from inside a module, or pass its folder. A `go.work` root alone is not a module |
+| every file excluded by build constraints | Set `-tags` or `GOOS`/`GOARCH` to the platform the files are for |
+| `-config` and `-no-config` | Give one or the other |
+
+## A syntax error was not reported
+
+Without `-full-parse`, vxlint skips function bodies no rule reads, so a syntax error inside one is not reported. Use `-full-parse` in CI: [CI](/docs/guide/linter/ci).
+
+## A file is not linted
+
+It is probably skipped on purpose: nested modules, `testdata`, `vendor`, names starting with `.` or `_`, an `exclude` glob, or a build constraint. See [Ignore files](/docs/guide/linter/ignore-files).
+
+## A finding names the wrong line
+
+Positions ignore `//line` directives, so a finding always names the real file and line, not the one a generator wrote. That is intended.
+
+## Still stuck
+
+Ask on [Discord](https://discord.gg/h92jrzRK2H).

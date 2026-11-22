@@ -1,0 +1,36 @@
+---
+title: "Development"
+description: "Set up the toolchain, run the check, and find your way around the Go workspace."
+---
+
+## Toolchain
+
+[mise](https://mise.jdx.dev) installs the pinned tools from `mise.toml`: Go, golangci-lint, `vlint` and revive. The Rust probe needs a stable Rust toolchain with `rustfmt` and `clippy`; the README lint needs Node.js; Semgrep runs from `PATH`; the docs site needs Bun.
+
+```sh
+git clone https://github.com/versatile-sh/vxc
+cd vxc
+mise install
+lefthook install
+mise run check
+```
+
+## The workspace
+
+One Go workspace (`go.work`) with three modules. Dependencies point inward, and `bench` imports `lint`, never the reverse.
+
+| Module | Holds |
+|---|---|
+| `kit` | The contract (`port`), the engine, config parsing, `//nolint` handling and output formats |
+| `lint` | vxlint: the Go front end, the rules, the composition root and the command |
+| `bench` | vxbench: probes, the measurement runner, mutators and suites |
+
+The full layout table: [Architecture](/docs/learn/architecture).
+
+## Everyday commands
+
+```sh
+go test -race ./kit/... ./lint/... ./bench/...    # the tests alone
+go run ./lint/cmd/vxlint -full-parse kit          # vxlint on one module of the repository
+mise run site:dev                                 # this documentation site, with reload
+```

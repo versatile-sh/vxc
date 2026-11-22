@@ -1,0 +1,9 @@
+---
+title: "CI and other setup"
+description: "Check formatting in CI with vxfmt, once it exists."
+status: planned
+---
+
+vxfmt does not exist yet: there is no design and no code. The [roadmap](/docs/guide/roadmap) lists it as not started.
+
+This page will show how to fail a CI run on unformatted files. Today, `test -z "$(gofmt -l .)"` does that with the Go toolchain; the vxc repository runs exactly that in its own check.

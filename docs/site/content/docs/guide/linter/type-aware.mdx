@@ -1,0 +1,17 @@
+---
+title: "Type-aware linting"
+description: "Tier T, typed rules on packages kept in memory, is planned. No typed rule ships today."
+status: planned
+---
+
+Every rule in this release is Tier S: it reads syntax only. Tier T is the plan for rules that need types.
+
+## The plan
+
+Type-check packages without compiling every dependency: types for the root packages from export data, or signature-only checking from source. Keep the packages resident and recheck only the one that changed.
+
+## What has been measured
+
+`vxbench probe daemon` loads a module once, then re-parses and re-type-checks single packages against the resident dependencies with one typed rule. On prometheus it measures a recheck at 1.9 ms p50, 25 ms p90 and 100 ms at the worst. `vxbench probe phases` shows what a typed tier has to beat: loading types for every package from source takes 10.4 s on prometheus and 4.6 GB of memory.
+
+Neither probe is a linter. See [vxbench](/docs/guide/bench), [Type checker](/docs/guide/type-checker) and the [roadmap](/docs/guide/roadmap).

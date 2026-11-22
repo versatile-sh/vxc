@@ -1,0 +1,49 @@
+---
+title: "Config file reference"
+description: "Every key of .vxlint.yml, read from the JSON Schema that editors use."
+source: "docs/vxlint.schema.json"
+---
+
+Add this line at the top of `.vxlint.yml` for completion and validation in editors that use the YAML language server:
+
+```yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
+```
+
+## Top-level keys
+
+| Key | What it holds |
+|---|---|
+| `rules` | Level of each rule; a rule that is not listed is on at error, except nolint-unused, which is off. |
+| `options` | Options of one rule, under the rule id; see below |
+| `overrides` | Applied in order; the last matching override wins. |
+| `full-parse` | Parse every file in full with go/parser, so a syntax error inside a function body is reported. |
+| `exclude` | Globs of files that are not linted. |
+
+## Rule ids
+
+`rules` and `overrides[].rules` take these ids, each set to `off`, `warn` or `error`:
+
+- [`doc-comment`](/docs/guide/linter/rules/doc-comment)
+- [`adr-ref`](/docs/guide/linter/rules/adr-ref)
+- [`clock-seam`](/docs/guide/linter/rules/clock-seam)
+- [`env-root`](/docs/guide/linter/rules/env-root)
+- [`layout`](/docs/guide/linter/rules/layout)
+- [`no-init`](/docs/guide/linter/rules/no-init)
+- [`forbid-call`](/docs/guide/linter/rules/forbid-call)
+- [`deny-import`](/docs/guide/linter/rules/deny-import)
+- [`nolint-unused`](/docs/guide/linter/rules/nolint-unused)
+
+## Options
+
+| Rule | Option | Description |
+|---|---|---|
+| `clock-seam` | `allow-dirs` | Top-level folders, besides main packages, where the call is allowed. Replaces app and cmd. |
+| `env-root` | `allow-dirs` | Top-level folders, besides main packages, where the call is allowed. Replaces app and cmd. |
+| `layout` | `forbidden-folders` | Folder names outside the layout. Replaces the shared list. |
+| `forbid-call` | `patterns` | Replaces the shared patterns. |
+| `forbid-call` | `exclude-dirs` | Folders where the calls are allowed. Replaces app and cmd. |
+| `forbid-call` | `exclude-files` | File base names where the calls are allowed. Replaces main.go. |
+| `deny-import` | `lists` | Replaces the shared ban lists. |
+
+Defaults and examples: [Configuration](/docs/guide/linter/configuration).

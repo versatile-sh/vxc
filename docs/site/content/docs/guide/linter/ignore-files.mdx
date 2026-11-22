@@ -1,0 +1,30 @@
+---
+title: "Ignore files"
+description: "Which files vxlint skips by itself, and how to exclude more."
+status: available
+---
+
+## Skipped by default
+
+vxlint lints the files `go list ./...` would see:
+
+- It stops at nested modules: a folder with its own `go.mod` is not part of this run.
+- It skips `testdata` and `vendor` folders, and files and folders whose names start with `.` or `_`.
+- It honours build constraints (file name suffixes and `//go:build` lines) under the `GOOS`, `GOARCH`, cgo setting and tags that `go env` reports. Set `-tags`, or `GOFLAGS=-tags=...`, to lint files behind a tag.
+- `doc-comment` skips generated files (a `// Code generated ... DO NOT EDIT.` line).
+
+vxlint does not read `.gitignore`.
+
+## Exclude more
+
+```yaml
+exclude:
+  - vendor/**
+  - "*.pb.go"
+```
+
+Excluded files are not linted at all. A glob with no slash matches the base name at any depth; `**` spans folders. To keep a file linted but turn one rule off for it, use an override instead: [Nested configs](/docs/guide/linter/nested-configs).
+
+## When everything is excluded
+
+A run where every Go file is excluded by build constraints exits 2 with a message, instead of passing with nothing checked. See [Exit codes](/docs/guide/linter/exit-codes).

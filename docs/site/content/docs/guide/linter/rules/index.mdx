@@ -1,0 +1,21 @@
+---
+title: "Rules"
+description: "Every rule vxlint ships, what it reports and where it comes from."
+source: "lint/rules"
+---
+
+Every rule is a Tier S syntax rule: it reads one parsed file and never sees types. Each one is on at `error` unless a [configuration](/docs/guide/linter/configuration) says otherwise, except `nolint-unused`, which is off.
+
+| Rule | Reports | Ported from |
+|---|---|---|
+| [`doc-comment`](/docs/guide/linter/rules/doc-comment) | Reports missing, long or misplaced doc comments and every inline, trailing or block comment. | go-lint |
+| [`adr-ref`](/docs/guide/linter/rules/adr-ref) | Reports design-record ids and record-folder paths in comments and string literals, tests included. | go-lint |
+| [`clock-seam`](/docs/guide/linter/rules/clock-seam) | Reports time.Now, time.Since and time.Until, as calls or function values, outside app/, cmd/, main packages, tests and clock packages. | go-lint |
+| [`env-root`](/docs/guide/linter/rules/env-root) | Reports os.Getenv, os.LookupEnv and os.Environ used outside app/, cmd/, main packages, tests and test kits. | go-lint |
+| [`layout`](/docs/guide/linter/rules/layout) | Reports folders outside the port/core/service/app layout and imports that point against the layers. | go-lint |
+| [`no-init`](/docs/guide/linter/rules/no-init) | Reports every package-level func init() with no receiver, in test files too, as golangci-lint does. | golangci-lint `gochecknoinits` |
+| [`forbid-call`](/docs/guide/linter/rules/forbid-call) | Reports uses of fmt.Print*, context.Background and context.TODO outside app/, cmd/, main.go and test files. | golangci-lint `forbidigo` |
+| [`deny-import`](/docs/guide/linter/rules/deny-import) | Reports imports that a list of the shared depguard config denies for the file; the zero value uses those lists. | golangci-lint `depguard` |
+| [`nolint-unused`](/docs/guide/linter/rules/nolint-unused) | A `//nolint` directive that silences nothing | golangci-lint `nolintlint` |
+
+Each ported rule is checked against its original by the parity test: the same findings on real modules. How to write a new one: [Adding rules](/docs/contribute/adding-rules).

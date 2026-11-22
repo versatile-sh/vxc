@@ -1,0 +1,21 @@
+---
+title: "Terminology"
+description: "The words these docs use for parts of vxc and of a lint run."
+---
+
+| Term | Meaning |
+|---|---|
+| Tier S | Syntax rules: one parsed file, no types, parallel per file |
+| Tier T | Typed rules: packages type-checked against dependencies held in memory. Planned |
+| Finding | One report of a rule: file, line, column, rule id, severity and message |
+| Severity | `error` fails the run (exit 1); `warn` is printed and does not |
+| Level | What `.vxlint.yml` sets per rule: `off`, `warn` or `error` |
+| Override | A list of globs with levels that apply to the files they match |
+| Shallow parse | Parsing a file with function bodies cut down to their comments, when no rule reads a body |
+| Full parse | `go/parser` on the whole file; forced by `-full-parse` |
+| Schedule | How files reach the workers: `pool`, `batch`, `shards` or `perfile`. All give identical findings |
+| Parity test | A differential run against the original linter on a real module: same findings, or a written list of differences |
+| Bite check | Breaking a rule on purpose to prove its golden tests fail |
+| Equal work | Two runs that report the same findings; the only kind of run a speedup is claimed between |
+| Warm, cold | With the tool's build cache full, or emptied first |
+| Probe | A `vxbench probe` measurement of one part of a lint run |

@@ -1,0 +1,16 @@
+---
+title: "Resolver"
+description: "How vxlint decides which files belong to a run: modules, build constraints and import paths. No public API."
+status: internal
+---
+
+Before any rule runs, vxlint resolves the file set the go command would build.
+
+- **The module.** A run is linted against the nearest `go.mod`. A `go.work` root without a module, or a path that is not inside one, is an error.
+- **The files.** `source.Files` lists what `go list ./...` would see, in lexical order: it stops at nested modules and skips `testdata`, `vendor` and names starting with `.` or `_`. Symlinked roots are resolved.
+- **Build constraints.** Decided from the file name and the leading `//go:build` lines, under the tags, cgo setting, `GOOS` and `GOARCH` that `go env` reports. A differential test equals `build.Default.MatchFile` on every file of four corpora, and a parity test compares the file set with `go list -json ./...`.
+- **Import paths.** Each file gets its package import path, its module-relative folder and the module path, which rules such as `layout` use.
+
+## Status
+
+This lives in `lint/golang`, internal to vxc, with no public API. A resolver of import paths to packages, the job of a typed tool, is part of the [typed tier](/docs/guide/type-checker).

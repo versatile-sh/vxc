@@ -1,0 +1,45 @@
+---
+title: "Output formats"
+description: "Text, JSON, SARIF 2.1.0 and GitHub Actions annotations: what -format prints."
+source: "docs/configuration.md"
+---
+
+`-format` selects the output on standard output: `text` (the default, `file:line:col: message`), `json` (an array of `{file, line, col, rule, severity, message}`), `sarif` (SARIF 2.1.0) or `github` (GitHub Actions annotations, `::error file=...,line=...,col=...,title=rule::message`). The totals go to standard error.
+
+
+
+## Text
+
+```text
+args.go:22:6: exported PositionalArgs has no doc comment
+```
+
+A finding at `warn` level carries `warning:` after the position. The totals go to standard error:
+
+```text
+files=36 excluded=1 bytes=511547 findings=576 errors=0 warnings=0
+```
+
+## JSON
+
+```sh
+vxlint -format json . > findings.json
+```
+
+One array of objects with `file`, `line`, `col`, `rule`, `severity` and `message`. This is the format for scripts and coding agents: see [Coding agents](/docs/guide/linter/coding-agents).
+
+## SARIF
+
+```sh
+vxlint -full-parse -format sarif . > vxlint.sarif
+```
+
+SARIF 2.1.0, for code-scanning tools that read it.
+
+## GitHub Actions
+
+```sh
+vxlint -full-parse -format github .
+```
+
+Each finding becomes a workflow command such as `::error file=...,line=...,col=...,title=rule::message`, which GitHub shows on the changed lines. See [CI](/docs/guide/linter/ci).

@@ -1,0 +1,30 @@
+{
+  "title": "vxlint",
+  "pages": [
+    "index",
+    "---Configure and integrate---",
+    "quickstart",
+    "configuration",
+    "coding-agents",
+    "editors",
+    "ci",
+    "nested-configs",
+    "---Features---",
+    "ignore-files",
+    "ignore-comments",
+    "multi-file-analysis",
+    "output-formats",
+    "exit-codes",
+    "automatic-fixes",
+    "type-aware",
+    "custom-rules",
+    "---Migration---",
+    "migrate",
+    "---Reference---",
+    "rules",
+    "cli",
+    "config-file-reference",
+    "lsp-config-reference",
+    "versioning"
+  ]
+}

@@ -1,0 +1,19 @@
+---
+title: "Parser"
+description: "The Go scanner and the shallow parse inside vxlint. No public API."
+status: internal
+---
+
+vxlint does not use a parser of its own design: it uses `go/parser` from the standard library, fed in one of two ways.
+
+## The scanner
+
+`lint/golang/scan` is a Go scanner that writes a flat token stream into reused buffers, with no allocation per token. It is checked token for token and error for error against `go/scanner` on about 21,000 files of five corpora, and under fuzzing. Measured on those files with four workers: 1,835 MB/s against 678 MB/s for `go/scanner`, 2.7 times faster.
+
+## The shallow parse
+
+When no rule reads a function body, `lint/golang/shallow` scans the file once, cuts each body down to its comments and hands that text to `go/parser`. The tree has the real declarations, imports, comments, lines and columns, and empty bodies. A file goes to the full parse when a rule needs a body in it, on a lexical error, unbalanced braces or a `//line` directive. Findings are identical to the full parse on all five corpora. `-full-parse` forces the full parse for every file.
+
+## Status
+
+Both packages are internal to vxc: there is no public parser API and no import path promised to stay stable. A comparison with tree-sitter-go found it about 4 to 5 times slower than `go/parser` on the same files, so the parser stays `go/parser`. Details: [Architecture](/docs/learn/architecture) and [Performance](/docs/learn/performance).

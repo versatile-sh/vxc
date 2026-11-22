@@ -1,0 +1,76 @@
+import { posix } from "node:path";
+
+const blob = "https://github.com/versatile-sh/vxc/blob/main/";
+
+const routes: Record<string, string> = {
+  "docs/configuration.md": "/docs/guide/linter/configuration",
+  "ARCHITECTURE.md": "/docs/learn/architecture",
+  "docs/benchmarks/results.md": "/docs/guide/benchmarks",
+  "docs/benchmarks/methodology.md": "/docs/learn/benchmark-methodology",
+  "docs/benchmarks/index.html": "/benchmarks/report.html",
+  "docs/rules/authoring.md": "/docs/contribute/adding-rules",
+  "CONTRIBUTING.md": "/docs/contribute",
+  "CHANGELOG.md": "/docs/guide/releases",
+  "SECURITY.md": "/docs/contribute/security",
+  "README.md": "/docs/guide",
+};
+
+/** Maps a link written in a repository file to its page on the site, or to the file on GitHub. */
+export function siteLink(href: string, from: string): string {
+  if (/^([a-z]+:|#|\/)/.test(href)) return href;
+  const [path, anchor] = href.split("#") as [string, string | undefined];
+  const target = posix.normalize(posix.join(posix.dirname(from), path));
+  const route = routes[target];
+  if (route) return anchor && route.startsWith("/docs") ? `${route}#${anchor}` : route;
+  return `${blob}${target}${anchor ? `#${anchor}` : ""}`;
+}
+
+/** Rewrites every Markdown link target outside code. */
+export function rewriteLinks(text: string, from: string): string {
+  return outsideCode(text, (chunk) => chunk.replace(/\]\(([^)\s]+)\)/g, (_, href: string) => `](${siteLink(href, from)})`));
+}
+
+/** Escapes the characters MDX reads as JSX or expressions, outside code. */
+export function escapeMdx(text: string): string {
+  return outsideCode(text, (chunk) => chunk.replace(/[{}<>]/g, (c) => `\\${c}`));
+}
+
+/** Drops the first `# Title` line. */
+export function stripTitle(text: string): string {
+  return text.replace(/^# [^\n]*\n+/, "");
+}
+
+/** Cuts a document at headings of one level: heading text to the section with its heading; "" is what comes before the first. */
+export function sections(text: string, level: number): Map<string, string> {
+  const map = new Map<string, string>();
+  const mark = `${"#".repeat(level)} `;
+  let name = "";
+  let current: string[] = [];
+  let fence = false;
+  const flush = () => map.set(name, current.join("\n").trim());
+  for (const line of stripTitle(text).split("\n")) {
+    if (/^\s*(```|~~~)/.test(line)) fence = !fence;
+    if (!fence && line.startsWith(mark)) {
+      flush();
+      name = line.slice(mark.length).trim();
+      current = [];
+    }
+    current.push(line);
+  }
+  flush();
+  return map;
+}
+
+function outsideCode(text: string, edit: (chunk: string) => string): string {
+  const out: string[] = [];
+  let fence = false;
+  for (const line of text.split("\n")) {
+    if (/^\s*(```|~~~)/.test(line)) {
+      fence = !fence;
+      out.push(line);
+      continue;
+    }
+    out.push(fence ? line : line.split(/(`+[^`]*`+)/).map((part, i) => (i % 2 ? part : edit(part))).join(""));
+  }
+  return out.join("\n");
+}

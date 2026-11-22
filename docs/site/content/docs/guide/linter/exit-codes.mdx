@@ -1,0 +1,21 @@
+---
+title: "Exit codes"
+description: "What each exit status of vxlint means, and what counts as a failure."
+source: "docs/configuration.md"
+---
+
+| Exit code | Meaning |
+|---|---|
+| 0 | No finding of severity `error` (warnings may exist) |
+| 1 | At least one finding of severity `error`, and no failure |
+| 2 | A failure, whatever the findings: see below |
+
+A failure is reported on standard error with the file and line where there is one, and it wins over findings: the findings of the files that did load are still printed.
+
+- A bad flag or argument, an unknown rule, format or schedule, a `-config` and `-no-config` together, or a path that does not exist.
+- An invalid configuration: every problem is listed as `.vxlint.yml:line: message`, and a `-config` file that is missing or unreadable is named.
+- A file that cannot be read (permission denied, a dangling or looping symlink) or parsed: `file:line:col: message`. An unreadable directory fails the run. A malformed `//go:build` line fails its file.
+- A `go.mod` without a module directive, a path under a `go.work` that is not inside a module, no Go file under the path, or every Go file excluded by build constraints (see `-tags`).
+- A write to standard output that fails, for example a full disk. A reader that closes the pipe ends the process with SIGPIPE, and an interrupt (SIGINT) ends it at once; both leave a non-zero status and print no partial findings.
+
+What does not fail: a syntax error inside a function body on the shallow path (use `-full-parse`), a `//nolint` that names nothing (read as a bare directive), a byte order mark at the start of a file, nested modules, `testdata`, `vendor`, and files that start with `.` or `_` (all skipped). Positions ignore `//line` directives, so a finding always names the real file and line.

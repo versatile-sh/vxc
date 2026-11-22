@@ -1,0 +1,61 @@
+---
+title: "clock-seam"
+description: "Reports time.Now, time.Since and time.Until, as calls or function values, outside app/, cmd/, main packages, tests and clock packages."
+source: "lint/rules/clockseam"
+---
+
+`clock-seam` · package `lint/rules/clockseam` · on at `error` by default
+
+## What it reports
+
+Reports time.Now, time.Since and time.Until, as calls or function values, outside app/, cmd/, main packages, tests and clock packages. A clock package's folder or name starts or ends with "clock".
+
+It is the clockseam rule of go-lint (MIT, see NOTICE) as a per-file syntax rule: no wall-clock reads outside the composition root, tests, test kits and clock packages.
+
+## Configure
+
+```yaml
+rules:
+  clock-seam: warn
+```
+
+| Rule | Option | Default |
+|---|---|---|
+| `clock-seam`, `env-root` | `allow-dirs`: top-level folders where the call is allowed, besides main packages, tests and test kits | `[app, cmd]` |
+
+## Silence one finding
+
+```go
+//nolint:clock-seam // the reason
+```
+
+On the line of the finding, or on its own line above the declaration or statement. Every placement: [Inline ignore comments](/docs/guide/linter/ignore-comments).
+
+## Example
+
+From the rule's test fixtures, `lint/rules/clockseam/testdata/m/extras/extras.go`:
+
+```go
+package extras
+
+import (
+	. "time"
+	clk "time"
+)
+
+var a = clk.Now()
+
+var b = Since
+
+var c = Until(Time{})
+
+type d struct{ Now int }
+
+var e = d{Now: 1}
+```
+
+| Line | Reported (message pattern) |
+|---|---|
+| 8 | `time.Now` |
+| 10 | `time.Since` |
+| 12 | `time.Until` |

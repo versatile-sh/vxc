@@ -1,0 +1,66 @@
+---
+title: "deny-import"
+description: "Reports imports that a list of the shared depguard config denies for the file; the zero value uses those lists."
+source: "lint/rules/denyimport"
+---
+
+`deny-import` · package `lint/rules/denyimport` · on at `error` by default
+
+## What it reports
+
+Reports imports that a list of the shared depguard config denies for the file; the zero value uses those lists.
+
+It is the depguard linter with the lists of the Versatile shared config, as a per-file syntax rule. depguard is GPL-3.0: written from its documented behaviour, no shared code (see NOTICE).
+
+In a `//nolint` directive, the golangci-lint name `depguard` also selects this rule.
+
+## Configure
+
+```yaml
+rules:
+  deny-import: warn
+```
+
+| Rule | Option | Default |
+|---|---|---|
+| `deny-import` | `lists`: list of `{name, files, skip-dirs, deny}`; `files` is `tests`, `sources` or `all`; `deny` is a list of `{pkg, message}` where `pkg` is an import path prefix, exact when it ends in `$` | `no-mocks` (tests) and `one-logger` (skips `cmd`) |
+
+## Silence one finding
+
+```go
+//nolint:deny-import // the reason
+```
+
+On the line of the finding, or on its own line above the declaration or statement. Every placement: [Inline ignore comments](/docs/guide/linter/ignore-comments).
+
+## Example
+
+From the rule's test fixtures, `lint/rules/denyimport/testdata/src/example.com/m/a.go`:
+
+```go
+package m
+
+import (
+	_ "foo/log" // not the standard log
+	_ "github.com/golang/mock/gomock"
+	_ "github.com/rs/zerolog/log"
+	"github.com/sirupsen/logrus"
+	_ "go.uber.org/zap"
+	_ "go.uber.org/zap/zapcore"
+	. "log"
+	_ "log"
+	l "log"
+	_ "log/slog"
+	_ "mylog"
+)
+```
+
+| Line | Reported (message pattern) |
+|---|---|
+| 6 | `import 'github.com/rs/zerolog/log' is not allowed from list 'one-logger'` |
+| 7 | `import 'github.com/sirupsen/logrus' is not allowed from list 'one-logger'` |
+| 8 | `import 'go.uber.org/zap' is not allowed from list 'one-logger': use log/slog` |
+| 9 | `import 'go.uber.org/zap/zapcore' is not allowed from list 'one-logger': use log/slog` |
+| 10 | `import 'log' is not allowed from list 'one-logger'` |
+| 11 | `import 'log' is not allowed from list 'one-logger': use log/slog` |
+| 12 | `import 'log' is not allowed from list 'one-logger'` |

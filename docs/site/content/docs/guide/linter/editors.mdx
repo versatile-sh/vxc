@@ -1,0 +1,21 @@
+---
+title: "Editor setup"
+description: "Schema completion for .vxlint.yml today; a language server is planned."
+status: available
+---
+
+## The config file
+
+Editors that use the YAML language server (VS Code with the Red Hat YAML extension, Neovim with `yamlls`, Zed, JetBrains IDEs) validate and complete `.vxlint.yml` from the JSON Schema. Add this line at the top of the file:
+
+```yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
+```
+
+An unknown key, an unknown rule id or a level other than `off`, `warn` or `error` is then underlined as you type.
+
+## Findings in the editor
+
+There is no vxlint extension and no language server yet. A daemon that keeps packages in memory and rechecks the edited one is planned; its probe measures a recheck at 1.9 ms p50 and 25 ms p90 on prometheus. See [LSP config reference](/docs/guide/linter/lsp-config-reference) and the [roadmap](/docs/guide/roadmap).
+
+Until then, run vxlint as a task or on save. Its text output, `file:line:col: message`, is the format most editors already parse as a problem list.

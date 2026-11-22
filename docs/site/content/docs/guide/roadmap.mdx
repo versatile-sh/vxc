@@ -1,0 +1,17 @@
+---
+title: "Roadmap"
+description: "What ships, what is planned and what is only research, as the benchmark report records it."
+source: "docs/benchmarks/src/data.json"
+---
+
+| Item | Status | What |
+|---|---|---|
+| Typed tier | Planned | Type-check packages without compiling every dependency: types for the roots from export data, or signature-only checking from source. The phases chart shows what this has to beat. |
+| Content-hash cache | Planned | Key each file's findings by its content and the rule set, so an unchanged file costs a hash. |
+| Daemon for editors | Planned | Keep packages resident and recheck the edited one. The probe measures p50 1.9 ms and p90 25 ms on prometheus. |
+| Config, nolint and SARIF | Shipped | A configuration file, nolint directives and SARIF output, with JSON and GitHub annotation formats too. See `docs/configuration.md`. |
+| Port golangci syntax linters | Planned | One at a time, each with a parity test that compares findings with the original on real modules. |
+| vxfmt | Not started | A formatter in the same kit. No design and no code yet. |
+| vxtest | Research starting, nothing built | Runs only the tests your change affects, without missing a failure. Research started: import-graph selection would run 1–9% of test packages on a typical commit; no code yet. |
+
+The same list is in the Overview tab of the [benchmark report](/benchmarks/report.html).

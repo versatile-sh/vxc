@@ -1,0 +1,20 @@
+---
+title: "vxbench"
+description: "The benchmark runner, comparison, mutation testing and probes used to measure the suite."
+status: developer
+---
+
+vxbench is how every number in these docs is produced. It is a developer tool: it measures commands and parts of a lint run, and it lints nothing.
+
+```sh
+go install github.com/versatile-sh/vxc/bench/cmd/vxbench@latest
+```
+
+| Command | Does |
+|---|---|
+| [`vxbench run`](/docs/guide/bench/run) | Runs a suite file and reports wall time, CPU time and peak memory of every command |
+| [`vxbench compare`](/docs/guide/bench/compare) | Interleaves two commands and reports medians, the ratio with a bootstrap interval and a Mann-Whitney p-value |
+| [`vxbench mutate`](/docs/guide/bench/mutate) | Injects known violations into a copy of a module and reports each tool's recall |
+| [`vxbench probe`](/docs/guide/bench/probe) | Measures package listing, type checking, parsing, scanning and in-memory rechecks |
+
+`vxbench run` runs the commands of the suite you give it: treat a suite file like a script, and run only suites you trust.

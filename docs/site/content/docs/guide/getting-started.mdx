@@ -1,0 +1,44 @@
+---
+title: "Getting started"
+description: "Install vxlint with go install and run it on a module."
+---
+
+## Install
+
+Requires Go 1.27 or later.
+
+```sh
+go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest
+```
+
+The binary lands in `$(go env GOBIN)`, or `$(go env GOPATH)/bin` when `GOBIN` is unset. Put that folder on your `PATH`.
+
+## Run it
+
+```sh
+cd your-module
+vxlint
+```
+
+vxlint lints the module that holds the current folder: the files `go list ./...` would see, under the build constraints of your platform. Each finding is one line, and the totals go to standard error. On cobra:
+
+```text
+args.go:22:6: exported PositionalArgs has no doc comment
+files=36 excluded=1 bytes=511547 findings=576 errors=0 warnings=0
+```
+
+## Read the exit status
+
+| Status | Meaning |
+|---|---|
+| 0 | No finding of severity `error` |
+| 1 | At least one `error` finding |
+| 2 | A failure: a bad flag, a bad config file, or a file that cannot be read or parsed |
+
+Details: [Exit codes](/docs/guide/linter/exit-codes).
+
+## Next
+
+- [Quickstart](/docs/guide/linter/quickstart): pick rules and levels.
+- [Configuration](/docs/guide/linter/configuration): the `.vxlint.yml` file.
+- [CI](/docs/guide/linter/ci): run it on every pull request.

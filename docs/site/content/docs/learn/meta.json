@@ -1,0 +1,12 @@
+{
+  "title": "Learn",
+  "description": "How vxc works",
+  "root": true,
+  "icon": "Cpu",
+  "pages": [
+    "architecture",
+    "performance",
+    "benchmark-methodology",
+    "terminology"
+  ]
+}

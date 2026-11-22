@@ -1,0 +1,56 @@
+---
+title: "adr-ref"
+description: "Reports design-record ids and record-folder paths in comments and string literals, tests included."
+source: "lint/rules/adrref"
+---
+
+`adr-ref` · package `lint/rules/adrref` · on at `error` by default
+
+## What it reports
+
+Reports design-record ids and record-folder paths in comments and string literals, tests included.
+
+It is the adrref rule of go-lint (MIT, see NOTICE) as a per-file syntax rule: design-record ids and record-folder paths in Go comments and string literals.
+
+## Configure
+
+```yaml
+rules:
+  adr-ref: warn
+```
+
+This rule has no options.
+
+## Silence one finding
+
+```go
+//nolint:adr-ref // the reason
+```
+
+On the line of the finding, or on its own line above the declaration or statement. Every placement: [Inline ignore comments](/docs/guide/linter/ignore-comments).
+
+## Example
+
+From the rule's test fixtures, `lint/rules/adrref/testdata/src/example.com/m/core/core.go`:
+
+```go
+// Package core does things.
+package core
+
+// Run follows ADR-0005.
+func Run() string {
+	return "see docs/adr/0003-x.md"
+}
+
+// Plan cites adr 12 and PL-ADR-001.
+func Plan() string { return "address padre radr/ adrenaline" }
+
+// Note mentions records in general.
+func Note() string { return "ADR" }
+```
+
+| Line | Reported (message pattern) |
+|---|---|
+| 4 | `design-record reference in code` |
+| 6 | `design-record reference in code` |
+| 9 | `design-record reference in code` |

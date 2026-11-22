@@ -1,0 +1,56 @@
+---
+title: "Quickstart"
+description: "Run vxlint, choose the rules and their levels, and wire it into a commit hook."
+status: available
+---
+
+## Run every rule
+
+```sh
+vxlint
+```
+
+With no configuration file every rule is on at `error`, with the shared defaults, except `nolint-unused`, which is off.
+
+## Run a few rules
+
+```sh
+vxlint -rules doc-comment,no-init .
+```
+
+`-rules` runs exactly the named rules and beats the configuration file.
+
+## Count only
+
+```sh
+vxlint -count .
+```
+
+## Set levels in a file
+
+Create `.vxlint.yml` at the module root:
+
+```yaml
+rules:
+  doc-comment: warn
+  nolint-unused: warn
+exclude: ["*.pb.go"]
+```
+
+A `warn` finding is printed with `warning:` after the position and does not fail the run. Every key: [Configuration](/docs/guide/linter/configuration).
+
+## Before every commit
+
+vxlint finishes in milliseconds on most modules, so it fits a pre-commit hook. With [lefthook](https://github.com/evilmartians/lefthook):
+
+```yaml
+pre-commit:
+  commands:
+    vxlint:
+      glob: "*.go"
+      run: vxlint
+```
+
+## In CI
+
+Add `-full-parse`, so a syntax error inside a function body is reported: [CI](/docs/guide/linter/ci).

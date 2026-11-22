@@ -1,0 +1,46 @@
+# docs/site
+
+The documentation site of vxc, published at https://vxc.versatile.sh: a landing page and the docs, in English with a pt-BR translation.
+
+## Stack
+
+Fumadocs (`fumadocs-core`, `fumadocs-mdx`, `fumadocs-ui` as `@fumadocs/base-ui`) on React Router, with no server rendering: every page is prerendered to a file at build time. Tailwind 4, a static Orama search index, Bun for the scripts, the tests and the small server in `src/main.ts`. Every dependency is pinned to an exact version, and `bunfig.toml` refuses versions younger than seven days.
+
+## Commands
+
+From the repository root:
+
+```sh
+mise run site:dev      # http://localhost:3012, with reload
+mise run site:build    # build/client: pages, search index, llms.txt, sitemap
+mise run site:check    # the gate, part of mise run check
+```
+
+| Script | Does |
+|---|---|
+| `scripts/generate.ts` | Writes the pages that mirror a repository source (front matter key `source`) |
+| `scripts/assets.ts` | Copies the mascot stages and the benchmark report into `public/` before a build |
+| `scripts/postbuild.ts` | Writes each page as Markdown (`<page>.md`), `llms.txt`, `llms-full.txt`, `sitemap.xml` and `robots.txt` |
+| `scripts/check-links.ts` | Fails on any internal link of the built site that leads nowhere |
+| `scripts/i18n.ts` | `status`, `check`, `extract`, `apply` for the pt-BR pages |
+| `scripts/og.ts` | Renders the social cards `public/og/{en,pt-br}.png` (needs `rsvg-convert`; run by hand, commit the result) |
+
+## Generated pages
+
+The rule pages come from `lint/rules` (package and `Rule` doc comments, the options table of `docs/configuration.md`, a test fixture with its `// want` lines), the CLI reference from `vxlint -h`, the config reference from `docs/vxlint.schema.json`, the roadmap and the performance page from `docs/benchmarks/src/data.json`, and the configuration, nolint, output, exit-code, architecture, contributing, security, benchmark and release pages from the Markdown files of the same subject. Edit the source and run `bun run generate`; `site:check` fails while a generated page differs from its source. The numbers on the landing page live in `app/lib/ui.ts`, and a test fails when one of them is not in `docs/benchmarks/results.md`.
+
+## Languages
+
+English is the default language and has no URL prefix; pt-BR lives under `/pt-br/`. This reverses the direction of the docs-site skill of the documentation site conventions, where Portuguese is the source: vxc is a public open-source developer tool, so its source language is English and pt-BR is produced from it.
+
+- `page.mdx` is English, `page.pt-br.mdx` is pt-BR. A page with no pt-BR file shows English under both addresses.
+- The pt-BR file is a build product. `scripts/i18n.ts` cuts the English page at its headings, takes code blocks and components out, and marks each translated section with the hash of the English text it came from, so only changed sections are translated again. Never edit a `.pt-br.mdx` by hand: the next `apply` drops a section whose source changed.
+- The loop for a page that `bun scripts/i18n.ts status` lists as missing or behind: `extract <page> > file.json`, fill every `pt` field (a small model is enough), `apply <page> file.json`.
+- The interface words are in `app/lib/layout.shared.tsx` (Fumadocs keys) and `app/lib/ui.ts` (the landing page and navigation).
+
+## Deviations from the docs-site skill
+
+- English is the source language (see above).
+- The landing page is a real page at `/`, not a redirect to the docs.
+- Machine-readable output is kept and extended: `llms.txt`, `llms-full.txt` and every page as Markdown, plus `sitemap.xml`, `robots.txt`, canonical and hreflang links, Open Graph cards and JSON-LD.
+- No Mermaid, artifact, catalog or diagram components: no page uses them yet.

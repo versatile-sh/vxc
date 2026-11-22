@@ -1,0 +1,44 @@
+---
+title: "CI and other setup"
+description: "Run vxlint on every pull request with -full-parse, GitHub annotations or SARIF."
+status: available
+---
+
+## The rule for CI
+
+Always pass `-full-parse` in CI. By default vxlint skips function bodies that no rule reads, which is faster but does not report a syntax error inside such a body; the compiler would catch it later, but the lint step should not pass on a file that does not parse. `full-parse: true` in `.vxlint.yml` does the same.
+
+## GitHub Actions
+
+```yaml
+name: lint
+on: [pull_request]
+jobs:
+  vxlint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+      - run: go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest
+      - run: vxlint -full-parse -format github .
+```
+
+`-format github` prints each finding as a workflow command, which GitHub shows as an annotation on the changed line. Pin the actions by commit and vxlint by version in your own workflow.
+
+## Code scanning (SARIF)
+
+```sh
+vxlint -full-parse -format sarif . > vxlint.sarif
+```
+
+Upload the file with the code-scanning action of your platform. vxlint exits 1 when there are `error` findings, so let the upload step run even when the lint step fails.
+
+## Any other CI
+
+The exit status is the contract: 0 clean, 1 `error` findings, 2 a failure. See [Exit codes](/docs/guide/linter/exit-codes).
+
+## The cold-cache cost you do not pay
+
+vxlint has no build cache to warm. A typed linter on a fresh runner compiles every dependency first: on prometheus, golangci-lint took 270 s with an empty cache for three rules that vxlint ran in 0.138 s. Details: [Benchmarks](/docs/guide/benchmarks).

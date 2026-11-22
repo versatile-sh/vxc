@@ -32,12 +32,12 @@
     },
     "tabs": {
      "overview": "Visão geral",
-     "vxlint": "vxlint",
-     "vxfmt": "vxfmt",
-     "vxtest": "vxtest",
-     "vxbench": "vxbench",
+     "results": "Resultados",
+     "evolution": "Evolução",
      "hood": "Por dentro",
+     "market": "Comparação de mercado",
      "log": "Diário de desenvolvimento",
+     "versus": "golangci-lint e vxlint",
      "roadmap": "Roteiro",
      "method": "Método"
     },
@@ -60,27 +60,9 @@
      },
      "caption": "Regra doc-comment, quatro núcleos. O ganho frio fica em branco onde o vxlint não tem medição fria.",
      "baseline": "referência",
-     "linkResults": "Todos os resultados do vxlint, filtros e a visão frio e quente",
+     "linkResults": "Todos os resultados, filtros e a visão frio e quente",
      "linkHood": "Por que é rápido",
-     "shipsTitle": "O que já existe hoje",
-     "toolsTitle": "As ferramentas",
-     "toolsText": "Cada ferramenta tem sua aba com as mesmas seis seções: o que é, completude frente aos pares, velocidade, hardware, evolução e mercado. A completude vem primeiro; um número de velocidade só aparece ao lado dela.",
-     "componentsTitle": "Componentes",
-     "componentsText": "As peças do motor compartilhado sobre as quais as ferramentas são construídas, e onde cada uma está hoje.",
-     "card": {
-      "cmpLabel": "Completude",
-      "speedLabel": "Velocidade, mesmo trabalho",
-      "memoryLabel": "Pico de memória",
-      "parity": "{n} de {m} verificações de regra e corpus dão achados idênticos",
-      "noCmp": "Nenhuma lista de funcionalidades publicada ainda",
-      "notMeasured": "Ainda não medido contra um par",
-      "speed": {
-       "one": "{x} mais rápido que o {peer}, cache quente, em {n} corpus (sessão {session})",
-       "other": "{x} mais rápido que o {peer}, cache quente, em {n} corpora (sessão {session})"
-      },
-      "memory": "{x} menos que o {peer}",
-      "checklist": "{done} de {n} funcionalidades da lista feitas; parciais: {partial}"
-     }
+     "shipsTitle": "O que já existe hoje"
     },
     "results": {
      "title": "Resultados",
@@ -265,7 +247,7 @@
       "types": "Precisa de tipos",
       "measured": "Medição aqui"
      },
-     "goNote": "Os números são do tempo quente, em quatro núcleos, nos corpora da grade de resultados da seção Velocidade.",
+     "goNote": "Os números são do tempo quente, em quatro núcleos, nos corpora da aba Resultados.",
      "patternsTitle": "O que as configurações públicas mostram",
      "caution": "Um cuidado ao comparar contagens: o golangci-lint limita os achados por linter por padrão. O errcheck reporta 760 achados sozinho no prometheus e 50 dentro do golangci-lint. Suas contagens são limites inferiores."
     },
@@ -313,7 +295,7 @@
     },
     "evolution": {
      "title": "Evolução",
-     "intro": "Como a velocidade do vxlint e dos pares mudou ao longo do tempo, a partir do histórico somente de acréscimo de cada medição publicada. Por padrão cada linha é a razão sobre o incumbente: quantas vezes o vxlint é mais rápido nas mesmas regras. O seletor do eixo Y mostra em vez disso o tempo mediano absoluto, o tempo de CPU ou o pico de memória.",
+     "intro": "Como a velocidade do vxlint mudou ao longo do tempo, a partir do histórico somente de acréscimo de cada medição publicada. Por padrão cada linha é a razão sobre o incumbente: quantas vezes o vxlint é mais rápido que o vlint nas mesmas regras. O seletor mostra o tempo mediano absoluto.",
      "corpus": "Corpus",
      "metric": "Eixo Y",
      "metricRatio": "Razão sobre o incumbente",
@@ -321,7 +303,7 @@
      "ratioAria": "Ganho de velocidade sobre o incumbente por sessão em {corpus}, escala logarítmica, uma linha por par de ferramentas, com o intervalo de 95% quando registrado",
      "timeAria": "Tempo mediano de parede por sessão em {corpus}, escala logarítmica, uma linha por ferramenta",
      "caption": "Pontos de sessões diferentes não são estritamente comparáveis: a máquina variou cerca de 5% entre sessões, os binários de antes e de depois de uma rodada compartilham o dia, e linhas com regras diferentes executam trabalhos diferentes. Leia a tendência, não o terceiro dígito.",
-     "empty": "Não há medição desse tipo registrada para este corpus. Escolha outro corpus ou outro eixo Y.",
+     "empty": "Não há medição desse tipo registrada para este corpus. Escolha outro corpus ou o outro eixo Y.",
      "tableTitle": "Os mesmos valores em tabela",
      "tableCaption": "{what} em {corpus}",
      "tableRatio": "Ganho de velocidade sobre o incumbente",
@@ -346,145 +328,7 @@
       "ci": "Intervalo de 95%",
       "commit": "Commit"
      },
-     "legend": "Legenda",
-     "metricCpu": "Tempo de CPU",
-     "metricRss": "Pico de memória",
-     "cpuAria": "Tempo de CPU mediano por sessão em {corpus}, escala logarítmica, uma linha por ferramenta",
-     "rssAria": "Pico de memória mediano por sessão em {corpus}, escala logarítmica, uma linha por ferramenta",
-     "tableCpu": "Tempo de CPU mediano",
-     "tableRss": "Pico de memória mediano",
-     "seriesSelf": "{tool} contra o build anterior, {mode}, {rules}"
-    },
-    "comp": {
-     "status": {
-      "inuse": "em uso",
-      "probed": "sondado, não construído",
-      "planned": "planejado, não construído"
-     }
-    },
-    "tool": {
-     "toc": "Seções desta ferramenta",
-     "sec": {
-      "overview": "Visão geral",
-      "completeness": "Completude frente aos pares",
-      "speed": "Velocidade frente aos pares",
-      "hardware": "Hardware",
-      "evolution": "Evolução",
-      "market": "Mercado"
-     },
-     "lead": {
-      "overview": "O que é, o estado e o que é entregue hoje.",
-      "completeness": "O que a ferramenta faz ao lado dos pares, funcionalidade por funcionalidade, e as verificações de paridade que provam que a saída bate. Isso vem antes de qualquer número de velocidade.",
-      "speed": "Só trabalho igual: a mesma entrada dando a mesma saída, num linter as mesmas regras dando os mesmos achados. Cada razão é a mediana do par sobre a desta ferramenta, na mesma sessão, com o intervalo bootstrap de 95% onde foi calculado.",
-      "hardware": "Tempo de CPU, pico de memória e os núcleos que cada execução manteve ocupados, para esta ferramenta e seu par na mesma sessão.",
-      "evolution": "Como os números mudaram durante o desenvolvimento, a partir do histórico somente de acréscimo, o que os mudou e quanto teste existe por trás deles.",
-      "market": "O panorama, o que equipes grandes usam, o que podemos aproveitar, os pares para medir contra e o protocolo de benchmark."
-     },
-     "ov": {
-      "status": "Estado",
-      "plan": "Plano",
-      "notYet": "Ainda não",
-      "ships": "O que é entregue"
-     },
-     "empty": {
-      "ships": "Nada do `{tool}` é entregue ainda.",
-      "completeness": "Nenhuma lista de funcionalidades do `{tool}` foi publicada ainda. Ela aparece aqui quando `market.{tool}.completeness` for preenchido no `data.json`.",
-      "speed": "Nenhuma medição do `{tool}` contra um par está registrada no `history.jsonl` ainda.",
-      "hardware": "Não medido: o `history.jsonl` não tem números de CPU ou memória do `{tool}` e de um par na mesma sessão.",
-      "evolution": "Nenhuma linha do `{tool}` está registrada no `history.jsonl` ainda, então não há tendência para desenhar.",
-      "scale": "O `{tool}` ainda não tem código no repositório, então não há testes para contar.",
-      "market": "A pesquisa de mercado do `{tool}` ainda não foi publicada. Ela aparece aqui quando `market.{tool}` for preenchido no `data.json`."
-     },
-     "cmp": {
-      "feature": "Funcionalidade",
-      "peers": "Pares que a têm",
-      "title": "Lista de funcionalidades"
-     },
-     "speed": {
-      "chartTitle": "Aceleração sobre cada par",
-      "chartCaption": "Uma linha por par medido, escala logarítmica. Ponto cheio é cache quente, ponto vazado é cache frio; a linha que cruza o ponto é o intervalo bootstrap de 95%, mostrado só onde foi calculado. A linha tracejada é 1×, sem diferença.",
-      "tableTitle": "Todos os pares medidos",
-      "note": "O `history.jsonl` não guarda p-valor; onde uma sessão calculou um, a entrada do diário de desenvolvimento daquela sessão o informa. Linhas de sessões diferentes não são estritamente comparáveis.",
-      "aria": "Aceleração do {tool} sobre cada par, escala logarítmica, uma linha por par medido, com o intervalo de 95% onde registrado"
-     },
-     "methodLink": "Como foi medido",
-     "notRecorded": "não registrado",
-     "notMeasured": "Não medido.",
-     "col": {
-      "corpus": "Corpus",
-      "mode": "Modo",
-      "rules": "Regras",
-      "peer": "Par",
-      "peerTime": "Mediana do par",
-      "ourTime": "Mediana do {tool}",
-      "ratio": "Aceleração",
-      "ci": "Intervalo de 95%",
-      "p": "p-valor",
-      "runs": "Execuções",
-      "session": "Sessão",
-      "ourCpu": "CPU do {tool}",
-      "peerCpu": "CPU do par",
-      "cpuX": "Menos CPU",
-      "ourCores": "Núcleos ocupados do {tool}",
-      "peerCores": "Núcleos ocupados do par",
-      "ourRss": "Pico de memória do {tool}",
-      "peerRss": "Pico de memória do par",
-      "rssX": "Menos memória"
-     },
-     "hw": {
-      "cpuTitle": "Tempo de CPU: o do par sobre o desta ferramenta",
-      "cpuCaption": "Segundos de CPU de usuário mais sistema do par divididos pelos desta ferramenta, mesma sessão, escala logarítmica. 10× quer dizer um décimo da CPU para os mesmos achados.",
-      "rssTitle": "Pico de memória: o do par sobre o desta ferramenta",
-      "rssCaption": "Pico de memória residente do par dividido pelo desta ferramenta, mesma sessão, escala logarítmica. 10× quer dizer um décimo da memória.",
-      "tableTitle": "CPU, núcleos e memória por par",
-      "note": "Núcleos ocupados é o tempo de CPU sobre o tempo de parede: a média de núcleos que uma execução manteve ocupados. Os núcleos permitidos a cada execução estão na aba Método. As linhas preenchidas à mão registram o tempo de CPU com 0,01 s de resolução, então em execuções de poucas dezenas de milissegundos a razão de CPU e os núcleos ocupados têm um algarismo significativo. Um traço quer dizer que o campo não foi registrado.",
-      "cpuAria": "Tempo de CPU de cada par sobre o do {tool}, escala logarítmica, uma linha por par medido",
-      "rssAria": "Pico de memória de cada par sobre o do {tool}, escala logarítmica, uma linha por par medido"
-     },
-     "evo": {
-      "notesTitle": "O que aconteceu nessas sessões",
-      "keptTitle": "O que mudou os números",
-      "keptText": "Cada otimização mantida, com seu resultado medido. A sessão aparece onde o resultado é uma linha do histórico."
-     },
-     "scale": {
-      "title": "Quanto teste existe por trás",
-      "what": "O quê",
-      "count": "Quantidade",
-      "caption": "Contado a partir dos arquivos rastreados pelo git quando a página foi gerada.",
-      "tests": "Funções de teste em {module}",
-      "fuzz": "Alvos de fuzz em {module}",
-      "benchmarks": "Benchmarks em {module}",
-      "files": "Arquivos de teste em {module}",
-      "fixtures": "Arquivos de fixture sob testdata em {module}",
-      "kit": "Funções de teste do kit/ compartilhado",
-      "parity": "Funções de teste de paridade (build tag parity)",
-      "parityCorpora": "Módulos reais na tabela de paridade",
-      "parityChecks": "Verificações de paridade de regra e corpus",
-      "bite": "Verificações bite: {rules} regras × {ops} mutações",
-      "breaking": "Funções de teste de cenários de quebra"
-     },
-     "mkt": {
-      "landscape": "Panorama",
-      "bigCompanies": "O que equipes grandes usam",
-      "borrow": "O que podemos aproveitar",
-      "peers": "Pares para medir contra",
-      "reference": "Razões de referência, só citadas:",
-      "protocol": "Protocolo de benchmark",
-      "sources": "Fontes: {notes}. Acesso em {accessed}.",
-      "col": {
-       "tool": "Ferramenta",
-       "approach": "Abordagem",
-       "numbers": "Números",
-       "license": "Licença",
-       "activity": "Atividade",
-       "source": "Fonte",
-       "who": "Quem",
-       "uses": "Usa",
-       "what": "O quê",
-       "from": "De",
-       "why": "Por quê"
-      }
-     }
+     "legend": "Legenda"
     }
    },
    "data": {
@@ -914,28 +758,6 @@
       "text": "Padrão: o consumidor declara a necessidade e o motor roteia por ela. Uma regra que implementa `port.BodyRule` devolve os nomes qualificados ou literais de string que lê nos corpos de função; o motor junta tudo, lê os pares de tokens uma vez e só analisa um corpo onde um deles casa, e uma regra que não diz nada recebe a árvore completa. Onde: `port/rule.go`, `core/*`, `internal/shallow/`, `service/lint.go`."
      }
     ],
-    "components": [
-     {
-      "name": "Parser de Go",
-      "text": "O vxlint varre cada arquivo uma vez com seu próprio scanner, `lint/golang/scan`, que bate token a token com o go/scanner, e então entrega ao go/parser o arquivo sem os corpos de função que nenhuma regra lê (o parse raso)."
-     },
-     {
-      "name": "Verificador de tipos (Tier T)",
-      "text": "Só sondas: saída do errcheck idêntica à da ferramenta isolada sem compilar dependências. O tier tipado em si está planejado; veja o Roteiro."
-     },
-     {
-      "name": "Resolvedor",
-      "text": "Não construído. O vxlint lista os arquivos de um módulo e aplica as build constraints; não resolve imports nem pacotes."
-     },
-     {
-      "name": "Transformador",
-      "text": "Não construído. Ainda não há código no repositório."
-     },
-     {
-      "name": "Minificador",
-      "text": "Não construído. Ainda não há código no repositório."
-     }
-    ],
     "roadmap": [
      {
       "title": "Camada com tipos",
@@ -1270,593 +1092,7 @@
       "status": "Candidato",
       "why": "Só superestima; serve para telemetria e dimensionamento de cache, nunca para decidir um achado."
      }
-    ],
-    "market": {
-     "vxlint": {
-      "title": "vxlint: o mercado de linters Go",
-      "landscape": [
-       {
-        "approach": "Executor de 112 linters num processo com carga de pacotes compartilhada e cache por pacote; 68 precisam de tipos.",
-        "numbers": "2,04 s com a configuração do repositório e 15,46 s com os linters padrão no prometheus, quente, quatro núcleos (medido neste relatório)."
-       },
-       {
-        "approach": "Suíte de análise própria sobre go/analysis, com tipos e SSA.",
-        "numbers": "1,04 s, 270 achados no prometheus (medido neste relatório)."
-       },
-       {
-        "approach": "Linter de estilo baseado em regras sintáticas, sem tipos.",
-        "numbers": "3,21 s, 843 achados no prometheus; parado pelo limite de 6 GB no kubernetes (medido neste relatório)."
-       },
-       {
-        "approach": "Muitas verificações pequenas, algumas com tipos.",
-        "numbers": "2,41 s no prometheus, 11,6 s no kubernetes (medido neste relatório)."
-       },
-       {
-        "approach": "Inferência de fluxo de nil entre pacotes.",
-        "numbers": "Precisou de 27 GB no prometheus e foi parado em 422 s (medido neste relatório)."
-       },
-       {
-        "approach": "Analisadores go/analysis como ação de build cacheável por pacote; o build system cuida do cache e do paralelismo.",
-        "numbers": "Não medido; usado pelo CockroachDB com 23 passes próprios."
-       },
-       {
-        "approach": "Rust e tree-sitter, aproximações apenas sintáticas de regras do staticcheck.",
-        "numbers": "Fornecedor: \"até ~100x\" contra golangci-lint, 12 núcleos, tempos aproximados. Medido aqui: 4,45 s no prometheus, 34x mais lento que o vxlint."
-       },
-       {
-        "approach": "Parser escrito à mão, arena, tabela plana de nós, regras despachadas por tipo de nó numa passada, arquivos em paralelo; tipos só pelo tsgolint.",
-        "numbers": "Fornecedor: 50-100x contra ESLint; repositório do VS Code 138,6 ms contra Biome 377,2 ms num M2 Max, 10-31 execuções. Medido aqui num app TypeScript: ver a tabela de referência TypeScript."
-       },
-       {
-        "approach": "Regras com tipos rodando sobre o front end real do compilador (typescript-go).",
-        "numbers": "Fornecedor: 10-20x contra ESLint com typescript-eslint; vscode 83,2 s contra 6,96 s num M4 Pro."
-       },
-       {
-        "approach": "SSA do Go exportado para um núcleo em Rust com cache incremental Salsa.",
-        "numbers": "Sem números no README."
-       },
-       {
-        "approach": "DSL de padrões para regras, pode usar informação de tipos.",
-        "numbers": "Sem números de velocidade."
-       }
-      ],
-      "bigCompanies": [
-       {
-        "uses": "Tricorder na revisão de código (100+ analisadores, fragmentado, incremental); orçamento de IDE abaixo de 1 s, idealmente abaixo de 100 ms; detalhes de Go não publicados."
-       },
-       {
-        "uses": "golangci-lint v2 com 7 linters e gofumpt (zap); nilaway feito internamente."
-       },
-       {
-        "uses": "14 linters mais linters próprios em plugin, timeout de 30 min, new-from-rev só no código alterado."
-       },
-       {
-        "uses": "Bazel nogo com 23 analisadores próprios em vez do golangci-lint."
-       },
-       {
-        "uses": "5 linters no golangci mais staticcheck fragmentado em 7 células de CI; comentário: carregar pacotes com cache frio demora."
-       },
-       {
-        "uses": "golangci-lint com 1 a 43 linters, timeouts de 5 a 30 min, linha de base só para problemas novos."
-       }
-      ],
-      "borrow": [
-       {
-        "what": "Tabela plana de nós com ids de pai, regras despachadas por tipo de nó numa travessia, um despachante ingênuo mantido como oráculo de teste."
-       },
-       {
-        "what": "Regras com tipos ao lado de uma camada sintática rápida, sobre o verificador de tipos real (tsgolint sobre typescript-go; em Go, go/types a partir de export data)."
-       },
-       {
-        "what": "go/analysis como interface de regra, para analisadores existentes rodarem sem mudança; fatos serializados por pacote."
-       },
-       {
-        "what": "Cache por pacote endereçado por conteúdo, como fazem os action IDs do go build e o nogo."
-       },
-       {
-        "what": "Corte antecipado no estilo Salsa para o daemon."
-       },
-       {
-        "what": "Nada do código do golangci-lint (GPL-3.0); o formato de configuração só é lido pelo vxlint migrate."
-       }
-      ],
-      "peers": {
-       "direct": [
-        {
-         "why": "Incumbente; execuções com as mesmas regras e achados idênticos são as afirmações de velocidade deste relatório."
-        },
-        {
-         "why": "O wrapper da Versatile que está sendo substituído."
-        },
-        {
-         "why": "Motores independentes por trás do incumbente."
-        },
-        {
-         "why": "O único linter Go nativo (Rust) com afirmação de velocidade."
-        },
-        {
-         "why": "Par com cache de build system para a camada com tipos."
-        }
-       ],
-       "reference": [
-        null,
-        null,
-        null,
-        null
-       ]
-      },
-      "protocol": [
-       "Corpora fixados por SHA: cobra, etcd, prometheus, hugo, kubernetes, connector-engine.",
-       "Mesmo trabalho primeiro: achados ordenados idênticos (arquivo:linha:coluna: mensagem) contra a ferramenta de referência antes de qualquer razão.",
-       "Quatro núcleos físicos (taskset 0-3), nice 19, limite de memória; cache frio e quente declarados; um aquecimento e cinco execuções, ou 20 execuções intercaladas com Mann-Whitney U e IC de 95% ao afirmar uma razão.",
-       "Métricas: mediana e mínimo do tempo de parede, CPU de usuário mais sistema, pico de RSS, número de achados; cada linha anexada ao history.jsonl."
-      ],
-      "completeness": [
-       {
-        "feature": "Regras sintáticas portadas com testes de paridade",
-        "status": "Parcial: 8 regras"
-       },
-       {
-        "feature": "Regras com tipos (go/types)",
-        "status": "Não iniciado"
-       },
-       {
-        "feature": "Regras com SSA e fluxo de dados",
-        "status": "Não iniciado"
-       },
-       {
-        "feature": "Roda analisadores go/analysis existentes",
-        "status": "Não iniciado"
-       },
-       {
-        "feature": "Cache de resultados",
-        "status": "Não iniciado"
-       },
-       {
-        "feature": "Correção automática",
-        "status": "Não iniciado"
-       },
-       {
-        "feature": "Arquivo de configuração com níveis, sobrescritas e exclusões",
-        "status": "Pronto"
-       },
-       {
-        "feature": "Diretivas //nolint",
-        "status": "Pronto"
-       },
-       {
-        "feature": "Saída em texto, JSON, SARIF e anotações do GitHub",
-        "status": "Pronto"
-       },
-       {
-        "feature": "Migração de configuração de outros linters",
-        "status": "Pronto"
-       },
-       {
-        "feature": "Só problemas novos desde uma revisão",
-        "status": "Não iniciado"
-       },
-       {
-        "feature": "Integração com editor (LSP ou daemon)",
-        "status": "Só sonda"
-       },
-       {
-        "feature": "Paralelo por arquivos e pacotes",
-        "status": "Pronto (camada sintática)"
-       }
-      ]
-     },
-     "vxfmt": {
-      "title": "vxfmt: o mercado de formatadores Go",
-      "landscape": [
-       {
-        "approach": "Impressora guiada por posições: tokens mais bytes de controle de espaço num buffer, depois o text/tabwriter (tabulação elástica) alinha colunas. Paralelo só por arquivo (Go 1.18): semáforo ponderado de 2 MiB x GOMAXPROCS, saída ordenada.",
-        "numbers": "Benchmark do go/printer: ~4,4 ms para um arquivo de ~2 mil linhas, 11,9 MB/s, só a impressora (benchstat, commit e21d126e). Nenhum tempo de parede em corpus publicado."
-       },
-       {
-        "approach": "gofmt mais estrito: regras alteram a AST e a tabela de linhas, depois um go/printer vendorizado e congelado em go1.27.0 imprime.",
-        "numbers": "CHANGELOG v0.3.0: 4x mais rápido num notebook de 8 núcleos (corpus não informado)."
-       },
-       {
-        "approach": "Resolução de imports (índice do cache de módulos, tabela da stdlib) e depois gofmt; CLI sequencial; -format-only pula a resolução.",
-        "numbers": "imports.Process reconstrói o ambiente a cada chamada: quatro comandos go mais uma varredura do sistema de arquivos (golang/go#80878)."
-       },
-       {
-        "approach": "Cadeia fixa gofmt, gofumpt, goimports, swaggo, gci, golines nos mesmos bytes; varredura sequencial; sem cache encontrado.",
-        "numbers": "Sem números publicados."
-       },
-       {
-        "approach": "Marca linhas longas, encurta numa árvore sintática decorada até estabilizar, passa a um formatador base.",
-        "numbers": "Sem números publicados."
-       },
-       {
-        "approach": "Reescreve o bloco de imports por seções e o recoloca; uma goroutine por arquivo, sem limite.",
-        "numbers": "Sem números publicados."
-       },
-       {
-        "approach": "Host em Rust com plugins Wasm, cache incremental por hash de conteúdo ligado por padrão, paralelismo regulado por CPU; Go via gofumpt compilado com TinyGo.",
-        "numbers": "Demonstração da página: 248 arquivos em 41 ms (sem máquina ou corpus)."
-       },
-       {
-        "approach": "Só formata o arquivo inteiro; formatação de intervalo retorna notImplemented; passo opcional de gofumpt.",
-        "numbers": "Sem números publicados."
-       },
-       {
-        "approach": "Rust, percurso de nós do tree-sitter; script de compatibilidade compara 3 arquivos com gofmt -s; meta >= 95% idêntico byte a byte.",
-        "numbers": "README: \"compatibilidade byte a byte com gofmt é estrutural, ainda não 100%\"; sem benchmark de formatação."
-       },
-       {
-        "approach": "Impressora com IR derivada do Biome, rayon por arquivos, cache por pacote, formatação de intervalo.",
-        "numbers": "Blog: \">30x mais rápido que o Black\", mas o gráfico mostra 3,20 s contra 17,77 s no Zulip (5,6x); máquina e execuções não informadas. >99,9% de compatibilidade com o Black por linhas alteradas."
-       },
-       {
-        "approach": "IR FormatElement vinda do Rome; fixtures do Prettier portadas como testes; sem cache de formatação.",
-        "numbers": "~25x contra Prettier, ~7x em uma thread, M1 2020, hyperfine, execuções não informadas; 97% de compatibilidade com o Prettier por similaridade de fixtures."
-       },
-       {
-        "approach": "Formatador baseado no Biome, rayon, LSP; conformidade contra os snapshots do Prettier; registro de divergências.",
-        "numbers": "parser.ts 68,3 ms contra Prettier 1,442 s (21x); repositório Outline 351,8 ms contra 21,461 s (61x); hyperfine, máquina não informada. Conformidade JS 92,21% na HEAD contra \"100%\" no post do beta."
-       },
-       {
-        "approach": "IR Doc no estilo Wadler; --cache por conteúdo; CLI paralela experimental desde a 3.6.",
-        "numbers": "Monorepo do Babel (~17 mil arquivos, máquina de 10 núcleos do autor): ~29 s CLI antiga, ~7,5 s CLI nova, ~1,3 s com cache."
-       },
-       {
-        "approach": "rustfmt: regras ad hoc na AST, RFC 2437 de estabilidade e edições de estilo. clang-format: busca por penalidade, variante de Dijkstra limitada a 25 milhões de estados. dart format: busca em grafo de regras, reescrita tall-style ligada à versão da linguagem.",
-        "numbers": "dart format 2015: mais de 2 milhões de linhas em cerca de 45 s num núcleo (notebook do autor). Os outros: nada publicado."
-       }
-      ],
-      "bigCompanies": [
-       {
-        "uses": "gofmt do go/printer; formatação do arquivo inteiro; gofumpt como opção."
-       },
-       {
-        "uses": "gofumpt pelos formatters do golangci-lint."
-       },
-       {
-        "uses": "gofmt e goimports pelos formatters do golangci-lint."
-       },
-       {
-        "uses": "Impressora derivada do Biome, CI de diferença sobre repositórios fixados, fuzzing de formatar duas vezes."
-       },
-       {
-        "uses": "Não publicado (não encontrado)."
-       }
-      ],
-      "borrow": [
-       {
-        "what": "Algoritmo e limiares do go/printer como especificação de saída idêntica ao gofmt; testdata do gofmt e o teste de formatar o GOROOT duas vezes como corpus oráculo."
-       },
-       {
-        "what": "Asserções do FuzzFormat: idempotente, estável sob gofmt -s, multiconjunto de tokens igual, entrada intacta; a lista de entradas em que o próprio go/printer é instável."
-       },
-       {
-        "what": "Camada de regras sobre uma impressora vendorizada congelada, ressincronizada a cada versão do Go."
-       },
-       {
-        "what": "Conjunto de hashes de conteúdo de arquivos já formatados, chaveado pelo hash da ferramenta e da configuração."
-       },
-       {
-        "what": "CI de diferença de ecossistema: binário base contra candidato sobre repositórios fixados, modos formatar-e-formatar e gofmt-depois-vxfmt."
-       },
-       {
-        "what": "Verificação de equivalência de AST antes de gravar."
-       },
-       {
-        "what": "Registro de divergências: conformidade é uma medida, não uma meta."
-       },
-       {
-        "what": "Nada do golangci-lint (GPL-3.0) nem do fork golangci/gofmt sem licença."
-       }
-      ],
-      "peers": {
-       "direct": [
-        {
-         "why": "Oráculo e piso de velocidade."
-        },
-        {
-         "why": "Incumbente nos repositórios da Versatile."
-        },
-        {
-         "why": "Formatador estrito mais usado."
-        },
-        {
-         "why": "Padrão dos editores com imports."
-        },
-        {
-         "why": "Único caminho Go com cache e host em Rust."
-        },
-        {
-         "why": "Único formatador Go nativo com meta de compatibilidade."
-        },
-        {
-         "why": "Referência de latência no editor."
-        }
-       ],
-       "reference": [
-        null,
-        null,
-        null,
-        null
-       ]
-      },
-      "protocol": [
-       "Corpora fixados por SHA: cobra, prometheus, kubernetes, etcd, hugo, GOROOT/src, mais um conjunto adversarial (literais compostos profundos, arquivos gerados, entradas instáveis conhecidas do go/printer).",
-       "Conformidade antes de velocidade: idêntico ao gofmt byte a byte por arquivo, em entrada formatada e não formatada; relatar arquivos idênticos, linhas alteradas e divergências por construção.",
-       "Idempotência e segurança: formatar duas vezes igual a uma; a saída compila no parser; AST e comentários preservados; fuzzing com as asserções do gofumpt.",
-       "Velocidade: modos verificar e gravar, com e sem cache, 1 e 4 threads, arquivo grande e repositório inteiro, reexecução com um arquivo alterado; git reset antes de cada execução.",
-       "Métricas: mediana e mínimo do tempo de parede, CPU, pico de RSS, arquivos/s, MB/s, ms por MB, taxa de acerto do cache; razão só contra saída idêntica byte a byte."
-      ],
-      "completeness": [
-       {
-        "feature": "Saída idêntica ao gofmt, versão do Go fixada",
-        "status": "Não iniciado"
-       },
-       {
-        "feature": "-s simplificar",
-        "status": "Não iniciado"
-       },
-       {
-        "feature": "Regras de reescrita -r",
-        "status": "Não iniciado"
-       },
-       {
-        "feature": "-l, -d, -w, modo fragmento por stdin",
-        "status": "Não iniciado"
-       },
-       {
-        "feature": "Agrupamento e ordenação de imports",
-        "status": "Não iniciado"
-       },
-       {
-        "feature": "Resolução de imports ausentes",
-        "status": "Não iniciado"
-       },
-       {
-        "feature": "Regras de estilo mais estritas",
-        "status": "Não iniciado"
-       },
-       {
-        "feature": "Encurtar linhas longas",
-        "status": "Não iniciado"
-       },
-       {
-        "feature": "Reformatação de doc comments",
-        "status": "Não iniciado"
-       },
-       {
-        "feature": "Paralelismo por arquivo com limite",
-        "status": "Não iniciado"
-       },
-       {
-        "feature": "Cache de arquivos inalterados",
-        "status": "Não iniciado"
-       },
-       {
-        "feature": "Formatação do arquivo inteiro via LSP",
-        "status": "Não iniciado"
-       },
-       {
-        "feature": "Formatação de intervalo",
-        "status": "Não iniciado"
-       },
-       {
-        "feature": "Fuzzing de idempotência e CI de diferença de ecossistema",
-        "status": "Não iniciado"
-       },
-       {
-        "feature": "Configuração a partir do go.mod (versão do Go, caminho do módulo)",
-        "status": "Não iniciado"
-       }
-      ]
-     },
-     "vxtest": {
-      "title": "vxtest: o mercado de executores rápidos de testes Go",
-      "landscape": [
-       {
-        "approach": "Chave em dois níveis: binário de teste (primeiro o action ID do link, então um acerto pula o link) mais arquivos e variáveis de ambiente lidos na última execução; só flags cacheáveis; arquivos chaveados por tamanho e mtime, não por conteúdo.",
-        "numbers": "Sem números publicados; um checkout novo no CI muda os mtimes e erra o cache (golang/go#58571)."
-       },
-       {
-        "approach": "Front end de go test -json; reexecuta cada teste falho em processo próprio, limite de 10 falhas; ci-matrix divide pacotes pelo p85 do tempo passado com LPT guloso.",
-        "numbers": "Sem números publicados."
-       },
-       {
-        "approach": "Resume go test -json: falhas, panics, tabela por pacote.",
-        "numbers": "Sem números."
-       },
-       {
-        "approach": "Pacotes alterados pelo git diff mais dependentes reversos; trata embed e testdata; mudanças só de teste não se propagam; não trata go.mod.",
-        "numbers": "Builds de \"20 min para 2-3 min\" (blog da DigitalOcean, 2016, autodeclarado)."
-       },
-       {
-        "approach": "Dependências reversas por pacote; mudança no go.mod roda tudo; perde testes que leem arquivos de dados alterados (documentado).",
-        "numbers": "Seis repositórios, 10,4% a 43,6% de tempo economizado, média de 29%; revisões escolhidas pelo fornecedor, máquina não informada."
-       },
-       {
-        "approach": "Cobertura por teste mais rastreio de syscalls de leitura de arquivos, backend Go; não enxerga dependências de _test.go nem mudanças de const/var.",
-        "numbers": "alacritty 14,5% dos testes por commit em média, ripgrep 6,0%, 100 commits cada, conferido no olho."
-       },
-       {
-        "approach": "Testes como ações em cache: reexecuta só se as entradas mudaram ou o teste falhou; contrato de shards por variáveis de ambiente; retentativas para flaky; hermético por regra. rules_go distribui funções de teste em round-robin.",
-        "numbers": "Sem números de teste publicados."
-       },
-       {
-        "approach": "Experimental; test com --changed-since; cache de resultado por pacote; compila e linka Go sozinho; testdata declarado como files.",
-        "numbers": "Sem números publicados."
-       },
-       {
-        "approach": "Resultado de teste em cache sob um hash de execução; falhas nunca em cache; alvos alterados por revisão; sem sharding encontrado.",
-        "numbers": "Sem números publicados."
-       },
-       {
-        "approach": "Hash do grafo de alvos em duas revisões e diferença; falha aberta.",
-        "numbers": "Sem números publicados."
-       },
-       {
-        "approach": "Processo por teste, partições por hash e fatia, grupos de testes, arquivo para rodar binários prontos em outra máquina, retentativas marcam FLAKY.",
-        "numbers": "1,37x a 3,38x contra cargo test em 9 projetos; Ryzen 9 7950X, build excluído, mínimo das execuções 3-5."
-       },
-       {
-        "approach": "Testes relacionados e alterados pelo grafo de imports; o Vitest 5.1 grava os arquivos que cada teste carrega; o testmon chaveia testes por checksums de blocos de cobertura.",
-        "numbers": "Sem números publicados."
-       },
-       {
-        "approach": "Seleção por ML que sempre mantém testes novos, alterados, falhos e flaky; resultados de subconjunto nunca em cache; partições por duração histórica entre agentes.",
-        "numbers": "Sem números nas páginas de documentação."
-       },
-       {
-        "approach": "Seleção por ML a partir de execuções passadas; a integração Go passa um regex -run só com nomes de teste, então testes homônimos de outros pacotes também rodam.",
-        "numbers": "Nenhum número obtido."
-       }
-      ],
-      "bigCompanies": [
-       {
-        "uses": "TAP: dependências reversas no grafo global de build, subconjunto no presubmit, pós-submit roda todos os afetados, divisão de lotes e rollback automático; flaky só falha após 3 seguidas. Só 63 mil de 5,5 milhões de testes afetados falharam alguma vez."
-       },
-       {
-        "uses": "Conjunto por dependências de build ordenado por um modelo de gradient boosting: recall de testes >0,95, recall de mudanças >0,999, um terço dos testes; todos os testes no master a cada poucas horas; score bayesiano de flakiness."
-       },
-       {
-        "uses": "Monorepo Go em Bazel; diferença de hash de alvos alimenta o SubmitQueue; pacotes alterados e dependentes transitivos testados; serviço de flaky com estados de quarentena."
-       },
-       {
-        "uses": "Test Impact Analysis do Azure Pipelines: mapa de arquivos por teste, testes impactados + falhos + novos, todos os testes em arquivos desconhecidos, execução completa periódica recomendada."
-       },
-       {
-        "uses": "Rastreio dinâmico de chamadas mapeia testes para arquivos; suíte completa a cada deploy; recall de 99,94% em modo sombra sobre 8.360 commits; ~25% de computação economizada."
-       },
-       {
-        "uses": "Grava os arquivos que cada teste abre (LD_PRELOAD), faz hash de um inventário de arquivos, testes obrigatórios, reexecuta falhas anteriores; ~5% dos testes em média (mediana 0,5%) por <10% da computação."
-       },
-       {
-        "uses": "Cobertura por teste mais módulos modificados inteiros; suíte completa pós-merge; falha aberta; 30x menos testes em 69 merge requests."
-       },
-       {
-        "uses": "Tratamento de flaky: suprimir execução só no main (Slack, falhas de 57% para <5%); tabela visível de flakiness (Spotify, 6% para 4%); quarentena (Atlassian); um módulo de teste unificado poupou 15 min mas quebrou no CI testes que passavam localmente (Dropbox)."
-       }
-      ],
-      "borrow": [
-       {
-        "what": "Seleção de pacotes: grafo reverso, mapa de embed, testdata para o pacote mais próximo, mudanças só de teste ficam locais."
-       },
-       {
-        "what": "Regras de falha aberta: go.work, diretiva go, módulo ausente na base, diferença de require/replace."
-       },
-       {
-        "what": "Reexecução por teste falho com limite; buckets de pacotes por LPT no p85."
-       },
-       {
-        "what": "Chave de cache em dois níveis e o testlog de arquivos e ambiente lidos, com hash de conteúdo em vez de mtime para o CI."
-       },
-       {
-        "what": "Contrato de shards TEST_TOTAL_SHARDS, TEST_SHARD_INDEX, arquivo de status; nunca guardar falhas em cache; status FLAKY."
-       },
-       {
-        "what": "Partição por hash estável com testes novos; grupos de testes."
-       },
-       {
-        "what": "Salvaguardas: testes obrigatórios, reexecutar falhas anteriores, forçar execução completa, execução completa periódica, modo sombra com relatório de recall."
-       },
-       {
-        "what": "Meta-testes: uma segunda execução na mesma revisão não seleciona nada; nunca mais falhas que a execução completa."
-       },
-       {
-        "what": "Nada de ferramentas GPL (go-test-coverage, testtrim, BabelRTS): só ideias."
-       }
-      ],
-      "peers": {
-       "direct": [
-        {
-         "why": "Linha de base e oráculo."
-        },
-        {
-         "why": "Par de execução, retentativa e sharding."
-        },
-        {
-         "why": "Pares de seleção por pacote."
-        },
-        {
-         "why": "Par de seleção por cobertura para Go."
-        },
-        {
-         "why": "Pares de cache hermético de resultados e sharding."
-        }
-       ],
-       "reference": [
-        null,
-        null,
-        null,
-        null
-       ]
-      },
-      "protocol": [
-       "Corpora fixados por SHA: prometheus, etcd (já reproduzidos), kubernetes, um conjunto grande de módulos, hugo, um repositório da Versatile; Go 1.27.3; quatro núcleos, nice 19.",
-       "Custo por fase primeiro: tempo de compilação, vet, link e execução por pacote, frio e quente, para limitar cada alavanca.",
-       "Segurança por replay de 200-500 commits: o oráculo é a execução completa com -count=1 repetida três vezes; zero falhas determinísticas perdidas; relatar SafeR, recall de testes e de mudanças, taxa de seleção, precisão e sobresseleção por classe de gatilho.",
-       "Segurança por injeção de falhas: mutantes em código Go, testdata, arquivos embutidos, go.mod, build tags, ambiente, binários construídos por subprocesso.",
-       "Tempo: análise + execução + coleta, com e sem compilação e link, e tempo total de CI; taxa de acerto do cache em reexecução, clone novo e segunda máquina; makespan e razão máximo/média para 2, 4 e 8 shards."
-      ],
-      "completeness": [
-       {
-        "feature": "Flags do go test e saída -json compatíveis",
-        "status": "Não iniciado"
-       },
-       {
-        "feature": "Resumo de falhas e JUnit XML",
-        "status": "Não iniciado"
-       },
-       {
-        "feature": "Reexecutar testes falhos com limite, status FLAKY",
-        "status": "Não iniciado"
-       },
-       {
-        "feature": "Modo watch",
-        "status": "Não iniciado"
-       },
-       {
-        "feature": "Seleção de pacotes afetados pelo git diff",
-        "status": "Só medido offline"
-       },
-       {
-        "feature": "Regras de falha aberta para embed, testdata e go.mod/go.work",
-        "status": "Não iniciado"
-       },
-       {
-        "feature": "Gravação de dependências de leitura de arquivos em tempo de execução",
-        "status": "Não iniciado"
-       },
-       {
-        "feature": "Cache de resultados por conteúdo compartilhado entre máquinas",
-        "status": "Não iniciado"
-       },
-       {
-        "feature": "Sharding por tempo",
-        "status": "Não iniciado"
-       },
-       {
-        "feature": "Partição por hash ou fatia; contrato de shards do Bazel",
-        "status": "Não iniciado"
-       },
-       {
-        "feature": "Testes obrigatórios, forçar execução completa, execução completa periódica",
-        "status": "Não iniciado"
-       },
-       {
-        "feature": "Modo sombra com relatório de recall",
-        "status": "Não iniciado"
-       },
-       {
-        "feature": "Explicar por que um teste foi selecionado",
-        "status": "Não iniciado"
-       },
-       {
-        "feature": "Seleção por teste (função)",
-        "status": "Não iniciado"
-       }
-      ]
-     }
-    }
+    ]
    }
   },
   "en": {
@@ -1878,12 +1114,12 @@
     },
     "tabs": {
      "overview": "Overview",
-     "vxlint": "vxlint",
-     "vxfmt": "vxfmt",
-     "vxtest": "vxtest",
-     "vxbench": "vxbench",
+     "results": "Results",
+     "evolution": "Evolution",
      "hood": "Under the hood",
+     "market": "Market comparison",
      "log": "Development log",
+     "versus": "golangci-lint vs vxlint",
      "roadmap": "Roadmap",
      "method": "Method"
     },
@@ -1906,27 +1142,9 @@
      },
      "caption": "doc-comment rule, four cores. Cold speedup is blank where vxlint has no cold measurement.",
      "baseline": "baseline",
-     "linkResults": "All vxlint results, filters and the cold and warm view",
+     "linkResults": "All results, filters and the cold and warm view",
      "linkHood": "Why it is fast",
-     "shipsTitle": "What ships today",
-     "toolsTitle": "The tools",
-     "toolsText": "Each tool has its own tab with the same six sections: what it is, completeness against its peers, speed, hardware, evolution and market. Completeness comes first; a speed figure is only shown next to it.",
-     "componentsTitle": "Components",
-     "componentsText": "The shared engine parts the tools are built on, and where each one stands today.",
-     "card": {
-      "cmpLabel": "Completeness",
-      "speedLabel": "Speed, equal work",
-      "memoryLabel": "Peak memory",
-      "parity": "{n} of {m} rule and corpus checks give identical findings",
-      "noCmp": "No feature checklist published yet",
-      "notMeasured": "Not measured against a peer yet",
-      "speed": {
-       "one": "{x} faster than {peer}, warm, on {n} corpus (session {session})",
-       "other": "{x} faster than {peer}, warm, on {n} corpora (session {session})"
-      },
-      "memory": "{x} less than {peer}",
-      "checklist": "{done} of {n} checklist features done; partial: {partial}"
-     }
+     "shipsTitle": "What ships today"
     },
     "results": {
      "title": "Results",
@@ -2111,7 +1329,7 @@
       "types": "Needs types",
       "measured": "Measured here"
      },
-     "goNote": "Numbers are warm, four cores, on the corpora of the Results grid in the Speed section.",
+     "goNote": "Numbers are warm, four cores, on the corpora of the Results tab.",
      "patternsTitle": "What public configs show",
      "caution": "One caution when comparing counts: golangci-lint caps findings per linter by default. errcheck reports 760 findings standalone on prometheus and 50 inside golangci-lint. Its counts are lower bounds."
     },
@@ -2159,7 +1377,7 @@
     },
     "evolution": {
      "title": "Evolution",
-     "intro": "How the speed of vxlint and its peers moved over time, from the append-only history of every published measurement. By default each line is the ratio over the incumbent: how many times faster vxlint is on the same rules. The Y axis switch shows the absolute median time, the CPU time or the peak memory instead.",
+     "intro": "How the speed of vxlint moved over time, from the append-only history of every published measurement. By default each line is the ratio over the incumbent: how many times faster vxlint is than vlint on the same rules. The toggle shows the absolute median time instead.",
      "corpus": "Corpus",
      "metric": "Y axis",
      "metricRatio": "Ratio over the incumbent",
@@ -2167,7 +1385,7 @@
      "ratioAria": "Speedup over the incumbent per session on {corpus}, log scale, one line per tool pair, with the 95% interval where recorded",
      "timeAria": "Median wall time per session on {corpus}, log scale, one line per tool",
      "caption": "Points from different sessions are not strictly comparable: the machine drifted by about 5 percent between sessions, builds before and after a round share a day, and lines with different rules run different work. Read the trend, not the third digit.",
-     "empty": "No measurement of this kind is recorded for this corpus. Pick another corpus or another Y axis.",
+     "empty": "No measurement of this kind is recorded for this corpus. Pick another corpus or the other Y axis.",
      "tableTitle": "The same values as a table",
      "tableCaption": "{what} on {corpus}",
      "tableRatio": "Speedup over the incumbent",
@@ -2192,145 +1410,7 @@
       "ci": "95% interval",
       "commit": "Commit"
      },
-     "legend": "Legend",
-     "metricCpu": "CPU time",
-     "metricRss": "Peak memory",
-     "cpuAria": "Median CPU time per session on {corpus}, log scale, one line per tool",
-     "rssAria": "Median peak memory per session on {corpus}, log scale, one line per tool",
-     "tableCpu": "Median CPU time",
-     "tableRss": "Median peak memory",
-     "seriesSelf": "{tool} vs its previous build, {mode}, {rules}"
-    },
-    "comp": {
-     "status": {
-      "inuse": "in use",
-      "probed": "probed, not built",
-      "planned": "planned, not built"
-     }
-    },
-    "tool": {
-     "toc": "Sections of this tool",
-     "sec": {
-      "overview": "Overview",
-      "completeness": "Completeness vs peers",
-      "speed": "Speed vs peers",
-      "hardware": "Hardware",
-      "evolution": "Evolution",
-      "market": "Market"
-     },
-     "lead": {
-      "overview": "What it is, its status and what ships today.",
-      "completeness": "What the tool does next to its peers, feature by feature, and the parity checks that prove the output matches. This comes before any speed figure.",
-      "speed": "Equal work only: the same input giving the same output, for a linter the same rules giving the same findings. Each ratio is the peer median over this tool median, from the same session, with the 95% bootstrap interval where it was computed.",
-      "hardware": "CPU time, peak memory and the cores each run kept busy, for this tool and its peer in the same session.",
-      "evolution": "How the numbers moved during development, from the append-only history, what moved them, and how much testing stands behind them.",
-      "market": "The landscape, what large teams use, what we can borrow, the peers to measure against and the benchmark protocol."
-     },
-     "ov": {
-      "status": "Status",
-      "plan": "Plan",
-      "notYet": "Not yet",
-      "ships": "What ships"
-     },
-     "empty": {
-      "ships": "Nothing of `{tool}` ships yet.",
-      "completeness": "No feature checklist for `{tool}` is published yet. It appears here once `market.{tool}.completeness` is filled in `data.json`.",
-      "speed": "No measurement of `{tool}` against a peer is recorded in `history.jsonl` yet.",
-      "hardware": "Not measured: `history.jsonl` holds no CPU or memory figure for `{tool}` and a peer in the same session.",
-      "evolution": "No row of `{tool}` is recorded in `history.jsonl` yet, so there is no trend to draw.",
-      "scale": "`{tool}` has no code in the repository yet, so there are no tests to count.",
-      "market": "Market research for `{tool}` is not published yet. It appears here once `market.{tool}` is filled in `data.json`."
-     },
-     "cmp": {
-      "feature": "Feature",
-      "peers": "Peers that have it",
-      "title": "Feature checklist"
-     },
-     "speed": {
-      "chartTitle": "Speedup over each peer",
-      "chartCaption": "One row per measured pair, log scale. A filled dot is warm, a hollow dot is cold; the line through a dot is its 95% bootstrap interval, shown only where it was computed. The dashed line is 1×, no difference.",
-      "tableTitle": "Every measured pair",
-      "note": "A p-value is not stored in `history.jsonl`; where a session computed one, the development log entry of that session states it. Rows of different sessions are not strictly comparable.",
-      "aria": "Speedup of {tool} over each peer, log scale, one row per measured pair, with the 95% interval where recorded"
-     },
-     "methodLink": "How it was measured",
-     "notRecorded": "not recorded",
-     "notMeasured": "Not measured.",
-     "col": {
-      "corpus": "Corpus",
-      "mode": "Mode",
-      "rules": "Rules",
-      "peer": "Peer",
-      "peerTime": "Peer median",
-      "ourTime": "{tool} median",
-      "ratio": "Speedup",
-      "ci": "95% interval",
-      "p": "p-value",
-      "runs": "Runs",
-      "session": "Session",
-      "ourCpu": "{tool} CPU",
-      "peerCpu": "Peer CPU",
-      "cpuX": "Less CPU",
-      "ourCores": "{tool} cores busy",
-      "peerCores": "Peer cores busy",
-      "ourRss": "{tool} peak memory",
-      "peerRss": "Peer peak memory",
-      "rssX": "Less memory"
-     },
-     "hw": {
-      "cpuTitle": "CPU time: the peer's over this tool's",
-      "cpuCaption": "User plus system CPU seconds of the peer divided by this tool's, same session, log scale. 10× means a tenth of the CPU for the same findings.",
-      "rssTitle": "Peak memory: the peer's over this tool's",
-      "rssCaption": "Peak resident set of the peer divided by this tool's, same session, log scale. 10× means a tenth of the memory.",
-      "tableTitle": "CPU, cores and memory per pair",
-      "note": "Cores busy is CPU time over wall time: the average number of cores a run kept busy. The cores each run was allowed are in the Method tab. The backfilled rows record CPU time to 0.01 s, so on runs of a few tens of milliseconds the CPU ratio and the cores busy carry one significant figure. A dash means the field was not recorded.",
-      "cpuAria": "CPU time of each peer over {tool}'s, log scale, one row per measured pair",
-      "rssAria": "Peak memory of each peer over {tool}'s, log scale, one row per measured pair"
-     },
-     "evo": {
-      "notesTitle": "What happened at these sessions",
-      "keptTitle": "What moved the numbers",
-      "keptText": "Every optimization that was kept, with its measured result. The session is named where the result is a row of the history."
-     },
-     "scale": {
-      "title": "How much testing stands behind it",
-      "what": "What",
-      "count": "Count",
-      "caption": "Counted from the files tracked by git when the page was built.",
-      "tests": "Test functions in {module}",
-      "fuzz": "Fuzz targets in {module}",
-      "benchmarks": "Benchmarks in {module}",
-      "files": "Test files in {module}",
-      "fixtures": "Fixture files under testdata in {module}",
-      "kit": "Test functions of the shared kit/",
-      "parity": "Parity test functions (build tag parity)",
-      "parityCorpora": "Real modules in the parity table",
-      "parityChecks": "Rule and corpus parity checks",
-      "bite": "Bite checks: {rules} rules × {ops} mutations",
-      "breaking": "Breaking-scenario test functions"
-     },
-     "mkt": {
-      "landscape": "Landscape",
-      "bigCompanies": "What large teams use",
-      "borrow": "What we can borrow",
-      "peers": "Peers to measure against",
-      "reference": "Reference ratios, cited only:",
-      "protocol": "Benchmark protocol",
-      "sources": "Sources: {notes}. Accessed {accessed}.",
-      "col": {
-       "tool": "Tool",
-       "approach": "Approach",
-       "numbers": "Numbers",
-       "license": "Licence",
-       "activity": "Activity",
-       "source": "Source",
-       "who": "Who",
-       "uses": "Uses",
-       "what": "What",
-       "from": "From",
-       "why": "Why"
-      }
-     }
+     "legend": "Legend"
     }
    },
    "data": {}

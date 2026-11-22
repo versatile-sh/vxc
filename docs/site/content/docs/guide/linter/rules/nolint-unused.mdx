@@ -1,0 +1,20 @@
+---
+title: "nolint-unused"
+description: "Reports a //nolint directive that silences nothing, like nolintlint. Off by default."
+source: "docs/configuration.md"
+---
+
+`nolint-unused` · package `kit/nolint` · off by default
+
+## What it reports
+
+`rules: {nolint-unused: warn}` reports a `//nolint:rule` that silences nothing for a rule that ran on the file, like `nolintlint`. It is off by default. A bare `//nolint` or `//nolint:all` is never reported, because vxlint cannot see the findings of the other linters it silences.
+
+## Configure
+
+```yaml
+rules:
+  nolint-unused: warn
+```
+
+It is set only by the configuration file: `-rules` does not turn it on.

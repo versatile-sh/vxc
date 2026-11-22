@@ -1,0 +1,22 @@
+---
+title: "Type checker"
+description: "Tier T: typed rules on packages kept in memory. Planned; measured by probes, not built."
+status: planned
+---
+
+vxc has no type checker of its own and does not plan to replace `go/types`. Tier T is about when and how types are loaded.
+
+## The plan
+
+Type-check packages without compiling every dependency: types for the root packages from export data, or signature-only checking from source. Keep them resident, recheck only the edited package, and run typed rules on the result.
+
+## Measured so far
+
+| Probe, prometheus | Result |
+|---|---|
+| Types for every package from source | 10.4 s, 4.6 GB resident |
+| Types for the roots from export data, warm build cache | 1.4 s |
+| Types for the roots from export data, cold build cache | 130 s |
+| Recheck of one package with the rest resident | 1.9 ms p50, 25 ms p90, 100 ms max |
+
+These come from `vxbench probe phases` and `vxbench probe daemon`. They show the cost a typed tier has to avoid and the latency it could reach; they are not a shipped feature. See [Type-aware linting](/docs/guide/linter/type-aware).

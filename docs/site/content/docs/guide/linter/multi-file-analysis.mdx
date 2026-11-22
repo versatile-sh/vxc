@@ -1,0 +1,15 @@
+---
+title: "Multi-file analysis"
+description: "What a rule may know beyond its file today, and what needs the typed tier."
+status: available
+---
+
+A Tier S rule reads one file. It also receives the file's path, its package import path, its module-relative folder and the module path read from `go.mod`, so rules such as `layout` can judge where a file sits and what it imports without opening another file.
+
+## Package-scoped findings
+
+A finding that is true of the whole package, not of one file, is reported from the optional `port.PackageRule`. The engine keeps each distinct finding once per directory and package name, on the lexically smallest file path, so the output does not repeat it for every file. `layout` reports its folder finding this way.
+
+## What waits for Tier T
+
+A rule that needs another file's declarations, a type, or a scope that crosses files is not Tier S. It waits for the [typed tier](/docs/guide/linter/type-aware), which will check packages against dependencies kept in memory. See [Architecture](/docs/learn/architecture).

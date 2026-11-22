@@ -1,0 +1,11 @@
+---
+title: "Transformer"
+description: "Source-to-source rewrites of Go code. In research: no design, no code."
+status: research
+---
+
+There is no vxc transformer. Nothing is designed or built.
+
+oxc's transformer lowers JavaScript and TypeScript syntax (JSX, TypeScript types, newer syntax for older engines). Go has no equivalent need: the compiler accepts one language version per module and there is no syntax to strip. What a Go transformer in this suite would do, if anything, is an open question. Candidates are the rewrites the Go team already ships as `go fix` and `gofmt -r`, done at vxlint's speed, and the fixes a future vxlint fixer would apply.
+
+This page will describe it if research turns into a plan.

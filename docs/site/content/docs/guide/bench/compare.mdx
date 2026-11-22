@@ -1,0 +1,23 @@
+---
+title: "vxbench compare"
+description: "Compare two commands with interleaved runs, a bootstrap interval and a Mann-Whitney test."
+status: developer
+---
+
+```sh
+vxbench compare -runs 20 -ok-exit 0,1,3 -dir corpus -a "vxlint -count ." -b "vlint -doccomment ./..."
+```
+
+A and B run alternately after `-warmup` discarded pairs, so slow drift of the machine hits both. For wall time, CPU time and peak RSS it prints the median and minimum of each side, the ratio of medians B/A with a 95% bootstrap interval, the two-sided Mann-Whitney U p-value and a verdict.
+
+| Flag | Does |
+|---|---|
+| `-runs`, `-warmup` | Measured runs per side, discarded pairs first |
+| `-cpus`, `-memory` | CPU list and memory cap per run |
+| `-seed` | Seed of the bootstrap, so the same runs give the same interval |
+| `-ok-exit` | Exit codes that count as a valid run (default 0 and 1) |
+| `-reset-a`, `-reset-b` | A command run, unmeasured, before every run of that side, such as a cache clean |
+| `-findings` | The shared finding count, recorded in the history rows |
+| `-out`, `-history` | Raw runs as TSV; rows appended to a history file |
+
+The verdict says one side is faster only when p < 0.05 and the interval excludes 1. The statistics and their limits: [Benchmark methodology](/docs/learn/benchmark-methodology).

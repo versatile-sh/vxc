@@ -1,0 +1,231 @@
+---
+title: "Performance"
+description: "Every optimization tried on vxlint, kept or reverted, with the numbers, and the design patterns behind the engine."
+source: "docs/benchmarks/src/data.json"
+---
+
+Each change to the engine is measured the way [Benchmark methodology](/docs/learn/benchmark-methodology) says, against the previous binary, with identical findings. Reverted levers stay listed: a measured no is a result.
+
+## Optimization tactics
+
+### Custom scanner, struct-of-arrays tokens
+
+**Kept.** Token-for-token and error-for-error identical to go/scanner on every file, and under 60 s of fuzzing.
+
+- Hypothesis: go/scanner spends its time on one string per literal, a mutex-guarded line table and rune-by-rune reads; byte ranges in reused slices and an ASCII class table remove all three.
+- Before: go/scanner: 678 MB/s (726 on the best run), 9.14 ns per token, 14.9 million allocations per pass over 21,195 files, 226 MB, 36.5 million tokens.
+- After: internal/scan: 1,835 MB/s (1,880 best), 3.38 ns per token, 420 allocations per pass (buffer growth only, 0 per file once warm): 2.7 times faster. go/scanner also pays for the line table, which internal/scan does not build.
+- Method: `vxbench probe scan`, 4 workers, cores 0-3, nice 19, GOMAXPROCS=4, measurement lock, MemoryMax 8G; 10 runs, ABAB against go/scanner, median (minimum); all five corpora, vendor and testdata included.
+
+### Fast paths with a verbatim slow-path port
+
+**Kept.** The only way to be fast and exact: the fast path is a pure look-ahead that either commits a whole token or leaves the state untouched for the port.
+
+- Hypothesis: Clean tokens (ASCII identifiers, plain numbers, strings and comments without NUL, bad UTF-8 or BOM) can skip rune decoding; anything unusual can fall back to a port of go/scanner so errors stay identical.
+- Before: Every token read through the rune decoder.
+- After: Part of the 2.7 times above; the fuzz found one divergence (line-directive error text) in the slow path, fixed before the corpus run.
+- Method: Parity test on 21,195 files plus FuzzScanner against go/scanner.
+
+### bytes.IndexByte, SWAR or a byte loop to find the end of a comment
+
+**IndexByte kept, SWAR reverted.** Comments and raw strings are usually longer than 24 bytes. SWAR stays only where it wins, in the 8-byte clean-span check.
+
+- Hypothesis: A word-at-a-time (SWAR) scan matches the assembly IndexByte on short runs and is simpler to inline.
+- Before: Byte loop: 4.07 ns at 8 bytes, 10.3 ns at 24, 32.1 ns at 80, 1,016 ns at 4,096.
+- After: IndexByte: 3.80, 5.31, 6.17, 48.6 ns. SWAR: 3.32, 6.07, 12.6, 554 ns. SWAR wins by 0.5 ns only at 8 bytes; IndexByte is 2 times faster at 80 and 11 times at 4,096.
+- Method: Go benchmark, one core, measurement lock; benchstat, 10 runs, median ± spread (`BenchmarkSkipNewline`).
+
+### Table loop or IndexByte calls to find the end of a string literal
+
+**Table kept.** Most string literals in Go code are short. A hybrid that switches to IndexByte past 40 bytes is a candidate, not measured on the corpus.
+
+- Hypothesis: Finding the closing quote with IndexByte, then checking for backslash, newline and NUL, beats a byte loop.
+- Before: IndexByte (4 calls): 19.9 ns at 4 bytes, 14.4 at 16, 19.7 at 64, 169 at 1,024.
+- After: Table loop: 6.3, 12.7, 38.8, 553 ns. The table wins up to about 16 bytes and loses beyond about 40.
+- Method: Go benchmark, one core, measurement lock; benchstat, 10 runs, median ± spread (`BenchmarkStringEnd`); not A/B-tested end to end.
+
+### Slice headers in locals inside the scan loop
+
+**Reverted.** No measurable win for more code.
+
+- Hypothesis: Appending to three struct fields reloads and stores their headers on every token; locals stay in registers.
+- Before: Fields: 36.77 ms per pass over prometheus, ± 22%.
+- After: Locals: 35.02 ms, ± 14%. Not significant (p = 0.53, n = 10).
+- Method: Go benchmark, one core, benchstat, 10 runs ABAB; the machine was shared, so the spread is wide.
+
+### Perfect hash for keywords
+
+**Reverted.** A win in isolation that disappears end to end; the switch needs no table.
+
+- Hypothesis: A 64-slot table indexed by the first byte, the second byte and the length (the idea of cmd/compile's syntax scanner) beats a switch on length.
+- Before: Switch: 502.5 µs per pass over the identifiers of an eighth of the corpus; prometheus pass median 31.75 ms, minimum 30.96 ms.
+- After: Hash: 401.3 µs in isolation (20% faster, ± 6%); prometheus pass median 32.01 ms, minimum 30.96 ms, p = 0.58.
+- Method: Go benchmark, one core, measurement lock; benchstat, 10 runs, median ± spread (`BenchmarkKeyword`, then the full-file benchmark, 10 runs ABAB).
+
+### Bounds-check elimination
+
+**Reverted.** No check was removed, so there was nothing to time.
+
+- Hypothesis: Comparing the cursor with len(src) instead of a cached length lets the compiler drop the bounds check in the whitespace and identifier loops.
+- Before: `-gcflags=-d=ssa/check_bce/debug=1`: 29 bounds checks in scan.go.
+- After: 29 bounds checks; the checks in the loops stayed.
+- Method: Compiler diagnostic, no timing.
+
+### Garbage collector share of vxlint (the "no GC" question)
+
+**Measured.** The collector is below 5% of vxlint's CPU at the setting vxlint already uses, so "no GC" is worth at most that; allocating the tree (about 10% in the profile, 845 MB for an 80 MB source on kubernetes) is the larger cost and a flat arena addresses it in Go.
+
+- Hypothesis: If the collector takes a large share of vxlint's CPU, a language without one would pay back; if not, the cost is allocation, not collection.
+- Before: `probe parse` (go/parser, no rules, GC target 100): GC 11.6% of CPU on prometheus, 8.5% on kubernetes; 39 and 74 cycles.
+- After: `probe lint` (five rules, GC target 400, as vxlint runs): GC 4.2% on prometheus (7 cycles, 11 ms of 274 ms CPU), 2.8% on kubernetes (15 cycles, 47 ms of 1.68 s). GODEBUG=gctrace=1 on the real binary agrees: 2.8 to 3.6% and 2.2 to 3.7%. The CPU profile shows runtime.mallocgc at 9 to 11%. go/scanner alone: GC 0.5 to 1.0%; internal/scan: no cycle in a pass. The shallow pass that would change vxlint's own number is not built, so there is no "after" for vxlint yet.
+- Method: runtime/metrics (/cpu/classes/gc/total, /cpu/classes/total minus idle, /gc/heap/allocs) read by `vxbench probe lint`, 4 workers, cores 0-3, measurement lock, 5 runs, median; gctrace sums every cpu field of every gc line over 5 runs.
+
+### Shallow parse: function bodies cut before go/parser
+
+**Kept.** Significant on both corpora. Limits: a syntax error inside a body that scans cleanly is not reported on the shallow path, and a rule or filter that does not declare what it reads gets the full tree.
+
+- Hypothesis: Cut each function body down to its comments before go/parser runs, so every declaration, import, comment group, line and column is the real one and the bodies cost almost nothing; keep a body only for a file a rule needs it for.
+- Before: go/parser: ParseFile is 64 to 66% of CPU, function bodies 56% of it.
+- After: Wall time 0.203 s to 0.161 s, 1.27x faster, 95% CI [1.15, 1.46] on prometheus (20 runs), 0.754 s to 0.594 s, 1.27x faster, 95% CI [1.17, 1.36] on kubernetes (10 runs); CPU 1.32x and 1.31x lower. Findings byte-identical on all five corpora and in every output format. Files on the shallow path: 87.2% (prometheus), 80.1% (kubernetes), 86.2% and 84.5% of the bytes.
+- Method: `vxbench compare` of the origin/main binary against the branch binary, `vxlint -count -workers 4 .` on all eight rules, interleaved ABAB, one warm-up, cores 0-3, nice 19, GOMAXPROCS=4, MemoryMax 8G, measurement lock; 20 runs on prometheus, 10 on kubernetes; rows in history.jsonl, session shallow-pass-2026-11-22.
+
+### Routing by qualified name in the body, not by import
+
+**Kept.** Each rule declares its needs as a list of qualified names or a string-literal test (`port.BodyRule`), so the routing is a pure function over the tokens with tests, and the match is the rule's own.
+
+- Hypothesis: A body needs the tree only when it can make a rule report: for clock-seam, env-root and forbid-call that is a token pair qualifier.Name that the rule would match, not a file that imports time, os, fmt or context.
+- Before: Routing by import: files importing time or os are 41.7% of the prometheus files and 34.5% of the kubernetes files, and forbid-call would add every file importing fmt or context (not measured).
+- After: Routing by the pair read from the token stream, per rule, share of files and of bytes on the shallow path, prometheus: clock-seam 89.3% and 89.6%, env-root 94.5% and 98.8%, forbid-call 92.4% and 93.9%; kubernetes: 83.2% and 89.3%, 86.5% and 95.3%, 84.1% and 91.6%. All rules together: 87.2% and 86.2% (prometheus), 80.1% and 84.5% (kubernetes).
+- Method: Counters in service.Result (files and bytes whose bodies were skipped) from the parity-tag test `TestShallowPassOnTheCorpora`, each rule alone and all eight together.
+
+### adr-ref: bodies with "adr" in a string literal, not every file that has "adr"
+
+**Kept.** Findings unchanged; the literal test is the rule's own cheap prefilter.
+
+- Hypothesis: adr-ref reads a body only through its string literals; a file with "adr" in a comment or an identifier does not need the bodies.
+- Before: Every file whose source holds "adr" took the full parse: 82.3% of the prometheus files and 69.6% of the bytes on the shallow path, 77.6% and 76.6% on kubernetes, all rules together.
+- After: 87.2% and 86.2% (prometheus), 80.1% and 84.5% (kubernetes); the adr-ref rule alone, 94.0% and 97.3% on prometheus.
+- Method: The same counters and test as above, before and after the change.
+
+### Bodies blanked with spaces
+
+**Reverted.** Replaced by squeezing: the same text with the blank runs removed. A first version that stood an underscore in for the last token before a comment merged two comment groups on one line (`g(a /* x */, b /* y */)`) and changed 180 findings on kubernetes; a semicolon per run keeps them apart.
+
+- Hypothesis: Replace every body token with spaces (comments kept, a semicolon after the last token before each run of comments) and parse the copy, so offsets stay the file's own.
+- Before: go/parser on the real text.
+- After: About 7% less wall time on prometheus and 4% on kubernetes (median of five unlocked runs on cores 4-7 and 12-15, not a published measurement); in the profile go/scanner still walked every blanked byte (skipWhitespace alone 7.8% of CPU) and the extra scan cost 10%.
+- Method: Median of five runs of the main binary and the branch binary, interleaved by hand, not under the lock; pprof of a Go benchmark over the prometheus files.
+
+### Squeezing bodies to newlines, comments and padding
+
+**Kept.** Part of the kept change. The oracle compares findings with the offsets included, so a wrong Offset fails it.
+
+- Hypothesis: Keep the newlines, each comment at its column and the closing brace, and drop everything else, so go/parser scans a quarter of the bytes; lines and columns stay, offsets shrink, and the engine rebuilds Position.Offset from the line and column.
+- Before: go/scanner.Scan 23.1% of CPU in the blanked form (same benchmark, unlocked profile).
+- After: go/scanner.Scan 18.9% of CPU in the squeezed form; the walk of the blank runs is gone.
+- Method: pprof of a Go benchmark over the prometheus files, unlocked, one core set; the published numbers are the `vxbench compare` rows of the Kept entry.
+
+### Header-only parse before the shallow parse
+
+**Candidate.** The wasted shallow parse, estimated at about 40% of a full parse of those files, is paid only by them; the header parse would cost on every file. Worth trying only if the profile shows the double parse above the header cost.
+
+- Hypothesis: Parse only the package clause and imports (parser.ImportsOnly) to decide the routing, so a file that needs its bodies is not parsed twice.
+- Before: Every file that needs a body pays the shallow parse and then the full parse: 12.8% of the prometheus files, 19.9% of the kubernetes files.
+- After: Not built.
+- Method: None yet.
+
+### Fork go/parser over the token arrays of internal/scan
+
+**Candidate.** Needs a copy of about 2,900 lines of go/parser kept in step with the Go release; the oracle and corpus tests make it checkable, and the estimate of a further 10 to 15% is unmeasured.
+
+- Hypothesis: Run go/parser's declaration code on the token stream that internal/scan already produced and jump over each body with the brace match, so nothing scans the bodies twice and go/scanner disappears.
+- Before: internal/scan costs about 10% of CPU as an extra pass in the shallow path, and go/scanner still runs over the squeezed text.
+- After: Not built.
+- Method: None yet.
+
+### Roaring bitmap
+
+**Candidate.** The best fit: no accuracy risk. With a closed set of five rules, a plain bitset per rule is smaller and faster today.
+
+- Hypothesis: Exact compressed integer sets: the files that import time or os for the shallow-pass gate, reverse-dependency sets for daemon invalidation and vxtest selection, per-file findings baselines.
+- Before: Not measured.
+- After: Not measured.
+- Method: None yet.
+
+### Cuckoo filter
+
+**Candidate.** A linter must never lose a finding to a false positive, so a probabilistic structure may only pre-filter an exact check or feed telemetry. Preferred over a counting Bloom filter. It needs the remote cache to exist first.
+
+- Hypothesis: A pre-check before a remote result-cache lookup by file hash; an exact lookup runs on "maybe". Supports deletion and uses less memory than a Bloom filter at low false-positive rates.
+- Before: Not measured.
+- After: Not measured.
+- Method: None yet.
+
+### Bloom filter and counting Bloom filter
+
+**Candidate.** Dominated by the cuckoo filter for this use.
+
+- Hypothesis: The same pre-check before the remote cache lookup; the counting variant allows eviction.
+- Before: Not measured.
+- After: Not measured.
+- Method: None yet.
+
+### HyperLogLog
+
+**Candidate.** Only useful once an arena or an interning table exists; an error in the estimate costs memory, never a finding.
+
+- Hypothesis: Estimate the number of distinct identifiers to pre-size interning tables and arenas; fleet telemetry.
+- Before: Not measured.
+- After: Not measured.
+- Method: None yet.
+
+### Count-Min sketch
+
+**Candidate.** Overcounts only; fine for telemetry and cache sizing, never for deciding a finding.
+
+- Hypothesis: Find hot identifiers and node kinds for adaptive interning, and per-rule hit frequency across a fleet.
+- Before: Not measured.
+- After: Not measured.
+- Method: None yet.
+
+## Design decisions
+
+### Module-relative path computed once
+
+Pattern: resolve a fact at the boundary and pass it down. The engine computes `port.File.Rel` once per file and rules read it through `core/internal/module`, so no rule re-derives it. Where: `service/lint.go`, `port/rule.go`.
+
+### One scope model for clock-seam and env-root
+
+Pattern: one traversal, many rules. `core/internal/scope.Uses` resolves import names, dot imports and shadowing, and each rule only supplies the import path and the function names. Where: `core/internal/scope`.
+
+### Import and source gates
+
+Pattern: cheap guard before the expensive walk. clock-seam and env-root return before any AST walk when the file does not import the package, and adr-ref skips a file whose raw source holds no `adr`. Findings stay identical. Where: `core/internal/scope`, `core/adrref`, `port.File.Src`.
+
+### Build context as a value
+
+Pattern: strategy through a small function type. `source.Build` holds GOOS, GOARCH, cgo and tags read once from `go env`, and its `Load` is the `service.Loader` the engine runs. Where: `source/build.go`.
+
+### Rules as a validated registry
+
+Pattern: registry plus selection. `config.Build` is the single list (`app.Rules()` returns it with the default options), and `-rules` picks from it by name and rejects unknown ids. Where: `config/build.go`, `app/policy.go`.
+
+### Rule options through an immutable Configure step
+
+Pattern: strategy with options. Each configurable rule has a typed `Options` whose zero value is the shared default and a `Configure(Options)` that returns a copy, so a rule stays pure and concurrency-safe and the defaults are data, not globals. Where: `core/forbidcall`, `core/denyimport`, `core/clockseam`, `core/envroot`, `core/layout`.
+
+### Policy as a filter after the rules
+
+Pattern: decorate the result, not the rule. `service.Filter` receives each file's findings once, and `app` applies levels, overrides and `//nolint` there, so no rule knows about severity or directives and a run with no config and no `nolint` text pays nothing. Where: `service/lint.go`, `app/policy.go`.
+
+### Directives as line ranges
+
+Pattern: resolve a directive to line spans once per file. `nolint.Parse` turns each comment into the range it covers (its line, the node below, a declaration's first line or the file), so suppression is a range test and unused directives fall out of the same bookkeeping. Where: `nolint/nolint.go`.
+
+### Strict config with line numbers
+
+Pattern: validate at the boundary and report where. The file is decoded with unknown fields rejected, levels and globs validate themselves from their YAML node, and every problem becomes `path:line: message`, sorted. Where: `config/`.
+
+### Rules declare what they read in bodies
+
+Pattern: the consumer states its need, the engine routes on it. A rule that implements `port.BodyRule` returns the qualified names or string literals it reads in function bodies; the engine merges them, reads the token pairs once and parses a body only where one matches, and a rule that says nothing gets the full tree. Where: `port/rule.go`, `core/*`, `internal/shallow/`, `service/lint.go`.

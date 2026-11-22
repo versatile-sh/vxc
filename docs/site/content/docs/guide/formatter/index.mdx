@@ -1,0 +1,23 @@
+---
+title: "vxfmt"
+description: "A Go formatter in the vxc suite. Planned: no design and no code yet."
+status: planned
+---
+
+vxfmt does not exist yet: there is no design and no code. The [roadmap](/docs/guide/roadmap) lists it as not started.
+
+## The intent
+
+A formatter in the same kit as vxlint: the same file walker, the same per-file parallelism, and the same rule that output is identical on every run. Nothing about its output style is decided.
+
+## What to use today
+
+| Need | Tool |
+|---|---|
+| Format Go code | `gofmt -w .` |
+| Format and fix imports | `goimports -w .` |
+| Fail CI on unformatted files | `test -z "$(gofmt -l .)"` |
+
+## The pages of this section
+
+Each page below stands where the vxfmt documentation will be, and says what it will cover. None of them describes a command that exists.
