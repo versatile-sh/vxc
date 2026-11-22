@@ -153,8 +153,8 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	for _, l := range host.Linters {
 		if sel.on(l.Name) {
 			st, note := Migrated, ""
-			if len(d.obj(settings, l.Name)) > 0 {
-				st, note = Partial, "runs with golangci-lint's default settings; its settings are not read yet"
+			if s := d.obj(settings, l.Name); len(s) > 0 {
+				st, note = p.hostSettings(l, s)
 			}
 			p.useTyped(source, l.Name, []string{l.Name}, st, note)
 			handled[l.Name] = true
@@ -412,3 +412,17 @@ func staticcheckDoc(checks []string) bool {
 }
 
 var docChecks = []string{"ST1000", "ST1020", "ST1021", "ST1022"}
+
+func (p *plan) hostSettings(l host.Linter, s map[string]any) (Status, string) {
+	if l.Configure == nil {
+		return Partial, "runs with golangci-lint's default settings; its settings are not read yet"
+	}
+	if _, err := l.Configure(s); err != nil {
+		return Partial, "runs with golangci-lint's default settings: " + err.Error()
+	}
+	if p.typedOpts == nil {
+		p.typedOpts = map[string]map[string]any{}
+	}
+	p.typedOpts[l.Name] = s
+	return Migrated, ""
+}

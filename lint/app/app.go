@@ -138,7 +138,7 @@ func Lint(args []string, out, errOut io.Writer) error {
 		if err != nil {
 			return err
 		}
-		typedRun = startTyped(typedRequest{Root: abs, Names: analyzerNames(analyzers), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: splitList(*tags), Workers: *workers, Remote: *remote}, *daemon, errOut)
+		typedRun = startTyped(typedRequest{Root: abs, Names: analyzerNames(analyzers), Settings: typedSettings(cfg), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: splitList(*tags), Workers: *workers, Remote: *remote}, *daemon, errOut)
 	}
 	delegated := startDelegate(context.Background(), deleg, root)
 	var res service.Result

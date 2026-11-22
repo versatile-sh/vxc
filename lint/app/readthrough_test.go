@@ -12,7 +12,7 @@ func TestGolangciReadThrough(t *testing.T) {
 	}{
 		{"only its linters run", "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\n", "init.go:3:1:", ""},
 		{"nothing mapped runs no rule", "version: \"2\"\nlinters:\n  default: none\n  enable: [whitespace]\n", "", "not covered in full: whitespace"},
-		{"a missing default is named", "version: \"2\"\nlinters:\n  default: none\n  enable: [errcheck, gochecknoinits]\n", "init.go:3:1:", "not covered in full: errcheck"},
+		{"a missing linter is named", "version: \"2\"\nlinters:\n  default: none\n  enable: [dogsled, gochecknoinits]\n", "init.go:3:1:", "not covered in full: dogsled"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

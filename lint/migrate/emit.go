@@ -60,13 +60,14 @@ type outOverride struct {
 }
 
 type outFile struct {
-	Rules     levelMap      `yaml:"rules"`
-	Options   *outOptions   `yaml:"options,omitempty"`
-	Overrides []outOverride `yaml:"overrides,omitempty"`
-	Exclude   []string      `yaml:"exclude,omitempty"`
-	ExcludeRE []string      `yaml:"exclude-regexp,omitempty"`
-	Typed     []string      `yaml:"typed,omitempty"`
-	Uniq      *bool         `yaml:"uniq-by-line,omitempty"`
+	Rules     levelMap                  `yaml:"rules"`
+	Options   *outOptions               `yaml:"options,omitempty"`
+	Overrides []outOverride             `yaml:"overrides,omitempty"`
+	Exclude   []string                  `yaml:"exclude,omitempty"`
+	ExcludeRE []string                  `yaml:"exclude-regexp,omitempty"`
+	Typed     []string                  `yaml:"typed,omitempty"`
+	TypedOpts map[string]map[string]any `yaml:"typed-options,omitempty"`
+	Uniq      *bool                     `yaml:"uniq-by-line,omitempty"`
 }
 
 const schemaLine = "# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json\n"
@@ -80,7 +81,7 @@ func (p *plan) render() (string, error) {
 			levels[r] = "off"
 		}
 	}
-	out := outFile{Rules: levelMap{levels}, Exclude: p.exclude, ExcludeRE: p.excludeRE, Typed: p.typed}
+	out := outFile{Rules: levelMap{levels}, Exclude: p.exclude, ExcludeRE: p.excludeRE, Typed: p.typed, TypedOpts: p.typedOpts}
 	if p.noUniq {
 		off := false
 		out.Uniq = &off

@@ -39,8 +39,8 @@ func AllLevers() Levers {
 	return Levers{SignatureOnlyDeps: true, Cutoff: true, Prefilter: true, CriticalPath: true, ScopedFacts: true, SharedImports: true}
 }
 
-// Options configures one run. A nil Store runs without a cache; Version salts every key, so a new build never reads
-// entries an older one wrote; Budget caps the source bytes of the packages being checked at once (0: no cap).
+// Options configures one run. A nil Store runs without a cache; Version and Settings (the analyzers' settings, encoded)
+// salt every key; Budget caps the source bytes of the packages being checked at once (0: no cap).
 type Options struct {
 	Dir       string
 	Patterns  []string
@@ -52,6 +52,7 @@ type Options struct {
 	Levers    Levers
 	Budget    int64
 	Universe  *Universe
+	Settings  string
 }
 
 // Stats counts what a run did: packages in the graph, how many were analysed for findings, type-checked, served by

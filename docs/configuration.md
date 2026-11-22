@@ -74,6 +74,7 @@ exclude:
 | `uniq-by-line` | `true` (the default, as golangci-lint's `issues.uniq-by-line`) keeps one finding per file and line, the one of the rule that sorts first; `false` reports every finding |
 | `cache` | `false` runs without the result cache, as `-no-cache` does; the default reuses the findings of files that did not change, see Result cache |
 | `typed` | A list of typed analyzers to run with the syntax rules, or `[all]`; see [Typed analyzers](#typed-analyzers). `-typed` beats it |
+| `typed-options` | Settings of a typed analyzer by name, with the keys of golangci-lint's `linters.settings` for that linter: `errcheck` takes `check-type-assertions`, `check-blank`, `disable-default-exclusions`, `exclude-functions` and `verbose`; `unused` takes `field-writes-are-uses`, `post-statements-are-reads`, `exported-fields-are-used`, `parameters-are-used`, `local-variables-are-used` and `generated-is-used`. An unknown key is an error; `vxlint migrate` and a `.golangci.yml` read directly fill it |
 
 Unknown keys, unknown rule ids, unknown categories, unknown settings, an `extends` entry that is missing or loops, a level other than `off`, `warn` or `error`, an invalid glob, an invalid regular expression and an override without `files` are errors. Each is printed as `path:line: message`, and the run exits 2. `path` is the `-config` value as given, or the absolute path of the file that the search found.
 
@@ -281,9 +282,9 @@ The summary line on stderr ends with `cached=N`, the files whose findings were r
 | `unusedresult` | same | Calls such as `fmt.Sprintf` whose result is dropped | |
 | `errstring` | go-lint (`vlint`, MIT), ported | An error matched by its message text (`err.Error() ==`, `switch`, `strings.Contains`) in non-test code | |
 | `noskipenv` | same | A test skip not guarded by `testing.Short`, a `*_SKIP_*` variable or a platform check | `testing` |
-| `errcheck` | `github.com/kisielk/errcheck` v1.30.0 (MIT), its checker with golangci-lint's default settings (blank assignments and type assertions not checked, the default excluded symbols) | A call whose error result is dropped, worded as golangci-lint words it | |
+| `errcheck` | `github.com/kisielk/errcheck` v1.30.0 (MIT), its checker; by default blank assignments and type assertions are not checked and the default excluded symbols are skipped, as in golangci-lint; `typed-options` takes its golangci-lint settings | A call whose error result is dropped, worded as golangci-lint words it | |
 | `ineffassign` | `github.com/gordonklaus/ineffassign` v0.2.0 (MIT), unmodified | An assignment whose value is never read | |
-| `unused` | staticcheck's `U1000`, `honnef.co/go/tools` v0.8.2 (MIT), default options | An unused constant, variable, function, type or field, as `func f is unused` | |
+| `unused` | staticcheck's `U1000` graph, `honnef.co/go/tools` v0.8.2 (MIT), with golangci-lint's defaults; `typed-options` takes its golangci-lint settings | An unused constant, variable, function, type or field, as `func f is unused` | |
 | `asciicheck`, `containedctx`, `durationcheck`, `errname`, `goprintffuncname`, `nilerr`, `nosprintfhostport`, `wastedassign` | the upstream analyzer golangci-lint 2.15.0 pins for each (MIT or Apache-2.0), unmodified; none has settings in golangci-lint | What the golangci-lint linter of the same name reports, in its words | |
 | `SA1000` … `SA9010` | staticcheck, `honnef.co/go/tools` v0.8.2 (MIT), unmodified | The 95 SA (correctness) checks of staticcheck 2026.2.2 | |
 

@@ -17,7 +17,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
 | syntax linters | 1 | 4 | 4 | 0 | 38 | 47 |
-| typed linters | 0 | 5 | 5 | 0 | 58 | 68 |
+| typed linters | 0 | 7 | 3 | 0 | 58 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
 ## Table
@@ -29,8 +29,8 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | govet | 409 | partial | `typed copylocks, typed errorsas, typed lostcancel, typed nilness, typed printf, typed unusedresult` | `golang.org/x/tools` | v0.52.0 | BSD-3-Clause | C | TypesInfo | yes | yes | yes | 6 analyzers hosted; the other passes of golangci-lint's default set are missing |
 | ineffassign | 398 | hosted | `typed ineffassign` | `github.com/gordonklaus/ineffassign` | v0.2.0 | MIT | A | Syntax |  |  | yes |  |
 | staticcheck | 393 | partial | `typed staticcheck, doc-comment` | `honnef.co/go/tools` | v0.8.2 | MIT | C | TypesInfo | yes | yes | yes | all SA checks hosted; ST1000/ST1020-ST1022 map to doc-comment; S1, QF and the other ST checks are missing |
-| unused | 379 | partial | `typed unused` | `honnef.co/go/tools` | v0.8.2 | MIT | C | TypesInfo |  |  | yes | default options only; its settings are not read yet |
-| errcheck | 319 | partial | `typed errcheck` | `github.com/kisielk/errcheck` | v1.30.0 | MIT | C | TypesInfo |  |  | yes | default settings only; `check-type-assertions`, `check-blank`, `exclude-functions` and `disable-default-exclusions` are not read yet |
+| unused | 379 | hosted | `typed unused` | `honnef.co/go/tools` | v0.8.2 | MIT | C | TypesInfo |  |  | yes | golangci-lint settings read through `typed-options` |
+| errcheck | 319 | hosted | `typed errcheck` | `github.com/kisielk/errcheck` | v1.30.0 | MIT | C | TypesInfo |  |  | yes | golangci-lint settings read through `typed-options` |
 | misspell | 292 | missing |  | `github.com/golangci/misspell` | v0.8.0 | MIT | A | Syntax |  |  |  |  |
 | unconvert | 260 | missing |  | `github.com/golangci/unconvert` | v0.0.0-20250410112200-a129a6e6413e | BSD-3-Clause | A | TypesInfo |  |  |  |  |
 | goimports (formatter) | 249 | vxfmt | `vxfmt` | `golang.org/x/tools` | v0.52.0 | BSD-3-Clause | F | Syntax |  |  |  |  |

@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"go/parser"
 	"go/token"
@@ -35,6 +36,7 @@ type typedRequest struct {
 	Environ  []string
 	Remote   string
 	Stop     bool
+	Settings map[string]map[string]any
 }
 
 type typedOutcome struct {
@@ -93,6 +95,13 @@ func runTyped(ctx context.Context, r typedRequest, state daemonState) (typedOutc
 		return typedOutcome{}, fmt.Errorf("unknown loader %q; known loaders: %s", r.Loader, known(loaders))
 	}
 	as, err := typed.Select(r.Names)
+	if err == nil {
+		as, err = typed.Configure(as, r.Settings)
+	}
+	if err != nil {
+		return typedOutcome{}, err
+	}
+	salt, err := json.Marshal(r.Settings)
 	if err != nil {
 		return typedOutcome{}, err
 	}
@@ -123,7 +132,7 @@ func runTyped(ctx context.Context, r typedRequest, state daemonState) (typedOutc
 		loader = typed.CachedList{List: lister, Store: store}
 	}
 	defer debug.SetGCPercent(debug.SetGCPercent(100))
-	res, err := typed.Run(ctx, typed.Options{Dir: r.Root, Patterns: []string{"./..."}, Analyzers: as, Loader: loader, Store: store, Workers: r.Workers, Version: buildVersion(), Levers: t.levers, Budget: t.budget, Universe: state.universe})
+	res, err := typed.Run(ctx, typed.Options{Dir: r.Root, Patterns: []string{"./..."}, Analyzers: as, Loader: loader, Store: store, Workers: r.Workers, Version: buildVersion(), Levers: t.levers, Budget: t.budget, Universe: state.universe, Settings: string(salt)})
 	if err != nil {
 		return typedOutcome{}, err
 	}
@@ -148,7 +157,11 @@ func typedAnalyzers(spec string, cfg *rules.Config) ([]typed.Analyzer, error) {
 	if len(names) == 0 || slices.Equal(names, []string{"none"}) {
 		return nil, nil
 	}
-	return typed.Select(names)
+	as, err := typed.Select(names)
+	if err != nil || cfg == nil {
+		return as, err
+	}
+	return typed.Configure(as, cfg.TypedOpts)
 }
 
 func buildVersion() string {
@@ -250,4 +263,11 @@ func display(root, cwd, file string) string {
 		return rel
 	}
 	return file
+}
+
+func typedSettings(cfg *rules.Config) map[string]map[string]any {
+	if cfg == nil {
+		return nil
+	}
+	return cfg.TypedOpts
 }

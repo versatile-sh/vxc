@@ -107,7 +107,7 @@ func (n *node) computeKey(srcs [][]byte) cache.Key {
 	g := n.g
 	var b bytes.Buffer
 	e := g.env
-	write(&b, schema, g.opts.Version, e.GoVersion, e.GOOS, e.GOARCH, e.CgoEnabled, e.GoFlags, e.Experiment, e.GOROOT, strings.Join(e.Tags, ","))
+	write(&b, schema, g.opts.Version, g.opts.Settings, e.GoVersion, e.GOOS, e.GOARCH, e.CgoEnabled, e.GoFlags, e.Experiment, e.GOROOT, strings.Join(e.Tags, ","))
 	write(&b, n.mode.String(), fmt.Sprint(n.bodies()), n.pkg.ID, n.pkg.Name, n.pkg.Dir, n.goVersion())
 	for _, a := range n.run {
 		write(&b, a.Name, fmt.Sprint(n.reports[a]))

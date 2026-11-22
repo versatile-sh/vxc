@@ -161,6 +161,13 @@
       "description": "false runs without the result cache, as --no-cache does; the default reuses the findings of files that did not change.",
       "type": "boolean"
     },
+    "typed-options": {
+      "description": "Settings of typed analyzers by name, with the keys of golangci-lint's linters.settings for that linter (errcheck, unused); a key the analyzer does not take is an error.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object"
+      }
+    },
     "typed": {
       "description": "Typed go/analysis analyzers to run with the syntax rules: names, the groups govet, staticcheck and versatile, or all. The -typed flag beats it.",
       "type": "array",

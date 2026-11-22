@@ -3,11 +3,9 @@
 package host
 
 import (
-	"cmp"
+	"bytes"
+	"encoding/json"
 	"fmt"
-	"go/ast"
-	"go/token"
-	"reflect"
 
 	errname "github.com/Antonboom/errname/pkg/analyzer"
 	"github.com/charithe/durationcheck"
@@ -15,19 +13,18 @@ import (
 	printffuncname "github.com/golangci/go-printf-func-name/pkg/analyzer"
 	"github.com/gordonklaus/ineffassign/pkg/ineffassign"
 	"github.com/gostaticanalysis/nilerr"
-	"github.com/kisielk/errcheck/errcheck"
 	"github.com/sanposhiho/wastedassign/v2"
 	"github.com/sivchari/containedctx"
 	hostport "github.com/stbenjam/no-sprintf-host-port/pkg/analyzer"
 	"golang.org/x/tools/go/analysis"
-	"golang.org/x/tools/go/packages"
-	"honnef.co/go/tools/unused"
 )
 
-// Linter is one hosted golangci-lint linter: the analyzer that reports under its name.
+// Linter is one hosted golangci-lint linter: the analyzer with golangci-lint's default settings and, when the linter
+// has settings, Configure building it from its linters.settings entry.
 type Linter struct {
-	Name     string
-	Analyzer *analysis.Analyzer
+	Name      string
+	Analyzer  *analysis.Analyzer
+	Configure func(settings map[string]any) (*analysis.Analyzer, error)
 }
 
 // Linters lists every hosted linter, by golangci-lint name.
@@ -35,13 +32,13 @@ var Linters = []Linter{
 	named("asciicheck", asciicheck.NewAnalyzer()),
 	named("containedctx", containedctx.Analyzer),
 	named("durationcheck", durationcheck.Analyzer),
-	named("errcheck", errcheckAnalyzer(errcheck.Exclusions{BlankAssignments: true, TypeAssertions: true, Symbols: errcheck.DefaultExcludedSymbols})),
+	configurable("errcheck", errcheckLinter),
 	named("errname", errname.New()),
 	named("goprintffuncname", printffuncname.Analyzer),
 	named("ineffassign", ineffassign.Analyzer),
 	named("nilerr", nilerr.Analyzer),
 	named("nosprintfhostport", hostport.Analyzer),
-	named("unused", unusedAnalyzer),
+	configurable("unused", unusedLinter),
 	named("wastedassign", wastedassign.Analyzer),
 }
 
@@ -54,48 +51,23 @@ func named(name string, a *analysis.Analyzer) Linter {
 	return Linter{Name: name, Analyzer: a}
 }
 
-var unusedAnalyzer = &analysis.Analyzer{
-	Name:       "unused",
-	Doc:        "reports unused constants, variables, functions and types, as golangci-lint's unused does with its default settings",
-	Requires:   []*analysis.Analyzer{unused.Analyzer.Analyzer},
-	ResultType: reflect.TypeFor[struct{}](),
-	Run: func(pass *analysis.Pass) (any, error) {
-		files := map[string]*token.File{}
-		for _, f := range pass.Files {
-			tf := pass.Fset.File(f.Pos())
-			files[tf.Name()] = tf
+func configurable[S any](name string, build func(S) *analysis.Analyzer) Linter {
+	var zero S
+	return Linter{Name: name, Analyzer: build(zero), Configure: func(m map[string]any) (*analysis.Analyzer, error) {
+		var s S
+		if err := decode(m, &s); err != nil {
+			return nil, fmt.Errorf("%s settings: %w", name, err)
 		}
-		for _, o := range pass.ResultOf[unused.Analyzer.Analyzer].(unused.Result).Unused {
-			if tf, ok := files[o.Position.Filename]; ok {
-				pass.Report(analysis.Diagnostic{Pos: tf.Pos(o.Position.Offset), Message: o.Kind + " " + o.Name + " is unused"})
-			}
-		}
-		return struct{}{}, nil
-	},
+		return build(s), nil
+	}}
 }
 
-func errcheckAnalyzer(ex errcheck.Exclusions) *analysis.Analyzer {
-	return &analysis.Analyzer{
-		Name:       "errcheck",
-		Doc:        "reports calls whose error result is dropped, as golangci-lint's errcheck does with its default settings",
-		ResultType: reflect.TypeFor[struct{}](),
-		Run: func(pass *analysis.Pass) (any, error) {
-			c := errcheck.Checker{Exclusions: ex}
-			for _, f := range pass.Files {
-				tf := pass.Fset.File(f.Pos())
-				pkg := &packages.Package{Fset: pass.Fset, Syntax: []*ast.File{f}, Types: pass.Pkg, TypesInfo: pass.TypesInfo}
-				for _, e := range c.CheckPackage(pkg).UncheckedErrors {
-					pass.Report(analysis.Diagnostic{Pos: tf.Pos(e.Pos.Offset), Message: uncheckedText(e)})
-				}
-			}
-			return struct{}{}, nil
-		},
+func decode(m map[string]any, into any) error {
+	raw, err := json.Marshal(m)
+	if err != nil {
+		return err
 	}
-}
-
-func uncheckedText(e errcheck.UncheckedError) string {
-	if e.FuncName == "" {
-		return "Error return value is not checked"
-	}
-	return fmt.Sprintf("Error return value of `%s` is not checked", cmp.Or(e.SelectorName, e.FuncName))
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	return dec.Decode(into)
 }

@@ -24,8 +24,9 @@ import (
 // imports none of Imports cannot get a finding from it. A nil Imports means it may report in any package.
 type Analyzer struct {
 	*analysis.Analyzer
-	Imports []string
-	Linter  string
+	Imports   []string
+	Linter    string
+	Configure func(settings map[string]any) (*analysis.Analyzer, error)
 }
 
 // Registry lists every analyzer vxlint can run, by name: six of go vet, two of go-lint, the SA checks of staticcheck and
@@ -47,7 +48,7 @@ func registry() map[string]Analyzer {
 		unusedresult.Analyzer.Name: {Analyzer: unusedresult.Analyzer, Linter: "govet"},
 	}
 	for _, l := range host.Linters {
-		r[l.Name] = Analyzer{Analyzer: l.Analyzer, Linter: l.Name}
+		r[l.Name] = Analyzer{Analyzer: l.Analyzer, Linter: l.Name, Configure: l.Configure}
 	}
 	for _, a := range staticcheck.Analyzers {
 		r[a.Analyzer.Name] = Analyzer{Analyzer: a.Analyzer, Linter: "staticcheck"}
@@ -136,4 +137,25 @@ func factAnalyzers(as []*analysis.Analyzer) []*analysis.Analyzer {
 		}
 	}
 	return closure(with)
+}
+
+// Configure replaces each analyzer that settings names with the one its settings build, and fails on settings for an
+// analyzer that is not selected or takes none.
+func Configure(as []Analyzer, settings map[string]map[string]any) ([]Analyzer, error) {
+	out := slices.Clone(as)
+	for name, s := range settings {
+		i := slices.IndexFunc(out, func(a Analyzer) bool { return a.Name == name })
+		switch {
+		case i < 0:
+			continue
+		case out[i].Configure == nil:
+			return nil, fmt.Errorf("typed analyzer %s takes no settings", name)
+		}
+		a, err := out[i].Configure(s)
+		if err != nil {
+			return nil, err
+		}
+		out[i].Analyzer = a
+	}
+	return out, nil
 }

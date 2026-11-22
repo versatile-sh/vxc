@@ -341,9 +341,9 @@
    "default": true,
    "deprecated": false,
    "uses": 319,
-   "status": "partial",
+   "status": "hosted",
    "vxlint": "typed errcheck",
-   "note": "default settings only; `check-type-assertions`, `check-blank`, `exclude-functions` and `disable-default-exclusions` are not read yet"
+   "note": "golangci-lint settings read through `typed-options`"
   },
   {
    "name": "errchkjson",
@@ -1889,9 +1889,9 @@
    "default": true,
    "deprecated": false,
    "uses": 379,
-   "status": "partial",
+   "status": "hosted",
    "vxlint": "typed unused",
-   "note": "default options only; its settings are not read yet"
+   "note": "golangci-lint settings read through `typed-options`"
   },
   {
    "name": "usestdlibvars",

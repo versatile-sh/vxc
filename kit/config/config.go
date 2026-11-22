@@ -78,6 +78,7 @@ type Config[O any] struct {
 	ExcludeRE  []Regexp
 	FullParse  bool
 	Typed      []string
+	TypedOpts  map[string]map[string]any
 	Settings   map[string]any
 	Dir        string
 	NoCache    bool
@@ -91,18 +92,19 @@ type Config[O any] struct {
 }
 
 type layer[O any] struct {
-	Extends    []Ref              `yaml:"extends"`
-	Categories Levels             `yaml:"categories"`
-	Rules      Levels             `yaml:"rules"`
-	Options    O                  `yaml:"options"`
-	Overrides  []layerOverride[O] `yaml:"overrides"`
-	Exclude    []Glob             `yaml:"exclude"`
-	ExcludeRE  []Regexp           `yaml:"exclude-regexp"`
-	FullParse  *bool              `yaml:"full-parse"`
-	Typed      []string           `yaml:"typed"`
-	Settings   map[string]any     `yaml:"settings"`
-	Cache      *bool              `yaml:"cache"`
-	Uniq       *bool              `yaml:"uniq-by-line"`
+	Extends    []Ref                     `yaml:"extends"`
+	Categories Levels                    `yaml:"categories"`
+	Rules      Levels                    `yaml:"rules"`
+	Options    O                         `yaml:"options"`
+	Overrides  []layerOverride[O]        `yaml:"overrides"`
+	Exclude    []Glob                    `yaml:"exclude"`
+	ExcludeRE  []Regexp                  `yaml:"exclude-regexp"`
+	FullParse  *bool                     `yaml:"full-parse"`
+	Typed      []string                  `yaml:"typed"`
+	TypedOpts  map[string]map[string]any `yaml:"typed-options"`
+	Settings   map[string]any            `yaml:"settings"`
+	Cache      *bool                     `yaml:"cache"`
+	Uniq       *bool                     `yaml:"uniq-by-line"`
 }
 
 type layerOverride[O any] struct {
@@ -216,7 +218,7 @@ func parse[O any](path string, data []byte, schema Schema[O], stack []string) (*
 	for _, p := range parents {
 		c.overlay(p)
 	}
-	own := &Config[O]{Rules: l.Rules, Categories: l.Categories, Exclude: l.Exclude, ExcludeRE: l.ExcludeRE, Settings: l.Settings, Typed: l.Typed, fullSet: l.FullParse != nil}
+	own := &Config[O]{Rules: l.Rules, Categories: l.Categories, Exclude: l.Exclude, ExcludeRE: l.ExcludeRE, Settings: l.Settings, Typed: l.Typed, TypedOpts: l.TypedOpts, fullSet: l.FullParse != nil}
 	if l.FullParse != nil {
 		own.FullParse = *l.FullParse
 	}
@@ -320,6 +322,12 @@ func (c *Config[O]) overlay(p *Config[O]) {
 	}
 	if p.Typed != nil {
 		c.Typed = p.Typed
+	}
+	for name, o := range p.TypedOpts {
+		if c.TypedOpts == nil {
+			c.TypedOpts = map[string]map[string]any{}
+		}
+		c.TypedOpts[name] = o
 	}
 	if len(p.Settings) > 0 {
 		if c.Settings == nil {

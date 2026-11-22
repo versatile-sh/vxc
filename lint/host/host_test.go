@@ -3,6 +3,7 @@ package host_test
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"golang.org/x/tools/go/analysis/analysistest"
@@ -18,5 +19,36 @@ func TestLinters(t *testing.T) {
 			}
 			analysistest.Run(t, analysistest.TestData(), l.Analyzer, l.Name)
 		})
+	}
+}
+
+func TestSettings(t *testing.T) {
+	cases := []struct {
+		linter, pkg string
+		settings    map[string]any
+	}{
+		{"errcheck", "errcheckblank", map[string]any{"check-blank": true, "check-type-assertions": true}},
+		{"unused", "unusedfields", map[string]any{"field-writes-are-uses": false}},
+	}
+	for _, c := range cases {
+		t.Run(c.pkg, func(t *testing.T) {
+			i := slices.IndexFunc(host.Linters, func(l host.Linter) bool { return l.Name == c.linter })
+			a, err := host.Linters[i].Configure(c.settings)
+			if err != nil {
+				t.Fatal(err)
+			}
+			analysistest.Run(t, analysistest.TestData(), a, c.pkg)
+		})
+	}
+}
+
+func TestUnknownSetting(t *testing.T) {
+	for _, l := range host.Linters {
+		if l.Configure == nil {
+			continue
+		}
+		if _, err := l.Configure(map[string]any{"no-such-key": true}); err == nil {
+			t.Errorf("%s accepted an unknown setting", l.Name)
+		}
 	}
 }

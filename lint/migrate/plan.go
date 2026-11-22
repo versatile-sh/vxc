@@ -41,6 +41,7 @@ type override struct {
 }
 
 type plan struct {
+	typedOpts map[string]map[string]any
 	delegate  []string
 	levels    map[string]string
 	forbid    []pattern
