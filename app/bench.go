@@ -42,7 +42,7 @@ func run(args []string, out, errOut io.Writer) error {
 	if fs.NArg() != 1 {
 		return errors.New(benchUsage)
 	}
-	s, err := measure.LoadSuite(fs.Arg(0))
+	s, err := measure.LoadSuite(fs.Arg(0), os.LookupEnv)
 	if err != nil {
 		return err
 	}

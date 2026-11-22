@@ -107,7 +107,7 @@ func TestLoadSuiteExpandsTheEnvironmentAndResolvesDir(t *testing.T) {
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	s, err := measure.LoadSuite(path)
+	s, err := measure.LoadSuite(path, os.LookupEnv)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +131,7 @@ func TestLoadSuiteRejectsAnEmptySuite(t *testing.T) {
 	if err := os.WriteFile(path, []byte(`{"name":"s","runs":0}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := measure.LoadSuite(path); err == nil {
+	if _, err := measure.LoadSuite(path, os.LookupEnv); err == nil {
 		t.Fatal("no error for a suite without commands")
 	}
 }

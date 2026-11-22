@@ -33,14 +33,17 @@ type Command struct {
 	Tier  string   `json:"tier"`
 }
 
-// LoadSuite reads a suite file, expands ${VAR} from the environment and resolves dir against the file's directory.
-func LoadSuite(path string) (Suite, error) {
+// LoadSuite reads a suite file, expands ${VAR} in every string field through lookup, fails on an unset variable and resolves dir against the file's directory.
+func LoadSuite(path string, lookup func(string) (string, bool)) (Suite, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return Suite{}, err
 	}
 	var s Suite
-	if err := json.Unmarshal([]byte(os.ExpandEnv(string(raw))), &s); err != nil {
+	if err := json.Unmarshal(raw, &s); err != nil {
+		return Suite{}, fmt.Errorf("%s: %w", path, err)
+	}
+	if err := s.expand(lookup); err != nil {
 		return Suite{}, fmt.Errorf("%s: %w", path, err)
 	}
 	if len(s.Commands) == 0 || s.Runs < 1 {
