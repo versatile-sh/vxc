@@ -10,9 +10,12 @@ import (
 
 	"github.com/versatile-sh/go-versatile/core/adrref"
 	"github.com/versatile-sh/go-versatile/core/clockseam"
+	"github.com/versatile-sh/go-versatile/core/denyimport"
 	"github.com/versatile-sh/go-versatile/core/doccomment"
 	"github.com/versatile-sh/go-versatile/core/envroot"
+	"github.com/versatile-sh/go-versatile/core/forbidcall"
 	"github.com/versatile-sh/go-versatile/core/layout"
+	"github.com/versatile-sh/go-versatile/core/noinit"
 	"github.com/versatile-sh/go-versatile/port"
 	"github.com/versatile-sh/go-versatile/service"
 	"github.com/versatile-sh/go-versatile/source"
@@ -30,7 +33,7 @@ var schedules = map[string]service.Schedule{
 
 // Rules returns every syntax rule gvlint runs, in a fixed order.
 func Rules() []port.SyntaxRule {
-	return []port.SyntaxRule{doccomment.Rule{}, adrref.Rule{}, clockseam.Rule{}, envroot.Rule{}, layout.Rule{}}
+	return []port.SyntaxRule{doccomment.Rule{}, adrref.Rule{}, clockseam.Rule{}, envroot.Rule{}, layout.Rule{}, noinit.Rule{}, forbidcall.Rule{}, denyimport.Rule{}}
 }
 
 // Lint runs gvlint with the given arguments; out receives findings, errOut receives diagnostics.
