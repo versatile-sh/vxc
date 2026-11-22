@@ -25,6 +25,7 @@ type Config struct {
 	TabLen         int
 	ChainSplitDots bool
 	ReformatTags   bool
+	ShortenComment bool
 }
 
 // Default is golines' default configuration.
@@ -50,7 +51,11 @@ func Process(src []byte, cfg Config) ([]byte, error) {
 		}
 		content = next
 	}
-	return format.Source(strip(content))
+	content = strip(content)
+	if cfg.ShortenComment {
+		content = shortenComments(content, cfg)
+	}
+	return format.Source(content)
 }
 
 func lineLength(line string, tabLen int) int {
@@ -78,10 +83,7 @@ func markerLen(line string) int {
 	return n
 }
 
-func isComment(line string) bool {
-	t := strings.TrimSpace(line)
-	return strings.HasPrefix(t, "//") || strings.HasPrefix(t, "/*")
-}
+func isComment(line string) bool { return strings.HasPrefix(strings.Trim(line, " \t"), "//") }
 
 func blockCommentLines(src []byte) map[int]bool {
 	inside := map[int]bool{}
@@ -593,4 +595,22 @@ func (s *shortener) expr(e ast.Expr, force, chain bool) {
 	case *ast.UnaryExpr:
 		s.expr(x.X, force, chain)
 	}
+}
+
+// Untouched reports whether Process leaves src, a gofmt-formatted file, as it is without needing a round: no line to
+// shorten, no struct tags to align, no comment to wrap.
+func Untouched(src []byte, cfg Config) bool {
+	lines := strings.Split(string(src), "\n")
+	if _, n := annotate(lines, blockCommentLines(src), cfg); n > 0 || cfg.ReformatTags && hasMultipleTagEntries(lines) {
+		return false
+	}
+	if !cfg.ShortenComment {
+		return true
+	}
+	for _, l := range lines {
+		if isComment(l) && !directive.MatchString(l) && lineLength(l, cfg.TabLen) > cfg.MaxLen {
+			return false
+		}
+	}
+	return true
 }

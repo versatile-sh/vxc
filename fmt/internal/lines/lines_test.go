@@ -4,6 +4,7 @@ package lines_test
 
 import (
 	"bytes"
+	"encoding/json"
 	"go/build"
 	"go/parser"
 	"go/token"
@@ -26,8 +27,16 @@ func TestGolinesGoldens(t *testing.T) {
 	}
 	same, ran := 0, 0
 	for _, in := range inputs {
-		if _, err := os.Stat(strings.TrimSuffix(in, ".go") + ".json"); err == nil {
-			continue
+		cfg := lines.Default()
+		if data, err := os.ReadFile(strings.TrimSuffix(in, ".go") + ".json"); err == nil {
+			var j struct {
+				MaxLen, TabLen                                int
+				ShortenComments, ReformatTags, ChainSplitDots bool
+			}
+			if err := json.Unmarshal([]byte(strings.ReplaceAll(string(data), "{{.dotFile}}", `""`)), &j); err != nil {
+				t.Fatal(err)
+			}
+			cfg = lines.Config{MaxLen: j.MaxLen, TabLen: j.TabLen, ShortenComment: j.ShortenComments, ReformatTags: j.ReformatTags, ChainSplitDots: j.ChainSplitDots}
 		}
 		src, err := os.ReadFile(in)
 		if err != nil {
@@ -38,7 +47,7 @@ func TestGolinesGoldens(t *testing.T) {
 			continue
 		}
 		ran++
-		got, err := lines.Process(src, lines.Default())
+		got, err := lines.Process(src, cfg)
 		if err != nil {
 			t.Errorf("%s: %v", filepath.Base(in), err)
 			continue
@@ -52,5 +61,5 @@ func TestGolinesGoldens(t *testing.T) {
 			t.Logf("differs: %s", filepath.Base(in))
 		}
 	}
-	t.Logf("golines goldens with default config: %d of %d byte-identical", same, ran)
+	t.Logf("golines goldens: %d of %d byte-identical", same, ran)
 }
