@@ -119,6 +119,8 @@ type worker struct {
 	sp   shallow.Parser
 	res  shallow.Resolution
 	lazy bool
+
+	dispatch shallow.Dispatch
 }
 
 func (r *run) file(w *worker, path string) {
@@ -269,7 +271,21 @@ func (r *run) checkStore(w *worker, in *port.File) ([]port.Finding, error) {
 
 func (r *run) storeRules(w *worker, t shallow.Tree, rules []port.SyntaxRule, local *[]port.Finding) []port.SyntaxRule {
 	var rest []port.SyntaxRule
+	defer w.dispatch.Run(t.Store)
 	for _, rule := range rules {
+		if nr, ok := rule.(shallow.NodeRule); ok {
+			if t.Full && !nr.Kinds().Intersects(t.Store.Seen) {
+				continue
+			}
+			visit, done := nr.Plan(t, w.report(local, rule.Name(), ""))
+			switch {
+			case !done:
+				rest = append(rest, rule)
+			case visit != nil:
+				w.dispatch.Add(nr.Kinds(), visit)
+			}
+			continue
+		}
 		if !rule.(shallow.Rule).CheckStore(t, w.report(local, rule.Name(), "")) {
 			rest = append(rest, rule)
 		} else if pr, ok := rule.(shallow.PackageRule); ok {

@@ -104,77 +104,94 @@ func (Rule) Name() string { return Name }
 // import are matched bare.
 func (r Rule) Check(f port.File, report port.Report) { r.CheckStore(shallow.FromAST(f), report) }
 
-// CheckStore asks for the bodies when the tokens may hold a selector or dot-imported name a pattern matches, then
-// reports on the Full tree.
+// CheckStore runs the rule on one file alone; the engine plans it with the other node rules instead.
 func (r Rule) CheckStore(t shallow.Tree, report port.Report) bool {
+	return shallow.RunNodes(r, t, report)
+}
+
+var kinds = shallow.Kinds(vx.KindSelectorExpr, vx.KindIdent)
+
+// Kinds is the node kinds the rule reads.
+func (Rule) Kinds() shallow.KindSet { return kinds }
+
+// Plan asks for the bodies when the tokens may hold a selector or dot-imported name a pattern matches, then visits the
+// Full tree.
+func (r Rule) Plan(t shallow.Tree, report port.Report) (func(vx.NodeID), bool) {
 	s := r.settings()
 	if !applies(t.File, t.Generated(), s) {
-		return true
+		return nil, true
 	}
 	names, dots := imports(t.Imports())
 	if len(names) == 0 && len(dots) == 0 || !possible(t, s, names, dots) {
-		return true
+		return nil, true
 	}
 	if !t.Full {
-		return false
+		return nil, false
 	}
 	if t.File.Test && wholeFileExample(t) {
-		return true
+		return nil, true
 	}
 	st, info := t.Store, t.Resolved()
-	var visit func(id vx.NodeID) bool
-	walk := func(id vx.NodeID) {
-		if id != 0 {
-			st.Walk(id, visit, nil)
-		}
-	}
-	visit = func(id vx.NodeID) bool {
+	return func(id vx.NodeID) {
 		switch st.Kind[id] {
-		case vx.KindFuncDecl:
-			fn := st.FuncDecl(id)
-			if name, _ := t.Ident(fn.Name()); t.File.Test && fn.Recv() == 0 && strings.HasPrefix(string(name), "Example") {
-				return false
-			}
-			walk(fn.Type())
-			walk(fn.Body())
-		case vx.KindValueSpec:
-			vs := st.ValueSpec(id)
-			walk(vs.Type())
-			for _, v := range vs.Values() {
-				walk(v)
-			}
-		case vx.KindImportSpec:
-		case vx.KindTypeSpec:
-			ts := st.TypeSpec(id)
-			walk(ts.TypeParams())
-			walk(ts.Type())
-		case vx.KindField:
-			walk(st.Field(id).Type())
 		case vx.KindSelectorExpr:
 			sel := st.SelectorExpr(id)
 			if st.Kind[sel.X()] != vx.KindIdent {
-				walk(sel.X())
-				return false
+				return
 			}
 			x, pos := t.Ident(sel.X())
-			if pkg, ok := names[string(x)]; ok && info.IsUnresolved(sel.X()) {
+			if pkg, ok := names[string(x)]; ok && info.IsUnresolved(sel.X()) && reached(t, id) {
 				name, _ := t.Ident(sel.Sel())
 				match(s.patterns, report, pos, string(x)+"."+string(name), pkg+"."+string(name))
 			}
 		case vx.KindIdent:
-			name, pos := t.Ident(id)
-			if info.IsUnresolved(id) {
+			if len(dots) > 0 && info.IsUnresolved(id) && st.Kind[st.Parent[id]] != vx.KindSelectorExpr && reached(t, id) {
+				name, pos := t.Ident(id)
 				for _, pkg := range dots {
 					match(s.patterns, report, pos, string(name), pkg+"."+string(name))
 				}
 			}
-			return true
-		default:
-			return true
 		}
-		return false
+	}, true
+}
+
+// reached reports whether id lies where the rule reads: not in a declared name, a receiver, an import spec, an Example function of a test file or the
+// selector of a selector expression.
+func reached(t shallow.Tree, id vx.NodeID) bool {
+	st := t.Store
+	for c := id; c > 1; {
+		p := st.Parent[c]
+		switch st.Kind[p] {
+		case vx.KindFuncDecl:
+			fn := st.FuncDecl(p)
+			if fn.Type() != c && fn.Body() != c {
+				return false
+			}
+			if name, _ := t.Ident(fn.Name()); t.File.Test && fn.Recv() == 0 && strings.HasPrefix(string(name), "Example") {
+				return false
+			}
+		case vx.KindValueSpec:
+			vs := st.ValueSpec(p)
+			if vs.Type() != c && !slices.Contains(vs.Values(), c) {
+				return false
+			}
+		case vx.KindImportSpec:
+			return false
+		case vx.KindTypeSpec:
+			if ts := st.TypeSpec(p); ts.TypeParams() != c && ts.Type() != c {
+				return false
+			}
+		case vx.KindField:
+			if st.Field(p).Type() != c {
+				return false
+			}
+		case vx.KindSelectorExpr:
+			if sel := st.SelectorExpr(p); sel.X() != c || st.Kind[c] == vx.KindIdent {
+				return false
+			}
+		}
+		c = p
 	}
-	walk(1)
 	return true
 }
 

@@ -52,6 +52,8 @@ type File struct {
 	LineDirs  []scan.LineDirective
 	Aborted   bool
 	ScanEnd   uint32
+	// Seen has bit k set once a node of Kind k was added; a node later set to KindNone keeps its bit, so Seen only over-approximates.
+	Seen      [4]uint64
 	nameTable []uint32
 }
 
@@ -69,6 +71,7 @@ func (f *File) Reset(src []byte) {
 	f.GoVersion = ""
 	f.Aborted = false
 	f.ScanEnd = 0
+	f.Seen = [4]uint64{}
 }
 
 // Len returns the number of nodes, the placeholder included.
@@ -77,6 +80,7 @@ func (f *File) Len() int { return len(f.Kind) }
 func (f *File) add(k Kind, tok, a, b uint32) NodeID {
 	id := NodeID(len(f.Kind))
 	f.Kind = append(f.Kind, k)
+	f.Seen[k>>6] |= 1 << (k & 63)
 	f.Tok = append(f.Tok, tok)
 	f.A = append(f.A, a)
 	f.B = append(f.B, b)

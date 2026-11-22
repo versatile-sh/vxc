@@ -12,17 +12,20 @@ import (
 	vx "github.com/versatile-sh/vxc/parser/ast"
 )
 
-// Uses calls report for every selector or dot-imported identifier of the Full tree t naming one of names of importPath
-// that resolves to no declaration of the file: a local declaration shadows the import in its own scope.
-func Uses(t shallow.Tree, importPath string, names map[string]bool, report func(pos token.Pos, name string)) {
+// Kinds is the node kinds Visitor reads.
+var Kinds = shallow.Kinds(vx.KindSelectorExpr, vx.KindIdent)
+
+// Visitor returns the function that calls report for a selector or dot-imported identifier of the Full tree t naming one
+// of names of importPath that resolves to no declaration of the file: a local declaration shadows the import in its own
+// scope. It is nil when the file imports the package under no name the rule reads.
+func Visitor(t shallow.Tree, importPath string, names map[string]bool, report func(pos token.Pos, name string)) func(vx.NodeID) {
 	qualifiers, dot := imports(t.Imports(), importPath)
 	if len(qualifiers) == 0 && !dot {
-		return
+		return nil
 	}
 	s, info := t.Store, t.Resolved()
-	for i, k := range s.Kind {
-		id := vx.NodeID(i)
-		switch {
+	return func(id vx.NodeID) {
+		switch k := s.Kind[id]; {
 		case k == vx.KindSelectorExpr:
 			sel := s.SelectorExpr(id)
 			if x := sel.X(); s.Kind[x] == vx.KindIdent && info.IsUnresolved(x) {
