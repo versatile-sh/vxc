@@ -98,7 +98,17 @@ func Select(in Input) Result {
 	lib := map[string]Trigger{}
 	tests := map[string]Trigger{}
 	for _, c := range in.Changes {
-		t, testOnly := g.classify(in, c)
+		owners := g.embeds[c.Path]
+		t := g.classify(in, c, len(owners) > 0)
+		for _, o := range owners {
+			e := Trigger{Class: Embed, File: t.File, Package: o.pkg}
+			res.Files = append(res.Files, e)
+			if o.test {
+				keep(tests, o.pkg, e)
+			} else {
+				keep(lib, o.pkg, e)
+			}
+		}
 		res.Files = append(res.Files, t)
 		switch t.Class {
 		case Ignored:
@@ -111,10 +121,6 @@ func Select(in Input) Result {
 		case Test:
 			keep(tests, t.Package, t)
 		default:
-			if testOnly {
-				keep(tests, t.Package, t)
-				continue
-			}
 			keep(lib, t.Package, t)
 			if t.Class == Cgo {
 				for _, p := range in.Packages {
@@ -198,30 +204,22 @@ func within(root, p string) bool {
 	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
-func (g *graph) classify(in Input, c Change) (Trigger, bool) {
+func (g *graph) classify(in Input, c Change, embedded bool) Trigger {
 	rel, err := filepath.Rel(in.Root, c.Path)
 	if err != nil || !within(in.Root, c.Path) {
-		return Trigger{Class: Outside, File: filepath.ToSlash(c.Path)}, false
+		return Trigger{Class: Outside, File: filepath.ToSlash(c.Path)}
 	}
 	rel = filepath.ToSlash(rel)
 	t := Trigger{File: rel}
 	base := path.Base(rel)
 	dirs := strings.Split(path.Dir(rel), "/")
 	switch {
-	case ignored(in.Ignore, rel):
+	case !embedded && ignored(in.Ignore, rel):
 		t.Class = Ignored
-		return t, false
+		return t
 	case moduleFiles[base] || slices.Contains(dirs, "vendor"):
 		t.Class = Module
-		return t, false
-	}
-	if owners := g.embeds[c.Path]; len(owners) > 0 {
-		t.Class, t.Package = Embed, owners[0].pkg
-		return t, owners[0].test
-	}
-	if dot := slices.IndexFunc(dirs, func(d string) bool { return strings.HasPrefix(d, ".") && d != "." }); dot >= 0 && !slices.Contains(dirs[:dot], "testdata") {
-		t.Class = Outside
-		return t, false
+		return t
 	}
 	owner := g.owner(in.Root, filepath.Dir(c.Path))
 	if owner == nil {
@@ -229,7 +227,7 @@ func (g *graph) classify(in Input, c Change) (Trigger, bool) {
 		if strings.HasSuffix(base, ".go") {
 			t.Class = Orphan
 		}
-		return t, false
+		return t
 	}
 	t.Package = owner.ImportPath
 	ext := path.Ext(base)
@@ -237,7 +235,7 @@ func (g *graph) classify(in Input, c Change) (Trigger, bool) {
 	switch {
 	case data:
 		t.Class = Testdata
-	case owner.Dir == in.Root && filepath.Dir(c.Path) != owner.Dir && ext != ".go":
+	case owner.Dir == in.Root && filepath.Dir(c.Path) != owner.Dir && ext != ".go" && !embedded:
 		t.Class, t.Package = Outside, ""
 	case ext == ".go" && filepath.Dir(c.Path) != owner.Dir:
 		t.Class, t.Package = Orphan, ""
@@ -252,7 +250,7 @@ func (g *graph) classify(in Input, c Change) (Trigger, bool) {
 	default:
 		t.Class = Data
 	}
-	return t, false
+	return t
 }
 
 func (g *graph) owner(root, dir string) *load.Package {

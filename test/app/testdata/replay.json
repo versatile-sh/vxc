@@ -206,8 +206,7 @@
    {
     "commit": "6006f405800929b5e7e839e7a821d608a311579f",
     "size": "all",
-    "study_universe": 99,
-    "study_selected": 99,
+    "reference_selected": 99,
     "full_fail": [
      "go.etcd.io/etcd/server/v3/embed"
     ]
@@ -215,8 +214,7 @@
    {
     "commit": "7294df1ec72f047d7c9412825e1e09063d0e263a",
     "size": "large",
-    "study_universe": 100,
-    "study_selected": 34,
+    "reference_selected": 34,
     "full_fail": [
      "go.etcd.io/etcd/server/v3/embed"
     ]
@@ -224,8 +222,7 @@
    {
     "commit": "8d2f46d8895e880ffa048447004bccda84d2fda2",
     "size": "large",
-    "study_universe": 100,
-    "study_selected": 54,
+    "reference_selected": 54,
     "full_fail": [
      "go.etcd.io/etcd/server/v3/embed"
     ]
@@ -233,8 +230,7 @@
    {
     "commit": "c13fd851a6a36f36dcc96f9b687c93d384ec1c8a",
     "size": "zero",
-    "study_universe": 100,
-    "study_selected": 0,
+    "reference_selected": 0,
     "full_fail": [
      "go.etcd.io/etcd/server/v3/embed"
     ]
@@ -296,8 +292,7 @@
    {
     "commit": "1ef2a2952c2f8f17ac724ae36ce082aab513e895",
     "size": "all",
-    "study_universe": 92,
-    "study_selected": 92,
+    "reference_selected": 92,
     "full_fail": [
      "github.com/prometheus/prometheus/cmd/prometheus"
     ]
@@ -305,8 +300,7 @@
    {
     "commit": "b50814fd7d2d079ff3a5fdc10a50cda7925a29ba",
     "size": "medium",
-    "study_universe": 92,
-    "study_selected": 15,
+    "reference_selected": 15,
     "full_fail": [
      "github.com/prometheus/prometheus/cmd/prometheus"
     ]
@@ -314,8 +308,7 @@
    {
     "commit": "9aee60fd0d7f19b8786f05e279feabd00dca5fcd",
     "size": "medium",
-    "study_universe": 92,
-    "study_selected": 9,
+    "reference_selected": 9,
     "full_fail": [
      "github.com/prometheus/prometheus/cmd/prometheus"
     ]
@@ -323,8 +316,7 @@
    {
     "commit": "930ee31a6ea0cddaf1875cda185e46438ecfa906",
     "size": "zero",
-    "study_universe": 92,
-    "study_selected": 0,
+    "reference_selected": 0,
     "full_fail": [
      "github.com/prometheus/prometheus/cmd/prometheus"
     ]
@@ -332,8 +324,7 @@
    {
     "commit": "93f088d90a29ef51e268d35569c5506cfa270dd6",
     "size": "all",
-    "study_universe": 92,
-    "study_selected": 92,
+    "reference_selected": 92,
     "full_fail": [
      "github.com/prometheus/prometheus/cmd/prometheus"
     ]
@@ -341,8 +332,7 @@
    {
     "commit": "df0d3cc5bde0a153586897fa443e72b5b79c9064",
     "size": "medium",
-    "study_universe": 92,
-    "study_selected": 16,
+    "reference_selected": 16,
     "full_fail": [
      "github.com/prometheus/prometheus/cmd/prometheus"
     ]
@@ -350,8 +340,7 @@
    {
     "commit": "963274c60e357f9ba37dc96b0ec73db4ff644c6a",
     "size": "medium",
-    "study_universe": 92,
-    "study_selected": 27,
+    "reference_selected": 27,
     "full_fail": [
      "github.com/prometheus/prometheus/cmd/prometheus"
     ]
@@ -359,8 +348,7 @@
    {
     "commit": "e298fe6087273011138761122b0891dc0e812bb7",
     "size": "large",
-    "study_universe": 92,
-    "study_selected": 34,
+    "reference_selected": 34,
     "full_fail": [
      "github.com/prometheus/prometheus/cmd/prometheus"
     ]
@@ -368,8 +356,7 @@
    {
     "commit": "a601c670cc217ca4e287bf49a88bd9e02f48a9a4",
     "size": "large",
-    "study_universe": 92,
-    "study_selected": 34,
+    "reference_selected": 34,
     "full_fail": [
      "github.com/prometheus/prometheus/cmd/prometheus"
     ]

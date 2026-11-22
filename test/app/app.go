@@ -31,9 +31,9 @@ func (g *globs) Set(v string) error {
 
 type options struct {
 	base, since, format, outside string
-	all, dry, explain           bool
-	ignore                      globs
-	patterns, goFlags           []string
+	all, dry, explain            bool
+	ignore                       globs
+	patterns, goFlags            []string
 }
 
 // Plan is what a dry run prints with -format json: the revision compared with, the fallback warning and the selection.
@@ -126,7 +126,7 @@ func choose(ctx context.Context, dir string, o options) (Plan, error) {
 	}
 	diff, err := gitdiff.Since(ctx, dir, plan.Base, merge)
 	if err != nil {
-		return fallback(plan, err.Error()+"; running every package"), nil
+		return fallback(plan, err)
 	}
 	plan.Rev = diff.Rev
 	cfg, err := goEnv(ctx, dir)
@@ -137,9 +137,12 @@ func choose(ctx context.Context, dir string, o options) (Plan, error) {
 	if tags, ok := tagsFlag(o.goFlags); ok {
 		cfg.Tags = tags
 	}
+	if slices.ContainsFunc(o.goFlags, func(f string) bool { return f == "-race" || f == "--race" || f == "-race=true" }) {
+		cfg.Tags = append(cfg.Tags, "race")
+	}
 	res, err := load.Load(cfg, o.patterns...)
 	if err != nil {
-		return fallback(plan, "load: "+err.Error()+"; running every package"), nil
+		return fallback(plan, fmt.Errorf("load: %w", err))
 	}
 	in := selection.Input{Root: real(diff.Root), Packages: res.Packages, Changes: diff.Changes, Ignore: o.ignore, OutsideNone: o.outside == "none"}
 	for _, p := range res.Roots {
@@ -154,10 +157,10 @@ func choose(ctx context.Context, dir string, o options) (Plan, error) {
 	return plan, nil
 }
 
-func fallback(plan Plan, why string) Plan {
-	plan.Warning = why
-	plan.Result = selection.Result{All: true, Why: []selection.Trigger{{Class: "fallback", File: why}}, Selected: []selection.Selected{}, Files: []selection.Trigger{}}
-	return plan
+func fallback(plan Plan, cause error) (Plan, error) {
+	plan.Warning = cause.Error() + "; running every package"
+	plan.Result = selection.Result{All: true, Why: []selection.Trigger{{Class: "fallback", File: plan.Warning}}, Selected: []selection.Selected{}, Files: []selection.Trigger{}}
+	return plan, nil
 }
 
 func real(p string) string {

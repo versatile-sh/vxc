@@ -117,6 +117,10 @@ linters:
       - path: '(^|/)(measure/(suite|measure)|app/(bench|benchrun|mutate))\.go$'
         linters: [gosec]
         text: 'G(204|304|122|703)'
+      # vxtest runs git on the work tree and go test with the flags and packages its user gave or it selected.
+      - path: '(^|/)(app/app|gitdiff/gitdiff)\.go$'
+        linters: [gosec]
+        text: 'G204'
       # Scanner offsets are uint32 because Scan rejects sources over 4 GiB; the rest is a port of go/scanner's int arithmetic.
       - path: '(^|/)(golang|parser)/scan/(scan|slow)\.go$'
         linters: [gosec]

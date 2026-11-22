@@ -1,6 +1,6 @@
 # Architecture
 
-vxc is a suite of Go tools: `vxlint` (linter, available), `vxbench` (benchmark and probes, for developers), `vxfmt` (formatter, available) and `vxtest` (runs only the tests your change affects, without missing a failure, in research). `vxlint` runs each rule with only the information that rule needs. A rule that reads syntax runs on one parsed file at a time and never waits for package loading or type checking. Measured effect: [docs/benchmarks/results.md](docs/benchmarks/results.md).
+vxc is a suite of Go tools: `vxlint` (linter, available), `vxbench` (benchmark and probes, for developers), `vxfmt` (formatter, available) and `vxtest` (runs only the tests your change affects, without missing a failure, available on `main`). `vxlint` runs each rule with only the information that rule needs. A rule that reads syntax runs on one parsed file at a time and never waits for package loading or type checking. Measured effect: [docs/benchmarks/results.md](docs/benchmarks/results.md).
 
 ## Tiers
 
@@ -106,7 +106,7 @@ parser/goast         Convert: the go/ast tree go/parser builds with ParseComment
 
 ## Code layout
 
-One Go workspace (`go.work`) with five modules; dependencies point inward: `lint` and `bench` import `parser`, `bench` imports `lint`, never the reverse. Each module keeps the port, core, service, app and cmd layers it needs. `vxtest/` is a planned module and does not exist yet.
+One Go workspace (`go.work`) with six modules; dependencies point inward: `lint` and `bench` import `parser`, `bench` imports `lint`, never the reverse; `test` imports only `kit`. Each module keeps the port, core, service, app and cmd layers it needs.
 
 | Module | Folder | Role | Imports |
 |---|---|---|---|
@@ -151,6 +151,30 @@ One Go workspace (`go.work`) with five modules; dependencies point inward: `lint
 | | `fmt/internal/gofmt/`, `goimports/`, `stdlib/`, `diff/` | Generated from GOROOT and x/tools by `fmt/internal/vendor`, plus a hand-written file that exposes each as a library | standard library, `astutil` |
 | | `fmt/internal/paritytest/` | Differential test against the reference binaries, behind the `parity` tag, with the breaking suite in `testdata/breaking` | everything |
 | | `fmt/app/`, `fmt/cmd/vxfmt/` | Composition root (flags, environment, config, workers, output modes) and the thin main | everything in `fmt`, `kit/engine` |
+| `test` | `test/selection/` | Pure: the trigger class of each changed file, its owning package, the reverse-dependency closure through test imports and the subprocess rule | `kit/load` |
+| | `test/gitdiff/` | Adapter: the changed files since a revision or a merge base, from `git diff --name-status --no-renames -z` and `git ls-files --others` | `test/selection` |
+| | `test/app/` | Composition root: flags, `go env -json`, `kit/load`, the summary, `go test` with the passthrough flags; the `replay` tag replays etcd and prometheus faults and commits | everything in `test`, `kit/load` |
+| | `test/cmd/vxtest/` | Thin main | `test/app` |
+
+## Test selection
+
+`vxtest` turns a change set into a package list in one pass, with no go command until `go test` itself:
+
+```
+gitdiff.Since(dir, base, merge)  changed files: diff against the merge base (or --since), plus untracked; renames as delete + add
+load.Load(cfg, patterns)         Tests=true, tags from GOFLAGS and the -tags after --
+selection.Select                 per file: ignored | module | orphan-go | outside | embed | test | go | build-constraint |
+                                 cgo | testdata | data, by owning directory walking up to the nearest package
+                                 dependents: reverse edges of every non-test package and recompiled variant
+                                 a root is selected if it is a dependent, its tests changed, one of its TestImports or
+                                 XTestImports is a dependent, or (a main's closure changed) its tests can run a binary
+go test [flags] <selected>       the exit status, standard output and -json stream are go test's
+```
+
+- **Ownership is by directory, not by file list,** so a file excluded by build constraints, a deleted file and any non-Go file still reach the package that holds them. A non-Go file in a subdirectory of a root package is `outside`, so a repository whose root is a package does not treat `docs/` or `.github/` as its data.
+- **The subprocess rule** comes from the etcd e2e tests, which build `bin/etcd` and never import `server/etcdmain`: a change in the closure of any `main` package selects every test package that imports `os/exec` in its tests or through a non-main helper outside every `main` closure.
+- **Fallbacks run everything** with a warning: no git, an unknown revision, no merge base, a load error.
+- **Proof.** `mise run replay` re-applies recorded injected faults (an `init` panic in one library file, then a full `go test -run ^$`) and replays the commits whose full `go test -short -count=1` run was recorded; every failing package must be selected.
 
 ## Package loading
 

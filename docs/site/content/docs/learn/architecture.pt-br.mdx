@@ -6,9 +6,9 @@ source: "ARCHITECTURE.md"
 
 {/* i18n-meta:0ee1644b5b43 */}
 
-{/* i18n-section:c709c59fc0fa */}
+{/* i18n-section:497c118cd898 */}
 
-vxc é uma suíte de ferramentas Go: `vxlint` (linter, disponível), `vxbench` (benchmark e sondas, para desenvolvedores), `vxfmt` (formatador, disponível) e `vxtest` (roda só os testes que a sua mudança afeta, sem deixar passar uma falha, em pesquisa). O `vxlint` roda cada regra só com a informação de que ela precisa. Uma regra que lê sintaxe roda sobre um arquivo analisado por vez e nunca espera carga de pacotes nem checagem de tipos. Efeito medido: [docs/benchmarks/results.md](/docs/guide/benchmarks).
+vxc é uma suíte de ferramentas Go: `vxlint` (linter, disponível), `vxbench` (benchmark e sondas, para desenvolvedores), `vxfmt` (formatador, disponível) e `vxtest` (roda só os testes que a sua mudança afeta, sem deixar passar uma falha, disponível no `main`). O `vxlint` roda cada regra só com a informação de que ela precisa. Uma regra que lê sintaxe roda sobre um arquivo analisado por vez e nunca espera carga de pacotes nem checagem de tipos. Efeito medido: [docs/benchmarks/results.md](/docs/guide/benchmarks).
 
 {/* i18n-section:216d1db9a12f */}
 
@@ -124,11 +124,11 @@ parser/goast         Convert: the go/ast tree go/parser builds with ParseComment
 - **Oráculo diferencial.** `parser/internal/differ` faz o parse de um arquivo com os dois parsers e compara as árvores campo a campo, toda posição como offset, linha, coluna e arquivo (com e sem diretivas de linha). Um resultado é árvores iguais, os dois recusando, ou o primeiro erro do go/parser dentro de um corpo que o armazém mantém preguiçoso; qualquer outra coisa falha. `mise run parity-parser` o roda em `GOROOT/src` e nos cinco corpora, e `FuzzParse` em entradas arbitrárias.
 - **Fases.** A gramática completa com instruções, a recuperação e a passada de versão vêm a seguir; depois as regras sintáticas do vxlint sobre o armazém.
 
-{/* i18n-section:2aa8eecfd481 */}
+{/* i18n-section:a891d3137849 */}
 
 ## Layout do código
 
-Um workspace Go (`go.work`) com cinco módulos; as dependências apontam para dentro: `lint` e `bench` importam `parser`, `bench` importa `lint`, nunca o contrário. Cada módulo mantém as camadas de port, core, service, app e cmd de que precisa. `vxtest/` é um módulo planejado e ainda não existe.
+Um workspace Go (`go.work`) com seis módulos; as dependências apontam para dentro: `lint` e `bench` importam `parser`, `bench` importa `lint`, nunca o contrário, e `test` importa só `kit`. Cada módulo mantém as camadas de port, core, service, app e cmd de que precisa.
 
 | Módulo | Pasta | Papel | Importa |
 |---|---|---|---|
@@ -173,6 +173,32 @@ Um workspace Go (`go.work`) com cinco módulos; as dependências apontam para de
 | | `fmt/internal/gofmt/`, `goimports/`, `stdlib/`, `diff/` | Gerados a partir do GOROOT e do x/tools por `fmt/internal/vendor`, mais um arquivo escrito à mão que expõe cada um como biblioteca | biblioteca padrão, `astutil` |
 | | `fmt/internal/paritytest/` | Teste diferencial contra os binários de referência, atrás da tag `parity`, com a suíte de quebra em `testdata/breaking` | tudo |
 | | `fmt/app/`, `fmt/cmd/vxfmt/` | Raiz de composição (flags, ambiente, config, workers, modos de saída) e o main enxuto | tudo em `fmt`, `kit/engine` |
+| `test` | `test/selection/` | Puro: a classe de gatilho de cada arquivo alterado, o pacote dono, o fecho de dependência reversa pelos imports de teste e a regra de subprocesso | `kit/load` |
+| | `test/gitdiff/` | Adaptador: os arquivos alterados desde uma revisão ou uma base de merge, via `git diff --name-status --no-renames -z` e `git ls-files --others` | `test/selection` |
+| | `test/app/` | Raiz de composição: flags, `go env -json`, `kit/load`, o resumo, `go test` com as flags repassadas; a tag `replay` reexecuta falhas e commits do etcd e do prometheus | tudo em `test`, `kit/load` |
+| | `test/cmd/vxtest/` | Main enxuto | `test/app` |
+
+{/* i18n-section:06229f4313f2 */}
+
+## Seleção de testes
+
+O `vxtest` transforma um conjunto de mudanças numa lista de pacotes em uma passada, sem nenhum comando go até o próprio `go test`:
+
+```
+gitdiff.Since(dir, base, merge)  changed files: diff against the merge base (or --since), plus untracked; renames as delete + add
+load.Load(cfg, patterns)         Tests=true, tags from GOFLAGS and the -tags after --
+selection.Select                 per file: ignored | module | orphan-go | outside | embed | test | go | build-constraint |
+                                 cgo | testdata | data, by owning directory walking up to the nearest package
+                                 dependents: reverse edges of every non-test package and recompiled variant
+                                 a root is selected if it is a dependent, its tests changed, one of its TestImports or
+                                 XTestImports is a dependent, or (a main's closure changed) its tests can run a binary
+go test [flags] <selected>       the exit status, standard output and -json stream are go test's
+```
+
+- **A posse é por diretório, não por lista de arquivos,** então um arquivo excluído por restrições de build, um arquivo apagado e qualquer arquivo não Go ainda chegam ao pacote que os contém. Um arquivo não Go num subdiretório de um pacote raiz é `outside`, então um repositório cuja raiz é um pacote não trata `docs/` nem `.github/` como dados dele.
+- **A regra de subprocesso** vem dos testes e2e do etcd, que compilam `bin/etcd` e nunca importam `server/etcdmain`: uma mudança no fecho de qualquer pacote `main` seleciona todo pacote de teste que importa `os/exec` nos testes ou por um helper não main fora de todo fecho de `main`.
+- **Os fallbacks rodam tudo** com um aviso: sem git, uma revisão desconhecida, sem base de merge, um erro de carga.
+- **Prova.** `mise run replay` reaplica falhas injetadas registradas (um panic em `init` num arquivo de biblioteca, depois um `go test -run ^$` completo) e reexecuta os commits cuja execução completa de `go test -short -count=1` foi registrada; todo pacote que falha precisa ser selecionado.
 
 {/* i18n-section:50a3322c9321 */}
 

@@ -15,13 +15,14 @@ run = "vlint fast -fix"
 [tasks.lint]
 description = "Full lint: gofmt, go vet, config drift, vlint (every analyzer), golangci-lint per module, vxlint on this repository and the directive-comment gate"
 run = [
-  "test -z \"$(gofmt -l kit lint bench fmt parser)\"",
-  "go vet ./kit/... ./lint/... ./bench/... ./fmt/... ./parser/...",
+  "test -z \"$(gofmt -l kit lint bench fmt parser test)\"",
+  "go vet ./kit/... ./lint/... ./bench/... ./fmt/... ./parser/... ./test/...",
   "go vet -tags parity ./kit/... ./lint/... ./bench/... ./fmt/... ./parser/...",
+  "go vet -tags replay ./test/...",
   "vlint golangci -out .config/lint -check",
-  "vlint ./kit/... ./lint/... ./bench/... ./fmt/... ./parser/...",
-  "for m in kit lint bench fmt parser; do (cd $m && golangci-lint run -c ../.config/lint/.golangci.yml ./...) || exit 1; done",
-  "go run ./lint/cmd/vxlint -full-parse kit && go run ./lint/cmd/vxlint -full-parse lint && go run ./lint/cmd/vxlint -full-parse bench && go run ./lint/cmd/vxlint -full-parse fmt && go run ./lint/cmd/vxlint -full-parse parser",
+  "vlint ./kit/... ./lint/... ./bench/... ./fmt/... ./parser/... ./test/...",
+  "for m in kit lint bench fmt parser test; do (cd $m && golangci-lint run -c ../.config/lint/.golangci.yml ./...) || exit 1; done",
+  "go run ./lint/cmd/vxlint -full-parse kit && go run ./lint/cmd/vxlint -full-parse lint && go run ./lint/cmd/vxlint -full-parse bench && go run ./lint/cmd/vxlint -full-parse fmt && go run ./lint/cmd/vxlint -full-parse parser && go run ./lint/cmd/vxlint -full-parse test",
   { task = "directives" },
 ]
 
@@ -32,7 +33,7 @@ run = '''! git grep -nE '//\s*(nolint|nosemgrep)(:|\s*$)' -- '*.go' ':!*/testdat
 [tasks.test]
 description = "Race tests of every module (the parser's include the check that its generated code is current), then a short fuzz of the doccomment rule, the scanner, the vxfmt pipeline and the parser against go/parser"
 run = [
-  "go test -race -count=1 ./kit/... ./lint/... ./bench/... ./fmt/... ./parser/...",
+  "go test -race -count=1 ./kit/... ./lint/... ./bench/... ./fmt/... ./parser/... ./test/...",
   "go test -run '^$' -fuzz FuzzRule -fuzztime 10s ./lint/rules/doccomment",
   "go test -run '^$' -fuzz FuzzScanner -fuzztime 10s ./parser/scan",
   "go test -run '^$' -fuzz FuzzPipeline -fuzztime 10s ./fmt/format",
@@ -77,6 +78,10 @@ run = "go run ./internal/schema/gen"
 [tasks.parity-load]
 description = "kit/load against go list -e -deps -test -json, default build, GOOS=windows and custom tags, with and without its cache: VX_LOAD_CORPUS=<dir holding cobra, etcd, prometheus, hugo, kubernetes> mise run parity-load"
 run = "cd kit && go test -tags parity -count=1 -v -timeout 30m -run Corpus ./load"
+
+[tasks.replay]
+description = "vxtest selection replayed on etcd and prometheus: injected faults and recorded commits must miss no failure of the full go test run; VXTEST_REPLAY_ETCD=<etcd work tree> VXTEST_REPLAY_PROM=<prometheus work tree> [VXTEST_REPLAY_HISTORY=200] mise run replay"
+run = "cd test && go test -tags replay -count=1 -v -timeout 60m -run Replay ./app"
 
 [tasks.bench]
 run = "go test -run '^$' -bench . -benchmem -count 10 ./lint/service | tee bench.out"

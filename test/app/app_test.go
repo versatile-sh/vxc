@@ -214,6 +214,19 @@ func TestTagsFromGoTestFlagsReachTheLoad(t *testing.T) {
 	}
 }
 
+func TestRaceAddsTheRaceTagToTheLoad(t *testing.T) {
+	dir := repo(t)
+	write(t, dir, map[string]string{"c/race_test.go": "//go:build race\n\npackage c\n\nimport _ \"example.com/m/a\"\n"})
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-qm", "race")
+	write(t, dir, map[string]string{"a/a.go": "package a\n\nfunc A() int { return 1 }\n\nconst Z = 3\n"})
+	_, plain, _ := run(t, dir, "-dry-run", "-since", "HEAD")
+	_, raced, _ := run(t, dir, "-dry-run", "-since", "HEAD", "--", "-race")
+	if slices.Contains(lines(plain), "example.com/m/c") || !slices.Contains(lines(raced), "example.com/m/c") {
+		t.Fatalf("plain %q race %q", plain, raced)
+	}
+}
+
 func TestUsageErrors(t *testing.T) {
 	env(t)
 	for _, args := range [][]string{{"-format", "xml"}, {"-outside", "some"}, {"-nope"}} {
