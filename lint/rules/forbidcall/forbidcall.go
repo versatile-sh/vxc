@@ -188,7 +188,11 @@ func forbidden(patterns []compiled, pkg string, name []byte) bool {
 
 func match(patterns []compiled, report port.Report, pos token.Pos, src, text string) {
 	for _, p := range patterns {
-		if p.re.MatchString(text) {
+		switch {
+		case !p.re.MatchString(text):
+		case p.msg == "":
+			report(pos, "use of `%s` forbidden by pattern `%s`", src, p.re.String())
+		default:
 			report(pos, "use of `%s` forbidden because %q", src, p.msg)
 		}
 	}

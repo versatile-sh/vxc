@@ -1,7 +1,9 @@
 github.com/BurntSushi/toml v1.5.0 h1:W5quZX/G/csjUnuI8SUYlsHs9M38FC7znL0lIO+DvMg=
 github.com/BurntSushi/toml v1.5.0/go.mod h1:ukJfTF/6rtPPRCnwkur4qwRxa8vTRFBF0uk2lLoLwho=
-github.com/versatile-sh/vxc/kit v0.2.0 h1:jCSMJgLw2uyXnTtz4rDHWzjuFPgqoGslgfzb5/BT5uA=
-github.com/versatile-sh/vxc/kit v0.2.0/go.mod h1:4pAzD5BGMRBEgoJzslB0r/9zSOMLmmggvjzwkli/TXg=
+github.com/versatile-sh/vxc/kit v0.3.0 h1:okDzyHukkNHKSduIPar+uL2sJGqcSBHlvYEZ9T6sHxU=
+github.com/versatile-sh/vxc/kit v0.3.0/go.mod h1:BnO/crqb2mcq3pNEKQk+CiBBqu6vMYPhQxfsTwbjzSw=
+github.com/versatile-sh/vxc/parser v0.3.0 h1:Sa5ikLsrwuFVjjH4qpzQ/PqIqRRGuVDKkg2tyKkB1cs=
+github.com/versatile-sh/vxc/parser v0.3.0/go.mod h1:XgtWARdqUzu8Ir4/Ivfz9T6UI+XwATMRQ6UQ4G6u1Rc=
 go.yaml.in/yaml/v3 v3.0.4 h1:tfq32ie2Jv2UxXFdLJdh3jXuOzWiL1fo0bu/FbuKpbc=
 go.yaml.in/yaml/v3 v3.0.4/go.mod h1:DhzuOOF2ATzADvBadXxruRBLzYTpT36CKvDb3+aBEFg=
 golang.org/x/mod v0.43.0 h1:MFuq5J6s35W9D3IjkwyWc9vHh0nENOrt5K8Iof4ofmg=

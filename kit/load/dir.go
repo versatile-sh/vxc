@@ -140,6 +140,9 @@ func (l *loader) dep(p *Package, imp string) *Package {
 	if imp == p.ImportPath {
 		return p
 	}
+	if build.IsLocalImport(imp) {
+		p.setErr(errorf("local import %q in non-local package", imp))
+	}
 	r := l.resolve(imp, p.Standard)
 	if r.err != nil {
 		l.mu.Lock()
