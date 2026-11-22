@@ -1198,6 +1198,7 @@ svg .dotm.hollow { fill: var(--raised); stroke: var(--accent); }
       if (id === "vxlint") lines.push(["cmp", esc(t("overview.card.parity", { n: fmtInt(parityOk), m: fmtInt(D.parity.length) }))]);
       if (!en.length && id !== "vxlint") lines.push(["cmp", esc(t("overview.card.noCmp"))]);
       if (!peers.length) lines.push(["speed", esc(t("overview.card.notMeasured"))]);
+      if (id === "vxfmt" && D.fmtPeers) lines.push(["peers", esc(t("overview.card.fmtPeers", { n: fmtInt(D.fmtPeers.corpora[0].rows.length), m: fmtInt(D.fmtPeers.corpora.length) }))]);
       peers.forEach(function (peer) {
         var mine = warm.filter(function (p) { return p.ours.baseline_tool === peer; }), order = evoSessions(mine.map(function (p) { return p.ours; })), last = order[order.length - 1];
         mine = mine.filter(function (p) { return p.ours.session === last; });
@@ -1214,9 +1215,45 @@ svg .dotm.hollow { fill: var(--raised); stroke: var(--accent); }
     }).join("");
   }
 
+  var F = { corpus: "prometheus" };
+  function fmtPeers() {
+    var P = D.fmtPeers;
+    if (!P) return;
+    var c = P.corpora.filter(function (x) { return x.id === F.corpus; })[0] || P.corpora[0];
+    F.corpus = c.id;
+    var floor = c.rows.filter(function (r) { return r.id === "gofmt"; })[0];
+    var picker = '<div class="controls"><div class="row"><span class="label" data-i18n="results.corpus">' + esc(t("results.corpus")) + '</span><div class="seg" role="group" aria-label="' + esc(t("results.corpus")) + '">' +
+      P.corpora.map(function (x) { return '<button type="button" data-fmt-corpus="' + esc(x.id) + '" aria-pressed="' + (x.id === c.id) + '">' + esc(x.id) + "</button>"; }).join("") + "</div></div></div>" +
+      '<p class="meta">' + esc(t("results.pin", { pin: c.pin })) + " · " + esc(plural("fmt.files", c.files, { n: fmtInt(c.files) })) + "</p>";
+    var ci = function (r) { return r.ci95 ? fmtTime(r.ci95[0]) + EN + fmtTime(r.ci95[1]) : '<span class="nil">' + EN + "</span>"; };
+    var sp = '<h4 class="sub-h">' + esc(t("fmt.title")) + '</h4><p class="prose">' + h("fmt.intro") + "</p>" + picker +
+      '<div class="tablewrap"><table class="wide">' + tableHtml(["tool", "runs", "warm", "ci", "min", "cold", "xFloor", "files"].map(function (k) { return t("fmt.col." + k); }), c.rows.map(function (r) {
+        return { cells: [esc(r.tool), fmtInt(r.runs), fmtTime(r.warm_s), ci(r), fmtTime(r.min_s), r.cold_s != null ? fmtTime(r.cold_s) + (r.cold_runs ? " (" + fmtInt(r.cold_runs) + ")" : "") : '<span class="nil">' + EN + "</span>", fmtRatio(r.warm_s / floor.warm_s), fmtInt(r.files_reported)] };
+      }), { num: [1, 2, 3, 4, 5, 6, 7], rowhead: true, caption: t("fmt.caption", { corpus: c.id }) }) + "</table></div>" +
+      '<figure class="figure"><div class="frame" id="fmt-warm"></div><figcaption>' + h("fmt.warmCaption") + "</figcaption></figure>" +
+      '<h4 class="sub-h">' + esc(t("fmt.profileTitle", { tool: P.profile.tool, corpus: P.profile.corpus })) + '</h4><figure class="figure"><div class="frame" id="fmt-profile"></div><figcaption>' + h("fmt.profileCaption", { wall: fmtTime(P.profile.wall_s) }) + "</figcaption></figure>" +
+      '<h4 class="sub-h">' + esc(t("fmt.findingsTitle")) + '</h4><ul class="notes">' + P.findings.map(function (f) { return "<li><strong>" + md(f.title) + ".</strong> " + md(f.text) + "</li>"; }).join("") + "</ul>" +
+      '<h4 class="sub-h">' + esc(t("fmt.ideasTitle")) + '</h4><p class="prose">' + h("fmt.ideasText") + '</p><div class="tablewrap"><table class="wide">' + tableHtml(["idea", "why", "gain"].map(function (k) { return t("fmt.icol." + k); }), P.ideas.map(function (r, i) {
+        return { cells: [fmtInt(i + 1) + ". " + md(r.idea), md(r.why), '<span class="st" data-s="missing">' + esc(t("fmt.estimate")) + "</span><br>" + md(r.gain)] };
+      }), {}) + "</table></div>" +
+      '<h4 class="sub-h">' + esc(t("fmt.caveatsTitle")) + '</h4><ul class="plain">' + P.caveats.map(function (x) { return "<li>" + md(x) + "</li>"; }).join("") + "</ul>" +
+      '<dl class="facts"><dt>' + esc(t("method.machine")) + "</dt><dd>" + esc(P.machine) + "</dd><dt>" + esc(t("method.versions")) + "</dt><dd>" + esc(P.versions) + "</dd><dt>" + esc(t("fmt.modes")) + '</dt><dd style="font-family:var(--font-body)">' + md(P.modes) + "</dd><dt>" + esc(t("method.measured")) + "</dt><dd>" + esc(fmtDate(P.measured)) + "</dd><dt>" + esc(t("fmt.source")) + '</dt><dd style="font-family:var(--font-body)">' + md(P.source) + "</dd></dl>";
+    $("slot-speed-vxfmt").innerHTML = sp;
+    hbars($("fmt-warm"), c.rows.slice().sort(function (a, b) { return a.warm_s - b.warm_s; }).map(function (r) { return { label: r.tool, note: t("fmt.minNote", { v: fmtTime(r.min_s) }), v: r.warm_s }; }), { log: true, aria: t("fmt.warmAria", { corpus: c.id }) });
+    hbars($("fmt-profile"), P.profile.items.map(function (r) { return { label: r.label, note: (r.note ? r.note + " · " : "") + num(r.share, r.share % 1 ? 1 : 0) + "%", v: r.v }; }), { log: false, aria: t("fmt.profileAria", { tool: P.profile.tool, corpus: P.profile.corpus }) });
+    var hw = '<h4 class="sub-h">' + esc(t("fmt.hwTitle")) + '</h4><p class="prose">' + h("fmt.hwIntro") + "</p>" + picker +
+      '<div class="tablewrap"><table class="wide">' + tableHtml(["tool", "cpu", "cores", "rss", "cpuFloor", "rssFloor"].map(function (k) { return t("fmt.hcol." + k); }), c.rows.map(function (r) {
+        return { cells: [esc(r.tool), fmtTime(r.cpu_s), num(r.cpu_s / r.warm_s, 1), fmtMem(r.rss_mb), fmtRatio(r.cpu_s / floor.cpu_s), fmtRatio(r.rss_mb / floor.rss_mb)] };
+      }), { num: [1, 2, 3, 4, 5], rowhead: true, caption: t("fmt.caption", { corpus: c.id }) }) + "</table></div>" +
+      '<figure class="figure"><div class="frame" id="fmt-cpu"></div><figcaption>' + h("fmt.cpuCaption") + "</figcaption></figure>";
+    $("slot-hardware-vxfmt").innerHTML = hw;
+    hbars($("fmt-cpu"), c.rows.slice().sort(function (a, b) { return a.cpu_s - b.cpu_s; }).map(function (r) { return { label: r.tool, note: fmtMem(r.rss_mb), v: r.cpu_s }; }), { log: true, aria: t("fmt.cpuAria", { corpus: c.id }) });
+  }
+
   function tools() {
     cards();
     TOOLS.forEach(function (tl) { toolOverview(tl); completeness(tl); speed(tl); hardware(tl); evolutionNotes(tl); testScale(tl); marketTool(tl); });
+    fmtPeers();
   }
 
   function setTheme(th) {
@@ -1372,6 +1409,10 @@ svg .dotm.hollow { fill: var(--raised); stroke: var(--accent); }
     var k = b.getAttribute("data-kind");
     S.kind = S.kind === k ? null : k; S.preset = null;
     render();
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-fmt-corpus]");
+    if (b) { F.corpus = b.getAttribute("data-fmt-corpus"); fmtPeers(); }
   });
   $("evo-corpora").addEventListener("click", function (e) {
     var b = e.target.closest("[data-evo-corpus]");

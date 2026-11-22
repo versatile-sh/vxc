@@ -2296,5 +2296,1059 @@
     }
    ]
   }
+ },
+ "fmtPeers": {
+  "source": "versatile-sh/research-harness, branch research/go-versatile-lint, studies/go-versatile-lint/notes/gvfmt-scout.md and gvfmt-scout-data/ (results.tsv, history.jsonl)",
+  "measured": "2026-11-22",
+  "machine": "AMD Ryzen 7 5700X, 46 GB, Linux; 4 cores (taskset 0-3, GOMAXPROCS=4), nice 19, memory capped at 8 GB; one warm-up then five warm runs; cold runs with GOCACHE, the golangci-lint cache and XDG_CACHE_HOME deleted",
+  "versions": "Go 1.27.3 (gofmt) · gofumpt v0.12.0 · goimports (x/tools v0.53.0) · gci v0.14.0 · golines v0.13.0 · golangci-lint 2.15.0",
+  "modes": "Read-only modes: `gofmt -l`, `gofumpt -l`, `goimports -l`, `gci list`, `golines -l`, `golangci-lint fmt --diff` with one formatter or all five; no corpus file was rewritten.",
+  "corpora": [
+   {
+    "id": "cobra",
+    "files": 36,
+    "pin": "adbc881",
+    "rows": [
+     {
+      "id": "gofmt",
+      "tool": "gofmt",
+      "runs": 5,
+      "warm_s": 0.1072,
+      "min_s": 0.0867,
+      "ci95": [
+       0.0867,
+       0.1218
+      ],
+      "cpu_s": 0.0575,
+      "rss_mb": 12.7,
+      "files_reported": 0,
+      "load1": 13.8
+     },
+     {
+      "id": "gofumpt",
+      "tool": "gofumpt",
+      "runs": 5,
+      "warm_s": 0.1372,
+      "min_s": 0.1302,
+      "ci95": [
+       0.1302,
+       0.1657
+      ],
+      "cpu_s": 0.0811,
+      "rss_mb": 14,
+      "files_reported": 9,
+      "load1": 13.8
+     },
+     {
+      "id": "goimports",
+      "tool": "goimports",
+      "runs": 5,
+      "warm_s": 0.3485,
+      "min_s": 0.2334,
+      "ci95": [
+       0.2334,
+       0.4311
+      ],
+      "cpu_s": 0.1519,
+      "rss_mb": 15.1,
+      "files_reported": 0,
+      "load1": 13.8,
+      "cold_s": 0.2887,
+      "cold_runs": 3
+     },
+     {
+      "id": "gci",
+      "tool": "gci",
+      "runs": 5,
+      "warm_s": 0.1304,
+      "min_s": 0.1136,
+      "ci95": [
+       0.1136,
+       0.1545
+      ],
+      "cpu_s": 0.091,
+      "rss_mb": 21.7,
+      "files_reported": 0,
+      "load1": 13.8
+     },
+     {
+      "id": "golines",
+      "tool": "golines",
+      "runs": 5,
+      "warm_s": 1.6772,
+      "min_s": 1.2237,
+      "ci95": [
+       1.2237,
+       1.9933
+      ],
+      "cpu_s": 0.6569,
+      "rss_mb": 34.9,
+      "files_reported": 17,
+      "load1": 13.8
+     },
+     {
+      "id": "gl-gofmt",
+      "tool": "golangci-lint fmt · gofmt",
+      "runs": 5,
+      "warm_s": 0.2864,
+      "min_s": 0.2102,
+      "ci95": [
+       0.2102,
+       0.3194
+      ],
+      "cpu_s": 0.1483,
+      "rss_mb": 63.8,
+      "files_reported": 0,
+      "load1": 13.8,
+      "cold_s": 0.3452,
+      "cold_runs": 3
+     },
+     {
+      "id": "gl-gofumpt",
+      "tool": "golangci-lint fmt · gofumpt",
+      "runs": 5,
+      "warm_s": 0.3775,
+      "min_s": 0.2999,
+      "ci95": [
+       0.2999,
+       0.4117
+      ],
+      "cpu_s": 0.2013,
+      "rss_mb": 68,
+      "files_reported": 9,
+      "load1": 13.8,
+      "cold_s": 0.4163,
+      "cold_runs": 3
+     },
+     {
+      "id": "gl-goimports",
+      "tool": "golangci-lint fmt · goimports",
+      "runs": 5,
+      "warm_s": 0.8641,
+      "min_s": 0.6725,
+      "ci95": [
+       0.6725,
+       1.0828
+      ],
+      "cpu_s": 0.3867,
+      "rss_mb": 66.1,
+      "files_reported": 0,
+      "load1": 13.8,
+      "cold_s": 0.8796,
+      "cold_runs": 3
+     },
+     {
+      "id": "gl-gci",
+      "tool": "golangci-lint fmt · gci",
+      "runs": 5,
+      "warm_s": 0.4755,
+      "min_s": 0.4589,
+      "ci95": [
+       0.4589,
+       0.5909
+      ],
+      "cpu_s": 0.2159,
+      "rss_mb": 68.4,
+      "files_reported": 0,
+      "load1": 13.8,
+      "cold_s": 0.4455,
+      "cold_runs": 3
+     },
+     {
+      "id": "gl-golines",
+      "tool": "golangci-lint fmt · golines",
+      "runs": 5,
+      "warm_s": 1.525,
+      "min_s": 0.9776,
+      "ci95": [
+       0.9776,
+       1.8738
+      ],
+      "cpu_s": 0.7008,
+      "rss_mb": 85.5,
+      "files_reported": 18,
+      "load1": 13.8,
+      "cold_s": 1.3631,
+      "cold_runs": 3
+     },
+     {
+      "id": "gl-all",
+      "tool": "golangci-lint fmt · all five",
+      "runs": 5,
+      "warm_s": 2.4915,
+      "min_s": 1.959,
+      "ci95": [
+       1.959,
+       3.0015
+      ],
+      "cpu_s": 1.2094,
+      "rss_mb": 87.4,
+      "files_reported": 21,
+      "load1": 13.8,
+      "cold_s": 2.4024,
+      "cold_runs": 3
+     }
+    ]
+   },
+   {
+    "id": "etcd",
+    "files": 1107,
+    "pin": "f872eb4",
+    "rows": [
+     {
+      "id": "gofmt",
+      "tool": "gofmt",
+      "runs": 5,
+      "warm_s": 0.6845,
+      "min_s": 0.5567,
+      "ci95": [
+       0.5567,
+       0.9657
+      ],
+      "cpu_s": 0.759,
+      "rss_mb": 45.4,
+      "files_reported": 0,
+      "load1": 15.15
+     },
+     {
+      "id": "gofumpt",
+      "tool": "gofumpt",
+      "runs": 5,
+      "warm_s": 0.9829,
+      "min_s": 0.7128,
+      "ci95": [
+       0.7128,
+       1.2117
+      ],
+      "cpu_s": 1.0191,
+      "rss_mb": 48.1,
+      "files_reported": 22,
+      "load1": 15.15
+     },
+     {
+      "id": "goimports",
+      "tool": "goimports",
+      "runs": 5,
+      "warm_s": 3.9481,
+      "min_s": 3.4828,
+      "ci95": [
+       3.4828,
+       6.4731
+      ],
+      "cpu_s": 4.662,
+      "rss_mb": 49.9,
+      "files_reported": 3,
+      "load1": 15.15,
+      "cold_s": 3.6019,
+      "cold_runs": 3
+     },
+     {
+      "id": "gci",
+      "tool": "gci",
+      "runs": 5,
+      "warm_s": 1.0823,
+      "min_s": 1.0039,
+      "ci95": [
+       1.0039,
+       1.2239
+      ],
+      "cpu_s": 1.0456,
+      "rss_mb": 46.7,
+      "files_reported": 528,
+      "load1": 15.15
+     },
+     {
+      "id": "golines",
+      "tool": "golines",
+      "runs": 5,
+      "warm_s": 14.8874,
+      "min_s": 13.7174,
+      "ci95": [
+       13.7174,
+       15.59
+      ],
+      "cpu_s": 7.6385,
+      "rss_mb": 29.7,
+      "files_reported": 552,
+      "load1": 15.15
+     },
+     {
+      "id": "gl-gofmt",
+      "tool": "golangci-lint fmt · gofmt",
+      "runs": 5,
+      "warm_s": 1.3934,
+      "min_s": 1.3532,
+      "ci95": [
+       1.3532,
+       1.4896
+      ],
+      "cpu_s": 0.7134,
+      "rss_mb": 71.1,
+      "files_reported": 0,
+      "load1": 15.15,
+      "cold_s": 1.4653,
+      "cold_runs": 3
+     },
+     {
+      "id": "gl-gofumpt",
+      "tool": "golangci-lint fmt · gofumpt",
+      "runs": 5,
+      "warm_s": 2.5956,
+      "min_s": 2.5025,
+      "ci95": [
+       2.5025,
+       2.6943
+      ],
+      "cpu_s": 1.3555,
+      "rss_mb": 71.1,
+      "files_reported": 22,
+      "load1": 15.15,
+      "cold_s": 2.4369,
+      "cold_runs": 3
+     },
+     {
+      "id": "gl-goimports",
+      "tool": "golangci-lint fmt · goimports",
+      "runs": 5,
+      "warm_s": 33.408,
+      "min_s": 32.4786,
+      "ci95": [
+       32.4786,
+       33.8271
+      ],
+      "cpu_s": 16.8928,
+      "rss_mb": 123.5,
+      "files_reported": 0,
+      "load1": 15.15,
+      "cold_s": 32.8715,
+      "cold_runs": 3
+     },
+     {
+      "id": "gl-gci",
+      "tool": "golangci-lint fmt · gci",
+      "runs": 5,
+      "warm_s": 2.8678,
+      "min_s": 2.7006,
+      "ci95": [
+       2.7006,
+       3.3761
+      ],
+      "cpu_s": 1.6108,
+      "rss_mb": 74.3,
+      "files_reported": 525,
+      "load1": 15.15,
+      "cold_s": 3.3023,
+      "cold_runs": 3
+     },
+     {
+      "id": "gl-golines",
+      "tool": "golangci-lint fmt · golines",
+      "runs": 5,
+      "warm_s": 12.717,
+      "min_s": 11.8368,
+      "ci95": [
+       11.8368,
+       13.9471
+      ],
+      "cpu_s": 6.9932,
+      "rss_mb": 84.7,
+      "files_reported": 566,
+      "load1": 15.15,
+      "cold_s": 14.1837,
+      "cold_runs": 3
+     },
+     {
+      "id": "gl-all",
+      "tool": "golangci-lint fmt · all five",
+      "runs": 5,
+      "warm_s": 44.4434,
+      "min_s": 28.6151,
+      "ci95": [
+       28.6151,
+       65.628
+      ],
+      "cpu_s": 26.0694,
+      "rss_mb": 120.5,
+      "files_reported": 691,
+      "load1": 15.15,
+      "cold_s": 53.8897,
+      "cold_runs": 3
+     }
+    ]
+   },
+   {
+    "id": "prometheus",
+    "files": 768,
+    "pin": "06170caae",
+    "rows": [
+     {
+      "id": "gofmt",
+      "tool": "gofmt",
+      "runs": 5,
+      "warm_s": 0.8466,
+      "min_s": 0.6641,
+      "ci95": [
+       0.6641,
+       1.1617
+      ],
+      "cpu_s": 1.8333,
+      "rss_mb": 53.5,
+      "files_reported": 0,
+      "load1": 21.69
+     },
+     {
+      "id": "gofumpt",
+      "tool": "gofumpt",
+      "runs": 5,
+      "warm_s": 1.3773,
+      "min_s": 1.0366,
+      "ci95": [
+       1.0366,
+       1.6947
+      ],
+      "cpu_s": 2.6721,
+      "rss_mb": 66.4,
+      "files_reported": 1,
+      "load1": 21.69
+     },
+     {
+      "id": "goimports",
+      "tool": "goimports",
+      "runs": 5,
+      "warm_s": 3.8009,
+      "min_s": 2.9878,
+      "ci95": [
+       2.9878,
+       5.3876
+      ],
+      "cpu_s": 3.9427,
+      "rss_mb": 25.3,
+      "files_reported": 1,
+      "load1": 21.69,
+      "cold_s": 4.8191,
+      "cold_runs": 3
+     },
+     {
+      "id": "gci",
+      "tool": "gci",
+      "runs": 5,
+      "warm_s": 0.8881,
+      "min_s": 0.7886,
+      "ci95": [
+       0.7886,
+       0.9418
+      ],
+      "cpu_s": 2.1076,
+      "rss_mb": 111.3,
+      "files_reported": 372,
+      "load1": 21.69
+     },
+     {
+      "id": "golines",
+      "tool": "golines",
+      "runs": 5,
+      "warm_s": 26.4394,
+      "min_s": 24.7163,
+      "ci95": [
+       24.7163,
+       27.1504
+      ],
+      "cpu_s": 22.6991,
+      "rss_mb": 89.4,
+      "files_reported": 473,
+      "load1": 21.69
+     },
+     {
+      "id": "gl-gofmt",
+      "tool": "golangci-lint fmt · gofmt",
+      "runs": 5,
+      "warm_s": 1.55,
+      "min_s": 1.211,
+      "ci95": [
+       1.211,
+       1.7254
+      ],
+      "cpu_s": 1.3802,
+      "rss_mb": 78.4,
+      "files_reported": 0,
+      "load1": 21.69,
+      "cold_s": 1.7074,
+      "cold_runs": 3
+     },
+     {
+      "id": "gl-gofumpt",
+      "tool": "golangci-lint fmt · gofumpt",
+      "runs": 5,
+      "warm_s": 3.3098,
+      "min_s": 2.8011,
+      "ci95": [
+       2.8011,
+       3.5023
+      ],
+      "cpu_s": 2.8265,
+      "rss_mb": 78.6,
+      "files_reported": 1,
+      "load1": 21.69,
+      "cold_s": 3.3253,
+      "cold_runs": 3
+     },
+     {
+      "id": "gl-goimports",
+      "tool": "golangci-lint fmt · goimports",
+      "runs": 5,
+      "warm_s": 13.8795,
+      "min_s": 13.594,
+      "ci95": [
+       13.594,
+       18.6028
+      ],
+      "cpu_s": 7.0505,
+      "rss_mb": 79.7,
+      "files_reported": 0,
+      "load1": 21.69,
+      "cold_s": 13.4387,
+      "cold_runs": 3
+     },
+     {
+      "id": "gl-gci",
+      "tool": "golangci-lint fmt · gci",
+      "runs": 5,
+      "warm_s": 6.6949,
+      "min_s": 5.8535,
+      "ci95": [
+       5.8535,
+       8.4631
+      ],
+      "cpu_s": 3.3415,
+      "rss_mb": 79.7,
+      "files_reported": 371,
+      "load1": 21.69,
+      "cold_s": 6.2923,
+      "cold_runs": 3
+     },
+     {
+      "id": "gl-golines",
+      "tool": "golangci-lint fmt · golines",
+      "runs": 5,
+      "warm_s": 27.4249,
+      "min_s": 19.7856,
+      "ci95": [
+       19.7856,
+       38.0462
+      ],
+      "cpu_s": 22.5456,
+      "rss_mb": 154.7,
+      "files_reported": 476,
+      "load1": 21.69,
+      "cold_s": 22.0225,
+      "cold_runs": 3
+     },
+     {
+      "id": "gl-all",
+      "tool": "golangci-lint fmt · all five",
+      "runs": 5,
+      "warm_s": 61.1482,
+      "min_s": 37.0351,
+      "ci95": [
+       37.0351,
+       64.8319
+      ],
+      "cpu_s": 35.1357,
+      "rss_mb": 145.8,
+      "files_reported": 523,
+      "load1": 21.69,
+      "cold_s": 60.8604,
+      "cold_runs": 3
+     }
+    ]
+   },
+   {
+    "id": "hugo",
+    "files": 913,
+    "pin": "68434dd",
+    "rows": [
+     {
+      "id": "gofmt",
+      "tool": "gofmt",
+      "runs": 5,
+      "warm_s": 0.6968,
+      "min_s": 0.5661,
+      "ci95": [
+       0.5661,
+       0.8093
+      ],
+      "cpu_s": 0.6637,
+      "rss_mb": 39.6,
+      "files_reported": 0,
+      "load1": 12.62
+     },
+     {
+      "id": "gofumpt",
+      "tool": "gofumpt",
+      "runs": 5,
+      "warm_s": 0.8643,
+      "min_s": 0.8254,
+      "ci95": [
+       0.8254,
+       1.095
+      ],
+      "cpu_s": 0.9489,
+      "rss_mb": 33.1,
+      "files_reported": 43,
+      "load1": 12.62
+     },
+     {
+      "id": "goimports",
+      "tool": "goimports",
+      "runs": 5,
+      "warm_s": 1.2185,
+      "min_s": 1.0811,
+      "ci95": [
+       1.0811,
+       1.8711
+      ],
+      "cpu_s": 1.2495,
+      "rss_mb": 21.8,
+      "files_reported": 8,
+      "load1": 12.62,
+      "cold_s": 1.8363,
+      "cold_runs": 3
+     },
+     {
+      "id": "gci",
+      "tool": "gci",
+      "runs": 5,
+      "warm_s": 0.5065,
+      "min_s": 0.4199,
+      "ci95": [
+       0.4199,
+       0.7273
+      ],
+      "cpu_s": 0.9853,
+      "rss_mb": 42.5,
+      "files_reported": 212,
+      "load1": 12.62
+     },
+     {
+      "id": "golines",
+      "tool": "golines",
+      "runs": 5,
+      "warm_s": 8.486,
+      "min_s": 5.2762,
+      "ci95": [
+       5.2762,
+       11.9893
+      ],
+      "cpu_s": 7.1457,
+      "rss_mb": 27.2,
+      "files_reported": 458,
+      "load1": 12.62
+     },
+     {
+      "id": "gl-gofmt",
+      "tool": "golangci-lint fmt · gofmt",
+      "runs": 5,
+      "warm_s": 1.1864,
+      "min_s": 1.0201,
+      "ci95": [
+       1.0201,
+       1.2596
+      ],
+      "cpu_s": 0.7957,
+      "rss_mb": 71.7,
+      "files_reported": 0,
+      "load1": 12.62,
+      "cold_s": 1.254,
+      "cold_runs": 3
+     },
+     {
+      "id": "gl-gofumpt",
+      "tool": "golangci-lint fmt · gofumpt",
+      "runs": 5,
+      "warm_s": 1.6294,
+      "min_s": 1.2583,
+      "ci95": [
+       1.2583,
+       2.6144
+      ],
+      "cpu_s": 1.4411,
+      "rss_mb": 71.2,
+      "files_reported": 43,
+      "load1": 12.62,
+      "cold_s": 2.4172,
+      "cold_runs": 3
+     },
+     {
+      "id": "gl-goimports",
+      "tool": "golangci-lint fmt · goimports",
+      "runs": 5,
+      "warm_s": 6.6248,
+      "min_s": 4.429,
+      "ci95": [
+       4.429,
+       8.9981
+      ],
+      "cpu_s": 5.3434,
+      "rss_mb": 75.8,
+      "files_reported": 8,
+      "load1": 12.62,
+      "cold_s": 7.023,
+      "cold_runs": 3
+     },
+     {
+      "id": "gl-gci",
+      "tool": "golangci-lint fmt · gci",
+      "runs": 5,
+      "warm_s": 1.8896,
+      "min_s": 1.6409,
+      "ci95": [
+       1.6409,
+       2.0541
+      ],
+      "cpu_s": 1.6854,
+      "rss_mb": 72.6,
+      "files_reported": 212,
+      "load1": 12.62,
+      "cold_s": 1.4576,
+      "cold_runs": 3
+     },
+     {
+      "id": "gl-golines",
+      "tool": "golangci-lint fmt · golines",
+      "runs": 5,
+      "warm_s": 5.5657,
+      "min_s": 4.8885,
+      "ci95": [
+       4.8885,
+       6.8399
+      ],
+      "cpu_s": 6.3547,
+      "rss_mb": 82.1,
+      "files_reported": 462,
+      "load1": 12.62,
+      "cold_s": 7.5814,
+      "cold_runs": 3
+     },
+     {
+      "id": "gl-all",
+      "tool": "golangci-lint fmt · all five",
+      "runs": 5,
+      "warm_s": 28.025,
+      "min_s": 17.5116,
+      "ci95": [
+       17.5116,
+       30.1456
+      ],
+      "cpu_s": 17.8962,
+      "rss_mb": 121,
+      "files_reported": 520,
+      "load1": 12.62,
+      "cold_s": 19.0902,
+      "cold_runs": 3
+     }
+    ]
+   },
+   {
+    "id": "kubernetes",
+    "files": 18371,
+    "pin": "43cbb94ee84",
+    "rows": [
+     {
+      "id": "gofmt",
+      "tool": "gofmt",
+      "runs": 5,
+      "warm_s": 10.9452,
+      "min_s": 10.6167,
+      "ci95": [
+       10.6167,
+       11.1417
+      ],
+      "cpu_s": 21.6608,
+      "rss_mb": 211.1,
+      "files_reported": 142,
+      "load1": 12.54
+     },
+     {
+      "id": "gofumpt",
+      "tool": "gofumpt",
+      "runs": 5,
+      "warm_s": 8.8126,
+      "min_s": 7.4186,
+      "ci95": [
+       7.4186,
+       9.0793
+      ],
+      "cpu_s": 18.4804,
+      "rss_mb": 105,
+      "files_reported": 2729,
+      "load1": 12.54
+     },
+     {
+      "id": "goimports",
+      "tool": "goimports",
+      "runs": 5,
+      "warm_s": 113.0589,
+      "min_s": 76.4296,
+      "ci95": [
+       76.4296,
+       117.891
+      ],
+      "cpu_s": 61.8249,
+      "rss_mb": 115.3,
+      "files_reported": 478,
+      "load1": 12.54,
+      "cold_s": 100.0471,
+      "cold_runs": 1
+     },
+     {
+      "id": "gci",
+      "tool": "gci",
+      "runs": 5,
+      "warm_s": 20.4255,
+      "min_s": 10.7435,
+      "ci95": [
+       10.7435,
+       22.3021
+      ],
+      "cpu_s": 26.7457,
+      "rss_mb": 640.2,
+      "files_reported": 3323,
+      "load1": 12.54
+     },
+     {
+      "id": "golines",
+      "tool": "golines",
+      "runs": 3,
+      "warm_s": 229.413,
+      "min_s": 190.5368,
+      "ci95": [
+       190.5368,
+       249.7877
+      ],
+      "cpu_s": 239.9498,
+      "rss_mb": 400.1,
+      "files_reported": 9033,
+      "load1": 6.81
+     },
+     {
+      "id": "gl-gofmt",
+      "tool": "golangci-lint fmt · gofmt",
+      "runs": 5,
+      "warm_s": 30.1005,
+      "min_s": 16.1315,
+      "ci95": [
+       16.1315,
+       37.0946
+      ],
+      "cpu_s": 13.5331,
+      "rss_mb": 95.4,
+      "files_reported": 4,
+      "load1": 12.54,
+      "cold_s": 13.3911,
+      "cold_runs": 1
+     },
+     {
+      "id": "gl-gofumpt",
+      "tool": "golangci-lint fmt · gofumpt",
+      "runs": 5,
+      "warm_s": 22.0988,
+      "min_s": 19.8963,
+      "ci95": [
+       19.8963,
+       23.0015
+      ],
+      "cpu_s": 23.6131,
+      "rss_mb": 97,
+      "files_reported": 2729,
+      "load1": 12.54,
+      "cold_s": 52.6533,
+      "cold_runs": 1
+     },
+     {
+      "id": "gl-goimports",
+      "tool": "golangci-lint fmt · goimports",
+      "runs": 3,
+      "warm_s": 77.7658,
+      "min_s": 65.3844,
+      "ci95": [
+       65.3844,
+       96.5397
+      ],
+      "cpu_s": 77.9291,
+      "rss_mb": 115,
+      "files_reported": 218,
+      "load1": 6.81,
+      "cold_s": 59.8956,
+      "cold_runs": 1
+     },
+     {
+      "id": "gl-gci",
+      "tool": "golangci-lint fmt · gci",
+      "runs": 5,
+      "warm_s": 22.2751,
+      "min_s": 19.9527,
+      "ci95": [
+       19.9527,
+       24.8739
+      ],
+      "cpu_s": 25.0888,
+      "rss_mb": 98.5,
+      "files_reported": 2658,
+      "load1": 12.54,
+      "cold_s": 22.4775,
+      "cold_runs": 1
+     },
+     {
+      "id": "gl-golines",
+      "tool": "golangci-lint fmt · golines",
+      "runs": 5,
+      "warm_s": 193.8076,
+      "min_s": 161.6539,
+      "ci95": [
+       161.6539,
+       234.9296
+      ],
+      "cpu_s": 237.6922,
+      "rss_mb": 277.5,
+      "files_reported": 6421,
+      "load1": 12.54,
+      "cold_s": 163.9492,
+      "cold_runs": 1
+     },
+     {
+      "id": "gl-all",
+      "tool": "golangci-lint fmt · all five",
+      "runs": 3,
+      "warm_s": 296.189,
+      "min_s": 282.6887,
+      "ci95": [
+       282.6887,
+       362.85
+      ],
+      "cpu_s": 384.6696,
+      "rss_mb": 279.5,
+      "files_reported": 6945,
+      "load1": 6.81,
+      "cold_s": 299.1758,
+      "cold_runs": 1
+     }
+    ]
+   }
+  ],
+  "profile": {
+   "tool": "goimports",
+   "corpus": "prometheus",
+   "wall_s": 3.05,
+   "items": [
+    {
+     "label": "imports.formatFile",
+     "note": "print, then canonicalise",
+     "v": 2.19,
+     "share": 65
+    },
+    {
+     "label": "go/printer Fprint",
+     "note": "both prints, inside formatFile",
+     "v": 1.94,
+     "share": 57
+    },
+    {
+     "label": "go/format.Source",
+     "note": "re-parse and re-print of its own output",
+     "v": 1.24,
+     "share": 37
+    },
+    {
+     "label": "go/parser.ParseFile",
+     "note": "every parse",
+     "v": 0.84,
+     "share": 25
+    },
+    {
+     "label": "imports.parse",
+     "note": "the first parse",
+     "v": 0.45,
+     "share": 13
+    },
+    {
+     "label": "GC background workers",
+     "note": "",
+     "v": 0.33,
+     "share": 10
+    },
+    {
+     "label": "Import fix analysis",
+     "note": "getFixes, fixImportsDefault",
+     "v": 0.19,
+     "share": 5.6
+    }
+   ]
+  },
+  "findings": [
+   {
+    "title": "One `go env` per file",
+    "text": "golangci-lint fmt with the goimports formatter spawns `go env -json` once per file: 759 spawns for the 768 files of prometheus, counted with a `go` shim on the PATH. The public `x/tools/imports.Process` builds a new `ProcessEnv` on every call, and the first use of each one runs `go env`. The goimports CLI shares one and spawns once."
+   },
+   {
+    "title": "goimports prints twice",
+    "text": "On a clean tree goimports spends 5.6% of its time fixing imports and 65% printing: `go/format.Source` re-parses and re-prints the printer's own output. No module-cache scan and no subprocess run."
+   },
+   {
+    "title": "The module-cache scan needs a missing import",
+    "text": "Only a file with an import that cannot be resolved locally walks the module cache (7.3 GB here): 1.4 to 1.9 s per process, with nothing kept between runs."
+   },
+   {
+    "title": "golines is serial",
+    "text": "golines walks files one by one and re-decorates the file for each candidate line: 37.6% of its time in `dst` decoration, 11% in `go/format.Source`, 15% in the garbage collector."
+   },
+   {
+    "title": "gofmt is the floor, the chain is the gap",
+    "text": "gofmt is already native and parallel, so the realistic headroom over it is a few times. The gap is in the chain people run: golangci-lint fmt with all five formatters parses and prints each file five times or more, in one goroutine."
+   }
+  ],
+  "ideas": [
+   {
+    "idea": "One pass, many formatters, parallel by file",
+    "why": "The chain parses and prints each file five times or more; the golangci-lint runner is serial.",
+    "gain": "golangci-lint fmt with all five on prometheus, 61 s median, to roughly 2 to 4 s without a golines pass and 6 to 8 s with one: 10 to 30 times"
+   },
+   {
+    "idea": "No subprocess and no `go env`",
+    "why": "759 spawns made golangci-lint's goimports 3.5 times slower than the CLI.",
+    "gain": "4 to 10 s less per 1000 files under golangci-lint; on a clean tree, about the cost of gofmt"
+   },
+   {
+    "idea": "Persistent package index for unresolved imports",
+    "why": "An unresolved import costs 1.4 to 1.9 s per process and nothing is kept.",
+    "gain": "From 1.4 to 1.9 s to a few milliseconds per run with a missing import; nothing on a clean tree"
+   },
+   {
+    "idea": "Only changed files",
+    "why": "The common run is a no-op over a clean tree.",
+    "gain": "A no-change run over kubernetes from 10 to 300 s to a stat walk, well under a second"
+   },
+   {
+    "idea": "Fused print",
+    "why": "goimports re-parses and re-prints its own output: 37% of its time.",
+    "gain": "About 1.5 times on the goimports part"
+   },
+   {
+    "idea": "Faster printer",
+    "why": "`FileSet.PositionFor` 15%, `tabwriter` 10%, GC 10% in the profile.",
+    "gain": "Maybe 1.5 to 2 times on the gofmt floor, with a high parity risk; last"
+   },
+   {
+    "idea": "Token-level line splitting instead of golines' `dst` round trip",
+    "why": "`dst` decoration is 37% of golines.",
+    "gain": "2 to 3 times on golines alone; parity with its heuristics is the hard part"
+   }
+  ],
+  "caveats": [
+   "vxfmt is not built: every row is a peer. vxfmt has to give byte-identical output to each of them under the same file selection before a speed number of its own counts.",
+   "The host was shared: load1 was 7 to 22 during the runs and the runs had nice 19, so medians are noisy (prometheus, all five formatters: median 61 s, minimum 37 s). Read the ratios and the minimum column. gofmt slower than gofumpt on kubernetes is within that noise.",
+   "Kubernetes ran 3 warm runs instead of 5 for golines, golangci-lint's goimports and all five, and 1 cold run instead of 3.",
+   "golangci-lint fmt skips generated files and third-party paths by default, so its reported files differ from the standalone tool's (kubernetes: 4 for its gofmt, 142 for gofmt). Compare reported files only under the same selection.",
+   "Cold runs clear the Go and golangci-lint caches but not the OS page cache, which needs root."
+  ]
  }
 }

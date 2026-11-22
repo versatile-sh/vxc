@@ -79,7 +79,9 @@
        "other": "{x} mais rápido que o {peer}, cache quente, em {n} corpora (sessão {session})"
       },
       "memory": "{x} menos que o {peer}",
-      "checklist": "{done} de {n} funcionalidades da lista feitas; parciais: {partial}"
+      "checklist": "{done} de {n} funcionalidades da lista feitas; parciais: {partial}",
+      "peersLabel": "Base dos pares",
+      "fmtPeers": "{n} configurações de formatador medidas em {m} corpora"
      }
     },
     "results": {
@@ -485,6 +487,55 @@
        "why": "Por quê"
       }
      }
+    },
+    "fmt": {
+     "title": "Base dos pares: o que o vxfmt tem de igualar e depois superar",
+     "intro": "O vxfmt não está construído. Estes são os formatadores que ele tem de igualar byte a byte, medidos nos mesmos corpora com suítes no estilo do `vxbench`: mediana quente, seu intervalo de 95%, mínimo e mediana fria em quatro núcleos. **× gofmt** é cada mediana quente sobre a do gofmt, o piso nativo.",
+     "files": {
+      "one": "{n} arquivo Go",
+      "other": "{n} arquivos Go"
+     },
+     "col": {
+      "tool": "Ferramenta",
+      "runs": "Execuções",
+      "warm": "Mediana quente",
+      "ci": "Intervalo de 95%",
+      "min": "Mínimo",
+      "cold": "Mediana fria (execuções)",
+      "xFloor": "× gofmt",
+      "files": "Arquivos reportados"
+     },
+     "caption": "Execuções só de leitura em {corpus}, quatro núcleos",
+     "warmCaption": "Mediana quente por configuração de formatador, escala logarítmica; o mínimo fica sob cada nome. A máquina era compartilhada, então leia as razões e o mínimo.",
+     "minNote": "mín. {v}",
+     "warmAria": "Mediana quente por configuração de formatador em {corpus}, escala logarítmica",
+     "profileTitle": "Onde o {tool} gasta o tempo no {corpus}",
+     "profileCaption": "Tempo de CPU acumulado do perfil de CPU da CLI do goimports ({wall} de parede), com a fatia da execução. As linhas se sobrepõem: uma função conta o tempo de tudo o que chama. Varreduras do cache de módulos, subprocessos `go` e o índice de módulos não levaram tempo nesta árvore limpa.",
+     "profileAria": "Tempo acumulado por fase do {tool} em {corpus}",
+     "findingsTitle": "O que as medições encontraram",
+     "ideasTitle": "Ideias, em ordem",
+     "ideasText": "Todo ganho abaixo é uma **estimativa** a partir dos perfis, não uma medição: nada disso foi construído.",
+     "estimate": "estimativa",
+     "icol": {
+      "idea": "Ideia",
+      "why": "Por quê",
+      "gain": "Ganho esperado"
+     },
+     "caveatsTitle": "Ressalvas",
+     "modes": "Modos",
+     "source": "Fonte",
+     "hwTitle": "Hardware dos pares",
+     "hwIntro": "Tempo de CPU, núcleos ocupados (CPU sobre parede) e pico de memória de cada configuração de formatador, frente ao gofmt.",
+     "hcol": {
+      "tool": "Ferramenta",
+      "cpu": "Tempo de CPU",
+      "cores": "Núcleos ocupados",
+      "rss": "Pico de memória",
+      "cpuFloor": "CPU × gofmt",
+      "rssFloor": "Memória × gofmt"
+     },
+     "cpuCaption": "Tempo de CPU por configuração de formatador, escala logarítmica; pico de memória sob cada nome.",
+     "cpuAria": "Tempo de CPU por configuração de formatador em {corpus}, escala logarítmica"
     }
    },
    "data": {
@@ -1860,6 +1911,101 @@
        }
       ]
      }
+    },
+    "fmtPeers": {
+     "machine": "AMD Ryzen 7 5700X, 46 GB, Linux; 4 núcleos (taskset 0-3, GOMAXPROCS=4), nice 19, memória limitada a 8 GB; um aquecimento e cinco execuções quentes; execuções frias com GOCACHE, o cache do golangci-lint e XDG_CACHE_HOME apagados",
+     "modes": "Modos só de leitura: `gofmt -l`, `gofumpt -l`, `goimports -l`, `gci list`, `golines -l`, `golangci-lint fmt --diff` com um formatador ou os cinco; nenhum arquivo dos corpora foi reescrito.",
+     "profile": {
+      "items": [
+       {
+        "note": "imprime e depois canoniza"
+       },
+       {
+        "note": "as duas impressões, dentro de formatFile"
+       },
+       {
+        "note": "reparse e reimpressão da própria saída"
+       },
+       {
+        "note": "todos os parses"
+       },
+       {
+        "note": "o primeiro parse"
+       },
+       {
+        "label": "Coletor de lixo em segundo plano"
+       },
+       {
+        "label": "Análise de correção de imports"
+       }
+      ]
+     },
+     "findings": [
+      {
+       "title": "Um `go env` por arquivo",
+       "text": "O golangci-lint fmt com o formatador goimports executa `go env -json` uma vez por arquivo: 759 execuções para os 768 arquivos do prometheus, contadas com um `go` falso no PATH. O `x/tools/imports.Process` público cria um `ProcessEnv` novo a cada chamada, e o primeiro uso de cada um executa `go env`. A CLI do goimports compartilha um só e executa uma vez."
+      },
+      {
+       "title": "O goimports imprime duas vezes",
+       "text": "Numa árvore limpa o goimports gasta 5,6% do tempo corrigindo imports e 65% imprimindo: `go/format.Source` refaz o parse e a impressão da própria saída do printer. Não há varredura do cache de módulos nem subprocesso."
+      },
+      {
+       "title": "A varredura do cache de módulos exige um import ausente",
+       "text": "Só um arquivo com um import que não se resolve localmente percorre o cache de módulos (7,3 GB aqui): 1,4 a 1,9 s por processo, sem nada guardado entre execuções."
+      },
+      {
+       "title": "O golines é serial",
+       "text": "O golines percorre os arquivos um a um e redecora o arquivo a cada linha candidata: 37,6% do tempo na decoração do `dst`, 11% em `go/format.Source`, 15% no coletor de lixo."
+      },
+      {
+       "title": "O gofmt é o piso, a cadeia é a lacuna",
+       "text": "O gofmt já é nativo e paralelo, então a folga realista sobre ele é de poucas vezes. A lacuna está na cadeia que as pessoas rodam: o golangci-lint fmt com os cinco formatadores faz parse e imprime cada arquivo cinco vezes ou mais, numa goroutine só."
+      }
+     ],
+     "ideas": [
+      {
+       "idea": "Uma passada, vários formatadores, paralelo por arquivo",
+       "why": "A cadeia faz parse e imprime cada arquivo cinco vezes ou mais; o executor do golangci-lint é serial.",
+       "gain": "golangci-lint fmt com os cinco no prometheus, 61 s de mediana, para cerca de 2 a 4 s sem uma passada de golines e 6 a 8 s com uma: 10 a 30 vezes"
+      },
+      {
+       "idea": "Nenhum subprocesso e nenhum `go env`",
+       "why": "759 execuções deixaram o goimports do golangci-lint 3,5 vezes mais lento que a CLI.",
+       "gain": "4 a 10 s a menos a cada 1000 arquivos no golangci-lint; numa árvore limpa, mais ou menos o custo do gofmt"
+      },
+      {
+       "idea": "Índice persistente de pacotes para imports não resolvidos",
+       "why": "Um import não resolvido custa 1,4 a 1,9 s por processo e nada é guardado.",
+       "gain": "De 1,4 a 1,9 s para poucos milissegundos por execução com um import ausente; nada numa árvore limpa"
+      },
+      {
+       "idea": "Só os arquivos alterados",
+       "why": "A execução comum não muda nada numa árvore limpa.",
+       "gain": "Uma execução sem mudanças no kubernetes de 10 a 300 s para uma varredura de stat, bem abaixo de um segundo"
+      },
+      {
+       "idea": "Impressão fundida",
+       "why": "O goimports refaz o parse e a impressão da própria saída: 37% do tempo.",
+       "gain": "Cerca de 1,5 vez na parte do goimports"
+      },
+      {
+       "idea": "Printer mais rápido",
+       "why": "`FileSet.PositionFor` 15%, `tabwriter` 10%, GC 10% no perfil.",
+       "gain": "Talvez 1,5 a 2 vezes sobre o piso do gofmt, com alto risco de paridade; por último"
+      },
+      {
+       "idea": "Quebra de linha por tokens em vez da ida e volta pelo `dst` do golines",
+       "why": "A decoração do `dst` é 37% do golines.",
+       "gain": "2 a 3 vezes só no golines; a paridade com suas heurísticas é a parte difícil"
+      }
+     ],
+     "caveats": [
+      "O vxfmt não está construído: toda linha é de um par. O vxfmt tem de dar saída idêntica byte a byte a cada um deles, com a mesma seleção de arquivos, antes que um número de velocidade próprio conte.",
+      "A máquina era compartilhada: o load1 ficou entre 7 e 22 durante as execuções, que rodaram com nice 19, então as medianas são ruidosas (prometheus, os cinco formatadores: mediana 61 s, mínimo 37 s). Leia as razões e a coluna de mínimo. O gofmt mais lento que o gofumpt no kubernetes está dentro desse ruído.",
+      "No kubernetes houve 3 execuções quentes em vez de 5 para o golines, o goimports do golangci-lint e os cinco, e 1 execução fria em vez de 3.",
+      "O golangci-lint fmt pula arquivos gerados e caminhos de terceiros por padrão, então os arquivos que ele reporta diferem dos da ferramenta isolada (kubernetes: 4 no gofmt dele, 142 no gofmt). Compare arquivos reportados só com a mesma seleção.",
+      "As execuções frias limpam os caches do Go e do golangci-lint, mas não o cache de páginas do sistema, que exige root."
+     ]
     }
    }
   },
@@ -1929,7 +2075,9 @@
        "other": "{x} faster than {peer}, warm, on {n} corpora (session {session})"
       },
       "memory": "{x} less than {peer}",
-      "checklist": "{done} of {n} checklist features done; partial: {partial}"
+      "checklist": "{done} of {n} checklist features done; partial: {partial}",
+      "peersLabel": "Peer baseline",
+      "fmtPeers": "{n} formatter setups measured on {m} corpora"
      }
     },
     "results": {
@@ -2335,6 +2483,55 @@
        "why": "Why"
       }
      }
+    },
+    "fmt": {
+     "title": "Peer baseline: what vxfmt has to match, then beat",
+     "intro": "vxfmt is not built. These are the formatters it has to match byte for byte, measured on the same corpora with `vxbench`-style suites: warm median, its 95% interval, minimum and cold median on four cores. **× gofmt** is each warm median over gofmt’s, the native floor.",
+     "files": {
+      "one": "{n} Go file",
+      "other": "{n} Go files"
+     },
+     "col": {
+      "tool": "Tool",
+      "runs": "Runs",
+      "warm": "Warm median",
+      "ci": "95% interval",
+      "min": "Minimum",
+      "cold": "Cold median (runs)",
+      "xFloor": "× gofmt",
+      "files": "Files reported"
+     },
+     "caption": "Read-only runs on {corpus}, four cores",
+     "warmCaption": "Warm median per formatter setup, log scale; the minimum is under each name. The host was shared, so read the ratios and the minimum.",
+     "minNote": "min {v}",
+     "warmAria": "Warm median per formatter setup on {corpus}, log scale",
+     "profileTitle": "Where {tool} spends its time on {corpus}",
+     "profileCaption": "Cumulative CPU time from the CPU profile of the goimports CLI ({wall} wall), with the share of the run. The rows overlap: a function counts the time of everything it calls. Module-cache scans, `go` subprocesses and the module index took no time on this clean tree.",
+     "profileAria": "Cumulative time per phase of {tool} on {corpus}",
+     "findingsTitle": "What the measurements found",
+     "ideasTitle": "Ideas, ranked",
+     "ideasText": "Every gain below is an **estimate** from the profiles, not a measurement: none of these was built.",
+     "estimate": "estimate",
+     "icol": {
+      "idea": "Idea",
+      "why": "Why",
+      "gain": "Expected gain"
+     },
+     "caveatsTitle": "Caveats",
+     "modes": "Modes",
+     "source": "Source",
+     "hwTitle": "Hardware of the peers",
+     "hwIntro": "CPU time, cores busy (CPU over wall) and peak memory of each formatter setup, against gofmt.",
+     "hcol": {
+      "tool": "Tool",
+      "cpu": "CPU time",
+      "cores": "Cores busy",
+      "rss": "Peak memory",
+      "cpuFloor": "CPU × gofmt",
+      "rssFloor": "Memory × gofmt"
+     },
+     "cpuCaption": "CPU time per formatter setup, log scale; peak memory under each name.",
+     "cpuAria": "CPU time per formatter setup on {corpus}, log scale"
     }
    },
    "data": {}

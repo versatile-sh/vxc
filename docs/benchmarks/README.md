@@ -30,8 +30,8 @@ What each tool section reads:
 |---|---|
 | Overview | `suite.role` and `suite.state` of `i18n.json`; the `ships` whose name starts with `vxbench` go to vxbench, the others to vxlint; the `roadmap` entry whose title is the tool id |
 | Completeness | `market.<tool>.completeness`; vxlint adds `matrix` and the `parity` table |
-| Speed | Every `history.jsonl` row of the tool with a `baseline_tool` that is another tool and a `ratio`, paired with the baseline's row of the same session, corpus, mode and rules. A p-value is shown when the row has `p_value`; no row has it yet. vxlint also gets the Results grid of `corpora` |
-| Hardware | The same pairs: CPU time, peak memory, cores busy (`cpu_s / median_s`) and the peer-over-tool ratios of `cpu_s` and `rss_mb`. Nothing is derived from the corpus size |
+| Speed | For vxfmt, the peer baseline of `fmtPeers` (warm median, 95% interval, minimum, cold median, ratio to gofmt, the goimports profile, findings, ranked ideas marked as estimates, caveats). For every tool, every `history.jsonl` row of the tool with a `baseline_tool` that is another tool and a `ratio`, paired with the baseline's row of the same session, corpus, mode and rules. A p-value is shown when the row has `p_value`; no row has it yet. vxlint also gets the Results grid of `corpora` |
+| Hardware | For vxfmt, CPU time, cores busy and peak memory of each `fmtPeers` row against gofmt. For every tool, the same pairs: CPU time, peak memory, cores busy (`cpu_s / median_s`) and the peer-over-tool ratios of `cpu_s` and `rss_mb`. Nothing is derived from the corpus size |
 | Evolution | The Evolution chart of `history.jsonl` (ratio, median time, CPU time or peak memory) for vxlint, the `log` entries whose `session` names a session of the tool, the `tactics` with status `Kept`, and the test counts |
 | Market | `market.<tool>`; vxlint also keeps `tsReference`, `landscape` and `patterns` |
 
@@ -105,6 +105,7 @@ Top level keys:
 | `landscape`, `tsReference`, `patterns` | arrays; a `tsReference` entry is `{work, slow: {tool, s}, fast: {tool, s}, x}` with numbers, never formatted strings | Market section of vxlint |
 | `matrix` | `{cols, rows}`; a row is the feature, then one cell per column | Completeness section of vxlint |
 | `log` | array of `{date, title, text, session}`, `date` an ISO day, grouped by date in order; the optional `session` names the `history.jsonl` session the entry reports | Development log tab, Evolution section |
+| `fmtPeers` | `{source, measured, machine, versions, modes, corpora, profile, findings, ideas, caveats}`: the measured peer baseline of vxfmt (research-harness `gvfmt-scout`). A corpus is `{id, files, pin, rows}`; a row is `{id, tool, runs, warm_s, min_s, ci95, cpu_s, rss_mb, files_reported, load1, cold_s, cold_runs}`, the last two only where a cold run exists. `profile` is `{tool, corpus, wall_s, items: [{label, note, v, share}]}` with cumulative seconds; `ideas` are `{idea, why, gain}` and every gain is an estimate | Speed and Hardware sections of vxfmt, the vxfmt card |
 | `components` | array of `{id, name, status, text}`, `status` one of `inuse`, `probed`, `planned` | Component cards of the Overview tab |
 | `market` | object, see The market object | Completeness and Market sections |
 | `decisions` | array of `{title, text}`; the text names the pattern, why and where in the code | Design decisions, in the Under the hood tab |
