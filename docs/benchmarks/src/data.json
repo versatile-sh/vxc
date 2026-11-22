@@ -37,10 +37,10 @@
     {
      "tool": "gvlint · five rules",
      "tier": "tool",
-     "note": "doccomment, adrref, clockseam, envroot, layout · after perf round 1",
-     "warm_s": 0.122,
-     "cpu_s": 0.38,
-     "rss_mb": 63,
+     "note": "doccomment, adrref, clockseam, envroot, layout · after perf round 2",
+     "warm_s": 0.085,
+     "cpu_s": 0.29,
+     "rss_mb": 57,
      "findings": 15594,
      "ours": true,
      "kind": "syntax"
@@ -349,10 +349,10 @@
     {
      "tool": "gvlint · five rules",
      "tier": "tool",
-     "note": "doccomment, adrref, clockseam, envroot, layout · after perf round 1",
-     "warm_s": 0.581,
-     "cpu_s": 1.94,
-     "rss_mb": 215,
+     "note": "doccomment, adrref, clockseam, envroot, layout · after perf round 2",
+     "warm_s": 0.527,
+     "cpu_s": 1.78,
+     "rss_mb": 205,
      "findings": 65471,
      "ours": true,
      "kind": "syntax"

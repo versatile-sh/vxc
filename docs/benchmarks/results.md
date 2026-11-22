@@ -47,6 +47,27 @@ All five rules (`doccomment`, `adrref`, `clockseam`, `envroot`, `layout`), `gvli
 
 Profile of the final version on kubernetes (CPU, four threads): `go/parser` is 58 percent (the scanner alone 29 percent), the rules' `ast.Walk` 15 percent, `source.Load` 10 percent (nearly all of it `go/build` reading the file header to match build constraints), and `adrref` 10 percent. Allocation is 895 MB per run, led by `parseIdent` (15 percent), `os.ReadFile` (10 percent) and `parseCallOrConversion` (7 percent).
 
+## gvlint performance round 2
+
+Same method as round 1, plus an alternating A/B script (25 to 60 runs per binary, medians, four cores, `nice 19`) because the suite medians drifted by 5 percent between sessions on a shared machine. Findings and stderr are byte-identical to the baseline on prometheus and kubernetes after every lever.
+
+| Corpus | Round 1 binary | After round 2 | CPU |
+|---|---|---|---|
+| prometheus | 0.0869 s | 0.0847 s (-2.5%; -3.8% in an earlier 40-run pair) | 0.300 s to 0.292 s |
+| kubernetes | 0.5599 s and 0.5187 s | 0.5269 s and 0.4915 s (-5.9% and -5.2%) | 1.883 s to 1.776 s |
+
+| Lever | Result |
+|---|---|
+| Build constraints from the file name and the `//go:build` or `// +build` lines, without `go/build`'s import reader | kept: kubernetes 0.5756 to 0.5506 s, prometheus 0.1038 to 0.0999 s. A differential test equals `build.Default.MatchFile` on every .go file of cobra (36), etcd (1107), prometheus (768) and kubernetes (18371), with identical decisions |
+| One shared walk per file for the node rules | reverted: kubernetes 0.5385 to 0.5396 s and 0.5354 to 0.5438 s in two 40-run pairs, prometheus 0.1109 to 0.1122 s |
+| Byte checks instead of the `directive` and `exampleOutput` regexps in `doccomment` | reverted: kubernetes 0.5440 to 0.5421 s, prometheus 0.0988 to 0.1003 s; the regexps only run on comments |
+| Reuse one read buffer per worker | reverted: kubernetes 0.5340 to 0.5394 s, prometheus 0.1040 to 0.1036 s |
+| A new `token.FileSet` per file | reverted: kubernetes 0.5342 to 0.5328 s, prometheus 0.0928 to 0.0960 s |
+
+Profile of the final version on kubernetes (CPU, four threads): `go/parser.ParseFile` is 63 percent (the scanner 29 percent, `token.Lookup` keyword map 4.6 percent, `growslice` in the parser 9 percent), `ast.Walk` from the rules 14 percent, `adrref` 9 percent, `mallocgc` 10 percent, file reads (syscalls) 5.5 percent.
+
+A custom scanner and declaration-level parser is the only large lever left. The five rules need the comments, the imports, the top-level declarations with their docs and struct fields, string literals and `pkg.Name` selectors; function bodies can be skipped by brace matching after scanning them for comments and strings. Estimate: 2 to 3 times less CPU than `go/parser` plus the walks, which would put kubernetes near 0.2 s and prometheus near 0.05 s on four cores, with the file reads and the directory walk as the floor. The cost is exact equivalence for `doccomment` (grouped declarations, directives) and for the shadowing logic of `clockseam`, which needs a real scope model.
+
 ## TypeScript linters, for reference
 
 The same procedure applied to the TypeScript tools, on a private React application of 2,562 files and 240,137 lines. A ratio is given only where both tools reported the same findings.

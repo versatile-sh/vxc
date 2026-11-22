@@ -11,6 +11,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 ### Performance
 
 - `gvlint` on all five rules, four cores: prometheus 0.22 s to 0.12 s, kubernetes 0.98 s to 0.58 s, with identical findings. The `adrref` regexp is skipped on text without the letters "adr" (the main gain), files are read once when build constraints are evaluated, and the GC target is 400 percent. See `docs/benchmarks/results.md`.
+- Round 2: build constraints are decided from the file name and the leading `//go:build` lines instead of `go/build`, with a differential test against `build.Default.MatchFile`; kubernetes 0.56 s to 0.53 s, prometheus 0.087 s to 0.085 s. Findings are identical.
 
 ### Added
 
