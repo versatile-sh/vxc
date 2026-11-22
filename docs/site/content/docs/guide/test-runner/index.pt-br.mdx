@@ -30,7 +30,7 @@ vxtest --all ./...              # no selection
 | Shards de CI balanceados pelo tempo de execução registrado | [Sharding](/docs/guide/test-runner/sharding) | na `main`, próxima versão |
 | Um resumo de fases depois de cada execução, um arquivo de trace, estatísticas por teste e candidatos a teste instável | [Estatísticas e fases](/docs/guide/test-runner/stats) | na `main`, próxima versão |
 
-{/* i18n-section:e26372e0769e */}
+{/* i18n-section:283f030e8e04 */}
 
 ## Granularidade por teste
 
@@ -44,6 +44,8 @@ vxtest --all ./...              # no selection
 Tudo que o vxtest não enxerga volta a rodar todos os testes do pacote e dos dependentes: um `init`, um inicializador de variável de pacote que chama função, um `TestMain` alterado, `unsafe`, `go:linkname`, cgo, `go:embed`, código gerado, um import com ponto, um import em branco, um arquivo que não faz parse. Um arquivo alterado que não é Go (embutido, testdata, restrições de build, `go.mod`) mantém a seleção por pacote, assim como qualquer um de `-run`, `-skip`, `-bench`, `-fuzz` ou `-list`, e também um erro de tipo num pacote do repositório. Um teste que executa um binário construído a partir da mudança (uma função que inicia um processo) roda sempre que a mudança está no fecho de um `main`.
 
 Limite conhecido: um método chamado por um nome escolhido em tempo de execução por uma biblioteca que embrulha `reflect` ou `text/template` (exceto `Execute` e `ExecuteTemplate` dos templates padrão, e as chamadas a `reflect` no código do próprio repositório) não é visto. Mantenha a execução completa periódica.
+
+{/* i18n-section:e26372e0769e */}
 
 ## Mantenha uma execução completa
 
