@@ -1,0 +1,33 @@
+tool: vxtest
+peers: go-test
+category: success
+tags: vxtest json
+summary: a selected package without test files is a start, output and skip event in the -json stream, never a plain text line, as under go test -json
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+func A() int { return 1 }
+-- b/b.go --
+package b
+
+import "example.com/m/a"
+
+func B() int { return a.A() }
+-- b/b_test.go --
+package b
+
+import "testing"
+
+func TestB(t *testing.T) {
+	if B() != 1 {
+		t.Fatal("B")
+	}
+}
+-- .change/a/a.go --
+package a
+
+func A() int { return 2 - 1 }

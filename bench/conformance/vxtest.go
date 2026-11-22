@@ -42,7 +42,11 @@ func testResults(o *Observation, exit int, stdout []byte) {
 	sc.Buffer(make([]byte, 1<<20), 1<<24)
 	for sc.Scan() {
 		var e struct{ Action, Package, ImportPath, Test string }
-		if json.Unmarshal(sc.Bytes(), &e) != nil || e.Test != "" {
+		if json.Unmarshal(sc.Bytes(), &e) != nil {
+			o.Lines = append(o.Lines, "not json "+sc.Text())
+			continue
+		}
+		if e.Test != "" {
 			continue
 		}
 		switch {

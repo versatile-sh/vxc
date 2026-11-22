@@ -71,7 +71,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		case p.Err != nil && len(p.GoFiles)+len(p.TestGoFiles)+len(p.XTestGoFiles) == 0:
 			r = setupFailed(p)
 		case len(p.TestGoFiles)+len(p.XTestGoFiles) == 0:
-			r = outcome{summary: "?   \t" + p.ImportPath + "\t[no test files]"}
+			r = noTestFiles(p.ImportPath, rf.json)
 		case found[i]:
 			o.tr.Add(trace.Test, p.ImportPath, 0, 0, true)
 		default:
@@ -500,6 +500,29 @@ func failOpen(stream []byte, pkg string) []byte {
 func outputEvent(pkg, line string) []byte {
 	b, _ := json.Marshal(event{Time: time.Now(), Action: "output", Package: pkg, Output: line})
 	return append(b, '\n')
+}
+
+func noTestFiles(pkg string, asJSON bool) outcome {
+	r := outcome{summary: "?   \t" + pkg + "\t[no test files]"}
+	if asJSON {
+		now := time.Now()
+		var b bytes.Buffer
+		enc := json.NewEncoder(&b)
+		for _, e := range []any{
+			event{Time: now, Action: "start", Package: pkg},
+			event{Time: now, Action: "output", Package: pkg, Output: r.summary + "\n"},
+			struct {
+				Time    time.Time
+				Action  string
+				Package string
+				Elapsed float64
+			}{now, "skip", pkg, 0},
+		} {
+			_ = enc.Encode(e)
+		}
+		r.output = b.Bytes()
+	}
+	return r
 }
 
 func setupFailed(p *load.Package) outcome {
