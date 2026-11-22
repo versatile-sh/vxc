@@ -11,7 +11,7 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/versatile-sh/go-versatile-lint/port"
+	"github.com/versatile-sh/go-versatile/port"
 )
 
 // Schedule is how files are spread over the workers; every schedule yields the same findings.
@@ -99,7 +99,27 @@ func Lint(files []string, opts Options) Result {
 	r.res.Excluded = int(r.excluded.Load())
 	r.res.Bytes = r.bytes.Load()
 	port.SortFindings(r.res.Findings)
+	r.res.Findings = oncePerPackage(r.res.Findings)
 	return r.res
+}
+
+func oncePerPackage(sorted []port.Finding) []port.Finding {
+	type key struct{ dir, pkg, rule, message string }
+	test := func(f port.Finding) bool { return strings.HasSuffix(f.Pos.Filename, "_test.go") }
+	keyOf := func(f port.Finding) key { return key{filepath.Dir(f.Pos.Filename), f.Package, f.Rule, f.Message} }
+	best := map[key]int{}
+	for i, f := range sorted {
+		if j, ok := best[keyOf(f)]; f.Package != "" && (!ok || test(sorted[j]) && !test(f)) {
+			best[keyOf(f)] = i
+		}
+	}
+	var out []port.Finding
+	for i, f := range sorted {
+		if f.Package == "" || best[keyOf(f)] == i {
+			out = append(out, f)
+		}
+	}
+	return out
 }
 
 func (r *run) pool(files []string) {
@@ -198,13 +218,18 @@ func (r *run) file(fset *token.FileSet, path string) {
 		r.fail(err)
 		return
 	}
-	in := port.File{AST: f, Test: strings.HasSuffix(path, "_test.go"), Path: path, PkgPath: r.opts.Module.PkgPath(path)}
+	in := port.File{AST: f, Test: strings.HasSuffix(path, "_test.go"), Path: path, PkgPath: r.opts.Module.PkgPath(path), Module: r.opts.Module.Path}
 	var local []port.Finding
 	for _, rule := range r.opts.Rules {
 		name := rule.Name()
 		rule.Check(in, func(pos token.Pos, format string, args ...any) {
 			local = append(local, port.Finding{Pos: fset.Position(pos), Rule: name, Message: fmt.Sprintf(format, args...)})
 		})
+		if pr, ok := rule.(port.PackageRule); ok {
+			pr.CheckPackage(in, func(pos token.Pos, format string, args ...any) {
+				local = append(local, port.Finding{Pos: fset.Position(pos), Rule: name, Message: fmt.Sprintf(format, args...), Package: f.Name.Name})
+			})
+		}
 	}
 	if len(local) == 0 {
 		return

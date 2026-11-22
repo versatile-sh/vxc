@@ -1,4 +1,4 @@
-// Command gvl is the go-versatile-lint command line: lint, probe and bench.
+// Command gvlint is the go-versatile linter: gvlint [flags] [dir].
 package main
 
 import (
@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/versatile-sh/go-versatile-lint/app"
+	"github.com/versatile-sh/go-versatile/app"
 )
 
 func main() {
-	err := app.Run(os.Args[1:], os.Stdout, os.Stderr)
+	err := app.Lint(os.Args[1:], os.Stdout, os.Stderr)
 	switch {
 	case err == nil:
 	case errors.Is(err, app.ErrFindings):

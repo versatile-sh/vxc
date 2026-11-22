@@ -1,5 +1,5 @@
 {
-  "name": "gvl-typescript-tools",
+  "name": "gvbench-typescript-tools",
   "private": true,
   "license": "MIT",
   "description": "The TypeScript linters and type checkers run by bench/typescript/suite.json, at pinned versions.",

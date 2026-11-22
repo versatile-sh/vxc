@@ -1,0 +1,830 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>go-versatile benchmarks</title>
+<meta name="color-scheme" content="dark light">
+<script>
+(function () {
+  var t = null;
+  try { t = localStorage.getItem("gv-theme"); } catch (e) {}
+  if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
+<style id="fonts"></style>
+<style>
+:root {
+  --font-display: "Instrument Serif", Georgia, serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-data: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px; --space-7: 48px; --space-8: 64px;
+  --radius-field: 6px; --radius-surface: 10px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 140ms;
+  --measure: 68ch;
+  --gutter: clamp(16px, 4vw, 40px);
+  --page-max: 1180px;
+
+  --canvas: #0e1116;
+  --raised: #12161d;
+  --fg: #f5f5f2;
+  --muted: #8a919c;
+  --line: #232a35;
+  --line-strong: #3a4352;
+  --accent: #c6f432;
+  --on-accent: #0e1116;
+  --accent-wash: color-mix(in srgb, #c6f432 9%, #12161d);
+  --bar: #5d6879;
+  --bar-cold: #98a2b3;
+  --bar-cold-ours: color-mix(in srgb, #c6f432 55%, #0e1116);
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --canvas: #f5f5f2;
+  --raised: #ffffff;
+  --fg: #0e1116;
+  --muted: #586070;
+  --line: #e0e1dc;
+  --line-strong: #b8bcc4;
+  --accent: #4a6a00;
+  --on-accent: #f5f5f2;
+  --accent-wash: color-mix(in srgb, #c6f432 22%, #ffffff);
+  --bar: #9aa1ae;
+  --bar-cold: #566073;
+  --bar-cold-ours: color-mix(in srgb, #4a6a00 55%, #f5f5f2);
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--canvas); }
+body {
+  margin: 0; background: var(--canvas); color: var(--fg);
+  font: 400 15px/1.55 var(--font-body);
+  caret-color: var(--accent);
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--accent); color: var(--on-accent); }
+* { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 5px; border: 2px solid var(--canvas); }
+::-webkit-scrollbar-track { background: transparent; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+a { color: var(--fg); text-decoration-color: var(--accent); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code { font: 400 0.9em var(--font-data); background: var(--accent-wash); padding: 1px 5px; border-radius: 4px; }
+
+.page { max-width: var(--page-max); margin: 0 auto; padding: 0 var(--gutter) var(--space-8); }
+
+.top { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "brand tools" "pitch pitch" "nav nav"; column-gap: var(--space-5); align-items: center; padding-top: var(--space-6); border-bottom: 1px solid var(--line); }
+.brand { grid-area: brand; display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.brand .mark { width: 12px; height: 12px; border-radius: 3px; background: var(--accent); flex: none; }
+.brand h1 { font: 400 clamp(2rem, 5vw, 3rem)/1.05 var(--font-display); letter-spacing: -0.01em; margin: 0; overflow-wrap: anywhere; }
+.tools { grid-area: tools; display: flex; align-items: center; gap: var(--space-3); }
+.version { font: 500 12px/1 var(--font-data); color: var(--muted); border: 1px solid var(--line-strong); border-radius: 999px; padding: 6px 10px; white-space: nowrap; }
+.pitch { grid-area: pitch; margin: var(--space-3) 0 var(--space-5); max-width: var(--measure); color: var(--muted); font-size: 16px; text-wrap: pretty; }
+.tabs { grid-area: nav; display: flex; gap: var(--space-5); overflow-x: auto; margin-bottom: -1px; }
+.tabs button { flex: none; background: none; border: 0; border-bottom: 2px solid transparent; padding: var(--space-3) 0; min-height: 44px; font: 500 14px/1.2 var(--font-body); color: var(--muted); white-space: nowrap; transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out); }
+.tabs button:hover { color: var(--fg); }
+.tabs button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
+.tabs button:focus-visible { outline-offset: -2px; }
+
+button { font: inherit; color: inherit; cursor: pointer; }
+.btn { background: var(--raised); border: 1px solid var(--line-strong); border-radius: var(--radius-field); padding: 7px 14px; min-height: 36px; font-size: 13px; transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-wash); }
+
+.panel { padding-top: var(--space-7); }
+.panel > :first-child { margin-top: 0; }
+h2 { font: 400 clamp(1.75rem, 3.5vw, 2.25rem)/1.1 var(--font-display); margin: 0 0 var(--space-4); text-wrap: balance; }
+h3 { font: 400 1.5rem/1.2 var(--font-display); margin: var(--space-7) 0 var(--space-3); text-wrap: balance; }
+h4 { font: 600 15px/1.4 var(--font-body); margin: 0 0 var(--space-1); }
+.prose { max-width: var(--measure); margin: 0 0 var(--space-4); text-wrap: pretty; }
+.prose + .prose { margin-top: calc(-1 * var(--space-1)); }
+.note { color: var(--muted); font-size: 13px; max-width: var(--measure); margin: var(--space-3) 0 0; text-wrap: pretty; }
+.cols { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--space-5); }
+.c-7 { grid-column: span 7; }
+.c-5 { grid-column: span 5; }
+.c-4 { grid-column: span 4; }
+.c-8 { grid-column: span 8; }
+.cols > * > :first-child { margin-top: 0; }
+.plain { padding-left: 1.2em; margin: 0 0 var(--space-4); max-width: var(--measure); }
+.plain li { margin-bottom: var(--space-2); }
+.plain li::marker { color: var(--accent); }
+.links { display: flex; gap: var(--space-5); flex-wrap: wrap; margin: var(--space-4) 0 0; }
+
+.tablewrap { overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-surface); background: var(--raised); }
+table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 14px; }
+.wide { min-width: 760px; }
+th, td { padding: var(--space-3) var(--space-4); text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+tbody tr:last-child > * { border-bottom: 0; }
+thead th { font: 600 12px/1.3 var(--font-body); color: var(--muted); letter-spacing: 0.02em; border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
+tbody th { font-weight: 600; }
+td.n, th.n { text-align: right; font-family: var(--font-data); font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.n { font-size: 13px; }
+td.ours-col, tr.ours > * { background: var(--accent-wash); }
+td.dim { color: var(--muted); }
+caption { text-align: left; padding: var(--space-3) var(--space-4); color: var(--muted); font-size: 13px; border-bottom: 1px solid var(--line); caption-side: top; }
+
+.controls { display: grid; gap: var(--space-3); margin: var(--space-5) 0 var(--space-4); }
+.row { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); align-items: center; }
+.label { font: 600 12px/1 var(--font-body); color: var(--muted); letter-spacing: 0.02em; min-width: 88px; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line-strong); border-radius: var(--radius-field); overflow: hidden; background: var(--raised); }
+.seg button { background: none; border: 0; padding: 7px 14px; min-height: 36px; font-size: 13px; border-right: 1px solid var(--line); transition: background var(--dur-fast) var(--ease-out); }
+.seg button:last-child { border-right: 0; }
+.seg button:hover { background: var(--accent-wash); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.seg button:focus-visible { outline-offset: -3px; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.chip { background: none; border: 1px solid var(--line-strong); border-radius: 999px; padding: 4px 12px; min-height: 32px; font-size: 13px; color: var(--muted); transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+.chip:hover { color: var(--fg); border-color: var(--fg); }
+.chip[aria-pressed="true"] { color: var(--fg); border-color: var(--accent); background: var(--accent-wash); }
+.chip .cnt { font-family: var(--font-data); font-size: 12px; margin-left: 6px; opacity: 0.8; }
+.search { background: var(--raised); color: var(--fg); border: 1px solid var(--line-strong); border-radius: var(--radius-field); padding: 7px 12px; min-height: 36px; font: inherit; font-size: 13px; width: 14rem; max-width: 100%; }
+.search::placeholder { color: var(--muted); }
+.meta { margin: 0 0 var(--space-3); color: var(--muted); font: 400 12px/1.5 var(--font-data); }
+.preset-note { margin: 0; color: var(--muted); font-size: 13px; max-width: var(--measure); min-height: 1.55em; }
+
+.gridwrap { overflow: auto; max-height: 72vh; border: 1px solid var(--line); border-radius: var(--radius-surface); background: var(--raised); }
+.grid { min-width: 880px; }
+.grid th, .grid td { padding: 8px 14px; vertical-align: middle; }
+.grid thead th { position: sticky; top: 0; z-index: 2; background: var(--raised); padding: 0; }
+.grid thead th button { display: flex; width: 100%; align-items: center; gap: 6px; background: none; border: 0; padding: 10px 14px; font: 600 12px/1.2 var(--font-body); color: var(--muted); letter-spacing: 0.02em; text-align: left; }
+.grid thead th.n button { justify-content: flex-end; }
+.grid thead th button:hover, .grid thead th[aria-sort="ascending"] button, .grid thead th[aria-sort="descending"] button { color: var(--fg); }
+.grid thead th button:focus-visible { outline-offset: -3px; }
+.arrow { display: inline-block; width: 8px; font-size: 10px; color: var(--accent); }
+.grid td.n { min-width: 112px; }
+.grid td.rank { font: 400 13px var(--font-data); font-variant-numeric: tabular-nums; color: var(--muted); width: 48px; }
+.grid td.tool { min-width: 220px; }
+.tool-name { font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.tool-note { color: var(--muted); font-size: 12px; margin-top: 1px; }
+.grid td.tier { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }
+.val { display: block; }
+.bar { display: block; height: 3px; margin-top: 5px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--bar); border-radius: 2px; }
+tr.ours .bar i { background: var(--accent); }
+tr.killed td { color: var(--muted); }
+tr.killed .tool-name { font-weight: 400; }
+.nil { color: var(--muted); }
+td.n.fast { color: var(--accent); font-weight: 500; }
+.grid tbody tr:hover td { background: color-mix(in srgb, var(--fg) 5%, var(--raised)); }
+.grid tbody tr.ours:hover td { background: color-mix(in srgb, var(--accent) 18%, var(--raised)); }
+.empty { padding: var(--space-5); color: var(--muted); }
+.count { margin: var(--space-2) 0 0; color: var(--muted); font: 400 12px var(--font-data); }
+
+.figure { margin: 0 0 var(--space-4); }
+.figure .frame { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius-surface); background: var(--raised); padding: var(--space-3) var(--space-4); }
+.figure svg { display: block; min-width: 600px; width: 100%; height: auto; color: var(--muted); }
+.figure figcaption { color: var(--muted); font-size: 13px; margin-top: var(--space-2); max-width: var(--measure); text-wrap: pretty; }
+svg text { font-family: var(--font-body); fill: var(--fg); font-size: 13px; }
+svg .sub { fill: var(--muted); font-size: 12px; }
+svg .v { font-family: var(--font-data); font-size: 12px; }
+svg .axis { stroke: var(--line); stroke-width: 1; }
+svg .tick { fill: var(--muted); font-family: var(--font-data); font-size: 12px; }
+svg .b { fill: var(--bar); }
+svg .b.ours { fill: var(--accent); }
+svg .b.cold { fill: var(--bar-cold); }
+svg .b.cold.ours { fill: var(--bar-cold-ours); }
+svg .range { stroke: var(--bar); stroke-width: 2; }
+svg .box { fill: var(--canvas); stroke: var(--line-strong); stroke-width: 1.5; }
+svg .box.hl { fill: var(--accent-wash); stroke: var(--accent); }
+svg .box.plan { stroke-dasharray: 5 4; stroke: var(--muted); }
+svg .arr { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+svg .brace { stroke: var(--accent); stroke-width: 1.5; fill: none; }
+svg .lane { font-family: var(--font-display); font-size: 20px; }
+svg .strong { font-weight: 600; }
+.legend { display: flex; gap: var(--space-5); margin: 0 0 var(--space-3); font-size: 13px; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 12px; height: 8px; border-radius: 2px; margin-right: var(--space-2); background: var(--bar); }
+.legend .lc::before { background: var(--bar-cold); }
+
+.log h3 { font: 500 13px/1.2 var(--font-data); color: var(--muted); margin: var(--space-6) 0 var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--line); }
+.log h3:first-child { margin-top: 0; }
+.entry { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--space-2) var(--space-5); margin-bottom: var(--space-5); }
+.entry h4 { grid-column: span 4; }
+.entry p { grid-column: span 8; margin: 0; max-width: var(--measure); text-wrap: pretty; }
+.status { color: var(--muted); font: 400 12px/1.4 var(--font-data); display: block; margin-top: var(--space-1); }
+.facts { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--space-2) var(--space-5); margin: 0 0 var(--space-4); }
+.facts dt { grid-column: span 3; color: var(--muted); font-size: 13px; }
+.facts dd { grid-column: span 9; margin: 0; font: 400 13px/1.6 var(--font-data); }
+.ship { margin: 0 0 var(--space-4); }
+.ship dt { font-weight: 600; font-family: var(--font-data); font-size: 14px; }
+.ship dd { margin: 0 0 var(--space-3); color: var(--muted); max-width: var(--measure); }
+
+@media (max-width: 860px) {
+  .c-7, .c-5, .c-4, .c-8 { grid-column: 1 / -1; }
+  .entry h4, .entry p, .facts dt, .facts dd { grid-column: 1 / -1; }
+}
+@media (max-width: 520px) {
+  .search { width: 100%; }
+  .grid td, .grid th { padding-left: 10px; padding-right: 10px; }
+  .label { min-width: 100%; }
+  .tabs { gap: var(--space-4); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <div class="brand"><span class="mark" aria-hidden="true"></span><h1>go-versatile</h1></div>
+    <div class="tools">
+      <span class="version" id="version"></span>
+      <button class="btn" id="theme" type="button"></button>
+    </div>
+    <p class="pitch" id="pitch"></p>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Report sections"></div>
+  </header>
+
+  <main>
+  <section class="panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
+    <h2>What it is</h2>
+    <div class="cols">
+      <div class="c-7">
+        <p class="prose">go-versatile is a toolkit for Go; its first tool, gvlint, is a lint engine that runs each rule with only the information that rule needs. A syntax rule runs on one parsed file as soon as it is parsed: no package loading, no type checking, no compiled dependencies.</p>
+        <p class="prose">It is for teams whose linter is slow enough to be skipped before a commit. The command is <code>gvlint</code>. Typed rules are a planned second tier; none ships yet.</p>
+      </div>
+      <div class="c-5">
+        <p class="prose" id="not-shipped"></p>
+      </div>
+    </div>
+    <h3>The same rule, the same findings</h3>
+    <p class="prose">The doccomment rule, checked against <code>vlint -doccomment</code> on two real modules. Both tools report the same findings; the parity test proves it. vlint loads every package with types even for a rule that reads only syntax, and cold is the cost of compiling every dependency into an empty build cache, which a fresh CI runner pays.</p>
+    <div class="tablewrap"><table class="wide" id="headline"></table></div>
+    <p class="links"><a href="#results">All results, filters and the cold and warm view</a><a href="#hood">Why it is fast</a></p>
+    <h3>What ships today</h3>
+    <dl class="ship" id="ships"></dl>
+  </section>
+
+  <section class="panel" id="panel-results" role="tabpanel" aria-labelledby="tab-results" tabindex="0" hidden>
+    <h2>Results</h2>
+    <p class="prose">Wall time, CPU time, peak memory and findings of gvlint and the tools around it, on the same corpora. A ratio exists only between rows of the tier &ldquo;Same rule, same findings&rdquo;.</p>
+    <div class="controls">
+      <div class="row"><span class="label" id="l-presets">Presets</span><div class="chips" id="presets" role="group" aria-labelledby="l-presets"></div></div>
+      <p class="preset-note" id="preset-note" aria-live="polite"></p>
+      <div class="row"><span class="label" id="l-corpus">Corpus</span><div class="seg" id="corpora" role="group" aria-labelledby="l-corpus"></div>
+        <span class="label" id="l-view">View</span><div class="seg" id="views" role="group" aria-labelledby="l-view"></div></div>
+      <div class="row"><span class="label" id="l-tier">Tier</span><div class="chips" id="tiers" role="group" aria-labelledby="l-tier"></div></div>
+      <div class="row"><span class="label" id="l-kind">Analysis</span><div class="chips" id="kinds" role="group" aria-labelledby="l-kind"></div>
+        <input class="search" id="q" type="search" placeholder="Filter by tool name" aria-label="Filter by tool name" autocomplete="off" spellcheck="false">
+        <button class="btn" id="reset" type="button">Reset filters</button></div>
+    </div>
+    <p class="meta" id="corpus-meta"></p>
+    <div id="view-table">
+      <div class="gridwrap" tabindex="0" role="region" aria-label="Benchmark results, scrollable">
+        <table class="grid" id="grid"></table>
+      </div>
+      <p class="count" id="count" aria-live="polite"></p>
+      <p class="note" id="parser-note"></p>
+      <h3>Warm time</h3>
+      <div class="figure"><div class="frame" id="chart"></div><p class="note">Log scale. The chart follows the corpus, tier, analysis and search filters.</p></div>
+    </div>
+    <div id="view-pair" hidden>
+      <p class="prose"><strong>Warm</strong> is the median of repeated runs after a warm-up, with the build cache full: what a developer sees locally. <strong>Cold</strong> is the first run with an empty build cache, which is what a fresh CI runner pays. gvlint keeps no cache, so its two times are the same run within noise; a tool that compiles dependencies pays most of its time cold.</p>
+      <div class="legend" aria-hidden="true"><span class="lc">Cold, empty cache</span><span>Warm, cache full</span></div>
+      <div class="figure"><div class="frame" id="pairs"></div><p class="note">Log scale. A row with one bar was measured in one state only.</p></div>
+    </div>
+    <h3>Parity</h3>
+    <div class="tablewrap" style="max-width:640px"><table id="parity"></table></div>
+    <p class="note">The layout rule is not in this table: its parity is being fixed.</p>
+  </section>
+
+  <section class="panel" id="panel-hood" role="tabpanel" aria-labelledby="tab-hood" tabindex="0" hidden>
+    <h2>Under the hood</h2>
+    <p class="prose">gvlint runs each rule with only the information it needs. A rule that reads syntax never waits for package loading or type checking, which is where a typed linter spends almost all of its time.</p>
+
+    <h3>Two tiers</h3>
+    <figure class="figure"><div class="frame">
+      <svg viewBox="0 0 760 270" role="img" aria-labelledby="t-tiers-title t-tiers-desc">
+        <title id="t-tiers-title">The two tiers</title>
+        <desc id="t-tiers-desc">Tier S takes one file, parses it, runs the rules and reports findings; its parallel unit is the file and it ships today. Tier T takes a package, type-checks it against dependencies held in memory, runs typed rules and reports findings; its parallel unit is the package and it is planned.</desc>
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+        <text class="lane" x="0" y="30">Tier S, syntax</text>
+        <text class="sub" x="0" y="48">One file at a time. Ships today.</text>
+        <rect class="box hl" x="0" y="64" width="150" height="56" rx="6"/><text x="75" y="88" text-anchor="middle" class="strong">one file</text><text class="sub" x="75" y="106" text-anchor="middle">no package loading</text>
+        <rect class="box hl" x="200" y="64" width="150" height="56" rx="6"/><text x="275" y="88" text-anchor="middle" class="strong">parse once</text><text class="sub" x="275" y="106" text-anchor="middle">go/parser</text>
+        <rect class="box hl" x="400" y="64" width="150" height="56" rx="6"/><text x="475" y="88" text-anchor="middle" class="strong">rules</text><text class="sub" x="475" y="106" text-anchor="middle">the same tree, no types</text>
+        <rect class="box hl" x="600" y="64" width="160" height="56" rx="6"/><text x="680" y="88" text-anchor="middle" class="strong">findings</text><text class="sub" x="680" y="106" text-anchor="middle">parallel unit: file</text>
+        <path class="arr" d="M150 92H196" marker-end="url(#ah)"/><path class="arr" d="M350 92H396" marker-end="url(#ah)"/><path class="arr" d="M550 92H596" marker-end="url(#ah)"/>
+        <text class="lane" x="0" y="164">Tier T, typed</text>
+        <text class="sub" x="0" y="182">One package at a time. Planned.</text>
+        <rect class="box plan" x="0" y="198" width="150" height="56" rx="6"/><text x="75" y="222" text-anchor="middle" class="strong">one package</text><text class="sub" x="75" y="240" text-anchor="middle">its files</text>
+        <rect class="box plan" x="200" y="198" width="150" height="56" rx="6"/><text x="275" y="222" text-anchor="middle" class="strong">type check</text><text class="sub" x="275" y="240" text-anchor="middle">dependencies in memory</text>
+        <rect class="box plan" x="400" y="198" width="150" height="56" rx="6"/><text x="475" y="222" text-anchor="middle" class="strong">typed rules</text><text class="sub" x="475" y="240" text-anchor="middle">only when enabled</text>
+        <rect class="box plan" x="600" y="198" width="160" height="56" rx="6"/><text x="680" y="222" text-anchor="middle" class="strong">findings</text><text class="sub" x="680" y="240" text-anchor="middle">parallel unit: package</text>
+        <path class="arr" d="M150 226H196" marker-end="url(#ah)"/><path class="arr" d="M350 226H396" marker-end="url(#ah)"/><path class="arr" d="M550 226H596" marker-end="url(#ah)"/>
+      </svg></div>
+      <figcaption>The engine runs a tier only when an enabled rule needs it. Dashed boxes are not built.</figcaption>
+    </figure>
+
+    <h3>The pipeline</h3>
+    <figure class="figure"><div class="frame">
+      <svg viewBox="0 0 760 190" role="img" aria-labelledby="t-pipe-title t-pipe-desc">
+        <title id="t-pipe-title">Pipeline of a syntax run</title>
+        <desc id="t-pipe-desc">Walk lists the files go list would see. Load applies build constraints. Parse parses each file once. Rules run on that tree. Findings are sorted by file, line and column. Load, parse and rules run in a pool of workers.</desc>
+        <path class="brace" d="M170 22V12H590V22"/><text x="380" y="8" text-anchor="middle" class="sub">per file, in W workers</text>
+        <rect class="box" x="0" y="40" width="132" height="52" rx="6"/><text x="66" y="71" text-anchor="middle" class="strong">walk</text>
+        <rect class="box hl" x="157" y="40" width="132" height="52" rx="6"/><text x="223" y="71" text-anchor="middle" class="strong">load</text>
+        <rect class="box hl" x="314" y="40" width="132" height="52" rx="6"/><text x="380" y="71" text-anchor="middle" class="strong">parse once</text>
+        <rect class="box hl" x="471" y="40" width="132" height="52" rx="6"/><text x="537" y="71" text-anchor="middle" class="strong">rules</text>
+        <rect class="box" x="628" y="40" width="132" height="52" rx="6"/><text x="694" y="71" text-anchor="middle" class="strong">sort</text>
+        <path class="arr" d="M132 66H153" marker-end="url(#ah)"/><path class="arr" d="M289 66H310" marker-end="url(#ah)"/><path class="arr" d="M446 66H467" marker-end="url(#ah)"/><path class="arr" d="M603 66H624" marker-end="url(#ah)"/>
+        <text class="sub" x="66" y="116" text-anchor="middle">the go list file set,</text><text class="sub" x="66" y="130" text-anchor="middle">nested modules skipped</text>
+        <text class="sub" x="223" y="116" text-anchor="middle">build constraints of</text><text class="sub" x="223" y="130" text-anchor="middle">go/build, as go list</text>
+        <text class="sub" x="380" y="116" text-anchor="middle">one token.FileSet</text><text class="sub" x="380" y="130" text-anchor="middle">per worker</text>
+        <text class="sub" x="537" y="116" text-anchor="middle">every rule reads</text><text class="sub" x="537" y="130" text-anchor="middle">the same tree</text>
+        <text class="sub" x="694" y="116" text-anchor="middle">file, line, column:</text><text class="sub" x="694" y="130" text-anchor="middle">same output every run</text>
+        <text class="sub" x="0" y="172">A file that fails to load or parse is reported as data and makes the command exit 2.</text>
+      </svg></div>
+      <figcaption>Findings carry resolved positions, so they outlive the worker's file set. Each file's findings are appended under one lock, once.</figcaption>
+    </figure>
+
+    <h3>Schedules, and why the pool won</h3>
+    <p class="prose">Four ways to hand files to workers return identical findings and differ only in time. A pool of workers on one channel of paths ties with batching one directory per item, and beats the alternatives. One goroutine per file is 37% slower than the pool. On four cores the pool is 3.25 times faster than one worker.</p>
+    <figure class="figure"><div class="frame" id="sched-chart"></div><figcaption id="sched-cap"></figcaption></figure>
+
+    <h3>Where a typed linter spends its time</h3>
+    <p class="prose">The phases probe splits a typed run on prometheus. Listing packages is a few seconds; type-checking the root packages from export data is cheap warm and very expensive cold; type-checking every package from source costs gigabytes. Parsing and running a rule is a rounding error beside all of it. That gap is the argument for the syntax tier and the target for the typed one.</p>
+    <figure class="figure"><div class="frame" id="phase-chart"></div><figcaption>Log scale. Cold means an empty build cache.</figcaption></figure>
+
+    <h3>Rechecking with resident packages</h3>
+    <p class="prose">The daemon probe loads once, keeps every package in memory, then re-parses and re-type-checks single packages with one typed rule. Most rechecks finish in a couple of milliseconds. That is the number an editor integration has to hit.</p>
+    <figure class="figure"><div class="frame" id="recheck-chart"></div><figcaption>Log scale. The probe measures latency; no editor integration ships.</figcaption></figure>
+  </section>
+
+  <section class="panel" id="panel-market" role="tabpanel" aria-labelledby="tab-market" tabindex="0" hidden>
+    <h2>Market comparison</h2>
+    <p class="prose">The same idea has already paid off in TypeScript. The Go tools below were measured on the same machine and procedure as gvlint; the landscape table says what each one is for.</p>
+
+    <h3>The TypeScript reference</h3>
+    <p class="prose">The same procedure applied to TypeScript tools on a private React application of 2,562 files and 240k lines. A ratio is given only where both tools reported the same findings.</p>
+    <div class="tablewrap"><table class="wide" id="ts"></table></div>
+    <p class="prose" style="margin-top:var(--space-4)">What it shows is one mechanism: parse once, use no types, run in parallel. oxlint does that for syntax rules and gains two orders of magnitude over a JavaScript host. When custom rules run inside it as JavaScript, most of the gain goes. A type checker rewritten natively gains about six times, because it still has to do the type checking. gvlint applies the first mechanism to Go.</p>
+
+    <h3>The Go tools measured</h3>
+    <div class="tablewrap"><table class="wide" id="landscape"></table></div>
+    <p class="note">Numbers are warm, four cores, on the corpora of the Results tab.</p>
+
+    <h3>What public configs show</h3>
+    <ul class="plain" id="patterns"></ul>
+    <p class="prose">One caution when comparing counts: golangci-lint caps findings per linter by default. errcheck reports 760 findings standalone on prometheus and 50 inside golangci-lint. Its counts are lower bounds.</p>
+  </section>
+
+  <section class="panel" id="panel-log" role="tabpanel" aria-labelledby="tab-log" tabindex="0" hidden>
+    <h2>Development log</h2>
+    <p class="prose">What was tried, measured and dropped, in order.</p>
+    <div class="log" id="log"></div>
+  </section>
+
+  <section class="panel" id="panel-versus" role="tabpanel" aria-labelledby="tab-versus" tabindex="0" hidden>
+    <h2>golangci-lint and gvlint</h2>
+    <p class="prose">gvlint does not replace golangci-lint. Today it has five syntax rules and little else; the table says what is missing. Cells marked &ldquo;Not assessed&rdquo; were not checked. The vlint column reflects the flags of v0.3.1.</p>
+    <div class="tablewrap"><table class="wide" id="matrix"></table></div>
+  </section>
+
+  <section class="panel" id="panel-roadmap" role="tabpanel" aria-labelledby="tab-roadmap" tabindex="0" hidden>
+    <h2>Roadmap</h2>
+    <p class="prose">In the order the work is likely to land. Nothing here is built unless the Overview says it ships.</p>
+    <div id="roadmap"></div>
+  </section>
+
+  <section class="panel" id="panel-method" role="tabpanel" aria-labelledby="tab-method" tabindex="0" hidden>
+    <h2>Method</h2>
+    <dl class="facts" id="facts"></dl>
+    <h3>Corpora</h3>
+    <div class="tablewrap"><table id="corpora-table"></table></div>
+    <h3>Notes</h3>
+    <ul class="plain" id="method-notes"></ul>
+    <p class="links"><a href="methodology.md">methodology.md</a><a href="results.md">results.md</a><a href="README.md">README.md, how this page is built</a></p>
+  </section>
+  </main>
+</div>
+
+<script type="application/json" id="data"></script>
+<script>
+(function () {
+  "use strict";
+  var D = JSON.parse(document.getElementById("data").textContent);
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var md = function (s) { return esc(s).replace(/`([^`]+)`/g, "<code>$1</code>"); };
+  var EN = "–";
+  var TABS = [
+    ["overview", "Overview"], ["results", "Results"], ["hood", "Under the hood"], ["market", "Market comparison"],
+    ["log", "Development log"], ["versus", "golangci-lint vs gvlint"], ["roadmap", "Roadmap"], ["method", "Method"]
+  ];
+  var PRESETS = [
+    { id: "equal", label: "Same rule, same findings", tiers: { equal: 1 }, key: "rank", note: "Only runs that report the same findings, so the speedup column is a fair ratio." },
+    { id: "cold", label: "Cold start (CI, empty cache)", need: "cold_s", key: "cold_s", note: "Sorted by cold time, the cost on a fresh CI runner. Rows with no cold measurement are hidden." },
+    { id: "warm", label: "Warm (local, cache full)", need: "warm_s", key: "rank", note: "Sorted by warm time, what a developer sees on a machine that has built the project before." },
+    { id: "syntax", label: "Syntax only", kind: "syntax", key: "rank", note: "Tools and rules that never need type information." },
+    { id: "typed", label: "Typed linters", kind: "typed", key: "rank", note: "Tools that load packages with types. vlint is here even for a syntax rule, because it loads types anyway." },
+    { id: "per", label: "Per golangci linter", tiers: { "per-linter": 1 }, key: "rank", note: "One linter at a time, enabled alone inside golangci-lint." }
+  ];
+  var S = { corpus: D.corpora[0].id, tiers: {}, kind: null, need: null, q: "", key: "rank", dir: 1, view: "table", preset: null };
+
+  function fmtTime(s) {
+    if (s == null) return EN;
+    if (s < 0.01) return (s * 1000).toFixed(1) + " ms";
+    if (s < 1) return Math.round(s * 1000).toLocaleString("en-US") + " ms";
+    if (s < 10) return s.toFixed(2) + " s";
+    if (s < 100) return s.toFixed(1) + " s";
+    return Math.round(s).toLocaleString("en-US") + " s";
+  }
+  function fmtMem(mb) {
+    if (mb == null) return EN;
+    return mb < 1024 ? Math.round(mb).toLocaleString("en-US") + " MB" : (mb / 1024).toFixed(1) + " GB";
+  }
+  function fmtInt(n) { return n == null ? EN : n.toLocaleString("en-US"); }
+  function fmtX(x) { return x == null ? EN : x.toFixed(1) + "×"; }
+  function fmtRatio(x) { return x >= 100 ? Math.round(x).toLocaleString("en-US") + "×" : x.toFixed(1) + "×"; }
+
+  function table(el, head, rows, opt) {
+    opt = opt || {};
+    var h = "<thead><tr>" + head.map(function (c, i) { return '<th scope="col"' + (opt.num && opt.num.indexOf(i) >= 0 ? ' class="n"' : "") + ">" + esc(c) + "</th>"; }).join("") + "</tr></thead>";
+    var b = rows.map(function (r) {
+      return "<tr" + (r.cls ? ' class="' + r.cls + '"' : "") + ">" + r.cells.map(function (c, i) {
+        var n = opt.num && opt.num.indexOf(i) >= 0 ? "n" : "";
+        var cls = (n + " " + (opt.col && opt.col[i] ? opt.col[i] : "")).trim();
+        var tag = i === 0 && opt.rowhead ? "th" : "td";
+        return "<" + tag + (tag === "th" ? ' scope="row"' : "") + (cls ? ' class="' + cls + '"' : "") + ">" + c + "</" + tag + ">";
+      }).join("") + "</tr>";
+    }).join("");
+    el.innerHTML = (opt.caption ? "<caption>" + esc(opt.caption) + "</caption>" : "") + h + "<tbody>" + b + "</tbody>";
+  }
+
+  function hbars(el, items, o) {
+    var W = 760, L = 250, R = 130, rowH = 40, top = o.log ? 22 : 8, H = top + items.length * rowH + 8, pw = W - L - R;
+    var vals = items.map(function (r) { return r.hi || r.v; });
+    var max = Math.max.apply(null, vals), min = Math.min.apply(null, items.map(function (r) { return r.v; }));
+    var lo = Math.log(min / 1.6), hi = Math.log(max * 1.15);
+    var x = o.log ? function (v) { return L + pw * (Math.log(v) - lo) / (hi - lo); } : function (v) { return L + pw * v / (max * 1.1); };
+    var s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(o.aria) + '">';
+    if (o.log) {
+      [0.001, 0.01, 0.1, 1, 10, 100].filter(function (t) { return Math.log(t) > lo && Math.log(t) < hi; }).forEach(function (t) {
+        s += '<line class="axis" x1="' + x(t).toFixed(1) + '" x2="' + x(t).toFixed(1) + '" y1="' + (top - 6) + '" y2="' + (H - 6) + '"/>' +
+          '<text class="tick" x="' + x(t).toFixed(1) + '" y="10" text-anchor="middle">' + fmtTime(t) + "</text>";
+      });
+    } else {
+      s += '<line class="axis" x1="' + L + '" x2="' + L + '" y1="' + (top - 4) + '" y2="' + (H - 6) + '"/>';
+    }
+    items.forEach(function (r, i) {
+      var y = top + i * rowH, w = Math.max(2, x(r.v) - L), end = L + w;
+      var txt = r.hi ? fmtTime(r.v).replace(" s", "") + EN + fmtTime(r.hi) : fmtTime(r.v);
+      s += "<g><title>" + esc(r.label + (r.note ? " (" + r.note + ")" : "") + ": " + txt) + "</title>" +
+        '<text x="' + (L - 12) + '" y="' + (y + 15) + '" text-anchor="end">' + esc(r.label) + "</text>" +
+        (r.note ? '<text class="sub" x="' + (L - 12) + '" y="' + (y + 29) + '" text-anchor="end">' + esc(r.note) + "</text>" : "") +
+        '<rect class="b' + (r.ours ? " ours" : "") + '" x="' + L + '" y="' + (y + 8) + '" width="' + w.toFixed(1) + '" height="18" rx="2"/>';
+      if (r.hi) {
+        end = x(r.hi);
+        s += '<line class="range" x1="' + (L + w).toFixed(1) + '" x2="' + end.toFixed(1) + '" y1="' + (y + 17) + '" y2="' + (y + 17) + '"/>';
+      }
+      s += '<text class="v" x="' + (end + 8).toFixed(1) + '" y="' + (y + 22) + '">' + txt + "</text></g>";
+    });
+    el.innerHTML = s + "</svg>";
+  }
+
+  function corpus() { return D.corpora.filter(function (c) { return c.id === S.corpus; })[0]; }
+  function ranked(c) {
+    var rows = c.rows.map(function (r, i) { return Object.assign({ _i: i }, r); });
+    rows.filter(function (r) { return r.warm_s != null; }).sort(function (a, b) { return a.warm_s - b.warm_s; })
+      .forEach(function (r, i) { r.rank = i + 1; });
+    return rows;
+  }
+  function visible(rows) {
+    var any = Object.keys(S.tiers).some(function (t) { return S.tiers[t]; });
+    var q = S.q.trim().toLowerCase();
+    return rows.filter(function (r) {
+      return (!any || S.tiers[r.tier]) && (!S.kind || r.kind === S.kind) && (!S.need || r[S.need] != null) && (!q || r.tool.toLowerCase().indexOf(q) >= 0);
+    });
+  }
+  function sorted(rows) {
+    var k = S.key, d = S.dir, text = k === "tool" || k === "tier";
+    return rows.slice().sort(function (a, b) {
+      var x = a[k], y = b[k];
+      if (x == null && y == null) return a._i - b._i;
+      if (x == null) return 1;
+      if (y == null) return -1;
+      var c = text ? String(x).localeCompare(String(y)) : x - y;
+      return c * d || a._i - b._i;
+    });
+  }
+  function scale(rows, k) {
+    var v = rows.map(function (r) { return r[k]; }).filter(function (x) { return x != null && x > 0; });
+    return { lo: Math.log(Math.min.apply(null, v)), hi: Math.log(Math.max.apply(null, v)) };
+  }
+  function pct(x, sc) {
+    if (x == null || x <= 0) return 0;
+    if (sc.hi === sc.lo) return 100;
+    return 6 + 94 * (Math.log(x) - sc.lo) / (sc.hi - sc.lo);
+  }
+
+  var COLS = [
+    { k: "rank", label: "Rank" },
+    { k: "tool", label: "Tool" },
+    { k: "tier", label: "Tier" },
+    { k: "warm_s", label: "Warm", num: true, bar: true, f: fmtTime },
+    { k: "cold_s", label: "Cold", num: true, bar: true, f: fmtTime },
+    { k: "cpu_s", label: "CPU", num: true, bar: true, f: fmtTime },
+    { k: "rss_mb", label: "RAM", num: true, bar: true, f: fmtMem },
+    { k: "findings", label: "Findings", num: true, f: fmtInt },
+    { k: "speedup", label: "Speedup", num: true, f: fmtX }
+  ];
+
+  function drawGrid(rows, all) {
+    var scs = {};
+    COLS.forEach(function (col) { if (col.bar) scs[col.k] = scale(all, col.k); });
+    var head = "<thead><tr>" + COLS.map(function (col) {
+      var on = S.key === col.k, sort = on ? (S.dir > 0 ? "ascending" : "descending") : "none";
+      return '<th scope="col" class="' + (col.num ? "n" : "") + '" aria-sort="' + sort + '"><button type="button" data-sort="' + col.k + '">' +
+        esc(col.label) + '<span class="arrow" aria-hidden="true">' + (on ? (S.dir > 0 ? "▲" : "▼") : "") + "</span></button></th>";
+    }).join("") + "</tr></thead>";
+    var body = rows.map(function (r) {
+      var cls = ((r.ours ? "ours " : "") + (r.status === "killed" ? "killed" : "")).trim();
+      return '<tr class="' + cls + '">' + COLS.map(function (col) {
+        if (col.k === "rank") return '<td class="rank">' + (r.rank == null ? EN : r.rank) + "</td>";
+        if (col.k === "tool") return '<td class="tool"><div class="tool-name">' + (r.ours ? '<span class="dot" title="Ours"></span>' : "") + esc(r.tool) + "</div>" +
+          (r.note ? '<div class="tool-note">' + esc(r.note) + "</div>" : "") + "</td>";
+        if (col.k === "tier") return '<td class="tier">' + esc(D.tiers[r.tier] || r.tier) + "</td>";
+        var v = r[col.k];
+        if (v == null) return '<td class="n"><span class="nil">' + EN + "</span></td>";
+        var fast = col.k === "speedup" && v >= 8 ? " fast" : "";
+        var bar = col.bar ? '<span class="bar"><i style="width:' + pct(v, scs[col.k]).toFixed(1) + '%"></i></span>' : "";
+        return '<td class="n' + fast + '"><span class="val">' + col.f(v) + "</span>" + bar + "</td>";
+      }).join("") + "</tr>";
+    }).join("");
+    $("grid").innerHTML = head + "<tbody>" + (rows.length ? body : '<tr><td colspan="' + COLS.length + '" class="empty">No row matches the current filters. Reset the filters or pick another corpus.</td></tr>') + "</tbody>";
+    $("count").textContent = rows.length + " of " + all.length + " rows";
+  }
+
+  function drawChart(rows) {
+    var pts = rows.filter(function (r) { return r.warm_s != null; }).sort(function (a, b) { return a.warm_s - b.warm_s; });
+    var omitted = rows.length - pts.length;
+    if (!pts.length) { $("chart").innerHTML = '<p class="empty">No warm time to draw for the current filters.</p>'; return; }
+    hbars($("chart"), pts.map(function (r) { return { label: r.tool, note: r.note, v: r.warm_s, ours: r.ours }; }), { log: true, aria: "Warm time per tool, log scale" });
+    if (omitted) $("chart").insertAdjacentHTML("beforeend", '<p class="note">' + omitted + (omitted === 1 ? " row has" : " rows have") + " no warm time and is not drawn.</p>");
+  }
+
+  function drawPairs(rows) {
+    var el = $("pairs");
+    var pts = rows.filter(function (r) { return r.warm_s != null || r.cold_s != null; }).sort(function (a, b) {
+      return (a.warm_s == null ? 1e9 : a.warm_s) - (b.warm_s == null ? 1e9 : b.warm_s);
+    });
+    if (!pts.length) { el.innerHTML = '<p class="empty">No cold or warm time to draw for the current filters.</p>'; return; }
+    var all = [];
+    pts.forEach(function (r) { if (r.warm_s != null) all.push(r.warm_s); if (r.cold_s != null) all.push(r.cold_s); });
+    var W = 760, L = 250, R = 120, rowH = 52, top = 22, H = top + pts.length * rowH + 8, pw = W - L - R;
+    var lo = Math.log(Math.min.apply(null, all) / 1.6), hi = Math.log(Math.max.apply(null, all) * 1.2);
+    var x = function (v) { return L + pw * (Math.log(v) - lo) / (hi - lo); };
+    var s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Cold and warm time per tool, log scale">';
+    [0.01, 0.1, 1, 10, 100].filter(function (t) { return Math.log(t) > lo && Math.log(t) < hi; }).forEach(function (t) {
+      s += '<line class="axis" x1="' + x(t).toFixed(1) + '" x2="' + x(t).toFixed(1) + '" y1="' + (top - 6) + '" y2="' + (H - 6) + '"/>' +
+        '<text class="tick" x="' + x(t).toFixed(1) + '" y="10" text-anchor="middle">' + fmtTime(t) + "</text>";
+    });
+    pts.forEach(function (r, i) {
+      var y = top + i * rowH;
+      s += "<g><title>" + esc(r.tool + ": cold " + fmtTime(r.cold_s) + ", warm " + fmtTime(r.warm_s)) + "</title>" +
+        '<text x="' + (L - 12) + '" y="' + (y + 20) + '" text-anchor="end">' + esc(r.tool) + "</text>" +
+        (r.note ? '<text class="sub" x="' + (L - 12) + '" y="' + (y + 34) + '" text-anchor="end">' + esc(r.note) + "</text>" : "");
+      [["cold", r.cold_s, 6], ["warm", r.warm_s, 26]].forEach(function (b) {
+        if (b[1] == null) return;
+        var w = Math.max(2, x(b[1]) - L);
+        s += '<rect class="b ' + (b[0] === "cold" ? "cold" : "") + (r.ours ? " ours" : "") + '" x="' + L + '" y="' + (y + b[2]) + '" width="' + w.toFixed(1) + '" height="14" rx="2"/>' +
+          '<text class="v" x="' + (L + w + 8).toFixed(1) + '" y="' + (y + b[2] + 12) + '">' + fmtTime(b[1]) + " " + b[0] + "</text>";
+      });
+      s += "</g>";
+    });
+    el.innerHTML = s + "</svg>";
+  }
+
+  function drawParity() {
+    table($("parity"), ["Corpus", "Rule", "gvlint", "vlint", "State"], D.parity.map(function (p) {
+      var same = p.gvlint === p.vlint;
+      return { cells: [esc(p.corpus), esc(p.rule), fmtInt(p.gvlint), fmtInt(p.vlint), same ? "identical" : "differs"] };
+    }), { num: [2, 3] });
+  }
+
+  function press(group, test) {
+    Array.prototype.forEach.call(group.querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", String(!!test(b))); });
+  }
+  function build(el, items, attr, cls) {
+    el.innerHTML = items.map(function (it) { return '<button type="button"' + (cls ? ' class="' + cls + '"' : "") + " " + attr + '="' + esc(it[0]) + '" aria-pressed="false">' + esc(it[1]) + "</button>"; }).join("");
+  }
+  function drawTierChips() {
+    var counts = {};
+    corpus().rows.forEach(function (r) { counts[r.tier] = (counts[r.tier] || 0) + 1; });
+    $("tiers").innerHTML = Object.keys(D.tiers).filter(function (t) { return counts[t]; }).map(function (t) {
+      return '<button type="button" class="chip" data-tier="' + esc(t) + '" aria-pressed="' + !!S.tiers[t] + '">' + esc(D.tiers[t]) + '<span class="cnt">' + counts[t] + "</span></button>";
+    }).join("");
+  }
+  function drawState() {
+    press($("corpora"), function (b) { return b.getAttribute("data-corpus") === S.corpus; });
+    press($("views"), function (b) { return b.getAttribute("data-view") === S.view; });
+    press($("presets"), function (b) { return b.getAttribute("data-preset") === S.preset; });
+    press($("kinds"), function (b) { return b.getAttribute("data-kind") === S.kind; });
+    drawTierChips();
+    var c = corpus();
+    $("corpus-meta").textContent = (c.pin ? "pin " + c.pin + " · " : "") + c.size;
+    var p = PRESETS.filter(function (x) { return x.id === S.preset; })[0];
+    $("preset-note").textContent = p ? p.note : "";
+  }
+
+  function parserNote() {
+    var p = D.corpora[0].rows, gvlint = p.filter(function (r) { return r.tool === "gvlint"; })[0], par = p.filter(function (r) { return r.tool === "gvlint · parse only (floor)"; })[0];
+    $("parser-note").innerHTML = "<strong>gvlint · parse only (floor)</strong> is the parse-only floor of the same tool: walk, load and parse every file, no rule. <strong>gvlint</strong> is the full run: parse, rules and report. On " +
+      esc(D.corpora[0].name) + ", " + Math.round(par.warm_s * 1000) + " of the " + Math.round(gvlint.warm_s * 1000) + " ms is parsing.";
+  }
+
+  function render() {
+    var all = ranked(corpus()), shown = visible(all);
+    $("view-table").hidden = S.view !== "table";
+    $("view-pair").hidden = S.view !== "pair";
+    if (S.view === "table") { drawGrid(sorted(shown), all); drawChart(shown); } else drawPairs(shown);
+    drawState();
+  }
+
+  function applyPreset(p) {
+    S.tiers = {}; S.kind = null; S.need = null; S.q = ""; S.key = "rank"; S.dir = 1; S.view = "table"; S.preset = p ? p.id : null;
+    $("q").value = "";
+    if (p) {
+      if (p.tiers) S.tiers = Object.assign({}, p.tiers);
+      S.kind = p.kind || null; S.need = p.need || null; S.key = p.key;
+      if (!visible(ranked(corpus())).length) {
+        var home = D.corpora.filter(function (c) { return visible(ranked(c)).length; }).concat([])[0];
+        if (home) {
+          var keep = S.corpus; S.corpus = home.id;
+          if (!visible(ranked(corpus())).length) S.corpus = keep;
+        }
+      }
+    }
+    render();
+  }
+
+  function overview() {
+    var rows = [];
+    D.corpora.slice(0, 2).forEach(function (c) {
+      var ours = c.rows.filter(function (r) { return r.tier === "equal" && r.ours; })[0];
+      var base = c.rows.filter(function (r) { return r.tier === "equal" && !r.ours; })[0];
+      [ours, base].forEach(function (r) {
+        var isOurs = r === ours;
+        var warmX = isOurs ? fmtRatio(base.warm_s / r.warm_s) : "baseline";
+        var coldX = isOurs ? (r.cold_s != null && base.cold_s != null ? fmtRatio(base.cold_s / r.cold_s) : EN) : "baseline";
+        rows.push({ cls: isOurs ? "ours" : "", cells: [esc(c.name), "<strong>" + esc(r.tool) + "</strong>", fmtTime(r.warm_s), fmtTime(r.cold_s), fmtMem(r.rss_mb), fmtInt(r.findings), warmX, coldX] });
+      });
+    });
+    table($("headline"), ["Corpus", "Tool", "Warm", "Cold", "Peak memory", "Findings", "Warm speedup", "Cold speedup"], rows, { num: [2, 3, 4, 5, 6, 7], caption: "doccomment rule, four cores. Cold speedup is blank where gvlint has no cold measurement." });
+    $("ships").innerHTML = D.ships.map(function (s) { return "<dt>" + esc(s.name) + "</dt><dd>" + md(s.text) + "</dd>"; }).join("");
+    $("not-shipped").innerHTML = "<strong>Not yet.</strong> " + md(D.notShipped);
+  }
+
+  function hood() {
+    hbars($("sched-chart"), D.schedules.items.map(function (r) { return { label: r.label, note: r.note, v: r.lo, hi: r.hi, ours: r.ours }; }), { log: false, aria: "Wall time per schedule on " + D.schedules.corpus });
+    $("sched-cap").textContent = "Wall time on " + D.schedules.corpus + ". A line past the bar is the range over repeated runs. " + D.schedules.speedup.toFixed(2) + "× is the speedup of the pool over one worker.";
+    hbars($("phase-chart"), D.phases.items.map(function (r) { return { label: r.label, note: r.note, v: r.v, ours: r.ours }; }), { log: true, aria: "Phases of a typed run on " + D.phases.corpus });
+    hbars($("recheck-chart"), D.recheck.items.map(function (r) { return { label: r.label, note: r.note, v: r.v, ours: r.ours }; }), { log: true, aria: "Recheck latency against a warm golangci-lint run" });
+  }
+
+  function market() {
+    table($("ts"), ["Equal work", "Slower", "Faster", "Speedup"], D.tsReference.map(function (r) {
+      return { cells: [esc(r.work), esc(r.slow), esc(r.fast), "<strong>" + esc(r.x) + "</strong>"] };
+    }), { num: [3] });
+    table($("landscape"), ["Tool", "What it is", "Needs types", "Measured here"], D.landscape.map(function (r) {
+      return { cells: [esc(r.tool), esc(r.role), esc(r.types), esc(r.measured)] };
+    }), { rowhead: true });
+    $("patterns").innerHTML = D.patterns.map(function (p) { return "<li>" + md(p) + "</li>"; }).join("");
+  }
+
+  function logbook() {
+    var out = "", last = "";
+    D.log.forEach(function (e) {
+      if (e.date !== last) { out += "<h3>" + esc(e.date) + "</h3>"; last = e.date; }
+      out += '<div class="entry"><h4>' + esc(e.title) + "</h4><p>" + md(e.text) + "</p></div>";
+    });
+    $("log").innerHTML = out;
+  }
+
+  function versus() {
+    var m = D.matrix;
+    table($("matrix"), [""].concat(m.cols), m.rows.map(function (r) {
+      return { cells: r.map(function (c, i) { return i === 0 ? md(c) : md(c); }) };
+    }), { rowhead: true, col: { 3: "ours-col" } });
+  }
+
+  function roadmap() {
+    $("roadmap").innerHTML = D.roadmap.map(function (r) {
+      return '<div class="entry"><h4>' + esc(r.title) + '<span class="status">' + esc(r.status) + "</span></h4><p>" + md(r.text) + "</p></div>";
+    }).join("");
+  }
+
+  function method() {
+    $("facts").innerHTML = [["Machine", D.machine], ["Versions", D.versions], ["Measured", D.measured]].map(function (f) { return "<dt>" + esc(f[0]) + "</dt><dd>" + esc(f[1]) + "</dd>"; }).join("");
+    table($("corpora-table"), ["Corpus", "Pin", "Size"], D.corpora.map(function (c) { return { cells: [esc(c.name), esc(c.pin || EN), esc(c.size)] }; }), { rowhead: true });
+    $("method-notes").innerHTML = D.method.notes.map(function (n) { return "<li>" + md(n) + "</li>"; }).join("");
+  }
+
+  function setTheme(t) {
+    document.documentElement.setAttribute("data-theme", t);
+    try { localStorage.setItem("gv-theme", t); } catch (e) {}
+    $("theme").textContent = t === "dark" ? "Light" : "Dark";
+    $("theme").setAttribute("aria-label", "Switch to the " + (t === "dark" ? "light" : "dark") + " theme");
+  }
+
+  function showTab(id, focus) {
+    if (!TABS.some(function (t) { return t[0] === id; })) id = "overview";
+    TABS.forEach(function (t) {
+      var sel = t[0] === id, b = $("tab-" + t[0]);
+      b.setAttribute("aria-selected", String(sel));
+      b.tabIndex = sel ? 0 : -1;
+      $("panel-" + t[0]).hidden = !sel;
+      if (sel && focus) b.focus();
+    });
+    document.title = TABS.filter(function (t) { return t[0] === id; })[0][1] + " · go-versatile benchmarks";
+  }
+  function route() {
+    var id = location.hash.slice(1);
+    showTab(id, false);
+    if (!route.first) window.scrollTo(0, 0);
+    route.first = false;
+  }
+  route.first = true;
+
+  $("version").textContent = D.version;
+  $("pitch").textContent = D.pitch;
+  $("tabs").innerHTML = TABS.map(function (t) {
+    return '<button type="button" role="tab" id="tab-' + t[0] + '" aria-controls="panel-' + t[0] + '" data-tab="' + t[0] + '">' + esc(t[1]) + "</button>";
+  }).join("");
+  $("tabs").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-tab]");
+    if (b) location.hash = b.getAttribute("data-tab");
+  });
+  $("tabs").addEventListener("keydown", function (e) {
+    var i = TABS.map(function (t) { return t[0]; }).indexOf(document.activeElement.getAttribute("data-tab"));
+    if (i < 0) return;
+    var n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TABS.length - 1 }[e.key];
+    if (n == null) return;
+    e.preventDefault();
+    var id = TABS[(n + TABS.length) % TABS.length][0];
+    location.hash = id;
+    showTab(id, true);
+  });
+  window.addEventListener("hashchange", route);
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest('a[href^="#"]');
+    if (a && TABS.some(function (t) { return "#" + t[0] === a.getAttribute("href"); })) { e.preventDefault(); location.hash = a.getAttribute("href").slice(1); }
+  });
+
+  setTheme(document.documentElement.getAttribute("data-theme"));
+  $("theme").addEventListener("click", function () { setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"); });
+
+  build($("corpora"), D.corpora.map(function (c) { return [c.id, c.name]; }), "data-corpus");
+  build($("views"), [["table", "Table"], ["pair", "Cold and warm"]], "data-view");
+  build($("presets"), PRESETS.map(function (p) { return [p.id, p.label]; }), "data-preset", "chip");
+  build($("kinds"), Object.keys(D.kinds).map(function (k) { return [k, D.kinds[k]]; }), "data-kind", "chip");
+  $("corpora").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-corpus]");
+    if (!b) return;
+    S.corpus = b.getAttribute("data-corpus"); S.tiers = {};
+    render();
+  });
+  $("views").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-view]");
+    if (b) { S.view = b.getAttribute("data-view"); render(); }
+  });
+  $("presets").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-preset]");
+    if (b) applyPreset(PRESETS.filter(function (p) { return p.id === b.getAttribute("data-preset"); })[0]);
+  });
+  $("kinds").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-kind]");
+    if (!b) return;
+    var k = b.getAttribute("data-kind");
+    S.kind = S.kind === k ? null : k; S.preset = null;
+    render();
+  });
+  $("tiers").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-tier]");
+    if (!b) return;
+    var t = b.getAttribute("data-tier"); S.tiers[t] = !S.tiers[t]; S.preset = null;
+    render();
+    var again = document.querySelector('#tiers [data-tier="' + t + '"]'); if (again) again.focus();
+  });
+  $("q").addEventListener("input", function (e) { S.q = e.target.value; S.preset = null; render(); });
+  $("reset").addEventListener("click", function () { applyPreset(null); });
+  $("grid").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-sort]");
+    if (!b) return;
+    var k = b.getAttribute("data-sort");
+    if (S.key === k) S.dir = -S.dir; else { S.key = k; S.dir = 1; }
+    render();
+    var again = document.querySelector('#grid [data-sort="' + k + '"]'); if (again) again.focus();
+  });
+
+  overview(); hood(); market(); logbook(); versus(); roadmap(); method(); drawParity(); parserNote(); render(); route();
+})();
+</script>
+</body>
+</html>

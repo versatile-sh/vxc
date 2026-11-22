@@ -7,7 +7,7 @@ import (
 
 	"golang.org/x/tools/go/packages"
 
-	"github.com/versatile-sh/go-versatile-lint/port"
+	"github.com/versatile-sh/go-versatile/port"
 )
 
 // Phase names one packages.Load mode measured by Load.

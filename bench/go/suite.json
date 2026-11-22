@@ -1,18 +1,18 @@
 {
   "name": "go-linters",
   "dir": "${GO_CORPUS}",
-  "env": ["GOMAXPROCS=4", "RAYON_NUM_THREADS=4", "GOCACHE=${GVL_GOCACHE}"],
+  "env": ["GOMAXPROCS=4", "RAYON_NUM_THREADS=4", "GOCACHE=${GV_GOCACHE}"],
   "cpus": "0-3",
   "nice": 19,
   "warmup": 1,
   "runs": 5,
   "commands": [
-    {"name": "gvl-doccomment", "tier": "equal", "argv": ["${GVL}", "lint", "-count", "-workers", "4", "."]},
-    {"name": "vlint-doccomment", "tier": "equal", "reset": ["${GVL_GOCACHE}"], "argv": ["vlint", "-doccomment", "./..."]},
+    {"name": "gvlint-doccomment", "tier": "equal", "argv": ["${GVLINT}", "-count", "-workers", "4", "."]},
+    {"name": "vlint-doccomment", "tier": "equal", "reset": ["${GV_GOCACHE}"], "argv": ["vlint", "-doccomment", "./..."]},
     {"name": "vlint-all", "tier": "project", "argv": ["vlint", "./..."]},
     {"name": "golangci-lint", "tier": "project", "argv": ["golangci-lint", "run", "./..."]},
     {"name": "go-vet", "tier": "project", "argv": ["go", "vet", "./..."]},
-    {"name": "gvl-parse", "tier": "parser", "argv": ["${GVL}", "probe", "parse", "-workers", "4", "."]},
-    {"name": "treesitter-parse", "tier": "parser", "argv": ["${GVL_TREESITTER}", "."]}
+    {"name": "gvlint-parse", "tier": "parser", "argv": ["${GVBENCH}", "probe", "parse", "-workers", "4", "."]},
+    {"name": "treesitter-parse", "tier": "parser", "argv": ["${GV_TREESITTER}", "."]}
   ]
 }

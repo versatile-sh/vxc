@@ -10,7 +10,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/versatile-sh/go-versatile-lint/port"
+	"github.com/versatile-sh/go-versatile/port"
 )
 
 // Sample is one run: wall clock, user and system CPU, the peak resident set of the largest process in KiB, the exit code.

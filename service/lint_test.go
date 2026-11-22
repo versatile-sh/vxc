@@ -8,10 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/versatile-sh/go-versatile-lint/core/doccomment"
-	"github.com/versatile-sh/go-versatile-lint/port"
-	"github.com/versatile-sh/go-versatile-lint/service"
-	"github.com/versatile-sh/go-versatile-lint/source"
+	"github.com/versatile-sh/go-versatile/core/doccomment"
+	"github.com/versatile-sh/go-versatile/core/layout"
+	"github.com/versatile-sh/go-versatile/port"
+	"github.com/versatile-sh/go-versatile/service"
+	"github.com/versatile-sh/go-versatile/source"
 )
 
 func corpus(tb testing.TB, packages, filesPer int) []string {
@@ -148,7 +149,32 @@ func TestRulesReceiveThePathAndThePackagePath(t *testing.T) {
 	seen := make(chan port.File, 1)
 	service.Lint(files, service.Options{Rules: []port.SyntaxRule{recordRule{seen}}, Load: source.Load, Workers: 1, Module: service.Module{Root: root, Path: "example.com/m"}})
 	f := <-seen
-	if f.Path != files[0] || f.PkgPath != "example.com/m/p000" {
-		t.Fatalf("path=%s pkg=%s", f.Path, f.PkgPath)
+	if f.Path != files[0] || f.PkgPath != "example.com/m/p000" || f.Module != "example.com/m" {
+		t.Fatalf("path=%s pkg=%s module=%s", f.Path, f.PkgPath, f.Module)
+	}
+}
+
+func TestPackageScopedFindingIsReportedOncePerPackage(t *testing.T) {
+	root := t.TempDir()
+	var files []string
+	for name, pkg := range map[string]string{"c.go": "util", "b.go": "util", "a_test.go": "util", "x_test.go": "util_test"} {
+		path := filepath.Join(root, "util", name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte("package "+pkg+"\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		files = append(files, path)
+	}
+	for _, s := range []service.Schedule{service.Pool, service.PackageBatch, service.StaticShards, service.GoroutinePerFile} {
+		res := service.Lint(files, service.Options{Rules: []port.SyntaxRule{layout.Rule{}}, Load: source.Load, Schedule: s, Module: service.Module{Root: root, Path: "example.com/m"}})
+		var got []string
+		for _, f := range res.Findings {
+			got = append(got, filepath.Base(f.Pos.Filename))
+		}
+		if !slices.Equal(got, []string{"b.go", "x_test.go"}) {
+			t.Fatalf("schedule %v: got %v, want [b.go x_test.go]", s, got)
+		}
 	}
 }

@@ -15,6 +15,7 @@ type SyntaxRule interface {
 - **One file at a time.** A rule that needs another file, a type or a scope that crosses files is not Tier S; it waits for Tier T (see [ARCHITECTURE.md](../../ARCHITECTURE.md)).
 - **Report positions inside the file.** `report(pos, format, args...)` takes a `token.Pos` from the tree it was given. The engine resolves it before the file set is reused.
 - **Deterministic.** The engine sorts findings, but a rule must still report the same set for the same input every time.
+- **Package-scoped findings.** A finding that is true of the whole package, not of one file, is reported from `CheckPackage` (the optional `port.PackageRule`). The engine calls it on every file and keeps each distinct finding once per directory and package name (so `p` and `p_test` each get one), on the lexically smallest file path, a non-test file before a test file. The rule stays pure and never counts files.
 - **Skip generated files** with `ast.IsGenerated` when the rule is about style, as `doccomment` does.
 
 ## Layout
@@ -25,7 +26,7 @@ core/<rule>/<rule>_test.go    the want-annotated golden test and a fuzz target
 core/<rule>/testdata/<case>/  fixture files with // want annotations
 ```
 
-Register the rule in `app.rules()`.
+Register the rule in `app.Rules()`.
 
 ## Tests
 

@@ -1,0 +1,897 @@
+{
+ "name": "go-versatile",
+ "short": "gvlint",
+ "version": "v0.1.0+",
+ "pitch": "A Go linter that answers in milliseconds: one parse per file, no package loading, no type checking.",
+ "measured": "2026-11-21/22",
+ "machine": "AMD Ryzen 7 5700X (8 cores, 16 threads), 46 GB, Linux; 4 physical cores (taskset 0-3), nice 19; one warm-up then five runs (two on kubernetes); median",
+ "versions": "Go 1.27.3 · vlint v0.3.1 (go-lint a4a87c7) · golangci-lint 2.15.0 · staticcheck 2026.2.2 · revive 1.17.1 · gocritic 0.15.0 · errcheck 1.30.0 · ineffassign 0.2.0 · woofmt 0.1.5 · tree-sitter-go 0.25",
+ "tiers": {
+  "equal": "Same rule, same findings",
+  "tool": "Standalone linter",
+  "project": "Project's own setup",
+  "per-linter": "One golangci-lint linter",
+  "parser": "Parser only",
+  "typecheck": "Type checker"
+ },
+ "corpora": [
+  {
+   "id": "prometheus",
+   "name": "prometheus",
+   "pin": "06170caae",
+   "size": "751 files · 412k lines",
+   "rows": [
+    {
+     "tool": "gvlint",
+     "tier": "equal",
+     "note": "doccomment",
+     "warm_s": 0.152,
+     "cold_s": 0.145,
+     "cpu_s": 0.44,
+     "rss_mb": 33,
+     "findings": 15381,
+     "speedup": 15.3,
+     "ours": true,
+     "kind": "syntax"
+    },
+    {
+     "tool": "vlint -doccomment",
+     "tier": "equal",
+     "note": "same rule · speedup baseline",
+     "warm_s": 2.329,
+     "cold_s": 219.7,
+     "cpu_s": 6.61,
+     "rss_mb": 871,
+     "findings": 15381,
+     "kind": "typed"
+    },
+    {
+     "tool": "vlint ./...",
+     "tier": "project",
+     "note": "every analyzer",
+     "warm_s": 2.46,
+     "cpu_s": 7.22,
+     "rss_mb": 892,
+     "kind": "typed"
+    },
+    {
+     "tool": "golangci-lint",
+     "tier": "project",
+     "note": "repository config",
+     "warm_s": 2.037,
+     "cold_s": 72.1,
+     "cpu_s": 4.99,
+     "rss_mb": 167
+    },
+    {
+     "tool": "golangci-lint",
+     "tier": "tool",
+     "note": "--no-config, default linters",
+     "warm_s": 15.46,
+     "cpu_s": 56.05,
+     "rss_mb": 1354
+    },
+    {
+     "tool": "golangci-lint --fast-only",
+     "tier": "tool",
+     "note": "linters without types",
+     "warm_s": 0.858,
+     "cpu_s": 2.2,
+     "rss_mb": 143,
+     "kind": "syntax"
+    },
+    {
+     "tool": "go vet",
+     "tier": "tool",
+     "note": "default analyzers",
+     "warm_s": 0.793,
+     "cold_s": 29.3,
+     "cpu_s": 1.74,
+     "rss_mb": 146,
+     "findings": 71,
+     "kind": "typed"
+    },
+    {
+     "tool": "staticcheck",
+     "tier": "tool",
+     "note": "typed",
+     "warm_s": 1.04,
+     "cpu_s": 2.4,
+     "rss_mb": 146,
+     "findings": 270,
+     "kind": "typed"
+    },
+    {
+     "tool": "errcheck",
+     "tier": "tool",
+     "note": "typed",
+     "warm_s": 1.824,
+     "cpu_s": 5.64,
+     "rss_mb": 897,
+     "findings": 760,
+     "kind": "typed"
+    },
+    {
+     "tool": "ineffassign",
+     "tier": "tool",
+     "note": "syntax",
+     "warm_s": 0.918,
+     "cpu_s": 1.93,
+     "rss_mb": 254,
+     "findings": 0,
+     "kind": "syntax"
+    },
+    {
+     "tool": "gocritic",
+     "tier": "tool",
+     "note": "typed",
+     "warm_s": 2.41,
+     "cpu_s": 7.03,
+     "rss_mb": 585,
+     "findings": 138,
+     "kind": "typed"
+    },
+    {
+     "tool": "revive",
+     "tier": "tool",
+     "note": "syntax",
+     "warm_s": 3.212,
+     "cpu_s": 11.62,
+     "rss_mb": 1053,
+     "findings": 843,
+     "kind": "syntax"
+    },
+    {
+     "tool": "woofmt",
+     "tier": "tool",
+     "note": "Rust, tree-sitter",
+     "warm_s": 4.448,
+     "cpu_s": 13.73,
+     "rss_mb": 45,
+     "kind": "syntax"
+    },
+    {
+     "tool": "nilaway",
+     "tier": "tool",
+     "note": "stopped at 27 GB RSS",
+     "cold_s": 422.2,
+     "rss_mb": 26265,
+     "status": "killed",
+     "kind": "typed"
+    },
+    {
+     "tool": "ineffassign",
+     "tier": "per-linter",
+     "note": "golangci --enable-only",
+     "warm_s": 0.872,
+     "cpu_s": 2.26,
+     "rss_mb": 143,
+     "kind": "syntax"
+    },
+    {
+     "tool": "revive",
+     "tier": "per-linter",
+     "note": "golangci --enable-only",
+     "warm_s": 1.073,
+     "cpu_s": 2.6,
+     "rss_mb": 147,
+     "kind": "syntax"
+    },
+    {
+     "tool": "staticcheck",
+     "tier": "per-linter",
+     "note": "golangci --enable-only",
+     "warm_s": 1.337,
+     "cpu_s": 3.72,
+     "rss_mb": 150,
+     "kind": "typed"
+    },
+    {
+     "tool": "govet",
+     "tier": "per-linter",
+     "note": "golangci --enable-only",
+     "warm_s": 1.361,
+     "cpu_s": 3.78,
+     "rss_mb": 150,
+     "kind": "typed"
+    },
+    {
+     "tool": "unused",
+     "tier": "per-linter",
+     "note": "golangci --enable-only",
+     "warm_s": 1.362,
+     "cpu_s": 3.83,
+     "rss_mb": 151,
+     "kind": "typed"
+    },
+    {
+     "tool": "gocritic",
+     "tier": "per-linter",
+     "note": "golangci --enable-only",
+     "warm_s": 1.672,
+     "cpu_s": 4.26,
+     "rss_mb": 164,
+     "kind": "typed"
+    },
+    {
+     "tool": "errcheck",
+     "tier": "per-linter",
+     "note": "golangci --enable-only",
+     "warm_s": 1.677,
+     "cpu_s": 4.3,
+     "rss_mb": 150,
+     "kind": "typed"
+    },
+    {
+     "tool": "gvlint · parse only (floor)",
+     "tier": "parser",
+     "note": "parse only",
+     "warm_s": 0.114,
+     "cpu_s": 0.35,
+     "rss_mb": 27,
+     "ours": true,
+     "kind": "syntax"
+    },
+    {
+     "tool": "tree-sitter-go",
+     "tier": "parser",
+     "note": "parse only, Rust",
+     "warm_s": 0.464,
+     "cpu_s": 1.72,
+     "rss_mb": 66,
+     "kind": "syntax"
+    }
+   ]
+  },
+  {
+   "id": "cobra",
+   "name": "cobra",
+   "pin": "adbc881",
+   "size": "36 files · 17k lines",
+   "rows": [
+    {
+     "tool": "gvlint",
+     "tier": "equal",
+     "note": "doccomment",
+     "warm_s": 0.01,
+     "cpu_s": 0.02,
+     "rss_mb": 10,
+     "findings": 576,
+     "speedup": 16.8,
+     "ours": true,
+     "kind": "syntax"
+    },
+    {
+     "tool": "vlint -doccomment",
+     "tier": "equal",
+     "note": "same rule · speedup baseline",
+     "warm_s": 0.168,
+     "cold_s": 7.24,
+     "cpu_s": 0.3,
+     "rss_mb": 43,
+     "findings": 576,
+     "kind": "typed"
+    },
+    {
+     "tool": "vlint ./...",
+     "tier": "project",
+     "note": "every analyzer",
+     "warm_s": 0.169,
+     "cpu_s": 0.33,
+     "rss_mb": 44,
+     "kind": "typed"
+    },
+    {
+     "tool": "golangci-lint",
+     "tier": "project",
+     "note": "repository config",
+     "warm_s": 0.573,
+     "cpu_s": 0.98,
+     "rss_mb": 128
+    },
+    {
+     "tool": "go vet",
+     "tier": "tool",
+     "note": "default analyzers",
+     "warm_s": 0.07,
+     "cpu_s": 0.14,
+     "rss_mb": 27,
+     "kind": "typed"
+    },
+    {
+     "tool": "gvlint · parse only (floor)",
+     "tier": "parser",
+     "note": "parse only",
+     "warm_s": 0.009,
+     "cpu_s": 0.02,
+     "rss_mb": 11,
+     "ours": true,
+     "kind": "syntax"
+    },
+    {
+     "tool": "tree-sitter-go",
+     "tier": "parser",
+     "note": "parse only, Rust",
+     "warm_s": 0.025,
+     "cpu_s": 0.06,
+     "rss_mb": 23,
+     "kind": "syntax"
+    }
+   ]
+  },
+  {
+   "id": "kubernetes",
+   "name": "kubernetes",
+   "pin": "43cbb94e",
+   "size": "5.7M lines",
+   "rows": [
+    {
+     "tool": "gvlint",
+     "tier": "equal",
+     "note": "doccomment",
+     "warm_s": 0.891,
+     "cpu_s": 3.22,
+     "rss_mb": 86,
+     "ours": true,
+     "kind": "syntax"
+    },
+    {
+     "tool": "staticcheck",
+     "tier": "tool",
+     "note": "typed",
+     "warm_s": 4.802,
+     "cpu_s": 12.01,
+     "rss_mb": 430,
+     "kind": "typed"
+    },
+    {
+     "tool": "ineffassign",
+     "tier": "tool",
+     "note": "syntax",
+     "warm_s": 5.348,
+     "cpu_s": 11.02,
+     "rss_mb": 1148,
+     "kind": "syntax"
+    },
+    {
+     "tool": "gocritic",
+     "tier": "tool",
+     "note": "typed",
+     "warm_s": 11.577,
+     "cpu_s": 35.86,
+     "rss_mb": 3306,
+     "findings": 3677,
+     "kind": "typed"
+    },
+    {
+     "tool": "woofmt",
+     "tier": "tool",
+     "note": "Rust, tree-sitter",
+     "warm_s": 88.583,
+     "cpu_s": 331.31,
+     "rss_mb": 806,
+     "kind": "syntax"
+    },
+    {
+     "tool": "revive",
+     "tier": "tool",
+     "note": "stopped by the 6 GB cap",
+     "status": "killed",
+     "kind": "syntax"
+    }
+   ]
+  },
+  {
+   "id": "typescript",
+   "name": "TypeScript reference",
+   "pin": "private application",
+   "size": "2,562 files · 240k lines",
+   "rows": [
+    {
+     "tool": "oxlint",
+     "tier": "equal",
+     "note": "11 built-in rules",
+     "warm_s": 0.126,
+     "cpu_s": 0.35,
+     "rss_mb": 97,
+     "findings": 1557,
+     "speedup": 121.3,
+     "kind": "syntax"
+    },
+    {
+     "tool": "ESLint",
+     "tier": "equal",
+     "note": "11 built-in rules · baseline",
+     "warm_s": 15.28,
+     "cpu_s": 26.7,
+     "rss_mb": 639,
+     "findings": 1557,
+     "kind": "syntax"
+    },
+    {
+     "tool": "oxlint jsPlugins",
+     "tier": "equal",
+     "note": "26 custom JS rules",
+     "warm_s": 1.44,
+     "cpu_s": 2.62,
+     "rss_mb": 193,
+     "findings": 36,
+     "speedup": 9.8,
+     "kind": "syntax"
+    },
+    {
+     "tool": "ESLint",
+     "tier": "equal",
+     "note": "26 custom JS rules · baseline",
+     "warm_s": 14.06,
+     "cpu_s": 24.95,
+     "rss_mb": 531,
+     "findings": 36,
+     "kind": "syntax"
+    },
+    {
+     "tool": "ESLint",
+     "tier": "project",
+     "note": "full config, --cache",
+     "warm_s": 0.786,
+     "cold_s": 63.86,
+     "cpu_s": 1.1,
+     "rss_mb": 224,
+     "kind": "syntax"
+    },
+    {
+     "tool": "ESLint",
+     "tier": "project",
+     "note": "full config, no cache",
+     "warm_s": 55.97,
+     "cpu_s": 91.5,
+     "rss_mb": 886,
+     "kind": "syntax"
+    },
+    {
+     "tool": "ESLint --concurrency=4",
+     "tier": "project",
+     "note": "full config",
+     "warm_s": 37.7,
+     "cpu_s": 143.2,
+     "rss_mb": 2916
+    },
+    {
+     "tool": "oxlint",
+     "tier": "tool",
+     "note": "default rules",
+     "warm_s": 0.159,
+     "cpu_s": 0.44,
+     "rss_mb": 98,
+     "kind": "syntax"
+    },
+    {
+     "tool": "oxlint --type-aware",
+     "tier": "tool",
+     "note": "typed rules, largest process",
+     "warm_s": 3.13,
+     "cpu_s": 11.43,
+     "rss_mb": 1213,
+     "kind": "typed"
+    },
+    {
+     "tool": "Biome",
+     "tier": "tool",
+     "note": "default rules",
+     "warm_s": 1.18,
+     "cpu_s": 4.35,
+     "rss_mb": 327,
+     "kind": "syntax"
+    },
+    {
+     "tool": "tsc 7",
+     "tier": "typecheck",
+     "note": "same errors",
+     "warm_s": 7.17,
+     "cpu_s": 23.36,
+     "rss_mb": 1976,
+     "speedup": 6.2,
+     "kind": "typed"
+    },
+    {
+     "tool": "tsgo",
+     "tier": "typecheck",
+     "note": "native preview",
+     "warm_s": 8.15,
+     "cpu_s": 26.7,
+     "rss_mb": 1885,
+     "kind": "typed"
+    },
+    {
+     "tool": "tsc 6",
+     "tier": "typecheck",
+     "note": "baseline",
+     "warm_s": 44.17,
+     "cpu_s": 53.91,
+     "rss_mb": 2066,
+     "kind": "typed"
+    }
+   ]
+  }
+ ],
+ "parity": [
+  {
+   "corpus": "prometheus",
+   "rule": "doccomment",
+   "gvlint": 15381,
+   "vlint": 15381
+  },
+  {
+   "corpus": "cobra",
+   "rule": "doccomment",
+   "gvlint": 576,
+   "vlint": 576
+  }
+ ],
+ "kinds": {
+  "syntax": "Syntax only",
+  "typed": "Typed"
+ },
+ "ships": [
+  {
+   "name": "gvlint",
+   "text": "Runs the syntax rules over a module in parallel and prints findings sorted by file, line and column. Exit 0 with no findings, 1 with findings, 2 when a file cannot be loaded."
+  },
+  {
+   "name": "gvbench probe",
+   "text": "Measures the parts of a typed lint run: package listing, type checking, parsing and in-memory rechecks."
+  },
+  {
+   "name": "gvbench run",
+   "text": "Runs a suite file and reports wall time, CPU time and peak memory per command, with CPU sets, a cgroup memory cap and a timeout per run."
+  },
+  {
+   "name": "Five syntax rules",
+   "text": "doccomment, adrref, clockseam, envroot and layout, ported from go-lint. Each is compared with vlint by a parity test."
+  },
+  {
+   "name": "Four schedules",
+   "text": "pool, batch, shards and perfile. All give identical, sorted output; they differ only in time."
+  }
+ ],
+ "notShipped": "No typed rules, no configuration file, no nolint directives, no cache, no fixer, text output only.",
+ "schedules": {
+  "corpus": "kubernetes, 4 cores",
+  "items": [
+   {
+    "label": "pool",
+    "note": "default, one channel of paths",
+    "lo": 1.12,
+    "ours": true
+   },
+   {
+    "label": "batch per package",
+    "note": "one directory per item",
+    "lo": 1.12
+   },
+   {
+    "label": "static shards",
+    "note": "worker i takes files i mod W",
+    "lo": 1.14,
+    "hi": 1.25
+   },
+   {
+    "label": "goroutine per file",
+    "note": "semaphore of W",
+    "lo": 1.54,
+    "hi": 1.58
+   }
+  ],
+  "speedup": 3.25
+ },
+ "phases": {
+  "corpus": "prometheus",
+  "items": [
+   {
+    "label": "go list, names and imports",
+    "note": "cold build cache",
+    "v": 4.3
+   },
+   {
+    "label": "types for the roots from export data",
+    "note": "warm build cache",
+    "v": 1.4
+   },
+   {
+    "label": "types for the roots from export data",
+    "note": "cold build cache",
+    "v": 130
+   },
+   {
+    "label": "types for all packages from source",
+    "note": "4.6 GB resident",
+    "v": 10.4
+   },
+   {
+    "label": "parse plus one rule",
+    "note": "what gvlint does",
+    "v": 0.12,
+    "ours": true
+   }
+  ]
+ },
+ "recheck": {
+  "corpus": "prometheus",
+  "items": [
+   {
+    "label": "recheck p50",
+    "note": "packages resident in memory",
+    "v": 0.0019,
+    "ours": true
+   },
+   {
+    "label": "recheck p90",
+    "note": "",
+    "v": 0.025,
+    "ours": true
+   },
+   {
+    "label": "recheck max",
+    "note": "",
+    "v": 0.1,
+    "ours": true
+   },
+   {
+    "label": "golangci-lint, warm (default linters)",
+    "note": "one full run, earlier session",
+    "v": 4.9
+   }
+  ]
+ },
+ "landscape": [
+  {
+   "tool": "golangci-lint",
+   "role": "Runner of 112 linters, 68 of which need types. GPL-3.0.",
+   "types": "Mostly",
+   "measured": "2.04 s with a repository config, 15.46 s with default linters, on prometheus."
+  },
+  {
+   "tool": "staticcheck",
+   "role": "Analysis suite with its own checks. MIT.",
+   "types": "Yes",
+   "measured": "1.04 s, 270 findings, on prometheus."
+  },
+  {
+   "tool": "revive",
+   "role": "Rule-based style linter. MIT.",
+   "types": "No",
+   "measured": "3.21 s, 843 findings, on prometheus; stopped by the 6 GB cap on kubernetes."
+  },
+  {
+   "tool": "gocritic",
+   "role": "Many small checks, run here with type information.",
+   "types": "Yes",
+   "measured": "2.41 s, 138 findings, on prometheus; 11.6 s on kubernetes."
+  },
+  {
+   "tool": "nilaway",
+   "role": "Nil-flow analysis across packages.",
+   "types": "Yes",
+   "measured": "Needed 27 GB on prometheus and was stopped at 422 s."
+  },
+  {
+   "tool": "woofmt",
+   "role": "Rust and tree-sitter, syntax only.",
+   "types": "No",
+   "measured": "4.45 s on prometheus, 34x slower than gvlint; 88.6 s on kubernetes, 100x."
+  },
+  {
+   "tool": "Bazel nogo",
+   "role": "Runs Go analyzers as a cacheable build action.",
+   "types": "Yes",
+   "measured": "Not measured."
+  }
+ ],
+ "patterns": [
+  "Public configs of large Go projects set `default: none` and enable an explicit list built around govet, staticcheck and unused.",
+  "Heavy linting runs in CI only. Locally, the fast tier or nothing runs before a commit."
+ ],
+ "tsReference": [
+  {
+   "work": "11 built-in rules, same findings (1,557)",
+   "slow": "ESLint, 15.28 s",
+   "fast": "oxlint, 0.126 s",
+   "x": "121x"
+  },
+  {
+   "work": "26 custom JavaScript rules, same code, same findings (36)",
+   "slow": "ESLint, 14.06 s",
+   "fast": "oxlint jsPlugins, 1.44 s",
+   "x": "9.8x"
+  },
+  {
+   "work": "Type check, same errors",
+   "slow": "TypeScript 6 tsc, 44.17 s",
+   "fast": "TypeScript 7 tsc, 7.17 s",
+   "x": "6.2x"
+  }
+ ],
+ "matrix": {
+  "cols": [
+   "golangci-lint",
+   "vlint",
+   "gvlint today",
+   "gvlint planned"
+  ],
+  "rows": [
+   [
+    "Linters",
+    "112, of which 68 need types",
+    "7 analyzers (v0.3.1)",
+    "5 syntax rules",
+    "Syntax linters ported from golangci, each with a parity test"
+   ],
+   [
+    "Typed analysis",
+    "Yes",
+    "Yes, every package loaded with types",
+    "No",
+    "Typed tier"
+   ],
+   [
+    "Config file",
+    "`.golangci.yml`",
+    "Flags; `vlint golangci` generates and checks the golangci-lint config",
+    "No, flags only",
+    "Config file"
+   ],
+   [
+    "`nolint` directives",
+    "Yes",
+    "Not assessed",
+    "No",
+    "Yes"
+   ],
+   [
+    "`new-from-rev`, only new issues",
+    "Yes",
+    "`vlint changed`",
+    "No",
+    "Not scheduled"
+   ],
+   [
+    "`--fix` and formatters",
+    "Yes, linters that support it, and formatters",
+    "`vlint fix`, `vlint fast -fix`",
+    "No",
+    "Not scheduled"
+   ],
+   [
+    "Output formats",
+    "Text, JSON, checkstyle, JUnit, SARIF and others",
+    "Not assessed",
+    "Text",
+    "SARIF and JSON"
+   ],
+   [
+    "Cache",
+    "Yes, per package",
+    "Go build cache",
+    "No",
+    "Content-hash cache"
+   ],
+   [
+    "Plugins",
+    "Yes",
+    "Not assessed",
+    "No; rules are Go packages in the module",
+    "Not scheduled"
+   ],
+   [
+    "Editor integration",
+    "Through a language server wrapper",
+    "Not assessed",
+    "No",
+    "Daemon for editors"
+   ],
+   [
+    "Baseline file",
+    "No, `new-from-rev` instead",
+    "`-baseline`, `-write`",
+    "No",
+    "Not scheduled"
+   ],
+   [
+    "Memory and timeout limits",
+    "`--timeout`, no memory cap",
+    "None seen",
+    "None in `gvlint`; `gvbench run` caps memory and time per run",
+    "Not scheduled"
+   ]
+  ]
+ },
+ "log": [
+  {
+   "date": "2026-11-21",
+   "title": "First syntax probe",
+   "text": "A probe that walks a module and parses every file with go/parser, with no loading and no rules, to find the floor of a syntax-only run. On prometheus it parses 751 files in 0.114 s with four threads."
+  },
+  {
+   "date": "2026-11-21",
+   "title": "Tree-sitter dropped",
+   "text": "A Rust crate parsed the same files with tree-sitter-go. It measured about 4 to 5 times slower than go/parser and failed on 250 kubernetes files, so the parser stays go/parser. The probe stays as the comparison."
+  },
+  {
+   "date": "2026-11-21",
+   "title": "Goroutine per file dropped",
+   "text": "A goroutine per file behind a semaphore ran 37% slower than a pool of workers on kubernetes (1.54 s against 1.12 s). The pool is the default; the other schedules remain for the probe."
+  },
+  {
+   "date": "2026-11-21",
+   "title": "First doccomment parity run",
+   "text": "The first run on a real module differed from vlint by 46 findings: the walker entered nested modules, which the go tool does not. The walker now stops at a nested go.mod and the counts match on prometheus and cobra."
+  },
+  {
+   "date": "2026-11-21",
+   "title": "Build constraints",
+   "text": "Files are loaded through go/build so a file excluded by a build constraint, a GOOS suffix or a tag is not linted, as go list sees it."
+  },
+  {
+   "date": "2026-11-22",
+   "title": "Four rules ported",
+   "text": "adrref, clockseam, envroot and layout joined doccomment, each with a differential test against vlint on the same module."
+  },
+  {
+   "date": "2026-11-22",
+   "title": "Layout differs from vlint",
+   "text": "The layout rule reports per file where vlint reports per package, so the counts differ. A fix is in progress; until it lands, layout is not claimed as equal work."
+  },
+  {
+   "date": "2026-11-22",
+   "title": "Memory caps and timeouts in the bench runner",
+   "text": "A typed tool used 27 GB on prometheus. gvbench run now caps memory per run with a cgroup and stops a run at a timeout, and the result row says it was killed."
+  }
+ ],
+ "roadmap": [
+  {
+   "title": "Typed tier",
+   "status": "Planned",
+   "text": "Type-check packages without compiling every dependency: types for the roots from export data, or signature-only checking from source. The phases chart shows what this has to beat."
+  },
+  {
+   "title": "Content-hash cache",
+   "status": "Planned",
+   "text": "Key each file's findings by its content and the rule set, so an unchanged file costs a hash."
+  },
+  {
+   "title": "Daemon for editors",
+   "status": "Planned",
+   "text": "Keep packages resident and recheck the edited one. The probe measures p50 1.9 ms and p90 25 ms on prometheus."
+  },
+  {
+   "title": "Config, nolint and SARIF",
+   "status": "Planned",
+   "text": "A configuration file, nolint directives and SARIF output: the parts that decide whether a team can adopt it."
+  },
+  {
+   "title": "Port golangci syntax linters",
+   "status": "Planned",
+   "text": "One at a time, each with a parity test that compares findings with the original on real modules."
+  },
+  {
+   "title": "gvfmt",
+   "status": "Not started",
+   "text": "A formatter in the same kit. No design and no code yet."
+  },
+  {
+   "title": "gvtest",
+   "status": "Research starting, nothing built",
+   "text": "A faster front end for go test. No design and no code yet."
+  }
+ ],
+ "method": {
+  "notes": [
+   "A ratio compares equal work only: the same rule producing the same findings. Rows in other tiers are context, not a speedup.",
+   "Warm is the median of repeated runs after one warm-up, with the tool's cache full. Cold starts from an empty build cache.",
+   "RAM is the resident set of the largest process, not the sum of the tree.",
+   "golangci-lint caps findings per linter by default, so its counts are lower bounds: errcheck reports 760 findings standalone and 50 inside golangci-lint.",
+   "A dash means the value was not measured. Killed rows were stopped at a memory cap or a time limit.",
+   "A desktop session was running during the measurements, and every tool was pinned to four physical cores at nice 19."
+  ]
+ }
+}

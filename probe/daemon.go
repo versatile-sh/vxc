@@ -12,7 +12,7 @@ import (
 
 	"golang.org/x/tools/go/packages"
 
-	"github.com/versatile-sh/go-versatile-lint/port"
+	"github.com/versatile-sh/go-versatile/port"
 )
 
 // Recheck is the latency distribution of re-type-checking one package against dependencies kept in memory.

@@ -1,4 +1,5 @@
-/gvl
+/gvlint
+/gvbench
 /rust/*/target/
 /docs/assets/src/node_modules/
 *.test

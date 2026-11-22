@@ -7,7 +7,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/versatile-sh/go-versatile-lint/source"
+	"github.com/versatile-sh/go-versatile/source"
 )
 
 func tree(t *testing.T, files map[string]string) string {

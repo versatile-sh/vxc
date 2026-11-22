@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/versatile-sh/go-versatile-lint/app"
+	"github.com/versatile-sh/go-versatile/app"
 )
 
 func module(t *testing.T) string {
@@ -30,7 +30,7 @@ func module(t *testing.T) string {
 
 func TestLintPrintsFindingsAndReturnsErrFindings(t *testing.T) {
 	var out, errOut bytes.Buffer
-	err := app.Run([]string{"lint", "-workers", "2", module(t)}, &out, &errOut)
+	err := app.Lint([]string{"-workers", "2", module(t)}, &out, &errOut)
 	if !errors.Is(err, app.ErrFindings) {
 		t.Fatalf("err = %v, want ErrFindings", err)
 	}
@@ -44,17 +44,23 @@ func TestLintPrintsFindingsAndReturnsErrFindings(t *testing.T) {
 
 func TestLintCountPrintsOnlyTheTotals(t *testing.T) {
 	var out, errOut bytes.Buffer
-	_ = app.Run([]string{"lint", "-count", "-schedule", "shards", module(t)}, &out, &errOut)
+	_ = app.Lint([]string{"-count", "-schedule", "shards", module(t)}, &out, &errOut)
 	if out.Len() != 0 || !strings.Contains(errOut.String(), "findings=1") {
 		t.Fatalf("out=%q errOut=%q", out.String(), errOut.String())
 	}
 }
 
 func TestBadInvocationsAreErrors(t *testing.T) {
-	for _, args := range [][]string{nil, {"nope"}, {"lint", "-schedule", "nope"}, {"probe"}, {"probe", "nope"}, {"bench"}} {
-		if err := app.Run(args, &bytes.Buffer{}, &bytes.Buffer{}); err == nil || errors.Is(err, app.ErrFindings) {
-			t.Errorf("Run(%q) = %v, want a usage error", args, err)
+	check := func(err error, args []string) {
+		if err == nil || errors.Is(err, app.ErrFindings) {
+			t.Errorf("%q = %v, want a usage error", args, err)
 		}
+	}
+	for _, args := range [][]string{{"-schedule", "nope"}, {"-nope"}} {
+		check(app.Lint(args, &bytes.Buffer{}, &bytes.Buffer{}), args)
+	}
+	for _, args := range [][]string{nil, {"nope"}, {"probe"}, {"probe", "nope"}, {"run"}} {
+		check(app.Bench(args, &bytes.Buffer{}, &bytes.Buffer{}), args)
 	}
 }
 
@@ -67,7 +73,7 @@ func TestProbesRunOnAModule(t *testing.T) {
 		"parse":     "goparser files=3 excluded=0",
 	} {
 		var out bytes.Buffer
-		if err := app.Run([]string{"probe", probe, dir}, &out, &bytes.Buffer{}); err != nil {
+		if err := app.Bench([]string{"probe", probe, dir}, &out, &bytes.Buffer{}); err != nil {
 			t.Fatalf("probe %s: %v", probe, err)
 		}
 		if !strings.Contains(out.String(), want) {
@@ -78,7 +84,7 @@ func TestProbesRunOnAModule(t *testing.T) {
 
 func TestDaemonProbeFindsTheDiscardedError(t *testing.T) {
 	var out bytes.Buffer
-	if err := app.Run([]string{"probe", "daemon", module(t)}, &out, &bytes.Buffer{}); err != nil {
+	if err := app.Bench([]string{"probe", "daemon", module(t)}, &out, &bytes.Buffer{}); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(out.String(), "unchecked_error_calls=1") {
@@ -99,10 +105,10 @@ func TestBenchMeasuresEveryRunAndKeepsTheLastOutput(t *testing.T) {
 		}
 	}
 	var out, errOut bytes.Buffer
-	if err := app.Run([]string{"bench", "-out", dir, suite}, &out, &errOut); err != nil {
+	if err := app.Bench([]string{"run", "-out", dir, suite}, &out, &errOut); err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Count(out.String(), "\ns\techo\tt\t"); got != 3 {
+	if got := strings.Count(out.String(), "\ns\techo\tt\t\t"); got != 3 {
 		t.Fatalf("%d measured lines, want 3 (one warm-up, two runs):\n%s", got, out.String())
 	}
 	for _, d := range []string{"cache", "abs"} {
@@ -110,11 +116,30 @@ func TestBenchMeasuresEveryRunAndKeepsTheLastOutput(t *testing.T) {
 			t.Fatalf("reset path %s survived", d)
 		}
 	}
-	last, err := os.ReadFile(filepath.Join(dir, "echo.txt"))
+	last, err := os.ReadFile(filepath.Join(dir, "echo-cpus.txt"))
 	if err != nil || string(last) != "hi\n" {
 		t.Fatalf("last output %q, %v", last, err)
 	}
 	if !strings.Contains(errOut.String(), "runs=2") {
 		t.Fatalf("summary %q", errOut.String())
+	}
+}
+
+func TestBenchStopsARunAtTheTimeoutAndMovesOn(t *testing.T) {
+	dir := t.TempDir()
+	suite := filepath.Join(dir, "s.json")
+	body := `{"name":"s","dir":".","runs":3,"timeout_s":1,"cpu_sets":["0","0-1"],"commands":[{"name":"slow","argv":["sleep","5"]}]}`
+	if err := os.WriteFile(suite, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var out, errOut bytes.Buffer
+	if err := app.Bench([]string{"run", suite}, &out, &errOut); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Count(out.String(), "\t-9\n"); got != 2 {
+		t.Fatalf("%d timed-out lines, want one per CPU set:\n%s", got, out.String())
+	}
+	if !strings.Contains(out.String(), "\tslow\t\t0-1\t0\t") {
+		t.Fatalf("missing the 0-1 CPU set row:\n%s", out.String())
 	}
 }

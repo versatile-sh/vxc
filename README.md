@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-hero-dark.svg">
-    <img src="docs/assets/banner-hero-light.svg" alt="go-versatile-lint: a Go linter that answers in milliseconds. Syntax rules per file, typed rules only when a rule needs types." width="100%">
+    <img src="docs/assets/banner-hero-light.svg" alt="go-versatile: a Go linter that answers in milliseconds. Syntax rules per file, typed rules only when a rule needs types." width="100%">
   </picture>
 </p>
 
@@ -17,7 +17,7 @@
   <a href="docs/README.md">Docs</a>
 </p>
 
-go-versatile-lint is a lint engine for Go that runs a syntax rule on each file as soon as it is parsed, with no package loading and no type checking. It is for teams whose linter is slow enough to be skipped before a commit.
+go-versatile is a toolkit for Go, in the spirit of oxc: the repository is the kit and each tool is its own binary. Its first tool, `gvlint`, is a lint engine that runs a syntax rule on each file as soon as it is parsed, with no package loading and no type checking. It is for teams whose linter is slow enough to be skipped before a commit.
 
 <a id="what-it-is"></a>
 
@@ -26,15 +26,15 @@ go-versatile-lint is a lint engine for Go that runs a syntax rule on each file a
   <img src="docs/assets/section-what-it-is-light.svg" alt="What it is" width="100%">
 </picture>
 
-A command, `gvl`, with three jobs:
+Two binaries, `gvlint` for users and `gvbench` for developers of the kit. `gvfmt` and `gvtest` are on the roadmap and not built.
 
 | Command | Does |
 |---|---|
-| `gvl lint` | Runs the syntax rules over a module, in parallel, and prints findings sorted by position |
-| `gvl probe` | Measures the parts of a typed lint run: package listing, type checking, parsing, and in-memory rechecks |
-| `gvl bench` | Runs a benchmark suite file and reports wall time, CPU time and peak memory of every command |
+| `gvlint` | Runs the syntax rules over a module, in parallel, and prints findings sorted by position |
+| `gvbench probe` | Measures the parts of a typed lint run: package listing, type checking, parsing, and in-memory rechecks |
+| `gvbench run` | Runs a benchmark suite file and reports wall time, CPU time and peak memory of every command |
 
-This release ships one rule, `doccomment`: a doc comment of at most two lines on every exported symbol, and no other comment. It reports the same findings as `vlint -doccomment` from [go-lint](https://github.com/versatile-sh/go-lint). It does not replace golangci-lint: typed rules, a fixer and editor integration are not in this release.
+It ships the five syntax rules of [go-lint](https://github.com/versatile-sh/go-lint): `doccomment` (a doc comment of at most two lines on exported symbols, no other comment), `adrref`, `clockseam`, `envroot` and `layout`. Each is checked against `vlint -<rule>` by the parity test. It does not replace golangci-lint: typed rules, a fixer and editor integration are not in this release.
 
 | For | You get | Start with |
 |---|---|---|
@@ -69,13 +69,13 @@ Details: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 The same rule with the same findings, at four cores:
 
-| prometheus, 751 files | gvl | vlint, warm cache | vlint, cold cache |
+| prometheus, 751 files | gvlint | vlint, warm cache | vlint, cold cache |
 |---|---|---|---|
 | Wall time | 0.152 s | 2.33 s | 220 s |
 | Peak memory | 33 MB | 871 MB | 2,989 MB |
 | Findings | 15,381 | 15,381 | 15,381 |
 
-That is 15x faster warm and about 1,450x cold. Method, every table and the caveats: [docs/benchmarks/results.md](docs/benchmarks/results.md).
+That is 15x faster warm and about 1,450x cold. Method, every table and the caveats: [docs/benchmarks/results.md](docs/benchmarks/results.md). Open [docs/benchmarks/index.html](docs/benchmarks/index.html) in a browser for the sortable tables.
 
 <a id="quick-start"></a>
 
@@ -87,9 +87,9 @@ That is 15x faster warm and about 1,450x cold. Method, every table and the cavea
 Requires Go 1.27 or later.
 
 ```sh
-go install github.com/versatile-sh/go-versatile-lint/cmd/gvl@latest
+go install github.com/versatile-sh/go-versatile/cmd/gvlint@latest
 cd your-module
-gvl lint
+gvlint
 ```
 
 On cobra it ends with one line per finding (576 of them) and a summary on standard error:
@@ -109,11 +109,11 @@ The exit status is 0 with no findings, 1 with findings, and 2 when a file cannot
 </picture>
 
 ```sh
-gvl lint -count .                          # totals only
-gvl lint -workers 4 -schedule batch .      # fix the core budget and the schedule
-gvl probe phases .                         # where a typed linter spends its time on this module
-gvl probe daemon -limit 100 .              # recheck latency with packages kept in memory
-gvl bench -out out/ bench/go/suite.json    # a reproducible benchmark run
+gvlint -count .                            # totals only
+gvlint -workers 4 -schedule batch .        # fix the core budget and the schedule
+gvbench probe phases .                     # where a typed linter spends its time on this module
+gvbench probe daemon -limit 100 .          # recheck latency with packages kept in memory
+gvbench run -out out/ bench/go/suite.json  # a reproducible benchmark run
 ```
 
 Write a rule: [docs/rules/authoring.md](docs/rules/authoring.md). Reproduce the numbers: [docs/benchmarks/methodology.md](docs/benchmarks/methodology.md).
@@ -132,7 +132,7 @@ Write a rule: [docs/rules/authoring.md](docs/rules/authoring.md). Reproduce the 
 | `-pattern` | `./...` | Package pattern of the typed probes |
 | `GOOS`, `GOARCH`, `GOFLAGS=-tags=...` | the host | The build constraints `lint` honours, read by `go/build` |
 
-A suite file for `gvl bench` names a directory, an environment, a CPU list, a niceness, the warm-up and run counts, and the commands; `${VAR}` is expanded from the environment. Examples: `bench/go/suite.json`, `bench/typescript/suite.json`.
+A suite file for `gvbench run` names a directory, an environment, a CPU list, a niceness, the warm-up and run counts, and the commands; `${VAR}` is expanded from the environment. Examples: `bench/go/suite.json`, `bench/typescript/suite.json`.
 
 <a id="development-and-tests"></a>
 
@@ -145,7 +145,7 @@ A suite file for `gvl bench` names a directory, an environment, a CPU list, a ni
 mise install && lefthook install
 mise run check                                   # lint, race tests, fuzz, Rust probe, README lint, Semgrep
 go test -race ./...                              # the tests alone
-GVL_PARITY_DIR=/path/to/module mise run parity   # same findings as vlint on a real module
+GV_PARITY_DIR=/path/to/module mise run parity   # same findings as vlint on a real module
 ```
 
 The tests cover the rule with want-annotated fixtures and a fuzz target, the walker and build constraints, identical output across every schedule and worker count under the race detector, the measurement runner, and the command line. Requirements and code rules: [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -157,7 +157,7 @@ The tests cover the rule with want-annotated fixtures and a fuzz target, the wal
   <img src="docs/assets/section-security-light.svg" alt="Security" width="100%">
 </picture>
 
-`gvl lint` only reads files. `gvl bench` runs the commands of the suite you give it: treat a suite file like a script. To report a vulnerability, see [SECURITY.md](SECURITY.md).
+`gvlint` only reads files. `gvbench run` runs the commands of the suite you give it: treat a suite file like a script. To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 <a id="contributing"></a>
 

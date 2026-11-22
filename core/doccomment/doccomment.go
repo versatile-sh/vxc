@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/versatile-sh/go-versatile-lint/port"
+	"github.com/versatile-sh/go-versatile/port"
 )
 
 // Name is the rule name used in findings and in rule selection.

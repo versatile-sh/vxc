@@ -1,7 +1,22 @@
-go-versatile-lint
+go-versatile
 Copyright (c) 2026 Versatile (versatile.sh). MIT License, see LICENSE.
 
 core/doccomment/doccomment.go and the fixtures under core/doccomment/testdata/ are adapted from the doccomment
 analyzer of go-lint (https://github.com/versatile-sh/go-lint, v0.3.1, commit a4a87c7), MIT License,
 Copyright (c) 2026 Versatile (versatile.sh). The rule body is unchanged; the analysis.Pass driver was replaced by a
 per-file syntax rule interface.
+
+core/clockseam/clockseam.go and the fixtures under core/clockseam/testdata/ are adapted from the clockseam
+analyzer of go-lint (https://github.com/versatile-sh/go-lint, v0.3.1, commit a4a87c7), MIT License,
+Copyright (c) 2026 Versatile (versatile.sh). The rule logic is unchanged; the analysis.Pass driver was replaced by a
+per-file syntax rule interface and the time import is resolved by name instead of by type information.
+
+core/layout/layout.go, core/internal/module/module.go and the fixtures under core/layout/testdata/ are adapted from
+the layout analyzer and the module helper of go-lint (https://github.com/versatile-sh/go-lint, v0.3.1, commit a4a87c7),
+MIT License, Copyright (c) 2026 Versatile (versatile.sh). The rule logic is unchanged; the analysis.Pass driver was
+replaced by a per-file syntax rule interface and the module is taken from the engine instead of go.mod.
+
+core/adrref/adrref.go, core/envroot/envroot.go and the fixtures under their testdata/ directories are adapted from the
+adrref and envroot analyzers of go-lint (https://github.com/versatile-sh/go-lint, v0.3.1, commit a4a87c7), MIT License,
+Copyright (c) 2026 Versatile (versatile.sh). The analysis.Pass drivers were replaced by per-file syntax rule
+interfaces; envroot matches the os import by name instead of by type information.

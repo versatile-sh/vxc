@@ -11,6 +11,7 @@ type Finding struct {
 	Pos     token.Position
 	Rule    string
 	Message string
+	Package string
 }
 
 // File is one parsed source file handed to a syntax rule, with the facts a rule cannot derive from the tree alone.
@@ -19,6 +20,7 @@ type File struct {
 	Test    bool
 	Path    string
 	PkgPath string
+	Module  string
 }
 
 // Report records one finding at a position of the file being checked.
@@ -28,4 +30,11 @@ type Report func(pos token.Pos, format string, args ...any)
 type SyntaxRule interface {
 	Name() string
 	Check(f File, report Report)
+}
+
+// PackageRule is a SyntaxRule with findings that belong to the whole package. CheckPackage runs on every file, and the
+// engine keeps each distinct finding once per directory and package name, on the lexically smallest file path, a non-test file first.
+type PackageRule interface {
+	SyntaxRule
+	CheckPackage(f File, report Report)
 }

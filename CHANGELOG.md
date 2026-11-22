@@ -4,6 +4,17 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Changed
+
+- The repository is go-versatile, the linter binary is gvlint, and the benchmark and probe tool is gvbench. The module path is `github.com/versatile-sh/go-versatile`.
+
+### Added
+
+- Four rules ported from go-lint v0.3.1 as per-file syntax rules: `adrref` (design-record references in comments and strings; the `.proto` scan is not ported), `clockseam` (wall-clock reads outside the composition root), `envroot` (environment reads outside the composition root), `layout` (folder names and the direction of imports between layers).
+- Rules receive the file path, the package import path and the module path read from `go.mod`.
+- `gvbench run` sweeps CPU sets (`cpu_sets`), caps memory per run with a cgroup (`memory_max`) and stops a run at `timeout_s`; the output gains a `cpus` column.
+- The `parity` test compares every rule with `vlint -<rule>`.
+
 ## [0.1.0] - 2026-11-21
 
 ### Added
@@ -15,5 +26,5 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - The tree-sitter-go parse probe in Rust.
 - Tests: want-annotated golden fixtures, walker and build-constraint cases, schedule determinism under `-race`, a fuzz target, the measurement runner, and a differential test against `vlint` behind the `parity` tag.
 
-[Unreleased]: https://github.com/versatile-sh/go-versatile-lint/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/versatile-sh/go-versatile-lint/releases/tag/v0.1.0
+[Unreleased]: https://github.com/versatile-sh/go-versatile/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/versatile-sh/go-versatile/releases/tag/v0.1.0

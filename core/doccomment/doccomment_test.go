@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/versatile-sh/go-versatile-lint/core/doccomment"
-	"github.com/versatile-sh/go-versatile-lint/port"
+	"github.com/versatile-sh/go-versatile/core/doccomment"
+	"github.com/versatile-sh/go-versatile/port"
 )
 
 var wantPattern = regexp.MustCompile("`([^`]*)`")

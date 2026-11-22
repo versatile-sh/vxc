@@ -13,7 +13,7 @@ Every number in [results.md](results.md) comes from the procedure below. A numbe
 
 ## What is measured
 
-`gvl bench` runs each command of a suite file through `measure.Run`, which reads the kernel's accounting of the child at `wait4`:
+`gvbench run` runs each command of a suite file through `measure.Run`, which reads the kernel's accounting of the child at `wait4`:
 
 | Column | Source | Caveat |
 |---|---|---|
@@ -25,20 +25,21 @@ Every number in [results.md](results.md) comes from the procedure below. A numbe
 ## Reproduce
 
 ```sh
-go build -o gvl ./cmd/gvl
+go build -o gvlint ./cmd/gvlint
+go build -o gvbench ./cmd/gvbench
 (cd rust/treesitter-probe && cargo build --release)
 
-export GO_CORPUS=/path/to/prometheus GVL=$PWD/gvl GVL_GOCACHE=$(mktemp -d) GVL_BENCH=$PWD/bench
-export GVL_TREESITTER=$PWD/rust/treesitter-probe/target/release/treesitter-probe
-mkdir -p out && ./gvl bench -out out bench/go/suite.json > go.tsv
+export GO_CORPUS=/path/to/prometheus GVLINT=$PWD/gvlint GVBENCH=$PWD/gvbench GV_GOCACHE=$(mktemp -d) GV_BENCH=$PWD/bench
+export GV_TREESITTER=$PWD/rust/treesitter-probe/target/release/treesitter-probe
+mkdir -p out && ./gvbench run -out out bench/go/suite.json > go.tsv
 ```
 
-For the TypeScript suite, install the pinned tools of `bench/typescript/package.json` in their own directory (`TS_TOOLS`), copy `bench/typescript/eslint.parity.mjs` and `oxlint.parity.json` into the application (`TS_APP`), and run `./gvl bench bench/typescript/suite.json`.
+For the TypeScript suite, install the pinned tools of `bench/typescript/package.json` in their own directory (`TS_TOOLS`), copy `bench/typescript/eslint.parity.mjs` and `oxlint.parity.json` into the application (`TS_APP`), and run `./gvbench run bench/typescript/suite.json`.
 
 Parity on a Go module:
 
 ```sh
-GVL_PARITY_DIR=/path/to/module mise run parity
+GV_PARITY_DIR=/path/to/module mise run parity
 ```
 
 The test fails, never skips, when the directory is missing or `vlint` reports nothing.

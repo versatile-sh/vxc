@@ -6,7 +6,7 @@ Measured on 2026-11-21 on an 8-core AMD Ryzen 7 5700X with 46 GB of memory, Linu
 
 Rule `doccomment`, corpora at pinned commits, `vlint` v0.3.1 (go-lint a4a87c7), golangci-lint 2.15.0, Go 1.27.3. Both tools report the same findings, checked by the `parity` test on each corpus.
 
-| Corpus | Findings (both) | gvl | vlint, warm build cache | vlint, empty build cache | Speedup warm | Speedup cold |
+| Corpus | Findings (both) | gvlint | vlint, warm build cache | vlint, empty build cache | Speedup warm | Speedup cold |
 |---|---|---|---|---|---|---|
 | prometheus 06170caae, 751 files | 15,381 | 0.152 s (0.134), 0.44 s CPU, 33 MB | 2.33 s (2.20), 6.6 s CPU, 871 MB | 219.7 s, 807 s CPU, 2,989 MB | 15x | about 1,450x |
 | cobra adbc881, 36 files | 576 | 0.010 s (0.009), 10 MB | 0.168 s (0.158), 43 MB | 7.24 s, 264 MB | 17x | about 720x |
@@ -15,7 +15,7 @@ Rule `doccomment`, corpora at pinned commits, `vlint` v0.3.1 (go-lint a4a87c7), 
 
 The parser alone, walking the same files with four threads:
 
-| Corpus | `gvl probe parse` (go/parser) | tree-sitter-go 0.25 (`rust/treesitter-probe`) | |
+| Corpus | `gvbench probe parse` (gvlint · parse only, floor) | tree-sitter-go 0.25 (`rust/treesitter-probe`) | |
 |---|---|---|---|
 | prometheus | 0.114 s, 27 MB | 0.464 s, 66 MB | go/parser 4.1x faster |
 | cobra | 0.009 s | 0.025 s | go/parser 2.8x faster |

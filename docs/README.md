@@ -1,9 +1,11 @@
-The documents of go-versatile-lint:
+The documents of go-versatile:
 
 | Document | Read it to |
 |---|---|
 | [ARCHITECTURE.md](../ARCHITECTURE.md) | Understand the tiers, the engine, the schedules, the probes and the code layout |
 | [benchmarks/methodology.md](benchmarks/methodology.md) | Reproduce a number, or measure a change the accepted way |
 | [benchmarks/results.md](benchmarks/results.md) | See every measured result with its corpus, versions and caveats |
+| [benchmarks/index.html](benchmarks/index.html) | Sort and filter every result in a browser, with the chart and the parity table |
+| [benchmarks/README.md](benchmarks/README.md) | Rebuild the report page and extend its data |
 | [rules/authoring.md](rules/authoring.md) | Write and test a rule |
 | [CONTRIBUTING.md](../CONTRIBUTING.md) | Set up the toolchain and pass the check |

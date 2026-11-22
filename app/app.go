@@ -1,4 +1,4 @@
-// Package app wires the command line to the engine, the probes and the benchmark runner.
+// Package app wires the gvlint and gvbench command lines to the engine, the probes and the benchmark runner.
 package app
 
 import (
@@ -8,35 +8,18 @@ import (
 	"io"
 	"runtime"
 
-	"github.com/versatile-sh/go-versatile-lint/core/doccomment"
-	"github.com/versatile-sh/go-versatile-lint/port"
-	"github.com/versatile-sh/go-versatile-lint/service"
-	"github.com/versatile-sh/go-versatile-lint/source"
+	"github.com/versatile-sh/go-versatile/core/adrref"
+	"github.com/versatile-sh/go-versatile/core/clockseam"
+	"github.com/versatile-sh/go-versatile/core/doccomment"
+	"github.com/versatile-sh/go-versatile/core/envroot"
+	"github.com/versatile-sh/go-versatile/core/layout"
+	"github.com/versatile-sh/go-versatile/port"
+	"github.com/versatile-sh/go-versatile/service"
+	"github.com/versatile-sh/go-versatile/source"
 )
 
 // ErrFindings is returned when a lint run reports at least one finding, so main exits with status 1.
 var ErrFindings = errors.New("findings reported")
-
-const usage = `usage:
-  gvl lint [-workers n] [-schedule pool|batch|shards|perfile] [-count] [dir]
-  gvl probe phases|schedules|parse|daemon [-pattern ./...] [-limit n] [dir]
-  gvl bench [-out dir] suite.json`
-
-// Run executes one gvl command; out receives results, errOut receives diagnostics.
-func Run(args []string, out, errOut io.Writer) error {
-	if len(args) == 0 {
-		return errors.New(usage)
-	}
-	switch args[0] {
-	case "lint":
-		return lint(args[1:], out, errOut)
-	case "probe":
-		return probeCmd(args[1:], out)
-	case "bench":
-		return bench(args[1:], out, errOut)
-	}
-	return fmt.Errorf("unknown command %q\n%s", args[0], usage)
-}
 
 var schedules = map[string]service.Schedule{
 	"pool":    service.Pool,
@@ -45,12 +28,14 @@ var schedules = map[string]service.Schedule{
 	"perfile": service.GoroutinePerFile,
 }
 
-func rules() []port.SyntaxRule {
-	return []port.SyntaxRule{doccomment.Rule{}}
+// Rules returns every syntax rule gvlint runs, in a fixed order.
+func Rules() []port.SyntaxRule {
+	return []port.SyntaxRule{doccomment.Rule{}, adrref.Rule{}, clockseam.Rule{}, envroot.Rule{}, layout.Rule{}}
 }
 
-func lint(args []string, out, errOut io.Writer) error {
-	fs := flag.NewFlagSet("lint", flag.ContinueOnError)
+// Lint runs gvlint with the given arguments; out receives findings, errOut receives diagnostics.
+func Lint(args []string, out, errOut io.Writer) error {
+	fs := flag.NewFlagSet("gvlint", flag.ContinueOnError)
 	fs.SetOutput(errOut)
 	workers := fs.Int("workers", runtime.GOMAXPROCS(0), "parallel workers")
 	schedule := fs.String("schedule", "pool", "pool, batch, shards or perfile")
@@ -71,7 +56,7 @@ func lint(args []string, out, errOut io.Writer) error {
 	if err != nil {
 		return err
 	}
-	res := service.Lint(files, service.Options{Rules: rules(), Load: source.Load, Workers: *workers, Schedule: sched, Module: service.Module{Root: root, Path: mod}})
+	res := service.Lint(files, service.Options{Rules: Rules(), Load: source.Load, Workers: *workers, Schedule: sched, Module: service.Module{Root: root, Path: mod}})
 	for _, e := range res.Errors {
 		fmt.Fprintln(errOut, e)
 	}

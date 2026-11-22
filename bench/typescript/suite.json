@@ -10,7 +10,7 @@
     {"name": "eslint-project", "tier": "project", "argv": ["node", "node_modules/eslint/bin/eslint.js", "src", "--max-warnings=0"]},
     {"name": "eslint-project-concurrency4", "tier": "project", "argv": ["node", "node_modules/eslint/bin/eslint.js", "src", "--max-warnings=0", "--concurrency=4"]},
     {"name": "eslint-project-cache", "tier": "project", "reset": [".eslintcache"], "argv": ["node", "node_modules/eslint/bin/eslint.js", "src", "--max-warnings=0", "--cache"]},
-    {"name": "eslint-equal-rules", "tier": "equal", "argv": ["node", "node_modules/eslint/bin/eslint.js", "--no-config-lookup", "--suppressions-location", "${GVL_BENCH}/typescript/no-suppressions.json", "-c", "eslint.parity.mjs", "src"]},
+    {"name": "eslint-equal-rules", "tier": "equal", "argv": ["node", "node_modules/eslint/bin/eslint.js", "--no-config-lookup", "--suppressions-location", "${GV_BENCH}/typescript/no-suppressions.json", "-c", "eslint.parity.mjs", "src"]},
     {"name": "oxlint-equal-rules", "tier": "equal", "argv": ["${TS_TOOLS}/node_modules/.bin/oxlint", "-c", "oxlint.parity.json", "--threads", "4", "src"]},
     {"name": "oxlint-default", "tier": "out-of-box", "argv": ["${TS_TOOLS}/node_modules/.bin/oxlint", "--threads", "4", "src"]},
     {"name": "oxlint-type-aware", "tier": "out-of-box", "argv": ["${TS_TOOLS}/node_modules/.bin/oxlint", "--threads", "4", "--type-aware", "src"]},

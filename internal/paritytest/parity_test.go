@@ -12,22 +12,28 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/versatile-sh/go-versatile-lint/core/doccomment"
-	"github.com/versatile-sh/go-versatile-lint/port"
-	"github.com/versatile-sh/go-versatile-lint/service"
-	"github.com/versatile-sh/go-versatile-lint/source"
+	"github.com/versatile-sh/go-versatile/app"
+	"github.com/versatile-sh/go-versatile/port"
+	"github.com/versatile-sh/go-versatile/service"
+	"github.com/versatile-sh/go-versatile/source"
 )
 
-func TestDoccommentMatchesVlint(t *testing.T) {
-	dir := os.Getenv("GVL_PARITY_DIR")
+func TestSyntaxRulesMatchVlint(t *testing.T) {
+	for _, r := range app.Rules() {
+		t.Run(r.Name(), func(t *testing.T) { parity(t, r) })
+	}
+}
+
+func parity(t *testing.T, rule port.SyntaxRule) {
+	dir := os.Getenv("GV_PARITY_DIR")
 	if dir == "" {
-		t.Fatal("set GVL_PARITY_DIR to a Go module checkout; the parity tag runs only against a real corpus")
+		t.Fatal("set GV_PARITY_DIR to a Go module checkout; the parity tag runs only against a real corpus")
 	}
 	dir, err := filepath.Abs(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.Command("vlint", "-doccomment", "./...")
+	cmd := exec.CommandContext(t.Context(), "vlint", "-"+rule.Name(), "./...")
 	cmd.Dir = dir
 	raw, err := cmd.CombinedOutput()
 	if _, ok := err.(*exec.ExitError); err != nil && !ok {
@@ -38,19 +44,24 @@ func TestDoccommentMatchesVlint(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	res := service.Lint(files, service.Options{Rules: []port.SyntaxRule{doccomment.Rule{}}, Load: source.Load})
+	mod, err := source.ModulePath(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res := service.Lint(files, service.Options{Rules: []port.SyntaxRule{rule}, Load: source.Load, Module: service.Module{Root: dir, Path: mod}})
 	var ours []string
 	for _, f := range res.Findings {
 		ours = append(ours, relLine(t, dir, f.String()))
 	}
 	slices.Sort(ours)
-	if len(theirs) == 0 {
-		t.Fatalf("vlint reported nothing; output:\n%s", raw)
+	if len(theirs) == 0 && len(ours) == 0 {
+		t.Logf("%s: no findings in either tool on this corpus", rule.Name())
+		return
 	}
 	if !slices.Equal(ours, theirs) {
 		t.Fatalf("parity broken: ours=%d vlint=%d\nonly ours: %v\nonly vlint: %v", len(ours), len(theirs), minus(ours, theirs), minus(theirs, ours))
 	}
-	t.Logf("parity: %d findings, identical", len(ours))
+	t.Logf("%s parity: %d findings, identical", rule.Name(), len(ours))
 }
 
 func normalize(t *testing.T, dir string, raw []byte) []string {

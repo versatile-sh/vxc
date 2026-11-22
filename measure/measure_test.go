@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/versatile-sh/go-versatile-lint/measure"
+	"github.com/versatile-sh/go-versatile/measure"
 )
 
-const childEnv = "GVL_MEASURE_CHILD"
+const childEnv = "GV_MEASURE_CHILD"
 
 func TestMain(m *testing.M) {
 	if mode := os.Getenv(childEnv); mode != "" {
@@ -90,9 +90,9 @@ func TestSummarizeTakesMediansAndTheMinimum(t *testing.T) {
 
 func TestLoadSuiteExpandsTheEnvironmentAndResolvesDir(t *testing.T) {
 	dir := t.TempDir()
-	t.Setenv("GVL_TEST_TOOL", "/opt/tool")
+	t.Setenv("GV_TEST_TOOL", "/opt/tool")
 	path := filepath.Join(dir, "s.json")
-	body := `{"name":"s","dir":"corpus","cpus":"0-3","nice":19,"warmup":1,"runs":5,"commands":[{"name":"a","argv":["${GVL_TEST_TOOL}","x"]}]}`
+	body := `{"name":"s","dir":"corpus","cpus":"0-3","nice":19,"warmup":1,"runs":5,"commands":[{"name":"a","argv":["${GV_TEST_TOOL}","x"]}]}`
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -103,8 +103,15 @@ func TestLoadSuiteExpandsTheEnvironmentAndResolvesDir(t *testing.T) {
 	if s.Dir != filepath.Join(dir, "corpus") || s.Commands[0].Argv[0] != "/opt/tool" {
 		t.Fatalf("dir=%s argv=%v", s.Dir, s.Commands[0].Argv)
 	}
-	if got, want := s.Wrap([]string{"tool"}), []string{"taskset", "-c", "0-3", "nice", "-n", "19", "tool"}; !slices.Equal(got, want) {
+	if got, want := s.Wrap("0-3", []string{"tool"}), []string{"taskset", "-c", "0-3", "nice", "-n", "19", "tool"}; !slices.Equal(got, want) {
 		t.Fatalf("Wrap = %v, want %v", got, want)
+	}
+	s.Memory = "8G"
+	if got := s.Wrap("0", []string{"tool"}); got[0] != "systemd-run" || !slices.Contains(got, "MemoryMax=8G") || got[len(got)-1] != "tool" {
+		t.Fatalf("Wrap with memory = %v", got)
+	}
+	if got := s.Sets(); !slices.Equal(got, []string{"0-3"}) {
+		t.Fatalf("Sets = %v", got)
 	}
 }
 
@@ -115,5 +122,13 @@ func TestLoadSuiteRejectsAnEmptySuite(t *testing.T) {
 	}
 	if _, err := measure.LoadSuite(path); err == nil {
 		t.Fatal("no error for a suite without commands")
+	}
+}
+
+func TestThreadsCountsATasksetList(t *testing.T) {
+	for in, want := range map[string]int{"0": 1, "0-1": 2, "0-3": 4, "0,2,4-5": 4, "": 0, "x": 0} {
+		if got := measure.Threads(in); got != want {
+			t.Errorf("Threads(%q) = %d, want %d", in, got, want)
+		}
 	}
 }

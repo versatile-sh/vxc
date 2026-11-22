@@ -1,6 +1,6 @@
 # Architecture
 
-go-versatile-lint runs each rule with only the information that rule needs. A rule that reads syntax runs on one parsed file at a time and never waits for package loading or type checking. Measured effect: [docs/benchmarks/results.md](docs/benchmarks/results.md).
+go-versatile runs each rule with only the information that rule needs. A rule that reads syntax runs on one parsed file at a time and never waits for package loading or type checking. Measured effect: [docs/benchmarks/results.md](docs/benchmarks/results.md).
 
 ## Tiers
 
@@ -9,7 +9,7 @@ Every rule belongs to one tier. The engine runs a tier only when an enabled rule
 | Tier | Input | Parallel unit | In this release |
 |---|---|---|---|
 | **S** (syntax) | One parsed file, no types | File | Yes: `port.SyntaxRule`, `service.Lint` |
-| **T** (typed) | Packages type-checked against dependencies held in memory | Package | Measured by `gvl probe daemon`; no typed rule ships yet |
+| **T** (typed) | Packages type-checked against dependencies held in memory | Package | Measured by `gvbench probe daemon`; no typed rule ships yet |
 
 ## A Tier S run
 
@@ -24,7 +24,7 @@ service.Lint              W workers, each with its own token.FileSet
 port.SortFindings         file, line, column, rule, message
 ```
 
-- **One parse per file**, shared by every rule. A rule gets `port.File` (the tree, and whether it is a test file) and a `port.Report` callback.
+- **One parse per file**, shared by every rule. A rule gets `port.File` (the tree, whether it is a test file, its path, its package import path and the module path) and a `port.Report` callback.
 - **Findings carry resolved `token.Position` values**, so they outlive the worker's file set. Each file's findings are appended under one lock, once.
 - **Build constraints** go through `go/build.MatchFile`: a `//go:build windows` file is not linted on Linux, as `go list` sees it.
 - **Errors are data.** A file that fails to load or parse is listed in `Result.Errors`, printed, and makes the command exit 2.
@@ -32,7 +32,7 @@ port.SortFindings         file, line, column, rule, message
 
 ## Schedules
 
-`service.Schedule` selects how files reach the workers. All four return identical findings (`TestEveryScheduleAndWorkerCountGivesTheSameFindings`); they differ only in time, measured by `gvl probe schedules`.
+`service.Schedule` selects how files reach the workers. All four return identical findings (`TestEveryScheduleAndWorkerCountGivesTheSameFindings`); they differ only in time, measured by `gvbench probe schedules`.
 
 | Schedule | How |
 |---|---|
@@ -43,7 +43,7 @@ port.SortFindings         file, line, column, rule, message
 
 ## Probes
 
-`gvl probe` measures the parts of a lint run that the engine does not own:
+`gvbench probe` measures the parts of a lint run that the engine does not own:
 
 | Probe | Measures |
 |---|---|
@@ -52,7 +52,7 @@ port.SortFindings         file, line, column, rule, message
 | `parse` | Walk, load and parse with no rule, the parser's own cost |
 | `daemon` | One full load, then re-parse and re-type-check of single packages against the resident dependencies, with one typed rule; latency p50, p90 and max |
 
-`rust/treesitter-probe` is a separate Cargo crate that walks the same file set and parses it with tree-sitter-go, for a parser comparison against `gvl probe parse`.
+`rust/treesitter-probe` is a separate Cargo crate that walks the same file set and parses it with tree-sitter-go, for a parser comparison against `gvbench probe parse`.
 
 ## Code layout
 
@@ -61,13 +61,14 @@ Dependencies point inward.
 | Folder | Role | Imports |
 |---|---|---|
 | `port/` | Contract: `Finding`, `File`, `Report`, `SyntaxRule`, `Clock` | standard library only |
-| `core/doccomment/` | The doccomment rule: pure, no I/O | `port` |
+| `core/doccomment/`, `core/adrref/`, `core/clockseam/`, `core/envroot/`, `core/layout/` | The rules: pure, no I/O | `port`, `core/internal/module` |
+| `core/internal/module/` | Where a package sits in its module: composition root, test kit, top folder | standard library |
 | `service/` | The engine: schedules, parse, rule dispatch, sorting | `port` |
 | `source/` | Adapter: file walk and build-constraint load | standard library |
 | `probe/` | Adapter: `packages.Load` phases and the daemon recheck | `port`, `golang.org/x/tools/go/packages` |
 | `measure/` | Adapter: child wall, CPU and peak RSS from `wait4`; suite files | `port` |
 | `app/` | Composition root: flags, wiring, the real clock | everything |
-| `cmd/gvl/` | Thin main | `app` |
+| `cmd/gvlint/`, `cmd/gvbench/` | Thin mains, one per binary | `app` |
 | `internal/paritytest/` | Differential test against `vlint`, behind the `parity` build tag | everything |
 | `rust/treesitter-probe/` | Cargo crate for the parser comparison | tree-sitter, rayon |
 

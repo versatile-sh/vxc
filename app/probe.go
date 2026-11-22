@@ -8,16 +8,16 @@ import (
 	"runtime"
 	"time"
 
-	"github.com/versatile-sh/go-versatile-lint/probe"
-	"github.com/versatile-sh/go-versatile-lint/service"
-	"github.com/versatile-sh/go-versatile-lint/source"
+	"github.com/versatile-sh/go-versatile/probe"
+	"github.com/versatile-sh/go-versatile/service"
+	"github.com/versatile-sh/go-versatile/source"
 )
 
 func probeCmd(args []string, out io.Writer) error {
 	if len(args) == 0 {
-		return errors.New(usage)
+		return errors.New(benchUsage)
 	}
-	fs := flag.NewFlagSet("probe", flag.ContinueOnError)
+	fs := flag.NewFlagSet("gvbench probe", flag.ContinueOnError)
 	pattern := fs.String("pattern", "./...", "package pattern for the typed probes")
 	limit := fs.Int("limit", 200, "packages rechecked by the daemon probe")
 	workers := fs.Int("workers", runtime.GOMAXPROCS(0), "workers for the schedule probe")
@@ -41,7 +41,7 @@ func probeCmd(args []string, out io.Writer) error {
 		}
 		for _, name := range []string{"pool", "batch", "shards", "perfile"} {
 			start := time.Now()
-			res := service.Lint(files, service.Options{Rules: rules(), Load: source.Load, Workers: *workers, Schedule: schedules[name]})
+			res := service.Lint(files, service.Options{Rules: Rules(), Load: source.Load, Workers: *workers, Schedule: schedules[name]})
 			fmt.Fprintf(out, "%s files=%d findings=%d elapsed=%v\n", name, res.Files, len(res.Findings), time.Since(start))
 		}
 	case "parse":

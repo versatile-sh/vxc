@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 )
 
 // Suite is a benchmark file: commands run one after another in one directory, each warmed up then measured.
@@ -14,6 +16,9 @@ type Suite struct {
 	Dir      string    `json:"dir"`
 	Env      []string  `json:"env"`
 	CPUs     string    `json:"cpus"`
+	CPUSets  []string  `json:"cpu_sets"`
+	Memory   string    `json:"memory_max"`
+	Timeout  int       `json:"timeout_s"`
 	Nice     int       `json:"nice"`
 	Warmup   int       `json:"warmup"`
 	Runs     int       `json:"runs"`
@@ -47,11 +52,44 @@ func LoadSuite(path string) (Suite, error) {
 	return s, nil
 }
 
-// Wrap prefixes argv with the CPU pinning and niceness of the suite, so every child inherits the same budget.
-func (s Suite) Wrap(argv []string) []string {
+// Sets returns the CPU lists every command runs on: cpu_sets when given, else the single cpus value.
+func (s Suite) Sets() []string {
+	if len(s.CPUSets) > 0 {
+		return s.CPUSets
+	}
+	return []string{s.CPUs}
+}
+
+// Threads counts the CPUs of a taskset list such as "0-3" or "0,2", so runtimes can be told how many to use.
+func Threads(cpus string) int {
+	n := 0
+	for _, part := range strings.Split(cpus, ",") {
+		lo, hi, isRange := strings.Cut(part, "-")
+		a, errA := strconv.Atoi(strings.TrimSpace(lo))
+		if errA != nil {
+			continue
+		}
+		b := a
+		if isRange {
+			if v, err := strconv.Atoi(strings.TrimSpace(hi)); err == nil {
+				b = v
+			}
+		}
+		if b >= a {
+			n += b - a + 1
+		}
+	}
+	return n
+}
+
+// Wrap prefixes argv with the memory ceiling, the CPU pinning and the niceness, so every child inherits the same budget.
+func (s Suite) Wrap(cpus string, argv []string) []string {
 	var out []string
-	if s.CPUs != "" {
-		out = append(out, "taskset", "-c", s.CPUs)
+	if s.Memory != "" {
+		out = append(out, "systemd-run", "--user", "--scope", "-q", "-p", "MemoryMax="+s.Memory, "-p", "MemorySwapMax=0", "--")
+	}
+	if cpus != "" {
+		out = append(out, "taskset", "-c", cpus)
 	}
 	if s.Nice != 0 {
 		out = append(out, "nice", "-n", fmt.Sprint(s.Nice))

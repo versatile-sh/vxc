@@ -1,4 +1,4 @@
-module github.com/versatile-sh/go-versatile-lint
+module github.com/versatile-sh/go-versatile
 
 go 1.27.3
 
