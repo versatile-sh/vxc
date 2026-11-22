@@ -564,6 +564,21 @@ The comparison is the full suite against the affected subset with a proven-equal
 
 Every test vxtest ran had the full run's result, and every skipped package had the same results before and after the change, so nothing skipped could have changed. The exit codes differ on the small and medium commits for one reason: `server/v3/embed` fails on this machine at the parent and at the commit (a baseline failure of the environment, not of the change); vxtest skips it there and exits 0, and runs it on the large commit, where it fails in both. Not yet measured: prometheus, the no-change rerun with the result cache, a fresh CI runner, `--vet off`.
 
+### Where the CPU goes (etcd, preliminary)
+
+The same three commits traced with `--trace` (one run each, cores 12-15 outside the lock, a warm build cache primed by `go test -run ^$`, `-short -count=1`). go test is `vxtest --all --no-cache`, which runs `go test` with `-debug-actiongraph`; for it, test execution and the go command's own work are one number. CPU seconds:
+
+| Commit | Tool | Total | Link (binaries) | Compile | Vet | Test execution (+ go) | Selection |
+|---|---|---|---|---|---|---|---|
+| test-only change | go test | 75.1 | 59.9 (99) | 0.0 | 0.0 | 14.7 | 0.5 |
+| | vxtest | 3.7 | 1.9 (2) | 0.0 | 0.0 | 1.0 | 0.8 |
+| leaf CLI change | go test | 73.3 | 57.9 (100) | 0.0 | 0.0 | 14.9 | 0.5 |
+| | vxtest | 28.7 | 25.4 (25) | 0.0 | 0.0 | 2.5 | 0.8 |
+| server storage change | go test | 87.2 | 62.5 (100) | 0.0 | 0.0 | 24.0 | 0.7 |
+| | vxtest | 40.6 | 33.1 (33) | 0.0 | 1.1 | 5.4 | 0.9 |
+
+With a warm build cache, linking test binaries is 70 to 80% of the CPU of both tools: go never caches a linked test binary, and `-count=1` relinks every one. vxtest's gain is fewer links, one per selected package with tests; on the leaf CLI change the 25 binaries it links run mostly skipped tests under `-short`, so link time dominates the selection too. The result cache removes the link on a hit (source keys, no build).
+
 ## TypeScript linters, for reference
 
 The same procedure applied to the TypeScript tools, on a private React application of 2,562 files and 240,137 lines. A ratio is given only where both tools reported the same findings.
