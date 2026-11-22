@@ -17,6 +17,11 @@ export function loader({ params }: Route.LoaderArgs) {
   return { lang: langOf(params.lang) };
 }
 
+export function clientLoader({ params }: Route.ClientLoaderArgs) {
+  if (params.lang && params.lang !== 'pt-br') throw new Response('Not found', { status: 404 });
+  return { lang: langOf(params.lang) };
+}
+
 export function meta({ loaderData: data }: Route.MetaArgs) {
   const lang: Lang = data?.lang ?? 'en';
   const t = ui[lang];

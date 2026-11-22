@@ -1,0 +1,50 @@
+---
+title: "Adicionando regras"
+description: "Escreva uma regra do vxlint: o contrato SyntaxRule, o layout de pastas e os quatro tipos de teste."
+source: "docs/rules/authoring.md"
+---
+
+{/* i18n-meta:680c94f5bdf1 */}
+
+{/* i18n-section:e656d262e01c */}
+
+Uma regra é um tipo que implementa `port.SyntaxRule`:
+
+```go
+type SyntaxRule interface {
+	Name() string
+	Check(f File, report Report)
+}
+```
+
+{/* i18n-section:0044ef100fbc */}
+
+## Contrato
+
+- **Puro.** `Check` lê apenas `f.AST` e `f.Test`. Sem I/O, sem globais que mudam, sem relógio. O engine chama essa função a partir de muitas goroutines ao mesmo tempo, em arquivos em qualquer ordem.
+- **Um arquivo por vez.** Uma regra que precisa de outro arquivo, de um tipo ou de um escopo que atravessa arquivos não é da Camada S; ela espera pela Camada T (veja [ARCHITECTURE.md](/docs/learn/architecture)).
+- **Reporte posições dentro do arquivo.** `report(pos, format, args...)` recebe um `token.Pos` da árvore que lhe foi dada. O engine resolve a posição antes que o conjunto de arquivos seja reutilizado.
+- **Determinística.** O engine ordena os achados, mas uma regra ainda precisa reportar o mesmo conjunto para a mesma entrada, todas as vezes.
+- **Achados com escopo de pacote.** Um achado que vale para o pacote inteiro, e não para um arquivo, é reportado a partir de `CheckPackage` (o `port.PackageRule` opcional). O engine chama essa função em cada arquivo e mantém cada achado distinto uma vez por diretório e nome de pacote (assim `p` e `p_test` recebem um cada), no caminho de arquivo lexicograficamente menor, com um arquivo não-teste antes de um arquivo de teste. A regra continua pura e nunca conta arquivos.
+- **Pule arquivos gerados** com `ast.IsGenerated` quando a regra trata de estilo, como faz `doc-comment`.
+
+{/* i18n-section:b636ac059377 */}
+
+## Layout
+
+```
+lint/rules/<rule>/<rule>.go         the rule, package name = folder name
+lint/rules/<rule>/<rule>_test.go    the want-annotated golden test and a fuzz target
+lint/rules/<rule>/testdata/<case>/  fixture files with // want annotations
+```
+
+Registre a regra em `rules.Build` (`lint/rules/rules.go`). Uma regra com configurações declara uma struct `Options` com tags `yaml`, em que o valor zero significa os padrões compartilhados, e um método `Configure(Options)` que devolve uma cópia da regra (com erro quando uma opção é inválida); ela nunca lê um global que muda. Adicione o bloco dela em `rules.Options` e em `docs/vxlint.schema.json`, e teste as opções por `lint/rules/rules_test.go`.
+
+{/* i18n-section:69295cfaebaf */}
+
+## Testes
+
+1. **Fixtures golden.** Escreva os casos como arquivos Go em `testdata/`. Na linha onde se espera um achado, adicione `// want` e uma expressão regular entre crases por achado. O teste falha em um achado sem anotação correspondente e em uma anotação sem achado. Copie o teste de `core/doccomment` como ponto de partida.
+2. **Verificação de sensibilidade.** Quebre a regra de propósito (mude um limite, remova um caso) e confirme que o teste golden falha antes de abrir o pull request.
+3. **Fuzz.** Use as fixtures como semente de `FuzzRule`. A regra não pode entrar em pânico em nenhum arquivo que o `go/parser` aceite.
+4. **Paridade.** Uma regra portada de outro linter tem uma execução diferencial em um módulo real: os mesmos achados, ou uma lista escrita das diferenças e o motivo de cada uma.

@@ -1,0 +1,27 @@
+---
+title: "Configuração do editor"
+description: "Completar o schema do .vxlint.yml hoje; um servidor de linguagem está planejado."
+status: available
+---
+
+{/* i18n-meta:702fc112de92 */}
+
+{/* i18n-section:8d31fedd2f1c */}
+
+## O arquivo de configuração
+
+Editores que usam o YAML language server validam e completam o `.vxlint.yml` a partir do JSON Schema. Adicione esta linha no topo do arquivo:
+
+```yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
+```
+
+Uma chave desconhecida, um id de regra desconhecido ou um nível diferente de `off`, `warn` ou `error` passa a ser sublinhado enquanto você digita.
+
+{/* i18n-section:4d810f4b4d8a */}
+
+## Achados no editor
+
+Ainda não há extensão do vxlint nem servidor de linguagem. Está planejado um daemon que mantém os pacotes em memória e verifica de novo o pacote editado; a sua sonda mede uma reverificação em 1,9 ms p50 e 25 ms p90 no prometheus. Veja [referência de configuração do LSP](/docs/guide/linter/lsp-config-reference) e o [roadmap](/docs/guide/roadmap).
+
+Até lá, execute o vxlint como uma tarefa ou ao salvar. A sua saída de texto, `file:line:col: message`, é o formato que a maioria dos editores já lê como lista de problemas.

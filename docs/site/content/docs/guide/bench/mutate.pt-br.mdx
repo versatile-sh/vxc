@@ -1,0 +1,17 @@
+---
+title: "vxbench mutate"
+description: "Injeta violações conhecidas em uma cópia de um módulo e mede o recall de detecção de cada ferramenta."
+status: developer
+---
+
+{/* i18n-meta:06a9de1e4151 */}
+
+{/* i18n-section:b717e4b92572 */}
+
+```sh
+vxbench mutate -corpus corpus -rule doc-comment -n 50 -seed 1 -tools vxlint,vlint
+```
+
+O vxbench copia o módulo, injeta `-n` violações conhecidas de `-rule` em lugares aleatórios com semente, executa cada ferramenta e verifica se ela reporta cada linha injetada. Ele imprime o recall de cada ferramenta com um intervalo de Wilson, e o teste de McNemar para a diferença entre duas ferramentas. `golangci=config.yml` em `-tools` executa o golangci-lint com essa configuração.
+
+Os mutadores são puros, uma estratégia por regra, em `bench/mutate`.

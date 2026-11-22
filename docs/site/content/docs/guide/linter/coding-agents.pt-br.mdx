@@ -1,0 +1,62 @@
+---
+title: "Agentes de código"
+description: "Como um agente de código com IA deve executar o vxlint: saída em JSON, código de saída, -full-parse e um ciclo de correção."
+status: available
+---
+
+{/* i18n-meta:79c49bfe3b0e */}
+
+{/* i18n-section:f14ed99eb721 */}
+
+O vxlint responde em milissegundos, então um agente pode executá-lo depois de cada edição, em vez de só no fim. A saída e o código de saída são estáveis, o que torna o ciclo mecânico.
+
+{/* i18n-section:83e0ccd0321d */}
+
+## O comando
+
+```sh
+vxlint -full-parse -format json .
+```
+
+- `-full-parse` faz o parse completo de todos os arquivos, então um erro de sintaxe dentro de um corpo de função é reportado em vez de pulado.
+- `-format json` imprime um array na saída padrão: objetos com `file`, `line`, `col`, `rule`, `severity` e `message`. Os totais vão para a saída de erro, então a saída padrão é sempre JSON válido.
+
+{/* i18n-section:e80993789f7a */}
+
+## Leia o código de saída primeiro
+
+| Código | O que o agente faz |
+|---|---|
+| 0 | Pronto: nenhum achado `error`. Achados `warn` podem existir no JSON |
+| 1 | Corrija os achados `error` e execute de novo |
+| 2 | Pare de corrigir código: a execução falhou. Leia a saída de erro, que nomeia o arquivo e a linha de uma flag inválida, de um `.vxlint.yml` inválido ou de um arquivo que não faz o parse |
+
+O código 2 tem precedência sobre os achados: os achados dos arquivos que foram carregados ainda são impressos, mas a execução não está limpa enquanto a falha não sumir.
+
+{/* i18n-section:958a82fbde0f */}
+
+## O ciclo
+
+1. Execute `vxlint -full-parse -format json .` a partir da raiz do módulo.
+2. Se o código for 2, corrija a falha nomeada na saída de erro e volte ao passo 1.
+3. Agrupe os achados por `file`. Corrija cada um na posição `line`:`col`; o id da `rule` leva à sua página em `/docs/guide/linter/rules/<rule>`.
+4. Execute de novo. Pare quando o código for 0.
+
+Nunca silencie um achado para encerrar o ciclo. Um `//nolint:<rule> // motivo` serve para um achado que está errado naquela linha, com o motivo escrito ao lado, e `nolint-unused` reporta uma diretiva que não silencia nada.
+
+{/* i18n-section:a82c93f822cd */}
+
+## Instruções para colar
+
+Para um `AGENTS.md` ou `CLAUDE.md`:
+
+```markdown
+## Lint
+
+Run `vxlint -full-parse -format json .` after every change to Go code.
+Exit 0: clean. Exit 1: fix each finding in the JSON (file, line, col, rule, message), then run again.
+Exit 2: the run failed; read stderr and fix the named file or config first.
+Do not add //nolint comments unless the finding is wrong for that line, and then give the reason.
+```
+
+A documentação completa também está em [/llms.txt](/llms.txt) e [/llms-full.txt](/llms-full.txt), e cada página em Markdown no seu endereço, acrescido de `.md`.

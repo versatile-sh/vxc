@@ -1,0 +1,40 @@
+---
+title: "doc-comment"
+description: "Reporta doc comments ausentes, longos ou mal posicionados, e todo comentário inline, no fim da linha ou de bloco."
+source: "lint/rules/doccomment"
+---
+
+{/* i18n-meta:4a4c98fbd833 */}
+
+{/* i18n-section:ceb1866807a3 */}
+
+`doc-comment` · pacote `lint/rules/doccomment` · ativa em `error` por padrão
+
+{/* i18n-section:be84390a5ed1 */}
+
+## O que ela reporta
+
+Reporta doc comments ausentes, longos ou mal posicionados, e todo comentário inline, no fim da linha ou de bloco.
+
+É a regra de comentários do go-lint (MIT, veja NOTICE) como regra de sintaxe por arquivo: um doc comment de no máximo duas linhas em símbolos exportados, e nada além disso.
+
+{/* i18n-section:2856cdd92372 */}
+
+## Configurar
+
+```yaml
+rules:
+  doc-comment: warn
+```
+
+Esta regra não tem opções.
+
+{/* i18n-section:b144b9ce71f9 */}
+
+## Silenciar um achado
+
+```go
+//nolint:doc-comment // the reason
+```
+
+Na linha do achado, ou na sua própria linha acima da declaração ou da instrução. Todas as posições: [Comentários de ignore inline](/docs/guide/linter/ignore-comments).

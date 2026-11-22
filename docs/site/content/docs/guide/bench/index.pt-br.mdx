@@ -1,0 +1,28 @@
+---
+title: "vxbench"
+description: "O runner de benchmark, a comparação, o teste de mutação e as probes usadas para medir a suíte."
+status: developer
+---
+
+{/* i18n-meta:40f55d9923df */}
+
+{/* i18n-section:639e36c2a991 */}
+
+vxbench é como todo número nestes docs é produzido. É uma ferramenta de desenvolvedor: mede comandos e partes de uma execução de lint, e não faz lint de nada.
+
+Compile-a a partir de um clone do repositório, onde o workspace Go resolve seus módulos:
+
+```sh
+git clone https://github.com/versatile-sh/vxc
+cd vxc
+go build -o vxbench ./bench/cmd/vxbench
+```
+
+| Comando | Faz |
+|---|---|
+| [`vxbench run`](/docs/guide/bench/run) | Executa um arquivo de suite e informa o tempo de parede (wall time), o tempo de CPU e o pico de memória de cada comando |
+| [`vxbench compare`](/docs/guide/bench/compare) | Intercala dois comandos e informa medianas, a razão com intervalo de bootstrap e o valor-p de Mann-Whitney |
+| [`vxbench mutate`](/docs/guide/bench/mutate) | Injeta violações conhecidas em uma cópia de um módulo e informa o recall de cada ferramenta |
+| [`vxbench probe`](/docs/guide/bench/probe) | Mede listagem de pacotes, checagem de tipos, parsing, varredura e rechecagens em memória |
+
+`vxbench run` executa os comandos da suite que você informa: trate um arquivo de suite como um script e execute apenas suites em que você confia.

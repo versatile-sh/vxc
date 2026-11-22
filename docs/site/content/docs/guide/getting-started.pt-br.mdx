@@ -1,0 +1,54 @@
+---
+title: "Primeiros passos"
+description: "Instale o vxlint com go install e execute-o em um módulo."
+---
+
+{/* i18n-meta:9f84520959f3 */}
+
+{/* i18n-section:5a090c8f3646 */}
+
+## Instalação
+
+Requer Go 1.27 ou posterior.
+
+```sh
+go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest
+```
+
+O binário vai para `$(go env GOBIN)`, ou para `$(go env GOPATH)/bin` quando `GOBIN` não está definido. Coloque essa pasta no seu `PATH`.
+
+{/* i18n-section:3a963f3e59df */}
+
+## Executar
+
+```sh
+cd your-module
+vxlint
+```
+
+O vxlint analisa o módulo que contém a pasta atual: os arquivos que `go list ./...` enxergaria, sob as restrições de build da sua plataforma. Cada achado ocupa uma linha, e os totais vão para a saída de erro. No cobra:
+
+```text
+args.go:22:6: exported PositionalArgs has no doc comment
+files=36 excluded=1 bytes=511547 findings=576 errors=0 warnings=0
+```
+
+{/* i18n-section:755903004431 */}
+
+## Leia o código de saída
+
+| Código | Significado |
+|---|---|
+| 0 | Nenhum achado de severidade `error` |
+| 1 | Pelo menos um achado `error` |
+| 2 | Uma falha: flag inválida, arquivo de configuração inválido, ou arquivo que não pode ser lido ou parseado |
+
+Detalhes: [Códigos de saída](/docs/guide/linter/exit-codes).
+
+{/* i18n-section:2a86809e4c1d */}
+
+## Próximos passos
+
+- [Início rápido](/docs/guide/linter/quickstart): escolha regras e níveis.
+- [Configuração](/docs/guide/linter/configuration): o arquivo `.vxlint.yml`.
+- [CI](/docs/guide/linter/ci): execute em todo pull request.

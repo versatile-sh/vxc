@@ -25,3 +25,17 @@ usage: vxlint [flags] [dir]
 Build constraints come from the environment: `GOOS`, `GOARCH` and `GOFLAGS=-tags=...`, read the way `go/build` reads them. `-tags` replaces the tags of `GOFLAGS`.
 
 Exit statuses: [Exit codes](/docs/guide/linter/exit-codes). The configuration file: [Configuration](/docs/guide/linter/configuration).
+
+## vxlint migrate
+
+```text
+usage: vxlint migrate [flags] [dir]
+```
+
+| Flag | Argument | What it does |
+|---|---|---|
+| `-force` |  | with -write, replace an existing .vxlint.yml |
+| `-format` | `string` | text or json (default "text") |
+| `-write` |  | write .vxlint.yml next to the migrated config (default: print it) |
+
+What it reads and how each setting maps: [Migrate](/docs/guide/linter/migrate).

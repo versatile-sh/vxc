@@ -6,8 +6,12 @@ status: developer
 
 vxbench is how every number in these docs is produced. It is a developer tool: it measures commands and parts of a lint run, and it lints nothing.
 
+Build it from a clone of the repository, where the Go workspace resolves its modules:
+
 ```sh
-go install github.com/versatile-sh/vxc/bench/cmd/vxbench@latest
+git clone https://github.com/versatile-sh/vxc
+cd vxc
+go build -o vxbench ./bench/cmd/vxbench
 ```
 
 | Command | Does |

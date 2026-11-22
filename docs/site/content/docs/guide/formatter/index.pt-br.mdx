@@ -1,0 +1,33 @@
+---
+title: "vxfmt"
+description: "Um formatador Go da suíte vxc. Planejado: ainda sem design e sem código."
+status: planned
+---
+
+{/* i18n-meta:cf09768b810f */}
+
+{/* i18n-section:ecb893ec3976 */}
+
+O vxfmt ainda não existe: não há design nem código. O [roteiro](/docs/guide/roadmap) o lista como não iniciado.
+
+{/* i18n-section:301ed257654c */}
+
+## A intenção
+
+Um formatador no mesmo kit do vxlint: o mesmo percorredor de arquivos, o mesmo paralelismo por arquivo e a mesma regra de que a saída é idêntica em toda execução. Nada sobre o estilo da saída foi decidido.
+
+{/* i18n-section:016b145a6c86 */}
+
+## O que usar hoje
+
+| Necessidade | Ferramenta |
+|---|---|
+| Formatar código Go | `gofmt -w .` |
+| Formatar e corrigir imports | `goimports -w .` |
+| Fazer o CI falhar em arquivos não formatados | `test -z "$(gofmt -l .)"` |
+
+{/* i18n-section:3c4d02da6271 */}
+
+## As páginas desta seção
+
+Cada página abaixo ocupa o lugar onde a documentação do vxfmt estará e diz o que ela vai cobrir. Nenhuma delas descreve um comando que existe.

@@ -1,0 +1,40 @@
+---
+title: "Configurações aninhadas"
+description: "Qual .vxlint.yml se aplica quando um módulo tem mais de um, e como variar regras por pasta."
+status: available
+---
+
+{/* i18n-meta:abe1886f5114 */}
+
+{/* i18n-section:eebc9efb5b79 */}
+
+O vxlint usa um arquivo de configuração por execução.
+
+{/* i18n-section:b1970927ccbe */}
+
+## Qual arquivo
+
+`vxlint [dir]` procura `.vxlint.yml` em `dir`, depois em cada pasta pai até a raiz do módulo, inclusive (a pasta do `go.mod` mais próximo), e usa o primeiro que encontrar. Os arquivos não são mesclados: um `.vxlint.yml` em uma subpasta substitui o da raiz quando você executa o lint a partir dessa subpasta.
+
+| Flag | Efeito |
+|---|---|
+| `-config path` | Usa esse arquivo e pula a busca |
+| `-no-config` | Ignora qualquer arquivo |
+
+Informar as duas é erro, código de saída 2.
+
+{/* i18n-section:dc4cd9d715ce */}
+
+## Regras diferentes por pasta
+
+Use `overrides` no próprio arquivo, em vez de um segundo arquivo. Os níveis de cada override cujos globs casam com um arquivo se aplicam em ordem, e o último vence:
+
+```yaml
+overrides:
+  - files: ["internal/legacy/**"]
+    rules: {doc-comment: off, layout: warn}
+  - files: ["**/*_gen.go"]
+    rules: {no-init: off}
+```
+
+Overrides definem apenas níveis, não opções. Os globs são relativos à pasta do arquivo de configuração. Detalhes: [Configuração](/docs/guide/linter/configuration).

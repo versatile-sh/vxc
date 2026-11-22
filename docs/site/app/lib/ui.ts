@@ -101,7 +101,7 @@ const en: Strings = {
     items: [
       {
         q: 'Does vxlint replace golangci-lint?',
-        a: 'No. vxlint ships nine syntax rules. Typed rules, a fixer and editor integration are not in this release, so golangci-lint still runs the typed checks.',
+        a: 'No. vxlint ships eight syntax rules and nolint-unused. Typed rules, a fixer and editor integration are not in this release, so golangci-lint still runs the typed checks.',
       },
       {
         q: 'Which rules does it run?',
@@ -204,7 +204,7 @@ const ptBr: Strings = {
     items: [
       {
         q: 'O vxlint substitui o golangci-lint?',
-        a: 'Não. O vxlint traz nove regras de sintaxe. Regras tipadas, correção automática e integração com editores não estão nesta versão, então o golangci-lint continua rodando as checagens tipadas.',
+        a: 'Não. O vxlint traz oito regras de sintaxe e a nolint-unused. Regras tipadas, correção automática e integração com editores não estão nesta versão, então o golangci-lint continua rodando as checagens tipadas.',
       },
       {
         q: 'Quais regras ele roda?',

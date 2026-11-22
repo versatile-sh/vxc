@@ -1,0 +1,114 @@
+---
+title: "Arquitetura"
+description: "As camadas, o engine da Camada S, os agendamentos, as sondas e o layout de código do vxc."
+source: "ARCHITECTURE.md"
+---
+
+{/* i18n-meta:0ee1644b5b43 */}
+
+{/* i18n-section:91216558c216 */}
+
+vxc é um conjunto de ferramentas em Go: `vxlint` (linter, disponível), `vxbench` (benchmark e sondas, para desenvolvedores), `vxfmt` (formatador, planejado) e `vxtest` (executa apenas os testes que sua mudança afeta, sem deixar passar uma falha, em pesquisa). `vxlint` executa cada regra apenas com a informação de que essa regra precisa. Uma regra que lê a sintaxe roda em um arquivo parseado por vez e nunca espera pelo carregamento de pacotes nem pela verificação de tipos. Efeito medido: [docs/benchmarks/results.md](/docs/guide/benchmarks).
+
+{/* i18n-section:216d1db9a12f */}
+
+## Camadas
+
+Cada regra pertence a uma camada. O engine executa uma camada somente quando uma regra habilitada precisa dela.
+
+| Camada | Entrada | Unidade paralela | Nesta versão |
+|---|---|---|---|
+| **S** (sintaxe) | Um arquivo parseado, sem tipos | Arquivo | Sim: `port.SyntaxRule`, `service.Lint` |
+| **T** (tipada) | Pacotes com tipos verificados contra dependências mantidas em memória | Pacote | Medida por `vxbench probe daemon`; nenhuma regra tipada foi lançada ainda |
+
+{/* i18n-section:d744a4f9d233 */}
+
+## Uma execução da Camada S
+
+```
+source.Files(root)        the go list ./... file set, in lexical order
+      │                   skips nested modules, testdata, vendor, "." and "_" names
+      ▼
+service.Lint              W workers, each with its own token.FileSet
+      │   per file:       Build.Load (go env tags, cgo, GOOS, GOARCH) ─► go/parser, or the shallow parse
+      │                   ─► every SyntaxRule.Check ─► findings with resolved positions
+      ▼
+port.SortFindings         file, line, column, rule, message
+```
+
+- **Um parse por arquivo**, compartilhado por todas as regras. Uma regra recebe `port.File` (a árvore, os bytes do código-fonte, se é um arquivo de teste, seu caminho, o caminho de importação do pacote, seu diretório relativo ao módulo e o caminho do módulo) e um callback `port.Report`.
+- **Duas velocidades.** Quando todas as regras são `port.BodyRule`, `lint/golang/shallow` lê o arquivo uma vez, reduz o corpo de cada função aos seus comentários e entrega esse texto ao `go/parser`; a árvore tem as declarações, imports, comentários, linhas e colunas reais, e corpos vazios. Um arquivo vai para o parse completo quando alguma regra precisa do corpo dele: `clock-seam`, `env-root` e `forbid-call` apenas para um corpo que cite uma das suas funções qualificadas, `adr-ref` apenas para um corpo com "adr" em um literal de string. Ele também vai para lá em caso de erro léxico, chaves desbalanceadas, uma diretiva `//line`, uma regra que não declara suas necessidades ou, quando um `Filter` está definido, um arquivo que o `FilterBodies` indica (o leitor de `//nolint` precisa dos corpos dos arquivos que mencionam `nolint`). Os offsets de uma árvore do parse raso são menores que os do arquivo, então o engine reconstrói `Position.Offset` a partir da linha e da coluna; os achados são idênticos ao parse completo (`TestShallowPassFindsWhatGoParserFinds`, e os cinco corpora sob a tag `parity`). Um erro de sintaxe dentro de um corpo que passa limpo pelo `scan` não é reportado no caminho do parse raso; `-full-parse` (ou `full-parse: true`) força o `go/parser` em todos os arquivos.
+- **Os achados carregam valores `token.Position` resolvidos**, para sobreviver ao conjunto de arquivos do worker. Os achados de cada arquivo são anexados sob um lock, uma vez.
+- **As restrições de build** são decididas por `source.Build` a partir do nome do arquivo e das linhas `//go:build` iniciais, sob as tags, a configuração de cgo, GOOS e GOARCH que `go env` informa. Um teste de paridade compara o conjunto de arquivos resultante com `go list -json ./...`.
+- **Erros são dados.** Um arquivo que falha ao carregar ou ao fazer o parse é listado em `Result.Errors`, impresso, e faz o comando sair com código 2.
+- **A política roda depois das regras.** Com um `Filter`, o engine entrega os achados de cada arquivo ao filtro do `app`, que descarta os de uma regra `off`, define a severidade das demais a partir da configuração e do arquivo, aplica `//nolint` e acrescenta achados de diretivas não usadas. Uma regra nunca toma conhecimento de níveis ou diretivas.
+- **A saída é determinística.** Os achados são ordenados, então a mesma entrada gera a mesma saída em qualquer agendamento e com qualquer número de workers.
+
+{/* i18n-section:45826f8456f5 */}
+
+## Agendamentos
+
+`service.Schedule` seleciona como os arquivos chegam aos workers. Os quatro retornam achados idênticos (`TestEveryScheduleAndWorkerCountGivesTheSameFindings`); diferem apenas no tempo, medido por `vxbench probe schedules`.
+
+| Agendamento | Como |
+|---|---|
+| `Pool` (padrão) | Um canal bufferizado de caminhos, W workers |
+| `PackageBatch` | Um diretório por item do canal |
+| `StaticShards` | O worker i pega todo arquivo i mod W |
+| `GoroutinePerFile` | Uma goroutine por arquivo, atrás de um semáforo de W |
+
+{/* i18n-section:5d65b8a6bce2 */}
+
+## Sondas
+
+`vxbench probe` mede as partes de uma execução do lint que o engine não controla:
+
+| Sonda | Mede |
+|---|---|
+| `phases` | `packages.Load` apenas com nomes e imports, com tipos para os pacotes raiz e com tipos para todos os pacotes a partir do código-fonte |
+| `schedules` | A execução do doc-comment sob cada agendamento |
+| `parse` | Percorrer, carregar e fazer o parse sem regra, o custo do próprio parser |
+| `golist` | `go list -deps -json`, o piso de qualquer loader que usa o comando go, com ou sem variantes de teste |
+| `typed` | Um loader direto de `go/types`: um `go list`, depois cada pacote parseado e verificado em paralelo ao longo do grafo de imports; corpos para os pacotes raiz, opcionalmente para as dependências |
+| `analyze` | O loader tipado mais um driver mínimo de `go/analysis` com um armazenamento de fatos em memória, executando errcheck e printf; compare com `errcheck` e `go vet -printf` |
+| `parse` | Percorrer, carregar e fazer o parse sem regra, o custo do próprio parser, com a fatia de CPU do coletor de lixo |
+| `scan` | Tokeniza cada arquivo `.go` (incluindo vendor e testdata) com `lint/golang/scan` ou `go/scanner`: MB/s, tokens/s, ns por token, alocações e fatia do GC |
+| `daemon` | Uma carga completa, depois um novo parse e uma nova verificação de tipos de pacotes únicos contra as dependências residentes, com uma regra tipada; latência p50, p90 e máximo |
+
+`tools/rust/treesitter-probe` é um crate Cargo separado que percorre o mesmo conjunto de arquivos e o faz parse com tree-sitter-go, para uma comparação de parsers contra `vxbench probe parse`.
+
+{/* i18n-section:087eb1a8f39d */}
+
+## Layout do código
+
+Um workspace Go (`go.work`) com três módulos; as dependências apontam para dentro, e `bench` importa `lint`, nunca o contrário. Cada módulo mantém as camadas port, core, service, app e cmd de que precisa. `vxfmt/` e `vxtest/` são módulos planejados e ainda não existem.
+
+| Módulo | Pasta | Papel | Importa |
+|---|---|---|---|
+| `kit` | `kit/port/` | Contrato: `Finding`, `File`, `Report`, `SyntaxRule`, `Clock` | apenas a biblioteca padrão |
+| | `kit/engine/` | Agendamentos sobre workers, ordem dos achados e a regra de uma vez por pacote; sem conhecimento de linguagem | `port` |
+| | `kit/config/` | Parse do arquivo de configuração, validação estrita com linhas, níveis de regra por arquivo | `nolint`, `go.yaml.in/yaml/v3` |
+| | `kit/nolint/` | Puro: posicionamento de diretivas `//nolint`, supressão e detecção de não usadas | `port`, biblioteca padrão |
+| | `kit/output/` | Puro: saída em texto, JSON, SARIF 2.1.0 e anotação do GitHub | `port`, biblioteca padrão |
+| `lint` | `lint/golang/` | Front end de Go: percurso de arquivos, carga por restrições de build, caminhos de módulo | biblioteca padrão |
+| | `lint/golang/scan/` | Um scanner de Go que grava um fluxo plano de tokens em buffers reutilizados; validado contra `go/scanner` pela tag `parity` e por um teste de fuzz | biblioteca padrão |
+| | `lint/golang/shallow/` | Escolha por arquivo entre o parse raso e `go/parser`, a partir do fluxo de tokens de `scan` | `scan`, `kit/port` |
+| | `lint/rules/<rule>/` | As regras, uma pasta cada: puras, sem I/O | `kit/port`, `lint/rules/internal` |
+| | `lint/rules/internal/` | Onde um pacote fica no seu módulo e onde os nomes de uma regra são usados | biblioteca padrão |
+| | `lint/rules/` | O registro de regras (`Build`, `Default`) e as opções e o schema de `.vxlint.yml` | as regras, `kit/config` |
+| | `lint/service/` | Uma execução: parse, despacho de regras, um `Filter` opcional por arquivo | `kit/engine`, `lint/golang` |
+| | `lint/app/` | Raiz de composição: flags, descoberta de configuração, filtro de achados (níveis, nolint) | tudo em `kit` e `lint` |
+| | `lint/cmd/vxlint/` | Main enxuto | `lint/app` |
+| | `lint/internal/breaking/` | Cenários em tabela que executam o `vxlint` compilado sobre entradas e ambientes quebrados e verificam código de saída, stderr e achados | `lint/app` |
+| | `lint/internal/bite/` | Verificação bite, atrás da tag `bite`: altera cada regra e falha quando seus testes golden ainda passam | nenhum |
+| | `lint/internal/paritytest/` | Teste diferencial contra o `vlint`, atrás da tag de build `parity` | tudo |
+| `bench` | `bench/probe/` | Adaptador: fases de `packages.Load` e a nova verificação do daemon | `kit/port`, `golang.org/x/tools/go/packages` |
+| | `bench/measure/` | Adaptador: tempo de parede, CPU e pico de RSS do filho via `wait4`; arquivos de suíte; linhas de histórico | `kit/port` |
+| | `github.com/versatile-sh/bench-engine/core/stats` | Estatística para `vxbench compare` e `vxbench mutate`: intervalo de razão por bootstrap, Mann-Whitney, Wilson, McNemar (importado, não faz parte deste repositório) | apenas a biblioteca padrão |
+| | `bench/mutate/` | Mutadores puros, uma estratégia por regra: onde uma violação conhecida pode ser injetada e em qual linha uma ferramenta deve reportar | apenas a biblioteca padrão |
+| | `bench/suites/` | Arquivos de suíte de benchmark para as comparações de Go e TypeScript | nenhum |
+| | `bench/app/` | Raiz de composição: o runner de benchmark, compare, mutate e as sondas | tudo |
+| | `bench/cmd/vxbench/` | Main enxuto | `bench/app` |
+| | `tools/rust/treesitter-probe/` | Crate Cargo para a comparação de parsers | tree-sitter, rayon |
+
+Nada fora de `app/`, `cmd/` e testes lê o relógio de parede: as sondas e o runner de benchmark recebem um `port.Clock`, e `app/` passa `time.Now`. A configuração de lint gerada fica em `.config/lint/`.

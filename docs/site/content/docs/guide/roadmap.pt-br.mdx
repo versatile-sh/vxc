@@ -1,0 +1,21 @@
+---
+title: "Roteiro"
+description: "O que foi lançado, o que está planejado e o que é apenas pesquisa, como o relatório de benchmark registra."
+source: "docs/benchmarks/src/data.json"
+---
+
+{/* i18n-meta:31c5fdead84e */}
+
+{/* i18n-section:4691f79a8027 */}
+
+| Item | Situação | O quê |
+|---|---|---|
+| Camada tipada | Planejada | Verificar tipos de pacotes sem compilar cada dependência: tipos das raízes a partir de dados de exportação, ou verificação apenas de assinaturas a partir do código-fonte. O gráfico de fases mostra o que isso precisa superar. |
+| Cache por hash de conteúdo | Planejado | Indexar os achados de cada arquivo pelo seu conteúdo e pelo conjunto de regras, para que um arquivo inalterado custe um hash. |
+| Daemon para editores | Planejado | Manter pacotes residentes e reverificar o editado. A sonda mede p50 de 1,9 ms e p90 de 25 ms no prometheus. |
+| Configuração, nolint e SARIF | Lançado | Um arquivo de configuração, diretivas nolint e saída SARIF, também com formatos JSON e anotação do GitHub. Veja `docs/configuration.md`. |
+| Portar linters de sintaxe do golangci | Planejado | Um por vez, cada um com um teste de paridade que compara os achados com o original em módulos reais. |
+| vxfmt | Não iniciado | Um formatador no mesmo kit. Ainda sem design e sem código. |
+| vxtest | Pesquisa em andamento, nada construído | Executa apenas os testes que sua mudança afeta, sem deixar passar uma falha. Pesquisa iniciada: a seleção por grafo de imports executaria 1–9% dos pacotes de teste em um commit típico; ainda sem código. |
+
+A mesma lista está na aba Overview do [relatório de benchmark](/benchmarks/report.html).

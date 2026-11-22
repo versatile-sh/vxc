@@ -1,0 +1,22 @@
+---
+title: "Testes"
+description: "Os tipos de teste que uma mudança no vxc precisa passar: fixtures golden, race, fuzz, bite, parity e cenários de quebra."
+---
+
+{/* i18n-meta:8214bdfd6fd2 */}
+
+{/* i18n-section:d7e606ea9e1b */}
+
+| Teste | Comando | Detecta |
+|---|---|---|
+| Fixtures golden | `go test ./lint/rules/...` | Uma regra que não encontra uma linha `// want` ou que reporta uma que não existe |
+| Race e determinismo | `go test -race ./kit/... ./lint/... ./bench/...` | Achados diferentes entre agendamentos e quantidades de workers |
+| Fuzz | `mise run test` (10 s cada) | Um panic da regra doc-comment ou do scanner em qualquer arquivo que o `go/parser` aceite |
+| Verificação bite | `mise run bite` | Um teste golden que ainda passa depois que a sua regra foi quebrada de propósito |
+| Paridade | `VX_PARITY_DIR=<module> mise run parity` | Achados que diferem do `vlint` ou do golangci-lint em um módulo real |
+| Paridade do scanner | `VX_SCAN_CORPUS=<dir> mise run parity-scan` | Um token ou um erro que difere do `go/scanner` |
+| Cenários de quebra | parte de `go test ./lint/...` | Código de saída, mensagem ou achados errados em entradas e ambientes quebrados |
+
+A suíte de cenários de quebra (`lint/internal/breaking`) executa o `vxlint` compilado sobre erros de sintaxe e léxicos, arquivos binários e não UTF-8, um byte order mark, fontes muito grandes e muito aninhadas, diretivas `//line`, cgo e tags de build, problemas em `go.mod` e no workspace, loops de links simbólicos, arquivos ilegíveis, argumentos e configurações inválidos, `//nolint` malformado, uma saída que falha, SIGINT e execuções paralelas.
+
+Um teste nunca pula em silêncio: um que precisa de uma ferramenta externa ou de um corpus fica atrás de uma tag de build e falha quando a entrada está ausente.

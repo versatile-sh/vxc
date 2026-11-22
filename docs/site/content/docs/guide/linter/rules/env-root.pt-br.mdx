@@ -1,0 +1,75 @@
+---
+title: "env-root"
+description: "Reporta os.Getenv, os.LookupEnv e os.Environ usados fora de app/, cmd/, pacotes main, testes e kits de teste."
+source: "lint/rules/envroot"
+---
+
+{/* i18n-meta:75ea7a18953e */}
+
+{/* i18n-section:4116df53d7f0 */}
+
+`env-root` · pacote `lint/rules/envroot` · ativa em `error` por padrão
+
+{/* i18n-section:a079d2f6aacd */}
+
+## O que reporta
+
+Reporta os.Getenv, os.LookupEnv e os.Environ usados fora de app/, cmd/, pacotes main, testes e kits de teste.
+
+É a regra envroot do go-lint (MIT, veja NOTICE) como uma regra de sintaxe por arquivo: leituras de ambiente apenas na raiz de composição, em testes e em kits de teste.
+
+{/* i18n-section:2479aa1b7b3d */}
+
+## Configurar
+
+```yaml
+rules:
+  env-root: warn
+```
+
+| Regra | Opção | Padrão |
+|---|---|---|
+| `clock-seam`, `env-root` | `allow-dirs`: pastas de primeiro nível onde a chamada é permitida, além de pacotes main, testes e kits de teste | `[app, cmd]` |
+
+{/* i18n-section:886f69db89b4 */}
+
+## Silenciar um achado
+
+```go
+//nolint:env-root // the reason
+```
+
+Na linha do achado, ou em uma linha própria acima da declaração ou instrução. Todas as posições: [Comentários de ignorar inline](/docs/guide/linter/ignore-comments).
+
+{/* i18n-section:2c296c6fa80d */}
+
+## Exemplo
+
+Dos fixtures de teste da regra, `lint/rules/envroot/testdata/src/example.com/m/store/store.go`:
+
+```go
+package store
+
+import "os"
+
+func DSN() string {
+	return os.Getenv("DSN")
+}
+
+func Lookup() (string, bool) {
+	return os.LookupEnv("DSN")
+}
+
+var environ = os.Environ
+
+func Args() []string {
+	_ = environ
+	return os.Args
+}
+```
+
+| Linha | Reportado (padrão da mensagem) |
+|---|---|
+| 6 | `os.Getenv: read configuration once in the composition root` |
+| 10 | `os.LookupEnv: read configuration once in the composition root` |
+| 13 | `os.Environ: read configuration once in the composition root` |

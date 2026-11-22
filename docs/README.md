@@ -10,3 +10,4 @@ The documents of vxc:
 | [configuration.md](configuration.md) | Configure vxlint: `.vxlint.yml`, `//nolint`, output formats and exit codes |
 | [rules/authoring.md](rules/authoring.md) | Write and test a rule |
 | [CONTRIBUTING.md](../CONTRIBUTING.md) | Set up the toolchain and pass the check |
+| [site/README.md](site/README.md) | Run, build and extend the documentation site at https://vxc.versatile.sh |

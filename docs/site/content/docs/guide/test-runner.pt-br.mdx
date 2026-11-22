@@ -1,0 +1,31 @@
+---
+title: "vxtest"
+description: "Executa somente os testes que a sua mudança afeta, sem deixar passar uma falha. Em pesquisa; nada foi construído."
+status: research
+---
+
+{/* i18n-meta:cc8d1e90d88f */}
+
+{/* i18n-section:585e0ced9164 */}
+
+O vxtest ainda não existe. Está em pesquisa, sem código.
+
+{/* i18n-section:003055332fed */}
+
+## A intenção
+
+Executar somente os testes que uma mudança afeta, sem deixar passar uma falha que a suíte completa pegaria.
+
+{/* i18n-section:a65d0c89f4ef */}
+
+## O que a pesquisa descobriu até agora
+
+Selecionar pacotes de teste pelo grafo de imports dos arquivos alterados executaria de 1% a 9% dos pacotes de teste em um commit típico. Esse é um número estimado e medido na pesquisa, não um benchmark de uma ferramenta.
+
+A parte difícil é a segunda metade da intenção: uma seleção que deixa passar um teste que falharia é pior do que rodar tudo. Como o vxtest prova que um teste ignorado não poderia ter falhado é o que a pesquisa precisa responder antes de qualquer código ser escrito.
+
+{/* i18n-section:2650a4c1d16a */}
+
+## O que usar hoje
+
+`go test ./...`, e `go test` com `-run` ou uma lista de pacotes quando você sabe o que mudou. Veja o [roteiro](/docs/guide/roadmap).

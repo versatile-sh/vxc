@@ -1,0 +1,25 @@
+---
+title: "Códigos de saída"
+description: "O que cada código de saída do vxlint significa e o que conta como falha."
+source: "docs/configuration.md"
+---
+
+{/* i18n-meta:ea1c9b6dd0af */}
+
+{/* i18n-section:1c0632447173 */}
+
+| Código de saída | Significado |
+|---|---|
+| 0 | Nenhum achado de severidade `error` (podem existir avisos) |
+| 1 | Pelo menos um achado de severidade `error`, e nenhuma falha |
+| 2 | Uma falha, qualquer que seja os achados: veja abaixo |
+
+Uma falha é reportada na saída de erro com o arquivo e a linha, quando houver, e tem precedência sobre os achados: os achados dos arquivos que foram carregados ainda são impressos.
+
+- Uma flag ou argumento inválido, uma regra, formato ou agendamento desconhecido, `-config` e `-no-config` juntos, ou um caminho que não existe.
+- Uma configuração inválida: cada problema é listado como `.vxlint.yml:line: message`, e um arquivo `-config` ausente ou ilegível é nomeado.
+- Um arquivo que não pode ser lido (permissão negada, link simbólico pendente ou em loop) ou parseado: `file:line:col: message`. Um diretório ilegível faz a execução falhar. Uma linha `//go:build` malformada faz falhar o seu arquivo.
+- Um `go.mod` sem diretiva module, um caminho sob um `go.work` que não está dentro de um módulo, nenhum arquivo Go no caminho, ou todos os arquivos Go excluídos pelas restrições de build (veja `-tags`).
+- Uma escrita na saída padrão que falha, por exemplo com disco cheio. Um leitor que fecha o pipe encerra o processo com SIGPIPE, e uma interrupção (SIGINT) o encerra de imediato; ambos deixam um código diferente de zero e não imprimem achados parciais.
+
+O que não falha: um erro de sintaxe dentro de um corpo de função no caminho raso (use `-full-parse`), um `//nolint` que não nomeia nada (lido como diretiva simples), uma marca de ordem de bytes no início de um arquivo, módulos aninhados, `testdata`, `vendor` e arquivos que começam com `.` ou `_` (todos ignorados). As posições ignoram diretivas `//line`, então um achado sempre aponta para o arquivo e a linha reais.

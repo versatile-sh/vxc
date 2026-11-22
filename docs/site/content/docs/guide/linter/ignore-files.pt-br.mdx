@@ -1,0 +1,38 @@
+---
+title: "Arquivos ignorados"
+description: "Quais arquivos o vxlint pula por conta própria, e como excluir mais."
+status: available
+---
+
+{/* i18n-meta:2e9817fca199 */}
+
+{/* i18n-section:feb7ef868519 */}
+
+## Pulados por padrão
+
+O vxlint analisa os arquivos que `go list ./...` enxergaria:
+
+- Ele para em módulos aninhados: uma pasta com o seu próprio `go.mod` não faz parte desta execução.
+- Ele pula as pastas `testdata` e `vendor`, e os arquivos e pastas cujos nomes começam com `.` ou `_`.
+- Ele respeita as restrições de build (sufixos no nome do arquivo e linhas `//go:build`) sob o `GOOS`, o `GOARCH`, a configuração de cgo e as tags que o `go env` informa. Defina `-tags`, ou `GOFLAGS=-tags=...`, para analisar arquivos atrás de uma tag.
+- `doc-comment` pula arquivos gerados (uma linha `// Code generated ... DO NOT EDIT.`).
+
+O vxlint não lê o `.gitignore`.
+
+{/* i18n-section:56f6dedefa44 */}
+
+## Excluir mais
+
+```yaml
+exclude:
+  - vendor/**
+  - "*.pb.go"
+```
+
+Arquivos excluídos não são analisados de forma alguma. Um glob sem barra casa com o nome base em qualquer profundidade; `**` atravessa pastas. Para manter um arquivo analisado e desligar uma regra só para ele, use um override: [Configurações aninhadas](/docs/guide/linter/nested-configs).
+
+{/* i18n-section:1ad6fe16c0e2 */}
+
+## Quando tudo está excluído
+
+Uma execução em que todo arquivo Go é excluído pelas restrições de build sai com código 2 e uma mensagem, em vez de passar sem nada verificado. Veja [Códigos de saída](/docs/guide/linter/exit-codes).

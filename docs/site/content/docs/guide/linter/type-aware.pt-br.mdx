@@ -1,0 +1,25 @@
+---
+title: "Lint com tipos"
+description: "A Camada T, regras tipadas sobre pacotes mantidos em memória, está planejada. Nenhuma regra tipada é entregue hoje."
+status: planned
+---
+
+{/* i18n-meta:d8e1848b4602 */}
+
+{/* i18n-section:67c8b4e0af1d */}
+
+Toda regra desta versão é da Camada S: ela lê só a sintaxe. A Camada T é o plano para regras que precisam de tipos.
+
+{/* i18n-section:967220aa1248 */}
+
+## O plano
+
+Verificar os tipos dos pacotes sem compilar cada dependência: tipos dos pacotes raiz a partir de dados de exportação, ou verificação só de assinaturas a partir do código-fonte. Manter os pacotes residentes e reverificar apenas o que mudou.
+
+{/* i18n-section:2d46bb08cd46 */}
+
+## O que foi medido
+
+`vxbench probe daemon` carrega um módulo uma vez e depois faz o parse e reverifica os tipos de pacotes individuais contra as dependências residentes, com uma regra tipada. Em prometheus, uma reverificação leva 1,9 ms em p50, 25 ms em p90 e 100 ms no pior caso. `vxbench probe phases` mostra o que uma camada tipada precisa superar: carregar os tipos de cada pacote a partir do código-fonte leva 10,4 s em prometheus e 4,6 GB de memória.
+
+Nenhuma das duas sondas é um linter. Veja [vxbench](/docs/guide/bench), [Verificador de tipos](/docs/guide/type-checker) e o [roadmap](/docs/guide/roadmap).

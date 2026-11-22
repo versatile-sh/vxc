@@ -14,7 +14,7 @@ async function file(path: string, status = 200): Promise<Response | null> {
   const f = Bun.file(full);
   if (!(await f.exists())) return null;
   const cache = path.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "public, max-age=0, must-revalidate";
-  const type = contentType(full) ?? f.type;
+  const type = contentType(full) ?? (path === "/api/search" ? "application/json; charset=utf-8" : f.type);
   return new Response(f, { status, headers: { ...security, "cache-control": cache, "content-type": type } });
 }
 

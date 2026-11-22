@@ -1,0 +1,19 @@
+---
+title: "Versionamento"
+description: "Versionamento semântico, e o que pode mudar antes da 1.0.0."
+status: available
+---
+
+{/* i18n-meta:0a81db85fbd7 */}
+
+{/* i18n-section:725c95e90815 */}
+
+O vxc segue o [Versionamento Semântico](https://semver.org). Cada versão tem uma entrada nas [notas de versão](/docs/guide/releases) e uma tag anotada `vX.Y.Z` em `main`.
+
+Antes da 1.0.0, uma versão menor pode mudar a linha de comando ou a interface das regras; as notas de versão dizem como migrar. Os ids das regras, o contrato de código de saída e as chaves do `.vxlint.yml` são documentados aqui, para que qualquer mudança neles fique visível.
+
+Fixe a versão que você instala no CI em vez de `@latest`. O caminho de instalação `github.com/versatile-sh/vxc/lint/cmd/vxlint` é mais novo que a tag `v0.1.0`, que foi lançada com o nome anterior; até a próxima versão receber uma tag, fixe um commit:
+
+```sh
+go install github.com/versatile-sh/vxc/lint/cmd/vxlint@<commit>
+```

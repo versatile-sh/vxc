@@ -44,6 +44,13 @@ page(
   "docs/configuration.md",
 );
 
+page(
+  "guide/linter/migrate",
+  { title: "Migrate", description: "vxlint migrate reads a golangci-lint, revive, staticcheck or go-lint config and writes the .vxlint.yml that reproduces it." },
+  fromRepo("docs/configuration.md", take("Migrating").replace(/^## Migrating\n+/, "")),
+  "docs/configuration.md",
+);
+
 const output = take("Output and exit codes").replace(/^## Output and exit codes\n+/, "");
 const [formats, codes] = [output.slice(0, output.indexOf("| Exit code")), output.slice(output.indexOf("| Exit code"))];
 page(
@@ -147,9 +154,12 @@ page(
   "CHANGELOG.md",
 );
 
-const help = spawnSync("go", ["run", "./lint/cmd/vxlint", "-h"], { cwd: repo, encoding: "utf8" }).stderr.replace(/\(default \d+\)/, "(default GOMAXPROCS)");
-const flags = [...help.matchAll(/^ {2}-(\S+)(?: (\S+))?\n\s+(.+)$/gm)].map(([, name, arg, text]) => ({ name: name!, arg: arg ?? "", text: text! }));
-if (flags.length < 8) fail(`vxlint -h listed ${flags.length} flags`);
+function usage(...args: string[]) {
+  const help = spawnSync("go", ["run", "./lint/cmd/vxlint", ...args, "-h"], { cwd: repo, encoding: "utf8" }).stderr.replace(/\(default \d+\)/, "(default GOMAXPROCS)");
+  const flags = [...help.matchAll(/^ {2}-(\S+)(?: (\S+))?\n\s+(.+)$/gm)].map(([, name, arg, text]) => ({ name: name!, arg: arg ?? "", text: text! }));
+  if (flags.length < 3) fail(`vxlint ${args.join(" ")} -h listed ${flags.length} flags`);
+  return ["| Flag | Argument | What it does |", "|---|---|---|", ...flags.map((f) => `| \`-${f.name}\` | ${f.arg ? `\`${f.arg}\`` : ""} | ${f.text.replace(/\|/g, "\\|")} |`)];
+}
 page(
   "guide/linter/cli",
   { title: "CLI reference", description: "Every flag of vxlint, read from the binary's own help." },
@@ -162,13 +172,21 @@ page(
       "",
       "`dir` defaults to the current folder. The run covers the files `go list ./...` would see under it, against the nearest `go.mod`.",
       "",
-      "| Flag | Argument | What it does |",
-      "|---|---|---|",
-      ...flags.map((f) => `| \`-${f.name}\` | ${f.arg ? `\`${f.arg}\`` : ""} | ${f.text.replace(/\|/g, "\\|")} |`),
+      ...usage(),
       "",
       "Build constraints come from the environment: `GOOS`, `GOARCH` and `GOFLAGS=-tags=...`, read the way `go/build` reads them. `-tags` replaces the tags of `GOFLAGS`.",
       "",
       "Exit statuses: [Exit codes](/docs/guide/linter/exit-codes). The configuration file: [Configuration](/docs/guide/linter/configuration).",
+      "",
+      "## vxlint migrate",
+      "",
+      "```text",
+      "usage: vxlint migrate [flags] [dir]",
+      "```",
+      "",
+      ...usage("migrate"),
+      "",
+      "What it reads and how each setting maps: [Migrate](/docs/guide/linter/migrate).",
     ].join("\n"),
   ),
   "vxlint -h",
@@ -347,6 +365,7 @@ page(
 
 const rulesMeta = { title: "Rules", pages: ["index", ...ordered.map((r) => r.id), "nolint-unused"] };
 writeFileSync(join(out, "guide/linter/rules/meta.json"), `${JSON.stringify(rulesMeta, null, 2)}\n`);
+writeFileSync(join(out, "guide/linter/rules/meta.pt-br.json"), `${JSON.stringify({ ...rulesMeta, title: "Regras" }, null, 2)}\n`);
 
 const stale = readdirSync(join(out, "guide/linter/rules")).filter((f) => f.endsWith(".mdx") && !f.endsWith(".pt-br.mdx") && !written.includes(`guide/linter/rules/${f}`));
 for (const f of stale) rmSync(join(out, "guide/linter/rules", f));

@@ -1,0 +1,13 @@
+---
+title: "Eliminação de código morto"
+description: "Encontrar e remover código que nada alcança."
+status: research
+---
+
+{/* i18n-meta:0869b52b79a7 */}
+
+{/* i18n-section:af668958a596 */}
+
+Ainda não existe minifier no vxc. Ele faz parte da toolchain completa que o vxc pretende cobrir, e está em pesquisa: sem design e sem código.
+
+Esta página documentará a eliminação de código morto depois que ela existir. Hoje, o linker do Go remove funções inalcançáveis dos binários, e `golang.org/x/tools/cmd/deadcode` informa funções inalcançáveis no código-fonte.

@@ -1,0 +1,81 @@
+---
+title: "no-init"
+description: "Reporta cada func init() de nível de pacote sem receptor, inclusive em arquivos de teste, como faz o golangci-lint."
+source: "lint/rules/noinit"
+---
+
+{/* i18n-meta:3c4dd08d8724 */}
+
+{/* i18n-section:ea1844576751 */}
+
+`no-init` · pacote `lint/rules/noinit` · ligada em `error` por padrão
+
+{/* i18n-section:a5ca90885cd4 */}
+
+## O que ela reporta
+
+Reporta cada func init() de nível de pacote sem receptor, inclusive em arquivos de teste, como faz o golangci-lint.
+
+É o linter gochecknoinits do golangci-lint como uma regra de sintaxe por arquivo: nenhuma função init.
+
+Em uma diretiva `//nolint`, o nome do golangci-lint `gochecknoinits` também seleciona esta regra.
+
+{/* i18n-section:2416d9eb32bb */}
+
+## Configurar
+
+```yaml
+rules:
+  no-init: warn
+```
+
+Esta regra não tem opções.
+
+{/* i18n-section:66fa0586338f */}
+
+## Silenciar um achado
+
+```go
+//nolint:no-init // the reason
+```
+
+Na linha do achado, ou na sua própria linha acima da declaração ou da instrução. Todas as posições: [Comentários de ignorar inline](/docs/guide/linter/ignore-comments).
+
+{/* i18n-section:dde8dddaee31 */}
+
+## Exemplo
+
+Dos fixtures de teste da regra, `lint/rules/noinit/testdata/src/example.com/m/init.go`:
+
+```go
+package m
+
+func init() {}
+
+func init() {
+	func() { init := 1; _ = init }()
+}
+
+type T struct{}
+
+func (T) init() {}
+
+func (*T) init(x int) {}
+
+func Init() {}
+
+func initialize() {}
+
+func f() {
+	init := func() {}
+	init()
+}
+
+func init[P any]() {}
+```
+
+| Linha | Reportada (padrão da mensagem) |
+|---|---|
+| 3 | `don't use .init. function` |
+| 5 | `don't use .init. function` |
+| 24 | `don't use .init. function` |

@@ -1,0 +1,13 @@
+---
+title: "Regras personalizadas"
+description: "Regras são código Go compilado dentro do vxlint. Não há carregador de plugins."
+status: available
+---
+
+{/* i18n-meta:caa853a711fd */}
+
+{/* i18n-section:21518c09a835 */}
+
+O vxlint não tem sistema de plugins: ele não carrega regras em tempo de execução, nem a partir de plugins Go nem de qualquer outra linguagem. Uma regra é um tipo Go no repositório, registrado em `lint/rules/rules.go` e compilado dentro do binário.
+
+Para adicionar uma regra, escreva-a em um fork ou contribua com ela: [Adicionando regras](/docs/contribute/adding-rules) cobre o contrato `SyntaxRule`, a organização das pastas, os fixtures golden, a verificação bite, o alvo de fuzz e o teste de paridade.

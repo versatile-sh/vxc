@@ -1,0 +1,123 @@
+---
+title: "Metodologia de benchmark"
+description: "O procedimento que todo número publicado segue: trabalho igual, núcleos fixados, aquecimento, medianas e estatística."
+source: "docs/benchmarks/methodology.md"
+---
+
+{/* i18n-meta:7ec84a9c4931 */}
+
+{/* i18n-section:cb721b5fb9a2 */}
+
+Todo número em [results.md](/docs/guide/benchmarks) vem do procedimento abaixo. Um número medido de outra forma não entra nos resultados.
+
+{/* i18n-section:80d02adc9ebc */}
+
+## Princípios
+
+1. **Trabalho igual primeiro.** Um ganho só é afirmado entre execuções que reportam os mesmos achados. Quando os conjuntos de regras diferem, a linha é rotulada com a sua camada e nunca vira uma razão contra outra camada.
+2. **Um benchmark por vez.** Duas medições na mesma máquina contaminam uma à outra. Uma execução que se sobrepôs a outro trabalho pesado é descartada e repetida; os resultados informam isso.
+3. **Orçamento fixo de núcleos.** Cada ferramenta roda fixada em quatro núcleos físicos (`taskset -c 0-3` em uma máquina em que as CPUs 0 a 3 são núcleos distintos, verificado com `lscpu -e`) com `nice 19`, com `GOMAXPROCS=4`, `RAYON_NUM_THREADS=4` e oxlint `--threads 4`. Os irmãos SMT desses núcleos ficam ociosos.
+4. **Aquecimento e depois repetição.** Uma execução de aquecimento descartada, depois cinco execuções medidas. Os resultados reportam a mediana e o tempo de parede mínimo, a mediana do tempo de CPU e a mediana do pico de RSS.
+5. **Frio significa cache vazio, e só onde existe cache.** Uma execução fria apaga antes o cache da ferramenta (`GOCACHE` para ferramentas Go, `.eslintcache` para ESLint). Em uma suíte, essa é a lista `reset`: a execução de aquecimento desse comando é a execução fria e é reportada separadamente.
+6. **Entradas fixadas.** Cada corpus é um repositório público em um commit registrado; cada ferramenta tem uma versão registrada.
+
+{/* i18n-section:0c3586a2e936 */}
+
+## O que é medido
+
+`vxbench run` executa cada comando de um arquivo de suíte por `measure.Run`, que lê a contabilidade do kernel sobre o filho em `wait4`:
+
+| Coluna | Origem | Ressalva |
+|---|---|---|
+| `wall_s` | relógio monotônico em torno do filho | inclui o início do processo |
+| `user_s`, `sys_s` | `rusage` do filho e dos descendentes que ele esperou | um daemon que a ferramenta deixa rodando não é contado |
+| `maxrss_kib` | `ru_maxrss` | o pico do **maior processo individual** da árvore, não a soma; uma ferramenta que cria um auxiliar (oxlint `--type-aware` executa `tsgolint`) é subestimada |
+| `exit` | código de saída | 1 geralmente significa achados; 2 significa erro de configuração ou fatal, leia a saída |
+
+{/* i18n-section:991245327714 */}
+
+## Estatística
+
+Dois comandos transformam execuções em afirmações. Ambos usam apenas a biblioteca padrão; a aritmética está no pacote `stats` e é testada contra valores calculados à mão e enumerados.
+
+{/* i18n-section:ed6031d0c834 */}
+
+### `vxbench compare`
+
+`vxbench compare -a "<cmd A>" -b "<cmd B>"` executa A e B alternadamente (A, B, A, B, ...) para que a deriva lenta da máquina atinja os dois igualmente, depois de `-warmup` pares descartados. Para tempo de parede, tempo de CPU e pico de RSS, imprime a mediana e o mínimo de cada lado, a razão das medianas B/A com intervalo bootstrap de 95%, o p-valor bilateral do Mann-Whitney U e uma linha de veredito. `-ok-exit` lista os códigos de saída que contam como execução válida (padrão 0 e 1; `vlint` sai com 3 quando há achados); uma execução fora dessa lista é descartada e reportada. `-out` grava cada execução bruta como TSV. `-reset-a` e `-reset-b` executam um comando, sem medição, antes de cada execução daquele lado (uma limpeza de cache); `-findings` registra a contagem de achados compartilhada nas linhas do histórico.
+
+| Método | Uso | Premissas e limites |
+|---|---|---|
+| Bootstrap, percentil | Intervalo da razão das medianas: as duas amostras são reamostradas com reposição pelo menos 10.000 vezes a partir de um gerador com semente, então as mesmas execuções e semente dão o mesmo intervalo | As execuções são independentes e identicamente distribuídas dentro de cada lado. Com cerca de 10 execuções, o intervalo percentil fica um pouco estreito demais; use 20 ou mais para uma afirmação |
+| Mann-Whitney U | Se um lado tende a ser maior, sem assumir distribuição normal | Amostras independentes. Distribuição exata quando não há empates e os dois lados têm no máximo 25 execuções; caso contrário, a aproximação normal com correção de empates e de continuidade. Testa um deslocamento da distribuição, não a razão |
+| Mediana e mínimo | A mediana resiste à execução lenta ocasional; o mínimo indica o limite do que a ferramenta consegue | Nenhum dos dois é média, então os totais não somam |
+
+O veredito diz "A mais rápido" ou "B mais rápido" somente quando p \< 0,05 e o intervalo não inclui 1; caso contrário diz "sem diferença significativa", o que não é evidência de igualdade. Aumentar `-runs` estreita o intervalo; uma máquina ruidosa o alarga, então uma execução que se sobrepôs a outro trabalho pesado é descartada, como no Princípio 2.
+
+{/* i18n-section:e4b0e6266333 */}
+
+### `vxbench mutate`
+
+`vxbench mutate -corpus dir -rule <id> -n N -seed S -tools vxlint,vlint` mede a qualidade da detecção. Ele copia o corpus para `~/.cache/gvl-bench/mutate/` (o original nunca é escrito), injeta uma violação por mutante em um local elegível aleatório e remove a cópia ao terminar. Cada mutante carrega o arquivo e a linha que uma ferramenta deve reportar:
+
+| Regra | Mutadores |
+|---|---|
+| `doc-comment` | apaga o doc comment de uma função exportada; adiciona um comentário como primeira linha de um corpo de função (alternando) |
+| `clock-seam` | `_ = time.Now()` no início de uma função em um pacote que não é raiz de composição, kit de teste ou pacote de relógio, adicionando o import |
+| `env-root` | `_ = os.Getenv("...")` no mesmo tipo de pacote, adicionando o import |
+| `layout` | um import em branco, a partir de um arquivo de `core/` ou `port/`, de um pacote que essas camadas não podem importar; nenhum quando o corpus não tem esse par |
+| `adr-ref` | um comentário com o id de um registro de design em um corpo de função |
+
+Cada ferramenta roda em cada mutante: `vxlint` em processo, apenas com essa regra; `vlint -<rule>`; e, opcionalmente, `golangci=<config>` para uma configuração do golangci-lint que implementa a mesma regra. Um mutante é detectado quando a ferramenta reporta um achado no arquivo e na linha injetados. Achados que não estão nessa linha nem na linha de base não mutada da ferramenta (deslocada pela edição) são contados como achados novos, sinal de falso positivo ou de um mutante que não compila.
+
+| Método | Uso | Premissas e limites |
+|---|---|---|
+| Intervalo de score de Wilson | Intervalo de 95% do recall = detectados / N | Os mutantes são sorteios independentes dos locais elegíveis. Permanece dentro de [0, 1] e é utilizável em 0 e em N, onde o intervalo de Wald não é. O recall é uma propriedade dos padrões injetados, não de cada violação real |
+| Teste de McNemar | Se duas ferramentas diferem nos mesmos mutantes, a partir das contagens discordantes b (detectado só pela primeira) e c (detectado só pela segunda) | Resultados pareados, os mesmos mutantes para as duas ferramentas. Binomial exata quando b + c \< 25, qui-quadrado com correção de continuidade caso contrário. Mutantes que as duas ferramentas detectam ou deixam passar não trazem informação sobre a diferença |
+
+Os mutantes mantêm o arquivo parseável, mas não necessariamente correto em tipos: uma ferramenta tipada que não consegue carregar o pacote mutado pode deixá-lo passar, e um mutante `layout` pode criar um ciclo de import. Execute os dois comandos sob o lock e o orçamento de núcleos dos princípios acima.
+
+{/* i18n-section:a51bfb3c9a45 */}
+
+## Reproduzir
+
+```sh
+(cd lint && go build -o ../vxlint ./cmd/vxlint)
+(cd bench && go build -o ../vxbench ./cmd/vxbench)
+(cd tools/rust/treesitter-probe && cargo build --release)
+
+export GO_CORPUS=/path/to/prometheus VXLINT=$PWD/vxlint VXBENCH=$PWD/vxbench VX_GOCACHE=$(mktemp -d) VX_BENCH=$PWD/bench
+export VX_TREESITTER=$PWD/tools/rust/treesitter-probe/target/release/treesitter-probe
+mkdir -p out && ./vxbench run -out out bench/suites/go/suite.json > go.tsv
+```
+
+Para a suíte TypeScript, instale as ferramentas fixadas de `bench/suites/typescript/package.json` em um diretório próprio (`TS_TOOLS`), copie `bench/suites/typescript/eslint.parity.mjs` e `oxlint.parity.json` para a aplicação (`TS_APP`) e execute `./vxbench run bench/suites/typescript/suite.json`.
+
+Paridade em um módulo Go:
+
+```sh
+VX_PARITY_DIR=/path/to/module mise run parity
+```
+
+O teste falha, nunca é pulado, quando o diretório não existe ou quando `vlint` não reporta nada.
+
+{/* i18n-section:6192f4249331 */}
+
+## O scanner
+
+`vxbench probe scan [-engine custom|std] [-workers n] <dir>` lê todo arquivo `.go` dentro do diretório (incluindo vendor e testdata) para a memória, tokeniza uma vez para aquecer e depois uma vez com cronômetro, e imprime MB/s, tokens/s, ns por token, alocações e a fatia do coletor de lixo. Execute os dois motores alternadamente (ABAB), dez vezes cada, sob o lock de medição, fixados em quatro núcleos físicos com `nice 19`, `GOMAXPROCS=4` dentro de `systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0`, com pelo menos 10 GB de memória disponível, e reporte a mediana e o mínimo. `go/scanner` paga por uma tabela de linhas que `lint/golang/scan` não constrói; o relatório diz isso ao lado da razão. O gate de paridade é `VX_SCAN_CORPUS=<dir> mise run parity-scan`.
+
+`vxbench probe lint` executa as cinco regras com o alvo de coletor de lixo que o vxlint define (400) e lê `runtime/metrics`; `probe parse` executa só o parser no alvo padrão. A fatia do GC é `/cpu/classes/gc/total` sobre `/cpu/classes/total` menos `/cpu/classes/idle`.
+
+{/* i18n-section:e6a16967071d */}
+
+## Micro-benchmarks
+
+`mise run bench` executa `BenchmarkLint` dez vezes por agendamento sobre um corpus gerado e grava `bench.out`. Compare duas revisões com [benchstat](https://pkg.go.dev/golang.org/x/perf/cmd/benchstat):
+
+```sh
+git stash; mise run bench; mv bench.out old.out; git stash pop
+mise run bench; benchstat old.out bench.out
+```
+
+Uma mudança no motor que deixe qualquer agendamento mais lento do que o ruído que o benchstat reporta não é mesclada sem um motivo no seu pull request.

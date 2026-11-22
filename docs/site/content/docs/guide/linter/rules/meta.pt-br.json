@@ -1,0 +1,15 @@
+{
+  "title": "Regras",
+  "pages": [
+    "index",
+    "doc-comment",
+    "adr-ref",
+    "clock-seam",
+    "env-root",
+    "layout",
+    "no-init",
+    "forbid-call",
+    "deny-import",
+    "nolint-unused"
+  ]
+}

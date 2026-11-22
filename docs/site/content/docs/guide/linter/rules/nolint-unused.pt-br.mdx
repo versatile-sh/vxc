@@ -1,0 +1,28 @@
+---
+title: "nolint-unused"
+description: "Reporta uma diretiva //nolint que não silencia nada, como o nolintlint. Desligada por padrão."
+source: "docs/configuration.md"
+---
+
+{/* i18n-meta:fcb3daff7cd1 */}
+
+{/* i18n-section:8846a28dfe64 */}
+
+`nolint-unused` · pacote `kit/nolint` · desligada por padrão
+
+{/* i18n-section:ea6e24ce775b */}
+
+## O que ela reporta
+
+`rules: {nolint-unused: warn}` reporta um `//nolint:rule` que não silencia nada para uma regra que rodou no arquivo, como o `nolintlint`. Ela fica desligada por padrão. Um `//nolint` simples ou `//nolint:all` nunca é reportado, porque o vxlint não enxerga os achados dos outros linters que ele silencia.
+
+{/* i18n-section:a9a4f2e86d5d */}
+
+## Configurar
+
+```yaml
+rules:
+  nolint-unused: warn
+```
+
+Só é definida pelo arquivo de configuração: `-rules` não a liga.

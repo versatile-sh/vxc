@@ -1,0 +1,18 @@
+---
+title: "Profiling"
+description: "Como uma mudança de desempenho é medida e aceita."
+---
+
+{/* i18n-meta:e4d53b6bdbab */}
+
+{/* i18n-section:bb3efdbf7b4a */}
+
+Uma mudança que afirma um ganho de velocidade traz seus números no pull request, medidos do jeito aceito: mesmos achados, quatro núcleos, aquecimento mais cinco execuções, mediana e mínimo. Use `vxbench compare` contra o binário anterior para obter uma razão com intervalo:
+
+```sh
+vxbench compare -runs 20 -cpus 0-3 -seed 1 -dir corpus -a "./vxlint-before -count ." -b "./vxlint-after -count ."
+```
+
+O profiler do Go encontra onde o tempo vai. As rodadas até agora encontraram `go/parser` em cerca de 60% da CPU, e por isso existem o scanner e o parse raso: [Desempenho](/docs/learn/performance).
+
+Cada mudança no engine, de desempenho ou de padrões de design, atualiza o log, as decisões e as táticas do relatório em `docs/benchmarks/src/data.json` (e o texto pt-BR em `i18n.json`) no mesmo pull request, e um número publicado acrescenta suas linhas em `docs/benchmarks/history.jsonl`. Procedimento: [Metodologia de benchmark](/docs/learn/benchmark-methodology).

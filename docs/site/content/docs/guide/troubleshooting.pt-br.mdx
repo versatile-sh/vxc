@@ -1,0 +1,44 @@
+---
+title: "Solução de problemas"
+description: "As falhas que o vxlint reporta, o que significam e como corrigi-las."
+---
+
+{/* i18n-meta:d721c5f63875 */}
+
+{/* i18n-section:c3299291beda */}
+
+## Código de saída 2
+
+Uma falha, qualquer que seja o número de achados. A saída de erro informa a causa, com o arquivo e a linha quando houver:
+
+| Mensagem sobre | Correção |
+|---|---|
+| `.vxlint.yml:<line>: ...` | Uma chave, id de regra ou nível desconhecido, um glob ou expressão regular inválido, ou um override sem `files`. Corrija essa linha; o [schema](/docs/guide/linter/config-file-reference) detecta esses casos no editor |
+| `file:line:col: ...` | Um arquivo que não pode ser lido ou que falha no parse. Uma linha `//go:build` malformada faz o arquivo dela falhar |
+| sem módulo / sem arquivo Go | Execute de dentro de um módulo, ou passe a pasta dele. Uma raiz só de `go.work` não é um módulo |
+| todos os arquivos excluídos por restrições de build | Defina `-tags` ou `GOOS`/`GOARCH` para a plataforma para a qual os arquivos são feitos |
+| `-config` e `-no-config` | Informe apenas um deles |
+
+{/* i18n-section:606504959577 */}
+
+## Um erro de sintaxe não foi reportado
+
+Sem `-full-parse`, o vxlint pula os corpos de função que nenhuma regra lê, então um erro de sintaxe dentro de um deles não é reportado. Use `-full-parse` no CI: [CI](/docs/guide/linter/ci).
+
+{/* i18n-section:7519dd748b8e */}
+
+## Um arquivo não passa pelo lint
+
+Provavelmente ele é pulado de propósito: módulos aninhados, `testdata`, `vendor`, nomes que começam com `.` ou `_`, um glob de `exclude` ou uma restrição de build. Veja [Arquivos ignorados](/docs/guide/linter/ignore-files).
+
+{/* i18n-section:7a53ada62dd7 */}
+
+## Um achado aponta a linha errada
+
+As posições ignoram as diretivas `//line`, então um achado sempre aponta para o arquivo e a linha reais, e não para os que um gerador escreveu. Isso é intencional.
+
+{/* i18n-section:70a3595856b0 */}
+
+## Ainda com problemas
+
+Pergunte no [Discord](https://discord.gg/h92jrzRK2H).

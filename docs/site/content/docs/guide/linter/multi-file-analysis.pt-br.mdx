@@ -1,0 +1,23 @@
+---
+title: "Análise de múltiplos arquivos"
+description: "O que uma regra pode saber além do próprio arquivo hoje, e o que depende da camada tipada."
+status: available
+---
+
+{/* i18n-meta:800a9ddcbc0f */}
+
+{/* i18n-section:8c2877554366 */}
+
+Uma regra da Camada S lê um arquivo. Ela também recebe o caminho do arquivo, o caminho de importação do pacote, a pasta relativa ao módulo e o caminho do módulo lido de `go.mod`, para que regras como `layout` avaliem onde um arquivo fica e o que ele importa sem abrir outro arquivo.
+
+{/* i18n-section:8468cb6d4f17 */}
+
+## Achados com escopo de pacote
+
+Um achado verdadeiro para o pacote inteiro, e não para um arquivo, é reportado a partir do `port.PackageRule` opcional. O engine mantém cada achado distinto uma vez por diretório e nome de pacote, no caminho de arquivo lexicograficamente menor, para que a saída não o repita para cada arquivo. `layout` reporta seu achado de pasta dessa forma.
+
+{/* i18n-section:9f9e62251095 */}
+
+## O que espera pela Camada T
+
+Uma regra que precisa das declarações de outro arquivo, de um tipo ou de um escopo que cruza arquivos não é da Camada S. Ela espera pela [camada tipada](/docs/guide/linter/type-aware), que vai verificar pacotes contra dependências mantidas em memória. Veja [Arquitetura](/docs/learn/architecture).

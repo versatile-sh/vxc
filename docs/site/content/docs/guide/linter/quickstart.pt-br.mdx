@@ -1,0 +1,70 @@
+---
+title: "Início rápido"
+description: "Execute o vxlint, escolha as regras e os seus níveis e conecte-o a um hook de commit."
+status: available
+---
+
+{/* i18n-meta:7d5403c292f5 */}
+
+{/* i18n-section:e9648f2cfbdf */}
+
+## Executar todas as regras
+
+```sh
+vxlint
+```
+
+Sem arquivo de configuração, cada regra fica ligada em `error`, com os padrões compartilhados, exceto `nolint-unused`, que fica desligada.
+
+{/* i18n-section:f34515b9f4f1 */}
+
+## Executar algumas regras
+
+```sh
+vxlint -rules doc-comment,no-init .
+```
+
+`-rules` executa exatamente as regras nomeadas e tem prioridade sobre o arquivo de configuração.
+
+{/* i18n-section:ce4b821d655b */}
+
+## Só contar
+
+```sh
+vxlint -count .
+```
+
+{/* i18n-section:d0bf9a902e0f */}
+
+## Definir níveis em um arquivo
+
+Crie `.vxlint.yml` na raiz do módulo:
+
+```yaml
+rules:
+  doc-comment: warn
+  nolint-unused: warn
+exclude: ["*.pb.go"]
+```
+
+Um achado `warn` é impresso com `warning:` depois da posição e não faz a execução falhar. Todas as chaves: [Configuração](/docs/guide/linter/configuration).
+
+{/* i18n-section:16e1d70cadf5 */}
+
+## Antes de cada commit
+
+O vxlint termina em milissegundos na maioria dos módulos, então cabe em um hook de pre-commit. Com o [lefthook](https://github.com/evilmartians/lefthook):
+
+```yaml
+pre-commit:
+  commands:
+    vxlint:
+      glob: "*.go"
+      run: vxlint
+```
+
+{/* i18n-section:54882443d135 */}
+
+## No CI
+
+Adicione `-full-parse`, para que um erro de sintaxe dentro de um corpo de função seja reportado: [CI](/docs/guide/linter/ci).

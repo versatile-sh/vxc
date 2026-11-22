@@ -1,0 +1,50 @@
+---
+title: "O que é o vxc?"
+description: "Um conjunto de ferramentas Go de alto desempenho, cada uma com seu próprio binário. O vxlint já está disponível."
+---
+
+{/* i18n-meta:45e07272a821 */}
+
+{/* i18n-section:a4dd3dfa5ed5 */}
+
+O vxc é um conjunto de ferramentas Go no espírito do [oxc](https://oxc.rs): o repositório é o conjunto e cada ferramenta é seu próprio binário. O nome significa versatile experience compiler.
+
+Hoje ele traz o `vxlint`, um linter que executa uma regra de sintaxe em cada arquivo assim que ele é parseado, sem carregar pacotes e sem verificação de tipos. É para equipes cujo linter é lento a ponto de ser pulado antes de um commit.
+
+{/* i18n-section:3bdd9e3c821a */}
+
+## As ferramentas
+
+| Ferramenta | Faz | Status |
+|---|---|---|
+| [vxlint](/docs/guide/linter) | Linter: oito regras de sintaxe por arquivo, em paralelo | Disponível |
+| [vxbench](/docs/guide/bench) | Runner de benchmark e probes, para desenvolvedores do conjunto | Ferramenta de desenvolvedor |
+| [vxfmt](/docs/guide/formatter) | Formatador | Planejado, não iniciado |
+| [vxtest](/docs/guide/test-runner) | Executa só os testes que a sua mudança afeta | Em pesquisa, não construído |
+| [Parser](/docs/guide/parser) | O scanner e o parse raso dentro do vxlint | Dentro do vxlint, sem API pública |
+| [Resolvedor](/docs/guide/resolver) | Caminhos de módulo e restrições de build, como o comando go os decide | Dentro do vxlint, sem API pública |
+| [Verificador de tipos](/docs/guide/type-checker) | Camada T: regras tipadas sobre pacotes mantidos na memória | Planejado |
+| [Transformador](/docs/guide/transformer) | Reescritas de código-fonte para código-fonte | Em pesquisa |
+| [Minificador](/docs/guide/minifier) | Saída Go menor | Em pesquisa |
+
+Cada página desta documentação traz o status do que descreve. Uma ferramenta marcada como planejada ou em pesquisa ainda não tem binário, e a página diz isso.
+
+{/* i18n-section:907cde9f225e */}
+
+## Por que é rápido
+
+Uma regra de sintaxe precisa de um arquivo parseado. Um linter com tipos carrega primeiro todos os pacotes com tipos, o que, num runner de CI novo, significa compilar todas as dependências. O vxlint nunca faz isso: ele faz o parse de cada arquivo uma vez, compartilha a árvore com todas as regras e pula os corpos de função que nenhuma regra lê. Com as mesmas três regras e os mesmos achados, ele mede de 14x a 28x mais rápido que o golangci-lint com cache de build quente, e de 362x a 1.962x mais rápido com cache vazio. Todos os números, com o método: [Benchmarks](/docs/guide/benchmarks).
+
+{/* i18n-section:0b56bb39167d */}
+
+## O que não é
+
+O vxlint não substitui o golangci-lint. Regras tipadas, um corretor automático (fixer) e integração com editor não fazem parte desta versão. Rode os dois: o vxlint antes de cada commit, as verificações tipadas no CI.
+
+{/* i18n-section:65c041004784 */}
+
+## Próximos passos
+
+- [Primeiros passos](/docs/guide/getting-started): instale o vxlint e execute-o.
+- [Arquitetura](/docs/learn/architecture): como uma execução acontece.
+- [Roteiro](/docs/guide/roadmap): o que está planejado e o que é pesquisa.

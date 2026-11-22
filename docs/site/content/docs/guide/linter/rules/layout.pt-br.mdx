@@ -1,0 +1,70 @@
+---
+title: "layout"
+description: "Reporta pastas fora do layout port/core/service/app e imports que apontam contra as camadas."
+source: "lint/rules/layout"
+---
+
+{/* i18n-meta:c71cf480b4d7 */}
+
+{/* i18n-section:d401f295e521 */}
+
+`layout` · pacote `lint/rules/layout` · ativa em `error` por padrão
+
+{/* i18n-section:d163b9d9be39 */}
+
+## O que reporta
+
+Reporta pastas fora do layout port/core/service/app e imports que apontam contra as camadas. O achado de pasta tem escopo de pacote: o engine o mantém uma vez por pacote.
+
+É a regra de layout do go-lint (MIT, veja NOTICE) como uma regra de sintaxe por arquivo: os nomes de pasta permitidos e a direção dos imports entre as camadas.
+
+{/* i18n-section:4109393c9864 */}
+
+## Configurar
+
+```yaml
+rules:
+  layout: warn
+```
+
+| Regra | Opção | Padrão |
+|---|---|---|
+| `layout` | `forbidden-folders`: nomes de pasta fora do layout. As direções de import entre as camadas são fixas | `domain, ports, application, adapters, adapter, bootstrap, infrastructure, infra, usecase, usecases, pkg, util, utils, common, helpers, shared, lib` |
+
+{/* i18n-section:88f293d95178 */}
+
+## Silenciar um achado
+
+```go
+//nolint:layout // the reason
+```
+
+Na linha do achado, ou em uma linha própria acima da declaração ou instrução. Todas as posições: [Comentários de ignorar inline](/docs/guide/linter/ignore-comments).
+
+{/* i18n-section:2d5803e9b3c3 */}
+
+## Exemplo
+
+Dos fixtures de teste da regra, `lint/rules/layout/testdata/m/core/core.go`:
+
+```go
+package core
+
+import (
+	"example.com/m/core/rule"
+	"example.com/m/internal/fixture"
+	"example.com/m/port"
+	"example.com/m/store"
+)
+
+var _ port.Store
+
+const Name = "core"
+
+var _, _, _ = rule.OK, fixture.X, store.New
+```
+
+| Linha | Reportado (padrão da mensagem) |
+|---|---|
+| 5 | `core imports internal/fixture: core/ may import only core/, port/, schema/` |
+| 7 | `core imports store: core/ may import only core/, port/, schema/` |

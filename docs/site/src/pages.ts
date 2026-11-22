@@ -15,9 +15,9 @@ export function readPages(root: string): Page[] {
     const text = readFileSync(join(root, file), "utf8");
     const fm = /^---\n([\s\S]*?)\n---\n?/.exec(text);
     const field = (key: string) => {
-      const m = new RegExp(`^${key}:\\s*(.*)$`, "m").exec(fm?.[1] ?? "");
-      if (!m) return "";
-      const v = m[1]!.trim();
+      const line = (fm?.[1] ?? "").split("\n").find((l) => l.startsWith(`${key}:`));
+      if (!line) return "";
+      const v = line.slice(key.length + 1).trim();
       return v.startsWith('"') ? (JSON.parse(v) as string) : v;
     };
     const body = text.slice(fm?.[0].length ?? 0).replace(MARKER, "").replace(/\\([{}<>])/g, "$1").trim();

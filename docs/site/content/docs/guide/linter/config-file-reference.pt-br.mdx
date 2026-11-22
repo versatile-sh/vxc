@@ -1,0 +1,59 @@
+---
+title: "Referência do arquivo de configuração"
+description: "Cada chave do .vxlint.yml, lida do JSON Schema que os editores usam."
+source: "docs/vxlint.schema.json"
+---
+
+{/* i18n-meta:bc42c361e38c */}
+
+{/* i18n-section:f8fa51317f47 */}
+
+Adicione esta linha no topo do `.vxlint.yml` para completar e validar em editores que usam o servidor de linguagem YAML:
+
+```yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
+```
+
+{/* i18n-section:f6d948d5327c */}
+
+## Chaves de nível superior
+
+| Chave | O que contém |
+|---|---|
+| `rules` | Nível de cada regra; uma regra que não está listada fica ligada em error, exceto nolint-unused, que fica desligada. |
+| `options` | Opções de uma regra, sob o id da regra; veja abaixo |
+| `overrides` | Aplicados em ordem; o último override que casar vence. |
+| `full-parse` | Fazer o parse de cada arquivo por completo com go/parser, para que um erro de sintaxe dentro de um corpo de função seja reportado. |
+| `exclude` | Globs de arquivos que não passam pelo lint. |
+
+{/* i18n-section:ce2c393129ad */}
+
+## Ids de regra
+
+`rules` e `overrides[].rules` aceitam estes ids, cada um definido como `off`, `warn` ou `error`:
+
+- [`doc-comment`](/docs/guide/linter/rules/doc-comment)
+- [`adr-ref`](/docs/guide/linter/rules/adr-ref)
+- [`clock-seam`](/docs/guide/linter/rules/clock-seam)
+- [`env-root`](/docs/guide/linter/rules/env-root)
+- [`layout`](/docs/guide/linter/rules/layout)
+- [`no-init`](/docs/guide/linter/rules/no-init)
+- [`forbid-call`](/docs/guide/linter/rules/forbid-call)
+- [`deny-import`](/docs/guide/linter/rules/deny-import)
+- [`nolint-unused`](/docs/guide/linter/rules/nolint-unused)
+
+{/* i18n-section:da3ecce5c60b */}
+
+## Opções
+
+| Regra | Opção | Descrição |
+|---|---|---|
+| `clock-seam` | `allow-dirs` | Pastas de primeiro nível, além de pacotes main, onde a chamada é permitida. Substitui app e cmd. |
+| `env-root` | `allow-dirs` | Pastas de primeiro nível, além de pacotes main, onde a chamada é permitida. Substitui app e cmd. |
+| `layout` | `forbidden-folders` | Nomes de pasta fora do layout. Substitui a lista compartilhada. |
+| `forbid-call` | `patterns` | Substitui os padrões compartilhados. |
+| `forbid-call` | `exclude-dirs` | Pastas onde as chamadas são permitidas. Substitui app e cmd. |
+| `forbid-call` | `exclude-files` | Nomes base de arquivo onde as chamadas são permitidas. Substitui main.go. |
+| `deny-import` | `lists` | Substitui as listas de proibição compartilhadas. |
+
+Padrões e exemplos: [Configuração](/docs/guide/linter/configuration).

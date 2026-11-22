@@ -1,0 +1,19 @@
+---
+title: "vxbench run"
+description: "Execute um arquivo de suíte de benchmark e registre o tempo de parede, o tempo de CPU e o pico de memória."
+status: developer
+---
+
+{/* i18n-meta:2636113acb52 */}
+
+{/* i18n-section:f0c4ad7d45f6 */}
+
+```sh
+vxbench run [-out dir] [-history file] [-session id] [-note text] suite.json
+```
+
+Um arquivo de suíte informa um diretório, um ambiente, uma lista de CPUs, um niceness, as contagens de aquecimento e de execuções, e os comandos. Um comando pode definir `ok_exit` (códigos de saída aceitos, padrão 0 e 1), `cold_runs` com caminhos de `reset` ou um `reset_cmd` (uma limpeza de cache antes de cada execução fria). `${VAR}` é expandido a partir do ambiente, e uma variável não definida é um erro. As execuções podem varrer conjuntos de CPUs (`cpu_sets`), limitar a memória com um cgroup (`memory_max`) e parar em `timeout_s`.
+
+O tempo de parede, o tempo de CPU de usuário e de sistema e o pico de RSS de cada comando vêm da contabilidade do kernel sobre o filho em `wait4`. O pico de RSS é o maior processo individual da árvore, não a soma.
+
+Exemplos no repositório: `bench/suites/go/suite.json`, `bench/suites/typescript/suite.json`. `-history docs/benchmarks/history.jsonl` acrescenta uma linha por resultado ao histórico somente de acréscimo.

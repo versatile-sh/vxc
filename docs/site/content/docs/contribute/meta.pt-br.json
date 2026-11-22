@@ -1,0 +1,15 @@
+{
+  "title": "Contribuir",
+  "description": "Construa o vxc",
+  "root": true,
+  "icon": "GitPullRequest",
+  "pages": [
+    "index",
+    "development",
+    "adding-rules",
+    "testing",
+    "profiling",
+    "docs",
+    "security"
+  ]
+}

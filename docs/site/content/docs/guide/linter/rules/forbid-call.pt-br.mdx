@@ -1,0 +1,105 @@
+---
+title: "forbid-call"
+description: "Reporta usos de fmt.Print*, context.Background e context.TODO fora de app/, cmd/, main.go e arquivos de teste."
+source: "lint/rules/forbidcall"
+---
+
+{/* i18n-meta:efbad6d8573d */}
+
+{/* i18n-section:1272e7d1eaa6 */}
+
+`forbid-call` · pacote `lint/rules/forbidcall` · ativa em `error` por padrão
+
+{/* i18n-section:4c91e6db2fc3 */}
+
+## O que reporta
+
+Reporta usos de fmt.Print*, context.Background e context.TODO fora de app/, cmd/, main.go e arquivos de teste. O valor zero usa esses padrões; Configure retorna uma cópia com outras opções.
+
+É o forbidigo (Apache-2.0, veja NOTICE) com os padrões e as exclusões da configuração compartilhada, como uma regra de sintaxe. Ela resolve o pacote de um seletor pelos imports do arquivo, onde o forbidigo usa o verificador de tipos.
+
+Em uma diretiva `//nolint`, o nome golangci-lint `forbidigo` também seleciona esta regra.
+
+{/* i18n-section:387da224e45d */}
+
+## Configurar
+
+```yaml
+rules:
+  forbid-call: warn
+```
+
+| Regra | Opção | Padrão |
+|---|---|---|
+| `forbid-call` | `patterns`: lista de `{match, message}`; `match` é uma expressão regular testada sobre o nome qualificado, como `fmt.Println` | `^fmt\.Print.*$` e `^context\.(Background\|TODO)$` |
+| `forbid-call` | `exclude-dirs`, `exclude-files`: pastas e nomes base de arquivos onde as chamadas são permitidas; testes e arquivos gerados sempre são | `[app, cmd]`, `[main.go]` |
+
+{/* i18n-section:b10bdffb3239 */}
+
+## Silenciar um achado
+
+```go
+//nolint:forbid-call // the reason
+```
+
+Na linha do achado, ou em uma linha própria acima da declaração ou instrução. Todas as posições: [Comentários de ignorar inline](/docs/guide/linter/ignore-comments).
+
+{/* i18n-section:2bec3be23eab */}
+
+## Exemplo
+
+Dos fixtures de teste da regra, `lint/rules/forbidcall/testdata/src/example.com/m/use.go`:
+
+```go
+package m
+
+import (
+	"context"
+	. "context"
+	"fmt"
+	f "fmt"
+	"os"
+)
+
+var ctx = context.Background()
+
+const _ = len(fmt.Sprint(1))
+
+func run(w *os.File) {
+	fmt.Println("x")
+	f.Printf("x")
+	fmt.Fprintln(w, "ok")
+	fmt.Sprintf("ok")
+	_ = context.TODO()
+	_ = TODO()
+	_ = WithCancel
+	go func() { fmt.Print() }()
+	var fn = fmt.Println
+	_ = fn
+	fmt.Println(fmt.Println)
+}
+
+type S struct {
+	Println int
+	Fmt     fmt.Stringer
+}
+
+func (S) Print() {}
+
+func use(s S) {
+	_ = s.Println
+	s.Print()
+	_ = S{Println: 1}
+}
+```
+
+| Linha | Reportado (padrão da mensagem) |
+|---|---|
+| 11 | `use of .context.Background. forbidden because "inherit the caller context"` |
+| 16 | `use of .fmt.Println. forbidden because "write through an injected writer or logger"` |
+| 17 | `use of .f.Printf. forbidden because "write through` |
+| 20 | `use of .context.TODO. forbidden because "inherit` |
+| 21 | `use of .TODO. forbidden because "inherit` |
+| 23 | `use of .fmt.Print. forbidden` |
+| 24 | `use of .fmt.Println. forbidden` |
+| 26 | `use of .fmt.Println. forbidden`, `use of .fmt.Println. forbidden` |

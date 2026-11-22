@@ -1,0 +1,11 @@
+{
+  "title": "Minifier",
+  "pages": [
+    "index",
+    "dead-code-elimination",
+    "syntax-normalization",
+    "mangling",
+    "codegen",
+    "faq"
+  ]
+}

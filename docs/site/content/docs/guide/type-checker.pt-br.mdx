@@ -1,0 +1,30 @@
+---
+title: "Verificador de tipos"
+description: "Camada T: regras tipadas sobre pacotes mantidos em memória. Planejada; medida por probes, não construída."
+status: planned
+---
+
+{/* i18n-meta:cd9569040be1 */}
+
+{/* i18n-section:6b2a0878ac61 */}
+
+O vxc não tem verificador de tipos próprio e não planeja substituir o `go/types`. A Camada T trata de quando e como os tipos são carregados.
+
+{/* i18n-section:76bd203f091d */}
+
+## O plano
+
+Verificar tipos de pacotes sem compilar cada dependência: tipos dos pacotes raiz a partir de export data, ou verificação só de assinaturas a partir do código-fonte. Mantê-los residentes, reverificar apenas o pacote editado e rodar regras tipadas sobre o resultado.
+
+{/* i18n-section:b03305568a62 */}
+
+## Medido até agora
+
+| Probe, prometheus | Resultado |
+|---|---|
+| Tipos de cada pacote a partir do código-fonte | 10,4 s, 4,6 GB residentes |
+| Tipos dos pacotes raiz a partir de export data, cache de build quente | 1,4 s |
+| Tipos dos pacotes raiz a partir de export data, cache de build frio | 130 s |
+| Reverificação de um pacote com o resto residente | 1,9 ms p50, 25 ms p90, 100 ms máx. |
+
+Esses números vêm de `vxbench probe phases` e `vxbench probe daemon`. Eles mostram o custo que uma camada tipada precisa evitar e a latência que ela poderia atingir; não são um recurso entregue. Veja [Lint com verificação de tipos](/docs/guide/linter/type-aware).

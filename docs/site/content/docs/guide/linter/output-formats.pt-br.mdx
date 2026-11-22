@@ -1,0 +1,55 @@
+---
+title: "Formatos de saída"
+description: "Texto, JSON, SARIF 2.1.0 e anotações do GitHub Actions: o que -format imprime."
+source: "docs/configuration.md"
+---
+
+{/* i18n-meta:a7bcb6f62861 */}
+
+{/* i18n-section:4742847c506f */}
+
+`-format` seleciona a saída na saída padrão: `text` (o padrão, `file:line:col: message`), `json` (um array de `{file, line, col, rule, severity, message}`), `sarif` (SARIF 2.1.0) ou `github` (anotações do GitHub Actions, `::error file=...,line=...,col=...,title=rule::message`). Os totais vão para a saída de erro padrão.
+
+{/* i18n-section:487d81374325 */}
+
+## Texto
+
+```text
+args.go:22:6: exported PositionalArgs has no doc comment
+```
+
+Um achado no nível `warn` leva `warning:` depois da posição. Os totais vão para a saída de erro padrão:
+
+```text
+files=36 excluded=1 bytes=511547 findings=576 errors=0 warnings=0
+```
+
+{/* i18n-section:f8c0df2881f8 */}
+
+## JSON
+
+```sh
+vxlint -format json . > findings.json
+```
+
+Um array de objetos com `file`, `line`, `col`, `rule`, `severity` e `message`. Este é o formato para scripts e agentes de código: veja [Agentes de código](/docs/guide/linter/coding-agents).
+
+{/* i18n-section:d594322e395e */}
+
+## SARIF
+
+```sh
+vxlint -full-parse -format sarif . > vxlint.sarif
+```
+
+SARIF 2.1.0, para ferramentas de code scanning que o leem.
+
+{/* i18n-section:160d7217bf7e */}
+
+## GitHub Actions
+
+```sh
+vxlint -full-parse -format github .
+```
+
+Cada achado vira um comando de workflow, como `::error file=...,line=...,col=...,title=rule::message`, que o GitHub mostra nas linhas alteradas. Veja [CI](/docs/guide/linter/ci).

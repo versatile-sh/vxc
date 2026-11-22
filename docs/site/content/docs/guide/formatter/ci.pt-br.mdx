@@ -1,0 +1,13 @@
+---
+title: "CI e outras configurações"
+description: "Verifique a formatação no CI com o vxfmt, quando ele existir."
+status: planned
+---
+
+{/* i18n-meta:5a92db7a0934 */}
+
+{/* i18n-section:182d8d72b08b */}
+
+O vxfmt ainda não existe: não há design nem código. O [roteiro](/docs/guide/roadmap) o lista como não iniciado.
+
+Esta página vai mostrar como fazer uma execução de CI falhar em arquivos não formatados. Hoje, `test -z "$(gofmt -l .)"` faz isso com o toolchain do Go; o repositório do vxc executa exatamente isso na sua própria verificação.

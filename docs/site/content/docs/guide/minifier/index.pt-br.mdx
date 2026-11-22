@@ -1,0 +1,23 @@
+---
+title: "Minifier"
+description: "Saída Go menor. Parte da toolchain planejada; em pesquisa, sem design e sem código."
+status: research
+---
+
+{/* i18n-meta:02e1b2219da8 */}
+
+{/* i18n-section:568fa8bbe85f */}
+
+Ainda não existe minifier no vxc. Ele faz parte da toolchain completa que o vxc pretende cobrir, e está em pesquisa: sem design e sem código.
+
+{/* i18n-section:0a681edbb420 */}
+
+## Por que a pesquisa vem primeiro
+
+Um minifier de JavaScript existe porque o código-fonte é enviado aos navegadores. O Go distribui binários compilados, então o tamanho do código-fonte raramente importa, e o tamanho do binário é trabalho do compilador e do linker (`-ldflags="-s -w"`, `-trimpath`). A pesquisa precisa descobrir onde uma saída Go menor compensa antes que um design comece.
+
+{/* i18n-section:cc47b2a0048e */}
+
+## As páginas desta seção
+
+Cada página abaixo ocupa o lugar onde a documentação do minifier estará, e diz o que vai cobrir e o que usar hoje. Nenhuma delas descreve um comando que existe.

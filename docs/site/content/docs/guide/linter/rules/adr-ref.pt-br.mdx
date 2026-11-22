@@ -1,0 +1,68 @@
+---
+title: "adr-ref"
+description: "Reporta ids de registros de decisão e caminhos de pastas de registros em comentários e literais de string, inclusive nos testes."
+source: "lint/rules/adrref"
+---
+
+{/* i18n-meta:2434e3b0245b */}
+
+{/* i18n-section:ca206d329ca1 */}
+
+`adr-ref` · pacote `lint/rules/adrref` · ativa com severidade `error` por padrão
+
+{/* i18n-section:ffd76e9e5e48 */}
+
+## O que reporta
+
+Reporta ids de registros de decisão e caminhos de pastas de registros em comentários e literais de string, inclusive nos testes.
+
+É a regra adrref do go-lint (MIT, veja NOTICE) como uma regra de sintaxe por arquivo: ids de registros de decisão e caminhos de pastas de registros em comentários e strings Go.
+
+{/* i18n-section:7628b99509cc */}
+
+## Configurar
+
+```yaml
+rules:
+  adr-ref: warn
+```
+
+Esta regra não tem opções.
+
+{/* i18n-section:0121993bc46d */}
+
+## Silenciar um achado
+
+```go
+//nolint:adr-ref // the reason
+```
+
+Na linha do achado, ou na sua própria linha acima da declaração ou instrução. Todas as posições: [Comentários de ignorar inline](/docs/guide/linter/ignore-comments).
+
+{/* i18n-section:3787c766999e */}
+
+## Exemplo
+
+Dos fixtures de teste da regra, `lint/rules/adrref/testdata/src/example.com/m/core/core.go`:
+
+```go
+// Package core does things.
+package core
+
+// Run follows ADR-0005.
+func Run() string {
+	return "see docs/adr/0003-x.md"
+}
+
+// Plan cites adr 12 and PL-ADR-001.
+func Plan() string { return "address padre radr/ adrenaline" }
+
+// Note mentions records in general.
+func Note() string { return "ADR" }
+```
+
+| Linha | Reportado (padrão da mensagem) |
+|---|---|
+| 4 | `design-record reference in code` |
+| 6 | `design-record reference in code` |
+| 9 | `design-record reference in code` |

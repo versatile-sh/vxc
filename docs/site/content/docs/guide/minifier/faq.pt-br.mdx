@@ -1,0 +1,13 @@
+---
+title: "FAQ"
+description: "Perguntas sobre um minifier para Go."
+status: research
+---
+
+{/* i18n-meta:16786d8c5c4b */}
+
+{/* i18n-section:3e91055fff22 */}
+
+Ainda não existe minifier no vxc. Ele faz parte da toolchain completa que o vxc pretende cobrir, e está em pesquisa: sem design e sem código.
+
+**O Go precisa de um minifier?** O Go distribui binários, não código-fonte, e o tamanho do binário é trabalho do compilador e do linker (`-ldflags="-s -w"`, `-trimpath`). A pesquisa precisa descobrir onde um código-fonte menor compensa, como o código gerado, antes que qualquer design seja feito.

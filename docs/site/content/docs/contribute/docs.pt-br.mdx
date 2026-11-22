@@ -1,0 +1,40 @@
+---
+title: "Documentação"
+description: "Como este site é construído: páginas em inglês com traduções em pt-BR, e páginas geradas a partir do repositório."
+---
+
+{/* i18n-meta:cbf312f209ee */}
+
+{/* i18n-section:60e34ac2ec9e */}
+
+O site fica em `docs/site` do repositório: Fumadocs sobre React Router, cada página pré-renderizada em um arquivo estático, com um índice de busca estático.
+
+{/* i18n-section:8bb09d743101 */}
+
+## Executar
+
+```sh
+mise run site:dev      # http://localhost:3012, with reload
+mise run site:build    # the static site in docs/site/build/client
+mise run site:check    # generated pages current, translations current, tests and a build
+```
+
+{/* i18n-section:cb7183750cb6 */}
+
+## Páginas geradas a partir do repositório
+
+As páginas cujo front matter tem a chave `source` são escritas por `docs/site/scripts/generate.ts` a partir dessa fonte: as páginas de regras a partir de `lint/rules`, a referência da CLI a partir de `vxlint -h`, a referência de configuração a partir do JSON Schema, e as páginas que espelham `docs/configuration.md`, `ARCHITECTURE.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md` e os resultados de benchmark. Altere a fonte e depois rode `bun run generate` em `docs/site`. `site:check` falha enquanto uma página gerada estiver desatualizada.
+
+{/* i18n-section:5290ce8226f4 */}
+
+## Idiomas
+
+O inglês é a fonte e não tem prefixo de URL. O pt-BR é traduzido a partir dele, seção por seção, para `page.pt-br.mdx`, e fica em `/pt-br/`. Nunca edite um `.pt-br.mdx` à mão:
+
+```sh
+bun scripts/i18n.ts status            # what is missing or behind
+bun scripts/i18n.ts extract <page>    # only the pending sections, code taken out
+bun scripts/i18n.ts apply <page> <file>
+```
+
+Detalhes: `docs/site/README.md`.

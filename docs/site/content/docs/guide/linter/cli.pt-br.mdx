@@ -1,0 +1,47 @@
+---
+title: "Referência da CLI"
+description: "Cada flag do vxlint, lida na própria ajuda do binário."
+source: "vxlint -h"
+---
+
+{/* i18n-meta:1cf8dbc7fb26 */}
+
+{/* i18n-section:c3526e09ff36 */}
+
+```text
+usage: vxlint [flags] [dir]
+```
+
+`dir` assume por padrão a pasta atual. A execução cobre os arquivos que `go list ./...` veria sob ela, em relação ao `go.mod` mais próximo.
+
+| Flag | Argumento | O que faz |
+|---|---|---|
+| `-config` | `string` | caminho do .vxlint.yml a usar (padrão: o mais próximo, subindo até a raiz do módulo) |
+| `-count` |  | imprime apenas os totais |
+| `-format` | `string` | text, json, sarif, github (padrão "text") |
+| `-full-parse` |  | faz o parse completo de todo arquivo, para que um erro de sintaxe dentro de um corpo de função seja reportado |
+| `-no-config` |  | ignora qualquer .vxlint.yml |
+| `-rules` | `string` | nomes de regras separados por vírgula a executar; prevalece sobre o arquivo de configuração (padrão: as regras habilitadas) |
+| `-schedule` | `string` | pool, batch, shards ou perfile (padrão "pool") |
+| `-tags` | `string` | tags de build separadas por vírgula; substituem o -tags de GOFLAGS |
+| `-workers` | `int` | workers paralelos (padrão GOMAXPROCS) |
+
+As restrições de build vêm do ambiente: `GOOS`, `GOARCH` e `GOFLAGS=-tags=...`, lidos da mesma forma que `go/build` os lê. `-tags` substitui as tags de `GOFLAGS`.
+
+Códigos de saída: [Códigos de saída](/docs/guide/linter/exit-codes). O arquivo de configuração: [Configuração](/docs/guide/linter/configuration).
+
+{/* i18n-section:755e0e4c32b4 */}
+
+## vxlint migrate
+
+```text
+usage: vxlint migrate [flags] [dir]
+```
+
+| Flag | Argumento | O que faz |
+|---|---|---|
+| `-force` |  | com -write, substitui um .vxlint.yml existente |
+| `-format` | `string` | text ou json (padrão "text") |
+| `-write` |  | grava o .vxlint.yml ao lado da configuração migrada (padrão: imprime) |
+
+O que ele lê e como cada configuração é convertida: [Migrar](/docs/guide/linter/migrate).

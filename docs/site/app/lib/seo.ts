@@ -62,7 +62,6 @@ export function softwareApplication(lang: Lang) {
     name: 'vxlint',
     alternateName: 'vxc',
     applicationCategory: 'DeveloperApplication',
-    operatingSystem: 'Linux, macOS, Windows',
     url: `${siteUrl}${prefix(lang)}`,
     license: 'https://opensource.org/licenses/MIT',
     programmingLanguage: 'Go',

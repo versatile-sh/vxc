@@ -31,14 +31,14 @@ The rule pages come from `lint/rules` (package and `Rule` doc comments, the opti
 
 ## Languages
 
-English is the default language and has no URL prefix; pt-BR lives under `/pt-br/`. This reverses the direction of the docs-site skill of the documentation site conventions, where Portuguese is the source: vxc is a public open-source developer tool, so its source language is English and pt-BR is produced from it.
+English is the default language and has no URL prefix; pt-BR lives under `/pt-br/`. This reverses the direction of Versatile's other documentation sites, where Portuguese is the source: vxc is a public open-source developer tool, so its source language is English and pt-BR is produced from it.
 
 - `page.mdx` is English, `page.pt-br.mdx` is pt-BR. A page with no pt-BR file shows English under both addresses.
 - The pt-BR file is a build product. `scripts/i18n.ts` cuts the English page at its headings, takes code blocks and components out, and marks each translated section with the hash of the English text it came from, so only changed sections are translated again. Never edit a `.pt-br.mdx` by hand: the next `apply` drops a section whose source changed.
 - The loop for a page that `bun scripts/i18n.ts status` lists as missing or behind: `extract <page> > file.json`, fill every `pt` field (a small model is enough), `apply <page> file.json`.
 - The interface words are in `app/lib/layout.shared.tsx` (Fumadocs keys) and `app/lib/ui.ts` (the landing page and navigation).
 
-## Deviations from the docs-site skill
+## Differences from Versatile's other documentation sites
 
 - English is the source language (see above).
 - The landing page is a real page at `/`, not a redirect to the docs.

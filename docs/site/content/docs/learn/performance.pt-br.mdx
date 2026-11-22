@@ -1,0 +1,299 @@
+---
+title: "Desempenho"
+description: "Cada otimização testada no vxlint, mantida ou revertida, com os números e os padrões de projeto por trás do motor."
+source: "docs/benchmarks/src/data.json"
+---
+
+{/* i18n-meta:ea7a57f826d4 */}
+
+{/* i18n-section:c27dead0c4ec */}
+
+Cada mudança no motor é medida como descreve a [Metodologia de benchmark](/docs/learn/benchmark-methodology), contra o binário anterior, com achados idênticos. Alavancas revertidas continuam listadas: um "não" medido também é um resultado.
+
+{/* i18n-section:91e7d93553a1 */}
+
+## Táticas de otimização
+
+{/* i18n-section:d40e8c72c010 */}
+
+### Scanner próprio, tokens em struct-of-arrays
+
+**Mantido.** Token por token e erro por erro idêntico ao go/scanner em todos os arquivos, e menos de 60 s de fuzzing.
+
+- Hipótese: o go/scanner gasta tempo com uma string por literal, uma tabela de linhas protegida por mutex e leituras rune a rune; intervalos de bytes em slices reutilizados e uma tabela de classes ASCII eliminam os três.
+- Antes: go/scanner: 678 MB/s (726 na melhor execução), 9,14 ns por token, 14,9 milhões de alocações por passada sobre 21.195 arquivos, 226 MB, 36,5 milhões de tokens.
+- Depois: internal/scan: 1.835 MB/s (1.880 na melhor), 3,38 ns por token, 420 alocações por passada (só crescimento de buffer, 0 por arquivo quando aquecido): 2,7 vezes mais rápido. O go/scanner também paga pela tabela de linhas, que o internal/scan não constrói.
+- Método: `vxbench probe scan`, 4 workers, cores 0-3, nice 19, GOMAXPROCS=4, trava de medição, MemoryMax 8G; 10 execuções, ABAB contra o go/scanner, mediana (mínimo); todos os cinco corpus, incluindo vendor e testdata.
+
+{/* i18n-section:4405a41490d9 */}
+
+### Caminhos rápidos com port literal do caminho lento
+
+**Mantido.** A única forma de ser rápido e exato: o caminho rápido é uma olhada à frente pura que ou confirma um token inteiro ou deixa o estado intacto para o port.
+
+- Hipótese: tokens limpos (identificadores ASCII, números simples, strings e comentários sem NUL, UTF-8 inválido ou BOM) podem pular a decodificação de runes; qualquer coisa incomum pode cair num port do go/scanner para que os erros continuem idênticos.
+- Antes: cada token lido pelo decodificador de runes.
+- Depois: parte dos 2,7 vezes acima; o fuzz encontrou uma divergência (texto de erro de line-directive) no caminho lento, corrigida antes da execução no corpus.
+- Método: teste de paridade em 21.195 arquivos, mais FuzzScanner contra o go/scanner.
+
+{/* i18n-section:117755cd3c36 */}
+
+### bytes.IndexByte, SWAR ou um loop de bytes para achar o fim de um comentário
+
+**IndexByte mantido, SWAR revertido.** Comentários e raw strings costumam ter mais de 24 bytes. O SWAR fica só onde ganha, na verificação de trecho limpo de 8 bytes.
+
+- Hipótese: uma varredura palavra a palavra (SWAR) iguala o IndexByte em assembly em trechos curtos e é mais simples de inlinar.
+- Antes: loop de bytes: 4,07 ns com 8 bytes, 10,3 ns com 24, 32,1 ns com 80, 1.016 ns com 4.096.
+- Depois: IndexByte: 3,80; 5,31; 6,17 e 48,6 ns. SWAR: 3,32; 6,07; 12,6 e 554 ns. O SWAR ganha só 0,5 ns com 8 bytes; o IndexByte é 2 vezes mais rápido com 80 e 11 vezes com 4.096.
+- Método: benchmark em Go, um núcleo, trava de medição; benchstat, 10 execuções, mediana ± dispersão (`BenchmarkSkipNewline`).
+
+{/* i18n-section:05bb2653cb3e */}
+
+### Loop de tabela ou chamadas de IndexByte para achar o fim de um literal de string
+
+**Tabela mantida.** A maioria dos literais de string em código Go é curta. Um híbrido que passa para IndexByte depois de 40 bytes é candidato, mas não foi medido no corpus.
+
+- Hipótese: achar a aspa de fechamento com IndexByte e depois checar barra invertida, quebra de linha e NUL vence um loop de bytes.
+- Antes: IndexByte (4 chamadas): 19,9 ns com 4 bytes, 14,4 com 16, 19,7 com 64, 169 com 1.024.
+- Depois: loop de tabela: 6,3; 12,7; 38,8 e 553 ns. A tabela vence até cerca de 16 bytes e perde depois de cerca de 40.
+- Método: benchmark em Go, um núcleo, trava de medição; benchstat, 10 execuções, mediana ± dispersão (`BenchmarkStringEnd`); não testado em A/B de ponta a ponta.
+
+{/* i18n-section:36982b53fb3e */}
+
+### Cabeçalhos de slice em variáveis locais dentro do loop de varredura
+
+**Revertido.** Nenhum ganho mensurável que justifique mais código.
+
+- Hipótese: anexar a três campos de struct recarrega e grava os cabeçalhos a cada token; variáveis locais ficam em registradores.
+- Antes: campos: 36,77 ms por passada sobre prometheus, ± 22%.
+- Depois: locais: 35,02 ms, ± 14%. Não significativo (p = 0,53, n = 10).
+- Método: benchmark em Go, um núcleo, benchstat, 10 execuções ABAB; a máquina era compartilhada, então a dispersão é grande.
+
+{/* i18n-section:d25e4ed9da2a */}
+
+### Hash perfeito para palavras-chave
+
+**Revertido.** Um ganho isolado que desaparece de ponta a ponta; o switch não precisa de tabela.
+
+- Hipótese: uma tabela de 64 slots indexada pelo primeiro byte, pelo segundo byte e pelo tamanho (a ideia do scanner de sintaxe do cmd/compile) vence um switch por tamanho.
+- Antes: switch: 502,5 µs por passada sobre os identificadores de um oitavo do corpus; mediana da passada em prometheus de 31,75 ms, mínimo de 30,96 ms.
+- Depois: hash: 401,3 µs isolado (20% mais rápido, ± 6%); mediana da passada em prometheus de 32,01 ms, mínimo de 30,96 ms, p = 0,58.
+- Método: benchmark em Go, um núcleo, trava de medição; benchstat, 10 execuções, mediana ± dispersão (`BenchmarkKeyword`, depois o benchmark do arquivo inteiro, 10 execuções ABAB).
+
+{/* i18n-section:f452aeca5f82 */}
+
+### Eliminação de checagem de limites
+
+**Revertido.** Nenhuma checagem foi removida, então não havia o que medir.
+
+- Hipótese: comparar o cursor com len(src) em vez de um tamanho em cache permite ao compilador eliminar a checagem de limites nos loops de espaço em branco e de identificadores.
+- Antes: `-gcflags=-d=ssa/check_bce/debug=1`: 29 checagens de limites em scan.go.
+- Depois: 29 checagens de limites; as dos loops permaneceram.
+- Método: diagnóstico do compilador, sem medição de tempo.
+
+{/* i18n-section:172aec3a4be2 */}
+
+### Parcela do garbage collector no vxlint (a pergunta do "sem GC")
+
+**Medido.** O collector fica abaixo de 5% da CPU do vxlint na configuração que ele já usa, então "sem GC" vale no máximo isso; alocar a árvore (cerca de 10% no perfil, 845 MB para um código-fonte de 80 MB no kubernetes) é o custo maior, e uma arena plana resolve isso em Go.
+
+- Hipótese: se o collector ocupar uma parcela grande da CPU do vxlint, uma linguagem sem ele se pagaria; se não, o custo é alocação, não coleta.
+- Antes: `probe parse` (go/parser, sem regras, meta de GC 100): GC com 11,6% da CPU em prometheus, 8,5% em kubernetes; 39 e 74 ciclos.
+- Depois: `probe lint` (cinco regras, meta de GC 400, como o vxlint executa): GC com 4,2% em prometheus (7 ciclos, 11 ms de 274 ms de CPU), 2,8% em kubernetes (15 ciclos, 47 ms de 1,68 s). GODEBUG=gctrace=1 no binário real concorda: 2,8 a 3,6% e 2,2 a 3,7%. O perfil de CPU mostra runtime.mallocgc com 9 a 11%. Só o go/scanner: GC de 0,5 a 1,0%; internal/scan: nenhum ciclo em uma passada. A passada rasa que mudaria o número do próprio vxlint ainda não foi construída, então ainda não há um "depois" para o vxlint.
+- Método: runtime/metrics (/cpu/classes/gc/total, /cpu/classes/total menos ocioso, /gc/heap/allocs) lidos por `vxbench probe lint`, 4 workers, cores 0-3, trava de medição, 5 execuções, mediana; gctrace somou cada campo de CPU de cada linha de gc em 5 execuções.
+
+{/* i18n-section:5f9111d362de */}
+
+### Parse raso: corpos das funções cortados antes do go/parser
+
+**Mantido.** Significativo nos dois corpus. Limites: um erro de sintaxe dentro de um corpo que passa limpo na varredura não é reportado no caminho raso, e uma regra ou filtro que não declara o que lê recebe a árvore completa.
+
+- Hipótese: cortar cada corpo de função até os seus comentários antes de o go/parser rodar, para que cada declaração, import, grupo de comentários, linha e coluna sejam os reais e os corpos custem quase nada; manter um corpo só para um arquivo que uma regra precise dele.
+- Antes: go/parser: ParseFile fica com 64 a 66% da CPU, os corpos de função com 56% disso.
+- Depois: tempo de parede de 0,203 s para 0,161 s, 1,27x mais rápido, IC de 95% [1,15; 1,46] em prometheus (20 execuções); 0,754 s para 0,594 s, 1,27x mais rápido, IC de 95% [1,17; 1,36] em kubernetes (10 execuções); CPU 1,32x e 1,31x menor. Achados byte a byte idênticos nos cinco corpus e em todos os formatos de saída. Arquivos no caminho raso: 87,2% (prometheus), 80,1% (kubernetes), 86,2% e 84,5% dos bytes.
+- Método: `vxbench compare` do binário origin/main contra o binário da branch, `vxlint -count -workers 4 .` em todas as oito regras, ABAB intercalado, um aquecimento, cores 0-3, nice 19, GOMAXPROCS=4, MemoryMax 8G, trava de medição; 20 execuções em prometheus, 10 em kubernetes; linhas em history.jsonl, sessão shallow-pass-2026-11-22.
+
+{/* i18n-section:b6315652de31 */}
+
+### Roteamento pelo nome qualificado no corpo, não pelo import
+
+**Mantido.** Cada regra declara suas necessidades como uma lista de nomes qualificados ou um teste de literal de string (`port.BodyRule`), então o roteamento é uma função pura sobre os tokens, com testes, e a correspondência é da própria regra.
+
+- Hipótese: um corpo só precisa da árvore quando pode fazer uma regra reportar: para clock-seam, env-root e forbid-call isso é um par de tokens qualificador.Nome que a regra casaria, não um arquivo que importa time, os, fmt ou context.
+- Antes: roteamento por import: arquivos que importam time ou os são 41,7% dos arquivos de prometheus e 34,5% dos de kubernetes, e forbid-call acrescentaria todo arquivo que importa fmt ou context (não medido).
+- Depois: roteamento pelo par lido do fluxo de tokens, por regra, com a parcela de arquivos e de bytes no caminho raso; prometheus: clock-seam 89,3% e 89,6%, env-root 94,5% e 98,8%, forbid-call 92,4% e 93,9%; kubernetes: 83,2% e 89,3%, 86,5% e 95,3%, 84,1% e 91,6%. Todas as regras juntas: 87,2% e 86,2% (prometheus), 80,1% e 84,5% (kubernetes).
+- Método: contadores em service.Result (arquivos e bytes cujos corpos foram pulados) do teste de tag de paridade `TestShallowPassOnTheCorpora`, cada regra sozinha e as oito juntas.
+
+{/* i18n-section:88dc05b2af5c */}
+
+### adr-ref: corpos com "adr" em um literal de string, não todo arquivo que tem "adr"
+
+**Mantido.** Achados inalterados; o teste de literal é o pré-filtro barato da própria regra.
+
+- Hipótese: adr-ref lê um corpo só pelos seus literais de string; um arquivo com "adr" em um comentário ou em um identificador não precisa dos corpos.
+- Antes: todo arquivo cujo código tinha "adr" passava pelo parse completo: 82,3% dos arquivos de prometheus e 69,6% dos bytes no caminho raso, 77,6% e 76,6% em kubernetes, com todas as regras juntas.
+- Depois: 87,2% e 86,2% (prometheus), 80,1% e 84,5% (kubernetes); a regra adr-ref sozinha, 94,0% e 97,3% em prometheus.
+- Método: os mesmos contadores e teste de cima, antes e depois da mudança.
+
+{/* i18n-section:516b1be2ba98 */}
+
+### Corpos apagados com espaços
+
+**Revertido.** Substituído por compressão: o mesmo texto com as sequências em branco removidas. Uma primeira versão que colocava um sublinhado no lugar do último token antes de um comentário fundiu dois grupos de comentários numa mesma linha (`g(a /* x */, b /* y */)`) e alterou 180 achados em kubernetes; um ponto e vírgula por sequência os mantém separados.
+
+- Hipótese: trocar cada token do corpo por espaços (comentários mantidos, um ponto e vírgula depois do último token antes de cada sequência de comentários) e fazer o parse da cópia, para que os offsets continuem sendo os do próprio arquivo.
+- Antes: go/parser no texto real.
+- Depois: cerca de 7% menos tempo de parede em prometheus e 4% em kubernetes (mediana de cinco execuções sem trava, nos núcleos 4-7 e 12-15; não é uma medição publicada); no perfil, o go/scanner ainda percorria cada byte apagado (só o skipWhitespace levava 7,8% da CPU) e a varredura extra custou 10%.
+- Método: mediana de cinco execuções do binário principal e do binário da branch, intercaladas à mão, sem trava; pprof de um benchmark em Go sobre os arquivos de prometheus.
+
+{/* i18n-section:1e5fb38133d1 */}
+
+### Compressão dos corpos para quebras de linha, comentários e preenchimento
+
+**Mantido.** Parte da mudança mantida. O oráculo compara os achados com os offsets incluídos, então um Offset errado o reprova.
+
+- Hipótese: manter as quebras de linha, cada comentário na sua coluna e a chave de fechamento, e descartar o resto, para que o go/parser varra um quarto dos bytes; linhas e colunas permanecem, os offsets diminuem, e o motor reconstrói Position.Offset a partir da linha e da coluna.
+- Antes: go/scanner.Scan com 23,1% da CPU na forma apagada (mesmo benchmark, perfil sem trava).
+- Depois: go/scanner.Scan com 18,9% da CPU na forma comprimida; a varredura das sequências em branco deixou de existir.
+- Método: pprof de um benchmark em Go sobre os arquivos de prometheus, sem trava, um conjunto de núcleos; os números publicados são as linhas do `vxbench compare` da entrada Mantido.
+
+{/* i18n-section:5dfffc5a5a18 */}
+
+### Parse só do cabeçalho antes do parse raso
+
+**Candidato.** O parse raso desperdiçado, estimado em cerca de 40% de um parse completo desses arquivos, é pago só por eles; o parse do cabeçalho custaria em todos os arquivos. Vale tentar só se o perfil mostrar o parse duplo acima do custo do cabeçalho.
+
+- Hipótese: fazer o parse só da cláusula de pacote e dos imports (parser.ImportsOnly) para decidir o roteamento, de modo que um arquivo que precisa dos corpos não seja analisado duas vezes.
+- Antes: todo arquivo que precisa de um corpo paga o parse raso e depois o parse completo: 12,8% dos arquivos de prometheus e 19,9% dos de kubernetes.
+- Depois: não construído.
+- Método: ainda não definido.
+
+{/* i18n-section:3dc97dc14bb4 */}
+
+### Bifurcar o go/parser sobre os arrays de tokens do internal/scan
+
+**Candidato.** Exige uma cópia de cerca de 2.900 linhas do go/parser mantida em sincronia com a versão do Go; os testes de oráculo e de corpus tornam isso verificável, e a estimativa de mais 10 a 15% não foi medida.
+
+- Hipótese: rodar o código de declarações do go/parser sobre o fluxo de tokens que o internal/scan já produziu, e pular cada corpo pela correspondência de chaves, para que nada varra os corpos duas vezes e o go/scanner desapareça.
+- Antes: o internal/scan custa cerca de 10% da CPU como passada extra no caminho raso, e o go/scanner ainda roda sobre o texto comprimido.
+- Depois: não construído.
+- Método: ainda não definido.
+
+{/* i18n-section:bb31e544008e */}
+
+### Roaring bitmap
+
+**Candidato.** O melhor encaixe: nenhum risco de precisão. Com um conjunto fechado de cinco regras, um bitset simples por regra é menor e mais rápido hoje.
+
+- Hipótese: conjuntos inteiros exatos e comprimidos: os arquivos que importam time ou os, para o portão da passada rasa; conjuntos de dependências reversas, para invalidação do daemon e seleção do vxtest; linhas de base de achados por arquivo.
+- Antes: não medido.
+- Depois: não medido.
+- Método: ainda não definido.
+
+{/* i18n-section:a8224cf19181 */}
+
+### Cuckoo filter
+
+**Candidato.** Um linter nunca pode perder um achado por falso positivo, então uma estrutura probabilística só pode fazer pré-filtro de uma checagem exata ou alimentar telemetria. Preferido a um filtro de Bloom contador. Ele precisa que o cache remoto exista antes.
+
+- Hipótese: uma pré-checagem antes de uma consulta ao cache remoto de resultados, pelo hash do arquivo; a consulta exata roda no caso "talvez". Permite remoção e usa menos memória que um filtro de Bloom em baixas taxas de falso positivo.
+- Antes: não medido.
+- Depois: não medido.
+- Método: ainda não definido.
+
+{/* i18n-section:691a0ad43564 */}
+
+### Filtro de Bloom e filtro de Bloom contador
+
+**Candidato.** Superado pelo cuckoo filter para este uso.
+
+- Hipótese: a mesma pré-checagem antes da consulta ao cache remoto; a variante contadora permite remoção.
+- Antes: não medido.
+- Depois: não medido.
+- Método: ainda não definido.
+
+{/* i18n-section:dafc4c91303d */}
+
+### HyperLogLog
+
+**Candidato.** Só é útil quando já existe uma arena ou uma tabela de internação; um erro na estimativa custa memória, nunca um achado.
+
+- Hipótese: estimar o número de identificadores distintos para pré-dimensionar tabelas de internação e arenas; telemetria da frota.
+- Antes: não medido.
+- Depois: não medido.
+- Método: ainda não definido.
+
+{/* i18n-section:4d75f4852e71 */}
+
+### Sketch Count-Min
+
+**Candidato.** Só superestima; serve para telemetria e dimensionamento de cache, nunca para decidir um achado.
+
+- Hipótese: encontrar identificadores e tipos de nó mais usados para internação adaptativa, e a frequência de acerto por regra em toda a frota.
+- Antes: não medido.
+- Depois: não medido.
+- Método: ainda não definido.
+
+{/* i18n-section:3dc77ef34937 */}
+
+## Decisões de design
+
+{/* i18n-section:188b92d8bae7 */}
+
+### Caminho relativo ao módulo calculado uma vez
+
+Padrão: resolver um fato na fronteira e passá-lo adiante. O motor calcula `port.File.Rel` uma vez por arquivo, e as regras o leem por `core/internal/module`, então nenhuma regra o recalcula. Onde: `service/lint.go`, `port/rule.go`.
+
+{/* i18n-section:f16dd4619cf9 */}
+
+### Um modelo de escopo para clock-seam e env-root
+
+Padrão: uma travessia, muitas regras. `core/internal/scope.Uses` resolve nomes de import, imports com ponto e sombreamento, e cada regra fornece só o caminho do import e os nomes das funções. Onde: `core/internal/scope`.
+
+{/* i18n-section:7e8dd44b2723 */}
+
+### Portões de import e de código-fonte
+
+Padrão: uma guarda barata antes da travessia cara. clock-seam e env-root retornam antes de qualquer travessia da AST quando o arquivo não importa o pacote, e adr-ref pula um arquivo cujo código bruto não tem `adr`. Os achados permanecem idênticos. Onde: `core/internal/scope`, `core/adrref`, `port.File.Src`.
+
+{/* i18n-section:71abad8f3d4f */}
+
+### Contexto de build como valor
+
+Padrão: estratégia por meio de um pequeno tipo função. `source.Build` guarda GOOS, GOARCH, cgo e tags lidos uma vez de `go env`, e o seu `Load` é o `service.Loader` que o motor executa. Onde: `source/build.go`.
+
+{/* i18n-section:b0d588d625ce */}
+
+### Regras como um registro validado
+
+Padrão: registro mais seleção. `config.Build` é a lista única (`app.Rules()` a retorna com as opções padrão), e `-rules` escolhe pelo nome e rejeita ids desconhecidos. Onde: `config/build.go`, `app/policy.go`.
+
+{/* i18n-section:68de1ed82f7b */}
+
+### Opções de regra por meio de um passo Configure imutável
+
+Padrão: estratégia com opções. Cada regra configurável tem um `Options` tipado cujo valor zero é o padrão compartilhado, e um `Configure(Options)` que retorna uma cópia; assim a regra continua pura e segura para concorrência, e os padrões são dados, não globais. Onde: `core/forbidcall`, `core/denyimport`, `core/clockseam`, `core/envroot`, `core/layout`.
+
+{/* i18n-section:822e78f33e2e */}
+
+### Política como filtro depois das regras
+
+Padrão: decorar o resultado, não a regra. `service.Filter` recebe os achados de cada arquivo uma vez, e `app` aplica níveis, overrides e `//nolint` ali; assim nenhuma regra conhece severidade ou diretivas, e uma execução sem configuração e sem texto `nolint` não paga nada. Onde: `service/lint.go`, `app/policy.go`.
+
+{/* i18n-section:cb63568a09d9 */}
+
+### Diretivas como intervalos de linhas
+
+Padrão: resolver uma diretiva em intervalos de linhas uma vez por arquivo. `nolint.Parse` transforma cada comentário no intervalo que ele cobre (a sua linha, o nó abaixo, a primeira linha de uma declaração ou o arquivo), então a supressão é um teste de intervalo, e as diretivas não usadas saem da mesma contabilidade. Onde: `nolint/nolint.go`.
+
+{/* i18n-section:1b25029a7da2 */}
+
+### Configuração estrita com números de linha
+
+Padrão: validar na fronteira e informar onde. O arquivo é decodificado rejeitando campos desconhecidos, níveis e globs se validam a partir do próprio nó YAML, e cada problema vira `path:line: message`, ordenado. Onde: `config/`.
+
+{/* i18n-section:f7a9fbd08f40 */}
+
+### Regras declaram o que leem nos corpos
+
+Padrão: o consumidor declara a sua necessidade, e o motor roteia com base nela. Uma regra que implementa `port.BodyRule` retorna os nomes qualificados ou literais de string que lê nos corpos de função; o motor junta essas listas, lê os pares de tokens uma vez e faz o parse de um corpo só onde algum casa, e uma regra que não declara nada recebe a árvore completa. Onde: `port/rule.go`, `core/*`, `internal/shallow/`, `service/lint.go`.

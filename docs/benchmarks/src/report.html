@@ -109,7 +109,7 @@ code { font: 400 0.9em var(--font-data); background: var(--accent-wash); padding
 .suite ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--space-4) var(--space-5); }
 .suite li { display: grid; gap: 2px; padding-left: var(--space-3); border-left: 2px solid var(--line-strong); }
 .suite li[data-state="available"] { border-left-color: var(--accent); }
-.suite .tn { font: 700 15px/1.3 var(--font-data); }
+.suite .tn { font: 700 15px/1.3 var(--font-data); text-decoration: none; justify-self: start; }
 .suite .tr { font-size: 13px; color: var(--muted); }
 .suite .ts { font: 500 12px/1.4 var(--font-data); color: var(--muted); }
 .suite li[data-state="available"] .ts { color: var(--accent); }
@@ -262,6 +262,40 @@ svg .ref { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; }
 .ship dt { font-weight: 600; font-family: var(--font-data); font-size: 14px; }
 .ship dd { margin: 0 0 var(--space-3); color: var(--muted); max-width: var(--measure); }
 
+.sub-h { font: 600 16px/1.3 var(--font-body); margin: var(--space-6) 0 var(--space-2); }
+.lede { font-size: 16px; color: var(--muted); }
+.toc { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: var(--space-4) 0 0; padding: var(--space-3) 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 13px; }
+.toc a { color: var(--muted); text-decoration: none; min-height: 32px; display: inline-flex; align-items: center; }
+.toc a:hover { color: var(--fg); }
+.sec { scroll-margin-top: var(--space-5); }
+.sec > h3 { padding-top: var(--space-5); border-top: 1px solid var(--line); }
+.blank { border: 1px dashed var(--line-strong); border-radius: var(--radius-surface); padding: var(--space-4) var(--space-5); color: var(--muted); max-width: var(--measure); margin: 0 0 var(--space-4); }
+.blank strong { color: var(--fg); font-weight: 600; }
+.cards { list-style: none; margin: 0 0 var(--space-4); padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: var(--space-4); }
+.cards > li { border: 1px solid var(--line); border-radius: var(--radius-surface); background: var(--raised); padding: var(--space-4) var(--space-5); display: grid; gap: var(--space-2); align-content: start; }
+.cards > li[data-state="available"], .cards > li[data-state="inuse"] { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.cards .tn { font: 700 16px/1.3 var(--font-data); margin: 0; }
+.cards .tn a { text-decoration: none; }
+.cards .ts { font: 500 12px/1.4 var(--font-data); color: var(--muted); }
+.cards li[data-state="available"] .ts, .cards li[data-state="inuse"] .ts { color: var(--accent); }
+.cards p { margin: 0; font-size: 14px; text-wrap: pretty; }
+.cards dl { margin: 0; display: grid; gap: var(--space-1); font-size: 13px; }
+.cards dt { color: var(--muted); }
+.cards dd { margin: 0 0 var(--space-1); font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+.cards.compact { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.cards.compact > li { padding: var(--space-3) var(--space-4); }
+.cards.compact p { font-size: 13px; color: var(--muted); }
+.st { display: inline-flex; align-items: center; gap: 6px; font: 500 12px/1.3 var(--font-data); white-space: nowrap; }
+.st::before { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--muted); flex: none; }
+.st[data-s="shipped"]::before { background: var(--accent); border-color: var(--accent); }
+.st[data-s="partial"]::before { background: linear-gradient(90deg, var(--accent) 50%, transparent 50%); border-color: var(--accent); }
+.notes { padding-left: 1.2em; margin: 0 0 var(--space-4); max-width: var(--measure); }
+.notes li { margin-bottom: var(--space-3); }
+.notes li::marker { color: var(--accent); font-family: var(--font-data); }
+.notes .when { display: block; color: var(--muted); font: 400 12px/1.4 var(--font-data); }
+svg .dotm { fill: var(--accent); stroke: var(--raised); stroke-width: 2; }
+svg .dotm.hollow { fill: var(--raised); stroke: var(--accent); }
+
 @media (max-width: 860px) {
   .c-7, .c-5, .c-4, .c-8 { grid-column: 1 / -1; }
   .entry h4, .entry p, .facts dt, .facts dd { grid-column: 1 / -1; }
@@ -308,58 +342,21 @@ svg .ref { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; }
         <p class="prose" id="not-shipped"></p>
       </div>
     </div>
+    <h3 data-i18n="overview.toolsTitle"></h3>
+    <p class="prose" data-h="overview.toolsText"></p>
+    <ul class="cards" id="tool-cards"></ul>
+    <h3 data-i18n="overview.componentsTitle"></h3>
+    <p class="prose" data-i18n="overview.componentsText"></p>
+    <ul class="cards compact" id="components"></ul>
     <h3 data-i18n="overview.sameTitle"></h3>
     <p class="prose" data-h="overview.sameText"></p>
     <div class="tablewrap"><table class="wide" id="headline"></table></div>
-    <p class="links"><a href="#results" data-i18n="overview.linkResults"></a><a href="#hood" data-i18n="overview.linkHood"></a></p>
+    <p class="links"><a href="#vxlint-speed" data-i18n="overview.linkResults"></a><a href="#hood" data-i18n="overview.linkHood"></a></p>
     <h3 data-i18n="overview.shipsTitle"></h3>
     <dl class="ship" id="ships"></dl>
   </section>
 
-  <section class="panel" id="panel-results" role="tabpanel" aria-labelledby="tab-results" tabindex="0" hidden>
-    <h2 data-i18n="results.title"></h2>
-    <p class="prose" data-h="results.intro"></p>
-    <div class="controls">
-      <div class="row"><span class="label" id="l-presets" data-i18n="results.presets"></span><div class="chips" id="presets" role="group" aria-labelledby="l-presets"></div></div>
-      <p class="preset-note" id="preset-note" aria-live="polite"></p>
-      <div class="row"><span class="label" id="l-corpus" data-i18n="results.corpus"></span><div class="seg" id="corpora" role="group" aria-labelledby="l-corpus"></div>
-        <span class="label" id="l-view" data-i18n="results.view"></span><div class="seg" id="views" role="group" aria-labelledby="l-view"></div></div>
-      <div class="row"><span class="label" id="l-tier" data-i18n="results.tier"></span><div class="chips" id="tiers" role="group" aria-labelledby="l-tier"></div></div>
-      <div class="row"><span class="label" id="l-kind" data-i18n="results.kind"></span><div class="chips" id="kinds" role="group" aria-labelledby="l-kind"></div>
-        <input class="search" id="q" type="search" data-i18n-attr="placeholder:results.filter;aria-label:results.filter" autocomplete="off" spellcheck="false">
-        <button class="btn" id="reset" type="button" data-i18n="results.reset"></button></div>
-    </div>
-    <p class="meta" id="corpus-meta"></p>
-    <div id="view-table">
-      <div class="gridwrap" tabindex="0" role="region" data-i18n-attr="aria-label:results.region">
-        <table class="grid" id="grid"></table>
-      </div>
-      <p class="count" id="count" aria-live="polite"></p>
-      <p class="note" id="parser-note"></p>
-      <h3 data-i18n="results.warmTitle"></h3>
-      <div class="figure"><div class="frame" id="chart"></div><p class="note" data-i18n="results.chartNote"></p></div>
-    </div>
-    <div id="view-pair" hidden>
-      <p class="prose" data-h="results.pairIntro"></p>
-      <div class="legend" aria-hidden="true"><span class="lc" data-i18n="results.legendCold"></span><span data-i18n="results.legendWarm"></span></div>
-      <div class="figure"><div class="frame" id="pairs"></div><p class="note" data-i18n="results.pairNote"></p></div>
-    </div>
-    <h3 data-i18n="results.parityTitle"></h3>
-    <div class="tablewrap" style="max-width:640px"><table id="parity"></table></div>
-    <p class="note" data-i18n="results.parityNote"></p>
-  </section>
-
-  <section class="panel" id="panel-evolution" role="tabpanel" aria-labelledby="tab-evolution" tabindex="0" hidden>
-    <h2 data-i18n="evolution.title"></h2>
-    <p class="prose" data-i18n="evolution.intro"></p>
-    <div class="controls">
-      <div class="row"><span class="label" id="l-evo-corpus" data-i18n="evolution.corpus"></span><div class="seg" id="evo-corpora" role="group" aria-labelledby="l-evo-corpus"></div>
-        <span class="label" id="l-evo-metric" data-i18n="evolution.metric"></span><div class="seg" id="evo-metrics" role="group" aria-labelledby="l-evo-metric"></div></div>
-    </div>
-    <figure class="figure"><div class="frame" id="evo-chart"></div><ul class="evo-legend" id="evo-legend" data-i18n-attr="aria-label:evolution.legend"></ul><figcaption data-i18n="evolution.caption"></figcaption></figure>
-    <h3 data-i18n="evolution.tableTitle"></h3>
-    <div class="gridwrap" tabindex="0" role="region" data-i18n-attr="aria-label:evolution.tableTitle"><table class="wide" id="evo-table"></table></div>
-  </section>
+  <div id="tool-panels"></div>
 
   <section class="panel" id="panel-hood" role="tabpanel" aria-labelledby="tab-hood" tabindex="0" hidden>
     <h2 data-i18n="hood.title"></h2>
@@ -431,34 +428,10 @@ svg .ref { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; }
     <div class="tablewrap"><table class="wide" id="tactics"></table></div>
   </section>
 
-  <section class="panel" id="panel-market" role="tabpanel" aria-labelledby="tab-market" tabindex="0" hidden>
-    <h2 data-i18n="market.title"></h2>
-    <p class="prose" data-i18n="market.intro"></p>
-
-    <h3 data-i18n="market.tsTitle"></h3>
-    <p class="prose" data-i18n="market.tsText"></p>
-    <div class="tablewrap"><table class="wide" id="ts"></table></div>
-    <p class="prose" style="margin-top:var(--space-4)" data-i18n="market.tsAfter"></p>
-
-    <h3 data-i18n="market.goTitle"></h3>
-    <div class="tablewrap"><table class="wide" id="landscape"></table></div>
-    <p class="note" data-i18n="market.goNote"></p>
-
-    <h3 data-i18n="market.patternsTitle"></h3>
-    <ul class="plain" id="patterns"></ul>
-    <p class="prose" data-i18n="market.caution"></p>
-  </section>
-
   <section class="panel" id="panel-log" role="tabpanel" aria-labelledby="tab-log" tabindex="0" hidden>
     <h2 data-i18n="log.title"></h2>
     <p class="prose" data-i18n="log.intro"></p>
     <div class="log" id="log"></div>
-  </section>
-
-  <section class="panel" id="panel-versus" role="tabpanel" aria-labelledby="tab-versus" tabindex="0" hidden>
-    <h2 data-i18n="versus.title"></h2>
-    <p class="prose" data-i18n="versus.intro"></p>
-    <div class="tablewrap"><table class="wide" id="matrix"></table></div>
   </section>
 
   <section class="panel" id="panel-roadmap" role="tabpanel" aria-labelledby="tab-roadmap" tabindex="0" hidden>
@@ -476,26 +449,104 @@ svg .ref { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; }
     <ul class="plain" id="method-notes"></ul>
     <p class="links"><a href="methodology.md">methodology.md</a><a href="results.md">results.md</a><a href="README.md" data-i18n="method.readme"></a></p>
   </section>
+  <div id="extras" hidden>
+  <div id="x-cmp-vxlint">
+  <div id="x-matrix">
+    <h4 class="sub-h" data-i18n="versus.title"></h4>
+    <p class="prose" data-i18n="versus.intro"></p>
+    <div class="tablewrap"><table class="wide" id="matrix"></table></div>
+  </div>
+    <h4 class="sub-h" data-i18n="results.parityTitle"></h4>
+    <div class="tablewrap" style="max-width:640px"><table id="parity"></table></div>
+    <p class="note" data-i18n="results.parityNote"></p>
+  </div>
+  <div id="x-spd-vxlint">
+    <h4 class="sub-h" data-i18n="results.title"></h4>
+    <p class="prose" data-h="results.intro"></p>
+    <div class="controls">
+      <div class="row"><span class="label" id="l-presets" data-i18n="results.presets"></span><div class="chips" id="presets" role="group" aria-labelledby="l-presets"></div></div>
+      <p class="preset-note" id="preset-note" aria-live="polite"></p>
+      <div class="row"><span class="label" id="l-corpus" data-i18n="results.corpus"></span><div class="seg" id="corpora" role="group" aria-labelledby="l-corpus"></div>
+        <span class="label" id="l-view" data-i18n="results.view"></span><div class="seg" id="views" role="group" aria-labelledby="l-view"></div></div>
+      <div class="row"><span class="label" id="l-tier" data-i18n="results.tier"></span><div class="chips" id="tiers" role="group" aria-labelledby="l-tier"></div></div>
+      <div class="row"><span class="label" id="l-kind" data-i18n="results.kind"></span><div class="chips" id="kinds" role="group" aria-labelledby="l-kind"></div>
+        <input class="search" id="q" type="search" data-i18n-attr="placeholder:results.filter;aria-label:results.filter" autocomplete="off" spellcheck="false">
+        <button class="btn" id="reset" type="button" data-i18n="results.reset"></button></div>
+    </div>
+    <p class="meta" id="corpus-meta"></p>
+    <div id="view-table">
+      <div class="gridwrap" tabindex="0" role="region" data-i18n-attr="aria-label:results.region">
+        <table class="grid" id="grid"></table>
+      </div>
+      <p class="count" id="count" aria-live="polite"></p>
+      <p class="note" id="parser-note"></p>
+      <h4 class="sub-h" data-i18n="results.warmTitle"></h4>
+      <div class="figure"><div class="frame" id="chart"></div><p class="note" data-i18n="results.chartNote"></p></div>
+    </div>
+    <div id="view-pair" hidden>
+      <p class="prose" data-h="results.pairIntro"></p>
+      <div class="legend" aria-hidden="true"><span class="lc" data-i18n="results.legendCold"></span><span data-i18n="results.legendWarm"></span></div>
+      <div class="figure"><div class="frame" id="pairs"></div><p class="note" data-i18n="results.pairNote"></p></div>
+    </div>
+  </div>
+  <div id="x-evo-vxlint">
+    <p class="prose" data-i18n="evolution.intro"></p>
+    <div class="controls">
+      <div class="row"><span class="label" id="l-evo-corpus" data-i18n="evolution.corpus"></span><div class="seg" id="evo-corpora" role="group" aria-labelledby="l-evo-corpus"></div>
+        <span class="label" id="l-evo-metric" data-i18n="evolution.metric"></span><div class="seg" id="evo-metrics" role="group" aria-labelledby="l-evo-metric"></div></div>
+    </div>
+    <figure class="figure"><div class="frame" id="evo-chart"></div><ul class="evo-legend" id="evo-legend" data-i18n-attr="aria-label:evolution.legend"></ul><figcaption data-i18n="evolution.caption"></figcaption></figure>
+    <h4 class="sub-h" data-i18n="evolution.tableTitle"></h4>
+    <div class="gridwrap" tabindex="0" role="region" data-i18n-attr="aria-label:evolution.tableTitle"><table class="wide" id="evo-table"></table></div>
+  </div>
+  <div id="x-mkt-vxlint">
+    <p class="prose" data-i18n="market.intro"></p>
+
+    <h4 class="sub-h" data-i18n="market.tsTitle"></h4>
+    <p class="prose" data-i18n="market.tsText"></p>
+    <div class="tablewrap"><table class="wide" id="ts"></table></div>
+    <p class="prose" style="margin-top:var(--space-4)" data-i18n="market.tsAfter"></p>
+
+    <h4 class="sub-h" data-i18n="market.goTitle"></h4>
+    <div class="tablewrap"><table class="wide" id="landscape"></table></div>
+    <p class="note" data-i18n="market.goNote"></p>
+
+    <h4 class="sub-h" data-i18n="market.patternsTitle"></h4>
+    <ul class="plain" id="patterns"></ul>
+    <p class="prose" data-i18n="market.caution"></p>
+  </div>
+  </div>
   </main>
 </div>
 
 <script type="application/json" id="hats"></script>
 <script type="application/json" id="data"></script>
 <script type="application/json" id="history"></script>
+<script type="application/json" id="scale"></script>
 <script>
 (function () {
   "use strict";
   var BASE = JSON.parse(document.getElementById("data").textContent);
   var HATS = JSON.parse(document.getElementById("hats").textContent);
   var I18N = JSON.parse(document.getElementById("i18n").textContent);
+  var SCALE = JSON.parse(document.getElementById("scale").textContent);
+  var alias = function (x) { return x === "gvlint" ? "vxlint" : x; };
   var H = JSON.parse(document.getElementById("history").textContent).map(function (r) {
-    return Object.assign({}, r, { tool: r.tool === "gvlint" ? "vxlint" : r.tool, vxlint_commit: r.vxlint_commit || r.gvlint_commit });
+    return Object.assign({}, r, { tool: alias(r.tool), baseline_tool: r.baseline_tool && alias(r.baseline_tool), vxlint_commit: r.vxlint_commit || r.gvlint_commit });
   });
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var md = function (s) { return esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>"); };
   var EN = "–";
-  var TABS = ["overview", "results", "evolution", "hood", "market", "log", "versus", "roadmap", "method"];
+  var TOOLS = [
+    { id: "vxlint", state: "available", module: "lint" },
+    { id: "vxfmt", state: "planned" },
+    { id: "vxtest", state: "research" },
+    { id: "vxbench", state: "dev", module: "bench" }
+  ];
+  var SECS = ["overview", "completeness", "speed", "hardware", "evolution", "market"];
+  var TABS = ["overview"].concat(TOOLS.map(function (x) { return x.id; }), ["hood", "log", "roadmap", "method"]);
+  var ALIAS = { results: "vxlint-speed", evolution: "vxlint-evolution", versus: "vxlint-completeness", market: "vxlint-market" };
   var PRESETS = [
     { id: "equal", tiers: { equal: 1 }, key: "rank" },
     { id: "cold", need: "cold_s", key: "cold_s" },
@@ -564,7 +615,8 @@ svg .ref { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; }
     return f.formatRange(new Date(a + "T00:00:00Z"), new Date(b + "T00:00:00Z"));
   }
 
-  function table(el, head, rows, opt) {
+  function table(el, head, rows, opt) { el.innerHTML = tableHtml(head, rows, opt); }
+  function tableHtml(head, rows, opt) {
     opt = opt || {};
     var hd = "<thead><tr>" + head.map(function (c, i) { return '<th scope="col"' + (opt.num && opt.num.indexOf(i) >= 0 ? ' class="n"' : "") + ">" + esc(c) + "</th>"; }).join("") + "</tr></thead>";
     var b = rows.map(function (r) {
@@ -575,7 +627,7 @@ svg .ref { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; }
         return "<" + tag + (tag === "th" ? ' scope="row"' : "") + (cls ? ' class="' + cls + '"' : "") + ">" + c + "</" + tag + ">";
       }).join("") + "</tr>";
     }).join("");
-    el.innerHTML = (opt.caption ? "<caption>" + esc(opt.caption) + "</caption>" : "") + hd + "<tbody>" + b + "</tbody>";
+    return (opt.caption ? "<caption>" + esc(opt.caption) + "</caption>" : "") + hd + "<tbody>" + b + "</tbody>";
   }
 
   function hbars(el, items, o) {
@@ -823,7 +875,7 @@ svg .ref { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; }
     }), {});
   }
 
-  function market() {
+  function marketRef() {
     var who = function (c) { return c.tool + ", " + fmtSecs(c.s); };
     table($("ts"), ["work", "slow", "fast", "x"].map(function (k) { return t("market.col." + k); }), D.tsReference.map(function (r) {
       return { cells: [esc(r.work), esc(who(r.slow)), esc(who(r.fast)), "<strong>" + fmtRatio(r.x) + "</strong>"] };
@@ -875,20 +927,20 @@ svg .ref { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; }
     });
     return order.sort(function (a, b) { return date[a] < date[b] ? -1 : date[a] > date[b] ? 1 : first[a] - first[b]; });
   }
-  function evoSeries(rows, ratio) {
-    var by = {}, list = [];
+  function evoSeries(rows, metric) {
+    var by = {}, list = [], ratio = metric === "ratio";
     rows.forEach(function (r) {
-      var v = ratio ? r.ratio : r.median_s;
+      var v = { ratio: r.ratio, time: r.median_s, cpu: r.cpu_s, rss: r.rss_mb }[metric];
       if (v == null) return;
       var key = [r.tool, ratio ? r.baseline_tool : "", r.mode, r.rules.join(",")].join("|");
       if (!by[key]) { by[key] = { tool: r.tool, baseline: ratio ? r.baseline_tool : null, mode: r.mode, rules: r.rules, pts: [] }; list.push(by[key]); }
-      by[key].pts.push({ session: r.session, date: r.date, commit: r.vxlint_commit, v: v, ci: ratio ? r.ratio_ci95 : r.ci95 });
+      by[key].pts.push({ session: r.session, date: r.date, commit: r.vxlint_commit, v: v, ci: ratio ? r.ratio_ci95 : metric === "time" ? r.ci95 : null });
     });
     return list;
   }
   function evoLabel(s, ratio) {
     var rules = s.rules.length === 1 ? s.rules[0] : plural("evolution.rules", s.rules.length, { n: s.rules.length });
-    return t(ratio ? "evolution.seriesRatio" : "evolution.seriesTime", { tool: s.tool, baseline: s.baseline, mode: t("evolution.mode." + s.mode), rules: rules });
+    return t(ratio ? (s.baseline === s.tool ? "evolution.seriesSelf" : "evolution.seriesRatio") : "evolution.seriesTime", { tool: s.tool, baseline: s.baseline, mode: t("evolution.mode." + s.mode), rules: rules });
   }
   function evoMark(i, x, y, r) {
     var f = function (n) { return n.toFixed(1); };
@@ -905,16 +957,16 @@ svg .ref { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; }
   }
 
   function evolution() {
-    var corpora = evoCorpora(), ratio = E.metric === "ratio";
+    var corpora = evoCorpora(), ratio = E.metric === "ratio", metric = E.metric, cap = metric.charAt(0).toUpperCase() + metric.slice(1);
     if (E.corpus == null || corpora.indexOf(E.corpus) < 0) {
       E.corpus = corpora.filter(function (c) { return H.some(function (r) { return r.corpus === c && r.ratio != null; }); })[0] || corpora[0];
     }
     build($("evo-corpora"), corpora.map(function (c) { return [c, c]; }), "data-evo-corpus");
-    build($("evo-metrics"), [["ratio", t("evolution.metricRatio")], ["time", t("evolution.metricTime")]], "data-evo-metric");
+    build($("evo-metrics"), ["ratio", "time", "cpu", "rss"].map(function (k) { return [k, t("evolution.metric" + k.charAt(0).toUpperCase() + k.slice(1))]; }), "data-evo-metric");
     press($("evo-corpora"), function (b) { return b.getAttribute("data-evo-corpus") === E.corpus; });
     press($("evo-metrics"), function (b) { return b.getAttribute("data-evo-metric") === E.metric; });
     var rows = H.filter(function (r) { return r.corpus === E.corpus; });
-    var sessions = evoSessions(rows), series = evoSeries(rows, ratio);
+    var sessions = evoSessions(rows), series = evoSeries(rows, metric);
     if (!series.length) {
       $("evo-chart").innerHTML = '<p class="empty">' + esc(t("evolution.empty")) + "</p>";
       $("evo-legend").innerHTML = "";
@@ -927,8 +979,8 @@ svg .ref { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; }
     var lo = Math.log(Math.min.apply(null, all) / 1.4), hi = Math.log(Math.max.apply(null, all) * 1.4);
     var y = function (v) { return T + PH * (1 - (Math.log(v) - lo) / (hi - lo)); };
     var x = function (k) { return sessions.length === 1 ? L + pw / 2 : L + pw * k / (sessions.length - 1); };
-    var fmt = ratio ? fmtRatio : fmtTime, tick = ratio ? function (k) { return num(k, k >= 1 ? 0 : 1) + "×"; } : fmtTime;
-    var aria = t(ratio ? "evolution.ratioAria" : "evolution.timeAria", { corpus: E.corpus });
+    var fmt = ratio ? fmtRatio : metric === "rss" ? fmtMem : fmtTime, tick = ratio ? xTick : fmt;
+    var aria = t("evolution." + metric + "Aria", { corpus: E.corpus });
     var s = '<svg viewBox="0 0 ' + W + " " + Ht + '" role="img" aria-label="' + esc(aria) + '">';
     var ticks = [];
     for (var e = -3; e <= 4; e++) [1, 2, 5].forEach(function (m) { ticks.push(m * Math.pow(10, e)); });
@@ -966,7 +1018,205 @@ svg .ref { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; }
         trs.push({ cells: [esc(evoLabel(sr, ratio)), esc(p.session), esc(fmtDate(p.date)), fmt(p.v), p.ci ? fmt(p.ci[0]) + EN + fmt(p.ci[1]) : EN, esc(p.commit || EN)] });
       });
     });
-    table($("evo-table"), ["series", "session", "date", "value", "ci", "commit"].map(function (k) { return t("evolution.col." + k); }), trs, { num: [3, 4], caption: t("evolution.tableCaption", { what: t(ratio ? "evolution.tableRatio" : "evolution.tableTime"), corpus: E.corpus }) });
+    table($("evo-table"), ["series", "session", "date", "value", "ci", "commit"].map(function (k) { return t("evolution.col." + k); }), trs, { num: [3, 4], caption: t("evolution.tableCaption", { what: t("evolution.table" + cap), corpus: E.corpus }) });
+  }
+
+  var SLOTS = { completeness: "cmp", speed: "spd", evolution: "evo", market: "mkt" };
+  function skeleton() {
+    $("tool-panels").innerHTML = TOOLS.map(function (tl) {
+      var id = tl.id;
+      return '<section class="panel" id="panel-' + id + '" role="tabpanel" aria-labelledby="tab-' + id + '" tabindex="0" hidden>' +
+        '<h2 translate="no">' + id + '</h2><p class="prose lede" data-i18n="suite.role.' + id + '"></p>' +
+        '<nav class="toc" data-i18n-attr="aria-label:tool.toc">' + SECS.map(function (k) { return '<a href="#' + id + "-" + k + '" data-i18n="tool.sec.' + k + '"></a>'; }).join("") + "</nav>" +
+        SECS.map(function (k) {
+          return '<section class="sec" id="' + id + "-" + k + '" aria-labelledby="h-' + id + "-" + k + '"><h3 id="h-' + id + "-" + k + '" data-i18n="tool.sec.' + k + '"></h3>' +
+            '<p class="prose" data-h="tool.lead.' + k + '"></p><div id="' + k + "-" + id + '"></div><div id="slot-' + k + "-" + id + '"></div>' +
+            (k === "evolution" ? '<div id="notes-' + id + '"></div><h4 class="sub-h" data-i18n="tool.scale.title"></h4><div id="scale-' + id + '"></div>' : "") + "</section>";
+        }).join("") + "</section>";
+    }).join("");
+    Object.keys(SLOTS).forEach(function (k) { $("slot-" + k + "-vxlint").appendChild($("x-" + SLOTS[k] + "-vxlint")); });
+    $("extras").remove();
+  }
+
+  function blank(key, p) { return '<p class="blank">' + h(key, p) + "</p>"; }
+  function xTick(k) { return num(k, k >= 1 ? 0 : 1) + "×"; }
+  function rulesTxt(r) { return r.rules.length === 1 ? r.rules[0] : plural("evolution.rules", r.rules.length, { n: r.rules.length }); }
+  function sameRun(a, b) { return a.session === b.session && a.corpus === b.corpus && a.mode === b.mode && a.rules.join() === b.rules.join(); }
+  function peerPairs(id) {
+    return H.filter(function (r) { return r.tool === id && r.baseline_tool && r.baseline_tool !== id && r.ratio != null; }).map(function (r) {
+      return { ours: r, peer: H.filter(function (q) { return q.tool === r.baseline_tool && sameRun(q, r); })[0] || null };
+    });
+  }
+  function ratioOf(a, b) { return a != null && b != null && b > 0 ? a / b : null; }
+  function busy(r) { return r && r.cpu_s != null && r.median_s ? r.cpu_s / r.median_s : null; }
+  function cell(v, f) { return v == null ? '<span class="nil">' + EN + "</span>" : f(v); }
+
+  function dots(el, items, o) {
+    var W = 760, L = 250, R = 110, rowH = 42, top = 24, Ht = top + items.length * rowH + 8, pw = W - L - R;
+    var all = [1];
+    items.forEach(function (r) { all.push(r.v); if (r.lo != null) all.push(r.lo, r.hi); });
+    var lo = Math.log(Math.min.apply(null, all) / 1.3), hi = Math.log(Math.max.apply(null, all) * 1.3);
+    var x = function (v) { return L + pw * (Math.log(v) - lo) / (hi - lo); };
+    var s = '<svg viewBox="0 0 ' + W + " " + Ht + '" role="img" aria-label="' + esc(o.aria) + '">';
+    var steps = hi - lo > Math.log(300) ? [1] : [1, 2, 5];
+    for (var e = -1; e <= 4; e++) steps.forEach(function (m) {
+      var k = m * Math.pow(10, e);
+      if (Math.log(k) <= lo || Math.log(k) >= hi) return;
+      s += '<line class="' + (k === 1 ? "ref" : "axis") + '" x1="' + x(k).toFixed(1) + '" x2="' + x(k).toFixed(1) + '" y1="' + (top - 6) + '" y2="' + (Ht - 6) + '"/><text class="tick" x="' + x(k).toFixed(1) + '" y="12" text-anchor="middle">' + xTick(k) + "</text>";
+    });
+    items.forEach(function (r, i) {
+      var y = top + i * rowH + 16, ci = r.lo != null ? t("evolution.ci", { lo: fmtRatio(r.lo), hi: fmtRatio(r.hi) }) : "";
+      s += "<g><title>" + esc(r.label + " (" + r.tip + "): " + fmtRatio(r.v) + ci) + "</title>" +
+        '<text x="' + (L - 12) + '" y="' + (y - 1) + '" text-anchor="end">' + esc(r.label) + "</text>" +
+        '<text class="sub" x="' + (L - 12) + '" y="' + (y + 13) + '" text-anchor="end">' + esc(r.note) + "</text>";
+      if (r.lo != null) s += '<line class="whisker" x1="' + x(r.lo).toFixed(1) + '" x2="' + x(r.hi).toFixed(1) + '" y1="' + y + '" y2="' + y + '"/>';
+      s += '<circle class="dotm' + (r.hollow ? " hollow" : "") + '" cx="' + x(r.v).toFixed(1) + '" cy="' + y + '" r="6"/>' +
+        '<text class="v" x="' + (x(r.hi != null ? r.hi : r.v) + 12).toFixed(1) + '" y="' + (y + 4) + '">' + fmtRatio(r.v) + "</text></g>";
+    });
+    el.innerHTML = s + "</svg>";
+  }
+  function dotItems(ps, v, lo, hi) {
+    return ps.map(function (p) {
+      var r = p.ours, val = v(p);
+      return val == null ? null : { label: r.corpus + " · " + r.baseline_tool, note: t("evolution.mode." + r.mode) + " · " + rulesTxt(r), tip: r.session, v: val, lo: lo ? lo(p) : null, hi: hi ? hi(p) : null, hollow: r.mode === "cold" };
+    }).filter(Boolean);
+  }
+  function figure(id, cap) { return '<figure class="figure"><div class="frame" id="' + id + '"></div><figcaption>' + h(cap) + "</figcaption></figure>"; }
+
+  function toolOverview(tl) {
+    var id = tl.id, base = function (s) { return BASE.ships[D.ships.indexOf(s)].name; };
+    var ships = D.ships.filter(function (s) { return id === "vxbench" ? base(s).indexOf("vxbench") === 0 : id === "vxlint" && base(s).indexOf("vxbench") !== 0; });
+    var road = D.roadmap.filter(function (r, i) { return BASE.roadmap[i].title === id; })[0];
+    var facts = [["status", esc(t("suite.state." + tl.state)) + (tl.state === "available" ? " · " + esc(D.version) : "")]];
+    if (road) facts.push(["plan", "<strong>" + esc(road.status) + ".</strong> " + md(road.text)]);
+    if (id === "vxlint") facts.push(["notYet", md(D.notShipped)]);
+    var out = '<dl class="facts">' + facts.map(function (f) { return "<dt>" + esc(t("tool.ov." + f[0])) + '</dt><dd style="font-family:var(--font-body)">' + f[1] + "</dd>"; }).join("") + "</dl>";
+    out += '<h4 class="sub-h">' + esc(t("tool.ov.ships")) + "</h4>" + (ships.length ? '<dl class="ship">' + ships.map(function (s) { return "<dt>" + esc(s.name) + "</dt><dd>" + md(s.text) + "</dd>"; }).join("") + "</dl>" : blank("tool.empty.ships", { tool: id }));
+    $("overview-" + id).innerHTML = out;
+  }
+
+  function markOf(en) { return /^Done/.test(en) ? "shipped" : /^(Partial|Probe|Measured)/.test(en) ? "partial" : "missing"; }
+  function baseMarket(id) { return (BASE.market && BASE.market[id]) || {}; }
+  function link(v) { return /^https:\/\//.test(v) ? '<a href="' + esc(v) + '" rel="noopener">' + esc(v.replace(/^https:\/\//, "")) + "</a>" : md(v); }
+  function completeness(tl) {
+    var id = tl.id, mk = D.market && D.market[id], rows = mk && mk.completeness, el = $("completeness-" + id), en = baseMarket(id).completeness || [];
+    if (!rows || !rows.length) { el.innerHTML = id === "vxlint" ? "" : blank("tool.empty.completeness", { tool: id }); return; }
+    el.innerHTML = '<h4 class="sub-h">' + esc(t("tool.cmp.title")) + '</h4><div class="tablewrap"><table class="wide">' + tableHtml([t("tool.cmp.feature"), t("tool.cmp.peers"), id], rows.map(function (r, i) {
+      return { cells: [md(r.feature || ""), md(r.peers || EN), '<span class="st" data-s="' + markOf((en[i] || {}).status || "") + '">' + esc(r.status || EN) + "</span>"] };
+    }), { rowhead: true, col: { 2: "ours-col" } }) + "</table></div>";
+  }
+
+  function speed(tl) {
+    var id = tl.id, el = $("speed-" + id), ps = peerPairs(id);
+    if (!ps.length) { el.innerHTML = blank("tool.empty.speed", { tool: id }); return; }
+    el.innerHTML = '<h4 class="sub-h">' + esc(t("tool.speed.chartTitle")) + "</h4>" + figure("forest-" + id, "tool.speed.chartCaption") +
+      '<h4 class="sub-h">' + esc(t("tool.speed.tableTitle")) + '</h4><div class="tablewrap"><table class="wide" id="h2h-' + id + '"></table></div>' +
+      '<p class="note">' + h("tool.speed.note") + '</p><p class="links"><a href="#method" data-i18n="tool.methodLink">' + esc(t("tool.methodLink")) + '</a><a href="methodology.md">methodology.md</a></p>';
+    dots($("forest-" + id), dotItems(ps, function (p) { return p.ours.ratio; }, function (p) { return p.ours.ratio_ci95 && p.ours.ratio_ci95[0]; }, function (p) { return p.ours.ratio_ci95 && p.ours.ratio_ci95[1]; }), { aria: t("tool.speed.aria", { tool: id }) });
+    table($("h2h-" + id), ["corpus", "mode", "rules", "peer", "peerTime", "ourTime", "ratio", "ci", "p", "runs", "session"].map(function (k) { return t("tool.col." + k, { tool: id }); }), ps.map(function (p) {
+      var r = p.ours, q = p.peer || {};
+      return { cls: "", cells: [esc(r.corpus), esc(t("evolution.mode." + r.mode)), '<span title="' + esc(r.rules.join(", ")) + '">' + esc(rulesTxt(r)) + "</span>", esc(r.baseline_tool), cell(q.median_s, fmtTime), cell(r.median_s, fmtTime), "<strong>" + fmtRatio(r.ratio) + "</strong>",
+        r.ratio_ci95 ? fmtRatio(r.ratio_ci95[0]) + EN + fmtRatio(r.ratio_ci95[1]) : '<span class="nil">' + EN + "</span>", r.p_value != null ? esc(String(r.p_value)) : '<span class="nil">' + esc(t("tool.notRecorded")) + "</span>", cell(r.runs, fmtInt), esc(r.session)] };
+    }), { num: [4, 5, 6, 7, 8, 9] });
+  }
+
+  function hardware(tl) {
+    var id = tl.id, el = $("hardware-" + id);
+    var ps = peerPairs(id).filter(function (p) { return p.peer && (ratioOf(p.peer.cpu_s, p.ours.cpu_s) != null || ratioOf(p.peer.rss_mb, p.ours.rss_mb) != null); });
+    if (!ps.length) { el.innerHTML = blank("tool.empty.hardware", { tool: id }); return; }
+    var cpuX = function (p) { return ratioOf(p.peer.cpu_s, p.ours.cpu_s); }, rssX = function (p) { return ratioOf(p.peer.rss_mb, p.ours.rss_mb); };
+    el.innerHTML = '<h4 class="sub-h">' + esc(t("tool.hw.cpuTitle")) + "</h4>" + figure("hwcpu-" + id, "tool.hw.cpuCaption") +
+      '<h4 class="sub-h">' + esc(t("tool.hw.rssTitle")) + "</h4>" + figure("hwrss-" + id, "tool.hw.rssCaption") +
+      '<h4 class="sub-h">' + esc(t("tool.hw.tableTitle")) + '</h4><div class="tablewrap"><table class="wide" id="hwt-' + id + '"></table></div><p class="note">' + h("tool.hw.note") + "</p>";
+    var c = dotItems(ps, cpuX), m = dotItems(ps, rssX);
+    if (c.length) dots($("hwcpu-" + id), c, { aria: t("tool.hw.cpuAria", { tool: id }) }); else $("hwcpu-" + id).innerHTML = '<p class="empty">' + esc(t("tool.notMeasured")) + "</p>";
+    if (m.length) dots($("hwrss-" + id), m, { aria: t("tool.hw.rssAria", { tool: id }) }); else $("hwrss-" + id).innerHTML = '<p class="empty">' + esc(t("tool.notMeasured")) + "</p>";
+    var cores = function (v) { return num(v, 1); };
+    table($("hwt-" + id), ["corpus", "mode", "peer", "session", "ourCpu", "peerCpu", "cpuX", "ourCores", "peerCores", "ourRss", "peerRss", "rssX"].map(function (k) { return t("tool.col." + k, { tool: id }); }), ps.map(function (p) {
+      var r = p.ours, q = p.peer;
+      return { cells: [esc(r.corpus), esc(t("evolution.mode." + r.mode)), esc(r.baseline_tool), esc(r.session), cell(r.cpu_s, fmtTime), cell(q.cpu_s, fmtTime), cell(cpuX(p), fmtRatio), cell(busy(r), cores), cell(busy(q), cores), cell(r.rss_mb, fmtMem), cell(q.rss_mb, fmtMem), cell(rssX(p), fmtRatio)] };
+    }), { num: [4, 5, 6, 7, 8, 9, 10, 11] });
+  }
+
+  function evolutionNotes(tl) {
+    var id = tl.id, rows = H.filter(function (r) { return r.tool === id; });
+    $("evolution-" + id).innerHTML = rows.length ? "" : blank("tool.empty.evolution", { tool: id });
+    if (!rows.length) { $("notes-" + id).innerHTML = ""; return; }
+    var sessions = evoSessions(rows), out = "";
+    var notes = [];
+    sessions.forEach(function (ss) {
+      D.log.forEach(function (e) { if (e.session === ss) notes.push("<li><span class=\"when\">" + esc(ss) + " · " + esc(fmtDate(e.date)) + "</span><strong>" + esc(e.title) + ".</strong> " + md(e.text) + "</li>"); });
+    });
+    if (notes.length) out += '<h4 class="sub-h">' + esc(t("tool.evo.notesTitle")) + '</h4><ol class="notes">' + notes.join("") + "</ol>";
+    var kept = D.tactics.filter(function (r, i) { return BASE.tactics[i].status === "Kept"; });
+    if (kept.length) out += '<h4 class="sub-h">' + esc(t("tool.evo.keptTitle")) + '</h4><p class="prose">' + esc(t("tool.evo.keptText")) + '</p><ul class="notes">' + kept.map(function (r) { return "<li>" + (r.session ? '<span class="when">' + esc(r.session) + "</span>" : "") + "<strong>" + esc(r.name) + ".</strong> " + md(r.after) + "</li>"; }).join("") + "</ul>";
+    $("notes-" + id).innerHTML = out;
+  }
+
+  function testScale(tl) {
+    var id = tl.id, el = $("scale-" + id), m = tl.module && SCALE.modules[tl.module], k = SCALE.modules.kit;
+    if (!m) { el.innerHTML = blank("tool.empty.scale", { tool: id }); return; }
+    var rows = [["tests", m.tests], ["fuzz", m.fuzz], ["benchmarks", m.benchmarks], ["files", m.files], ["fixtures", m.fixtures], ["kit", k.tests]];
+    if (id === "vxlint") {
+      var corp = D.parity.reduce(function (a, p) { if (a.indexOf(p.corpus) < 0) a.push(p.corpus); return a; }, []);
+      rows.push(["parity", SCALE.parity.tests], ["parityCorpora", corp.length], ["parityChecks", D.parity.length], ["bite", SCALE.bite.checks], ["breaking", SCALE.breaking.tests]);
+    }
+    el.innerHTML = '<div class="tablewrap" style="max-width:640px"><table>' + tableHtml([t("tool.scale.what"), t("tool.scale.count")], rows.map(function (r) {
+      return { cells: [esc(t("tool.scale." + r[0], { module: tl.module + "/", rules: fmtInt(SCALE.bite.rules), ops: fmtInt(SCALE.bite.operators) })), fmtInt(r[1])] };
+    }), { num: [1], rowhead: true, caption: t("tool.scale.caption") }) + "</table></div>";
+  }
+
+  function marketTool(tl) {
+    var id = tl.id, mk = D.market && D.market[id], el = $("market-" + id);
+    if (!mk) { el.innerHTML = blank("tool.empty.market", { tool: id }); return; }
+    var out = mk.title ? '<p class="prose"><strong>' + md(mk.title) + "</strong></p>" : "";
+    var grid = function (key, list, cols) {
+      if (!list || !list.length) return;
+      out += '<h4 class="sub-h">' + esc(t("tool.mkt." + key)) + '</h4><div class="tablewrap"><table class="wide">' + tableHtml(cols.map(function (k) { return t("tool.mkt.col." + k); }), list.map(function (r) {
+        return { cells: cols.map(function (k) { return r[k] == null ? '<span class="nil">' + EN + "</span>" : k === "source" ? link(r[k]) : md(r[k]); }) };
+      }), { rowhead: true }) + "</table></div>";
+    };
+    grid("landscape", mk.landscape, ["tool", "approach", "numbers", "license", "activity", "source"]);
+    grid("bigCompanies", mk.bigCompanies, ["who", "uses", "source"]);
+    grid("borrow", mk.borrow, ["what", "from", "license"]);
+    if (mk.peers) {
+      grid("peers", mk.peers.direct, ["tool", "why"]);
+      if (mk.peers.reference && mk.peers.reference.length) out += '<p class="prose"><strong>' + esc(t("tool.mkt.reference")) + "</strong> " + mk.peers.reference.map(md).join(" · ") + "</p>";
+    }
+    if (mk.protocol && mk.protocol.length) out += '<h4 class="sub-h">' + esc(t("tool.mkt.protocol")) + '</h4><ol class="plain">' + mk.protocol.map(function (x) { return "<li>" + md(x) + "</li>"; }).join("") + "</ol>";
+    if (mk.notes || mk.accessed) out += '<p class="note">' + esc(t("tool.mkt.sources", { notes: mk.notes || EN, accessed: mk.accessed || EN })) + "</p>";
+    el.innerHTML = out || blank("tool.empty.market", { tool: id });
+  }
+
+  function cards() {
+    var parityOk = D.parity.filter(function (p) { return p.vxlint === p.vlint; }).length;
+    $("tool-cards").innerHTML = TOOLS.map(function (tl) {
+      var id = tl.id, warm = peerPairs(id).filter(function (p) { return p.ours.mode === "warm" && p.peer; }), lines = [];
+      var peers = warm.reduce(function (a, p) { if (a.indexOf(p.ours.baseline_tool) < 0) a.push(p.ours.baseline_tool); return a; }, []);
+      var en = baseMarket(id).completeness || [], marks = en.map(function (r) { return markOf(r.status || ""); });
+      if (en.length) lines.push(["cmp", esc(t("overview.card.checklist", { done: fmtInt(marks.filter(function (k) { return k === "shipped"; }).length), partial: fmtInt(marks.filter(function (k) { return k === "partial"; }).length), n: fmtInt(en.length) }))]);
+      if (id === "vxlint") lines.push(["cmp", esc(t("overview.card.parity", { n: fmtInt(parityOk), m: fmtInt(D.parity.length) }))]);
+      if (!en.length && id !== "vxlint") lines.push(["cmp", esc(t("overview.card.noCmp"))]);
+      if (!peers.length) lines.push(["speed", esc(t("overview.card.notMeasured"))]);
+      peers.forEach(function (peer) {
+        var mine = warm.filter(function (p) { return p.ours.baseline_tool === peer; }), order = evoSessions(mine.map(function (p) { return p.ours; })), last = order[order.length - 1];
+        mine = mine.filter(function (p) { return p.ours.session === last; });
+        var xs = mine.map(function (p) { return p.ours.ratio; }), ms = mine.map(function (p) { return p.peer && ratioOf(p.peer.rss_mb, p.ours.rss_mb); }).filter(function (v) { return v != null; });
+        var range = function (v) { var a = Math.min.apply(null, v), b = Math.max.apply(null, v); return a === b ? fmtRatio(a) : fmtRatio(a) + EN + fmtRatio(b); };
+        lines.push(["speed", esc(plural("overview.card.speed", xs.length, { peer: peer, x: range(xs), n: fmtInt(xs.length), session: last }))]);
+        if (ms.length) lines.push(["memory", esc(t("overview.card.memory", { peer: peer, x: range(ms) }))]);
+      });
+      return '<li data-state="' + tl.state + '"><h4 class="tn"><a href="#' + id + '">' + id + '</a></h4><span class="ts">' + esc(t("suite.state." + tl.state)) + "</span><p>" + esc(t("suite.role." + id)) + "</p><dl>" +
+        lines.map(function (l) { return "<dt>" + esc(t("overview.card." + l[0] + "Label")) + "</dt><dd>" + l[1] + "</dd>"; }).join("") + "</dl></li>";
+    }).join("");
+    $("components").innerHTML = D.components.map(function (c) {
+      return '<li data-state="' + esc(BASE.components[D.components.indexOf(c)].status) + '"><h4 class="tn">' + esc(c.name) + '</h4><span class="ts">' + esc(t("comp.status." + BASE.components[D.components.indexOf(c)].status)) + "</span><p>" + md(c.text) + "</p></li>";
+    }).join("");
+  }
+
+  function tools() {
+    cards();
+    TOOLS.forEach(function (tl) { toolOverview(tl); completeness(tl); speed(tl); hardware(tl); evolutionNotes(tl); testScale(tl); marketTool(tl); });
   }
 
   function setTheme(th) {
@@ -993,7 +1243,6 @@ svg .ref { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; }
     document.title = t("tabs." + id) + " · " + t("app.title");
     hat(id);
   }
-  // The hat grows with the tab order, one size per tab.
   function hat(id) {
     hat.id = id;
     var i = TABS.indexOf(id), n = Math.floor(i * 9 / TABS.length) + 1;
@@ -1001,9 +1250,16 @@ svg .ref { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; }
     $("mascot").src = HATS[(dark ? "dark" : "light") + n];
     $("mascot").alt = "vxc mascot, hat size " + n + " of 9";
   }
+  function target(hash) {
+    var to = ALIAS[hash] || hash, m = /^(.+)-([a-z]+)$/.exec(to);
+    if (m && TABS.indexOf(m[1]) >= 0 && SECS.indexOf(m[2]) >= 0) return { tab: m[1], sec: to };
+    return TABS.indexOf(to) >= 0 ? { tab: to, sec: null } : null;
+  }
   function route() {
-    showTab(location.hash.slice(1), false);
-    if (!route.first) window.scrollTo(0, 0);
+    var to = target(location.hash.slice(1)) || { tab: "overview", sec: null };
+    showTab(to.tab, false);
+    if (to.sec) $(to.sec).scrollIntoView();
+    else if (!route.first) window.scrollTo(0, 0);
     route.first = false;
   }
   route.first = true;
@@ -1038,9 +1294,9 @@ svg .ref { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; }
     paintStatic();
     $("version").textContent = D.version;
     $("pitch").textContent = D.pitch;
-    $("suite").innerHTML = [["vxlint", "available", D.version], ["vxbench", "dev"], ["vxfmt", "planned"], ["vxtest", "research"]].map(function (r) {
-      var st = t("suite.state." + r[1]) + (r[2] ? " " + r[2] : "");
-      return '<li data-state="' + (r[1] === "available" ? "available" : "other") + '"><span class="tn">' + r[0] + '</span><span class="tr">' + esc(t("suite.role." + r[0])) + '</span><span class="ts">' + esc(st) + "</span></li>";
+    $("suite").innerHTML = TOOLS.map(function (tl) {
+      var st = t("suite.state." + tl.state) + (tl.state === "available" ? " " + D.version : "");
+      return '<li data-state="' + (tl.state === "available" ? "available" : "other") + '"><a class="tn" href="#' + tl.id + '">' + tl.id + '</a><span class="tr">' + esc(t("suite.role." + tl.id)) + '</span><span class="ts">' + esc(st) + "</span></li>";
     }).join("");
     $("install-cmd").setAttribute("aria-label", t("suite.installLabel"));
     $("copy").textContent = t("suite.copy"); $("copy").removeAttribute("data-done"); $("copy-status").textContent = "";
@@ -1053,8 +1309,8 @@ svg .ref { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; }
     build($("views"), [["table", t("results.viewTable")], ["pair", t("results.viewPair")]], "data-view");
     build($("presets"), PRESETS.map(function (p) { return [p.id, t("presets." + p.id + ".label")]; }), "data-preset", "chip");
     build($("kinds"), Object.keys(D.kinds).map(function (k) { return [k, D.kinds[k]]; }), "data-kind", "chip");
-    overview(); hood(); tactics(); market(); logbook(); versus(); roadmap(); method(); evolution(); drawParity(); parserNote(); render();
-    showTab(location.hash.slice(1), false);
+    overview(); hood(); tactics(); marketRef(); logbook(); versus(); roadmap(); method(); evolution(); drawParity(); parserNote(); render(); tools();
+    showTab((target(location.hash.slice(1)) || { tab: "overview" }).tab, false);
   }
 
   function switchLang(tag) {
@@ -1066,6 +1322,7 @@ svg .ref { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; }
   }
 
   setLang(I18N.messages[document.documentElement.lang] ? document.documentElement.lang : I18N.default);
+  skeleton();
   $("langs").innerHTML = I18N.locales.map(function (l) {
     return '<button type="button" data-lang="' + esc(l.tag) + '" lang="' + esc(l.tag) + '" aria-label="' + esc(l.name) + '" title="' + esc(l.name) + '" aria-pressed="false">' + esc(l.short) + "</button>";
   }).join("");
@@ -1090,7 +1347,9 @@ svg .ref { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; }
   window.addEventListener("hashchange", route);
   document.addEventListener("click", function (e) {
     var a = e.target.closest('a[href^="#"]');
-    if (a && TABS.some(function (k) { return "#" + k === a.getAttribute("href"); })) { e.preventDefault(); location.hash = a.getAttribute("href").slice(1); }
+    if (!a || !target(a.getAttribute("href").slice(1))) return;
+    e.preventDefault();
+    if (location.hash === a.getAttribute("href")) route(); else location.hash = a.getAttribute("href").slice(1);
   });
   $("theme").addEventListener("click", function () { setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"); });
   $("corpora").addEventListener("click", function (e) {

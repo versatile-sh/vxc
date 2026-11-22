@@ -8,18 +8,24 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-informational" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/go-1.27-informational" alt="Go 1.27">
+  <a href="https://vxc.versatile.sh"><img src="https://img.shields.io/badge/docs-vxc.versatile.sh-c6f432" alt="Docs: vxc.versatile.sh"></a>
+  <a href="https://discord.gg/h92jrzRK2H"><img src="https://img.shields.io/badge/discord-join-5865F2" alt="Discord"></a>
+  <a href="https://github.com/versatile-sh"><img src="https://img.shields.io/badge/github-versatile--sh-informational" alt="GitHub: versatile-sh"></a>
 </p>
 
 <p align="center">
   <b><a href="#quick-start">Quick start</a></b> &nbsp;·&nbsp;
   <b><a href="#results">Results</a></b> &nbsp;·&nbsp;
   <a href="#how-it-works">How it works</a> &nbsp;·&nbsp;
+  <a href="https://vxc.versatile.sh">Website</a> &nbsp;·&nbsp;
   <a href="docs/README.md">Docs</a>
 </p>
 
 vxc is a suite of high-performance Go tools, in the spirit of oxc: the repository is the suite and each tool is its own binary. Today it ships `vxlint`, a linter that runs a syntax rule on each file as soon as it is parsed, with no package loading and no type checking. It is for teams whose linter is slow enough to be skipped before a commit.
 
-<sub>vxc stands for versatile experience compiler.</sub>
+The documentation, in English and Portuguese, is at [vxc.versatile.sh](https://vxc.versatile.sh).
+
+<sub>vxc stands for versatile experience compiler. Built by [versatile.sh](https://versatile.sh).</sub>
 
 <a id="what-it-is"></a>
 
@@ -181,7 +187,7 @@ A suite file for `vxbench run` names a directory, an environment, a CPU list, a 
 
 ```sh
 mise install && lefthook install
-mise run check                                   # lint, race tests, fuzz, Rust probe, README lint, Semgrep
+mise run check                                   # lint, race tests, fuzz, Rust probe, README lint, docs site, Semgrep
 go test -race ./kit/... ./lint/... ./bench/...    # the tests alone, from the workspace root
 VX_PARITY_DIR=/path/to/module mise run parity   # same findings as vlint on a real module
 ```

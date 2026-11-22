@@ -12,6 +12,7 @@ vxlint runs Tier S rules: each reads one parsed file and never sees types. Becau
 - A [`.vxlint.yml`](/docs/guide/linter/configuration) with levels `off`, `warn` and `error`, per-rule options, overrides by glob and excluded files, validated strictly with line numbers. A [JSON Schema](/docs/guide/linter/config-file-reference) gives editors completion.
 - [`//nolint` comments](/docs/guide/linter/ignore-comments) with the semantics of golangci-lint.
 - [Output](/docs/guide/linter/output-formats) as text, JSON, SARIF 2.1.0 or GitHub Actions annotations.
+- [`vxlint migrate`](/docs/guide/linter/migrate), which writes a `.vxlint.yml` from a golangci-lint, revive, staticcheck or go-lint config.
 - The same findings on every run: sorted by file, line and column, whatever the schedule or worker count.
 
 ## Not in this release

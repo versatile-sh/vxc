@@ -1,0 +1,78 @@
+---
+title: "deny-import"
+description: "Reporta imports que uma lista da configuração compartilhada do depguard nega para o arquivo; o valor zero usa essas listas."
+source: "lint/rules/denyimport"
+---
+
+{/* i18n-meta:5ef3c4f65223 */}
+
+{/* i18n-section:9ef1eae325ac */}
+
+`deny-import` · pacote `lint/rules/denyimport` · ativa em `error` por padrão
+
+{/* i18n-section:3901eeb2dc34 */}
+
+## O que reporta
+
+Reporta imports que uma lista da configuração compartilhada do depguard nega para o arquivo; o valor zero usa essas listas.
+
+É o linter depguard com as listas da configuração compartilhada da Versatile, como regra de sintaxe por arquivo. O depguard é GPL-3.0: escrito a partir do comportamento documentado dele, sem código compartilhado (veja NOTICE).
+
+Em uma diretiva `//nolint`, o nome do golangci-lint `depguard` também seleciona esta regra.
+
+{/* i18n-section:566767e7fb7b */}
+
+## Configurar
+
+```yaml
+rules:
+  deny-import: warn
+```
+
+| Regra | Opção | Padrão |
+|---|---|---|
+| `deny-import` | `lists`: lista de `{name, files, skip-dirs, deny}`; `files` é `tests`, `sources` ou `all`; `deny` é uma lista de `{pkg, message}`, em que `pkg` é um prefixo de caminho de import, exato quando termina em `$` | `no-mocks` (tests) e `one-logger` (pula `cmd`) |
+
+{/* i18n-section:93af9a0af160 */}
+
+## Silenciar um achado
+
+```go
+//nolint:deny-import // the reason
+```
+
+Na linha do achado, ou em linha própria acima da declaração ou instrução. Todas as posições: [Comentários de ignore inline](/docs/guide/linter/ignore-comments).
+
+{/* i18n-section:dc0f1d1a5941 */}
+
+## Exemplo
+
+Dos fixtures de teste da regra, `lint/rules/denyimport/testdata/src/example.com/m/a.go`:
+
+```go
+package m
+
+import (
+	_ "foo/log" // not the standard log
+	_ "github.com/golang/mock/gomock"
+	_ "github.com/rs/zerolog/log"
+	"github.com/sirupsen/logrus"
+	_ "go.uber.org/zap"
+	_ "go.uber.org/zap/zapcore"
+	. "log"
+	_ "log"
+	l "log"
+	_ "log/slog"
+	_ "mylog"
+)
+```
+
+| Linha | Reportado (padrão da mensagem) |
+|---|---|
+| 6 | `import 'github.com/rs/zerolog/log' is not allowed from list 'one-logger'` |
+| 7 | `import 'github.com/sirupsen/logrus' is not allowed from list 'one-logger'` |
+| 8 | `import 'go.uber.org/zap' is not allowed from list 'one-logger': use log/slog` |
+| 9 | `import 'go.uber.org/zap/zapcore' is not allowed from list 'one-logger': use log/slog` |
+| 10 | `import 'log' is not allowed from list 'one-logger'` |
+| 11 | `import 'log' is not allowed from list 'one-logger': use log/slog` |
+| 12 | `import 'log' is not allowed from list 'one-logger'` |

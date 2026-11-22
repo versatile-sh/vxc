@@ -1,0 +1,116 @@
+---
+title: "Configuração"
+description: "Configure o vxlint com um .vxlint.yml: níveis de regra, opções, overrides e arquivos excluídos."
+source: "docs/configuration.md"
+---
+
+{/* i18n-meta:e8bc76127154 */}
+
+{/* i18n-section:202b723facfb */}
+
+`vxlint` roda sem configuração: cada regra fica ligada em `error`, com os padrões compartilhados. Um `.vxlint.yml` altera o nível de uma regra, as suas opções, o nível por arquivo e os arquivos que são ignorados.
+
+{/* i18n-section:c1f5690cbbda */}
+
+## Onde fica o arquivo
+
+`vxlint [dir]` procura `.vxlint.yml` em `dir`, depois em cada pasta pai até a raiz do módulo (a pasta do `go.mod` mais próximo, incluída), e usa o primeiro que encontrar. `-config path` usa esse arquivo e pula a busca. `-no-config` ignora qualquer arquivo. Passar os dois é um erro. Um arquivo chamado `.gvlint.yml` ainda é lido quando uma pasta não tem `.vxlint.yml`, com um aviso de descontinuação em stderr.
+
+Adicione esta linha no topo do arquivo para completar e validar em editores que usam o servidor de linguagem YAML:
+
+```yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
+```
+
+{/* i18n-section:51f54b65bab9 */}
+
+## Um exemplo
+
+```yaml
+rules:
+  doc-comment: warn
+  deny-import: off
+  nolint-unused: warn
+
+options:
+  forbid-call:
+    patterns:
+      - match: '^fmt\.Print.*$'
+        message: write through an injected writer or logger
+      - match: '^os\.Exit$'
+        message: return an error to main
+    exclude-dirs: [app, cmd, tools]
+  clock-seam:
+    allow-dirs: [app, cmd, wiring]
+
+overrides:
+  - files: ["internal/legacy/**"]
+    rules: {doc-comment: off, layout: warn}
+  - files: ["**/*_gen.go"]
+    rules: {no-init: off}
+
+exclude:
+  - vendor/**
+  - "*.pb.go"
+```
+
+{/* i18n-section:74ea16763bda */}
+
+## Chaves
+
+| Chave | Significado |
+|---|---|
+| `rules` | Id da regra para `off`, `warn` ou `error`. Uma regra que não está listada fica ligada em `error`, exceto `nolint-unused`, que fica desligada |
+| `options` | Opções de uma regra, sob o id da regra; veja abaixo. Uma lista que você informa substitui a lista padrão, não a estende |
+| `overrides` | Uma lista de `{files, rules}`. Os níveis de cada override cujos globs casam com o arquivo se aplicam em ordem, e o último vence. Overrides definem apenas níveis, não opções |
+| `exclude` | Globs de arquivos que não passam pelo lint de forma alguma |
+| `full-parse` | `true` faz o parse completo de cada arquivo com `go/parser`, como faz `-full-parse`; o padrão pula os corpos de função que nenhuma regra lê, o que é mais rápido, mas não reporta erro de sintaxe dentro desse corpo |
+
+Chaves desconhecidas, ids de regra desconhecidos, um nível diferente de `off`, `warn` ou `error`, um glob inválido, uma expressão regular inválida e um override sem `files` são erros. Cada um é impresso como `path:line: message`, e a execução termina com código de saída 2.
+
+Uma regra que está `off` no nível superior ainda roda nos arquivos em que um override a liga. Um achado `warn` é impresso com `warning:` depois da posição e não faz a execução falhar.
+
+{/* i18n-section:880073b234e0 */}
+
+## Globs
+
+Globs são caminhos com barra relativos à pasta do arquivo de configuração. `*`, `?` e `[...]` funcionam como em `path.Match` dentro de uma pasta, e `**` atravessa qualquer número de pastas. Um glob sem barra, como `*.pb.go`, casa com o nome base em qualquer profundidade.
+
+{/* i18n-section:30b108229108 */}
+
+## Opções
+
+| Regra | Opção | Padrão |
+|---|---|---|
+| `clock-seam`, `env-root` | `allow-dirs`: pastas de primeiro nível onde a chamada é permitida, além de pacotes main, testes e kits de teste | `[app, cmd]` |
+| `layout` | `forbidden-folders`: nomes de pasta fora do layout. As direções de import entre camadas são fixas | `domain, ports, application, adapters, adapter, bootstrap, infrastructure, infra, usecase, usecases, pkg, util, utils, common, helpers, shared, lib` |
+| `forbid-call` | `patterns`: lista de `{match, message}`; `match` é uma expressão regular testada sobre o nome qualificado, como `fmt.Println` | `^fmt\.Print.*$` e `^context\.(Background\|TODO)$` |
+| `forbid-call` | `exclude-dirs`, `exclude-files`: pastas e nomes base de arquivo onde as chamadas são permitidas; testes e arquivos gerados sempre são | `[app, cmd]`, `[main.go]` |
+| `deny-import` | `lists`: lista de `{name, files, skip-dirs, deny}`; `files` é `tests`, `sources` ou `all`; `deny` é uma lista de `{pkg, message}` em que `pkg` é um prefixo de caminho de import, exato quando termina em `$` | `no-mocks` (testes) e `one-logger` (pula `cmd`) |
+
+As listas padrão de `deny-import`, escritas como configuração:
+
+```yaml
+options:
+  deny-import:
+    lists:
+      - name: no-mocks
+        files: tests
+        deny:
+          - {pkg: github.com/golang/mock, message: write a hand fake}
+          - {pkg: go.uber.org/mock, message: write a hand fake}
+          - {pkg: github.com/stretchr/testify/mock, message: write a hand fake}
+      - name: one-logger
+        skip-dirs: [cmd]
+        deny:
+          - {pkg: log$, message: use log/slog}
+          - {pkg: go.uber.org/zap, message: use log/slog}
+          - {pkg: github.com/sirupsen/logrus, message: use log/slog}
+          - {pkg: github.com/rs/zerolog, message: use log/slog}
+```
+
+{/* i18n-section:fbf10899f8a5 */}
+
+## Precedência
+
+`-rules a,b` executa exatamente as regras nomeadas, mesmo quando o arquivo as desliga no nível superior; os níveis, os overrides e as opções do arquivo continuam valendo. Um `off` no nível do arquivo dentro de um override ainda silencia a regra para esses arquivos. `nolint-unused` só é definida pelo arquivo.

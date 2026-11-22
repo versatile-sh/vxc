@@ -1,0 +1,10 @@
+{
+  "title": "Transformer",
+  "pages": [
+    "index",
+    "lowering",
+    "plugins",
+    "global-variable-replacement",
+    "isolated-declarations"
+  ]
+}

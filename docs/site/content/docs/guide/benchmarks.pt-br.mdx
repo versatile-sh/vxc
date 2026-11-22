@@ -1,0 +1,147 @@
+---
+title: "Benchmarks"
+description: "Todo resultado medido do vxlint, com seu corpus, versões e ressalvas. Mesmos achados antes de qualquer proporção."
+source: "docs/benchmarks/results.md"
+---
+
+{/* i18n-meta:b10f32bcd537 */}
+
+{/* i18n-section:b86ca9c5306e */}
+
+As tabelas ordenáveis, o gráfico e a tabela de paridade estão no [relatório de benchmark](/benchmarks/report.html). Como cada número é medido: [Metodologia de benchmark](/docs/learn/benchmark-methodology).
+
+Medido em 2026-11-21 em um AMD Ryzen 7 5700X de 8 núcleos com 46 GB de memória, Linux, seguindo [methodology.md](/docs/learn/benchmark-methodology): quatro núcleos físicos, `nice 19`, um aquecimento e cinco execuções, mediana (mínimo). Uma sessão de desktop estava em execução na máquina.
+
+{/* i18n-section:d008dc15c417 */}
+
+## Go: a mesma regra, os mesmos achados
+
+Regra `doc-comment`, corpora em commits fixados, `vlint` v0.3.1 (go-lint a4a87c7), golangci-lint 2.15.0, Go 1.27.3. As duas ferramentas reportam os mesmos achados, verificados pelo teste `parity` em cada corpus.
+
+| Corpus | Achados (ambas) | vxlint | vlint, cache de build quente | vlint, cache de build vazio | Ganho quente | Ganho frio |
+|---|---|---|---|---|---|---|
+| prometheus 06170caae, 751 arquivos | 15.381 | 0,152 s (0,134), 0,44 s de CPU, 33 MB | 2,33 s (2,20), 6,6 s de CPU, 871 MB | 219,7 s, 807 s de CPU, 2.989 MB | 15x | cerca de 1.500x |
+| cobra adbc881, 36 arquivos | 576 | 0,010 s (0,009), 10 MB | 0,168 s (0,158), 43 MB | 7,24 s, 264 MB | 17x | cerca de 720x |
+
+`vlint` é o linter que a Versatile roda hoje (go-lint v0.3.1); `vlint -doccomment` roda só a regra doc-comment, a mesma que o vxlint roda aqui, então os achados batem e a proporção compara trabalho igual. A proporção a frio compara frio com frio: vxlint a frio 0,145 s contra vlint a frio 219,7 s.
+
+`vlint` carrega todos os pacotes com tipos, mesmo para uma regra que só lê a sintaxe; a coluna a frio é o custo de compilar cada dependência em um cache de build vazio, que é o que um runner de CI novo paga.
+
+O parser sozinho, percorrendo os mesmos arquivos com quatro threads:
+
+| Corpus | `vxbench probe parse` (vxlint · só parse, piso) | tree-sitter-go 0.25 (`tools/rust/treesitter-probe`) | |
+|---|---|---|---|
+| prometheus | 0,114 s, 27 MB | 0,464 s, 66 MB | go/parser 4,1x mais rápido |
+| cobra | 0,009 s | 0,025 s | go/parser 2,8x mais rápido |
+
+Outros linters nos mesmos corpora, cache de build quente, conjuntos de regras diferentes (sem proporção):
+
+| Corpus | `vlint ./...` (todos os analyzers) | `golangci-lint run` (configuração do repositório) | `go vet ./...` |
+|---|---|---|---|
+| prometheus | 2,46 s, 892 MB | 2,04 s, 167 MB (72,1 s com cache de build vazio) | 0,87 s, 143 MB (29,3 s a frio) |
+| cobra | 0,169 s | 0,573 s | 0,070 s |
+
+{/* i18n-section:5d273af517ae */}
+
+## Mesmo trabalho que o golangci-lint
+
+Três regras portadas do golangci-lint, `no-init`, `forbid-call` e `deny-import`, contra o golangci-lint 2.15.0 (Go 1.27.3) com só `gochecknoinits`, `forbidigo` e `depguard` habilitados, as configurações do teste de paridade (`internal/paritytest`), `--max-issues-per-linter=0 --max-same-issues=0`. O vxlint roda `vxlint -rules no-init,forbid-call,deny-import .`, o golangci-lint roda `golangci-lint run -c golangci-equal.yml ./...`. Ambos saem com código 1 quando há achados. Sessão `golangci-equal-2026-11-22` em `history.jsonl`, vxlint no commit da mudança de código dessa sessão.
+
+Antes de qualquer medição de tempo, os achados das duas ferramentas foram ordenados como `file:line:col: message` e comparados nos cinco corpora: são idênticos em todos (cobra 3, etcd 44, prometheus 82, hugo 161, kubernetes 838; o golangci-lint sai com 1 e só um aviso de nolint no stderr para o kubernetes).
+
+Quente: `vxbench compare`, 20 execuções intercaladas após um par descartado, seed 1, quatro núcleos (`taskset -c 0-3`, `nice 19`, `GOMAXPROCS=4`, `MemoryMax=8G`), cache de build do golangci-lint (`GOCACHE`) quente e `golangci-lint cache clean` executado antes de cada execução do golangci-lint, então há cache de build quente e nenhum cache de resultado. Frio: `vxbench run`, 3 execuções, `GOCACHE` e o cache de resultado esvaziados antes de cada execução do golangci-lint; o vxlint não tem cache. A proporção é golangci-lint sobre vxlint, com o intervalo de bootstrap de 95% das medianas; p é Mann-Whitney bilateral sobre o tempo de parede.
+
+| cobra adbc881, 36 arquivos, 3 achados em ambas | golangci-lint | vxlint | Proporção |
+|---|---|---|---|
+| Parede quente, mediana (mínimo) | 0,434 s (0,375) | 0,031 s (0,022) | 14,1x, IC 95% [13,1; 16,6], p \< 0,001 |
+| CPU quente, pico de memória | 0,68 s, 120 MB | 0,02 s, 14 MB | |
+| Frio, mediana de 3 | 10,7 s | 0,030 s | 362x |
+
+| etcd f872eb4, 44 achados em ambas | golangci-lint | vxlint | Proporção |
+|---|---|---|---|
+| Parede quente, mediana (mínimo) | 0,743 s (0,662) | 0,032 s (0,024) | 23,3x, IC 95% [21,4; 25,6], p \< 0,001 |
+| CPU quente, pico de memória | 1,49 s, 221 MB | 0,02 s, 15 MB | |
+| Frio, mediana de 3 | 31,4 s | 0,028 s | 1.125x |
+
+| prometheus 06170caae, 82 achados em ambas | golangci-lint | vxlint | Proporção |
+|---|---|---|---|
+| Parede quente, mediana (mínimo) | 5,098 s (4,815) | 0,184 s (0,117) | 27,8x, IC 95% [26,3; 29,7], p \< 0,001 |
+| CPU quente, pico de memória | 9,26 s, 1.097 MB | 0,30 s, 57 MB | |
+| Frio, mediana de 3 | 270,0 s | 0,138 s | 1.962x |
+
+Não medido: hugo (161 achados em ambas) e kubernetes (838 achados em ambas) foram verificados como idênticos, mas não cronometrados, porque a execução foi interrompida para passar o trabalho adiante. As proporções a frio têm 3 execuções por lado, poucas para um intervalo ou um p de Mann-Whitney abaixo de 0,1, então não as acompanham. A máquina era compartilhada com benchmarks de outras sessões e com um desktop (carga média perto de 14), cada um segurando o lock de medição durante a própria execução; por isso o mínimo do vxlint no prometheus (0,117 s) está longe da mediana (0,184 s). Os intervalos acima são largos o bastante para mostrar que a proporção é estável; os tempos absolutos do vxlint não são precisos. O vxlint lê só a sintaxe, e o golangci-lint verifica os tipos de cada pacote (`forbidigo` com `analyze-types: true`), que é o custo que essas linhas medem.
+
+{/* i18n-section:8ffc12f0dcee */}
+
+## Desempenho do vxlint, rodada 1
+
+Todas as cinco regras (`doc-comment`, `adr-ref`, `clock-seam`, `env-root`, `layout`), `vxlint -count -workers 4 .`, quatro núcleos físicos, `nice 19`, um aquecimento e dez execuções (cinco no kubernetes), mediana (mínimo). A máquina era compartilhada com uma sessão de desktop, então cada alavanca foi comparada com o binário anterior na mesma sessão; os achados são byte a byte idênticos à linha de base nos dois corpora após cada alavanca.
+
+| Corpus | Linha de base | Após a rodada 1 | Pico de memória |
+|---|---|---|---|
+| prometheus, 15.594 achados | 0,2205 s (0,213) | 0,1215 s (0,114) | 33 MB a 66 MB |
+| kubernetes, 65.471 achados | 0,984 s (0,940) | 0,581 s (0,575) | 102 MB a 225 MB |
+
+| Alavanca | Resultado |
+|---|---|
+| Ler cada arquivo uma vez para as restrições de build | mantida: prometheus 0,2100 para 0,2015 s, kubernetes 0,936 para 0,903 s |
+| Meta do GC em 400 por cento | mantida: prometheus 0,202 para 0,171 s, kubernetes 0,92 para 0,85 s. GC desligado com limite de 1 GiB foi mais lento no kubernetes (0,977 s, 892 MB) por causa de page faults; 1000 por cento não foi melhor |
+| Reusar buffers de leitura com um pool | revertida: sem ganho (prometheus 0,1775 s, kubernetes 0,893 s, contra 0,171 s e 0,85 s) |
+| Walk de diretório paralelo ou sobreposto | não construída: o walk leva 2,6 ms no prometheus e 25 ms no kubernetes, abaixo do limite de 3 por cento mesmo que fosse de graça |
+| Parse sem comentários | não aplicável: `doc-comment` e `adr-ref` precisam deles, e as cinco regras sempre rodam; o tempo de só parse foi de 0,117 s para 0,110 s, dentro do ruído |
+| Pular a regexp do `adr-ref` em texto sem "adr" | mantida, achada por profiling: a regexp era 45 por cento da CPU no kubernetes; prometheus 0,171 para 0,1195 s, kubernetes 0,85 para 0,572 s |
+
+Perfil da versão final no kubernetes (CPU, quatro threads): `go/parser` ocupa 58 por cento (só o scanner, 29 por cento), o `ast.Walk` das regras 15 por cento, `source.Load` 10 por cento (quase tudo é `go/build` lendo o cabeçalho do arquivo para casar as restrições de build) e `adr-ref` 10 por cento. A alocação é de 895 MB por execução, liderada por `parseIdent` (15 por cento), `os.ReadFile` (10 por cento) e `parseCallOrConversion` (7 por cento).
+
+{/* i18n-section:b6c36161ff0e */}
+
+## Desempenho do vxlint, rodada 2
+
+Mesmo método da rodada 1, mais um script de A/B alternado (25 a 60 execuções por binário, medianas, quatro núcleos, `nice 19`), porque as medianas da suíte variaram 5 por cento entre sessões em uma máquina compartilhada. Achados e stderr são byte a byte idênticos à linha de base no prometheus e no kubernetes após cada alavanca.
+
+| Corpus | Binário da rodada 1 | Após a rodada 2 | CPU |
+|---|---|---|---|
+| prometheus | 0,0869 s | 0,0847 s (-2,5%; -3,8% em um par anterior de 40 execuções) | 0,300 s para 0,292 s |
+| kubernetes | 0,5599 s e 0,5187 s | 0,5269 s e 0,4915 s (-5,9% e -5,2%) | 1,883 s para 1,776 s |
+
+| Alavanca | Resultado |
+|---|---|
+| Restrições de build pelo nome do arquivo e pelas linhas `//go:build` ou `// +build`, sem o leitor de imports do `go/build` | mantida: kubernetes 0,5756 para 0,5506 s, prometheus 0,1038 para 0,0999 s. Um teste diferencial é igual a `build.Default.MatchFile` em cada arquivo .go de cobra (36), etcd (1107), prometheus (768) e kubernetes (18371), com decisões idênticas |
+| Um walk compartilhado por arquivo para as regras de nó | revertida: kubernetes 0,5385 para 0,5396 s e 0,5354 para 0,5438 s em dois pares de 40 execuções, prometheus 0,1109 para 0,1122 s |
+| Checagens de bytes no lugar das regexps `directive` e `exampleOutput` em `doc-comment` | revertida: kubernetes 0,5440 para 0,5421 s, prometheus 0,0988 para 0,1003 s; as regexps só rodam em comentários |
+| Reusar um buffer de leitura por worker | revertida: kubernetes 0,5340 para 0,5394 s, prometheus 0,1040 para 0,1036 s |
+| Um novo `token.FileSet` por arquivo | revertida: kubernetes 0,5342 para 0,5328 s, prometheus 0,0928 para 0,0960 s |
+
+Perfil da versão final no kubernetes (CPU, quatro threads): `go/parser.ParseFile` ocupa 63 por cento (o scanner 29 por cento, o mapa de palavras-chave `token.Lookup` 4,6 por cento, `growslice` no parser 9 por cento), `ast.Walk` a partir das regras 14 por cento, `adr-ref` 9 por cento, `mallocgc` 10 por cento e leituras de arquivo (syscalls) 5,5 por cento.
+
+Um scanner próprio e um parser em nível de declaração são a única alavanca grande que resta. As cinco regras precisam dos comentários, dos imports, das declarações de topo com seus docs e campos de struct, de literais de string e de seletores `pkg.Name`; corpos de função podem ser pulados por casamento de chaves depois de varridos em busca de comentários e strings. Estimativa: 2 a 3 vezes menos CPU que `go/parser` mais os walks, o que levaria o kubernetes para perto de 0,2 s e o prometheus para perto de 0,05 s em quatro núcleos, com as leituras de arquivo e o walk de diretório como piso. O custo é a equivalência exata para `doc-comment` (declarações agrupadas, diretivas) e para a lógica de sombreamento de `clock-seam`, que precisa de um modelo de escopo real.
+
+{/* i18n-section:f384e5953ff8 */}
+
+## Linters de TypeScript, para referência
+
+O mesmo procedimento aplicado às ferramentas de TypeScript, em uma aplicação React privada de 2.562 arquivos e 240.137 linhas. Uma proporção só é dada quando as duas ferramentas reportaram os mesmos achados.
+
+| Trabalho igual | Ferramenta mais lenta | Ferramenta mais rápida | Ganho |
+|---|---|---|---|
+| 11 regras embutidas, 1.557 achados em ambas (mesmo arquivo e linha) | ESLint 9.39.5: 15,28 s (13,83), 639 MB | oxlint 1.94.0: 0,126 s (0,114), 97 MB | 121x |
+| 26 regras JavaScript customizadas, o mesmo código nos dois hosts, 36 achados em ambas | ESLint: 14,06 s (12,82), 531 MB | oxlint `jsPlugins`: 1,44 s (1,37), 193 MB | 9,8x |
+| Verificação de tipos, os mesmos erros | TypeScript 6.0.3 `tsc`: 44,17 s, 2.066 MB | TypeScript 7.0.2 `tsc`: 7,17 s, 1.976 MB | 6,2x |
+
+Outras linhas, com conjuntos de regras diferentes, não comparáveis entre si:
+
+| Comando | Parede | RSS de pico |
+|---|---|---|
+| ESLint, a configuração completa da aplicação | 55,97 s | 886 MB |
+| o mesmo com `--concurrency=4` | 37,70 s | 2.916 MB |
+| o mesmo com `--cache`, frio e depois quente | 63,86 s, depois 0,786 s | 224 MB quente |
+| oxlint, regras padrão | 0,159 s | 98 MB |
+| oxlint `--type-aware` | 3,13 s | 1.213 MB (só o maior processo) |
+| Biome 2.6.8, regras padrão | 1,18 s | 327 MB |
+| `tsgo` 7.0.0-dev.20260707.2 | 8,15 s | 1.885 MB |
+
+Notas:
+
+- `react-hooks/exhaustive-deps` reportou 106 achados no ESLint e 114 no oxlint, então não entra no conjunto de regras iguais.
+- As colunas diferem em 43 dos 1.557 achados embutidos, todos em linhas com caracteres não ASCII: as duas ferramentas contam colunas em unidades diferentes.
+- A linha do ESLint com a configuração completa variou entre sessões: uma segunda sessão limpa mediu 65,3 s (mínimo de 59,8 s). Uma execução da primeira sessão se sobrepôs a outro trabalho e está excluída.

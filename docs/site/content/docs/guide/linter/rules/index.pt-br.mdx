@@ -1,0 +1,25 @@
+---
+title: "Regras"
+description: "Cada regra que o vxlint traz, o que ela reporta e de onde ela vem."
+source: "lint/rules"
+---
+
+{/* i18n-meta:7e1f35e27e49 */}
+
+{/* i18n-section:8019928e4bd3 */}
+
+Cada regra é uma regra de sintaxe da Camada S: lê um arquivo parseado e nunca enxerga tipos. Cada uma fica ativa em `error`, a menos que uma [configuração](/docs/guide/linter/configuration) diga o contrário, exceto `nolint-unused`, que fica desligada.
+
+| Regra | Reporta | Origem |
+|---|---|---|
+| [`doc-comment`](/docs/guide/linter/rules/doc-comment) | Reporta doc comments ausentes, longos ou mal posicionados e todo comentário inline, à direita de código ou de bloco. | go-lint |
+| [`adr-ref`](/docs/guide/linter/rules/adr-ref) | Reporta ids de registros de design e caminhos de pastas de registros em comentários e literais de string, inclusive em testes. | go-lint |
+| [`clock-seam`](/docs/guide/linter/rules/clock-seam) | Reporta time.Now, time.Since e time.Until, como chamadas ou valores de função, fora de app/, cmd/, pacotes main, testes e pacotes de relógio. | go-lint |
+| [`env-root`](/docs/guide/linter/rules/env-root) | Reporta os.Getenv, os.LookupEnv e os.Environ usados fora de app/, cmd/, pacotes main, testes e kits de teste. | go-lint |
+| [`layout`](/docs/guide/linter/rules/layout) | Reporta pastas fora do layout port/core/service/app e imports que apontam contra as camadas. | go-lint |
+| [`no-init`](/docs/guide/linter/rules/no-init) | Reporta toda func init() no nível de pacote sem receptor, inclusive em arquivos de teste, como o golangci-lint faz. | golangci-lint `gochecknoinits` |
+| [`forbid-call`](/docs/guide/linter/rules/forbid-call) | Reporta usos de fmt.Print*, context.Background e context.TODO fora de app/, cmd/, main.go e arquivos de teste. | golangci-lint `forbidigo` |
+| [`deny-import`](/docs/guide/linter/rules/deny-import) | Reporta imports que uma lista da configuração compartilhada do depguard nega para o arquivo; o valor zero usa essas listas. | golangci-lint `depguard` |
+| [`nolint-unused`](/docs/guide/linter/rules/nolint-unused) | Uma diretiva `//nolint` que não silencia nada | golangci-lint `nolintlint` |
+
+Cada regra portada é conferida contra a original pelo teste de paridade: os mesmos achados em módulos reais. Como escrever uma nova: [Adicionando regras](/docs/contribute/adding-rules).
