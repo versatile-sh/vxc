@@ -18,6 +18,10 @@ The conformance suite (`mise run conform`) accepts the differences listed here a
 
 Peers: standalone gofmt, gofumpt, goimports and gci format a generated file they are given by name; golangci-lint fmt excludes generated files (`exclusions.generated`) when it walks, even if a path names one. vxfmt follows both: a file named on the command line is always formatted, whatever `exclusions.generated` says, and the exclusion (`lax` by default, `strict`, `disable`) drops generated files found by walking a directory. Scenario `vxfmt/generated-named`.
 
+## golines: use the pinned version as the reference
+
+vxfmt follows golines v0.16.0, the version golangci-lint 2.15.0 embeds. A validation sweep saw an extra blank line after a split method chain in a composite literal field when vxfmt was compared with a standalone golines v0.13.0; with v0.16.0 the difference is gone, so it comes from the older release, not from vxfmt. Compare with the pinned version only (`mise run fmt-parity`, or golangci-lint fmt with only golines). Scenarios `vxfmt/golines-chain/literal-field-chain` and `literal-field-chain-blank` (a long chain as a literal field value, with more fields, a comment and a blank line after it) are equal to golangci-lint's golines.
+
 ## golines: generated files
 
 Peer: the standalone golines command. It skips a file whose leading comments look generated (`--ignore-generated`, on by default) and prints nothing for it. golangci-lint's golines formatter, and vxfmt, format every file they are given and leave generated files to `exclusions.generated` (`lax`, the default, `strict`, `disable`; same names and meanings in `.vxfmt.yml` and in `vxfmt migrate`). vxfmt therefore matches golangci-lint, the contract it follows, and differs from the standalone command by the command's own default, which golangci-lint also overrides. `mise run fmt-parity` runs the golines command with `--no-ignore-generated`, so the comparison is byte for byte.
