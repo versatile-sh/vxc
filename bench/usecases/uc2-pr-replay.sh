@@ -23,7 +23,7 @@ for c in ${UC2_CORPORA:-prometheus kubernetes}; do
       label=uc2-$c-$pr-$mode
       reset=$HERE/reset-cold.sh
       [ "$mode" = restored ] && reset=$HERE/reset-restore.sh
-      (cd "$HERE" && lk "$VXBENCH" compare -runs 1 -warmup 0 -dir "$W" -corpus "$c" -mode "$mode" -reset-a "$reset" \
+      (cd "$HERE" && lk "$VXBENCH" compare -runs 1 -warmup 0 -dir "$W" -corpus "$c" -mode "${mode/restored/warm}" -reset-a "$reset" \
         -a "$HERE/save.sh $U/out/$label.gl.txt $(gl) ./..." -b "$HERE/save.sh $U/out/$label.vx.txt $VXLINT ${VX_NOCACHE:-} -rules $RULES ." \
         -out "$U/out/$label.tsv") > "$U/out/$label.txt"
       echo "$label load $(load)" >> "$U/out/uc2-load.txt"
