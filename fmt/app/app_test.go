@@ -142,6 +142,9 @@ func TestGeneratedFilesFollowTheExclusionMode(t *testing.T) {
 		if err != nil || out != tc.want {
 			t.Errorf("%s: %q %v", tc.mode, out, err)
 		}
+		if out, _, err := tr.run("", "-config", cfg, "-l", "gen.go", "lax.go"); err != nil || out != "gen.go\nlax.go\n" {
+			t.Errorf("%s: named generated files %q %v, want both formatted", tc.mode, out, err)
+		}
 	}
 }
 

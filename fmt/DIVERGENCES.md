@@ -14,6 +14,10 @@ The conformance suite (`mise run conform`) accepts the differences listed here a
 | Tests | `TestGciStandardSectionFollowsTheToolchain` (fails when gci's own list catches up, so this entry is dropped); `mise run fmt-parity` counts a file that differs from standalone gci only because it imports such a package as `divergent`, not as a difference, and the breaking suite has one (`mldsa.go`) |
 | Differences in the set | `GOROOT/src` also holds packages behind build tags or experiments (`arena`, `crypto/boring`, `syscall/js`, `simd`, `runtime/asan`, `builtin`); all are standard, so vxfmt counts them as golangci-lint's go1.27.0 list mostly does |
 
+## Generated files: named on the command line, or found by a walk
+
+Peers: standalone gofmt, gofumpt, goimports and gci format a generated file they are given by name; golangci-lint fmt excludes generated files (`exclusions.generated`) when it walks, even if a path names one. vxfmt follows both: a file named on the command line is always formatted, whatever `exclusions.generated` says, and the exclusion (`lax` by default, `strict`, `disable`) drops generated files found by walking a directory. Scenario `vxfmt/generated-named`.
+
 ## golines: generated files
 
 Peer: the standalone golines command. It skips a file whose leading comments look generated (`--ignore-generated`, on by default) and prints nothing for it. golangci-lint's golines formatter, and vxfmt, format every file they are given and leave generated files to `exclusions.generated` (`lax`, the default, `strict`, `disable`; same names and meanings in `.vxfmt.yml` and in `vxfmt migrate`). vxfmt therefore matches golangci-lint, the contract it follows, and differs from the standalone command by the command's own default, which golangci-lint also overrides. `mise run fmt-parity` runs the golines command with `--no-ignore-generated`, so the comparison is byte for byte.

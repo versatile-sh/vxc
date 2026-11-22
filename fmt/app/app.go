@@ -526,7 +526,7 @@ func (r *runner) one(f walk.File) result {
 		r.failed.Add(1)
 		return result{err: err}
 	}
-	if walk.Generated(r.cfg.Exclusions.Generated, f.Path, src) {
+	if !f.Explicit && walk.Generated(r.cfg.Exclusions.Generated, f.Path, src) {
 		return result{}
 	}
 	var key cache.Key
