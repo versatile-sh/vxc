@@ -1,2 +1,0 @@
-::error file=a/b.go,line=3,col=7,title=forbid-call::use of `fmt.Println` forbidden
-::warning file=c d/e%2Cf%3Ag.go,line=10,col=1,title=doc-comment::100%25 wrong%0Asecond line

@@ -29,20 +29,10 @@ for (const l of i18n.locales) {
   if (keys(i18n.messages[l.tag].ui).sort().join("\n") !== want) throw new Error(`i18n.json: the ui keys of ${l.tag} differ from ${i18n.default}`);
 }
 const data = inline("data.json");
-const history = JSON.stringify(
-  readFileSync(join(here, "..", "history.jsonl"), "utf8").split("\n").filter(Boolean).map((line, i) => {
-    try {
-      return JSON.parse(line);
-    } catch (e) {
-      throw new Error(`history.jsonl line ${i + 1}: ${e.message}`);
-    }
-  }),
-).replace(/</g, "\\u003c");
 const html = readFileSync(join(here, "report.html"), "utf8")
   .replace('<style id="fonts"></style>', () => `<style>${css}</style>`)
   .replace('<script type="application/json" id="i18n"></script>', () => `<script type="application/json" id="i18n">${inline("i18n.json")}</script>`)
-  .replace('<script type="application/json" id="data"></script>', () => `<script type="application/json" id="data">${data}</script>`)
-  .replace('<script type="application/json" id="history"></script>', () => `<script type="application/json" id="history">${history}</script>`);
+  .replace('<script type="application/json" id="data"></script>', () => `<script type="application/json" id="data">${data}</script>`);
 
 writeFileSync(join(here, "..", "index.html"), html);
 console.log(`docs/benchmarks/index.html: ${(html.length / 1024).toFixed(0)} KiB`);

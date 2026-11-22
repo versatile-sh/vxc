@@ -22,43 +22,6 @@ Every number in [results.md](results.md) comes from the procedure below. A numbe
 | `maxrss_kib` | `ru_maxrss` | the peak of the **largest single process** in the tree, not the sum; a tool that spawns a helper (oxlint `--type-aware` runs `tsgolint`) is under-reported |
 | `exit` | exit status | 1 usually means findings; 2 means a configuration or fatal error, read the output |
 
-## Statistics
-
-Two commands turn runs into claims. Both use only the standard library; the arithmetic is in the `stats` package and is tested against hand-computed and enumerated values.
-
-### `gvbench compare`
-
-`gvbench compare -a "<cmd A>" -b "<cmd B>"` runs A and B alternately (A, B, A, B, ...) so slow drift of the machine hits both equally, after `-warmup` discarded pairs. For wall time, CPU time and peak RSS it prints the median and minimum of each side, the ratio of medians B/A with a 95% bootstrap interval, the two-sided Mann-Whitney U p-value and a verdict line. `-ok-exit` lists the exit codes that count as a valid run (default 0 and 1; `vlint` exits 3 on findings); a run outside it is dropped and reported. `-out` writes every raw run as TSV.
-
-| Method | Use | Assumptions and limits |
-|---|---|---|
-| Bootstrap, percentile | Interval of the ratio of medians: both samples are resampled with replacement at least 10,000 times from a seeded generator, so the same runs and seed give the same interval | Runs are independent and identically distributed within a side. With about 10 runs the percentile interval is a little too narrow; use 20 or more for a claim |
-| Mann-Whitney U | Whether one side tends to be larger, without assuming a normal distribution | Independent samples. Exact distribution when there are no ties and both sides have at most 25 runs; otherwise the normal approximation with tie and continuity correction. It tests a shift of the distribution, not the ratio |
-| Median and minimum | The median resists the occasional slow run; the minimum bounds what the tool can do | Neither is a mean, so totals do not add up |
-
-The verdict says "A faster" or "B faster" only when p < 0.05 and the interval excludes 1; otherwise it says "no significant difference", which is not evidence of equality. Raising `-runs` narrows the interval; a noisy machine widens it, so a run that overlapped other heavy work is discarded as in Principle 2.
-
-### `gvbench mutate`
-
-`gvbench mutate -corpus dir -rule <id> -n N -seed S -tools gvlint,vlint` measures detection quality. It copies the corpus under `~/.cache/gvl-bench/mutate/` (the original is never written), injects one violation per mutant at a random eligible site, and removes the copy when it ends. Each mutant carries the file and line a tool must report:
-
-| Rule | Mutators |
-|---|---|
-| `doc-comment` | delete the doc comment of an exported function; add a comment as the first line of a function body (alternating) |
-| `clock-seam` | `_ = time.Now()` at the top of a function in a package that is not a composition root, test kit or clock package, adding the import |
-| `env-root` | `_ = os.Getenv("...")` in the same kind of package, adding the import |
-| `layout` | a blank import, from a `core/` or `port/` file, of a package those layers may not import; none when the corpus has no such pair |
-| `adr-ref` | a comment holding a design-record id in a function body |
-
-Each tool runs on every mutant: `gvlint` in process with only that rule, `vlint -<rule>`, and optionally `golangci=<config>` for a golangci-lint configuration that implements the same rule. A mutant is detected when the tool reports a finding at the injected file and line. Findings that are neither at that line nor in the tool's unmutated baseline (shifted for the edit) are counted as new findings, a sign of a false positive or of a mutant that does not compile.
-
-| Method | Use | Assumptions and limits |
-|---|---|---|
-| Wilson score interval | 95% interval of recall = detected / N | Mutants are independent draws from the eligible sites. It stays inside [0, 1] and is usable at 0 and N, where the Wald interval is not. Recall is a property of the injected patterns, not of every real violation |
-| McNemar's test | Whether two tools differ on the same mutants, from the discordant counts b (only the first detected) and c (only the second) | Paired outcomes, the same mutants for both tools. Exact binomial when b + c < 25, chi-square with continuity correction otherwise. Mutants both tools detect or both miss carry no information about the difference |
-
-Mutants keep the file parseable, not necessarily type-correct: a typed tool that cannot load the mutated package may miss it, and a `layout` mutant can create an import cycle. Run both commands under the lock and the core budget of the principles above.
-
 ## Reproduce
 
 ```sh
@@ -80,12 +43,6 @@ GV_PARITY_DIR=/path/to/module mise run parity
 ```
 
 The test fails, never skips, when the directory is missing or `vlint` reports nothing.
-
-## The scanner
-
-`gvbench probe scan [-engine custom|std] [-workers n] <dir>` reads every `.go` file under the directory (vendor and testdata included) into memory, tokenizes them once to warm up, then once timed, and prints MB/s, tokens/s, ns per token, allocations and the garbage collector's share. Run the two engines alternately (ABAB), ten times each, under the measurement lock, pinned to four physical cores at `nice 19` with `GOMAXPROCS=4` inside `systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0`, with at least 10 GB of memory available, and report the median and the minimum. `go/scanner` pays for a line table that `internal/scan` does not build; the report says so next to the ratio. The parity gate is `GV_SCAN_CORPUS=<dir> mise run parity-scan`.
-
-`gvbench probe lint` runs the five rules with the garbage collector target gvlint sets (400) and reads `runtime/metrics`; `probe parse` runs the parser alone at the default target. The GC share is `/cpu/classes/gc/total` over `/cpu/classes/total` minus `/cpu/classes/idle`.
 
 ## Micro-benchmarks
 

@@ -1,1 +1,0 @@
-testdata/invalid/deny-import-files.yml:2: options.deny-import: list "x": files must be tests, sources or all, got "everything"

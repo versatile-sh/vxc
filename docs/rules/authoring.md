@@ -26,7 +26,7 @@ core/<rule>/<rule>_test.go    the want-annotated golden test and a fuzz target
 core/<rule>/testdata/<case>/  fixture files with // want annotations
 ```
 
-Register the rule in `config.Build`. A rule with settings declares an `Options` struct with `yaml` tags, where the zero value means the shared defaults, and a `Configure(Options)` method that returns a copy of the rule (with an error when an option is invalid); it never reads a global that changes. Add its block to `config.Options` and to `docs/gvlint.schema.json`, and test the options through `config/build_test.go`.
+Register the rule in `app.Rules()`.
 
 ## Tests
 

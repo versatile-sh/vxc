@@ -1,6 +1,0 @@
-options:
-  forbid-call:
-    patterns:
-      - match: ^fmt\.Print
-        message: no
-    exclude-dir: [app]
