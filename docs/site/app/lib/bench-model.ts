@@ -94,7 +94,11 @@ export type CaseRow = {
   p_holm?: number | null;
   peer_rss_mb?: number;
   vxlint_rss_mb?: number;
+  /** For a combined case, the position of the case this row comes from; null otherwise. */
+  source?: number | null;
 };
+
+export type CaseParity = { note: string | null; rows: { corpus: string; peer: string; findings: number; identical: boolean }[] };
 
 export type Case = {
   id: string;
@@ -102,7 +106,7 @@ export type Case = {
   description: string;
   rules: { vxlint: string[]; peer: string[] };
   peers: { tool: string; version: string; config: string }[];
-  parity: string;
+  parity: CaseParity;
   corpora: string[];
   scenarios: string[];
   maxRatio?: number | null;

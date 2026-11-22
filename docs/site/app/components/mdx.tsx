@@ -4,6 +4,7 @@ import { useParams } from 'react-router';
 import { langOf, prefix } from '@/lib/i18n';
 import { ToolBenchmarks } from './tool-benchmarks';
 import { UseCases } from './use-cases';
+import { SectionBoundary } from './boundary';
 
 function PageLink(props: React.ComponentProps<'a'>) {
   const lang = langOf(useParams().lang);
@@ -12,12 +13,25 @@ function PageLink(props: React.ComponentProps<'a'>) {
   return <Link {...props} href={local ? `${prefix(lang)}${props.href}` : props.href} />;
 }
 
+function Guarded<P extends object>(Widget: React.ComponentType<P>) {
+  return function GuardedWidget(props: P) {
+    return (
+      <SectionBoundary lang={langOf(useParams().lang)}>
+        <Widget {...props} />
+      </SectionBoundary>
+    );
+  };
+}
+
+const GuardedToolBenchmarks = Guarded(ToolBenchmarks);
+const GuardedUseCases = Guarded(UseCases);
+
 export function getMDXComponents(components?: MDXComponents) {
   return {
     ...defaultMdxComponents,
     a: PageLink,
-    ToolBenchmarks,
-    UseCases,
+    ToolBenchmarks: GuardedToolBenchmarks,
+    UseCases: GuardedUseCases,
     ...components,
   } satisfies MDXComponents;
 }

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Bench, BenchGroup, Case, Corpus, Feature, Market, Measure, Series, UseCaseRow, Verdict } from './bench-model';
+import type { Bench, BenchGroup, Case, CaseParity, CaseRow, Corpus, Feature, Market, Measure, Series, UseCaseRow, Verdict } from './bench-model';
 
 type HistoryRow = {
   session: string;
@@ -26,6 +26,25 @@ type DataMarket = {
   landscape: { tool: string; approach: string; numbers: string; license: string; source: string }[];
   peers: { direct: { tool: string; why: string }[] };
 };
+type DataParity = { corpus: string; peer?: string; vxlint: number; peerCount?: number; subset?: number; identical?: boolean };
+/** A case as data.json writes it: parity is a sentence or one entry per corpus and peer; a row of a combined case names its source case. */
+type DataCase = Omit<Case, 'parity' | 'rows'> & { parity: string | DataParity[]; rows: (CaseRow & { case?: string })[] };
+
+const caseNumber = (id: string) => Number(/\d+$/.exec(id)?.[0] ?? Infinity);
+
+/** Cases in id order, each with its parity as lines and its rows keyed uniquely; a row of a combined case keeps its source case. */
+export function normalizeCases(cases: DataCase[]): Case[] {
+  const ordered = [...cases].sort((a, b) => caseNumber(a.id) - caseNumber(b.id) || a.id.localeCompare(b.id));
+  return ordered.map((c) => {
+    const parity: CaseParity = typeof c.parity === 'string'
+      ? { note: c.parity, rows: [] }
+      : { note: null, rows: c.parity.map((p) => ({ corpus: p.corpus, peer: p.peer ?? c.peers.map((x) => x.tool).join(', '), findings: p.subset ?? p.vxlint, identical: p.identical ?? (p.peerCount != null && p.peerCount === p.vxlint) })) };
+    const corpora = [...new Set([...c.corpora, ...c.rows.map((r) => r.corpus)])];
+    const rows = c.rows.map((r) => ({ ...r, source: r.case && r.case !== c.id ? ordered.findIndex((o) => o.id === r.case) + 1 || null : null }));
+    return { ...c, parity, corpora, rows };
+  });
+}
+
 type Data = {
   machine: string;
   versions: string;
@@ -33,7 +52,7 @@ type Data = {
   parity: { corpus: string; rule: string; reference: string; vxlint: number; vlint: number }[];
   verdicts?: Verdict[];
   usecases?: { session: string; scope: string; rows: UseCaseRow[] };
-  cases?: Case[];
+  cases?: DataCase[];
   tactics: { name: string; status: string; before: string; after: string; why: string }[];
   market: Record<'vxlint' | 'vxfmt' | 'vxtest', DataMarket>;
 };
@@ -154,10 +173,9 @@ export function buildBench(dir: string = benchmarks, lang: 'en' | 'pt-br' = 'en'
   const shipped = new Set(['vxlint', 'vxfmt', 'vxtest']);
   const verdicts = (data.verdicts ?? []).filter((v) => shipped.has(v.tool) && !internal.test(v.peer)).map((v) => JSON.parse(publicText(JSON.stringify(v))) as Verdict)
     .map((v) => ({ ...v, more: v.more ?? [], less: v.less ?? [], targets: v.targets ?? [], sameResult: v.sameResult ? { ...v.sameResult, corpora: v.sameResult.corpora ?? [] } : null }));
-  const cases = (data.cases ?? [])
-    .filter((c) => !internal.test(JSON.stringify(c.peers)))
-    .map((c) => ({ ...c, rows: c.rows.filter((r) => !internal.test(r.peer)) }))
-    .sort((a, b) => (b.maxRatio ?? 0) - (a.maxRatio ?? 0));
+  const cases = normalizeCases(
+    (data.cases ?? []).filter((c) => !internal.test(JSON.stringify(c.peers))).map((c) => ({ ...c, rows: c.rows.filter((r) => !internal.test(r.peer)) })),
+  );
   return {
     verdicts,
     usecases: data.usecases ? { session: data.usecases.session, scope: data.usecases.scope, rows: data.usecases.rows.filter((r) => !internal.test(r.incumbent)) } : null,

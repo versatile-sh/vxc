@@ -5,6 +5,7 @@ import type { Metric, View, ViewsCopy } from '@/lib/bench-copy';
 import type { Lang } from '@/lib/i18n';
 import { RankedChart } from './ranked-chart';
 import { CasesView } from './cases-view';
+import { SectionBoundary } from './boundary';
 import { PillTabs } from './pill-tabs';
 import { docsRoute, repoUrl } from '@/lib/shared';
 
@@ -485,10 +486,15 @@ export function BenchViews({ bench, lang, t }: { bench: Bench; lang: Lang; t: Vi
   const [view, setView] = useState<View>('overview');
   return (
     <div className="bench-views">
-      <RankedChart bench={bench} lang={lang} />
-      <CasesView bench={bench} lang={lang} />
+      <SectionBoundary lang={lang}>
+        <RankedChart bench={bench} lang={lang} />
+      </SectionBoundary>
+      <SectionBoundary lang={lang}>
+        <CasesView bench={bench} lang={lang} />
+      </SectionBoundary>
       <PillTabs label={t.views.overview} value={view} options={views} names={t.views} onChange={setView} tabs />
-      <div role="tabpanel" aria-label={t.views[view]} key={view} className="views-panel">
+      <SectionBoundary lang={lang} key={view}>
+      <div role="tabpanel" aria-label={t.views[view]} className="views-panel">
         {view === 'overview' ? <Overview bench={bench} lang={lang} t={t} /> : null}
         {view === 'results' ? <Results bench={bench} lang={lang} t={t} /> : null}
         {view === 'evolution' ? <Evolution bench={bench} lang={lang} t={t} /> : null}
@@ -496,6 +502,7 @@ export function BenchViews({ bench, lang, t }: { bench: Bench; lang: Lang; t: Vi
         {view === 'hood' ? <Hood bench={bench} t={t} /> : null}
         {view === 'market' ? <MarketView bench={bench} t={t} /> : null}
       </div>
+      </SectionBoundary>
       <p className="machine">
         {t.machine}: {bench.machine}.
       </p>

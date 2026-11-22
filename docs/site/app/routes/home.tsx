@@ -11,6 +11,7 @@ import { buildBench } from '@/lib/bench';
 import { BenchViews } from '@/components/bench-views';
 import { viewsCopy } from '@/lib/bench-copy';
 import { IrisLink } from '@/components/iris';
+import { SectionBoundary } from '@/components/boundary';
 import { InView } from '@/components/motion';
 import { CopyCommand } from '@/components/copy';
 import { DiscordMark, GitHubMark } from '@/components/logo';
@@ -110,7 +111,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             </div>
             <Mascot stage={3} />
           </div>
-          <BenchViews bench={bench} lang={lang} t={viewsCopy[lang]} />
+          <SectionBoundary lang={lang}>
+            <BenchViews bench={bench} lang={lang} t={viewsCopy[lang]} />
+          </SectionBoundary>
           <ul className="corpora" aria-label={viewsCopy[lang].corpus}>
             {bench.corpora.map((c) => (
               <li key={c.id}>

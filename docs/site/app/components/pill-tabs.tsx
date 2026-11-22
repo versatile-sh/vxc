@@ -24,6 +24,7 @@ export function PillTabs<T extends string>({ label, value, options, names, onCha
   const select = (next: T) => {
     if (next === value) return;
     slide(pill(value), pill(next));
+    list.current?.querySelector(`[data-value="${next}"]`)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
     onChange(next);
   };
   const step = (event: KeyboardEvent<HTMLDivElement>) => {

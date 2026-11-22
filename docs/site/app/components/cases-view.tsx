@@ -3,9 +3,16 @@ import type { Bench, Case, CaseRow } from '@/lib/bench-model';
 import type { Lang } from '@/lib/i18n';
 import { PillTabs } from './pill-tabs';
 
-const copy: Record<Lang, { cases: string; scenario: Record<string, string>; corpus: string; all: string; pending: string; faster: string; rules: string; vxlintRules: string; peerRules: string; parity: string; peers: string; ci: string; runs: string; lead: string; findings: string }> = {
+const copy: Record<Lang, { cases: string; caseN: string; scenarioLabel: string; measured: string; none: string; identical: string; differs: string; fromCase: string; scenario: Record<string, string>; corpus: string; all: string; pending: string; faster: string; rules: string; vxlintRules: string; peerRules: string; parity: string; peers: string; ci: string; runs: string; lead: string; findings: string }> = {
   en: {
     cases: 'Cases',
+    caseN: 'Case',
+    scenarioLabel: 'Scenario',
+    measured: 'measured',
+    none: 'Nothing in this view is measured yet; every row below is pending.',
+    identical: 'identical findings',
+    differs: 'findings differ',
+    fromCase: 'case',
     scenario: { warm: 'Warm', 'cold-ci': 'Cold CI' },
     corpus: 'Repository',
     all: 'All',
@@ -23,6 +30,13 @@ const copy: Record<Lang, { cases: string; scenario: Record<string, string>; corp
   },
   'pt-br': {
     cases: 'Casos',
+    caseN: 'Caso',
+    scenarioLabel: 'Cenário',
+    measured: 'medidos',
+    none: 'Nada nesta visão foi medido ainda; todas as linhas abaixo estão pendentes.',
+    identical: 'achados idênticos',
+    differs: 'achados diferentes',
+    fromCase: 'caso',
     scenario: { warm: 'Quente', 'cold-ci': 'CI frio' },
     corpus: 'Repositório',
     all: 'Todos',
@@ -48,38 +62,64 @@ function seconds(s: number, lang: Lang) {
   return s < 1 ? `${n(s * 1000, lang, 0)} ms` : `${n(s, lang, s < 10 ? 2 : 1)} s`;
 }
 
-/** The same-work cases: a case selector, scenario and repository filters, and one chart of every peer of the case, the biggest gap first. */
+type Measured = CaseRow & { ratio: number; peer_s: number; vxlint_s: number };
+
+const isMeasured = (r: CaseRow): r is Measured => !r.pending && r.ratio != null && r.peer_s != null && r.vxlint_s != null;
+
+/** The topic of a case: its name without the "Case N ·" prefix data.json writes. */
+const topic = (c: Case) => c.name.replace(/^[^·]*·\s*/, '');
+
+/** The same-work cases: Case 1…N in id order, scenario and repository filters, and one bar pair per peer and repository, the biggest gap first, then the rows still pending. */
 export function CasesView({ bench, lang }: { bench: Bench; lang: Lang }) {
   const t = copy[lang];
   const cases = bench.cases;
   const [caseId, setCaseId] = useState(cases[0]?.id ?? '');
-  const current: Case | undefined = cases.find((c) => c.id === caseId) ?? cases[0];
-  const [scenario, setScenario] = useState(current?.scenarios[0] ?? 'warm');
+  const [scenario, setScenario] = useState('warm');
   const [corpus, setCorpus] = useState('all');
+  const current: Case | undefined = cases.find((c) => c.id === caseId) ?? cases[0];
   if (!current) return null;
   const scenarios = current.scenarios;
   const sc = scenarios.includes(scenario) ? scenario : scenarios[0]!;
-  const rows = current.rows.filter((r) => r.scenario === sc && (corpus === 'all' || r.corpus === corpus));
-  const measured = rows.filter((r): r is CaseRow & { ratio: number; peer_s: number; vxlint_s: number } => !r.pending && r.ratio != null && r.peer_s != null && r.vxlint_s != null).sort((a, b) => b.ratio - a.ratio);
-  const pending = rows.filter((r) => r.pending || r.ratio == null);
+  const corpusOrder = (id: string) => current.corpora.indexOf(id);
+  const shown = corpus === 'all' || current.corpora.includes(corpus) ? corpus : 'all';
+  const rows = current.rows.filter((r) => r.scenario === sc && (shown === 'all' || r.corpus === shown));
+  const measured = rows.filter(isMeasured).sort((a, b) => b.ratio - a.ratio);
+  const pending = rows.filter((r) => !isMeasured(r)).sort((a, b) => corpusOrder(a.corpus) - corpusOrder(b.corpus) || a.peer.localeCompare(b.peer));
   const max = Math.max(1, ...measured.map((r) => r.peer_s));
+  const key = (r: CaseRow) => `${r.source ?? 0}-${r.peer}-${r.corpus}`;
+  const origin = (r: CaseRow) => (r.source ? ` · ${t.fromCase} ${r.source}` : '');
   return (
     <section className="cases-view" aria-label={t.cases}>
-      <PillTabs label={t.cases} value={current.id} options={cases.map((c) => c.id)} names={Object.fromEntries(cases.map((c) => [c.id, c.name]))} onChange={(v) => setCaseId(v)} tabs />
-      <p className="ranked-note">{t.lead}</p>
-      <div className="results-controls">
-        {scenarios.length > 1 ? <PillTabs label={t.scenario.warm} value={sc} options={scenarios} names={t.scenario} onChange={setScenario} /> : <span />}
-        <PillTabs label={t.corpus} value={corpus} options={['all', ...current.corpora]} names={{ all: t.all, ...Object.fromEntries(current.corpora.map((c) => [c, c])) }} onChange={setCorpus} mono />
+      <div data-group="case" className="case-pills">
+        <PillTabs label={t.cases} value={current.id} options={cases.map((c) => c.id)} names={Object.fromEntries(cases.map((c, i) => [c.id, `${t.caseN} ${i + 1}`]))} onChange={setCaseId} tabs />
       </div>
-      <p className="case-description">{current.description}</p>
+      <div className="case-head">
+        <h3 className="case-topic">{topic(current)}</h3>
+        <p className="case-description">{current.description}</p>
+      </div>
+      <div className="results-controls">
+        {scenarios.length > 1 ? (
+          <div data-group="scenario">
+            <PillTabs label={t.scenarioLabel} value={sc} options={scenarios} names={{ ...Object.fromEntries(scenarios.map((x) => [x, x])), ...t.scenario }} onChange={setScenario} />
+          </div>
+        ) : null}
+        <div data-group="corpus">
+          <PillTabs label={t.corpus} value={shown} options={['all', ...current.corpora]} names={{ all: t.all, ...Object.fromEntries(current.corpora.map((c) => [c, c])) }} onChange={setCorpus} mono />
+        </div>
+      </div>
+      <p className="ranked-note">
+        {t.lead} <span className="case-count">{n(measured.length, lang, 0)}/{n(rows.length, lang, 0)} {t.measured}.</span>
+      </p>
       <ol className="case-rows">
+        {measured.length === 0 ? <li data-empty>{t.none}</li> : null}
         {measured.map((r) => (
-          <li key={`${r.peer}-${r.corpus}`}>
+          <li key={key(r)}>
             <span className="case-label">
               <span className="ranked-name">{r.peer}</span>
               <span className="ranked-setup">
                 {r.corpus}
                 {r.peerVersion ? ` · ${r.peerVersion}` : ''}
+                {origin(r)}
                 {r.findings != null ? ` · ${n(r.findings, lang, 0)} ${t.findings}` : ''}
               </span>
             </span>
@@ -105,12 +145,13 @@ export function CasesView({ bench, lang }: { bench: Bench; lang: Lang }) {
           </li>
         ))}
         {pending.map((r) => (
-          <li key={`${r.peer}-${r.corpus}-pending`} data-pending>
+          <li key={`${key(r)}-pending`} data-pending>
             <span className="case-label">
               <span className="ranked-name">{r.peer}</span>
               <span className="ranked-setup">
                 {r.corpus}
                 {r.peerVersion ? ` · ${r.peerVersion}` : ''}
+                {origin(r)}
               </span>
             </span>
             <span className="missing">{t.pending}</span>
@@ -133,7 +174,18 @@ export function CasesView({ bench, lang }: { bench: Bench; lang: Lang }) {
         </div>
         <div>
           <dt>{t.parity}</dt>
-          <dd>{current.parity}</dd>
+          <dd>
+            {current.parity.note ?? null}
+            {current.parity.rows.length ? (
+              <ul className="case-parity">
+                {current.parity.rows.map((p) => (
+                  <li key={`${p.corpus}-${p.peer}`}>
+                    <span className="mono">{p.corpus}</span> · {p.peer}: {n(p.findings, lang, 0)} {p.identical ? t.identical : t.differs}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </dd>
         </div>
       </dl>
     </section>
