@@ -16,6 +16,7 @@ import (
 
 	"github.com/BurntSushi/toml"
 	"go.yaml.in/yaml/v3"
+	"golang.org/x/mod/modfile"
 
 	"github.com/versatile-sh/vxc/fmt/config"
 )
@@ -107,7 +108,7 @@ func Migrate(path string) (*Result, error) {
 	if len(cfg.Enable) == 0 {
 		return r, nil
 	}
-	if err := r.settings(cfg, settings, f.Run.Go, r.Version == "1"); err != nil {
+	if err := r.settings(cfg, settings, filepath.Dir(path), f.Run.Go, r.Version == "1"); err != nil {
 		return nil, err
 	}
 	out, err := render(cfg)
@@ -215,7 +216,7 @@ func remarshal(in, out any) error {
 	return nil
 }
 
-func (r *Result) settings(cfg *config.Config, s map[string]any, goVersion string, v1 bool) error {
+func (r *Result) settings(cfg *config.Config, s map[string]any, dir, goVersion string, v1 bool) error {
 	for _, name := range sortedKeys(s) {
 		v := s[name]
 		if !cfg.Enabled(name) {
@@ -248,16 +249,31 @@ func (r *Result) settings(cfg *config.Config, s map[string]any, goVersion string
 		r.note("migrated", "settings."+name, "")
 	}
 	if cfg.Enabled(config.GoFumpt) {
+		cfg.Settings.GoFumpt.IgnoreGoMod = true
+		r.note("migrated", "settings.gofumpt.ignore-go-mod", "golangci-lint passes an empty module path and one Go version for every file")
+		if goVersion == "" {
+			goVersion = rootGoVersion(dir)
+		}
 		if goVersion != "" && cfg.Settings.GoFumpt.LangVersion == "" {
 			cfg.Settings.GoFumpt.LangVersion = "go" + strings.TrimPrefix(goVersion, "go")
 			r.note("migrated", "run.go", "as settings.gofumpt.lang-version")
 		}
-		if cfg.Settings.GoFumpt.ModulePath == "" {
-			r.note("partial", "settings.gofumpt.module-path",
-				"golangci-lint passes an empty module path; vxfmt reads each file's go.mod, as the gofumpt command does")
-		}
 	}
 	return nil
+}
+
+func rootGoVersion(dir string) string {
+	for d, prev := dir, ""; d != prev; d, prev = filepath.Dir(d), d {
+		data, err := os.ReadFile(filepath.Join(d, "go.mod"))
+		if err != nil {
+			continue
+		}
+		if mf, err := modfile.ParseLax("go.mod", data, nil); err == nil && mf.Go != nil {
+			return mf.Go.Version
+		}
+		return ""
+	}
+	return ""
 }
 
 func render(cfg *config.Config) (string, error) {

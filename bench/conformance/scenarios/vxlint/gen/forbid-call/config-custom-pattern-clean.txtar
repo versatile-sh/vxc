@@ -15,6 +15,7 @@ import "fmt"
 
 func F() { fmt.Println() }
 -- .vxlint.yml --
+uniq-by-line: false
 options:
   forbid-call:
     patterns:

@@ -188,6 +188,22 @@ func TestFullParseReportsASyntaxErrorInABody(t *testing.T) {
 	}
 }
 
+func TestUniqByLineKeepsOneFindingPerLineUnlessTurnedOff(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.24\n", "a.go": "package m\n\nimport \"fmt\"\n\nfunc init() { fmt.Println() }\n"})
+	var out bytes.Buffer
+	_ = app.Lint([]string{"-rules", "no-init,forbid-call", dir}, &out, &bytes.Buffer{})
+	if n := strings.Count(out.String(), "a.go:5"); n != 1 || !strings.Contains(out.String(), "forbidden") {
+		t.Fatalf("default out = %q", out.String())
+	}
+	write(t, dir, map[string]string{".vxlint.yml": "uniq-by-line: false\n"})
+	out.Reset()
+	_ = app.Lint([]string{"-rules", "no-init,forbid-call", dir}, &out, &bytes.Buffer{})
+	if n := strings.Count(out.String(), "a.go:5"); n != 2 {
+		t.Fatalf("uniq-by-line: false out = %q", out.String())
+	}
+}
+
 func TestRulesFlagSelectsNolintUnused(t *testing.T) {
 	dir := t.TempDir()
 	write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.24\n", "a.go": "package m\n\nvar x = 1 //nolint:gochecknoinits\n"})

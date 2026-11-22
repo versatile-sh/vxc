@@ -20,6 +20,7 @@ usage: vxlint [flags] [dir]
 | `-full-parse` |  | parse every file in full, so a syntax error inside a function body is reported |
 | `-ignore-nolint` |  | report what //nolint directives would silence, to compare with tools that do not read them |
 | `-loader` | `string` | how the typed tier lists packages: kit (vxc's own loader, falling back to go list for what it does not support) or go-list (default "kit") |
+| `-max-warnings` | `int` | fail the run, exit 1, when there are more warnings than this; -1 never does (default -1) |
 | `-no-cache` |  | run without reading or writing the cache, for the syntax rules and the typed analyzers |
 | `-no-config` |  | ignore any .vxlint.yml |
 | `-remote-cache` | `string` | shared typed cache behind the local one: http(s)://host/prefix (vxlint cache-server) or s3://bucket/prefix (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION, AWS_ENDPOINT_URL) |

@@ -152,6 +152,10 @@
       "description": "Parse every file in full with go/parser, so a syntax error inside a function body is reported.",
       "type": "boolean"
     },
+    "uniq-by-line": {
+      "description": "true (the default, as golangci-lint issues.uniq-by-line) keeps one finding per file and line, the one of the rule that sorts first; false reports every finding.",
+      "type": "boolean"
+    },
     "cache": {
       "description": "false runs without the result cache, as --no-cache does; the default reuses the findings of files that did not change.",
       "type": "boolean"

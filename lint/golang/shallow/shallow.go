@@ -3,6 +3,7 @@
 package shallow
 
 import (
+	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -68,14 +69,20 @@ func (p *Parser) Store(src []byte) (*vx.File, bool) {
 // Lazy reports whether the last store has function bodies left unparsed.
 func (p *Parser) Lazy() bool { return len(p.bodies) > 0 }
 
-// Bodies parses the lazy bodies of the last store, src, and returns its go/ast tree; a body vxc_parser rejects gives
-// go/parser's tree and error instead.
-func (p *Parser) Bodies(fset *token.FileSet, path string, src []byte) (*ast.File, error) {
-	if !p.parseBodies() {
-		f, _, err := fallback(fset, path, src)
-		return f, err
+// ParseBodies parses the lazy bodies of the last store, src; when vxc_parser rejects one it returns go/parser's error.
+func (p *Parser) ParseBodies(fset *token.FileSet, path string, src []byte) error {
+	if p.parseBodies() {
+		return nil
 	}
-	return goast.Convert(fset, path, p.f), nil
+	if _, _, err := fallback(fset, path, src); err != nil {
+		return err
+	}
+	return fmt.Errorf("%s: vxc_parser rejects a function body that go/parser accepts", path)
+}
+
+// Convert returns the go/ast tree of the last store.
+func (p *Parser) Convert(fset *token.FileSet, path string) *ast.File {
+	return goast.Convert(fset, path, p.f)
 }
 
 func fallback(fset *token.FileSet, path string, src []byte) (*ast.File, bool, error) {

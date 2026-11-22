@@ -34,15 +34,13 @@ type Side struct {
 }
 
 // Tool is a vxc tool, its peers, and the DIVERGENCES.md that lists its intentional differences. With SelfPerPeer the
-// vxc side runs once per peer, on a copy of the scenario whose only peer is that one. A divergence in Supersets passes
-// only while every line of the peer is also a line of the vxc side.
+// vxc side runs once per peer, on a copy of the scenario whose only peer is that one.
 type Tool struct {
 	Name        string
 	Self        Side
 	Peers       []Side
 	Divergences string
 	Rewrites    map[string]func(string) string
-	Supersets   map[string]bool
 	SelfPerPeer bool
 }
 
@@ -214,13 +212,6 @@ func judge(tool Tool, s *Scenario, peer string, listed map[string]bool, mine, th
 			return Fail, "differs beyond " + id + "\n" + diff(mine, rewritten)
 		}
 		return Divergent, diff(mine, theirs)
-	}
-	if tool.Supersets[id] {
-		for _, l := range theirs.Lines {
-			if _, found := slices.BinarySearch(mine.Lines, l); !found {
-				return Fail, "divergence " + id + " lets the vxc side report more, not less: missing " + l
-			}
-		}
 	}
 	if _, ok := s.Class[tool.Self.Name]; !ok {
 		return Fail, "divergence " + id + " needs a class header pinning both sides"

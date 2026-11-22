@@ -51,6 +51,7 @@ func Lint(args []string, out, errOut io.Writer) error {
 	format := fs.String("format", "text", strings.Join(output.Formats, ", "))
 	configPath := fs.String("config", "", "path of the "+rules.FileName+" to use (default: the nearest one up to the module root)")
 	fullParse := fs.Bool("full-parse", false, "parse every file in full, so a syntax error inside a function body is reported")
+	uniq := fs.Bool("uniq-by-line", true, "keep one finding per file and line, as golangci-lint does; -uniq-by-line=false reports every finding")
 	noConfig := fs.Bool("no-config", false, "ignore any "+rules.FileName)
 	maxWarnings := fs.Int("max-warnings", -1, "fail the run, exit 1, when there are more warnings than this; -1 never does")
 	ignoreNolint := fs.Bool("ignore-nolint", false, "report what //nolint directives would silence, to compare with tools that do not read them")
@@ -162,8 +163,11 @@ func Lint(args []string, out, errOut io.Writer) error {
 		s := tr.Stats
 		fmt.Fprintf(errOut, "typed: packages=%d roots=%d checked=%d cached=%d prefiltered=%d\n", s.Packages, s.Roots, s.Checked, s.Hits, s.Prefilter)
 	}
+	if *uniq && (cfg == nil || !cfg.NoUniq) {
+		res.Findings = port.UniqByLine(res.Findings)
+	}
 	if !*count {
-		if err := output.Write(out, *format, res.Findings); err != nil {
+		if err := output.WriteWith(out, *format, res.Findings, outputMeta()); err != nil {
 			return err
 		}
 	}

@@ -54,6 +54,7 @@
   {
    "tool": "vxfmt",
    "peer": "gofmt",
+   "match": { "session": "vxfmt-v1-2026-11-22", "ours": "vxfmt", "peer": "gofmt", "warm": "vxfmt warm, gofmt profile", "rerun": "vxfmt cached, gofmt profile", "cold": "vxfmt cold, gofmt profile" },
    "peerVersion": "Go 1.27.3",
    "work": "gofmt -s on every file, byte-identical output",
    "proof": "VX_FMT_CORPUS=<dir> VX_FMT_TOOLS=<dir> mise run fmt-parity",
@@ -65,6 +66,7 @@
   {
    "tool": "vxfmt",
    "peer": "gofumpt",
+   "match": { "session": "vxfmt-v1-2026-11-22", "ours": "vxfmt", "peer": "gofumpt", "warm": "vxfmt warm, gofumpt profile", "rerun": "vxfmt cached, gofumpt profile" },
    "peerVersion": "v0.12.0",
    "work": "gofumpt on every file, byte-identical output",
    "proof": "VX_FMT_CORPUS=<dir> VX_FMT_TOOLS=<dir> mise run fmt-parity",
@@ -76,6 +78,7 @@
   {
    "tool": "vxfmt",
    "peer": "goimports",
+   "match": { "session": "vxfmt-v1-2026-11-22", "ours": "vxfmt", "peer": "goimports", "warm": "vxfmt warm, goimports profile", "rerun": "vxfmt cached, goimports profile", "cold": "vxfmt cold, goimports profile" },
    "peerVersion": "x/tools v0.53.0",
    "work": "goimports on every file, byte-identical output",
    "proof": "VX_FMT_CORPUS=<dir> VX_FMT_TOOLS=<dir> mise run fmt-parity",
@@ -87,6 +90,7 @@
   {
    "tool": "vxfmt",
    "peer": "gci",
+   "match": { "session": "vxfmt-v1-2026-11-22", "ours": "vxfmt", "peer": "gci", "warm": "vxfmt warm, gci profile", "rerun": "vxfmt cached, gci profile" },
    "peerVersion": "v0.14.0",
    "work": "gci with the same sections on every file, byte-identical output",
    "proof": "VX_FMT_CORPUS=<dir> VX_FMT_TOOLS=<dir> mise run fmt-parity",
@@ -98,6 +102,7 @@
   {
    "tool": "vxfmt",
    "peer": "golangci-lint fmt",
+   "match": { "session": "vxfmt-v1-2026-11-22", "ours": "vxfmt", "peer": "golangci-lint", "warm": "vxfmt warm, all profile", "rerun": "vxfmt cached, all profile", "cold": "vxfmt cold, all profile" },
    "peerVersion": "2.15.0",
    "work": "the gofmt, gofumpt, goimports and gci chain in golangci-lint's order, byte-identical output",
    "proof": "VX_FMT_CORPUS=<dir> VX_FMT_TOOLS=<dir> mise run fmt-parity",

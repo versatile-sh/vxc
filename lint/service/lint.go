@@ -110,6 +110,7 @@ func Lint(files []string, opts Options) Result {
 type worker struct {
 	fset *token.FileSet
 	sp   shallow.Parser
+	res  shallow.Resolution
 	lazy bool
 }
 
@@ -224,30 +225,41 @@ func (r *run) checkStore(w *worker, in *port.File) ([]port.Finding, error) {
 	if !ok {
 		return r.checkAST(w, in)
 	}
-	t := shallow.Tree{File: *in, Store: s, Base: token.Pos(s.TokenFile(w.fset, in.Path).Base())}
-	name := t.PackageName()
+	w.res.Reset()
+	t := shallow.NewTree(*in, s, token.Pos(s.TokenFile(w.fset, in.Path).Base()), !w.sp.Lazy(), &w.res)
 	var local []port.Finding
-	var rest []port.SyntaxRule
-	for _, rule := range r.opts.Rules {
-		if !rule.(shallow.Rule).CheckStore(t, w.report(&local, rule.Name(), "")) {
-			rest = append(rest, rule)
-		} else if pr, ok := rule.(shallow.PackageRule); ok {
-			pr.CheckPackageStore(t, w.report(&local, rule.Name(), name))
-		}
-	}
-	if len(rest) == 0 && (r.opts.Filter == nil || !r.opts.FilterBodies(in.Src)) {
+	rest := r.storeRules(w, t, r.opts.Rules, &local)
+	filtered := r.opts.Filter != nil && r.opts.FilterBodies(in.Src)
+	if len(rest) == 0 && !filtered {
 		if w.sp.Lazy() {
 			r.countShallow(w, in)
 		}
 		return local, nil
 	}
-	f, err := w.sp.Bodies(w.fset, in.Path, in.Src)
-	if err != nil {
-		return nil, err
+	if !t.Full {
+		if err := w.sp.ParseBodies(w.fset, in.Path, in.Src); err != nil {
+			return nil, err
+		}
+		w.res.Reset()
+		t.Full = true
 	}
-	in.AST = f
-	r.astRules(w, *in, rest, &local)
+	r.storeRules(w, t, rest, &local)
+	if filtered {
+		in.AST = w.sp.Convert(w.fset, in.Path)
+	}
 	return local, nil
+}
+
+func (r *run) storeRules(w *worker, t shallow.Tree, rules []port.SyntaxRule, local *[]port.Finding) []port.SyntaxRule {
+	var rest []port.SyntaxRule
+	for _, rule := range rules {
+		if !rule.(shallow.Rule).CheckStore(t, w.report(local, rule.Name(), "")) {
+			rest = append(rest, rule)
+		} else if pr, ok := rule.(shallow.PackageRule); ok {
+			pr.CheckPackageStore(t, w.report(local, rule.Name(), t.PackageName()))
+		}
+	}
+	return rest
 }
 
 func (r *run) countShallow(w *worker, in *port.File) {
