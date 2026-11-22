@@ -25,9 +25,8 @@ func (s KindSet) Has(k vx.Kind) bool { return s[k>>6]&(1<<(k&63)) != 0 }
 // Intersects reports whether the set and o share a kind.
 func (s KindSet) Intersects(o [4]uint64) bool { return s[0]&o[0]|s[1]&o[1]|s[2]&o[2]|s[3]&o[3] != 0 }
 
-// NodeRule is a Rule that reads the nodes of one file by kind. Plan returns false when it needs the function bodies, as
-// CheckStore does; otherwise it returns the function to call on every node whose kind is in Kinds, or nil when the
-// file holds nothing to report. The engine walks the node store once for all the NodeRules of a run.
+// NodeRule is a Rule read by node kind in one store walk per file: Plan returns false to ask for the bodies, as CheckStore
+// does, else the function to call on every node of Kinds, or nil when the file holds nothing to report.
 type NodeRule interface {
 	Rule
 	Kinds() KindSet

@@ -155,8 +155,6 @@ func (r Rule) Plan(t shallow.Tree, report port.Report) (func(vx.NodeID), bool) {
 	}, true
 }
 
-// reached reports whether id lies where the rule reads: not in a declared name, a receiver, an import spec, an Example function of a test file or the
-// selector of a selector expression.
 func reached(t shallow.Tree, id vx.NodeID) bool {
 	st := t.Store
 	for c := id; c > 1; {
