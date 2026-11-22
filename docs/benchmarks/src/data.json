@@ -5119,9 +5119,9 @@
   {
    "tool": "vxfmt",
    "peer": "gofmt",
-   "peerVersion": "Go 1.27.3",
+   "peerVersion": "1.27.3",
    "work": "gofmt -s on every file, byte-identical output",
-   "status": "partial",
+   "status": "measured",
    "sameResult": {
     "proof": "VX_FMT_CORPUS=<dir> VX_FMT_TOOLS=<dir> mise run fmt-parity",
     "corpora": [
@@ -5141,25 +5141,249 @@
    ],
    "less": [],
    "speed": {
-    "warm": null,
-    "cold": null,
-    "rerun": null,
-    "ci95": null,
+    "warm": {
+     "lo": 1.25,
+     "hi": 1.52,
+     "corpora": 5
+    },
+    "cold": {
+     "lo": 1.04,
+     "hi": 1.76,
+     "corpora": 5
+    },
+    "rerun": {
+     "lo": 2.39,
+     "hi": 52.95,
+     "corpora": 5
+    },
+    "ci95": {
+     "lo": 0.86,
+     "hi": 2.69
+    },
     "p": null
    },
-   "cpu": null,
-   "ram": null,
+   "cpu": {
+    "lo": 1.22,
+    "hi": 1.36,
+    "corpora": 5
+   },
+   "ram": {
+    "lo": 0.37,
+    "hi": 1.24,
+    "corpora": 5
+   },
    "cost": null,
    "targets": [],
    "roadmap": null,
-   "perCorpus": []
+   "perCorpus": [
+    {
+     "corpus": "cobra",
+     "size": "small",
+     "findings": null,
+     "warm": {
+      "ours": 0.0549,
+      "peer": 0.0685,
+      "x": 1.25,
+      "ci95": [
+       1.0354,
+       1.4272
+      ],
+      "p": 0.009,
+      "runs": 10
+     },
+     "cold": {
+      "ours": 0.0565,
+      "peer": 0.0706,
+      "x": 1.25,
+      "ci95": [
+       0.9703,
+       1.3138
+      ],
+      "p": 0.056,
+      "runs": 5
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 0.0699,
+      "peer": 0.0855,
+      "x": 1.22,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 20.73,
+      "peer": 12.22,
+      "x": 0.59
+     }
+    },
+    {
+     "corpus": "etcd",
+     "size": "medium",
+     "findings": null,
+     "warm": {
+      "ours": 0.5948,
+      "peer": 0.9065,
+      "x": 1.52,
+      "ci95": [
+       0.864,
+       2.6909
+      ],
+      "p": 0.063,
+      "runs": 10
+     },
+     "cold": {
+      "ours": 0.5154,
+      "peer": 0.9076,
+      "x": 1.76,
+      "ci95": [
+       1.1747,
+       2.3545
+      ],
+      "p": 0.032,
+      "runs": 5
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 0.9228,
+      "peer": 1.196,
+      "x": 1.3,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 52.88,
+      "peer": 54.78,
+      "x": 1.04
+     }
+    },
+    {
+     "corpus": "hugo",
+     "size": "medium",
+     "findings": null,
+     "warm": {
+      "ours": 0.1954,
+      "peer": 0.2518,
+      "x": 1.29,
+      "ci95": [
+       1.1516,
+       1.4802
+      ],
+      "p": "< 0.001",
+      "runs": 10
+     },
+     "cold": {
+      "ours": 0.4845,
+      "peer": 0.677,
+      "x": 1.4,
+      "ci95": [
+       1.0338,
+       1.864
+      ],
+      "p": 0.032,
+      "runs": 5
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 0.6497,
+      "peer": 0.857,
+      "x": 1.32,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 34.29,
+      "peer": 42.48,
+      "x": 1.24
+     }
+    },
+    {
+     "corpus": "kubernetes",
+     "size": "large",
+     "findings": null,
+     "warm": {
+      "ours": 4.8771,
+      "peer": 7.3356,
+      "x": 1.5,
+      "ci95": [
+       1.2188,
+       1.9412
+      ],
+      "p": 0.008,
+      "runs": 5
+     },
+     "cold": {
+      "ours": 6.3592,
+      "peer": 10.6482,
+      "x": 1.67,
+      "ci95": [
+       0.9313,
+       3.9279
+      ],
+      "p": 0.4,
+      "runs": 3
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 18.2925,
+      "peer": 22.8749,
+      "x": 1.25,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 241.54,
+      "peer": 89.58,
+      "x": 0.37
+     }
+    },
+    {
+     "corpus": "prometheus",
+     "size": "medium",
+     "findings": null,
+     "warm": {
+      "ours": 0.4061,
+      "peer": 0.5605,
+      "x": 1.38,
+      "ci95": [
+       1.2441,
+       1.5169
+      ],
+      "p": "< 0.001",
+      "runs": 10
+     },
+     "cold": {
+      "ours": 0.7362,
+      "peer": 0.7638,
+      "x": 1.04,
+      "ci95": [
+       0.8274,
+       1.6681
+      ],
+      "p": 0.421,
+      "runs": 5
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 1.4589,
+      "peer": 1.9875,
+      "x": 1.36,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 61.16,
+      "peer": 66.96,
+      "x": 1.09
+     }
+    }
+   ]
   },
   {
    "tool": "vxfmt",
    "peer": "gofumpt",
-   "peerVersion": "v0.12.0",
+   "peerVersion": "0.12.0",
    "work": "gofumpt on every file, byte-identical output",
-   "status": "partial",
+   "status": "measured",
    "sameResult": {
     "proof": "VX_FMT_CORPUS=<dir> VX_FMT_TOOLS=<dir> mise run fmt-parity",
     "corpora": [
@@ -5179,25 +5403,190 @@
    ],
    "less": [],
    "speed": {
-    "warm": null,
+    "warm": {
+     "lo": 0.78,
+     "hi": 1.44,
+     "corpora": 5
+    },
     "cold": null,
-    "rerun": null,
-    "ci95": null,
-    "p": null
+    "rerun": {
+     "lo": 0.96,
+     "hi": 8.97,
+     "corpora": 5
+    },
+    "ci95": {
+     "lo": 0.52,
+     "hi": 2.07
+    },
+    "p": 0.631
    },
-   "cpu": null,
-   "ram": null,
+   "cpu": {
+    "lo": 0.71,
+    "hi": 1.21,
+    "corpora": 5
+   },
+   "ram": {
+    "lo": 0.5,
+    "hi": 2.11,
+    "corpora": 5
+   },
    "cost": null,
    "targets": [],
    "roadmap": null,
-   "perCorpus": []
+   "perCorpus": [
+    {
+     "corpus": "cobra",
+     "size": "small",
+     "findings": null,
+     "warm": {
+      "ours": 0.1584,
+      "peer": 0.1847,
+      "x": 1.17,
+      "ci95": [
+       0.7642,
+       1.2883
+      ],
+      "p": 0.631,
+      "runs": 10
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 0.1654,
+      "peer": 0.1311,
+      "x": 0.79,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 27.39,
+      "peer": 13.92,
+      "x": 0.51
+     }
+    },
+    {
+     "corpus": "etcd",
+     "size": "medium",
+     "findings": null,
+     "warm": {
+      "ours": 0.4169,
+      "peer": 0.505,
+      "x": 1.21,
+      "ci95": [
+       0.6247,
+       2.0718
+      ],
+      "p": 0.143,
+      "runs": 10
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 1.3181,
+      "peer": 1.5299,
+      "x": 1.16,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 53.29,
+      "peer": 64.21,
+      "x": 1.2
+     }
+    },
+    {
+     "corpus": "hugo",
+     "size": "medium",
+     "findings": null,
+     "warm": {
+      "ours": 0.3881,
+      "peer": 0.558,
+      "x": 1.44,
+      "ci95": [
+       0.8846,
+       1.9377
+      ],
+      "p": 0.123,
+      "runs": 10
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 1.116,
+      "peer": 1.3299,
+      "x": 1.19,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 36.54,
+      "peer": 77.28,
+      "x": 2.11
+     }
+    },
+    {
+     "corpus": "kubernetes",
+     "size": "large",
+     "findings": null,
+     "warm": {
+      "ours": 13.4103,
+      "peer": 10.4675,
+      "x": 0.78,
+      "ci95": [
+       0.5159,
+       1.1997
+      ],
+      "p": 0.095,
+      "runs": 5
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 41.5655,
+      "peer": 29.5092,
+      "x": 0.71,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 247.98,
+      "peer": 124.8,
+      "x": 0.5
+     }
+    },
+    {
+     "corpus": "prometheus",
+     "size": "medium",
+     "findings": null,
+     "warm": {
+      "ours": 1.0277,
+      "peer": 1.2661,
+      "x": 1.23,
+      "ci95": [
+       0.7783,
+       2.0688
+      ],
+      "p": 0.165,
+      "runs": 10
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 2.6082,
+      "peer": 3.1674,
+      "x": 1.21,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 67.43,
+      "peer": 86.04,
+      "x": 1.28
+     }
+    }
+   ]
   },
   {
    "tool": "vxfmt",
    "peer": "goimports",
-   "peerVersion": "x/tools v0.53.0",
+   "peerVersion": "0.53.0",
    "work": "goimports on every file, byte-identical output",
-   "status": "partial",
+   "status": "measured",
    "sameResult": {
     "proof": "VX_FMT_CORPUS=<dir> VX_FMT_TOOLS=<dir> mise run fmt-parity",
     "corpora": [
@@ -5218,25 +5607,249 @@
     "Missing-import resolution"
    ],
    "speed": {
-    "warm": null,
-    "cold": null,
-    "rerun": null,
-    "ci95": null,
-    "p": null
+    "warm": {
+     "lo": 2.85,
+     "hi": 10.71,
+     "corpora": 5
+    },
+    "cold": {
+     "lo": 2.97,
+     "hi": 6.23,
+     "corpora": 5
+    },
+    "rerun": {
+     "lo": 6.5,
+     "hi": 53.54,
+     "corpora": 5
+    },
+    "ci95": {
+     "lo": 2.44,
+     "hi": 19.43
+    },
+    "p": 0.1
    },
-   "cpu": null,
-   "ram": null,
+   "cpu": {
+    "lo": 2.03,
+    "hi": 5.06,
+    "corpora": 5
+   },
+   "ram": {
+    "lo": 0.24,
+    "hi": 1.05,
+    "corpora": 5
+   },
    "cost": null,
    "targets": [],
    "roadmap": null,
-   "perCorpus": []
+   "perCorpus": [
+    {
+     "corpus": "cobra",
+     "size": "small",
+     "findings": null,
+     "warm": {
+      "ours": 0.0999,
+      "peer": 0.2848,
+      "x": 2.85,
+      "ci95": [
+       2.4378,
+       3.9322
+      ],
+      "p": 0.008,
+      "runs": 5
+     },
+     "cold": {
+      "ours": 0.0594,
+      "peer": 0.1767,
+      "x": 2.97,
+      "ci95": [
+       0.911,
+       3.8836
+      ],
+      "p": 0.4,
+      "runs": 3
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 0.1068,
+      "peer": 0.2164,
+      "x": 2.03,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 25.86,
+      "peer": 15.6,
+      "x": 0.6
+     }
+    },
+    {
+     "corpus": "etcd",
+     "size": "medium",
+     "findings": null,
+     "warm": {
+      "ours": 0.764,
+      "peer": 8.1807,
+      "x": 10.71,
+      "ci95": [
+       2.686,
+       19.4338
+      ],
+      "p": 0.008,
+      "runs": 5
+     },
+     "cold": {
+      "ours": 0.4267,
+      "peer": 2.6566,
+      "x": 6.23,
+      "ci95": [
+       5.4322,
+       7.6502
+      ],
+      "p": 0.1,
+      "runs": 3
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 1.566,
+      "peer": 7.9243,
+      "x": 5.06,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 66.1,
+      "peer": 69.09,
+      "x": 1.05
+     }
+    },
+    {
+     "corpus": "hugo",
+     "size": "medium",
+     "findings": null,
+     "warm": {
+      "ours": 0.5785,
+      "peer": 3.2257,
+      "x": 5.58,
+      "ci95": [
+       3.9307,
+       9.5464
+      ],
+      "p": 0.008,
+      "runs": 5
+     },
+     "cold": {
+      "ours": 0.2715,
+      "peer": 1.3633,
+      "x": 5.02,
+      "ci95": [
+       4.216,
+       5.3185
+      ],
+      "p": 0.1,
+      "runs": 3
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 1.0785,
+      "peer": 2.4958,
+      "x": 2.31,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 66.85,
+      "peer": 20.63,
+      "x": 0.31
+     }
+    },
+    {
+     "corpus": "kubernetes",
+     "size": "large",
+     "findings": null,
+     "warm": {
+      "ours": 9.1844,
+      "peer": 63.0244,
+      "x": 6.86,
+      "ci95": [
+       3.8527,
+       8.3046
+      ],
+      "p": 0.1,
+      "runs": 3
+     },
+     "cold": {
+      "ours": 18.4455,
+      "peer": 85.3734,
+      "x": 4.63,
+      "ci95": [
+       4.1771,
+       7.4183
+      ],
+      "p": 0.1,
+      "runs": 3
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 27.8247,
+      "peer": 56.8821,
+      "x": 2.04,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 380.9,
+      "peer": 92.32,
+      "x": 0.24
+     }
+    },
+    {
+     "corpus": "prometheus",
+     "size": "medium",
+     "findings": null,
+     "warm": {
+      "ours": 0.797,
+      "peer": 6.5769,
+      "x": 8.25,
+      "ci95": [
+       4.371,
+       9.0393
+      ],
+      "p": 0.008,
+      "runs": 5
+     },
+     "cold": {
+      "ours": 1.3095,
+      "peer": 7.5512,
+      "x": 5.77,
+      "ci95": [
+       4.3769,
+       6.892
+      ],
+      "p": 0.1,
+      "runs": 3
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 2.3837,
+      "peer": 5.5893,
+      "x": 2.34,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 76,
+      "peer": 24.29,
+      "x": 0.32
+     }
+    }
+   ]
   },
   {
    "tool": "vxfmt",
    "peer": "gci",
-   "peerVersion": "v0.14.0",
+   "peerVersion": "0.14.0",
    "work": "gci with the same sections on every file, byte-identical output",
-   "status": "partial",
+   "status": "measured",
    "sameResult": {
     "proof": "VX_FMT_CORPUS=<dir> VX_FMT_TOOLS=<dir> mise run fmt-parity",
     "corpora": [
@@ -5256,25 +5869,190 @@
    ],
    "less": [],
    "speed": {
-    "warm": null,
+    "warm": {
+     "lo": 1.06,
+     "hi": 1.67,
+     "corpora": 5
+    },
     "cold": null,
-    "rerun": null,
-    "ci95": null,
+    "rerun": {
+     "lo": 1.35,
+     "hi": 2.47,
+     "corpora": 5
+    },
+    "ci95": {
+     "lo": 0.74,
+     "hi": 2.37
+    },
     "p": null
    },
-   "cpu": null,
-   "ram": null,
+   "cpu": {
+    "lo": 1.16,
+    "hi": 1.7,
+    "corpora": 5
+   },
+   "ram": {
+    "lo": 0.86,
+    "hi": 3.15,
+    "corpora": 5
+   },
    "cost": null,
    "targets": [],
    "roadmap": null,
-   "perCorpus": []
+   "perCorpus": [
+    {
+     "corpus": "cobra",
+     "size": "small",
+     "findings": null,
+     "warm": {
+      "ours": 0.0438,
+      "peer": 0.0623,
+      "x": 1.42,
+      "ci95": [
+       1.3433,
+       1.6181
+      ],
+      "p": "< 0.001",
+      "runs": 10
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 0.0646,
+      "peer": 0.1096,
+      "x": 1.7,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 23.82,
+      "peer": 20.54,
+      "x": 0.86
+     }
+    },
+    {
+     "corpus": "etcd",
+     "size": "medium",
+     "findings": null,
+     "warm": {
+      "ours": 0.2397,
+      "peer": 0.2745,
+      "x": 1.15,
+      "ci95": [
+       1.0679,
+       1.2433
+      ],
+      "p": "< 0.001",
+      "runs": 10
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 0.8282,
+      "peer": 0.9761,
+      "x": 1.18,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 55.77,
+      "peer": 63.98,
+      "x": 1.15
+     }
+    },
+    {
+     "corpus": "hugo",
+     "size": "medium",
+     "findings": null,
+     "warm": {
+      "ours": 0.6857,
+      "peer": 1.1446,
+      "x": 1.67,
+      "ci95": [
+       1.3638,
+       2.3746
+      ],
+      "p": "< 0.001",
+      "runs": 10
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 1.019,
+      "peer": 1.4483,
+      "x": 1.42,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 43.55,
+      "peer": 50.43,
+      "x": 1.16
+     }
+    },
+    {
+     "corpus": "kubernetes",
+     "size": "large",
+     "findings": null,
+     "warm": {
+      "ours": 13.4642,
+      "peer": 14.3141,
+      "x": 1.06,
+      "ci95": [
+       0.7405,
+       1.5732
+      ],
+      "p": 0.421,
+      "runs": 5
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 26.1,
+      "peer": 33.1322,
+      "x": 1.27,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 256.79,
+      "peer": 810.14,
+      "x": 3.15
+     }
+    },
+    {
+     "corpus": "prometheus",
+     "size": "medium",
+     "findings": null,
+     "warm": {
+      "ours": 0.9699,
+      "peer": 1.1931,
+      "x": 1.23,
+      "ci95": [
+       1.0145,
+       1.6042
+      ],
+      "p": 0.019,
+      "runs": 10
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 2.7634,
+      "peer": 3.2018,
+      "x": 1.16,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 70.28,
+      "peer": 104,
+      "x": 1.48
+     }
+    }
+   ]
   },
   {
    "tool": "vxfmt",
    "peer": "golangci-lint fmt",
    "peerVersion": "2.15.0",
    "work": "the gofmt, gofumpt, goimports and gci chain in golangci-lint's order, byte-identical output",
-   "status": "partial",
+   "status": "measured",
    "sameResult": {
     "proof": "VX_FMT_CORPUS=<dir> VX_FMT_TOOLS=<dir> mise run fmt-parity",
     "corpora": [
@@ -5296,14 +6074,37 @@
     "Missing-import resolution"
    ],
    "speed": {
-    "warm": null,
-    "cold": null,
-    "rerun": null,
-    "ci95": null,
-    "p": null
+    "warm": {
+     "lo": 4.8,
+     "hi": 15.79,
+     "corpora": 5
+    },
+    "cold": {
+     "lo": 4.79,
+     "hi": 13.23,
+     "corpora": 5
+    },
+    "rerun": {
+     "lo": 4.7,
+     "hi": 16.73,
+     "corpora": 5
+    },
+    "ci95": {
+     "lo": 2.44,
+     "hi": 32.55
+    },
+    "p": 0.1
    },
-   "cpu": null,
-   "ram": null,
+   "cpu": {
+    "lo": 1.78,
+    "hi": 5.04,
+    "corpora": 5
+   },
+   "ram": {
+    "lo": 0.37,
+    "hi": 1.96,
+    "corpora": 5
+   },
    "cost": null,
    "targets": [
     {
@@ -5311,10 +6112,10 @@
      "min": 10,
      "scope": "all",
      "blocker": false,
-     "measured": null,
-     "corpora": 0,
-     "met": null,
-     "gap": null,
+     "measured": 4.7,
+     "corpora": 5,
+     "met": false,
+     "gap": 2.13,
      "why": "A rerun with no change is the common case on a developer machine and in pre-commit; vxfmt's cache answers by stat and content hash, while the chain formats every file four times."
     },
     {
@@ -5322,15 +6123,216 @@
      "min": 3,
      "scope": "all",
      "blocker": false,
-     "measured": null,
-     "corpora": 0,
-     "met": null,
+     "measured": 4.79,
+     "corpora": 5,
+     "met": true,
      "gap": null,
      "why": "With no cache, vxfmt still parses and prints each file once for the four formatters, against four passes and golangci-lint's start in the chain."
     }
    ],
    "roadmap": null,
-   "perCorpus": []
+   "perCorpus": [
+    {
+     "corpus": "cobra",
+     "size": "small",
+     "findings": null,
+     "warm": {
+      "ours": 0.3619,
+      "peer": 1.7357,
+      "x": 4.8,
+      "ci95": [
+       2.4381,
+       5.4828
+      ],
+      "p": 0.008,
+      "runs": 5
+     },
+     "cold": {
+      "ours": 0.3716,
+      "peer": 1.7814,
+      "x": 4.79,
+      "ci95": [
+       3.6759,
+       5.4671
+      ],
+      "p": 0.1,
+      "runs": 3
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 0.3577,
+      "peer": 0.9379,
+      "x": 2.62,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 46.35,
+      "peer": 71.62,
+      "x": 1.55
+     }
+    },
+    {
+     "corpus": "etcd",
+     "size": "medium",
+     "findings": null,
+     "warm": {
+      "ours": 2.6783,
+      "peer": 21.0633,
+      "x": 7.86,
+      "ci95": [
+       6.7966,
+       15.178
+      ],
+      "p": 0.008,
+      "runs": 5
+     },
+     "cold": {
+      "ours": 1.4692,
+      "peer": 14.889,
+      "x": 10.13,
+      "ci95": [
+       6.8505,
+       13.6672
+      ],
+      "p": 0.1,
+      "runs": 3
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 5.211,
+      "peer": 18.9907,
+      "x": 3.64,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 67.43,
+      "peer": 118.2,
+      "x": 1.75
+     }
+    },
+    {
+     "corpus": "hugo",
+     "size": "medium",
+     "findings": null,
+     "warm": {
+      "ours": 0.8345,
+      "peer": 13.1755,
+      "x": 15.79,
+      "ci95": [
+       6.1835,
+       32.5497
+      ],
+      "p": 0.008,
+      "runs": 5
+     },
+     "cold": {
+      "ours": 0.9717,
+      "peer": 12.8567,
+      "x": 13.23,
+      "ci95": [
+       9.174,
+       16.6073
+      ],
+      "p": 0.1,
+      "runs": 3
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 2.8597,
+      "peer": 14.3991,
+      "x": 5.04,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 62.63,
+      "peer": 122.71,
+      "x": 1.96
+     }
+    },
+    {
+     "corpus": "kubernetes",
+     "size": "large",
+     "findings": null,
+     "warm": {
+      "ours": 28.322,
+      "peer": 207.0069,
+      "x": 7.31,
+      "ci95": [
+       6.6847,
+       7.542
+      ],
+      "p": 0.1,
+      "runs": 3
+     },
+     "cold": {
+      "ours": 28.2606,
+      "peer": 204.6376,
+      "x": 7.24,
+      "ci95": [
+       5.5836,
+       7.787
+      ],
+      "p": 0.1,
+      "runs": 3
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 103.1813,
+      "peer": 233.3144,
+      "x": 2.26,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 447.16,
+      "peer": 165.4,
+      "x": 0.37
+     }
+    },
+    {
+     "corpus": "prometheus",
+     "size": "medium",
+     "findings": null,
+     "warm": {
+      "ours": 2.3772,
+      "peer": 14.3324,
+      "x": 6.03,
+      "ci95": [
+       3.3795,
+       12.0796
+      ],
+      "p": 0.008,
+      "runs": 5
+     },
+     "cold": {
+      "ours": 3.8437,
+      "peer": 20.2837,
+      "x": 5.28,
+      "ci95": [
+       1.1704,
+       15.1021
+      ],
+      "p": 0.1,
+      "runs": 3
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 8.7973,
+      "peer": 15.6503,
+      "x": 1.78,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 100.09,
+      "peer": 84.8,
+      "x": 0.85
+     }
+    }
+   ]
   },
   {
    "tool": "kit/load",
@@ -6008,36 +7010,6 @@
    "corpus": null,
    "mode": null,
    "missing": "parity proof and timing"
-  },
-  {
-   "pair": "vxfmt vs gofmt",
-   "corpus": null,
-   "mode": null,
-   "missing": "timing of the proven equal work"
-  },
-  {
-   "pair": "vxfmt vs gofumpt",
-   "corpus": null,
-   "mode": null,
-   "missing": "timing of the proven equal work"
-  },
-  {
-   "pair": "vxfmt vs goimports",
-   "corpus": null,
-   "mode": null,
-   "missing": "timing of the proven equal work"
-  },
-  {
-   "pair": "vxfmt vs gci",
-   "corpus": null,
-   "mode": null,
-   "missing": "timing of the proven equal work"
-  },
-  {
-   "pair": "vxfmt vs golangci-lint fmt",
-   "corpus": null,
-   "mode": null,
-   "missing": "timing of the proven equal work"
   },
   {
    "pair": "kit/load vs go list",
