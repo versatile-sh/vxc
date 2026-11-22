@@ -5,8 +5,11 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/versatile-sh/vxc/fmt/app"
 )
@@ -259,5 +262,35 @@ func TestVxcYmlFmtSection(t *testing.T) {
 	}
 	if _, _, err := tr.run("", "-l", "."); err == nil || !strings.Contains(err.Error(), "keep one") {
 		t.Fatalf("both spellings: %v", err)
+	}
+}
+
+func TestGoimportsRunLeavesNoGoroutineAndReadsSiblings(t *testing.T) {
+	files := map[string]string{
+		"vars.go": "package p\n\nvar table = map[string]int{}\n",
+		"b.go":    "package p\n\nimport \"strings\"\n\nfunc B() string { return strings.ToUpper(\"b\") }\n",
+		"c.go":    "package p\n\nfunc C() int { return len(table) + len(strings.Fields(\"c\")) }\n",
+	}
+	for i := range 8 {
+		files["f"+strconv.Itoa(i)+".go"] = "package p\n\nfunc F" + strconv.Itoa(i) + "() int { return len(table) }\n"
+	}
+	tr := newTree(t, files)
+	before := runtime.NumGoroutine()
+	out, _, err := tr.run("", "-no-cache", "-enable", "goimports", "-l", ".")
+	if err != nil || out != "c.go\n" {
+		t.Fatalf("-l: %q %v", out, err)
+	}
+	if _, _, err := tr.run("", "-no-cache", "-enable", "goimports", "-w", "."); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(tr.read("c.go"), "import \"strings\"") {
+		t.Fatalf("missing import not added from the sibling: %q", tr.read("c.go"))
+	}
+	deadline := time.Now().Add(2 * time.Second)
+	for runtime.NumGoroutine() > before && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if n := runtime.NumGoroutine(); n > before {
+		t.Fatalf("goroutines: %d before the runs, %d after", before, n)
 	}
 }

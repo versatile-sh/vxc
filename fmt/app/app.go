@@ -126,7 +126,8 @@ func Main(args []string, in io.Reader, out, errOut io.Writer, getenv func(string
 		}
 	}
 	idx := &gomod.Index{Dir: cacheDir}
-	pipe, err := pipeline(cfg, proj, &gomod.Source{Project: proj, Index: idx})
+	src := &gomod.Source{Project: proj, Index: idx}
+	pipe, err := pipeline(cfg, proj, src)
 	if err != nil {
 		return err
 	}
@@ -137,10 +138,12 @@ func Main(args []string, in io.Reader, out, errOut io.Writer, getenv func(string
 	if _, err := memory.Apply(getenv, cfg.Memory, def); err != nil {
 		return err
 	}
-	r := &runner{o: o, cfg: cfg, pipe: pipe, out: out, errOut: errOut, inflight: semaphore.NewWeighted(inflightBytes)}
+	r := &runner{o: o, cfg: cfg, pipe: pipe, src: src, out: out, errOut: errOut, inflight: semaphore.NewWeighted(inflightBytes)}
 	if serve {
 		return lsp.Serve(context.Background(), in, out, func(ctx context.Context, name string, src []byte) ([]byte, error) {
-			res, err := pipe.File(ctx, name, src, true, false)
+			request := *pipe
+			request.Source = &gomod.Source{Project: proj, Index: idx}
+			res, err := request.File(ctx, name, src, true, false)
 			return res.Out, err
 		})
 	}
@@ -440,6 +443,7 @@ type runner struct {
 	o      *options
 	cfg    *config.Config
 	pipe   *format.Pipeline
+	src    *gomod.Source
 	cache  *cache.Cache
 	out    io.Writer
 	errOut io.Writer
@@ -655,6 +659,9 @@ func (r *runner) one(c *format.Checker, f walk.File) result {
 	if err := writeFile(f.Path, res.Out, info); err != nil {
 		r.failed.Add(1)
 		return result{err: err}
+	}
+	if abs, err := filepath.Abs(f.Path); err == nil {
+		r.src.Siblings().Forget(filepath.Dir(abs))
 	}
 	if r.o.listWrite {
 		return result{text: []byte(f.Path + "\n"), changed: true}
