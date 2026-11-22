@@ -48,25 +48,6 @@ golangci-lint keys its result cache on file contents only, not on the environmen
 
 vxlint has no cache of any kind, so its warm and cold runs do the same work. The module download cache stays filled in both scenarios: no network time is measured. A CI runner that restores a build cache is closer to warm.
 
-## Verdict targets
-
-Each verdict carries targets next to its measurement. A target is met when the lowest ratio over the corpora in its scope reaches it; the gap is the target over that lowest ratio. Corpus sizes: cobra small; etcd, prometheus and hugo medium; kubernetes large. A blocker target must be met before that tool is released. Generated from `src/verdict-spec.json`.
-
-| Tool | Peer | Target | Scope | Why |
-|---|---|---|---|---|
-| vxlint | golangci-lint | warm >= 30x | medium and large corpora | golangci-lint pays for loading and type-checking every package even for these syntax rules; vxlint's floor is one parse of each file, and the measured warm ratio already grows with the corpus. Small corpora are dominated by process start, so they are not held to it. |
-| vxlint | golangci-lint | cold >= 100x | every corpus | A fresh CI runner compiles every dependency for golangci-lint; vxlint needs no build cache, so cold equals warm on its side. |
-| vxlint | golangci-lint | cpu >= 30x | every corpus | CPU is what a shared runner bills; skipping the package load removes most of the peer's CPU on every corpus size. |
-| vxlint typed tier | staticcheck | warm >= 5x, blocker | every corpus | staticcheck type-checks each package from source and builds SSA for every check; the typed tier loads packages with kit/load and runs only the analyzers an enabled rule needs. A release blocker for the typed tier. |
-| vxlint typed tier | staticcheck | ram >= 1x, blocker | every corpus | Peak memory at or below staticcheck's, so the typed tier fits wherever staticcheck runs today. A release blocker. |
-| vxfmt | golangci-lint fmt | rerun >= 10x | every corpus | A rerun with no change is the common case on a developer machine and in pre-commit; vxfmt's cache answers by stat and content hash, while the chain formats every file four times. |
-| vxfmt | golangci-lint fmt | cold >= 3x | every corpus | With no cache, vxfmt still parses and prints each file once for the four formatters, against four passes and golangci-lint's start in the chain. |
-| kit/load | go list | warm >= 5x | large corpora | go list's per-package work grows with the module; kit/load reads only file headers and its cache, so the gap shows on large modules, where a typed tier spends its load time. |
-| kit/load | go list (all fields) | warm >= 5x | large corpora | The same target as with the loader fields: the cost a typed tool pays on a large module. |
-| vxtest | go test | none for v1 | | At least 3x faster on fresh-CI pull requests once the shared content cache exists; a roadmap item, not a v1 target. |
-
-`warm`, `cold` and `rerun` are wall-time ratios of the peer over vxc; `cpu` is the ratio of CPU seconds; `ram` the ratio of peak memory, so `ram >= 1x` means vxc uses no more than the peer.
-
 ## The machine
 
 | Part | Value |

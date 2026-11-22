@@ -31,7 +31,6 @@ import (
 	"github.com/versatile-sh/vxc/fmt/gomod"
 	"github.com/versatile-sh/vxc/fmt/internal/diff"
 	"github.com/versatile-sh/vxc/fmt/internal/gofmt"
-	"github.com/versatile-sh/vxc/fmt/internal/lines"
 	"github.com/versatile-sh/vxc/fmt/lsp"
 	"github.com/versatile-sh/vxc/fmt/migrate"
 	"github.com/versatile-sh/vxc/fmt/walk"
@@ -39,10 +38,10 @@ import (
 )
 
 // Version is the vxfmt release; it is part of the cache key with the pinned versions of the reference formatters.
-const Version = "0.2.0-dev"
+const Version = "0.1.1-dev"
 
 // Pins are the reference tool versions whose output vxfmt reproduces.
-const Pins = "go1.27.3 gofmt, gofumpt v0.12.0, goimports (golang.org/x/tools v0.53.0), gci v0.14.0 with the toolchain's standard packages, golines (github.com/golangci/golines v0.16.0)"
+const Pins = "go1.27.3 gofmt, gofumpt v0.12.0, goimports (golang.org/x/tools v0.53.0), gci v0.14.0 with the toolchain's standard packages"
 
 // ErrChanged is returned by -check and -d when a file is not formatted, so main exits with status 1.
 var ErrChanged = errors.New("files are not formatted")
@@ -297,28 +296,7 @@ func pipeline(cfg *config.Config, proj *gomod.Project, src *gomod.Source) (*form
 		format.ToolchainStandard(parsed, gomod.StdPackages(proj.Env.GOROOT))
 		p.Gci = parsed
 	}
-	if cfg.Enabled(config.Golines) {
-		p.Golines = golinesConfig(s.Golines)
-	}
 	return p, nil
-}
-
-func golinesConfig(g config.GolinesSettings) *lines.Config {
-	c := lines.Default()
-	if g.MaxLen > 0 {
-		c.MaxLen = g.MaxLen
-	}
-	if g.TabLen > 0 {
-		c.TabLen = g.TabLen
-	}
-	c.ShortenComment = g.ShortenComments
-	if g.ReformatTags != nil {
-		c.ReformatTags = *g.ReformatTags
-	}
-	if g.ChainSplitDots != nil {
-		c.ChainSplitDots = *g.ChainSplitDots
-	}
-	return &c
 }
 
 func goEnv(getenv func(string) string) gomod.Env {

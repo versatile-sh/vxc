@@ -20,7 +20,6 @@ import (
 	"github.com/versatile-sh/vxc/fmt/gomod"
 	"github.com/versatile-sh/vxc/fmt/internal/gofmt"
 	"github.com/versatile-sh/vxc/fmt/internal/goimports"
-	"github.com/versatile-sh/vxc/fmt/internal/lines"
 )
 
 // GoFmt configures the gofmt pass: -s and the -r rules.
@@ -49,7 +48,6 @@ type Pipeline struct {
 	GoFumpt   *GoFumpt
 	GoImports *GoImports
 	Gci       *gciconfig.Config
-	Golines   *lines.Config
 	Project   *gomod.Project
 	Source    goimports.Source
 	Exact     bool
@@ -123,9 +121,6 @@ func (p *Pipeline) fast(ctx context.Context, filename string, src []byte, explic
 			return false, false
 		}
 	}
-	if p.Golines != nil && !lines.Untouched(src, *p.Golines) {
-		return false, false
-	}
 	if p.GoImports != nil && p.GoImports.FormatOnly {
 		if !goimports.LayoutClean(fset, f, p.GoImports.LocalPrefix) {
 			return false, false
@@ -144,7 +139,7 @@ func (p *Pipeline) fast(ctx context.Context, filename string, src []byte, explic
 	}
 	var buf bytes.Buffer
 	buf.Grow(len(src))
-	if !fumpt || p.GoFmt != nil || p.GoImports != nil || p.Gci != nil || p.Golines != nil {
+	if !fumpt || p.GoFmt != nil || p.GoImports != nil || p.Gci != nil {
 		if !printsAs(&buf, fset, f, src) {
 			return false, false
 		}
@@ -217,11 +212,6 @@ func (p *Pipeline) chain(ctx context.Context, filename string, src []byte, expli
 			if _, data, err = gci.LoadFormat(data, filename, *p.Gci); err != nil {
 				return nil, err
 			}
-		}
-	}
-	if p.Golines != nil {
-		if data, err = lines.Process(data, *p.Golines); err != nil {
-			return nil, err
 		}
 	}
 	return data, nil

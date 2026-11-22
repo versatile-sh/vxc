@@ -26,11 +26,10 @@ const (
 	GoFumpt   = "gofumpt"
 	GoImports = "goimports"
 	Gci       = "gci"
-	Golines   = "golines"
 )
 
 // Order is every formatter vxfmt runs, in the order it applies them, which is golangci-lint's.
-var Order = []string{GoFmt, GoFumpt, GoImports, Gci, Golines}
+var Order = []string{GoFmt, GoFumpt, GoImports, Gci}
 
 // Generated-file modes of exclusions.generated, with golangci-lint's meanings.
 const (
@@ -80,22 +79,12 @@ type GciSettings struct {
 	NoLexOrder       bool     `yaml:"no-lex-order,omitempty"`
 }
 
-// GolinesSettings holds the golines settings; unset values take golines' defaults (100, 4, tags aligned, chains split).
-type GolinesSettings struct {
-	MaxLen          int   `yaml:"max-len,omitempty"`
-	TabLen          int   `yaml:"tab-len,omitempty"`
-	ShortenComments bool  `yaml:"shorten-comments,omitempty"`
-	ReformatTags    *bool `yaml:"reformat-tags,omitempty"`
-	ChainSplitDots  *bool `yaml:"chain-split-dots,omitempty"`
-}
-
 // Settings holds the settings of each formatter.
 type Settings struct {
 	GoFmt     GoFmtSettings     `yaml:"gofmt,omitempty"`
 	GoFumpt   GoFumptSettings   `yaml:"gofumpt,omitempty"`
 	GoImports GoImportsSettings `yaml:"goimports,omitempty"`
 	Gci       GciSettings       `yaml:"gci,omitempty"`
-	Golines   GolinesSettings   `yaml:"golines,omitempty"`
 }
 
 // Exclusions lists the files no formatter touches: generated files by mode, and paths by regular expression.
