@@ -302,6 +302,9 @@ func runScenarios(all Scenarios, chosen []Scenario, f scenarioFlags, out io.Writ
 		sets[sc.ID] = results
 		r := m
 		r.Date, r.Session, r.VxlintCommit, r.VxlintVersion = st.date, st.session, st.commit, gitVersion()
+		if err := writeSidecar(f.caches, sc, r); err != nil {
+			return err
+		}
 		rows = append(rows, r)
 		fmt.Fprintf(out, "%s\t%s\tinstructions=%s\twall=%.3fs\tcpu=%.3fs\toutput=%s (%d lines)\n", sc.ID, r.Tool, fmtInstr(r.Instructions), *r.MedianS, *r.CPUS, r.Work.OutputSHA256[:12], r.Work.OutputLines)
 	}
@@ -810,18 +813,22 @@ func checkScenarios(all Scenarios, out io.Writer) error {
 	return nil
 }
 
-// writeSidecars keeps each finished row beside the scenario's caches, so a rejected record can be appended again without measuring.
+// writeSidecar keeps one finished row beside the scenario's caches, so a rejected record can be appended again without measuring.
+func writeSidecar(caches string, sc Scenario, row measure.Row) error {
+	raw, err := json.Marshal(row)
+	if err != nil {
+		return err
+	}
+	dir := filepath.Join(caches, sc.ID)
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, "row.json"), raw, 0o600)
+}
+
 func writeSidecars(caches string, chosen []Scenario, rows []measure.Row) error {
 	for i, sc := range chosen {
-		raw, err := json.Marshal(rows[i])
-		if err != nil {
-			return err
-		}
-		dir := filepath.Join(caches, sc.ID)
-		if err := os.MkdirAll(dir, 0o750); err != nil {
-			return err
-		}
-		if err := os.WriteFile(filepath.Join(dir, "row.json"), raw, 0o600); err != nil {
+		if err := writeSidecar(caches, sc, rows[i]); err != nil {
 			return err
 		}
 	}
