@@ -1,7 +1,7 @@
 /vxlint
 /vxbench
 /tools/rust/*/target/
-/docs/assets/src/node_modules/
+/docs/assets/src/node_modules
 *.test
 *.out
 /testdata/fuzz/
