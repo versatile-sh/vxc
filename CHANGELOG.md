@@ -8,6 +8,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 - The repository is go-versatile, the linter binary is gvlint, and the benchmark and probe tool is gvbench. The module path is `github.com/versatile-sh/go-versatile`.
 
+### Performance
+
+- `gvlint` on all five rules, four cores: prometheus 0.22 s to 0.12 s, kubernetes 0.98 s to 0.58 s, with identical findings. The `adrref` regexp is skipped on text without the letters "adr" (the main gain), files are read once when build constraints are evaluated, and the GC target is 400 percent. See `docs/benchmarks/results.md`.
+
 ### Added
 
 - Four rules ported from go-lint v0.3.1 as per-file syntax rules: `adrref` (design-record references in comments and strings; the `.proto` scan is not ported), `clockseam` (wall-clock reads outside the composition root), `envroot` (environment reads outside the composition root), `layout` (folder names and the direction of imports between layers).

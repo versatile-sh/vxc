@@ -27,6 +27,26 @@ Other linters on the same corpora, warm build cache, different rule sets (no rat
 | prometheus | 2.46 s, 892 MB | 2.04 s, 167 MB (72.1 s with an empty build cache) | 0.87 s, 143 MB (29.3 s cold) |
 | cobra | 0.169 s | 0.573 s | 0.070 s |
 
+## gvlint performance round 1
+
+All five rules (`doccomment`, `adrref`, `clockseam`, `envroot`, `layout`), `gvlint -count -workers 4 .`, four physical cores, `nice 19`, one warm-up and ten runs (five on kubernetes), median (minimum). The machine was shared with a desktop session, so each lever was compared with the previous binary in the same session; findings are byte-identical to the baseline on both corpora after every lever.
+
+| Corpus | Baseline | After round 1 | Peak memory |
+|---|---|---|---|
+| prometheus, 15,594 findings | 0.2205 s (0.213) | 0.1215 s (0.114) | 33 MB to 66 MB |
+| kubernetes, 65,471 findings | 0.984 s (0.940) | 0.581 s (0.575) | 102 MB to 225 MB |
+
+| Lever | Result |
+|---|---|
+| Read each file once for the build constraints | kept: prometheus 0.2100 to 0.2015 s, kubernetes 0.936 to 0.903 s |
+| GC target 400 percent | kept: prometheus 0.202 to 0.171 s, kubernetes 0.92 to 0.85 s. GC off with a 1 GiB limit was slower on kubernetes (0.977 s, 892 MB) because of page faults; 1000 percent was no better |
+| Reuse read buffers with a pool | reverted: no gain (prometheus 0.1775 s, kubernetes 0.893 s, against 0.171 s and 0.85 s) |
+| Parallel or overlapped directory walk | not built: the walk takes 2.6 ms on prometheus and 25 ms on kubernetes, under the 3 percent threshold even if free |
+| Parse without comments | not applicable: `doccomment` and `adrref` need them, and the five rules always run; parse-only time moved from 0.117 s to 0.110 s, inside the noise |
+| Skip the `adrref` regexp on text without "adr" | kept, found by profiling: the regexp was 45 percent of CPU on kubernetes; prometheus 0.171 to 0.1195 s, kubernetes 0.85 to 0.572 s |
+
+Profile of the final version on kubernetes (CPU, four threads): `go/parser` is 58 percent (the scanner alone 29 percent), the rules' `ast.Walk` 15 percent, `source.Load` 10 percent (nearly all of it `go/build` reading the file header to match build constraints), and `adrref` 10 percent. Allocation is 895 MB per run, led by `parseIdent` (15 percent), `os.ReadFile` (10 percent) and `parseCallOrConversion` (7 percent).
+
 ## TypeScript linters, for reference
 
 The same procedure applied to the TypeScript tools, on a private React application of 2,562 files and 240,137 lines. A ratio is given only where both tools reported the same findings.
