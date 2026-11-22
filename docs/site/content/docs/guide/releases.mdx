@@ -21,10 +21,12 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Changed
 
-- vxlint reports a syntax error inside a function body no rule reads, with go/parser's first error, by default: vxc_parser parses every body in a syntax-only pass without building go/ast. It costs about 46 percent more instructions on the parse-bound rules (prometheus 1.37G to 1.98G, kubernetes 6.9G to 10.2G). `-full-parse` and `full-parse: true` are kept and no longer change what is reported.
+- vxlint checks the function bodies no rule reads with a recognizer that runs go/parser's grammar over the tokens and builds no nodes (`syntax.Parser.Recognize`); a body it cannot prove valid is parsed in full, and a file with an error still gets go/parser's own first error. Reporting body syntax errors costs about 8 percent more instructions than not checking them (prometheus 1.33G, 1.44G, against 1.98G for the full parse; kubernetes 6.85G, 7.38G, against 10.29G), with the same findings.
+- vxlint reports a syntax error inside a function body no rule reads, with go/parser's first error, by default: every body is checked once. `-full-parse` and `full-parse: true` are kept and no longer change what is reported.
 
 ### Added
 
+- vxtest telemetry: a one-line phase summary after every run (select, compile, link, vet, test, go; wall and CPU, cache hits, tests run and skipped), `--trace FILE` per package as JSON, `vxtest stats --phases` for the last run.
 - vxtest fails the run, as `go test` does, when a directory under the pattern cannot be read: the pattern error is reported as `FAIL <pattern> [setup failed]` with its message, never cached, instead of `[no test files]` and exit 0. The `unreadable-setup-failed` divergence is gone.
 - vxtest result cache: a hit no longer builds the test binary. The source key walked the generated test main itself, whose `_testmain.go` is not on disk, so no binary got a source key and every run built and linked all binaries to key them by their bytes; a rerun of etcd `client/pkg` drops from 6.6 s to 0.5 s.
 - vxtest Gherkin support: `.feature` files named in a godog-style `Paths:` list select the test package that reads them, wherever they are; scenarios run as subtests get per-scenario times in `vxtest stats`; four `gherkin` conformance scenarios.

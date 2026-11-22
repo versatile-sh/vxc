@@ -262,6 +262,42 @@ A change is kept only when it is faster beyond the noise of the machine and the 
 - After: Gone from the profile; see the previous tactic for the combined time.
 - Method: CPU profile of BenchmarkLoad on kubernetes.
 
+### Node-less recognizer for bodies
+
+**Kept.** Same findings and byte-identical output on the five corpora; target of 5 percent missed.
+
+- Hypothesis: Running go/parser's grammar over the token array without building nodes costs far less than parsing; any doubt is a no, and a no falls back to the full parse.
+- Before: prometheus 1.98G instructions with the full parse (1.33G without any check); kubernetes 10.29G (6.85G).
+- After: prometheus 1.44G, kubernetes 7.38G: +7.7 percent over no check, in both.
+- Method: perf stat -e instructions:u on cores 12-15, vxlint -no-cache -typed none -count, GOMAXPROCS=2.
+
+### Single-token operands without recursion
+
+**Kept.** The nesting count of go/parser is still honoured at the same limit.
+
+- Hypothesis: An identifier or literal followed by a closing token is the commonest operand; taking it before the expression chain skips four calls.
+- Before: Recognizer alone 139M instructions per pass over prometheus.
+- After: 125M (-10 percent).
+- Method: Go benchmark BenchmarkRecognize, perf stat of the test binary, parse-only run subtracted.
+
+### lineFor without a closure
+
+**Kept.** Same result for every offset; shared by the whole parse path.
+
+- Hypothesis: sort.Search with a closure per comment lookup costs more than a plain binary search.
+- Before: vxlint on prometheus 1.466G instructions.
+- After: 1.450G (-16M).
+- Method: perf stat on the vxlint binary.
+
+### Count nesting like go/parser only above a token bound
+
+**Reverted.** A bound would send the largest test bodies, the costliest, back to the full parse.
+
+- Hypothesis: Bodies under about 12,500 tokens cannot reach go/parser's nesting limit, so the counter could be skipped for them.
+- Before: Counter costs about 22M of 139M instructions per pass.
+- After: Not built: kubernetes has bodies of 100,000 tokens, which would fall back to the full parse.
+- Method: Measured by removing the counter in a scratch copy.
+
 ## Design decisions
 
 ### Module-relative path computed once

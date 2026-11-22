@@ -522,16 +522,24 @@ Package counts over-promise. Weighted by each package's run time in the recorded
 On prometheus the run time sits in a few packages (`tsdb`, `promql`, `scrape`, `cmd/prometheus`) that most changes reach, so selection saves little there; the lever on prometheus is inside those packages (per-test selection, sharding), not package selection. These times are the packages' own `Elapsed`; compile and link of the selected packages come on top.
 ## vxtest vs go test and gotestsum (etcd, typical PR)
 
-Full suite against the affected subset, n=3 per side. Session `vxtest-v1-2026-11-22` in `history.jsonl`. etcd at three real first-parent commits, every `go.work` module, `-short -count=1`; vxtest selects against the parent commit with `--no-cache` (selection only, the result cache off). `vxbench compare`, interleaved runs, cores 0-3, `GOMAXPROCS=4`, `MemoryMax=8G`, under the measurement lock, warm build cache shared by both sides, Go 1.27.3. Median (CPU seconds are user plus system of the whole process tree). With 3 runs per side the smallest possible Mann-Whitney p is 0.1, so no row is significant at 0.05; more runs follow.
+Full suite against the affected subset, n=3 per side. Session `vxtest-v1-2026-11-22` in `history.jsonl`. etcd at three real first-parent commits, labelled by what drives the cost (the packages the change reaches), not by diff size, every `go.work` module, `-short -count=1`; vxtest selects against the parent commit with `--no-cache` (selection only, the result cache off). `vxbench compare`, interleaved runs, cores 0-3, `GOMAXPROCS=4`, `MemoryMax=8G`, under the measurement lock, warm build cache shared by both sides, Go 1.27.3. Median (CPU seconds are user plus system of the whole process tree). With 3 runs per side the smallest possible Mann-Whitney p is 0.1, so no row is significant at 0.05; more runs follow.
 
 | Commit (change) | Tool | CPU s | Wall s | Peak RSS MB | CPU vs vxtest | p (CPU) |
 |---|---|---|---|---|---|---|
-| `5b75ac62cf04` (small) | go test | 71.0 | 76.7 | 445 | 21.7x | 0.1 |
+| `5b75ac62cf04` (test-only change: 2 test files (+53 -20), 2 of 184 packages selected) | go test | 71.0 | 76.7 | 445 | 21.7x | 0.1 |
 | | vxtest | 3.3 | 2.8 | 443 | 1x | |
-| `f60b69afdf11` (medium) | go test | 71.4 | 53.7 | 442 | 2.6x | 0.1 |
+| `f60b69afdf11` (leaf CLI change pulled in by the e2e framework: 1 line deleted in `etcdctl/ctlv3/command`, 34 of 185 packages selected (`tests/framework` imports it)) | go test | 71.4 | 53.7 | 442 | 2.6x | 0.1 |
 | | gotestsum | 70.2 | 39.3 | 442 | 2.5x | 0.1 |
 | | vxtest | 27.6 | 10.8 | 443 | 1x | |
-| `7294df1ec72f` (large) | go test | 67.6 | 48.5 | 442 | 1.9x | 0.2 |
+| `7294df1ec72f` (server storage change: `server/storage/quota.go` and its test (+86 -4), 45 of 183 packages selected) | go test | 67.6 | 48.5 | 442 | 1.9x | 0.2 |
 | | vxtest | 36.1 | 14.6 | 443 | 1x | |
 
-The comparison is the full suite against the affected subset; that the subset's outcome equals the full run's is checked separately per test (packages vxtest ran: same result per test as in the full run; packages it skipped: same results at the parent and at the commit; exit codes), and the table of that check is added here when it completes. Not yet measured: prometheus, the no-change rerun with the result cache, a fresh CI runner, `--vet off`.
+The comparison is the full suite against the affected subset with a proven-equal outcome. For each commit, the full suite ran at the commit and at its parent and vxtest ran at the commit, all with `-short -count=1 -json` (cores 12-15, outside the lock, timings not used):
+
+| Commit | Packages vxtest ran | Packages it skipped | Tests compared in the run packages | Mismatches against the full run (tests / packages) | Tests compared in the skipped packages, parent against commit | Mismatches (tests / packages) | Skipped packages failing at parent and commit | Exit go test / vxtest |
+|---|---|---|---|---|---|---|---|---|
+| `5b75ac62cf04` (test-only change: 2 test files (+53 -20), 2 of 184 packages selected) | 2 | 182 | 280 | 0 / 0 | 2,789 | 0 / 0 | 1 | 1 / 0 |
+| `f60b69afdf11` (leaf CLI change pulled in by the e2e framework: 1 line deleted in `etcdctl/ctlv3/command`, 34 of 185 packages selected (`tests/framework` imports it)) | 34 | 151 | 1,077 | 0 / 0 | 2,001 | 0 / 0 | 1 | 1 / 0 |
+| `7294df1ec72f` (server storage change: `server/storage/quota.go` and its test (+86 -4), 45 of 183 packages selected) | 45 | 138 | 1,394 | 0 / 0 | 1,675 | 0 / 0 | 0 | 1 / 1 |
+
+Every test vxtest ran had the full run's result, and every skipped package had the same results before and after the change, so nothing skipped could have changed. The exit codes differ on the small and medium commits for one reason: `server/v3/embed` fails on this machine at the parent and at the commit (a baseline failure of the environment, not of the change); vxtest skips it there and exits 0, and runs it on the large commit, where it fails in both. Not yet measured: prometheus, the no-change rerun with the result cache, a fresh CI runner, `--vet off`.
