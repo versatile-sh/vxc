@@ -4,6 +4,10 @@ github.com/kisielk/errcheck v1.30.0 h1:ZIxNDAfAd4larXHTceoZP/dYPAB90dHg1OYhA2sVh
 github.com/kisielk/errcheck v1.30.0/go.mod h1:uiCAInmFuyOje4VDdbQSP9mgqf5gORYSXrDf19XilsI=
 github.com/versatile-sh/bench-engine v0.0.0-20261122065002-580a8618d6d2 h1:j34OliGY+qEjl5phj7FQ27mVvDiXf6YyPjcbxxXR4sY=
 github.com/versatile-sh/bench-engine v0.0.0-20261122065002-580a8618d6d2/go.mod h1:0kW1FOa9LQK8gNyjds1dHGk0H9csfqYjdbwFBQDvd30=
+github.com/versatile-sh/vxc/kit v0.2.0 h1:abM2kkmMnx00KjhtZp4pfHPg81v5DbTTKFAQqhIwmkg=
+github.com/versatile-sh/vxc/kit v0.2.0/go.mod h1:4pAzD5BGMRBEgoJzslB0r/9zSOMLmmggvjzwkli/TXg=
+github.com/versatile-sh/vxc/lint v0.2.0 h1:7KE99r6/SlTk6zyl1cFUlrjusQS17OeNPVs7YwmpQ9E=
+github.com/versatile-sh/vxc/lint v0.2.0/go.mod h1:3C+HTgbjmKsVPkwxQJzL0NgVRAZv31TIukqVIs8whS0=
 go.yaml.in/yaml/v3 v3.0.4 h1:tfq32ie2Jv2UxXFdLJdh3jXuOzWiL1fo0bu/FbuKpbc=
 go.yaml.in/yaml/v3 v3.0.4/go.mod h1:DhzuOOF2ATzADvBadXxruRBLzYTpT36CKvDb3+aBEFg=
 golang.org/x/mod v0.43.0 h1:MFuq5J6s35W9D3IjkwyWc9vHh0nENOrt5K8Iof4ofmg=
