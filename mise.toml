@@ -4,7 +4,7 @@ GOPRIVATE = "github.com/versatile-sh/*"
 [tools]
 go = "1.27.3"
 golangci-lint = "2.15.0"
-"go:github.com/versatile-sh/go-lint/cmd/vlint" = "0.4.0"
+"go:github.com/versatile-sh/go-lint/cmd/vlint" = "0.4.1"
 "go:github.com/mgechev/revive" = "1.17.1"
 
 [tasks.lint-fast]
@@ -36,6 +36,10 @@ run = [
   "go test -run '^$' -fuzz FuzzScanner -fuzztime 10s ./lint/golang/scan",
 ]
 
+[tasks.bite]
+description = "Alter the check of each rule and fail when its golden tests still pass"
+run = "go test -tags bite -count=1 ./lint/internal/bite"
+
 [tasks.parity]
 description = "Differential test against vlint on a real module: VX_PARITY_DIR=<module checkout> mise run parity"
 run = "go test -tags parity -count=1 -v ./lint/internal/paritytest"
@@ -64,10 +68,11 @@ semgrep scan --metrics=off --disable-version-check --error --severity WARNING --
 """
 
 [tasks.check]
-description = "Everything: lint, tests, the Rust probe, the README lint, Semgrep"
+description = "Everything: lint, tests, the bite check, the Rust probe, the README lint, Semgrep"
 run = [
   { task = "lint" },
   { task = "test" },
+  { task = "bite" },
   { task = "rust" },
   "cd docs/assets/src && npm ci --silent && node readme-lint.mjs",
   "node docs/benchmarks/src/build-report.mjs && git diff --exit-code docs/benchmarks/index.html",
