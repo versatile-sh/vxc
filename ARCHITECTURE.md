@@ -84,7 +84,7 @@ One Go workspace (`go.work`) with three modules; dependencies point inward and `
 | | `lint/internal/paritytest/` | Differential test against `vlint`, behind the `parity` build tag | everything |
 | `bench` | `bench/probe/` | Adapter: `packages.Load` phases and the daemon recheck | `kit/port`, `golang.org/x/tools/go/packages` |
 | | `bench/measure/` | Adapter: child wall, CPU and peak RSS from `wait4`; suite files; history rows | `kit/port` |
-| | `bench/stats/` | Pure statistics for `vxbench compare` and `vxbench mutate`: bootstrap ratio interval, Mann-Whitney, Wilson, McNemar | standard library only |
+| | `github.com/versatile-sh/bench-engine/core/stats` | Statistics for `vxbench compare` and `vxbench mutate`: bootstrap ratio interval, Mann-Whitney, Wilson, McNemar (imported, not part of this repository) | standard library only |
 | | `bench/mutate/` | Pure mutators, one strategy per rule: where a known violation can be injected and which line a tool must report | standard library only |
 | | `bench/suites/` | Benchmark suite files for the Go and TypeScript comparisons | none |
 | | `bench/app/` | Composition root: the benchmark runner, compare, mutate and probes | everything |

@@ -16,8 +16,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/versatile-sh/bench-engine/core/stats"
 	"github.com/versatile-sh/vxc/bench/mutate"
-	"github.com/versatile-sh/vxc/bench/stats"
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/golang"
 	"github.com/versatile-sh/vxc/lint/rules"

@@ -115,3 +115,20 @@ func TestBenchStopsARunAtTheTimeoutAndMovesOn(t *testing.T) {
 		t.Fatalf("missing the 0-1 CPU set row:\n%s", out.String())
 	}
 }
+
+func TestSuiteVariablesFallBackToTheirDeprecatedNames(t *testing.T) {
+	t.Setenv("GV_SUITE_NAME", "legacy-suite")
+	dir := t.TempDir()
+	suite := filepath.Join(dir, "s.json")
+	body := `{"name":"${VX_SUITE_NAME}","dir":".","runs":1,"commands":[{"name":"echo","argv":["true"]}]}`
+	if err := os.WriteFile(suite, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := app.Bench([]string{"run", "-out", dir, suite}, &out, &bytes.Buffer{}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "legacy-suite") {
+		t.Fatalf("out = %q", out.String())
+	}
+}

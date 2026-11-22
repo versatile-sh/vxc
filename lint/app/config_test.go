@@ -144,3 +144,11 @@ func TestAFileThatFailsToParseExitsWithAFailure(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func TestLegacyConfigNameStillWorksWithAWarning(t *testing.T) {
+	dir := fixture(t, map[string]string{"m.go": missing, ".gvlint.yml": "rules:\n  doc-comment: warn\n"})
+	_, errOut, err := lint(dir)
+	if err != nil || !strings.Contains(errOut, ".gvlint.yml is deprecated; rename it to .vxlint.yml") {
+		t.Fatalf("err=%v stderr=%q", err, errOut)
+	}
+}

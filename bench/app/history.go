@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/versatile-sh/bench-engine/core/stats"
 	"github.com/versatile-sh/vxc/bench/measure"
-	"github.com/versatile-sh/vxc/bench/stats"
 )
 
 const probeTimeout = 10 * time.Second

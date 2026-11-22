@@ -122,7 +122,7 @@ linters:
         linters: [gosec]
         text: 'G115'
       # Reproducible samples need a seeded generator, not a cryptographic one.
-      - path: '(^|/)(stats/stats|app/mutate)\.go$'
+      - path: '(^|/)app/mutate\.go$'
         linters: [gosec]
         text: 'G404'
       # The modules of this repository resolve each other by relative path, for golangci-lint, which ignores go.work.
