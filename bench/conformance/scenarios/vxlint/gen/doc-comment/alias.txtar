@@ -1,0 +1,15 @@
+tool: vxlint
+peers: vlint
+category: finding
+tags: vlint doc-comment
+rules: doc-comment
+summary: an exported alias without a doc comment
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+// Package m is a fixture.
+package m
+
+type A = int

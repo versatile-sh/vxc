@@ -50,6 +50,7 @@ type plan struct {
 	exclude   []string
 	applied   map[string]string
 	items     []Item
+	typed     []string
 }
 
 var ruleOrder = append(rules.Names(), "nolint-unused")

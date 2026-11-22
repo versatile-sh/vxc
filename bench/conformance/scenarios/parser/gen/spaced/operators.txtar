@@ -1,0 +1,11 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser valid
+summary: spacing by operator precedence, indented with spaces and with trailing blanks
+-- a.go --
+package m  
+
+func Calc(a, b, c int) int {  
+  return a*b + c - a/b<<2 | c&^a  
+}  

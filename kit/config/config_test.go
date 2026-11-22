@@ -217,3 +217,21 @@ func TestInvalidLayeredFilesAreCleanErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestCacheIsOnUntilAFileTurnsItOffAndTheLastFileWins(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "off.yml", "cache: false\n")
+	write(t, dir, "on.yml", "cache: true\n")
+	for yml, want := range map[string]bool{"": false, "cache: false": true, "extends: [off.yml]": true, "extends: [off.yml, on.yml]": false, "extends: [off.yml]\ncache: true": false} {
+		c, err := config.Parse(filepath.Join(dir, "root.yml"), []byte(yml), layered)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if c.NoCache != want {
+			t.Errorf("%q: NoCache = %v, want %v", yml, c.NoCache, want)
+		}
+	}
+	if _, err := config.Parse(filepath.Join(dir, "root.yml"), []byte("cache: maybe"), layered); err == nil {
+		t.Error("cache: maybe is accepted")
+	}
+}

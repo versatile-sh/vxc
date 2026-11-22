@@ -1,0 +1,18 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: nolint forbid-call
+rules: forbid-call
+summary: a named //nolint with an explanation (forbid-call)
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "fmt"
+
+func F() {
+	fmt.Println() //nolint:forbidigo // kept for the plugin API
+}

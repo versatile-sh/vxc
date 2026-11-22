@@ -1,0 +1,19 @@
+tool: vxlint
+peers: vlint
+category: success
+tags: vlint doc-comment
+rules: doc-comment
+summary: an exported method of an unexported type
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+// Package m is a fixture.
+package m
+
+type t struct{}
+
+func (t) M() {}
+
+var _ = t{}

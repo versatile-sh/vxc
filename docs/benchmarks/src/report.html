@@ -348,6 +348,9 @@ svg .dotm.hollow { fill: var(--raised); stroke: var(--accent); }
     <h3 data-i18n="overview.componentsTitle"></h3>
     <p class="prose" data-i18n="overview.componentsText"></p>
     <ul class="cards compact" id="components"></ul>
+    <h3 data-i18n="overview.verdictsTitle"></h3>
+    <p class="prose" data-h="overview.verdictsText"></p>
+    <div class="tablewrap"><table class="wide" id="verdicts"></table></div>
     <h3 data-i18n="overview.sameTitle"></h3>
     <p class="prose" data-h="overview.sameText"></p>
     <div class="tablewrap"><table class="wide" id="headline"></table></div>
@@ -541,7 +544,7 @@ svg .dotm.hollow { fill: var(--raised); stroke: var(--accent); }
   var TOOLS = [
     { id: "vxlint", state: "available", module: "lint" },
     { id: "vxfmt", state: "available", module: "fmt" },
-    { id: "vxtest", state: "research" },
+    { id: "vxtest", state: "available", module: "test" },
     { id: "vxbench", state: "dev", module: "bench" }
   ];
   var SECS = ["overview", "completeness", "speed", "hardware", "evolution", "market"];
@@ -853,6 +856,11 @@ svg .dotm.hollow { fill: var(--raised); stroke: var(--accent); }
       });
     });
     table($("headline"), ["corpus", "tool", "warm", "cold", "memory", "findings", "warmX", "coldX"].map(function (k) { return t("overview.col." + k); }), rows, { num: [2, 3, 4, 5, 6, 7], caption: t("overview.caption") });
+    var vx = function (r) { return r ? (r.lo === r.hi ? fmtRatio(r.lo) : fmtRatio(r.lo) + " – " + fmtRatio(r.hi)) : EN; };
+    var vt = function (v) { return v.targets.length ? v.targets.map(function (g) { return esc(g.metric + " ≥ " + g.min + "×" + (g.blocker ? " · " + t("overview.verdictBlocker") : "") + ": ") + (g.met == null ? t("overview.verdictUnmeasured") : g.met ? t("overview.verdictMet") : t("overview.verdictGap", { x: num(g.gap, 1) + "×" })); }).join("<br>") : (v.roadmap ? esc(t("overview.verdictRoadmap")) : EN); };
+    table($("verdicts"), ["tool", "peer", "same", "warm", "cold", "cpu", "ram", "cost", "target", "status"].map(function (k) { return t("overview.vcol." + k); }), (D.verdicts || []).map(function (v) {
+      return { cls: v.status === "measured" ? "ours" : "", cells: ["<strong>" + esc(v.tool) + "</strong>", esc(v.peer + (v.peerVersion ? " " + v.peerVersion : "")), v.sameResult.proof ? esc(t("overview.verdictSame", { n: v.sameResult.corpora.length })) : EN, vx(v.speed.warm), vx(v.speed.cold), vx(v.cpu), vx(v.ram), EN, vt(v), esc(v.status)] };
+    }), { num: [3, 4, 5, 6] });
     $("ships").innerHTML = D.ships.map(function (s) { return "<dt>" + esc(s.name) + "</dt><dd>" + md(s.text) + "</dd>"; }).join("");
     $("not-shipped").innerHTML = "<strong>" + esc(t("overview.notYet")) + "</strong> " + md(D.notShipped);
   }

@@ -1,0 +1,118 @@
+package conformance
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+const changeDir = ".change/"
+
+func applyChange(dir string, s *Scenario) error {
+	for _, f := range s.Files {
+		rel, ok := strings.CutPrefix(f.Name, changeDir)
+		if !ok {
+			continue
+		}
+		if gone, deleted := strings.CutSuffix(rel, ".deleted"); deleted {
+			if err := os.Remove(filepath.Join(dir, filepath.FromSlash(gone))); err != nil {
+				return err
+			}
+			continue
+		}
+		path := filepath.Join(dir, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+			return err
+		}
+		if err := os.WriteFile(path, f.Data, 0o600); err != nil {
+			return err
+		}
+	}
+	return os.RemoveAll(filepath.Join(dir, changeDir))
+}
+
+func testResults(o *Observation, exit int, stdout []byte) {
+	sc := bufio.NewScanner(bytes.NewReader(stdout))
+	sc.Buffer(make([]byte, 1<<20), 1<<24)
+	for sc.Scan() {
+		var e struct{ Action, Package, ImportPath, Test string }
+		if json.Unmarshal(sc.Bytes(), &e) != nil || e.Test != "" {
+			continue
+		}
+		switch {
+		case e.Action == "fail" && e.Package != "":
+			o.Lines = append(o.Lines, "fail "+e.Package)
+		case e.Action == "build-fail" && e.ImportPath != "":
+			o.Lines = append(o.Lines, "build-fail "+e.ImportPath)
+		}
+	}
+	switch exit {
+	case 0:
+		o.Class = Clean
+	case 1:
+		o.Class = Findings
+	default:
+		o.Class = Errored
+	}
+}
+
+var testFlags = []string{"-json", "-count=1", "-timeout=20s"}
+
+// Vxtest is the vxtest side: the scenario committed to a fresh repository, its .change/ files applied, then vxtest
+// -since HEAD ./... with go test -json and the scenario's args; observed are the exit class and the failing packages.
+func Vxtest(base []string, bin string) Side {
+	return Side{
+		Name:    "vxtest",
+		Version: func(context.Context) (string, error) { return "vxtest (this checkout)", nil },
+		Run: func(ctx context.Context, dir string, s *Scenario) (Observation, error) {
+			env := append(Env(base, s), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1", "GIT_AUTHOR_NAME=c", "GIT_AUTHOR_EMAIL=c@example.com",
+				"GIT_COMMITTER_NAME=c", "GIT_COMMITTER_EMAIL=c@example.com")
+			if err := os.RemoveAll(filepath.Join(dir, changeDir)); err != nil {
+				return Observation{}, err
+			}
+			for _, args := range [][]string{{"init", "-q"}, {"add", "-A"}, {"commit", "-q", "-m", "base"}} {
+				if r, err := command(ctx, dir, env, "git", args...); err != nil || r.exit != 0 {
+					return Observation{}, fmt.Errorf("git %v: %w %s", args, err, r.stderr)
+				}
+			}
+			if err := s.Materialise(dir); err != nil {
+				return Observation{}, err
+			}
+			if err := applyChange(dir, s); err != nil {
+				return Observation{}, err
+			}
+			r, err := command(ctx, dir, env, bin, append([]string{"-since", "HEAD", "./...", "--"}, append(testFlags, s.Args...)...)...)
+			if err != nil {
+				return Observation{}, err
+			}
+			o := Observation{Reason: strings.TrimSpace(string(r.stderr))}
+			testResults(&o, r.exit, r.stdout)
+			return o, nil
+		},
+	}
+}
+
+// GoTest is the go test side: the scenario with its .change/ files applied, every package run.
+func GoTest(base []string) Side {
+	return Side{
+		Name:    "go-test",
+		Version: toolVersion("go", "version"),
+		Run: func(ctx context.Context, dir string, s *Scenario) (Observation, error) {
+			if err := applyChange(dir, s); err != nil {
+				return Observation{}, err
+			}
+			r, err := command(ctx, dir, Env(base, s), "go", append(append([]string{"test"}, testFlags...), append(s.Args, "./...")...)...)
+			if err != nil {
+				return Observation{}, err
+			}
+			o := Observation{Reason: strings.TrimSpace(string(r.stderr))}
+			testResults(&o, r.exit, r.stdout)
+			return o, nil
+		},
+	}
+}

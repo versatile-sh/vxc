@@ -1,0 +1,18 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser valid
+summary: a select statement, indented with spaces and with trailing blanks
+-- a.go --
+package m  
+
+func Wait(a, b chan int, done <-chan struct{}) int {  
+  select {  
+  case v := <-a:  
+    return v  
+  case b <- 1:  
+    return 0  
+  case <-done:  
+    return -1  
+  }  
+}  

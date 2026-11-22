@@ -1,0 +1,9 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser edge
+summary: a go:build line after the package clause is no constraint
+-- a.go --
+package m
+
+//go:build go1.22

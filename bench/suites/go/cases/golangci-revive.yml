@@ -1,0 +1,16 @@
+version: "2"
+run:
+  timeout: 30m
+linters:
+  default: none
+  enable: [revive]
+  settings:
+    revive:
+      rules:
+        - name: exported
+          arguments: [disableChecksOnConstants, disableChecksOnVariables, disableStutteringCheck]
+  exclusions:
+    generated: strict
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

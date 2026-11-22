@@ -1,0 +1,22 @@
+tool: vxlint
+peers: vlint
+category: success
+tags: vlint clock-seam
+rules: clock-seam
+summary: a local function named Now
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import (
+	"time"
+)
+
+var _ = time.Second
+
+func Now() int { return 0 }
+
+func F() int { return Now() }

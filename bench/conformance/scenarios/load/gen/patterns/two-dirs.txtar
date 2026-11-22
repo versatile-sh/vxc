@@ -1,0 +1,32 @@
+tool: kit/load
+peers: go-list
+category: success
+tags: load patterns
+args: ./b ./d
+summary: two folders
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import (
+	_ "example.com/m/b"
+)
+-- b/b.go --
+package b
+-- b/c/c.go --
+package c
+-- d/d.go --
+package d
+
+import (
+	_ "fmt"
+)
+-- d/d_test.go --
+package d
+
+import (
+	_ "testing"
+)

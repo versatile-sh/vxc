@@ -1,0 +1,9 @@
+tool: vxc_parser
+peers: go/parser
+category: failure
+tags: parser invalid
+summary: a byte order mark in the middle of the file is rejected by both
+-- a.go --
+package m
+
+var s = 1﻿

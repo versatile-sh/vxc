@@ -16,7 +16,7 @@ type Finding struct {
 	Severity Severity
 }
 
-// File is one parsed source file handed to a syntax rule; Path is as read, Src its bytes (nil when unknown), and Rel
+// File is one parsed source file handed to a syntax rule; Path is as read, Src the bytes AST was parsed from, and Rel
 // the package directory relative to the module root ("" at the root), meaningful only when PkgPath is set.
 type File struct {
 	AST     *ast.File

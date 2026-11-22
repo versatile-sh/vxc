@@ -1,0 +1,24 @@
+tool: kit/load
+peers: go-list
+category: success
+tags: load build-tags
+env: GOFLAGS=-tags=integration
+summary: a negated tag that is set
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- b.go --
+//go:build !integration
+
+package m
+
+import _ "strings"
+-- c_test.go --
+//go:build !integration
+
+package m
+
+import _ "testing"

@@ -113,8 +113,8 @@ func TestRejects(t *testing.T) {
 	} {
 		var p Parser
 		_, err := p.Parse([]byte(in))
-		var e *Error
-		if !errors.As(err, &e) {
+		var e ParseErrors
+		if !errors.As(err, &e) || len(e) == 0 {
 			t.Errorf("%q: err = %v, want a syntax error", in, err)
 		}
 	}
@@ -132,8 +132,8 @@ func TestExpectedErrorsNameTheTokenAsGoParserDoes(t *testing.T) {
 	} {
 		var p Parser
 		_, err := p.Parse([]byte(in))
-		var e *Error
-		if !errors.As(err, &e) || !strings.Contains(e.Msg, want) {
+		var e ParseErrors
+		if !errors.As(err, &e) || len(e) == 0 || !strings.Contains(e[0].Msg, want) {
 			t.Errorf("%q: err = %v, want %q, as go/parser says", in, err, want)
 		}
 	}

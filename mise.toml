@@ -7,6 +7,8 @@ bun = "1.4.4"
 golangci-lint = "2.15.0"
 "go:github.com/versatile-sh/go-lint/cmd/vlint" = "0.4.1"
 "go:github.com/mgechev/revive" = "1.17.1"
+"go:mvdan.cc/gofumpt" = "0.12.0"
+"go:golang.org/x/tools/cmd/goimports" = "0.53.0"
 
 [tasks.lint-fast]
 description = "Fast tier (pre-commit): goimports and revive on the staged files"
@@ -50,12 +52,20 @@ run = [
   "go test -run '^$' -fuzz FuzzFork -fuzztime 10s ./fork",
 ]
 
+[tasks.conform]
+description = "Conformance matrix: every scenario of bench/conformance/scenarios on vxlint (golangci-lint, vlint), vxfmt (gofmt, gofmt -s, gofumpt, goimports), vxc_parser (go/parser), vxtest (go test) and kit/load (go list); fails on any difference DIVERGENCES.md does not list, on a peer that is missing or not at its pin, and below 100 equal scenarios per tool and peer; `mise run conform -- -out dir` also writes conformance.json and conformance.md"
+run = "go run ./bench/cmd/vxbench conform -require-peers -min 100"
+
+[tasks."conform:fast"]
+description = "The conformance matrix without the scenarios tagged slow (three of the four vxtest layouts), in mise run check: well under 60 s"
+run = "go run ./bench/cmd/vxbench conform -require-peers -exclude-tags slow"
+
 [tasks.bite]
 description = "Alter the check of each rule and fail when its golden tests still pass"
 run = "go test -tags bite -count=1 ./lint/internal/bite"
 
 [tasks.parity]
-description = "Differential test against vlint on a real module: VX_PARITY_DIR=<module checkout> mise run parity"
+description = "Differential test against vlint on a real module: VX_PARITY_DIR=<writable module checkout> mise run parity; the typed tests add seed files to it and remove them"
 run = "go test -tags parity -count=1 -v ./lint/internal/paritytest"
 
 [tasks.fmt-parity]
@@ -67,8 +77,8 @@ description = "Token-for-token comparison of parser/scan with go/scanner: VX_SCA
 run = "go test -tags parity -count=1 -v -run Corpus ./parser/scan"
 
 [tasks.parity-parser]
-description = "vxc_parser through the go/ast converter against go/parser on GOROOT/src and, with VX_PARSER_CORPUS=<dir holding cobra, etcd, prometheus, hugo, kubernetes>, the five corpora: counts per class, fails on any unexplained difference"
-run = "go test -tags parity -count=1 -v -timeout 30m -run Corpus ./parser/internal/differ"
+description = "vxc_parser through the go/ast converter against go/parser (trees and errors, with every body, lazy and on demand) and its version pass against go/types at go1.13, 1.18, 1.21, 1.22 and 1.27, on GOROOT/src, GOROOT/test and, with VX_PARSER_CORPUS=<dir holding cobra, etcd, prometheus, hugo, kubernetes>, the five corpora (VX_PARSER_MODCACHE=<dir> adds the module cache): counts per class, fails on any unexplained difference"
+run = "go test -tags parity -count=1 -v -timeout 300m -run Corpus ./parser/internal/differ"
 
 [tasks.parser-gen]
 description = "Regenerate the node store, accessors, visitors and go/ast converter from the parser's node schema"
@@ -107,14 +117,16 @@ description = "Release the modules: `mise run release -- prepare X.Y.Z` in the r
 run = "tools/release.sh"
 
 [tasks.check]
-description = "Everything: lint, tests, the bite check, the Rust probe, the README lint, the docs site, Semgrep"
+description = "Everything: lint, tests, the bite check, the conformance matrix, the Rust probe, the README lint, the docs site, Semgrep"
 run = [
   { task = "lint" },
   { task = "test" },
   { task = "bite" },
+  { task = "conform:fast" },
   { task = "vxparser" },
   { task = "rust" },
   "cd docs/assets/src && npm ci --silent && node readme-lint.mjs",
+  "node docs/benchmarks/src/verdicts.mjs --check",
   "node docs/benchmarks/src/build-report.mjs && git diff --exit-code docs/benchmarks/index.html",
   { task = "site:check" },
   { task = "semgrep" },
@@ -126,8 +138,8 @@ dir = "docs/assets/src"
 run = "npm ci && node build-banners.mjs"
 
 [tasks.report]
-description = "Rebuild docs/benchmarks/index.html from docs/benchmarks/src/data.json"
-run = ["cd docs/assets/src && npm ci --silent", "node docs/benchmarks/src/build-report.mjs"]
+description = "Regenerate the verdict scorecards, then rebuild docs/benchmarks/index.html from docs/benchmarks/src/data.json"
+run = ["cd docs/assets/src && npm ci --silent", "node docs/benchmarks/src/verdicts.mjs", "node docs/benchmarks/src/build-report.mjs"]
 
 [tasks."site:dev"]
 description = "Run the documentation site with reload, on http://localhost:3012"

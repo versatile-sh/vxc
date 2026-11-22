@@ -1,0 +1,15 @@
+tool: kit/load
+peers: go-list
+category: finding
+tags: load error
+summary: an import of a missing package of the main module
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import (
+	_ "example.com/m/nothere"
+)

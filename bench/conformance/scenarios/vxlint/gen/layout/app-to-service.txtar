@@ -1,0 +1,24 @@
+tool: vxlint
+peers: vlint
+category: success
+tags: vlint layout
+rules: layout
+summary: app imports service
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- service/x.go --
+package service
+
+// X is a symbol.
+const X = 1
+-- app/y.go --
+package app
+
+import "example.com/m/service"
+
+// Y is a symbol.
+const Y = service.X
