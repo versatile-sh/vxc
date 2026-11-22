@@ -92,15 +92,13 @@ func TestSelectByTriggerClass(t *testing.T) {
 	root, pkgs, universe := setup(t)
 	all := []string{"*"}
 	cases := []struct {
-		name       string
-		changed    []string
-		deleted    []string
-		ignore     []string
-		outsideAll bool
-		inputs     map[string][]string
-		bumps      []string
-		want       []string
-		class      selection.Class
+		name    string
+		changed []string
+		deleted []string
+		ignore  []string
+		none    bool
+		want    []string
+		class   selection.Class
 	}{
 		{name: "library change reaches importers, test-only importers, mains and exec consumers", changed: []string{"a/a.go"}, want: []string{"a", "b", "c", "cmd/srv", "d", "e2e"}, class: selection.Go},
 		{name: "test file selects only its package", changed: []string{"a/a_test.go"}, want: []string{"a"}, class: selection.Test},
@@ -119,12 +117,9 @@ func TestSelectByTriggerClass(t *testing.T) {
 		{name: "go.mod selects all", changed: []string{"go.mod"}, want: all, class: selection.Module},
 		{name: "vendor tree selects all", changed: []string{"vendor/modules.txt"}, want: all, class: selection.Module},
 		{name: "deleted package directory selects all", deleted: []string{"z/z.go"}, want: all, class: selection.Orphan},
-		{name: "file outside every package selects nothing by default", changed: []string{"docs/guide.md"}, want: []string{}, class: selection.Outside},
-		{name: "dot directory is outside even with a package at the root", changed: []string{".github/workflows/ci.yml"}, want: []string{}, class: selection.Outside},
-		{name: "outside all selects every package", changed: []string{".github/workflows/ci.yml"}, outsideAll: true, want: all, class: selection.Outside},
-		{name: "a file a test reads selects that test", changed: []string{"docs/guide.md"}, inputs: map[string][]string{"docs": {"example.com/m/h"}}, want: []string{"h"}, class: selection.Outside},
-		{name: "pure require bump selects the importers of the bumped module", changed: []string{"go.mod", "go.sum"}, bumps: []string{"example.com/m/a"}, want: []string{"a", "b", "c", "cmd/srv", "d", "e2e"}, class: selection.Require},
-		{name: "go.mod change that is not a pure bump selects all", changed: []string{"go.mod"}, want: all, class: selection.Module},
+		{name: "file outside every package selects all", changed: []string{"docs/guide.md"}, want: all, class: selection.Outside},
+		{name: "dot directory is outside even with a package at the root", changed: []string{".github/workflows/ci.yml"}, want: all, class: selection.Outside},
+		{name: "outside none selects nothing", changed: []string{".github/workflows/ci.yml"}, none: true, want: []string{}, class: selection.Outside},
 		{name: "ignored file selects nothing", changed: []string{"docs/guide.md"}, ignore: []string{"*.md"}, want: []string{}, class: selection.Ignored},
 		{name: "ignored tree", changed: []string{"docs/guide.md"}, ignore: []string{"docs/**"}, want: []string{}, class: selection.Ignored},
 		{name: "file embedded by a parent and by its own package selects both", changed: []string{"p/q/data.txt"}, want: []string{"p", "p/q"}, class: selection.Embed},
@@ -136,13 +131,7 @@ func TestSelectByTriggerClass(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			in := selection.Input{Root: root, Packages: pkgs, Universe: universe, Ignore: tc.ignore, OutsideAll: tc.outsideAll, TestInputs: map[string][]string{}}
-			for rel, readers := range tc.inputs {
-				in.TestInputs[filepath.Join(root, rel)] = readers
-			}
-			if tc.bumps != nil {
-				in.Bumps = map[string][]string{filepath.Join(root, "go.mod"): tc.bumps}
-			}
+			in := selection.Input{Root: root, Packages: pkgs, Universe: universe, Ignore: tc.ignore, OutsideNone: tc.none}
 			for _, f := range tc.changed {
 				in.Changes = append(in.Changes, selection.Change{Path: filepath.Join(root, f)})
 			}

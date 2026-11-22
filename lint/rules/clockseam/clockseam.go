@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	"github.com/versatile-sh/vxc/kit/port"
-	"github.com/versatile-sh/vxc/lint/golang/shallow"
 	"github.com/versatile-sh/vxc/lint/rules/internal/module"
 	"github.com/versatile-sh/vxc/lint/rules/internal/scope"
 )
@@ -42,33 +41,28 @@ func (Rule) Name() string { return Name }
 
 // Check runs the rule on one file; the time import is resolved by name, and a local that shadows it silences only the scope it is declared in.
 func (r Rule) Check(f port.File, report port.Report) {
-	if !r.applies(f, ast.IsGenerated(f.AST), f.AST.Name.Name) {
+	if !r.applies(f) {
 		return
 	}
-	scope.Uses(f.AST, f.Src, "time", funcs, func(pos token.Pos, name string) {
+	scope.Uses(f.AST, "time", funcs, func(pos token.Pos, name string) {
 		report(pos, "time.%s: %s", name, message)
 	})
 }
 
-// CheckStore leaves the file to Check when its tokens may hold a use the rule reports, and is done otherwise.
-func (r Rule) CheckStore(t shallow.Tree, _ port.Report) bool {
-	return !r.applies(t.File, t.Generated(), t.PackageName()) || !scope.Possible(t, "time", funcs)
-}
-
 // Bodies asks for the bodies that use a name of the time package, when the rule applies to the file.
 func (r Rule) Bodies(f port.File) port.Need {
-	if !r.applies(f, ast.IsGenerated(f.AST), f.AST.Name.Name) {
+	if !r.applies(f) {
 		return port.Need{}
 	}
 	return port.Need{Uses: scope.Wants(f.AST, "time", funcs)}
 }
 
-func (r Rule) applies(f port.File, generated bool, pkg string) bool {
-	if f.Test || generated {
+func (r Rule) applies(f port.File) bool {
+	if f.Test || ast.IsGenerated(f.AST) {
 		return false
 	}
 	rel, ok := module.Rel(f)
-	return !ok || !(module.CompositionRoot(pkg, rel, module.Roots(r.roots)) || module.TestKit(rel) || clockName(path.Base(rel)) || clockName(pkg))
+	return !ok || !(module.CompositionRoot(f, rel, module.Roots(r.roots)) || module.TestKit(rel) || clockName(path.Base(rel)) || clockName(f.AST.Name.Name))
 }
 
 func clockName(name string) bool {

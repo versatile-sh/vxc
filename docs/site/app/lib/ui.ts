@@ -33,6 +33,7 @@ const en: Strings = {
   tools: [
     { id: 'vxlint', name: 'vxlint', what: 'Linter: syntax rules per file, in parallel', status: 'available', href: '/docs/guide/linter' },
     { id: 'vxfmt', name: 'vxfmt', what: 'Formatter: gofmt, gofumpt, goimports and gci in one pass, byte-identical', status: 'available', href: '/docs/guide/formatter' },
+    { id: 'vxtest', name: 'vxtest', what: 'Runs go test on only the packages a change can affect', status: 'available', href: '/docs/guide/test-runner' },
   ],
   meta: {
     title: 'vxc: high-performance Go tools',
@@ -42,7 +43,7 @@ const en: Strings = {
   hero: {
     lines: ['High-performance Go tools.', 'Lint in milliseconds.'],
     lead: 'vxc is a suite of Go tools, each its own binary. vxlint runs syntax rules on each file as soon as it is parsed, with no package loading and no type checking; vxfmt formats like gofmt, gofumpt, goimports and gci in one pass.',
-    note: 'vxtest is planned. Requires Go 1.27 or later.',
+    note: 'Requires Go 1.27 or later.',
     start: 'Get started',
     numbers: 'See the benchmarks',
     by: 'by versatile.sh',
@@ -122,6 +123,7 @@ const ptBr: Strings = {
   tools: [
     { id: 'vxlint', name: 'vxlint', what: 'Linter: regras de sintaxe por arquivo, em paralelo', status: 'available', href: '/docs/guide/linter' },
     { id: 'vxfmt', name: 'vxfmt', what: 'Formatador: gofmt, gofumpt, goimports e gci em uma passada, idêntico byte a byte', status: 'available', href: '/docs/guide/formatter' },
+    { id: 'vxtest', name: 'vxtest', what: 'Roda go test só nos pacotes que uma mudança pode afetar', status: 'available', href: '/docs/guide/test-runner' },
   ],
   meta: {
     title: 'vxc: ferramentas Go de alto desempenho',
@@ -131,7 +133,7 @@ const ptBr: Strings = {
   hero: {
     lines: ['Ferramentas Go de alto desempenho.', 'Lint em milissegundos.'],
     lead: 'O vxc é uma suíte de ferramentas Go, cada uma com seu binário. O vxlint roda regras de sintaxe em cada arquivo assim que o arquivo é lido, sem carregar pacotes e sem checar tipos; o vxfmt formata como gofmt, gofumpt, goimports e gci em uma passada.',
-    note: 'vxtest está planejado. Requer Go 1.27 ou mais novo.',
+    note: 'Requer Go 1.27 ou mais novo.',
     start: 'Começar',
     numbers: 'Ver os números',
     by: 'por versatile.sh',

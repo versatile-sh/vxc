@@ -14,8 +14,7 @@ import (
 // Class is the trigger class of a changed file, the reason a package is selected.
 type Class string
 
-// The trigger classes. Module and Orphan select every package, Outside only with OutsideAll; Ignored selects none;
-// Require selects the importers of the modules a pure require bump changed; TestInput the tests that read the file.
+// The trigger classes. Module, Orphan and Outside select every package; Ignored selects none.
 const (
 	Go         Class = "go"
 	Test       Class = "test"
@@ -28,8 +27,6 @@ const (
 	Module     Class = "module"
 	Orphan     Class = "orphan-go"
 	Outside    Class = "outside"
-	Require    Class = "require"
-	TestInput  Class = "test-input"
 	Ignored    Class = "ignored"
 )
 
@@ -39,17 +36,15 @@ type Change struct {
 	Deleted bool
 }
 
-// Input is a change against one load: Root, every loaded package, the matched Universe, the changes; Bumps maps a
-// go.mod whose diff only changed require versions to those module paths; TestInputs maps a path tests read to them.
+// Input is a change against one load: Root is the repository root, Packages every loaded package (test variants
+// included), Universe the packages the patterns matched; a file outside every package selects all unless OutsideNone.
 type Input struct {
-	Root       string
-	Packages   []*load.Package
-	Universe   []*load.Package
-	Changes    []Change
-	Ignore     []string
-	OutsideAll bool
-	Bumps      map[string][]string
-	TestInputs map[string][]string
+	Root        string
+	Packages    []*load.Package
+	Universe    []*load.Package
+	Changes     []Change
+	Ignore      []string
+	OutsideNone bool
 }
 
 // Trigger is why a file counts: its class, its path relative to Root and the package that owns it.
@@ -114,24 +109,13 @@ func Select(in Input) Result {
 				keep(lib, o.pkg, e)
 			}
 		}
-		for _, pkg := range readers(in.TestInputs, c.Path) {
-			r := Trigger{Class: TestInput, File: t.File, Package: pkg}
-			res.Files = append(res.Files, r)
-			keep(tests, pkg, r)
-		}
 		res.Files = append(res.Files, t)
 		switch t.Class {
 		case Ignored:
-		case Require:
-			for k := range g.byPath {
-				if slices.ContainsFunc(in.Bumps[filepath.Join(in.Root, filepath.FromSlash(t.File))], func(m string) bool { return k == m || strings.HasPrefix(k, m+"/") }) {
-					keep(lib, k, Trigger{Class: Require, File: t.File, Package: k})
-				}
-			}
 		case Module, Orphan:
 			res.Why = append(res.Why, t)
 		case Outside:
-			if in.OutsideAll {
+			if !in.OutsideNone {
 				res.Why = append(res.Why, t)
 			}
 		case Test:
@@ -233,12 +217,6 @@ func (g *graph) classify(in Input, c Change, embedded bool) Trigger {
 	case !embedded && ignored(in.Ignore, rel):
 		t.Class = Ignored
 		return t
-	case base == "go.mod" && in.Bumps[c.Path] != nil:
-		t.Class = Require
-		return t
-	case base == "go.sum" && in.Bumps[filepath.Join(filepath.Dir(c.Path), "go.mod")] != nil:
-		t.Class = Ignored
-		return t
 	case moduleFiles[base] || slices.Contains(dirs, "vendor"):
 		t.Class = Module
 		return t
@@ -285,17 +263,6 @@ func (g *graph) owner(root, dir string) *load.Package {
 		}
 		dir = filepath.Dir(dir)
 	}
-}
-
-func readers(inputs map[string][]string, file string) []string {
-	var out []string
-	for p, pkgs := range inputs {
-		if file == p || strings.HasPrefix(file, p+string(filepath.Separator)) {
-			out = append(out, pkgs...)
-		}
-	}
-	slices.Sort(out)
-	return slices.Compact(out)
 }
 
 func ignored(globs []string, rel string) bool {

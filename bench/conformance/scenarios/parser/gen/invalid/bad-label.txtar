@@ -1,9 +1,0 @@
-tool: vxc_parser
-peers: go/parser
-category: failure
-tags: parser invalid
-summary: a label in an expression is rejected by both
--- a.go --
-package m
-
-var x = L:

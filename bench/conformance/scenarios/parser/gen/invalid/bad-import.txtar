@@ -1,9 +1,0 @@
-tool: vxc_parser
-peers: go/parser
-category: failure
-tags: parser invalid
-summary: an import path that is not a string is rejected by both
--- a.go --
-package m
-
-import fmt

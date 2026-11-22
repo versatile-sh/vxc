@@ -84,8 +84,3 @@ func git(ctx context.Context, dir string, args ...string) (string, error) {
 	}
 	return string(out), nil
 }
-
-// Show returns the content of the file rel, relative to the top-level directory root, at revision rev.
-func Show(ctx context.Context, root, rev, rel string) (string, error) {
-	return git(ctx, root, "show", rev+":"+filepath.ToSlash(rel))
-}

@@ -6,7 +6,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"go/build"
 	"go/parser"
 	"go/token"
 	"io"
@@ -16,16 +15,10 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
 
-	"github.com/daixiang0/gci/pkg/parse"
-	"github.com/daixiang0/gci/pkg/section"
-	"github.com/daixiang0/gci/pkg/specificity"
-
 	"github.com/versatile-sh/vxc/fmt/app"
-	"github.com/versatile-sh/vxc/fmt/gomod"
 )
 
 type profile struct {
@@ -48,7 +41,6 @@ type row struct {
 	Files      int    `json:"files"`
 	RefChanged int    `json:"ref_changed"`
 	Diffs      int    `json:"diffs"`
-	Divergent  int    `json:"divergent"`
 	First      string `json:"first_diff,omitempty"`
 }
 
@@ -251,23 +243,7 @@ func vxfmt(t *testing.T, dir, enable string) {
 	}
 }
 
-var toolchainStd = gomod.StdPackages(build.Default.GOROOT)
-
-func gciDivergent(path string) bool {
-	f, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.ImportsOnly)
-	if err != nil {
-		return false
-	}
-	for _, is := range f.Imports {
-		p, _ := strconv.Unquote(is.Path.Value)
-		if toolchainStd[p] && (section.Standard{}).MatchSpecificity(&parse.GciImports{Path: p}).Equal(specificity.MisMatch{}) {
-			return true
-		}
-	}
-	return false
-}
-
-func compare(t *testing.T, orig, ref, vx string, files []string, r *row, gci bool) {
+func compare(t *testing.T, orig, ref, vx string, files []string, r *row) {
 	t.Helper()
 	for _, f := range files {
 		o, _ := os.ReadFile(filepath.Join(orig, f))
@@ -275,10 +251,6 @@ func compare(t *testing.T, orig, ref, vx string, files []string, r *row, gci boo
 		b, _ := os.ReadFile(filepath.Join(vx, f))
 		if !bytes.Equal(o, a) {
 			r.RefChanged++
-		}
-		if !bytes.Equal(a, b) && gci && gciDivergent(filepath.Join(orig, f)) {
-			r.Divergent++
-			continue
 		}
 		if !bytes.Equal(a, b) {
 			r.Diffs++
@@ -347,9 +319,9 @@ func TestDifferential(t *testing.T) {
 					reference(t, tools, ref, files, p.enable)
 					vxfmt(t, vx, p.enable)
 					r := row{Corpus: name, Input: input, Profile: p.name, Files: len(files)}
-					compare(t, orig, ref, vx, files, &r, strings.Contains(p.enable, "gci"))
+					compare(t, orig, ref, vx, files, &r)
 					rows = append(rows, r)
-					t.Logf("files=%d ref_changed=%d diffs=%d divergent=%d %s", r.Files, r.RefChanged, r.Diffs, r.Divergent, r.First)
+					t.Logf("files=%d ref_changed=%d diffs=%d %s", r.Files, r.RefChanged, r.Diffs, r.First)
 					if r.Diffs > 0 {
 						t.Errorf("%d files differ from the reference, first %s", r.Diffs, r.First)
 					}

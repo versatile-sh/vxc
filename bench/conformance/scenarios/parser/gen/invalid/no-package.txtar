@@ -1,7 +1,0 @@
-tool: vxc_parser
-peers: go/parser
-category: failure
-tags: parser invalid
-summary: a file without a package clause is rejected by both
--- a.go --
-func X() {}
