@@ -5,7 +5,10 @@ import { baseOptions } from '@/lib/layout.shared';
 import { langOf, prefix, type Lang } from '@/lib/i18n';
 import { seo, softwareApplication } from '@/lib/seo';
 import { org, reportPath, repoUrl } from '@/lib/shared';
-import { numbers, ui } from '@/lib/ui';
+import { ui } from '@/lib/ui';
+import { buildBench } from '@/lib/bench';
+import { BenchGrid } from '@/components/bench-grid';
+import { IrisLink } from '@/components/iris';
 import { CopyCommand } from '@/components/copy';
 import { StatusBadge } from '@/components/status';
 import { DiscordMark, GitHubMark } from '@/components/logo';
@@ -14,12 +17,12 @@ const install = 'go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest';
 
 export function loader({ params }: Route.LoaderArgs) {
   if (params.lang && params.lang !== 'pt-br') throw new Response('Not found', { status: 404 });
-  return { lang: langOf(params.lang) };
+  return { lang: langOf(params.lang), bench: buildBench() };
 }
 
-export function clientLoader({ params }: Route.ClientLoaderArgs) {
+export async function clientLoader({ params, serverLoader }: Route.ClientLoaderArgs) {
   if (params.lang && params.lang !== 'pt-br') throw new Response('Not found', { status: 404 });
-  return { lang: langOf(params.lang) };
+  return serverLoader();
 }
 
 export function meta({ loaderData: data }: Route.MetaArgs) {
@@ -64,12 +67,8 @@ function Headline({ lines, level = 2 }: { lines: [string, string]; level?: 1 | 2
   );
 }
 
-function seconds(s: number) {
-  return `${s.toFixed(3)} s`;
-}
-
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const lang = loaderData.lang;
+  const { lang, bench } = loaderData;
   const t = ui[lang];
   const p = prefix(lang);
 
@@ -84,9 +83,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             <Headline lines={t.hero.lines} level={1} />
             <p className="lead">{t.hero.lead}</p>
             <div className="actions">
-              <Link className="button primary" to={`${p}/docs/guide/getting-started`}>
+              <IrisLink className="button primary" to={`${p}/docs/guide/getting-started`}>
                 {t.hero.start}
-              </Link>
+              </IrisLink>
               <a className="button secondary" href="#numbers">
                 {t.hero.numbers}
               </a>
@@ -97,45 +96,37 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           <Mascot stage={1} eager />
         </section>
 
-        <section className="band split" id="numbers" aria-labelledby="numbers-title">
-          <div className="band-head">
-            <div id="numbers-title">
-              <Headline lines={t.race.lines} />
+        <section className="band" id="numbers" aria-labelledby="numbers-title">
+          <div className="band-head bench-head">
+            <div>
+              <div id="numbers-title">
+                <Headline lines={t.race.lines} />
+              </div>
+              <p className="lead">{t.race.lead}</p>
             </div>
-            <p className="lead">{t.race.lead}</p>
             <Mascot stage={3} />
           </div>
-          <div className="race">
-            {numbers.golangci.map((row) => (
-              <figure className="race-row" key={row.corpus}>
-                <figcaption>
-                  <span className="corpus">{row.corpus}</span>
-                  <span className="ratio">{row.ratio}</span>
-                </figcaption>
-                <div className="bar-line">
-                  <span className="bar-label">golangci-lint</span>
-                  <span className="bar slow" style={{ ['--w' as string]: '100%' }} />
-                  <span className="bar-value">{seconds(row.golangci)}</span>
-                </div>
-                <div className="bar-line">
-                  <span className="bar-label">vxlint</span>
-                  <span className="bar fast" style={{ ['--w' as string]: `${Math.max((row.vxlint / row.golangci) * 100, 0.8)}%` }} />
-                  <span className="bar-value">{seconds(row.vxlint)}</span>
-                </div>
-                <p className="cold">
-                  {t.race.cold}: golangci-lint {row.coldGolangci}, <strong>{row.cold}</strong>
-                </p>
-              </figure>
+          <BenchGrid bench={bench} lang={lang} t={t.bench} />
+          <ul className="corpora" aria-label={t.bench.corpus}>
+            {bench.corpora.map((c) => (
+              <li key={c.id}>
+                <a href={c.repo}>
+                  <span className="corpus-name">{c.name}</span>
+                  <span className="corpus-what">{t.bench.corpora[c.id]}</span>
+                  <span className="corpus-facts">
+                    {[c.size, c.files ? `${new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'pt-BR').format(c.files)} ${t.bench.goFiles}` : null, c.pin ? `${t.bench.pinned} ${c.pin}` : null].filter(Boolean).join(' · ')}
+                  </span>
+                </a>
+              </li>
             ))}
-            <p className="race-vlint">{t.race.vlint}</p>
-            <div className="actions">
-              <a className="button secondary" href={reportPath}>
-                {t.race.report}
-              </a>
-              <Link className="quiet" to={`${p}/docs/guide/benchmarks`}>
-                {t.race.method}
-              </Link>
-            </div>
+          </ul>
+          <div className="actions">
+            <a className="button secondary" href={reportPath}>
+              {t.race.report}
+            </a>
+            <Link className="quiet" to={`${p}/docs/guide/benchmarks`}>
+              {t.race.method}
+            </Link>
           </div>
         </section>
 
@@ -208,9 +199,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           <Headline lines={t.close.lines} />
           <p className="lead">{t.close.lead}</p>
           <div className="actions">
-            <Link className="button primary" to={`${p}/docs/guide/linter/quickstart`}>
+            <IrisLink className="button primary" to={`${p}/docs/guide/linter/quickstart`}>
               {t.close.start}
-            </Link>
+            </IrisLink>
             <a className="button secondary" href={org.discord}>
               <DiscordMark />
               {t.close.discord}

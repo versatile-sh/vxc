@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import { uiTranslations } from 'fumadocs-ui/i18n';
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
 import { DiscordMark, GitHubMark, Logo } from '@/components/logo';
@@ -42,7 +43,12 @@ export function baseOptions(lang: Lang = 'en'): BaseLayoutProps {
       { text: t.nav.guide, url: `${p}/docs/guide`, active: 'nested-url' },
       {
         type: 'menu',
-        text: t.nav.tools,
+        text: (
+          <span className="menu-trigger">
+            {t.nav.tools}
+            <ChevronDown aria-hidden="true" className="menu-chevron" />
+          </span>
+        ),
         items: t.tools.map((tool) => ({ text: tool.name, description: tool.what, url: `${p}${tool.href}` })),
       },
       { text: t.nav.learn, url: `${p}/docs/learn`, active: 'nested-url' },

@@ -1,8 +1,8 @@
 export function Logo() {
   return (
-    <span className="logo" aria-label="vxc">
-      <img className="logo-light" src="/vxc-logo-light.svg" alt="" width={86} height={19} />
-      <img className="logo-dark" src="/vxc-logo-dark.svg" alt="" width={86} height={19} />
+    <span className="logo">
+      <img src="/vx-platypus.png" alt="" width={26} height={35} />
+      <span className="logo-word">vxc</span>
     </span>
   );
 }

@@ -23,11 +23,11 @@ mise run site:check    # the gate, part of mise run check
 | `scripts/postbuild.ts` | Writes each page as Markdown (`<page>.md`), `llms.txt`, `llms-full.txt`, `sitemap.xml` and `robots.txt` |
 | `scripts/check-links.ts` | Fails on any internal link of the built site that leads nowhere |
 | `scripts/i18n.ts` | `status`, `check`, `extract`, `apply` for the pt-BR pages |
-| `scripts/og.ts` | Renders the social cards `public/og/{en,pt-br}.png` (needs `rsvg-convert`; run by hand, commit the result) |
+| `scripts/og.ts` | Renders the social cards `public/og/{en,pt-br}.png`, the logo mascot `public/vx-platypus.png` and `public/favicon.png` from mascot stage 1 (needs `rsvg-convert` and ImageMagick; run by hand, commit the result) |
 
 ## Generated pages
 
-The rule pages come from `lint/rules` (package and `Rule` doc comments, the options table of `docs/configuration.md`, a test fixture with its `// want` lines), the CLI reference from `vxlint -h`, the config reference from `docs/vxlint.schema.json`, the roadmap and the performance page from `docs/benchmarks/src/data.json`, and the configuration, nolint, output, exit-code, architecture, contributing, security, benchmark and release pages from the Markdown files of the same subject. Edit the source and run `bun run generate`; `site:check` fails while a generated page differs from its source. The numbers on the landing page live in `app/lib/ui.ts`, and a test fails when one of them is not in `docs/benchmarks/results.md`.
+The rule pages come from `lint/rules` (package and `Rule` doc comments, the options table of `docs/configuration.md`, a test fixture with its `// want` lines), the CLI reference from `vxlint -h`, the config reference from `docs/vxlint.schema.json`, the roadmap and the performance page from `docs/benchmarks/src/data.json`, and the configuration, nolint, output, exit-code, architecture, contributing, security, benchmark and release pages from the Markdown files of the same subject. Edit the source and run `bun run generate`; `site:check` fails while a generated page differs from its source. The benchmark grid of the landing page is built at build time from `docs/benchmarks/history.jsonl` (the same-work pairs) and `docs/benchmarks/src/data.json` (the other rows, the corpora and the formatter peers) by `app/lib/bench.ts`; a test checks its speedups against `docs/benchmarks/results.md`. A tool or scenario with no measurement shows "not measured".
 
 ## Languages
 
