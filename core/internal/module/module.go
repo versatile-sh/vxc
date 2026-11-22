@@ -29,10 +29,19 @@ func Top(rel string) string {
 	return top
 }
 
-// CompositionRoot reports whether the file is in a main package or under app/ or cmd/.
-func CompositionRoot(f port.File, rel string) bool {
-	top := Top(rel)
-	return f.AST.Name.Name == "main" || top == "app" || top == "cmd"
+var defaultRoots = []string{"app", "cmd"}
+
+// Roots returns the configured composition-root folders, or app and cmd when none are configured (nil).
+func Roots(configured []string) []string {
+	if configured != nil {
+		return configured
+	}
+	return defaultRoots
+}
+
+// CompositionRoot reports whether the file is in a main package or under one of the root folders.
+func CompositionRoot(f port.File, rel string, roots []string) bool {
+	return f.AST.Name.Name == "main" || slices.Contains(roots, Top(rel))
 }
 
 // TestKit reports whether the package is a test-support package, named with a "test" suffix.

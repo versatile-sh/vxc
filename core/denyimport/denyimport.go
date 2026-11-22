@@ -3,7 +3,9 @@
 package denyimport
 
 import (
+	"fmt"
 	"go/ast"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -14,45 +16,79 @@ import (
 // Name is the rule name used in findings and in rule selection.
 const Name = "deny-import"
 
-type denied struct{ pkg, desc string }
-
-type list struct {
-	name  string
-	files func(f port.File) bool
-	deny  []denied
-}
-
 const fake = "write a hand fake"
 
 const slog = "use log/slog"
 
-var lists = []list{
+// Denied is an import path prefix, exact when it ends in "$", and the message that explains the ban.
+type Denied struct {
+	Pkg     string `yaml:"pkg"`
+	Message string `yaml:"message"`
+}
+
+// List is one named ban list. Files is "tests", "sources" or "all" (the default); SkipDirs names folders it does not apply to.
+type List struct {
+	Name     string   `yaml:"name"`
+	Files    string   `yaml:"files"`
+	SkipDirs []string `yaml:"skip-dirs"`
+	Deny     []Denied `yaml:"deny"`
+}
+
+// Options configures the rule; Lists, when not nil, replaces the shared default lists.
+type Options struct {
+	Lists []List `yaml:"lists"`
+}
+
+var defaultLists = []List{
 	{
-		name:  "no-mocks",
-		files: func(f port.File) bool { return f.Test },
-		deny:  []denied{{"github.com/golang/mock", fake}, {"go.uber.org/mock", fake}, {"github.com/stretchr/testify/mock", fake}},
+		Name:  "no-mocks",
+		Files: "tests",
+		Deny:  []Denied{{"github.com/golang/mock", fake}, {"go.uber.org/mock", fake}, {"github.com/stretchr/testify/mock", fake}},
 	},
 	{
-		name:  "one-logger",
-		files: func(f port.File) bool { return !module.HasDir(f, "cmd") },
-		deny:  []denied{{"log$", slog}, {"go.uber.org/zap", slog}, {"github.com/sirupsen/logrus", slog}, {"github.com/rs/zerolog", slog}},
+		Name:     "one-logger",
+		SkipDirs: []string{"cmd"},
+		Deny:     []Denied{{"log$", slog}, {"go.uber.org/zap", slog}, {"github.com/sirupsen/logrus", slog}, {"github.com/rs/zerolog", slog}},
 	},
 }
 
-// Rule reports imports that a list of the shared depguard config denies for the file.
-type Rule struct{}
+// Rule reports imports that a list of the shared depguard config denies for the file; the zero value uses those lists.
+type Rule struct{ lists []List }
+
+// Configure returns a copy of the rule with the options applied, or an error naming a list with an unknown Files value.
+func (r Rule) Configure(o Options) (Rule, error) {
+	for _, l := range o.Lists {
+		if !slices.Contains([]string{"", "tests", "sources", "all"}, l.Files) {
+			return r, fmt.Errorf("list %q: files must be tests, sources or all, got %q", l.Name, l.Files)
+		}
+	}
+	r.lists = o.Lists
+	return r, nil
+}
 
 // Name returns the rule name.
 func (Rule) Name() string { return Name }
 
+func (l List) applies(f port.File) bool {
+	switch {
+	case l.Files == "tests" && !f.Test, l.Files == "sources" && f.Test:
+		return false
+	}
+	return !module.HasDir(f, l.SkipDirs...)
+}
+
 // Check runs the rule on one file; generated files are skipped. A deny entry is a string prefix of the import path,
-// exact when it ends in "$"; the file globs are tested on the module-relative path, not the absolute one.
-func (Rule) Check(f port.File, report port.Report) {
+// exact when it ends in "$"; SkipDirs match folders of the module-relative path, not the absolute one.
+func (r Rule) Check(f port.File, report port.Report) {
 	if ast.IsGenerated(f.AST) {
 		return
 	}
+	lists := r.lists
+	if lists == nil {
+		lists = defaultLists
+	}
 	for _, l := range lists {
-		if !l.files(f) {
+		if !l.applies(f) {
 			continue
 		}
 		for _, is := range f.AST.Imports {
@@ -60,9 +96,9 @@ func (Rule) Check(f port.File, report port.Report) {
 			if err != nil {
 				continue
 			}
-			for _, d := range l.deny {
-				if matches(d.pkg, p) {
-					report(is.Pos(), "import '%s' is not allowed from list '%s': %s", p, l.name, d.desc)
+			for _, d := range l.Deny {
+				if matches(d.Pkg, p) {
+					report(is.Pos(), "import '%s' is not allowed from list '%s': %s", p, l.Name, d.Message)
 					break
 				}
 			}

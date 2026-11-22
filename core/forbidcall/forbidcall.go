@@ -3,10 +3,12 @@
 package forbidcall
 
 import (
+	"fmt"
 	"go/ast"
 	"go/token"
 	"path"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -17,28 +19,84 @@ import (
 // Name is the rule name used in findings and in rule selection.
 const Name = "forbid-call"
 
-type pattern struct {
+// Pattern is a regular expression tested on the qualified name, such as fmt.Println, and the reason it is forbidden.
+type Pattern struct {
+	Match   string `yaml:"match"`
+	Message string `yaml:"message"`
+}
+
+// Options configures the rule; a field left nil keeps the shared default. Patterns replace the default list,
+// ExcludeDirs names folders and ExcludeFiles base names where the calls are allowed; test and generated files always are.
+type Options struct {
+	Patterns     []Pattern `yaml:"patterns"`
+	ExcludeDirs  []string  `yaml:"exclude-dirs"`
+	ExcludeFiles []string  `yaml:"exclude-files"`
+}
+
+type compiled struct {
 	re  *regexp.Regexp
 	msg string
 }
 
-var patterns = []pattern{
-	{regexp.MustCompile(`^fmt\.Print.*$`), "write through an injected writer or logger"},
-	{regexp.MustCompile(`^context\.(Background|TODO)$`), "inherit the caller context"},
+type settings struct {
+	patterns []compiled
+	dirs     []string
+	files    []string
+}
+
+var defaults = settings{
+	patterns: []compiled{
+		{regexp.MustCompile(`^fmt\.Print.*$`), "write through an injected writer or logger"},
+		{regexp.MustCompile(`^context\.(Background|TODO)$`), "inherit the caller context"},
+	},
+	dirs:  []string{"app", "cmd"},
+	files: []string{"main.go"},
 }
 
 var versionDir = regexp.MustCompile(`^v[0-9]+$`)
 
 // Rule reports uses of fmt.Print*, context.Background and context.TODO outside app/, cmd/, main.go and test files.
-type Rule struct{}
+// The zero value uses those defaults; Configure returns a copy with other options.
+type Rule struct{ cfg *settings }
+
+// Configure returns a copy of the rule with the options applied, or an error naming the pattern that does not compile.
+func (r Rule) Configure(o Options) (Rule, error) {
+	s := defaults
+	if o.Patterns != nil {
+		s.patterns = make([]compiled, 0, len(o.Patterns))
+		for _, p := range o.Patterns {
+			re, err := regexp.Compile(p.Match)
+			if err != nil {
+				return r, fmt.Errorf("pattern %q: %w", p.Match, err)
+			}
+			s.patterns = append(s.patterns, compiled{re, p.Message})
+		}
+	}
+	if o.ExcludeDirs != nil {
+		s.dirs = o.ExcludeDirs
+	}
+	if o.ExcludeFiles != nil {
+		s.files = o.ExcludeFiles
+	}
+	r.cfg = &s
+	return r, nil
+}
+
+func (r Rule) settings() *settings {
+	if r.cfg != nil {
+		return r.cfg
+	}
+	return &defaults
+}
 
 // Name returns the rule name.
 func (Rule) Name() string { return Name }
 
 // Check runs the rule on one file. Differences from analyze-types: a local variable that shadows an import name is
 // still matched, and only identifiers brought in by a dot import are matched bare.
-func (Rule) Check(f port.File, report port.Report) {
-	if f.Test || ast.IsGenerated(f.AST) || module.HasDir(f, "app", "cmd") || path.Base(strings.ReplaceAll(f.Path, `\`, "/")) == "main.go" {
+func (r Rule) Check(f port.File, report port.Report) {
+	s := r.settings()
+	if f.Test || ast.IsGenerated(f.AST) || module.HasDir(f, s.dirs...) || slices.Contains(s.files, path.Base(strings.ReplaceAll(f.Path, `\`, "/"))) {
 		return
 	}
 	names, dots := imports(f.AST)
@@ -82,12 +140,12 @@ func (Rule) Check(f port.File, report port.Report) {
 				return false
 			}
 			if pkg, ok := names[x.Name]; ok {
-				match(report, n.Pos(), x.Name+"."+n.Sel.Name, pkg+"."+n.Sel.Name)
+				match(s.patterns, report, n.Pos(), x.Name+"."+n.Sel.Name, pkg+"."+n.Sel.Name)
 			}
 			return false
 		case *ast.Ident:
 			for _, pkg := range dots {
-				match(report, n.Pos(), n.Name, pkg+"."+n.Name)
+				match(s.patterns, report, n.Pos(), n.Name, pkg+"."+n.Name)
 			}
 		}
 		return true
@@ -96,7 +154,7 @@ func (Rule) Check(f port.File, report port.Report) {
 	walk(f.AST)
 }
 
-func match(report port.Report, pos token.Pos, src, text string) {
+func match(patterns []compiled, report port.Report, pos token.Pos, src, text string) {
 	for _, p := range patterns {
 		if p.re.MatchString(text) {
 			report(pos, "use of `%s` forbidden because %q", src, p.msg)
