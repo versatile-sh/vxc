@@ -16,8 +16,13 @@ The conformance suite (`mise run conform`) accepts the differences listed here a
 
 ## golines: generated files
 
-The golines command skips a file whose leading comments look generated (`--ignore-generated`, on by default) and prints nothing for it; golangci-lint's golines formatter, and vxfmt, format every file they are given and leave generated files to `exclusions.generated`. `mise run fmt-parity` runs the golines command with `--no-ignore-generated`.
+Peer: the standalone golines command. It skips a file whose leading comments look generated (`--ignore-generated`, on by default) and prints nothing for it. golangci-lint's golines formatter, and vxfmt, format every file they are given and leave generated files to `exclusions.generated` (`lax`, the default, `strict`, `disable`; same names and meanings in `.vxfmt.yml` and in `vxfmt migrate`). vxfmt therefore matches golangci-lint, the contract it follows, and differs from the standalone command by the command's own default, which golangci-lint also overrides. `mise run fmt-parity` runs the golines command with `--no-ignore-generated`, so the comparison is byte for byte.
 
-## golangci-lint 2.15.0 fmt: settings it passes differently
+Comparison note: on a generated file a plain `golines` run prints nothing and vxfmt, with `exclusions.generated: disable`, rewrites long lines; with the default `lax` vxfmt also leaves the file untouched, exit code 0 for both.
 
-Not observed as a byte difference on the five corpora, recorded from its source: golangci-lint embeds goimports of x/tools v0.52.0 and gci v0.13.7, and calls gofumpt with an empty module path and the root module's Go version, where the gofumpt command reads each file's go.mod. `vxfmt migrate` reports the module path as a partial setting.
+
+## golangci-lint 2.15.0 fmt: embedded tool versions
+
+golangci-lint embeds goimports of x/tools v0.52.0 and gci v0.13.7; vxfmt pins x/tools v0.53.0 and gci v0.14.0, the standalone tools it is byte-identical to. The settings golangci-lint passes to gofumpt (an empty module path and the root module's Go version) are no longer a difference: `vxfmt migrate` writes `settings.gofumpt.ignore-go-mod: true` and the root `go.mod` Go version as `lang-version`, and vxfmt then passes gofumpt the same options for every file.
+
+Comparison note: not observed as a byte difference on the five corpora (no file, exit code 0 on both); a reviewer sees none unless a file hits a change between the embedded and the pinned release, and the version gap is inherent to using the standalone tools as the reference.
