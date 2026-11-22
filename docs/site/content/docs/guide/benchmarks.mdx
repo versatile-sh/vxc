@@ -434,48 +434,60 @@ The machine was shared with other sessions' builds and test runs (load average 2
 The ratios, CPU time and peak memory of the same pairs, as ranges over the five corpora, are in the Verdicts table. Peak memory is where vxfmt loses on the largest corpora (kubernetes: 237 to 490 MB against 85 to 165 MB for the peers); the cause is not profiled yet.
 ## Market use cases and savings
 
-The equal-work pair of the benchmarks (vxlint `no-init`, `forbid-call`, `deny-import` against golangci-lint 2.15.0 with only `gochecknoinits`, `forbidigo`, `depguard`) timed where a company pays for linting, by the scripts of `bench/usecases/` and the procedure of [methodology.md](/docs/learn/benchmark-methodology#market-use-cases). Lint stage only: checkout, module download, build and tests are outside every number. Session `usecases-2026-11-22`; the machine was shared with other sessions' builds and fuzzers (load average 39 to 58 on 16 threads), which slows both sides. A cell marked pending is queued on the measurement lock and not measured yet; vxfmt and vxtest do not ship yet, so their vxc side is empty.
+The equal-work pair of the benchmarks (vxlint `no-init`, `forbid-call`, `deny-import` against golangci-lint 2.15.0 with only `gochecknoinits`, `forbidigo`, `depguard`) timed where a company pays for linting, by the scripts of `bench/usecases/` and the procedure of [methodology.md](/docs/learn/benchmark-methodology#market-use-cases). Lint stage only: checkout, module download, build and tests are outside every number. Session `usecases-2026-11-22`; the machine was shared with other sessions' builds and fuzzers (load average 39 to 58 on 16 threads), which slows both sides. A cell marked pending is not measured yet; vxfmt and vxtest do not ship yet, so their vxc side is empty.
 
 ### Measured
 
 | Use case | Corpus, scope | golangci-lint | vxlint | Ratio |
 |---|---|---|---|---|
 | 1. Inner loop, 1-file edit (PR merge `112c4b98a8b`, `pkg/features`), caches warm, 1 finding in both | kubernetes `43cbb94ee` | 0.955 s (0.751), 1.75 s CPU, 111 MB | 0.031 s (0.024), 0.02 s CPU, 14 MB | 30.6x wall, 95% CI [28.1, 32.8], p \< 0.001; 88.3x CPU |
-| 1. Inner loop, 10-file edit (PR merge `5ea8f9b0cf0`) | kubernetes | pending | pending | pending |
-| 2. PR CI, fresh runner, 8 merged commits | prometheus | pending | pending | pending |
-| 2. PR CI, caches restored from `main`, 8 merged commits | prometheus | pending | pending | pending |
-| 2. PR CI, fresh runner, 4 merged PRs | kubernetes | pending | pending | pending |
-| 2. PR CI, caches restored from `main`, 4 merged PRs | kubernetes | pending | pending | pending |
-| 3. Monorepo full run, warm build cache | kubernetes | pending | pending | pending |
-| 3. Monorepo full run, cold | kubernetes | pending | pending | pending |
+| 1. Inner loop, 10-file edit (PR merge `5ea8f9b0cf0`, 3 directories), caches warm, 56 findings in both | kubernetes `43cbb94ee` | 9.53 s, 25.4 s CPU, 2,075 MB | 0.105 s, 0.14 s CPU, 25 MB | 90.5x wall, 95% CI [75.0, 99.8], p \< 0.001; 181.8x CPU |
+| 2. PR CI, fresh runner, 8 merged commits, 81 or 82 findings in both on each | prometheus | 223.6 s, 792 s CPU, 3,105 MB | 0.114 s, 0.24 s CPU, 49 MB | 1,935x wall, 95% CI [1,260, 2,234], sign test p = 0.008; 3,332x CPU |
+| 2. PR CI, caches restored from `main`, the same 8 commits | prometheus | 60.6 s, 225 s CPU, 2,070 MB | 0.111 s, 0.23 s CPU, 48 MB | 509x wall, 95% CI [363, 746], sign test p = 0.008; 951x CPU |
+| 2. PR CI, fresh runner, 4 merged PRs | kubernetes | not comparable yet (see below) | | |
+| 2. PR CI, caches restored from `main`, 4 merged PRs | kubernetes | not comparable yet (see below) | | |
+| 3. Monorepo full run, warm build cache | kubernetes | not comparable yet (see below) | | |
+| 3. Monorepo full run, cold | kubernetes | not comparable yet (see below) | | |
 
 Inner loop: 20 interleaved runs per side after one discarded pair, every run preceded by a new edit of the PR's files, so golangci-lint's result cache misses for the edited package as it does on a developer machine; median (minimum).
 
-The same 1-file and 10-file edits through `gofmt -l`, `goimports -l` (x/tools v0.53.0) and `go test` of the edited packages are recorded as the incumbent cost for vxfmt and vxtest: pending.
+PR CI: one run per tool per commit, the two tools alternating on the same checkout; median over the 8 commits of each side, and the ratio is the median of the per-commit ratios with a seeded bootstrap interval over commits and an exact two-sided sign test (8 of 8 commits faster gives p = 0.008). Every commit had identical findings in both tools. In the restored rows golangci-lint ranged from 47 s to 225 s: the cache of the pinned head did not help commit `930ee31a6ea0`.
+
+Kubernetes, whole module: golangci-lint reported 838 findings and vxlint 831. The 7 extra are `forbidigo` findings on `context.TODO` in two non-test helper files under `test/integration` (`apiserver/apidefinitions/helper.go`, `apiserver/cel/authorizerselector/helper.go`). Until that difference is explained and fixed, the kubernetes whole-module rows carry no ratio. The PR replay of the fourth kubernetes PR was also stopped by a SIGTERM from outside the script. The 1-file and 10-file inner-loop scopes do not include those files and match exactly.
+
+The same edits through the formatter and test incumbents, every run after a fresh edit, median; vxfmt and vxtest do not ship yet, so there is no vxc side and no ratio:
+
+| Edit | `gofmt -l` (20 runs) | `goimports -l`, x/tools v0.53.0 (20 runs) | `go test` of the edited packages (3 runs) |
+|---|---|---|---|
+| 1 file | 0.025 s, 8 MB | 0.041 s, 12 MB | 1.01 s, 0.65 s CPU, 92 MB |
+| 10 files | 0.051 s, 10 MB | 0.091 s, 13 MB | 16.0 s, 29.1 s CPU, 2,949 MB; exit 1 on every run, as `test/e2e_node` needs its own harness |
 
 ### Derived from the measured rows
 
 | Use case | golangci-lint | vxlint |
 |---|---|---|
-| 4. Nightly full run, kubernetes, cost per run and per year | pending (row 3 cold) | pending |
-| 5. Merge queue, PRs per hour one runner validates, lint stage | pending (row 2) | pending |
+| 4. Nightly full run, kubernetes, cost per run and per year | pending (row 3 cold, parity) | pending |
+| 5. Merge queue, prometheus, PRs per hour one runner validates, lint stage, caches restored | 59 | about 32,600 |
+| 5. Merge queue, prometheus, fresh runner per PR | 16 | about 31,700 |
 
 ### Projections
 
 Every figure here is a projection from a measured row, with the formulas and prices of [the economics model](/docs/learn/benchmark-methodology#the-economics-model) (GitHub `linux_4_core` 0.012 USD a minute, Azure `Standard_D4s_v5` 0.048 USD a vCPU-hour, 3.76 W a busy vCPU, read on 2026-11-22).
 
-| Per 1,000 PRs a month | golangci-lint | vxlint | Saved |
+| Per 1,000 PRs a month, prometheus, caches restored from `main` (the conservative case) | golangci-lint | vxlint | Saved |
 |---|---|---|---|
-| Runner minutes | pending (row 2) | pending | pending |
-| GitHub cost, lint as a step | pending | pending | pending |
-| GitHub cost, lint as its own job (rounded up per job) | pending | pending | pending |
-| Cloud CPU cost | pending | pending | pending |
-| Energy | pending | pending | pending |
+| Runner minutes | 1,010 | 1.8 | 1,008 |
+| GitHub cost, lint as a step | 12.12 USD | 0.02 USD | 12.10 USD |
+| GitHub cost, lint as its own job (rounded up per job) | 24.00 USD | 12.00 USD | 12.00 USD |
+| Cloud CPU cost | 3.00 USD | 0.003 USD | 3.00 USD |
+| Energy | 0.235 kWh | 0.0002 kWh | 0.235 kWh |
 
 | Per 100 engineers a month (10 PRs and 20 linted edits a day each, 21 workdays) | golangci-lint | vxlint | Saved |
 |---|---|---|---|
 | Developer wait on the 1-file inner-loop lint, 42,000 edits | 11.1 hours | 0.36 hours | 10.8 hours |
-| CI runner minutes, 1,000 PRs | pending (row 2) | pending | pending |
+| CI runner minutes, 1,000 PRs (prometheus, restored caches) | 1,010 | 1.8 | 1,008 |
+
+On a fresh runner with no cache the same 1,000 PRs cost 3,727 runner minutes, 44.72 USD as a step (48.00 USD as its own job) and 10.56 USD of cloud CPU for golangci-lint, against 1.9 minutes, 0.02 USD (12.00 USD as its own job, the one-minute floor) and 0.003 USD for vxlint. These are cents to tens of dollars per 1,000 PRs for three rules; the money scales with PR volume and with the rule set, which this equal-work pair does not measure.
 
 The developer-wait row is arithmetic on the measured 1-file medians: 42,000 x 0.955 s = 11.1 hours against 42,000 x 0.031 s = 0.36 hours. It is time a developer waits for the hook, not money; no wage is assumed.
 ## vxtest: selection on etcd and prometheus

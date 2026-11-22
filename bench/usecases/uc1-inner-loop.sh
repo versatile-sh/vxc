@@ -26,6 +26,7 @@ for spec in ${UC1_CASES:-1:112c4b98a8b 10:5ea8f9b0cf0}; do
     "$label" "$W" "${UC1_RUNS:-20}" "$HERE" "$(printf '"%s",' "${files[@]}" | sed 's/,$//')" "$(printf '"%s",' "${files[@]}" | sed 's/,$//')" \
     "${UC1_RUNS:-20}" "$HERE" "$(printf '"%s",' "${files[@]}" | sed 's/,$//')" "$U" "$(printf '"%s",' "${files[@]}" | sed 's/,$//')" \
     "${UC1_TEST_RUNS:-3}" "$HERE" "$(printf '"%s",' "${files[@]}" | sed 's/,$//')" "$(printf '"%s",' $pkgs | sed 's/,$//')" > "$U/out/$label-incumbent.json"
+  mkdir -p "$U/out/$label-incumbent"
   (cd "$HERE" && flock "$LOCK" "$VXBENCH" run -out "$U/out/$label-incumbent" "$U/out/$label-incumbent.json") > "$U/out/$label-incumbent.tsv" 2> "$U/out/$label-incumbent.err" || true
   git -C "$W" checkout -q -- "${files[@]}"
 done

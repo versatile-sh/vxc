@@ -1123,7 +1123,7 @@
   {
    "date": "2026-11-22",
    "title": "Market use cases and the economics model",
-   "text": "Five use cases where companies pay for linting, scripted in bench/usecases/: the inner loop (a real 1-file and 10-file PR edited again before every run on kubernetes), pull-request CI replaying merged PRs of prometheus and kubernetes on a fresh runner and with caches restored, the monorepo full run, the nightly and the merge queue. Prices come from the GitHub Actions and Azure price pages and the energy coefficient from Cloud Carbon Footprint, read on 2026-11-22. First result: the 1-file inner loop on kubernetes, 0.955 s for golangci-lint against 0.031 s for vxlint, 30.6x (95% CI 28.1 to 32.8). The other rows are queued on the measurement lock.",
+   "text": "Five use cases where companies pay for linting, scripted in bench/usecases/: the inner loop (a real 1-file and 10-file PR edited again before every run on kubernetes), pull-request CI replaying merged PRs of prometheus and kubernetes on a fresh runner and with caches restored, the monorepo full run, the nightly and the merge queue. Prices come from the GitHub Actions and Azure price pages and the energy coefficient from Cloud Carbon Footprint, read on 2026-11-22. First result: the 1-file inner loop on kubernetes, 0.955 s for golangci-lint against 0.031 s for vxlint, 30.6x (95% CI 28.1 to 32.8). Then the 10-file inner loop, 9.53 s against 0.105 s, 90.5x; and pull-request CI over 8 merged prometheus commits with identical findings on each, 223.6 s against 0.114 s on a fresh runner and 60.6 s against 0.111 s with caches restored from main. On the whole kubernetes module golangci-lint reports 7 forbidigo findings that vxlint does not, so the kubernetes CI and full-run rows carry no ratio until that is fixed.",
    "session": "usecases-2026-11-22"
   },
   {
@@ -3550,10 +3550,10 @@
     "incumbent": "gofmt -l",
     "tier": "tool",
     "status": "not shipped",
-    "runs": 0,
-    "incumbentWallS": null,
-    "incumbentCpuS": null,
-    "incumbentRssMB": null,
+    "runs": 20,
+    "incumbentWallS": 0.0245,
+    "incumbentCpuS": 0.02,
+    "incumbentRssMB": 8.441,
     "vxcWallS": null,
     "vxcCpuS": null,
     "wallRatio": null
@@ -3568,10 +3568,10 @@
     "incumbent": "goimports -l",
     "tier": "tool",
     "status": "not shipped",
-    "runs": 0,
-    "incumbentWallS": null,
-    "incumbentCpuS": null,
-    "incumbentRssMB": null,
+    "runs": 20,
+    "incumbentWallS": 0.0405,
+    "incumbentCpuS": 0.03,
+    "incumbentRssMB": 11.859,
     "vxcWallS": null,
     "vxcCpuS": null,
     "wallRatio": null
@@ -3586,13 +3586,347 @@
     "incumbent": "go test",
     "tier": "tool",
     "status": "not shipped",
-    "runs": 0,
-    "incumbentWallS": null,
-    "incumbentCpuS": null,
-    "incumbentRssMB": null,
+    "runs": 3,
+    "incumbentWallS": 1.01,
+    "incumbentCpuS": 0.65,
+    "incumbentRssMB": 92.012,
     "vxcWallS": null,
     "vxcCpuS": null,
     "wallRatio": null
+   },
+   {
+    "id": "uc1-kubernetes-10-file-lint",
+    "useCase": "inner-loop",
+    "corpus": "kubernetes",
+    "scope": "10-file edit",
+    "mode": "warm",
+    "tool": "vxlint",
+    "incumbent": "golangci-lint",
+    "tier": "equal",
+    "status": "measured",
+    "runs": 20,
+    "incumbentWallS": 9.528,
+    "incumbentWallMinS": 8.723,
+    "incumbentCpuS": 25.395,
+    "incumbentRssMB": 2074.873,
+    "vxcWallS": 0.105,
+    "vxcWallMinS": 0.077,
+    "vxcCpuS": 0.14,
+    "vxcRssMB": 24.604,
+    "wallRatio": 90.5,
+    "wallRatioCI95": [
+     75,
+     99.8
+    ],
+    "pValue": 0.001,
+    "pBelow": true,
+    "cpuRatio": 181.8,
+    "findings": 56,
+    "parityDifferences": 0
+   },
+   {
+    "id": "uc1-kubernetes-10-file-gofmt-l",
+    "useCase": "inner-loop",
+    "corpus": "kubernetes",
+    "scope": "10-file edit",
+    "mode": "warm",
+    "tool": "vxfmt",
+    "incumbent": "gofmt -l",
+    "tier": "tool",
+    "status": "not shipped",
+    "runs": 20,
+    "incumbentWallS": 0.051,
+    "incumbentCpuS": 0.04,
+    "incumbentRssMB": 9.977,
+    "vxcWallS": null,
+    "vxcCpuS": null,
+    "wallRatio": null
+   },
+   {
+    "id": "uc1-kubernetes-10-file-goimports-l",
+    "useCase": "inner-loop",
+    "corpus": "kubernetes",
+    "scope": "10-file edit",
+    "mode": "warm",
+    "tool": "vxfmt",
+    "incumbent": "goimports -l",
+    "tier": "tool",
+    "status": "not shipped",
+    "runs": 20,
+    "incumbentWallS": 0.0905,
+    "incumbentCpuS": 0.06,
+    "incumbentRssMB": 12.762,
+    "vxcWallS": null,
+    "vxcCpuS": null,
+    "wallRatio": null
+   },
+   {
+    "id": "uc1-kubernetes-10-file-go-test",
+    "useCase": "inner-loop",
+    "corpus": "kubernetes",
+    "scope": "10-file edit",
+    "mode": "warm",
+    "tool": "vxtest",
+    "incumbent": "go test",
+    "tier": "tool",
+    "status": "not shipped",
+    "runs": 3,
+    "incumbentWallS": 15.991,
+    "incumbentCpuS": 29.13,
+    "incumbentRssMB": 2948.719,
+    "vxcWallS": null,
+    "vxcCpuS": null,
+    "wallRatio": null
+   },
+   {
+    "id": "uc2-prometheus-cold",
+    "useCase": "pr-ci",
+    "corpus": "prometheus",
+    "scope": "whole module, one run per tool per merged PR",
+    "mode": "cold",
+    "tool": "vxlint",
+    "incumbent": "golangci-lint",
+    "tier": "equal",
+    "status": "measured",
+    "runs": 8,
+    "dropped": 0,
+    "incumbentWallS": 223.616,
+    "incumbentCpuS": 791.6245,
+    "incumbentRssMB": 3104.516,
+    "vxcWallS": 0.1135,
+    "vxcCpuS": 0.2385,
+    "vxcRssMB": 48.543,
+    "wallRatio": 1934.837,
+    "wallRatioCI95": [
+     1259.825,
+     2234.433
+    ],
+    "pValue": 0.0078,
+    "pBelow": false,
+    "cpuRatio": 3332.387,
+    "prs": [
+     {
+      "pr": "097e4784abcf",
+      "findings": 82,
+      "parity": true,
+      "glExit": 1,
+      "incumbentWallS": 216.773,
+      "incumbentCpuS": 804.635,
+      "incumbentRssMB": 3130.984,
+      "vxcWallS": 0.112,
+      "vxcCpuS": 0.241,
+      "vxcRssMB": 48.945
+     },
+     {
+      "pr": "4b8e14e6180f",
+      "findings": 81,
+      "parity": true,
+      "glExit": 1,
+      "incumbentWallS": 228.618,
+      "incumbentCpuS": 842.587,
+      "incumbentRssMB": 3079.777,
+      "vxcWallS": 0.104,
+      "vxcCpuS": 0.236,
+      "vxcRssMB": 46.504
+     },
+     {
+      "pr": "7596662af452",
+      "findings": 82,
+      "parity": true,
+      "glExit": 1,
+      "incumbentWallS": 222.989,
+      "incumbentCpuS": 787.296,
+      "incumbentRssMB": 3045.121,
+      "vxcWallS": 0.177,
+      "vxcCpuS": 0.242,
+      "vxcRssMB": 51.82
+     },
+     {
+      "pr": "90ea94ff44fb",
+      "findings": 81,
+      "parity": true,
+      "glExit": 1,
+      "incumbentWallS": 280.975,
+      "incumbentCpuS": 761.663,
+      "incumbentRssMB": 2950.668,
+      "vxcWallS": 0.1,
+      "vxcCpuS": 0.229,
+      "vxcRssMB": 50.043
+     },
+     {
+      "pr": "9112ee557750",
+      "findings": 81,
+      "parity": true,
+      "glExit": 1,
+      "incumbentWallS": 222.433,
+      "incumbentCpuS": 786.206,
+      "incumbentRssMB": 2995.031,
+      "vxcWallS": 0.115,
+      "vxcCpuS": 0.233,
+      "vxcRssMB": 38.266
+     },
+     {
+      "pr": "930ee31a6ea0",
+      "findings": 81,
+      "parity": true,
+      "glExit": 1,
+      "incumbentWallS": 225.411,
+      "incumbentCpuS": 797.865,
+      "incumbentRssMB": 3187.68,
+      "vxcWallS": 0.296,
+      "vxcCpuS": 0.255,
+      "vxcRssMB": 47.32
+     },
+     {
+      "pr": "c917766f4df7",
+      "findings": 82,
+      "parity": true,
+      "glExit": 1,
+      "incumbentWallS": 224.243,
+      "incumbentCpuS": 795.953,
+      "incumbentRssMB": 3178.121,
+      "vxcWallS": 0.164,
+      "vxcCpuS": 0.25,
+      "vxcRssMB": 52.316
+     },
+     {
+      "pr": "caebd2cf97a5",
+      "findings": 82,
+      "parity": true,
+      "glExit": 1,
+      "incumbentWallS": 216.74,
+      "incumbentCpuS": 784.226,
+      "incumbentRssMB": 3129.254,
+      "vxcWallS": 0.097,
+      "vxcCpuS": 0.223,
+      "vxcRssMB": 48.141
+     }
+    ]
+   },
+   {
+    "id": "uc2-prometheus-restored",
+    "useCase": "pr-ci",
+    "corpus": "prometheus",
+    "scope": "whole module, one run per tool per merged PR",
+    "mode": "restored",
+    "tool": "vxlint",
+    "incumbent": "golangci-lint",
+    "tier": "equal",
+    "status": "measured",
+    "runs": 8,
+    "dropped": 0,
+    "incumbentWallS": 60.6055,
+    "incumbentCpuS": 225.211,
+    "incumbentRssMB": 2069.987,
+    "vxcWallS": 0.1105,
+    "vxcCpuS": 0.234,
+    "vxcRssMB": 48.104,
+    "wallRatio": 508.623,
+    "wallRatioCI95": [
+     362.54,
+     746.25
+    ],
+    "pValue": 0.0078,
+    "pBelow": false,
+    "cpuRatio": 951.101,
+    "prs": [
+     {
+      "pr": "097e4784abcf",
+      "findings": 82,
+      "parity": true,
+      "glExit": 1,
+      "incumbentWallS": 49.668,
+      "incumbentCpuS": 184.443,
+      "incumbentRssMB": 1090.75,
+      "vxcWallS": 0.137,
+      "vxcCpuS": 0.263,
+      "vxcRssMB": 42.438
+     },
+     {
+      "pr": "4b8e14e6180f",
+      "findings": 81,
+      "parity": true,
+      "glExit": 1,
+      "incumbentWallS": 73.703,
+      "incumbentCpuS": 270.712,
+      "incumbentRssMB": 3060.359,
+      "vxcWallS": 0.24,
+      "vxcCpuS": 0.239,
+      "vxcRssMB": 52.016
+     },
+     {
+      "pr": "7596662af452",
+      "findings": 82,
+      "parity": true,
+      "glExit": 1,
+      "incumbentWallS": 47.179,
+      "incumbentCpuS": 176.219,
+      "incumbentRssMB": 1061.934,
+      "vxcWallS": 0.103,
+      "vxcCpuS": 0.229,
+      "vxcRssMB": 50.086
+     },
+     {
+      "pr": "90ea94ff44fb",
+      "findings": 81,
+      "parity": true,
+      "glExit": 1,
+      "incumbentWallS": 77.61,
+      "incumbentCpuS": 274.886,
+      "incumbentRssMB": 3006.762,
+      "vxcWallS": 0.104,
+      "vxcCpuS": 0.225,
+      "vxcRssMB": 46.781
+     },
+     {
+      "pr": "9112ee557750",
+      "findings": 81,
+      "parity": true,
+      "glExit": 1,
+      "incumbentWallS": 71.098,
+      "incumbentCpuS": 265.979,
+      "incumbentRssMB": 3069.371,
+      "vxcWallS": 0.117,
+      "vxcCpuS": 0.224,
+      "vxcRssMB": 42.668
+     },
+     {
+      "pr": "930ee31a6ea0",
+      "findings": 81,
+      "parity": true,
+      "glExit": 1,
+      "incumbentWallS": 224.623,
+      "incumbentCpuS": 715.721,
+      "incumbentRssMB": 3100.898,
+      "vxcWallS": 0.13,
+      "vxcCpuS": 0.228,
+      "vxcRssMB": 49.426
+     },
+     {
+      "pr": "c917766f4df7",
+      "findings": 82,
+      "parity": true,
+      "glExit": 1,
+      "incumbentWallS": 49.887,
+      "incumbentCpuS": 182.93,
+      "incumbentRssMB": 1115.434,
+      "vxcWallS": 0.094,
+      "vxcCpuS": 0.241,
+      "vxcRssMB": 51.148
+     },
+     {
+      "pr": "caebd2cf97a5",
+      "findings": 82,
+      "parity": true,
+      "glExit": 1,
+      "incumbentWallS": 50.113,
+      "incumbentCpuS": 174.476,
+      "incumbentRssMB": 1133.211,
+      "vxcWallS": 0.103,
+      "vxcCpuS": 0.241,
+      "vxcRssMB": 46.066
+     }
+    ]
    }
   ],
   "pending": [
@@ -3677,10 +4011,126 @@
    "prsPerRunnerHour": "3600 / median wall seconds of the lint stage, one PR at a time on one runner",
    "developerWait": "engineers x linted edits per engineer per day x workdays x median wall seconds of the inner-loop lint / 3600"
   },
-  "projections": [],
+  "projections": [
+   {
+    "id": "per-1000-prs-uc2-prometheus-restored",
+    "basis": "uc2-prometheus-restored",
+    "label": "Prometheus-size module, CI runner with the caches restored from main",
+    "kind": "projection",
+    "runnerMinutes": {
+     "incumbent": 1010.092,
+     "vxc": 1.842
+    },
+    "githubUsdStepMinutes": {
+     "incumbent": 12.121,
+     "vxc": 0.022,
+     "saved": 12.099
+    },
+    "githubUsdOwnJobRounded": {
+     "incumbent": 24,
+     "vxc": 12,
+     "saved": 12
+    },
+    "cloudUsdCpu": {
+     "incumbent": 3.003,
+     "vxc": 0.0031,
+     "saved": 3
+    },
+    "energyKWh": {
+     "incumbent": 0.235,
+     "vxc": 0.0002,
+     "saved": 0.235
+    },
+    "prsPerRunnerHour": {
+     "incumbent": 59.401,
+     "vxc": 32579
+    }
+   },
+   {
+    "id": "per-1000-prs-uc2-prometheus-cold",
+    "basis": "uc2-prometheus-cold",
+    "label": "Prometheus-size module, fresh CI runner with no cache",
+    "kind": "projection",
+    "runnerMinutes": {
+     "incumbent": 3726.933,
+     "vxc": 1.892
+    },
+    "githubUsdStepMinutes": {
+     "incumbent": 44.723,
+     "vxc": 0.023,
+     "saved": 44.701
+    },
+    "githubUsdOwnJobRounded": {
+     "incumbent": 48,
+     "vxc": 12,
+     "saved": 36
+    },
+    "cloudUsdCpu": {
+     "incumbent": 10.555,
+     "vxc": 0.0032,
+     "saved": 10.552
+    },
+    "energyKWh": {
+     "incumbent": 0.827,
+     "vxc": 0.0002,
+     "saved": 0.827
+    },
+    "prsPerRunnerHour": {
+     "incumbent": 16.099,
+     "vxc": 31718
+    }
+   }
+  ],
   "nightly": [],
-  "queue": [],
-  "team": null
+  "queue": [
+   {
+    "id": "queue-uc2-prometheus-restored",
+    "basis": "uc2-prometheus-restored",
+    "kind": "derived",
+    "useCase": "merge-queue",
+    "prsPerHour": {
+     "incumbent": 59.401,
+     "vxc": 32579
+    }
+   },
+   {
+    "id": "queue-uc2-prometheus-cold",
+    "basis": "uc2-prometheus-cold",
+    "kind": "derived",
+    "useCase": "merge-queue",
+    "prsPerHour": {
+     "incumbent": 16.099,
+     "vxc": 31718
+    }
+   }
+  ],
+  "team": {
+   "id": "per-100-engineers",
+   "kind": "projection",
+   "basis": [
+    "uc1-kubernetes-1-file-lint",
+    "uc2-prometheus-restored"
+   ],
+   "lintedEditsPerMonth": 42000,
+   "prsPerMonth": 1000,
+   "developerWaitHoursPerMonth": {
+    "incumbent": 11.142,
+    "vxc": 0.362,
+    "saved": 10.78
+   },
+   "ciRunnerMinutesPerMonth": {
+    "incumbent": 1010.092,
+    "vxc": 1.842
+   },
+   "ciUsdPerMonthGithubStep": {
+    "incumbent": 12.121,
+    "vxc": 0.0221
+   },
+   "ciUsdPerMonthCloudCpu": {
+    "incumbent": 3.003,
+    "vxc": 0.0031
+   }
+  }
  },
  "cases": [
   {

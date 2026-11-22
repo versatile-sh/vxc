@@ -194,7 +194,7 @@ const queue = ["uc2-kubernetes-restored", "uc2-kubernetes-cold", "uc2-prometheus
 
 const team = (() => {
   const inner = byId["uc1-kubernetes-1-file-lint"];
-  const pr = byId["uc2-kubernetes-restored"];
+  const pr = byId["uc2-kubernetes-restored"] ?? byId["uc2-prometheus-restored"];
   if (!inner || !pr) return null;
   const a = assumptions;
   const edits = a.engineers * a.lintedEditsPerEngineerPerDay * a.workdaysPerMonth;
@@ -238,8 +238,18 @@ const usecases = {
 };
 
 if (dataPath) {
-  const data = JSON.parse(readFileSync(dataPath, "utf8"));
-  data.usecases = usecases;
-  writeFileSync(dataPath, JSON.stringify(data, null, 1) + "\n");
+  const text = readFileSync(dataPath, "utf8");
+  const block = ` "usecases": ${JSON.stringify(usecases, null, 1).replace(/\n/g, "\n ")}`;
+  const start = text.search(/^ "usecases": /m);
+  let next;
+  if (start >= 0) {
+    const rest = text.slice(start + 1).search(/^ "[A-Za-z]+": /m);
+    next = rest >= 0 ? start + 1 + rest : text.lastIndexOf("\n}");
+  }
+  const updated = start < 0
+    ? text.replace(/\n}\s*$/, `,\n${block}\n}\n`)
+    : text.slice(0, start) + block + (text.slice(next).startsWith("\n}") ? "" : ",\n") + text.slice(next);
+  JSON.parse(updated);
+  writeFileSync(dataPath, updated);
 }
 process.stdout.write(JSON.stringify(usecases, null, 2) + "\n");
