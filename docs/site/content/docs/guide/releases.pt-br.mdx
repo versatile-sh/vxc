@@ -27,16 +27,20 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 - O vxfmt executa o gofumpt até um ponto fixo (no máximo três passadas), então sua saída é estável onde a do gofumpt v0.12.0 não é (issue 365 do gofumpt).
 - O `kit/load` respeita a diretiva `ignore` do go.mod ao expandir `./...`, e reporta fontes C, C++, Objective-C e Fortran em um pacote que não usa cgo.
 
-{/* i18n-section:2dbe5c63ae74 */}
+{/* i18n-section:7337629d6d18 */}
 
 ### Alterado
 
-- O vxlint reporta, por padrão, um erro de sintaxe dentro de um corpo de função que nenhuma regra lê, com o primeiro erro do go/parser: o vxc_parser analisa todo corpo em uma passada só de sintaxe, sem construir go/ast. Isso custa cerca de 46 por cento mais instruções nas regras limitadas pelo parse (prometheus 1,37G para 1,98G, kubernetes 6,9G para 10,2G). `-full-parse` e `full-parse: true` são mantidos e não mudam mais o que é reportado.
+- O vxlint verifica os corpos de função que nenhuma regra lê com um reconhecedor que roda a gramática do go/parser sobre os tokens e não constrói nós (`syntax.Parser.Recognize`); um corpo que ele não consegue provar válido é analisado por completo, e um arquivo com erro ainda recebe o primeiro erro do próprio go/parser. Reportar erros de sintaxe nos corpos custa cerca de 8 por cento mais instruções do que não verificá-los (prometheus 1,33G, 1,44G, contra 1,98G do parse completo; kubernetes 6,85G, 7,38G, contra 10,29G), com os mesmos achados.
+- O vxlint reporta, por padrão, um erro de sintaxe dentro de um corpo de função que nenhuma regra lê, com o primeiro erro do go/parser: todo corpo é verificado uma vez. `-full-parse` e `full-parse: true` são mantidos e não mudam mais o que é reportado.
 
-{/* i18n-section:da6d9207f575 */}
+{/* i18n-section:c94e4b4cb42f */}
 
 ### Adicionado
 
+- Visões de trace do vxtest: `--trace FILE` também grava `FILE.chrome.json` (formato Chrome Trace Event, uma linha por worker); `vxtest stats --phases --html PAGE [--from FILE]` grava uma página autocontida com barras de fase por pacote.
+- Telemetria do vxtest: um resumo de fases em uma linha após toda execução (select, compile, link, vet, test, go; parede e CPU, acertos de cache, testes executados e pulados), `--trace FILE` por pacote como JSON, `vxtest stats --phases` para a última execução.
+- O vxtest faz a execução falhar, como o `go test` faz, quando um diretório sob o padrão não pode ser lido: o erro do padrão é reportado como `FAIL <pattern> [setup failed]` com sua mensagem, nunca é guardado em cache, em vez de `[no test files]` e saída 0. A divergência `unreadable-setup-failed` deixou de existir.
 - Cache de resultados do vxtest: um acerto não compila mais o binário de teste. A chave de fonte percorria o próprio main de teste gerado, cujo `_testmain.go` não está em disco, então nenhum binário recebia uma chave de fonte e toda execução compilava e ligava todos os binários para indexá-los pelos seus bytes; uma reexecução do `client/pkg` do etcd cai de 6,6 s para 0,5 s.
 - Suporte a Gherkin no vxtest: arquivos `.feature` citados em uma lista `Paths:` no estilo godog selecionam o pacote de teste que os lê, onde quer que estejam; cenários executados como subtestes recebem tempos por cenário em `vxtest stats`; quatro cenários de conformidade `gherkin`.
 - Cache de resultados do vxtest: os binários de teste são indexados apenas pelos seus arquivos Go, C, assembly e embutidos, então arquivos que uma execução de teste deixa no diretório de um pacote não os invalidam mais.

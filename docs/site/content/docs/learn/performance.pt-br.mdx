@@ -324,6 +324,50 @@ Uma mudança só é mantida quando é mais rápida além do ruído da máquina e
 - Depois: sumiu do perfil; o tempo combinado está na tática anterior.
 - Método: perfil de CPU do BenchmarkLoad no kubernetes.
 
+{/* i18n-section:e2f45e490181 */}
+
+### Reconhecedor sem nós para corpos
+
+**Mantido.** Mesmos achados e saída idêntica byte a byte nos cinco corpus; meta de 5 por cento perdida.
+
+- Hipótese: Rodar a gramática do go/parser sobre o array de tokens sem construir nós custa muito menos que fazer o parse; qualquer dúvida é um não, e um não recorre ao parse completo.
+- Antes: prometheus 1,98G de instruções com o parse completo (1,33G sem nenhuma verificação); kubernetes 10,29G (6,85G).
+- Depois: prometheus 1,44G, kubernetes 7,38G: +7,7 por cento sobre nenhuma verificação, nos dois.
+- Método: perf stat -e instructions:u nos núcleos 12-15, vxlint -no-cache -typed none -count, GOMAXPROCS=2.
+
+{/* i18n-section:29ed105ea597 */}
+
+### Operandos de um só token sem recursão
+
+**Mantido.** A contagem de aninhamento do go/parser ainda é respeitada no mesmo limite.
+
+- Hipótese: Um identificador ou literal seguido de um token de fechamento é o operando mais comum; tomá-lo antes da cadeia de expressões pula quatro chamadas.
+- Antes: Só o reconhecedor, 139M de instruções por passada sobre o prometheus.
+- Depois: 125M (-10 por cento).
+- Método: Benchmark Go BenchmarkRecognize, perf stat do binário de teste, execução só de parse subtraída.
+
+{/* i18n-section:286954483aaa */}
+
+### lineFor sem closure
+
+**Mantido.** Mesmo resultado para todo offset; compartilhado por todo o caminho de parse.
+
+- Hipótese: sort.Search com uma closure por consulta de comentário custa mais que uma busca binária simples.
+- Antes: vxlint no prometheus 1,466G de instruções.
+- Depois: 1,450G (-16M).
+- Método: perf stat no binário do vxlint.
+
+{/* i18n-section:39f9438568a2 */}
+
+### Contar o aninhamento como o go/parser só acima de um limite de tokens
+
+**Revertido.** Um limite mandaria de volta ao parse completo os maiores corpos de teste, os mais caros.
+
+- Hipótese: Corpos abaixo de cerca de 12.500 tokens não conseguem alcançar o limite de aninhamento do go/parser, então o contador poderia ser pulado para eles.
+- Antes: O contador custa cerca de 22M de 139M de instruções por passada.
+- Depois: Não construído: o kubernetes tem corpos de 100.000 tokens, que recorreriam ao parse completo.
+- Método: Medido removendo o contador em uma cópia de rascunho.
+
 {/* i18n-section:3dc77ef34937 */}
 
 ## Decisões de design

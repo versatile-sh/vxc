@@ -368,7 +368,7 @@ Sem o cache do kit/load, contra `go list -json` com todos os campos e `GOCACHE` 
 
 O kit/load lê cada diretório com `go/build` e passa a maior parte de uma execução sem cache nos cabeçalhos dos arquivos (abrir, ler, `go/parser` no bloco de imports). Comparando as suas próprias medianas entre a tabela quente e a de JSON completo (mesma sessão, pares diferentes): com o cache, cobra 0,054 s contra 0,137 s sem, etcd 0,064 contra 0,150, prometheus 0,267 contra 0,454; hugo (0,185 contra 0,163) e kubernetes (0,463 contra 0,407) não mostram ganho dentro do ruído desta sessão. O kubernetes usa vendor nas dependências e `vendor/` nunca entra no cache, então só os seus pacotes do GOROOT usam o cache. Dentro do processo (`BenchmarkLoad` sob a tag `parity`, `-count 10`, núcleos 4-7 e 12-15, `nice 19`, `GOMAXPROCS=4`, benchstat), o cache corta os bytes alocados por carregamento em 90% no cobra, 75% no etcd, 85% no prometheus, 65% no hugo e 9% no kubernetes (p \< 0,001 em cada um). Os tempos dessa execução variaram de 4% a 808% em torno da mediana porque outras cargas ocupavam esses núcleos, então não sustentam nenhuma afirmação; o A/B direto de tempo de parede com e sem cache ainda precisa rodar em núcleos ociosos.
 
-{/* i18n-section:131123568a17 */}
+{/* i18n-section:d6a1fb28a489 */}
 
 ## vxfmt contra seus pares
 
@@ -572,20 +572,28 @@ A contagem de pacotes promete demais. Ponderada pelo tempo de execução de cada
 
 No prometheus o tempo de execução está em poucos pacotes (`tsdb`, `promql`, `scrape`, `cmd/prometheus`) que a maioria das mudanças alcança, então a seleção economiza pouco ali; a alavanca no prometheus está dentro desses pacotes (seleção por teste, sharding), não na seleção de pacotes. Esses tempos são o `Elapsed` próprio dos pacotes; a compilação e o link dos pacotes selecionados vêm além disso.
 
-{/* i18n-section:96dbdbfba04d */}
+{/* i18n-section:6bd2894a06cb */}
 
 ## vxtest contra go test e gotestsum (etcd, PR típico)
 
-A suíte completa contra o subconjunto afetado, n=3 por lado. Sessão `vxtest-v1-2026-11-22` em `history.jsonl`. etcd em três commits first-parent reais, todos os módulos do `go.work`, `-short -count=1`; o vxtest seleciona contra o commit pai com `--no-cache` (apenas seleção, o cache de resultados desligado). `vxbench compare`, execuções intercaladas, núcleos 0-3, `GOMAXPROCS=4`, `MemoryMax=8G`, sob o bloqueio de medição, cache de build quente compartilhado pelos dois lados, Go 1.27.3. Mediana (os segundos de CPU são usuário mais sistema de toda a árvore de processos). Com 3 execuções por lado, o menor p possível de Mann-Whitney é 0,1, então nenhuma linha é significativa a 0,05; mais execuções virão.
+A suíte completa contra o subconjunto afetado, n=3 por lado. Sessão `vxtest-v1-2026-11-22` em `history.jsonl`. etcd em três commits first-parent reais, rotulados pelo que dirige o custo (os pacotes que a mudança alcança), não pelo tamanho do diff, todos os módulos do `go.work`, `-short -count=1`; o vxtest seleciona contra o commit pai com `--no-cache` (apenas seleção, o cache de resultados desligado). `vxbench compare`, execuções intercaladas, núcleos 0-3, `GOMAXPROCS=4`, `MemoryMax=8G`, sob o bloqueio de medição, cache de build quente compartilhado pelos dois lados, Go 1.27.3. Mediana (os segundos de CPU são usuário mais sistema de toda a árvore de processos). Com 3 execuções por lado, o menor p possível de Mann-Whitney é 0,1, então nenhuma linha é significativa a 0,05; mais execuções virão.
 
 | Commit (mudança) | Ferramenta | CPU s | Parede s | Pico de RSS MB | CPU vs vxtest | p (CPU) |
 |---|---|---|---|---|---|---|
-| `5b75ac62cf04` (pequena) | go test | 71.0 | 76.7 | 445 | 21.7x | 0.1 |
+| `5b75ac62cf04` (mudança só de testes: 2 arquivos de teste (+53 -20), 2 de 184 pacotes selecionados) | go test | 71.0 | 76.7 | 445 | 21.7x | 0.1 |
 | | vxtest | 3.3 | 2.8 | 443 | 1x | |
-| `f60b69afdf11` (média) | go test | 71.4 | 53.7 | 442 | 2.6x | 0.1 |
+| `f60b69afdf11` (mudança em uma folha da CLI puxada pelo framework e2e: 1 linha apagada em `etcdctl/ctlv3/command`, 34 de 185 pacotes selecionados (`tests/framework` a importa)) | go test | 71.4 | 53.7 | 442 | 2.6x | 0.1 |
 | | gotestsum | 70.2 | 39.3 | 442 | 2.5x | 0.1 |
 | | vxtest | 27.6 | 10.8 | 443 | 1x | |
-| `7294df1ec72f` (grande) | go test | 67.6 | 48.5 | 442 | 1.9x | 0.2 |
+| `7294df1ec72f` (mudança no armazenamento do servidor: `server/storage/quota.go` e seu teste (+86 -4), 45 de 183 pacotes selecionados) | go test | 67.6 | 48.5 | 442 | 1.9x | 0.2 |
 | | vxtest | 36.1 | 14.6 | 443 | 1x | |
 
-A comparação é a suíte completa contra o subconjunto afetado; que o resultado do subconjunto seja igual ao da execução completa é conferido à parte, por teste (pacotes que o vxtest executou: mesmo resultado por teste que na execução completa; pacotes que ele pulou: mesmos resultados no pai e no commit; códigos de saída), e a tabela dessa conferência é acrescentada aqui quando terminar. Ainda não medido: prometheus, a reexecução sem mudança com o cache de resultados, um runner de CI novo, `--vet off`.
+A comparação é a suíte completa contra o subconjunto afetado com um resultado comprovadamente igual. Para cada commit, a suíte completa rodou no commit e no seu pai e o vxtest rodou no commit, tudo com `-short -count=1 -json` (núcleos 12-15, fora do bloqueio, tempos não usados):
+
+| Commit | Pacotes que o vxtest executou | Pacotes que ele pulou | Testes comparados nos pacotes executados | Divergências contra a execução completa (testes / pacotes) | Testes comparados nos pacotes pulados, pai contra commit | Divergências (testes / pacotes) | Pacotes pulados com falha no pai e no commit | Saída go test / vxtest |
+|---|---|---|---|---|---|---|---|---|
+| `5b75ac62cf04` (mudança só de testes: 2 arquivos de teste (+53 -20), 2 de 184 pacotes selecionados) | 2 | 182 | 280 | 0 / 0 | 2,789 | 0 / 0 | 1 | 1 / 0 |
+| `f60b69afdf11` (mudança em uma folha da CLI puxada pelo framework e2e: 1 linha apagada em `etcdctl/ctlv3/command`, 34 de 185 pacotes selecionados (`tests/framework` a importa)) | 34 | 151 | 1,077 | 0 / 0 | 2,001 | 0 / 0 | 1 | 1 / 0 |
+| `7294df1ec72f` (mudança no armazenamento do servidor: `server/storage/quota.go` e seu teste (+86 -4), 45 de 183 pacotes selecionados) | 45 | 138 | 1,394 | 0 / 0 | 1,675 | 0 / 0 | 0 | 1 / 1 |
+
+Todo teste que o vxtest executou teve o resultado da execução completa, e todo pacote pulado teve os mesmos resultados antes e depois da mudança, então nada do que foi pulado poderia ter mudado. Os códigos de saída diferem nos commits pequeno e médio por um único motivo: `server/v3/embed` falha nesta máquina no pai e no commit (uma falha de base do ambiente, não da mudança); o vxtest o pula ali e sai com 0, e o executa no commit grande, onde falha nos dois. Ainda não medido: prometheus, a reexecução sem mudança com o cache de resultados, um runner de CI novo, `--vet off`.
