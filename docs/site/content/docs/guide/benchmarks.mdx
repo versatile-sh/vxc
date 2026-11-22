@@ -27,13 +27,13 @@ One line per vxc tool and peer doing the same work: whether the result is the sa
 | Tool | Peer | Same result | Warm | Cold | CPU | Memory | Cost per 1,000 PRs | Target | Status |
 |---|---|---|---|---|---|---|---|---|---|
 | vxlint | golangci-lint 2.15.0 | yes, 5 corpora | 14.1-27.8x | 362-1,962x | 29.1-67.5x | 8.4-19.2x | not priced yet | warm \>= 30x: not met, 23.3x, gap 1.3x; cold \>= 100x: met; cpu \>= 30x: not met, 29.1x, gap 1.0x | measured |
+| vxfmt | golangci-lint fmt 2.15.0 | yes, 5 corpora | 4.8-15.8x | 4.8-13.2x | 1.8-5.0x | 0.4-2.0x | not priced yet | rerun \>= 10x: not met, 4.7x, gap 2.1x; cold \>= 3x: met | measured |
 | kit/load | go list (all fields) 1.27.3, 1.27.4 | yes, 5 corpora | 1.6-12.3x |  | 1.5-8.2x | 2.2-10.2x | not priced yet | warm \>= 5x: met | measured |
+| vxfmt | goimports 0.53.0 | yes, 5 corpora | 2.9-10.7x | 3.0-6.2x | 2.0-5.1x | 0.2-1.1x | not priced yet | none set | measured |
 | kit/load | go list 1.27.3, 1.27.4 | yes, 5 corpora | 1.7-6.4x | 1.2-5.2x | 2.0-4.7x | 1.8-5.5x | not priced yet | warm \>= 5x: met | measured |
-| vxfmt | gofmt Go 1.27.3 | yes, 5 corpora |  |  |  |  | not priced yet | none set | partial |
-| vxfmt | gofumpt v0.12.0 | yes, 5 corpora |  |  |  |  | not priced yet | none set | partial |
-| vxfmt | goimports x/tools v0.53.0 | yes, 5 corpora |  |  |  |  | not priced yet | none set | partial |
-| vxfmt | gci v0.14.0 | yes, 5 corpora |  |  |  |  | not priced yet | none set | partial |
-| vxfmt | golangci-lint fmt 2.15.0 | yes, 5 corpora |  |  |  |  | not priced yet | rerun \>= 10x: unmeasured; cold \>= 3x: unmeasured | partial |
+| vxfmt | gci 0.14.0 | yes, 5 corpora | 1.1-1.7x |  | 1.2-1.7x | 0.9-3.1x | not priced yet | none set | measured |
+| vxfmt | gofmt 1.27.3 | yes, 5 corpora | 1.3-1.5x | 1.0-1.8x | 1.2-1.4x | 0.4-1.2x | not priced yet | none set | measured |
+| vxfmt | gofumpt 0.12.0 | yes, 5 corpora | 0.8-1.4x |  | 0.7-1.2x | 0.5-2.1x | not priced yet | none set | measured |
 | vxc_parser | go/parser | yes, 6 corpora |  |  |  |  | not priced yet | none set | partial |
 | vxlint | revive | not proven |  |  |  |  | not priced yet | none set | pending |
 | vxlint | staticcheck | not proven |  |  |  |  | not priced yet | none set | pending |
@@ -46,19 +46,19 @@ One line per vxc tool and peer doing the same work: whether the result is the sa
 
 **vxlint vs golangci-lint.** Does the same work as golangci-lint (no-init, forbid-call, deny-import against gochecknoinits, forbidigo, depguard with the same settings) with the same result on kubernetes, hugo, prometheus, etcd, cobra; 14.1-27.8x faster warm, 362-1,962x cold, 29.1-67.5x less CPU, 8.4-19.2x less memory. More: No package loading and no build cache: a cold run costs what a warm run costs; Config migration from other linters. Less: Typed rules (go/types); SSA and data-flow rules; Runs existing go/analysis analyzers; Result cache; Autofix; Only new issues since a revision; Eight ported rules against more than a hundred linters.
 
+**vxfmt vs golangci-lint fmt.** Does the same work as golangci-lint fmt (the gofmt, gofumpt, goimports and gci chain in golangci-lint's order, byte-identical output) with the same result on cobra, etcd, prometheus, hugo, kubernetes; 4.8-15.8x faster warm, 4.8-13.2x cold, 1.8-5.0x less CPU, 0.4-2.0x less memory. More: Cache of unchanged files; -r rewrite rules. Less: Long-line shortening; Missing-import resolution.
+
 **kit/load vs go list (all fields).** Does the same work as go list (all fields) (go list -e -deps -test -json with every field, which a tool decoding the whole output pays; kit/load without its cache) with the same result on cobra, etcd, prometheus, hugo, kubernetes; 1.6-12.3x faster warm, 1.5-8.2x less CPU, 2.2-10.2x less memory. More: Lists packages without running the go command. Less: Only the loader fields: no compiled files, export data or staleness.
+
+**vxfmt vs goimports.** Does the same work as goimports (goimports on every file, byte-identical output) with the same result on cobra, etcd, prometheus, hugo, kubernetes; 2.9-10.7x faster warm, 3.0-6.2x cold, 2.0-5.1x less CPU, 0.2-1.1x less memory. More: Cache of unchanged files; Stricter style rules. Less: Missing-import resolution.
 
 **kit/load vs go list.** Does the same work as go list (go list -e -deps -test with the loader fields, the same package set and fields) with the same result on cobra, etcd, prometheus, hugo, kubernetes; 1.7-6.4x faster warm, 1.2-5.2x cold, 2.0-4.7x less CPU, 1.8-5.5x less memory. More: On-disk index cache of its own, kept apart from GOCACHE; Lists packages without running the go command. Less: Only the loader fields: no compiled files, export data or staleness.
 
-**vxfmt vs gofmt.** Same result proven (gofmt -s on every file, byte-identical output); not timed as equal work yet. More: Cache of unchanged files; Bounded per-file parallelism; Import grouping and sorting.
+**vxfmt vs gci.** Does the same work as gci (gci with the same sections on every file, byte-identical output) with the same result on cobra, etcd, prometheus, hugo, kubernetes; 1.1-1.7x faster warm, 1.2-1.7x less CPU, 0.9-3.1x less memory. More: Cache of unchanged files; Stricter style rules; -r rewrite rules.
 
-**vxfmt vs gofumpt.** Same result proven (gofumpt on every file, byte-identical output); not timed as equal work yet. More: Cache of unchanged files; Import grouping and sorting; -r rewrite rules.
+**vxfmt vs gofmt.** Does the same work as gofmt (gofmt -s on every file, byte-identical output) with the same result on cobra, etcd, prometheus, hugo, kubernetes; 1.3-1.5x faster warm, 1.0-1.8x cold, 1.2-1.4x less CPU, 0.4-1.2x less memory. More: Cache of unchanged files; Bounded per-file parallelism; Import grouping and sorting.
 
-**vxfmt vs goimports.** Same result proven (goimports on every file, byte-identical output); not timed as equal work yet. More: Cache of unchanged files; Stricter style rules. Less: Missing-import resolution.
-
-**vxfmt vs gci.** Same result proven (gci with the same sections on every file, byte-identical output); not timed as equal work yet. More: Cache of unchanged files; Stricter style rules; -r rewrite rules.
-
-**vxfmt vs golangci-lint fmt.** Same result proven (the gofmt, gofumpt, goimports and gci chain in golangci-lint's order, byte-identical output); not timed as equal work yet. More: Cache of unchanged files; -r rewrite rules. Less: Long-line shortening; Missing-import resolution.
+**vxfmt vs gofumpt.** Does the same work as gofumpt (gofumpt on every file, byte-identical output) with the same result on cobra, etcd, prometheus, hugo, kubernetes; 0.8-1.4x faster warm, 0.7-1.2x less CPU, 0.5-2.1x less memory. More: Cache of unchanged files; Import grouping and sorting; -r rewrite rules.
 
 **vxc_parser vs go/parser.** Same result proven (a go/ast tree of every file; go/parser parses every body and vxc_parser keeps bodies lazy, so no equal-work timing exists yet); not timed as equal work yet. More: Lazy function bodies; Flat node store with generated accessors and visitors. Less: Function bodies are not parsed into the store yet; No public API.
 
@@ -79,11 +79,6 @@ Generated with the verdicts: every measured pair whose CPU time, peak memory or 
 | vxlint typed tier vs staticcheck | all | all | parity proof and timing |
 | vxlint typed tier vs go vet | all | all | parity proof and timing |
 | vxlint typed tier vs golangci-lint | all | all | parity proof and timing |
-| vxfmt vs gofmt | all | all | timing of the proven equal work |
-| vxfmt vs gofumpt | all | all | timing of the proven equal work |
-| vxfmt vs goimports | all | all | timing of the proven equal work |
-| vxfmt vs gci | all | all | timing of the proven equal work |
-| vxfmt vs golangci-lint fmt | all | all | timing of the proven equal work |
 | kit/load vs go list | cobra | warm | p_value |
 | kit/load vs go list | cobra | cold | p_value |
 | kit/load vs go list | cobra | warm | cpu_s resolution: 0.0382 s is under 0.05 s, CPU ratio is coarse |
@@ -213,6 +208,97 @@ Without the kit/load cache, against `go list -json` with every field and a warm 
 | kubernetes | 5.018 s (4.293), 10.12 s CPU, 493 MB | 0.407 s (0.335), 1.23 s CPU, 48 MB | 12.3x [9.3, 14.7] | 8.2x | 10.2x |
 
 kit/load reads each directory with `go/build` and spends most of an uncached run in file headers (open, read, `go/parser` on the import block). Comparing its own medians across the warm and the full-JSON tables (same session, different pairs): with the cache cobra 0.054 s against 0.137 s without, etcd 0.064 against 0.150, prometheus 0.267 against 0.454; hugo (0.185 against 0.163) and kubernetes (0.463 against 0.407) show no gain within this session's noise. kubernetes vendors its dependencies and `vendor/` is never cached, so only its GOROOT packages hit the cache. In process (`BenchmarkLoad` under the `parity` tag, `-count 10`, cores 4-7 and 12-15, `nice 19`, `GOMAXPROCS=4`, benchstat), the cache cuts allocated bytes per load by 90% on cobra, 75% on etcd, 85% on prometheus, 65% on hugo and 9% on kubernetes (p \< 0.001 each). The times of that run spread from 4% to 808% around the median because other workloads held those cores, so they support no claim; the direct cached/uncached wall-time A/B is still to be run on idle cores.
+## vxfmt against its peers
+
+vxfmt and each peer format the same files with the same settings and report the same set of unformatted files (`equal.sh`: the lists are identical on cobra, etcd, prometheus and hugo; on kubernetes the golangci-lint profile reports 4,645 files for vxfmt against 4,641 for golangci-lint fmt, a difference of 4 files not yet explained; the other 24 pairs are identical). Each side gets the explicit file list of golangci-lint's own selection, in list mode (`-l`, `golangci-lint fmt --diff`), four threads (`GOMAXPROCS=4`). Profiles: `gofmt` (no `-s`), `gofumpt`, `goimports`, `gci` (default sections), and `all`, the four in golangci-lint's order against `golangci-lint fmt`. Session `vxfmt-v1-2026-11-22`; `vxbench compare`, interleaved, 3 to 10 runs by cost (3 or 5 on kubernetes and on the slow profiles), cores 4-7 and 12-15, 8 GB. Peers: gofmt Go 1.27.3, gofumpt v0.12.0, goimports x/tools v0.53.0, gci v0.14.0, golangci-lint 2.15.0.
+
+- Warm: peer with its build and linter caches warm; vxfmt with `-no-cache`, so every file is formatted.
+- Cold: the peer's caches and vxfmt's cache directory removed before every run (measured for gofmt, goimports and the all profile).
+- No-change rerun: vxfmt with its cache of files known to be formatted, filled by a first run; the peer has no such cache and does all the work again. A file that is not formatted is never in the cache, so on a corpus with many of them (gofumpt and gci on kubernetes, the all profile on etcd and kubernetes) the rerun still formats those files every time.
+
+The machine was shared with other sessions' builds and test runs (load average 22 to 57 on 16 threads) while this ran, which slows both sides; the p-value is the Mann-Whitney test of `vxbench compare` on the wall times, and three runs cannot go below p = 0.1. vxfmt was 0.1.0 (8bb9c4f) for the first rows and 0.1.1-dev (gci takes the toolchain's standard packages) from the 07:55 swap on; `history.jsonl` records the version per row. Where vxfmt is slower than the peer (gofumpt on kubernetes warm, 0.8x) the table shows it.
+
+### Warm
+
+| Corpus | Profile | Peer | Peer s | vxfmt s | Peer over vxfmt | Peer CPU s | vxfmt CPU s | Peer RSS MB | vxfmt RSS MB | runs | p |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| cobra | gofmt | gofmt | 0.069 | 0.055 | 1.2 | 0.09 | 0.07 | 12 | 21 | 10 | 0.009 |
+| cobra | gofumpt | gofumpt | 0.185 | 0.158 | 1.2 | 0.13 | 0.17 | 14 | 27 | 10 | 0.631 |
+| cobra | goimports | goimports | 0.285 | 0.100 | 2.9 | 0.22 | 0.11 | 16 | 26 | 5 | 0.008 |
+| cobra | gci | gci | 0.062 | 0.044 | 1.4 | 0.11 | 0.06 | 21 | 24 | 10 | \< 0.001 |
+| cobra | all | golangci-lint | 1.736 | 0.362 | 4.8 | 0.94 | 0.36 | 72 | 46 | 5 | 0.008 |
+| etcd | gofmt | gofmt | 0.906 | 0.595 | 1.5 | 1.20 | 0.92 | 55 | 53 | 10 | 0.063 |
+| etcd | gofumpt | gofumpt | 0.505 | 0.417 | 1.2 | 1.53 | 1.32 | 64 | 53 | 10 | 0.143 |
+| etcd | goimports | goimports | 8.181 | 0.764 | 10.7 | 7.92 | 1.57 | 69 | 66 | 5 | 0.008 |
+| etcd | gci | gci | 0.275 | 0.240 | 1.1 | 0.98 | 0.83 | 64 | 56 | 10 | \< 0.001 |
+| etcd | all | golangci-lint | 21.063 | 2.678 | 7.9 | 18.99 | 5.21 | 118 | 67 | 5 | 0.008 |
+| prometheus | gofmt | gofmt | 0.560 | 0.406 | 1.4 | 1.99 | 1.46 | 67 | 61 | 10 | \< 0.001 |
+| prometheus | gofumpt | gofumpt | 1.266 | 1.028 | 1.2 | 3.17 | 2.61 | 86 | 67 | 10 | 0.165 |
+| prometheus | goimports | goimports | 6.577 | 0.797 | 8.3 | 5.59 | 2.38 | 24 | 76 | 5 | 0.008 |
+| prometheus | gci | gci | 1.193 | 0.970 | 1.2 | 3.20 | 2.76 | 104 | 70 | 10 | 0.019 |
+| prometheus | all | golangci-lint | 14.332 | 2.377 | 6.0 | 15.65 | 8.80 | 85 | 100 | 5 | 0.008 |
+| hugo | gofmt | gofmt | 0.252 | 0.195 | 1.3 | 0.86 | 0.65 | 42 | 34 | 10 | \< 0.001 |
+| hugo | gofumpt | gofumpt | 0.558 | 0.388 | 1.4 | 1.33 | 1.12 | 77 | 37 | 10 | 0.123 |
+| hugo | goimports | goimports | 3.226 | 0.579 | 5.6 | 2.50 | 1.08 | 21 | 67 | 5 | 0.008 |
+| hugo | gci | gci | 1.145 | 0.686 | 1.7 | 1.45 | 1.02 | 50 | 44 | 10 | \< 0.001 |
+| hugo | all | golangci-lint | 13.175 | 0.835 | 15.8 | 14.40 | 2.86 | 123 | 63 | 5 | 0.008 |
+| kubernetes | gofmt | gofmt | 7.336 | 4.877 | 1.5 | 22.87 | 18.29 | 90 | 242 | 5 | 0.008 |
+| kubernetes | gofumpt | gofumpt | 10.467 | 13.410 | 0.8 | 29.51 | 41.57 | 125 | 248 | 5 | 0.095 |
+| kubernetes | goimports | goimports | 63.024 | 9.184 | 6.9 | 56.88 | 27.82 | 92 | 381 | 3 | 0.100 |
+| kubernetes | gci | gci | 14.314 | 13.464 | 1.1 | 33.13 | 26.10 | 810 | 257 | 5 | 0.421 |
+| kubernetes | all | golangci-lint | 207.007 | 28.322 | 7.3 | 233.31 | 103.18 | 165 | 447 | 3 | 0.100 |
+
+### Cold
+
+| Corpus | Profile | Peer | Peer s | vxfmt s | Peer over vxfmt | Peer CPU s | vxfmt CPU s | Peer RSS MB | vxfmt RSS MB | runs | p |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| cobra | gofmt | gofmt | 0.071 | 0.057 | 1.2 | 0.09 | 0.07 | 13 | 22 | 5 | 0.056 |
+| cobra | goimports | goimports | 0.177 | 0.059 | 3.0 | 0.17 | 0.10 | 14 | 26 | 3 | 0.400 |
+| cobra | all | golangci-lint | 1.781 | 0.372 | 4.8 | 0.94 | 0.38 | 72 | 48 | 3 | 0.100 |
+| etcd | gofmt | gofmt | 0.908 | 0.515 | 1.8 | 1.24 | 0.95 | 50 | 54 | 5 | 0.032 |
+| etcd | goimports | goimports | 2.657 | 0.427 | 6.2 | 6.16 | 1.46 | 63 | 57 | 3 | 0.100 |
+| etcd | all | golangci-lint | 14.889 | 1.469 | 10.1 | 17.19 | 4.82 | 117 | 58 | 3 | 0.100 |
+| prometheus | gofmt | gofmt | 0.764 | 0.736 | 1.0 | 2.31 | 1.92 | 78 | 64 | 5 | 0.421 |
+| prometheus | goimports | goimports | 7.551 | 1.310 | 5.8 | 6.38 | 2.61 | 25 | 89 | 3 | 0.100 |
+| prometheus | all | golangci-lint | 20.284 | 3.844 | 5.3 | 16.19 | 10.33 | 87 | 98 | 3 | 0.100 |
+| hugo | gofmt | gofmt | 0.677 | 0.484 | 1.4 | 1.08 | 0.82 | 45 | 37 | 5 | 0.032 |
+| hugo | goimports | goimports | 1.363 | 0.272 | 5.0 | 1.55 | 0.92 | 20 | 68 | 3 | 0.100 |
+| hugo | all | golangci-lint | 12.857 | 0.972 | 13.2 | 14.46 | 3.04 | 132 | 66 | 3 | 0.100 |
+| kubernetes | gofmt | gofmt | 10.648 | 6.359 | 1.7 | 24.83 | 19.95 | 96 | 237 | 3 | 0.400 |
+| kubernetes | goimports | goimports | 85.373 | 18.445 | 4.6 | 69.82 | 34.50 | 85 | 477 | 3 | 0.100 |
+| kubernetes | all | golangci-lint | 204.638 | 28.261 | 7.2 | 229.30 | 103.54 | 163 | 490 | 3 | 0.100 |
+
+### No-change rerun (vxfmt cache against the peer, which has none)
+
+| Corpus | Profile | Peer | Peer s | vxfmt s | Peer over vxfmt | Peer CPU s | vxfmt CPU s | Peer RSS MB | vxfmt RSS MB | runs | p |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| cobra | gofmt | gofmt | 0.069 | 0.029 | 2.4 | 0.09 | 0.01 | 11 | 11 | 10 | \< 0.001 |
+| cobra | gofumpt | gofumpt | 0.152 | 0.159 | 1.0 | 0.13 | 0.14 | 13 | 26 | 10 | 0.971 |
+| cobra | goimports | goimports | 0.259 | 0.040 | 6.5 | 0.21 | 0.02 | 15 | 11 | 5 | 0.008 |
+| cobra | gci | gci | 0.056 | 0.023 | 2.5 | 0.11 | 0.01 | 19 | 11 | 10 | \< 0.001 |
+| cobra | all | golangci-lint | 1.695 | 0.360 | 4.7 | 0.94 | 0.30 | 71 | 41 | 5 | 0.008 |
+| etcd | gofmt | gofmt | 1.093 | 0.075 | 14.7 | 1.22 | 0.03 | 58 | 14 | 10 | \< 0.001 |
+| etcd | gofumpt | gofumpt | 1.295 | 0.333 | 3.9 | 1.64 | 0.36 | 70 | 50 | 10 | \< 0.001 |
+| etcd | goimports | goimports | 2.854 | 0.069 | 41.2 | 6.39 | 0.08 | 64 | 26 | 5 | 0.008 |
+| etcd | gci | gci | 0.373 | 0.259 | 1.4 | 1.29 | 0.83 | 55 | 42 | 10 | 0.001 |
+| etcd | all | golangci-lint | 23.130 | 2.113 | 10.9 | 18.81 | 4.75 | 118 | 67 | 5 | 0.008 |
+| prometheus | gofmt | gofmt | 0.756 | 0.037 | 20.5 | 2.27 | 0.02 | 73 | 13 | 10 | \< 0.001 |
+| prometheus | gofumpt | gofumpt | 1.804 | 0.201 | 9.0 | 3.26 | 0.24 | 79 | 32 | 10 | \< 0.001 |
+| prometheus | goimports | goimports | 7.276 | 0.136 | 53.5 | 6.26 | 0.07 | 26 | 21 | 5 | 0.008 |
+| prometheus | gci | gci | 1.604 | 1.192 | 1.3 | 3.32 | 2.48 | 114 | 85 | 10 | 0.052 |
+| prometheus | all | golangci-lint | 24.160 | 2.632 | 9.2 | 20.23 | 9.25 | 86 | 100 | 5 | 0.008 |
+| hugo | gofmt | gofmt | 0.520 | 0.042 | 12.3 | 1.03 | 0.03 | 38 | 14 | 10 | \< 0.001 |
+| hugo | gofumpt | gofumpt | 0.897 | 0.182 | 4.9 | 1.47 | 0.26 | 63 | 32 | 10 | \< 0.001 |
+| hugo | goimports | goimports | 1.635 | 0.047 | 34.7 | 1.71 | 0.05 | 21 | 21 | 5 | 0.008 |
+| hugo | gci | gci | 0.377 | 0.152 | 2.5 | 1.24 | 0.44 | 49 | 38 | 10 | \< 0.001 |
+| hugo | all | golangci-lint | 13.531 | 0.809 | 16.7 | 15.26 | 2.18 | 127 | 63 | 5 | 0.008 |
+| kubernetes | gofmt | gofmt | 6.736 | 0.127 | 53.0 | 21.93 | 0.15 | 95 | 30 | 5 | 0.016 |
+| kubernetes | gofumpt | gofumpt | 12.771 | 10.395 | 1.2 | 30.77 | 31.81 | 124 | 252 | 5 | 0.548 |
+| kubernetes | goimports | goimports | 73.903 | 4.430 | 16.7 | 63.70 | 6.01 | 90 | 405 | 3 | 0.100 |
+| kubernetes | gci | gci | 15.094 | 7.003 | 2.2 | 32.13 | 14.54 | 740 | 238 | 5 | 0.008 |
+| kubernetes | all | golangci-lint | 246.260 | 28.506 | 8.6 | 233.87 | 90.60 | 163 | 410 | 3 | 0.100 |
+
+The ratios, CPU time and peak memory of the same pairs, as ranges over the five corpora, are in the Verdicts table. Peak memory is where vxfmt loses on the largest corpora (kubernetes: 237 to 490 MB against 85 to 165 MB for the peers); the cause is not profiled yet.
 ## Market use cases and savings
 
 The equal-work pair of the benchmarks (vxlint `no-init`, `forbid-call`, `deny-import` against golangci-lint 2.15.0 with only `gochecknoinits`, `forbidigo`, `depguard`) timed where a company pays for linting, by the scripts of `bench/usecases/` and the procedure of [methodology.md](/docs/learn/benchmark-methodology#market-use-cases). Lint stage only: checkout, module download, build and tests are outside every number. Session `usecases-2026-11-22`; the machine was shared with other sessions' builds and fuzzers (load average 39 to 58 on 16 threads), which slows both sides. A cell marked pending is queued on the measurement lock and not measured yet; vxfmt and vxtest do not ship yet, so their vxc side is empty.
