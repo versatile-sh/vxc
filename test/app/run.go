@@ -42,12 +42,16 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		return goTest(ctx, dir, o, importPaths(pkgs), stdout, stderr)
 	}
 	store := resultcache.Results{Store: o.resultStore(), Root: repoRoot(ctx, dir), Ignore: resultcache.DefaultIgnore, Getenv: os.LookupEnv}
-	salt := slices.Concat(rf.build(), rf.test)
+	salt := rf.build()
 	for _, k := range saltEnv {
 		salt = append(salt, k+"="+ld.env[k])
 	}
 	src := resultcache.Sources{ModCache: ld.env["GOMODCACHE"], Salt: salt}
-	keys := src.Keys(ld.res.Packages)
+	links := src.Keys(testMains(ld.res.Packages, pkgs))
+	keys := map[string]cache.Key{}
+	for p, k := range links {
+		keys[p] = resultcache.ArgsKey(k, rf.test)
+	}
 	results := make([]outcome, len(pkgs))
 	var missed []*load.Package
 	for i, p := range pkgs {
@@ -64,7 +68,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	}
 	failed := false
 	if len(missed) > 0 {
-		ran, buildFailed, err := runMissed(ctx, dir, o, store, cost.Open(o.cache, store.Root), keys, missed, rf, stripped(ld.env["GOFLAGS"]), stdout, stderr)
+		ran, buildFailed, err := runMissed(ctx, dir, o, store, cost.Open(o.cache, store.Root), keys, links, missed, rf, stripped(ld.env["GOFLAGS"]), stdout, stderr)
 		if err != nil {
 			fmt.Fprintln(stderr, "vxtest:", err)
 			return 2
@@ -89,6 +93,20 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	return 0
 }
 
+func testMains(all, selected []*load.Package) []*load.Package {
+	want := map[string]bool{}
+	for _, p := range selected {
+		want[p.ImportPath+".test"] = true
+	}
+	var out []*load.Package
+	for _, p := range all {
+		if want[p.ImportPath] {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
 func hit(store resultcache.Results, k cache.Key, p *load.Package, out *outcome) bool {
 	r, err := store.Get(k)
 	if err != nil {
@@ -98,7 +116,7 @@ func hit(store resultcache.Results, k cache.Key, p *load.Package, out *outcome) 
 	return true
 }
 
-func runMissed(ctx context.Context, dir string, o options, store resultcache.Results, book *cost.Book, keys map[string]cache.Key, missed []*load.Package, rf goFlags, ldflags []string, stdout, stderr io.Writer) (map[string]outcome, bool, error) {
+func runMissed(ctx context.Context, dir string, o options, store resultcache.Results, book *cost.Book, keys, links map[string]cache.Key, missed []*load.Package, rf goFlags, ldflags []string, stdout, stderr io.Writer) (map[string]outcome, bool, error) {
 	kept := o.binaries()
 	bins, err := kept.scratch()
 	if err != nil {
@@ -110,7 +128,7 @@ func runMissed(ctx context.Context, dir string, o options, store resultcache.Res
 	var link []*load.Package
 	for i, p := range missed {
 		bin := filepath.Join(bins, "kept", strconv.Itoa(i), execName(p.ImportPath)+".test")
-		if k, ok := keys[p.ImportPath]; ok && kept.take(p.ImportPath, k, bin) {
+		if k, ok := links[p.ImportPath]; ok && kept.take(p.ImportPath, k, bin) {
 			built[p.ImportPath] = bin
 			o.tr.Add(trace.Link, p.ImportPath, 0, 0, true)
 			continue
@@ -142,7 +160,7 @@ func runMissed(ctx context.Context, dir string, o options, store resultcache.Res
 	outs := make([]outcome, len(runnable))
 	book.Schedule(importPaths(runnable), rf.workers, o.res.memBudgetKiB(), func(i int) {
 		outs[i] = runOne(ctx, store, book, o.tr, keys, runnable[i], built[runnable[i].ImportPath], rf, stderr)
-		if k, ok := keys[runnable[i].ImportPath]; ok && !outs[i].stored {
+		if k, ok := links[runnable[i].ImportPath]; ok {
 			if err := kept.keep(runnable[i].ImportPath, k, built[runnable[i].ImportPath]); err != nil {
 				fmt.Fprintln(stderr, "vxtest: warning: test binary cache:", err)
 			}

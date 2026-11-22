@@ -21,6 +21,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Changed
 
+- vxtest keeps the linked test binary of every package it runs, keyed by its link inputs without the test flags: a rerun with other `-run`, `-short` or `-timeout` values, after a changed testdata file or environment variable, or under `-count=1` reuses it instead of linking again. Source keys are computed for the selected test binaries only. Preliminary (1 CPU, loaded machine): a rerun of etcd `client/pkg` with other test flags drops from 3.74 to 0.45 CPU-s (19.7e9 to 2.1e9 instructions), 8 links to 0.
 - vxtest links test binaries with `-s -w`, as `go test` links every binary it runs (`go test -c`, which vxtest uses, keeps DWARF and the symbol table); a `-ldflags` in `GOFLAGS` is kept and extended. Preliminary (1 CPU, loaded machine, warm build cache): linking five etcd server test binaries drops from 33.1e9 to 19.3e9 instructions (-42%), 5.0 to 3.2 CPU-s, 142 to 98 MB.
 - vxlint walks each file's node store once for the rules that read nodes by kind (`shallow.NodeRule`: clock-seam, env-root, forbid-call) instead of once per rule, and skips a node rule whose kinds a fully parsed file lacks (`ast.File.Seen`). Same findings: 150 outputs (5 corpora, 30 invocations) identical to main. User instructions, `-no-cache`, 4 workers, cores 12-15: prometheus 2.12G to 2.03G (-4.5 percent), kubernetes 9.51G to 9.32G (-2 percent).
 

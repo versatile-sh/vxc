@@ -714,6 +714,17 @@ With a warm build cache, linking test binaries is 70 to 80% of the CPU of both t
 
 42% fewer instructions and about 36% less CPU per link, 31% less disk for the binaries kept in the cache folder. Output is unchanged: `TestStrippedBinariesPrintWhatGoTestPrints` compares vxtest's `-json` events with go test's (a `runtime.Caller` line, a failing subtest, a nil-map panic trace), with and without `-race`.
 
+### Rerun with other test flags (etcd, preliminary)
+
+Kept linked binaries are keyed by their link inputs (toolchain, platform, build flags and sources), no longer by the test flags, and every package that runs keeps its binary. etcd `client/pkg` at `f872eb4` (8 packages with tests), `vxtest --all --cache C -- -short`, then the same with `-- -short -run Test`, heavy lock, one CPU on a loaded machine, one run each, `perf stat` over vxtest and its children:
+
+| vxtest | Instructions | CPU s | Links | Kept binaries |
+|---|---|---|---|---|
+| before | 19.7e9 | 3.74 | 8 run | 14 MB (uncached packages only) |
+| after | 2.1e9 | 0.45 | 0 run, 8 reused | 69 MB (every package, before `-s -w`) |
+
+The same reuse holds after a changed testdata file or environment variable a test read, and under `-count=1`: the tests run again, the link does not. The cost is disk, one binary per tested package.
+
 ### No-change rerun (etcd, preliminary)
 
 etcd at `f60b69afdf11`, every `go.work` module, `vxtest --all --cache` then the same command again with nothing changed, `-short`, cores 12-15 outside the lock, `GOMAXPROCS=4`, warm build cache; one warm-up run, then n=3. Before, from the earlier trace; after, with the linked test binary kept for each package whose result is not cached:

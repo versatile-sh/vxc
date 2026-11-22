@@ -196,3 +196,50 @@ func TestCountOneNeitherReadsNorWritesResults(t *testing.T) {
 		t.Fatalf("-count=1 must run every test again, as go test does: code %d out %q err %q", code, out, errOut)
 	}
 }
+
+func linkPhases(t *testing.T, dir string, args ...string) (map[string]trace.Phase, string) {
+	t.Helper()
+	tf := filepath.Join(t.TempDir(), "trace.json")
+	code, out, errOut := run(t, dir, append([]string{"-trace", tf}, args...)...)
+	if code != 0 {
+		t.Fatalf("code %d out %q err %q", code, out, errOut)
+	}
+	b, err := os.ReadFile(tf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var tr trace.Trace
+	if err := json.Unmarshal(b, &tr); err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]trace.Phase{}
+	for p, pk := range tr.Packages {
+		if pk.Phases[trace.Link] != nil {
+			got[p] = *pk.Phases[trace.Link]
+		}
+	}
+	return got, out
+}
+
+func TestUnchangedLinkInputsReuseTheBinaryAcrossFlagsAndInputs(t *testing.T) {
+	env(t)
+	dir := t.TempDir()
+	write(t, dir, reader)
+	git(t, dir, "init", "-q", "-b", "main")
+	cache := t.TempDir()
+	linkPhases(t, dir, "-all", "-cache", cache)
+	for _, step := range []struct {
+		why    string
+		change map[string]string
+		flags  []string
+	}{
+		{"other test flags", nil, []string{"--", "-short", "-run", "Test"}},
+		{"a changed file the test read", map[string]string{"r/testdata/in.txt": "other\n"}, nil},
+	} {
+		write(t, dir, step.change)
+		got, out := linkPhases(t, dir, append([]string{"-all", "-cache", cache}, step.flags...)...)
+		if strings.Contains(out, "example.com/r/r\t(cached)") || got["example.com/r/r"].Cached != 1 || got["example.com/r/r"].Actions != 1 {
+			t.Fatalf("%s must rerun the test with the binary already linked: %+v out %q", step.why, got, out)
+		}
+	}
+}

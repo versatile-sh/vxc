@@ -60,6 +60,11 @@ func sum(parts ...string) cache.Key {
 	return cache.Key(h.Sum(nil))
 }
 
+// ArgsKey is the first-level key of a test binary keyed by its sources, k, run with args.
+func ArgsKey(k cache.Key, args []string) cache.Key {
+	return sum(append([]string{"vxtest-args-v1", k.String()}, args...)...)
+}
+
 // BinaryKey is the first-level key: the content hash of the test binary and its arguments.
 func BinaryKey(binary string, args []string) (cache.Key, error) {
 	f, err := os.Open(binary)
