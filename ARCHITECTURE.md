@@ -154,6 +154,7 @@ One Go workspace (`go.work`) with six modules; dependencies point inward: `lint`
 | `test` | `test/selection/` | Pure: the trigger class of each changed file, its owning package, the reverse-dependency closure through test imports and the subprocess rule | `kit/load` |
 | | `test/gitdiff/` | Adapter: the changed files since a revision or a merge base, from `git diff --name-status --no-renames -z` and `git ls-files --others` | `test/selection` |
 | | `test/app/` | Composition root: flags, `go env -json`, `kit/load`, the summary, `go test` with the passthrough flags; the `replay` tag replays etcd and prometheus faults and commits | everything in `test`, `kit/load` |
+| | `test/resultcache/` | Adapter: the content-addressed result cache in a directory: binary key, test-log inputs hashed by content, atomic writes | standard library |
 | | `test/cmd/vxtest/` | Thin main | `test/app` |
 
 ## Test selection
@@ -173,6 +174,7 @@ go test [flags] <selected>       the exit status, standard output and -json stre
 
 - **Ownership is by directory, not by file list,** so a file excluded by build constraints, a deleted file and any non-Go file still reach the package that holds them. A non-Go file in a subdirectory of a root package is `outside`, so a repository whose root is a package does not treat `docs/` or `.github/` as its data.
 - **The subprocess rule** comes from the etcd e2e tests, which build `bin/etcd` and never import `server/etcdmain`: a change in the closure of any `main` package selects every test package that imports `os/exec` in its tests or through a non-main helper outside every `main` closure.
+- **Result cache** (`--cache dir` or `VXTEST_CACHE`). vxtest builds the selected test binaries with `go test -c` (in batches without name clashes, sharing `GOCACHE`), keys each on the SHA-256 of the binary and the test arguments, and looks up the inputs the last passing run read (its `-test.testlogfile`: environment variables, files opened or stat'ed under the repository root). Files are hashed by content, not mtime, so a fresh checkout at the same path on another machine hits; machine-local variables such as `HOME`, `PATH` and `TMPDIR` are ignored. Only passes are stored; a flag outside `-run`, `-skip`, `-short`, `-v`, `-json`, `-timeout`, `-parallel`, `-cpu`, `-shuffle`, `-count=1`, `-p`, `-tags` and `-race` falls back to `go test`. The binary embeds its source paths, so the checkout path and the toolchain are part of the key.
 - **Fallbacks run everything** with a warning: no git, an unknown revision, no merge base, a load error.
 - **Proof.** `mise run replay` re-applies recorded injected faults (an `init` panic in one library file, then a full `go test -run ^$`) and replays the commits whose full `go test -short -count=1` run was recorded; every failing package must be selected.
 
