@@ -42,6 +42,10 @@ func compareCmd(args []string, out, errOut io.Writer) error {
 	cmdB := fs.String("b", "", "command B")
 	dir := fs.String("dir", ".", "directory both commands run in")
 	tsv := fs.String("out", "", "file for the raw runs as TSV")
+	corpusName := fs.String("corpus", "", "corpus name of the history rows, the base name of -dir when empty")
+	rules := fs.String("rules", "", "comma-separated rule ids both commands run, for the history rows")
+	var hist historyFlags
+	hist.register(fs)
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -99,7 +103,10 @@ func compareCmd(args []string, out, errOut io.Writer) error {
 		verdicts = append(verdicts, m.name+": "+verdict(m.better, ratio, lo, hi, p))
 	}
 	fmt.Fprintf(out, "\n%s\n", strings.Join(verdicts, "\n"))
-	return nil
+	if hist.file == "" {
+		return nil
+	}
+	return hist.appendCompare(raw, [2][]string{argvA, argvB}, *dir, *corpusName, *rules, *resamples, *seed)
 }
 
 func parseExits(list string) ([]int, error) {

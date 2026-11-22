@@ -24,9 +24,13 @@ type Suite struct {
 	Warmup   int       `json:"warmup"`
 	Runs     int       `json:"runs"`
 	Commands []Command `json:"commands"`
+
+	Version      string `json:"version"`
+	Corpus       string `json:"corpus"`
+	CorpusCommit string `json:"corpus_commit"`
 }
 
-// Command is one measured tool: its argv, the paths deleted and the reset_cmd run before its cold runs, how many cold runs (cold_runs, 0 meaning the warm-up is the one cold run), its tier and its accepted exits.
+// Command is one measured tool: its argv, its version, the rules it runs and the command it is measured against (version, rules, baseline, all for the history), the paths deleted and the reset_cmd run before its cold runs, how many cold runs (cold_runs, 0 meaning the warm-up is the one cold run), its tier and its accepted exits.
 type Command struct {
 	Name   string   `json:"name"`
 	Argv   []string `json:"argv"`
@@ -36,6 +40,10 @@ type Command struct {
 
 	ColdRuns int      `json:"cold_runs"`
 	ResetCmd []string `json:"reset_cmd"`
+
+	Version  string   `json:"version"`
+	Rules    []string `json:"rules"`
+	Baseline string   `json:"baseline"`
 }
 
 // Accepts reports whether an exit code is a valid result of the command: ok_exit, or 0 and 1 when the list is empty.

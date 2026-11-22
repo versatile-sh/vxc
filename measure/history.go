@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"path/filepath"
 	"slices"
 	"time"
 )
@@ -83,7 +84,7 @@ func AppendHistory(path string, rows ...Row) error {
 		buf.Write(line)
 		buf.WriteByte('\n')
 	}
-	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	f, err := os.OpenFile(filepath.Clean(path), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
 	if err != nil {
 		return err
 	}
@@ -96,3 +97,19 @@ func AppendHistory(path string, rows ...Row) error {
 
 // Round4 rounds to four decimals so history lines stay short and stable.
 func Round4(v float64) float64 { return math.Round(v*1e4) / 1e4 }
+
+// LinkRatios fills Ratio for every row that names a baseline_tool, as the baseline's median over the row's median, when the batch holds the baseline in the same corpus, mode and note.
+func LinkRatios(rows []Row) {
+	for i := range rows {
+		r := &rows[i]
+		if r.BaselineTool == nil || r.MedianS == nil || *r.MedianS <= 0 {
+			continue
+		}
+		for _, b := range rows {
+			if b.Tool == *r.BaselineTool && b.Corpus == r.Corpus && b.Mode == r.Mode && b.Note == r.Note && b.MedianS != nil {
+				ratio := Round4(*b.MedianS / *r.MedianS)
+				r.Ratio = &ratio
+			}
+		}
+	}
+}

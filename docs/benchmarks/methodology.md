@@ -81,6 +81,12 @@ GV_PARITY_DIR=/path/to/module mise run parity
 
 The test fails, never skips, when the directory is missing or `vlint` reports nothing.
 
+## The scanner
+
+`gvbench probe scan [-engine custom|std] [-workers n] <dir>` reads every `.go` file under the directory (vendor and testdata included) into memory, tokenizes them once to warm up, then once timed, and prints MB/s, tokens/s, ns per token, allocations and the garbage collector's share. Run the two engines alternately (ABAB), ten times each, under the measurement lock, pinned to four physical cores at `nice 19` with `GOMAXPROCS=4` inside `systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0`, with at least 10 GB of memory available, and report the median and the minimum. `go/scanner` pays for a line table that `internal/scan` does not build; the report says so next to the ratio. The parity gate is `GV_SCAN_CORPUS=<dir> mise run parity-scan`.
+
+`gvbench probe lint` runs the five rules with the garbage collector target gvlint sets (400) and reads `runtime/metrics`; `probe parse` runs the parser alone at the default target. The GC share is `/cpu/classes/gc/total` over `/cpu/classes/total` minus `/cpu/classes/idle`.
+
 ## Micro-benchmarks
 
 `mise run bench` runs `BenchmarkLint` ten times per schedule on a generated corpus and writes `bench.out`. Compare two revisions with [benchstat](https://pkg.go.dev/golang.org/x/perf/cmd/benchstat):

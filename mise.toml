@@ -9,7 +9,7 @@ description = "Fast tier (pre-commit): goimports and revive on the staged files"
 run = "vlint fast -fix"
 
 [tasks.lint]
-description = "Full lint: gofmt, go vet, config drift, vlint (every analyzer) and golangci-lint"
+description = "Full lint: gofmt, go vet, config drift, vlint (every analyzer), golangci-lint and gvlint on this repository"
 run = [
   "test -z \"$(gofmt -l .)\"",
   "go vet ./...",
@@ -17,6 +17,7 @@ run = [
   "vlint golangci -check",
   "vlint ./...",
   "golangci-lint run ./...",
+  "go run ./cmd/gvlint .",
 ]
 
 [tasks.test]
@@ -24,11 +25,16 @@ description = "Race tests, then a short fuzz of the doccomment rule"
 run = [
   "go test -race -count=1 ./...",
   "go test -run '^$' -fuzz FuzzRule -fuzztime 10s ./core/doccomment",
+  "go test -run '^$' -fuzz FuzzScanner -fuzztime 10s ./internal/scan",
 ]
 
 [tasks.parity]
 description = "Differential test against vlint on a real module: GV_PARITY_DIR=<module checkout> mise run parity"
 run = "go test -tags parity -count=1 -v ./internal/paritytest"
+
+[tasks.parity-scan]
+description = "Token-for-token comparison of internal/scan with go/scanner: GV_SCAN_CORPUS=<dir holding cobra, etcd, prometheus, hugo, kubernetes> mise run parity-scan"
+run = "go test -tags parity -count=1 -v -run Corpus ./internal/scan"
 
 [tasks.bench]
 run = "go test -run '^$' -bench . -benchmem -count 10 ./service | tee bench.out"

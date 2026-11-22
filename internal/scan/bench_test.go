@@ -1,0 +1,74 @@
+package scan
+
+import (
+	"go/build"
+	"go/scanner"
+	"go/token"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func benchSources(b *testing.B) (srcs [][]byte, size int) {
+	b.Helper()
+	root := filepath.Join(build.Default.GOROOT, "src")
+	if dir := os.Getenv("GV_SCAN_CORPUS"); dir != "" {
+		root = filepath.Join(dir, "prometheus")
+	}
+	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") {
+			return err
+		}
+		src, err := os.ReadFile(path)
+		srcs = append(srcs, src)
+		size += len(src)
+		return err
+	})
+	if err != nil || len(srcs) == 0 {
+		b.Fatalf("no sources under %s: %v", root, err)
+	}
+	return srcs, size
+}
+
+func BenchmarkScanCustom(b *testing.B) {
+	srcs, size := benchSources(b)
+	var s Scanner
+	for _, src := range srcs {
+		_ = s.Scan(src)
+	}
+	tokens := 0
+	b.SetBytes(int64(size))
+	b.ReportAllocs()
+	for b.Loop() {
+		tokens = 0
+		for _, src := range srcs {
+			_ = s.Scan(src)
+			tokens += s.Len()
+		}
+	}
+	b.ReportMetric(float64(b.Elapsed().Nanoseconds())/float64(b.N)/float64(tokens), "ns/token")
+}
+
+func BenchmarkScanStd(b *testing.B) {
+	srcs, size := benchSources(b)
+	tokens := 0
+	b.SetBytes(int64(size))
+	b.ReportAllocs()
+	for b.Loop() {
+		tokens = 0
+		fset := token.NewFileSet()
+		for _, src := range srcs {
+			file := fset.AddFile("", -1, len(src))
+			var s scanner.Scanner
+			s.Init(file, src, nil, scanner.ScanComments)
+			for {
+				tokens++
+				if _, tok, _ := s.Scan(); tok == token.EOF {
+					break
+				}
+			}
+		}
+	}
+	b.ReportMetric(float64(b.Elapsed().Nanoseconds())/float64(b.N)/float64(tokens), "ns/token")
+}

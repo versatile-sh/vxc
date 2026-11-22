@@ -1,0 +1,82 @@
+package app
+
+import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func historyLines(t *testing.T, path string) []map[string]any {
+	t.Helper()
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rows []map[string]any
+	for _, line := range strings.Split(strings.TrimSpace(string(raw)), "\n") {
+		var row map[string]any
+		if err := json.Unmarshal([]byte(line), &row); err != nil {
+			t.Fatalf("%q: %v", line, err)
+		}
+		rows = append(rows, row)
+	}
+	return rows
+}
+
+func TestRunAppendsHistoryRowsWithTheBaselineRatioAndKeepsOlderLines(t *testing.T) {
+	dir := t.TempDir()
+	suite := filepath.Join(dir, "suite.json")
+	body := `{"name":"demo","corpus":"tiny","corpus_commit":"abc1234","version":"9.9","dir":".","warmup":0,"runs":3,"commands":[
+	  {"name":"slow","argv":["sleep","0.05"]},
+	  {"name":"fast","argv":["true"],"baseline":"slow","rules":["doc-comment"],"version":"1.2.3"}]}`
+	if err := os.WriteFile(suite, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	hist := filepath.Join(dir, "history.jsonl")
+	if err := os.WriteFile(hist, []byte("{\"old\":1}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	args := []string{"run", "-history", hist, "-session", "s-test", "-note", "unit", suite}
+	if err := Bench(args, &bytes.Buffer{}, &bytes.Buffer{}); err != nil {
+		t.Fatal(err)
+	}
+	rows := historyLines(t, hist)
+	if len(rows) != 3 || rows[0]["old"] != float64(1) {
+		t.Fatalf("rows = %v", rows)
+	}
+	slow, fast := rows[1], rows[2]
+	if slow["tool"] != "slow" || slow["baseline_tool"] != nil || slow["tool_version"] != "9.9" || slow["corpus"] != "tiny" || slow["corpus_commit"] != "abc1234" {
+		t.Errorf("slow row = %v", slow)
+	}
+	if fast["baseline_tool"] != "slow" || fast["tool_version"] != "1.2.3" || fast["session"] != "s-test" || fast["source"] != "gvbench run" {
+		t.Errorf("fast row = %v", fast)
+	}
+	if r, _ := fast["ratio"].(float64); r < 2 {
+		t.Errorf("ratio = %v, want the baseline well above 1", fast["ratio"])
+	}
+}
+
+func TestCompareAppendsABaselineRowAndATooledRowWithTheRatioInterval(t *testing.T) {
+	hist := filepath.Join(t.TempDir(), "history.jsonl")
+	args := []string{"compare", "-runs", "6", "-warmup", "1", "-cpus", "", "-memory", "", "-a", "sleep 0.1", "-b", "true", "-corpus", "tiny", "-rules", "doc-comment,adr-ref", "-session", "s-cmp", "-history", hist}
+	if err := Bench(args, &bytes.Buffer{}, &bytes.Buffer{}); err != nil {
+		t.Fatal(err)
+	}
+	rows := historyLines(t, hist)
+	if len(rows) != 2 || rows[0]["tool"] != "sleep" || rows[1]["tool"] != "true" {
+		t.Fatalf("rows = %v", rows)
+	}
+	if rows[0]["ratio"] != nil || rows[1]["baseline_tool"] != "sleep" || rows[1]["source"] != "gvbench compare" {
+		t.Errorf("rows = %v", rows)
+	}
+	ci, ok := rows[1]["ratio_ci95"].([]any)
+	if !ok || len(ci) != 2 || ci[0].(float64) > rows[1]["ratio"].(float64) || ci[1].(float64) < rows[1]["ratio"].(float64) {
+		t.Errorf("ratio %v outside ci %v", rows[1]["ratio"], rows[1]["ratio_ci95"])
+	}
+	if rules, _ := rows[0]["rules"].([]any); len(rules) != 2 {
+		t.Errorf("rules = %v", rows[0]["rules"])
+	}
+}

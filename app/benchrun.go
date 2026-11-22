@@ -14,7 +14,7 @@ import (
 	"github.com/versatile-sh/go-versatile/measure"
 )
 
-func benchOne(s measure.Suite, c measure.Command, cpus, outDir string, out, errOut io.Writer) error {
+func benchOne(s measure.Suite, c measure.Command, cpus, outDir string, out, errOut io.Writer) (measure.Summary, measure.Summary, error) {
 	var samples, cold []measure.Sample
 	failed := 0
 	step := func(label string, outPath string, bucket *[]measure.Sample) error {
@@ -41,16 +41,16 @@ func benchOne(s measure.Suite, c measure.Command, cpus, outDir string, out, errO
 		coldN = c.ColdRuns
 		for i := 1; i <= c.ColdRuns; i++ {
 			if err := resetCache(s, c); err != nil {
-				return err
+				return measure.Summary{}, measure.Summary{}, err
 			}
 			if err := step("cold"+strconv.Itoa(i), "", &cold); err != nil {
-				return err
+				return measure.Summary{}, measure.Summary{}, err
 			}
 		}
 	} else if len(c.Reset)+len(c.ResetCmd) > 0 {
 		coldN = 1
 		if err := resetCache(s, c); err != nil {
-			return err
+			return measure.Summary{}, measure.Summary{}, err
 		}
 	}
 	for run := -s.Warmup; run < s.Runs; run++ {
@@ -59,19 +59,19 @@ func benchOne(s measure.Suite, c measure.Command, cpus, outDir string, out, errO
 			bucket = &samples
 		}
 		if err := step(strconv.Itoa(run), lastOutputPath(outDir, c.Name, cpus, run == s.Runs-1), bucket); err != nil {
-			return err
+			return measure.Summary{}, measure.Summary{}, err
 		}
 	}
 	if len(samples) == 0 {
-		return fmt.Errorf("cpus=%s: no valid sample (%d failed runs)", cpus, failed)
+		return measure.Summary{}, measure.Summary{}, fmt.Errorf("cpus=%s: no valid sample (%d failed runs)", cpus, failed)
 	}
 	sum := measure.Summarize(samples)
 	fmt.Fprintf(errOut, "%-22s cpus=%-5s median=%.3fs min=%.3fs cpu=%.2fs rss=%dMiB runs=%d cold_n=%d failed=%d\n", c.Name, cpus, sum.WallMedian.Seconds(), sum.WallMin.Seconds(), sum.CPUMedian.Seconds(), sum.RSSMedian>>10, sum.Runs, coldN, failed)
+	cs := measure.Summarize(cold)
 	if len(cold) > 0 {
-		cs := measure.Summarize(cold)
 		fmt.Fprintf(errOut, "%-22s cpus=%-5s cold median=%.3fs min=%.3fs cpu=%.2fs rss=%dMiB n=%d\n", c.Name, cpus, cs.WallMedian.Seconds(), cs.WallMin.Seconds(), cs.CPUMedian.Seconds(), cs.RSSMedian>>10, cs.Runs)
 	}
-	return nil
+	return sum, cs, nil
 }
 
 func resetCache(s measure.Suite, c measure.Command) error {

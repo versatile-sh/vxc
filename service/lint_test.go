@@ -149,8 +149,39 @@ func TestRulesReceiveThePathAndThePackagePath(t *testing.T) {
 	seen := make(chan port.File, 1)
 	service.Lint(files, service.Options{Rules: []port.SyntaxRule{recordRule{seen}}, Load: source.Load, Workers: 1, Module: service.Module{Root: root, Path: "example.com/m"}})
 	f := <-seen
-	if f.Path != files[0] || f.PkgPath != "example.com/m/p000" || f.Module != "example.com/m" {
-		t.Fatalf("path=%s pkg=%s module=%s", f.Path, f.PkgPath, f.Module)
+	if f.Path != files[0] || f.PkgPath != "example.com/m/p000" || f.Rel != "p000" || f.Module != "example.com/m" {
+		t.Fatalf("path=%s pkg=%s rel=%q module=%s", f.Path, f.PkgPath, f.Rel, f.Module)
+	}
+}
+
+func TestRelativeFilePathsAreResolvedAgainstTheModuleRoot(t *testing.T) {
+	files := corpus(t, 1, 1)
+	root := filepath.Dir(filepath.Dir(files[0]))
+	t.Chdir(root)
+	seen := make(chan port.File, 1)
+	service.Lint([]string{filepath.Join("p000", "f00.go")}, service.Options{Rules: []port.SyntaxRule{recordRule{seen}}, Load: source.Load, Workers: 1, Module: service.Module{Root: root, Path: "example.com/m"}})
+	if f := <-seen; f.PkgPath != "example.com/m/p000" || f.Rel != "p000" {
+		t.Fatalf("pkg=%s rel=%q", f.PkgPath, f.Rel)
+	}
+}
+
+func TestErrorsAreSortedByPath(t *testing.T) {
+	root := t.TempDir()
+	var files []string
+	for _, name := range []string{"c.go", "a.go", "b.go"} {
+		path := filepath.Join(root, name)
+		if err := os.WriteFile(path, []byte("package\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		files = append(files, path)
+	}
+	res := service.Lint(files, service.Options{Load: source.Load, Workers: 1})
+	var got []string
+	for _, err := range res.Errors {
+		got = append(got, filepath.Base(strings.SplitN(err.Error(), ":", 2)[0]))
+	}
+	if !slices.Equal(got, []string{"a.go", "b.go", "c.go"}) {
+		t.Fatalf("errors in order %v", got)
 	}
 }
 

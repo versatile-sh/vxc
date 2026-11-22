@@ -543,14 +543,121 @@
   {
    "corpus": "prometheus",
    "rule": "doc-comment",
+   "reference": "vlint",
    "gvlint": 15381,
    "vlint": 15381
   },
   {
    "corpus": "cobra",
    "rule": "doc-comment",
+   "reference": "vlint",
    "gvlint": 576,
    "vlint": 576
+  },
+  {
+   "corpus": "kubernetes",
+   "rule": "no-init",
+   "reference": "golangci-lint",
+   "gvlint": 229,
+   "vlint": 229
+  },
+  {
+   "corpus": "kubernetes",
+   "rule": "forbid-call",
+   "reference": "golangci-lint",
+   "gvlint": 561,
+   "vlint": 561
+  },
+  {
+   "corpus": "kubernetes",
+   "rule": "deny-import",
+   "reference": "golangci-lint",
+   "gvlint": 48,
+   "vlint": 48
+  },
+  {
+   "corpus": "hugo",
+   "rule": "no-init",
+   "reference": "golangci-lint",
+   "gvlint": 61,
+   "vlint": 61
+  },
+  {
+   "corpus": "hugo",
+   "rule": "forbid-call",
+   "reference": "golangci-lint",
+   "gvlint": 82,
+   "vlint": 82
+  },
+  {
+   "corpus": "hugo",
+   "rule": "deny-import",
+   "reference": "golangci-lint",
+   "gvlint": 18,
+   "vlint": 18
+  },
+  {
+   "corpus": "prometheus",
+   "rule": "no-init",
+   "reference": "golangci-lint",
+   "gvlint": 52,
+   "vlint": 52
+  },
+  {
+   "corpus": "prometheus",
+   "rule": "forbid-call",
+   "reference": "golangci-lint",
+   "gvlint": 26,
+   "vlint": 26
+  },
+  {
+   "corpus": "prometheus",
+   "rule": "deny-import",
+   "reference": "golangci-lint",
+   "gvlint": 4,
+   "vlint": 4
+  },
+  {
+   "corpus": "etcd",
+   "rule": "no-init",
+   "reference": "golangci-lint",
+   "gvlint": 14,
+   "vlint": 14
+  },
+  {
+   "corpus": "etcd",
+   "rule": "forbid-call",
+   "reference": "golangci-lint",
+   "gvlint": 18,
+   "vlint": 18
+  },
+  {
+   "corpus": "etcd",
+   "rule": "deny-import",
+   "reference": "golangci-lint",
+   "gvlint": 12,
+   "vlint": 12
+  },
+  {
+   "corpus": "cobra",
+   "rule": "no-init",
+   "reference": "golangci-lint",
+   "gvlint": 1,
+   "vlint": 1
+  },
+  {
+   "corpus": "cobra",
+   "rule": "forbid-call",
+   "reference": "golangci-lint",
+   "gvlint": 2,
+   "vlint": 2
+  },
+  {
+   "corpus": "cobra",
+   "rule": "deny-import",
+   "reference": "golangci-lint",
+   "gvlint": 0,
+   "vlint": 0
   }
  ],
  "kinds": {
@@ -571,8 +678,8 @@
    "text": "Runs a suite file and reports wall time, CPU time and peak memory per command, with CPU sets, a cgroup memory cap and a timeout per run."
   },
   {
-   "name": "Five syntax rules",
-   "text": "doc-comment, adr-ref, clock-seam, env-root and layout, ported from go-lint. Each is compared with vlint by a parity test."
+   "name": "Eight syntax rules",
+   "text": "doc-comment, adr-ref, clock-seam, env-root and layout, ported from go-lint; no-init, forbid-call and deny-import, ported from golangci-lint. Each is compared with its reference tool by a parity test."
   },
   {
    "name": "Four schedules",
@@ -766,7 +873,7 @@
     "Linters",
     "112, of which 68 need types",
     "7 analyzers (v0.3.1)",
-    "5 syntax rules",
+    "8 syntax rules (5 from go-lint, 3 from golangci-lint)",
     "Syntax linters ported from golangci, each with a parity test"
    ],
    [
@@ -891,8 +998,45 @@
   },
   {
    "date": "2026-11-22",
+   "title": "Correctness fixes from an independent review",
+   "text": "The engine now lints a subtree against the nearest go.mod, refuses a go.work root without a module and fails when it finds no Go file. File selection follows the go command: symlinked roots are resolved, node_modules is walked, a symlink to a directory is not a Go file, `-tags` comes from a flag, GOFLAGS or go env, and files that import C drop out when cgo is off. clock-seam and env-root share one scope model, so a dot import no longer flags declarations and every os import name counts. Load errors are sorted, `-rules` selects rules, and `-h` exits 0."
+  },
+  {
+   "date": "2026-11-22",
+   "title": "Custom scanner: 2.7 times go/scanner",
+   "text": "internal/scan tokenizes 226 MB of Go (21,195 files, 36.5 million tokens) at 1,835 MB/s with four workers against 678 MB/s for go/scanner, with 420 allocations instead of 14.9 million, and matches it token for token and error for error on every file and under 60 s of fuzzing. A perfect keyword hash, locals in the loop and a bounds-check rewrite did not help end to end and were dropped. The garbage collector is under 5% of gvlint's CPU. Nothing is wired into gvlint yet; the Optimization tactics section lists every number."
+  },
+  {
+   "date": "2026-11-22",
+   "title": "Three golangci-lint syntax linters ported",
+   "text": "Three golangci-lint syntax linters ported as gvlint rules: no-init (gochecknoinits, MIT, reimplemented), forbid-call (forbidigo, Apache-2.0, credited), deny-import (depguard, GPL-3.0: reimplemented from its documentation, no code copied). Identical findings to golangci-lint on all five corpora: kubernetes no-init 229, forbid-call 561, deny-import 48; hugo 61/82/18; prometheus 52/26/4; etcd 14/18/12; cobra 1/2/0. The parity test now fails when the reference tool errors or analyses nothing."
+  },
+  {
+   "date": "2026-11-22",
    "title": "gvbench compare and mutate",
    "text": "gvbench compare and gvbench mutate: interleaved A/B runs with a 95% bootstrap interval of the ratio and the Mann–Whitney p-value; seeded mutation with Wilson intervals for recall and McNemar's test for paired detection. On cobra, five rules vs vlint's same five rules with identical findings: 19.4x faster wall time, 95% CI [14.1, 26.5], p < 0.001; 19.2x less CPU; 4.3x less memory. Mutation, 50 injected violations per rule (doc-comment, clock-seam): recall 100% for both tools, Wilson [92.9%, 100%], McNemar b = c = 0."
+  }
+ ],
+ "decisions": [
+  {
+   "title": "Module-relative path computed once",
+   "text": "Pattern: resolve a fact at the boundary and pass it down. The engine computes `port.File.Rel` once per file and rules read it through `core/internal/module`, so no rule re-derives it. Where: `service/lint.go`, `port/rule.go`."
+  },
+  {
+   "title": "One scope model for clock-seam and env-root",
+   "text": "Pattern: one traversal, many rules. `core/internal/scope.Uses` resolves import names, dot imports and shadowing, and each rule only supplies the import path and the function names. Where: `core/internal/scope`."
+  },
+  {
+   "title": "Import and source gates",
+   "text": "Pattern: cheap guard before the expensive walk. clock-seam and env-root return before any AST walk when the file does not import the package, and adr-ref skips a file whose raw source holds no `adr`. Findings stay identical. Where: `core/internal/scope`, `core/adrref`, `port.File.Src`."
+  },
+  {
+   "title": "Build context as a value",
+   "text": "Pattern: strategy through a small function type. `source.Build` holds GOOS, GOARCH, cgo and tags read once from `go env`, and its `Load` is the `service.Loader` the engine runs. Where: `source/build.go`."
+  },
+  {
+   "title": "Rules as a validated registry",
+   "text": "Pattern: registry plus selection. `app.Rules()` is the single list, and `-rules` picks from it by name and rejects unknown ids. Where: `app/app.go`."
   }
  ],
  "roadmap": [
@@ -942,5 +1086,133 @@
    "A desktop session was running during the measurements, and every tool was pinned to four physical cores at nice 19.",
    "Statistics (intervals, Mann–Whitney, Wilson and McNemar): see `docs/benchmarks/methodology.md`, section Statistics."
   ]
- }
+ },
+ "tactics": [
+  {
+   "name": "Custom scanner, struct-of-arrays tokens",
+   "hypothesis": "go/scanner spends its time on one string per literal, a mutex-guarded line table and rune-by-rune reads; byte ranges in reused slices and an ASCII class table remove all three.",
+   "before": "go/scanner: 678 MB/s (726 on the best run), 9.14 ns per token, 14.9 million allocations per pass over 21,195 files, 226 MB, 36.5 million tokens.",
+   "after": "internal/scan: 1,835 MB/s (1,880 best), 3.38 ns per token, 420 allocations per pass (buffer growth only, 0 per file once warm): 2.7 times faster. go/scanner also pays for the line table, which internal/scan does not build.",
+   "method": "`gvbench probe scan`, 4 workers, cores 0-3, nice 19, GOMAXPROCS=4, measurement lock, MemoryMax 8G; 10 runs, ABAB against go/scanner, median (minimum); all five corpora, vendor and testdata included.",
+   "status": "Kept",
+   "why": "Token-for-token and error-for-error identical to go/scanner on every file, and under 60 s of fuzzing."
+  },
+  {
+   "name": "Fast paths with a verbatim slow-path port",
+   "hypothesis": "Clean tokens (ASCII identifiers, plain numbers, strings and comments without NUL, bad UTF-8 or BOM) can skip rune decoding; anything unusual can fall back to a port of go/scanner so errors stay identical.",
+   "before": "Every token read through the rune decoder.",
+   "after": "Part of the 2.7 times above; the fuzz found one divergence (line-directive error text) in the slow path, fixed before the corpus run.",
+   "method": "Parity test on 21,195 files plus FuzzScanner against go/scanner.",
+   "status": "Kept",
+   "why": "The only way to be fast and exact: the fast path is a pure look-ahead that either commits a whole token or leaves the state untouched for the port."
+  },
+  {
+   "name": "bytes.IndexByte, SWAR or a byte loop to find the end of a comment",
+   "hypothesis": "A word-at-a-time (SWAR) scan matches the assembly IndexByte on short runs and is simpler to inline.",
+   "before": "Byte loop: 4.07 ns at 8 bytes, 10.3 ns at 24, 32.1 ns at 80, 1,016 ns at 4,096.",
+   "after": "IndexByte: 3.80, 5.31, 6.17, 48.6 ns. SWAR: 3.32, 6.07, 12.6, 554 ns. SWAR wins by 0.5 ns only at 8 bytes; IndexByte is 2 times faster at 80 and 11 times at 4,096.",
+   "method": "Go benchmark, one core, measurement lock; benchstat, 10 runs, median ± spread (`BenchmarkSkipNewline`).",
+   "status": "IndexByte kept, SWAR reverted",
+   "why": "Comments and raw strings are usually longer than 24 bytes. SWAR stays only where it wins, in the 8-byte clean-span check."
+  },
+  {
+   "name": "Table loop or IndexByte calls to find the end of a string literal",
+   "hypothesis": "Finding the closing quote with IndexByte, then checking for backslash, newline and NUL, beats a byte loop.",
+   "before": "IndexByte (4 calls): 19.9 ns at 4 bytes, 14.4 at 16, 19.7 at 64, 169 at 1,024.",
+   "after": "Table loop: 6.3, 12.7, 38.8, 553 ns. The table wins up to about 16 bytes and loses beyond about 40.",
+   "method": "Go benchmark, one core, measurement lock; benchstat, 10 runs, median ± spread (`BenchmarkStringEnd`); not A/B-tested end to end.",
+   "status": "Table kept",
+   "why": "Most string literals in Go code are short. A hybrid that switches to IndexByte past 40 bytes is a candidate, not measured on the corpus."
+  },
+  {
+   "name": "Slice headers in locals inside the scan loop",
+   "hypothesis": "Appending to three struct fields reloads and stores their headers on every token; locals stay in registers.",
+   "before": "Fields: 36.77 ms per pass over prometheus, ± 22%.",
+   "after": "Locals: 35.02 ms, ± 14%. Not significant (p = 0.53, n = 10).",
+   "method": "Go benchmark, one core, benchstat, 10 runs ABAB; the machine was shared, so the spread is wide.",
+   "status": "Reverted",
+   "why": "No measurable win for more code."
+  },
+  {
+   "name": "Perfect hash for keywords",
+   "hypothesis": "A 64-slot table indexed by the first byte, the second byte and the length (the idea of cmd/compile's syntax scanner) beats a switch on length.",
+   "before": "Switch: 502.5 µs per pass over the identifiers of an eighth of the corpus; prometheus pass median 31.75 ms, minimum 30.96 ms.",
+   "after": "Hash: 401.3 µs in isolation (20% faster, ± 6%); prometheus pass median 32.01 ms, minimum 30.96 ms, p = 0.58.",
+   "method": "Go benchmark, one core, measurement lock; benchstat, 10 runs, median ± spread (`BenchmarkKeyword`, then the full-file benchmark, 10 runs ABAB).",
+   "status": "Reverted",
+   "why": "A win in isolation that disappears end to end; the switch needs no table."
+  },
+  {
+   "name": "Bounds-check elimination",
+   "hypothesis": "Comparing the cursor with len(src) instead of a cached length lets the compiler drop the bounds check in the whitespace and identifier loops.",
+   "before": "`-gcflags=-d=ssa/check_bce/debug=1`: 29 bounds checks in scan.go.",
+   "after": "29 bounds checks; the checks in the loops stayed.",
+   "method": "Compiler diagnostic, no timing.",
+   "status": "Reverted",
+   "why": "No check was removed, so there was nothing to time."
+  },
+  {
+   "name": "Garbage collector share of gvlint (the \"no GC\" question)",
+   "hypothesis": "If the collector takes a large share of gvlint's CPU, a language without one would pay back; if not, the cost is allocation, not collection.",
+   "before": "`probe parse` (go/parser, no rules, GC target 100): GC 11.6% of CPU on prometheus, 8.5% on kubernetes; 39 and 74 cycles.",
+   "after": "`probe lint` (five rules, GC target 400, as gvlint runs): GC 4.2% on prometheus (7 cycles, 11 ms of 274 ms CPU), 2.8% on kubernetes (15 cycles, 47 ms of 1.68 s). GODEBUG=gctrace=1 on the real binary agrees: 2.8 to 3.6% and 2.2 to 3.7%. The CPU profile shows runtime.mallocgc at 9 to 11%. go/scanner alone: GC 0.5 to 1.0%; internal/scan: no cycle in a pass. The shallow pass that would change gvlint's own number is not built, so there is no \"after\" for gvlint yet.",
+   "method": "runtime/metrics (/cpu/classes/gc/total, /cpu/classes/total minus idle, /gc/heap/allocs) read by `gvbench probe lint`, 4 workers, cores 0-3, measurement lock, 5 runs, median; gctrace sums every cpu field of every gc line over 5 runs.",
+   "status": "Measured",
+   "why": "The collector is below 5% of gvlint's CPU at the setting gvlint already uses, so \"no GC\" is worth at most that; allocating the tree (about 10% in the profile, 845 MB for an 80 MB source on kubernetes) is the larger cost and a flat arena addresses it in Go."
+  },
+  {
+   "name": "Shallow declaration pass over the token stream",
+   "hypothesis": "Doc comments, adr-ref, layout and the import list need only declarations, comments and strings; function bodies can be skipped with a brace counter. Only clock-seam and env-root need bodies, and only in files that import time or os.",
+   "before": "go/parser: ParseFile is 64 to 66% of CPU (function bodies 56%, go/scanner 27 to 32%); rule walks 16%, adr-ref 10%.",
+   "after": "Estimate, not built: files that need no tree cost about one third of today; with 39 to 45% of the bytes in such files, gvlint CPU falls by a factor of about 1.35 on prometheus and 1.43 on kubernetes (1.3 to 1.5 for a shallow cost between a quarter and 45% of today). Files importing time or os (41.7% of prometheus files, 34.5% of kubernetes, 61% and 55% of the bytes) stay on go/parser.",
+   "method": "pprof of five gvlint passes per corpus (cores 4-7), and `go/parser` ImportsOnly over gvlint's file walk for the shares.",
+   "status": "Candidate",
+   "why": "To keep findings byte-identical, a file with a valid //line directive, a scanner error or unbalanced braces must go to go/parser, and the line table comes from token.File.SetLinesForContent. The gate is the three rules on five corpora against the go/parser path."
+  },
+  {
+   "name": "Roaring bitmap",
+   "hypothesis": "Exact compressed integer sets: the files that import time or os for the shallow-pass gate, reverse-dependency sets for daemon invalidation and gvtest selection, per-file findings baselines.",
+   "before": "Not measured.",
+   "after": "Not measured.",
+   "method": "None yet.",
+   "status": "Candidate",
+   "why": "The best fit: no accuracy risk. With a closed set of five rules, a plain bitset per rule is smaller and faster today."
+  },
+  {
+   "name": "Cuckoo filter",
+   "hypothesis": "A pre-check before a remote result-cache lookup by file hash; an exact lookup runs on \"maybe\". Supports deletion and uses less memory than a Bloom filter at low false-positive rates.",
+   "before": "Not measured.",
+   "after": "Not measured.",
+   "method": "None yet.",
+   "status": "Candidate",
+   "why": "A linter must never lose a finding to a false positive, so a probabilistic structure may only pre-filter an exact check or feed telemetry. Preferred over a counting Bloom filter. It needs the remote cache to exist first."
+  },
+  {
+   "name": "Bloom filter and counting Bloom filter",
+   "hypothesis": "The same pre-check before the remote cache lookup; the counting variant allows eviction.",
+   "before": "Not measured.",
+   "after": "Not measured.",
+   "method": "None yet.",
+   "status": "Candidate",
+   "why": "Dominated by the cuckoo filter for this use."
+  },
+  {
+   "name": "HyperLogLog",
+   "hypothesis": "Estimate the number of distinct identifiers to pre-size interning tables and arenas; fleet telemetry.",
+   "before": "Not measured.",
+   "after": "Not measured.",
+   "method": "None yet.",
+   "status": "Candidate",
+   "why": "Only useful once an arena or an interning table exists; an error in the estimate costs memory, never a finding."
+  },
+  {
+   "name": "Count-Min sketch",
+   "hypothesis": "Find hot identifiers and node kinds for adaptive interning, and per-rule hit frequency across a fleet.",
+   "before": "Not measured.",
+   "after": "Not measured.",
+   "method": "None yet.",
+   "status": "Candidate",
+   "why": "Overcounts only; fine for telemetry and cache sizing, never for deciding a finding."
+  }
+ ]
 }

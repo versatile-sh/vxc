@@ -91,3 +91,27 @@ func TestAppendHistoryRejectsInvalidRowsAndWritesNothing(t *testing.T) {
 		})
 	}
 }
+
+func TestCommittedHistoryDecodesStrictlyAndEveryRowIsValid(t *testing.T) {
+	f, err := os.Open(filepath.Join("..", "docs", "benchmarks", "history.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	dec := json.NewDecoder(f)
+	dec.DisallowUnknownFields()
+	n := 0
+	for dec.More() {
+		var r measure.Row
+		if err := dec.Decode(&r); err != nil {
+			t.Fatalf("row %d: %v", n+1, err)
+		}
+		if err := r.Validate(); err != nil {
+			t.Fatalf("row %d: %v", n+1, err)
+		}
+		n++
+	}
+	if n == 0 {
+		t.Fatal("history.jsonl is empty")
+	}
+}

@@ -144,3 +144,95 @@ func TestBenchStopsARunAtTheTimeoutAndMovesOn(t *testing.T) {
 		t.Fatalf("missing the 0-1 CPU set row:\n%s", out.String())
 	}
 }
+
+func write(t *testing.T, dir string, files map[string]string) {
+	t.Helper()
+	for name, body := range files {
+		p := filepath.Join(dir, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestLintOfASubtreeUsesTheRealModuleRoot(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{"go.mod": "module example.com/m\n", "utils/u.go": "package utils\n"})
+	var out, errOut bytes.Buffer
+	err := app.Lint([]string{"-rules", "layout", filepath.Join(dir, "utils")}, &out, &errOut)
+	if !errors.Is(err, app.ErrFindings) || !strings.Contains(out.String(), "utils") {
+		t.Fatalf("err=%v out=%q errOut=%q", err, out.String(), errOut.String())
+	}
+}
+
+func TestLintRefusesAWorkspaceRoot(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{"go.work": "go 1.22\n\nuse ./a\n", "a/go.mod": "module a\n", "a/a.go": "package a\n"})
+	if err := app.Lint([]string{dir}, &bytes.Buffer{}, &bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), "workspace") {
+		t.Fatalf("err = %v, want a workspace error", err)
+	}
+}
+
+func TestLintFailsWhenNoGoFileIsFound(t *testing.T) {
+	err := app.Lint([]string{t.TempDir()}, &bytes.Buffer{}, &bytes.Buffer{})
+	if err == nil || errors.Is(err, app.ErrFindings) || !strings.Contains(err.Error(), "no Go files") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestLintFollowsASymlinkedRoot(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{"go.mod": "module example.com/m\n", "utils/u.go": "package utils\n"})
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(dir, link); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := app.Lint([]string{"-rules", "layout", link}, &out, &bytes.Buffer{}); !errors.Is(err, app.ErrFindings) || !strings.Contains(out.String(), "utils") {
+		t.Fatalf("err = %v, out = %q", err, out.String())
+	}
+}
+
+func TestLintHonoursTheTagsFlagAndGOFLAGS(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{"go.mod": "module example.com/m\n", "a.go": "package m\n", "t.go": "//go:build integration\n\npackage m\n\nfunc Tagged() {}\n"})
+	t.Setenv("GOFLAGS", "")
+	if err := app.Lint([]string{dir}, &bytes.Buffer{}, &bytes.Buffer{}); err != nil {
+		t.Fatalf("without the tag: %v", err)
+	}
+	if err := app.Lint([]string{"-tags", "integration", dir}, &bytes.Buffer{}, &bytes.Buffer{}); !errors.Is(err, app.ErrFindings) {
+		t.Fatalf("-tags: %v", err)
+	}
+	t.Setenv("GOFLAGS", "-tags=integration")
+	if err := app.Lint([]string{dir}, &bytes.Buffer{}, &bytes.Buffer{}); !errors.Is(err, app.ErrFindings) {
+		t.Fatalf("GOFLAGS: %v", err)
+	}
+}
+
+func TestLintRulesSelectsAndValidates(t *testing.T) {
+	var out bytes.Buffer
+	if err := app.Lint([]string{"-rules", "adr-ref", module(t)}, &out, &bytes.Buffer{}); err != nil || out.Len() != 0 {
+		t.Fatalf("adr-ref only: err=%v out=%q", err, out.String())
+	}
+	if err := app.Lint([]string{"-rules", "doc-comment,adr-ref", module(t)}, &bytes.Buffer{}, &bytes.Buffer{}); !errors.Is(err, app.ErrFindings) {
+		t.Fatalf("doc-comment: %v", err)
+	}
+	err := app.Lint([]string{"-rules", "doc-comment,nope", module(t)}, &bytes.Buffer{}, &bytes.Buffer{})
+	if err == nil || errors.Is(err, app.ErrFindings) || !strings.Contains(err.Error(), `"nope"`) {
+		t.Fatalf("unknown rule: %v", err)
+	}
+}
+
+func TestLintHelpSucceedsAndExtraArgumentsFail(t *testing.T) {
+	var errOut bytes.Buffer
+	if err := app.Lint([]string{"-h"}, &bytes.Buffer{}, &errOut); err != nil || !strings.Contains(errOut.String(), "usage: gvlint") {
+		t.Fatalf("-h: err=%v usage=%q", err, errOut.String())
+	}
+	dir := module(t)
+	if err := app.Lint([]string{dir, dir}, &bytes.Buffer{}, &bytes.Buffer{}); err == nil || errors.Is(err, app.ErrFindings) {
+		t.Fatalf("two directories: %v", err)
+	}
+}

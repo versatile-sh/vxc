@@ -33,6 +33,7 @@
     "tabs": {
      "overview": "Visão geral",
      "results": "Resultados",
+     "evolution": "Evolução",
      "hood": "Por dentro",
      "market": "Comparação de mercado",
      "log": "Diário de desenvolvimento",
@@ -147,7 +148,9 @@
      "rule": "Regra",
      "state": "Situação",
      "identical": "idêntico",
-     "differs": "difere"
+     "differs": "difere",
+     "reference": "Referência",
+     "referenceCount": "Contagem da referência"
     },
     "hood": {
      "title": "Por dentro",
@@ -212,7 +215,18 @@
      "recheckTitle": "Rechecagem com pacotes residentes",
      "recheckText": "A sonda do daemon carrega uma vez, mantém todos os pacotes em memória e depois refaz o parse e a checagem de tipos de pacotes isolados com uma regra com tipos. A maioria das rechecagens termina em alguns milissegundos. Esse é o número que uma integração com editor precisa alcançar.",
      "recheckAria": "Latência de rechecagem contra uma execução quente do golangci-lint",
-     "recheckCaption": "Escala logarítmica. A sonda mede latência; nenhuma integração com editor existe ainda."
+     "recheckCaption": "Escala logarítmica. A sonda mede latência; nenhuma integração com editor existe ainda.",
+     "decisionsTitle": "Decisões de design",
+     "tacticsTitle": "Táticas de otimização",
+     "tacticsIntro": "Cada tática tentada, mantida, revertida ou ainda candidata, com os números e o método. Uma tática que não ganha de ponta a ponta é descartada. Os candidatos seguem uma regra: um linter nunca perde um achado por um falso positivo, então uma estrutura probabilística só pode pré-filtrar uma checagem exata ou alimentar telemetria.",
+     "tcol": {
+      "tactic": "Tática",
+      "hypothesis": "Hipótese",
+      "before": "Antes",
+      "after": "Depois",
+      "verdict": "Veredito"
+     },
+     "tmethod": "Método"
     },
     "market": {
      "title": "Comparação de mercado",
@@ -243,7 +257,7 @@
     },
     "versus": {
      "title": "golangci-lint e gvlint",
-     "intro": "O gvlint não substitui o golangci-lint. Hoje tem cinco regras de sintaxe e pouco mais; a tabela mostra o que falta. As células marcadas “Não avaliado” não foram verificadas. A coluna do vlint reflete as flags da v0.3.1."
+     "intro": "O gvlint não substitui o golangci-lint. Hoje tem oito regras de sintaxe (5 do go-lint, 3 do golangci-lint) e pouco mais; a tabela mostra o que falta. As células marcadas “Não avaliado” não foram verificadas. A coluna do vlint reflete as flags da v0.3.1."
     },
     "roadmap": {
      "title": "Roteiro",
@@ -278,6 +292,43 @@
      "copied": "Copiado",
      "copyFail": "Falha ao copiar",
      "installLabel": "Comando de instalação"
+    },
+    "evolution": {
+     "title": "Evolução",
+     "intro": "Como a velocidade do gvlint mudou ao longo do tempo, a partir do histórico somente de acréscimo de cada medição publicada. Por padrão cada linha é a razão sobre o incumbente: quantas vezes o gvlint é mais rápido que o vlint nas mesmas regras. O seletor mostra o tempo mediano absoluto.",
+     "corpus": "Corpus",
+     "metric": "Eixo Y",
+     "metricRatio": "Razão sobre o incumbente",
+     "metricTime": "Tempo mediano",
+     "ratioAria": "Ganho de velocidade sobre o incumbente por sessão em {corpus}, escala logarítmica, uma linha por par de ferramentas, com o intervalo de 95% quando registrado",
+     "timeAria": "Tempo mediano de parede por sessão em {corpus}, escala logarítmica, uma linha por ferramenta",
+     "caption": "Pontos de sessões diferentes não são estritamente comparáveis: a máquina variou cerca de 5% entre sessões, os binários de antes e de depois de uma rodada compartilham o dia, e linhas com regras diferentes executam trabalhos diferentes. Leia a tendência, não o terceiro dígito.",
+     "empty": "Não há medição desse tipo registrada para este corpus. Escolha outro corpus ou o outro eixo Y.",
+     "tableTitle": "Os mesmos valores em tabela",
+     "tableCaption": "{what} em {corpus}",
+     "tableRatio": "Ganho de velocidade sobre o incumbente",
+     "tableTime": "Tempo mediano de parede",
+     "seriesRatio": "{tool} vs {baseline}, {mode}, {rules}",
+     "seriesTime": "{tool}, {mode}, {rules}",
+     "tip": "{series}. {session}, {date}: {value}{ci}",
+     "ci": ", intervalo de 95% de {lo} a {hi}",
+     "mode": {
+      "warm": "cache quente",
+      "cold": "cache frio"
+     },
+     "rules": {
+      "one": "{n} regra",
+      "other": "{n} regras"
+     },
+     "col": {
+      "series": "Série",
+      "session": "Sessão",
+      "date": "Data",
+      "value": "Valor",
+      "ci": "Intervalo de 95%",
+      "commit": "Commit"
+     },
+     "legend": "Legenda"
     }
    },
    "data": {
@@ -488,8 +539,8 @@
       "text": "Executa um arquivo de suíte e reporta tempo de relógio, tempo de CPU e pico de memória por comando, com conjuntos de CPU, limite de memória por cgroup e timeout por execução."
      },
      {
-      "name": "Cinco regras de sintaxe",
-      "text": "doc-comment, adr-ref, clock-seam, env-root e layout, portadas do go-lint. Cada uma é comparada com o vlint por um teste de paridade."
+      "name": "Oito regras de sintaxe",
+      "text": "doc-comment, adr-ref, clock-seam, env-root e layout, portadas do go-lint; no-init, forbid-call e deny-import, portadas do golangci-lint. Cada uma é comparada com a sua ferramenta de referência por um teste de paridade."
      },
      {
       "name": "Quatro estratégias de distribuição",
@@ -613,8 +664,42 @@
       "text": "Uma ferramenta com tipos usou 27 GB no prometheus. O gvbench run agora limita a memória por execução com um cgroup e interrompe a execução em um timeout, e a linha do resultado diz que foi interrompida."
      },
      {
+      "title": "Correções de corretude de uma revisão independente",
+      "text": "O motor agora analisa um subdiretório contra o go.mod mais próximo, recusa uma raiz go.work sem módulo e falha quando não encontra nenhum arquivo Go. A seleção de arquivos segue o comando go: raízes com symlink são resolvidas, node_modules é percorrido, um symlink para diretório não é arquivo Go, `-tags` vem de uma flag, do GOFLAGS ou do go env, e arquivos que importam C saem quando o cgo está desligado. clock-seam e env-root compartilham um modelo de escopo, então um import com ponto não marca mais declarações e todo nome de import de os conta. Os erros de carga são ordenados, `-rules` seleciona regras e `-h` sai com 0."
+     },
+     {
+      "title": "Scanner próprio: 2,7 vezes o go/scanner",
+      "text": "O internal/scan tokeniza 226 MB de Go (21.195 arquivos, 36,5 milhões de tokens) a 1.835 MB/s com quatro workers contra 678 MB/s do go/scanner, com 420 alocações em vez de 14,9 milhões, e coincide com ele token a token e erro a erro em todos os arquivos e após 60 s de fuzz. Um hash perfeito de palavras-chave, variáveis locais no laço e uma reescrita para checagem de limites não ajudaram de ponta a ponta e foram descartados. O coletor de lixo fica abaixo de 5% da CPU do gvlint. Nada está ligado ao gvlint ainda; a seção Táticas de otimização lista cada número."
+     },
+     {
+      "title": "Três linters de sintaxe do golangci-lint portados",
+      "text": "Três linters de sintaxe do golangci-lint portados como regras do gvlint: no-init (gochecknoinits, MIT, reimplementada), forbid-call (forbidigo, Apache-2.0, com crédito), deny-import (depguard, GPL-3.0: reimplementada a partir da documentação, nenhum código copiado). Achados idênticos aos do golangci-lint nos cinco corpora: kubernetes no-init 229, forbid-call 561, deny-import 48; hugo 61/82/18; prometheus 52/26/4; etcd 14/18/12; cobra 1/2/0. O teste de paridade agora falha quando a ferramenta de referência dá erro ou não analisa nada."
+     },
+     {
       "title": "gvbench compare e gvbench mutate",
       "text": "gvbench compare e gvbench mutate: execuções A/B intercaladas com intervalo de confiança de 95% por bootstrap da razão e p-valor de Mann–Whitney; mutação semeada com intervalos de Wilson para o recall e teste de McNemar para a detecção pareada. No cobra, cinco regras contra as mesmas cinco regras do vlint, com achados idênticos: 19,4 vezes mais rápido em tempo de parede, IC de 95% [14,1; 26,5], p < 0,001; 19,2 vezes menos CPU; 4,3 vezes menos memória. Mutação, 50 violações injetadas por regra (doc-comment, clock-seam): recall de 100% para as duas ferramentas, Wilson [92,9%; 100%], McNemar b = c = 0."
+     }
+    ],
+    "decisions": [
+     {
+      "title": "Caminho relativo ao módulo calculado uma vez",
+      "text": "Padrão: resolver um fato na fronteira e repassá-lo. O motor calcula `port.File.Rel` uma vez por arquivo e as regras o leem por `core/internal/module`, então nenhuma regra o recalcula. Onde: `service/lint.go`, `port/rule.go`."
+     },
+     {
+      "title": "Um modelo de escopo para clock-seam e env-root",
+      "text": "Padrão: uma travessia, várias regras. `core/internal/scope.Uses` resolve nomes de import, imports com ponto e sombreamento, e cada regra só informa o caminho do import e os nomes das funções. Onde: `core/internal/scope`."
+     },
+     {
+      "title": "Portões de import e de fonte",
+      "text": "Padrão: guarda barata antes da travessia cara. clock-seam e env-root retornam antes de qualquer travessia da AST quando o arquivo não importa o pacote, e o adr-ref ignora um arquivo cuja fonte não tem `adr`. Os achados continuam idênticos. Onde: `core/internal/scope`, `core/adrref`, `port.File.Src`."
+     },
+     {
+      "title": "Contexto de build como valor",
+      "text": "Padrão: strategy por um tipo de função pequeno. `source.Build` guarda GOOS, GOARCH, cgo e tags lidos uma vez do `go env`, e seu `Load` é o `service.Loader` que o motor executa. Onde: `source/build.go`."
+     },
+     {
+      "title": "Regras como registro validado",
+      "text": "Padrão: registro mais seleção. `app.Rules()` é a lista única, e `-rules` escolhe nela pelo nome e rejeita ids desconhecidos. Onde: `app/app.go`."
      }
     ],
     "roadmap": [
@@ -688,7 +773,7 @@
        "Linters",
        "112, dos quais 68 precisam de tipos",
        "7 analisadores (v0.3.1)",
-       "5 regras de sintaxe",
+       "8 regras de sintaxe (5 do go-lint, 3 do golangci-lint)",
        "Linters de sintaxe portados do golangci, cada um com um teste de paridade"
       ],
       [
@@ -769,7 +854,135 @@
        "Não agendado"
       ]
      ]
-    }
+    },
+    "tactics": [
+     {
+      "name": "Scanner próprio, tokens em struct-of-arrays",
+      "hypothesis": "O go/scanner gasta tempo em uma string por literal, em uma tabela de linhas com mutex e em leituras rune a rune; faixas de bytes em slices reutilizados e uma tabela de classes ASCII eliminam os três.",
+      "before": "go/scanner: 678 MB/s (726 na melhor execução), 9,14 ns por token, 14,9 milhões de alocações por passada em 21.195 arquivos, 226 MB, 36,5 milhões de tokens.",
+      "after": "internal/scan: 1.835 MB/s (1.880 na melhor), 3,38 ns por token, 420 alocações por passada (só crescimento de buffers, 0 por arquivo depois de aquecido): 2,7 vezes mais rápido. O go/scanner também paga a tabela de linhas, que o internal/scan não monta.",
+      "method": "`gvbench probe scan`, 4 workers, núcleos 0-3, nice 19, GOMAXPROCS=4, trava de medição, MemoryMax 8G; 10 execuções, ABAB contra o go/scanner, mediana (mínimo); os cinco corpora, com vendor e testdata.",
+      "status": "Mantida",
+      "why": "Idêntica ao go/scanner, token a token e erro a erro, em todos os arquivos, e após 60 s de fuzz."
+     },
+     {
+      "name": "Caminhos rápidos com um porte literal como caminho lento",
+      "hypothesis": "Tokens limpos (identificadores ASCII, números simples, strings e comentários sem NUL, UTF-8 inválido ou BOM) dispensam a decodificação de runes; qualquer coisa incomum cai num porte do go/scanner, e os erros ficam idênticos.",
+      "before": "Todo token lido pelo decodificador de runes.",
+      "after": "Parte das 2,7 vezes acima; o fuzz achou uma divergência (texto do erro de diretiva de linha) no caminho lento, corrigida antes da execução no corpus.",
+      "method": "Teste de paridade em 21.195 arquivos mais o FuzzScanner contra o go/scanner.",
+      "status": "Mantida",
+      "why": "A única forma de ser rápido e exato: o caminho rápido só olha adiante e ou confirma o token inteiro ou deixa o estado intacto para o porte."
+     },
+     {
+      "name": "bytes.IndexByte, SWAR ou laço de bytes para achar o fim de um comentário",
+      "hypothesis": "Uma busca de uma palavra por vez (SWAR) iguala o IndexByte em assembly nas sequências curtas e é mais simples de embutir.",
+      "before": "Laço de bytes: 4,07 ns com 8 bytes, 10,3 ns com 24, 32,1 ns com 80, 1.016 ns com 4.096.",
+      "after": "IndexByte: 3,80, 5,31, 6,17, 48,6 ns. SWAR: 3,32, 6,07, 12,6, 554 ns. O SWAR ganha 0,5 ns só com 8 bytes; o IndexByte é 2 vezes mais rápido com 80 e 11 vezes com 4.096.",
+      "method": "Benchmark Go, um núcleo, trava de medição; benchstat, 10 execuções, mediana ± dispersão (`BenchmarkSkipNewline`).",
+      "status": "IndexByte mantido, SWAR revertido",
+      "why": "Comentários e strings brutas costumam passar de 24 bytes. O SWAR fica só onde ganha, na checagem de trecho limpo de 8 bytes."
+     },
+     {
+      "name": "Laço com tabela ou chamadas de IndexByte para achar o fim de uma string",
+      "hypothesis": "Achar a aspa final com IndexByte e depois procurar barra invertida, quebra de linha e NUL é mais rápido que um laço de bytes.",
+      "before": "IndexByte (4 chamadas): 19,9 ns com 4 bytes, 14,4 com 16, 19,7 com 64, 169 com 1.024.",
+      "after": "Laço com tabela: 6,3, 12,7, 38,8, 553 ns. A tabela ganha até uns 16 bytes e perde acima de uns 40.",
+      "method": "Benchmark Go, um núcleo, trava de medição; benchstat, 10 execuções, mediana ± dispersão (`BenchmarkStringEnd`); sem A/B de ponta a ponta.",
+      "status": "Tabela mantida",
+      "why": "A maioria das strings em código Go é curta. Um híbrido que passa ao IndexByte após 40 bytes é candidato, não medido no corpus."
+     },
+     {
+      "name": "Cabeçalhos de slice em variáveis locais no laço do scanner",
+      "hypothesis": "Anexar a três campos da struct recarrega e grava os cabeçalhos a cada token; variáveis locais ficam em registradores.",
+      "before": "Campos: 36,77 ms por passada no prometheus, ± 22%.",
+      "after": "Locais: 35,02 ms, ± 14%. Não significativo (p = 0,53, n = 10).",
+      "method": "Benchmark Go, um núcleo, benchstat, 10 execuções ABAB; a máquina estava compartilhada, então a dispersão é larga.",
+      "status": "Revertida",
+      "why": "Nenhum ganho mensurável para mais código."
+     },
+     {
+      "name": "Hash perfeito para palavras-chave",
+      "hypothesis": "Uma tabela de 64 posições indexada pelo primeiro byte, pelo segundo e pelo tamanho (a ideia do scanner de sintaxe do cmd/compile) é mais rápida que um switch no tamanho.",
+      "before": "Switch: 502,5 µs por passada nos identificadores de um oitavo do corpus; passada no prometheus: mediana 31,75 ms, mínimo 30,96 ms.",
+      "after": "Hash: 401,3 µs isolado (20% mais rápido, ± 6%); passada no prometheus: mediana 32,01 ms, mínimo 30,96 ms, p = 0,58.",
+      "method": "Benchmark Go, um núcleo, trava de medição; benchstat, 10 execuções, mediana ± dispersão (`BenchmarkKeyword`, depois o benchmark do arquivo inteiro, 10 execuções ABAB).",
+      "status": "Revertido",
+      "why": "Ganho isolado que some de ponta a ponta; o switch não precisa de tabela."
+     },
+     {
+      "name": "Eliminação de checagem de limites",
+      "hypothesis": "Comparar o cursor com len(src) em vez de um tamanho em cache deixa o compilador dispensar a checagem nos laços de espaço e de identificador.",
+      "before": "`-gcflags=-d=ssa/check_bce/debug=1`: 29 checagens em scan.go.",
+      "after": "29 checagens; as dos laços permaneceram.",
+      "method": "Diagnóstico do compilador, sem tempo.",
+      "status": "Revertida",
+      "why": "Nenhuma checagem saiu, então não havia o que medir."
+     },
+     {
+      "name": "Parcela do coletor de lixo no gvlint (a pergunta \"sem GC\")",
+      "hypothesis": "Se o coletor consome grande parte da CPU do gvlint, uma linguagem sem ele compensaria; se não, o custo é a alocação, não a coleta.",
+      "before": "`probe parse` (go/parser, sem regras, alvo do GC 100): GC 11,6% da CPU no prometheus, 8,5% no kubernetes; 39 e 74 ciclos.",
+      "after": "`probe lint` (cinco regras, alvo do GC 400, como o gvlint roda): GC 4,2% no prometheus (7 ciclos, 11 ms de 274 ms de CPU), 2,8% no kubernetes (15 ciclos, 47 ms de 1,68 s). O GODEBUG=gctrace=1 no binário real concorda: 2,8 a 3,6% e 2,2 a 3,7%. O perfil de CPU mostra runtime.mallocgc em 9 a 11%. Só o go/scanner: GC 0,5 a 1,0%; internal/scan: nenhum ciclo numa passada. A passada rasa que mudaria o número do próprio gvlint não foi construída, então ainda não há \"depois\" para o gvlint.",
+      "method": "runtime/metrics (/cpu/classes/gc/total, /cpu/classes/total menos ocioso, /gc/heap/allocs) lido por `gvbench probe lint`, 4 workers, núcleos 0-3, trava de medição, 5 execuções, mediana; o gctrace soma todos os campos de cpu de cada linha gc em 5 execuções.",
+      "status": "Medido",
+      "why": "O coletor fica abaixo de 5% da CPU do gvlint na configuração que o gvlint já usa, então \"sem GC\" vale no máximo isso; alocar a árvore (cerca de 10% no perfil, 845 MB para 80 MB de código no kubernetes) é o custo maior, e uma arena plana o resolve em Go."
+     },
+     {
+      "name": "Passada rasa de declarações sobre o fluxo de tokens",
+      "hypothesis": "Doc comments, adr-ref e layout precisam só de declarações, comentários e strings; corpos de função podem ser pulados com um contador de chaves. Só clock-seam e env-root precisam de corpos, e só em arquivos que importam time ou os.",
+      "before": "go/parser: o ParseFile é 64 a 66% da CPU (corpos de função 56%, go/scanner 27 a 32%); percursos das regras 16%, adr-ref 10%.",
+      "after": "Estimativa, não construída: arquivos que não precisam de árvore custam cerca de um terço do atual; com 39 a 45% dos bytes nesses arquivos, a CPU do gvlint cai por um fator de cerca de 1,35 no prometheus e 1,43 no kubernetes (1,3 a 1,5 para um custo raso entre um quarto e 45% do atual). Arquivos que importam time ou os (41,7% dos arquivos do prometheus, 34,5% do kubernetes, 61% e 55% dos bytes) ficam no go/parser.",
+      "method": "pprof de cinco passadas do gvlint por corpus (núcleos 4-7) e `go/parser` ImportsOnly sobre a lista de arquivos do gvlint para as parcelas.",
+      "status": "Candidato",
+      "why": "Para manter os achados idênticos byte a byte, um arquivo com diretiva //line válida, erro do scanner ou chaves desbalanceadas deve ir ao go/parser, e a tabela de linhas vem de token.File.SetLinesForContent. O critério é as três regras em cinco corpora contra o caminho do go/parser."
+     },
+     {
+      "name": "Bitmap Roaring",
+      "hypothesis": "Conjuntos de inteiros exatos e comprimidos: os arquivos que importam time ou os para o filtro da passada rasa, conjuntos de dependência reversa para invalidação no daemon e seleção no gvtest, linhas de base de achados por arquivo.",
+      "before": "Não medido.",
+      "after": "Não medido.",
+      "method": "Nenhum ainda.",
+      "status": "Candidato",
+      "why": "O melhor encaixe: sem risco de precisão. Com um conjunto fechado de cinco regras, um bitset simples por regra é menor e mais rápido hoje."
+     },
+     {
+      "name": "Filtro de cuckoo",
+      "hypothesis": "Uma pré-checagem antes de consultar um cache remoto de resultados pelo hash do arquivo; a consulta exata roda no \"talvez\". Aceita remoção e usa menos memória que o filtro de Bloom com taxas baixas de falso positivo.",
+      "before": "Não medido.",
+      "after": "Não medido.",
+      "method": "Nenhum ainda.",
+      "status": "Candidato",
+      "why": "Um linter nunca pode perder um achado por um falso positivo, então uma estrutura probabilística só pode pré-filtrar uma checagem exata ou alimentar telemetria. Preferível ao Bloom com contadores. Depende de o cache remoto existir antes."
+     },
+     {
+      "name": "Filtro de Bloom e Bloom com contadores",
+      "hypothesis": "A mesma pré-checagem antes da consulta ao cache remoto; a variante com contadores permite remoção.",
+      "before": "Não medido.",
+      "after": "Não medido.",
+      "method": "Nenhum ainda.",
+      "status": "Candidato",
+      "why": "Dominado pelo filtro de cuckoo para este uso."
+     },
+     {
+      "name": "HyperLogLog",
+      "hypothesis": "Estimar o número de identificadores distintos para dimensionar de antemão tabelas de internação e arenas; telemetria da frota.",
+      "before": "Não medido.",
+      "after": "Não medido.",
+      "method": "Nenhum ainda.",
+      "status": "Candidato",
+      "why": "Só serve depois que existir uma arena ou tabela de internação; um erro na estimativa custa memória, nunca um achado."
+     },
+     {
+      "name": "Count-Min sketch",
+      "hypothesis": "Achar identificadores e tipos de nó frequentes para internação adaptativa e a frequência de acertos por regra em toda a frota.",
+      "before": "Não medido.",
+      "after": "Não medido.",
+      "method": "Nenhum ainda.",
+      "status": "Candidato",
+      "why": "Só superestima; serve para telemetria e dimensionamento de cache, nunca para decidir um achado."
+     }
+    ]
    }
   },
   "en": {
@@ -792,6 +1005,7 @@
     "tabs": {
      "overview": "Overview",
      "results": "Results",
+     "evolution": "Evolution",
      "hood": "Under the hood",
      "market": "Market comparison",
      "log": "Development log",
@@ -906,7 +1120,9 @@
      "rule": "Rule",
      "state": "State",
      "identical": "identical",
-     "differs": "differs"
+     "differs": "differs",
+     "reference": "Reference",
+     "referenceCount": "Reference count"
     },
     "hood": {
      "title": "Under the hood",
@@ -971,7 +1187,18 @@
      "recheckTitle": "Rechecking with resident packages",
      "recheckText": "The daemon probe loads once, keeps every package in memory, then re-parses and re-type-checks single packages with one typed rule. Most rechecks finish in a couple of milliseconds. That is the number an editor integration has to hit.",
      "recheckAria": "Recheck latency against a warm golangci-lint run",
-     "recheckCaption": "Log scale. The probe measures latency; no editor integration ships."
+     "recheckCaption": "Log scale. The probe measures latency; no editor integration ships.",
+     "decisionsTitle": "Design decisions",
+     "tacticsTitle": "Optimization tactics",
+     "tacticsIntro": "Every tactic tried, kept, reverted or still a candidate, with the numbers and the method. A tactic that does not win end to end is dropped. Candidates follow one rule: a linter never loses a finding to a false positive, so a probabilistic structure may only pre-filter an exact check or feed telemetry.",
+     "tcol": {
+      "tactic": "Tactic",
+      "hypothesis": "Hypothesis",
+      "before": "Before",
+      "after": "After",
+      "verdict": "Verdict"
+     },
+     "tmethod": "Method"
     },
     "market": {
      "title": "Market comparison",
@@ -1002,7 +1229,7 @@
     },
     "versus": {
      "title": "golangci-lint and gvlint",
-     "intro": "gvlint does not replace golangci-lint. Today it has five syntax rules and little else; the table says what is missing. Cells marked “Not assessed” were not checked. The vlint column reflects the flags of v0.3.1."
+     "intro": "gvlint does not replace golangci-lint. Today it has eight syntax rules (5 from go-lint, 3 from golangci-lint) and little else; the table says what is missing. Cells marked “Not assessed” were not checked. The vlint column reflects the flags of v0.3.1."
     },
     "roadmap": {
      "title": "Roadmap",
@@ -1037,6 +1264,43 @@
      "copied": "Copied",
      "copyFail": "Copy failed",
      "installLabel": "Install command"
+    },
+    "evolution": {
+     "title": "Evolution",
+     "intro": "How the speed of gvlint moved over time, from the append-only history of every published measurement. By default each line is the ratio over the incumbent: how many times faster gvlint is than vlint on the same rules. The toggle shows the absolute median time instead.",
+     "corpus": "Corpus",
+     "metric": "Y axis",
+     "metricRatio": "Ratio over the incumbent",
+     "metricTime": "Median time",
+     "ratioAria": "Speedup over the incumbent per session on {corpus}, log scale, one line per tool pair, with the 95% interval where recorded",
+     "timeAria": "Median wall time per session on {corpus}, log scale, one line per tool",
+     "caption": "Points from different sessions are not strictly comparable: the machine drifted by about 5 percent between sessions, builds before and after a round share a day, and lines with different rules run different work. Read the trend, not the third digit.",
+     "empty": "No measurement of this kind is recorded for this corpus. Pick another corpus or the other Y axis.",
+     "tableTitle": "The same values as a table",
+     "tableCaption": "{what} on {corpus}",
+     "tableRatio": "Speedup over the incumbent",
+     "tableTime": "Median wall time",
+     "seriesRatio": "{tool} vs {baseline}, {mode}, {rules}",
+     "seriesTime": "{tool}, {mode}, {rules}",
+     "tip": "{series}. {session}, {date}: {value}{ci}",
+     "ci": ", 95% interval {lo} to {hi}",
+     "mode": {
+      "warm": "warm",
+      "cold": "cold"
+     },
+     "rules": {
+      "one": "{n} rule",
+      "other": "{n} rules"
+     },
+     "col": {
+      "series": "Series",
+      "session": "Session",
+      "date": "Date",
+      "value": "Value",
+      "ci": "95% interval",
+      "commit": "Commit"
+     },
+     "legend": "Legend"
     }
    },
    "data": {}
