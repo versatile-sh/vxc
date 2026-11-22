@@ -1,16 +1,16 @@
 ---
 title: "Lint com verificação de tipos"
-description: "Camada T: analisadores do go vet, do staticcheck SA e do go-lint em pacotes com tipos verificados, com os achados das ferramentas originais e um cache persistente."
+description: "Camada T: analisadores do go vet, do staticcheck SA e da Versatile em pacotes com tipos verificados, com os achados das ferramentas originais e um cache persistente."
 status: available
 ---
 
-{/* i18n-meta:09edf6cca3ae */}
+{/* i18n-meta:3f511919ecf9 */}
 
 {/* i18n-section:7e19d64b2ca9 */}
 
 `vxlint -typed a,b` roda analisadores `go/analysis` em pacotes que o engine da Camada T verifica quanto a tipos, junto com as regras de sintaxe. `typed: [a, b]` no `.vxlint.yml` faz o mesmo, e `-rules none -typed all` roda apenas os analisadores tipados.
 
-{/* i18n-section:463817cc95db */}
+{/* i18n-section:bd31c82b2156 */}
 
 ## Analisadores
 
@@ -19,7 +19,7 @@ status: available
 | `copylocks`, `errorsas`, `lostcancel`, `nilness`, `printf`, `unusedresult` | golangci-lint 2.15.0 com `govet` e somente esses analisadores |
 | `copylocks`, `errorsas`, `lostcancel`, `printf`, `unusedresult` | `go vet` com os mesmos analisadores |
 | As 95 verificações SA (`-typed staticcheck`) | `staticcheck -checks 'SA*'` 2026.2.2, e golangci-lint com `staticcheck` e `checks: ["SA*"]` |
-| `errstring`, `noskipenv` | `vlint -errstring -noskipenv` |
+| `errstring`, `noskipenv` | o conjunto de regras anterior da Versatile |
 
 Os testes de paridade comparam todos os achados, posições e mensagens no cobra, no etcd e no prometheus, com violações plantadas em uma amostra de pacotes, incluindo um wrapper de printf em um pacote chamado a partir de outro. `//nolint:govet` silencia os seis analisadores do `govet` e `//nolint:staticcheck`, as verificações SA.
 

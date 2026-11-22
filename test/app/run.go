@@ -265,7 +265,18 @@ func outputEvent(pkg, line string) []byte {
 }
 
 func setupFailed(p *load.Package) outcome {
-	out := slices.Concat(outputEvent(p.ImportPath, "# "+p.ImportPath+"\n"), outputEvent(p.ImportPath, p.Err.Error()+"\n"))
-	b, _ := json.Marshal(event{Time: time.Now(), Action: "fail", Package: p.ImportPath})
-	return outcome{output: append(append(out, b...), '\n'), summary: "FAIL\t" + p.ImportPath + " [setup failed]", failed: true}
+	now := time.Now()
+	var b bytes.Buffer
+	enc := json.NewEncoder(&b)
+	for _, e := range []any{
+		map[string]string{"ImportPath": p.ImportPath, "Action": "build-output", "Output": "# " + p.ImportPath + "\n"},
+		map[string]string{"ImportPath": p.ImportPath, "Action": "build-output", "Output": p.Err.Error() + "\n"},
+		map[string]string{"ImportPath": p.ImportPath, "Action": "build-fail"},
+		event{Time: now, Action: "start", Package: p.ImportPath},
+		map[string]any{"Time": now, "Action": "output", "Package": p.ImportPath, "Output": "FAIL\t" + p.ImportPath + " [setup failed]\n", "OutputType": "frame"},
+		map[string]any{"Time": now, "Action": "fail", "Package": p.ImportPath, "Elapsed": 0, "FailedBuild": p.ImportPath},
+	} {
+		_ = enc.Encode(e)
+	}
+	return outcome{output: b.Bytes(), summary: "FAIL\t" + p.ImportPath + " [setup failed]", failed: true}
 }

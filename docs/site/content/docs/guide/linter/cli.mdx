@@ -16,8 +16,9 @@ usage: vxlint [flags] [dir]
 | `-config` | `string` | path of the .vxlint.yml to use (default: the nearest one up to the module root) |
 | `-count` |  | print only the totals |
 | `-daemon` |  | run the typed analyzers in the vxlint daemon of this build, started on first use and stopped after 15 minutes idle, which keeps the typed cache in memory |
+| `-fail-unreadable` |  | exit 2 on a Go file without read permission; golangci-lint skips it silently, which is the default |
 | `-format` | `string` | text, json, sarif, github (default "text") |
-| `-full-parse` |  | parse every file in full, so a syntax error inside a function body is reported |
+| `-full-parse` |  | parse every function body into the tree, even when no rule reads it; syntax errors in bodies are reported either way |
 | `-ignore-nolint` |  | report what //nolint directives would silence, to compare with tools that do not read them |
 | `-loader` | `string` | how the typed tier lists packages: kit (vxc's own loader, falling back to go list for what it does not support) or go-list (default "kit") |
 | `-max-warnings` | `int` | fail the run, exit 1, when there are more warnings than this; -1 never does (default -1) |
@@ -27,6 +28,7 @@ usage: vxlint [flags] [dir]
 | `-new-from-rev` | `rev` | report only findings on lines changed since git revision rev, untracked files included |
 | `-no-cache` |  | run without reading or writing the cache, for the syntax rules and the typed analyzers |
 | `-no-config` |  | ignore any .vxlint.yml |
+| `-physical-positions` |  | report the position in the file read, not the one a //line directive names (golangci-lint reports the directive position) |
 | `-remote-cache` | `string` | shared typed cache behind the local one: http(s)://host/prefix (vxlint cache-server) or s3://bucket/prefix (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION, AWS_ENDPOINT_URL) |
 | `-rules` | `string` | comma-separated rule names to run, or none; beats the config file (default: the enabled rules) |
 | `-schedule` | `string` | pool, batch, shards or perfile (default "pool") |
@@ -57,7 +59,8 @@ Two rules on one folder:
 ```text
 $ vxlint -rules no-init,env-root internal/store
 internal/store/store.go:17:1: don't use `init` function
-files=1 excluded=0 bytes=501 findings=1 errors=0 warnings=0 cached=0
+internal/store/store.go:28:12: os.Getenv: read configuration once in the composition root
+files=1 excluded=0 bytes=501 findings=2 errors=0 warnings=0 cached=0
 $ echo $?
 1
 ```
@@ -66,7 +69,7 @@ Only the totals:
 
 ```text
 $ vxlint -count .
-files=5 excluded=1 bytes=1489 findings=5 errors=0 warnings=0 cached=0
+files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0 cached=0
 $ echo $?
 1
 ```
@@ -75,7 +78,7 @@ A config file by path:
 
 ```text
 $ vxlint -config recommended.yml -count .
-files=5 excluded=1 bytes=1489 findings=5 errors=0 warnings=4 cached=0
+files=5 excluded=1 bytes=1489 findings=5 errors=0 warnings=2 cached=0
 $ echo $?
 1
 ```

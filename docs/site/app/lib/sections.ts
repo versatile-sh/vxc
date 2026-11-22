@@ -33,6 +33,7 @@ function spec(names: SidebarNames): Spec[] {
             `${linter}/ignore-files`,
             `${linter}/ignore-comments`,
             `${linter}/multi-file-analysis`,
+            `${linter}/type-aware`,
             `${linter}/output-formats`,
             `${linter}/exit-codes`,
             `${linter}/custom-rules`,
@@ -54,7 +55,7 @@ function spec(names: SidebarNames): Spec[] {
     },
     { folder: 'vxtest', items: [{ link: '/docs/guide/test-runner', name: 'overview' }] },
     { separator: true },
-    { folder: names.resources, items: [{ link: '/docs/guide/benchmarks', name: 'results' }, '/docs/guide/usecases', '/docs/learn/benchmark-methodology', '/docs/learn/performance', '/docs/guide/troubleshooting', '/docs/guide/projects', '/docs/guide/releases', '/docs/guide/about'] },
+    { folder: names.resources, items: [{ link: '/docs/guide/benchmarks', name: 'results' }, '/docs/guide/usecases', '/docs/learn/benchmark-methodology', '/docs/learn/conformance', '/docs/learn/performance', '/docs/guide/troubleshooting', '/docs/guide/projects', '/docs/guide/releases', '/docs/guide/about'] },
     {
       folder: names.contribute,
       items: [
@@ -66,6 +67,7 @@ function spec(names: SidebarNames): Spec[] {
         '/docs/contribute/docs',
         '/docs/contribute/security',
         '/docs/learn/architecture',
+        '/docs/guide/type-checker',
         '/docs/learn/terminology',
         { folder: 'vxbench', index: '/docs/guide/bench', items: ['/docs/guide/bench/run', '/docs/guide/bench/compare', '/docs/guide/bench/mutate', '/docs/guide/bench/probe'] },
       ],

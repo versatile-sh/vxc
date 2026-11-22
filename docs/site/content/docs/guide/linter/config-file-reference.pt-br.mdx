@@ -6,7 +6,7 @@ source: "docs/vxlint.schema.json"
 
 {/* i18n-meta:a55a7f8edb79 */}
 
-{/* i18n-section:9afd4e91fd1c */}
+{/* i18n-section:cc26b6edf020 */}
 
 O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adicione esta linha no topo para ter completação e validação em editores que usam o YAML language server:
 
@@ -26,7 +26,8 @@ O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adici
 | `uniq-by-line` | booleano | true (padrão, como o issues.uniq-by-line do golangci-lint) mantém um achado por arquivo e linha, o da regra que ordena primeiro; false reporta todos os achados. |
 | `cache` | booleano | false executa sem o cache de resultados, como --no-cache faz; o padrão reaproveita os achados dos arquivos que não mudaram. |
 | `typed` | lista de strings | Analisadores tipados go/analysis a executar com as regras de sintaxe: nomes, os grupos govet, staticcheck e versatile, ou all. A flag -typed prevalece sobre ela. |
-| `exclude` | lista de strings | Globs de arquivos que não são analisados. |
+| `exclude` | lista de strings | Globs de arquivos que não são analisados, ancorados na pasta da configuração. |
+| `exclude-regexp` | lista de strings | Expressões regulares casadas em qualquer ponto do caminho com barras de um arquivo, relativo à pasta da configuração, como o golangci-lint casa exclusions.paths; um arquivo que casa não é analisado. |
 
 {/* i18n-section:8aae9acedfae */}
 
@@ -89,7 +90,7 @@ rules:
   nolint-unused: warn
 ```
 
-{/* i18n-section:3e5b1be66244 */}
+{/* i18n-section:fd66f29deb4f */}
 
 ## `options`
 
@@ -105,6 +106,7 @@ Opções de uma regra, sob o id da regra. Uma lista que você informa substitui 
 | [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `patterns` | lista de objetos | Substitui os padrões compartilhados. |
 | [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `exclude-dirs` | lista de strings | Pastas onde as chamadas são permitidas. Substitui app e cmd. |
 | [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `exclude-files` | lista de strings | Nomes-base de arquivo onde as chamadas são permitidas. Substitui main.go. |
+| [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `tests` | booleano | Verifica arquivos _test.go, como o run.tests do golangci-lint faz. O padrão é true. |
 | [`deny-import`](/docs/guide/linter/rules/deny-import#options) | `lists` | lista de objetos | Substitui as listas de proibição compartilhadas. |
 
 Os padrões e o formato de cada lista estão na página da regra.
@@ -149,6 +151,18 @@ Faz parse completo de todos os arquivos com go/parser, então um erro de sintaxe
 full-parse: true
 ```
 
+{/* i18n-section:b6d1cfb17bda */}
+
+## `uniq-by-line`
+
+Tipo: booleano.
+
+true (padrão, como o issues.uniq-by-line do golangci-lint) mantém um achado por arquivo e linha, o da regra que ordena primeiro; false reporta todos os achados.
+
+```yaml
+uniq-by-line: false
+```
+
 {/* i18n-section:d09c4eea7c23 */}
 
 ## `uniq-by-line`
@@ -183,18 +197,34 @@ Analisadores tipados go/analysis a executar com as regras de sintaxe: nomes, os 
 typed: [govet, staticcheck]
 ```
 
-{/* i18n-section:f328c77ce748 */}
+{/* i18n-section:cefaf157823c */}
 
 ## `exclude`
 
 Tipo: lista de strings.
 
-Globs de arquivos que não são analisados.
+Globs de arquivos que não são analisados, ancorados na pasta da configuração.
 
 ```yaml
 exclude:
   - vendor/**
   - "*.pb.go"
+```
+
+Mesclagem, precedência e globs: [Configuração](/docs/guide/linter/configuration).
+
+{/* i18n-section:4ac03e93f9de */}
+
+## `exclude-regexp`
+
+Tipo: lista de strings.
+
+Expressões regulares casadas em qualquer ponto do caminho com barras de um arquivo, relativo à pasta da configuração, como o golangci-lint casa exclusions.paths; um arquivo que casa não é analisado.
+
+```yaml
+exclude-regexp:
+  - "_gen\.go$"
+  - "^third_party/"
 ```
 
 Mesclagem, precedência e globs: [Configuração](/docs/guide/linter/configuration).

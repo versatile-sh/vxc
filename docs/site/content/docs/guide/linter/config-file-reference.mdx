@@ -22,7 +22,8 @@ The file is YAML, named `.vxlint.yml`. Unknown keys are errors. Add this line at
 | `uniq-by-line` | boolean | true (the default, as golangci-lint issues.uniq-by-line) keeps one finding per file and line, the one of the rule that sorts first; false reports every finding. |
 | `cache` | boolean | false runs without the result cache, as --no-cache does; the default reuses the findings of files that did not change. |
 | `typed` | list of strings | Typed go/analysis analyzers to run with the syntax rules: names, the groups govet, staticcheck and versatile, or all. The -typed flag beats it. |
-| `exclude` | list of strings | Globs of files that are not linted. |
+| `exclude` | list of strings | Globs of files that are not linted, anchored at the folder of the config. |
+| `exclude-regexp` | list of strings | Regular expressions matched anywhere in the slash path of a file, relative to the config folder, as golangci-lint matches exclusions.paths; a file that matches is not linted. |
 
 ## `extends`
 
@@ -91,6 +92,7 @@ Options of one rule, under the rule id. A list you give replaces the default lis
 | [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `patterns` | list of objects | Replaces the shared patterns. |
 | [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `exclude-dirs` | list of strings | Folders where the calls are allowed. Replaces app and cmd. |
 | [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `exclude-files` | list of strings | File base names where the calls are allowed. Replaces main.go. |
+| [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `tests` | boolean | Check _test.go files, as golangci-lint's run.tests does. Defaults to true. |
 | [`deny-import`](/docs/guide/linter/rules/deny-import#options) | `lists` | list of objects | Replaces the shared ban lists. |
 
 The defaults and the shape of each list are on the rule's page.
@@ -165,12 +167,24 @@ typed: [govet, staticcheck]
 
 Type: list of strings.
 
-Globs of files that are not linted.
+Globs of files that are not linted, anchored at the folder of the config.
 
 ```yaml
 exclude:
   - vendor/**
   - "*.pb.go"
+```
+
+## `exclude-regexp`
+
+Type: list of strings.
+
+Regular expressions matched anywhere in the slash path of a file, relative to the config folder, as golangci-lint matches exclusions.paths; a file that matches is not linted.
+
+```yaml
+exclude-regexp:
+  - "_gen\.go$"
+  - "^third_party/"
 ```
 
 Merging, precedence and globs: [Configuration](/docs/guide/linter/configuration).

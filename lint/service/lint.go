@@ -2,10 +2,13 @@
 package service
 
 import (
+	"bytes"
+	"errors"
 	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -37,6 +40,10 @@ type Options struct {
 	Schedule engine.Schedule
 	Module   golang.Module
 	Filter   Filter
+	// FailUnreadable makes a file without read permission an error; by default it is skipped silently, as golangci-lint does.
+	FailUnreadable bool
+	// Physical reports the position in the file read; by default a //line directive moves the position, as in golangci-lint.
+	Physical bool
 
 	// Shallow skips the function bodies that no rule reads, when every rule is a port.BodyRule; findings do not change.
 	Shallow bool
@@ -125,6 +132,10 @@ func (r *run) file(w *worker, path string) {
 	}
 	src, ok, err := r.opts.Load(path)
 	if err != nil {
+		if !r.opts.FailUnreadable && errors.Is(err, fs.ErrPermission) {
+			r.excluded.Add(1)
+			return
+		}
 		r.fail(path, fmt.Errorf("%s: %w", path, err))
 		return
 	}
@@ -158,6 +169,9 @@ func (r *run) file(w *worker, path string) {
 	}
 	if r.opts.Filter != nil {
 		local = r.opts.Filter(in, w.fset, local)
+	}
+	if !r.opts.Physical && len(local) > 0 && (bytes.Contains(src, []byte("//line ")) || bytes.Contains(src, []byte("/*line "))) {
+		local = directivePositions(w.fset, path, local)
 	}
 	if cached {
 		c.Put(&p, encode(outcome{shallow: w.lazy, bytes: len(src), findings: local}), len(local) > 0)
@@ -335,4 +349,25 @@ func (r *run) fail(path string, err error) {
 	r.mu.Lock()
 	r.res.Errors = append(r.res.Errors, &FileError{Path: path, Err: err})
 	r.mu.Unlock()
+}
+
+func directivePositions(fset *token.FileSet, path string, found []port.Finding) []port.Finding {
+	var tf *token.File
+	fset.Iterate(func(f *token.File) bool {
+		if f.Name() == path {
+			tf = f
+		}
+		return tf == nil
+	})
+	if tf == nil {
+		return found
+	}
+	out := slices.Clone(found)
+	for i, f := range out {
+		if f.Pos.Offset >= 0 && f.Pos.Offset <= tf.Size() {
+			p := tf.PositionFor(tf.Pos(f.Pos.Offset), true)
+			out[i].Pos.Filename, out[i].Pos.Line, out[i].Pos.Column = p.Filename, p.Line, p.Column
+		}
+	}
+	return out
 }

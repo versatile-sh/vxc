@@ -42,6 +42,15 @@ func TestEveryTestBinaryGetsASourceKey(t *testing.T) {
 	if again := src.Keys(res.Packages); again["example.com/k/a"] != keys["example.com/k/a"] {
 		t.Fatal("a file that is not a build input changed the key")
 	}
+	if err := os.WriteFile(filepath.Join(dir, "a", "b_test.go"), []byte("package a\n"), 0); err != nil {
+		t.Fatal(err)
+	}
+	if _, keyed := src.Keys(res.Packages)["example.com/k/a"]; keyed {
+		t.Fatal("an unreadable Go file in the package must leave it without a source key, so it is built and fails as in go test")
+	}
+	if err := os.Remove(filepath.Join(dir, "a", "b_test.go")); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.WriteFile(filepath.Join(dir, "a", "a.go"), []byte("package a\n\nconst X = 1\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}

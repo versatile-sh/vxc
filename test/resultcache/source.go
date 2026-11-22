@@ -14,7 +14,7 @@ import (
 )
 
 // Sources keys a test binary by what goes into it, so a hit needs no build: the salt, standard packages by path,
-// module cache ones by version, the others by their Go, C and assembly files and embedded files.
+// module cache ones by version, the others by every Go, C and assembly file of their directory and their embeds.
 type Sources struct {
 	ModCache string
 	Salt     []string
@@ -35,7 +35,7 @@ func (s *Sources) Keys(pkgs []*load.Package) map[string]cache.Key {
 		ok := true
 		walk(p, map[*load.Package]bool{p: true}, func(q *load.Package) {
 			h, err := s.pkgHash(q)
-			if err != nil || q.Cgo && !q.Standard {
+			if err != nil || q.Err != nil || q.Cgo && !q.Standard {
 				ok = false
 			}
 			parts = append(parts, string(h))
@@ -93,7 +93,7 @@ func hashFiles(h io.Writer, p *load.Package) error {
 	}
 	files := slices.Concat(p.GoFiles, p.CgoFiles, p.TestGoFiles, p.XTestGoFiles)
 	for _, e := range entries {
-		if e.Type().IsRegular() && buildInputs[filepath.Ext(e.Name())] {
+		if e.Type().IsRegular() && (buildInputs[filepath.Ext(e.Name())] || filepath.Ext(e.Name()) == ".go") {
 			files = append(files, e.Name())
 		}
 	}

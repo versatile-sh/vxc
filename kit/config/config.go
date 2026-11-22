@@ -74,6 +74,7 @@ type Config[O any] struct {
 	Options    O
 	Overrides  []Override
 	Exclude    []Glob
+	ExcludeRE  []Regexp
 	FullParse  bool
 	Typed      []string
 	Settings   map[string]any
@@ -95,6 +96,7 @@ type layer[O any] struct {
 	Options    O                  `yaml:"options"`
 	Overrides  []layerOverride[O] `yaml:"overrides"`
 	Exclude    []Glob             `yaml:"exclude"`
+	ExcludeRE  []Regexp           `yaml:"exclude-regexp"`
 	FullParse  *bool              `yaml:"full-parse"`
 	Typed      []string           `yaml:"typed"`
 	Settings   map[string]any     `yaml:"settings"`
@@ -211,7 +213,7 @@ func parse[O any](path string, data []byte, schema Schema[O], stack []string) (*
 	for _, p := range parents {
 		c.overlay(p)
 	}
-	own := &Config[O]{Rules: l.Rules, Categories: l.Categories, Exclude: l.Exclude, Settings: l.Settings, Typed: l.Typed, fullSet: l.FullParse != nil}
+	own := &Config[O]{Rules: l.Rules, Categories: l.Categories, Exclude: l.Exclude, ExcludeRE: l.ExcludeRE, Settings: l.Settings, Typed: l.Typed, fullSet: l.FullParse != nil}
 	if l.FullParse != nil {
 		own.FullParse = *l.FullParse
 	}
@@ -303,6 +305,7 @@ func (c *Config[O]) overlay(p *Config[O]) {
 	c.nodes = append(c.nodes, p.nodes...)
 	c.Overrides = append(c.Overrides, p.Overrides...)
 	c.Exclude = append(c.Exclude, p.Exclude...)
+	c.ExcludeRE = append(c.ExcludeRE, p.ExcludeRE...)
 	if p.fullSet {
 		c.FullParse, c.fullSet = p.FullParse, true
 	}
@@ -480,9 +483,9 @@ func (c *Config[O]) Rel(file string) string {
 	return filepath.ToSlash(rel)
 }
 
-// Excluded reports whether rel, a path from Rel, matches an exclude glob.
+// Excluded reports whether rel, a path from Rel, matches an exclude glob or an exclude-regexp expression.
 func (c *Config[O]) Excluded(rel string) bool {
-	return c != nil && anyMatch(c.Exclude, rel)
+	return c != nil && (anyMatch(c.Exclude, rel) || slices.ContainsFunc(c.ExcludeRE, func(r Regexp) bool { return r.MatchString(rel) }))
 }
 
 // Level returns the level of rule for the file rel: the default, then its category, then the rule's own setting, then each

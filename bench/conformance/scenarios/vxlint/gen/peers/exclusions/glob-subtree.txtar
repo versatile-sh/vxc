@@ -3,7 +3,7 @@ peers: golangci-lint
 category: success
 tags: peers exclusions no-init
 rules: no-init
-summary: a path exclusion for a subtree
+summary: an anchored glob exclusion for a subtree
 -- go.mod --
 module example.com/m
 
@@ -24,6 +24,6 @@ linters:
   exclusions:
     generated: strict
     paths:
-      - legacy/
+      - '^legacy/'
 issues:
   uniq-by-line: false

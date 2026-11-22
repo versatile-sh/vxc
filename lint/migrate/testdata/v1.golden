@@ -52,7 +52,7 @@ overrides:
       no-init: "off"
       forbid-call: "off"
 exclude:
-  - '**/*generated*'
-  - '**/*generated*/**'
   - '**/*_test.go'
-  - '**/*third_party/**'
+exclude-regexp:
+  - generated
+  - third_party$

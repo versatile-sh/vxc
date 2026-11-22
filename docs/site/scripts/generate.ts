@@ -259,7 +259,7 @@ page(
 page(
   "contribute/index",
   { title: "Contributing", description: "The toolchain, the check every change passes, the code rules and how a pull request is merged." },
-  fromRepo("CONTRIBUTING.md", stripTitle(read("CONTRIBUTING.md"))),
+  fromRepo("CONTRIBUTING.md", neutralNames(stripTitle(read("CONTRIBUTING.md")))),
   "CONTRIBUTING.md",
 );
 
@@ -273,7 +273,7 @@ page(
 page(
   "learn/architecture",
   { title: "Architecture", description: "The tiers, the Tier S engine, the schedules, the probes and the code layout of vxc." },
-  fromRepo("ARCHITECTURE.md", stripTitle(read("ARCHITECTURE.md"))),
+  fromRepo("ARCHITECTURE.md", neutralNames(stripTitle(read("ARCHITECTURE.md")))),
   "ARCHITECTURE.md",
 );
 
@@ -437,7 +437,9 @@ const keyExamples: Record<string, string> = {
   "full-parse": "full-parse: true",
   cache: "cache: false",
   typed: "typed: [govet, staticcheck]",
+  "uniq-by-line": "uniq-by-line: false",
   exclude: 'exclude:\n  - vendor/**\n  - "*.pb.go"',
+  "exclude-regexp": 'exclude-regexp:\n  - "_gen\\.go$"\n  - "^third_party/"',
 };
 
 const ruleOptions = deref(schema.definitions.ruleOptions!).properties!;

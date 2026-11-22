@@ -42,7 +42,7 @@ Ele ignora módulos aninhados, `testdata`, `vendor` e nomes que começam com `.`
 
 `no-init`, `forbid-call` e `deny-import` reportam os mesmos achados que `gochecknoinits`, `forbidigo` e `depguard` do golangci-lint. Sem arquivo de configuração, toda regra roda em `error`, exceto `nolint-unused`.
 
-{/* i18n-section:5946511403e3 */}
+{/* i18n-section:c2e0e1431dd2 */}
 
 ## Recursos
 
@@ -55,7 +55,7 @@ Ele ignora módulos aninhados, `testdata`, `vendor` e nomes que começam com `.`
 | Código de saída 0, 1 ou 2 | [Códigos de saída](/docs/guide/linter/exit-codes) |
 | `vxlint migrate`, a partir de configurações do golangci-lint, revive e staticcheck | [Migrar](/docs/guide/linter/migrate) |
 | Os mesmos achados, na mesma ordem, em toda execução | [Formatos de saída](/docs/guide/linter/output-formats) |
-| Analisadores tipados com `-typed`: seis do `go vet`, as 95 verificações SA do staticcheck e duas do go-lint, com os achados de `go vet`, `staticcheck` e golangci-lint, e um cache por pacote | [Análise com tipos](/docs/guide/linter/type-aware) |
+| Analisadores tipados com `-typed`: seis do `go vet`, as 95 verificações SA do staticcheck e dois analisadores da Versatile, com os achados de `go vet`, `staticcheck` e golangci-lint, e um cache por pacote | [Análise com tipos](/docs/guide/linter/type-aware) |
 
 {/* i18n-section:4c5f5a7f5bee */}
 
@@ -68,6 +68,12 @@ Ele ignora módulos aninhados, `testdata`, `vendor` e nomes que começam com `.`
 | Um language server ou extensão de editor | Rode a CLI ao salvar: [Configurar o editor](/docs/guide/linter/editors) |
 | Regras de outros pacotes ou plugins | As regras são código Go compilado junto: [Regras personalizadas](/docs/guide/linter/custom-rules) |
 | Um arquivo de configuração por pasta | Um arquivo por execução, com `overrides`: [Configurações aninhadas](/docs/guide/linter/nested-configs) |
+
+{/* i18n-section:617ff02cfc6b */}
+
+## Veredito
+
+O veredito do vxlint contra cada par que faz o mesmo trabalho é uma linha da tabela [Vereditos](/docs/guide/benchmarks#vereditos): se o resultado é o mesmo, depois o tempo a quente e a frio, o tempo de CPU e o pico de memória como o par sobre o vxlint, o custo por 1.000 pull requests e a meta. Um par sem resultado igual comprovado não tem razão.
 
 {/* i18n-section:9a8eb401db50 */}
 

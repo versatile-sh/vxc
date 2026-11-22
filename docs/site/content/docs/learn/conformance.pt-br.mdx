@@ -9,7 +9,7 @@ description: "Como o vxc prova que cada ferramenta se comporta como a que ela su
 
 Uma ferramenta mais rápida só vale a pena se der a mesma resposta que a ferramenta que ela substitui. O vxc verifica isso com uma suíte de conformidade: cenários pequenos, cada um rodado na ferramenta do vxc e em cada par que ela afirma igualar, com as saídas comparadas. Uma diferença quebra o build, a menos que esteja escrita, com o motivo, no `DIVERGENCES.md` da ferramenta.
 
-{/* i18n-section:a7580f041788 */}
+{/* i18n-section:ec3406ff3b34 */}
 
 ## A matriz
 
@@ -18,7 +18,7 @@ Medida em 2026-11-22 com `mise run conform`. "Igual" quer dizer os mesmos achado
 | Ferramenta | Par | Cenários | Iguais | Divergências listadas | Falhas |
 |---|---|---:|---:|---:|---:|
 | vxlint | golangci-lint 2.15.0 | 204 | 189 | 15 | 0 |
-| vxlint | vlint 0.4.1 | 130 | 130 | 0 | 0 |
+| vxlint | o conjunto de regras anterior da Versatile | 130 | 130 | 0 | 0 |
 | vxfmt | gofmt (Go 1.27.3) | 150 | 150 | 0 | 0 |
 | vxfmt | gofmt -s (Go 1.27.3) | 150 | 150 | 0 | 0 |
 | vxfmt | gofumpt 0.12.0 | 150 | 150 | 0 | 0 |
@@ -55,13 +55,13 @@ As categorias são `success` (nada a reportar), `finding` (algo a reportar), `fa
 
 A maioria dos cenários vem de tabelas em `bench/conformance/gen_*_test.go`: cada idioma, regra ou layout de módulo é escrito uma vez e combinado com os lugares onde pode aparecer. Um teste falha quando um arquivo gerado está desatualizado.
 
-{/* i18n-section:20d63a7b8eec */}
+{/* i18n-section:0446b5039b68 */}
 
 ## O que é comparado
 
 | Ferramenta | Pares | Comparado |
 |---|---|---|
-| `vxlint` | golangci-lint (gochecknoinits, forbidigo, depguard, nolintlint), vlint (doc-comment, adr-ref, clock-seam, env-root, layout) | Cada achado como `arquivo:linha:coluna: mensagem`, a classe de saída e a posição e o texto de cada erro de sintaxe |
+| `vxlint` | golangci-lint (gochecknoinits, forbidigo, depguard, nolintlint), o conjunto de regras anterior da Versatile (doc-comment, adr-ref, clock-seam, env-root, layout) | Cada achado como `arquivo:linha:coluna: mensagem`, a classe de saída e a posição e o texto de cada erro de sintaxe |
 | `vxfmt` | gofmt, gofmt -s, gofumpt, goimports | Os bytes exatos de cada arquivo formatado, a classe de saída e cada erro de sintaxe; o vxfmt também formata de novo a própria saída, que não pode mudar |
 | `vxc_parser` | `go/parser` com comentários, sem resolução de objetos | A árvore inteira impressa por `ast.Fprint` com as posições resolvidas, os corpos de função esvaziados dos dois lados porque o vxc_parser os lê sob demanda, e a posição e o texto do primeiro erro de sintaxe |
 | `vxtest` | `go test ./...` | A classe de saída e o conjunto de pacotes que falham depois de uma mudança: o cenário é commitado num repositório novo, seus arquivos `.change/` são aplicados, e o `vxtest -since HEAD` tem de falhar exatamente onde o `go test ./...` falha, para falhas, panics, timeouts, falhas de build, skips, embeds e testdata |

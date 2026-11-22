@@ -1,0 +1,22 @@
+tool: vxlint
+peers: golangci-lint
+category: edge
+tags: matrix
+rules: no-init
+args: -fail-unreadable
+unreadablefile: b.go
+diverge: golangci-lint=fail-unreadable
+class: vxlint=error golangci-lint=clean
+summary: vxlint -fail-unreadable: a file without read permission is an error
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func F() {}
+-- b.go --
+package m
+
+func init() {}

@@ -39,12 +39,18 @@ type Row struct {
 	BaselineTool  *string     `json:"baseline_tool"`
 	Ratio         *float64    `json:"ratio"`
 	RatioCI95     *[2]float64 `json:"ratio_ci95"`
-	PValue        *float64    `json:"p_value,omitempty"`
+	PValue        any         `json:"p_value,omitempty"`
 	Source        string      `json:"source"`
 	Note          string      `json:"note"`
+	Suite         string      `json:"suite,omitempty"`
+	PValueCPU     any         `json:"p_value_cpu,omitempty"`
+	PValueRSS     any         `json:"p_value_rss,omitempty"`
+	Preliminary   bool        `json:"preliminary,omitempty"`
 }
 
-var sources = []string{"vxbench compare", "vxbench run", "vxbench probe parser", "gvbench compare", "gvbench run", "backfill"}
+var sources = []string{"vxbench compare", "vxbench run", "vxbench probe parser", "gvbench compare", "gvbench run", "tm rusage", "backfill"}
+
+var modes = []string{"warm", "cold", "rerun", "inner", "new-from-rev"}
 
 // Validate reports why a row may not enter the history: a missing identity field, an unknown mode or source, a bad date or an inverted interval.
 func (r Row) Validate() error {
@@ -56,8 +62,8 @@ func (r Row) Validate() error {
 			return fmt.Errorf("%s is empty", name)
 		}
 	}
-	if r.Mode != "warm" && r.Mode != "cold" {
-		return fmt.Errorf("mode %q is neither warm nor cold", r.Mode)
+	if !slices.Contains(modes, r.Mode) {
+		return fmt.Errorf("mode %q is not one of %v", r.Mode, modes)
 	}
 	if !slices.Contains(sources, r.Source) {
 		return fmt.Errorf("source %q is not one of %v", r.Source, sources)
@@ -67,8 +73,8 @@ func (r Row) Validate() error {
 			return fmt.Errorf("interval [%g, %g] is inverted", ci[0], ci[1])
 		}
 	}
-	if r.PValue != nil && (*r.PValue < 0 || *r.PValue > 1) {
-		return fmt.Errorf("p_value %g is outside [0, 1]", *r.PValue)
+	if p, ok := r.PValue.(float64); ok && (p < 0 || p > 1) {
+		return fmt.Errorf("p_value %g is outside [0, 1]", p)
 	}
 	if r.Ratio != nil && r.BaselineTool == nil {
 		return errors.New("ratio without baseline_tool")

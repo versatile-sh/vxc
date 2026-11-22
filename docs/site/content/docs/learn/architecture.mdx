@@ -13,7 +13,7 @@ Every rule belongs to one tier. The engine runs a tier only when an enabled rule
 | Tier | Input | Parallel unit | In this release |
 |---|---|---|---|
 | **S** (syntax) | One parsed file, no types | File | Yes: `port.SyntaxRule`, `service.Lint` |
-| **T** (typed) | One package type-checked against the export data of its direct dependencies | Package | Yes: `lint/typed`, six `go vet` analyzers, the SA checks of staticcheck and two go-lint analyzers, with `-typed` or `typed:` in the config |
+| **T** (typed) | One package type-checked against the export data of its direct dependencies | Package | Yes: `lint/typed`, six `go vet` analyzers, the SA checks of staticcheck and two analyzers from the earlier Versatile rule set, with `-typed` or `typed:` in the config |
 
 ## A Tier S run
 
@@ -178,6 +178,7 @@ One Go workspace (`go.work`) with six modules; dependencies point inward: `lint`
 | | `kit/engine/` | Schedules over workers, finding order and the once-per-package rule; no language knowledge | `port` |
 | | `kit/config/` | Configuration file parsing, strict validation with lines, rule levels per file | `nolint`, `go.yaml.in/yaml/v3` |
 | | `kit/nolint/` | Pure: `//nolint` directive placement, suppression and unused detection | `port`, standard library |
+| | `kit/peers/` | Pins every peer vxc is compared with in `peers.toml` (and what golangci-lint embeds); `Verify` fails when the installed peer differs. Read by conformance, the parity tests and `vxbench` | standard library |
 | | `kit/output/` | Pure: text, JSON, SARIF 2.1.0 and GitHub annotation output | `port`, standard library |
 | | `kit/load/` | Package loader: what `go list -e -deps [-test]` lists, without the go command (see below) | `golang.org/x/mod`, standard library |
 | `lint` | `lint/golang/` | Go front end: file walk, build-constraint load, module paths | standard library |
@@ -188,7 +189,7 @@ One Go workspace (`go.work`) with six modules; dependencies point inward: `lint`
 | | `lint/rules/` | The rule registry (`Build`, `Default`) and the `.vxlint.yml` options and schema | the rules, `kit/config` |
 | | `lint/service/` | One run: parse, rule dispatch, an optional `Filter` and result cache per file | `kit/engine`, `lint/golang`, `kit/cache` |
 | | `lint/typed/` | The Tier T engine: loader, package graph, schedule, export data, facts, cache keys, the analyzer registry | `kit/cache`, `kit/port`, `golang.org/x/tools` v0.53.0 (golangci-lint 2.15.0 builds with v0.52.0) and `honnef.co/go/tools` v0.8.2 |
-| | `lint/typed/errstring/`, `lint/typed/noskipenv/` | The two typed analyzers of `vlint`, ported from go-lint (MIT) | `golang.org/x/tools/go/analysis` |
+| | `lint/typed/errstring/`, `lint/typed/noskipenv/` | The two typed analyzers of the previous linter, ported from the earlier Versatile rule set (MIT) | `golang.org/x/tools/go/analysis` |
 | | `lint/app/` | Composition root: flags, config discovery, the findings filter (levels, nolint) | everything in `kit` and `lint` |
 | | `lint/cmd/vxlint/` | Thin main | `lint/app` |
 | | `lint/internal/breaking/` | Table-driven scenarios that run the built `vxlint` on broken inputs and environments and assert exit code, stderr and findings | `lint/app` |

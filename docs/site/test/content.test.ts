@@ -9,5 +9,5 @@ test("visible pages never name JavaScript toolchains: vxc is about Go", () => {
 });
 
 test("no page of something unreleased is built", () => {
-  expect(pages.filter((p) => /\/(test-runner|parser|type-checker|resolver|transformer|minifier|roadmap)\b/.test(p.url)).map((p) => p.url)).toEqual([]);
+  expect(pages.filter((p) => /\/(parser|resolver|transformer|minifier|roadmap)\b/.test(p.url)).map((p) => p.url)).toEqual([]);
 });

@@ -12,23 +12,27 @@ status: available
 
 O vxtest roda `go test` nos pacotes que uma mudança pode afetar, e em nenhum outro. Ele está no `main` e sai na próxima release; até lá, compile a partir do repositório com `go build ./test/cmd/vxtest`.
 
-{/* i18n-section:589a0fc0a4eb */}
+{/* i18n-section:c5314776bc6e */}
 
 ## Como ele seleciona
 
-O vxtest lista os arquivos alterados desde a base de merge de `--base` (padrão `origin/main`) e `HEAD`, ou desde `--since <rev>`, incluindo arquivos staged, não staged e não rastreados. Ele carrega o grafo de pacotes com o loader próprio do vxc, sem `go list`, e seleciona todo pacote dono de um arquivo alterado e todo pacote cujo binário de teste importa um deles: pelos próprios imports, pelos imports dos testes ou pelo pacote externo `_test`. Na dúvida, seleciona mais.
+O vxtest lista os arquivos alterados desde a base de merge de `--base` (padrão `origin/main`) e `HEAD`, ou desde `--since <rev>`, incluindo arquivos staged, unstaged e não rastreados. Ele carrega o grafo de pacotes com o loader próprio do vxc, sem `go list`, e seleciona todo pacote que possui um arquivo alterado mais todo pacote cujo binário de teste importa um desses: pelos seus próprios imports, pelos imports dos seus testes, ou pelo seu pacote externo `_test`. Na dúvida, ele seleciona mais.
 
 | Arquivo alterado | Seleciona |
 |---|---|
-| Um arquivo `.go` de um pacote, inclusive um excluído por build constraints ou apagado | Esse pacote e os seus dependentes |
-| Um arquivo `_test.go` | Só esse pacote |
-| Um arquivo embutido, um arquivo em `testdata/` ou `_dir/`, qualquer outro arquivo no diretório de um pacote | O pacote dono e os seus dependentes |
-| Um arquivo C, C++, assembly ou header | O seu pacote, todo pacote cgo e os dependentes deles |
-| Um pacote que um pacote `main` importa | Também todo pacote de teste que roda um subprocesso, porque um teste que compila e roda um binário não o importa |
-| `go.mod`, `go.sum`, `go.work`, `go.work.sum`, `vendor/` | Todos os pacotes |
-| Um arquivo `.go` num diretório sem pacote | Todos os pacotes |
-| Um arquivo fora de qualquer pacote: CI, configuração, docs | Todos os pacotes por padrão; `--outside none` não seleciona nada, `--ignore 'docs/**'` descarta um caminho |
+| Um arquivo `.go` de um pacote, também um excluído por restrições de build ou apagado | Esse pacote e seus dependentes |
+| Um arquivo `_test.go` | Apenas esse pacote |
+| Um arquivo embutido, um arquivo sob `testdata/` ou `_dir/`, qualquer outro arquivo no diretório de um pacote | O pacote dono e seus dependentes |
+| Um arquivo C, C++, assembly ou de cabeçalho | Seu pacote, todo pacote cgo e seus dependentes |
+| Um pacote que um pacote `main` importa | Também todo pacote de teste que executa um subprocesso, porque um teste que compila e executa um binário não o importa |
+| Um `go.mod` cujo diff só muda versões de `require` | Os pacotes dos módulos atualizados e seus dependentes |
+| Qualquer outra mudança em `go.mod`, `go.sum`, `go.work`, `go.work.sum`, `vendor/` | Todos os pacotes |
+| Um arquivo `.go` em um diretório sem pacote | Todos os pacotes |
+| Um arquivo que um teste abre por um caminho literal, onde quer que esteja | Esse pacote de teste |
+| Qualquer outro arquivo fora de todo pacote: CI, configuração, documentação, scripts | Nada por padrão; `--outside all` executa todos os pacotes |
 | Sem git, um `--since` desconhecido, sem base de merge (um clone raso), um módulo que falha ao carregar | Todos os pacotes, com um aviso |
+
+Limite conhecido: a regra do caminho literal lê o código-fonte de cada arquivo de teste, então ela enxerga `os.Open`, `os.ReadFile`, `os.Stat` e `filepath.Join` com argumentos literais (um caminho relativo como `../b/b.go` é resolvido contra o diretório do pacote) e listas `Paths` no estilo godog. Um caminho montado em tempo de execução (uma variável, uma variável de ambiente, `runtime.Caller`, um glob), ou um arquivo lido por um helper de outro pacote ou por um subprocesso, não é visto, e uma mudança nesse arquivo não seleciona nada. Execute a suíte completa (`vxtest --all`) periodicamente, por exemplo toda noite ou antes de um release, como rede de segurança.
 
 {/* i18n-section:696a8adb520b */}
 
@@ -56,3 +60,9 @@ A seleção lê código e arquivos, não o ambiente. Um teste que depende de uma
 ## Prova
 
 No etcd e no prometheus, todo pacote que falhou numa execução completa de `go test` depois de uma falha injetada num arquivo de biblioteca (10 falhas, até 59 pacotes falhando) foi selecionado. Uma mudança no binário do servidor do etcd seleciona os testes end-to-end que o rodam. A reexecução de 13 commits registrados também passa, mas cada uma dessas execuções completas teve um pacote falhando, o mesmo em todo commit do seu repositório, então ela mostra pouco. A velocidade contra `go test ./...` e contra as ferramentas de seleção concorrentes ainda não foi medida, então aqui não há afirmação de velocidade.
+
+{/* i18n-section:85333751be61 */}
+
+## Veredito
+
+O veredito do vxtest contra cada par que faz o mesmo trabalho é uma linha da tabela [Vereditos](/docs/guide/benchmarks#vereditos): se o resultado é o mesmo, depois o tempo a quente e a frio, o tempo de CPU e o pico de memória como o par sobre o vxtest, o custo por 1.000 pull requests e a meta. Um par sem resultado igual comprovado não tem razão.

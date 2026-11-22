@@ -12,7 +12,7 @@ Measured on 2026-11-22 with `mise run conform`. "Equal" means the same findings 
 | Tool | Peer | Scenarios | Equal | Listed divergences | Failures |
 |---|---|---:|---:|---:|---:|
 | vxlint | golangci-lint 2.15.0 | 204 | 189 | 15 | 0 |
-| vxlint | vlint 0.4.1 | 130 | 130 | 0 | 0 |
+| vxlint | the earlier Versatile rule set | 130 | 130 | 0 | 0 |
 | vxfmt | gofmt (Go 1.27.3) | 150 | 150 | 0 | 0 |
 | vxfmt | gofmt -s (Go 1.27.3) | 150 | 150 | 0 | 0 |
 | vxfmt | gofumpt 0.12.0 | 150 | 150 | 0 | 0 |
@@ -51,7 +51,7 @@ Most scenarios come from tables in `bench/conformance/gen_*_test.go`: each idiom
 
 | Tool | Peers | Compared |
 |---|---|---|
-| `vxlint` | golangci-lint (gochecknoinits, forbidigo, depguard, nolintlint), vlint (doc-comment, adr-ref, clock-seam, env-root, layout) | Every finding as `file:line:col: message`, the exit class, and the position and text of each syntax error |
+| `vxlint` | golangci-lint (gochecknoinits, forbidigo, depguard, nolintlint), the earlier Versatile rule set (doc-comment, adr-ref, clock-seam, env-root, layout) | Every finding as `file:line:col: message`, the exit class, and the position and text of each syntax error |
 | `vxfmt` | gofmt, gofmt -s, gofumpt, goimports | The exact bytes of every formatted file, the exit class, and each syntax error; vxfmt also formats its own output again and must not change it |
 | `vxc_parser` | `go/parser` with comments, no object resolution | The whole tree printed by `ast.Fprint` with resolved positions, function bodies emptied on both sides since vxc_parser reads them lazily, and the position and text of the first syntax error |
 | `vxtest` | `go test ./...` | The exit class and the set of failing packages after a change: the scenario is committed to a fresh repository, its `.change/` files are applied, and `vxtest -since HEAD` must fail exactly where `go test ./...` fails, for failures, panics, timeouts, build failures, skips, embeds and testdata |

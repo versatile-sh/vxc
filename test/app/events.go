@@ -44,6 +44,10 @@ func text(evs []event, verbose bool) []byte {
 	}
 	var b bytes.Buffer
 	for _, e := range evs {
+		if e.Action == "build-output" {
+			b.WriteString(e.Output)
+			continue
+		}
 		if e.Action != "output" {
 			continue
 		}
