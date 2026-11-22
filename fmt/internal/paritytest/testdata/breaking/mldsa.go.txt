@@ -1,0 +1,10 @@
+package breaking
+
+import (
+	"fmt"
+	"crypto/mldsa"
+
+	"example.com/breaking/sub"
+)
+
+var _, _, _ = mldsa.Key, fmt.Sprint, sub.X

@@ -81,7 +81,7 @@ func (l *loader) testPackages(p *Package) (pmain, ptest, pxtest *Package) {
 	}
 	slices.Sort(pmain.Imports)
 	pmain.Imports = slices.Compact(pmain.Imports)
-	cycle := cyclesBack(ptest)
+	cycle := cyclesBack(p)
 	if pxtest != nil || cycle {
 		recompile(pmain, p, ptest, pxtest)
 	}
@@ -123,13 +123,13 @@ func recompile(pmain, preal, ptest, pxtest *Package) {
 	}
 }
 
-func cyclesBack(ptest *Package) bool {
+func cyclesBack(p *Package) bool {
 	seen := map[*Package]bool{}
-	queue := slices.Clone(ptest.Imported)
+	queue := slices.Clone(p.testDirect)
 	for len(queue) > 0 {
 		q := queue[0]
 		queue = queue[1:]
-		if q == ptest {
+		if q == p {
 			return true
 		}
 		for _, d := range q.Imported {
@@ -202,7 +202,7 @@ func cycles(roots []*Package) {
 		for _, d := range p.Imported {
 			switch state[d] {
 			case active:
-				p.setErr(errorf("import cycle not allowed: %s imports %s", p.ImportPath, d.ImportPath))
+				d.setErr(errorf("import cycle not allowed: %s imports %s", p.ImportPath, d.ImportPath))
 			case 0:
 				visit(d)
 			}
@@ -230,5 +230,15 @@ func collisions(pkgs map[string]*Package) {
 			continue
 		}
 		fold[f] = p
+	}
+}
+
+func programs(pkgs map[string]*Package) {
+	for _, p := range pkgs {
+		for _, q := range p.Imported {
+			if q.Name == "main" && q.Dir != p.Dir {
+				p.setErr(errorf("import %q is a program, not an importable package", q.ImportPath))
+			}
+		}
 	}
 }

@@ -6,7 +6,7 @@ source: "docs/configuration.md"
 
 {/* i18n-meta:ea1c9b6dd0af */}
 
-{/* i18n-section:61efae74eb86 */}
+{/* i18n-section:9eedab9b76ad */}
 
 | Código de saída | Significado |
 |---|---|
@@ -20,11 +20,12 @@ Uma falha é reportada na saída de erro com o arquivo e a linha, quando há, e 
 - Uma configuração inválida: cada problema é listado como `path:line: message`, e um arquivo `-config` ausente ou ilegível é nomeado.
 - Um arquivo que não pode ser lido (permissão negada, symlink quebrado ou em loop) ou analisado: `file:line:col: message`. Um diretório ilegível faz a execução falhar. Uma linha `//go:build` malformada faz seu arquivo falhar.
 - Um `go.mod` sem diretiva module, um caminho sob um `go.work` que não está dentro de um módulo, nenhum arquivo Go sob o caminho, ou todo arquivo Go excluído por restrições de build (veja `-tags`).
+- Uma execução tipada que não consegue listar seus pacotes (um módulo ausente, um ciclo de importação), um erro de tipo ou de sintaxe em um pacote analisado, um arquivo cgo em um pacote analisado, ou um analisador ou alavanca desconhecido. Um cache tipado que não pode ser gravado é apenas um aviso.
 - Uma escrita na saída padrão que falha, por exemplo disco cheio. Um leitor que fecha o pipe encerra o processo com SIGPIPE, e uma interrupção (SIGINT) o encerra de imediato; ambos deixam um código diferente de zero e não imprimem achados parciais.
 
-O que não falha: um erro de sintaxe dentro de um corpo de função no caminho raso (use `-full-parse`), um `//nolint` que não nomeia nada (lido como diretiva simples), um byte order mark no início de um arquivo, módulos aninhados, `testdata`, `vendor` e arquivos que começam com `.` ou `_` (todos ignorados). As posições ignoram diretivas `//line`, então um achado sempre nomeia o arquivo e a linha reais.
+O que não falha: um erro de sintaxe dentro de um corpo de função no caminho raso (use `-full-parse`), um `//nolint` que não nomeia nada (lido como diretiva simples), um byte order mark no início de um arquivo, módulos aninhados, `testdata`, `vendor` e arquivos que começam com `.` ou `_` (todos ignorados). As posições das regras de sintaxe ignoram diretivas `//line`, então um achado sempre nomeia o arquivo e a linha reais; os achados tipados as seguem, como o golangci-lint faz.
 
-{/* i18n-section:2942c7f98ecc */}
+{/* i18n-section:f4d3e7f28113 */}
 
 ## Exemplos
 
@@ -32,7 +33,7 @@ Executado em um módulo de exemplo, `example.com/shop`. 0, nada a reportar:
 
 ```text
 $ vxlint internal/clean
-files=1 excluded=0 bytes=120 findings=0 errors=0 warnings=0
+files=1 excluded=0 bytes=120 findings=0 errors=0 warnings=0 cached=0
 $ echo $?
 0
 ```
@@ -43,7 +44,7 @@ $ echo $?
 $ vxlint -config recommended.yml internal/quiet
 internal/quiet/quiet.go:35:11: warning: time.Now: read time through the injected clock port
 internal/quiet/quiet.go:35:17: warning: //nolint directive for env-root suppresses nothing
-files=1 excluded=0 bytes=713 findings=2 errors=0 warnings=2
+files=1 excluded=0 bytes=713 findings=2 errors=0 warnings=2 cached=0
 $ echo $?
 0
 ```
@@ -53,7 +54,7 @@ $ echo $?
 ```text
 $ vxlint -rules no-init internal/store
 internal/store/store.go:17:1: don't use `init` function
-files=1 excluded=0 bytes=501 findings=1 errors=0 warnings=0
+files=1 excluded=0 bytes=501 findings=1 errors=0 warnings=0 cached=0
 $ echo $?
 1
 ```
@@ -62,12 +63,12 @@ $ echo $?
 
 ```text
 $ vxlint .
-files=1 excluded=0 bytes=113 findings=0 errors=0 warnings=0
+files=1 excluded=0 bytes=113 findings=0 errors=0 warnings=0 cached=0
 $ echo $?
 0
 $ vxlint -full-parse .
 broken.go:7:1: expected operand, found '}'
-files=1 excluded=0 bytes=113 findings=0 errors=1 warnings=0
+files=1 excluded=0 bytes=113 findings=0 errors=1 warnings=0 cached=0
 1 files failed to load or parse
 $ echo $?
 2

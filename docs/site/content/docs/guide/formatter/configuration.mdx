@@ -1,9 +1,44 @@
 ---
 title: "Configuration"
-description: "How vxfmt will be configured."
-status: planned
+description: "The .vxfmt.yml file: which formatters run, their settings, and the files to leave alone."
+status: available
 ---
 
-vxfmt does not exist yet: there is no design and no code. The [roadmap](/docs/guide/roadmap) lists it as not started.
+vxfmt reads the nearest `.vxfmt.yml` from the current directory up to the filesystem root; `-config` names another file and `-no-config` ignores it. The file has the shape of the `formatters:` section of a golangci-lint v2 config, so [`vxfmt migrate`](/docs/guide/formatter/migrate) is close to a copy.
 
-This page will document the configuration of vxfmt. Whether it takes options at all is part of the design that has not started; `gofmt` takes none.
+```yaml
+enable: [gofmt, gofumpt, goimports, gci]
+settings:
+  gofmt:
+    simplify: true
+    rewrite-rules:
+      - pattern: 'interface{}'
+        replacement: 'any'
+  gofumpt:
+    extra-rules: false
+  goimports:
+    local-prefixes: [example.com/me]
+  gci:
+    sections: [standard, default, prefix(example.com/me)]
+exclusions:
+  generated: lax
+  paths: ['^third_party/']
+```
+
+## Why its own file
+
+`.vxfmt.yml` is separate from `.vxlint.yml`: the formatter and the linter release and validate their configuration independently, and a team can adopt one without the other.
+
+## Validation
+
+Unknown keys, unknown formatters, an empty `enable`, a bad generated mode, an invalid path pattern or rewrite rule are errors, reported before any file is read. vxfmt exits 2.
+
+## Defaults
+
+| Situation | Formatters |
+|---|---|
+| No `.vxfmt.yml` | gofmt with `-s` |
+| `-enable a,b` | those formatters, with the file's settings |
+| `generated` not set | `lax`, golangci-lint's default: files that look generated are left alone |
+
+Every key is listed in the [config file reference](/docs/guide/formatter/config-file-reference).

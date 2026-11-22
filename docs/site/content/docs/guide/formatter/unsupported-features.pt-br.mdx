@@ -1,13 +1,20 @@
 ---
 title: "Recursos não suportados"
-description: "O que o vxfmt não vai fazer."
-status: planned
+description: "O que o vxfmt v1 não faz."
+status: available
 ---
 
-{/* i18n-meta:ac6736363207 */}
+{/* i18n-meta:12632c109f7c */}
 
-{/* i18n-section:3c84eed75b6b */}
+{/* i18n-section:a6d3c6b591a5 */}
 
-O vxfmt ainda não existe: não há design e não há código. O [roadmap](/docs/guide/roadmap) o lista como não iniciado.
-
-Esta página vai listar o que o vxfmt deliberadamente deixa de fora.
+| Recurso | Situação |
+|---|---|
+| Quebra de linhas longas (golines) | Fora da v1; planejada como uma passada sobre tokens, e não sobre uma árvore decorada |
+| Formatação de comentários do swaggo | Não suportada |
+| Formatação de intervalo | Não suportada; nenhum formatador Go a tem |
+| Um language server | Indisponível; os editores passam o buffer pelo `vxfmt` |
+| Comentários de ignorar na linha | Nenhum, como no gofmt; exclua arquivos com `exclusions.paths` |
+| Um import ausente de um módulo fora da lista de build | Não resolvido: o comando goimports também varre todo o cache de módulos, o vxfmt apenas os módulos principais, a lista de build ou `vendor/`, e o GOROOT |
+| Uma seção de configuração no `.vxlint.yml` | Não: o vxfmt lê `.vxfmt.yml` |
+| Compilar com outra release do Go | Possível, mas a saída do gofmt passa a ser a dessa release, não a do Go 1.27.3 |

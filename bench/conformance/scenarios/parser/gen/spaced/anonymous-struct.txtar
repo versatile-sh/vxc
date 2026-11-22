@@ -1,0 +1,15 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser valid
+summary: an anonymous struct value, indented with spaces and with trailing blanks
+-- a.go --
+package m  
+
+var Config = struct {  
+  Host string  
+  Port int  
+}{  
+  Host: "localhost",  
+  Port: 8080,  
+}  

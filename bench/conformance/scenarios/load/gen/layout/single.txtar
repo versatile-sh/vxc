@@ -1,0 +1,15 @@
+tool: kit/load
+peers: go-list
+category: success
+tags: load layout
+summary: one package
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import (
+	_ "strings"
+)

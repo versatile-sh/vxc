@@ -1,0 +1,14 @@
+tool: kit/load
+peers: go-list
+category: finding
+tags: load error syntax
+summary: an import block that does not parse
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import (
+	"fmt"

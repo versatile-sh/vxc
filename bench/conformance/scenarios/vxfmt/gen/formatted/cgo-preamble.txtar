@@ -1,0 +1,20 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: success
+tags: vxfmt formatted
+summary: a cgo preamble, already formatted
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+/*
+#include <stdlib.h>
+
+static int twice(int x) { return 2 * x; }
+*/
+import "C"
+
+func Twice(x int) int { return int(C.twice(C.int(x))) }

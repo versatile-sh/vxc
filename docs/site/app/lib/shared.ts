@@ -10,4 +10,3 @@ export const org = {
   discord: 'https://discord.gg/h92jrzRK2H',
   email: 'hello@versatile.sh',
 };
-export const reportPath = '/benchmarks/report.html';

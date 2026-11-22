@@ -1,0 +1,15 @@
+tool: vxlint
+peers: golangci-lint
+category: failure
+tags: syntax
+rules: no-init
+args: -full-parse
+summary: a syntax error inside a function body with -full-parse
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func F() { x := }

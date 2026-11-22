@@ -64,9 +64,10 @@ type missingDoc struct {
 }
 
 type declInfo struct {
-	kind string
-	main bool
-	gen  bool
+	kind       string
+	main       bool
+	gen        bool
+	deprecated bool
 }
 
 func TestDocCommentMatchesRevive(t *testing.T) {
@@ -75,7 +76,11 @@ func TestDocCommentMatchesRevive(t *testing.T) {
 	if err := os.WriteFile(cfg, []byte(reviveConfig), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.CommandContext(t.Context(), "revive", "-config", cfg, "./...")
+	args := []string{"-config", cfg, "-exclude", "vendor/..."}
+	for _, m := range nestedModules(t, dir) {
+		args = append(args, "-exclude", m+"/...")
+	}
+	cmd := exec.CommandContext(t.Context(), "revive", append(args, "./...")...)
 	cmd.Dir = dir
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
@@ -90,7 +95,7 @@ func TestDocCommentMatchesGolangciRevive(t *testing.T) {
 	if err := os.WriteFile(cfg, []byte(golangciReviveConfig), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.CommandContext(t.Context(), "golangci-lint", "run", "-c", cfg, "--max-issues-per-linter=0", "--max-same-issues=0",
+	cmd := exec.CommandContext(t.Context(), "golangci-lint", "run", "-c", cfg, "--allow-parallel-runners", "--max-issues-per-linter=0", "--max-same-issues=0",
 		"--output.text.path", "stdout", "--output.text.print-issued-lines=false", "--output.text.colors=false", "--path-mode", "abs", "./...")
 	cmd.Dir = dir
 	var stdout, stderr bytes.Buffer
@@ -201,6 +206,8 @@ func dropReason(found bool, info declInfo, name string) string {
 		return "generated"
 	case info.main:
 		return "package-main"
+	case info.deprecated:
+		return "deprecated-doc"
 	case info.kind == "value":
 		return "var-const"
 	case info.kind == "method" && reviveExempt[name]:
@@ -218,9 +225,10 @@ func declIndex(t *testing.T, path string) map[string]declInfo {
 	}
 	base := declInfo{main: f.Name.Name == "main", gen: ast.IsGenerated(f)}
 	out := map[string]declInfo{}
-	add := func(id *ast.Ident, kind string) {
+	add := func(id *ast.Ident, kind string, doc *ast.CommentGroup) {
 		info := base
 		info.kind = kind
+		info.deprecated = deprecatedOnly(doc)
 		out[fmt.Sprintf("%d:%s", fset.Position(id.Pos()).Line, id.Name)] = info
 	}
 	for _, d := range f.Decls {
@@ -230,19 +238,61 @@ func declIndex(t *testing.T, path string) map[string]declInfo {
 			if x.Recv != nil && len(x.Recv.List) > 0 {
 				kind = "method"
 			}
-			add(x.Name, kind)
+			add(x.Name, kind, x.Doc)
 		case *ast.GenDecl:
 			for _, s := range x.Specs {
 				switch sp := s.(type) {
 				case *ast.TypeSpec:
-					add(sp.Name, "type")
+					doc := sp.Doc
+					if doc == nil {
+						doc = x.Doc
+					}
+					add(sp.Name, "type", doc)
 				case *ast.ValueSpec:
 					for _, n := range sp.Names {
-						add(n, "value")
+						add(n, "value", sp.Doc)
 					}
 				}
 			}
 		}
+	}
+	return out
+}
+
+func deprecatedOnly(doc *ast.CommentGroup) bool {
+	if doc == nil {
+		return false
+	}
+	for _, line := range strings.Split(doc.Text(), "\n") {
+		if line = strings.TrimSpace(line); line != "" {
+			return strings.HasPrefix(line, "Deprecated: ")
+		}
+	}
+	return false
+}
+
+func nestedModules(t *testing.T, dir string) []string {
+	t.Helper()
+	var out []string
+	err := filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() && p != dir && (d.Name() == "vendor" || d.Name() == "testdata" || strings.HasPrefix(d.Name(), ".") || strings.HasPrefix(d.Name(), "_")) {
+			return filepath.SkipDir
+		}
+		if !d.IsDir() && d.Name() == "go.mod" && filepath.Dir(p) != dir {
+			r, err := filepath.Rel(dir, filepath.Dir(p))
+			if err != nil {
+				return err
+			}
+			out = append(out, r)
+			return filepath.SkipDir
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 	return out
 }

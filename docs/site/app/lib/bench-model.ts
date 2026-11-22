@@ -35,7 +35,39 @@ export type Peer = { tool: string; approach: string; numbers: string; license: s
 
 export type Market = { completeness: Feature[]; landscape: Peer[]; peers: FormatPeer[] };
 
+export type CaseRow = {
+  scenario: string;
+  corpus: string;
+  peer: string;
+  peerVersion?: string;
+  pending: boolean;
+  runs?: number;
+  findings?: number | null;
+  peer_s?: number;
+  vxlint_s?: number;
+  ratio?: number;
+  ratio_ci95?: [number, number] | null;
+  p?: number | null;
+  p_holm?: number | null;
+  peer_rss_mb?: number;
+  vxlint_rss_mb?: number;
+};
+
+export type Case = {
+  id: string;
+  name: string;
+  description: string;
+  rules: { vxlint: string[]; peer: string[] };
+  peers: { tool: string; version: string; config: string }[];
+  parity: string;
+  corpora: string[];
+  scenarios: string[];
+  maxRatio?: number | null;
+  rows: CaseRow[];
+};
+
 export type Bench = {
+  cases: Case[];
   machine: string;
   versions: string;
   corpora: Corpus[];

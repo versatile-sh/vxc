@@ -1,0 +1,19 @@
+tool: kit/load
+peers: go-list
+category: success
+tags: load cgo test
+summary: a cgo package with a test
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- c.go --
+package m
+
+import "C"
+-- c_test.go --
+package m
+
+import (
+	_ "testing"
+)

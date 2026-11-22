@@ -1,0 +1,18 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: finding
+tags: vxfmt messy
+summary: nested composite literals with elided types, indented with spaces and with trailing blanks
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m  
+
+type P struct{ X, Y int }  
+
+var Lines = [][]P{  
+  {{1, 2}, {3, 4}},  
+  {{5, 6}},  
+}  

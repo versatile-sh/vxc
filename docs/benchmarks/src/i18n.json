@@ -43,7 +43,7 @@
     },
     "overview": {
      "title": "O que é",
-     "p1": "O vxc é uma suíte de ferramentas Go de alta performance: um linter hoje, com um formatador e um vxtest planejados (roda só os testes afetados pela sua mudança, sem perder falha). O vxlint é a primeira: um motor de lint que executa cada regra apenas com a informação de que ela precisa. Uma regra de sintaxe roda sobre um arquivo assim que ele é analisado: sem carregar pacotes, sem checagem de tipos, sem dependências compiladas.",
+     "p1": "O vxc é uma suíte de ferramentas Go de alta performance: um linter e um formatador hoje, e o vxtest no main (roda só os testes afetados pela sua mudança, sem perder falha). O vxlint é a primeira: um motor de lint que executa cada regra apenas com a informação de que ela precisa. Uma regra de sintaxe roda sobre um arquivo assim que ele é analisado: sem carregar pacotes, sem checagem de tipos, sem dependências compiladas.",
      "p2": "É para equipes cujo linter é tão lento que acaba pulado antes do commit. O comando é `vxlint`. As regras com tipos são uma segunda camada planejada; nenhuma existe ainda.",
      "notYet": "Ainda não.",
      "sameTitle": "Mesma regra, mesmos achados",
@@ -334,7 +334,8 @@
      "ci": ", intervalo de 95% de {lo} a {hi}",
      "mode": {
       "warm": "cache quente",
-      "cold": "cache frio"
+      "cold": "cache frio",
+      "cached": "reexecução sem mudanças (cache)"
      },
      "rules": {
       "one": "{n} regra",
@@ -490,7 +491,7 @@
     },
     "fmt": {
      "title": "Base dos pares: o que o vxfmt tem de igualar e depois superar",
-     "intro": "O vxfmt não está construído. Estes são os formatadores que ele tem de igualar byte a byte, medidos nos mesmos corpora com suítes no estilo do `vxbench`: mediana quente, seu intervalo de 95%, mínimo e mediana fria em quatro núcleos. **× gofmt** é cada mediana quente sobre a do gofmt, o piso nativo.",
+     "intro": "A linha de base dos pares do estudo exploratório, medida antes de o vxfmt existir (núcleos 0-3): os formatadores que o vxfmt iguala byte a byte, com suítes no estilo do `vxbench`: mediana quente, seu intervalo de 95%, mínimo e mediana fria em quatro núcleos. **× gofmt** é cada mediana quente sobre a do gofmt, o piso nativo. As comparações do próprio vxfmt, feitas contra cada ferramenta na mesma sessão, estão na tabela acima.",
      "files": {
       "one": "{n} arquivo Go",
       "other": "{n} arquivos Go"
@@ -540,7 +541,7 @@
    },
    "data": {
     "pitch": "Ferramentas Go de alta performance: lint, formatação e testes em milissegundos.",
-    "machine": "AMD Ryzen 7 5700X (8 núcleos, 16 threads), 48 GB RAM, Linux; 4 núcleos físicos (taskset 0-3), nice 19; um aquecimento e depois cinco execuções (duas no kubernetes); mediana",
+    "machine": "AMD Ryzen 7 5700X (8 núcleos, 16 threads), 48 GB de RAM instalados (MemTotal cerca de 46 GiB após a memória reservada), Linux; 4 núcleos físicos (taskset 0-3), nice 19; um aquecimento e depois cinco execuções (duas no kubernetes); mediana",
     "tiers": {
      "equal": "Mesma regra, mesmos achados",
      "tool": "Linter isolado",
@@ -941,6 +942,18 @@
      {
       "title": "kit/load, o loader de pacotes próprio do vxc",
       "text": "O kit/load lista o que go list -e -deps -test -json lista sem o comando go: go.mod, go.work, replace, vendor/modules.txt e o cache de módulos, o grafo de módulos podado do cmd/go, go/build para os arquivos, padrões de embed resolvidos como o cmd/go faz, as variantes de teste e as dependências recompiladas para elas. Nos cinco corpora, para o build padrão, GOOS=windows e um conjunto de tags próprio, ele bateu com o go list em todos os pacotes e campos comparados: 0 diferenças em 15 comparações. Com o cache de diretórios do GOROOT e do cache de módulos ele roda 1,7x (etcd) a 6,4x (kubernetes) mais rápido que o go list com o cache de build quente, 1,2x a 5,2x com os dois caches vazios, e usa 1,8x a 5,5x menos memória (vxbench compare, 20 execuções, quatro núcleos)."
+     },
+     {
+      "title": "vxc_parser fase 1: declarações num armazém de nós plano",
+      "text": "O parser próprio do vxc vive num módulo novo, `parser/`. Ele parseia declarações, tipos, expressões e comentários sobre os tokens do scanner num armazém de nós feito de arrays planos e sem ponteiros que o worker reaproveita, mantém os corpos de função preguiçosos pelo casamento de chaves e converte para a árvore go/ast do go/parser sob demanda. Os tipos de nó, os acessores, o visitante e o conversor são gerados de um único esquema. Pelo conversor ele é igual ao go/parser em todo arquivo de GOROOT/src (8.042 iguais, 33 recusados pelos dois, 12 cujo primeiro erro do go/parser fica dentro de um corpo preguiçoso) e dos cinco corpus (21.195 arquivos), toda posição comparada como offset, linha, coluna e arquivo; 2,43 milhões de entradas de fuzzing não acharam diferença. Quatro núcleos, dez rodadas pareadas com o caminho raso: o armazém sozinho leva 0,51x o tempo do caminho raso em processo no prometheus e 0,41x no kubernetes, e 0,57x e 0,46x como processos separados; o armazém mais o conversor para go/ast, o mesmo trabalho do caminho raso, leva 0,70x e 0,88x em processo e 0,79x e 0,75x como processos. Ainda não ligado no vxlint."
+     },
+     {
+      "title": "O vxlint roda sobre o vxc_parser",
+      "text": "O caminho raso do vxlint agora parseia com o vxc_parser: os corpos ficam preguiçosos, literais de função incluídos, e o conversor entrega às regras uma árvore go/ast com os offsets reais do arquivo, então o motor não os reconstrói mais; um arquivo que o vxc_parser recusa ou cujos corpos uma regra lê ainda recebe a árvore completa do go/parser, e o -full-parse não muda. Os achados são idênticos byte a byte aos do main nos cinco corpus (saída JSON, todas as regras e cada regra sozinha). vxbench compare, 20 execuções ABAB, quatro núcleos: CPU 0,93x no prometheus, 0,91x no hugo e 0,90x no kubernetes (todos com p < 0,01), sem mudança significativa no cobra e no etcd; o tempo de parede e o RSS de pico não mostram diferença significativa numa máquina compartilhada com carga de 15 a 26."
+     },
+     {
+      "title": "vxc_parser fase 2: a gramática inteira, os erros do go/parser, uma passada de versão",
+      "text": "O vxc_parser agora parseia também as instruções e reporta erros e se recupera exatamente como o go/parser: as mesmas mensagens nos mesmos offsets, os mesmos nós Bad, a mesma desistência depois de dez erros. Com todos os corpos parseados, sua árvore e sua lista de erros são iguais às do go/parser em todo arquivo de GOROOT/src (8.087, 45 deles quebrados), GOROOT/test (3.405, 80 quebrados), dos cinco corpus e do cache de módulos (221.290 arquivos, 222 quebrados); corpos parseados sob demanda com ParseBody dão as mesmas árvores. A passada de versão reporta aliases de tipo, aliases genéricos, parâmetros de tipo, métodos genéricos e literais numéricos do Go 1.13 com as mensagens do go/types; com o go/types como oráculo em go1.13, 1.18, 1.21, 1.22 e 1.27, seus erros são iguais em todo o std, GOROOT/test e os cinco corpus (1.094 arquivos com erros de versão em go1.13). Dez minutos de fuzzing compararam árvores, erros, parse preguiçoso e sob demanda."
      }
     ],
     "decisions": [
@@ -992,7 +1005,7 @@
     "components": [
      {
       "name": "Parser de Go",
-      "text": "O vxlint varre cada arquivo uma vez com seu próprio scanner, `lint/golang/scan`, que bate token a token com o go/scanner, e então entrega ao go/parser o arquivo sem os corpos de função que nenhuma regra lê (o parse raso)."
+      "text": "O vxlint varre e parseia cada arquivo uma vez com o parser próprio do vxc, `parser/syntax`, que bate com o go/parser pelo seu conversor para go/ast e deixa sem parsear os corpos de função que nenhuma regra lê (o parse raso); um arquivo cujos corpos uma regra lê vai para o go/parser."
      },
      {
       "name": "Verificador de tipos (Tier T)",
@@ -1012,6 +1025,11 @@
      }
     ],
     "roadmap": [
+     {
+      "title": "vxc_parser",
+      "status": "Fases 1 e 2 de 6 construídas, no vxlint",
+      "text": "O parser próprio do vxc num armazém de nós plano: declarações, comentários e corpos preguiçosos com um conversor para go/ast (fase 1), depois a gramática completa com a recuperação do go/parser e uma passada de versão, as regras sintáticas do vxlint sobre o armazém, velocidade guiada por perfil, a camada semântica e o formatador sobre ele, e um verificador de tipos portado se o critério dele valer."
+     },
      {
       "title": "Camada com tipos",
       "status": "Planejado",
@@ -1326,6 +1344,15 @@
       "method": "Binários compilados com overlay do main.go, `vxlint -count -workers 4 .` e `vxbench probe parse -workers 4`, 12 rodadas intercaladas ABAB por corpus, núcleos 4-7 e 12-15, nice 19, GOMAXPROCS=4, lock de medição, MemoryMax 8G; parede, CPU e RSS de pico do wait4, ciclos e CPU do GC do GODEBUG=gctrace=1; benchstat.",
       "status": "Rejeitado",
       "why": "Sem coleta, toda alocação cai em páginas novas, então o RSS cresce com a entrada (2,6x no kubernetes), o que condiz com faltas de página custando mais do que o coletor custava. Os limites de 1 e 4 GiB nunca atuaram (pico de 580 MiB), então as variantes desligadas são um único experimento. GOGC=400, já o padrão, é o mais rápido; o coletor é 1,4 a 2,3% da CPU do vxlint nele, e os 12% são do probe parse com GOGC=100. Nenhuma mudança no vxlint."
+     },
+     {
+      "name": "Parser próprio num armazém de nós plano (vxc_parser fase 1)",
+      "hypothesis": "Parsear as declarações direto em arrays sem ponteiros (tipo, token principal, duas palavras de carga, pai; listas num único array; nomes internados por arquivo) sobre os tokens que o scanner já fez, pular corpos pelo casamento de chaves e montar go/ast só quando pedido.",
+      "before": "Caminho raso (scan, compactação, go/parser sobre o texto compactado): prometheus 29,9 ms por passada no processo (mínimo 26,6), 49,0 ms como processo; kubernetes 871 ms no processo, 879 ms como processo; 906 e 847 alocações por arquivo; GC 2,8% e 1,3% da CPU; RSS de pico 45,5 e 554 MiB. go/parser com corpos: 83,3 ms e 1.448 ms no processo, 4.688 e 2.582 alocações por arquivo.",
+      "after": "Armazém: prometheus 15,8 ms no processo (mínimo 14,3), 28,6 ms como processo; kubernetes 326 ms e 372 ms; 2,0 e 0,6 alocações por arquivo (crescimento de buffer de um parser novo); GC 1,5% e abaixo de 0,1%; RSS de pico 37,5 e 349 MiB. Pareado com o caminho raso: 0,51x e 0,41x no processo, 0,57x e 0,46x como processos, mais rápido em 10 de 10 rodadas em cada. Armazém mais conversor para go/ast: 20,5 ms e 731 ms no processo, 0,70x e 0,88x (10 e 9 de 10 rodadas), 0,79x e 0,75x como processos (10 de 10); 710 e 632 alocações por arquivo. Contra o go/parser com corpos: o armazém 0,19x e 0,23x.",
+      "method": "`vxbench probe parser` (processos separados, uma passada de aquecimento e uma cronometrada) e `BenchmarkParse` em `bench/probe` (no processo, benchstat), motores vxc (armazém, corpos preguiçosos), vxc-goast (armazém mais conversor), shallow (scan, compactação, go/parser) e goparser (todo corpo), GOMAXPROCS=4, núcleos 4-7 e 12-15, nice 19, lock de medição, MemoryMax 8G; 10 rodadas, os quatro motores em sequência, razões pareadas por rodada. A máquina estava compartilhada (load average de 15 a 26), então a dispersão é larga e as razões pareadas são os números a ler. Na primeira rodada em processo no kubernetes o armazém rodou logo depois do go/parser e pagou pelos 1,5 GiB de lixo dele (mediana 1,26x, mais rápido em 3 de 10); o benchmark agora coleta antes de cronometrar e a segunda rodada é a reportada. Igualdade: `mise run parity-parser`, todo campo da árvore go/ast com toda posição como offset, linha, coluna e arquivo, com e sem diretivas de linha.",
+      "status": "Mantido",
+      "why": "Exato pelo conversor no std e nos cinco corpus, mais rápido que o caminho raso tanto como armazém quanto como árvore go/ast, e o armazém quase não aloca, então regras que o leem direto pulam todo o custo do go/ast. Só o conversor já iguala os 0,85x do fork, mantendo a arena para as fases seguintes. O caminho raso do vxlint roda sobre ele desde a sessão de ligação: achados idênticos byte a byte aos do main nos cinco corpus, 7 a 10% menos CPU no prometheus, hugo e kubernetes, tempo de parede igual dentro do ruído. A fase 2 parseia os corpos e se recupera de erros como o go/parser; a fase 3 passa as regras para o armazém."
      },
      {
       "name": "Bitmap Roaring",
@@ -1719,51 +1746,51 @@
       "completeness": [
        {
         "feature": "Saída idêntica ao gofmt, versão do Go fixada",
-        "status": "Não iniciado"
+        "status": "Feito: gofmt do Go 1.27.3; seus testdata e os cinco corpora, 0 arquivos diferentes"
        },
        {
         "feature": "-s simplificar",
-        "status": "Não iniciado"
+        "status": "Feito: gofmt -s, também aplicado pelo gofumpt"
        },
        {
         "feature": "Regras de reescrita -r",
-        "status": "Não iniciado"
+        "status": "Feito: regras gofmt -r, em ordem; o testdata de reescrita do gofmt passa"
        },
        {
         "feature": "-l, -d, -w, modo fragmento por stdin",
-        "status": "Não iniciado"
+        "status": "Feito: -l, -d, -w, -check, entrada padrão com fragmentos"
        },
        {
         "feature": "Agrupamento e ordenação de imports",
-        "status": "Não iniciado"
+        "status": "Feito: gofmt, gofumpt, goimports e gci, cada um idêntico byte a byte; seções do gci"
        },
        {
         "feature": "Resolução de imports ausentes",
-        "status": "Não iniciado"
+        "status": "Parcial: módulos principais, build list ou vendor/, GOROOT, com índice persistente, sem o comando go; não o resto do cache de módulos"
        },
        {
         "feature": "Regras de estilo mais estritas",
-        "status": "Não iniciado"
+        "status": "Feito: regras do gofumpt v0.12.0 e regras extras; seus scripts de teste passam"
        },
        {
         "feature": "Encurtar linhas longas",
-        "status": "Não iniciado"
+        "status": "Não iniciado: previsto para a v2 como uma passada sobre tokens"
        },
        {
         "feature": "Reformatação de doc comments",
-        "status": "Não iniciado"
+        "status": "Feito: go/printer do Go 1.27.3"
        },
        {
         "feature": "Paralelismo por arquivo com limite",
-        "status": "Não iniciado"
+        "status": "Feito: pool de workers, um arquivo por worker"
        },
        {
         "feature": "Cache de arquivos inalterados",
-        "status": "Não iniciado"
+        "status": "Feito: por stat, depois hash do conteúdo com versão, config, contexto do módulo e bytes"
        },
        {
         "feature": "Formatação do arquivo inteiro via LSP",
-        "status": "Não iniciado"
+        "status": "Não iniciado: entrada padrão com -stdin-filename para editores"
        },
        {
         "feature": "Formatação de intervalo",
@@ -1771,11 +1798,11 @@
        },
        {
         "feature": "Fuzzing de idempotência e CI de diferença de ecossistema",
-        "status": "Não iniciado"
+        "status": "Parcial: fuzz da passada única contra a cadeia e do parse da saída; diferencial nos cinco corpora por `mise run fmt-parity`, fora do CI"
        },
        {
         "feature": "Configuração a partir do go.mod (versão do Go, caminho do módulo)",
-        "status": "Não iniciado"
+        "status": "Feito: versão da linguagem e caminho do módulo do gofumpt a partir do go.mod de cada arquivo"
        }
       ]
      },
@@ -1929,7 +1956,7 @@
       "completeness": [
        {
         "feature": "Flags do go test e saída -json compatíveis",
-        "status": "Não iniciado"
+        "status": "Feito: flags depois de -- vão para o go test sem mudança, -json incluído; status de saída e saída padrão do go test"
        },
        {
         "feature": "Resumo de falhas e JUnit XML",
@@ -1945,11 +1972,11 @@
        },
        {
         "feature": "Seleção de pacotes afetados pelo git diff",
-        "status": "Só medido offline"
+        "status": "Feito: base de merge de --base e HEAD, ou --since; arquivos staged, não staged e não rastreados; replay no etcd e no prometheus, 0 falhas perdidas"
        },
        {
         "feature": "Regras de falha aberta para embed, testdata e go.mod/go.work",
-        "status": "Não iniciado"
+        "status": "Feito: donos de embed, testdata e dados do pacote, cgo, arquivos com build constraints; um bump puro de require seleciona os importadores dos seus módulos; outras mudanças em go.mod, go.sum, go.work e vendor e arquivos Go órfãos selecionam tudo; arquivos fora de todo pacote selecionam os testes que os abrem; sem git ou sem base de merge volta para tudo"
        },
        {
         "feature": "Gravação de dependências de leitura de arquivos em tempo de execução",
@@ -1969,7 +1996,7 @@
        },
        {
         "feature": "Testes obrigatórios, forçar execução completa, execução completa periódica",
-        "status": "Não iniciado"
+        "status": "Parcial: --all ignora a seleção e o README recomenda uma execução completa periódica; sem lista de testes obrigatórios"
        },
        {
         "feature": "Modo sombra com relatório de recall",
@@ -1977,7 +2004,7 @@
        },
        {
         "feature": "Explicar por que um teste foi selecionado",
-        "status": "Não iniciado"
+        "status": "Feito: --explain por pacote, --dry-run --format json com a classe de cada arquivo alterado"
        },
        {
         "feature": "Seleção por teste (função)",
@@ -2080,6 +2107,100 @@
       "O golangci-lint fmt pula arquivos gerados e caminhos de terceiros por padrão, então os arquivos que ele reporta diferem dos da ferramenta isolada (kubernetes: 4 no gofmt dele, 142 no gofmt). Compare arquivos reportados só com a mesma seleção.",
       "As execuções frias limpam os caches do Go e do golangci-lint, mas não o cache de páginas do sistema, que exige root."
      ]
+    },
+    "cases": [
+     {
+      "name": "Caso 5 · CI a frio",
+      "description": "Cada par dos casos 1 e 2 em um runner de CI novo: clone novo e caches de build e do linter vazios antes de cada execução das duas ferramentas; o cache de módulos fica quente. Os pares com tipos compilam todas as dependências antes de verificar qualquer coisa.",
+      "peers": [
+       {
+        "config": "as configurações dos casos 1 e 2"
+       },
+       {
+        "config": "como no caso 1"
+       },
+       {
+        "config": "como no caso 2"
+       }
+      ],
+      "dropped": [],
+      "parity": "a paridade dos casos 1 e 2"
+     },
+     {
+      "name": "Caso 1 · funções init, chamadas proibidas, imports negados",
+      "description": "Nenhuma função `init`, nenhum `fmt.Print*` ou `context.Background`/`TODO` fora dos pontos de entrada e dos testes, nenhum import de mock ou de uma segunda biblioteca de log. O golangci-lint verifica os tipos de cada pacote para responder; o vxlint lê só a sintaxe.",
+      "peers": [
+       {
+        "config": "só gochecknoinits, forbidigo (analyze-types: true) e depguard, com as configurações e exclusões compartilhadas (bench/suites/go/cases/golangci-equal.yml)"
+       },
+       {
+        "config": "CLI avulsa, -tests=false -analyze_types, os dois padrões compartilhados; pareada com vxlint -rules forbid-call sem pastas ou arquivos excluídos (forbid-noexcl.vxlint.yml)"
+       }
+      ],
+      "dropped": [
+       {
+        "reason": "sem paridade: percorre todo arquivo .go sob o caminho, atravessando módulos aninhados, restrições de build e arquivos gerados, sem opção para parar (etcd: 68 contra 14)"
+       },
+       {
+        "reason": "não existe programa avulso: a v2 é uma biblioteca executada pelo golangci-lint"
+       }
+      ]
+     },
+     {
+      "name": "Caso 2 · comentários de documentação",
+      "description": "Uma função, método ou tipo exportado sem comentário de documentação. O doc-comment do vxlint verifica mais (tamanho, comentários em símbolos não exportados, comentários inline); os achados são comparados no subconjunto que as duas ferramentas verificam, definido por propriedades da declaração.",
+      "peers": [
+       {
+        "config": "regra exported com disableChecksOnConstants, disableChecksOnVariables, disableStutteringCheck; vendor e módulos aninhados excluídos (bench/suites/go/cases/revive-exported.toml)"
+       },
+       {
+        "config": "só revive, regra exported com os mesmos argumentos (golangci-revive.yml)"
+       }
+      ],
+      "dropped": [
+       {
+        "reason": "sem paridade: comentários de pacote e a forma de comentários de documentação existentes, nunca um comentário ausente em um símbolo"
+       },
+       {
+        "reason": "sem paridade: as mesmas verificações do staticcheck"
+       },
+       {
+        "reason": "sem paridade: o vxlint não exige comentário de pacote"
+       }
+      ],
+      "subset": "comentário de documentação ausente em função, método ou tipo exportado, em arquivos não gerados de um pacote que não é main, exceto métodos chamados Error, Read, ServeHTTP, String, Write, Unwrap, Len, Less, Swap e símbolos cujo comentário começa com Deprecated:"
+     }
+    ],
+    "conformance": {
+     "summary": "Cada linha roda todos os cenários da ferramenta no vxc e no par e compara achados, bytes formatados, pacotes ou testes que falham, e a classe de saída. Uma diferença falha, a menos que o DIVERGENCES.md a liste.",
+     "notPeers": [
+      {
+       "reason": "doc-comment porta a regra comment do go-lint, não a regra exported do revive; o vxlint migrate mapeia o revive para ela só como parcial"
+      },
+      {
+       "reason": "ST1000, ST1020, ST1021 e ST1022 checam a redação do doc comment, outra regra; o vxlint migrate os mapeia só como parciais"
+      }
+     ],
+     "found": [
+      {
+       "text": "forbid-call imprimia `forbidden because \"\"` para um padrão sem mensagem; o forbidigo cita o padrão (corrigido)"
+      },
+      {
+       "text": "faltavam, ou caíam no pacote errado, cinco erros que o go list reporta: um ciclo de importação, um ciclo via teste, uma importação local, a importação de um pacote main e um go.mod que pede um Go mais novo (corrigido)"
+      },
+      {
+       "text": "cinco situações com forma diferente da do go list: sem go.mod, ./... na raiz de um workspace que não é módulo, uma pasta que não existe, um vendor/modules.txt inconsistente, um módulo sem poda sem linhas no go.sum; e uma entrada do go.work para uma pasta que não existe, sem citar a pasta (corrigido no #78)"
+      },
+      {
+       "text": "-rules rejeitava nolint-unused, que o .vxlint.yml aceita (corrigido no #80)"
+      },
+      {
+       "text": "um retorno de carro dentro de uma linha //go:build dava uma versão do Go que o go/parser não vê (corrigido; achado pelo FuzzParse); erros de token esperado citavam o tipo do token (found INT) onde o go/parser cita o token (found 1) (corrigido)"
+      },
+      {
+       "text": "o golangci-lint indexa o cache só pelo conteúdo dos arquivos: os mesmos arquivos analisados com GOOS=windows e depois no Linux repetem os issues do Windows (bug do par; a suíte dá a ele um cache por ambiente)"
+      }
+     ]
     }
    }
   },
@@ -2113,7 +2234,7 @@
     },
     "overview": {
      "title": "What it is",
-     "p1": "vxc is a suite of high-performance Go tools: a linter today, with a formatter and vxtest planned (runs only the tests your change affects, without missing a failure). vxlint is the first: a lint engine that runs each rule with only the information that rule needs. A syntax rule runs on one parsed file as soon as it is parsed: no package loading, no type checking, no compiled dependencies.",
+     "p1": "vxc is a suite of high-performance Go tools: a linter and a formatter today, and vxtest on main (runs only the tests your change affects, without missing a failure). vxlint is the first: a lint engine that runs each rule with only the information that rule needs. A syntax rule runs on one parsed file as soon as it is parsed: no package loading, no type checking, no compiled dependencies.",
      "p2": "It is for teams whose linter is slow enough to be skipped before a commit. The command is `vxlint`. Typed rules are a planned second tier; none ships yet.",
      "notYet": "Not yet.",
      "sameTitle": "The same rule, the same findings",
@@ -2404,7 +2525,8 @@
      "ci": ", 95% interval {lo} to {hi}",
      "mode": {
       "warm": "warm",
-      "cold": "cold"
+      "cold": "cold",
+      "cached": "no-change rerun (cache)"
      },
      "rules": {
       "one": "{n} rule",
@@ -2560,7 +2682,7 @@
     },
     "fmt": {
      "title": "Peer baseline: what vxfmt has to match, then beat",
-     "intro": "vxfmt is not built. These are the formatters it has to match byte for byte, measured on the same corpora with `vxbench`-style suites: warm median, its 95% interval, minimum and cold median on four cores. **× gofmt** is each warm median over gofmt’s, the native floor.",
+     "intro": "The scout's peer baseline, measured before vxfmt existed (cores 0-3): the formatters vxfmt matches byte for byte, with `vxbench`-style suites: warm median, its 95% interval, minimum and cold median on four cores. **× gofmt** is each warm median over gofmt’s, the native floor. vxfmt's own comparisons, run against each tool in the same session, are in the table above.",
      "files": {
       "one": "{n} Go file",
       "other": "{n} Go files"

@@ -1,0 +1,91 @@
+// Package gitdiff lists the files that changed in a git work tree since a revision: committed, staged, unstaged
+// and untracked, each path once, renames as a deletion and an addition.
+package gitdiff
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/versatile-sh/vxc/test/selection"
+)
+
+// Diff is the change set of a work tree: its top-level directory, the revision it is compared with and the files.
+type Diff struct {
+	Root    string
+	Rev     string
+	Changes []selection.Change
+}
+
+// Since compares the work tree of dir with rev; with merge set, with the merge base of rev and HEAD instead,
+// so a branch is compared with the point where it left rev.
+func Since(ctx context.Context, dir, rev string, merge bool) (Diff, error) {
+	top, err := git(ctx, dir, "rev-parse", "--show-toplevel")
+	if err != nil {
+		return Diff{}, fmt.Errorf("not a git work tree: %w", err)
+	}
+	d := Diff{Root: filepath.Clean(strings.TrimSpace(top))}
+	if merge {
+		base, err := git(ctx, d.Root, "merge-base", rev, "HEAD")
+		if err != nil {
+			return Diff{}, fmt.Errorf("no merge base with %s (shallow clone or missing ref): %w", rev, err)
+		}
+		rev = strings.TrimSpace(base)
+	} else {
+		full, err := git(ctx, d.Root, "rev-parse", "--verify", "--quiet", rev+"^{commit}")
+		if err != nil {
+			return Diff{}, fmt.Errorf("unknown revision %s: %w", rev, err)
+		}
+		rev = strings.TrimSpace(full)
+	}
+	d.Rev = rev
+	diff, err := git(ctx, d.Root, "diff", "--name-status", "--no-renames", "-z", rev, "--")
+	if err != nil {
+		return Diff{}, err
+	}
+	fields := strings.Split(strings.TrimSuffix(diff, "\x00"), "\x00")
+	for i := 0; i+1 < len(fields); i += 2 {
+		d.add(fields[i+1], strings.HasPrefix(fields[i], "D"))
+	}
+	untracked, err := git(ctx, d.Root, "ls-files", "--others", "--exclude-standard", "-z")
+	if err != nil {
+		return Diff{}, err
+	}
+	for f := range strings.SplitSeq(untracked, "\x00") {
+		if f != "" {
+			d.add(f, false)
+		}
+	}
+	slices.SortFunc(d.Changes, func(a, b selection.Change) int { return strings.Compare(a.Path, b.Path) })
+	d.Changes = slices.CompactFunc(d.Changes, func(a, b selection.Change) bool { return a.Path == b.Path })
+	return d, nil
+}
+
+func (d *Diff) add(rel string, deleted bool) {
+	d.Changes = append(d.Changes, selection.Change{Path: filepath.Join(d.Root, filepath.FromSlash(rel)), Deleted: deleted})
+}
+
+func git(ctx context.Context, dir string, args ...string) (string, error) {
+	cmd := exec.CommandContext(ctx, "git", append([]string{"-c", "core.quotepath=off"}, args...)...)
+	cmd.Dir = dir
+	var stderr strings.Builder
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if err != nil {
+		var exit *exec.ExitError
+		if errors.As(err, &exit) && stderr.Len() > 0 {
+			return "", fmt.Errorf("git %s: %s", args[0], strings.TrimSpace(stderr.String()))
+		}
+		return "", fmt.Errorf("git %s: %w", args[0], err)
+	}
+	return string(out), nil
+}
+
+// Show returns the content of the file rel, relative to the top-level directory root, at revision rev.
+func Show(ctx context.Context, root, rev, rel string) (string, error) {
+	return git(ctx, root, "show", rev+":"+filepath.ToSlash(rel))
+}

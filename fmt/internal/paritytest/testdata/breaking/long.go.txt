@@ -1,0 +1,9 @@
+package breaking
+
+func Long(aaaaaaaaaaaaaaaaaaaaa, bbbbbbbbbbbbbbbbbbbbbbbbbb, ccccccccccccccccccccccc, dddddddddddddddddddddddd, eeeeeeeeeeeeeeeeeeeeeeeeeeee string) string {
+	return aaaaaaaaaaaaaaaaaaaaa + bbbbbbbbbbbbbbbbbbbbbbbbbb + ccccccccccccccccccccccc + dddddddddddddddddddddddd + eeeeeeeeeeeeeeeeeeeeeeeeeeee
+}
+
+var simplify = []struct{ a int }{struct{ a int }{1}, struct{ a int }{2}}
+
+var octal = 0755

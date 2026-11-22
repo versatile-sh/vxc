@@ -1,0 +1,16 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser valid
+summary: std and module imports in groups, indented with spaces and with trailing blanks
+-- a.go --
+package m  
+
+import (  
+  "fmt"  
+  "strings"  
+
+  "example.com/m/b"  
+)  
+
+var _ = fmt.Sprint(strings.ToUpper(b.X))  

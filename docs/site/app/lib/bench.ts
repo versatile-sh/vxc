@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Bench, BenchGroup, Corpus, Feature, Market, Measure, Series } from './bench-model';
+import type { Bench, BenchGroup, Case, Corpus, Feature, Market, Measure, Series } from './bench-model';
 
 type HistoryRow = {
   session: string;
@@ -31,6 +31,7 @@ type Data = {
   versions: string;
   corpora: DataCorpus[];
   parity: { corpus: string; rule: string; reference: string; vxlint: number; vlint: number }[];
+  cases?: Case[];
   tactics: { name: string; status: string; before: string; after: string; why: string }[];
   market: Record<'vxlint' | 'vxfmt' | 'vxtest', DataMarket>;
 };
@@ -148,7 +149,12 @@ export function buildBench(dir: string = benchmarks, lang: 'en' | 'pt-br' = 'en'
       .filter((h) => h.tool === 'gvlint' && h.corpus === corpus && h.mode === 'warm' && h.median_s !== null && h.rules.join(',') === FIVE)
       .map((h) => ({ session: h.session, date: h.date, s: h.median_s! })),
   }));
+  const cases = (data.cases ?? [])
+    .filter((c) => !internal.test(JSON.stringify(c.peers)))
+    .map((c) => ({ ...c, rows: c.rows.filter((r) => !internal.test(r.peer)) }))
+    .sort((a, b) => (b.maxRatio ?? 0) - (a.maxRatio ?? 0));
   return {
+    cases,
     machine: data.machine,
     versions: data.versions.replace(/vlint [^·]*· /, ''),
     corpora: result,

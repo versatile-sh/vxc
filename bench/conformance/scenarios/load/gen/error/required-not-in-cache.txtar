@@ -1,0 +1,17 @@
+tool: kit/load
+peers: go-list
+category: finding
+tags: load error modules
+summary: a required module that is neither replaced nor in the module cache
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+require example.com/absent v1.2.3
+-- a.go --
+package m
+
+import (
+	_ "example.com/absent"
+)

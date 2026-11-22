@@ -40,7 +40,9 @@ const demos = join(import.meta.dir, "../testdata");
 
 function session(dir: string, ...commands: string[]): string {
   const lines = commands.flatMap((args) => {
-    const r = spawnSync("sh", ["-c", `"$0" ${args} 2>&1`, bin], { cwd: join(demos, dir), encoding: "utf8", env: { ...process.env, GOFLAGS: "" } });
+    const cache = mkdtempSync(join(tmpdir(), "vxlint-cache-"));
+    const r = spawnSync("sh", ["-c", `"$0" ${args} 2>&1`, bin], { cwd: join(demos, dir), encoding: "utf8", env: { ...process.env, GOFLAGS: "", XDG_CACHE_HOME: cache } });
+    rmSync(cache, { recursive: true, force: true });
     if (r.status === null) fail(`vxlint ${args} in testdata/${dir} did not exit`);
     return [`$ vxlint ${args}`, ...(r.stdout.trimEnd() ? [r.stdout.trimEnd()] : []), "$ echo $?", String(r.status)];
   });
@@ -281,7 +283,7 @@ page(
   fromRepo(
     "docs/benchmarks/results.md",
     [
-      "Every result below was measured as [Benchmark methodology](/docs/learn/benchmark-methodology) describes. The sortable tables, the chart and the parity table are in the [benchmark report](/benchmarks/report.html).",
+      "Every result below was measured as [Benchmark methodology](/docs/learn/benchmark-methodology) describes. The ranked chart, the cases and the proofs are on [vxlint benchmarks](/docs/guide/linter/benchmarks).",
       "",
       sections(goOnly(stripTitle(read("docs/benchmarks/results.md"))), 2).get("") ?? "",
       "",
@@ -419,6 +421,8 @@ const keyExamples: Record<string, string> = {
   options: "options:\n  clock-seam:\n    allow-dirs: [app, cmd, wiring]",
   overrides: 'overrides:\n  - files: ["internal/legacy/**"]\n    rules: {doc-comment: off}\n    options:\n      forbid-call: {exclude-dirs: [app, cmd, legacy]}',
   "full-parse": "full-parse: true",
+  cache: "cache: false",
+  typed: "typed: [govet, staticcheck]",
   exclude: 'exclude:\n  - vendor/**\n  - "*.pb.go"',
 };
 
@@ -720,7 +724,7 @@ page(
   { title: "Roadmap", description: "What ships, what is planned and what is only research, as the benchmark report records it.", draft: true },
   fromRepo(
     "docs/benchmarks/src/data.json",
-    ["| Item | Status | What |", "|---|---|---|", ...data.roadmap.map((r) => `| ${cell(r.title)} | ${cell(r.status)} | ${cell(r.text)} |`), "", "The same list is in the Overview tab of the [benchmark report](/benchmarks/report.html)."].join("\n"),
+    ["| Item | Status | What |", "|---|---|---|", ...data.roadmap.map((r) => `| ${cell(r.title)} | ${cell(r.status)} | ${cell(r.text)} |`),].join("\n"),
   ),
   "docs/benchmarks/src/data.json",
 );

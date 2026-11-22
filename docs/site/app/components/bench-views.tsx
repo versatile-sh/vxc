@@ -4,8 +4,9 @@ import { speedup, type Bench, type BenchGroup, type BenchRow, type Corpus, type 
 import type { Metric, View, ViewsCopy } from '@/lib/bench-copy';
 import type { Lang } from '@/lib/i18n';
 import { RankedChart } from './ranked-chart';
+import { CasesView } from './cases-view';
 import { PillTabs } from './pill-tabs';
-import { docsRoute, reportPath, repoUrl } from '@/lib/shared';
+import { docsRoute, repoUrl } from '@/lib/shared';
 
 const views: View[] = ['overview', 'results', 'evolution', 'proofs', 'hood', 'market'];
 const metrics: Metric[] = ['s', 'cpu', 'rss'];
@@ -383,7 +384,7 @@ function Proofs({ bench, lang, t }: { bench: Bench; lang: Lang; t: ViewsCopy }) 
         </table>
       </div>
       <p className="links-line">
-        <a href={`${lang === 'en' ? '' : '/pt-br'}${docsRoute}/learn/benchmark-methodology`}>{t.proofs.method}</a> · <a href={reportPath}>{t.proofs.report}</a> · <a href={`${repoUrl}/blob/main/docs/benchmarks/history.jsonl`}>{t.proofs.history}</a>
+        <a href={`${lang === 'en' ? '' : '/pt-br'}${docsRoute}/learn/benchmark-methodology`}>{t.proofs.method}</a> · <a href={`${repoUrl}/blob/main/docs/benchmarks/history.jsonl`}>{t.proofs.history}</a>
       </p>
     </div>
   );
@@ -485,6 +486,7 @@ export function BenchViews({ bench, lang, t }: { bench: Bench; lang: Lang; t: Vi
   return (
     <div className="bench-views">
       <RankedChart bench={bench} lang={lang} />
+      <CasesView bench={bench} lang={lang} />
       <PillTabs label={t.views.overview} value={view} options={views} names={t.views} onChange={setView} tabs />
       <div role="tabpanel" aria-label={t.views[view]} key={view} className="views-panel">
         {view === 'overview' ? <Overview bench={bench} lang={lang} t={t} /> : null}

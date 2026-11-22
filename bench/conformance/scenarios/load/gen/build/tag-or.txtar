@@ -1,0 +1,24 @@
+tool: kit/load
+peers: go-list
+category: success
+tags: load build-tags
+env: GOOS=windows
+summary: an or expression under GOOS=windows
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- b.go --
+//go:build linux || windows
+
+package m
+
+import _ "strings"
+-- c_test.go --
+//go:build linux || windows
+
+package m
+
+import _ "testing"

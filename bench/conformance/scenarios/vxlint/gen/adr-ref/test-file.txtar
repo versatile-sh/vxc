@@ -1,0 +1,18 @@
+tool: vxlint
+peers: vlint
+category: finding
+tags: vlint adr-ref
+rules: adr-ref
+summary: a design-record id in a test file
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- a_test.go --
+package m
+
+import "testing"
+
+func TestX(t *testing.T) { t.Log("ADR-4") }

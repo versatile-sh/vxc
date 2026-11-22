@@ -61,7 +61,7 @@ func TestRunAppendsHistoryRowsWithTheBaselineRatioAndKeepsOlderLines(t *testing.
 
 func TestCompareAppendsABaselineRowAndATooledRowWithTheRatioInterval(t *testing.T) {
 	hist := filepath.Join(t.TempDir(), "history.jsonl")
-	args := []string{"compare", "-runs", "6", "-warmup", "1", "-cpus", "", "-memory", "", "-a", "sleep 0.1", "-b", "true", "-corpus", "tiny", "-rules", "doc-comment,adr-ref", "-session", "s-cmp", "-history", hist}
+	args := []string{"compare", "-runs", "6", "-warmup", "1", "-cpus", "", "-memory", "", "-a", "sleep 0.1", "-b", "true", "-corpus", "tiny", "-rules", "doc-comment,adr-ref", "-session", "s-cmp", "-mode", "cold", "-history", hist}
 	if err := Bench(args, &bytes.Buffer{}, &bytes.Buffer{}); err != nil {
 		t.Fatal(err)
 	}
@@ -79,8 +79,8 @@ func TestCompareAppendsABaselineRowAndATooledRowWithTheRatioInterval(t *testing.
 	if rules, _ := rows[0]["rules"].([]any); len(rules) != 2 {
 		t.Errorf("rules = %v", rows[0]["rules"])
 	}
-	if p, ok := rows[1]["p_value"].(float64); !ok || p >= 0.05 || rows[0]["p_value"] != nil {
-		t.Errorf("p_value = %v and %v, want a significant p on the tooled row only", rows[0]["p_value"], rows[1]["p_value"])
+	if p, ok := rows[1]["p_value"].(float64); !ok || p <= 0 || p > 0.05 || rows[0]["p_value"] != nil || rows[1]["mode"] != "cold" {
+		t.Errorf("p = %v on the tooled row, %v on the baseline, mode %v", rows[1]["p_value"], rows[0]["p_value"], rows[1]["mode"])
 	}
 	for i, r := range rows {
 		if ci, ok := r["ci95"].([]any); !ok || len(ci) != 2 || ci[0].(float64) > r["median_s"].(float64) || ci[1].(float64) < r["median_s"].(float64) {

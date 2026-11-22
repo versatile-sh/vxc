@@ -1,0 +1,13 @@
+tool: kit/load
+peers: go-list
+category: success
+tags: load layout
+summary: a folder starting with _ is not matched
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- _x/x.go --
+package x

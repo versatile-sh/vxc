@@ -1,0 +1,16 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: nolint no-init
+rules: no-init
+summary: a //nolint as the last line of a doc comment covers the declaration
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+// init does nothing.
+//nolint:gochecknoinits
+func init() {}

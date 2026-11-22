@@ -1,0 +1,33 @@
+tool: kit/load
+peers: go-list
+category: success
+tags: load modules vendor
+env: GOFLAGS=-mod=mod
+summary: -mod=mod ignores vendor/ and uses the replacement
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+require example.com/dep v0.0.0
+
+replace example.com/dep => ./dep
+-- a.go --
+package m
+
+import (
+	_ "example.com/dep"
+)
+-- dep/go.mod --
+module example.com/dep
+
+go 1.24
+-- dep/d.go --
+package dep
+-- vendor/modules.txt --
+# example.com/dep v0.0.0 => ./dep
+## explicit
+example.com/dep
+# example.com/dep => ./dep
+-- vendor/example.com/dep/d.go --
+package dep

@@ -1,0 +1,16 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: forbid-call
+rules: forbid-call
+summary: a local function named Println is not fmt.Println
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func Println() {}
+
+func F() { Println() }

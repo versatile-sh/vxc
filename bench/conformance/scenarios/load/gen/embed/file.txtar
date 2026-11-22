@@ -1,0 +1,20 @@
+tool: kit/load
+peers: go-list
+category: success
+tags: load embed
+summary: one embedded file
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import _ "embed"
+
+//go:embed x.txt
+var s string
+
+var _ = s
+-- x.txt --
+x

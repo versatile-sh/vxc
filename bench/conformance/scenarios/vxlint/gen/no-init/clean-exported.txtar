@@ -1,0 +1,14 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: no-init
+rules: no-init
+summary: a function named Init is not an init function
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func Init() {}

@@ -1,0 +1,9 @@
+tool: vxc_parser
+peers: go/parser
+category: failure
+tags: parser invalid
+summary: an unclosed type parameter list is rejected by both
+-- a.go --
+package m
+
+func F[T any(x T) {}

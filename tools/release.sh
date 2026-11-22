@@ -1,40 +1,70 @@
 #!/usr/bin/env bash
-# One-command release of the vxc Go modules (kit, lint, bench), the repository tag and the GitHub release.
+# One-command release of every Go module listed in go.work, the repository tag and the GitHub release.
 #
 #   mise run release -- prepare 0.3.0   in the release PR, last, after rebasing: pin the modules to the version and write their go.sum lines
-#   mise run release -- publish 0.3.0   on an up-to-date main after the PR merged: check, tag, push, GitHub release, resolve
+#   mise run release -- publish 0.3.0   on an up-to-date main after the PR merged: check, tag, push, GitHub release, resolve, go install
 #
 # The release PR also moves CHANGELOG.md [Unreleased] to "## [0.3.0] - <date>" (with its compare links).
-# `go install .../lint/cmd/vxlint@v0.3.0` ignores replace directives and go.work, so lint and bench must require the tagged
-# versions of the modules they use, and their go.sum must hold the hashes the tags will have: `prepare` computes them from the tree.
+# `go install .../lint/cmd/vxlint@v0.3.0` ignores replace directives and go.work, so every module must require the tagged
+# versions of the vxc modules it uses without a replace, and its go.sum must hold the hashes the tags will have: `prepare` computes
+# them from the tree. go.work keeps local development on the working tree through versioned replaces. Modules outside go.work
+# (tools/*) are only pinned, their replace directives stay.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 cmd=${1:?usage: release.sh prepare|publish X.Y.Z}
 v=${2:?usage: release.sh prepare|publish X.Y.Z}
 [[ $v =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "version must be X.Y.Z" >&2; exit 2; }
 base=github.com/versatile-sh/vxc
+# every module of the workspace, by directory
+mods=$(sed -n '/^use (/,/^)/p' go.work | grep -oE '\./[^ ]+' | sed 's#^\./##')
+alt=$(echo $mods | tr ' ' '|')
 
-# lines <module> prints the go.sum lines the tag of <dir> will have
-lines() {
-  local t; t=$(mktemp -d)
-  cp tools/release/gosum.go "$t/main.go"
-  printf 'module gosum\n\ngo 1.27.3\n\nrequire golang.org/x/mod v0.43.0\n' > "$t/go.mod"
-  (cd "$t" && GOWORK=off GOFLAGS=-mod=mod go build -o gosum . ) && "$t/gosum" "$base/$1" "v$v" "$PWD/$1"
-  rm -rf "$t"
+gosum=$(mktemp -d)
+trap 'rm -rf "$gosum"' EXIT
+cp tools/release/gosum.go "$gosum/main.go"
+printf 'module gosum\n\ngo 1.27.3\n\nrequire golang.org/x/mod v0.43.0\n' > "$gosum/go.mod"
+(cd "$gosum" && GOWORK=off GOFLAGS=-mod=mod go build -o gosum .)
+
+# lines <dir> prints the go.sum lines the tag of <dir> will have
+lines() { "$gosum/gosum" "$base/$1" "v$v" "$PWD/$1"; }
+# deps <dir> prints the workspace modules <dir> requires, transitively
+deps() {
+  local seen=" " todo=$1 d n
+  while [[ -n $todo ]]; do
+    d=${todo%% *}; todo=${todo#"$d"}; todo=${todo# }
+    for n in $(grep -oE "^(\s|require )\s*$base/($alt) " "$d/go.mod" | sed "s#.*$base/##" || true); do
+      [[ $seen == *" $n "* ]] || { seen+="$n "; todo+="$n "; }
+    done
+  done
+  echo $seen
 }
-
 
 case $cmd in
 prepare)
-  sed -i -E "s#^(\t$base/(kit|lint)) v[0-9][^ ]*#\1 v$v#" lint/go.mod bench/go.mod tools/vxparser/go.mod
+  # pin the requires and drop the replaces of the vxc modules (a pseudo-version is pinned too)
+  for f in $(for m in $mods; do echo "$m/go.mod"; done) $(find tools -name go.mod); do
+    sed -i -E "s#^(\t|require )($base/($alt)) v[0-9][^ ]*#\1\2 v$v#" "$f"
+    [[ $f == tools/* ]] || {
+      sed -i -E "\#^replace $base/#d;\#^\t$base/[a-z]+ (v[^ ]+ )?=>#d" "$f"
+      perl -0pi -e 's/\nreplace \(\s*\)\n/\n/g' "$f"
+    }
+  done
   # go.work keeps local development on the working tree: the workspace cannot override a version it has no tag for
-  sed -i -E "s#^(\t$base/(kit|lint)) v[0-9][^ ]* =>#\1 v$v =>#" go.work
-  ! grep -n '^replace' lint/go.mod bench/go.mod || { echo "replace directives break go install; remove them" >&2; exit 1; }
-  for f in lint/go.sum bench/go.sum; do sed -i "\#^$base/\(kit\|lint\) v[0-9.]* #d;\#^$base/\(kit\|lint\) v[0-9.]*/go.mod #d" "$f"; done
-  lines kit | tee -a lint/go.sum >> bench/go.sum
-  # lint's hash covers its go.mod and go.sum, so it is computed after they are final
-  lines lint >> bench/go.sum
-  for f in lint/go.sum bench/go.sum; do LC_ALL=C sort -o "$f" "$f"; done
+  perl -0pi -e 's/\nreplace \(.*?\n\)\n//s' go.work
+  { printf '\nreplace (\n'; for m in $mods; do printf '\t%s/%s v%s => ./%s\n' "$base" "$m" "$v" "$m"; done; printf ')\n'; } >> go.work
+  # a module's hash covers its go.mod and go.sum, so repeat until nothing moves
+  for _ in $mods x; do
+    for m in $mods; do
+      touch "$m/go.sum"
+      sed -i -E "\#^$base/[a-z]+ v#d" "$m/go.sum"
+      for d in $(deps "$m"); do lines "$d" >> "$m/go.sum"; done
+      LC_ALL=C sort -o "$m/go.sum" "$m/go.sum"
+      [[ -s $m/go.sum ]] || rm "$m/go.sum"
+    done
+    sums=$( (cat $(for m in $mods; do echo "$m/go.sum"; done) 2>/dev/null || true) | md5sum)
+    [[ ${last:-} != "$sums" ]] || break
+    last=$sums
+  done
   git diff --stat
   ;;
 publish)
@@ -43,18 +73,22 @@ publish)
   [[ -z $(git status --porcelain) && $(git rev-parse HEAD) == $(git rev-parse origin/main) ]] || { echo "main is dirty or not equal to origin/main" >&2; exit 1; }
   grep -q "^## \[$v\] - " CHANGELOG.md || { echo "CHANGELOG.md has no [$v] section" >&2; exit 1; }
   grep -q "^\[$v\]: " CHANGELOG.md || { echo "CHANGELOG.md has no [$v] compare link" >&2; exit 1; }
-  for m in lint bench; do
-    grep -qE "^\s$base/(kit|lint) v$v$" $m/go.mod || { echo "$m/go.mod does not require the modules at v$v: run prepare" >&2; exit 1; }
-  done
-  if ! { lines kit; lines lint; } | while read -r l; do grep -qxF "$l" bench/go.sum; done; then echo "go.sum hashes are stale: run prepare" >&2; exit 1; fi
+  # prepare must be a no-op: pins, replaces and hashes already match the tree
+  tools/release.sh prepare "$v" >/dev/null
+  [[ -z $(git status --porcelain) ]] || { echo "prepare changes the tree; it was not run in the release PR:"; git status --short; git checkout -q -- .; exit 1; }
   ! git rev-parse -q --verify "refs/tags/v$v" >/dev/null || { echo "tag v$v exists" >&2; exit 1; }
   notes=$(mktemp)
   awk -v h="## [$v] - " 'index($0,h)==1{p=1;next} p&&/^## \[/{exit} p&&/^\[[^]]+\]: /{exit} p' CHANGELOG.md | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}' > "$notes"
   git tag -a "v$v" -m "vxc v$v"
-  for m in kit lint bench; do git tag -a "$m/v$v" -m "vxc $m v$v"; done
-  git push origin "v$v" "kit/v$v" "lint/v$v" "bench/v$v"
+  tags="v$v"
+  for m in $mods; do git tag -a "$m/v$v" -m "vxc $m v$v"; tags+=" $m/v$v"; done
+  git push origin $tags
   gh release create "v$v" --verify-tag --title "vxc v$v" --notes-file "$notes"
-  for m in kit lint bench; do GOPROXY=direct GOPRIVATE=github.com/versatile-sh go list -m "$base/$m@v$v"; done
+  export GOPROXY=direct GOPRIVATE=github.com/versatile-sh GOWORK=off
+  for m in $mods; do go list -m "$base/$m@v$v"; done
+  out=$(mktemp -d)
+  for c in $(ls -d */cmd/* 2>/dev/null | grep -E "^($alt)/"); do GOBIN=$out go install "$base/$c@v$v"; echo "installed $c"; done
+  for b in "$out"/*; do "$b" -version; done
   ;;
 *) echo "usage: release.sh prepare|publish X.Y.Z" >&2; exit 2 ;;
 esac
