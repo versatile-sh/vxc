@@ -3,7 +3,11 @@
 package differ
 
 import (
+	"bytes"
 	"go/build"
+	"go/scanner"
+	"go/token"
+	"hash/fnv"
 	"os"
 	"path/filepath"
 	"sort"
@@ -58,7 +62,17 @@ func TestCorpusMatchesGoParser(t *testing.T) {
 						shown++
 					}
 				}
-				for mode, compare := range map[string]func(string, []byte) (Class, string){"all": d.Compare, "lazy": d.CompareLazy, "on-demand": d.CompareOnDemand, "resolve": d.CompareResolution} {
+				for i, m := range mutants(src) {
+					class, diff := d.CompareRecognize(path, m)
+					counts["mutant: "+string(class)]++
+					if !class.Explained() {
+						if shown < 30 {
+							t.Errorf("%s: mutant %d: %s: %s", path, i, class, diff)
+						}
+						shown++
+					}
+				}
+				for mode, compare := range map[string]func(string, []byte) (Class, string){"all": d.Compare, "lazy": d.CompareLazy, "on-demand": d.CompareOnDemand, "resolve": d.CompareResolution, "recognize": d.CompareRecognize} {
 					class, diff := compare(path, src)
 					counts[mode+": "+string(class)]++
 					if !class.Explained() {
@@ -76,4 +90,62 @@ func TestCorpusMatchesGoParser(t *testing.T) {
 			t.Logf("%s: %v", name, counts)
 		})
 	}
+}
+
+func mutants(src []byte) [][]byte {
+	var s scanner.Scanner
+	fset := token.NewFileSet()
+	s.Init(fset.AddFile("", fset.Base(), len(src)), src, nil, 0)
+	var offs []int
+	var ends []int
+	for {
+		pos, tok, lit := s.Scan()
+		if tok == token.EOF {
+			break
+		}
+		off := fset.Position(pos).Offset
+		n := len(lit)
+		if n == 0 {
+			n = len(tok.String())
+		}
+		if tok == token.SEMICOLON && lit == "\n" {
+			continue
+		}
+		offs, ends = append(offs, off), append(ends, off+n)
+	}
+	if len(offs) == 0 {
+		return nil
+	}
+	h := fnv.New64a()
+	h.Write(src)
+	x := h.Sum64()
+	next := func() int {
+		x ^= x << 13
+		x ^= x >> 7
+		x ^= x << 17
+		return int(x >> 1)
+	}
+	var out [][]byte
+	for range 6 {
+		i := next() % len(offs)
+		j := next() % len(offs)
+		var m bytes.Buffer
+		switch next() % 3 {
+		case 0:
+			m.Write(src[:offs[i]])
+			m.Write(src[ends[i]:])
+		case 1:
+			m.Write(src[:offs[i]])
+			m.Write(src[offs[j]:ends[j]])
+			m.WriteByte(' ')
+			m.Write(src[offs[i]:])
+		default:
+			m.Write(src[:ends[i]])
+			m.WriteByte(' ')
+			m.Write(src[offs[i]:ends[i]])
+			m.Write(src[ends[i]:])
+		}
+		out = append(out, m.Bytes())
+	}
+	return out
 }

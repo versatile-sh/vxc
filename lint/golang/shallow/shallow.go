@@ -31,15 +31,15 @@ type body struct {
 	open, close uint32
 }
 
-// Parse returns the tree of src and whether its bodies are empty (when need asks for none); vxc_parser parses every body,
-// converting it only when a rule reads it, and a file it rejects gets go/parser's tree and error.
+// Parse returns the tree of src and whether its bodies are empty, when need, given that tree, asks for none; those bodies
+// are only recognized, and a file vxc_parser rejects gets go/parser's tree and error.
 func (p *Parser) Parse(fset *token.FileSet, path string, src []byte, need func(*ast.File) port.Need) (*ast.File, bool, error) {
 	if !p.prepare(src) {
 		return fallback(fset, path, src)
 	}
 	if len(p.bodies) > 0 {
 		if f := goast.Convert(fset, path, p.f); !p.needsBodies(need(f)) {
-			if p.parseBodies() {
+			if p.checkBodies() {
 				return f, true, nil
 			}
 			return fallback(fset, path, src)
@@ -74,7 +74,17 @@ func (p *Parser) Lazy() bool { return len(p.bodies) > 0 }
 
 // ParseBodies parses the lazy bodies of the last store, src; when vxc_parser rejects one it returns go/parser's error.
 func (p *Parser) ParseBodies(fset *token.FileSet, path string, src []byte) error {
-	if p.parseBodies() {
+	return p.settle(p.parseBodies(), fset, path, src)
+}
+
+// CheckBodies validates the lazy bodies of the last store without building their nodes; when one is not proven valid it
+// returns go/parser's error for src.
+func (p *Parser) CheckBodies(fset *token.FileSet, path string, src []byte) error {
+	return p.settle(p.checkBodies(), fset, path, src)
+}
+
+func (p *Parser) settle(ok bool, fset *token.FileSet, path string, src []byte) error {
+	if ok {
 		return nil
 	}
 	if _, _, err := fallback(fset, path, src); err != nil {
@@ -109,12 +119,16 @@ func (p *Parser) prepare(src []byte) bool {
 	return true
 }
 
-func (p *Parser) parseBodies() bool {
+func (p *Parser) parseBodies() bool { return p.p.ParseBodies(p.bodyIDs()) == nil }
+
+func (p *Parser) checkBodies() bool { return p.p.CheckBodies(p.bodyIDs()) == nil }
+
+func (p *Parser) bodyIDs() []vx.NodeID {
 	p.ids = p.ids[:0]
 	for _, b := range p.bodies {
 		p.ids = append(p.ids, b.id)
 	}
-	return p.p.ParseBodies(p.ids) == nil
+	return p.ids
 }
 
 func (p *Parser) needsBodies(need port.Need) bool {

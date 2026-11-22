@@ -3,6 +3,7 @@
 package differ
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"go/ast"
@@ -37,7 +38,7 @@ const (
 
 // Explained reports whether the class is an accepted outcome.
 func (c Class) Explained() bool {
-	return c == Equal || c == Rejected || c == BothReject || c == BodyReject || c == Gated
+	return c == Equal || c == Rejected || c == BothReject || c == BodyReject || c == Gated || c == Recognized || c == Declined || c == Unrecognized
 }
 
 // Differ holds a vxc parser; it is not safe for concurrent use.
@@ -267,4 +268,82 @@ func (d *Differ) CompareOnDemand(filename string, src []byte) (Class, string) {
 		return TreeDiff, c.diff
 	}
 	return Equal, ""
+}
+
+// Recognized and Unrecognized are the outcomes of CompareRecognize that need no explanation beyond their name.
+const (
+	Recognized   Class = "recognizer accepts what go/parser accepts"
+	Unrecognized Class = "recognizer declines a file go/parser accepts"
+	Declined     Class = "recognizer declines, as go/parser rejects"
+	Unsound      Class = "unexplained: recognizer accepts a file go/parser rejects"
+	CheckDiff    Class = "unexplained: CheckBodies and go/parser disagree"
+)
+
+// CompareRecognize parses src with lazy bodies and holds the body recognizer to go/parser: it must never accept a body
+// of a file go/parser rejects, and CheckBodies must reject exactly the files go/parser rejects.
+func (d *Differ) CompareRecognize(filename string, src []byte) (Class, string) {
+	_, _, gerrs := goParse(filename, src)
+	ids, ok := d.lazyBodies(src)
+	if !ok {
+		return BothReject, ""
+	}
+	recognized := d.p.Recognize(ids)
+	if recognized && len(gerrs) > 0 {
+		return Unsound, gerrs.Error()
+	}
+	if cerr := d.p.CheckBodies(ids); (cerr != nil) != (len(gerrs) > 0) {
+		return CheckDiff, fmt.Sprintf("go/parser %v, CheckBodies %v", gerrs, cerr)
+	}
+	if len(gerrs) > 0 {
+		ids, _ = d.lazyBodies(src)
+		if first, ok := firstBodyError(&d.p, ids, gerrs[0], bytes.Contains(src, []byte("//line "))); !ok || first.Offset != gerrs[0].Pos.Offset || first.Msg != gerrs[0].Msg {
+			return CheckDiff, fmt.Sprintf("first error: go/parser %v, vxc %v", gerrs[0], first)
+		}
+		return Declined, ""
+	}
+	if recognized {
+		return Recognized, ""
+	}
+	return Unrecognized, ""
+}
+
+func (d *Differ) lazyBodies(src []byte) ([]vx.NodeID, bool) {
+	d.p.Bodies = syntax.Lazy
+	f, err := d.p.Parse(src)
+	if err != nil {
+		return nil, false
+	}
+	var ids []vx.NodeID
+	f.Each(vx.KindBlockStmt, func(id vx.NodeID) {
+		if f.BlockStmt(id).Lazy()&1 != 0 {
+			ids = append(ids, id)
+		}
+	})
+	return ids, true
+}
+
+// firstBodyError returns the first error of the bodies ids by offset; go/parser orders by line directive position, so with
+// directives it is the error go/parser put first, when vxc reports it.
+func firstBodyError(p *syntax.Parser, ids []vx.NodeID, want *scanner.Error, directives bool) (syntax.Error, bool) {
+	var all syntax.ParseErrors
+	for _, id := range ids {
+		var errs syntax.ParseErrors
+		if errors.As(p.ParseBody(id), &errs) {
+			all = append(all, errs...)
+		}
+	}
+	if len(all) == 0 {
+		return syntax.Error{}, false
+	}
+	sort.SliceStable(all, func(i, j int) bool {
+		return all[i].Offset < all[j].Offset || all[i].Offset == all[j].Offset && all[i].Msg < all[j].Msg
+	})
+	if directives {
+		for _, e := range all {
+			if e.Offset == want.Pos.Offset && e.Msg == want.Msg {
+				return e, true
+			}
+		}
+	}
+	return all[0], true
 }

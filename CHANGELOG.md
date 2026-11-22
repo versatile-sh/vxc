@@ -17,7 +17,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Changed
 
-- vxlint reports a syntax error inside a function body no rule reads, with go/parser's first error, by default: vxc_parser parses every body in a syntax-only pass without building go/ast. It costs about 46 percent more instructions on the parse-bound rules (prometheus 1.37G to 1.98G, kubernetes 6.9G to 10.2G). `-full-parse` and `full-parse: true` are kept and no longer change what is reported.
+- vxlint checks the function bodies no rule reads with a recognizer that runs go/parser's grammar over the tokens and builds no nodes (`syntax.Parser.Recognize`); a body it cannot prove valid is parsed in full, and a file with an error still gets go/parser's own first error. Reporting body syntax errors costs about 8 percent more instructions than not checking them (prometheus 1.33G, 1.44G, against 1.98G for the full parse; kubernetes 6.85G, 7.38G, against 10.29G), with the same findings.
+- vxlint reports a syntax error inside a function body no rule reads, with go/parser's first error, by default: every body is checked once. `-full-parse` and `full-parse: true` are kept and no longer change what is reported.
 
 ### Added
 

@@ -978,6 +978,11 @@
      {
       "title": "vxc_parser fase 2: a gramática inteira, os erros do go/parser, uma passada de versão",
       "text": "O vxc_parser agora parseia também as instruções e reporta erros e se recupera exatamente como o go/parser: as mesmas mensagens nos mesmos offsets, os mesmos nós Bad, a mesma desistência depois de dez erros. Com todos os corpos parseados, sua árvore e sua lista de erros são iguais às do go/parser em todo arquivo de GOROOT/src (8.087, 45 deles quebrados), GOROOT/test (3.405, 80 quebrados), dos cinco corpus e do cache de módulos (221.290 arquivos, 222 quebrados); corpos parseados sob demanda com ParseBody dão as mesmas árvores. A passada de versão reporta aliases de tipo, aliases genéricos, parâmetros de tipo, métodos genéricos e literais numéricos do Go 1.13 com as mensagens do go/types; com o go/types como oráculo em go1.13, 1.18, 1.21, 1.22 e 1.27, seus erros são iguais em todo o std, GOROOT/test e os cinco corpus (1.094 arquivos com erros de versão em go1.13). Dez minutos de fuzzing compararam árvores, erros, parse preguiçoso e sob demanda."
+     },
+     {
+      "date": "2026-11-22",
+      "title": "Um reconhecedor de corpos de função, sem nós",
+      "text": "Reportar erro de sintaxe dentro de um corpo de função que nenhuma regra lê (PR 111) passou a parsear todo corpo em nós e subiu as instruções do vxlint em 46 a 49 por cento. syntax.Parser.Recognize agora roda a gramática do go/parser sobre os tokens do scanner, sem nós e sem alocação; só responde sim quando o go/parser não reportaria erro, e um corpo que ele não prova válido é parseado por inteiro, então todo erro continua vindo do go/parser. No prometheus as instruções vão de 1,33G (sem checagem) a 1,98G (parse completo) e 1,44G (reconhecedor); no kubernetes, 6,85G, 10,29G, 7,38G: a checagem custa 7,7 por cento, não 46. A meta de 5 por cento não foi atingida. Prova: mesmo aceita/rejeita e mesmo primeiro erro do go/parser no GOROOT/src, no GOROOT/test, nos cinco corpora e em cerca de 6 mutantes de cada arquivo, mais 120 s de FuzzParse; a saída de texto do vxlint é idêntica byte a byte à do parse completo nos cinco corpora e em uma cópia do cobra com 35 corpos quebrados."
      }
     ],
     "decisions": [
@@ -1449,6 +1454,42 @@
       "method": "Perfil de CPU do BenchmarkLoad no kubernetes.",
       "status": "Mantido",
       "why": "Paridade inalterada em todos os corpora."
+     },
+     {
+      "name": "Reconhecedor de corpos sem nós",
+      "hypothesis": "Rodar a gramática do go/parser sobre os tokens sem construir nós custa muito menos que parsear; qualquer dúvida é um não, e um não volta ao parse completo.",
+      "before": "prometheus 1,98G instruções com o parse completo (1,33G sem checagem); kubernetes 10,29G (6,85G).",
+      "after": "prometheus 1,44G, kubernetes 7,38G: +7,7 por cento sobre não checar, nos dois.",
+      "method": "perf stat -e instructions:u nos núcleos 12-15, vxlint -no-cache -typed none -count, GOMAXPROCS=2.",
+      "status": "Mantida",
+      "why": "Mesmos achados e saída idêntica byte a byte nos cinco corpora; meta de 5 por cento não atingida."
+     },
+     {
+      "name": "Operandos de um token sem recursão",
+      "hypothesis": "Um identificador ou literal seguido de um token de fechamento é o operando mais comum; tomá-lo antes da cadeia de expressão evita quatro chamadas.",
+      "before": "Só o reconhecedor, 139M instruções por passada no prometheus.",
+      "after": "125M (-10 por cento).",
+      "method": "Benchmark Go BenchmarkRecognize, perf stat do binário de teste, descontada a execução só de parse.",
+      "status": "Mantida",
+      "why": "A contagem de aninhamento do go/parser segue respeitada no mesmo limite."
+     },
+     {
+      "name": "lineFor sem closure",
+      "hypothesis": "sort.Search com closure a cada consulta de comentário custa mais que uma busca binária simples.",
+      "before": "vxlint no prometheus 1,466G instruções.",
+      "after": "1,450G (-16M).",
+      "method": "perf stat no binário do vxlint.",
+      "status": "Mantida",
+      "why": "Mesmo resultado para todo offset; vale para todo o caminho de parse."
+     },
+     {
+      "name": "Contar aninhamento como o go/parser só acima de um limite de tokens",
+      "hypothesis": "Corpos abaixo de cerca de 12.500 tokens não alcançam o limite de aninhamento do go/parser, então o contador poderia ser pulado.",
+      "before": "O contador custa cerca de 22M de 139M instruções por passada.",
+      "after": "Não construída: o kubernetes tem corpos de 100.000 tokens, que voltariam ao parse completo.",
+      "method": "Medido removendo o contador numa cópia de rascunho.",
+      "status": "Revertida",
+      "why": "Um limite mandaria os maiores corpos de teste, os mais caros, de volta ao parse completo."
      }
     ],
     "market": {

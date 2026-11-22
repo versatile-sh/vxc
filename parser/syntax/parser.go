@@ -62,6 +62,7 @@ type Parser struct {
 	Bodies Bodies
 
 	sc       scan.Scanner
+	rc       recognizer
 	f        ast.File
 	runs     []run
 	opens    []uint32
@@ -199,7 +200,16 @@ func (p *Parser) lines() {
 
 func (p *Parser) lineFor(off uint32) int {
 	l := p.f.Lines
-	return sort.Search(len(l), func(i int) bool { return l[i] > off })
+	lo, hi := 0, len(l)
+	for lo < hi {
+		mid := int(uint(lo+hi) >> 1)
+		if l[mid] > off {
+			hi = mid
+		} else {
+			lo = mid + 1
+		}
+	}
+	return lo
 }
 
 func (p *Parser) prepare() {

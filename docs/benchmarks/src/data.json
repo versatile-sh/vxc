@@ -1141,6 +1141,11 @@
    "date": "2026-11-22",
    "title": "vxc_parser phase 2: the whole grammar, go/parser's errors, a version pass",
    "text": "vxc_parser now parses statements too and reports errors and recovers exactly as go/parser does: same messages at the same offsets, same Bad nodes, same bailout after ten errors. With every body parsed its tree and its error list equal go/parser's on every file of GOROOT/src (8,087, 45 of them broken), GOROOT/test (3,405, 80 broken), the five corpora and the module cache (221,290 files, 222 broken); bodies parsed on demand with ParseBody give the same trees. The version pass reports type aliases, generic aliases, type parameters, generic methods and Go 1.13 number literals with go/types' messages; with go/types as the oracle at go1.13, 1.18, 1.21, 1.22 and 1.27 its errors are equal on all of std, GOROOT/test and the five corpora (1,094 files with version errors at go1.13). Ten minutes of fuzzing compared trees, errors, lazy and on-demand parses."
+  },
+  {
+   "date": "2026-11-22",
+   "title": "A recognizer for function bodies, without nodes",
+   "text": "Reporting a syntax error inside a function body no rule reads (PR 111) parsed every body into nodes and raised vxlint's instructions by 46 to 49 percent. syntax.Parser.Recognize now runs go/parser's grammar over the scanner's tokens with no nodes and no allocation; it answers yes only when go/parser would report no error, and a body it does not prove valid is parsed in full, so every error still comes from go/parser. On prometheus the instructions go 1.33G (no check), 1.98G (full parse), 1.44G (recognizer); on kubernetes 6.85G, 10.29G, 7.38G: the check costs 7.7 percent, not 46. The 5 percent target is missed. Proof: identical accept/reject and identical first error against go/parser on GOROOT/src, GOROOT/test, the five corpora and about 6 mutants of every file, plus 120 s of FuzzParse; vxlint's text output is byte-identical to the full parse's on the five corpora and on a copy of cobra with 35 broken bodies."
   }
  ],
  "decisions": [
@@ -1518,6 +1523,42 @@
    "method": "CPU profile of BenchmarkLoad on kubernetes.",
    "status": "Kept",
    "why": "Parity unchanged on all corpora."
+  },
+  {
+   "name": "Node-less recognizer for bodies",
+   "hypothesis": "Running go/parser's grammar over the token array without building nodes costs far less than parsing; any doubt is a no, and a no falls back to the full parse.",
+   "before": "prometheus 1.98G instructions with the full parse (1.33G without any check); kubernetes 10.29G (6.85G).",
+   "after": "prometheus 1.44G, kubernetes 7.38G: +7.7 percent over no check, in both.",
+   "method": "perf stat -e instructions:u on cores 12-15, vxlint -no-cache -typed none -count, GOMAXPROCS=2.",
+   "status": "Kept",
+   "why": "Same findings and byte-identical output on the five corpora; target of 5 percent missed."
+  },
+  {
+   "name": "Single-token operands without recursion",
+   "hypothesis": "An identifier or literal followed by a closing token is the commonest operand; taking it before the expression chain skips four calls.",
+   "before": "Recognizer alone 139M instructions per pass over prometheus.",
+   "after": "125M (-10 percent).",
+   "method": "Go benchmark BenchmarkRecognize, perf stat of the test binary, parse-only run subtracted.",
+   "status": "Kept",
+   "why": "The nesting count of go/parser is still honoured at the same limit."
+  },
+  {
+   "name": "lineFor without a closure",
+   "hypothesis": "sort.Search with a closure per comment lookup costs more than a plain binary search.",
+   "before": "vxlint on prometheus 1.466G instructions.",
+   "after": "1.450G (-16M).",
+   "method": "perf stat on the vxlint binary.",
+   "status": "Kept",
+   "why": "Same result for every offset; shared by the whole parse path."
+  },
+  {
+   "name": "Count nesting like go/parser only above a token bound",
+   "hypothesis": "Bodies under about 12,500 tokens cannot reach go/parser's nesting limit, so the counter could be skipped for them.",
+   "before": "Counter costs about 22M of 139M instructions per pass.",
+   "after": "Not built: kubernetes has bodies of 100,000 tokens, which would fall back to the full parse.",
+   "method": "Measured by removing the counter in a scratch copy.",
+   "status": "Reverted",
+   "why": "A bound would send the largest test bodies, the costliest, back to the full parse."
   }
  ],
  "market": {
