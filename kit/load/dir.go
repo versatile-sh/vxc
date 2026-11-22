@@ -49,6 +49,7 @@ func (l *loader) readDir(p *Package) *sourceInfo {
 	p.Cgo = len(bp.CgoFiles) > 0
 	info.imports, info.testImports, info.xtestImports = bp.Imports, bp.TestImports, bp.XTestImports
 	p.setErr(fileCollision(bp))
+	p.setErr(foreignSources(bp))
 	var embedErr error
 	p.EmbedFiles, embedErr = resolveEmbed(p.Dir, bp.EmbedPatterns)
 	p.setErr(embedErr)
@@ -59,6 +60,21 @@ func (l *loader) readDir(p *Package) *sourceInfo {
 		p.setErr(errors.Join(testErr, xtestErr))
 	}
 	return info
+}
+
+func foreignSources(bp *build.Package) error {
+	if len(bp.CgoFiles) > 0 || len(bp.SwigFiles) > 0 || len(bp.SwigCXXFiles) > 0 {
+		return nil
+	}
+	for _, k := range []struct {
+		kind  string
+		files []string
+	}{{"C", bp.CFiles}, {"C++", bp.CXXFiles}, {"Objective-C", bp.MFiles}, {"Fortran", bp.FFiles}} {
+		if len(k.files) > 0 {
+			return errorf("%s source files not allowed when not using cgo or SWIG: %s", k.kind, strings.Join(k.files, " "))
+		}
+	}
+	return nil
 }
 
 func fileCollision(bp *build.Package) error {
