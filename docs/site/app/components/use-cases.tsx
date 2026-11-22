@@ -1,6 +1,8 @@
 import { use } from 'react';
 import type { UseCaseRow } from '@/lib/bench-model';
 import type { Lang } from '@/lib/i18n';
+import { CorpusLink } from './corpus-link';
+import type { Refs } from '@/lib/corpora';
 import { BenchContext } from './tool-benchmarks';
 
 const copy: Record<Lang, { names: Record<string, string>; pending: string; faster: string; ci: string; runs: string; cpu: string; findings: string; title: string }> = {
@@ -34,7 +36,7 @@ function sec(s: number, lang: Lang) {
   return s < 1 ? `${fmt(s * 1000, lang, 0)} ms` : `${fmt(s, lang, s < 10 ? 2 : 1)} s`;
 }
 
-function Row({ r, lang }: { r: UseCaseRow; lang: Lang }) {
+function Row({ r, lang, refs }: { r: UseCaseRow; lang: Lang; refs: Refs }) {
   const t = copy[lang];
   const measured = r.status === 'measured' && r.incumbentWallS != null && r.vxcWallS != null && r.wallRatio != null;
   return (
@@ -42,7 +44,7 @@ function Row({ r, lang }: { r: UseCaseRow; lang: Lang }) {
       <span className="uc-label">
         <span className="ranked-name">{t.names[r.useCase] ?? r.useCase}</span>
         <span className="ranked-setup">
-          {r.corpus} · {r.scope} · {r.mode} · {r.tool} vs {r.incumbent}
+          <CorpusLink refs={refs} id={r.corpus} lang={lang} /> · {r.scope} · {r.mode} · {r.tool} vs {r.incumbent}
           {r.findings != null ? ` · ${fmt(r.findings, lang, 0)} ${t.findings}` : ''}
         </span>
       </span>
@@ -93,7 +95,7 @@ export function UseCases() {
       <p className="ranked-note">{data.scope}</p>
       <ol className="uc-rows">
         {rows.map((r) => (
-          <Row key={r.id} r={r} lang={ctx.lang} />
+          <Row key={r.id} r={r} lang={ctx.lang} refs={ctx.bench.refs} />
         ))}
       </ol>
     </section>

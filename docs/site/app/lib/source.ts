@@ -1,11 +1,14 @@
 import { loader } from 'fumadocs-core/source';
 import { pageSchema } from 'fumadocs-core/source/schema';
 import { defineDocs } from 'fumadocs-mdx/macro';
+import { applyMdxPreset } from 'fumadocs-mdx/config';
 import { createElement } from 'react';
 import { z } from 'zod';
 import { i18n } from './i18n';
 import { icons } from './icons';
 import { docsRoute } from './shared';
+import { corpusRefs } from './bench';
+import { remarkCorpusLinks } from '../../src/remark-corpus-links';
 import { isHidden } from '../../src/visibility';
 
 export const statuses = ['available', 'developer', 'internal', 'planned', 'research', 'coming-soon'] as const;
@@ -15,6 +18,7 @@ export const docs = defineDocs({
   dir: 'content/docs',
   docs: {
     async: true,
+    mdxOptions: applyMdxPreset({ remarkPlugins: (defaults) => [...defaults, remarkCorpusLinks(corpusRefs())] }),
     schema: pageSchema.extend({ status: z.enum(statuses).optional(), source: z.string().optional(), draft: z.boolean().optional() }),
   },
 });

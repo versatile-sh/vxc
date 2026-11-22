@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Bench, Case, CaseRow } from '@/lib/bench-model';
 import type { Lang } from '@/lib/i18n';
+import { CorpusLink } from './corpus-link';
 import { PillTabs } from './pill-tabs';
 
 const copy: Record<Lang, { cases: string; caseN: string; scenarioLabel: string; measured: string; none: string; identical: string; differs: string; fromCase: string; scenario: Record<string, string>; corpus: string; all: string; pending: string; faster: string; rules: string; vxlintRules: string; peerRules: string; parity: string; peers: string; ci: string; runs: string; lead: string; findings: string }> = {
@@ -117,7 +118,7 @@ export function CasesView({ bench, lang }: { bench: Bench; lang: Lang }) {
             <span className="case-label">
               <span className="ranked-name">{r.peer}</span>
               <span className="ranked-setup">
-                {r.corpus}
+                <CorpusLink refs={bench.refs} id={r.corpus} lang={lang} />
                 {r.peerVersion ? ` · ${r.peerVersion}` : ''}
                 {origin(r)}
                 {r.findings != null ? ` · ${n(r.findings, lang, 0)} ${t.findings}` : ''}
@@ -149,7 +150,7 @@ export function CasesView({ bench, lang }: { bench: Bench; lang: Lang }) {
             <span className="case-label">
               <span className="ranked-name">{r.peer}</span>
               <span className="ranked-setup">
-                {r.corpus}
+                <CorpusLink refs={bench.refs} id={r.corpus} lang={lang} />
                 {r.peerVersion ? ` · ${r.peerVersion}` : ''}
                 {origin(r)}
               </span>
@@ -180,7 +181,7 @@ export function CasesView({ bench, lang }: { bench: Bench; lang: Lang }) {
               <ul className="case-parity">
                 {current.parity.rows.map((p) => (
                   <li key={`${p.corpus}-${p.peer}`}>
-                    <span className="mono">{p.corpus}</span> · {p.peer}: {n(p.findings, lang, 0)} {p.identical ? t.identical : t.differs}
+                    <span className="mono"><CorpusLink refs={bench.refs} id={p.corpus} lang={lang} /></span> · {p.peer}: {n(p.findings, lang, 0)} {p.identical ? t.identical : t.differs}
                   </li>
                 ))}
               </ul>

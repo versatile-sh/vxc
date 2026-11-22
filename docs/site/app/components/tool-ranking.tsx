@@ -1,17 +1,18 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { Bench } from '@/lib/bench-model';
 import type { RankEntry, RankTool } from '@/lib/tool-ranks';
 import { prefix, type Lang } from '@/lib/i18n';
 import { PillTabs } from './pill-tabs';
 import { Verdicts } from './verdicts';
+import { CorpusLink } from './corpus-link';
 
 type Copy = {
   filter: string;
   commit: string;
   scenario: string;
   scenarios: Record<string, string>;
-  title: Record<RankTool, (f: string) => string>;
+  title: Record<RankTool, (f: ReactNode, etcd: ReactNode) => ReactNode>;
   note: Record<RankTool, string>;
   slower: (ours: string) => string;
   faster: (ours: string) => string;
@@ -30,10 +31,10 @@ const copy: Record<Lang, Copy> = {
     scenario: 'Scenario',
     scenarios: { warm: 'Warm', cold: 'Cold', rerun: 'No-change rerun', pr: 'Typical PR' },
     title: {
-      vxfmt: (f) => `Time to check the formatting of ${f}`,
-      vxtest: (f) => `CPU to test etcd commit ${f}`,
-      parser: (f) => `CPU to parse ${f}`,
-      resolver: (f) => `Time to load the packages of ${f}`,
+      vxfmt: (f) => <>Time to check the formatting of {f}</>,
+      vxtest: (f, etcd) => <>CPU to test {etcd} commit {f}</>,
+      parser: (f) => <>CPU to parse {f}</>,
+      resolver: (f) => <>Time to load the packages of {f}</>,
     },
     note: {
       vxfmt: 'Each peer and vxfmt ran the same profile on the same file list and reported the same unformatted files; the factor compares the two runs of one profile. Four threads, median.',
@@ -56,10 +57,10 @@ const copy: Record<Lang, Copy> = {
     scenario: 'Cenário',
     scenarios: { warm: 'Quente', cold: 'Frio', rerun: 'Reexecução sem mudança', pr: 'PR típico' },
     title: {
-      vxfmt: (f) => `Tempo para conferir a formatação do ${f}`,
-      vxtest: (f) => `CPU para testar o commit ${f} do etcd`,
-      parser: (f) => `CPU para fazer o parse do ${f}`,
-      resolver: (f) => `Tempo para carregar os pacotes do ${f}`,
+      vxfmt: (f) => <>Tempo para conferir a formatação do {f}</>,
+      vxtest: (f, etcd) => <>CPU para testar o commit {f} do {etcd}</>,
+      parser: (f) => <>CPU para fazer o parse do {f}</>,
+      resolver: (f) => <>Tempo para carregar os pacotes do {f}</>,
     },
     note: {
       vxfmt: 'Cada par e o vxfmt rodaram o mesmo perfil na mesma lista de arquivos e relataram os mesmos arquivos não formatados; o fator compara as duas execuções de um perfil. Quatro threads, mediana.',
@@ -119,7 +120,7 @@ export function ToolRanking({ bench, lang, tool }: { bench: Bench; lang: Lang; t
       ) : null}
       <figure className="ranked-chart">
         <figcaption>
-          <span className="ranked-title">{t.title[tool](filter)}</span>
+          <span className="ranked-title">{t.title[tool](tool === 'vxtest' ? filter : <CorpusLink refs={bench.refs} id={filter} lang={lang} />, <CorpusLink refs={bench.refs} id="etcd" lang={lang} commit={/^[0-9a-f]{7,40}$/.test(filter) ? filter : undefined} />)}</span>
           <span className="ranked-note">
             {t.note[tool]}
             {table?.note ? ` (${table.note})` : ''}

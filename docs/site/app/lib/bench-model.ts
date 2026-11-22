@@ -1,3 +1,4 @@
+import type { Refs } from './corpora';
 export type Scenario = 'warm' | 'cold';
 
 export type Measure = { s: number | null; cpu: number | null; rss: number | null; runs?: number | null };
@@ -123,6 +124,7 @@ export type Bench = {
   machine: string;
   versions: string;
   corpora: Corpus[];
+  refs: Refs;
   intervals: Interval[];
   parity: Parity[];
   evolution: Series[];

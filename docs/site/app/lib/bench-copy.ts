@@ -1,4 +1,7 @@
+import { corpora } from './corpora';
 import type { Lang } from './i18n';
+
+const describe = (lang: Lang): Record<string, string> => Object.fromEntries(corpora.map((c) => [c.id, c.description[lang]]));
 
 export type View = 'overview' | 'results' | 'evolution' | 'proofs' | 'hood' | 'market';
 export type Metric = 's' | 'cpu' | 'rss';
@@ -105,13 +108,7 @@ const en: ViewsCopy = {
     measured: 'Numbers',
     license: 'Licence',
   },
-  corpora: {
-    cobra: 'Library for building Go command-line apps',
-    etcd: 'Distributed key-value store behind Kubernetes',
-    hugo: 'Static site generator',
-    prometheus: 'Monitoring system and time-series database',
-    kubernetes: 'Container orchestrator, the largest corpus',
-  },
+  corpora: describe('en'),
   goFiles: 'Go files',
   commit: 'commit',
   machine: 'Machine',
@@ -186,13 +183,7 @@ const ptBr: ViewsCopy = {
     measured: 'Números',
     license: 'Licença',
   },
-  corpora: {
-    cobra: 'Biblioteca para criar apps de linha de comando em Go',
-    etcd: 'Banco chave-valor distribuído usado pelo Kubernetes',
-    hugo: 'Gerador de sites estáticos',
-    prometheus: 'Sistema de monitoramento e banco de séries temporais',
-    kubernetes: 'Orquestrador de contêineres, o maior corpus',
-  },
+  corpora: describe('pt-br'),
   goFiles: 'arquivos Go',
   commit: 'commit',
   machine: 'Máquina',

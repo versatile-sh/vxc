@@ -6,6 +6,7 @@ import { ToolBenchmarks } from './tool-benchmarks';
 import { UseCases } from './use-cases';
 import { SectionBoundary } from './boundary';
 import { CodeTabTrigger } from './code-tabs';
+import { CorpusAnchor } from './corpus-link';
 
 function PageLink(props: React.ComponentProps<'a'>) {
   const lang = langOf(useParams().lang);
@@ -32,6 +33,7 @@ export function getMDXComponents(components?: MDXComponents) {
     ...defaultMdxComponents,
     a: PageLink,
     CodeBlockTabsTrigger: CodeTabTrigger,
+    CorpusLink: CorpusAnchor,
     ToolBenchmarks: GuardedToolBenchmarks,
     UseCases: GuardedUseCases,
     ...components,

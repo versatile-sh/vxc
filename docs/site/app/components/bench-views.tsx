@@ -7,6 +7,7 @@ import { RankedChart } from './ranked-chart';
 import { CasesView } from './cases-view';
 import { SectionBoundary } from './boundary';
 import { PillTabs } from './pill-tabs';
+import { CorpusLink } from './corpus-link';
 import { docsRoute, repoUrl } from '@/lib/shared';
 
 const views: View[] = ['overview', 'results', 'evolution', 'proofs', 'hood', 'market'];
@@ -192,7 +193,11 @@ export function OverviewCards({ bench, lang, t }: { bench: Bench; lang: Lang; t:
                 return (
                   <tr key={r.corpus.id}>
                     <th scope="row">
-                      <span className="mono">{r.corpus.name}</span>
+                      <span className="mono">
+                        <CorpusLink refs={bench.refs} id={r.corpus.id} lang={lang}>
+                          {r.corpus.name}
+                        </CorpusLink>
+                      </span>
                       <span className="metric-repo">
                         {t.corpora[r.corpus.id]}
                         {r.corpus.size ? ` · ${r.corpus.size}` : ''}
@@ -238,7 +243,9 @@ function Results({ bench, lang, t }: { bench: Bench; lang: Lang; t: ViewsCopy })
         <Segmented label={t.metric.s} value={metric} options={metrics} names={t.metric} onChange={setMetric} />
       </div>
       <p className="corpus-line">
-        <a href={corpus.repo}>{corpus.repo.replace('https://github.com/', '')}</a> · {t.corpora[corpus.id]}
+        <CorpusLink refs={bench.refs} id={corpus.id} lang={lang}>
+          {corpus.repo.replace('https://github.com/', '')}
+        </CorpusLink> · {t.corpora[corpus.id]}
         {corpus.size ? ` · ${corpus.size}` : ''}
         {corpus.files ? ` · ${nf.format(corpus.files)} ${t.goFiles}` : ''}
         {corpus.pin ? ` · ${t.commit} ${corpus.pin}` : ''} · {t.metric[metric]} ({t.unit[metric]})
@@ -279,7 +286,7 @@ function Evolution({ bench, lang, t }: { bench: Bench; lang: Lang; t: ViewsCopy 
           return (
             <figure key={series.corpus} className="evolution">
               <figcaption>
-                {series.corpus} · {t.evolution.time}
+                <CorpusLink refs={bench.refs} id={series.corpus} lang={lang} /> · {t.evolution.time}
               </figcaption>
               <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${series.corpus}: ${series.points.map((p) => `${p.session} ${fmt(p.s, 's', lang)}`).join(', ')}`}>
                 <line x1={pad} y1={height - pad} x2={width - pad} y2={height - pad} className="axis" />
@@ -338,7 +345,9 @@ function Proofs({ bench, lang, t }: { bench: Bench; lang: Lang; t: ViewsCopy }) 
           <tbody>
             {bench.parity.map((p) => (
               <tr key={`${p.corpus}-${p.rule}-${p.reference}`}>
-                <td className="mono">{p.corpus}</td>
+                <td className="mono">
+                  <CorpusLink refs={bench.refs} id={p.corpus} lang={lang} />
+                </td>
                 <td className="mono">{p.rule}</td>
                 <td>{p.reference}</td>
                 <td className="num">{nf.format(p.ours)}</td>
@@ -370,7 +379,9 @@ function Proofs({ bench, lang, t }: { bench: Bench; lang: Lang; t: ViewsCopy }) 
           <tbody>
             {intervals.map((i) => (
               <tr key={`${i.corpus}-${i.session}`} data-ours>
-                <td className="mono">{i.corpus}</td>
+                <td className="mono">
+                  <CorpusLink refs={bench.refs} id={i.corpus} lang={lang} />
+                </td>
                 <td className="mono">{i.session}</td>
                 <td className="num">{i.runs}</td>
                 <td className="num">

@@ -2620,3 +2620,21 @@ html.lenis body {
     gap: 0.25rem;
   }
 }
+.corpus-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+.corpus-link:hover {
+  color: var(--color-fd-primary);
+  text-decoration-color: currentColor;
+}
+.corpus-link-icon {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-inline-start: 0.2em;
+  vertical-align: 0.05em;
+  opacity: 0.6;
+}

@@ -1,13 +1,14 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Bench, BenchRow } from '@/lib/bench-model';
 import type { Lang } from '@/lib/i18n';
 import { PillTabs } from './pill-tabs';
+import { CorpusLink } from './corpus-link';
 
 type Entry = { label: string; setup: string; s: number; ours: boolean; same: boolean; base?: number };
 
-const copy: Record<Lang, { title: (c: string) => string; note: string; same: string; slower: string; corpus: string; rank: string; tool: string; time: string; vs: string }> = {
+const copy: Record<Lang, { title: (c: ReactNode) => ReactNode; note: string; same: string; slower: string; corpus: string; rank: string; tool: string; time: string; vs: string }> = {
   en: {
-    title: (c) => `Time to lint ${c}`,
+    title: (c) => <>Time to lint {c}</>,
     note: 'Each tool with its own rules, warm build cache, four cores, median. Rows marked “same findings” did the same work as vxlint; the same-work cases are below.',
     same: 'same findings',
     slower: 'slower than vxlint',
@@ -18,7 +19,7 @@ const copy: Record<Lang, { title: (c: string) => string; note: string; same: str
     vs: 'vs vxlint',
   },
   'pt-br': {
-    title: (c) => `Tempo para fazer o lint do ${c}`,
+    title: (c) => <>Tempo para fazer o lint do {c}</>,
     note: 'Cada ferramenta com as próprias regras, cache de build quente, quatro núcleos, mediana. Linhas marcadas “mesmos achados” fizeram o mesmo trabalho que o vxlint; os casos de mesmo trabalho estão abaixo.',
     same: 'mesmos achados',
     slower: 'mais lento que o vxlint',
@@ -71,7 +72,7 @@ export function RankedChart({ bench, lang, limit = 15 }: { bench: Bench; lang: L
   return (
     <figure className="ranked-chart">
       <figcaption>
-        <span className="ranked-title">{t.title(corpus.name)}</span>
+        <span className="ranked-title">{t.title(<CorpusLink refs={bench.refs} id={corpus.id} lang={lang}>{corpus.name}</CorpusLink>)}</span>
         <span className="ranked-note">{t.note}</span>
       </figcaption>
       {usable.length > 1 ? (

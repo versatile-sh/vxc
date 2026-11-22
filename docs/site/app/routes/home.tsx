@@ -8,9 +8,12 @@ import { langOf, prefix, type Lang } from '@/lib/i18n';
 import { seo, softwareApplication } from '@/lib/seo';
 import { org, repoUrl, withGo } from '@/lib/shared';
 import { ui } from '@/lib/ui';
+import { ExternalLink } from 'lucide-react';
 import { buildBench } from '@/lib/bench';
+import { corpusTitle, corpusUrl, opensInNewTab } from '@/lib/corpora';
 import { BenchViews } from '@/components/bench-views';
 import { viewsCopy } from '@/lib/bench-copy';
+import { CorpusText } from '@/components/corpus-link';
 import { SectionBoundary } from '@/components/boundary';
 import { InstallTabs } from '@/components/install-tabs';
 import { DiscordMark, GitHubMark } from '@/components/logo';
@@ -149,8 +152,12 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           <ul className="corpora" aria-label={viewsCopy[lang].corpus}>
             {bench.corpora.map((c) => (
               <li key={c.id}>
-                <a href={c.repo}>
-                  <span className="corpus-name">{c.name}</span>
+                <a href={corpusUrl(bench.refs[c.id]!)} title={corpusTitle(bench.refs[c.id]!, lang)} target="_blank" rel="noopener noreferrer">
+                  <span className="corpus-name">
+                    {c.name}
+                    <ExternalLink className="corpus-link-icon" aria-hidden="true" />
+                    <span className="sr-only"> ({opensInNewTab[lang]})</span>
+                  </span>
                   <span className="corpus-what">{viewsCopy[lang].corpora[c.id]}</span>
                   <span className="corpus-facts">
                     {[c.size, c.files ? `${new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'pt-BR').format(c.files)} ${viewsCopy[lang].goFiles}` : null, c.pin ? `${viewsCopy[lang].commit} ${c.pin}` : null].filter(Boolean).join(' · ')}
@@ -185,7 +192,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             <Mascot stage={7} />
           </div>
           <div className="terminal" role="figure" aria-label={t.how.output}>
-            <p>{t.how.output}</p>
+            <p>
+              <CorpusText refs={bench.refs} lang={lang} text={t.how.output} />
+            </p>
             <pre>
               <code>
                 <span className="prompt">$ </span>
@@ -206,7 +215,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             {t.faq.items.map((item) => (
               <details key={item.q}>
                 <summary>{item.q}</summary>
-                <p>{withGo(item.a)}</p>
+                <p>
+                  <CorpusText refs={bench.refs} lang={lang} text={withGo(item.a)} />
+                </p>
               </details>
             ))}
           </div>
