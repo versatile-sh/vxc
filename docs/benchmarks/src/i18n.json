@@ -1,0 +1,1004 @@
+{
+ "default": "en",
+ "locales": [
+  {
+   "tag": "pt-BR",
+   "short": "PT",
+   "name": "Português (Brasil)"
+  },
+  {
+   "tag": "en",
+   "short": "EN",
+   "name": "English"
+  }
+ ],
+ "messages": {
+  "pt-BR": {
+   "ui": {
+    "app": {
+     "title": "benchmarks do go-versatile"
+    },
+    "nav": {
+     "label": "Seções do relatório"
+    },
+    "lang": {
+     "label": "Idioma"
+    },
+    "theme": {
+     "light": "Claro",
+     "dark": "Escuro",
+     "toLight": "Mudar para o tema claro",
+     "toDark": "Mudar para o tema escuro"
+    },
+    "tabs": {
+     "overview": "Visão geral",
+     "results": "Resultados",
+     "hood": "Por dentro",
+     "market": "Comparação de mercado",
+     "log": "Diário de desenvolvimento",
+     "versus": "golangci-lint e gvlint",
+     "roadmap": "Roteiro",
+     "method": "Método"
+    },
+    "overview": {
+     "title": "O que é",
+     "p1": "O go-versatile é um conjunto de ferramentas para Go. A primeira, o gvlint, é um motor de lint que executa cada regra apenas com a informação de que ela precisa. Uma regra de sintaxe roda sobre um arquivo assim que ele é analisado: sem carregar pacotes, sem checagem de tipos, sem dependências compiladas.",
+     "p2": "É para equipes cujo linter é tão lento que acaba pulado antes do commit. O comando é `gvlint`. As regras com tipos são uma segunda camada planejada; nenhuma existe ainda.",
+     "notYet": "Ainda não.",
+     "sameTitle": "Mesma regra, mesmos achados",
+     "sameText": "O `vlint` é o linter que a Versatile roda hoje (go-lint v0.3.1). O `vlint -doccomment` executa só a regra doccomment, a mesma que o gvlint executa aqui; por isso os achados coincidem e a razão compara trabalho equivalente. A comparação vale para dois módulos reais, e o teste de paridade comprova que as duas ferramentas reportam os mesmos achados. O vlint carrega todos os pacotes com tipos mesmo para uma regra que lê apenas sintaxe, e o tempo frio é o custo de compilar todas as dependências com o cache de build vazio, que um runner de CI novo paga.",
+     "col": {
+      "corpus": "Corpus",
+      "tool": "Ferramenta",
+      "warm": "Quente",
+      "cold": "Frio",
+      "memory": "Pico de memória",
+      "findings": "Achados",
+      "warmX": "Ganho quente",
+      "coldX": "Ganho frio"
+     },
+     "caption": "Regra doccomment, quatro núcleos. O ganho frio fica em branco onde o gvlint não tem medição fria.",
+     "baseline": "referência",
+     "linkResults": "Todos os resultados, filtros e a visão frio e quente",
+     "linkHood": "Por que é rápido",
+     "shipsTitle": "O que já existe hoje"
+    },
+    "results": {
+     "title": "Resultados",
+     "intro": "Tempo de relógio, tempo de CPU, pico de memória e achados do gvlint e das ferramentas ao redor, nos mesmos corpora. Só existe razão entre linhas da categoria “Mesma regra, mesmos achados”.",
+     "presets": "Atalhos",
+     "corpus": "Corpus",
+     "view": "Visão",
+     "tier": "Categoria",
+     "kind": "Análise",
+     "filter": "Filtrar pelo nome da ferramenta",
+     "reset": "Limpar filtros",
+     "region": "Resultados do benchmark, com rolagem",
+     "viewTable": "Tabela",
+     "viewPair": "Frio e quente",
+     "pin": "commit {pin}",
+     "parserNote": "**{parse}** é o piso da mesma ferramenta, só com parse: percorre, carrega e analisa cada arquivo, sem regra. **{full}** é a execução completa: parse, regras e relatório. Em {corpus}, {parseMs} dos {fullMs} ms são de parse.",
+     "warmTitle": "Tempo quente",
+     "chartNote": "Escala logarítmica. O gráfico segue os filtros de corpus, categoria, análise e busca.",
+     "pairIntro": "**Quente** é a mediana de execuções repetidas depois de um aquecimento, com o cache de build cheio: o que o desenvolvedor vê na própria máquina. **Frio** é a primeira execução com o cache de build vazio, o que um runner de CI novo paga. O gvlint não mantém cache, então os dois tempos são a mesma execução dentro do ruído; uma ferramenta que compila dependências paga a maior parte do tempo no frio.",
+     "legendCold": "Frio, cache vazio",
+     "legendWarm": "Quente, cache cheio",
+     "pairNote": "Escala logarítmica. Uma linha com uma só barra foi medida em um único estado.",
+     "parityTitle": "Paridade",
+     "parityNote": "A regra layout não está nesta tabela: sua paridade está sendo corrigida."
+    },
+    "presets": {
+     "equal": {
+      "label": "Mesma regra, mesmos achados",
+      "note": "Apenas execuções que reportam os mesmos achados, então a coluna de ganho é uma razão justa."
+     },
+     "cold": {
+      "label": "Início frio (CI, cache vazio)",
+      "note": "Ordenado pelo tempo frio, o custo em um runner de CI novo. Linhas sem medição fria ficam ocultas."
+     },
+     "warm": {
+      "label": "Quente (local, cache cheio)",
+      "note": "Ordenado pelo tempo quente, o que o desenvolvedor vê em uma máquina que já compilou o projeto antes."
+     },
+     "syntax": {
+      "label": "Só sintaxe",
+      "note": "Ferramentas e regras que nunca precisam de informação de tipos."
+     },
+     "typed": {
+      "label": "Linters com tipos",
+      "note": "Ferramentas que carregam pacotes com tipos. O vlint está aqui mesmo para uma regra de sintaxe, porque carrega tipos de qualquer forma."
+     },
+     "per": {
+      "label": "Por linter do golangci",
+      "note": "Um linter por vez, habilitado sozinho dentro do golangci-lint."
+     }
+    },
+    "grid": {
+     "col": {
+      "rank": "Posição",
+      "tool": "Ferramenta",
+      "tier": "Categoria",
+      "warm_s": "Quente",
+      "cold_s": "Frio",
+      "cpu_s": "CPU",
+      "rss_mb": "Memória",
+      "findings": "Achados",
+      "speedup": "Ganho"
+     },
+     "ours": "Nosso",
+     "empty": "Nenhuma linha corresponde aos filtros atuais. Limpe os filtros ou escolha outro corpus.",
+     "count": "{n} de {m} linhas"
+    },
+    "chart": {
+     "noWarm": "Não há tempo quente para desenhar com os filtros atuais.",
+     "noPair": "Não há tempo frio nem quente para desenhar com os filtros atuais.",
+     "warmAria": "Tempo quente por ferramenta, escala logarítmica",
+     "pairAria": "Tempo frio e quente por ferramenta, escala logarítmica",
+     "pairTitle": "{tool}: frio {cold}, quente {warm}",
+     "coldValue": "{v} frio",
+     "warmValue": "{v} quente",
+     "omitted": {
+      "one": "{n} linha não tem tempo quente e não foi desenhada.",
+      "other": "{n} linhas não têm tempo quente e não foram desenhadas."
+     }
+    },
+    "parity": {
+     "corpus": "Corpus",
+     "rule": "Regra",
+     "state": "Situação",
+     "identical": "idêntico",
+     "differs": "difere"
+    },
+    "hood": {
+     "title": "Por dentro",
+     "intro": "O gvlint executa cada regra apenas com a informação de que ela precisa. Uma regra que lê sintaxe nunca espera o carregamento de pacotes nem a checagem de tipos, que é onde um linter com tipos gasta quase todo o seu tempo.",
+     "tiersTitle": "Duas camadas",
+     "tiers": {
+      "title": "As duas camadas",
+      "desc": "A camada S recebe um arquivo, faz o parse, executa as regras e reporta achados; sua unidade paralela é o arquivo e ela já existe. A camada T recebe um pacote, checa os tipos contra dependências mantidas em memória, executa regras com tipos e reporta achados; sua unidade paralela é o pacote e ela está planejada.",
+      "sName": "Camada S, sintaxe",
+      "sSub": "Um arquivo por vez. Já existe.",
+      "s1": "um arquivo",
+      "s1sub": "sem carregar pacotes",
+      "s2": "parse único",
+      "s2sub": "go/parser",
+      "s3": "regras",
+      "s3sub": "mesma árvore, sem tipos",
+      "s4": "achados",
+      "s4sub": "paralelismo: arquivo",
+      "tName": "Camada T, com tipos",
+      "tSub": "Um pacote por vez. Planejada.",
+      "t1": "um pacote",
+      "t1sub": "seus arquivos",
+      "t2": "checagem de tipos",
+      "t2sub": "dependências em memória",
+      "t3": "regras com tipos",
+      "t3sub": "só se habilitadas",
+      "t4": "achados",
+      "t4sub": "paralelismo: pacote",
+      "caption": "O motor só executa uma camada quando uma regra habilitada precisa dela. Caixas tracejadas ainda não foram construídas."
+     },
+     "pipeTitle": "O pipeline",
+     "pipe": {
+      "title": "Pipeline de uma execução de sintaxe",
+      "desc": "Percorrer lista os arquivos que o go list veria. Carregar aplica as restrições de build. Parse analisa cada arquivo uma única vez. As regras rodam sobre essa árvore. Os achados são ordenados por arquivo, linha e coluna. Carregar, parse e regras rodam em um pool de workers.",
+      "brace": "por arquivo, em W workers",
+      "walk": "percorrer",
+      "load": "carregar",
+      "parse": "parse único",
+      "rules": "regras",
+      "sort": "ordenar",
+      "walk1": "arquivos do go list,",
+      "walk2": "sem módulos aninhados",
+      "load1": "restrições do go/build,",
+      "load2": "como no go list",
+      "parse1": "um token.FileSet",
+      "parse2": "por worker",
+      "rules1": "toda regra lê",
+      "rules2": "a mesma árvore",
+      "sort1": "arquivo, linha, coluna:",
+      "sort2": "mesma saída sempre",
+      "foot": "Um arquivo que falha ao carregar ou no parse é reportado como dado e faz o comando sair com código 2.",
+      "caption": "Os achados carregam posições já resolvidas, então sobrevivem ao file set do worker. Os achados de cada arquivo são anexados sob um único lock, uma só vez."
+     },
+     "schedTitle": "Estratégias de distribuição, e por que o pool venceu",
+     "schedText": "Quatro formas de entregar arquivos aos workers devolvem achados idênticos e diferem só no tempo. Um pool de workers sobre um único canal de caminhos empata com o lote de um diretório por item e supera as demais. Uma goroutine por arquivo é 37% mais lenta que o pool. Em quatro núcleos, o pool é 3,25 vezes mais rápido que um único worker.",
+     "schedAria": "Tempo de relógio por estratégia em {corpus}",
+     "schedCaption": "Tempo de relógio em {corpus}. Uma linha depois da barra é a faixa entre execuções repetidas. {x} é o ganho do pool sobre um único worker.",
+     "phasesTitle": "Onde um linter com tipos gasta o tempo",
+     "phasesText": "A sonda de fases divide uma execução com tipos no prometheus. Listar pacotes leva alguns segundos; checar os tipos dos pacotes raiz a partir dos dados de exportação é barato com cache cheio e muito caro com cache vazio; checar os tipos de todos os pacotes a partir do código-fonte custa gigabytes. Fazer o parse e rodar uma regra é erro de arredondamento perto de tudo isso. Essa distância é o argumento a favor da camada de sintaxe e a meta da camada com tipos.",
+     "phasesAria": "Fases de uma execução com tipos em {corpus}",
+     "phasesCaption": "Escala logarítmica. Frio significa cache de build vazio.",
+     "recheckTitle": "Rechecagem com pacotes residentes",
+     "recheckText": "A sonda do daemon carrega uma vez, mantém todos os pacotes em memória e depois refaz o parse e a checagem de tipos de pacotes isolados com uma regra com tipos. A maioria das rechecagens termina em alguns milissegundos. Esse é o número que uma integração com editor precisa alcançar.",
+     "recheckAria": "Latência de rechecagem contra uma execução quente do golangci-lint",
+     "recheckCaption": "Escala logarítmica. A sonda mede latência; nenhuma integração com editor existe ainda."
+    },
+    "market": {
+     "title": "Comparação de mercado",
+     "intro": "A mesma ideia já deu certo em TypeScript. As ferramentas Go abaixo foram medidas na mesma máquina e com o mesmo procedimento do gvlint; a tabela do panorama diz para que serve cada uma.",
+     "tsTitle": "A referência em TypeScript",
+     "tsText": "O mesmo procedimento aplicado a ferramentas de TypeScript em uma aplicação React privada de 2.562 arquivos e 240 mil linhas. A razão só é dada onde as duas ferramentas reportaram os mesmos achados.",
+     "col": {
+      "work": "Trabalho equivalente",
+      "slow": "Mais lenta",
+      "fast": "Mais rápida",
+      "x": "Ganho"
+     },
+     "tsAfter": "O que isso mostra é um único mecanismo: fazer o parse uma vez, não usar tipos, rodar em paralelo. O oxlint faz isso nas regras de sintaxe e ganha duas ordens de grandeza sobre um host JavaScript. Quando regras personalizadas rodam dentro dele como JavaScript, a maior parte do ganho se perde. Um verificador de tipos reescrito de forma nativa ganha cerca de seis vezes, porque ainda precisa fazer a checagem de tipos. O gvlint aplica o primeiro mecanismo ao Go.",
+     "goTitle": "As ferramentas Go medidas",
+     "goCol": {
+      "tool": "Ferramenta",
+      "role": "O que é",
+      "types": "Precisa de tipos",
+      "measured": "Medição aqui"
+     },
+     "goNote": "Os números são do tempo quente, em quatro núcleos, nos corpora da aba Resultados.",
+     "patternsTitle": "O que as configurações públicas mostram",
+     "caution": "Um cuidado ao comparar contagens: o golangci-lint limita os achados por linter por padrão. O errcheck reporta 760 achados sozinho no prometheus e 50 dentro do golangci-lint. Suas contagens são limites inferiores."
+    },
+    "log": {
+     "title": "Diário de desenvolvimento",
+     "intro": "O que foi tentado, medido e descartado, em ordem."
+    },
+    "versus": {
+     "title": "golangci-lint e gvlint",
+     "intro": "O gvlint não substitui o golangci-lint. Hoje tem cinco regras de sintaxe e pouco mais; a tabela mostra o que falta. As células marcadas “Não avaliado” não foram verificadas. A coluna do vlint reflete as flags da v0.3.1."
+    },
+    "roadmap": {
+     "title": "Roteiro",
+     "intro": "Na ordem em que o trabalho deve chegar. Nada aqui está pronto, a menos que a Visão geral diga que já existe."
+    },
+    "method": {
+     "title": "Método",
+     "machine": "Máquina",
+     "versions": "Versões",
+     "measured": "Medido em",
+     "corporaTitle": "Corpora",
+     "corpus": "Corpus",
+     "pin": "Commit",
+     "size": "Tamanho",
+     "notesTitle": "Notas",
+     "readme": "README.md, como esta página é gerada"
+    }
+   },
+   "data": {
+    "pitch": "Um linter para Go que responde em milissegundos: um parse por arquivo, sem carregar pacotes, sem checagem de tipos.",
+    "machine": "AMD Ryzen 7 5700X (8 núcleos, 16 threads), 46 GB, Linux; 4 núcleos físicos (taskset 0-3), nice 19; um aquecimento e depois cinco execuções (duas no kubernetes); mediana",
+    "tiers": {
+     "equal": "Mesma regra, mesmos achados",
+     "tool": "Linter isolado",
+     "project": "Configuração do próprio projeto",
+     "per-linter": "Um linter do golangci-lint",
+     "parser": "Só o parser",
+     "typecheck": "Verificador de tipos"
+    },
+    "kinds": {
+     "syntax": "Só sintaxe",
+     "typed": "Com tipos"
+    },
+    "notShipped": "Sem regras com tipos, sem arquivo de configuração, sem diretivas nolint, sem cache, sem correção automática, só saída em texto.",
+    "schedules": {
+     "corpus": "kubernetes, 4 núcleos",
+     "items": [
+      {
+       "label": "pool",
+       "note": "padrão, um canal de caminhos"
+      },
+      {
+       "label": "lote por pacote",
+       "note": "um diretório por item"
+      },
+      {
+       "label": "shards estáticos",
+       "note": "o worker i pega os arquivos i mod W"
+      },
+      {
+       "label": "goroutine por arquivo",
+       "note": "semáforo de W"
+      }
+     ]
+    },
+    "corpora": [
+     {
+      "size": "751 arquivos · 412 mil linhas",
+      "rows": [
+       null,
+       {
+        "note": "doccomment, adrref, clockseam, envroot, layout · após a rodada 2 de desempenho",
+        "tool": "gvlint · cinco regras"
+       },
+       {
+        "note": "mesma regra · referência do ganho"
+       },
+       {
+        "note": "todos os analisadores"
+       },
+       {
+        "note": "configuração do repositório"
+       },
+       {
+        "note": "--no-config, linters padrão"
+       },
+       {
+        "note": "linters sem tipos"
+       },
+       {
+        "note": "analisadores padrão"
+       },
+       {
+        "note": "com tipos"
+       },
+       {
+        "note": "com tipos"
+       },
+       {
+        "note": "sintaxe"
+       },
+       {
+        "note": "com tipos"
+       },
+       {
+        "note": "sintaxe"
+       },
+       null,
+       {
+        "note": "interrompido em 27 GB de RSS"
+       },
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       {
+        "note": "só parse",
+        "tool": "gvlint · só parse (piso)"
+       },
+       {
+        "note": "só parse, Rust"
+       }
+      ]
+     },
+     {
+      "size": "36 arquivos · 17 mil linhas",
+      "rows": [
+       null,
+       {
+        "note": "mesma regra · referência do ganho"
+       },
+       {
+        "note": "todos os analisadores"
+       },
+       {
+        "note": "configuração do repositório"
+       },
+       {
+        "note": "analisadores padrão"
+       },
+       {
+        "note": "só parse",
+        "tool": "gvlint · só parse (piso)"
+       },
+       {
+        "note": "só parse, Rust"
+       }
+      ]
+     },
+     {
+      "size": "5,7 milhões de linhas",
+      "rows": [
+       null,
+       {
+        "note": "doccomment, adrref, clockseam, envroot, layout · após a rodada 2 de desempenho",
+        "tool": "gvlint · cinco regras"
+       },
+       {
+        "note": "com tipos"
+       },
+       {
+        "note": "sintaxe"
+       },
+       {
+        "note": "com tipos"
+       },
+       null,
+       {
+        "note": "interrompido pelo limite de 6 GB"
+       }
+      ]
+     },
+     {
+      "size": "2.562 arquivos · 240 mil linhas",
+      "pin": "aplicação privada",
+      "name": "Referência em TypeScript",
+      "rows": [
+       {
+        "note": "11 regras nativas"
+       },
+       {
+        "note": "11 regras nativas · referência"
+       },
+       {
+        "note": "26 regras JS personalizadas"
+       },
+       {
+        "note": "26 regras JS personalizadas · referência"
+       },
+       {
+        "note": "configuração completa, --cache"
+       },
+       {
+        "note": "configuração completa, sem cache"
+       },
+       {
+        "note": "configuração completa"
+       },
+       {
+        "note": "regras padrão"
+       },
+       {
+        "note": "regras com tipos, maior processo"
+       },
+       {
+        "note": "regras padrão"
+       },
+       {
+        "note": "mesmos erros"
+       },
+       {
+        "note": "prévia nativa"
+       },
+       {
+        "note": "referência"
+       }
+      ]
+     }
+    ],
+    "ships": [
+     {
+      "name": "gvlint",
+      "text": "Executa as regras de sintaxe sobre um módulo em paralelo e imprime os achados ordenados por arquivo, linha e coluna. Sai com 0 sem achados, 1 com achados e 2 quando um arquivo não pode ser carregado."
+     },
+     {
+      "name": "gvbench probe",
+      "text": "Mede as partes de uma execução de lint com tipos: listagem de pacotes, checagem de tipos, parse e rechecagens em memória."
+     },
+     {
+      "name": "gvbench run",
+      "text": "Executa um arquivo de suíte e reporta tempo de relógio, tempo de CPU e pico de memória por comando, com conjuntos de CPU, limite de memória por cgroup e timeout por execução."
+     },
+     {
+      "name": "Cinco regras de sintaxe",
+      "text": "doccomment, adrref, clockseam, envroot e layout, portadas do go-lint. Cada uma é comparada com o vlint por um teste de paridade."
+     },
+     {
+      "name": "Quatro estratégias de distribuição",
+      "text": "pool, batch, shards e perfile. Todas dão saída idêntica e ordenada; diferem só no tempo."
+     }
+    ],
+    "phases": {
+     "items": [
+      {
+       "label": "go list, nomes e imports",
+       "note": "cache de build vazio"
+      },
+      {
+       "label": "tipos das raízes a partir dos dados de exportação",
+       "note": "cache de build cheio"
+      },
+      {
+       "label": "tipos das raízes a partir dos dados de exportação",
+       "note": "cache de build vazio"
+      },
+      {
+       "label": "tipos de todos os pacotes a partir do código-fonte",
+       "note": "4,6 GB residentes"
+      },
+      {
+       "label": "parse mais uma regra",
+       "note": "o que o gvlint faz"
+      }
+     ]
+    },
+    "recheck": {
+     "items": [
+      {
+       "label": "rechecagem p50",
+       "note": "pacotes residentes em memória"
+      },
+      {
+       "label": "rechecagem p90"
+      },
+      {
+       "label": "rechecagem máx."
+      },
+      {
+       "label": "golangci-lint, quente (linters padrão)",
+       "note": "uma execução completa, sessão anterior"
+      }
+     ]
+    },
+    "landscape": [
+     {
+      "role": "Executor de 112 linters, 68 deles com tipos. GPL-3.0.",
+      "types": "Quase todos",
+      "measured": "2,04 s com a configuração do repositório, 15,46 s com os linters padrão, no prometheus."
+     },
+     {
+      "role": "Suíte de análise com verificações próprias. MIT.",
+      "types": "Sim",
+      "measured": "1,04 s, 270 achados, no prometheus."
+     },
+     {
+      "role": "Linter de estilo baseado em regras. MIT.",
+      "types": "Não",
+      "measured": "3,21 s, 843 achados, no prometheus; interrompido pelo limite de 6 GB no kubernetes."
+     },
+     {
+      "role": "Muitas verificações pequenas, executadas aqui com informação de tipos.",
+      "types": "Sim",
+      "measured": "2,41 s, 138 achados, no prometheus; 11,6 s no kubernetes."
+     },
+     {
+      "role": "Análise de fluxo de nil entre pacotes.",
+      "types": "Sim",
+      "measured": "Precisou de 27 GB no prometheus e foi interrompido aos 422 s."
+     },
+     {
+      "role": "Rust e tree-sitter, só sintaxe.",
+      "types": "Não",
+      "measured": "4,45 s no prometheus, 34× mais lento que o gvlint; 88,6 s no kubernetes, 100×."
+     },
+     {
+      "role": "Executa analisadores Go como ação de build com cache.",
+      "types": "Sim",
+      "measured": "Não medido."
+     }
+    ],
+    "patterns": [
+     "As configurações públicas de grandes projetos Go definem `default: none` e habilitam uma lista explícita construída em torno de govet, staticcheck e unused.",
+     "O lint pesado roda só no CI. Localmente, roda a camada rápida ou nada antes do commit."
+    ],
+    "log": [
+     {
+      "title": "Primeira sonda de sintaxe",
+      "text": "Uma sonda que percorre um módulo e faz o parse de cada arquivo com go/parser, sem carregar pacotes e sem regras, para achar o piso de uma execução só de sintaxe. No prometheus, ela analisa 751 arquivos em 0,114 s com quatro threads."
+     },
+     {
+      "title": "tree-sitter descartado",
+      "text": "Um crate em Rust analisou os mesmos arquivos com tree-sitter-go. Ficou de 4 a 5 vezes mais lento que o go/parser e falhou em 250 arquivos do kubernetes, então o parser continua sendo o go/parser. A sonda fica como comparação."
+     },
+     {
+      "title": "Goroutine por arquivo descartada",
+      "text": "Uma goroutine por arquivo atrás de um semáforo foi 37% mais lenta que um pool de workers no kubernetes (1,54 s contra 1,12 s). O pool é o padrão; as outras estratégias ficam para a sonda."
+     },
+     {
+      "title": "Primeira execução de paridade do doccomment",
+      "text": "A primeira execução em um módulo real diferiu do vlint em 46 achados: o percurso entrava em módulos aninhados, o que a ferramenta go não faz. Agora o percurso para em um go.mod aninhado e as contagens batem no prometheus e no cobra."
+     },
+     {
+      "title": "Restrições de build",
+      "text": "Os arquivos são carregados pelo go/build, então um arquivo excluído por uma restrição de build, um sufixo de GOOS ou uma tag não é analisado, como o go list enxerga."
+     },
+     {
+      "title": "Quatro regras portadas",
+      "text": "adrref, clockseam, envroot e layout se juntaram ao doccomment, cada uma com um teste diferencial contra o vlint no mesmo módulo."
+     },
+     {
+      "title": "O layout difere do vlint",
+      "text": "A regra layout reporta por arquivo, enquanto o vlint reporta por pacote, então as contagens diferem. Uma correção está em andamento; até ela chegar, o layout não é apresentado como trabalho equivalente."
+     },
+     {
+      "title": "Limites de memória e timeouts no executor de benchmark",
+      "text": "Uma ferramenta com tipos usou 27 GB no prometheus. O gvbench run agora limita a memória por execução com um cgroup e interrompe a execução em um timeout, e a linha do resultado diz que foi interrompida."
+     }
+    ],
+    "roadmap": [
+     {
+      "title": "Camada com tipos",
+      "status": "Planejado",
+      "text": "Checar os tipos dos pacotes sem compilar todas as dependências: tipos das raízes a partir dos dados de exportação, ou checagem só de assinaturas a partir do código-fonte. O gráfico de fases mostra o que isso precisa superar."
+     },
+     {
+      "title": "Cache por hash de conteúdo",
+      "status": "Planejado",
+      "text": "Indexar os achados de cada arquivo pelo seu conteúdo e pelo conjunto de regras, de modo que um arquivo inalterado custe um hash."
+     },
+     {
+      "title": "Daemon para editores",
+      "status": "Planejado",
+      "text": "Manter os pacotes residentes e rechecar o que foi editado. A sonda mede p50 de 1,9 ms e p90 de 25 ms no prometheus."
+     },
+     {
+      "title": "Configuração, nolint e SARIF",
+      "status": "Planejado",
+      "text": "Um arquivo de configuração, diretivas nolint e saída SARIF: as partes que decidem se uma equipe consegue adotar a ferramenta."
+     },
+     {
+      "title": "Portar linters de sintaxe do golangci",
+      "status": "Planejado",
+      "text": "Um de cada vez, cada um com um teste de paridade que compara os achados com o original em módulos reais."
+     },
+     {
+      "title": "gvfmt",
+      "status": "Não iniciado",
+      "text": "Um formatador no mesmo conjunto de ferramentas. Ainda sem design e sem código."
+     },
+     {
+      "title": "gvtest",
+      "status": "Pesquisa começando, nada construído",
+      "text": "Um front end mais rápido para o go test. Ainda sem design e sem código."
+     }
+    ],
+    "method": {
+     "notes": [
+      "Uma razão compara apenas trabalho equivalente: a mesma regra produzindo os mesmos achados. Linhas de outras categorias são contexto, não um ganho.",
+      "Quente é a mediana de execuções repetidas depois de um aquecimento, com o cache da ferramenta cheio. Frio começa com o cache de build vazio.",
+      "RAM é o conjunto residente do maior processo, não a soma da árvore.",
+      "O golangci-lint limita os achados por linter por padrão, então suas contagens são limites inferiores: o errcheck reporta 760 achados sozinho e 50 dentro do golangci-lint.",
+      "Um traço significa que o valor não foi medido. Linhas interrompidas foram paradas em um limite de memória ou de tempo.",
+      "Uma sessão de desktop estava aberta durante as medições, e cada ferramenta foi fixada em quatro núcleos físicos com nice 19."
+     ]
+    },
+    "tsReference": [
+     {
+      "work": "11 regras nativas, mesmos achados (1.557)"
+     },
+     {
+      "work": "26 regras JavaScript personalizadas, mesmo código, mesmos achados (36)"
+     },
+     {
+      "work": "Checagem de tipos, mesmos erros"
+     }
+    ],
+    "matrix": {
+     "cols": [
+      null,
+      null,
+      "gvlint hoje",
+      "gvlint planejado"
+     ],
+     "rows": [
+      [
+       "Linters",
+       "112, dos quais 68 precisam de tipos",
+       "7 analisadores (v0.3.1)",
+       "5 regras de sintaxe",
+       "Linters de sintaxe portados do golangci, cada um com um teste de paridade"
+      ],
+      [
+       "Análise com tipos",
+       "Sim",
+       "Sim, todo pacote é carregado com tipos",
+       "Não",
+       "Camada com tipos"
+      ],
+      [
+       "Arquivo de configuração",
+       null,
+       "Flags; `vlint golangci` gera e verifica a configuração do golangci-lint",
+       "Não, só flags",
+       "Arquivo de configuração"
+      ],
+      [
+       "Diretivas `nolint`",
+       "Sim",
+       "Não avaliado",
+       "Não",
+       "Sim"
+      ],
+      [
+       "`new-from-rev`, só os problemas novos",
+       "Sim",
+       null,
+       "Não",
+       "Não agendado"
+      ],
+      [
+       "`--fix` e formatadores",
+       "Sim, nos linters que suportam, e formatadores",
+       null,
+       "Não",
+       "Não agendado"
+      ],
+      [
+       "Formatos de saída",
+       "Texto, JSON, checkstyle, JUnit, SARIF e outros",
+       "Não avaliado",
+       "Texto",
+       "SARIF e JSON"
+      ],
+      [
+       "Cache",
+       "Sim, por pacote",
+       "Cache de build do Go",
+       "Não",
+       "Cache por hash de conteúdo"
+      ],
+      [
+       "Plugins",
+       "Sim",
+       "Não avaliado",
+       "Não; as regras são pacotes Go no módulo",
+       "Não agendado"
+      ],
+      [
+       "Integração com editor",
+       "Por meio de um wrapper de language server",
+       "Não avaliado",
+       "Não",
+       "Daemon para editores"
+      ],
+      [
+       "Arquivo de baseline",
+       "Não, usa `new-from-rev`",
+       null,
+       "Não",
+       "Não agendado"
+      ],
+      [
+       "Limites de memória e de tempo",
+       "`--timeout`, sem limite de memória",
+       "Nenhum encontrado",
+       "Nenhum no `gvlint`; o `gvbench run` limita memória e tempo por execução",
+       "Não agendado"
+      ]
+     ]
+    }
+   }
+  },
+  "en": {
+   "ui": {
+    "app": {
+     "title": "go-versatile benchmarks"
+    },
+    "nav": {
+     "label": "Report sections"
+    },
+    "lang": {
+     "label": "Language"
+    },
+    "theme": {
+     "light": "Light",
+     "dark": "Dark",
+     "toLight": "Switch to the light theme",
+     "toDark": "Switch to the dark theme"
+    },
+    "tabs": {
+     "overview": "Overview",
+     "results": "Results",
+     "hood": "Under the hood",
+     "market": "Market comparison",
+     "log": "Development log",
+     "versus": "golangci-lint vs gvlint",
+     "roadmap": "Roadmap",
+     "method": "Method"
+    },
+    "overview": {
+     "title": "What it is",
+     "p1": "go-versatile is a toolkit for Go; its first tool, gvlint, is a lint engine that runs each rule with only the information that rule needs. A syntax rule runs on one parsed file as soon as it is parsed: no package loading, no type checking, no compiled dependencies.",
+     "p2": "It is for teams whose linter is slow enough to be skipped before a commit. The command is `gvlint`. Typed rules are a planned second tier; none ships yet.",
+     "notYet": "Not yet.",
+     "sameTitle": "The same rule, the same findings",
+     "sameText": "`vlint` is the linter Versatile runs today (go-lint v0.3.1); `vlint -doccomment` runs only the doccomment rule, the same rule gvlint runs here, so the findings match and the ratio compares equal work. It is checked on two real modules. Both tools report the same findings; the parity test proves it. vlint loads every package with types even for a rule that reads only syntax, and cold is the cost of compiling every dependency into an empty build cache, which a fresh CI runner pays.",
+     "col": {
+      "corpus": "Corpus",
+      "tool": "Tool",
+      "warm": "Warm",
+      "cold": "Cold",
+      "memory": "Peak memory",
+      "findings": "Findings",
+      "warmX": "Warm speedup",
+      "coldX": "Cold speedup"
+     },
+     "caption": "doccomment rule, four cores. Cold speedup is blank where gvlint has no cold measurement.",
+     "baseline": "baseline",
+     "linkResults": "All results, filters and the cold and warm view",
+     "linkHood": "Why it is fast",
+     "shipsTitle": "What ships today"
+    },
+    "results": {
+     "title": "Results",
+     "intro": "Wall time, CPU time, peak memory and findings of gvlint and the tools around it, on the same corpora. A ratio exists only between rows of the tier “Same rule, same findings”.",
+     "presets": "Presets",
+     "corpus": "Corpus",
+     "view": "View",
+     "tier": "Tier",
+     "kind": "Analysis",
+     "filter": "Filter by tool name",
+     "reset": "Reset filters",
+     "region": "Benchmark results, scrollable",
+     "viewTable": "Table",
+     "viewPair": "Cold and warm",
+     "pin": "pin {pin}",
+     "parserNote": "**{parse}** is the parse-only floor of the same tool: walk, load and parse every file, no rule. **{full}** is the full run: parse, rules and report. On {corpus}, {parseMs} of the {fullMs} ms is parsing.",
+     "warmTitle": "Warm time",
+     "chartNote": "Log scale. The chart follows the corpus, tier, analysis and search filters.",
+     "pairIntro": "**Warm** is the median of repeated runs after a warm-up, with the build cache full: what a developer sees locally. **Cold** is the first run with an empty build cache, which is what a fresh CI runner pays. gvlint keeps no cache, so its two times are the same run within noise; a tool that compiles dependencies pays most of its time cold.",
+     "legendCold": "Cold, empty cache",
+     "legendWarm": "Warm, cache full",
+     "pairNote": "Log scale. A row with one bar was measured in one state only.",
+     "parityTitle": "Parity",
+     "parityNote": "The layout rule is not in this table: its parity is being fixed."
+    },
+    "presets": {
+     "equal": {
+      "label": "Same rule, same findings",
+      "note": "Only runs that report the same findings, so the speedup column is a fair ratio."
+     },
+     "cold": {
+      "label": "Cold start (CI, empty cache)",
+      "note": "Sorted by cold time, the cost on a fresh CI runner. Rows with no cold measurement are hidden."
+     },
+     "warm": {
+      "label": "Warm (local, cache full)",
+      "note": "Sorted by warm time, what a developer sees on a machine that has built the project before."
+     },
+     "syntax": {
+      "label": "Syntax only",
+      "note": "Tools and rules that never need type information."
+     },
+     "typed": {
+      "label": "Typed linters",
+      "note": "Tools that load packages with types. vlint is here even for a syntax rule, because it loads types anyway."
+     },
+     "per": {
+      "label": "Per golangci linter",
+      "note": "One linter at a time, enabled alone inside golangci-lint."
+     }
+    },
+    "grid": {
+     "col": {
+      "rank": "Rank",
+      "tool": "Tool",
+      "tier": "Tier",
+      "warm_s": "Warm",
+      "cold_s": "Cold",
+      "cpu_s": "CPU",
+      "rss_mb": "RAM",
+      "findings": "Findings",
+      "speedup": "Speedup"
+     },
+     "ours": "Ours",
+     "empty": "No row matches the current filters. Reset the filters or pick another corpus.",
+     "count": "{n} of {m} rows"
+    },
+    "chart": {
+     "noWarm": "No warm time to draw for the current filters.",
+     "noPair": "No cold or warm time to draw for the current filters.",
+     "warmAria": "Warm time per tool, log scale",
+     "pairAria": "Cold and warm time per tool, log scale",
+     "pairTitle": "{tool}: cold {cold}, warm {warm}",
+     "coldValue": "{v} cold",
+     "warmValue": "{v} warm",
+     "omitted": {
+      "one": "{n} row has no warm time and is not drawn.",
+      "other": "{n} rows have no warm time and are not drawn."
+     }
+    },
+    "parity": {
+     "corpus": "Corpus",
+     "rule": "Rule",
+     "state": "State",
+     "identical": "identical",
+     "differs": "differs"
+    },
+    "hood": {
+     "title": "Under the hood",
+     "intro": "gvlint runs each rule with only the information it needs. A rule that reads syntax never waits for package loading or type checking, which is where a typed linter spends almost all of its time.",
+     "tiersTitle": "Two tiers",
+     "tiers": {
+      "title": "The two tiers",
+      "desc": "Tier S takes one file, parses it, runs the rules and reports findings; its parallel unit is the file and it ships today. Tier T takes a package, type-checks it against dependencies held in memory, runs typed rules and reports findings; its parallel unit is the package and it is planned.",
+      "sName": "Tier S, syntax",
+      "sSub": "One file at a time. Ships today.",
+      "s1": "one file",
+      "s1sub": "no package loading",
+      "s2": "parse once",
+      "s2sub": "go/parser",
+      "s3": "rules",
+      "s3sub": "the same tree, no types",
+      "s4": "findings",
+      "s4sub": "parallel unit: file",
+      "tName": "Tier T, typed",
+      "tSub": "One package at a time. Planned.",
+      "t1": "one package",
+      "t1sub": "its files",
+      "t2": "type check",
+      "t2sub": "dependencies in memory",
+      "t3": "typed rules",
+      "t3sub": "only when enabled",
+      "t4": "findings",
+      "t4sub": "parallel unit: package",
+      "caption": "The engine runs a tier only when an enabled rule needs it. Dashed boxes are not built."
+     },
+     "pipeTitle": "The pipeline",
+     "pipe": {
+      "title": "Pipeline of a syntax run",
+      "desc": "Walk lists the files go list would see. Load applies build constraints. Parse parses each file once. Rules run on that tree. Findings are sorted by file, line and column. Load, parse and rules run in a pool of workers.",
+      "brace": "per file, in W workers",
+      "walk": "walk",
+      "load": "load",
+      "parse": "parse once",
+      "rules": "rules",
+      "sort": "sort",
+      "walk1": "the go list file set,",
+      "walk2": "nested modules skipped",
+      "load1": "build constraints of",
+      "load2": "go/build, as go list",
+      "parse1": "one token.FileSet",
+      "parse2": "per worker",
+      "rules1": "every rule reads",
+      "rules2": "the same tree",
+      "sort1": "file, line, column:",
+      "sort2": "same output every run",
+      "foot": "A file that fails to load or parse is reported as data and makes the command exit 2.",
+      "caption": "Findings carry resolved positions, so they outlive the worker's file set. Each file's findings are appended under one lock, once."
+     },
+     "schedTitle": "Schedules, and why the pool won",
+     "schedText": "Four ways to hand files to workers return identical findings and differ only in time. A pool of workers on one channel of paths ties with batching one directory per item, and beats the alternatives. One goroutine per file is 37% slower than the pool. On four cores the pool is 3.25 times faster than one worker.",
+     "schedAria": "Wall time per schedule on {corpus}",
+     "schedCaption": "Wall time on {corpus}. A line past the bar is the range over repeated runs. {x} is the speedup of the pool over one worker.",
+     "phasesTitle": "Where a typed linter spends its time",
+     "phasesText": "The phases probe splits a typed run on prometheus. Listing packages is a few seconds; type-checking the root packages from export data is cheap warm and very expensive cold; type-checking every package from source costs gigabytes. Parsing and running a rule is a rounding error beside all of it. That gap is the argument for the syntax tier and the target for the typed one.",
+     "phasesAria": "Phases of a typed run on {corpus}",
+     "phasesCaption": "Log scale. Cold means an empty build cache.",
+     "recheckTitle": "Rechecking with resident packages",
+     "recheckText": "The daemon probe loads once, keeps every package in memory, then re-parses and re-type-checks single packages with one typed rule. Most rechecks finish in a couple of milliseconds. That is the number an editor integration has to hit.",
+     "recheckAria": "Recheck latency against a warm golangci-lint run",
+     "recheckCaption": "Log scale. The probe measures latency; no editor integration ships."
+    },
+    "market": {
+     "title": "Market comparison",
+     "intro": "The same idea has already paid off in TypeScript. The Go tools below were measured on the same machine and procedure as gvlint; the landscape table says what each one is for.",
+     "tsTitle": "The TypeScript reference",
+     "tsText": "The same procedure applied to TypeScript tools on a private React application of 2,562 files and 240k lines. A ratio is given only where both tools reported the same findings.",
+     "col": {
+      "work": "Equal work",
+      "slow": "Slower",
+      "fast": "Faster",
+      "x": "Speedup"
+     },
+     "tsAfter": "What it shows is one mechanism: parse once, use no types, run in parallel. oxlint does that for syntax rules and gains two orders of magnitude over a JavaScript host. When custom rules run inside it as JavaScript, most of the gain goes. A type checker rewritten natively gains about six times, because it still has to do the type checking. gvlint applies the first mechanism to Go.",
+     "goTitle": "The Go tools measured",
+     "goCol": {
+      "tool": "Tool",
+      "role": "What it is",
+      "types": "Needs types",
+      "measured": "Measured here"
+     },
+     "goNote": "Numbers are warm, four cores, on the corpora of the Results tab.",
+     "patternsTitle": "What public configs show",
+     "caution": "One caution when comparing counts: golangci-lint caps findings per linter by default. errcheck reports 760 findings standalone on prometheus and 50 inside golangci-lint. Its counts are lower bounds."
+    },
+    "log": {
+     "title": "Development log",
+     "intro": "What was tried, measured and dropped, in order."
+    },
+    "versus": {
+     "title": "golangci-lint and gvlint",
+     "intro": "gvlint does not replace golangci-lint. Today it has five syntax rules and little else; the table says what is missing. Cells marked “Not assessed” were not checked. The vlint column reflects the flags of v0.3.1."
+    },
+    "roadmap": {
+     "title": "Roadmap",
+     "intro": "In the order the work is likely to land. Nothing here is built unless the Overview says it ships."
+    },
+    "method": {
+     "title": "Method",
+     "machine": "Machine",
+     "versions": "Versions",
+     "measured": "Measured",
+     "corporaTitle": "Corpora",
+     "corpus": "Corpus",
+     "pin": "Pin",
+     "size": "Size",
+     "notesTitle": "Notes",
+     "readme": "README.md, how this page is built"
+    }
+   },
+   "data": {}
+  }
+ }
+}

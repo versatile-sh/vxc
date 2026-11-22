@@ -17,9 +17,17 @@ const css = faces
   })
   .join("\n");
 
-const data = JSON.stringify(JSON.parse(readFileSync(join(here, "data.json"), "utf8"))).replace(/</g, "\\u003c");
+const inline = (file) => JSON.stringify(JSON.parse(readFileSync(join(here, file), "utf8"))).replace(/</g, "\\u003c");
+const keys = (o, p = "") => Object.entries(o).flatMap(([k, v]) => (v && typeof v === "object" ? keys(v, `${p}${k}.`) : [`${p}${k}`]));
+const i18n = JSON.parse(inline("i18n.json"));
+const want = keys(i18n.messages[i18n.default].ui).sort().join("\n");
+for (const l of i18n.locales) {
+  if (keys(i18n.messages[l.tag].ui).sort().join("\n") !== want) throw new Error(`i18n.json: the ui keys of ${l.tag} differ from ${i18n.default}`);
+}
+const data = inline("data.json");
 const html = readFileSync(join(here, "report.html"), "utf8")
   .replace('<style id="fonts"></style>', () => `<style>${css}</style>`)
+  .replace('<script type="application/json" id="i18n"></script>', () => `<script type="application/json" id="i18n">${inline("i18n.json")}</script>`)
   .replace('<script type="application/json" id="data"></script>', () => `<script type="application/json" id="data">${data}</script>`);
 
 writeFileSync(join(here, "..", "index.html"), html);
