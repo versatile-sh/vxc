@@ -41,21 +41,22 @@ type override struct {
 }
 
 type plan struct {
-	typedOpts map[string]map[string]any
-	delegate  []string
-	levels    map[string]string
-	forbid    []pattern
-	forbidSet bool
-	noTests   bool
-	denyOn    bool
-	deny      []denyList
-	overrides []override
-	exclude   []string
-	excludeRE []string
-	applied   map[string]string
-	items     []Item
-	typed     []string
-	noUniq    bool
+	delegateGaps bool
+	typedOpts    map[string]map[string]any
+	delegate     []string
+	levels       map[string]string
+	forbid       []pattern
+	forbidSet    bool
+	noTests      bool
+	denyOn       bool
+	deny         []denyList
+	overrides    []override
+	exclude      []string
+	excludeRE    []string
+	applied      map[string]string
+	items        []Item
+	typed        []string
+	noUniq       bool
 }
 
 var ruleOrder = append(rules.Names(), "nolint-unused")

@@ -10,6 +10,8 @@ import (
 
 var v1Default = []string{"errcheck", "gosimple", "govet", "ineffassign", "staticcheck", "unused"}
 
+var delegable = []string{"revive", "godoclint", "forbidigo", "depguard"}
+
 var v2Default = []string{"errcheck", "govet", "ineffassign", "staticcheck", "unused"}
 
 const forbidigoDefault = `^(fmt\.Print(|f|ln)|print|println)$`
@@ -108,8 +110,15 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	applied := map[string]string{}
 	p.applied = applied
 	handled := map[string]bool{}
+	delegated := map[string]bool{}
 	use := func(linter, rule string, st Status, note string) {
 		handled[linter] = true
+		if st == Partial && p.delegateGaps && slices.Contains(delegable, linter) {
+			delegated[linter] = true
+			p.add(source, linter, "", Unsupported, "delegated to golangci-lint, which runs it in full: "+note)
+			p.delegate = append(p.delegate, linter)
+			return
+		}
 		p.add(source, linter, rule, st, note)
 		p.enable(rule, level(linter))
 		applied[linter] = rule
@@ -166,7 +175,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 			p.delegate = append(p.delegate, n)
 		}
 	}
-	if handled["revive"] {
+	if handled["revive"] && !delegated["revive"] {
 		p.add(source, "revive", "", Unsupported, "its other checks are not migrated; keep running golangci-lint for them")
 	}
 	if sel.all {

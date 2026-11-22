@@ -35,7 +35,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | unconvert | 260 | hosted | `typed unconvert` | `github.com/golangci/unconvert` | v0.0.0-20250410112200-a129a6e6413e | BSD-3-Clause | A | TypesInfo |  |  |  | `fast-math` and `safe` read through `typed-options` |
 | goimports (formatter) | 249 | vxfmt | `vxfmt` | `golang.org/x/tools` | v0.52.0 | BSD-3-Clause | F | Syntax |  |  |  |  |
 | gofmt (formatter) | 224 | vxfmt | `vxfmt` | `github.com/golangci/gofmt` | v0.0.0-20260820135601-e84e05053792 | BSD-3-Clause | F | Syntax |  |  |  | with `-s` and `-r` |
-| revive | 218 | partial | `doc-comment` | `github.com/mgechev/revive` | v1.17.1 | MIT | C | Syntax |  |  |  | `exported` and `package-comments` map to doc-comment; the other rules are missing |
+| revive | 218 | partial | `doc-comment` | `github.com/mgechev/revive` | v1.17.1 | MIT | C | Syntax |  |  |  | `exported` and `package-comments` map to doc-comment; the other rules are missing; a `.golangci.yml` read directly delegates it to golangci-lint when its options go beyond the native rule |
 | bodyclose | 185 | hosted | `typed bodyclose` | `github.com/timakin/bodyclose` | v0.0.0-20260723120731-857993a2939c | MIT | A | TypesInfo |  | yes |  | default settings; `check-consumption` is not read yet |
 | gocritic | 185 | missing |  | `github.com/go-critic/go-critic` | v0.15.0 | MIT | A | TypesInfo |  |  |  |  |
 | gosec | 173 | missing |  | `github.com/securego/gosec/v2` | v2.29.0 | Apache-2.0 | C | TypesInfo | yes | yes |  |  |
@@ -52,7 +52,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | goprintffuncname | 113 | hosted | `typed goprintffuncname` | `github.com/golangci/go-printf-func-name` | v0.1.1 | MIT | A | Syntax |  |  |  |  |
 | gci (formatter) | 111 | vxfmt | `vxfmt` | `github.com/daixiang0/gci` | v0.13.7 | BSD-3-Clause | F | Syntax |  |  |  | gci v0.14.0 (golangci-lint embeds v0.13.7) |
 | nilerr | 110 | hosted | `typed nilerr` | `github.com/gostaticanalysis/nilerr` | v0.1.2 | MIT | A | TypesInfo |  | yes |  |  |
-| depguard | 109 | partial | `deny-import` | `github.com/OpenPeeDeeP/depguard/v2` | v2.2.1 | GPL-3.0 | A | Syntax |  |  |  | deny lists and file filters; not yet: `allow` lists; upstream is GPL-3.0, so reimplemented, not hosted |
+| depguard | 109 | partial | `deny-import` | `github.com/OpenPeeDeeP/depguard/v2` | v2.2.1 | GPL-3.0 | A | Syntax |  |  |  | deny lists and file filters; not yet: `allow` lists; upstream is GPL-3.0, so reimplemented, not hosted; a `.golangci.yml` read directly delegates it to golangci-lint when its options go beyond the native rule |
 | usestdlibvars | 109 | missing |  | `github.com/sashamelentyev/usestdlibvars` | v1.29.0 | MIT | A | Syntax |  |  |  |  |
 | bidichk | 108 | missing |  | `github.com/breml/bidichk` | v0.3.4 | MIT | A | Syntax |  |  |  |  |
 | wastedassign | 107 | hosted | `typed wastedassign` | `github.com/sanposhiho/wastedassign/v2` | v2.1.0 | MIT | A | TypesInfo |  | yes |  |  |
@@ -60,7 +60,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | makezero | 104 | missing |  | `github.com/ashanbrown/makezero/v2` | v2.2.1 | Apache-2.0 | A | TypesInfo |  |  |  |  |
 | prealloc | 104 | missing |  | `github.com/alexkohler/prealloc` | v1.1.0 | MIT | A | TypesInfo |  |  |  |  |
 | usetesting | 102 | missing |  | `github.com/ldez/usetesting` | v0.5.0 | Apache-2.0 | A | TypesInfo |  |  |  |  |
-| forbidigo | 99 | partial | `forbid-call` | `github.com/ashanbrown/forbidigo/v2` | v2.3.1 | Apache-2.0 | A | TypesInfo |  |  |  | patterns and messages; not yet: the `pkg` filter of a pattern; `analyze-types` resolves by import name only |
+| forbidigo | 99 | partial | `forbid-call` | `github.com/ashanbrown/forbidigo/v2` | v2.3.1 | Apache-2.0 | A | TypesInfo |  |  |  | patterns and messages; not yet: the `pkg` filter of a pattern; `analyze-types` resolves by import name only; a `.golangci.yml` read directly delegates it to golangci-lint when its options go beyond the native rule |
 | dogsled | 98 | missing |  | `github.com/golangci/golangci-lint/v2 (in-tree)` | v2.15.0 | GPL-3.0 | T | Syntax |  |  |  |  |
 | predeclared | 92 | missing |  | `github.com/nishanths/predeclared` | v0.3.0 | BSD-3-Clause | A | TypesInfo |  |  |  |  |
 | rowserrcheck | 92 | missing |  | `github.com/golangci/rowserrcheck` | v0.0.0-20261005233414-e0740d52dee8 | MIT | A | TypesInfo |  | yes |  |  |
@@ -113,7 +113,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | nilnil | 42 | missing |  | `github.com/Antonboom/nilnil` | v1.1.2 | MIT | A | TypesInfo |  |  |  |  |
 | iotamixing | 41 | missing |  | `github.com/AdminBenni/iota-mixing` | v1.0.0 | MIT | A | Syntax |  |  |  |  |
 | forcetypeassert | 40 | missing |  | `github.com/gostaticanalysis/forcetypeassert` | v0.2.0 | MIT | A | TypesInfo |  |  |  |  |
-| godoclint | 40 | partial | `doc-comment` | `github.com/godoc-lint/godoc-lint` | v0.11.4 | MIT | A | Syntax | yes |  |  | doc comment form only; the godoclint options are not read |
+| godoclint | 40 | partial | `doc-comment` | `github.com/godoc-lint/godoc-lint` | v0.11.4 | MIT | A | Syntax | yes |  |  | doc comment form only; the godoclint options are not read; a `.golangci.yml` read directly delegates it to golangci-lint when its options go beyond the native rule |
 | tagalign | 39 | missing |  | `github.com/4meepo/tagalign` | v1.4.4 | MIT | A | Syntax |  |  |  |  |
 | funlen | 37 | missing |  | `github.com/ultraware/funlen` | v0.2.0 | MIT | A | Syntax |  |  |  |  |
 | gosmopolitan | 37 | missing |  | `github.com/xen0n/gosmopolitan` | v1.3.0 | GPL-3.0 | A | TypesInfo |  |  |  |  |

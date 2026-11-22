@@ -36,6 +36,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- A `.golangci.yml` read directly delegates `revive`, `godoclint`, `forbidigo` and `depguard` to golangci-lint when it uses options their native rule does not cover, instead of approximating them; stderr names delegated linters apart from the settings that are not covered.
 - vxlint hosts golangci-lint's `misspell` (golangci/misspell v0.8.0) with its `mode`, `locale`, `extra-words` and `ignore-rules` settings.
 - vxlint hosts golangci-lint's `bodyclose`, `unconvert` (with `fast-math` and `safe`) and `unparam` (with `check-exported`) under their names.
 - vxlint hosts every go vet pass golangci-lint's `govet` can enable (46) and staticcheck's S, ST and QF checks next to SA. The `govet` group is now golangci-lint's 36 default passes (it no longer includes `nilness`) and the `staticcheck` group golangci-lint's default checks (SA, S, ST and QF but six ST checks); `vxlint migrate` and a `.golangci.yml` read directly map govet `enable`, `disable`, `enable-all`, `disable-all` and staticcheck `checks` (v1 `gosimple` and `stylecheck` too) in full.

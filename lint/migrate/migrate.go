@@ -79,11 +79,11 @@ func Golangci(dir, modRoot string) (res *Result, ok bool, err error) {
 // Path is the absolute path of the .vxlint.yml the result proposes, which relative globs in its config resolve against.
 func (r *Result) Path() string { return r.abs }
 
-// Uncovered lists the linters of the sources vxlint does not run in full, each once, in report order.
+// Uncovered lists the linters and settings of the sources vxlint neither runs in full nor delegates, each once, in report order.
 func (r *Result) Uncovered() []string {
 	var out []string
 	for _, it := range r.Items {
-		if it.Status != Migrated && !slices.Contains(out, it.Linter) {
+		if it.Status != Migrated && !slices.Contains(out, it.Linter) && !slices.Contains(r.Delegate, it.Linter) {
 			out = append(out, it.Linter)
 		}
 	}
@@ -101,7 +101,7 @@ func migrate(dir, modRoot string, always bool) (*Result, error) {
 		}
 		return p
 	}
-	var p plan
+	p := plan{delegateGaps: always}
 	res := &Result{}
 	rootDir := dir
 	read := func(path, kind string, apply func(*doc, map[string]any, string) (string, error)) error {

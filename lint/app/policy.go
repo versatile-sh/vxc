@@ -85,6 +85,9 @@ func readThrough(dir, modRoot string, warn io.Writer) (*rules.Config, *delegatio
 	if u := res.Uncovered(); len(u) > 0 {
 		fmt.Fprintf(warn, "vxlint: running %s; not covered in full: %s (vxlint migrate lists why)\n", src, strings.Join(u, ", "))
 	}
+	if len(res.Delegate) > 0 {
+		fmt.Fprintf(warn, "vxlint: running %s; delegated to golangci-lint: %s\n", src, strings.Join(res.Delegate, ", "))
+	}
 	cfg, err := rules.Parse(res.Path(), []byte(res.Config))
 	return cfg, &delegation{config: src, linters: res.Delegate}, err
 }

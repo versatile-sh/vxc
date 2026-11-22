@@ -106,7 +106,10 @@ func Lint(args []string, out, errOut io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if !*delegate {
+	if !*delegate && deleg != nil {
+		if len(deleg.linters) > 0 {
+			fmt.Fprintf(errOut, "vxlint: -delegate=false: not run: %s\n", strings.Join(deleg.linters, ", "))
+		}
 		deleg = nil
 	}
 	chosen, cfg, err := selectRules(*names, cfg)

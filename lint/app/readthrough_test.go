@@ -11,8 +11,8 @@ func TestGolangciReadThrough(t *testing.T) {
 		name, config, want, warn string
 	}{
 		{"only its linters run", "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\n", "init.go:3:1:", ""},
-		{"nothing mapped runs no rule", "version: \"2\"\nlinters:\n  default: none\n  enable: [whitespace]\n", "", "not covered in full: whitespace"},
-		{"a missing linter is named", "version: \"2\"\nlinters:\n  default: none\n  enable: [dogsled, gochecknoinits]\n", "init.go:3:1:", "not covered in full: dogsled"},
+		{"nothing mapped runs no rule", "version: \"2\"\nlinters:\n  default: none\n  enable: [whitespace]\n", "", "delegated to golangci-lint: whitespace"},
+		{"a missing linter is named", "version: \"2\"\nlinters:\n  default: none\n  enable: [dogsled, gochecknoinits]\n", "init.go:3:1:", "delegated to golangci-lint: dogsled"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
