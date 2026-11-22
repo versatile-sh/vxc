@@ -66,24 +66,26 @@ exclude:
   - "*.pb.go"
 ```
 
-{/* i18n-section:90641336b088 */}
+{/* i18n-section:98bac6653f2c */}
 
 ## Chaves
 
 | Chave | Significado |
 |---|---|
-| `extends` | Lista de arquivos de configuração, relativos ao arquivo que os cita, e presets embutidos como `vxc:recommended`; veja Extends |
-| `categories` | Categoria para `off`, `warn` ou `error`: o nível de toda regra nela; veja Categorias |
-| `rules` | Id da regra para `off`, `warn` ou `error`. Uma regra não listada recebe o nível da sua categoria; senão fica ativa em `error`, exceto `nolint-unused`, que fica desligada |
-| `options` | Opções de uma regra, sob o id da regra; veja abaixo. Uma lista informada substitui a lista padrão, não a estende |
-| `overrides` | Lista de `{files, rules, options}`. Os níveis e as opções de todo override cujos globs casam com o arquivo se aplicam em ordem, e o último vence; veja Overrides |
-| `settings` | Configurações compartilhadas que as regras leem; veja Settings |
+| `extends` | Uma lista de arquivos de configuração, relativos ao arquivo que os cita, e presets embutidos como `vxc:recommended`; veja Extends |
+| `categories` | Categoria para `off`, `warn` ou `error`: o nível de toda regra dela; veja Categorias |
+| `rules` | Id da regra para `off`, `warn` ou `error`. Uma regra que não está listada assume o nível da categoria, senão fica ativa em `error`, exceto `nolint-unused`, que fica off |
+| `options` | Opções de uma regra, sob o id da regra; veja abaixo. Uma lista que você informa substitui a lista padrão, não a estende |
+| `overrides` | Uma lista de `{files, rules, options}`. Os níveis e as opções de todo override cujos globs casam com o arquivo se aplicam em ordem, e o último vence; veja Overrides |
+| `settings` | Configurações compartilhadas que as regras leem; veja Configurações |
 | `exclude` | Globs de arquivos que não são analisados de forma alguma |
-| `full-parse` | `true` analisa cada arquivo por completo com `go/parser`, como `-full-parse` faz; o padrão pula corpos de função que nenhuma regra lê, o que é mais rápido, mas não reporta erro de sintaxe dentro de um corpo assim |
+| `full-parse` | `true` analisa cada arquivo por completo com `go/parser`, como `-full-parse` faz; o padrão pula corpos de função que nenhuma regra lê, o que é mais rápido, mas não reporta um erro de sintaxe dentro de um corpo assim |
+| `cache` | `false` executa sem o cache de resultados, como `-no-cache` faz; o padrão reaproveita os achados dos arquivos que não mudaram, veja Cache de resultados |
+| `typed` | Uma lista de analisadores tipados a executar com as regras de sintaxe, ou `[all]`; veja [Analisadores tipados](#typed-analyzers). `-typed` prevalece sobre ela |
 
-Chaves desconhecidas, ids de regra desconhecidos, categorias desconhecidas, settings desconhecidos, uma entrada de `extends` ausente ou em loop, um nível diferente de `off`, `warn` ou `error`, um glob inválido, uma expressão regular inválida e um override sem `files` são erros. Cada um é impresso como `path:line: message`, e a execução sai com 2. `path` é o valor de `-config` como informado, ou o caminho absoluto do arquivo que a busca encontrou.
+Chaves desconhecidas, ids de regra desconhecidos, categorias desconhecidas, configurações desconhecidas, uma entrada `extends` ausente ou em loop, um nível diferente de `off`, `warn` ou `error`, um glob inválido, uma expressão regular inválida e um override sem `files` são erros. Cada um é impresso como `path:line: message`, e a execução termina com 2. `path` é o valor de `-config` como foi dado, ou o caminho absoluto do arquivo que a busca encontrou.
 
-Uma regra `off` no nível superior ainda roda nos arquivos em que um override a liga. Um achado `warn` é impresso com `warning:` após a posição e não faz a execução falhar.
+Uma regra que está `off` no nível superior ainda roda para os arquivos em que um override a liga. Um achado `warn` é impresso com `warning:` depois da posição e não faz a execução falhar.
 
 {/* i18n-section:25d62ac01d21 */}
 
@@ -110,11 +112,11 @@ categories: {restriction: warn, pedantic: off}
 rules: {no-init: error}
 ```
 
-{/* i18n-section:ccbd6aa21217 */}
+{/* i18n-section:e902f7f813de */}
 
 ## Extends
 
-`extends` é uma lista mesclada em ordem: uma entrada posterior vence uma anterior, e o próprio arquivo vence todas. Uma entrada é um caminho relativo ao arquivo que a cita, ou um preset embutido. Arquivos estendidos podem estender outros.
+`extends` é uma lista mesclada em ordem, então uma entrada posterior vence uma anterior e o próprio arquivo vence todas elas. Uma entrada é um caminho relativo ao arquivo que a cita, ou um preset embutido. Arquivos estendidos podem estender outros.
 
 | Chave | Como mescla |
 |---|---|
@@ -123,6 +125,7 @@ rules: {no-init: error}
 | `overrides` | As listas são unidas em ordem, então os overrides do filho são verificados por último e vencem |
 | `exclude` | As listas são unidas |
 | `full-parse` | O último arquivo que o define vence |
+| `cache` | O último arquivo que o define vence |
 | `settings` | Chave a chave |
 
 Os globs de todo arquivo são relativos à pasta da configuração que o `vxlint` carregou, não à pasta do arquivo estendido. Um arquivo que não existe, um caminho absoluto, um preset desconhecido e um ciclo são erros reportados na linha do `extends`, como em `.vxlint.yml:2: extends "./base.yml": file not found`.
@@ -139,7 +142,7 @@ categories:
   pedantic: off
 ```
 
-Isso significa `clock-seam` e `env-root` em `error` e `doc-comment` em `warn`; `layout`, `no-init`, `forbid-call`, `deny-import`, `adr-ref` e `nolint-unused` ficam desligadas. Sem nenhuma configuração, toda regra exceto `nolint-unused` fica em `error`, como antes.
+Isto é, `clock-seam` e `env-root` em `error` e `doc-comment` em `warn`; `layout`, `no-init`, `forbid-call`, `deny-import`, `adr-ref` e `nolint-unused` ficam off. Sem nenhuma configuração, toda regra exceto `nolint-unused` fica em `error`, como antes.
 
 {/* i18n-section:7535d0e190f3 */}
 

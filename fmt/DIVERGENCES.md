@@ -14,6 +14,10 @@ The conformance suite (`mise run conform`) accepts the differences listed here a
 | Tests | `TestGciStandardSectionFollowsTheToolchain` (fails when gci's own list catches up, so this entry is dropped); `mise run fmt-parity` counts a file that differs from standalone gci only because it imports such a package as `divergent`, not as a difference, and the breaking suite has one (`mldsa.go`) |
 | Differences in the set | `GOROOT/src` also holds packages behind build tags or experiments (`arena`, `crypto/boring`, `syscall/js`, `simd`, `runtime/asan`, `builtin`); all are standard, so vxfmt counts them as golangci-lint's go1.27.0 list mostly does |
 
+## golines: generated files
+
+The golines command skips a file whose leading comments look generated (`--ignore-generated`, on by default) and prints nothing for it; golangci-lint's golines formatter, and vxfmt, format every file they are given and leave generated files to `exclusions.generated`. `mise run fmt-parity` runs the golines command with `--no-ignore-generated`.
+
 ## golangci-lint 2.15.0 fmt: settings it passes differently
 
 Not observed as a byte difference on the five corpora, recorded from its source: golangci-lint embeds goimports of x/tools v0.52.0 and gci v0.13.7, and calls gofumpt with an empty module path and the root module's Go version, where the gofumpt command reads each file's go.mod. `vxfmt migrate` reports the module path as a partial setting.

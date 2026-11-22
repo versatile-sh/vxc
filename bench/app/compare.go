@@ -58,6 +58,9 @@ func compareCmd(args []string, out, errOut io.Writer) error {
 	if len(argvA) == 0 || len(argvB) == 0 || *runs < 1 || *resamples < 10000 {
 		return errors.New("compare needs -a and -b commands, -runs >= 1 and -resamples >= 10000")
 	}
+	if *mode != "warm" && *mode != "cold" {
+		return fmt.Errorf("-mode %q is neither warm nor cold", *mode)
+	}
 	s := measure.Suite{Name: "compare", Dir: *dir, CPUs: *cpus, Memory: *memory, Nice: 19}
 	ok, err := parseExits(*okExit)
 	if err != nil {

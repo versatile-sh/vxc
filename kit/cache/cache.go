@@ -1,5 +1,5 @@
-// Package cache is a content-addressed store: a value is written once under the hash of everything that produced it and
-// never changes, so any process, a daemon or a remote store can share entries without invalidation.
+// Package cache holds vxc's on-disk caches: a content-addressed Store for typed packages and Files, the per-file results
+// of the syntax tier with a stat index; values are written once under the hash of their inputs and never change.
 package cache
 
 import (
@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 )
 
@@ -38,21 +39,11 @@ func (d Dir) Get(k Key) ([]byte, bool, error) {
 }
 
 // Put writes v under k; a concurrent Put of the same key is harmless because both write the same bytes.
-func (d Dir) Put(k Key, v []byte) error {
-	p := d.path(k)
-	if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
-		return err
-	}
-	tmp, err := os.CreateTemp(filepath.Dir(p), ".tmp-*")
-	if err != nil {
-		return err
-	}
-	_, werr := tmp.Write(v)
-	cerr := tmp.Close()
-	if err := errors.Join(werr, cerr); err != nil {
-		return errors.Join(err, os.Remove(tmp.Name()))
-	}
-	return os.Rename(tmp.Name(), p)
+func (d Dir) Put(k Key, v []byte) error { return writeFile(d.path(k), v) }
+
+// Usage returns the number of entries in d and their bytes; a missing directory is empty.
+func (d Dir) Usage() (Usage, error) {
+	return usage(string(d), func(p string) (bool, bool) { return !strings.HasPrefix(filepath.Base(p), ".tmp-"), false })
 }
 
 func (d Dir) path(k Key) string {

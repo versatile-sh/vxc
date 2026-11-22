@@ -119,6 +119,8 @@ func (h historyFlags) appendCompare(raw [2][]measure.Sample, argv [2][]string, m
 			r.Findings = &findings
 		}
 		rows[i] = summaryRow(r, measure.Summarize(raw[i]))
+		lo, hi := stats.BootstrapMedianCI(values(raw[i], metrics[0].pick), resamples, seed, 0.95)
+		rows[i].CI95 = &[2]float64{measure.Round4(lo), measure.Round4(hi)}
 	}
 	a, b := values(raw[0], metrics[0].pick), values(raw[1], metrics[0].pick)
 	lo, hi := stats.BootstrapRatioCI(b, a, resamples, seed, 0.95)

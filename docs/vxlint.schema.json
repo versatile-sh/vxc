@@ -152,6 +152,10 @@
       "description": "Parse every file in full with go/parser, so a syntax error inside a function body is reported.",
       "type": "boolean"
     },
+    "cache": {
+      "description": "false runs without the result cache, as --no-cache does; the default reuses the findings of files that did not change.",
+      "type": "boolean"
+    },
     "typed": {
       "description": "Typed go/analysis analyzers to run with the syntax rules: names, the groups govet, staticcheck and versatile, or all. The -typed flag beats it.",
       "type": "array",

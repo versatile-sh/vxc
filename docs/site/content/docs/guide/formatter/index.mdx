@@ -20,6 +20,10 @@ vxfmt runs gofmt (with `-s` and `-r`), gofumpt, goimports and gci in one process
 
 gofmt's testdata, gofumpt's test scripts, gci's and goimports' test tables pass through vxfmt, and on cobra, etcd, prometheus, hugo and kubernetes, as they are and with formatting noise added, no file differs from the reference tools, per formatter or for the chain. Speed, CPU and memory against each tool are in the [benchmark report](/docs/guide/benchmarks).
 
+## Verdict
+
+The verdict of vxfmt against each peer that does the same work is a row of the [Verdicts](/docs/guide/benchmarks#verdicts) table: whether the result is the same, then warm and cold time, CPU time and peak memory as the peer over vxfmt, the cost per 1,000 pull requests and the target. A peer without a proven same result has no ratio.
+
 ## Start
 
 [Quickstart](/docs/guide/formatter/quickstart) · [CI](/docs/guide/formatter/ci) · [Editors](/docs/guide/formatter/editors) · [What it does not do](/docs/guide/formatter/unsupported-features)

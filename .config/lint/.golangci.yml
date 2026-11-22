@@ -127,7 +127,7 @@ linters:
         text: 'G(204|304|122|703)'
       # vxtest runs git, go test and the test binaries it built with the flags and packages its user gave or it selected,
       # and reads the test files and inputs of the packages it loaded.
-      - path: '(^|/)(app/(app|run|inputs)|gitdiff/gitdiff|resultcache/(resultcache|source)|cacheprog/cacheprog)\.go$'
+      - path: '(^|/)(app/(app|run|inputs|vet)|gitdiff/gitdiff|resultcache/(resultcache|source)|cacheprog/cacheprog)\.go$'
         linters: [gosec]
         text: 'G(204|304)'
       # The conformance runner runs the tools under comparison, reads the scenarios and divergence lists, writes the report.

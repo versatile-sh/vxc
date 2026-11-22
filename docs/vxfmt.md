@@ -1,6 +1,6 @@
 # vxfmt
 
-`vxfmt` runs gofmt (with `-s` and `-r`), gofumpt, goimports and gci in one process, in one pass over each file, in
+`vxfmt` runs gofmt (with `-s` and `-r`), gofumpt, goimports, gci and golines in one process, in one pass over each file, in
 parallel. Its output is byte-identical to the pinned reference tools run one after the other in golangci-lint's
 order, and it never starts the `go` command.
 
@@ -10,6 +10,7 @@ order, and it never starts the `go` command.
 | gofumpt | `mvdan.cc/gofumpt` v0.12.0 |
 | goimports | `golang.org/x/tools` v0.53.0, `internal/imports` vendored |
 | gci | `github.com/daixiang0/gci` v0.14.0, with the toolchain's standard packages for its `standard` section |
+| golines | `github.com/golangci/golines` v0.16.0 (the fork golangci-lint embeds), ported from its decorated tree to line breaks on the token stream (`fmt/internal/lines`, [design](vxfmt-lines.md)) |
 
 `vxfmt version` prints the pins. Build it with Go 1.27.3: `go/printer` decides gofmt's output, and another Go release
 may print differently.
@@ -54,7 +55,7 @@ copy. It is a file of its own rather than a section of `.vxlint.yml`, as oxfmt's
 two tools release and validate their configs independently.
 
 ```yaml
-enable: [gofmt, gofumpt, goimports, gci]   # applied in this order, whatever the order here
+enable: [gofmt, gofumpt, goimports, gci, golines]   # applied in this order, whatever the order here
 settings:
   gofmt:
     simplify: true                          # default true, as in golangci-lint
@@ -74,6 +75,12 @@ settings:
     no-lex-order: false
     no-inline-comments: false
     no-prefix-comments: false
+  golines:
+    max-len: 100                            # golines' defaults
+    tab-len: 4
+    shorten-comments: false
+    reformat-tags: true
+    chain-split-dots: true
 exclusions:
   generated: lax                            # lax (default), strict or disable, with golangci-lint's meanings
   paths: ['^third_party/']                  # regular expressions on the slash-separated path
@@ -125,7 +132,7 @@ writes nothing without `-write`. Differences that remain by design:
 |---|---|
 | gci v0.13.7 and x/tools v0.52.0, embedded | gci v0.14.0 and x/tools v0.53.0, the standalone tools' versions |
 | gofumpt with an empty module path and the root module's Go version | gofumpt with each file's go.mod, as the gofumpt command does (set `module-path` or `lang-version` to pin them) |
-| golines and swaggo | not in v1; `migrate` reports them as unsupported |
+| swaggo | not supported; `migrate` reports it as unsupported |
 | serial, no cache | parallel, cached |
 
 Known byte differences and their causes are in [fmt/DIVERGENCES.md](../fmt/DIVERGENCES.md). One is deliberate: gci's `standard` section uses the toolchain's standard packages, not gci v0.14.0's built-in list, which lacks Go 1.27 packages such as `crypto/mldsa`; golangci-lint fmt does the same with its own Go 1.27.0 list.
@@ -146,6 +153,6 @@ reproduces the first run's bytes, as it must.
 
 ## Not in v1
 
-Long-line splitting (golines; planned as a token-level pass), `swaggo`, and resolving a
+`swaggo`, and resolving a
 missing import from a module outside the build list (goimports also scans the whole module cache; vxfmt searches the
 main modules, the build list or `vendor/`, and GOROOT, through its index).

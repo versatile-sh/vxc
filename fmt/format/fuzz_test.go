@@ -14,6 +14,7 @@ import (
 
 	"github.com/versatile-sh/vxc/fmt/format"
 	"github.com/versatile-sh/vxc/fmt/gomod"
+	"github.com/versatile-sh/vxc/fmt/internal/lines"
 )
 
 func fuzzPipelines(tb testing.TB, dir string) []*format.Pipeline {
@@ -24,6 +25,8 @@ func fuzzPipelines(tb testing.TB, dir string) []*format.Pipeline {
 		tb.Fatal(err)
 	}
 	src := &gomod.Source{Project: proj, Index: &gomod.Index{}}
+	golines := lines.Default()
+	golines.MaxLen = 60
 	gci, err := gciconfig.YamlConfig{SectionStrings: []string{"standard", "default", "prefix(example.com)"}}.Parse()
 	if err != nil {
 		tb.Fatal(err)
@@ -34,6 +37,7 @@ func fuzzPipelines(tb testing.TB, dir string) []*format.Pipeline {
 		{GoImports: &format.GoImports{LocalPrefix: "example.com"}, Project: proj, Source: src},
 		{Gci: gci, Project: proj},
 		{GoFmt: &format.GoFmt{Simplify: true}, GoFumpt: &format.GoFumpt{}, GoImports: &format.GoImports{}, Gci: gci, Project: proj, Source: src},
+		{GoFmt: &format.GoFmt{Simplify: true}, Gci: gci, Golines: &golines, Project: proj},
 	}
 }
 

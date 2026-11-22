@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/engine"
 	"github.com/versatile-sh/vxc/kit/output"
 	"github.com/versatile-sh/vxc/kit/port"
@@ -36,6 +37,9 @@ func Lint(args []string, out, errOut io.Writer) error {
 	if len(args) > 0 && args[0] == "migrate" {
 		return migrate.Run(args[1:], out, errOut)
 	}
+	if len(args) > 0 && args[0] == "cache" {
+		return cacheCommand(args[1:], out, errOut)
+	}
 	fs := flag.NewFlagSet("vxlint", flag.ContinueOnError)
 	fs.SetOutput(errOut)
 	workers := fs.Int("workers", runtime.GOMAXPROCS(0), "parallel workers")
@@ -49,11 +53,11 @@ func Lint(args []string, out, errOut io.Writer) error {
 	noConfig := fs.Bool("no-config", false, "ignore any "+rules.FileName)
 	ignoreNolint := fs.Bool("ignore-nolint", false, "report what //nolint directives would silence, to compare with tools that do not read them")
 	var tf struct{ names, cacheDir, loader, off string }
-	noCache := fs.Bool("no-cache", false, "run the typed analyzers without reading or writing the cache")
+	noCache := fs.Bool("no-cache", false, "run without reading or writing the cache, for the syntax rules and the typed analyzers")
 	remote := fs.String("remote-cache", "", "shared typed cache behind the local one: http(s)://host/prefix (vxlint cache-server) or s3://bucket/prefix (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION, AWS_ENDPOINT_URL)")
 	daemon := fs.Bool("daemon", false, "run the typed analyzers in the vxlint daemon of this build, started on first use and stopped after 15 minutes idle, which keeps the typed cache in memory")
 	fs.StringVar(&tf.names, "typed", "", "comma-separated typed analyzers or groups to run (govet, staticcheck, versatile), all, or none; beats the typed list of the config file")
-	fs.StringVar(&tf.cacheDir, "cache-dir", "", "directory of the typed cache (default: vxc/typed under the user cache directory)")
+	fs.StringVar(&tf.cacheDir, "cache-dir", "", "directory of the vxc cache, results in lint/ and typed packages in typed/ (default: vxc under the user cache directory)")
 	fs.StringVar(&tf.loader, "loader", "kit", "how the typed tier lists packages: kit (vxc's own loader, falling back to go list for what it does not support) or go-list")
 	fs.StringVar(&tf.off, "typed-off", "", "comma-separated engine levers to switch off, for measurement: "+known(leverSwitches))
 	fs.Usage = func() {
@@ -104,11 +108,22 @@ func Lint(args []string, out, errOut io.Writer) error {
 	if len(files) == 0 {
 		return fmt.Errorf("no Go files found under %s", root)
 	}
-	load := golang.NewBuild(splitList(*tags)).Load
+	build := golang.NewBuild(splitList(*tags))
+	shallow := !*fullParse && (cfg == nil || !cfg.FullParse)
+	*noCache = *noCache || cfg != nil && cfg.NoCache
 	filter, filterBodies := newFilter(cfg, chosen, *ignoreNolint)
 	var res service.Result
 	if len(chosen) > 0 || len(analyzers) == 0 {
-		res = service.Lint(files, service.Options{Rules: chosen, Load: load, Workers: *workers, Schedule: sched, Module: golang.Module{Root: modRoot, Path: mod}, Filter: filter, FilterBodies: filterBodies, Shallow: !*fullParse && (cfg == nil || !cfg.FullParse)})
+		var results *cache.Run
+		if !*noCache {
+			results = openCache(cacheRun{dir: tf.cacheDir, root: root, modRoot: modRoot, modPath: mod, build: build, shallow: shallow, ignoreNolint: *ignoreNolint, cfg: cfg, chosen: chosen}, errOut)
+		}
+		res = service.Lint(files, service.Options{Rules: chosen, Load: build.Load, Workers: *workers, Schedule: sched, Module: golang.Module{Root: modRoot, Path: mod}, Filter: filter, FilterBodies: filterBodies, Shallow: shallow, Cache: results})
+		if results != nil {
+			if err := results.Close(); err != nil {
+				fmt.Fprintf(errOut, "warning: the result cache was not fully written: %v\n", err)
+			}
+		}
 	} else {
 		res.Files = len(files)
 	}
@@ -154,7 +169,7 @@ func Lint(args []string, out, errOut io.Writer) error {
 		return fmt.Errorf("no Go files to lint under %s: all %d are excluded by build constraints (see -tags)", root, res.Files)
 	}
 	failing := countErrors(res.Findings)
-	fmt.Fprintf(errOut, "files=%d excluded=%d bytes=%d findings=%d errors=%d warnings=%d\n", res.Files, res.Excluded, res.Bytes, len(res.Findings), len(res.Errors), len(res.Findings)-failing)
+	fmt.Fprintf(errOut, "files=%d excluded=%d bytes=%d findings=%d errors=%d warnings=%d cached=%d\n", res.Files, res.Excluded, res.Bytes, len(res.Findings), len(res.Errors), len(res.Findings)-failing, res.Cached)
 	if len(res.Errors) > 0 {
 		return fmt.Errorf("%d files failed to load or parse", len(res.Errors))
 	}

@@ -78,9 +78,11 @@ type Config[O any] struct {
 	Typed      []string
 	Settings   map[string]any
 	Dir        string
+	NoCache    bool
 	cats       map[string]string
 	nodes      []*yaml.Node
 	fullSet    bool
+	cacheSet   bool
 	force      []string
 }
 
@@ -94,6 +96,7 @@ type layer[O any] struct {
 	FullParse  *bool              `yaml:"full-parse"`
 	Typed      []string           `yaml:"typed"`
 	Settings   map[string]any     `yaml:"settings"`
+	Cache      *bool              `yaml:"cache"`
 }
 
 type layerOverride[O any] struct {
@@ -209,6 +212,9 @@ func parse[O any](path string, data []byte, schema Schema[O], stack []string) (*
 	if l.FullParse != nil {
 		own.FullParse = *l.FullParse
 	}
+	if l.Cache != nil {
+		own.NoCache, own.cacheSet = !*l.Cache, true
+	}
 	if n := value(&root, "options"); n != nil {
 		own.nodes = []*yaml.Node{n}
 	}
@@ -293,6 +299,9 @@ func (c *Config[O]) overlay(p *Config[O]) {
 	c.Exclude = append(c.Exclude, p.Exclude...)
 	if p.fullSet {
 		c.FullParse, c.fullSet = p.FullParse, true
+	}
+	if p.cacheSet {
+		c.NoCache, c.cacheSet = p.NoCache, true
 	}
 	if p.Typed != nil {
 		c.Typed = p.Typed

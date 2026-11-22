@@ -43,7 +43,7 @@ function pageData(params: { '*'?: string; lang?: string }) {
 export function loader({ params }: Route.LoaderArgs) {
   const data = pageData(params);
   const text = readFileSync(join(process.cwd(), 'content/docs', data.path), 'utf8');
-  return { ...data, bench: text.includes('<ToolBenchmarks') ? buildBench(undefined, data.lang) : null };
+  return { ...data, bench: (text.includes('<ToolBenchmarks') || text.includes('<UseCases')) ? buildBench(undefined, data.lang) : null };
 }
 
 export async function clientLoader({ params, serverLoader }: Route.ClientLoaderArgs) {
