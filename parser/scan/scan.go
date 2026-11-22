@@ -11,10 +11,12 @@ import (
 
 var errTooLarge = errors.New("scan: source larger than 4 GiB")
 
-// Error is a lexical error: the byte offset it is reported at and go/scanner's message.
+// Error is a lexical error: the byte offset it is reported at, go/scanner's message, and the index of the token being
+// scanned when go/scanner reports it.
 type Error struct {
 	Offset int
 	Msg    string
+	Token  int
 }
 
 // LineDirective is one valid line directive: Next is the offset of the line it applies from, Offset the offset after

@@ -1,5 +1,5 @@
 // Package differ compares vxc_parser, through the go/ast converter, with go/parser on one file, and classifies the
-// outcome: equal trees, both rejecting, go/parser's first error inside a lazy body, or an unexplained difference.
+// outcome: equal trees and errors, both rejecting, go/parser's first error inside a lazy body, or a difference.
 package differ
 
 import (
@@ -10,6 +10,7 @@ import (
 	"go/scanner"
 	"go/token"
 	"reflect"
+	"sort"
 
 	vx "github.com/versatile-sh/vxc/parser/ast"
 	"github.com/versatile-sh/vxc/parser/goast"
@@ -19,39 +20,107 @@ import (
 // Class is the outcome of one comparison.
 type Class string
 
-// The classes; only Equal, BothReject and BodyReject are explained.
+// The classes; Equal, Rejected, BothReject and BodyReject are explained.
 const (
 	Equal      Class = "equal"
-	BothReject Class = "both-reject"
-	BodyReject Class = "body-reject"
+	Rejected   Class = "equal, with equal errors"
+	BothReject Class = "both reject"
+	BodyReject Class = "go/parser's first error is inside a lazy body"
+	TreeDiff   Class = "unexplained: trees differ"
+	ErrorDiff  Class = "unexplained: errors differ"
 	OnlyVxc    Class = "unexplained: only vxc rejects"
 	OnlyGo     Class = "unexplained: only go/parser rejects, outside bodies"
-	TreeDiff   Class = "unexplained: trees differ"
 )
 
 // Explained reports whether the class is an accepted outcome.
-func (c Class) Explained() bool { return c == Equal || c == BothReject || c == BodyReject }
+func (c Class) Explained() bool {
+	return c == Equal || c == Rejected || c == BothReject || c == BodyReject
+}
 
 // Differ holds a vxc parser; it is not safe for concurrent use.
 type Differ struct {
 	p syntax.Parser
 }
 
-// Compare parses src with both parsers and returns the class and, when unexplained, the first difference.
+func goParse(filename string, src []byte) (*token.FileSet, *ast.File, scanner.ErrorList) {
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, filename, src, parser.ParseComments|parser.SkipObjectResolution)
+	var list scanner.ErrorList
+	if err != nil && !errors.As(err, &list) {
+		list = scanner.ErrorList{{Msg: err.Error()}}
+	}
+	return fset, f, list
+}
+
+// Compare parses src with every body, compares the whole trees, broken files included, and the error lists.
 func (d *Differ) Compare(filename string, src []byte) (Class, string) {
-	gset := token.NewFileSet()
-	want, gerr := parser.ParseFile(gset, filename, src, parser.ParseComments|parser.SkipObjectResolution)
+	gset, want, gerrs := goParse(filename, src)
+	d.p.Bodies = syntax.All
 	f, verr := d.p.Parse(src)
-	switch {
-	case gerr != nil && verr != nil:
-		return BothReject, ""
-	case verr != nil:
+	if f == nil {
 		return OnlyVxc, verr.Error()
-	case gerr != nil:
-		if insideBodies(f, gerr) {
+	}
+	var verrs syntax.ErrorList
+	errors.As(verr, &verrs)
+	if diff := diffErrors(gerrs, verrs); diff != "" {
+		return ErrorDiff, diff
+	}
+	vset := token.NewFileSet()
+	got := goast.Convert(vset, filename, f)
+	c := cmp{gset: gset, vset: vset}
+	c.value(reflect.ValueOf(want), reflect.ValueOf(got), "File")
+	if c.diff != "" {
+		return TreeDiff, c.diff
+	}
+	if len(gerrs) > 0 {
+		return Rejected, ""
+	}
+	return Equal, ""
+}
+
+func diffErrors(g scanner.ErrorList, v syntax.ErrorList) string {
+	type e struct {
+		off int
+		msg string
+	}
+	var a, b []e
+	for _, x := range g {
+		a = append(a, e{x.Pos.Offset, x.Msg})
+	}
+	for _, x := range v {
+		b = append(b, e{x.Offset, x.Msg})
+	}
+	less := func(s []e) func(i, j int) bool {
+		return func(i, j int) bool { return s[i].off < s[j].off || s[i].off == s[j].off && s[i].msg < s[j].msg }
+	}
+	sort.Slice(a, less(a))
+	sort.Slice(b, less(b))
+	if reflect.DeepEqual(a, b) {
+		return ""
+	}
+	return fmt.Sprintf("go/parser %v, vxc %v", a, b)
+}
+
+// CompareLazy parses src with lazy bodies and compares the trees with go/parser's, bodies emptied on its side.
+func (d *Differ) CompareLazy(filename string, src []byte) (Class, string) {
+	gset, want, gerrs := goParse(filename, src)
+	d.p.Bodies = syntax.Lazy
+	f, verr := d.p.Parse(src)
+	if f == nil {
+		return OnlyVxc, verr.Error()
+	}
+	var verrs syntax.ErrorList
+	errors.As(verr, &verrs)
+	switch {
+	case len(gerrs) > 0 && len(verrs) > 0:
+		return BothReject, ""
+	case len(verrs) > 0:
+		return OnlyVxc, verr.Error()
+	case len(gerrs) > 0:
+		if insideBodies(f, gerrs) {
 			return BodyReject, ""
 		}
-		return OnlyGo, gerr.Error()
+		return OnlyGo, gerrs.Error()
 	}
 	vset := token.NewFileSet()
 	got := goast.Convert(vset, filename, f)
@@ -64,16 +133,12 @@ func (d *Differ) Compare(filename string, src []byte) (Class, string) {
 	return Equal, ""
 }
 
-func insideBodies(f *vx.File, err error) bool {
-	var list scanner.ErrorList
-	if !errors.As(err, &list) || len(list) == 0 {
-		return false
-	}
+func insideBodies(f *vx.File, list scanner.ErrorList) bool {
 	first := uint32(list[0].Pos.Offset)
 	in := false
 	f.Each(vx.KindBlockStmt, func(id vx.NodeID) {
-		t := f.Tok[id]
-		if first > f.TokOff[t] && first <= f.TokOff[f.Match[t]] {
+		b := f.BlockStmt(id)
+		if b.Lazy()&1 != 0 && first > f.TokOff[b.Tok()] && first <= f.TokOff[b.Rbrace()] {
 			in = true
 		}
 	})

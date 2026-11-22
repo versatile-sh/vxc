@@ -8,17 +8,9 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## Unreleased
 
-### Added
-
-- `vxbench -version` and `vxtest -version` (also `--version`) print the module version recorded at build time.
-
 ### Fixed
 
-- `vxlint -rules` accepts `nolint-unused`, as `.vxlint.yml` does: `-rules no-init,nolint-unused` reports the `//nolint` directives that suppress nothing, with or without a config file.
-- `kit/load` matches `go list` in five more setups: outside any module, and for a relative pattern outside the main modules (such as `./...` at the root of a workspace that is no module), the pattern is listed with go's error instead of failing the load; a missing folder is listed under the pattern as written; a `vendor/modules.txt` that does not match `go.mod` and an unpruned module (go before 1.17) whose requirements lack their `go.sum` lines fail the load as go does; a `go.work` entry whose folder is missing is named in the error. Found by the conformance suite against `go list`.
 - `kit/load` reports four package errors the way `go list -e` does: an import cycle on the package the cycle returns to, a test whose imports lead back to the package under test ("import cycle not allowed in test", with the recompiled test copies), a local import such as `"./b"`, and an import of a main package. It also refuses a `go.mod` or `go.work` whose `go` line is newer than the running Go, as `go list` does with `GOTOOLCHAIN=local`. Found by the conformance suite against `go list`.
-- `TestCompareInterleavesAndReportsEveryMetric` no longer asserts a timing verdict, which flaked under load.
-- The parser's "expected X, found Y" errors say Y as `go/parser` does: a literal by its text, an inserted semicolon as `newline` and any other token in single quotes. Found by the conformance suite against `go/parser`.
 
 ## 0.3.0 - 2026-11-22
 
