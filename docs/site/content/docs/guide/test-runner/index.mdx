@@ -1,0 +1,37 @@
+---
+title: "vxtest"
+description: "Runs go test on only the packages your change can affect, with the reason for each, a content-keyed result cache and controls for cores, memory and shards."
+status: available
+---
+
+<ToolBenchmarks tool="vxtest" compact />
+
+vxtest runs `go test` on the packages a change can affect, and on no other. Flags after `--` go to `go test` unchanged, standard output stays what `go test` prints, and the exit status is `go test`'s.
+
+```sh
+vxtest                          # go test on the packages the change since origin/main can affect
+vxtest --dry-run --explain      # the selection and the reason for each package, nothing run
+vxtest --all ./...              # no selection
+```
+
+## What it does
+
+| Feature | Page | Release |
+|---|---|---|
+| Selection from the git diff, with a reason per package | [Selection](/docs/guide/test-runner/selection) | v0.3.0 |
+| A result cache keyed on content, shareable between machines, and a remote cache for Go's build outputs | [Result cache](/docs/guide/test-runner/result-cache) | on `main`, next release |
+| Cores, threads, CPU affinity, a memory budget and priority for the whole run | [Resource controls](/docs/guide/test-runner/resources) | on `main`, next release |
+| CI shards balanced by recorded run time | [Sharding](/docs/guide/test-runner/sharding) | on `main`, next release |
+| A phase summary after every run, a trace file, per-test stats and flaky candidates | [Stats and phases](/docs/guide/test-runner/stats) | on `main`, next release |
+
+## Keep a full run
+
+Selection reads code and files, not the environment. A test that depends on an environment variable, the network, the clock, a file outside its package tree that it reads through `../`, or another GOOS or tag set can fail without any change vxtest sees. Every company that selects tests in production also runs the whole suite on a schedule or after merge. Do the same: for example `vxtest --all` nightly or on `main`.
+
+## Proof
+
+On etcd and prometheus, every package that failed in a full `go test` run after a fault was injected into one library file (10 faults, up to 59 failing packages) was selected. A change to the etcd server binary selects the end-to-end tests that run it. The replay of 13 recorded commits passes too, but each of those full runs had one failing package, the same on every commit of its repository, so it shows little. Over the last 200 commits of etcd and prometheus, the default runs every package on 22 and 5 commits and selects a mean of 22% and 14% of the packages. On three real etcd commits, vxtest used 1.9 to 21.7 times less CPU than `go test` on the full suite, with the same result for every test it ran and for every package it skipped (9,216 test results compared, 0 mismatches); three runs per side, so no row is significant at 0.05 yet. The tables are on the [benchmarks](/docs/guide/benchmarks#vxtest) page.
+
+## Verdict
+
+The verdict of vxtest against each peer that does the same work is a row of the [Verdicts](/docs/guide/benchmarks#verdicts) table: whether the result is the same, then warm and cold time, CPU time and peak memory as the peer over vxtest, the cost per 1,000 pull requests and the target. A peer without a proven same result has no ratio.

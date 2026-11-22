@@ -1,0 +1,45 @@
+---
+title: "Migrar"
+description: "Troque o go test ou o gotestsum pelo vxtest sem mudar os seus testes nem os seus relatórios."
+status: available
+---
+
+{/* i18n-meta:42f0e90c8786 */}
+
+{/* i18n-section:e681df7555b6 */}
+
+O vxtest envolve o `go test`; os seus testes, build tags e relatórios continuam como estão.
+
+{/* i18n-section:38eb7a7d462a */}
+
+## A partir do go test
+
+| go test | vxtest |
+|---|---|
+| `go test ./...` | `vxtest` (a seleção) ou `vxtest --all ./...` (todos os pacotes) |
+| `go test -race -count=1 ./...` | `vxtest -- -race -count=1` |
+| `go test -p 4 ./...` | `vxtest -- -p 4`, ou `vxtest --procs 4` |
+| `go test -tags integration ./...` | `vxtest -- -tags integration` (as tags também valem para o grafo de pacotes) |
+| `go test -json ./...` | `vxtest -- -json` |
+
+As flags depois de `--` vão para o `go test` sem mudança. O código de saída é o do `go test`, e 0 quando nada é selecionado.
+
+{/* i18n-section:2137fffe71f3 */}
+
+## A partir do gotestsum
+
+O gotestsum continua formatando a saída; o vxtest decide o que roda:
+
+```sh
+gotestsum --raw-command -- vxtest -- -json
+```
+
+| gotestsum | vxtest |
+|---|---|
+| `gotestsum tool ci-matrix` | `vxtest --shard i/n`, balanceado pelo tempo de execução registrado |
+
+{/* i18n-section:6825030f355b */}
+
+## Mantenha uma execução completa
+
+A seleção é a mudança; a suíte completa é a rede. Rode `vxtest --all` na `main` ou à noite, como mostra [CI e outras configurações](/docs/guide/test-runner/ci).

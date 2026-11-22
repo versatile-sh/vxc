@@ -34,13 +34,13 @@ Ele procura em `dir` e na raiz do módulo, e em `.config/lint/` de cada um, por 
 
 Os presets do golangci-lint (`linters.presets`) não mapeiam para as categorias do vxlint, que agrupam as regras do próprio vxlint, então o migrate continua lendo-os como antes e não escreve `categories`. Toda regra que não é migrada é escrita como `off`, de modo que o arquivo executa só o que a configuração antiga executava. Todo o resto é listado como não suportado: outros linters, exclusões com `text`, `source` ou `path-except`, expressões regulares que não são caminhos simples e `issues.new*`. Continue executando a ferramenta original para isso. Os comentários `//nolint` não precisam de mudança: o vxlint os lê com a semântica do golangci-lint. Códigos de saída: 0 concluído, 1 nada a migrar, 2 um erro, incluindo um `.vxlint.yml` existente sem `-force`.
 
-{/* i18n-section:fd37a559d78c */}
+{/* i18n-section:20c059ca50f6 */}
 
 ## Exemplo
 
-Um módulo analisado hoje pelo golangci-lint v2:
+Um módulo verificado hoje pelo golangci-lint v2, e o `.vxlint.yml` que `vxlint migrate -write .` grava para ele:
 
-```yaml title=".golangci.yml"
+```yaml tab=".golangci.yml"
 version: "2"
 linters:
   default: none
@@ -72,7 +72,38 @@ linters:
         linters: [revive]
 ```
 
-A execução de teste imprime o relatório e depois o arquivo proposto:
+```yaml tab=".vxlint.yml"
+# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
+rules:
+  doc-comment: error
+  adr-ref: "off"
+  clock-seam: "off"
+  env-root: "off"
+  layout: "off"
+  no-init: error
+  forbid-call: error
+  deny-import: error
+options:
+  forbid-call:
+    patterns:
+      - match: ^fmt\.Print.*$
+        message: use the injected logger
+    exclude-dirs: []
+    exclude-files: []
+  deny-import:
+    lists:
+      - name: logger
+        deny:
+          - pkg: github.com/sirupsen/logrus
+            message: use log/slog
+overrides:
+  - files:
+      - '**/*cmd/**'
+    rules:
+      forbid-call: "off"
+```
+
+A simulação imprime o relatório e depois o arquivo proposto:
 
 ```text
 $ vxlint migrate .
@@ -129,7 +160,7 @@ $ echo $?
 0
 ```
 
-`errcheck` precisa de tipos, então continua no golangci-lint. A exclusão de `cmd/` virou um override, e a exclusão por `text` foi descartada, então o vxlint reporta o que essa exclusão escondia.
+`errcheck` precisa de tipos, então fica com o golangci-lint. A exclusão de `cmd/` virou um override, e a exclusão por `text` foi descartada, então o vxlint reporta o que ela escondia.
 
 {/* i18n-section:64bd70cb12ec */}
 

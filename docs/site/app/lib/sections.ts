@@ -4,6 +4,7 @@ export type SidebarNames = {
   introduction: string;
   configure: string;
   features: string;
+  migration: string;
   reference: string;
   resources: string;
   contribute: string;
@@ -16,6 +17,7 @@ type Spec = string | { folder: string; open?: boolean; index?: string; items: Sp
 
 const linter = '/docs/guide/linter';
 const formatter = '/docs/guide/formatter';
+const tester = '/docs/guide/test-runner';
 
 function spec(names: SidebarNames): Spec[] {
   return [
@@ -30,17 +32,17 @@ function spec(names: SidebarNames): Spec[] {
           folder: names.features,
           items: [
             { folder: names.rules, index: `${linter}/rules`, items: ['rules:*'] },
+            `${linter}/automatic-fixes`,
             `${linter}/ignore-files`,
             `${linter}/ignore-comments`,
             `${linter}/multi-file-analysis`,
-            `${linter}/type-aware`,
             `${linter}/output-formats`,
-            `${linter}/exit-codes`,
+            `${linter}/type-aware`,
             `${linter}/custom-rules`,
-            `${linter}/migrate`,
           ],
         },
-        { folder: names.reference, items: [`${linter}/cli`, `${linter}/config-file-reference`, `${linter}/versioning`] },
+        { folder: names.migration, items: [`${linter}/migrate`] },
+        { folder: names.reference, items: [`${linter}/cli`, `${linter}/config-file-reference`, `${linter}/lsp-config-reference`, `${linter}/exit-codes`, `${linter}/versioning`] },
         `${linter}/benchmarks`,
       ],
     },
@@ -48,12 +50,22 @@ function spec(names: SidebarNames): Spec[] {
       folder: 'vxfmt',
       items: [
         { link: formatter, name: 'overview' },
-        { folder: names.configure, items: [`${formatter}/quickstart`, `${formatter}/configuration`, `${formatter}/editors`, `${formatter}/ci`] },
-        { folder: names.features, items: [`${formatter}/ignore-files`, `${formatter}/sorting`, `${formatter}/beyond-gofmt`, `${formatter}/migrate`] },
+        { folder: names.configure, items: [`${formatter}/quickstart`, `${formatter}/configuration`, `${formatter}/coding-agents`, `${formatter}/editors`, `${formatter}/ci`] },
+        { folder: names.features, items: [`${formatter}/ignore-files`, `${formatter}/ignore-comments`, `${formatter}/sorting`, `${formatter}/beyond-gofmt`] },
+        { folder: names.migration, items: [`${formatter}/migrate`] },
         { folder: names.reference, items: [`${formatter}/cli`, `${formatter}/config-file-reference`, `${formatter}/language-support`, `${formatter}/unsupported-features`] },
       ],
     },
-    { folder: 'vxtest', items: [{ link: '/docs/guide/test-runner', name: 'overview' }] },
+    {
+      folder: 'vxtest',
+      items: [
+        { link: tester, name: 'overview' },
+        { folder: names.configure, items: [`${tester}/quickstart`, `${tester}/coding-agents`, `${tester}/ci`] },
+        { folder: names.features, items: [`${tester}/selection`, `${tester}/result-cache`, `${tester}/resources`, `${tester}/sharding`, `${tester}/stats`] },
+        { folder: names.migration, items: [`${tester}/migrate`] },
+        { folder: names.reference, items: [`${tester}/cli`] },
+      ],
+    },
     { separator: true },
     { folder: names.resources, items: [{ link: '/docs/guide/benchmarks', name: 'results' }, '/docs/guide/usecases', '/docs/learn/benchmark-methodology', '/docs/learn/conformance', '/docs/learn/performance', '/docs/guide/troubleshooting', '/docs/guide/projects', '/docs/guide/releases', '/docs/guide/about'] },
     {

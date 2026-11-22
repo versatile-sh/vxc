@@ -1,0 +1,63 @@
+---
+title: "Coding agents"
+description: "How an AI coding agent should run vxfmt: format after each edit, check before it hands work back, and read the exit status."
+status: available
+---
+
+vxfmt skips the files its cache knows are formatted, so an agent can run it on the whole module after every edit instead of formatting by hand.
+
+## The commands
+
+```sh
+vxfmt -w .        # format every Go file in place
+vxfmt -check .    # list the files that still differ; exit 1 when one does
+vxfmt -w path/to/file.go
+```
+
+`-w` writes each file atomically and keeps its mode. `-check` prints one path per line on standard output. A syntax error is printed as `file:line:col: message` on standard error.
+
+## The exit status
+
+| Status | Meaning | What the agent does |
+|---|---|---|
+| 0 | Formatted, or nothing to change | Done |
+| 1 | `-check` or `-d` found a file to change | Run `vxfmt -w` on the listed files |
+| 2 | A file could not be read, parsed or written, a bad flag or a bad config | Fix the file or the `.vxfmt.yml` line on standard error first; the other files are still formatted |
+
+## AGENTS.md or CLAUDE.md
+
+```markdown
+## Format
+
+After every change to Go code, run `vxfmt -w .` from the module root. Never format Go code by hand.
+- Exit 2: a file does not parse or .vxfmt.yml is wrong. Fix what stderr names, then run again.
+- Before handing work back, `vxfmt -check .` must exit 0.
+```
+
+## Claude Code hook
+
+A `PostToolUse` hook formats each Go file Claude edits. Needs `jq` and vxfmt on `PATH`.
+
+```json title=".claude/settings.json"
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=$(jq -r '.tool_input.file_path // empty'); case \"$f\" in *.go) vxfmt -w \"$f\" >&2 || exit 2;; esac"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+A file that does not parse makes vxfmt exit 2, and the hook sends its message back to Claude.
+
+## With vxlint and vxtest
+
+The whole loop for an agent, cheapest first: [Coding agents with vxlint](/docs/guide/linter/coding-agents#the-whole-loop).

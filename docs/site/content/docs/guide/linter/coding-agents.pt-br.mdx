@@ -1,10 +1,10 @@
 ---
 title: "Agentes de código"
-description: "Como um agente de código de IA deve executar o vxlint: o comando, a saída JSON, o código de saída, o ciclo e hooks para Claude Code e AGENTS.md."
+description: "Como um agente de código com IA deve rodar o vxlint, e o ciclo completo vxfmt, vxlint, vxtest: os comandos, a saída JSON, o código de saída, o AGENTS.md e um hook do Claude Code."
 status: available
 ---
 
-{/* i18n-meta:e362f6fad2a1 */}
+{/* i18n-meta:bf69ef09d4bd */}
 
 {/* i18n-section:37045a471d8d */}
 
@@ -98,15 +98,13 @@ After every change to Go code, run `vxlint -full-parse -format json .` from the 
 - Do not add //nolint unless the finding is wrong for that line; then write the reason after it.
 ```
 
-{/* i18n-section:97ebbbafdf5d */}
+{/* i18n-section:51a29d9fb627 */}
 
 ## Hook do Claude Code
 
-Um hook `PostToolUse` executa o vxlint na pasta de cada arquivo Go que o Claude edita. O código de saída 2 devolve a saída de erro ao Claude, então os achados vão para a saída de erro. Requer `jq` e o vxlint no `PATH`.
+Um hook `PostToolUse` roda o vxlint na pasta de cada arquivo Go que o Claude edita. O código de saída 2 devolve a saída de erro ao Claude, então os achados vão para a saída de erro. Precisa de `jq` e do vxlint no `PATH`.
 
-`.claude/settings.json`:
-
-```json
+```json title=".claude/settings.json"
 {
   "hooks": {
     "PostToolUse": [
@@ -124,7 +122,37 @@ Um hook `PostToolUse` executa o vxlint na pasta de cada arquivo Go que o Claude 
 }
 ```
 
-Com a entrada de uma edição em `internal/store/store.go`, o comando imprime os achados desse pacote com caminhos absolutos e sai com 2; para um pacote limpo ou um arquivo que não é Go, sai com 0. Execute `/hooks` no Claude Code para conferir se ele está registrado.
+Alimentado com a entrada de uma edição em `internal/store/store.go`, o comando imprime os achados desse pacote com caminhos absolutos e sai com 2; para um pacote limpo ou um arquivo que não é Go, sai com 0. Rode `/hooks` no Claude Code para conferir que ele está registrado.
+
+{/* i18n-section:8f3757852056 */}
+
+## O ciclo completo
+
+vxlint, vxfmt e vxtest seguem o mesmo contrato para um agente: a saída padrão traz o resultado, a saída de erro o resumo, 0 é pronto, 1 é trabalho a fazer, 2 é falha do próprio comando. Rode-os do mais barato ao mais caro, depois de cada mudança:
+
+```sh
+vxfmt -w . && vxlint -full-parse -format json . && vxtest
+```
+
+| Passo | Custa | Saída 1 significa |
+|---|---|---|
+| `vxfmt -w .` | só os arquivos que não se sabe se estão formatados | (nunca com `-w`) |
+| `vxlint -full-parse -format json .` | bem menos de um segundo na maioria dos módulos | achados a corrigir |
+| `vxtest` | os testes que a mudança pode afetar | um teste ou build falhando |
+
+Um bloco para o AGENTS.md ou o CLAUDE.md:
+
+```markdown
+## Check every change
+
+From the module root, after every change to Go code:
+1. `vxfmt -w .` formats. Never format Go code by hand.
+2. `vxlint -full-parse -format json .` lints. Exit 1: fix each finding (file, line, col, rule, message).
+3. `vxtest` runs the tests the change can affect. Exit 1: fix the failing test.
+Exit 2 from any of them: the command failed; read stderr and fix what it names first.
+```
+
+As páginas do formatador e do executor de testes trazem os detalhes de cada um: [vxfmt](/docs/guide/formatter/coding-agents), [vxtest](/docs/guide/test-runner/coding-agents).
 
 {/* i18n-section:34c42c9c5533 */}
 

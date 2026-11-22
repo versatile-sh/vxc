@@ -32,9 +32,9 @@ golangci-lint presets (`linters.presets`) do not map to vxlint categories, which
 
 ## Example
 
-A module linted by golangci-lint v2 today:
+A module linted by golangci-lint v2 today, and the `.vxlint.yml` that `vxlint migrate -write .` writes for it:
 
-```yaml title=".golangci.yml"
+```yaml tab=".golangci.yml"
 version: "2"
 linters:
   default: none
@@ -64,6 +64,37 @@ linters:
         linters: [forbidigo]
       - text: "should have comment"
         linters: [revive]
+```
+
+```yaml tab=".vxlint.yml"
+# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
+rules:
+  doc-comment: error
+  adr-ref: "off"
+  clock-seam: "off"
+  env-root: "off"
+  layout: "off"
+  no-init: error
+  forbid-call: error
+  deny-import: error
+options:
+  forbid-call:
+    patterns:
+      - match: ^fmt\.Print.*$
+        message: use the injected logger
+    exclude-dirs: []
+    exclude-files: []
+  deny-import:
+    lists:
+      - name: logger
+        deny:
+          - pkg: github.com/sirupsen/logrus
+            message: use log/slog
+overrides:
+  - files:
+      - '**/*cmd/**'
+    rules:
+      forbid-call: "off"
 ```
 
 The dry run prints the report, then the proposed file:

@@ -1,0 +1,36 @@
+---
+title: "Result cache"
+description: "How vxtest reuses a passing result without compiling, linking or running, and how machines share it through a remote cache."
+status: available
+---
+
+On `main`; ships in the next release.
+
+## The result cache
+
+vxtest keeps passing results in `vxc/test` under the user cache directory. `--cache dir` or `VXTEST_CACHE` moves it; `--no-cache` runs plain `go test`, with only Go's own cache.
+
+It keys each test binary on what goes into it, without building it: the toolchain, platform and flags, the module versions it links and the bytes of every file in the directories of its other packages. A binary that links a non-standard cgo package is built first and keyed by its bytes. A result is reused when that key, the test flags and the content of every file and environment variable the last run read (`-test.testlogfile`) are unchanged, so a hit costs no compile, no link and no run.
+
+Go's own test cache compares file modification times, so a fresh CI checkout misses it. This one compares content, so a fresh checkout at the same path with the same toolchain hits, and the directory can be shared between machines.
+
+- Failures are never stored.
+- Machine-local variables (`HOME`, `PATH`, `TMPDIR`, the Go cache paths) do not count.
+- A flag outside `-run`, `-skip`, `-short`, `-v`, `-json`, `-timeout`, `-parallel`, `-cpu`, `-shuffle`, `-count=1`, `-p`, `-tags`, `-race` and `-vet` runs plain `go test`.
+
+## Remote cache
+
+```sh
+vxtest --remote https://cache.example.com/vxtest
+vxtest --remote s3://bucket/prefix
+```
+
+`--remote URL` (or `VXTEST_REMOTE`) shares the build cache and the test results between machines. vxtest runs every go command with `GOCACHEPROG` set to `vxtest cacheprog`, a server of Go's cache protocol that keeps outputs next to the result cache folder and reads and writes the remote, and layers the result cache over the same remote. A fresh CI runner with an empty `GOCACHE` reuses the packages and test results that another runner built.
+
+The remote is an `http(s)` server such as `vxlint cache-server -dir`, or an `s3://bucket/prefix` (AWS Signature Version 4, `AWS_*` variables): the same stores as `vxlint -remote-cache`. An unreachable remote costs one failure per run, never the run.
+
+`vxtest cacheprog [-dir d] [-remote url]` can also be set as `GOCACHEPROG` for plain `go` commands.
+
+## Cost book
+
+Every test binary vxtest runs is timed and its peak memory recorded in the cache folder, per repository. The summary then gives the selected share of the recorded test time, not only of the packages (`cost` in `--dry-run --format json`), runs start longest first, [`--memory`](/docs/guide/test-runner/resources) schedules by the recorded peaks and [`--shard`](/docs/guide/test-runner/sharding) balances by the recorded times.

@@ -1,0 +1,46 @@
+---
+title: "Cache de resultados"
+description: "Como o vxtest reaproveita um resultado aprovado sem compilar, linkar nem rodar, e como máquinas o compartilham por um cache remoto."
+status: available
+---
+
+{/* i18n-meta:6e0020b7548c */}
+
+{/* i18n-section:d6fdbfc80dda */}
+
+Na `main`; sai na próxima versão.
+
+{/* i18n-section:55e3eec0fdef */}
+
+## O cache de resultados
+
+O vxtest guarda os resultados aprovados em `vxc/test` dentro da pasta de cache do usuário. `--cache dir` ou `VXTEST_CACHE` muda o lugar; `--no-cache` roda o `go test` puro.
+
+Ele identifica cada binário de teste pelo que entra nele, sem compilá-lo: o toolchain, a plataforma e as flags, as versões de módulo que ele linka e os bytes de cada arquivo nas pastas dos outros pacotes dele. Um binário que linka um pacote cgo fora da biblioteca padrão é compilado primeiro e identificado pelos bytes. Um resultado é reaproveitado quando essa chave, as flags de teste e o conteúdo de cada arquivo e variável de ambiente que a última execução leu (`-test.testlogfile`) não mudaram, então um acerto não custa compilação, link nem execução.
+
+O cache de testes do próprio Go compara datas de modificação, então um checkout novo no CI não acerta. Este compara conteúdo, então um checkout novo no mesmo caminho com o mesmo toolchain acerta, e a pasta pode ser compartilhada entre máquinas.
+
+- Falhas nunca são guardadas.
+- Variáveis locais da máquina (`HOME`, `PATH`, `TMPDIR`, os caminhos de cache do Go) não contam.
+- Uma flag fora de `-run`, `-skip`, `-short`, `-v`, `-json`, `-timeout`, `-parallel`, `-cpu`, `-shuffle`, `-count=1`, `-p`, `-tags`, `-race` e `-vet` roda o `go test` puro.
+
+{/* i18n-section:59edfd3de211 */}
+
+## Cache remoto
+
+```sh
+vxtest --remote https://cache.example.com/vxtest
+vxtest --remote s3://bucket/prefix
+```
+
+`--remote URL` (ou `VXTEST_REMOTE`) compartilha o cache de build e os resultados de teste entre máquinas. O vxtest roda cada comando go com `GOCACHEPROG` apontando para `vxtest cacheprog`, um servidor do protocolo de cache do Go que guarda as saídas ao lado da pasta do cache de resultados e lê e grava no remoto, e põe o cache de resultados sobre o mesmo remoto. Um runner de CI novo, com `GOCACHE` vazio, reaproveita os pacotes e os resultados de teste que outro runner produziu.
+
+O remoto é um servidor `http(s)` como `vxlint cache-server -dir`, ou um `s3://bucket/prefix` (AWS Signature Version 4, variáveis `AWS_*`): os mesmos armazenamentos de `vxlint -remote-cache`. Um remoto inacessível custa uma falha por execução, nunca a execução.
+
+`vxtest cacheprog [-dir d] [-remote url]` também pode ser usado como `GOCACHEPROG` em comandos go comuns.
+
+{/* i18n-section:07019ec751fd */}
+
+## Livro de custos
+
+Cada binário de teste que o vxtest roda tem o tempo e o pico de memória registrados na pasta de cache, por repositório. O resumo então dá a fatia selecionada do tempo de teste registrado, não só dos pacotes (`cost` em `--dry-run --format json`), as execuções começam pelas mais longas, [`--memory`](/docs/guide/test-runner/resources) agenda pelos picos registrados e [`--shard`](/docs/guide/test-runner/sharding) balanceia pelos tempos registrados.

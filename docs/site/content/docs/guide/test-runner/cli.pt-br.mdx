@@ -1,0 +1,78 @@
+---
+title: "Referência da CLI"
+description: "Todos os comandos e flags do vxtest, com os códigos de saída e as variáveis de ambiente."
+status: available
+---
+
+{/* i18n-meta:357494034ea6 */}
+
+{/* i18n-section:cca9c8fee439 */}
+
+```
+vxtest [flags] [packages] [-- go test flags]
+vxtest stats [-top n] [-format text|json] [-phases [-from file] [-html page]] [-cache dir]
+vxtest cacheprog [-dir d] [-remote url]
+vxtest -version
+```
+
+{/* i18n-section:0c27e195bafb */}
+
+## Seleção
+
+| Flag | Faz |
+|---|---|
+| `-base ref` | Compara com a base de merge dessa ref e `HEAD` (padrão `origin/main`) |
+| `-since rev` | Compara direto com essa revisão em vez de uma base de merge |
+| `-all` | Roda todos os pacotes, sem seleção |
+| `-dry-run` | Imprime a seleção e não roda o `go test` |
+| `-explain` | Imprime por que cada pacote foi selecionado |
+| `-format text\|json` | Saída do dry-run (padrão `text`) |
+| `-ignore glob` | Arquivos alterados que não selecionam nada, relativos à raiz do repositório; pode repetir, `dir/**` para uma árvore |
+| `-outside none\|all` | O que um arquivo alterado fora de todos os pacotes, lido por nenhum teste, seleciona (padrão `none`) |
+
+{/* i18n-section:d78561684fa2 */}
+
+## Cache
+
+| Flag | Faz |
+|---|---|
+| `-cache dir` | Pasta do cache de resultados por conteúdo (padrão `vxc/test` dentro da pasta de cache do usuário) |
+| `-no-cache` | Roda o `go test` puro, só com o cache do próprio go test |
+| `-remote url` | Cache remoto para as saídas de build do go e os resultados de teste: `http(s)://host/path` ou `s3://bucket/prefix` |
+
+{/* i18n-section:3cc25bdc4ae9 */}
+
+## Recursos
+
+| Flag | Faz |
+|---|---|
+| `-procs n` | Binários de teste rodando ao mesmo tempo, o `-p` do go test (padrão `-p`, senão `-cpus`) |
+| `-threads n` | `GOMAXPROCS` dentro de cada binário de teste |
+| `-cpus n` | Núcleos para a execução inteira: limita `-procs` vezes `-threads` |
+| `-cpuset list` | CPUs em que o vxtest, o go e os binários de teste podem rodar, como `0-3,8` (Linux) |
+| `-memory size` | Orçamento de memória dos binários de teste rodando ao mesmo tempo: `auto` (padrão), `0`, ou um tamanho como `512M` ou `8G` |
+| `-nice n` | Niceness de agendamento da execução (Linux) |
+| `-shard i/n` | Roda só o shard `i` de `n`, balanceado pelo tempo de execução registrado |
+| `-vet on\|off\|auto` | O vet do go test (padrão `on`) |
+| `-trace file` | Grava as fases da execução por pacote em JSON nesse arquivo |
+
+As flags aceitam um traço ou dois. A v0.3.0 tem as flags de seleção; as outras saem na próxima versão.
+
+{/* i18n-section:0b733424b26c */}
+
+## Ambiente
+
+| Variável | Faz |
+|---|---|
+| `VXTEST_CACHE` | Muda o lugar do cache de resultados, como `-cache` |
+| `VXTEST_REMOTE` | Define o cache remoto, como `-remote` |
+
+{/* i18n-section:174980b5bce7 */}
+
+## Códigos de saída
+
+| Código | Quando |
+|---|---|
+| 0 | Nada selecionado, ou o `go test` passou |
+| O código do `go test` | Nos outros casos: 1 quando um teste ou um build falha |
+| 2 | Uma flag inválida do vxtest |

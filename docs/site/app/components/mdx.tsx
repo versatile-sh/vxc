@@ -5,6 +5,7 @@ import { langOf, prefix } from '@/lib/i18n';
 import { ToolBenchmarks } from './tool-benchmarks';
 import { UseCases } from './use-cases';
 import { SectionBoundary } from './boundary';
+import { CodeTabTrigger } from './code-tabs';
 
 function PageLink(props: React.ComponentProps<'a'>) {
   const lang = langOf(useParams().lang);
@@ -30,6 +31,7 @@ export function getMDXComponents(components?: MDXComponents) {
   return {
     ...defaultMdxComponents,
     a: PageLink,
+    CodeBlockTabsTrigger: CodeTabTrigger,
     ToolBenchmarks: GuardedToolBenchmarks,
     UseCases: GuardedUseCases,
     ...components,

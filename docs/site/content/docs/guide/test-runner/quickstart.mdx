@@ -1,0 +1,40 @@
+---
+title: "Quickstart"
+description: "Install vxtest, see what it would run, then run it."
+status: available
+---
+
+## Install
+
+```sh
+go install github.com/versatile-sh/vxc/test/cmd/vxtest@latest
+```
+
+v0.3.0 ships the selection. The result cache, the resource controls, sharding and stats are on `main` and ship in the next release; until then, build them from the repository with `go build ./test/cmd/vxtest`.
+
+## See the selection
+
+Run it from inside a git repository, at the module root or below it. vxtest compares the working tree, staged, unstaged and untracked files included, with the merge base of `origin/main` and `HEAD`.
+
+```sh
+vxtest --dry-run --explain
+```
+
+The selected packages go to standard output; the summary and the reason for each package go to standard error. Nothing is built or run.
+
+## Run it
+
+```sh
+vxtest
+vxtest -- -race -count=1          # flags after -- go to go test unchanged
+vxtest --since HEAD~1             # compare with a revision instead of a merge base
+vxtest --base origin/develop      # another base branch
+```
+
+When nothing is selected, vxtest exits 0 without running `go test`. Otherwise the exit status is `go test`'s.
+
+## Next
+
+- Why a package is selected: [Selection](/docs/guide/test-runner/selection).
+- Set it up in CI with a full run on a schedule: [CI and other setup](/docs/guide/test-runner/ci).
+- Every flag: [CLI reference](/docs/guide/test-runner/cli).

@@ -466,6 +466,101 @@ A máquina era compartilhada com builds e execuções de testes de outras sessõ
 
 As razões, o tempo de CPU e o pico de memória dos mesmos pares, como faixas sobre os cinco corpora, estão na tabela de Vereditos. O pico de memória é onde o vxfmt perde nos maiores corpora (kubernetes: 237 a 490 MB contra 85 a 165 MB dos pares); a causa ainda não foi perfilada.
 
+{/* i18n-section:f85c4e0ed700 */}
+
+## Custo do vxfmt (kubernetes)
+
+Onde uma execução do vxfmt gasta o tempo, por perfil, e quanto custa o ciclo de desenvolvimento. kubernetes 43cbb94ee84: 13.927 arquivos, 151,6 MB, 4,22 M de linhas, 23,27 M de tokens (go/scanner, comentários incluídos). Frio significa `-no-cache -l`, a lista explícita de arquivos da seleção do golangci-lint, `GOMAXPROCS=4`, núcleos 12-15, `CPUQuota=200%`, `nice 19`, binário compilado do main em a59a5d7 mais uma chave de perfil de CPU que não está no repositório; instruções do `perf stat`, segundos de CPU e RSS máximo do getrusage. A máquina estava compartilhada (carga média 35 em 16 threads), então os tempos de relógio não são comparáveis entre linhas e aparecem só como faixas; instruções e segundos de CPU são. Uma execução por célula. Sessão `vxfmt-breakdown-2026-11-22`.
+
+{/* i18n-section:1460caa89515 */}
+
+### Instruções por perfil
+
+| Perfil | Instruções | CPU s | RSS máximo MB | Instruções por token |
+|---|---|---|---|---|
+| gofmt | 123,0 G | 15,0 | 73 | 5.290 |
+| gofumpt | 379,2 G | 40,6 | 74 | 16.300 |
+| gci | 159,6 G | 17,6 | 74 | 6.860 |
+| goimports | 167,5 G | 20,4 | 152 | 7.200 |
+| golines | 873,4 G | 98,5 | 79 | 37.530 |
+| all (gofmt, gofumpt, goimports, gci) | 771,1 G | 85,2 | 146 | 33.140 |
+
+A linha do gofumpt era 165,5 G no a separate change e é 379,2 G no main em a59a5d7 menos a correção abaixo: o commit 19ed5a6 (o gofumpt roda até o ponto fixo, correto para a issue 365 do gofumpt) tirou o caminho rápido impresso do perfil só com gofumpt, então cada um dos 3.118 arquivos não formatados era analisado, reescrito e impresso de novo na cadeia. Compilada a partir do pai de 19ed5a6, a mesma execução dá 162,4 G, 15,3 s de CPU.
+
+{/* i18n-section:fb89b6604573 */}
+
+### Divisão por fase
+
+Segundos de CPU no perfil pprof de cada execução, cumulativos (uma etapa inclui o que ela chama, então as linhas se sobrepõem: golines e gci rodam o próprio parse e a própria impressão dentro das suas linhas). Percentual do total do perfil.
+
+| Etapa | gofmt | gofumpt | gci | goimports | golines | all |
+|---|---|---|---|---|---|---|
+| Total do perfil | 14,5 s | 40,2 s | 17,4 s | 19,7 s | 97,4 s | 84,6 s |
+| Leitura | 0,7 (5%) | 0,3 (1%) | 0,3 (2%) | 0,7 (4%) | 0,8 (1%) | 0,9 (1%) |
+| go/parser | 2,3 (16%) | 6,3 (16%) | 5,1 (29%) | 5,9 (30%) | 19,4 (20%) | 19,4 (23%) |
+| conversão de vxc_parser para go/ast | 0 (não usada) | 0 | 0 | 0 | 0 | 0 |
+| go/printer | 10,3 (71%) | 23,4 (58%) | 10,0 (57%) | 9,3 (47%) | 50,9 (52%) | 49,8 (59%) |
+| gofmt -s simplify | abaixo de 0,2 | | | | abaixo de 0,2 | 0,5 (1%) |
+| reescrita do gofumpt | | 8,5 (21%) | | | | 6,9 (8%) |
+| gci | | | 7,1 (41%) | | | 6,8 (8%) |
+| goimports (Clean, Process, índice e resolução) | | | | 6,2 (31%) | | 8,2 (10%) |
+| golines (Process) | | | | | 79,0 (81%) | |
+| GC (marcação em segundo plano, assistência, varredura) | 0,6 (4%) | 2,1 (5%) | 0,9 (5%) | 0,7 (4%) | 9,0 (9%) | 3,4 (4%) |
+| Diff e cache | não executados (`-l`, `-no-cache`) | | | | | |
+
+Lendo a tabela: o `go/printer` é a maior etapa em todos os perfis (47-71%), o `go/parser` vem em segundo (16-30%) e as reescritas são pequenas (gofumpt 21%, gci e goimports uma fatia do próprio perfil). Dentro do `go/printer`, `nodeSize` é 31% do perfil do gofumpt (ele imprime subárvores para medi-las). O perfil do gofmt imprime todo arquivo para descobrir que ele é igual à sua origem: 13.923 dos 13.927 já estão formatados. O vxfmt ainda não usa o vxc_parser, então a etapa de conversão é zero; o desenho que o usa está em [vxfmt-printer.md](https://github.com/versatile-sh/vxc/blob/main/docs/vxfmt-printer.md).
+
+{/* i18n-section:2b46be33f40f */}
+
+### Parsers nos mesmos arquivos
+
+Todos os 13.927 arquivos, uma passada cada, instruções do `perf stat` de um binário de teste, com a leitura do arquivo incluída (1,04 G):
+
+| Etapa | Instruções | Por token (leitura removida) |
+|---|---|---|
+| Leitura | 1,04 G | |
+| go/scanner, comentários mantidos | 11,86 G | 465 |
+| go/parser (comentários, sem resolução de objetos) | 31,31 G | 1.300 |
+| vxc_parser, todo corpo analisado | 12,95 G | 510 |
+| vxc_parser e o conversor para go/ast | 21,92 G | 900 |
+
+{/* i18n-section:032af3cf0566 */}
+
+### Ponto fixo do gofumpt
+
+| Passo | Instruções do perfil gofumpt | CPU s |
+|---|---|---|
+| Antes de 19ed5a6 (uma passada, não idempotente) | 162,4 G | 15,3 |
+| main (ponto fixo, analisa mais duas vezes) | 374,8 G | 35,2 |
+| a separate change: a passada do caminho rápido é a primeira passada do ponto fixo | 269,5 G | 25,4 |
+
+Idêntico byte a byte ao main pelo hash de `-d` em cobra, etcd, prometheus, hugo, kubernetes e GOROOT/src; `FuzzPipeline` 90 s, 190.738 execuções. Os 270 G são o piso do ponto fixo (duas passadas por arquivo não formatado); menos que isso exige o printer do ADR.
+
+{/* i18n-section:11ab131fbe42 */}
+
+### Ciclo de desenvolvimento (cache ligado, kubernetes)
+
+O cache é preenchido por uma execução, depois: reexecução sem mudança (nada tocado) e edição de um arquivo (`pkg/kubelet/kubelet.go`, uma linha em branco e um comentário no fim, código formatado). CPU ms é o tempo de usuário mais sistema do processo; wall ms é uma faixa sobre as execuções numa máquina carregada. "Antes" é o main em 19ed5a6 e posteriores; "depois" soma o a separate change (o cache também registra os arquivos que a configuração muda, usado pelas execuções de listagem `-l` e `-check`, que respondem a partir dele sem ler o arquivo).
+
+| Perfil | Arquivos que o perfil muda | Reexecução sem mudança antes, CPU | Reexecução sem mudança depois, CPU | Depois, wall | Edição de um arquivo depois, CPU | Depois, wall |
+|---|---|---|---|---|---|---|
+| gofmt | 4 | 116 ms | 102-109 ms | 164-235 ms | 134-136 ms | 237-294 ms |
+| gofumpt | 3.118 | 32,0-33,7 s | 149-158 ms | 255-350 ms | 525-536 ms | 1,1 s |
+| goimports | 263 | 4,2-4,6 s | 126-134 ms | 228-340 ms | 493-530 ms | 0,8-1,4 s |
+| gci | 2.774 | 9,7-10,4 s | 148-182 ms | 223-362 ms | 304-309 ms | 0,5-0,6 s |
+| golines | 9.052 | 93,5-94,3 s | 188-201 ms | 394-487 ms | 1,56-1,59 s | 3,4-3,9 s |
+| all | 4.641 | 73,0-75,4 s | 173-182 ms | 376-582 ms | 1,79-1,87 s | 3,1-3,8 s |
+
+Antes do a separate change um arquivo que o perfil muda nunca era guardado no cache, então no kubernetes toda reexecução de gofumpt, gci, goimports, golines e `all` formatava de novo os mesmos milhares de arquivos; o perfil gofmt (4 arquivos) já estava no piso. O piso é 100-200 ms de CPU: stat de 13.927 arquivos, a carga do cache e a varredura do módulo. A edição de um arquivo custa mais que o piso para goimports, gci, golines e `all` porque o resultado deles lê os arquivos vizinhos, então todo arquivo do diretório editado é formatado de novo (15 a 39 arquivos em `pkg/kubelet`). Mesma medição antes, edição de um arquivo com código formatado: gofmt 130-140 ms de CPU, goimports 4,3-4,7 s.
+
+{/* i18n-section:715edc709333 */}
+
+### O que isso diz
+
+- O custo é o printer: 47-71% de todo perfil, depois o parser (16-30%). As reescritas são secundárias.
+- O ciclo de desenvolvimento era dominado por arquivos que continuam sem formatação, não pelos formatadores; um cache negativo removeu 99% dele.
+- Imprimir todo arquivo para provar que ele é igual à sua origem é o desperdício estrutural do perfil gofmt (99,97% do kubernetes já está formatado).
+
 {/* i18n-section:9eea2b8defd0 */}
 
 ## vxtest

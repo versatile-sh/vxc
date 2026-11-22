@@ -1,0 +1,54 @@
+---
+title: "CI and other setup"
+description: "Run vxtest in CI: full history for the merge base, a cached cost book, a full run on main or a schedule."
+status: available
+---
+
+## What CI needs
+
+- **History.** The selection needs the merge base of the base branch and `HEAD`. A shallow clone has none, so vxtest runs every package with a warning. Fetch the history (`fetch-depth: 0`) or at least the base branch.
+- **The cache folder.** The result cache and the cost book live in `vxc/test` under the user cache directory (`--cache dir` or `VXTEST_CACHE` moves it). Restore it between runs, or share it with [`--remote`](/docs/guide/test-runner/result-cache#remote-cache).
+- **A full run.** Run `vxtest --all` on `main` or on a schedule: selection does not see the environment.
+
+## GitHub Actions
+
+```yaml title=".github/workflows/test.yml"
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 3 * * *"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/vxc/test
+          key: vxtest-${{ github.sha }}
+          restore-keys: vxtest-
+      - run: go install github.com/versatile-sh/vxc/test/cmd/vxtest@latest
+      - if: github.event_name == 'pull_request'
+        run: vxtest --base origin/${{ github.base_ref }} -- -race
+      - if: github.event_name != 'pull_request'
+        run: vxtest --all ./... -- -race
+```
+
+## Other CI
+
+The same three steps apply anywhere: a checkout with history, the cache folder restored, `vxtest --base origin/<target>` on a change and `vxtest --all` on the main branch. Split a long run with [`--shard`](/docs/guide/test-runner/sharding).
+
+## Readable output
+
+The selection summary and the phase line go to standard error, so standard output stays what `go test` prints and `-json` passes through:
+
+```sh
+gotestsum --raw-command -- vxtest -- -json
+```

@@ -53,6 +53,15 @@ function shown(dir: string, file: string, lang: string): string {
   return [`\`\`\`${lang} title="${file}"`, readFileSync(join(demos, dir, file), "utf8").trimEnd(), "```"].join("\n");
 }
 
+function migrated(dir: string): string {
+  const cache = mkdtempSync(join(tmpdir(), "vxlint-cache-"));
+  const r = spawnSync(bin, ["migrate", "-format", "json", "."], { cwd: join(demos, dir), encoding: "utf8", env: { ...process.env, GOFLAGS: "", XDG_CACHE_HOME: cache } });
+  rmSync(cache, { recursive: true, force: true });
+  const config = (JSON.parse(r.stdout || "{}") as { config?: string }).config;
+  if (!config) fail(`vxlint migrate -format json in testdata/${dir} proposed no config: ${r.stderr}`);
+  return config.trimEnd();
+}
+
 const internal = /\b(vlint|go-lint)\b/;
 
 page(
@@ -109,9 +118,11 @@ page(
     [
       "## Example",
       "",
-      "A module linted by golangci-lint v2 today:",
+      "A module linted by golangci-lint v2 today, and the `.vxlint.yml` that `vxlint migrate -write .` writes for it:",
       "",
-      shown("legacy", ".golangci.yml", "yaml"),
+      shown("legacy", ".golangci.yml", "yaml").replace(' title=".golangci.yml"', ' tab=".golangci.yml"'),
+      "",
+      ["```yaml tab=\".vxlint.yml\"", migrated("legacy"), "```"].join("\n"),
       "",
       "The dry run prints the report, then the proposed file:",
       "",

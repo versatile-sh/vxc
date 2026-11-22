@@ -1,0 +1,64 @@
+---
+title: "CLI reference"
+description: "Every command and flag of vxtest, with its exit codes and environment variables."
+status: available
+---
+
+```
+vxtest [flags] [packages] [-- go test flags]
+vxtest stats [-top n] [-format text|json] [-phases [-from file] [-html page]] [-cache dir]
+vxtest cacheprog [-dir d] [-remote url]
+vxtest -version
+```
+
+## Selection
+
+| Flag | Does |
+|---|---|
+| `-base ref` | Compare with the merge base of this ref and `HEAD` (default `origin/main`) |
+| `-since rev` | Compare with this revision directly instead of a merge base |
+| `-all` | Run every package, no selection |
+| `-dry-run` | Print the selection and do not run `go test` |
+| `-explain` | Print why each package was selected |
+| `-format text\|json` | Dry-run output (default `text`) |
+| `-ignore glob` | Changed files that select nothing, relative to the repository root; repeatable, `dir/**` for a tree |
+| `-outside none\|all` | What a changed file outside every package, read by no test, selects (default `none`) |
+
+## Cache
+
+| Flag | Does |
+|---|---|
+| `-cache dir` | Directory of the content-addressed result cache (default `vxc/test` under the user cache directory) |
+| `-no-cache` | Run plain `go test`, with only go test's own cache |
+| `-remote url` | Remote cache for go's build outputs and the test results: `http(s)://host/path` or `s3://bucket/prefix` |
+
+## Resources
+
+| Flag | Does |
+|---|---|
+| `-procs n` | Test binaries running at once, go test's `-p` (default `-p`, else `-cpus`) |
+| `-threads n` | `GOMAXPROCS` inside each test binary |
+| `-cpus n` | Cores for the whole run: caps `-procs` times `-threads` |
+| `-cpuset list` | CPUs vxtest, go and the test binaries may run on, such as `0-3,8` (Linux) |
+| `-memory size` | Memory budget of the test binaries running at once: `auto` (default), `0`, or a size such as `512M` or `8G` |
+| `-nice n` | Scheduling niceness of the run (Linux) |
+| `-shard i/n` | Run only shard `i` of `n`, balanced by recorded run time |
+| `-vet on\|off\|auto` | go test's vet (default `on`) |
+| `-trace file` | Write the run's phases per package as JSON to this file |
+
+Flags take one dash or two. v0.3.0 has the selection flags; the others ship in the next release.
+
+## Environment
+
+| Variable | Does |
+|---|---|
+| `VXTEST_CACHE` | Moves the result cache, as `-cache` |
+| `VXTEST_REMOTE` | Sets the remote cache, as `-remote` |
+
+## Exit codes
+
+| Code | When |
+|---|---|
+| 0 | Nothing selected, or `go test` passed |
+| `go test`'s status | Otherwise: 1 when a test or a build fails |
+| 2 | A bad vxtest flag |

@@ -1,0 +1,41 @@
+---
+title: "Sharding"
+description: "Divida uma execução do vxtest entre máquinas de CI, balanceada pelo tempo de execução registrado."
+status: available
+---
+
+{/* i18n-meta:a12513e97215 */}
+
+{/* i18n-section:c22bf9aef064 */}
+
+Na `main`; sai na próxima versão.
+
+```sh
+vxtest --shard 2/4
+```
+
+`--shard i/n` roda só o shard `i` de `n`. Os pacotes vão para os shards da execução registrada mais longa para a mais curta, cada um para o shard menos carregado, pelo tempo no [livro de custos](/docs/guide/test-runner/result-cache#livro-de-custos), então cada shard leva mais ou menos o mesmo tempo. Um pacote sem registro pesa a média dos registrados, ou um segundo; todo pacote cai em exatamente um shard.
+
+Os shards de uma mesma execução de CI precisam ler o mesmo livro de custos: restaure a pasta de cache antes de a matriz começar, ou compartilhe-a por um [cache remoto](/docs/guide/test-runner/result-cache#cache-remoto).
+
+```yaml title=".github/workflows/test.yml"
+jobs:
+  test:
+    strategy:
+      matrix:
+        shard: [1, 2, 3, 4]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/vxc/test
+          key: vxtest-${{ github.sha }}
+          restore-keys: vxtest-
+      - run: vxtest --shard ${{ matrix.shard }}/4
+```

@@ -9,6 +9,7 @@
     "getting-started",
     "linter",
     "formatter",
+    "test-runner",
     "bench",
     "---Recursos---",
     "benchmarks",

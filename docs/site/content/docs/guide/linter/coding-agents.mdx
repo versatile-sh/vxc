@@ -1,6 +1,6 @@
 ---
 title: "Coding agents"
-description: "How an AI coding agent should run vxlint: the command, the JSON output, the exit status, the loop, and hooks for Claude Code and AGENTS.md."
+description: "How an AI coding agent should run vxlint, and the whole vxfmt, vxlint, vxtest loop: the commands, the JSON output, the exit status, AGENTS.md and a Claude Code hook."
 status: available
 ---
 
@@ -88,9 +88,7 @@ After every change to Go code, run `vxlint -full-parse -format json .` from the 
 
 A `PostToolUse` hook runs vxlint on the folder of each Go file Claude edits. Exit status 2 sends standard error back to Claude, so the findings go to standard error. Needs `jq` and vxlint on `PATH`.
 
-`.claude/settings.json`:
-
-```json
+```json title=".claude/settings.json"
 {
   "hooks": {
     "PostToolUse": [
@@ -109,6 +107,34 @@ A `PostToolUse` hook runs vxlint on the folder of each Go file Claude edits. Exi
 ```
 
 Fed the input of an edit to `internal/store/store.go`, the command prints the findings of that package with absolute paths and exits 2; for a clean package or a file that is not Go, it exits 0. Run `/hooks` in Claude Code to check that it is registered.
+
+## The whole loop
+
+vxlint, vxfmt and vxtest share the same contract for an agent: standard output is for the result, standard error for the summary, 0 means done, 1 means work to do, 2 means the command itself failed. Run them cheapest first, after every change:
+
+```sh
+vxfmt -w . && vxlint -full-parse -format json . && vxtest
+```
+
+| Step | Takes | Exit 1 means |
+|---|---|---|
+| `vxfmt -w .` | only the files not known to be formatted | (never with `-w`) |
+| `vxlint -full-parse -format json .` | well under a second on most modules | findings to fix |
+| `vxtest` | the tests the change can affect | a failing test or build |
+
+One block for AGENTS.md or CLAUDE.md:
+
+```markdown
+## Check every change
+
+From the module root, after every change to Go code:
+1. `vxfmt -w .` formats. Never format Go code by hand.
+2. `vxlint -full-parse -format json .` lints. Exit 1: fix each finding (file, line, col, rule, message).
+3. `vxtest` runs the tests the change can affect. Exit 1: fix the failing test.
+Exit 2 from any of them: the command failed; read stderr and fix what it names first.
+```
+
+The formatter and test runner pages hold their own details: [vxfmt](/docs/guide/formatter/coding-agents), [vxtest](/docs/guide/test-runner/coding-agents).
 
 ## Machine-readable docs
 

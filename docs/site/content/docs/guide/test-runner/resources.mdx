@@ -1,0 +1,33 @@
+---
+title: "Resource controls"
+description: "Cores, threads, CPU affinity, a memory budget, priority and vet for a vxtest run."
+status: available
+---
+
+On `main`; ships in the next release.
+
+Each control applies to vxtest, the go command and the test binaries. With none given, `go test`'s behaviour is kept.
+
+| Control | vxtest | go test | gotestsum |
+|---|---|---|---|
+| Test binaries at once | `--procs N` (default `-p`, else `--cpus`) | `-p N` | `-p` passed to go test |
+| Threads in each binary | `--threads N` (`GOMAXPROCS`; default unchanged, or `--cpus` / `--procs`) | `GOMAXPROCS`, `-cpu` (repeats the tests per value) | as go test |
+| Cores for the whole run | `--cpus N` | no | no |
+| CPU affinity | `--cpuset 0-3,8` (Linux) | no (`taskset`) | no |
+| Memory | `--memory 8G` | no | no |
+| Priority | `--nice N` (Linux) | no (`nice`) | no |
+| Order | longest recorded run first | package order | as go test |
+
+## Memory
+
+`--memory 8G` starts a test binary only while the sum of the recorded peaks of the binaries running fits the budget, and gives each its share as `GOMEMLIMIT`. `auto`, the default, is half the available memory for the scheduler, without `GOMEMLIMIT`. `0` turns the budget off.
+
+## Vet
+
+`go test` runs ten `go vet` analyzers before the tests. `--vet off` passes `-vet=off`. `--vet auto` drops the ones the `typed:` list of `.vxlint.yml` already runs (`errorsas` and `printf` for `govet` or `all`) and passes `-vet=off` only when none is left. The default, `--vet on`, leaves `go test` as it is.
+
+## Example
+
+```sh
+vxtest --cpus 4 --memory 6G --nice 10    # a laptop that stays usable during the run
+```

@@ -1,0 +1,50 @@
+---
+title: "Início rápido"
+description: "Instale o vxtest, veja o que ele rodaria e depois rode."
+status: available
+---
+
+{/* i18n-meta:7e4e3d5032c0 */}
+
+{/* i18n-section:55c33c8bc790 */}
+
+## Instalar
+
+```sh
+go install github.com/versatile-sh/vxc/test/cmd/vxtest@latest
+```
+
+A v0.3.0 traz a seleção. O cache de resultados, os controles de recursos, o sharding e as estatísticas estão na `main` e saem na próxima versão; até lá, compile-os a partir do repositório com `go build ./test/cmd/vxtest`.
+
+{/* i18n-section:63bfeb9ecc92 */}
+
+## Ver a seleção
+
+Rode dentro de um repositório git, na raiz do módulo ou abaixo dela. O vxtest compara a árvore de trabalho, incluindo arquivos staged, não staged e não rastreados, com a base de merge de `origin/main` e `HEAD`.
+
+```sh
+vxtest --dry-run --explain
+```
+
+Os pacotes selecionados vão para a saída padrão; o resumo e o motivo de cada pacote vão para a saída de erro. Nada é compilado nem executado.
+
+{/* i18n-section:eb589b9ca234 */}
+
+## Rodar
+
+```sh
+vxtest
+vxtest -- -race -count=1          # flags after -- go to go test unchanged
+vxtest --since HEAD~1             # compare with a revision instead of a merge base
+vxtest --base origin/develop      # another base branch
+```
+
+Quando nada é selecionado, o vxtest sai com 0 sem rodar `go test`. Senão, o código de saída é o do `go test`.
+
+{/* i18n-section:5fff48a076eb */}
+
+## Próximos passos
+
+- Por que um pacote é selecionado: [Seleção](/docs/guide/test-runner/selection).
+- Configure no CI com uma execução completa agendada: [CI e outras configurações](/docs/guide/test-runner/ci).
+- Todas as flags: [Referência da CLI](/docs/guide/test-runner/cli).

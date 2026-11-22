@@ -1,0 +1,44 @@
+---
+title: "Selection"
+description: "Which packages vxtest selects for a change, and why: one class per changed file, conservative when unsure."
+status: available
+---
+
+vxtest lists the files changed since the merge base of `--base` (default `origin/main`) and `HEAD`, or since `--since <rev>`, including staged, unstaged and untracked files. It loads the package graph with vxc's own loader, without `go list`, and selects every package that owns a changed file plus every package whose test binary imports one of those: through its own imports, its tests' imports, or its external `_test` package. When it is unsure, it selects more.
+
+## Rules
+
+Each changed file gets a class, shown by `--explain` and in the JSON output.
+
+| Changed file | Selects | Class |
+|---|---|---|
+| A `.go` file of a package, also one excluded by build constraints or deleted | That package and its dependents | `go`, `build-constraint` |
+| A `_test.go` file | That package only | `test` |
+| An embedded file, a file under `testdata/` or `_dir/`, any other file in a package directory | The owning package and its dependents | `embed`, `testdata`, `data` |
+| A C, C++, assembly or header file | Its package, every cgo package, and their dependents | `cgo` |
+| A package that a `main` package imports | Also every test package that runs a subprocess, because a test that builds and runs a binary does not import it | `exec` |
+| A `go.mod` whose diff only changes `require` versions | The packages of the bumped modules and their dependents | `require` |
+| Any other `go.mod`, `go.sum`, `go.work`, `go.work.sum` change, `vendor/` | Every package | `module` |
+| A `.go` file in a directory with no package | Every package | `orphan-go` |
+| A file a test opens by a literal path, or names in a godog-style `Paths` list | That test package | `test-input` |
+| Any other file outside every package: CI, config, docs, scripts | Nothing by default; `--outside all` runs every package | `outside` |
+| No git, an unknown `--since`, no merge base (a shallow clone), a module that fails to load | Every package, with a warning | — |
+
+`--ignore 'docs/**'` drops a path from the change everywhere; it is repeatable and relative to the repository root. `-tags` after `--` also applies to the package graph.
+
+## Gherkin feature files
+
+A `.feature` file named in a godog-style `Paths: []string{...}` list selects the test package that reads it, wherever the file is. Scenarios that run as subtests get their own times in [`vxtest stats`](/docs/guide/test-runner/stats).
+
+## Read the selection
+
+```sh
+vxtest --dry-run --explain         # each package and the file that selected it
+vxtest --dry-run --format json     # the same as JSON, every changed file with its class
+```
+
+The JSON object holds `base`, `rev` and `result`: `all` (every package selected), `why` (the files that forced it), `selected` (each package with its `trigger` file and class), `total`, and `files` (every changed file with its class).
+
+## Known limit
+
+The literal-path rule reads each test file's source, so it sees `os.Open`, `os.ReadFile`, `os.Stat` and `filepath.Join` with literal arguments (a relative path such as `../b/b.go` is resolved against the package directory) and godog-style `Paths` lists. A path built at run time (a variable, an environment variable, `runtime.Caller`, a glob), or a file read through a helper in another package or by a subprocess, is not seen, and a change to that file selects nothing. Run the full suite (`vxtest --all`) periodically, for example nightly or before a release, as the safety net.

@@ -1,0 +1,20 @@
+{
+  "title": "vxtest",
+  "pages": [
+    "[Visão geral](/pt-br/docs/guide/test-runner)",
+    "---Configurar e integrar---",
+    "quickstart",
+    "coding-agents",
+    "ci",
+    "---Funcionalidades---",
+    "selection",
+    "result-cache",
+    "resources",
+    "sharding",
+    "stats",
+    "---Migração---",
+    "migrate",
+    "---Referência---",
+    "cli"
+  ]
+}
