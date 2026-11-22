@@ -160,8 +160,8 @@ func TestWalkSkipsWhatGolangciSkips(t *testing.T) {
 }
 
 func TestConfigErrors(t *testing.T) {
-	tr := newTree(t, map[string]string{"a.go": clean, ".vxfmt.yml": "enable: [gofmt, golines]\n"})
-	if _, _, err := tr.run("", "-l", "."); err == nil || !strings.Contains(err.Error(), "golines") {
+	tr := newTree(t, map[string]string{"a.go": clean, ".vxfmt.yml": "enable: [gofmt, nope]\n"})
+	if _, _, err := tr.run("", "-l", "."); err == nil || !strings.Contains(err.Error(), "nope") {
 		t.Fatalf("unknown formatter accepted: %v", err)
 	}
 	if _, _, err := tr.run("", "-no-config", "-l", "-d", "."); err == nil {

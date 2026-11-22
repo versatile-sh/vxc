@@ -63,8 +63,9 @@ settings:
       - pattern: 'interface{}'
         replacement: 'any'
   gofumpt:
-    module-path: ''                         # empty: each file's go.mod, as the gofumpt command reads it
+    module-path: ''                         # empty: each file's go.mod, as the gofumpt command reads it (unless ignore-go-mod)
     lang-version: ''                        # empty: each file's go.mod go directive (go1.16 without one)
+    ignore-go-mod: false                    # true: pass module-path and lang-version as given, as golangci-lint does (vxfmt migrate sets it)
     extra-rules: false
     extra: {group-params: false, clothe-returns: false, balance-calls: false}
   goimports:
@@ -131,7 +132,6 @@ writes nothing without `-write`. Differences that remain by design:
 | golangci-lint 2.15.0 fmt | vxfmt |
 |---|---|
 | gci v0.13.7 and x/tools v0.52.0, embedded | gci v0.14.0 and x/tools v0.53.0, the standalone tools' versions |
-| gofumpt with an empty module path and the root module's Go version | gofumpt with each file's go.mod, as the gofumpt command does (set `module-path` or `lang-version` to pin them) |
 | swaggo | not supported; `migrate` reports it as unsupported |
 | serial, no cache | parallel, cached |
 
