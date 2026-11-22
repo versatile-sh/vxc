@@ -1,51 +1,9 @@
 ---
 title: "Quickstart"
-description: "Install vxfmt and format a Go module with gofmt, gofumpt, goimports and gci in one pass."
-status: available
+description: "How to install and run vxfmt, once it exists."
+status: planned
 ---
 
-## Install
+vxfmt does not exist yet: there is no design and no code. The [roadmap](/docs/guide/roadmap) lists it as not started.
 
-vxfmt is built from source with Go 1.27.3, the release whose `go/printer` it reproduces:
-
-```sh
-git clone https://github.com/versatile-sh/vxc
-cd vxc
-go build -o ~/go/bin/vxfmt ./fmt/cmd/vxfmt
-vxfmt version
-```
-
-## Format a module
-
-Without a configuration file vxfmt runs gofmt with `-s`:
-
-```sh
-vxfmt -l .     # list the files that would change
-vxfmt -d .     # show the changes as a diff
-vxfmt -w .     # write them
-```
-
-To run more formatters, put a `.vxfmt.yml` at the root of the module:
-
-```yaml
-enable: [gofmt, gofumpt, goimports, gci]
-```
-
-The formatters always run in golangci-lint's order, gofmt, gofumpt, goimports, gci, and the result is byte-identical to running the four commands one after the other. See [Configuration](/docs/guide/formatter/configuration) for every setting.
-
-## Coming from golangci-lint
-
-If your module already has formatters in a golangci-lint config, convert them:
-
-```sh
-vxfmt migrate          # prints the .vxfmt.yml and a report
-vxfmt migrate -write   # writes it
-```
-
-## In CI
-
-```sh
-vxfmt -check .
-```
-
-exits 1 and lists the files when one is not formatted. See [CI and other setup](/docs/guide/formatter/ci).
+This page will show how to install vxfmt and format a module. Until then, `gofmt` (with the Go toolchain) and `goimports` format Go code.

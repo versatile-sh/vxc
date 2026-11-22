@@ -33,17 +33,15 @@ type Row struct {
 	CI95          *[2]float64 `json:"ci95"`
 	CPUS          *float64    `json:"cpu_s"`
 	RSSMB         *float64    `json:"rss_mb"`
-	TreeRSSMB     *float64    `json:"tree_rss_mb,omitempty"`
 	Findings      *int        `json:"findings"`
 	BaselineTool  *string     `json:"baseline_tool"`
 	Ratio         *float64    `json:"ratio"`
 	RatioCI95     *[2]float64 `json:"ratio_ci95"`
-	PValue        *float64    `json:"p_value,omitempty"`
 	Source        string      `json:"source"`
 	Note          string      `json:"note"`
 }
 
-var sources = []string{"vxbench compare", "vxbench run", "vxbench probe parser", "gvbench compare", "gvbench run", "backfill"}
+var sources = []string{"vxbench compare", "vxbench run", "gvbench compare", "gvbench run", "backfill"}
 
 // Validate reports why a row may not enter the history: a missing identity field, an unknown mode or source, a bad date or an inverted interval.
 func (r Row) Validate() error {

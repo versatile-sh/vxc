@@ -110,41 +110,17 @@ linters:
       - path: '_test\.go'
         linters: [forbidigo, gosec, errcheck, noctx, bodyclose, godoclint]
       # A linter reads the source files it was pointed at, and the probes read the files packages.Load listed.
-      - path: '(^|/)(golang/(source|build)|probe/(daemon|scan|parser))\.go$'
+      - path: '(^|/)(golang/(source|build)|probe/(daemon|scan))\.go$'
         linters: [gosec]
-        text: 'G(304|703)'
-      # The typed tier reads the files go list named and the go.mod files go env named, hashes its own executable for the cache key, and runs go env and go list.
-      - path: '(^|/)(typed/(node|listcache|load)|app/typed)\.go$'
-        linters: [gosec]
-        text: 'G(204|304)'
-      # The daemon client starts the daemon from its own executable.
-      - path: '(^|/)app/daemon\.go$'
-        linters: [gosec]
-        text: 'G204'
+        text: 'G304'
       # The benchmark runner reads the suite file it was given, writes outputs into the directory it was given and runs its commands.
       - path: '(^|/)(measure/(suite|measure)|app/(bench|benchrun|mutate))\.go$'
         linters: [gosec]
         text: 'G(204|304|122|703)'
-      # vxtest runs git on the work tree and go test with the flags and packages its user gave or it selected.
-      - path: '(^|/)(app/app|gitdiff/gitdiff)\.go$'
-        linters: [gosec]
-        text: 'G204'
-      # The conformance runner runs the tools under comparison, reads the scenarios and divergence lists, writes the report.
-      - path: '(^|/)(conformance/(lint|load|run)|app/conform)\.go$'
-        linters: [gosec]
-        text: 'G(204|304)'
       # Scanner offsets are uint32 because Scan rejects sources over 4 GiB; the rest is a port of go/scanner's int arithmetic.
-      - path: '(^|/)(golang|parser)/scan/(scan|slow)\.go$'
+      - path: '(^|/)golang/scan/(scan|slow)\.go$'
         linters: [gosec]
         text: 'G115'
-      # The node store addresses tokens, nodes and source offsets with uint32 because the scanner rejects sources over 4 GiB.
-      - path: '(^|/)parser/(ast|syntax|goast|version|semantic|internal/differ)/'
-        linters: [gosec]
-        text: 'G115'
-      # go/parser's object resolution is the oracle the semantic layer is compared with, deprecated or not.
-      - path: '(^|/)parser/internal/differ/resolve\.go$'
-        linters: [staticcheck]
-        text: 'SA1019'
       # Reproducible samples need a seeded generator, not a cryptographic one.
       - path: '(^|/)app/mutate\.go$'
         linters: [gosec]

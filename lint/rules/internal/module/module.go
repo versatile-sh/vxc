@@ -39,9 +39,9 @@ func Roots(configured []string) []string {
 	return defaultRoots
 }
 
-// CompositionRoot reports whether package pkg, at rel, is a main package or under one of the root folders.
-func CompositionRoot(pkg, rel string, roots []string) bool {
-	return pkg == "main" || slices.Contains(roots, Top(rel))
+// CompositionRoot reports whether the file is in a main package or under one of the root folders.
+func CompositionRoot(f port.File, rel string, roots []string) bool {
+	return f.AST.Name.Name == "main" || slices.Contains(roots, Top(rel))
 }
 
 // TestKit reports whether the package is a test-support package, named with a "test" suffix.

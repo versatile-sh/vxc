@@ -12,22 +12,14 @@ usage: vxlint [flags] [dir]
 
 | Flag | Argument | What it does |
 |---|---|---|
-| `-cache-dir` | `string` | directory of the typed cache (default: vxc/typed under the user cache directory) |
 | `-config` | `string` | path of the .vxlint.yml to use (default: the nearest one up to the module root) |
 | `-count` |  | print only the totals |
-| `-daemon` |  | run the typed analyzers in the vxlint daemon of this build, started on first use and stopped after 15 minutes idle, which keeps the typed cache in memory |
 | `-format` | `string` | text, json, sarif, github (default "text") |
 | `-full-parse` |  | parse every file in full, so a syntax error inside a function body is reported |
-| `-ignore-nolint` |  | report what //nolint directives would silence, to compare with tools that do not read them |
-| `-loader` | `string` | how the typed tier lists packages: kit (vxc's own loader, falling back to go list for what it does not support) or go-list (default "kit") |
-| `-no-cache` |  | run the typed analyzers without reading or writing the cache |
 | `-no-config` |  | ignore any .vxlint.yml |
-| `-remote-cache` | `string` | shared typed cache behind the local one: http(s)://host/prefix (vxlint cache-server) or s3://bucket/prefix (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION, AWS_ENDPOINT_URL) |
-| `-rules` | `string` | comma-separated rule names to run, or none; beats the config file (default: the enabled rules) |
+| `-rules` | `string` | comma-separated rule names to run; beats the config file (default: the enabled rules) |
 | `-schedule` | `string` | pool, batch, shards or perfile (default "pool") |
 | `-tags` | `string` | comma-separated build tags; replaces the -tags of GOFLAGS |
-| `-typed` | `string` | comma-separated typed analyzers or groups to run (govet, staticcheck, versatile), all, or none; beats the typed list of the config file |
-| `-typed-off` | `string` | comma-separated engine levers to switch off, for measurement: critical-path, cutoff, list-cache, memory-budget, prefilter, scoped-facts, signature-deps |
 | `-workers` | `int` | parallel workers (default GOMAXPROCS) |
 
 Flags go before `dir`. One `dir` at most: a second argument is an error.

@@ -1,33 +1,9 @@
 ---
 title: "Editor setup"
-description: "Run vxfmt on save through standard input; there is no language server yet."
-status: available
+description: "Format on save with vxfmt, once it exists."
+status: planned
 ---
 
-vxfmt formats standard input when no path is given, like gofmt, and accepts a program fragment there. `-stdin-filename` says which file the input stands for, so goimports sees its module and its sibling files and gofumpt its go.mod:
+vxfmt does not exist yet: there is no design and no code. The [roadmap](/docs/guide/roadmap) lists it as not started.
 
-```sh
-vxfmt -stdin-filename internal/app/app.go < internal/app/app.go
-```
-
-Any editor that can pipe a buffer through a command can format on save with it. vxfmt has no language server: in VS Code with gopls, keep gopls for formatting or call vxfmt through a run-on-save extension.
-
-## Neovim (conform.nvim)
-
-```lua
-require("conform").setup({
-  formatters = {
-    vxfmt = { command = "vxfmt", args = { "-stdin-filename", "$FILENAME" }, stdin = true },
-  },
-  formatters_by_ft = { go = { "vxfmt" } },
-})
-```
-
-## Helix
-
-```toml
-[[language]]
-name = "go"
-formatter = { command = "vxfmt", args = ["-stdin-filename", "%{buffer_name}"] }
-auto-format = true
-```
+This page will show how to run vxfmt on save in editors.

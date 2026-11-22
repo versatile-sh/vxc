@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
@@ -24,15 +23,8 @@ import (
 // ErrFindings is returned when a lint run reports at least one error-severity finding, so main exits with status 1.
 var ErrFindings = errors.New("findings reported")
 
-// Lint runs vxlint, vxlint migrate or vxlint daemon when the first argument says so, or forwards the run to the daemon
-// with -daemon; out receives findings, errOut receives diagnostics.
+// Lint runs vxlint, or vxlint migrate when the first argument says so, with the given arguments; out receives findings, errOut receives diagnostics.
 func Lint(args []string, out, errOut io.Writer) error {
-	if len(args) > 0 && args[0] == "daemon" {
-		return daemonCmd(args[1:], errOut)
-	}
-	if len(args) > 0 && args[0] == "cache-server" {
-		return cacheServer(args[1:], errOut)
-	}
 	if len(args) > 0 && args[0] == "migrate" {
 		return migrate.Run(args[1:], out, errOut)
 	}
@@ -42,20 +34,11 @@ func Lint(args []string, out, errOut io.Writer) error {
 	schedule := fs.String("schedule", "pool", "pool, batch, shards or perfile")
 	count := fs.Bool("count", false, "print only the totals")
 	tags := fs.String("tags", "", "comma-separated build tags; replaces the -tags of GOFLAGS")
-	names := fs.String("rules", "", "comma-separated rule names to run, or none; beats the config file (default: the enabled rules)")
+	names := fs.String("rules", "", "comma-separated rule names to run; beats the config file (default: the enabled rules)")
 	format := fs.String("format", "text", strings.Join(output.Formats, ", "))
 	configPath := fs.String("config", "", "path of the "+rules.FileName+" to use (default: the nearest one up to the module root)")
 	fullParse := fs.Bool("full-parse", false, "parse every file in full, so a syntax error inside a function body is reported")
 	noConfig := fs.Bool("no-config", false, "ignore any "+rules.FileName)
-	ignoreNolint := fs.Bool("ignore-nolint", false, "report what //nolint directives would silence, to compare with tools that do not read them")
-	var tf struct{ names, cacheDir, loader, off string }
-	noCache := fs.Bool("no-cache", false, "run the typed analyzers without reading or writing the cache")
-	remote := fs.String("remote-cache", "", "shared typed cache behind the local one: http(s)://host/prefix (vxlint cache-server) or s3://bucket/prefix (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION, AWS_ENDPOINT_URL)")
-	daemon := fs.Bool("daemon", false, "run the typed analyzers in the vxlint daemon of this build, started on first use and stopped after 15 minutes idle, which keeps the typed cache in memory")
-	fs.StringVar(&tf.names, "typed", "", "comma-separated typed analyzers or groups to run (govet, staticcheck, versatile), all, or none; beats the typed list of the config file")
-	fs.StringVar(&tf.cacheDir, "cache-dir", "", "directory of the typed cache (default: vxc/typed under the user cache directory)")
-	fs.StringVar(&tf.loader, "loader", "kit", "how the typed tier lists packages: kit (vxc's own loader, falling back to go list for what it does not support) or go-list")
-	fs.StringVar(&tf.off, "typed-off", "", "comma-separated engine levers to switch off, for measurement: "+known(leverSwitches))
 	fs.Usage = func() {
 		fmt.Fprintln(errOut, "usage: vxlint [flags] [dir]")
 		fs.PrintDefaults()
@@ -92,10 +75,6 @@ func Lint(args []string, out, errOut io.Writer) error {
 	if err != nil {
 		return err
 	}
-	analyzers, err := typedAnalyzers(tf.names, cfg)
-	if err != nil {
-		return err
-	}
 	files, err := golang.Files(root)
 	if err != nil {
 		return err
@@ -105,45 +84,9 @@ func Lint(args []string, out, errOut io.Writer) error {
 		return fmt.Errorf("no Go files found under %s", root)
 	}
 	load := golang.NewBuild(splitList(*tags)).Load
-	filter, filterBodies := newFilter(cfg, chosen, *ignoreNolint)
-	var res service.Result
-	if len(chosen) > 0 || len(analyzers) == 0 {
-		res = service.Lint(files, service.Options{Rules: chosen, Load: load, Workers: *workers, Schedule: sched, Module: golang.Module{Root: modRoot, Path: mod}, Filter: filter, FilterBodies: filterBodies, Shallow: !*fullParse && (cfg == nil || !cfg.FullParse)})
-	} else {
-		res.Files = len(files)
-	}
+	res := service.Lint(files, service.Options{Rules: chosen, Load: load, Workers: *workers, Schedule: sched, Module: golang.Module{Root: modRoot, Path: mod}, Filter: newFilter(cfg, chosen), FilterBodies: mentionsNolint, Shallow: !*fullParse && (cfg == nil || !cfg.FullParse)})
 	for _, e := range res.Errors {
 		fmt.Fprintln(errOut, e)
-	}
-	typedErrors := 0
-	if len(analyzers) > 0 {
-		abs, err := filepath.Abs(root)
-		if err != nil {
-			return err
-		}
-		req := typedRequest{Root: abs, Names: analyzerNames(analyzers), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: splitList(*tags), Workers: *workers, Remote: *remote}
-		run := runLocal
-		if *daemon {
-			run = runInDaemon(errOut)
-		}
-		tr, err := run(req)
-		if err != nil {
-			return err
-		}
-		for _, e := range tr.Errors {
-			fmt.Fprintln(errOut, e)
-		}
-		typedErrors = len(tr.Errors)
-		if tr.RemoteErr != "" {
-			fmt.Fprintf(errOut, "warning: the remote cache is off for this run: %v\n", tr.RemoteErr)
-		}
-		if tr.CacheErr != "" {
-			fmt.Fprintf(errOut, "warning: the typed cache is not written: %v\n", tr.CacheErr)
-		}
-		res.Findings = append(res.Findings, filterTyped(cfg, root, tr.Findings, typedRunning(analyzers), *ignoreNolint, errOut)...)
-		port.SortFindings(res.Findings)
-		s := tr.Stats
-		fmt.Fprintf(errOut, "typed: packages=%d roots=%d checked=%d cached=%d prefiltered=%d\n", s.Packages, s.Roots, s.Checked, s.Hits, s.Prefilter)
 	}
 	if !*count {
 		if err := output.Write(out, *format, res.Findings); err != nil {
@@ -157,9 +100,6 @@ func Lint(args []string, out, errOut io.Writer) error {
 	fmt.Fprintf(errOut, "files=%d excluded=%d bytes=%d findings=%d errors=%d warnings=%d\n", res.Files, res.Excluded, res.Bytes, len(res.Findings), len(res.Errors), len(res.Findings)-failing)
 	if len(res.Errors) > 0 {
 		return fmt.Errorf("%d files failed to load or parse", len(res.Errors))
-	}
-	if typedErrors > 0 {
-		return fmt.Errorf("%d packages failed to load or type-check", typedErrors)
 	}
 	if failing > 0 {
 		return ErrFindings

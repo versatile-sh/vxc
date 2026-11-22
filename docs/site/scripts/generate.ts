@@ -419,7 +419,6 @@ const keyExamples: Record<string, string> = {
   options: "options:\n  clock-seam:\n    allow-dirs: [app, cmd, wiring]",
   overrides: 'overrides:\n  - files: ["internal/legacy/**"]\n    rules: {doc-comment: off}\n    options:\n      forbid-call: {exclude-dirs: [app, cmd, legacy]}',
   "full-parse": "full-parse: true",
-  typed: "typed: [govet, staticcheck]",
   exclude: 'exclude:\n  - vendor/**\n  - "*.pb.go"',
 };
 

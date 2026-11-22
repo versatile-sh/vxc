@@ -66,7 +66,6 @@ exclude:
 | `settings` | Shared settings that rules read; see Settings |
 | `exclude` | Globs of files that are not linted at all |
 | `full-parse` | `true` parses every file in full with `go/parser`, as `-full-parse` does; the default skips function bodies that no rule reads, which is faster but does not report a syntax error inside such a body |
-| `typed` | A list of typed analyzers to run with the syntax rules, or `[all]`; see [Typed analyzers](#typed-analyzers). `-typed` beats it |
 
 Unknown keys, unknown rule ids, unknown categories, unknown settings, an `extends` entry that is missing or loops, a level other than `off`, `warn` or `error`, an invalid glob, an invalid regular expression and an override without `files` are errors. Each is printed as `path:line: message`, and the run exits 2. `path` is the `-config` value as given, or the absolute path of the file that the search found.
 
@@ -200,8 +199,6 @@ It looks in `dir` and in the module root, and in `.config/lint/` of each, for `.
 | `forbidigo` | `forbid-call` | `forbid` patterns and messages. Partial with `analyze-types` (the package is resolved by import name) or a `pkg` filter; the default patterns also name builtins that are not matched |
 | `depguard` | `deny-import` | `deny` entries per rule; `files` of `$test` or `**/*_test.go` becomes `tests`, a negation `sources`, `!**/cmd/**` becomes `skip-dirs`. Partial with an `allow` list or another `files` filter |
 | `revive` (`exported`, `package-comments`), `godoclint`, `stylecheck` or `staticcheck` with ST1000, ST1020, ST1021 or ST1022 | `doc-comment` | Partial: vxlint wants at most two lines and bans inline comments |
-| `govet` | `typed:` copylocks, errorsas, lostcancel, nilness, printf, unusedresult | The analyzers vxlint runs, from `enable-all`, `disable-all`, `enable` and `disable` (the default set gives the five of `go vet`'s defaults); Partial unless `disable-all` enables only those |
-| `staticcheck` | `typed: [staticcheck]`, or the listed SA checks | The SA checks of `checks` (default all); Partial in golangci-lint v2, whose staticcheck also runs the S, ST and QF checks |
 | `nolintlint` | `nolint-unused` | Partial: only unused `//nolint:rule` of vxlint rules |
 | Versatile shared lint config | `doc-comment`, `adr-ref`, `clock-seam`, `env-root`, `layout` | Complete; `errstring` and `noskipenv` have no rule |
 | Severities | level `warn` or `error` | `severity.default` and `severity.rules` with `linters` |
@@ -235,50 +232,6 @@ A trailing explanation is allowed: `//nolint:forbidigo // reason`. The names are
 
 `rules: {nolint-unused: warn}` reports a `//nolint:rule` that silences nothing for a rule that ran on the file, like `nolintlint`. It is off by default. A bare `//nolint` or `//nolint:all` is never reported, because vxlint cannot see the findings of the other linters it silences.
 
-## Typed analyzers
-
-`-typed a,b` (or `typed: [a, b]`) runs `go/analysis` analyzers on packages type-checked by the Tier T engine, next to the syntax rules. A name is an analyzer or a group: `govet` (the first six below), `staticcheck` (every SA check) and `versatile` (the last two). `-typed all` runs every one, `-typed none` none; `-rules none` with `-typed` runs only the typed analyzers.
-
-| Analyzer | From | Reports | Only in packages that import |
-|---|---|---|---|
-| `copylocks` | `golang.org/x/tools` (BSD-3-Clause), as in `go vet` and golangci-lint `govet` | Locks passed or copied by value | |
-| `errorsas` | same | A second argument to `errors.As` that is not a pointer to an interface or an error type | `errors` |
-| `lostcancel` | same | A cancel function from `context.WithCancel` and friends that is not called on every path | `context` |
-| `nilness` | same | Nil dereferences and tautological nil comparisons, on SSA | |
-| `printf` | same | Format strings that do not match their arguments, through wrappers in any package | |
-| `unusedresult` | same | Calls such as `fmt.Sprintf` whose result is dropped | |
-| `errstring` | go-lint (`vlint`, MIT), ported | An error matched by its message text (`err.Error() ==`, `switch`, `strings.Contains`) in non-test code | |
-| `noskipenv` | same | A test skip not guarded by `testing.Short`, a `*_SKIP_*` variable or a platform check | `testing` |
-| `SA1000` … `SA9010` | staticcheck, `honnef.co/go/tools` v0.8.2 (MIT), unmodified | The 95 SA (correctness) checks of staticcheck 2026.2.2 | |
-
-The `parity` tests check, on cobra, etcd and prometheus with seeded violations, that the findings are the same position and message as:
-
-- the six `govet` analyzers: golangci-lint 2.15.0 with `govet` and only those analyzers; and `go vet -copylocks -errorsas -lostcancel -printf -unusedresult` for the five that `go vet` has (`nilness` is not in `go vet`);
-- the SA checks: `staticcheck -checks 'SA*'` (2026.2.2) and golangci-lint 2.15.0 with `staticcheck` and `checks: ["SA*"]`;
-- `errstring` and `noskipenv`: `vlint -errstring -noskipenv`.
-
-Test files are analysed, as these tools do by default; positions follow `//line` directives, as `go vet` does. `//nolint:govet` silences the six `govet` analyzers, `//nolint:staticcheck` the SA checks, and `//nolint:<analyzer>` one of them; standalone `go vet` and `staticcheck` ignore `//nolint`, so their output equals vxlint's with `-ignore-nolint`. Messages are printed as the analyzer wrote them, as `go vet` and `staticcheck` print them; golangci-lint trims trailing spaces (a few `SA1019` deprecation texts end in one), so the comparison with it ignores trailing whitespace. Staticcheck's own `//lint:ignore` directives are not read yet.
-
-### Cache
-
-Results are kept in `vxc/typed` under the user cache directory (`$XDG_CACHE_HOME` or `~/.cache` on Linux, `~/Library/Caches` on macOS, `%LocalAppData%` on Windows), or in `-cache-dir`. `-no-cache` neither reads nor writes it. Entries are keyed by the content of the files, the Go version, `GOOS`, `GOARCH`, `CGO_ENABLED`, `GOFLAGS`, the build tags, the analyzers and the vxlint build, never by modification times, so a stale entry cannot be read; any of them changing is a miss. Nothing is evicted yet: delete the folder to reclaim the space (about 90 MB for prometheus with the six `govet` analyzers).
-
-`-daemon` runs the typed analyzers in a background `vxlint daemon` that keeps the cache in memory between runs: the first `-daemon` run starts it, it stops after 15 minutes without a request, and `vxlint daemon -stop` stops it. The findings are the same as without `-daemon`; when no daemon can start, the run continues in the process with a warning.
-
-`-remote-cache URL` shares the typed cache between machines: a run reads the local cache, then the remote, and writes both. `http://host:port/prefix` talks to `vxlint cache-server -addr host:port -dir path` or any server that answers GET and PUT of `<prefix>/<key>`; `s3://bucket/prefix` uses S3 or a compatible store with `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` and `AWS_ENDPOINT_URL`. Each entry carries a checksum, so a corrupted entry is a miss; an unreachable remote is a warning and the run goes on with the local cache. Entries of the linted module are keyed by its absolute path, so checkouts share them only at the same path (CI runners usually are); dependencies and the standard library are shared across paths.
-
-`-loader kit` (the default) lists packages with vxc's own loader and falls back to `go list` for GOPATH mode, the `all`, `std` and `cmd` patterns and any package that fails to load; `-loader go-list` always runs `go list`. Both give the same package graph.
-
-`-typed-off` switches engine optimisations off for measurement (`signature-deps`, `cutoff`, `prefilter`, `critical-path`, `scoped-facts`, `list-cache`, `memory-budget`); the findings do not change.
-
-Memory: packages are checked in parallel only while the source they hold in memory stays under 4 MiB (a package larger than that runs alone), and the typed tier runs the garbage collector at its default target instead of the 400 percent the syntax tier uses. On prometheus with the SA checks this keeps the peak at about 1.8 GB.
-
-### Limits
-
-- A linted package with cgo files (`import "C"`) is checked through the cgo preprocessor, as `go vet` and golangci-lint check it: `go list -compiled` produces the Go files the compiler sees, and positions follow their `//line` directives back to the cgo sources. This needs a C compiler; without one the run stops with the cgo error (exit 2). Dependencies with cgo files are checked with a fake `C` package for their facts.
-- A type error or a syntax error in a linted package is an error (exit 2), printed with its position, as golangci-lint reports `typecheck`.
-- The first run on a module type-checks every dependency once; for the `printf` and `lostcancel` (through `ctrlflow`) facts the bodies of the dependencies are checked too. Later runs read the cache.
-
 ## Output and exit codes
 
 `-format` selects the output on standard output: `text` (the default, `file:line:col: message`), `json` (an array of `{file, line, col, rule, severity, message}`), `sarif` (SARIF 2.1.0) or `github` (GitHub Actions annotations, `::error file=...,line=...,col=...,title=rule::message`). The totals go to standard error.
@@ -295,7 +248,6 @@ A failure is reported on standard error with the file and line where there is on
 - An invalid configuration: every problem is listed as `path:line: message`, and a `-config` file that is missing or unreadable is named.
 - A file that cannot be read (permission denied, a dangling or looping symlink) or parsed: `file:line:col: message`. An unreadable directory fails the run. A malformed `//go:build` line fails its file.
 - A `go.mod` without a module directive, a path under a `go.work` that is not inside a module, no Go file under the path, or every Go file excluded by build constraints (see `-tags`).
-- A typed run that cannot list its packages (a missing module, an import cycle), a type or syntax error in a linted package, a cgo package that the cgo preprocessor cannot build, or an unknown analyzer or lever. A typed cache that cannot be written is only a warning.
 - A write to standard output that fails, for example a full disk. A reader that closes the pipe ends the process with SIGPIPE, and an interrupt (SIGINT) ends it at once; both leave a non-zero status and print no partial findings.
 
-What does not fail: a syntax error inside a function body on the shallow path (use `-full-parse`), a `//nolint` that names nothing (read as a bare directive), a byte order mark at the start of a file, nested modules, `testdata`, `vendor`, and files that start with `.` or `_` (all skipped). Positions of the syntax rules ignore `//line` directives, so a finding always names the real file and line; typed findings follow them, as golangci-lint does.
+What does not fail: a syntax error inside a function body on the shallow path (use `-full-parse`), a `//nolint` that names nothing (read as a bare directive), a byte order mark at the start of a file, nested modules, `testdata`, `vendor`, and files that start with `.` or `_` (all skipped). Positions ignore `//line` directives, so a finding always names the real file and line.

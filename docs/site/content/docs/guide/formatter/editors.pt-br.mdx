@@ -1,41 +1,13 @@
 ---
-title: "Configuração de editores"
-description: "Rode o vxfmt ao salvar pela entrada padrão; ainda não há language server."
-status: available
+title: "Configuração do editor"
+description: "Formatar ao salvar com o vxfmt, quando ele existir."
+status: planned
 ---
 
-{/* i18n-meta:eeec1743fe45 */}
+{/* i18n-meta:5a3a6c27bb61 */}
 
-{/* i18n-section:fe4e66b174c0 */}
+{/* i18n-section:b68d5d49db9f */}
 
-O vxfmt formata a entrada padrão quando nenhum caminho é informado, como o gofmt, e aceita um fragmento de programa nela. `-stdin-filename` diz a qual arquivo a entrada corresponde, para que o goimports veja seu módulo e seus arquivos vizinhos e o gofumpt o seu go.mod:
+O vxfmt ainda não existe: não há design nem código. O [roadmap](/docs/guide/roadmap) o lista como não iniciado.
 
-```sh
-vxfmt -stdin-filename internal/app/app.go < internal/app/app.go
-```
-
-Qualquer editor que consiga passar um buffer por um comando pode formatar ao salvar com ele. O vxfmt não tem language server: no VS Code com gopls, mantenha o gopls para formatar ou chame o vxfmt por uma extensão de executar ao salvar.
-
-{/* i18n-section:0bb60071f1ca */}
-
-## Neovim (conform.nvim)
-
-```lua
-require("conform").setup({
-  formatters = {
-    vxfmt = { command = "vxfmt", args = { "-stdin-filename", "$FILENAME" }, stdin = true },
-  },
-  formatters_by_ft = { go = { "vxfmt" } },
-})
-```
-
-{/* i18n-section:c2f57955cf54 */}
-
-## Helix
-
-```toml
-[[language]]
-name = "go"
-formatter = { command = "vxfmt", args = ["-stdin-filename", "%{buffer_name}"] }
-auto-format = true
-```
+Esta página vai mostrar como rodar o vxfmt ao salvar nos editores.
