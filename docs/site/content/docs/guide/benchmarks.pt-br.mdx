@@ -609,3 +609,20 @@ A comparação é a suíte completa contra o subconjunto afetado com um resultad
 | `7294df1ec72f` (mudança no armazenamento do servidor: `server/storage/quota.go` e seu teste (+86 -4), 45 de 183 pacotes selecionados) | 45 | 138 | 1,394 | 0 / 0 | 1,675 | 0 / 0 | 0 | 1 / 1 |
 
 Todo teste que o vxtest executou teve o resultado da execução completa, e todo pacote pulado teve os mesmos resultados antes e depois da mudança, então nada do que foi pulado poderia ter mudado. Os códigos de saída diferem nos commits pequeno e médio por um único motivo: `server/v3/embed` falha nesta máquina no pai e no commit (uma falha de base do ambiente, não da mudança); o vxtest o pula ali e sai com 0, e o executa no commit grande, onde falha nos dois. Ainda não medido: prometheus, a reexecução sem mudança com o cache de resultados, um runner de CI novo, `--vet off`.
+
+{/* i18n-section:3fbbd6754d70 */}
+
+### Para onde vai a CPU (etcd, preliminar)
+
+Os mesmos três commits rastreados com `--trace` (uma execução cada, núcleos 12-15 fora do bloqueio, um cache de build quente preparado por `go test -run ^$`, `-short -count=1`). O go test é `vxtest --all --no-cache`, que executa o `go test` com `-debug-actiongraph`; para ele, a execução dos testes e o trabalho do próprio comando go são um número só. Segundos de CPU:
+
+| Commit | Ferramenta | Total | Link (binários) | Compilação | Vet | Execução dos testes (+ go) | Seleção |
+|---|---|---|---|---|---|---|---|
+| mudança só de testes | go test | 75.1 | 59.9 (99) | 0.0 | 0.0 | 14.7 | 0.5 |
+| | vxtest | 3.7 | 1.9 (2) | 0.0 | 0.0 | 1.0 | 0.8 |
+| mudança em uma folha da CLI | go test | 73.3 | 57.9 (100) | 0.0 | 0.0 | 14.9 | 0.5 |
+| | vxtest | 28.7 | 25.4 (25) | 0.0 | 0.0 | 2.5 | 0.8 |
+| mudança no armazenamento do servidor | go test | 87.2 | 62.5 (100) | 0.0 | 0.0 | 24.0 | 0.7 |
+| | vxtest | 40.6 | 33.1 (33) | 0.0 | 1.1 | 5.4 | 0.9 |
+
+Com um cache de build quente, o link dos binários de teste é de 70 a 80% da CPU das duas ferramentas: o go nunca guarda em cache um binário de teste ligado, e `-count=1` religa todos. O ganho do vxtest são menos links, um por pacote selecionado com testes; na mudança em uma folha da CLI, os 25 binários que ele liga executam em sua maioria testes pulados sob `-short`, então o tempo de link domina também a seleção. O cache de resultados remove o link em um acerto (chaves de fonte, sem build).
