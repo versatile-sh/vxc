@@ -144,24 +144,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	if err != nil {
 		return err
 	}
-	files, err := golang.Files(root)
-	if err != nil {
-		return err
-	}
-	found := len(files)
-	files = dropExcluded(files, cfg)
-	scope, err := nf.load(context.Background())
-	if err != nil {
-		return err
-	}
-	files = scope.files(files)
-	if found == 0 && !scope.on() {
-		return fmt.Errorf("no Go files found under %s", root)
-	}
-	build := golang.NewBuild(splitList(*tags), os.Environ())
-	shallow := !*fullParse && (cfg == nil || !cfg.FullParse)
 	*noCache = *noCache || cfg != nil && cfg.NoCache
-	filter, filterBodies := newFilter(cfg, chosen, *ignoreNolint)
 	place, err := choosePlacement(*typedEngine, *executable, *daemon, cfg, os.Getenv)
 	if err != nil {
 		return err
@@ -182,7 +165,25 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 			return err
 		}
 		typedRun = startTyped(run, &warn, errOut, typedapi.Request{Root: abs, Names: analyzerNames(analyzers), Settings: typedSettings(cfg), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: splitList(*tags), Workers: *workers, Remote: *remote})
+		defer func() { _, _ = typedRun() }()
 	}
+	files, err := golang.Files(root)
+	if err != nil {
+		return err
+	}
+	found := len(files)
+	files = dropExcluded(files, cfg)
+	scope, err := nf.load(context.Background())
+	if err != nil {
+		return err
+	}
+	files = scope.files(files)
+	if found == 0 && !scope.on() {
+		return fmt.Errorf("no Go files found under %s", root)
+	}
+	build := golang.NewBuild(splitList(*tags), os.Environ())
+	shallow := !*fullParse && (cfg == nil || !cfg.FullParse)
+	filter, filterBodies := newFilter(cfg, chosen, *ignoreNolint)
 	delegated := startDelegate(context.Background(), deleg, root)
 	var res service.Result
 	if len(chosen) > 0 || len(analyzers) == 0 {

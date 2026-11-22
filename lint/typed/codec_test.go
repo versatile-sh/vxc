@@ -55,3 +55,26 @@ func TestEntryCodecRefusesWhatItCannotRoundTrip(t *testing.T) {
 		t.Fatal("a negative line encoded")
 	}
 }
+
+func TestPackageListingCodecRoundTrips(t *testing.T) {
+	mod := &Module{Path: "example.com/m", Dir: "/m", GoVersion: "1.22", Main: true, Replace: &Module{Path: "example.com/r", Version: "v1.0.0"}}
+	pkgs := []*Package{
+		{ID: "example.com/m/p", Name: "p", Dir: "/m/p", GoFiles: []string{"p.go", "q.go"}, Imports: []string{"fmt", "example.com/m/q"}, Module: mod},
+		{ID: "example.com/m/p [example.com/m/p.test]", Name: "p", Dir: "/m/p", GoFiles: []string{"p.go", "p_test.go"}, ImportMap: map[string]string{"example.com/m/q": "example.com/m/q [example.com/m/p.test]"}, ForTest: "example.com/m/p", Module: mod},
+		{ID: "fmt", Name: "fmt", Dir: "/goroot/src/fmt", GoFiles: []string{"print.go"}, DepOnly: true, Standard: true},
+		{ID: "example.com/m/bad", Error: &struct{ Err string }{"no Go files"}},
+	}
+	raw, err := encodePackages(pkgs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, ok := decodePackages(raw)
+	if !ok || !reflect.DeepEqual(got, pkgs) {
+		t.Fatalf("decoded %+v, %v", got, ok)
+	}
+	for i := range raw {
+		if _, ok := decodePackages(raw[:i]); ok {
+			t.Fatalf("a %d-byte prefix of a %d-byte listing decoded", i, len(raw))
+		}
+	}
+}

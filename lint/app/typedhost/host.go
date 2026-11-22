@@ -95,6 +95,7 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 	}
 	var store, deps cache.Store
 	var remote cache.Tolerant
+	var index *cache.Files
 	loadDir := ""
 	if !r.NoCache {
 		root, err := typedapi.CacheRoot(r.CacheDir)
@@ -119,14 +120,15 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 			return s
 		}
 		store, deps, loadDir = tier(typedapi.ProjectTier), tier(typedapi.DepsTier), filepath.Join(root, "load")
+		index, _ = cache.Open(filepath.Join(root, "lint"), time.Now)
 	}
 	lister := newLister(r, loadDir)
 	var loader typed.Loader = lister
 	if store != nil && t.listCache {
-		loader = typed.CachedList{List: lister, Store: store}
+		loader = typed.CachedList{List: lister, Store: store, Index: index}
 	}
 	defer memory.Phase(100)()
-	res, err := typed.Run(ctx, typed.Options{Dir: r.Root, Patterns: []string{"./..."}, Analyzers: as, Loader: loader, Store: store, DepStore: deps, Workers: r.Workers, Version: typedapi.BuildVersion(), Levers: t.levers, Budget: t.budget, Universe: st.universe, Settings: string(salt)})
+	res, err := typed.Run(ctx, typed.Options{Dir: r.Root, Patterns: []string{"./..."}, Analyzers: as, Loader: loader, Store: store, DepStore: deps, Workers: r.Workers, Version: version(r.NoCache, index), Levers: t.levers, Budget: t.budget, Universe: st.universe, Settings: string(salt)})
 	if err != nil {
 		return typedapi.Outcome{}, err
 	}
@@ -186,4 +188,20 @@ func answer(conn net.Conn, st state) (stop bool) {
 	defer conn.Close()
 	stop, _ = typedapi.Respond(conn, conn, func(r typedapi.Request) (typedapi.Outcome, error) { return run(context.Background(), r, st) })
 	return stop
+}
+
+func version(noCache bool, index *cache.Files) string {
+	if noCache {
+		return "no-cache"
+	}
+	return typedapi.BuildVersionWith(func() string {
+		if index == nil {
+			return ""
+		}
+		sum, err := cache.ExecutableSum(index)
+		if err != nil {
+			return ""
+		}
+		return fmt.Sprintf("exe-%x", sum)
+	})
 }

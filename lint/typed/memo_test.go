@@ -1,0 +1,72 @@
+package typed
+
+import (
+	"go/token"
+	"slices"
+	"testing"
+
+	"github.com/versatile-sh/vxc/kit/cache"
+	"github.com/versatile-sh/vxc/kit/port"
+)
+
+func memoInputs() (Env, []*Package, Options) {
+	pkgs := []*Package{{ID: "example.com/m", Name: "m", Dir: "/src/m", GoFiles: []string{"/src/m/m.go"}, Sums: []cache.Key{{1}}}}
+	opts := Options{Dir: "/src/m", Patterns: []string{"./..."}, Analyzers: []Analyzer{{Analyzer: Registry["printf"].Analyzer}}, Version: "v", Settings: "s"}
+	return Env{GoVersion: "go1.27"}, pkgs, opts
+}
+
+func TestRunMemoKeyCoversEveryInput(t *testing.T) {
+	env, pkgs, opts := memoInputs()
+	base, ok := runMemoKey(env, pkgs, opts)
+	if !ok {
+		t.Fatal("no memo key for a plain package")
+	}
+	if again, _ := runMemoKey(env, pkgs, opts); again != base {
+		t.Fatal("the key is not deterministic")
+	}
+	changes := map[string]func(*Env, []*Package, *Options){
+		"analyzer": func(_ *Env, _ []*Package, o *Options) {
+			o.Analyzers = []Analyzer{{Analyzer: Registry["lostcancel"].Analyzer}}
+		},
+		"settings": func(_ *Env, _ []*Package, o *Options) { o.Settings = "t" },
+		"version":  func(_ *Env, _ []*Package, o *Options) { o.Version = "w" },
+		"file sum": func(_ *Env, p []*Package, _ *Options) { p[0].Sums = []cache.Key{{2}} },
+		"go":       func(e *Env, _ []*Package, _ *Options) { e.GoVersion = "go1.28" },
+		"go files": func(_ *Env, p []*Package, _ *Options) { p[0].GoFiles = []string{"/src/m/n.go"} },
+	}
+	for name, change := range changes {
+		e, p, o := memoInputs()
+		change(&e, p, &o)
+		if k, ok := runMemoKey(e, p, o); !ok || k == base {
+			t.Errorf("%s: key unchanged (ok=%v)", name, ok)
+		}
+	}
+	skips := map[string]func([]*Package){
+		"cgo":           func(p []*Package) { p[0].CgoFiles = []string{"/src/m/c.go"} },
+		"listing error": func(p []*Package) { p[0].Error = &struct{ Err string }{"x"} },
+		"missing sums":  func(p []*Package) { p[0].Sums = nil },
+	}
+	for name, skip := range skips {
+		e, p, o := memoInputs()
+		skip(p)
+		if _, ok := runMemoKey(e, p, o); ok {
+			t.Errorf("%s: the run is memoised", name)
+		}
+	}
+}
+
+func TestRunMemoRoundTrips(t *testing.T) {
+	s := cache.NewMemory()
+	want := Result{Findings: []port.Finding{{Pos: token.Position{Filename: "/src/m/m.go", Line: 3, Column: 2, Offset: 20}, Rule: "printf", Message: "bad"}}, Stats: Stats{Packages: 4, Roots: 1}}
+	k := cache.Key{9}
+	if err := saveMemo(s, k, want); err != nil {
+		t.Fatal(err)
+	}
+	got, ok := loadMemo(s, k)
+	if !ok || !slices.Equal(got.Findings, want.Findings) || got.Stats.Packages != 4 || got.Stats.Hits != 4 {
+		t.Fatalf("loadMemo = %+v, %v", got, ok)
+	}
+	if _, ok := loadMemo(s, cache.Key{8}); ok {
+		t.Fatal("a missing memo loads")
+	}
+}

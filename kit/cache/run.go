@@ -269,3 +269,15 @@ func (d *decoder) bytes() []byte {
 	}
 	return d.take(int(n))
 }
+
+// ExecutableSum returns the SHA-256 of the running executable through the stat index of s, so an unchanged binary is not
+// read again.
+func ExecutableSum(s *Files) (Hash, error) {
+	exe, err := os.Executable()
+	if err != nil {
+		return Hash{}, err
+	}
+	run := s.Begin("vxlint executable", Hash{})
+	sum, err := run.FileSum(exe)
+	return sum, errors.Join(err, run.Close())
+}

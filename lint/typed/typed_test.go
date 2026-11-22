@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"golang.org/x/tools/go/analysis"
 
@@ -268,7 +269,11 @@ func TestListingCacheKeepsTheListingOnABodyEdit(t *testing.T) {
 	dir := fixture(t)
 	store := cache.NewMemory()
 	lists := 0
-	loader := typed.CachedList{List: countingLister{lists: &lists}, Store: store}
+	index, err := cache.Open(t.TempDir(), time.Now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	loader := typed.CachedList{List: countingLister{lists: &lists}, Store: store, Index: index}
 	lint(t, dir, store, loader, "v1", "printf")
 	edit(t, filepath.Join(dir, "r/r.go"), "{ _ = format; _ = args }", "{ fmt.Printf(format, args...) }")
 	got := lint(t, dir, store, loader, "v1", "printf")

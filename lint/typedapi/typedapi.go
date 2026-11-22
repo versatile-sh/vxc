@@ -92,9 +92,14 @@ func CacheRoot(dir string) (string, error) {
 // BuildVersion identifies this build of vxc for cache keys and daemon sockets: the module, its version, its commit and
 // its dependencies, or the hash of the executable for a modified checkout.
 func BuildVersion() string {
+	return BuildVersionWith(executableHash)
+}
+
+// BuildVersionWith is BuildVersion with exe naming a modified checkout's executable; an empty name falls back to its hash.
+func BuildVersionWith(exe func() string) string {
 	info, ok := debug.ReadBuildInfo()
 	if !ok {
-		return executableHash()
+		return orHash(exe())
 	}
 	modified, revision := "", ""
 	for _, s := range info.Settings {
@@ -106,7 +111,7 @@ func BuildVersion() string {
 		}
 	}
 	if info.Main.Version == "(devel)" && (revision == "" || modified == "true") {
-		return executableHash()
+		return orHash(exe())
 	}
 	var b strings.Builder
 	fmt.Fprint(&b, info.Main.Path, "@", info.Main.Version, "@", revision)
@@ -133,6 +138,13 @@ func Release() string {
 		}
 	}
 	return out
+}
+
+func orHash(v string) string {
+	if v == "" {
+		return executableHash()
+	}
+	return v
 }
 
 func executableHash() string {

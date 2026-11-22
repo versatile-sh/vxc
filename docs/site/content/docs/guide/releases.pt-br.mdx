@@ -36,10 +36,11 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 - O vxfmt executa o gofumpt até um ponto fixo (no máximo três passadas), então sua saída é estável onde o gofumpt v0.12.0 não é (issue 365 do gofumpt).
 - O `kit/load` respeita a diretiva `ignore` do go.mod ao expandir `./...`, e reporta fontes C, C++, Objective-C e Fortran em um pacote que não usa cgo.
 
-{/* i18n-section:680fbafa013a */}
+{/* i18n-section:4c46d40380b1 */}
 
 ### Alterado
 
+- A execução tipada aquecida do vxlint responde um módulo sem mudanças a partir de uma memória de execução antes de montar o grafo, reaproveita o manifesto da listagem pelo índice de stat de `lint/`, memoriza o `go env`, guarda a listagem em um codec varint, acorda um worker por nó pronto e inicia a camada tipada antes de a camada de sintaxe percorrer os arquivos. Execução aquecida de um módulo pequeno com os linters padrão do golangci-lint v2 (270 pacotes listados): de 129.3M para 90.5M instruções de usuário, de 42.3 para 31.9 ms de CPU.
 - Uma chave de configuração desconhecida, em qualquer arquivo ou seção, é reportada com a chave conhecida mais próxima (`unknown key "rulse"; did you mean "rules"?`), e uma seção de `vxc.yml` com grafia errada, como `lnt:`, também; `strict: false` no `vxc.yml` os transforma em avisos.
 - Onde o vxlint executa os analisadores tipados é configurável: `typed-engine` no `.vxlint.yml`, `VXLINT_TYPED_ENGINE` ou `-typed-engine`, um entre `auto` (o padrão), `inprocess`, `subprocess`, `daemon` ou `off`; `typed-executable`, `VXLINT_TYPED_EXECUTABLE` ou `-typed-executable` nomeia o executável do motor tipado. Um `vxlint` só de sintaxe (`lint/cmd/lean/vxlint`) não linka nada do motor tipado e executa os analisadores tipados no `vxlint-typed` (`lint/cmd/vxlint-typed`); o `vxlint` e o `vxc` continuam linkando o motor e os executam no próprio processo. `-daemon` é `-typed-engine daemon`. O `vxlint migrate` não linka mais o motor tipado.
 - O vxlint inicia mais rápido: builds deste repositório renderizam a documentação dos analisadores do staticcheck sem Markdown na inicialização (`tools/staticcheck-init-docs.patch`, o mesmo texto), e o `misspell` hospedado compila seu dicionário na primeira execução em vez de na inicialização (10.6 MB alocados no init). `vxlint -h`: de 178M para 18.6M instruções de usuário, de 47 para 9.7 ms; uma execução aquecida de um módulo pequeno com os linters padrão do golangci-lint v2: de 229M para 151M instruções.

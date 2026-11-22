@@ -127,9 +127,11 @@ func (g *graph) schedule(ctx context.Context, workers int) {
 				}
 				mu.Lock()
 				remaining--
+				ready := 0
 				for _, d := range n.dependents {
 					if d.pending.Add(-1) == 0 {
 						push(d)
+						ready++
 					}
 				}
 				for _, d := range n.deps {
@@ -137,7 +139,12 @@ func (g *graph) schedule(ctx context.Context, workers int) {
 						d.export = nil
 					}
 				}
-				cond.Broadcast()
+				if remaining == 0 {
+					cond.Broadcast()
+				}
+				for range ready {
+					cond.Signal()
+				}
 				mu.Unlock()
 			}
 		})

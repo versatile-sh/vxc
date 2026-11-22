@@ -113,7 +113,7 @@ func beginCache(c cacheRun) (*cache.Run, error) {
 	if err != nil {
 		return nil, err
 	}
-	binary, err := executableSum(store)
+	binary, err := cache.ExecutableSum(store)
 	if err != nil {
 		return nil, err
 	}
@@ -130,16 +130,6 @@ func beginCache(c cacheRun) (*cache.Run, error) {
 		[]byte(ruleNames(c.chosen)), []byte(c.modRoot), []byte(c.modPath), []byte(dirOf), fmt.Appendf(nil, "%#v", settings), []byte(cwd)))
 	run.Context = fileContext(c.cfg, c.chosen)
 	return run, nil
-}
-
-func executableSum(store *cache.Files) (cache.Hash, error) {
-	exe, err := os.Executable()
-	if err != nil {
-		return cache.Hash{}, err
-	}
-	run := store.Begin("vxlint executable", cache.Hash{})
-	sum, err := run.FileSum(exe)
-	return sum, errors.Join(err, run.Close())
 }
 
 func fileContext(cfg *rules.Config, chosen []port.SyntaxRule) func(string) []byte {

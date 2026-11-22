@@ -73,8 +73,9 @@ findings of the full nodes, deduplicated across test variants, then the config l
 | Package | the node key | out hash, findings (absolute file, line, column, offset, analyzer, message), whether dependency errors stopped its facts; a varint binary codec, so a hit decodes without gob's per-stream type compilation |
 | Export data | H(node key, "export") | `gcexportdata` bytes of the package |
 | Facts | H(node key, "facts") | the facts of the package, when it has any: a sorted head (analyzer, object path, fact type) per fact and the fact values in one gob stream in that order |
+| Run | H(env, build, settings, analyzers, levers, dir, patterns, and per package its listing fields and file sums) | the findings and stats of the last complete run, answered before the graph is built; not used when a package has cgo files, lacks file sums or the listing has an error |
 | Listing roots | H(env, dir, patterns, go.mod, go.sum, go.work, go.work.sum) | the mutable module roots of the last listing |
-| Listing | H(roots key, the header of every `.go` file (build lines, package clause, cgo preamble, imports; the whole file when it imports `embed` or does not parse) and every `go.mod`, `go.sum` and `modules.txt` under those roots) | the decoded `go list` packages; a listing with a package error is never stored. A body edit keeps the listing, so an edit loop lists nothing |
+| Listing | H(roots key, the header of every `.go` file (build lines, package clause, cgo preamble, imports; the whole file when it imports `embed` or does not parse) and every `go.mod`, `go.sum` and `modules.txt` under those roots) | the decoded `go list` packages; a listing with a package error is never stored. A body edit keeps the listing, so an edit loop lists nothing. Each file's SHA-256 and header hash are kept under its stat in the `lint/` index, so an unchanged file is neither read nor parsed |
 
 The format is shaped for the next two steps:
 

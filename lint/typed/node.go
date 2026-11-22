@@ -24,7 +24,7 @@ import (
 	"github.com/versatile-sh/vxc/kit/port"
 )
 
-const schema = "vxlint-typed-2"
+const schema = "vxlint-typed-3"
 
 type node struct {
 	g          *graph
@@ -33,6 +33,7 @@ type node struct {
 	mode       mode
 	run        []*analysis.Analyzer
 	reports    map[*analysis.Analyzer]bool
+	runKey     string
 	deps       []*node
 	dependents []*node
 	pending    atomic.Int64
@@ -109,9 +110,7 @@ func (n *node) computeKey(srcs [][]byte) cache.Key {
 	e := g.env
 	write(&b, schema, g.opts.Version, g.opts.Settings, e.GoVersion, e.GOOS, e.GOARCH, e.CgoEnabled, e.GoFlags, e.Experiment, e.GOROOT, strings.Join(e.Tags, ","))
 	write(&b, n.mode.String(), fmt.Sprint(n.bodies()), n.pkg.ID, n.pkg.Name, n.pkg.Dir, n.goVersion())
-	for _, a := range n.run {
-		write(&b, a.Name, fmt.Sprint(n.reports[a]))
-	}
+	b.WriteString(n.runKey)
 	files := n.files()
 	if n.immutable() {
 		if m := n.pkg.Module; m != nil {

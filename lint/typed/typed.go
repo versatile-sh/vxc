@@ -3,6 +3,7 @@
 package typed
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 	"reflect"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -85,6 +87,25 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
+	memo, memoOK := cache.Key{}, false
+	if opts.Store != nil {
+		memo, memoOK = runMemoKey(env, pkgs, opts)
+		if memoOK {
+			if r, ok := loadMemo(opts.Store, memo); ok {
+				return r, nil
+			}
+		}
+	}
+	res, err := runGraph(ctx, env, pkgs, opts)
+	if memoOK && err == nil && len(res.Errors) == 0 && res.CacheErr == nil {
+		if err := saveMemo(opts.Store, memo, res); err != nil {
+			res.CacheErr = err
+		}
+	}
+	return res, err
+}
+
+func runGraph(ctx context.Context, env Env, pkgs []*Package, opts Options) (Result, error) {
 	g, errs := newGraph(env, pkgs, opts)
 	if len(errs) > 0 {
 		return Result{Errors: errs}, nil
@@ -136,6 +157,8 @@ type graph struct {
 	decode sync.Mutex
 
 	factTypes map[string]reflect.Type
+	factsKey  string
+	plans     map[string]*runPlan
 
 	universe *Universe
 
@@ -159,6 +182,7 @@ func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
 		g.facts = factAnalyzers(all)
 	}
 	g.factTypes = factTypesOf(append(enabled, g.facts...))
+	g.factsKey, g.plans = runKey(g.facts, nil), map[string]*runPlan{}
 	var errs []failure
 	tested := map[string]bool{}
 	for _, p := range pkgs {
@@ -203,7 +227,7 @@ func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
 		if n.root {
 			g.plan(n)
 		} else {
-			n.run = g.facts
+			n.run, n.runKey = g.facts, g.factsKey
 		}
 	}
 	if !acyclic(g.nodes) {
@@ -257,15 +281,40 @@ func (g *graph) plan(n *node) {
 	}
 	if len(reporters) == 0 {
 		g.stats.Prefilter++
-		n.run = g.facts
+		n.run, n.runKey = g.facts, g.factsKey
 		return
 	}
 	n.mode = modeFull
-	n.reports = map[*analysis.Analyzer]bool{}
+	sig := make([]byte, 0, len(reporters)*8)
 	for _, a := range reporters {
-		n.reports[a] = true
+		sig = fmt.Appendf(sig, "%p;", a)
 	}
-	n.run = closure(append(append([]*analysis.Analyzer{}, reporters...), g.facts...))
+	p, ok := g.plans[string(sig)]
+	if !ok {
+		p = &runPlan{reports: map[*analysis.Analyzer]bool{}}
+		for _, a := range reporters {
+			p.reports[a] = true
+		}
+		p.run = closure(append(append([]*analysis.Analyzer{}, reporters...), g.facts...))
+		p.key = runKey(p.run, p.reports)
+		g.plans[string(sig)] = p
+	}
+	n.run, n.reports, n.runKey = p.run, p.reports, p.key
+}
+
+// runPlan is what the roots with the same reporting analyzers share: the analyzers to run and their part of the key.
+type runPlan struct {
+	run     []*analysis.Analyzer
+	reports map[*analysis.Analyzer]bool
+	key     string
+}
+
+func runKey(run []*analysis.Analyzer, reports map[*analysis.Analyzer]bool) string {
+	var b bytes.Buffer
+	for _, a := range run {
+		write(&b, a.Name, strconv.FormatBool(reports[a]))
+	}
+	return b.String()
 }
 
 func acyclic(nodes []*node) bool {
