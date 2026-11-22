@@ -49,8 +49,9 @@ test:
 | `test:` | every vxtest flag, by its name and with its value (`ignore` takes a list) | `.vxtest.yml` or `.vxtest.yaml` |
 | `load:` | nothing yet: reserved | none |
 | `strict` (top level) | `true` (default) or `false` | none |
+| `memory` (top level) | `gc_percent`, `limit`: see [Memory](#memory) | none |
 
-No other top-level key exists: the tools share no setting today (vxlint's `exclude` is globs, vxfmt's `exclusions.paths` regular expressions), so each one stays in its section. Every key is optional and configurable, and [vxc.schema.json](https://github.com/versatile-sh/vxc/blob/main/docs/vxc.schema.json) lists each one with its allowed values.
+No other top-level key exists: apart from `memory`, the tools share no setting today (vxlint's `exclude` is globs, vxfmt's `exclusions.paths` regular expressions), so each one stays in its section. Every key is optional and configurable, and [vxc.schema.json](https://github.com/versatile-sh/vxc/blob/main/docs/vxc.schema.json) lists each one with its allowed values.
 
 Each tool looks for `vxc.yml` the way it looks for its own file: vxlint from the linted folder up to the module root, vxfmt from the current directory up to the filesystem root, vxtest from the run directory up to the repository root. `-config vxc.yml` reads the tool's section of that file, and fails when it has none.
 

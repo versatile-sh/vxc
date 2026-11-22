@@ -21,6 +21,7 @@ The file is YAML, named `.vxlint.yml`. Unknown keys are errors. Add this line at
 | `full-parse` | boolean | Parse every file in full with go/parser, so a syntax error inside a function body is reported. |
 | `uniq-by-line` | boolean | true (the default, as golangci-lint issues.uniq-by-line) keeps one finding per file and line, the one of the rule that sorts first; false reports every finding. |
 | `cache` | boolean | false runs without the result cache, as --no-cache does; the default reuses the findings of files that did not change. |
+| `memory` | map | Go runtime memory settings. GOGC and GOMEMLIMIT in the environment win; then this key of the tool's section; then the top-level memory: of vxc.yml; then the tool's default. Configurable. |
 | `typed-options` | map | Settings of typed analyzers by name, with the keys of golangci-lint's linters.settings for that linter (errcheck, unused); a key the analyzer does not take is an error. |
 | `typed` | list of strings | Typed go/analysis analyzers to run with the syntax rules: names, the groups govet, staticcheck and versatile, or all. The -typed flag beats it. |
 | `typed-engine` | `auto` \| `inprocess` \| `subprocess` \| `daemon` \| `off` | Configurable: where the typed analyzers run. auto (the default) is inprocess when the binary links the typed engine and subprocess when it does not; inprocess runs them in the vxlint process; subprocess in a separate typed engine process per run; daemon in a background daemon that keeps the typed cache in memory; off does not run them. The -typed-engine flag and VXLINT_TYPED_ENGINE beat it. |
@@ -154,6 +155,18 @@ false runs without the result cache, as --no-cache does; the default reuses the 
 
 ```yaml
 cache: false
+```
+
+## `memory`
+
+Type: map.
+
+Go runtime memory settings. GOGC and GOMEMLIMIT in the environment win; then this key of the tool's section; then the top-level memory: of vxc.yml; then the tool's default. Configurable.
+
+```yaml
+memory:
+  gc_percent: 200
+  limit: 4GiB
 ```
 
 ## `typed-options`

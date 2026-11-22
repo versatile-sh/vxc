@@ -477,6 +477,7 @@ const keyExamples: Record<string, string> = {
   "uniq-by-line": "uniq-by-line: false",
   exclude: 'exclude:\n  - vendor/**\n  - "*.pb.go"',
   "exclude-regexp": 'exclude-regexp:\n  - "_gen\\.go$"\n  - "^third_party/"',
+  memory: "memory:\n  gc_percent: 200\n  limit: 4GiB",
 };
 
 const ruleOptions = deref(schema.definitions.ruleOptions!).properties!;

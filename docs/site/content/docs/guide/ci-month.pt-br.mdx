@@ -1,20 +1,28 @@
 ---
 title: "Um mês real de CI: etcd, prometheus, hugo"
-description: "Quanto três grandes projetos Go de código aberto gastaram em CI em outubro de 2026, lido de APIs públicas, e quanto o vxc poupa em cada linha, contado só onde um registro versionado mede exatamente o comando deles."
+description: "O que três grandes projetos Go open source gastaram em CI em outubro de 2026, lido de APIs públicas, e o que o vxc economiza em cada linha, contado só onde um registro commitado mede exatamente o comando deles."
 ---
 
-Três projetos Go de código aberto, um mês-calendário inteiro (2026-10-01 a 2026-10-31, UTC), cada job de CI que rodaram, lido de dados públicos. A coluna "poupado" só se preenche onde um registro de benchmark versionado mede **o mesmo comando, no mesmo repositório, num perfil de runner igual ao deles**. Todo o resto diz por que está vazio. Nenhuma razão é emprestada de outro repositório, conjunto de flags, arquitetura ou sistema operacional.
+{/* i18n-meta:f42247c64347 */}
+
+{/* i18n-section:a79bd532cf91 */}
+
+Três projetos Go open source, um mês civil inteiro (2026-10-01 a 2026-10-31, UTC), cada job de CI que rodaram, lido de dados públicos. A coluna "economizado" só é preenchida onde um registro de benchmark commitado mede **o mesmo comando, no mesmo repositório, sob um perfil de runner igual ao deles**. Todo o resto diz por que está vazio. Nenhuma razão é emprestada de outro repositório, conjunto de flags, arquitetura ou sistema operacional.
+
+{/* i18n-section:225a35e598a2 */}
 
 ## O que eles rodaram
 
-O prometheus ainda está sendo coletado (os dados de jobs de outubro dele passam de uma hora de cota da API do GitHub); a coluna e as linhas dele aparecem quando a coleta terminar.
+O prometheus ainda está sendo coletado (os dados de jobs de outubro dele passam de uma hora da cota da API do GitHub); a coluna e as linhas dele aparecem quando a coleta terminar.
 
 <OssCiMonth part="summary" />
 
-- **Fontes.** prometheus e hugo: API REST do GitHub Actions, `GET /repos/{owner}/{repo}/actions/runs?created=<dia>` para cada dia de outubro (por dia, para ficar abaixo do limite de 1.000 resultados), depois `GET /repos/{owner}/{repo}/actions/runs/{id}/jobs?filter=all` para cada execução, cada tentativa, com os horários de cada step. etcd: os jobs de teste unitário, lint e e2e rodam no [Prow](https://prow.k8s.io), não no GitHub Actions; cada build de outubro de cada job de `kubernetes/test-infra` `config/jobs/etcd/etcd-{presubmits,postsubmits}.yaml` foi lido do bucket público `gs://kubernetes-ci-logs` (`started.json` e `finished.json`), com outubro delimitado pelos IDs dos builds (os IDs do Prow são snowflakes, ordenados no tempo).
-- **Contagem.** Minutos de job = `completed_at − started_at` de cada job que rodou, tentativas com falha e canceladas incluídas (elas gastam minutos), jobs pulados fora. Minutos cobrados arredondam cada job para o minuto seguinte, como o GitHub cobra.
-- **USD se privado.** Repositórios públicos rodam de graça nos runners padrão do GitHub; os valores em dólar precificam os mesmos minutos como se o repositório fosse privado, pelas tarifas por minuto publicadas pelo GitHub (github/docs `actions-runner-pricing.md` @ `8e7396e`): `ubuntu-latest` em repositório público é uma máquina de 4 vCPU, então `linux_4_core` 0,012 USD; Windows 4-core 0,022 USD. Os pods do Prow do etcd entram no tamanho do GitHub que comporta o pedido de CPU deles (2 CPU: 0,006; 3–4: 0,012; 6–7: 0,022; arm64 pelas tarifas arm 0,005 / 0,008 / 0,014). Esse mapeamento é duplamente hipotético: os pods não são runners do GitHub nem são cobrados.
-- **Tempo até o verde.** Por commit de cabeça de pull request cujo CI ficou verde: fim do último job menos início do primeiro; o job que terminou por último é o caminho crítico. No etcd, o build mais recente de cada job de presubmit do commit, todos passando.
+- **Fontes.** prometheus e hugo: API REST do GitHub Actions, `GET /repos/{owner}/{repo}/actions/runs?created=<day>` para cada dia de outubro (por dia, para ficar abaixo do limite de 1.000 resultados), depois `GET /repos/{owner}/{repo}/actions/runs/{id}/jobs?filter=all` para cada execução e cada tentativa, com os horários de cada passo. etcd: os jobs de unidade, lint e e2e rodam no [Prow](https://prow.k8s.io), não no GitHub Actions; cada build de outubro de cada job em `kubernetes/test-infra` `config/jobs/etcd/etcd-{presubmits,postsubmits}.yaml` foi lido do bucket público `gs://kubernetes-ci-logs` (`started.json` e `finished.json`), com outubro delimitado pelos IDs de build (os IDs do Prow são snowflakes, ordenados no tempo).
+- **Contagem.** Minutos de job = `completed_at − started_at` de cada job que rodou, incluindo tentativas que falharam ou foram canceladas (elas gastam minutos), sem os jobs pulados. Os minutos cobrados arredondam cada job para o minuto seguinte, como o GitHub cobra.
+- **USD se privado.** Repositórios públicos rodam de graça nos runners padrão do GitHub; os valores em dólar precificam os mesmos minutos como se o repositório fosse privado, pelas tarifas por minuto publicadas pelo GitHub (github/docs `actions-runner-pricing.md` @ `8e7396e`): `ubuntu-latest` num repositório público é uma máquina de 4 vCPU, logo `linux_4_core` a 0,012 USD; Windows 4-core a 0,022 USD. Os pods do Prow do etcd são mapeados para o tamanho do GitHub que comporta o pedido de CPU deles (2 CPU: 0,006; 3–4: 0,012; 6–7: 0,022; arm64 nas tarifas arm 0,005 / 0,008 / 0,014). Esse mapeamento é duplamente hipotético: os pods não são runners do GitHub nem são cobrados.
+- **Tempo até ficar verde.** Por commit de cabeça de pull request cujo CI ficou verde: fim do último job menos o início do primeiro; o job que terminou por último é o caminho crítico. Para o etcd, o build mais recente de cada job de presubmit do commit, todos passando.
+
+{/* i18n-section:37f604954e9d */}
 
 ## Para onde vão os minutos
 
@@ -24,42 +32,48 @@ O prometheus ainda está sendo coletado (os dados de jobs de outubro dele passam
 
 <OssCiMonth part="categories" project="hugo" />
 
-Os steps são classificados pelo nome (o texto do comando, nos steps sem nome). Um step que junta várias ferramentas fica como um pacote só: o `make GO_ONLY=1 SKIP_GOLANGCI_LINT=1` do prometheus roda checagens de estilo, o build e `go test -race ./...`; o `mage -v check` do hugo roda a checagem do gofmt, o `go vet` e o `go test -race`. O `make verify` mais `make fix` do etcd roda o golangci-lint duas vezes e mais umas quatorze checagens num pod só, então as fatias de lint e de formatação dele não se separam.
+Os passos são classificados pelo nome (o texto do comando, para passos sem nome). Um passo que junta várias ferramentas continua um pacote só: o `make GO_ONLY=1 SKIP_GOLANGCI_LINT=1` do prometheus roda checagens de estilo, o build e `go test -race ./...`; o `mage -v check` do hugo roda a checagem do gofmt, `go vet` e `go test -race`. O `make verify` mais o `make fix` do etcd rodam o golangci-lint duas vezes e cerca de catorze outras checagens num pod só, então as fatias de lint e formatação dele não podem ser separadas.
 
-## O que o vxc poupa, linha por linha
+{/* i18n-section:32f032c34c8a */}
+
+## O que o vxc economiza, linha por linha
 
 <OssCiMonth part="lines" />
 
-Situações:
+Estados:
 
-- **medido**: os dois registros do cenário nomeado existem em `docs/benchmarks/history.jsonl`; a economia é calculada abaixo.
-- **remedindo**: o cenário que reproduz o comando e o estado de cache exatos deles está versionado em `docs/benchmarks/scenarios.json`; a economia só aparece a partir de um registro do binário atual do vxc.
-- **bloqueado: cobertura**: o vxlint ainda não roda todos os linters que a configuração deles liga ([cobertura de linters](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md)). Ele repassa os que faltam ao próprio golangci-lint, então o job mantém a carga de pacotes do golangci-lint; nenhuma economia é declarada até essa execução ser medida.
+- **medido**: os dois registros do cenário citado existem em `docs/benchmarks/history.jsonl`; a economia é calculada abaixo.
+- **remedindo**: o cenário que reproduz o comando exato e o estado de cache deles está commitado em `docs/benchmarks/scenarios.json`; a economia só aparece a partir de um registro do binário atual do vxc.
+- **bloqueado: cobertura**: o vxlint ainda não roda todos os linters que a configuração deles liga ([cobertura de linters](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md)). Ele repassa os que faltam ao próprio golangci-lint, então o job mantém o carregamento de pacotes do golangci-lint; nenhuma economia é declarada até essa execução ser medida.
 - **sem cenário**: outra arquitetura, sistema operacional, versão do Go ou conjunto de tags; nada medido.
 
-O **teto** não é projeção: é o que a linha pouparia se o vxc a fizesse levar zero segundo, a partir dos minutos reais. Ele limita qualquer medição futura.
+O **teto** não é uma projeção: é o que a linha economizaria se o vxc a fizesse levar zero segundo, a partir dos minutos reais. Ele limita toda medição futura.
+
+{/* i18n-section:8461b0a1c991 */}
 
 ## O cálculo
 
-Para uma linha medida com `n` execuções no mês, registro do concorrente `P` e registro do vxc `V` (medianas no perfil `gh-public`: 4 vCPU, 16 GB):
+Para uma linha medida com `n` execuções no mês, registro do par `P` e registro do vxc `V` (medianas sob o perfil `gh-public`: 4 vCPU, 16 GB):
 
 | Grandeza | Fórmula |
 |---|---|
-| Minutos de job poupados | `n × (P.wall − V.wall) / 60` |
-| USD se privado | `Σ nas execuções (ceil(job) − ceil(job − Δwall)) × tarifa(SKU)` |
-| Horas de CPU poupadas | `n × (P.cpu − V.cpu) / 3600` |
-| GB·hora de memória poupados | `n × (P.rss × P.wall − V.rss × V.wall) / 1024 / 3600` |
-| Espera do desenvolvedor poupada | `Σ nos PRs verdes cujo job do caminho crítico contém a linha de min(Δwall, folga)`, folga = distância até o job que terminou logo antes |
-| Energia | `horas de CPU × 3,76 W / 1000` kWh ([metodologia](/docs/learn/benchmark-methodology)) |
+| Minutos de job economizados | `n × (P.wall − V.wall) / 60` |
+| USD se privado | `Σ por execução (ceil(job) − ceil(job − Δwall)) × rate(SKU)` |
+| CPU-horas economizadas | `n × (P.cpu − V.cpu) / 3600` |
+| Memória economizada em GB·hora | `n × (P.rss × P.wall − V.rss × V.wall) / 1024 / 3600` |
+| Espera de desenvolvedor economizada | `Σ por PR verde cujo job do caminho crítico contém a linha min(Δwall, folga)`, folga = distância até o próximo job mais tardio |
+| Energia | `CPU-horas × 3,76 W / 1000` kWh ([metodologia](/docs/learn/benchmark-methodology)) |
 
-Aplicam-se diferenças absolutas, não razões, então um step empacotado não precisa de fatia estimada: o cenário cronometra só o subcomando que reproduz.
+São aplicadas diferenças absolutas, não razões, então um passo em pacote não precisa de uma fatia estimada: o cenário cronometra só o subcomando que reproduz.
 
 <OssCiMonth part="totals" />
 
+{/* i18n-section:8965f1311f93 */}
+
 ## O que isso diz hoje
 
-- **etcd**: os testes unitários são uma fatia pequena do mês; as suítes e2e, de integração e de robustez dominam, e o caminho crítico dos pull requests verdes é um job e2e ou de integração, então um teste unitário mais rápido não encurta a espera de um pull request.
-- **hugo**: o job Linux que roda `mage -v check` é o caminho crítico de quase todo pull request verde, e o `staticcheck` sozinho é uma fatia grande do mês, então o vxtest e a cobertura completa do staticcheck no vxlint são as duas alavancas que mexeriam na espera e na conta do hugo.
+- **etcd**: os testes de unidade são uma fatia pequena do mês; as suítes e2e, de integração e de robustez dominam, e o caminho crítico dos pull requests verdes é um job e2e ou de integração, então um teste de unidade mais rápido não encurta a espera de um pull request.
+- **hugo**: o job Linux que roda `mage -v check` é o caminho crítico de quase todo pull request verde, e só o `staticcheck` é uma fatia considerável do mês, então o vxtest e a cobertura completa do staticcheck no vxlint são as duas alavancas que mexeriam na espera e na conta do hugo.
 - **prometheus**: o job de lint roda o golangci-lint cinco vezes com 21 linters; o vxlint cobre 5 deles, então o job de lint continua.
 
-Para reproduzir: os dados de CI vêm dos endpoints públicos listados em "Fontes"; as economias vêm dos cenários `oss-month-*` de `docs/benchmarks/scenarios.json`, rodados com o `vxbench`. Quando os registros deles chegarem, as colunas de economia se preenchem a partir deles.
+Para reproduzir: os dados de CI vêm dos endpoints públicos em "Fontes"; as economias vêm dos cenários `oss-month-*` de `docs/benchmarks/scenarios.json`, rodados com o `vxbench`. Quando os registros deles chegarem, as colunas de economia se preenchem a partir deles.

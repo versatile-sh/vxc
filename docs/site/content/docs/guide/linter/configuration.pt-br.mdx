@@ -26,11 +26,11 @@ Adicione esta linha no topo do arquivo para completar e validar em editores que 
 # yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
 ```
 
-{/* i18n-section:4b8666857dcd */}
+{/* i18n-section:a127380839b9 */}
 
 ## Um arquivo para a suíte: vxc.yml
 
-O `vxc.yml` (ou `vxc.yaml`) guarda a configuração de todas as ferramentas do vxc em um só arquivo, uma seção por ferramenta. Cada seção aceita exatamente as chaves do arquivo próprio da ferramenta, então mover um `.vxlint.yml` para `lint:` não muda mais nada; o `vxc migrate -write` faz isso, e `vxlint migrate -write -vxc` e `vxfmt migrate -write -vxc` escrevem a própria seção no `vxc.yml` em vez do arquivo por ferramenta. Os arquivos por ferramenta continuam funcionando.
+O `vxc.yml` (ou `vxc.yaml`) guarda a configuração de todas as ferramentas do vxc num arquivo só, uma seção por ferramenta. Cada seção aceita exatamente as chaves do arquivo próprio daquela ferramenta, então mover um `.vxlint.yml` para baixo de `lint:` não muda mais nada; `vxc migrate -write` faz isso, e `vxlint migrate -write -vxc` e `vxfmt migrate -write -vxc` escrevem a própria seção no `vxc.yml` em vez do arquivo da ferramenta. Os arquivos por ferramenta continuam funcionando.
 
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxc.schema.json
@@ -54,13 +54,14 @@ test:
 |---|---|---|
 | `lint:` | toda chave do `.vxlint.yml` (esta página) | `.vxlint.yml` ou `.vxlint.yaml` |
 | `fmt:` | toda chave do `.vxfmt.yml` | `.vxfmt.yml` ou `.vxfmt.yaml` |
-| `test:` | toda flag do vxtest, pelo nome e com seu valor (`ignore` aceita uma lista) | `.vxtest.yml` ou `.vxtest.yaml` |
-| `load:` | nada por enquanto: reservada | nenhum |
-| `strict` (nível superior) | `true` (padrão) ou `false` | nenhum |
+| `test:` | toda flag do vxtest, pelo nome e com o valor (`ignore` aceita uma lista) | `.vxtest.yml` ou `.vxtest.yaml` |
+| `load:` | nada ainda: reservada | nenhum |
+| `strict` (topo) | `true` (padrão) ou `false` | nenhum |
+| `memory` (topo) | `gc_percent`, `limit`: veja [Memória](#memory) | nenhum |
 
-Não existe nenhuma outra chave de nível superior: as ferramentas não compartilham nenhuma configuração hoje (o `exclude` do vxlint são globs, o `exclusions.paths` do vxfmt são expressões regulares), então cada uma fica em sua seção. Toda chave é opcional e configurável, e o [vxc.schema.json](https://github.com/versatile-sh/vxc/blob/main/docs/vxc.schema.json) lista cada uma com seus valores permitidos.
+Não existe outra chave de topo: fora o `memory`, as ferramentas não compartilham nenhuma configuração hoje (o `exclude` do vxlint é glob, o `exclusions.paths` do vxfmt é expressão regular), então cada uma fica na sua seção. Toda chave é opcional e configurável, e o [vxc.schema.json](https://github.com/versatile-sh/vxc/blob/main/docs/vxc.schema.json) lista cada uma com os valores permitidos.
 
-Cada ferramenta procura o `vxc.yml` do mesmo jeito que procura o próprio arquivo: o vxlint da pasta analisada até a raiz do módulo, o vxfmt do diretório atual até a raiz do sistema de arquivos, o vxtest do diretório de execução até a raiz do repositório. `-config vxc.yml` lê a seção da ferramenta nesse arquivo e falha quando ele não tem uma.
+Cada ferramenta procura o `vxc.yml` do mesmo jeito que procura o próprio arquivo: o vxlint da pasta lintada até a raiz do módulo, o vxfmt do diretório atual até a raiz do sistema de arquivos, o vxtest do diretório de execução até a raiz do repositório. `-config vxc.yml` lê a seção da ferramenta naquele arquivo, e falha quando ela não existe.
 
 Precedência, da maior para a menor:
 
@@ -70,12 +71,12 @@ Precedência, da maior para a menor:
 | Variáveis de ambiente | nenhuma | `VXFMT_GOFUMPT_FIXED_POINT` | `VXTEST_CACHE`, `VXTEST_REMOTE` |
 | A seção da ferramenta no `vxc.yml` | sim | sim | sim |
 | O arquivo por ferramenta | `.vxlint.yml` (`.gvlint.yml` com aviso) | `.vxfmt.yml` | `.vxtest.yml` |
-| Configuração do golangci-lint | `.golangci.yml`, lido diretamente | nenhuma | nenhuma |
+| Config do golangci-lint | `.golangci.yml`, lido diretamente | nenhuma | nenhuma |
 | Padrões embutidos | toda regra em `error` | gofmt com `-s` | os padrões das flags |
 
-Uma seção vence inteira: quando o `vxc.yml` tem uma seção `lint:`, um `.vxlint.yml` que a busca também encontra não é lido nem mesclado, e a execução imprime `warning: <file> is ignored` no stderr. Mesclar dois arquivos chave a chave dificultaria ver a configuração efetiva; coloque `extends: [.vxlint.yml]` na seção para partir do arquivo antigo. Um `vxc.yml` sem a seção da ferramenta é pulado e a busca continua até o próximo `vxc.yml`; sem nenhum, a ferramenta lê o próprio arquivo como antes. Uma seção vence um arquivo por ferramenta mesmo quando esse arquivo está em uma pasta mais próxima. `-explain-config` imprime o arquivo que cada execução usa, como `vxlint: config /repo/vxc.yml (lint: section)`.
+Uma seção vence inteira: quando o `vxc.yml` tem uma seção `lint:`, um `.vxlint.yml` que a busca também encontra não é lido nem mesclado, e a execução imprime `warning: <file> is ignored` no stderr. Mesclar dois arquivos chave a chave deixaria a config efetiva difícil de enxergar; ponha `extends: [.vxlint.yml]` na seção para partir do arquivo antigo. Um `vxc.yml` sem a seção da ferramenta é pulado e a busca continua até o próximo `vxc.yml`; sem nenhum, a ferramenta lê o próprio arquivo como antes. Uma seção vence um arquivo por ferramenta mesmo quando esse arquivo está numa pasta mais próxima. `-explain-config` imprime o arquivo que cada execução usa, como `vxlint: config /repo/vxc.yml (lint: section)`.
 
-Erros de digitação falham cedo. Duas grafias do mesmo arquivo em uma pasta (`vxc.yml` e `vxc.yaml`, `.vxlint.yml` e `.vxlint.yaml`) são um erro que nomeia as duas. Uma chave desconhecida, em qualquer seção ou no nível superior, é um erro com sua linha e a chave conhecida mais próxima: `vxc.yml:4: lint: unknown key "rulse"; did you mean "rules"?`, e uma seção com grafia errada como `lnt:` recebe `did you mean "lint"?`. `strict: false` no topo do `vxc.yml` transforma esses erros em avisos no stderr e ignora as chaves; os valores das chaves conhecidas são verificados de qualquer forma.
+Erros de digitação falham cedo. Duas grafias de um mesmo arquivo numa pasta (`vxc.yml` e `vxc.yaml`, `.vxlint.yml` e `.vxlint.yaml`) são um erro que cita as duas. Uma chave desconhecida, em qualquer seção ou no topo, é um erro com a linha e a chave conhecida mais próxima: `vxc.yml:4: lint: unknown key "rulse"; did you mean "rules"?`, e uma seção com erro de grafia como `lnt:` recebe `did you mean "lint"?`. `strict: false` no topo do `vxc.yml` transforma esses erros em avisos no stderr e ignora as chaves; os valores das chaves conhecidas são checados do mesmo jeito.
 
 {/* i18n-section:ff4327af43a8 */}
 
