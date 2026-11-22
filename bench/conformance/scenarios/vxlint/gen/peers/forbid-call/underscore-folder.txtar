@@ -1,0 +1,18 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: peers forbid-call
+rules: forbid-call
+summary: a call under a folder starting with underscore is not part of the build
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- _x/x.go --
+package x
+
+import "fmt"
+
+func F() { fmt.Println() }

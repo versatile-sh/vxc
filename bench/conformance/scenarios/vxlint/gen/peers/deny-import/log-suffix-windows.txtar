@@ -1,0 +1,18 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: peers deny-import
+rules: deny-import
+summary: log in a _windows.go file on linux
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- b_windows.go --
+package m
+
+import "log"
+
+func F() { log.Print() }

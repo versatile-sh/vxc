@@ -1,0 +1,20 @@
+tool: vxfmt
+peers: gofumpt
+category: edge
+tags: vxfmt peers gofumpt
+summary: a protoc-gen-go style tail of adjacent vars (gofumpt 345)
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+var file_a_proto_goTypes = []any{
+	(*int)(nil), // 0: a.B
+	(*string)(nil), // 1: a.C
+}
+var file_a_proto_depIdxs = []int32{
+	1, // 0: a.B.c:type_name -> a.C
+	1, // [1:1] is the sub-list for method output_type
+}

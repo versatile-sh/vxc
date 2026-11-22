@@ -1,0 +1,15 @@
+tool: vxfmt
+peers: gofmt-s
+category: edge
+tags: vxfmt peers simplify
+summary: a parenthesised composite element
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+type P struct{ X int }
+
+var X = []P{(P{1})}

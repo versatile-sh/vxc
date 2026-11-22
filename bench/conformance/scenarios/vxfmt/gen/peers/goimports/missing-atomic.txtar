@@ -1,0 +1,18 @@
+tool: vxfmt
+peers: goimports
+category: edge
+tags: vxfmt peers goimports
+summary: a missing sync/atomic import
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func F(p *int32) { atomic.AddInt32(p, 1) }
+-- b/b.go --
+package b
+
+// X is a value.
+const X = "x"

@@ -1,0 +1,18 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: failure
+tags: vxfmt peers gofmt invalid
+summary: else on a new line is rejected
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func F(b bool) {
+	if b {
+	}
+	else {
+	}
+}

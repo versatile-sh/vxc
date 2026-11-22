@@ -1,0 +1,13 @@
+tool: kit/load
+peers: go-list
+category: success
+tags: load peers modules
+summary: a godebug directive
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+godebug panicnil=1
+-- a.go --
+package m

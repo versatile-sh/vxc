@@ -1,0 +1,23 @@
+tool: kit/load
+peers: go-list
+category: success
+tags: load peers files
+summary: files starting with an underscore or a dot are ignored
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- _b.go --
+package m
+
+import (
+	_ "os"
+)
+-- .c.go --
+package m
+
+import (
+	_ "net"
+)

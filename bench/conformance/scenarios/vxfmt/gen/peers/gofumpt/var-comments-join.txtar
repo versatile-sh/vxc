@@ -1,0 +1,14 @@
+tool: vxfmt
+peers: gofumpt
+category: edge
+tags: vxfmt peers gofumpt
+summary: joined var declarations with trailing comments stay aligned (gofumpt 365)
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+var Tintptr *int // assignable to *int
+var Tint int     // *Tint implements Tinter, interface{}

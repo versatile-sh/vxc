@@ -1,0 +1,15 @@
+tool: vxfmt
+peers: gofumpt
+category: edge
+tags: vxfmt peers gofumpt
+summary: a call with zero-padded decimal arguments is not turned into octal (gofumpt 335)
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "time"
+
+var ts = time.Date(2024, 01, 01, 06, 00, 00, 0, time.UTC)

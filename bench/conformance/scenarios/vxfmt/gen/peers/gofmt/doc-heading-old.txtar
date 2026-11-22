@@ -1,0 +1,18 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: edge
+tags: vxfmt peers gofmt
+summary: an old-style heading in a doc comment
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+// F is a function.
+//
+// Heading
+//
+// Text.
+func F() {}

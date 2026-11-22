@@ -1,0 +1,21 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: edge
+tags: vxfmt peers gofmt
+summary: a duplicate import separated by an empty line (go 71078)
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package main
+
+import (
+	"fmt"
+
+	"fmt"
+)
+
+func main() {
+	fmt.Println()
+}

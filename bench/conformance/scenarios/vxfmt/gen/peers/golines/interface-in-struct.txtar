@@ -1,0 +1,17 @@
+tool: vxfmt
+peers: golines
+category: edge
+tags: vxfmt golines peers
+summary: a long method inside an interface field (golines 126)
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+type T struct {
+	I interface {
+		Long(aaaaaaaaaaaaaaaaaaaa int, bbbbbbbbbbbbbbbbbbbbbbbb string, cccccccccccccccccccccccccc float64)
+	}
+}

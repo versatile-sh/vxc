@@ -1,0 +1,13 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser peers valid
+summary: a slice literal in a range header
+-- a.go --
+package m
+
+func F() {
+	for _, x := range []int{1, 2} {
+		_ = x
+	}
+}

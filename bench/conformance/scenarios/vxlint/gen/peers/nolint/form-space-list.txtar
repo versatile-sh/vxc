@@ -1,0 +1,14 @@
+tool: vxlint
+peers: golangci-lint
+category: edge
+tags: peers nolint no-init
+rules: no-init
+summary: a list separated by a space
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func init() {} //nolint:errcheck gochecknoinits

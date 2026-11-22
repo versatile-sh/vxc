@@ -1,0 +1,18 @@
+tool: vxfmt
+peers: gofumpt
+category: edge
+tags: vxfmt peers gofumpt
+summary: adjacent multi-line types with no blank line
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+type A struct {
+	X int
+}
+type B struct {
+	Y int
+}

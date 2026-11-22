@@ -1,0 +1,31 @@
+tool: vxlint
+peers: golangci-lint
+category: edge
+tags: peers exclusions no-init
+rules: no-init
+diverge: golangci-lint=exclude-glob-anchoring
+class: vxlint=findings golangci-lint=clean
+summary: an exclusion of legacy against a nested legacy folder
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- x/legacy/a.go --
+package legacy
+
+func init() {}
+-- .vxlint.yml --
+uniq-by-line: false
+exclude:
+  - legacy/**
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gochecknoinits]
+  exclusions:
+    generated: strict
+    paths:
+      - legacy/
+issues:
+  uniq-by-line: false

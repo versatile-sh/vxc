@@ -1,0 +1,19 @@
+tool: vxfmt
+peers: gofumpt
+category: edge
+tags: vxfmt peers gofumpt
+summary: a call with the closing parenthesis on its own line
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "fmt"
+
+func F() {
+	fmt.Println("a",
+		"b",
+	)
+}

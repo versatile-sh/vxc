@@ -1,0 +1,9 @@
+tool: vxc_parser
+peers: go/parser
+category: edge
+tags: parser peers invalid
+summary: a [...] array outside a composite literal is rejected by both
+-- a.go --
+package m
+
+var a [...]int

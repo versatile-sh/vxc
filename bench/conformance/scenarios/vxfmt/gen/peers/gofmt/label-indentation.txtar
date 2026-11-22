@@ -1,0 +1,24 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: edge
+tags: vxfmt peers gofmt
+summary: labels and goto
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func F() {
+	goto end
+	end:
+	return
+}
+
+func G() {
+L:
+	for {
+		break L
+	}
+}

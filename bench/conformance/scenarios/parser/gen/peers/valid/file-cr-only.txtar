@@ -1,0 +1,7 @@
+tool: vxc_parser
+peers: go/parser
+category: edge
+tags: parser peers valid
+summary: carriage returns as the only line breaks
+-- a.go --
+package mvar X = 1

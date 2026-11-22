@@ -1,0 +1,17 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: edge
+tags: vxfmt peers gofmt
+summary: a comment before an argument stays after the comma (go 68190)
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func foo(a, b int) {}
+
+func F(x, y int) {
+	foo(x, /* name */ y)
+}

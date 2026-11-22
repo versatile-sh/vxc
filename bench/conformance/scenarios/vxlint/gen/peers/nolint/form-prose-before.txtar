@@ -1,0 +1,14 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: peers nolint no-init
+rules: no-init
+summary: a directive that follows prose in a comment is plain text
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func init() {} // TODO //nolint:gochecknoinits

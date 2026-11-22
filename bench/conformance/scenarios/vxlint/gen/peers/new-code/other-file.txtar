@@ -1,0 +1,26 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: peers new-code no-init
+rules: no-init
+args: -new-from-patch=change.patch
+summary: a patch for a file that is not in the module
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+// Package m is a fixture.
+package m
+
+func init() {}
+
+// F is a function.
+func F() {}
+
+func init() {}
+-- change.patch --
+--- a/z.go
++++ b/z.go
+@@ -1,0 +2,1 @@
++func init() {}

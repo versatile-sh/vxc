@@ -1,0 +1,25 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: edge
+tags: vxfmt peers gofmt
+summary: empty bodies and empty composite types
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func f() {
+}
+
+var _ = struct{}{}
+
+var _ = func() {
+}
+
+type T struct {
+}
+
+type I interface {
+}

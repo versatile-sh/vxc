@@ -1,0 +1,12 @@
+tool: vxc_parser
+peers: go/parser
+category: failure
+tags: parser peers invalid
+summary: a for with two clauses is rejected by both
+-- a.go --
+package m
+
+func F() {
+	for i := 0; i < 3 {
+	}
+}

@@ -1,0 +1,23 @@
+tool: vxfmt
+peers: gofumpt
+category: edge
+tags: vxfmt peers gofumpt
+summary: an empty line before an error check that follows two statements
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func g() (int, error) { return 0, nil }
+
+func F() error {
+	a, err := g()
+	_ = a
+
+	if err != nil {
+		return err
+	}
+	return nil
+}

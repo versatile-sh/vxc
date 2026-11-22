@@ -1,0 +1,17 @@
+tool: vxfmt
+peers: gofumpt
+category: edge
+tags: vxfmt peers gofumpt
+summary: a line break after := (gofumpt 354)
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func F() {
+	foo :=
+		"bar"
+	_ = foo
+}

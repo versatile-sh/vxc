@@ -54,11 +54,11 @@ func gomod(path string) string { return "module " + path + "\n\ngo 1.24\n" }
 
 func generated() map[string][]gen {
 	return map[string][]gen{
-		filepath.Join("vxlint", "gen"): slices.Concat(golangciScenarios(), vlintScenarios()),
-		filepath.Join("load", "gen"):   loadScenarios(),
-		filepath.Join("vxfmt", "gen"):  fmtScenarios(),
-		filepath.Join("parser", "gen"): parserScenarios(),
-		filepath.Join("vxtest", "gen"): vxtestScenarios(),
+		filepath.Join("vxlint", "gen"): slices.Concat(golangciScenarios(), vlintScenarios(), withoutDuplicates(peerLintScenarios())),
+		filepath.Join("load", "gen"):   slices.Concat(loadScenarios(), withoutDuplicates(peerLoadScenarios())),
+		filepath.Join("vxfmt", "gen"):  slices.Concat(fmtScenarios(), peerFmtScenarios()),
+		filepath.Join("parser", "gen"): slices.Concat(parserScenarios(), withoutDuplicates(peerParserScenarios())),
+		filepath.Join("vxtest", "gen"): slices.Concat(vxtestScenarios(), withoutDuplicates(peerVxtestScenarios())),
 	}
 }
 

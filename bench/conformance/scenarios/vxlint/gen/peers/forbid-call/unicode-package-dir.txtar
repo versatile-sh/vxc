@@ -1,0 +1,18 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: peers forbid-call
+rules: forbid-call
+diverge: golangci-lint=folder-names
+class: vxlint=findings golangci-lint=error
+summary: a folder with a non-ASCII name
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- café/a.go --
+package cafe
+
+import "fmt"
+
+func F() { fmt.Println() }

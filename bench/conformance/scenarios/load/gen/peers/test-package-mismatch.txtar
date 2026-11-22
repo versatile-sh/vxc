@@ -1,0 +1,17 @@
+tool: kit/load
+peers: go-list
+category: finding
+tags: load peers error tests
+summary: a test file in another package name
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- a_test.go --
+package other
+
+import "testing"
+
+func TestX(t *testing.T) {}

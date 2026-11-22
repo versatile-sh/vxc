@@ -1,0 +1,9 @@
+tool: vxc_parser
+peers: go/parser
+category: failure
+tags: parser peers invalid
+summary: named and unnamed parameters mixed is rejected by both
+-- a.go --
+package m
+
+func f(a int, b) {}

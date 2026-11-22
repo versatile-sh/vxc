@@ -1,0 +1,12 @@
+tool: vxc_parser
+peers: go/parser
+category: failure
+tags: parser peers invalid
+summary: a missing comma before a newline in a literal is rejected by both
+-- a.go --
+package m
+
+var x = []int{
+	1,
+	2
+}

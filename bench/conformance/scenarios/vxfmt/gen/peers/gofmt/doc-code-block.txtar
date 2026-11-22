@@ -1,0 +1,17 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: edge
+tags: vxfmt peers gofmt
+summary: a code block indented with spaces in a doc comment
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+// F is a function.
+//
+//     x := 1
+//     _ = x
+func F() {}

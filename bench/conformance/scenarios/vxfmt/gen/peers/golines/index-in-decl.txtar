@@ -1,0 +1,15 @@
+tool: vxfmt
+peers: golines
+category: edge
+tags: vxfmt golines peers
+summary: a long index expression in a declaration (golines 128)
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+var m = map[string]map[string]string{}
+
+var V = m["aaaaaaaaaaaaaaaaaaaa"]["bbbbbbbbbbbbbbbbbbbbbbbb"] + m["cccccccccccccccccccccccccc"]["dddddddddddddddddddddddddd"]

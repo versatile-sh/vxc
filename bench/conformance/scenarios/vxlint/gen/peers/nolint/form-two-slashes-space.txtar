@@ -1,0 +1,14 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: peers nolint no-init
+rules: no-init
+summary: a directive inside a commented-out comment
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func init() {} // //nolint:gochecknoinits

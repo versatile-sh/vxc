@@ -1,0 +1,20 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: edge
+tags: vxfmt peers gofmt
+summary: struct fields with embedded types and tags
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "io"
+
+type T struct {
+	io.Reader `json:"r"`
+	*T
+	Name string `json:"name"`
+	n int
+}

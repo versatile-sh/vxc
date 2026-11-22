@@ -1,0 +1,13 @@
+tool: kit/load
+peers: go-list
+category: edge
+tags: load peers error
+summary: a folder with only non-Go files named by a pattern
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- docs/readme.txt --
+text

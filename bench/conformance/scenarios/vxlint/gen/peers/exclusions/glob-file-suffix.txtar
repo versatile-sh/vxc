@@ -1,0 +1,29 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: peers exclusions no-init
+rules: no-init
+summary: a path exclusion by file suffix
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.pb.go --
+package m
+
+func init() {}
+-- .vxlint.yml --
+uniq-by-line: false
+exclude:
+  - "*.pb.go"
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gochecknoinits]
+  exclusions:
+    generated: strict
+    paths:
+      - '.*\.pb\.go$'
+issues:
+  uniq-by-line: false

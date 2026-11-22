@@ -1,0 +1,11 @@
+tool: kit/load
+peers: go-list
+category: success
+tags: load peers files
+summary: a file name with a space
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a b.go --
+package m

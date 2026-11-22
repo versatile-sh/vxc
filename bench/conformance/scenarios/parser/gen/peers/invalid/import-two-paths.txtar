@@ -1,0 +1,9 @@
+tool: vxc_parser
+peers: go/parser
+category: failure
+tags: parser peers invalid
+summary: two paths in one import spec is rejected by both
+-- a.go --
+package m
+
+import "a" "b"

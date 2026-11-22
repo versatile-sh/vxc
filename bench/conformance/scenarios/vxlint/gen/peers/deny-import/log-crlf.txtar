@@ -1,0 +1,16 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: peers deny-import
+rules: deny-import
+summary: log in a CRLF file
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "log"
+
+func F() { log.Print() }

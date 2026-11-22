@@ -1,0 +1,19 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: peers forbid-call
+rules: forbid-call
+summary: fmt.Fscan is not a print call
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import (
+	"fmt"
+	"io"
+)
+
+func F(r io.Reader) { _, _ = fmt.Fscan(r) }

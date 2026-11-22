@@ -1,0 +1,14 @@
+tool: vxfmt
+peers: gofumpt
+category: edge
+tags: vxfmt peers gofumpt
+summary: two lone constants with an iota expression keep their values
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+const a = 1 << iota
+const b = 1 << iota

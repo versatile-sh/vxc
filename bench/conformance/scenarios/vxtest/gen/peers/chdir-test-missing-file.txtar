@@ -1,0 +1,89 @@
+tool: vxtest
+peers: go-test
+category: finding
+tags: vxtest peers slow fail
+summary: a test that changes directory to a folder that is missing
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+// N is a value.
+func N() int { return 1 }
+-- a/a_test.go --
+package a
+
+import (
+	"testing"
+)
+
+func TestN(t *testing.T) {
+	if N() != 1 {
+		t.Fatal(N())
+	}
+}
+-- b/b.go --
+package b
+
+import "example.com/m/a"
+
+// M is a value.
+func M() int { return 2 * a.N() }
+-- b/b_test.go --
+package b
+
+import (
+	"testing"
+)
+
+func TestM(t *testing.T) {
+	if M() != 2 {
+		t.Fatal(M())
+	}
+}
+-- c/c.go --
+package c
+
+import "example.com/m/b"
+
+// K is a value.
+func K() int { return b.M() + 1 }
+-- c/c_test.go --
+package c
+
+import (
+	"testing"
+)
+
+func TestK(t *testing.T) {
+	if K() != 3 {
+		t.Fatal(K())
+	}
+}
+-- d/d.go --
+package d
+
+// S is a value.
+func S() string { return "s" }
+-- d/d_test.go --
+package d
+
+import (
+	"testing"
+)
+
+func TestS(t *testing.T) {
+	if S() != "s" {
+		t.Fatal(S())
+	}
+}
+-- .change/d/d_test.go --
+package d
+
+import "testing"
+
+func TestS(t *testing.T) {
+	t.Chdir("testdata")
+}

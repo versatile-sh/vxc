@@ -1,0 +1,20 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: peers nolint forbid-call
+rules: forbid-call
+summary: a //nolint on an if line does not cover its body
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "fmt"
+
+func F(b bool) {
+	if b { //nolint:forbidigo
+		fmt.Println()
+	}
+}

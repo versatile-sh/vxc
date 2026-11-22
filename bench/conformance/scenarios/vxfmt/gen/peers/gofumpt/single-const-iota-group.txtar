@@ -1,0 +1,15 @@
+tool: vxfmt
+peers: gofumpt
+category: edge
+tags: vxfmt peers gofumpt
+summary: a const group with one spec that uses iota stays a group or not without changing values
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+const (
+	X = iota
+)

@@ -1,0 +1,15 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: edge
+tags: vxfmt peers gofmt
+summary: unary operators in a row stay separated
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+var a, b, c = 1, 2, true
+
+var X = []any{- -a, a - -b, a + +b, ^ ^a, ! !c, a- -b}

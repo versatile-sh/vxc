@@ -1,0 +1,15 @@
+tool: vxfmt
+peers: gofmt-s
+category: edge
+tags: vxfmt peers simplify
+summary: a slice up to len of a selector expression
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+type T struct{ s []int }
+
+func F(t T) []int { return t.s[1:len(t.s)] }
