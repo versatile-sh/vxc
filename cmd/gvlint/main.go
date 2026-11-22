@@ -5,11 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"runtime/debug"
 
 	"github.com/versatile-sh/go-versatile/app"
 )
 
 func main() {
+	debug.SetGCPercent(400)
 	err := app.Lint(os.Args[1:], os.Stdout, os.Stderr)
 	switch {
 	case err == nil:
