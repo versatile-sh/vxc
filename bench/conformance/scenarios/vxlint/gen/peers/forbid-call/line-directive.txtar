@@ -3,6 +3,8 @@ peers: golangci-lint
 category: finding
 tags: peers forbid-call
 rules: forbid-call
+diverge: golangci-lint=line-directive-position
+class: vxlint=findings golangci-lint=findings
 summary: a //line directive moves the reported position
 -- go.mod --
 module example.com/m

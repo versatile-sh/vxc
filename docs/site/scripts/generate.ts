@@ -273,7 +273,7 @@ page(
 page(
   "learn/architecture",
   { title: "Architecture", description: "The tiers, the Tier S engine, the schedules, the probes and the code layout of vxc." },
-  fromRepo("ARCHITECTURE.md", stripTitle(read("ARCHITECTURE.md"))),
+  fromRepo("ARCHITECTURE.md", neutralNames(stripTitle(read("ARCHITECTURE.md")))),
   "ARCHITECTURE.md",
 );
 
@@ -437,6 +437,7 @@ const keyExamples: Record<string, string> = {
   "full-parse": "full-parse: true",
   cache: "cache: false",
   typed: "typed: [govet, staticcheck]",
+  "uniq-by-line": "uniq-by-line: false",
   exclude: 'exclude:\n  - vendor/**\n  - "*.pb.go"',
 };
 

@@ -9,7 +9,7 @@ Every rule belongs to one tier. The engine runs a tier only when an enabled rule
 | Tier | Input | Parallel unit | In this release |
 |---|---|---|---|
 | **S** (syntax) | One parsed file, no types | File | Yes: `port.SyntaxRule`, `service.Lint` |
-| **T** (typed) | One package type-checked against the export data of its direct dependencies | Package | Yes: `lint/typed`, six `go vet` analyzers, the SA checks of staticcheck and two go-lint analyzers, with `-typed` or `typed:` in the config |
+| **T** (typed) | One package type-checked against the export data of its direct dependencies | Package | Yes: `lint/typed`, six `go vet` analyzers, the SA checks of staticcheck and two analyzers from go-lint, with `-typed` or `typed:` in the config |
 
 ## A Tier S run
 

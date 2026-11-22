@@ -49,7 +49,6 @@ type plan struct {
 	deny      []denyList
 	overrides []override
 	exclude   []string
-	excludeRE []string
 	applied   map[string]string
 	items     []Item
 	typed     []string
@@ -81,14 +80,6 @@ func (p *plan) addExclude(globs ...string) {
 	for _, g := range globs {
 		if !slices.Contains(p.exclude, g) {
 			p.exclude = append(p.exclude, g)
-		}
-	}
-}
-
-func (p *plan) addExcludeRegexp(res ...string) {
-	for _, r := range res {
-		if !slices.Contains(p.excludeRE, r) {
-			p.excludeRE = append(p.excludeRE, r)
 		}
 	}
 }

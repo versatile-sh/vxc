@@ -66,7 +66,7 @@ exclude:
   - "*.pb.go"
 ```
 
-{/* i18n-section:98bac6653f2c */}
+{/* i18n-section:13bb9caf7ebb */}
 
 ## Chaves
 
@@ -79,7 +79,8 @@ exclude:
 | `overrides` | Uma lista de `{files, rules, options}`. Os níveis e as opções de todo override cujos globs casam com o arquivo se aplicam em ordem, e o último vence; veja Overrides |
 | `settings` | Configurações compartilhadas que as regras leem; veja Configurações |
 | `exclude` | Globs de arquivos que não são analisados de forma alguma |
-| `full-parse` | `true` analisa cada arquivo por completo com `go/parser`, como `-full-parse` faz; o padrão pula corpos de função que nenhuma regra lê, o que é mais rápido, mas não reporta um erro de sintaxe dentro de um corpo assim |
+| `full-parse` | `true` constrói cada corpo de função para dentro da árvore, como `-full-parse` faz; um erro de sintaxe dentro de um corpo é reportado de qualquer modo, então a chave é mantida por compatibilidade |
+| `uniq-by-line` | `true` (o padrão, como o `issues.uniq-by-line` do golangci-lint) mantém um achado por arquivo e linha, o da regra que ordena primeiro; `false` reporta todos os achados |
 | `cache` | `false` executa sem o cache de resultados, como `-no-cache` faz; o padrão reaproveita os achados dos arquivos que não mudaram, veja Cache de resultados |
 | `typed` | Uma lista de analisadores tipados a executar com as regras de sintaxe, ou `[all]`; veja [Analisadores tipados](#typed-analyzers). `-typed` prevalece sobre ela |
 
@@ -112,7 +113,7 @@ categories: {restriction: warn, pedantic: off}
 rules: {no-init: error}
 ```
 
-{/* i18n-section:e902f7f813de */}
+{/* i18n-section:e157b42bfe17 */}
 
 ## Extends
 
@@ -125,6 +126,7 @@ rules: {no-init: error}
 | `overrides` | As listas são unidas em ordem, então os overrides do filho são verificados por último e vencem |
 | `exclude` | As listas são unidas |
 | `full-parse` | O último arquivo que o define vence |
+| `uniq-by-line` | O último arquivo que o define vence |
 | `cache` | O último arquivo que o define vence |
 | `settings` | Chave a chave |
 

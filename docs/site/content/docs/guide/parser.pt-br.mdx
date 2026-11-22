@@ -22,6 +22,12 @@ O vxlint não usa um parser de design próprio: usa o `go/parser` da biblioteca 
 
 Quando nenhuma regra lê um corpo de função, `lint/golang/shallow` escaneia o arquivo uma vez, reduz cada corpo aos seus comentários e entrega esse texto ao `go/parser`. A árvore tem as declarações reais, imports, comentários, linhas e colunas, e corpos vazios. Um arquivo vai para o parse completo quando uma regra precisa de um corpo nele, em caso de erro léxico, chaves desbalanceadas ou uma diretiva `//line`. Os achados são idênticos ao parse completo nos cinco corpora. `-full-parse` força o parse completo para cada arquivo.
 
+{/* i18n-section:83c166c3e026 */}
+
+## Veredito
+
+O veredito do vxc_parser contra cada par que faz o mesmo trabalho é uma linha da tabela [Vereditos](/docs/guide/benchmarks#vereditos): se o resultado é o mesmo, depois o tempo a quente e a frio, o tempo de CPU e o pico de memória como o par sobre o vxc_parser, o custo por 1.000 pull requests e a meta. Um par sem resultado igual comprovado não tem razão.
+
 {/* i18n-section:eb83bf950f0c */}
 
 ## Status

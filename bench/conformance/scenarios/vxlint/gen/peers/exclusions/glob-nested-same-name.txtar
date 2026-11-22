@@ -1,9 +1,11 @@
 tool: vxlint
 peers: golangci-lint
-category: success
+category: edge
 tags: peers exclusions no-init
 rules: no-init
-summary: an unanchored exclusion of legacy also covers a nested legacy folder
+diverge: golangci-lint=exclude-glob-anchoring
+class: vxlint=findings golangci-lint=clean
+summary: an exclusion of legacy against a nested legacy folder
 -- go.mod --
 module example.com/m
 
@@ -14,8 +16,8 @@ package legacy
 func init() {}
 -- .vxlint.yml --
 uniq-by-line: false
-exclude-regexp:
-  - 'legacy/'
+exclude:
+  - legacy/**
 -- .golangci.yml --
 version: "2"
 linters:

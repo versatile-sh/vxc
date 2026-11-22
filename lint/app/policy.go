@@ -68,7 +68,7 @@ func selectRules(spec string, cfg *rules.Config) ([]port.SyntaxRule, *rules.Conf
 }
 
 func dropExcluded(files []string, cfg *rules.Config) []string {
-	if cfg == nil || len(cfg.Exclude) == 0 && len(cfg.ExcludeRE) == 0 {
+	if cfg == nil || len(cfg.Exclude) == 0 {
 		return files
 	}
 	return slices.DeleteFunc(files, func(f string) bool { return cfg.Excluded(cfg.Rel(f)) })

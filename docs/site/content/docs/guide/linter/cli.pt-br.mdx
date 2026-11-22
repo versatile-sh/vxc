@@ -6,7 +6,7 @@ source: "vxlint -h"
 
 {/* i18n-meta:1cf8dbc7fb26 */}
 
-{/* i18n-section:d6f878850d18 */}
+{/* i18n-section:7fbe64645658 */}
 
 ```text
 usage: vxlint [flags] [dir]
@@ -19,18 +19,26 @@ usage: vxlint [flags] [dir]
 | `-cache-dir` | `string` | diretório do cache do vxc, resultados em lint/ e pacotes tipados em typed/ (padrão: vxc sob o diretório de cache do usuário) |
 | `-config` | `string` | caminho do .vxlint.yml a usar (padrão: o mais próximo, até a raiz do módulo) |
 | `-count` |  | imprime apenas os totais |
+| `-daemon` |  | executa os analisadores tipados no daemon do vxlint desta build, iniciado no primeiro uso e encerrado após 15 minutos ocioso, o que mantém o cache tipado na memória |
 | `-format` | `string` | text, json, sarif, github (padrão "text") |
-| `-full-parse` |  | analisa cada arquivo por completo, para que um erro de sintaxe dentro do corpo de uma função seja reportado |
-| `-physical-positions` |  | reporta a posição no arquivo lido, não a que uma diretiva //line indica (o padrão é a posição da diretiva, como no golangci-lint) |
-| `-fail-unreadable` |  | sai com 2 diante de um arquivo Go sem permissão de leitura (o padrão o ignora em silêncio, como o golangci-lint) |
+| `-full-parse` |  | analisa cada corpo de função para dentro da árvore, mesmo quando nenhuma regra o lê; erros de sintaxe nos corpos são reportados de qualquer modo |
 | `-ignore-nolint` |  | reporta o que as diretivas //nolint silenciariam, para comparar com ferramentas que não as leem |
+| `-loader` | `string` | como a camada tipada lista os pacotes: kit (o loader próprio do vxc, recorrendo ao go list para o que ele não suporta) ou go-list (padrão "kit") |
+| `-max-warnings` | `int` | falha a execução, saída 1, quando há mais avisos que isto; -1 nunca falha (padrão -1) |
+| `-new` |  | reporta só os achados em linhas das mudanças não staged e não rastreadas, ou então do último commit |
+| `-new-from-merge-base` | `rev` | reporta só os achados em linhas alteradas desde a base de merge de rev e HEAD |
+| `-new-from-patch` | `path` | reporta só os achados em linhas que o patch unificado em path adiciona |
+| `-new-from-rev` | `rev` | reporta só os achados em linhas alteradas desde a revisão git rev, arquivos não rastreados incluídos |
 | `-no-cache` |  | executa sem ler nem gravar o cache, para as regras de sintaxe e os analisadores tipados |
 | `-no-config` |  | ignora qualquer .vxlint.yml |
+| `-remote-cache` | `string` | cache tipado compartilhado atrás do local: http(s)://host/prefix (vxlint cache-server) ou s3://bucket/prefix (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION, AWS_ENDPOINT_URL) |
 | `-rules` | `string` | nomes de regras a executar, separados por vírgula, ou none; prevalece sobre o arquivo de configuração (padrão: as regras ativas) |
 | `-schedule` | `string` | pool, batch, shards ou perfile (padrão "pool") |
 | `-tags` | `string` | build tags separadas por vírgula; substitui o -tags de GOFLAGS |
 | `-typed` | `string` | analisadores tipados ou grupos a executar, separados por vírgula (govet, staticcheck, versatile), all ou none; prevalece sobre a lista typed do arquivo de configuração |
-| `-typed-off` | `string` | alavancas do motor a desligar, separadas por vírgula, para medição: signature-deps, cutoff, prefilter, critical-path, scoped-facts, list-cache, memory-budget |
+| `-typed-off` | `string` | alavancas do motor a desligar, separadas por vírgula, para medição: critical-path, cutoff, list-cache, memory-budget, prefilter, scoped-facts, signature-deps |
+| `-uniq-by-line` |  | mantém um achado por arquivo e linha, como o golangci-lint faz; -uniq-by-line=false reporta todos os achados (padrão true) |
+| `-whole-files` |  | com uma flag -new, reporta achados em qualquer lugar de um arquivo alterado |
 | `-workers` | `int` | workers paralelos (padrão GOMAXPROCS) |
 
 As flags vão antes de `dir`. No máximo um `dir`: um segundo argumento é erro.
@@ -48,7 +56,7 @@ As flags vão antes de `dir`. No máximo um `dir`: um segundo argumento é erro.
 | Analisar arquivos atrás de uma build tag | `-tags` |
 | Ajustar a execução | `-workers`, `-schedule`: os achados são os mesmos para qualquer valor |
 
-{/* i18n-section:2d3e33546408 */}
+{/* i18n-section:408948e44b17 */}
 
 ## Exemplos
 
@@ -76,7 +84,7 @@ Um arquivo de configuração por caminho:
 
 ```text
 $ vxlint -config recommended.yml -count .
-files=5 excluded=1 bytes=1489 findings=6 errors=0 warnings=3 cached=0
+files=5 excluded=1 bytes=1489 findings=5 errors=0 warnings=2 cached=0
 $ echo $?
 1
 ```

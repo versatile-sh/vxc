@@ -14,8 +14,8 @@ package legacy2
 func init() {}
 -- .vxlint.yml --
 uniq-by-line: false
-exclude-regexp:
-  - 'legacy/'
+exclude:
+  - legacy/**
 -- .golangci.yml --
 version: "2"
 linters:

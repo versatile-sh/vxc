@@ -6,7 +6,7 @@ source: "docs/vxlint.schema.json"
 
 {/* i18n-meta:a55a7f8edb79 */}
 
-{/* i18n-section:9afd4e91fd1c */}
+{/* i18n-section:787e30c89843 */}
 
 O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adicione esta linha no topo para ter completação e validação em editores que usam o YAML language server:
 
@@ -147,6 +147,18 @@ Faz parse completo de todos os arquivos com go/parser, então um erro de sintaxe
 
 ```yaml
 full-parse: true
+```
+
+{/* i18n-section:b6d1cfb17bda */}
+
+## `uniq-by-line`
+
+Tipo: booleano.
+
+true (padrão, como o issues.uniq-by-line do golangci-lint) mantém um achado por arquivo e linha, o da regra que ordena primeiro; false reporta todos os achados.
+
+```yaml
+uniq-by-line: false
 ```
 
 {/* i18n-section:d09c4eea7c23 */}

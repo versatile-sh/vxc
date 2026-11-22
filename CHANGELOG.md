@@ -6,9 +6,6 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Fixed
 
-- vxlint reports a finding at the position a `//line` directive names (golangci-lint's default, printed with column 0 when the directive has none); `-physical-positions` reports the position in the file read.
-- vxlint skips a Go file without read permission silently, as golangci-lint does; `-fail-unreadable` makes it an error.
-- `.vxlint.yml` takes `exclude-regexp`, unanchored regular expressions matched as golangci-lint matches `exclusions.paths`; `vxlint migrate` writes `exclusions.paths`, `exclude-dirs`, `exclude-files` and `skip-dirs` there unchanged.
 - `//nolint` directives are read as golangci-lint reads them: names are case-insensitive, `//nolint:` and `//nolint: ` with no name suppress nothing, a reason after a dash joins the name, extra leading slashes are accepted, a tab after the slashes is not a directive, and a directive above the package clause covers the file only when it touches the clause.
 - vxlint exits 0 when every Go file is excluded by `exclude` instead of reporting that no Go files were found.
 - vxfmt prints every syntax error of a file, as gofmt does, instead of the first one and a count.
