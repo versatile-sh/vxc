@@ -1,5 +1,5 @@
 tool: vxfmt
-peers: gofmt gofmt-s gofumpt goimports
+peers: gofmt gofmt-s gofumpt goimports goimports-embedded
 category: finding
 tags: vxfmt messy
 summary: a line longer than any limit stays as is, indented with spaces and with trailing blanks

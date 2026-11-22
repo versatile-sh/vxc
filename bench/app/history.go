@@ -3,13 +3,16 @@ package app
 import (
 	"context"
 	"flag"
+	"fmt"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/versatile-sh/bench-engine/core/stats"
 	"github.com/versatile-sh/vxc/bench/measure"
+	"github.com/versatile-sh/vxc/kit/peers"
 )
 
 const probeTimeout = 10 * time.Second
@@ -25,7 +28,26 @@ func (h *historyFlags) register(fs *flag.FlagSet) {
 }
 
 type stamp struct {
-	date, session, commit, version string
+	date, session, commit, version, peers string
+}
+
+func checkPeers(argvs ...[]string) (string, error) {
+	pins, err := peers.Load()
+	if err != nil {
+		return "", err
+	}
+	var used []string
+	for _, argv := range argvs {
+		name := toolName(argv[0])
+		if _, ok := pins.Peers[name]; !ok || slices.Contains(used, name) {
+			continue
+		}
+		if _, err := pins.Verify(context.Background(), name); err != nil {
+			return "", fmt.Errorf("peer version: %w", err)
+		}
+		used = append(used, name)
+	}
+	return pins.Stamp(used...), nil
 }
 
 func (h historyFlags) stamp() stamp {
@@ -39,7 +61,7 @@ func (h historyFlags) stamp() stamp {
 }
 
 func (s stamp) row(tool, corpus, corpusCommit, source, mode, note string) measure.Row {
-	return measure.Row{Date: s.date, Session: s.session, VxlintCommit: s.commit, VxlintVersion: s.version, Tool: tool, Corpus: corpus, CorpusCommit: corpusCommit, Mode: mode, Source: source, Note: note}
+	return measure.Row{Date: s.date, Session: s.session, VxlintCommit: s.commit, VxlintVersion: s.version, Peers: s.peers, Tool: tool, Corpus: corpus, CorpusCommit: corpusCommit, Mode: mode, Source: source, Note: note}
 }
 
 func gitCommit(dir string) string {
@@ -87,9 +109,9 @@ func summaryRow(r measure.Row, sum measure.Summary) measure.Row {
 }
 
 type compareMeta struct {
-	dir, corpus, rules, mode string
-	findings, resamples      int
-	seed                     uint64
+	dir, corpus, rules, mode, peers string
+	findings, resamples             int
+	seed                            uint64
 }
 
 func (h historyFlags) appendCompare(raw [2][]measure.Sample, argv [2][]string, m compareMeta) error {
@@ -110,6 +132,7 @@ func (h historyFlags) appendCompare(raw [2][]measure.Sample, argv [2][]string, m
 		names = [2]string{"A", "B"}
 	}
 	st, commit := h.stamp(), gitCommit(dir)
+	st.peers = m.peers
 	note := strings.TrimSpace(h.note + " A is the baseline, ratio is median A over median B")
 	var rows [2]measure.Row
 	for i := range rows {

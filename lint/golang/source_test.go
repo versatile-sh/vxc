@@ -128,17 +128,17 @@ func TestBuildTagsComeFromTheFlagOrGOFLAGS(t *testing.T) {
 		return ok
 	}
 	t.Setenv("GOFLAGS", "")
-	if load(golang.NewBuild(nil)) {
+	if load(golang.NewBuild(nil, os.Environ())) {
 		t.Fatal("included without the tag")
 	}
-	if !load(golang.NewBuild([]string{"integration"})) {
+	if !load(golang.NewBuild([]string{"integration"}, os.Environ())) {
 		t.Fatal("excluded with -tags")
 	}
 	t.Setenv("GOFLAGS", "-mod=mod -tags=other,integration")
-	if !load(golang.NewBuild(nil)) {
+	if !load(golang.NewBuild(nil, os.Environ())) {
 		t.Fatal("excluded with GOFLAGS -tags")
 	}
-	if load(golang.NewBuild([]string{"other"})) {
+	if load(golang.NewBuild([]string{"other"}, os.Environ())) {
 		t.Fatal("the -tags flag did not replace GOFLAGS")
 	}
 }
@@ -151,7 +151,7 @@ func TestBuildTagsComeFromGoEnvW(t *testing.T) {
 	t.Setenv("GOENV", envFile)
 	t.Setenv("GOFLAGS", "")
 	root := tree(t, map[string]string{"tagged.go": "//go:build integration\n\npackage m\n"})
-	if _, ok, err := golang.NewBuild(nil).Load(filepath.Join(root, "tagged.go")); err != nil || !ok {
+	if _, ok, err := golang.NewBuild(nil, os.Environ()).Load(filepath.Join(root, "tagged.go")); err != nil || !ok {
 		t.Fatalf("Load = %v, %v", ok, err)
 	}
 }
@@ -163,7 +163,7 @@ func TestCgoFilesAreExcludedWhenCgoIsDisabled(t *testing.T) {
 		want bool
 	}{{"0", false}, {"1", true}} {
 		t.Setenv("CGO_ENABLED", tc.cgo)
-		_, ok, err := golang.NewBuild(nil).Load(filepath.Join(root, "c.go"))
+		_, ok, err := golang.NewBuild(nil, os.Environ()).Load(filepath.Join(root, "c.go"))
 		if err != nil || ok != tc.want {
 			t.Errorf("CGO_ENABLED=%s: included=%v, %v; want %v", tc.cgo, ok, err, tc.want)
 		}

@@ -1,0 +1,14 @@
+tool: kit/load
+peers: go-list
+category: edge
+tags: load matrix
+symlink: loop=loop d/up=..
+summary: load: a symbolic link to itself and one to a parent directory
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- d/x.go --
+package m

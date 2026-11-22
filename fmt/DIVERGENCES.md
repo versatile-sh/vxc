@@ -35,6 +35,18 @@ golangci-lint embeds goimports of x/tools v0.52.0 and gci v0.13.7; vxfmt pins x/
 
 Comparison note: not observed as a byte difference on the five corpora (no file, exit code 0 on both); a reviewer sees none unless a file hits a change between the embedded and the pinned release, and the version gap is inherent to using the standalone tools as the reference.
 
+## generated-lax
+
+Peer: golangci-lint 2.15.0 fmt with goimports (`goimports-embedded`). Under `exclusions.generated: lax` (the default) golangci-lint fmt leaves a generated file alone even when the file is named on the command line. vxfmt follows it in a walk, but formats a generated file it is named, as the standalone gofmt, gofumpt and goimports do (`docs/vxfmt.md`: a named file is always formatted), so a hook that passes staged files never skips one.
+
+Comparison note: a named file with the `// Code generated ... DO NOT EDIT.` line and unformatted code comes back formatted from vxfmt and untouched from golangci-lint fmt.
+
+## golangci-fmt-empty-file
+
+Peer: golangci-lint 2.15.0 fmt with goimports (`goimports-embedded`). Standalone goimports, gofmt and vxfmt read an empty file as nothing to format and exit 0. golangci-lint fmt fails on it with `failed to parse file: expected 'package', found 'EOF'`. Files that do not parse at all are not compared with `goimports-embedded`: golangci-lint fmt logs a warning and leaves them untouched with exit 0 where goimports and vxfmt fail.
+
+Comparison note: on an empty `.go` file vxfmt exits 0 with no output; golangci-lint fmt exits with an error.
+
 ## gofumpt-idempotent
 
 | | |

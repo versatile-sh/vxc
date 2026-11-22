@@ -26,6 +26,11 @@ type gen struct {
 	class          string
 	expect         []string
 	noFinalNewline string
+	unreadable     string
+	unreadableFile string
+	symlink        string
+	huge           string
+	target         string
 	summary        string
 	files          []string
 }
@@ -34,7 +39,7 @@ func (g gen) archive() []byte {
 	var h strings.Builder
 	for _, kv := range [][2]string{
 		{"tool", g.tool}, {"peers", g.peers}, {"category", g.category}, {"tags", g.tags}, {"rules", g.rules},
-		{"args", g.args}, {"env", g.env}, {"nofinalnewline", g.noFinalNewline}, {"diverge", g.diverge}, {"class", g.class}, {"summary", g.summary},
+		{"args", g.args}, {"env", g.env}, {"nofinalnewline", g.noFinalNewline}, {"unreadable", g.unreadable}, {"unreadablefile", g.unreadableFile}, {"symlink", g.symlink}, {"huge", g.huge}, {"target", g.target}, {"diverge", g.diverge}, {"class", g.class}, {"summary", g.summary},
 	} {
 		if kv[1] != "" {
 			fmt.Fprintf(&h, "%s: %s\n", kv[0], kv[1])
@@ -54,11 +59,11 @@ func gomod(path string) string { return "module " + path + "\n\ngo 1.24\n" }
 
 func generated() map[string][]gen {
 	return map[string][]gen{
-		filepath.Join("vxlint", "gen"): slices.Concat(golangciScenarios(), vlintScenarios(), withoutDuplicates(peerLintScenarios())),
-		filepath.Join("load", "gen"):   slices.Concat(loadScenarios(), withoutDuplicates(peerLoadScenarios())),
-		filepath.Join("vxfmt", "gen"):  slices.Concat(fmtScenarios(), peerFmtScenarios()),
-		filepath.Join("parser", "gen"): slices.Concat(parserScenarios(), withoutDuplicates(peerParserScenarios())),
-		filepath.Join("vxtest", "gen"): slices.Concat(vxtestScenarios(), withoutDuplicates(peerVxtestScenarios())),
+		filepath.Join("vxlint", "gen"): slices.Concat(golangciScenarios(), vlintScenarios(), withoutDuplicates(peerLintScenarios()), edgeScenarios("vxlint")),
+		filepath.Join("load", "gen"):   slices.Concat(loadScenarios(), withoutDuplicates(peerLoadScenarios()), edgeScenarios("load")),
+		filepath.Join("vxfmt", "gen"):  slices.Concat(fmtScenarios(), peerFmtScenarios(), edgeScenarios("vxfmt")),
+		filepath.Join("parser", "gen"): slices.Concat(parserScenarios(), withoutDuplicates(peerParserScenarios()), edgeScenarios("parser")),
+		filepath.Join("vxtest", "gen"): slices.Concat(vxtestScenarios(), withoutDuplicates(peerVxtestScenarios()), edgeScenarios("vxtest")),
 	}
 }
 

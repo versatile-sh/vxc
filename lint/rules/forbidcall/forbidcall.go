@@ -27,9 +27,8 @@ type Pattern struct {
 	Message string `yaml:"message"`
 }
 
-// Options configures the rule; a field left nil keeps the shared default. Patterns replace the default list,
-// ExcludeDirs names folders and ExcludeFiles base names where the calls are allowed; generated files always are. Tests says whether
-// _test.go files are checked, as golangci-lint's run.tests does: it defaults to true.
+// Options configures the rule (nil keeps the default): Patterns replace the list, ExcludeDirs and ExcludeFiles allow the calls
+// there (generated files always), and Tests (default true) checks _test.go files as golangci-lint's run.tests does.
 type Options struct {
 	Patterns     []Pattern `yaml:"patterns"`
 	ExcludeDirs  []string  `yaml:"exclude-dirs"`

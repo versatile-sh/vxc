@@ -9,7 +9,6 @@ import (
 	"go/parser"
 	"go/scanner"
 	"go/token"
-	"runtime"
 	"strings"
 
 	"github.com/versatile-sh/vxc/parser/goast"
@@ -52,8 +51,11 @@ func VxcParser() Side {
 // function body emptied, since vxc_parser reads bodies lazily; an error is the first one go/parser lists.
 func GoParser() Side {
 	return Side{
-		Name:    "go/parser",
-		Version: func(context.Context) (string, error) { return "go/parser " + runtime.Version(), nil },
+		Name: "go/parser",
+		Version: func(ctx context.Context) (string, error) {
+			v, err := pins.Verify(ctx, "go")
+			return "go/parser " + v, err
+		},
 		Run: func(_ context.Context, _ string, s *Scenario) (Observation, error) {
 			o := Observation{Class: Clean}
 			for _, name := range goFiles(s) {

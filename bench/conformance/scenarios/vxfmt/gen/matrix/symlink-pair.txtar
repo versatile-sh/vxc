@@ -1,0 +1,18 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports goimports-embedded
+category: edge
+tags: vxfmt matrix
+symlink: p=q q=p
+summary: vxfmt: two symbolic links to each other
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func F() {}
+-- b.go --
+package m
+
+func  G( ) {  }

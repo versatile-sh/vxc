@@ -1,0 +1,17 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports goimports-embedded
+category: edge
+tags: vxfmt matrix
+summary: vxfmt: a _windows file on the default GOOS
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func F() {}
+-- b_windows.go --
+package m
+
+func  G( ) {  }

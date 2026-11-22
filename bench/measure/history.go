@@ -23,6 +23,7 @@ type Row struct {
 	GvlintVersion string      `json:"gvlint_version,omitempty"`
 	Tool          string      `json:"tool"`
 	ToolVersion   string      `json:"tool_version"`
+	Peers         string      `json:"peers,omitempty"`
 	Corpus        string      `json:"corpus"`
 	CorpusCommit  string      `json:"corpus_commit"`
 	Rules         []string    `json:"rules"`

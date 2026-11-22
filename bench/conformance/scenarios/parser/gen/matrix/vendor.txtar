@@ -1,0 +1,16 @@
+tool: vxc_parser
+peers: go/parser
+category: edge
+tags: parser matrix
+summary: parser: a finding under vendor/
+-- a.go --
+package m
+
+func F() {}
+-- vendor/example.com/v/v.go --
+package v
+
+func G() {
+	x := 1
+	_ = x
+}

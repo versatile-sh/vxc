@@ -1,6 +1,5 @@
 package conformance
 
-// golinesScenarios are the long-line scenarios vxfmt shares with golangci-lint fmt running only golines (v0.16.0, default settings).
 func golinesScenarios() []gen {
 	var out []gen
 	for _, s := range []struct{ name, summary, src, category string }{

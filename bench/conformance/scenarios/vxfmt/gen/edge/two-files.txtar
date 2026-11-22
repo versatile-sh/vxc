@@ -1,5 +1,5 @@
 tool: vxfmt
-peers: gofmt gofmt-s gofumpt goimports
+peers: gofmt gofmt-s gofumpt goimports goimports-embedded
 category: finding
 tags: vxfmt edge
 summary: two files formatted in one run

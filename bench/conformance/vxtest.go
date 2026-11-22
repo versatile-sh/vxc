@@ -72,6 +72,7 @@ func Vxtest(base []string, bin string) Side {
 		Run: func(ctx context.Context, dir string, s *Scenario) (Observation, error) {
 			env := append(Env(base, s), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1", "GIT_AUTHOR_NAME=c", "GIT_AUTHOR_EMAIL=c@example.com",
 				"GIT_COMMITTER_NAME=c", "GIT_COMMITTER_EMAIL=c@example.com")
+			s.Restore(dir)
 			if err := os.RemoveAll(filepath.Join(dir, changeDir)); err != nil {
 				return Observation{}, err
 			}
@@ -101,7 +102,7 @@ func Vxtest(base []string, bin string) Side {
 func GoTest(base []string) Side {
 	return Side{
 		Name:    "go-test",
-		Version: toolVersion("go", "version"),
+		Version: Pinned("go"),
 		Run: func(ctx context.Context, dir string, s *Scenario) (Observation, error) {
 			if err := applyChange(dir, s); err != nil {
 				return Observation{}, err

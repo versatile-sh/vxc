@@ -1,0 +1,16 @@
+tool: kit/load
+peers: go-list
+category: edge
+tags: load matrix
+env: GOOS=windows
+summary: load: a _windows file with GOOS=windows
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- b_windows.go --
+package m
+
+import _ "os"

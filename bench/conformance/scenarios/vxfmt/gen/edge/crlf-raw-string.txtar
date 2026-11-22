@@ -1,5 +1,5 @@
 tool: vxfmt
-peers: gofmt gofmt-s gofumpt goimports
+peers: gofmt gofmt-s gofumpt goimports goimports-embedded
 category: finding
 tags: vxfmt edge crlf
 summary: a carriage return inside a raw string is removed

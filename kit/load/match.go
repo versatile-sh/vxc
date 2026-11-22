@@ -117,9 +117,6 @@ func (l *loader) dirPath(dir string) (string, *Module, error) {
 	return best.Path + "/" + filepath.ToSlash(rel), best, nil
 }
 
-// walk lists the packages under root. Like go list -e, a directory it cannot read becomes a pattern error rather than
-// aborting the load: a local pattern stops there and keeps what it found before; an import-path pattern goes on and
-// lists the directory as a package carrying the error.
 func (l *loader) walk(root string, keep func(string) bool, pattern string, local bool) []candidate {
 	var out []candidate
 	var first error
@@ -171,8 +168,6 @@ func (l *loader) walk(root string, keep func(string) bool, pattern string, local
 	return out
 }
 
-// ignored reports whether a main module's go.mod ignore directive covers the directory: a path starting with ./ names a
-// directory of the module, any other path an import path prefix.
 func (l *loader) ignored(dir string) bool {
 	for _, m := range l.mods.mains {
 		f := l.mods.mainFile[m.Path]
@@ -192,7 +187,6 @@ func (l *loader) ignored(dir string) bool {
 	return false
 }
 
-// readErr is the error of a failed directory read as go list prints it: the operation and the path, not the walk's wrapping.
 func readErr(err error, path string) error {
 	var pe *fs.PathError
 	if errors.As(err, &pe) {

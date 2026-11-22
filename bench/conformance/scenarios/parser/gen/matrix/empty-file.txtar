@@ -1,0 +1,10 @@
+tool: vxc_parser
+peers: go/parser
+category: edge
+tags: parser matrix
+summary: parser: an empty .go file next to a good one
+-- a.go --
+package m
+
+func F() {}
+-- empty.go --

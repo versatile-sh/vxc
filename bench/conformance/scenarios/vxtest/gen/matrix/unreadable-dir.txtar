@@ -1,0 +1,32 @@
+tool: vxtest
+peers: go-test
+category: edge
+tags: vxtest matrix
+unreadable: locked
+diverge: go-test=unreadable-setup-failed
+class: vxtest=clean go-test=findings
+summary: vxtest: a directory without read permission next to a good file
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a_test.go --
+package m
+
+import "testing"
+
+func TestOK(t *testing.T) {}
+-- locked/x_test.go --
+package m
+
+import "testing"
+
+func TestBad(t *testing.T) { t.Fatal("x") }
+-- .change/a_test.go --
+package m
+
+import "testing"
+
+func TestOK(t *testing.T) {}
+
+var _ = 0

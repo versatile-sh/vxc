@@ -1,0 +1,26 @@
+tool: kit/load
+peers: go-list
+category: edge
+tags: load matrix
+summary: load: a go.work workspace with a second module
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- go.work --
+go 1.24
+
+use (
+	.
+	./sub
+)
+-- sub/go.mod --
+module example.com/m/sub
+
+go 1.24
+-- sub/s.go --
+package s
+
+import _ "os"

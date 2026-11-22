@@ -1,0 +1,18 @@
+tool: vxc_parser
+peers: go/parser
+category: edge
+tags: parser matrix
+summary: parser: a file excluded by a //go:build constraint
+-- a.go --
+package m
+
+func F() {}
+-- ignored.go --
+//go:build ignore
+
+package m
+
+func G() {
+	x := 1
+	_ = x
+}

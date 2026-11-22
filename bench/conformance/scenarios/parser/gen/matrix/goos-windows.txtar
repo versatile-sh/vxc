@@ -1,0 +1,17 @@
+tool: vxc_parser
+peers: go/parser
+category: edge
+tags: parser matrix
+env: GOOS=windows
+summary: parser: a _windows file with GOOS=windows
+-- a.go --
+package m
+
+func F() {}
+-- b_windows.go --
+package m
+
+func G() {
+	x := 1
+	_ = x
+}

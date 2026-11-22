@@ -2,6 +2,7 @@ package conformance
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -14,6 +15,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/versatile-sh/vxc/kit/peers"
 )
 
 // Linters maps a vxlint rule to the golangci-lint linter it ports.
@@ -78,36 +81,31 @@ func lines(raw []byte) []string {
 	return out
 }
 
-func toolVersion(name string, args ...string) func(ctx context.Context) (string, error) {
-	return func(ctx context.Context) (string, error) {
-		if _, err := exec.LookPath(name); err != nil {
-			return "", err
-		}
-		out, err := exec.CommandContext(ctx, name, args...).CombinedOutput()
-		if err != nil {
-			return "", fmt.Errorf("%s %s: %w", name, strings.Join(args, " "), err)
-		}
-		first, _, _ := strings.Cut(strings.TrimSpace(string(out)), "\n")
-		return first, nil
+var pins = func() peers.Pins {
+	p, err := peers.Load()
+	if err != nil {
+		panic(err)
 	}
+	return p
+}()
+
+// Pinned is a Side.Version that reads the installed peer and fails when it is not the version peers.toml pins.
+func Pinned(name string) func(ctx context.Context) (string, error) {
+	return func(ctx context.Context) (string, error) { return pins.Verify(ctx, name) }
 }
 
-func moduleVersion(name string) func(ctx context.Context) (string, error) {
+// PinnedEmbedded is Pinned for a tool that runs inside golangci-lint: both golangci-lint and what it embeds must be as peers.toml says.
+func PinnedEmbedded(tool string) func(ctx context.Context) (string, error) {
 	return func(ctx context.Context) (string, error) {
-		path, err := exec.LookPath(name)
+		v, err := pins.Verify(ctx, "golangci-lint")
 		if err != nil {
 			return "", err
 		}
-		out, err := exec.CommandContext(ctx, "go", "version", "-m", path).Output()
+		e, err := pins.VerifyEmbedded(ctx, tool)
 		if err != nil {
 			return "", err
 		}
-		for _, l := range lines(out) {
-			if f := strings.Fields(l); len(f) >= 3 && f[0] == "mod" {
-				return name + " " + f[1] + " " + f[2], nil
-			}
-		}
-		return name + " (no module version)", nil
+		return v + " embedding " + tool + " " + e, nil
 	}
 }
 
@@ -135,7 +133,7 @@ func Vxlint(base []string, bin string) Side {
 			if slices.Contains(s.Peers, "vlint") {
 				args = append(args, "-uniq-by-line=false")
 			}
-			args = append(append(args, s.Args...), ".")
+			args = append(append(args, s.Args...), cmp.Or(s.Target, "."))
 			r, err := command(ctx, dir, Env(base, s), bin, args...)
 			if err != nil {
 				return Observation{}, err
@@ -166,7 +164,7 @@ func Vxlint(base []string, bin string) Side {
 func GolangciLint(base []string) Side {
 	return Side{
 		Name:    "golangci-lint",
-		Version: toolVersion("golangci-lint", "version", "--short"),
+		Version: Pinned("golangci-lint"),
 		Run: func(ctx context.Context, dir string, s *Scenario) (Observation, error) {
 			cfg := filepath.Join(dir, ".golangci.yml")
 			if !s.Has(".golangci.yml") {
@@ -176,7 +174,7 @@ func GolangciLint(base []string) Side {
 			}
 			env := append(Env(base, s), "GOLANGCI_LINT_CACHE="+golangciCache(s))
 			r, err := command(ctx, dir, env, "golangci-lint", append(append([]string{"run", "--allow-parallel-runners", "-c", cfg,
-				"--max-issues-per-linter=0", "--max-same-issues=0", "--output.json.path=stdout", "--show-stats=false", "--path-mode=abs"}, golangciArgs(s.Args)...), "./...")...)
+				"--max-issues-per-linter=0", "--max-same-issues=0", "--output.json.path=stdout", "--show-stats=false", "--path-mode=abs"}, golangciArgs(s.Args)...), cmp.Or(s.Target, "./..."))...)
 			if err != nil {
 				return Observation{}, err
 			}
@@ -278,7 +276,7 @@ func ruleOf(linter string) string {
 func Vlint(base []string) Side {
 	return Side{
 		Name:    "vlint",
-		Version: moduleVersion("vlint"),
+		Version: Pinned("vlint"),
 		Run: func(ctx context.Context, dir string, s *Scenario) (Observation, error) {
 			var args []string
 			for _, r := range s.Rules {

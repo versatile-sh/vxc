@@ -1,0 +1,16 @@
+tool: vxc_parser
+peers: go/parser
+category: edge
+tags: parser matrix
+summary: parser: a UTF-8 byte order mark
+-- a.go --
+package m
+
+func F() {}
+-- bom.go --
+﻿package m
+
+func G() {
+	x := 1
+	_ = x
+}

@@ -1,0 +1,19 @@
+tool: vxlint
+peers: golangci-lint
+category: edge
+tags: matrix
+rules: no-init
+env: GOOS=windows
+summary: vxlint: a _windows file with GOOS=windows
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func F() {}
+-- b_windows.go --
+package m
+
+func init() {}
