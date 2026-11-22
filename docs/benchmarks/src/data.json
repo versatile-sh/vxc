@@ -1130,6 +1130,11 @@
    "title": "vxlint runs on vxc_parser",
    "session": "vxc-parser-wire-2026-11-22",
    "text": "vxlint's shallow path now parses with vxc_parser: bodies stay lazy, function literals included, and the converter hands the rules a go/ast tree with the file's real offsets, so the engine no longer rebuilds them; a file vxc_parser rejects or whose bodies a rule reads still gets go/parser's full tree, and -full-parse is unchanged. Findings are byte-identical to main's on the five corpora (JSON output, every rule and each rule alone). vxbench compare, 20 runs ABAB, four cores: CPU 0.93x on prometheus, 0.91x on hugo and 0.90x on kubernetes (all p < 0.01), no significant change on cobra and etcd; wall time and peak RSS show no significant difference on a machine shared with load 15 to 26."
+  },
+  {
+   "date": "2026-11-22",
+   "title": "vxc_parser phase 2: the whole grammar, go/parser's errors, a version pass",
+   "text": "vxc_parser now parses statements too and reports errors and recovers exactly as go/parser does: same messages at the same offsets, same Bad nodes, same bailout after ten errors. With every body parsed its tree and its error list equal go/parser's on every file of GOROOT/src (8,087, 45 of them broken), GOROOT/test (3,405, 80 broken), the five corpora and the module cache (221,290 files, 222 broken); bodies parsed on demand with ParseBody give the same trees. The version pass reports type aliases, generic aliases, type parameters, generic methods and Go 1.13 number literals with go/types' messages; with go/types as the oracle at go1.13, 1.18, 1.21, 1.22 and 1.27 its errors are equal on all of std, GOROOT/test and the five corpora (1,094 files with version errors at go1.13). Ten minutes of fuzzing compared trees, errors, lazy and on-demand parses."
   }
  ],
  "decisions": [
@@ -1213,7 +1218,7 @@
  "roadmap": [
   {
    "title": "vxc_parser",
-   "status": "Phase 1 of 6 built, in vxlint",
+   "status": "Phases 1 and 2 of 6 built, in vxlint",
    "text": "vxc's own parser on a flat node store: declarations, comments and lazy bodies with a go/ast converter (phase 1), then the full grammar with go/parser's recovery and a version pass, vxlint's syntax rules on the store, profile-driven speed, the semantic layer and the formatter on it, and a ported type checker if its gate holds."
   },
   {

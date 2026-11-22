@@ -153,6 +153,9 @@ func TestShallowPathSkipsBodiesNoRuleReads(t *testing.T) {
 }
 
 func nolintFilter(f port.File, fset *token.FileSet, found []port.Finding) []port.Finding {
+	if f.AST == nil {
+		return found
+	}
 	return nolint.Parse(fset, f.AST).Suppress(found)
 }
 

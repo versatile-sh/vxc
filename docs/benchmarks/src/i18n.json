@@ -950,6 +950,10 @@
      {
       "title": "O vxlint roda sobre o vxc_parser",
       "text": "O caminho raso do vxlint agora parseia com o vxc_parser: os corpos ficam preguiçosos, literais de função incluídos, e o conversor entrega às regras uma árvore go/ast com os offsets reais do arquivo, então o motor não os reconstrói mais; um arquivo que o vxc_parser recusa ou cujos corpos uma regra lê ainda recebe a árvore completa do go/parser, e o -full-parse não muda. Os achados são idênticos byte a byte aos do main nos cinco corpus (saída JSON, todas as regras e cada regra sozinha). vxbench compare, 20 execuções ABAB, quatro núcleos: CPU 0,93x no prometheus, 0,91x no hugo e 0,90x no kubernetes (todos com p < 0,01), sem mudança significativa no cobra e no etcd; o tempo de parede e o RSS de pico não mostram diferença significativa numa máquina compartilhada com carga de 15 a 26."
+     },
+     {
+      "title": "vxc_parser fase 2: a gramática inteira, os erros do go/parser, uma passada de versão",
+      "text": "O vxc_parser agora parseia também as instruções e reporta erros e se recupera exatamente como o go/parser: as mesmas mensagens nos mesmos offsets, os mesmos nós Bad, a mesma desistência depois de dez erros. Com todos os corpos parseados, sua árvore e sua lista de erros são iguais às do go/parser em todo arquivo de GOROOT/src (8.087, 45 deles quebrados), GOROOT/test (3.405, 80 quebrados), dos cinco corpus e do cache de módulos (221.290 arquivos, 222 quebrados); corpos parseados sob demanda com ParseBody dão as mesmas árvores. A passada de versão reporta aliases de tipo, aliases genéricos, parâmetros de tipo, métodos genéricos e literais numéricos do Go 1.13 com as mensagens do go/types; com o go/types como oráculo em go1.13, 1.18, 1.21, 1.22 e 1.27, seus erros são iguais em todo o std, GOROOT/test e os cinco corpus (1.094 arquivos com erros de versão em go1.13). Dez minutos de fuzzing compararam árvores, erros, parse preguiçoso e sob demanda."
      }
     ],
     "decisions": [
@@ -1023,7 +1027,7 @@
     "roadmap": [
      {
       "title": "vxc_parser",
-      "status": "Fase 1 de 6 construída, no vxlint",
+      "status": "Fases 1 e 2 de 6 construídas, no vxlint",
       "text": "O parser próprio do vxc num armazém de nós plano: declarações, comentários e corpos preguiçosos com um conversor para go/ast (fase 1), depois a gramática completa com a recuperação do go/parser e uma passada de versão, as regras sintáticas do vxlint sobre o armazém, velocidade guiada por perfil, a camada semântica e o formatador sobre ele, e um verificador de tipos portado se o critério dele valer."
      },
      {

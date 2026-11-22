@@ -236,7 +236,7 @@ func (f *File) LitText(t uint32) string {
 	}
 	switch {
 	case f.TokKind[t] == scan.Comment:
-		if b[1] == '/' {
+		if b[1] == '/' && b[len(b)-1] == '\r' {
 			b = b[:len(b)-1]
 		}
 		if bytes.IndexByte(b, '\r') >= 0 {
@@ -289,4 +289,13 @@ func (f *File) TokenFile(fset *token.FileSet, filename string) *token.File {
 		file.AddLineColumnInfo(d.Next, name, d.Line, d.Column)
 	}
 	return file
+}
+
+// IdentOffset returns the offset of identifier node id, also for a name the parser made up after a syntax error.
+func (f *File) IdentOffset(id NodeID) uint32 {
+	n := f.Ident(id)
+	if n.Tok() == NoTok {
+		return n.Pos() - 1
+	}
+	return f.TokOff[n.Tok()]
 }

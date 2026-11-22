@@ -11,6 +11,15 @@ import (
 	"testing"
 )
 
+var matrix = []string{"go1.13", "go1.18", "go1.21", "go1.22", "go1.27"}
+
+func matrixLen() int {
+	if os.Getenv("VX_PARSER_NO_MATRIX") != "" {
+		return 0
+	}
+	return len(matrix)
+}
+
 func TestCorpusMatchesGoParser(t *testing.T) {
 	roots := map[string]string{"std": filepath.Join(build.Default.GOROOT, "src"), "goroot-test": filepath.Join(build.Default.GOROOT, "test")}
 	if dir := os.Getenv("VX_PARSER_MODCACHE"); dir != "" {
@@ -39,7 +48,17 @@ func TestCorpusMatchesGoParser(t *testing.T) {
 				if err != nil {
 					return err
 				}
-				for mode, compare := range map[string]func(string, []byte) (Class, string){"all": d.Compare, "lazy": d.CompareLazy} {
+				for _, v := range matrix[:matrixLen()] {
+					class, diff := d.CompareVersions(path, src, v)
+					counts[v+": "+string(class)]++
+					if !class.Explained() {
+						if shown < 30 {
+							t.Errorf("%s: %s: %s: %s", path, v, class, diff)
+						}
+						shown++
+					}
+				}
+				for mode, compare := range map[string]func(string, []byte) (Class, string){"all": d.Compare, "lazy": d.CompareLazy, "on-demand": d.CompareOnDemand, "resolve": d.CompareResolution} {
 					class, diff := compare(path, src)
 					counts[mode+": "+string(class)]++
 					if !class.Explained() {

@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"math"
+	"sort"
 	"unicode/utf8"
 )
 
@@ -54,7 +55,32 @@ func (s *Scanner) Scan(src []byte) error {
 		s.next()
 	}
 	s.run()
+	s.lookaheadErrors()
 	return nil
+}
+
+func (s *Scanner) lookaheadErrors() {
+	for i, e := range s.errs {
+		switch e.Msg {
+		case "illegal character NUL", "illegal UTF-8 encoding", "illegal byte order mark":
+		default:
+			continue
+		}
+		if e.Offset == 0 {
+			s.errs[i].Token = 0
+			continue
+		}
+		x := uint32(e.Offset - 1)
+		t := sort.Search(len(s.off), func(j int) bool { return s.off[j] > x }) - 1
+		owner := t + 1
+		for j := t; j >= 0 && j >= t-2; j-- {
+			if s.off[j] <= x && x < s.end[j] {
+				owner = j
+			}
+		}
+		t = owner
+		s.errs[i].Token = t
+	}
 }
 
 // Len returns the number of tokens.

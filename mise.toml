@@ -67,8 +67,8 @@ description = "Token-for-token comparison of parser/scan with go/scanner: VX_SCA
 run = "go test -tags parity -count=1 -v -run Corpus ./parser/scan"
 
 [tasks.parity-parser]
-description = "vxc_parser through the go/ast converter against go/parser on GOROOT/src and, with VX_PARSER_CORPUS=<dir holding cobra, etcd, prometheus, hugo, kubernetes>, the five corpora: counts per class, fails on any unexplained difference"
-run = "go test -tags parity -count=1 -v -timeout 30m -run Corpus ./parser/internal/differ"
+description = "vxc_parser through the go/ast converter against go/parser (trees and errors, with every body, lazy and on demand) and its version pass against go/types at go1.13, 1.18, 1.21, 1.22 and 1.27, on GOROOT/src, GOROOT/test and, with VX_PARSER_CORPUS=<dir holding cobra, etcd, prometheus, hugo, kubernetes>, the five corpora (VX_PARSER_MODCACHE=<dir> adds the module cache): counts per class, fails on any unexplained difference"
+run = "go test -tags parity -count=1 -v -timeout 300m -run Corpus ./parser/internal/differ"
 
 [tasks.parser-gen]
 description = "Regenerate the node store, accessors, visitors and go/ast converter from the parser's node schema"

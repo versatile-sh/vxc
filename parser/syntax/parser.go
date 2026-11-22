@@ -21,11 +21,11 @@ type Error struct {
 	Msg    string
 }
 
-// ErrorList is the errors of one parse, sorted by offset then message.
-type ErrorList []Error
+// ParseErrors is the errors of one parse, sorted by offset then message.
+type ParseErrors []Error
 
 // Error formats the first error and the count of the others, like go/scanner's ErrorList.
-func (l ErrorList) Error() string {
+func (l ParseErrors) Error() string {
 	switch len(l) {
 	case 0:
 		return "no errors"
@@ -68,7 +68,7 @@ type Parser struct {
 	stack    []ast.NodeID
 	params   []param
 	kinds    []scan.Kind
-	errs     ErrorList
+	errs     ParseErrors
 	errLines []int
 	scanErrs []scan.Error
 	scanNext int
@@ -118,6 +118,22 @@ func (p *Parser) Parse(src []byte) (*ast.File, error) {
 // ParseBody parses the statements of a lazy function body of the last parsed file, the BlockStmt id, and returns the
 // errors go/parser reports inside it.
 func (p *Parser) ParseBody(id ast.NodeID) error {
+	return p.ParseBodies([]ast.NodeID{id})
+}
+
+// ParseBodies parses the lazy function bodies ids in order, as ParseBody does, setting the parents once; it stops at the
+// first body with errors and returns them.
+func (p *Parser) ParseBodies(ids []ast.NodeID) error {
+	defer p.f.SetParents()
+	for _, id := range ids {
+		if errs := p.parseLazyBody(id); len(errs) > 0 {
+			return append(ParseErrors(nil), errs...)
+		}
+	}
+	return nil
+}
+
+func (p *Parser) parseLazyBody(id ast.NodeID) ParseErrors {
 	b := p.f.BlockStmt(id)
 	if b.Lazy()&1 == 0 {
 		return nil
@@ -141,11 +157,7 @@ func (p *Parser) ParseBody(id ast.NodeID) error {
 		b.SetLazy(0)
 	})
 	p.lazy = saved
-	p.f.SetParents()
-	if len(p.errs) == 0 {
-		return nil
-	}
-	return append(ErrorList(nil), p.errs...)
+	return p.errs
 }
 
 func (p *Parser) parse(fn func()) {

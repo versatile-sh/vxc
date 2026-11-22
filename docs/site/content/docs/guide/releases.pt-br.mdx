@@ -14,11 +14,22 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 
 ## Não lançado
 
-{/* i18n-section:a10d8f07d24c */}
+{/* i18n-section:64159fac4cd6 */}
+
+### Adicionado
+
+- vxc_parser fase 2: `parser/syntax` parseia a gramática inteira, instruções incluídas, com os erros, a recuperação e a desistência do go/parser, então um arquivo quebrado dá a árvore e a lista de erros do go/parser. Os corpos de função continuam preguiçosos por padrão; `Parser.ParseBody` parseia um sob demanda e `Bodies: syntax.All` parseia todos. `parser/version` reporta os recursos da linguagem que um arquivo usa antes da sua versão do Go (aliases de tipo, aliases de tipo genéricos, parâmetros de tipo, métodos genéricos, literais numéricos do Go 1.13) com as mensagens e posições do go/types, e um teste falha quando o go/types ganha um portão que a passada não considera. `mise run parity-parser` agora também compara listas de erros, corpos parseados sob demanda e a passada de versão contra o go/types em go1.13, 1.18, 1.21, 1.22 e 1.27, também em `GOROOT/test`.
+- `vxbench -version` e `vxtest -version` (também `--version`) imprimem a versão do módulo gravada na compilação.
+
+{/* i18n-section:c1beb48140d0 */}
 
 ### Corrigido
 
+- O `vxlint -rules` aceita `nolint-unused`, como o `.vxlint.yml` aceita: `-rules no-init,nolint-unused` reporta as diretivas `//nolint` que não suprimem nada, com ou sem arquivo de configuração.
+- `kit/load` iguala o `go list` em mais cinco situações: fora de qualquer módulo, e para um padrão relativo fora dos módulos principais (como `./...` na raiz de um workspace que não é módulo), o padrão é listado com o erro do go em vez de falhar o carregamento; uma pasta que não existe é listada sob o padrão como escrito; um `vendor/modules.txt` que não bate com o `go.mod` e um módulo sem poda (go anterior a 1.17) cujos requisitos não têm suas linhas no `go.sum` falham o carregamento como o go faz; uma entrada do `go.work` cuja pasta não existe é citada no erro. Encontrado pela suíte de conformidade contra o `go list`.
 - `kit/load` reporta quatro erros de pacote como o `go list -e` faz: um ciclo de importação no pacote ao qual o ciclo retorna, um teste cujas importações levam de volta ao pacote em teste ("import cycle not allowed in test", com as cópias de teste recompiladas), uma importação local como `"./b"` e a importação de um pacote main. Também recusa um `go.mod` ou `go.work` cuja linha `go` é mais nova que o Go em execução, como o `go list` faz com `GOTOOLCHAIN=local`. Encontrado pela suíte de conformidade contra o `go list`.
+- `TestCompareInterleavesAndReportsEveryMetric` não afirma mais um veredito de tempo, que oscilava sob carga.
+- Os erros "expected X, found Y" do parser dizem Y como o `go/parser` diz: um literal pelo seu texto, um ponto e vírgula inserido como `newline` e qualquer outro token entre aspas simples. Encontrado pela suíte de conformidade contra o `go/parser`.
 
 {/* i18n-section:6db425793317 */}
 

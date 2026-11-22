@@ -42,6 +42,9 @@ func TestStandardLibrarySampleMatchesGoParser(t *testing.T) {
 		if class, diff := d.CompareLazy(path, src); !class.Explained() {
 			t.Errorf("%s: lazy: %s: %s", path, class, diff)
 		}
+		if class, diff := d.CompareOnDemand(path, src); !class.Explained() {
+			t.Errorf("%s: on demand: %s: %s", path, class, diff)
+		}
 	}
 }
 
@@ -103,6 +106,12 @@ func FuzzParse(f *testing.F) {
 		}
 		if class, diff := d.CompareLazy("f.go", src); !class.Explained() {
 			t.Fatalf("lazy: %s: %s", class, diff)
+		}
+		if class, diff := d.CompareOnDemand("f.go", src); !class.Explained() {
+			t.Fatalf("on demand: %s: %s", class, diff)
+		}
+		if class, diff := d.CompareResolution("f.go", src); !class.Explained() {
+			t.Fatalf("resolution: %s: %s", class, diff)
 		}
 	})
 }

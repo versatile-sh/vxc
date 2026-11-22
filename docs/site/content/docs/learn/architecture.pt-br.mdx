@@ -101,30 +101,35 @@ results in walk order      -l, -w, -d, -check or the formatted source; the cache
 - **Sem o comando go.** `gomod` lê go.work, go.mod, `vendor/` e os caminhos do cache de módulos do disco; o goimports recebe um `Source` que resolve nomes de pacote e imports ausentes a partir dos módulos principais, da build list ou de `vendor/` e do GOROOT, com um índice de pacotes persistido por raiz imutável (cache de módulos, GOROOT) no diretório de cache do usuário.
 - **O cache** é um mapa de caminho para tamanho, data de modificação e chave de conteúdo, em um arquivo por namespace (versão do vxfmt, versões fixadas, release do Go, config, projeto); entradas que dependeram de arquivos irmãos carregam um carimbo do seu diretório.
 
-{/* i18n-section:8e59900af269 */}
+{/* i18n-section:c24746bf92b7 */}
 
 ## vxc_parser
 
-O módulo `parser` é o parser de Go próprio do vxc. A fase 1 do plano está construída: declarações, tipos, expressões e comentários, com os corpos de função mantidos preguiçosos; o caminho raso do `vxlint` roda sobre ele pelo conversor para go/ast.
+O módulo `parser` é o parser de Go próprio do vxc. As fases 1 e 2 do plano estão construídas: a gramática inteira, com os erros e a recuperação de erros do go/parser, corpos de função preguiçosos por padrão e parseados sob demanda, e uma passada de versão; o caminho raso do `vxlint` roda sobre ele pelo conversor para go/ast.
 
 ```
 parser/scan          tokens as flat arrays (kind, start, end), line directives
       │
 parser/syntax        bracket matching and comment groups in one pass over the tokens, then a recursive descent that
-      │              follows go/parser's decisions; a function body is its matched braces, never entered
+      │              follows go/parser's decisions, errors and recovery; with Lazy bodies (the default) a function
+      │              body is its matched braces until ParseBody, with All every body is parsed
       ▼
 parser/ast           the node store: Kind, Tok (main token), A, B, Parent per node, lists in Extra, names interned
       │              per file, comment groups, line starts; no pointers, buffers reused by the next Parse
       ▼
 parser/goast         Convert: the go/ast tree go/parser builds with ParseComments and SkipObjectResolution,
-                     with a token.File carrying the same lines and line directives; bodies have no statements
+                     with a token.File carrying the same lines and line directives; lazy bodies have no statements
+parser/version       the version pass: the gates that need no types (type alias, generic type alias, type
+                     parameters, generic methods, Go 1.13 number literals) with go/types' messages and positions
 ```
 
 - **Um esquema.** `parser/internal/schema` lista cada tipo de nó, seu token principal e seus campos, e como cada um corresponde ao go/ast. Ele gera os tipos, os construtores, os acessores e setters, o visitante de filhos (`Children`, usado por `Walk` e `SetParents`) e o conversor (`mise run parser-gen`). Os arquivos gerados são versionados, e um teste falha quando diferem de uma geração nova.
-- **Oráculo diferencial.** `parser/internal/differ` faz o parse de um arquivo com os dois parsers e compara as árvores campo a campo, toda posição como offset, linha, coluna e arquivo (com e sem diretivas de linha). Um resultado é árvores iguais, os dois recusando, ou o primeiro erro do go/parser dentro de um corpo que o armazém mantém preguiçoso; qualquer outra coisa falha. `mise run parity-parser` o roda em `GOROOT/src` e nos cinco corpora, e `FuzzParse` em entradas arbitrárias.
-- **Fases.** A gramática completa com instruções, a recuperação e a passada de versão vêm a seguir; depois as regras sintáticas do vxlint sobre o armazém.
+- **Erros como o go/parser.** Um arquivo quebrado recebe a mesma árvore (`BadExpr`, `BadStmt`, `BadDecl`, nomes `_` inventados) e a mesma lista de erros: as mesmas mensagens nos mesmos offsets, os mesmos pontos de sincronização, a mesma desistência depois de dez erros com a tabela de linhas que o go/scanner tinha lido até ali. Os erros léxicos se intercalam como o go/scanner os reporta, porque o scanner registra a que token pertence cada um.
+- **Oráculo diferencial.** `parser/internal/differ` faz o parse de um arquivo com os dois parsers e compara as árvores campo a campo, toda posição como offset, linha, coluna e arquivo (com e sem diretivas de linha), e as listas de erros. `Compare` parseia todo corpo e exige árvores e erros iguais, arquivos quebrados incluídos; `CompareLazy` mantém os corpos preguiçosos; `CompareOnDemand` parseia cada corpo preguiçoso com `ParseBody`; `CompareVersions` verifica o arquivo com o go/types em go1.13, 1.18, 1.21, 1.22 e 1.27 e exige que a passada de versão reporte os mesmos erros de portão. `mise run parity-parser` o roda em `GOROOT/src`, `GOROOT/test`, nos cinco corpus e, com `VX_PARSER_MODCACHE`, no cache de módulos; `FuzzParse` roda as três primeiras com entradas arbitrárias.
+- **Tabela de portões.** Um teste extrai todo portão de versão do código do go/types e falha quando aparece um que nem a passada de versão nem a sua lista de portões do verificador de tipos cita.
+- **Fases.** A seguir, as regras sintáticas do vxlint sobre o armazém (fase 3).
 
-{/* i18n-section:c61b464f9d9c */}
+{/* i18n-section:5a39e7a07540 */}
 
 ## Layout do código
 
@@ -152,10 +157,11 @@ Um workspace Go (`go.work`) com seis módulos; as dependências apontam para den
 | | `lint/internal/paritytest/` | Teste diferencial contra os linters de referência em módulos reais, atrás da tag de build `parity` | tudo |
 | `parser` | `parser/scan/` | Um scanner de Go que grava um fluxo plano de tokens em buffers reutilizados e guarda as diretivas de linha; validado contra `go/scanner` pela tag `parity` e por um teste de fuzz | biblioteca padrão |
 | | `parser/ast/` | O armazém de nós, seus tipos, acessores e visitante gerados, `Walk`, `Each`, a tabela de nomes por arquivo | `parser/scan` |
-| | `parser/syntax/` | O parser: declarações, tipos, expressões, grupos de comentários, corpos preguiçosos | `parser/ast`, `parser/scan` |
+| | `parser/syntax/` | O parser: a gramática inteira, grupos de comentários, os erros e a recuperação do go/parser, corpos preguiçosos e `ParseBody` | `parser/ast`, `parser/goast`, `parser/scan` |
+| | `parser/version/` | A passada de versão e sua tabela de portões | `parser/ast`, `go/version` |
 | | `parser/goast/` | O conversor para go/ast, gerado por tipo de nó | `parser/ast`, `go/ast`, `go/token` |
 | | `parser/internal/schema/` | O esquema de nós e seu gerador | biblioteca padrão |
-| | `parser/internal/differ/` | A comparação diferencial com o go/parser e o `FuzzParse` | tudo em `parser`, `go/parser` |
+| | `parser/internal/differ/` | A comparação diferencial com o go/parser e o go/types, e o `FuzzParse` | tudo em `parser`, `go/parser`, `go/types` |
 | `bench` | `bench/probe/` | Adaptador: fases de `packages.Load`, a reverificação do daemon e a execução de `kit/load` | `kit/port`, `kit/load`, `golang.org/x/tools/go/packages` |
 | | `bench/measure/` | Adaptador: tempo de parede, CPU e pico de RSS do processo filho via `wait4`; arquivos de suíte; linhas do histórico | `kit/port` |
 | | `github.com/versatile-sh/bench-engine/core/stats` | Estatísticas para `vxbench compare` e `vxbench mutate`: intervalo de razão por bootstrap, Mann-Whitney, Wilson, McNemar (importado, não faz parte deste repositório) | somente biblioteca padrão |
