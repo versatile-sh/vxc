@@ -143,6 +143,7 @@ type shortener struct {
 	src     []byte
 	marked  map[ast.Node]bool
 	tails   map[*ast.Field]bool
+	argTail map[ast.Node]bool
 	toks    []token.Pos
 	kinds   []token.Token
 	inserts map[int]string
@@ -160,7 +161,7 @@ func shorten(src []byte, cfg Config) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &shortener{cfg: cfg, fset: fset, tf: fset.File(f.FileStart), src: src, marked: map[ast.Node]bool{}, tails: map[*ast.Field]bool{}, inserts: map[int]string{}, repls: map[int]repl{}}
+	s := &shortener{cfg: cfg, fset: fset, tf: fset.File(f.FileStart), src: src, marked: map[ast.Node]bool{}, tails: map[*ast.Field]bool{}, argTail: map[ast.Node]bool{}, inserts: map[int]string{}, repls: map[int]repl{}}
 	s.scan()
 	s.mark(f)
 	for _, d := range f.Decls {
@@ -277,7 +278,7 @@ func (s *shortener) hasRecursive(n ast.Node) bool {
 func (s *shortener) before(n ast.Node) {
 	off := s.tf.Offset(n.Pos())
 	if !s.lineStartsAt(off) {
-		s.inserts[off] += "\n"
+		s.breakAt(off)
 		return
 	}
 	s.singleBreakBefore(off)
@@ -326,20 +327,29 @@ func (s *shortener) after(n ast.Node, list bool) {
 	switch {
 	case breaksAfter(next):
 		if off := s.tf.Offset(s.toks[i]) + len(next.String()); !s.lineEndsAt(off) {
-			s.inserts[off] += "\n"
+			s.breakAt(off)
 		}
-	case list && (next == token.RPAREN || next == token.RBRACE):
+	case (list || s.argTail[n]) && (next == token.RPAREN || next == token.RBRACE):
 		if past := s.pastBlockComments(end); !s.lineEndsAt(past) {
-			s.inserts[end] += ","
-			s.inserts[past] += "\n"
+			if !strings.Contains(s.inserts[end], ",") {
+				s.inserts[end] += ","
+			}
+			s.breakAt(past)
 		}
 	case !list && s.lineCommentAt(end):
-		s.inserts[end] += "\n"
+		s.breakAt(end)
 	}
 }
 
 func breaksAfter(k token.Token) bool {
 	return k == token.COMMA || k == token.PERIOD || k.Precedence() > 0
+}
+
+// breakAt inserts one line break at off however many decorations ask for it, as dst's decorations are idempotent.
+func (s *shortener) breakAt(off int) {
+	if !strings.HasSuffix(s.inserts[off], "\n") {
+		s.inserts[off] += "\n"
+	}
 }
 
 func (s *shortener) pastBlockComments(off int) int {
@@ -548,6 +558,9 @@ func (s *shortener) expr(e ast.Expr, force, chain bool) {
 			s.expr(x.Y, force, chain)
 		}
 	case *ast.CallExpr:
+		if n := len(x.Args); n > 0 {
+			s.argTail[x.Args[n-1]] = true
+		}
 		args := force || s.hasRecursive(x)
 		if _, ok := x.Fun.(*ast.SelectorExpr); ok && args && s.cfg.ChainSplitDots && (chain || chainLength(x) > 1) {
 			s.after(x, false)

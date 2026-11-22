@@ -29,12 +29,12 @@ The decisions of step 4 depend only on which node a mark lands on and on the nod
 | prometheus, same | 759 of 759; golines skips 9 generated files |
 | etcd, same | 1,089 of 1,089; 18 generated skipped |
 | hugo, same | 902 of 902; 11 generated skipped |
-| kubernetes, same | pending: the run is queued behind the measurement hold |
+| kubernetes, same | 10,004 of 10,074 (99.3%); 3,853 generated skipped. The 70 differences fall in three classes still open: block comments (`/* */` doc comments that golines rewrites as lists), a comment line next to a closing brace, and a blank line after a call that was split |
 | conformance, `vxbench conform -tools vxfmt` against golangci-lint 2.15.0 fmt with only golines enabled | 32 of 32 scenarios equal |
 
 Both checks run behind the `parity` tag: `go test -tags parity ./fmt/internal/lines`, with `VX_GOLINES` and `VX_LINES_CORPUS` for the corpus one. `VX_GOLINES` must be built from `github.com/golangci/golines` v0.16.0: the `segmentio/golines` binary (v0.13) leaves the bodies of `else` blocks and the init statement of `if` alone, and differs on 13 prometheus files. Struct tag alignment is a port of golines' `internal/tags` with a tag parser written from `reflect.StructTag`'s rules (golines uses `ldez/structtags`, which is GPL-3.0 and is not used).
 
 ## Before it ships
 
-1. Run kubernetes against golines.
+1. Close the 70 kubernetes differences.
 2. Then the speed: one parse per round instead of decorate-and-restore, and only rounds with marks.
