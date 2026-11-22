@@ -94,8 +94,8 @@ var cacheRules = []struct {
 	{func(sc Scenario) bool { return !slices.Contains([]string{"none", "cold", "warm"}, sc.Cache.Result) }, "cache.result must be none, cold or warm"},
 	{func(sc Scenario) bool { return !slices.Contains([]string{"", "cold", "warm"}, sc.Cache.Build) }, "cache.build must be empty, cold or warm"},
 	{func(sc Scenario) bool {
-		return built(sc) && sc.Cache.Result == "none" && !slices.Contains(sc.Argv, "-no-cache")
-	}, "a vxc tool without a result cache runs with -no-cache"},
+		return built(sc) && sc.Cache.Result == "none" && !slices.Contains(sc.Argv, "-no-cache") && len(sc.Reset) == 0 && len(sc.ResetCmd) == 0
+	}, "a vxc tool without a result cache runs with -no-cache or empties its result tiers before every run (reset)"},
 	{func(sc Scenario) bool {
 		return built(sc) && sc.Cache.Result == "warm" && slices.Contains(sc.Argv, "-no-cache")
 	}, "a warm result cache cannot run with -no-cache"},
@@ -482,7 +482,11 @@ func measureScenario(all Scenarios, sc Scenario, f scenarioFlags, bins binaries,
 		return measure.Row{}, nil, err
 	}
 	if len(sc.Prime) > 0 {
-		if err := primeCaches(suite, sc, expand, all.Corpora[sc.Corpus].Commit); err != nil {
+		prime := expand(sc.Prime)
+		if p := bins.path[prime[0]]; p != "" {
+			prime[0] = p
+		}
+		if err := primeCaches(suite, sc, prime, expand, all.Corpora[sc.Corpus].Commit); err != nil {
 			return measure.Row{}, nil, err
 		}
 	}
@@ -718,13 +722,13 @@ func drift(rec measure.Record, got measure.Row, sc Scenario, workOnly bool) []st
 }
 
 // primeCaches runs the prime command, at the commit named by prime_at when there is one, then returns the corpus to its pin and snapshots the caches.
-func primeCaches(suite measure.Suite, sc Scenario, expand func([]string) []string, pin string) error {
+func primeCaches(suite measure.Suite, sc Scenario, argv []string, expand func([]string) []string, pin string) error {
 	if sc.PrimeAt != "" {
 		if err := git(suite.Dir, "checkout", "--quiet", "--detach", sc.PrimeAt); err != nil {
 			return fmt.Errorf("prime_at: %w", err)
 		}
 	}
-	prime := measure.Command{Name: "prime", Argv: expand(sc.Prime), OkExit: []int{0, 1}}
+	prime := measure.Command{Name: "prime", Argv: argv, OkExit: []int{0, 1}}
 	if _, _, err := runOnce(suite, prime, sc.CPUs, ""); err != nil {
 		return fmt.Errorf("prime: %w", err)
 	}
@@ -757,7 +761,7 @@ func linkTree(from, to string) error {
 	if err := os.MkdirAll(filepath.Dir(to), 0o750); err != nil {
 		return err
 	}
-	if raw, err := exec.Command("cp", "-al", from, to).CombinedOutput(); err != nil {
+	if raw, err := exec.CommandContext(context.Background(), "cp", "-al", from, to).CombinedOutput(); err != nil {
 		return fmt.Errorf("cp -al %s %s: %w: %s", from, to, err, strings.TrimSpace(string(raw)))
 	}
 	return nil

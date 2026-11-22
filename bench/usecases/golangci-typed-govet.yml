@@ -1,0 +1,16 @@
+version: "2"
+run:
+  timeout: 60m
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      disable-all: true
+      enable: [copylocks, errorsas, lostcancel, printf, unusedresult]
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

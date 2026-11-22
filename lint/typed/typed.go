@@ -39,14 +39,15 @@ func AllLevers() Levers {
 	return Levers{SignatureOnlyDeps: true, Cutoff: true, Prefilter: true, CriticalPath: true, ScopedFacts: true, SharedImports: true}
 }
 
-// Options configures one run. A nil Store runs without a cache; Version and Settings (the analyzers' settings, encoded)
-// salt every key; Budget caps the source bytes of the packages being checked at once (0: no cap).
+// Options configures one run. A nil Store runs without a cache; DepStore keeps GOROOT and module-cache packages apart.
+// Version and Settings (the analyzers' settings, encoded) salt every key; Budget caps the source checked at once (0: no cap).
 type Options struct {
 	Dir       string
 	Patterns  []string
 	Analyzers []Analyzer
 	Loader    Loader
 	Store     cache.Store
+	DepStore  cache.Store
 	Workers   int
 	Version   string
 	Levers    Levers

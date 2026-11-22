@@ -21,8 +21,16 @@ func part(k cache.Key, name string) cache.Key {
 	return sha256.Sum256(append(k[:], name...))
 }
 
+// store is the tier that keeps this package: DepStore for GOROOT and the module cache when it is set, Store otherwise.
+func (n *node) store() cache.Store {
+	if n.g.opts.DepStore != nil && n.immutable() {
+		return n.g.opts.DepStore
+	}
+	return n.g.opts.Store
+}
+
 func (n *node) load() bool {
-	s := n.g.opts.Store
+	s := n.store()
 	if s == nil {
 		return false
 	}
@@ -42,7 +50,7 @@ func (n *node) load() bool {
 func (n *node) exportData() []byte {
 	if n.hit {
 		n.exportOnce.Do(func() {
-			if raw, ok, err := n.g.opts.Store.Get(part(n.key, "export")); err == nil && ok {
+			if raw, ok, err := n.store().Get(part(n.key, "export")); err == nil && ok {
 				n.export = raw
 			}
 		})
@@ -52,7 +60,7 @@ func (n *node) exportData() []byte {
 
 func (n *node) factSet() factSet {
 	if n.hit && n.hasFacts {
-		if raw, ok, err := n.g.opts.Store.Get(part(n.key, "facts")); err == nil && ok {
+		if raw, ok, err := n.store().Get(part(n.key, "facts")); err == nil && ok {
 			if set, ok := decodeFactSet(raw); ok {
 				return set
 			}
@@ -62,7 +70,7 @@ func (n *node) factSet() factSet {
 }
 
 func (n *node) save() {
-	s := n.g.opts.Store
+	s := n.store()
 	if s == nil {
 		return
 	}

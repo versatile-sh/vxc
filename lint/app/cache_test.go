@@ -111,7 +111,7 @@ func TestCacheCommand(t *testing.T) {
 		t.Fatalf("stats after clean = %q, %v", out, err)
 	}
 	for _, args := range [][]string{{"cache"}, {"cache", "nope"}, {"cache", "stats", "-format", "xml"}, {"cache", "stats", "extra"}} {
-		if _, _, err := lint(args...); err == nil || !strings.Contains(err.Error(), "usage: vxlint cache clean|stats") {
+		if _, _, err := lint(args...); err == nil || !strings.Contains(err.Error(), "usage: vxlint cache clean") {
 			t.Errorf("%q: %v", args, err)
 		}
 	}
@@ -131,5 +131,35 @@ func TestCacheDirAndNoCacheGovernBothTiers(t *testing.T) {
 	}
 	if _, errOut, _ := lint("-cache-dir", root, "-no-cache", dir); !strings.Contains(errOut, "cached=0") {
 		t.Fatalf("-no-cache: %s", errOut)
+	}
+}
+
+func TestCleanResultsKeepsTheDependencyTier(t *testing.T) {
+	dir := fixture(t, map[string]string{"m.go": "package m\n\nimport \"context\"\n\nfunc Leak() { _, _ = context.WithCancel(context.TODO()) }\n"})
+	root := t.TempDir()
+	stats := regexp.MustCompile(`typed: packages=\d+ roots=\d+ checked=(\d+) cached=(\d+)`)
+	run := func() (checked, cached string) {
+		t.Helper()
+		_, errOut, _ := lint("-cache-dir", root, "-rules", "none", "-typed", "lostcancel", dir)
+		m := stats.FindStringSubmatch(errOut)
+		if m == nil {
+			t.Fatalf("no typed stats in %q", errOut)
+		}
+		return m[1], m[2]
+	}
+	clean := func(args ...string) {
+		t.Helper()
+		if _, _, err := lint(append([]string{"cache", "clean", "-cache-dir", root}, args...)...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	run()
+	clean("-results")
+	if checked, cached := run(); checked == "0" || cached == "0" {
+		t.Fatalf("after clean -results: checked=%s cached=%s; the project is checked again and the standard library comes from the deps tier", checked, cached)
+	}
+	clean()
+	if _, cached := run(); cached != "0" {
+		t.Fatalf("after clean: cached=%s, want 0", cached)
 	}
 }

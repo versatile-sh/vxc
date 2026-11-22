@@ -5416,7 +5416,7 @@
       "peer": 3
      }
     ],
-    "conformanceScenarios": 536
+    "conformanceScenarios": 617
    },
    "more": [
     "No package loading and no build cache: a cold run costs what a warm run costs",
@@ -5618,7 +5618,7 @@
     "proof": null,
     "corpora": null,
     "counts": null,
-    "conformanceScenarios": 536
+    "conformanceScenarios": 617
    },
    "more": [],
    "less": [],
@@ -5646,7 +5646,7 @@
     "proof": null,
     "corpora": null,
     "counts": null,
-    "conformanceScenarios": 536
+    "conformanceScenarios": 617
    },
    "more": [],
    "less": [],
@@ -5674,7 +5674,7 @@
     "proof": null,
     "corpora": null,
     "counts": null,
-    "conformanceScenarios": 536
+    "conformanceScenarios": 617
    },
    "more": [],
    "less": [],
@@ -5725,7 +5725,7 @@
     "proof": null,
     "corpora": null,
     "counts": null,
-    "conformanceScenarios": 536
+    "conformanceScenarios": 617
    },
    "more": [],
    "less": [],
@@ -5753,7 +5753,7 @@
     "proof": null,
     "corpora": null,
     "counts": null,
-    "conformanceScenarios": 536
+    "conformanceScenarios": 617
    },
    "more": [],
    "less": [],

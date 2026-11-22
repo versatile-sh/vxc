@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -19,6 +20,11 @@ import (
 )
 
 const cacheSchema = "vxlint-syntax-1"
+
+const (
+	projectTier = "typed"
+	depsTier    = "typed-deps"
+)
 
 func cacheRoot(flag string) (string, error) {
 	if flag != "" {
@@ -32,13 +38,14 @@ func cacheRoot(flag string) (string, error) {
 }
 
 type cacheUsage struct {
-	Dir   string      `json:"dir"`
-	Lint  cache.Usage `json:"lint"`
-	Typed cache.Usage `json:"typed"`
+	Dir       string      `json:"dir"`
+	Lint      cache.Usage `json:"lint"`
+	Typed     cache.Usage `json:"typed"`
+	TypedDeps cache.Usage `json:"typed_deps"`
 }
 
 func cacheCommand(args []string, out, errOut io.Writer) error {
-	usage := errors.New("usage: vxlint cache clean|stats [-cache-dir dir] [-format text|json]")
+	usage := errors.New("usage: vxlint cache clean [-results]|stats [-cache-dir dir] [-format text|json]")
 	if len(args) == 0 {
 		return usage
 	}
@@ -46,6 +53,7 @@ func cacheCommand(args []string, out, errOut io.Writer) error {
 	fs.SetOutput(errOut)
 	dirFlag := fs.String("cache-dir", "", "directory of the vxc cache (default: vxc under the user cache directory)")
 	format := fs.String("format", "text", "text or json")
+	results := fs.Bool("results", false, "clean: remove only the project's results, keeping the standard library and module cache packages, as a warm Go build cache keeps them")
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
 	}
@@ -57,17 +65,26 @@ func cacheCommand(args []string, out, errOut io.Writer) error {
 	case fs.NArg() > 0 || *format != "text" && *format != "json":
 		return usage
 	case args[0] == "clean":
-		if err := errors.Join(cache.Clean(filepath.Join(root, "lint")), cache.Clean(filepath.Join(root, "typed"))); err != nil {
+		dirs := []string{filepath.Join(root, "lint"), filepath.Join(root, projectTier)}
+		if !*results {
+			dirs = append(dirs, filepath.Join(root, depsTier))
+		}
+		var errs []error
+		for _, d := range dirs {
+			errs = append(errs, cache.Clean(d))
+		}
+		if err := errors.Join(errs...); err != nil {
 			return err
 		}
-		fmt.Fprintf(out, "removed %s and %s\n", filepath.Join(root, "lint"), filepath.Join(root, "typed"))
+		fmt.Fprintf(out, "removed %s\n", strings.Join(dirs, ", "))
 		return nil
 	case args[0] == "stats":
 		u := cacheUsage{Dir: root}
-		var lerr, terr error
+		var lerr, terr, derr error
 		u.Lint, lerr = cache.Stat(filepath.Join(root, "lint"))
-		u.Typed, terr = cache.Dir(filepath.Join(root, "typed")).Usage()
-		if err := errors.Join(lerr, terr); err != nil {
+		u.Typed, terr = cache.Dir(filepath.Join(root, projectTier)).Usage()
+		u.TypedDeps, derr = cache.Dir(filepath.Join(root, depsTier)).Usage()
+		if err := errors.Join(lerr, terr, derr); err != nil {
 			return err
 		}
 		if *format == "json" {
@@ -75,7 +92,7 @@ func cacheCommand(args []string, out, errOut io.Writer) error {
 			enc.SetIndent("", "  ")
 			return enc.Encode(u)
 		}
-		fmt.Fprintf(out, "dir=%s\nlint: entries=%d indexes=%d bytes=%d\ntyped: entries=%d bytes=%d\n", u.Dir, u.Lint.Entries, u.Lint.Indexes, u.Lint.Bytes, u.Typed.Entries, u.Typed.Bytes)
+		fmt.Fprintf(out, "dir=%s\nlint: entries=%d indexes=%d bytes=%d\ntyped: entries=%d bytes=%d\ntyped-deps: entries=%d bytes=%d\n", u.Dir, u.Lint.Entries, u.Lint.Indexes, u.Lint.Bytes, u.Typed.Entries, u.Typed.Bytes, u.TypedDeps.Entries, u.TypedDeps.Bytes)
 		return nil
 	}
 	return usage

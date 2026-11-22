@@ -1,0 +1,15 @@
+version: "2"
+run:
+  timeout: 60m
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks: ["SA*"]
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

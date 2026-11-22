@@ -105,7 +105,7 @@ func runTyped(ctx context.Context, r typedRequest, state daemonState) (typedOutc
 	if err != nil {
 		return typedOutcome{}, err
 	}
-	var store cache.Store
+	var store, deps cache.Store
 	var remote cache.Tolerant
 	loadDir := ""
 	if !r.NoCache {
@@ -113,18 +113,24 @@ func runTyped(ctx context.Context, r typedRequest, state daemonState) (typedOutc
 		if err != nil {
 			return typedOutcome{}, err
 		}
-		store, loadDir = cache.Dir(filepath.Join(root, "typed")), filepath.Join(root, "load")
 		if r.Remote != "" {
 			rs, err := remoteStore(r.Remote, r.Environ)
 			if err != nil {
 				return typedOutcome{}, err
 			}
 			remote = cache.NewTolerant(rs)
-			store = cache.Layered{Fast: store, Slow: remote}
 		}
-		if state.mem != nil {
-			store = cache.Layered{Fast: state.mem, Slow: store}
+		tier := func(dir string) cache.Store {
+			var s cache.Store = cache.Dir(filepath.Join(root, dir))
+			if remote.Store != nil {
+				s = cache.Layered{Fast: s, Slow: remote}
+			}
+			if state.mem != nil {
+				s = cache.Layered{Fast: state.mem, Slow: s}
+			}
+			return s
 		}
+		store, deps, loadDir = tier(projectTier), tier(depsTier), filepath.Join(root, "load")
 	}
 	lister := newLister(r, loadDir)
 	var loader typed.Loader = lister
@@ -132,7 +138,7 @@ func runTyped(ctx context.Context, r typedRequest, state daemonState) (typedOutc
 		loader = typed.CachedList{List: lister, Store: store}
 	}
 	defer debug.SetGCPercent(debug.SetGCPercent(100))
-	res, err := typed.Run(ctx, typed.Options{Dir: r.Root, Patterns: []string{"./..."}, Analyzers: as, Loader: loader, Store: store, Workers: r.Workers, Version: buildVersion(), Levers: t.levers, Budget: t.budget, Universe: state.universe, Settings: string(salt)})
+	res, err := typed.Run(ctx, typed.Options{Dir: r.Root, Patterns: []string{"./..."}, Analyzers: as, Loader: loader, Store: store, DepStore: deps, Workers: r.Workers, Version: buildVersion(), Levers: t.levers, Budget: t.budget, Universe: state.universe, Settings: string(salt)})
 	if err != nil {
 		return typedOutcome{}, err
 	}
