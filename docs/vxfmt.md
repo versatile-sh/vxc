@@ -150,8 +150,9 @@ Known byte differences and their causes are in [fmt/DIVERGENCES.md](../fmt/DIVER
 | Single pass against the formatter chain, output parses | `FuzzPipeline` (10 s in `mise run test`) | no failure |
 | Byte-for-byte against the reference tools on copies of cobra, etcd, prometheus, hugo and kubernetes, as they are and with formatting noise, for each formatter alone and for the chain, plus the breaking suite | `mise run fmt-parity` | 0 differing files |
 
-The reference chain is not always idempotent: on kubernetes, gofumpt changes three files again on a second run. vxfmt
-reproduces the first run's bytes, as it must.
+The reference chain is not always idempotent: on kubernetes, gofumpt changes three files again on a second run
+(gofumpt issue 365). vxfmt runs gofumpt to its fixed point, at most three passes, and prints that; `mise run fmt-parity`
+runs the standalone gofumpt the same way, so its reference is the fixed point too ([divergence](../fmt/DIVERGENCES.md#gofumpt-idempotent)).
 
 ## Not in v1
 

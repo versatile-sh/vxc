@@ -9,7 +9,6 @@ import (
 	"go/build"
 	"go/parser"
 	"go/token"
-	"io"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -190,27 +189,31 @@ func generated(t *testing.T, root, rel string) bool {
 	return rxGenerated.Match(head)
 }
 
-func batch(t *testing.T, dir string, files []string, name string, args ...string) {
+func batch(t *testing.T, dir string, files []string, name string, args ...string) (listed []string) {
 	t.Helper()
 	for len(files) > 0 {
 		n := min(len(files), 500)
 		cmd := exec.Command(name, append(slices.Clone(args), files[:n]...)...)
 		cmd.Dir = dir
 		cmd.Env = append(os.Environ(), "GOPROXY=off", "GOTOOLCHAIN=local")
-		cmd.Stdout = io.Discard
-		var stderr bytes.Buffer
+		var stdout, stderr bytes.Buffer
+		cmd.Stdout = &stdout
 		cmd.Stderr = &stderr
 		if err := cmd.Run(); err != nil && testing.Verbose() {
 			t.Logf("%s: %v: %s", name, err, firstLines(stderr.String(), 3))
 		}
+		listed = append(listed, strings.Fields(stdout.String())...)
 		files = files[n:]
 	}
+	return listed
 }
 
 func firstLines(s string, n int) string {
 	lines := strings.SplitN(s, "\n", n+1)
 	return strings.Join(lines[:min(n, len(lines))], "\n")
 }
+
+const fumptPasses = 3
 
 func reference(t *testing.T, tools, dir string, files []string, enable string) {
 	t.Helper()
@@ -228,7 +231,11 @@ func reference(t *testing.T, tools, dir string, files []string, enable string) {
 				rest = append(rest, f)
 			}
 		}
-		batch(t, dir, rest, tool("gofumpt"), "-w")
+		for range fumptPasses {
+			if rest = batch(t, dir, rest, tool("gofumpt"), "-l", "-w"); len(rest) == 0 {
+				break
+			}
+		}
 		batch(t, dir, gen, "gofmt", "-w")
 	}
 	if on("goimports") {

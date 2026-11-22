@@ -2095,7 +2095,7 @@
     {
      "feature": "Long-line shortening",
      "peers": "golines",
-     "status": "Not started: planned for v2 as a token-level pass"
+     "status": "Partial: golines v0.16.0 ported to the token stream, last in the chain when enabled; byte-identical on cobra, prometheus, etcd and hugo, 99.3% of kubernetes files (70 open differences)"
     },
     {
      "feature": "Doc comment reformatting",
@@ -2115,12 +2115,12 @@
     {
      "feature": "LSP whole-file formatting",
      "peers": "gopls",
-     "status": "Not started: standard input with -stdin-filename for editors"
+     "status": "Done: vxfmt lsp, whole-document and range formatting with full-text sync"
     },
     {
      "feature": "Range formatting",
      "peers": "none in Go; Ruff, Black, Prettier, clang-format",
-     "status": "Not started"
+     "status": "Done: -lines start:end and LSP rangeFormatting keep the edits that touch the range"
     },
     {
      "feature": "Idempotency fuzzing and ecosystem diff CI",

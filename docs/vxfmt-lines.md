@@ -1,6 +1,6 @@
-# vxfmt long-line splitting: design (v1.1 prototype)
+# vxfmt long-line splitting: design
 
-Status: `fmt/internal/lines`, the `golines` formatter of `vxfmt` (last in the chain, as in golangci-lint). Target: byte-identical output to golines (`github.com/golangci/golines` v0.16.0, the fork golangci-lint 2.15.0 embeds), with gofmt as its base formatter.
+Status: shipped as `fmt/internal/lines`, the `golines` formatter of `vxfmt`, last in the chain as in golangci-lint and enabled only when `golines` is listed. Byte-identical on cobra, prometheus, etcd and hugo; 99.3% of kubernetes files, with 70 known differences (below). Target: byte-identical output to golines (`github.com/golangci/golines` v0.16.0, the fork golangci-lint 2.15.0 embeds), with gofmt as its base formatter.
 
 ## How golines works
 
@@ -14,13 +14,13 @@ Its cost is the decorated tree: `dst` decorate and restore are 37% of a golines 
 
 ## The token-level design
 
-The decisions of step 4 depend only on which node a mark lands on and on the node kinds, not on the decorated tree. The prototype keeps golines' marks and walk and replaces dst:
+The decisions of step 4 depend only on which node a mark lands on and on the node kinds, not on the decorated tree. The port keeps golines' marks and walk and replaces dst:
 
 - **Marks**: the comment lines are kept in the source; `go/parser` with comments gives their positions, and a mark belongs to the outermost `go/ast` node whose first token starts the next line. A line that starts with no node of its own (a closing `}` inside a parameter type) marks the innermost `ast.Field` around it, which is what dst's end decoration of a field gives.
 - **Decorations become insertions**: "new line before node" inserts `\n` at the node's offset unless a line already starts there; "new line after node" inserts `\n` after the following `,` or `.` token, or `,\n` before a closing `)`/`}` of a list, unless the line already ends there. Insertions are idempotent, as dst decorations are, so a mark kept across rounds does not add blank lines.
 - **Print**: one byte splice of the insertions, then gofmt, which re-indents and re-aligns.
 
-## Status of the prototype
+## Parity
 
 | Check | Result |
 |---|---|
@@ -34,7 +34,7 @@ The decisions of step 4 depend only on which node a mark lands on and on the nod
 
 Both checks run behind the `parity` tag: `go test -tags parity ./fmt/internal/lines`, with `VX_GOLINES` and `VX_LINES_CORPUS` for the corpus one. `VX_GOLINES` must be built from `github.com/golangci/golines` v0.16.0: the `segmentio/golines` binary (v0.13) leaves the bodies of `else` blocks and the init statement of `if` alone, and differs on 13 prometheus files. Struct tag alignment is a port of golines' `internal/tags` with a tag parser written from `reflect.StructTag`'s rules (golines uses `ldez/structtags`, which is GPL-3.0 and is not used).
 
-## Before it ships
+## Open work
 
 1. Close the 70 kubernetes differences.
 2. Then the speed: one parse per round instead of decorate-and-restore, and only rounds with marks.
