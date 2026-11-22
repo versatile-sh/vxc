@@ -4,6 +4,8 @@ description: "A Go linter that runs syntax rules per file, with no package loadi
 status: available
 ---
 
+<ToolBenchmarks tool="vxlint" compact />
+
 vxlint runs Tier S rules: each reads one parsed file and never sees types. Because nothing is compiled, a run on prometheus (751 files) takes about 0.15 s on four cores, with or without a build cache.
 
 ## Features

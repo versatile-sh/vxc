@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { speedup, type Bench, type BenchGroup, type BenchRow, type Corpus, type Measure } from '@/lib/bench-model';
 import type { Metric, View, ViewsCopy } from '@/lib/bench-copy';
 import type { Lang } from '@/lib/i18n';
+import { RankedChart } from './ranked-chart';
 import { docsRoute, reportPath, repoUrl } from '@/lib/shared';
 
 const views: View[] = ['overview', 'results', 'evolution', 'proofs', 'hood', 'market'];
@@ -37,14 +38,12 @@ function Missing({ text }: { text: string }) {
   return <span className="missing">{text}</span>;
 }
 
-function logWidth(value: number | null, min: number, max: number): string {
-  if (value === null || value <= 0) return '0%';
-  if (max <= min) return '100%';
-  const span = Math.log10(max / min);
-  return `${Math.max(4, 4 + 96 * (Math.log10(value / min) / span))}%`;
+function logWidth(value: number | null, _min: number, max: number): string {
+  if (value === null || value <= 0 || max <= 0) return '0px';
+  return `max(4px, ${(value / max) * 100}%)`;
 }
 
-function Ranked({ group, metric, lang, t, setup }: { group: BenchGroup; metric: Metric; lang: Lang; t: ViewsCopy; setup: boolean }) {
+export function Ranked({ group, metric, lang, t, setup }: { group: BenchGroup; metric: Metric; lang: Lang; t: ViewsCopy; setup: boolean }) {
   const value = (m: Measure) => m[metric];
   const rows = [...group.rows].sort((a, b) => (value(a.warm) ?? value(a.cold) ?? Infinity) - (value(b.warm) ?? value(b.cold) ?? Infinity));
   const warmValues = rows.map((r) => value(r.warm)).filter((v): v is number => v !== null && v > 0);
@@ -117,7 +116,8 @@ function Ranked({ group, metric, lang, t, setup }: { group: BenchGroup; metric: 
   );
 }
 
-function Overview({ bench, lang, t }: { bench: Bench; lang: Lang; t: ViewsCopy }) {
+/** One figure per card: the same-work speedups, the cold speedups and the peak-memory ratios against golangci-lint. */
+export function OverviewCards({ bench, lang, t }: { bench: Bench; lang: Lang; t: ViewsCopy }) {
   const cards: { big: string; label: string; detail: string }[] = [];
   for (const corpus of bench.corpora) {
     const g = corpus.groups.find((x) => x.title === 'golangci-equal-2026-11-22');
@@ -131,43 +131,23 @@ function Overview({ bench, lang, t }: { bench: Bench; lang: Lang; t: ViewsCopy }
     if (cold) cards.push({ big: times(cold, lang), label: `${t.cards.fasterCold} ${t.cards.vs} ${base.tool}`, detail: `${corpus.name} · ${fmt(base.cold.s, 's', lang)} → ${fmt(ours.cold.s, 's', lang)}` });
     if (ours.warm.rss && base.warm.rss) cards.push({ big: times(base.warm.rss / ours.warm.rss, lang), label: `${t.cards.memory} ${t.cards.vs} ${base.tool}`, detail: `${corpus.name} · ${fmt(base.warm.rss, 'rss', lang)} → ${fmt(ours.warm.rss, 'rss', lang)}` });
   }
-  const prometheus = bench.corpora.find((c) => c.id === 'prometheus');
-  const pairs = (prometheus?.groups ?? []).filter((g) => g.kind === 'same');
+  return (
+    <ul className="stat-cards">
+      {cards.map((c) => (
+        <li key={`${c.label}-${c.detail}`}>
+          <span className="stat-big">{c.big}</span>
+          <span className="stat-label">{c.label}</span>
+          <span className="stat-detail">{c.detail}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Overview({ bench, lang, t }: { bench: Bench; lang: Lang; t: ViewsCopy }) {
   return (
     <div className="views-body">
-      <ul className="stat-cards">
-        {cards.map((c) => (
-          <li key={`${c.label}-${c.detail}`}>
-            <span className="stat-big">{c.big}</span>
-            <span className="stat-label">{c.label}</span>
-            <span className="stat-detail">{c.detail}</span>
-          </li>
-        ))}
-      </ul>
-      {pairs.map((g) => {
-        const rows = [...g.rows].sort((x, y) => (x.warm.s ?? Infinity) - (y.warm.s ?? Infinity));
-        const values = rows.map((r) => r.warm.s).filter((v): v is number => v !== null);
-        const min = Math.min(...values);
-        const max = Math.max(...values);
-        return (
-          <figure key={g.title} className="bar-chart">
-            <figcaption>
-              prometheus · {t.titles[g.title] ?? g.title} · {t.metric.s}, {t.scenario.warm} · {t.logScale}
-            </figcaption>
-            <ol>
-              {rows.map((r) => (
-                <li key={r.tool} data-ours={r.ours || undefined}>
-                  <span className="bar-name">{r.tool}</span>
-                  <span className="bar-track">
-                    <span className="log-bar" style={{ ['--w' as string]: logWidth(r.warm.s, min / 2, max) }} />
-                  </span>
-                  <span className="bar-num">{fmt(r.warm.s, 's', lang)}</span>
-                </li>
-              ))}
-            </ol>
-          </figure>
-        );
-      })}
+      <OverviewCards bench={bench} lang={lang} t={t} />
     </div>
   );
 }
@@ -203,7 +183,7 @@ function Results({ bench, lang, t }: { bench: Bench; lang: Lang; t: ViewsCopy })
         </section>
       ))}
       <p className="scenario-help">
-        {t.scenarioHelp.warm} {t.scenarioHelp.cold} {t.scenarioHelp.cached} {t.logScale}
+        {t.scenarioHelp.warm} {t.scenarioHelp.cold} {t.scenarioHelp.cached}
       </p>
     </div>
   );
@@ -432,6 +412,7 @@ export function BenchViews({ bench, lang, t }: { bench: Bench; lang: Lang; t: Vi
   const [view, setView] = useState<View>('overview');
   return (
     <div className="bench-views">
+      <RankedChart bench={bench} lang={lang} />
       <div className="views-tabs" role="tablist" aria-label={t.views.overview}>
         {views.map((v) => (
           <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)}>

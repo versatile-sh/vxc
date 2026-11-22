@@ -15,7 +15,10 @@ import { hreflang, langOf } from '@/lib/i18n';
 import { translations } from '@/lib/layout.shared';
 
 export const links: Route.LinksFunction = () => [
-  { rel: 'icon', href: '/favicon.png', type: 'image/png' },
+  { rel: 'icon', href: '/favicon.ico', sizes: '16x16 32x32 48x48' },
+  { rel: 'icon', href: '/icon-32.png', type: 'image/png', sizes: '32x32' },
+  { rel: 'apple-touch-icon', href: '/apple-touch-icon.png', sizes: '180x180' },
+  { rel: 'manifest', href: '/site.webmanifest' },
   ...[geistLatin, serifLatin, serifLatinItalic].map((href) => ({
     rel: 'preload',
     href,

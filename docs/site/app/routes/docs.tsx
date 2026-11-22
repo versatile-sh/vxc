@@ -9,8 +9,9 @@ import { docsTree } from '@/lib/sections';
 import { seo } from '@/lib/seo';
 import { ui } from '@/lib/ui';
 import { useMDXComponents } from '@/components/mdx';
-import { BenchViews } from '@/components/bench-views';
-import { viewsCopy } from '@/lib/bench-copy';
+import { BenchContext } from '@/components/tool-benchmarks';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { buildBench } from '@/lib/bench';
 import type { Bench } from '@/lib/bench-model';
 import { use, useEffect, useMemo } from 'react';
@@ -37,11 +38,11 @@ function pageData(params: { '*'?: string; lang?: string }) {
   };
 }
 
-const benchPages = new Set(['guide/linter/benchmarks.mdx', 'guide/linter/benchmarks.pt-br.mdx']);
 
 export function loader({ params }: Route.LoaderArgs) {
   const data = pageData(params);
-  return { ...data, bench: benchPages.has(data.path) ? buildBench() : null };
+  const text = readFileSync(join(process.cwd(), 'content/docs', data.path), 'utf8');
+  return { ...data, bench: text.includes('<ToolBenchmarks') ? buildBench(undefined, data.lang) : null };
 }
 
 export async function clientLoader({ params, serverLoader }: Route.ClientLoaderArgs) {
@@ -77,10 +78,11 @@ function Content({ path, status, lang, bench }: { path: string; status: Status |
     <DocsPage toc={toc} full={page.full}>
       <DocsTitle>{page.title}</DocsTitle>
       <DocsDescription>{page.description}</DocsDescription>
-      {bench ? <BenchViews bench={bench} lang={lang} t={viewsCopy[lang]} /> : null}
-      <DocsBody>
-        <Mdx components={useMDXComponents()} />
-      </DocsBody>
+      <BenchContext value={bench ? { bench, lang } : null}>
+        <DocsBody>
+          <Mdx components={useMDXComponents()} />
+        </DocsBody>
+      </BenchContext>
     </DocsPage>
   );
 }

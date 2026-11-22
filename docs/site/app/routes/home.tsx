@@ -17,7 +17,8 @@ const install = 'go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest';
 
 export function loader({ params }: Route.LoaderArgs) {
   if (params.lang && params.lang !== 'pt-br') throw new Response('Not found', { status: 404 });
-  return { lang: langOf(params.lang), bench: buildBench() };
+  const lang = langOf(params.lang);
+  return { lang, bench: buildBench(undefined, lang) };
 }
 
 export async function clientLoader({ params, serverLoader }: Route.ClientLoaderArgs) {

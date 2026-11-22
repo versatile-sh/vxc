@@ -77,7 +77,7 @@ const en: Strings = {
       },
       {
         q: 'Which rules does it run?',
-        a: 'doc-comment, adr-ref, clock-seam, env-root and layout from go-lint; no-init, forbid-call and deny-import, the syntax-only linters gochecknoinits, forbidigo and depguard; and nolint-unused, off by default.',
+        a: 'doc-comment, adr-ref, clock-seam, env-root and layout; no-init, forbid-call and deny-import, the syntax-only linters gochecknoinits, forbidigo and depguard; and nolint-unused, off by default.',
       },
       {
         q: 'Why is it so much faster?',
@@ -165,7 +165,7 @@ const ptBr: Strings = {
       },
       {
         q: 'Quais regras ele roda?',
-        a: 'doc-comment, adr-ref, clock-seam, env-root e layout do go-lint; no-init, forbid-call e deny-import, os linters só de sintaxe gochecknoinits, forbidigo e depguard; e nolint-unused, desligada por padrão.',
+        a: 'doc-comment, adr-ref, clock-seam, env-root e layout; no-init, forbid-call e deny-import, os linters só de sintaxe gochecknoinits, forbidigo e depguard; e nolint-unused, desligada por padrão.',
       },
       {
         q: 'Por que é tão mais rápido?',

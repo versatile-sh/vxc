@@ -2,6 +2,7 @@ import defaultMdxComponents from 'fumadocs-ui/mdx';
 import type { MDXComponents } from 'mdx/types';
 import { useParams } from 'react-router';
 import { langOf, prefix } from '@/lib/i18n';
+import { ToolBenchmarks } from './tool-benchmarks';
 
 function PageLink(props: React.ComponentProps<'a'>) {
   const lang = langOf(useParams().lang);
@@ -14,6 +15,7 @@ export function getMDXComponents(components?: MDXComponents) {
   return {
     ...defaultMdxComponents,
     a: PageLink,
+    ToolBenchmarks,
     ...components,
   } satisfies MDXComponents;
 }

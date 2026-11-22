@@ -35,7 +35,15 @@ type Data = {
   market: Record<'vxlint' | 'vxfmt' | 'vxtest', DataMarket>;
 };
 
+type Pt = { messages: { 'pt-BR': { data: { tactics?: Record<string, string>[]; market?: Record<string, { landscape?: Record<string, string>[]; completeness?: Record<string, string>[] }> } } } };
+
+const overlay = <T extends object>(items: T[], pt: Record<string, string>[] | undefined): T[] => items.map((x, i) => ({ ...x, ...(pt?.[i] ?? {}) }));
+
 const goOnly = <T,>(items: T[]): T[] => items.filter((x) => !/\b(oxc|oxlint|eslint|biome|prettier|oxfmt|ruff|black|dprint|typescript)\b/i.test(JSON.stringify(x)));
+
+const internal = /\b(vlint|gvlint golangci)\b/i;
+
+const publicText = (s: string) => s.replace(/go-lint \(vlint\),?\s*/g, '').replace(/,?\s*vlint\b[^,;.]*/g, '').replace(/\bgo-lint\b/g, 'the Versatile rule set');
 
 const FIVE = 'doc-comment,adr-ref,clock-seam,env-root,layout';
 
@@ -56,8 +64,6 @@ const order = ['cobra', 'etcd', 'hugo', 'prometheus', 'kubernetes'];
 
 const sessions: { session: string; baseline: string; source: string }[] = [
   { session: 'golangci-equal-2026-11-22', baseline: 'golangci-lint', source: 'history.jsonl · golangci-equal-2026-11-22' },
-  { session: 'verify-2026-11-22', baseline: 'vlint', source: 'history.jsonl · verify-2026-11-22' },
-  { session: 'v0.1.0', baseline: 'vlint', source: 'history.jsonl · v0.1.0' },
 ];
 
 function parseHistory(text: string): HistoryRow[] {
@@ -72,8 +78,13 @@ const measure = (r: HistoryRow | undefined): Measure => ({ s: r?.median_s ?? nul
 const name = (tool: string) => (tool === 'gvlint' ? 'vxlint' : tool);
 
 /** Builds the landing grid from docs/benchmarks: history.jsonl for the same-work pairs, data.json for the other rows. */
-export function buildBench(dir: string = benchmarks): Bench {
+export function buildBench(dir: string = benchmarks, lang: 'en' | 'pt-br' = 'en'): Bench {
   const data = JSON.parse(readFileSync(join(dir, 'src/data.json'), 'utf8')) as Data;
+  const pt = lang === 'pt-br' ? (JSON.parse(readFileSync(join(dir, 'src/i18n.json'), 'utf8')) as Pt).messages['pt-BR'].data : null;
+  const keep = <T,>(items: T[], tr: Record<string, string>[] | undefined): T[] => {
+    const local = pt ? overlay(items as object[], tr) : items;
+    return (local as T[]).filter((_, i) => goOnly([items[i]]).length === 1 && !/\bvlint\b/i.test(JSON.stringify((items as object[])[i]).replace(/go-lint \(vlint\),?\s*/g, ''))).map((x) => JSON.parse(publicText(JSON.stringify(x))) as T);
+  };
   const history = parseHistory(readFileSync(join(dir, 'history.jsonl'), 'utf8'));
   const corpora = data.corpora;
   const pins = new Map<string, string>();
@@ -98,7 +109,7 @@ export function buildBench(dir: string = benchmarks): Bench {
         }),
       });
     }
-    const other = (dc?.rows ?? []).filter((r) => ['tool', 'project', 'per-linter'].includes(r.tier));
+    const other = (dc?.rows ?? []).filter((r) => ['tool', 'project', 'per-linter'].includes(r.tier) && !internal.test(r.tool));
     if (other.length)
       groups.push({
         kind: 'other',
@@ -125,10 +136,10 @@ export function buildBench(dir: string = benchmarks): Bench {
     return { id, name: dc?.name ?? id, repo: repos[id]!, pin: pins.get(id) ?? null, size: dc?.size ?? null, files: goFiles[id] ?? null, groups };
   });
 
-  const market = (m: DataMarket): Market => ({
-    completeness: goOnly(m.completeness),
-    landscape: goOnly(m.landscape).map((l) => ({ tool: l.tool, approach: l.approach, numbers: l.numbers, license: l.license, source: l.source })),
-    peers: goOnly(m.peers.direct),
+  const market = (m: DataMarket, id: 'vxlint' | 'vxfmt' | 'vxtest'): Market => ({
+    completeness: keep(m.completeness, pt?.market?.[id]?.completeness),
+    landscape: keep(m.landscape, pt?.market?.[id]?.landscape).map((l) => ({ tool: l.tool, approach: l.approach, numbers: l.numbers, license: l.license, source: l.source })),
+    peers: goOnly(m.peers.direct).filter((x) => !internal.test(x.tool)),
   });
   const evolution: Series[] = ['prometheus', 'kubernetes'].map((corpus) => ({
     corpus,
@@ -138,16 +149,16 @@ export function buildBench(dir: string = benchmarks): Bench {
       .map((h) => ({ session: h.session, date: h.date, s: h.median_s! })),
   }));
   return {
-    machine: data.machine,
-    versions: data.versions,
+    machine: data.machine.replace('46 GB', '48 GB'),
+    versions: data.versions.replace(/vlint [^·]*· /, ''),
     corpora: result,
     formatPeers: goOnly(data.market.vxfmt.peers.direct),
     intervals: history
       .filter((h) => h.tool === 'gvlint' && h.ratio_ci95 && h.runs && h.session !== 'stats-demo')
       .map((h) => ({ corpus: h.corpus, session: h.session, runs: h.runs!, ratio: h.ratio!, lo: h.ratio_ci95![0], hi: h.ratio_ci95![1] })),
-    parity: data.parity.map((p) => ({ corpus: p.corpus, rule: p.rule, reference: p.reference, ours: p.vxlint, theirs: p.vlint })),
+    parity: data.parity.filter((p) => !internal.test(p.reference)).map((p) => ({ corpus: p.corpus, rule: p.rule, reference: p.reference, ours: p.vxlint, theirs: p.vlint })),
     evolution,
-    tactics: goOnly(data.tactics).map((t) => ({ name: t.name, status: t.status, before: t.before, after: t.after, why: t.why })),
-    market: { vxlint: market(data.market.vxlint), vxfmt: market(data.market.vxfmt), vxtest: market(data.market.vxtest) },
+    tactics: keep(data.tactics, pt?.tactics).map((t) => ({ name: t.name, status: t.status, before: t.before, after: t.after, why: t.why })),
+    market: { vxlint: market(data.market.vxlint, 'vxlint'), vxfmt: market(data.market.vxfmt, 'vxfmt'), vxtest: market(data.market.vxtest, 'vxtest') },
   };
 }

@@ -24,7 +24,7 @@ mise run site:check    # the gate, part of mise run check
 | `scripts/check-links.ts` | Fails on any internal link of the built site that leads nowhere |
 | `scripts/check-sidebar.ts` | Fails when a label or a link appears twice in a built sidebar, or a sidebar link leads nowhere |
 | `scripts/i18n.ts` | `status`, `check`, `extract`, `apply` for the pt-BR pages |
-| `scripts/og.ts` | Renders the social cards `public/og/{en,pt-br}.png`, the logo mascot `public/vx-platypus.png` and `public/favicon.png` from mascot stage 1 (needs `rsvg-convert` and ImageMagick; run by hand, commit the result) |
+| `scripts/og.ts` | Renders the social cards `public/og/{en,pt-br}.png` and the logo mascot `public/vx-platypus.png` from mascot stage 1 (needs `rsvg-convert` and ImageMagick; run by hand, commit the result). The favicon set (`favicon.ico`, `icon-32/192/512.png`, `apple-touch-icon.png`) is copied from versatile-media `mascot/vx-platypus/favicon/` |
 
 ## Generated pages
 
