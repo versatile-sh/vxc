@@ -4,6 +4,7 @@ import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layo
 import { getBreadcrumbItems } from 'fumadocs-core/breadcrumb';
 import { docs, source, type Status } from '@/lib/source';
 import { baseOptions } from '@/lib/layout.shared';
+import { DocsHeader } from '@/components/site-header';
 import { langOf, prefix } from '@/lib/i18n';
 import { docsTree } from '@/lib/sections';
 import { seo } from '@/lib/seo';
@@ -94,7 +95,7 @@ export default function Page({ loaderData }: Route.ComponentProps) {
   usePreloadPages(lang);
 
   return (
-    <DocsLayout {...base} nav={{ ...base.nav, mode: 'auto' }} tabs={false} tree={pageTree}>
+    <DocsLayout {...base} nav={{ ...base.nav, mode: 'top' }} slots={{ header: DocsHeader }} tabs={false} tree={pageTree}>
       <Content path={path} status={status} lang={lang} bench={bench} />
     </DocsLayout>
   );

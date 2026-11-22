@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Bench, BenchRow } from '@/lib/bench-model';
 import type { Lang } from '@/lib/i18n';
+import { PillTabs } from './pill-tabs';
 
 type Entry = { label: string; setup: string; s: number; ours: boolean; same: boolean; base?: number };
 
@@ -62,12 +63,11 @@ export function RankedChart({ bench, lang, limit = 15 }: { bench: Bench; lang: L
     })
     .slice(0, limit);
   const sameOurs = ranked.find((e) => e.ours && e.same)?.s;
-  const base = ranked.find((e) => e.ours)?.s ?? ranked[0]!.s;
   const max = Math.max(...ranked.map((e) => e.s));
   const nf = (v: number, d: number) => new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
   const time = (s: number) => (s < 1 ? `${nf(s * 1000, 0)} ms` : `${nf(s, s < 10 ? 2 : 1)} s`);
   const width = (s: number) => `max(4px, ${(s / max) * 100}%)`;
-  const factor = (e: Entry) => e.s / (e.same && sameOurs ? sameOurs : base);
+  const factor = (e: Entry) => (e.same && sameOurs ? e.s / sameOurs : null);
   return (
     <figure className="ranked-chart">
       <figcaption>
@@ -75,13 +75,7 @@ export function RankedChart({ bench, lang, limit = 15 }: { bench: Bench; lang: L
         <span className="ranked-note">{t.note}</span>
       </figcaption>
       {usable.length > 1 ? (
-        <div role="group" aria-label={t.corpus} className="segmented mono-options">
-          {usable.map((c) => (
-            <button key={c.id} type="button" aria-pressed={c.id === corpus.id} onClick={() => setCorpusId(c.id)}>
-              {c.name}
-            </button>
-          ))}
-        </div>
+        <PillTabs label={t.corpus} value={corpus.id} options={usable.map((c) => c.id)} names={Object.fromEntries(usable.map((c) => [c.id, c.name]))} onChange={setCorpusId} mono />
       ) : null}
       <ol className="ranked-rows">
         {ranked.map((e, i) => (
@@ -98,7 +92,7 @@ export function RankedChart({ bench, lang, limit = 15 }: { bench: Bench; lang: L
               <span className="lin-bar" style={{ ['--w' as string]: width(e.s) }} />
               <span className="ranked-time">{time(e.s)}</span>
             </span>
-            <span className="ranked-factor">{e.ours ? '' : `${nf(factor(e), factor(e) >= 100 ? 0 : 1)}× ${t.slower}`}</span>
+            <span className="ranked-factor">{!e.ours && factor(e) ? `${nf(factor(e)!, factor(e)! >= 100 ? 0 : 1)}× ${t.slower}` : ''}</span>
           </li>
         ))}
       </ol>

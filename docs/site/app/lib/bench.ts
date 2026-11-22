@@ -73,7 +73,7 @@ function parseHistory(text: string): HistoryRow[] {
     .map((l) => JSON.parse(l) as HistoryRow);
 }
 
-const measure = (r: HistoryRow | undefined): Measure => ({ s: r?.median_s ?? null, cpu: r?.cpu_s ?? null, rss: r?.rss_mb ?? null });
+const measure = (r: HistoryRow | undefined): Measure => ({ s: r?.median_s ?? null, cpu: r?.cpu_s ?? null, rss: r?.rss_mb ?? null, runs: r?.runs ?? null });
 
 const name = (tool: string) => (tool === 'gvlint' ? 'vxlint' : tool);
 

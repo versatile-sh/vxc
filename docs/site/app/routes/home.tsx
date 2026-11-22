@@ -2,6 +2,7 @@ import { HomeLayout } from 'fumadocs-ui/layouts/home';
 import { Link } from 'react-router';
 import type { Route } from './+types/home';
 import { baseOptions } from '@/lib/layout.shared';
+import { SiteHeader } from '@/components/site-header';
 import { langOf, prefix, type Lang } from '@/lib/i18n';
 import { seo, softwareApplication } from '@/lib/seo';
 import { org, reportPath, repoUrl } from '@/lib/shared';
@@ -10,6 +11,7 @@ import { buildBench } from '@/lib/bench';
 import { BenchViews } from '@/components/bench-views';
 import { viewsCopy } from '@/lib/bench-copy';
 import { IrisLink } from '@/components/iris';
+import { InView } from '@/components/motion';
 import { CopyCommand } from '@/components/copy';
 import { DiscordMark, GitHubMark } from '@/components/logo';
 
@@ -74,7 +76,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   const p = prefix(lang);
 
   return (
-    <HomeLayout {...baseOptions(lang)} className="landing">
+    <HomeLayout {...baseOptions(lang)} slots={{ header: SiteHeader }} className="landing">
       <main>
         <section className="hero band">
           <div className="hero-copy">
@@ -98,6 +100,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         </section>
 
         <section className="band" id="numbers" aria-labelledby="numbers-title">
+          <InView className="reveal">
           <div className="band-head bench-head">
             <div>
               <div id="numbers-title">
@@ -129,6 +132,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               {t.race.method}
             </Link>
           </div>
+          </InView>
         </section>
 
         <section className="band split reverse" aria-labelledby="how-title">

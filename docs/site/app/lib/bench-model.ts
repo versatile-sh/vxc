@@ -1,6 +1,6 @@
 export type Scenario = 'warm' | 'cold';
 
-export type Measure = { s: number | null; cpu: number | null; rss: number | null };
+export type Measure = { s: number | null; cpu: number | null; rss: number | null; runs?: number | null };
 
 export type BenchRow = {
   tool: string;
