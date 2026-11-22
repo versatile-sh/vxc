@@ -33,6 +33,7 @@ type Config struct {
 	Options   Options    `yaml:"options"`
 	Overrides []Override `yaml:"overrides"`
 	Exclude   []Glob     `yaml:"exclude"`
+	FullParse bool       `yaml:"full-parse"`
 	Dir       string     `yaml:"-"`
 }
 

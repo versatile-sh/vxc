@@ -1,6 +1,8 @@
 package service_test
 
 import (
+	"bytes"
+	"go/token"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -8,21 +10,21 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/versatile-sh/go-versatile/core/adrref"
+	"github.com/versatile-sh/go-versatile/config"
 	"github.com/versatile-sh/go-versatile/core/clockseam"
-	"github.com/versatile-sh/go-versatile/core/denyimport"
-	"github.com/versatile-sh/go-versatile/core/doccomment"
-	"github.com/versatile-sh/go-versatile/core/envroot"
-	"github.com/versatile-sh/go-versatile/core/forbidcall"
 	"github.com/versatile-sh/go-versatile/core/layout"
-	"github.com/versatile-sh/go-versatile/core/noinit"
+	"github.com/versatile-sh/go-versatile/nolint"
 	"github.com/versatile-sh/go-versatile/port"
 	"github.com/versatile-sh/go-versatile/service"
 	"github.com/versatile-sh/go-versatile/source"
 )
 
 func allRules() []port.SyntaxRule {
-	return []port.SyntaxRule{doccomment.Rule{}, adrref.Rule{}, clockseam.Rule{}, envroot.Rule{}, layout.Rule{}, noinit.Rule{}, forbidcall.Rule{}, denyimport.Rule{}}
+	rules, err := config.Build(config.Options{})
+	if err != nil {
+		panic(err)
+	}
+	return rules
 }
 
 func goFiles(t *testing.T, roots ...string) []string {
@@ -151,5 +153,29 @@ func TestShallowPathSkipsBodiesNoRuleReads(t *testing.T) {
 	res := service.Lint(files, service.Options{Rules: []port.SyntaxRule{clockseam.Rule{}}, Load: source.Load, Shallow: true})
 	if res.Shallow != 2 || len(res.Findings) != 1 {
 		t.Fatalf("shallow = %d, findings = %d, want 2 and 1", res.Shallow, len(res.Findings))
+	}
+}
+
+func nolintFilter(f port.File, fset *token.FileSet, found []port.Finding) []port.Finding {
+	return nolint.Parse(fset, f.AST).Suppress(found)
+}
+
+func mentionsNolint(src []byte) bool { return bytes.Contains(src, []byte("nolint")) }
+
+func TestAFilterThatReadsBodiesGetsThemWhereItAsks(t *testing.T) {
+	files := goFiles(t, "testdata/shallow")
+	opts := func(shallow bool, bodies func([]byte) bool) service.Options {
+		return service.Options{Rules: allRules(), Load: source.Load, Shallow: shallow, Filter: nolintFilter, FilterBodies: bodies, Module: thisModule()}
+	}
+	full := service.Lint(files, opts(false, nil))
+	got := service.Lint(files, opts(true, mentionsNolint))
+	if !slices.Equal(full.Findings, got.Findings) {
+		t.Fatalf("%d findings with go/parser, %d with the shallow pass", len(full.Findings), len(got.Findings))
+	}
+	if got.Shallow == 0 || got.Shallow == got.Files {
+		t.Fatalf("shallow files = %d of %d, want some of each path", got.Shallow, got.Files)
+	}
+	if blind := service.Lint(files, opts(true, nil)); blind.Shallow != 0 || !slices.Equal(full.Findings, blind.Findings) {
+		t.Fatalf("a filter that does not say what it reads must get full trees, shallow files = %d", blind.Shallow)
 	}
 }

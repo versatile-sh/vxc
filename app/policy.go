@@ -82,6 +82,8 @@ func countErrors(found []port.Finding) int {
 
 var nolintMark = []byte("nolint")
 
+func mentionsNolint(src []byte) bool { return bytes.Contains(src, nolintMark) }
+
 func levelled(cfg *config.Config, rel string, in []port.Finding) []port.Finding {
 	if cfg == nil {
 		return in
@@ -107,7 +109,7 @@ func newFilter(cfg *config.Config, rules []port.SyntaxRule) service.Filter {
 	return func(f port.File, fset *token.FileSet, found []port.Finding) []port.Finding {
 		rel := cfg.Rel(f.Path)
 		found = levelled(cfg, rel, found)
-		if f.Src != nil && !bytes.Contains(f.Src, nolintMark) {
+		if f.Src != nil && !mentionsNolint(f.Src) {
 			return found
 		}
 		idx := nolint.Parse(fset, f.AST)

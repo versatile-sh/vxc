@@ -18,13 +18,14 @@ source.Files(root)        the go list ./... file set, in lexical order
       │                   skips nested modules, testdata, vendor, "." and "_" names
       ▼
 service.Lint              W workers, each with its own token.FileSet
-      │   per file:       Build.Load (go env tags, cgo, GOOS, GOARCH) ─► go/parser
+      │   per file:       Build.Load (go env tags, cgo, GOOS, GOARCH) ─► go/parser, or the shallow parse
       │                   ─► every SyntaxRule.Check ─► findings with resolved positions
       ▼
 port.SortFindings         file, line, column, rule, message
 ```
 
 - **One parse per file**, shared by every rule. A rule gets `port.File` (the tree, the source bytes, whether it is a test file, its path, its package import path, its module-relative directory and the module path) and a `port.Report` callback.
+- **Two speeds.** When every rule is a `port.BodyRule`, `internal/shallow` scans the file once, cuts each function body down to its comments and hands that text to `go/parser`; the tree has the real declarations, imports, comments, lines and columns, and empty bodies. A file goes to the full parse when a rule needs a body for it: `clock-seam`, `env-root` and `forbid-call` only for a body that names one of their qualified functions, `adr-ref` only for a body with "adr" in a string literal. It also goes there on a lexical error, unbalanced braces, a `//line` directive, a rule that does not declare its needs, or, when a `Filter` is set, a file its `FilterBodies` names (the `//nolint` reader needs the bodies of files that mention `nolint`). Offsets of a shallow tree are shorter than the file's, so the engine rebuilds `Position.Offset` from the line and column; findings are identical to the full parse (`TestShallowPassFindsWhatGoParserFinds`, and the five corpora under the `parity` tag). A syntax error inside a body that scans cleanly is not reported on the shallow path; `-full-parse` (or `full-parse: true`) forces `go/parser` for every file.
 - **Findings carry resolved `token.Position` values**, so they outlive the worker's file set. Each file's findings are appended under one lock, once.
 - **Build constraints** are decided by `source.Build` from the file name and the leading `//go:build` lines, under the tags, cgo setting, GOOS and GOARCH that `go env` reports. A parity test compares the resulting file set with `go list -json ./...`.
 - **Errors are data.** A file that fails to load or parse is listed in `Result.Errors`, printed, and makes the command exit 2.
@@ -72,7 +73,7 @@ Dependencies point inward.
 | `config/` | Adapter: `.gvlint.yml` parsing, strict validation, rule levels per file, the rule registry (`Build`) | `core/*` options, `port`, `nolint`, `go.yaml.in/yaml/v3` |
 | `nolint/` | Pure: `//nolint` directive placement, suppression and unused detection | `port`, standard library |
 | `render/` | Pure: text, JSON, SARIF 2.1.0 and GitHub annotation output | `port`, standard library |
-| `service/` | The engine: schedules, parse, rule dispatch, sorting; an optional `Filter` post-processes each file's findings | `port` |
+| `service/` | The engine: schedules, parse, rule dispatch, sorting; an optional `Filter` post-processes each file's findings | `port`, `internal/shallow` |
 | `source/` | Adapter: file walk and build-constraint load | standard library |
 | `probe/` | Adapter: `packages.Load` phases and the daemon recheck | `port`, `golang.org/x/tools/go/packages` |
 | `measure/` | Adapter: child wall, CPU and peak RSS from `wait4`; suite files | `port` |
@@ -80,7 +81,8 @@ Dependencies point inward.
 | `mutate/` | Pure mutators, one strategy per rule: where a known violation can be injected and which line a tool must report | standard library only |
 | `app/` | Composition root: flags, config discovery, the findings filter (levels, nolint), the real clock | everything |
 | `cmd/gvlint/`, `cmd/gvbench/` | Thin mains, one per binary | `app` |
-| `internal/scan/` | A Go scanner that writes a flat token stream into reused buffers; proven against `go/scanner` by the `parity` tag and a fuzz test. Not wired into `gvlint` yet | standard library |
+| `internal/shallow/` | Per-file choice between the shallow parse and `go/parser`, from the token stream of `internal/scan` | `internal/scan`, `port`, standard library |
+| `internal/scan/` | A Go scanner that writes a flat token stream into reused buffers; proven against `go/scanner` by the `parity` tag and a fuzz test. Used by `internal/shallow` | standard library |
 | `internal/paritytest/` | Differential test against `vlint`, behind the `parity` build tag | everything |
 | `rust/treesitter-probe/` | Cargo crate for the parser comparison | tree-sitter, rayon |
 

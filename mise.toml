@@ -17,7 +17,7 @@ run = [
   "vlint golangci -check",
   "vlint ./...",
   "golangci-lint run ./...",
-  "go run ./cmd/gvlint .",
+  "go run ./cmd/gvlint -full-parse .",
 ]
 
 [tasks.test]

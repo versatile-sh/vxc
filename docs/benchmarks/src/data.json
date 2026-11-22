@@ -1029,6 +1029,11 @@
    "date": "2026-11-22",
    "title": "Tier T kill test",
    "text": "Errcheck output is identical to the standalone tool without compiling dependencies (cobra 65, etcd 61, prometheus 760). Cold on prometheus the probes take 5.1 s roots-only and 13.0 s with complete dependency facts, against 221.6 s for golangci-lint (errcheck, govet): 44x and 17x. Warm, without a cache, the probes are 1.5–7x slower than result-cached tools. printf misses a seeded finding when dependency bodies are skipped. Design consequence: a persistent per-package cache of export data and serialized facts."
+  },
+  {
+   "date": "2026-11-22",
+   "title": "Shallow parse: 1.3 times faster",
+   "text": "gvlint now hands go/parser each file with its function bodies cut down to their comments when no rule reads a body, scanned once with internal/scan. A body is kept for clock-seam, env-root and forbid-call only when it names one of their qualified functions, for adr-ref only when a string literal in it holds \"adr\", and for the //nolint reader only in files that mention nolint. gvbench compare against the previous binary, eight rules, four cores: prometheus wall 0.203 s to 0.161 s, 1.27x faster, 95% CI [1.15, 1.46]; kubernetes 0.754 s to 0.594 s, 1.27x faster, 95% CI [1.17, 1.36]; p < 0.05 on both, findings byte-identical. Findings are byte-identical on cobra, etcd, prometheus, hugo and kubernetes in every output format, and an oracle test compares the findings of each rule alone and of all rules on the shallow tree with go/parser's. Shallow files: 87.2% of prometheus (86.2% of the bytes), 80.1% of kubernetes (84.5%). Known limit: a syntax error inside a body that scans cleanly is not reported on the shallow path. The Optimization tactics section lists the blank-bodies form that was reverted and the two candidates left."
   }
  ],
  "decisions": [
@@ -1067,6 +1072,10 @@
   {
    "title": "Strict config with line numbers",
    "text": "Pattern: validate at the boundary and report where. The file is decoded with unknown fields rejected, levels and globs validate themselves from their YAML node, and every problem becomes `path:line: message`, sorted. Where: `config/`."
+  },
+  {
+   "title": "Rules declare what they read in bodies",
+   "text": "Pattern: the consumer states its need, the engine routes on it. A rule that implements `port.BodyRule` returns the qualified names or string literals it reads in function bodies; the engine merges them, reads the token pairs once and parses a body only where one matches, and a rule that says nothing gets the full tree. Where: `port/rule.go`, `core/*`, `internal/shallow/`, `service/lint.go`."
   }
  ],
  "roadmap": [
@@ -1191,13 +1200,67 @@
    "why": "The collector is below 5% of gvlint's CPU at the setting gvlint already uses, so \"no GC\" is worth at most that; allocating the tree (about 10% in the profile, 845 MB for an 80 MB source on kubernetes) is the larger cost and a flat arena addresses it in Go."
   },
   {
-   "name": "Shallow declaration pass over the token stream",
-   "hypothesis": "Doc comments, adr-ref, layout and the import list need only declarations, comments and strings; function bodies can be skipped with a brace counter. Only clock-seam and env-root need bodies, and only in files that import time or os.",
-   "before": "go/parser: ParseFile is 64 to 66% of CPU (function bodies 56%, go/scanner 27 to 32%); rule walks 16%, adr-ref 10%.",
-   "after": "Estimate, not built: files that need no tree cost about one third of today; with 39 to 45% of the bytes in such files, gvlint CPU falls by a factor of about 1.35 on prometheus and 1.43 on kubernetes (1.3 to 1.5 for a shallow cost between a quarter and 45% of today). Files importing time or os (41.7% of prometheus files, 34.5% of kubernetes, 61% and 55% of the bytes) stay on go/parser.",
-   "method": "pprof of five gvlint passes per corpus (cores 4-7), and `go/parser` ImportsOnly over gvlint's file walk for the shares.",
+   "name": "Shallow parse: function bodies cut before go/parser",
+   "hypothesis": "Cut each function body down to its comments before go/parser runs, so every declaration, import, comment group, line and column is the real one and the bodies cost almost nothing; keep a body only for a file a rule needs it for.",
+   "before": "go/parser: ParseFile is 64 to 66% of CPU, function bodies 56% of it.",
+   "after": "Wall time 0.203 s to 0.161 s, 1.27x faster, 95% CI [1.15, 1.46] on prometheus (20 runs), 0.754 s to 0.594 s, 1.27x faster, 95% CI [1.17, 1.36] on kubernetes (10 runs); CPU 1.32x and 1.31x lower. Findings byte-identical on all five corpora and in every output format. Files on the shallow path: 87.2% (prometheus), 80.1% (kubernetes), 86.2% and 84.5% of the bytes.",
+   "method": "`gvbench compare` of the origin/main binary against the branch binary, `gvlint -count -workers 4 .` on all eight rules, interleaved ABAB, one warm-up, cores 0-3, nice 19, GOMAXPROCS=4, MemoryMax 8G, measurement lock; 20 runs on prometheus, 10 on kubernetes; rows in history.jsonl, session shallow-pass-2026-11-22.",
+   "status": "Kept",
+   "why": "Significant on both corpora. Limits: a syntax error inside a body that scans cleanly is not reported on the shallow path, and a rule or filter that does not declare what it reads gets the full tree."
+  },
+  {
+   "name": "Routing by qualified name in the body, not by import",
+   "hypothesis": "A body needs the tree only when it can make a rule report: for clock-seam, env-root and forbid-call that is a token pair qualifier.Name that the rule would match, not a file that imports time, os, fmt or context.",
+   "before": "Routing by import: files importing time or os are 41.7% of the prometheus files and 34.5% of the kubernetes files, and forbid-call would add every file importing fmt or context (not measured).",
+   "after": "Routing by the pair read from the token stream, per rule, share of files and of bytes on the shallow path, prometheus: clock-seam 89.3% and 89.6%, env-root 94.5% and 98.8%, forbid-call 92.4% and 93.9%; kubernetes: 83.2% and 89.3%, 86.5% and 95.3%, 84.1% and 91.6%. All rules together: 87.2% and 86.2% (prometheus), 80.1% and 84.5% (kubernetes).",
+   "method": "Counters in service.Result (files and bytes whose bodies were skipped) from the parity-tag test `TestShallowPassOnTheCorpora`, each rule alone and all eight together.",
+   "status": "Kept",
+   "why": "Each rule declares its needs as a list of qualified names or a string-literal test (`port.BodyRule`), so the routing is a pure function over the tokens with tests, and the match is the rule's own."
+  },
+  {
+   "name": "adr-ref: bodies with \"adr\" in a string literal, not every file that has \"adr\"",
+   "hypothesis": "adr-ref reads a body only through its string literals; a file with \"adr\" in a comment or an identifier does not need the bodies.",
+   "before": "Every file whose source holds \"adr\" took the full parse: 82.3% of the prometheus files and 69.6% of the bytes on the shallow path, 77.6% and 76.6% on kubernetes, all rules together.",
+   "after": "87.2% and 86.2% (prometheus), 80.1% and 84.5% (kubernetes); the adr-ref rule alone, 94.0% and 97.3% on prometheus.",
+   "method": "The same counters and test as above, before and after the change.",
+   "status": "Kept",
+   "why": "Findings unchanged; the literal test is the rule's own cheap prefilter."
+  },
+  {
+   "name": "Bodies blanked with spaces",
+   "hypothesis": "Replace every body token with spaces (comments kept, a semicolon after the last token before each run of comments) and parse the copy, so offsets stay the file's own.",
+   "before": "go/parser on the real text.",
+   "after": "About 7% less wall time on prometheus and 4% on kubernetes (median of five unlocked runs on cores 4-7 and 12-15, not a published measurement); in the profile go/scanner still walked every blanked byte (skipWhitespace alone 7.8% of CPU) and the extra scan cost 10%.",
+   "method": "Median of five runs of the main binary and the branch binary, interleaved by hand, not under the lock; pprof of a Go benchmark over the prometheus files.",
+   "status": "Reverted",
+   "why": "Replaced by squeezing: the same text with the blank runs removed. A first version that stood an underscore in for the last token before a comment merged two comment groups on one line (`g(a /* x */, b /* y */)`) and changed 180 findings on kubernetes; a semicolon per run keeps them apart."
+  },
+  {
+   "name": "Squeezing bodies to newlines, comments and padding",
+   "hypothesis": "Keep the newlines, each comment at its column and the closing brace, and drop everything else, so go/parser scans a quarter of the bytes; lines and columns stay, offsets shrink, and the engine rebuilds Position.Offset from the line and column.",
+   "before": "go/scanner.Scan 23.1% of CPU in the blanked form (same benchmark, unlocked profile).",
+   "after": "go/scanner.Scan 18.9% of CPU in the squeezed form; the walk of the blank runs is gone.",
+   "method": "pprof of a Go benchmark over the prometheus files, unlocked, one core set; the published numbers are the `gvbench compare` rows of the Kept entry.",
+   "status": "Kept",
+   "why": "Part of the kept change. The oracle compares findings with the offsets included, so a wrong Offset fails it."
+  },
+  {
+   "name": "Header-only parse before the shallow parse",
+   "hypothesis": "Parse only the package clause and imports (parser.ImportsOnly) to decide the routing, so a file that needs its bodies is not parsed twice.",
+   "before": "Every file that needs a body pays the shallow parse and then the full parse: 12.8% of the prometheus files, 19.9% of the kubernetes files.",
+   "after": "Not built.",
+   "method": "None yet.",
    "status": "Candidate",
-   "why": "To keep findings byte-identical, a file with a valid //line directive, a scanner error or unbalanced braces must go to go/parser, and the line table comes from token.File.SetLinesForContent. The gate is the three rules on five corpora against the go/parser path."
+   "why": "The wasted shallow parse, estimated at about 40% of a full parse of those files, is paid only by them; the header parse would cost on every file. Worth trying only if the profile shows the double parse above the header cost."
+  },
+  {
+   "name": "Fork go/parser over the token arrays of internal/scan",
+   "hypothesis": "Run go/parser's declaration code on the token stream that internal/scan already produced and jump over each body with the brace match, so nothing scans the bodies twice and go/scanner disappears.",
+   "before": "internal/scan costs about 10% of CPU as an extra pass in the shallow path, and go/scanner still runs over the squeezed text.",
+   "after": "Not built.",
+   "method": "None yet.",
+   "status": "Candidate",
+   "why": "Needs a copy of about 2,900 lines of go/parser kept in step with the Go release; the oracle and corpus tests make it checkable, and the estimate of a further 10 to 15% is unmeasured."
   },
   {
    "name": "Roaring bitmap",

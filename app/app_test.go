@@ -236,3 +236,38 @@ func TestLintHelpSucceedsAndExtraArgumentsFail(t *testing.T) {
 		t.Fatalf("two directories: %v", err)
 	}
 }
+
+func TestNolintOverAMultiLineStatementInABodyStillSuppresses(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod": "module example.com/m\n\ngo 1.22\n",
+		"a.go":   "// Package m is a fixture.\npackage m\n\n// F spans lines.\nfunc F(a, b int) int {\n\t//nolint:doc-comment\n\tx := g(a, // inline\n\t\tb)\n\treturn x\n}\n\nfunc g(a, b int) int { return a + b }\n",
+		"b.go":   "package m\n\n// H has an inline comment.\nfunc H() {\n\t_ = 1 // inline\n}\n",
+	})
+	var out, errOut bytes.Buffer
+	_ = app.Lint([]string{"-rules", "doc-comment", dir}, &out, &errOut)
+	if strings.Contains(out.String(), "a.go") || !strings.Contains(out.String(), "b.go:5:8: inline comment") {
+		t.Fatalf("out = %q", out.String())
+	}
+}
+
+func TestFullParseReportsASyntaxErrorInABody(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod": "module example.com/m\n\ngo 1.22\n",
+		"a.go":   "// Package m is a fixture.\npackage m\n\n// F is broken inside.\nfunc F() {\n\tx := := 1\n}\n",
+	})
+	var out, errOut bytes.Buffer
+	if err := app.Lint([]string{"-rules", "no-init", dir}, &out, &errOut); err != nil {
+		t.Fatalf("the shallow path should not parse the body, err = %v", err)
+	}
+	errOut.Reset()
+	if err := app.Lint([]string{"-full-parse", "-rules", "no-init", dir}, &out, &errOut); err == nil || !strings.Contains(errOut.String(), "a.go:6") {
+		t.Fatalf("err = %v, errOut = %q, want a syntax error at a.go:6", err, errOut.String())
+	}
+	write(t, dir, map[string]string{".gvlint.yml": "full-parse: true\n"})
+	errOut.Reset()
+	if err := app.Lint([]string{"-rules", "no-init", dir}, &out, &errOut); err == nil || !strings.Contains(errOut.String(), "a.go:6") {
+		t.Fatalf("config full-parse: err = %v, errOut = %q", err, errOut.String())
+	}
+}

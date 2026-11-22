@@ -44,6 +44,7 @@ func Lint(args []string, out, errOut io.Writer) error {
 	names := fs.String("rules", "", "comma-separated rule names to run; beats the config file (default: the enabled rules)")
 	format := fs.String("format", "text", strings.Join(render.Formats, ", "))
 	configPath := fs.String("config", "", "path of the "+config.FileName+" to use (default: the nearest one up to the module root)")
+	fullParse := fs.Bool("full-parse", false, "parse every file in full, so a syntax error inside a function body is reported")
 	noConfig := fs.Bool("no-config", false, "ignore any "+config.FileName)
 	fs.Usage = func() {
 		fmt.Fprintln(errOut, "usage: gvlint [flags] [dir]")
@@ -87,7 +88,7 @@ func Lint(args []string, out, errOut io.Writer) error {
 		return fmt.Errorf("no Go files found under %s", root)
 	}
 	load := source.NewBuild(splitList(*tags)).Load
-	res := service.Lint(files, service.Options{Rules: rules, Load: load, Workers: *workers, Schedule: sched, Module: service.Module{Root: modRoot, Path: mod}, Filter: newFilter(cfg, rules)})
+	res := service.Lint(files, service.Options{Rules: rules, Load: load, Workers: *workers, Schedule: sched, Module: service.Module{Root: modRoot, Path: mod}, Filter: newFilter(cfg, rules), FilterBodies: mentionsNolint, Shallow: !*fullParse && (cfg == nil || !cfg.FullParse)})
 	for _, e := range res.Errors {
 		fmt.Fprintln(errOut, e)
 	}

@@ -50,6 +50,7 @@ exclude:
 | `options` | Options of one rule, under the rule id; see below. A list you give replaces the default list, it does not extend it |
 | `overrides` | A list of `{files, rules}`. The levels of every override whose globs match the file apply in order, and the last one wins. Overrides set levels only, not options |
 | `exclude` | Globs of files that are not linted at all |
+| `full-parse` | `true` parses every file in full with `go/parser`, as `-full-parse` does; the default skips function bodies that no rule reads, which is faster but does not report a syntax error inside such a body |
 
 Unknown keys, unknown rule ids, a level other than `off`, `warn` or `error`, an invalid glob, an invalid regular expression and an override without `files` are errors. Each is printed as `path:line: message`, and the run exits 2.
 

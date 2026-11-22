@@ -56,21 +56,17 @@ func equivalent(t *testing.T, name string, src []byte) bool {
 
 func shell(fset *token.FileSet, f *ast.File) []string {
 	var out []string
-	var walk func(n ast.Node)
-	walk = func(n ast.Node) {
-		ast.Inspect(n, func(m ast.Node) bool {
-			if m == nil {
-				return true
-			}
-			if b, ok := m.(*ast.BlockStmt); ok && b.Lbrace.IsValid() && isFuncBody(f, b) {
-				out = append(out, fmt.Sprintf("body %s %s", at(fset, b.Lbrace), at(fset, b.Rbrace)))
-				return false
-			}
-			out = append(out, fmt.Sprintf("%T %s %s", m, at(fset, m.Pos()), at(fset, m.End())))
+	ast.Inspect(f, func(m ast.Node) bool {
+		if m == nil {
 			return true
-		})
-	}
-	walk(f)
+		}
+		if b, ok := m.(*ast.BlockStmt); ok && b.Lbrace.IsValid() && isFuncBody(f, b) {
+			out = append(out, fmt.Sprintf("body %s %s", at(fset, b.Lbrace), at(fset, b.Rbrace)))
+			return false
+		}
+		out = append(out, fmt.Sprintf("%T %s %s", m, at(fset, m.Pos()), at(fset, m.End())))
+		return true
+	})
 	return out
 }
 

@@ -690,6 +690,10 @@
      {
       "title": "Teste de morte da camada T",
       "text": "A saída do errcheck é idêntica à da ferramenta standalone sem compilar dependências (cobra 65, etcd 61, prometheus 760). A frio no prometheus, as sondas levam 5,1 s só com as raízes e 13,0 s com os fatos completos das dependências, contra 221,6 s do golangci-lint (errcheck, govet): 44x e 17x. A quente, sem cache, as sondas são 1,5–7x mais lentas que as ferramentas com cache de resultado. O printf perde um achado semeado quando os corpos das dependências são pulados. Consequência de projeto: um cache persistente por pacote de export data e fatos serializados."
+     },
+     {
+      "title": "Parse raso: 1,3 vez mais rápido",
+      "text": "O gvlint agora entrega ao go/parser cada arquivo com os corpos de função cortados até os comentários quando nenhuma regra lê um corpo, escaneado uma vez com o internal/scan. Um corpo é mantido para clock-seam, env-root e forbid-call só quando cita uma função qualificada delas, para o adr-ref só quando um literal de string nele tem \"adr\", e para o leitor de //nolint só nos arquivos que mencionam nolint. gvbench compare contra o binário anterior, oito regras, quatro núcleos: prometheus 0,203 s para 0,161 s, 1,27 vez mais rápido, IC de 95% [1,15; 1,46]; kubernetes 0,754 s para 0,594 s, 1,27 vez mais rápido, IC de 95% [1,17; 1,36]; achados idênticos byte a byte. Os achados são idênticos no cobra, etcd, prometheus, hugo e kubernetes em todos os formatos de saída, e um teste oráculo compara os achados de cada regra sozinha e de todas juntas na árvore rasa com os do go/parser. Arquivos rasos: 87,2% do prometheus (86,2% dos bytes), 80,1% do kubernetes (84,5%). Limite conhecido: um erro de sintaxe dentro de um corpo que o scanner aceita não é reportado no caminho raso. A seção Táticas de otimização lista a forma de corpos em branco que foi revertida e os dois candidatos que restam."
      }
     ],
     "decisions": [
@@ -728,6 +732,10 @@
      {
       "title": "Configuração estrita com número de linha",
       "text": "Padrão: validar na fronteira e dizer onde. O arquivo é decodificado rejeitando campos desconhecidos, níveis e globs se validam a partir do nó YAML, e todo problema vira `path:line: mensagem`, ordenado. Onde: `config/`."
+     },
+     {
+      "title": "Regras declaram o que leem nos corpos",
+      "text": "Padrão: o consumidor declara a necessidade e o motor roteia por ela. Uma regra que implementa `port.BodyRule` devolve os nomes qualificados ou literais de string que lê nos corpos de função; o motor junta tudo, lê os pares de tokens uma vez e só analisa um corpo onde um deles casa, e uma regra que não diz nada recebe a árvore completa. Onde: `port/rule.go`, `core/*`, `internal/shallow/`, `service/lint.go`."
      }
     ],
     "roadmap": [
@@ -957,13 +965,67 @@
       "why": "O coletor fica abaixo de 5% da CPU do gvlint na configuração que o gvlint já usa, então \"sem GC\" vale no máximo isso; alocar a árvore (cerca de 10% no perfil, 845 MB para 80 MB de código no kubernetes) é o custo maior, e uma arena plana o resolve em Go."
      },
      {
-      "name": "Passada rasa de declarações sobre o fluxo de tokens",
-      "hypothesis": "Doc comments, adr-ref e layout precisam só de declarações, comentários e strings; corpos de função podem ser pulados com um contador de chaves. Só clock-seam e env-root precisam de corpos, e só em arquivos que importam time ou os.",
-      "before": "go/parser: o ParseFile é 64 a 66% da CPU (corpos de função 56%, go/scanner 27 a 32%); percursos das regras 16%, adr-ref 10%.",
-      "after": "Estimativa, não construída: arquivos que não precisam de árvore custam cerca de um terço do atual; com 39 a 45% dos bytes nesses arquivos, a CPU do gvlint cai por um fator de cerca de 1,35 no prometheus e 1,43 no kubernetes (1,3 a 1,5 para um custo raso entre um quarto e 45% do atual). Arquivos que importam time ou os (41,7% dos arquivos do prometheus, 34,5% do kubernetes, 61% e 55% dos bytes) ficam no go/parser.",
-      "method": "pprof de cinco passadas do gvlint por corpus (núcleos 4-7) e `go/parser` ImportsOnly sobre a lista de arquivos do gvlint para as parcelas.",
+      "name": "Parse raso: corpos de função cortados antes do go/parser",
+      "hypothesis": "Cortar cada corpo de função até seus comentários antes de o go/parser rodar, de modo que toda declaração, import, grupo de comentários, linha e coluna seja a real e os corpos quase não custem; manter um corpo só para o arquivo em que uma regra precisa dele.",
+      "before": "go/parser: ParseFile é 64 a 66% da CPU, corpos de função 56% disso.",
+      "after": "Tempo de parede 0,203 s para 0,161 s, 1,27 vez mais rápido, IC de 95% [1,15; 1,46] no prometheus (20 execuções), 0,754 s para 0,594 s, 1,27 vez mais rápido, IC de 95% [1,17; 1,36] no kubernetes (10 execuções); CPU 1,32 e 1,31 vez menor. Achados idênticos byte a byte nos cinco corpora e em todos os formatos de saída. Arquivos no caminho raso: 87,2% (prometheus), 80,1% (kubernetes), 86,2% e 84,5% dos bytes.",
+      "method": "`gvbench compare` do binário de origin/main contra o do branch, `gvlint -count -workers 4 .` com as oito regras, ABAB intercalado, um aquecimento, núcleos 0-3, nice 19, GOMAXPROCS=4, MemoryMax 8G, trava de medição; 20 execuções no prometheus, 10 no kubernetes; linhas em history.jsonl, sessão shallow-pass-2026-11-22.",
+      "status": "Mantido",
+      "why": "Significativo nos dois corpora. Limites: um erro de sintaxe dentro de um corpo que o scanner aceita deixa de ser reportado no caminho raso, e uma regra ou filtro que não declara o que lê recebe a árvore completa."
+     },
+     {
+      "name": "Roteamento pelo nome qualificado no corpo, não pelo import",
+      "hypothesis": "Um corpo só precisa da árvore quando pode fazer uma regra reportar: para clock-seam, env-root e forbid-call isso é um par de tokens qualificador.Nome que a regra casaria, e não um arquivo que importa time, os, fmt ou context.",
+      "before": "Roteamento por import: arquivos que importam time ou os são 41,7% dos do prometheus e 34,5% dos do kubernetes, e o forbid-call acrescentaria todo arquivo que importa fmt ou context (não medido).",
+      "after": "Roteamento pelo par lido dos tokens, por regra, parcela de arquivos e de bytes no caminho raso, prometheus: clock-seam 89,3% e 89,6%, env-root 94,5% e 98,8%, forbid-call 92,4% e 93,9%; kubernetes: 83,2% e 89,3%, 86,5% e 95,3%, 84,1% e 91,6%. Todas as regras juntas: 87,2% e 86,2% (prometheus), 80,1% e 84,5% (kubernetes).",
+      "method": "Contadores em service.Result (arquivos e bytes com corpo pulado) do teste com a tag parity `TestShallowPassOnTheCorpora`, cada regra sozinha e as oito juntas.",
+      "status": "Mantido",
+      "why": "Cada regra declara o que precisa como lista de nomes qualificados ou um teste de literal de string (`port.BodyRule`); o roteamento é uma função pura sobre os tokens, com testes, e quem casa é a própria regra."
+     },
+     {
+      "name": "adr-ref: corpos com \"adr\" em literal de string, não todo arquivo que tem \"adr\"",
+      "hypothesis": "O adr-ref só lê um corpo pelos literais de string; um arquivo com \"adr\" num comentário ou num identificador não precisa dos corpos.",
+      "before": "Todo arquivo cujo fonte tem \"adr\" ia ao parse completo: 82,3% dos arquivos do prometheus e 69,6% dos bytes no caminho raso, 77,6% e 76,6% no kubernetes, todas as regras juntas.",
+      "after": "87,2% e 86,2% (prometheus), 80,1% e 84,5% (kubernetes); só o adr-ref, 94,0% e 97,3% no prometheus.",
+      "method": "Os mesmos contadores e teste, antes e depois da mudança.",
+      "status": "Mantido",
+      "why": "Achados inalterados; o teste de literal é o pré-filtro barato da própria regra."
+     },
+     {
+      "name": "Corpos em branco",
+      "hypothesis": "Trocar todo token do corpo por espaços (comentários mantidos, ponto e vírgula depois do último token antes de cada sequência de comentários) e analisar a cópia, de modo que os offsets continuem os do arquivo.",
+      "before": "go/parser sobre o texto real.",
+      "after": "Cerca de 7% menos tempo de parede no prometheus e 4% no kubernetes (mediana de cinco execuções sem trava nos núcleos 4-7 e 12-15, não é medição publicada); no perfil o go/scanner ainda percorria cada byte em branco (só o skipWhitespace, 7,8% da CPU) e a passada extra custava 10%.",
+      "method": "Mediana de cinco execuções do binário principal e do do branch, intercaladas à mão, sem a trava; pprof de um benchmark Go sobre os arquivos do prometheus.",
+      "status": "Revertido",
+      "why": "Substituído pela compactação: o mesmo texto sem as sequências em branco. Uma primeira versão que usava um sublinhado no lugar do último token antes de um comentário fundiu dois grupos de comentários na mesma linha (`g(a /* x */, b /* y */)`) e mudou 180 achados no kubernetes; um ponto e vírgula por sequência os mantém separados."
+     },
+     {
+      "name": "Compactar corpos em quebras de linha, comentários e preenchimento",
+      "hypothesis": "Manter as quebras de linha, cada comentário na sua coluna e a chave de fechamento, e descartar o resto, de modo que o go/parser leia um quarto dos bytes; linhas e colunas ficam, os offsets encolhem e o motor reconstrói Position.Offset a partir da linha e da coluna.",
+      "before": "go/scanner.Scan 23,1% da CPU na forma em branco (mesmo benchmark, perfil sem trava).",
+      "after": "go/scanner.Scan 18,9% da CPU na forma compactada; a varredura das sequências em branco sumiu.",
+      "method": "pprof de um benchmark Go sobre os arquivos do prometheus, sem trava, mesmo conjunto de núcleos; os números publicados são as linhas do `gvbench compare` da entrada Mantida.",
+      "status": "Mantido",
+      "why": "Parte da mudança mantida. O oráculo compara achados com os offsets, então um Offset errado o reprova."
+     },
+     {
+      "name": "Parse só do cabeçalho antes do parse raso",
+      "hypothesis": "Analisar só a cláusula de pacote e os imports (parser.ImportsOnly) para decidir o roteamento, de modo que um arquivo que precisa dos corpos não seja analisado duas vezes.",
+      "before": "Todo arquivo que precisa de um corpo paga o parse raso e depois o completo: 12,8% dos arquivos do prometheus, 19,9% dos do kubernetes.",
+      "after": "Não construído.",
+      "method": "Nenhum ainda.",
       "status": "Candidato",
-      "why": "Para manter os achados idênticos byte a byte, um arquivo com diretiva //line válida, erro do scanner ou chaves desbalanceadas deve ir ao go/parser, e a tabela de linhas vem de token.File.SetLinesForContent. O critério é as três regras em cinco corpora contra o caminho do go/parser."
+      "why": "O parse raso desperdiçado, estimado em cerca de 40% de um parse completo desses arquivos, é pago só por eles; o parse do cabeçalho custaria em todos. Só vale tentar se o perfil mostrar o parse duplo acima do custo do cabeçalho."
+     },
+     {
+      "name": "Fork do go/parser sobre os arrays de tokens do internal/scan",
+      "hypothesis": "Rodar o código de declarações do go/parser sobre o fluxo de tokens que o internal/scan já produziu e pular cada corpo com o casamento de chaves, de modo que nada varra os corpos duas vezes e o go/scanner suma.",
+      "before": "O internal/scan custa cerca de 10% da CPU como passada extra no caminho raso, e o go/scanner ainda roda sobre o texto compactado.",
+      "after": "Não construído.",
+      "method": "Nenhum ainda.",
+      "status": "Candidato",
+      "why": "Exige uma cópia de cerca de 2.900 linhas do go/parser mantida junto com a versão do Go; o oráculo e os testes de corpus permitem conferir, e a estimativa de mais 10 a 15% não foi medida."
      },
      {
       "name": "Bitmap Roaring",
