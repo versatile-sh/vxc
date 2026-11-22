@@ -108,7 +108,7 @@ São lidas por `go env`, então valores definidos com `go env -w` contam.
 
 Códigos de saída: [Códigos de saída](/docs/guide/linter/exit-codes). O arquivo de configuração: [Configuração](/docs/guide/linter/configuration).
 
-{/* i18n-section:53827ad33b3e */}
+{/* i18n-section:52629e932e11 */}
 
 ## vxlint migrate
 
@@ -120,6 +120,7 @@ usage: vxlint migrate [flags] [dir]
 |---|---|---|
 | `-force` |  | com -write, substitui um .vxlint.yml existente |
 | `-format` | `string` | text ou json (padrão "text") |
-| `-write` |  | grava o .vxlint.yml ao lado da configuração migrada (padrão: imprime) |
+| `-vxc` |  | com -write, escreve a configuração como a seção lint: do vxc.yml em vez do .vxlint.yml; -force substitui uma seção existente |
+| `-write` |  | escreve o .vxlint.yml ao lado da configuração migrada (padrão: imprime) |
 
-Código de saída: 0 concluído, 1 nada a migrar, 2 erro, incluindo um `.vxlint.yml` existente sem `-force`. O que ele lê e como cada configuração é mapeada: [Migrar](/docs/guide/linter/migrate).
+Status de saída: 0 concluído, 1 nada a migrar, 2 um erro, incluindo um `.vxlint.yml` existente sem `-force`. O que ele lê e como cada configuração é mapeada: [Migrar](/docs/guide/linter/migrate).

@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/versatile-sh/vxc/kit/config"
 	"github.com/versatile-sh/vxc/lint/golang"
 	"github.com/versatile-sh/vxc/lint/rules"
 )
@@ -198,6 +199,7 @@ func Run(args []string, out, errOut io.Writer) error {
 	write := fs.Bool("write", false, "write "+rules.FileName+" next to the migrated config (default: print it)")
 	force := fs.Bool("force", false, "with -write, replace an existing "+rules.FileName)
 	format := fs.String("format", "text", "text or json")
+	suite := fs.Bool("vxc", false, "with -write, write the config as the lint: section of vxc.yml instead of "+rules.FileName+"; -force replaces an existing section")
 	fs.Usage = func() {
 		fmt.Fprintln(errOut, "usage: vxlint migrate [flags] [dir]")
 		fs.PrintDefaults()
@@ -235,6 +237,17 @@ func Run(args []string, out, errOut io.Writer) error {
 			return err
 		}
 		return ErrNothing
+	}
+	if *write && *suite {
+		target, err := config.SuitePath(filepath.Dir(res.abs))
+		if err == nil {
+			err = config.SetSection(target, "lint", res.Config, *force)
+		}
+		if err != nil {
+			return err
+		}
+		res.Target, res.Written = target, true
+		return report(out, *format, res)
 	}
 	if *write {
 		flags := os.O_WRONLY | os.O_CREATE | os.O_EXCL

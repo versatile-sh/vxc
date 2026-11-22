@@ -19,6 +19,7 @@ import (
 	"golang.org/x/mod/modfile"
 
 	"github.com/versatile-sh/vxc/fmt/config"
+	kitconfig "github.com/versatile-sh/vxc/kit/config"
 )
 
 // ErrNothing is returned when no golangci-lint configuration with formatters is found.
@@ -293,6 +294,7 @@ func Run(args []string, out, errOut io.Writer) error {
 	write := fs.Bool("write", false, "write "+config.FileName+" into the directory (default: print it)")
 	force := fs.Bool("force", false, "with -write, replace an existing "+config.FileName)
 	format := fs.String("format", "text", "text or json")
+	suite := fs.Bool("vxc", false, "with -write, write the config as the fmt: section of vxc.yml instead of "+config.FileName+"; -force replaces an existing section")
 	fs.Usage = func() {
 		fmt.Fprintln(errOut, "usage: vxfmt migrate [flags] [dir]")
 		fs.PrintDefaults()
@@ -325,6 +327,17 @@ func Run(args []string, out, errOut io.Writer) error {
 	if res.Config == "" {
 		_ = report(out, *format, res)
 		return ErrNothing
+	}
+	if *write && *suite {
+		target, err := kitconfig.SuitePath(dir)
+		if err == nil {
+			err = kitconfig.SetSection(target, "fmt", res.Config, *force)
+		}
+		if err != nil {
+			return err
+		}
+		res.Written = target
+		return report(out, *format, res)
 	}
 	if *write {
 		target := filepath.Join(dir, config.FileName)

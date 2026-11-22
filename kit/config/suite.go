@@ -168,23 +168,32 @@ func (s *Suite) Section(tool string, warn io.Writer) (Section, bool) {
 // Nearest returns the nearest file named one of names from start up to stop ("" is the folder holding .git), legacy names only
 // where none of names is; two of names in one folder is an error.
 func Nearest(start, stop string, names []string, legacy ...string) (string, error) {
+	dirs, err := folders(start, stop)
+	for _, dir := range dirs {
+		found, err := inFolder(dir, names)
+		if err == nil && found == "" {
+			found, err = inFolder(dir, legacy)
+		}
+		if err != nil || found != "" {
+			return found, err
+		}
+	}
+	return "", err
+}
+
+func folders(start, stop string) ([]string, error) {
 	dir, err := filepath.Abs(start)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	if stop != "" {
 		stop, _ = filepath.Abs(stop)
 	}
+	var out []string
 	for {
-		found, err := inFolder(dir, names)
-		if err != nil || found != "" {
-			return found, err
-		}
-		if found, err = inFolder(dir, legacy); err != nil || found != "" {
-			return found, err
-		}
+		out = append(out, dir)
 		if dir == stop || filepath.Dir(dir) == dir || stop == "" && exists(filepath.Join(dir, ".git")) {
-			return "", nil
+			return out, nil
 		}
 		dir = filepath.Dir(dir)
 	}
@@ -218,36 +227,58 @@ type Source struct {
 	Shadowed string
 }
 
-// Resolve picks the configuration of tool: the tool's section of the nearest suite file from start up to stop (as Nearest) wins
-// over the per-tool file own finds, which it then shadows whole; Found is false when there is neither.
+// Resolve picks the configuration of tool: the tool's section of the nearest suite file that has one, from start up to stop (as
+// Nearest), wins over the per-tool file own finds, which it then shadows whole; Found is false when there is neither.
 func Resolve(start, stop, tool string, own func() (string, error), warn io.Writer) (Source, error) {
-	suitePath, err := Nearest(start, stop, SuiteNames)
-	if err != nil {
-		return Source{}, err
-	}
 	toolPath, err := own()
 	if err != nil {
 		return Source{}, err
 	}
-	if suitePath != "" {
-		suite, err := LoadSuite(suitePath, warn)
-		if err != nil {
-			return Source{}, err
+	sec, ok, err := suiteSection(start, stop, tool, warn)
+	switch {
+	case err != nil:
+		return Source{}, err
+	case ok:
+		if toolPath != "" && warn != nil {
+			fmt.Fprintf(warn, "warning: %s is ignored: %s has a %s: section, which wins whole (add extends or move its keys there)\n", toolPath, sec.Path, tool)
 		}
-		if sec, ok := suite.Section(tool, warn); ok {
-			src := Source{Section: sec, Found: true, Shadowed: toolPath}
-			if toolPath != "" && warn != nil {
-				fmt.Fprintf(warn, "warning: %s is ignored: %s has a %s: section, which wins whole (add extends or move its keys there)\n", toolPath, suitePath, tool)
-			}
-			return src, nil
-		}
-	}
-	if toolPath == "" {
+		return Source{Section: sec, Found: true, Shadowed: toolPath}, nil
+	case toolPath == "":
 		return Source{}, nil
 	}
-	sec, err := ReadSection(toolPath)
+	sec, err = ReadSection(toolPath)
 	sec.Warn = warn
 	return Source{Section: sec, Found: true}, err
+}
+
+func suiteSection(start, stop, tool string, warn io.Writer) (Section, bool, error) {
+	dirs, err := folders(start, stop)
+	for _, dir := range dirs {
+		path, err := inFolder(dir, SuiteNames)
+		if err != nil {
+			return Section{}, false, err
+		}
+		if path == "" {
+			continue
+		}
+		suite, err := LoadSuite(path, warn)
+		if err != nil {
+			return Section{}, false, err
+		}
+		if sec, ok := suite.Section(tool, warn); ok {
+			return sec, true, nil
+		}
+	}
+	return Section{}, false, err
+}
+
+// SuitePath returns the suite file of dir: the spelling that exists, else vxc.yml.
+func SuitePath(dir string) (string, error) {
+	found, err := inFolder(dir, SuiteNames)
+	if err != nil || found != "" {
+		return found, err
+	}
+	return filepath.Join(dir, SuiteNames[0]), nil
 }
 
 // Open reads the file a -config flag names: the section of tool when it is a suite file, the whole file otherwise.

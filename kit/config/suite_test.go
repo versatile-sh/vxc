@@ -203,3 +203,34 @@ func TestAPerToolFileKeepsTheSameKeysInsideTheSuite(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func TestANearerSuiteWithoutTheSectionDoesNotHideAFartherOne(t *testing.T) {
+	dir := tree(t, map[string]string{"vxc.yml": "fmt:\n  enable: [gofumpt]\n", "sub/vxc.yml": "lint: {}\n"})
+	src, _ := resolve(t, filepath.Join(dir, "sub"), "fmt", ".vxfmt.yml")
+	if !src.Found || src.Section.Path != filepath.Join(dir, "vxc.yml") {
+		t.Fatalf("src = %+v", src)
+	}
+}
+
+func TestStrictFalseWarnsOnUnknownKeysInsideASection(t *testing.T) {
+	dir := tree(t, map[string]string{"vxc.yml": "strict: false\nlint:\n  rulse: {}\n"})
+	var warn bytes.Buffer
+	sec, err := config.Open(filepath.Join(dir, "vxc.yml"), "lint", &warn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := config.ParseSection(sec, schema)
+	if err != nil || c == nil || !strings.Contains(warn.String(), `vxc.yml:3: lint: unknown key "rulse"; did you mean "rules"? (ignored: strict is false)`) {
+		t.Fatalf("err = %v warn = %q", err, warn.String())
+	}
+}
+
+func TestSuitePathKeepsTheExistingSpelling(t *testing.T) {
+	dir := tree(t, map[string]string{"vxc.yaml": ""})
+	if got, err := config.SuitePath(dir); err != nil || got != filepath.Join(dir, "vxc.yaml") {
+		t.Fatalf("got %q %v", got, err)
+	}
+	if got, _ := config.SuitePath(t.TempDir()); filepath.Base(got) != "vxc.yml" {
+		t.Fatalf("got %q", got)
+	}
+}

@@ -17,6 +17,8 @@ vxlint uses one configuration file per run. It does not pick a file per linted f
 
 Giving both is an error, exit 2.
 
+A `vxc.yml` with a `lint:` section anywhere on that path, up to the module root, wins over every `.vxlint.yml`, even one in a nearer folder: that file is not read, and stderr says `warning: <file> is ignored`. A `vxc.yml` without a `lint:` section is skipped. `-explain-config` prints the file a run uses. See [One file for the suite](/docs/guide/linter/configuration#one-file-for-the-suite-vxcyml).
+
 ## What that means in a module with two files
 
 A module with a root file and a second file in `internal/store/`:

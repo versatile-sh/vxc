@@ -103,3 +103,18 @@ func TestSchemaTestSectionListsEveryFlag(t *testing.T) {
 		}
 	}
 }
+
+func TestBothVxtestSpellingsAreAnError(t *testing.T) {
+	dir := suite(t, map[string]string{".vxtest.yml": "all: true\n", ".vxtest.yaml": "all: true\n"})
+	if _, err := parse(dir, nil, io.Discard); err == nil || !strings.Contains(err.Error(), "keep one") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestStatsReadsTheCacheOfTheTestSection(t *testing.T) {
+	t.Setenv("VXTEST_CACHE", "")
+	dir := suite(t, map[string]string{"vxc.yml": "test:\n  cache: /from/file\n"})
+	if v, ok := configValue(dir, "cache"); !ok || v != "/from/file" {
+		t.Fatalf("got %q %v", v, ok)
+	}
+}

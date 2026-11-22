@@ -55,11 +55,9 @@ func applyConfig(fs *flag.FlagSet, dir string, c configFlags, warn io.Writer) er
 	if err := sec.CheckKeys(known); err != nil {
 		return err
 	}
-	set := map[string]bool{}
-	fs.Visit(func(f *flag.Flag) { set[f.Name] = true })
 	for i := 0; i+1 < len(sec.Node.Content); i += 2 {
 		k, v := sec.Node.Content[i], sec.Node.Content[i+1]
-		if !slices.Contains(known, k.Value) || set[k.Value] || os.Getenv(envOf[k.Value]) != "" {
+		if !slices.Contains(known, k.Value) || isSet(fs, k.Value) || os.Getenv(envOf[k.Value]) != "" {
 			continue
 		}
 		values := []*yaml.Node{v}
@@ -93,4 +91,23 @@ func testSection(dir string, c configFlags, warn io.Writer) (config.Section, str
 		return config.Section{}, "none: built-in defaults", err
 	}
 	return src.Section, src.Section.String(), nil
+}
+
+func configValue(dir, key string) (string, bool) {
+	sec, _, err := testSection(dir, configFlags{}, io.Discard)
+	if err != nil || sec.Node == nil {
+		return "", false
+	}
+	for i := 0; i+1 < len(sec.Node.Content); i += 2 {
+		if k, v := sec.Node.Content[i], sec.Node.Content[i+1]; k.Value == key && v.Kind == yaml.ScalarNode {
+			return v.Value, true
+		}
+	}
+	return "", false
+}
+
+func isSet(fs *flag.FlagSet, name string) bool {
+	set := false
+	fs.Visit(func(f *flag.Flag) { set = set || f.Name == name })
+	return set
 }

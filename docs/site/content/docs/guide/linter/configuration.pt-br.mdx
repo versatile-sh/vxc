@@ -10,13 +10,13 @@ source: "docs/configuration.md"
 
 `vxlint` roda sem configuração: toda regra fica ligada em `error`, com os padrões compartilhados. Um `.vxlint.yml` muda o nível de uma regra ou de uma categoria inteira, suas opções, o nível e as opções por arquivo, configurações compartilhadas e os arquivos que são ignorados, e pode estender outros arquivos.
 
-{/* i18n-section:af52499f2963 */}
+{/* i18n-section:7dbf656b26a4 */}
 
 ## Onde fica o arquivo
 
 `vxlint [dir]` procura a seção `lint:` de um `vxc.yml` (veja [Um arquivo para a suíte](#one-file-for-the-suite-vxcyml)), depois um `.vxlint.yml` ou `.vxlint.yaml`, em `dir` e depois em cada pasta pai até a raiz do módulo (a pasta do `go.mod` mais próximo), incluída, e usa o primeiro que encontrar. `-config path` usa esse arquivo e pula a busca. `-no-config` ignora qualquer arquivo. Passar os dois é um erro. Um arquivo chamado `.gvlint.yml` ainda é lido quando uma pasta não tem `.vxlint.yml`, com um aviso de descontinuação no stderr.
 
-Sem um `.vxlint.yml` (e sem `-config` ou `-no-config`), o vxlint executa diretamente uma configuração do golangci-lint: lê o `.golangci.yml`, `.yaml`, `.toml` ou `.json` que o `vxlint migrate` leria (veja [Migrando](#migrating)) e executa exatamente o que essa tradução habilita, então o projeto não precisa de arquivo novo. `-config .golangci.yml` faz o mesmo com um arquivo informado. Um `.vxlint.yml` vence quando os dois existem. Os linters e as configurações que a configuração habilita e que o vxlint não executa por completo são listados no erro padrão como `vxlint: running <file>; not covered in full: ...`; o status de cada linter do golangci-lint está em [linters-coverage.md](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md).
+Sem um `.vxlint.yml` (e sem `-config`, `-no-config`, `-rules` ou `-typed`: eles dizem o que executa), o vxlint executa diretamente uma configuração do golangci-lint: lê o `.golangci.yml`, `.yaml`, `.toml` ou `.json` que o `vxlint migrate` leria (veja [Migrando](#migrating)) e executa exatamente o que essa tradução habilita, então o projeto não precisa de arquivo novo. `-config .golangci.yml` faz o mesmo com um arquivo informado. Um `.vxlint.yml` vence quando os dois existem. Os linters e as configurações que a configuração habilita e que o vxlint não executa por completo são listados no erro padrão como `vxlint: running <file>; not covered in full: ...`; o status de cada linter do golangci-lint está em [linters-coverage.md](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md).
 
 Um linter que a configuração habilita e para o qual o vxlint não tem nada é delegado: o vxlint executa `golangci-lint run --enable-only <esses linters>` com a mesma configuração na mesma pasta, em paralelo ao seu próprio trabalho, e mescla os achados na sua saída sob o nome do linter do golangci-lint, de modo que a configuração não perde cobertura. Sem o `golangci-lint` no `PATH`, a execução para com saída 2 e nomeia os linters; `-delegate=false` executa sem eles. Os linters que o vxlint cobre só em parte (veja a tabela) não são delegados: as verificações que faltam são listadas no erro padrão.
 
@@ -26,11 +26,11 @@ Adicione esta linha no topo do arquivo para completar e validar em editores que 
 # yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
 ```
 
-{/* i18n-section:aa791771c272 */}
+{/* i18n-section:4b8666857dcd */}
 
 ## Um arquivo para a suíte: vxc.yml
 
-O `vxc.yml` (ou `vxc.yaml`) guarda a configuração de todas as ferramentas do vxc em um só arquivo, uma seção por ferramenta. Cada seção aceita exatamente as chaves do arquivo próprio da ferramenta, então mover um `.vxlint.yml` para `lint:` não muda mais nada; o `vxc migrate -write` faz isso. Os arquivos por ferramenta continuam funcionando.
+O `vxc.yml` (ou `vxc.yaml`) guarda a configuração de todas as ferramentas do vxc em um só arquivo, uma seção por ferramenta. Cada seção aceita exatamente as chaves do arquivo próprio da ferramenta, então mover um `.vxlint.yml` para `lint:` não muda mais nada; o `vxc migrate -write` faz isso, e `vxlint migrate -write -vxc` e `vxfmt migrate -write -vxc` escrevem a própria seção no `vxc.yml` em vez do arquivo por ferramenta. Os arquivos por ferramenta continuam funcionando.
 
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxc.schema.json
@@ -73,7 +73,7 @@ Precedência, da maior para a menor:
 | Configuração do golangci-lint | `.golangci.yml`, lido diretamente | nenhuma | nenhuma |
 | Padrões embutidos | toda regra em `error` | gofmt com `-s` | os padrões das flags |
 
-Uma seção vence inteira: quando o `vxc.yml` tem uma seção `lint:`, um `.vxlint.yml` que a busca também encontra não é lido nem mesclado, e a execução imprime `warning: <file> is ignored` no stderr. Mesclar dois arquivos chave a chave dificultaria ver a configuração efetiva; coloque `extends: [.vxlint.yml]` na seção para partir do arquivo antigo. Um `vxc.yml` sem a seção da ferramenta não muda nada para ela. `-explain-config` imprime o arquivo que cada execução usa, como `vxlint: config /repo/vxc.yml (lint: section)`.
+Uma seção vence inteira: quando o `vxc.yml` tem uma seção `lint:`, um `.vxlint.yml` que a busca também encontra não é lido nem mesclado, e a execução imprime `warning: <file> is ignored` no stderr. Mesclar dois arquivos chave a chave dificultaria ver a configuração efetiva; coloque `extends: [.vxlint.yml]` na seção para partir do arquivo antigo. Um `vxc.yml` sem a seção da ferramenta é pulado e a busca continua até o próximo `vxc.yml`; sem nenhum, a ferramenta lê o próprio arquivo como antes. Uma seção vence um arquivo por ferramenta mesmo quando esse arquivo está em uma pasta mais próxima. `-explain-config` imprime o arquivo que cada execução usa, como `vxlint: config /repo/vxc.yml (lint: section)`.
 
 Erros de digitação falham cedo. Duas grafias do mesmo arquivo em uma pasta (`vxc.yml` e `vxc.yaml`, `.vxlint.yml` e `.vxlint.yaml`) são um erro que nomeia as duas. Uma chave desconhecida, em qualquer seção ou no nível superior, é um erro com sua linha e a chave conhecida mais próxima: `vxc.yml:4: lint: unknown key "rulse"; did you mean "rules"?`, e uma seção com grafia errada como `lnt:` recebe `did you mean "lint"?`. `strict: false` no topo do `vxc.yml` transforma esses erros em avisos no stderr e ignora as chaves; os valores das chaves conhecidas são verificados de qualquer forma.
 

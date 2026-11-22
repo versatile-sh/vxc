@@ -48,9 +48,10 @@ func migrateSuite(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "vxc migrate: nothing to migrate in %s: no .vxlint.yml, .vxfmt.yml or .golangci.yml\n", dir)
 		return 1
 	}
-	target := filepath.Join(dir, config.SuiteNames[0])
-	if found, _ := config.Nearest(dir, dir, config.SuiteNames); found != "" {
-		target = found
+	target, err := config.SuitePath(dir)
+	if err != nil {
+		fmt.Fprintln(stderr, "vxc migrate:", err)
+		return 2
 	}
 	data, err := os.ReadFile(filepath.Clean(target))
 	if err != nil && !errors.Is(err, os.ErrNotExist) {

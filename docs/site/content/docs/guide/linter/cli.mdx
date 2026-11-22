@@ -108,6 +108,7 @@ usage: vxlint migrate [flags] [dir]
 |---|---|---|
 | `-force` |  | with -write, replace an existing .vxlint.yml |
 | `-format` | `string` | text or json (default "text") |
+| `-vxc` |  | with -write, write the config as the lint: section of vxc.yml instead of .vxlint.yml; -force replaces an existing section |
 | `-write` |  | write .vxlint.yml next to the migrated config (default: print it) |
 
 Exit status: 0 done, 1 nothing to migrate, 2 an error, including an existing `.vxlint.yml` without `-force`. What it reads and how each setting maps: [Migrate](/docs/guide/linter/migrate).

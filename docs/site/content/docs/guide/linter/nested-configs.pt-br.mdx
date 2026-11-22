@@ -10,18 +10,20 @@ status: available
 
 O vxlint usa um arquivo de configuração por execução. Ele não escolhe um arquivo por arquivo analisado e não mescla o arquivo de uma pasta com o do pai. Para variar regras por pasta, use `overrides` em um único arquivo; para compartilhar configurações entre módulos, use `extends`.
 
-{/* i18n-section:8baf8fe46d67 */}
+{/* i18n-section:afe56950064b */}
 
 ## Qual arquivo uma execução usa
 
-`vxlint [dir]` procura `.vxlint.yml` em `dir`, depois em cada pasta pai até a raiz do módulo, inclusive, e usa o primeiro que encontrar. Esse arquivo se aplica a todo arquivo da execução.
+`vxlint [dir]` procura `.vxlint.yml` em `dir`, depois em cada pasta pai até a raiz do módulo, incluída, e usa o primeiro que encontrar. Esse arquivo vale para todo arquivo da execução.
 
 | Flag | Efeito |
 |---|---|
 | `-config path` | Usa esse arquivo; sem busca |
-| `-no-config` | Nenhum arquivo: toda regra em `error`, exceto `nolint-unused` |
+| `-no-config` | Sem arquivo: toda regra em `error`, exceto `nolint-unused` |
 
-Informar os dois é erro, código de saída 2.
+Passar os dois é um erro, saída 2.
+
+Um `vxc.yml` com uma seção `lint:` em qualquer ponto desse caminho, até a raiz do módulo, vence todo `.vxlint.yml`, mesmo um em uma pasta mais próxima: esse arquivo não é lido, e o stderr diz `warning: <file> is ignored`. Um `vxc.yml` sem seção `lint:` é pulado. `-explain-config` imprime o arquivo que uma execução usa. Veja [Um arquivo para a suíte](/docs/guide/linter/configuration#one-file-for-the-suite-vxcyml).
 
 {/* i18n-section:afc0d7baeaae */}
 

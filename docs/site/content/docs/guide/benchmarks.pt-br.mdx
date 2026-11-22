@@ -790,6 +790,35 @@ Os cinco pacotes que são reexecutados são dois que falham nesta máquina em to
 
 Gerado por `vxbench results` a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas nem pins), na lista de remedição.
 
+{/* i18n-section:27882673f798 */}
+
+### Custo das regras de segurança (auditoria Rice, etcd, preliminar)
+
+Main do vxc antes das correções da auditoria (`9f847f0`) contra as correções do a separate change, os mesmos commits do etcd, sessão `vxtest-rice-2026-11-22` no `history.jsonl` da execução (não commitado). Cada linha nomeia a regra que causa a diferença ([segurança](https://github.com/versatile-sh/vxc/blob/main/docs/site/content/docs/guide/test-runner/safety.mdx)).
+
+| Medida | Antes | Depois | Regra |
+|---|---|---|---|
+| Parcela selecionada nos últimos 200 commits de first-parent, sem execução registrada (cache vazio): média / mediana / p90 / commits que executam tudo | 0.216 / 0.005 / 1.000 / 22 | 0.519 / 0.546 / 1.000 / 22 | uma mudança fora de Go seleciona todo pacote testado sem registro |
+| O mesmo com docs ignorados (`*.md`, `Documentation/**`, `.github/**`, `CHANGELOG/**`) | 0.215 / 0.005 / 1.000 / 22 | 0.340 / 0.261 / 1.000 / 22 | mesma regra, nos outros arquivos fora de Go |
+| `5b75ac62cf04` mudança só de teste, `--no-cache -short -count=1`, CPU s (mediana de 3) | 3.18, 2 pacotes | 3.17, 2 pacotes | nenhuma |
+| `f60b69afdf11` mudança em CLI folha | 26.6, 34 pacotes (parede 8.2 s) | 25.3, 38 pacotes (parede 12.0 s) | helpers de exec dentro do fecho de um `main` (+4 pacotes) |
+| `7294df1ec72f` mudança no storage do servidor | 31.7, 45 pacotes (parede 12.4 s) | 32.4, 52 pacotes (parede 14.7 s) | a mesma (+7 pacotes) |
+| `f60b69afdf11` repetição sem mudança com o cache de resultados, CPU s | 0.97, 95 de 100 em cache | 3.53, 73 em cache | binários cujos pacotes importam `os/exec` nunca respondem pelo cache (22 pacotes reexecutam) |
+
+3 execuções por lado, `vxbench compare`, intercaladas, 4 threads sob o wrapper de medição, cache de build aquecido; com 3 execuções o menor p de Mann-Whitney é 0.1. O Prometheus está ausente: seu clone de replay é parcial (`blob:none`) e o replay não conseguiu buscar os blobs. Com uma execução registrada (o cache padrão, ou um cache remoto compartilhado com a `main`) as duas primeiras linhas voltam aos leitores registrados. O `go.mod` na chave de resultado custa um miss por pacote em um commit que altera um `go.mod`, não medido.
+
+Granularidade de teste após as correções em nível de teste da auditoria, main do vxc `f5d5694`, `-granularity package` contra `-granularity test` nos mesmos commits e flags (sessão `vxtest-granularity-2026-11-22`):
+
+| Commit | Nível de pacote, CPU s / parede s | Nível de teste, CPU s / parede s | O que o nível de teste fez |
+|---|---|---|---|
+| `5b75ac62cf04` só teste | 3.1 / 1.8 | 7.7 / 6.0 | 3 declarações alteradas; 1 pacote inteiro, 1 só compilado, 0 testes estreitados |
+| `f60b69afdf11` CLI folha | 29.1 / 13.4 | 34.1 / 16.3 | 871 testes em 26 pacotes, 16 inteiros, 11 só compilados |
+| `7294df1ec72f` storage do servidor | 32.9 / 15.0 | 37.8 / 18.7 | 994 testes em 35 pacotes, 16 inteiros, 17 só compilados |
+
+Nesses commits o nível de teste custa de 15 a 148% mais CPU que o nível de pacote: a verificação de tipos do repositório inteiro da análise, e os pacotes só compilados agora linkados e verificados com vet (`go test -run '^()$'`) em vez de `go build`, pesam mais que os testes que ele pula sob `-short`. O padrão continua `package`.
+
+Regras mais estreitas que mantêm a mesma segurança, ainda não construídas: spawners e consumidores de exec por grafo de chamadas (um teste que alcança `exec.Cmd.Start`, `Run`, `Output` ou `os.StartProcess`) em vez de por import; o log de teste de um binário Go iniciado mesclado ao registro de seu pai; registros preparados por uma execução completa na `main`.
+
 {/* i18n-section:5fc282a28a0c */}
 
 ### Falhas injetadas no tsuru (verificação de falha perdida)
