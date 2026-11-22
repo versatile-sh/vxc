@@ -29,7 +29,7 @@ for (const l of i18n.locales) {
   if (keys(i18n.messages[l.tag].ui).sort().join("\n") !== want) throw new Error(`i18n.json: the ui keys of ${l.tag} differ from ${i18n.default}`);
 }
 const mascot = join(here, "..", "..", "assets", "mascot");
-const hats = JSON.stringify(Object.fromEntries([1, 2, 3, 4, 5].flatMap((n) => ["light", "dark"].map((k) => [`${k}${n}`, `data:image/png;base64,${readFileSync(join(mascot, `vx-platypus-hat-${n}.png`)).toString("base64")}`]))));
+const hats = JSON.stringify(Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap((n) => ["light", "dark"].map((k) => [`${k}${n}`, `data:image/png;base64,${readFileSync(join(mascot, `vx-platypus-hat-0${n}.png`)).toString("base64")}`]))));
 const data = inline("data.json");
 const history = JSON.stringify(
   readFileSync(join(here, "..", "history.jsonl"), "utf8").split("\n").filter(Boolean).map((line, i) => {

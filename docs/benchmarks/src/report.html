@@ -991,13 +991,13 @@ svg .ref { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; }
     document.title = t("tabs." + id) + " · " + t("app.title");
     hat(id);
   }
-  // The hat grows with the tab order: 9 tabs over 5 sizes.
+  // The hat grows with the tab order, one size per tab.
   function hat(id) {
     hat.id = id;
-    var i = TABS.indexOf(id), n = Math.floor(i * 5 / TABS.length) + 1;
+    var i = TABS.indexOf(id), n = Math.floor(i * 9 / TABS.length) + 1;
     var dark = document.documentElement.getAttribute("data-theme") === "dark";
     $("mascot").src = HATS[(dark ? "dark" : "light") + n];
-    $("mascot").alt = "vx mascot, hat size " + n + " of 5";
+    $("mascot").alt = "vxc mascot, hat size " + n + " of 9";
   }
   function route() {
     showTab(location.hash.slice(1), false);
