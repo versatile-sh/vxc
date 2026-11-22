@@ -30,8 +30,8 @@
 <style id="fonts"></style>
 <style>
 :root {
-  --font-display: "Instrument Serif", Georgia, serif;
-  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Noto Sans", ui-sans-serif, system-ui, sans-serif;
   --font-data: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px; --space-7: 48px; --space-8: 64px;
@@ -50,6 +50,8 @@
   --line-strong: #3a4352;
   --accent: #c6f432;
   --on-accent: #0e1116;
+  --bubble: #c6f432;
+  --on-bubble: #0e1116;
   --accent-wash: color-mix(in srgb, #c6f432 9%, #12161d);
   --bar: #5d6879;
   --bar-cold: #98a2b3;
@@ -95,8 +97,8 @@ code { font: 400 0.9em var(--font-data); background: var(--accent-wash); padding
 
 .top { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "brand tools" "pitch pitch" "nav nav"; column-gap: var(--space-5); align-items: center; padding-top: var(--space-6); border-bottom: 1px solid var(--line); }
 .brand { grid-area: brand; display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
-.brand .mark { width: 12px; height: 12px; border-radius: 3px; background: var(--accent); flex: none; }
-.brand h1 { font: 400 clamp(2rem, 5vw, 3rem)/1.05 var(--font-display); letter-spacing: -0.01em; margin: 0; overflow-wrap: anywhere; }
+.brand h1 { display: inline-flex; align-items: center; gap: 0.55em; margin: 0; font: 700 clamp(1.75rem, 4.5vw, 2.5rem)/1 var(--font-data); letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.brand .pill { display: inline-block; padding: 0.3em 0.5em; font: 500 0.8em/1 var(--font-data); letter-spacing: 0; background: var(--bubble); color: var(--on-bubble); border-radius: 0.9em 0.9em 0.9em 0.2em; }
 .tools { grid-area: tools; display: flex; align-items: center; gap: var(--space-3); }
 .seg.lang button { min-width: 44px; padding: 7px 10px; font: 600 12px/1 var(--font-data); letter-spacing: 0.04em; }
 .version { font: 500 12px/1 var(--font-data); color: var(--muted); border: 1px solid var(--line-strong); border-radius: 999px; padding: 6px 10px; white-space: nowrap; }
@@ -114,8 +116,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 .panel { padding-top: var(--space-7); }
 .panel > :first-child { margin-top: 0; }
-h2 { font: 400 clamp(1.75rem, 3.5vw, 2.25rem)/1.1 var(--font-display); margin: 0 0 var(--space-4); text-wrap: balance; }
-h3 { font: 400 1.5rem/1.2 var(--font-display); margin: var(--space-7) 0 var(--space-3); text-wrap: balance; }
+h2 { font: 500 clamp(1.75rem, 3.5vw, 2.25rem)/1.1 var(--font-display); margin: 0 0 var(--space-4); text-wrap: balance; }
+h3 { font: 500 1.5rem/1.2 var(--font-display); margin: var(--space-7) 0 var(--space-3); text-wrap: balance; }
 h4 { font: 600 15px/1.4 var(--font-body); margin: 0 0 var(--space-1); }
 .prose { max-width: var(--measure); margin: 0 0 var(--space-4); text-wrap: pretty; }
 .prose + .prose { margin-top: calc(-1 * var(--space-1)); }
@@ -246,7 +248,7 @@ svg .strong { font-weight: 600; }
 <body>
 <div class="page">
   <header class="top">
-    <div class="brand"><span class="mark" aria-hidden="true"></span><h1 id="name"></h1></div>
+    <div class="brand"><h1 id="name" aria-label="go-versatile" translate="no"><span class="pill" aria-hidden="true">go</span><span aria-hidden="true">versatile</span></h1></div>
     <div class="tools">
       <span class="version" id="version"></span>
       <div class="seg lang" id="langs" role="group" data-i18n-attr="aria-label:lang.label"></div>
@@ -828,7 +830,6 @@ svg .strong { font-weight: 600; }
 
   function paintAll() {
     paintStatic();
-    $("name").textContent = D.name;
     $("version").textContent = D.version;
     $("pitch").textContent = D.pitch;
     $("tabs").innerHTML = TABS.map(function (k) {

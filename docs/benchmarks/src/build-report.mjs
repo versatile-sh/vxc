@@ -5,9 +5,13 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const fonts = join(here, "..", "..", "assets", "src", "node_modules", "@fontsource");
 const faces = [
-  ["Instrument Serif", 400, "instrument-serif/files/instrument-serif-latin-400-normal.woff2"],
+  ["Space Grotesk", 500, "space-grotesk/files/space-grotesk-latin-500-normal.woff2"],
+  ["Space Grotesk", 700, "space-grotesk/files/space-grotesk-latin-700-normal.woff2"],
+  ["Noto Sans", 400, "noto-sans/files/noto-sans-latin-400-normal.woff2"],
+  ["Noto Sans", 600, "noto-sans/files/noto-sans-latin-600-normal.woff2"],
   ["JetBrains Mono", 400, "jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2"],
   ["JetBrains Mono", 500, "jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2"],
+  ["JetBrains Mono", 700, "jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2"],
 ];
 
 const css = faces

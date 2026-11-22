@@ -9,7 +9,7 @@
 | `src/report.html` | Template: styles, the page markup and the script. It holds no data and no copy |
 | `src/data.json` | Every number, and the English text of the data (notes, labels, log, roadmap) |
 | `src/i18n.json` | The locales and the dictionary of every other string, in `pt-BR` and `en` |
-| `src/build-report.mjs` | Inlines the three fonts, `data.json` and `i18n.json` into the template and writes `index.html` |
+| `src/build-report.mjs` | Inlines the fonts, `data.json` and `i18n.json` into the template and writes `index.html` |
 | `index.html` | The result: one self-contained file, opened from disk, no network |
 
 ## Rebuild
@@ -19,6 +19,16 @@ mise run report
 ```
 
 This installs the fonts from `docs/assets/src` and runs `node docs/benchmarks/src/build-report.mjs`. `mise run check` rebuilds the page and fails when `index.html` differs from the committed one, so commit the regenerated file with the change.
+
+## Fonts
+
+Inlined as latin woff2 subsets from `@fontsource`, matching live.versatile.sh. The header wordmark is a lime pill with `go` in JetBrains Mono medium, then `versatile` in JetBrains Mono bold.
+
+| Font | Use | Weights | Licence |
+|---|---|---|---|
+| Space Grotesk | Display headings | 500, 700 | OFL-1.1 |
+| Noto Sans | Body text | 400, 600 | OFL-1.1 |
+| JetBrains Mono | Data, numbers, code, wordmark | 400, 500, 700 | OFL-1.1 |
 
 ## data.json
 
