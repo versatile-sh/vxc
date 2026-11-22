@@ -888,11 +888,6 @@
    "date": "2026-11-22",
    "title": "Memory caps and timeouts in the bench runner",
    "text": "A typed tool used 27 GB on prometheus. gvbench run now caps memory per run with a cgroup and stops a run at a timeout, and the result row says it was killed."
-  },
-  {
-   "date": "2026-11-22",
-   "title": "gvbench compare and mutate",
-   "text": "gvbench compare and gvbench mutate: interleaved A/B runs with a 95% bootstrap interval of the ratio and the Mann–Whitney p-value; seeded mutation with Wilson intervals for recall and McNemar's test for paired detection. On cobra, five rules vs vlint's same five rules with identical findings: 19.4x faster wall time, 95% CI [14.1, 26.5], p < 0.001; 19.2x less CPU; 4.3x less memory. Mutation, 50 injected violations per rule (doc-comment, clock-seam): recall 100% for both tools, Wilson [92.9%, 100%], McNemar b = c = 0."
   }
  ],
  "roadmap": [
@@ -939,8 +934,7 @@
    "RAM is the resident set of the largest process, not the sum of the tree.",
    "golangci-lint caps findings per linter by default, so its counts are lower bounds: errcheck reports 760 findings standalone and 50 inside golangci-lint.",
    "A dash means the value was not measured. Killed rows were stopped at a memory cap or a time limit.",
-   "A desktop session was running during the measurements, and every tool was pinned to four physical cores at nice 19.",
-   "Statistics (intervals, Mann–Whitney, Wilson and McNemar): see `docs/benchmarks/methodology.md`, section Statistics."
+   "A desktop session was running during the measurements, and every tool was pinned to four physical cores at nice 19."
   ]
  }
 }

@@ -13,8 +13,6 @@ import (
 	"github.com/versatile-sh/go-versatile/port"
 )
 
-const killGrace = 2 * time.Second
-
 // Sample is one run: wall clock, user and system CPU, the peak resident set of the largest process in KiB, the exit code.
 type Sample struct {
 	Wall      time.Duration
@@ -24,16 +22,13 @@ type Sample struct {
 	Exit      int
 }
 
-// Run executes argv in dir until ctx ends, then kills its whole process group, timed with now, with env appended to the inherited environment, sending stdout and stderr to out.
+// Run executes argv in dir until ctx ends, timed with now, with env appended to the inherited environment, sending stdout and stderr to out.
 func Run(ctx context.Context, now port.Clock, dir string, env []string, out io.Writer, argv ...string) (Sample, error) {
 	if len(argv) == 0 {
 		return Sample{}, errors.New("empty command")
 	}
 	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
 	cmd.Dir, cmd.Stdout, cmd.Stderr = dir, out, out
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
-	cmd.WaitDelay = killGrace
 	cmd.Env = append(cmd.Environ(), env...)
 	start := now()
 	err := cmd.Run()

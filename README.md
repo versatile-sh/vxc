@@ -42,8 +42,6 @@ go-versatile is a suite of Go tools, each its own binary:
 | `gvlint` | Runs the syntax rules over a module, in parallel, and prints findings sorted by position |
 | `gvbench probe` | Measures the parts of a typed lint run: package listing, type checking, parsing, and in-memory rechecks |
 | `gvbench run` | Runs a benchmark suite file and reports wall time, CPU time and peak memory of every command |
-| `gvbench compare` | Interleaves two commands and reports medians, the B/A ratio with a bootstrap interval and a Mann-Whitney p-value |
-| `gvbench mutate` | Injects known violations into a copy of a module and reports each tool's recall with a Wilson interval and McNemar's test |
 
 It ships the five syntax rules of [go-lint](https://github.com/versatile-sh/go-lint): `doc-comment` (a doc comment of at most two lines on exported symbols, no other comment), `adr-ref`, `clock-seam`, `env-root` and `layout`. Each is checked against `vlint -<rule>` by the parity test. It does not replace golangci-lint: typed rules, a fixer and editor integration are not in this release.
 
@@ -125,8 +123,6 @@ gvlint -workers 4 -schedule batch .        # fix the core budget and the schedul
 gvbench probe phases .                     # where a typed linter spends its time on this module
 gvbench probe daemon -limit 100 .          # recheck latency with packages kept in memory
 gvbench run -out out/ bench/go/suite.json  # a reproducible benchmark run
-gvbench compare -runs 20 -ok-exit 0,1,3 -dir corpus -a "gvlint -count ." -b "vlint -doccomment ./..."  # A against B with a confidence interval
-gvbench mutate -corpus corpus -rule doc-comment -n 50 -seed 1 -tools gvlint,vlint  # detection recall per tool
 ```
 
 Write a rule: [docs/rules/authoring.md](docs/rules/authoring.md). Reproduce the numbers: [docs/benchmarks/methodology.md](docs/benchmarks/methodology.md).
@@ -145,7 +141,7 @@ Write a rule: [docs/rules/authoring.md](docs/rules/authoring.md). Reproduce the 
 | `-pattern` | `./...` | Package pattern of the typed probes |
 | `GOOS`, `GOARCH`, `GOFLAGS=-tags=...` | the host | The build constraints `lint` honours, read by `go/build` |
 
-A suite file for `gvbench run` names a directory, an environment, a CPU list, a niceness, the warm-up and run counts, and the commands; a command may set `ok_exit` (accepted exit codes, default 0 and 1), `cold_runs` with `reset` paths or a `reset_cmd` (cache reset before each cold run), and an unset `${VAR}` is an error; `${VAR}` is expanded from the environment. Examples: `bench/go/suite.json`, `bench/typescript/suite.json`.
+A suite file for `gvbench run` names a directory, an environment, a CPU list, a niceness, the warm-up and run counts, and the commands; `${VAR}` is expanded from the environment. Examples: `bench/go/suite.json`, `bench/typescript/suite.json`.
 
 <a id="development-and-tests"></a>
 

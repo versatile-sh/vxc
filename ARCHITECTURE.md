@@ -67,8 +67,6 @@ Dependencies point inward.
 | `source/` | Adapter: file walk and build-constraint load | standard library |
 | `probe/` | Adapter: `packages.Load` phases and the daemon recheck | `port`, `golang.org/x/tools/go/packages` |
 | `measure/` | Adapter: child wall, CPU and peak RSS from `wait4`; suite files | `port` |
-| `stats/` | Pure statistics for `gvbench compare` and `gvbench mutate`: bootstrap ratio interval, Mann-Whitney, Wilson, McNemar | standard library only |
-| `mutate/` | Pure mutators, one strategy per rule: where a known violation can be injected and which line a tool must report | standard library only |
 | `app/` | Composition root: flags, wiring, the real clock | everything |
 | `cmd/gvlint/`, `cmd/gvbench/` | Thin mains, one per binary | `app` |
 | `internal/paritytest/` | Differential test against `vlint`, behind the `parity` build tag | everything |
