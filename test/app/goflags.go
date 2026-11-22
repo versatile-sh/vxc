@@ -77,12 +77,7 @@ func parseGoFlags(flags []string) goFlags {
 		g.test = append(g.test, "-test.timeout=10m0s")
 	}
 	g.test = append(g.test, "-test.paniconexit0")
-	switch {
-	case g.json:
-		g.test = append(g.test, "-test.v=test2json")
-	case g.verbose:
-		g.test = append(g.test, "-test.v=true")
-	}
+	g.test = append(g.test, "-test.v=test2json")
 	return g
 }
 
