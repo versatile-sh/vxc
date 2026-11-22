@@ -19,15 +19,37 @@ import (
 // Formats lists the accepted -format values.
 var Formats = []string{"text", "json", "sarif", "github"}
 
-// Write renders the findings, already sorted, in the named format.
+// Write renders the findings, already sorted, in the named format, with no rule metadata.
 func Write(w io.Writer, format string, findings []port.Finding) error {
+	return WriteWith(w, format, findings, Meta{})
+}
+
+// Meta is what a format may add to the findings: the tool version, each rule's metadata, and a reader of the
+// linted files so SARIF results carry GitHub's line fingerprints. The zero value adds nothing.
+type Meta struct {
+	Version  string
+	Rules    map[string]Rule
+	ReadFile func(path string) ([]byte, error)
+}
+
+// Rule describes one rule for formats that carry rule metadata: a one-sentence summary, a help page, the level
+// it has with no configuration (error, warning or none) and its category.
+type Rule struct {
+	Summary  string
+	HelpURI  string
+	Level    string
+	Category string
+}
+
+// WriteWith renders the findings, already sorted, in the named format with the metadata in meta.
+func WriteWith(w io.Writer, format string, findings []port.Finding, meta Meta) error {
 	switch format {
 	case "text":
 		return text(w, findings)
 	case "json":
 		return jsonArray(w, findings)
 	case "sarif":
-		return sarif(w, findings)
+		return sarif(w, findings, meta)
 	case "github":
 		return github(w, findings)
 	}
@@ -105,20 +127,36 @@ type sarifTool struct {
 }
 
 type sarifDriver struct {
-	Name           string      `json:"name"`
-	InformationURI string      `json:"informationUri"`
-	Rules          []sarifRule `json:"rules"`
+	Name            string      `json:"name"`
+	Version         string      `json:"version,omitempty"`
+	SemanticVersion string      `json:"semanticVersion,omitempty"`
+	InformationURI  string      `json:"informationUri"`
+	Rules           []sarifRule `json:"rules"`
 }
 
 type sarifRule struct {
-	ID string `json:"id"`
+	ID                   string           `json:"id"`
+	ShortDescription     *sarifText       `json:"shortDescription,omitempty"`
+	HelpURI              string           `json:"helpUri,omitempty"`
+	DefaultConfiguration *sarifRuleConfig `json:"defaultConfiguration,omitempty"`
+	Properties           *sarifRuleProps  `json:"properties,omitempty"`
+}
+
+type sarifRuleConfig struct {
+	Level string `json:"level"`
+}
+
+type sarifRuleProps struct {
+	Tags []string `json:"tags"`
 }
 
 type sarifResult struct {
-	RuleID    string          `json:"ruleId"`
-	Level     string          `json:"level"`
-	Message   sarifText       `json:"message"`
-	Locations []sarifLocation `json:"locations"`
+	RuleID              string            `json:"ruleId"`
+	RuleIndex           int               `json:"ruleIndex"`
+	Level               string            `json:"level"`
+	Message             sarifText         `json:"message"`
+	Locations           []sarifLocation   `json:"locations"`
+	PartialFingerprints map[string]string `json:"partialFingerprints,omitempty"`
 }
 
 type sarifText struct {
@@ -143,29 +181,92 @@ type sarifRegion struct {
 	StartColumn int `json:"startColumn"`
 }
 
-func sarif(w io.Writer, findings []port.Finding) error {
+func sarif(w io.Writer, findings []port.Finding, meta Meta) error {
 	var ids []string
-	results := make([]sarifResult, len(findings))
-	for i, f := range findings {
+	for _, f := range findings {
 		if !slices.Contains(ids, f.Rule) {
 			ids = append(ids, f.Rule)
 		}
-		uri := (&url.URL{Path: filepath.ToSlash(f.Pos.Filename)}).String()
-		results[i] = sarifResult{f.Rule, f.Severity.String(), sarifText{f.Message}, []sarifLocation{{sarifPhysical{sarifArtifact{uri}, sarifRegion{max(f.Pos.Line, 1), max(f.Pos.Column, 1)}}}}}
 	}
 	slices.Sort(ids)
 	rules := make([]sarifRule, len(ids))
 	for i, id := range ids {
-		rules[i] = sarifRule{id}
+		rules[i] = meta.sarifRule(id)
+	}
+	hashes := lineHashCache{read: meta.ReadFile}
+	results := make([]sarifResult, len(findings))
+	for i, f := range findings {
+		uri := (&url.URL{Path: filepath.ToSlash(f.Pos.Filename)}).String()
+		line := max(f.Pos.Line, 1)
+		results[i] = sarifResult{
+			RuleID:              f.Rule,
+			RuleIndex:           slices.Index(ids, f.Rule),
+			Level:               f.Severity.String(),
+			Message:             sarifText{f.Message},
+			Locations:           []sarifLocation{{sarifPhysical{sarifArtifact{uri}, sarifRegion{line, max(f.Pos.Column, 1)}}}},
+			PartialFingerprints: hashes.fingerprint(f.Pos.Filename, line),
+		}
 	}
 	log := sarifLog{
 		Schema:  "https://json.schemastore.org/sarif-2.1.0.json",
 		Version: "2.1.0",
-		Runs:    []sarifRun{{Tool: sarifTool{sarifDriver{"vxlint", "https://github.com/versatile-sh/vxc", rules}}, Results: results}},
+		Runs:    []sarifRun{{Tool: sarifTool{sarifDriver{Name: "vxlint", Version: meta.Version, SemanticVersion: semantic(meta.Version), InformationURI: "https://github.com/versatile-sh/vxc", Rules: rules}}, Results: results}},
 	}
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
 	return enc.Encode(log)
+}
+
+func (m Meta) sarifRule(id string) sarifRule {
+	r := sarifRule{ID: id}
+	info, ok := m.Rules[id]
+	if !ok {
+		return r
+	}
+	if info.Summary != "" {
+		r.ShortDescription = &sarifText{info.Summary}
+	}
+	r.HelpURI = info.HelpURI
+	if info.Level != "" {
+		r.DefaultConfiguration = &sarifRuleConfig{info.Level}
+	}
+	if info.Category != "" {
+		r.Properties = &sarifRuleProps{[]string{info.Category}}
+	}
+	return r
+}
+
+func semantic(version string) string {
+	v, ok := strings.CutPrefix(version, "v")
+	if !ok || strings.ContainsAny(v, " ()") {
+		return ""
+	}
+	return v
+}
+
+type lineHashCache struct {
+	read  func(string) ([]byte, error)
+	files map[string][]string
+}
+
+func (c *lineHashCache) fingerprint(file string, line int) map[string]string {
+	if c.read == nil {
+		return nil
+	}
+	hashes, seen := c.files[file]
+	if !seen {
+		if src, err := c.read(file); err == nil {
+			hashes = LineHashes(src)
+		}
+		if c.files == nil {
+			c.files = map[string][]string{}
+		}
+		c.files[file] = hashes
+	}
+	if line > len(hashes) {
+		return nil
+	}
+	return map[string]string{"primaryLocationLineHash": hashes[line-1]}
 }
 
 var (

@@ -218,19 +218,6 @@ func TestInvalidLayeredFilesAreCleanErrors(t *testing.T) {
 	}
 }
 
-func TestUniqByLineIsOnUntilAFileTurnsItOff(t *testing.T) {
-	dir := t.TempDir()
-	for yml, want := range map[string]bool{"": false, "uniq-by-line: false": true, "uniq-by-line: true": false} {
-		c, err := config.Parse(filepath.Join(dir, "root.yml"), []byte(yml), layered)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if c.NoUniq != want {
-			t.Errorf("%q: NoUniq = %v, want %v", yml, c.NoUniq, want)
-		}
-	}
-}
-
 func TestCacheIsOnUntilAFileTurnsItOffAndTheLastFileWins(t *testing.T) {
 	dir := t.TempDir()
 	write(t, dir, "off.yml", "cache: false\n")

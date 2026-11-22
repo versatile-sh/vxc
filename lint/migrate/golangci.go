@@ -161,10 +161,6 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 		p.add(source, "(every other linter)", "", Unsupported, "enable-all or default all turns on linters vxlint does not have")
 	}
 	issues := d.obj(m, "issues")
-	if v, ok := issues["uniq-by-line"].(bool); ok && !v {
-		p.noUniq = true
-		p.add(source, "issues.uniq-by-line", "", Migrated, "written as uniq-by-line: false")
-	}
 	for _, k := range optionKeys {
 		if v, ok := issues[k]; ok && v != false && v != "" {
 			p.add(source, "issues."+k, "", Unsupported, "vxlint always reports every finding")

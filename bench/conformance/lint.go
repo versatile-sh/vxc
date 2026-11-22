@@ -132,9 +132,6 @@ func Vxlint(base []string, bin string) Side {
 			default:
 				args = append(args, "-no-config")
 			}
-			if slices.Contains(s.Peers, "vlint") {
-				args = append(args, "-uniq-by-line=false")
-			}
 			args = append(append(args, s.Args...), ".")
 			r, err := command(ctx, dir, Env(base, s), bin, args...)
 			if err != nil {
@@ -196,23 +193,14 @@ func GolangciLint(base []string) Side {
 					return o, fmt.Errorf("golangci-lint output: %w: %s", err, out)
 				}
 			}
-			typed := slices.Contains(s.Args, "-typed")
 			typecheck := false
 			for _, is := range report.Issues {
 				pos := fmt.Sprintf("%s:%d:%d", is.Pos.Filename, is.Pos.Line, is.Pos.Column)
 				switch is.FromLinter {
 				case "typecheck":
+					typecheck = true
 					o.Reason += "\n" + is.Text
-					typecheck = typecheck || !typed
-					switch {
-					case typed:
-						for _, l := range strings.Split(is.Text, "\n") {
-							if m := compilerLine.FindStringSubmatch(l); m != nil {
-								o.Lines = append(o.Lines, filepath.Join(filepath.Dir(is.Pos.Filename), m[1])+":"+m[2]+": "+m[3])
-							}
-						}
-					case strings.Contains(is.Text, "\n"), strings.HasPrefix(is.Text, "syntax error"):
-					default:
+					if !strings.Contains(is.Text, "\n") && !strings.HasPrefix(is.Text, "syntax error") {
 						o.Lines = append(o.Lines, "error: "+pos+": "+is.Text)
 					}
 				default:
@@ -231,8 +219,6 @@ func GolangciLint(base []string) Side {
 		},
 	}
 }
-
-var compilerLine = regexp.MustCompile(`^\./(\S+?):(\d+:\d+): (.*)$`)
 
 func golangciCache(s *Scenario) string {
 	h := sha256.Sum256([]byte(strings.Join(s.Env, "\x00")))
@@ -305,7 +291,7 @@ func Vlint(base []string) Side {
 }
 
 // GolangciConfig is the shared Versatile golangci-lint config for the linters the rules port: vxlint's exclusions
-// (generated files; forbidigo in app/, cmd/, main.go, tests) and golangci-lint's default of one issue per line, as vxlint reports.
+// (generated files; forbidigo in app/, cmd/, main.go, tests) and every issue of a line kept, as vxlint reports each.
 func GolangciConfig(rules []string) string {
 	var enable []string
 	var settings strings.Builder
@@ -332,6 +318,7 @@ linters:
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0
+  uniq-by-line: false
 `, strings.Join(enable, ", "), settings.String())
 }
 

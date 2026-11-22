@@ -15,7 +15,6 @@ import "net/http"
 
 var _ = http.MethodGet
 -- .vxlint.yml --
-uniq-by-line: false
 options:
   deny-import:
     lists:

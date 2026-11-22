@@ -128,3 +128,49 @@ func TestSarifHasTheRequiredFieldsOfTheSchema(t *testing.T) {
 		t.Errorf("levels = %s, %s", run.Results[0].Level, run.Results[1].Level)
 	}
 }
+
+func TestSarifCarriesRuleMetadataAndLineFingerprints(t *testing.T) {
+	src := []byte("package a\n\nfunc f() {}\n")
+	meta := output.Meta{
+		Version:  "v1.2.3",
+		Rules:    map[string]output.Rule{"forbid-call": {Summary: "Reports a call.", HelpURI: "https://example.com/forbid-call", Level: "error", Category: "restriction"}},
+		ReadFile: func(string) ([]byte, error) { return src, nil },
+	}
+	var b bytes.Buffer
+	findings := []port.Finding{{Pos: token.Position{Filename: "a/b.go", Line: 3, Column: 1}, Rule: "forbid-call", Message: "m"}}
+	if err := output.WriteWith(&b, "sarif", findings, meta); err != nil {
+		t.Fatal(err)
+	}
+	var log struct {
+		Runs []struct {
+			Tool struct {
+				Driver struct {
+					Version, SemanticVersion string
+					Rules                    []struct {
+						ID                   string
+						ShortDescription     struct{ Text string }
+						HelpURI              string
+						DefaultConfiguration struct{ Level string }
+						Properties           struct{ Tags []string }
+					}
+				}
+			}
+			Results []struct {
+				RuleIndex           int
+				PartialFingerprints map[string]string
+			}
+		}
+	}
+	if err := json.Unmarshal(b.Bytes(), &log); err != nil {
+		t.Fatal(err)
+	}
+	d := log.Runs[0].Tool.Driver
+	r := d.Rules[0]
+	if d.Version != "v1.2.3" || d.SemanticVersion != "1.2.3" || r.ShortDescription.Text != "Reports a call." || r.HelpURI != "https://example.com/forbid-call" || r.DefaultConfiguration.Level != "error" || r.Properties.Tags[0] != "restriction" {
+		t.Errorf("driver = %+v", d)
+	}
+	res := log.Runs[0].Results[0]
+	if res.RuleIndex != 0 || res.PartialFingerprints["primaryLocationLineHash"] != output.LineHashes(src)[2] {
+		t.Errorf("result = %+v", res)
+	}
+}

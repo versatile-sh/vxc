@@ -63,9 +63,6 @@ func TestResolution(t *testing.T) {
 	}
 	var unresolved []string
 	for _, id := range info.Unresolved {
-		if !info.IsUnresolved(id) || info.Declares(id) {
-			t.Errorf("node %d is listed as unresolved but IsUnresolved says no", id)
-		}
 		unresolved = append(unresolved, string(f.Name(f.Ident(id).NameID())))
 	}
 	if len(unresolved) != 3 || unresolved[0] != "time" || unresolved[1] != "int" || unresolved[2] != "int" {

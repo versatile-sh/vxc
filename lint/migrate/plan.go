@@ -51,7 +51,6 @@ type plan struct {
 	applied   map[string]string
 	items     []Item
 	typed     []string
-	noUniq    bool
 }
 
 var ruleOrder = append(rules.Names(), "nolint-unused")

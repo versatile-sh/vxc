@@ -1,0 +1,11 @@
+package a
+
+func f() {
+	return
+}
+
+func f() {
+	return
+}
+x := "héllo 😀"
+

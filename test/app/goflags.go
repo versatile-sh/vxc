@@ -13,8 +13,6 @@ type goFlags struct {
 	test          []string
 	json, verbose bool
 	workers       int
-	pSet          bool
-	env           []string
 	cacheable     bool
 }
 
@@ -40,7 +38,7 @@ var goTestFlags = map[string]flagRule{
 	"count": {value: true, apply: func(_ *goFlags, v string) bool { return v == "1" }},
 	"p": {value: true, apply: func(g *goFlags, v string) bool {
 		n, err := strconv.Atoi(v)
-		g.workers, g.pSet = n, true
+		g.workers = n
 		return err == nil && n > 0
 	}},
 	"timeout":  testArg("timeout"),

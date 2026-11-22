@@ -42,7 +42,7 @@ func check(tb testing.TB, fset *token.FileSet, name string, src []byte) []port.F
 		pkg += "/" + filepath.ToSlash(rel)
 	}
 	var out []port.Finding
-	in := port.File{AST: f, Src: src, Test: strings.HasSuffix(name, "_test.go"), Path: name, PkgPath: pkg, Rel: strings.TrimPrefix(strings.TrimPrefix(pkg, modulePath), "/"), Module: modulePath}
+	in := port.File{AST: f, Test: strings.HasSuffix(name, "_test.go"), Path: name, PkgPath: pkg, Rel: strings.TrimPrefix(strings.TrimPrefix(pkg, modulePath), "/"), Module: modulePath}
 	forbidcall.Rule{}.Check(in, func(pos token.Pos, format string, args ...any) {
 		out = append(out, port.Finding{Pos: fset.Position(pos), Rule: forbidcall.Name, Message: fmt.Sprintf(format, args...)})
 	})
@@ -121,7 +121,7 @@ func FuzzRule(f *testing.F) {
 		if err != nil {
 			return
 		}
-		forbidcall.Rule{}.Check(port.File{AST: file, Src: src}, func(pos token.Pos, _ string, _ ...any) {
+		forbidcall.Rule{}.Check(port.File{AST: file}, func(pos token.Pos, _ string, _ ...any) {
 			if !pos.IsValid() {
 				t.Fatalf("finding at an invalid position")
 			}
@@ -135,32 +135,15 @@ func TestPatternWithoutMessageNamesThePattern(t *testing.T) {
 		t.Fatal(err)
 	}
 	fset := token.NewFileSet()
-	src := []byte("package m\n\nimport \"strings\"\n\nvar _ = strings.Title(\"x\")\n")
-	f, err := parser.ParseFile(fset, "a.go", src, parser.ParseComments)
+	f, err := parser.ParseFile(fset, "a.go", "package m\n\nimport \"strings\"\n\nvar _ = strings.Title(\"x\")\n", parser.ParseComments)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var got []string
-	rule.Check(port.File{AST: f, Src: src, Path: "a.go", PkgPath: modulePath, Module: modulePath}, func(_ token.Pos, format string, args ...any) {
+	rule.Check(port.File{AST: f, Path: "a.go", PkgPath: modulePath, Module: modulePath}, func(_ token.Pos, format string, args ...any) {
 		got = append(got, fmt.Sprintf(format, args...))
 	})
 	if want := "use of `strings.Title` forbidden by pattern `^strings\\.Title$`"; len(got) != 1 || got[0] != want {
 		t.Errorf("findings = %q, want [%q], the text of forbidigo", got, want)
-	}
-}
-
-func TestDeclaredNameShadowsTheImport(t *testing.T) {
-	src := []byte("package m\n\nimport \"fmt\"\n\ntype p struct{}\n\nfunc (p) Println() {}\n\nfunc F() {\n\tfmt := p{}\n\tfmt.Println()\n}\n\nfunc G(fmt p) { fmt.Println() }\n\nfunc H() { fmt.Println() }\n")
-	fset := token.NewFileSet()
-	f, err := parser.ParseFile(fset, "a.go", src, parser.ParseComments)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var lines []int
-	forbidcall.Rule{}.Check(port.File{AST: f, Src: src, Path: "a.go", PkgPath: modulePath, Module: modulePath}, func(pos token.Pos, _ string, _ ...any) {
-		lines = append(lines, fset.Position(pos).Line)
-	})
-	if len(lines) != 1 || lines[0] != 16 {
-		t.Errorf("findings at lines %v, want only the unshadowed call at 16", lines)
 	}
 }

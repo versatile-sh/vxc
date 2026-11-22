@@ -37,20 +37,18 @@ func (Rule) Name() string { return Name }
 
 // Check runs the rule on one file; generated and test files are skipped, and so is every file of a composition root.
 // Every import name of os counts, dot imports included, and a local that shadows one silences only its own scope.
-func (r Rule) Check(f port.File, report port.Report) { r.CheckStore(shallow.FromAST(f), report) }
-
-// CheckStore asks for the bodies when the tokens may hold a use the rule reports, then reports on the Full tree.
-func (r Rule) CheckStore(t shallow.Tree, report port.Report) bool {
-	if !r.applies(t.File, t.Generated(), t.PackageName()) || !scope.Possible(t, "os", reads) {
-		return true
+func (r Rule) Check(f port.File, report port.Report) {
+	if !r.applies(f, ast.IsGenerated(f.AST), f.AST.Name.Name) {
+		return
 	}
-	if !t.Full {
-		return false
-	}
-	scope.Uses(t, "os", reads, func(pos token.Pos, name string) {
+	scope.Uses(f.AST, f.Src, "os", reads, func(pos token.Pos, name string) {
 		report(pos, "os.%s: read configuration once in the composition root", name)
 	})
-	return true
+}
+
+// CheckStore leaves the file to Check when its tokens may hold a use the rule reports, and is done otherwise.
+func (r Rule) CheckStore(t shallow.Tree, _ port.Report) bool {
+	return !r.applies(t.File, t.Generated(), t.PackageName()) || !scope.Possible(t, "os", reads)
 }
 
 // Bodies asks for the bodies that use a name of the os package, when the rule applies to the file.
