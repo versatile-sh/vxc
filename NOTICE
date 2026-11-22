@@ -39,3 +39,9 @@ The patterns and exclusions are those of the Versatile shared golangci config.
 lint/rules/denyimport is the depguard linter (https://github.com/OpenPeeDeeP/depguard v2.2.1), which is GPL-3.0 licensed, as
 is golangci-lint. No depguard or golangci-lint code was copied: the rule was written from depguard's README and from
 black-box runs of golangci-lint v2.15.0, and only the message text is reproduced, for line parity.
+
+tools/vxparser/fork/parser.go is go/parser/parser.go of the Go standard library, Go 1.27.3 (https://go.dev/LICENSE, BSD
+3-Clause, Copyright 2009 The Go Authors), with the scanner replaced by the token arrays of lint/golang/scan, object
+resolution removed and function bodies skipped on request; stripCR in tools/vxparser/fork/parser.go is go/scanner's.
+tools/vxparser/syntax/ is cmd/compile/internal/syntax of Go 1.27.3 (same licence), copied unchanged so the compiler's parser
+can be measured outside the Go tree. The licence text is in tools/vxparser/LICENSE-go.

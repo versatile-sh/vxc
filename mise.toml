@@ -37,6 +37,16 @@ run = [
   "go test -run '^$' -fuzz FuzzScanner -fuzztime 10s ./lint/golang/scan",
 ]
 
+[tasks.vxparser]
+description = "Vet and test the parser spike in tools/vxparser (its own module, outside go.work and the lint gate), then a short fuzz of the fork against go/parser; VX_PARSE_CORPUS=<dir> adds the corpus equality tests"
+dir = "tools/vxparser"
+env = { GOWORK = "off" }
+run = [
+  "go vet ./...",
+  "go test -count=1 ./...",
+  "go test -run '^$' -fuzz FuzzFork -fuzztime 10s ./fork",
+]
+
 [tasks.bite]
 description = "Alter the check of each rule and fail when its golden tests still pass"
 run = "go test -tags bite -count=1 ./lint/internal/bite"
@@ -74,6 +84,7 @@ run = [
   { task = "lint" },
   { task = "test" },
   { task = "bite" },
+  { task = "vxparser" },
   { task = "rust" },
   "cd docs/assets/src && npm ci --silent && node readme-lint.mjs",
   "node docs/benchmarks/src/build-report.mjs && git diff --exit-code docs/benchmarks/index.html",
