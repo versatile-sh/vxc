@@ -24,10 +24,11 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 - `kit/load`, o loader de pacotes próprio do vxc: lista o que `go list -e -deps [-test] -json` lista (pacotes, variantes de teste e dependências recompiladas, arquivos após as restrições de build, arquivos de embed, imports resolvidos, módulo, flag de cgo, o grafo de dependências) sem executar o comando go. Lê `go.mod`, `go.work`, `replace`, `vendor/modules.txt` e o cache de módulos, nunca a rede, e nomeia um módulo ausente no erro do pacote. Em cobra, etcd, prometheus, hugo e kubernetes, para o build padrão, `GOOS=windows` e um conjunto de tags próprio, o resultado é idêntico ao do `go list` (`mise run parity-load`). Com o cache opcional de diretórios do GOROOT e do cache de módulos, é de 1,7x (etcd) a 6,4x (kubernetes) mais rápido que o `go list` com o cache de build quente, e de 1,2x a 5,2x mais rápido com os dois caches vazios; veja `docs/benchmarks/results.md`.
 - `vxbench probe load [-cache dir]` executa o `kit/load` e informa pacotes, erros e tempo; `vxbench compare -mode cold` grava linhas frias no histórico.
 
-{/* i18n-section:aa3598fc3eb3 */}
+{/* i18n-section:8bb49ed3896f */}
 
 ### Alterado
 
+- O caminho raso do vxlint roda sobre o vxc_parser: as declarações vêm de `parser/syntax` com cada corpo de função preguiçoso, literais de função incluídos, e chegam às regras como go/ast por `parser/goast`, com os offsets reais do arquivo. Um arquivo que o vxc_parser recusa, ou cujos corpos uma regra lê, ainda recebe a árvore completa do go/parser; `-full-parse` não muda. Os achados são idênticos byte a byte; a CPU cai 7 a 10% no prometheus, no hugo e no kubernetes.
 - O scanner saiu de `lint/golang/scan` para `parser/scan`, que também registra cada diretiva de linha válida; `lint/golang/scan` é um apelido dele até seus chamadores mudarem.
 
 {/* i18n-section:52249715d456 */}

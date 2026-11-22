@@ -7,7 +7,7 @@ source: "docs/benchmarks/src/data.json"
 
 | Item | Status | What |
 |---|---|---|
-| vxc_parser | Phase 1 of 6 built | vxc's own parser on a flat node store: declarations, comments and lazy bodies with a go/ast converter (phase 1), then the full grammar with go/parser's recovery and a version pass, vxlint's syntax rules on the store, profile-driven speed, the semantic layer and the formatter on it, and a ported type checker if its gate holds. |
+| vxc_parser | Phase 1 of 6 built, in vxlint | vxc's own parser on a flat node store: declarations, comments and lazy bodies with a go/ast converter (phase 1), then the full grammar with go/parser's recovery and a version pass, vxlint's syntax rules on the store, profile-driven speed, the semantic layer and the formatter on it, and a ported type checker if its gate holds. |
 | Typed tier | Planned | Type-check packages without compiling every dependency: types for the roots from export data, or signature-only checking from source. The phases chart shows what this has to beat. |
 | Content-hash cache | Planned | Key each file's findings by its content and the rule set, so an unchanged file costs a hash. |
 | Daemon for editors | Planned | Keep packages resident and recheck the edited one. The probe measures p50 1.9 ms and p90 25 ms on prometheus. |
