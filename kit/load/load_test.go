@@ -235,3 +235,15 @@ func TestErrorsLandOnThePackageGoListBlames(t *testing.T) {
 		})
 	}
 }
+
+func TestLoadRefusesAModuleThatNeedsANewerGo(t *testing.T) {
+	cfg := config(t, tree{"go.mod": "module example.com/m\n\ngo 1.99\n", "a.go": "package m\n"}, nil)
+	cfg.GoVersion = "go1.27.3"
+	if _, err := load.Load(cfg, "./..."); err == nil || !strings.Contains(err.Error(), "go.mod requires go >= 1.99") {
+		t.Errorf("Load = %v, want the go.mod version error go list gives", err)
+	}
+	cfg.GoVersion = "go1.99.0"
+	if _, err := load.Load(cfg, "./..."); err != nil {
+		t.Errorf("Load with a new enough Go: %v", err)
+	}
+}

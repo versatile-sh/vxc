@@ -21,7 +21,7 @@ Cada regra pertence a uma camada. O engine executa uma camada somente quando uma
 | **S** (sintaxe) | Um arquivo parseado, sem tipos | Arquivo | Sim: `port.SyntaxRule`, `service.Lint` |
 | **T** (tipada) | Pacotes com tipos verificados contra dependências mantidas em memória | Pacote | Medida por `vxbench probe daemon`; nenhuma regra tipada foi lançada ainda |
 
-{/* i18n-section:d744a4f9d233 */}
+{/* i18n-section:1d4fbddb2b68 */}
 
 ## Uma execução da Camada S
 
@@ -37,7 +37,7 @@ port.SortFindings         file, line, column, rule, message
 ```
 
 - **Um parse por arquivo**, compartilhado por todas as regras. Uma regra recebe `port.File` (a árvore, os bytes do código-fonte, se é um arquivo de teste, seu caminho, o caminho de importação do pacote, seu diretório relativo ao módulo e o caminho do módulo) e um callback `port.Report`.
-- **Duas velocidades.** Quando todas as regras são `port.BodyRule`, `lint/golang/shallow` lê o arquivo uma vez, reduz o corpo de cada função aos seus comentários e entrega esse texto ao `go/parser`; a árvore tem as declarações, imports, comentários, linhas e colunas reais, e corpos vazios. Um arquivo vai para o parse completo quando alguma regra precisa do corpo dele: `clock-seam`, `env-root` e `forbid-call` apenas para um corpo que cite uma das suas funções qualificadas, `adr-ref` apenas para um corpo com "adr" em um literal de string. Ele também vai para lá em caso de erro léxico, chaves desbalanceadas, uma diretiva `//line`, uma regra que não declara suas necessidades ou, quando um `Filter` está definido, um arquivo que o `FilterBodies` indica (o leitor de `//nolint` precisa dos corpos dos arquivos que mencionam `nolint`). Os offsets de uma árvore do parse raso são menores que os do arquivo, então o engine reconstrói `Position.Offset` a partir da linha e da coluna; os achados são idênticos ao parse completo (`TestShallowPassFindsWhatGoParserFinds`, e os cinco corpora sob a tag `parity`). Um erro de sintaxe dentro de um corpo que passa limpo pelo `scan` não é reportado no caminho do parse raso; `-full-parse` (ou `full-parse: true`) força o `go/parser` em todos os arquivos.
+- **Duas velocidades.** Quando todas as regras são `port.BodyRule`, `lint/golang/shallow` parseia o arquivo com o vxc_parser (`parser/`), que monta as declarações, os imports e os comentários e deixa cada corpo de função, literais de função incluídos, como suas chaves casadas; o conversor entrega às regras a árvore go/ast com os offsets, linhas e colunas reais do arquivo, e corpos vazios. Um arquivo vai para o parse completo do `go/parser` quando uma regra precisa de um corpo dele: `clock-seam`, `env-root` e `forbid-call` só para um corpo que cita uma das suas funções qualificadas, `adr-ref` só para um corpo com "adr" num literal de string. Ele também vai para lá quando o vxc_parser recusa o arquivo (um erro léxico, colchetes desbalanceados, um erro de sintaxe fora dos corpos), para uma regra que não declara o que precisa ou, quando há um `Filter`, para um arquivo que o `FilterBodies` dele aponta (o leitor de `//nolint` precisa dos corpos dos arquivos que mencionam `nolint`). Os achados são idênticos aos do parse completo (`TestShallowTreeMatchesFullTree`, e os cinco corpus sob a tag `parity`). Um erro de sintaxe dentro de um corpo não é reportado no caminho raso; `-full-parse` (ou `full-parse: true`) força o `go/parser` em todo arquivo.
 - **Os achados carregam valores `token.Position` resolvidos**, para sobreviver ao conjunto de arquivos do worker. Os achados de cada arquivo são anexados sob um lock, uma vez.
 - **As restrições de build** são decididas por `source.Build` a partir do nome do arquivo e das linhas `//go:build` iniciais, sob as tags, a configuração de cgo, GOOS e GOARCH que `go env` informa. Um teste de paridade compara o conjunto de arquivos resultante com `go list -json ./...`.
 - **Erros são dados.** Um arquivo que falha ao carregar ou ao fazer o parse é listado em `Result.Errors`, impresso, e faz o comando sair com código 2.
@@ -101,11 +101,11 @@ results in walk order      -l, -w, -d, -check or the formatted source; the cache
 - **Sem o comando go.** `gomod` lê go.work, go.mod, `vendor/` e os caminhos do cache de módulos do disco; o goimports recebe um `Source` que resolve nomes de pacote e imports ausentes a partir dos módulos principais, da build list ou de `vendor/` e do GOROOT, com um índice de pacotes persistido por raiz imutável (cache de módulos, GOROOT) no diretório de cache do usuário.
 - **O cache** é um mapa de caminho para tamanho, data de modificação e chave de conteúdo, em um arquivo por namespace (versão do vxfmt, versões fixadas, release do Go, config, projeto); entradas que dependeram de arquivos irmãos carregam um carimbo do seu diretório.
 
-{/* i18n-section:9f82018905e3 */}
+{/* i18n-section:8e59900af269 */}
 
 ## vxc_parser
 
-O módulo `parser` é o parser de Go próprio do vxc. A fase 1 do plano está construída: declarações, tipos, expressões e comentários, com os corpos de função mantidos preguiçosos; o `vxlint` ainda não o usa.
+O módulo `parser` é o parser de Go próprio do vxc. A fase 1 do plano está construída: declarações, tipos, expressões e comentários, com os corpos de função mantidos preguiçosos; o caminho raso do `vxlint` roda sobre ele pelo conversor para go/ast.
 
 ```
 parser/scan          tokens as flat arrays (kind, start, end), line directives
@@ -124,7 +124,7 @@ parser/goast         Convert: the go/ast tree go/parser builds with ParseComment
 - **Oráculo diferencial.** `parser/internal/differ` faz o parse de um arquivo com os dois parsers e compara as árvores campo a campo, toda posição como offset, linha, coluna e arquivo (com e sem diretivas de linha). Um resultado é árvores iguais, os dois recusando, ou o primeiro erro do go/parser dentro de um corpo que o armazém mantém preguiçoso; qualquer outra coisa falha. `mise run parity-parser` o roda em `GOROOT/src` e nos cinco corpora, e `FuzzParse` em entradas arbitrárias.
 - **Fases.** A gramática completa com instruções, a recuperação e a passada de versão vêm a seguir; depois as regras sintáticas do vxlint sobre o armazém.
 
-{/* i18n-section:a891d3137849 */}
+{/* i18n-section:c61b464f9d9c */}
 
 ## Layout do código
 
@@ -140,7 +140,7 @@ Um workspace Go (`go.work`) com seis módulos; as dependências apontam para den
 | | `kit/load/` | Carregador de pacotes: o que `go list -e -deps [-test]` lista, sem o comando go (veja abaixo) | `golang.org/x/mod`, biblioteca padrão |
 | `lint` | `lint/golang/` | Frente Go: percurso de arquivos, carga de restrições de build, caminhos de módulo | biblioteca padrão |
 | | `lint/golang/scan/` | Caminho antigo do scanner, apelido de `parser/scan` até seus chamadores mudarem | `parser/scan` |
-| | `lint/golang/shallow/` | Escolha por arquivo entre o parse raso e o `go/parser`, a partir do fluxo de tokens de `scan` | `scan`, `kit/port` |
+| | `lint/golang/shallow/` | Escolha por arquivo entre o vxc_parser com corpos preguiçosos e o parse completo do `go/parser`, pelo que as regras precisam dos corpos | `parser`, `kit/port` |
 | | `lint/rules/<rule>/` | As regras, uma pasta cada: puras, sem I/O | `kit/port`, `lint/rules/internal` |
 | | `lint/rules/internal/` | Onde um pacote fica no seu módulo e onde os nomes de uma regra são usados | biblioteca padrão |
 | | `lint/rules/` | O registro de regras (`Build`, `Default`) e as opções e o schema do `.vxlint.yml` | as regras, `kit/config` |
