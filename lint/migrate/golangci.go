@@ -1,0 +1,383 @@
+package migrate
+
+import (
+	"slices"
+	"strings"
+)
+
+var v1Default = []string{"errcheck", "gosimple", "govet", "ineffassign", "staticcheck", "unused"}
+
+var v2Default = []string{"errcheck", "govet", "ineffassign", "staticcheck", "unused"}
+
+const forbidigoDefault = `^(fmt\.Print(|f|ln)|print|println)$`
+
+var optionKeys = []string{"new", "new-from-rev", "new-from-patch", "new-from-merge-base", "whole-files"}
+
+type selection struct {
+	base, enable, disable []string
+	all                   bool
+}
+
+func (s selection) on(n string) bool {
+	return !slices.Contains(s.disable, n) && (s.all || slices.Contains(s.base, n) || slices.Contains(s.enable, n))
+}
+
+func (s selection) names() []string {
+	var out []string
+	for _, n := range append(slices.Clone(s.base), s.enable...) {
+		if !slices.Contains(s.disable, n) && !slices.Contains(out, n) {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
+func levelOf(s string) string {
+	if s == "" || s == "error" {
+		return "error"
+	}
+	return "warn"
+}
+
+func (p *plan) golangci(d *doc, m map[string]any, source string) string {
+	v2 := false
+	switch d.str(m, "version") {
+	case "2":
+		v2 = true
+	case "", "1":
+	default:
+		d.fail("version", `"1" or "2"`)
+	}
+	kind := "golangci-lint v1"
+	if v2 {
+		kind = "golangci-lint v2"
+	}
+	linters := d.obj(m, "linters")
+	var sel selection
+	sel.enable, sel.disable = d.strs(linters, "enable"), d.strs(linters, "disable")
+	var settings map[string]any
+	if v2 {
+		switch d.str(linters, "default") {
+		case "none":
+		case "all", "fast":
+			sel.all = true
+		default:
+			sel.base = v2Default
+		}
+		settings = d.obj(linters, "settings")
+	} else {
+		switch {
+		case d.flag(linters, "disable-all"):
+		case d.flag(linters, "enable-all"), len(d.strs(linters, "presets")) > 0, d.flag(linters, "fast"):
+			sel.all = true
+		default:
+			sel.base = v1Default
+		}
+		settings = d.obj(m, "linters-settings")
+	}
+	sev := d.obj(m, "severity")
+	def := d.str(sev, "default")
+	if def == "" {
+		def = d.str(sev, "default-severity")
+	}
+	linterLevel := map[string]string{}
+	var sevRules []map[string]any
+	for _, r := range d.list(sev, "rules") {
+		if rm, ok := r.(map[string]any); ok {
+			sevRules = append(sevRules, rm)
+		}
+	}
+	for _, r := range sevRules {
+		if r["path"] == nil && r["text"] == nil && r["source"] == nil {
+			for _, l := range d.strs(r, "linters") {
+				linterLevel[l] = levelOf(d.str(r, "severity"))
+			}
+		} else {
+			p.add(source, "severity", "", Unsupported, "a severity rule with path, text or source is not migrated")
+		}
+	}
+	level := func(l string) string {
+		if v, ok := linterLevel[l]; ok {
+			return v
+		}
+		return levelOf(def)
+	}
+	applied := map[string]string{}
+	p.applied = applied
+	handled := map[string]bool{}
+	use := func(linter, rule string, st Status, note string) {
+		handled[linter] = true
+		p.add(source, linter, rule, st, note)
+		p.enable(rule, level(linter))
+		applied[linter] = rule
+	}
+	if sel.on("gochecknoinits") {
+		use("gochecknoinits", "no-init", Migrated, "")
+	}
+	if sel.on("forbidigo") {
+		p.forbidigo(d, d.obj(settings, "forbidigo"), source, use)
+	}
+	if sel.on("depguard") {
+		p.depguard(d, d.obj(settings, "depguard"), source, use)
+	}
+	if sel.on("revive") {
+		p.reviveLinter(d, d.obj(settings, "revive"), source, use)
+	}
+	if sel.on("godoclint") {
+		use("godoclint", "doc-comment", Partial, "checks doc comment form; vxlint also requires at most two lines and bans inline comments, and does not run the godoclint options")
+	}
+	for _, st := range []string{"staticcheck", "stylecheck"} {
+		if sel.on(st) && (st == "stylecheck" || v2) && staticcheckDoc(d.strs(d.obj(settings, st), "checks")) {
+			use(st, "doc-comment", Partial, "the enabled ST1000, ST1020, ST1021 or ST1022 map to doc-comment; the other checks are not migrated")
+		}
+	}
+	if sel.on("nolintlint") && !d.flag(d.obj(settings, "nolintlint"), "allow-unused") {
+		use("nolintlint", "nolint-unused", Partial, "reports unused //nolint:rule only for vxlint rules; require-explanation and require-specific are not checked")
+	}
+	for _, n := range sel.names() {
+		if !handled[n] {
+			p.add(source, n, "", Unsupported, "keep running golangci-lint for it")
+		}
+	}
+	for _, n := range []string{"staticcheck", "revive"} {
+		if handled[n] {
+			p.add(source, n, "", Unsupported, "its other checks are not migrated; keep running golangci-lint for them")
+		}
+	}
+	if sel.all {
+		p.add(source, "(every other linter)", "", Unsupported, "enable-all or default all turns on linters vxlint does not have")
+	}
+	issues := d.obj(m, "issues")
+	for _, k := range optionKeys {
+		if v, ok := issues[k]; ok && v != false && v != "" {
+			p.add(source, "issues."+k, "", Unsupported, "vxlint always reports every finding")
+		}
+	}
+	if len(d.list(issues, "exclude")) > 0 {
+		p.add(source, "issues.exclude", "", Unsupported, "message filters are not migrated")
+	}
+	p.exclusions(d, m, v2, source, applied)
+	if run := d.obj(m, "run"); run != nil {
+		if v, ok := run["tests"].(bool); ok && !v {
+			p.addExclude("**/*_test.go")
+		}
+		for _, k := range []string{"skip-dirs", "skip-files"} {
+			p.excludeRegexes(d.strs(run, k), source, k)
+		}
+	}
+	return kind
+}
+
+func (p *plan) excludeRegexes(res []string, source, key string) {
+	for _, re := range res {
+		g, ok := regexGlobs(re, true)
+		if !ok {
+			p.add(source, key, "", Unsupported, "regular expression "+re+" is not a plain path; add a glob to exclude by hand")
+			continue
+		}
+		p.addExclude(g...)
+	}
+}
+
+func (p *plan) exclusions(d *doc, m map[string]any, v2 bool, source string, applied map[string]string) {
+	var rs []any
+	if v2 {
+		ex := d.obj(d.obj(m, "linters"), "exclusions")
+		p.excludeRegexes(d.strs(ex, "paths"), source, "exclusions.paths")
+		rs = d.list(ex, "rules")
+	} else {
+		issues := d.obj(m, "issues")
+		p.excludeRegexes(d.strs(issues, "exclude-dirs"), source, "exclude-dirs")
+		p.excludeRegexes(d.strs(issues, "exclude-files"), source, "exclude-files")
+		rs = d.list(issues, "exclude-rules")
+	}
+	for _, r := range rs {
+		rm, ok := r.(map[string]any)
+		if !ok {
+			continue
+		}
+		var targets []string
+		linters := d.strs(rm, "linters")
+		for _, l := range linters {
+			if r, ok := applied[l]; ok && !slices.Contains(targets, r) {
+				targets = append(targets, r)
+			}
+		}
+		if len(linters) == 0 {
+			for _, r := range applied {
+				if !slices.Contains(targets, r) {
+					targets = append(targets, r)
+				}
+			}
+		}
+		if len(targets) == 0 {
+			continue
+		}
+		path := d.str(rm, "path")
+		desc := "exclusion for " + strings.Join(linters, ", ")
+		if path == "" || rm["text"] != nil || rm["source"] != nil || rm["path-except"] != nil {
+			p.add(source, desc, "", Unsupported, "needs a path alone; text, source and path-except filters are not migrated, so vxlint reports those findings")
+			continue
+		}
+		g, ok := regexGlobs(path, false)
+		if !ok {
+			p.add(source, desc, "", Unsupported, "path "+path+" is not a plain path; add a glob override by hand")
+			continue
+		}
+		off := map[string]string{}
+		for _, t := range targets {
+			off[t] = "off"
+		}
+		p.override(g, off)
+	}
+}
+
+func (p *plan) forbidigo(d *doc, s map[string]any, source string, use func(string, string, Status, string)) {
+	var notes []string
+	forbid := d.list(s, "forbid")
+	if forbid == nil {
+		p.forbid = append(p.forbid, pattern{forbidigoDefault, ""})
+		notes = append(notes, "the default patterns also forbid the builtins print and println, which forbid-call does not match")
+	}
+	for _, e := range forbid {
+		switch v := e.(type) {
+		case string:
+			p.forbid = append(p.forbid, pattern{v, ""})
+		case map[string]any:
+			pat := d.str(v, "pattern")
+			if pat == "" {
+				pat = d.str(v, "p")
+			}
+			if v["pkg"] != nil {
+				notes = append(notes, "the pkg filter of "+pat+" is not supported, so the pattern is tested on every package")
+			}
+			p.forbid = append(p.forbid, pattern{pat, d.str(v, "msg")})
+		default:
+			d.fail("forbid", "a list of strings or mappings")
+		}
+	}
+	p.forbidSet = true
+	if d.flag(s, "analyze-types") {
+		notes = append(notes, "analyze-types: forbid-call resolves the package by import name, so a local variable that shadows it is still matched and methods on values are not")
+	}
+	st := Migrated
+	if len(notes) > 0 {
+		st = Partial
+	}
+	use("forbidigo", "forbid-call", st, strings.Join(notes, "; "))
+}
+
+func (p *plan) depguard(d *doc, s map[string]any, source string, use func(string, string, Status, string)) {
+	var notes []string
+	p.denyOn = true
+	rs := d.obj(s, "rules")
+	names := make([]string, 0, len(rs))
+	for n := range rs {
+		names = append(names, n)
+	}
+	slices.Sort(names)
+	for _, n := range names {
+		rm, ok := rs[n].(map[string]any)
+		if !ok {
+			d.fail(n, "a mapping")
+			continue
+		}
+		l := denyList{name: n, files: "all"}
+		var rest []string
+		l.files, l.skipDirs, rest = depguardFiles(d.strs(rm, "files"))
+		for _, r := range rest {
+			notes = append(notes, "rule "+n+": the files filter "+r+" is not supported, so the list applies to the files of the other filters")
+		}
+		if len(d.strs(rm, "allow")) > 0 {
+			notes = append(notes, "rule "+n+": the allow list is not migrated, vxlint only denies what is listed")
+		}
+		for _, e := range d.list(rm, "deny") {
+			if em, ok := e.(map[string]any); ok {
+				l.deny = append(l.deny, denied{d.str(em, "pkg"), d.str(em, "desc")})
+			}
+		}
+		if len(l.deny) > 0 {
+			p.deny = append(p.deny, l)
+		}
+	}
+	if pk := d.strs(s, "packages"); len(pk) > 0 {
+		l := denyList{name: "legacy", files: "all"}
+		for _, x := range pk {
+			l.deny = append(l.deny, denied{x, ""})
+		}
+		p.deny = append(p.deny, l)
+	}
+	st := Migrated
+	if len(notes) > 0 {
+		st = Partial
+	}
+	use("depguard", "deny-import", st, strings.Join(notes, "; "))
+}
+
+func depguardFiles(files []string) (kind string, skip, rest []string) {
+	kind = "all"
+	for _, f := range files {
+		neg := strings.HasPrefix(f, "!")
+		g := strings.TrimPrefix(f, "!")
+		switch {
+		case g == "$all":
+		case (g == "$test" || g == "**/*_test.go") && neg:
+			kind = "sources"
+		case g == "$test" || g == "**/*_test.go":
+			kind = "tests"
+		case neg && strings.HasPrefix(g, "**/") && (strings.HasSuffix(g, "/**") || strings.HasSuffix(g, "/*")):
+			dir := strings.TrimSuffix(strings.TrimSuffix(strings.TrimPrefix(g, "**/"), "/**"), "/*")
+			if dir == "" || strings.ContainsAny(dir, "*/") {
+				rest = append(rest, f)
+			} else {
+				skip = append(skip, dir)
+			}
+		default:
+			rest = append(rest, f)
+		}
+	}
+	return
+}
+
+func (p *plan) reviveLinter(d *doc, s map[string]any, source string, use func(string, string, Status, string)) {
+	rs := d.list(s, "rules")
+	names := []string{"exported", "package-comments"}
+	if rs != nil {
+		names = nil
+		for _, r := range rs {
+			if rm, ok := r.(map[string]any); ok && !d.flag(rm, "disabled") {
+				if n := d.str(rm, "name"); n == "exported" || n == "package-comments" {
+					names = append(names, n)
+				}
+			}
+		}
+	}
+	if len(names) > 0 {
+		use("revive", "doc-comment", Partial, reviveNote(names))
+	}
+}
+
+func reviveNote(names []string) string {
+	return strings.Join(names, " and ") + " map to doc-comment, which wants a doc comment of at most two lines on exported symbols and bans inline comments, and does not require the comment to start with the name"
+}
+
+func staticcheckDoc(checks []string) bool {
+	state := map[string]bool{}
+	for _, c := range checks {
+		neg := strings.HasPrefix(c, "-")
+		c = strings.TrimPrefix(c, "-")
+		for _, id := range docChecks {
+			if c == "all" || c == "*" || c == id || strings.HasSuffix(c, "*") && strings.HasPrefix(id, strings.TrimSuffix(c, "*")) {
+				state[id] = !neg
+			}
+		}
+	}
+	for _, on := range state {
+		if on {
+			return true
+		}
+	}
+	return false
+}
+
+var docChecks = []string{"ST1000", "ST1020", "ST1021", "ST1022"}

@@ -1,0 +1,26 @@
+Sources
+  staticcheck.conf  staticcheck
+
+Migrated (0)
+
+Partial (1)
+  staticcheck -> doc-comment: the enabled ST1000, ST1020, ST1021 or ST1022 map to doc-comment
+
+Unsupported: keep running the original linter for these (1)
+  staticcheck: no SA, S1, QF or other ST check is migrated; keep running staticcheck
+
+Totals: migrated=0 partial=1 unsupported=1
+//nolint directives keep working: vxlint reads them with the golangci-lint semantics.
+
+Proposed .vxlint.yml (dry run, add -write to create it):
+
+# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
+rules:
+  doc-comment: error
+  adr-ref: "off"
+  clock-seam: "off"
+  env-root: "off"
+  layout: "off"
+  no-init: "off"
+  forbid-call: "off"
+  deny-import: "off"

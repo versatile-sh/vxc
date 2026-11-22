@@ -1,0 +1,91 @@
+package migrate
+
+import (
+	"slices"
+
+	"github.com/versatile-sh/vxc/lint/rules"
+)
+
+// Status says how much of a source setting vxlint reproduces.
+type Status string
+
+// The three outcomes of mapping one setting.
+const (
+	Migrated    Status = "migrated"
+	Partial     Status = "partial"
+	Unsupported Status = "unsupported"
+)
+
+// Item is one setting of a source config and what happened to it.
+type Item struct {
+	Source string `json:"source"`
+	Linter string `json:"linter"`
+	Rule   string `json:"rule,omitempty"`
+	Status Status `json:"status"`
+	Note   string `json:"note,omitempty"`
+}
+
+type pattern struct{ match, message string }
+
+type denied struct{ pkg, message string }
+
+type denyList struct {
+	name, files string
+	skipDirs    []string
+	deny        []denied
+}
+
+type override struct {
+	files  []string
+	levels map[string]string
+}
+
+type plan struct {
+	levels    map[string]string
+	forbid    []pattern
+	forbidSet bool
+	denyOn    bool
+	deny      []denyList
+	overrides []override
+	exclude   []string
+	applied   map[string]string
+	items     []Item
+}
+
+var ruleOrder = append(rules.Names(), "nolint-unused")
+
+func (p *plan) add(source, linter, rule string, st Status, note string) {
+	p.items = append(p.items, Item{Source: source, Linter: linter, Rule: rule, Status: st, Note: note})
+}
+
+func (p *plan) enable(rule, level string) {
+	if p.levels == nil {
+		p.levels = map[string]string{}
+	}
+	if p.levels[rule] != "error" {
+		p.levels[rule] = level
+	}
+}
+
+func (p *plan) override(files []string, level map[string]string) {
+	if len(files) > 0 && len(level) > 0 {
+		p.overrides = append(p.overrides, override{files, level})
+	}
+}
+
+func (p *plan) addExclude(globs ...string) {
+	for _, g := range globs {
+		if !slices.Contains(p.exclude, g) {
+			p.exclude = append(p.exclude, g)
+		}
+	}
+}
+
+func (p *plan) mapped() bool {
+	for _, it := range p.items {
+		if it.Status != Unsupported && it.Rule != "" {
+			return true
+		}
+	}
+	return false
+}

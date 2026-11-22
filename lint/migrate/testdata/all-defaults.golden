@@ -1,0 +1,40 @@
+Sources
+  .golangci.yml  golangci-lint v2
+
+Migrated (1)
+  depguard -> deny-import
+
+Partial (4)
+  forbidigo -> forbid-call: the default patterns also forbid the builtins print and println, which forbid-call does not match
+  revive -> doc-comment: exported and package-comments map to doc-comment, which wants a doc comment of at most two lines on exported symbols and bans inline comments, and does not require the comment to start with the name
+  godoclint -> doc-comment: checks doc comment form; vxlint also requires at most two lines and bans inline comments, and does not run the godoclint options
+  nolintlint -> nolint-unused: reports unused //nolint:rule only for vxlint rules; require-explanation and require-specific are not checked
+
+Unsupported: keep running the original linter for these (2)
+  revive: its other checks are not migrated; keep running golangci-lint for them
+  (every other linter): enable-all or default all turns on linters vxlint does not have
+
+Totals: migrated=1 partial=4 unsupported=2
+//nolint directives keep working: vxlint reads them with the golangci-lint semantics.
+
+Proposed .vxlint.yml (dry run, add -write to create it):
+
+# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
+rules:
+  doc-comment: error
+  adr-ref: "off"
+  clock-seam: "off"
+  env-root: "off"
+  layout: "off"
+  no-init: "off"
+  forbid-call: error
+  deny-import: error
+  nolint-unused: error
+options:
+  forbid-call:
+    patterns:
+      - match: ^(fmt\.Print(|f|ln)|print|println)$
+    exclude-dirs: []
+    exclude-files: []
+  deny-import:
+    lists: []

@@ -1,0 +1,57 @@
+Sources
+  .golangci.yml  golangci-lint v1
+
+Migrated (1)
+  gochecknoinits -> no-init
+
+Partial (3)
+  forbidigo -> forbid-call: the pkg filter of ^time\.Sleep$ is not supported, so the pattern is tested on every package; analyze-types: forbid-call resolves the package by import name, so a local variable that shadows it is still matched and methods on values are not
+  depguard -> deny-import: rule main: the allow list is not migrated, vxlint only denies what is listed
+  stylecheck -> doc-comment: the enabled ST1000, ST1020, ST1021 or ST1022 map to doc-comment; the other checks are not migrated
+
+Unsupported: keep running the original linter for these (4)
+  gosimple: keep running golangci-lint for it
+  issues.new-from-rev: vxlint always reports every finding
+  issues.exclude: message filters are not migrated
+  exclusion for depguard: path ^(a|b/.*/c) is not a plain path; add a glob override by hand
+
+Totals: migrated=1 partial=3 unsupported=4
+//nolint directives keep working: vxlint reads them with the golangci-lint semantics.
+
+Proposed .vxlint.yml (dry run, add -write to create it):
+
+# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
+rules:
+  doc-comment: error
+  adr-ref: "off"
+  clock-seam: "off"
+  env-root: "off"
+  layout: "off"
+  no-init: error
+  forbid-call: error
+  deny-import: error
+options:
+  forbid-call:
+    patterns:
+      - match: ^fmt\.Print.*$
+        message: use the logger
+      - match: ^time\.Sleep$
+    exclude-dirs: []
+    exclude-files: []
+  deny-import:
+    lists:
+      - name: main
+        deny:
+          - pkg: github.com/pkg/errors
+            message: use errors
+overrides:
+  - files:
+      - '**/*internal/legacy/**'
+    rules:
+      no-init: "off"
+      forbid-call: "off"
+exclude:
+  - '**/*generated*'
+  - '**/*generated*/**'
+  - '**/*_test.go'
+  - '**/*third_party/**'

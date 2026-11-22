@@ -1,0 +1,4 @@
+exclusions:
+  rules:
+    - path: (^|/)gen/
+      linters: [gochecknoinits]

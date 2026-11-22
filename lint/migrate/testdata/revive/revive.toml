@@ -1,0 +1,7 @@
+severity = "warning"
+
+[rule.exported]
+[rule.package-comments]
+[rule.var-naming]
+[rule.unused-parameter]
+disabled = true

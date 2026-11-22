@@ -1,0 +1,42 @@
+run:
+  tests: false
+  skip-dirs:
+    - third_party$
+linters:
+  disable-all: true
+  enable:
+    - gochecknoinits
+    - forbidigo
+    - depguard
+    - stylecheck
+    - gosimple
+linters-settings:
+  forbidigo:
+    forbid:
+      - p: ^fmt\.Print.*$
+        msg: use the logger
+      - p: ^time\.Sleep$
+        pkg: ^time$
+    analyze-types: true
+  depguard:
+    rules:
+      main:
+        list-mode: strict
+        allow:
+          - $gostd
+        deny:
+          - pkg: github.com/pkg/errors
+            desc: use errors
+  stylecheck:
+    checks: ["all", "-ST1000"]
+issues:
+  exclude-dirs:
+    - generated
+  exclude-rules:
+    - path: internal/legacy/
+      linters: [forbidigo, gochecknoinits]
+    - path: '^(a|b/.*/c)'
+      linters: [depguard]
+  new-from-rev: HEAD~1
+  exclude:
+    - "Error return value"
