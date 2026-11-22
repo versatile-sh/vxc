@@ -28,9 +28,11 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 - O vxfmt executa o gofumpt até um ponto fixo (no máximo três passadas), então sua saída é estável onde a do gofumpt v0.12.0 não é (issue 365 do gofumpt).
 - O `kit/load` respeita a diretiva `ignore` do go.mod ao expandir `./...`, e reporta fontes C, C++, Objective-C e Fortran em um pacote que não usa cgo.
 
-{/* i18n-section:7337629d6d18 */}
+{/* i18n-section:a912d8a7d45b */}
 
 ### Alterado
+
+- O vxlint percorre o armazenamento de nós de cada arquivo uma única vez para as regras que leem nós por tipo (`shallow.NodeRule`: clock-seam, env-root, forbid-call), em vez de uma vez por regra, e pula uma regra de nós cujos tipos um arquivo totalmente analisado não tem (`ast.File.Seen`). Mesmos achados: 150 saídas (5 corpora, 30 invocações) idênticas à main. Instruções de usuário, `-no-cache`, 4 workers, núcleos 12-15: prometheus de 2,12G para 2,03G (-4,5 por cento), kubernetes de 9,51G para 9,32G (-2 por cento).
 
 - O vxlint verifica os corpos de função que nenhuma regra lê com um reconhecedor que roda a gramática do go/parser sobre os tokens e não constrói nós (`syntax.Parser.Recognize`); um corpo que ele não consegue provar válido é analisado por completo, e um arquivo com erro ainda recebe o primeiro erro do próprio go/parser. Reportar erros de sintaxe nos corpos custa cerca de 8 por cento mais instruções do que não verificá-los (prometheus 1,33G, 1,44G, contra 1,98G do parse completo; kubernetes 6,85G, 7,38G, contra 10,29G), com os mesmos achados.
 - O vxlint reporta, por padrão, um erro de sintaxe dentro de um corpo de função que nenhuma regra lê, com o primeiro erro do go/parser: todo corpo é verificado uma vez. `-full-parse` e `full-parse: true` são mantidos e não mudam mais o que é reportado.

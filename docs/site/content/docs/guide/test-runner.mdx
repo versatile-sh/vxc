@@ -47,7 +47,7 @@ Selection reads code and files, not the environment. A test that depends on an e
 
 ## Proof
 
-On etcd and prometheus, every package that failed in a full `go test` run after a fault was injected into one library file (10 faults, up to 59 failing packages) was selected. A change to the etcd server binary selects the end-to-end tests that run it. The replay of 13 recorded commits passes too, but each of those full runs had one failing package, the same on every commit of its repository, so it shows little. Speed against `go test ./...` and the selection peers is not measured yet, so no speed claim is made here.
+On etcd and prometheus, every package that failed in a full `go test` run after a fault was injected into one library file (10 faults, up to 59 failing packages) was selected. A change to the etcd server binary selects the end-to-end tests that run it. The replay of 13 recorded commits passes too, but each of those full runs had one failing package, the same on every commit of its repository, so it shows little. On three real etcd commits, vxtest used 1.9 to 21.7 times less CPU than `go test` on the full suite, with the same result for every test it ran and for every package it skipped (9,216 test results compared, 0 mismatches); three runs per side, so no row is significant at 0.05 yet. The tables are on the [benchmarks](/docs/guide/benchmarks#vxtest) page.
 
 ## Verdict
 

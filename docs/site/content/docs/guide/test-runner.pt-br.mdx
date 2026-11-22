@@ -55,11 +55,11 @@ O resumo da seleção vai para a saída de erro, então a saída padrão continu
 
 A seleção lê código e arquivos, não o ambiente. Um teste que depende de uma variável de ambiente, da rede, do relógio, de um arquivo fora da árvore do seu pacote lido via `../`, ou de outro GOOS ou conjunto de tags pode falhar sem nenhuma mudança que o vxtest veja. Toda empresa que seleciona testes em produção também roda a suíte inteira de forma agendada ou depois do merge. Faça o mesmo: por exemplo `vxtest --all` toda noite ou no `main`.
 
-{/* i18n-section:b15748e071da */}
+{/* i18n-section:bfb7d42a7125 */}
 
 ## Prova
 
-No etcd e no prometheus, todo pacote que falhou numa execução completa de `go test` depois de uma falha injetada num arquivo de biblioteca (10 falhas, até 59 pacotes falhando) foi selecionado. Uma mudança no binário do servidor do etcd seleciona os testes end-to-end que o rodam. A reexecução de 13 commits registrados também passa, mas cada uma dessas execuções completas teve um pacote falhando, o mesmo em todo commit do seu repositório, então ela mostra pouco. A velocidade contra `go test ./...` e contra as ferramentas de seleção concorrentes ainda não foi medida, então aqui não há afirmação de velocidade.
+No etcd e no prometheus, todo pacote que falhou numa execução completa de `go test` depois de uma falha injetada num arquivo de biblioteca (10 falhas, até 59 pacotes falhando) foi selecionado. Uma mudança no binário do servidor do etcd seleciona os testes end-to-end que o rodam. A reexecução de 13 commits registrados também passa, mas cada uma dessas execuções completas teve um pacote falhando, o mesmo em todo commit do seu repositório, então ela mostra pouco. Em três commits reais do etcd, o vxtest usou de 1,9 a 21,7 vezes menos CPU que o `go test` na suíte inteira, com o mesmo resultado para cada teste que rodou e para cada pacote que pulou (9.216 resultados de teste comparados, 0 divergências); três execuções por lado, então nenhuma linha é significativa a 0,05 ainda. As tabelas estão na página de [benchmarks](/docs/guide/benchmarks#vxtest).
 
 {/* i18n-section:85333751be61 */}
 

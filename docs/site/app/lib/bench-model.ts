@@ -113,14 +113,16 @@ export type Case = {
   rows: CaseRow[];
 };
 
+import type { RankTool, ToolRank } from './tool-ranks';
+
 export type Bench = {
+  ranks: Record<RankTool, ToolRank>;
   verdicts: Verdict[];
   usecases: { session: string; scope: string; rows: UseCaseRow[] } | null;
   cases: Case[];
   machine: string;
   versions: string;
   corpora: Corpus[];
-  formatPeers: FormatPeer[];
   intervals: Interval[];
   parity: Parity[];
   evolution: Series[];

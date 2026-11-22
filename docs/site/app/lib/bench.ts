@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { toolRanks } from './tool-ranks';
 import type { Bench, BenchGroup, Case, CaseParity, CaseRow, Corpus, Feature, Market, Measure, Series, UseCaseRow, Verdict } from './bench-model';
 
 type HistoryRow = {
@@ -170,20 +171,20 @@ export function buildBench(dir: string = benchmarks, lang: 'en' | 'pt-br' = 'en'
       .filter((h) => h.tool === 'gvlint' && h.corpus === corpus && h.mode === 'warm' && h.median_s !== null && h.rules.join(',') === FIVE)
       .map((h) => ({ session: h.session, date: h.date, s: h.median_s! })),
   }));
-  const shipped = new Set(['vxlint', 'vxfmt', 'vxtest']);
+  const shipped = new Set(['vxlint', 'vxfmt', 'vxtest', 'kit/load', 'vxc_parser']);
   const verdicts = (data.verdicts ?? []).filter((v) => shipped.has(v.tool) && !internal.test(v.peer)).map((v) => JSON.parse(publicText(JSON.stringify(v))) as Verdict)
     .map((v) => ({ ...v, more: v.more ?? [], less: v.less ?? [], targets: v.targets ?? [], sameResult: v.sameResult ? { ...v.sameResult, corpora: v.sameResult.corpora ?? [] } : null }));
   const cases = normalizeCases(
     (data.cases ?? []).filter((c) => !internal.test(JSON.stringify(c.peers))).map((c) => ({ ...c, rows: c.rows.filter((r) => !internal.test(r.peer)) })),
   );
   return {
+    ranks: toolRanks(readFileSync(join(dir, 'results.md'), 'utf8')),
     verdicts,
     usecases: data.usecases ? { session: data.usecases.session, scope: data.usecases.scope, rows: data.usecases.rows.filter((r) => !internal.test(r.incumbent)) } : null,
     cases,
     machine: data.machine,
     versions: data.versions.replace(/vlint [^·]*· /, ''),
     corpora: result,
-    formatPeers: goOnly(data.market.vxfmt.peers.direct),
     intervals: history
       .filter((h) => h.tool === 'gvlint' && h.ratio_ci95 && h.runs && h.session !== 'stats-demo')
       .map((h) => ({ corpus: h.corpus, session: h.session, runs: h.runs!, ratio: h.ratio!, lo: h.ratio_ci95![0], hi: h.ratio_ci95![1] })),
