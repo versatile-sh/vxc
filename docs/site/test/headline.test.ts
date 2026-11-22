@@ -7,13 +7,13 @@ import { noOrphan, sentences, units } from "../app/lib/headline";
 import { HEADLINE_FIT } from "../app/lib/headline-fit";
 import { ui } from "../app/lib/ui";
 
-const LAYOUT = { gutter: 20, gutterMd: 32, md: 768, lg: 1024, main: 1280, mascot: 352, gap: 40, floor: 36, cap: 84 };
+const LAYOUT = { gutter: 20, gutterMd: 32, md: 768, lg: 1024, main: 1280, gap: 56, copyShare: 1.1 / 2.1, floor: 36, cap: 84 };
 const WIDTHS = [320, 375, 768, 1024, 1280, 1440, 1920];
 
 function copyWidth(viewport: number): number {
   if (viewport < LAYOUT.md) return viewport - 2 * LAYOUT.gutter;
   if (viewport < LAYOUT.lg) return viewport - 2 * LAYOUT.gutterMd;
-  return Math.min(viewport, LAYOUT.main) - 2 * LAYOUT.gutterMd - LAYOUT.mascot - LAYOUT.gap;
+  return (Math.min(viewport, LAYOUT.main) - 2 * LAYOUT.gutterMd - LAYOUT.gap) * LAYOUT.copyShare;
 }
 
 function fontSize(copy: number, fit: { wide: number; narrow: number }): number {
