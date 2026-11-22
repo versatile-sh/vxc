@@ -28,6 +28,21 @@ const (
 	high = 2
 )
 
+// Shapes are the supported shapes. // want `doc comment has 3 lines, the limit is 2`
+// Two.
+// Three.
+type (
+	Circle int // want `exported Circle has no doc comment` `inline comment`
+	// Square is documented on its spec.
+	Square int
+)
+
+// kinds are private. // want `doc comment on an unexported group`
+type (
+	dot  int
+	line int
+)
+
 // Store keeps records.
 type Store interface {
 	// Get returns one record.
