@@ -6,6 +6,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Fixed
 
+- vxlint reads a `.golangci.yml` directly only when neither `-rules` nor `-typed` is given: those flags name what runs, as before the read-through, so `vxlint -rules no-init` on a module with a `.golangci.yml` no longer delegates or adds that config's linters. The vxlint benchmark scenarios pass `-no-config`, so a config-discovery change cannot move them (`lint-equal-cobra-warm-vxlint` printed 19 lines instead of its record's 12 on main after a separate change).
 - `kit/load` keys its cache on the full Go version and vxc's own toolchain, so a GOROOT upgraded in place to a new patch release is read again instead of served stale.
 - `kit/load` caches vendor and main-module directories too, keyed by every file's name, mtime and size and skipping a directory with a file younger than two seconds or a symlink, as the go command's module index does; embed patterns are resolved at each load. Warm kubernetes load: 1.03 s to 0.31 s. vxtest now uses this cache under its cache directory.
 - `kit/load` checks test import cycles by walking up from the package through its importers instead of down through every test dependency, and lists each directory once per load.

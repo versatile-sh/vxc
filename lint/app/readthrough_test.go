@@ -55,3 +55,18 @@ func TestGolangciDelegation(t *testing.T) {
 		}
 	}
 }
+
+func TestGolangciNotReadWithExplicitRules(t *testing.T) {
+	dir := module(t)
+	write(t, dir, map[string]string{
+		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [whitespace]\n",
+		"init.go":       "package m\n\nfunc init() {}\n",
+	})
+	out, errOut, err := lintIn(dir, "-rules", "no-init")
+	if failed(err) {
+		t.Fatalf("%v: %s", err, errOut)
+	}
+	if !strings.Contains(out, "init.go:3:1:") || strings.Contains(errOut, "not covered") {
+		t.Fatalf("stdout %q stderr %q: -rules must not read the .golangci.yml", out, errOut)
+	}
+}

@@ -101,6 +101,7 @@ func Lint(args []string, out, errOut io.Writer) error {
 	if err != nil {
 		return err
 	}
+	cf.explicit = *names != "" || tf.names != ""
 	cfg, deleg, err := loadConfig(cf, root, modRoot, errOut)
 	if err != nil {
 		return err

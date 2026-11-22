@@ -18,9 +18,10 @@ import (
 )
 
 type configFlags struct {
-	path    string
-	none    bool
-	explain bool
+	path     string
+	none     bool
+	explain  bool
+	explicit bool
 }
 
 func loadConfig(f configFlags, root, modRoot string, warn io.Writer) (*rules.Config, *delegation, error) {
@@ -53,6 +54,8 @@ func chooseConfig(f configFlags, root, modRoot string, warn io.Writer) (*rules.C
 		return nil, nil, "", err
 	case src.Found:
 		return parseSection(src.Section, warn)
+	case f.explicit:
+		return nil, nil, "none: -rules or -typed names what runs, so no .golangci.yml is read", nil
 	}
 	return golangci(root, modRoot, warn)
 }
