@@ -14,6 +14,11 @@ import (
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/golang/shallow"
 	"github.com/versatile-sh/vxc/lint/rules"
+	"github.com/versatile-sh/vxc/lint/rules/clockseam"
+	"github.com/versatile-sh/vxc/lint/rules/envroot"
+	"github.com/versatile-sh/vxc/lint/rules/forbidcall"
+
+	vx "github.com/versatile-sh/vxc/parser/ast"
 )
 
 const dotImports = `package x
@@ -108,6 +113,53 @@ func TestSeenKindsCoverTheKindsOfTheNodes(t *testing.T) {
 			if !shallow.Kinds(k).Intersects(s.Seen) {
 				t.Fatalf("%s: kind %d is not in Seen", name, k)
 			}
+		}
+	}
+}
+
+func TestNodeRulesReportOnlyOnTheKindsTheyDeclare(t *testing.T) {
+	total := 0
+	for name, src := range sources(t) {
+		fset := token.NewFileSet()
+		ast, err := parser.ParseFile(fset, name, src, parser.ParseComments|parser.SkipObjectResolution)
+		if err != nil {
+			continue
+		}
+		tree := shallow.FromAST(port.File{AST: ast, Src: []byte(src), Path: name, PkgPath: "m/pkg", Rel: "pkg", Module: "m"})
+		for _, r := range rules.Default() {
+			nr, ok := r.(shallow.NodeRule)
+			if !ok {
+				continue
+			}
+			var at vx.Kind
+			visit, _ := nr.Plan(tree, func(token.Pos, string, ...any) {
+				total++
+				if !nr.Kinds().Has(at) {
+					t.Errorf("%s: %s reports on kind %d, outside its Kinds", name, nr.Name(), at)
+				}
+			})
+			if visit == nil {
+				continue
+			}
+			for id, k := range tree.Store.Kind[1:] {
+				at = k
+				visit(vx.NodeID(id + 1))
+			}
+		}
+	}
+	if total == 0 {
+		t.Fatal("no finding to check")
+	}
+}
+
+func TestEachRuleRunsOncePerFileOrByNodeKind(t *testing.T) {
+	byKind := map[string]bool{clockseam.Name: true, envroot.Name: true, forbidcall.Name: true}
+	for _, r := range rules.Default() {
+		if _, ok := r.(shallow.Rule); !ok {
+			t.Errorf("%s does not read the node store", r.Name())
+		}
+		if _, node := r.(shallow.NodeRule); node != byKind[r.Name()] {
+			t.Errorf("%s: by node kind %v, want %v; a rule that walks the nodes is a NodeRule, any other runs once per file", r.Name(), node, byKind[r.Name()])
 		}
 	}
 }

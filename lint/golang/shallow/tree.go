@@ -51,8 +51,8 @@ func (t Tree) Resolved() *semantic.Info {
 	return &t.res.info
 }
 
-// Rule is a port.SyntaxRule that reads the node store. CheckStore reports at Tree positions and returns false when it
-// needs the function bodies, so the engine parses them and calls it again with a Full tree.
+// Rule is a port.SyntaxRule that reads the node store once per file, or by node kind when it is a NodeRule. CheckStore
+// returns false when it needs the function bodies, so the engine parses them and calls it again with a Full tree.
 type Rule interface {
 	port.SyntaxRule
 	CheckStore(t Tree, report port.Report) bool
