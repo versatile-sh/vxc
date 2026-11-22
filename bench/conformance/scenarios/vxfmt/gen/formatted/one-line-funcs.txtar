@@ -1,0 +1,15 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: success
+tags: vxfmt formatted
+summary: one-line function bodies, already formatted
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func Zero() int { return 0 }
+
+func Nop() {}

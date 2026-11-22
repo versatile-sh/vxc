@@ -29,7 +29,7 @@ source: "docs/configuration.md"
 
 Um `//nolint:rule` que não silencia nada é resto de código que mudou. Ele esconde o próximo achado real naquela linha e diz ao leitor que uma regra dispara onde não dispara. A regra reporta cada diretiva assim para que possa ser apagada.
 
-{/* i18n-section:d7fe2961733d */}
+{/* i18n-section:ffc92db7ae7b */}
 
 ## Exemplo
 
@@ -45,7 +45,7 @@ $ vxlint -config unused.yml internal/quiet
 internal/quiet/quiet.go:27:2: use of `fmt.Println` forbidden because "write through an injected writer or logger"
 internal/quiet/quiet.go:35:11: time.Now: read time through the injected clock port
 internal/quiet/quiet.go:35:17: warning: //nolint directive for env-root suppresses nothing
-files=1 excluded=0 bytes=713 findings=3 errors=0 warnings=1
+files=1 excluded=0 bytes=713 findings=3 errors=0 warnings=1 cached=0
 $ echo $?
 1
 ```

@@ -1,0 +1,14 @@
+tool: vxlint
+peers: vlint
+category: success
+tags: vlint adr-ref
+rules: adr-ref
+summary: a word that starts with adr
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+const S = "adrenaline"

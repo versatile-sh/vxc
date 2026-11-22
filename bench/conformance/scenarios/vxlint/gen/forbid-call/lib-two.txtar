@@ -1,0 +1,19 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: forbid-call
+rules: forbid-call
+summary: two forbidden calls in one expression in a library package
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import (
+	"context"
+	"fmt"
+)
+
+func F() { fmt.Println(context.TODO()) }

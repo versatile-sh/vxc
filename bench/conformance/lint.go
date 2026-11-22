@@ -1,0 +1,359 @@
+package conformance
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+)
+
+// Linters maps a vxlint rule to the golangci-lint linter it ports.
+var Linters = map[string]string{"no-init": "gochecknoinits", "forbid-call": "forbidigo", "deny-import": "depguard", "nolint-unused": "nolintlint"}
+
+// VlintRules are the vxlint rules ported from vlint, each run there with the flag of its name without dashes.
+var VlintRules = []string{"doc-comment", "adr-ref", "clock-seam", "env-root", "layout"}
+
+var (
+	location     = regexp.MustCompile(`^(\S+\.go):(\d+):(\d+): (.*)$`)
+	crashed      = regexp.MustCompile(`(?m)^(panic: |fatal error: |goroutine \d+ \[)`)
+	nolintUnused = regexp.MustCompile("^directive `.*` is unused for linter \"([a-z0-9]+)\"$")
+)
+
+type ran struct {
+	stdout, stderr []byte
+	exit           int
+}
+
+func command(ctx context.Context, dir string, env []string, name string, args ...string) (ran, error) {
+	cmd := exec.CommandContext(ctx, name, args...)
+	cmd.Dir, cmd.Env = dir, env
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	err := cmd.Run()
+	r := ran{stdout: stdout.Bytes(), stderr: stderr.Bytes()}
+	if crashed.Match(r.stderr) || crashed.Match(r.stdout) {
+		return r, fmt.Errorf("%s crashed: %s", name, bytes.TrimSpace(append(r.stdout, r.stderr...)))
+	}
+	var ee *exec.ExitError
+	switch {
+	case errors.As(err, &ee) && ee.ExitCode() >= 0:
+		r.exit = ee.ExitCode()
+	case err != nil:
+		return r, err
+	}
+	return r, nil
+}
+
+// Env is the environment every side runs in: base, the caller's, with the go command pinned offline to the local toolchain
+// and its build settings cleared, then the scenario's own variables.
+func Env(base []string, s *Scenario) []string {
+	drop := []string{"GOFLAGS", "GOWORK", "GOOS", "GOARCH", "CGO_ENABLED", "GOPROXY", "GOTOOLCHAIN", "GOSUMDB", "GONOSUMDB", "GOPRIVATE", "GOEXPERIMENT"}
+	var env []string
+	for _, kv := range base {
+		k, _, _ := strings.Cut(kv, "=")
+		if !slices.Contains(drop, k) {
+			env = append(env, kv)
+		}
+	}
+	env = append(env, "GOPROXY=off", "GOTOOLCHAIN=local", "GOSUMDB=off", "GOFLAGS=")
+	return append(env, s.Env...)
+}
+
+func lines(raw []byte) []string {
+	var out []string
+	for _, l := range strings.Split(string(raw), "\n") {
+		if l = strings.TrimRight(l, "\r"); l != "" {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+func toolVersion(name string, args ...string) func(ctx context.Context) (string, error) {
+	return func(ctx context.Context) (string, error) {
+		if _, err := exec.LookPath(name); err != nil {
+			return "", err
+		}
+		out, err := exec.CommandContext(ctx, name, args...).CombinedOutput()
+		if err != nil {
+			return "", fmt.Errorf("%s %s: %w", name, strings.Join(args, " "), err)
+		}
+		first, _, _ := strings.Cut(strings.TrimSpace(string(out)), "\n")
+		return first, nil
+	}
+}
+
+func moduleVersion(name string) func(ctx context.Context) (string, error) {
+	return func(ctx context.Context) (string, error) {
+		path, err := exec.LookPath(name)
+		if err != nil {
+			return "", err
+		}
+		out, err := exec.CommandContext(ctx, "go", "version", "-m", path).Output()
+		if err != nil {
+			return "", err
+		}
+		for _, l := range lines(out) {
+			if f := strings.Fields(l); len(f) >= 3 && f[0] == "mod" {
+				return name + " " + f[1] + " " + f[2], nil
+			}
+		}
+		return name + " (no module version)", nil
+	}
+}
+
+// Vxlint is the vxlint side: the binary at bin, run with -rules from the scenario (nolint-unused turned on through a
+// written .vxlint.yml), -no-config unless it has one, and its args. Each file's parse error is an error line.
+func Vxlint(base []string, bin string) Side {
+	return Side{
+		Name:    "vxlint",
+		Version: func(context.Context) (string, error) { return "vxlint (this checkout)", nil },
+		Run: func(ctx context.Context, dir string, s *Scenario) (Observation, error) {
+			var args []string
+			rules := slices.DeleteFunc(slices.Clone(s.Rules), func(r string) bool { return r == "nolint-unused" })
+			if len(rules) > 0 {
+				args = append(args, "-rules", strings.Join(rules, ","))
+			}
+			switch {
+			case s.Has(".vxlint.yml"):
+			case len(rules) < len(s.Rules):
+				if err := os.WriteFile(filepath.Join(dir, ".vxlint.yml"), []byte("rules:\n  nolint-unused: error\n"), 0o600); err != nil {
+					return Observation{}, err
+				}
+			default:
+				args = append(args, "-no-config")
+			}
+			args = append(append(args, s.Args...), ".")
+			r, err := command(ctx, dir, Env(base, s), bin, args...)
+			if err != nil {
+				return Observation{}, err
+			}
+			o := Observation{Lines: lines(r.stdout), Reason: strings.TrimSpace(string(r.stderr))}
+			switch r.exit {
+			case 0:
+				o.Class = Clean
+			case 1:
+				o.Class = Findings
+			case 2:
+				o.Class = Errored
+			default:
+				return o, fmt.Errorf("vxlint exited %d: %s", r.exit, r.stderr)
+			}
+			for _, l := range lines(r.stderr) {
+				if location.MatchString(l) {
+					o.Lines = append(o.Lines, "error: "+l)
+				}
+			}
+			return o, nil
+		},
+	}
+}
+
+// GolangciLint is the golangci-lint side: the scenario's .golangci.yml, or one built from the shared settings of the
+// linters its rules port. A typecheck issue or a logged error is the error class; a go/parser issue is an error line.
+func GolangciLint(base []string) Side {
+	return Side{
+		Name:    "golangci-lint",
+		Version: toolVersion("golangci-lint", "version", "--short"),
+		Run: func(ctx context.Context, dir string, s *Scenario) (Observation, error) {
+			cfg := filepath.Join(dir, ".golangci.yml")
+			if !s.Has(".golangci.yml") {
+				if err := os.WriteFile(cfg, []byte(GolangciConfig(s.Rules)), 0o600); err != nil {
+					return Observation{}, err
+				}
+			}
+			env := append(Env(base, s), "GOLANGCI_LINT_CACHE="+golangciCache(s))
+			r, err := command(ctx, dir, env, "golangci-lint", "run", "--allow-parallel-runners", "-c", cfg,
+				"--max-issues-per-linter=0", "--max-same-issues=0", "--output.json.path=stdout", "--show-stats=false", "--path-mode=abs", "./...")
+			if err != nil {
+				return Observation{}, err
+			}
+			o := Observation{Reason: strings.TrimSpace(string(r.stderr))}
+			var report struct {
+				Issues []struct {
+					FromLinter, Text string
+					Pos              struct {
+						Filename     string
+						Line, Column int
+					}
+				}
+			}
+			out := bytes.TrimSpace(r.stdout)
+			if len(out) > 0 {
+				if err := json.Unmarshal(out, &report); err != nil {
+					return o, fmt.Errorf("golangci-lint output: %w: %s", err, out)
+				}
+			}
+			typecheck := false
+			for _, is := range report.Issues {
+				pos := fmt.Sprintf("%s:%d:%d", is.Pos.Filename, is.Pos.Line, is.Pos.Column)
+				switch is.FromLinter {
+				case "typecheck":
+					typecheck = true
+					o.Reason += "\n" + is.Text
+					if !strings.Contains(is.Text, "\n") && !strings.HasPrefix(is.Text, "syntax error") {
+						o.Lines = append(o.Lines, "error: "+pos+": "+is.Text)
+					}
+				default:
+					o.Lines = append(o.Lines, pos+": "+is.Text)
+				}
+			}
+			switch {
+			case r.exit == 0 && !strings.Contains(o.Reason, "level=error"):
+				o.Class = Clean
+			case r.exit == 1 && !typecheck:
+				o.Class = Findings
+			default:
+				o.Class = Errored
+			}
+			return o, nil
+		},
+	}
+}
+
+func golangciCache(s *Scenario) string {
+	h := sha256.Sum256([]byte(strings.Join(s.Env, "\x00")))
+	return filepath.Join(os.TempDir(), "vxc-conform-golangci-"+hex.EncodeToString(h[:8]))
+}
+
+// NolintText rewrites a nolintlint unused-directive message into the text of vxlint's nolint-unused rule.
+func NolintText(line string) string {
+	pos, msg, ok := strings.Cut(line, ": directive `")
+	if !ok {
+		return line
+	}
+	if m := nolintUnused.FindStringSubmatch("directive `" + msg); m != nil {
+		return pos + ": //nolint directive for " + ruleOf(m[1]) + " suppresses nothing"
+	}
+	return line
+}
+
+func ruleOf(linter string) string {
+	for rule, l := range Linters {
+		if l == linter {
+			return rule
+		}
+	}
+	return linter
+}
+
+// Vlint is the vlint side: one flag per rule ported from it. Exit 3 is findings; of its load errors, the first one
+// of each file is kept, which is the one go/parser and vxlint report.
+func Vlint(base []string) Side {
+	return Side{
+		Name:    "vlint",
+		Version: moduleVersion("vlint"),
+		Run: func(ctx context.Context, dir string, s *Scenario) (Observation, error) {
+			var args []string
+			for _, r := range s.Rules {
+				if !slices.Contains(VlintRules, r) {
+					return Observation{}, fmt.Errorf("rule %s has no vlint analyzer", r)
+				}
+				args = append(args, "-"+strings.ReplaceAll(r, "-", ""))
+			}
+			r, err := command(ctx, dir, Env(base, s), "vlint", append(args, "./...")...)
+			if err != nil {
+				return Observation{}, err
+			}
+			o := Observation{Reason: strings.TrimSpace(string(r.stderr))}
+			seen := map[string]bool{}
+			for _, l := range lines(append(r.stdout, r.stderr...)) {
+				m := location.FindStringSubmatch(l)
+				switch {
+				case m == nil:
+				case r.exit == 3:
+					o.Lines = append(o.Lines, strings.TrimPrefix(l, "./"))
+				case !seen[m[1]] && !strings.HasPrefix(m[4], "syntax error"):
+					seen[m[1]] = true
+					o.Lines = append(o.Lines, "error: "+l)
+				}
+			}
+			switch r.exit {
+			case 0:
+				o.Class = Clean
+			case 3:
+				o.Class = Findings
+			default:
+				o.Class = Errored
+			}
+			return o, nil
+		},
+	}
+}
+
+// GolangciConfig is the shared Versatile golangci-lint config for the linters the rules port: vxlint's exclusions
+// (generated files; forbidigo in app/, cmd/, main.go, tests) and every issue of a line kept, as vxlint reports each.
+func GolangciConfig(rules []string) string {
+	var enable []string
+	var settings strings.Builder
+	for _, r := range rules {
+		if l, ok := Linters[r]; ok {
+			enable = append(enable, l)
+			settings.WriteString(golangciSettings[l])
+		}
+	}
+	return fmt.Sprintf(`version: "2"
+linters:
+  default: none
+  enable: [%s]
+  settings:
+%s  exclusions:
+    generated: strict
+    rules:
+      - path: '(^|/)(app|cmd)/'
+        linters: [forbidigo]
+      - path: '(^|/)main\.go$'
+        linters: [forbidigo]
+      - path: '_test\.go'
+        linters: [forbidigo]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+`, strings.Join(enable, ", "), settings.String())
+}
+
+var golangciSettings = map[string]string{
+	"gochecknoinits": "",
+	"nolintlint":     "",
+	"forbidigo": `    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: '^fmt\.Print.*$'
+          msg: write through an injected writer or logger
+        - pattern: '^context\.(Background|TODO)$'
+          msg: inherit the caller context
+`,
+	"depguard": `    depguard:
+      rules:
+        no-mocks:
+          files: ["**/*_test.go"]
+          deny:
+            - pkg: github.com/golang/mock
+              desc: write a hand fake
+            - pkg: go.uber.org/mock
+              desc: write a hand fake
+            - pkg: github.com/stretchr/testify/mock
+              desc: write a hand fake
+        one-logger:
+          files: ["!**/cmd/**"]
+          deny:
+            - pkg: log$
+              desc: use log/slog
+            - pkg: go.uber.org/zap
+              desc: use log/slog
+            - pkg: github.com/sirupsen/logrus
+              desc: use log/slog
+            - pkg: github.com/rs/zerolog
+              desc: use log/slog
+`,
+}

@@ -1,0 +1,17 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: build-tags goos no-init
+rules: no-init
+env: GOOS=windows
+summary: GOOS=windows builds the _windows.go file
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- b_windows.go --
+package m
+
+func init() {}

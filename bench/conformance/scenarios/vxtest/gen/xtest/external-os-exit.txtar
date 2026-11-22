@@ -1,0 +1,56 @@
+tool: vxtest
+peers: go-test
+category: finding
+tags: vxtest fail slow
+summary: a external test that calls os.Exit(0), in a package tested only by an external test
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+// N is a value.
+func N() int { return 1 }
+-- a/x_test.go --
+package a_test
+
+import (
+	"testing"
+
+	"example.com/m/a"
+)
+
+func TestX(t *testing.T) {
+	if a.N() != 1 {
+		t.Fatal()
+	}
+}
+-- d/d.go --
+package d
+
+// S is a value.
+func S() string { return "s" }
+-- d/d_test.go --
+package d
+
+import (
+	"testing"
+)
+
+func TestS(t *testing.T) {
+	if S() != "s" {
+		t.Fatal(S())
+	}
+}
+-- .change/a/x_test.go --
+package a_test
+
+import (
+	"testing"
+	"os"
+)
+
+func TestX(t *testing.T) {
+	os.Exit(0)
+}

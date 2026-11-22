@@ -1,8 +1,8 @@
-// Package compact is a sketch of an index-based outline of a Go file built from the token arrays of lint/golang/scan:
+// Package compact is a sketch of an index-based outline of a Go file built from the token arrays of parser/scan:
 // one node per top-level declaration and per spec, held in slices a worker reuses, with no heap object per node.
 package compact
 
-import "github.com/versatile-sh/vxc/lint/golang/scan"
+import "github.com/versatile-sh/vxc/parser/scan"
 
 // Kind is the kind of a node.
 type Kind uint8

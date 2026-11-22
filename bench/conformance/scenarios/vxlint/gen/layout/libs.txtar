@@ -1,0 +1,17 @@
+tool: vxlint
+peers: vlint
+category: success
+tags: vlint layout
+rules: layout
+summary: a folder that only resembles lib
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- libs/x.go --
+package libs
+
+// X is a symbol.
+const X = 1

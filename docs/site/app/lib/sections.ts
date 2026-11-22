@@ -15,6 +15,7 @@ export type SidebarNames = {
 type Spec = string | { folder: string; open?: boolean; index?: string; items: Spec[] } | { separator: true } | { link: string; name: 'overview' | 'results' };
 
 const linter = '/docs/guide/linter';
+const formatter = '/docs/guide/formatter';
 
 function spec(names: SidebarNames): Spec[] {
   return [
@@ -42,8 +43,17 @@ function spec(names: SidebarNames): Spec[] {
         `${linter}/benchmarks`,
       ],
     },
+    {
+      folder: 'vxfmt',
+      items: [
+        { link: formatter, name: 'overview' },
+        { folder: names.configure, items: [`${formatter}/quickstart`, `${formatter}/configuration`, `${formatter}/editors`, `${formatter}/ci`] },
+        { folder: names.features, items: [`${formatter}/ignore-files`, `${formatter}/sorting`, `${formatter}/beyond-gofmt`, `${formatter}/migrate`] },
+        { folder: names.reference, items: [`${formatter}/cli`, `${formatter}/config-file-reference`, `${formatter}/language-support`, `${formatter}/unsupported-features`] },
+      ],
+    },
     { separator: true },
-    { folder: names.resources, items: [{ link: '/docs/guide/benchmarks', name: 'results' }, '/docs/learn/benchmark-methodology', '/docs/learn/performance', '/docs/guide/troubleshooting', '/docs/guide/projects', '/docs/guide/releases', '/docs/guide/about'] },
+    { folder: names.resources, items: [{ link: '/docs/guide/benchmarks', name: 'results' }, '/docs/guide/usecases', '/docs/learn/benchmark-methodology', '/docs/learn/performance', '/docs/guide/troubleshooting', '/docs/guide/projects', '/docs/guide/releases', '/docs/guide/about'] },
     {
       folder: names.contribute,
       items: [

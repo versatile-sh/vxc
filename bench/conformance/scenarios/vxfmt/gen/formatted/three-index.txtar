@@ -1,0 +1,15 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: success
+tags: vxfmt formatted
+summary: a three-index slice expression, already formatted
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func Cap(s []int) []int {
+	return s[1:2:3]
+}

@@ -31,7 +31,7 @@ func check(tb testing.TB, name, pkgPath, module string, src []byte) []port.Findi
 		tb.Fatalf("parse %s: %v", name, err)
 	}
 	var out []port.Finding
-	in := port.File{AST: f, Test: strings.HasSuffix(name, "_test.go"), Path: name, PkgPath: pkgPath, Rel: strings.TrimPrefix(strings.TrimPrefix(pkgPath, module), "/"), Module: module}
+	in := port.File{AST: f, Src: src, Test: strings.HasSuffix(name, "_test.go"), Path: name, PkgPath: pkgPath, Rel: strings.TrimPrefix(strings.TrimPrefix(pkgPath, module), "/"), Module: module}
 	report := func(pos token.Pos, format string, args ...any) {
 		out = append(out, port.Finding{Pos: fset.Position(pos), Rule: layout.Name, Message: fmt.Sprintf(format, args...)})
 	}
@@ -179,7 +179,7 @@ func FuzzRule(f *testing.F) {
 		if err != nil {
 			return
 		}
-		layout.Rule{}.Check(port.File{AST: file, Module: "m", PkgPath: "m/x"}, func(pos token.Pos, _ string, _ ...any) {
+		layout.Rule{}.Check(port.File{AST: file, Src: src, Module: "m", PkgPath: "m/x"}, func(pos token.Pos, _ string, _ ...any) {
 			if !pos.IsValid() {
 				t.Fatalf("finding at an invalid position")
 			}

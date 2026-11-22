@@ -1,0 +1,15 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: finding
+tags: vxfmt messy
+summary: a go:build line, indented with spaces and with trailing blanks
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+//go:build linux && amd64
+
+package m  
+
+var X = 1  

@@ -1,0 +1,9 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser edge
+summary: a channel of channels
+-- a.go --
+package m
+
+var C chan<- <-chan int

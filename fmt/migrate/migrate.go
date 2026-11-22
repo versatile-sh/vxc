@@ -1,0 +1,355 @@
+// Package migrate turns the formatter settings of a golangci-lint configuration, v2 formatters or v1 linters, into a
+// .vxfmt.yml; it is a dry run unless asked to write, and never edits the original.
+package migrate
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/BurntSushi/toml"
+	"go.yaml.in/yaml/v3"
+
+	"github.com/versatile-sh/vxc/fmt/config"
+)
+
+// ErrNothing is returned when no golangci-lint configuration with formatters is found.
+var ErrNothing = errors.New("nothing to migrate")
+
+// Names are the golangci-lint configuration files migrate looks for, in golangci-lint's order, in dir and .config/lint.
+var Names = []string{".golangci.yml", ".golangci.yaml", ".golangci.toml", ".golangci.json"}
+
+// Note is one line of the report: a migrated, partial or unsupported setting.
+type Note struct {
+	Status  string `json:"status"`
+	Setting string `json:"setting"`
+	Detail  string `json:"detail,omitempty"`
+}
+
+// Result is the outcome of a migration: the source, the .vxfmt.yml text and the report.
+type Result struct {
+	Source  string `json:"source"`
+	Version string `json:"version"`
+	Config  string `json:"config"`
+	Notes   []Note `json:"notes"`
+	Written string `json:"written,omitempty"`
+}
+
+type v2File struct {
+	Version    string     `yaml:"version"`
+	Run        runSection `yaml:"run"`
+	Formatters struct {
+		Enable     []string       `yaml:"enable"`
+		Settings   map[string]any `yaml:"settings"`
+		Exclusions map[string]any `yaml:"exclusions"`
+	} `yaml:"formatters"`
+	Linters struct {
+		Enable []string `yaml:"enable"`
+	} `yaml:"linters"`
+	LintersSettings map[string]any `yaml:"linters-settings"`
+	Issues          map[string]any `yaml:"issues"`
+}
+
+type runSection struct {
+	Go string `yaml:"go"`
+}
+
+// Find returns the golangci-lint configuration in dir or dir/.config/lint, or "".
+func Find(dir string) string {
+	for _, d := range []string{dir, filepath.Join(dir, ".config", "lint")} {
+		for _, n := range Names {
+			p := filepath.Join(d, n)
+			if fi, err := os.Stat(p); err == nil && !fi.IsDir() {
+				return p
+			}
+		}
+	}
+	return ""
+}
+
+// Migrate reads the golangci-lint configuration at path and builds the equivalent .vxfmt.yml.
+func Migrate(path string) (*Result, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	f, err := decode(path, data)
+	if err != nil {
+		return nil, err
+	}
+	r := &Result{Source: path, Version: "1"}
+	cfg := &config.Config{}
+	settings := f.Formatters.Settings
+	if strings.HasPrefix(f.Version, "2") {
+		r.Version = "2"
+		for _, name := range f.Formatters.Enable {
+			r.enable(cfg, name)
+		}
+		r.exclusions(cfg, f.Formatters.Exclusions)
+	} else {
+		settings = f.LintersSettings
+		for _, name := range f.Linters.Enable {
+			if slices.Contains(config.Order, name) || name == "golines" || name == "swaggo" {
+				r.enable(cfg, name)
+			}
+		}
+		if v, ok := f.Issues["exclude-generated"].(string); ok {
+			r.exclusions(cfg, map[string]any{"generated": v})
+		}
+	}
+	if len(cfg.Enable) == 0 {
+		return r, nil
+	}
+	if err := r.settings(cfg, settings, f.Run.Go, r.Version == "1"); err != nil {
+		return nil, err
+	}
+	out, err := render(cfg)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := config.Parse([]byte(out)); err != nil {
+		return nil, fmt.Errorf("migrated config does not validate: %w", err)
+	}
+	r.Config = out
+	return r, nil
+}
+
+func decode(path string, data []byte) (*v2File, error) {
+	var m map[string]any
+	var err error
+	switch {
+	case strings.HasSuffix(path, ".toml"):
+		_, err = toml.NewDecoder(bytes.NewReader(data)).Decode(&m)
+	case strings.HasSuffix(path, ".json"):
+		err = json.Unmarshal(data, &m)
+	default:
+		err = yaml.Unmarshal(data, &m)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	norm, err := yaml.Marshal(m)
+	if err != nil {
+		return nil, err
+	}
+	f := &v2File{}
+	if err := yaml.Unmarshal(norm, f); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	return f, nil
+}
+
+func (r *Result) note(status, setting, detail string) {
+	r.Notes = append(r.Notes, Note{Status: status, Setting: setting, Detail: detail})
+}
+
+func (r *Result) enable(cfg *config.Config, name string) {
+	if slices.Contains(config.Order, name) {
+		if !slices.Contains(cfg.Enable, name) {
+			cfg.Enable = append(cfg.Enable, name)
+		}
+		r.note("migrated", name, "")
+		return
+	}
+	r.note("unsupported", name, "not in vxfmt v1; keep running it with golangci-lint fmt")
+}
+
+func (r *Result) exclusions(cfg *config.Config, ex map[string]any) {
+	for _, k := range sortedKeys(ex) {
+		v := ex[k]
+		switch k {
+		case "generated":
+			s, _ := v.(string)
+			cfg.Exclusions.Generated = s
+			r.note("migrated", "exclusions.generated", s)
+		case "paths":
+			cfg.Exclusions.Paths = append(cfg.Exclusions.Paths, asStrings(v)...)
+			r.note("migrated", "exclusions.paths", "")
+		default:
+			r.note("unsupported", "exclusions."+k, "")
+		}
+	}
+}
+
+func sortedKeys(m map[string]any) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	return keys
+}
+
+func asStrings(v any) []string {
+	var out []string
+	switch x := v.(type) {
+	case []any:
+		for _, e := range x {
+			if s, ok := e.(string); ok {
+				out = append(out, s)
+			}
+		}
+	case string:
+		out = append(out, x)
+	}
+	return out
+}
+
+func remarshal(in, out any) error {
+	data, err := yaml.Marshal(in)
+	if err != nil {
+		return err
+	}
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	dec.KnownFields(true)
+	if err := dec.Decode(out); err != nil && !errors.Is(err, io.EOF) {
+		return err
+	}
+	return nil
+}
+
+func (r *Result) settings(cfg *config.Config, s map[string]any, goVersion string, v1 bool) error {
+	for _, name := range sortedKeys(s) {
+		v := s[name]
+		if !cfg.Enabled(name) {
+			continue
+		}
+		if v1 && name == config.GoImports {
+			if m, ok := v.(map[string]any); ok {
+				if lp, ok := m["local-prefixes"].(string); ok {
+					m["local-prefixes"] = strings.Split(lp, ",")
+				}
+			}
+		}
+		var err error
+		switch name {
+		case config.GoFmt:
+			err = remarshal(v, &cfg.Settings.GoFmt)
+		case config.GoFumpt:
+			err = remarshal(v, &cfg.Settings.GoFumpt)
+		case config.GoImports:
+			err = remarshal(v, &cfg.Settings.GoImports)
+		case config.Gci:
+			err = remarshal(v, &cfg.Settings.Gci)
+		}
+		if err != nil {
+			r.note("partial", "settings."+name, err.Error())
+			continue
+		}
+		r.note("migrated", "settings."+name, "")
+	}
+	if cfg.Enabled(config.GoFumpt) {
+		if goVersion != "" && cfg.Settings.GoFumpt.LangVersion == "" {
+			cfg.Settings.GoFumpt.LangVersion = "go" + strings.TrimPrefix(goVersion, "go")
+			r.note("migrated", "run.go", "as settings.gofumpt.lang-version")
+		}
+		if cfg.Settings.GoFumpt.ModulePath == "" {
+			r.note("partial", "settings.gofumpt.module-path",
+				"golangci-lint passes an empty module path; vxfmt reads each file's go.mod, as the gofumpt command does")
+		}
+	}
+	return nil
+}
+
+func render(cfg *config.Config) (string, error) {
+	var buf bytes.Buffer
+	enc := yaml.NewEncoder(&buf)
+	enc.SetIndent(2)
+	if err := enc.Encode(cfg); err != nil {
+		return "", err
+	}
+	return "# Migrated by vxfmt migrate from a golangci-lint configuration.\n" + buf.String(), nil
+}
+
+// Run is the vxfmt migrate command: it prints the .vxfmt.yml and the report, or writes the file with -write.
+func Run(args []string, out, errOut io.Writer) error {
+	fs := flag.NewFlagSet("vxfmt migrate", flag.ContinueOnError)
+	fs.SetOutput(errOut)
+	write := fs.Bool("write", false, "write "+config.FileName+" into the directory (default: print it)")
+	force := fs.Bool("force", false, "with -write, replace an existing "+config.FileName)
+	format := fs.String("format", "text", "text or json")
+	fs.Usage = func() {
+		fmt.Fprintln(errOut, "usage: vxfmt migrate [flags] [dir]")
+		fs.PrintDefaults()
+	}
+	if err := fs.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return nil
+		}
+		return err
+	}
+	if fs.NArg() > 1 {
+		return fmt.Errorf("expected at most one directory, got %d arguments", fs.NArg())
+	}
+	if *format != "text" && *format != "json" {
+		return fmt.Errorf("unknown format %q; known formats: text, json", *format)
+	}
+	dir := "."
+	if fs.NArg() == 1 {
+		dir = fs.Arg(0)
+	}
+	src := Find(dir)
+	if src == "" {
+		fmt.Fprintf(errOut, "no golangci-lint configuration in %s\n", dir)
+		return ErrNothing
+	}
+	res, err := Migrate(src)
+	if err != nil {
+		return err
+	}
+	if res.Config == "" {
+		_ = report(out, *format, res)
+		return ErrNothing
+	}
+	if *write {
+		target := filepath.Join(dir, config.FileName)
+		flags := os.O_WRONLY | os.O_CREATE | os.O_EXCL
+		if *force {
+			flags = os.O_WRONLY | os.O_CREATE | os.O_TRUNC
+		}
+		f, err := os.OpenFile(target, flags, 0o600)
+		if errors.Is(err, os.ErrExist) {
+			return fmt.Errorf("%s exists; use -force to replace it", target)
+		}
+		if err != nil {
+			return err
+		}
+		_, werr := f.WriteString(res.Config)
+		if err := errors.Join(werr, f.Close()); err != nil {
+			return err
+		}
+		res.Written = target
+	}
+	return report(out, *format, res)
+}
+
+func report(out io.Writer, format string, r *Result) error {
+	if format == "json" {
+		enc := json.NewEncoder(out)
+		enc.SetIndent("", "  ")
+		return enc.Encode(r)
+	}
+	fmt.Fprintf(out, "Source: %s (golangci-lint v%s)\n", r.Source, r.Version)
+	for _, n := range r.Notes {
+		line := "  " + n.Status + "  " + n.Setting
+		if n.Detail != "" {
+			line += ": " + n.Detail
+		}
+		fmt.Fprintln(out, line)
+	}
+	if r.Written != "" {
+		fmt.Fprintf(out, "Wrote %s\n", r.Written)
+		return nil
+	}
+	if r.Config != "" {
+		fmt.Fprintf(out, "\n%s", r.Config)
+	}
+	return nil
+}

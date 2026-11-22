@@ -1,0 +1,28 @@
+package app
+
+import (
+	"slices"
+	"testing"
+)
+
+func TestParseGoFlags(t *testing.T) {
+	cases := []struct {
+		flags     []string
+		cacheable bool
+		build     []string
+		test      []string
+	}{
+		{nil, true, nil, []string{"-test.timeout=10m0s", "-test.paniconexit0"}},
+		{[]string{"-run", "TestA", "-short", "-count=1", "-tags", "a,b", "-race"}, true, []string{"-tags=a,b", "-race"}, []string{"-test.run=TestA", "-test.short", "-test.timeout=10m0s", "-test.paniconexit0"}},
+		{[]string{"-timeout=1m", "-json"}, true, nil, []string{"-test.timeout=1m", "-test.paniconexit0", "-test.v=test2json"}},
+		{[]string{"-count=3"}, false, nil, nil},
+		{[]string{"-coverprofile", "c.out", "-tags=x"}, false, []string{"-tags=x"}, nil},
+		{[]string{"-args", "-tags=x"}, false, nil, nil},
+	}
+	for _, tc := range cases {
+		g := parseGoFlags(tc.flags)
+		if g.cacheable != tc.cacheable || !slices.Equal(g.build(), tc.build) || tc.test != nil && !slices.Equal(g.test, tc.test) {
+			t.Errorf("%q: cacheable %v build %q test %q", tc.flags, g.cacheable, g.build(), g.test)
+		}
+	}
+}

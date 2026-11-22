@@ -1,0 +1,16 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: finding
+tags: vxfmt messy
+summary: an //export directive, indented with spaces and with trailing blanks
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m  
+
+import "C"  
+
+//export Add
+func Add(a, b C.int) C.int { return a + b }  

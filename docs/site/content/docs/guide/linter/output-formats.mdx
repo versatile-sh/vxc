@@ -21,7 +21,7 @@ Findings are sorted by file, line and column in every format, whatever `-workers
 $ vxlint -rules clock-seam,env-root internal/store
 internal/store/store.go:23:37: time.Now: read time through the injected clock port
 internal/store/store.go:28:12: os.Getenv: read configuration once in the composition root
-files=1 excluded=0 bytes=501 findings=2 errors=0 warnings=0
+files=1 excluded=0 bytes=501 findings=2 errors=0 warnings=0 cached=0
 $ echo $?
 1
 ```
@@ -50,7 +50,7 @@ $ vxlint -rules clock-seam,env-root -format json internal/store
     "message": "os.Getenv: read configuration once in the composition root"
   }
 ]
-files=1 excluded=0 bytes=501 findings=2 errors=0 warnings=0
+files=1 excluded=0 bytes=501 findings=2 errors=0 warnings=0 cached=0
 $ echo $?
 1
 ```
@@ -69,7 +69,7 @@ Standard output is always one valid JSON array: `[]` when nothing is found, and 
 ```text
 $ vxlint -format json internal/clean
 []
-files=1 excluded=0 bytes=120 findings=0 errors=0 warnings=0
+files=1 excluded=0 bytes=120 findings=0 errors=0 warnings=0 cached=0
 $ echo $?
 0
 ```
@@ -119,7 +119,7 @@ $ vxlint -rules clock-seam -format sarif internal/store
     }
   ]
 }
-files=1 excluded=0 bytes=501 findings=1 errors=0 warnings=0
+files=1 excluded=0 bytes=501 findings=1 errors=0 warnings=0 cached=0
 $ echo $?
 1
 ```
@@ -132,7 +132,7 @@ $ echo $?
 $ vxlint -rules clock-seam,env-root -format github internal/store
 ::error file=internal/store/store.go,line=23,col=37,title=clock-seam::time.Now: read time through the injected clock port
 ::error file=internal/store/store.go,line=28,col=12,title=env-root::os.Getenv: read configuration once in the composition root
-files=1 excluded=0 bytes=501 findings=2 errors=0 warnings=0
+files=1 excluded=0 bytes=501 findings=2 errors=0 warnings=0 cached=0
 $ echo $?
 1
 ```
@@ -145,7 +145,7 @@ GitHub shows each line as an annotation on the changed file. vxlint does not det
 
 ```text
 $ vxlint -count .
-files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0
+files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0 cached=0
 $ echo $?
 1
 ```

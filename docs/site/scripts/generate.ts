@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, wr
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { spawnSync } from "node:child_process";
-import { escapeMdx, goOnly, rewriteLinks, sections, stripTitle } from "../src/markdown";
+import { escapeMdx, goOnly, neutralNames, rewriteLinks, sections, stripTitle } from "../src/markdown";
 
 const repo = join(import.meta.dir, "../../..");
 const out = join(import.meta.dir, "../content/docs");
@@ -40,7 +40,9 @@ const demos = join(import.meta.dir, "../testdata");
 
 function session(dir: string, ...commands: string[]): string {
   const lines = commands.flatMap((args) => {
-    const r = spawnSync("sh", ["-c", `"$0" ${args} 2>&1`, bin], { cwd: join(demos, dir), encoding: "utf8", env: { ...process.env, GOFLAGS: "" } });
+    const cache = mkdtempSync(join(tmpdir(), "vxlint-cache-"));
+    const r = spawnSync("sh", ["-c", `"$0" ${args} 2>&1`, bin], { cwd: join(demos, dir), encoding: "utf8", env: { ...process.env, GOFLAGS: "", XDG_CACHE_HOME: cache } });
+    rmSync(cache, { recursive: true, force: true });
     if (r.status === null) fail(`vxlint ${args} in testdata/${dir} did not exit`);
     return [`$ vxlint ${args}`, ...(r.stdout.trimEnd() ? [r.stdout.trimEnd()] : []), "$ echo $?", String(r.status)];
   });
@@ -281,7 +283,7 @@ page(
   fromRepo(
     "docs/benchmarks/results.md",
     [
-      "Every result below was measured as [Benchmark methodology](/docs/learn/benchmark-methodology) describes. The sortable tables, the chart and the parity table are in the [benchmark report](/benchmarks/report.html).",
+      "Every result below was measured as [Benchmark methodology](/docs/learn/benchmark-methodology) describes. The ranked chart, the cases and the proofs are on [vxlint benchmarks](/docs/guide/linter/benchmarks).",
       "",
       sections(goOnly(stripTitle(read("docs/benchmarks/results.md"))), 2).get("") ?? "",
       "",
@@ -304,6 +306,20 @@ page(
 );
 
 page(
+  "guide/usecases",
+  { title: "Use cases & savings", description: "vxlint against golangci-lint where companies pay for linting: the inner loop, pull-request CI, the monorepo full run, nightlies and the merge queue, then the money and energy." },
+  fromRepo(
+    "docs/benchmarks/results.md",
+    [
+      (sections(read("docs/benchmarks/results.md"), 2).get("Market use cases and savings") ?? fail("docs/benchmarks/results.md has no section \"Market use cases and savings\"")).replace(/^## .*\n/, ""),
+      "",
+      (sections(read("docs/benchmarks/methodology.md"), 2).get("Market use cases") ?? fail("docs/benchmarks/methodology.md has no section \"Market use cases\"")).replace(/^## Market use cases\n/, "## How the use cases were measured\n").replace(/^### /gm, "## "),
+    ].join("\n"),
+  ),
+  "docs/benchmarks/results.md",
+);
+
+page(
   "learn/benchmark-methodology",
   { title: "Benchmark methodology", description: "The procedure every published number follows: equal work, pinned cores, warm-up, medians and the statistics." },
   fromRepo("docs/benchmarks/methodology.md", goOnly(stripTitle(read("docs/benchmarks/methodology.md")))),
@@ -313,7 +329,7 @@ page(
 page(
   "guide/releases",
   { title: "Releases", description: "Every notable change to vxc, newest first, in the Keep a Changelog format." },
-  fromRepo("CHANGELOG.md", stripTitle(read("CHANGELOG.md")).replace(/^\[[^\]]+\]: \S+$/gm, "").replace(/^## \[([^\]]+)\]/gm, "## $1")),
+  fromRepo("CHANGELOG.md", neutralNames(stripTitle(read("CHANGELOG.md"))).replace(/^\[[^\]]+\]: \S+$/gm, "").replace(/^## \[([^\]]+)\]/gm, "## $1")),
   "CHANGELOG.md",
 );
 
@@ -419,6 +435,8 @@ const keyExamples: Record<string, string> = {
   options: "options:\n  clock-seam:\n    allow-dirs: [app, cmd, wiring]",
   overrides: 'overrides:\n  - files: ["internal/legacy/**"]\n    rules: {doc-comment: off}\n    options:\n      forbid-call: {exclude-dirs: [app, cmd, legacy]}',
   "full-parse": "full-parse: true",
+  cache: "cache: false",
+  typed: "typed: [govet, staticcheck]",
   exclude: 'exclude:\n  - vendor/**\n  - "*.pb.go"',
 };
 
@@ -720,7 +738,7 @@ page(
   { title: "Roadmap", description: "What ships, what is planned and what is only research, as the benchmark report records it.", draft: true },
   fromRepo(
     "docs/benchmarks/src/data.json",
-    ["| Item | Status | What |", "|---|---|---|", ...data.roadmap.map((r) => `| ${cell(r.title)} | ${cell(r.status)} | ${cell(r.text)} |`), "", "The same list is in the Overview tab of the [benchmark report](/benchmarks/report.html)."].join("\n"),
+    ["| Item | Status | What |", "|---|---|---|", ...data.roadmap.map((r) => `| ${cell(r.title)} | ${cell(r.status)} | ${cell(r.text)} |`),].join("\n"),
   ),
   "docs/benchmarks/src/data.json",
 );

@@ -1,0 +1,20 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: deny-import test-file
+rules: deny-import
+summary: the standard log package in a test file is denied too
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- a_test.go --
+package m
+
+import (
+	"log"
+)
+
+func F() { log.Print() }

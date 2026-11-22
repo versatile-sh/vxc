@@ -1,0 +1,20 @@
+tool: vxlint
+peers: vlint
+category: finding
+tags: vlint doc-comment
+rules: doc-comment
+summary: findings in two packages
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+// Package m is a fixture.
+package m
+
+func F() {}
+-- b/b.go --
+// Package b is a fixture.
+package b
+
+func G() {}

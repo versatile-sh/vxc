@@ -108,7 +108,10 @@ func TestLoadReportsBrokenSetups(t *testing.T) {
 		{name: "missing module", files: tree{"go.mod": modMain, "a.go": "package m\n\nimport _ \"example.com/dep\"\n"}, want: "example.com/dep@v1.0.0 is not in the module cache"},
 		{name: "unknown import", files: tree{"go.mod": "module example.com/m\n\ngo 1.22\n", "a.go": "package m\n\nimport _ \"example.com/other\"\n"}, want: "no required module provides package example.com/other"},
 		{name: "bad go.mod", files: tree{"go.mod": "module example.com/m\n\ngo 1.22\nrequire (\n", "a.go": "package m\n"}, fatal: true, want: "go.mod:"},
-		{name: "no go.mod", files: tree{"a.go": "package m\n"}, fatal: true, want: "go.mod file not found"},
+		{name: "no go.mod", files: tree{"a.go": "package m\n"}, want: "does not contain main module or its selected dependencies"},
+		{name: "missing folder", files: tree{"go.mod": "module example.com/m\n\ngo 1.22\n", "a.go": "package m\n"}, pattern: "./nothere", want: "nothere: directory not found"},
+		{name: "inconsistent vendoring", files: tree{"go.mod": modMain, "a.go": "package m\n", "vendor/modules.txt": "# example.com/dep v0.9.0\n## explicit\nexample.com/dep\n"}, fatal: true, want: "inconsistent vendoring"},
+		{name: "unpruned graph without go.sum", files: tree{"go.mod": "module example.com/m\n\ngo 1.13\n\nrequire example.com/dep v1.0.0\n", "a.go": "package m\n"}, fatal: true, want: "missing go.sum entry for go.mod file"},
 		{name: "replace to a missing directory", files: tree{"go.mod": modMain + "\nreplace example.com/dep => ../nowhere\n", "a.go": "package m\n\nimport _ \"example.com/dep\"\n"}, want: "replacement directory"},
 		{name: "import cycle", files: tree{"go.mod": "module example.com/m\n\ngo 1.22\n", "a/a.go": "package a\n\nimport _ \"example.com/m/b\"\n", "b/b.go": "package b\n\nimport _ \"example.com/m/a\"\n"}, want: "import cycle not allowed"},
 		{name: "case-insensitive import collision", files: tree{"go.mod": "module example.com/m\n\ngo 1.22\n", "a.go": "package m\n\nimport (\n\t_ \"example.com/m/Foo\"\n\t_ \"example.com/m/foo\"\n)\n", "Foo/f.go": "package foo\n", "foo/f.go": "package foo\n"}, pattern: ".", want: "case-insensitive import collision"},
@@ -196,5 +199,71 @@ func TestLoadCacheGivesTheSameResult(t *testing.T) {
 	}
 	if !slices.Equal(runs[0].GoFiles, runs[1].GoFiles) || !slices.Equal(runs[0].EmbedFiles, runs[1].EmbedFiles) || !slices.Equal(runs[0].Imports, runs[1].Imports) || runs[1].Name != "dep" {
 		t.Errorf("cold %+v, warm %+v", runs[0], runs[1])
+	}
+}
+
+func TestErrorsLandOnThePackageGoListBlames(t *testing.T) {
+	for _, c := range []struct {
+		name      string
+		files     tree
+		blamed    string
+		innocent  string
+		errSubstr string
+	}{
+		{"cycle", tree{"a/a.go": "package a\n\nimport _ \"example.com/m/b\"\n", "b/b.go": "package b\n\nimport _ \"example.com/m/a\"\n"},
+			"example.com/m/a", "example.com/m/b", "import cycle not allowed"},
+		{"local import", tree{"a.go": "package m\n\nimport _ \"./b\"\n", "b/b.go": "package b\n"},
+			"example.com/m", "", "local import"},
+		{"program", tree{"a.go": "package m\n\nimport _ \"example.com/m/cmd/x\"\n", "cmd/x/main.go": "package main\n\nfunc main() {}\n"},
+			"example.com/m", "example.com/m/cmd/x", "is a program"},
+		{"test cycle", tree{"a/a.go": "package a\n", "a/a_test.go": "package a\n\nimport _ \"example.com/m/b\"\n", "b/b.go": "package b\n\nimport _ \"example.com/m/a\"\n"},
+			"example.com/m/a [example.com/m/a.test]", "example.com/m/a", "import cycle not allowed in test"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			files := tree{"go.mod": "module example.com/m\n\ngo 1.22\n"}
+			for k, v := range c.files {
+				files[k] = v
+			}
+			res, err := load.Load(config(t, files, nil), "./...")
+			if err != nil {
+				t.Fatal(err)
+			}
+			pkgs := byPath(res)
+			if p := pkgs[c.blamed]; p == nil || p.Err == nil || !strings.Contains(p.Err.Error(), c.errSubstr) {
+				t.Errorf("%s: want an error with %q, got %+v", c.blamed, c.errSubstr, p)
+			}
+			if p := pkgs[c.innocent]; c.innocent != "" && (p == nil || p.Err != nil) {
+				t.Errorf("%s: want no error, got %+v", c.innocent, p)
+			}
+		})
+	}
+}
+
+func TestLoadRefusesAModuleThatNeedsANewerGo(t *testing.T) {
+	cfg := config(t, tree{"go.mod": "module example.com/m\n\ngo 1.99\n", "a.go": "package m\n"}, nil)
+	cfg.GoVersion = "go1.27.3"
+	if _, err := load.Load(cfg, "./..."); err == nil || !strings.Contains(err.Error(), "go.mod requires go >= 1.99") {
+		t.Errorf("Load = %v, want the go.mod version error go list gives", err)
+	}
+	cfg.GoVersion = "go1.99.0"
+	if _, err := load.Load(cfg, "./..."); err != nil {
+		t.Errorf("Load with a new enough Go: %v", err)
+	}
+}
+
+func TestLoadReadsTheWorkspaceAsGoListDoes(t *testing.T) {
+	cfg := config(t, tree{"go.work": "go 1.22\n\nuse ./a\n", "a/go.mod": "module example.com/a\n\ngo 1.22\n", "a/a.go": "package a\n"}, nil)
+	cfg.GOWORK = ""
+	res, err := load.Load(cfg, "./...")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p := byPath(res)["./..."]; p == nil || p.Err == nil || !strings.Contains(p.Err.Error(), "does not contain modules listed in go.work") {
+		t.Errorf("./... at a workspace root that is no module: %+v, want go list's pattern error", p)
+	}
+	cfg = config(t, tree{"go.work": "go 1.22\n\nuse ./nothere\n", "a.go": "package m\n"}, nil)
+	cfg.GOWORK = ""
+	if _, err := load.Load(cfg, "./..."); err == nil || !strings.Contains(err.Error(), "cannot load module nothere listed in go.work file: open nothere/go.mod") {
+		t.Errorf("Load = %v, want go's error naming the missing folder", err)
 	}
 }

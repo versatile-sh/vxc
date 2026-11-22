@@ -1,0 +1,22 @@
+tool: kit/load
+peers: go-list
+category: success
+tags: load embed
+summary: all: keeps hidden files
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "embed"
+
+//go:embed all:static
+var f embed.FS
+
+var _ = f
+-- static/a.txt --
+a
+-- static/.h --
+h
