@@ -14,7 +14,7 @@ import (
 )
 
 // Name is the rule name used in findings and in rule selection.
-const Name = "clockseam"
+const Name = "clock-seam"
 
 const message = "read time through the injected clock port"
 

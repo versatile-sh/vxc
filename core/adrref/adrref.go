@@ -11,7 +11,7 @@ import (
 )
 
 // Name is the rule name used in findings and in rule selection.
-const Name = "adrref"
+const Name = "adr-ref"
 
 const message = "design-record reference in code: state the behaviour, keep the record outside the repository"
 

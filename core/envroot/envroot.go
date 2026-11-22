@@ -12,7 +12,7 @@ import (
 )
 
 // Name is the rule name used in findings and in rule selection.
-const Name = "envroot"
+const Name = "env-root"
 
 var reads = map[string]bool{"Getenv": true, "LookupEnv": true, "Environ": true}
 

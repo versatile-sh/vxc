@@ -12,7 +12,7 @@ import (
 )
 
 // Name is the rule name used in findings and in rule selection.
-const Name = "doccomment"
+const Name = "doc-comment"
 
 const maxLines = 2
 

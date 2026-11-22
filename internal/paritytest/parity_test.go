@@ -33,7 +33,7 @@ func parity(t *testing.T, rule port.SyntaxRule) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.CommandContext(t.Context(), "vlint", "-"+rule.Name(), "./...")
+	cmd := exec.CommandContext(t.Context(), "vlint", vlintFlag(rule.Name()), "./...")
 	cmd.Dir = dir
 	raw, err := cmd.CombinedOutput()
 	if _, ok := err.(*exec.ExitError); err != nil && !ok {
