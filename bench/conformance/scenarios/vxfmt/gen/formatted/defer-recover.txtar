@@ -1,5 +1,5 @@
 tool: vxfmt
-peers: gofmt gofmt-s gofumpt goimports
+peers: gofmt gofmt-s gofumpt goimports goimports-embedded
 category: success
 tags: vxfmt formatted
 summary: defer with recover, already formatted

@@ -1,5 +1,5 @@
 tool: vxfmt
-peers: gofmt gofmt-s gofumpt goimports
+peers: gofmt gofmt-s gofumpt goimports goimports-embedded
 category: edge
 tags: vxfmt simplify
 summary: for _ = range that -s shortens
