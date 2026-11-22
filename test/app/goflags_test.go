@@ -26,3 +26,19 @@ func TestParseGoFlags(t *testing.T) {
 		}
 	}
 }
+
+func TestStrippedKeepsTheUserLdflags(t *testing.T) {
+	cases := map[string][]string{
+		"":                                {"-ldflags=-s -w"},
+		"-mod=mod":                        {"-ldflags=-s -w"},
+		"-ldflags=-X=main.v=1":            {"-ldflags=-X=main.v=1 -s -w"},
+		"--ldflags=-X=main.v=1 -trimpath": {"-ldflags=-X=main.v=1 -s -w"},
+		"-ldflags=example.com/m=-X=a":     nil,
+		"'-ldflags=-X main.v=1'":          nil,
+	}
+	for env, want := range cases {
+		if got := stripped(env); !slices.Equal(got, want) {
+			t.Errorf("GOFLAGS %q: got %q, want %q", env, got, want)
+		}
+	}
+}

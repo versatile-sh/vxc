@@ -672,6 +672,17 @@ The same three commits traced with `--trace` (one run each, cores 12-15 outside 
 
 With a warm build cache, linking test binaries is 70 to 80% of the CPU of both tools: go never caches a linked test binary, and `-count=1` relinks every one. vxtest's gain is fewer links, one per selected package with tests; on the leaf CLI change the 25 binaries it links run mostly skipped tests under `-short`, so link time dominates the selection too. The result cache removes the link on a hit (source keys, no build).
 
+### Links without debug information (etcd, preliminary)
+
+`go test` links every binary it runs with `-s -w` (`cmd/go/internal/test/test.go`, `OmitDebug` unless `-c` or a profile flag); vxtest builds with `go test -c`, which keeps DWARF and the symbol table, so each of its links cost more than go test's (about 1.0 against 0.6 CPU s per binary in the table above). vxtest now passes `-ldflags=-s -w` (appended to an `-ldflags` in `GOFLAGS`). `go test -c` of five etcd server test binaries (`etcdserver`, `storage/mvcc`, `storage/backend`, `embed`, `etcdserver/api/v3rpc`) at `f872eb4`, warm build cache, heavy lock, one CPU on a loaded machine, two alternating runs each, `perf stat` counting the go command and its children:
+
+| Link | Instructions | CPU s | Binaries |
+|---|---|---|---|
+| with DWARF (before) | 33.1e9, 33.2e9 | 4.99, 5.08 | 142.5 MB |
+| `-s -w` (after) | 19.5e9, 19.1e9 | 3.41, 3.06 | 97.7 MB |
+
+42% fewer instructions and about 36% less CPU per link, 31% less disk for the binaries kept in the cache folder. Output is unchanged: `TestStrippedBinariesPrintWhatGoTestPrints` compares vxtest's `-json` events with go test's (a `runtime.Caller` line, a failing subtest, a nil-map panic trace), with and without `-race`.
+
 ### No-change rerun (etcd, preliminary)
 
 etcd at `f60b69afdf11`, every `go.work` module, `vxtest --all --cache` then the same command again with nothing changed, `-short`, cores 12-15 outside the lock, `GOMAXPROCS=4`, warm build cache; one warm-up run, then n=3. Before, from the earlier trace; after, with the linked test binary kept for each package whose result is not cached:

@@ -21,6 +21,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Changed
 
+- vxtest links test binaries with `-s -w`, as `go test` links every binary it runs (`go test -c`, which vxtest uses, keeps DWARF and the symbol table); a `-ldflags` in `GOFLAGS` is kept and extended. Preliminary (1 CPU, loaded machine, warm build cache): linking five etcd server test binaries drops from 33.1e9 to 19.3e9 instructions (-42%), 5.0 to 3.2 CPU-s, 142 to 98 MB.
 - vxlint walks each file's node store once for the rules that read nodes by kind (`shallow.NodeRule`: clock-seam, env-root, forbid-call) instead of once per rule, and skips a node rule whose kinds a fully parsed file lacks (`ast.File.Seen`). Same findings: 150 outputs (5 corpora, 30 invocations) identical to main. User instructions, `-no-cache`, 4 workers, cores 12-15: prometheus 2.12G to 2.03G (-4.5 percent), kubernetes 9.51G to 9.32G (-2 percent).
 
 - vxlint checks the function bodies no rule reads with a recognizer that runs go/parser's grammar over the tokens and builds no nodes (`syntax.Parser.Recognize`); a body it cannot prove valid is parsed in full, and a file with an error still gets go/parser's own first error. Reporting body syntax errors costs about 8 percent more instructions than not checking them (prometheus 1.33G, 1.44G, against 1.98G for the full parse; kubernetes 6.85G, 7.38G, against 10.29G), with the same findings.

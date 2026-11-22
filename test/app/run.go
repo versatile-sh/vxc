@@ -64,7 +64,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	}
 	failed := false
 	if len(missed) > 0 {
-		ran, buildFailed, err := runMissed(ctx, dir, o, store, cost.Open(o.cache, store.Root), keys, missed, rf, stdout, stderr)
+		ran, buildFailed, err := runMissed(ctx, dir, o, store, cost.Open(o.cache, store.Root), keys, missed, rf, stripped(ld.env["GOFLAGS"]), stdout, stderr)
 		if err != nil {
 			fmt.Fprintln(stderr, "vxtest:", err)
 			return 2
@@ -98,7 +98,7 @@ func hit(store resultcache.Results, k cache.Key, p *load.Package, out *outcome) 
 	return true
 }
 
-func runMissed(ctx context.Context, dir string, o options, store resultcache.Results, book *cost.Book, keys map[string]cache.Key, missed []*load.Package, rf goFlags, stdout, stderr io.Writer) (map[string]outcome, bool, error) {
+func runMissed(ctx context.Context, dir string, o options, store resultcache.Results, book *cost.Book, keys map[string]cache.Key, missed []*load.Package, rf goFlags, ldflags []string, stdout, stderr io.Writer) (map[string]outcome, bool, error) {
 	kept := o.binaries()
 	bins, err := kept.scratch()
 	if err != nil {
@@ -120,7 +120,7 @@ func runMissed(ctx context.Context, dir string, o options, store resultcache.Res
 	for i, batch := range batches(link) {
 		out := filepath.Join(bins, strconv.Itoa(i))
 		graph := o.actionGraph()
-		args := slices.Concat([]string{"test", "-c", "-o", out + string(filepath.Separator)}, graph.flag, rf.build(), importPaths(batch))
+		args := slices.Concat([]string{"test", "-c", "-o", out + string(filepath.Separator)}, graph.flag, rf.build(), ldflags, importPaths(batch))
 		cmd := exec.CommandContext(ctx, "go", args...)
 		cmd.Dir, cmd.Stderr, cmd.Env = dir, io.Discard, append(os.Environ(), o.cacheProgEnv()...)
 		runErr := cmd.Run()

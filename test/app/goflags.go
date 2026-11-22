@@ -91,6 +91,21 @@ func hasTimeout(args []string) bool {
 	return false
 }
 
+func stripped(envGoFlags string) []string {
+	user := ""
+	for _, f := range strings.Fields(envGoFlags) {
+		name, val, _ := strings.Cut(strings.TrimLeft(strings.Trim(f, "'\""), "-"), "=")
+		if name != "ldflags" {
+			continue
+		}
+		if strings.ContainsAny(envGoFlags, "'\"") || val != "" && !strings.HasPrefix(val, "-") {
+			return nil
+		}
+		user = val + " "
+	}
+	return []string{"-ldflags=" + user + "-s -w"}
+}
+
 func (g goFlags) build() []string {
 	var out []string
 	if g.hasTags {
