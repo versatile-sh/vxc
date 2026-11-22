@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -52,14 +53,22 @@ func dial(sock string) (net.Conn, error) {
 	return new(net.Dialer).DialContext(context.Background(), "unix", sock)
 }
 
+// socketPath is the daemon socket of this build, under a short temp directory when the cache path would exceed the unix socket limit.
 func socketPath() (string, error) {
 	base, err := os.UserCacheDir()
 	if err != nil {
 		return "", err
 	}
 	sum := sha256.Sum256([]byte(buildVersion()))
-	return filepath.Join(base, "vxc", "daemon", hex.EncodeToString(sum[:8])+".sock"), nil
+	name := hex.EncodeToString(sum[:8]) + ".sock"
+	sock := filepath.Join(base, "vxc", "daemon", name)
+	if len(sock) > maxSocketPath {
+		sock = filepath.Join(os.TempDir(), "vxc-"+strconv.Itoa(os.Getuid()), name)
+	}
+	return sock, nil
 }
+
+const maxSocketPath = 100
 
 func askDaemon(r typedRequest) (typedOutcome, error) {
 	sock, err := socketPath()

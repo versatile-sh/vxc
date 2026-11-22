@@ -59,7 +59,7 @@ type Dispatch struct {
 func (d *Dispatch) Add(kinds KindSet, visit func(vx.NodeID)) {
 	for w, word := range kinds {
 		for ; word != 0; word &= word - 1 {
-			k := vx.Kind(w<<6 + bits.TrailingZeros64(word))
+			k := vx.Kind(uint(w<<6+bits.TrailingZeros64(word)) & 0xff)
 			if len(d.by[k]) == 0 {
 				d.used = append(d.used, k)
 			}

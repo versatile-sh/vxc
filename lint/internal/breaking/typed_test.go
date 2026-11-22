@@ -52,7 +52,7 @@ func TestTypedCacheEntriesAreReusedAcrossCheckouts(t *testing.T) {
 }
 
 func TestTypedDaemonGivesTheFindingsOfAProcessRun(t *testing.T) {
-	env := []string{"XDG_CACHE_HOME=" + shortDir(t)}
+	env := []string{"XDG_CACHE_HOME=" + t.TempDir()}
 	dir := materialize(t, map[string]string{"go.mod": goMod, "m.go": "package m\n\nimport \"fmt\"\n\nfunc F() { fmt.Printf(\"%d\\n\", \"x\") }\n"})
 	t.Cleanup(func() { run(t, dir, env, "daemon", "-stop") })
 	args := []string{"-rules", "none", "-typed", "printf", "."}
@@ -64,14 +64,4 @@ func TestTypedDaemonGivesTheFindingsOfAProcessRun(t *testing.T) {
 			t.Fatalf("daemon run %d: exit %d, stdout %q (direct %q), stderr %s", i, r.exit, r.stdout, direct.stdout, r.stderr)
 		}
 	}
-}
-
-func shortDir(t *testing.T) string {
-	t.Helper()
-	dir, err := os.MkdirTemp("/tmp", "vx")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = os.RemoveAll(dir) })
-	return dir
 }
