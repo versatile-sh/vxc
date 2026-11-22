@@ -1,0 +1,30 @@
+tool: vxtest
+peers: go-test
+category: finding
+tags: vxtest fail
+summary: a test prints a line without a newline and exits non-zero: the package fails, as under go test
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- p/p.go --
+package p
+-- p/p_test.go --
+package p
+
+import "testing"
+
+func TestP(t *testing.T) {}
+-- .change/p/p_test.go --
+package p
+
+import (
+	"fmt"
+	"os"
+	"testing"
+)
+
+func TestP(t *testing.T) {
+	fmt.Print("partial")
+	os.Exit(3)
+}

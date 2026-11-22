@@ -265,28 +265,47 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 }
 
 func converted(conv, cmd *exec.Cmd, pkg string, out *bytes.Buffer) error {
-	r, w, err := os.Pipe()
+	in, err := conv.StdinPipe()
 	if err != nil {
 		return err
 	}
-	conv.Stdin, conv.Stdout, conv.Stderr = r, out, out
-	cmd.Stdout, cmd.Stderr = w, w
+	conv.Stdout, conv.Stderr = out, out
 	if err := conv.Start(); err != nil {
-		r.Close()
-		w.Close()
 		return err
 	}
-	r.Close()
+	t := &tail{w: in}
+	cmd.Stdout, cmd.Stderr = t, t
 	start := time.Now()
 	runErr := cmd.Run()
 	if runErr != nil {
-		fmt.Fprintf(w, "\x16FAIL\t%s\t%.3fs\n", pkg, time.Since(start).Seconds())
+		var exit *exec.ExitError
+		switch {
+		case errors.As(runErr, &exit) && (!exit.Exited() || t.n == 0):
+			fmt.Fprintf(in, "%s\n", runErr)
+		case t.n > 0 && t.last != '\n':
+			fmt.Fprintln(in)
+		}
+		fmt.Fprintf(in, "\x16FAIL\t%s\t%.3fs\n", pkg, time.Since(start).Seconds())
 	}
-	w.Close()
+	in.Close()
 	if err := conv.Wait(); err != nil && runErr == nil {
 		return err
 	}
 	return runErr
+}
+
+type tail struct {
+	w    io.Writer
+	n    int64
+	last byte
+}
+
+func (t *tail) Write(b []byte) (int, error) {
+	if len(b) > 0 {
+		t.n += int64(len(b))
+		t.last = b[len(b)-1]
+	}
+	return t.w.Write(b)
 }
 
 func readLog(store resultcache.Results, logf string, p *load.Package) ([]resultcache.Input, bool) {
