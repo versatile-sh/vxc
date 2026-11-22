@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Bench, Case, CaseRow } from '@/lib/bench-model';
 import type { Lang } from '@/lib/i18n';
-import { CorpusLink } from './corpus-link';
+import { CorpusButton, CorpusLink } from './corpus-link';
 import { PillTabs } from './pill-tabs';
 
 const copy: Record<Lang, { cases: string; caseN: string; scenarioLabel: string; measured: string; none: string; identical: string; differs: string; fromCase: string; scenario: Record<string, string>; corpus: string; all: string; pending: string; faster: string; rules: string; vxlintRules: string; peerRules: string; parity: string; peers: string; ci: string; runs: string; lead: string; findings: string }> = {
@@ -106,6 +106,7 @@ export function CasesView({ bench, lang }: { bench: Bench; lang: Lang }) {
         ) : null}
         <div data-group="corpus">
           <PillTabs label={t.corpus} value={shown} options={['all', ...current.corpora]} names={{ all: t.all, ...Object.fromEntries(current.corpora.map((c) => [c, c])) }} onChange={setCorpus} mono />
+          {shown === 'all' ? null : <CorpusButton refs={bench.refs} id={shown} lang={lang} />}
         </div>
       </div>
       <p className="ranked-note">

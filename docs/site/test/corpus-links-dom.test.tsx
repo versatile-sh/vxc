@@ -31,6 +31,10 @@ for (const lang of ["en", "pt-br"] as const) {
       expect(a.getAttribute("title")).toContain(ref.description[lang]);
       expect(a.querySelector(".sr-only")?.textContent).toMatch(lang === "en" ? /new tab/ : /nova aba/);
     }
+    const button = host.querySelector<HTMLAnchorElement>("a.corpus-button")!;
+    expect(button.getAttribute("href")).toMatch(/^https:\/\/github\.com\/[^/]+\/[^/]+\/tree\/[0-9a-f]{7,}$/);
+    expect(button.getAttribute("target")).toBe("_blank");
+    expect(button.querySelector(".corpus-button-path")?.textContent).toMatch(/^github\.com\/[^/]+\/[^@]+@[0-9a-f]{7,9}$/);
     await act(() => root.unmount());
   });
 }

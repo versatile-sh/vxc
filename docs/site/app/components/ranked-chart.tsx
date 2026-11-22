@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import type { Bench, BenchRow } from '@/lib/bench-model';
 import type { Lang } from '@/lib/i18n';
 import { PillTabs } from './pill-tabs';
-import { CorpusLink } from './corpus-link';
+import { CorpusButton, CorpusLink } from './corpus-link';
 
 type Entry = { label: string; setup: string; s: number; ours: boolean; same: boolean; base?: number };
 
@@ -78,6 +78,7 @@ export function RankedChart({ bench, lang, limit = 15 }: { bench: Bench; lang: L
       {usable.length > 1 ? (
         <PillTabs label={t.corpus} value={corpus.id} options={usable.map((c) => c.id)} names={Object.fromEntries(usable.map((c) => [c.id, c.name]))} onChange={setCorpusId} mono />
       ) : null}
+      <CorpusButton refs={bench.refs} id={corpus.id} lang={lang} />
       <ol className="ranked-rows">
         {ranked.map((e, i) => (
           <li key={`${e.label}-${e.setup}`} data-ours={e.ours || undefined}>

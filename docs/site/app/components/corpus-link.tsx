@@ -38,3 +38,21 @@ export function CorpusText({ refs, lang, text }: { refs: Refs; lang: Lang; text:
     ),
   );
 }
+
+/** An explicit button-like link to the selected corpus: its name, the repository path at the pinned commit and an external-link icon. */
+export function CorpusButton({ refs, id, lang, commit }: { refs: Refs; id: string; lang: Lang; commit?: string | null }) {
+  const ref = refOf(refs, id);
+  if (!ref) return null;
+  const at = commit === undefined ? ref.commit : commit;
+  return (
+    <a className="corpus-button" href={corpusUrl(ref, at)} title={corpusTitle(ref, lang, at)} target="_blank" rel="noopener noreferrer">
+      <span className="corpus-button-name">{ref.name}</span>
+      <ExternalLink className="corpus-link-icon" aria-hidden="true" />
+      <span className="corpus-button-path">
+        {ref.repo.replace('https://github.com/', 'github.com/')}
+        {at ? `@${at.slice(0, 9)}` : ''}
+      </span>
+      <span className="sr-only"> ({opensInNewTab[lang]})</span>
+    </a>
+  );
+}

@@ -23,7 +23,7 @@ function named(value: unknown, into = new Set<string>()): Set<string> {
 test("every corpus the benchmark data names has a registry entry with a pinned commit", () => {
   const history = readFileSync(join(dir, "history.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { corpus: string });
   const ids = named([JSON.parse(readFileSync(join(dir, "src/data.json"), "utf8")), history]);
-  const base = [...ids].map((id) => id.split(",")[0]!.replace(/-(small|medium|large)$/, "")).filter((id) => !notPublic.has(id));
+  const base = [...ids].map((id) => id.split(",")[0]!.replace(/-[a-z]+$/, "")).filter((id) => !notPublic.has(id));
   expect(base.length).toBeGreaterThan(4);
   for (const id of new Set(base)) expect(corpora.map((c) => c.id), `${id} is not in the corpus registry`).toContain(id);
   for (const c of corpora) {
@@ -37,7 +37,7 @@ test("a corpus links to its repository at the longest pinned commit, with descri
   expect(corpusUrl(k)).toBe(`https://github.com/kubernetes/kubernetes/tree/${k.commit}`);
   expect(k.commit!.length).toBeGreaterThanOrEqual(10);
   expect(corpusTitle(refs.cobra!, "pt-br")).toContain("Biblioteca para criar apps de linha de comando em Go");
-  expect(corpusTitle(refs.cobra!, "en")).toMatch(/commit adbc881 · .*36 Go files/);
+  expect(corpusTitle(refs.cobra!, "en")).toMatch(/commit adbc88139 · 36 files · 17k lines$/);
 });
 
 test("mentions links a name once, ignores import paths and suffixed names, and keeps table labels", () => {

@@ -7,7 +7,7 @@ import { RankedChart } from './ranked-chart';
 import { CasesView } from './cases-view';
 import { SectionBoundary } from './boundary';
 import { PillTabs } from './pill-tabs';
-import { CorpusLink } from './corpus-link';
+import { CorpusButton, CorpusLink } from './corpus-link';
 import { docsRoute, repoUrl } from '@/lib/shared';
 
 const views: View[] = ['overview', 'results', 'evolution', 'proofs', 'hood', 'market'];
@@ -241,6 +241,7 @@ function Results({ bench, lang, t }: { bench: Bench; lang: Lang; t: ViewsCopy })
       <div className="results-controls">
         <Segmented label={t.corpus} value={corpus.id} options={bench.corpora.map((c) => c.id)} names={Object.fromEntries(bench.corpora.map((c) => [c.id, c.name]))} onChange={setCorpusId} mono />
         <Segmented label={t.metric.s} value={metric} options={metrics} names={t.metric} onChange={setMetric} />
+        <CorpusButton refs={bench.refs} id={corpus.id} lang={lang} />
       </div>
       <p className="corpus-line">
         <CorpusLink refs={bench.refs} id={corpus.id} lang={lang}>

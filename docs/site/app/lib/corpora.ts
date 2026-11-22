@@ -30,7 +30,7 @@ export function corpusUrl(ref: Pick<CorpusRef, 'repo' | 'commit'>, commit: strin
 export function corpusTitle(ref: CorpusRef, lang: Lang, commit: string | null = ref.commit): string {
   const nf = new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'pt-BR');
   const goFiles = lang === 'en' ? 'Go files' : 'arquivos Go';
-  return [ref.description[lang], commit ? `commit ${commit.slice(0, 9)}` : null, ref.size, ref.files ? `${nf.format(ref.files)} ${goFiles}` : null].filter(Boolean).join(' · ');
+  return [ref.description[lang], commit ? `commit ${commit.slice(0, 9)}` : null, ref.size, !ref.size && ref.files ? `${nf.format(ref.files)} ${goFiles}` : null].filter(Boolean).join(' · ');
 }
 
 export const opensInNewTab: Record<Lang, string> = { en: 'GitHub repository, opens in a new tab', 'pt-br': 'repositório no GitHub, abre em nova aba' };

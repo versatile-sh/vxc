@@ -5,7 +5,7 @@ import type { RankEntry, RankTool } from '@/lib/tool-ranks';
 import { prefix, type Lang } from '@/lib/i18n';
 import { PillTabs } from './pill-tabs';
 import { Verdicts } from './verdicts';
-import { CorpusLink } from './corpus-link';
+import { CorpusButton, CorpusLink } from './corpus-link';
 
 type Copy = {
   filter: string;
@@ -129,6 +129,7 @@ export function ToolRanking({ bench, lang, tool }: { bench: Bench; lang: Lang; t
         </figcaption>
         <div className="results-controls">
           <PillTabs label={tool === 'vxtest' ? t.commit : t.filter} value={filter} options={rank.filters} names={Object.fromEntries(rank.filters.map((f) => [f, f]))} onChange={setFilter} mono />
+          <CorpusButton refs={bench.refs} id={tool === 'vxtest' ? 'etcd' : filter} lang={lang} commit={tool === 'vxtest' && /^[0-9a-f]{7,40}$/.test(filter) ? filter : undefined} />
           {scenarios.length > 1 ? <PillTabs label={t.scenario} value={sc} options={scenarios} names={t.scenarios} onChange={setScenario} /> : null}
         </div>
         <ol className="ranked-rows">
