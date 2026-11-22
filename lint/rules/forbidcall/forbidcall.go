@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/golang/shallow"
@@ -48,17 +49,19 @@ type settings struct {
 	tests    bool
 }
 
-var defaults = settings{
-	patterns: []compiled{
-		{regexp.MustCompile(`^fmt\.Print.*$`), "write through an injected writer or logger"},
-		{regexp.MustCompile(`^context\.(Background|TODO)$`), "inherit the caller context"},
-	},
-	dirs:  []string{"app", "cmd"},
-	files: []string{"main.go"},
-	tests: true,
-}
+var defaults = sync.OnceValue(func() *settings {
+	return &settings{
+		patterns: []compiled{
+			{regexp.MustCompile(`^fmt\.Print.*$`), "write through an injected writer or logger"},
+			{regexp.MustCompile(`^context\.(Background|TODO)$`), "inherit the caller context"},
+		},
+		dirs:  []string{"app", "cmd"},
+		files: []string{"main.go"},
+		tests: true,
+	}
+})
 
-var versionDir = regexp.MustCompile(`^v[0-9]+$`)
+var versionDir = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^v[0-9]+$`) })
 
 // Rule reports uses of fmt.Print*, context.Background and context.TODO outside app/, cmd/ and main.go, test files included unless `tests: false`.
 // The zero value uses those defaults; Configure returns a copy with other options.
@@ -66,7 +69,7 @@ type Rule struct{ cfg *settings }
 
 // Configure returns a copy of the rule with the options applied, or an error naming the pattern that does not compile.
 func (r Rule) Configure(o Options) (Rule, error) {
-	s := defaults
+	s := *defaults()
 	if o.Patterns != nil {
 		s.patterns = make([]compiled, 0, len(o.Patterns))
 		for _, p := range o.Patterns {
@@ -94,7 +97,7 @@ func (r Rule) settings() *settings {
 	if r.cfg != nil {
 		return r.cfg
 	}
-	return &defaults
+	return defaults()
 }
 
 // Name returns the rule name.
@@ -294,7 +297,7 @@ func imports(imps []shallow.Import) (names map[string]string, dots []string) {
 
 func pkgName(importPath string) string {
 	base := path.Base(importPath)
-	if dir := path.Dir(importPath); dir != "." && versionDir.MatchString(base) {
+	if dir := path.Dir(importPath); dir != "." && versionDir().MatchString(base) {
 		return path.Base(dir)
 	}
 	return base

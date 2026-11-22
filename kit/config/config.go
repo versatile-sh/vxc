@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
 	"go.yaml.in/yaml/v3"
 
@@ -125,9 +126,11 @@ func (r *Ref) UnmarshalYAML(n *yaml.Node) error {
 	return nil
 }
 
-var typeParams = regexp.MustCompile(`(Config|layer|layerOverride)\[[^\]]*\]`)
+var typeParams = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`(Config|layer|layerOverride)\[[^\]]*\]`) })
 
-var lineMessage = regexp.MustCompile(`^(?:yaml: )?(?:unmarshal errors:\n\s*)?line (\d+): (.*)$`)
+var lineMessage = sync.OnceValue(func() *regexp.Regexp {
+	return regexp.MustCompile(`^(?:yaml: )?(?:unmarshal errors:\n\s*)?line (\d+): (.*)$`)
+})
 
 type finding struct {
 	line int
@@ -360,8 +363,8 @@ func fromYAML(err error) []finding {
 	}
 	var out []finding
 	for _, m := range msgs {
-		m = strings.NewReplacer("config.layerOverride", "config.Override", "config.layer", "config.Config").Replace(typeParams.ReplaceAllString(m, "$1"))
-		if sub := lineMessage.FindStringSubmatch(m); sub != nil {
+		m = strings.NewReplacer("config.layerOverride", "config.Override", "config.layer", "config.Config").Replace(typeParams().ReplaceAllString(m, "$1"))
+		if sub := lineMessage().FindStringSubmatch(m); sub != nil {
 			n, _ := strconv.Atoi(sub[1])
 			out = append(out, finding{line: n, msg: sub[2]})
 		} else {

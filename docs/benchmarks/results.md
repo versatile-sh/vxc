@@ -344,6 +344,12 @@ Items from oxc's linter (research-harness `studies/go-versatile-lint/notes/oxlin
 |---|---|
 | `-timings`: calls and time per rule and per phase (load, parse, check-bodies, parse-bodies), off by default | kept: instructions 2.039G to 2.032G with the flag off (within noise), `BenchmarkStorePass` 14.55 to 14.61 ms (p=0.53, no change) |
 | `Tree.Generated` reads comment bytes, no string copy per comment (it runs once per rule per file) | kept: instructions 2.032G to 2.009G (-1.1 percent), cycles 853M to 840M, allocations per `BenchmarkStorePass` -1.4 percent |
+| Compile the init-time regexps of doc-comment, forbid-call, kit/nolint and kit/config on first use; decode a cached file's findings from one string | kept: warm cobra (result cache on, cores 4-7, 30 runs) 16.81M to 16.26M instructions (-3.3 percent), `-h` 12.49M to 12.25M, interleaved wall median 9.67 to 9.50 ms (40 pairs); cold prometheus 2.011G to 2.007G; warm stdout, stderr and exit identical |
+| Start the typed tier before the syntax pass (oxlint a separate change) | tracked separately |
+| Lint while the directory walk runs | not built: `golang.Files` takes 26-31 ms on kubernetes against 1.06-1.12 s for the one-worker syntax pass (2.6 percent); oxlint also lists every file before linting (`walk.rs:116-123`) |
+| Formatter IR diet (oxc a separate change, a separate change) | not applicable here: vxfmt printed through go/printer when this round started |
+
+Fixed cost on a small module. A warm vxlint run on cobra is 16.8M instructions, and `vxlint -h` alone is 12.5M: package initialization of the typed tier's dependencies (staticcheck's `lint.InitializeAnalyzer` renders every analyzer's documentation at init, 21 percent of the warm run; x/tools printf, go/parser use by staticcheck's pattern package, gob, toml), linked through `lint/app` and through `lint/migrate`. A throwaway build without the typed tier and `migrate` (not shipped) gives `-h` 2.80M instructions and 484 page faults, warm cobra 7.07M instructions and an interleaved wall median of 6.11 ms (minimum 5.03 ms) against 9.67 ms, with identical output. The syntax path runs no `go env` subprocess.
 
 What `-timings` shows on kubernetes (one worker): load 94 ms, parse-bodies 92 ms (824 files), doc-comment 61 ms, clock-seam 54 ms over 471,624 node visits, check-bodies 38 ms, adr-ref 30 ms; the other rules under 15 ms each.
 

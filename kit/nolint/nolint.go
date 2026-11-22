@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/versatile-sh/vxc/kit/port"
 )
@@ -20,11 +21,11 @@ var aliases = map[string]string{"gochecknoinits": "no-init", "forbidigo": "forbi
 
 var groups = map[string][]string{"govet": {"copylocks", "errorsas", "lostcancel", "nilness", "printf", "unusedresult"}}
 
-var directive = regexp.MustCompile(`^nolint( |:|$)`)
+var directive = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^nolint( |:|$)`) })
 
 func read(comment string) (list string, bare, ok bool) {
 	text := strings.TrimLeft(comment, "/ ")
-	if !directive.MatchString(text) {
+	if !directive().MatchString(text) {
 		return "", false, false
 	}
 	list, named := strings.CutPrefix(text, "nolint:")

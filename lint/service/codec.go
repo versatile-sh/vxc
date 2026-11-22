@@ -43,6 +43,7 @@ func decode(b []byte, path string) (outcome, bool) {
 		return outcome{}, false
 	}
 	o := outcome{excluded: b[0]&1 != 0, shallow: b[0]&2 != 0}
+	text := string(b)
 	b = b[1:]
 	bad := false
 	num := func() int {
@@ -60,7 +61,8 @@ func decode(b []byte, path string) (outcome, bool) {
 			bad = true
 			return ""
 		}
-		s := string(b[:n])
+		at := len(text) - len(b)
+		s := text[at : at+n]
 		b = b[n:]
 		return s
 	}

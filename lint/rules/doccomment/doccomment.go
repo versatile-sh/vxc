@@ -5,6 +5,7 @@ package doccomment
 import (
 	"bytes"
 	"regexp"
+	"sync"
 
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/golang/shallow"
@@ -18,9 +19,11 @@ const Name = "doc-comment"
 
 const maxLines = 2
 
-var directive = regexp.MustCompile(`^(//(go:|line |export |extern |[a-z0-9]+:\S)|// ?\+build )`)
+var directive = sync.OnceValue(func() *regexp.Regexp {
+	return regexp.MustCompile(`^(//(go:|line |export |extern |[a-z0-9]+:\S)|// ?\+build )`)
+})
 
-var exampleOutput = regexp.MustCompile(`^//\s*(Unordered output|Output):`)
+var exampleOutput = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^//\s*(Unordered output|Output):`) })
 
 // Rule reports missing, long or misplaced doc comments and every inline, trailing or block comment.
 type Rule struct{ port.NoBodies }
@@ -68,7 +71,7 @@ func (c *checker) file() {
 		list := c.t.Group(g)
 		last := list[len(list)-1]
 		end := int(c.s.TokOff[last]) + len(c.t.Text(last))
-		if c.seen[g] || end < pkg || c.allDirectives(g) || exampleOutput.Match(c.t.Text(list[0])) {
+		if c.seen[g] || end < pkg || c.allDirectives(g) || exampleOutput().Match(c.t.Text(list[0])) {
 			continue
 		}
 		c.report(c.t.Tok(list[0]), "inline comment: delete it, or fold real knowledge into the doc comment of an exported symbol")
@@ -199,7 +202,7 @@ func (c *checker) length(doc uint32) {
 	c.seen[doc] = true
 	lines := 0
 	for _, cm := range c.t.Group(doc) {
-		if text := c.t.Text(cm); !directive.Match(text) {
+		if text := c.t.Text(cm); !directive().Match(text) {
 			lines += bytes.Count(bytes.TrimRight(text, "\n"), []byte("\n")) + 1
 		}
 	}
@@ -234,7 +237,7 @@ func (c *checker) funcExported(fn vx.FuncDecl) bool {
 
 func (c *checker) allDirectives(g uint32) bool {
 	for _, cm := range c.t.Group(g) {
-		if !directive.Match(c.t.Text(cm)) {
+		if !directive().Match(c.t.Text(cm)) {
 			return false
 		}
 	}
