@@ -14,15 +14,18 @@ Adicione esta linha no topo do `.vxlint.yml` para completar e validar em editore
 # yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
 ```
 
-{/* i18n-section:f6d948d5327c */}
+{/* i18n-section:5448e259e6d4 */}
 
 ## Chaves de nível superior
 
 | Chave | O que contém |
 |---|---|
-| `rules` | Nível de cada regra; uma regra que não está listada fica ligada em error, exceto nolint-unused, que fica desligada. |
-| `options` | Opções de uma regra, sob o id da regra; veja abaixo |
-| `overrides` | Aplicados em ordem; o último override que casar vence. |
+| `extends` | Arquivos de configuração, relativos a este arquivo, e presets embutidos como vxc:recommended, mesclados em ordem; o último vence, e este arquivo vence todos. |
+| `categories` | Nível de cada regra de uma categoria. A entrada própria da regra em rules vence a categoria; um override vence as duas. |
+| `settings` | Configurações que as regras leem. |
+| `rules` | Nível de cada regra; uma regra que não está listada assume o nível da sua categoria, ou então fica ligada em error, exceto nolint-unused, que fica desligada. |
+| `options` | Opções de uma regra, sob o id da regra. Uma lista que você informa substitui a lista padrão, não a estende. |
+| `overrides` | Aplicados em ordem; o último override que casar vence. Um override define níveis e opções de regra. |
 | `full-parse` | Fazer o parse de cada arquivo por completo com go/parser, para que um erro de sintaxe dentro de um corpo de função seja reportado. |
 | `exclude` | Globs de arquivos que não passam pelo lint. |
 

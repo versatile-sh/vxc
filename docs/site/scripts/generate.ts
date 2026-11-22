@@ -34,7 +34,7 @@ function fail(message: string): never {
 page(
   "guide/linter/configuration",
   { title: "Configuration", description: "Configure vxlint with a .vxlint.yml: rule levels, options, overrides and excluded files." },
-  fromRepo("docs/configuration.md", [parts.get("")!, take("Where the file is", "An example", "Keys", "Globs", "Options", "Precedence")].join("\n\n")),
+  fromRepo("docs/configuration.md", [parts.get("")!, take("Where the file is", "An example", "Keys", "Categories", "Extends", "Overrides", "Settings", "Globs", "Options", "Precedence")].join("\n\n")),
   "docs/configuration.md",
 );
 
@@ -225,7 +225,7 @@ page(
       "",
       "| Rule | Option | Description |",
       "|---|---|---|",
-      ...Object.entries(schema.properties.options!.properties as Record<string, { properties?: Record<string, { description?: string }>; $ref?: string }>).flatMap(([rule, v]) => {
+      ...Object.entries((schema.definitions as unknown as { ruleOptions: { properties: Record<string, unknown> } }).ruleOptions.properties as Record<string, { properties?: Record<string, { description?: string }>; $ref?: string }>).flatMap(([rule, v]) => {
         const props = v.properties ?? (v.$ref ? (schema.definitions as unknown as Record<string, { properties: Record<string, { description?: string }> }>)[v.$ref.split("/").pop()!]!.properties : {});
         return Object.entries(props).map(([opt, o]) => `| \`${rule}\` | \`${opt}\` | ${o.description ?? ""} |`);
       }),
@@ -237,6 +237,10 @@ page(
 );
 
 const optionRows = (id: string) => (parts.get("Options") ?? "").split("\n").filter((l) => l.startsWith("| `") && l.split("|")[1]!.includes(`\`${id}\``));
+const categoryOf = (id: string) => {
+  const row = (parts.get("Categories") ?? "").split("\n").map((l) => l.split("|").map((c) => c.trim())).find((c) => c[1] === `\`${id}\``);
+  return { category: row?.[2]?.replace(/`/g, "") ?? fail(`docs/configuration.md Categories has no row for ${id}`), why: row?.[3] ?? "" };
+};
 const golangci: Record<string, string> = { "no-init": "gochecknoinits", "forbid-call": "forbidigo", "deny-import": "depguard" };
 
 type Rule = { id: string; pkg: string; summary: string; detail: string; fixture: string | null };
@@ -305,8 +309,11 @@ function example(path: string): string {
 
 for (const r of rules) {
   const options = optionRows(r.id);
+  const { category, why } = categoryOf(r.id);
   const body = [
-    `\`${r.id}\` · package \`lint/rules/${r.pkg}\` · on at \`error\` by default`,
+    `\`${r.id}\` · package \`lint/rules/${r.pkg}\` · category \`${category}\` · on at \`error\` by default`,
+    "",
+    `Category \`${category}\`: ${why.charAt(0).toLowerCase()}${why.slice(1)}. [Categories](/docs/guide/linter/configuration#categories).`,
     "",
     "## What it reports",
     "",
@@ -340,7 +347,7 @@ const unused = (parts.get("nolint directives") ?? "").split("### Unused directiv
 page(
   "guide/linter/rules/nolint-unused",
   { title: "nolint-unused", description: "Reports a //nolint directive that silences nothing, like nolintlint. Off by default." },
-  fromRepo("docs/configuration.md", [`\`nolint-unused\` · package \`kit/nolint\` · off by default`, "", "## What it reports", "", unused, "", "## Configure", "", "```yaml", "rules:", "  nolint-unused: warn", "```", "", "It is set only by the configuration file: `-rules` does not turn it on."].join("\n")),
+  fromRepo("docs/configuration.md", [`\`nolint-unused\` · package \`kit/nolint\` · category \`pedantic\` · off by default`, "", "## What it reports", "", unused, "", "## Configure", "", "```yaml", "rules:", "  nolint-unused: warn", "```", "", "It is set only by the configuration file: `-rules` does not turn it on."].join("\n")),
   "docs/configuration.md",
 );
 
