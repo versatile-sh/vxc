@@ -1,0 +1,235 @@
+/** Builds the verdict scorecards from verdict-spec.json, history.jsonl and data.json: writes data.json `verdicts` and `verdictBacklog`,
+ * the Verdicts section of results.md and the targets section of methodology.md. `--check` fails when any of them is stale. */
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const bench = join(here, "..");
+const root = join(bench, "..", "..");
+const spec = JSON.parse(readFileSync(join(here, "verdict-spec.json"), "utf8"));
+const dataText = readFileSync(join(here, "data.json"), "utf8");
+const data = JSON.parse(dataText);
+const history = readFileSync(join(bench, "history.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+const r2 = (x) => (x == null || !Number.isFinite(x) ? null : Math.round(x * 100) / 100);
+const name = (t) => spec.names[t] ?? t;
+const COARSE_CPU_S = 0.05;
+
+const completeness = Object.fromEntries(Object.values(data.market).flatMap((m) => (m.completeness ?? []).map((c) => [c.feature, c.status])));
+function features(list, side) {
+  for (const f of list) {
+    const status = completeness[f];
+    if (status === undefined) continue;
+    const done = /^Done/.test(status);
+    if (side === "more" && !done) throw new Error(`verdict-spec: "${f}" is listed as more but its status is "${status}"`);
+    if (side === "less" && done) throw new Error(`verdict-spec: "${f}" is listed as less but its status is "${status}"`);
+  }
+  return list;
+}
+
+function pairs(match, mode) {
+  const prefix = match[mode];
+  if (match.warm !== undefined && prefix === undefined) return [];
+  return history
+    .filter((h) => h.session === match.session && h.tool === match.ours && h.mode === mode && h.baseline_tool === match.peer && (!prefix || h.note.startsWith(prefix)))
+    .map((ours) => {
+      const peer = history.find((h) => h.session === ours.session && h.tool === match.peer && h.corpus === ours.corpus && h.mode === mode && h.note === ours.note);
+      if (!peer) throw new Error(`history: no ${match.peer} row for ${ours.session} ${ours.corpus} ${mode}`);
+      const x = peer.median_s / ours.median_s;
+      if (Math.abs(x / ours.ratio - 1) > 0.01) throw new Error(`history: ${ours.session} ${ours.corpus} ${mode}: stored ratio ${ours.ratio} but medians give ${x}`);
+      return { ours, peer };
+    });
+}
+
+const range = (xs) => (xs.length ? { lo: r2(Math.min(...xs)), hi: r2(Math.max(...xs)), corpora: xs.length } : null);
+const scopeOf = (s) => (s === "all" ? Object.keys(spec.sizes) : Object.keys(spec.sizes).filter((c) => s.split(",").includes(spec.sizes[c])));
+
+function scenarios(dir) {
+  const d = join(root, "bench", "conformance", "scenarios", dir);
+  if (!existsSync(d)) return null;
+  const walk = (p) => (statSync(p).isDirectory() ? readdirSync(p).flatMap((f) => walk(join(p, f))) : p.endsWith(".txtar") ? [p] : []);
+  return walk(d).length;
+}
+
+const backlog = [];
+const verdicts = spec.pairs.map((p) => {
+  const warm = p.match ? pairs(p.match, "warm") : [];
+  const cold = p.match ? pairs(p.match, "cold") : [];
+  const rerun = p.match ? pairs(p.match, "rerun") : [];
+  const corpora = [...new Set([...warm, ...cold].map((x) => x.ours.corpus))];
+  const perCorpus = corpora.map((c) => {
+    const w = warm.find((x) => x.ours.corpus === c);
+    const k = cold.find((x) => x.ours.corpus === c);
+    const side = (x) => x && { ours: x.ours.median_s, peer: x.peer.median_s, x: r2(x.peer.median_s / x.ours.median_s), ci95: x.ours.ratio_ci95, p: x.ours.p_value ?? null, runs: x.ours.runs };
+    const base = w ?? k;
+    const cpuOk = base.ours.cpu_s != null && base.peer.cpu_s != null;
+    const ramOk = base.ours.rss_mb != null && base.peer.rss_mb != null;
+    return {
+      corpus: c,
+      size: spec.sizes[c] ?? null,
+      findings: base.ours.findings,
+      warm: side(w),
+      cold: side(k),
+      cpu: cpuOk ? { mode: base.ours.mode, ours: base.ours.cpu_s, peer: base.peer.cpu_s, x: r2(base.peer.cpu_s / base.ours.cpu_s), coarse: base.ours.cpu_s < COARSE_CPU_S } : null,
+      ram: ramOk ? { mode: base.ours.mode, ours: r2(base.ours.rss_mb), peer: r2(base.peer.rss_mb), x: r2(base.peer.rss_mb / base.ours.rss_mb) } : null,
+    };
+  });
+  const xs = (k) => perCorpus.map((c) => c[k]?.x).filter((x) => x != null);
+  const cis = perCorpus.map((c) => c.warm?.ci95).filter(Boolean);
+  const ps = perCorpus.map((c) => c.warm?.p).filter((x) => x != null);
+  const versions = [...new Set([...warm, ...cold].map((x) => (x.peer.tool_version.match(/\d+\.\d+(\.\d+)?/) ?? [x.peer.tool_version])[0]))];
+  const parity = p.parity ? data.parity.filter((q) => q.reference === p.parity) : [];
+  const counts = parity.length
+    ? Object.entries(Object.groupBy(parity, (q) => q.corpus)).map(([corpus, qs]) => ({ corpus, ours: qs.reduce((n, q) => n + q.vxlint, 0), peer: qs.reduce((n, q) => n + q.vlint, 0) }))
+    : null;
+  const proven = Boolean(p.proof);
+  const timed = warm.length > 0;
+  const status = proven && timed ? "measured" : proven || timed ? "partial" : "pending";
+  const metric = { warm: xs("warm"), cold: xs("cold"), cpu: xs("cpu"), ram: xs("ram"), rerun: rerun.map((x) => r2(x.peer.median_s / x.ours.median_s)) };
+  const targets = p.targets.map((t) => {
+    const inScope = new Set(scopeOf(t.scope));
+    const got = t.metric === "rerun" ? metric.rerun : perCorpus.filter((c) => inScope.has(c.corpus)).map((c) => c[t.metric]?.x).filter((x) => x != null);
+    const lo = got.length ? Math.min(...got) : null;
+    return { metric: t.metric, min: t.min, scope: t.scope, blocker: Boolean(t.blocker), measured: r2(lo), corpora: got.length, met: lo == null ? null : lo >= t.min, gap: lo == null || lo >= t.min ? null : r2(t.min / lo), why: t.why };
+  });
+  const label = `${p.tool} vs ${p.peer}`;
+  for (const c of perCorpus) {
+    for (const mode of ["warm", "cold"]) {
+      const s = c[mode];
+      if (!s) continue;
+      const pair = (mode === "warm" ? warm : cold).find((x) => x.ours.corpus === c.corpus);
+      if (pair.ours.cpu_s == null || pair.peer.cpu_s == null) backlog.push({ pair: label, corpus: c.corpus, mode, missing: "cpu_s" });
+      if (pair.ours.rss_mb == null || pair.peer.rss_mb == null) backlog.push({ pair: label, corpus: c.corpus, mode, missing: "rss_mb" });
+      if (s.p == null && (s.runs ?? 0) >= 5) backlog.push({ pair: label, corpus: c.corpus, mode, missing: "p_value" });
+    }
+    if (c.cpu?.coarse) backlog.push({ pair: label, corpus: c.corpus, mode: c.cpu.mode, missing: `cpu_s resolution: ${c.cpu.ours} s is under ${COARSE_CPU_S} s, CPU ratio is coarse` });
+  }
+  if (!timed) backlog.push({ pair: label, corpus: null, mode: null, missing: proven ? "timing of the proven equal work" : "parity proof and timing" });
+  return {
+    tool: p.tool,
+    peer: p.peer,
+    peerVersion: versions.length ? versions.join(", ") : (p.peerVersion ?? null),
+    work: p.work,
+    status,
+    sameResult: { proof: p.proof ?? null, corpora: counts ? counts.filter((c) => c.ours === c.peer).map((c) => c.corpus) : (p.proofCorpora ?? null), counts, conformanceScenarios: scenarios(p.tool.split(" ")[0]) },
+    more: features(p.more, "more"),
+    less: features(p.less, "less"),
+    speed: { warm: range(metric.warm), cold: range(metric.cold), rerun: range(metric.rerun), ci95: cis.length ? { lo: r2(Math.min(...cis.map((c) => c[0]))), hi: r2(Math.max(...cis.map((c) => c[1]))) } : null, p: ps.length ? Math.max(...ps) : null },
+    cpu: range(metric.cpu),
+    ram: range(metric.ram),
+    cost: null,
+    targets,
+    roadmap: p.roadmap ?? null,
+    perCorpus,
+  };
+});
+
+for (const h of history.filter((h) => h.baseline_tool && h.ratio != null)) {
+  const peer = history.find((x) => x.session === h.session && x.tool === h.baseline_tool && x.corpus === h.corpus && x.mode === h.mode && x.note === h.note);
+  if (!peer) continue;
+  if (h.cpu_s == null || peer.cpu_s == null) {
+    const key = { pair: `${name(h.tool)} vs ${name(h.baseline_tool)}`, corpus: h.corpus, mode: h.mode, missing: "cpu_s", session: h.session };
+    if (!backlog.some((b) => b.pair === key.pair && b.corpus === key.corpus && b.mode === key.mode && b.missing === "cpu_s")) backlog.push(key);
+  }
+}
+
+const n1 = (x) => (x >= 100 ? Math.round(x).toLocaleString("en-US") : x.toFixed(1));
+const fx = (r) => (r ? (n1(r.lo) === n1(r.hi) ? `${n1(r.lo)}x` : `${n1(r.lo)}-${n1(r.hi)}x`) : "");
+const sizes = (s) => (s === "all" ? "every corpus" : `${s.replace(",", " and ")} corpora`);
+const targetCell = (v) =>
+  v.targets.length
+    ? v.targets.map((t) => `${t.metric} >= ${t.min}x${t.blocker ? " (blocker)" : ""}: ${t.met == null ? "unmeasured" : t.met ? "met" : `not met, ${n1(t.measured)}x, gap ${n1(t.gap)}x`}`).join("; ")
+    : v.roadmap ? "roadmap" : "none set";
+const rank = { measured: 0, partial: 1, pending: 2 };
+const ordered = [...verdicts].sort((a, b) => rank[a.status] - rank[b.status] || (b.speed.warm?.hi ?? 0) - (a.speed.warm?.hi ?? 0));
+const same = (v) => (v.sameResult.proof ? `yes, ${v.sameResult.corpora.length} corpora` : "not proven");
+const cell = (s) => String(s).replace(/\|/g, "\\|");
+
+const results = [
+  "## Verdicts",
+  "",
+  "One line per vxc tool and peer doing the same work: whether the result is the same, then the ratios of the peer over vxc (time, CPU time, peak memory) as the range over the measured corpora. A ratio appears only where the same result was proven before timing; `pending` and `partial` rows carry none. Generated by `node docs/benchmarks/src/verdicts.mjs` from `history.jsonl`, the parity data and `src/verdict-spec.json`; the targets and their reasons are in [methodology.md](methodology.md#verdict-targets).",
+  "",
+  "| Tool | Peer | Same result | Warm | Cold | CPU | Memory | Cost per 1,000 PRs | Target | Status |",
+  "|---|---|---|---|---|---|---|---|---|---|",
+  ...ordered.map((v) => `| ${cell(v.tool)} | ${cell(v.peer)}${v.peerVersion ? ` ${cell(v.peerVersion)}` : ""} | ${same(v)} | ${fx(v.speed.warm)} | ${fx(v.speed.cold)} | ${fx(v.cpu)} | ${fx(v.ram)} | ${v.cost ? "" : "not priced yet"} | ${cell(targetCell(v))} | ${v.status} |`),
+  "",
+  ...ordered
+    .filter((v) => v.status !== "pending")
+    .flatMap((v) => [
+      `**${v.tool} vs ${v.peer}.** ${v.status === "measured" ? `Does the same work as ${v.peer} (${v.work}) with the same result on ${v.sameResult.corpora.join(", ")}; ${fx(v.speed.warm)} faster warm${v.speed.cold ? `, ${fx(v.speed.cold)} cold` : ""}, ${fx(v.cpu)} less CPU, ${fx(v.ram)} less memory.` : `Same result proven (${v.work}); not timed as equal work yet.`}${v.more.length ? ` More: ${v.more.join("; ")}.` : ""}${v.less.length ? ` Less: ${v.less.join("; ")}.` : ""}`,
+      "",
+    ]),
+  "CPU ratios below 0.05 s of vxc CPU time are coarse: the clock that records them ticks at 10 ms. Cost stays empty until the use-case economics are merged.",
+  "",
+].join("\n");
+
+const backlogSection = [
+  "## Measurement backlog",
+  "",
+  "Generated with the verdicts: every measured pair whose CPU time, peak memory or p-value was not recorded, and every verdict still without timing.",
+  "",
+  "| Pair | Corpus | Scenario | Missing |",
+  "|---|---|---|---|",
+  ...backlog.map((b) => `| ${cell(b.pair)} | ${b.corpus ?? "all"} | ${b.mode ?? "all"} | ${cell(b.missing)} |`),
+  "",
+].join("\n");
+
+const method = [
+  "## Verdict targets",
+  "",
+  "Each verdict carries targets next to its measurement. A target is met when the lowest ratio over the corpora in its scope reaches it; the gap is the target over that lowest ratio. Corpus sizes: cobra small; etcd, prometheus and hugo medium; kubernetes large. A blocker target must be met before that tool is released. Generated from `src/verdict-spec.json`.",
+  "",
+  "| Tool | Peer | Target | Scope | Why |",
+  "|---|---|---|---|---|",
+  ...verdicts.flatMap((v) => [
+    ...v.targets.map((t) => `| ${cell(v.tool)} | ${cell(v.peer)} | ${t.metric} >= ${t.min}x${t.blocker ? ", blocker" : ""} | ${sizes(t.scope)} | ${cell(t.why)} |`),
+    ...(v.roadmap ? [`| ${cell(v.tool)} | ${cell(v.peer)} | none for v1 | | ${cell(v.roadmap)} |`] : []),
+  ]),
+  "",
+  "`warm`, `cold` and `rerun` are wall-time ratios of the peer over vxc; `cpu` is the ratio of CPU seconds; `ram` the ratio of peak memory, so `ram >= 1x` means vxc uses no more than the peer.",
+  "",
+].join("\n");
+
+function section(text, heading, body, before) {
+  const start = text.indexOf(`\n${heading}\n`);
+  if (start >= 0) {
+    const next = text.indexOf("\n## ", start + 1);
+    return text.slice(0, start + 1) + body + (next >= 0 ? "\n" + text.slice(next + 1) : "");
+  }
+  const at = before ? text.indexOf(`\n${before}`) : -1;
+  return at >= 0 ? text.slice(0, at + 1) + body + "\n" + text.slice(at + 1) : `${text.trimEnd()}\n\n${body}`;
+}
+
+const keys = Object.keys(data);
+const own = ["verdicts", "verdictBacklog"];
+const tail = keys.slice(keys.length - own.length);
+const has = keys.filter((k) => own.includes(k));
+if (has.length && tail.join() !== own.join()) throw new Error("data.json: verdicts and verdictBacklog must be its last two keys");
+const indent = (v) => JSON.stringify(v, null, 1).replace(/\n/g, "\n ");
+const headEnd = has.length ? dataText.lastIndexOf(',\n "verdicts": ') : dataText.lastIndexOf("\n}");
+const dataOut = `${dataText.slice(0, headEnd)},\n "verdicts": ${indent(verdicts)},\n "verdictBacklog": ${indent(backlog)}\n}\n`;
+
+const resultsPath = join(bench, "results.md");
+const methodPath = join(bench, "methodology.md");
+const resultsIn = readFileSync(resultsPath, "utf8");
+let resultsOut = section(resultsIn, "## Verdicts", results, "## Go: the same rule");
+resultsOut = section(resultsOut, "## Measurement backlog", backlogSection, "## Go: the same rule");
+const methodIn = readFileSync(methodPath, "utf8");
+const methodOut = section(methodIn, "## Verdict targets", method, "## The machine");
+
+const outputs = [
+  [join(here, "data.json"), dataText, dataOut],
+  [resultsPath, resultsIn, resultsOut],
+  [methodPath, methodIn, methodOut],
+];
+if (process.argv.includes("--check")) {
+  const stale = outputs.filter(([, a, b]) => a !== b).map(([f]) => f);
+  if (stale.length) {
+    console.error(`stale, run node docs/benchmarks/src/verdicts.mjs: ${stale.join(", ")}`);
+    process.exit(1);
+  }
+} else {
+  for (const [f, a, b] of outputs) if (a !== b) writeFileSync(f, b);
+}
+console.log(`${verdicts.length} verdicts (${verdicts.filter((v) => v.status === "measured").length} measured), ${backlog.length} backlog rows`);

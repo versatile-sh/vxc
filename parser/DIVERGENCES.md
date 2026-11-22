@@ -33,7 +33,7 @@ identifier of its non-test files into these categories. Counts are identifiers.
 | Receiver type parameter | 422 | 0 | 0 | 544 | 146 | 33 |
 | `init` function name | 83 | 0 | 14 | 59 | 344 | 57 |
 
-#### The categories
+### The categories
 
 - **Unresolved names.** A name declared outside the file (another file of the package, an import, a dot import, the
   universe) is left unresolved, as go/parser leaves it. A rule reads `IsUnresolved` to know that `time` in `time.Now`

@@ -1,8 +1,10 @@
 ---
 title: "vxtest"
 description: "Runs go test on only the packages your change can affect, with the reason for each. On main, not yet released."
-status: coming-soon
+status: available
 ---
+
+<ToolBenchmarks tool="vxtest" compact />
 
 vxtest runs `go test` on the packages a change can affect, and on no other. It is on `main` and ships in the next release; until then, build it from the repository with `go build ./test/cmd/vxtest`.
 
@@ -44,3 +46,7 @@ Selection reads code and files, not the environment. A test that depends on an e
 ## Proof
 
 On etcd and prometheus, every package that failed in a full `go test` run after a fault was injected into one library file (10 faults, up to 59 failing packages) was selected. A change to the etcd server binary selects the end-to-end tests that run it. The replay of 13 recorded commits passes too, but each of those full runs had one failing package, the same on every commit of its repository, so it shows little. Speed against `go test ./...` and the selection peers is not measured yet, so no speed claim is made here.
+
+## Verdict
+
+The verdict of vxtest against each peer that does the same work is a row of the [Verdicts](/docs/guide/benchmarks#verdicts) table: whether the result is the same, then warm and cold time, CPU time and peak memory as the peer over vxtest, the cost per 1,000 pull requests and the target. A peer without a proven same result has no ratio.

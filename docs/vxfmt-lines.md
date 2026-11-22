@@ -1,6 +1,6 @@
 # vxfmt long-line splitting: design (v1.1 prototype)
 
-Status: prototype in `fmt/internal/lines`, not wired into `vxfmt` or `.vxfmt.yml` yet. Target: byte-identical output to golines (`github.com/golangci/golines` v0.16.0, the fork golangci-lint 2.15.0 embeds), with gofmt as its base formatter.
+Status: `fmt/internal/lines`, the `golines` formatter of `vxfmt` (last in the chain, as in golangci-lint). Target: byte-identical output to golines (`github.com/golangci/golines` v0.16.0, the fork golangci-lint 2.15.0 embeds), with gofmt as its base formatter.
 
 ## How golines works
 

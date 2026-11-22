@@ -273,7 +273,7 @@
      "tier": "equal",
      "note": "gochecknoinits, forbidigo, depguard · speedup baseline",
      "warm_s": 5.098,
-     "cold_s": 270,
+     "cold_s": 270.0,
      "cpu_s": 9.26,
      "rss_mb": 1097,
      "findings": 82,
@@ -4715,5 +4715,1491 @@
     "text": "golangci-lint keys its cache on file contents only: the same files linted under GOOS=windows and then on Linux replay the Windows issues (a peer bug; the suite gives it a cache per environment)"
    }
   ]
- }
+ },
+ "verdicts": [
+  {
+   "tool": "vxlint",
+   "peer": "golangci-lint",
+   "peerVersion": "2.15.0",
+   "work": "no-init, forbid-call, deny-import against gochecknoinits, forbidigo, depguard with the same settings",
+   "status": "measured",
+   "sameResult": {
+    "proof": "VX_PARITY_DIR=<corpus> go test -tags parity -run TestGolangciRulesMatchGolangciLint ./lint/internal/paritytest",
+    "corpora": [
+     "kubernetes",
+     "hugo",
+     "prometheus",
+     "etcd",
+     "cobra"
+    ],
+    "counts": [
+     {
+      "corpus": "kubernetes",
+      "ours": 838,
+      "peer": 838
+     },
+     {
+      "corpus": "hugo",
+      "ours": 161,
+      "peer": 161
+     },
+     {
+      "corpus": "prometheus",
+      "ours": 82,
+      "peer": 82
+     },
+     {
+      "corpus": "etcd",
+      "ours": 44,
+      "peer": 44
+     },
+     {
+      "corpus": "cobra",
+      "ours": 3,
+      "peer": 3
+     }
+    ],
+    "conformanceScenarios": 334
+   },
+   "more": [
+    "No package loading and no build cache: a cold run costs what a warm run costs",
+    "Config migration from other linters"
+   ],
+   "less": [
+    "Typed rules (go/types)",
+    "SSA and data-flow rules",
+    "Runs existing go/analysis analyzers",
+    "Result cache",
+    "Autofix",
+    "Only new issues since a revision",
+    "Eight ported rules against more than a hundred linters"
+   ],
+   "speed": {
+    "warm": {
+     "lo": 14.09,
+     "hi": 27.78,
+     "corpora": 3
+    },
+    "cold": {
+     "lo": 362.07,
+     "hi": 1961.88,
+     "corpora": 3
+    },
+    "rerun": null,
+    "ci95": {
+     "lo": 13.09,
+     "hi": 29.72
+    },
+    "p": null
+   },
+   "cpu": {
+    "lo": 29.12,
+    "hi": 67.53,
+    "corpora": 3
+   },
+   "ram": {
+    "lo": 8.42,
+    "hi": 19.2,
+    "corpora": 3
+   },
+   "cost": null,
+   "targets": [
+    {
+     "metric": "warm",
+     "min": 30,
+     "scope": "medium,large",
+     "blocker": false,
+     "measured": 23.28,
+     "corpora": 2,
+     "met": false,
+     "gap": 1.29,
+     "why": "golangci-lint pays for loading and type-checking every package even for these syntax rules; vxlint's floor is one parse of each file, and the measured warm ratio already grows with the corpus. Small corpora are dominated by process start, so they are not held to it."
+    },
+    {
+     "metric": "cold",
+     "min": 100,
+     "scope": "all",
+     "blocker": false,
+     "measured": 362.07,
+     "corpora": 3,
+     "met": true,
+     "gap": null,
+     "why": "A fresh CI runner compiles every dependency for golangci-lint; vxlint needs no build cache, so cold equals warm on its side."
+    },
+    {
+     "metric": "cpu",
+     "min": 30,
+     "scope": "all",
+     "blocker": false,
+     "measured": 29.12,
+     "corpora": 3,
+     "met": false,
+     "gap": 1.03,
+     "why": "CPU is what a shared runner bills; skipping the package load removes most of the peer's CPU on every corpus size."
+    }
+   ],
+   "roadmap": null,
+   "perCorpus": [
+    {
+     "corpus": "cobra",
+     "size": "small",
+     "findings": 3,
+     "warm": {
+      "ours": 0.0308,
+      "peer": 0.4339,
+      "x": 14.09,
+      "ci95": [
+       13.0877,
+       16.6037
+      ],
+      "p": null,
+      "runs": 20
+     },
+     "cold": {
+      "ours": 0.0295,
+      "peer": 10.6812,
+      "x": 362.07,
+      "ci95": null,
+      "p": null,
+      "runs": 3
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 0.0235,
+      "peer": 0.6844,
+      "x": 29.12,
+      "coarse": true
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 14.2,
+      "peer": 119.61,
+      "x": 8.42
+     }
+    },
+    {
+     "corpus": "etcd",
+     "size": "medium",
+     "findings": 44,
+     "warm": {
+      "ours": 0.0319,
+      "peer": 0.7427,
+      "x": 23.28,
+      "ci95": [
+       21.42,
+       25.5653
+      ],
+      "p": null,
+      "runs": 20
+     },
+     "cold": {
+      "ours": 0.0279,
+      "peer": 31.3823,
+      "x": 1124.81,
+      "ci95": null,
+      "p": null,
+      "runs": 3
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 0.0221,
+      "peer": 1.4925,
+      "x": 67.53,
+      "coarse": true
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 15.04,
+      "peer": 220.69,
+      "x": 14.67
+     }
+    },
+    {
+     "corpus": "prometheus",
+     "size": "medium",
+     "findings": 82,
+     "warm": {
+      "ours": 0.1835,
+      "peer": 5.098,
+      "x": 27.78,
+      "ci95": [
+       26.2978,
+       29.7158
+      ],
+      "p": null,
+      "runs": 20
+     },
+     "cold": {
+      "ours": 0.1376,
+      "peer": 269.955,
+      "x": 1961.88,
+      "ci95": null,
+      "p": null,
+      "runs": 3
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 0.296,
+      "peer": 9.2618,
+      "x": 31.29,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 57.13,
+      "peer": 1096.88,
+      "x": 19.2
+     }
+    }
+   ]
+  },
+  {
+   "tool": "vxlint",
+   "peer": "revive",
+   "peerVersion": null,
+   "work": "syntax rules that both tools implement, with identical findings",
+   "status": "pending",
+   "sameResult": {
+    "proof": null,
+    "corpora": null,
+    "counts": null,
+    "conformanceScenarios": 334
+   },
+   "more": [],
+   "less": [],
+   "speed": {
+    "warm": null,
+    "cold": null,
+    "rerun": null,
+    "ci95": null,
+    "p": null
+   },
+   "cpu": null,
+   "ram": null,
+   "cost": null,
+   "targets": [],
+   "roadmap": null,
+   "perCorpus": []
+  },
+  {
+   "tool": "vxlint",
+   "peer": "staticcheck",
+   "peerVersion": null,
+   "work": "staticcheck checks that need only syntax, with identical findings",
+   "status": "pending",
+   "sameResult": {
+    "proof": null,
+    "corpora": null,
+    "counts": null,
+    "conformanceScenarios": 334
+   },
+   "more": [],
+   "less": [],
+   "speed": {
+    "warm": null,
+    "cold": null,
+    "rerun": null,
+    "ci95": null,
+    "p": null
+   },
+   "cpu": null,
+   "ram": null,
+   "cost": null,
+   "targets": [],
+   "roadmap": null,
+   "perCorpus": []
+  },
+  {
+   "tool": "vxlint typed tier",
+   "peer": "staticcheck",
+   "peerVersion": null,
+   "work": "the staticcheck checks the typed tier implements, with identical findings",
+   "status": "pending",
+   "sameResult": {
+    "proof": null,
+    "corpora": null,
+    "counts": null,
+    "conformanceScenarios": 334
+   },
+   "more": [],
+   "less": [],
+   "speed": {
+    "warm": null,
+    "cold": null,
+    "rerun": null,
+    "ci95": null,
+    "p": null
+   },
+   "cpu": null,
+   "ram": null,
+   "cost": null,
+   "targets": [
+    {
+     "metric": "warm",
+     "min": 5,
+     "scope": "all",
+     "blocker": true,
+     "measured": null,
+     "corpora": 0,
+     "met": null,
+     "gap": null,
+     "why": "staticcheck type-checks each package from source and builds SSA for every check; the typed tier loads packages with kit/load and runs only the analyzers an enabled rule needs. A release blocker for the typed tier."
+    },
+    {
+     "metric": "ram",
+     "min": 1,
+     "scope": "all",
+     "blocker": true,
+     "measured": null,
+     "corpora": 0,
+     "met": null,
+     "gap": null,
+     "why": "Peak memory at or below staticcheck's, so the typed tier fits wherever staticcheck runs today. A release blocker."
+    }
+   ],
+   "roadmap": null,
+   "perCorpus": []
+  },
+  {
+   "tool": "vxlint typed tier",
+   "peer": "go vet",
+   "peerVersion": null,
+   "work": "the go vet analyzers the typed tier implements, with identical findings",
+   "status": "pending",
+   "sameResult": {
+    "proof": null,
+    "corpora": null,
+    "counts": null,
+    "conformanceScenarios": 334
+   },
+   "more": [],
+   "less": [],
+   "speed": {
+    "warm": null,
+    "cold": null,
+    "rerun": null,
+    "ci95": null,
+    "p": null
+   },
+   "cpu": null,
+   "ram": null,
+   "cost": null,
+   "targets": [],
+   "roadmap": null,
+   "perCorpus": []
+  },
+  {
+   "tool": "vxlint typed tier",
+   "peer": "golangci-lint",
+   "peerVersion": null,
+   "work": "golangci-lint with only govet and staticcheck enabled, against the same analyzers, with identical findings",
+   "status": "pending",
+   "sameResult": {
+    "proof": null,
+    "corpora": null,
+    "counts": null,
+    "conformanceScenarios": 334
+   },
+   "more": [],
+   "less": [],
+   "speed": {
+    "warm": null,
+    "cold": null,
+    "rerun": null,
+    "ci95": null,
+    "p": null
+   },
+   "cpu": null,
+   "ram": null,
+   "cost": null,
+   "targets": [],
+   "roadmap": null,
+   "perCorpus": []
+  },
+  {
+   "tool": "vxfmt",
+   "peer": "gofmt",
+   "peerVersion": "Go 1.27.3",
+   "work": "gofmt -s on every file, byte-identical output",
+   "status": "partial",
+   "sameResult": {
+    "proof": "VX_FMT_CORPUS=<dir> VX_FMT_TOOLS=<dir> mise run fmt-parity",
+    "corpora": [
+     "cobra",
+     "etcd",
+     "prometheus",
+     "hugo",
+     "kubernetes"
+    ],
+    "counts": null,
+    "conformanceScenarios": 150
+   },
+   "more": [
+    "Cache of unchanged files",
+    "Bounded per-file parallelism",
+    "Import grouping and sorting"
+   ],
+   "less": [],
+   "speed": {
+    "warm": null,
+    "cold": null,
+    "rerun": null,
+    "ci95": null,
+    "p": null
+   },
+   "cpu": null,
+   "ram": null,
+   "cost": null,
+   "targets": [],
+   "roadmap": null,
+   "perCorpus": []
+  },
+  {
+   "tool": "vxfmt",
+   "peer": "gofumpt",
+   "peerVersion": "v0.12.0",
+   "work": "gofumpt on every file, byte-identical output",
+   "status": "partial",
+   "sameResult": {
+    "proof": "VX_FMT_CORPUS=<dir> VX_FMT_TOOLS=<dir> mise run fmt-parity",
+    "corpora": [
+     "cobra",
+     "etcd",
+     "prometheus",
+     "hugo",
+     "kubernetes"
+    ],
+    "counts": null,
+    "conformanceScenarios": 150
+   },
+   "more": [
+    "Cache of unchanged files",
+    "Import grouping and sorting",
+    "-r rewrite rules"
+   ],
+   "less": [],
+   "speed": {
+    "warm": null,
+    "cold": null,
+    "rerun": null,
+    "ci95": null,
+    "p": null
+   },
+   "cpu": null,
+   "ram": null,
+   "cost": null,
+   "targets": [],
+   "roadmap": null,
+   "perCorpus": []
+  },
+  {
+   "tool": "vxfmt",
+   "peer": "goimports",
+   "peerVersion": "x/tools v0.53.0",
+   "work": "goimports on every file, byte-identical output",
+   "status": "partial",
+   "sameResult": {
+    "proof": "VX_FMT_CORPUS=<dir> VX_FMT_TOOLS=<dir> mise run fmt-parity",
+    "corpora": [
+     "cobra",
+     "etcd",
+     "prometheus",
+     "hugo",
+     "kubernetes"
+    ],
+    "counts": null,
+    "conformanceScenarios": 150
+   },
+   "more": [
+    "Cache of unchanged files",
+    "Stricter style rules"
+   ],
+   "less": [
+    "Missing-import resolution"
+   ],
+   "speed": {
+    "warm": null,
+    "cold": null,
+    "rerun": null,
+    "ci95": null,
+    "p": null
+   },
+   "cpu": null,
+   "ram": null,
+   "cost": null,
+   "targets": [],
+   "roadmap": null,
+   "perCorpus": []
+  },
+  {
+   "tool": "vxfmt",
+   "peer": "gci",
+   "peerVersion": "v0.14.0",
+   "work": "gci with the same sections on every file, byte-identical output",
+   "status": "partial",
+   "sameResult": {
+    "proof": "VX_FMT_CORPUS=<dir> VX_FMT_TOOLS=<dir> mise run fmt-parity",
+    "corpora": [
+     "cobra",
+     "etcd",
+     "prometheus",
+     "hugo",
+     "kubernetes"
+    ],
+    "counts": null,
+    "conformanceScenarios": 150
+   },
+   "more": [
+    "Cache of unchanged files",
+    "Stricter style rules",
+    "-r rewrite rules"
+   ],
+   "less": [],
+   "speed": {
+    "warm": null,
+    "cold": null,
+    "rerun": null,
+    "ci95": null,
+    "p": null
+   },
+   "cpu": null,
+   "ram": null,
+   "cost": null,
+   "targets": [],
+   "roadmap": null,
+   "perCorpus": []
+  },
+  {
+   "tool": "vxfmt",
+   "peer": "golangci-lint fmt",
+   "peerVersion": "2.15.0",
+   "work": "the gofmt, gofumpt, goimports and gci chain in golangci-lint's order, byte-identical output",
+   "status": "partial",
+   "sameResult": {
+    "proof": "VX_FMT_CORPUS=<dir> VX_FMT_TOOLS=<dir> mise run fmt-parity",
+    "corpora": [
+     "cobra",
+     "etcd",
+     "prometheus",
+     "hugo",
+     "kubernetes"
+    ],
+    "counts": null,
+    "conformanceScenarios": 150
+   },
+   "more": [
+    "Cache of unchanged files",
+    "-r rewrite rules"
+   ],
+   "less": [
+    "Long-line shortening",
+    "Missing-import resolution"
+   ],
+   "speed": {
+    "warm": null,
+    "cold": null,
+    "rerun": null,
+    "ci95": null,
+    "p": null
+   },
+   "cpu": null,
+   "ram": null,
+   "cost": null,
+   "targets": [
+    {
+     "metric": "rerun",
+     "min": 10,
+     "scope": "all",
+     "blocker": false,
+     "measured": null,
+     "corpora": 0,
+     "met": null,
+     "gap": null,
+     "why": "A rerun with no change is the common case on a developer machine and in pre-commit; vxfmt's cache answers by stat and content hash, while the chain formats every file four times."
+    },
+    {
+     "metric": "cold",
+     "min": 3,
+     "scope": "all",
+     "blocker": false,
+     "measured": null,
+     "corpora": 0,
+     "met": null,
+     "gap": null,
+     "why": "With no cache, vxfmt still parses and prints each file once for the four formatters, against four passes and golangci-lint's start in the chain."
+    }
+   ],
+   "roadmap": null,
+   "perCorpus": []
+  },
+  {
+   "tool": "kit/load",
+   "peer": "go list",
+   "peerVersion": "1.27.3, 1.27.4",
+   "work": "go list -e -deps -test with the loader fields, the same package set and fields",
+   "status": "measured",
+   "sameResult": {
+    "proof": "VX_LOAD_CORPUS=<dir> mise run parity-load",
+    "corpora": [
+     "cobra",
+     "etcd",
+     "prometheus",
+     "hugo",
+     "kubernetes"
+    ],
+    "counts": null,
+    "conformanceScenarios": null
+   },
+   "more": [
+    "On-disk index cache of its own, kept apart from GOCACHE",
+    "Lists packages without running the go command"
+   ],
+   "less": [
+    "Only the loader fields: no compiled files, export data or staleness"
+   ],
+   "speed": {
+    "warm": {
+     "lo": 1.66,
+     "hi": 6.39,
+     "corpora": 5
+    },
+    "cold": {
+     "lo": 1.17,
+     "hi": 5.16,
+     "corpora": 5
+    },
+    "rerun": null,
+    "ci95": {
+     "lo": 1.58,
+     "hi": 7.02
+    },
+    "p": null
+   },
+   "cpu": {
+    "lo": 1.96,
+    "hi": 4.68,
+    "corpora": 5
+   },
+   "ram": {
+    "lo": 1.79,
+    "hi": 5.51,
+    "corpora": 5
+   },
+   "cost": null,
+   "targets": [
+    {
+     "metric": "warm",
+     "min": 5,
+     "scope": "large",
+     "blocker": false,
+     "measured": 6.39,
+     "corpora": 1,
+     "met": true,
+     "gap": null,
+     "why": "go list's per-package work grows with the module; kit/load reads only file headers and its cache, so the gap shows on large modules, where a typed tier spends its load time."
+    }
+   ],
+   "roadmap": null,
+   "perCorpus": [
+    {
+     "corpus": "cobra",
+     "size": "small",
+     "findings": null,
+     "warm": {
+      "ours": 0.0536,
+      "peer": 0.1341,
+      "x": 2.5,
+      "ci95": [
+       2.3215,
+       2.8625
+      ],
+      "p": null,
+      "runs": 20
+     },
+     "cold": {
+      "ours": 0.3097,
+      "peer": 0.3628,
+      "x": 1.17,
+      "ci95": [
+       1.0187,
+       1.2736
+      ],
+      "p": null,
+      "runs": 20
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 0.0382,
+      "peer": 0.124,
+      "x": 3.25,
+      "coarse": true
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 15.36,
+      "peer": 27.45,
+      "x": 1.79
+     }
+    },
+    {
+     "corpus": "etcd",
+     "size": "medium",
+     "findings": null,
+     "warm": {
+      "ours": 0.0635,
+      "peer": 0.1057,
+      "x": 1.66,
+      "ci95": [
+       1.5782,
+       1.7916
+      ],
+      "p": null,
+      "runs": 20
+     },
+     "cold": {
+      "ours": 0.2124,
+      "peer": 0.2897,
+      "x": 1.36,
+      "ci95": [
+       1.2919,
+       1.5565
+      ],
+      "p": null,
+      "runs": 20
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 0.1032,
+      "peer": 0.2022,
+      "x": 1.96,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 15.48,
+      "peer": 40.81,
+      "x": 2.64
+     }
+    },
+    {
+     "corpus": "prometheus",
+     "size": "medium",
+     "findings": null,
+     "warm": {
+      "ours": 0.2665,
+      "peer": 1.0284,
+      "x": 3.86,
+      "ci95": [
+       2.3756,
+       5.7261
+      ],
+      "p": null,
+      "runs": 20
+     },
+     "cold": {
+      "ours": 0.5389,
+      "peer": 2.1806,
+      "x": 4.05,
+      "ci95": [
+       3.1284,
+       4.598
+      ],
+      "p": null,
+      "runs": 20
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 0.3124,
+      "peer": 1.3106,
+      "x": 4.2,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 22.24,
+      "peer": 109.14,
+      "x": 4.91
+     }
+    },
+    {
+     "corpus": "hugo",
+     "size": "medium",
+     "findings": null,
+     "warm": {
+      "ours": 0.1847,
+      "peer": 0.6589,
+      "x": 3.57,
+      "ci95": [
+       2.5081,
+       4.5763
+      ],
+      "p": null,
+      "runs": 20
+     },
+     "cold": {
+      "ours": 0.6856,
+      "peer": 1.498,
+      "x": 2.18,
+      "ci95": [
+       1.64,
+       3.0285
+      ],
+      "p": null,
+      "runs": 20
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 0.2361,
+      "peer": 0.861,
+      "x": 3.65,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 20.98,
+      "peer": 68.15,
+      "x": 3.25
+     }
+    },
+    {
+     "corpus": "kubernetes",
+     "size": "large",
+     "findings": null,
+     "warm": {
+      "ours": 0.4628,
+      "peer": 2.958,
+      "x": 6.39,
+      "ci95": [
+       4.3148,
+       7.0246
+      ],
+      "p": null,
+      "runs": 20
+     },
+     "cold": {
+      "ours": 0.6751,
+      "peer": 3.4843,
+      "x": 5.16,
+      "ci95": [
+       2.2176,
+       10.0114
+      ],
+      "p": null,
+      "runs": 20
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 1.3303,
+      "peer": 6.2262,
+      "x": 4.68,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 50.03,
+      "peer": 275.55,
+      "x": 5.51
+     }
+    }
+   ]
+  },
+  {
+   "tool": "kit/load",
+   "peer": "go list (all fields)",
+   "peerVersion": "1.27.3, 1.27.4",
+   "work": "go list -e -deps -test -json with every field, which a tool decoding the whole output pays; kit/load without its cache",
+   "status": "measured",
+   "sameResult": {
+    "proof": "VX_LOAD_CORPUS=<dir> mise run parity-load",
+    "corpora": [
+     "cobra",
+     "etcd",
+     "prometheus",
+     "hugo",
+     "kubernetes"
+    ],
+    "counts": null,
+    "conformanceScenarios": null
+   },
+   "more": [
+    "Lists packages without running the go command"
+   ],
+   "less": [
+    "Only the loader fields: no compiled files, export data or staleness"
+   ],
+   "speed": {
+    "warm": {
+     "lo": 1.62,
+     "hi": 12.33,
+     "corpora": 5
+    },
+    "cold": null,
+    "rerun": null,
+    "ci95": {
+     "lo": 0.89,
+     "hi": 14.75
+    },
+    "p": null
+   },
+   "cpu": {
+    "lo": 1.46,
+    "hi": 8.23,
+    "corpora": 5
+   },
+   "ram": {
+    "lo": 2.23,
+    "hi": 10.16,
+    "corpora": 5
+   },
+   "cost": null,
+   "targets": [
+    {
+     "metric": "warm",
+     "min": 5,
+     "scope": "large",
+     "blocker": false,
+     "measured": 12.33,
+     "corpora": 1,
+     "met": true,
+     "gap": null,
+     "why": "The same target as with the loader fields: the cost a typed tool pays on a large module."
+    }
+   ],
+   "roadmap": null,
+   "perCorpus": [
+    {
+     "corpus": "cobra",
+     "size": "small",
+     "findings": null,
+     "warm": {
+      "ours": 0.1371,
+      "peer": 0.222,
+      "x": 1.62,
+      "ci95": [
+       0.8896,
+       3.1045
+      ],
+      "p": null,
+      "runs": 20
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 0.1464,
+      "peer": 0.2137,
+      "x": 1.46,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 14.26,
+      "peer": 31.8,
+      "x": 2.23
+     }
+    },
+    {
+     "corpus": "etcd",
+     "size": "medium",
+     "findings": null,
+     "warm": {
+      "ours": 0.1496,
+      "peer": 0.2524,
+      "x": 1.69,
+      "ci95": [
+       1.349,
+       2.2286
+      ],
+      "p": null,
+      "runs": 20
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 0.3393,
+      "peer": 0.5017,
+      "x": 1.48,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 17.06,
+      "peer": 62.22,
+      "x": 3.65
+     }
+    },
+    {
+     "corpus": "prometheus",
+     "size": "medium",
+     "findings": null,
+     "warm": {
+      "ours": 0.4543,
+      "peer": 1.2673,
+      "x": 2.79,
+      "ci95": [
+       2.1823,
+       3.299
+      ],
+      "p": null,
+      "runs": 20
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 1.1758,
+      "peer": 2.4391,
+      "x": 2.07,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 24.79,
+      "peer": 149.68,
+      "x": 6.04
+     }
+    },
+    {
+     "corpus": "hugo",
+     "size": "medium",
+     "findings": null,
+     "warm": {
+      "ours": 0.163,
+      "peer": 1.4528,
+      "x": 8.91,
+      "ci95": [
+       7.3256,
+       9.7343
+      ],
+      "p": null,
+      "runs": 20
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 0.4091,
+      "peer": 2.3888,
+      "x": 5.84,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 20.12,
+      "peer": 149.46,
+      "x": 7.43
+     }
+    },
+    {
+     "corpus": "kubernetes",
+     "size": "large",
+     "findings": null,
+     "warm": {
+      "ours": 0.4069,
+      "peer": 5.0178,
+      "x": 12.33,
+      "ci95": [
+       9.3251,
+       14.7472
+      ],
+      "p": null,
+      "runs": 20
+     },
+     "cpu": {
+      "mode": "warm",
+      "ours": 1.2296,
+      "peer": 10.1158,
+      "x": 8.23,
+      "coarse": false
+     },
+     "ram": {
+      "mode": "warm",
+      "ours": 48.52,
+      "peer": 493.12,
+      "x": 10.16
+     }
+    }
+   ]
+  },
+  {
+   "tool": "vxc_parser",
+   "peer": "go/parser",
+   "peerVersion": null,
+   "work": "a go/ast tree of every file; go/parser parses every body and vxc_parser keeps bodies lazy, so no equal-work timing exists yet",
+   "status": "partial",
+   "sameResult": {
+    "proof": "VX_PARSER_CORPUS=<dir> mise run parity-parser",
+    "corpora": [
+     "GOROOT/src",
+     "cobra",
+     "etcd",
+     "prometheus",
+     "hugo",
+     "kubernetes"
+    ],
+    "counts": null,
+    "conformanceScenarios": null
+   },
+   "more": [
+    "Lazy function bodies",
+    "Flat node store with generated accessors and visitors"
+   ],
+   "less": [
+    "Function bodies are not parsed into the store yet",
+    "No public API"
+   ],
+   "speed": {
+    "warm": null,
+    "cold": null,
+    "rerun": null,
+    "ci95": null,
+    "p": null
+   },
+   "cpu": null,
+   "ram": null,
+   "cost": null,
+   "targets": [],
+   "roadmap": null,
+   "perCorpus": []
+  },
+  {
+   "tool": "vxtest",
+   "peer": "go test",
+   "peerVersion": null,
+   "work": "the tests of the packages a pull request can affect, with no missed failure",
+   "status": "pending",
+   "sameResult": {
+    "proof": null,
+    "corpora": null,
+    "counts": null,
+    "conformanceScenarios": 100
+   },
+   "more": [
+    "Affected-package selection with the reason for each (--explain)"
+   ],
+   "less": [],
+   "speed": {
+    "warm": null,
+    "cold": null,
+    "rerun": null,
+    "ci95": null,
+    "p": null
+   },
+   "cpu": null,
+   "ram": null,
+   "cost": null,
+   "targets": [],
+   "roadmap": "At least 3x faster on fresh-CI pull requests once the shared content cache exists; a roadmap item, not a v1 target.",
+   "perCorpus": []
+  },
+  {
+   "tool": "vxtest",
+   "peer": "gotestsum",
+   "peerVersion": null,
+   "work": "the same selected tests, with -json passed through",
+   "status": "pending",
+   "sameResult": {
+    "proof": null,
+    "corpora": null,
+    "counts": null,
+    "conformanceScenarios": 100
+   },
+   "more": [
+    "Affected-package selection with the reason for each (--explain)"
+   ],
+   "less": [
+    "Failure summary and JUnit XML",
+    "Rerun failed tests with a cap, FLAKY status",
+    "Watch mode"
+   ],
+   "speed": {
+    "warm": null,
+    "cold": null,
+    "rerun": null,
+    "ci95": null,
+    "p": null
+   },
+   "cpu": null,
+   "ram": null,
+   "cost": null,
+   "targets": [],
+   "roadmap": null,
+   "perCorpus": []
+  },
+  {
+   "tool": "vxtest",
+   "peer": "gta",
+   "peerVersion": null,
+   "work": "the package selection for the same diff, compared package by package",
+   "status": "pending",
+   "sameResult": {
+    "proof": null,
+    "corpora": null,
+    "counts": null,
+    "conformanceScenarios": 100
+   },
+   "more": [],
+   "less": [],
+   "speed": {
+    "warm": null,
+    "cold": null,
+    "rerun": null,
+    "ci95": null,
+    "p": null
+   },
+   "cpu": null,
+   "ram": null,
+   "cost": null,
+   "targets": [],
+   "roadmap": null,
+   "perCorpus": []
+  }
+ ],
+ "verdictBacklog": [
+  {
+   "pair": "vxlint vs golangci-lint",
+   "corpus": "cobra",
+   "mode": "warm",
+   "missing": "p_value"
+  },
+  {
+   "pair": "vxlint vs golangci-lint",
+   "corpus": "cobra",
+   "mode": "warm",
+   "missing": "cpu_s resolution: 0.0235 s is under 0.05 s, CPU ratio is coarse"
+  },
+  {
+   "pair": "vxlint vs golangci-lint",
+   "corpus": "etcd",
+   "mode": "warm",
+   "missing": "p_value"
+  },
+  {
+   "pair": "vxlint vs golangci-lint",
+   "corpus": "etcd",
+   "mode": "warm",
+   "missing": "cpu_s resolution: 0.0221 s is under 0.05 s, CPU ratio is coarse"
+  },
+  {
+   "pair": "vxlint vs golangci-lint",
+   "corpus": "prometheus",
+   "mode": "warm",
+   "missing": "p_value"
+  },
+  {
+   "pair": "vxlint vs revive",
+   "corpus": null,
+   "mode": null,
+   "missing": "parity proof and timing"
+  },
+  {
+   "pair": "vxlint vs staticcheck",
+   "corpus": null,
+   "mode": null,
+   "missing": "parity proof and timing"
+  },
+  {
+   "pair": "vxlint typed tier vs staticcheck",
+   "corpus": null,
+   "mode": null,
+   "missing": "parity proof and timing"
+  },
+  {
+   "pair": "vxlint typed tier vs go vet",
+   "corpus": null,
+   "mode": null,
+   "missing": "parity proof and timing"
+  },
+  {
+   "pair": "vxlint typed tier vs golangci-lint",
+   "corpus": null,
+   "mode": null,
+   "missing": "parity proof and timing"
+  },
+  {
+   "pair": "vxfmt vs gofmt",
+   "corpus": null,
+   "mode": null,
+   "missing": "timing of the proven equal work"
+  },
+  {
+   "pair": "vxfmt vs gofumpt",
+   "corpus": null,
+   "mode": null,
+   "missing": "timing of the proven equal work"
+  },
+  {
+   "pair": "vxfmt vs goimports",
+   "corpus": null,
+   "mode": null,
+   "missing": "timing of the proven equal work"
+  },
+  {
+   "pair": "vxfmt vs gci",
+   "corpus": null,
+   "mode": null,
+   "missing": "timing of the proven equal work"
+  },
+  {
+   "pair": "vxfmt vs golangci-lint fmt",
+   "corpus": null,
+   "mode": null,
+   "missing": "timing of the proven equal work"
+  },
+  {
+   "pair": "kit/load vs go list",
+   "corpus": "cobra",
+   "mode": "warm",
+   "missing": "p_value"
+  },
+  {
+   "pair": "kit/load vs go list",
+   "corpus": "cobra",
+   "mode": "cold",
+   "missing": "p_value"
+  },
+  {
+   "pair": "kit/load vs go list",
+   "corpus": "cobra",
+   "mode": "warm",
+   "missing": "cpu_s resolution: 0.0382 s is under 0.05 s, CPU ratio is coarse"
+  },
+  {
+   "pair": "kit/load vs go list",
+   "corpus": "etcd",
+   "mode": "warm",
+   "missing": "p_value"
+  },
+  {
+   "pair": "kit/load vs go list",
+   "corpus": "etcd",
+   "mode": "cold",
+   "missing": "p_value"
+  },
+  {
+   "pair": "kit/load vs go list",
+   "corpus": "prometheus",
+   "mode": "warm",
+   "missing": "p_value"
+  },
+  {
+   "pair": "kit/load vs go list",
+   "corpus": "prometheus",
+   "mode": "cold",
+   "missing": "p_value"
+  },
+  {
+   "pair": "kit/load vs go list",
+   "corpus": "hugo",
+   "mode": "warm",
+   "missing": "p_value"
+  },
+  {
+   "pair": "kit/load vs go list",
+   "corpus": "hugo",
+   "mode": "cold",
+   "missing": "p_value"
+  },
+  {
+   "pair": "kit/load vs go list",
+   "corpus": "kubernetes",
+   "mode": "warm",
+   "missing": "p_value"
+  },
+  {
+   "pair": "kit/load vs go list",
+   "corpus": "kubernetes",
+   "mode": "cold",
+   "missing": "p_value"
+  },
+  {
+   "pair": "kit/load vs go list (all fields)",
+   "corpus": "cobra",
+   "mode": "warm",
+   "missing": "p_value"
+  },
+  {
+   "pair": "kit/load vs go list (all fields)",
+   "corpus": "etcd",
+   "mode": "warm",
+   "missing": "p_value"
+  },
+  {
+   "pair": "kit/load vs go list (all fields)",
+   "corpus": "prometheus",
+   "mode": "warm",
+   "missing": "p_value"
+  },
+  {
+   "pair": "kit/load vs go list (all fields)",
+   "corpus": "hugo",
+   "mode": "warm",
+   "missing": "p_value"
+  },
+  {
+   "pair": "kit/load vs go list (all fields)",
+   "corpus": "kubernetes",
+   "mode": "warm",
+   "missing": "p_value"
+  },
+  {
+   "pair": "vxc_parser vs go/parser",
+   "corpus": null,
+   "mode": null,
+   "missing": "timing of the proven equal work"
+  },
+  {
+   "pair": "vxtest vs go test",
+   "corpus": null,
+   "mode": null,
+   "missing": "parity proof and timing"
+  },
+  {
+   "pair": "vxtest vs gotestsum",
+   "corpus": null,
+   "mode": null,
+   "missing": "parity proof and timing"
+  },
+  {
+   "pair": "vxtest vs gta",
+   "corpus": null,
+   "mode": null,
+   "missing": "parity proof and timing"
+  },
+  {
+   "pair": "vxc_parser vs shallow parse",
+   "corpus": "prometheus",
+   "mode": "warm",
+   "missing": "cpu_s",
+   "session": "vxc-parser-phase1-2026-11-22"
+  },
+  {
+   "pair": "vxc_parser+goast vs shallow parse",
+   "corpus": "prometheus",
+   "mode": "warm",
+   "missing": "cpu_s",
+   "session": "vxc-parser-phase1-2026-11-22"
+  },
+  {
+   "pair": "go/parser vs shallow parse",
+   "corpus": "prometheus",
+   "mode": "warm",
+   "missing": "cpu_s",
+   "session": "vxc-parser-phase1-2026-11-22"
+  },
+  {
+   "pair": "vxc_parser vs shallow parse",
+   "corpus": "kubernetes",
+   "mode": "warm",
+   "missing": "cpu_s",
+   "session": "vxc-parser-phase1-2026-11-22"
+  },
+  {
+   "pair": "vxc_parser+goast vs shallow parse",
+   "corpus": "kubernetes",
+   "mode": "warm",
+   "missing": "cpu_s",
+   "session": "vxc-parser-phase1-2026-11-22"
+  },
+  {
+   "pair": "go/parser vs shallow parse",
+   "corpus": "kubernetes",
+   "mode": "warm",
+   "missing": "cpu_s",
+   "session": "vxc-parser-phase1-2026-11-22"
+  }
+ ]
 }

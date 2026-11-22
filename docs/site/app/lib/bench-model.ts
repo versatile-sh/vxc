@@ -35,6 +35,25 @@ export type Peer = { tool: string; approach: string; numbers: string; license: s
 
 export type Market = { completeness: Feature[]; landscape: Peer[]; peers: FormatPeer[] };
 
+export type Range = { lo: number; hi: number; corpora?: number } | null;
+
+export type Target = { metric: string; min: number; scope: string; measured: number | null; corpora: number; met: boolean; gap: number | null; why: string };
+
+export type Verdict = {
+  tool: string;
+  peer: string;
+  peerVersion?: string | null;
+  work: string;
+  status: 'measured' | 'partial' | 'pending';
+  sameResult: { proof: string; corpora: string[]; counts?: { corpus: string; ours: number; peer: number }[] | null; conformanceScenarios?: number | null } | null;
+  more: string[];
+  less: string[];
+  speed: { warm: Range; cold: Range; rerun: Range; ci95: Range; p: number | null } | null;
+  cpu: Range;
+  ram: Range;
+  targets: Target[];
+};
+
 export type UseCaseRow = {
   id: string;
   useCase: string;
@@ -91,6 +110,7 @@ export type Case = {
 };
 
 export type Bench = {
+  verdicts: Verdict[];
   usecases: { session: string; scope: string; rows: UseCaseRow[] } | null;
   cases: Case[];
   machine: string;

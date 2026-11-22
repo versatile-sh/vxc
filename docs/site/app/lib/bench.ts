@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Bench, BenchGroup, Case, Corpus, Feature, Market, Measure, Series, UseCaseRow } from './bench-model';
+import type { Bench, BenchGroup, Case, Corpus, Feature, Market, Measure, Series, UseCaseRow, Verdict } from './bench-model';
 
 type HistoryRow = {
   session: string;
@@ -31,6 +31,7 @@ type Data = {
   versions: string;
   corpora: DataCorpus[];
   parity: { corpus: string; rule: string; reference: string; vxlint: number; vlint: number }[];
+  verdicts?: Verdict[];
   usecases?: { session: string; scope: string; rows: UseCaseRow[] };
   cases?: Case[];
   tactics: { name: string; status: string; before: string; after: string; why: string }[];
@@ -150,11 +151,15 @@ export function buildBench(dir: string = benchmarks, lang: 'en' | 'pt-br' = 'en'
       .filter((h) => h.tool === 'gvlint' && h.corpus === corpus && h.mode === 'warm' && h.median_s !== null && h.rules.join(',') === FIVE)
       .map((h) => ({ session: h.session, date: h.date, s: h.median_s! })),
   }));
+  const shipped = new Set(['vxlint', 'vxfmt', 'vxtest']);
+  const verdicts = (data.verdicts ?? []).filter((v) => shipped.has(v.tool) && !internal.test(v.peer)).map((v) => JSON.parse(publicText(JSON.stringify(v))) as Verdict)
+    .map((v) => ({ ...v, more: v.more ?? [], less: v.less ?? [], targets: v.targets ?? [], sameResult: v.sameResult ? { ...v.sameResult, corpora: v.sameResult.corpora ?? [] } : null }));
   const cases = (data.cases ?? [])
     .filter((c) => !internal.test(JSON.stringify(c.peers)))
     .map((c) => ({ ...c, rows: c.rows.filter((r) => !internal.test(r.peer)) }))
     .sort((a, b) => (b.maxRatio ?? 0) - (a.maxRatio ?? 0));
   return {
+    verdicts,
     usecases: data.usecases ? { session: data.usecases.session, scope: data.usecases.scope, rows: data.usecases.rows.filter((r) => !internal.test(r.incumbent)) } : null,
     cases,
     machine: data.machine,

@@ -51,7 +51,7 @@ formatters:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Join(cfg.Enable, ","); got != "gofmt,gofumpt,goimports,gci" {
+	if got := strings.Join(cfg.Enable, ","); got != "gofmt,gofumpt,goimports,gci,golines" {
 		t.Errorf("enable = %s", got)
 	}
 	s := cfg.Settings
@@ -69,7 +69,7 @@ formatters:
 			unsupported = append(unsupported, n.Setting)
 		}
 	}
-	if strings.Join(unsupported, ",") != "golines" {
+	if len(unsupported) != 0 {
 		t.Errorf("unsupported = %v", unsupported)
 	}
 }

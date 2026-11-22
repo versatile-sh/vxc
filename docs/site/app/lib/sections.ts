@@ -52,6 +52,7 @@ function spec(names: SidebarNames): Spec[] {
         { folder: names.reference, items: [`${formatter}/cli`, `${formatter}/config-file-reference`, `${formatter}/language-support`, `${formatter}/unsupported-features`] },
       ],
     },
+    { folder: 'vxtest', items: [{ link: '/docs/guide/test-runner', name: 'overview' }] },
     { separator: true },
     { folder: names.resources, items: [{ link: '/docs/guide/benchmarks', name: 'results' }, '/docs/guide/usecases', '/docs/learn/benchmark-methodology', '/docs/learn/performance', '/docs/guide/troubleshooting', '/docs/guide/projects', '/docs/guide/releases', '/docs/guide/about'] },
     {
