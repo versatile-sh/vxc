@@ -49,6 +49,26 @@ vxtest -version
 
 Flags take one dash or two. v0.3.0 has the selection flags; the others ship in the next release.
 
+## Config file
+
+Every flag above can be set in a file, under the flag's name: the `test:` section of `vxc.yml`, or a `.vxtest.yml` (also `.vxtest.yaml`), the nearest one from the run directory up to the repository root. A flag on the command line beats the file, and so do `VXTEST_CACHE` and `VXTEST_REMOTE`; `ignore` takes a list. An unknown key is an error that names the closest flag.
+
+```yaml title="vxc.yml"
+test:
+  granularity: test
+  vet: auto
+  procs: 4
+  ignore: [docs/**, '*.md']
+```
+
+| Flag | Does |
+|---|---|
+| `-config file` | Use this `.vxtest.yml`, or the `test:` section of this `vxc.yml` |
+| `-no-config` | Ignore every config file |
+| `-explain-config` | Print the config file the run uses, and any it ignores, to stderr |
+
+The precedence of every vxc tool: [One file for the suite](/docs/guide/linter/configuration#one-file-for-the-suite-vxcyml).
+
 ## Environment
 
 | Variable | Does |

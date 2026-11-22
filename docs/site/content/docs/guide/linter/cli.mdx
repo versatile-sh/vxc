@@ -13,10 +13,11 @@ usage: vxlint [flags] [dir]
 | Flag | Argument | What it does |
 |---|---|---|
 | `-cache-dir` | `string` | directory of the vxc cache, results in lint/ and typed packages in typed/ (default: vxc under the user cache directory) |
-| `-config` | `string` | path of the .vxlint.yml to use (default: the nearest one up to the module root) |
+| `-config` | `string` | path of the .vxlint.yml, or of a vxc.yml whose lint: section to use (default: the lint: section of the nearest vxc.yml, else the nearest .vxlint.yml, both searched up to the module root, else a .golangci.yml) |
 | `-count` |  | print only the totals |
 | `-daemon` |  | run the typed analyzers in the vxlint daemon of this build, started on first use and stopped after 15 minutes idle, which keeps the typed cache in memory |
 | `-delegate` |  | when vxlint runs a .golangci.yml, run golangci-lint for the linters it enables that vxlint has nothing for, and merge their findings (default true) |
+| `-explain-config` |  | print which configuration file the run uses, and any it ignores, to stderr |
 | `-fail-unreadable` |  | exit 2 on a Go file without read permission; golangci-lint skips it silently, which is the default |
 | `-format` | `string` | text, json, sarif, github (default "text") |
 | `-full-parse` |  | parse every function body into the tree, even when no rule reads it; syntax errors in bodies are reported either way |
@@ -28,7 +29,7 @@ usage: vxlint [flags] [dir]
 | `-new-from-patch` | `path` | report only findings on lines the unified patch at path adds |
 | `-new-from-rev` | `rev` | report only findings on lines changed since git revision rev, untracked files included |
 | `-no-cache` |  | run without reading or writing the cache, for the syntax rules and the typed analyzers |
-| `-no-config` |  | ignore any .vxlint.yml |
+| `-no-config` |  | ignore every configuration file: vxc.yml, .vxlint.yml and .golangci.yml |
 | `-physical-positions` |  | report the position in the file read, not the one a //line directive names (golangci-lint reports the directive position) |
 | `-remote-cache` | `string` | shared typed cache behind the local one: http(s)://host/prefix (vxlint cache-server) or s3://bucket/prefix (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION, AWS_ENDPOINT_URL) |
 | `-rules` | `string` | comma-separated rule names to run, or none; beats the config file (default: the enabled rules) |

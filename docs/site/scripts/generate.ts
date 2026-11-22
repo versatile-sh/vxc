@@ -67,7 +67,7 @@ const internal = /\b(vlint|go-lint)\b/;
 page(
   "guide/linter/configuration",
   { title: "Configuration", description: "Configure vxlint with a .vxlint.yml: rule levels, options, overrides and excluded files." },
-  fromRepo("docs/configuration.md", [parts.get("")!, take("Where the file is", "An example", "Keys", "Categories", "Extends", "Overrides", "Settings", "Globs", "Options", "Precedence")].join("\n\n")),
+  fromRepo("docs/configuration.md", [parts.get("")!, take("Where the file is", "One file for the suite: vxc.yml", "An example", "Keys", "Categories", "Extends", "Overrides", "Settings", "Globs", "Options", "Precedence")].join("\n\n")),
   "docs/configuration.md",
 );
 

@@ -26,6 +26,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Changed
 
+- An unknown config key, in any file or section, is reported with the closest known key (`unknown key "rulse"; did you mean "rules"?`), and a misspelled `vxc.yml` section such as `lnt:` as well; `strict: false` in `vxc.yml` turns them into warnings.
 - vxtest keeps the linked test binary of every package it runs, keyed by its link inputs without the test flags: a rerun with other `-run`, `-short` or `-timeout` values, after a changed testdata file or environment variable, or under `-count=1` reuses it instead of linking again. Source keys are computed for the selected test binaries only. Preliminary (1 CPU, loaded machine): a rerun of etcd `client/pkg` with other test flags drops from 3.74 to 0.45 CPU-s (19.7e9 to 2.1e9 instructions), 8 links to 0.
 - vxtest links test binaries with `-s -w`, as `go test` links every binary it runs (`go test -c`, which vxtest uses, keeps DWARF and the symbol table); a `-ldflags` in `GOFLAGS` is kept and extended. Preliminary (1 CPU, loaded machine, warm build cache): linking five etcd server test binaries drops from 33.1e9 to 19.3e9 instructions (-42%), 5.0 to 3.2 CPU-s, 142 to 98 MB.
 - vxlint walks each file's node store once for the rules that read nodes by kind (`shallow.NodeRule`: clock-seam, env-root, forbid-call) instead of once per rule, and skips a node rule whose kinds a fully parsed file lacks (`ast.File.Seen`). Same findings: 150 outputs (5 corpora, 30 invocations) identical to main. User instructions, `-no-cache`, 4 workers, cores 12-15: prometheus 2.12G to 2.03G (-4.5 percent), kubernetes 9.51G to 9.32G (-2 percent).
@@ -35,6 +36,11 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- `vxc.yml` (or `vxc.yaml`): one config file for the suite, with a `lint:`, `fmt:` and `test:` section that each take exactly the keys of the tool's own file, and a reserved `load:`. Precedence: flags, environment variables, the `vxc.yml` section, the per-tool file, `.golangci.yml` (vxlint only), defaults; a section wins whole over a per-tool file, which is then ignored with a warning. JSON Schema: `docs/vxc.schema.json`.
+- vxtest reads a config file: every flag can be set under its name in the `test:` section of `vxc.yml` or in `.vxtest.yml`; `-config`, `-no-config`.
+- `-explain-config` on vxlint, vxfmt and vxtest prints the config file the run uses.
+- `vxc migrate [-write] [-force] [dir]` writes one `vxc.yml` from `.vxlint.yml` and `.vxfmt.yml`, or from `.golangci.yml` for a tool without its own file.
+- `.vxlint.yaml`, `.vxfmt.yaml` and `.vxtest.yaml` are read as well; two spellings of one file in a folder is an error that names both.
 - `.vxlint.yml` takes `typed-options`, the golangci-lint settings of a hosted typed analyzer: `errcheck` (`check-type-assertions`, `check-blank`, `disable-default-exclusions`, `exclude-functions`, `verbose`) and `unused` (its six options). `vxlint migrate` and a `.golangci.yml` read directly carry them over; the settings salt the typed cache key.
 - vxlint hosts golangci-lint's `errcheck` (kisielk/errcheck v1.30.0, default settings, golangci-lint's message text), `ineffassign` (gordonklaus/ineffassign v0.2.0), `unused` (staticcheck's U1000 analyzer, default options, golangci-lint's message text), and asciicheck, containedctx, durationcheck, errname, goprintffuncname, nilerr, nosprintfhostport and wastedassign unmodified, as typed analyzers under their golangci-lint names; `vxlint migrate` maps them.
 - vxlint runs a `.golangci.yml` (v1 or v2, any of its four formats) directly when no `.vxlint.yml` exists, through the `vxlint migrate` translation in memory, and lists on standard error what it does not cover in full. A linter it has nothing for is delegated to `golangci-lint --enable-only` and its findings merged (`-delegate=false` skips it).

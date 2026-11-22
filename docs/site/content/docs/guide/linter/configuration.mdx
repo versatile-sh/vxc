@@ -8,7 +8,7 @@ source: "docs/configuration.md"
 
 ## Where the file is
 
-`vxlint [dir]` looks for `.vxlint.yml` in `dir`, then in each parent folder up to and including the module root (the folder of the nearest `go.mod`), and uses the first one it finds. `-config path` uses that file and skips the search. `-no-config` ignores any file. Giving both is an error. A file named `.gvlint.yml` is still read when a folder has no `.vxlint.yml`, with a deprecation warning on stderr.
+`vxlint [dir]` looks for the `lint:` section of a `vxc.yml` (see [One file for the suite](#one-file-for-the-suite-vxcyml)), then for `.vxlint.yml` or `.vxlint.yaml`, in `dir` and then in each parent folder up to and including the module root (the folder of the nearest `go.mod`), and uses the first one it finds. `-config path` uses that file and skips the search. `-no-config` ignores any file. Giving both is an error. A file named `.gvlint.yml` is still read when a folder has no `.vxlint.yml`, with a deprecation warning on stderr.
 
 With no `.vxlint.yml` (and no `-config` or `-no-config`), vxlint runs a golangci-lint config directly: it reads the `.golangci.yml`, `.yaml`, `.toml` or `.json` that `vxlint migrate` would read (see [Migrating](#migrating)) and runs exactly what that translation enables, so a project needs no new file. `-config .golangci.yml` does the same for a named file. A `.vxlint.yml` wins when both exist. The linters and settings the config enables that vxlint does not run in full are listed on standard error as `vxlint: running <file>; not covered in full: ...`; every golangci-lint linter's status is in [linters-coverage.md](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md).
 
@@ -19,6 +19,55 @@ Add this line at the top of the file for completion and validation in editors th
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
 ```
+
+## One file for the suite: vxc.yml
+
+`vxc.yml` (or `vxc.yaml`) holds the configuration of every vxc tool in one file, one section per tool. Each section takes exactly the keys of that tool's own file, so moving a `.vxlint.yml` under `lint:` changes nothing else; `vxc migrate -write` does it. The per-tool files keep working.
+
+```yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxc.schema.json
+lint:
+  extends: [vxc:recommended]
+  rules:
+    layout: warn
+  typed: [govet]
+fmt:
+  enable: [gofmt, goimports]
+  settings:
+    goimports:
+      local-prefixes: [example.com/me]
+test:
+  granularity: test
+  vet: auto
+  ignore: [docs/**, '*.md']
+```
+
+| Section | Takes | Per-tool file |
+|---|---|---|
+| `lint:` | every key of `.vxlint.yml` (this page) | `.vxlint.yml` or `.vxlint.yaml` |
+| `fmt:` | every key of `.vxfmt.yml` | `.vxfmt.yml` or `.vxfmt.yaml` |
+| `test:` | every vxtest flag, by its name and with its value (`ignore` takes a list) | `.vxtest.yml` or `.vxtest.yaml` |
+| `load:` | nothing yet: reserved | none |
+| `strict` (top level) | `true` (default) or `false` | none |
+
+No other top-level key exists: the tools share no setting today (vxlint's `exclude` is globs, vxfmt's `exclusions.paths` regular expressions), so each one stays in its section. Every key is optional and configurable, and [vxc.schema.json](https://github.com/versatile-sh/vxc/blob/main/docs/vxc.schema.json) lists each one with its allowed values.
+
+Each tool looks for `vxc.yml` the way it looks for its own file: vxlint from the linted folder up to the module root, vxfmt from the current directory up to the filesystem root, vxtest from the run directory up to the repository root. `-config vxc.yml` reads the tool's section of that file, and fails when it has none.
+
+Precedence, highest first:
+
+| Source | lint | fmt | test |
+|---|---|---|---|
+| Command-line flags | yes | yes | yes |
+| Environment variables | none | `VXFMT_GOFUMPT_FIXED_POINT` | `VXTEST_CACHE`, `VXTEST_REMOTE` |
+| The tool's section of `vxc.yml` | yes | yes | yes |
+| The per-tool file | `.vxlint.yml` (`.gvlint.yml` with a warning) | `.vxfmt.yml` | `.vxtest.yml` |
+| golangci-lint config | `.golangci.yml`, read through | none | none |
+| Built-in defaults | every rule at `error` | gofmt with `-s` | the flag defaults |
+
+A section wins whole: when `vxc.yml` has a `lint:` section, a `.vxlint.yml` the search also finds is not read, not merged, and the run prints `warning: <file> is ignored` on stderr. Merging two files key by key would make the effective config hard to see; put `extends: [.vxlint.yml]` in the section to build on the old file. A `vxc.yml` without the tool's section changes nothing for that tool. `-explain-config` prints the file each run uses, such as `vxlint: config /repo/vxc.yml (lint: section)`.
+
+Typos fail early. Two spellings of one file in a folder (`vxc.yml` and `vxc.yaml`, `.vxlint.yml` and `.vxlint.yaml`) is an error that names both. An unknown key, in any section or at the top level, is an error with its line and the closest known key: `vxc.yml:4: lint: unknown key "rulse"; did you mean "rules"?`, and a misspelled section such as `lnt:` gets `did you mean "lint"?`. `strict: false` at the top of `vxc.yml` turns those errors into warnings on stderr and ignores the keys; the values of known keys are checked either way.
 
 ## An example
 

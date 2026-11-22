@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxc.schema.json
+lint:
+  options:
+    forbid-call:
+      tests: false
+fmt:
+  enable: [gofmt, goimports]

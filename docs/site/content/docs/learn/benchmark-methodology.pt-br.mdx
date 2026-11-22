@@ -51,18 +51,20 @@ Antes de qualquer medição, em cada corpus:
 
 A verificação é o teste de paridade em `lint/internal/paritytest`: `VX_PARITY_DIR=<corpus> go test -tags parity -count=1 -run TestGolangciRulesMatchGolangciLint ./lint/internal/paritytest`. As contagens de achados que ele confirmou estão nos resultados, por corpus e regra.
 
-{/* i18n-section:4f2f5be8a0fc */}
+{/* i18n-section:c7dff025cb0b */}
 
-## A quente e a frio
+## Aquecido e frio
 
 | Cenário | Cache de build do Go (`GOCACHE`) | Cache de resultados do golangci-lint | Modela |
 |---|---|---|---|
-| A quente | Cheio, de execuções anteriores | Esvaziado antes de cada execução com `golangci-lint cache clean` | Uma máquina de desenvolvedor que já compilou o projeto; o linter ainda analisa todos os pacotes |
-| A frio | Apagado antes de cada execução | Apagado antes de cada execução | Um runner de CI que começa sem cache restaurado |
+| Aquecido (warm) | Cheio, de execuções anteriores | Esvaziado antes de cada execução com `golangci-lint cache clean` | Uma máquina de desenvolvedor que já compilou o projeto; o linter ainda analisa todo pacote |
+| Frio (cold) | Apagado antes de cada execução | Apagado antes de cada execução | Um runner de CI que começa sem nenhum cache restaurado |
 
-O golangci-lint indexa o cache de resultados só pelo conteúdo dos arquivos, não pelo ambiente: os mesmos arquivos analisados com `GOOS=windows` e depois no Linux repetem os issues do Windows (reproduzido com o golangci-lint 2.15.0: um `b_windows.go` com um `init` é reportado no Linux a partir do cache compartilhado, e não com um cache vazio). Por isso uma execução que muda `GOOS`, `GOARCH`, tags ou `CGO_ENABLED` nunca divide um cache do golangci-lint com uma execução de outro ambiente: cada ambiente ganha sua própria pasta de cache (`GOLANGCI_LINT_CACHE`), como faz a suíte de conformidade, ou o cache é esvaziado. Um cache compartilhado creditaria ao golangci-lint um trabalho que ele não fez, e poderia reportar achados errados para o build.
+O golangci-lint indexa seu cache de resultados só pelo conteúdo dos arquivos, não pelo ambiente: os mesmos arquivos analisados com `GOOS=windows` e depois no Linux repetem os problemas do Windows (reproduzido com o golangci-lint 2.15.0: um `b_windows.go` com um `init` é reportado no Linux a partir do cache compartilhado, e não com um vazio). Então uma execução que muda `GOOS`, `GOARCH`, tags ou `CGO_ENABLED` nunca compartilha um cache do golangci-lint com uma execução em outro ambiente: cada ambiente recebe sua própria pasta de cache (`GOLANGCI_LINT_CACHE`), como faz a suíte de conformidade, ou o cache é esvaziado. Um cache compartilhado creditaria ao golangci-lint um trabalho que ele não fez e poderia reportar achados errados para o build.
 
-O vxlint tem um cache de resultados por arquivo; toda medição de trabalho igual o executa com `-no-cache`, então suas execuções a quente e a frio fazem o mesmo trabalho. Uma reexecução servida por caches de resultado é um cenário próprio (`rerun`), com as duas ferramentas em cache. O cache de download de módulos continua cheio nos dois cenários: nenhum tempo de rede é medido. Um runner de CI que restaura um cache de build fica mais perto do cenário a quente.
+O cache do vxlint tem camadas de resultados e uma camada de dependências. As camadas de resultados são `lint/` (resultados por arquivo das regras de sintaxe) e `typed/` (os pacotes tipados e as listagens do projeto). A camada de dependências é `typed-deps/` e `load/`: os pacotes tipados e as listagens da biblioteca padrão e do cache de módulos, que nunca mudam.
+
+No cenário aquecido, todo par mantém seu cache de build do Go. Seus export data e resultados de vet para a biblioteca padrão e as dependências do cache de módulos são seu estado aquecido (a execução aquecida do go vet os repete a partir do `GOCACHE`), e só seu cache de resultados é esvaziado. O vxlint faz o trabalho equivalente: `vxlint cache clean -results` antes de cada execução esvazia as camadas de resultados e mantém a camada de dependências aquecida. Uma medição de regra de sintaxe não tem trabalho de dependência, então para ela isto é o mesmo trabalho que `-no-cache`, que essas medições usam. O frio apaga todas as camadas. Uma repetição servida pelos caches de resultados é seu próprio cenário (`rerun`), com toda ferramenta em cache. O cache de download de módulos continua cheio nos dois cenários: nenhum tempo de rede é medido. Um runner de CI que restaura um cache de build fica mais perto do aquecido.
 
 {/* i18n-section:2b88c1f19c12 */}
 
@@ -161,20 +163,20 @@ O `vxbench` lê a contabilidade do kernel de cada processo filho em `wait4`:
 | `maxrss_kib` | `ru_maxrss` | O pico do maior processo individual da árvore, não a soma |
 | `exit` | Status de saída | 1 geralmente significa achados; 2 significa erro de configuração ou fatal |
 
-{/* i18n-section:8eb884860769 */}
+{/* i18n-section:46eec665a55e */}
 
 ## Casos de mesmo trabalho
 
-Um **caso** é um trabalho que o vxlint e uma ferramenta Go conhecida fazem: as mesmas regras, nos mesmos arquivos, reportando os mesmos achados. Só então "N vezes mais rápido" quer dizer alguma coisa, porque os dois programas responderam à mesma pergunta. Uma ferramenta que verifica mais, ou menos, ou outros arquivos, é um trabalho diferente, e seu tempo não diz nada sobre o nosso.
+Um **caso** é um trabalho que o vxlint e uma ferramenta Go conhecida fazem os dois: as mesmas regras, nos mesmos arquivos, reportando os mesmos achados. Só assim "N vezes mais rápido" significa algo, porque os dois programas responderam à mesma pergunta. Uma ferramenta que verifica mais, ou menos, ou outros arquivos, é um trabalho diferente, e seu tempo nada diz sobre o nosso.
 
 Cada caso tem um comando do vxlint, um ou mais **pares** (as outras ferramentas, cada uma com versão e configuração registradas), cinco corpora e dois **cenários**:
 
 | Cenário | O que simula | Como |
 |---|---|---|
-| `warm` | Um desenvolvedor executando o linter de novo em uma máquina que já compilou o projeto | O cache de build do Go (`GOCACHE`) está quente; o cache de resultados do golangci-lint é limpo antes de cada execução do golangci-lint, então ele reanalisa em vez de reproduzir uma resposta em cache. O vxlint roda com `-no-cache` |
-| `cold-ci` | Um runner de CI novo | Antes de cada execução das **duas** ferramentas: um `git clone` novo do corpus no commit fixado, um `GOCACHE` vazio e um cache do golangci-lint vazio (`bench/suites/go/cases` não tem outro cache para esvaziar: o revive e o forbidigo não mantêm nenhum próprio, o staticcheck não é um par). O clone e a limpeza do cache ficam fora do cronômetro. O cache de módulos (`GOMODCACHE`) continua quente, então nenhum número inclui um download pela rede |
+| `warm` | Um desenvolvedor executando o linter de novo em uma máquina que já compilou o projeto | O cache de build do Go (`GOCACHE`) está aquecido; o cache de resultados do golangci-lint é limpo antes de cada execução do golangci-lint, então ele reanalisa em vez de repetir uma resposta em cache. O vxlint executa com `-no-cache` para regras de sintaxe; com regras tipadas, suas camadas de resultados (`lint/`, `typed/`) são esvaziadas antes de cada execução (`vxlint cache clean -results`) e sua camada de dependências (`typed-deps/`, `load/`) fica aquecida, como o `GOCACHE` |
+| `cold-ci` | Um runner de CI novo | Antes de cada execução de **ambas** as ferramentas: um `git clone` novo do corpus em seu commit fixado, um `GOCACHE` vazio e um cache do golangci-lint vazio (`bench/suites/go/cases` não tem outro cache a esvaziar: revive e forbidigo não mantêm nenhum próprio, staticcheck não é um par). O clone e a limpeza de cache ficam fora do cronômetro. O cache de módulos (`GOMODCACHE`) fica aquecido, então nenhum número inclui um download de rede |
 
-Nenhum cache de resultados serve uma resposta em qualquer dos cenários: o do golangci-lint é limpo ou esvaziado, o revive e o forbidigo não mantêm nenhum, e o vxlint roda com `-no-cache` (o binário da sessão `cases-2026-11-22` é anterior ao cache de resultado por arquivo do vxlint e não tem nenhum). Uma reexecução servida por caches de resultado é um trabalho diferente e, quando medida, um cenário `cached` separado com as duas ferramentas em cache.
+Nenhum cache de resultados serve uma resposta em nenhum dos cenários: o do golangci-lint é limpo ou esvaziado, revive e forbidigo não mantêm nenhum, e o vxlint executa com `-no-cache` (o binário da sessão `cases-2026-11-22` é anterior ao cache de resultados por arquivo do vxlint e não tem nenhum). Uma repetição servida por caches de resultados é outro trabalho e, quando medida, um cenário `cached` separado com as duas ferramentas em cache.
 
 As configurações ficam em [`bench/suites/go/cases`](https://github.com/versatile-sh/vxc/blob/main/bench/suites/go/cases): `golangci-equal.yml`, `golangci-revive.yml`, `revive-exported.toml` e `forbid-noexcl.vxlint.yml`.
 

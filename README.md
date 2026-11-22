@@ -226,7 +226,8 @@ Write a rule: [docs/rules/authoring.md](docs/rules/authoring.md). Reproduce the 
 | `-schedule` | `pool` | `pool`, `batch`, `shards` or `perfile`; all give the same findings |
 | `-full-parse` | off | Build every function body into the tree, even when no rule reads it. A syntax error inside a body is reported either way, so the flag is kept for compatibility |
 | `-uniq-by-line` | on | Keep one finding per file and line, as golangci-lint does (the rule that sorts first wins); `-uniq-by-line=false`, or `uniq-by-line: false` in `.vxlint.yml`, reports every finding |
-| `-config`, `-no-config` | the nearest `.vxlint.yml` up to the module root | Use a given config file, or ignore any |
+| `-config`, `-no-config` | the `lint:` section of the nearest `vxc.yml`, else the nearest `.vxlint.yml`, up to the module root | Use a given config file (a `vxc.yml` reads its `lint:` section), or ignore every one |
+| `-explain-config` | off | Print the config file the run uses, and any it ignores |
 | `-rules` | the enabled rules | Run exactly these rules, or `none`; beats the config file |
 | `-typed` | the `typed` list of the config file | Typed analyzers to run, `all` or `none` |
 | `-cache-dir`, `-no-cache` | `vxc` in the user cache directory | Where the cache of both tiers lives (`lint/`, `typed/`), or run without it |
@@ -264,7 +265,19 @@ overrides:
 exclude: ["*.pb.go"]
 ```
 
-Every key, option and default: [docs/configuration.md](docs/configuration.md), with a JSON Schema for editors in [docs/vxlint.schema.json](docs/vxlint.schema.json).
+One `vxc.yml` can hold the config of the whole suite, a section per tool (`lint:`, `fmt:`, `test:`), each with exactly the keys of the tool's own file; `.vxlint.yml`, `.vxfmt.yml` and `.vxtest.yml` keep working, and `vxc migrate -write` joins them (or a `.golangci.yml`) into one file. Unknown keys fail with the closest key (`did you mean "rules"?`).
+
+```yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxc.schema.json
+lint:
+  rules: {layout: warn}
+fmt:
+  enable: [gofmt, goimports]
+test:
+  granularity: test
+```
+
+Every key, option, default and the precedence of flags, environment and files: [docs/configuration.md](docs/configuration.md), with JSON Schemas for editors in [docs/vxc.schema.json](docs/vxc.schema.json) and [docs/vxlint.schema.json](docs/vxlint.schema.json).
 
 A suite file for `vxbench run` names a directory, an environment, a CPU list, a niceness, the warm-up and run counts, and the commands; a command may set `ok_exit` (accepted exit codes, default 0 and 1), `cold_runs` with `reset` paths or a `reset_cmd` (cache reset before each cold run), and an unset `${VAR}` is an error; `${VAR}` is expanded from the environment. Examples: `bench/suites/go/suite.json`, `bench/suites/typescript/suite.json`.
 

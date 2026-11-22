@@ -59,6 +59,28 @@ vxtest -version
 
 As flags aceitam um traço ou dois. A v0.3.0 tem as flags de seleção; as outras saem na próxima versão.
 
+{/* i18n-section:dffa76d27897 */}
+
+## Arquivo de configuração
+
+Toda flag acima pode ser definida em um arquivo, sob o nome da flag: a seção `test:` do `vxc.yml`, ou um `.vxtest.yml` (também `.vxtest.yaml`), o mais próximo do diretório de execução até a raiz do repositório. Uma flag na linha de comando vence o arquivo, assim como `VXTEST_CACHE` e `VXTEST_REMOTE`; `ignore` aceita uma lista. Uma chave desconhecida é um erro que nomeia a flag mais próxima.
+
+```yaml title="vxc.yml"
+test:
+  granularity: test
+  vet: auto
+  procs: 4
+  ignore: [docs/**, '*.md']
+```
+
+| Flag | O que faz |
+|---|---|
+| `-config file` | Usa este `.vxtest.yml`, ou a seção `test:` deste `vxc.yml` |
+| `-no-config` | Ignora todo arquivo de configuração |
+| `-explain-config` | Imprime no stderr o arquivo de configuração que a execução usa, e os que ignora |
+
+A precedência de toda ferramenta do vxc: [Um arquivo para a suíte](/docs/guide/linter/configuration#one-file-for-the-suite-vxcyml).
+
 {/* i18n-section:0b733424b26c */}
 
 ## Ambiente

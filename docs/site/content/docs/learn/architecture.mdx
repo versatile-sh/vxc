@@ -70,7 +70,7 @@ findings of the full nodes, deduplicated across test variants, then the config l
 
 ### The cache
 
-`kit/cache` holds both tiers' caches under one root, `vxc` in the user cache directory or `-cache-dir`: a content-addressed `Store` (`Get`, `Put` by a SHA-256 `Key`) with `Dir` (one file per entry, written by rename, in `typed/`) and `Memory` for the Tier T packages, and `Files` (in `lint/`) for the per-file results of Tier S with its stat index and LRU trim. An entry never changes once written, so concurrent runs, checkouts of the same module and machines can share a store without invalidation. `-no-cache` and `cache: false` turn both off; `vxlint cache stats [-format json]` and `vxlint cache clean` cover both.
+`kit/cache` holds both tiers' caches under one root, `vxc` in the user cache directory or `-cache-dir`: a content-addressed `Store` (`Get`, `Put` by a SHA-256 `Key`) with `Dir` (one file per entry, written by rename, in `typed/`) and `Memory` for the Tier T packages, and `Files` (in `lint/`) for the per-file results of Tier S with its stat index and LRU trim. An entry never changes once written, so concurrent runs, checkouts of the same module and machines can share a store without invalidation. The Tier T store has two tiers: `typed-deps/` (`Options.DepStore`) for the packages of GOROOT and the module cache, which never change, and `typed/` for the project's own packages and listings. `vxlint cache clean -results` empties `lint/` and `typed/` and keeps `typed-deps/` and `load/`, the analogue of a warm Go build cache with the linter's results cleaned. `-no-cache` and `cache: false` turn every tier off; `vxlint cache stats [-format json]` and `vxlint cache clean` cover them all.
 
 | Entry | Key | Holds |
 |---|---|---|

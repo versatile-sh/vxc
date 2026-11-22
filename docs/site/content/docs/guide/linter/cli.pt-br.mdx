@@ -6,46 +6,47 @@ source: "vxlint -h"
 
 {/* i18n-meta:1cf8dbc7fb26 */}
 
-{/* i18n-section:1fb4bdb1530d */}
+{/* i18n-section:cc6327bde030 */}
 
 ```text
 usage: vxlint [flags] [dir]
 ```
 
-`dir` usa por padrão a pasta atual. A execução cobre os arquivos que `go list ./...` veria sob ela, em relação ao `go.mod` mais próximo.
+`dir` assume por padrão a pasta atual. A execução cobre os arquivos que `go list ./...` veria sob ela, em relação ao `go.mod` mais próximo.
 
 | Flag | Argumento | O que faz |
 |---|---|---|
-| `-cache-dir` | `string` | diretório do cache do vxc, resultados em lint/ e pacotes tipados em typed/ (padrão: vxc sob o diretório de cache do usuário) |
-| `-config` | `string` | caminho do .vxlint.yml a usar (padrão: o mais próximo, até a raiz do módulo) |
-| `-count` |  | imprime apenas os totais |
+| `-cache-dir` | `string` | diretório do cache do vxc, resultados em lint/ e pacotes tipados em typed/ (padrão: vxc dentro do diretório de cache do usuário) |
+| `-config` | `string` | caminho do .vxlint.yml, ou de um vxc.yml cuja seção lint: usar (padrão: a seção lint: do vxc.yml mais próximo, senão o .vxlint.yml mais próximo, ambos buscados até a raiz do módulo, senão um .golangci.yml) |
+| `-count` |  | imprime só os totais |
+| `-daemon` |  | executa os analisadores tipados no daemon do vxlint desta build, iniciado no primeiro uso e encerrado após 15 minutos ocioso, o que mantém o cache tipado em memória |
 | `-delegate` |  | quando o vxlint executa um .golangci.yml, roda o golangci-lint para os linters que ele habilita e para os quais o vxlint não tem nada, e mescla os achados (padrão true) |
-| `-daemon` |  | executa os analisadores tipados no daemon do vxlint desta build, iniciado no primeiro uso e encerrado após 15 minutos ocioso, o que mantém o cache tipado na memória |
+| `-explain-config` |  | imprime no stderr qual arquivo de configuração a execução usa, e os que ignora |
 | `-fail-unreadable` |  | sai com 2 em um arquivo Go sem permissão de leitura; o golangci-lint o ignora em silêncio, que é o padrão |
 | `-format` | `string` | text, json, sarif, github (padrão "text") |
-| `-full-parse` |  | analisa cada corpo de função para dentro da árvore, mesmo quando nenhuma regra o lê; erros de sintaxe nos corpos são reportados de qualquer modo |
+| `-full-parse` |  | analisa todo corpo de função para dentro da árvore, mesmo quando nenhuma regra o lê; erros de sintaxe em corpos são reportados de qualquer forma |
 | `-ignore-nolint` |  | reporta o que as diretivas //nolint silenciariam, para comparar com ferramentas que não as leem |
-| `-loader` | `string` | como a camada tipada lista os pacotes: kit (o loader próprio do vxc, recorrendo ao go list para o que ele não suporta) ou go-list (padrão "kit") |
+| `-loader` | `string` | como a camada tipada lista pacotes: kit (o loader próprio do vxc, recorrendo ao go list para o que ele não suporta) ou go-list (padrão "kit") |
 | `-max-warnings` | `int` | falha a execução, saída 1, quando há mais avisos que isto; -1 nunca falha (padrão -1) |
-| `-new` |  | reporta só os achados em linhas das mudanças não staged e não rastreadas, ou então do último commit |
-| `-new-from-merge-base` | `rev` | reporta só os achados em linhas alteradas desde a base de merge de rev e HEAD |
-| `-new-from-patch` | `path` | reporta só os achados em linhas que o patch unificado em path adiciona |
-| `-new-from-rev` | `rev` | reporta só os achados em linhas alteradas desde a revisão git rev, arquivos não rastreados incluídos |
+| `-new` |  | reporta só achados em linhas das mudanças não staged e não rastreadas, ou, na falta delas, do último commit |
+| `-new-from-merge-base` | `rev` | reporta só achados em linhas alteradas desde o merge base de rev e HEAD |
+| `-new-from-patch` | `path` | reporta só achados em linhas que o patch unificado em path adiciona |
+| `-new-from-rev` | `rev` | reporta só achados em linhas alteradas desde a revisão git rev, arquivos não rastreados incluídos |
 | `-no-cache` |  | executa sem ler nem gravar o cache, para as regras de sintaxe e os analisadores tipados |
-| `-no-config` |  | ignora qualquer .vxlint.yml |
-| `-physical-positions` |  | reporta a posição no arquivo lido, não a que uma diretiva //line nomeia (o golangci-lint reporta a posição da diretiva) |
+| `-no-config` |  | ignora todo arquivo de configuração: vxc.yml, .vxlint.yml e .golangci.yml |
+| `-physical-positions` |  | reporta a posição no arquivo lido, não a que uma diretiva //line indica (o golangci-lint reporta a posição da diretiva) |
 | `-remote-cache` | `string` | cache tipado compartilhado atrás do local: http(s)://host/prefix (vxlint cache-server) ou s3://bucket/prefix (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION, AWS_ENDPOINT_URL) |
-| `-rules` | `string` | nomes de regras a executar, separados por vírgula, ou none; prevalece sobre o arquivo de configuração (padrão: as regras ativas) |
+| `-rules` | `string` | nomes de regras separados por vírgula a executar, ou none; vence o arquivo de configuração (padrão: as regras habilitadas) |
 | `-schedule` | `string` | pool, batch, shards ou perfile (padrão "pool") |
-| `-tags` | `string` | build tags separadas por vírgula; substitui o -tags de GOFLAGS |
-| `-timings` |  | imprime as chamadas e o tempo de cada regra de sintaxe e fase no stderr; arquivos reaproveitados do cache não executam regra (veja -no-cache) |
-| `-typed` | `string` | analisadores tipados ou grupos a executar, separados por vírgula (govet, staticcheck, versatile), all ou none; prevalece sobre a lista typed do arquivo de configuração |
-| `-typed-off` | `string` | alavancas do motor a desligar, separadas por vírgula, para medição: critical-path, cutoff, list-cache, memory-budget, prefilter, scoped-facts, shared-imports, signature-deps |
-| `-uniq-by-line` |  | mantém um achado por arquivo e linha, como o golangci-lint faz; -uniq-by-line=false reporta todos os achados (padrão true) |
-| `-whole-files` |  | com uma flag -new, reporta achados em qualquer lugar de um arquivo alterado |
+| `-tags` | `string` | build tags separadas por vírgula; substitui as -tags de GOFLAGS |
+| `-timings` |  | imprime no stderr as chamadas e o tempo de cada regra de sintaxe e fase; arquivos repetidos do cache não executam regra (veja -no-cache) |
+| `-typed` | `string` | analisadores tipados ou grupos separados por vírgula a executar (govet, staticcheck, versatile), all ou none; vence a lista typed do arquivo de configuração |
+| `-typed-off` | `string` | alavancas do motor, separadas por vírgula, a desligar, para medição: critical-path, cutoff, list-cache, memory-budget, prefilter, scoped-facts, shared-imports, signature-deps |
+| `-uniq-by-line` |  | mantém um achado por arquivo e linha, como o golangci-lint; -uniq-by-line=false reporta todo achado (padrão true) |
+| `-whole-files` |  | com uma flag -new, reporta achados em qualquer ponto de um arquivo alterado |
 | `-workers` | `int` | workers paralelos (padrão GOMAXPROCS) |
 
-As flags vão antes de `dir`. No máximo um `dir`: um segundo argumento é erro.
+As flags vêm antes de `dir`. No máximo um `dir`: um segundo argumento é um erro.
 
 {/* i18n-section:b9d3846b6fce */}
 

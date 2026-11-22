@@ -165,9 +165,8 @@ func (s *Suite) Section(tool string, warn io.Writer) (Section, bool) {
 	return Section{Path: s.Path, Tool: tool, Node: n, Strict: s.Strict, Warn: warn}, ok
 }
 
-// Nearest returns the nearest file named one of names, from start up to and including stop ("" stops at the folder that holds
-// .git, else the filesystem root). Two of names in one folder is an error that names both; legacy names are read only in a
-// folder that holds none of names.
+// Nearest returns the nearest file named one of names from start up to stop ("" is the folder holding .git), legacy names only
+// where none of names is; two of names in one folder is an error.
 func Nearest(start, stop string, names []string, legacy ...string) (string, error) {
 	dir, err := filepath.Abs(start)
 	if err != nil {

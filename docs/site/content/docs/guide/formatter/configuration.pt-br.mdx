@@ -29,17 +29,23 @@ exclusions:
   paths: ['^third_party/']
 ```
 
-{/* i18n-section:988afd622667 */}
+{/* i18n-section:f5eead8d55fe */}
+
+## No vxc.yml
+
+As mesmas chaves podem ficar sob `fmt:` em um `vxc.yml`, o arquivo único de toda a suíte; o `.vxfmt.yml` (ou `.vxfmt.yaml`) continua funcionando. Quando o `vxc.yml` mais próximo tem uma seção `fmt:`, ela vence inteira e um `.vxfmt.yml` é ignorado com um aviso; `-explain-config` imprime o arquivo que o vxfmt usa. As flags vencem o arquivo, depois vem `VXFMT_GOFUMPT_FIXED_POINT`. Veja [Um arquivo para a suíte](/docs/guide/linter/configuration#one-file-for-the-suite-vxcyml).
+
+{/* i18n-section:07d37c7f9ddb */}
 
 ## Por que um arquivo próprio
 
-O `.vxfmt.yml` é separado do `.vxlint.yml`: o formatador e o linter lançam e validam sua configuração de forma independente, e um time pode adotar um sem o outro.
+O `.vxfmt.yml` é separado do `.vxlint.yml`, e o `vxc.yml` mantém uma seção por ferramenta: o formatador e o linter lançam e validam sua configuração de forma independente, e um time pode adotar um sem o outro.
 
-{/* i18n-section:1793723e86b1 */}
+{/* i18n-section:9ad1679ad80b */}
 
 ## Validação
 
-Chaves desconhecidas, formatadores desconhecidos, um `enable` vazio, um modo de generated inválido, um padrão de caminho ou uma regra de reescrita inválidos são erros, relatados antes de qualquer arquivo ser lido. O vxfmt sai com 2.
+Chaves desconhecidas (com a chave conhecida mais próxima: `did you mean "enable"?`), formatadores desconhecidos, um `enable` vazio, um modo gerado inválido, um padrão de caminho ou uma regra de reescrita inválidos são erros, reportados antes de qualquer arquivo ser lido. O vxfmt sai com 2.
 
 {/* i18n-section:45303f8ad4d0 */}
 

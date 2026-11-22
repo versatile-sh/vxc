@@ -25,13 +25,17 @@ exclusions:
   paths: ['^third_party/']
 ```
 
+## In vxc.yml
+
+The same keys can live under `fmt:` in a `vxc.yml`, the one file for the whole suite; `.vxfmt.yml` (or `.vxfmt.yaml`) keeps working. When the nearest `vxc.yml` has a `fmt:` section it wins whole and a `.vxfmt.yml` is ignored with a warning; `-explain-config` prints the file vxfmt uses. Flags beat the file, then `VXFMT_GOFUMPT_FIXED_POINT`. See [One file for the suite](/docs/guide/linter/configuration#one-file-for-the-suite-vxcyml).
+
 ## Why its own file
 
-`.vxfmt.yml` is separate from `.vxlint.yml`: the formatter and the linter release and validate their configuration independently, and a team can adopt one without the other.
+`.vxfmt.yml` is separate from `.vxlint.yml`, and `vxc.yml` keeps one section per tool: the formatter and the linter release and validate their configuration independently, and a team can adopt one without the other.
 
 ## Validation
 
-Unknown keys, unknown formatters, an empty `enable`, a bad generated mode, an invalid path pattern or rewrite rule are errors, reported before any file is read. vxfmt exits 2.
+Unknown keys (with the closest known key: `did you mean "enable"?`), unknown formatters, an empty `enable`, a bad generated mode, an invalid path pattern or rewrite rule are errors, reported before any file is read. vxfmt exits 2.
 
 ## Defaults
 

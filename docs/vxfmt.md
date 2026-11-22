@@ -31,8 +31,9 @@ vxfmt version
 | `-w` | Rewrite those files in place (atomically, keeping their mode); with `-l`, also list them |
 | `-d` | Print a unified diff per file, in gofmt's format |
 | `-check` | List the files that differ and exit 1 when one does: the CI mode |
-| `-config file` | Use this `.vxfmt.yml` instead of the nearest one up from the current directory |
-| `-no-config` | Ignore any `.vxfmt.yml`: gofmt with `-s` |
+| `-config file` | Use this `.vxfmt.yml`, or the `fmt:` section of this `vxc.yml`, instead of the nearest one up from the current directory |
+| `-no-config` | Ignore `vxc.yml` and any `.vxfmt.yml`: gofmt with `-s` |
+| `-explain-config` | Print the config file the run uses, and any it ignores, to stderr |
 | `-enable a,b` | Run these formatters, replacing the config's list |
 | `-no-cache`, `-cache-dir dir` | Skip the cache, or keep it in `dir` (default `$VXFMT_CACHE`, else the user cache directory) |
 | `-workers n` | Parallel workers (default `GOMAXPROCS`) |
@@ -54,7 +55,10 @@ written, or on a bad flag or config. A file that fails does not stop the others.
 
 `.vxfmt.yml` has the shape of the `formatters:` section of a golangci-lint v2 config, so `vxfmt migrate` is close to a
 copy. It is a file of its own rather than a section of `.vxlint.yml`, as oxfmt's config is separate from oxlint's: the
-two tools release and validate their configs independently.
+two tools release and validate their configs independently. The same keys also live under `fmt:` in `vxc.yml`, the one
+file for the whole suite; when the nearest `vxc.yml` has a `fmt:` section it wins whole over a `.vxfmt.yml` (also spelled
+`.vxfmt.yaml`), which is then ignored with a warning. Precedence: flags, then `VXFMT_GOFUMPT_FIXED_POINT`, then that
+section, then `.vxfmt.yml`, then gofmt with `-s`. See [One file for the suite](configuration.md#one-file-for-the-suite-vxcyml).
 
 ```yaml
 enable: [gofmt, gofumpt, goimports, gci, golines]   # applied in this order, whatever the order here

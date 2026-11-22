@@ -123,9 +123,9 @@ func claims() []claim {
 				t.Fatalf("clean tree: %q %v", out, err)
 			}
 		}},
-		{doc, "| `-no-config` | Ignore any `.vxfmt.yml`: gofmt with `-s` |", func(t *testing.T) {
+		{doc, "| `-no-config` | Ignore `vxc.yml` and any `.vxfmt.yml`: gofmt with `-s` |", func(t *testing.T) {
 			t.Helper()
-			tr := newTree(t, map[string]string{"a.go": unsimplified, ".vxfmt.yml": "enable: [gofmt]\nsettings:\n  gofmt:\n    simplify: false\n"})
+			tr := newTree(t, map[string]string{".git/HEAD": "", "a.go": unsimplified, "vxc.yml": "fmt:\n  enable: [gofmt]\n  settings:\n    gofmt:\n      simplify: false\n"})
 			out, _, err := tr.run("", "a.go")
 			if err != nil || out != unsimplified {
 				t.Fatalf("with the config: %q %v", out, err)
