@@ -9,7 +9,7 @@ type Strings = {
   status: Record<Status, string>;
   tools: Tool[];
   meta: { title: string; description: string };
-  hero: { lines: [string, string]; lead: string; note: string; start: string; numbers: string; github: string; by: string; copy: string; copied: string; install: string; tabs: Record<'go' | 'mise' | 'script' | 'brew', string>; coming: string };
+  hero: { lines: [string, string]; lead: string; note: string; start: string; numbers: string; github: string; by: string; copy: string; copied: string; install: string; scroll: string; tabs: Record<'go' | 'mise' | 'script' | 'brew', string>; coming: string };
   race: { lines: [string, string]; lead: string; report: string; method: string };
   grid: { lines: [string, string]; lead: string };
   how: { lines: [string, string]; steps: { title: string; text: string }[]; output: string };
@@ -50,6 +50,7 @@ const en: Strings = {
     by: 'by versatile.sh',
     copy: 'Copy the command',
     copied: 'Copied',
+    scroll: 'Scroll down',
     install: 'Install',
     tabs: { go: 'go install', mise: 'mise', script: 'Install script', brew: 'Homebrew' },
     coming: 'Coming with the first release that ships prebuilt binaries, which need no Go at all. Until then, use go install.',
@@ -164,6 +165,7 @@ const ptBr: Strings = {
     by: 'por versatile.sh',
     copy: 'Copiar o comando',
     copied: 'Copiado',
+    scroll: 'Rolar para baixo',
     install: 'Instalar',
     tabs: { go: 'go install', mise: 'mise', script: 'Script de instalação', brew: 'Homebrew' },
     coming: 'Chega com a primeira versão que publicar binários prontos, que não precisam de Go. Até lá, use go install.',

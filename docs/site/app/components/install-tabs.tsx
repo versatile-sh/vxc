@@ -15,12 +15,23 @@ const methods: Method[] = ['go', 'mise', 'script', 'brew'];
 /** The install methods as pill tabs: a copyable command for the ones that work, a plain note for the ones still coming. */
 export function InstallTabs({ label, tabs, coming, copy, copied }: { label: string; tabs: Record<Method, string>; coming: string; copy: string; copied: string }) {
   const [method, setMethod] = useState<Method>('go');
+  const [typed, setTyped] = useState(true);
   const command = commands[method];
   return (
     <div className="install">
-      <PillTabs label={label} value={method} options={methods} names={tabs} onChange={setMethod} tabs />
+      <PillTabs
+        label={label}
+        value={method}
+        options={methods}
+        names={tabs}
+        onChange={(next) => {
+          setTyped(false);
+          setMethod(next);
+        }}
+        tabs
+      />
       <div role="tabpanel" aria-label={tabs[method]} className="install-panel" key={method}>
-        {command ? <CopyCommand command={command} label={copy} done={copied} /> : <p className="install-coming">{coming}</p>}
+        {command ? <CopyCommand command={command} label={copy} done={copied} typed={typed} /> : <p className="install-coming">{coming}</p>}
       </div>
     </div>
   );

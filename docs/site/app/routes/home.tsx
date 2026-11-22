@@ -14,7 +14,9 @@ import { viewsCopy } from '@/lib/bench-copy';
 import { SectionBoundary } from '@/components/boundary';
 import { InstallTabs } from '@/components/install-tabs';
 import { DiscordMark, GitHubMark } from '@/components/logo';
-import { noOrphan, sentences } from '@/lib/headline';
+import { DrawnLine } from '@/components/drawn-line';
+import { FooterWordmark } from '@/components/footer-wordmark';
+import { noOrphan } from '@/lib/headline';
 import { HEADLINE_FIT } from '@/lib/headline-fit';
 
 export function loader({ params }: Route.LoaderArgs) {
@@ -69,16 +71,23 @@ function Headline({ lines }: { lines: [string, string] }) {
   );
 }
 
+const WRITE_SECONDS = 0.9;
+
 function HeroTitle({ lang }: { lang: Lang }) {
-  const { lines, wide, narrow } = HEADLINE_FIT[lang];
+  const { lines, wide, narrow, answer } = HEADLINE_FIT[lang];
+  const letters = answer.reduce((sum, outline) => sum + outline.letters.length, 0);
+  const starts = answer.map((_, index) => answer.slice(0, index).reduce((sum, outline) => sum + outline.letters.length, 0));
+  const step = `${Math.min(0.09, WRITE_SECONDS / Math.max(1, letters - 1))}s`;
   return (
-    <h1 className="display" style={{ '--fit-wide': wide, '--fit-narrow': narrow } as React.CSSProperties}>
+    <h1 className="display" style={{ '--fit-wide': wide, '--fit-narrow': narrow, '--step': step } as React.CSSProperties}>
       <span className="roman">{noOrphan(lines[0])}</span>
       <span className="answer">
-        {sentences(lines[1]).map((sentence, index) => (
-          <Fragment key={sentence}>
+        {answer.map((outline, index) => (
+          <Fragment key={outline.text}>
             {index > 0 ? ' ' : null}
-            <span className="sentence">{sentence}</span>
+            <span className="sentence">
+              <DrawnLine outline={outline} start={starts[index]} cursor={index === answer.length - 1} />
+            </span>
           </Fragment>
         ))}
       </span>
@@ -117,6 +126,11 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             <p className="note">{withGo(t.hero.note)}</p>
           </div>
           <Mascot stage={1} eager />
+          <a className="scroll-cue" href="#numbers" aria-label={t.hero.scroll}>
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3.5 6l4.5 4.5L12.5 6" />
+            </svg>
+          </a>
         </section>
 
         <section className="band" id="numbers" aria-labelledby="numbers-title">
@@ -256,6 +270,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             <a href={`${repoUrl}/blob/main/LICENSE`}>{t.footer.license}</a>
           </nav>
         </div>
+        <FooterWordmark />
       </footer>
     </HomeLayout>
   );

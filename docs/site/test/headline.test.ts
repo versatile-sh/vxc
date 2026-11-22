@@ -1,4 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { CopyCommand } from "../app/components/copy";
+import { DrawnLine } from "../app/components/drawn-line";
 import { noOrphan, sentences, units } from "../app/lib/headline";
 import { HEADLINE_FIT } from "../app/lib/headline-fit";
 import { ui } from "../app/lib/ui";
@@ -44,6 +48,17 @@ describe("HEADLINE_FIT", () => {
     }
   });
 
+  test("holds the outline of each answer sentence, in order", () => {
+    for (const lang of Object.keys(ui) as (keyof typeof ui)[]) {
+      const texts: string[] = HEADLINE_FIT[lang].answer.map((outline) => outline.text);
+      expect(texts).toEqual(sentences(ui[lang].hero.lines[1]));
+      for (const outline of HEADLINE_FIT[lang].answer) {
+        const letters: number = outline.letters.length;
+        expect(letters).toBe(outline.text.replace(/\s/g, "").length);
+      }
+    }
+  });
+
   for (const lang of Object.keys(HEADLINE_FIT) as (keyof typeof HEADLINE_FIT)[]) {
     describe(`computed for ${lang} at ${WIDTHS.join(", ")} px (not viewed)`, () => {
       const fit = HEADLINE_FIT[lang];
@@ -61,4 +76,31 @@ describe("HEADLINE_FIT", () => {
       }
     });
   }
+});
+
+describe("DrawnLine", () => {
+  const outline = HEADLINE_FIT.en.answer[1];
+
+  test("gives screen readers the sentence and draws one group per letter", () => {
+    const html = renderToStaticMarkup(createElement(DrawnLine, { outline }));
+    expect(html).toContain(`<span class="sr-only">${outline.text}</span>`);
+    expect(html.match(/class="drawn-ink"/g)?.length).toBe(outline.letters.length);
+    expect(html).not.toContain("drawn-cursor");
+  });
+
+  test("with cursor, ends in the blinking underscore and widens by it", () => {
+    const html = renderToStaticMarkup(createElement(DrawnLine, { outline, start: 17, cursor: true }));
+    expect(html).toContain('class="drawn-cursor"');
+    expect(html).toContain("--letter:17");
+    expect(html).toContain(`width:${(outline.width + 0.5 * outline.unitsPerEm) / outline.unitsPerEm}em`);
+  });
+});
+
+describe("CopyCommand", () => {
+  test("typed, keeps the command readable and types one character at a time", () => {
+    const command = "go install vxc.versatile.sh/cmd/vxc@latest";
+    const html = renderToStaticMarkup(createElement(CopyCommand, { command, label: "Copy", done: "Copied", typed: true }));
+    expect(html).toContain(`<span class="sr-only">${command}</span>`);
+    expect(html.match(/class="typed-char"/g)?.length).toBe(command.length);
+  });
 });
