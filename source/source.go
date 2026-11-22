@@ -2,8 +2,10 @@
 package source
 
 import (
+	"bytes"
 	"errors"
 	"go/build"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -33,14 +35,20 @@ func Files(root string) ([]string, error) {
 	return out, err
 }
 
-// Load reads a file and reports false when the build constraints of the default context exclude it.
+// Load reads a file once and reports false when the build constraints of the default context exclude it.
 func Load(path string) ([]byte, bool, error) {
-	ok, err := build.Default.MatchFile(filepath.Dir(path), filepath.Base(path))
+	var src []byte
+	ctx := build.Default
+	ctx.OpenFile = func(p string) (io.ReadCloser, error) {
+		var err error
+		src, err = os.ReadFile(p)
+		return io.NopCloser(bytes.NewReader(src)), err
+	}
+	ok, err := ctx.MatchFile(filepath.Dir(path), filepath.Base(path))
 	if err != nil || !ok {
 		return nil, false, err
 	}
-	src, err := os.ReadFile(path)
-	return src, err == nil, err
+	return src, true, nil
 }
 
 // ModulePath reads the module path from root/go.mod, or returns "" when there is none.
