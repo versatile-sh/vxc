@@ -14,10 +14,7 @@ fn go_files(root: &str) -> Vec<PathBuf> {
         .git_ignore(false)
         .filter_entry(|e| {
             let name = e.file_name().to_string_lossy();
-            !(name == "testdata"
-                || name == "vendor"
-                || name == "node_modules"
-                || name.starts_with('_'))
+            !(name == "testdata" || name == "vendor" || name == "node_modules" || name.starts_with('_'))
                 && !(e.depth() > 0 && e.path().is_dir() && e.path().join("go.mod").exists())
         })
         .build()
@@ -41,8 +38,7 @@ fn main() {
         .map_init(
             || {
                 let mut p = Parser::new();
-                p.set_language(&tree_sitter_go::LANGUAGE.into())
-                    .expect("tree-sitter-go grammar");
+                p.set_language(&tree_sitter_go::LANGUAGE.into()).expect("tree-sitter-go grammar");
                 p
             },
             |p, f| {

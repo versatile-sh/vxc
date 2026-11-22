@@ -15,8 +15,10 @@ type Finding struct {
 
 // File is one parsed source file handed to a syntax rule, with the facts a rule cannot derive from the tree alone.
 type File struct {
-	AST  *ast.File
-	Test bool
+	AST     *ast.File
+	Test    bool
+	Path    string
+	PkgPath string
 }
 
 // Report records one finding at a position of the file being checked.

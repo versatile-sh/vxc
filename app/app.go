@@ -62,11 +62,16 @@ func lint(args []string, out, errOut io.Writer) error {
 	if !ok {
 		return fmt.Errorf("unknown schedule %q", *schedule)
 	}
-	files, err := source.Files(dirArg(fs))
+	root := dirArg(fs)
+	files, err := source.Files(root)
 	if err != nil {
 		return err
 	}
-	res := service.Lint(files, service.Options{Rules: rules(), Load: source.Load, Workers: *workers, Schedule: sched})
+	mod, err := source.ModulePath(root)
+	if err != nil {
+		return err
+	}
+	res := service.Lint(files, service.Options{Rules: rules(), Load: source.Load, Workers: *workers, Schedule: sched, Module: service.Module{Root: root, Path: mod}})
 	for _, e := range res.Errors {
 		fmt.Fprintln(errOut, e)
 	}

@@ -90,3 +90,13 @@ func TestLoadReportsAMissingFile(t *testing.T) {
 		t.Fatal("Load of a missing file returned no error")
 	}
 }
+
+func TestModulePathReadsGoMod(t *testing.T) {
+	root := tree(t, map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n"})
+	if got, err := source.ModulePath(root); err != nil || got != "example.com/m" {
+		t.Fatalf("ModulePath = %q, %v", got, err)
+	}
+	if got, err := source.ModulePath(t.TempDir()); err != nil || got != "" {
+		t.Fatalf("ModulePath without go.mod = %q, %v", got, err)
+	}
+}

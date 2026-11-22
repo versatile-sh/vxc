@@ -2,11 +2,14 @@
 package source
 
 import (
+	"errors"
 	"go/build"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"golang.org/x/mod/modfile"
 )
 
 // Files returns every .go file under root in lexical order, skipping nested modules and the directories the go tool ignores.
@@ -38,6 +41,18 @@ func Load(path string) ([]byte, bool, error) {
 	}
 	src, err := os.ReadFile(path)
 	return src, err == nil, err
+}
+
+// ModulePath reads the module path from root/go.mod, or returns "" when there is none.
+func ModulePath(root string) (string, error) {
+	raw, err := os.ReadFile(filepath.Join(root, "go.mod"))
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return modfile.ModulePath(raw), nil
 }
 
 func skipDir(path, name string) bool {

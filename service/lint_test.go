@@ -117,3 +117,38 @@ func BenchmarkLint(b *testing.B) {
 		})
 	}
 }
+
+func TestModuleMapsFilesToImportPaths(t *testing.T) {
+	m := service.Module{Root: filepath.FromSlash("/w/repo"), Path: "example.com/m"}
+	cases := map[string]string{
+		"/w/repo/a.go":          "example.com/m",
+		"/w/repo/core/x/x.go":   "example.com/m/core/x",
+		"/w/other/b.go":         "",
+		"/w/repo/../repo2/c.go": "",
+	}
+	for file, want := range cases {
+		if got := m.PkgPath(filepath.FromSlash(file)); got != want {
+			t.Errorf("PkgPath(%s) = %q, want %q", file, got, want)
+		}
+	}
+	if got := (service.Module{}).PkgPath("/w/repo/a.go"); got != "" {
+		t.Errorf("zero Module gave %q", got)
+	}
+}
+
+type recordRule struct{ seen chan port.File }
+
+func (recordRule) Name() string { return "record" }
+
+func (r recordRule) Check(f port.File, _ port.Report) { r.seen <- f }
+
+func TestRulesReceiveThePathAndThePackagePath(t *testing.T) {
+	files := corpus(t, 1, 1)
+	root := filepath.Dir(filepath.Dir(files[0]))
+	seen := make(chan port.File, 1)
+	service.Lint(files, service.Options{Rules: []port.SyntaxRule{recordRule{seen}}, Load: source.Load, Workers: 1, Module: service.Module{Root: root, Path: "example.com/m"}})
+	f := <-seen
+	if f.Path != files[0] || f.PkgPath != "example.com/m/p000" {
+		t.Fatalf("path=%s pkg=%s", f.Path, f.PkgPath)
+	}
+}

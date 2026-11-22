@@ -31,12 +31,35 @@ const (
 // Loader reads one file, returning false when it is excluded from the build.
 type Loader func(path string) ([]byte, bool, error)
 
-// Options selects the rules, the loader, the worker count and the schedule of one run.
+// Options selects the rules, the loader, the worker count and the schedule of one run; Module maps a file to its import path.
 type Options struct {
 	Rules    []port.SyntaxRule
 	Load     Loader
 	Workers  int
 	Schedule Schedule
+	Module   Module
+}
+
+// Module is the root directory and the module path read from its go.mod; the zero value leaves PkgPath empty.
+type Module struct {
+	Root string
+	Path string
+}
+
+// PkgPath returns the import path of the package that holds file, or "" when the file is outside the module.
+func (m Module) PkgPath(file string) string {
+	if m.Path == "" {
+		return ""
+	}
+	rel, err := filepath.Rel(m.Root, filepath.Dir(file))
+	rel = filepath.ToSlash(rel)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, "../") {
+		return ""
+	}
+	if rel == "." {
+		return m.Path
+	}
+	return m.Path + "/" + filepath.ToSlash(rel)
 }
 
 // Result is the sorted findings of a run with the counts that explain them.
@@ -175,7 +198,7 @@ func (r *run) file(fset *token.FileSet, path string) {
 		r.fail(err)
 		return
 	}
-	in := port.File{AST: f, Test: strings.HasSuffix(path, "_test.go")}
+	in := port.File{AST: f, Test: strings.HasSuffix(path, "_test.go"), Path: path, PkgPath: r.opts.Module.PkgPath(path)}
 	var local []port.Finding
 	for _, rule := range r.opts.Rules {
 		name := rule.Name()
