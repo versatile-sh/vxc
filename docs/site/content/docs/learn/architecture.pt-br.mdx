@@ -78,38 +78,38 @@ port.SortFindings         file, line, column, rule, message
 
 `tools/rust/treesitter-probe` é um crate Cargo separado que percorre o mesmo conjunto de arquivos e o faz parse com tree-sitter-go, para uma comparação de parsers contra `vxbench probe parse`.
 
-{/* i18n-section:fac51d3782ec */}
+{/* i18n-section:a6244e902547 */}
 
 ## Layout do código
 
-Um workspace Go (`go.work`) com três módulos; as dependências apontam para dentro, e `bench` importa `lint`, nunca o contrário. Cada módulo mantém as camadas port, core, service, app e cmd de que precisa. `vxfmt/` e `vxtest/` são módulos planejados e ainda não existem.
+Um workspace Go (`go.work`) com três módulos; as dependências apontam para dentro, e `bench` importa `lint`, nunca o contrário. Cada módulo mantém as camadas de port, core, service, app e cmd de que precisa. `vxfmt/` e `vxtest/` são módulos planejados e ainda não existem.
 
 | Módulo | Pasta | Papel | Importa |
 |---|---|---|---|
-| `kit` | `kit/port/` | Contrato: `Finding`, `File`, `Report`, `SyntaxRule`, `Clock` | apenas a biblioteca padrão |
+| `kit` | `kit/port/` | Contrato: `Finding`, `File`, `Report`, `SyntaxRule`, `Clock` | somente biblioteca padrão |
 | | `kit/engine/` | Agendamentos sobre workers, ordem dos achados e a regra de uma vez por pacote; sem conhecimento de linguagem | `port` |
 | | `kit/config/` | Parse do arquivo de configuração, validação estrita com linhas, níveis de regra por arquivo | `nolint`, `go.yaml.in/yaml/v3` |
-| | `kit/nolint/` | Puro: posicionamento de diretivas `//nolint`, supressão e detecção de não usadas | `port`, biblioteca padrão |
-| | `kit/output/` | Puro: saída em texto, JSON, SARIF 2.1.0 e anotação do GitHub | `port`, biblioteca padrão |
-| | `kit/load/` | Loader de pacotes: o que `go list -e -deps [-test]` lista, sem o comando go (veja abaixo) | `golang.org/x/mod`, biblioteca padrão |
-| `lint` | `lint/golang/` | Front end de Go: percurso de arquivos, carga por restrições de build, caminhos de módulo | biblioteca padrão |
-| | `lint/golang/scan/` | Um scanner de Go que grava um fluxo plano de tokens em buffers reutilizados; validado contra `go/scanner` pela tag `parity` e por um teste de fuzz | biblioteca padrão |
-| | `lint/golang/shallow/` | Escolha por arquivo entre o parse raso e `go/parser`, a partir do fluxo de tokens de `scan` | `scan`, `kit/port` |
+| | `kit/nolint/` | Puro: posicionamento das diretivas `//nolint`, supressão e detecção de não usadas | `port`, biblioteca padrão |
+| | `kit/output/` | Puro: saída em texto, JSON, SARIF 2.1.0 e anotações do GitHub | `port`, biblioteca padrão |
+| | `kit/load/` | Carregador de pacotes: o que `go list -e -deps [-test]` lista, sem o comando go (veja abaixo) | `golang.org/x/mod`, biblioteca padrão |
+| `lint` | `lint/golang/` | Frente Go: percurso de arquivos, carga de restrições de build, caminhos de módulo | biblioteca padrão |
+| | `lint/golang/scan/` | Um scanner de Go que escreve um fluxo plano de tokens em buffers reutilizados; provado contra `go/scanner` pela tag `parity` e por um teste de fuzz | biblioteca padrão |
+| | `lint/golang/shallow/` | Escolha por arquivo entre o parse raso e o `go/parser`, a partir do fluxo de tokens de `scan` | `scan`, `kit/port` |
 | | `lint/rules/<rule>/` | As regras, uma pasta cada: puras, sem I/O | `kit/port`, `lint/rules/internal` |
 | | `lint/rules/internal/` | Onde um pacote fica no seu módulo e onde os nomes de uma regra são usados | biblioteca padrão |
-| | `lint/rules/` | O registro de regras (`Build`, `Default`) e as opções e o schema de `.vxlint.yml` | as regras, `kit/config` |
+| | `lint/rules/` | O registro de regras (`Build`, `Default`) e as opções e o schema do `.vxlint.yml` | as regras, `kit/config` |
 | | `lint/service/` | Uma execução: parse, despacho de regras, um `Filter` opcional por arquivo | `kit/engine`, `lint/golang` |
-| | `lint/app/` | Raiz de composição: flags, descoberta de configuração, filtro de achados (níveis, nolint) | tudo em `kit` e `lint` |
+| | `lint/app/` | Raiz de composição: flags, descoberta de configuração, o filtro de achados (níveis, nolint) | tudo em `kit` e `lint` |
 | | `lint/cmd/vxlint/` | Main enxuto | `lint/app` |
 | | `lint/internal/breaking/` | Cenários em tabela que executam o `vxlint` compilado sobre entradas e ambientes quebrados e verificam código de saída, stderr e achados | `lint/app` |
 | | `lint/internal/bite/` | Verificação bite, atrás da tag `bite`: altera cada regra e falha quando seus testes golden ainda passam | nenhum |
-| | `lint/internal/paritytest/` | Teste diferencial contra o `vlint`, atrás da tag de build `parity` | tudo |
-| `bench` | `bench/probe/` | Adaptador: fases de `packages.Load`, a nova verificação do daemon e a execução do `kit/load` | `kit/port`, `kit/load`, `golang.org/x/tools/go/packages` |
-| | `bench/measure/` | Adaptador: tempo de parede, CPU e pico de RSS do filho via `wait4`; arquivos de suíte; linhas de histórico | `kit/port` |
-| | `github.com/versatile-sh/bench-engine/core/stats` | Estatística para `vxbench compare` e `vxbench mutate`: intervalo de razão por bootstrap, Mann-Whitney, Wilson, McNemar (importado, não faz parte deste repositório) | apenas a biblioteca padrão |
-| | `bench/mutate/` | Mutadores puros, uma estratégia por regra: onde uma violação conhecida pode ser injetada e em qual linha uma ferramenta deve reportar | apenas a biblioteca padrão |
+| | `lint/internal/paritytest/` | Teste diferencial contra os linters de referência em módulos reais, atrás da tag de build `parity` | tudo |
+| `bench` | `bench/probe/` | Adaptador: fases de `packages.Load`, a reverificação do daemon e a execução de `kit/load` | `kit/port`, `kit/load`, `golang.org/x/tools/go/packages` |
+| | `bench/measure/` | Adaptador: tempo de parede, CPU e pico de RSS do processo filho via `wait4`; arquivos de suíte; linhas do histórico | `kit/port` |
+| | `github.com/versatile-sh/bench-engine/core/stats` | Estatísticas para `vxbench compare` e `vxbench mutate`: intervalo de razão por bootstrap, Mann-Whitney, Wilson, McNemar (importado, não faz parte deste repositório) | somente biblioteca padrão |
+| | `bench/mutate/` | Mutadores puros, uma estratégia por regra: onde uma violação conhecida pode ser injetada e qual linha uma ferramenta deve reportar | somente biblioteca padrão |
 | | `bench/suites/` | Arquivos de suíte de benchmark para as comparações de Go e TypeScript | nenhum |
-| | `bench/app/` | Raiz de composição: o runner de benchmark, compare, mutate e as sondas | tudo |
+| | `bench/app/` | Raiz de composição: o executor de benchmark, compare, mutate e as sondas | tudo |
 | | `bench/cmd/vxbench/` | Main enxuto | `bench/app` |
 | | `tools/rust/treesitter-probe/` | Crate Cargo para a comparação de parsers | tree-sitter, rayon |
 

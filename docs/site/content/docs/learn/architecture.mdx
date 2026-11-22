@@ -89,7 +89,7 @@ One Go workspace (`go.work`) with three modules; dependencies point inward and `
 | | `lint/cmd/vxlint/` | Thin main | `lint/app` |
 | | `lint/internal/breaking/` | Table-driven scenarios that run the built `vxlint` on broken inputs and environments and assert exit code, stderr and findings | `lint/app` |
 | | `lint/internal/bite/` | Bite check, behind the `bite` tag: alters each rule and fails when its golden tests still pass | none |
-| | `lint/internal/paritytest/` | Differential test against `vlint`, behind the `parity` build tag | everything |
+| | `lint/internal/paritytest/` | Differential test against the reference linters on real modules, behind the `parity` build tag | everything |
 | `bench` | `bench/probe/` | Adapter: `packages.Load` phases, the daemon recheck and the `kit/load` run | `kit/port`, `kit/load`, `golang.org/x/tools/go/packages` |
 | | `bench/measure/` | Adapter: child wall, CPU and peak RSS from `wait4`; suite files; history rows | `kit/port` |
 | | `github.com/versatile-sh/bench-engine/core/stats` | Statistics for `vxbench compare` and `vxbench mutate`: bootstrap ratio interval, Mann-Whitney, Wilson, McNemar (imported, not part of this repository) | standard library only |

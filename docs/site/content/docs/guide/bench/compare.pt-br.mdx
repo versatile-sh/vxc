@@ -6,22 +6,22 @@ status: developer
 
 {/* i18n-meta:06ad32740437 */}
 
-{/* i18n-section:7e95a6ee86a0 */}
+{/* i18n-section:c4e060fab176 */}
 
 ```sh
-vxbench compare -runs 20 -ok-exit 0,1,3 -dir corpus -a "vxlint -count ." -b "vlint -doccomment ./..."
+vxbench compare -runs 20 -ok-exit 0,1 -dir corpus -a "vxlint -rules no-init,forbid-call,deny-import ." -b "golangci-lint run -c golangci-equal.yml ./..."
 ```
 
-A e B executam alternadamente depois de `-warmup` pares descartados, então a deriva lenta da máquina atinge os dois. Para tempo de parede, tempo de CPU e pico de RSS, imprime a mediana e o mínimo de cada lado, a razão das medianas B/A com intervalo bootstrap de 95%, o p-valor bilateral do Mann-Whitney U e um veredito.
+A e B rodam alternadamente depois de `-warmup` pares descartados, para que a lenta deriva da máquina afete os dois lados. Para tempo de parede (wall time), tempo de CPU e pico de RSS, ele imprime a mediana e o mínimo de cada lado, a razão das medianas B/A com um intervalo de bootstrap de 95%, o p-valor bilateral do Mann-Whitney U e um veredito.
 
 | Flag | Faz |
 |---|---|
-| `-runs`, `-warmup` | Execuções medidas por lado, pares descartados antes |
+| `-runs`, `-warmup` | Execuções medidas por lado, com os pares descartados primeiro |
 | `-cpus`, `-memory` | Lista de CPUs e limite de memória por execução |
-| `-seed` | Semente do bootstrap, para que as mesmas execuções deem o mesmo intervalo |
+| `-seed` | Semente do bootstrap, para que as mesmas execuções gerem o mesmo intervalo |
 | `-ok-exit` | Códigos de saída que contam como execução válida (padrão 0 e 1) |
 | `-reset-a`, `-reset-b` | Um comando executado, sem medição, antes de cada execução daquele lado, como uma limpeza de cache |
 | `-findings` | A contagem de achados compartilhada, registrada nas linhas do histórico |
 | `-out`, `-history` | Execuções brutas em TSV; linhas acrescentadas a um arquivo de histórico |
 
-O veredito diz que um lado é mais rápido somente quando p < 0,05 e o intervalo não inclui 1. A estatística e os seus limites: [Metodologia de benchmark](/docs/learn/benchmark-methodology).
+O veredito diz que um lado é mais rápido somente quando p < 0,05 e o intervalo não inclui 1. As estatísticas e seus limites: [Metodologia de benchmark](/docs/learn/benchmark-methodology).

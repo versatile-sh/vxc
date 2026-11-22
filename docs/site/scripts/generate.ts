@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, wr
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { spawnSync } from "node:child_process";
-import { escapeMdx, goOnly, rewriteLinks, sections, stripTitle } from "../src/markdown";
+import { escapeMdx, goOnly, neutralNames, rewriteLinks, sections, stripTitle } from "../src/markdown";
 
 const repo = join(import.meta.dir, "../../..");
 const out = join(import.meta.dir, "../content/docs");
@@ -313,7 +313,7 @@ page(
 page(
   "guide/releases",
   { title: "Releases", description: "Every notable change to vxc, newest first, in the Keep a Changelog format." },
-  fromRepo("CHANGELOG.md", stripTitle(read("CHANGELOG.md")).replace(/^\[[^\]]+\]: \S+$/gm, "").replace(/^## \[([^\]]+)\]/gm, "## $1")),
+  fromRepo("CHANGELOG.md", neutralNames(stripTitle(read("CHANGELOG.md"))).replace(/^\[[^\]]+\]: \S+$/gm, "").replace(/^## \[([^\]]+)\]/gm, "## $1")),
   "CHANGELOG.md",
 );
 

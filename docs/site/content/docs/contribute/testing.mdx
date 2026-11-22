@@ -9,7 +9,7 @@ description: "The kinds of test a change to vxc passes: golden fixtures, race, f
 | Race and determinism | `go test -race ./kit/... ./lint/... ./bench/...` | Different findings across schedules and worker counts |
 | Fuzz | `mise run test` (10 s each) | A panic of the doc-comment rule or the scanner on any file `go/parser` accepts |
 | Bite check | `mise run bite` | A golden test that still passes after its rule was broken on purpose |
-| Parity | `VX_PARITY_DIR=<module> mise run parity` | Findings that differ from `vlint` or golangci-lint on a real module |
+| Parity | `VX_PARITY_DIR=<module> mise run parity` | Findings that differ from the reference linters on a real module |
 | Scanner parity | `VX_SCAN_CORPUS=<dir> mise run parity-scan` | A token or an error that differs from `go/scanner` |
 | Breaking scenarios | part of `go test ./lint/...` | The wrong exit code, message or findings on broken inputs and environments |
 

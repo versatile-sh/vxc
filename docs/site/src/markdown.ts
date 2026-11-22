@@ -86,3 +86,15 @@ export function goOnly(text: string): string {
     .filter((block) => !/\b(oxlint|oxc|eslint)\b/i.test(block))
     .join("\n\n");
 }
+
+/** Rewrites the names of Versatile's internal linter in historical text to neutral wording, for the public release notes. */
+export function neutralNames(text: string): string {
+  return text
+    .replace(/`vlint -doccomment`/g, "the previous linter's doc-comment check")
+    .replace(/`vlint -<rule>`/g, "the previous linter")
+    .replace(/`vlint ([^`]*)`/g, "the previous linter")
+    .replace(/`vlint`/g, "the previous linter")
+    .replace(/\bvlint\b/g, "the previous linter")
+    .replace(/go-lint v?\d+(\.\d+)*/g, "the earlier Versatile rule set")
+    .replace(/\bgo-lint\b/g, "the earlier Versatile rule set");
+}

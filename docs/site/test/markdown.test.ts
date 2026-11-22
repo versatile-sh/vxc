@@ -18,3 +18,8 @@ test("a document is cut at one heading level, never inside a fence", () => {
   expect([...s.keys()]).toEqual(["", "A", "B"]);
   expect(s.get("A")).toContain("## not");
 });
+
+test("historical release notes name no internal linter", async () => {
+  const { neutralNames } = await import("../src/markdown");
+  expect(neutralNames("ported from go-lint v0.3.1, same as `vlint -doccomment` and vlint")).toBe("ported from the earlier Versatile rule set, same as the previous linter's doc-comment check and the previous linter");
+});
