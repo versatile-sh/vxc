@@ -30,7 +30,6 @@ func main() {
 	}
 }
 
-// moduleVersion is the module version recorded at build time: a tag under go install, "(devel)" from a checkout.
 func moduleVersion() string {
 	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" {
 		return info.Main.Version
