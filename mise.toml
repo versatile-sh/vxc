@@ -227,6 +227,7 @@ run = [
   "bun run typecheck",
   "bun run build",
   "bun scripts/check-links.ts",
+  "bun scripts/check-client.ts",
   "bun scripts/check-sidebar.ts",
   "bun scripts/check-header.ts",
   "bun scripts/check-public.ts",

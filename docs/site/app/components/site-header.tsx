@@ -19,7 +19,7 @@ function otherLanguage(pathname: string, lang: Lang): string {
   return `/pt-br${pathname === '/' ? '' : pathname}`;
 }
 
-function ToolsMenu({ lang }: { lang: Lang }) {
+function ToolsMenu({ lang, onPick }: { lang: Lang; onPick?: () => void }) {
   const t = ui[lang];
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -47,7 +47,13 @@ function ToolsMenu({ lang }: { lang: Lang }) {
       <ul className="tools-popover" hidden={!open}>
         {t.tools.map((tool) => (
           <li key={tool.id}>
-            <Link to={`${prefix(lang)}${tool.href}`} onClick={() => setOpen(false)}>
+            <Link
+              to={`${prefix(lang)}${tool.href}`}
+              onClick={() => {
+                setOpen(false);
+                onPick?.();
+              }}
+            >
               <span className="tools-name">{tool.name}</span>
               <span className="tools-what">{tool.what}</span>
             </Link>
@@ -68,7 +74,7 @@ function NavLinks({ lang, onPick }: { lang: Lang; onPick?: () => void }) {
       <Link className="site-nav-link" data-active={active('/docs/guide')} to={`${p}/docs/guide`} onClick={onPick}>
         {t.nav.guide}
       </Link>
-      <ToolsMenu lang={lang} />
+      <ToolsMenu lang={lang} onPick={onPick} />
       <Link className="site-nav-link" data-active={active('/docs/guide/benchmarks')} to={`${p}/docs/guide/benchmarks`} onClick={onPick}>
         {t.nav.benchmarks}
       </Link>

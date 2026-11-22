@@ -22,6 +22,7 @@ mise run site:check    # the gate, part of mise run check
 | `scripts/assets.ts` | Copies the mascot stages and the benchmark report into `public/` before a build |
 | `scripts/postbuild.ts` | Writes each page as Markdown (`<page>.md`), `llms.txt`, `llms-full.txt`, `sitemap.xml` and `robots.txt` |
 | `scripts/check-links.ts` | Fails on any internal link of the built site that leads nowhere |
+| `scripts/check-client.ts` | Fails when the built browser bundle references `process` outside a `typeof process` guard: a module that reads the file system at import time (such as `app/lib/bench.ts`, reached by `app/lib/source.ts`) must read it at call time, or the route that loads it never hydrates |
 | `scripts/check-sidebar.ts` | Fails when a label or a link appears twice in a built sidebar, or a sidebar link leads nowhere |
 | `scripts/i18n.ts` | `status`, `check`, `extract`, `apply` for the pt-BR pages |
 | `scripts/headline.ts` | Measures the hero headline on Instrument Serif and writes `app/lib/headline-fit.ts` (the widths that size the hero, the outlines of the drawn answer line); run `bun run headline` after changing the hero lines in `app/lib/ui.ts`, or `test/headline.test.ts` fails |

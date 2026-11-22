@@ -2,12 +2,11 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { internal } from './bench';
+import { benchmarksDir, internal } from './bench';
 import type { Bench } from './bench-model';
 import { deriveEconomics, gridFileSchema, pctBetter, rowKey, summarySchema, type Backing, type Grid, type GridRow, type Prices, type RowInput, type Summary } from './grid-model';
 import { caseRegistry } from './grid-registry';
 
-const benchmarks = join(process.cwd(), '../benchmarks');
 
 const typedPeer = /\b(golangci-lint|staticcheck|go vet)\b/i;
 
@@ -236,7 +235,7 @@ export function readGridFile(dir: string) {
 }
 
 /** The grid of the benchmark page: today's measured comparisons read from history.jsonl through the benchmark data, then the rows of grid.json, which win on the same case, repository, mode, peer and scope; a record that a correction marks invalid never shows. */
-export function loadGrid(bench: Bench, dir: string = benchmarks): Grid {
+export function loadGrid(bench: Bench, dir: string = benchmarksDir()): Grid {
   const data = JSON.parse(readFileSync(join(dir, 'src/data.json'), 'utf8')) as Extras;
   const records = readRecords(dir);
   const price = data.usecases?.prices?.githubLinux4Core;

@@ -71,7 +71,8 @@ const publicText = (s: string) => s.replace(/go-lint \(vlint\),?\s*/g, '').repla
 
 const FIVE = 'doc-comment,adr-ref,clock-seam,env-root,layout';
 
-const benchmarks = join(process.cwd(), '../benchmarks');
+/** The benchmark data directory, read at call time: lib/source.ts reaches this module in the browser, where process does not exist. */
+export const benchmarksDir = () => join(process.cwd(), '../benchmarks');
 
 /** Go files per corpus, as counted by the build-constraint differential test in results.md. */
 export const goFiles: Record<string, number> = { cobra: 36, etcd: 1107, prometheus: 768, kubernetes: 18371 };
@@ -101,7 +102,7 @@ function pinRefs(history: HistoryRow[], corpora: DataCorpus[]): Refs {
 }
 
 /** The registry joined with the pinned commits of the benchmark data in dir. */
-export function corpusRefs(dir: string = benchmarks): Refs {
+export function corpusRefs(dir: string = benchmarksDir()): Refs {
   const data = JSON.parse(readFileSync(join(dir, 'src/data.json'), 'utf8')) as Data;
   return pinRefs(parseHistory(readFileSync(join(dir, 'history.jsonl'), 'utf8')), data.corpora);
 }
@@ -111,7 +112,7 @@ const measure = (r: HistoryRow | undefined): Measure => ({ s: r?.median_s ?? nul
 const name = (tool: string) => (tool === 'gvlint' ? 'vxlint' : tool);
 
 /** Builds the landing grid from docs/benchmarks: history.jsonl for the same-work pairs, data.json for the other rows. */
-export function buildBench(dir: string = benchmarks, lang: 'en' | 'pt-br' = 'en'): Bench {
+export function buildBench(dir: string = benchmarksDir(), lang: 'en' | 'pt-br' = 'en'): Bench {
   const data = JSON.parse(readFileSync(join(dir, 'src/data.json'), 'utf8')) as Data;
   const pt = lang === 'pt-br' ? (JSON.parse(readFileSync(join(dir, 'src/i18n.json'), 'utf8')) as Pt).messages['pt-BR'].data : null;
   const keep = <T,>(items: T[], tr: Record<string, string>[] | undefined): T[] => {
