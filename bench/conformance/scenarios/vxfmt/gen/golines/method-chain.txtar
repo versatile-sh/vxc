@@ -1,0 +1,19 @@
+tool: vxfmt
+peers: golines
+category: finding
+tags: vxfmt golines
+summary: a chain of method calls split at the dots
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+type T struct{}
+
+func (T) Aaaa() T { return T{} }
+
+func (T) Bbbb(string) T { return T{} }
+
+var X = T{}.Aaaa().Bbbb("aaaaaaaaaaaaaaaaaaaa").Aaaa().Bbbb("bbbbbbbbbbbbbbbbbbbbbbbb").Aaaa().Bbbb("cccccccccccccccccccccccccc")

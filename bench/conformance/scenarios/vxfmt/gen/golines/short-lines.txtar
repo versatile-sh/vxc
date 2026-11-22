@@ -1,0 +1,15 @@
+tool: vxfmt
+peers: golines
+category: success
+tags: vxfmt golines
+summary: lines under the limit are untouched
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func g(a, b string) string { return a + b }
+
+var X = g("a", "b")

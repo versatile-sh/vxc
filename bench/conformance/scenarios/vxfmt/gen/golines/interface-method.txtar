@@ -1,0 +1,15 @@
+tool: vxfmt
+peers: golines
+category: finding
+tags: vxfmt golines
+summary: an interface method with long parameters
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+type I interface {
+	Long(aaaaaaaaaaaaaaaaaaaa int, bbbbbbbbbbbbbbbbbbbbbbbb string, cccccccccccccccccccccccccc float64, dddddddddddddddddddddddddd bool)
+}

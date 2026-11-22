@@ -20,6 +20,7 @@
       "results": [
         {
           "ruleId": "forbid-call",
+          "ruleIndex": 1,
           "level": "error",
           "message": {
             "text": "use of `fmt.Println` forbidden"
@@ -40,6 +41,7 @@
         },
         {
           "ruleId": "doc-comment",
+          "ruleIndex": 0,
           "level": "warning",
           "message": {
             "text": "100% wrong\nsecond line"

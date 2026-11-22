@@ -216,7 +216,8 @@ Write a rule: [docs/rules/authoring.md](docs/rules/authoring.md). Reproduce the 
 |---|---|---|
 | `-workers` | `GOMAXPROCS` | Parallel workers for `lint` and the `schedules`, `parse` and `scan` probes |
 | `-schedule` | `pool` | `pool`, `batch`, `shards` or `perfile`; all give the same findings |
-| `-full-parse` | off | Parse every file in full: the default skips function bodies no rule reads, so a syntax error inside one is not reported; use it in CI |
+| `-full-parse` | off | Build every function body into the tree, even when no rule reads it. A syntax error inside a body is reported either way, so the flag is kept for compatibility |
+| `-uniq-by-line` | on | Keep one finding per file and line, as golangci-lint does (the rule that sorts first wins); `-uniq-by-line=false`, or `uniq-by-line: false` in `.vxlint.yml`, reports every finding |
 | `-config`, `-no-config` | the nearest `.vxlint.yml` up to the module root | Use a given config file, or ignore any |
 | `-rules` | the enabled rules | Run exactly these rules, or `none`; beats the config file |
 | `-typed` | the `typed` list of the config file | Typed analyzers to run, `all` or `none` |

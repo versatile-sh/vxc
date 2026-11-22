@@ -10,18 +10,19 @@ import (
 	"strings"
 )
 
-// Tools are the suites: vxlint against golangci-lint and vlint, vxfmt against gofmt, gofmt -s, gofumpt and goimports,
+// Tools are the suites: vxlint against golangci-lint and vlint, vxfmt against gofmt, gofmt -s, gofumpt, goimports and golangci-lint fmt with golines,
 // vxc_parser against go/parser, vxtest against go test, kit/load against go list. root is the repository root, bins the vxc binaries by name, env the sides' environment.
 func Tools(root string, bins map[string]string, env []string) []Tool {
 	vxlintBin := bins["vxlint"]
 	return []Tool{
 		{Name: "vxlint", Self: Vxlint(env, vxlintBin), Peers: []Side{GolangciLint(env), Vlint(env)}, Divergences: filepath.Join(root, "lint", "DIVERGENCES.md"),
-			Rewrites: map[string]func(string) string{"nolint-unused-text": NolintText}, Supersets: map[string]bool{"uniq-by-line": true}},
+			Rewrites: map[string]func(string) string{"nolint-unused-text": NolintText}},
 		{Name: "vxfmt", Self: Vxfmt(env, bins["vxfmt"]), SelfPerPeer: true, Divergences: filepath.Join(root, "fmt", "DIVERGENCES.md"), Peers: []Side{
 			Formatter(env, "gofmt", "gofmt", "go1.27.3", toolVersion("go", "version")),
 			Formatter(env, "gofmt-s", "gofmt", "go1.27.3", toolVersion("go", "version"), "-s"),
 			Formatter(env, "gofumpt", "gofumpt", "v0.12.0", toolVersion("gofumpt", "--version")),
 			Formatter(env, "goimports", "goimports", "v0.53.0", moduleVersion("goimports")),
+			GolangciFmt(env, "golines", "golines", golangciLines),
 		}},
 		{Name: "vxc_parser", Self: VxcParser(), Peers: []Side{GoParser()}, Divergences: filepath.Join(root, "parser", "DIVERGENCES.md")},
 		{Name: "vxtest", Self: Vxtest(env, bins["vxtest"]), Peers: []Side{GoTest(env)}, Divergences: filepath.Join(root, "test", "DIVERGENCES.md")},

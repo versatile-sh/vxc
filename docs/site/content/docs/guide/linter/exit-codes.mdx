@@ -7,7 +7,7 @@ source: "docs/configuration.md"
 | Exit code | Meaning |
 |---|---|
 | 0 | No finding of severity `error` (warnings may exist) |
-| 1 | At least one finding of severity `error`, and no failure |
+| 1 | At least one finding of severity `error`, or more warnings than `-max-warnings N` (when N is 0 or more), and no failure |
 | 2 | A failure, whatever the findings: see below |
 
 A failure is reported on standard error with the file and line where there is one, and it wins over findings: the findings of the files that did load are still printed.

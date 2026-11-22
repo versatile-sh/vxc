@@ -25,6 +25,10 @@ exclusions:
     - path: '(^|/)(conformance/(lint|load|run)|app/conform)\.go$'
       linters: [gosec]
       text: 'G(204|304)'
+    # The new-code filter runs git on the work tree with the revision its user gave.
+    - path: '(^|/)diff/diff\.go$'
+      linters: [gosec]
+      text: 'G204'
     # Scanner offsets are uint32 because Scan rejects sources over 4 GiB; the rest is a port of go/scanner's int arithmetic.
     - path: '(^|/)(golang|parser)/scan/(scan|slow)\.go$'
       linters: [gosec]

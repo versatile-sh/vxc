@@ -1,0 +1,32 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: new-code no-init folders
+rules: no-init
+args: -new-from-patch=change.patch
+summary: the change in a subfolder reports only that folder's new init
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+// Package m is a fixture.
+package m
+
+func init() {}
+
+// F is a function.
+func F() {}
+
+func init() {}
+-- sub/b.go --
+package sub
+
+func init() {}
+
+func init() {}
+-- change.patch --
+--- a/sub/b.go
++++ b/sub/b.go
+@@ -4,0 +5,1 @@
++func init() {}

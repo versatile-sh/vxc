@@ -1,0 +1,20 @@
+tool: vxfmt
+peers: golines
+category: finding
+tags: vxfmt golines
+summary: a long call in a type switch clause
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func g(a, b, c, d string) {}
+
+func F(v any) {
+	switch v.(type) {
+	case int:
+		g("aaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbb", "cccccccccccccccccccccccccc", "dddddddddddddddddddddddddd")
+	}
+}

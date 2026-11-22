@@ -13,7 +13,7 @@ import (
 
 func main() {
 	if len(os.Args) == 2 && (os.Args[1] == "-version" || os.Args[1] == "--version") {
-		fmt.Println("vxlint", moduleVersion())
+		fmt.Println("vxlint", app.Version())
 		return
 	}
 	debug.SetGCPercent(400)
@@ -26,11 +26,4 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
-}
-
-func moduleVersion() string {
-	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" {
-		return info.Main.Version
-	}
-	return "(devel)"
 }

@@ -3,6 +3,7 @@ package typed_test
 import (
 	"fmt"
 	"maps"
+	"os"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -61,5 +62,18 @@ func compareLoaders(t *testing.T, dir string) {
 		if _, ok := want[id]; !ok && filepath.Ext(id) != ".test" {
 			t.Errorf("kit/load adds %s", id)
 		}
+	}
+}
+
+func TestKitLoadCompilesCgoPackages(t *testing.T) {
+	dir := fixture(t)
+	writeFile(t, filepath.Join(dir, "c/c.go"), "package c\n\n// int one(void) { return 1; }\nimport \"C\"\n\nfunc One() int { return int(C.one()) }\n")
+	k := typed.KitLoad{Environ: append(os.Environ(), "CGO_ENABLED=1"), CacheDir: t.TempDir()}
+	got, err := k.Compile(t.Context(), dir, []string{"example.com/m/c"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got["example.com/m/c"]) == 0 {
+		t.Fatalf("no compiled files for the cgo package: %v", got)
 	}
 }

@@ -1,0 +1,16 @@
+tool: vxfmt
+peers: golines
+category: finding
+tags: vxfmt golines
+summary: struct tags with several entries are aligned
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+type T struct {
+	A int `json:"a" yaml:"a,omitempty" validate:"required"`
+	Bbbb string `json:"b" yaml:"b"`
+}

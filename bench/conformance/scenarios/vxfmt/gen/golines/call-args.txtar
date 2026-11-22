@@ -1,0 +1,15 @@
+tool: vxfmt
+peers: golines
+category: finding
+tags: vxfmt golines
+summary: a call with arguments past the limit
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func g(a, b, c, d string) string { return a + b + c + d }
+
+var X = g("aaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbb", "cccccccccccccccccccccccccc", "dddddddddddddddddddddddddd")

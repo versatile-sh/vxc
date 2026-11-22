@@ -94,8 +94,8 @@ func (r Rule) settings() *settings {
 // Name returns the rule name.
 func (Rule) Name() string { return Name }
 
-// Check runs the rule on one file. Differences from analyze-types: a local variable that shadows an import name is
-// still matched, and only identifiers brought in by a dot import are matched bare.
+// Check runs the rule on one file. A name declared in the file shadows an import; only identifiers brought in by a dot
+// import are matched bare.
 func (r Rule) Check(f port.File, report port.Report) { r.CheckStore(shallow.FromAST(f), report) }
 
 // CheckStore asks for the bodies when the tokens may hold a selector or dot-imported name a pattern matches, then
@@ -112,7 +112,7 @@ func (r Rule) CheckStore(t shallow.Tree, report port.Report) bool {
 	if !t.Full {
 		return false
 	}
-	st := t.Store
+	st, info := t.Store, t.Resolved()
 	var visit func(id vx.NodeID) bool
 	walk := func(id vx.NodeID) {
 		if id != 0 {
@@ -145,14 +145,16 @@ func (r Rule) CheckStore(t shallow.Tree, report port.Report) bool {
 				return false
 			}
 			x, pos := t.Ident(sel.X())
-			if pkg, ok := names[string(x)]; ok {
+			if pkg, ok := names[string(x)]; ok && info.IsUnresolved(sel.X()) {
 				name, _ := t.Ident(sel.Sel())
 				match(s.patterns, report, pos, string(x)+"."+string(name), pkg+"."+string(name))
 			}
 		case vx.KindIdent:
 			name, pos := t.Ident(id)
-			for _, pkg := range dots {
-				match(s.patterns, report, pos, string(name), pkg+"."+string(name))
+			if info.IsUnresolved(id) {
+				for _, pkg := range dots {
+					match(s.patterns, report, pos, string(name), pkg+"."+string(name))
+				}
 			}
 			return true
 		default:

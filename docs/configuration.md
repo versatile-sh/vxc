@@ -65,7 +65,8 @@ exclude:
 | `overrides` | A list of `{files, rules, options}`. The levels and the options of every override whose globs match the file apply in order, and the last one wins; see Overrides |
 | `settings` | Shared settings that rules read; see Settings |
 | `exclude` | Globs of files that are not linted at all |
-| `full-parse` | `true` parses every file in full with `go/parser`, as `-full-parse` does; the default skips function bodies that no rule reads, which is faster but does not report a syntax error inside such a body |
+| `full-parse` | `true` builds every function body into the tree, as `-full-parse` does; a syntax error inside a body is reported either way, so the key is kept for compatibility |
+| `uniq-by-line` | `true` (the default, as golangci-lint's `issues.uniq-by-line`) keeps one finding per file and line, the one of the rule that sorts first; `false` reports every finding |
 | `cache` | `false` runs without the result cache, as `-no-cache` does; the default reuses the findings of files that did not change, see Result cache |
 | `typed` | A list of typed analyzers to run with the syntax rules, or `[all]`; see [Typed analyzers](#typed-analyzers). `-typed` beats it |
 
@@ -107,6 +108,7 @@ rules: {no-init: error}
 | `overrides` | The lists are joined in order, so the child's overrides are checked last and win |
 | `exclude` | The lists are joined |
 | `full-parse` | The last file that sets it wins |
+| `uniq-by-line` | The last file that sets it wins |
 | `cache` | The last file that sets it wins |
 | `settings` | Key by key |
 
@@ -301,17 +303,34 @@ Memory: packages are checked in parallel only while the source they hold in memo
 ### Limits
 
 - A linted package with cgo files (`import "C"`) is checked through the cgo preprocessor, as `go vet` and golangci-lint check it: `go list -compiled` produces the Go files the compiler sees, and positions follow their `//line` directives back to the cgo sources. This needs a C compiler; without one the run stops with the cgo error (exit 2). Dependencies with cgo files are checked with a fake `C` package for their facts.
-- A type error or a syntax error in a linted package is an error (exit 2), printed with its position, as golangci-lint reports `typecheck`.
+- With `-typed`, a type error or a syntax error in a linted package is a finding of the rule `typecheck` (exit 1), at the position and with the text golangci-lint's `typecheck` prints; the package gets no other typed finding. Without `-typed` the syntax rules never type-check, so a file that parses but does not compile is linted as usual.
 - The first run on a module type-checks every dependency once; for the `printf` and `lostcancel` (through `ctrlflow`) facts the bodies of the dependencies are checked too. Later runs read the cache.
+
+## New code only
+
+Four flags report only the findings on lines a change adds, with the semantics of golangci-lint's flags of the same names, so a team can adopt vxlint on a codebase with old findings and block only new ones. Use one at a time.
+
+| Flag | Lines that count as new |
+|---|---|
+| `-new-from-rev rev` | Changed between `rev` and the working tree, staged or not, plus every line of an untracked file |
+| `-new-from-merge-base rev` | As `-new-from-rev` from the merge base of `rev` and `HEAD`: what a pull request into `rev` adds |
+| `-new-from-patch file` | Added by the unified patch in `file` (`git diff` output); untracked files do not count |
+| `-new` | The unstaged and untracked changes; with none, the last commit (`HEAD~`). Staged-only changes are skipped, as in golangci-lint; in CI prefer `-new-from-rev HEAD~` |
+
+`-whole-files` widens each of them to every line of a changed file. Paths in the patch are relative to the current directory, as `git diff --relative` writes them, and a renamed file counts only its changed lines, as git's rename detection reports them. Git runs in the current directory; outside a work tree only `-new-from-patch` works. The filter applies to the typed analyzers' findings too.
+
+The syntax rules lint only the folders that hold a changed file, so a small change in a large module costs little: a syntax rule's finding can only land in the folder it checks, so the result is the full run filtered by line. The typed analyzers still check the whole module and are filtered afterwards. The filter agrees with golangci-lint's (golangci/revgrep v0.8.0) on every line of a corpus's last 100 commits (`mise run parity-diff`), with one known divergence listed in `lint/DIVERGENCES.md`.
 
 ## Output and exit codes
 
-`-format` selects the output on standard output: `text` (the default, `file:line:col: message`), `json` (an array of `{file, line, col, rule, severity, message}`), `sarif` (SARIF 2.1.0) or `github` (GitHub Actions annotations, `::error file=...,line=...,col=...,title=rule::message`). The totals go to standard error.
+`-format` selects the output on standard output: `text` (the default, `file:line:col: message`), `json` (an array of `{file, line, col, rule, severity, message}`), `sarif` (SARIF 2.1.0, see below) or `github` (GitHub Actions annotations, `::error file=...,line=...,col=...,title=rule::message`). The totals go to standard error.
+
+The SARIF log is ready for GitHub code scanning: the driver carries vxlint's version, each reported rule its summary, its page on the documentation site (`helpUri`), its level with no configuration and its category as a tag, and each result its `ruleIndex` and `partialFingerprints.primaryLocationLineHash`, computed as `github/codeql-action` computes it, so an alert keeps its identity across commits when the log is uploaded through the API instead of the action.
 
 | Exit code | Meaning |
 |---|---|
 | 0 | No finding of severity `error` (warnings may exist) |
-| 1 | At least one finding of severity `error`, and no failure |
+| 1 | At least one finding of severity `error`, or more warnings than `-max-warnings N` (when N is 0 or more), and no failure |
 | 2 | A failure, whatever the findings: see below |
 
 A failure is reported on standard error with the file and line where there is one, and it wins over findings: the findings of the files that did load are still printed.
@@ -323,4 +342,4 @@ A failure is reported on standard error with the file and line where there is on
 - A typed run that cannot list its packages (a missing module, an import cycle), a type or syntax error in a linted package, a cgo package that the cgo preprocessor cannot build, or an unknown analyzer or lever. A typed cache that cannot be written is only a warning.
 - A write to standard output that fails, for example a full disk. A reader that closes the pipe ends the process with SIGPIPE, and an interrupt (SIGINT) ends it at once; both leave a non-zero status and print no partial findings.
 
-What does not fail: a syntax error inside a function body on the shallow path (use `-full-parse`), a `//nolint` that names nothing (read as a bare directive), a byte order mark at the start of a file, nested modules, `testdata`, `vendor`, and files that start with `.` or `_` (all skipped). Positions of the syntax rules ignore `//line` directives, so a finding always names the real file and line; typed findings follow them, as golangci-lint does.
+What does not fail: a `//nolint` that names nothing (read as a bare directive), a byte order mark at the start of a file, nested modules, `testdata`, `vendor`, and files that start with `.` or `_` (all skipped). Positions of the syntax rules ignore `//line` directives, so a finding always names the real file and line; typed findings follow them, as golangci-lint does.
