@@ -131,7 +131,7 @@ func (r *run) file(w *worker, path string) {
 		r.shallowBytes.Add(int64(len(src)))
 	}
 	position := func(pos token.Pos) token.Position {
-		p := w.fset.Position(pos)
+		p := w.fset.PositionFor(pos, false)
 		if shallow {
 			p.Offset = w.sp.Offset(src, p)
 		}

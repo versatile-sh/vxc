@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"os"
 	"runtime"
 	"slices"
 	"strings"
@@ -55,6 +56,9 @@ func Lint(args []string, out, errOut io.Writer) error {
 		return fmt.Errorf("unknown format %q; known formats: %s", *format, strings.Join(output.Formats, ", "))
 	}
 	root := dirArg(fs)
+	if _, err := os.Stat(root); err != nil {
+		return err
+	}
 	modRoot, mod, err := golang.Locate(root)
 	if err != nil {
 		return err
@@ -84,6 +88,9 @@ func Lint(args []string, out, errOut io.Writer) error {
 		if err := output.Write(out, *format, res.Findings); err != nil {
 			return err
 		}
+	}
+	if len(res.Errors) == 0 && res.Excluded == res.Files {
+		return fmt.Errorf("no Go files to lint under %s: all %d are excluded by build constraints (see -tags)", root, res.Files)
 	}
 	failing := countErrors(res.Findings)
 	fmt.Fprintf(errOut, "files=%d excluded=%d bytes=%d findings=%d errors=%d warnings=%d\n", res.Files, res.Excluded, res.Bytes, len(res.Findings), len(res.Errors), len(res.Findings)-failing)

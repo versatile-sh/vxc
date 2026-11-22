@@ -3,7 +3,6 @@ package golang
 import (
 	"bytes"
 	"encoding/json"
-	"fmt"
 	"go/build"
 	"go/parser"
 	"go/token"
@@ -59,7 +58,7 @@ func (b *Build) Load(path string) ([]byte, bool, error) {
 	}
 	ok, err := goodHeader(&b.ctx, src)
 	if err != nil {
-		return nil, false, fmt.Errorf("%s: %w", name, err)
+		return nil, false, err
 	}
 	return src, ok && (b.ctx.CgoEnabled || !importsC(src)), nil
 }

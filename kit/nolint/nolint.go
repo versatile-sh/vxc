@@ -45,7 +45,7 @@ func Parse(fset *token.FileSet, f *ast.File) *Index {
 		for _, c := range cg.List {
 			if directive.MatchString(c.Text) {
 				found = append(found, c)
-				groupEnd[c] = fset.Position(cg.End()).Line
+				groupEnd[c] = fset.PositionFor(cg.End(), false).Line
 			}
 		}
 	}
@@ -54,7 +54,7 @@ func Parse(fset *token.FileSet, f *ast.File) *Index {
 	}
 	code, starts := layout(fset, f)
 	for _, c := range found {
-		e := newEntry(fset.Position(c.Pos()), directive.FindStringSubmatch(c.Text)[1])
+		e := newEntry(fset.PositionFor(c.Pos(), false), directive.FindStringSubmatch(c.Text)[1])
 		x.entries = append(x.entries, e)
 		line := e.pos.Line
 		switch {
@@ -64,13 +64,13 @@ func Parse(fset *token.FileSet, f *ast.File) *Index {
 			x.spans = append(x.spans, span{line, line, e})
 			for _, n := range starts[line] {
 				if isDecl(n) {
-					x.spans = append(x.spans, span{line, fset.Position(n.End()).Line, e})
+					x.spans = append(x.spans, span{line, fset.PositionFor(n.End(), false).Line, e})
 				}
 			}
 		default:
 			x.spans = append(x.spans, span{line, groupEnd[c], e})
 			for _, n := range starts[groupEnd[c]+1] {
-				x.spans = append(x.spans, span{line, fset.Position(n.End()).Line, e})
+				x.spans = append(x.spans, span{line, fset.PositionFor(n.End(), false).Line, e})
 			}
 		}
 	}
@@ -110,7 +110,7 @@ func isDecl(n ast.Node) bool {
 func layout(fset *token.FileSet, f *ast.File) (code map[int]token.Pos, starts map[int][]ast.Node) {
 	code, starts = map[int]token.Pos{}, map[int][]ast.Node{}
 	mark := func(pos token.Pos) {
-		line := fset.Position(pos).Line
+		line := fset.PositionFor(pos, false).Line
 		if p, ok := code[line]; !ok || pos < p {
 			code[line] = pos
 		}
@@ -120,7 +120,7 @@ func layout(fset *token.FileSet, f *ast.File) (code map[int]token.Pos, starts ma
 		case nil, *ast.File, *ast.Comment, *ast.CommentGroup:
 			return true
 		case ast.Decl, ast.Spec, ast.Stmt, *ast.Field:
-			line := fset.Position(n.Pos()).Line
+			line := fset.PositionFor(n.Pos(), false).Line
 			starts[line] = append(starts[line], n)
 		}
 		mark(n.Pos())
