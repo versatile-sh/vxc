@@ -135,6 +135,11 @@ func vxtestScenarios() []gen {
 	add("chain/comment-and-panic", Finding, "fail panic", "a doc comment of a changes while b's test panics", cb, "a/a.go", strings.Replace(chain[0].lib("1"), "is a value", "is one", 1), "b/b_test.go", chain[1].test("\tpanic(1)\n"))
 	add("chain/delete-and-add", Finding, "fail", "d's test is deleted and a new package fails", cb, "d/d_test.go.deleted", "", "e/e.go", "package e\n", "e/e_test.go", "package e\n\nimport \"testing\"\n\nfunc TestE(t *testing.T) { t.Error(\"e\") }\n")
 	add("chain/b-and-c-wrong", Finding, "fail", "b and c both return other values", cb, "b/b.go", chain[1].lib("3"), "c/c.go", chain[2].lib("9"))
+	envTest := "package e\n\nimport (\n\t\"os\"\n\t\"testing\"\n)\n\nfunc TestE(t *testing.T) {\n\tif os.Getenv(\"RUNNER_TEMP\") == \"fail\" {\n\t\tt.Fatal(\"fail\")\n\t}\n}\n"
+	add("count/one-pass", Success, "pass count", "a test that fails only when a machine-local variable says so passes; its result must not be stored under -count=1", cb, "e/e.go", "package e\n", "e/e_test.go", envTest)
+	out[len(out)-1].env = "RUNNER_TEMP=pass"
+	add("count/one-rerun", Finding, "fail count", "the same test fails on the same source: -count=1 runs it again, as go test does, instead of reusing the result count/one-pass left", cb, "e/e.go", "package e\n", "e/e_test.go", envTest)
+	out[len(out)-1].env = "RUNNER_TEMP=fail"
 	gb := gherkinBase()
 	add("gherkin/feature-wrong", Finding, "fail gherkin", "a feature file outside every package, read through a godog-style Paths option, expects another value", gb, "features/add.feature", feature("2", "4"))
 	add("gherkin/feature-new-scenario", Success, "pass gherkin", "a passing scenario is added to the feature file", gb, "features/add.feature", feature("2", "3")+"\n  Scenario: two\n    Given 1 plus 1\n    Then it is 2\n")

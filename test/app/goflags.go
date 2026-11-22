@@ -12,6 +12,7 @@ type goFlags struct {
 	hasTags, race bool
 	test          []string
 	json, verbose bool
+	fresh         bool
 	workers       int
 	pSet          bool
 	env           []string
@@ -37,7 +38,7 @@ var goTestFlags = map[string]flagRule{
 	"json":  {apply: func(g *goFlags, _ string) bool { g.json = true; return true }},
 	"v":     {apply: func(g *goFlags, _ string) bool { g.verbose = true; return true }},
 	"short": {apply: func(g *goFlags, _ string) bool { g.test = append(g.test, "-test.short"); return true }},
-	"count": {value: true, apply: func(_ *goFlags, v string) bool { return v == "1" }},
+	"count": {value: true, apply: func(g *goFlags, v string) bool { g.fresh = true; return v == "1" }},
 	"p": {value: true, apply: func(g *goFlags, v string) bool {
 		n, err := strconv.Atoi(v)
 		g.workers, g.pSet = n, true

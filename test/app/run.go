@@ -56,7 +56,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 			results[i] = setupFailed(p)
 		case len(p.TestGoFiles)+len(p.XTestGoFiles) == 0:
 			results[i] = outcome{summary: "?   \t" + p.ImportPath + "\t[no test files]"}
-		case ok && hit(store, k, p, &results[i]):
+		case ok && !rf.fresh && hit(store, k, p, &results[i]):
 			o.tr.Add(trace.Test, p.ImportPath, 0, 0, true)
 		default:
 			missed = append(missed, p)
@@ -160,7 +160,7 @@ func runMissed(ctx context.Context, dir string, o options, store resultcache.Res
 
 func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr *trace.Trace, keys map[string]cache.Key, p *load.Package, bin string, rf goFlags, stderr io.Writer) outcome {
 	key, keyed := keys[p.ImportPath]
-	if !keyed {
+	if !keyed && !rf.fresh {
 		k, err := resultcache.BinaryKey(bin, rf.test)
 		key, keyed = k, err == nil
 		var cached outcome
@@ -198,7 +198,7 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 		return outcome{output: output, summary: fmt.Sprintf("FAIL\t%s\t%.3fs", p.ImportPath, elapsed), failed: true}
 	}
 	stored := false
-	if keyed {
+	if keyed && !rf.fresh {
 		if log, err := os.ReadFile(logf); err == nil {
 			if ins, err := store.ParseLog(log, p.Dir); err == nil {
 				err := store.Put(key, ins, resultcache.Result{Package: p.ImportPath, Output: output, Elapsed: elapsed})

@@ -28,7 +28,7 @@ func TestResultCacheHitsOnUnchangedInputsAcrossNewMtimes(t *testing.T) {
 	write(t, dir, reader)
 	git(t, dir, "init", "-q", "-b", "main")
 	cache := t.TempDir()
-	args := []string{"-all", "-cache", cache, "--", "-count=1"}
+	args := []string{"-all", "-cache", cache}
 	code, out, errOut := run(t, dir, args...)
 	if code != 0 || strings.Contains(out, "(cached)") || !strings.Contains(out, "?   \texample.com/r/none\t[no test files]") {
 		t.Fatalf("first run: code %d out %q err %q", code, out, errOut)
@@ -177,5 +177,22 @@ func TestRerunReusesTheLinkedBinaryOfAnUncachedPackage(t *testing.T) {
 	_, out := links()
 	if !strings.Contains(out, "still red") {
 		t.Fatalf("a changed package must link a new binary, not reuse the old one: %q", out)
+	}
+}
+
+func TestCountOneNeitherReadsNorWritesResults(t *testing.T) {
+	env(t)
+	dir := t.TempDir()
+	write(t, dir, reader)
+	git(t, dir, "init", "-q", "-b", "main")
+	cache := t.TempDir()
+	run(t, dir, "-all", "-cache", cache, "--", "-count=1")
+	code, out, errOut := run(t, dir, "-all", "-cache", cache)
+	if code != 0 || strings.Contains(out, "(cached)") {
+		t.Fatalf("a -count=1 run must not store results, as go test does: code %d out %q err %q", code, out, errOut)
+	}
+	code, out, errOut = run(t, dir, "-all", "-cache", cache, "--", "-count=1")
+	if code != 0 || strings.Contains(out, "(cached)") || !strings.Contains(out, "ok  \texample.com/r/q\t0.") {
+		t.Fatalf("-count=1 must run every test again, as go test does: code %d out %q err %q", code, out, errOut)
 	}
 }
