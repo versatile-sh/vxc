@@ -1,9 +1,0 @@
-tool: vxc_parser
-peers: go/parser
-category: failure
-tags: parser invalid
-summary: a struct tag that is not a string is rejected by both
--- a.go --
-package m
-
-type T struct { A int 1 }

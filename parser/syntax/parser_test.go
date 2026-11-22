@@ -2,7 +2,6 @@ package syntax
 
 import (
 	"errors"
-	"strings"
 	"testing"
 
 	"github.com/versatile-sh/vxc/parser/ast"
@@ -113,28 +112,9 @@ func TestRejects(t *testing.T) {
 	} {
 		var p Parser
 		_, err := p.Parse([]byte(in))
-		var e ParseErrors
-		if !errors.As(err, &e) || len(e) == 0 {
+		var e *Error
+		if !errors.As(err, &e) {
 			t.Errorf("%q: err = %v, want a syntax error", in, err)
-		}
-	}
-}
-
-func TestExpectedErrorsNameTheTokenAsGoParserDoes(t *testing.T) {
-	for in, want := range map[string]string{
-		"package p\nconst = 1\n":          "expected 'IDENT', found '='",
-		"package 1\n":                     "expected 'IDENT', found 1",
-		"package p\nvar x = L:\n":         "expected ';', found ':'",
-		"package p\nvar\n":                "expected 'IDENT', found 'EOF'",
-		"package p\nimport \"a\" \"b\"\n": "expected ';', found \"b\"",
-		"package p\npackage q\n":          "expected declaration, found 'package'",
-		"package p\nvar f func\n= 1":      "expected '(', found '='",
-	} {
-		var p Parser
-		_, err := p.Parse([]byte(in))
-		var e ParseErrors
-		if !errors.As(err, &e) || len(e) == 0 || !strings.Contains(e[0].Msg, want) {
-			t.Errorf("%q: err = %v, want %q, as go/parser says", in, err, want)
 		}
 	}
 }

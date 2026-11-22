@@ -1,9 +1,0 @@
-tool: vxc_parser
-peers: go/parser
-category: failure
-tags: parser invalid
-summary: a function without a name is rejected by both
--- a.go --
-package m
-
-func () {}

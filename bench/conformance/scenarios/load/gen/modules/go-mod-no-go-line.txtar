@@ -1,9 +1,0 @@
-tool: kit/load
-peers: go-list
-category: success
-tags: load modules
-summary: a go.mod without a go line
--- go.mod --
-module example.com/m
--- a.go --
-package m

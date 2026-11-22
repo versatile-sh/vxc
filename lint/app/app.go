@@ -84,8 +84,7 @@ func Lint(args []string, out, errOut io.Writer) error {
 		return fmt.Errorf("no Go files found under %s", root)
 	}
 	load := golang.NewBuild(splitList(*tags)).Load
-	filter, filterBodies := newFilter(cfg, chosen)
-	res := service.Lint(files, service.Options{Rules: chosen, Load: load, Workers: *workers, Schedule: sched, Module: golang.Module{Root: modRoot, Path: mod}, Filter: filter, FilterBodies: filterBodies, Shallow: !*fullParse && (cfg == nil || !cfg.FullParse)})
+	res := service.Lint(files, service.Options{Rules: chosen, Load: load, Workers: *workers, Schedule: sched, Module: golang.Module{Root: modRoot, Path: mod}, Filter: newFilter(cfg, chosen), FilterBodies: mentionsNolint, Shallow: !*fullParse && (cfg == nil || !cfg.FullParse)})
 	for _, e := range res.Errors {
 		fmt.Fprintln(errOut, e)
 	}

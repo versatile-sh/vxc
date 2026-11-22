@@ -122,6 +122,8 @@ writes nothing without `-write`. Differences that remain by design:
 | golines and swaggo | not in v1; `migrate` reports them as unsupported |
 | serial, no cache | parallel, cached |
 
+Known byte differences and their causes are in [fmt/DIVERGENCES.md](../fmt/DIVERGENCES.md): golangci-lint fmt embeds a newer list of standard packages for gci than gci v0.14.0 has, so a Go 1.27 package such as `crypto/mldsa` sorts differently.
+
 ## Proof
 
 | Check | Where | Result |

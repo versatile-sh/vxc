@@ -51,7 +51,7 @@ Antes de qualquer medição, em cada corpus:
 
 A verificação é o teste de paridade em `lint/internal/paritytest`: `VX_PARITY_DIR=<corpus> go test -tags parity -count=1 -run TestGolangciRulesMatchGolangciLint ./lint/internal/paritytest`. As contagens de achados que ele confirmou estão nos resultados, por corpus e regra.
 
-{/* i18n-section:98dbe600929f */}
+{/* i18n-section:4b8848ad805c */}
 
 ## A quente e a frio
 
@@ -59,8 +59,6 @@ A verificação é o teste de paridade em `lint/internal/paritytest`: `VX_PARITY
 |---|---|---|---|
 | A quente | Cheio, de execuções anteriores | Esvaziado antes de cada execução com `golangci-lint cache clean` | Uma máquina de desenvolvedor que já compilou o projeto; o linter ainda analisa todos os pacotes |
 | A frio | Apagado antes de cada execução | Apagado antes de cada execução | Um runner de CI que começa sem cache restaurado |
-
-O golangci-lint indexa o cache de resultados só pelo conteúdo dos arquivos, não pelo ambiente: os mesmos arquivos analisados com `GOOS=windows` e depois no Linux repetem os issues do Windows (reproduzido com o golangci-lint 2.15.0: um `b_windows.go` com um `init` é reportado no Linux a partir do cache compartilhado, e não com um cache vazio). Por isso uma execução que muda `GOOS`, `GOARCH`, tags ou `CGO_ENABLED` nunca divide um cache do golangci-lint com uma execução de outro ambiente: cada ambiente ganha sua própria pasta de cache (`GOLANGCI_LINT_CACHE`), como faz a suíte de conformidade, ou o cache é esvaziado. Um cache compartilhado creditaria ao golangci-lint um trabalho que ele não fez, e poderia reportar achados errados para o build.
 
 O vxlint não tem nenhum tipo de cache, então suas execuções a quente e a frio fazem o mesmo trabalho. O cache de download de módulos continua cheio nos dois cenários: nenhum tempo de rede é medido. Um runner de CI que restaura um cache de build fica mais perto do cenário a quente.
 

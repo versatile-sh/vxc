@@ -37,9 +37,9 @@ func Generate() (map[string][]byte, error) {
 func Hash() uint32 {
 	h := fnv.New32a()
 	for _, k := range Kinds {
-		fmt.Fprintf(h, "%s|%s|%s|%s|%s|%s|%t;", k.Name, k.Iface, k.Tok, k.Op, k.Text, k.End, k.Custom)
+		fmt.Fprintf(h, "%s|%s|%s|%s|%s|%s|%s|%t;", k.Name, k.Iface, k.Tok, k.Close, k.Op, k.Text, k.End, k.Custom)
 		for _, f := range k.Fields {
-			fmt.Fprintf(h, "%s|%d|%s|%s|%s;", f.Name, f.Type, f.Go, f.GoType, f.Op)
+			fmt.Fprintf(h, "%s|%d|%s|%s|%s;", f.Name, f.Type, f.Go, f.GoType, f.Close)
 		}
 	}
 	return h.Sum32()
@@ -157,7 +157,7 @@ func genConvert(b *bytes.Buffer) {
 	for _, t := range sorted(nodeTypes) {
 		name := strings.TrimPrefix(t, "*")
 		if name != t {
-			fmt.Fprintf(b, "func (c *converter) as%s(id vx.NodeID) *ast.%s {\n\tif id == 0 {\n\t\treturn nil\n\t}\n\treturn c.node(id).(*ast.%s)\n}\n\n", name, name, name)
+			fmt.Fprintf(b, "func (c *converter) as%s(id vx.NodeID) *ast.%s {\n\tif id == 0 {\n\t\treturn nil\n\t}\n\treturn c.%s(id)\n}\n\n", name, name, lower(name))
 			continue
 		}
 		fmt.Fprintf(b, "func (c *converter) as%s(id vx.NodeID) ast.%s {\n\tif id == 0 {\n\t\treturn nil\n\t}\n\treturn c.node(id).(ast.%s)\n}\n\n", name, name, name)
@@ -166,7 +166,7 @@ func genConvert(b *bytes.Buffer) {
 		name := strings.TrimPrefix(t, "*")
 		at, conv := "ast."+name, "c.node(id).(ast."+name+")"
 		if name != t {
-			at, conv = "*ast."+name, "c.node(id).(*ast."+name+")"
+			at, conv = "*ast."+name, "c."+lower(name)+"(id)"
 		}
 		fmt.Fprintf(b, "func (c *converter) list%s(ids []vx.NodeID) []%s {\n\tif len(ids) == 0 {\n\t\treturn nil\n\t}\n\tout := make([]%s, len(ids))\n\tfor i, id := range ids {\n\t\tout[i] = %s\n\t}\n\treturn out\n}\n\n", name, at, at, conv)
 	}
@@ -177,6 +177,9 @@ func genConvert(b *bytes.Buffer) {
 		fmt.Fprintf(b, "func (c *converter) %s(id vx.NodeID) *ast.%s {\n\tn := c.f.%s(id)\n\treturn &ast.%s{\n", lower(k.Name), k.Name, k.Name, k.Name)
 		if k.Tok != "" {
 			fmt.Fprintf(b, "\t\t%s: c.pos(n.Tok()),\n", k.Tok)
+		}
+		if k.Close != "" {
+			fmt.Fprintf(b, "\t\t%s: c.closing(n.Tok()),\n", k.Close)
 		}
 		if k.Op != "" {
 			fmt.Fprintf(b, "\t\t%s: c.op(n.Tok()),\n", k.Op)
@@ -198,11 +201,9 @@ func genConvert(b *bytes.Buffer) {
 				fmt.Fprintf(b, "\t\t%s: c.list%s(n.%s()),\n", f.Go, strings.TrimPrefix(f.GoType, "*"), f.Name)
 			case Token:
 				fmt.Fprintf(b, "\t\t%s: c.pos(n.%s()),\n", f.Go, f.Name)
-				if f.Op != "" {
-					fmt.Fprintf(b, "\t\t%s: c.tokOp(n.%s()),\n", f.Op, f.Name)
+				if f.Close != "" {
+					fmt.Fprintf(b, "\t\t%s: c.closing(n.%s()),\n", f.Close, f.Name)
 				}
-			case Pos:
-				fmt.Fprintf(b, "\t\t%s: c.raw(n.%s()),\n", f.Go, f.Name)
 			case Group:
 				fmt.Fprintf(b, "\t\t%s: c.group(n.%s()),\n", f.Go, f.Name)
 			case Flag:

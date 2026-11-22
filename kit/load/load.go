@@ -133,7 +133,6 @@ func Load(cfg Config, patterns ...string) (*Result, error) {
 	l.wg.Wait()
 	roots = slices.DeleteFunc(roots, func(p *Package) bool { return p.noGo && p.root && l.wild[p.ImportPath] })
 	collisions(l.pkgs)
-	programs(l.pkgs)
 	cycles(roots)
 	all := roots
 	if cfg.Tests {
