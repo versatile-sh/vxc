@@ -130,13 +130,7 @@ func (r *run) file(w *worker, path string) {
 		r.shallowFiles.Add(1)
 		r.shallowBytes.Add(int64(len(src)))
 	}
-	position := func(pos token.Pos) token.Position {
-		p := w.fset.PositionFor(pos, false)
-		if shallow {
-			p.Offset = w.sp.Offset(src, p)
-		}
-		return p
-	}
+	position := func(pos token.Pos) token.Position { return w.fset.PositionFor(pos, false) }
 	var local []port.Finding
 	for _, rule := range r.opts.Rules {
 		name := rule.Name()
