@@ -4,36 +4,21 @@ description: "Every measured result of vxlint, with its corpus, versions and cav
 source: "docs/benchmarks/results.md"
 ---
 
-The sortable tables, the chart and the parity table are in the [benchmark report](/benchmarks/report.html). How each number is measured: [Benchmark methodology](/docs/learn/benchmark-methodology).
+Every result below was measured as [Benchmark methodology](/docs/learn/benchmark-methodology) describes. The sortable tables, the chart and the parity table are in the [benchmark report](/benchmarks/report.html).
 
-Measured on 2026-11-21 on an 8-core AMD Ryzen 7 5700X with 46 GB of memory, Linux, following [methodology.md](/docs/learn/benchmark-methodology): four physical cores, `nice 19`, one warm-up and five runs, median (minimum). A desktop session was running on the machine.
+Measured on 2026-11-21 on an 8-core AMD Ryzen 7 5700X with 48 GB of RAM, Linux, following [methodology.md](/docs/learn/benchmark-methodology): four physical cores, `nice 19`, one warm-up and five runs, median (minimum). A desktop session was running on the machine.
 
-## Go: the same rule, the same findings
+## How to read the tables
 
-Rule `doc-comment`, corpora at pinned commits, `vlint` v0.3.1 (go-lint a4a87c7), golangci-lint 2.15.0, Go 1.27.3. Both tools report the same findings, checked by the `parity` test on each corpus.
-
-| Corpus | Findings (both) | vxlint | vlint, warm build cache | vlint, empty build cache | Speedup warm | Speedup cold |
-|---|---|---|---|---|---|---|
-| prometheus 06170caae, 751 files | 15,381 | 0.152 s (0.134), 0.44 s CPU, 33 MB | 2.33 s (2.20), 6.6 s CPU, 871 MB | 219.7 s, 807 s CPU, 2,989 MB | 15x | about 1,500x |
-| cobra adbc881, 36 files | 576 | 0.010 s (0.009), 10 MB | 0.168 s (0.158), 43 MB | 7.24 s, 264 MB | 17x | about 720x |
-
-`vlint` is the linter Versatile runs today (go-lint v0.3.1); `vlint -doccomment` runs only the doc-comment rule, the same rule vxlint runs here, so the findings match and the ratio compares equal work. The cold ratio compares cold with cold: vxlint cold 0.145 s against vlint cold 219.7 s.
-
-`vlint` loads every package with types even for a rule that only reads syntax; the cold column is the cost of compiling every dependency into an empty build cache, which is what a fresh CI runner pays.
-
-The parser alone, walking the same files with four threads:
-
-| Corpus | `vxbench probe parse` (vxlint · parse only, floor) | tree-sitter-go 0.25 (`tools/rust/treesitter-probe`) | |
-|---|---|---|---|
-| prometheus | 0.114 s, 27 MB | 0.464 s, 66 MB | go/parser 4.1x faster |
-| cobra | 0.009 s | 0.025 s | go/parser 2.8x faster |
-
-Other linters on the same corpora, warm build cache, different rule sets (no ratio):
-
-| Corpus | `vlint ./...` (all analyzers) | `golangci-lint run` (repository config) | `go vet ./...` |
-|---|---|---|---|
-| prometheus | 2.46 s, 892 MB | 2.04 s, 167 MB (72.1 s with an empty build cache) | 0.87 s, 143 MB (29.3 s cold) |
-| cobra | 0.169 s | 0.573 s | 0.070 s |
+| Term | Means |
+|---|---|
+| Same findings, equal work | Both tools ran the same rules and reported the same findings, checked line by line before timing. Only these rows carry a ratio |
+| Warm | The Go build cache is full from earlier runs, as on a developer machine |
+| Cold | The build cache and the linter's own cache were deleted before each run, as on a CI runner with no cache restored. vxlint has no cache, so its warm and cold runs do the same work |
+| `median (min)` | The median run, then the fastest run in brackets |
+| `Nx, 95% CI [low, high]` | The ratio of the medians, and the range the true ratio falls in with 95% confidence |
+| `p` | How likely a difference this large is from noise alone (two-sided Mann–Whitney); below 0.05 counts |
+| A row with no ratio | Different work: context, not a speedup |
 
 ## Same work as golangci-lint
 
@@ -62,7 +47,6 @@ Warm: `vxbench compare`, 20 interleaved runs after one discarded pair, seed 1, f
 | Cold, median of 3 | 270.0 s | 0.138 s | 1,962x |
 
 Not measured: hugo (161 findings in both) and kubernetes (838 findings in both) were verified identical but not timed, because the run was stopped to hand the work over. The cold ratios have 3 runs per side, too few for an interval or a Mann-Whitney p below 0.1, so they carry none. The machine was shared with other sessions' benchmarks and a desktop (load average about 14), each holding the measurement lock for its own run, so the vxlint minimum on prometheus (0.117 s) is far from its median (0.184 s); the intervals above are wide enough to show the ratio is stable, the absolute vxlint times are not tight. vxlint reads syntax only and golangci-lint type-checks each package (`forbidigo` with `analyze-types: true`), which is the cost these rows measure.
-
 ## vxlint performance round 1
 
 All five rules (`doc-comment`, `adr-ref`, `clock-seam`, `env-root`, `layout`), `vxlint -count -workers 4 .`, four physical cores, `nice 19`, one warm-up and ten runs (five on kubernetes), median (minimum). The machine was shared with a desktop session, so each lever was compared with the previous binary in the same session; findings are byte-identical to the baseline on both corpora after every lever.
@@ -82,7 +66,6 @@ All five rules (`doc-comment`, `adr-ref`, `clock-seam`, `env-root`, `layout`), `
 | Skip the `adr-ref` regexp on text without "adr" | kept, found by profiling: the regexp was 45 percent of CPU on kubernetes; prometheus 0.171 to 0.1195 s, kubernetes 0.85 to 0.572 s |
 
 Profile of the final version on kubernetes (CPU, four threads): `go/parser` is 58 percent (the scanner alone 29 percent), the rules' `ast.Walk` 15 percent, `source.Load` 10 percent (nearly all of it `go/build` reading the file header to match build constraints), and `adr-ref` 10 percent. Allocation is 895 MB per run, led by `parseIdent` (15 percent), `os.ReadFile` (10 percent) and `parseCallOrConversion` (7 percent).
-
 ## vxlint performance round 2
 
 Same method as round 1, plus an alternating A/B script (25 to 60 runs per binary, medians, four cores, `nice 19`) because the suite medians drifted by 5 percent between sessions on a shared machine. Findings and stderr are byte-identical to the baseline on prometheus and kubernetes after every lever.
@@ -103,7 +86,6 @@ Same method as round 1, plus an alternating A/B script (25 to 60 runs per binary
 Profile of the final version on kubernetes (CPU, four threads): `go/parser.ParseFile` is 63 percent (the scanner 29 percent, `token.Lookup` keyword map 4.6 percent, `growslice` in the parser 9 percent), `ast.Walk` from the rules 14 percent, `adr-ref` 9 percent, `mallocgc` 10 percent, file reads (syscalls) 5.5 percent.
 
 A custom scanner and declaration-level parser is the only large lever left. The five rules need the comments, the imports, the top-level declarations with their docs and struct fields, string literals and `pkg.Name` selectors; function bodies can be skipped by brace matching after scanning them for comments and strings. Estimate: 2 to 3 times less CPU than `go/parser` plus the walks, which would put kubernetes near 0.2 s and prometheus near 0.05 s on four cores, with the file reads and the directory walk as the floor. The cost is exact equivalence for `doc-comment` (grouped declarations, directives) and for the shadowing logic of `clock-seam`, which needs a real scope model.
-
 ## Package loading: kit/load against go list
 
 `kit/load` is vxc's own package loader (see [ARCHITECTURE.md](/docs/learn/architecture#package-loading)). Before any timing, `mise run parity-load` compared it with `go list -e -deps -test -json ./...` on the five corpora for the default build, `GOOS=windows` and `-tags=withdeploy,providerless,integration`, with and without its cache: the package set (cobra 155, etcd 686, prometheus 1,876, hugo 3,462, kubernetes 5,665 in the default build, test variants included) and, per package, the name, directory, `GoFiles`, `CgoFiles`, `TestGoFiles`, `XTestGoFiles`, `EmbedFiles`, `Imports`, module, `ForTest`, `DepOnly`, `Standard` and error presence are identical: 0 differences in 15 comparisons.

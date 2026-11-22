@@ -1,6 +1,6 @@
 # Benchmark results
 
-Measured on 2026-11-21 on an 8-core AMD Ryzen 7 5700X with 46 GB of memory, Linux, following [methodology.md](methodology.md): four physical cores, `nice 19`, one warm-up and five runs, median (minimum). A desktop session was running on the machine.
+Measured on 2026-11-21 on an 8-core AMD Ryzen 7 5700X with 48 GB of RAM, Linux, following [methodology.md](methodology.md): four physical cores, `nice 19`, one warm-up and five runs, median (minimum). A desktop session was running on the machine.
 
 ## Go: the same rule, the same findings
 

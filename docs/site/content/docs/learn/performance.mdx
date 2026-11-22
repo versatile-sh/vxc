@@ -6,6 +6,17 @@ source: "docs/benchmarks/src/data.json"
 
 Each change to the engine is measured the way [Benchmark methodology](/docs/learn/benchmark-methodology) says, against the previous binary, with identical findings. Reverted levers stay listed: a measured no is a result.
 
+## How to read a tactic
+
+| Field | Holds |
+|---|---|
+| Status | Kept, reverted or not built, and why |
+| Hypothesis | What the change should save, and where the time went before it |
+| Before, After | The measurement of the previous binary and of the changed one, same corpus, same findings |
+| Method | The command, the cores, the number of runs and the statistic |
+
+A change is kept only when it is faster beyond the noise of the machine and the findings stay byte-identical.
+
 ## Optimization tactics
 
 ### Custom scanner, struct-of-arrays tokens

@@ -16,7 +16,7 @@ function page(path: string, fm: { title: string; description: string; status?: s
   lines.push(`source: ${JSON.stringify(from)}`, "---", "", body.trim(), "");
   const file = join(out, `${path}.mdx`);
   mkdirSync(dirname(file), { recursive: true });
-  if (path.startsWith("guide/linter/") && internal.test(body)) fail(`${path} names an internal tool`);
+  if (/^(guide\/linter\/|guide\/benchmarks$|learn\/benchmark-methodology$|learn\/performance$)/.test(path) && internal.test(body)) fail(`${path} names an internal tool`);
   writeFileSync(file, lines.join("\n"));
   written.push(relative(out, file));
 }
@@ -278,7 +278,28 @@ page(
 page(
   "guide/benchmarks",
   { title: "Benchmarks", description: "Every measured result of vxlint, with its corpus, versions and caveats. Same findings before any ratio." },
-  fromRepo("docs/benchmarks/results.md", `The sortable tables, the chart and the parity table are in the [benchmark report](/benchmarks/report.html). How each number is measured: [Benchmark methodology](/docs/learn/benchmark-methodology).\n\n${goOnly(stripTitle(read("docs/benchmarks/results.md")))}`),
+  fromRepo(
+    "docs/benchmarks/results.md",
+    [
+      "Every result below was measured as [Benchmark methodology](/docs/learn/benchmark-methodology) describes. The sortable tables, the chart and the parity table are in the [benchmark report](/benchmarks/report.html).",
+      "",
+      sections(goOnly(stripTitle(read("docs/benchmarks/results.md"))), 2).get("") ?? "",
+      "",
+      "## How to read the tables",
+      "",
+      "| Term | Means |",
+      "|---|---|",
+      "| Same findings, equal work | Both tools ran the same rules and reported the same findings, checked line by line before timing. Only these rows carry a ratio |",
+      "| Warm | The Go build cache is full from earlier runs, as on a developer machine |",
+      "| Cold | The build cache and the linter's own cache were deleted before each run, as on a CI runner with no cache restored. vxlint has no cache, so its warm and cold runs do the same work |",
+      "| `median (min)` | The median run, then the fastest run in brackets |",
+      "| `Nx, 95% CI [low, high]` | The ratio of the medians, and the range the true ratio falls in with 95% confidence |",
+      "| `p` | How likely a difference this large is from noise alone (two-sided Mann–Whitney); below 0.05 counts |",
+      "| A row with no ratio | Different work: context, not a speedup |",
+      "",
+      ...[...sections(goOnly(stripTitle(read("docs/benchmarks/results.md"))), 2)].filter(([name, body]) => name !== "" && !internal.test(body)).map(([, body]) => body),
+    ].join("\n"),
+  ),
   "docs/benchmarks/results.md",
 );
 
@@ -711,6 +732,17 @@ page(
     "docs/benchmarks/src/data.json",
     [
       "Each change to the engine is measured the way [Benchmark methodology](/docs/learn/benchmark-methodology) says, against the previous binary, with identical findings. Reverted levers stay listed: a measured no is a result.",
+      "",
+      "## How to read a tactic",
+      "",
+      "| Field | Holds |",
+      "|---|---|",
+      "| Status | Kept, reverted or not built, and why |",
+      "| Hypothesis | What the change should save, and where the time went before it |",
+      "| Before, After | The measurement of the previous binary and of the changed one, same corpus, same findings |",
+      "| Method | The command, the cores, the number of runs and the statistic |",
+      "",
+      "A change is kept only when it is faster beyond the noise of the machine and the findings stay byte-identical.",
       "",
       "## Optimization tactics",
       "",

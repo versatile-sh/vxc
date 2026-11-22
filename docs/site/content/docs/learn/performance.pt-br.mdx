@@ -10,6 +10,19 @@ source: "docs/benchmarks/src/data.json"
 
 Cada mudança no motor é medida como descreve a [Metodologia de benchmark](/docs/learn/benchmark-methodology), contra o binário anterior, com achados idênticos. Alavancas revertidas continuam listadas: um "não" medido também é um resultado.
 
+{/* i18n-section:81f8e76117b2 */}
+
+## Como ler uma tática
+
+| Campo | Contém |
+|---|---|
+| Status | Mantida, revertida ou não construída, e o motivo |
+| Hipótese | O que a mudança deve economizar e onde o tempo ia antes dela |
+| Antes, Depois | A medição do binário anterior e do alterado, mesmo corpus, mesmos achados |
+| Método | O comando, os núcleos, o número de execuções e a estatística |
+
+Uma mudança só é mantida quando é mais rápida além do ruído da máquina e os achados continuam idênticos byte a byte.
+
 {/* i18n-section:91e7d93553a1 */}
 
 ## Táticas de otimização

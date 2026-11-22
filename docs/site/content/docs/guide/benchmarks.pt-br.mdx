@@ -6,40 +6,25 @@ source: "docs/benchmarks/results.md"
 
 {/* i18n-meta:b10f32bcd537 */}
 
-{/* i18n-section:b86ca9c5306e */}
+{/* i18n-section:f8f6454dc501 */}
 
-As tabelas ordenáveis, o gráfico e a tabela de paridade estão no [relatório de benchmark](/benchmarks/report.html). Como cada número é medido: [Metodologia de benchmark](/docs/learn/benchmark-methodology).
+Todos os resultados abaixo foram medidos como descreve [Metodologia de benchmark](/docs/learn/benchmark-methodology). As tabelas ordenáveis, o gráfico e a tabela de paridade estão no [relatório de benchmark](/benchmarks/report.html).
 
-Medido em 2026-11-21 em um AMD Ryzen 7 5700X de 8 núcleos com 46 GB de memória, Linux, seguindo [methodology.md](/docs/learn/benchmark-methodology): quatro núcleos físicos, `nice 19`, um aquecimento e cinco execuções, mediana (mínimo). Uma sessão de desktop estava em execução na máquina.
+Medido em 2026-11-21 em um AMD Ryzen 7 5700X de 8 núcleos com 48 GB de RAM, Linux, seguindo [methodology.md](/docs/learn/benchmark-methodology): quatro núcleos físicos, `nice 19`, um aquecimento e cinco execuções, mediana (mínimo). Uma sessão de desktop estava aberta na máquina.
 
-{/* i18n-section:d008dc15c417 */}
+{/* i18n-section:5705b3265450 */}
 
-## Go: a mesma regra, os mesmos achados
+## Como ler as tabelas
 
-Regra `doc-comment`, corpora em commits fixados, `vlint` v0.3.1 (go-lint a4a87c7), golangci-lint 2.15.0, Go 1.27.3. As duas ferramentas reportam os mesmos achados, verificados pelo teste `parity` em cada corpus.
-
-| Corpus | Achados (ambas) | vxlint | vlint, cache de build quente | vlint, cache de build vazio | Ganho quente | Ganho frio |
-|---|---|---|---|---|---|---|
-| prometheus 06170caae, 751 arquivos | 15.381 | 0,152 s (0,134), 0,44 s de CPU, 33 MB | 2,33 s (2,20), 6,6 s de CPU, 871 MB | 219,7 s, 807 s de CPU, 2.989 MB | 15x | cerca de 1.500x |
-| cobra adbc881, 36 arquivos | 576 | 0,010 s (0,009), 10 MB | 0,168 s (0,158), 43 MB | 7,24 s, 264 MB | 17x | cerca de 720x |
-
-`vlint` é o linter que a Versatile roda hoje (go-lint v0.3.1); `vlint -doccomment` roda só a regra doc-comment, a mesma que o vxlint roda aqui, então os achados batem e a proporção compara trabalho igual. A proporção a frio compara frio com frio: vxlint a frio 0,145 s contra vlint a frio 219,7 s.
-
-`vlint` carrega todos os pacotes com tipos, mesmo para uma regra que só lê a sintaxe; a coluna a frio é o custo de compilar cada dependência em um cache de build vazio, que é o que um runner de CI novo paga.
-
-O parser sozinho, percorrendo os mesmos arquivos com quatro threads:
-
-| Corpus | `vxbench probe parse` (vxlint · só parse, piso) | tree-sitter-go 0.25 (`tools/rust/treesitter-probe`) | |
-|---|---|---|---|
-| prometheus | 0,114 s, 27 MB | 0,464 s, 66 MB | go/parser 4,1x mais rápido |
-| cobra | 0,009 s | 0,025 s | go/parser 2,8x mais rápido |
-
-Outros linters nos mesmos corpora, cache de build quente, conjuntos de regras diferentes (sem proporção):
-
-| Corpus | `vlint ./...` (todos os analyzers) | `golangci-lint run` (configuração do repositório) | `go vet ./...` |
-|---|---|---|---|
-| prometheus | 2,46 s, 892 MB | 2,04 s, 167 MB (72,1 s com cache de build vazio) | 0,87 s, 143 MB (29,3 s a frio) |
-| cobra | 0,169 s | 0,573 s | 0,070 s |
+| Termo | Significa |
+|---|---|
+| Mesmos achados, mesmo trabalho | As duas ferramentas rodaram as mesmas regras e reportaram os mesmos achados, conferidos linha a linha antes da medição. Só estas linhas têm razão |
+| A quente | O cache de build do Go está cheio de execuções anteriores, como em uma máquina de desenvolvedor |
+| A frio | O cache de build e o cache do próprio linter foram apagados antes de cada execução, como em um runner de CI sem cache restaurado. O vxlint não tem cache, então suas execuções a quente e a frio fazem o mesmo trabalho |
+| `median (min)` | A execução mediana e, entre parênteses, a mais rápida |
+| `Nx, 95% CI [low, high]` | A razão das medianas e a faixa em que a razão verdadeira cai com 95% de confiança |
+| `p` | A chance de uma diferença desse tamanho vir só do ruído (Mann–Whitney bilateral); abaixo de 0,05 conta |
+| Linha sem razão | Trabalho diferente: contexto, não ganho de velocidade |
 
 {/* i18n-section:5d273af517ae */}
 
