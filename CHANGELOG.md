@@ -10,6 +10,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- vxtest result cache: a hit no longer builds the test binary. The source key walked the generated test main itself, whose `_testmain.go` is not on disk, so no binary got a source key and every run built and linked all binaries to key them by their bytes; a rerun of etcd `client/pkg` drops from 6.6 s to 0.5 s.
 - vxtest Gherkin support: `.feature` files named in a godog-style `Paths:` list select the test package that reads them, wherever they are; scenarios run as subtests get per-scenario times in `vxtest stats`; four `gherkin` conformance scenarios.
 - vxtest result cache: test binaries are keyed on their Go, C, assembly and embedded files only, so files a test run leaves in a package directory no longer invalidate them.
 - `vxtest stats`: the slowest packages and tests and the tests that both passed and failed, from per-test times and outcomes recorded on every run (test binaries now run under `go tool test2json`, stored as events and rendered as text or `-json`).

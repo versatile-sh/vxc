@@ -33,7 +33,7 @@ func (s *Sources) Keys(pkgs []*load.Package) map[string]cache.Key {
 		}
 		var parts []string
 		ok := true
-		walk(p, map[*load.Package]bool{}, func(q *load.Package) {
+		walk(p, map[*load.Package]bool{p: true}, func(q *load.Package) {
 			h, err := s.pkgHash(q)
 			if err != nil || q.Cgo && !q.Standard {
 				ok = false
@@ -49,13 +49,13 @@ func (s *Sources) Keys(pkgs []*load.Package) map[string]cache.Key {
 	return out
 }
 
-func walk(p *load.Package, seen map[*load.Package]bool, visit func(*load.Package)) {
-	if seen[p] {
-		return
-	}
-	seen[p] = true
-	visit(p)
-	for _, q := range p.Imported {
+func walk(main *load.Package, seen map[*load.Package]bool, visit func(*load.Package)) {
+	for _, q := range main.Imported {
+		if seen[q] {
+			continue
+		}
+		seen[q] = true
+		visit(q)
 		walk(q, seen, visit)
 	}
 }
