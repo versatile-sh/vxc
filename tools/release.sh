@@ -26,7 +26,9 @@ lines() {
 
 case $cmd in
 prepare)
-  sed -i -E "s#^(\t$base/(kit|lint)) v[0-9][^ ]*#\1 v$v#" lint/go.mod bench/go.mod
+  sed -i -E "s#^(\t$base/(kit|lint)) v[0-9][^ ]*#\1 v$v#" lint/go.mod bench/go.mod tools/vxparser/go.mod
+  # go.work keeps local development on the working tree: the workspace cannot override a version it has no tag for
+  sed -i -E "s#^(\t$base/(kit|lint)) v[0-9][^ ]* =>#\1 v$v =>#" go.work
   ! grep -n '^replace' lint/go.mod bench/go.mod || { echo "replace directives break go install; remove them" >&2; exit 1; }
   for f in lint/go.sum bench/go.sum; do sed -i "\#^$base/\(kit\|lint\) v[0-9.]* #d;\#^$base/\(kit\|lint\) v[0-9.]*/go.mod #d" "$f"; done
   lines kit | tee -a lint/go.sum >> bench/go.sum
