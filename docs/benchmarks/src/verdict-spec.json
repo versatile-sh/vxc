@@ -1,5 +1,11 @@
 {
  "floor": { "min_ratio": 10, "metrics": ["wall", "cpu", "rss", "instructions"], "why": "vxc's target: at least 10x against every peer in every scenario, on wall time, CPU time, peak memory and, where both records hold them, instructions. A pair or metric with no record is unmeasured, which is not met." },
+ "current": {
+  "why": "A record counts only when it was taken on the current binary and the current peer version: a vxc record when every source path of its tool (its module, the vxc modules it requires, cmd/vxc, go.work and go.work.sum) has the same git tree at the record's commit as at HEAD; a peer record when its version is the pin of kit/peers/peers.toml. Any other record is stale: kept in history.jsonl, never a ratio, a parity or a verdict.",
+  "shared": ["cmd/vxc", "go.work", "go.work.sum"],
+  "ours": { "vxlint": "lint", "gvlint": "lint", "vxfmt": "fmt", "vxtest": "test", "vxbench probe load": "bench", "vxc_parser": "parser" },
+  "peers": { "golangci-lint": "golangci-lint", "gofmt": "go", "go test": "go", "go vet": "go", "go list": "go", "gofumpt": "gofumpt", "goimports": "goimports", "gci": "gci", "staticcheck": "staticcheck", "revive": "revive", "gotestsum": "gotestsum", "forbidigo": "forbidigo", "vlint": "vlint" }
+ },
  "sizes": { "cobra": "small", "etcd": "medium", "prometheus": "medium", "hugo": "medium", "kubernetes": "large" },
  "names": { "gvlint": "vxlint", "vxbench probe load": "kit/load" },
  "pairs": [

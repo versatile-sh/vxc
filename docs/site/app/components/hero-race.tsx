@@ -16,6 +16,7 @@ type Copy = {
   modes: Record<string, string>;
   faster: string;
   measuring: string;
+  remeasuring: string;
   prelim: string;
   runs: (n: string) => string;
   records: string;
@@ -35,6 +36,7 @@ const copy: Record<Lang, Copy> = {
     modes: { warm: 'warm', cold: 'empty caches', rerun: 'second run' },
     faster: 'faster',
     measuring: 'measuring',
+    remeasuring: 're-measuring on the current binary',
     prelim: 'preliminary',
     runs: (n) => `n=${n} per side`,
     records: 'records',
@@ -52,6 +54,7 @@ const copy: Record<Lang, Copy> = {
     modes: { warm: 'quente', cold: 'caches vazios', rerun: 'segunda execução' },
     faster: 'mais rápido',
     measuring: 'medindo',
+    remeasuring: 'remedindo no binário atual',
     prelim: 'preliminar',
     runs: (n) => `n=${n} por lado`,
     records: 'registros',
@@ -101,7 +104,10 @@ export function RaceChart({ tab, metric, lang }: { tab: RaceTab; metric: Metric;
   const t = copy[lang];
   const time = seconds(lang);
   const factor = (m: Measured) => (metric === 's' && m.ratio ? `${times(lang, m.ratio)} ${t.faster}` : '');
-  const pending = tab.pairs.filter((p) => !p.measured);
+  const pending = [
+    { label: t.remeasuring, pairs: tab.pairs.filter((p) => !p.measured && p.remeasuring) },
+    { label: t.measuring, pairs: tab.pairs.filter((p) => !p.measured && !p.remeasuring) },
+  ].filter((g) => g.pairs.length);
   return (
     <div className="race-chart" aria-hidden="true">
       {tab.pairs.flatMap((pair, g) => {
@@ -119,14 +125,14 @@ export function RaceChart({ tab, metric, lang }: { tab: RaceTab; metric: Metric;
           </div>,
         ];
       })}
-      {pending.length ? (
-        <p className="race-pending">
+      {pending.map((g) => (
+        <p className="race-pending" key={g.label}>
           <span className="race-factor" data-measuring="">
-            {t.measuring}
+            {g.label}
           </span>{' '}
-          {pending.map((p) => `${p.ours} vs ${p.peer}`).join(' · ')}
+          {g.pairs.map((p) => `${p.ours} vs ${p.peer}`).join(' · ')}
         </p>
-      ) : null}
+      ))}
     </div>
   );
 }
@@ -168,7 +174,7 @@ export function RaceTable({ tab, caption, lang }: { tab: RaceTab; caption: React
                   <td>{pair.setup}</td>
                   <td colSpan={2} />
                   <th scope="row">{pair.peer}</th>
-                  <td colSpan={5}>{t.measuring}</td>
+                  <td colSpan={5}>{pair.remeasuring ? t.remeasuring : t.measuring}</td>
                 </tr>,
               ],
         )}

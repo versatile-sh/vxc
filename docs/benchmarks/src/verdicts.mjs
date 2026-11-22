@@ -1,6 +1,7 @@
-/** Builds the verdict scorecards from verdict-spec.json, history.jsonl and data.json: writes data.json `verdicts` and `verdictBacklog`, the Verdicts
+/** Builds the verdict scorecards from verdict-spec.json, history.jsonl and data.json, counting only current records (current.mjs): writes current.json, data.json `verdicts` and `verdictBacklog`, the Verdicts
  * and 10x floor sections of results.md, the floor line of README.md and the targets section of methodology.md. `--check` fails when any is stale;
  * `--floor` lists every scenario below the floor or unmeasured and exits 1 when any is; `--floor --report` prints the counts and exits 0. */
+import { currentness } from "./current.mjs";
 import { readRecords } from "./records.mjs";
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -19,7 +20,12 @@ const COARSE_CPU_S = 0.05;
 const FLOOR = spec.floor.min_ratio;
 const field = { wall: "median_s", cpu: "cpu_s", rss: "rss_mb", instructions: "instructions" };
 const red = [];
+const met = [];
 const unmeasured = [];
+const stale = [];
+const judgeRecord = currentness({ spec });
+const now = (r) => judgeRecord(r).current;
+const whyStale = (...rs) => rs.map((r) => (now(r) ? null : `${r.tool} ${r.id}: ${judgeRecord(r).why}`)).filter(Boolean).join("; ");
 
 function judge(pair, corpus, mode, ours, peer, scenario = null) {
   for (const metric of spec.floor.metrics) {
@@ -31,6 +37,7 @@ function judge(pair, corpus, mode, ours, peer, scenario = null) {
     }
     const x = b / a;
     if (x < FLOOR) red.push({ pair, corpus, mode, metric, x: r2(x), gap: r2(FLOOR / x), coarse: metric === "cpu" && a < COARSE_CPU_S, scenario });
+    else met.push({ pair, corpus, mode, metric, x: r2(x), scenario });
   }
 }
 
@@ -78,17 +85,27 @@ for (const s of scenarioList.filter((s) => s.baseline)) {
   const ours = latest.get(s.id);
   const peer = latest.get(s.baseline);
   const label = `${name(s.tool)} vs ${name(scenarioById.get(s.baseline).tool)}`;
-  if (ours && peer) {
+  if (ours && peer && now(ours) && now(peer)) {
     judge(label, s.corpus, s.mode, ours, peer, s.id);
+    recorded.add(`${label}|${s.corpus}|${s.mode}`);
+  } else if (ours && peer) {
+    stale.push({ pair: label, corpus: s.corpus, mode: s.mode, scenario: s.id, why: whyStale(ours, peer) });
     recorded.add(`${label}|${s.corpus}|${s.mode}`);
   } else unmeasured.push({ pair: label, corpus: s.corpus, mode: s.mode, metric: null, scenario: s.id });
 }
 
 const backlog = [];
 const verdicts = spec.pairs.map((p) => {
-  const warm = p.match ? pairs(p.match, "warm") : [];
-  const cold = p.match ? pairs(p.match, "cold") : [];
-  const rerun = p.match ? pairs(p.match, "rerun") : [];
+  const label = `${p.tool} vs ${p.peer}`;
+  const split = (mode) => {
+    const all = p.match ? pairs(p.match, mode) : [];
+    for (const x of all) if (!(now(x.ours) && now(x.peer)) && !recorded.has(`${label}|${x.ours.corpus}|${mode}`)) stale.push({ pair: label, corpus: x.ours.corpus, mode, scenario: null, why: whyStale(x.ours, x.peer) });
+    return all.filter((x) => now(x.ours) && now(x.peer));
+  };
+  const everRecorded = p.match ? ["warm", "cold", "rerun"].some((m) => pairs(p.match, m).length) : false;
+  const warm = split("warm");
+  const cold = split("cold");
+  const rerun = split("rerun");
   const corpora = [...new Set([...warm, ...cold].map((x) => x.ours.corpus))];
   const perCorpus = corpora.map((c) => {
     const w = warm.find((x) => x.ours.corpus === c);
@@ -117,7 +134,7 @@ const verdicts = spec.pairs.map((p) => {
     : null;
   const proven = Boolean(p.proof);
   const timed = warm.length > 0;
-  const status = proven && timed ? "measured" : proven || timed ? "partial" : "pending";
+  const status = proven && timed ? "measured" : !timed && everRecorded ? "re-measuring" : proven || timed ? "partial" : "pending";
   const metric = { warm: xs("warm"), cold: xs("cold"), cpu: xs("cpu"), ram: xs("ram"), rerun: rerun.map((x) => r2(x.peer.median_s / x.ours.median_s)) };
   const targets = p.targets.map((t) => {
     const inScope = new Set(scopeOf(t.scope));
@@ -125,10 +142,9 @@ const verdicts = spec.pairs.map((p) => {
     const lo = got.length ? Math.min(...got) : null;
     return { metric: t.metric, min: t.min, scope: t.scope, blocker: Boolean(t.blocker), measured: r2(lo), corpora: got.length, met: lo == null ? null : lo >= t.min, gap: lo == null || lo >= t.min ? null : r2(t.min / lo), why: t.why };
   });
-  const label = `${p.tool} vs ${p.peer}`;
   for (const [mode, list] of [["warm", warm], ["cold", cold], ["rerun", rerun]]) for (const x of list) if (!recorded.has(`${label}|${x.ours.corpus}|${mode}`)) judge(label, x.ours.corpus, mode, x.ours, x.peer);
-  if (!warm.length && !cold.length && !rerun.length) unmeasured.push({ pair: label, corpus: null, mode: null, metric: null, scenario: null });
-  const floor = { min: FLOOR, red: 0, unmeasured: 0 };
+  if (!everRecorded) unmeasured.push({ pair: label, corpus: null, mode: null, metric: null, scenario: null });
+  const floor = { min: FLOOR, red: 0, stale: 0, unmeasured: 0 };
   for (const c of perCorpus) {
     for (const mode of ["warm", "cold"]) {
       const s = c[mode];
@@ -173,6 +189,7 @@ for (const h of history.filter((h) => h.baseline_tool && h.ratio != null)) {
 for (const v of verdicts) {
   const label = `${v.tool} vs ${v.peer}`;
   v.floor.red = red.filter((r) => r.pair === label).length;
+  v.floor.stale = stale.filter((u) => u.pair === label).length;
   v.floor.unmeasured = unmeasured.filter((u) => u.pair === label).length;
 }
 
@@ -183,7 +200,7 @@ const targetCell = (v) =>
   v.targets.length
     ? v.targets.map((t) => `${t.metric} >= ${t.min}x${t.blocker ? " (blocker)" : ""}: ${t.met == null ? "unmeasured" : t.met ? "met" : `not met, ${n1(t.measured)}x, gap ${n1(t.gap)}x`}`).join("; ")
     : v.roadmap ? "roadmap" : "none set";
-const rank = { measured: 0, partial: 1, pending: 2 };
+const rank = { measured: 0, partial: 1, "re-measuring": 2, pending: 3 };
 const ordered = [...verdicts].sort((a, b) => rank[a.status] - rank[b.status] || (b.speed.warm?.hi ?? 0) - (a.speed.warm?.hi ?? 0));
 const same = (v) => (v.sameResult.proof ? `yes, ${v.sameResult.corpora.length} corpora` : "not proven");
 const cell = (s) => String(s).replace(/\|/g, "\\|");
@@ -191,7 +208,7 @@ const cell = (s) => String(s).replace(/\|/g, "\\|");
 const results = [
   "## Verdicts",
   "",
-  "One line per vxc tool and peer doing the same work: whether the result is the same, then the ratios of the peer over vxc (time, CPU time, peak memory) as the range over the measured corpora. A ratio appears only where the same result was proven before timing; `pending` and `partial` rows carry none. Generated by `node docs/benchmarks/src/verdicts.mjs` from `history.jsonl`, the parity data and `src/verdict-spec.json`; the targets and their reasons are in [methodology.md](methodology.md#verdict-targets).",
+  "One line per vxc tool and peer doing the same work: whether the result is the same, then the ratios of the peer over vxc (time, CPU time, peak memory) as the range over the measured corpora. A ratio appears only where the same result was proven before timing; `pending`, `partial` and `re-measuring` rows carry none: a ratio comes only from records of the current binary and the current peer version, and a pair whose newest records are older is `re-measuring` until it is recorded again ([methodology.md](methodology.md#now-only)). Generated by `node docs/benchmarks/src/verdicts.mjs` from `history.jsonl`, the parity data and `src/verdict-spec.json`; the targets and their reasons are in [methodology.md](methodology.md#verdict-targets).",
   "",
   "<!-- generated: verdicts.mjs -->",
   "| Tool | Peer | Same result | Warm | Cold | CPU | Memory | Cost per 1,000 PRs | Target | Status |",
@@ -201,7 +218,7 @@ const results = [
   ...ordered
     .filter((v) => v.status !== "pending")
     .flatMap((v) => [
-      `**${v.tool} vs ${v.peer}.** ${v.status === "measured" ? `Does the same work as ${v.peer} (${v.work}) with the same result on ${v.sameResult.corpora.join(", ")}; ${fx(v.speed.warm)} faster warm${v.speed.cold ? `, ${fx(v.speed.cold)} cold` : ""}, ${fx(v.cpu)} less CPU, ${fx(v.ram)} less memory.` : `Same result proven (${v.work}); not timed as equal work yet.`}${v.more.length ? ` More: ${v.more.join("; ")}.` : ""}${v.less.length ? ` Less: ${v.less.join("; ")}.` : ""}`,
+      `**${v.tool} vs ${v.peer}.** ${v.status === "measured" ? `Does the same work as ${v.peer} (${v.work}) with the same result on ${v.sameResult.corpora.join(", ")}; ${fx(v.speed.warm)} faster warm${v.speed.cold ? `, ${fx(v.speed.cold)} cold` : ""}, ${fx(v.cpu)} less CPU, ${fx(v.ram)} less memory.` : v.status === "re-measuring" ? `Its records are of an older binary or peer version, so it shows no ratio until it is recorded again on the current one.` : `Same result proven (${v.work}); not timed as equal work yet.`}${v.more.length ? ` More: ${v.more.join("; ")}.` : ""}${v.less.length ? ` Less: ${v.less.join("; ")}.` : ""}`,
       "",
     ]),
   "CPU ratios below 0.05 s of vxc CPU time are coarse: the clock that records them ticks at 10 ms. Cost stays empty until the use-case economics are merged.",
@@ -222,13 +239,14 @@ const backlogSection = [
 
 const redBy = Object.entries(Object.groupBy(red, (r) => r.pair.split(" vs ")[0])).map(([t, rs]) => `${t} ${rs.length}`).join(", ");
 const unmeasuredPairs = [...new Set(unmeasured.map((u) => u.pair))];
-const floorLine = `vxc's target: at least ${FLOOR}x against every peer in every scenario, on wall time, CPU time, peak memory and, where recorded, instructions. Current red list: ${red.length} scenario metrics below ${FLOOR}x (${redBy || "none"}) and ${unmeasured.length} unmeasured across ${unmeasuredPairs.length} pairs; [every row with its gap](docs/benchmarks/results.md#the-10x-floor).`;
+const stalePairs = [...new Set(stale.map((u) => u.pair))];
+const floorLine = `vxc's target: at least ${FLOOR}x against every peer in every scenario, on wall time, CPU time, peak memory and, where recorded, instructions. Only records of the current binary count: ${met.length} scenario metrics met, ${red.length} below ${FLOOR}x (${redBy || "none"}), ${stale.length} stale (recorded on an older binary or peer, re-measuring) across ${stalePairs.length} pairs and ${unmeasured.length} unmeasured across ${unmeasuredPairs.length} pairs; [every row with its gap](docs/benchmarks/results.md#the-10x-floor).`;
 const floorSection = [
   "## The 10x floor",
   "",
-  `${spec.floor.why} Each row below is one peer, corpus, scenario and metric where the ratio of the peer over vxc is under ${FLOOR}x; the gap is ${FLOOR}x over the ratio. \`mise run bench:verdict\` exits non-zero while any row is below or unmeasured. CPU ratios marked coarse rest on under ${COARSE_CPU_S} s of vxc CPU time. Generated by \`node docs/benchmarks/src/verdicts.mjs\`.`,
+  `${spec.floor.why} Each row below is one peer, corpus, scenario and metric where the ratio of the peer over vxc is under ${FLOOR}x; the gap is ${FLOOR}x over the ratio. A row counts only when both records were taken on the current binary and the current peer version; any other is stale, listed with the reason, and counts as unmeasured, never as met or below. \`mise run bench:verdict\` exits non-zero while any row is below, stale or unmeasured. CPU ratios marked coarse rest on under ${COARSE_CPU_S} s of vxc CPU time. Generated by \`node docs/benchmarks/src/verdicts.mjs\`.`,
   "",
-  `${red.length} below ${FLOOR}x, ${unmeasured.length} unmeasured.`,
+  `${met.length} met, ${red.length} below ${FLOOR}x, ${stale.length} stale, ${unmeasured.length} unmeasured.`,
   "",
   "<!-- generated: verdicts.mjs -->",
   "| Pair | Corpus | Scenario | Metric | Ratio | Gap to 10x |",
@@ -241,6 +259,13 @@ const floorSection = [
   "| Pair | Corpus | Scenario | Metric |",
   "|---|---|---|---|",
   ...unmeasured.map((u) => `| ${cell(u.pair)} | ${u.corpus ?? "all"} | ${u.scenario ?? u.mode ?? "all"} | ${u.metric ?? "all"} |`),
+  "",
+  "Stale (recorded on an older binary or peer version; re-measuring):",
+  "",
+  "<!-- generated: verdicts.mjs -->",
+  "| Pair | Corpus | Scenario | Why |",
+  "|---|---|---|---|",
+  ...stale.map((u) => `| ${cell(u.pair)} | ${u.corpus ?? "all"} | ${u.scenario ?? u.mode ?? "all"} | ${cell(u.why)} |`),
   "",
 ].join("\n");
 
@@ -303,12 +328,17 @@ if (process.argv.includes("--floor")) {
   if (!report) {
     for (const r of red) console.log(`below ${r.pair} ${r.corpus} ${r.scenario ?? r.mode} ${r.metric}${r.coarse ? " (coarse)" : ""}: ${r.x}x, gap ${r.gap}x`);
     for (const u of unmeasured) console.log(`unmeasured ${u.pair} ${u.corpus ?? "all"} ${u.scenario ?? u.mode ?? "all"} ${u.metric ?? "all"}`);
+    for (const u of stale) console.log(`stale ${u.pair} ${u.corpus ?? "all"} ${u.scenario ?? u.mode ?? "all"}: ${u.why}`);
   }
-  console.log(`${FLOOR}x floor: ${red.length} below, ${unmeasured.length} unmeasured`);
-  process.exit(report || (!red.length && !unmeasured.length) ? 0 : 1);
+  console.log(`${FLOOR}x floor: ${met.length} met, ${red.length} below, ${stale.length} stale, ${unmeasured.length} unmeasured`);
+  process.exit(report || (!red.length && !unmeasured.length && !stale.length) ? 0 : 1);
 }
 
+const currentPath = join(here, "current.json");
+const currentIn = existsSync(currentPath) ? readFileSync(currentPath, "utf8") : "";
+const currentOut = `${JSON.stringify({ why: spec.current.why, current: history.filter(now).map((r) => r.id) }, null, 1)}\n`;
 const outputs = [
+  [currentPath, currentIn, currentOut],
   [join(here, "data.json"), dataText, dataOut],
   [resultsPath, resultsIn, resultsOut],
   [methodPath, methodIn, methodOut],

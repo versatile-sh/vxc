@@ -7,7 +7,7 @@ import { defaultTeam, project } from "../app/lib/race-model";
 import { readRecords } from "../../benchmarks/src/records.mjs";
 
 const dir = join(import.meta.dir, "../../benchmarks");
-const race = buildRace(dir, "en");
+const race = buildRace(dir, "en", () => true);
 const records = new Map(readRecords(join(dir, "history.jsonl")).map((r) => [r.id, r]));
 const big = new Set(["golangci-lint", "go vet", "staticcheck", "gofmt", "goimports", "golangci-lint fmt", "go test", "gotestsum", "go list", "go/packages"]);
 
@@ -47,8 +47,23 @@ describe("buildRace", () => {
       const fresh = race[0]!.pairs[0]!.measured!.ours.id;
       const correction = JSON.stringify({ source: "correction", invalid: true, corrects: [fresh], note: "test" });
       writeFileSync(join(scratch, "history.jsonl"), `${readFileSync(join(dir, "history.jsonl"), "utf8").trimEnd()}\n${correction}\n`);
-      expect(buildRace(scratch, "en")[0]!.pairs[0]!.measured).toBeNull();
-      expect(buildSavings(scratch, "en").steps.find((s) => s.id === "lint")!.options.map((o) => o.id)).not.toContain("fresh");
+      expect(buildRace(scratch, "en", () => true)[0]!.pairs[0]!.measured).toBeNull();
+      expect(buildSavings(scratch, "en", () => true).steps.find((s) => s.id === "lint")!.options.map((o) => o.id)).not.toContain("fresh");
+    });
+  });
+
+  describe("when the records are of an older binary or peer", () => {
+    test("draws no pair and marks each recorded one re-measuring, the calculator with no option", () => {
+      const stale = buildRace(dir, "en", () => false);
+      for (const [t, tab] of stale.entries())
+        for (const [i, p] of tab.pairs.entries()) {
+          expect(p.measured).toBeNull();
+          expect(p.remeasuring).toBe(race[t]!.pairs[i]!.measured !== null);
+        }
+      for (const s of buildSavings(dir, "en", () => false).steps) {
+        expect(s.options).toEqual([]);
+        expect(s.remeasuring).toBe(true);
+      }
     });
   });
 
@@ -58,7 +73,7 @@ describe("buildRace", () => {
 });
 
 describe("project", () => {
-  const savings = buildSavings(dir, "en");
+  const savings = buildSavings(dir, "en", () => true);
   const chosen = savings.steps.map((s) => s.options[0]!.measured);
 
   test("costs every pipeline with the recorded seconds each step saves", () => {

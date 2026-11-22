@@ -54,6 +54,14 @@ vxlint's cache has result tiers and a dependency tier. The result tiers are `lin
 
 In the warm scenario, every peer keeps its Go build cache. Its export data and vet results for the standard library and module-cache dependencies are its warm state (go vet's warm run replays them from `GOCACHE`), and only its result cache is emptied. vxlint does the equal work: `vxlint cache clean -results` before every run empties the result tiers and keeps the dependency tier warm. A syntax-rule timing has no dependency work, so for it this is the same work as `-no-cache`, which those timings use. Cold deletes every tier. A rerun served from result caches is its own scenario (`rerun`), with every tool cached. The module download cache stays filled in both scenarios: no network time is measured. A CI runner that restores a build cache is closer to warm.
 
+## Now only
+
+Every number shown, compared or used as a verdict (a ratio, a best or worst case, a parity, a headline) comes from records taken on the current binary against the current peer version. Older records stay in `history.jsonl`, which is immutable, as the history of the specs; they are never a ratio, a headline or a parity claim.
+
+- A peer record is current when its recorded version equals the pin of `kit/peers/peers.toml`; a record without a version is stale.
+- `src/current.mjs` decides it, and every consumer reads it: `verdicts.mjs` (the 10x floor, the verdicts, `results.md`, the README line) and the docs site (the landing hero, the savings calculator, the benchmark grid). A pair counts only when both of its records are current. In the floor a stale pair is listed apart with the reason and counts as unmeasured: never met, never below. On the site it shows as "re-measuring", with no number.
+- `verdicts.mjs` writes `src/current.json`, the ids of the current records, for a build without git (the site's container image); `verdicts.mjs --check` fails when it is out of date.
+
 ## Verdict targets
 
 Each verdict carries targets next to its measurement. A target is met when the lowest ratio over the corpora in its scope reaches it; the gap is the target over that lowest ratio. Corpus sizes: cobra small; etcd, prometheus and hugo medium; kubernetes large. A blocker target must be met before that tool is released. Generated from `src/verdict-spec.json`.

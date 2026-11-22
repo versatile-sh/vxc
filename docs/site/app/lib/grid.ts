@@ -6,6 +6,7 @@ import { benchmarksDir, internal } from './bench';
 import type { Bench } from './bench-model';
 import { deriveEconomics, gridFileSchema, pctBetter, rowKey, summarySchema, type Backing, type Grid, type GridRow, type Prices, type RowInput, type Summary } from './grid-model';
 import { caseRegistry } from './grid-registry';
+import { currentFor, type IsCurrent } from './current';
 
 
 const typedPeer = /\b(golangci-lint|staticcheck|go vet)\b/i;
@@ -188,12 +189,12 @@ type Extras = {
   };
 };
 
-/** The partial summary the published projections support: vxlint against golangci-lint on the pull-request CI replay with caches restored; the tools that do not ship are listed as missing, and the projection's own unbacked reason travels with it. */
-export function summaryFromProjections(data: Extras, bench: Bench): Summary | null {
+/** The partial summary the published projections support: vxlint against golangci-lint on the pull-request CI replay with caches restored, only while its basis row is shown (current records); the tools that do not ship are listed as missing, and the projection's own unbacked reason travels with it. */
+export function summaryFromProjections(data: Extras, bench: Bench, shown: Set<string>): Summary | null {
   const u = data.usecases;
   const projection = u?.projections?.find((p) => p.id === 'per-1000-prs-uc2-prometheus-restored');
   const basis = bench.usecases?.rows.find((r) => r.id === projection?.basis);
-  if (!u || !projection || !basis || basis.incumbentCpuS == null || basis.vxcCpuS == null) return null;
+  if (!u || !projection || !basis || !shown.has(basis.id) || basis.incumbentCpuS == null || basis.vxcCpuS == null) return null;
   return {
     scope: { en: 'vxlint against golangci-lint on the pull-request CI replay of prometheus, caches restored from main, 1,000 pull requests a month', 'pt-br': 'vxlint contra golangci-lint no replay de CI de pull request do prometheus, caches restaurados da main, 1.000 pull requests por mês' },
     covers: ['vxlint'],
@@ -234,8 +235,8 @@ export function readGridFile(dir: string) {
   return parsed.data;
 }
 
-/** The grid of the benchmark page: today's measured comparisons read from history.jsonl through the benchmark data, then the rows of grid.json, which win on the same case, repository, mode, peer and scope; a record that a correction marks invalid never shows. */
-export function loadGrid(bench: Bench, dir: string = benchmarksDir()): Grid {
+/** The grid of the benchmark page: today's measured comparisons read from history.jsonl through the benchmark data, then the rows of grid.json, which win on the same case, repository, mode, peer and scope. Only rows whose two records are current show; the others are counted as re-measuring, and a record that a correction marks invalid never shows. */
+export function loadGrid(bench: Bench, dir: string = benchmarksDir(), now: IsCurrent = currentFor(dir)): Grid {
   const data = JSON.parse(readFileSync(join(dir, 'src/data.json'), 'utf8')) as Extras;
   const records = readRecords(dir);
   const price = data.usecases?.prices?.githubLinux4Core;
@@ -248,7 +249,12 @@ export function loadGrid(bench: Bench, dir: string = benchmarksDir()): Grid {
       return row ? [{ ...row, economics: row.economics ?? deriveEconomics(row.wall_s, row.cpu_s, prices.usd_per_ci_minute) }] : [];
     });
   const taken = new Set(own.map(rowKey));
-  const rows = [...rowsFromBench(bench, prices.usd_per_ci_minute, records).filter((r) => !taken.has(rowKey(r))), ...own];
-  const summary = file?.summary ?? summaryFromProjections(data, bench);
-  return { rows, cases: { ...caseRegistry, ...(file?.cases ?? {}) }, summary: summary ? summarySchema.parse(summary) : null, prices };
+  const all = [...rowsFromBench(bench, prices.usd_per_ci_minute, records).filter((r) => !taken.has(rowKey(r))), ...own];
+  const isNow = (id: string | null) => {
+    const rec = id ? records.byId.get(id) : undefined;
+    return rec !== undefined && now(rec);
+  };
+  const rows = all.filter((r) => isNow(r.records.ours) && isNow(r.records.peer));
+  const summary = file?.summary ?? summaryFromProjections(data, bench, new Set(rows.map((r) => r.id)));
+  return { rows, remeasuring: all.length - rows.length, cases: { ...caseRegistry, ...(file?.cases ?? {}) }, summary: summary ? summarySchema.parse(summary) : null, prices };
 }

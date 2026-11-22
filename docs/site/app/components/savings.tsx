@@ -14,6 +14,7 @@ type Copy = {
   scenario: string;
   perRun: (peer: string, ours: string, saved: string) => string;
   measuring: string;
+  remeasuring: string;
   records: string;
   results: string;
   out: { ciMinutes: string; usd: string; waitHours: string; cpuHours: string; kwh: string };
@@ -31,6 +32,7 @@ const copy: Record<Lang, Copy> = {
     scenario: 'Scenario',
     perRun: (peer, ours, saved) => `${peer} → ${ours} per run, ${saved} saved`,
     measuring: 'measuring',
+    remeasuring: 're-measuring on the current binary',
     records: 'records',
     results: 'Saved per month',
     out: { ciMinutes: 'CI runner minutes', usd: 'USD of runner time', waitHours: 'Hours engineers wait on CI', cpuHours: 'CPU-hours', kwh: 'kWh of CPU energy' },
@@ -47,6 +49,7 @@ const copy: Record<Lang, Copy> = {
     scenario: 'Cenário',
     perRun: (peer, ours, saved) => `${peer} → ${ours} por execução, ${saved} economizados`,
     measuring: 'medindo',
+    remeasuring: 'remedindo no binário atual',
     records: 'registros',
     results: 'Economia por mês',
     out: { ciMinutes: 'Minutos de runner de CI', usd: 'USD de tempo de runner', waitHours: 'Horas de engenheiros esperando o CI', cpuHours: 'Horas de CPU', kwh: 'kWh de energia de CPU' },
@@ -130,11 +133,11 @@ export function SavingsCalculator({ data, lang }: { data: Savings; lang: Lang })
             {outputs.map(([k, v]) => (
               <div key={k} data-key={k}>
                 <dt>{t.out[k]}</dt>
-                <dd>{v}</dd>
+                <dd>{chosen.length ? v : '—'}</dd>
               </div>
             ))}
           </dl>
-          <p className="savings-note">{t.pipelines(num(lang, p.pipelines), num(lang, p.prRuns))}</p>
+          <p className="savings-note">{chosen.length ? t.pipelines(num(lang, p.pipelines), num(lang, p.prRuns)) : t.remeasuring}</p>
         </section>
         <section className="savings-steps" aria-labelledby={`${uid}-steps`}>
           <h3 id={`${uid}-steps`} className="savings-title">
@@ -172,7 +175,7 @@ export function SavingsCalculator({ data, lang }: { data: Savings; lang: Lang })
                       </p>
                     </>
                   ) : (
-                    <p className="savings-run">{t.measuring}</p>
+                    <p className="savings-run">{s.remeasuring ? t.remeasuring : t.measuring}</p>
                   )}
                 </li>
               );

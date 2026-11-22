@@ -424,9 +424,10 @@ export function BenchGrid() {
   const [filters, setFilters] = useState<Filters>(noFilters);
   const [sort, setSort] = useState<Sort>(defaultSort);
   const [selected, setSelected] = useState<string | null>(null);
-  if (!ctx || !ctx.grid.rows.length) return null;
+  if (!ctx) return null;
   const { grid, bench, lang } = ctx;
   const t = gridCopy[lang];
+  if (!grid.rows.length) return grid.remeasuring ? <p className="grid-empty not-prose">{t.remeasuring(grid.remeasuring)}</p> : null;
   const distinct = (pick: (r: GridRow) => string) => ['all', ...new Set(grid.rows.map(pick))];
   const names = (values: string[], f: (v: string) => string) => ({ all: t.filters.all, ...Object.fromEntries(values.map((v) => [v, f(v)])) });
   const tools = distinct((r) => r.tool);

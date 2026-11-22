@@ -6,16 +6,16 @@ export type RaceSide = { id: string; tool: string; version: string | null; s: nu
 /** A measured vxc record and the peer record it names as its baseline. */
 export type Measured = { ours: RaceSide; peer: RaceSide; ratio: number | null; commit: string | null; mode: string | null };
 
-/** One comparison of a tab: the scenario it stands for, on one corpus, or null while it is being measured. */
-export type RacePair = { setup: string; corpus: string | null; cpu: string; ours: string; peer: string; measured: Measured | null };
+/** One comparison of a tab: the scenario it stands for, on one corpus, or null while it is being measured; remeasuring when its only records are of an older binary or peer. */
+export type RacePair = { setup: string; corpus: string | null; cpu: string; ours: string; peer: string; measured: Measured | null; remeasuring: boolean };
 
 export type RaceTab = { id: RaceId; tool: string; pairs: RacePair[] };
 
 /** One recorded way to run a step of a pipeline, as the savings calculator offers it. */
 export type SavingOption = { id: string; label: string; corpus: string; cpu: string; measured: Measured };
 
-/** A pipeline step and the recorded scenarios it can be costed with; the first is the default. */
-export type SavingStep = { id: 'lint' | 'test' | 'fmt'; tool: string; peer: string; options: SavingOption[] };
+/** A pipeline step and the scenarios recorded on the current binary it can be costed with, the first the default; remeasuring when older records exist. */
+export type SavingStep = { id: 'lint' | 'test' | 'fmt'; tool: string; peer: string; options: SavingOption[]; remeasuring: boolean };
 
 export type Savings = { steps: SavingStep[]; usdPerMinute: number; priceSource: string; wattsPerCpu: number };
 

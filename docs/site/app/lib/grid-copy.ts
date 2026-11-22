@@ -19,6 +19,7 @@ export type GridCopy = {
   backing: Record<Backing, { label: string; help: string }>;
   rows: (n: number) => string;
   empty: string;
+  remeasuring: (n: number) => string;
   method: { title: string; open: string; close: string; hint: string; runs: string; mode: string; cache: string; load: string; notRecorded: string; binary: string; corpus: string; peer: string; findings: string; session: string; price: string; projection: string; records: string; format: string; binaryHash: string; peerBinary: string; history: string; unbacked: string };
   strip: { title: string; cpu: string; ci: string; usd: string; perRun: string; perMonth: string; saved: string; peers: string; sdk: string; covers: string; missing: string; unbacked: string; footnote: string; projection: (price: string, date: string) => string };
   units: { s: string; ms: string; mb: string; min: string; usd: string };
@@ -82,6 +83,7 @@ const en: GridCopy = {
   },
   rows: (n) => `${n} ${n === 1 ? 'row' : 'rows'}`,
   empty: 'No row matches these filters.',
+  remeasuring: (n) => `Re-measuring: the ${n} comparisons of this grid were recorded on an older vxc binary or peer version, and only records of the current one are shown.`,
   method: { title: 'How this row was measured', open: 'How it was measured', close: 'Close', hint: 'Select a row to see how it was measured.', runs: 'Runs per side', mode: 'Cache state', cache: 'Caches', load: 'Machine load', notRecorded: 'not recorded', binary: 'vxc commit', corpus: 'Repository commit', peer: 'Peer', findings: 'Findings in both', session: 'Session', price: 'CI price', projection: 'Saved /1k is a projection, not a measurement.', records: 'Records', format: 'Record format', binaryHash: 'vxc binary sha256', peerBinary: 'Peer binary sha256', history: 'history.jsonl', unbacked: 'Why unbacked' },
   strip: {
     title: 'What vxc saves in CI',
@@ -160,6 +162,7 @@ const ptBr: GridCopy = {
   },
   rows: (n) => `${n} ${n === 1 ? 'linha' : 'linhas'}`,
   empty: 'Nenhuma linha combina com estes filtros.',
+  remeasuring: (n) => `Remedindo: as ${n} comparações desta grade foram registradas num binário do vxc ou numa versão de par mais antiga, e só os registros do atual aparecem.`,
   method: { title: 'Como esta linha foi medida', open: 'Como foi medido', close: 'Fechar', hint: 'Selecione uma linha para ver como foi medida.', runs: 'Execuções por lado', mode: 'Estado do cache', cache: 'Caches', load: 'Carga da máquina', notRecorded: 'não registrada', binary: 'Commit do vxc', corpus: 'Commit do repositório', peer: 'Par', findings: 'Achados nos dois', session: 'Sessão', price: 'Preço de CI', projection: 'Poupa /1k é uma projeção, não uma medição.', records: 'Registros', format: 'Formato do registro', binaryHash: 'sha256 do binário do vxc', peerBinary: 'sha256 do binário do par', history: 'history.jsonl', unbacked: 'Por que sem registro' },
   strip: {
     title: 'O que o vxc poupa no CI',

@@ -232,7 +232,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             <Mascot stage={3} />
           </div>
           <SectionBoundary lang={lang}>
-            <BenchViews bench={bench} lang={lang} t={viewsCopy[lang]} />
+            {bench.verdicts.some((v) => v.status === 'measured') ? <BenchViews bench={bench} lang={lang} t={viewsCopy[lang]} /> : <p className="lead">{viewsCopy[lang].remeasuring}</p>}
           </SectionBoundary>
           <ul className="corpora" aria-label={viewsCopy[lang].corpus}>
             {bench.corpora.map((c) => (

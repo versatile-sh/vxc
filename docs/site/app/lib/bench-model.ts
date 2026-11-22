@@ -45,7 +45,7 @@ export type Verdict = {
   peer: string;
   peerVersion?: string | null;
   work: string;
-  status: 'measured' | 'partial' | 'pending';
+  status: 'measured' | 'partial' | 're-measuring' | 'pending';
   sameResult: { proof: string; corpora: string[]; counts?: { corpus: string; ours: number; peer: number }[] | null; conformanceScenarios?: number | null } | null;
   more: string[];
   less: string[];

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readRecords, type BenchRecord } from '../../../benchmarks/src/records.mjs';
 import { benchmarksDir } from './bench';
+import { currentFor, type IsCurrent } from './current';
 import type { Lang } from './i18n';
 import type { Measured, RaceId, RacePair, RaceSide, RaceTab, Savings, SavingStep } from './race-model';
 
@@ -197,43 +198,43 @@ function measure(records: BenchRecord[], tables: Record<string, Where>, spec: Pa
   return { ours: side(ours, true), peer: side(peer, false), ratio: num(ours.ratio), commit: text(ours.corpus_commit) || null, mode: text(ours.mode) || null };
 }
 
-type Inputs = { records: BenchRecord[]; tables: Record<string, Where>; usdPerMinute: number; priceSource: string };
+type Inputs = { records: BenchRecord[]; current: BenchRecord[]; tables: Record<string, Where>; usdPerMinute: number; priceSource: string };
 
-function inputs(dir: string): Inputs {
+function inputs(dir: string, now: IsCurrent): Inputs {
   const tables = Object.fromEntries((JSON.parse(readFileSync(join(dir, 'tables.json'), 'utf8')) as { tables: { id: string; where: Where }[] }).tables.map((t) => [t.id, t.where]));
   const prices = (JSON.parse(readFileSync(join(dir, 'grid.json'), 'utf8')) as { prices: { usd_per_ci_minute: number; source: string } }).prices;
-  return { records: readRecords(join(dir, 'history.jsonl')), tables, usdPerMinute: prices.usd_per_ci_minute, priceSource: prices.source };
+  const records = readRecords(join(dir, 'history.jsonl'));
+  return { records, current: records.filter(now), tables, usdPerMinute: prices.usd_per_ci_minute, priceSource: prices.source };
 }
 
-const pairOf = (input: Inputs, spec: PairSpec, lang: Lang): RacePair => ({
-  setup: spec.setup[lang],
-  corpus: spec.corpus ?? null,
-  cpu: spec.cpu ?? '',
-  ours: spec.ours,
-  peer: spec.peer,
-  measured: measure(input.records, input.tables, spec),
-});
+const remeasuring = (input: Inputs, spec: PairSpec) => measure(input.records, input.tables, spec) !== null;
 
-/** The hero chart from the published records: invalid and correction records are left out by readRecords, a pair with no record stays as measuring. */
-export function buildRace(dir: string = benchmarksDir(), lang: Lang = 'en'): RaceTab[] {
-  const input = inputs(dir);
+const pairOf = (input: Inputs, spec: PairSpec, lang: Lang): RacePair => {
+  const measured = measure(input.current, input.tables, spec);
+  return { setup: spec.setup[lang], corpus: spec.corpus ?? null, cpu: spec.cpu ?? '', ours: spec.ours, peer: spec.peer, measured, remeasuring: !measured && remeasuring(input, spec) };
+};
+
+/** The hero chart from the current records only: invalid and correction records are left out by readRecords, a pair whose records are of an older binary or peer shows as re-measuring, one with no record as measuring. */
+export function buildRace(dir: string = benchmarksDir(), lang: Lang = 'en', now: IsCurrent = currentFor(dir)): RaceTab[] {
+  const input = inputs(dir, now);
   return raceSpec.map((tab) => ({ id: tab.id, tool: tab.tool, pairs: tab.pairs.map((p) => pairOf(input, p, lang)) }));
 }
 
 /** Watts drawn by one busy vCPU, as the economics model of methodology.md states it. */
 export const WATTS_PER_CPU = 3.76;
 
-/** The savings calculator's steps with every recorded scenario they can use; a scenario with no record is left out, and a step with none shows as measuring. */
-export function buildSavings(dir: string = benchmarksDir(), lang: Lang = 'en'): Savings {
-  const input = inputs(dir);
+/** The savings calculator's steps with every scenario recorded on the current binary; any other is left out, and a step with none shows as re-measuring (older records exist) or measuring. */
+export function buildSavings(dir: string = benchmarksDir(), lang: Lang = 'en', now: IsCurrent = currentFor(dir)): Savings {
+  const input = inputs(dir, now);
   const steps = savingSpec.map((step) => ({
     id: step.id,
     tool: step.tool,
     peer: step.peer,
     options: step.options.flatMap((o) => {
-      const measured = measure(input.records, input.tables, o);
+      const measured = measure(input.current, input.tables, o);
       return measured ? [{ id: o.id, label: o.setup[lang], corpus: o.corpus, cpu: o.cpu, measured }] : [];
     }),
+    remeasuring: step.options.some((o) => remeasuring(input, o)),
   }));
   return { steps, usdPerMinute: input.usdPerMinute, priceSource: input.priceSource, wattsPerCpu: WATTS_PER_CPU };
 }

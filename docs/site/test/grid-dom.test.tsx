@@ -17,7 +17,7 @@ async function mount(lang: "en" | "pt-br", edit?: (rows: import("../app/lib/grid
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   window.matchMedia = ((q: string) => ({ matches: true, media: q })) as typeof window.matchMedia;
   const bench = buildBench(dir, lang);
-  const grid = loadGrid(bench, dir);
+  const grid = loadGrid(bench, dir, () => true);
   const errors: string[] = [];
   const real = console.error;
   console.error = (...args: unknown[]) => errors.push(args.map(String).join(" "));
@@ -39,7 +39,7 @@ describe("the benchmark grid", () => {
       expect(groups.map((g) => g.dataset.groupKind)).toEqual(["types-unneeded"]);
       expect(groups[0]!.querySelector("h2")?.textContent).toBe(t.groups["types-unneeded"].title);
       const cases = [...host.querySelectorAll<HTMLElement>(".grid-case")];
-      expect(cases.map((c) => c.dataset.case)).toEqual(["case-1", "inner-loop", "pr-ci"]);
+      expect(cases.map((c) => c.dataset.case)).toEqual(["case-1", "inner-loop"]);
       for (const c of cases) {
         expect(c.querySelector("article h3")?.textContent?.length).toBeGreaterThan(0);
         expect(c.querySelectorAll(".grid-card-cols section").length).toBe(3);
@@ -110,10 +110,10 @@ describe("the benchmark grid", () => {
     await done();
   });
 
-  test("marks legacy and unbacked rows and shows the record ids and commit of a row in the method dock", async () => {
+  test("marks legacy rows and shows the record ids and commit of a row in the method dock", async () => {
     const { host, act, grid, done } = await mount("en");
     const badges = [...host.querySelectorAll<HTMLElement>(".grid-record")].map((x) => x.dataset.backing);
-    expect(new Set(badges)).toEqual(new Set(["legacy", "unbacked"]));
+    expect(new Set(badges)).toEqual(new Set(["legacy"]));
     const row = grid.rows.find((r) => r.use_case === "rules" && r.corpus === "cobra" && r.mode === "warm")!;
     const dock = host.querySelector<HTMLElement>(".grid-method")!;
     expect(dock.hasAttribute("data-open")).toBe(false);
@@ -129,13 +129,9 @@ describe("the benchmark grid", () => {
     await done();
   });
 
-  test("shows the savings strip as unbacked with its footnote and a tooltip on each figure", async () => {
+  test("shows no savings strip while its basis has no current record", async () => {
     const { host, done } = await mount("en");
-    const strip = host.querySelector(".grid-strip")!;
-    expect(strip.querySelectorAll("dl > div").length).toBe(3);
-    expect(strip.textContent).toContain("unbacked");
-    expect(strip.textContent).toContain("Not measured yet: vxfmt, vxtest");
-    for (const fn of strip.querySelectorAll(".grid-fn")) expect(strip.querySelector(`#${fn.getAttribute("aria-describedby")}`)?.getAttribute("role")).toBe("tooltip");
+    expect(host.querySelector(".grid-strip")).toBeNull();
     await done();
   });
 });

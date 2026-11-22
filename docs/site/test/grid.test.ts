@@ -7,7 +7,7 @@ import { filterRows, gridFileSchema, groupOf, noFilters, organize, pctBetter, ro
 const dir = join(import.meta.dir, "../../benchmarks");
 const bench = buildBench(dir);
 const records = readRecords(dir);
-const grid = loadGrid(bench, dir);
+const grid = loadGrid(bench, dir, () => true);
 
 const ours = records.byId.get("fcc41d79bd")!;
 const peer = records.byId.get("fa01134c5b")!;
@@ -99,18 +99,22 @@ describe("the grid read from the benchmark data", () => {
     expect(grid.rows.filter((r) => r.use_case === "full-run")).toEqual([]);
   });
 
-  test("marks the rows of the same-work case and the inner loop legacy, and the pull-request replay unbacked with its reason", () => {
+  test("marks the rows of the same-work case and the inner loop legacy, and leaves out the pull-request replay, which has no record, as re-measuring", () => {
     const by = (use: string) => grid.rows.filter((r) => r.use_case === use);
     expect(by("rules").length).toBe(6);
     expect(by("inner-loop").length).toBe(2);
     for (const r of [...by("rules"), ...by("inner-loop")]) expect(r.backing).toBe("legacy");
-    expect(by("pr-ci").length).toBe(2);
-    for (const r of by("pr-ci")) {
-      expect(r.equal_output).toBe(true);
-      expect(r.backing).toBe("unbacked");
-      expect(r.unbacked).toContain("history.jsonl");
-      expect(r.records).toEqual({ ours: null, peer: null });
-    }
+    expect(by("pr-ci")).toEqual([]);
+    expect(grid.remeasuring).toBe(2);
+  });
+
+  describe("when no record is of the current binary", () => {
+    test("shows no row and counts every one as re-measuring", () => {
+      const stale = loadGrid(bench, dir, () => false);
+      expect(stale.rows).toEqual([]);
+      expect(stale.remeasuring).toBe(grid.rows.length + grid.remeasuring);
+      expect(stale.summary).toBeNull();
+    });
   });
 
   test("puts golangci-lint on syntax rules in the group of a peer that pays for types, with the ratios results.md publishes", () => {
@@ -122,11 +126,8 @@ describe("the grid read from the benchmark data", () => {
     expect(warm("cobra").economics!.usd_saved_1k).toBeCloseTo((1000 * (warm("cobra").wall_s.peer - warm("cobra").wall_s.ours) * 0.012) / 60, 9);
   });
 
-  test("the summary is the published projection, unbacked, with the tools that do not ship listed as missing", () => {
-    expect(grid.summary?.unbacked).toContain("no history record");
-    expect(grid.summary?.covers).toEqual(["vxlint"]);
-    expect(grid.summary?.missing).toEqual(["vxfmt", "vxtest"]);
-    expect(grid.summary?.ci_min_per_month.peer).toBeCloseTo(1010.092, 3);
+  test("has no summary while the projection's basis row has no current record", () => {
+    expect(grid.summary).toBeNull();
   });
 
   test("every case on the grid has an explanation card in both languages, and nothing names an internal tool", () => {
@@ -157,7 +158,7 @@ describe("sorting, filtering and grouping", () => {
     expect(filterRows(grid.rows, { ...noFilters, tier: "T" })).toEqual([]);
     const blocks = organize(grid.rows, { key: "ratio", dir: "desc" });
     expect(blocks.map((b) => b.group)).toEqual(["types-unneeded"]);
-    expect(blocks[0]!.cases.map((c) => c.id)).toEqual(["case-1", "inner-loop", "pr-ci"]);
+    expect(blocks[0]!.cases.map((c) => c.id)).toEqual(["case-1", "inner-loop"]);
   });
 
   test("the takeaway ranges and the equality count follow the rows", () => {

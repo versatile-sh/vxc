@@ -37,6 +37,7 @@ export type ViewsCopy = {
   goFiles: string;
   commit: string;
   machine: string;
+  remeasuring: string;
 };
 
 const en: ViewsCopy = {
@@ -112,6 +113,7 @@ const en: ViewsCopy = {
   goFiles: 'Go files',
   commit: 'commit',
   machine: 'Machine',
+  remeasuring: 'Re-measuring on the current binary: these views are drawn from records of older vxc binaries, and only records of the current one are shown. The hero above and the benchmark grid show each comparison once it is recorded again.',
 };
 
 const ptBr: ViewsCopy = {
@@ -187,6 +189,7 @@ const ptBr: ViewsCopy = {
   goFiles: 'arquivos Go',
   commit: 'commit',
   machine: 'Máquina',
+  remeasuring: 'Remedindo no binário atual: estas visões vêm de registros de binários antigos do vxc, e só registros do atual aparecem. O destaque acima e a grade de benchmarks mostram cada comparação quando ela for registrada de novo.',
 };
 
 export const viewsCopy: Record<Lang, ViewsCopy> = { en, 'pt-br': ptBr };

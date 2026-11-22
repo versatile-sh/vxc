@@ -121,7 +121,8 @@ export const gridFileSchema = z.strictObject({
 
 export type GridFile = z.infer<typeof gridFileSchema>;
 
-export type Grid = { rows: GridRow[]; cases: Record<string, CaseInfo>; summary: Summary | null; prices: Prices };
+/** The grid as the page shows it: only rows backed by current records; remeasuring counts the rows whose records are older or missing. */
+export type Grid = { rows: GridRow[]; remeasuring: number; cases: Record<string, CaseInfo>; summary: Summary | null; prices: Prices };
 
 /** The share of the peer's time that vxc saves, in percent: 100 * (1 - 1/ratio), negative when vxc is slower. */
 export function pctBetter(ratio: number): number {

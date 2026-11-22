@@ -26,23 +26,23 @@ Medido em 2026-11-21 em um AMD Ryzen 7 5700X de 8 núcleos com 48 GB de RAM inst
 | `p` | A chance de uma diferença desse tamanho vir só do ruído (Mann–Whitney bilateral); abaixo de 0,05 conta |
 | Linha sem razão | Trabalho diferente: contexto, não ganho de velocidade |
 
-{/* i18n-section:104beb366887 */}
+{/* i18n-section:58844643957e */}
 
 ## Vereditos
 
-Uma linha por ferramenta do vxc e par que faz o mesmo trabalho: se o resultado é o mesmo, depois as razões do par sobre o vxc (tempo, tempo de CPU, pico de memória) como a faixa sobre os corpora medidos. Uma razão só aparece onde o mesmo resultado foi provado antes da medição de tempo; linhas `pending` e `partial` não trazem nenhuma. Gerado por `node docs/benchmarks/src/verdicts.mjs` a partir de `history.jsonl`, dos dados de paridade e de `src/verdict-spec.json`; as metas e seus motivos estão em [methodology.md](/docs/learn/benchmark-methodology#verdict-targets).
+Uma linha por ferramenta do vxc e par que faz o mesmo trabalho: se o resultado é o mesmo, depois as razões do par sobre o vxc (tempo, tempo de CPU, pico de memória) como a faixa sobre os corpora medidos. Uma razão só aparece onde o mesmo resultado foi provado antes da medição de tempo; linhas `pending`, `partial` e `re-measuring` não trazem nenhuma: uma razão vem só de registros do binário atual e da versão atual do par, e um par cujos registros mais novos são mais antigos fica `re-measuring` até ser registrado de novo ([methodology.md](/docs/learn/benchmark-methodology#now-only)). Gerado por `node docs/benchmarks/src/verdicts.mjs` a partir de `history.jsonl`, dos dados de paridade e de `src/verdict-spec.json`; as metas e seus motivos estão em [methodology.md](/docs/learn/benchmark-methodology#verdict-targets).
 
 | Ferramenta | Par | Mesmo resultado | A quente | A frio | CPU | Memória | Custo por 1,000 PRs | Meta | Status |
 |---|---|---|---|---|---|---|---|---|---|
-| vxlint | golangci-lint 2.15.0 | sim, 5 corpora | 14.1-27.8x | 362-1,962x | 29.1-67.5x | 8.4-19.2x | ainda sem preço | a quente \>= 30x: não atingida, 23.3x, diferença 1.3x; a frio \>= 100x: atingida; cpu \>= 30x: não atingida, 29.1x, diferença 1.0x | medido |
-| vxfmt | golangci-lint fmt 2.15.0 | sim, 5 corpora | 4.8-15.8x | 4.8-13.2x | 1.8-5.0x | 0.4-2.0x | ainda sem preço | reexecução \>= 10x: não atingida, 4.7x, diferença 2.1x; a frio \>= 3x: atingida | medido |
-| kit/load | go list (all fields) 1.27.3, 1.27.4 | sim, 5 corpora | 1.6-12.3x |  | 1.5-8.2x | 2.2-10.2x | ainda sem preço | a quente \>= 5x: atingida | medido |
-| vxfmt | goimports 0.53.0 | sim, 5 corpora | 2.9-10.7x | 3.0-6.2x | 2.0-5.1x | 0.2-1.1x | ainda sem preço | nenhuma definida | medido |
-| kit/load | go list 1.27.3, 1.27.4 | sim, 5 corpora | 1.7-6.4x | 1.2-5.2x | 2.0-4.7x | 1.8-5.5x | ainda sem preço | a quente \>= 5x: atingida | medido |
-| vxfmt | gci 0.14.0 | sim, 5 corpora | 1.1-1.7x |  | 1.2-1.7x | 0.9-3.1x | ainda sem preço | nenhuma definida | medido |
-| vxfmt | gofmt 1.27.3 | sim, 5 corpora | 1.3-1.5x | 1.0-1.8x | 1.2-1.4x | 0.4-1.2x | ainda sem preço | nenhuma definida | medido |
-| vxfmt | gofumpt 0.12.0 | sim, 5 corpora | 0.8-1.4x |  | 0.7-1.2x | 0.5-2.1x | ainda sem preço | nenhuma definida | medido |
 | vxc_parser | go/parser | sim, 6 corpora |  |  |  |  | ainda sem preço | nenhuma definida | parcial |
+| vxlint | golangci-lint | sim, 5 corpora |  |  |  |  | ainda sem preço | a quente \>= 30x: não medido; a frio \>= 100x: não medido; cpu \>= 30x: não medido | remedindo |
+| vxfmt | gofmt Go 1.27.3 | sim, 5 corpora |  |  |  |  | ainda sem preço | nenhuma definida | remedindo |
+| vxfmt | gofumpt v0.12.0 | sim, 5 corpora |  |  |  |  | ainda sem preço | nenhuma definida | remedindo |
+| vxfmt | goimports x/tools v0.53.0 | sim, 5 corpora |  |  |  |  | ainda sem preço | nenhuma definida | remedindo |
+| vxfmt | gci v0.14.0 | sim, 5 corpora |  |  |  |  | ainda sem preço | nenhuma definida | remedindo |
+| vxfmt | golangci-lint fmt 2.15.0 | sim, 5 corpora |  |  |  |  | ainda sem preço | reexecução \>= 10x: não medido; a frio \>= 3x: não medido | remedindo |
+| kit/load | go list | sim, 5 corpora |  |  |  |  | ainda sem preço | a quente \>= 5x: não medido | remedindo |
+| kit/load | go list (all fields) | sim, 5 corpora |  |  |  |  | ainda sem preço | a quente \>= 5x: não medido | remedindo |
 | vxlint | revive | não provado |  |  |  |  | ainda sem preço | nenhuma definida | pendente |
 | vxlint | staticcheck | não provado |  |  |  |  | ainda sem preço | nenhuma definida | pendente |
 | vxlint camada tipada | staticcheck | não provado |  |  |  |  | ainda sem preço | a quente \>= 5x (bloqueante): não medido; ram \>= 1x (bloqueante): não medido | pendente |
@@ -52,25 +52,25 @@ Uma linha por ferramenta do vxc e par que faz o mesmo trabalho: se o resultado �
 | vxtest | gotestsum | não provado |  |  |  |  | ainda sem preço | nenhuma definida | pendente |
 | vxtest | gta | não provado |  |  |  |  | ainda sem preço | nenhuma definida | pendente |
 
-**vxlint contra golangci-lint.** Faz o mesmo trabalho que o golangci-lint (no-init, forbid-call, deny-import contra gochecknoinits, forbidigo, depguard com as mesmas configurações) com o mesmo resultado em kubernetes, hugo, prometheus, etcd, cobra; 14.1-27.8x mais rápido a quente, 362-1,962x a frio, 29.1-67.5x menos CPU, 8.4-19.2x menos memória. Mais: Sem carregamento de pacotes e sem cache de build: uma execução a frio custa o que custa uma a quente; migração de configuração de outros linters. Menos: Regras tipadas (go/types); regras de SSA e de fluxo de dados; executa analisadores go/analysis existentes; correção automática; oito regras portadas contra mais de cem linters.
+**vxc_parser contra go/parser.** Mesmo resultado provado (uma árvore go/ast de cada arquivo; o go/parser analisa cada corpo e o vxc_parser mantém os corpos preguiçosos, então ainda não existe medição de tempo de mesmo trabalho); ainda não medido como mesmo trabalho. Mais: Corpos de função preguiçosos; armazenamento plano de nós com acessores e visitantes gerados. Menos: Os corpos de função ainda não são analisados para o armazenamento; sem API pública.
 
-**vxfmt contra golangci-lint fmt.** Faz o mesmo trabalho que o golangci-lint fmt (a cadeia gofmt, gofumpt, goimports e gci na ordem do golangci-lint, saída idêntica byte a byte) com o mesmo resultado em cobra, etcd, prometheus, hugo, kubernetes; 4.8-15.8x mais rápido a quente, 4.8-13.2x a frio, 1.8-5.0x menos CPU, 0.4-2.0x menos memória. Mais: Cache de arquivos inalterados; regras de reescrita -r. Menos: Encurtamento de linhas longas; resolução de imports ausentes.
+**vxlint contra golangci-lint.** Seus registros são de um binário ou de uma versão de par mais antigos, então não mostra razão até ser registrado de novo no atual. Mais: Sem carregamento de pacotes e sem cache de build: uma execução a frio custa o que custa uma a quente; migração de configuração de outros linters. Menos: Regras tipadas (go/types); regras de SSA e de fluxo de dados; executa analisadores go/analysis existentes; correção automática; oito regras portadas contra mais de cem linters.
 
-**kit/load contra go list (todos os campos).** Faz o mesmo trabalho que go list (todos os campos) (go list -e -deps -test -json com todos os campos, que é o que paga uma ferramenta que decodifica a saída inteira; kit/load sem o seu cache) com o mesmo resultado em cobra, etcd, prometheus, hugo, kubernetes; 1.6-12.3x mais rápido a quente, 1.5-8.2x menos CPU, 2.2-10.2x menos memória. Mais: Lista pacotes sem executar o comando go. Menos: Apenas os campos do loader: sem arquivos compilados, dados de exportação nem obsolescência.
+**vxfmt contra gofmt.** Seus registros são de um binário ou de uma versão de par mais antigos, então não mostra razão até ser registrado de novo no atual. Mais: Cache de arquivos inalterados; paralelismo limitado por arquivo; agrupamento e ordenação de imports.
 
-**vxfmt contra goimports.** Faz o mesmo trabalho que o goimports (goimports em cada arquivo, saída idêntica byte a byte) com o mesmo resultado em cobra, etcd, prometheus, hugo, kubernetes; 2.9-10.7x mais rápido a quente, 3.0-6.2x a frio, 2.0-5.1x menos CPU, 0.2-1.1x menos memória. Mais: Cache de arquivos inalterados; regras de estilo mais estritas. Menos: Resolução de imports ausentes.
+**vxfmt contra gofumpt.** Seus registros são de um binário ou de uma versão de par mais antigos, então não mostra razão até ser registrado de novo no atual. Mais: Cache de arquivos inalterados; agrupamento e ordenação de imports; regras de reescrita -r.
 
-**kit/load contra go list.** Faz o mesmo trabalho que go list (go list -e -deps -test com os campos do loader, o mesmo conjunto de pacotes e campos) com o mesmo resultado em cobra, etcd, prometheus, hugo, kubernetes; 1.7-6.4x mais rápido a quente, 1.2-5.2x a frio, 2.0-4.7x menos CPU, 1.8-5.5x menos memória. Mais: Cache de índice em disco próprio, separado do GOCACHE; lista pacotes sem executar o comando go. Menos: Apenas os campos do loader: sem arquivos compilados, dados de exportação nem obsolescência.
+**vxfmt contra goimports.** Seus registros são de um binário ou de uma versão de par mais antigos, então não mostra razão até ser registrado de novo no atual. Mais: Cache de arquivos inalterados; regras de estilo mais estritas. Menos: Resolução de imports ausentes.
 
-**vxfmt contra gci.** Faz o mesmo trabalho que o gci (gci com as mesmas seções em cada arquivo, saída idêntica byte a byte) com o mesmo resultado em cobra, etcd, prometheus, hugo, kubernetes; 1.1-1.7x mais rápido a quente, 1.2-1.7x menos CPU, 0.9-3.1x menos memória. Mais: Cache de arquivos inalterados; regras de estilo mais estritas; regras de reescrita -r.
+**vxfmt contra gci.** Seus registros são de um binário ou de uma versão de par mais antigos, então não mostra razão até ser registrado de novo no atual. Mais: Cache de arquivos inalterados; regras de estilo mais estritas; regras de reescrita -r.
 
-**vxfmt contra gofmt.** Faz o mesmo trabalho que o gofmt (gofmt -l em cada arquivo (o perfil gofmt, sem -s), saída idêntica byte a byte) com o mesmo resultado em cobra, etcd, prometheus, hugo, kubernetes; 1.3-1.5x mais rápido a quente, 1.0-1.8x a frio, 1.2-1.4x menos CPU, 0.4-1.2x menos memória. Mais: Cache de arquivos inalterados; paralelismo limitado por arquivo; agrupamento e ordenação de imports.
+**vxfmt contra golangci-lint fmt.** Seus registros são de um binário ou de uma versão de par mais antigos, então não mostra razão até ser registrado de novo no atual. Mais: Cache de arquivos inalterados; regras de reescrita -r. Menos: Encurtamento de linhas longas; resolução de imports ausentes.
 
-**vxfmt contra gofumpt.** Faz o mesmo trabalho que o gofumpt (gofumpt em cada arquivo, saída idêntica byte a byte) com o mesmo resultado em cobra, etcd, prometheus, hugo, kubernetes; 0.8-1.4x mais rápido a quente, 0.7-1.2x menos CPU, 0.5-2.1x menos memória. Mais: Cache de arquivos inalterados; agrupamento e ordenação de imports; regras de reescrita -r.
+**kit/load contra go list.** Seus registros são de um binário ou de uma versão de par mais antigos, então não mostra razão até ser registrado de novo no atual. Mais: Cache de índice em disco próprio, separado do GOCACHE; lista pacotes sem executar o comando go. Menos: Apenas os campos do loader: sem arquivos compilados, dados de exportação nem obsolescência.
 
-**vxc_parser contra go/parser.** Mesmo resultado provado (uma árvore go/ast de cada arquivo; o go/parser analisa todos os corpos e o vxc_parser mantém os corpos preguiçosos, então ainda não existe medição de tempo de trabalho igual); ainda não cronometrado como trabalho igual. Mais: Corpos de função preguiçosos; armazenamento plano de nós com acessores e visitantes gerados. Menos: Os corpos de função ainda não são analisados para dentro do armazenamento; sem API pública.
+**kit/load contra go list (todos os campos).** Seus registros são de um binário ou de uma versão de par mais antigos, então não mostra razão até ser registrado de novo no atual. Mais: Lista pacotes sem executar o comando go. Menos: Apenas os campos do loader: sem arquivos compilados, dados de exportação nem obsolescência.
 
-Razões de CPU abaixo de 0.05 s de tempo de CPU do vxc são grosseiras: o relógio que as registra avança em passos de 10 ms. O custo continua vazio até que a economia dos casos de uso seja mesclada.
+Razões de CPU abaixo de 0,05 s de tempo de CPU do vxc são grosseiras: o relógio que as registra avança de 10 em 10 ms. O custo fica vazio até a economia dos casos de uso ser incorporada.
 
 {/* i18n-section:e42a520fc74b */}
 
@@ -1041,44 +1041,31 @@ Dois kernels SSE2 em assembly Plan 9 para amd64, com alternativas em Go puro nas
 
 O SWAR como kernel do amd64 (+1,0%) e o `simd/archsimd` atrás de `GOEXPERIMENT=simd` (-5,3%, mas nunca compilado para quem usa `go install`) foram medidos e descartados; a tabela de táticas guarda cada um.
 
-{/* i18n-section:03304557ae63 */}
+{/* i18n-section:b16825780622 */}
 
 ## Pendências de medição
 
-Gerado junto com os vereditos: todo par medido cujo tempo de CPU, pico de memória ou valor p não foi registrado, e todo veredito ainda sem medição de tempo.
+Gerado com os vereditos: cada par medido cujo tempo de CPU, pico de memória ou p-valor não foi registrado, e cada veredito ainda sem medição de tempo.
 
-| Par | Corpus | Cenário | Faltando |
+| Par | Corpus | Cenário | Falta |
 |---|---|---|---|
-| vxlint contra golangci-lint | cobra | warm | p_value |
-| vxlint contra golangci-lint | cobra | warm | resolução de cpu_s: 0.0235 s está abaixo de 0.05 s, a razão de CPU é grosseira |
-| vxlint contra golangci-lint | etcd | warm | p_value |
-| vxlint contra golangci-lint | etcd | warm | resolução de cpu_s: 0.0221 s está abaixo de 0.05 s, a razão de CPU é grosseira |
-| vxlint contra golangci-lint | prometheus | warm | p_value |
-| vxlint contra revive | all | all | prova de paridade e medição de tempo |
-| vxlint contra staticcheck | all | all | prova de paridade e medição de tempo |
-| vxlint typed tier contra staticcheck | all | all | prova de paridade e medição de tempo |
-| vxlint typed tier contra go vet | all | all | prova de paridade e medição de tempo |
-| vxlint typed tier contra golangci-lint | all | all | prova de paridade e medição de tempo |
-| kit/load contra go list | cobra | warm | p_value |
-| kit/load contra go list | cobra | cold | p_value |
-| kit/load contra go list | cobra | warm | resolução de cpu_s: 0.0382 s está abaixo de 0.05 s, a razão de CPU é grosseira |
-| kit/load contra go list | etcd | warm | p_value |
-| kit/load contra go list | etcd | cold | p_value |
-| kit/load contra go list | prometheus | warm | p_value |
-| kit/load contra go list | prometheus | cold | p_value |
-| kit/load contra go list | hugo | warm | p_value |
-| kit/load contra go list | hugo | cold | p_value |
-| kit/load contra go list | kubernetes | warm | p_value |
-| kit/load contra go list | kubernetes | cold | p_value |
-| kit/load contra go list (all fields) | cobra | warm | p_value |
-| kit/load contra go list (all fields) | etcd | warm | p_value |
-| kit/load contra go list (all fields) | prometheus | warm | p_value |
-| kit/load contra go list (all fields) | hugo | warm | p_value |
-| kit/load contra go list (all fields) | kubernetes | warm | p_value |
-| vxc_parser contra go/parser | all | all | medição de tempo do trabalho igual provado |
-| vxtest contra go test | all | all | prova de paridade e medição de tempo |
-| vxtest contra gotestsum | all | all | prova de paridade e medição de tempo |
-| vxtest contra gta | all | all | prova de paridade e medição de tempo |
+| vxlint contra golangci-lint | todos | todos | medição de tempo do mesmo trabalho provado |
+| vxlint contra revive | todos | todos | prova de paridade e medição de tempo |
+| vxlint contra staticcheck | todos | todos | prova de paridade e medição de tempo |
+| vxlint camada tipada contra staticcheck | todos | todos | prova de paridade e medição de tempo |
+| vxlint camada tipada contra go vet | todos | todos | prova de paridade e medição de tempo |
+| vxlint camada tipada contra golangci-lint | todos | todos | prova de paridade e medição de tempo |
+| vxfmt contra gofmt | todos | todos | medição de tempo do mesmo trabalho provado |
+| vxfmt contra gofumpt | todos | todos | medição de tempo do mesmo trabalho provado |
+| vxfmt contra goimports | todos | todos | medição de tempo do mesmo trabalho provado |
+| vxfmt contra gci | todos | todos | medição de tempo do mesmo trabalho provado |
+| vxfmt contra golangci-lint fmt | todos | todos | medição de tempo do mesmo trabalho provado |
+| kit/load contra go list | todos | todos | medição de tempo do mesmo trabalho provado |
+| kit/load contra go list (all fields) | todos | todos | medição de tempo do mesmo trabalho provado |
+| vxc_parser contra go/parser | todos | todos | medição de tempo do mesmo trabalho provado |
+| vxtest contra go test | todos | todos | prova de paridade e medição de tempo |
+| vxtest contra gotestsum | todos | todos | prova de paridade e medição de tempo |
+| vxtest contra gta | todos | todos | prova de paridade e medição de tempo |
 | vxc_parser contra shallow parse | prometheus | warm | cpu_s |
 | vxc_parser+goast contra shallow parse | prometheus | warm | cpu_s |
 | go/parser contra shallow parse | prometheus | warm | cpu_s |

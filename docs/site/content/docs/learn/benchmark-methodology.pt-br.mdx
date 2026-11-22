@@ -66,6 +66,16 @@ O cache do vxlint tem camadas de resultados e uma camada de dependências. As ca
 
 No cenário aquecido, todo par mantém seu cache de build do Go. Seus export data e resultados de vet para a biblioteca padrão e as dependências do cache de módulos são seu estado aquecido (a execução aquecida do go vet os repete a partir do `GOCACHE`), e só seu cache de resultados é esvaziado. O vxlint faz o trabalho equivalente: `vxlint cache clean -results` antes de cada execução esvazia as camadas de resultados e mantém a camada de dependências aquecida. Uma medição de regra de sintaxe não tem trabalho de dependência, então para ela isto é o mesmo trabalho que `-no-cache`, que essas medições usam. O frio apaga todas as camadas. Uma repetição servida pelos caches de resultados é seu próprio cenário (`rerun`), com toda ferramenta em cache. O cache de download de módulos continua cheio nos dois cenários: nenhum tempo de rede é medido. Um runner de CI que restaura um cache de build fica mais perto do aquecido.
 
+{/* i18n-section:080599447077 */}
+
+## Só o agora
+
+Todo número mostrado, comparado ou usado como veredito (uma razão, um melhor ou pior caso, uma paridade, uma manchete) vem de registros feitos no binário atual contra a versão atual do par. Registros mais antigos ficam no `history.jsonl`, que é imutável, como histórico das specs; nunca são uma razão, uma manchete nem uma alegação de paridade.
+
+- Um registro de par é atual quando a versão registrada é igual à fixada em `kit/peers/peers.toml`; um registro sem versão é obsoleto.
+- `src/current.mjs` decide, e todo consumidor o lê: `verdicts.mjs` (o piso de 10x, os vereditos, `results.md`, a linha do README) e o site da documentação (o destaque da página inicial, a calculadora de economia, a grade de benchmarks). Um par só conta quando os seus dois registros são atuais. No piso, um par obsoleto aparece à parte com o motivo e conta como não medido: nunca atingido, nunca abaixo. No site ele aparece como "remedindo", sem número.
+- `verdicts.mjs` escreve `src/current.json`, os ids dos registros atuais, para um build sem git (a imagem de contêiner do site); `verdicts.mjs --check` falha quando ele está desatualizado.
+
 {/* i18n-section:f62179985522 */}
 
 ## Metas do veredito
