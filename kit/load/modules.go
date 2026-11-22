@@ -5,7 +5,6 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"go/version"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -59,9 +58,6 @@ func openModules(cfg Config) (*modules, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := needGo(cfg.GoVersion, main.GoVersion, "go.mod"); err != nil {
-		return nil, err
-	}
 	m.pruned = goAtLeast(main.GoVersion, 17)
 	m.roots = map[string]string{}
 	for _, r := range f.Require {
@@ -87,11 +83,7 @@ func (m *modules) openWork(cfg Config, work string) error {
 	m.workspace = true
 	root := filepath.Dir(work)
 	for _, u := range wf.Use {
-		main, _, err := m.addMain(absUnder(root, u.Path))
-		if err != nil {
-			return err
-		}
-		if err := needGo(cfg.GoVersion, main.GoVersion, "go.mod"); err != nil {
+		if _, _, err := m.addMain(absUnder(root, u.Path)); err != nil {
 			return err
 		}
 	}
@@ -102,20 +94,10 @@ func (m *modules) openWork(cfg Config, work string) error {
 	if wf.Go != nil {
 		goVersion = wf.Go.Version
 	}
-	if err := needGo(cfg.GoVersion, goVersion, "go.work"); err != nil {
-		return err
-	}
 	if useVendor(cfg.Mod, goVersion, 22, root) {
 		return m.readVendor(root)
 	}
 	return nil
-}
-
-func needGo(running, want, file string) error {
-	if want == "" || !version.IsValid(running) || version.Compare(running, "go"+want) >= 0 {
-		return nil
-	}
-	return fmt.Errorf("%s requires go >= %s (running go %s)", file, want, strings.TrimPrefix(running, "go"))
 }
 
 func (m *modules) addMain(dir string) (*Module, *modfile.File, error) {

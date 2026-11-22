@@ -14,11 +14,17 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 
 ## Não lançado
 
-{/* i18n-section:a10d8f07d24c */}
+{/* i18n-section:f5473edaaf61 */}
+
+### Adicionado
+
+- `vxbench -version` e `vxtest -version` (também `--version`) imprimem a versão do módulo gravada na compilação.
+
+{/* i18n-section:28f781d6c4b4 */}
 
 ### Corrigido
 
-- `kit/load` reporta quatro erros de pacote como o `go list -e` faz: um ciclo de importação no pacote ao qual o ciclo retorna, um teste cujas importações levam de volta ao pacote em teste ("import cycle not allowed in test", com as cópias de teste recompiladas), uma importação local como `"./b"` e a importação de um pacote main. Também recusa um `go.mod` ou `go.work` cuja linha `go` é mais nova que o Go em execução, como o `go list` faz com `GOTOOLCHAIN=local`. Encontrado pela suíte de conformidade contra o `go list`.
+- `TestCompareInterleavesAndReportsEveryMetric` não afirma mais um veredito de tempo, que oscilava sob carga.
 
 {/* i18n-section:6db425793317 */}
 

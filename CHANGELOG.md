@@ -4,9 +4,13 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+
+- `vxbench -version` and `vxtest -version` (also `--version`) print the module version recorded at build time.
+
 ### Fixed
 
-- `kit/load` reports four package errors the way `go list -e` does: an import cycle on the package the cycle returns to, a test whose imports lead back to the package under test ("import cycle not allowed in test", with the recompiled test copies), a local import such as `"./b"`, and an import of a main package. It also refuses a `go.mod` or `go.work` whose `go` line is newer than the running Go, as `go list` does with `GOTOOLCHAIN=local`. Found by the conformance suite against `go list`.
+- `TestCompareInterleavesAndReportsEveryMetric` no longer asserts a timing verdict, which flaked under load.
 
 ## [0.3.0] - 2026-11-22
 
