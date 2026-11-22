@@ -1,5 +1,7 @@
 package conformance
 
+import "fmt"
+
 func golinesScenarios() []gen {
 	var out []gen
 	for _, s := range []struct{ name, summary, src, category string }{
@@ -37,6 +39,42 @@ func golinesScenarios() []gen {
 		{"directive", "a long directive comment stays", "package m\n\n//go:generate go run aaaaaaaaaaaaaaaaaaaa bbbbbbbbbbbbbbbbbbbbbbbb cccccccccccccccccccccccccc dddddddddddddddddddddddddd aaaaaaaaaaaaaaaaaaaa bbbbbbbbbbbbbbbbbbbbbbbb\nvar X = 1\n", Success},
 	} {
 		out = append(out, lf("golines/"+s.name, s.category, s.summary, s.src))
+	}
+	return append(out, golinesMatrix()...)
+}
+
+const golinesHelpers = "func g(a, b, c, d string) string { return a }\n\nfunc G[T any](a, b, c, d T) T { return a }\n\ntype T struct{ A, B, C, D string }\n\nfunc (T) Aaaa() T { return T{} }\n\nfunc (T) Bbbb(string) T { return T{} }\n\nfunc ok(string) bool { return true }\n"
+
+func golinesMatrix() []gen {
+	exprs := []struct{ name, expr string }{
+		{"call", `g("aaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbb", "cccccccccccccccccccccccccc", "dddddddddddddddddddddddddd")`},
+		{"nested-call", `g(g("aaaaaaaaaaaa", "bbbbbbbbbbbbbbbb", "cccccccccccccc", "dddd"), "bbbbbbbbbbbbbbbbbbbbbbbb", "cccccccccccccccccc", "dddddddddddddddd")`},
+		{"generic", `G[string]("aaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbb", "cccccccccccccccccccccccccc", "dddddddddddddddddddddddddd")`},
+		{"chain", `T{}.Aaaa().Bbbb("aaaaaaaaaaaaaaaaaaaa").Aaaa().Bbbb("bbbbbbbbbbbbbbbbbbbbbbbb").Aaaa().Bbbb("cccccccccccccccccccccccccc").A`},
+		{"slice", `[]string{"aaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbb", "cccccccccccccccccccccccccc", "dddddddddddddddddddddddddd", "eeeeeeeeeeeeeeeeeeee"}[0]`},
+		{"struct", `T{A: "aaaaaaaaaaaaaaaaaaaa", B: "bbbbbbbbbbbbbbbbbbbbbbbb", C: "cccccccccccccccccccccccccc", D: "dddddddddddddddddddddddddd"}.A`},
+		{"map", `map[string]string{"a": "aaaaaaaaaaaaaaaaaaaa", "b": "bbbbbbbbbbbbbbbbbbbbbbbb", "c": "cccccccccccccccccccccccccc", "d": "dddddddddddddddddddddddddd"}["a"]`},
+	}
+	ctxs := []struct{ name, src string }{
+		{"assign", "func F() {\n\tx := %s\n\t_ = x\n}\n"},
+		{"defer", "func F() {\n\tdefer ok(%s)\n}\n"},
+		{"go", "func F() {\n\tgo ok(%s)\n}\n"},
+		{"closure", "var F = func() string {\n\tx := %s\n\treturn x\n}\n"},
+		{"for", "func F() {\n\tfor i := 0; i < 1; i++ {\n\t\tx := %s\n\t\t_ = x\n\t}\n}\n"},
+		{"switch", "func F(n int) {\n\tswitch n {\n\tcase 1:\n\t\tx := %s\n\t\t_ = x\n\t}\n}\n"},
+		{"select", "func F(c chan int) {\n\tselect {\n\tcase <-c:\n\t\tx := %s\n\t\t_ = x\n\t}\n}\n"},
+		{"method", "func (t T) M() {\n\tx := %s\n\t_ = x\n}\n"},
+	}
+	var out []gen
+	for _, c := range ctxs {
+		for _, e := range exprs {
+			src := "package m\n\n" + golinesHelpers + "\n" + fmt.Sprintf(c.src, e.expr)
+			category, summary := Finding, "a long "+e.name+" in a "+c.name+" line"
+			if (e.name == "slice" || e.name == "map") && c.name != "defer" && c.name != "go" {
+				category, summary = Success, "an indexed "+e.name+" literal outside a call is left alone in a "+c.name+" line"
+			}
+			out = append(out, lf("golines/matrix/"+c.name+"-"+e.name, category, summary, src))
+		}
 	}
 	return out
 }

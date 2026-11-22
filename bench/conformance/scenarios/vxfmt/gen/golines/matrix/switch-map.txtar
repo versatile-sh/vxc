@@ -1,0 +1,31 @@
+tool: vxfmt
+peers: golines
+category: success
+tags: vxfmt golines
+summary: an indexed map literal outside a call is left alone in a switch line
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func g(a, b, c, d string) string { return a }
+
+func G[T any](a, b, c, d T) T { return a }
+
+type T struct{ A, B, C, D string }
+
+func (T) Aaaa() T { return T{} }
+
+func (T) Bbbb(string) T { return T{} }
+
+func ok(string) bool { return true }
+
+func F(n int) {
+	switch n {
+	case 1:
+		x := map[string]string{"a": "aaaaaaaaaaaaaaaaaaaa", "b": "bbbbbbbbbbbbbbbbbbbbbbbb", "c": "cccccccccccccccccccccccccc", "d": "dddddddddddddddddddddddddd"}["a"]
+		_ = x
+	}
+}

@@ -1,0 +1,27 @@
+tool: vxfmt
+peers: golines
+category: finding
+tags: vxfmt golines
+summary: a long chain in a defer line
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func g(a, b, c, d string) string { return a }
+
+func G[T any](a, b, c, d T) T { return a }
+
+type T struct{ A, B, C, D string }
+
+func (T) Aaaa() T { return T{} }
+
+func (T) Bbbb(string) T { return T{} }
+
+func ok(string) bool { return true }
+
+func F() {
+	defer ok(T{}.Aaaa().Bbbb("aaaaaaaaaaaaaaaaaaaa").Aaaa().Bbbb("bbbbbbbbbbbbbbbbbbbbbbbb").Aaaa().Bbbb("cccccccccccccccccccccccccc").A)
+}

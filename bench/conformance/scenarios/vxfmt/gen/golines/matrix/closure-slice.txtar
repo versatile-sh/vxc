@@ -1,0 +1,28 @@
+tool: vxfmt
+peers: golines
+category: success
+tags: vxfmt golines
+summary: an indexed slice literal outside a call is left alone in a closure line
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func g(a, b, c, d string) string { return a }
+
+func G[T any](a, b, c, d T) T { return a }
+
+type T struct{ A, B, C, D string }
+
+func (T) Aaaa() T { return T{} }
+
+func (T) Bbbb(string) T { return T{} }
+
+func ok(string) bool { return true }
+
+var F = func() string {
+	x := []string{"aaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbb", "cccccccccccccccccccccccccc", "dddddddddddddddddddddddddd", "eeeeeeeeeeeeeeeeeeee"}[0]
+	return x
+}
