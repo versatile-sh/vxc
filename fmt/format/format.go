@@ -90,11 +90,12 @@ func (p *Pipeline) File(ctx context.Context, filename string, src []byte, explic
 		}
 	}()
 	gm := p.Project.ModFor(dirOf(filename))
+	var fumptSeed []byte
 	if gm != nil {
 		res.ModHash = gm.Hash
 	}
 	if !p.Exact && !fragment && (p.GoFmt == nil || len(p.GoFmt.Rules) == 0) {
-		ok, local, out := p.fast(ctx, filename, src, explicit, gm)
+		ok, local, out, seed := p.fast(ctx, filename, src, explicit, gm)
 		if ok {
 			res.Out, res.Local, res.Fast = src, local, true
 			return res, nil
@@ -103,8 +104,9 @@ func (p *Pipeline) File(ctx context.Context, filename string, src []byte, explic
 			res.Out, res.Changed = out, true
 			return res, nil
 		}
+		fumptSeed = seed
 	}
-	out, err := p.chain(ctx, filename, src, explicit, fragment, gm)
+	out, err := p.chain(ctx, filename, src, explicit, fragment, gm, fumptSeed)
 	if err != nil {
 		return res, err
 	}
@@ -116,7 +118,7 @@ func (p *Pipeline) singleStage() bool {
 	return p.GoImports == nil && p.Gci == nil && p.Golines == nil && p.GoFmt != nil && p.GoFumpt == nil
 }
 
-func (p *Pipeline) fast(ctx context.Context, filename string, src []byte, explicit bool, gm *gomod.GoMod) (clean, local bool, out []byte) {
+func (p *Pipeline) fast(ctx context.Context, filename string, src []byte, explicit bool, gm *gomod.GoMod) (clean, local bool, out, seed []byte) {
 	fset := token.NewFileSet()
 	mode := parser.ParseComments
 	if p.GoImports == nil {
@@ -124,26 +126,26 @@ func (p *Pipeline) fast(ctx context.Context, filename string, src []byte, explic
 	}
 	f, perr := parser.ParseFile(fset, filename, src, mode)
 	if perr != nil {
-		return false, false, nil
+		return false, false, nil, nil
 	}
 	local = true
 	tf := fset.File(f.FileStart)
 	if p.Gci != nil {
 		if raw, err := gciRaw(tf, f, src, p.Gci); err != nil || !bytes.Equal(raw, src) {
-			return false, false, nil
+			return false, false, nil, nil
 		}
 	}
 	if p.Golines != nil && !lines.Untouched(src, *p.Golines) {
-		return false, false, nil
+		return false, false, nil, nil
 	}
 	if p.GoImports != nil && p.GoImports.FormatOnly {
 		if !goimports.LayoutClean(fset, f, p.GoImports.LocalPrefix) {
-			return false, false, nil
+			return false, false, nil, nil
 		}
 	} else if p.GoImports != nil {
 		ok, self := goimports.Clean(ctx, fset, f, filename, p.GoImports.LocalPrefix, p.Source, p.Project.Env.GOROOT)
 		if !ok {
-			return false, false, nil
+			return false, false, nil, nil
 		}
 		local = self
 	}
@@ -156,20 +158,27 @@ func (p *Pipeline) fast(ctx context.Context, filename string, src []byte, explic
 	buf.Grow(len(src))
 	if !fumpt || p.GoFmt != nil || p.GoImports != nil || p.Gci != nil || p.Golines != nil {
 		if !printsAs(&buf, fset, f, src) {
-			return false, false, p.printed(&buf)
+			return false, false, p.printed(&buf), nil
 		}
 	}
 	if fumpt {
 		gofumpt.File(fset, f, p.fumptOptions(gm))
 		if !printsAs(&buf, fset, f, src) {
-			return false, false, p.printed(&buf)
+			return false, false, nil, p.fumptSeed(&buf)
 		}
 	}
-	return true, local, nil
+	return true, local, nil, nil
 }
 
 func (p *Pipeline) printed(buf *bytes.Buffer) []byte {
 	if p.singleStage() {
+		return buf.Bytes()
+	}
+	return nil
+}
+
+func (p *Pipeline) fumptSeed(buf *bytes.Buffer) []byte {
+	if p.GoFmt == nil && p.GoImports == nil && p.Gci == nil && p.Golines == nil {
 		return buf.Bytes()
 	}
 	return nil
@@ -195,7 +204,7 @@ func (p *Pipeline) fumptOptions(gm *gomod.GoMod) gofumpt.Options {
 
 const fumptPasses = 3
 
-func (p *Pipeline) chain(ctx context.Context, filename string, src []byte, explicit, fragment bool, gm *gomod.GoMod) ([]byte, error) {
+func (p *Pipeline) chain(ctx context.Context, filename string, src []byte, explicit, fragment bool, gm *gomod.GoMod, seed []byte) ([]byte, error) {
 	data := src
 	var err error
 	if p.GoFmt != nil {
@@ -205,7 +214,11 @@ func (p *Pipeline) chain(ctx context.Context, filename string, src []byte, expli
 	}
 	if p.GoFumpt != nil {
 		opts := p.fumptOptions(gm)
-		for range fumptPasses {
+		passes := fumptPasses
+		if seed != nil {
+			data, passes = seed, fumptPasses-1
+		}
+		for range passes {
 			next, err := gofmt.Apply(filename, data, fragment, func(fset *token.FileSet, f *ast.File) {
 				if explicit || !isGenerated(f) {
 					gofumpt.File(fset, f, opts)
