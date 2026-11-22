@@ -1,0 +1,1 @@
+testdata/invalid/bad-glob.yml:3: invalid glob "[a-"

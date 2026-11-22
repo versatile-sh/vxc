@@ -232,6 +232,21 @@ svg .strong { font-weight: 600; }
 .legend span::before { content: ""; display: inline-block; width: 12px; height: 8px; border-radius: 2px; margin-right: var(--space-2); background: var(--bar); }
 .legend .lc::before { background: var(--bar-cold); }
 
+.evo-legend { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: var(--space-3) 0 0; padding: 0; font-size: 13px; color: var(--muted); }
+.evo-legend li { display: inline-flex; align-items: center; gap: var(--space-2); }
+.evo-legend svg { min-width: 0; width: 28px; height: 12px; display: block; }
+svg .ln { fill: none; stroke: var(--bar-cold); stroke-width: 2; stroke-linejoin: round; }
+svg .ln.ours { stroke: var(--accent); }
+svg .ln.alt { stroke: var(--muted); }
+svg .ln.cold { stroke-dasharray: 6 4; }
+svg .pt { fill: var(--raised); stroke: var(--bar-cold); stroke-width: 2; }
+svg .pt.ours { stroke: var(--accent); fill: var(--accent); }
+svg .pt.alt { stroke: var(--muted); }
+svg .pt.hollow { fill: var(--raised); }
+svg .band { fill: var(--accent); fill-opacity: 0.16; stroke: none; }
+svg .whisker { stroke: var(--accent); stroke-width: 1.5; }
+svg .ref { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; }
+
 .log h3 { font: 500 13px/1.2 var(--font-data); color: var(--muted); margin: var(--space-6) 0 var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--line); }
 .log h3:first-child { margin-top: 0; }
 .entry { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--space-2) var(--space-5); margin-bottom: var(--space-5); }
@@ -332,6 +347,18 @@ svg .strong { font-weight: 600; }
     <p class="note" data-i18n="results.parityNote"></p>
   </section>
 
+  <section class="panel" id="panel-evolution" role="tabpanel" aria-labelledby="tab-evolution" tabindex="0" hidden>
+    <h2 data-i18n="evolution.title"></h2>
+    <p class="prose" data-i18n="evolution.intro"></p>
+    <div class="controls">
+      <div class="row"><span class="label" id="l-evo-corpus" data-i18n="evolution.corpus"></span><div class="seg" id="evo-corpora" role="group" aria-labelledby="l-evo-corpus"></div>
+        <span class="label" id="l-evo-metric" data-i18n="evolution.metric"></span><div class="seg" id="evo-metrics" role="group" aria-labelledby="l-evo-metric"></div></div>
+    </div>
+    <figure class="figure"><div class="frame" id="evo-chart"></div><ul class="evo-legend" id="evo-legend" data-i18n-attr="aria-label:evolution.legend"></ul><figcaption data-i18n="evolution.caption"></figcaption></figure>
+    <h3 data-i18n="evolution.tableTitle"></h3>
+    <div class="gridwrap" tabindex="0" role="region" data-i18n-attr="aria-label:evolution.tableTitle"><table class="wide" id="evo-table"></table></div>
+  </section>
+
   <section class="panel" id="panel-hood" role="tabpanel" aria-labelledby="tab-hood" tabindex="0" hidden>
     <h2 data-i18n="hood.title"></h2>
     <p class="prose" data-i18n="hood.intro"></p>
@@ -393,6 +420,13 @@ svg .strong { font-weight: 600; }
     <h3 data-i18n="hood.recheckTitle"></h3>
     <p class="prose" data-i18n="hood.recheckText"></p>
     <figure class="figure"><div class="frame" id="recheck-chart"></div><figcaption data-i18n="hood.recheckCaption"></figcaption></figure>
+
+    <h3 data-i18n="hood.decisionsTitle"></h3>
+    <ul class="plain" id="decisions"></ul>
+
+    <h3 data-i18n="hood.tacticsTitle"></h3>
+    <p class="prose" data-i18n="hood.tacticsIntro"></p>
+    <div class="tablewrap"><table class="wide" id="tactics"></table></div>
   </section>
 
   <section class="panel" id="panel-market" role="tabpanel" aria-labelledby="tab-market" tabindex="0" hidden>
@@ -444,16 +478,18 @@ svg .strong { font-weight: 600; }
 </div>
 
 <script type="application/json" id="data"></script>
+<script type="application/json" id="history"></script>
 <script>
 (function () {
   "use strict";
   var BASE = JSON.parse(document.getElementById("data").textContent);
   var I18N = JSON.parse(document.getElementById("i18n").textContent);
+  var H = JSON.parse(document.getElementById("history").textContent);
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var md = function (s) { return esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>"); };
   var EN = "–";
-  var TABS = ["overview", "results", "hood", "market", "log", "versus", "roadmap", "method"];
+  var TABS = ["overview", "results", "evolution", "hood", "market", "log", "versus", "roadmap", "method"];
   var PRESETS = [
     { id: "equal", tiers: { equal: 1 }, key: "rank" },
     { id: "cold", need: "cold_s", key: "cold_s" },
@@ -682,10 +718,10 @@ svg .strong { font-weight: 600; }
   }
 
   function drawParity() {
-    table($("parity"), [t("parity.corpus"), t("parity.rule"), "gvlint", "vlint", t("parity.state")], D.parity.map(function (p) {
+    table($("parity"), [t("parity.corpus"), t("parity.rule"), t("parity.reference"), "gvlint", t("parity.referenceCount"), t("parity.state")], D.parity.map(function (p) {
       var same = p.gvlint === p.vlint;
-      return { cells: [esc(p.corpus), esc(p.rule), fmtInt(p.gvlint), fmtInt(p.vlint), esc(t(same ? "parity.identical" : "parity.differs"))] };
-    }), { num: [2, 3] });
+      return { cells: [esc(p.corpus), esc(p.rule), esc(p.reference), fmtInt(p.gvlint), fmtInt(p.vlint), esc(t(same ? "parity.identical" : "parity.differs"))] };
+    }), { num: [3, 4] });
   }
 
   function press(group, test) {
@@ -767,7 +803,18 @@ svg .strong { font-weight: 600; }
     hbars($("sched-chart"), D.schedules.items.map(function (r) { return { label: r.label, note: r.note, v: r.lo, hi: r.hi, ours: r.ours }; }), { log: false, aria: t("hood.schedAria", { corpus: D.schedules.corpus }) });
     $("sched-cap").textContent = t("hood.schedCaption", { corpus: D.schedules.corpus, x: num(D.schedules.speedup, 2) + "×" });
     hbars($("phase-chart"), D.phases.items.map(function (r) { return { label: r.label, note: r.note, v: r.v, ours: r.ours }; }), { log: true, aria: t("hood.phasesAria", { corpus: D.phases.corpus }) });
+    $("decisions").innerHTML = D.decisions.map(function (d) { return "<li><strong>" + esc(d.title) + ".</strong> " + md(d.text) + "</li>"; }).join("");
     hbars($("recheck-chart"), D.recheck.items.map(function (r) { return { label: r.label, note: r.note, v: r.v, ours: r.ours }; }), { log: true, aria: t("hood.recheckAria") });
+  }
+
+  function tactics() {
+    table($("tactics"), ["tactic", "hypothesis", "before", "after", "verdict"].map(function (k) { return t("hood.tcol." + k); }), D.tactics.map(function (r) {
+      return { cells: [
+        "<strong>" + esc(r.name) + "</strong><br><small>" + esc(t("hood.tmethod")) + ": " + md(r.method) + "</small>",
+        md(r.hypothesis), md(r.before), md(r.after),
+        "<strong>" + esc(r.status) + "</strong><br>" + md(r.why)
+      ] };
+    }), {});
   }
 
   function market() {
@@ -807,6 +854,113 @@ svg .strong { font-weight: 600; }
     $("facts").innerHTML = [["machine", D.machine], ["versions", D.versions], ["measured", fmtRange(D.measured[0], D.measured[1])]].map(function (f) { return "<dt>" + esc(t("method." + f[0])) + "</dt><dd>" + esc(f[1]) + "</dd>"; }).join("");
     table($("corpora-table"), [t("method.corpus"), t("method.pin"), t("method.size")], D.corpora.map(function (c) { return { cells: [esc(c.name), esc(c.pin || EN), esc(c.size)] }; }), { rowhead: true });
     $("method-notes").innerHTML = D.method.notes.map(function (n) { return "<li>" + md(n) + "</li>"; }).join("");
+  }
+
+  var E = { corpus: null, metric: "ratio" };
+  function evoCls(s, i) { return (s.tool === "gvlint" ? "ours" : i % 2 ? "alt" : "") + (i >= 4 ? " hollow" : ""); }
+
+  function evoCorpora() {
+    return H.reduce(function (ids, r) { if (ids.indexOf(r.corpus) < 0) ids.push(r.corpus); return ids; }, []);
+  }
+  function evoSessions(rows) {
+    var first = {}, date = {}, order = [];
+    rows.forEach(function (r, i) {
+      if (!(r.session in first)) { first[r.session] = i; date[r.session] = r.date; order.push(r.session); }
+    });
+    return order.sort(function (a, b) { return date[a] < date[b] ? -1 : date[a] > date[b] ? 1 : first[a] - first[b]; });
+  }
+  function evoSeries(rows, ratio) {
+    var by = {}, list = [];
+    rows.forEach(function (r) {
+      var v = ratio ? r.ratio : r.median_s;
+      if (v == null) return;
+      var key = [r.tool, ratio ? r.baseline_tool : "", r.mode, r.rules.join(",")].join("|");
+      if (!by[key]) { by[key] = { tool: r.tool, baseline: ratio ? r.baseline_tool : null, mode: r.mode, rules: r.rules, pts: [] }; list.push(by[key]); }
+      by[key].pts.push({ session: r.session, date: r.date, commit: r.gvlint_commit, v: v, ci: ratio ? r.ratio_ci95 : r.ci95 });
+    });
+    return list;
+  }
+  function evoLabel(s, ratio) {
+    var rules = s.rules.length === 1 ? s.rules[0] : plural("evolution.rules", s.rules.length, { n: s.rules.length });
+    return t(ratio ? "evolution.seriesRatio" : "evolution.seriesTime", { tool: s.tool, baseline: s.baseline, mode: t("evolution.mode." + s.mode), rules: rules });
+  }
+  function evoMark(i, x, y, r) {
+    var f = function (n) { return n.toFixed(1); };
+    switch (i % 4) {
+      case 0: return "M" + f(x - r) + " " + f(y) + "a" + r + " " + r + " 0 1 0 " + 2 * r + " 0a" + r + " " + r + " 0 1 0 " + -2 * r + " 0z";
+      case 1: return "M" + f(x - r) + " " + f(y - r) + "h" + 2 * r + "v" + 2 * r + "h" + -2 * r + "z";
+      case 2: return "M" + f(x) + " " + f(y - r - 1) + "L" + f(x + r + 1) + " " + f(y) + "L" + f(x) + " " + f(y + r + 1) + "L" + f(x - r - 1) + " " + f(y) + "z";
+      default: return "M" + f(x) + " " + f(y - r - 1) + "L" + f(x + r + 1) + " " + f(y + r) + "L" + f(x - r - 1) + " " + f(y + r) + "z";
+    }
+  }
+  function evoSwatch(s, i, w) {
+    var cls = evoCls(s, i), cold = s.mode === "cold" ? " cold" : "";
+    return '<svg viewBox="0 0 ' + w + ' 12" width="' + w + '" height="12" aria-hidden="true"><line class="ln ' + cls + cold + '" x1="0" x2="' + w + '" y1="6" y2="6"/><path class="pt ' + cls + '" d="' + evoMark(i, w / 2, 6, 4) + '"/></svg>';
+  }
+
+  function evolution() {
+    var corpora = evoCorpora(), ratio = E.metric === "ratio";
+    if (E.corpus == null || corpora.indexOf(E.corpus) < 0) {
+      E.corpus = corpora.filter(function (c) { return H.some(function (r) { return r.corpus === c && r.ratio != null; }); })[0] || corpora[0];
+    }
+    build($("evo-corpora"), corpora.map(function (c) { return [c, c]; }), "data-evo-corpus");
+    build($("evo-metrics"), [["ratio", t("evolution.metricRatio")], ["time", t("evolution.metricTime")]], "data-evo-metric");
+    press($("evo-corpora"), function (b) { return b.getAttribute("data-evo-corpus") === E.corpus; });
+    press($("evo-metrics"), function (b) { return b.getAttribute("data-evo-metric") === E.metric; });
+    var rows = H.filter(function (r) { return r.corpus === E.corpus; });
+    var sessions = evoSessions(rows), series = evoSeries(rows, ratio);
+    if (!series.length) {
+      $("evo-chart").innerHTML = '<p class="empty">' + esc(t("evolution.empty")) + "</p>";
+      $("evo-legend").innerHTML = "";
+      $("evo-table").innerHTML = "";
+      return;
+    }
+    var all = [];
+    series.forEach(function (s) { s.pts.forEach(function (p) { all.push(p.v); if (p.ci) all.push(p.ci[0], p.ci[1]); }); });
+    var W = 760, L = 64, R = 24, T = 16, PH = 280, B = 100, pw = W - L - R, Ht = T + PH + B;
+    var lo = Math.log(Math.min.apply(null, all) / 1.4), hi = Math.log(Math.max.apply(null, all) * 1.4);
+    var y = function (v) { return T + PH * (1 - (Math.log(v) - lo) / (hi - lo)); };
+    var x = function (k) { return sessions.length === 1 ? L + pw / 2 : L + pw * k / (sessions.length - 1); };
+    var fmt = ratio ? fmtRatio : fmtTime, tick = ratio ? function (k) { return num(k, k >= 1 ? 0 : 1) + "×"; } : fmtTime;
+    var aria = t(ratio ? "evolution.ratioAria" : "evolution.timeAria", { corpus: E.corpus });
+    var s = '<svg viewBox="0 0 ' + W + " " + Ht + '" role="img" aria-label="' + esc(aria) + '">';
+    var ticks = [];
+    for (var e = -3; e <= 4; e++) [1, 2, 5].forEach(function (m) { ticks.push(m * Math.pow(10, e)); });
+    ticks.filter(function (k) { return Math.log(k) > lo && Math.log(k) < hi; }).forEach(function (k) {
+      s += '<line class="axis" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(k).toFixed(1) + '" y2="' + y(k).toFixed(1) + '"/><text class="tick" x="' + (L - 8) + '" y="' + (y(k) + 4).toFixed(1) + '" text-anchor="end">' + tick(k) + "</text>";
+    });
+    if (ratio && Math.log(1) > lo && Math.log(1) < hi) s += '<line class="ref" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(1).toFixed(1) + '" y2="' + y(1).toFixed(1) + '"/>';
+    sessions.forEach(function (name, k) {
+      s += '<text class="tick" text-anchor="end" transform="translate(' + (x(k) + 4).toFixed(1) + " " + (T + PH + 16) + ') rotate(-35)">' + esc(name) + "</text>";
+    });
+    series.forEach(function (sr, i) {
+      var cls = evoCls(sr, i), pts = sr.pts.map(function (p) { return { p: p, x: x(sessions.indexOf(p.session)), y: y(p.v) }; });
+      var run = [];
+      var flush = function () {
+        if (run.length > 1) {
+          s += '<path class="band" d="M' + run.map(function (q) { return q.x.toFixed(1) + " " + y(q.p.ci[1]).toFixed(1); }).join("L") + "L" + run.slice().reverse().map(function (q) { return q.x.toFixed(1) + " " + y(q.p.ci[0]).toFixed(1); }).join("L") + 'z"/>';
+        }
+        run = [];
+      };
+      pts.forEach(function (q) { if (q.p.ci) run.push(q); else flush(); });
+      flush();
+      if (pts.length > 1) s += '<path class="ln ' + cls + (sr.mode === "cold" ? " cold" : "") + '" d="M' + pts.map(function (q) { return q.x.toFixed(1) + " " + q.y.toFixed(1); }).join("L") + '"/>';
+      pts.forEach(function (q) {
+        var ci = q.p.ci ? t("evolution.ci", { lo: fmt(q.p.ci[0]), hi: fmt(q.p.ci[1]) }) : "";
+        var tip = t("evolution.tip", { series: evoLabel(sr, ratio), session: q.p.session, date: fmtDate(q.p.date), value: fmt(q.p.v), ci: ci });
+        if (q.p.ci) s += '<line class="whisker" x1="' + q.x.toFixed(1) + '" x2="' + q.x.toFixed(1) + '" y1="' + y(q.p.ci[0]).toFixed(1) + '" y2="' + y(q.p.ci[1]).toFixed(1) + '"/>';
+        s += "<g><title>" + esc(tip) + '</title><path class="pt ' + cls + '" d="' + evoMark(i, q.x, q.y, 5) + '"/></g>';
+      });
+    });
+    $("evo-chart").innerHTML = s + "</svg>";
+    $("evo-legend").innerHTML = series.map(function (sr, i) { return "<li>" + evoSwatch(sr, i, 28) + "<span>" + esc(evoLabel(sr, ratio)) + "</span></li>"; }).join("");
+    var trs = [];
+    series.forEach(function (sr) {
+      sr.pts.forEach(function (p) {
+        trs.push({ cells: [esc(evoLabel(sr, ratio)), esc(p.session), esc(fmtDate(p.date)), fmt(p.v), p.ci ? fmt(p.ci[0]) + EN + fmt(p.ci[1]) : EN, esc(p.commit || EN)] });
+      });
+    });
+    table($("evo-table"), ["series", "session", "date", "value", "ci", "commit"].map(function (k) { return t("evolution.col." + k); }), trs, { num: [3, 4], caption: t("evolution.tableCaption", { what: t(ratio ? "evolution.tableRatio" : "evolution.tableTime"), corpus: E.corpus }) });
   }
 
   function setTheme(th) {
@@ -883,7 +1037,7 @@ svg .strong { font-weight: 600; }
     build($("views"), [["table", t("results.viewTable")], ["pair", t("results.viewPair")]], "data-view");
     build($("presets"), PRESETS.map(function (p) { return [p.id, t("presets." + p.id + ".label")]; }), "data-preset", "chip");
     build($("kinds"), Object.keys(D.kinds).map(function (k) { return [k, D.kinds[k]]; }), "data-kind", "chip");
-    overview(); hood(); market(); logbook(); versus(); roadmap(); method(); drawParity(); parserNote(); render();
+    overview(); hood(); tactics(); market(); logbook(); versus(); roadmap(); method(); evolution(); drawParity(); parserNote(); render();
     showTab(location.hash.slice(1), false);
   }
 
@@ -943,6 +1097,14 @@ svg .strong { font-weight: 600; }
     var k = b.getAttribute("data-kind");
     S.kind = S.kind === k ? null : k; S.preset = null;
     render();
+  });
+  $("evo-corpora").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-evo-corpus]");
+    if (b) { E.corpus = b.getAttribute("data-evo-corpus"); evolution(); }
+  });
+  $("evo-metrics").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-evo-metric]");
+    if (b) { E.metric = b.getAttribute("data-evo-metric"); evolution(); }
   });
   $("tiers").addEventListener("click", function (e) {
     var b = e.target.closest("[data-tier]");

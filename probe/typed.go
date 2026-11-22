@@ -191,7 +191,7 @@ func buildGraph(listed []*Listed) (*graph, []*Pkg, error) {
 				d.dependents = append(d.dependents, p)
 			}
 		}
-		p.pending.Store(int32(len(p.deps)))
+		p.pending.Store(int32(len(p.deps))) //nolint:gosec // a package imports far fewer than 2^31 packages
 	}
 	if !acyclic(pkgs) {
 		return nil, nil, errors.New("import cycle in the package graph")
@@ -253,7 +253,8 @@ func checkOne(now port.Clock, g *graph, fset *token.FileSet, p *Pkg, o TypedOpti
 		FakeImportC:      true,
 		Sizes:            types.SizesFor("gc", runtime.GOARCH),
 		Error: func(err error) {
-			if te, ok := err.(types.Error); ok {
+			var te types.Error
+			if errors.As(err, &te) {
 				p.Errors = append(p.Errors, te)
 			}
 		},

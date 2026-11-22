@@ -1,0 +1,12 @@
+//nolint:forbidigo
+
+// Package p is documented.
+package p
+
+func bad()   {}
+func worse() {}
+
+func f() {
+	bad()
+	worse() // want
+}

@@ -1,0 +1,1 @@
+testdata/invalid/unknown-rule.yml:3: unknown rule "no-such-rule"; known rules: doc-comment, adr-ref, clock-seam, env-root, layout, no-init, forbid-call, deny-import, nolint-unused

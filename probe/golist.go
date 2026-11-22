@@ -2,6 +2,7 @@ package probe
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -54,7 +55,7 @@ func GoList(now port.Clock, dir, pattern string, o ListOptions) (Listing, error)
 		args = append(args, "-test")
 	}
 	args = append(args, pattern)
-	cmd := exec.Command("go", args...)
+	cmd := exec.CommandContext(context.Background(), "go", args...) //nolint:forbidigo // developer probe with no caller context
 	cmd.Dir = dir
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr

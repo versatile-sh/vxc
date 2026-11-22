@@ -5,6 +5,24 @@ import (
 	"sort"
 )
 
+// Severity is how a finding counts: an Error fails the run, a Warn is reported only.
+type Severity uint8
+
+const (
+	// Error is the default severity; a run with an Error finding exits 1.
+	Error Severity = iota
+	// Warn is reported but does not fail the run.
+	Warn
+)
+
+// String returns "error" or "warning".
+func (s Severity) String() string {
+	if s == Warn {
+		return "warning"
+	}
+	return "error"
+}
+
 // String renders a finding as file:line:col: message, the format golangci-lint and vlint print.
 func (f Finding) String() string {
 	return fmt.Sprintf("%s: %s", f.Pos, f.Message)

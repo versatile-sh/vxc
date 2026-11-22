@@ -26,17 +26,38 @@ var allowed = map[string]map[string]bool{
 	"api":    set("api", "schema"),
 }
 
+// Options configures the rule; ForbiddenFolders, when not nil, replaces the shared list of folder names that are
+// outside the layout. The import directions between layers are fixed.
+type Options struct {
+	ForbiddenFolders []string `yaml:"forbidden-folders"`
+}
+
 // Rule reports folders outside the port/core/service/app layout and imports that point against the layers.
 // The folder finding is package-scoped: the engine keeps it once per package.
-type Rule struct{}
+type Rule struct{ forbidden map[string]bool }
+
+// Configure returns a copy of the rule with the options applied.
+func (r Rule) Configure(o Options) Rule {
+	if o.ForbiddenFolders != nil {
+		r.forbidden = set(o.ForbiddenFolders...)
+	}
+	return r
+}
+
+func (r Rule) folders() map[string]bool {
+	if r.forbidden != nil {
+		return r.forbidden
+	}
+	return forbidden
+}
 
 // Name returns the rule name.
 func (Rule) Name() string { return Name }
 
 // CheckPackage reports the folder finding, generated files included; the engine keeps one per package.
-func (Rule) CheckPackage(f port.File, report port.Report) {
+func (r Rule) CheckPackage(f port.File, report port.Report) {
 	if rel, ok := module.Rel(f); ok {
-		folder(f, rel, report)
+		folder(f, rel, r.folders(), report)
 	}
 }
 
@@ -71,13 +92,13 @@ func set(names ...string) map[string]bool {
 	return m
 }
 
-func folder(f port.File, rel string, report port.Report) {
+func folder(f port.File, rel string, names map[string]bool, report port.Report) {
 	parts := strings.Split(rel, "/")
 	bad := ""
 	switch {
-	case forbidden[parts[0]]:
+	case names[parts[0]]:
 		bad = parts[0]
-	case parts[0] == "internal" && len(parts) > 1 && (forbidden[parts[1]] || layers[parts[1]]):
+	case parts[0] == "internal" && len(parts) > 1 && (names[parts[1]] || layers[parts[1]]):
 		bad = parts[0] + "/" + parts[1]
 	}
 	if bad == "" {

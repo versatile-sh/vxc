@@ -1,0 +1,6 @@
+options:
+  deny-import:
+    lists:
+      - name: x
+        files: everything
+        deny: [{pkg: log, message: no}]

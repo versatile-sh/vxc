@@ -1,0 +1,1 @@
+testdata/invalid/rules-not-mapping.yml:1: expected a mapping of rule id to off, warn or error

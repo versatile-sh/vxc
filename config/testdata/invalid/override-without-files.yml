@@ -1,0 +1,4 @@
+overrides:
+  - files: ["a/**"]
+    rules: {layout: off}
+  - rules: {layout: warn}
