@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/versatile-sh/vxc/test/app"
+	"github.com/versatile-sh/vxc/test/trace"
 )
 
 var reader = map[string]string{
@@ -128,5 +129,53 @@ func TestUnreadableDirectoryFailsTheRun(t *testing.T) {
 	code, out, errOut := run(t, dir, "-all", "--", "-count=1")
 	if code != 1 || !strings.Contains(out, "[setup failed]") || !strings.Contains(out, "permission denied") {
 		t.Fatalf("an unreadable directory must fail the run as go test does: code %d out %q err %q", code, out, errOut)
+	}
+}
+
+func TestRerunReusesTheLinkedBinaryOfAnUncachedPackage(t *testing.T) {
+	env(t)
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod":      "module example.com/k\n\ngo 1.22\n",
+		"f/f_test.go": "package f\n\nimport \"testing\"\n\nfunc TestF(t *testing.T) { t.Fatal(\"red\") }\n",
+		"e/e_test.go": "package e\n\nimport (\n\t\"os\"\n\t\"testing\"\n)\n\nfunc TestMain(m *testing.M) { os.Exit(0) }\n",
+	})
+	cache := t.TempDir()
+	links := func() (map[string]trace.Phase, string) {
+		tf := filepath.Join(t.TempDir(), "trace.json")
+		code, out, errOut := run(t, dir, "-all", "-cache", cache, "-trace", tf, "--", "-count=1")
+		if code != 1 || !strings.Contains(out, "FAIL\texample.com/k/f") || !strings.Contains(out, "ok  \texample.com/k/e") {
+			t.Fatalf("code %d out %q err %q", code, out, errOut)
+		}
+		b, err := os.ReadFile(tf)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var tr trace.Trace
+		if err := json.Unmarshal(b, &tr); err != nil {
+			t.Fatal(err)
+		}
+		got := map[string]trace.Phase{}
+		for _, p := range []string{"example.com/k/f", "example.com/k/e"} {
+			if pk := tr.Packages[p]; pk != nil && pk.Phases[trace.Link] != nil {
+				got[p] = *pk.Phases[trace.Link]
+			}
+		}
+		return got, out
+	}
+	links()
+	got, _ := links()
+	for p, ph := range got {
+		if ph.Actions != 1 || ph.Cached != 1 {
+			t.Fatalf("an unchanged failing or uncacheable package must reuse its linked binary: %s %+v", p, ph)
+		}
+	}
+	if len(got) != 2 {
+		t.Fatalf("both packages must report a reused link: %+v", got)
+	}
+	write(t, dir, map[string]string{"f/f_test.go": "package f\n\nimport \"testing\"\n\nfunc TestF(t *testing.T) { t.Fatal(\"still red\") }\n"})
+	_, out := links()
+	if !strings.Contains(out, "still red") {
+		t.Fatalf("a changed package must link a new binary, not reuse the old one: %q", out)
 	}
 }

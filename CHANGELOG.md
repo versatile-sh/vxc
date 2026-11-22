@@ -26,6 +26,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- vxtest keeps the linked test binary of a package whose result is not cached (a failure, or a `TestMain` that never calls `m.Run`) under `bin` in the cache folder, one per package, and reruns it without linking when its source key is unchanged. etcd no-change rerun, preliminary (cores 12-15, outside the lock): 9.6 to 1.1-1.2 CPU-s, 5 links to 0.
 - vxtest trace views: `--trace FILE` also writes `FILE.chrome.json` (Chrome Trace Event format, one row per worker); `vxtest stats --phases --html PAGE [--from FILE]` writes a self-contained page of phase bars per package.
 - vxtest telemetry: a one-line phase summary after every run (select, compile, link, vet, test, go; wall and CPU, cache hits, tests run and skipped), `--trace FILE` per package as JSON, `vxtest stats --phases` for the last run.
 - vxtest fails the run, as `go test` does, when a directory under the pattern cannot be read: the pattern error is reported as `FAIL <pattern> [setup failed]` with its message, never cached, instead of `[no test files]` and exit 0. The `unreadable-setup-failed` divergence is gone.

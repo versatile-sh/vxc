@@ -672,6 +672,21 @@ The same three commits traced with `--trace` (one run each, cores 12-15 outside 
 
 With a warm build cache, linking test binaries is 70 to 80% of the CPU of both tools: go never caches a linked test binary, and `-count=1` relinks every one. vxtest's gain is fewer links, one per selected package with tests; on the leaf CLI change the 25 binaries it links run mostly skipped tests under `-short`, so link time dominates the selection too. The result cache removes the link on a hit (source keys, no build).
 
+### No-change rerun (etcd, preliminary)
+
+etcd at `f60b69afdf11`, every `go.work` module, `vxtest --all --cache` then the same command again with nothing changed, `-short`, cores 12-15 outside the lock, `GOMAXPROCS=4`, warm build cache; one warm-up run, then n=3. Before, from the earlier trace; after, with the linked test binary kept for each package whose result is not cached:
+
+| vxtest | CPU s | Link (binaries) | Test execution | Results cached |
+|---|---|---|---|---|
+| before | 9.2 | 6.9 (5) | 0.4 | 95 of 100 |
+| after (3 runs) | 1.1, 1.2, 1.2 | 0.0 (0 run, 5 reused) | 0.3 | 95 of 100 |
+
+The five packages that rerun are two that fail on this machine at every commit (`pkg/v3/expect`, `server/v3/embed`) and three whose `TestMain` never calls `m.Run` under `-short`, so they write no test log (`tests/v3/common`, `tests/integration/clientv3/concurrency`, `tests/integration/clientv3/examples`). go test does not cache them either (no test log, no inputs to key on), so their results still run; only their link is saved. The kept binaries take 142 MB for these five. go test's own rerun on the same tree was 6.2 to 7.3 CPU s in the earlier session; the locked comparison of both is pending (measurements paused by the machine load cap).
+
+### Injected faults on tsuru (missed-failure check)
+
+`init` panics injected into six library files of tsuru (`28b7842cf`), each compared with a full `go test -count=1 -run ^$ ./...`: vxtest left out `volume` (two faults) and `provision/kubernetes` (one) although they failed. Neither imports the faulted package, and both fail on the clean tree with no fault (two runs, each after a 30 s timeout: `TestMain` needs MongoDB at `127.0.0.1:27017`). They are failures of the environment, not misses: no fault reaches them, so none is observable through them.
+
 ## TypeScript linters, for reference
 
 The same procedure applied to the TypeScript tools, on a private React application of 2,562 files and 240,137 lines. A ratio is given only where both tools reported the same findings.

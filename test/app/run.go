@@ -27,6 +27,7 @@ type outcome struct {
 	output  []byte
 	summary string
 	failed  bool
+	stored  bool
 }
 
 var saltEnv = []string{"GOVERSION", "GOROOT", "GOOS", "GOARCH", "GOAMD64", "GOARM", "GOARM64", "GO386", "GOPPC64", "GOMIPS", "GOMIPS64", "GORISCV64", "GOWASM",
@@ -93,19 +94,30 @@ func hit(store resultcache.Results, k cache.Key, p *load.Package, out *outcome) 
 	if err != nil {
 		return false
 	}
-	*out = outcome{output: r.Output, summary: "ok  \t" + p.ImportPath + "\t(cached)"}
+	*out = outcome{output: r.Output, summary: "ok  \t" + p.ImportPath + "\t(cached)", stored: true}
 	return true
 }
 
 func runMissed(ctx context.Context, dir string, o options, store resultcache.Results, book *cost.Book, keys map[string]cache.Key, missed []*load.Package, rf goFlags, stdout, stderr io.Writer) (map[string]outcome, bool, error) {
-	bins, err := os.MkdirTemp("", "vxtest-bin-")
+	kept := o.binaries()
+	bins, err := kept.scratch()
 	if err != nil {
 		return nil, false, err
 	}
 	defer os.RemoveAll(bins)
 	failed := false
 	built := map[string]string{}
-	for i, batch := range batches(missed) {
+	var link []*load.Package
+	for i, p := range missed {
+		bin := filepath.Join(bins, "kept", strconv.Itoa(i), execName(p.ImportPath)+".test")
+		if k, ok := keys[p.ImportPath]; ok && kept.take(p.ImportPath, k, bin) {
+			built[p.ImportPath] = bin
+			o.tr.Add(trace.Link, p.ImportPath, 0, 0, true)
+			continue
+		}
+		link = append(link, p)
+	}
+	for i, batch := range batches(link) {
 		out := filepath.Join(bins, strconv.Itoa(i))
 		graph := o.actionGraph()
 		args := slices.Concat([]string{"test", "-c", "-o", out + string(filepath.Separator)}, graph.flag, rf.build(), importPaths(batch))
@@ -130,6 +142,11 @@ func runMissed(ctx context.Context, dir string, o options, store resultcache.Res
 	outs := make([]outcome, len(runnable))
 	book.Schedule(importPaths(runnable), rf.workers, o.res.memBudgetKiB(), func(i int) {
 		outs[i] = runOne(ctx, store, book, o.tr, keys, runnable[i], built[runnable[i].ImportPath], rf, stderr)
+		if k, ok := keys[runnable[i].ImportPath]; ok && !outs[i].stored {
+			if err := kept.keep(runnable[i].ImportPath, k, built[runnable[i].ImportPath]); err != nil {
+				fmt.Fprintln(stderr, "vxtest: warning: test binary cache:", err)
+			}
+		}
 	})
 	if err := book.Save(); err != nil {
 		fmt.Fprintln(stderr, "vxtest: warning: cost book:", err)
@@ -180,16 +197,19 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 		}
 		return outcome{output: output, summary: fmt.Sprintf("FAIL\t%s\t%.3fs", p.ImportPath, elapsed), failed: true}
 	}
+	stored := false
 	if keyed {
 		if log, err := os.ReadFile(logf); err == nil {
 			if ins, err := store.ParseLog(log, p.Dir); err == nil {
-				if err := store.Put(key, ins, resultcache.Result{Package: p.ImportPath, Output: output, Elapsed: elapsed}); err != nil {
+				err := store.Put(key, ins, resultcache.Result{Package: p.ImportPath, Output: output, Elapsed: elapsed})
+				if err != nil {
 					fmt.Fprintln(stderr, "vxtest: warning: result cache:", err)
 				}
+				stored = err == nil
 			}
 		}
 	}
-	return outcome{output: output, summary: fmt.Sprintf("ok  \t%s\t%.3fs", p.ImportPath, elapsed)}
+	return outcome{output: output, summary: fmt.Sprintf("ok  \t%s\t%.3fs", p.ImportPath, elapsed), stored: stored}
 }
 
 func report(w io.Writer, pkg string, r outcome, rf goFlags) {
