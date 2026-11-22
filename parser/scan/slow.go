@@ -14,7 +14,7 @@ const (
 )
 
 func (s *Scanner) errorAt(offs int, msg string) {
-	s.errs = append(s.errs, Error{Offset: offs, Msg: msg})
+	s.errs = append(s.errs, Error{Offset: offs, Msg: msg, Token: len(s.kind)})
 }
 
 func (s *Scanner) errorf(offs int, format string, args ...any) {

@@ -1,0 +1,18 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser valid
+summary: a type switch, indented with spaces and with trailing blanks
+-- a.go --
+package m  
+
+func Name(v any) string {  
+  switch x := v.(type) {  
+  case int:  
+    _ = x  
+    return "int"  
+  case string, []byte:  
+    return "text"  
+  }  
+  return ""  
+}  

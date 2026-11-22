@@ -3,7 +3,7 @@
 package ast
 
 // SchemaHash identifies the schema the node store was generated from.
-const SchemaHash uint32 = 0xee95b396
+const SchemaHash uint32 = 0x40ffdc38
 
 // The node kinds.
 const (
@@ -11,6 +11,8 @@ const (
 	KindRoot
 	KindIdent
 	KindBasicLit
+	KindEmptyPath
+	KindBadExpr
 	KindEllipsis
 	KindFuncLit
 	KindCompositeLit
@@ -24,6 +26,7 @@ const (
 	KindStarExpr
 	KindUnaryExpr
 	KindBinaryExpr
+	KindMisplacedAssign
 	KindKeyValueExpr
 	KindArrayType
 	KindStructType
@@ -36,13 +39,34 @@ const (
 	KindImportSpec
 	KindValueSpec
 	KindTypeSpec
+	KindBadDecl
 	KindGenDecl
 	KindFuncDecl
+	KindBadStmt
+	KindDeclStmt
+	KindEmptyStmt
+	KindLabeledStmt
+	KindExprStmt
+	KindSendStmt
+	KindIncDecStmt
+	KindAssignStmt
+	KindGoStmt
+	KindDeferStmt
+	KindReturnStmt
+	KindBranchStmt
 	KindBlockStmt
+	KindIfStmt
+	KindCaseClause
+	KindSwitchStmt
+	KindTypeSwitchStmt
+	KindCommClause
+	KindSelectStmt
+	KindForStmt
+	KindRangeStmt
 	NumKinds
 )
 
-var kindNames = [...]string{"None", "Root", "Ident", "BasicLit", "Ellipsis", "FuncLit", "CompositeLit", "ParenExpr", "SelectorExpr", "IndexExpr", "IndexListExpr", "SliceExpr", "TypeAssertExpr", "CallExpr", "StarExpr", "UnaryExpr", "BinaryExpr", "KeyValueExpr", "ArrayType", "StructType", "FuncType", "InterfaceType", "MapType", "ChanType", "Field", "FieldList", "ImportSpec", "ValueSpec", "TypeSpec", "GenDecl", "FuncDecl", "BlockStmt"}
+var kindNames = [...]string{"None", "Root", "Ident", "BasicLit", "EmptyPath", "BadExpr", "Ellipsis", "FuncLit", "CompositeLit", "ParenExpr", "SelectorExpr", "IndexExpr", "IndexListExpr", "SliceExpr", "TypeAssertExpr", "CallExpr", "StarExpr", "UnaryExpr", "BinaryExpr", "MisplacedAssign", "KeyValueExpr", "ArrayType", "StructType", "FuncType", "InterfaceType", "MapType", "ChanType", "Field", "FieldList", "ImportSpec", "ValueSpec", "TypeSpec", "BadDecl", "GenDecl", "FuncDecl", "BadStmt", "DeclStmt", "EmptyStmt", "LabeledStmt", "ExprStmt", "SendStmt", "IncDecStmt", "AssignStmt", "GoStmt", "DeferStmt", "ReturnStmt", "BranchStmt", "BlockStmt", "IfStmt", "CaseClause", "SwitchStmt", "TypeSwitchStmt", "CommClause", "SelectStmt", "ForStmt", "RangeStmt"}
 
 // String returns the kind's name.
 func (k Kind) String() string {

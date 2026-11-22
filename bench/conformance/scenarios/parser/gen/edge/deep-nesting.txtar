@@ -1,0 +1,9 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser edge
+summary: deeply nested composite literals
+-- a.go --
+package m
+
+var X = [][][][]int{{{{1}}}}

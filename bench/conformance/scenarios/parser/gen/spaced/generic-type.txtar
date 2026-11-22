@@ -1,0 +1,15 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser valid
+summary: a generic type with a method, indented with spaces and with trailing blanks
+-- a.go --
+package m  
+
+type Stack[T any] struct {  
+  items []T  
+}  
+
+func (s *Stack[T]) Push(v T) {  
+  s.items = append(s.items, v)  
+}  

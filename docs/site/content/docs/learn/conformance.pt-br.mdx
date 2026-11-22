@@ -1,0 +1,98 @@
+---
+title: "Conformidade"
+description: "Como o vxc prova que cada ferramenta se comporta como a que ela substitui: centenas de cenários pequenos, rodados nas duas, comparados byte a byte."
+---
+
+{/* i18n-meta:c92cf4f20aeb */}
+
+{/* i18n-section:d7e0067864c4 */}
+
+Uma ferramenta mais rápida só vale a pena se der a mesma resposta que a ferramenta que ela substitui. O vxc verifica isso com uma suíte de conformidade: cenários pequenos, cada um rodado na ferramenta do vxc e em cada par que ela afirma igualar, com as saídas comparadas. Uma diferença quebra o build, a menos que esteja escrita, com o motivo, no `DIVERGENCES.md` da ferramenta.
+
+{/* i18n-section:a7580f041788 */}
+
+## A matriz
+
+Medida em 2026-11-22 com `mise run conform`. "Igual" quer dizer os mesmos achados nas mesmas posições com o mesmo texto, os mesmos bytes formatados, os mesmos pacotes com os mesmos campos, ou os mesmos pacotes falhando, e a mesma classe de saída (limpo, achados, erro).
+
+| Ferramenta | Par | Cenários | Iguais | Divergências listadas | Falhas |
+|---|---|---:|---:|---:|---:|
+| vxlint | golangci-lint 2.15.0 | 204 | 189 | 15 | 0 |
+| vxlint | vlint 0.4.1 | 130 | 130 | 0 | 0 |
+| vxfmt | gofmt (Go 1.27.3) | 150 | 150 | 0 | 0 |
+| vxfmt | gofmt -s (Go 1.27.3) | 150 | 150 | 0 | 0 |
+| vxfmt | gofumpt 0.12.0 | 150 | 150 | 0 | 0 |
+| vxfmt | goimports (x/tools 0.53.0) | 150 | 150 | 0 | 0 |
+| vxc_parser | go/parser (Go 1.27.3) | 162 | 154 | 8 | 0 |
+| vxtest | go test (Go 1.27.3) | 100 | 100 | 0 | 0 |
+| kit/load | go list -e -deps -test (Go 1.27.3) | 135 | 135 | 0 | 0 |
+
+{/* i18n-section:b5a25726b49d */}
+
+## Um cenário
+
+Um cenário é um diretório pequeno: um `go.mod`, alguns arquivos Go, às vezes um arquivo de configuração. Ele fica guardado como um arquivo txtar em `bench/conformance/scenarios`, com um cabeçalho que diz qual ferramenta ele testa, contra quais pares e que tipo de caso ele é:
+
+```
+tool: vxlint
+peers: golangci-lint
+category: finding
+rules: forbid-call
+summary: fmt.Println in a library package
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "fmt"
+
+func F() { fmt.Println("x") }
+```
+
+As categorias são `success` (nada a reportar), `finding` (algo a reportar), `failure` (a entrada tem de ser rejeitada) e `edge`. O executor confere a categoria dos dois lados, então um cenário não passa com as duas ferramentas sem fazer nada: um cenário `finding` em que nenhuma reporta nada falha, e também um cenário `failure` que nenhuma rejeita. Uma falha cuja saída não tem linha a comparar precisa citar uma frase que o erro de cada ferramenta tem de conter.
+
+A maioria dos cenários vem de tabelas em `bench/conformance/gen_*_test.go`: cada idioma, regra ou layout de módulo é escrito uma vez e combinado com os lugares onde pode aparecer. Um teste falha quando um arquivo gerado está desatualizado.
+
+{/* i18n-section:20d63a7b8eec */}
+
+## O que é comparado
+
+| Ferramenta | Pares | Comparado |
+|---|---|---|
+| `vxlint` | golangci-lint (gochecknoinits, forbidigo, depguard, nolintlint), vlint (doc-comment, adr-ref, clock-seam, env-root, layout) | Cada achado como `arquivo:linha:coluna: mensagem`, a classe de saída e a posição e o texto de cada erro de sintaxe |
+| `vxfmt` | gofmt, gofmt -s, gofumpt, goimports | Os bytes exatos de cada arquivo formatado, a classe de saída e cada erro de sintaxe; o vxfmt também formata de novo a própria saída, que não pode mudar |
+| `vxc_parser` | `go/parser` com comentários, sem resolução de objetos | A árvore inteira impressa por `ast.Fprint` com as posições resolvidas, os corpos de função esvaziados dos dois lados porque o vxc_parser os lê sob demanda, e a posição e o texto do primeiro erro de sintaxe |
+| `vxtest` | `go test ./...` | A classe de saída e o conjunto de pacotes que falham depois de uma mudança: o cenário é commitado num repositório novo, seus arquivos `.change/` são aplicados, e o `vxtest -since HEAD` tem de falhar exatamente onde o `go test ./...` falha, para falhas, panics, timeouts, falhas de build, skips, embeds e testdata |
+| `kit/load` | `go list -e -deps -test -json` | Cada pacote: caminho de importação, nome, pasta, variante de teste, arquivos Go, cgo, de teste e de embed, importações, módulo, se é dependência ou padrão, e se carrega um erro |
+
+As saídas passam por poucos normalizadores, todos em `bench/conformance`: a pasta temporária sai dos caminhos, as linhas são ordenadas, e o sufixo `(linter)` do golangci-lint e o prefixo do GOROOT são removidos. Cada ferramenta roda numa cópia nova do cenário, com o comando go offline (`GOPROXY=off`, `GOTOOLCHAIN=local`, `GOFLAGS` vazio). O golangci-lint ganha uma pasta de cache por ambiente (veja abaixo).
+
+{/* i18n-section:1163e084e4cf */}
+
+## Divergências
+
+Uma diferença que o vxc mantém de propósito fica listada no `DIVERGENCES.md` do seu módulo (`lint/`, `fmt/`, `parser/`, `test/`, `kit/load/`), e um cenário a mostra. O executor falha quando um cenário cita uma divergência que não está listada, ou uma que já não difere, e cada um desses cenários fixa a classe de saída dos dois lados, para que outra diferença não se esconda atrás dela. No vxlint, as listadas são: sem checagem de tipos, então um arquivo que faz parse mas não passa na checagem de tipos ainda é analisado; o `forbid-call` casa um nome de importação sombreado; o parse padrão pula os corpos de função que nenhuma regra lê; o `//nolint` também aceita os ids de regra do próprio vxlint; a mensagem de diretiva não usada cita a regra do vxlint; e o vxlint reporta cada achado de uma linha, onde o golangci-lint guarda um por padrão. O dono aceitou duas delas como recursos do vxc sobre um comportamento idêntico: o `//nolint` com os ids de regra do vxlint e a mensagem de diretiva não usada. No vxc_parser: um erro de sintaxe dentro de um corpo de função só aparece quando o corpo é lido; um colchete desbalanceado é reportado no colchete com a mensagem do próprio vxc_parser, o que não foi aceito e some com a fase 2 do parser.
+
+Ferramentas que parecem pares mas implementam outra regra, como a `exported` do revive e as ST1000 a ST1022 do staticcheck diante do `doc-comment`, aparecem no relatório como não pares, em vez de comparadas.
+
+{/* i18n-section:38ec6a17bff1 */}
+
+## Como rodar
+
+```
+mise run conform
+mise run conform -- -out /tmp/conform        # also writes conformance.json and conformance.md
+go run ./bench/cmd/vxbench conform -tools vxfmt -tags messy
+```
+
+O `mise run conform` precisa de cada par na versão fixada (as versões estão no `mise.toml`); um par ausente ou em outra versão faz a execução falhar em vez de ser pulado. O `mise run check` roda o `mise run conform:fast`, todos os cenários menos os marcados `slow` (as mudanças do vxtest fora do pacote `c` da cadeia), em cerca de 25 segundos; a suíte inteira leva cerca de 35 segundos.
+
+{/* i18n-section:55972b7cb355 */}
+
+## O que ela encontrou
+
+A suíte encontrou e corrigiu estas diferenças no vxc: o `forbid-call` imprimia `forbidden because ""` para um padrão sem mensagem, onde o forbidigo cita o padrão; o `kit/load` deixava passar cinco erros que o `go list` reporta (um ciclo de importação atribuído ao pacote errado, um ciclo de importação via teste, uma importação local, a importação de um pacote main e um `go.mod` que pede um Go mais novo) e tinha forma diferente em cinco situações (sem `go.mod`, `./...` na raiz de um workspace que não é módulo, uma pasta que não existe, um `vendor/modules.txt` inconsistente, um módulo sem poda sem linhas no `go.sum`); o `vxlint -rules` rejeitava `nolint-unused`; e os erros "expected X, found Y" do vxc_parser citavam o tipo do token (`found INT`) onde o go/parser cita o token (`found 1`). Enquanto a suíte rodava, o teste de fuzz do próprio parser também encontrou uma linha `//go:build` com um retorno de carro no meio, que dava uma versão do Go que o go/parser não vê; isso também foi corrigido.
+
+Ela também encontrou um bug num par: o golangci-lint indexa o cache só pelo conteúdo dos arquivos, então os mesmos arquivos analisados com `GOOS=windows` e depois no Linux repetem os issues do Windows. A suíte dá ao golangci-lint uma pasta de cache por ambiente, e a metodologia de benchmark faz o mesmo.

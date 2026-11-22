@@ -1,0 +1,16 @@
+tool: vxlint
+peers: vlint
+category: success
+tags: vlint doc-comment
+rules: doc-comment
+summary: an exported type with a doc comment
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+// Package m is a fixture.
+package m
+
+// T is empty.
+type T struct{}

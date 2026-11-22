@@ -10,21 +10,34 @@ import (
 	"strings"
 )
 
-// Tools are the suites: vxlint against golangci-lint and vlint, kit/load against go list. root is the repository root,
-// env the environment the sides start from.
-func Tools(root, vxlintBin string, env []string) []Tool {
+// Tools are the suites: vxlint against golangci-lint and vlint, vxfmt against gofmt, gofmt -s, gofumpt and goimports,
+// vxc_parser against go/parser, vxtest against go test, kit/load against go list. root is the repository root, bins the vxc binaries by name, env the sides' environment.
+func Tools(root string, bins map[string]string, env []string) []Tool {
+	vxlintBin := bins["vxlint"]
 	return []Tool{
 		{Name: "vxlint", Self: Vxlint(env, vxlintBin), Peers: []Side{GolangciLint(env), Vlint(env)}, Divergences: filepath.Join(root, "lint", "DIVERGENCES.md"),
-			Rewrites: map[string]func(string) string{"nolint-unused-text": NolintText}},
+			Rewrites: map[string]func(string) string{"nolint-unused-text": NolintText}, Supersets: map[string]bool{"uniq-by-line": true}},
+		{Name: "vxfmt", Self: Vxfmt(env, bins["vxfmt"]), SelfPerPeer: true, Divergences: filepath.Join(root, "fmt", "DIVERGENCES.md"), Peers: []Side{
+			Formatter(env, "gofmt", "gofmt", "go1.27.3", toolVersion("go", "version")),
+			Formatter(env, "gofmt-s", "gofmt", "go1.27.3", toolVersion("go", "version"), "-s"),
+			Formatter(env, "gofumpt", "gofumpt", "v0.12.0", toolVersion("gofumpt", "--version")),
+			Formatter(env, "goimports", "goimports", "v0.53.0", moduleVersion("goimports")),
+		}},
+		{Name: "vxc_parser", Self: VxcParser(), Peers: []Side{GoParser()}, Divergences: filepath.Join(root, "parser", "DIVERGENCES.md")},
+		{Name: "vxtest", Self: Vxtest(env, bins["vxtest"]), Peers: []Side{GoTest(env)}, Divergences: filepath.Join(root, "test", "DIVERGENCES.md")},
 		{Name: "kit/load", Self: KitLoad(env), Peers: []Side{GoList(env)}, Divergences: filepath.Join(root, "kit", "load", "DIVERGENCES.md")},
 	}
 }
 
 // Pending names the tools that have no suite yet because their module is not on main, with the peers they will have.
-var Pending = map[string][]string{
-	"vxfmt":      {"gofmt", "gofmt -s", "gofumpt", "goimports"},
-	"vxc_parser": {"go/parser"},
-	"vxtest":     {"go test"},
+var Pending = map[string][]string{}
+
+// NotPeers names, per tool, the tools that look like peers but are not, with the reason; the report lists them.
+var NotPeers = map[string]map[string]string{
+	"vxlint": {
+		"revive":      "doc-comment ports go-lint's comment rule, not revive's exported rule; vxlint migrate maps revive to it only as partial",
+		"staticcheck": "ST1000, ST1020, ST1021 and ST1022 check doc comment wording, a different rule; vxlint migrate maps them only as partial",
+	},
 }
 
 // Count is one tool and peer row of the matrix.
@@ -41,9 +54,10 @@ type Count struct {
 
 // Report is a whole run: the matrix rows, every cell, and the tools still pending.
 type Report struct {
-	Matrix  []Count             `json:"matrix"`
-	Cells   map[string][]Cell   `json:"cells"`
-	Pending map[string][]string `json:"pending"`
+	Matrix   []Count                      `json:"matrix"`
+	Cells    map[string][]Cell            `json:"cells"`
+	Pending  map[string][]string          `json:"pending"`
+	NotPeers map[string]map[string]string `json:"notPeers"`
 }
 
 // Summarise counts the cells of one tool per peer.
@@ -108,6 +122,14 @@ func (r *Report) WriteMarkdown(w io.Writer) error {
 		b.WriteString("\n## Pending\n\nNo suite runs for these tools yet: their module is not on main.\n\n")
 		for _, t := range slices.Sorted(maps.Keys(r.Pending)) {
 			fmt.Fprintf(&b, "- %s: %s\n", t, strings.Join(r.Pending[t], ", "))
+		}
+	}
+	if len(r.NotPeers) > 0 {
+		b.WriteString("\n## Not peers\n\nThese tools are not compared: they do not implement the same rule.\n\n")
+		for _, t := range slices.Sorted(maps.Keys(r.NotPeers)) {
+			for _, p := range slices.Sorted(maps.Keys(r.NotPeers[t])) {
+				fmt.Fprintf(&b, "- %s vs %s: %s\n", t, p, r.NotPeers[t][p])
+			}
 		}
 	}
 	for _, tool := range slices.Sorted(maps.Keys(r.Cells)) {

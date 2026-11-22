@@ -1,0 +1,25 @@
+tool: vxlint
+peers: vlint
+category: success
+tags: vlint doc-comment
+rules: doc-comment
+summary: the Unordered output comment of an example
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+// Package m is a fixture.
+package m
+
+// F returns one.
+func F() int { return 1 }
+-- a_test.go --
+package m
+
+import "fmt"
+
+func ExampleF() {
+	fmt.Println(F())
+	// Unordered output: 1
+}

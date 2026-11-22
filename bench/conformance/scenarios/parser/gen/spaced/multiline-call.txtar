@@ -1,0 +1,17 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser valid
+summary: a call with one argument per line, indented with spaces and with trailing blanks
+-- a.go --
+package m  
+
+import "fmt"  
+
+func Log(a, b, c string) {  
+  fmt.Println(  
+    a,  
+    b,  
+    c,  
+  )  
+}  

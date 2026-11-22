@@ -1,0 +1,15 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser valid
+summary: a const block with iota
+-- a.go --
+package m
+
+type Color int
+
+const (
+	Red Color = iota
+	Green
+	Blue
+)

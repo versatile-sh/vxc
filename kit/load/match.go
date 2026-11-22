@@ -2,6 +2,7 @@ package load
 
 import (
 	"io/fs"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -12,6 +13,7 @@ type candidate struct {
 	mod       *Module
 	std       bool
 	wild      bool
+	err       error
 }
 
 func (l *loader) match(patterns []string) ([]*Package, error) {
@@ -34,6 +36,10 @@ func (l *loader) match(patterns []string) ([]*Package, error) {
 	}
 	roots := make([]*Package, 0, len(found))
 	for _, c := range found {
+		if c.err != nil {
+			roots = append(roots, failed(c.path, c.err))
+			continue
+		}
 		if c.dir == "" {
 			r := l.resolve(c.path, false)
 			roots = append(roots, failed(c.path, r.err))
@@ -51,6 +57,16 @@ func (l *loader) candidates(pattern string) ([]candidate, error) {
 			base, wild = ".", true
 		}
 		dir := absUnder(l.cfg.Dir, filepath.FromSlash(base))
+		if _, _, err := l.dirPath(dir); err != nil {
+			where := "main module or its"
+			if l.mods.workspace {
+				where = "modules listed in go.work or their"
+			}
+			return []candidate{{path: pattern, err: errorf("pattern %s: directory prefix %s does not contain %s selected dependencies", pattern, base, where)}}, nil
+		}
+		if !wild && !isDir(dir) {
+			return []candidate{{path: pattern, err: errorf("stat %s: directory not found", dir)}}, nil
+		}
 		if !wild {
 			path, mod, err := l.dirPath(dir)
 			if err != nil {
@@ -134,4 +150,9 @@ func (l *loader) walk(root string, keep func(string) bool) ([]candidate, error) 
 		return nil
 	})
 	return out, err
+}
+
+func isDir(dir string) bool {
+	info, err := os.Stat(dir)
+	return err == nil && info.IsDir()
 }

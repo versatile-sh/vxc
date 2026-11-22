@@ -1,0 +1,16 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser valid
+summary: range over an int and over a function, indented with spaces and with trailing blanks
+-- a.go --
+package m  
+
+func Each(n int, seq func(func(int) bool)) {  
+  for i := range n {  
+    _ = i  
+  }  
+  for v := range seq {  
+    _ = v  
+  }  
+}  

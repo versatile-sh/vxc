@@ -37,6 +37,8 @@ type Scenario struct {
 	Class    map[string]string
 	Expect   map[string]string
 	Files    []txtar.File
+
+	NoFinalNewline []string
 }
 
 // Load reads every *.txtar under root; the scenario name is its path relative to root without the extension.
@@ -99,6 +101,8 @@ func parse(name string, a *txtar.Archive) (*Scenario, error) {
 			s.Args = strings.Fields(value)
 		case "env":
 			s.Env = strings.Fields(value)
+		case "nofinalnewline":
+			s.NoFinalNewline = strings.Fields(value)
 		case "diverge", "class":
 			for _, pair := range strings.Fields(value) {
 				side, v, ok := strings.Cut(pair, "=")
@@ -125,6 +129,7 @@ func parse(name string, a *txtar.Archive) (*Scenario, error) {
 	case s.Summary == "":
 		return nil, fmt.Errorf("%s: no summary", name)
 	}
+	noFinalNewline(s.Files, s.NoFinalNewline)
 	for peer := range s.Diverge {
 		if !slices.Contains(s.Peers, peer) {
 			return nil, fmt.Errorf("%s: diverge names %s, which is not a peer", name, peer)
@@ -135,7 +140,7 @@ func parse(name string, a *txtar.Archive) (*Scenario, error) {
 
 func (s *Scenario) fingerprint() string {
 	h := sha256.New()
-	fmt.Fprintf(h, "%q %q %q\n", s.Rules, s.Args, s.Env)
+	fmt.Fprintf(h, "%q %q %q %q\n", s.Rules, s.Args, s.Env, s.NoFinalNewline)
 	for _, f := range s.Files {
 		fmt.Fprintf(h, "%s\n%d\n", f.Name, len(f.Data))
 		h.Write(f.Data)

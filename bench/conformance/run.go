@@ -33,13 +33,17 @@ type Side struct {
 	Env     []string
 }
 
-// Tool is a vxc tool, its peers, and the DIVERGENCES.md that lists its intentional differences.
+// Tool is a vxc tool, its peers, and the DIVERGENCES.md that lists its intentional differences. With SelfPerPeer the
+// vxc side runs once per peer, on a copy of the scenario whose only peer is that one. A divergence in Supersets passes
+// only while every line of the peer is also a line of the vxc side.
 type Tool struct {
 	Name        string
 	Self        Side
 	Peers       []Side
 	Divergences string
 	Rewrites    map[string]func(string) string
+	Supersets   map[string]bool
+	SelfPerPeer bool
 }
 
 // Statuses of a cell of the matrix.
@@ -63,10 +67,11 @@ type Cell struct {
 	Theirs     Observation `json:"theirs"`
 }
 
-// Options select scenarios and set the parallelism of a run.
+// Options select scenarios, by tags to keep and tags to leave out, and set the parallelism of a run.
 type Options struct {
-	Tags    []string
-	Workers int
+	Tags        []string
+	ExcludeTags []string
+	Workers     int
 }
 
 // Run observes every scenario of tool on the vxc side and on each peer, in a fresh directory each, and compares them.
@@ -77,7 +82,10 @@ func Run(ctx context.Context, tool Tool, scenarios []*Scenario, versions map[str
 	}
 	var picked []*Scenario
 	for _, s := range scenarios {
-		if s.Tool == tool.Name && (len(opts.Tags) == 0 || slices.ContainsFunc(s.Tags, func(t string) bool { return slices.Contains(opts.Tags, t) })) {
+		tagged := func(tags []string) bool {
+			return slices.ContainsFunc(s.Tags, func(t string) bool { return slices.Contains(tags, t) })
+		}
+		if s.Tool == tool.Name && (len(opts.Tags) == 0 || tagged(opts.Tags)) && !tagged(opts.ExcludeTags) {
 			picked = append(picked, s)
 		}
 	}
@@ -100,7 +108,11 @@ func runScenario(ctx context.Context, tool Tool, s *Scenario, versions map[strin
 	cell := func(peer string) Cell {
 		return Cell{Scenario: s.Name, Category: s.Category, Tags: s.Tags, Peer: peer, Divergence: s.Diverge[peer]}
 	}
-	self, selfErr := observe(ctx, tool.Self, s)
+	var self Observation
+	var selfErr error
+	if !tool.SelfPerPeer {
+		self, selfErr = observe(ctx, tool.Self, s)
+	}
 	for _, peer := range tool.Peers {
 		if !slices.Contains(s.Peers, peer.Name) {
 			continue
@@ -110,6 +122,11 @@ func runScenario(ctx context.Context, tool Tool, s *Scenario, versions map[strin
 			c.Status, c.Detail = Skip, peer.Name+" is not installed"
 			out = append(out, c)
 			continue
+		}
+		if tool.SelfPerPeer {
+			one := *s
+			one.Peers = []string{peer.Name}
+			self, selfErr = observe(ctx, tool.Self, &one)
 		}
 		theirs, err := observe(ctx, peer, s)
 		switch {
@@ -176,6 +193,9 @@ func judge(tool Tool, s *Scenario, peer string, listed map[string]bool, mine, th
 		if msg := vacuous(s.Category, mine); msg != "" {
 			return Fail, msg
 		}
+		if s.Category == Failure && len(mine.Lines) == 0 && (s.Expect[tool.Self.Name] == "" || s.Expect[peer] == "") {
+			return Fail, "failure scenario compares no output line: add an expect header for each side"
+		}
 		return Equal, ""
 	}
 	switch {
@@ -194,6 +214,13 @@ func judge(tool Tool, s *Scenario, peer string, listed map[string]bool, mine, th
 			return Fail, "differs beyond " + id + "\n" + diff(mine, rewritten)
 		}
 		return Divergent, diff(mine, theirs)
+	}
+	if tool.Supersets[id] {
+		for _, l := range theirs.Lines {
+			if _, found := slices.BinarySearch(mine.Lines, l); !found {
+				return Fail, "divergence " + id + " lets the vxc side report more, not less: missing " + l
+			}
+		}
 	}
 	if _, ok := s.Class[tool.Self.Name]; !ok {
 		return Fail, "divergence " + id + " needs a class header pinning both sides"

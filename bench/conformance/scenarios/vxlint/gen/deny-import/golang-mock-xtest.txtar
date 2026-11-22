@@ -1,0 +1,36 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: deny-import
+rules: deny-import
+summary: github.com/golang/mock in an external test package is denied
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+require github.com/golang/mock v0.0.0
+
+replace github.com/golang/mock => ./stub/github.com/golang/mock
+-- stub/github.com/golang/mock/go.mod --
+module github.com/golang/mock
+
+go 1.24
+-- stub/github.com/golang/mock/x.go --
+package mock
+
+// X is a stub.
+func X() {}
+-- stub/github.com/golang/mock/gomock/x.go --
+package gomock
+
+// X is a stub.
+func X() {}
+-- a.go --
+package m
+-- a_test.go --
+package m_test
+
+import "github.com/golang/mock/gomock"
+
+func f() { gomock.X() }

@@ -20,14 +20,15 @@ func scenario(t *testing.T, header string) *Scenario {
 
 const base = "tool: vxlint\npeers: golangci-lint\nsummary: s\n"
 
-var tool = Tool{Name: "vxlint", Self: Side{Name: "vxlint"}, Peers: []Side{{Name: "golangci-lint"}}, Rewrites: map[string]func(string) string{"nolint-unused-text": NolintText}}
+var tool = Tool{Name: "vxlint", Self: Side{Name: "vxlint"}, Peers: []Side{{Name: "golangci-lint"}}, Rewrites: map[string]func(string) string{"nolint-unused-text": NolintText}, Supersets: map[string]bool{"uniq-by-line": true}}
 
 func TestJudge(t *testing.T) {
 	finding := Observation{Class: Findings, Lines: []string{"a.go:1:1: x"}}
 	other := Observation{Class: Findings, Lines: []string{"a.go:2:1: x"}}
 	clean := Observation{Class: Clean}
 	failed := Observation{Class: Errored, Reason: "a.go:1:1: expected ')'"}
-	listed := map[string]bool{"type-errors": true, "nolint-unused-text": true}
+	listed := map[string]bool{"type-errors": true, "nolint-unused-text": true, "uniq-by-line": true}
+	two := Observation{Class: Findings, Lines: []string{"a.go:1:1: x", "a.go:2:1: x"}}
 	for _, c := range []struct {
 		name, header string
 		mine, theirs Observation
@@ -39,14 +40,18 @@ func TestJudge(t *testing.T) {
 		{"finding scenario that errored", "category: finding", failed, failed, Fail},
 		{"success", "category: success", clean, clean, Equal},
 		{"success that found something", "category: success", finding, finding, Fail},
-		{"failure", "category: failure", failed, failed, Equal},
+		{"failure", "category: failure", tidy(Observation{Class: Errored, Lines: []string{"error: a.go:1:1: x"}}), tidy(Observation{Class: Errored, Lines: []string{"error: a.go:1:1: x"}}), Equal},
+		{"failure with no line and no expect", "category: failure", failed, failed, Fail},
+		{"failure with no line and one expect", "category: failure\nexpect.vxlint: expected", failed, failed, Fail},
+		{"failure with no line and both expects", "category: failure\nexpect.vxlint: expected\nexpect.golangci-lint: expected", failed, failed, Equal},
 		{"failure that did not fail", "category: failure", clean, clean, Fail},
-		{"failure with the expected reason", "category: failure\nexpect.vxlint: expected ')'", failed, failed, Equal},
-		{"failure with another reason", "category: failure\nexpect.vxlint: panic", failed, failed, Fail},
+		{"failure with another reason", "category: failure\nexpect.vxlint: panic\nexpect.golangci-lint: expected", failed, failed, Fail},
 		{"class pin broken", "category: edge\nclass: vxlint=clean", finding, finding, Fail},
 		{"listed divergence", "category: edge\ndiverge: golangci-lint=type-errors\nclass: vxlint=findings golangci-lint=error", finding, failed, Divergent},
 		{"divergence without class pins", "category: edge\ndiverge: golangci-lint=type-errors", finding, failed, Fail},
 		{"stale divergence", "category: edge\ndiverge: golangci-lint=type-errors\nclass: vxlint=findings golangci-lint=findings", finding, finding, Fail},
+		{"superset divergence", "category: edge\ndiverge: golangci-lint=uniq-by-line\nclass: vxlint=findings golangci-lint=findings", two, finding, Divergent},
+		{"superset divergence that drops a line", "category: edge\ndiverge: golangci-lint=uniq-by-line\nclass: vxlint=findings golangci-lint=findings", finding, two, Fail},
 		{"unlisted divergence id", "category: edge\ndiverge: golangci-lint=nope\nclass: vxlint=findings golangci-lint=error", finding, failed, Fail},
 		{
 			"rewrite divergence", "category: finding\ndiverge: golangci-lint=nolint-unused-text",
@@ -118,7 +123,7 @@ func TestLoadRejectsDuplicates(t *testing.T) {
 func TestNolintTextLeavesOtherLinesAlone(t *testing.T) {
 	for in, want := range map[string]string{
 		"a.go:1:2: directive `//nolint:forbidigo // why` is unused for linter \"forbidigo\"": "a.go:1:2: //nolint directive for forbid-call suppresses nothing",
-		"a.go:1:2: directive `//nolint:foo` is unused for linter \"foo\"":                   "a.go:1:2: //nolint directive for foo suppresses nothing",
+		"a.go:1:2: directive `//nolint:foo` is unused for linter \"foo\"":                    "a.go:1:2: //nolint directive for foo suppresses nothing",
 		"a.go:1:2: don't use `init` function":                                                "a.go:1:2: don't use `init` function",
 	} {
 		if got := NolintText(in); got != want {

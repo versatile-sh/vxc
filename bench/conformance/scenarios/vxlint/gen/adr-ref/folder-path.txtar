@@ -1,0 +1,14 @@
+tool: vxlint
+peers: vlint
+category: finding
+tags: vlint adr-ref
+rules: adr-ref
+summary: a record-folder path in a string
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+const P = "docs/adr/0001-x.md"

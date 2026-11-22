@@ -1,0 +1,24 @@
+tool: kit/load
+peers: go-list
+category: failure
+tags: load modules vendor error
+summary: below go 1.14 vendor/ is not used and the unpruned graph needs go.sum
+expect.kit/load: missing go.sum entry for go.mod file
+expect.go-list: missing go.sum entry for go.mod file
+-- go.mod --
+module example.com/m
+
+go 1.13
+
+require example.com/dep v1.0.0
+-- a.go --
+package m
+
+import (
+	_ "example.com/dep"
+)
+-- vendor/modules.txt --
+# example.com/dep v1.0.0
+example.com/dep
+-- vendor/example.com/dep/d.go --
+package dep

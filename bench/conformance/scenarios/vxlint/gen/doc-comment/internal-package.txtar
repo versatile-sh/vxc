@@ -1,0 +1,19 @@
+tool: vxlint
+peers: vlint
+category: finding
+tags: vlint doc-comment
+rules: doc-comment
+summary: an exported function in an internal package
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+// Package m is a fixture.
+package m
+
+-- internal/x/x.go --
+// Package x is internal.
+package x
+
+func F() {}

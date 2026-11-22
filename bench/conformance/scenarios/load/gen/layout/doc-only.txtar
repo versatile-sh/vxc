@@ -1,0 +1,12 @@
+tool: kit/load
+peers: go-list
+category: success
+tags: load layout
+summary: a package with only a doc file
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- doc.go --
+// Package m is documented.
+package m

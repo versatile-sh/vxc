@@ -1,0 +1,18 @@
+tool: vxlint
+peers: golangci-lint
+category: edge
+tags: nolint deny-import
+rules: deny-import
+diverge: golangci-lint=rule-name-directive
+class: vxlint=clean golangci-lint=findings
+summary: vxlint also accepts its own rule name in a //nolint, golangci-lint does not know it (deny-import)
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "log" //nolint:deny-import
+
+func F() { log.Print() }

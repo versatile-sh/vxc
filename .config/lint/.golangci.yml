@@ -130,9 +130,13 @@ linters:
         linters: [gosec]
         text: 'G115'
       # The node store addresses tokens, nodes and source offsets with uint32 because the scanner rejects sources over 4 GiB.
-      - path: '(^|/)parser/(ast|syntax|goast|internal/differ)/'
+      - path: '(^|/)parser/(ast|syntax|goast|version|semantic|internal/differ)/'
         linters: [gosec]
         text: 'G115'
+      # go/parser's object resolution is the oracle the semantic layer is compared with, deprecated or not.
+      - path: '(^|/)parser/internal/differ/resolve\.go$'
+        linters: [staticcheck]
+        text: 'SA1019'
       # Reproducible samples need a seeded generator, not a cryptographic one.
       - path: '(^|/)app/mutate\.go$'
         linters: [gosec]

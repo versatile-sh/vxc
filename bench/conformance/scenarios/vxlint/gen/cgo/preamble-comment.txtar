@@ -1,0 +1,18 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: cgo no-init
+rules: no-init
+summary: a cgo preamble that mentions init
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+// static void init(void) {}
+import "C"
+
+// F calls into C.
+func F() { C.init() }

@@ -3,6 +3,8 @@ package conformance
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -109,18 +111,25 @@ func moduleVersion(name string) func(ctx context.Context) (string, error) {
 	}
 }
 
-// Vxlint is the vxlint side: the binary at bin, run with -rules from the scenario, -no-config unless it holds a
-// .vxlint.yml, and the scenario's args. Findings are its stdout; each file's load or parse error is an error line.
+// Vxlint is the vxlint side: the binary at bin, run with -rules from the scenario (nolint-unused turned on through a
+// written .vxlint.yml), -no-config unless it has one, and its args. Each file's parse error is an error line.
 func Vxlint(base []string, bin string) Side {
 	return Side{
 		Name:    "vxlint",
 		Version: func(context.Context) (string, error) { return "vxlint (this checkout)", nil },
 		Run: func(ctx context.Context, dir string, s *Scenario) (Observation, error) {
 			var args []string
-			if len(s.Rules) > 0 {
-				args = append(args, "-rules", strings.Join(s.Rules, ","))
+			rules := slices.DeleteFunc(slices.Clone(s.Rules), func(r string) bool { return r == "nolint-unused" })
+			if len(rules) > 0 {
+				args = append(args, "-rules", strings.Join(rules, ","))
 			}
-			if !s.Has(".vxlint.yml") {
+			switch {
+			case s.Has(".vxlint.yml"):
+			case len(rules) < len(s.Rules):
+				if err := os.WriteFile(filepath.Join(dir, ".vxlint.yml"), []byte("rules:\n  nolint-unused: error\n"), 0o600); err != nil {
+					return Observation{}, err
+				}
+			default:
 				args = append(args, "-no-config")
 			}
 			args = append(append(args, s.Args...), ".")
@@ -162,7 +171,8 @@ func GolangciLint(base []string) Side {
 					return Observation{}, err
 				}
 			}
-			r, err := command(ctx, dir, Env(base, s), "golangci-lint", "run", "--allow-parallel-runners", "-c", cfg,
+			env := append(Env(base, s), "GOLANGCI_LINT_CACHE="+golangciCache(s))
+			r, err := command(ctx, dir, env, "golangci-lint", "run", "--allow-parallel-runners", "-c", cfg,
 				"--max-issues-per-linter=0", "--max-same-issues=0", "--output.json.path=stdout", "--show-stats=false", "--path-mode=abs", "./...")
 			if err != nil {
 				return Observation{}, err
@@ -208,6 +218,11 @@ func GolangciLint(base []string) Side {
 			return o, nil
 		},
 	}
+}
+
+func golangciCache(s *Scenario) string {
+	h := sha256.Sum256([]byte(strings.Join(s.Env, "\x00")))
+	return filepath.Join(os.TempDir(), "vxc-conform-golangci-"+hex.EncodeToString(h[:8]))
 }
 
 // NolintText rewrites a nolintlint unused-directive message into the text of vxlint's nolint-unused rule.
@@ -275,8 +290,8 @@ func Vlint(base []string) Side {
 	}
 }
 
-// GolangciConfig is the golangci-lint configuration of the shared Versatile settings for the linters the rules port,
-// with generated files excluded strictly and forbidigo off in app/, cmd/, main.go and test files, as vxlint defaults.
+// GolangciConfig is the shared Versatile golangci-lint config for the linters the rules port: vxlint's exclusions
+// (generated files; forbidigo in app/, cmd/, main.go, tests) and every issue of a line kept, as vxlint reports each.
 func GolangciConfig(rules []string) string {
 	var enable []string
 	var settings strings.Builder
@@ -303,6 +318,7 @@ linters:
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0
+  uniq-by-line: false
 `, strings.Join(enable, ", "), settings.String())
 }
 
