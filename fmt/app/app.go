@@ -16,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"sync"
@@ -121,6 +122,9 @@ func Main(args []string, in io.Reader, out, errOut io.Writer, getenv func(string
 	pipe, err := pipeline(cfg, proj, &gomod.Source{Project: proj, Index: idx})
 	if err != nil {
 		return err
+	}
+	if !serve && getenv("GOMEMLIMIT") == "" {
+		debug.SetMemoryLimit(heapLimit(pipe))
 	}
 	r := &runner{o: o, cfg: cfg, pipe: pipe, out: out, errOut: errOut, inflight: semaphore.NewWeighted(inflightBytes)}
 	if serve {
@@ -411,7 +415,22 @@ type runner struct {
 
 // inflightBytes bounds the source bytes the workers hold at once: a parsed tree is many times the size of its file, so
 // the largest files run alone instead of side by side.
-const inflightBytes = 8 << 20
+const inflightBytes = 4 << 20
+
+// softHeapBytes is the soft limit of the Go heap for a batch run, unless GOMEMLIMIT sets one: the collector works harder
+// near it instead of letting the trees of the largest files push the peak memory past the formatters vxfmt replaces.
+// importIndexBytes is added where goimports keeps its index of the project's packages alive for the whole run.
+const (
+	softHeapBytes    = 64 << 20
+	importIndexBytes = 64 << 20
+)
+
+func heapLimit(p *format.Pipeline) int64 {
+	if p.GoImports != nil {
+		return softHeapBytes + importIndexBytes
+	}
+	return softHeapBytes
+}
 
 // hold waits for room for a file of size bytes and returns the release; a file larger than the bound runs alone.
 func (r *runner) hold(size int64) func() {
