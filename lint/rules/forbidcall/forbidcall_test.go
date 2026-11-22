@@ -148,3 +148,19 @@ func TestPatternWithoutMessageNamesThePattern(t *testing.T) {
 		t.Errorf("findings = %q, want [%q], the text of forbidigo", got, want)
 	}
 }
+
+func TestDeclaredNameShadowsTheImport(t *testing.T) {
+	src := []byte("package m\n\nimport \"fmt\"\n\ntype p struct{}\n\nfunc (p) Println() {}\n\nfunc F() {\n\tfmt := p{}\n\tfmt.Println()\n}\n\nfunc G(fmt p) { fmt.Println() }\n\nfunc H() { fmt.Println() }\n")
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, "a.go", src, parser.ParseComments)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lines []int
+	forbidcall.Rule{}.Check(port.File{AST: f, Src: src, Path: "a.go", PkgPath: modulePath, Module: modulePath}, func(pos token.Pos, _ string, _ ...any) {
+		lines = append(lines, fset.Position(pos).Line)
+	})
+	if len(lines) != 1 || lines[0] != 16 {
+		t.Errorf("findings at lines %v, want only the unshadowed call at 16", lines)
+	}
+}
