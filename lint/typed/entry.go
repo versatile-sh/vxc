@@ -96,7 +96,11 @@ func fingerprint(pkg *types.Package) string {
 	lines = append(lines, "package "+pkg.Name())
 	for _, name := range names {
 		obj := scope.Lookup(name)
-		lines = append(lines, types.ObjectString(obj, qual))
+		line := types.ObjectString(obj, qual)
+		if c, ok := obj.(*types.Const); ok {
+			line += " = " + c.Val().ExactString()
+		}
+		lines = append(lines, line)
 		if tn, ok := obj.(*types.TypeName); ok {
 			if named, ok := tn.Type().(*types.Named); ok {
 				for m := range named.Methods() {

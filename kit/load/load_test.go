@@ -202,6 +202,33 @@ func TestLoadCacheGivesTheSameResult(t *testing.T) {
 	}
 }
 
+func TestLoadCacheIsKeyedOnTheGoVersion(t *testing.T) {
+	cfg := config(t, tree{"go.mod": modMain, "a.go": "package m\n\nimport _ \"example.com/dep\"\n"}, depCache)
+	cfg.CacheDir = t.TempDir()
+	count := func() int {
+		n := 0
+		_ = filepath.WalkDir(cfg.CacheDir, func(_ string, d os.DirEntry, _ error) error {
+			if d != nil && !d.IsDir() {
+				n++
+			}
+			return nil
+		})
+		return n
+	}
+	cfg.GoVersion = "go1.27.3"
+	if _, err := load.Load(cfg, "."); err != nil {
+		t.Fatal(err)
+	}
+	before := count()
+	cfg.GoVersion = "go1.27.4"
+	if _, err := load.Load(cfg, "."); err != nil {
+		t.Fatal(err)
+	}
+	if after := count(); after <= before {
+		t.Errorf("%d cache entries after a Go patch release, %d before; a new toolchain must not read the old entries", after, before)
+	}
+}
+
 func TestErrorsLandOnThePackageGoListBlames(t *testing.T) {
 	for _, c := range []struct {
 		name      string

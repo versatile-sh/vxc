@@ -6,19 +6,22 @@ import (
 	"crypto/sha256"
 	"encoding/gob"
 	"errors"
+	"go/parser"
+	"go/token"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 
 	"github.com/versatile-sh/vxc/kit/cache"
 )
 
-// CachedList is a Loader that keeps the go list result in a Store, keyed on the environment, the go.mod, go.sum and go.work
-// files and every .go file under the mutable module roots, so a new import, build line, file or package lists again.
+// CachedList is a Loader that keeps the go list result in a Store, keyed on the environment, the module files and the
+// header of every .go file under the mutable module roots, so a new import, build line, file or package lists again.
 type CachedList struct {
 	List  Lister
 	Store cache.Store
@@ -151,11 +154,14 @@ func manifest(k1 cache.Key, roots []string) (map[string]cache.Key, cache.Key, er
 		next <- i
 	}
 	close(next)
+	heads := make([]cache.Key, len(files))
 	for range runtime.GOMAXPROCS(0) {
 		wg.Go(func() {
+			fset := token.NewFileSet()
 			for i := range next {
 				data, err := os.ReadFile(files[i])
 				sums[i], errs[i] = sha256.Sum256(data), err
+				heads[i] = sha256.Sum256(header(fset, files[i], data))
 			}
 		})
 	}
@@ -167,10 +173,32 @@ func manifest(k1 cache.Key, roots []string) (map[string]cache.Key, cache.Key, er
 	b.Write(k1[:])
 	out := make(map[string]cache.Key, len(files))
 	for i, f := range files {
-		write(&b, f, string(sums[i][:]))
+		write(&b, f, string(heads[i][:]))
 		out[f] = sums[i]
 	}
 	return out, sha256.Sum256(b.Bytes()), nil
+}
+
+// header returns the part of a Go file that a listing reads: build lines, package clause, cgo preamble and imports, or
+// the whole file when it imports embed, does not parse, or is not a .go file.
+func header(fset *token.FileSet, name string, src []byte) []byte {
+	if !strings.HasSuffix(name, ".go") {
+		return src
+	}
+	f, err := parser.ParseFile(fset, name, src, parser.ImportsOnly)
+	if err != nil {
+		return src
+	}
+	for _, imp := range f.Imports {
+		if path, _ := strconv.Unquote(imp.Path.Value); path == "embed" {
+			return src
+		}
+	}
+	end := f.Name.End()
+	if n := len(f.Decls); n > 0 {
+		end = f.Decls[n-1].End()
+	}
+	return src[:end-f.FileStart]
 }
 
 func attach(pkgs []*Package, sums map[string]cache.Key) {

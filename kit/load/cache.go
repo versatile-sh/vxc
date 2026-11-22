@@ -16,7 +16,7 @@ func (l *loader) cacheFile(p *Package) string {
 	if l.cfg.CacheDir == "" || p.root || !l.immutable(p.Dir) {
 		return ""
 	}
-	key := strings.Join([]string{cacheMagic, p.Dir, l.ctx.GOOS, l.ctx.GOARCH, strconv.FormatBool(l.ctx.CgoEnabled),
+	key := strings.Join([]string{cacheMagic, p.Dir, l.cfg.GoVersion, l.ctx.GOOS, l.ctx.GOARCH, strconv.FormatBool(l.ctx.CgoEnabled),
 		strings.Join(l.ctx.BuildTags, ","), strings.Join(l.ctx.ToolTags, ","), strings.Join(l.ctx.ReleaseTags, ",")}, "\x00")
 	sum := sha256.Sum256([]byte(key))
 	h := hex.EncodeToString(sum[:])

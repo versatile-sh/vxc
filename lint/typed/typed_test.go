@@ -251,6 +251,64 @@ func TestListingCacheSeesANewImport(t *testing.T) {
 	}
 }
 
+type countingLister struct {
+	typed.GoList
+	lists *int
+}
+
+func (c countingLister) List(ctx context.Context, dir string, patterns []string) ([]*typed.Package, error) {
+	*c.lists++
+	return c.GoList.List(ctx, dir, patterns)
+}
+
+func TestListingCacheKeepsTheListingOnABodyEdit(t *testing.T) {
+	dir := fixture(t)
+	store := cache.NewMemory()
+	lists := 0
+	loader := typed.CachedList{List: countingLister{lists: &lists}, Store: store}
+	lint(t, dir, store, loader, "v1", "printf")
+	edit(t, filepath.Join(dir, "r/r.go"), "{ _ = format; _ = args }", "{ fmt.Printf(format, args...) }")
+	got := lint(t, dir, store, loader, "v1", "printf")
+	if lists != 1 {
+		t.Errorf("listed %d times; a body edit keeps the listing", lists)
+	}
+	want := []string{"p/p.go:8: printf: example.com/m/q.Logf format %d has arg \"x\" of wrong type string"}
+	if !slices.Equal(got.findings, want) {
+		t.Errorf("findings %v, want %v", got.findings, want)
+	}
+}
+
+func TestListingCacheRelistsANewEmbedLine(t *testing.T) {
+	dir := fixture(t)
+	writeFile(t, filepath.Join(dir, "r/data.txt"), "x")
+	writeFile(t, filepath.Join(dir, "r/embed.go"), "package r\n\nimport _ `embed`\n\nvar Data string\n")
+	store := cache.NewMemory()
+	lists := 0
+	loader := typed.CachedList{List: countingLister{lists: &lists}, Store: store}
+	lint(t, dir, store, loader, "v1", "printf")
+	edit(t, filepath.Join(dir, "r/embed.go"), "var Data", "//go:embed data.txt\nvar Data")
+	lint(t, dir, store, loader, "v1", "printf")
+	if lists != 2 {
+		t.Errorf("listed %d times; a new go:embed line changes the listing", lists)
+	}
+}
+
+func TestAConstantValueEditRechecksItsDependents(t *testing.T) {
+	dir := fixture(t)
+	writeFile(t, filepath.Join(dir, "c/c.go"), "package c\n\nconst F = \"%s\"\n")
+	writeFile(t, filepath.Join(dir, "u/u.go"), "package u\n\nimport (\n\t\"fmt\"\n\n\t\"example.com/m/c\"\n)\n\nfunc U() { fmt.Printf(c.F, \"x\") }\n")
+	store := cache.NewMemory()
+	if got := lint(t, dir, store, nil, "v1", "printf"); len(got.findings) != 0 {
+		t.Fatalf("findings before the edit: %v", got.findings)
+	}
+	edit(t, filepath.Join(dir, "c/c.go"), `"%s"`, `"%d"`)
+	got := lint(t, dir, store, nil, "v1", "printf")
+	want := []string{"u/u.go:9: printf: fmt.Printf format %d has arg \"x\" of wrong type string"}
+	if !slices.Equal(got.findings, want) {
+		t.Fatalf("findings %v, want %v", got.findings, want)
+	}
+}
+
 func TestPrefilterSkipsPackagesNoAnalyzerCanReport(t *testing.T) {
 	dir := fixture(t)
 	got := lint(t, dir, nil, nil, "v1", "errorsas")
