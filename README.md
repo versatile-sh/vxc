@@ -100,6 +100,8 @@ Details: [ARCHITECTURE.md](ARCHITECTURE.md).
 | Any other file outside every package: CI, config, docs, scripts | Nothing by default; `--outside all` runs every package (`outside`), `--ignore` drops a path everywhere |
 | No git, an unknown `--since`, no merge base (a shallow clone), a module that fails to load | Every package, with a warning |
 
+Known limit: the literal-path rule reads each test file's source, so it sees `os.Open`, `os.ReadFile`, `os.Stat` and `filepath.Join` with literal arguments (a relative path such as `../b/b.go` is resolved against the package directory) and godog-style `Paths` lists. A path built at run time (a variable, an environment variable, `runtime.Caller`, a glob), or a file read through a helper in another package or by a subprocess, is not seen, and a change to that file selects nothing. Run the full suite (`vxtest --all`) periodically, for example nightly or before a release, as the safety net.
+
 ```sh
 go install github.com/versatile-sh/vxc/test/cmd/vxtest@latest   # after the first release that ships it; until then go build ./test/cmd/vxtest in this repository
 vxtest                                     # go test on the selection against origin/main

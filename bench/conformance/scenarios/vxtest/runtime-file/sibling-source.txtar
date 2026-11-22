@@ -1,0 +1,34 @@
+tool: vxtest
+peers: go-test
+category: finding
+tags: vxtest fail slow
+summary: a test reads a sibling package's source by a literal relative path ../b/b.go: changing that file selects the test
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- b/b.go --
+package b
+
+const V = 1
+-- scan/scan.go --
+package scan
+-- scan/scan_test.go --
+package scan
+
+import (
+	"os"
+	"strings"
+	"testing"
+)
+
+func TestScansSibling(t *testing.T) {
+	src, err := os.ReadFile("../b/b.go")
+	if err != nil || !strings.Contains(string(src), "V = 1") {
+		t.Fatal("sibling source changed")
+	}
+}
+-- .change/b/b.go --
+package b
+
+const V = 2
