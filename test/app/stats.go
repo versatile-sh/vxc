@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"os"
 	"slices"
 
 	"github.com/versatile-sh/vxc/test/cost"
@@ -37,6 +38,8 @@ func StatsCmd(ctx context.Context, dir string, args []string, stdout, stderr io.
 	top := fs.Int("top", 10, "rows per list")
 	format := fs.String("format", "text", "text or json")
 	dirFlag := fs.String("cache", defaultCache(), "directory of the result cache")
+	from := fs.String("from", "", "with -phases: read this --trace file instead of the last run in the cache")
+	htmlFile := fs.String("html", "", "with -phases: also write a self-contained HTML page of the phases to this file")
 	phases := fs.Bool("phases", false, "the phases of the last run: select, compile, link, vet, test, per phase and for the costliest packages")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -45,7 +48,11 @@ func StatsCmd(ctx context.Context, dir string, args []string, stdout, stderr io.
 		return 2
 	}
 	if *phases {
-		return printPhases(lastTracePath(*dirFlag, repoRoot(ctx, dir)), *top, *format, stdout, stderr)
+		path := *from
+		if path == "" {
+			path = lastTracePath(*dirFlag, repoRoot(ctx, dir))
+		}
+		return printPhases(path, *htmlFile, *top, *format, stdout, stderr)
 	}
 	book := cost.Open(*dirFlag, repoRoot(ctx, dir))
 	var s Stats
@@ -89,11 +96,17 @@ func StatsCmd(ctx context.Context, dir string, args []string, stdout, stderr io.
 	return 0
 }
 
-func printPhases(path string, top int, format string, stdout, stderr io.Writer) int {
+func printPhases(path, htmlFile string, top int, format string, stdout, stderr io.Writer) int {
 	tr, err := trace.Read(path)
 	if err != nil {
 		fmt.Fprintln(stderr, "vxtest stats: no recorded run:", err)
 		return 2
+	}
+	if htmlFile != "" {
+		if err := os.WriteFile(htmlFile, tr.HTML("vxtest phases", top), 0o600); err != nil {
+			fmt.Fprintln(stderr, "vxtest stats:", err)
+			return 2
+		}
 	}
 	if format == "json" {
 		raw, err := json.MarshalIndent(tr, "", " ")

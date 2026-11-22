@@ -1,10 +1,12 @@
 package trace_test
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/versatile-sh/vxc/test/trace"
 )
@@ -37,5 +39,41 @@ func TestActionGraphPhasesAndLine(t *testing.T) {
 		if !strings.Contains(line, want) {
 			t.Errorf("line %q lacks %q", line, want)
 		}
+	}
+}
+
+func TestChromeLanesAndHTML(t *testing.T) {
+	tr := trace.New()
+	at := func(s float64) time.Time {
+		return time.Date(2026, 11, 22, 10, 0, 0, 0, time.UTC).Add(time.Duration(s * float64(time.Second)))
+	}
+	tr.Span(trace.Compile, "a", at(0), at(2))
+	tr.Span(trace.Compile, "b", at(1), at(3))
+	tr.Span(trace.Link, "a", at(2), at(4))
+	tr.Add(trace.Link, "a", 2, 2, false)
+	raw, err := tr.Chrome()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		TraceEvents []struct {
+			Name string
+			TS   int64
+			TID  int
+		}
+	}
+	if err := json.Unmarshal(raw, &doc); err != nil || len(doc.TraceEvents) != 3 {
+		t.Fatalf("%v %s", err, raw)
+	}
+	lanes := map[string]int{}
+	for _, e := range doc.TraceEvents {
+		lanes[e.Name] = e.TID
+	}
+	if lanes["compile a"] == lanes["compile b"] || lanes["link a"] != lanes["compile a"] {
+		t.Fatalf("overlapping actions on separate lanes, a free lane reused: %v", lanes)
+	}
+	page := string(tr.HTML("phases", 5))
+	if !strings.HasPrefix(page, "<!doctype html>") || !strings.Contains(page, "<td>a</td>") || strings.Contains(page, "http") {
+		t.Fatalf("page %q", page)
 	}
 }

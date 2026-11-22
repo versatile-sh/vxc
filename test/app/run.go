@@ -169,6 +169,7 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 	if cmd.ProcessState != nil {
 		book.Record(p.ImportPath, cost.Entry{Seconds: elapsed, RSSKiB: peakKiB(cmd.ProcessState)})
 		tr.Add(trace.Test, p.ImportPath, elapsed, cpuSeconds(cmd.ProcessState), false)
+		tr.Span(trace.Test, p.ImportPath, start, start.Add(time.Duration(elapsed*float64(time.Second))))
 	}
 	recordTests(book, tr, p.ImportPath, events(out.Bytes()))
 	output := append(out.Bytes(), finishJSON(out.Bytes(), p.ImportPath, runErr != nil, elapsed)...)

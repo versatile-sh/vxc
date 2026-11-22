@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/versatile-sh/vxc/test/trace"
@@ -54,7 +55,7 @@ func (o options) finishTrace(ctx context.Context, dir string, start time.Time, s
 	o.tr.CPU = selfCPU() + childrenCPU()
 	fmt.Fprintln(stderr, o.tr.Line())
 	if o.traceFile != "" {
-		if err := o.tr.Write(o.traceFile); err != nil {
+		if err := writeTrace(o.tr, o.traceFile); err != nil {
 			fmt.Fprintln(stderr, "vxtest: warning: trace:", err)
 		}
 	}
@@ -69,4 +70,17 @@ func (o options) finishTrace(ctx context.Context, dir string, start time.Time, s
 func lastTracePath(cacheDir, root string) string {
 	sum := sha256.Sum256([]byte(root))
 	return filepath.Join(cacheDir, "traces", hex.EncodeToString(sum[:])+".json")
+}
+
+func chromePath(path string) string { return strings.TrimSuffix(path, ".json") + ".chrome.json" }
+
+func writeTrace(tr *trace.Trace, path string) error {
+	if err := tr.Write(path); err != nil {
+		return err
+	}
+	raw, err := tr.Chrome()
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(chromePath(path), raw, 0o600)
 }

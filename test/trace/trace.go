@@ -27,13 +27,30 @@ type Package struct {
 	Skipped int               `json:"tests_skipped"`
 }
 
-// Trace is one vxtest run: the phases summed over packages, each package, and the whole run's wall and CPU seconds.
+// Span is one action that ran: its phase, package, start and end.
+type Span struct {
+	Phase   string    `json:"phase"`
+	Package string    `json:"package"`
+	Start   time.Time `json:"start"`
+	End     time.Time `json:"end"`
+}
+
+// Trace is one vxtest run: the phases summed over packages, each package, the spans of the actions that ran and the
+// whole run's wall and CPU seconds.
 type Trace struct {
 	mu       sync.Mutex
 	Phases   map[string]*Phase   `json:"phases"`
 	Packages map[string]*Package `json:"packages"`
+	Spans    []Span              `json:"spans"`
 	Wall     float64             `json:"wall_s"`
 	CPU      float64             `json:"cpu_s"`
+}
+
+// Span records the interval of an action that ran.
+func (t *Trace) Span(phase, pkg string, start, end time.Time) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.Spans = append(t.Spans, Span{Phase: phase, Package: pkg, Start: start, End: end})
 }
 
 // Phase names, in report order.
@@ -118,13 +135,21 @@ func (t *Trace) AddActionGraph(path string) (float64, error) {
 	var cmdCPU float64
 	for _, a := range actions {
 		phase, ok := modes[a.Mode]
+		if ok && phase == Test && !a.TimeStart.IsZero() {
+			name, _, _ := strings.Cut(a.Package, " ")
+			t.Span(Test, name, a.TimeStart, a.TimeDone)
+		}
 		if !ok || phase == Test {
 			continue
 		}
 		cpu := float64(a.CmdUser+a.CmdSys) / 1e9
 		cmdCPU += cpu
 		name, _, _ := strings.Cut(a.Package, " ")
-		t.Add(phase, strings.TrimSuffix(name, ".test"), a.TimeDone.Sub(a.TimeStart).Seconds(), cpu, len(a.Cmd) == 0)
+		pkg := strings.TrimSuffix(name, ".test")
+		t.Add(phase, pkg, a.TimeDone.Sub(a.TimeStart).Seconds(), cpu, len(a.Cmd) == 0)
+		if len(a.Cmd) > 0 {
+			t.Span(phase, pkg, a.TimeStart, a.TimeDone)
+		}
 	}
 	return cmdCPU, nil
 }
