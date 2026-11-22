@@ -934,7 +934,7 @@ func (p *printer) stripParens(x vx.NodeID) vx.NodeID {
 	}
 	inner := f.ParenExpr(x).X()
 	strip := true
-	f.Walk(inner, func(n vx.NodeID) bool {
+	p.walker.Walk(f, inner, func(n vx.NodeID) bool {
 		switch f.Kind[n] {
 		case vx.KindParenExpr:
 			return false

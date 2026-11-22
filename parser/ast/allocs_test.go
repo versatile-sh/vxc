@@ -8,7 +8,7 @@ import (
 	"github.com/versatile-sh/vxc/parser/syntax"
 )
 
-const guardPR = "versatile-sh/vxc#237"
+const walkerPR = "versatile-sh/vxc#244"
 
 func TestAllocationCeilings(t *testing.T) {
 	p := &syntax.Parser{Bodies: syntax.All}
@@ -18,8 +18,10 @@ func TestAllocationCeilings(t *testing.T) {
 	}
 	n := 0
 	pre := func(ast.NodeID) bool { n++; return true }
+	var w ast.Walker
 	memguard.Check(t, []memguard.Row{
-		{Name: "Walk, whole file", Op: func() { f.Walk(1, pre, nil) }, Allocs: 12, Bytes: 1592, PR: guardPR},
+		{Name: "Walk, whole file", Op: func() { f.Walk(1, pre, nil) }, Allocs: 3, Bytes: 944, PR: walkerPR},
+		{Name: "Walker.Walk, whole file, warm walker", Op: func() { w.Walk(f, 1, pre, nil) }, Allocs: 0, PR: walkerPR},
 	})
 }
 
@@ -30,8 +32,9 @@ func BenchmarkWalk(b *testing.B) {
 		b.Fatal(err)
 	}
 	pre := func(ast.NodeID) bool { return true }
+	var w ast.Walker
 	b.ReportAllocs()
 	for b.Loop() {
-		f.Walk(1, pre, nil)
+		w.Walk(f, 1, pre, nil)
 	}
 }

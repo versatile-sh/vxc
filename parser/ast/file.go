@@ -205,12 +205,30 @@ func (f *File) Each(k Kind, fn func(NodeID)) {
 // Walk visits id and its descendants depth first in source order, calling pre before and post after a node's children;
 // when pre returns false the node's children and its post call are skipped. It keeps its own stack, no recursion.
 func (f *File) Walk(id NodeID, pre func(NodeID) bool, post func(NodeID)) {
-	type frame struct {
-		id   NodeID
-		done bool
-	}
-	stack := []frame{{id: id}}
-	var kids []NodeID
+	var stack [32]walkFrame
+	var kids [16]NodeID
+	f.walk(id, pre, post, stack[:0], kids[:0])
+}
+
+// Walker is File.Walk with its stack kept from call to call, so a warm walk allocates nothing; one goroutine uses it.
+type Walker struct {
+	stack []walkFrame
+	kids  []NodeID
+}
+
+type walkFrame struct {
+	id   NodeID
+	done bool
+}
+
+// Walk is File.Walk of f on the walker's buffers.
+func (w *Walker) Walk(f *File, id NodeID, pre func(NodeID) bool, post func(NodeID)) {
+	w.stack, w.kids = f.walk(id, pre, post, w.stack[:0], w.kids[:0])
+}
+
+func (f *File) walk(id NodeID, pre func(NodeID) bool, post func(NodeID), stack []walkFrame, kids []NodeID) ([]walkFrame, []NodeID) {
+	stack = append(stack, walkFrame{id: id})
+	add := func(c NodeID) { kids = append(kids, c) }
 	for len(stack) > 0 {
 		top := stack[len(stack)-1]
 		stack = stack[:len(stack)-1]
@@ -223,13 +241,14 @@ func (f *File) Walk(id NodeID, pre func(NodeID) bool, post func(NodeID)) {
 		if pre != nil && !pre(top.id) {
 			continue
 		}
-		stack = append(stack, frame{id: top.id, done: true})
+		stack = append(stack, walkFrame{id: top.id, done: true})
 		kids = kids[:0]
-		f.Children(top.id, func(c NodeID) { kids = append(kids, c) })
+		f.Children(top.id, add)
 		for i := len(kids) - 1; i >= 0; i-- {
-			stack = append(stack, frame{id: kids[i]})
+			stack = append(stack, walkFrame{id: kids[i]})
 		}
 	}
+	return stack, kids
 }
 
 // LitText returns the text of token t as go/scanner reports it: comments and raw strings lose their carriage returns.

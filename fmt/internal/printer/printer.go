@@ -96,6 +96,8 @@ type printer struct {
 
 	cachedPos  pos
 	cachedLine int
+
+	walker vx.Walker
 }
 
 func (p *printer) commentsHaveNewline(list commentGroup) bool {
