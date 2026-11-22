@@ -22,65 +22,23 @@ type Parser struct {
 	p      syntax.Parser
 	f      *vx.File
 	bodies []body
-	ids    []vx.NodeID
 }
 
-type body struct {
-	id          vx.NodeID
-	open, close uint32
-}
+type body struct{ open, close uint32 }
 
 // Parse returns the tree of src, and whether its function bodies are empty: when need, given the tree with empty bodies,
-// asks for none. A file whose bodies a rule reads gets them parsed by vxc_parser; one it rejects gets go/parser's tree.
+// asks for none. A file vxc_parser rejects, or whose bodies a rule reads, gets go/parser's full tree.
 func (p *Parser) Parse(fset *token.FileSet, path string, src []byte, need func(*ast.File) port.Need) (*ast.File, bool, error) {
-	if !p.prepare(src) {
-		return fallback(fset, path, src)
+	if !p.prepare(src) || len(p.bodies) == 0 {
+		f, err := parser.ParseFile(fset, path, src, mode)
+		return f, false, err
 	}
-	if len(p.bodies) > 0 {
-		if f := goast.Convert(fset, path, p.f); !p.needsBodies(need(f)) {
-			return f, true, nil
-		}
-		if !p.parseBodies() {
-			return fallback(fset, path, src)
-		}
+	f := goast.Convert(fset, path, p.f)
+	if p.needsBodies(need(f)) {
+		f, err := parser.ParseFile(fset, path, src, mode)
+		return f, false, err
 	}
-	return goast.Convert(fset, path, p.f), false, nil
-}
-
-// Full returns the full tree of src: vxc_parser with every body parsed, or go/parser's tree for a file it rejects.
-func (p *Parser) Full(fset *token.FileSet, path string, src []byte) (*ast.File, error) {
-	if !p.prepare(src) || !p.parseBodies() {
-		f, _, err := fallback(fset, path, src)
-		return f, err
-	}
-	return goast.Convert(fset, path, p.f), nil
-}
-
-// Store parses src with lazy bodies and returns its node store, valid until the next parse; false when vxc_parser
-// reports an error outside the bodies.
-func (p *Parser) Store(src []byte) (*vx.File, bool) {
-	if !p.prepare(src) {
-		return nil, false
-	}
-	return p.f, true
-}
-
-// Lazy reports whether the last store has function bodies left unparsed.
-func (p *Parser) Lazy() bool { return len(p.bodies) > 0 }
-
-// Bodies parses the lazy bodies of the last store, src, and returns its go/ast tree; a body vxc_parser rejects gives
-// go/parser's tree and error instead.
-func (p *Parser) Bodies(fset *token.FileSet, path string, src []byte) (*ast.File, error) {
-	if !p.parseBodies() {
-		f, _, err := fallback(fset, path, src)
-		return f, err
-	}
-	return goast.Convert(fset, path, p.f), nil
-}
-
-func fallback(fset *token.FileSet, path string, src []byte) (*ast.File, bool, error) {
-	f, err := parser.ParseFile(fset, path, src, mode)
-	return f, false, err
+	return f, true, nil
 }
 
 func (p *Parser) prepare(src []byte) bool {
@@ -91,20 +49,10 @@ func (p *Parser) prepare(src []byte) bool {
 	p.f = f
 	p.bodies = p.bodies[:0]
 	f.Each(vx.KindBlockStmt, func(id vx.NodeID) {
-		if f.BlockStmt(id).Lazy()&1 != 0 {
-			open := f.Tok[id]
-			p.bodies = append(p.bodies, body{id, open, f.Match[open]})
-		}
+		open := f.Tok[id]
+		p.bodies = append(p.bodies, body{open, f.Match[open]})
 	})
 	return true
-}
-
-func (p *Parser) parseBodies() bool {
-	p.ids = p.ids[:0]
-	for _, b := range p.bodies {
-		p.ids = append(p.ids, b.id)
-	}
-	return p.p.ParseBodies(p.ids) == nil
 }
 
 func (p *Parser) needsBodies(need port.Need) bool {
@@ -114,25 +62,13 @@ func (p *Parser) needsBodies(need port.Need) bool {
 	if len(need.Uses) == 0 && need.Literal == nil {
 		return false
 	}
-	var bare, qualified []port.Use
-	for _, u := range need.Uses {
-		if u.Qualifier == "" {
-			bare = append(bare, u)
-		} else {
-			qualified = append(qualified, u)
-		}
-	}
 	kinds := p.f.TokKind
 	for _, b := range p.bodies {
 		for t := b.open + 1; t < b.close; t++ {
 			switch kinds[t] {
-			case scan.Period:
-				if len(qualified) > 0 && p.selects(qualified, b.open, t, b.close) {
-					return true
-				}
 			case scan.Ident:
-				for _, u := range bare {
-					if u.Match(p.f.TokText(t)) {
+				for _, u := range need.Uses {
+					if p.uses(u, t, b.close) {
 						return true
 					}
 				}
@@ -146,23 +82,17 @@ func (p *Parser) needsBodies(need port.Need) bool {
 	return false
 }
 
-func (p *Parser) selects(uses []port.Use, open, dot, limit uint32) bool {
-	kinds := p.f.TokKind
-	x := dot - 1
-	for x > open && kinds[x] == scan.Comment {
-		x--
+func (p *Parser) uses(u port.Use, t, limit uint32) bool {
+	if u.Qualifier == "" {
+		return u.Match(p.f.TokText(t))
 	}
-	sel := p.next(dot, limit)
-	if x <= open || kinds[x] != scan.Ident || sel >= limit || kinds[sel] != scan.Ident {
+	if string(p.f.TokText(t)) != u.Qualifier {
 		return false
 	}
-	qual, name := p.f.TokText(x), p.f.TokText(sel)
-	for _, u := range uses {
-		if string(qual) == u.Qualifier && u.Match(name) {
-			return true
-		}
-	}
-	return false
+	dot := p.next(t, limit)
+	sel := p.next(dot, limit)
+	kinds := p.f.TokKind
+	return sel < limit && kinds[dot] == scan.Period && kinds[sel] == scan.Ident && u.Match(p.f.TokText(sel))
 }
 
 func (p *Parser) next(t, limit uint32) uint32 {

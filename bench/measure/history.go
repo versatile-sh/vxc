@@ -33,12 +33,10 @@ type Row struct {
 	CI95          *[2]float64 `json:"ci95"`
 	CPUS          *float64    `json:"cpu_s"`
 	RSSMB         *float64    `json:"rss_mb"`
-	TreeRSSMB     *float64    `json:"tree_rss_mb,omitempty"`
 	Findings      *int        `json:"findings"`
 	BaselineTool  *string     `json:"baseline_tool"`
 	Ratio         *float64    `json:"ratio"`
 	RatioCI95     *[2]float64 `json:"ratio_ci95"`
-	PValue        *float64    `json:"p_value,omitempty"`
 	Source        string      `json:"source"`
 	Note          string      `json:"note"`
 }

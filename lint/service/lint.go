@@ -14,7 +14,6 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/engine"
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/golang"
@@ -40,11 +39,8 @@ type Options struct {
 
 	// Shallow skips the function bodies that no rule reads, when every rule is a port.BodyRule; findings do not change.
 	Shallow bool
-	// FilterBodies tells which files Filter reads in full, the others may reach it with a nil AST; without it, a Filter
-	// forces the full parse of every file.
+	// FilterBodies tells which files Filter reads in full; without it, a Filter forces the full parse of every file.
 	FilterBodies func(src []byte) bool
-	// Cache, when set, replays the findings of a file whose key it holds and records those of every other file it reads.
-	Cache *cache.Run
 }
 
 // Result is the sorted findings and errors of a run with the counts that explain them.
@@ -57,7 +53,6 @@ type Result struct {
 
 	Shallow      int
 	ShallowBytes int64
-	Cached       int
 }
 
 // FileError is a file that failed to load or parse; Error is the underlying message.
@@ -80,11 +75,9 @@ type run struct {
 	excluded atomic.Int64
 	bytes    atomic.Int64
 	shallow  bool
-	store    bool
 
 	shallowFiles atomic.Int64
 	shallowBytes atomic.Int64
-	cached       atomic.Int64
 }
 
 // Lint parses every file once, runs every rule on it, and returns the findings sorted by position.
@@ -93,14 +86,12 @@ func Lint(files []string, opts Options) Result {
 		opts.Workers = runtime.GOMAXPROCS(0)
 	}
 	r := &run{opts: opts, shallow: opts.Shallow && allBodyRules(opts.Rules) && (opts.Filter == nil || opts.FilterBodies != nil)}
-	r.store = opts.Shallow && allStoreRules(opts.Rules) && (opts.Filter == nil || opts.FilterBodies != nil)
 	r.cwd, _ = os.Getwd()
 	r.res.Files = len(files)
 	engine.Run(files, opts.Workers, opts.Schedule, func() *worker { return &worker{fset: token.NewFileSet()} }, r.file)
 	r.res.Excluded = int(r.excluded.Load())
 	r.res.Bytes = r.bytes.Load()
 	r.res.Shallow, r.res.ShallowBytes = int(r.shallowFiles.Load()), r.shallowBytes.Load()
-	r.res.Cached = int(r.cached.Load())
 	slices.SortFunc(r.res.Errors, func(a, b *FileError) int { return strings.Compare(a.Path, b.Path) })
 	port.SortFindings(r.res.Findings)
 	r.res.Findings = engine.OncePerPackage(r.res.Findings)
@@ -110,32 +101,16 @@ func Lint(files []string, opts Options) Result {
 type worker struct {
 	fset *token.FileSet
 	sp   shallow.Parser
-	lazy bool
 }
 
 func (r *run) file(w *worker, path string) {
-	c := r.opts.Cache
-	var p cache.Probe
-	if c != nil {
-		p = c.Probe(path)
-		if p.Known && r.replay(&p, path) {
-			return
-		}
-	}
 	src, ok, err := r.opts.Load(path)
 	if err != nil {
 		r.fail(path, fmt.Errorf("%s: %w", path, err))
 		return
 	}
-	cached := c != nil && src != nil
-	if cached && c.Read(&p, src) && r.replay(&p, path) {
-		return
-	}
 	if !ok {
 		r.excluded.Add(1)
-		if cached {
-			c.Put(&p, encode(outcome{excluded: true}), false)
-		}
 		return
 	}
 	r.bytes.Add(int64(len(src)))
@@ -145,130 +120,43 @@ func (r *run) file(w *worker, path string) {
 	}
 	rel, _ := r.opts.Module.Rel(abs)
 	in := port.File{Src: src, Test: strings.HasSuffix(path, "_test.go"), Path: path, PkgPath: r.opts.Module.PkgPath(abs), Rel: rel, Module: r.opts.Module.Path}
-	w.lazy = false
-	check := r.checkAST
-	if r.store {
-		check = r.checkStore
-	}
-	local, err := check(w, &in)
+	f, shallow, err := r.parse(w, &in)
 	if err != nil {
 		r.fail(path, err)
 		return
 	}
+	in.AST = f
+	if shallow {
+		r.shallowFiles.Add(1)
+		r.shallowBytes.Add(int64(len(src)))
+	}
+	position := func(pos token.Pos) token.Position { return w.fset.PositionFor(pos, false) }
+	var local []port.Finding
+	for _, rule := range r.opts.Rules {
+		name := rule.Name()
+		rule.Check(in, func(pos token.Pos, format string, args ...any) {
+			local = append(local, port.Finding{Pos: position(pos), Rule: name, Message: fmt.Sprintf(format, args...)})
+		})
+		if pr, ok := rule.(port.PackageRule); ok {
+			pr.CheckPackage(in, func(pos token.Pos, format string, args ...any) {
+				local = append(local, port.Finding{Pos: position(pos), Rule: name, Message: fmt.Sprintf(format, args...), Package: f.Name.Name})
+			})
+		}
+	}
 	if r.opts.Filter != nil {
 		local = r.opts.Filter(in, w.fset, local)
 	}
-	if cached {
-		c.Put(&p, encode(outcome{shallow: w.lazy, bytes: len(src), findings: local}), len(local) > 0)
-	}
-	r.add(local)
-}
-
-func (r *run) replay(p *cache.Probe, path string) bool {
-	v, ok := r.opts.Cache.Get(p)
-	if !ok {
-		return false
-	}
-	o, ok := decode(v, path)
-	if !ok {
-		return false
-	}
-	r.cached.Add(1)
-	if o.excluded {
-		r.excluded.Add(1)
-		return true
-	}
-	r.bytes.Add(int64(o.bytes))
-	if o.shallow {
-		r.shallowFiles.Add(1)
-		r.shallowBytes.Add(int64(o.bytes))
-	}
-	r.add(o.findings)
-	return true
-}
-
-func (r *run) add(found []port.Finding) {
-	if len(found) == 0 {
+	if len(local) == 0 {
 		return
 	}
 	r.mu.Lock()
-	r.res.Findings = append(r.res.Findings, found...)
+	r.res.Findings = append(r.res.Findings, local...)
 	r.mu.Unlock()
 }
 
-func (r *run) checkAST(w *worker, in *port.File) ([]port.Finding, error) {
-	f, shallow, err := r.parse(w, in)
-	if err != nil {
-		return nil, err
-	}
-	in.AST = f
-	if shallow {
-		r.countShallow(w, in)
-	}
-	var local []port.Finding
-	r.astRules(w, *in, r.opts.Rules, &local)
-	return local, nil
-}
-
-func (r *run) astRules(w *worker, in port.File, rules []port.SyntaxRule, local *[]port.Finding) {
-	for _, rule := range rules {
-		rule.Check(in, w.report(local, rule.Name(), ""))
-		if pr, ok := rule.(port.PackageRule); ok {
-			pr.CheckPackage(in, w.report(local, rule.Name(), in.AST.Name.Name))
-		}
-	}
-}
-
-func (r *run) checkStore(w *worker, in *port.File) ([]port.Finding, error) {
-	s, ok := w.sp.Store(in.Src)
-	if !ok {
-		return r.checkAST(w, in)
-	}
-	t := shallow.Tree{File: *in, Store: s, Base: token.Pos(s.TokenFile(w.fset, in.Path).Base())}
-	name := t.PackageName()
-	var local []port.Finding
-	var rest []port.SyntaxRule
-	for _, rule := range r.opts.Rules {
-		if !rule.(shallow.Rule).CheckStore(t, w.report(&local, rule.Name(), "")) {
-			rest = append(rest, rule)
-		} else if pr, ok := rule.(shallow.PackageRule); ok {
-			pr.CheckPackageStore(t, w.report(&local, rule.Name(), name))
-		}
-	}
-	if len(rest) == 0 && (r.opts.Filter == nil || !r.opts.FilterBodies(in.Src)) {
-		if w.sp.Lazy() {
-			r.countShallow(w, in)
-		}
-		return local, nil
-	}
-	f, err := w.sp.Bodies(w.fset, in.Path, in.Src)
-	if err != nil {
-		return nil, err
-	}
-	in.AST = f
-	r.astRules(w, *in, rest, &local)
-	return local, nil
-}
-
-func (r *run) countShallow(w *worker, in *port.File) {
-	w.lazy = true
-	r.shallowFiles.Add(1)
-	r.shallowBytes.Add(int64(len(in.Src)))
-}
-
-func (w *worker) report(local *[]port.Finding, rule, pkg string) port.Report {
-	return func(pos token.Pos, format string, args ...any) {
-		*local = append(*local, port.Finding{Pos: w.fset.PositionFor(pos, false), Rule: rule, Message: fmt.Sprintf(format, args...), Package: pkg})
-	}
-}
-
 func (r *run) parse(w *worker, in *port.File) (*ast.File, bool, error) {
-	if !r.shallow {
+	if !r.shallow || r.opts.Filter != nil && r.opts.FilterBodies(in.Src) {
 		f, err := parser.ParseFile(w.fset, in.Path, in.Src, parser.ParseComments|parser.SkipObjectResolution)
-		return f, false, err
-	}
-	if r.opts.Filter != nil && r.opts.FilterBodies(in.Src) {
-		f, err := w.sp.Full(w.fset, in.Path, in.Src)
 		return f, false, err
 	}
 	return w.sp.Parse(w.fset, in.Path, in.Src, func(f *ast.File) port.Need {
@@ -296,15 +184,6 @@ func either(a, b func([]byte) bool) func([]byte) bool {
 		return a
 	}
 	return func(text []byte) bool { return a(text) || b(text) }
-}
-
-func allStoreRules(rules []port.SyntaxRule) bool {
-	for _, rule := range rules {
-		if _, ok := rule.(shallow.Rule); !ok {
-			return false
-		}
-	}
-	return true
 }
 
 func allBodyRules(rules []port.SyntaxRule) bool {

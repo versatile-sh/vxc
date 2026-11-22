@@ -94,10 +94,6 @@ linters:
         linters: [forbidigo]
       - path: '_test\.go'
         linters: [forbidigo, errcheck, noctx, bodyclose, godoclint]
-      # go/parser's object resolution is the oracle the semantic layer is compared with, deprecated or not.
-      - path: '(^|/)parser/internal/differ/resolve\.go$'
-        linters: [staticcheck]
-        text: 'SA1019'
       # The modules of this repository resolve each other by relative path, for golangci-lint, which ignores go.work.
       - path: 'go\.mod$'
         linters: [gomoddirectives]

@@ -1,0 +1,68 @@
+package app_test
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+var reader = map[string]string{
+	"go.mod":            "module example.com/r\n\ngo 1.22\n",
+	"r/r.go":            "package r\n",
+	"r/r_test.go":       "package r\n\nimport (\n\t\"os\"\n\t\"testing\"\n)\n\nfunc TestRead(t *testing.T) {\n\tb, err := os.ReadFile(\"testdata/in.txt\")\n\tif err != nil || string(b) == \"bad\\n\" || os.Getenv(\"VXTEST_FIXTURE_MODE\") == \"fail\" {\n\t\tt.Fatal(\"bad input\")\n\t}\n}\n",
+	"r/testdata/in.txt": "good\n",
+	"q/q.go":            "package q\n",
+	"q/q_test.go":       "package q\n\nimport \"testing\"\n\nfunc TestQ(t *testing.T) {}\n",
+	"none/none.go":      "package none\n",
+}
+
+func TestResultCacheHitsOnUnchangedInputsAcrossNewMtimes(t *testing.T) {
+	env(t)
+	dir := t.TempDir()
+	write(t, dir, reader)
+	git(t, dir, "init", "-q", "-b", "main")
+	cache := t.TempDir()
+	args := []string{"-all", "-cache", cache, "--", "-count=1"}
+	code, out, errOut := run(t, dir, args...)
+	if code != 0 || strings.Contains(out, "(cached)") || !strings.Contains(out, "?   \texample.com/r/none\t[no test files]") {
+		t.Fatalf("first run: code %d out %q err %q", code, out, errOut)
+	}
+	later := time.Now().Add(time.Hour)
+	filepath.WalkDir(dir, func(p string, _ os.DirEntry, _ error) error { return os.Chtimes(p, later, later) })
+	code, out, _ = run(t, dir, args...)
+	if code != 0 || strings.Count(out, "(cached)") != 2 {
+		t.Fatalf("unchanged inputs with new mtimes must hit: code %d out %q", code, out)
+	}
+	write(t, dir, map[string]string{"r/testdata/in.txt": "other\n"})
+	code, out, _ = run(t, dir, args...)
+	if code != 0 || strings.Count(out, "(cached)") != 1 || !strings.Contains(out, "ok  \texample.com/r/r\t0.") {
+		t.Fatalf("a changed file the test read must rerun it: code %d out %q", code, out)
+	}
+	t.Setenv("VXTEST_FIXTURE_MODE", "fail")
+	code, out, _ = run(t, dir, args...)
+	if code != 1 || !strings.Contains(out, "FAIL\texample.com/r/r") {
+		t.Fatalf("a changed environment variable the test read must rerun it: code %d out %q", code, out)
+	}
+	code, out, _ = run(t, dir, args...)
+	if code != 1 || strings.Contains(out, "FAIL\texample.com/r/r\t(cached)") {
+		t.Fatalf("a failure is never cached: code %d out %q", code, out)
+	}
+}
+
+func TestResultCacheJSONAndUnsupportedFlags(t *testing.T) {
+	env(t)
+	dir := t.TempDir()
+	write(t, dir, reader)
+	cache := t.TempDir()
+	run(t, dir, "-all", "-cache", cache)
+	code, out, _ := run(t, dir, "-all", "-cache", cache, "--", "-json")
+	if code != 0 || !strings.Contains(out, `"Action":"pass","Package":"example.com/r/q"`) && !strings.Contains(out, `"Package":"example.com/r/q","Action":"pass"`) {
+		t.Fatalf("json: code %d out %q", code, out)
+	}
+	code, out, errOut := run(t, dir, "-all", "-cache", cache, "--", "-cover")
+	if code != 0 || !strings.Contains(errOut, "does not support") || !strings.Contains(out, "coverage") {
+		t.Fatalf("unsupported flag must fall back to go test: code %d out %q err %q", code, out, errOut)
+	}
+}

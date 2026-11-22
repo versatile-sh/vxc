@@ -19,7 +19,7 @@ source: "docs/configuration.md"
 
 Os achados são ordenados por arquivo, linha e coluna em todos os formatos, quaisquer que sejam `-workers` e `-schedule`. Os caminhos são relativos à pasta atual. Cada exemplo abaixo executa duas regras em um arquivo de um módulo de exemplo.
 
-{/* i18n-section:70d5c4256eed */}
+{/* i18n-section:be48d022a02e */}
 
 ## Texto
 
@@ -27,14 +27,14 @@ Os achados são ordenados por arquivo, linha e coluna em todos os formatos, quai
 $ vxlint -rules clock-seam,env-root internal/store
 internal/store/store.go:23:37: time.Now: read time through the injected clock port
 internal/store/store.go:28:12: os.Getenv: read configuration once in the composition root
-files=1 excluded=0 bytes=501 findings=2 errors=0 warnings=0 cached=0
+files=1 excluded=0 bytes=501 findings=2 errors=0 warnings=0
 $ echo $?
 1
 ```
 
 Um achado no nível `warn` tem `warning:` depois da posição. O formato texto não imprime o id da regra: use `json` para obtê-lo.
 
-{/* i18n-section:603f19888c04 */}
+{/* i18n-section:fbfc2dcc6ad1 */}
 
 ## JSON
 
@@ -58,7 +58,7 @@ $ vxlint -rules clock-seam,env-root -format json internal/store
     "message": "os.Getenv: read configuration once in the composition root"
   }
 ]
-files=1 excluded=0 bytes=501 findings=2 errors=0 warnings=0 cached=0
+files=1 excluded=0 bytes=501 findings=2 errors=0 warnings=0
 $ echo $?
 1
 ```
@@ -77,12 +77,12 @@ A saída padrão é sempre um único array JSON válido: `[]` quando nada é enc
 ```text
 $ vxlint -format json internal/clean
 []
-files=1 excluded=0 bytes=120 findings=0 errors=0 warnings=0 cached=0
+files=1 excluded=0 bytes=120 findings=0 errors=0 warnings=0
 $ echo $?
 0
 ```
 
-{/* i18n-section:11fc2babe108 */}
+{/* i18n-section:cd3a08f90faa */}
 
 ## SARIF
 
@@ -129,14 +129,14 @@ $ vxlint -rules clock-seam -format sarif internal/store
     }
   ]
 }
-files=1 excluded=0 bytes=501 findings=1 errors=0 warnings=0 cached=0
+files=1 excluded=0 bytes=501 findings=1 errors=0 warnings=0
 $ echo $?
 1
 ```
 
 `tool.driver.rules` lista o id de cada regra que reportou um achado. Um resultado tem linha e coluna iniciais, sem posição final.
 
-{/* i18n-section:955e924d120e */}
+{/* i18n-section:5be21b9b9a39 */}
 
 ## GitHub Actions
 
@@ -144,14 +144,14 @@ $ echo $?
 $ vxlint -rules clock-seam,env-root -format github internal/store
 ::error file=internal/store/store.go,line=23,col=37,title=clock-seam::time.Now: read time through the injected clock port
 ::error file=internal/store/store.go,line=28,col=12,title=env-root::os.Getenv: read configuration once in the composition root
-files=1 excluded=0 bytes=501 findings=2 errors=0 warnings=0 cached=0
+files=1 excluded=0 bytes=501 findings=2 errors=0 warnings=0
 $ echo $?
 1
 ```
 
 O GitHub mostra cada linha como uma anotação no arquivo alterado. O vxlint não detecta o GitHub Actions sozinho: passe `-format github`. Veja [CI](/docs/guide/linter/ci).
 
-{/* i18n-section:46c4a72125b7 */}
+{/* i18n-section:11677700e4a0 */}
 
 ## Só os totais
 
@@ -159,7 +159,7 @@ O GitHub mostra cada linha como uma anotação no arquivo alterado. O vxlint nã
 
 ```text
 $ vxlint -count .
-files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0 cached=0
+files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0
 $ echo $?
 1
 ```

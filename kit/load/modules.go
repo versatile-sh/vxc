@@ -8,9 +8,7 @@ import (
 	"go/version"
 	"io/fs"
 	"os"
-	"path"
 	"path/filepath"
-	"slices"
 	"strings"
 	"sync"
 
@@ -35,8 +33,6 @@ type modules struct {
 	selected  map[string]string
 	graphErr  error
 
-	vendorExplicit map[string]string
-
 	mu   sync.Mutex
 	mods map[module.Version]*Module
 }
@@ -57,7 +53,7 @@ func openModules(cfg Config) (*modules, error) {
 	}
 	gomod := findUp(dir, "go.mod")
 	if gomod == "" {
-		return m, nil
+		return nil, fmt.Errorf("go.mod file not found in %s or any parent directory", dir)
 	}
 	main, f, err := m.addMain(filepath.Dir(gomod))
 	if err != nil {
@@ -74,52 +70,9 @@ func openModules(cfg Config) (*modules, error) {
 		}
 	}
 	if useVendor(cfg.Mod, main.GoVersion, 14, main.Dir) {
-		if err := m.readVendor(main.Dir); err != nil {
-			return nil, err
-		}
-		return m, m.vendorConsistent(main.Dir, f)
-	}
-	if !m.pruned {
-		return m, m.graphSums(main.Dir, f)
+		return m, m.readVendor(main.Dir)
 	}
 	return m, nil
-}
-
-func (m *modules) vendorConsistent(dir string, f *modfile.File) error {
-	var problems []string
-	required := map[string]string{}
-	for _, r := range f.Require {
-		required[r.Mod.Path] = r.Mod.Version
-		if v, ok := m.vendorExplicit[r.Mod.Path]; !ok || v != r.Mod.Version {
-			problems = append(problems, fmt.Sprintf("%s@%s: is explicitly required in go.mod, but not marked as explicit in vendor/modules.txt", r.Mod.Path, r.Mod.Version))
-		}
-	}
-	for path, v := range m.vendorExplicit {
-		if _, ok := required[path]; !ok || required[path] != v {
-			problems = append(problems, fmt.Sprintf("%s@%s: is marked as explicit in vendor/modules.txt, but not explicitly required in go.mod", path, v))
-		}
-	}
-	if len(problems) == 0 {
-		return nil
-	}
-	slices.Sort(problems)
-	return fmt.Errorf("inconsistent vendoring in %s:\n\t%s", dir, strings.Join(problems, "\n\t"))
-}
-
-func (m *modules) graphSums(dir string, f *modfile.File) error {
-	sums, err := fs.ReadFile(os.DirFS(dir), "go.sum")
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return err
-	}
-	for _, r := range f.Require {
-		if _, replaced := m.replacement(r.Mod); replaced || m.exclude[r.Mod] {
-			continue
-		}
-		if !bytes.Contains(sums, []byte(r.Mod.Path+" "+r.Mod.Version+"/go.mod ")) {
-			return fmt.Errorf("%s@%s: missing go.sum entry for go.mod file", r.Mod.Path, r.Mod.Version)
-		}
-	}
-	return nil
 }
 
 func (m *modules) openWork(cfg Config, work string) error {
@@ -135,9 +88,6 @@ func (m *modules) openWork(cfg Config, work string) error {
 	root := filepath.Dir(work)
 	for _, u := range wf.Use {
 		main, _, err := m.addMain(absUnder(root, u.Path))
-		if errors.Is(err, fs.ErrNotExist) {
-			return fmt.Errorf("cannot load module %s listed in go.work file: open %s: no such file or directory", path.Clean(u.Path), path.Join(u.Path, "go.mod"))
-		}
 		if err != nil {
 			return err
 		}
@@ -220,7 +170,6 @@ func goAtLeast(v string, minor int) bool {
 func (m *modules) readVendor(root string) error {
 	m.vendorDir = filepath.Join(root, "vendor")
 	m.vendorPkg = map[string]*Module{}
-	m.vendorExplicit = map[string]string{}
 	data, err := os.ReadFile(filepath.Join(m.vendorDir, "modules.txt"))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
@@ -236,12 +185,8 @@ func (m *modules) readVendor(root string) error {
 		case strings.HasPrefix(line, "## "):
 			if cur != nil {
 				for f := range strings.SplitSeq(line[3:], ";") {
-					f = strings.TrimSpace(f)
-					if v, ok := strings.CutPrefix(f, "go "); ok {
+					if v, ok := strings.CutPrefix(strings.TrimSpace(f), "go "); ok {
 						cur.GoVersion = v
-					}
-					if f == "explicit" {
-						m.vendorExplicit[cur.Path] = cur.Version
 					}
 				}
 			}

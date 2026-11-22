@@ -7,7 +7,6 @@ import (
 	"go/token"
 
 	"github.com/versatile-sh/vxc/kit/port"
-	"github.com/versatile-sh/vxc/lint/golang/shallow"
 	"github.com/versatile-sh/vxc/lint/rules/internal/module"
 	"github.com/versatile-sh/vxc/lint/rules/internal/scope"
 )
@@ -38,31 +37,26 @@ func (Rule) Name() string { return Name }
 // Check runs the rule on one file; generated and test files are skipped, and so is every file of a composition root.
 // Every import name of os counts, dot imports included, and a local that shadows one silences only its own scope.
 func (r Rule) Check(f port.File, report port.Report) {
-	if !r.applies(f, ast.IsGenerated(f.AST), f.AST.Name.Name) {
+	if !r.applies(f) {
 		return
 	}
-	scope.Uses(f.AST, f.Src, "os", reads, func(pos token.Pos, name string) {
+	scope.Uses(f.AST, "os", reads, func(pos token.Pos, name string) {
 		report(pos, "os.%s: read configuration once in the composition root", name)
 	})
 }
 
-// CheckStore leaves the file to Check when its tokens may hold a use the rule reports, and is done otherwise.
-func (r Rule) CheckStore(t shallow.Tree, _ port.Report) bool {
-	return !r.applies(t.File, t.Generated(), t.PackageName()) || !scope.Possible(t, "os", reads)
-}
-
 // Bodies asks for the bodies that use a name of the os package, when the rule applies to the file.
 func (r Rule) Bodies(f port.File) port.Need {
-	if !r.applies(f, ast.IsGenerated(f.AST), f.AST.Name.Name) {
+	if !r.applies(f) {
 		return port.Need{}
 	}
 	return port.Need{Uses: scope.Wants(f.AST, "os", reads)}
 }
 
-func (r Rule) applies(f port.File, generated bool, pkg string) bool {
-	if f.Test || generated {
+func (r Rule) applies(f port.File) bool {
+	if f.Test || ast.IsGenerated(f.AST) {
 		return false
 	}
 	rel, ok := module.Rel(f)
-	return !ok || !(module.CompositionRoot(pkg, rel, module.Roots(r.roots)) || module.TestKit(rel))
+	return !ok || !(module.CompositionRoot(f, rel, module.Roots(r.roots)) || module.TestKit(rel))
 }

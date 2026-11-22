@@ -30,10 +30,10 @@ func (g *globs) Set(v string) error {
 }
 
 type options struct {
-	base, since, format, outside string
-	all, dry, explain            bool
-	ignore                       globs
-	patterns, goFlags            []string
+	base, since, format, outside, cache string
+	all, dry, explain                   bool
+	ignore                              globs
+	patterns, goFlags                   []string
 }
 
 // Plan is what a dry run prints with -format json: the revision compared with, the fallback warning and the selection.
@@ -42,6 +42,8 @@ type Plan struct {
 	Rev     string           `json:"rev,omitempty"`
 	Warning string           `json:"warning,omitempty"`
 	Result  selection.Result `json:"result"`
+
+	universe []*load.Package
 }
 
 // Test runs vxtest in dir with args and returns the exit code: go test's, or 2 for a usage or setup error.
@@ -55,6 +57,11 @@ func Test(ctx context.Context, dir string, args []string, stdout, stderr io.Writ
 		return 2
 	}
 	if o.all {
+		if o.cache != "" {
+			if _, universe, err := loadPackages(ctx, dir, o); err == nil {
+				return cachedTest(ctx, dir, o, universe, universe, stdout, stderr)
+			}
+		}
 		return goTest(ctx, dir, o.goFlags, o.patterns, stdout, stderr)
 	}
 	plan, err := choose(ctx, dir, o)
@@ -70,10 +77,21 @@ func Test(ctx context.Context, dir string, args []string, stdout, stderr io.Writ
 		return dryRun(stdout, plan, o)
 	}
 	switch {
+	case plan.Result.All && o.cache != "" && plan.universe != nil:
+		return cachedTest(ctx, dir, o, plan.universe, plan.universe, stdout, stderr)
 	case plan.Result.All:
 		return goTest(ctx, dir, o.goFlags, o.patterns, stdout, stderr)
 	case len(plan.Result.Selected) == 0:
 		return 0
+	}
+	if o.cache != "" {
+		var chosen []*load.Package
+		for _, s := range plan.Result.Selected {
+			if i := slices.IndexFunc(plan.universe, func(p *load.Package) bool { return p.ImportPath == s.Package }); i >= 0 {
+				chosen = append(chosen, plan.universe[i])
+			}
+		}
+		return cachedTest(ctx, dir, o, chosen, plan.universe, stdout, stderr)
 	}
 	pkgs := make([]string, len(plan.Result.Selected))
 	for i, s := range plan.Result.Selected {
@@ -97,6 +115,7 @@ func parse(args []string, stderr io.Writer) (options, error) {
 	fs.StringVar(&o.format, "format", "text", "dry-run output: text or json")
 	fs.BoolVar(&o.explain, "explain", false, "print why each package was selected")
 	fs.StringVar(&o.outside, "outside", "none", "a changed file outside every package and read by no test selects: none, or all to be conservative")
+	fs.StringVar(&o.cache, "cache", os.Getenv("VXTEST_CACHE"), "directory of the content-addressed result cache, shareable across machines (default $VXTEST_CACHE; empty: go test's own cache)")
 	fs.Var(&o.ignore, "ignore", "glob of changed files that select nothing, relative to the repository root; repeatable, dir/** for a tree")
 	fs.Usage = func() {
 		fmt.Fprintln(stderr, "usage: vxtest [flags] [packages] [-- go test flags]")
@@ -129,27 +148,15 @@ func choose(ctx context.Context, dir string, o options) (Plan, error) {
 		return fallback(plan, err)
 	}
 	plan.Rev = diff.Rev
-	cfg, err := goEnv(ctx, dir)
-	if err != nil {
+	res, universe, err := loadPackages(ctx, dir, o)
+	if errors.Is(err, errGoEnv) {
 		return Plan{}, err
 	}
-	cfg.Tests = true
-	if tags, ok := tagsFlag(o.goFlags); ok {
-		cfg.Tags = tags
-	}
-	if slices.ContainsFunc(o.goFlags, func(f string) bool { return f == "-race" || f == "--race" || f == "-race=true" }) {
-		cfg.Tags = append(cfg.Tags, "race")
-	}
-	res, err := load.Load(cfg, o.patterns...)
 	if err != nil {
-		return fallback(plan, fmt.Errorf("load: %w", err))
+		return fallback(plan, err)
 	}
-	in := selection.Input{Root: real(diff.Root), Packages: res.Packages, Changes: diff.Changes, Ignore: o.ignore, OutsideAll: o.outside == "all", Bumps: bumps(ctx, diff)}
-	for _, p := range res.Roots {
-		if p.ForTest == "" && !strings.HasSuffix(p.ImportPath, ".test") {
-			in.Universe = append(in.Universe, p)
-		}
-	}
+	plan.universe = universe
+	in := selection.Input{Root: real(diff.Root), Packages: res.Packages, Universe: universe, Changes: diff.Changes, Ignore: o.ignore, OutsideAll: o.outside == "all", Bumps: bumps(ctx, diff)}
 	in.TestInputs = testInputs(in.Universe)
 	moved := map[string][]string{}
 	for k, v := range in.Bumps {
@@ -161,6 +168,33 @@ func choose(ctx context.Context, dir string, o options) (Plan, error) {
 	}
 	plan.Result = selection.Select(in)
 	return plan, nil
+}
+
+var errGoEnv = errors.New("go env")
+
+func loadPackages(ctx context.Context, dir string, o options) (*load.Result, []*load.Package, error) {
+	cfg, err := goEnv(ctx, dir)
+	if err != nil {
+		return nil, nil, fmt.Errorf("%w: %w", errGoEnv, err)
+	}
+	cfg.Tests = true
+	if tags, ok := tagsFlag(o.goFlags); ok {
+		cfg.Tags = tags
+	}
+	if slices.ContainsFunc(o.goFlags, func(f string) bool { return f == "-race" || f == "--race" || f == "-race=true" }) {
+		cfg.Tags = append(cfg.Tags, "race")
+	}
+	res, err := load.Load(cfg, o.patterns...)
+	if err != nil {
+		return nil, nil, fmt.Errorf("load: %w", err)
+	}
+	var universe []*load.Package
+	for _, p := range res.Roots {
+		if p.ForTest == "" && !strings.HasSuffix(p.ImportPath, ".test") {
+			universe = append(universe, p)
+		}
+	}
+	return res, universe, nil
 }
 
 func fallback(plan Plan, cause error) (Plan, error) {

@@ -40,9 +40,7 @@ const demos = join(import.meta.dir, "../testdata");
 
 function session(dir: string, ...commands: string[]): string {
   const lines = commands.flatMap((args) => {
-    const cache = mkdtempSync(join(tmpdir(), "vxlint-cache-"));
-    const r = spawnSync("sh", ["-c", `"$0" ${args} 2>&1`, bin], { cwd: join(demos, dir), encoding: "utf8", env: { ...process.env, GOFLAGS: "", XDG_CACHE_HOME: cache } });
-    rmSync(cache, { recursive: true, force: true });
+    const r = spawnSync("sh", ["-c", `"$0" ${args} 2>&1`, bin], { cwd: join(demos, dir), encoding: "utf8", env: { ...process.env, GOFLAGS: "" } });
     if (r.status === null) fail(`vxlint ${args} in testdata/${dir} did not exit`);
     return [`$ vxlint ${args}`, ...(r.stdout.trimEnd() ? [r.stdout.trimEnd()] : []), "$ echo $?", String(r.status)];
   });
@@ -421,8 +419,6 @@ const keyExamples: Record<string, string> = {
   options: "options:\n  clock-seam:\n    allow-dirs: [app, cmd, wiring]",
   overrides: 'overrides:\n  - files: ["internal/legacy/**"]\n    rules: {doc-comment: off}\n    options:\n      forbid-call: {exclude-dirs: [app, cmd, legacy]}',
   "full-parse": "full-parse: true",
-  cache: "cache: false",
-  typed: "typed: [govet, staticcheck]",
   exclude: 'exclude:\n  - vendor/**\n  - "*.pb.go"',
 };
 

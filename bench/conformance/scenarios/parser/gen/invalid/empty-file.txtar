@@ -1,6 +1,0 @@
-tool: vxc_parser
-peers: go/parser
-category: failure
-tags: parser invalid
-summary: an empty file is rejected by both
--- a.go --

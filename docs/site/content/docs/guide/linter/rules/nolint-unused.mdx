@@ -35,7 +35,7 @@ $ vxlint -config unused.yml internal/quiet
 internal/quiet/quiet.go:27:2: use of `fmt.Println` forbidden because "write through an injected writer or logger"
 internal/quiet/quiet.go:35:11: time.Now: read time through the injected clock port
 internal/quiet/quiet.go:35:17: warning: //nolint directive for env-root suppresses nothing
-files=1 excluded=0 bytes=713 findings=3 errors=0 warnings=1 cached=0
+files=1 excluded=0 bytes=713 findings=3 errors=0 warnings=1
 $ echo $?
 1
 ```

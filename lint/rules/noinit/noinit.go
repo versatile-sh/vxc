@@ -2,10 +2,9 @@
 package noinit
 
 import (
-	"github.com/versatile-sh/vxc/kit/port"
-	"github.com/versatile-sh/vxc/lint/golang/shallow"
+	"go/ast"
 
-	vx "github.com/versatile-sh/vxc/parser/ast"
+	"github.com/versatile-sh/vxc/kit/port"
 )
 
 // Name is the rule name used in findings and in rule selection.
@@ -18,22 +17,13 @@ type Rule struct{ port.NoBodies }
 func (Rule) Name() string { return Name }
 
 // Check runs the rule on one file; generated files are skipped, as golangci-lint's generated "strict" exclusion does.
-func (r Rule) Check(f port.File, report port.Report) { r.CheckStore(shallow.FromAST(f), report) }
-
-// CheckStore runs Check on the node store.
-func (Rule) CheckStore(t shallow.Tree, report port.Report) bool {
-	if t.Generated() {
-		return true
+func (Rule) Check(f port.File, report port.Report) {
+	if ast.IsGenerated(f.AST) {
+		return
 	}
-	s := t.Store
-	for _, d := range s.Root(1).Decls() {
-		if s.Kind[d] != vx.KindFuncDecl {
-			continue
-		}
-		fn := s.FuncDecl(d)
-		if name, _ := t.Ident(fn.Name()); string(name) == "init" && (fn.Recv() == 0 || len(s.FieldList(fn.Recv()).List()) == 0) {
-			report(t.Tok(fn.Tok()), "don't use `init` function")
+	for _, d := range f.AST.Decls {
+		if fn, ok := d.(*ast.FuncDecl); ok && fn.Name.Name == "init" && fn.Recv.NumFields() == 0 {
+			report(fn.Pos(), "don't use `init` function")
 		}
 	}
-	return true
 }
