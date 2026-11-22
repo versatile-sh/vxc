@@ -2,7 +2,7 @@
  "name": "go-versatile",
  "short": "gvlint",
  "version": "v0.1.0+",
- "pitch": "A Go linter that answers in milliseconds: one parse per file, no package loading, no type checking.",
+ "pitch": "High-performance Go tools: lint, format and test in milliseconds.",
  "measured": [
   "2026-11-21",
   "2026-11-22"
@@ -27,7 +27,7 @@
     {
      "tool": "gvlint",
      "tier": "equal",
-     "note": "doccomment",
+     "note": "doc-comment",
      "warm_s": 0.152,
      "cold_s": 0.145,
      "cpu_s": 0.44,
@@ -40,7 +40,7 @@
     {
      "tool": "gvlint · five rules",
      "tier": "tool",
-     "note": "doccomment, adrref, clockseam, envroot, layout · after perf round 2",
+     "note": "doc-comment, adr-ref, clock-seam, env-root, layout · after perf round 2",
      "warm_s": 0.085,
      "cpu_s": 0.29,
      "rss_mb": 57,
@@ -266,7 +266,7 @@
     {
      "tool": "gvlint",
      "tier": "equal",
-     "note": "doccomment",
+     "note": "doc-comment",
      "warm_s": 0.01,
      "cpu_s": 0.02,
      "rss_mb": 10,
@@ -342,7 +342,7 @@
     {
      "tool": "gvlint",
      "tier": "equal",
-     "note": "doccomment",
+     "note": "doc-comment",
      "warm_s": 0.891,
      "cpu_s": 3.22,
      "rss_mb": 86,
@@ -352,7 +352,7 @@
     {
      "tool": "gvlint · five rules",
      "tier": "tool",
-     "note": "doccomment, adrref, clockseam, envroot, layout · after perf round 2",
+     "note": "doc-comment, adr-ref, clock-seam, env-root, layout · after perf round 2",
      "warm_s": 0.527,
      "cpu_s": 1.78,
      "rss_mb": 205,
@@ -542,13 +542,13 @@
  "parity": [
   {
    "corpus": "prometheus",
-   "rule": "doccomment",
+   "rule": "doc-comment",
    "gvlint": 15381,
    "vlint": 15381
   },
   {
    "corpus": "cobra",
-   "rule": "doccomment",
+   "rule": "doc-comment",
    "gvlint": 576,
    "vlint": 576
   }
@@ -572,7 +572,7 @@
   },
   {
    "name": "Five syntax rules",
-   "text": "doccomment, adrref, clockseam, envroot and layout, ported from go-lint. Each is compared with vlint by a parity test."
+   "text": "doc-comment, adr-ref, clock-seam, env-root and layout, ported from go-lint. Each is compared with vlint by a parity test."
   },
   {
    "name": "Four schedules",
@@ -866,7 +866,7 @@
   },
   {
    "date": "2026-11-21",
-   "title": "First doccomment parity run",
+   "title": "First doc-comment parity run",
    "text": "The first run on a real module differed from vlint by 46 findings: the walker entered nested modules, which the go tool does not. The walker now stops at a nested go.mod and the counts match on prometheus and cobra."
   },
   {
@@ -877,7 +877,7 @@
   {
    "date": "2026-11-22",
    "title": "Four rules ported",
-   "text": "adrref, clockseam, envroot and layout joined doccomment, each with a differential test against vlint on the same module."
+   "text": "adr-ref, clock-seam, env-root and layout joined doc-comment, each with a differential test against vlint on the same module."
   },
   {
    "date": "2026-11-22",

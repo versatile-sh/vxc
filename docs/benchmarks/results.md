@@ -4,14 +4,14 @@ Measured on 2026-11-21 on an 8-core AMD Ryzen 7 5700X with 46 GB of memory, Linu
 
 ## Go: the same rule, the same findings
 
-Rule `doccomment`, corpora at pinned commits, `vlint` v0.3.1 (go-lint a4a87c7), golangci-lint 2.15.0, Go 1.27.3. Both tools report the same findings, checked by the `parity` test on each corpus.
+Rule `doc-comment`, corpora at pinned commits, `vlint` v0.3.1 (go-lint a4a87c7), golangci-lint 2.15.0, Go 1.27.3. Both tools report the same findings, checked by the `parity` test on each corpus.
 
 | Corpus | Findings (both) | gvlint | vlint, warm build cache | vlint, empty build cache | Speedup warm | Speedup cold |
 |---|---|---|---|---|---|---|
 | prometheus 06170caae, 751 files | 15,381 | 0.152 s (0.134), 0.44 s CPU, 33 MB | 2.33 s (2.20), 6.6 s CPU, 871 MB | 219.7 s, 807 s CPU, 2,989 MB | 15x | about 1,500x |
 | cobra adbc881, 36 files | 576 | 0.010 s (0.009), 10 MB | 0.168 s (0.158), 43 MB | 7.24 s, 264 MB | 17x | about 720x |
 
-`vlint` is the linter Versatile runs today (go-lint v0.3.1); `vlint -doccomment` runs only the doccomment rule, the same rule gvlint runs here, so the findings match and the ratio compares equal work. The cold ratio compares cold with cold: gvlint cold 0.145 s against vlint cold 219.7 s.
+`vlint` is the linter Versatile runs today (go-lint v0.3.1); `vlint -doccomment` runs only the doc-comment rule, the same rule gvlint runs here, so the findings match and the ratio compares equal work. The cold ratio compares cold with cold: gvlint cold 0.145 s against vlint cold 219.7 s.
 
 `vlint` loads every package with types even for a rule that only reads syntax; the cold column is the cost of compiling every dependency into an empty build cache, which is what a fresh CI runner pays.
 
@@ -31,7 +31,7 @@ Other linters on the same corpora, warm build cache, different rule sets (no rat
 
 ## gvlint performance round 1
 
-All five rules (`doccomment`, `adrref`, `clockseam`, `envroot`, `layout`), `gvlint -count -workers 4 .`, four physical cores, `nice 19`, one warm-up and ten runs (five on kubernetes), median (minimum). The machine was shared with a desktop session, so each lever was compared with the previous binary in the same session; findings are byte-identical to the baseline on both corpora after every lever.
+All five rules (`doc-comment`, `adr-ref`, `clock-seam`, `env-root`, `layout`), `gvlint -count -workers 4 .`, four physical cores, `nice 19`, one warm-up and ten runs (five on kubernetes), median (minimum). The machine was shared with a desktop session, so each lever was compared with the previous binary in the same session; findings are byte-identical to the baseline on both corpora after every lever.
 
 | Corpus | Baseline | After round 1 | Peak memory |
 |---|---|---|---|
@@ -44,10 +44,10 @@ All five rules (`doccomment`, `adrref`, `clockseam`, `envroot`, `layout`), `gvli
 | GC target 400 percent | kept: prometheus 0.202 to 0.171 s, kubernetes 0.92 to 0.85 s. GC off with a 1 GiB limit was slower on kubernetes (0.977 s, 892 MB) because of page faults; 1000 percent was no better |
 | Reuse read buffers with a pool | reverted: no gain (prometheus 0.1775 s, kubernetes 0.893 s, against 0.171 s and 0.85 s) |
 | Parallel or overlapped directory walk | not built: the walk takes 2.6 ms on prometheus and 25 ms on kubernetes, under the 3 percent threshold even if free |
-| Parse without comments | not applicable: `doccomment` and `adrref` need them, and the five rules always run; parse-only time moved from 0.117 s to 0.110 s, inside the noise |
-| Skip the `adrref` regexp on text without "adr" | kept, found by profiling: the regexp was 45 percent of CPU on kubernetes; prometheus 0.171 to 0.1195 s, kubernetes 0.85 to 0.572 s |
+| Parse without comments | not applicable: `doc-comment` and `adr-ref` need them, and the five rules always run; parse-only time moved from 0.117 s to 0.110 s, inside the noise |
+| Skip the `adr-ref` regexp on text without "adr" | kept, found by profiling: the regexp was 45 percent of CPU on kubernetes; prometheus 0.171 to 0.1195 s, kubernetes 0.85 to 0.572 s |
 
-Profile of the final version on kubernetes (CPU, four threads): `go/parser` is 58 percent (the scanner alone 29 percent), the rules' `ast.Walk` 15 percent, `source.Load` 10 percent (nearly all of it `go/build` reading the file header to match build constraints), and `adrref` 10 percent. Allocation is 895 MB per run, led by `parseIdent` (15 percent), `os.ReadFile` (10 percent) and `parseCallOrConversion` (7 percent).
+Profile of the final version on kubernetes (CPU, four threads): `go/parser` is 58 percent (the scanner alone 29 percent), the rules' `ast.Walk` 15 percent, `source.Load` 10 percent (nearly all of it `go/build` reading the file header to match build constraints), and `adr-ref` 10 percent. Allocation is 895 MB per run, led by `parseIdent` (15 percent), `os.ReadFile` (10 percent) and `parseCallOrConversion` (7 percent).
 
 ## gvlint performance round 2
 
@@ -62,13 +62,13 @@ Same method as round 1, plus an alternating A/B script (25 to 60 runs per binary
 |---|---|
 | Build constraints from the file name and the `//go:build` or `// +build` lines, without `go/build`'s import reader | kept: kubernetes 0.5756 to 0.5506 s, prometheus 0.1038 to 0.0999 s. A differential test equals `build.Default.MatchFile` on every .go file of cobra (36), etcd (1107), prometheus (768) and kubernetes (18371), with identical decisions |
 | One shared walk per file for the node rules | reverted: kubernetes 0.5385 to 0.5396 s and 0.5354 to 0.5438 s in two 40-run pairs, prometheus 0.1109 to 0.1122 s |
-| Byte checks instead of the `directive` and `exampleOutput` regexps in `doccomment` | reverted: kubernetes 0.5440 to 0.5421 s, prometheus 0.0988 to 0.1003 s; the regexps only run on comments |
+| Byte checks instead of the `directive` and `exampleOutput` regexps in `doc-comment` | reverted: kubernetes 0.5440 to 0.5421 s, prometheus 0.0988 to 0.1003 s; the regexps only run on comments |
 | Reuse one read buffer per worker | reverted: kubernetes 0.5340 to 0.5394 s, prometheus 0.1040 to 0.1036 s |
 | A new `token.FileSet` per file | reverted: kubernetes 0.5342 to 0.5328 s, prometheus 0.0928 to 0.0960 s |
 
-Profile of the final version on kubernetes (CPU, four threads): `go/parser.ParseFile` is 63 percent (the scanner 29 percent, `token.Lookup` keyword map 4.6 percent, `growslice` in the parser 9 percent), `ast.Walk` from the rules 14 percent, `adrref` 9 percent, `mallocgc` 10 percent, file reads (syscalls) 5.5 percent.
+Profile of the final version on kubernetes (CPU, four threads): `go/parser.ParseFile` is 63 percent (the scanner 29 percent, `token.Lookup` keyword map 4.6 percent, `growslice` in the parser 9 percent), `ast.Walk` from the rules 14 percent, `adr-ref` 9 percent, `mallocgc` 10 percent, file reads (syscalls) 5.5 percent.
 
-A custom scanner and declaration-level parser is the only large lever left. The five rules need the comments, the imports, the top-level declarations with their docs and struct fields, string literals and `pkg.Name` selectors; function bodies can be skipped by brace matching after scanning them for comments and strings. Estimate: 2 to 3 times less CPU than `go/parser` plus the walks, which would put kubernetes near 0.2 s and prometheus near 0.05 s on four cores, with the file reads and the directory walk as the floor. The cost is exact equivalence for `doccomment` (grouped declarations, directives) and for the shadowing logic of `clockseam`, which needs a real scope model.
+A custom scanner and declaration-level parser is the only large lever left. The five rules need the comments, the imports, the top-level declarations with their docs and struct fields, string literals and `pkg.Name` selectors; function bodies can be skipped by brace matching after scanning them for comments and strings. Estimate: 2 to 3 times less CPU than `go/parser` plus the walks, which would put kubernetes near 0.2 s and prometheus near 0.05 s on four cores, with the file reads and the directory walk as the floor. The cost is exact equivalence for `doc-comment` (grouped declarations, directives) and for the shadowing logic of `clock-seam`, which needs a real scope model.
 
 ## TypeScript linters, for reference
 

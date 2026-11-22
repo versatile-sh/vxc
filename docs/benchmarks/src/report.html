@@ -95,7 +95,7 @@ code { font: 400 0.9em var(--font-data); background: var(--accent-wash); padding
 
 .page { max-width: var(--page-max); margin: 0 auto; padding: 0 var(--gutter) var(--space-8); }
 
-.top { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "brand tools" "pitch pitch" "nav nav"; column-gap: var(--space-5); align-items: center; padding-top: var(--space-6); border-bottom: 1px solid var(--line); }
+.top { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "brand tools" "pitch pitch" "suite suite" "nav nav"; column-gap: var(--space-5); align-items: center; padding-top: var(--space-6); border-bottom: 1px solid var(--line); }
 .brand { grid-area: brand; display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
 .brand h1 { display: inline-flex; align-items: center; gap: 0.55em; margin: 0; font: 700 clamp(1.75rem, 4.5vw, 2.5rem)/1 var(--font-data); letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .brand .pill { display: inline-block; padding: 0.3em 0.5em; font: 500 0.8em/1 var(--font-data); letter-spacing: 0; background: var(--bubble); color: var(--on-bubble); border-radius: 0.9em 0.9em 0.9em 0.2em; }
@@ -103,6 +103,19 @@ code { font: 400 0.9em var(--font-data); background: var(--accent-wash); padding
 .seg.lang button { min-width: 44px; padding: 7px 10px; font: 600 12px/1 var(--font-data); letter-spacing: 0.04em; }
 .version { font: 500 12px/1 var(--font-data); color: var(--muted); border: 1px solid var(--line-strong); border-radius: 999px; padding: 6px 10px; white-space: nowrap; }
 .pitch { grid-area: pitch; margin: var(--space-3) 0 var(--space-5); max-width: var(--measure); color: var(--muted); font-size: 16px; text-wrap: pretty; }
+.suite { grid-area: suite; display: grid; gap: var(--space-4); margin: 0 0 var(--space-5); }
+.suite ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--space-4) var(--space-5); }
+.suite li { display: grid; gap: 2px; padding-left: var(--space-3); border-left: 2px solid var(--line-strong); }
+.suite li[data-state="available"] { border-left-color: var(--accent); }
+.suite .tn { font: 700 15px/1.3 var(--font-data); }
+.suite .tr { font-size: 13px; color: var(--muted); }
+.suite .ts { font: 500 12px/1.4 var(--font-data); color: var(--muted); }
+.suite li[data-state="available"] .ts { color: var(--accent); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.install { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.install code { font-size: 13px; padding: 7px 10px; overflow-wrap: anywhere; user-select: all; }
+.install .btn { min-width: 88px; }
+.install .btn[data-done="true"] { border-color: var(--accent); color: var(--accent); }
 .tabs { grid-area: nav; display: flex; gap: var(--space-5); overflow-x: auto; margin-bottom: -1px; }
 .tabs button { flex: none; background: none; border: 0; border-bottom: 2px solid transparent; padding: var(--space-3) 0; min-height: 44px; font: 500 14px/1.2 var(--font-body); color: var(--muted); white-space: nowrap; transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out); }
 .tabs button:hover { color: var(--fg); }
@@ -255,6 +268,14 @@ svg .strong { font-weight: 600; }
       <button class="btn" id="theme" type="button"></button>
     </div>
     <p class="pitch" id="pitch"></p>
+    <div class="suite">
+      <ul id="suite"></ul>
+      <div class="install">
+        <code id="install-cmd">go install github.com/versatile-sh/go-versatile/cmd/gvlint@latest</code>
+        <button class="btn" id="copy" type="button"></button>
+        <span class="sr" id="copy-status" role="status"></span>
+      </div>
+    </div>
     <div class="tabs" id="tabs" role="tablist" data-i18n-attr="aria-label:nav.label"></div>
   </header>
 
@@ -828,10 +849,31 @@ svg .strong { font-weight: 600; }
     });
   }
 
+  var copyTimer = 0;
+  function copyInstall() {
+    var text = $("install-cmd").textContent;
+    function done(ok) {
+      $("copy").textContent = t(ok ? "suite.copied" : "suite.copyFail");
+      $("copy").setAttribute("data-done", String(ok));
+      $("copy-status").textContent = t(ok ? "suite.copied" : "suite.copyFail");
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(function () { $("copy").textContent = t("suite.copy"); $("copy").removeAttribute("data-done"); $("copy-status").textContent = ""; }, 2000);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+    else done(false);
+  }
+  $("copy").addEventListener("click", copyInstall);
+
   function paintAll() {
     paintStatic();
     $("version").textContent = D.version;
     $("pitch").textContent = D.pitch;
+    $("suite").innerHTML = [["gvlint", "available", D.version], ["gvbench", "dev"], ["gvfmt", "planned"], ["gvtest", "research"]].map(function (r) {
+      var st = t("suite.state." + r[1]) + (r[2] ? " " + r[2] : "");
+      return '<li data-state="' + (r[1] === "available" ? "available" : "other") + '"><span class="tn">' + r[0] + '</span><span class="tr">' + esc(t("suite.role." + r[0])) + '</span><span class="ts">' + esc(st) + "</span></li>";
+    }).join("");
+    $("install-cmd").setAttribute("aria-label", t("suite.installLabel"));
+    $("copy").textContent = t("suite.copy"); $("copy").removeAttribute("data-done"); $("copy-status").textContent = "";
     $("tabs").innerHTML = TABS.map(function (k) {
       return '<button type="button" role="tab" id="tab-' + k + '" aria-controls="panel-' + k + '" data-tab="' + k + '">' + esc(t("tabs." + k)) + "</button>";
     }).join("");

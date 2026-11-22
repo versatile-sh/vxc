@@ -16,7 +16,7 @@ type SyntaxRule interface {
 - **Report positions inside the file.** `report(pos, format, args...)` takes a `token.Pos` from the tree it was given. The engine resolves it before the file set is reused.
 - **Deterministic.** The engine sorts findings, but a rule must still report the same set for the same input every time.
 - **Package-scoped findings.** A finding that is true of the whole package, not of one file, is reported from `CheckPackage` (the optional `port.PackageRule`). The engine calls it on every file and keeps each distinct finding once per directory and package name (so `p` and `p_test` each get one), on the lexically smallest file path, a non-test file before a test file. The rule stays pure and never counts files.
-- **Skip generated files** with `ast.IsGenerated` when the rule is about style, as `doccomment` does.
+- **Skip generated files** with `ast.IsGenerated` when the rule is about style, as `doc-comment` does.
 
 ## Layout
 

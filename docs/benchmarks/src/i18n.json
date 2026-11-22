@@ -42,11 +42,11 @@
     },
     "overview": {
      "title": "O que é",
-     "p1": "O go-versatile é um conjunto de ferramentas para Go. A primeira, o gvlint, é um motor de lint que executa cada regra apenas com a informação de que ela precisa. Uma regra de sintaxe roda sobre um arquivo assim que ele é analisado: sem carregar pacotes, sem checagem de tipos, sem dependências compiladas.",
+     "p1": "O go-versatile é uma suíte de ferramentas Go de alta performance: um linter hoje, com um formatador e um front end mais rápido do go test planejados. O gvlint é a primeira: um motor de lint que executa cada regra apenas com a informação de que ela precisa. Uma regra de sintaxe roda sobre um arquivo assim que ele é analisado: sem carregar pacotes, sem checagem de tipos, sem dependências compiladas.",
      "p2": "É para equipes cujo linter é tão lento que acaba pulado antes do commit. O comando é `gvlint`. As regras com tipos são uma segunda camada planejada; nenhuma existe ainda.",
      "notYet": "Ainda não.",
      "sameTitle": "Mesma regra, mesmos achados",
-     "sameText": "O `vlint` é o linter que a Versatile roda hoje (go-lint v0.3.1). O `vlint -doccomment` executa só a regra doccomment, a mesma que o gvlint executa aqui; por isso os achados coincidem e a razão compara trabalho equivalente. A comparação vale para dois módulos reais, e o teste de paridade comprova que as duas ferramentas reportam os mesmos achados. O vlint carrega todos os pacotes com tipos mesmo para uma regra que lê apenas sintaxe, e o tempo frio é o custo de compilar todas as dependências com o cache de build vazio, que um runner de CI novo paga.",
+     "sameText": "O `vlint` é o linter que a Versatile roda hoje (go-lint v0.3.1). O `vlint -doccomment` executa só a regra doc-comment, a mesma que o gvlint executa aqui; por isso os achados coincidem e a razão compara trabalho equivalente. A comparação vale para dois módulos reais, e o teste de paridade comprova que as duas ferramentas reportam os mesmos achados. O vlint carrega todos os pacotes com tipos mesmo para uma regra que lê apenas sintaxe, e o tempo frio é o custo de compilar todas as dependências com o cache de build vazio, que um runner de CI novo paga.",
      "col": {
       "corpus": "Corpus",
       "tool": "Ferramenta",
@@ -57,7 +57,7 @@
       "warmX": "Ganho quente",
       "coldX": "Ganho frio"
      },
-     "caption": "Regra doccomment, quatro núcleos. O ganho frio fica em branco onde o gvlint não tem medição fria.",
+     "caption": "Regra doc-comment, quatro núcleos. O ganho frio fica em branco onde o gvlint não tem medição fria.",
      "baseline": "referência",
      "linkResults": "Todos os resultados, filtros e a visão frio e quente",
      "linkHood": "Por que é rápido",
@@ -260,10 +260,28 @@
      "size": "Tamanho",
      "notesTitle": "Notas",
      "readme": "README.md, como esta página é gerada"
+    },
+    "suite": {
+     "role": {
+      "gvlint": "linter",
+      "gvbench": "benchmark e sondas para desenvolvedores",
+      "gvfmt": "formatador",
+      "gvtest": "front end mais rápido do go test"
+     },
+     "state": {
+      "available": "disponível",
+      "dev": "ferramenta de dev",
+      "planned": "planejado",
+      "research": "em pesquisa"
+     },
+     "copy": "Copiar",
+     "copied": "Copiado",
+     "copyFail": "Falha ao copiar",
+     "installLabel": "Comando de instalação"
     }
    },
    "data": {
-    "pitch": "Um linter para Go que responde em milissegundos: um parse por arquivo, sem carregar pacotes, sem checagem de tipos.",
+    "pitch": "Ferramentas Go de alta performance: lint, formatação e testes em milissegundos.",
     "machine": "AMD Ryzen 7 5700X (8 núcleos, 16 threads), 46 GB, Linux; 4 núcleos físicos (taskset 0-3), nice 19; um aquecimento e depois cinco execuções (duas no kubernetes); mediana",
     "tiers": {
      "equal": "Mesma regra, mesmos achados",
@@ -305,7 +323,7 @@
       "rows": [
        null,
        {
-        "note": "doccomment, adrref, clockseam, envroot, layout · após a rodada 2 de desempenho",
+        "note": "doc-comment, adr-ref, clock-seam, env-root, layout · após a rodada 2 de desempenho",
         "tool": "gvlint · cinco regras"
        },
        {
@@ -391,7 +409,7 @@
       "rows": [
        null,
        {
-        "note": "doccomment, adrref, clockseam, envroot, layout · após a rodada 2 de desempenho",
+        "note": "doc-comment, adr-ref, clock-seam, env-root, layout · após a rodada 2 de desempenho",
         "tool": "gvlint · cinco regras"
        },
        {
@@ -471,7 +489,7 @@
      },
      {
       "name": "Cinco regras de sintaxe",
-      "text": "doccomment, adrref, clockseam, envroot e layout, portadas do go-lint. Cada uma é comparada com o vlint por um teste de paridade."
+      "text": "doc-comment, adr-ref, clock-seam, env-root e layout, portadas do go-lint. Cada uma é comparada com o vlint por um teste de paridade."
      },
      {
       "name": "Quatro estratégias de distribuição",
@@ -575,7 +593,7 @@
       "text": "Uma goroutine por arquivo atrás de um semáforo foi 37% mais lenta que um pool de workers no kubernetes (1,54 s contra 1,12 s). O pool é o padrão; as outras estratégias ficam para a sonda."
      },
      {
-      "title": "Primeira execução de paridade do doccomment",
+      "title": "Primeira execução de paridade do doc-comment",
       "text": "A primeira execução em um módulo real diferiu do vlint em 46 achados: o percurso entrava em módulos aninhados, o que a ferramenta go não faz. Agora o percurso para em um go.mod aninhado e as contagens batem no prometheus e no cobra."
      },
      {
@@ -584,7 +602,7 @@
      },
      {
       "title": "Quatro regras portadas",
-      "text": "adrref, clockseam, envroot e layout se juntaram ao doccomment, cada uma com um teste diferencial contra o vlint no mesmo módulo."
+      "text": "adr-ref, clock-seam, env-root e layout se juntaram ao doc-comment, cada uma com um teste diferencial contra o vlint no mesmo módulo."
      },
      {
       "title": "O layout difere do vlint",
@@ -778,11 +796,11 @@
     },
     "overview": {
      "title": "What it is",
-     "p1": "go-versatile is a toolkit for Go; its first tool, gvlint, is a lint engine that runs each rule with only the information that rule needs. A syntax rule runs on one parsed file as soon as it is parsed: no package loading, no type checking, no compiled dependencies.",
+     "p1": "go-versatile is a suite of high-performance Go tools: a linter today, with a formatter and a faster go test front end planned. gvlint is the first: a lint engine that runs each rule with only the information that rule needs. A syntax rule runs on one parsed file as soon as it is parsed: no package loading, no type checking, no compiled dependencies.",
      "p2": "It is for teams whose linter is slow enough to be skipped before a commit. The command is `gvlint`. Typed rules are a planned second tier; none ships yet.",
      "notYet": "Not yet.",
      "sameTitle": "The same rule, the same findings",
-     "sameText": "`vlint` is the linter Versatile runs today (go-lint v0.3.1); `vlint -doccomment` runs only the doccomment rule, the same rule gvlint runs here, so the findings match and the ratio compares equal work. It is checked on two real modules. Both tools report the same findings; the parity test proves it. vlint loads every package with types even for a rule that reads only syntax, and cold is the cost of compiling every dependency into an empty build cache, which a fresh CI runner pays.",
+     "sameText": "`vlint` is the linter Versatile runs today (go-lint v0.3.1); `vlint -doccomment` runs only the doc-comment rule, the same rule gvlint runs here, so the findings match and the ratio compares equal work. It is checked on two real modules. Both tools report the same findings; the parity test proves it. vlint loads every package with types even for a rule that reads only syntax, and cold is the cost of compiling every dependency into an empty build cache, which a fresh CI runner pays.",
      "col": {
       "corpus": "Corpus",
       "tool": "Tool",
@@ -793,7 +811,7 @@
       "warmX": "Warm speedup",
       "coldX": "Cold speedup"
      },
-     "caption": "doccomment rule, four cores. Cold speedup is blank where gvlint has no cold measurement.",
+     "caption": "doc-comment rule, four cores. Cold speedup is blank where gvlint has no cold measurement.",
      "baseline": "baseline",
      "linkResults": "All results, filters and the cold and warm view",
      "linkHood": "Why it is fast",
@@ -996,6 +1014,24 @@
      "size": "Size",
      "notesTitle": "Notes",
      "readme": "README.md, how this page is built"
+    },
+    "suite": {
+     "role": {
+      "gvlint": "linter",
+      "gvbench": "benchmark and probes for developers",
+      "gvfmt": "formatter",
+      "gvtest": "faster go test front end"
+     },
+     "state": {
+      "available": "available",
+      "dev": "developer tool",
+      "planned": "planned",
+      "research": "in research"
+     },
+     "copy": "Copy",
+     "copied": "Copied",
+     "copyFail": "Copy failed",
+     "installLabel": "Install command"
     }
    },
    "data": {}
