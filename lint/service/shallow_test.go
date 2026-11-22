@@ -236,3 +236,17 @@ func TestTimingsNameEveryRuleAndKeepTheFindings(t *testing.T) {
 		t.Fatalf("timed %v, want %v", names, want)
 	}
 }
+
+func TestAFileLintedAfterAnotherOnTheSameWorkerKeepsItsFindings(t *testing.T) {
+	files := goFiles(t, "testdata/shallow")
+	opts := service.Options{Rules: allRules(), Load: golang.Load, Shallow: true, Module: thisModule(), Workers: 1}
+	var alone []port.Finding
+	for _, f := range files {
+		alone = append(alone, service.Lint([]string{f}, opts).Findings...)
+	}
+	port.SortFindings(alone)
+	together := service.Lint(files, opts).Findings
+	if len(alone) == 0 || !slices.Equal(alone, together) {
+		t.Fatalf("%d findings linting each file alone, %d linting them on one worker: a node id or list outlived its file", len(alone), len(together))
+	}
+}

@@ -1,0 +1,100 @@
+// Package memguard checks allocation ceilings in plain tests: allocations and bytes per operation, and the live heap an
+// operation keeps, each row naming the pull request that set its ceiling.
+package memguard
+
+import (
+	_ "embed"
+	"runtime"
+	"runtime/metrics"
+	"testing"
+)
+
+// Fixture is a fixed, gofmt-clean Go file of about 12 KB that every guard parses, so ceilings move only with the code.
+//
+//go:embed fixture.go.txt
+var Fixture []byte
+
+const runs = 100
+
+// RaceSlack is the factor on the Allocs ceilings under -race, where the pools of the standard library refill more often.
+const RaceSlack = 1.5
+
+// Row is one guarded operation: Allocs caps the allocations per call, Bytes the bytes per call when above zero, and
+// Live the bytes Keep's result holds on the heap when Keep is set. PR names the pull request that set the ceilings.
+type Row struct {
+	Name   string
+	Op     func()
+	Allocs float64
+	Bytes  int64
+	Keep   func() any
+	Live   uint64
+	PR     string
+	Pooled bool
+}
+
+// Check runs each row warm and fails the ones above a ceiling. Under -race, where sync.Pool drops items at random, a
+// Pooled row is skipped and the others get RaceSlack on Allocs and no Bytes check. It must not run beside a parallel test.
+func Check(t *testing.T, rows []Row) {
+	t.Helper()
+	for _, r := range rows {
+		if r.Pooled && Race {
+			t.Logf("%s: skipped under -race, sync.Pool drops items at random", r.Name)
+			continue
+		}
+		if r.Op != nil {
+			r.Op()
+			n, ceiling := testing.AllocsPerRun(runs, r.Op), r.Allocs
+			if Race {
+				ceiling *= RaceSlack
+			}
+			t.Logf("%s: %v allocations per call", r.Name, n)
+			if n > ceiling {
+				t.Errorf("%s: %v allocations per call, ceiling %v set by %s", r.Name, n, ceiling, r.PR)
+			}
+			if r.Bytes > 0 && !Race {
+				b := BytesPerOp(r.Op)
+				t.Logf("%s: %d bytes per call", r.Name, b)
+				if b > r.Bytes {
+					t.Errorf("%s: %d bytes per call, ceiling %d set by %s", r.Name, b, r.Bytes, r.PR)
+				}
+			}
+		}
+		if r.Keep != nil {
+			b := LiveBytes(r.Keep)
+			t.Logf("%s: keeps %d live bytes", r.Name, b)
+			if b > r.Live {
+				t.Errorf("%s: keeps %d live bytes, ceiling %d set by %s", r.Name, b, r.Live, r.PR)
+			}
+		}
+	}
+}
+
+// BytesPerOp returns the bytes op allocates per call, measured by testing.Benchmark.
+func BytesPerOp(op func()) int64 {
+	return testing.Benchmark(func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			op()
+		}
+	}).AllocedBytesPerOp()
+}
+
+var live = []metrics.Sample{{Name: "/gc/heap/live:bytes"}}
+
+// LiveBytes returns the growth of the live heap, after a collection, while the value build returns is reachable.
+func LiveBytes(build func() any) uint64 {
+	before := liveHeap()
+	v := build()
+	after := liveHeap()
+	runtime.KeepAlive(v)
+	if after < before {
+		return 0
+	}
+	return after - before
+}
+
+func liveHeap() uint64 {
+	runtime.GC()
+	metrics.Read(live)
+	return live[0].Value.Uint64()
+}

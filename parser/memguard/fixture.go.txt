@@ -1,0 +1,467 @@
+// Package service runs syntax rules over many files in parallel and returns findings in a fixed order.
+package service
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/versatile-sh/vxc/kit/cache"
+	"github.com/versatile-sh/vxc/kit/engine"
+	"github.com/versatile-sh/vxc/kit/port"
+	"github.com/versatile-sh/vxc/lint/golang"
+	"github.com/versatile-sh/vxc/lint/golang/shallow"
+	"github.com/versatile-sh/vxc/lint/internal/timing"
+
+	vx "github.com/versatile-sh/vxc/parser/ast"
+)
+
+// Loader reads one file, returning false when it is excluded from the build.
+type Loader func(path string) ([]byte, bool, error)
+
+// Filter rewrites the findings of one file after every rule ran: it may drop findings, change their severity or add some.
+// It runs on the worker's goroutine, so it must be safe for concurrent use.
+type Filter func(f port.File, fset *token.FileSet, found []port.Finding) []port.Finding
+
+// Options selects the rules, the loader, the worker count and the schedule of one run; Module maps a file to its import path.
+// Filter, when set, post-processes each file's findings.
+type Options struct {
+	Rules    []port.SyntaxRule
+	Load     Loader
+	Workers  int
+	Schedule engine.Schedule
+	Module   golang.Module
+	Filter   Filter
+	// FailUnreadable makes a file without read permission an error; by default it is skipped silently, as golangci-lint does.
+	FailUnreadable bool
+	// Physical reports the position in the file read; by default a //line directive moves the position, as in golangci-lint.
+	Physical bool
+
+	// Shallow skips the function bodies that no rule reads, when every rule is a port.BodyRule; findings do not change.
+	Shallow bool
+	// FilterBodies tells which files Filter reads in full, the others may reach it with a nil AST; without it, a Filter
+	// forces the full parse of every file.
+	FilterBodies func(src []byte) bool
+	// Cache, when set, replays the findings of a file whose key it holds and records those of every other file it reads.
+	Cache *cache.Run
+	// Clock, when set, times every rule and phase into Result.Timings; files replayed from the cache run neither.
+	Clock port.Clock
+}
+
+// Result is the sorted findings and errors of a run with the counts that explain them.
+type Result struct {
+	Findings []port.Finding
+	Files    int
+	Excluded int
+	Bytes    int64
+	Errors   []*FileError
+
+	Shallow      int
+	ShallowBytes int64
+	Cached       int
+	Timings      []timing.Stat
+}
+
+// The kinds of Result.Timings: a rule counts each file it checked and each node it visited, a phase each file.
+const (
+	TimedRule  = "rule"
+	TimedPhase = "phase"
+)
+
+// FileError is a file that failed to load or parse; Error is the underlying message.
+type FileError struct {
+	Path string
+	Err  error
+}
+
+// Error returns the underlying message.
+func (e *FileError) Error() string { return e.Err.Error() }
+
+// Unwrap returns the underlying error.
+func (e *FileError) Unwrap() error { return e.Err }
+
+type run struct {
+	opts     Options
+	cwd      string
+	mu       sync.Mutex
+	res      Result
+	excluded atomic.Int64
+	bytes    atomic.Int64
+	shallow  bool
+	store    bool
+
+	shallowFiles atomic.Int64
+	shallowBytes atomic.Int64
+	cached       atomic.Int64
+	workers      []*worker
+}
+
+// Lint parses every file once, runs every rule on it, and returns the findings sorted by position.
+func Lint(files []string, opts Options) Result {
+	if opts.Workers < 1 {
+		opts.Workers = runtime.GOMAXPROCS(0)
+	}
+	r := &run{opts: opts, shallow: opts.Shallow && allBodyRules(opts.Rules) && (opts.Filter == nil || opts.FilterBodies != nil)}
+	r.store = opts.Shallow && allStoreRules(opts.Rules) && (opts.Filter == nil || opts.FilterBodies != nil)
+	r.cwd, _ = os.Getwd()
+	r.res.Files = len(files)
+	engine.Run(files, opts.Workers, opts.Schedule, r.newWorker, r.file)
+	r.res.Excluded = int(r.excluded.Load())
+	r.res.Bytes = r.bytes.Load()
+	r.res.Shallow, r.res.ShallowBytes = int(r.shallowFiles.Load()), r.shallowBytes.Load()
+	r.res.Cached = int(r.cached.Load())
+	r.res.Timings = r.timings()
+	slices.SortFunc(r.res.Errors, func(a, b *FileError) int { return strings.Compare(a.Path, b.Path) })
+	port.SortFindings(r.res.Findings)
+	r.res.Findings = engine.OncePerPackage(r.res.Findings)
+	return r.res
+}
+
+type worker struct {
+	fset *token.FileSet
+	sp   shallow.Parser
+	res  shallow.Resolution
+	lazy bool
+
+	dispatch shallow.Dispatch
+	clock    port.Clock
+	times    timing.Table
+}
+
+func (r *run) newWorker() *worker {
+	w := &worker{fset: token.NewFileSet()}
+	if r.opts.Clock != nil {
+		w.clock = r.opts.Clock
+		r.mu.Lock()
+		r.workers = append(r.workers, w)
+		r.mu.Unlock()
+	}
+	return w
+}
+
+func (r *run) timings() []timing.Stat {
+	if r.opts.Clock == nil {
+		return nil
+	}
+	tables := make([]*timing.Table, len(r.workers))
+	for i, w := range r.workers {
+		tables[i] = &w.times
+	}
+	return timing.Merge(tables...)
+}
+
+func (w *worker) start() time.Time {
+	if w.clock == nil {
+		return time.Time{}
+	}
+	return w.clock()
+}
+
+func (w *worker) stop(kind, name string, began time.Time) {
+	if w.clock != nil {
+		w.times.Get(kind, name).Add(w.clock().Sub(began))
+	}
+}
+
+func (w *worker) timed(rule string, visit func(vx.NodeID)) func(vx.NodeID) {
+	if w.clock == nil {
+		return visit
+	}
+	t := w.times.Get(TimedRule, rule)
+	return func(id vx.NodeID) {
+		began := w.clock()
+		visit(id)
+		t.Add(w.clock().Sub(began))
+	}
+}
+
+func (r *run) file(w *worker, path string) {
+	c := r.opts.Cache
+	var p cache.Probe
+	if c != nil {
+		p = c.Probe(path)
+		if p.Known && r.replay(&p, path) {
+			return
+		}
+	}
+	began := w.start()
+	src, ok, err := r.opts.Load(path)
+	w.stop(TimedPhase, "load", began)
+	if err != nil {
+		if !r.opts.FailUnreadable && errors.Is(err, fs.ErrPermission) {
+			r.excluded.Add(1)
+			return
+		}
+		r.fail(path, fmt.Errorf("%s: %w", path, err))
+		return
+	}
+	cached := c != nil && src != nil
+	if cached && c.Read(&p, src) && r.replay(&p, path) {
+		return
+	}
+	if !ok {
+		r.excluded.Add(1)
+		if cached {
+			c.Put(&p, encode(outcome{excluded: true}), false)
+		}
+		return
+	}
+	r.bytes.Add(int64(len(src)))
+	abs := path
+	if !filepath.IsAbs(abs) {
+		abs = filepath.Join(r.cwd, abs)
+	}
+	rel, _ := r.opts.Module.Rel(abs)
+	in := port.File{Src: src, Test: strings.HasSuffix(path, "_test.go"), Path: path, PkgPath: r.opts.Module.PkgPath(abs), Rel: rel, Module: r.opts.Module.Path}
+	w.lazy = false
+	check := r.checkAST
+	if r.store {
+		check = r.checkStore
+	}
+	local, err := check(w, &in)
+	if err != nil {
+		r.fail(path, err)
+		return
+	}
+	if r.opts.Filter != nil {
+		local = r.opts.Filter(in, w.fset, local)
+	}
+	if !r.opts.Physical && len(local) > 0 && (bytes.Contains(src, []byte("//line ")) || bytes.Contains(src, []byte("/*line "))) {
+		local = directivePositions(w.fset, path, local)
+	}
+	if cached {
+		c.Put(&p, encode(outcome{shallow: w.lazy, bytes: len(src), findings: local}), len(local) > 0)
+	}
+	r.add(local)
+}
+
+func (r *run) replay(p *cache.Probe, path string) bool {
+	v, ok := r.opts.Cache.Get(p)
+	if !ok {
+		return false
+	}
+	o, ok := decode(v, path)
+	if !ok {
+		return false
+	}
+	r.cached.Add(1)
+	if o.excluded {
+		r.excluded.Add(1)
+		return true
+	}
+	r.bytes.Add(int64(o.bytes))
+	if o.shallow {
+		r.shallowFiles.Add(1)
+		r.shallowBytes.Add(int64(o.bytes))
+	}
+	r.add(o.findings)
+	return true
+}
+
+func (r *run) add(found []port.Finding) {
+	if len(found) == 0 {
+		return
+	}
+	r.mu.Lock()
+	r.res.Findings = append(r.res.Findings, found...)
+	r.mu.Unlock()
+}
+
+func (r *run) checkAST(w *worker, in *port.File) ([]port.Finding, error) {
+	began := w.start()
+	f, shallow, err := r.parse(w, in)
+	w.stop(TimedPhase, "parse-ast", began)
+	if err != nil {
+		return nil, err
+	}
+	in.AST = f
+	if shallow {
+		r.countShallow(w, in)
+	}
+	var local []port.Finding
+	r.astRules(w, *in, r.opts.Rules, &local)
+	return local, nil
+}
+
+func (r *run) astRules(w *worker, in port.File, rules []port.SyntaxRule, local *[]port.Finding) {
+	for _, rule := range rules {
+		began := w.start()
+		rule.Check(in, w.report(local, rule.Name(), ""))
+		if pr, ok := rule.(port.PackageRule); ok {
+			pr.CheckPackage(in, w.report(local, rule.Name(), in.AST.Name.Name))
+		}
+		w.stop(TimedRule, rule.Name(), began)
+	}
+}
+
+func (r *run) checkStore(w *worker, in *port.File) ([]port.Finding, error) {
+	began := w.start()
+	s, ok := w.sp.Store(in.Src)
+	w.stop(TimedPhase, "parse", began)
+	if !ok {
+		return r.checkAST(w, in)
+	}
+	w.res.Reset()
+	t := shallow.NewTree(*in, s, token.Pos(s.TokenFile(w.fset, in.Path).Base()), !w.sp.Lazy(), &w.res)
+	var local []port.Finding
+	rest := r.storeRules(w, t, r.opts.Rules, &local)
+	filtered := r.opts.Filter != nil && r.opts.FilterBodies(in.Src)
+	if len(rest) == 0 && !filtered {
+		if w.sp.Lazy() {
+			began := w.start()
+			err := w.sp.CheckBodies(w.fset, in.Path, in.Src)
+			w.stop(TimedPhase, "check-bodies", began)
+			if err != nil {
+				return nil, err
+			}
+			r.countShallow(w, in)
+		}
+		return local, nil
+	}
+	if !t.Full {
+		began := w.start()
+		err := w.sp.ParseBodies(w.fset, in.Path, in.Src)
+		w.stop(TimedPhase, "parse-bodies", began)
+		if err != nil {
+			return nil, err
+		}
+		w.res.Reset()
+		t.Full = true
+	}
+	r.storeRules(w, t, rest, &local)
+	if filtered {
+		in.AST = w.sp.Convert(w.fset, in.Path)
+	}
+	return local, nil
+}
+
+func (r *run) storeRules(w *worker, t shallow.Tree, rules []port.SyntaxRule, local *[]port.Finding) []port.SyntaxRule {
+	var rest []port.SyntaxRule
+	defer w.dispatch.Run(t.Store)
+	for _, rule := range rules {
+		began := w.start()
+		if nr, ok := rule.(shallow.NodeRule); ok {
+			if t.Full && !nr.Kinds().Intersects(t.Store.Seen) {
+				continue
+			}
+			visit, done := nr.Plan(t, w.report(local, rule.Name(), ""))
+			switch {
+			case !done:
+				rest = append(rest, rule)
+			case visit != nil:
+				w.dispatch.Add(nr.Kinds(), w.timed(rule.Name(), visit))
+			}
+		} else if !rule.(shallow.Rule).CheckStore(t, w.report(local, rule.Name(), "")) {
+			rest = append(rest, rule)
+		} else if pr, ok := rule.(shallow.PackageRule); ok {
+			pr.CheckPackageStore(t, w.report(local, rule.Name(), t.PackageName()))
+		}
+		w.stop(TimedRule, rule.Name(), began)
+	}
+	return rest
+}
+
+func (r *run) countShallow(w *worker, in *port.File) {
+	w.lazy = true
+	r.shallowFiles.Add(1)
+	r.shallowBytes.Add(int64(len(in.Src)))
+}
+
+func (w *worker) report(local *[]port.Finding, rule, pkg string) port.Report {
+	return func(pos token.Pos, format string, args ...any) {
+		*local = append(*local, port.Finding{Pos: w.fset.PositionFor(pos, false), Rule: rule, Message: fmt.Sprintf(format, args...), Package: pkg})
+	}
+}
+
+func (r *run) parse(w *worker, in *port.File) (*ast.File, bool, error) {
+	if !r.shallow {
+		f, err := parser.ParseFile(w.fset, in.Path, in.Src, parser.ParseComments|parser.SkipObjectResolution)
+		return f, false, err
+	}
+	if r.opts.Filter != nil && r.opts.FilterBodies(in.Src) {
+		f, err := w.sp.Full(w.fset, in.Path, in.Src)
+		return f, false, err
+	}
+	return w.sp.Parse(w.fset, in.Path, in.Src, func(f *ast.File) port.Need {
+		in.AST = f
+		return r.need(*in)
+	})
+}
+
+func (r *run) need(in port.File) port.Need {
+	var all port.Need
+	for _, rule := range r.opts.Rules {
+		n := rule.(port.BodyRule).Bodies(in)
+		all.All = all.All || n.All
+		all.Uses = append(all.Uses, n.Uses...)
+		all.Literal = either(all.Literal, n.Literal)
+	}
+	return all
+}
+
+func either(a, b func([]byte) bool) func([]byte) bool {
+	switch {
+	case a == nil:
+		return b
+	case b == nil:
+		return a
+	}
+	return func(text []byte) bool { return a(text) || b(text) }
+}
+
+func allStoreRules(rules []port.SyntaxRule) bool {
+	for _, rule := range rules {
+		if _, ok := rule.(shallow.Rule); !ok {
+			return false
+		}
+	}
+	return true
+}
+
+func allBodyRules(rules []port.SyntaxRule) bool {
+	for _, rule := range rules {
+		if _, ok := rule.(port.BodyRule); !ok {
+			return false
+		}
+	}
+	return true
+}
+
+func (r *run) fail(path string, err error) {
+	r.mu.Lock()
+	r.res.Errors = append(r.res.Errors, &FileError{Path: path, Err: err})
+	r.mu.Unlock()
+}
+
+func directivePositions(fset *token.FileSet, path string, found []port.Finding) []port.Finding {
+	var tf *token.File
+	fset.Iterate(func(f *token.File) bool {
+		if f.Name() == path {
+			tf = f
+		}
+		return tf == nil
+	})
+	if tf == nil {
+		return found
+	}
+	out := slices.Clone(found)
+	for i, f := range out {
+		if f.Pos.Offset >= 0 && f.Pos.Offset <= tf.Size() {
+			p := tf.PositionFor(tf.Pos(f.Pos.Offset), true)
+			out[i].Pos.Filename, out[i].Pos.Line, out[i].Pos.Column = p.Filename, p.Line, p.Column
+		}
+	}
+	return out
+}
