@@ -16,9 +16,14 @@ var (
 
 var unsupportedKinds = []vx.Kind{vx.KindBadExpr, vx.KindBadStmt, vx.KindBadDecl, vx.KindEmptyPath, vx.KindMisplacedAssign}
 
+// Printer prints files one at a time, reusing its buffers; it is not safe for concurrent use.
+type Printer struct {
+	src source
+}
+
 // Print appends to buf what gofmt's printer writes for f, a file vxc_parser parsed with every body and no error; ok is
 // false for a file it does not print (a syntax error node).
-func Print(buf *bytes.Buffer, f *vx.File) (ok bool, err error) {
+func (pr *Printer) Print(buf *bytes.Buffer, f *vx.File) (ok bool, err error) {
 	if f.Aborted {
 		return false, nil
 	}
@@ -35,9 +40,9 @@ func Print(buf *bytes.Buffer, f *vx.File) (ok bool, err error) {
 			ok, err = false, nil
 		}
 	}()
-	s := newSource(f)
-	p := newPrinter(0, s)
-	p.comments = s.groups
+	pr.src.reset(f)
+	p := newPrinter(0, &pr.src)
+	p.comments = pr.src.groups
 	p.printNode(1)
 	return true, p.finish(buf)
 }

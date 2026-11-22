@@ -68,7 +68,8 @@ func vxPrint(buf *bytes.Buffer, vp *syntax.Parser, src []byte) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return printer.Print(buf, vf)
+	var pr printer.Printer
+	return pr.Print(buf, vf)
 }
 
 func goPrint(buf *bytes.Buffer, path string, src []byte) bool {

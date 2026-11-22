@@ -1,6 +1,7 @@
 package printer
 
 import (
+	"slices"
 	"sort"
 	"strings"
 
@@ -13,23 +14,45 @@ type source struct {
 	groups []commentGroup
 	sizes  []int
 	line   int
+	free   []*printer
+	flat   []comment
 }
 
-func newSource(f *vx.File) *source {
-	s := &source{f: f, text: string(f.Src)}
-	s.groups = make([]commentGroup, len(f.Groups))
-	for i, g := range f.Groups {
-		list := make(commentGroup, g.End-g.Start)
-		for j, t := range f.Comments[g.Start:g.End] {
-			list[j] = comment{slash: s.tokPos(t), text: s.commentText(t)}
-		}
-		s.groups[i] = list
+func (s *source) subPrinter() *printer {
+	n := len(s.free)
+	if n == 0 {
+		return newPrinter(RawFormat, s)
 	}
-	s.sizes = make([]int, len(f.Kind))
+	p := s.free[n-1]
+	s.free = s.free[:n-1]
+	*p = printer{
+		mode0:     RawFormat,
+		file:      s,
+		pos:       position{Line: 1, Column: 1},
+		out:       position{Line: 1, Column: 1},
+		wsbuf:     p.wsbuf[:0],
+		output:    p.output[:0],
+		cachedPos: -1,
+	}
+	return p
+}
+
+func (s *source) release(p *printer) { s.free = append(s.free, p) }
+
+func (s *source) reset(f *vx.File) {
+	s.f, s.text, s.line = f, string(f.Src), 0
+	s.flat = s.flat[:0]
+	for _, t := range f.Comments {
+		s.flat = append(s.flat, comment{slash: s.tokPos(t), text: s.commentText(t)})
+	}
+	s.groups = s.groups[:0]
+	for _, g := range f.Groups {
+		s.groups = append(s.groups, s.flat[g.Start:g.End:g.End])
+	}
+	s.sizes = slices.Grow(s.sizes[:0], len(f.Kind))[:len(f.Kind)]
 	for i := range s.sizes {
 		s.sizes[i] = -1
 	}
-	return s
 }
 
 func (s *source) commentText(t uint32) string {

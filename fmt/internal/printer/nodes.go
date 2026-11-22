@@ -9,6 +9,7 @@ import (
 	"go/token"
 	"strconv"
 	"strings"
+	"text/tabwriter"
 	"unicode"
 	"unicode/utf8"
 
@@ -1362,24 +1363,6 @@ func (p *printer) genDecl(d vx.NodeID) {
 	}
 }
 
-type sizeCounter struct {
-	hasNewline bool
-	size       int
-}
-
-func (c *sizeCounter) Write(b []byte) (int, error) {
-	if !c.hasNewline {
-		for _, ch := range b {
-			if ch == '\n' || ch == '\f' {
-				c.hasNewline = true
-				break
-			}
-		}
-	}
-	c.size += len(b)
-	return len(b), nil
-}
-
 func (p *printer) nodeSize(n vx.NodeID, maxSize int) int {
 	sizes := p.file.sizes
 	if s := sizes[n]; s >= 0 {
@@ -1387,18 +1370,41 @@ func (p *printer) nodeSize(n vx.NodeID, maxSize int) int {
 	}
 	size := maxSize + 1
 	sizes[n] = size
-	var counter sizeCounter
-	if !sizeOnOneLine(newPrinter(RawFormat, p.file), n, &counter) {
+	sub := p.file.subPrinter()
+	defer p.file.release(sub)
+	if !sizeOnOneLine(sub, n) {
 		return size
 	}
-	if counter.size <= maxSize && !counter.hasNewline {
-		size = counter.size
+	if w := trimmedLen(sub.output); w <= maxSize {
+		size = w
 		sizes[n] = size
 	}
 	return size
 }
 
-func sizeOnOneLine(sub *printer, n vx.NodeID, counter *sizeCounter) (ok bool) {
+func trimmedLen(out []byte) int {
+	n, space, escaped := 0, 0, false
+	for _, b := range out {
+		switch {
+		case b == tabwriter.Escape:
+			escaped = !escaped
+			if escaped {
+				n += space
+				space = 0
+			}
+		case escaped:
+			n++
+		case b == ' ' || b == '\t' || b == '\v':
+			space++
+		default:
+			n += space + 1
+			space = 0
+		}
+	}
+	return n
+}
+
+func sizeOnOneLine(sub *printer, n vx.NodeID) (ok bool) {
 	defer func() {
 		if r := recover(); r != nil {
 			if err, isErr := r.(error); !isErr || !errors.Is(err, errMultiline) {
@@ -1409,7 +1415,9 @@ func sizeOnOneLine(sub *printer, n vx.NodeID, counter *sizeCounter) (ok bool) {
 	}()
 	sub.sizing = true
 	sub.printNode(n)
-	return sub.finish(counter) == nil
+	sub.impliedSemi = false
+	sub.flush(position{Offset: infinity, Line: infinity}, token.EOF)
+	return true
 }
 
 func (p *printer) numLines(n vx.NodeID) int {

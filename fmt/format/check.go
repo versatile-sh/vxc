@@ -11,8 +11,9 @@ import (
 )
 
 type checker struct {
-	parser syntax.Parser
-	buf    bytes.Buffer
+	parser  syntax.Parser
+	printer printer.Printer
+	buf     bytes.Buffer
 }
 
 var checkers = sync.Pool{New: func() any { return &checker{parser: syntax.Parser{Bodies: syntax.All}} }}
@@ -28,7 +29,7 @@ func GofmtClean(src []byte, simplify bool) bool {
 	}
 	c.buf.Reset()
 	c.buf.Grow(len(src))
-	ok, err := printer.Print(&c.buf, f)
+	ok, err := c.printer.Print(&c.buf, f)
 	return ok && err == nil && bytes.Equal(c.buf.Bytes(), src)
 }
 
