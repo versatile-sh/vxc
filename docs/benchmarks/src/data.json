@@ -3,7 +3,10 @@
  "short": "gvlint",
  "version": "v0.1.0+",
  "pitch": "A Go linter that answers in milliseconds: one parse per file, no package loading, no type checking.",
- "measured": "2026-11-21/22",
+ "measured": [
+  "2026-11-21",
+  "2026-11-22"
+ ],
  "machine": "AMD Ryzen 7 5700X (8 cores, 16 threads), 46 GB, Linux; 4 physical cores (taskset 0-3), nice 19; one warm-up then five runs (two on kubernetes); median",
  "versions": "Go 1.27.3 · vlint v0.3.1 (go-lint a4a87c7) · golangci-lint 2.15.0 · staticcheck 2026.2.2 · revive 1.17.1 · gocritic 0.15.0 · errcheck 1.30.0 · ineffassign 0.2.0 · woofmt 0.1.5 · tree-sitter-go 0.25",
  "tiers": {
@@ -716,21 +719,39 @@
  "tsReference": [
   {
    "work": "11 built-in rules, same findings (1,557)",
-   "slow": "ESLint, 15.28 s",
-   "fast": "oxlint, 0.126 s",
-   "x": "121x"
+   "slow": {
+    "tool": "ESLint",
+    "s": 15.28
+   },
+   "fast": {
+    "tool": "oxlint",
+    "s": 0.126
+   },
+   "x": 121
   },
   {
    "work": "26 custom JavaScript rules, same code, same findings (36)",
-   "slow": "ESLint, 14.06 s",
-   "fast": "oxlint jsPlugins, 1.44 s",
-   "x": "9.8x"
+   "slow": {
+    "tool": "ESLint",
+    "s": 14.06
+   },
+   "fast": {
+    "tool": "oxlint jsPlugins",
+    "s": 1.44
+   },
+   "x": 9.8
   },
   {
    "work": "Type check, same errors",
-   "slow": "TypeScript 6 tsc, 44.17 s",
-   "fast": "TypeScript 7 tsc, 7.17 s",
-   "x": "6.2x"
+   "slow": {
+    "tool": "TypeScript 6 tsc",
+    "s": 44.17
+   },
+   "fast": {
+    "tool": "TypeScript 7 tsc",
+    "s": 7.17
+   },
+   "x": 6.2
   }
  ],
  "matrix": {
