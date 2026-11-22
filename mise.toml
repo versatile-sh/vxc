@@ -94,8 +94,12 @@ description = "Conformance matrix: every scenario of bench/conformance/scenarios
 run = "go run ./bench/cmd/vxbench conform -require-peers -min 100"
 
 [tasks."conform:fast"]
-description = "The conformance matrix without the scenarios tagged slow (three of the four vxtest layouts), in mise run check: well under 60 s"
-run = "go run ./bench/cmd/vxbench conform -require-peers -exclude-tags slow"
+description = "The conformance matrix without the scenarios tagged slow (three of the four vxtest layouts), then the docs site drift check; in mise run check and both pre-push gates: well under 60 s when no site source changed"
+run = ["go run ./bench/cmd/vxbench conform -require-peers -exclude-tags slow", { task = "site:drift" }]
+
+[tasks."site:drift"]
+description = "When the branch changes a source the docs site is generated from (docs/site/scripts/generate.inputs: Go of lint, kit and parser, rule docs, the config and schema, benchmark data, the changelog and root docs), regenerate docs/site/content and fail on any difference"
+run = "tools/site-drift.sh"
 
 [tasks.bite]
 description = "Alter the check of each rule and fail when its golden tests still pass"

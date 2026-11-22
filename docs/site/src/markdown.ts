@@ -96,5 +96,6 @@ export function neutralNames(text: string): string {
     .replace(/`vlint`/g, "the previous linter")
     .replace(/\bvlint\b/g, "the previous linter")
     .replace(/go-lint v?\d+(\.\d+)*/g, "the earlier Versatile rule set")
-    .replace(/\bgo-lint\b/g, "the earlier Versatile rule set");
+    .replace(/\bgo-lint\b/g, "the earlier Versatile rule set")
+    .replace(/ \([^()]*\b(?:oxc|oxlint|eslint)\b[^()]*\)/gi, "");
 }

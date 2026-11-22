@@ -22,4 +22,5 @@ test("a document is cut at one heading level, never inside a fence", () => {
 test("historical release notes name no internal linter", async () => {
   const { neutralNames } = await import("../src/markdown");
   expect(neutralNames("ported from go-lint v0.3.1, same as `vlint -doccomment` and vlint")).toBe("ported from the earlier Versatile rule set, same as the previous linter's doc-comment check and the previous linter");
+  expect(neutralNames("joins it afterwards (oxlint does the same with tsgolint), so wall time")).toBe("joins it afterwards, so wall time");
 });

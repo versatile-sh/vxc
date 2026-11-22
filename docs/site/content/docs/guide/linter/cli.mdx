@@ -35,7 +35,7 @@ usage: vxlint [flags] [dir]
 | `-tags` | `string` | comma-separated build tags; replaces the -tags of GOFLAGS |
 | `-timings` |  | print the calls and time of each syntax rule and phase to stderr; files replayed from the cache run no rule (see -no-cache) |
 | `-typed` | `string` | comma-separated typed analyzers or groups to run (govet, staticcheck, versatile), all, or none; beats the typed list of the config file |
-| `-typed-off` | `string` | comma-separated engine levers to switch off, for measurement: critical-path, cutoff, list-cache, memory-budget, prefilter, scoped-facts, signature-deps |
+| `-typed-off` | `string` | comma-separated engine levers to switch off, for measurement: critical-path, cutoff, list-cache, memory-budget, prefilter, scoped-facts, shared-imports, signature-deps |
 | `-uniq-by-line` |  | keep one finding per file and line, as golangci-lint does; -uniq-by-line=false reports every finding (default true) |
 | `-whole-files` |  | with a -new flag, report findings anywhere in a changed file |
 | `-workers` | `int` | parallel workers (default GOMAXPROCS) |

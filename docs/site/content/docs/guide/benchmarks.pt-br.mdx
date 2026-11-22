@@ -268,7 +268,7 @@ Todas as cinco regras (`doc-comment`, `adr-ref`, `clock-seam`, `env-root`, `layo
 
 Perfil da versão final no kubernetes (CPU, quatro threads): `go/parser` ocupa 58 por cento (só o scanner, 29 por cento), o `ast.Walk` das regras 15 por cento, `source.Load` 10 por cento (quase tudo é `go/build` lendo o cabeçalho do arquivo para casar as restrições de build) e `adr-ref` 10 por cento. A alocação é de 895 MB por execução, liderada por `parseIdent` (15 por cento), `os.ReadFile` (10 por cento) e `parseCallOrConversion` (7 por cento).
 
-{/* i18n-section:b6c36161ff0e */}
+{/* i18n-section:fe3a2ca64d97 */}
 
 ## Desempenho do vxlint, rodada 2
 
@@ -290,6 +290,13 @@ Mesmo método da rodada 1, mais um script de A/B alternado (25 a 60 execuções 
 Perfil da versão final no kubernetes (CPU, quatro threads): `go/parser.ParseFile` ocupa 63 por cento (o scanner 29 por cento, o mapa de palavras-chave `token.Lookup` 4,6 por cento, `growslice` no parser 9 por cento), `ast.Walk` a partir das regras 14 por cento, `adr-ref` 9 por cento, `mallocgc` 10 por cento e leituras de arquivo (syscalls) 5,5 por cento.
 
 Um scanner próprio e um parser em nível de declaração são a única alavanca grande que resta. As cinco regras precisam dos comentários, dos imports, das declarações de topo com seus docs e campos de struct, de literais de string e de seletores `pkg.Name`; corpos de função podem ser pulados por casamento de chaves depois de varridos em busca de comentários e strings. Estimativa: 2 a 3 vezes menos CPU que `go/parser` mais os walks, o que levaria o kubernetes para perto de 0,2 s e o prometheus para perto de 0,05 s em quatro núcleos, com as leituras de arquivo e o walk de diretório como piso. O custo é a equivalência exata para `doc-comment` (declarações agrupadas, diretivas) e para a lógica de sombreamento de `clock-seam`, que precisa de um modelo de escopo real.
+
+| Tática | Resultado |
+|---|---|
+| `-timings`: chamadas e tempo por regra e por fase (load, parse, check-bodies, parse-bodies), desligado por padrão | mantida: instruções de 2,039G para 2,032G com a flag desligada (dentro do ruído), `BenchmarkStorePass` de 14,55 para 14,61 ms (p=0,53, sem mudança) |
+| `Tree.Generated` lê os bytes do comentário, sem cópia de string por comentário (roda uma vez por regra por arquivo) | mantida: instruções de 2,032G para 2,009G (-1,1 por cento), ciclos de 853M para 840M, alocações por `BenchmarkStorePass` -1,4 por cento |
+
+O que `-timings` mostra no kubernetes (um worker): load 94 ms, parse-bodies 92 ms (824 arquivos), doc-comment 61 ms, clock-seam 54 ms em 471.624 visitas a nós, check-bodies 38 ms, adr-ref 30 ms; as outras regras abaixo de 15 ms cada.
 
 {/* i18n-section:eddd00cc9bdd */}
 
@@ -466,6 +473,28 @@ A máquina era compartilhada com builds e execuções de testes de outras sessõ
 
 As razões, o tempo de CPU e o pico de memória dos mesmos pares, como faixas sobre os cinco corpora, estão na tabela de Vereditos. O pico de memória é onde o vxfmt perde nos maiores corpora (kubernetes: 237 a 490 MB contra 85 a 165 MB dos pares); a causa ainda não foi perfilada.
 
+{/* i18n-section:7b7b9912b460 */}
+
+## Checagem de tokens do vxfmt (kubernetes)
+
+Camada 1 do [ADR do printer](https://github.com/versatile-sh/vxc/blob/main/docs/vxfmt-printer.md): `-token-check` prova que um arquivo já está formatado com o vxc_parser e o `vxc_printer` (um port do go/printer para o armazenamento de nós) antes de o pipeline go/parser e go/printer rodar. Só o perfil gofmt. Números preliminares: kubernetes 43cbb94ee84, `vxfmt -no-config -no-cache -l -workers 1 .` (gofmt `-s`; 13.927 arquivos percorridos, 3.912 gerados pulados por `exclusions.generated: lax`, 4 listados), `perf stat -e instructions:u,task-clock`, uma CPU (`CPUQuota=100%`, núcleos 14-15, `nice 19`) numa máquina compartilhada, três execuções de cada. Sessão `vxfmt-printer-2026-11-22`.
+
+| | Instruções | CPU s | Arquivos listados |
+|---|---|---|---|
+| Antes (go/parser e go/printer para todo arquivo) | 89,9-90,2 G | 8,30-8,59 | 4 |
+| Depois (`-token-check`) | 49,9-50,0 G | 4,80-4,85 | 4, a mesma lista |
+
+Correção, tudo byte a byte:
+
+| Checagem | Resultado |
+|---|---|
+| `vxc_printer` contra o go/printer (`gofmt.Config`), todo arquivo que o go/parser aceita, formatado ou não | cobra 36/36, etcd 1.107/1.107, prometheus 768/768, hugo 913/913, kubernetes 18.371/18.371, `GOROOT/src` 8.042/8.042 |
+| Arquivos que a checagem dá como formatados e que o gofmt `-s` (ou o gofmt puro) mudaria | 0 nos cinco corpora e em `GOROOT/src` |
+| Parcela dos arquivos limpos para o gofmt que a checagem prova | cobra, etcd, prometheus, hugo 100%; kubernetes 18.197 de 18.219; `GOROOT/src` 7.791 de 7.792 |
+| `FuzzGofmtClean` (um veredito "formatado" precisa ser igual à saída do gofmt, com e sem `-s`) | 1.208.910 execuções em 8 minutos, nenhuma falha |
+
+O corte é menor que o orçamento do ADR (400 instruções por token para um arquivo provado): a checagem roda um port completo do printer, o `text/tabwriter` e uma impressão de subárvore por tamanho medido, então é o printer da camada 2 usado como prova. O custo restante e os próximos passos estão na ordem de trabalho do ADR.
+
 {/* i18n-section:f85c4e0ed700 */}
 
 ## Custo do vxfmt (kubernetes)
@@ -524,7 +553,7 @@ Todos os 13.927 arquivos, uma passada cada, instruções do `perf stat` de um bi
 | vxc_parser, todo corpo analisado | 12,95 G | 510 |
 | vxc_parser e o conversor para go/ast | 21,92 G | 900 |
 
-{/* i18n-section:032af3cf0566 */}
+{/* i18n-section:454a13446a25 */}
 
 ### Ponto fixo do gofumpt
 
@@ -534,7 +563,7 @@ Todos os 13.927 arquivos, uma passada cada, instruções do `perf stat` de um bi
 | main (ponto fixo, analisa mais duas vezes) | 374,8 G | 35,2 |
 | a separate change: a passada do caminho rápido é a primeira passada do ponto fixo | 269,5 G | 25,4 |
 
-Idêntico byte a byte ao main pelo hash de `-d` em cobra, etcd, prometheus, hugo, kubernetes e GOROOT/src; `FuzzPipeline` 90 s, 190.738 execuções. Os 270 G são o piso do ponto fixo (duas passadas por arquivo não formatado); menos que isso exige o printer do ADR.
+Idêntico byte a byte ao main pelo hash de `-d` em cobra, etcd, prometheus, hugo, kubernetes e GOROOT/src; `FuzzPipeline` 90 s, 190.738 execuções. Paridade com o ponto fixo: desde o a separate change, `mise run fmt-parity` roda o gofumpt v0.12.0 avulso até ele não listar nada (no máximo três passadas); perfil `gofumpt`, entradas como estão, 0 arquivos diferentes em cobra (36 arquivos, 9 alterados pela referência), etcd (1.096, 22), prometheus (768, 1), hugo (913, 43), kubernetes (13.936, 2.729) e na suíte de quebra (13, 10). Os 270 G são o piso do ponto fixo (duas passadas por arquivo não formatado); menos que isso exige o printer do ADR.
 
 {/* i18n-section:11ab131fbe42 */}
 
@@ -660,6 +689,19 @@ Os mesmos três commits rastreados com `--trace` (uma execução cada, núcleos 
 | | vxtest | 40.6 | 33.1 (33) | 0.0 | 1.1 | 5.4 | 0.9 |
 
 Com um cache de build quente, o link dos binários de teste é de 70 a 80% da CPU das duas ferramentas: o go nunca guarda em cache um binário de teste ligado, e `-count=1` religa todos. O ganho do vxtest são menos links, um por pacote selecionado com testes; na mudança em uma folha da CLI, os 25 binários que ele liga executam em sua maioria testes pulados sob `-short`, então o tempo de link domina também a seleção. O cache de resultados remove o link em um acerto (chaves de fonte, sem build).
+
+{/* i18n-section:f50eb3a2ee7a */}
+
+### Links sem informação de depuração (etcd, preliminar)
+
+O `go test` linka todo binário que executa com `-s -w` (`cmd/go/internal/test/test.go`, `OmitDebug` a menos que haja `-c` ou uma flag de profile); o vxtest compila com `go test -c`, que mantém o DWARF e a tabela de símbolos, então cada link dele custava mais que o do go test (cerca de 1,0 contra 0,6 s de CPU por binário na tabela acima). O vxtest agora passa `-ldflags=-s -w` (anexado a um `-ldflags` em `GOFLAGS`). `go test -c` de cinco binários de teste do servidor do etcd (`etcdserver`, `storage/mvcc`, `storage/backend`, `embed`, `etcdserver/api/v3rpc`) em `f872eb4`, cache de build quente, lock pesado, uma CPU numa máquina carregada, duas execuções alternadas de cada, `perf stat` contando o comando go e seus filhos:
+
+| Link | Instruções | CPU s | Binários |
+|---|---|---|---|
+| com DWARF (antes) | 33,1e9, 33,2e9 | 4,99, 5,08 | 142,5 MB |
+| `-s -w` (depois) | 19,5e9, 19,1e9 | 3,41, 3,06 | 97,7 MB |
+
+42% menos instruções e cerca de 36% menos CPU por link, 31% menos disco para os binários guardados na pasta do cache. A saída não muda: `TestStrippedBinariesPrintWhatGoTestPrints` compara os eventos `-json` do vxtest com os do go test (uma linha de `runtime.Caller`, um subteste que falha, o rastreio de um panic de mapa nil), com e sem `-race`.
 
 {/* i18n-section:c78c4288ed8c */}
 

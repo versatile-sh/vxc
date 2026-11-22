@@ -14,10 +14,12 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 
 ## Não lançado
 
-{/* i18n-section:e5d75babf78f */}
+{/* i18n-section:8207c4ef3760 */}
 
 ### Corrigido
 
+- O vxtest `-count=1` não reaproveita nem guarda um resultado, como o `go test` faz: com o cache de resultados ligado ele podia imprimir `(cached)` onde o `go test` executava o teste. Par de conformidade `count/one-pass`, `count/one-rerun`.
+- O `--vet auto` do vxtest mantém a lista de vet padrão inteira do `go test`: faltavam `slog` e `stdversion`.
 - O `forbid-call` ignora exemplos godoc em arquivos de teste, como o `exclude_godoc_examples` do forbidigo faz por padrão: uma função `Example` e um exemplo de arquivo inteiro (um `Example`, nenhum `Test` ou `Benchmark`, outra declaração).
 - O vxlint reporta um achado na posição que uma diretiva `//line` nomeia (o padrão do golangci-lint, impresso com coluna 0 quando a diretiva não tem uma); `-physical-positions` reporta a posição no arquivo lido.
 - O vxlint ignora em silêncio um arquivo Go sem permissão de leitura, como o golangci-lint faz; `-fail-unreadable` faz disso um erro.
@@ -28,10 +30,11 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 - O vxfmt executa o gofumpt até um ponto fixo (no máximo três passadas), então sua saída é estável onde a do gofumpt v0.12.0 não é (issue 365 do gofumpt).
 - O `kit/load` respeita a diretiva `ignore` do go.mod ao expandir `./...`, e reporta fontes C, C++, Objective-C e Fortran em um pacote que não usa cgo.
 
-{/* i18n-section:a912d8a7d45b */}
+{/* i18n-section:76524358d635 */}
 
 ### Alterado
 
+- O vxtest linka os binários de teste com `-s -w`, como o `go test` linka todo binário que executa (o `go test -c`, que o vxtest usa, mantém o DWARF e a tabela de símbolos); um `-ldflags` em `GOFLAGS` é mantido e estendido. Preliminar (1 CPU, máquina carregada, cache de build quente): linkar cinco binários de teste do servidor do etcd cai de 33,1e9 para 19,3e9 instruções (-42%), de 5,0 para 3,2 CPU-s, de 142 para 98 MB.
 - O vxlint percorre o armazenamento de nós de cada arquivo uma única vez para as regras que leem nós por tipo (`shallow.NodeRule`: clock-seam, env-root, forbid-call), em vez de uma vez por regra, e pula uma regra de nós cujos tipos um arquivo totalmente analisado não tem (`ast.File.Seen`). Mesmos achados: 150 saídas (5 corpora, 30 invocações) idênticas à main. Instruções de usuário, `-no-cache`, 4 workers, núcleos 12-15: prometheus de 2,12G para 2,03G (-4,5 por cento), kubernetes de 9,51G para 9,32G (-2 por cento).
 
 - O vxlint verifica os corpos de função que nenhuma regra lê com um reconhecedor que roda a gramática do go/parser sobre os tokens e não constrói nós (`syntax.Parser.Recognize`); um corpo que ele não consegue provar válido é analisado por completo, e um arquivo com erro ainda recebe o primeiro erro do próprio go/parser. Reportar erros de sintaxe nos corpos custa cerca de 8 por cento mais instruções do que não verificá-los (prometheus 1,33G, 1,44G, contra 1,98G do parse completo; kubernetes 6,85G, 7,38G, contra 10,29G), com os mesmos achados.
