@@ -8,6 +8,10 @@ exclusions:
     - path: '(^|/)(typed/(node|listcache|load)|app/typed)\.go$'
       linters: [gosec]
       text: 'G(204|304)'
+    # A read-through run hands the linters vxlint does not have to the golangci-lint on PATH, with the config it read.
+    - path: '(^|/)app/delegate\.go$'
+      linters: [gosec]
+      text: 'G204'
     # The daemon client starts the daemon from its own executable.
     - path: '(^|/)app/daemon\.go$'
       linters: [gosec]

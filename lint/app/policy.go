@@ -7,10 +7,12 @@ import (
 	"io"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/versatile-sh/vxc/kit/config"
 	"github.com/versatile-sh/vxc/kit/nolint"
 	"github.com/versatile-sh/vxc/kit/port"
+	"github.com/versatile-sh/vxc/lint/migrate"
 	"github.com/versatile-sh/vxc/lint/rules"
 	"github.com/versatile-sh/vxc/lint/service"
 )
@@ -28,15 +30,35 @@ func configPath(path string, none bool, root, modRoot string) (string, error) {
 	return found, nil
 }
 
-func loadConfig(path string, none bool, root, modRoot string, warn io.Writer) (cfg *rules.Config, err error) {
+func loadConfig(path string, none bool, root, modRoot string, warn io.Writer) (cfg *rules.Config, d *delegation, err error) {
 	file, err := configPath(path, none, root, modRoot)
-	if err == nil && file != "" {
+	switch {
+	case err != nil || none:
+	case file == "":
+		return readThrough(root, modRoot, warn)
+	case slices.Contains(migrate.GolangciNames, filepath.Base(file)):
+		dir := filepath.Dir(file)
+		return readThrough(dir, dir, warn)
+	default:
 		if filepath.Base(file) == rules.LegacyFileName {
 			fmt.Fprintf(warn, "warning: %s is deprecated; rename it to %s\n", file, rules.FileName)
 		}
 		cfg, err = rules.Load(file)
 	}
-	return cfg, err
+	return cfg, nil, err
+}
+
+func readThrough(dir, modRoot string, warn io.Writer) (*rules.Config, *delegation, error) {
+	res, ok, err := migrate.Golangci(dir, modRoot)
+	if err != nil || !ok {
+		return nil, nil, err
+	}
+	src := filepath.Join(dir, res.Sources[0].Path)
+	if u := res.Uncovered(); len(u) > 0 {
+		fmt.Fprintf(warn, "vxlint: running %s; not covered in full: %s (vxlint migrate lists why)\n", src, strings.Join(u, ", "))
+	}
+	cfg, err := rules.Parse(res.Path(), []byte(res.Config))
+	return cfg, &delegation{config: src, linters: res.Delegate}, err
 }
 
 func selectRules(spec string, cfg *rules.Config) ([]port.SyntaxRule, *rules.Config, error) {

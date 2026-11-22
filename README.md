@@ -228,6 +228,7 @@ Write a rule: [docs/rules/authoring.md](docs/rules/authoring.md). Reproduce the 
 | `-rules` | the enabled rules | Run exactly these rules, or `none`; beats the config file |
 | `-typed` | the `typed` list of the config file | Typed analyzers to run, `all` or `none` |
 | `-cache-dir`, `-no-cache` | `vxc` in the user cache directory | Where the cache of both tiers lives (`lint/`, `typed/`), or run without it |
+| `-delegate` | on | When vxlint runs a `.golangci.yml` directly, run golangci-lint for the enabled linters vxlint has nothing for and merge their findings; `-delegate=false` skips them |
 | `-physical-positions` | off | Report a finding where the file holds it, not at the position a `//line` directive names; golangci-lint reports the directive position, which is the default here |
 | `-fail-unreadable` | off | Exit 2 on a Go file without read permission; by default it is skipped silently, as golangci-lint does |
 | `-ignore-nolint` | off | Report what `//nolint` directives would silence, to compare with `go vet` or `staticcheck`, which do not read them |

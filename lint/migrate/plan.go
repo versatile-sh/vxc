@@ -41,6 +41,7 @@ type override struct {
 }
 
 type plan struct {
+	delegate  []string
 	levels    map[string]string
 	forbid    []pattern
 	forbidSet bool

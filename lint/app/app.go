@@ -55,6 +55,7 @@ func Lint(args []string, out, errOut io.Writer) error {
 	fullParse := fs.Bool("full-parse", false, "parse every function body into the tree, even when no rule reads it; syntax errors in bodies are reported either way")
 	uniq := fs.Bool("uniq-by-line", true, "keep one finding per file and line, as golangci-lint does; -uniq-by-line=false reports every finding")
 	noConfig := fs.Bool("no-config", false, "ignore any "+rules.FileName)
+	delegate := fs.Bool("delegate", true, "when vxlint runs a .golangci.yml, run golangci-lint for the linters it enables that vxlint has nothing for, and merge their findings")
 	var nf newCodeFlags
 	nf.register(fs)
 	maxWarnings := fs.Int("max-warnings", -1, "fail the run, exit 1, when there are more warnings than this; -1 never does")
@@ -98,9 +99,12 @@ func Lint(args []string, out, errOut io.Writer) error {
 	if err != nil {
 		return err
 	}
-	cfg, err := loadConfig(*configPath, *noConfig, root, modRoot, errOut)
+	cfg, deleg, err := loadConfig(*configPath, *noConfig, root, modRoot, errOut)
 	if err != nil {
 		return err
+	}
+	if !*delegate {
+		deleg = nil
 	}
 	chosen, cfg, err := selectRules(*names, cfg)
 	if err != nil {
@@ -136,6 +140,7 @@ func Lint(args []string, out, errOut io.Writer) error {
 		}
 		typedRun = startTyped(typedRequest{Root: abs, Names: analyzerNames(analyzers), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: splitList(*tags), Workers: *workers, Remote: *remote}, *daemon, errOut)
 	}
+	delegated := startDelegate(context.Background(), deleg, root)
 	var res service.Result
 	if len(chosen) > 0 || len(analyzers) == 0 {
 		var results *cache.Run
@@ -178,6 +183,14 @@ func Lint(args []string, out, errOut io.Writer) error {
 		port.SortFindings(res.Findings)
 		s := tr.Stats
 		fmt.Fprintf(errOut, "typed: packages=%d roots=%d checked=%d cached=%d prefiltered=%d\n", s.Packages, s.Roots, s.Checked, s.Hits, s.Prefilter)
+	}
+	more, err := delegated()
+	if err != nil {
+		return err
+	}
+	if len(more) > 0 {
+		res.Findings = append(res.Findings, more...)
+		port.SortFindings(res.Findings)
 	}
 	res.Findings = scope.findings(res.Findings)
 	if *uniq && (cfg == nil || !cfg.NoUniq) {

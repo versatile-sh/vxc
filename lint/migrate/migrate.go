@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/versatile-sh/vxc/lint/golang"
@@ -25,15 +26,16 @@ type Source struct {
 	Kind string `json:"kind"`
 }
 
-// Result is the proposed config and the report.
+// Result is the proposed config and the report; Delegate names the enabled golangci-lint linters vxlint has nothing for.
 type Result struct {
-	Sources []Source `json:"sources"`
-	Items   []Item   `json:"items"`
-	Counts  Counts   `json:"counts"`
-	Target  string   `json:"target"`
-	Config  string   `json:"config"`
-	Written bool     `json:"written"`
-	abs     string
+	Sources  []Source `json:"sources"`
+	Items    []Item   `json:"items"`
+	Counts   Counts   `json:"counts"`
+	Target   string   `json:"target"`
+	Delegate []string `json:"-"`
+	Config   string   `json:"config"`
+	Written  bool     `json:"written"`
+	abs      string
 }
 
 // Counts totals the report by status.
@@ -43,7 +45,8 @@ type Counts struct {
 	Unsupported int `json:"unsupported"`
 }
 
-var golangciNames = []string{".golangci.yml", ".golangci.yaml", ".golangci.toml", ".golangci.json"}
+// GolangciNames are the golangci-lint config file names, in the order golangci-lint looks for them.
+var GolangciNames = []string{".golangci.yml", ".golangci.yaml", ".golangci.toml", ".golangci.json"}
 
 func firstFile(dirs []string, names ...string) string {
 	for _, d := range dirs {
@@ -60,7 +63,33 @@ func firstFile(dirs []string, names ...string) string {
 }
 
 // Migrate reads the configs found in dir and in modRoot and builds the proposal; paths in the result are relative to dir.
-func Migrate(dir, modRoot string) (*Result, error) {
+func Migrate(dir, modRoot string) (*Result, error) { return migrate(dir, modRoot, false) }
+
+// Golangci translates the golangci-lint config found from dir, as Migrate does, for vxlint to run on it directly: the
+// config enables only what it maps, even when that is nothing; ok is false when no golangci-lint config exists.
+func Golangci(dir, modRoot string) (res *Result, ok bool, err error) {
+	res, err = migrate(dir, modRoot, true)
+	if err != nil || len(res.Sources) == 0 || !strings.HasPrefix(res.Sources[0].Kind, "golangci-lint") {
+		return nil, false, err
+	}
+	return res, true, nil
+}
+
+// Path is the absolute path of the .vxlint.yml the result proposes, which relative globs in its config resolve against.
+func (r *Result) Path() string { return r.abs }
+
+// Uncovered lists the linters of the sources vxlint does not run in full, each once, in report order.
+func (r *Result) Uncovered() []string {
+	var out []string
+	for _, it := range r.Items {
+		if it.Status != Migrated && !slices.Contains(out, it.Linter) {
+			out = append(out, it.Linter)
+		}
+	}
+	return out
+}
+
+func migrate(dir, modRoot string, always bool) (*Result, error) {
 	dirs := []string{dir}
 	if modRoot != dir {
 		dirs = append(dirs, modRoot)
@@ -101,7 +130,7 @@ func Migrate(dir, modRoot string) (*Result, error) {
 		res.Sources = append(res.Sources, Source{rel(path), kind})
 		return nil
 	}
-	if g := firstFile(dirs, golangciNames...); g != "" {
+	if g := firstFile(dirs, GolangciNames...); g != "" {
 		rootDir = filepath.Dir(g)
 		if filepath.Base(rootDir) == "lint" && filepath.Base(filepath.Dir(rootDir)) == ".config" {
 			rootDir = filepath.Dir(filepath.Dir(rootDir))
@@ -135,7 +164,7 @@ func Migrate(dir, modRoot string) (*Result, error) {
 			return nil, err
 		}
 	}
-	res.Items = p.items
+	res.Items, res.Delegate = p.items, p.delegate
 	for _, it := range p.items {
 		switch it.Status {
 		case Migrated:
@@ -148,7 +177,7 @@ func Migrate(dir, modRoot string) (*Result, error) {
 	}
 	res.abs = filepath.Join(rootDir, rules.FileName)
 	res.Target = rel(res.abs)
-	if !p.mapped() {
+	if !p.mapped() && !always {
 		return res, nil
 	}
 	cfg, err := p.render()

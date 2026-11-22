@@ -151,6 +151,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	for _, n := range sel.names() {
 		if !handled[n] {
 			p.add(source, n, "", Unsupported, "keep running golangci-lint for it")
+			p.delegate = append(p.delegate, n)
 		}
 	}
 	for _, n := range []string{"staticcheck", "revive"} {

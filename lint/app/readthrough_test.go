@@ -1,0 +1,57 @@
+package app_test
+
+import (
+	"os/exec"
+	"strings"
+	"testing"
+)
+
+func TestGolangciReadThrough(t *testing.T) {
+	cases := []struct {
+		name, config, want, warn string
+	}{
+		{"only its linters run", "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\n", "init.go:3:1:", ""},
+		{"nothing mapped runs no rule", "version: \"2\"\nlinters:\n  default: none\n  enable: [whitespace]\n", "", "not covered in full: whitespace"},
+		{"a missing default is named", "version: \"2\"\nlinters:\n  default: none\n  enable: [errcheck, gochecknoinits]\n", "init.go:3:1:", "not covered in full: errcheck"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			dir := module(t)
+			write(t, dir, map[string]string{".golangci.yml": c.config, "init.go": "package m\n\nfunc init() {}\n"})
+			out, errOut, err := lintIn(dir, "-delegate=false")
+			if failed(err) {
+				t.Fatalf("%v: %s", err, errOut)
+			}
+			if c.want == "" && out != "" || !strings.Contains(out, c.want) {
+				t.Fatalf("stdout %q, want %q", out, c.want)
+			}
+			if strings.Contains(out, "doc-comment") {
+				t.Fatalf("a rule the config does not enable ran: %q", out)
+			}
+			if c.warn != "" && !strings.Contains(errOut, c.warn) {
+				t.Fatalf("stderr %q, want %q", errOut, c.warn)
+			}
+		})
+	}
+}
+
+func TestGolangciDelegation(t *testing.T) {
+	if _, err := exec.LookPath("golangci-lint"); err != nil {
+		t.Skip("golangci-lint is not installed")
+	}
+	dir := module(t)
+	write(t, dir, map[string]string{
+		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits, whitespace]\n",
+		"init.go":       "package m\n\nfunc init() {}\n",
+		"space.go":      "package m\n\nfunc f() {\n\n\t_ = 1\n}\n\nvar _ = f\n",
+	})
+	out, errOut, err := lintIn(dir)
+	if failed(err) {
+		t.Fatalf("%v: %s", err, errOut)
+	}
+	for _, want := range []string{"init.go:3:1:", "unnecessary leading newline"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("stdout %q, want %q", out, want)
+		}
+	}
+}
