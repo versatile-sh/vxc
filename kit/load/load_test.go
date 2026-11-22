@@ -267,3 +267,36 @@ func TestLoadReadsTheWorkspaceAsGoListDoes(t *testing.T) {
 		t.Errorf("Load = %v, want go's error naming the missing folder", err)
 	}
 }
+
+func TestLoadKeepsListingPastAnUnreadableDirectory(t *testing.T) {
+	cfg := config(t, tree{"go.mod": "module example.com/m\n\ngo 1.22\n", "a/a.go": "package a\n", "locked/x": "", "zz/z.go": "package z\n"}, nil)
+	locked := filepath.Join(cfg.Dir, "locked")
+	if err := os.Chmod(locked, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(locked, 0o750) })
+	if _, err := os.ReadDir(locked); err == nil {
+		t.Skip("directory permissions are not enforced here (root)")
+	}
+	res, err := load.Load(cfg, "./...", "example.com/m/...")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := byPath(res)
+	if got["example.com/m/a"] == nil || got["example.com/m/zz"] == nil {
+		t.Fatalf("readable packages missing: %v", slices.Collect(func(y func(string) bool) {
+			for k := range got {
+				y(k)
+			}
+		}))
+	}
+	if p := got["./..."]; p == nil || p.Err == nil || p.Err.Error() != "pattern ./...: open locked: permission denied" {
+		t.Errorf("local pattern error = %v", p)
+	}
+	if p := got["example.com/m/locked"]; p == nil || p.Err == nil || !strings.HasSuffix(p.Err.Error(), "locked: permission denied") {
+		t.Errorf("locked package = %v", p)
+	}
+	if p := got["example.com/m/..."]; p == nil || p.Err == nil || !strings.HasPrefix(p.Err.Error(), "pattern example.com/m/...: open /") {
+		t.Errorf("import-path pattern error = %v", p)
+	}
+}

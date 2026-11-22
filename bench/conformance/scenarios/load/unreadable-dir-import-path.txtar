@@ -1,0 +1,15 @@
+tool: kit/load
+peers: go-list
+category: edge
+tags: smoke
+unreadable: locked
+args: example.com/m/...
+summary: an import-path pattern lists the unreadable directory as a package with an error and goes on
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+-- z/z.go --
+package z

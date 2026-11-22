@@ -1,0 +1,12 @@
+tool: kit/load
+peers: go-list
+category: edge
+tags: smoke
+unreadable: locked
+summary: a directory without read permission is a pattern error, the packages listed before it stay
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a

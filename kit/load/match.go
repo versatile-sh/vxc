@@ -1,6 +1,7 @@
 package load
 
 import (
+	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -74,7 +75,7 @@ func (l *loader) candidates(pattern string) ([]candidate, error) {
 			}
 			return []candidate{{path: path, dir: dir, mod: mod}}, nil
 		}
-		return l.walk(dir, func(string) bool { return true })
+		return l.walk(dir, func(string) bool { return true }, pattern, true), nil
 	}
 	if prefix, wild := strings.CutSuffix(pattern, "/..."); wild {
 		if strings.Contains(prefix, "...") {
@@ -85,11 +86,7 @@ func (l *loader) candidates(pattern string) ([]candidate, error) {
 			if !within(prefix, m.Path) && !within(m.Path, prefix) {
 				continue
 			}
-			c, err := l.walk(m.Dir, func(path string) bool { return within(path, prefix) })
-			if err != nil {
-				return nil, err
-			}
-			out = append(out, c...)
+			out = append(out, l.walk(m.Dir, func(path string) bool { return within(path, prefix) }, pattern, false)...)
 		}
 		return out, nil
 	}
@@ -120,11 +117,29 @@ func (l *loader) dirPath(dir string) (string, *Module, error) {
 	return best.Path + "/" + filepath.ToSlash(rel), best, nil
 }
 
-func (l *loader) walk(root string, keep func(string) bool) ([]candidate, error) {
+// walk lists the packages under root. Like go list -e, a directory it cannot read becomes a pattern error rather than
+// aborting the load: a local pattern stops there and keeps what it found before; an import-path pattern goes on and
+// lists the directory as a package carrying the error.
+func (l *loader) walk(root string, keep func(string) bool, pattern string, local bool) []candidate {
 	var out []candidate
-	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+	var first error
+	_ = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
-			return err
+			if local {
+				rel, rerr := filepath.Rel(l.cfg.Dir, p)
+				if rerr != nil {
+					rel = p
+				}
+				first = readErr(err, rel)
+				return filepath.SkipAll
+			}
+			if first == nil {
+				first = readErr(err, p)
+			}
+			if path, _, perr := l.dirPath(p); perr == nil && keep(path) {
+				out = append(out, candidate{path: path, err: readErr(err, p)})
+			}
+			return nil
 		}
 		if !d.IsDir() {
 			return nil
@@ -138,7 +153,8 @@ func (l *loader) walk(root string, keep func(string) bool) ([]candidate, error) 
 		if hasGo(p) {
 			path, mod, err := l.dirPath(p)
 			if err != nil {
-				return err
+				first = err
+				return filepath.SkipAll
 			}
 			if keep(path) {
 				out = append(out, candidate{path: path, dir: p, mod: mod, wild: true})
@@ -149,7 +165,19 @@ func (l *loader) walk(root string, keep func(string) bool) ([]candidate, error) 
 		}
 		return nil
 	})
-	return out, err
+	if first != nil {
+		out = append(out, candidate{path: pattern, err: errorf("pattern %s: %w", pattern, first)})
+	}
+	return out
+}
+
+// readErr is the error of a failed directory read as go list prints it: the operation and the path, not the walk's wrapping.
+func readErr(err error, path string) error {
+	var pe *fs.PathError
+	if errors.As(err, &pe) {
+		return &fs.PathError{Op: pe.Op, Path: path, Err: pe.Err}
+	}
+	return err
 }
 
 func isDir(dir string) bool {

@@ -151,7 +151,7 @@ func observe(ctx context.Context, side Side, s *Scenario) (Observation, error) {
 	if err != nil {
 		return Observation{}, err
 	}
-	defer os.RemoveAll(dir)
+	defer func() { s.Restore(dir); _ = os.RemoveAll(dir) }()
 	if err := s.Materialise(dir); err != nil {
 		return Observation{}, err
 	}

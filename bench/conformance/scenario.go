@@ -39,6 +39,8 @@ type Scenario struct {
 	Files    []txtar.File
 
 	NoFinalNewline []string
+	// Unreadable lists directories created empty and made unreadable (mode 0), which a txtar archive cannot express.
+	Unreadable []string
 }
 
 // Load reads every *.txtar under root; the scenario name is its path relative to root without the extension.
@@ -101,6 +103,8 @@ func parse(name string, a *txtar.Archive) (*Scenario, error) {
 			s.Args = strings.Fields(value)
 		case "env":
 			s.Env = strings.Fields(value)
+		case "unreadable":
+			s.Unreadable = strings.Fields(value)
 		case "nofinalnewline":
 			s.NoFinalNewline = strings.Fields(value)
 		case "diverge", "class":
@@ -140,7 +144,7 @@ func parse(name string, a *txtar.Archive) (*Scenario, error) {
 
 func (s *Scenario) fingerprint() string {
 	h := sha256.New()
-	fmt.Fprintf(h, "%q %q %q %q\n", s.Rules, s.Args, s.Env, s.NoFinalNewline)
+	fmt.Fprintf(h, "%q %q %q %q %q\n", s.Rules, s.Args, s.Env, s.NoFinalNewline, s.Unreadable)
 	for _, f := range s.Files {
 		fmt.Fprintf(h, "%s\n%d\n", f.Name, len(f.Data))
 		h.Write(f.Data)
@@ -159,7 +163,23 @@ func (s *Scenario) Materialise(dir string) error {
 			return err
 		}
 	}
+	for _, d := range s.Unreadable {
+		p := filepath.Join(dir, filepath.FromSlash(d))
+		if err := os.MkdirAll(p, 0o750); err != nil {
+			return err
+		}
+		if err := os.Chmod(p, 0); err != nil {
+			return err
+		}
+	}
 	return nil
+}
+
+// Restore makes the unreadable directories removable again.
+func (s *Scenario) Restore(dir string) {
+	for _, d := range s.Unreadable {
+		_ = os.Chmod(filepath.Join(dir, filepath.FromSlash(d)), 0o750)
+	}
 }
 
 // Has reports whether the scenario holds a file with that slash path.
