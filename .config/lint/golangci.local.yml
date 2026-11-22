@@ -1,15 +1,19 @@
 exclusions:
   rules:
     # A linter reads the source files it was pointed at, and the probes read the files packages.Load listed.
-    - path: '(^|/)(golang/(source|build)|probe/(daemon|scan))\.go$'
+    - path: '(^|/)(golang/(source|build)|probe/(daemon|scan|parser))\.go$'
       linters: [gosec]
-      text: 'G304'
+      text: 'G(304|703)'
     # The benchmark runner reads the suite file it was given, writes outputs into the directory it was given and runs its commands.
     - path: '(^|/)(measure/(suite|measure)|app/(bench|benchrun|mutate))\.go$'
       linters: [gosec]
       text: 'G(204|304|122|703)'
     # Scanner offsets are uint32 because Scan rejects sources over 4 GiB; the rest is a port of go/scanner's int arithmetic.
-    - path: '(^|/)golang/scan/(scan|slow)\.go$'
+    - path: '(^|/)(golang|parser)/scan/(scan|slow)\.go$'
+      linters: [gosec]
+      text: 'G115'
+    # The node store addresses tokens, nodes and source offsets with uint32 because the scanner rejects sources over 4 GiB.
+    - path: '(^|/)parser/(ast|syntax|goast|internal/differ)/'
       linters: [gosec]
       text: 'G115'
     # Reproducible samples need a seeded generator, not a cryptographic one.

@@ -14,13 +14,20 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 
 ## Não lançado
 
-{/* i18n-section:305ed2897702 */}
+{/* i18n-section:25e8cb9d8a94 */}
 
 ### Adicionado
 
+- `parser`, um módulo novo: o parser de Go próprio do vxc (vxc_parser), fase 1. `parser/syntax` parseia declarações, tipos, expressões e comentários sobre os tokens do scanner em `parser/ast`, um armazém de nós feito de arrays planos e sem ponteiros (tipo, token principal, duas palavras de carga e pai por nó, listas num único array, nomes internados por arquivo) que o parser reaproveita de um arquivo para o outro; os corpos de função são casados pelas chaves e nunca percorridos. `parser/goast` converte o armazém na árvore go/ast que o go/parser monta com `ParseComments` e `SkipObjectResolution`, com comentários, ligações `Doc` e `Comment`, diretivas de linha e toda posição. Os tipos de nó, os acessores, os visitantes e o conversor são gerados de um único esquema em `parser/internal/schema` (`mise run parser-gen`); um teste falha quando a saída versionada está desatualizada. `mise run parity-parser` compara a árvore convertida com a do go/parser em `GOROOT/src` e nos cinco corpora (zero diferenças sem explicação), `FuzzParse` faz o mesmo com entradas arbitrárias, e `vxbench probe parser` o cronometra contra o caminho raso e o go/parser. O vxlint ainda não o usa.
 - `vxfmt`, o formatador (módulo `fmt`, `go install github.com/versatile-sh/vxc/fmt/cmd/vxfmt`): gofmt com `-s` e `-r`, gofumpt, goimports e gci em um processo, idêntico byte a byte ao gofmt do Go 1.27.3, ao gofumpt v0.12.0, ao goimports do golang.org/x/tools v0.53.0 e ao gci v0.14.0 rodados na ordem do golangci-lint. Um arquivo que os formatadores habilitados deixam inalterado é analisado e impresso uma vez; qualquer outro passa por cada formatador como o seu comando faz. O goimports nunca inicia o comando `go`: nomes de pacote e imports ausentes vêm de go.work, go.mod, `vendor/` e um índice de pacotes no diretório de cache do usuário. Paralelo por arquivo, com um cache de arquivos já formatados (por stat, depois hash do conteúdo, com chave de versão, config e contexto de módulo); `-l`, `-w`, `-d`, `-check` e entrada padrão; `.vxfmt.yml` no formato da seção `formatters:` do golangci-lint v2, com suas exclusões de arquivos gerados e de caminhos; `vxfmt migrate` converte os formatadores do golangci-lint v2 e os linters formatadores da v1. Prova: o testdata do gofmt, os scripts de teste do gofumpt, as tabelas de teste do gci e do goimports, um teste de fuzz da passada única contra a cadeia e `mise run fmt-parity`, que compara cada arquivo dos cinco corpora, como estão e com ruído de formatação, com as ferramentas de referência (0 diferenças). Veja docs/vxfmt.md.
 - `kit/load`, o loader de pacotes próprio do vxc: lista o que `go list -e -deps [-test] -json` lista (pacotes, variantes de teste e dependências recompiladas, arquivos após as restrições de build, arquivos de embed, imports resolvidos, módulo, flag de cgo, o grafo de dependências) sem executar o comando go. Lê `go.mod`, `go.work`, `replace`, `vendor/modules.txt` e o cache de módulos, nunca a rede, e nomeia um módulo ausente no erro do pacote. Em cobra, etcd, prometheus, hugo e kubernetes, para o build padrão, `GOOS=windows` e um conjunto de tags próprio, o resultado é idêntico ao do `go list` (`mise run parity-load`). Com o cache opcional de diretórios do GOROOT e do cache de módulos, é de 1,7x (etcd) a 6,4x (kubernetes) mais rápido que o `go list` com o cache de build quente, e de 1,2x a 5,2x mais rápido com os dois caches vazios; veja `docs/benchmarks/results.md`.
 - `vxbench probe load [-cache dir]` executa o `kit/load` e informa pacotes, erros e tempo; `vxbench compare -mode cold` grava linhas frias no histórico.
+
+{/* i18n-section:aa3598fc3eb3 */}
+
+### Alterado
+
+- O scanner saiu de `lint/golang/scan` para `parser/scan`, que também registra cada diretiva de linha válida; `lint/golang/scan` é um apelido dele até seus chamadores mudarem.
 
 {/* i18n-section:52249715d456 */}
 

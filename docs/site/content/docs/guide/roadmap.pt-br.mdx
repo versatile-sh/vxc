@@ -7,10 +7,11 @@ source: "docs/benchmarks/src/data.json"
 
 {/* i18n-meta:31c5fdead84e */}
 
-{/* i18n-section:59be5d9513ef */}
+{/* i18n-section:d4c9b92a5dc7 */}
 
 | Item | Situação | O quê |
 |---|---|---|
+| vxc_parser | Fase 1 de 6 construída | O parser próprio do vxc num armazém de nós plano: declarações, comentários e corpos preguiçosos com um conversor para go/ast (fase 1), depois a gramática completa com a recuperação do go/parser e uma passada de versão, as regras sintáticas do vxlint sobre o armazém, velocidade guiada por perfil, a camada semântica e o formatador sobre ele, e um verificador de tipos portado se o critério dele valer. |
 | Camada tipada | Planejada | Verificar tipos de pacotes sem compilar cada dependência: tipos das raízes a partir de dados de exportação, ou verificação apenas de assinaturas a partir do código-fonte. O gráfico de fases mostra o que isso precisa superar. |
 | Cache por hash de conteúdo | Planejado | Indexar os achados de cada arquivo pelo seu conteúdo e pelo conjunto de regras, para que um arquivo inalterado custe um hash. |
 | Daemon para editores | Planejado | Manter pacotes residentes e reverificar o editado. A sonda mede p50 de 1,9 ms e p90 de 25 ms no prometheus. |

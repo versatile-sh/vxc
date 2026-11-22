@@ -57,7 +57,7 @@ port.SortFindings         file, line, column, rule, message
 | `StaticShards` | O worker i pega todo arquivo i mod W |
 | `GoroutinePerFile` | Uma goroutine por arquivo, atrás de um semáforo de W |
 
-{/* i18n-section:09af5b25c9ec */}
+{/* i18n-section:2815063ced98 */}
 
 ## Sondas
 
@@ -72,7 +72,8 @@ port.SortFindings         file, line, column, rule, message
 | `typed` | Um loader direto de `go/types`: um `go list`, depois cada pacote parseado e verificado em paralelo ao longo do grafo de imports; corpos para os pacotes raiz, opcionalmente para as dependências |
 | `analyze` | O loader tipado mais um driver mínimo de `go/analysis` com um armazenamento de fatos em memória, executando errcheck e printf; compare com `errcheck` e `go vet -printf` |
 | `parse` | Percorrer, carregar e fazer o parse sem regra, o custo do próprio parser, com a fatia de CPU do coletor de lixo |
-| `scan` | Tokeniza cada arquivo `.go` (incluindo vendor e testdata) com `lint/golang/scan` ou `go/scanner`: MB/s, tokens/s, ns por token, alocações e fatia do GC |
+| `scan` | Tokeniza cada arquivo `.go` (incluindo vendor e testdata) com `parser/scan` ou `go/scanner`: MB/s, tokens/s, ns por token, alocações e fatia do GC |
+| `parser` | Faz o parse de todo arquivo `.go` em memória com o vxc_parser (`-parser vxc`), o vxc_parser mais o conversor para go/ast (`vxc-goast`), o caminho raso (`shallow`) ou o `go/parser` (`goparser`): MB/s, alocações por arquivo, fatia do GC e RSS de pico; `BenchmarkParse` em `bench/probe` cronometra os mesmos quatro para o benchstat |
 | `daemon` | Uma carga completa, depois um novo parse e uma nova verificação de tipos de pacotes únicos contra as dependências residentes, com uma regra tipada; latência p50, p90 e máximo |
 | `load` | `kit/load` sobre o padrão, depois de um `go env -json`: pacotes, raízes, erros, o tempo do `go env` e o do carregamento; `-cache dir` guarda os pacotes do GOROOT e do cache de módulos entre execuções |
 
@@ -100,11 +101,34 @@ results in walk order      -l, -w, -d, -check or the formatted source; the cache
 - **Sem o comando go.** `gomod` lê go.work, go.mod, `vendor/` e os caminhos do cache de módulos do disco; o goimports recebe um `Source` que resolve nomes de pacote e imports ausentes a partir dos módulos principais, da build list ou de `vendor/` e do GOROOT, com um índice de pacotes persistido por raiz imutável (cache de módulos, GOROOT) no diretório de cache do usuário.
 - **O cache** é um mapa de caminho para tamanho, data de modificação e chave de conteúdo, em um arquivo por namespace (versão do vxfmt, versões fixadas, release do Go, config, projeto); entradas que dependeram de arquivos irmãos carregam um carimbo do seu diretório.
 
-{/* i18n-section:6c08dbdd776a */}
+{/* i18n-section:9f82018905e3 */}
+
+## vxc_parser
+
+O módulo `parser` é o parser de Go próprio do vxc. A fase 1 do plano está construída: declarações, tipos, expressões e comentários, com os corpos de função mantidos preguiçosos; o `vxlint` ainda não o usa.
+
+```
+parser/scan          tokens as flat arrays (kind, start, end), line directives
+      │
+parser/syntax        bracket matching and comment groups in one pass over the tokens, then a recursive descent that
+      │              follows go/parser's decisions; a function body is its matched braces, never entered
+      ▼
+parser/ast           the node store: Kind, Tok (main token), A, B, Parent per node, lists in Extra, names interned
+      │              per file, comment groups, line starts; no pointers, buffers reused by the next Parse
+      ▼
+parser/goast         Convert: the go/ast tree go/parser builds with ParseComments and SkipObjectResolution,
+                     with a token.File carrying the same lines and line directives; bodies have no statements
+```
+
+- **Um esquema.** `parser/internal/schema` lista cada tipo de nó, seu token principal e seus campos, e como cada um corresponde ao go/ast. Ele gera os tipos, os construtores, os acessores e setters, o visitante de filhos (`Children`, usado por `Walk` e `SetParents`) e o conversor (`mise run parser-gen`). Os arquivos gerados são versionados, e um teste falha quando diferem de uma geração nova.
+- **Oráculo diferencial.** `parser/internal/differ` faz o parse de um arquivo com os dois parsers e compara as árvores campo a campo, toda posição como offset, linha, coluna e arquivo (com e sem diretivas de linha). Um resultado é árvores iguais, os dois recusando, ou o primeiro erro do go/parser dentro de um corpo que o armazém mantém preguiçoso; qualquer outra coisa falha. `mise run parity-parser` o roda em `GOROOT/src` e nos cinco corpora, e `FuzzParse` em entradas arbitrárias.
+- **Fases.** A gramática completa com instruções, a recuperação e a passada de versão vêm a seguir; depois as regras sintáticas do vxlint sobre o armazém.
+
+{/* i18n-section:2aa8eecfd481 */}
 
 ## Layout do código
 
-Um workspace Go (`go.work`) com quatro módulos; as dependências apontam para dentro, e `bench` importa `lint`, nunca o contrário. Cada módulo mantém as camadas de port, core, service, app e cmd de que precisa. `vxtest/` é um módulo planejado e ainda não existe.
+Um workspace Go (`go.work`) com cinco módulos; as dependências apontam para dentro: `lint` e `bench` importam `parser`, `bench` importa `lint`, nunca o contrário. Cada módulo mantém as camadas de port, core, service, app e cmd de que precisa. `vxtest/` é um módulo planejado e ainda não existe.
 
 | Módulo | Pasta | Papel | Importa |
 |---|---|---|---|
@@ -115,7 +139,7 @@ Um workspace Go (`go.work`) com quatro módulos; as dependências apontam para d
 | | `kit/output/` | Puro: saída em texto, JSON, SARIF 2.1.0 e anotações do GitHub | `port`, biblioteca padrão |
 | | `kit/load/` | Carregador de pacotes: o que `go list -e -deps [-test]` lista, sem o comando go (veja abaixo) | `golang.org/x/mod`, biblioteca padrão |
 | `lint` | `lint/golang/` | Frente Go: percurso de arquivos, carga de restrições de build, caminhos de módulo | biblioteca padrão |
-| | `lint/golang/scan/` | Um scanner de Go que escreve um fluxo plano de tokens em buffers reutilizados; provado contra `go/scanner` pela tag `parity` e por um teste de fuzz | biblioteca padrão |
+| | `lint/golang/scan/` | Caminho antigo do scanner, apelido de `parser/scan` até seus chamadores mudarem | `parser/scan` |
 | | `lint/golang/shallow/` | Escolha por arquivo entre o parse raso e o `go/parser`, a partir do fluxo de tokens de `scan` | `scan`, `kit/port` |
 | | `lint/rules/<rule>/` | As regras, uma pasta cada: puras, sem I/O | `kit/port`, `lint/rules/internal` |
 | | `lint/rules/internal/` | Onde um pacote fica no seu módulo e onde os nomes de uma regra são usados | biblioteca padrão |
@@ -126,6 +150,12 @@ Um workspace Go (`go.work`) com quatro módulos; as dependências apontam para d
 | | `lint/internal/breaking/` | Cenários em tabela que executam o `vxlint` compilado sobre entradas e ambientes quebrados e verificam código de saída, stderr e achados | `lint/app` |
 | | `lint/internal/bite/` | Verificação bite, atrás da tag `bite`: altera cada regra e falha quando seus testes golden ainda passam | nenhum |
 | | `lint/internal/paritytest/` | Teste diferencial contra os linters de referência em módulos reais, atrás da tag de build `parity` | tudo |
+| `parser` | `parser/scan/` | Um scanner de Go que grava um fluxo plano de tokens em buffers reutilizados e guarda as diretivas de linha; validado contra `go/scanner` pela tag `parity` e por um teste de fuzz | biblioteca padrão |
+| | `parser/ast/` | O armazém de nós, seus tipos, acessores e visitante gerados, `Walk`, `Each`, a tabela de nomes por arquivo | `parser/scan` |
+| | `parser/syntax/` | O parser: declarações, tipos, expressões, grupos de comentários, corpos preguiçosos | `parser/ast`, `parser/scan` |
+| | `parser/goast/` | O conversor para go/ast, gerado por tipo de nó | `parser/ast`, `go/ast`, `go/token` |
+| | `parser/internal/schema/` | O esquema de nós e seu gerador | biblioteca padrão |
+| | `parser/internal/differ/` | A comparação diferencial com o go/parser e o `FuzzParse` | tudo em `parser`, `go/parser` |
 | `bench` | `bench/probe/` | Adaptador: fases de `packages.Load`, a reverificação do daemon e a execução de `kit/load` | `kit/port`, `kit/load`, `golang.org/x/tools/go/packages` |
 | | `bench/measure/` | Adaptador: tempo de parede, CPU e pico de RSS do processo filho via `wait4`; arquivos de suíte; linhas do histórico | `kit/port` |
 | | `github.com/versatile-sh/bench-engine/core/stats` | Estatísticas para `vxbench compare` e `vxbench mutate`: intervalo de razão por bootstrap, Mann-Whitney, Wilson, McNemar (importado, não faz parte deste repositório) | somente biblioteca padrão |
@@ -143,33 +173,6 @@ Um workspace Go (`go.work`) com quatro módulos; as dependências apontam para d
 | | `fmt/internal/gofmt/`, `goimports/`, `stdlib/`, `diff/` | Gerados a partir do GOROOT e do x/tools por `fmt/internal/vendor`, mais um arquivo escrito à mão que expõe cada um como biblioteca | biblioteca padrão, `astutil` |
 | | `fmt/internal/paritytest/` | Teste diferencial contra os binários de referência, atrás da tag `parity`, com a suíte de quebra em `testdata/breaking` | tudo |
 | | `fmt/app/`, `fmt/cmd/vxfmt/` | Raiz de composição (flags, ambiente, config, workers, modos de saída) e o main enxuto | tudo em `fmt`, `kit/engine` |
-
-{/* i18n-section:50a3322c9321 */}
-
-## Carregamento de pacotes
-
-`kit/load` lista os pacotes que os padrões casam e tudo o que eles importam, com os campos de `go list -e -deps -test -json` que uma camada tipada lê: caminho de import, nome, diretório, `GoFiles`, `CgoFiles`, `TestGoFiles`, `XTestGoFiles`, `EmbedFiles`, `Imports` resolvidos, módulo, `ForTest`, `DepOnly`, `Standard` e o erro. Ele não executa nenhum comando go; quem chama passa as configurações em `load.Config`, montado a partir de `go env -json` por `load.FromGoEnv`, então o pacote não lê o ambiente.
-
-```
-load.Load(cfg, "./...")
-  modules     go.work or go.mod (golang.org/x/mod/modfile), replace and exclude, vendor/modules.txt;
-              versions: the root requirements of a pruned module, else the pruned module graph read from
-              GOMODCACHE/cache/download/*/@v/*.mod, as cmd/go's readModGraph does
-  match       directory patterns walk the tree: skip testdata, "." and "_" names, nested modules, below vendor
-  per package GOROOT (with GOROOT/src/vendor for standard importers), the main modules, then vendor/ or the module
-              cache; go/build.ImportDir under explicit GOOS, GOARCH, tags, cgo and go1.N release tags; embed
-              patterns resolved like cmd/go; packages load in parallel as their importers find them
-  checks      internal/ visibility, import cycles, case-insensitive import path and file name collisions
-  tests       "p [p.test]", "p_test [p.test]", "p.test" and the dependencies recompiled for the test, as cmd/go
-```
-
-- **Dependências implícitas.** `Imported` guarda o que o build liga: os imports resolvidos mais `unsafe`, `runtime/cgo` e `syscall` para um pacote cgo e `runtime` para um pacote main, como no `cmd/go`; `Imports` mantém a lista do código-fonte com `"C"`. Um pacote cgo é marcado em `Package.Cgo` e não precisa de fallback para `go list` na listagem.
-- **Erros são dados.** Um `go.mod` ou `go.work` ilegível, ou nenhum módulo, faz o carregamento falhar. Um módulo ausente (`module x@v is not in the module cache`), um diretório de substituição que não existe, um import que nenhum módulo fornece, um import ambíguo, um ciclo, um import de internal e uma colisão viram o `Err` do pacote, como em `go list -e`. Nada é baixado.
-- **Cache.** Com `Config.CacheDir`, o resultado da leitura de um diretório sob `GOROOT/src` ou `GOMODCACHE` (árvores imutáveis) é guardado sob uma chave do diretório e das configurações de build e lido de volta no próximo carregamento. Diretórios do módulo principal e de `vendor/` são sempre lidos.
-- **Paridade.** `mise run parity-load` compara o resultado com `go list -e -deps -test -json ./...` em cobra, etcd, prometheus, hugo e kubernetes, para o build padrão, `GOOS=windows` e `-tags=withdeploy,providerless,integration`, com e sem o cache: o mesmo conjunto de pacotes e, por pacote, o mesmo nome, diretório, listas de arquivos, imports, módulo, `ForTest`, `DepOnly`, `Standard` e presença de erro. Os `GoFiles` de um pacote `p.test` não são comparados: o `go list` aponta um arquivo gerado no seu cache de build.
-- **Sem suporte.** Os padrões `all`, `std`, `cmd` e curingas `...` que não sejam um `/...` no final; `-buildmode`, `-race`, `-cover`, `-linkshared` e `-ldflags=-linkmode=external`, que acrescentam dependências implícitas; o redirecionamento de `exclude` para a versão seguinte (um requisito excluído é descartado); a diretiva `ignore` do `go.mod`; o modo GOPATH; overlays.
-
-Nada fora de `app/`, `cmd/` e testes lê o relógio de parede: as sondas e o runner de benchmark recebem um `port.Clock`, e `app/` passa `time.Now`. A configuração de lint gerada fica em `.config/lint/`.
 
 {/* i18n-section:50a3322c9321 */}
 

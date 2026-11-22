@@ -41,7 +41,7 @@ type Row struct {
 	Note          string      `json:"note"`
 }
 
-var sources = []string{"vxbench compare", "vxbench run", "gvbench compare", "gvbench run", "backfill"}
+var sources = []string{"vxbench compare", "vxbench run", "vxbench probe parser", "gvbench compare", "gvbench run", "backfill"}
 
 // Validate reports why a row may not enter the history: a missing identity field, an unknown mode or source, a bad date or an inverted interval.
 func (r Row) Validate() error {

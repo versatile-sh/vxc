@@ -394,14 +394,14 @@ func (s *Scanner) scanComment() int {
 		lit = lit[:len(lit)-1]
 	}
 	if next >= 0 && (lit[1] == '*' || offs == 0 || s.src[offs-1] == '\n') && bytes.HasPrefix(lit[2:], linePrefix) {
-		s.lineDirective(offs, lit)
+		s.lineDirective(next, offs, lit)
 	}
 	return nlOffset
 }
 
 var linePrefix = []byte("line ")
 
-func (s *Scanner) lineDirective(offs int, text []byte) {
+func (s *Scanner) lineDirective(next, offs int, text []byte) {
 	if text[1] == '*' {
 		text = text[:len(text)-2]
 	}
@@ -433,7 +433,9 @@ func (s *Scanner) lineDirective(offs int, text []byte) {
 	}
 	if line == 0 || line > maxLineCol {
 		s.errorAt(offs+i, "invalid line number: "+string(text[i:]))
+		return
 	}
+	s.dirs = append(s.dirs, LineDirective{Next: next, Offset: offs, Filename: string(text[:i-1]), Line: line, Column: col, HasColumn: ok2})
 }
 
 func trailingDigits(text []byte) (int, int, bool) {

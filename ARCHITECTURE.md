@@ -56,7 +56,8 @@ port.SortFindings         file, line, column, rule, message
 | `typed` | A direct `go/types` loader: one `go list`, then every package parsed and checked in parallel along the import graph; bodies for root packages, optionally for dependencies |
 | `analyze` | The typed loader plus a minimal `go/analysis` driver with an in-memory fact store, running errcheck and printf; compare with `errcheck` and `go vet -printf` |
 | `parse` | Walk, load and parse with no rule, the parser's own cost, with the garbage collector's CPU share |
-| `scan` | Tokenize every `.go` file (vendor and testdata included) with `lint/golang/scan` or `go/scanner`: MB/s, tokens/s, ns/token, allocations and GC share |
+| `scan` | Tokenize every `.go` file (vendor and testdata included) with `parser/scan` or `go/scanner`: MB/s, tokens/s, ns/token, allocations and GC share |
+| `parser` | Parse every `.go` file in memory with vxc_parser (`-parser vxc`), vxc_parser plus the go/ast converter (`vxc-goast`), the shallow path (`shallow`) or `go/parser` (`goparser`): MB/s, allocations per file, GC share and peak RSS; `BenchmarkParse` in `bench/probe` times the same four for benchstat |
 | `daemon` | One full load, then re-parse and re-type-check of single packages against the resident dependencies, with one typed rule; latency p50, p90 and max |
 | `load` | `kit/load` on the pattern, after one `go env -json`: packages, roots, errors, the time of `go env` and of the load; `-cache dir` keeps the GOROOT and module cache packages between runs |
 
@@ -82,9 +83,30 @@ results in walk order      -l, -w, -d, -check or the formatted source; the cache
 - **No go command.** `gomod` reads go.work, go.mod, `vendor/` and the module cache paths from disk; goimports gets a `Source` that resolves package names and missing imports from the main modules, the build list or `vendor/`, and GOROOT, with a package index persisted per immutable root (module cache, GOROOT) under the user cache directory.
 - **The cache** is a map from path to size, modification time and content key in one file per namespace (vxfmt version, pins, Go release, config, project); entries that depended on sibling files carry a stamp of their directory.
 
+## vxc_parser
+
+The `parser` module is vxc's own Go parser. Phase 1 of its plan is built: declarations, types, expressions and comments, with function bodies kept lazy; `vxlint` does not use it yet.
+
+```
+parser/scan          tokens as flat arrays (kind, start, end), line directives
+      │
+parser/syntax        bracket matching and comment groups in one pass over the tokens, then a recursive descent that
+      │              follows go/parser's decisions; a function body is its matched braces, never entered
+      ▼
+parser/ast           the node store: Kind, Tok (main token), A, B, Parent per node, lists in Extra, names interned
+      │              per file, comment groups, line starts; no pointers, buffers reused by the next Parse
+      ▼
+parser/goast         Convert: the go/ast tree go/parser builds with ParseComments and SkipObjectResolution,
+                     with a token.File carrying the same lines and line directives; bodies have no statements
+```
+
+- **One schema.** `parser/internal/schema` lists every node kind, its main token and its fields, and how each maps to go/ast. It generates the kinds, constructors, accessors and setters, the child visitor (`Children`, used by `Walk` and `SetParents`) and the converter (`mise run parser-gen`). The generated files are checked in, and a test fails when they differ from a fresh generation.
+- **Differential oracle.** `parser/internal/differ` parses a file with both parsers and compares the trees field by field, every position as offset, line, column and file (with and without line directives). An outcome is equal trees, both rejecting, or go/parser's first error inside a body the store keeps lazy; anything else fails. `mise run parity-parser` runs it on `GOROOT/src` and the five corpora, and `FuzzParse` on arbitrary input.
+- **Phases.** Full grammar with statements, recovery and the version pass come next; then vxlint's syntax rules on the store.
+
 ## Code layout
 
-One Go workspace (`go.work`) with four modules; dependencies point inward and `bench` imports `lint`, never the reverse. Each module keeps the port, core, service, app and cmd layers it needs. `vxtest/` is a planned module and does not exist yet.
+One Go workspace (`go.work`) with five modules; dependencies point inward: `lint` and `bench` import `parser`, `bench` imports `lint`, never the reverse. Each module keeps the port, core, service, app and cmd layers it needs. `vxtest/` is a planned module and does not exist yet.
 
 | Module | Folder | Role | Imports |
 |---|---|---|---|
@@ -95,7 +117,7 @@ One Go workspace (`go.work`) with four modules; dependencies point inward and `b
 | | `kit/output/` | Pure: text, JSON, SARIF 2.1.0 and GitHub annotation output | `port`, standard library |
 | | `kit/load/` | Package loader: what `go list -e -deps [-test]` lists, without the go command (see below) | `golang.org/x/mod`, standard library |
 | `lint` | `lint/golang/` | Go front end: file walk, build-constraint load, module paths | standard library |
-| | `lint/golang/scan/` | A Go scanner that writes a flat token stream into reused buffers; proven against `go/scanner` by the `parity` tag and a fuzz test | standard library |
+| | `lint/golang/scan/` | Former path of the scanner, aliasing `parser/scan` until its callers move | `parser/scan` |
 | | `lint/golang/shallow/` | Per-file choice between the shallow parse and `go/parser`, from the token stream of `scan` | `scan`, `kit/port` |
 | | `lint/rules/<rule>/` | The rules, one folder each: pure, no I/O | `kit/port`, `lint/rules/internal` |
 | | `lint/rules/internal/` | Where a package sits in its module and where a rule's names are used | standard library |
@@ -106,6 +128,12 @@ One Go workspace (`go.work`) with four modules; dependencies point inward and `b
 | | `lint/internal/breaking/` | Table-driven scenarios that run the built `vxlint` on broken inputs and environments and assert exit code, stderr and findings | `lint/app` |
 | | `lint/internal/bite/` | Bite check, behind the `bite` tag: alters each rule and fails when its golden tests still pass | none |
 | | `lint/internal/paritytest/` | Differential test against the reference linters on real modules, behind the `parity` build tag | everything |
+| `parser` | `parser/scan/` | A Go scanner that writes a flat token stream into reused buffers and keeps line directives; proven against `go/scanner` by the `parity` tag and a fuzz test | standard library |
+| | `parser/ast/` | The node store, its generated kinds, accessors and visitor, `Walk`, `Each`, the per-file name table | `parser/scan` |
+| | `parser/syntax/` | The parser: declarations, types, expressions, comment groups, lazy bodies | `parser/ast`, `parser/scan` |
+| | `parser/goast/` | The go/ast converter, generated per node kind | `parser/ast`, `go/ast`, `go/token` |
+| | `parser/internal/schema/` | The node schema and its generator | standard library |
+| | `parser/internal/differ/` | The differential comparison with go/parser and `FuzzParse` | everything in `parser`, `go/parser` |
 | `bench` | `bench/probe/` | Adapter: `packages.Load` phases, the daemon recheck and the `kit/load` run | `kit/port`, `kit/load`, `golang.org/x/tools/go/packages` |
 | | `bench/measure/` | Adapter: child wall, CPU and peak RSS from `wait4`; suite files; history rows | `kit/port` |
 | | `github.com/versatile-sh/bench-engine/core/stats` | Statistics for `vxbench compare` and `vxbench mutate`: bootstrap ratio interval, Mann-Whitney, Wilson, McNemar (imported, not part of this repository) | standard library only |

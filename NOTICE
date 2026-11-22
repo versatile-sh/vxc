@@ -21,10 +21,15 @@ adrref and envroot analyzers of go-lint (https://github.com/versatile-sh/go-lint
 Copyright (c) 2026 Versatile (versatile.sh). The analysis.Pass drivers were replaced by per-file syntax rule
 interfaces; envroot matches the os import by name instead of by type information.
 
-lint/golang/scan/slow.go is derived from go/scanner of the Go standard library (https://go.dev/LICENSE, BSD 3-Clause,
+parser/scan/slow.go is derived from go/scanner of the Go standard library (https://go.dev/LICENSE, BSD 3-Clause,
 Copyright 2009 The Go Authors): the error paths, the number, escape and line-directive validation, and the rune-level
-reading are a port that reports the same errors at the same offsets. lint/golang/scan/skip_test.go tries the keyword hash
+reading are a port that reports the same errors at the same offsets. parser/scan/skip_test.go tries the keyword hash
 shape of cmd/compile/internal/syntax/scanner.go (same licence); no code was copied from that file.
+
+parser/syntax/parser.go ports the decision logic of go/parser of the Go standard library (https://go.dev/LICENSE, BSD
+3-Clause, Copyright 2009 The Go Authors): declarations, types, expressions, parameter lists, the type parameter and array
+ambiguity, comment grouping and lead and line comments, rewritten to build a flat node store instead of go/ast. The
+carriage-return stripping in parser/goast/goast.go is go/scanner's stripCR (same licence).
 
 lint/rules/noinit is the gochecknoinits linter (https://github.com/leighmcculloch/gochecknoinits, MIT License, Copyright (c)
 2018 Leigh McCulloch, as run by golangci-lint v2.15.0). It was reimplemented from the documented behaviour, a package-level

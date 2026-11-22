@@ -181,11 +181,13 @@ O `golangci-equal.yml` ativa apenas `gochecknoinits`, `forbidigo` e `depguard`, 
 | Intervalo de Wilson | Intervalo de 95% do recall = detectados / N | Os mutantes são sorteios independentes dos pontos elegíveis. O recall é uma propriedade dos padrões injetados, não de toda violação real |
 | Teste de McNemar | Se duas ferramentas diferem nos mesmos mutantes, a partir dos mutantes que só uma delas detectou | Resultados pareados. Binomial exata quando a contagem discordante é menor que 25, qui-quadrado com correção de continuidade caso contrário |
 
-{/* i18n-section:ecc1787bd960 */}
+{/* i18n-section:a16867e44e36 */}
 
 ## O scanner
 
-`vxbench probe scan [-engine custom|std] [-workers n] <dir>` lê todo arquivo `.go` sob o diretório (vendor e testdata incluídos) para a memória, tokeniza uma vez para aquecer, depois uma vez medida, e imprime MB/s, tokens/s, ns por token, alocações e a parcela do coletor de lixo. Rode os dois motores alternadamente, dez vezes cada, sob o isolamento acima e com pelo menos 10 GB de memória livre, e reporte a mediana e o mínimo. O `go/scanner` paga por uma tabela de linhas que o `lint/golang/scan` não constrói; o relatório diz isso ao lado da razão. O portão de paridade é `VX_SCAN_CORPUS=<dir> mise run parity-scan`.
+`vxbench probe scan [-engine custom|std] [-workers n] <dir>` lê todo arquivo `.go` sob o diretório (vendor e testdata incluídos) para a memória, tokeniza uma vez para aquecer, depois uma vez medida, e imprime MB/s, tokens/s, ns por token, alocações e a parcela do coletor de lixo. Rode os dois motores alternadamente, dez vezes cada, sob o isolamento acima e com pelo menos 10 GB de memória livre, e reporte a mediana e o mínimo. O `go/scanner` paga por uma tabela de linhas que o `parser/scan` não constrói; o relatório diz isso ao lado da razão. O portão de paridade é `VX_SCAN_CORPUS=<dir> mise run parity-scan`.
+
+`vxbench probe parser [-parser vxc|vxc-goast|shallow|goparser] [-workers n] <dir>` lê todo arquivo `.go` dentro do diretório para a memória, faz o parse uma vez para aquecer e depois uma vez com cronômetro, e imprime o tempo, MB/s, alocações por arquivo, a fatia do coletor de lixo e o RSS de pico. `vxc` é o vxc_parser no seu armazém de nós com corpos preguiçosos, `vxc-goast` acrescenta a conversão para go/ast, `shallow` é o caminho atual do vxlint (scan, corpos cortados do texto, go/parser) e `goparser` faz o parse de todo corpo. `vxc-goast` e `shallow` fazem o mesmo trabalho (uma árvore go/ast sem instruções nos corpos); `vxc` é o armazém que uma regra leria quando as regras passarem para ele. Execute os quatro motores em sequência, dez rodadas, sob o isolamento acima, e leia as razões pareadas por rodada. `BenchmarkParse` em `bench/probe` (`VX_PARSER_CORPUS=<dir> VX_PARSER_BENCH=<corpus>`) executa os mesmos quatro num único processo para o benchstat. O gate de igualdade é `VX_PARSER_CORPUS=<dir> mise run parity-parser`.
 
 {/* i18n-section:9acbafca6cdc */}
 
