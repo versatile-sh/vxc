@@ -106,10 +106,11 @@ func benchFiles(b *testing.B) [][]byte {
 
 func BenchmarkGofmtClean(b *testing.B) {
 	files := benchFiles(b)
+	var c format.Checker
 	b.ResetTimer()
 	for b.Loop() {
 		for _, src := range files {
-			format.GofmtClean(src, true)
+			c.Clean(src, true)
 		}
 	}
 }

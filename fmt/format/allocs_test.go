@@ -14,9 +14,10 @@ func TestAllocationCeilings(t *testing.T) {
 	dir := t.TempDir()
 	proj := project(t, dir)
 	name := dir + "/x.go"
+	var c format.Checker
 	file := func(p *format.Pipeline) func() {
 		return func() {
-			res, err := p.File(context.Background(), name, memguard.Fixture, false, false)
+			res, err := p.FileWith(context.Background(), &c, name, memguard.Fixture, false, false)
 			if err != nil || res.Changed {
 				t.Fatalf("changed=%v err=%v", res.Changed, err)
 			}
@@ -25,12 +26,12 @@ func TestAllocationCeilings(t *testing.T) {
 	gofmt := &format.Pipeline{GoFmt: &format.GoFmt{Simplify: true}, Project: proj, TokenCheck: true}
 	fumpt := &format.Pipeline{GoFmt: &format.GoFmt{Simplify: true}, GoFumpt: &format.GoFumpt{}, Project: proj, TokenCheck: true}
 	memguard.Check(t, []memguard.Row{
-		{Name: "GofmtClean on a clean file", Op: func() {
-			if !format.GofmtClean(memguard.Fixture, true) {
+		{Name: "Checker.Clean on a clean file, warm checker", Op: func() {
+			if !c.Clean(memguard.Fixture, true) {
 				t.Fatal("the fixture is not gofmt -s clean")
 			}
-		}, Allocs: 465, Bytes: 102440, PR: guardPR, Pooled: true},
-		{Name: "Pipeline.File, gofmt -s, token check", Op: file(gofmt), Allocs: 465, Bytes: 102216, PR: guardPR, Pooled: true},
+		}, Allocs: 465, Bytes: 102440, PR: "versatile-sh/vxc#241"},
+		{Name: "Pipeline.File, gofmt -s, token check", Op: file(gofmt), Allocs: 465, Bytes: 102216, PR: "versatile-sh/vxc#241"},
 		{Name: "Pipeline.File, gofmt -s and gofumpt", Op: file(fumpt), Allocs: 8142, Bytes: 327496, PR: guardPR},
 	})
 }

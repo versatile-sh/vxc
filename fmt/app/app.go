@@ -521,9 +521,9 @@ func (r *runner) files(paths []string) error {
 		index[f.Path] = i
 	}
 	var mu sync.Mutex
-	engine.Run(names, r.o.workers, engine.Pool, func() struct{} { return struct{}{} }, func(_ struct{}, path string) {
+	engine.Run(names, r.o.workers, engine.Pool, func() *format.Checker { return new(format.Checker) }, func(c *format.Checker, path string) {
 		i := index[path]
-		res := r.one(files[i])
+		res := r.one(c, files[i])
 		mu.Lock()
 		results[i] = res
 		mu.Unlock()
@@ -574,7 +574,7 @@ func underAny(p string, roots []string) bool {
 	return false
 }
 
-func (r *runner) one(f walk.File) result {
+func (r *runner) one(c *format.Checker, f walk.File) result {
 	info, err := os.Stat(f.Path)
 	if err != nil {
 		r.failed.Add(1)
@@ -603,7 +603,7 @@ func (r *runner) one(f walk.File) result {
 			}
 		}
 	}
-	res, err := r.pipe.File(context.Background(), f.Path, src, f.Explicit, false)
+	res, err := r.pipe.FileWith(context.Background(), c, f.Path, src, f.Explicit, false)
 	if err != nil {
 		r.failed.Add(1)
 		return result{err: err}

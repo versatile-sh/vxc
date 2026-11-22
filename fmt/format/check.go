@@ -3,26 +3,29 @@ package format
 import (
 	"bytes"
 	"strconv"
-	"sync"
 
 	"github.com/versatile-sh/vxc/fmt/internal/printer"
 	vx "github.com/versatile-sh/vxc/parser/ast"
 	"github.com/versatile-sh/vxc/parser/syntax"
 )
 
-type checker struct {
+// Checker is GofmtClean with its own parser, printer and buffer, kept warm across files; one goroutine uses it at a time.
+type Checker struct {
 	parser  syntax.Parser
 	printer printer.Printer
 	buf     bytes.Buffer
 }
 
-var checkers = sync.Pool{New: func() any { return &checker{parser: syntax.Parser{Bodies: syntax.All}} }}
-
 // GofmtClean reports whether gofmt (with -s when simplify is set) leaves src as it is, proved with vxc_parser and
 // vxc_printer and no go/ast tree; false means unknown, not unformatted.
-func GofmtClean(src []byte, simplify bool) bool {
-	c, _ := checkers.Get().(*checker)
-	defer checkers.Put(c)
+func GofmtClean(src []byte, simplify bool) bool { return (*Checker)(nil).Clean(src, simplify) }
+
+// Clean is GofmtClean on the checker's buffers; a nil checker uses a fresh one.
+func (c *Checker) Clean(src []byte, simplify bool) bool {
+	if c == nil {
+		c = new(Checker)
+	}
+	c.parser.Bodies = syntax.All
 	f, err := c.parser.Parse(src)
 	if err != nil || f == nil || !importsSorted(f) || simplify && simplifiable(f) {
 		return false

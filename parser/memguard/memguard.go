@@ -29,18 +29,13 @@ type Row struct {
 	Keep   func() any
 	Live   uint64
 	PR     string
-	Pooled bool
 }
 
-// Check runs each row warm and fails the ones above a ceiling. Under -race, where sync.Pool drops items at random, a
-// Pooled row is skipped and the others get RaceSlack on Allocs and no Bytes check. It must not run beside a parallel test.
+// Check runs each row warm and fails the ones above a ceiling; under -race, where sync.Pool drops items at random, Allocs
+// gets RaceSlack and Bytes is not checked. It must not run beside a parallel test.
 func Check(t *testing.T, rows []Row) {
 	t.Helper()
 	for _, r := range rows {
-		if r.Pooled && Race {
-			t.Logf("%s: skipped under -race, sync.Pool drops items at random", r.Name)
-			continue
-		}
 		if r.Op != nil {
 			r.Op()
 			n, ceiling := testing.AllocsPerRun(runs, r.Op), r.Allocs

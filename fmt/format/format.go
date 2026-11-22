@@ -86,7 +86,12 @@ func isGenerated(f *ast.File) bool {
 
 // File formats src, the content of filename; explicit marks a file named on the command line or standard input, which
 // gofumpt formats even when it is generated, and fragment accepts a program fragment as gofmt does on standard input.
-func (p *Pipeline) File(ctx context.Context, filename string, src []byte, explicit, fragment bool) (res Result, err error) {
+func (p *Pipeline) File(ctx context.Context, filename string, src []byte, explicit, fragment bool) (Result, error) {
+	return p.FileWith(ctx, nil, filename, src, explicit, fragment)
+}
+
+// FileWith is File with the token check on c, a worker's own Checker; a nil c checks with a fresh one.
+func (p *Pipeline) FileWith(ctx context.Context, c *Checker, filename string, src []byte, explicit, fragment bool) (res Result, err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			err = fmt.Errorf("%s: formatter panic: %v", filename, r)
@@ -97,7 +102,7 @@ func (p *Pipeline) File(ctx context.Context, filename string, src []byte, explic
 	if gm != nil {
 		res.ModHash = gm.Hash
 	}
-	if p.TokenCheck && !p.Exact && !fragment && p.singleStage() && len(p.GoFmt.Rules) == 0 && GofmtClean(src, p.GoFmt.Simplify) {
+	if p.TokenCheck && !p.Exact && !fragment && p.singleStage() && len(p.GoFmt.Rules) == 0 && c.Clean(src, p.GoFmt.Simplify) {
 		res.Out, res.Local, res.Fast = src, true, true
 		return res, nil
 	}
