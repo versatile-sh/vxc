@@ -154,6 +154,7 @@ func Main(args []string, in io.Reader, out, errOut io.Writer, getenv func(string
 			ns := strings.Join([]string{Version, Pins, runtime.Version(), cfg.Hash(), proj.Hash, env.GOOS, env.GOARCH}, "\x00")
 			r.cache = cache.Open(cacheDir, ns)
 		}
+		pipe.ListOnly = r.listsOnly() && o.lines == nil
 		err = r.files(paths)
 	}
 	cached := func(root string) bool {

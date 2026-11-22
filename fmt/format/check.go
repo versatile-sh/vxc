@@ -14,6 +14,7 @@ type Checker struct {
 	parser  syntax.Parser
 	printer printer.Printer
 	buf     bytes.Buffer
+	fumpt   fumptCheck
 }
 
 // GofmtClean reports whether gofmt (with -s when simplify is set) leaves src as it is, proved with vxc_parser and
@@ -25,15 +26,28 @@ func (c *Checker) Clean(src []byte, simplify bool) bool {
 	if c == nil {
 		c = new(Checker)
 	}
+	defer c.release(src)
 	c.parser.Bodies = syntax.All
 	f, err := c.parser.Parse(src)
 	if err != nil || f == nil || !importsSorted(f) || simplify && simplifiable(f) {
 		return false
 	}
+	return c.printsAs(f, src)
+}
+
+func (c *Checker) printsAs(f *vx.File, src []byte) bool {
 	c.buf.Reset()
 	c.buf.Grow(len(src))
 	ok, err := c.printer.Print(&c.buf, f)
 	return ok && err == nil && bytes.Equal(c.buf.Bytes(), src)
+}
+
+const keptSourceBytes = 128 << 10
+
+func (c *Checker) release(src []byte) {
+	if len(src) > keptSourceBytes {
+		*c = Checker{}
+	}
 }
 
 func lineOf(f *vx.File, off uint32) int {

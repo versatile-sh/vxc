@@ -73,3 +73,9 @@ func tokenSpan(f *vx.File, from, to int) []int {
 	}
 	return out
 }
+
+// Pos returns the go/ast Pos of node id of f: its first byte's offset plus one, as in a token.File of base 1.
+func Pos(f *vx.File, id vx.NodeID) int { return int((&source{f: f}).start(id)) }
+
+// End returns the go/ast End of node id of f, on the scale of Pos.
+func End(f *vx.File, id vx.NodeID) int { return int((&source{f: f}).end(id)) }

@@ -45,8 +45,8 @@ type GoImports struct {
 	FormatOnly  bool
 }
 
-// Pipeline is the set of enabled formatters with their settings and the project they read; nil means disabled. Exact
-// runs every enabled formatter in turn, with no single pass and no skipped stage; TokenCheck first tries GofmtClean.
+// Pipeline is the enabled formatters (nil: disabled), their settings and project. Exact runs each in turn with no shortcut;
+// TokenCheck first tries a proof on the node store; under ListOnly a file proved to change comes back without its output.
 type Pipeline struct {
 	GoFmt      *GoFmt
 	GoFumpt    *GoFumpt
@@ -57,6 +57,7 @@ type Pipeline struct {
 	Source     goimports.Source
 	Exact      bool
 	TokenCheck bool
+	ListOnly   bool
 }
 
 // Result is the formatted output of one file with what it depended on, for the cache.
@@ -106,6 +107,18 @@ func (p *Pipeline) FileWith(ctx context.Context, c *Checker, filename string, sr
 		res.Out, res.Local, res.Fast = src, true, true
 		return res, nil
 	}
+	if p.TokenCheck && !p.Exact && !fragment && p.fumptOnly() {
+		switch c.Fumpt(src, p.fumptOptions(gm), explicit, p.GoFmt != nil && p.GoFmt.Simplify) {
+		case VerdictClean:
+			res.Out, res.Local, res.Fast = src, true, true
+			return res, nil
+		case VerdictDirty:
+			if p.ListOnly {
+				res.Changed, res.Local, res.Fast = true, true, true
+				return res, nil
+			}
+		}
+	}
 	if !p.Exact && !fragment && (p.GoFmt == nil || len(p.GoFmt.Rules) == 0) {
 		ok, local, out, seed := p.fast(ctx, filename, src, explicit, gm)
 		if ok {
@@ -128,6 +141,10 @@ func (p *Pipeline) FileWith(ctx context.Context, c *Checker, filename string, sr
 
 func (p *Pipeline) singleStage() bool {
 	return p.GoImports == nil && p.Gci == nil && p.Golines == nil && p.GoFmt != nil && p.GoFumpt == nil
+}
+
+func (p *Pipeline) fumptOnly() bool {
+	return p.GoFumpt != nil && p.GoImports == nil && p.Gci == nil && p.Golines == nil && (p.GoFmt == nil || len(p.GoFmt.Rules) == 0)
 }
 
 func (p *Pipeline) fast(ctx context.Context, filename string, src []byte, explicit bool, gm *gomod.GoMod) (clean, local bool, out, seed []byte) {

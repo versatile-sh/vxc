@@ -39,7 +39,7 @@ vxfmt version
 | `-workers n` | Parallel workers (default `GOMAXPROCS`) |
 | `-stdin-filename name` | With no path, standard input stands for this file, for its module and its siblings |
 | `-lines start:end` | Keep only the changes that touch these lines (1-based, inclusive): range formatting, for one file or standard input; the file is formatted whole and the other changes are dropped |
-| `-token-check=false` | Turn off the token check, on by default (`settings.gofmt.token-check`): with only gofmt enabled, an already formatted file is proved with vxc_parser and vxc_printer before the go/printer pipeline; the output is the same, with about 45% fewer instructions on kubernetes ([results](benchmarks/results.md#vxfmt-token-check-kubernetes)). Turn it off to compare with the go/printer path or to rule it out while debugging |
+| `-token-check=false` | Turn off the token check, on by default (`settings.gofmt.token-check`): with only gofmt, or only gofumpt (after gofmt without rewrite rules), enabled, an already formatted file is proved with vxc_parser and vxc_printer before the go/printer pipeline; the output is the same, with about 45% fewer instructions on kubernetes ([results](benchmarks/results.md#vxfmt-token-check-kubernetes)). Turn it off to compare with the go/printer path or to rule it out while debugging |
 | `-gofumpt-fixed-point` | Run gofumpt until its output is stable instead of printing its first pass (`settings.gofumpt.fixed-point`, or `VXFMT_GOFUMPT_FIXED_POINT=true`); off by default, as the gofumpt command |
 | `-stats` | Print how many files came from the cache, passed the single pass, were reformatted and changed |
 

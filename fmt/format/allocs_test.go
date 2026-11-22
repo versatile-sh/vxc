@@ -4,11 +4,13 @@ import (
 	"context"
 	"testing"
 
+	gofumpt "mvdan.cc/gofumpt/format"
+
 	"github.com/versatile-sh/vxc/fmt/format"
 	"github.com/versatile-sh/vxc/parser/memguard"
 )
 
-const guardPR = "versatile-sh/vxc#237"
+const guardPR = "versatile-sh/vxc#258"
 
 func TestAllocationCeilings(t *testing.T) {
 	dir := t.TempDir()
@@ -32,6 +34,11 @@ func TestAllocationCeilings(t *testing.T) {
 			}
 		}, Allocs: 465, Bytes: 102440, PR: "versatile-sh/vxc#241"},
 		{Name: "Pipeline.File, gofmt -s, token check", Op: file(gofmt), Allocs: 465, Bytes: 102216, PR: "versatile-sh/vxc#241"},
-		{Name: "Pipeline.File, gofmt -s and gofumpt", Op: file(fumpt), Allocs: 8142, Bytes: 327496, PR: guardPR},
+		{Name: "Checker.FumptClean on a clean file, warm checker", Op: func() {
+			if !c.FumptClean(memguard.Fixture, gofumpt.Options{}, true, true) {
+				t.Fatal("the fixture is not proved gofumpt clean")
+			}
+		}, Allocs: 465, Bytes: 102440, PR: guardPR},
+		{Name: "Pipeline.File, gofmt -s and gofumpt", Op: file(fumpt), Allocs: 466, Bytes: 102440, PR: guardPR},
 	})
 }
