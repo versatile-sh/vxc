@@ -276,7 +276,7 @@ func pipeline(cfg *config.Config, proj *gomod.Project, src *gomod.Source) (*form
 	}
 	if cfg.Enabled(config.GoFumpt) {
 		e := s.GoFumpt.Extra
-		p.GoFumpt = &format.GoFumpt{LangVersion: s.GoFumpt.LangVersion, ModulePath: s.GoFumpt.ModulePath, IgnoreGoMod: s.GoFumpt.IgnoreGoMod,
+		p.GoFumpt = &format.GoFumpt{LangVersion: s.GoFumpt.LangVersion, ModulePath: s.GoFumpt.ModulePath,
 			Extra: gofumpt.Extra{GroupParams: e.GroupParams, ClotheReturns: e.ClotheReturns, BalanceCalls: e.BalanceCalls}}
 	}
 	if cfg.Enabled(config.GoImports) {

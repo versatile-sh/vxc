@@ -33,7 +33,6 @@ type GoFmt struct {
 type GoFumpt struct {
 	LangVersion string
 	ModulePath  string
-	IgnoreGoMod bool
 	Extra       gofumpt.Extra
 }
 
@@ -166,7 +165,7 @@ func printsAs(buf *bytes.Buffer, fset *token.FileSet, f *ast.File, want []byte) 
 
 func (p *Pipeline) fumptOptions(gm *gomod.GoMod) gofumpt.Options {
 	o := gofumpt.Options{LangVersion: p.GoFumpt.LangVersion, ModulePath: p.GoFumpt.ModulePath, Extra: p.GoFumpt.Extra}
-	if gm != nil && !p.GoFumpt.IgnoreGoMod {
+	if gm != nil {
 		if o.LangVersion == "" {
 			o.LangVersion = gm.Lang
 		}

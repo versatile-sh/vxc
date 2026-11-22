@@ -33,9 +33,11 @@ var saltEnv = []string{"GOVERSION", "GOROOT", "GOOS", "GOARCH", "GOAMD64", "GOAR
 
 func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package, ld loaded, stdout, stderr io.Writer) int {
 	rf := parseGoFlags(o.goFlags)
+	rf.workers = o.res.workers(rf.workers, rf.pSet)
+	rf.env = o.res.env(rf.workers)
 	if !rf.cacheable {
 		fmt.Fprintln(stderr, "vxtest: warning: a go test flag the result cache does not support; running go test without it")
-		return goTest(ctx, dir, o.goFlags, importPaths(pkgs), stdout, stderr)
+		return goTest(ctx, dir, o, importPaths(pkgs), stdout, stderr)
 	}
 	store := resultcache.Results{Store: cache.Dir(o.cache), Root: repoRoot(ctx, dir), Ignore: resultcache.DefaultIgnore, Getenv: os.LookupEnv}
 	salt := slices.Concat(rf.build(), rf.test)
@@ -105,7 +107,7 @@ func runMissed(ctx context.Context, dir string, o options, store resultcache.Res
 		cmd := exec.CommandContext(ctx, "go", args...)
 		cmd.Dir, cmd.Stderr = dir, io.Discard
 		if cmd.Run() != nil {
-			failed = goTest(ctx, dir, o.goFlags, importPaths(batch), stdout, stderr) != 0 || failed
+			failed = goTest(ctx, dir, o, importPaths(batch), stdout, stderr) != 0 || failed
 			continue
 		}
 		for _, p := range batch {
@@ -119,7 +121,7 @@ func runMissed(ctx context.Context, dir string, o options, store resultcache.Res
 		}
 	}
 	outs := make([]outcome, len(runnable))
-	book.Schedule(importPaths(runnable), rf.workers, o.memBudget(), func(i int) {
+	book.Schedule(importPaths(runnable), rf.workers, o.res.memBudgetKiB(), func(i int) {
 		outs[i] = runOne(ctx, store, book, keys, runnable[i], built[runnable[i].ImportPath], rf, stderr)
 	})
 	if err := book.Save(); err != nil {
@@ -150,6 +152,9 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, key
 	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
 	var out bytes.Buffer
 	cmd.Dir, cmd.Stdout, cmd.Stderr = p.Dir, &out, &out
+	if len(rf.env) > 0 {
+		cmd.Env = append(os.Environ(), rf.env...)
+	}
 	start := time.Now()
 	runErr := cmd.Run()
 	elapsed := time.Since(start).Seconds()

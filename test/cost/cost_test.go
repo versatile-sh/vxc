@@ -54,3 +54,22 @@ func TestScheduleOrderWorkersAndBudget(t *testing.T) {
 		t.Fatalf("with a 1000 KiB budget and 600 KiB jobs only the unknown one may run beside another: peak %d", peak)
 	}
 }
+
+func TestShardIsBalancedDisjointAndComplete(t *testing.T) {
+	b := cost.Open("", "/repo")
+	for p, s := range map[string]float64{"a": 10, "b": 6, "c": 5, "d": 4, "e": 1} {
+		b.Record(p, cost.Entry{Seconds: s})
+	}
+	pkgs := []string{"a", "b", "c", "d", "e", "new"}
+	var all []string
+	for i := 1; i <= 2; i++ {
+		all = append(all, b.Shard(pkgs, i, 2)...)
+	}
+	slices.Sort(all)
+	if !slices.Equal(all, pkgs) {
+		t.Fatalf("shards cover %v", all)
+	}
+	if got := b.Shard(pkgs, 1, 2); !slices.Equal(got, []string{"a", "c", "e"}) {
+		t.Fatalf("shard 1 %v (longest first: a, then c and e; b, d and the unknown new at the mean 5.2 go to shard 2)", got)
+	}
+}

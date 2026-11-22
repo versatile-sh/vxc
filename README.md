@@ -116,7 +116,22 @@ vxtest runs `go test` with your environment, so the selected run shares the buil
 
 **Result cache.** vxtest keeps passing results in `vxc/test` under the user cache directory (`--cache dir` or `VXTEST_CACHE` to move it, `--no-cache` to run plain `go test`). It keys each test binary on what goes into it, without building it: the toolchain, platform and flags, the module versions it links and the bytes of every file in the directories of its other packages; a binary that links a non-standard cgo package is built first and keyed by its bytes. It reuses a result when that key, the test flags and the content of every file and environment variable the last run read (`-test.testlogfile`) are unchanged, so a hit costs no compile, no link and no run. Go's own test cache compares file modification times, so a fresh CI checkout misses it; this one compares content, so a fresh checkout at the same path with the same toolchain hits, and the directory can be shared between machines. Failures are never stored, machine-local variables (`HOME`, `PATH`, `TMPDIR`, the Go cache paths) do not count, and a flag outside `-run`, `-skip`, `-short`, `-v`, `-json`, `-timeout`, `-parallel`, `-cpu`, `-shuffle`, `-count=1`, `-p`, `-tags`, `-race` and `-vet` runs plain `go test`.
 
-**Cost.** Every test binary vxtest runs is timed and its peak memory recorded in the cache folder, per repository. The summary then gives the selected share of the recorded test time, not only of the packages (`cost` in `--dry-run --format json`), and runs start longest first, within the worker count (`-p`) and a memory budget (`--mem`, in MiB, from the recorded peaks; `auto`, the default, is half the available memory on Linux, `0` none).
+**Cost.** Every test binary vxtest runs is timed and its peak memory recorded in the cache folder, per repository. The summary then gives the selected share of the recorded test time, not only of the packages (`cost` in `--dry-run --format json`), and runs start longest first.
+
+**Resources.** Each control applies to vxtest, the go command and the test binaries; with none given, `go test`'s behaviour is kept.
+
+| Control | vxtest | go test | gotestsum | Bazel |
+|---|---|---|---|---|
+| Test binaries at once | `--procs N` (default `-p`, else `--cpus`) | `-p N` | `-p` passed to go test | `--local_test_jobs`, `--jobs` |
+| Threads in each binary | `--threads N` (`GOMAXPROCS`; default unchanged, or `--cpus` / `--procs`) | `GOMAXPROCS`, `-cpu` (repeats the tests per value) | as go test | `--test_env=GOMAXPROCS=N` |
+| Cores for the whole run | `--cpus N` | no | no | `--local_cpu_resources` |
+| CPU affinity | `--cpuset 0-3,8` (Linux) | no (`taskset`) | no | no |
+| Memory | `--memory 8G`: binaries start only while the sum of their recorded peaks fits, each gets its share as `GOMEMLIMIT`; `auto` (default) is half the available memory for the scheduler, without `GOMEMLIMIT` | no | no | `--local_ram_resources`, from declared estimates |
+| Priority | `--nice N` (Linux) | no (`nice`) | no | no |
+| Order | longest recorded run first | package order | as go test | not by recorded duration |
+| CI shards | `--shard i/n`, balanced by recorded run time | no | `tool ci-matrix` (p85 of past runs) | `--test_sharding_strategy` inside a target |
+
+Shards of one CI run must read the same cost book: restore the cache folder before the matrix starts.
 
 **Vet.** `go test` runs ten `go vet` analyzers before the tests. `--vet off` passes `-vet=off`; `--vet auto` drops the ones the `typed:` list of `.vxlint.yml` already runs (`errorsas` and `printf` for `govet` or `all`) and passes `-vet=off` only when none is left. The default, `--vet on`, leaves `go test` as it is.
 

@@ -58,11 +58,10 @@ type Extra struct {
 	BalanceCalls  bool `yaml:"balance-calls,omitempty"`
 }
 
-// GoFumptSettings holds the gofumpt settings; empty values are read from each file's go.mod, as the gofumpt command does, unless ignore-go-mod is set: then they stay as given, as golangci-lint passes them.
+// GoFumptSettings holds the gofumpt settings; empty values are read from each file's go.mod, as the gofumpt command does.
 type GoFumptSettings struct {
 	ModulePath  string `yaml:"module-path,omitempty"`
 	LangVersion string `yaml:"lang-version,omitempty"`
-	IgnoreGoMod bool   `yaml:"ignore-go-mod,omitempty"`
 	ExtraRules  bool   `yaml:"extra-rules,omitempty"`
 	Extra       Extra  `yaml:"extra,omitempty"`
 }

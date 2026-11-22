@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 )
 
@@ -26,8 +27,12 @@ type Book struct {
 	Entries map[string]Entry `json:"entries"`
 }
 
-// Open reads the book of the repository at root from dir; a missing or unreadable book is empty.
+// Open reads the book of the repository at root from dir; a missing or unreadable book is empty, and with no dir
+// the book lives in memory only.
 func Open(dir, root string) *Book {
+	if dir == "" {
+		return &Book{Entries: map[string]Entry{}}
+	}
 	sum := sha256.Sum256([]byte(root))
 	b := &Book{path: filepath.Join(dir, "costs", hex.EncodeToString(sum[:])+".json"), Entries: map[string]Entry{}}
 	if raw, err := os.ReadFile(b.path); err == nil {
@@ -56,6 +61,9 @@ func (b *Book) Get(pkg string) (Entry, bool) {
 
 // Save writes the book by rename, so a concurrent reader never sees a partial file.
 func (b *Book) Save() error {
+	if b.path == "" {
+		return nil
+	}
 	b.mu.Lock()
 	raw, err := json.Marshal(b)
 	b.mu.Unlock()
@@ -146,4 +154,50 @@ func (b *Book) Schedule(jobs []string, workers int, budgetKiB int64, run func(i 
 		})
 	}
 	wg.Wait()
+}
+
+// Shard returns the packages of shard i of n (1-based): longest recorded run first, each to the least loaded shard,
+// ties to the lower shard; a package without a record weighs the mean of the recorded ones, or 1 s.
+func (b *Book) Shard(pkgs []string, i, n int) []string {
+	weight := map[string]float64{}
+	var sum float64
+	var known int
+	for _, p := range pkgs {
+		if e, ok := b.Get(p); ok {
+			weight[p] = e.Seconds
+			sum += e.Seconds
+			known++
+		}
+	}
+	mean := 1.0
+	if known > 0 && sum > 0 {
+		mean = sum / float64(known)
+	}
+	order := slices.Clone(pkgs)
+	w := func(p string) float64 {
+		if v, ok := weight[p]; ok {
+			return v
+		}
+		return mean
+	}
+	slices.SortStableFunc(order, func(x, y string) int {
+		switch wx, wy := w(x), w(y); {
+		case wx > wy:
+			return -1
+		case wx < wy:
+			return 1
+		}
+		return strings.Compare(x, y)
+	})
+	load := make([]float64, n)
+	var out []string
+	for _, p := range order {
+		k := slices.Index(load, slices.Min(load))
+		load[k] += w(p)
+		if k == i-1 {
+			out = append(out, p)
+		}
+	}
+	slices.Sort(out)
+	return out
 }
