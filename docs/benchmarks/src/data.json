@@ -1099,6 +1099,11 @@
    "date": "2026-11-22",
    "title": "Documentation site",
    "text": "vxc.versatile.sh, built from docs/site: a landing page with the measured numbers and the toolchain with each tool's status, and the docs in English with a pt-BR translation. Pages that describe code are generated from it: one page per rule from its package, doc comments, options and test fixtures; the CLI reference from vxlint -h; the config reference from the JSON Schema; the roadmap and the performance page from this file. A test fails when a number on the landing page is not in results.md. The site builds in about 7 s and is part of mise run check."
+  },
+  {
+   "date": "2026-11-22",
+   "title": "Config categories, extends, override options",
+   "text": "`.vxlint.yml` gained the features of mature linter configs. Every rule has a category (correctness, suspicious, style, perf, restriction, pedantic) and `categories` sets levels in bulk, with the order default, category, rule, override. `extends` merges config files and the built-in `vxc:recommended` preset in order, the child winning, with a missing file, an absolute path, an unknown preset or a cycle reported at the `extends` line. Overrides can now carry rule options, and `settings` is a schema-validated map for shared values. The merge keeps each file's `options` as a YAML node and decodes the nodes in order onto one options struct, so a later file replaces only the keys it sets and every rule keeps its typed options; an override with options wraps its rule so each file gets the options that apply to it, built once per distinct set of matching overrides. Known limits: globs of an extended file are relative to the loaded config, `categories` is not allowed inside an override, no rule reads `settings` yet, and golangci presets do not map to categories, so `vxlint migrate` is unchanged."
   }
  ],
  "decisions": [

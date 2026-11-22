@@ -925,6 +925,10 @@
      {
       "title": "Site de documentação",
       "text": "vxc.versatile.sh, construído a partir de docs/site: uma página inicial com os números medidos e a toolchain com o estado de cada ferramenta, e a documentação em inglês com tradução para pt-BR. As páginas que descrevem código são geradas a partir dele: uma página por regra a partir do pacote, dos comentários de documentação, das opções e dos fixtures de teste; a referência da CLI a partir de vxlint -h; a referência de configuração a partir do JSON Schema; o roadmap e a página de desempenho a partir deste arquivo. Um teste falha quando um número da página inicial não está em results.md. O site é construído em cerca de 7 s e faz parte do mise run check."
+     },
+     {
+      "title": "Categorias, extends e opções em override na config",
+      "text": "O `.vxlint.yml` ganhou os recursos das configs de linters maduros. Toda regra tem uma categoria (correctness, suspicious, style, perf, restriction, pedantic) e `categories` define níveis em lote, na ordem padrão, categoria, regra, override. `extends` mescla arquivos de configuração e o preset embutido `vxc:recommended` em ordem, com o filho vencendo, e um arquivo ausente, um caminho absoluto, um preset desconhecido ou um ciclo são reportados na linha do `extends`. Overrides agora podem trazer opções de regra, e `settings` é um mapa validado por schema para valores compartilhados. A mesclagem guarda o `options` de cada arquivo como um nó YAML e decodifica os nós em ordem sobre uma única struct de opções, então um arquivo posterior substitui só as chaves que define e cada regra mantém suas opções tipadas; um override com opções envolve a regra para que cada arquivo receba as opções que se aplicam a ele, construídas uma vez por conjunto distinto de overrides que casam. Limites conhecidos: os globs de um arquivo estendido são relativos à config carregada, `categories` não é permitido dentro de um override, nenhuma regra lê `settings` ainda, e os presets do golangci não equivalem a categorias, então o `vxlint migrate` não mudou."
      }
     ],
     "decisions": [
