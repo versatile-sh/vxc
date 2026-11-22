@@ -110,13 +110,14 @@ func Lint(args []string, out, errOut io.Writer) error {
 	if err != nil {
 		return err
 	}
+	found := len(files)
 	files = dropExcluded(files, cfg)
 	scope, err := nf.load(context.Background())
 	if err != nil {
 		return err
 	}
 	files = scope.files(files)
-	if len(files) == 0 && !scope.on() {
+	if found == 0 && !scope.on() {
 		return fmt.Errorf("no Go files found under %s", root)
 	}
 	build := golang.NewBuild(splitList(*tags))
@@ -180,7 +181,7 @@ func Lint(args []string, out, errOut io.Writer) error {
 			return err
 		}
 	}
-	if !scope.on() && len(res.Errors) == 0 && res.Excluded == res.Files {
+	if !scope.on() && len(res.Errors) == 0 && res.Files > 0 && res.Excluded == res.Files {
 		return fmt.Errorf("no Go files to lint under %s: all %d are excluded by build constraints (see -tags)", root, res.Files)
 	}
 	failing := countErrors(res.Findings)
