@@ -96,7 +96,7 @@ Details: [ARCHITECTURE.md](ARCHITECTURE.md).
 | A `go.mod` whose diff only changes `require` versions (go 1.17 or later, same `go`, `toolchain`, `replace` and `exclude`) | The packages of the bumped modules and their dependents (`require`); its `go.sum` change goes with it |
 | Any other `go.mod`, `go.sum`, `go.work`, `go.work.sum` change, `vendor/` | Every package (`module`) |
 | A `.go` file in a directory with no package (a deleted or new package) | Every package (`orphan-go`) |
-| A file a test opens by a literal path (`os.Open`, `os.ReadFile`, `os.Stat`, `filepath.Join` of literals), wherever it is | That test package (`test-input`) |
+| A file a test opens by a literal path (`os.Open`, `os.ReadFile`, `os.Stat`, `filepath.Join` of literals) or names in a godog-style `Paths: []string{...}` list (Gherkin `.feature` files), wherever it is | That test package (`test-input`) |
 | Any other file outside every package: CI, config, docs, scripts | Nothing by default; `--outside all` runs every package (`outside`), `--ignore` drops a path everywhere |
 | No git, an unknown `--since`, no merge base (a shallow clone), a module that fails to load | Every package, with a warning |
 
