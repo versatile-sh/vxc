@@ -161,6 +161,23 @@
       "description": "false runs without the result cache, as --no-cache does; the default reuses the findings of files that did not change.",
       "type": "boolean"
     },
+    "memory": {
+      "description": "Go runtime memory settings. GOGC and GOMEMLIMIT in the environment win; then this key of the tool's section; then the top-level memory: of vxc.yml; then the tool's default. Configurable.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "gc_percent": {
+          "description": "Collector target, as GOGC: the heap may grow this percentage over the live heap before a collection. Default: 400 for vxlint and vxfmt. Configurable; a positive integer (the collector cannot be turned off).",
+          "type": "integer",
+          "minimum": 1
+        },
+        "limit": {
+          "description": "Soft memory limit, as GOMEMLIMIT: bytes with an optional B, KiB, MiB, GiB or TiB suffix, or off. Default: none for vxlint; 64MiB for vxfmt, 128MiB with goimports, none for vxfmt lsp. Configurable.",
+          "type": "string",
+          "pattern": "^(off|[0-9]+(B|KiB|MiB|GiB|TiB)?)$"
+        }
+      }
+    },
     "typed-options": {
       "description": "Settings of typed analyzers by name, with the keys of golangci-lint's linters.settings for that linter (errcheck, unused); a key the analyzer does not take is an error.",
       "type": "object",

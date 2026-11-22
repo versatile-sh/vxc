@@ -234,3 +234,28 @@ func TestSuitePathKeepsTheExistingSpelling(t *testing.T) {
 		t.Fatalf("got %q", got)
 	}
 }
+
+func TestAToolsMemoryKeyWinsOverTheTopLevelOneKeyByKey(t *testing.T) {
+	dir := tree(t, map[string]string{"vxc.yml": "memory:\n  gc_percent: 200\n  limit: 1GiB\nlint:\n  memory:\n    limit: 4GiB\n"})
+	s, err := config.LoadSuite(filepath.Join(dir, "vxc.yml"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sec, _ := s.Section("lint", nil)
+	c, err := config.ParseSection(sec, schema)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Memory.GCPercent != 200 || c.Memory.Limit != "4GiB" {
+		t.Fatalf("memory = %+v, want gc_percent 200 from the top level and limit 4GiB from lint:", c.Memory)
+	}
+}
+
+func TestATopLevelMemoryKeyIsChecked(t *testing.T) {
+	for body, want := range map[string]string{"memory:\n  gc: 200\n": `unknown key "gc"`, "memory:\n  limit: 1GB\n": "memory.limit"} {
+		dir := tree(t, map[string]string{"vxc.yml": body})
+		if _, err := config.LoadSuite(filepath.Join(dir, "vxc.yml"), nil); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: err = %v, want %q", body, err, want)
+		}
+	}
+}

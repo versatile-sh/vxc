@@ -16,7 +16,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"runtime/debug"
 	"strconv"
 	"strings"
 	"sync"
@@ -39,6 +38,7 @@ import (
 	"github.com/versatile-sh/vxc/fmt/migrate"
 	"github.com/versatile-sh/vxc/fmt/walk"
 	kitconfig "github.com/versatile-sh/vxc/kit/config"
+	"github.com/versatile-sh/vxc/kit/memory"
 
 	"github.com/versatile-sh/vxc/kit/engine"
 )
@@ -130,8 +130,12 @@ func Main(args []string, in io.Reader, out, errOut io.Writer, getenv func(string
 	if err != nil {
 		return err
 	}
-	if !serve && getenv("GOMEMLIMIT") == "" {
-		debug.SetMemoryLimit(heapLimit(pipe))
+	def := DefaultMemory
+	if !serve {
+		def.Limit = strconv.FormatInt(heapLimit(pipe), 10)
+	}
+	if _, err := memory.Apply(getenv, cfg.Memory, def); err != nil {
+		return err
 	}
 	r := &runner{o: o, cfg: cfg, pipe: pipe, out: out, errOut: errOut, inflight: semaphore.NewWeighted(inflightBytes)}
 	if serve {
@@ -445,6 +449,10 @@ type runner struct {
 }
 
 const inflightBytes = 4 << 20
+
+// DefaultMemory is vxfmt's collector target when neither GOGC nor a memory: section sets one; outside vxfmt lsp the default
+// limit is a soft 64 MiB, 128 MiB with goimports.
+var DefaultMemory = memory.Config{GCPercent: 400}
 
 const (
 	softHeapBytes    = 64 << 20

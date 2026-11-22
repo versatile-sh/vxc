@@ -18,6 +18,8 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/versatile-sh/vxc/kit/nolint"
+
+	"github.com/versatile-sh/vxc/kit/memory"
 )
 
 // Categories are the groups a rule can belong to, in the order the documentation lists them.
@@ -84,6 +86,7 @@ type Config[O any] struct {
 	Dir        string
 	NoCache    bool
 	NoUniq     bool
+	Memory     memory.Config
 	cats       map[string]string
 	nodes      []*yaml.Node
 	fullSet    bool
@@ -108,6 +111,7 @@ type layer[O any] struct {
 	Settings   map[string]any            `yaml:"settings"`
 	Cache      *bool                     `yaml:"cache"`
 	Uniq       *bool                     `yaml:"uniq-by-line"`
+	Memory     memory.Config             `yaml:"memory"`
 }
 
 type layerOverride[O any] struct {
@@ -195,6 +199,10 @@ func ParseSection[O any](s Section, schema Schema[O]) (*Config[O], error) {
 		return nil, err
 	}
 	c.Dir = filepath.Dir(abs)
+	c.Memory = c.Memory.Over(s.Memory)
+	if err := c.Memory.Validate(); err != nil {
+		return nil, fmt.Errorf("%s: %w", s, err)
+	}
 	return c, nil
 }
 
@@ -235,7 +243,7 @@ func parse[O any](s Section, schema Schema[O], stack []string) (*Config[O], erro
 	for _, p := range parents {
 		c.overlay(p)
 	}
-	own := &Config[O]{Rules: l.Rules, Categories: l.Categories, Exclude: l.Exclude, ExcludeRE: l.ExcludeRE, Settings: l.Settings, Typed: l.Typed, TypedOpts: l.TypedOpts, Engine: l.Engine, fullSet: l.FullParse != nil}
+	own := &Config[O]{Rules: l.Rules, Categories: l.Categories, Exclude: l.Exclude, ExcludeRE: l.ExcludeRE, Settings: l.Settings, Typed: l.Typed, TypedOpts: l.TypedOpts, Engine: l.Engine, Memory: l.Memory, fullSet: l.FullParse != nil}
 	if l.EngineExe != "" {
 		own.EngineExe = l.EngineExe
 		if !filepath.IsAbs(own.EngineExe) {
@@ -339,6 +347,7 @@ func (c *Config[O]) overlay(p *Config[O]) {
 	}
 	c.nodes = append(c.nodes, p.nodes...)
 	c.Overrides = append(c.Overrides, p.Overrides...)
+	c.Memory = p.Memory.Over(c.Memory)
 	c.Exclude = append(c.Exclude, p.Exclude...)
 	c.ExcludeRE = append(c.ExcludeRE, p.ExcludeRE...)
 	if p.fullSet {

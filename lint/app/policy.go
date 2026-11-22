@@ -5,17 +5,31 @@ import (
 	"fmt"
 	"go/token"
 	"io"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 
 	"github.com/versatile-sh/vxc/kit/config"
+	"github.com/versatile-sh/vxc/kit/memory"
 	"github.com/versatile-sh/vxc/kit/nolint"
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/migrate"
 	"github.com/versatile-sh/vxc/lint/rules"
 	"github.com/versatile-sh/vxc/lint/service"
 )
+
+// DefaultMemory is vxlint's collector target when neither GOGC nor a memory: section sets one; there is no default limit.
+var DefaultMemory = memory.Config{GCPercent: 400}
+
+func applyMemory(cfg *rules.Config) error {
+	var own memory.Config
+	if cfg != nil {
+		own = cfg.Memory
+	}
+	_, err := memory.Apply(os.Getenv, own, DefaultMemory)
+	return err
+}
 
 type configFlags struct {
 	path     string

@@ -11,7 +11,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"runtime/debug"
 	"slices"
 	"strings"
 	"time"
@@ -19,6 +18,7 @@ import (
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/config"
 	"github.com/versatile-sh/vxc/kit/engine"
+	"github.com/versatile-sh/vxc/kit/memory"
 	"github.com/versatile-sh/vxc/kit/output"
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/golang"
@@ -125,6 +125,9 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	cf.explicit = *names != "" || tf.names != ""
 	cfg, deleg, err := loadConfig(cf, root, modRoot, errOut)
 	if err != nil {
+		return err
+	}
+	if err := applyMemory(cfg); err != nil {
 		return err
 	}
 	if !*delegate && deleg != nil {
@@ -320,7 +323,10 @@ func (t Tool) Main(name string, args []string, out, errOut io.Writer) int {
 		fmt.Fprintln(out, name, Version())
 		return 0
 	}
-	debug.SetGCPercent(400)
+	if _, err := memory.Apply(os.Getenv, memory.Config{}, DefaultMemory); err != nil {
+		fmt.Fprintln(errOut, err)
+		return 2
+	}
 	err := t.Lint(args, out, errOut)
 	switch {
 	case err == nil:

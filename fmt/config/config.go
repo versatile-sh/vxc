@@ -15,6 +15,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	kitconfig "github.com/versatile-sh/vxc/kit/config"
+	"github.com/versatile-sh/vxc/kit/memory"
 )
 
 // FileName is the configuration file vxfmt looks for, from the run directory up to the filesystem root.
@@ -112,10 +113,11 @@ type Exclusions struct {
 
 // Config is a parsed .vxfmt.yml.
 type Config struct {
-	Enable     []string   `yaml:"enable,omitempty"`
-	Settings   Settings   `yaml:"settings,omitempty"`
-	Exclusions Exclusions `yaml:"exclusions,omitempty"`
-	Path       string     `yaml:"-,omitempty"`
+	Enable     []string      `yaml:"enable,omitempty"`
+	Settings   Settings      `yaml:"settings,omitempty"`
+	Exclusions Exclusions    `yaml:"exclusions,omitempty"`
+	Memory     memory.Config `yaml:"memory,omitempty"`
+	Path       string        `yaml:"-,omitempty"`
 	paths      []*regexp.Regexp
 }
 
@@ -144,7 +146,8 @@ func ParseSection(s kitconfig.Section) (*Config, error) {
 	if err := s.Decode(c); err != nil {
 		return nil, fmt.Errorf("%s: %w", s, err)
 	}
-	if err := c.validate(); err != nil {
+	c.Memory = c.Memory.Over(s.Memory)
+	if err := errors.Join(c.validate(), c.Memory.Validate()); err != nil {
 		return nil, fmt.Errorf("%s: %w", s, err)
 	}
 	c.Path = s.Path

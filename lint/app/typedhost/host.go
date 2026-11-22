@@ -10,12 +10,12 @@ import (
 	"net"
 	"os"
 	"path/filepath"
-	"runtime/debug"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/versatile-sh/vxc/kit/cache"
+	"github.com/versatile-sh/vxc/kit/memory"
 	"github.com/versatile-sh/vxc/lint/typed"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
@@ -125,7 +125,7 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 	if store != nil && t.listCache {
 		loader = typed.CachedList{List: lister, Store: store}
 	}
-	defer debug.SetGCPercent(debug.SetGCPercent(100))
+	defer memory.Phase(100)()
 	res, err := typed.Run(ctx, typed.Options{Dir: r.Root, Patterns: []string{"./..."}, Analyzers: as, Loader: loader, Store: store, DepStore: deps, Workers: r.Workers, Version: typedapi.BuildVersion(), Levers: t.levers, Budget: t.budget, Universe: st.universe, Settings: string(salt)})
 	if err != nil {
 		return typedapi.Outcome{}, err

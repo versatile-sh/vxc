@@ -13,6 +13,7 @@ import (
 	fmtapp "github.com/versatile-sh/vxc/fmt/app"
 	"github.com/versatile-sh/vxc/fmt/lsp"
 	fmtmigrate "github.com/versatile-sh/vxc/fmt/migrate"
+	"github.com/versatile-sh/vxc/kit/memory"
 	lintapp "github.com/versatile-sh/vxc/lint/app"
 	"github.com/versatile-sh/vxc/lint/app/typedhost"
 	testapp "github.com/versatile-sh/vxc/test/app"
@@ -70,7 +71,10 @@ func lint(args []string, stdout, stderr io.Writer) int {
 }
 
 func format(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
-	debug.SetGCPercent(400)
+	if _, err := memory.Apply(os.Getenv, memory.Config{}, fmtapp.DefaultMemory); err != nil {
+		fmt.Fprintln(stderr, err)
+		return 2
+	}
 	err := fmtapp.Main(args, stdin, stdout, stderr, os.Getenv)
 	switch {
 	case err == nil:

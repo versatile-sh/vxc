@@ -45,8 +45,9 @@ test:
 | `test:` | every vxtest flag, by its name and with its value (`ignore` takes a list) | `.vxtest.yml` or `.vxtest.yaml` |
 | `load:` | nothing yet: reserved | none |
 | `strict` (top level) | `true` (default) or `false` | none |
+| `memory` (top level) | `gc_percent`, `limit`: see [Memory](#memory) | none |
 
-No other top-level key exists: the tools share no setting today (vxlint's `exclude` is globs, vxfmt's `exclusions.paths` regular expressions), so each one stays in its section. Every key is optional and configurable, and [vxc.schema.json](vxc.schema.json) lists each one with its allowed values.
+No other top-level key exists: apart from `memory`, the tools share no setting today (vxlint's `exclude` is globs, vxfmt's `exclusions.paths` regular expressions), so each one stays in its section. Every key is optional and configurable, and [vxc.schema.json](vxc.schema.json) lists each one with its allowed values.
 
 Each tool looks for `vxc.yml` the way it looks for its own file: vxlint from the linted folder up to the module root, vxfmt from the current directory up to the filesystem root, vxtest from the run directory up to the repository root. `-config vxc.yml` reads the tool's section of that file, and fails when it has none.
 
@@ -271,6 +272,35 @@ It looks in `dir` and in the module root, and in `.config/lint/` of each, for `.
 | Exclusions | `exclude` and `overrides` | `exclusions.paths`, `exclude-dirs`, `exclude-files` and `run.skip-dirs` carry over unchanged as `exclude-regexp`, and an exclusion rule with `path` and `linters` becomes an override that turns the rule `off` |
 
 golangci-lint presets (`linters.presets`) do not map to vxlint categories, which group vxlint's own rules, so migrate keeps reading them as before and writes no `categories`. Every rule that is not migrated is written as `off`, so the file runs only what the old config ran. Anything else is listed as unsupported: other linters, exclusions with `text`, `source` or `path-except`, regular expressions that are not plain paths, and `issues.new*`. Keep running the original tool for those. `//nolint` comments need no change: vxlint reads them with the golangci-lint semantics. Exit codes: 0 done, 1 nothing to migrate, 2 an error, including an existing `.vxlint.yml` without `-force`.
+
+## Memory
+
+`memory:` sets the Go runtime's collector target and soft memory limit of vxlint and vxfmt, at the top level of `vxc.yml` for both and under `lint:` or `fmt:` (or in `.vxlint.yml`, `.vxfmt.yml`) for one tool:
+
+```yaml
+memory:
+  gc_percent: 200
+  limit: 2GiB
+lint:
+  memory:
+    limit: 4GiB
+```
+
+| Key | Means | Default |
+|---|---|---|
+| `gc_percent` | The collector target, as `GOGC`: how far the heap may grow over the live heap before a collection. A positive integer; the collector cannot be turned off (measured: 2.6x the RSS on kubernetes and a slower run). | `400` for vxlint and vxfmt; vxlint's typed analyzers run at `100` unless you set one |
+| `limit` | A soft memory limit, as `GOMEMLIMIT`: bytes with an optional `B`, `KiB`, `MiB`, `GiB` or `TiB` suffix, or `off`. | none for vxlint; `64MiB` for vxfmt, `128MiB` with goimports; none for `vxfmt lsp` |
+
+Each setting is taken from the first source that has it, per key:
+
+| Source | Example |
+|---|---|
+| The environment | `GOGC=100`, `GOMEMLIMIT=1GiB` |
+| The tool's `memory:` key | `lint: {memory: {limit: 4GiB}}` |
+| The top-level `memory:` of `vxc.yml` | `memory: {gc_percent: 200}` |
+| The tool's default | the table above |
+
+A `gc_percent` below 1 or a `limit` `GOMEMLIMIT` would not accept is an error with the file. vxtest's own `memory` key (under `test:`) is different: it budgets the test binaries it runs.
 
 ## Precedence
 

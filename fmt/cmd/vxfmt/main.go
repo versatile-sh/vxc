@@ -10,6 +10,7 @@ import (
 	"github.com/versatile-sh/vxc/fmt/app"
 	"github.com/versatile-sh/vxc/fmt/lsp"
 	"github.com/versatile-sh/vxc/fmt/migrate"
+	"github.com/versatile-sh/vxc/kit/memory"
 )
 
 func main() {
@@ -17,7 +18,10 @@ func main() {
 		fmt.Println("vxfmt", moduleVersion())
 		return
 	}
-	debug.SetGCPercent(400)
+	if _, err := memory.Apply(os.Getenv, memory.Config{}, app.DefaultMemory); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
 	err := app.Main(os.Args[1:], os.Stdin, os.Stdout, os.Stderr, os.Getenv)
 	switch {
 	case err == nil:

@@ -10,6 +10,26 @@
       "description": "Unknown keys and misspelled sections are errors that name the closest key; false turns them into warnings. Default: true. Configurable; true or false.",
       "type": "boolean"
     },
+    "memory": {
+      "description": "Go runtime memory settings. GOGC and GOMEMLIMIT in the environment win; then a tool's memory: key; then this top-level section; then the tool's default. Configurable.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "gc_percent": {
+          "description": "Collector target, as GOGC: the heap may grow this percentage over the live heap before a collection. Default: 400 for vxlint and vxfmt. Configurable; a positive integer (the collector cannot be turned off).",
+          "type": "integer",
+          "minimum": 1
+        },
+        "limit": {
+          "description": "Soft memory limit, as GOMEMLIMIT: bytes with an optional B, KiB, MiB, GiB or TiB suffix, or off. Default: none for vxlint; 64MiB for vxfmt, 128MiB with goimports, none for vxfmt lsp. Configurable.",
+          "type": "string",
+          "pattern": "^(off|[0-9]+(B|KiB|MiB|GiB|TiB)?)$"
+        }
+      }
+    },
     "lint": {
       "description": "vxlint's configuration: the keys of a .vxlint.yml, see vxlint.schema.json.",
       "anyOf": [
@@ -242,6 +262,26 @@
               "items": {
                 "type": "string"
               }
+            }
+          }
+        },
+        "memory": {
+          "description": "Go runtime memory settings. GOGC and GOMEMLIMIT in the environment win; then this key of the tool's section; then the top-level memory: of vxc.yml; then the tool's default. Configurable.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "gc_percent": {
+              "description": "Collector target, as GOGC: the heap may grow this percentage over the live heap before a collection. Default: 400 for vxlint and vxfmt. Configurable; a positive integer (the collector cannot be turned off).",
+              "type": "integer",
+              "minimum": 1
+            },
+            "limit": {
+              "description": "Soft memory limit, as GOMEMLIMIT: bytes with an optional B, KiB, MiB, GiB or TiB suffix, or off. Default: none for vxlint; 64MiB for vxfmt, 128MiB with goimports, none for vxfmt lsp. Configurable.",
+              "type": "string",
+              "pattern": "^(off|[0-9]+(B|KiB|MiB|GiB|TiB)?)$"
             }
           }
         }

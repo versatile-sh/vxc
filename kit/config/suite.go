@@ -13,6 +13,8 @@ import (
 	"strings"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/versatile-sh/vxc/kit/memory"
 )
 
 // SuiteNames are the two spellings of the suite file, vxc.yml, which holds one section per tool.
@@ -21,7 +23,10 @@ var SuiteNames = []string{"vxc.yml", "vxc.yaml"}
 // Tools are the sections of the suite file, one per tool; load is reserved and takes no key yet.
 var Tools = []string{"lint", "fmt", "test", "load"}
 
-const strictKey = "strict"
+const (
+	strictKey = "strict"
+	memoryKey = "memory"
+)
 
 // Section is the configuration of one tool: a whole per-tool file, or the tool's section of a suite file.
 type Section struct {
@@ -30,6 +35,7 @@ type Section struct {
 	Node   *yaml.Node
 	Strict bool
 	Warn   io.Writer
+	Memory memory.Config
 }
 
 // String names the source as -explain-config prints it.
@@ -109,15 +115,17 @@ func parseNode(path string, data []byte) (*yaml.Node, error) {
 type Suite struct {
 	Path     string
 	Strict   bool
+	Memory   memory.Config
 	sections map[string]*yaml.Node
 }
 
 type suiteFile struct {
-	Strict *bool     `yaml:"strict"`
-	Lint   yaml.Node `yaml:"lint"`
-	Fmt    yaml.Node `yaml:"fmt"`
-	Test   yaml.Node `yaml:"test"`
-	Load   yaml.Node `yaml:"load"`
+	Strict *bool         `yaml:"strict"`
+	Memory memory.Config `yaml:"memory"`
+	Lint   yaml.Node     `yaml:"lint"`
+	Fmt    yaml.Node     `yaml:"fmt"`
+	Test   yaml.Node     `yaml:"test"`
+	Load   yaml.Node     `yaml:"load"`
 }
 
 // LoadSuite reads the suite file at path: unknown top-level keys, a misspelled section among them, are errors unless strict
@@ -135,15 +143,23 @@ func LoadSuite(path string, warn io.Writer) (*Suite, error) {
 	if err := n.Decode(&f); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	s := &Suite{Path: path, Strict: f.Strict == nil || *f.Strict, sections: map[string]*yaml.Node{}}
+	if err := f.Memory.Validate(); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	s := &Suite{Path: path, Strict: f.Strict == nil || *f.Strict, Memory: f.Memory, sections: map[string]*yaml.Node{}}
 	for _, k := range mappingKeys(n) {
 		if slices.Contains(Tools, k.Value) {
 			s.sections[k.Value] = value(n, k.Value)
 		}
 	}
 	top := Section{Path: path, Node: n, Strict: s.Strict, Warn: warn}
-	if err := top.CheckKeys(append(slices.Clone(Tools), strictKey)); err != nil {
+	if err := top.CheckKeys(append(slices.Clone(Tools), strictKey, memoryKey)); err != nil {
 		return nil, err
+	}
+	if mem := value(n, memoryKey); mem != nil {
+		if err := (Section{Path: path, Node: mem, Strict: s.Strict, Warn: warn}).Check(reflect.TypeFor[memory.Config]()); err != nil {
+			return nil, err
+		}
 	}
 	if load, ok := s.Section("load", warn); ok {
 		if err := load.CheckKeys(nil); err != nil {
@@ -162,7 +178,7 @@ func (s *Suite) Section(tool string, warn io.Writer) (Section, bool) {
 	if ok && n.Tag == "!!null" {
 		n = &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map", Line: n.Line}
 	}
-	return Section{Path: s.Path, Tool: tool, Node: n, Strict: s.Strict, Warn: warn}, ok
+	return Section{Path: s.Path, Tool: tool, Node: n, Strict: s.Strict, Warn: warn, Memory: s.Memory}, ok
 }
 
 // Nearest returns the nearest file named one of names from start up to stop ("" is the folder holding .git), legacy names only
