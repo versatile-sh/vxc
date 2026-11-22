@@ -1,0 +1,24 @@
+tool: vxlint
+peers: vlint
+category: finding
+tags: vlint layout
+rules: layout
+summary: core imports service, against the layers
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- service/x.go --
+package service
+
+// X is a symbol.
+const X = 1
+-- core/y.go --
+package core
+
+import "example.com/m/service"
+
+// Y is a symbol.
+const Y = service.X

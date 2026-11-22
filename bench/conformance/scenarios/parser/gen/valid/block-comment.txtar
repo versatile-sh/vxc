@@ -1,0 +1,14 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser valid
+summary: a block comment between declarations
+-- a.go --
+package m
+
+/*
+This is a block
+comment.
+*/
+
+var X = 1

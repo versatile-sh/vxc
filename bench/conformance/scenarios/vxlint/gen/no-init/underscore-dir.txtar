@@ -1,0 +1,16 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: no-init layout
+rules: no-init
+summary: init under a folder starting with _ is not linted
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- _old/x.go --
+package x
+
+func init() {}

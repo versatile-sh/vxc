@@ -1,0 +1,15 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: success
+tags: vxfmt formatted
+summary: rune and string escapes, already formatted
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+var R = []rune{'a', '\n', '\x41', '\u00e9', '\U0001F600', '\''}
+
+var S = "tab\tquote\""

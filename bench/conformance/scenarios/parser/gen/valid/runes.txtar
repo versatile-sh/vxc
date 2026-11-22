@@ -1,0 +1,11 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser valid
+summary: rune and string escapes
+-- a.go --
+package m
+
+var R = []rune{'a', '\n', '\x41', '\u00e9', '\U0001F600', '\''}
+
+var S = "tab\tquote\""

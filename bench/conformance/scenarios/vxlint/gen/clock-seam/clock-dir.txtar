@@ -1,0 +1,16 @@
+tool: vxlint
+peers: vlint
+category: success
+tags: vlint clock-seam
+rules: clock-seam
+summary: time.Now in a folder named clock
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- clock/c.go --
+package clock
+
+import "time"
+
+func Now() time.Time { return time.Now() }

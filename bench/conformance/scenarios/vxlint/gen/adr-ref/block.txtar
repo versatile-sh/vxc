@@ -1,0 +1,15 @@
+tool: vxlint
+peers: vlint
+category: finding
+tags: vlint adr-ref
+rules: adr-ref
+summary: a design-record id in a block comment
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+/* ADR-3 */
+func F() {}

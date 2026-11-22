@@ -1,0 +1,11 @@
+tool: vxc_parser
+peers: go/parser
+category: failure
+tags: parser invalid
+summary: an import after a declaration is rejected by both
+-- a.go --
+package m
+
+var x = 1
+
+import "fmt"

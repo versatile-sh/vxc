@@ -1,0 +1,24 @@
+tool: vxlint
+peers: vlint
+category: finding
+tags: vlint layout
+rules: layout
+summary: schema imports core
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- core/x.go --
+package core
+
+// X is a symbol.
+const X = 1
+-- schema/y.go --
+package schema
+
+import "example.com/m/core"
+
+// Y is a symbol.
+const Y = core.X

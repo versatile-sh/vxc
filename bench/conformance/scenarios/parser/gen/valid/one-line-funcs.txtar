@@ -1,0 +1,11 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser valid
+summary: one-line function bodies
+-- a.go --
+package m
+
+func Zero() int { return 0 }
+
+func Nop() {}

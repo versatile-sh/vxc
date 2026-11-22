@@ -1,0 +1,16 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: no-init layout
+rules: no-init
+summary: init in a nested package
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- internal/x/x.go --
+package x
+
+func init() {}

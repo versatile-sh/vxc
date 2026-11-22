@@ -9,10 +9,10 @@ import (
 	"path"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/versatile-sh/vxc/kit/port"
+	"github.com/versatile-sh/vxc/lint/golang/shallow"
 	"github.com/versatile-sh/vxc/lint/rules/internal/module"
 )
 
@@ -96,10 +96,10 @@ func (Rule) Name() string { return Name }
 // still matched, and only identifiers brought in by a dot import are matched bare.
 func (r Rule) Check(f port.File, report port.Report) {
 	s := r.settings()
-	if !applies(f, s) {
+	if !applies(f, ast.IsGenerated(f.AST), s) {
 		return
 	}
-	names, dots := imports(f.AST)
+	names, dots := imports(shallow.ASTImports(f.AST))
 	if len(names) == 0 && len(dots) == 0 {
 		return
 	}
@@ -154,13 +154,37 @@ func (r Rule) Check(f port.File, report port.Report) {
 	walk(f.AST)
 }
 
+// CheckStore leaves the file to Check when its tokens may hold a selector or dot-imported name a pattern matches, and
+// is done otherwise.
+func (r Rule) CheckStore(t shallow.Tree, _ port.Report) bool {
+	s := r.settings()
+	if !applies(t.File, t.Generated(), s) {
+		return true
+	}
+	names, dots := imports(t.Imports())
+	if len(names) == 0 && len(dots) == 0 {
+		return true
+	}
+	var bare func([]byte) bool
+	if len(dots) > 0 {
+		bare = func(id []byte) bool {
+			return slices.ContainsFunc(dots, func(pkg string) bool { return forbidden(s.patterns, pkg, id) })
+		}
+	}
+	qualifier := func(q []byte) bool {
+		_, ok := names[string(q)]
+		return ok
+	}
+	return !t.Selects(qualifier, func(q, sel []byte) bool { return forbidden(s.patterns, names[string(q)], sel) }, bare)
+}
+
 // Bodies asks for the bodies that use a name a pattern could match, through a named or dot import.
 func (r Rule) Bodies(f port.File) port.Need {
 	s := r.settings()
-	if !applies(f, s) {
+	if !applies(f, ast.IsGenerated(f.AST), s) {
 		return port.Need{}
 	}
-	names, dots := imports(f.AST)
+	names, dots := imports(shallow.ASTImports(f.AST))
 	var uses []port.Use
 	for name, pkg := range names {
 		uses = append(uses, port.Use{Qualifier: name, Match: func(sel []byte) bool { return forbidden(s.patterns, pkg, sel) }})
@@ -171,8 +195,8 @@ func (r Rule) Bodies(f port.File) port.Need {
 	return port.Need{Uses: uses}
 }
 
-func applies(f port.File, s *settings) bool {
-	return !f.Test && !ast.IsGenerated(f.AST) && !module.HasDir(f, s.dirs...) && !slices.Contains(s.files, path.Base(strings.ReplaceAll(f.Path, `\`, "/")))
+func applies(f port.File, generated bool, s *settings) bool {
+	return !f.Test && !generated && !module.HasDir(f, s.dirs...) && !slices.Contains(s.files, path.Base(strings.ReplaceAll(f.Path, `\`, "/")))
 }
 
 func forbidden(patterns []compiled, pkg string, name []byte) bool {
@@ -188,27 +212,30 @@ func forbidden(patterns []compiled, pkg string, name []byte) bool {
 
 func match(patterns []compiled, report port.Report, pos token.Pos, src, text string) {
 	for _, p := range patterns {
-		if p.re.MatchString(text) {
+		switch {
+		case !p.re.MatchString(text):
+		case p.msg == "":
+			report(pos, "use of `%s` forbidden by pattern `%s`", src, p.re.String())
+		default:
 			report(pos, "use of `%s` forbidden because %q", src, p.msg)
 		}
 	}
 }
 
-func imports(f *ast.File) (names map[string]string, dots []string) {
+func imports(imps []shallow.Import) (names map[string]string, dots []string) {
 	names = map[string]string{}
-	for _, is := range f.Imports {
-		p, err := strconv.Unquote(is.Path.Value)
-		if err != nil {
+	for _, is := range imps {
+		if !is.OK {
 			continue
 		}
-		pkg := pkgName(p)
+		pkg := pkgName(is.Path)
 		switch {
 		case is.Name == nil:
 			names[pkg] = pkg
-		case is.Name.Name == ".":
+		case string(is.Name) == ".":
 			dots = append(dots, pkg)
-		case is.Name.Name != "_":
-			names[is.Name.Name] = pkg
+		case string(is.Name) != "_":
+			names[string(is.Name)] = pkg
 		}
 	}
 	return names, dots

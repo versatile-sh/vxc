@@ -1,0 +1,29 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: deny-import
+rules: deny-import
+summary: a deny entry is a prefix, so a module that only shares a name prefix is denied too
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+require github.com/rs/zerologx v0.0.0
+
+replace github.com/rs/zerologx => ./stub/github.com/rs/zerologx
+-- stub/github.com/rs/zerologx/go.mod --
+module github.com/rs/zerologx
+
+go 1.24
+-- stub/github.com/rs/zerologx/x.go --
+package zerologx
+
+// X is a stub.
+func X() {}
+-- a.go --
+package m
+
+import "github.com/rs/zerologx"
+
+func F() { zerologx.X() }

@@ -1,0 +1,12 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser edge
+summary: an interface with a union and an embedded constraint
+-- a.go --
+package m
+
+type C interface {
+	~int | ~string
+	comparable
+}

@@ -1,0 +1,20 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: forbid-call test-file exclusion
+rules: forbid-call
+summary: fmt.Print in a test file is allowed
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- a_test.go --
+package m
+
+import (
+	"fmt"
+)
+
+func F() { fmt.Print(1, 2) }

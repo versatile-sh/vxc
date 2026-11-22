@@ -1,0 +1,16 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: nolint nolint-unused
+rules: no-init nolint-unused
+diverge: golangci-lint=nolint-unused-text
+summary: an unused //nolint above a declaration is reported
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+//nolint:gochecknoinits
+func F() {}

@@ -54,6 +54,7 @@ vxc is a suite of Go tools, each its own binary:
 | `vxbench run` | Runs a benchmark suite file and reports wall time, CPU time and peak memory of every command |
 | `vxbench compare` | Interleaves two commands and reports medians, the B/A ratio with a bootstrap interval and a Mann-Whitney p-value |
 | `vxbench mutate` | Injects known violations into a copy of a module and reports each tool's recall with a Wilson interval and McNemar's test |
+| `vxbench conform` | Runs every conformance scenario on each vxc tool and on the tools it replaces, and fails on any difference its `DIVERGENCES.md` does not list |
 
 It ships the five syntax rules of [go-lint](https://github.com/versatile-sh/go-lint): `doc-comment` (a doc comment of at most two lines on exported symbols, no other comment), `adr-ref`, `clock-seam`, `env-root` and `layout`. Each is checked against `vlint -<rule>` by the parity test. Three more are the syntax-only linters of the shared golangci config, checked against `golangci-lint` by the same test: `no-init` (gochecknoinits), `forbid-call` (forbidigo) and `deny-import` (depguard). It does not replace golangci-lint: typed rules, a fixer and editor integration are not in this release.
 
@@ -227,7 +228,8 @@ A suite file for `vxbench run` names a directory, an environment, a CPU list, a 
 
 ```sh
 mise install && lefthook install
-mise run check                                   # lint, race tests, fuzz, Rust probe, README lint, docs site, Semgrep
+mise run check                                   # lint, race tests, fuzz, conformance, Rust probe, README lint, docs site, Semgrep
+mise run conform                                 # every tool against its peers: at least 100 equal scenarios each
 go test -race ./kit/... ./lint/... ./bench/... ./test/...  # the tests alone, from the workspace root
 VX_PARITY_DIR=/path/to/module mise run parity   # same findings as vlint on a real module
 ```

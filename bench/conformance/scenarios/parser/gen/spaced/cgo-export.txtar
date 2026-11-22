@@ -1,0 +1,12 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser valid
+summary: an //export directive, indented with spaces and with trailing blanks
+-- a.go --
+package m  
+
+import "C"  
+
+//export Add
+func Add(a, b C.int) C.int { return a + b }  

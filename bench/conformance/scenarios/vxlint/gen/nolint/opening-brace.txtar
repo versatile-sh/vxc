@@ -1,0 +1,15 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: nolint no-init
+rules: no-init
+summary: a //nolint after the opening brace of a multi-line init covers it
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func init() { //nolint:gochecknoinits
+}

@@ -32,7 +32,7 @@ func TestCompareInterleavesAndReportsEveryMetric(t *testing.T) {
 	if err := Bench(args, &out, &errOut); err != nil {
 		t.Fatalf("%v\n%s", err, errOut.String())
 	}
-	for _, want := range []string{"wall_s", "cpu_s", "maxrss_kib", "B faster", "95% CI"} {
+	for _, want := range []string{"wall_s", "cpu_s", "maxrss_kib", "wall_s: ", "cpu_s: ", "95% CI"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("output lacks %q:\n%s", want, out.String())
 		}

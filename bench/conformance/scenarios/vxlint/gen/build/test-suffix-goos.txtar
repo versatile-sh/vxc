@@ -1,0 +1,16 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: build-tags test-file no-init
+rules: no-init
+summary: a _windows_test.go file is not built on linux
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- a_windows_test.go --
+package m
+
+func init() {}
