@@ -334,7 +334,8 @@
      "ci": ", intervalo de 95% de {lo} a {hi}",
      "mode": {
       "warm": "cache quente",
-      "cold": "cache frio"
+      "cold": "cache frio",
+      "cached": "reexecução sem mudanças (cache)"
      },
      "rules": {
       "one": "{n} regra",
@@ -490,7 +491,7 @@
     },
     "fmt": {
      "title": "Base dos pares: o que o vxfmt tem de igualar e depois superar",
-     "intro": "O vxfmt não está construído. Estes são os formatadores que ele tem de igualar byte a byte, medidos nos mesmos corpora com suítes no estilo do `vxbench`: mediana quente, seu intervalo de 95%, mínimo e mediana fria em quatro núcleos. **× gofmt** é cada mediana quente sobre a do gofmt, o piso nativo.",
+     "intro": "A linha de base dos pares do estudo exploratório, medida antes de o vxfmt existir (núcleos 0-3): os formatadores que o vxfmt iguala byte a byte, com suítes no estilo do `vxbench`: mediana quente, seu intervalo de 95%, mínimo e mediana fria em quatro núcleos. **× gofmt** é cada mediana quente sobre a do gofmt, o piso nativo. As comparações do próprio vxfmt, feitas contra cada ferramenta na mesma sessão, estão na tabela acima.",
      "files": {
       "one": "{n} arquivo Go",
       "other": "{n} arquivos Go"
@@ -1719,51 +1720,51 @@
       "completeness": [
        {
         "feature": "Saída idêntica ao gofmt, versão do Go fixada",
-        "status": "Não iniciado"
+        "status": "Feito: gofmt do Go 1.27.3; seus testdata e os cinco corpora, 0 arquivos diferentes"
        },
        {
         "feature": "-s simplificar",
-        "status": "Não iniciado"
+        "status": "Feito: gofmt -s, também aplicado pelo gofumpt"
        },
        {
         "feature": "Regras de reescrita -r",
-        "status": "Não iniciado"
+        "status": "Feito: regras gofmt -r, em ordem; o testdata de reescrita do gofmt passa"
        },
        {
         "feature": "-l, -d, -w, modo fragmento por stdin",
-        "status": "Não iniciado"
+        "status": "Feito: -l, -d, -w, -check, entrada padrão com fragmentos"
        },
        {
         "feature": "Agrupamento e ordenação de imports",
-        "status": "Não iniciado"
+        "status": "Feito: gofmt, gofumpt, goimports e gci, cada um idêntico byte a byte; seções do gci"
        },
        {
         "feature": "Resolução de imports ausentes",
-        "status": "Não iniciado"
+        "status": "Parcial: módulos principais, build list ou vendor/, GOROOT, com índice persistente, sem o comando go; não o resto do cache de módulos"
        },
        {
         "feature": "Regras de estilo mais estritas",
-        "status": "Não iniciado"
+        "status": "Feito: regras do gofumpt v0.12.0 e regras extras; seus scripts de teste passam"
        },
        {
         "feature": "Encurtar linhas longas",
-        "status": "Não iniciado"
+        "status": "Não iniciado: previsto para a v2 como uma passada sobre tokens"
        },
        {
         "feature": "Reformatação de doc comments",
-        "status": "Não iniciado"
+        "status": "Feito: go/printer do Go 1.27.3"
        },
        {
         "feature": "Paralelismo por arquivo com limite",
-        "status": "Não iniciado"
+        "status": "Feito: pool de workers, um arquivo por worker"
        },
        {
         "feature": "Cache de arquivos inalterados",
-        "status": "Não iniciado"
+        "status": "Feito: por stat, depois hash do conteúdo com versão, config, contexto do módulo e bytes"
        },
        {
         "feature": "Formatação do arquivo inteiro via LSP",
-        "status": "Não iniciado"
+        "status": "Não iniciado: entrada padrão com -stdin-filename para editores"
        },
        {
         "feature": "Formatação de intervalo",
@@ -1771,11 +1772,11 @@
        },
        {
         "feature": "Fuzzing de idempotência e CI de diferença de ecossistema",
-        "status": "Não iniciado"
+        "status": "Parcial: fuzz da passada única contra a cadeia e do parse da saída; diferencial nos cinco corpora por `mise run fmt-parity`, fora do CI"
        },
        {
         "feature": "Configuração a partir do go.mod (versão do Go, caminho do módulo)",
-        "status": "Não iniciado"
+        "status": "Feito: versão da linguagem e caminho do módulo do gofumpt a partir do go.mod de cada arquivo"
        }
       ]
      },
@@ -2404,7 +2405,8 @@
      "ci": ", 95% interval {lo} to {hi}",
      "mode": {
       "warm": "warm",
-      "cold": "cold"
+      "cold": "cold",
+      "cached": "no-change rerun (cache)"
      },
      "rules": {
       "one": "{n} rule",
@@ -2560,7 +2562,7 @@
     },
     "fmt": {
      "title": "Peer baseline: what vxfmt has to match, then beat",
-     "intro": "vxfmt is not built. These are the formatters it has to match byte for byte, measured on the same corpora with `vxbench`-style suites: warm median, its 95% interval, minimum and cold median on four cores. **× gofmt** is each warm median over gofmt’s, the native floor.",
+     "intro": "The scout's peer baseline, measured before vxfmt existed (cores 0-3): the formatters vxfmt matches byte for byte, with `vxbench`-style suites: warm median, its 95% interval, minimum and cold median on four cores. **× gofmt** is each warm median over gofmt’s, the native floor. vxfmt's own comparisons, run against each tool in the same session, are in the table above.",
      "files": {
       "one": "{n} Go file",
       "other": "{n} Go files"

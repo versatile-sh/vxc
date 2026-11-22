@@ -112,4 +112,3 @@ func (s *Source) initRoots() {
 		s.roots = append(s.roots, root{dir: m.Dir, prefix: m.Path, cached: p.Env.GOMODCACHE != "" && strings.HasPrefix(m.Dir, p.Env.GOMODCACHE)})
 	}
 }
-

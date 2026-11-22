@@ -130,7 +130,7 @@ func (x *Index) Exports(ctx context.Context, bctx *build.Context, dir string, in
 		x.mu.Unlock()
 		if ok {
 			if ex.Err != "" {
-				return "", nil, errString(ex.Err)
+				return "", nil, indexError(ex.Err)
 			}
 			return ex.Name, ex.Syms, nil
 		}
@@ -149,9 +149,9 @@ func (x *Index) Exports(ctx context.Context, bctx *build.Context, dir string, in
 	return name, syms, err
 }
 
-type errString string
+type indexError string
 
-func (e errString) Error() string { return string(e) }
+func (e indexError) Error() string { return string(e) }
 
 // Flush writes the changed entries of the persistent roots under Dir.
 func (x *Index) Flush(cachedRoot func(string) bool) error {
@@ -195,7 +195,10 @@ func writeGob(path string, v any) error {
 func walkPackages(root, prefix string) []Pkg {
 	var out []Pkg
 	_ = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
-		if err != nil || !d.IsDir() {
+		if err != nil {
+			return filepath.SkipDir
+		}
+		if !d.IsDir() {
 			return nil
 		}
 		if path != root {
@@ -212,7 +215,7 @@ func walkPackages(root, prefix string) []Pkg {
 		}
 		rel, err := filepath.Rel(root, path)
 		if err != nil {
-			return nil
+			return err
 		}
 		ip := filepath.ToSlash(rel)
 		switch {

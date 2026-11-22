@@ -4,7 +4,7 @@ description: "The tiers, the Tier S engine, the schedules, the probes and the co
 source: "ARCHITECTURE.md"
 ---
 
-vxc is a suite of Go tools: `vxlint` (linter, available), `vxbench` (benchmark and probes, for developers), `vxfmt` (formatter, planned) and `vxtest` (runs only the tests your change affects, without missing a failure, in research). `vxlint` runs each rule with only the information that rule needs. A rule that reads syntax runs on one parsed file at a time and never waits for package loading or type checking. Measured effect: [docs/benchmarks/results.md](/docs/guide/benchmarks).
+vxc is a suite of Go tools: `vxlint` (linter, available), `vxbench` (benchmark and probes, for developers), `vxfmt` (formatter, available) and `vxtest` (runs only the tests your change affects, without missing a failure, in research). `vxlint` runs each rule with only the information that rule needs. A rule that reads syntax runs on one parsed file at a time and never waits for package loading or type checking. Measured effect: [docs/benchmarks/results.md](/docs/guide/benchmarks).
 
 ## Tiers
 
@@ -66,9 +66,29 @@ port.SortFindings         file, line, column, rule, message
 
 `tools/rust/treesitter-probe` is a separate Cargo crate that walks the same file set and parses it with tree-sitter-go, for a parser comparison against `vxbench probe parse`.
 
+## A vxfmt run
+
+```
+walk.Files(paths)          golangci-lint fmt's selection; exclusions.paths, then exclusions.generated
+      │
+      ▼
+kit/engine Pool            W workers, one file each at a time
+      │   per file:        cache by stat, then by content hash ─► skip
+      │                    format.Pipeline.File:
+      │                      single pass: one parse; gci layout check, goimports fix and order check on the tree;
+      │                                   gofumpt rules or -s; one print; equal to the input ─► done
+      │                      else: gofmt ─► gofumpt ─► goimports ─► gci, each exactly as its command
+      ▼
+results in walk order      -l, -w, -d, -check or the formatted source; the cache is saved
+```
+
+- **Byte-identical by construction.** The chain path runs the reference code itself: `cmd/gofmt` and `x/tools/internal/imports` vendored at their pinned versions by `fmt/internal/vendor`, gofumpt and gci as module dependencies. The single pass only ever answers "unchanged"; its checks are conservative (a comment inside an import block, two import declarations, an unsorted run all send the file to the chain), and `FuzzPipeline` checks it against the chain.
+- **No go command.** `gomod` reads go.work, go.mod, `vendor/` and the module cache paths from disk; goimports gets a `Source` that resolves package names and missing imports from the main modules, the build list or `vendor/`, and GOROOT, with a package index persisted per immutable root (module cache, GOROOT) under the user cache directory.
+- **The cache** is a map from path to size, modification time and content key in one file per namespace (vxfmt version, pins, Go release, config, project); entries that depended on sibling files carry a stamp of their directory.
+
 ## Code layout
 
-One Go workspace (`go.work`) with three modules; dependencies point inward and `bench` imports `lint`, never the reverse. Each module keeps the port, core, service, app and cmd layers it needs. `vxfmt/` and `vxtest/` are planned modules and do not exist yet.
+One Go workspace (`go.work`) with four modules; dependencies point inward and `bench` imports `lint`, never the reverse. Each module keeps the port, core, service, app and cmd layers it needs. `vxtest/` is a planned module and does not exist yet.
 
 | Module | Folder | Role | Imports |
 |---|---|---|---|
@@ -98,6 +118,15 @@ One Go workspace (`go.work`) with three modules; dependencies point inward and `
 | | `bench/app/` | Composition root: the benchmark runner, compare, mutate and probes | everything |
 | | `bench/cmd/vxbench/` | Thin main | `bench/app` |
 | | `tools/rust/treesitter-probe/` | Cargo crate for the parser comparison | tree-sitter, rayon |
+| `fmt` | `fmt/format/` | One file through the enabled formatters: the single pass, else the chain | `gomod`, `fmt/internal/*`, gofumpt, gci |
+| | `fmt/gomod/` | Module context from disk: main modules, build list, vendoring, each file's go.mod, goimports' `Source` and the package index | `fmt/internal/goimports`, `golang.org/x/mod` |
+| | `fmt/config/` | `.vxfmt.yml`: strict parsing, defaults, the cache hash | `go.yaml.in/yaml/v3` |
+| | `fmt/walk/` | File selection and generated-file matching | standard library |
+| | `fmt/cache/` | Files known formatted, by stat and content key | standard library |
+| | `fmt/migrate/` | golangci-lint formatter settings to `.vxfmt.yml` | `config`, yaml, toml |
+| | `fmt/internal/gofmt/`, `goimports/`, `stdlib/`, `diff/` | Generated from GOROOT and x/tools by `fmt/internal/vendor`, plus a hand-written file that exposes each as a library | standard library, `astutil` |
+| | `fmt/internal/paritytest/` | Differential test against the reference binaries, behind the `parity` tag, with the breaking suite in `testdata/breaking` | everything |
+| | `fmt/app/`, `fmt/cmd/vxfmt/` | Composition root (flags, environment, config, workers, output modes) and the thin main | everything in `fmt`, `kit/engine` |
 
 ## Package loading
 

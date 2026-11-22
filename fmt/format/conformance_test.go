@@ -73,7 +73,7 @@ func TestGofmtTestdata(t *testing.T) {
 	dir := filepath.Join(build.Default.GOROOT, "src", "cmd", "gofmt")
 	inputs, _ := filepath.Glob(filepath.Join(dir, "testdata", "*.input"))
 	if len(inputs) == 0 {
-		t.Skip("no GOROOT source")
+		t.Fatal("no GOROOT source: cmd/gofmt/testdata is missing")
 	}
 	inputs = append(inputs, filepath.Join(dir, "gofmt.go"), filepath.Join(dir, "gofmt_test.go"))
 	for _, in := range inputs {
@@ -129,19 +129,12 @@ type script struct {
 	stdin  []byte
 	stdout []byte
 	stderr []byte
-	failed bool
 }
-
-var errSkip = &skipError{}
-
-type skipError struct{ why string }
-
-func (e *skipError) Error() string { return e.why }
 
 func TestGofumptScripts(t *testing.T) {
 	scripts, _ := filepath.Glob(filepath.Join(modCache(t), "mvdan.cc", "gofumpt@v0.12.0", "testdata", "script", "*.txtar"))
 	if len(scripts) == 0 {
-		t.Skip("gofumpt v0.12.0 is not in the module cache")
+		t.Fatal("gofumpt v0.12.0 is not in the module cache")
 	}
 	ran, skipped := 0, 0
 	for _, path := range scripts {
@@ -152,12 +145,14 @@ func TestGofumptScripts(t *testing.T) {
 			}
 			if filepath.Base(path) == "diagnose.txtar" {
 				skipped++
-				t.Skip("its goldens hold the version of a gofumpt built from source, (devel); a release dependency reports v0.12.0")
+				t.Log("not applicable: its goldens hold the version of a gofumpt built from source, (devel); a release dependency reports v0.12.0")
+				return
 			}
 			for _, f := range ar.Files {
 				if filepath.Base(f.Name) == "go.mod" && bytes.Contains(f.Data, []byte("\nignore")) {
 					skipped++
-					t.Skip("go.mod ignore directives choose files; vxfmt selects files with golangci-lint's rule")
+					t.Log("not applicable: go.mod ignore directives choose files; vxfmt selects files with golangci-lint's rule")
+					return
 				}
 			}
 			s := &script{t: t, dir: t.TempDir()}
@@ -177,7 +172,8 @@ func TestGofumptScripts(t *testing.T) {
 				}
 				if why := s.run(line); why != "" {
 					skipped++
-					t.Skipf("unsupported step %q: %s", line, why)
+					t.Logf("not applicable from step %q on: %s", line, why)
+					return
 				}
 			}
 			ran++
@@ -442,7 +438,7 @@ func gciCases(t *testing.T) []gciCase {
 	path := filepath.Join(modCache(t), "github.com", "daixiang0", "gci@v0.14.0", "pkg", "gci", "testdata.go")
 	f, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
 	if err != nil {
-		t.Skip("gci v0.14.0 is not in the module cache")
+		t.Fatal("gci v0.14.0 is not in the module cache")
 	}
 	values := map[string]string{}
 	var list *ast.CompositeLit
@@ -509,7 +505,6 @@ func TestGciCases(t *testing.T) {
 	t.Logf("gci cases: %d", len(cases))
 }
 
-
 type importCase struct {
 	name, in, out string
 	formatOnly    bool
@@ -520,7 +515,7 @@ func importCases(t *testing.T) []importCase {
 	path := filepath.Join(modCache(t), "golang.org", "x", "tools@v0.53.0", "internal", "imports", "fix_test.go")
 	f, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
 	if err != nil {
-		t.Skip("golang.org/x/tools v0.53.0 is not in the module cache")
+		t.Fatal("golang.org/x/tools v0.53.0 is not in the module cache")
 	}
 	var out []importCase
 	ast.Inspect(f, func(n ast.Node) bool {

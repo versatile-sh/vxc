@@ -6,9 +6,9 @@ source: "ARCHITECTURE.md"
 
 {/* i18n-meta:0ee1644b5b43 */}
 
-{/* i18n-section:91216558c216 */}
+{/* i18n-section:c709c59fc0fa */}
 
-vxc é um conjunto de ferramentas em Go: `vxlint` (linter, disponível), `vxbench` (benchmark e sondas, para desenvolvedores), `vxfmt` (formatador, planejado) e `vxtest` (executa apenas os testes que sua mudança afeta, sem deixar passar uma falha, em pesquisa). `vxlint` executa cada regra apenas com a informação de que essa regra precisa. Uma regra que lê a sintaxe roda em um arquivo parseado por vez e nunca espera pelo carregamento de pacotes nem pela verificação de tipos. Efeito medido: [docs/benchmarks/results.md](/docs/guide/benchmarks).
+vxc é uma suíte de ferramentas Go: `vxlint` (linter, disponível), `vxbench` (benchmark e sondas, para desenvolvedores), `vxfmt` (formatador, disponível) e `vxtest` (roda só os testes que a sua mudança afeta, sem deixar passar uma falha, em pesquisa). O `vxlint` roda cada regra só com a informação de que ela precisa. Uma regra que lê sintaxe roda sobre um arquivo analisado por vez e nunca espera carga de pacotes nem checagem de tipos. Efeito medido: [docs/benchmarks/results.md](/docs/guide/benchmarks).
 
 {/* i18n-section:216d1db9a12f */}
 
@@ -78,11 +78,33 @@ port.SortFindings         file, line, column, rule, message
 
 `tools/rust/treesitter-probe` é um crate Cargo separado que percorre o mesmo conjunto de arquivos e o faz parse com tree-sitter-go, para uma comparação de parsers contra `vxbench probe parse`.
 
-{/* i18n-section:a6244e902547 */}
+{/* i18n-section:6f07804a0e0b */}
+
+## Uma execução do vxfmt
+
+```
+walk.Files(paths)          golangci-lint fmt's selection; exclusions.paths, then exclusions.generated
+      │
+      ▼
+kit/engine Pool            W workers, one file each at a time
+      │   per file:        cache by stat, then by content hash ─► skip
+      │                    format.Pipeline.File:
+      │                      single pass: one parse; gci layout check, goimports fix and order check on the tree;
+      │                                   gofumpt rules or -s; one print; equal to the input ─► done
+      │                      else: gofmt ─► gofumpt ─► goimports ─► gci, each exactly as its command
+      ▼
+results in walk order      -l, -w, -d, -check or the formatted source; the cache is saved
+```
+
+- **Idêntico byte a byte por construção.** O caminho da cadeia roda o próprio código de referência: `cmd/gofmt` e `x/tools/internal/imports` copiados nas versões fixadas por `fmt/internal/vendor`, gofumpt e gci como dependências de módulo. A passada única só responde "inalterado"; suas verificações são conservadoras (um comentário dentro de um bloco de imports, duas declarações de import, uma sequência fora de ordem mandam o arquivo para a cadeia), e o `FuzzPipeline` a confere contra a cadeia.
+- **Sem o comando go.** `gomod` lê go.work, go.mod, `vendor/` e os caminhos do cache de módulos do disco; o goimports recebe um `Source` que resolve nomes de pacote e imports ausentes a partir dos módulos principais, da build list ou de `vendor/` e do GOROOT, com um índice de pacotes persistido por raiz imutável (cache de módulos, GOROOT) no diretório de cache do usuário.
+- **O cache** é um mapa de caminho para tamanho, data de modificação e chave de conteúdo, em um arquivo por namespace (versão do vxfmt, versões fixadas, release do Go, config, projeto); entradas que dependeram de arquivos irmãos carregam um carimbo do seu diretório.
+
+{/* i18n-section:6c08dbdd776a */}
 
 ## Layout do código
 
-Um workspace Go (`go.work`) com três módulos; as dependências apontam para dentro, e `bench` importa `lint`, nunca o contrário. Cada módulo mantém as camadas de port, core, service, app e cmd de que precisa. `vxfmt/` e `vxtest/` são módulos planejados e ainda não existem.
+Um workspace Go (`go.work`) com quatro módulos; as dependências apontam para dentro, e `bench` importa `lint`, nunca o contrário. Cada módulo mantém as camadas de port, core, service, app e cmd de que precisa. `vxtest/` é um módulo planejado e ainda não existe.
 
 | Módulo | Pasta | Papel | Importa |
 |---|---|---|---|
@@ -112,6 +134,42 @@ Um workspace Go (`go.work`) com três módulos; as dependências apontam para de
 | | `bench/app/` | Raiz de composição: o executor de benchmark, compare, mutate e as sondas | tudo |
 | | `bench/cmd/vxbench/` | Main enxuto | `bench/app` |
 | | `tools/rust/treesitter-probe/` | Crate Cargo para a comparação de parsers | tree-sitter, rayon |
+| `fmt` | `fmt/format/` | Um arquivo pelos formatadores habilitados: a passada única, senão a cadeia | `gomod`, `fmt/internal/*`, gofumpt, gci |
+| | `fmt/gomod/` | Contexto de módulo lido do disco: módulos principais, build list, vendoring, o go.mod de cada arquivo, o `Source` do goimports e o índice de pacotes | `fmt/internal/goimports`, `golang.org/x/mod` |
+| | `fmt/config/` | `.vxfmt.yml`: parse estrito, padrões, o hash do cache | `go.yaml.in/yaml/v3` |
+| | `fmt/walk/` | Seleção de arquivos e detecção de arquivos gerados | biblioteca padrão |
+| | `fmt/cache/` | Arquivos já formatados, por stat e chave de conteúdo | biblioteca padrão |
+| | `fmt/migrate/` | Configurações de formatador do golangci-lint para `.vxfmt.yml` | `config`, yaml, toml |
+| | `fmt/internal/gofmt/`, `goimports/`, `stdlib/`, `diff/` | Gerados a partir do GOROOT e do x/tools por `fmt/internal/vendor`, mais um arquivo escrito à mão que expõe cada um como biblioteca | biblioteca padrão, `astutil` |
+| | `fmt/internal/paritytest/` | Teste diferencial contra os binários de referência, atrás da tag `parity`, com a suíte de quebra em `testdata/breaking` | tudo |
+| | `fmt/app/`, `fmt/cmd/vxfmt/` | Raiz de composição (flags, ambiente, config, workers, modos de saída) e o main enxuto | tudo em `fmt`, `kit/engine` |
+
+{/* i18n-section:50a3322c9321 */}
+
+## Carregamento de pacotes
+
+`kit/load` lista os pacotes que os padrões casam e tudo o que eles importam, com os campos de `go list -e -deps -test -json` que uma camada tipada lê: caminho de import, nome, diretório, `GoFiles`, `CgoFiles`, `TestGoFiles`, `XTestGoFiles`, `EmbedFiles`, `Imports` resolvidos, módulo, `ForTest`, `DepOnly`, `Standard` e o erro. Ele não executa nenhum comando go; quem chama passa as configurações em `load.Config`, montado a partir de `go env -json` por `load.FromGoEnv`, então o pacote não lê o ambiente.
+
+```
+load.Load(cfg, "./...")
+  modules     go.work or go.mod (golang.org/x/mod/modfile), replace and exclude, vendor/modules.txt;
+              versions: the root requirements of a pruned module, else the pruned module graph read from
+              GOMODCACHE/cache/download/*/@v/*.mod, as cmd/go's readModGraph does
+  match       directory patterns walk the tree: skip testdata, "." and "_" names, nested modules, below vendor
+  per package GOROOT (with GOROOT/src/vendor for standard importers), the main modules, then vendor/ or the module
+              cache; go/build.ImportDir under explicit GOOS, GOARCH, tags, cgo and go1.N release tags; embed
+              patterns resolved like cmd/go; packages load in parallel as their importers find them
+  checks      internal/ visibility, import cycles, case-insensitive import path and file name collisions
+  tests       "p [p.test]", "p_test [p.test]", "p.test" and the dependencies recompiled for the test, as cmd/go
+```
+
+- **Dependências implícitas.** `Imported` guarda o que o build liga: os imports resolvidos mais `unsafe`, `runtime/cgo` e `syscall` para um pacote cgo e `runtime` para um pacote main, como no `cmd/go`; `Imports` mantém a lista do código-fonte com `"C"`. Um pacote cgo é marcado em `Package.Cgo` e não precisa de fallback para `go list` na listagem.
+- **Erros são dados.** Um `go.mod` ou `go.work` ilegível, ou nenhum módulo, faz o carregamento falhar. Um módulo ausente (`module x@v is not in the module cache`), um diretório de substituição que não existe, um import que nenhum módulo fornece, um import ambíguo, um ciclo, um import de internal e uma colisão viram o `Err` do pacote, como em `go list -e`. Nada é baixado.
+- **Cache.** Com `Config.CacheDir`, o resultado da leitura de um diretório sob `GOROOT/src` ou `GOMODCACHE` (árvores imutáveis) é guardado sob uma chave do diretório e das configurações de build e lido de volta no próximo carregamento. Diretórios do módulo principal e de `vendor/` são sempre lidos.
+- **Paridade.** `mise run parity-load` compara o resultado com `go list -e -deps -test -json ./...` em cobra, etcd, prometheus, hugo e kubernetes, para o build padrão, `GOOS=windows` e `-tags=withdeploy,providerless,integration`, com e sem o cache: o mesmo conjunto de pacotes e, por pacote, o mesmo nome, diretório, listas de arquivos, imports, módulo, `ForTest`, `DepOnly`, `Standard` e presença de erro. Os `GoFiles` de um pacote `p.test` não são comparados: o `go list` aponta um arquivo gerado no seu cache de build.
+- **Sem suporte.** Os padrões `all`, `std`, `cmd` e curingas `...` que não sejam um `/...` no final; `-buildmode`, `-race`, `-cover`, `-linkshared` e `-ldflags=-linkmode=external`, que acrescentam dependências implícitas; o redirecionamento de `exclude` para a versão seguinte (um requisito excluído é descartado); a diretiva `ignore` do `go.mod`; o modo GOPATH; overlays.
+
+Nada fora de `app/`, `cmd/` e testes lê o relógio de parede: as sondas e o runner de benchmark recebem um `port.Clock`, e `app/` passa `time.Now`. A configuração de lint gerada fica em `.config/lint/`.
 
 {/* i18n-section:50a3322c9321 */}
 

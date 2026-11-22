@@ -129,6 +129,10 @@ linters:
       - path: 'go\.mod$'
         linters: [gomoddirectives]
         text: 'local replacement'
+      # vxfmt reads the files it formats, its config file, go.mod and go.work files, the golangci-lint config it migrates, and the upstream sources it vendors.
+      - path: '(^|/)(app/app|config/config|gomod/(gomod|index)|internal/vendor/main|migrate/migrate)\.go$'
+        linters: [gosec]
+        text: 'G(304|703)'
 formatters:
   enable: [gofmt, goimports]
 issues:

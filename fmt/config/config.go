@@ -40,65 +40,65 @@ const (
 
 // Rewrite is one gofmt -r rule.
 type Rewrite struct {
-	Pattern     string `yaml:"pattern"`
-	Replacement string `yaml:"replacement"`
+	Pattern     string `yaml:"pattern,omitempty"`
+	Replacement string `yaml:"replacement,omitempty"`
 }
 
 // GoFmtSettings holds the gofmt settings.
 type GoFmtSettings struct {
-	Simplify     *bool     `yaml:"simplify"`
-	RewriteRules []Rewrite `yaml:"rewrite-rules"`
+	Simplify     *bool     `yaml:"simplify,omitempty"`
+	RewriteRules []Rewrite `yaml:"rewrite-rules,omitempty"`
 }
 
 // Extra holds gofumpt's opt-in rules.
 type Extra struct {
-	GroupParams   bool `yaml:"group-params"`
-	ClotheReturns bool `yaml:"clothe-returns"`
-	BalanceCalls  bool `yaml:"balance-calls"`
+	GroupParams   bool `yaml:"group-params,omitempty"`
+	ClotheReturns bool `yaml:"clothe-returns,omitempty"`
+	BalanceCalls  bool `yaml:"balance-calls,omitempty"`
 }
 
 // GoFumptSettings holds the gofumpt settings; empty values are read from each file's go.mod, as the gofumpt command does.
 type GoFumptSettings struct {
-	ModulePath  string `yaml:"module-path"`
-	LangVersion string `yaml:"lang-version"`
-	ExtraRules  bool   `yaml:"extra-rules"`
-	Extra       Extra  `yaml:"extra"`
+	ModulePath  string `yaml:"module-path,omitempty"`
+	LangVersion string `yaml:"lang-version,omitempty"`
+	ExtraRules  bool   `yaml:"extra-rules,omitempty"`
+	Extra       Extra  `yaml:"extra,omitempty"`
 }
 
 // GoImportsSettings holds the goimports settings.
 type GoImportsSettings struct {
-	LocalPrefixes []string `yaml:"local-prefixes"`
+	LocalPrefixes []string `yaml:"local-prefixes,omitempty"`
 }
 
 // GciSettings holds the gci settings.
 type GciSettings struct {
-	Sections         []string `yaml:"sections"`
-	NoInlineComments bool     `yaml:"no-inline-comments"`
-	NoPrefixComments bool     `yaml:"no-prefix-comments"`
-	CustomOrder      bool     `yaml:"custom-order"`
-	NoLexOrder       bool     `yaml:"no-lex-order"`
+	Sections         []string `yaml:"sections,omitempty"`
+	NoInlineComments bool     `yaml:"no-inline-comments,omitempty"`
+	NoPrefixComments bool     `yaml:"no-prefix-comments,omitempty"`
+	CustomOrder      bool     `yaml:"custom-order,omitempty"`
+	NoLexOrder       bool     `yaml:"no-lex-order,omitempty"`
 }
 
 // Settings holds the settings of each formatter.
 type Settings struct {
-	GoFmt     GoFmtSettings     `yaml:"gofmt"`
-	GoFumpt   GoFumptSettings   `yaml:"gofumpt"`
-	GoImports GoImportsSettings `yaml:"goimports"`
-	Gci       GciSettings       `yaml:"gci"`
+	GoFmt     GoFmtSettings     `yaml:"gofmt,omitempty"`
+	GoFumpt   GoFumptSettings   `yaml:"gofumpt,omitempty"`
+	GoImports GoImportsSettings `yaml:"goimports,omitempty"`
+	Gci       GciSettings       `yaml:"gci,omitempty"`
 }
 
 // Exclusions lists the files no formatter touches: generated files by mode, and paths by regular expression.
 type Exclusions struct {
-	Generated string   `yaml:"generated"`
-	Paths     []string `yaml:"paths"`
+	Generated string   `yaml:"generated,omitempty"`
+	Paths     []string `yaml:"paths,omitempty"`
 }
 
 // Config is a parsed .vxfmt.yml.
 type Config struct {
-	Enable     []string   `yaml:"enable"`
-	Settings   Settings   `yaml:"settings"`
-	Exclusions Exclusions `yaml:"exclusions"`
-	Path       string     `yaml:"-"`
+	Enable     []string   `yaml:"enable,omitempty"`
+	Settings   Settings   `yaml:"settings,omitempty"`
+	Exclusions Exclusions `yaml:"exclusions,omitempty"`
+	Path       string     `yaml:"-,omitempty"`
 	paths      []*regexp.Regexp
 }
 

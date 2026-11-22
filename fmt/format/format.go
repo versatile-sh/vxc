@@ -1,5 +1,5 @@
-// Package format runs the enabled formatters on one file: a single parse and print when the file is already in the
-// form every formatter would leave, else each formatter in turn, in golangci-lint's order, exactly as the tool does.
+// Package format runs the enabled formatters on one file: one parse and print when every formatter would leave it as
+// it is, else each formatter in golangci-lint's order, exactly as its command does, skipping those that would not change it.
 package format
 
 import (
@@ -7,13 +7,14 @@ import (
 	"context"
 	"fmt"
 	"go/ast"
+	goformat "go/format"
 	"go/parser"
 	"go/token"
 	"path/filepath"
 	"regexp"
 
-	gci "github.com/daixiang0/gci/pkg/gci"
 	gciconfig "github.com/daixiang0/gci/pkg/config"
+	gci "github.com/daixiang0/gci/pkg/gci"
 	gofumpt "mvdan.cc/gofumpt/format"
 
 	"github.com/versatile-sh/vxc/fmt/gomod"
@@ -40,7 +41,8 @@ type GoImports struct {
 	FormatOnly  bool
 }
 
-// Pipeline is the set of enabled formatters with their settings and the project they read; nil means disabled.
+// Pipeline is the set of enabled formatters with their settings and the project they read; nil means disabled. Exact
+// runs every enabled formatter in turn, with no single pass and no skipped stage.
 type Pipeline struct {
 	GoFmt     *GoFmt
 	GoFumpt   *GoFumpt
@@ -48,6 +50,7 @@ type Pipeline struct {
 	Gci       *gciconfig.Config
 	Project   *gomod.Project
 	Source    goimports.Source
+	Exact     bool
 }
 
 // Result is the formatted output of one file with what it depended on, for the cache.
@@ -87,12 +90,8 @@ func (p *Pipeline) File(ctx context.Context, filename string, src []byte, explic
 	if gm != nil {
 		res.ModHash = gm.Hash
 	}
-	if !fragment && (p.GoFmt == nil || len(p.GoFmt.Rules) == 0) {
-		ok, local, err := p.fast(ctx, filename, src, explicit, gm)
-		if err != nil {
-			return res, err
-		}
-		if ok {
+	if !p.Exact && !fragment && (p.GoFmt == nil || len(p.GoFmt.Rules) == 0) {
+		if ok, local := p.fast(ctx, filename, src, explicit, gm); ok {
 			res.Out, res.Local, res.Fast = src, local, true
 			return res, nil
 		}
@@ -105,48 +104,58 @@ func (p *Pipeline) File(ctx context.Context, filename string, src []byte, explic
 	return res, nil
 }
 
-func (p *Pipeline) fast(ctx context.Context, filename string, src []byte, explicit bool, gm *gomod.GoMod) (clean, local bool, err error) {
+func (p *Pipeline) fast(ctx context.Context, filename string, src []byte, explicit bool, gm *gomod.GoMod) (clean, local bool) {
 	fset := token.NewFileSet()
 	mode := parser.ParseComments
 	if p.GoImports == nil {
 		mode |= parser.SkipObjectResolution
 	}
-	f, err := parser.ParseFile(fset, filename, src, mode)
-	if err != nil {
-		return false, false, nil
+	f, perr := parser.ParseFile(fset, filename, src, mode)
+	if perr != nil {
+		return false, false
 	}
 	local = true
 	tf := fset.File(f.FileStart)
 	if p.Gci != nil {
-		raw, err := gciRaw(tf, f, src, p.Gci)
-		if err != nil || !bytes.Equal(raw, src) {
-			return false, false, nil
+		if raw, err := gciRaw(tf, f, src, p.Gci); err != nil || !bytes.Equal(raw, src) {
+			return false, false
 		}
 	}
 	if p.GoImports != nil && p.GoImports.FormatOnly {
 		if !goimports.LayoutClean(fset, f, p.GoImports.LocalPrefix) {
-			return false, false, nil
+			return false, false
 		}
 	} else if p.GoImports != nil {
-		ok, self, err := goimports.Clean(ctx, fset, f, filename, p.GoImports.LocalPrefix, p.Source, p.Project.Env.GOROOT)
-		if err != nil || !ok {
-			return false, false, nil
+		ok, self := goimports.Clean(ctx, fset, f, filename, p.GoImports.LocalPrefix, p.Source, p.Project.Env.GOROOT)
+		if !ok {
+			return false, false
 		}
 		local = self
 	}
 	ast.SortImports(fset, f)
-	switch {
-	case p.GoFumpt != nil && (explicit || !isGenerated(f)):
-		gofumpt.File(fset, f, p.fumptOptions(gm))
-	case p.GoFmt != nil && p.GoFmt.Simplify:
+	fumpt := p.GoFumpt != nil && (explicit || !isGenerated(f))
+	if p.GoFmt != nil && p.GoFmt.Simplify {
 		gofmt.Simplify(f)
 	}
 	var buf bytes.Buffer
 	buf.Grow(len(src))
-	if err := gofmt.Config.Fprint(&buf, fset, f); err != nil {
-		return false, false, err
+	if !fumpt || p.GoFmt != nil || p.GoImports != nil || p.Gci != nil {
+		if !printsAs(&buf, fset, f, src) {
+			return false, false
+		}
 	}
-	return bytes.Equal(buf.Bytes(), src), local, nil
+	if fumpt {
+		gofumpt.File(fset, f, p.fumptOptions(gm))
+		if !printsAs(&buf, fset, f, src) {
+			return false, false
+		}
+	}
+	return true, local
+}
+
+func printsAs(buf *bytes.Buffer, fset *token.FileSet, f *ast.File, want []byte) bool {
+	buf.Reset()
+	return gofmt.Config.Fprint(buf, fset, f) == nil && bytes.Equal(buf.Bytes(), want)
 }
 
 func (p *Pipeline) fumptOptions(gm *gomod.GoMod) gofumpt.Options {
@@ -181,18 +190,62 @@ func (p *Pipeline) chain(ctx context.Context, filename string, src []byte, expli
 			return nil, err
 		}
 	}
+	printed := !p.Exact && (p.GoFmt != nil || p.GoFumpt != nil)
+	var tree *parsed
 	if p.GoImports != nil {
-		opt := &goimports.Options{LocalPrefix: p.GoImports.LocalPrefix, FormatOnly: p.GoImports.FormatOnly, Fragment: true, Comments: true, TabIndent: true, TabWidth: 8}
-		if data, err = goimports.Process(ctx, filename, data, opt, p.Source, p.Project.Env.GOROOT); err != nil {
-			return nil, err
+		if printed {
+			tree = parseTree(filename, data)
+		}
+		if tree == nil || !p.importsClean(ctx, filename, tree) {
+			opt := &goimports.Options{LocalPrefix: p.GoImports.LocalPrefix, FormatOnly: p.GoImports.FormatOnly, Fragment: true, Comments: true, TabIndent: true, TabWidth: 8}
+			if data, err = goimports.Process(ctx, filename, data, opt, p.Source, p.Project.Env.GOROOT); err != nil {
+				return nil, err
+			}
+			tree, printed = nil, !p.Exact
 		}
 	}
 	if p.Gci != nil {
-		if _, data, err = gci.LoadFormat(data, filename, *p.Gci); err != nil {
-			return nil, err
+		if printed && tree == nil {
+			tree = parseTree(filename, data)
+		}
+		if tree == nil || !p.gciClean(tree, data) {
+			if _, data, err = gci.LoadFormat(data, filename, *p.Gci); err != nil {
+				return nil, err
+			}
 		}
 	}
 	return data, nil
+}
+
+type parsed struct {
+	fset *token.FileSet
+	f    *ast.File
+}
+
+func parseTree(filename string, data []byte) *parsed {
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, filename, data, parser.ParseComments)
+	if err != nil {
+		return nil
+	}
+	var buf bytes.Buffer
+	if err := goformat.Node(&buf, fset, f); err != nil || !bytes.Equal(buf.Bytes(), data) {
+		return nil
+	}
+	return &parsed{fset, f}
+}
+
+func (p *Pipeline) importsClean(ctx context.Context, filename string, t *parsed) bool {
+	if p.GoImports.FormatOnly {
+		return goimports.LayoutClean(t.fset, t.f, p.GoImports.LocalPrefix)
+	}
+	ok, _ := goimports.Clean(ctx, t.fset, t.f, filename, p.GoImports.LocalPrefix, p.Source, p.Project.Env.GOROOT)
+	return ok
+}
+
+func (p *Pipeline) gciClean(t *parsed, data []byte) bool {
+	raw, err := gciRaw(t.fset.File(t.f.FileStart), t.f, data, p.Gci)
+	return err == nil && bytes.Equal(raw, data)
 }
 
 func dirOf(filename string) string {

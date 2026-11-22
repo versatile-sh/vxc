@@ -85,7 +85,7 @@ func Load(env Env, dir string) (*Project, error) {
 		}
 	}
 	p.Locals = gciLocals(abs)
-	h.Write([]byte(strings.Join(p.Locals, "\n")))
+	_, _ = h.Write([]byte(strings.Join(p.Locals, "\n")))
 	p.Hash = hex.EncodeToString(h.Sum(nil))
 	return p, nil
 }
@@ -111,8 +111,8 @@ func readHashed(path string, h hashWriter) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	h.Write([]byte(path))
-	h.Write(data)
+	_, _ = h.Write([]byte(path))
+	_, _ = h.Write(data)
 	return data, nil
 }
 

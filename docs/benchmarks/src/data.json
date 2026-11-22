@@ -1983,62 +1983,62 @@
     {
      "feature": "Byte-identical gofmt output, pinned Go version",
      "peers": "gofmt, gofumpt, golangci-lint fmt",
-     "status": "Not started"
+     "status": "Done: gofmt of Go 1.27.3; its testdata and the five corpora, 0 differing files"
     },
     {
      "feature": "-s simplify",
      "peers": "gofmt, gofumpt, golangci-lint fmt",
-     "status": "Not started"
+     "status": "Done: gofmt -s, also run by gofumpt"
     },
     {
      "feature": "-r rewrite rules",
      "peers": "gofmt",
-     "status": "Not started"
+     "status": "Done: gofmt -r rules, in order; gofmt's rewrite testdata passes"
     },
     {
      "feature": "-l, -d, -w, stdin fragment mode",
      "peers": "gofmt, gofumpt",
-     "status": "Not started"
+     "status": "Done: -l, -d, -w, -check, standard input with fragments"
     },
     {
      "feature": "Import grouping and sorting",
      "peers": "goimports, gci, gofumpt, goimports-reviser",
-     "status": "Not started"
+     "status": "Done: gofmt, gofumpt, goimports and gci, each byte-identical; gci sections"
     },
     {
      "feature": "Missing-import resolution",
      "peers": "goimports, gopls",
-     "status": "Not started"
+     "status": "Partial: main modules, build list or vendor/, GOROOT, with a persistent index, no go command; not the rest of the module cache"
     },
     {
      "feature": "Stricter style rules",
      "peers": "gofumpt",
-     "status": "Not started"
+     "status": "Done: gofumpt v0.12.0 rules and extra rules; its test scripts pass"
     },
     {
      "feature": "Long-line shortening",
      "peers": "golines",
-     "status": "Not started"
+     "status": "Not started: planned for v2 as a token-level pass"
     },
     {
      "feature": "Doc comment reformatting",
      "peers": "gofmt, gofumpt",
-     "status": "Not started"
+     "status": "Done: go/printer of Go 1.27.3"
     },
     {
      "feature": "Bounded per-file parallelism",
      "peers": "gofmt, gofumpt, dprint",
-     "status": "Not started"
+     "status": "Done: worker pool, one file per worker"
     },
     {
      "feature": "Cache of unchanged files",
      "peers": "dprint, Ruff, Black, Prettier",
-     "status": "Not started"
+     "status": "Done: by stat, then content hash of version, config, module context and bytes"
     },
     {
      "feature": "LSP whole-file formatting",
      "peers": "gopls",
-     "status": "Not started"
+     "status": "Not started: standard input with -stdin-filename for editors"
     },
     {
      "feature": "Range formatting",
@@ -2048,12 +2048,12 @@
     {
      "feature": "Idempotency fuzzing and ecosystem diff CI",
      "peers": "gofumpt, Ruff, Biome, Black, rustfmt",
-     "status": "Not started"
+     "status": "Partial: fuzz of the single pass against the chain and output parsing; differential over five corpora by `mise run fmt-parity`, not in CI"
     },
     {
      "feature": "Settings from go.mod (Go version, module path)",
      "peers": "gofumpt, gci",
-     "status": "Not started"
+     "status": "Done: gofumpt language version and module path from each file's go.mod"
     }
    ]
   },

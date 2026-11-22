@@ -4,13 +4,13 @@ package cache
 
 import (
 	"crypto/sha256"
-	"encoding/binary"
 	"encoding/gob"
 	"encoding/hex"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 )
@@ -51,10 +51,10 @@ func Open(dir, ns string) *Cache {
 // ContentKey hashes the namespace, the governing go.mod and the file bytes.
 func (c *Cache) ContentKey(modHash string, src []byte) Key {
 	h := sha256.New()
-	h.Write(c.ns)
-	h.Write([]byte(modHash))
-	h.Write([]byte{0})
-	h.Write(src)
+	_, _ = h.Write(c.ns)
+	_, _ = h.Write([]byte(modHash))
+	_, _ = h.Write([]byte{0})
+	_, _ = h.Write(src)
 	var k Key
 	copy(k[:], h.Sum(nil))
 	return k
@@ -130,8 +130,8 @@ func (c *Cache) dirStamp(dir string) Key {
 		sort.Strings(names)
 		for _, n := range names {
 			i := infos[n]
-			h.Write([]byte(n))
-			h.Write(binary.LittleEndian.AppendUint64(binary.LittleEndian.AppendUint64(nil, uint64(i.Size())), uint64(i.ModTime().UnixNano())))
+			_, _ = h.Write([]byte(n))
+			_, _ = h.Write(strconv.AppendInt(strconv.AppendInt(append([]byte{0}, ':'), i.Size(), 10), i.ModTime().UnixNano(), 10))
 		}
 	}
 	var k Key

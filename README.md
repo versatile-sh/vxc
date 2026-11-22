@@ -40,7 +40,7 @@ vxc is a suite of Go tools, each its own binary:
 |---|---|---|
 | `vxlint` | Linter | Available |
 | `vxbench` | Benchmark and probes for developers of the suite | Developer tool |
-| `vxfmt` | Formatter | Planned, not built |
+| `vxfmt` | Formatter: gofmt, gofumpt, goimports and gci in one pass, byte-identical to each ([docs/vxfmt.md](docs/vxfmt.md)) | Available |
 | `vxtest` | Runs only the tests your change affects | In research, not built |
 
 `vxlint` runs syntax rules per file without loading packages; a typed tier is planned. What ships today:
@@ -48,6 +48,7 @@ vxc is a suite of Go tools, each its own binary:
 | Command | Does |
 |---|---|
 | `vxlint` | Runs the syntax rules over a module, in parallel, and prints findings sorted by position |
+| `vxfmt` | Formats Go files with gofmt (`-s`, `-r`), gofumpt, goimports and gci in one pass, with a cache; `-l`, `-w`, `-d`, `-check`, standard input; `vxfmt migrate` reads golangci-lint formatter settings |
 | `vxbench probe` | Measures the parts of a typed lint run: package listing (with `go list` or with `kit/load`, vxc's own loader), type checking, parsing, and in-memory rechecks |
 | `vxbench run` | Runs a benchmark suite file and reports wall time, CPU time and peak memory of every command |
 | `vxbench compare` | Interleaves two commands and reports medians, the B/A ratio with a bootstrap interval and a Mann-Whitney p-value |
