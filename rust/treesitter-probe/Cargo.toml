@@ -7,7 +7,7 @@ publish = false
 description = "Parses every Go file of a tree with tree-sitter-go in parallel, the Rust side of the parser comparison."
 
 [dependencies]
-tree-sitter = "0.25"
+tree-sitter = "0.27"
 tree-sitter-go = "0.25"
 rayon = "1"
 ignore = "0.4"
