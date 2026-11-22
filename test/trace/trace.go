@@ -1,0 +1,206 @@
+// Package trace records where a vxtest run spends its time: selection, compile, link, vet and test execution, wall
+// and CPU seconds per phase and per package, with cache hits, from go's action graph and the test processes' rusage.
+package trace
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Phase is the busy wall seconds, CPU seconds, actions run and actions served from a cache of one phase.
+type Phase struct {
+	Wall    float64 `json:"wall_s"`
+	CPU     float64 `json:"cpu_s"`
+	Actions int     `json:"actions"`
+	Cached  int     `json:"cached"`
+}
+
+// Package is the phases of one package and the tests its run ran and skipped.
+type Package struct {
+	Phases  map[string]*Phase `json:"phases"`
+	Run     int               `json:"tests_run"`
+	Skipped int               `json:"tests_skipped"`
+}
+
+// Trace is one vxtest run: the phases summed over packages, each package, and the whole run's wall and CPU seconds.
+type Trace struct {
+	mu       sync.Mutex
+	Phases   map[string]*Phase   `json:"phases"`
+	Packages map[string]*Package `json:"packages"`
+	Wall     float64             `json:"wall_s"`
+	CPU      float64             `json:"cpu_s"`
+}
+
+// Phase names, in report order.
+const (
+	Select  = "select"
+	Compile = "compile"
+	Link    = "link"
+	Vet     = "vet"
+	Test    = "test"
+	Go      = "go"
+)
+
+var order = []string{Select, Compile, Link, Vet, Test, Go}
+
+var modes = map[string]string{"build": Compile, "link": Link, "vet": Vet, "test run": Test}
+
+// New returns an empty trace.
+func New() *Trace { return &Trace{Phases: map[string]*Phase{}, Packages: map[string]*Package{}} }
+
+// Add records one action of phase in pkg ("" for the run as a whole).
+func (t *Trace) Add(phase, pkg string, wall, cpu float64, cached bool) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	add := func(m map[string]*Phase) {
+		p := m[phase]
+		if p == nil {
+			p = &Phase{}
+			m[phase] = p
+		}
+		p.Wall += wall
+		p.CPU += cpu
+		p.Actions++
+		if cached {
+			p.Cached++
+		}
+	}
+	add(t.Phases)
+	if pkg != "" {
+		add(t.pkg(pkg).Phases)
+	}
+}
+
+// Tests adds the tests pkg ran and skipped.
+func (t *Trace) Tests(pkg string, run, skipped int) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	p := t.pkg(pkg)
+	p.Run += run
+	p.Skipped += skipped
+}
+
+func (t *Trace) pkg(name string) *Package {
+	p := t.Packages[name]
+	if p == nil {
+		p = &Package{Phases: map[string]*Phase{}}
+		t.Packages[name] = p
+	}
+	return p
+}
+
+type action struct {
+	Mode      string
+	Package   string
+	TimeStart time.Time
+	TimeDone  time.Time
+	Cmd       []string
+	CmdUser   int64
+	CmdSys    int64
+}
+
+// AddActionGraph adds the compile, link and vet actions of a go -debug-actiongraph file, those without a command as
+// cached, and returns the CPU seconds of the commands, so the caller can split the go command's rusage from them.
+func (t *Trace) AddActionGraph(path string) (float64, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return 0, err
+	}
+	var actions []action
+	if err := json.Unmarshal(raw, &actions); err != nil {
+		return 0, err
+	}
+	var cmdCPU float64
+	for _, a := range actions {
+		phase, ok := modes[a.Mode]
+		if !ok || phase == Test {
+			continue
+		}
+		cpu := float64(a.CmdUser+a.CmdSys) / 1e9
+		cmdCPU += cpu
+		name, _, _ := strings.Cut(a.Package, " ")
+		t.Add(phase, strings.TrimSuffix(name, ".test"), a.TimeDone.Sub(a.TimeStart).Seconds(), cpu, len(a.Cmd) == 0)
+	}
+	return cmdCPU, nil
+}
+
+// Line is the one-line phase summary printed at the end of a run.
+func (t *Trace) Line() string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	var parts []string
+	for _, name := range order {
+		p := t.Phases[name]
+		if p == nil {
+			continue
+		}
+		s := fmt.Sprintf("%s %.1fs cpu", name, p.CPU)
+		if name != Select && name != Go {
+			s += fmt.Sprintf(" (%d run, %d cached)", p.Actions-p.Cached, p.Cached)
+		}
+		parts = append(parts, s)
+	}
+	run, skipped := 0, 0
+	for _, p := range t.Packages {
+		run += p.Run
+		skipped += p.Skipped
+	}
+	line := fmt.Sprintf("vxtest: %.1fs wall, %.1fs cpu: %s", t.Wall, t.CPU, strings.Join(parts, ", "))
+	if run+skipped > 0 {
+		line += fmt.Sprintf("; tests %d run, %d skipped", run, skipped)
+	}
+	return line
+}
+
+// Write saves the trace as JSON.
+func (t *Trace) Write(path string) error {
+	t.mu.Lock()
+	raw, err := json.MarshalIndent(t, "", " ")
+	t.mu.Unlock()
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(path, raw, 0o600)
+}
+
+// Read loads a trace written by Write.
+func Read(path string) (*Trace, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	t := New()
+	return t, json.Unmarshal(raw, t)
+}
+
+// Slowest returns the packages ordered by their CPU seconds over every phase, most first.
+func (t *Trace) Slowest() []string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	cpu := func(p *Package) float64 {
+		var s float64
+		for _, ph := range p.Phases {
+			s += ph.CPU
+		}
+		return s
+	}
+	names := make([]string, 0, len(t.Packages))
+	for n := range t.Packages {
+		names = append(names, n)
+	}
+	slices.SortFunc(names, func(a, b string) int {
+		switch ca, cb := cpu(t.Packages[a]), cpu(t.Packages[b]); {
+		case ca > cb:
+			return -1
+		case ca < cb:
+			return 1
+		}
+		return strings.Compare(a, b)
+	})
+	return names
+}

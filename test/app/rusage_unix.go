@@ -18,3 +18,15 @@ func peakKiB(ps *os.ProcessState) int64 {
 	}
 	return ru.Maxrss
 }
+
+func selfCPU() float64 { return rusageCPU(syscall.RUSAGE_SELF) }
+
+func childrenCPU() float64 { return rusageCPU(syscall.RUSAGE_CHILDREN) }
+
+func rusageCPU(who int) float64 {
+	var ru syscall.Rusage
+	if syscall.Getrusage(who, &ru) != nil {
+		return 0
+	}
+	return float64(ru.Utime.Nano()+ru.Stime.Nano()) / 1e9
+}

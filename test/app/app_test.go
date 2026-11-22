@@ -197,7 +197,7 @@ func TestAllRunsEveryPackageWithoutGit(t *testing.T) {
 	dir := t.TempDir()
 	write(t, dir, module)
 	code, out, errOut := run(t, dir, "-all", "--", "-count=1", "-run", "TestA")
-	if code != 0 || strings.Count(out, "ok ") != 3 || errOut != "" {
+	if code != 0 || strings.Count(out, "ok ") != 3 || strings.Count(errOut, "\n") != 1 || !strings.HasPrefix(errOut, "vxtest: ") || !strings.Contains(errOut, " cpu: select ") {
 		t.Fatalf("code %d out %q err %q", code, out, errOut)
 	}
 }

@@ -20,6 +20,7 @@ import (
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/test/cost"
 	"github.com/versatile-sh/vxc/test/resultcache"
+	"github.com/versatile-sh/vxc/test/trace"
 )
 
 type outcome struct {
@@ -55,6 +56,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		case len(p.TestGoFiles)+len(p.XTestGoFiles) == 0:
 			results[i] = outcome{summary: "?   \t" + p.ImportPath + "\t[no test files]"}
 		case ok && hit(store, k, p, &results[i]):
+			o.tr.Add(trace.Test, p.ImportPath, 0, 0, true)
 		default:
 			missed = append(missed, p)
 		}
@@ -105,10 +107,13 @@ func runMissed(ctx context.Context, dir string, o options, store resultcache.Res
 	built := map[string]string{}
 	for i, batch := range batches(missed) {
 		out := filepath.Join(bins, strconv.Itoa(i))
-		args := append(append([]string{"test", "-c", "-o", out + string(filepath.Separator)}, rf.build()...), importPaths(batch)...)
+		graph := o.actionGraph()
+		args := slices.Concat([]string{"test", "-c", "-o", out + string(filepath.Separator)}, graph.flag, rf.build(), importPaths(batch))
 		cmd := exec.CommandContext(ctx, "go", args...)
 		cmd.Dir, cmd.Stderr, cmd.Env = dir, io.Discard, append(os.Environ(), o.cacheProgEnv()...)
-		if cmd.Run() != nil {
+		runErr := cmd.Run()
+		graph.record(o.tr, cmd.ProcessState, trace.Go)
+		if runErr != nil {
 			failed = goTest(ctx, dir, o, importPaths(batch), stdout, stderr) != 0 || failed
 			continue
 		}
@@ -124,7 +129,7 @@ func runMissed(ctx context.Context, dir string, o options, store resultcache.Res
 	}
 	outs := make([]outcome, len(runnable))
 	book.Schedule(importPaths(runnable), rf.workers, o.res.memBudgetKiB(), func(i int) {
-		outs[i] = runOne(ctx, store, book, keys, runnable[i], built[runnable[i].ImportPath], rf, stderr)
+		outs[i] = runOne(ctx, store, book, o.tr, keys, runnable[i], built[runnable[i].ImportPath], rf, stderr)
 	})
 	if err := book.Save(); err != nil {
 		fmt.Fprintln(stderr, "vxtest: warning: cost book:", err)
@@ -136,7 +141,7 @@ func runMissed(ctx context.Context, dir string, o options, store resultcache.Res
 	return ran, failed, nil
 }
 
-func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, keys map[string]cache.Key, p *load.Package, bin string, rf goFlags, stderr io.Writer) outcome {
+func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr *trace.Trace, keys map[string]cache.Key, p *load.Package, bin string, rf goFlags, stderr io.Writer) outcome {
 	key, keyed := keys[p.ImportPath]
 	if !keyed {
 		k, err := resultcache.BinaryKey(bin, rf.test)
@@ -163,8 +168,9 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, key
 	elapsed := time.Since(start).Seconds()
 	if cmd.ProcessState != nil {
 		book.Record(p.ImportPath, cost.Entry{Seconds: elapsed, RSSKiB: peakKiB(cmd.ProcessState)})
+		tr.Add(trace.Test, p.ImportPath, elapsed, cpuSeconds(cmd.ProcessState), false)
 	}
-	recordTests(book, p.ImportPath, events(out.Bytes()))
+	recordTests(book, tr, p.ImportPath, events(out.Bytes()))
 	output := append(out.Bytes(), finishJSON(out.Bytes(), p.ImportPath, runErr != nil, elapsed)...)
 	if runErr != nil {
 		var exit *exec.ExitError

@@ -22,6 +22,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- vxtest telemetry: a one-line phase summary after every run (select, compile, link, vet, test, go; wall and CPU, cache hits, tests run and skipped), `--trace FILE` per package as JSON, `vxtest stats --phases` for the last run.
 - vxtest fails the run, as `go test` does, when a directory under the pattern cannot be read: the pattern error is reported as `FAIL <pattern> [setup failed]` with its message, never cached, instead of `[no test files]` and exit 0. The `unreadable-setup-failed` divergence is gone.
 - vxtest result cache: a hit no longer builds the test binary. The source key walked the generated test main itself, whose `_testmain.go` is not on disk, so no binary got a source key and every run built and linked all binaries to key them by their bytes; a rerun of etcd `client/pkg` drops from 6.6 s to 0.5 s.
 - vxtest Gherkin support: `.feature` files named in a godog-style `Paths:` list select the test package that reads them, wherever they are; scenarios run as subtests get per-scenario times in `vxtest stats`; four `gherkin` conformance scenarios.

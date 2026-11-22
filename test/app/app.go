@@ -15,11 +15,13 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/test/cost"
 	"github.com/versatile-sh/vxc/test/gitdiff"
 	"github.com/versatile-sh/vxc/test/selection"
+	"github.com/versatile-sh/vxc/test/trace"
 )
 
 type globs []string
@@ -32,12 +34,15 @@ func (g *globs) Set(v string) error {
 }
 
 type options struct {
-	base, since, format, outside, cache, vet, cpuset, shard, remote string
-	res                                                             resources
-	noCache                                                         bool
-	all, dry, explain                                               bool
-	ignore                                                          globs
-	patterns, goFlags                                               []string
+	base, since, format, outside, cache, vet, cpuset, shard, remote, traceFile string
+	tr                                                                         *trace.Trace
+	startAt                                                                    time.Time
+	cpuAt                                                                      float64
+	res                                                                        resources
+	noCache                                                                    bool
+	all, dry, explain                                                          bool
+	ignore                                                                     globs
+	patterns, goFlags                                                          []string
 }
 
 // Plan is what a dry run prints with -format json: the revision compared with, the fallback warning and the selection.
@@ -60,7 +65,12 @@ type Cost struct {
 
 // Test runs vxtest in dir with args and returns the exit code: go test's, or 2 for a usage or setup error.
 func Test(ctx context.Context, dir string, args []string, stdout, stderr io.Writer) int {
+	start := time.Now()
 	o, err := parse(args, stderr)
+	if err == nil {
+		o.tr, o.startAt, o.cpuAt = trace.New(), start, selfCPU()
+		defer o.finishTrace(ctx, dir, start, stderr)
+	}
 	if errors.Is(err, flag.ErrHelp) {
 		return 0
 	}
@@ -109,6 +119,7 @@ func Test(ctx context.Context, dir string, args []string, stdout, stderr io.Writ
 }
 
 func execute(ctx context.Context, dir string, o options, ld loaded, pkgs []*load.Package, stdout, stderr io.Writer) int {
+	o.markSelected()
 	if o.res.shards > 0 {
 		if ld.res == nil {
 			if o.res.shard != 1 {
@@ -150,6 +161,7 @@ func parse(args []string, stderr io.Writer) (options, error) {
 	fs.StringVar(&o.outside, "outside", "none", "a changed file outside every package and read by no test selects: none, or all to be conservative")
 	fs.StringVar(&o.cache, "cache", defaultCache(), "directory of the content-addressed result cache, shareable across machines")
 	fs.StringVar(&o.remote, "remote", os.Getenv("VXTEST_REMOTE"), "remote cache shared by machines, for go's build outputs (GOCACHEPROG) and the test results: http(s)://host/path or s3://bucket/prefix")
+	fs.StringVar(&o.traceFile, "trace", "", "write the run's phases (select, compile, link, vet, test) per package as JSON to this file")
 	fs.BoolVar(&o.noCache, "no-cache", false, "run plain go test, with only go test's own cache")
 	fs.StringVar(&o.res.memory, "memory", "auto", "memory budget of the test binaries running at once, from their recorded peaks, also their GOMEMLIMIT share: auto (half the available memory), 0 (none), or a size such as 512M or 8G")
 	fs.IntVar(&o.res.cpus, "cpus", 0, "cores for the whole run: caps -procs times -threads (default: every core, or the -cpuset count)")
@@ -433,11 +445,13 @@ func goTest(ctx context.Context, dir string, o options, pkgs []string, stdout, s
 	if i := slices.IndexFunc(flags, func(f string) bool { return f == "-args" || f == "--args" }); i >= 0 {
 		before, after = flags[:i], flags[i:]
 	}
-	args := append(append(append([]string{"test"}, before...), pkgs...), after...)
+	graph := o.actionGraph()
+	args := append(append(append(append([]string{"test"}, graph.flag...), before...), pkgs...), after...)
 	cmd := exec.CommandContext(ctx, "go", args...)
 	cmd.Dir, cmd.Stdin, cmd.Stdout, cmd.Stderr = dir, os.Stdin, stdout, stderr
 	cmd.Env = append(append(os.Environ(), o.res.env(workers)...), o.cacheProgEnv()...)
 	err := cmd.Run()
+	graph.record(o.tr, cmd.ProcessState, trace.Test)
 	var exit *exec.ExitError
 	switch {
 	case err == nil:

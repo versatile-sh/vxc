@@ -12,6 +12,7 @@ import (
 	"slices"
 
 	"github.com/versatile-sh/vxc/test/cost"
+	"github.com/versatile-sh/vxc/test/trace"
 )
 
 type statRow struct {
@@ -36,11 +37,15 @@ func StatsCmd(ctx context.Context, dir string, args []string, stdout, stderr io.
 	top := fs.Int("top", 10, "rows per list")
 	format := fs.String("format", "text", "text or json")
 	dirFlag := fs.String("cache", defaultCache(), "directory of the result cache")
+	phases := fs.Bool("phases", false, "the phases of the last run: select, compile, link, vet, test, per phase and for the costliest packages")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0
 		}
 		return 2
+	}
+	if *phases {
+		return printPhases(lastTracePath(*dirFlag, repoRoot(ctx, dir)), *top, *format, stdout, stderr)
 	}
 	book := cost.Open(*dirFlag, repoRoot(ctx, dir))
 	var s Stats
@@ -80,6 +85,35 @@ func StatsCmd(ctx context.Context, dir string, args []string, stdout, stderr io.
 			}
 			fmt.Fprintln(stdout)
 		}
+	}
+	return 0
+}
+
+func printPhases(path string, top int, format string, stdout, stderr io.Writer) int {
+	tr, err := trace.Read(path)
+	if err != nil {
+		fmt.Fprintln(stderr, "vxtest stats: no recorded run:", err)
+		return 2
+	}
+	if format == "json" {
+		raw, err := json.MarshalIndent(tr, "", " ")
+		if err != nil {
+			return 2
+		}
+		fmt.Fprintf(stdout, "%s\n", raw)
+		return 0
+	}
+	fmt.Fprintln(stdout, tr.Line())
+	for _, name := range tr.Slowest()[:min(top, len(tr.Packages))] {
+		p := tr.Packages[name]
+		fmt.Fprintf(stdout, "  %s:", name)
+		for _, ph := range slices.Sorted(maps.Keys(p.Phases)) {
+			fmt.Fprintf(stdout, " %s %.2fs", ph, p.Phases[ph].CPU)
+		}
+		if p.Run+p.Skipped > 0 {
+			fmt.Fprintf(stdout, " (tests %d run, %d skipped)", p.Run, p.Skipped)
+		}
+		fmt.Fprintln(stdout)
 	}
 	return 0
 }

@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"github.com/versatile-sh/vxc/test/cost"
+	"github.com/versatile-sh/vxc/test/trace"
 )
 
 var test2json = sync.OnceValues(func() (string, error) {
@@ -27,12 +28,19 @@ func events(stream []byte) []event {
 	return out
 }
 
-func recordTests(book *cost.Book, pkg string, evs []event) {
+func recordTests(book *cost.Book, tr *trace.Trace, pkg string, evs []event) {
+	run, skipped := 0, 0
 	for _, e := range evs {
-		if e.Test != "" && (e.Action == "pass" || e.Action == "fail") {
+		switch {
+		case e.Test == "":
+		case e.Action == "pass" || e.Action == "fail":
 			book.RecordTest(pkg, e.Test, e.Elapsed, e.Action == "pass")
+			run++
+		case e.Action == "skip":
+			skipped++
 		}
 	}
+	tr.Tests(pkg, run, skipped)
 }
 
 func text(evs []event, verbose bool) []byte {

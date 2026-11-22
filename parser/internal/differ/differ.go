@@ -322,6 +322,8 @@ func (d *Differ) lazyBodies(src []byte) ([]vx.NodeID, bool) {
 	return ids, true
 }
 
+// firstBodyError returns the first error of the bodies ids by offset; go/parser orders by line directive position, so with
+// directives it is the error go/parser put first, when vxc reports it.
 func firstBodyError(p *syntax.Parser, ids []vx.NodeID, want *scanner.Error, directives bool) (syntax.Error, bool) {
 	var all syntax.ParseErrors
 	for _, id := range ids {
