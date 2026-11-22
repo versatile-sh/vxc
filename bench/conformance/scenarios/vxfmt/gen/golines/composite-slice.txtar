@@ -1,0 +1,13 @@
+tool: vxfmt
+peers: golines
+category: finding
+tags: vxfmt golines
+summary: a slice literal past the limit
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+var X = []string{"aaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbb", "cccccccccccccccccccccccccc", "dddddddddddddddddddddddddd"}

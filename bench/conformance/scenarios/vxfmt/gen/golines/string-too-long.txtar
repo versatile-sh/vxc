@@ -1,0 +1,13 @@
+tool: vxfmt
+peers: golines
+category: success
+tags: vxfmt golines
+summary: a string literal longer than the limit cannot be split
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+var X = "aaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccddddddddddddddddddddddddddaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbb"

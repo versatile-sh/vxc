@@ -1,0 +1,19 @@
+tool: vxfmt
+peers: golines
+category: finding
+tags: vxfmt golines
+summary: a literal with a blank line between element groups
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+var X = map[string]string{
+	"a": "b",
+	"cc": "dd",
+
+	"aaaaaaaaaaaaaaaaaaaa": "bbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccdddddddddddddddddddddddddd", // trailing
+	"f": "g",
+}
