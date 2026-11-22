@@ -1,27 +1,64 @@
 ---
 title: "vxlint"
-description: "A Go linter that runs syntax rules per file, with no package loading and no type checking."
+description: "A Go linter that runs syntax rules per file with no package loading, and typed go/analysis analyzers with a persistent cache."
 status: available
 ---
 
-vxlint runs Tier S rules: each reads one parsed file and never sees types. Because nothing is compiled, a run on prometheus (751 files) takes about 0.15 s on four cores, with or without a build cache.
+<ToolBenchmarks tool="vxlint" compact />
+
+vxlint is a Go linter. Each rule reads one parsed file and never sees types, so a run loads no package, compiles nothing and needs no build cache. On prometheus (751 files) it takes about 0.15 s on four cores, cold or warm: [Benchmarks](/docs/guide/linter/benchmarks).
+
+```sh
+cd your-module
+vxlint
+```
+
+## What it lints
+
+- Go modules: the files `go list ./...` would see under the folder, against the nearest `go.mod`. A subfolder lints that subtree; a `go.work` root on its own is not a module.
+- The build constraints of your platform: file name suffixes and `//go:build` lines, under `GOOS`, `GOARCH`, cgo and the tags of `-tags` or `GOFLAGS`.
+- Test files, with the rules that apply to them.
+
+It skips nested modules, `testdata`, `vendor`, and names that start with `.` or `_`: [Ignore files](/docs/guide/linter/ignore-files).
+
+## What it checks
+
+[Nine rules](/docs/guide/linter/rules), each with a category:
+
+| Category | Rules |
+|---|---|
+| `suspicious` | `clock-seam`, `env-root` |
+| `style` | `doc-comment` |
+| `restriction` | `layout`, `no-init`, `forbid-call`, `deny-import` |
+| `pedantic` | `adr-ref`, `nolint-unused` |
+
+`no-init`, `forbid-call` and `deny-import` report the same findings as golangci-lint's `gochecknoinits`, `forbidigo` and `depguard`. With no configuration file every rule runs at `error`, except `nolint-unused`.
 
 ## Features
 
-- Nine [rules](/docs/guide/linter/rules): five from go-lint, three syntax-only linters of golangci-lint, and `nolint-unused`.
-- A [`.vxlint.yml`](/docs/guide/linter/configuration) with levels `off`, `warn` and `error`, per-rule options, overrides by glob and excluded files, validated strictly with line numbers. A [JSON Schema](/docs/guide/linter/config-file-reference) gives editors completion.
-- [`//nolint` comments](/docs/guide/linter/ignore-comments) with the semantics of golangci-lint.
-- [Output](/docs/guide/linter/output-formats) as text, JSON, SARIF 2.1.0 or GitHub Actions annotations.
-- [`vxlint migrate`](/docs/guide/linter/migrate), which writes a `.vxlint.yml` from a golangci-lint, revive, staticcheck or go-lint config.
-- The same findings on every run: sorted by file, line and column, whatever the schedule or worker count.
+| Feature | Page |
+|---|---|
+| `.vxlint.yml` with levels, categories, per-rule options, overrides by glob, `extends` and a preset | [Configuration](/docs/guide/linter/configuration) |
+| JSON Schema for completion and validation in editors | [Config file reference](/docs/guide/linter/config-file-reference) |
+| `//nolint` comments with the semantics of golangci-lint, and a rule for unused ones | [Inline ignore comments](/docs/guide/linter/ignore-comments) |
+| Text, JSON, SARIF 2.1.0 and GitHub Actions output | [Output formats](/docs/guide/linter/output-formats) |
+| Exit status 0, 1 or 2 | [Exit codes](/docs/guide/linter/exit-codes) |
+| `vxlint migrate`, from golangci-lint, revive and staticcheck configs | [Migrate](/docs/guide/linter/migrate) |
+| The same findings, in the same order, on every run | [Output formats](/docs/guide/linter/output-formats) |
+| Typed analyzers with `-typed`: six of `go vet`, the 95 SA checks of staticcheck and two of go-lint, with the findings of `go vet`, `staticcheck` and golangci-lint, and a cache per package | [Type-aware linting](/docs/guide/linter/type-aware) |
 
 ## Not in this release
 
-- Typed rules: a typed tier on packages kept in memory is planned.
-- A fixer: vxlint reports, it never edits files.
-- A language server.
-- A cache: a run is fast enough that there is nothing to keep yet.
+| Missing | Instead |
+|---|---|
+| The other typed linters of golangci-lint | Keep golangci-lint for them; vxlint runs `go vet` and staticcheck SA checks with `-typed` |
+| Automatic fixes | Fix by hand; the message says what to change |
+| A language server or editor extension | Run the CLI on save: [Editor setup](/docs/guide/linter/editors) |
+| Rules from other packages or plugins | Rules are Go code compiled in: [Custom rules](/docs/guide/linter/custom-rules) |
+| A config file per folder | One file per run, with `overrides`: [Nested configs](/docs/guide/linter/nested-configs) |
 
 ## Start
 
-[Quickstart](/docs/guide/linter/quickstart).
+1. [Getting started](/docs/guide/getting-started): install.
+2. [Quickstart](/docs/guide/linter/quickstart): the commands you will use.
+3. [CI](/docs/guide/linter/ci) and [Coding agents](/docs/guide/linter/coding-agents).

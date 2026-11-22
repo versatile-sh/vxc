@@ -27,13 +27,16 @@ type Levers struct {
 	ScopedFacts       bool
 }
 
+// DefaultBudget is the source size of packages checked at once that keeps prometheus under the peak memory of its peers.
+const DefaultBudget = 4 << 20
+
 // AllLevers returns every lever on.
 func AllLevers() Levers {
 	return Levers{SignatureOnlyDeps: true, Cutoff: true, Prefilter: true, CriticalPath: true, ScopedFacts: true}
 }
 
 // Options configures one run. A nil Store runs without a cache; Version salts every key, so a new build never reads
-// entries an older one wrote.
+// entries an older one wrote; Budget caps the source bytes of the packages being checked at once (0: no cap).
 type Options struct {
 	Dir       string
 	Patterns  []string
@@ -43,6 +46,7 @@ type Options struct {
 	Workers   int
 	Version   string
 	Levers    Levers
+	Budget    int64
 }
 
 // Stats counts what a run did: packages in the graph, how many were analysed for findings, type-checked, served by
@@ -81,6 +85,9 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 	if g.roots == 0 {
 		return Result{}, fmt.Errorf("no Go package matches %s in %s", strings.Join(opts.Patterns, " "), opts.Dir)
 	}
+	if errs := g.compileCgo(ctx); len(errs) > 0 {
+		return Result{Errors: errs}, nil
+	}
 	workers := opts.Workers
 	if workers <= 0 {
 		workers = runtime.GOMAXPROCS(0)
@@ -107,15 +114,16 @@ type graph struct {
 	facts  []*analysis.Analyzer
 	roots  int
 	mu     sync.Mutex
-	errs   []error
+	errs   []failure
 	stats  Stats
 	report map[*analysis.Analyzer]string
+	budget *budget
 
 	cacheErr atomic.Pointer[error]
 }
 
 func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
-	g := &graph{env: env, opts: opts, byID: map[string]*node{}, report: map[*analysis.Analyzer]string{}}
+	g := &graph{env: env, opts: opts, byID: map[string]*node{}, report: map[*analysis.Analyzer]string{}, budget: newBudget(opts.Budget)}
 	var enabled []*analysis.Analyzer
 	for _, a := range opts.Analyzers {
 		enabled = append(enabled, a.Analyzer)
@@ -130,7 +138,7 @@ func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
 		}
 		g.facts = factAnalyzers(all)
 	}
-	var errs []error
+	var errs []failure
 	tested := map[string]bool{}
 	for _, p := range pkgs {
 		if p.ForTest != "" && p.Path() == p.ForTest && !p.DepOnly {
@@ -142,7 +150,7 @@ func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
 			continue
 		}
 		if p.Error != nil {
-			errs = append(errs, fmt.Errorf("%s: %s", p.ID, strings.TrimSpace(p.Error.Err)))
+			errs = append(errs, failure{p.ID, fmt.Errorf("%s: %s", p.ID, strings.TrimSpace(p.Error.Err))})
 			continue
 		}
 		n := &node{pkg: p, g: g, mode: modeSig}
@@ -157,8 +165,7 @@ func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
 		g.nodes = append(g.nodes, n)
 	}
 	if len(errs) > 0 {
-		slices.SortFunc(errs, func(a, b error) int { return strings.Compare(a.Error(), b.Error()) })
-		return nil, errs
+		return nil, sorted(errs)
 	}
 	for _, n := range g.nodes {
 		for _, id := range n.pkg.Imports {
@@ -168,8 +175,8 @@ func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
 			}
 		}
 		slices.SortFunc(n.deps, func(a, b *node) int { return strings.Compare(a.pkg.ID, b.pkg.ID) })
-		n.pending.Store(int32(len(n.deps)))
-		n.users.Store(int32(len(n.dependents)))
+		n.pending.Store(int64(len(n.deps)))
+		n.users.Store(int64(len(n.dependents)))
 	}
 	for _, n := range g.nodes {
 		if n.root {
@@ -183,6 +190,37 @@ func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
 	}
 	g.stats.Packages, g.stats.Roots = len(g.nodes), g.roots
 	return g, nil
+}
+
+func (g *graph) compileCgo(ctx context.Context) []error {
+	var need []*node
+	var paths []string
+	for _, n := range g.nodes {
+		if n.mode == modeFull && len(n.pkg.CgoFiles) > 0 {
+			need = append(need, n)
+			if !slices.Contains(paths, n.pkg.Path()) {
+				paths = append(paths, n.pkg.Path())
+			}
+		}
+	}
+	if len(need) == 0 {
+		return nil
+	}
+	c, ok := g.opts.Loader.(Compiler)
+	if !ok {
+		return []error{fmt.Errorf("%s: cgo files need the cgo preprocessor, which this loader cannot run; set CGO_ENABLED=0 to check the pure Go files", need[0].pkg.ID)}
+	}
+	compiled, err := c.Compile(ctx, g.opts.Dir, paths)
+	if err != nil {
+		return []error{fmt.Errorf("cgo preprocessing: %w", err)}
+	}
+	for _, n := range need {
+		n.pkg.Compiled = compiled[n.pkg.ID]
+		if len(n.pkg.Compiled) == 0 {
+			return []error{fmt.Errorf("%s: the cgo preprocessor returned no files", n.pkg.ID)}
+		}
+	}
+	return nil
 }
 
 func (g *graph) plan(n *node) {
@@ -232,9 +270,23 @@ func acyclic(nodes []*node) bool {
 	return seen == len(nodes)
 }
 
-func (g *graph) fail(err error) {
+type failure struct {
+	id  string
+	err error
+}
+
+func sorted(fs []failure) []error {
+	slices.SortStableFunc(fs, func(a, b failure) int { return strings.Compare(a.id, b.id) })
+	out := make([]error, len(fs))
+	for i, f := range fs {
+		out[i] = f.err
+	}
+	return out
+}
+
+func (g *graph) fail(id string, err error) {
 	g.mu.Lock()
-	g.errs = append(g.errs, err)
+	g.errs = append(g.errs, failure{id, err})
 	g.mu.Unlock()
 }
 
@@ -254,7 +306,6 @@ func (g *graph) result() Result {
 		}
 	}
 	port.SortFindings(out)
-	slices.SortFunc(g.errs, func(a, b error) int { return strings.Compare(a.Error(), b.Error()) })
 	var checked []string
 	for _, n := range g.nodes {
 		if n.hit {
@@ -268,7 +319,7 @@ func (g *graph) result() Result {
 		}
 	}
 	slices.Sort(checked)
-	r := Result{Findings: out, Checked: checked, Errors: g.errs, Stats: g.stats}
+	r := Result{Findings: out, Checked: checked, Errors: sorted(g.errs), Stats: g.stats}
 	if e := g.cacheErr.Load(); e != nil {
 		r.CacheErr = *e
 	}

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os/exec"
+	"path/filepath"
 	"strings"
 
 	"github.com/versatile-sh/vxc/kit/cache"
@@ -38,6 +39,7 @@ type Package struct {
 	Module    *Module
 	Error     *struct{ Err string }
 	Sums      []cache.Key `json:"-"`
+	Compiled  []string    `json:"-"`
 }
 
 // Path returns the import path without the test-variant suffix.
@@ -68,7 +70,8 @@ type Loader interface {
 
 // GoList is the Loader that runs the go command: one go env and one go list -e -deps -test -json.
 type GoList struct {
-	Tags []string
+	Tags    []string
+	Environ []string
 }
 
 const listFields = "ImportPath,Name,Dir,GoFiles,CgoFiles,Imports,ImportMap,ForTest,DepOnly,Standard,Module,Error"
@@ -86,7 +89,7 @@ func (g GoList) Load(ctx context.Context, dir string, patterns []string) (Env, [
 // Env runs go env in dir.
 func (g GoList) Env(ctx context.Context, dir string) (Env, error) {
 	var env Env
-	raw, err := goCmd(ctx, dir, "env", "-json", "GOVERSION", "GOOS", "GOARCH", "CGO_ENABLED", "GOFLAGS", "GOEXPERIMENT", "GOROOT", "GOMODCACHE", "GOMOD", "GOWORK")
+	raw, err := goCmd(ctx, dir, g.Environ, "env", "-json", "GOVERSION", "GOOS", "GOARCH", "CGO_ENABLED", "GOFLAGS", "GOEXPERIMENT", "GOROOT", "GOMODCACHE", "GOMOD", "GOWORK")
 	if err != nil {
 		return env, err
 	}
@@ -97,13 +100,68 @@ func (g GoList) Env(ctx context.Context, dir string) (Env, error) {
 	return env, nil
 }
 
+// Compiler runs the cgo preprocessor for packages: Compile returns, per package ID, the absolute paths of the Go files
+// the compiler sees, with //line directives back to the cgo sources.
+type Compiler interface {
+	Compile(ctx context.Context, dir string, paths []string) (map[string][]string, error)
+}
+
+// Compile runs go list -compiled -test on paths and returns the CompiledGoFiles of each package and test variant.
+func (g GoList) Compile(ctx context.Context, dir string, paths []string) (map[string][]string, error) {
+	args := []string{"list", "-e", "-compiled", "-test", "-json=ImportPath,Dir,CompiledGoFiles,Error"}
+	if len(g.Tags) > 0 {
+		args = append(args, "-tags="+strings.Join(g.Tags, ","))
+	}
+	raw, err := goCmd(ctx, dir, g.Environ, append(args, paths...)...)
+	if err != nil {
+		return nil, err
+	}
+	pkgs, err := decodeCompiled(raw)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string][]string{}
+	for _, p := range pkgs {
+		if p.Error != nil {
+			return nil, fmt.Errorf("%s: %s", p.ImportPath, strings.TrimSpace(p.Error.Err))
+		}
+		for _, f := range p.CompiledGoFiles {
+			if !filepath.IsAbs(f) {
+				f = filepath.Join(p.Dir, f)
+			}
+			out[p.ImportPath] = append(out[p.ImportPath], f)
+		}
+	}
+	return out, nil
+}
+
+type compiled struct {
+	ImportPath, Dir string
+	CompiledGoFiles []string
+	Error           *struct{ Err string }
+}
+
+func decodeCompiled(raw []byte) ([]compiled, error) {
+	var out []compiled
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	for {
+		var c compiled
+		if err := dec.Decode(&c); errors.Is(err, io.EOF) {
+			return out, nil
+		} else if err != nil {
+			return nil, fmt.Errorf("go list output: %w", err)
+		}
+		out = append(out, c)
+	}
+}
+
 // List runs go list -e -deps -test in dir.
 func (g GoList) List(ctx context.Context, dir string, patterns []string) ([]*Package, error) {
 	args := []string{"list", "-e", "-deps", "-test", "-json=" + listFields}
 	if len(g.Tags) > 0 {
 		args = append(args, "-tags="+strings.Join(g.Tags, ","))
 	}
-	raw, err := goCmd(ctx, dir, append(args, patterns...)...)
+	raw, err := goCmd(ctx, dir, g.Environ, append(args, patterns...)...)
 	if err != nil {
 		return nil, err
 	}
@@ -124,9 +182,9 @@ func decode(raw []byte) ([]*Package, error) {
 	}
 }
 
-func goCmd(ctx context.Context, dir string, args ...string) ([]byte, error) {
+func goCmd(ctx context.Context, dir string, environ []string, args ...string) ([]byte, error) {
 	cmd := exec.CommandContext(ctx, "go", args...)
-	cmd.Dir = dir
+	cmd.Dir, cmd.Env = dir, environ
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()

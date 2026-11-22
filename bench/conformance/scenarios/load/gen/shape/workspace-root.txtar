@@ -1,0 +1,24 @@
+tool: kit/load
+peers: go-list
+category: finding
+tags: load modules workspace error
+summary: ./... at the root of a workspace that is not a module
+-- go.work --
+go 1.24
+
+use (
+	./a
+	./b
+)
+-- a/go.mod --
+module example.com/a
+
+go 1.24
+-- a/a.go --
+package a
+-- b/go.mod --
+module example.com/b
+
+go 1.24
+-- b/b.go --
+package b

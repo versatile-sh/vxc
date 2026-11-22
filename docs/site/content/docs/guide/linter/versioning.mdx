@@ -1,15 +1,31 @@
 ---
 title: "Versioning"
-description: "Semantic Versioning, and what may change before 1.0.0."
+description: "Semantic Versioning for vxlint: what counts as a breaking change, what may change before 1.0.0, and how to pin a version."
 status: available
 ---
 
 vxc follows [Semantic Versioning](https://semver.org). Each release has an entry in the [release notes](/docs/guide/releases) and an annotated tag `vX.Y.Z` on `main`.
 
-Before 1.0.0, a minor version may change the command line or the rule interface; the release notes say how to migrate. Rule ids, the exit-status contract and the `.vxlint.yml` keys are documented here so that a change to them is visible.
+## Before 1.0.0
 
-Pin the version you install in CI instead of `@latest`. The install path `github.com/versatile-sh/vxc/lint/cmd/vxlint` is newer than the `v0.1.0` tag, which shipped under the earlier name; until the next release is tagged, pin a commit:
+A minor version may change the command line or the rule interface; the release notes say how to migrate.
+
+Each part of the interface is documented on one page, so the release notes can point at it:
+
+| Interface | Page |
+|---|---|
+| Flags | [CLI reference](/docs/guide/linter/cli) |
+| `.vxlint.yml` keys | [Config file reference](/docs/guide/linter/config-file-reference) |
+| Rule ids, categories and defaults | [Rules](/docs/guide/linter/rules) |
+| Exit statuses | [Exit codes](/docs/guide/linter/exit-codes) |
+| Output formats and JSON fields | [Output formats](/docs/guide/linter/output-formats) |
+
+A new rule can add findings after an upgrade: a rule that a config does not list takes the level of its category, else `error`. To keep a run to the rules you chose, set the categories you do not want to `off`.
+
+## Pin a version
 
 ```sh
-go install github.com/versatile-sh/vxc/lint/cmd/vxlint@<commit>
+go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.2.0
 ```
+
+The module of the binary is `github.com/versatile-sh/vxc/lint`, tagged `lint/vX.Y.Z` with the repository tag `vX.Y.Z`. `v0.1.0` predates the `vxlint` name and has no `lint` module; install `v0.2.0` or later.

@@ -1,52 +1,154 @@
 ---
 title: "Config file reference"
-description: "Every key of .vxlint.yml, read from the JSON Schema that editors use."
+description: "Every key of .vxlint.yml with its type and an example, read from the JSON Schema that editors use."
 source: "docs/vxlint.schema.json"
 ---
 
-Add this line at the top of `.vxlint.yml` for completion and validation in editors that use the YAML language server:
+The file is YAML, named `.vxlint.yml`. Unknown keys are errors. Add this line at the top for completion and validation in editors that use the YAML language server:
 
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
 ```
 
-## Top-level keys
-
-| Key | What it holds |
-|---|---|
-| `extends` | Config files, relative to this file, and built-in presets such as vxc:recommended, merged in order; a later one wins, and this file wins over all of them. |
-| `categories` | Level of every rule of a category. A rule's own entry under rules beats its category; an override beats both. |
-| `settings` | Settings that rules read. |
-| `rules` | Level of each rule; a rule that is not listed takes the level of its category, else is on at error, except nolint-unused, which is off. |
-| `options` | Options of one rule, under the rule id. A list you give replaces the default list, it does not extend it. |
-| `overrides` | Applied in order; the last matching override wins. An override sets rule levels and rule options. |
-| `full-parse` | Parse every file in full with go/parser, so a syntax error inside a function body is reported. |
-| `exclude` | Globs of files that are not linted. |
-
-## Rule ids
-
-`rules` and `overrides[].rules` take these ids, each set to `off`, `warn` or `error`:
-
-- [`doc-comment`](/docs/guide/linter/rules/doc-comment)
-- [`adr-ref`](/docs/guide/linter/rules/adr-ref)
-- [`clock-seam`](/docs/guide/linter/rules/clock-seam)
-- [`env-root`](/docs/guide/linter/rules/env-root)
-- [`layout`](/docs/guide/linter/rules/layout)
-- [`no-init`](/docs/guide/linter/rules/no-init)
-- [`forbid-call`](/docs/guide/linter/rules/forbid-call)
-- [`deny-import`](/docs/guide/linter/rules/deny-import)
-- [`nolint-unused`](/docs/guide/linter/rules/nolint-unused)
-
-## Options
-
-| Rule | Option | Description |
+| Key | Type | Description |
 |---|---|---|
-| `clock-seam` | `allow-dirs` | Top-level folders, besides main packages, where the call is allowed. Replaces app and cmd. |
-| `env-root` | `allow-dirs` | Top-level folders, besides main packages, where the call is allowed. Replaces app and cmd. |
-| `layout` | `forbidden-folders` | Folder names outside the layout. Replaces the shared list. |
-| `forbid-call` | `patterns` | Replaces the shared patterns. |
-| `forbid-call` | `exclude-dirs` | Folders where the calls are allowed. Replaces app and cmd. |
-| `forbid-call` | `exclude-files` | File base names where the calls are allowed. Replaces main.go. |
-| `deny-import` | `lists` | Replaces the shared ban lists. |
+| `extends` | list of strings | Config files, relative to this file, and built-in presets such as vxc:recommended, merged in order; a later one wins, and this file wins over all of them. |
+| `categories` | map | Level of every rule of a category. A rule's own entry under rules beats its category; an override beats both. |
+| `settings` | map | Settings that rules read. |
+| `rules` | map of rule id to level | Level of each rule; a rule that is not listed takes the level of its category, else is on at error, except nolint-unused, which is off. |
+| `options` | map | Options of one rule, under the rule id. A list you give replaces the default list, it does not extend it. |
+| `overrides` | list of objects | Applied in order; the last matching override wins. An override sets rule levels and rule options. |
+| `full-parse` | boolean | Parse every file in full with go/parser, so a syntax error inside a function body is reported. |
+| `typed` | list of strings | Typed go/analysis analyzers to run with the syntax rules: names, the groups govet, staticcheck and versatile, or all. The -typed flag beats it. |
+| `exclude` | list of strings | Globs of files that are not linted. |
 
-Defaults and examples: [Configuration](/docs/guide/linter/configuration).
+## `extends`
+
+Type: list of strings.
+
+Config files, relative to this file, and built-in presets such as vxc:recommended, merged in order; a later one wins, and this file wins over all of them.
+
+```yaml
+extends: [vxc:recommended, ./lint/base.yml]
+```
+
+## `categories`
+
+Type: map.
+
+Level of every rule of a category. A rule's own entry under rules beats its category; an override beats both.
+
+Categories: `correctness`, `suspicious`, `style`, `perf`, `restriction`, `pedantic`. Which rule is in which: [Rules](/docs/guide/linter/rules).
+
+```yaml
+categories:
+  restriction: warn
+  pedantic: off
+```
+
+## `settings`
+
+Type: map.
+
+Settings that rules read.
+
+| Key | Type | Description |
+|---|---|---|
+| `module-prefixes` | list of strings | Module path prefixes that count as this project's own code. |
+
+```yaml
+settings:
+  module-prefixes: [github.com/acme]
+```
+
+## `rules`
+
+Type: map of rule id to level.
+
+Level of each rule; a rule that is not listed takes the level of its category, else is on at error, except nolint-unused, which is off.
+
+Rule ids: [`doc-comment`](/docs/guide/linter/rules/doc-comment), [`adr-ref`](/docs/guide/linter/rules/adr-ref), [`clock-seam`](/docs/guide/linter/rules/clock-seam), [`env-root`](/docs/guide/linter/rules/env-root), [`layout`](/docs/guide/linter/rules/layout), [`no-init`](/docs/guide/linter/rules/no-init), [`forbid-call`](/docs/guide/linter/rules/forbid-call), [`deny-import`](/docs/guide/linter/rules/deny-import), [`nolint-unused`](/docs/guide/linter/rules/nolint-unused).
+
+```yaml
+rules:
+  doc-comment: warn
+  nolint-unused: warn
+```
+
+## `options`
+
+Type: map.
+
+Options of one rule, under the rule id. A list you give replaces the default list, it does not extend it.
+
+| Rule | Option | Type | Description |
+|---|---|---|---|
+| [`clock-seam`](/docs/guide/linter/rules/clock-seam#options) | `allow-dirs` | list of strings | Top-level folders, besides main packages, where the call is allowed. Replaces app and cmd. |
+| [`env-root`](/docs/guide/linter/rules/env-root#options) | `allow-dirs` | list of strings | Top-level folders, besides main packages, where the call is allowed. Replaces app and cmd. |
+| [`layout`](/docs/guide/linter/rules/layout#options) | `forbidden-folders` | list of strings | Folder names outside the layout. Replaces the shared list. |
+| [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `patterns` | list of objects | Replaces the shared patterns. |
+| [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `exclude-dirs` | list of strings | Folders where the calls are allowed. Replaces app and cmd. |
+| [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `exclude-files` | list of strings | File base names where the calls are allowed. Replaces main.go. |
+| [`deny-import`](/docs/guide/linter/rules/deny-import#options) | `lists` | list of objects | Replaces the shared ban lists. |
+
+The defaults and the shape of each list are on the rule's page.
+
+```yaml
+options:
+  clock-seam:
+    allow-dirs: [app, cmd, wiring]
+```
+
+## `overrides`
+
+Type: list of objects.
+
+Applied in order; the last matching override wins. An override sets rule levels and rule options.
+
+| Key | Type | Description |
+|---|---|---|
+| `files` (required) | list of strings | Globs relative to the folder of the config file; ** spans folders. |
+| `rules` | map of rule id to level |  |
+| `options` | map | Rule options for these files, merged key by key over the options of the file; a list replaces the list it names. |
+
+```yaml
+overrides:
+  - files: ["internal/legacy/**"]
+    rules: {doc-comment: off}
+    options:
+      forbid-call: {exclude-dirs: [app, cmd, legacy]}
+```
+
+## `full-parse`
+
+Type: boolean.
+
+Parse every file in full with go/parser, so a syntax error inside a function body is reported.
+
+```yaml
+full-parse: true
+```
+
+## `typed`
+
+Type: list of strings.
+
+Typed go/analysis analyzers to run with the syntax rules: names, the groups govet, staticcheck and versatile, or all. The -typed flag beats it.
+
+```yaml
+typed: [govet, staticcheck]
+```
+
+## `exclude`
+
+Type: list of strings.
+
+Globs of files that are not linted.
+
+```yaml
+exclude:
+  - vendor/**
+  - "*.pb.go"
+```
+
+Merging, precedence and globs: [Configuration](/docs/guide/linter/configuration).

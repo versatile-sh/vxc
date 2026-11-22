@@ -1,0 +1,10 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser edge
+nofinalnewline: a.go
+summary: no final newline
+-- a.go --
+package m
+
+var X = 1

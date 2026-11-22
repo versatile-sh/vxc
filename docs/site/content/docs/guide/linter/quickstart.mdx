@@ -1,56 +1,158 @@
 ---
 title: "Quickstart"
-description: "Run vxlint, choose the rules and their levels, and wire it into a commit hook."
+description: "Install vxlint, run it, choose rules and levels, and wire it into commits and CI."
 status: available
 ---
 
+The commands you will use every day, with their real output. The examples run in a small module, `example.com/shop`, with two packages that break rules on purpose.
+
+## Install
+
+Requires Go 1.27.3 or later.
+
+```sh
+go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.2.0
+```
+
+The binary lands in `$(go env GOBIN)`, or `$(go env GOPATH)/bin` when `GOBIN` is unset. `@latest` installs the newest release.
+
+## Usage
+
+```text
+vxlint [flags] [dir]
+```
+
+`dir` defaults to the current folder. Every flag: [CLI reference](/docs/guide/linter/cli).
+
 ## Run every rule
 
-```sh
-vxlint
+```text
+$ vxlint
+internal/quiet/quiet.go:27:2: use of `fmt.Println` forbidden because "write through an injected writer or logger"
+internal/quiet/quiet.go:35:11: time.Now: read time through the injected clock port
+internal/store/store.go:17:1: don't use `init` function
+internal/store/store.go:18:2: use of `fmt.Println` forbidden because "write through an injected writer or logger"
+internal/store/store.go:23:37: time.Now: read time through the injected clock port
+internal/store/store.go:28:12: os.Getenv: read configuration once in the composition root
+internal/store/store.go:31:6: exported Save has no doc comment
+internal/store/store.go:32:6: use of `context.Background` forbidden because "inherit the caller context"
+files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0
+$ echo $?
+1
 ```
 
-With no configuration file every rule is on at `error`, with the shared defaults, except `nolint-unused`, which is off.
+With no `.vxlint.yml`, every rule runs at `error` except `nolint-unused`. Findings go to standard output, sorted by file, line and column; the totals line goes to standard error. `errors=` counts files that failed to parse, not findings. Exit status 1 means at least one `error` finding: [Exit codes](/docs/guide/linter/exit-codes).
 
-## Run a few rules
+## Common workflows
 
-```sh
-vxlint -rules doc-comment,no-init .
+### Run a few rules
+
+```text
+$ vxlint -rules doc-comment,no-init .
+internal/store/store.go:17:1: don't use `init` function
+internal/store/store.go:31:6: exported Save has no doc comment
+files=5 excluded=1 bytes=1489 findings=2 errors=0 warnings=0
 ```
 
-`-rules` runs exactly the named rules and beats the configuration file.
+`-rules` runs exactly those rules for this run and beats the config file. The rule ids: [Rules](/docs/guide/linter/rules).
 
-## Count only
+### Create a config file
 
-```sh
-vxlint -count .
-```
-
-## Set levels in a file
-
-Create `.vxlint.yml` at the module root:
+There is no `init` command. Write `.vxlint.yml` at the module root, or generate it from a golangci-lint config with [`vxlint migrate -write`](/docs/guide/linter/migrate). A starting point that keeps the rules that point at likely problems and leaves the policy rules off:
 
 ```yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
+extends: [vxc:recommended]
+
 rules:
-  doc-comment: warn
+  no-init: error
   nolint-unused: warn
-exclude: ["*.pb.go"]
+
+overrides:
+  - files: ["internal/quiet/**"]
+    rules: {clock-seam: warn}
 ```
 
-A `warn` finding is printed with `warning:` after the position and does not fail the run. Every key: [Configuration](/docs/guide/linter/configuration).
+```text
+$ vxlint -config recommended.yml
+internal/quiet/quiet.go:35:11: warning: time.Now: read time through the injected clock port
+internal/quiet/quiet.go:35:17: warning: //nolint directive for env-root suppresses nothing
+internal/store/store.go:17:1: don't use `init` function
+internal/store/store.go:23:37: time.Now: read time through the injected clock port
+internal/store/store.go:28:12: os.Getenv: read configuration once in the composition root
+internal/store/store.go:31:6: warning: exported Save has no doc comment
+files=5 excluded=1 bytes=1489 findings=6 errors=0 warnings=3
+```
 
-## Before every commit
+Named `.vxlint.yml`, the file is found without `-config`. A `warn` finding prints `warning:` and does not fail the run. Every key: [Configuration](/docs/guide/linter/configuration).
 
-vxlint finishes in milliseconds on most modules, so it fits a pre-commit hook. With [lefthook](https://github.com/evilmartians/lefthook):
+### Silence one finding
+
+```go
+return time.Now() //nolint:clock-seam // benchmarks need wall time
+```
+
+Every placement: [Inline ignore comments](/docs/guide/linter/ignore-comments).
+
+### Skip files
+
+```yaml
+exclude:
+  - "*.pb.go"
+  - internal/legacy/**
+```
+
+[Ignore files](/docs/guide/linter/ignore-files).
+
+### Count only
+
+```text
+$ vxlint -count .
+files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0
+```
+
+### Machine-readable output
+
+```sh
+vxlint -format json .
+```
+
+`json`, `sarif` and `github`, with samples: [Output formats](/docs/guide/linter/output-formats).
+
+### Fail CI reliably
+
+```sh
+vxlint -full-parse .
+```
+
+Without `-full-parse`, vxlint skips function bodies that no rule reads, so a syntax error inside one passes. In CI, always add it: [CI](/docs/guide/linter/ci).
+
+### Before every commit
+
+With [lefthook](https://github.com/evilmartians/lefthook), in `lefthook.yml`:
 
 ```yaml
 pre-commit:
-  commands:
-    vxlint:
+  jobs:
+    - name: vxlint
       glob: "*.go"
-      run: vxlint
+      run: vxlint -full-parse
 ```
 
-## In CI
+vxlint lints the whole module in well under a second on most modules, so the hook does not pass the staged files. More hooks: [CI](/docs/guide/linter/ci#git-hooks).
 
-Add `-full-parse`, so a syntax error inside a function body is reported: [CI](/docs/guide/linter/ci).
+## There is no
+
+| Command | Instead |
+|---|---|
+| `--fix` | Fix by hand |
+| `--init` | Write the file, or `vxlint migrate -write` |
+| A rule list command | [Rules](/docs/guide/linter/rules) |
+| A print-config command | Read the file; the precedence is in [Configuration](/docs/guide/linter/configuration#precedence) |
+
+## Next steps
+
+- [Configuration](/docs/guide/linter/configuration)
+- [CI](/docs/guide/linter/ci) and [Editor setup](/docs/guide/linter/editors)
+- [Coding agents](/docs/guide/linter/coding-agents)
+- [Migrate](/docs/guide/linter/migrate) from golangci-lint

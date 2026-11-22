@@ -1,0 +1,196 @@
+// Package config reads .vxfmt.yml, which has the shape of the formatters section of a golangci-lint v2 config: the
+// formatters to enable, their settings, and the files to leave alone.
+package config
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"regexp"
+	"slices"
+	"strings"
+
+	"go.yaml.in/yaml/v3"
+)
+
+// FileName is the configuration file vxfmt looks for, from the run directory up to the filesystem root.
+const FileName = ".vxfmt.yml"
+
+// Formatter names, in the order a run applies them.
+const (
+	GoFmt     = "gofmt"
+	GoFumpt   = "gofumpt"
+	GoImports = "goimports"
+	Gci       = "gci"
+)
+
+// Order is every formatter vxfmt runs, in the order it applies them, which is golangci-lint's.
+var Order = []string{GoFmt, GoFumpt, GoImports, Gci}
+
+// Generated-file modes of exclusions.generated, with golangci-lint's meanings.
+const (
+	GeneratedLax     = "lax"
+	GeneratedStrict  = "strict"
+	GeneratedDisable = "disable"
+)
+
+// Rewrite is one gofmt -r rule.
+type Rewrite struct {
+	Pattern     string `yaml:"pattern,omitempty"`
+	Replacement string `yaml:"replacement,omitempty"`
+}
+
+// GoFmtSettings holds the gofmt settings.
+type GoFmtSettings struct {
+	Simplify     *bool     `yaml:"simplify,omitempty"`
+	RewriteRules []Rewrite `yaml:"rewrite-rules,omitempty"`
+}
+
+// Extra holds gofumpt's opt-in rules.
+type Extra struct {
+	GroupParams   bool `yaml:"group-params,omitempty"`
+	ClotheReturns bool `yaml:"clothe-returns,omitempty"`
+	BalanceCalls  bool `yaml:"balance-calls,omitempty"`
+}
+
+// GoFumptSettings holds the gofumpt settings; empty values are read from each file's go.mod, as the gofumpt command does.
+type GoFumptSettings struct {
+	ModulePath  string `yaml:"module-path,omitempty"`
+	LangVersion string `yaml:"lang-version,omitempty"`
+	ExtraRules  bool   `yaml:"extra-rules,omitempty"`
+	Extra       Extra  `yaml:"extra,omitempty"`
+}
+
+// GoImportsSettings holds the goimports settings.
+type GoImportsSettings struct {
+	LocalPrefixes []string `yaml:"local-prefixes,omitempty"`
+}
+
+// GciSettings holds the gci settings.
+type GciSettings struct {
+	Sections         []string `yaml:"sections,omitempty"`
+	NoInlineComments bool     `yaml:"no-inline-comments,omitempty"`
+	NoPrefixComments bool     `yaml:"no-prefix-comments,omitempty"`
+	CustomOrder      bool     `yaml:"custom-order,omitempty"`
+	NoLexOrder       bool     `yaml:"no-lex-order,omitempty"`
+}
+
+// Settings holds the settings of each formatter.
+type Settings struct {
+	GoFmt     GoFmtSettings     `yaml:"gofmt,omitempty"`
+	GoFumpt   GoFumptSettings   `yaml:"gofumpt,omitempty"`
+	GoImports GoImportsSettings `yaml:"goimports,omitempty"`
+	Gci       GciSettings       `yaml:"gci,omitempty"`
+}
+
+// Exclusions lists the files no formatter touches: generated files by mode, and paths by regular expression.
+type Exclusions struct {
+	Generated string   `yaml:"generated,omitempty"`
+	Paths     []string `yaml:"paths,omitempty"`
+}
+
+// Config is a parsed .vxfmt.yml.
+type Config struct {
+	Enable     []string   `yaml:"enable,omitempty"`
+	Settings   Settings   `yaml:"settings,omitempty"`
+	Exclusions Exclusions `yaml:"exclusions,omitempty"`
+	Path       string     `yaml:"-,omitempty"`
+	paths      []*regexp.Regexp
+}
+
+// Default is the configuration without a file: gofmt with -s, generated files left alone as golangci-lint does.
+func Default() *Config {
+	c := &Config{Enable: []string{GoFmt}}
+	_ = c.validate()
+	return c
+}
+
+// Load reads and validates the file at path.
+func Load(path string) (*Config, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	c, err := Parse(data)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	c.Path = path
+	return c, nil
+}
+
+// Parse decodes and validates a configuration, rejecting unknown keys.
+func Parse(data []byte) (*Config, error) {
+	c := &Config{}
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	dec.KnownFields(true)
+	if err := dec.Decode(c); err != nil && !errors.Is(err, io.EOF) {
+		return nil, err
+	}
+	return c, c.validate()
+}
+
+func (c *Config) validate() error {
+	for _, f := range c.Enable {
+		if !slices.Contains(Order, f) {
+			return fmt.Errorf("enable: unknown formatter %q; known formatters: %s", f, strings.Join(Order, ", "))
+		}
+	}
+	if len(c.Enable) == 0 {
+		return errors.New("enable: no formatter; enable at least one of " + strings.Join(Order, ", "))
+	}
+	switch c.Exclusions.Generated {
+	case "":
+		c.Exclusions.Generated = GeneratedLax
+	case GeneratedLax, GeneratedStrict, GeneratedDisable:
+	default:
+		return fmt.Errorf("exclusions.generated: %q is not one of lax, strict, disable", c.Exclusions.Generated)
+	}
+	c.paths = nil
+	for _, p := range c.Exclusions.Paths {
+		re, err := regexp.Compile(p)
+		if err != nil {
+			return fmt.Errorf("exclusions.paths: %w", err)
+		}
+		c.paths = append(c.paths, re)
+	}
+	if c.Settings.GoFmt.Simplify == nil {
+		t := true
+		c.Settings.GoFmt.Simplify = &t
+	}
+	if c.Settings.GoFumpt.ExtraRules {
+		c.Settings.GoFumpt.Extra = Extra{GroupParams: true, ClotheReturns: true, BalanceCalls: true}
+	}
+	return nil
+}
+
+// Enabled reports whether the formatter name is enabled.
+func (c *Config) Enabled(name string) bool { return slices.Contains(c.Enable, name) }
+
+// Excluded reports whether rel, a slash-separated path relative to the run directory, matches exclusions.paths.
+func (c *Config) Excluded(rel string) bool {
+	for _, re := range c.paths {
+		if re.MatchString(rel) {
+			return true
+		}
+	}
+	return false
+}
+
+// Hash identifies the configuration's effect on output, for the cache key.
+func (c *Config) Hash() string {
+	norm := *c
+	norm.Path = ""
+	norm.Enable = slices.Clone(c.Enable)
+	slices.Sort(norm.Enable)
+	data, err := yaml.Marshal(&norm)
+	if err != nil {
+		data = []byte(fmt.Sprint(norm))
+	}
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:])
+}

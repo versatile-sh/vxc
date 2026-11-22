@@ -128,3 +128,22 @@ func FuzzRule(f *testing.F) {
 		})
 	})
 }
+
+func TestPatternWithoutMessageNamesThePattern(t *testing.T) {
+	rule, err := forbidcall.Rule{}.Configure(forbidcall.Options{Patterns: []forbidcall.Pattern{{Match: `^strings\.Title$`}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, "a.go", "package m\n\nimport \"strings\"\n\nvar _ = strings.Title(\"x\")\n", parser.ParseComments)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	rule.Check(port.File{AST: f, Path: "a.go", PkgPath: modulePath, Module: modulePath}, func(_ token.Pos, format string, args ...any) {
+		got = append(got, fmt.Sprintf(format, args...))
+	})
+	if want := "use of `strings.Title` forbidden by pattern `^strings\\.Title$`"; len(got) != 1 || got[0] != want {
+		t.Errorf("findings = %q, want [%q], the text of forbidigo", got, want)
+	}
+}

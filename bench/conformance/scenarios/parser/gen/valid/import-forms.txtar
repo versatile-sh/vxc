@@ -1,0 +1,17 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser valid
+summary: dot, blank and alias imports
+-- a.go --
+package m
+
+import (
+	_ "embed"
+	str "strings"
+	. "unicode"
+)
+
+var _ = str.ToUpper
+
+var _ = IsUpper

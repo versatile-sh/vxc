@@ -1,0 +1,28 @@
+tool: vxlint
+peers: golangci-lint
+category: edge
+tags: exit
+rules: no-init forbid-call
+diverge: golangci-lint=uniq-by-line
+class: vxlint=findings golangci-lint=findings
+summary: golangci-lint's default keeps one issue per line; vxlint reports each
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "fmt"
+
+func init() { fmt.Println() }
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gochecknoinits, forbidigo]
+  settings:
+    forbidigo:
+      forbid:
+        - pattern: '^fmt\.Print.*$'
+          msg: write through an injected writer or logger

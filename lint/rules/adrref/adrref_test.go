@@ -121,7 +121,7 @@ func FuzzRule(f *testing.F) {
 		if err != nil {
 			return
 		}
-		adrref.Rule{}.Check(port.File{AST: file}, func(pos token.Pos, _ string, _ ...any) {
+		adrref.Rule{}.Check(port.File{AST: file, Src: src}, func(pos token.Pos, _ string, _ ...any) {
 			if !pos.IsValid() {
 				t.Fatalf("finding at an invalid position")
 			}

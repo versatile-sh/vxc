@@ -1,0 +1,13 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: edge
+tags: vxfmt goimports
+summary: a missing standard import that goimports adds
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func F() string { return strings.ToUpper("x") }

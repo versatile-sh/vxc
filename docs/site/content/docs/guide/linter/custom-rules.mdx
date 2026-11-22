@@ -4,6 +4,19 @@ description: "Rules are Go code compiled into vxlint. There is no plugin loader.
 status: available
 ---
 
-vxlint has no plugin system: it does not load rules at run time, from Go plugins or from any other language. A rule is a Go type in the repository, registered in `lint/rules/rules.go` and compiled into the binary.
+vxlint has no plugin system. It loads no rule at run time, from Go plugins, WebAssembly or another language, and a config file cannot define a pattern rule. Every rule is a Go type in the repository, registered in `lint/rules/rules.go` and compiled into the binary.
 
-To add a rule, write it in a fork or contribute it: [Adding rules](/docs/contribute/adding-rules) covers the `SyntaxRule` contract, the folder layout, the golden fixtures, the bite check, the fuzz target and the parity test.
+## What you can configure without code
+
+| Need | Use |
+|---|---|
+| Ban a function or method | [`forbid-call`](/docs/guide/linter/rules/forbid-call) `patterns`: a regular expression on the qualified name |
+| Ban an import | [`deny-import`](/docs/guide/linter/rules/deny-import) `lists` |
+| Ban a folder name | [`layout`](/docs/guide/linter/rules/layout) `forbidden-folders` |
+| Allow wall-clock or environment reads in more folders | `allow-dirs` of [`clock-seam`](/docs/guide/linter/rules/clock-seam) and [`env-root`](/docs/guide/linter/rules/env-root) |
+
+## Write a rule
+
+A rule implements the `SyntaxRule` contract: it receives one parsed file with its path, package path and module path, and reports positions with a message. Write it in a fork or contribute it upstream: [Adding rules](/docs/contribute/adding-rules) covers the contract, the folder layout, the golden fixtures, the bite check, the fuzz target and the parity test.
+
+A rule that needs types or another file's declarations cannot be written yet: see [Multi-file analysis](/docs/guide/linter/multi-file-analysis).

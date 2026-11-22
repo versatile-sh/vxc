@@ -1,20 +1,52 @@
 ---
 title: "nolint-unused"
-description: "Reports a //nolint directive that silences nothing, like nolintlint. Off by default."
+description: "Reports a //nolint directive that silences nothing. Off by default."
 source: "docs/configuration.md"
 ---
 
-`nolint-unused` · package `kit/nolint` · category `pedantic` · off by default
+| Property | Value |
+|---|---|
+| Category | [`pedantic`](/docs/guide/linter/configuration#categories) |
+| Default level | `off` |
+| In `vxc:recommended` | `off` |
+| Options | None |
+| Automatic fix | None |
+| golangci-lint equivalent | [`nolintlint`](https://github.com/golangci/golangci-lint/tree/main/pkg/golinters/nolintlint) |
 
-## What it reports
+## What it does
 
 `rules: {nolint-unused: warn}` reports a `//nolint:rule` that silences nothing for a rule that ran on the file, like `nolintlint`. It is off by default. A bare `//nolint` or `//nolint:all` is never reported, because vxlint cannot see the findings of the other linters it silences.
 
-## Configure
+## Why
+
+A `//nolint:rule` that silences nothing is left over from code that changed. It hides the next real finding on that line, and it tells the reader that a rule fires where it does not. The rule reports each such directive so it can be deleted.
+
+## Example
+
+In an example module, with this config:
+
+```yaml title="unused.yml"
+rules:
+  nolint-unused: warn
+```
+
+```text
+$ vxlint -config unused.yml internal/quiet
+internal/quiet/quiet.go:27:2: use of `fmt.Println` forbidden because "write through an injected writer or logger"
+internal/quiet/quiet.go:35:11: time.Now: read time through the injected clock port
+internal/quiet/quiet.go:35:17: warning: //nolint directive for env-root suppresses nothing
+files=1 excluded=0 bytes=713 findings=3 errors=0 warnings=1
+$ echo $?
+1
+```
+
+Line 35 holds `_ = time.Now() //nolint:env-root`: `env-root` reports nothing there, so the directive is reported, and the `clock-seam` finding it was meant to hide is reported too. The file: [Inline ignore comments](/docs/guide/linter/ignore-comments#example).
+
+## How to use
 
 ```yaml
 rules:
   nolint-unused: warn
 ```
 
-It is set only by the configuration file: `-rules` does not turn it on.
+Only the configuration file turns it on: `-rules` does not accept it.

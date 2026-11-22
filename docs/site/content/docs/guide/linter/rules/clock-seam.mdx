@@ -4,26 +4,114 @@ description: "Reports time.Now, time.Since and time.Until, as calls or function 
 source: "lint/rules/clockseam"
 ---
 
-`clock-seam` · package `lint/rules/clockseam` · category `suspicious` · on at `error` by default
+| Property | Value |
+|---|---|
+| Category | [`suspicious`](/docs/guide/linter/configuration#categories) |
+| Default level | `error` |
+| In `vxc:recommended` | `error` |
+| Options | `allow-dirs` |
+| Automatic fix | None |
 
-Category `suspicious`: a wall-clock read hides an input and makes code hard to test. [Categories](/docs/guide/linter/configuration#categories).
+## What it does
 
-## What it reports
+Reports time.Now, time.Since and time.Until, as calls or function values, outside app/, cmd/, main packages, tests and clock packages.
 
-Reports time.Now, time.Since and time.Until, as calls or function values, outside app/, cmd/, main packages, tests and clock packages. A clock package's folder or name starts or ends with "clock".
+## Why
 
-It is the clockseam rule of go-lint (MIT, see NOTICE) as a per-file syntax rule: no wall-clock reads outside the composition root, tests, test kits and clock packages.
+A function that calls `time.Now` has an input the caller cannot see or set. Its result changes with the wall clock, so a test of it either sleeps, accepts a range, or cannot check the value at all. Read the time in one place, the composition root, and pass a clock (an interface or a `func() time.Time`) to the code that needs it; a test then passes a fixed clock.
 
-## Configure
+The rule allows the call where the clock is wired or faked: the top-level folders in `allow-dirs` (`app/` and `cmd/` by default), every `main` package, every `_test.go` file, test kits (a package folder whose name ends in `test`), and clock packages (a folder or package name that starts or ends with `clock`). A function value counts as a read: `var now = time.Now` is reported.
+
+## Examples
+
+From the rule's test fixtures. The test fails if the rule's findings differ from these.
+
+### Incorrect
+
+```go title="m/service/service.go"
+package service
+
+import "time"
+
+func Stamp() time.Time {
+	return time.Now()
+}
+
+var now = time.Now
+
+func Age(t time.Time) time.Duration {
+	_ = now
+	return time.Since(t)
+}
+
+func Fixed() time.Time {
+	return time.Unix(0, 0)
+}
+```
+
+| Line | Finding (pattern) |
+|---|---|
+| 6 | `time.Now: read time through the injected clock port` |
+| 9 | `time.Now: read time through the injected clock port` |
+| 13 | `time.Since: read time through the injected clock port` |
+
+### Correct
+
+```go title="m/app/app.go"
+package app
+
+import "time"
+
+var Now = time.Now
+```
+
+```go title="m/clock/clock.go"
+package clock
+
+import "time"
+
+func Now() time.Time { return time.Now() }
+```
+
+```go title="m/service/service_test.go"
+package service
+
+import (
+	"testing"
+	"time"
+)
+
+func TestStamp(t *testing.T) {
+	_ = time.Now()
+}
+```
+
+## Options
+
+| Option | What it does | Default |
+|---|---|---|
+| `allow-dirs` | Top-level folders where the call is allowed, besides main packages, tests and test kits | `[app, cmd]` |
+
+```yaml
+options:
+  clock-seam:
+    allow-dirs: [app, cmd, wiring]
+```
+
+## How to use
+
+In `.vxlint.yml`:
 
 ```yaml
 rules:
-  clock-seam: warn
+  clock-seam: error
 ```
 
-| Rule | Option | Default |
-|---|---|---|
-| `clock-seam`, `env-root` | `allow-dirs`: top-level folders where the call is allowed, besides main packages, tests and test kits | `[app, cmd]` |
+For one run, only this rule:
+
+```sh
+vxlint -rules clock-seam .
+```
 
 ## Silence one finding
 
@@ -33,31 +121,7 @@ rules:
 
 On the line of the finding, or on its own line above the declaration or statement. Every placement: [Inline ignore comments](/docs/guide/linter/ignore-comments).
 
-## Example
+## References
 
-From the rule's test fixtures, `lint/rules/clockseam/testdata/m/extras/extras.go`:
-
-```go
-package extras
-
-import (
-	. "time"
-	clk "time"
-)
-
-var a = clk.Now()
-
-var b = Since
-
-var c = Until(Time{})
-
-type d struct{ Now int }
-
-var e = d{Now: 1}
-```
-
-| Line | Reported (message pattern) |
-|---|---|
-| 8 | `time.Now` |
-| 10 | `time.Since` |
-| 12 | `time.Until` |
+- Source: [`lint/rules/clockseam/clockseam.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/clockseam/clockseam.go)
+- Rationale and examples: [`docs/rules/clock-seam.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/clock-seam.md)

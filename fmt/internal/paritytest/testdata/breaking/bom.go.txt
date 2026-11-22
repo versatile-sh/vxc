@@ -1,0 +1,10 @@
+﻿package breaking
+
+import (
+"strings"
+  "fmt"
+)
+
+func Bom() string {
+return fmt.Sprint(strings.ToUpper("x"))
+}

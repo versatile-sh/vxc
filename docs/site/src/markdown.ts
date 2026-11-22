@@ -7,7 +7,7 @@ const routes: Record<string, string> = {
   "ARCHITECTURE.md": "/docs/learn/architecture",
   "docs/benchmarks/results.md": "/docs/guide/benchmarks",
   "docs/benchmarks/methodology.md": "/docs/learn/benchmark-methodology",
-  "docs/benchmarks/index.html": "/benchmarks/report.html",
+  "docs/benchmarks/index.html": "/docs/guide/linter/benchmarks",
   "docs/rules/authoring.md": "/docs/contribute/adding-rules",
   "CONTRIBUTING.md": "/docs/contribute",
   "CHANGELOG.md": "/docs/guide/releases",
@@ -85,4 +85,16 @@ export function goOnly(text: string): string {
     .split(/\n{2,}/)
     .filter((block) => !/\b(oxlint|oxc|eslint)\b/i.test(block))
     .join("\n\n");
+}
+
+/** Rewrites the names of Versatile's internal linter in historical text to neutral wording, for the public release notes. */
+export function neutralNames(text: string): string {
+  return text
+    .replace(/`vlint -doccomment`/g, "the previous linter's doc-comment check")
+    .replace(/`vlint -<rule>`/g, "the previous linter")
+    .replace(/`vlint ([^`]*)`/g, "the previous linter")
+    .replace(/`vlint`/g, "the previous linter")
+    .replace(/\bvlint\b/g, "the previous linter")
+    .replace(/go-lint v?\d+(\.\d+)*/g, "the earlier Versatile rule set")
+    .replace(/\bgo-lint\b/g, "the earlier Versatile rule set");
 }

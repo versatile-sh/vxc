@@ -27,12 +27,29 @@ func TestMain(m *testing.M) {
 
 func child(mode string) {
 	switch mode {
-	case "alloc":
+	case "alloc", "hold":
 		buf := make([]byte, 64<<20)
 		for i := range buf {
 			buf[i] = byte(i)
 		}
 		fmt.Println("allocated", len(buf))
+		if mode == "hold" {
+			time.Sleep(300 * time.Millisecond)
+		}
+		os.Exit(0)
+	case "pair":
+		var cs []*exec.Cmd
+		for range 2 {
+			c := exec.Command(os.Args[0])
+			c.Env = append(os.Environ(), childEnv+"=hold")
+			if c.Start() != nil {
+				os.Exit(98)
+			}
+			cs = append(cs, c)
+		}
+		for _, c := range cs {
+			_ = c.Wait()
+		}
 		os.Exit(0)
 	case "spawn":
 		c := exec.Command("sleep", "60")
@@ -63,6 +80,16 @@ func TestRunReportsOutputExitCPUAndPeakMemory(t *testing.T) {
 	}
 	if s.Wall <= 0 || s.User+s.Sys <= 0 {
 		t.Fatalf("wall=%v cpu=%v", s.Wall, s.User+s.Sys)
+	}
+}
+
+func TestRunAddsUpTheMemoryOfTheProcessTree(t *testing.T) {
+	s, err := measure.Run(t.Context(), time.Now, t.TempDir(), []string{childEnv + "=pair"}, &bytes.Buffer{}, os.Args[0])
+	if err != nil || s.Exit != 0 {
+		t.Fatalf("run: %v, exit %d", err, s.Exit)
+	}
+	if s.MaxRSSKiB < 64<<10 || s.TreeRSSKiB < s.MaxRSSKiB+32<<10 {
+		t.Fatalf("largest process %d KiB, tree %d KiB; want the tree near the sum of two 64 MiB children", s.MaxRSSKiB, s.TreeRSSKiB)
 	}
 }
 

@@ -30,6 +30,43 @@ func (q *queue) Pop() any {
 	return n
 }
 
+type budget struct {
+	mu          sync.Mutex
+	cond        *sync.Cond
+	limit, used int64
+}
+
+func newBudget(limit int64) *budget {
+	if limit <= 0 {
+		return nil
+	}
+	b := &budget{limit: limit}
+	b.cond = sync.NewCond(&b.mu)
+	return b
+}
+
+func (b *budget) acquire(w int64) {
+	if b == nil {
+		return
+	}
+	b.mu.Lock()
+	for b.used > 0 && b.used+w > b.limit {
+		b.cond.Wait()
+	}
+	b.used += w
+	b.mu.Unlock()
+}
+
+func (b *budget) release(w int64) {
+	if b == nil {
+		return
+	}
+	b.mu.Lock()
+	b.used -= w
+	b.cond.Broadcast()
+	b.mu.Unlock()
+}
+
 func (g *graph) priorities() {
 	order := make([]*node, 0, len(g.nodes))
 	left := make(map[*node]int, len(g.nodes))

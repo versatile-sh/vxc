@@ -1,0 +1,17 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: edge
+tags: vxfmt gofumpt
+summary: a case clause on one line
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func F(n int) {
+	switch n {
+	case 1: println()
+	}
+}

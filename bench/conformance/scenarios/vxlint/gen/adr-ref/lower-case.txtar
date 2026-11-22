@@ -1,0 +1,15 @@
+tool: vxlint
+peers: vlint
+category: finding
+tags: vlint adr-ref
+rules: adr-ref
+summary: a lower-case design-record id
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+// F follows adr-12.
+func F() {}

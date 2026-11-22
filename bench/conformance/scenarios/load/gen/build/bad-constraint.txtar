@@ -1,0 +1,15 @@
+tool: kit/load
+peers: go-list
+category: finding
+tags: load build-tags error
+summary: a malformed build constraint
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- b.go --
+//go:build (linux
+
+package m

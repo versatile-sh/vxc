@@ -1,0 +1,16 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: nolint deny-import
+rules: deny-import
+summary: //nolint:all suppresses every linter (deny-import)
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "log" //nolint:all
+
+func F() { log.Print() }

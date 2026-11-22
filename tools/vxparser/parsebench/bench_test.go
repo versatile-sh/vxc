@@ -13,8 +13,8 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/golang"
-	"github.com/versatile-sh/vxc/lint/golang/scan"
 	"github.com/versatile-sh/vxc/lint/golang/shallow"
+	"github.com/versatile-sh/vxc/parser/scan"
 	"github.com/versatile-sh/vxc/tools/vxparser/compact"
 	"github.com/versatile-sh/vxc/tools/vxparser/fork"
 	"github.com/versatile-sh/vxc/tools/vxparser/syntax"

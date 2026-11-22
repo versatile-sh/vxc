@@ -2,6 +2,7 @@ package typed_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -255,5 +256,27 @@ func TestPrefilterSkipsPackagesNoAnalyzerCanReport(t *testing.T) {
 	got := lint(t, dir, nil, nil, "v1", "errorsas")
 	if got.stats.Prefilter != got.stats.Roots {
 		t.Fatalf("prefiltered %d of %d roots; none imports errors", got.stats.Prefilter, got.stats.Roots)
+	}
+}
+
+func TestSchemaListsTheTypedAnalyzers(t *testing.T) {
+	raw, err := os.ReadFile("../../docs/vxlint.schema.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var schema struct {
+		Properties struct {
+			Typed struct {
+				Items struct {
+					Enum []string `json:"enum"`
+				} `json:"items"`
+			} `json:"typed"`
+		} `json:"properties"`
+	}
+	if err := json.Unmarshal(raw, &schema); err != nil {
+		t.Fatal(err)
+	}
+	if want := append(typed.Names(), "govet", "staticcheck", "versatile", "all"); !slices.Equal(schema.Properties.Typed.Items.Enum, want) {
+		t.Fatalf("schema typed = %v, engine = %v", schema.Properties.Typed.Items.Enum, want)
 	}
 }

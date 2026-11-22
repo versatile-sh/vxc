@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/gob"
+	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -16,15 +17,29 @@ import (
 	"github.com/versatile-sh/vxc/kit/cache"
 )
 
-// CachedList is a Loader that keeps the go list result in a Store. The key covers the environment, the go.mod, go.sum,
-// go.work and go.work.sum files, and the name and content of every .go file under the module roots the last listing
-// found mutable (not in GOROOT or the module cache), so a new import, build line, file or package forces a new go list.
+// CachedList is a Loader that keeps the go list result in a Store, keyed on the environment, the go.mod, go.sum and go.work
+// files and every .go file under the mutable module roots, so a new import, build line, file or package lists again.
 type CachedList struct {
-	List  GoList
+	List  Lister
 	Store cache.Store
 }
 
+// Lister is a Loader in two steps, so a listing can be cached between them: the environment, then the packages.
+type Lister interface {
+	Loader
+	Env(ctx context.Context, dir string) (Env, error)
+	List(ctx context.Context, dir string, patterns []string) ([]*Package, error)
+}
+
 type listRoots struct{ Roots []string }
+
+// Compile passes to the wrapped loader when it can run the cgo preprocessor.
+func (c CachedList) Compile(ctx context.Context, dir string, paths []string) (map[string][]string, error) {
+	if cc, ok := any(c.List).(Compiler); ok {
+		return cc.Compile(ctx, dir, paths)
+	}
+	return nil, errors.New("the loader cannot run the cgo preprocessor")
+}
 
 // Load returns the cached listing when nothing it depends on changed, or runs go list and caches its result.
 func (c CachedList) Load(ctx context.Context, dir string, patterns []string) (Env, []*Package, error) {
@@ -43,8 +58,8 @@ func (c CachedList) Load(ctx context.Context, dir string, patterns []string) (En
 	if raw, ok, _ := c.Store.Get(k1); ok {
 		var r listRoots
 		if gob.NewDecoder(bytes.NewReader(raw)).Decode(&r) == nil {
-			sums, k2 := manifest(k1, r.Roots)
-			if raw, ok, _ := c.Store.Get(k2); ok {
+			sums, k2, err := manifest(k1, r.Roots)
+			if raw, ok, _ := c.Store.Get(k2); ok && err == nil {
 				var pkgs []*Package
 				if gob.NewDecoder(bytes.NewReader(raw)).Decode(&pkgs) == nil {
 					attach(pkgs, sums)
@@ -58,8 +73,8 @@ func (c CachedList) Load(ctx context.Context, dir string, patterns []string) (En
 		return env, nil, err
 	}
 	roots := mutableRoots(env, pkgs)
-	sums, k2 := manifest(k1, roots)
-	if !slices.ContainsFunc(pkgs, func(p *Package) bool { return p.Error != nil }) {
+	sums, k2, err := manifest(k1, roots)
+	if err == nil && !slices.ContainsFunc(pkgs, func(p *Package) bool { return p.Error != nil }) {
 		var rb, pb bytes.Buffer
 		if gob.NewEncoder(&rb).Encode(listRoots{roots}) == nil && gob.NewEncoder(&pb).Encode(pkgs) == nil {
 			_ = c.Store.Put(k2, pb.Bytes())
@@ -104,12 +119,12 @@ func mutableRoots(env Env, pkgs []*Package) []string {
 	return out
 }
 
-func manifest(k1 cache.Key, roots []string) (map[string]cache.Key, cache.Key) {
+func manifest(k1 cache.Key, roots []string) (map[string]cache.Key, cache.Key, error) {
 	var files []string
 	for _, r := range roots {
-		_ = filepath.WalkDir(r, func(p string, d fs.DirEntry, err error) error {
+		err := filepath.WalkDir(r, func(p string, d fs.DirEntry, err error) error {
 			if err != nil {
-				return nil
+				return err
 			}
 			if d.IsDir() {
 				name := d.Name()
@@ -123,9 +138,13 @@ func manifest(k1 cache.Key, roots []string) (map[string]cache.Key, cache.Key) {
 			}
 			return nil
 		})
+		if err != nil {
+			return nil, cache.Key{}, err
+		}
 	}
 	slices.Sort(files)
 	sums := make([]cache.Key, len(files))
+	errs := make([]error, len(files))
 	var wg sync.WaitGroup
 	next := make(chan int, len(files))
 	for i := range files {
@@ -135,13 +154,15 @@ func manifest(k1 cache.Key, roots []string) (map[string]cache.Key, cache.Key) {
 	for range runtime.GOMAXPROCS(0) {
 		wg.Go(func() {
 			for i := range next {
-				if data, err := os.ReadFile(files[i]); err == nil {
-					sums[i] = sha256.Sum256(data)
-				}
+				data, err := os.ReadFile(files[i])
+				sums[i], errs[i] = sha256.Sum256(data), err
 			}
 		})
 	}
 	wg.Wait()
+	if err := errors.Join(errs...); err != nil {
+		return nil, cache.Key{}, err
+	}
 	var b bytes.Buffer
 	b.Write(k1[:])
 	out := make(map[string]cache.Key, len(files))
@@ -149,7 +170,7 @@ func manifest(k1 cache.Key, roots []string) (map[string]cache.Key, cache.Key) {
 		write(&b, f, string(sums[i][:]))
 		out[f] = sums[i]
 	}
-	return out, sha256.Sum256(b.Bytes())
+	return out, sha256.Sum256(b.Bytes()), nil
 }
 
 func attach(pkgs []*Package, sums map[string]cache.Key) {

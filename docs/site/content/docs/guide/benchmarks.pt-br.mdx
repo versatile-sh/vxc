@@ -6,40 +6,25 @@ source: "docs/benchmarks/results.md"
 
 {/* i18n-meta:b10f32bcd537 */}
 
-{/* i18n-section:b86ca9c5306e */}
+{/* i18n-section:33bfc993a090 */}
 
-As tabelas ordenáveis, o gráfico e a tabela de paridade estão no [relatório de benchmark](/benchmarks/report.html). Como cada número é medido: [Metodologia de benchmark](/docs/learn/benchmark-methodology).
+Todos os resultados abaixo foram medidos como descreve [Metodologia de benchmark](/docs/learn/benchmark-methodology). O gráfico em ranking, os casos e as provas estão em [benchmarks do vxlint](/docs/guide/linter/benchmarks).
 
-Medido em 2026-11-21 em um AMD Ryzen 7 5700X de 8 núcleos com 46 GB de memória, Linux, seguindo [methodology.md](/docs/learn/benchmark-methodology): quatro núcleos físicos, `nice 19`, um aquecimento e cinco execuções, mediana (mínimo). Uma sessão de desktop estava em execução na máquina.
+Medido em 2026-11-21 em um AMD Ryzen 7 5700X de 8 núcleos com 48 GB de RAM, Linux, seguindo [methodology.md](/docs/learn/benchmark-methodology): quatro núcleos físicos, `nice 19`, um aquecimento e cinco execuções, mediana (mínimo). Uma sessão de desktop estava em execução na máquina.
 
-{/* i18n-section:d008dc15c417 */}
+{/* i18n-section:5705b3265450 */}
 
-## Go: a mesma regra, os mesmos achados
+## Como ler as tabelas
 
-Regra `doc-comment`, corpora em commits fixados, `vlint` v0.3.1 (go-lint a4a87c7), golangci-lint 2.15.0, Go 1.27.3. As duas ferramentas reportam os mesmos achados, verificados pelo teste `parity` em cada corpus.
-
-| Corpus | Achados (ambas) | vxlint | vlint, cache de build quente | vlint, cache de build vazio | Ganho quente | Ganho frio |
-|---|---|---|---|---|---|---|
-| prometheus 06170caae, 751 arquivos | 15.381 | 0,152 s (0,134), 0,44 s de CPU, 33 MB | 2,33 s (2,20), 6,6 s de CPU, 871 MB | 219,7 s, 807 s de CPU, 2.989 MB | 15x | cerca de 1.500x |
-| cobra adbc881, 36 arquivos | 576 | 0,010 s (0,009), 10 MB | 0,168 s (0,158), 43 MB | 7,24 s, 264 MB | 17x | cerca de 720x |
-
-`vlint` é o linter que a Versatile roda hoje (go-lint v0.3.1); `vlint -doccomment` roda só a regra doc-comment, a mesma que o vxlint roda aqui, então os achados batem e a proporção compara trabalho igual. A proporção a frio compara frio com frio: vxlint a frio 0,145 s contra vlint a frio 219,7 s.
-
-`vlint` carrega todos os pacotes com tipos, mesmo para uma regra que só lê a sintaxe; a coluna a frio é o custo de compilar cada dependência em um cache de build vazio, que é o que um runner de CI novo paga.
-
-O parser sozinho, percorrendo os mesmos arquivos com quatro threads:
-
-| Corpus | `vxbench probe parse` (vxlint · só parse, piso) | tree-sitter-go 0.25 (`tools/rust/treesitter-probe`) | |
-|---|---|---|---|
-| prometheus | 0,114 s, 27 MB | 0,464 s, 66 MB | go/parser 4,1x mais rápido |
-| cobra | 0,009 s | 0,025 s | go/parser 2,8x mais rápido |
-
-Outros linters nos mesmos corpora, cache de build quente, conjuntos de regras diferentes (sem proporção):
-
-| Corpus | `vlint ./...` (todos os analyzers) | `golangci-lint run` (configuração do repositório) | `go vet ./...` |
-|---|---|---|---|
-| prometheus | 2,46 s, 892 MB | 2,04 s, 167 MB (72,1 s com cache de build vazio) | 0,87 s, 143 MB (29,3 s a frio) |
-| cobra | 0,169 s | 0,573 s | 0,070 s |
+| Termo | Significa |
+|---|---|
+| Mesmos achados, mesmo trabalho | As duas ferramentas rodaram as mesmas regras e reportaram os mesmos achados, conferidos linha a linha antes da medição. Só estas linhas têm razão |
+| A quente | O cache de build do Go está cheio de execuções anteriores, como em uma máquina de desenvolvedor |
+| A frio | O cache de build e o cache do próprio linter foram apagados antes de cada execução, como em um runner de CI sem cache restaurado. O vxlint não tem cache, então suas execuções a quente e a frio fazem o mesmo trabalho |
+| `median (min)` | A execução mediana e, entre parênteses, a mais rápida |
+| `Nx, 95% CI [low, high]` | A razão das medianas e a faixa em que a razão verdadeira cai com 95% de confiança |
+| `p` | A chance de uma diferença desse tamanho vir só do ruído (Mann–Whitney bilateral); abaixo de 0,05 conta |
+| Linha sem razão | Trabalho diferente: contexto, não ganho de velocidade |
 
 {/* i18n-section:5d273af517ae */}
 
@@ -115,3 +100,43 @@ Mesmo método da rodada 1, mais um script de A/B alternado (25 a 60 execuções 
 Perfil da versão final no kubernetes (CPU, quatro threads): `go/parser.ParseFile` ocupa 63 por cento (o scanner 29 por cento, o mapa de palavras-chave `token.Lookup` 4,6 por cento, `growslice` no parser 9 por cento), `ast.Walk` a partir das regras 14 por cento, `adr-ref` 9 por cento, `mallocgc` 10 por cento e leituras de arquivo (syscalls) 5,5 por cento.
 
 Um scanner próprio e um parser em nível de declaração são a única alavanca grande que resta. As cinco regras precisam dos comentários, dos imports, das declarações de topo com seus docs e campos de struct, de literais de string e de seletores `pkg.Name`; corpos de função podem ser pulados por casamento de chaves depois de varridos em busca de comentários e strings. Estimativa: 2 a 3 vezes menos CPU que `go/parser` mais os walks, o que levaria o kubernetes para perto de 0,2 s e o prometheus para perto de 0,05 s em quatro núcleos, com as leituras de arquivo e o walk de diretório como piso. O custo é a equivalência exata para `doc-comment` (declarações agrupadas, diretivas) e para a lógica de sombreamento de `clock-seam`, que precisa de um modelo de escopo real.
+
+{/* i18n-section:648feee1afb2 */}
+
+## Carregamento de pacotes: kit/load contra go list
+
+`kit/load` é o loader de pacotes próprio do vxc (veja [ARCHITECTURE.md](/docs/learn/architecture#package-loading)). Antes de qualquer medição de tempo, `mise run parity-load` o comparou com `go list -e -deps -test -json ./...` nos cinco corpora, para o build padrão, `GOOS=windows` e `-tags=withdeploy,providerless,integration`, com e sem o seu cache: o conjunto de pacotes (cobra 155, etcd 686, prometheus 1.876, hugo 3.462, kubernetes 5.665 no build padrão, variantes de teste incluídas) e, por pacote, nome, diretório, `GoFiles`, `CgoFiles`, `TestGoFiles`, `XTestGoFiles`, `EmbedFiles`, `Imports`, módulo, `ForTest`, `DepOnly`, `Standard` e presença de erro são idênticos: 0 diferenças em 15 comparações.
+
+`vxbench compare`, 20 execuções intercaladas após o aquecimento, semente 1, quatro núcleos (`taskset -c 0-3`, `nice 19`, `GOMAXPROCS=4`, `MemoryMax=8G`), sob a trava de medição, Go 1.27.3 (o `go.work` do etcd seleciona a toolchain go1.27.4 para os dois lados). O kit/load roda como `vxbench probe load -workers 4 [-cache dir] .`, o que inclui um `go env -json` (cerca de 6 ms) e o início do processo. A razão é go list sobre kit/load, com o intervalo bootstrap de 95% das medianas; p \< 0,001 no tempo de parede em todas as linhas, exceto cobra a frio (p = 0,049) e cobra com JSON completo (sem diferença significativa). Sessão `kit-load-2026-11-22` em `history.jsonl`. Tempo de parede em mediana (mínimo). Uma sessão de desktop e outras cargas rodaram nos demais núcleos, o que aparece na distância entre mediana e mínimo. Os dois caches, o `GOCACHE` do go list e o cache do kit/load, ficaram em tmpfs. O go list codifica e escreve a sua saída JSON; `vxbench probe load` imprime uma linha.
+
+Quente: go list com `GOCACHE` quente (o seu índice de módulos), pedindo os mesmos campos (`-json=ImportPath,Name,Dir,GoFiles,CgoFiles,TestGoFiles,XTestGoFiles,EmbedFiles,Imports,Module,ForTest,DepOnly,Standard,Error`); kit/load com o cache quente.
+
+| Corpus | go list | kit/load | Razão de parede [IC 95%] | Razão de CPU | Razão de RSS |
+|---|---|---|---|---|---|
+| cobra | 0,134 s (0,120), 0,12 s de CPU, 27 MB | 0,054 s (0,041), 0,04 s de CPU, 15 MB | 2,5x [2,3, 2,9] | 3,2x | 1,8x |
+| etcd | 0,106 s (0,093), 0,20 s de CPU, 40 MB | 0,064 s (0,056), 0,10 s de CPU, 15 MB | 1,7x [1,6, 1,8] | 2,0x | 2,6x |
+| prometheus | 1,028 s (0,420), 1,31 s de CPU, 109 MB | 0,267 s (0,110), 0,31 s de CPU, 22 MB | 3,9x [2,4, 5,7] | 4,2x | 4,9x |
+| hugo | 0,659 s (0,432), 0,86 s de CPU, 68 MB | 0,185 s (0,099), 0,24 s de CPU, 20 MB | 3,6x [2,5, 4,5] | 3,6x | 3,2x |
+| kubernetes | 2,958 s (1,946), 6,23 s de CPU, 275 MB | 0,463 s (0,326), 1,33 s de CPU, 50 MB | 6,4x [4,3, 7,0] | 4,7x | 5,5x |
+
+Frio: o `GOCACHE` do go list e o cache do kit/load apagados antes de cada execução. O cache de módulos e o cache de páginas continuam quentes para os dois, então frio aqui significa "sem índice", não "nada lido do disco".
+
+| Corpus | go list | kit/load | Razão de parede [IC 95%] | Razão de CPU | Razão de RSS |
+|---|---|---|---|---|---|
+| cobra | 0,363 s (0,161), 0,34 s de CPU, 27 MB | 0,310 s (0,171), 0,28 s de CPU, 22 MB | 1,2x [1,0, 1,3] | 1,2x | 1,2x |
+| etcd | 0,290 s (0,245), 0,79 s de CPU, 45 MB | 0,212 s (0,179), 0,41 s de CPU, 22 MB | 1,4x [1,3, 1,6] | 1,9x | 2,0x |
+| prometheus | 2,181 s (1,755), 3,73 s de CPU, 135 MB | 0,539 s (0,367), 1,29 s de CPU, 25 MB | 4,0x [3,2, 4,6] | 2,9x | 5,3x |
+| hugo | 1,498 s (0,737), 1,71 s de CPU, 71 MB | 0,686 s (0,276), 0,75 s de CPU, 22 MB | 2,2x [1,6, 3,0] | 2,3x | 3,1x |
+| kubernetes | 3,484 s (2,318), 6,12 s de CPU, 268 MB | 0,675 s (0,406), 1,46 s de CPU, 49 MB | 5,2x [2,2, 10,1] | 4,2x | 5,5x |
+
+Sem o cache do kit/load, contra `go list -json` com todos os campos e `GOCACHE` quente (o que paga uma ferramenta que decodifica a saída inteira do `go list`):
+
+| Corpus | go list | kit/load | Razão de parede [IC 95%] | Razão de CPU | Razão de RSS |
+|---|---|---|---|---|---|
+| cobra | 0,222 s (0,088), 0,21 s de CPU, 31 MB | 0,137 s (0,052), 0,15 s de CPU, 14 MB | 1,6x [0,9, 3,1] | 1,5x | 2,2x |
+| etcd | 0,252 s (0,211), 0,50 s de CPU, 62 MB | 0,150 s (0,117), 0,34 s de CPU, 17 MB | 1,7x [1,3, 2,2] | 1,5x | 3,6x |
+| prometheus | 1,267 s (0,970), 2,44 s de CPU, 149 MB | 0,454 s (0,341), 1,18 s de CPU, 24 MB | 2,8x [2,2, 3,3] | 2,1x | 6,0x |
+| hugo | 1,453 s (1,183), 2,39 s de CPU, 149 MB | 0,163 s (0,118), 0,41 s de CPU, 20 MB | 8,9x [7,3, 9,7] | 5,8x | 7,4x |
+| kubernetes | 5,018 s (4,293), 10,12 s de CPU, 493 MB | 0,407 s (0,335), 1,23 s de CPU, 48 MB | 12,3x [9,3, 14,7] | 8,2x | 10,2x |
+
+O kit/load lê cada diretório com `go/build` e passa a maior parte de uma execução sem cache nos cabeçalhos dos arquivos (abrir, ler, `go/parser` no bloco de imports). Comparando as suas próprias medianas entre a tabela quente e a de JSON completo (mesma sessão, pares diferentes): com o cache, cobra 0,054 s contra 0,137 s sem, etcd 0,064 contra 0,150, prometheus 0,267 contra 0,454; hugo (0,185 contra 0,163) e kubernetes (0,463 contra 0,407) não mostram ganho dentro do ruído desta sessão. O kubernetes usa vendor nas dependências e `vendor/` nunca entra no cache, então só os seus pacotes do GOROOT usam o cache. Dentro do processo (`BenchmarkLoad` sob a tag `parity`, `-count 10`, núcleos 4-7 e 12-15, `nice 19`, `GOMAXPROCS=4`, benchstat), o cache corta os bytes alocados por carregamento em 90% no cobra, 75% no etcd, 85% no prometheus, 65% no hugo e 9% no kubernetes (p \< 0,001 em cada um). Os tempos dessa execução variaram de 4% a 808% em torno da mediana porque outras cargas ocupavam esses núcleos, então não sustentam nenhuma afirmação; o A/B direto de tempo de parede com e sem cache ainda precisa rodar em núcleos ociosos.

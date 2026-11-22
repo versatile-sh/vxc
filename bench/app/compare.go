@@ -26,6 +26,7 @@ var metrics = []metric{
 	{"wall_s", "faster", func(s measure.Sample) float64 { return s.Wall.Seconds() }, "%.3f"},
 	{"cpu_s", "cheaper", func(s measure.Sample) float64 { return (s.User + s.Sys).Seconds() }, "%.3f"},
 	{"maxrss_kib", "lighter", func(s measure.Sample) float64 { return float64(s.MaxRSSKiB) }, "%.0f"},
+	{"tree_rss_kib", "lighter", func(s measure.Sample) float64 { return float64(s.TreeRSSKiB) }, "%.0f"},
 }
 
 func compareCmd(args []string, out, errOut io.Writer) error {
@@ -46,6 +47,7 @@ func compareCmd(args []string, out, errOut io.Writer) error {
 	rules := fs.String("rules", "", "comma-separated rule ids both commands run, for the history rows")
 	resetA := fs.String("reset-a", "", "command run, unmeasured, before every run of A, such as a cache clean")
 	resetB := fs.String("reset-b", "", "command run, unmeasured, before every run of B")
+	mode := fs.String("mode", "warm", "mode of the history rows: warm, or cold when the resets empty a cache before every run")
 	findings := fs.Int("findings", -1, "findings both commands report, for the history rows, -1 for none")
 	var hist historyFlags
 	hist.register(fs)
@@ -74,7 +76,7 @@ func compareCmd(args []string, out, errOut io.Writer) error {
 	}
 	var raw [2][]measure.Sample
 	var rows strings.Builder
-	rows.WriteString("run\ttool\twall_s\tuser_s\tsys_s\tcpu_s\tmaxrss_kib\texit\n")
+	rows.WriteString("run\ttool\twall_s\tuser_s\tsys_s\tcpu_s\tmaxrss_kib\ttree_rss_kib\texit\n")
 	for run := range *runs {
 		for i, c := range cmds {
 			if err := resetCache(s, c); err != nil {
@@ -84,7 +86,7 @@ func compareCmd(args []string, out, errOut io.Writer) error {
 			if err != nil {
 				return fmt.Errorf("run %d of %s: %w", run, c.Name, err)
 			}
-			fmt.Fprintf(&rows, "%d\t%s\t%.3f\t%.2f\t%.2f\t%.3f\t%d\t%d\n", run, c.Name, sm.Wall.Seconds(), sm.User.Seconds(), sm.Sys.Seconds(), (sm.User + sm.Sys).Seconds(), sm.MaxRSSKiB, sm.Exit)
+			fmt.Fprintf(&rows, "%d\t%s\t%.3f\t%.2f\t%.2f\t%.3f\t%d\t%d\t%d\n", run, c.Name, sm.Wall.Seconds(), sm.User.Seconds(), sm.Sys.Seconds(), (sm.User + sm.Sys).Seconds(), sm.MaxRSSKiB, sm.TreeRSSKiB, sm.Exit)
 			if !c.Accepts(sm.Exit) {
 				fmt.Fprintf(errOut, "run %d of %s: exit %d is not in the accepted set, run dropped\n", run, c.Name, sm.Exit)
 				continue
@@ -115,7 +117,7 @@ func compareCmd(args []string, out, errOut io.Writer) error {
 	if hist.file == "" {
 		return nil
 	}
-	return hist.appendCompare(raw, [2][]string{argvA, argvB}, *dir, *corpusName, *rules, *findings, *resamples, *seed)
+	return hist.appendCompare(raw, [2][]string{argvA, argvB}, compareMeta{dir: *dir, corpus: *corpusName, rules: *rules, mode: *mode, findings: *findings, resamples: *resamples, seed: *seed})
 }
 
 func parseExits(list string) ([]int, error) {

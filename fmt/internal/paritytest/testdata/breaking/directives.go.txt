@@ -1,0 +1,16 @@
+// +build linux
+
+package breaking
+
+import (
+	_ "embed"
+	"os"
+)
+
+//go:embed go.mod
+var mod string
+
+//line generated.y:10
+func Directives() string {
+	return mod + os.Getenv("X")
+}

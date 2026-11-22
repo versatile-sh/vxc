@@ -21,3 +21,80 @@ A trailing explanation is allowed: `//nolint:forbidigo // reason`. The names are
 ### Unused directives
 
 `rules: {nolint-unused: warn}` reports a `//nolint:rule` that silences nothing for a rule that ran on the file, like `nolintlint`. It is off by default. A bare `//nolint` or `//nolint:all` is never reported, because vxlint cannot see the findings of the other linters it silences.
+
+## Example
+
+Each placement in one file:
+
+```go title="internal/quiet/quiet.go"
+// Package quiet shows where a nolint directive can go.
+package quiet
+
+import (
+	"fmt"
+	"os"
+	"time"
+)
+
+// Stamp reads the wall clock on purpose.
+func Stamp() time.Time {
+	return time.Now() //nolint:clock-seam // benchmarks need wall time
+}
+
+// Dump prints debug output.
+//
+//nolint:forbid-call // debug helper, never called in production
+func Dump() {
+	fmt.Println("a")
+	fmt.Println("b")
+}
+
+// Home reads one variable and prints it.
+func Home() {
+	//nolint:env-root // read once at start-up
+	home := os.Getenv("HOME")
+	fmt.Println(home)
+}
+
+func init() { //nolint:gochecknoinits // registers the driver
+}
+
+// Log silences a rule that reports nothing on this line.
+func Log() {
+	_ = time.Now() //nolint:env-root
+}
+```
+
+`Stamp`, `Dump` and `init` are silent. In `Home`, the directive covers the `home :=` statement only, so the `fmt.Println` on the next line is reported. In `Log`, the directive names the wrong rule:
+
+```text
+$ vxlint internal/quiet
+internal/quiet/quiet.go:27:2: use of `fmt.Println` forbidden because "write through an injected writer or logger"
+internal/quiet/quiet.go:35:11: time.Now: read time through the injected clock port
+files=1 excluded=0 bytes=713 findings=2 errors=0 warnings=0
+$ echo $?
+1
+```
+
+With `nolint-unused` on, the useless directive is reported too:
+
+```yaml title="unused.yml"
+rules:
+  nolint-unused: warn
+```
+
+```text
+$ vxlint -config unused.yml internal/quiet
+internal/quiet/quiet.go:27:2: use of `fmt.Println` forbidden because "write through an injected writer or logger"
+internal/quiet/quiet.go:35:11: time.Now: read time through the injected clock port
+internal/quiet/quiet.go:35:17: warning: //nolint directive for env-root suppresses nothing
+files=1 excluded=0 bytes=713 findings=3 errors=0 warnings=1
+$ echo $?
+1
+```
+
+## What a directive cannot do
+
+- Change a rule's options or level: use [`overrides`](/docs/guide/linter/configuration#overrides).
+- Turn a rule on: a rule that is `off` stays off.
+- Span a range: there is no disable/enable pair. Put the directive on the declaration, or before the `package` clause for the whole file.

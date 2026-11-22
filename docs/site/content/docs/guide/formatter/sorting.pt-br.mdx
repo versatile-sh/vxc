@@ -1,13 +1,41 @@
 ---
 title: "Ordenação"
-description: "Ordenação e agrupamento de imports, quando o vxfmt existir."
-status: planned
+description: "Como o vxfmt ordena e agrupa imports: gofmt, gofumpt, goimports e gci, cada um como o seu comando."
+status: available
 ---
 
-{/* i18n-meta:ca551c1f64d6 */}
+{/* i18n-meta:f62535c9c038 */}
 
-{/* i18n-section:9eb14e08bb6b */}
+{/* i18n-section:c510875da789 */}
 
-O vxfmt ainda não existe: não há design nem código. O [roteiro](/docs/guide/roadmap) o lista como não iniciado.
+Cada formatador habilitado ordena os imports à sua maneira, e o vxfmt os aplica em ordem, então a última palavra é do último formatador habilitado.
 
-Esta página vai documentar como o vxfmt ordena e agrupa imports. Hoje, quem faz isso é o `goimports`.
+| Formatador | O que faz com os imports |
+|---|---|
+| gofmt | Ordena cada sequência de linhas de import consecutivas e remove duplicatas exatas |
+| gofumpt | Move os imports da biblioteca padrão para um grupo próprio no topo quando o bloco tem vários grupos |
+| goimports | Adiciona imports ausentes e remove os não usados, depois separa imports padrão, de terceiros e de `local-prefixes` com uma linha em branco |
+| gci | Reescreve o bloco de imports nas seções configuradas, cada uma ordenada, separadas por uma linha em branco |
+
+{/* i18n-section:f544e5a9ab20 */}
+
+## goimports sem o comando go
+
+O goimports precisa saber o nome real do pacote de um import e onde achar um pacote que forneça um nome ausente. O comando goimports pergunta ao comando go; o vxfmt lê `go.work`, `go.mod`, `vendor/modules.txt` e o cache de módulos direto do disco:
+
+- os módulos principais vêm de `GOWORK` ou do go.work acima do diretório atual, senão do go.mod acima dele;
+- com um diretório `vendor` (e go 1.14 ou posterior, a menos que `GOFLAGS` diga `-mod=`), os pacotes são resolvidos em `vendor/`, como o comando go decide;
+- caso contrário, a lista de build são os módulos requeridos pelos módulos principais, encontrados no cache de módulos ou por `replace`;
+- um nome ausente é procurado nos módulos principais, na lista de build ou em `vendor/`, e no GOROOT, com um índice de pacotes guardado no diretório de cache do usuário para os diretórios do cache de módulos e do GOROOT, que nunca mudam.
+
+{/* i18n-section:0bc0f2f46525 */}
+
+## Seções do gci
+
+```yaml
+settings:
+  gci:
+    sections: [standard, default, prefix(github.com/acme), blank, dot, localmodule]
+```
+
+`localmodule` é o caminho de módulo do `go.mod` no diretório atual, ou todo módulo do `go.work` ali, como o comando gci os lê.

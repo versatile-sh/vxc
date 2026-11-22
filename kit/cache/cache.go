@@ -40,7 +40,7 @@ func (d Dir) Get(k Key) ([]byte, bool, error) {
 // Put writes v under k; a concurrent Put of the same key is harmless because both write the same bytes.
 func (d Dir) Put(k Key, v []byte) error {
 	p := d.path(k)
-	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
 		return err
 	}
 	tmp, err := os.CreateTemp(filepath.Dir(p), ".tmp-*")
@@ -90,4 +90,31 @@ func (s *Memory) Len() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return len(s.m)
+}
+
+// Layered is a Store that reads Fast first and Slow on a miss, copying what Slow had into Fast, and writes both: a
+// resident process keeps its entries in memory and still leaves them on disk for the next process.
+type Layered struct {
+	Fast, Slow Store
+}
+
+// Get returns the entry under k from Fast, or from Slow.
+func (l Layered) Get(k Key) ([]byte, bool, error) {
+	if v, ok, err := l.Fast.Get(k); ok && err == nil {
+		return v, true, nil
+	}
+	v, ok, err := l.Slow.Get(k)
+	if ok && err == nil {
+		_ = l.Fast.Put(k, v)
+	}
+	return v, ok, err
+}
+
+// Put writes v under k to Slow, then to Fast.
+func (l Layered) Put(k Key, v []byte) error {
+	err := l.Slow.Put(k, v)
+	if ferr := l.Fast.Put(k, v); err == nil {
+		err = ferr
+	}
+	return err
 }

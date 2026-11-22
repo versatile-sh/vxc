@@ -1,0 +1,15 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser valid
+summary: a goroutine and a channel
+-- a.go --
+package m
+
+func Async(f func() int) <-chan int {
+	c := make(chan int, 1)
+	go func() {
+		c <- f()
+	}()
+	return c
+}

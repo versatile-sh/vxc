@@ -1,0 +1,13 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser valid
+summary: an aligned var block
+-- a.go --
+package m
+
+var (
+	a    = 1
+	bb   = "two"
+	cccc = 3.0
+)

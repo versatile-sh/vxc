@@ -195,20 +195,6 @@ func (s *factStore) encode() ([]factRecord, error) {
 	}), nil
 }
 
-func (s *factStore) ownDecoded() map[factKey]analysis.Fact {
-	out := map[factKey]analysis.Fact{}
-	path := s.n.pkg.Path()
-	for _, k := range s.order {
-		if p, err := s.enc.For(k.obj); err == nil {
-			out[factKey{k.a.Name, path, string(p), k.typ}] = s.objs[k]
-		}
-	}
-	for k, f := range s.pkgs {
-		out[factKey{k.a.Name, path, "", k.typ}] = f
-	}
-	return out
-}
-
 func encodeFact(f analysis.Fact) ([]byte, error) {
 	if reflect.TypeOf(f).Elem().NumField() == 0 {
 		return nil, nil
@@ -235,7 +221,7 @@ func (n *node) facts() map[factKey]analysis.Fact {
 	n.factsOnce.Do(func() {
 		n.factsMap = map[factKey]analysis.Fact{}
 		path := n.pkg.Path()
-		for _, r := range n.records {
+		for _, r := range n.factRecords() {
 			t, ok := factTypes[r.Analyzer+"\x00"+r.Type]
 			if !ok {
 				continue

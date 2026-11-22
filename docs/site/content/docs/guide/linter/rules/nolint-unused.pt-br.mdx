@@ -1,28 +1,64 @@
 ---
 title: "nolint-unused"
-description: "Reporta uma diretiva //nolint que não silencia nada, como o nolintlint. Desligada por padrão."
+description: "Reporta uma diretiva //nolint que não silencia nada. Desligada por padrão."
 source: "docs/configuration.md"
 ---
 
-{/* i18n-meta:fcb3daff7cd1 */}
+{/* i18n-meta:8289fd3579f6 */}
 
-{/* i18n-section:deb117b46920 */}
+{/* i18n-section:fb81779345ed */}
 
-`nolint-unused` · pacote `kit/nolint` · categoria `pedantic` · desligada por padrão
+| Propriedade | Valor |
+|---|---|
+| Categoria | [`pedantic`](/docs/guide/linter/configuration#categories) |
+| Nível padrão | `off` |
+| Em `vxc:recommended` | `off` |
+| Opções | Nenhuma |
+| Correção automática | Nenhuma |
+| Equivalente no golangci-lint | [`nolintlint`](https://github.com/golangci/golangci-lint/tree/main/pkg/golinters/nolintlint) |
 
-{/* i18n-section:ea6e24ce775b */}
+{/* i18n-section:61754d393ced */}
 
-## O que ela reporta
+## O que faz
 
-`rules: {nolint-unused: warn}` reporta um `//nolint:rule` que não silencia nada para uma regra que rodou no arquivo, como o `nolintlint`. Ela fica desligada por padrão. Um `//nolint` simples ou `//nolint:all` nunca é reportado, porque o vxlint não enxerga os achados dos outros linters que ele silencia.
+`rules: {nolint-unused: warn}` reporta um `//nolint:rule` que não silencia nada para uma regra que rodou no arquivo, como o `nolintlint`. Vem desligada por padrão. Um `//nolint` simples ou `//nolint:all` nunca é reportado, porque o vxlint não vê os achados dos outros linters que ele silencia.
 
-{/* i18n-section:a9a4f2e86d5d */}
+{/* i18n-section:43b454093797 */}
 
-## Configurar
+## Por quê
+
+Um `//nolint:rule` que não silencia nada é resto de código que mudou. Ele esconde o próximo achado real naquela linha e diz ao leitor que uma regra dispara onde não dispara. A regra reporta cada diretiva assim para que possa ser apagada.
+
+{/* i18n-section:d7fe2961733d */}
+
+## Exemplo
+
+Em um módulo de exemplo, com esta configuração:
+
+```yaml title="unused.yml"
+rules:
+  nolint-unused: warn
+```
+
+```text
+$ vxlint -config unused.yml internal/quiet
+internal/quiet/quiet.go:27:2: use of `fmt.Println` forbidden because "write through an injected writer or logger"
+internal/quiet/quiet.go:35:11: time.Now: read time through the injected clock port
+internal/quiet/quiet.go:35:17: warning: //nolint directive for env-root suppresses nothing
+files=1 excluded=0 bytes=713 findings=3 errors=0 warnings=1
+$ echo $?
+1
+```
+
+A linha 35 contém `_ = time.Now() //nolint:env-root`: `env-root` não reporta nada ali, então a diretiva é reportada, e o achado de `clock-seam` que ela queria esconder também é reportado. O arquivo: [Comentários de ignorar inline](/docs/guide/linter/ignore-comments#example).
+
+{/* i18n-section:725fd5469d3c */}
+
+## Como usar
 
 ```yaml
 rules:
   nolint-unused: warn
 ```
 
-Só é definida pelo arquivo de configuração: `-rules` não a liga.
+Só o arquivo de configuração a liga: `-rules` não a aceita.

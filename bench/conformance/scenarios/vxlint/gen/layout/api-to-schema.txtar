@@ -1,0 +1,24 @@
+tool: vxlint
+peers: vlint
+category: success
+tags: vlint layout
+rules: layout
+summary: api imports schema
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- schema/x.go --
+package schema
+
+// X is a symbol.
+const X = 1
+-- api/y.go --
+package api
+
+import "example.com/m/schema"
+
+// Y is a symbol.
+const Y = schema.X

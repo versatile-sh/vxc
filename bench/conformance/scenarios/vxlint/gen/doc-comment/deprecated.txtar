@@ -1,0 +1,17 @@
+tool: vxlint
+peers: vlint
+category: success
+tags: vlint doc-comment
+rules: doc-comment
+summary: a doc comment with a Deprecated line
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+// Package m is a fixture.
+package m
+
+// F does.
+// Deprecated: use G.
+func F() {}

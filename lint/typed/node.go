@@ -34,8 +34,8 @@ type node struct {
 	reports    map[*analysis.Analyzer]bool
 	deps       []*node
 	dependents []*node
-	pending    atomic.Int32
-	users      atomic.Int32
+	pending    atomic.Int64
+	users      atomic.Int64
 	prio, seq  int
 
 	key       cache.Key
@@ -48,8 +48,10 @@ type node struct {
 	depErrors bool
 	failed    bool
 
-	factsOnce sync.Once
-	factsMap  map[factKey]analysis.Fact
+	factsOnce  sync.Once
+	factsMap   map[factKey]analysis.Fact
+	exportOnce sync.Once
+	hasFacts   bool
 }
 
 type finding struct {
@@ -71,6 +73,9 @@ func write(b *bytes.Buffer, parts ...string) {
 }
 
 func (n *node) files() []string {
+	if len(n.pkg.Compiled) > 0 {
+		return n.pkg.Compiled
+	}
 	out := make([]string, 0, len(n.pkg.GoFiles)+len(n.pkg.CgoFiles))
 	for _, f := range n.pkg.GoFiles {
 		out = append(out, filepath.Join(n.pkg.Dir, f))
@@ -146,20 +151,37 @@ func (n *node) process() {
 	srcs, err := n.read()
 	if err != nil {
 		n.failed = true
-		n.g.fail(err)
+		n.g.fail(n.pkg.ID, err)
 		return
 	}
 	n.key = n.computeKey(srcs)
 	if n.load() {
 		return
 	}
-	if err := n.check(srcs); err != nil {
+	w := n.weight()
+	n.g.budget.acquire(w)
+	err = n.check(srcs)
+	n.g.budget.release(w)
+	if err != nil {
 		n.failed = true
-		n.g.fail(err)
+		n.g.fail(n.pkg.ID, err)
 		return
 	}
 	n.checked = true
 	n.save()
+}
+
+func (n *node) weight() int64 {
+	var w int64
+	for _, f := range n.files() {
+		if fi, err := os.Stat(f); err == nil {
+			w += fi.Size()
+		}
+	}
+	if n.mode == modeSig {
+		w /= 4
+	}
+	return w
 }
 
 func (n *node) read() ([][]byte, error) {
@@ -179,9 +201,6 @@ func (n *node) read() ([][]byte, error) {
 }
 
 func (n *node) check(srcs [][]byte) error {
-	if n.mode == modeFull && len(n.pkg.CgoFiles) > 0 {
-		return fmt.Errorf("%s: cgo files (%s) need the cgo preprocessor, which the typed tier does not run yet; set CGO_ENABLED=0 to check the pure Go files", n.pkg.ID, strings.Join(n.pkg.CgoFiles, ", "))
-	}
 	files := n.files()
 	fset := token.NewFileSet()
 	pmode := parser.AllErrors | parser.ParseComments
@@ -211,7 +230,7 @@ func (n *node) check(srcs [][]byte) error {
 	conf := types.Config{
 		Importer:         imp,
 		IgnoreFuncBodies: !n.bodies(),
-		FakeImportC:      true,
+		FakeImportC:      len(n.pkg.Compiled) == 0,
 		Sizes:            types.SizesFor("gc", n.g.env.GOARCH),
 		GoVersion:        n.goVersion(),
 		Error:            func(err error) { typeErrs = append(typeErrs, err) },
@@ -287,10 +306,14 @@ func (i *importer) ImportFrom(path, _ string, _ types.ImportMode) (*types.Packag
 		return p, nil
 	}
 	d := i.n.g.byID[id]
-	if d == nil || d.export == nil {
+	var data []byte
+	if d != nil {
+		data = d.exportData()
+	}
+	if data == nil {
 		return nil, fmt.Errorf("package %q has no export data", id)
 	}
-	return gcexportdata.Read(bytes.NewReader(d.export), i.fset, i.imports, d.pkg.Path())
+	return gcexportdata.Read(bytes.NewReader(data), i.fset, i.imports, d.pkg.Path())
 }
 
 func (n *node) analyze(fset *token.FileSet, syntax []*ast.File, pkg *types.Package, info *types.Info, imports map[string]*types.Package) error {
@@ -335,8 +358,6 @@ func (n *node) analyze(fset *token.FileSet, syntax []*ast.File, pkg *types.Packa
 		return fmt.Errorf("%s: facts: %w", n.pkg.ID, err)
 	}
 	n.records = recs
-	n.factsMap = facts.ownDecoded()
-	n.factsOnce.Do(func() {})
 	return nil
 }
 

@@ -1,34 +1,23 @@
-import { Link, type LinkProps } from 'react-router';
-import { irisRadius } from '@/lib/iris';
+import { Link, useNavigate, type LinkProps } from 'react-router';
+import { iris, nextNavigation } from '@/lib/iris';
 
-const SAFETY_MS = 1500;
-
-function open(event: React.MouseEvent<HTMLAnchorElement>) {
-  const root = document.documentElement;
-  const x = event.clientX || window.innerWidth / 2;
-  const y = event.clientY || window.innerHeight / 2;
-  root.style.setProperty('--iris-x', `${x}px`);
-  root.style.setProperty('--iris-y', `${y}px`);
-  root.style.setProperty('--iris-r', `${irisRadius(x, y, window.innerWidth, window.innerHeight)}px`);
-  root.dataset.iris = '';
-  const done = () => {
-    delete root.dataset.iris;
-    root.removeEventListener('animationend', done);
-  };
-  root.addEventListener('animationend', done);
-  window.setTimeout(done, SAFETY_MS);
-}
-
-/** A link whose navigation opens as an iris from the point of the click; a plain navigation under reduced motion. */
-export function IrisLink({ onClick, ...props }: LinkProps) {
-  const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** A link whose navigation opens with a circle growing from the point of the click; a plain navigation under reduced motion. */
+export function IrisLink({ onClick, to, ...props }: LinkProps) {
+  const navigate = useNavigate();
   return (
     <Link
       {...props}
-      viewTransition={!reduced}
+      to={to}
       onClick={(event) => {
         onClick?.(event);
-        if (!event.defaultPrevented && !reduced) open(event);
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        const color = getComputedStyle(document.body).backgroundColor;
+        void iris(event.clientX || window.innerWidth / 2, event.clientY || window.innerHeight / 2, color, async () => {
+          const settled = nextNavigation();
+          void navigate(to);
+          await settled;
+        });
       }}
     />
   );

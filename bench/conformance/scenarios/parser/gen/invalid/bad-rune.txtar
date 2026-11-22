@@ -1,0 +1,9 @@
+tool: vxc_parser
+peers: go/parser
+category: failure
+tags: parser invalid
+summary: a rune literal with two characters is rejected by both
+-- a.go --
+package m
+
+var r = 'ab'

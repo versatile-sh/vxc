@@ -1,0 +1,26 @@
+package breaking
+
+import "os"
+
+import (
+	// the standard library
+	"strings" // upper
+	"bytes"
+	. "math"
+	_ "net/http/pprof"
+	str "strings"
+
+	"example.com/breaking/sub"
+	"golang.org/x/mod/semver"
+	"bytes"
+)
+
+import "errors"
+
+var _ = sub.X
+var _ = semver.IsValid
+var _ = Pi
+var _ = str.ToLower
+var _ = errors.New
+var _, _ = os.Args, strings.ToUpper
+var _ = bytes.NewBuffer

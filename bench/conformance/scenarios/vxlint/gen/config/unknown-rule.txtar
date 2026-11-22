@@ -1,0 +1,23 @@
+tool: vxlint
+peers: golangci-lint
+category: failure
+tags: config
+summary: an unknown rule or linter is an error
+expect.vxlint: unknown rule "no-such-rule"
+expect.golangci-lint: unknown linters: 'no-such-linter'
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func init() {}
+-- .vxlint.yml --
+rules:
+  no-such-rule: error
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [no-such-linter]
