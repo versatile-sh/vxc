@@ -1365,5 +1365,896 @@
    "status": "Candidate",
    "why": "Overcounts only; fine for telemetry and cache sizing, never for deciding a finding."
   }
- ]
+ ],
+ "market": {
+  "vxlint": {
+   "title": "vxlint: the Go linter market",
+   "notes": "versatile-sh/research-harness, branch research/go-versatile-lint, studies/go-versatile-lint/notes/peers.md, oxc.md, github-sweep.md, tool-inventory.md, market-orgs.md",
+   "accessed": "2026-11-21/22",
+   "landscape": [
+    {
+     "tool": "golangci-lint",
+     "approach": "Runner of 112 linters in one process with a shared package load and a per-package cache; 68 need types.",
+     "numbers": "2.04 s with the repository config and 15.46 s with default linters on prometheus, warm, four cores (measured in this report).",
+     "license": "GPL-3.0",
+     "activity": "19.5k stars, v2.15.0 (2026-10-16)",
+     "source": "https://github.com/golangci/golangci-lint"
+    },
+    {
+     "tool": "staticcheck",
+     "approach": "Own analysis suite on go/analysis with types and SSA.",
+     "numbers": "1.04 s, 270 findings on prometheus (measured in this report).",
+     "license": "MIT",
+     "activity": "6.9k stars, 2026.2.2 (2026-10-12)",
+     "source": "https://github.com/dominikh/go-tools"
+    },
+    {
+     "tool": "revive",
+     "approach": "Rule-based style linter, syntax rules, no types needed.",
+     "numbers": "3.21 s, 843 findings on prometheus; stopped by the 6 GB cap on kubernetes (measured in this report).",
+     "license": "MIT",
+     "activity": "5.6k stars, v1.17.1 (2026-10-07)",
+     "source": "https://github.com/mgechev/revive"
+    },
+    {
+     "tool": "go-critic",
+     "approach": "Many small checks, some typed.",
+     "numbers": "2.41 s on prometheus, 11.6 s on kubernetes (measured in this report).",
+     "license": "MIT",
+     "activity": "2.1k stars, v0.15.0 (2026-09-03)",
+     "source": "https://github.com/go-critic/go-critic"
+    },
+    {
+     "tool": "nilaway",
+     "approach": "Inter-package nil-flow inference.",
+     "numbers": "Needed 27 GB on prometheus and was stopped at 422 s (measured in this report).",
+     "license": "Apache-2.0",
+     "activity": "3.9k stars, pushed 2026-11-22",
+     "source": "https://github.com/uber-go/nilaway"
+    },
+    {
+     "tool": "Bazel nogo (rules_go)",
+     "approach": "go/analysis analyzers as a cacheable build action per package; the build system owns caching and parallelism.",
+     "numbers": "Not measured; used by CockroachDB with 23 custom passes.",
+     "license": "Apache-2.0",
+     "activity": "rules_go 1.5k stars, v0.65.0 (2026-10-22)",
+     "source": "https://github.com/bazel-contrib/rules_go"
+    },
+    {
+     "tool": "woofmt",
+     "approach": "Rust and tree-sitter, syntax-only approximations of staticcheck rules.",
+     "numbers": "Vendor: \"up to ~100x\" vs golangci-lint, 12 cores, approximate competitor timings. Measured here: 4.45 s on prometheus, 34x slower than vxlint.",
+     "license": "Apache-2.0",
+     "activity": "1 star, v0.1.5 (2026-03-24)",
+     "source": "https://github.com/GWinfinity/woofmt"
+    },
+    {
+     "tool": "oxlint (JS/TS)",
+     "approach": "Hand-written parser, arena, flat node table, rules dispatched by node kind in one pass, files in parallel; types only through tsgolint.",
+     "numbers": "Vendor: 50-100x vs ESLint; VS Code repo 138.6 ms vs Biome 377.2 ms on M2 Max, 10-31 runs. Measured here on a TypeScript app: see the TypeScript reference table.",
+     "license": "MIT",
+     "activity": "23.5k stars, oxlint v1.94.0 (2026-11-16)",
+     "source": "https://github.com/oxc-project/oxc"
+    },
+    {
+     "tool": "tsgolint",
+     "approach": "Type-aware rules running on the real compiler front end (typescript-go).",
+     "numbers": "Vendor: 10-20x vs ESLint with typescript-eslint; vscode 83.2 s vs 6.96 s on M4 Pro.",
+     "license": "MIT",
+     "activity": "1.5k stars, v7.0.2008 (2026-11-21)",
+     "source": "https://github.com/oxc-project/tsgolint"
+    },
+    {
+     "tool": "GoGuard",
+     "approach": "Go SSA exported to a Rust core with Salsa incremental caching.",
+     "numbers": "No numbers in the README.",
+     "license": "Apache-2.0",
+     "activity": "1 star, pushed 2026-03-01",
+     "source": "https://github.com/NextStat/GoGuard"
+    },
+    {
+     "tool": "go-ruleguard",
+     "approach": "Pattern DSL for rules, can use type information.",
+     "numbers": "No speed numbers.",
+     "license": "BSD-3-Clause",
+     "activity": "880 stars, v0.4.5 (2025-09-25)",
+     "source": "https://github.com/quasilyte/go-ruleguard"
+    }
+   ],
+   "bigCompanies": [
+    {
+     "who": "Google",
+     "uses": "Tricorder at code review (100+ analyzers, sharded, incremental); IDE budget under 1 s, ideally under 100 ms; Go internals not published.",
+     "source": "versatile-sh/research-harness, branch research/go-versatile-lint, studies/go-versatile-lint/notes/market-orgs.md"
+    },
+    {
+     "who": "Uber",
+     "uses": "golangci-lint v2 with 7 linters and gofumpt (zap); nilaway built in-house.",
+     "source": "https://github.com/uber-go/zap/blob/HEAD/.golangci.yml"
+    },
+    {
+     "who": "Kubernetes",
+     "uses": "14 linters plus custom plugin linters, 30 min timeout, new-from-rev on changed code.",
+     "source": "https://github.com/kubernetes/kubernetes/blob/HEAD/hack/golangci.yaml"
+    },
+    {
+     "who": "CockroachDB",
+     "uses": "Bazel nogo with 23 custom analyzers instead of golangci-lint.",
+     "source": "versatile-sh/research-harness, branch research/go-versatile-lint, studies/go-versatile-lint/notes/market-orgs.md"
+    },
+    {
+     "who": "Tailscale",
+     "uses": "5 golangci linters plus staticcheck sharded across 7 CI cells; comment: loading packages with a cold cache takes a while.",
+     "source": "versatile-sh/research-harness, branch research/go-versatile-lint, studies/go-versatile-lint/notes/market-orgs.md"
+    },
+    {
+     "who": "Grafana, Docker, Istio, Cloudflare, Datadog, HashiCorp",
+     "uses": "golangci-lint with 1 to 43 linters, timeouts of 5 to 30 min, only-new-issues baselines.",
+     "source": "versatile-sh/research-harness, branch research/go-versatile-lint, studies/go-versatile-lint/notes/market-orgs.md"
+    }
+   ],
+   "borrow": [
+    {
+     "what": "Flat node table with parent ids, rules dispatched by node kind in one traversal, a naive dispatcher kept as a test oracle.",
+     "from": "oxc",
+     "license": "MIT"
+    },
+    {
+     "what": "Typed rules beside a fast syntax tier, on the real type checker (tsgolint on typescript-go; for Go, go/types from export data).",
+     "from": "tsgolint",
+     "license": "MIT"
+    },
+    {
+     "what": "go/analysis as the rule interface so existing analyzers run unchanged; facts serialised per package.",
+     "from": "golang.org/x/tools",
+     "license": "BSD-3-Clause"
+    },
+    {
+     "what": "Per-package content-addressed cache, as go build action IDs and nogo do.",
+     "from": "cmd/go, rules_go",
+     "license": "BSD-3-Clause, Apache-2.0"
+    },
+    {
+     "what": "Salsa-style early cutoff for the daemon.",
+     "from": "Salsa, GoGuard",
+     "license": "Apache-2.0 / MIT"
+    },
+    {
+     "what": "Nothing from golangci-lint code (GPL-3.0); its config format is read by vxlint migrate only.",
+     "from": "golangci-lint",
+     "license": "GPL-3.0"
+    }
+   ],
+   "peers": {
+    "direct": [
+     {
+      "tool": "golangci-lint 2.15.0",
+      "why": "Incumbent; same-rule runs with identical findings are the speed claims of this report."
+     },
+     {
+      "tool": "vlint v0.3.1",
+      "why": "The Versatile wrapper being replaced."
+     },
+     {
+      "tool": "staticcheck, revive, go-critic, go vet",
+      "why": "Standalone engines behind the incumbent."
+     },
+     {
+      "tool": "woofmt",
+      "why": "The only native (Rust) Go linter with a speed claim."
+     },
+     {
+      "tool": "Bazel nogo",
+      "why": "Build-system cache peer for the typed tier."
+     }
+    ],
+    "reference": [
+     "oxlint vs ESLint",
+     "oxlint vs Biome",
+     "tsgolint vs typescript-eslint",
+     "Ruff vs flake8"
+    ]
+   },
+   "protocol": [
+    "Corpora pinned by SHA: cobra, etcd, prometheus, hugo, kubernetes, connector-engine.",
+    "Equal work first: identical sorted findings (file:line:col: message) against the reference tool before any ratio.",
+    "Four physical cores (taskset 0-3), nice 19, memory cap; cold and warm caches stated; one warm-up then five runs, or 20 interleaved runs with Mann-Whitney U and a 95% CI when claiming a ratio.",
+    "Metrics: wall median and minimum, user plus system CPU, peak RSS, findings count; every row appended to history.jsonl."
+   ],
+   "completeness": [
+    {
+     "feature": "Syntax rules ported with parity tests",
+     "peers": "go-lint (vlint), golangci-lint",
+     "status": "Partial: 8 rules"
+    },
+    {
+     "feature": "Typed rules (go/types)",
+     "peers": "golangci-lint, staticcheck, go vet, go-critic",
+     "status": "Not started"
+    },
+    {
+     "feature": "SSA and data-flow rules",
+     "peers": "staticcheck, nilaway, go vet",
+     "status": "Not started"
+    },
+    {
+     "feature": "Runs existing go/analysis analyzers",
+     "peers": "golangci-lint, go vet, nogo, gopls",
+     "status": "Not started"
+    },
+    {
+     "feature": "Result cache",
+     "peers": "golangci-lint, go vet (build cache), nogo",
+     "status": "Not started"
+    },
+    {
+     "feature": "Autofix",
+     "peers": "golangci-lint --fix, gopls, revive (some)",
+     "status": "Not started"
+    },
+    {
+     "feature": "Config file with levels, overrides, exclusions",
+     "peers": "golangci-lint, revive",
+     "status": "Done"
+    },
+    {
+     "feature": "//nolint directives",
+     "peers": "golangci-lint",
+     "status": "Done"
+    },
+    {
+     "feature": "Text, JSON, SARIF, GitHub annotations output",
+     "peers": "golangci-lint",
+     "status": "Done"
+    },
+    {
+     "feature": "Config migration from other linters",
+     "peers": "oxlint-migrate",
+     "status": "Done"
+    },
+    {
+     "feature": "Only new issues since a revision",
+     "peers": "golangci-lint new-from-rev",
+     "status": "Not started"
+    },
+    {
+     "feature": "Editor integration (LSP or daemon)",
+     "peers": "gopls, golangci-lint via editors",
+     "status": "Probe only"
+    },
+    {
+     "feature": "Parallel over files and packages",
+     "peers": "golangci-lint, oxlint",
+     "status": "Done (syntax tier)"
+    }
+   ]
+  },
+  "vxfmt": {
+   "title": "vxfmt: the Go formatter market",
+   "notes": "versatile-sh/research-harness, branch research/go-versatile-lint, studies/go-versatile-lint/notes/vxfmt-market.md",
+   "accessed": "2026-11-22",
+   "landscape": [
+    {
+     "tool": "gofmt / go/printer",
+     "approach": "Position-driven printer: tokens plus whitespace control bytes into one buffer, then text/tabwriter (elastic tabstops) aligns columns. Parallel per file only (Go 1.18): weighted semaphore of 2 MiB x GOMAXPROCS, ordered output.",
+     "numbers": "go/printer benchmark: ~4.4 ms for a ~2k-line file, 11.9 MB/s, printer only (benchstat, commit e21d126e). No corpus wall-clock number published.",
+     "license": "BSD-3-Clause",
+     "activity": "Go 1.27; output not promised stable across releases",
+     "source": "https://github.com/golang/go/tree/master/src/go/printer"
+    },
+    {
+     "tool": "gofumpt",
+     "approach": "Stricter gofmt: rules mutate the AST and line table, then a vendored go/printer frozen at go1.27.0 prints.",
+     "numbers": "CHANGELOG v0.3.0: 4x faster on an 8-core laptop (corpus not stated).",
+     "license": "BSD-3-Clause",
+     "activity": "4.1k stars, v0.12.0 (2026-09-07)",
+     "source": "https://github.com/mvdan/gofumpt"
+    },
+    {
+     "tool": "goimports",
+     "approach": "Import resolution (module-cache index, stdlib table) then gofmt; sequential CLI; -format-only skips resolution.",
+     "numbers": "imports.Process rebuilds its environment per call: four go commands plus a file-system walk (golang/go#80878).",
+     "license": "BSD-3-Clause",
+     "activity": "x/tools, pushed 2026-11-20",
+     "source": "https://github.com/golang/tools/tree/master/cmd/goimports"
+    },
+    {
+     "tool": "golangci-lint fmt",
+     "approach": "Fixed chain gofmt, gofumpt, goimports, swaggo, gci, golines on the same bytes; sequential walk; no cache found.",
+     "numbers": "No numbers published.",
+     "license": "GPL-3.0",
+     "activity": "19.5k stars, v2.15.0 (2026-10-16)",
+     "source": "https://github.com/golangci/golangci-lint/tree/main/pkg/goformatters"
+    },
+    {
+     "tool": "golines",
+     "approach": "Annotates long lines, shortens on a decorated syntax tree until stable, pipes to a base formatter.",
+     "numbers": "No numbers published.",
+     "license": "MIT",
+     "activity": "Original archived 2025-12-19; golangci fork v0.16.1 (2026-11-05)",
+     "source": "https://github.com/golangci/golines"
+    },
+    {
+     "tool": "gci",
+     "approach": "Re-renders the import block by sections and splices it back; one goroutine per file, unbounded.",
+     "numbers": "No numbers published.",
+     "license": "BSD-3-Clause",
+     "activity": "581 stars, v0.14.0 (2026-02-28)",
+     "source": "https://github.com/daixiang0/gci"
+    },
+    {
+     "tool": "dprint + dprint-plugin-gofumpt",
+     "approach": "Rust host with Wasm plugins, content-hash incremental cache on by default, CPU-throttled parallelism; Go via gofumpt compiled with TinyGo.",
+     "numbers": "Home page demo: 248 files in 41 ms (no machine or corpus).",
+     "license": "MIT",
+     "activity": "dprint 4.1k stars, 0.65.0; plugin 4 stars, v0.0.20",
+     "source": "https://github.com/jakebailey/dprint-plugin-gofumpt"
+    },
+    {
+     "tool": "gopls formatting",
+     "approach": "Whole-file formatting only; range formatting returns notImplemented; optional gofumpt pass.",
+     "numbers": "No numbers published.",
+     "license": "BSD-3-Clause",
+     "activity": "gopls v0.24.0",
+     "source": "https://github.com/golang/tools/tree/master/gopls"
+    },
+    {
+     "tool": "woofmt fmt",
+     "approach": "Rust, tree-sitter node walk; compat script diffs 3 files against gofmt -s; target >= 95% byte-identical.",
+     "numbers": "README: \"gofmt byte-compatibility is structural, not yet 100%\"; no formatter benchmark.",
+     "license": "Apache-2.0",
+     "activity": "1 star",
+     "source": "https://github.com/GWinfinity/woofmt"
+    },
+    {
+     "tool": "Ruff formatter (Python)",
+     "approach": "Biome-derived IR printer, rayon over files, per-package cache, range formatting.",
+     "numbers": "Blog: \">30x faster than Black\" but its chart reads 3.20 s vs 17.77 s on Zulip (5.6x); machine and runs not stated. >99.9% Black compatibility by changed lines.",
+     "license": "MIT",
+     "activity": "51.4k stars, 0.17.6 (2026-11-19)",
+     "source": "https://astral.sh/blog/the-ruff-formatter"
+    },
+    {
+     "tool": "Biome formatter",
+     "approach": "FormatElement IR from Rome; Prettier fixtures ported as tests; no format cache.",
+     "numbers": "~25x vs Prettier, ~7x single-threaded, M1 2020, hyperfine, runs not stated; 97% Prettier compatibility by fixture similarity.",
+     "license": "Apache-2.0 / MIT",
+     "activity": "26.2k stars, 2.6.8 (2026-11-15)",
+     "source": "https://github.com/biomejs/benchmark"
+    },
+    {
+     "tool": "oxfmt",
+     "approach": "Biome-based formatter, rayon, LSP; conformance against Prettier's committed snapshots; divergence register.",
+     "numbers": "parser.ts 68.3 ms vs Prettier 1.442 s (21x); Outline repo 351.8 ms vs 21.461 s (61x); hyperfine, machine not stated. Conformance JS 92.21% at HEAD vs \"100%\" in the beta post.",
+     "license": "MIT",
+     "activity": "oxc 23.5k stars",
+     "source": "https://github.com/oxc-project/bench-formatter"
+    },
+    {
+     "tool": "Prettier",
+     "approach": "Wadler-style Doc IR; --cache by content; experimental parallel CLI since 3.6.",
+     "numbers": "Babel monorepo (~17k files, 10-core author machine): ~29 s legacy CLI, ~7.5 s new CLI, ~1.3 s with cache.",
+     "license": "MIT",
+     "activity": "52.4k stars, 3.10.1 (2026-11-12)",
+     "source": "https://prettier.io/blog/2023/11/30/cli-deep-dive"
+    },
+    {
+     "tool": "rustfmt, clang-format, dart format",
+     "approach": "rustfmt: ad-hoc AST rules, stability RFC 2437 and style editions. clang-format: penalty search, a Dijkstra variant capped at 25M states. dart format: rule graph search, tall-style rewrite keyed to language version.",
+     "numbers": "dart format 2015: over 2M lines in about 45 s on one core (author laptop). Others: none published.",
+     "license": "Apache-2.0 / Apache-2.0 with LLVM exception / BSD-3-Clause",
+     "activity": "active",
+     "source": "https://journal.stuffwithstuff.com/2015/09/08/the-hardest-program-ive-ever-written/"
+    }
+   ],
+   "bigCompanies": [
+    {
+     "who": "Go project, gopls",
+     "uses": "gofmt from go/printer; whole-file formatting; gofumpt as an opt-in setting.",
+     "source": "https://github.com/golang/tools/blob/master/gopls/doc/features/transformation.md"
+    },
+    {
+     "who": "Uber",
+     "uses": "gofumpt through golangci-lint formatters.",
+     "source": "https://github.com/uber-go/zap/blob/HEAD/.golangci.yml"
+    },
+    {
+     "who": "Docker/Moby",
+     "uses": "gofmt and goimports through golangci-lint formatters.",
+     "source": "https://github.com/moby/moby/blob/HEAD/.golangci.yml"
+    },
+    {
+     "who": "Astral, VoidZero (Oxc), Biome",
+     "uses": "Biome-derived printer, ecosystem diff CI over pinned repositories, format-twice fuzzing.",
+     "source": "https://github.com/astral-sh/ruff/tree/main/python/ruff-ecosystem"
+    },
+    {
+     "who": "Google and Meta internal Go formatting",
+     "uses": "Not published (not found).",
+     "source": ""
+    }
+   ],
+   "borrow": [
+    {
+     "what": "go/printer algorithm and thresholds as the spec of gofmt-identical output; gofmt testdata and the format-GOROOT-twice test as the oracle corpus.",
+     "from": "golang/go",
+     "license": "BSD-3-Clause"
+    },
+    {
+     "what": "FuzzFormat assertions: idempotent, gofmt -s stable, token multiset equal, input untouched; its list of inputs where go/printer itself is unstable.",
+     "from": "gofumpt",
+     "license": "BSD-3-Clause"
+    },
+    {
+     "what": "Rule layer on a frozen vendored printer, resynced each Go release.",
+     "from": "gofumpt",
+     "license": "BSD-3-Clause"
+    },
+    {
+     "what": "Content-hash set of known-formatted files keyed by tool and config hash.",
+     "from": "dprint",
+     "license": "MIT"
+    },
+    {
+     "what": "Ecosystem diff CI: baseline vs candidate binary over pinned repositories, modes format-then-format and gofmt-then-vxfmt.",
+     "from": "ruff-ecosystem",
+     "license": "MIT"
+    },
+    {
+     "what": "AST-equivalence safety check before writing.",
+     "from": "Black --safe",
+     "license": "MIT"
+    },
+    {
+     "what": "Divergence register: conformance is a measure, not a target.",
+     "from": "oxfmt",
+     "license": "MIT"
+    },
+    {
+     "what": "Nothing from golangci-lint (GPL-3.0) or the license-less golangci/gofmt fork.",
+     "from": "golangci-lint",
+     "license": "GPL-3.0 / none"
+    }
+   ],
+   "peers": {
+    "direct": [
+     {
+      "tool": "gofmt, gofmt -s (Go 1.27.3)",
+      "why": "Oracle and speed floor."
+     },
+     {
+      "tool": "golangci-lint fmt 2.15.0",
+      "why": "Incumbent in Versatile repositories."
+     },
+     {
+      "tool": "gofumpt v0.12.0",
+      "why": "Most used stricter formatter."
+     },
+     {
+      "tool": "goimports (and -format-only)",
+      "why": "Editor default with imports."
+     },
+     {
+      "tool": "dprint + gofumpt plugin",
+      "why": "Only cached, Rust-hosted Go path."
+     },
+     {
+      "tool": "woofmt fmt",
+      "why": "Only native Go formatter with a compatibility target."
+     },
+     {
+      "tool": "gopls formatting",
+      "why": "Editor latency reference."
+     }
+    ],
+    "reference": [
+     "Ruff vs Black",
+     "Biome vs Prettier",
+     "oxfmt vs Prettier and Biome",
+     "Prettier new CLI vs legacy"
+    ]
+   },
+   "protocol": [
+    "Corpora pinned by SHA: cobra, prometheus, kubernetes, etcd, hugo, GOROOT/src, plus an adversarial set (deep composite literals, generated files, known go/printer unstable inputs).",
+    "Conformance before speed: byte-identical to gofmt per file, on formatted and unformatted input; report identical files, changed lines and divergences by construct.",
+    "Idempotency and safety: format twice equals once; output parses; AST and comments preserved; fuzz with the gofumpt assertions.",
+    "Speed: check and write modes, with and without cache, 1 and 4 threads, single big file and whole repo, one-file re-run; git reset before each run.",
+    "Metrics: wall median and minimum, CPU, peak RSS, files/s, MB/s, ms per MB, cache hit rate; a ratio only against byte-identical output."
+   ],
+   "completeness": [
+    {
+     "feature": "Byte-identical gofmt output, pinned Go version",
+     "peers": "gofmt, gofumpt, golangci-lint fmt",
+     "status": "Not started"
+    },
+    {
+     "feature": "-s simplify",
+     "peers": "gofmt, gofumpt, golangci-lint fmt",
+     "status": "Not started"
+    },
+    {
+     "feature": "-r rewrite rules",
+     "peers": "gofmt",
+     "status": "Not started"
+    },
+    {
+     "feature": "-l, -d, -w, stdin fragment mode",
+     "peers": "gofmt, gofumpt",
+     "status": "Not started"
+    },
+    {
+     "feature": "Import grouping and sorting",
+     "peers": "goimports, gci, gofumpt, goimports-reviser",
+     "status": "Not started"
+    },
+    {
+     "feature": "Missing-import resolution",
+     "peers": "goimports, gopls",
+     "status": "Not started"
+    },
+    {
+     "feature": "Stricter style rules",
+     "peers": "gofumpt",
+     "status": "Not started"
+    },
+    {
+     "feature": "Long-line shortening",
+     "peers": "golines",
+     "status": "Not started"
+    },
+    {
+     "feature": "Doc comment reformatting",
+     "peers": "gofmt, gofumpt",
+     "status": "Not started"
+    },
+    {
+     "feature": "Bounded per-file parallelism",
+     "peers": "gofmt, gofumpt, dprint",
+     "status": "Not started"
+    },
+    {
+     "feature": "Cache of unchanged files",
+     "peers": "dprint, Ruff, Black, Prettier",
+     "status": "Not started"
+    },
+    {
+     "feature": "LSP whole-file formatting",
+     "peers": "gopls",
+     "status": "Not started"
+    },
+    {
+     "feature": "Range formatting",
+     "peers": "none in Go; Ruff, Black, Prettier, clang-format",
+     "status": "Not started"
+    },
+    {
+     "feature": "Idempotency fuzzing and ecosystem diff CI",
+     "peers": "gofumpt, Ruff, Biome, Black, rustfmt",
+     "status": "Not started"
+    },
+    {
+     "feature": "Settings from go.mod (Go version, module path)",
+     "peers": "gofumpt, gci",
+     "status": "Not started"
+    }
+   ]
+  },
+  "vxtest": {
+   "title": "vxtest: the fast Go test runner market",
+   "notes": "versatile-sh/research-harness, branch research/go-versatile-lint, studies/go-versatile-lint/notes/vxtest-market.md, gvtest-scout.md, gvtest-selection.md",
+   "accessed": "2026-11-22",
+   "landscape": [
+    {
+     "tool": "go test cache",
+     "approach": "Two-level key: test binary (link action ID first, so a hit skips the link) plus files and env the last run read; cacheable flags only; files keyed by size and mtime, not content.",
+     "numbers": "No published numbers; a fresh CI checkout changes mtimes and misses (golang/go#58571).",
+     "license": "BSD-3-Clause",
+     "activity": "Go 1.27",
+     "source": "https://github.com/golang/go/blob/master/src/cmd/go/internal/test/test.go"
+    },
+    {
+     "tool": "gotestsum",
+     "approach": "go test -json front end; reruns each failed test in its own process, capped at 10 failures; ci-matrix splits packages by p85 past time with greedy LPT.",
+     "numbers": "No numbers published.",
+     "license": "Apache-2.0",
+     "activity": "2.7k stars, v1.13.0 (2025-09-11)",
+     "source": "https://github.com/gotestyourself/gotestsum"
+    },
+    {
+     "tool": "tparse",
+     "approach": "Summarises go test -json: failures, panics, package table.",
+     "numbers": "No numbers.",
+     "license": "MIT",
+     "activity": "1.3k stars, v0.18.0 (2025-08-24)",
+     "source": "https://github.com/mfridman/tparse"
+    },
+    {
+     "tool": "DigitalOcean gta",
+     "approach": "Changed packages from git diff plus reverse dependencies; embed and testdata aware; test-only changes do not fan out; no go.mod handling.",
+     "numbers": "\"20 min to 2-3 min\" builds (DigitalOcean blog, 2016, self-reported).",
+     "license": "Apache-2.0",
+     "activity": "226 stars, v0.2.0 (2026-02-13)",
+     "source": "https://github.com/digitalocean/gta"
+    },
+    {
+     "tool": "Symflower test-runner",
+     "approach": "Package-level reverse deps; go.mod change runs all; misses tests that read changed data files (documented).",
+     "numbers": "Six repos, 10.4% to 43.6% time saved, average 29%; revisions chosen by the vendor, machine not stated.",
+     "license": "closed source",
+     "activity": "n/a",
+     "source": "https://symflower.com/en/company/blog/2024/test-impact-analysis/"
+    },
+    {
+     "tool": "testtrim",
+     "approach": "Per-test coverage plus syscall tracing of file reads, Go backend; cannot see _test.go dependencies or const/var changes.",
+     "numbers": "alacritty 14.5% of tests per commit on average, ripgrep 6.0%, 100 commits each, checked by eye.",
+     "license": "GPL-3.0-or-later",
+     "activity": "1 star",
+     "source": "https://github.com/testtrim/testtrim"
+    },
+    {
+     "tool": "Bazel + rules_go",
+     "approach": "Tests as cached actions: rerun only if inputs changed or the test failed; shard env contract; flaky retries; hermetic by rule. rules_go shards round-robin over test functions.",
+     "numbers": "No test numbers published.",
+     "license": "Apache-2.0",
+     "activity": "bazel 26.1k stars; rules_go v0.65.0",
+     "source": "https://bazel.build/reference/command-line-reference"
+    },
+    {
+     "tool": "Pants Go backend",
+     "approach": "Experimental; --changed-since test; per-package test result cache; builds and links Go itself; testdata declared as files.",
+     "numbers": "No numbers published.",
+     "license": "Apache-2.0",
+     "activity": "3.9k stars, pushed 2026-11-20",
+     "source": "https://www.pantsbuild.org/stable/docs/go"
+    },
+    {
+     "tool": "Please",
+     "approach": "Test result cached under a runtime hash; failures never cached; changed targets by revision; no sharding found.",
+     "numbers": "No numbers published.",
+     "license": "Apache-2.0",
+     "activity": "2.6k stars, v17.35.2 (2026-11-18)",
+     "source": "https://please.build/commands.html"
+    },
+    {
+     "tool": "bazel-diff, target-determinator",
+     "approach": "Hash the target graph at two revisions and diff; fail open.",
+     "numbers": "No numbers published.",
+     "license": "BSD-3-Clause / Apache-2.0",
+     "activity": "541 / 185 stars, active",
+     "source": "https://github.com/bazel-contrib/target-determinator"
+    },
+    {
+     "tool": "cargo-nextest (Rust)",
+     "approach": "Process per test, hash and slice partitions, test groups, archive to run prebuilt binaries elsewhere, retries mark FLAKY.",
+     "numbers": "1.37x to 3.38x vs cargo test on 9 projects; Ryzen 9 7950X, build excluded, minimum of runs 3-5.",
+     "license": "Apache-2.0 / MIT",
+     "activity": "3.4k stars, 0.9.152 (2026-11-13)",
+     "source": "https://nexte.st/docs/benchmarks/"
+    },
+    {
+     "tool": "Vitest, Jest, pytest-testmon",
+     "approach": "Related and changed tests from the import graph; Vitest 5.1 records the files each test loads; testmon keys tests by coverage block checksums.",
+     "numbers": "No numbers published.",
+     "license": "MIT",
+     "activity": "active",
+     "source": "https://vitest.dev/config/experimental"
+    },
+    {
+     "tool": "Develocity PTS and Test Distribution",
+     "approach": "ML selection that always keeps new, changed, failed and flaky tests; subset results never cached; partitions by historical duration across agents.",
+     "numbers": "No numbers on the docs pages.",
+     "license": "commercial",
+     "activity": "Develocity 2026.3",
+     "source": "https://docs.develocity.ai/2026.3/guides/predictive-test-selection/"
+    },
+    {
+     "tool": "Launchable (CloudBees Smart Tests)",
+     "approach": "ML selection from past runs; Go integration passes a -run regex of test names only, so same-named tests in other packages also run.",
+     "numbers": "No numbers retrieved.",
+     "license": "CLI Apache-2.0, service SaaS",
+     "activity": "CLI 27 stars, pushed 2026-11-18",
+     "source": "https://github.com/launchableinc/cli"
+    }
+   ],
+   "bigCompanies": [
+    {
+     "who": "Google",
+     "uses": "TAP: reverse dependencies on the global build graph, presubmit subset, post-submit runs all affected tests, batch splitting and auto-rollback; flaky tests fail only after 3 in a row. Only 63K of 5.5M affected tests ever failed.",
+     "source": "https://abseil.io/resources/swe-book/html/ch23.html"
+    },
+    {
+     "who": "Meta",
+     "uses": "Build-dependency set ranked by a gradient-boosted model: test recall >0.95, change recall >0.999, a third of tests; all tests on master every few hours; Bayesian flakiness score.",
+     "source": "https://arxiv.org/abs/1810.05286"
+    },
+    {
+     "who": "Uber",
+     "uses": "Go monorepo on Bazel; target-hash diff feeds SubmitQueue; changed packages and transitive dependents tested; flaky service with quarantine states.",
+     "source": "https://www.uber.com/us/en/blog/go-monorepo-bazel/"
+    },
+    {
+     "who": "Microsoft",
+     "uses": "Azure Pipelines Test Impact Analysis: per-test file map, impacted + failing + new tests, all tests on unknown files, periodic full run recommended.",
+     "source": "https://learn.microsoft.com/en-us/azure/devops/pipelines/test/test-impact-analysis"
+    },
+    {
+     "who": "Shopify",
+     "uses": "Dynamic call tracing maps tests to files; full suite every deploy; 99.94% recall in shadow mode over 8,360 commits; ~25% compute saved.",
+     "source": "https://shopify.engineering/spark-joy-by-running-fewer-tests"
+    },
+    {
+     "who": "Stripe",
+     "uses": "Records files each test opens (LD_PRELOAD), hashes a file inventory, mandatory tests, reruns last failures; ~5% of tests on average (median 0.5%) for <10% of compute.",
+     "source": "https://stripe.dev/blog/selective-test-execution-at-stripe-fast-ci-for-a-50m-line-ruby-monorepo"
+    },
+    {
+     "who": "Adyen",
+     "uses": "Per-test coverage plus whole modified modules; post-merge full suite; fail open; 30x fewer tests over 69 merge requests.",
+     "source": "https://www.adyen.com/en_SG/knowledge-hub/test-selection-at-adyen"
+    },
+    {
+     "who": "Slack, Spotify, Atlassian, Dropbox",
+     "uses": "Flaky handling: suppress execution on main only (Slack, failures 57% to <5%); visible flakiness table (Spotify, 6% to 4%); quarantine (Atlassian); a merged test module saved 15 min but broke locally-passing tests in CI (Dropbox).",
+     "source": "https://slack.engineering/handling-flaky-tests-at-scale-auto-detection-suppression/"
+    }
+   ],
+   "borrow": [
+    {
+     "what": "Package selection: reverse graph, embed map, testdata to nearest package, test-only changes stay local.",
+     "from": "gta",
+     "license": "Apache-2.0"
+    },
+    {
+     "what": "Fail-open rules: go.work, go directive, module absent at base, require/replace diff.",
+     "from": "gochanged",
+     "license": "MIT"
+    },
+    {
+     "what": "Rerun per failed test with a cap; p85 LPT package buckets.",
+     "from": "gotestsum",
+     "license": "Apache-2.0"
+    },
+    {
+     "what": "Two-level cache key and the testlog of files and env read, with content hashes instead of mtime for CI.",
+     "from": "cmd/go",
+     "license": "BSD-3-Clause"
+    },
+    {
+     "what": "Shard env contract TEST_TOTAL_SHARDS, TEST_SHARD_INDEX, status file; never cache failures; FLAKY status.",
+     "from": "Bazel",
+     "license": "Apache-2.0"
+    },
+    {
+     "what": "Hash partition stable across added tests; test groups.",
+     "from": "cargo-nextest",
+     "license": "Apache-2.0 / MIT"
+    },
+    {
+     "what": "Guardrails: mandatory tests, rerun last failures, full-run override, periodic full run, shadow mode with a recall report.",
+     "from": "Stripe, Shopify, Microsoft TIA, OpenClover",
+     "license": "pattern"
+    },
+    {
+     "what": "Meta-tests: a second run on the same revision selects nothing; never more failures than the full run.",
+     "from": "RTSCheck",
+     "license": "paper"
+    },
+    {
+     "what": "Nothing from GPL tools (go-test-coverage, testtrim, BabelRTS): ideas only.",
+     "from": "GPL tools",
+     "license": "GPL-3.0"
+    }
+   ],
+   "peers": {
+    "direct": [
+     {
+      "tool": "go test (warm, cold, -count=1, fresh clone)",
+      "why": "Baseline and oracle."
+     },
+     {
+      "tool": "gotestsum",
+      "why": "Runner, retry and sharding peer."
+     },
+     {
+      "tool": "gta, gochanged, Symflower",
+      "why": "Package-level selection peers."
+     },
+     {
+      "tool": "testtrim",
+      "why": "Coverage-based selection peer for Go."
+     },
+     {
+      "tool": "Bazel + rules_go, Pants Go",
+      "why": "Hermetic result cache and sharding peers."
+     }
+    ],
+    "reference": [
+     "cargo-nextest vs cargo test",
+     "Shopify, Stripe, Adyen selection results",
+     "Meta PTS",
+     "RTS papers (HyRTS, FineEkstazi, Ekstazi#)"
+    ]
+   },
+   "protocol": [
+    "Corpora pinned by SHA: prometheus, etcd (already replayed), kubernetes, a large module set, hugo, one Versatile repository; Go 1.27.3; four cores, nice 19.",
+    "Phase cost first: compile, vet, link and run time per package, cold and warm, to bound each lever.",
+    "Safety by replay of 200-500 commits: oracle is the full -count=1 run repeated three times; zero missed deterministic failures; report SafeR, test and change recall, selection rate, precision, over-selection by trigger class.",
+    "Safety by fault injection: mutants in Go code, testdata, embedded files, go.mod, build tags, env, subprocess-built binaries.",
+    "Time: analysis + execution + collection, with and without compile and link, and whole CI wall time; cache hit rate on rerun, fresh clone and a second machine; shard makespan and max/mean ratio for 2, 4, 8 shards."
+   ],
+   "completeness": [
+    {
+     "feature": "Drop-in go test flags and -json output",
+     "peers": "go test, gotestsum",
+     "status": "Not started"
+    },
+    {
+     "feature": "Failure summary and JUnit XML",
+     "peers": "gotestsum, tparse, rules_go, nextest",
+     "status": "Not started"
+    },
+    {
+     "feature": "Rerun failed tests with a cap, FLAKY status",
+     "peers": "gotestsum, Bazel, nextest, Please",
+     "status": "Not started"
+    },
+    {
+     "feature": "Watch mode",
+     "peers": "gotestsum",
+     "status": "Not started"
+    },
+    {
+     "feature": "Affected-package selection from git diff",
+     "peers": "gta, gochanged, Symflower, Pants, bazel-diff",
+     "status": "Measured offline only"
+    },
+    {
+     "feature": "Embed, testdata and go.mod/go.work fail-open rules",
+     "peers": "gta, gochanged",
+     "status": "Not started"
+    },
+    {
+     "feature": "Runtime file-read dependency recording",
+     "peers": "go test cache, Stripe, Vitest, testtrim",
+     "status": "Not started"
+    },
+    {
+     "feature": "Content-keyed result cache shared across machines",
+     "peers": "Bazel, Pants, Please",
+     "status": "Not started"
+    },
+    {
+     "feature": "Timing-based sharding",
+     "peers": "gotestsum ci-matrix, Develocity, Bun, pytest-split",
+     "status": "Not started"
+    },
+    {
+     "feature": "Hash or slice partitioning; Bazel shard contract",
+     "peers": "nextest, Bazel, rules_go",
+     "status": "Not started"
+    },
+    {
+     "feature": "Mandatory tests, full-run override, periodic full run",
+     "peers": "Stripe, Shopify, Microsoft TIA, OpenClover",
+     "status": "Not started"
+    },
+    {
+     "feature": "Shadow mode with recall report",
+     "peers": "Shopify, Microsoft TIA, Develocity",
+     "status": "Not started"
+    },
+    {
+     "feature": "Explain why a test was selected",
+     "peers": "gochanged --why, Nx --explain",
+     "status": "Not started"
+    },
+    {
+     "feature": "Per-test (function) selection",
+     "peers": "Launchable, ripple, testtrim, Datadog",
+     "status": "Not started"
+    }
+   ]
+  }
+ }
 }

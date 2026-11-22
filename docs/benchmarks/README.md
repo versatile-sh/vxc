@@ -26,6 +26,22 @@
 
 `i18n.json` carries the pt-BR text of each entry at the same index under `messages.pt-BR.data.tactics`, and the column headings under `hood.tcol`. Add a `log` entry of the day for the same work.
 
+## The market object
+
+`data.json` holds `market`, one block per tool (`vxlint`, `vxfmt`, `vxtest`), drawn from the study notes named in its `notes` field. `report.html` does not render it yet. Each block has:
+
+| Field | Content |
+|---|---|
+| `title`, `notes`, `accessed` | Heading, the study notes it comes from, the access date of the sources |
+| `landscape` | One row per peer: `tool`, `approach`, `numbers` (with their method), `license`, `activity`, `source` URL |
+| `bigCompanies` | `who`, what they `uses`, `source` |
+| `borrow` | `what` we can take, `from` where, under which `license` |
+| `peers` | `direct` peers to run on the same corpus (`tool`, `why`) and `reference` ratios that are only cited |
+| `protocol` | The benchmark protocol, one step per entry |
+| `completeness` | The feature checklist: `feature`, the `peers` that have it, the vxc `status`. Completeness equal to or above the peers comes before any performance claim |
+
+`i18n.json` carries the pt-BR text at the same keys and indexes under `messages.pt-BR.data.market`; tool names, licences, activity and URLs are not translated.
+
 ## Rebuild
 
 ```sh
