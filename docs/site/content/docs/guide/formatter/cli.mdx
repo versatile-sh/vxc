@@ -1,9 +1,37 @@
 ---
 title: "CLI reference"
-description: "Every flag of vxfmt, once it exists."
-status: planned
+description: "Every command and flag of vxfmt, with its exit codes."
+status: available
 ---
 
-vxfmt does not exist yet: there is no design and no code. The [roadmap](/docs/guide/roadmap) lists it as not started.
+```
+vxfmt [flags] [path ...]
+vxfmt migrate [-write] [-force] [-format text|json] [dir]
+vxfmt version
+```
 
-This page will be generated from the vxfmt binary's own help, as the [vxlint CLI reference](/docs/guide/linter/cli) is.
+| Flag | Does |
+|---|---|
+| (no mode) | Print the formatted source of each file, as gofmt does |
+| `-l` | List the files whose formatting differs |
+| `-w` | Write the result to the file, atomically, keeping its mode; with `-l`, also list the files |
+| `-d` | Print a unified diff per file, in gofmt's format |
+| `-check` | List the files that differ; exit 1 when there is one |
+| `-config file` | Use this `.vxfmt.yml` (default: the nearest one up from the current directory) |
+| `-no-config` | Ignore any `.vxfmt.yml` and run gofmt with `-s` |
+| `-enable list` | Comma-separated formatters to run, replacing the config's list |
+| `-no-cache` | Do not read or write the cache |
+| `-cache-dir dir` | Cache directory (default `$VXFMT_CACHE`, else the user cache directory) |
+| `-workers n` | Parallel workers (default `GOMAXPROCS`) |
+| `-stdin-filename name` | The file standard input stands for, for its module and siblings |
+| `-stats` | Print counts of cached, single-pass, reformatted, changed and failed files to standard error |
+
+With no path, vxfmt formats standard input and accepts a program fragment; `-w` is refused there.
+
+## Exit codes
+
+| Code | When |
+|---|---|
+| 0 | Done; with `-l` or `-w`, even when files changed |
+| 1 | `-check` or `-d` found a file to change; `migrate` found nothing to migrate |
+| 2 | A file could not be read, parsed or written (the others are still formatted), a bad flag or a bad config |

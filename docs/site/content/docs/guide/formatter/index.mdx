@@ -1,23 +1,23 @@
 ---
 title: "vxfmt"
-description: "A Go formatter in the vxc suite. Planned: no design and no code yet."
-status: planned
+description: "A Go formatter that runs gofmt, gofumpt, goimports and gci in one pass, byte-identical to each, in parallel and with a cache."
+status: available
 ---
 
-vxfmt does not exist yet: there is no design and no code. The [roadmap](/docs/guide/roadmap) lists it as not started.
+vxfmt runs gofmt (with `-s` and `-r`), gofumpt, goimports and gci in one process. Its output is byte-identical to the four commands run one after the other in golangci-lint's order, at pinned versions: gofmt of Go 1.27.3, gofumpt v0.12.0, goimports of golang.org/x/tools v0.53.0 and gci v0.14.0.
 
-## The intent
+## Features
 
-A formatter in the same kit as vxlint: the same file walker, the same per-file parallelism, and the same rule that output is identical on every run. Nothing about its output style is decided.
+- One parse and one print for a file that is already formatted; any other file goes through each formatter exactly as its command does. [How](/docs/guide/formatter/beyond-gofmt)
+- goimports without the `go` command: package names and missing imports come from go.work, go.mod, `vendor/` and a package index. [Sorting](/docs/guide/formatter/sorting)
+- Parallel by file, with a cache of formatted files keyed by version, config and module context.
+- `-l`, `-w`, `-d`, `-check` and standard input. [CLI](/docs/guide/formatter/cli)
+- A [`.vxfmt.yml`](/docs/guide/formatter/configuration) in the shape of golangci-lint v2's `formatters:` section, and [`vxfmt migrate`](/docs/guide/formatter/migrate) to convert one.
 
-## What to use today
+## Proof
 
-| Need | Tool |
-|---|---|
-| Format Go code | `gofmt -w .` |
-| Format and fix imports | `goimports -w .` |
-| Fail CI on unformatted files | `test -z "$(gofmt -l .)"` |
+gofmt's testdata, gofumpt's test scripts, gci's and goimports' test tables pass through vxfmt, and on cobra, etcd, prometheus, hugo and kubernetes, as they are and with formatting noise added, no file differs from the reference tools, per formatter or for the chain. Speed, CPU and memory against each tool are in the [benchmark report](/docs/guide/benchmarks).
 
-## The pages of this section
+## Start
 
-Each page below stands where the vxfmt documentation will be, and says what it will cover. None of them describes a command that exists.
+[Quickstart](/docs/guide/formatter/quickstart) · [CI](/docs/guide/formatter/ci) · [Editors](/docs/guide/formatter/editors) · [What it does not do](/docs/guide/formatter/unsupported-features)
