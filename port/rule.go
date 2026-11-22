@@ -44,3 +44,31 @@ type PackageRule interface {
 	SyntaxRule
 	CheckPackage(f File, report Report)
 }
+
+// Use is a package-level name a rule looks for in function bodies: Qualifier.Name, or the bare name when Qualifier is empty.
+// Match must accept every name that could make the rule report; accepting more only costs speed.
+type Use struct {
+	Qualifier string
+	Match     func(name []byte) bool
+}
+
+// Need says what a rule must read inside function bodies: all of them, the listed uses, or the string literals that
+// Literal accepts, given their source text with quotes; the zero value needs none.
+type Need struct {
+	All     bool
+	Uses    []Use
+	Literal func(text []byte) bool
+}
+
+// BodyRule is a SyntaxRule that declares, per file, what it reads in function bodies. Without a body the engine may
+// hand the rule a tree whose function bodies are empty, so a rule that does not implement it always sees a full tree.
+type BodyRule interface {
+	SyntaxRule
+	Bodies(f File) Need
+}
+
+// NoBodies is embedded by a rule that never reads function bodies.
+type NoBodies struct{}
+
+// Bodies returns the zero Need.
+func (NoBodies) Bodies(File) Need { return Need{} }

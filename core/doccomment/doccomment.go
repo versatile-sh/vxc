@@ -21,7 +21,7 @@ var directive = regexp.MustCompile(`^(//(go:|line |export |extern |[a-z0-9]+:\S)
 var exampleOutput = regexp.MustCompile(`^//\s*(Unordered output|Output):`)
 
 // Rule reports missing, long or misplaced doc comments and every inline, trailing or block comment.
-type Rule struct{}
+type Rule struct{ port.NoBodies }
 
 // Name returns the rule name.
 func (Rule) Name() string { return Name }

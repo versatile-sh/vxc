@@ -43,6 +43,14 @@ func (Rule) Check(f port.File, report port.Report) {
 	})
 }
 
+// Bodies asks for the bodies that hold a string literal with "adr" in it, the only text in a body the rule reads.
+func (Rule) Bodies(f port.File) port.Need {
+	if ast.IsGenerated(f.AST) {
+		return port.Need{}
+	}
+	return port.Need{Literal: hasADR[[]byte]}
+}
+
 func matches(s string) bool {
 	return hasADR(s) && pattern.MatchString(s)
 }

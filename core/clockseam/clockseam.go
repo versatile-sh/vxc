@@ -41,15 +41,28 @@ func (Rule) Name() string { return Name }
 
 // Check runs the rule on one file; the time import is resolved by name, and a local that shadows it silences only the scope it is declared in.
 func (r Rule) Check(f port.File, report port.Report) {
-	if f.Test || ast.IsGenerated(f.AST) {
-		return
-	}
-	if rel, ok := module.Rel(f); ok && (module.CompositionRoot(f, rel, module.Roots(r.roots)) || module.TestKit(rel) || clockName(path.Base(rel)) || clockName(f.AST.Name.Name)) {
+	if !r.applies(f) {
 		return
 	}
 	scope.Uses(f.AST, "time", funcs, func(pos token.Pos, name string) {
 		report(pos, "time.%s: %s", name, message)
 	})
+}
+
+// Bodies asks for the bodies that use a name of the time package, when the rule applies to the file.
+func (r Rule) Bodies(f port.File) port.Need {
+	if !r.applies(f) {
+		return port.Need{}
+	}
+	return port.Need{Uses: scope.Wants(f.AST, "time", funcs)}
+}
+
+func (r Rule) applies(f port.File) bool {
+	if f.Test || ast.IsGenerated(f.AST) {
+		return false
+	}
+	rel, ok := module.Rel(f)
+	return !ok || !(module.CompositionRoot(f, rel, module.Roots(r.roots)) || module.TestKit(rel) || clockName(path.Base(rel)) || clockName(f.AST.Name.Name))
 }
 
 func clockName(name string) bool {

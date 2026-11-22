@@ -11,7 +11,7 @@ import (
 const Name = "no-init"
 
 // Rule reports every package-level func init() with no receiver, in test files too, as golangci-lint does.
-type Rule struct{}
+type Rule struct{ port.NoBodies }
 
 // Name returns the rule name.
 func (Rule) Name() string { return Name }

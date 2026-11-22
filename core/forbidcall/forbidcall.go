@@ -96,7 +96,7 @@ func (Rule) Name() string { return Name }
 // still matched, and only identifiers brought in by a dot import are matched bare.
 func (r Rule) Check(f port.File, report port.Report) {
 	s := r.settings()
-	if f.Test || ast.IsGenerated(f.AST) || module.HasDir(f, s.dirs...) || slices.Contains(s.files, path.Base(strings.ReplaceAll(f.Path, `\`, "/"))) {
+	if !applies(f, s) {
 		return
 	}
 	names, dots := imports(f.AST)
@@ -152,6 +152,38 @@ func (r Rule) Check(f port.File, report port.Report) {
 	}
 	walk = func(n ast.Node) { ast.Inspect(n, visit) }
 	walk(f.AST)
+}
+
+// Bodies asks for the bodies that use a name a pattern could match, through a named or dot import.
+func (r Rule) Bodies(f port.File) port.Need {
+	s := r.settings()
+	if !applies(f, s) {
+		return port.Need{}
+	}
+	names, dots := imports(f.AST)
+	var uses []port.Use
+	for name, pkg := range names {
+		uses = append(uses, port.Use{Qualifier: name, Match: func(sel []byte) bool { return forbidden(s.patterns, pkg, sel) }})
+	}
+	for _, pkg := range dots {
+		uses = append(uses, port.Use{Match: func(id []byte) bool { return forbidden(s.patterns, pkg, id) }})
+	}
+	return port.Need{Uses: uses}
+}
+
+func applies(f port.File, s *settings) bool {
+	return !f.Test && !ast.IsGenerated(f.AST) && !module.HasDir(f, s.dirs...) && !slices.Contains(s.files, path.Base(strings.ReplaceAll(f.Path, `\`, "/")))
+}
+
+func forbidden(patterns []compiled, pkg string, name []byte) bool {
+	var buf [64]byte
+	text := append(append(append(buf[:0], pkg...), '.'), name...)
+	for _, p := range patterns {
+		if p.re.Match(text) {
+			return true
+		}
+	}
+	return false
 }
 
 func match(patterns []compiled, report port.Report, pos token.Pos, src, text string) {

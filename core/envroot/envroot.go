@@ -37,13 +37,26 @@ func (Rule) Name() string { return Name }
 // Check runs the rule on one file; generated and test files are skipped, and so is every file of a composition root.
 // Every import name of os counts, dot imports included, and a local that shadows one silences only its own scope.
 func (r Rule) Check(f port.File, report port.Report) {
-	if f.Test || ast.IsGenerated(f.AST) {
-		return
-	}
-	if rel, ok := module.Rel(f); ok && (module.CompositionRoot(f, rel, module.Roots(r.roots)) || module.TestKit(rel)) {
+	if !r.applies(f) {
 		return
 	}
 	scope.Uses(f.AST, "os", reads, func(pos token.Pos, name string) {
 		report(pos, "os.%s: read configuration once in the composition root", name)
 	})
+}
+
+// Bodies asks for the bodies that use a name of the os package, when the rule applies to the file.
+func (r Rule) Bodies(f port.File) port.Need {
+	if !r.applies(f) {
+		return port.Need{}
+	}
+	return port.Need{Uses: scope.Wants(f.AST, "os", reads)}
+}
+
+func (r Rule) applies(f port.File) bool {
+	if f.Test || ast.IsGenerated(f.AST) {
+		return false
+	}
+	rel, ok := module.Rel(f)
+	return !ok || !(module.CompositionRoot(f, rel, module.Roots(r.roots)) || module.TestKit(rel))
 }

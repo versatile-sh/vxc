@@ -34,7 +34,10 @@ type Options struct {
 
 // Rule reports folders outside the port/core/service/app layout and imports that point against the layers.
 // The folder finding is package-scoped: the engine keeps it once per package.
-type Rule struct{ forbidden map[string]bool }
+type Rule struct {
+	port.NoBodies
+	forbidden map[string]bool
+}
 
 // Configure returns a copy of the rule with the options applied.
 func (r Rule) Configure(o Options) Rule {

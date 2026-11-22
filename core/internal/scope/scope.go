@@ -6,6 +6,8 @@ import (
 	"go/ast"
 	"go/token"
 	"strconv"
+
+	"github.com/versatile-sh/go-versatile/port"
 )
 
 // Uses calls report for every selector or dot-imported identifier that names one of names in the package at importPath.
@@ -55,6 +57,20 @@ func Uses(f *ast.File, importPath string, names map[string]bool, report func(pos
 		}
 		return true
 	})
+}
+
+// Wants returns the uses of names that the imports of importPath allow in f, one per qualifier plus one bare for a dot import.
+func Wants(f *ast.File, importPath string, names map[string]bool) []port.Use {
+	qualifiers, dot := imports(f, importPath)
+	match := func(name []byte) bool { return names[string(name)] }
+	var out []port.Use
+	for q := range qualifiers {
+		out = append(out, port.Use{Qualifier: q, Match: match})
+	}
+	if dot {
+		out = append(out, port.Use{Match: match})
+	}
+	return out
 }
 
 func skipIdents(skip map[*ast.Ident]bool, exprs ...ast.Expr) {

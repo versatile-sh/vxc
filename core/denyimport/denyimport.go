@@ -53,7 +53,10 @@ var defaultLists = []List{
 }
 
 // Rule reports imports that a list of the shared depguard config denies for the file; the zero value uses those lists.
-type Rule struct{ lists []List }
+type Rule struct {
+	port.NoBodies
+	lists []List
+}
 
 // Configure returns a copy of the rule with the options applied, or an error naming a list with an unknown Files value.
 func (r Rule) Configure(o Options) (Rule, error) {
