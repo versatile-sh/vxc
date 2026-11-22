@@ -14,9 +14,14 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 
 ## Não lançado
 
-{/* i18n-section:8207c4ef3760 */}
+{/* i18n-section:727b224d463b */}
 
 ### Corrigido
+
+- O `kit/load` indexa seu cache pela versão completa do Go e pela toolchain do próprio vxc, então um GOROOT atualizado no lugar para um novo patch é lido de novo em vez de servido desatualizado.
+- O `kit/load` também guarda em cache os diretórios de vendor e do módulo principal, indexados pelo nome, mtime e tamanho de cada arquivo e pulando um diretório com arquivo mais novo que dois segundos ou com um symlink, como o índice de módulos do comando go; os padrões de embed são resolvidos a cada carregamento. Carga a quente do kubernetes: 1,03 s para 0,31 s. O vxtest agora usa esse cache na sua pasta de cache.
+- O `kit/load` verifica ciclos de import de teste subindo do pacote pelos seus importadores, em vez de descer por todas as dependências de teste, e lista cada diretório uma vez por carregamento.
+- O vxtest inicia cada binário de teste ele mesmo e envia a saída por `go tool test2json`, então o binário mantém `SIGINT` e `SIGQUIT` no padrão, como no `go test`. O test2json ignora os dois antes de iniciar um binário, e o binário e seus filhos herdavam isso: o `TestSignal` de `pkg/expect` do etcd estourava o tempo em 5 s, falhava, nunca entrava no cache e fazia toda reexecução sem mudança do etcd levar 16 s em vez de menos de 1 s.
 
 - O vxtest `-count=1` não reaproveita nem guarda um resultado, como o `go test` faz: com o cache de resultados ligado ele podia imprimir `(cached)` onde o `go test` executava o teste. Par de conformidade `count/one-pass`, `count/one-rerun`.
 - O `--vet auto` do vxtest mantém a lista de vet padrão inteira do `go test`: faltavam `slog` e `stdversion`.
@@ -41,10 +46,13 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 - O vxlint verifica os corpos de função que nenhuma regra lê com um reconhecedor que roda a gramática do go/parser sobre os tokens e não constrói nós (`syntax.Parser.Recognize`); um corpo que ele não consegue provar válido é analisado por completo, e um arquivo com erro ainda recebe o primeiro erro do próprio go/parser. Reportar erros de sintaxe de corpos custa cerca de 8 por cento mais instruções do que não verificá-los (prometheus 1.33G, 1.44G, contra 1.98G do parse completo; kubernetes 6.85G, 7.38G, contra 10.29G), com os mesmos achados.
 - O vxlint reporta, por padrão, um erro de sintaxe dentro de um corpo de função que nenhuma regra lê, com o primeiro erro do go/parser: todo corpo é verificado uma vez. `-full-parse` e `full-parse: true` são mantidos e não mudam mais o que é reportado.
 
-{/* i18n-section:7aa4fc4a3db2 */}
+{/* i18n-section:c02facf4edd0 */}
 
 ### Adicionado
 
+- O `.vxlint.yml` aceita `typed-options`, as configurações do golangci-lint de um analisador tipado hospedado: `errcheck` (`check-type-assertions`, `check-blank`, `disable-default-exclusions`, `exclude-functions`, `verbose`) e `unused` (suas seis opções). O `vxlint migrate` e um `.golangci.yml` lido diretamente as repassam; as configurações entram no sal da chave do cache tipado.
+- O vxlint hospeda o `errcheck` do golangci-lint (kisielk/errcheck v1.30.0, configurações padrão, texto de mensagem do golangci-lint), o `ineffassign` (gordonklaus/ineffassign v0.2.0), o `unused` (o analisador U1000 do staticcheck, opções padrão, texto de mensagem do golangci-lint) e asciicheck, containedctx, durationcheck, errname, goprintffuncname, nilerr, nosprintfhostport e wastedassign sem modificação, como analisadores tipados sob os nomes que têm no golangci-lint; o `vxlint migrate` os mapeia.
+- O vxlint executa diretamente um `.golangci.yml` (v1 ou v2, em qualquer um dos quatro formatos) quando não existe `.vxlint.yml`, pela tradução do `vxlint migrate` em memória, e lista na saída de erro o que não cobre por completo. Um linter para o qual não tem nada é delegado a `golangci-lint --enable-only` e seus achados são mesclados (`-delegate=false` pula isso).
 - Registros de benchmark: todo número publicado vem de um registro de `docs/benchmarks/history.jsonl`. `mise run bench -- <scenario-id>` mede um cenário de `docs/benchmarks/scenarios.json` em seus pins (commit e hash do binário do vxc, pins e hash do binário do par, commit e hash de árvore do corpus, estado de cache, CPUs, `GOMAXPROCS`, `GOGC`, ASLR, carga) e acrescenta um registro com o tempo de parede, a CPU, o RSS e as instruções retiradas de cada execução e o hash da sua saída; `mise run bench:verify -- <scenario-id|commit>` executa um registro de novo e falha se houver deriva; as tabelas de `results.md` são geradas a partir dos registros (`mise run results`), e `conform:fast` falha com uma tabela digitada à mão, uma sessão ou registro desconhecido, um registro sem seus campos de reprodução ou um registro editado.
 - O vxtest mantém o binário de teste já linkado de um pacote cujo resultado não está em cache (uma falha, ou um `TestMain` que nunca chama `m.Run`) em `bin` na pasta de cache, um por pacote, e o reexecuta sem linkar quando sua chave de código-fonte não mudou. Reexecução sem mudança no etcd, preliminar (núcleos 12-15, fora do bloqueio): 9.2 CPU-s antes (registro da sessão `vxtest-rerun-2026-11-22`) para 1.1-1.2 CPU-s depois (sem registro bruto, na lista de remedição), 5 links para 0.
 - Visões de trace do vxtest: `--trace FILE` também grava `FILE.chrome.json` (formato Chrome Trace Event, uma linha por worker); `vxtest stats --phases --html PAGE [--from FILE]` grava uma página autocontida com barras de fases por pacote.

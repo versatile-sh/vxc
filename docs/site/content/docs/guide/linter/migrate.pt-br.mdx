@@ -34,7 +34,7 @@ Ele procura em `dir` e na raiz do módulo, e em `.config/lint/` de cada um, por 
 
 Os presets do golangci-lint (`linters.presets`) não mapeiam para as categorias do vxlint, que agrupam as regras do próprio vxlint, então o migrate continua lendo-os como antes e não escreve `categories`. Toda regra que não é migrada é escrita como `off`, de modo que o arquivo executa só o que a configuração antiga executava. Todo o resto é listado como não suportado: outros linters, exclusões com `text`, `source` ou `path-except`, expressões regulares que não são caminhos simples e `issues.new*`. Continue executando a ferramenta original para isso. Os comentários `//nolint` não precisam de mudança: o vxlint os lê com a semântica do golangci-lint. Códigos de saída: 0 concluído, 1 nada a migrar, 2 um erro, incluindo um `.vxlint.yml` existente sem `-force`.
 
-{/* i18n-section:20c059ca50f6 */}
+{/* i18n-section:4fbf82c1d36b */}
 
 ## Exemplo
 
@@ -101,6 +101,8 @@ overrides:
       - '**/*cmd/**'
     rules:
       forbid-call: "off"
+typed:
+  - errcheck
 ```
 
 A simulação imprime o relatório e depois o arquivo proposto:
@@ -110,20 +112,20 @@ $ vxlint migrate .
 Sources
   .golangci.yml  golangci-lint v2
 
-Migrated (3)
+Migrated (4)
   gochecknoinits -> no-init
   forbidigo -> forbid-call
   depguard -> deny-import
+  errcheck -> typed: errcheck
 
 Partial (1)
   revive -> doc-comment: exported map to doc-comment, which wants a doc comment of at most two lines on exported symbols and bans inline comments, and does not require the comment to start with the name
 
-Unsupported: keep running the original linter for these (3)
-  errcheck: keep running golangci-lint for it
+Unsupported: keep running the original linter for these (2)
   revive: its other checks are not migrated; keep running golangci-lint for them
   exclusion for revive: needs a path alone; text, source and path-except filters are not migrated, so vxlint reports those findings
 
-Totals: migrated=3 partial=1 unsupported=3
+Totals: migrated=4 partial=1 unsupported=2
 //nolint directives keep working: vxlint reads them with the golangci-lint semantics.
 
 Proposed .vxlint.yml (dry run, add -write to create it):
@@ -156,13 +158,15 @@ overrides:
       - '**/*cmd/**'
     rules:
       forbid-call: "off"
+typed:
+  - errcheck
 $ echo $?
 0
 ```
 
-`errcheck` precisa de tipos, então fica com o golangci-lint. A exclusão de `cmd/` virou um override, e a exclusão por `text` foi descartada, então o vxlint reporta o que ela escondia.
+O `errcheck` migra para `typed: errcheck`, o analisador tipado que o vxlint hospeda. A exclusão de `cmd/` virou um override, e a exclusão de `text` foi descartada, então o vxlint reporta o que essa exclusão escondia.
 
-{/* i18n-section:64bd70cb12ec */}
+{/* i18n-section:06a30e3875fe */}
 
 ## Relatório JSON
 
@@ -206,8 +210,8 @@ $ vxlint migrate -format json .
     {
       "source": ".golangci.yml",
       "linter": "errcheck",
-      "status": "unsupported",
-      "note": "keep running golangci-lint for it"
+      "rule": "typed: errcheck",
+      "status": "migrated"
     },
     {
       "source": ".golangci.yml",
@@ -223,12 +227,12 @@ $ vxlint migrate -format json .
     }
   ],
   "counts": {
-    "migrated": 3,
+    "migrated": 4,
     "partial": 1,
-    "unsupported": 3
+    "unsupported": 2
   },
   "target": ".vxlint.yml",
-  "config": "# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json\nrules:\n  doc-comment: error\n  adr-ref: \"off\"\n  clock-seam: \"off\"\n  env-root: \"off\"\n  layout: \"off\"\n  no-init: error\n  forbid-call: error\n  deny-import: error\noptions:\n  forbid-call:\n    patterns:\n      - match: ^fmt\\.Print.*$\n        message: use the injected logger\n    exclude-dirs: []\n    exclude-files: []\n  deny-import:\n    lists:\n      - name: logger\n        deny:\n          - pkg: github.com/sirupsen/logrus\n            message: use log/slog\noverrides:\n  - files:\n      - '**/*cmd/**'\n    rules:\n      forbid-call: \"off\"\n",
+  "config": "# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json\nrules:\n  doc-comment: error\n  adr-ref: \"off\"\n  clock-seam: \"off\"\n  env-root: \"off\"\n  layout: \"off\"\n  no-init: error\n  forbid-call: error\n  deny-import: error\noptions:\n  forbid-call:\n    patterns:\n      - match: ^fmt\\.Print.*$\n        message: use the injected logger\n    exclude-dirs: []\n    exclude-files: []\n  deny-import:\n    lists:\n      - name: logger\n        deny:\n          - pkg: github.com/sirupsen/logrus\n            message: use log/slog\noverrides:\n  - files:\n      - '**/*cmd/**'\n    rules:\n      forbid-call: \"off\"\ntyped:\n  - errcheck\n",
   "written": false
 }
 $ echo $?

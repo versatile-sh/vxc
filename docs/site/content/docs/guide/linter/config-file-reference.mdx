@@ -21,6 +21,7 @@ The file is YAML, named `.vxlint.yml`. Unknown keys are errors. Add this line at
 | `full-parse` | boolean | Parse every file in full with go/parser, so a syntax error inside a function body is reported. |
 | `uniq-by-line` | boolean | true (the default, as golangci-lint issues.uniq-by-line) keeps one finding per file and line, the one of the rule that sorts first; false reports every finding. |
 | `cache` | boolean | false runs without the result cache, as --no-cache does; the default reuses the findings of files that did not change. |
+| `typed-options` | map | Settings of typed analyzers by name, with the keys of golangci-lint's linters.settings for that linter (errcheck, unused); a key the analyzer does not take is an error. |
 | `typed` | list of strings | Typed go/analysis analyzers to run with the syntax rules: names, the groups govet, staticcheck and versatile, or all. The -typed flag beats it. |
 | `exclude` | list of strings | Globs of files that are not linted, anchored at the folder of the config. |
 | `exclude-regexp` | list of strings | Regular expressions matched anywhere in the slash path of a file, relative to the config folder, as golangci-lint matches exclusions.paths; a file that matches is not linted. |
@@ -151,6 +152,18 @@ false runs without the result cache, as --no-cache does; the default reuses the 
 
 ```yaml
 cache: false
+```
+
+## `typed-options`
+
+Type: map.
+
+Settings of typed analyzers by name, with the keys of golangci-lint's linters.settings for that linter (errcheck, unused); a key the analyzer does not take is an error.
+
+```yaml
+typed-options:
+  errcheck: {check-type-assertions: true}
+  unused: {field-writes-are-uses: false}
 ```
 
 ## `typed`

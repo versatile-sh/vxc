@@ -2,12 +2,12 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { corpusRefs } from "../app/lib/bench";
-import { corpora, corpusTitle, corpusUrl, mentions } from "../app/lib/corpora";
+import { canonicalCorpusId, corpora, corpusTitle, corpusUrl, mentions } from "../app/lib/corpora";
 import { remarkCorpusLinks } from "../src/remark-corpus-links";
 
 const dir = join(import.meta.dir, "../../benchmarks");
 const refs = corpusRefs(dir);
-const notPublic = new Set(["typescript", "GOROOT/src"]);
+const notPublic = new Set(["typescript", "GOROOT/src", "noop"]);
 
 function named(value: unknown, into = new Set<string>()): Set<string> {
   if (Array.isArray(value)) for (const v of value) named(v, into);
@@ -23,7 +23,7 @@ function named(value: unknown, into = new Set<string>()): Set<string> {
 test("every corpus the benchmark data names has a registry entry with a pinned commit", () => {
   const history = readFileSync(join(dir, "history.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { corpus: string });
   const ids = named([JSON.parse(readFileSync(join(dir, "src/data.json"), "utf8")), history]);
-  const base = [...ids].map((id) => id.split(",")[0]!.replace(/-[a-z]+$/, "")).filter((id) => !notPublic.has(id));
+  const base = [...ids].map((id) => canonicalCorpusId(id)).filter((id) => !notPublic.has(id));
   expect(base.length).toBeGreaterThan(4);
   for (const id of new Set(base)) expect(corpora.map((c) => c.id), `${id} is not in the corpus registry`).toContain(id);
   for (const c of corpora) {

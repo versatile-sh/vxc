@@ -250,7 +250,7 @@ Gerado por `vxbench results` a partir de `history.jsonl`. `legacy`: registrado a
 
 Perfil da versão final no kubernetes (CPU, quatro threads): o `go/parser` é 58 por cento (só o scanner 29 por cento), o `ast.Walk` das regras 15 por cento, o `source.Load` 10 por cento (quase tudo é o `go/build` lendo o cabeçalho do arquivo para casar restrições de build) e o `adr-ref` 10 por cento. A alocação é de 895 MB por execução, liderada por `parseIdent` (15 por cento), `os.ReadFile` (10 por cento) e `parseCallOrConversion` (7 por cento).
 
-{/* i18n-section:fe3a2ca64d97 */}
+{/* i18n-section:43b34975ffe0 */}
 
 ## Desempenho do vxlint, rodada 2
 
@@ -273,10 +273,7 @@ Perfil da versão final no kubernetes (CPU, quatro threads): `go/parser.ParseFil
 
 Um scanner próprio e um parser de nível de declaração são a única alavanca grande que resta. As cinco regras precisam dos comentários, dos imports, das declarações de nível superior com suas docs e campos de struct, dos literais de string e dos seletores `pkg.Name`; os corpos de função podem ser pulados por casamento de chaves depois de varrê-los em busca de comentários e strings. Estimativa: 2 a 3 vezes menos CPU que o `go/parser` mais os percursos, o que colocaria o kubernetes perto de 0.2 s e o prometheus perto de 0.05 s em quatro núcleos, com as leituras de arquivo e o percurso de diretórios como piso. O custo é a equivalência exata para o `doc-comment` (declarações agrupadas, diretivas) e para a lógica de sombreamento do `clock-seam`, que precisa de um modelo de escopo de verdade.
 
-| Tática | Resultado |
-|---|---|
-| `-timings`: chamadas e tempo por regra e por fase (load, parse, check-bodies, parse-bodies), desligado por padrão | mantida: instruções 2.039G para 2.032G com a flag desligada (dentro do ruído), `BenchmarkStorePass` 14.55 para 14.61 ms (p=0.53, sem mudança) |
-| `Tree.Generated` lê bytes de comentário, sem cópia de string por comentário (roda uma vez por regra por arquivo) | mantida: instruções 2.032G para 2.009G (-1.1 por cento), ciclos 853M para 840M, alocações por `BenchmarkStorePass` -1.4 por cento |
+Custo fixo em um módulo pequeno. Uma execução a quente do vxlint no cobra custa 16,8M de instruções, e só o `vxlint -h` custa 12,5M: é a inicialização de pacotes das dependências da camada tipada (o `lint.InitializeAnalyzer` do staticcheck renderiza a documentação de todos os analisadores na inicialização, 21 por cento da execução a quente; o printf do x/tools, o uso do go/parser pelo pacote de padrões do staticcheck, gob, toml), ligada por `lint/app` e por `lint/migrate`. Um build descartável sem a camada tipada e sem o `migrate` (não distribuído) dá `-h` com 2,80M de instruções e 484 falhas de página, cobra a quente com 7,07M de instruções e uma mediana de tempo real intercalada de 6,11 ms (mínimo 5,03 ms) contra 9,67 ms, com saída idêntica. O caminho de sintaxe não executa nenhum subprocesso `go env`.
 
 O que `-timings` mostra no kubernetes (um worker): load 94 ms, parse-bodies 92 ms (824 arquivos), doc-comment 61 ms, clock-seam 54 ms em 471,624 visitas de nós, check-bodies 38 ms, adr-ref 30 ms; as outras regras abaixo de 15 ms cada.
 
@@ -462,6 +459,21 @@ Gerado por `vxbench results` a partir de `history.jsonl`. `legacy`: registrado a
 
 As razões, o tempo de CPU e o pico de memória dos mesmos pares, como faixas sobre os cinco corpora, estão na tabela de Vereditos. O pico de memória é onde o vxfmt perde nos maiores corpora (kubernetes: 237 a 490 MB contra 85 a 165 MB dos pares); a causa ainda não foi perfilada.
 
+{/* i18n-section:1ca0055f0c2b */}
+
+## Nova medição pareada do vxfmt (kubernetes, main 9f847f0)
+
+As linhas pareadas anteriores (237-490 MB de RSS no kubernetes) vinham de um binário 0.1.x anterior ao limite de memória do a separate change. Medido de novo com o vxfmt compilado da main em 9f847f0, com a mesma lista explícita de 13.923 arquivos para as duas ferramentas (todo `.go` fora de `vendor/`, `testdata/`, diretórios ocultos e `_`), `-no-cache -l`, `exclusions.generated: disable`, as duas ferramentas nas mesmas quatro CPUs (wrapper `measure`), sem forçar o cache de páginas frio; de uma a três execuções, em faixas. Os arquivos listados são idênticos aos do par em todas as linhas.
+
+| Perfil | Par | RSS do par MB | RSS do vxfmt MB | CPU do par s | CPU do vxfmt s | Tempo real do par s | Tempo real do vxfmt s | Listados |
+|---|---|---|---|---|---|---|---|---|
+| gofmt -s | gofmt 1.27.3 | 93-105 | 72 | 23.3-24.4 | 19.5-19.9 | 10.2-11.5 | 8.6-9.1 | 4, igual |
+| gofumpt | gofumpt v0.12.0 | 124-148 | 74-76 | 27.4-27.9 | 38.0-38.3 | 10.0-11.2 | 13.2-14.4 | 3.118, igual |
+| goimports | goimports (x/tools v0.53.0) | 89-95 | 144-145 | 42.6-42.8 | 27.1-27.8 | 34.1-34.4 | 9.7-11.2 | 263, igual |
+
+- RSS: o vxfmt fica abaixo do par no gofmt e no gofumpt; o goimports continua acima (144 contra 89-95 MB, heap vivo de cerca de 98 MB, o índice de imports).
+- A CPU do gofumpt perde (0,73x): o vxfmt imprime o ponto fixo do gofumpt, então cada um dos 3.118 arquivos alterados é analisado, reescrito e impresso duas vezes (a segunda passada confirma a estabilidade). Uma confirmação mais barata, que roda a segunda passada só depois de uma junção de declarações, foi tentada e rejeitada: no kubernetes 6 arquivos mudam numa segunda passada sem nenhuma junção, então ela quebrava o `fmt-parity` contra a referência de ponto fixo. Fechar a diferença exige uma decisão do piloto (imprimir a primeira passada do gofumpt, como faz o par) ou as regras do gofumpt no vxc_printer (camada 2 do ADR).
+
 {/* i18n-section:290d39a52fa5 */}
 
 ## Verificação por tokens do vxfmt (kubernetes)
@@ -616,9 +628,11 @@ O vxtest contra go test e gotestsum em commits reais do etcd: os mesmos resultad
 
 vxtest no commit desta seção, em clones com histórico completo de etcd (`f872eb465`) e prometheus (`06170caae`), todos os módulos do workspace (diretórios `use` do `go.work`), Go 1.27.3, `GOPROXY=off`.
 
-{/* i18n-section:0a7677bf96c9 */}
+{/* i18n-section:76b59962c22a */}
 
 ### Segurança
+
+O que estas linhas mostram é 0 falhas perdidas observadas nas falhas injetadas e nos commits abaixo, não que nenhuma possa ser perdida: saber se o resultado de um teste depende de uma mudança é indecidível em geral (teorema de Rice), então o vxtest superestima e lista seus casos inseguros conhecidos, com o recurso de contingência de cada um, em [test/DIVERGENCES.md](https://github.com/versatile-sh/vxc/blob/main/test/DIVERGENCES.md#safety-claim). As proporções de seleção abaixo foram medidas antes de uma mudança fora de Go passar a selecionar também os pacotes testados sem execução registrada; com uma execução registrada (`vxtest` com seu cache de resultados, o padrão) elas crescem apenas pelos pacotes cuja execução registrada leu o arquivo alterado; sem uma, uma mudança fora de Go seleciona todos os pacotes testados. Ainda não medido de novo.
 
 `mise run replay` (apenas seleção; o oráculo é uma execução completa de `go test -short -count=1 -json` registrada em cada commit, ou uma execução completa de `go test -run ^$` depois de uma falha injetada):
 
@@ -983,6 +997,20 @@ Gerado por `vxbench results` a partir de `history.jsonl`. `legacy`: registrado a
 | `475dec2a4a` | `usecases-2026-11-22-k8s` | vxlint | kubernetes | cold | não é trabalho igual: bench/usecases/uc3-full-run.sh executou o vxlint sem -no-cache (VX_NOCACHE não definido), então seu cache de resultados ficou ligado e nunca foi limpo, enquanto os caches do golangci-lint foram zerados antes de cada execução; a razão não é publicável. Remedir como dois cenários: vxlint -no-cache contra golangci-lint com seu cache de resultados limpo, e as duas ferramentas com cache |
 
 Gerado por `vxbench results`: toda tabela marcada como unbacked neste arquivo, todo registro legado e todo registro que uma correção marca como inválido (deixado fora de toda tabela). Cada um é medido de novo com `mise run bench -- <scenario-id>` antes de ser citado como resultado.
+
+{/* i18n-section:f72f09417b9a */}
+
+## Kernels SIMD do scanner (2026-11-22)
+
+Dois kernels SSE2 em assembly Plan 9 para amd64, com alternativas em Go puro nas outras arquiteturas: máscaras de quebra de linha para a tabela de linhas (`scan.Lines`) e o próximo byte de parada para strings, comentários de linha e strings brutas. Prometheus, deltas de instruções do `perf stat` em três repetições, benchstat n=10, núcleos 4-7:
+
+| Caminho | Instruções antes → depois | Tempo |
+|---|---|---|
+| Scanner (`BenchmarkScanCustom`) | 387,3M → 373,1M (-3,7%) | 50,83 ms → 49,72 ms, não significativo (p=0,165) |
+| Parse (`BenchmarkRecognize/recognize=false`) | 622,4M → 590,9M (-5,1%) | 87,06 ms → 82,15 ms (-5,65%, p=0,000) |
+| `scan.Lines` | 31,9M → 12,8M | 2,61 GiB/s → 4,28 GiB/s |
+
+O SWAR como kernel do amd64 (+1,0%) e o `simd/archsimd` atrás de `GOEXPERIMENT=simd` (-5,3%, mas nunca compilado para quem usa `go install`) foram medidos e descartados; a tabela de táticas guarda cada um.
 
 {/* i18n-section:03304557ae63 */}
 

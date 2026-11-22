@@ -6,7 +6,7 @@ source: "docs/vxlint.schema.json"
 
 {/* i18n-meta:a55a7f8edb79 */}
 
-{/* i18n-section:cc26b6edf020 */}
+{/* i18n-section:b71fd525d6c6 */}
 
 O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adicione esta linha no topo para ter completação e validação em editores que usam o YAML language server:
 
@@ -25,6 +25,7 @@ O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adici
 | `full-parse` | booleano | Faz parse completo de todos os arquivos com go/parser, então um erro de sintaxe dentro de um corpo de função é reportado. |
 | `uniq-by-line` | booleano | true (padrão, como o issues.uniq-by-line do golangci-lint) mantém um achado por arquivo e linha, o da regra que ordena primeiro; false reporta todos os achados. |
 | `cache` | booleano | false executa sem o cache de resultados, como --no-cache faz; o padrão reaproveita os achados dos arquivos que não mudaram. |
+| `typed-options` | mapa | Configurações de analisadores tipados pelo nome, com as chaves do linters.settings do golangci-lint para aquele linter (errcheck, unused); uma chave que o analisador não aceita é um erro. |
 | `typed` | lista de strings | Analisadores tipados go/analysis a executar com as regras de sintaxe: nomes, os grupos govet, staticcheck e versatile, ou all. A flag -typed prevalece sobre ela. |
 | `exclude` | lista de strings | Globs de arquivos que não são analisados, ancorados na pasta da configuração. |
 | `exclude-regexp` | lista de strings | Expressões regulares casadas em qualquer ponto do caminho com barras de um arquivo, relativo à pasta da configuração, como o golangci-lint casa exclusions.paths; um arquivo que casa não é analisado. |
@@ -183,6 +184,20 @@ false executa sem o cache de resultados, como --no-cache faz; o padrão reaprove
 
 ```yaml
 cache: false
+```
+
+{/* i18n-section:5203c3e5ece7 */}
+
+## `typed-options`
+
+Tipo: mapa.
+
+Configurações de analisadores tipados pelo nome, com as chaves do linters.settings do golangci-lint para aquele linter (errcheck, unused); uma chave que o analisador não aceita é um erro.
+
+```yaml
+typed-options:
+  errcheck: {check-type-assertions: true}
+  unused: {field-writes-are-uses: false}
 ```
 
 {/* i18n-section:678ba4ad0754 */}

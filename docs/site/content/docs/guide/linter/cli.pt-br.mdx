@@ -6,7 +6,7 @@ source: "vxlint -h"
 
 {/* i18n-meta:1cf8dbc7fb26 */}
 
-{/* i18n-section:442b49ec634b */}
+{/* i18n-section:1fb4bdb1530d */}
 
 ```text
 usage: vxlint [flags] [dir]
@@ -19,6 +19,7 @@ usage: vxlint [flags] [dir]
 | `-cache-dir` | `string` | diretório do cache do vxc, resultados em lint/ e pacotes tipados em typed/ (padrão: vxc sob o diretório de cache do usuário) |
 | `-config` | `string` | caminho do .vxlint.yml a usar (padrão: o mais próximo, até a raiz do módulo) |
 | `-count` |  | imprime apenas os totais |
+| `-delegate` |  | quando o vxlint executa um .golangci.yml, roda o golangci-lint para os linters que ele habilita e para os quais o vxlint não tem nada, e mescla os achados (padrão true) |
 | `-daemon` |  | executa os analisadores tipados no daemon do vxlint desta build, iniciado no primeiro uso e encerrado após 15 minutos ocioso, o que mantém o cache tipado na memória |
 | `-fail-unreadable` |  | sai com 2 em um arquivo Go sem permissão de leitura; o golangci-lint o ignora em silêncio, que é o padrão |
 | `-format` | `string` | text, json, sarif, github (padrão "text") |

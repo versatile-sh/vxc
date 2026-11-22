@@ -116,7 +116,7 @@ O formato foi pensado para os dois próximos passos:
 | `StaticShards` | O worker i pega todo arquivo i mod W |
 | `GoroutinePerFile` | Uma goroutine por arquivo, atrás de um semáforo de W |
 
-{/* i18n-section:2815063ced98 */}
+{/* i18n-section:abc9feac677e */}
 
 ## Sondas
 
@@ -134,7 +134,7 @@ O formato foi pensado para os dois próximos passos:
 | `scan` | Tokeniza cada arquivo `.go` (incluindo vendor e testdata) com `parser/scan` ou `go/scanner`: MB/s, tokens/s, ns por token, alocações e fatia do GC |
 | `parser` | Faz o parse de todo arquivo `.go` em memória com o vxc_parser (`-parser vxc`), o vxc_parser mais o conversor para go/ast (`vxc-goast`), o caminho raso (`shallow`) ou o `go/parser` (`goparser`): MB/s, alocações por arquivo, fatia do GC e RSS de pico; `BenchmarkParse` em `bench/probe` cronometra os mesmos quatro para o benchstat |
 | `daemon` | Uma carga completa, depois um novo parse e uma nova verificação de tipos de pacotes únicos contra as dependências residentes, com uma regra tipada; latência p50, p90 e máximo |
-| `load` | `kit/load` sobre o padrão, depois de um `go env -json`: pacotes, raízes, erros, o tempo do `go env` e o do carregamento; `-cache dir` guarda os pacotes do GOROOT e do cache de módulos entre execuções |
+| `load` | `kit/load` no padrão, depois de um `go env -json`: pacotes, raízes, erros, o tempo do `go env` e o do carregamento; `-cache dir` mantém todos os diretórios de pacote entre execuções: os do GOROOT e do cache de módulos por caminho e versão do Go, os de vendor e do módulo principal pelo nome, mtime e tamanho de seus arquivos |
 
 `tools/rust/treesitter-probe` é um crate Cargo separado que percorre o mesmo conjunto de arquivos e o faz parse com tree-sitter-go, para uma comparação de parsers contra `vxbench probe parse`.
 

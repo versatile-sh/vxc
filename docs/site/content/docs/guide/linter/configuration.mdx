@@ -10,6 +10,10 @@ source: "docs/configuration.md"
 
 `vxlint [dir]` looks for `.vxlint.yml` in `dir`, then in each parent folder up to and including the module root (the folder of the nearest `go.mod`), and uses the first one it finds. `-config path` uses that file and skips the search. `-no-config` ignores any file. Giving both is an error. A file named `.gvlint.yml` is still read when a folder has no `.vxlint.yml`, with a deprecation warning on stderr.
 
+With no `.vxlint.yml` (and no `-config` or `-no-config`), vxlint runs a golangci-lint config directly: it reads the `.golangci.yml`, `.yaml`, `.toml` or `.json` that `vxlint migrate` would read (see [Migrating](#migrating)) and runs exactly what that translation enables, so a project needs no new file. `-config .golangci.yml` does the same for a named file. A `.vxlint.yml` wins when both exist. The linters and settings the config enables that vxlint does not run in full are listed on standard error as `vxlint: running <file>; not covered in full: ...`; every golangci-lint linter's status is in [linters-coverage.md](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md).
+
+A linter the config enables that vxlint has nothing for is delegated: vxlint runs `golangci-lint run --enable-only <those linters>` with the same config on the same folder, in parallel with its own work, and merges the findings into its output under the golangci-lint linter name, so the config loses no coverage. Without `golangci-lint` on the `PATH` the run stops with exit 2 and names the linters; `-delegate=false` runs without them. Linters vxlint covers only in part (see the table) are not delegated: their missing checks are listed on standard error.
+
 Add this line at the top of the file for completion and validation in editors that use the YAML language server:
 
 ```yaml
@@ -74,6 +78,7 @@ exclude:
 | `uniq-by-line` | `true` (the default, as golangci-lint's `issues.uniq-by-line`) keeps one finding per file and line, the one of the rule that sorts first; `false` reports every finding |
 | `cache` | `false` runs without the result cache, as `-no-cache` does; the default reuses the findings of files that did not change, see Result cache |
 | `typed` | A list of typed analyzers to run with the syntax rules, or `[all]`; see [Typed analyzers](#typed-analyzers). `-typed` beats it |
+| `typed-options` | Settings of a typed analyzer by name, with the keys of golangci-lint's `linters.settings` for that linter: `errcheck` takes `check-type-assertions`, `check-blank`, `disable-default-exclusions`, `exclude-functions` and `verbose`; `unused` takes `field-writes-are-uses`, `post-statements-are-reads`, `exported-fields-are-used`, `parameters-are-used`, `local-variables-are-used` and `generated-is-used`. An unknown key is an error; `vxlint migrate` and a `.golangci.yml` read directly fill it |
 
 Unknown keys, unknown rule ids, unknown categories, unknown settings, an `extends` entry that is missing or loops, a level other than `off`, `warn` or `error`, an invalid glob, an invalid regular expression and an override without `files` are errors. Each is printed as `path:line: message`, and the run exits 2. `path` is the `-config` value as given, or the absolute path of the file that the search found.
 

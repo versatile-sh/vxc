@@ -61,7 +61,7 @@ function spec(names: SidebarNames): Spec[] {
       items: [
         { link: tester, name: 'overview' },
         { folder: names.configure, items: [`${tester}/quickstart`, `${tester}/coding-agents`, `${tester}/ci`] },
-        { folder: names.features, items: [`${tester}/selection`, `${tester}/result-cache`, `${tester}/resources`, `${tester}/sharding`, `${tester}/stats`] },
+        { folder: names.features, items: [`${tester}/selection`, `${tester}/result-cache`, `${tester}/safety`, `${tester}/resources`, `${tester}/sharding`, `${tester}/stats`] },
         { folder: names.migration, items: [`${tester}/migrate`] },
         { folder: names.reference, items: [`${tester}/cli`] },
       ],

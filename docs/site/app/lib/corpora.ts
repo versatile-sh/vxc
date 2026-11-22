@@ -11,6 +11,13 @@ export const corpora: CorpusEntry[] = [
   { id: 'kubernetes', name: 'kubernetes', repo: 'https://github.com/kubernetes/kubernetes', description: { en: 'Container orchestrator, the largest corpus', 'pt-br': 'Orquestrador de contêineres, o maior corpus' } },
 ];
 
+/** The registry id a benchmark corpus label names: drops the ", cores" note, a variant suffix and the legacy tool prefix (gvtest and gvfmt, old names of vxtest and vxfmt); an unknown name stays as written. */
+export function canonicalCorpusId(label: string): string {
+  const id = label.split(',')[0]!.trim();
+  const legacy = id.match(/^gv(?:test|fmt)-([a-z0-9]+)(?:-[a-z]+)*$/);
+  return legacy ? legacy[1]! : id.replace(/-[a-z]+$/, '');
+}
+
 /** A registry entry joined with the commit the benchmarks pinned, ready to render as a link. */
 export type CorpusRef = CorpusEntry & { commit: string | null; size: string | null; files: number | null };
 
