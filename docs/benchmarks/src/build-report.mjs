@@ -1,5 +1,5 @@
 /** Builds index.html from report.html, data.json, i18n.json and history.jsonl, plus test counts from git ls-files.
- * data.json `market[tool]` (optional): {summary, peers:{set,protocol}, landscape, adopters, borrow, completeness:{peers,rows}}; see README. */
+ * data.json `market[tool]`, all optional: {title, notes, accessed, landscape, bigCompanies, borrow, peers:{direct,reference}, protocol, completeness}; see README. */
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -46,9 +46,10 @@ const history = JSON.stringify(
 const root = join(here, "..", "..", "..");
 const tracked = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" }).split("\0").filter(Boolean);
 const tests = tracked.filter((f) => f.endsWith("_test.go")).map((f) => ({ f, src: readFileSync(join(root, f), "utf8") }));
-const funcs = (src, kind) => (src.match(new RegExp(`^func ${kind}[A-Z_]\\w*\\(`, "gm")) || []).length;
+const kinds = { Test: /^func Test[A-Z_]\w*\(/gm, Fuzz: /^func Fuzz[A-Z_]\w*\(/gm, Benchmark: /^func Benchmark[A-Z_]\w*\(/gm };
+const funcs = (src, kind) => (src.match(kinds[kind]) || []).length;
 const sum = (list, kind) => list.reduce((n, t) => n + funcs(t.src, kind), 0);
-const tagged = (tag) => tests.filter((t) => new RegExp(`^//go:build ${tag}\\b`, "m").test(t.src));
+const parityTagged = tests.filter((t) => /^\/\/go:build parity\b/m.test(t.src));
 const module = (dir) => {
   const own = tests.filter((t) => t.f.startsWith(`${dir}/`));
   return { tests: sum(own, "Test"), fuzz: sum(own, "Fuzz"), benchmarks: sum(own, "Benchmark"), files: own.length, fixtures: tracked.filter((f) => f.startsWith(`${dir}/`) && f.includes("/testdata/")).length };
@@ -58,7 +59,7 @@ const operators = bite ? (bite.src.match(/var operators = map\[string\]string\{(
 const rules = tracked.filter((f) => /^lint\/rules\/([^/]+)\/\1\.go$/.test(f)).length;
 const scale = JSON.stringify({
   modules: { lint: module("lint"), bench: module("bench"), kit: module("kit") },
-  parity: { files: tagged("parity").length, tests: sum(tagged("parity"), "Test") },
+  parity: { files: parityTagged.length, tests: sum(parityTagged, "Test") },
   bite: { rules, operators: operators.length, checks: rules * operators.length },
   breaking: { tests: sum(tests.filter((t) => t.f.startsWith("lint/internal/breaking/")), "Test") },
 });

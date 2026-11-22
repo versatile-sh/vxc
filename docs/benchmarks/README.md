@@ -29,26 +29,13 @@ What each tool section reads:
 | Section | Source |
 |---|---|
 | Overview | `suite.role` and `suite.state` of `i18n.json`; the `ships` whose name starts with `vxbench` go to vxbench, the others to vxlint; the `roadmap` entry whose title is the tool id |
-| Completeness | `market.<tool>.completeness` when present; otherwise, for vxlint, `matrix`. vxlint always adds the `parity` table |
+| Completeness | `market.<tool>.completeness`; vxlint adds `matrix` and the `parity` table |
 | Speed | Every `history.jsonl` row of the tool with a `baseline_tool` that is another tool and a `ratio`, paired with the baseline's row of the same session, corpus, mode and rules. A p-value is shown when the row has `p_value`; no row has it yet. vxlint also gets the Results grid of `corpora` |
 | Hardware | The same pairs: CPU time, peak memory, cores busy (`cpu_s / median_s`) and the peer-over-tool ratios of `cpu_s` and `rss_mb`. Nothing is derived from the corpus size |
 | Evolution | The Evolution chart of `history.jsonl` (ratio, median time, CPU time or peak memory) for vxlint, the `log` entries whose `session` names a session of the tool, the `tactics` with status `Kept`, and the test counts |
 | Market | `market.<tool>`; vxlint also keeps `tsReference`, `landscape` and `patterns` |
 
 The test counts are computed by `build-report.mjs` from `git ls-files`: `func Test`, `func Fuzz` and `func Benchmark` in the `_test.go` files of each module (`lint` for vxlint, `bench` for vxbench, `kit` shared), the files under `testdata`, the tests behind `//go:build parity`, the bite checks (rules in `lint/rules` times the mutation operators of `lint/internal/bite`) and the tests in `lint/internal/breaking`. Adding or removing a test changes `index.html`, so run `mise run report` with it.
-
-## The market object
-
-`data.json` may hold `market`, one object per tool id. Every field is optional; a missing tool or field leaves a clean empty state. Text fields follow the rules below (backticks and `**bold**`), and `messages.pt-BR.data.market.<tool>` carries the translation with the same shape.
-
-| Field | Shape | Shown in |
-|---|---|---|
-| `summary` | string | Market |
-| `peers` | `{set: [tool names], protocol: string}`: the peers the tool is measured against and how | Market |
-| `landscape` | list of `{tool, owner, role, note}` | Market |
-| `adopters` | list of `{who, uses, source}`: what large teams use, with the public source | Market |
-| `borrow` | list of `{idea, from, why}` | Market |
-| `completeness` | `{note, peers: [names], rows: [{feature, cells: [one per peer], vxc, status}]}`; `status` is `shipped`, `partial`, `planned` or `missing` | Completeness, in place of `matrix` for vxlint |
 
 ## The tactics table
 
@@ -66,7 +53,7 @@ The test counts are computed by `build-report.mjs` from `git ls-files`: `func Te
 
 ## The market object
 
-`data.json` holds `market`, one block per tool (`vxlint`, `vxfmt`, `vxtest`), drawn from the study notes named in its `notes` field. `report.html` does not render it yet. Each block has:
+`data.json` holds `market`, one block per tool (`vxlint`, `vxfmt`, `vxtest`), drawn from the study notes named in its `notes` field. Each field is optional: a tool without a block, or a block without a field, shows an empty state in its section. Each block has:
 
 | Field | Content |
 |---|---|
@@ -77,6 +64,8 @@ The test counts are computed by `build-report.mjs` from `git ls-files`: `func Te
 | `peers` | `direct` peers to run on the same corpus (`tool`, `why`) and `reference` ratios that are only cited |
 | `protocol` | The benchmark protocol, one step per entry |
 | `completeness` | The feature checklist: `feature`, the `peers` that have it, the vxc `status`. Completeness equal to or above the peers comes before any performance claim |
+
+The Completeness section of each tool draws `completeness`; the mark beside a status follows its English text (`Done` filled, `Partial`, `Probe only` and `Measured offline only` half, the rest empty) and the text itself is always shown. The Market section draws `title`, `landscape`, `bigCompanies`, `borrow`, `peers`, `protocol`, then `notes` and `accessed` as the sources. The tool cards of the Overview count the `Done` and partial features.
 
 `i18n.json` carries the pt-BR text at the same keys and indexes under `messages.pt-BR.data.market`; tool names, licences, activity and URLs are not translated.
 
@@ -114,7 +103,7 @@ Top level keys:
 | `ships`, `notShipped` | list of `{name, text}`, string | Overview |
 | `schedules`, `phases`, `recheck` | `{corpus, items: [{label, note, v, ours}]}`; schedules use `lo` and optional `hi` instead of `v`, plus `speedup` | Charts in the Under the hood tab |
 | `landscape`, `tsReference`, `patterns` | arrays; a `tsReference` entry is `{work, slow: {tool, s}, fast: {tool, s}, x}` with numbers, never formatted strings | Market section of vxlint |
-| `matrix` | `{cols, rows}`; a row is the feature, then one cell per column | Completeness section of vxlint, unless `market.vxlint.completeness` is present |
+| `matrix` | `{cols, rows}`; a row is the feature, then one cell per column | Completeness section of vxlint |
 | `log` | array of `{date, title, text, session}`, `date` an ISO day, grouped by date in order; the optional `session` names the `history.jsonl` session the entry reports | Development log tab, Evolution section |
 | `components` | array of `{id, name, status, text}`, `status` one of `inuse`, `probed`, `planned` | Component cards of the Overview tab |
 | `market` | object, see The market object | Completeness and Market sections |

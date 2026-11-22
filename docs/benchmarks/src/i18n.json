@@ -78,7 +78,8 @@
        "one": "{x} mais rápido que o {peer}, cache quente, em {n} corpus (sessão {session})",
        "other": "{x} mais rápido que o {peer}, cache quente, em {n} corpora (sessão {session})"
       },
-      "memory": "{x} menos que o {peer}"
+      "memory": "{x} menos que o {peer}",
+      "checklist": "{done} de {n} funcionalidades da lista feitas; parciais: {partial}"
      }
     },
     "results": {
@@ -264,7 +265,7 @@
       "types": "Precisa de tipos",
       "measured": "Medição aqui"
      },
-     "goNote": "Os números são do tempo quente, em quatro núcleos, nos corpora da aba Resultados.",
+     "goNote": "Os números são do tempo quente, em quatro núcleos, nos corpora da grade de resultados da seção Velocidade.",
      "patternsTitle": "O que as configurações públicas mostram",
      "caution": "Um cuidado ao comparar contagens: o golangci-lint limita os achados por linter por padrão. O errcheck reporta 760 achados sozinho no prometheus e 50 dentro do golangci-lint. Suas contagens são limites inferiores."
     },
@@ -320,7 +321,7 @@
      "ratioAria": "Ganho de velocidade sobre o incumbente por sessão em {corpus}, escala logarítmica, uma linha por par de ferramentas, com o intervalo de 95% quando registrado",
      "timeAria": "Tempo mediano de parede por sessão em {corpus}, escala logarítmica, uma linha por ferramenta",
      "caption": "Pontos de sessões diferentes não são estritamente comparáveis: a máquina variou cerca de 5% entre sessões, os binários de antes e de depois de uma rodada compartilham o dia, e linhas com regras diferentes executam trabalhos diferentes. Leia a tendência, não o terceiro dígito.",
-     "empty": "Não há medição desse tipo registrada para este corpus. Escolha outro corpus ou o outro eixo Y.",
+     "empty": "Não há medição desse tipo registrada para este corpus. Escolha outro corpus ou outro eixo Y.",
      "tableTitle": "Os mesmos valores em tabela",
      "tableCaption": "{what} em {corpus}",
      "tableRatio": "Ganho de velocidade sobre o incumbente",
@@ -377,7 +378,7 @@
       "speed": "Só trabalho igual: a mesma entrada dando a mesma saída, num linter as mesmas regras dando os mesmos achados. Cada razão é a mediana do par sobre a desta ferramenta, na mesma sessão, com o intervalo bootstrap de 95% onde foi calculado.",
       "hardware": "Tempo de CPU, pico de memória e os núcleos que cada execução manteve ocupados, para esta ferramenta e seu par na mesma sessão.",
       "evolution": "Como os números mudaram durante o desenvolvimento, a partir do histórico somente de acréscimo, o que os mudou e quanto teste existe por trás deles.",
-      "market": "O panorama, o que equipes grandes usam, o que podemos aproveitar e o conjunto de pares com seu protocolo."
+      "market": "O panorama, o que equipes grandes usam, o que podemos aproveitar, os pares para medir contra e o protocolo de benchmark."
      },
      "ov": {
       "status": "Estado",
@@ -394,14 +395,10 @@
       "scale": "O `{tool}` ainda não tem código no repositório, então não há testes para contar.",
       "market": "A pesquisa de mercado do `{tool}` ainda não foi publicada. Ela aparece aqui quando `market.{tool}` for preenchido no `data.json`."
      },
-     "status": {
-      "shipped": "entregue",
-      "partial": "parcial",
-      "planned": "planejado",
-      "missing": "ausente"
-     },
      "cmp": {
-      "feature": "Funcionalidade"
+      "feature": "Funcionalidade",
+      "peers": "Pares que a têm",
+      "title": "Lista de funcionalidades"
      },
      "speed": {
       "chartTitle": "Aceleração sobre cada par",
@@ -440,7 +437,7 @@
       "rssTitle": "Pico de memória: o do par sobre o desta ferramenta",
       "rssCaption": "Pico de memória residente do par dividido pelo desta ferramenta, mesma sessão, escala logarítmica. 10× quer dizer um décimo da memória.",
       "tableTitle": "CPU, núcleos e memória por par",
-      "note": "Núcleos ocupados é o tempo de CPU sobre o tempo de parede: a média de núcleos que uma execução manteve ocupados. Os núcleos permitidos a cada execução estão na aba Método. Um traço quer dizer que o campo não foi registrado.",
+      "note": "Núcleos ocupados é o tempo de CPU sobre o tempo de parede: a média de núcleos que uma execução manteve ocupados. Os núcleos permitidos a cada execução estão na aba Método. As linhas preenchidas à mão registram o tempo de CPU com 0,01 s de resolução, então em execuções de poucas dezenas de milissegundos a razão de CPU e os núcleos ocupados têm um algarismo significativo. Um traço quer dizer que o campo não foi registrado.",
       "cpuAria": "Tempo de CPU de cada par sobre o do {tool}, escala logarítmica, uma linha por par medido",
       "rssAria": "Pico de memória de cada par sobre o do {tool}, escala logarítmica, uma linha por par medido"
      },
@@ -467,19 +464,23 @@
       "breaking": "Funções de teste de cenários de quebra"
      },
      "mkt": {
-      "peers": "Conjunto de pares e protocolo",
       "landscape": "Panorama",
-      "adopters": "O que equipes grandes usam",
+      "bigCompanies": "O que equipes grandes usam",
       "borrow": "O que podemos aproveitar",
+      "peers": "Pares para medir contra",
+      "reference": "Razões de referência, só citadas:",
+      "protocol": "Protocolo de benchmark",
+      "sources": "Fontes: {notes}. Acesso em {accessed}.",
       "col": {
        "tool": "Ferramenta",
-       "owner": "Dono",
-       "role": "O que é",
-       "note": "Nota",
+       "approach": "Abordagem",
+       "numbers": "Números",
+       "license": "Licença",
+       "activity": "Atividade",
+       "source": "Fonte",
        "who": "Quem",
        "uses": "Usa",
-       "source": "Fonte",
-       "idea": "Ideia",
+       "what": "O quê",
        "from": "De",
        "why": "Por quê"
       }
@@ -1923,7 +1924,8 @@
        "one": "{x} faster than {peer}, warm, on {n} corpus (session {session})",
        "other": "{x} faster than {peer}, warm, on {n} corpora (session {session})"
       },
-      "memory": "{x} less than {peer}"
+      "memory": "{x} less than {peer}",
+      "checklist": "{done} of {n} checklist features done; partial: {partial}"
      }
     },
     "results": {
@@ -2109,7 +2111,7 @@
       "types": "Needs types",
       "measured": "Measured here"
      },
-     "goNote": "Numbers are warm, four cores, on the corpora of the Results tab.",
+     "goNote": "Numbers are warm, four cores, on the corpora of the Results grid in the Speed section.",
      "patternsTitle": "What public configs show",
      "caution": "One caution when comparing counts: golangci-lint caps findings per linter by default. errcheck reports 760 findings standalone on prometheus and 50 inside golangci-lint. Its counts are lower bounds."
     },
@@ -2165,7 +2167,7 @@
      "ratioAria": "Speedup over the incumbent per session on {corpus}, log scale, one line per tool pair, with the 95% interval where recorded",
      "timeAria": "Median wall time per session on {corpus}, log scale, one line per tool",
      "caption": "Points from different sessions are not strictly comparable: the machine drifted by about 5 percent between sessions, builds before and after a round share a day, and lines with different rules run different work. Read the trend, not the third digit.",
-     "empty": "No measurement of this kind is recorded for this corpus. Pick another corpus or the other Y axis.",
+     "empty": "No measurement of this kind is recorded for this corpus. Pick another corpus or another Y axis.",
      "tableTitle": "The same values as a table",
      "tableCaption": "{what} on {corpus}",
      "tableRatio": "Speedup over the incumbent",
@@ -2222,7 +2224,7 @@
       "speed": "Equal work only: the same input giving the same output, for a linter the same rules giving the same findings. Each ratio is the peer median over this tool median, from the same session, with the 95% bootstrap interval where it was computed.",
       "hardware": "CPU time, peak memory and the cores each run kept busy, for this tool and its peer in the same session.",
       "evolution": "How the numbers moved during development, from the append-only history, what moved them, and how much testing stands behind them.",
-      "market": "The landscape, what large teams use, what we can borrow, and the peer set with its protocol."
+      "market": "The landscape, what large teams use, what we can borrow, the peers to measure against and the benchmark protocol."
      },
      "ov": {
       "status": "Status",
@@ -2239,14 +2241,10 @@
       "scale": "`{tool}` has no code in the repository yet, so there are no tests to count.",
       "market": "Market research for `{tool}` is not published yet. It appears here once `market.{tool}` is filled in `data.json`."
      },
-     "status": {
-      "shipped": "shipped",
-      "partial": "partial",
-      "planned": "planned",
-      "missing": "missing"
-     },
      "cmp": {
-      "feature": "Feature"
+      "feature": "Feature",
+      "peers": "Peers that have it",
+      "title": "Feature checklist"
      },
      "speed": {
       "chartTitle": "Speedup over each peer",
@@ -2285,7 +2283,7 @@
       "rssTitle": "Peak memory: the peer's over this tool's",
       "rssCaption": "Peak resident set of the peer divided by this tool's, same session, log scale. 10× means a tenth of the memory.",
       "tableTitle": "CPU, cores and memory per pair",
-      "note": "Cores busy is CPU time over wall time: the average number of cores a run kept busy. The cores each run was allowed are in the Method tab. A dash means the field was not recorded.",
+      "note": "Cores busy is CPU time over wall time: the average number of cores a run kept busy. The cores each run was allowed are in the Method tab. The backfilled rows record CPU time to 0.01 s, so on runs of a few tens of milliseconds the CPU ratio and the cores busy carry one significant figure. A dash means the field was not recorded.",
       "cpuAria": "CPU time of each peer over {tool}'s, log scale, one row per measured pair",
       "rssAria": "Peak memory of each peer over {tool}'s, log scale, one row per measured pair"
      },
@@ -2312,19 +2310,23 @@
       "breaking": "Breaking-scenario test functions"
      },
      "mkt": {
-      "peers": "Peer set and protocol",
       "landscape": "Landscape",
-      "adopters": "What large teams use",
+      "bigCompanies": "What large teams use",
       "borrow": "What we can borrow",
+      "peers": "Peers to measure against",
+      "reference": "Reference ratios, cited only:",
+      "protocol": "Benchmark protocol",
+      "sources": "Sources: {notes}. Accessed {accessed}.",
       "col": {
        "tool": "Tool",
-       "owner": "Owner",
-       "role": "What it is",
-       "note": "Note",
+       "approach": "Approach",
+       "numbers": "Numbers",
+       "license": "Licence",
+       "activity": "Activity",
+       "source": "Source",
        "who": "Who",
        "uses": "Uses",
-       "source": "Source",
-       "idea": "Idea",
+       "what": "What",
        "from": "From",
        "why": "Why"
       }

@@ -1058,7 +1058,8 @@ svg .dotm.hollow { fill: var(--raised); stroke: var(--accent); }
     var lo = Math.log(Math.min.apply(null, all) / 1.3), hi = Math.log(Math.max.apply(null, all) * 1.3);
     var x = function (v) { return L + pw * (Math.log(v) - lo) / (hi - lo); };
     var s = '<svg viewBox="0 0 ' + W + " " + Ht + '" role="img" aria-label="' + esc(o.aria) + '">';
-    for (var e = -1; e <= 4; e++) [1, 2, 5].forEach(function (m) {
+    var steps = hi - lo > Math.log(300) ? [1] : [1, 2, 5];
+    for (var e = -1; e <= 4; e++) steps.forEach(function (m) {
       var k = m * Math.pow(10, e);
       if (Math.log(k) <= lo || Math.log(k) >= hi) return;
       s += '<line class="' + (k === 1 ? "ref" : "axis") + '" x1="' + x(k).toFixed(1) + '" x2="' + x(k).toFixed(1) + '" y1="' + (top - 6) + '" y2="' + (Ht - 6) + '"/><text class="tick" x="' + x(k).toFixed(1) + '" y="12" text-anchor="middle">' + xTick(k) + "</text>";
@@ -1094,15 +1095,15 @@ svg .dotm.hollow { fill: var(--raised); stroke: var(--accent); }
     $("overview-" + id).innerHTML = out;
   }
 
-  function statusChip(k) { return '<span class="st" data-s="' + esc(k) + '">' + esc(t("tool.status." + k)) + "</span>"; }
+  function markOf(en) { return /^Done/.test(en) ? "shipped" : /^(Partial|Probe|Measured)/.test(en) ? "partial" : "missing"; }
+  function baseMarket(id) { return (BASE.market && BASE.market[id]) || {}; }
+  function link(v) { return /^https:\/\//.test(v) ? '<a href="' + esc(v) + '" rel="noopener">' + esc(v.replace(/^https:\/\//, "")) + "</a>" : md(v); }
   function completeness(tl) {
-    var id = tl.id, mk = D.market && D.market[id], c = mk && mk.completeness, el = $("completeness-" + id);
-    if (id === "vxlint") $("x-matrix").hidden = !!(c && c.rows && c.rows.length);
-    if (!c || !c.rows || !c.rows.length) { el.innerHTML = id === "vxlint" ? "" : blank("tool.empty.completeness", { tool: id }); return; }
-    var peers = c.peers || [];
-    el.innerHTML = (c.note ? '<p class="prose">' + md(c.note) + "</p>" : "") + '<div class="tablewrap"><table class="wide">' + tableHtml([t("tool.cmp.feature")].concat(peers, [id]), c.rows.map(function (r) {
-      return { cells: [md(r.feature || "")].concat(peers.map(function (p, i) { return md((r.cells || [])[i] || EN); }), [(r.status ? statusChip(r.status) + "<br>" : "") + md(r.vxc || "")]) };
-    }), { rowhead: true, col: (function () { var o = {}; o[peers.length + 1] = "ours-col"; return o; })() }) + "</table></div>";
+    var id = tl.id, mk = D.market && D.market[id], rows = mk && mk.completeness, el = $("completeness-" + id), en = baseMarket(id).completeness || [];
+    if (!rows || !rows.length) { el.innerHTML = id === "vxlint" ? "" : blank("tool.empty.completeness", { tool: id }); return; }
+    el.innerHTML = '<h4 class="sub-h">' + esc(t("tool.cmp.title")) + '</h4><div class="tablewrap"><table class="wide">' + tableHtml([t("tool.cmp.feature"), t("tool.cmp.peers"), id], rows.map(function (r, i) {
+      return { cells: [md(r.feature || ""), md(r.peers || EN), '<span class="st" data-s="' + markOf((en[i] || {}).status || "") + '">' + esc(r.status || EN) + "</span>"] };
+    }), { rowhead: true, col: { 2: "ours-col" } }) + "</table></div>";
   }
 
   function speed(tl) {
@@ -1168,15 +1169,22 @@ svg .dotm.hollow { fill: var(--raised); stroke: var(--accent); }
   function marketTool(tl) {
     var id = tl.id, mk = D.market && D.market[id], el = $("market-" + id);
     if (!mk) { el.innerHTML = blank("tool.empty.market", { tool: id }); return; }
-    var out = mk.summary ? '<p class="prose">' + md(mk.summary) + "</p>" : "";
-    if (mk.peers) out += '<h4 class="sub-h">' + esc(t("tool.mkt.peers")) + '</h4><p class="prose">' + (mk.peers.set || []).map(function (x) { return "<code>" + esc(x) + "</code>"; }).join(" ") + "</p>" + (mk.peers.protocol ? '<p class="prose">' + md(mk.peers.protocol) + "</p>" : "");
-    [["landscape", ["tool", "owner", "role", "note"]], ["adopters", ["who", "uses", "source"]], ["borrow", ["idea", "from", "why"]]].forEach(function (g) {
-      var list = mk[g[0]];
+    var out = mk.title ? '<p class="prose"><strong>' + md(mk.title) + "</strong></p>" : "";
+    var grid = function (key, list, cols) {
       if (!list || !list.length) return;
-      out += '<h4 class="sub-h">' + esc(t("tool.mkt." + g[0])) + '</h4><div class="tablewrap"><table class="wide">' + tableHtml(g[1].map(function (k) { return t("tool.mkt.col." + k); }), list.map(function (r) {
-        return { cells: g[1].map(function (k) { return r[k] == null ? '<span class="nil">' + EN + "</span>" : md(r[k]); }) };
+      out += '<h4 class="sub-h">' + esc(t("tool.mkt." + key)) + '</h4><div class="tablewrap"><table class="wide">' + tableHtml(cols.map(function (k) { return t("tool.mkt.col." + k); }), list.map(function (r) {
+        return { cells: cols.map(function (k) { return r[k] == null ? '<span class="nil">' + EN + "</span>" : k === "source" ? link(r[k]) : md(r[k]); }) };
       }), { rowhead: true }) + "</table></div>";
-    });
+    };
+    grid("landscape", mk.landscape, ["tool", "approach", "numbers", "license", "activity", "source"]);
+    grid("bigCompanies", mk.bigCompanies, ["who", "uses", "source"]);
+    grid("borrow", mk.borrow, ["what", "from", "license"]);
+    if (mk.peers) {
+      grid("peers", mk.peers.direct, ["tool", "why"]);
+      if (mk.peers.reference && mk.peers.reference.length) out += '<p class="prose"><strong>' + esc(t("tool.mkt.reference")) + "</strong> " + mk.peers.reference.map(md).join(" · ") + "</p>";
+    }
+    if (mk.protocol && mk.protocol.length) out += '<h4 class="sub-h">' + esc(t("tool.mkt.protocol")) + '</h4><ol class="plain">' + mk.protocol.map(function (x) { return "<li>" + md(x) + "</li>"; }).join("") + "</ol>";
+    if (mk.notes || mk.accessed) out += '<p class="note">' + esc(t("tool.mkt.sources", { notes: mk.notes || EN, accessed: mk.accessed || EN })) + "</p>";
     el.innerHTML = out || blank("tool.empty.market", { tool: id });
   }
 
@@ -1185,8 +1193,10 @@ svg .dotm.hollow { fill: var(--raised); stroke: var(--accent); }
     $("tool-cards").innerHTML = TOOLS.map(function (tl) {
       var id = tl.id, warm = peerPairs(id).filter(function (p) { return p.ours.mode === "warm" && p.peer; }), lines = [];
       var peers = warm.reduce(function (a, p) { if (a.indexOf(p.ours.baseline_tool) < 0) a.push(p.ours.baseline_tool); return a; }, []);
-      var cmp = id === "vxlint" ? t("overview.card.parity", { n: fmtInt(parityOk), m: fmtInt(D.parity.length) }) : t("overview.card.noCmp");
-      lines.push(["cmp", esc(cmp)]);
+      var en = baseMarket(id).completeness || [], marks = en.map(function (r) { return markOf(r.status || ""); });
+      if (en.length) lines.push(["cmp", esc(t("overview.card.checklist", { done: fmtInt(marks.filter(function (k) { return k === "shipped"; }).length), partial: fmtInt(marks.filter(function (k) { return k === "partial"; }).length), n: fmtInt(en.length) }))]);
+      if (id === "vxlint") lines.push(["cmp", esc(t("overview.card.parity", { n: fmtInt(parityOk), m: fmtInt(D.parity.length) }))]);
+      if (!en.length && id !== "vxlint") lines.push(["cmp", esc(t("overview.card.noCmp"))]);
       if (!peers.length) lines.push(["speed", esc(t("overview.card.notMeasured"))]);
       peers.forEach(function (peer) {
         var mine = warm.filter(function (p) { return p.ours.baseline_tool === peer; }), order = evoSessions(mine.map(function (p) { return p.ours; })), last = order[order.length - 1];
