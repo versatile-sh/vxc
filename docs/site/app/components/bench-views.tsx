@@ -4,7 +4,6 @@ import { speedup, type Bench, type BenchGroup, type BenchRow, type Corpus, type 
 import type { Metric, View, ViewsCopy } from '@/lib/bench-copy';
 import type { Lang } from '@/lib/i18n';
 import { RankedChart } from './ranked-chart';
-import { CasesView } from './cases-view';
 import { PillTabs } from './pill-tabs';
 import { docsRoute, repoUrl } from '@/lib/shared';
 
@@ -486,7 +485,6 @@ export function BenchViews({ bench, lang, t }: { bench: Bench; lang: Lang; t: Vi
   return (
     <div className="bench-views">
       <RankedChart bench={bench} lang={lang} />
-      <CasesView bench={bench} lang={lang} />
       <PillTabs label={t.views.overview} value={view} options={views} names={t.views} onChange={setView} tabs />
       <div role="tabpanel" aria-label={t.views[view]} key={view} className="views-panel">
         {view === 'overview' ? <Overview bench={bench} lang={lang} t={t} /> : null}

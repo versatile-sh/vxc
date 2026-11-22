@@ -15,7 +15,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -26,23 +25,20 @@ import (
 
 	"github.com/versatile-sh/vxc/fmt/cache"
 	"github.com/versatile-sh/vxc/fmt/config"
-	"github.com/versatile-sh/vxc/fmt/edit"
 	"github.com/versatile-sh/vxc/fmt/format"
 	"github.com/versatile-sh/vxc/fmt/gomod"
 	"github.com/versatile-sh/vxc/fmt/internal/diff"
 	"github.com/versatile-sh/vxc/fmt/internal/gofmt"
-	"github.com/versatile-sh/vxc/fmt/internal/lines"
-	"github.com/versatile-sh/vxc/fmt/lsp"
 	"github.com/versatile-sh/vxc/fmt/migrate"
 	"github.com/versatile-sh/vxc/fmt/walk"
 	"github.com/versatile-sh/vxc/kit/engine"
 )
 
 // Version is the vxfmt release; it is part of the cache key with the pinned versions of the reference formatters.
-const Version = "0.2.0-dev"
+const Version = "0.1.0-dev"
 
 // Pins are the reference tool versions whose output vxfmt reproduces.
-const Pins = "go1.27.3 gofmt, gofumpt v0.12.0, goimports (golang.org/x/tools v0.53.0), gci v0.14.0 with the toolchain's standard packages, golines (github.com/golangci/golines v0.16.0)"
+const Pins = "go1.27.3 gofmt, gofumpt v0.12.0, goimports (golang.org/x/tools v0.53.0), gci v0.14.0"
 
 // ErrChanged is returned by -check and -d when a file is not formatted, so main exits with status 1.
 var ErrChanged = errors.New("files are not formatted")
@@ -71,7 +67,6 @@ type options struct {
 	enable     string
 	stats      bool
 	listWrite  bool
-	lines      *[2]int
 }
 
 // Main runs vxfmt, or vxfmt migrate, with args; in is standard input, out and errOut the outputs, getenv the
@@ -83,10 +78,6 @@ func Main(args []string, in io.Reader, out, errOut io.Writer, getenv func(string
 	if len(args) > 0 && args[0] == "version" {
 		fmt.Fprintf(out, "vxfmt %s (%s; built with %s)\n", Version, Pins, runtime.Version())
 		return nil
-	}
-	serve := len(args) > 0 && args[0] == "lsp"
-	if serve {
-		args = args[1:]
 	}
 	o, paths, err := parseFlags(args, errOut)
 	if err != nil || o == nil {
@@ -120,15 +111,6 @@ func Main(args []string, in io.Reader, out, errOut io.Writer, getenv func(string
 		return err
 	}
 	r := &runner{o: o, cfg: cfg, pipe: pipe, out: out, errOut: errOut}
-	if serve {
-		return lsp.Serve(context.Background(), in, out, func(ctx context.Context, name string, src []byte) ([]byte, error) {
-			res, err := pipe.File(ctx, name, src, true, false)
-			return res.Out, err
-		})
-	}
-	if o.lines != nil && len(paths) > 1 {
-		return errors.New("-lines formats one file or standard input")
-	}
 	if len(paths) == 0 {
 		err = r.stdin(in)
 	} else {
@@ -162,10 +144,9 @@ func parseFlags(args []string, errOut io.Writer) (*options, []string, error) {
 	fs.IntVar(&o.workers, "workers", runtime.GOMAXPROCS(0), "parallel workers")
 	fs.StringVar(&o.stdinName, "stdin-filename", "", "file name standard input stands for, for its module and siblings")
 	fs.StringVar(&o.enable, "enable", "", "comma-separated formatters to run, replacing the config's list: "+strings.Join(config.Order, ", "))
-	lineRange := fs.String("lines", "", "start:end, 1-based and inclusive: keep only the changes that touch these lines (one file or standard input)")
 	fs.BoolVar(&o.stats, "stats", false, "print counts of cached, fast-path, reformatted and changed files to standard error")
 	fs.Usage = func() {
-		fmt.Fprintln(errOut, "usage: vxfmt [flags] [path ...]\n       vxfmt lsp [flags]\n       vxfmt migrate [flags] [dir]\n       vxfmt version")
+		fmt.Fprintln(errOut, "usage: vxfmt [flags] [path ...]\n       vxfmt migrate [flags] [dir]\n       vxfmt version")
 		fs.PrintDefaults()
 	}
 	if err := fs.Parse(args); err != nil {
@@ -194,15 +175,6 @@ func parseFlags(args []string, errOut io.Writer) (*options, []string, error) {
 		o.mode = modeCheck
 	}
 	o.listWrite = *list && *write
-	if *lineRange != "" {
-		a, b, ok := strings.Cut(*lineRange, ":")
-		start, err1 := strconv.Atoi(a)
-		end, err2 := strconv.Atoi(b)
-		if !ok || err1 != nil || err2 != nil || start < 1 || end < start {
-			return nil, nil, fmt.Errorf("-lines %q: want start:end with 1 <= start <= end", *lineRange)
-		}
-		o.lines = &[2]int{start - 1, end - 1}
-	}
 	if fs.NArg() == 0 && o.mode == modeWrite {
 		return nil, nil, errors.New("cannot use -w with standard input")
 	}
@@ -294,31 +266,9 @@ func pipeline(cfg *config.Config, proj *gomod.Project, src *gomod.Source) (*form
 		if err != nil {
 			return nil, fmt.Errorf("settings.gci: %w", err)
 		}
-		format.ToolchainStandard(parsed, gomod.StdPackages(proj.Env.GOROOT))
 		p.Gci = parsed
 	}
-	if cfg.Enabled(config.Golines) {
-		p.Golines = golinesConfig(s.Golines)
-	}
 	return p, nil
-}
-
-func golinesConfig(g config.GolinesSettings) *lines.Config {
-	c := lines.Default()
-	if g.MaxLen > 0 {
-		c.MaxLen = g.MaxLen
-	}
-	if g.TabLen > 0 {
-		c.TabLen = g.TabLen
-	}
-	c.ShortenComment = g.ShortenComments
-	if g.ReformatTags != nil {
-		c.ReformatTags = *g.ReformatTags
-	}
-	if g.ChainSplitDots != nil {
-		c.ChainSplitDots = *g.ChainSplitDots
-	}
-	return &c
 }
 
 func goEnv(getenv func(string) string) gomod.Env {
@@ -423,7 +373,6 @@ func (r *runner) stdin(in io.Reader) error {
 	if err != nil {
 		return err
 	}
-	res.Out = r.limit(src, res.Out)
 	var buf bytes.Buffer
 	changed := !bytes.Equal(src, res.Out)
 	switch r.o.mode {
@@ -542,17 +491,13 @@ func (r *runner) one(f walk.File) result {
 		r.failed.Add(1)
 		return result{err: err}
 	}
-	if r.o.lines != nil {
-		res.Out = r.limit(src, res.Out)
-		res.Changed = !bytes.Equal(src, res.Out)
-	}
 	if res.Fast {
 		r.fast.Add(1)
 	} else {
 		r.slow.Add(1)
 	}
 	if !res.Changed {
-		if r.cache != nil && r.o.lines == nil {
+		if r.cache != nil {
 			r.cache.Put(f.Path, info, key, res.Local)
 		}
 		if r.o.mode == modePrint {
@@ -581,13 +526,6 @@ func (r *runner) one(f walk.File) result {
 		return result{text: []byte(f.Path + "\n"), changed: true}
 	}
 	return result{changed: true}
-}
-
-func (r *runner) limit(src, out []byte) []byte {
-	if r.o.lines == nil {
-		return out
-	}
-	return edit.Apply(src, edit.Within(edit.Lines(src, out), r.o.lines[0], r.o.lines[1]))
 }
 
 func (r *runner) modHash(path string) string {

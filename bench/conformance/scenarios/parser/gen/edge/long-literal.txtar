@@ -1,9 +1,0 @@
-tool: vxc_parser
-peers: go/parser
-category: success
-tags: parser edge
-summary: a long string literal
--- a.go --
-package m
-
-var S = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"

@@ -1,4 +1,0 @@
-options:
-  forbid-call:
-    exclude-dirs: []
-    exclude-files: []

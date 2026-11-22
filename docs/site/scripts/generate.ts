@@ -40,9 +40,7 @@ const demos = join(import.meta.dir, "../testdata");
 
 function session(dir: string, ...commands: string[]): string {
   const lines = commands.flatMap((args) => {
-    const cache = mkdtempSync(join(tmpdir(), "vxlint-cache-"));
-    const r = spawnSync("sh", ["-c", `"$0" ${args} 2>&1`, bin], { cwd: join(demos, dir), encoding: "utf8", env: { ...process.env, GOFLAGS: "", XDG_CACHE_HOME: cache } });
-    rmSync(cache, { recursive: true, force: true });
+    const r = spawnSync("sh", ["-c", `"$0" ${args} 2>&1`, bin], { cwd: join(demos, dir), encoding: "utf8", env: { ...process.env, GOFLAGS: "" } });
     if (r.status === null) fail(`vxlint ${args} in testdata/${dir} did not exit`);
     return [`$ vxlint ${args}`, ...(r.stdout.trimEnd() ? [r.stdout.trimEnd()] : []), "$ echo $?", String(r.status)];
   });
@@ -306,20 +304,6 @@ page(
 );
 
 page(
-  "guide/usecases",
-  { title: "Use cases & savings", description: "vxlint against golangci-lint where companies pay for linting: the inner loop, pull-request CI, the monorepo full run, nightlies and the merge queue, then the money and energy." },
-  fromRepo(
-    "docs/benchmarks/results.md",
-    [
-      (sections(read("docs/benchmarks/results.md"), 2).get("Market use cases and savings") ?? fail("docs/benchmarks/results.md has no section \"Market use cases and savings\"")).replace(/^## .*\n/, ""),
-      "",
-      (sections(read("docs/benchmarks/methodology.md"), 2).get("Market use cases") ?? fail("docs/benchmarks/methodology.md has no section \"Market use cases\"")).replace(/^## Market use cases\n/, "## How the use cases were measured\n").replace(/^### /gm, "## "),
-    ].join("\n"),
-  ),
-  "docs/benchmarks/results.md",
-);
-
-page(
   "learn/benchmark-methodology",
   { title: "Benchmark methodology", description: "The procedure every published number follows: equal work, pinned cores, warm-up, medians and the statistics." },
   fromRepo("docs/benchmarks/methodology.md", goOnly(stripTitle(read("docs/benchmarks/methodology.md")))),
@@ -435,8 +419,6 @@ const keyExamples: Record<string, string> = {
   options: "options:\n  clock-seam:\n    allow-dirs: [app, cmd, wiring]",
   overrides: 'overrides:\n  - files: ["internal/legacy/**"]\n    rules: {doc-comment: off}\n    options:\n      forbid-call: {exclude-dirs: [app, cmd, legacy]}',
   "full-parse": "full-parse: true",
-  cache: "cache: false",
-  typed: "typed: [govet, staticcheck]",
   exclude: 'exclude:\n  - vendor/**\n  - "*.pb.go"',
 };
 

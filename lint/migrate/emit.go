@@ -63,7 +63,6 @@ type outFile struct {
 	Options   *outOptions   `yaml:"options,omitempty"`
 	Overrides []outOverride `yaml:"overrides,omitempty"`
 	Exclude   []string      `yaml:"exclude,omitempty"`
-	Typed     []string      `yaml:"typed,omitempty"`
 }
 
 const schemaLine = "# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json\n"
@@ -77,7 +76,7 @@ func (p *plan) render() (string, error) {
 			levels[r] = "off"
 		}
 	}
-	out := outFile{Rules: levelMap{levels}, Exclude: p.exclude, Typed: p.typed}
+	out := outFile{Rules: levelMap{levels}, Exclude: p.exclude}
 	var opts outOptions
 	if p.forbidSet {
 		none := []string{}

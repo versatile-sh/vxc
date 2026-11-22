@@ -75,7 +75,6 @@ func TestAppendHistoryRejectsInvalidRowsAndWritesNothing(t *testing.T) {
 		"source":   func(r *measure.Row) { r.Source = "by hand" },
 		"session":  func(r *measure.Row) { r.Session = "" },
 		"interval": func(r *measure.Row) { r.RatioCI95 = &[2]float64{2, 1} },
-		"p value":  func(r *measure.Row) { p := 1.5; r.PValue = &p },
 		"baseline": func(r *measure.Row) { r.BaselineTool = nil },
 	}
 	for name, mutate := range bad {

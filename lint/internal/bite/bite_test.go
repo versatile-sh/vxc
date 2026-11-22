@@ -39,32 +39,8 @@ func TestEveryRuleGoldenTestBites(t *testing.T) {
 	}
 }
 
-var typedRun = regexp.MustCompile(`(?m)^(func run\(pass \*analysis\.Pass\) \(any, error\) \{)\n`)
-
-var typedOperators = map[string]string{
-	"silence": "$1\n\treturn nil, nil\n",
-	"noise":   "$1\n\tpass.Reportf(pass.Files[0].Package, \"bite check\")\n",
-}
-
-func TestEveryTypedAnalyzerTestBites(t *testing.T) {
-	for _, name := range []string{"errstring", "noskipenv"} {
-		for op, replacement := range typedOperators {
-			t.Run(name+"/"+op, func(t *testing.T) {
-				t.Parallel()
-				mutateWith(t, typedRun, "./typed/"+name, filepath.Join("../../typed", name, name+".go"), replacement)
-			})
-		}
-	}
-}
-
 func mutate(t *testing.T, name, source, replacement string) {
 	t.Helper()
-	mutateWith(t, check, "./rules/"+name, source, replacement)
-}
-
-func mutateWith(t *testing.T, check *regexp.Regexp, pkg, source, replacement string) {
-	t.Helper()
-	name := filepath.Base(pkg)
 	raw, err := os.ReadFile(source)
 	if err != nil {
 		t.Fatal(err)
@@ -89,7 +65,7 @@ func mutateWith(t *testing.T, check *regexp.Regexp, pkg, source, replacement str
 	if err := os.WriteFile(overlayFile, overlay, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.CommandContext(t.Context(), "go", "test", "-count=1", "-overlay", overlayFile, pkg)
+	cmd := exec.CommandContext(t.Context(), "go", "test", "-count=1", "-overlay", overlayFile, "./rules/"+name)
 	cmd.Dir = "../.."
 	out, err := cmd.CombinedOutput()
 	if err == nil {

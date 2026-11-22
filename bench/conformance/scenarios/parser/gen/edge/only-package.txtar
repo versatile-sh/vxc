@@ -1,7 +1,0 @@
-tool: vxc_parser
-peers: go/parser
-category: success
-tags: parser edge
-summary: a file with only a package clause
--- a.go --
-package m

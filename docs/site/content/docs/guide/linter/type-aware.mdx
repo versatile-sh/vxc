@@ -1,28 +1,17 @@
 ---
 title: "Type-aware linting"
-description: "Tier T: go vet, staticcheck SA and go-lint analyzers on type-checked packages, with the findings of the original tools and a persistent cache."
-status: available
+description: "Tier T, typed rules on packages kept in memory, is planned. No typed rule ships today."
+status: planned
 ---
 
-`vxlint -typed a,b` runs `go/analysis` analyzers on packages that the Tier T engine type-checks, next to the syntax rules. `typed: [a, b]` in `.vxlint.yml` does the same, and `-rules none -typed all` runs only the typed analyzers.
+Every rule in this release is Tier S: it reads syntax only. Tier T is the plan for rules that need types.
 
-## Analyzers
+## The plan
 
-| Analyzer | Same findings as |
-|---|---|
-| `copylocks`, `errorsas`, `lostcancel`, `nilness`, `printf`, `unusedresult` | golangci-lint 2.15.0 with `govet` and only these analyzers |
-| `copylocks`, `errorsas`, `lostcancel`, `printf`, `unusedresult` | `go vet` with the same analyzers |
-| The 95 SA checks (`-typed staticcheck`) | `staticcheck -checks 'SA*'` 2026.2.2, and golangci-lint with `staticcheck` and `checks: ["SA*"]` |
-| `errstring`, `noskipenv` | `vlint -errstring -noskipenv` |
+Type-check packages without compiling every dependency: types for the root packages from export data, or signature-only checking from source. Keep the packages resident and recheck only the one that changed.
 
-The parity tests compare every finding, position and message on cobra, etcd and prometheus, with violations seeded into a sample of packages, including a printf wrapper in one package called from another. `//nolint:govet` silences the six `govet` analyzers and `//nolint:staticcheck` the SA checks.
+## What has been measured
 
-## How it stays cheap
+`vxbench probe daemon` loads a module once, then re-parses and re-type-checks single packages against the resident dependencies with one typed rule. On prometheus it measures a recheck at 1.9 ms p50, 25 ms p90 and 100 ms at the worst. `vxbench probe phases` shows what a typed tier has to beat: loading types for every package from source takes 10.4 s on prometheus and 4.6 GB of memory.
 
-- Each package is type-checked alone, against the export data of its direct dependencies. Dependencies are checked by signature only, unless an enabled analyzer needs their facts (`printf`, and `lostcancel` through `ctrlflow`).
-- Export data, facts and findings are kept per package in a cache under the user cache directory (`-cache-dir`, `-no-cache`), keyed by file contents, the Go version, the build environment, the analyzers and the vxlint build, never by modification time.
-- A dependency enters its dependents' keys through a hash of its API and facts, so an edit inside a function body re-checks only that package.
-- A package that imports nothing an enabled analyzer looks for (`errors` for `errorsas`, `context` for `lostcancel`, `testing` for `noskipenv`) is not analysed for findings.
-- The `go list` result is cached too, keyed on the module files and the content of every `.go` file.
-
-The configuration, the cache and the limits (cgo packages, type errors) are in [Configuration](/docs/guide/linter/configuration); the design is in [Architecture](/docs/learn/architecture).
+Neither probe is a linter. See [vxbench](/docs/guide/bench), [Type checker](/docs/guide/type-checker) and the [roadmap](/docs/guide/roadmap).

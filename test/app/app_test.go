@@ -29,7 +29,6 @@ func env(t *testing.T) {
 	t.Helper()
 	t.Setenv("GOWORK", "off")
 	t.Setenv("GOFLAGS", "")
-	t.Setenv("VXTEST_CACHE", t.TempDir())
 	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	t.Setenv("GIT_AUTHOR_NAME", "t")
@@ -183,10 +182,10 @@ func TestNothingSelectedRunsNothing(t *testing.T) {
 	}
 }
 
-func TestOutsideAllRunsEverythingOnAnOutsideFile(t *testing.T) {
+func TestOutsideFileRunsEverything(t *testing.T) {
 	dir := repo(t)
 	write(t, dir, map[string]string{"docs/readme.md": "more\n"})
-	code, out, errOut := run(t, dir, "-since", "HEAD", "-outside", "all", "--", "-count=1")
+	code, out, errOut := run(t, dir, "-since", "HEAD", "--", "-count=1")
 	if code != 0 || strings.Count(out, "ok ") != 3 || !strings.Contains(errOut, "every package against HEAD") {
 		t.Fatalf("code %d out %q err %q", code, out, errOut)
 	}
@@ -225,40 +224,6 @@ func TestRaceAddsTheRaceTagToTheLoad(t *testing.T) {
 	_, raced, _ := run(t, dir, "-dry-run", "-since", "HEAD", "--", "-race")
 	if slices.Contains(lines(plain), "example.com/m/c") || !slices.Contains(lines(raced), "example.com/m/c") {
 		t.Fatalf("plain %q race %q", plain, raced)
-	}
-}
-
-func TestOutsideFileReadByATestSelectsThatTest(t *testing.T) {
-	dir := repo(t)
-	write(t, dir, map[string]string{"c/read_test.go": "package c\n\nimport (\n\t\"os\"\n\t\"path/filepath\"\n)\n\nvar _, _ = os.ReadFile(filepath.Join(\"..\", \"docs\", \"readme.md\"))\n"})
-	git(t, dir, "add", ".")
-	git(t, dir, "commit", "-qm", "reader")
-	write(t, dir, map[string]string{"docs/readme.md": "changed\n"})
-	code, out, errOut := run(t, dir, "-dry-run", "-since", "HEAD")
-	if code != 0 || !slices.Equal(lines(out), []string{"example.com/m/c"}) {
-		t.Fatalf("code %d out %q err %q", code, out, errOut)
-	}
-}
-
-func TestRequireBumpSelectsOnlyItsImporters(t *testing.T) {
-	env(t)
-	dir := t.TempDir()
-	write(t, dir, map[string]string{
-		"go.mod":      "module example.com/m\n\ngo 1.22\n\nrequire example.com/dep v1.0.0\n\nreplace example.com/dep => ./dep\n",
-		"dep/go.mod":  "module example.com/dep\n\ngo 1.22\n",
-		"dep/dep.go":  "package dep\n",
-		"a/a.go":      "package a\n\nimport _ \"example.com/dep\"\n",
-		"a/a_test.go": "package a\n",
-		"b/b.go":      "package b\n",
-		"b/b_test.go": "package b\n",
-	})
-	git(t, dir, "init", "-q", "-b", "main")
-	git(t, dir, "add", ".")
-	git(t, dir, "commit", "-qm", "base")
-	write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n\nrequire example.com/dep v1.1.0\n\nreplace example.com/dep => ./dep\n"})
-	code, out, errOut := run(t, dir, "-dry-run", "-explain", "-since", "HEAD")
-	if code != 0 || !slices.Equal(lines(out), []string{"example.com/m/a"}) || !strings.Contains(errOut, "require go.mod") {
-		t.Fatalf("code %d out %q err %q", code, out, errOut)
 	}
 }
 
