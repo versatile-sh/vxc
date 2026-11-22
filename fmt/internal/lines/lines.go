@@ -345,7 +345,6 @@ func breaksAfter(k token.Token) bool {
 	return k == token.COMMA || k == token.PERIOD || k.Precedence() > 0
 }
 
-// breakAt inserts one line break at off however many decorations ask for it, as dst's decorations are idempotent.
 func (s *shortener) breakAt(off int) {
 	if !strings.HasSuffix(s.inserts[off], "\n") {
 		s.inserts[off] += "\n"
