@@ -4,11 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"go/ast"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+
+	"golang.org/x/tools/go/analysis"
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/lint/typed"
@@ -365,6 +368,83 @@ func TestAUniverseKeptAcrossRunsGivesTheFindingsOfAFreshRun(t *testing.T) {
 		if !slices.Equal(got, fresh.findings) {
 			t.Errorf("edit %d: universe %v, fresh %v", i, got, fresh.findings)
 		}
+	}
+}
+
+func TestSharedImportsKeepTestVariantsApart(t *testing.T) {
+	dir := fixture(t)
+	writeFile(t, filepath.Join(dir, "r/export_test.go"), "package r\n\nfunc Hidden() T { return T{N: 1} }\n")
+	writeFile(t, filepath.Join(dir, "r/r_ext_test.go"), "package r_test\n\nimport (\n\t\"fmt\"\n\t\"testing\"\n\n\t\"example.com/m/q\"\n\t\"example.com/m/r\"\n)\n\nfunc TestHidden(t *testing.T) {\n\t_ = q.V\n\tfmt.Printf(\"%s\", r.Hidden())\n}\n")
+	as, err := typed.Select([]string{"all"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got [2][]string
+	for i, shared := range []bool{true, false} {
+		levers := typed.AllLevers()
+		levers.SharedImports = shared
+		res, err := typed.Run(t.Context(), typed.Options{Dir: dir, Patterns: []string{"./..."}, Analyzers: as, Loader: typed.GoList{}, Workers: 4, Version: "v1", Levers: levers})
+		if err != nil || len(res.Errors) > 0 {
+			t.Fatal(err, res.Errors)
+		}
+		for _, f := range res.Findings {
+			got[i] = append(got[i], fmt.Sprintf("%s:%d:%s:%s", filepath.Base(f.Pos.Filename), f.Pos.Line, f.Rule, f.Message))
+		}
+	}
+	want := "r_ext_test.go:13:printf:fmt.Printf format %s has arg r.Hidden() of wrong type example.com/m/r.T"
+	if !slices.Contains(got[0], want) || !slices.Equal(got[0], got[1]) {
+		t.Fatalf("shared imports %v, per node %v, want both with %q", got[0], got[1], want)
+	}
+}
+
+type markFact struct{ Name string }
+
+func (*markFact) AFact() {}
+
+var markAnalyzer = &analysis.Analyzer{
+	Name:      "mark",
+	Doc:       "marks every function and reports calls to marked functions of other packages",
+	FactTypes: []analysis.Fact{new(markFact)},
+	Run: func(pass *analysis.Pass) (any, error) {
+		for _, f := range pass.Files {
+			ast.Inspect(f, func(n ast.Node) bool {
+				switch n := n.(type) {
+				case *ast.FuncDecl:
+					if obj := pass.TypesInfo.Defs[n.Name]; obj != nil {
+						pass.ExportObjectFact(obj, &markFact{Name: obj.Name()})
+					}
+				case *ast.SelectorExpr:
+					var m markFact
+					if obj := pass.TypesInfo.Uses[n.Sel]; obj != nil && obj.Pkg() != pass.Pkg && pass.ImportObjectFact(obj, &m) {
+						pass.Reportf(n.Pos(), "calls marked %s", m.Name)
+					}
+				}
+				return true
+			})
+		}
+		return nil, nil
+	},
+}
+
+func TestAnAnalyzerOutsideTheRegistryKeepsItsFactsThroughTheCache(t *testing.T) {
+	dir := fixture(t)
+	store := cache.NewMemory()
+	as := []typed.Analyzer{{Analyzer: markAnalyzer}}
+	var got [2][]string
+	for i := range got {
+		if i == 1 {
+			edit(t, filepath.Join(dir, "p/p.go"), "_ = w", "_ = w\n\t_ = 1")
+		}
+		res, err := typed.Run(t.Context(), typed.Options{Dir: dir, Patterns: []string{"./..."}, Analyzers: as, Loader: typed.GoList{}, Store: store, Workers: 2, Version: "v1", Levers: typed.AllLevers()})
+		if err != nil || len(res.Errors) > 0 {
+			t.Fatal(err, res.Errors)
+		}
+		for _, f := range res.Findings {
+			got[i] = append(got[i], fmt.Sprintf("%s:%s", filepath.Base(f.Pos.Filename), f.Message))
+		}
+	}
+	if len(got[0]) == 0 || !slices.Equal(got[0], got[1]) {
+		t.Fatalf("first run %v, after an edit with the dependencies from the cache %v", got[0], got[1])
 	}
 }
 

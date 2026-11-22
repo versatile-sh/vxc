@@ -848,6 +848,41 @@ O kit/load lê cada diretório com o `go/build` e gasta a maior parte de uma exe
 
 ## Entre ferramentas
 
+{/* i18n-section:bc5976965257 */}
+
+## vxlint, nível tipado: alavancas do motor (preliminar)
+
+PRELIMINAR. 2026-11-22, Go 1.27.3, analisadores SA do staticcheck (`-typed staticcheck`) salvo indicação, uma CPU (`CPUQuota=100%`, núcleos 14-15) sob o lock pesado compartilhado, load average acima de 50. Um driver em processo chama `typed.Run` diretamente: sem CLI, sem nível sintático e sem saída. CPU-s vem do rusage, e a CPU das execuções de edição vem de amostras do pprof (resolução de 10 ms). Uma execução por célula, exceto onde n é indicado, então leia como direções, não como razões; nenhuma linha de comparação com pares sai delas. Os achados foram iguais em todas as células (238 no prometheus, 2 no cobra).
+
+| Alavanca (PR) | Cenário | Antes | Depois |
+|---|---|---|---|
+| Listagem com chave nos cabeçalhos dos arquivos | prometheus, edição de corpo, store em memória aquecido: listagem / execução inteira | 166-198 ms / 323-367 ms | 19-24 ms / 196-212 ms |
+| Listagem com chave nos cabeçalhos dos arquivos | prometheus, reexecução sem edição, processo novo | 109-117 ms | 94-109 ms |
+| Uma decodificação por dependência por execução | prometheus, sem cache, SA / 5 analisadores do go vet | 64,8 / 34,6 CPU-s, 1919 / 1224 MB | 60,3 / 29,1 CPU-s, 1637 / 1196 MB |
+| Uma decodificação por dependência por execução | cobra, sem cache, SA / 5 analisadores do go vet | 3,11 / 1,66 CPU-s | 2,73 / 1,44 CPU-s |
+| Codec binário da entrada, um stream gob de fatos por pacote | prometheus, edição de corpo em `model/labels`, CPU por execução pelo rusage, 8 execuções, 2 CPUs | mediana 0,432 s (0,416-0,473) | mediana 0,333 s (0,278-0,377) |
+| O universo do daemon mantém tipos e fatos decodificados (a separate change e esta alavanca) | o mesmo ciclo de edição, com o universo mantido entre execuções como o daemon faz | 0,333 s sem ele | mediana em torno de 0,36 s (0,253-0,556): nenhum ganho de CPU aparece com este ruído. A decodificação de export e de fatos sumiu do perfil. O suspeito é o trabalho do GC sobre o heap retido, não medido |
+
+Contra os pares no cobra, com o binário deste PR (a pilha até a separate change mais o codec), 2 CPUs (`CPUQuota=200%`), load average em torno de 30, mediana de CPU-s (n=5, frio n=2). Os cenários são os de `tiert/m/measure.py`: frio esvazia o GOCACHE e todo cache das ferramentas; aquecido mantém o GOCACHE e esvazia os caches de resultado (vxlint `-no-cache`); reexecução mantém todos os caches; edição de corpo é uma instrução adicionada a `command.go` antes de cada execução.
+
+| Analisadores | Cenário | vxlint | go vet ou staticcheck | golangci-lint |
+|---|---|---|---|---|
+| 5 analisadores do go vet | frio | 3,24 | 28,54 | 36,35 |
+| 5 analisadores do go vet | aquecido | 2,99 | 0,20 (o go vet guarda seu veredito no GOCACHE) | 2,87 |
+| 5 analisadores do go vet | reexecução | 0,03 | 0,20 | 0,58 |
+| 5 analisadores do go vet | edição de corpo | 0,26 com `-daemon`, 0,34 sem | | 3,42 |
+| staticcheck SA | frio | 5,52 | 40,50 | 36,14 |
+| staticcheck SA | aquecido | 5,37 | 6,99 | 5,31 |
+| staticcheck SA | reexecução | 0,04 | 0,19 | 0,60 |
+| staticcheck SA | edição de corpo | 0,60 com `-daemon`, 0,74 sem | | 3,88 |
+
+Aquecido é o cenário que o vxlint não vence: com o próprio cache desligado, ele verifica os tipos e calcula os fatos de cada dependência a partir do código-fonte. Os pares fazem o mesmo para os fatos, enquanto o GOCACHE serve os vereditos do go vet. Fechar essa diferença significa manter as entradas das dependências (biblioteca padrão e cache de módulos, que nunca mudam) quando os caches de resultado são esvaziados. Essa é uma decisão de cenário, não uma mudança no motor.
+
+Onde a CPU vai:
+
+- **Sem cache, prometheus SA:** o build de IR do staticcheck (`buildir`) 25%, go/types 26%, decodificação de export data 9,5% antes do a separate change, coleta de lixo em torno de 14%, go/parser 5,5%, escrita de export data 3%. Toda dependência roda em modo de fatos para SA e para o conjunto do go vet (fatos do printf), então o parse só de assinaturas (item 3 da lista) quase nunca se aplica ali.
+- **Edição de corpo:** só o pacote editado e sua variante de teste são verificados. O que sobra depois do codec é a verificação de tipos e os analisadores deles.
+
 {/* i18n-section:306a91ca8081 */}
 
 ## Cache de resultados do lint

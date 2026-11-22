@@ -12,9 +12,12 @@ import (
 	"golang.org/x/tools/go/types/objectpath"
 )
 
-type factRecord struct {
-	Analyzer, Obj, Type string
-	Data                []byte
+type factHead struct{ Analyzer, Obj, Type string }
+
+// factSet is the facts of one package: a head per fact, sorted, and the facts with fields in one gob stream in that order.
+type factSet struct {
+	Heads  []factHead
+	Stream []byte
 }
 
 type factKey struct {
@@ -173,74 +176,73 @@ func (s *factStore) allPackages(a *analysis.Analyzer, self *types.Package) []ana
 	return out
 }
 
-func (s *factStore) encode() ([]factRecord, error) {
-	var out []factRecord
-	add := func(a *analysis.Analyzer, obj string, fact analysis.Fact) error {
-		data, err := encodeFact(fact)
-		if err != nil {
-			return err
-		}
-		out = append(out, factRecord{Analyzer: a.Name, Obj: obj, Type: reflect.TypeOf(fact).String(), Data: data})
-		return nil
+type exported struct {
+	head factHead
+	fact analysis.Fact
+}
+
+func (s *factStore) encode() (factSet, error) {
+	var out []exported
+	add := func(a *analysis.Analyzer, obj string, fact analysis.Fact) {
+		out = append(out, exported{factHead{Analyzer: a.Name, Obj: obj, Type: reflect.TypeOf(fact).String()}, fact})
 	}
 	for _, k := range s.order {
-		p, err := s.enc.For(k.obj)
-		if err != nil {
-			continue
-		}
-		if err := add(k.a, string(p), s.objs[k]); err != nil {
-			return nil, err
+		if p, err := s.enc.For(k.obj); err == nil {
+			add(k.a, string(p), s.objs[k])
 		}
 	}
 	for k, f := range s.pkgs {
-		if err := add(k.a, "", f); err != nil {
-			return nil, err
-		}
+		add(k.a, "", f)
 	}
-	slices.SortFunc(out, func(a, b factRecord) int {
-		return strings.Compare(a.Analyzer+"\x00"+a.Obj+"\x00"+a.Type, b.Analyzer+"\x00"+b.Obj+"\x00"+b.Type)
+	slices.SortStableFunc(out, func(a, b exported) int {
+		return strings.Compare(a.head.Analyzer+"\x00"+a.head.Obj+"\x00"+a.head.Type, b.head.Analyzer+"\x00"+b.head.Obj+"\x00"+b.head.Type)
 	})
-	return slices.CompactFunc(out, func(a, b factRecord) bool {
-		return a.Analyzer == b.Analyzer && a.Obj == b.Obj && a.Type == b.Type
-	}), nil
-}
-
-func encodeFact(f analysis.Fact) ([]byte, error) {
-	if reflect.TypeOf(f).Elem().NumField() == 0 {
-		return nil, nil
-	}
+	out = slices.CompactFunc(out, func(a, b exported) bool { return a.head == b.head })
+	var set factSet
 	var b bytes.Buffer
-	err := gob.NewEncoder(&b).Encode(f)
-	return b.Bytes(), err
-}
-
-var factTypes = func() map[string]reflect.Type {
-	out := map[string]reflect.Type{}
-	for _, a := range Registry {
-		for _, x := range closure([]*analysis.Analyzer{a.Analyzer}) {
-			for _, f := range x.FactTypes {
-				t := reflect.TypeOf(f)
-				out[x.Name+"\x00"+t.String()] = t
+	enc := gob.NewEncoder(&b)
+	for _, e := range out {
+		set.Heads = append(set.Heads, e.head)
+		if hasFields(reflect.TypeOf(e.fact)) {
+			if err := enc.Encode(e.fact); err != nil {
+				return factSet{}, err
 			}
 		}
 	}
+	set.Stream = b.Bytes()
+	return set, nil
+}
+
+func hasFields(t reflect.Type) bool { return t.Elem().NumField() > 0 }
+
+// factTypesOf maps analyzer name and fact type name to the fact type, for every analyzer the given ones require.
+func factTypesOf(as []*analysis.Analyzer) map[string]reflect.Type {
+	out := map[string]reflect.Type{}
+	for _, x := range closure(as) {
+		for _, f := range x.FactTypes {
+			t := reflect.TypeOf(f)
+			out[x.Name+"\x00"+t.String()] = t
+		}
+	}
 	return out
-}()
+}
 
 func (n *node) facts() map[factKey]analysis.Fact {
 	n.factsOnce.Do(func() {
 		n.factsMap = map[factKey]analysis.Fact{}
 		path := n.pkg.Path()
-		for _, r := range n.factRecords() {
-			t, ok := factTypes[r.Analyzer+"\x00"+r.Type]
+		set := n.factSet()
+		dec := gob.NewDecoder(bytes.NewReader(set.Stream))
+		for _, h := range set.Heads {
+			t, ok := n.g.factTypes[h.Analyzer+"\x00"+h.Type]
 			if !ok {
-				continue
+				return
 			}
 			f := reflect.New(t.Elem()).Interface().(analysis.Fact)
-			if len(r.Data) > 0 && gob.NewDecoder(bytes.NewReader(r.Data)).Decode(f) != nil {
-				continue
+			if hasFields(t) && dec.Decode(f) != nil {
+				return
 			}
-			n.factsMap[factKey{r.Analyzer, path, r.Obj, t}] = f
+			n.factsMap[factKey{h.Analyzer, path, h.Obj, t}] = f
 		}
 	})
 	return n.factsMap

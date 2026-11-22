@@ -1,9 +1,7 @@
 package typed
 
 import (
-	"bytes"
 	"crypto/sha256"
-	"encoding/gob"
 	"fmt"
 	"go/types"
 	"slices"
@@ -32,8 +30,8 @@ func (n *node) load() bool {
 	if err != nil || !ok {
 		return false
 	}
-	var e entry
-	if gob.NewDecoder(bytes.NewReader(raw)).Decode(&e) != nil {
+	e, ok := decodeEntry(raw)
+	if !ok {
 		return false
 	}
 	n.out, n.findings, n.depErrors, n.hasFacts = e.Out, e.Findings, e.DepErrors, e.Facts
@@ -52,12 +50,11 @@ func (n *node) exportData() []byte {
 	return n.export
 }
 
-func (n *node) factRecords() []factRecord {
+func (n *node) factSet() factSet {
 	if n.hit && n.hasFacts {
 		if raw, ok, err := n.g.opts.Store.Get(part(n.key, "facts")); err == nil && ok {
-			var recs []factRecord
-			if gob.NewDecoder(bytes.NewReader(raw)).Decode(&recs) == nil {
-				return recs
+			if set, ok := decodeFactSet(raw); ok {
+				return set
 			}
 		}
 	}
@@ -70,16 +67,16 @@ func (n *node) save() {
 		return
 	}
 	err := s.Put(part(n.key, "export"), n.export)
-	if err == nil && len(n.records) > 0 {
-		var b bytes.Buffer
-		if err = gob.NewEncoder(&b).Encode(n.records); err == nil {
-			err = s.Put(part(n.key, "facts"), b.Bytes())
+	if err == nil && len(n.records.Heads) > 0 {
+		var raw []byte
+		if raw, err = n.records.encode(); err == nil {
+			err = s.Put(part(n.key, "facts"), raw)
 		}
 	}
 	if err == nil {
-		var b bytes.Buffer
-		if err = gob.NewEncoder(&b).Encode(entry{Out: n.out, Findings: n.findings, DepErrors: n.depErrors, Facts: len(n.records) > 0}); err == nil {
-			err = s.Put(n.key, b.Bytes())
+		var raw []byte
+		if raw, err = (entry{Out: n.out, Findings: n.findings, DepErrors: n.depErrors, Facts: len(n.records.Heads) > 0}).encode(); err == nil {
+			err = s.Put(n.key, raw)
 		}
 	}
 	if err != nil {

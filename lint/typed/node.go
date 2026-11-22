@@ -24,7 +24,7 @@ import (
 	"github.com/versatile-sh/vxc/kit/port"
 )
 
-const schema = "vxlint-typed-1"
+const schema = "vxlint-typed-2"
 
 type node struct {
 	g          *graph
@@ -42,7 +42,7 @@ type node struct {
 	key       cache.Key
 	out       cache.Key
 	export    []byte
-	records   []factRecord
+	records   factSet
 	findings  []finding
 	hit       bool
 	checked   bool
@@ -308,9 +308,10 @@ func (n *node) outHash(pkg *types.Package) cache.Key {
 	}
 	var b bytes.Buffer
 	b.WriteString(fingerprint(pkg))
-	for _, r := range n.records {
-		write(&b, r.Analyzer, r.Obj, r.Type, string(r.Data))
+	for _, h := range n.records.Heads {
+		write(&b, h.Analyzer, h.Obj, h.Type)
 	}
+	write(&b, string(n.records.Stream))
 	for _, d := range n.deps {
 		write(&b, d.pkg.ID, string(d.out[:]))
 	}

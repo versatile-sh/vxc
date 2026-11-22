@@ -7,11 +7,13 @@ import (
 	"go/types"
 	"sync"
 
+	"golang.org/x/tools/go/analysis"
+
 	"github.com/versatile-sh/vxc/kit/cache"
 )
 
-// Universe keeps the decoded types of a run's packages for the next run of the same process, as the daemon does: a
-// package is reused while its whole import closure is byte for byte the same.
+// Universe keeps the decoded types and facts of a run's packages for the next run of the same process, as the daemon
+// does: types while the package's whole import closure is byte for byte the same, facts while its key is.
 type Universe struct {
 	mu   sync.Mutex
 	fset *token.FileSet
@@ -19,8 +21,9 @@ type Universe struct {
 }
 
 type resident struct {
-	deep  cache.Key
-	types *types.Package
+	deep, key cache.Key
+	types     *types.Package
+	facts     map[factKey]analysis.Fact
 }
 
 // NewUniverse returns an empty Universe.
@@ -38,8 +41,15 @@ func (u *Universe) reset() *token.FileSet {
 func (u *Universe) keep(nodes []*node) {
 	pkgs := make(map[string]resident, len(nodes))
 	for _, n := range nodes {
-		if n.types.Complete() && n.deep != (cache.Key{}) {
-			pkgs[n.pkg.ID] = resident{n.deep, n.types}
+		if n.deep == (cache.Key{}) {
+			continue
+		}
+		r := resident{deep: n.deep, key: n.key, facts: n.factsMap}
+		if n.types.Complete() {
+			r.types = n.types
+		}
+		if r.types != nil || r.facts != nil {
+			pkgs[n.pkg.ID] = r
 		}
 	}
 	u.pkgs = pkgs
@@ -56,7 +66,14 @@ func (n *node) reuse() {
 		b.Write(d.deep[:])
 	}
 	n.deep = sha256.Sum256(b.Bytes())
-	if r, ok := u.pkgs[n.pkg.ID]; ok && r.deep == n.deep {
+	r, ok := u.pkgs[n.pkg.ID]
+	if !ok {
+		return
+	}
+	if r.deep == n.deep && r.types != nil {
 		n.types = r.types
+	}
+	if r.key == n.key && r.facts != nil {
+		n.factsOnce.Do(func() { n.factsMap = r.facts })
 	}
 }

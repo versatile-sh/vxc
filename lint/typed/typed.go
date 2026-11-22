@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"go/token"
 	"go/types"
+	"reflect"
 	"runtime"
 	"slices"
 	"strings"
@@ -132,6 +133,8 @@ type graph struct {
 	fset   *token.FileSet
 	decode sync.Mutex
 
+	factTypes map[string]reflect.Type
+
 	universe *Universe
 
 	cacheErr atomic.Pointer[error]
@@ -153,6 +156,7 @@ func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
 		}
 		g.facts = factAnalyzers(all)
 	}
+	g.factTypes = factTypesOf(append(enabled, g.facts...))
 	var errs []failure
 	tested := map[string]bool{}
 	for _, p := range pkgs {

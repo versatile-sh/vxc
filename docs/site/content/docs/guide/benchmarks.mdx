@@ -761,6 +761,39 @@ kit/load reads each directory with `go/build` and spends most of an uncached run
 
 ## Across tools
 
+## vxlint typed tier: engine levers (preliminary)
+
+PRELIMINARY. 2026-11-22, Go 1.27.3, staticcheck SA analyzers (`-typed staticcheck`) unless noted, one CPU (`CPUQuota=100%`, cores 14-15) under the shared heavy lock, load average above 50. An in-process driver calls `typed.Run` directly: no CLI, no syntax tier and no output. CPU-s comes from rusage, and edit-run CPU from pprof samples (10 ms resolution). One run per cell except where n is given, so treat these as directions, not ratios; no peer row comes from them. Findings were equal in every cell (238 on prometheus, 2 on cobra).
+
+| Lever (PR) | Scenario | Before | After |
+|---|---|---|---|
+| Listing keyed on file headers | prometheus, body edit, warm in-memory store: listing / whole run | 166-198 ms / 323-367 ms | 19-24 ms / 196-212 ms |
+| Listing keyed on file headers | prometheus, no-edit rerun, fresh process | 109-117 ms | 94-109 ms |
+| One decode per dependency per run | prometheus, no cache, SA / 5 go vet analyzers | 64.8 / 34.6 CPU-s, 1919 / 1224 MB | 60.3 / 29.1 CPU-s, 1637 / 1196 MB |
+| One decode per dependency per run | cobra, no cache, SA / 5 go vet analyzers | 3.11 / 1.66 CPU-s | 2.73 / 1.44 CPU-s |
+| Binary entry codec, one gob stream of facts per package | prometheus, body edit in `model/labels`, rusage CPU per run, 8 runs, 2 CPUs | median 0.432 s (0.416-0.473) | median 0.333 s (0.278-0.377) |
+| The daemon's universe keeps decoded types and facts (a separate change and this lever) | same edit loop, the universe kept across runs as the daemon does | 0.333 s without it | median about 0.36 s (0.253-0.556): no CPU gain shown at this noise. Export and fact decoding are gone from its profile. The suspect is GC work over the retained heap, not measured |
+
+Against the peers on cobra, with this PR's binary (stack through a separate change plus the codec), 2 CPUs (`CPUQuota=200%`), load average about 30, median CPU-s (n=5, cold n=2). The scenarios are those of `tiert/m/measure.py`: cold empties GOCACHE and every tool cache; warm keeps GOCACHE and empties the result caches (vxlint `-no-cache`); rerun keeps every cache; body edit is one statement added to `command.go` before each run.
+
+| Analyzers | Scenario | vxlint | go vet or staticcheck | golangci-lint |
+|---|---|---|---|---|
+| 5 go vet analyzers | cold | 3.24 | 28.54 | 36.35 |
+| 5 go vet analyzers | warm | 2.99 | 0.20 (go vet caches its verdict in GOCACHE) | 2.87 |
+| 5 go vet analyzers | rerun | 0.03 | 0.20 | 0.58 |
+| 5 go vet analyzers | body edit | 0.26 with `-daemon`, 0.34 without | | 3.42 |
+| staticcheck SA | cold | 5.52 | 40.50 | 36.14 |
+| staticcheck SA | warm | 5.37 | 6.99 | 5.31 |
+| staticcheck SA | rerun | 0.04 | 0.19 | 0.60 |
+| staticcheck SA | body edit | 0.60 with `-daemon`, 0.74 without | | 3.88 |
+
+Warm is the scenario vxlint does not win: with its own cache off, it type-checks and computes facts for every dependency from source. The peers do the same for facts, while GOCACHE serves go vet's verdicts. Closing that gap means keeping dependency entries (standard library and module cache, which never change) when result caches are emptied. That is a scenario decision, not an engine change.
+
+Where the CPU goes:
+
+- **No cache, prometheus SA:** staticcheck's IR build (`buildir`) 25%, go/types 26%, export data decode 9.5% before a separate change, garbage collection about 14%, go/parser 5.5%, export data write 3%. Every dependency runs in facts mode for SA and for the go vet set (printf facts), so signature-only parsing (steal item 3) seldom applies there.
+- **Body edit:** only the edited package and its test variant are checked. What is left after the codec is their type check and analyzers.
+
 ## Lint result cache
 
 vxlint's result cache against `-no-cache` on the five corpora: the overhead of a cold cache, a no-change rerun and a one-file edit. Sessions `lint-cache-2026-11-22` and `lint-cache-main-2026-11-22`, imported from the raw files of that run; `vxbench compare`, A is `-no-cache`, B the cache. The `env` tool name is the wrapper the B command ran through.
