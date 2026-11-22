@@ -142,11 +142,8 @@ textarea {
   width: auto;
 }
 .logo-word {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-size: 1.75rem;
-  line-height: 1;
-  letter-spacing: -0.01em;
+  height: 1.15rem;
+  width: auto;
 }
 #nd-sidebar div:has(> a > .logo) {
   position: relative;
