@@ -1,0 +1,180 @@
+package load_test
+
+import (
+	"go/build"
+	"os"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/versatile-sh/vxc/kit/load"
+)
+
+type tree map[string]string
+
+func write(t *testing.T, root string, files tree) {
+	t.Helper()
+	for name, body := range files {
+		p := filepath.Join(root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func config(t *testing.T, files, cache tree) load.Config {
+	t.Helper()
+	root := t.TempDir()
+	write(t, filepath.Join(root, "m"), files)
+	write(t, filepath.Join(root, "cache"), cache)
+	return load.Config{
+		Dir: filepath.Join(root, "m"), GOROOT: build.Default.GOROOT, GOMODCACHE: filepath.Join(root, "cache"),
+		GOOS: runtime.GOOS, GOARCH: runtime.GOARCH, GOWORK: "off", Tests: true, Workers: 2,
+	}
+}
+
+func byPath(res *load.Result) map[string]*load.Package {
+	out := map[string]*load.Package{}
+	for _, p := range res.Packages {
+		out[p.ImportPath] = p
+	}
+	return out
+}
+
+const modMain = "module example.com/m\n\ngo 1.22\n\nrequire example.com/dep v1.0.0\n"
+
+var depCache = tree{
+	"cache/download/example.com/dep/@v/v1.0.0.mod": "module example.com/dep\n\ngo 1.22\n",
+	"example.com/dep@v1.0.0/go.mod":                "module example.com/dep\n\ngo 1.22\n",
+	"example.com/dep@v1.0.0/dep.go":                "package dep\n\nimport _ \"embed\"\n\n//go:embed data.txt\nvar Data string\n",
+	"example.com/dep@v1.0.0/data.txt":              "x",
+	"example.com/dep@v1.0.0/dep_windows.go":        "package dep\n",
+}
+
+func TestLoadResolvesModulesTestsAndEmbeds(t *testing.T) {
+	cfg := config(t, tree{
+		"go.mod":        modMain,
+		"a/a.go":        "package a\n\nimport \"example.com/dep\"\n\nvar X = dep.Data\n",
+		"a/a_test.go":   "package a\n\nimport \"testing\"\n\nfunc TestA(t *testing.T) {}\n",
+		"a/x_test.go":   "package a_test\n\nimport (\n\t\"testing\"\n\n\t\"example.com/m/a\"\n\t\"example.com/m/b\"\n)\n\nfunc TestX(t *testing.T) { _, _ = a.X, b.Y }\n",
+		"b/b.go":        "package b\n\nimport \"example.com/m/a\"\n\nvar Y = a.X\n",
+		"testdata/t.go": "package bad\n",
+		"_skip/s.go":    "package bad\n",
+		"tagged/t.go":   "//go:build never\n\npackage tagged\n",
+	}, depCache)
+	res, err := load.Load(cfg, "./...")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pkgs := byPath(res)
+	for _, want := range []string{"example.com/m/a", "example.com/m/a [example.com/m/a.test]", "example.com/m/a_test [example.com/m/a.test]",
+		"example.com/m/a.test", "example.com/m/b", "example.com/m/b [example.com/m/a.test]", "example.com/dep", "testing"} {
+		if p := pkgs[want]; p == nil || p.Err != nil {
+			t.Errorf("%s: %+v", want, p)
+		}
+	}
+	for path, p := range pkgs {
+		if strings.Contains(path, "tagged") || strings.Contains(path, "testdata") || strings.Contains(path, "_skip") {
+			t.Errorf("%s should not be listed: %+v", path, p)
+		}
+	}
+	dep := pkgs["example.com/dep"]
+	if dep.Module == nil || dep.Module.Version != "v1.0.0" || !slices.Equal(dep.EmbedFiles, []string{"data.txt"}) || slices.Contains(dep.GoFiles, "dep_windows.go") {
+		t.Errorf("dep = %+v module %+v", dep, dep.Module)
+	}
+	xtest := pkgs["example.com/m/a_test [example.com/m/a.test]"]
+	if !slices.Equal(xtest.Imports, []string{"example.com/m/a [example.com/m/a.test]", "example.com/m/b [example.com/m/a.test]", "testing"}) {
+		t.Errorf("xtest imports = %v", xtest.Imports)
+	}
+	if pkgs["example.com/m/a"].DepOnly || !pkgs["example.com/dep"].DepOnly {
+		t.Error("DepOnly is wrong")
+	}
+}
+
+func TestLoadReportsBrokenSetups(t *testing.T) {
+	cases := []struct {
+		name    string
+		files   tree
+		cache   tree
+		pattern string
+		fatal   bool
+		want    string
+	}{
+		{name: "missing module", files: tree{"go.mod": modMain, "a.go": "package m\n\nimport _ \"example.com/dep\"\n"}, want: "example.com/dep@v1.0.0 is not in the module cache"},
+		{name: "unknown import", files: tree{"go.mod": "module example.com/m\n\ngo 1.22\n", "a.go": "package m\n\nimport _ \"example.com/other\"\n"}, want: "no required module provides package example.com/other"},
+		{name: "bad go.mod", files: tree{"go.mod": "module example.com/m\n\ngo 1.22\nrequire (\n", "a.go": "package m\n"}, fatal: true, want: "go.mod:"},
+		{name: "no go.mod", files: tree{"a.go": "package m\n"}, fatal: true, want: "go.mod file not found"},
+		{name: "replace to a missing directory", files: tree{"go.mod": modMain + "\nreplace example.com/dep => ../nowhere\n", "a.go": "package m\n\nimport _ \"example.com/dep\"\n"}, want: "replacement directory"},
+		{name: "import cycle", files: tree{"go.mod": "module example.com/m\n\ngo 1.22\n", "a/a.go": "package a\n\nimport _ \"example.com/m/b\"\n", "b/b.go": "package b\n\nimport _ \"example.com/m/a\"\n"}, want: "import cycle not allowed"},
+		{name: "case-insensitive import collision", files: tree{"go.mod": "module example.com/m\n\ngo 1.22\n", "a.go": "package m\n\nimport (\n\t_ \"example.com/m/Foo\"\n\t_ \"example.com/m/foo\"\n)\n", "Foo/f.go": "package foo\n", "foo/f.go": "package foo\n"}, pattern: ".", want: "case-insensitive import collision"},
+		{name: "case-insensitive file collision", files: tree{"go.mod": "module example.com/m\n\ngo 1.22\n", "a.go": "package m\n", "A.go": "package m\n"}, want: "case-insensitive file name collision"},
+		{name: "internal package of another tree", files: tree{"go.mod": "module example.com/m\n\ngo 1.22\n", "x/internal/i/i.go": "package i\n", "y/y.go": "package y\n\nimport _ \"example.com/m/x/internal/i\"\n"}, pattern: "./y", want: "use of internal package"},
+		{name: "standard internal package", files: tree{"go.mod": "module example.com/m\n\ngo 1.22\n", "a.go": "package m\n\nimport _ \"internal/bytealg\"\n"}, want: "use of internal package"},
+		{name: "missing std package", files: tree{"go.mod": "module example.com/m\n\ngo 1.22\n", "a.go": "package m\n\nimport _ \"nosuchpkg\"\n"}, want: "not in std"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			cfg := config(t, c.files, c.cache)
+			pattern := c.pattern
+			if pattern == "" {
+				pattern = "./..."
+			}
+			res, err := load.Load(cfg, pattern)
+			if c.fatal {
+				if err == nil || !strings.Contains(err.Error(), c.want) {
+					t.Fatalf("err = %v, want %q", err, c.want)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			var errs []string
+			for _, p := range res.Packages {
+				if p.Err != nil {
+					errs = append(errs, p.Err.Error())
+				}
+			}
+			if !slices.ContainsFunc(errs, func(e string) bool { return strings.Contains(e, c.want) }) {
+				t.Errorf("errors %q, want one with %q", errs, c.want)
+			}
+		})
+	}
+}
+
+func TestLoadReadsVendorAndWorkspaces(t *testing.T) {
+	cfg := config(t, tree{
+		"go.work":                   "go 1.22\n\nuse (\n\t./one\n\t./two\n)\n",
+		"one/go.mod":                "module example.com/one\n\ngo 1.22\n",
+		"one/one.go":                "package one\n\nimport (\n\t_ \"example.com/two\"\n\t_ \"example.com/v\"\n)\n",
+		"two/go.mod":                "module example.com/two\n\ngo 1.22\n",
+		"two/two.go":                "package two\n",
+		"vendor/modules.txt":        "# example.com/v v1.2.3\n## explicit; go 1.20\nexample.com/v\n",
+		"vendor/example.com/v/v.go": "package v\n",
+	}, nil)
+	cfg.Dir = filepath.Join(cfg.Dir, "one")
+	cfg.GOWORK = ""
+	res, err := load.Load(cfg, "./...")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pkgs := byPath(res)
+	if two := pkgs["example.com/two"]; two == nil || two.Module == nil || !two.Module.Main {
+		t.Errorf("two = %+v", two)
+	}
+	if v := pkgs["example.com/v"]; v == nil || v.Err != nil || v.Module == nil || v.Module.Version != "v1.2.3" || v.Module.GoVersion != "1.20" {
+		t.Errorf("v = %+v", v)
+	}
+}
+
+func TestFromGoEnvReadsTheFlags(t *testing.T) {
+	c := load.FromGoEnv(map[string]string{"GOFLAGS": "-mod=vendor --tags=a,b", "CGO_ENABLED": "1", "GOVERSION": "go1.27.3"}, "/x")
+	if c.Mod != "vendor" || !slices.Equal(c.Tags, []string{"a", "b"}) || !c.CgoEnabled || c.GOWORK != "off" {
+		t.Errorf("config = %+v", c)
+	}
+}

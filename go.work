@@ -5,8 +5,3 @@ use (
 	./kit
 	./lint
 )
-
-replace (
-	github.com/versatile-sh/vxc/kit v0.2.0 => ./kit
-	github.com/versatile-sh/vxc/lint v0.2.0 => ./lint
-)

@@ -141,22 +141,3 @@ func TestSchemaListsTheRulesOfTheEngine(t *testing.T) {
 		t.Fatalf("schema rules = %v, engine rules = %v", schema.Definitions.Levels.PropertyNames.Enum, want)
 	}
 }
-
-func TestEveryRuleHasOneKnownCategory(t *testing.T) {
-	for _, name := range append(rules.Names(), nolint.Unused) {
-		if !slices.Contains(config.Categories, rules.Categories[name]) {
-			t.Errorf("%s has category %q", name, rules.Categories[name])
-		}
-	}
-	if len(rules.Categories) != len(rules.Names())+1 {
-		t.Errorf("categories name rules that do not exist: %v", rules.Categories)
-	}
-}
-
-func TestPresetsParseAgainstTheSchema(t *testing.T) {
-	for name := range rules.Presets {
-		if _, err := rules.Parse(name, []byte("extends: ["+name+"]\n")); err != nil {
-			t.Errorf("%s: %v", name, err)
-		}
-	}
-}

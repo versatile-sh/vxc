@@ -1,7 +1,7 @@
 {
   "title": "Minifier",
   "pages": [
-    "[Visão geral](/pt-br/docs/guide/minifier)",
+    "index",
     "dead-code-elimination",
     "syntax-normalization",
     "mangling",

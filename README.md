@@ -159,12 +159,9 @@ Write a rule: [docs/rules/authoring.md](docs/rules/authoring.md). Reproduce the 
 | `-pattern` | `./...` | Package pattern of the typed probes |
 | `GOOS`, `GOARCH`, `GOFLAGS=-tags=...` | the host | The build constraints `lint` honours, read by `go/build` |
 
-A `.vxlint.yml` sets each rule, or a whole category of rules, to `off`, `warn` or `error`, the options of a rule, per-file overrides of levels and options, shared settings and excluded files, can `extends` other files and the `vxc:recommended` preset, and is validated strictly: an unknown key or rule is an error with its line number. A `//nolint:rule` comment silences a finding with the semantics of golangci-lint, and the golangci linter names `gochecknoinits`, `forbidigo` and `depguard` are accepted.
+A `.vxlint.yml` sets each rule to `off`, `warn` or `error`, the options of a rule, per-file overrides and excluded files, and is validated strictly: an unknown key or rule is an error with its line number. A `//nolint:rule` comment silences a finding with the semantics of golangci-lint, and the golangci linter names `gochecknoinits`, `forbidigo` and `depguard` are accepted.
 
 ```yaml
-extends: [vxc:recommended]
-categories:
-  restriction: warn
 rules:
   doc-comment: warn
   nolint-unused: warn
@@ -174,9 +171,6 @@ options:
 overrides:
   - files: ["internal/legacy/**"]
     rules: {doc-comment: off}
-  - files: ["tools/**"]
-    options:
-      forbid-call: {exclude-dirs: [tools]}
 exclude: ["*.pb.go"]
 ```
 

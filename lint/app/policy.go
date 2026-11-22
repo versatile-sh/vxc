@@ -41,7 +41,7 @@ func loadConfig(path string, none bool, root, modRoot string, warn io.Writer) (c
 }
 
 func selectRules(spec string, cfg *rules.Config) ([]port.SyntaxRule, *rules.Config, error) {
-	all, err := rules.BuildFor(cfg)
+	all, err := rules.Build(optionsOf(cfg))
 	if err != nil {
 		return nil, nil, err
 	}
@@ -60,6 +60,13 @@ func selectRules(spec string, cfg *rules.Config) ([]port.SyntaxRule, *rules.Conf
 		}
 		return !cfg.Enabled(r.Name())
 	}), cfg, nil
+}
+
+func optionsOf(cfg *rules.Config) rules.Options {
+	if cfg == nil {
+		return rules.Options{}
+	}
+	return cfg.Options
 }
 
 func dropExcluded(files []string, cfg *rules.Config) []string {

@@ -1,6 +1,7 @@
 {
   "title": "vxbench",
   "pages": [
+    "index",
     "run",
     "compare",
     "mutate",

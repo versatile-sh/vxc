@@ -5,22 +5,29 @@ description: "Um conjunto de ferramentas Go de alto desempenho, cada uma com seu
 
 {/* i18n-meta:45e07272a821 */}
 
-{/* i18n-section:4f21936dec84 */}
+{/* i18n-section:a4dd3dfa5ed5 */}
 
-vxc é um conjunto de ferramentas em Go: o repositório é o conjunto e cada ferramenta é um binário próprio. O nome significa versatile experience compiler.
+O vxc é um conjunto de ferramentas Go no espírito do [oxc](https://oxc.rs): o repositório é o conjunto e cada ferramenta é seu próprio binário. O nome significa versatile experience compiler.
 
-Hoje ele traz o `vxlint`, um linter que executa uma regra de sintaxe em cada arquivo assim que o arquivo é parseado, sem carregar pacotes e sem checagem de tipos. Ele é para equipes cujo linter é lento a ponto de ser pulado antes de um commit.
+Hoje ele traz o `vxlint`, um linter que executa uma regra de sintaxe em cada arquivo assim que ele é parseado, sem carregar pacotes e sem verificação de tipos. É para equipes cujo linter é lento a ponto de ser pulado antes de um commit.
 
-{/* i18n-section:62cc15eb0101 */}
+{/* i18n-section:3bdd9e3c821a */}
 
 ## As ferramentas
 
-| Ferramenta | Faz |
-|---|---|
-| [vxlint](/docs/guide/linter) | Linter: oito regras de sintaxe por arquivo, em paralelo, mais `nolint-unused` e `vxlint migrate` |
-| [vxbench](/docs/guide/bench) | Runner de benchmark, comparações intercaladas, recall de mutação e probes, para desenvolvedores do conjunto |
+| Ferramenta | Faz | Status |
+|---|---|---|
+| [vxlint](/docs/guide/linter) | Linter: oito regras de sintaxe por arquivo, em paralelo | Disponível |
+| [vxbench](/docs/guide/bench) | Runner de benchmark e probes, para desenvolvedores do conjunto | Ferramenta de desenvolvedor |
+| [vxfmt](/docs/guide/formatter) | Formatador | Planejado, não iniciado |
+| [vxtest](/docs/guide/test-runner) | Executa só os testes que a sua mudança afeta | Em pesquisa, não construído |
+| [Parser](/docs/guide/parser) | O scanner e o parse raso dentro do vxlint | Dentro do vxlint, sem API pública |
+| [Resolvedor](/docs/guide/resolver) | Caminhos de módulo e restrições de build, como o comando go os decide | Dentro do vxlint, sem API pública |
+| [Verificador de tipos](/docs/guide/type-checker) | Camada T: regras tipadas sobre pacotes mantidos na memória | Planejado |
+| [Transformador](/docs/guide/transformer) | Reescritas de código-fonte para código-fonte | Em pesquisa |
+| [Minificador](/docs/guide/minifier) | Saída Go menor | Em pesquisa |
 
-Um formatador (vxfmt) e um runner de testes (vxtest) estão planejados; eles terão páginas aqui quando forem lançados.
+Cada página desta documentação traz o status do que descreve. Uma ferramenta marcada como planejada ou em pesquisa ainda não tem binário, e a página diz isso.
 
 {/* i18n-section:907cde9f225e */}
 
@@ -34,9 +41,10 @@ Uma regra de sintaxe precisa de um arquivo parseado. Um linter com tipos carrega
 
 O vxlint não substitui o golangci-lint. Regras tipadas, um corretor automático (fixer) e integração com editor não fazem parte desta versão. Rode os dois: o vxlint antes de cada commit, as verificações tipadas no CI.
 
-{/* i18n-section:8aa86345ec84 */}
+{/* i18n-section:65c041004784 */}
 
-## Próximos
+## Próximos passos
 
-- [Primeiros passos](/docs/guide/getting-started): instalar o vxlint e executá-lo.
-- [Arquitetura](/docs/learn/architecture): como uma execução segue o fluxo.
+- [Primeiros passos](/docs/guide/getting-started): instale o vxlint e execute-o.
+- [Arquitetura](/docs/learn/architecture): como uma execução acontece.
+- [Roteiro](/docs/guide/roadmap): o que está planejado e o que é pesquisa.

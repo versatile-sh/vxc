@@ -1,1 +1,0 @@
-testdata/invalid/unknown-category.yml:3: unknown category "stylish"; known categories: correctness, suspicious, style, perf, restriction, pedantic

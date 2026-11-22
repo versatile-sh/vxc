@@ -14,17 +14,12 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 
 ## Não lançado
 
-{/* i18n-section:52249715d456 */}
-
-## 0.2.0 - 2026-11-22
-
-{/* i18n-section:8a20039e67bd */}
+{/* i18n-section:f4c4bb0f123b */}
 
 ### Adicionado
 
-- O `.vxlint.yml` ganha quatro recursos. `categories` define o nível de cada regra de uma categoria (`correctness`, `suspicious`, `style`, `perf`, `restriction`, `pedantic`), e o nível próprio de uma regra vence a categoria; toda regra agora tem uma categoria, listada com o motivo em `docs/configuration.md`. `extends` mescla uma lista de arquivos de configuração, relativos ao arquivo que os cita, e o preset embutido `vxc:recommended`, em ordem e com o filho vencendo, e reporta na linha do `extends` um arquivo ausente, um caminho absoluto, um preset desconhecido e um ciclo. Um override agora pode definir `options` de regra além de níveis, mescladas chave a chave sobre as opções do arquivo e aplicadas por arquivo. `settings` é um mapa validado por schema para valores que as regras leem, começando por `module-prefixes`. O nível de uma regra é o padrão, depois sua categoria, depois sua entrada própria, depois os overrides em ordem. Os arquivos `.vxlint.yml` e `.gvlint.yml` existentes não mudam, `docs/vxlint.schema.json` completa as novas chaves, e o `vxlint migrate` não mudou porque os presets do golangci-lint não equivalem a essas categorias.
-- O site de documentação, https://vxc.versatile.sh, em `docs/site`: uma página inicial e os docs em inglês com tradução para pt-BR, estruturados como um guia com uma seção por ferramenta e seu status, learn e contribute. As páginas de regras, as referências de CLI e de config, o roadmap e as páginas que espelham o Markdown do repositório são geradas a partir das suas fontes, e `mise run check` falha enquanto alguma delas estiver desatualizada ou uma tradução estiver atrasada. Cada página também é servida em Markdown, com `llms.txt`, `llms-full.txt`, um sitemap e dados estruturados. `mise run site:dev`, `site:build` e `site:check`.
-- `vxlint migrate [-write] [-force] [-format json] [dir]` lê as configs do golangci-lint (v1 e v2, em YAML, TOML e JSON, também em `.config/lint/`), do revive, do staticcheck e do go-lint, e imprime o `.vxlint.yml` que reproduz as regras suportadas, com um relatório das configurações migradas, parciais e não suportadas. Por padrão é uma simulação (dry run), recusa sobrescrever sem `-force`, nunca edita os originais e sai com código 1 quando não há nada para migrar. Um teste de paridade de ida e volta compara os achados da config migrada com os do golangci-lint.
+- O site de documentação, https://vxc.versatile.sh, em `docs/site`: uma página inicial e a documentação em inglês com tradução para pt-BR, seguindo a estrutura do oxc (guia, uma seção por ferramenta com seu estado, aprender, contribuir). As páginas de regras, as referências da CLI e da configuração, o roadmap e as páginas que espelham o Markdown do repositório são geradas a partir das fontes, e o `mise run check` falha enquanto uma delas estiver desatualizada ou uma tradução estiver atrasada. Cada página também é servida como Markdown, com `llms.txt`, `llms-full.txt`, um sitemap e dados estruturados. `mise run site:dev`, `site:build` e `site:check`.
+- `vxlint migrate [-write] [-force] [-format json] [dir]` lê configurações do golangci-lint (v1 e v2, YAML, TOML e JSON, também em `.config/lint/`), revive, staticcheck e go-lint e imprime o `.vxlint.yml` que reproduz as regras suportadas, com um relatório das configurações migradas, parciais e não suportadas. Por padrão é uma simulação, recusa sobrescrever sem `-force`, nunca edita os originais e sai com 1 quando não há nada a migrar. Um teste de paridade de ida e volta compara os achados da configuração migrada com os do golangci-lint.
 
 {/* i18n-section:0b666903e919 */}
 
@@ -34,26 +29,25 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 - Uma execução em que todos os arquivos são excluídos pelas restrições de build sai com código 2 e uma mensagem, em vez de sair com 0 sem nada reportado.
 - Um caminho que não existe é citado no erro, e uma linha `//go:build` malformada não imprime mais o nome do arquivo duas vezes.
 
-{/* i18n-section:2b45177f0678 */}
+{/* i18n-section:92617539df83 */}
 
 ### Alterado
 
-- A página inicial do site mostra cada execução medida como uma grade de benchmark construída a partir de `docs/benchmarks` (pares de mesmo trabalho que diferem apenas nos conjuntos de regras, cenários quente, frio e com cache, linters e formatador pares, os cinco corpora com seus repositórios e commits fixados); o logo é o mascote ornitorrinco com um wordmark em Instrument Serif, e Começar abre com uma íris.
-- Renomeado para vxc: o repositório é `versatile-sh/vxc`, o binário do linter `gvlint` passa a ser `vxlint`, a ferramenta de benchmark e probe `gvbench` passa a ser `vxbench`, o arquivo de configuração `.gvlint.yml` passa a ser `.vxlint.yml` e as variáveis de ambiente `GV_*` passam a ser `VX_*`. O `vxlint` ainda lê `.gvlint.yml` com um aviso de descontinuação, e `vxbench run` ainda expande `${GV_*}` nos arquivos de suite. As linhas do histórico mantêm os nomes com que foram registradas; linhas novas usam os novos.
-- O repositório é um workspace Go com três módulos: `kit` (port, engine, config, nolint, output), `lint` (vxlint: o front end em Go, as regras, o app e o comando) e `bench` (vxbench). O probe em Rust foi movido para `tools/rust/treesitter-probe`, as suites de benchmark para `bench/suites/` e a configuração de lint gerada para `.config/lint/` (`vlint golangci -out`, go-lint 0.4.0). O caminho de instalação em Go é `github.com/versatile-sh/vxc/lint/cmd/vxlint`.
-- As estatísticas de amostra pequena do `vxbench` vêm de `github.com/versatile-sh/bench-engine/core/stats`, que passa sem mudanças os testes anteriores de `bench/stats`; o runner de medição, o carregador de suites e as linhas do histórico continuam em `bench/measure`, porque os tipos deles diferem dos do bench-engine.
-- Duas anotações `//nolint` inline foram removidas corrigindo a causa: `probe.GoList`, `TypeCheck` e `Analyze` recebem um context, e o probe tipado conta as dependências pendentes em um `atomic.Int64`. `mise run check` falha em qualquer diretiva `//nolint` ou `//nosemgrep` em código.
+- Renomeado para vxc: o repositório é `versatile-sh/vxc`, o binário do linter `gvlint` passa a ser `vxlint`, a ferramenta de benchmark e probe `gvbench` passa a ser `vxbench`, o arquivo de configuração `.gvlint.yml` passa a ser `.vxlint.yml` e as variáveis de ambiente `GV_*` passam a ser `VX_*`. `vxlint` ainda lê `.gvlint.yml` com um aviso de descontinuação, e `vxbench run` ainda expande `${GV_*}` nos arquivos de suíte. As linhas do histórico mantêm os nomes com que foram registradas; linhas novas usam os novos nomes.
+- O repositório é um workspace Go com três módulos: `kit` (port, engine, config, nolint, output), `lint` (vxlint: o front end Go, as regras, o app e o comando) e `bench` (vxbench). O probe em Rust foi para `tools/rust/treesitter-probe`, as suítes de benchmark para `bench/suites/` e a configuração de lint gerada para `.config/lint/` (`vlint golangci -out`, go-lint 0.4.0). O caminho de instalação Go é `github.com/versatile-sh/vxc/lint/cmd/vxlint`.
+- As estatísticas de amostra pequena do `vxbench` vêm de `github.com/versatile-sh/bench-engine/core/stats`, que passa sem alteração nos testes antigos de `bench/stats`; o runner de medição, o carregador de suítes e as linhas do histórico ficam em `bench/measure`, porque seus tipos diferem dos do bench-engine.
+- Duas anotações `//nolint` inline foram removidas corrigindo a causa: `probe.GoList`, `TypeCheck` e `Analyze` recebem um context, e o probe tipado conta as dependências pendentes em um `atomic.Int64`. `mise run check` falha em qualquer diretiva `//nolint` ou `//nosemgrep` no código.
 
-- `gvlint` sai com 1 apenas quando um achado tem severidade `error`; um achado no nível `warn` é impresso com `warning:` depois da posição, e a linha de resumo ganha `warnings=N`. Sem arquivo de configuração, todo achado é um erro, então nada muda para execuções existentes.
-- A lista de regras fica em `config.Build`, que `app.Rules()` chama; as regras configuráveis (`clock-seam`, `env-root`, `layout`, `forbid-call`, `deny-import`) recebem `Options` tipadas por meio de um passo `Configure` imutável, e os padrões delas são as configurações que antes estavam fixas no código. O `Rule{}` zero de cada uma não muda.
+- `gvlint` sai com código 1 somente quando um achado tem severidade `error`; um achado no nível `warn` é impresso com `warning:` depois da posição, e a linha de resumo ganha `warnings=N`. Sem arquivo de configuração, todo achado é um erro, então nada muda para execuções existentes.
+- A lista de regras fica em `config.Build`, que `app.Rules()` chama; as regras configuráveis (`clock-seam`, `env-root`, `layout`, `forbid-call`, `deny-import`) recebem `Options` tipadas por meio de um passo `Configure` imutável, e seus padrões são as configurações que antes estavam fixas no código. O `Rule{}` zero de cada uma não mudou.
 
-- IDs de regra são kebab-case (`doc-comment`, `adr-ref`, `clock-seam`, `env-root`); as flags do `vlint` não mudam.
-- O repositório é go-versatile, o binário do linter é gvlint e a ferramenta de benchmark e probe é gvbench. O caminho do módulo é `github.com/versatile-sh/go-versatile`.
+- IDs de regra estão em kebab-case (`doc-comment`, `adr-ref`, `clock-seam`, `env-root`); as flags do `vlint` não mudaram.
+- O repositório é go-versatile, o binário do linter é gvlint, e a ferramenta de benchmark e probe é gvbench. O caminho do módulo é `github.com/versatile-sh/go-versatile`.
 
-- Um subtree é analisado contra o `go.mod` mais próximo; uma raiz `go.work` sem módulo e uma execução que não encontra arquivo Go são erros (código de saída 2).
-- A seleção de arquivos segue o comando go: raízes com symlink são resolvidas, `node_modules` é percorrido, `-tags` vem de `gvlint -tags`, `GOFLAGS` ou `go env`, e arquivos que importam `C` são excluídos quando o cgo está desligado.
-- clock-seam e env-root compartilham um modelo de escopo, então um dot import não reporta mais declarações e cada nome de import de `os` conta.
-- `gvlint -rules a,b` seleciona regras, `-h` sai com 0 e argumentos extras são rejeitados; erros de carga são ordenados.
+- Uma subárvore é analisada com o `go.mod` mais próximo; uma raiz `go.work` sem módulo e uma execução que não encontra arquivo Go são erros (código 2).
+- A seleção de arquivos segue o comando go: raízes com links simbólicos são resolvidas, `node_modules` é percorrido, `-tags` vem de `gvlint -tags`, `GOFLAGS` ou `go env`, e arquivos que importam `C` são excluídos quando o cgo está desligado.
+- clock-seam e env-root compartilham um modelo de escopo, então um import com ponto deixa de reportar declarações, e todo nome de import de `os` conta.
+- `gvlint -rules a,b` seleciona regras, `-h` sai com 0 e argumentos extras são rejeitados; erros de carregamento são ordenados.
 
 {/* i18n-section:460f30abe4f4 */}
 

@@ -1,6 +1,0 @@
-overrides:
-  - files: ["x/**"]
-    options:
-      forbid-call:
-        patterns:
-          - match: "("

@@ -6,7 +6,7 @@ source: "docs/configuration.md"
 
 {/* i18n-meta:bd831cc4f37d */}
 
-{/* i18n-section:73f3de7f2a32 */}
+{/* i18n-section:aea6c0821975 */}
 
 `vxlint migrate [dir]` lê a configuração de outros linters Go e imprime o `.vxlint.yml` que reproduz o que o vxlint suporta, com um relatório. Ele só lê configurações: nunca as edita nem apaga, e não toca em scripts, CI ou código.
 
@@ -30,4 +30,4 @@ Ele procura em `dir` e na raiz do módulo, e em `.config/lint/` de cada um, por 
 | Severidades | nível `warn` ou `error` | `severity.default` e `severity.rules` com `linters` |
 | Exclusões | `exclude` e `overrides` | Expressões regulares de caminho simples viram globs, e uma regra de exclusão com `path` e `linters` vira um override que desliga a regra (`off`) |
 
-Os presets do golangci-lint (`linters.presets`) não equivalem às categorias do vxlint, que agrupam as regras do próprio vxlint; por isso o migrate continua lendo esses presets como antes e não escreve `categories`. Toda regra não migrada é escrita como `off`, então o arquivo roda só o que a configuração antiga rodava. Todo o resto aparece como não suportado: outros linters, exclusões com `text`, `source` ou `path-except`, expressões regulares que não são caminhos simples, e `issues.new*`. Continue rodando a ferramenta original para esses casos. Comentários `//nolint` não precisam mudar: o vxlint os lê com a semântica do golangci-lint. Códigos de saída: 0 concluído, 1 nada a migrar, 2 um erro, incluindo um `.vxlint.yml` existente sem `-force`.
+Toda regra não migrada é escrita como `off`, então o arquivo roda só o que a configuração antiga rodava. Todo o resto aparece como não suportado: outros linters, exclusões com `text`, `source` ou `path-except`, expressões regulares que não são caminhos simples, e `issues.new*`. Continue rodando a ferramenta original para esses casos. Comentários `//nolint` não precisam mudar: o vxlint os lê com a semântica do golangci-lint. Códigos de saída: 0 concluído, 1 nada a migrar, 2 um erro, incluindo um `.vxlint.yml` existente sem `-force`.

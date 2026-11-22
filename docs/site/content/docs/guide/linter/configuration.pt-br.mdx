@@ -6,9 +6,9 @@ source: "docs/configuration.md"
 
 {/* i18n-meta:e8bc76127154 */}
 
-{/* i18n-section:b73bff1399dc */}
+{/* i18n-section:202b723facfb */}
 
-`vxlint` roda sem configuração: toda regra fica ligada em `error`, com os padrões compartilhados. Um `.vxlint.yml` muda o nível de uma regra ou de uma categoria inteira, suas opções, o nível e as opções por arquivo, configurações compartilhadas e os arquivos que são ignorados, e pode estender outros arquivos.
+`vxlint` roda sem configuração: cada regra fica ligada em `error`, com os padrões compartilhados. Um `.vxlint.yml` altera o nível de uma regra, as suas opções, o nível por arquivo e os arquivos que são ignorados.
 
 {/* i18n-section:c1f5690cbbda */}
 
@@ -22,24 +22,15 @@ Adicione esta linha no topo do arquivo para completar e validar em editores que 
 # yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
 ```
 
-{/* i18n-section:ff4327af43a8 */}
+{/* i18n-section:51f54b65bab9 */}
 
 ## Um exemplo
 
 ```yaml
-extends: [vxc:recommended]
-
-categories:
-  restriction: error
-  pedantic: off
-
 rules:
   doc-comment: warn
   deny-import: off
   nolint-unused: warn
-
-settings:
-  module-prefixes: [github.com/acme]
 
 options:
   forbid-call:
@@ -57,115 +48,27 @@ overrides:
     rules: {doc-comment: off, layout: warn}
   - files: ["**/*_gen.go"]
     rules: {no-init: off}
-  - files: ["tools/**"]
-    options:
-      forbid-call: {exclude-dirs: [tools]}
 
 exclude:
   - vendor/**
   - "*.pb.go"
 ```
 
-{/* i18n-section:2d6952d8168a */}
+{/* i18n-section:74ea16763bda */}
 
 ## Chaves
 
 | Chave | Significado |
 |---|---|
-| `extends` | Uma lista de arquivos de configuração, relativos ao arquivo que os cita, e presets embutidos como `vxc:recommended`; veja Extends |
-| `categories` | Categoria para `off`, `warn` ou `error`: o nível de cada regra dela; veja Categorias |
-| `rules` | Id da regra para `off`, `warn` ou `error`. Uma regra que não está listada assume o nível da sua categoria, ou então fica ligada em `error`, exceto `nolint-unused`, que fica desligada |
+| `rules` | Id da regra para `off`, `warn` ou `error`. Uma regra que não está listada fica ligada em `error`, exceto `nolint-unused`, que fica desligada |
 | `options` | Opções de uma regra, sob o id da regra; veja abaixo. Uma lista que você informa substitui a lista padrão, não a estende |
-| `overrides` | Uma lista de `{files, rules, options}`. Os níveis e as opções de cada override cujos globs casam com o arquivo se aplicam em ordem, e o último vence; veja Overrides |
-| `settings` | Configurações compartilhadas que as regras leem; veja Settings |
+| `overrides` | Uma lista de `{files, rules}`. Os níveis de cada override cujos globs casam com o arquivo se aplicam em ordem, e o último vence. Overrides definem apenas níveis, não opções |
 | `exclude` | Globs de arquivos que não passam pelo lint de forma alguma |
 | `full-parse` | `true` faz o parse completo de cada arquivo com `go/parser`, como faz `-full-parse`; o padrão pula os corpos de função que nenhuma regra lê, o que é mais rápido, mas não reporta erro de sintaxe dentro desse corpo |
 
-Chaves desconhecidas, ids de regra desconhecidos, categorias desconhecidas, configurações desconhecidas, uma entrada de `extends` que não existe ou entra em ciclo, um nível diferente de `off`, `warn` ou `error`, um glob inválido, uma expressão regular inválida e um override sem `files` são erros. Cada um é impresso como `path:line: message`, e a execução termina com código de saída 2.
+Chaves desconhecidas, ids de regra desconhecidos, um nível diferente de `off`, `warn` ou `error`, um glob inválido, uma expressão regular inválida e um override sem `files` são erros. Cada um é impresso como `path:line: message`, e a execução termina com código de saída 2.
 
 Uma regra que está `off` no nível superior ainda roda nos arquivos em que um override a liga. Um achado `warn` é impresso com `warning:` depois da posição e não faz a execução falhar.
-
-{/* i18n-section:25d62ac01d21 */}
-
-## Categorias
-
-Toda regra tem uma categoria. `categories` define o nível de todas as regras de uma categoria de uma vez, e a entrada própria da regra em `rules` vence a categoria. O nível de uma regra para um arquivo é, da menor para a maior precedência: o padrão (`error`, `off` para `nolint-unused`), sua categoria, sua entrada em `rules`, depois cada override que casar, em ordem. `categories` não é permitido dentro de um override.
-
-| Regra | Categoria | Por quê |
-|---|---|---|
-| `doc-comment` | `style` | O jeito como um comentário é escrito não muda o comportamento |
-| `adr-ref` | `pedantic` | Um id de registro de design em um comentário é uma política da casa que código válido pode violar |
-| `clock-seam` | `suspicious` | Uma leitura do relógio de parede esconde uma entrada e dificulta o teste do código |
-| `env-root` | `suspicious` | Uma leitura de ambiente fora da raiz de composição esconde uma entrada |
-| `layout` | `restriction` | Proíbe nomes de pasta e direções de import que o projeto escolheu não usar |
-| `no-init` | `restriction` | Proíbe uma construção da linguagem, `func init()` |
-| `forbid-call` | `restriction` | Proíbe as chamadas que você listar, `fmt.Print*` e `context.Background` por padrão |
-| `deny-import` | `restriction` | Proíbe os imports que você listar, mocks e um segundo logger por padrão |
-| `nolint-unused` | `pedantic` | Uma diretiva velha é inofensiva, então fica desligada até você pedir |
-
-As categorias são `correctness` (código errado), `suspicious` (código provavelmente errado ou que esconde uma entrada), `style`, `perf`, `restriction` (uma construção que o projeto proíbe) e `pedantic` (verificações rígidas que podem sinalizar código válido). Nenhuma regra está em `correctness` ou `perf` ainda.
-
-```yaml
-categories: {restriction: warn, pedantic: off}
-rules: {no-init: error}
-```
-
-{/* i18n-section:ccbd6aa21217 */}
-
-## Extends
-
-`extends` é uma lista mesclada em ordem: uma entrada posterior vence uma anterior, e o próprio arquivo vence todas. Uma entrada é um caminho relativo ao arquivo que a cita, ou um preset embutido. Arquivos estendidos podem estender outros.
-
-| Chave | Como mescla |
-|---|---|
-| `rules`, `categories` | Chave a chave: o nível posterior vence |
-| `options` | Opção a opção: uma lista que você informa substitui a lista que ela nomeia, as outras opções permanecem |
-| `overrides` | As listas são unidas em ordem, então os overrides do filho são verificados por último e vencem |
-| `exclude` | As listas são unidas |
-| `full-parse` | O último arquivo que o define vence |
-| `settings` | Chave a chave |
-
-Os globs de todo arquivo são relativos à pasta da configuração que o `vxlint` carregou, não à pasta do arquivo estendido. Um arquivo que não existe, um caminho absoluto, um preset desconhecido e um ciclo são erros reportados na linha do `extends`, como em `.vxlint.yml:2: extends "./base.yml": file not found`.
-
-`vxc:recommended` liga as regras que apontam um provável problema e deixa as regras de política para você escolher:
-
-```yaml
-categories:
-  correctness: error
-  suspicious: error
-  style: warn
-  perf: warn
-  restriction: off
-  pedantic: off
-```
-
-Isso significa `clock-seam` e `env-root` em `error` e `doc-comment` em `warn`; `layout`, `no-init`, `forbid-call`, `deny-import`, `adr-ref` e `nolint-unused` ficam desligadas. Sem nenhuma configuração, toda regra exceto `nolint-unused` fica em `error`, como antes.
-
-{/* i18n-section:7535d0e190f3 */}
-
-## Overrides
-
-`overrides` dão um nível diferente ou opções diferentes aos arquivos que seus globs casam. `options` tem o mesmo formato do `options` de nível superior e é mesclado sobre ele chave a chave, em ordem, para cada override que casar; assim uma lista substitui a lista que ela nomeia e as outras opções da regra mantêm o valor do arquivo:
-
-```yaml
-options:
-  forbid-call: {exclude-dirs: [app, cmd]}
-overrides:
-  - files: ["tools/**"]
-    rules: {forbid-call: warn}
-    options:
-      forbid-call: {exclude-dirs: [app, cmd, tools]}
-```
-
-{/* i18n-section:85fc6373f937 */}
-
-## Settings
-
-`settings` guarda valores que as regras podem ler, validados contra o schema, então uma chave com erro de digitação ou um tipo errado é um erro. As settings são mescladas chave a chave entre os `extends`.
-
-| Setting | Tipo | Significado |
-|---|---|---|
-| `module-prefixes` | lista de strings | Prefixos de caminho de módulo que contam como código do próprio projeto. Nenhuma regra a lê ainda |
 
 {/* i18n-section:880073b234e0 */}
 
@@ -206,10 +109,8 @@ options:
           - {pkg: github.com/rs/zerolog, message: use log/slog}
 ```
 
-{/* i18n-section:06b744611bed */}
+{/* i18n-section:fbf10899f8a5 */}
 
 ## Precedência
-
-Para o nível de uma regra em um arquivo: o padrão, depois sua categoria, depois sua entrada em `rules`, depois cada override que casar, em ordem. O `extends` é resolvido primeiro, então tudo isso já contém os valores mesclados.
 
 `-rules a,b` executa exatamente as regras nomeadas, mesmo quando o arquivo as desliga no nível superior; os níveis, os overrides e as opções do arquivo continuam valendo. Um `off` no nível do arquivo dentro de um override ainda silencia a regra para esses arquivos. `nolint-unused` só é definida pelo arquivo.

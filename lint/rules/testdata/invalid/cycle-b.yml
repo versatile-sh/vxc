@@ -1,3 +1,0 @@
-rules: {doc-comment: warn}
-extends:
-  - ./cycle-a.yml

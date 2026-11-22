@@ -1,8 +1,6 @@
-import { ChevronDown } from 'lucide-react';
 import { uiTranslations } from 'fumadocs-ui/i18n';
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
 import { DiscordMark, GitHubMark, Logo } from '@/components/logo';
-import { ThemeToggle } from '@/components/theme-toggle';
 import { i18n, prefix, type Lang } from './i18n';
 import { org, repoUrl } from './shared';
 import { pick, ui } from './ui';
@@ -41,24 +39,18 @@ export function baseOptions(lang: Lang = 'en'): BaseLayoutProps {
   return {
     nav: { title: <Logo />, url: p || '/' },
     links: [
-      { text: t.nav.guide, url: `${p}/docs/guide`, active: 'url', on: 'nav' },
+      { text: t.nav.guide, url: `${p}/docs/guide`, active: 'nested-url' },
       {
         type: 'menu',
-        on: 'nav',
-        text: (
-          <span className="menu-trigger">
-            {t.nav.tools}
-            <ChevronDown aria-hidden="true" className="menu-chevron" />
-          </span>
-        ),
+        text: t.nav.tools,
         items: t.tools.map((tool) => ({ text: tool.name, description: tool.what, url: `${p}${tool.href}` })),
       },
-      { text: t.nav.benchmarks, url: `${p}/docs/guide/benchmarks`, active: 'url', on: 'nav' },
-      { text: t.nav.contribute, url: `${p}/docs/contribute`, active: 'nested-url', on: 'nav' },
-      { type: 'icon', url: org.discord, external: true, label: 'Discord', text: 'Discord', icon: <DiscordMark />, on: 'nav' },
-      { type: 'icon', url: repoUrl, external: true, label: 'GitHub', text: 'GitHub', icon: <GitHubMark />, on: 'nav' },
+      { text: t.nav.learn, url: `${p}/docs/learn`, active: 'nested-url' },
+      { text: t.nav.contribute, url: `${p}/docs/contribute`, active: 'nested-url' },
+      { text: t.nav.benchmarks, url: `${p}/docs/guide/benchmarks` },
+      { type: 'icon', url: org.discord, external: true, label: 'Discord', text: 'Discord', icon: <DiscordMark /> },
+      { type: 'icon', url: repoUrl, external: true, label: 'GitHub', text: 'GitHub', icon: <GitHubMark /> },
     ],
-    themeSwitch: { component: <ThemeToggle label={lang === 'en' ? 'Switch the theme' : 'Trocar o tema'} /> },
     i18n: true,
   };
 }

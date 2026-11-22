@@ -1,1 +1,0 @@
-testdata/invalid/missing-extends.yml:2: extends "./missing.yml": file not found

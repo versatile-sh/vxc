@@ -1,1 +1,0 @@
-testdata/invalid/setting-type.yml:2: setting "module-prefixes" must be a list of strings

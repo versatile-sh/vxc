@@ -1,6 +1,5 @@
 import type { Config } from '@react-router/dev/config';
-import { glob, readFile } from 'node:fs/promises';
-import { isHiddenFile } from './src/visibility';
+import { glob } from 'node:fs/promises';
 import { createGetUrl, getSlugs } from 'fumadocs-core/source';
 
 const getUrl = createGetUrl('/docs');
@@ -10,7 +9,6 @@ export default {
   async prerender({ getStaticPaths }) {
     const paths = new Set<string>([...getStaticPaths(), '/pt-br']);
     for await (const entry of glob('**/*.{md,mdx}', { cwd: 'content/docs' })) {
-      if (isHiddenFile(await readFile(`content/docs/${entry.replace(/\.pt-br(\.mdx?)$/, '$1')}`, 'utf8'))) continue;
       const url = getUrl(getSlugs(entry.replace(/\.pt-br(\.mdx?)$/, '$1')));
       paths.add(url);
       paths.add(`/pt-br${url}`);

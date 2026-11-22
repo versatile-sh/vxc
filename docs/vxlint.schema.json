@@ -30,8 +30,14 @@
           "$ref": "#/definitions/names"
         }
       }
+    }
+  },
+  "properties": {
+    "rules": {
+      "description": "Level of each rule; a rule that is not listed is on at error, except nolint-unused, which is off.",
+      "$ref": "#/definitions/levels"
     },
-    "ruleOptions": {
+    "options": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -101,38 +107,9 @@
           }
         }
       }
-    }
-  },
-  "properties": {
-    "extends": {
-      "description": "Config files, relative to this file, and built-in presets such as vxc:recommended, merged in order; a later one wins, and this file wins over all of them.",
-      "type": "array",
-      "items": { "type": "string", "minLength": 1 }
-    },
-    "categories": {
-      "description": "Level of every rule of a category. A rule's own entry under rules beats its category; an override beats both.",
-      "type": "object",
-      "propertyNames": { "enum": ["correctness", "suspicious", "style", "perf", "restriction", "pedantic"] },
-      "additionalProperties": { "$ref": "#/definitions/level" }
-    },
-    "settings": {
-      "description": "Settings that rules read.",
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "module-prefixes": { "description": "Module path prefixes that count as this project's own code.", "$ref": "#/definitions/names" }
-      }
-    },
-    "rules": {
-      "description": "Level of each rule; a rule that is not listed takes the level of its category, else is on at error, except nolint-unused, which is off.",
-      "$ref": "#/definitions/levels"
-    },
-    "options": {
-      "description": "Options of one rule, under the rule id. A list you give replaces the default list, it does not extend it.",
-      "$ref": "#/definitions/ruleOptions"
     },
     "overrides": {
-      "description": "Applied in order; the last matching override wins. An override sets rule levels and rule options.",
+      "description": "Applied in order; the last matching override wins.",
       "type": "array",
       "items": {
         "type": "object",
@@ -140,11 +117,7 @@
         "required": ["files"],
         "properties": {
           "files": { "description": "Globs relative to the folder of the config file; ** spans folders.", "type": "array", "minItems": 1, "items": { "type": "string" } },
-          "rules": { "$ref": "#/definitions/levels" },
-          "options": {
-            "description": "Rule options for these files, merged key by key over the options of the file; a list replaces the list it names.",
-            "$ref": "#/definitions/ruleOptions"
-          }
+          "rules": { "$ref": "#/definitions/levels" }
         }
       }
     },

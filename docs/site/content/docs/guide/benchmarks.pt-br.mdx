@@ -115,3 +115,33 @@ Mesmo método da rodada 1, mais um script de A/B alternado (25 a 60 execuções 
 Perfil da versão final no kubernetes (CPU, quatro threads): `go/parser.ParseFile` ocupa 63 por cento (o scanner 29 por cento, o mapa de palavras-chave `token.Lookup` 4,6 por cento, `growslice` no parser 9 por cento), `ast.Walk` a partir das regras 14 por cento, `adr-ref` 9 por cento, `mallocgc` 10 por cento e leituras de arquivo (syscalls) 5,5 por cento.
 
 Um scanner próprio e um parser em nível de declaração são a única alavanca grande que resta. As cinco regras precisam dos comentários, dos imports, das declarações de topo com seus docs e campos de struct, de literais de string e de seletores `pkg.Name`; corpos de função podem ser pulados por casamento de chaves depois de varridos em busca de comentários e strings. Estimativa: 2 a 3 vezes menos CPU que `go/parser` mais os walks, o que levaria o kubernetes para perto de 0,2 s e o prometheus para perto de 0,05 s em quatro núcleos, com as leituras de arquivo e o walk de diretório como piso. O custo é a equivalência exata para `doc-comment` (declarações agrupadas, diretivas) e para a lógica de sombreamento de `clock-seam`, que precisa de um modelo de escopo real.
+
+{/* i18n-section:f384e5953ff8 */}
+
+## Linters de TypeScript, para referência
+
+O mesmo procedimento aplicado às ferramentas de TypeScript, em uma aplicação React privada de 2.562 arquivos e 240.137 linhas. Uma proporção só é dada quando as duas ferramentas reportaram os mesmos achados.
+
+| Trabalho igual | Ferramenta mais lenta | Ferramenta mais rápida | Ganho |
+|---|---|---|---|
+| 11 regras embutidas, 1.557 achados em ambas (mesmo arquivo e linha) | ESLint 9.39.5: 15,28 s (13,83), 639 MB | oxlint 1.94.0: 0,126 s (0,114), 97 MB | 121x |
+| 26 regras JavaScript customizadas, o mesmo código nos dois hosts, 36 achados em ambas | ESLint: 14,06 s (12,82), 531 MB | oxlint `jsPlugins`: 1,44 s (1,37), 193 MB | 9,8x |
+| Verificação de tipos, os mesmos erros | TypeScript 6.0.3 `tsc`: 44,17 s, 2.066 MB | TypeScript 7.0.2 `tsc`: 7,17 s, 1.976 MB | 6,2x |
+
+Outras linhas, com conjuntos de regras diferentes, não comparáveis entre si:
+
+| Comando | Parede | RSS de pico |
+|---|---|---|
+| ESLint, a configuração completa da aplicação | 55,97 s | 886 MB |
+| o mesmo com `--concurrency=4` | 37,70 s | 2.916 MB |
+| o mesmo com `--cache`, frio e depois quente | 63,86 s, depois 0,786 s | 224 MB quente |
+| oxlint, regras padrão | 0,159 s | 98 MB |
+| oxlint `--type-aware` | 3,13 s | 1.213 MB (só o maior processo) |
+| Biome 2.6.8, regras padrão | 1,18 s | 327 MB |
+| `tsgo` 7.0.0-dev.20260707.2 | 8,15 s | 1.885 MB |
+
+Notas:
+
+- `react-hooks/exhaustive-deps` reportou 106 achados no ESLint e 114 no oxlint, então não entra no conjunto de regras iguais.
+- As colunas diferem em 43 dos 1.557 achados embutidos, todos em linhas com caracteres não ASCII: as duas ferramentas contam colunas em unidades diferentes.
+- A linha do ESLint com a configuração completa variou entre sessões: uma segunda sessão limpa mediu 65,3 s (mínimo de 59,8 s). Uma execução da primeira sessão se sobrepôs a outro trabalho e está excluída.

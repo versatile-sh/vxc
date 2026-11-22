@@ -1,19 +1,14 @@
 import type { Route } from './+types/docs';
-import { DocsLayout } from 'fumadocs-ui/layouts/notebook';
-import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/notebook/page';
+import { DocsLayout } from 'fumadocs-ui/layouts/docs';
+import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/docs/page';
 import { getBreadcrumbItems } from 'fumadocs-core/breadcrumb';
 import { docs, source, type Status } from '@/lib/source';
 import { baseOptions } from '@/lib/layout.shared';
 import { langOf, prefix } from '@/lib/i18n';
-import { docsTree } from '@/lib/sections';
 import { seo } from '@/lib/seo';
 import { ui } from '@/lib/ui';
 import { useMDXComponents } from '@/components/mdx';
-import { BenchContext } from '@/components/tool-benchmarks';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { buildBench } from '@/lib/bench';
-import type { Bench } from '@/lib/bench-model';
+import { StatusBadge } from '@/components/status';
 import { use, useEffect, useMemo } from 'react';
 
 function pageData(params: { '*'?: string; lang?: string }) {
@@ -38,17 +33,14 @@ function pageData(params: { '*'?: string; lang?: string }) {
   };
 }
 
-
 export function loader({ params }: Route.LoaderArgs) {
-  const data = pageData(params);
-  const text = readFileSync(join(process.cwd(), 'content/docs', data.path), 'utf8');
-  return { ...data, bench: text.includes('<ToolBenchmarks') ? buildBench(undefined, data.lang) : null };
+  return pageData(params);
 }
 
-export async function clientLoader({ params, serverLoader }: Route.ClientLoaderArgs) {
+export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   const data = pageData(params);
-  const [full] = await Promise.all([serverLoader(), docs.getPage(data.path)?.preload()]);
-  return full;
+  await docs.getPage(data.path)?.preload();
+  return data;
 }
 
 export function meta({ loaderData: data }: Route.MetaArgs) {
@@ -67,7 +59,7 @@ function usePreloadPages(lang: string) {
   }, [lang]);
 }
 
-function Content({ path, status, lang, bench }: { path: string; status: Status | null; lang: 'en' | 'pt-br'; bench: Bench | null }) {
+function Content({ path, status, lang }: { path: string; status: Status | null; lang: 'en' | 'pt-br' }) {
   const page = docs.getPage(path);
   if (!page) throw new Error(`unknown page: ${path}`);
 
@@ -77,25 +69,23 @@ function Content({ path, status, lang, bench }: { path: string; status: Status |
   return (
     <DocsPage toc={toc} full={page.full}>
       <DocsTitle>{page.title}</DocsTitle>
+      {status ? <StatusBadge status={status} label={ui[lang].status[status]} /> : null}
       <DocsDescription>{page.description}</DocsDescription>
-      <BenchContext value={bench ? { bench, lang } : null}>
-        <DocsBody>
-          <Mdx components={useMDXComponents()} />
-        </DocsBody>
-      </BenchContext>
+      <DocsBody>
+        <Mdx components={useMDXComponents()} />
+      </DocsBody>
     </DocsPage>
   );
 }
 
 export default function Page({ loaderData }: Route.ComponentProps) {
-  const { path, lang, status, url, bench } = loaderData;
-  const pageTree = useMemo(() => docsTree(source.getPageTree(lang), prefix(lang), ui[lang].sidebar), [lang]);
-  const base = baseOptions(lang);
+  const { path, lang, status } = loaderData;
+  const pageTree = useMemo(() => source.getPageTree(lang), [lang]);
   usePreloadPages(lang);
 
   return (
-    <DocsLayout {...base} nav={{ ...base.nav, mode: 'auto' }} tabs={false} tree={pageTree}>
-      <Content path={path} status={status} lang={lang} bench={bench} />
+    <DocsLayout {...baseOptions(lang)} tree={pageTree}>
+      <Content path={path} status={status} lang={lang} />
     </DocsLayout>
   );
 }

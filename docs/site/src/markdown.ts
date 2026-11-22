@@ -74,15 +74,3 @@ function outsideCode(text: string, edit: (chunk: string) => string): string {
   }
   return out.join("\n");
 }
-
-/** Keeps the site about Go: drops sections whose heading names TypeScript, and paragraphs or rows about JavaScript linters. */
-export function goOnly(text: string): string {
-  const keep = sections(`# x\n\n${text}`, 2);
-  const body = [...keep].filter(([name]) => !/typescript/i.test(name)).map(([, v]) => v).join("\n\n");
-  return body
-    .replace(/, `RAYON_NUM_THREADS=4`, oxlint `--threads 4`/g, ", `RAYON_NUM_THREADS=4`")
-    .replace(/; a tool that spawns a helper \(oxlint `--type-aware` runs `tsgolint`\) is under-reported/g, "; a tool that spawns a helper process is under-reported")
-    .split(/\n{2,}/)
-    .filter((block) => !/\b(oxlint|oxc|eslint)\b/i.test(block))
-    .join("\n\n");
-}

@@ -3,18 +3,25 @@ title: "What is vxc?"
 description: "A suite of high-performance Go tools, each its own binary. vxlint ships today."
 ---
 
-vxc is a suite of Go tools: the repository is the suite and each tool is its own binary. The name stands for versatile experience compiler.
+vxc is a suite of Go tools in the spirit of [oxc](https://oxc.rs): the repository is the suite and each tool is its own binary. The name stands for versatile experience compiler.
 
 Today it ships `vxlint`, a linter that runs a syntax rule on each file as soon as it is parsed, with no package loading and no type checking. It is for teams whose linter is slow enough to be skipped before a commit.
 
 ## The tools
 
-| Tool | Does |
-|---|---|
-| [vxlint](/docs/guide/linter) | Linter: eight syntax rules per file, in parallel, plus `nolint-unused` and `vxlint migrate` |
-| [vxbench](/docs/guide/bench) | Benchmark runner, interleaved comparisons, mutation recall and probes, for developers of the suite |
+| Tool | Does | Status |
+|---|---|---|
+| [vxlint](/docs/guide/linter) | Linter: eight syntax rules per file, in parallel | Available |
+| [vxbench](/docs/guide/bench) | Benchmark runner and probes, for developers of the suite | Developer tool |
+| [vxfmt](/docs/guide/formatter) | Formatter | Planned, not started |
+| [vxtest](/docs/guide/test-runner) | Runs only the tests your change affects | In research, not built |
+| [Parser](/docs/guide/parser) | The scanner and shallow parse inside vxlint | Inside vxlint, no public API |
+| [Resolver](/docs/guide/resolver) | Module paths and build constraints, as the go command decides them | Inside vxlint, no public API |
+| [Type checker](/docs/guide/type-checker) | Tier T: typed rules on packages kept in memory | Planned |
+| [Transformer](/docs/guide/transformer) | Source-to-source rewrites | In research |
+| [Minifier](/docs/guide/minifier) | Smaller Go output | In research |
 
-A formatter (vxfmt) and a test runner (vxtest) are planned; they get pages here when they ship.
+Every page in these docs carries the status of what it describes. A tool marked planned or in research has no binary yet, and its page says so.
 
 ## Why it is fast
 
@@ -28,3 +35,4 @@ vxlint does not replace golangci-lint. Typed rules, a fixer and editor integrati
 
 - [Getting started](/docs/guide/getting-started): install vxlint and run it.
 - [Architecture](/docs/learn/architecture): how a run flows.
+- [Roadmap](/docs/guide/roadmap): what is planned and what is research.

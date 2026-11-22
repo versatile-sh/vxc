@@ -1,7 +1,6 @@
 import { Glob } from "bun";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { isHiddenFile } from "./visibility";
 
 export type Page = { lang: "en" | "pt-br"; slug: string; url: string; title: string; description: string; body: string };
 
@@ -14,7 +13,6 @@ export function readPages(root: string): Page[] {
     const lang = file.endsWith(".pt-br.mdx") ? "pt-br" : "en";
     const slug = file.replace(/\.pt-br\.mdx$|\.mdx$/, "").replace(/(^|\/)index$/, "");
     const text = readFileSync(join(root, file), "utf8");
-    if (isHiddenFile(readFileSync(join(root, file.replace(/\.pt-br\.mdx$/, ".mdx")), "utf8"))) continue;
     const fm = /^---\n([\s\S]*?)\n---\n?/.exec(text);
     const field = (key: string) => {
       const line = (fm?.[1] ?? "").split("\n").find((l) => l.startsWith(`${key}:`));
