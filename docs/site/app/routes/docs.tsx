@@ -9,7 +9,10 @@ import { sectionOf, sectionTree } from '@/lib/sections';
 import { seo } from '@/lib/seo';
 import { ui } from '@/lib/ui';
 import { useMDXComponents } from '@/components/mdx';
-import { StatusBadge } from '@/components/status';
+import { BenchViews } from '@/components/bench-views';
+import { viewsCopy } from '@/lib/bench-copy';
+import { buildBench } from '@/lib/bench';
+import type { Bench } from '@/lib/bench-model';
 import { use, useEffect, useMemo } from 'react';
 
 function pageData(params: { '*'?: string; lang?: string }) {
@@ -34,14 +37,17 @@ function pageData(params: { '*'?: string; lang?: string }) {
   };
 }
 
+const benchPages = new Set(['guide/linter/index.mdx', 'guide/linter/index.pt-br.mdx']);
+
 export function loader({ params }: Route.LoaderArgs) {
-  return pageData(params);
+  const data = pageData(params);
+  return { ...data, bench: benchPages.has(data.path) ? buildBench() : null };
 }
 
-export async function clientLoader({ params }: Route.ClientLoaderArgs) {
+export async function clientLoader({ params, serverLoader }: Route.ClientLoaderArgs) {
   const data = pageData(params);
-  await docs.getPage(data.path)?.preload();
-  return data;
+  const [full] = await Promise.all([serverLoader(), docs.getPage(data.path)?.preload()]);
+  return full;
 }
 
 export function meta({ loaderData: data }: Route.MetaArgs) {
@@ -60,7 +66,7 @@ function usePreloadPages(lang: string) {
   }, [lang]);
 }
 
-function Content({ path, status, lang }: { path: string; status: Status | null; lang: 'en' | 'pt-br' }) {
+function Content({ path, status, lang, bench }: { path: string; status: Status | null; lang: 'en' | 'pt-br'; bench: Bench | null }) {
   const page = docs.getPage(path);
   if (!page) throw new Error(`unknown page: ${path}`);
 
@@ -70,8 +76,8 @@ function Content({ path, status, lang }: { path: string; status: Status | null; 
   return (
     <DocsPage toc={toc} full={page.full}>
       <DocsTitle>{page.title}</DocsTitle>
-      {status ? <StatusBadge status={status} label={ui[lang].status[status]} /> : null}
       <DocsDescription>{page.description}</DocsDescription>
+      {bench ? <BenchViews bench={bench} lang={lang} t={viewsCopy[lang]} /> : null}
       <DocsBody>
         <Mdx components={useMDXComponents()} />
       </DocsBody>
@@ -80,14 +86,14 @@ function Content({ path, status, lang }: { path: string; status: Status | null; 
 }
 
 export default function Page({ loaderData }: Route.ComponentProps) {
-  const { path, lang, status, url } = loaderData;
+  const { path, lang, status, url, bench } = loaderData;
   const pageTree = useMemo(() => sectionTree(source.getPageTree(lang), sectionOf(url), prefix(lang), { learn: ui[lang].nav.learn }), [lang, url]);
   const base = baseOptions(lang);
   usePreloadPages(lang);
 
   return (
     <DocsLayout {...base} nav={{ ...base.nav, mode: 'auto' }} tabs={false} tree={pageTree}>
-      <Content path={path} status={status} lang={lang} />
+      <Content path={path} status={status} lang={lang} bench={bench} />
     </DocsLayout>
   );
 }

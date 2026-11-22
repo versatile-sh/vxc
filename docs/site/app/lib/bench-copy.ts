@@ -1,0 +1,181 @@
+import type { Lang } from './i18n';
+
+export type View = 'overview' | 'results' | 'evolution' | 'proofs' | 'hood' | 'market';
+export type Metric = 's' | 'cpu' | 'rss';
+
+export type ViewsCopy = {
+  views: Record<View, string>;
+  metric: Record<Metric, string>;
+  unit: Record<Metric, string>;
+  scenario: { warm: string; cold: string; cached: string };
+  scenarioHelp: { warm: string; cold: string; cached: string };
+  corpus: string;
+  rank: string;
+  tool: string;
+  setup: string;
+  vsBest: string;
+  cores: string;
+  chart: string;
+  findings: string;
+  same: string;
+  other: string;
+  parser: string;
+  titles: Record<string, string>;
+  notMeasured: string;
+  noCache: string;
+  killed: string;
+  logScale: string;
+  cards: { faster: string; fasterCold: string; memory: string; ci: string; runs: string; vs: string };
+  evolution: { lead: string; session: string; date: string; time: string };
+  proofs: { parityLead: string; rule: string; reference: string; ours: string; theirs: string; identical: string; ciLead: string; session: string; runs: string; ratio: string; ci: string; method: string; history: string; report: string };
+  hood: { lead: string; tactic: string; status: string; before: string; after: string };
+  market: { checklistLead: string; feature: string; peers: string; status: string; landscapeLead: string; approach: string; measured: string; license: string };
+  corpora: Record<string, string>;
+  goFiles: string;
+  commit: string;
+  machine: string;
+};
+
+const en: ViewsCopy = {
+  views: { overview: 'Overview', results: 'Results', evolution: 'Evolution', proofs: 'Proofs', hood: 'Under the hood', market: 'Market' },
+  metric: { s: 'Wall time', cpu: 'CPU time', rss: 'Peak RAM' },
+  unit: { s: 'seconds, median', cpu: 'seconds, user + system', rss: 'MB, largest process' },
+  scenario: { warm: 'Warm', cold: 'Cold', cached: 'Cached' },
+  scenarioHelp: {
+    warm: 'Warm: the Go build cache is full; any result cache was cleaned before each run.',
+    cold: 'Cold: every cache emptied first, as on a fresh CI runner. vxlint has no cache.',
+    cached: 'Cached: a re-run that reuses a result cache. No Go tool has been timed this way yet.',
+  },
+  corpus: 'Corpus',
+  rank: '#',
+  tool: 'Tool',
+  setup: 'Rules and setup',
+  vsBest: 'vs best',
+  cores: 'Cores',
+  chart: 'Warm, log scale',
+  findings: 'findings in both',
+  same: 'Same work, same findings',
+  other: 'Different rule sets: context, never a ratio',
+  parser: 'Parser only, no rule',
+  titles: {
+    'golangci-equal-2026-11-22': 'no-init, forbid-call, deny-import vs golangci-lint 2.15.0 (gochecknoinits, forbidigo, depguard)',
+    'verify-2026-11-22': 'Five go-lint rules (doc-comment, adr-ref, clock-seam, env-root, layout) vs vlint',
+    'v0.1.0': 'doc-comment vs vlint -doccomment (vxlint 0.1.0)',
+  },
+  notMeasured: 'not measured',
+  noCache: 'no cache',
+  killed: 'stopped at the memory cap',
+  logScale: 'Bars use a logarithmic scale: each step is ten times the one before.',
+  cards: { faster: 'faster, warm', fasterCold: 'faster, empty cache', memory: 'less peak RAM', ci: '95% CI', runs: 'runs', vs: 'vs' },
+  evolution: { lead: 'vxlint wall time with the five go-lint rules, warm, four cores, across recorded sessions. Lower is better.', session: 'Session', date: 'Date', time: 'Wall time' },
+  proofs: {
+    parityLead: 'Before any timing, both tools ran the same rule on the same corpus and their findings were compared one by one.',
+    rule: 'Rule',
+    reference: 'Reference',
+    ours: 'vxlint findings',
+    theirs: 'Reference findings',
+    identical: 'Identical',
+    ciLead: 'Interleaved runs with vxbench compare: ratio of medians, 95% bootstrap interval, two-sided Mann-Whitney p < 0.001 on each.',
+    session: 'Session',
+    runs: 'Runs per side',
+    ratio: 'Ratio',
+    ci: '95% CI',
+    method: 'Benchmark methodology',
+    history: 'Every row, append-only (history.jsonl)',
+    report: 'The full report',
+  },
+  hood: { lead: 'Every optimization tried on the engine, kept or reverted, with the numbers before and after.', tactic: 'Tactic', status: 'Status', before: 'Before', after: 'After' },
+  market: {
+    checklistLead: 'What the incumbents do, and where vxlint stands on each.',
+    feature: 'Feature',
+    peers: 'Who has it',
+    status: 'vxlint',
+    landscapeLead: 'The Go linters vxlint is measured against.',
+    approach: 'Approach',
+    measured: 'Numbers',
+    license: 'Licence',
+  },
+  corpora: {
+    cobra: 'Library for building Go command-line apps',
+    etcd: 'Distributed key-value store behind Kubernetes',
+    hugo: 'Static site generator',
+    prometheus: 'Monitoring system and time-series database',
+    kubernetes: 'Container orchestrator, the largest corpus',
+  },
+  goFiles: 'Go files',
+  commit: 'commit',
+  machine: 'Machine',
+};
+
+const ptBr: ViewsCopy = {
+  views: { overview: 'Visão geral', results: 'Resultados', evolution: 'Evolução', proofs: 'Provas', hood: 'Por dentro', market: 'Mercado' },
+  metric: { s: 'Tempo de parede', cpu: 'Tempo de CPU', rss: 'Pico de RAM' },
+  unit: { s: 'segundos, mediana', cpu: 'segundos, usuário + sistema', rss: 'MB, maior processo' },
+  scenario: { warm: 'Quente', cold: 'Frio', cached: 'Com cache' },
+  scenarioHelp: {
+    warm: 'Quente: o cache de build do Go está cheio; qualquer cache de resultados foi limpo antes de cada execução.',
+    cold: 'Frio: todos os caches esvaziados antes, como num runner de CI novo. O vxlint não tem cache.',
+    cached: 'Com cache: uma nova execução que reaproveita um cache de resultados. Nenhuma ferramenta Go foi medida assim ainda.',
+  },
+  corpus: 'Corpus',
+  rank: '#',
+  tool: 'Ferramenta',
+  setup: 'Regras e configuração',
+  vsBest: 'vs melhor',
+  cores: 'Núcleos',
+  chart: 'Quente, escala log',
+  findings: 'achados nos dois',
+  same: 'Mesmo trabalho, mesmos achados',
+  other: 'Conjuntos de regras diferentes: contexto, nunca uma razão',
+  parser: 'Só o parser, sem regra',
+  titles: {
+    'golangci-equal-2026-11-22': 'no-init, forbid-call, deny-import vs golangci-lint 2.15.0 (gochecknoinits, forbidigo, depguard)',
+    'verify-2026-11-22': 'Cinco regras do go-lint (doc-comment, adr-ref, clock-seam, env-root, layout) vs vlint',
+    'v0.1.0': 'doc-comment vs vlint -doccomment (vxlint 0.1.0)',
+  },
+  notMeasured: 'não medido',
+  noCache: 'sem cache',
+  killed: 'parou no limite de memória',
+  logScale: 'As barras usam escala logarítmica: cada passo é dez vezes o anterior.',
+  cards: { faster: 'mais rápido, quente', fasterCold: 'mais rápido, cache vazio', memory: 'menos pico de RAM', ci: 'IC 95%', runs: 'execuções', vs: 'vs' },
+  evolution: { lead: 'Tempo de parede do vxlint com as cinco regras do go-lint, quente, quatro núcleos, nas sessões registradas. Menor é melhor.', session: 'Sessão', date: 'Data', time: 'Tempo de parede' },
+  proofs: {
+    parityLead: 'Antes de qualquer medição, as duas ferramentas rodaram a mesma regra no mesmo corpus e os achados foram comparados um a um.',
+    rule: 'Regra',
+    reference: 'Referência',
+    ours: 'Achados do vxlint',
+    theirs: 'Achados da referência',
+    identical: 'Idênticos',
+    ciLead: 'Execuções intercaladas com vxbench compare: razão das medianas, intervalo bootstrap de 95%, Mann-Whitney bilateral p < 0,001 em cada uma.',
+    session: 'Sessão',
+    runs: 'Execuções por lado',
+    ratio: 'Razão',
+    ci: 'IC 95%',
+    method: 'Metodologia de benchmark',
+    history: 'Cada linha, só acréscimo (history.jsonl)',
+    report: 'O relatório completo',
+  },
+  hood: { lead: 'Cada otimização tentada no motor, mantida ou revertida, com os números de antes e depois.', tactic: 'Tática', status: 'Estado', before: 'Antes', after: 'Depois' },
+  market: {
+    checklistLead: 'O que as ferramentas estabelecidas fazem, e onde o vxlint está em cada item.',
+    feature: 'Recurso',
+    peers: 'Quem tem',
+    status: 'vxlint',
+    landscapeLead: 'Os linters Go contra os quais o vxlint é medido.',
+    approach: 'Abordagem',
+    measured: 'Números',
+    license: 'Licença',
+  },
+  corpora: {
+    cobra: 'Biblioteca para criar apps de linha de comando em Go',
+    etcd: 'Banco chave-valor distribuído usado pelo Kubernetes',
+    hugo: 'Gerador de sites estáticos',
+    prometheus: 'Sistema de monitoramento e banco de séries temporais',
+    kubernetes: 'Orquestrador de contêineres, o maior corpus',
+  },
+  goFiles: 'arquivos Go',
+  commit: 'commit',
+  machine: 'Máquina',
+};
+
+export const viewsCopy: Record<Lang, ViewsCopy> = { en, 'pt-br': ptBr };

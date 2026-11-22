@@ -7,7 +7,8 @@ import { seo, softwareApplication } from '@/lib/seo';
 import { org, reportPath, repoUrl } from '@/lib/shared';
 import { ui } from '@/lib/ui';
 import { buildBench } from '@/lib/bench';
-import { BenchGrid } from '@/components/bench-grid';
+import { BenchViews } from '@/components/bench-views';
+import { viewsCopy } from '@/lib/bench-copy';
 import { IrisLink } from '@/components/iris';
 import { CopyCommand } from '@/components/copy';
 import { DiscordMark, GitHubMark } from '@/components/logo';
@@ -105,15 +106,15 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             </div>
             <Mascot stage={3} />
           </div>
-          <BenchGrid bench={bench} lang={lang} t={t.bench} />
-          <ul className="corpora" aria-label={t.bench.corpus}>
+          <BenchViews bench={bench} lang={lang} t={viewsCopy[lang]} />
+          <ul className="corpora" aria-label={viewsCopy[lang].corpus}>
             {bench.corpora.map((c) => (
               <li key={c.id}>
                 <a href={c.repo}>
                   <span className="corpus-name">{c.name}</span>
-                  <span className="corpus-what">{t.bench.corpora[c.id]}</span>
+                  <span className="corpus-what">{viewsCopy[lang].corpora[c.id]}</span>
                   <span className="corpus-facts">
-                    {[c.size, c.files ? `${new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'pt-BR').format(c.files)} ${t.bench.goFiles}` : null, c.pin ? `${t.bench.pinned} ${c.pin}` : null].filter(Boolean).join(' · ')}
+                    {[c.size, c.files ? `${new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'pt-BR').format(c.files)} ${viewsCopy[lang].goFiles}` : null, c.pin ? `${viewsCopy[lang].commit} ${c.pin}` : null].filter(Boolean).join(' · ')}
                   </span>
                 </a>
               </li>

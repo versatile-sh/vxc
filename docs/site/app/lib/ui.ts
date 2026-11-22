@@ -1,6 +1,5 @@
 import type { Lang } from './i18n';
 import type { Status } from './source';
-import type { GridCopy } from '@/components/bench-grid';
 
 type Tool = { id: string; name: string; what: string; status: Status; href: string };
 
@@ -11,7 +10,6 @@ type Strings = {
   meta: { title: string; description: string };
   hero: { lines: [string, string]; lead: string; note: string; start: string; numbers: string; by: string; copy: string; copied: string };
   race: { lines: [string, string]; lead: string; report: string; method: string };
-  bench: GridCopy;
   grid: { lines: [string, string]; lead: string };
   how: { lines: [string, string]; steps: { title: string; text: string }[]; output: string };
   faq: { lines: [string, string]; items: { q: string; a: string }[] };
@@ -53,44 +51,6 @@ const en: Strings = {
     lead: 'Every row is a measured run on a public Go project at a pinned commit, four physical cores, median of the runs. A speedup is claimed only where both tools reported the same findings; the other rows are context.',
     report: 'Open the full report',
     method: 'How it is measured',
-  },
-  bench: {
-    family: { lint: 'Linters', fmt: 'Formatters' },
-    scenario: { warm: 'Warm build cache', cold: 'Empty cache (cold)', cached: 'Result cache (hot)' },
-    scenarioNote: {
-      warm: "The Go build cache is full, as on a developer's machine after the first run. golangci-lint's own result cache was cleaned before every run.",
-      cold: 'Every cache emptied first, as on a fresh CI runner. vxlint has no cache, so it pays nothing extra.',
-      cached: 'A re-run that hits a tool\'s cache of previous results.',
-    },
-    corpus: 'Corpus',
-    cols: { tool: 'Tool', work: 'Work', time: 'Wall time', speedup: 'Speedup', cpu: 'CPU time', ram: 'Peak RAM', findings: 'Findings', cores: 'Cores' },
-    groups: { same: 'Same work', other: 'Different rule sets', parser: 'Parser only' },
-    titles: {
-      'golangci-equal-2026-11-22': 'no-init, forbid-call and deny-import against golangci-lint 2.15.0 running gochecknoinits, forbidigo and depguard',
-      'verify-2026-11-22': 'The five go-lint rules (doc-comment, adr-ref, clock-seam, env-root, layout) against vlint',
-      'v0.1.0': 'doc-comment against vlint -doccomment, vxlint 0.1.0',
-      other: 'Each tool runs its own rules: context, never a ratio',
-      parser: 'Walk, load and parse every file, no rule',
-    },
-    notMeasured: 'not measured',
-    noCache: 'no cache',
-    baseline: 'baseline',
-    sameFindings: 'same findings as the baseline',
-    killed: 'stopped (memory cap)',
-    cachedEmpty: "Not measured for any Go tool yet. golangci-lint's result cache was cleaned before every warm run on purpose, and vxlint has no cache. A content-hash cache for vxlint is on the roadmap.",
-    fmtIntro: 'vxfmt is planned and has no code. These are the formatters it will be measured against, with the protocol already written; none has been timed yet, so every cell says so.',
-    fmtPlanned: 'Planned: no design and no code yet',
-    fmtWhy: 'Why it is a peer',
-    corpora: {
-      cobra: 'library for building Go command-line apps',
-      etcd: 'distributed key-value store behind Kubernetes',
-      hugo: 'static site generator',
-      prometheus: 'monitoring system and time-series database',
-      kubernetes: 'container orchestrator, the largest corpus',
-    },
-    goFiles: 'Go files',
-    pinned: 'commit',
-    machine: 'Machine',
   },
   grid: {
     lines: ['One toolchain,', 'built one tool at a time.'],
@@ -178,44 +138,6 @@ const ptBr: Strings = {
     lead: 'Cada linha é uma execução medida num projeto Go público num commit fixo, quatro núcleos físicos, mediana das execuções. Um ganho só é declarado onde as duas ferramentas deram os mesmos achados; as outras linhas são contexto.',
     report: 'Abrir o relatório completo',
     method: 'Como é medido',
-  },
-  bench: {
-    family: { lint: 'Linters', fmt: 'Formatadores' },
-    scenario: { warm: 'Cache de build quente', cold: 'Cache vazio (frio)', cached: 'Cache de resultados' },
-    scenarioNote: {
-      warm: 'O cache de build do Go está cheio, como na máquina de quem desenvolve depois da primeira execução. O cache de resultados do golangci-lint foi limpo antes de cada execução.',
-      cold: 'Todos os caches esvaziados antes, como num runner de CI novo. O vxlint não tem cache, então não paga nada a mais.',
-      cached: 'Uma nova execução que aproveita o cache de resultados anteriores de uma ferramenta.',
-    },
-    corpus: 'Corpus',
-    cols: { tool: 'Ferramenta', work: 'Trabalho', time: 'Tempo de parede', speedup: 'Ganho', cpu: 'Tempo de CPU', ram: 'Pico de RAM', findings: 'Achados', cores: 'Núcleos' },
-    groups: { same: 'Mesmo trabalho', other: 'Conjuntos de regras diferentes', parser: 'Só o parser' },
-    titles: {
-      'golangci-equal-2026-11-22': 'no-init, forbid-call e deny-import contra o golangci-lint 2.15.0 rodando gochecknoinits, forbidigo e depguard',
-      'verify-2026-11-22': 'As cinco regras do go-lint (doc-comment, adr-ref, clock-seam, env-root, layout) contra o vlint',
-      'v0.1.0': 'doc-comment contra vlint -doccomment, vxlint 0.1.0',
-      other: 'Cada ferramenta roda as próprias regras: contexto, nunca uma razão',
-      parser: 'Percorrer, carregar e fazer o parse de cada arquivo, sem regra',
-    },
-    notMeasured: 'não medido',
-    noCache: 'sem cache',
-    baseline: 'referência',
-    sameFindings: 'mesmos achados da referência',
-    killed: 'interrompido (limite de memória)',
-    cachedEmpty: 'Ainda não medido para nenhuma ferramenta Go. O cache de resultados do golangci-lint foi limpo de propósito antes de cada execução quente, e o vxlint não tem cache. Um cache por hash de conteúdo para o vxlint está no roadmap.',
-    fmtIntro: 'O vxfmt está planejado e não tem código. Estes são os formatadores contra os quais ele será medido, com o protocolo já escrito; nenhum foi medido ainda, então cada célula diz isso.',
-    fmtPlanned: 'Planejado: sem design e sem código',
-    fmtWhy: 'Por que é um par',
-    corpora: {
-      cobra: 'biblioteca para criar apps de linha de comando em Go',
-      etcd: 'banco chave-valor distribuído usado pelo Kubernetes',
-      hugo: 'gerador de sites estáticos',
-      prometheus: 'sistema de monitoramento e banco de séries temporais',
-      kubernetes: 'orquestrador de contêineres, o maior corpus',
-    },
-    goFiles: 'arquivos Go',
-    pinned: 'commit',
-    machine: 'Máquina',
   },
   grid: {
     lines: ['Uma toolchain,', 'construída uma ferramenta por vez.'],
