@@ -1,0 +1,116 @@
+package app_test
+
+import (
+	"bytes"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/versatile-sh/go-versatile-lint/app"
+)
+
+func module(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	files := map[string]string{
+		"go.mod":   "module example.com/m\n\ngo 1.22\n",
+		"m.go":     "// Package m is a fixture.\npackage m\n\n// Documented is fine.\nfunc Documented() error { return nil }\n\nfunc Missing() {}\n",
+		"use.go":   "package m\n\n// Use drops an error.\nfunc Use() { Documented() }\n",
+		"clean.go": "package m\n",
+	}
+	for name, body := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return dir
+}
+
+func TestLintPrintsFindingsAndReturnsErrFindings(t *testing.T) {
+	var out, errOut bytes.Buffer
+	err := app.Run([]string{"lint", "-workers", "2", module(t)}, &out, &errOut)
+	if !errors.Is(err, app.ErrFindings) {
+		t.Fatalf("err = %v, want ErrFindings", err)
+	}
+	if !strings.Contains(out.String(), "m.go:7:6: exported Missing has no doc comment") {
+		t.Fatalf("out = %q", out.String())
+	}
+	if !strings.Contains(errOut.String(), "files=3 excluded=0") || !strings.Contains(errOut.String(), "findings=1") {
+		t.Fatalf("errOut = %q", errOut.String())
+	}
+}
+
+func TestLintCountPrintsOnlyTheTotals(t *testing.T) {
+	var out, errOut bytes.Buffer
+	_ = app.Run([]string{"lint", "-count", "-schedule", "shards", module(t)}, &out, &errOut)
+	if out.Len() != 0 || !strings.Contains(errOut.String(), "findings=1") {
+		t.Fatalf("out=%q errOut=%q", out.String(), errOut.String())
+	}
+}
+
+func TestBadInvocationsAreErrors(t *testing.T) {
+	for _, args := range [][]string{nil, {"nope"}, {"lint", "-schedule", "nope"}, {"probe"}, {"probe", "nope"}, {"bench"}} {
+		if err := app.Run(args, &bytes.Buffer{}, &bytes.Buffer{}); err == nil || errors.Is(err, app.ErrFindings) {
+			t.Errorf("Run(%q) = %v, want a usage error", args, err)
+		}
+	}
+}
+
+func TestProbesRunOnAModule(t *testing.T) {
+	dir := module(t)
+	for probe, want := range map[string]string{
+		"phases":    "typesroot roots=1",
+		"schedules": "perfile files=3 findings=1",
+		"daemon":    "rechecked=1",
+		"parse":     "goparser files=3 excluded=0",
+	} {
+		var out bytes.Buffer
+		if err := app.Run([]string{"probe", probe, dir}, &out, &bytes.Buffer{}); err != nil {
+			t.Fatalf("probe %s: %v", probe, err)
+		}
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("probe %s printed %q, want %q", probe, out.String(), want)
+		}
+	}
+}
+
+func TestDaemonProbeFindsTheDiscardedError(t *testing.T) {
+	var out bytes.Buffer
+	if err := app.Run([]string{"probe", "daemon", module(t)}, &out, &bytes.Buffer{}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "unchecked_error_calls=1") {
+		t.Fatalf("out = %q", out.String())
+	}
+}
+
+func TestBenchMeasuresEveryRunAndKeepsTheLastOutput(t *testing.T) {
+	dir := t.TempDir()
+	suite := filepath.Join(dir, "s.json")
+	body := `{"name":"s","dir":".","warmup":1,"runs":2,"commands":[{"name":"echo","tier":"t","argv":["sh","-c","echo hi"],"reset":["cache"]}]}`
+	if err := os.WriteFile(suite, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(dir, "cache"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	var out, errOut bytes.Buffer
+	if err := app.Run([]string{"bench", "-out", dir, suite}, &out, &errOut); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Count(out.String(), "\ns\techo\tt\t"); got != 3 {
+		t.Fatalf("%d measured lines, want 3 (one warm-up, two runs):\n%s", got, out.String())
+	}
+	if _, err := os.Stat(filepath.Join(dir, "cache")); !os.IsNotExist(err) {
+		t.Fatal("reset path survived")
+	}
+	last, err := os.ReadFile(filepath.Join(dir, "echo.txt"))
+	if err != nil || string(last) != "hi\n" {
+		t.Fatalf("last output %q, %v", last, err)
+	}
+	if !strings.Contains(errOut.String(), "runs=2") {
+		t.Fatalf("summary %q", errOut.String())
+	}
+}
