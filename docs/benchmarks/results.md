@@ -545,14 +545,14 @@ The equal-work pair of the benchmarks (vxlint `no-init`, `forbid-call`, `deny-im
 | 2. PR CI, caches restored from `main`, the same 8 commits | prometheus | 60.6 s, 225 s CPU, 2,070 MB | 0.111 s, 0.23 s CPU, 48 MB | 509x wall, 95% CI [363, 746], sign test p = 0.008; 951x CPU |
 | 2. PR CI, fresh runner, 4 merged PRs | kubernetes | not comparable yet (see below) | | |
 | 2. PR CI, caches restored from `main`, 4 merged PRs | kubernetes | not comparable yet (see below) | | |
-| 3. Monorepo full run, warm build cache | kubernetes | not comparable yet (see below) | | |
-| 3. Monorepo full run, cold | kubernetes | not comparable yet (see below) | | |
+| 3. Monorepo full run, warm build cache, 3,623 findings in both | kubernetes `43cbb94ee84` | 11.40 s, 35.0 s CPU, 3,873 MB | 0.093 s, 0.081 s CPU, 53 MB | 123x wall, 95% CI [115, 134], p = 0.008; 433x CPU (5 runs) |
+| 3. Monorepo full run, cold, 3,623 findings in both | kubernetes `43cbb94ee84` | 457 s, 1,743 s CPU, 3,744 MB | 0.112 s, 0.083 s CPU, 53 MB | no ratio: 3 runs per side cannot reach p < 0.1 under the bootstrap |
 
 Inner loop: 20 interleaved runs per side after one discarded pair, every run preceded by a new edit of the PR's files, so golangci-lint's result cache misses for the edited package as it does on a developer machine; median (minimum).
 
 PR CI: one run per tool per commit, the two tools alternating on the same checkout; median over the 8 commits of each side, and the ratio is the median of the per-commit ratios with a seeded bootstrap interval over commits and an exact two-sided sign test (8 of 8 commits faster gives p = 0.008). Every commit had identical findings in both tools. In the restored rows golangci-lint ranged from 47 s to 225 s: the cache of the pinned head did not help commit `930ee31a6ea0`.
 
-Kubernetes, whole module: golangci-lint reported 838 findings and vxlint 831. The 7 extra are `forbidigo` findings on `context.TODO` in two non-test helper files under `test/integration` (`apiserver/apidefinitions/helper.go`, `apiserver/cel/authorizerselector/helper.go`). Until that difference is explained and fixed, the kubernetes whole-module rows carry no ratio. The PR replay of the fourth kubernetes PR was also stopped by a SIGTERM from outside the script. The 1-file and 10-file inner-loop scopes do not include those files and match exactly.
+Kubernetes, whole module: both tools report 3,623 findings with 0 differences after the `_test.go` forbidigo exclusion was dropped from `golangci-equal.yml`, the cause of the 7 extra findings of the earlier 838 against 831. The full-run rows were measured with the machine loaded (load average 25 to 28 on 16 threads); vxlint ran without `-no-cache`, as the uc3 script has it.
 
 The same edits through the formatter and test incumbents, every run after a fresh edit, median; vxfmt and vxtest do not ship yet, so there is no vxc side and no ratio:
 
@@ -565,7 +565,7 @@ The same edits through the formatter and test incumbents, every run after a fres
 
 | Use case | golangci-lint | vxlint |
 |---|---|---|
-| 4. Nightly full run, kubernetes, cost per run and per year | pending (row 3 cold, parity) | pending |
+| 4. Nightly full run, kubernetes, cold, cost per run and per year | 0.0232 USD of cloud CPU per run, 8.48 USD a year; 0.096 USD per run as a GitHub 4-core step | 0.000001 USD per run, 0.0004 USD a year; 0.012 USD per run as a GitHub step (billed minimum) |
 | 5. Merge queue, prometheus, PRs per hour one runner validates, lint stage, caches restored | 59 | about 32,600 |
 | 5. Merge queue, prometheus, fresh runner per PR | 16 | about 31,700 |
 

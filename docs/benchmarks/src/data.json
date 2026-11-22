@@ -3927,6 +3927,63 @@
       "vxcRssMB": 46.066
      }
     ]
+   },
+   {
+    "id": "uc3-kubernetes-warm",
+    "useCase": "full-run",
+    "corpus": "kubernetes",
+    "scope": "whole module",
+    "mode": "warm",
+    "tool": "vxlint",
+    "incumbent": "golangci-lint",
+    "tier": "equal",
+    "status": "measured",
+    "runs": 5,
+    "incumbentWallS": 11.399,
+    "incumbentWallMinS": 11.199,
+    "incumbentCpuS": 35.038,
+    "incumbentRssMB": 3873.047,
+    "vxcWallS": 0.093,
+    "vxcWallMinS": 0.085,
+    "vxcCpuS": 0.081,
+    "vxcRssMB": 53.199,
+    "wallRatio": 123.1,
+    "wallRatioCI95": [
+     115.2,
+     134.3
+    ],
+    "pValue": 0.008,
+    "pBelow": false,
+    "cpuRatio": 432.6,
+    "findings": 3623,
+    "parityDifferences": 0
+   },
+   {
+    "id": "uc3-kubernetes-cold",
+    "useCase": "full-run",
+    "corpus": "kubernetes",
+    "scope": "whole module",
+    "mode": "cold",
+    "tool": "vxlint",
+    "incumbent": "golangci-lint",
+    "tier": "equal",
+    "status": "measured",
+    "runs": 3,
+    "incumbentWallS": 457.271,
+    "incumbentWallMinS": 454.356,
+    "incumbentCpuS": 1743.34,
+    "incumbentRssMB": 3743.824,
+    "vxcWallS": 0.112,
+    "vxcWallMinS": 0.095,
+    "vxcCpuS": 0.083,
+    "vxcRssMB": 53.313,
+    "wallRatio": null,
+    "wallRatioCI95": null,
+    "pValue": null,
+    "pBelow": null,
+    "cpuRatio": null,
+    "findings": 3623,
+    "parityDifferences": 0
    }
   ],
   "pending": [
@@ -3992,7 +4049,7 @@
     "accessed": "2026-11-22"
    }
   },
-  "vcpuSecondUsd": 1.3333333333333333e-05,
+  "vcpuSecondUsd": 0.000013333333333333333,
   "assumptions": {
    "prsPerMonth": 1000,
    "lintRunsPerPr": 1,
@@ -4081,7 +4138,48 @@
     }
    }
   ],
-  "nightly": [],
+  "nightly": [
+   {
+    "id": "nightly-uc3-kubernetes-cold",
+    "basis": "uc3-kubernetes-cold",
+    "kind": "derived",
+    "useCase": "nightly",
+    "incumbentCpuS": 1743.34,
+    "vxcCpuS": 0.083,
+    "usdPerRunCloud": {
+     "incumbent": 0.0232,
+     "vxc": 0.0000011066666666666667
+    },
+    "usdPerRunGithub4Core": {
+     "incumbent": 0.096,
+     "vxc": 0.012
+    },
+    "usdPerYearNightlyCloud": {
+     "incumbent": 8.484,
+     "vxc": 0.0004
+    }
+   },
+   {
+    "id": "nightly-uc3-kubernetes-warm",
+    "basis": "uc3-kubernetes-warm",
+    "kind": "derived",
+    "useCase": "nightly",
+    "incumbentCpuS": 35.038,
+    "vxcCpuS": 0.081,
+    "usdPerRunCloud": {
+     "incumbent": 0.0005,
+     "vxc": 0.00000108
+    },
+    "usdPerRunGithub4Core": {
+     "incumbent": 0.012,
+     "vxc": 0.012
+    },
+    "usdPerYearNightlyCloud": {
+     "incumbent": 0.171,
+     "vxc": 0.0004
+    }
+   }
+  ],
   "queue": [
    {
     "id": "queue-uc2-prometheus-restored",
