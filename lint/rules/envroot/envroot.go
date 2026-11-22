@@ -4,14 +4,11 @@ package envroot
 
 import (
 	"go/ast"
-	"go/token"
 
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/golang/shallow"
 	"github.com/versatile-sh/vxc/lint/rules/internal/module"
 	"github.com/versatile-sh/vxc/lint/rules/internal/scope"
-
-	vx "github.com/versatile-sh/vxc/parser/ast"
 )
 
 // Name is the rule name used in findings and in rule selection.
@@ -49,17 +46,9 @@ func (r Rule) CheckStore(t shallow.Tree, report port.Report) bool {
 // Kinds is the node kinds the rule reads.
 func (Rule) Kinds() shallow.KindSet { return scope.Kinds }
 
-// Plan asks for the bodies when the tokens may hold a use the rule reports, then visits the Full tree.
-func (r Rule) Plan(t shallow.Tree, report port.Report) (func(vx.NodeID), bool) {
-	if !r.applies(t.File, t.Generated(), t.PackageName()) || !scope.Possible(t, "os", reads) {
-		return nil, true
-	}
-	if !t.Full {
-		return nil, false
-	}
-	return scope.Visitor(t, "os", reads, func(pos token.Pos, name string) {
-		report(pos, "os.%s: read configuration once in the composition root", name)
-	}), true
+// Visitor reports the uses of the os names on Full trees, asking for the bodies when the tokens may hold one.
+func (r Rule) Visitor() shallow.Visitor {
+	return scope.NewVisitor("os", reads, func(t shallow.Tree) bool { return r.applies(t.File, t.Generated(), t.PackageName()) }, "os.%s: read configuration once in the composition root")
 }
 
 // Bodies asks for the bodies that use a name of the os package, when the rule applies to the file.

@@ -4,40 +4,79 @@ package scope
 
 import (
 	"go/ast"
-	"go/token"
 
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/golang/shallow"
+	"github.com/versatile-sh/vxc/parser/semantic"
 
 	vx "github.com/versatile-sh/vxc/parser/ast"
 )
 
-// Kinds is the node kinds Visitor reads.
+// Kinds is the node kinds the visitors of NewVisitor read.
 var Kinds = shallow.Kinds(vx.KindSelectorExpr, vx.KindIdent)
 
-// Visitor reports each unresolved selector or dot-imported identifier of the Full tree t naming one of names of importPath
-// (a local declaration shadows the import); it is nil when the file imports the package under no name the rule reads.
-func Visitor(t shallow.Tree, importPath string, names map[string]bool, report func(pos token.Pos, name string)) func(vx.NodeID) {
-	qualifiers, dot := imports(t.Imports(), importPath)
-	if len(qualifiers) == 0 && !dot {
-		return nil
+// NewVisitor returns the per-worker state of a NodeRule that reports, with format and the name, each unresolved selector
+// or dot-imported identifier naming one of names of importPath, in the files applies accepts.
+func NewVisitor(importPath string, names map[string]bool, applies func(shallow.Tree) bool, format string) shallow.Visitor {
+	return &visitor{importPath: importPath, names: names, applies: applies, format: format, qualifiers: map[string]bool{}}
+}
+
+type visitor struct {
+	importPath string
+	names      map[string]bool
+	applies    func(shallow.Tree) bool
+	format     string
+
+	qualifiers map[string]bool
+	dot        bool
+	t          shallow.Tree
+	info       *semantic.Info
+	report     port.Report
+}
+
+func (v *visitor) Plan(t shallow.Tree, report port.Report) (visit, ok bool) {
+	if !v.applies(t) || !v.possible(t) {
+		return false, true
 	}
-	s, info := t.Store, t.Resolved()
-	return func(id vx.NodeID) {
-		switch k := s.Kind[id]; {
-		case k == vx.KindSelectorExpr:
-			sel := s.SelectorExpr(id)
-			if x := sel.X(); s.Kind[x] == vx.KindIdent && info.IsUnresolved(x) {
-				if q, _ := t.Ident(x); qualifiers[string(q)] {
-					if name, pos := t.Ident(sel.Sel()); names[string(name)] {
-						report(pos, string(name))
-					}
+	if !t.Full {
+		return false, false
+	}
+	v.t, v.info, v.report = t, t.Resolved(), report
+	return true, true
+}
+
+func (v *visitor) possible(t shallow.Tree) bool {
+	clear(v.qualifiers)
+	v.dot = imports(v.qualifiers, t.Imports(), v.importPath)
+	if len(v.qualifiers) == 0 && !v.dot {
+		return false
+	}
+	var bare func([]byte) bool
+	if v.dot {
+		bare = v.named
+	}
+	return t.Selects(v.qualified, v.selected, bare)
+}
+
+func (v *visitor) named(name []byte) bool       { return v.names[string(name)] }
+func (v *visitor) qualified(q []byte) bool      { return v.qualifiers[string(q)] }
+func (v *visitor) selected(_, name []byte) bool { return v.names[string(name)] }
+
+func (v *visitor) Visit(id vx.NodeID) {
+	s, info := v.t.Store, v.info
+	switch k := s.Kind[id]; {
+	case k == vx.KindSelectorExpr:
+		sel := s.SelectorExpr(id)
+		if x := sel.X(); s.Kind[x] == vx.KindIdent && info.IsUnresolved(x) {
+			if q, _ := v.t.Ident(x); v.qualifiers[string(q)] {
+				if name, pos := v.t.Ident(sel.Sel()); v.names[string(name)] {
+					v.report(pos, v.format, name)
 				}
 			}
-		case k == vx.KindIdent && dot && info.IsUnresolved(id) && !declaring(s, id):
-			if name, pos := t.Ident(id); names[string(name)] {
-				report(pos, string(name))
-			}
+		}
+	case k == vx.KindIdent && v.dot && info.IsUnresolved(id) && !declaring(s, id):
+		if name, pos := v.t.Ident(id); v.names[string(name)] {
+			v.report(pos, v.format, name)
 		}
 	}
 }
@@ -56,7 +95,8 @@ func declaring(s *vx.File, id vx.NodeID) bool {
 
 // Wants returns the uses of names that the imports of importPath allow in f, one per qualifier plus one bare for a dot import.
 func Wants(f *ast.File, importPath string, names map[string]bool) []port.Use {
-	qualifiers, dot := imports(shallow.ASTImports(f), importPath)
+	qualifiers := map[string]bool{}
+	dot := imports(qualifiers, shallow.ASTImports(f), importPath)
 	match := func(name []byte) bool { return names[string(name)] }
 	var out []port.Use
 	for q := range qualifiers {
@@ -68,9 +108,7 @@ func Wants(f *ast.File, importPath string, names map[string]bool) []port.Use {
 	return out
 }
 
-func imports(imps []shallow.Import, importPath string) (map[string]bool, bool) {
-	qualifiers := map[string]bool{}
-	dot := false
+func imports(qualifiers map[string]bool, imps []shallow.Import, importPath string) (dot bool) {
 	for _, spec := range imps {
 		if !spec.OK || spec.Path != importPath {
 			continue
@@ -84,21 +122,7 @@ func imports(imps []shallow.Import, importPath string) (map[string]bool, bool) {
 			qualifiers[string(spec.Name)] = true
 		}
 	}
-	return qualifiers, dot
-}
-
-// Possible reports whether the tokens of t may hold a use Uses would report; when false, Uses reports nothing.
-func Possible(t shallow.Tree, importPath string, names map[string]bool) bool {
-	qualifiers, dot := imports(t.Imports(), importPath)
-	if len(qualifiers) == 0 && !dot {
-		return false
-	}
-	named := func(name []byte) bool { return names[string(name)] }
-	var bare func([]byte) bool
-	if dot {
-		bare = named
-	}
-	return t.Selects(func(q []byte) bool { return qualifiers[string(q)] }, func(_, name []byte) bool { return named(name) }, bare)
+	return dot
 }
 
 func defaultName(importPath string) string {

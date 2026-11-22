@@ -81,12 +81,13 @@ func TestDispatchFindsWhatEachNodeRuleFindsAlone(t *testing.T) {
 				}
 			}
 			nr.CheckStore(tree, rec(&alone))
-			visit, ok := nr.Plan(tree, rec(&together))
+			v := nr.Visitor()
+			visit, ok := v.Plan(tree, rec(&together))
 			if !ok {
 				t.Fatalf("%s: %s needs bodies of a full tree", name, nr.Name())
 			}
-			if visit != nil {
-				d.Add(nr.Kinds(), visit)
+			if visit {
+				d.Add(nr.Kinds(), v.Visit)
 			}
 			d.Run(tree.Store)
 			slices.Sort(alone)
@@ -132,18 +133,19 @@ func TestNodeRulesReportOnlyOnTheKindsTheyDeclare(t *testing.T) {
 				continue
 			}
 			var at vx.Kind
-			visit, _ := nr.Plan(tree, func(token.Pos, string, ...any) {
+			v := nr.Visitor()
+			visit, _ := v.Plan(tree, func(token.Pos, string, ...any) {
 				total++
 				if !nr.Kinds().Has(at) {
 					t.Errorf("%s: %s reports on kind %d, outside its Kinds", name, nr.Name(), at)
 				}
 			})
-			if visit == nil {
+			if !visit {
 				continue
 			}
 			for id, k := range tree.Store.Kind[1:] {
 				at = k
-				visit(vx.NodeID(id + 1))
+				v.Visit(vx.NodeID(id + 1))
 			}
 		}
 	}

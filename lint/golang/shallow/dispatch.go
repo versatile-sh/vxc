@@ -25,24 +25,31 @@ func (s KindSet) Has(k vx.Kind) bool { return s[k>>6]&(1<<(k&63)) != 0 }
 // Intersects reports whether the set and o share a kind.
 func (s KindSet) Intersects(o [4]uint64) bool { return s[0]&o[0]|s[1]&o[1]|s[2]&o[2]|s[3]&o[3] != 0 }
 
-// NodeRule is a Rule read by node kind in one store walk per file: Plan returns false to ask for the bodies, as CheckStore
-// does, else the function to call on every node of Kinds, or nil when the file holds nothing to report.
+// NodeRule is a Rule read by node kind in one store walk per file, through a Visitor each worker keeps.
 type NodeRule interface {
 	Rule
 	Kinds() KindSet
-	Plan(t Tree, report port.Report) (visit func(id vx.NodeID), ok bool)
+	Visitor() Visitor
 }
 
-// RunNodes is CheckStore for a NodeRule: it plans the rule and walks the store for it alone.
+// Visitor is a NodeRule's state, reused from file to file by one goroutine: Plan readies it for t, returning ok false to
+// ask for the bodies, as CheckStore does, and visit false when the file holds nothing to report; Visit reads one node.
+type Visitor interface {
+	Plan(t Tree, report port.Report) (visit, ok bool)
+	Visit(id vx.NodeID)
+}
+
+// RunNodes is CheckStore for a NodeRule: it plans a fresh visitor and walks the store for it alone.
 func RunNodes(r NodeRule, t Tree, report port.Report) bool {
-	visit, ok := r.Plan(t, report)
-	if !ok || visit == nil {
+	v := r.Visitor()
+	visit, ok := v.Plan(t, report)
+	if !ok || !visit {
 		return ok
 	}
 	kinds := r.Kinds()
 	for id, k := range t.Store.Kind {
 		if kinds.Has(k) {
-			visit(vx.NodeID(id))
+			v.Visit(vx.NodeID(id))
 		}
 	}
 	return true

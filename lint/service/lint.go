@@ -138,6 +138,43 @@ type worker struct {
 	dispatch shallow.Dispatch
 	clock    port.Clock
 	times    timing.Table
+	rules    map[string]*ruleState
+}
+
+type ruleState struct {
+	visitor shallow.Visitor
+	visit   func(vx.NodeID)
+	rep     reporter
+}
+
+type reporter struct {
+	w         *worker
+	local     *[]port.Finding
+	rule, pkg string
+	fn        port.Report
+}
+
+func (r *reporter) report(pos token.Pos, format string, args ...any) {
+	*r.local = append(*r.local, port.Finding{Pos: r.w.fset.PositionFor(pos, false), Rule: r.rule, Message: fmt.Sprintf(format, args...), Package: r.pkg})
+}
+
+func (w *worker) state(rule port.SyntaxRule, local *[]port.Finding) *ruleState {
+	name := rule.Name()
+	st := w.rules[name]
+	if st == nil {
+		st = &ruleState{rep: reporter{w: w, rule: name}}
+		st.rep.fn = st.rep.report
+		if nr, ok := rule.(shallow.NodeRule); ok {
+			st.visitor = nr.Visitor()
+			st.visit = w.timed(name, st.visitor.Visit)
+		}
+		if w.rules == nil {
+			w.rules = map[string]*ruleState{}
+		}
+		w.rules[name] = st
+	}
+	st.rep.local = local
+	return st
 }
 
 func (r *run) newWorker() *worker {
@@ -352,18 +389,19 @@ func (r *run) storeRules(w *worker, t shallow.Tree, rules []port.SyntaxRule, loc
 	defer w.dispatch.Run(t.Store)
 	for _, rule := range rules {
 		began := w.start()
+		st := w.state(rule, local)
 		if nr, ok := rule.(shallow.NodeRule); ok {
 			if t.Full && !nr.Kinds().Intersects(t.Store.Seen) {
 				continue
 			}
-			visit, done := nr.Plan(t, w.report(local, rule.Name(), ""))
+			visit, done := st.visitor.Plan(t, st.rep.fn)
 			switch {
 			case !done:
 				rest = append(rest, rule)
-			case visit != nil:
-				w.dispatch.Add(nr.Kinds(), w.timed(rule.Name(), visit))
+			case visit:
+				w.dispatch.Add(nr.Kinds(), st.visit)
 			}
-		} else if !rule.(shallow.Rule).CheckStore(t, w.report(local, rule.Name(), "")) {
+		} else if !rule.(shallow.Rule).CheckStore(t, st.rep.fn) {
 			rest = append(rest, rule)
 		} else if pr, ok := rule.(shallow.PackageRule); ok {
 			pr.CheckPackageStore(t, w.report(local, rule.Name(), t.PackageName()))
@@ -380,9 +418,8 @@ func (r *run) countShallow(w *worker, in *port.File) {
 }
 
 func (w *worker) report(local *[]port.Finding, rule, pkg string) port.Report {
-	return func(pos token.Pos, format string, args ...any) {
-		*local = append(*local, port.Finding{Pos: w.fset.PositionFor(pos, false), Rule: rule, Message: fmt.Sprintf(format, args...), Package: pkg})
-	}
+	r := &reporter{w: w, local: local, rule: rule, pkg: pkg}
+	return r.report
 }
 
 func (r *run) parse(w *worker, in *port.File) (*ast.File, bool, error) {

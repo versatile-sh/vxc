@@ -28,13 +28,15 @@ type Tree struct {
 
 // Resolution holds one file's identifier resolution, computed once for every rule that asks; reuse it across files.
 type Resolution struct {
-	r    semantic.Resolver
-	info semantic.Info
-	done bool
+	r       semantic.Resolver
+	info    semantic.Info
+	done    bool
+	imports []Import
+	listed  bool
 }
 
-// Reset forgets the resolution of the previous file or of its lazy bodies.
-func (r *Resolution) Reset() { r.done = false }
+// Reset forgets the resolution and the imports of the previous file or of its lazy bodies.
+func (r *Resolution) Reset() { r.done, r.listed = false, false }
 
 // NewTree returns the Tree of store s for f, at base, resolving identifiers into res when a rule asks.
 func NewTree(f port.File, s *vx.File, base token.Pos, full bool, res *Resolution) Tree {
@@ -152,9 +154,12 @@ type Import struct {
 	Pos  token.Pos
 }
 
-// Imports returns the file's imports in source order.
+// Imports returns the file's imports in source order, listed once per file; the slice is valid until the next file.
 func (t Tree) Imports() []Import {
-	out := make([]Import, 0, len(t.Store.Imports))
+	if t.res.listed {
+		return t.res.imports
+	}
+	out := t.res.imports[:0]
 	for _, id := range t.Store.Imports {
 		spec := t.Store.ImportSpec(id)
 		var imp Import
@@ -170,6 +175,7 @@ func (t Tree) Imports() []Import {
 		}
 		out = append(out, imp)
 	}
+	t.res.imports, t.res.listed = out, true
 	return out
 }
 

@@ -15,6 +15,7 @@ import (
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/golang/shallow"
 	"github.com/versatile-sh/vxc/lint/rules/internal/module"
+	"github.com/versatile-sh/vxc/parser/semantic"
 
 	vx "github.com/versatile-sh/vxc/parser/ast"
 )
@@ -117,45 +118,86 @@ var kinds = shallow.Kinds(vx.KindSelectorExpr, vx.KindIdent)
 // Kinds is the node kinds the rule reads.
 func (Rule) Kinds() shallow.KindSet { return kinds }
 
-// Plan asks for the bodies when the tokens may hold a selector or dot-imported name a pattern matches, then visits the
-// Full tree.
-func (r Rule) Plan(t shallow.Tree, report port.Report) (func(vx.NodeID), bool) {
-	s := r.settings()
-	if !applies(t.File, t.Generated(), s) {
-		return nil, true
+// Visitor reports the selectors and dot-imported names a pattern matches on Full trees, asking for the bodies when the
+// tokens may hold one.
+func (r Rule) Visitor() shallow.Visitor { return &visitor{s: r.settings(), names: map[string]string{}} }
+
+type visitor struct {
+	s      *settings
+	names  map[string]string
+	dots   []string
+	buf    []byte
+	t      shallow.Tree
+	info   *semantic.Info
+	report port.Report
+}
+
+func (v *visitor) Plan(t shallow.Tree, report port.Report) (visit, ok bool) {
+	if !applies(t.File, t.Generated(), v.s) {
+		return false, true
 	}
-	names, dots := imports(t.Imports())
-	if len(names) == 0 && len(dots) == 0 || !possible(t, s, names, dots) {
-		return nil, true
+	clear(v.names)
+	v.dots = imports(v.names, v.dots[:0], t.Imports())
+	if len(v.names) == 0 && len(v.dots) == 0 || !v.possible(t) {
+		return false, true
 	}
 	if !t.Full {
-		return nil, false
+		return false, false
 	}
 	if t.File.Test && wholeFileExample(t) {
-		return nil, true
+		return false, true
 	}
-	st, info := t.Store, t.Resolved()
-	return func(id vx.NodeID) {
-		switch st.Kind[id] {
-		case vx.KindSelectorExpr:
-			sel := st.SelectorExpr(id)
-			if st.Kind[sel.X()] != vx.KindIdent {
-				return
-			}
-			x, pos := t.Ident(sel.X())
-			if pkg, ok := names[string(x)]; ok && info.IsUnresolved(sel.X()) && reached(t, id) {
-				name, _ := t.Ident(sel.Sel())
-				match(s.patterns, report, pos, string(x)+"."+string(name), pkg+"."+string(name))
-			}
-		case vx.KindIdent:
-			if len(dots) > 0 && info.IsUnresolved(id) && st.Kind[st.Parent[id]] != vx.KindSelectorExpr && reached(t, id) {
-				name, pos := t.Ident(id)
-				for _, pkg := range dots {
-					match(s.patterns, report, pos, string(name), pkg+"."+string(name))
-				}
+	v.t, v.info, v.report = t, t.Resolved(), report
+	return true, true
+}
+
+func (v *visitor) Visit(id vx.NodeID) {
+	t, st := v.t, v.t.Store
+	switch st.Kind[id] {
+	case vx.KindSelectorExpr:
+		sel := st.SelectorExpr(id)
+		if st.Kind[sel.X()] != vx.KindIdent {
+			return
+		}
+		x, pos := t.Ident(sel.X())
+		if pkg, ok := v.names[string(x)]; ok && v.info.IsUnresolved(sel.X()) && reached(t, id) {
+			name, _ := t.Ident(sel.Sel())
+			match(v.s.patterns, v.report, pos, string(x)+"."+string(name), pkg+"."+string(name))
+		}
+	case vx.KindIdent:
+		if len(v.dots) > 0 && v.info.IsUnresolved(id) && st.Kind[st.Parent[id]] != vx.KindSelectorExpr && reached(t, id) {
+			name, pos := t.Ident(id)
+			for _, pkg := range v.dots {
+				match(v.s.patterns, v.report, pos, string(name), pkg+"."+string(name))
 			}
 		}
-	}, true
+	}
+}
+
+func (v *visitor) possible(t shallow.Tree) bool {
+	var bare func([]byte) bool
+	if len(v.dots) > 0 {
+		bare = v.bare
+	}
+	return t.Selects(v.qualifier, v.selected, bare)
+}
+
+func (v *visitor) qualifier(q []byte) bool {
+	_, ok := v.names[string(q)]
+	return ok
+}
+
+func (v *visitor) selected(q, sel []byte) bool {
+	return forbidden(&v.buf, v.s.patterns, v.names[string(q)], sel)
+}
+
+func (v *visitor) bare(id []byte) bool {
+	for _, pkg := range v.dots {
+		if forbidden(&v.buf, v.s.patterns, pkg, id) {
+			return true
+		}
+	}
+	return false
 }
 
 func reached(t shallow.Tree, id vx.NodeID) bool {
@@ -218,33 +260,21 @@ func wholeFileExample(t shallow.Tree) bool {
 	return examples == 1
 }
 
-func possible(t shallow.Tree, s *settings, names map[string]string, dots []string) bool {
-	var bare func([]byte) bool
-	if len(dots) > 0 {
-		bare = func(id []byte) bool {
-			return slices.ContainsFunc(dots, func(pkg string) bool { return forbidden(s.patterns, pkg, id) })
-		}
-	}
-	qualifier := func(q []byte) bool {
-		_, ok := names[string(q)]
-		return ok
-	}
-	return t.Selects(qualifier, func(q, sel []byte) bool { return forbidden(s.patterns, names[string(q)], sel) }, bare)
-}
-
 // Bodies asks for the bodies that use a name a pattern could match, through a named or dot import.
 func (r Rule) Bodies(f port.File) port.Need {
 	s := r.settings()
 	if !applies(f, ast.IsGenerated(f.AST), s) {
 		return port.Need{}
 	}
-	names, dots := imports(shallow.ASTImports(f.AST))
+	names := map[string]string{}
+	dots := imports(names, nil, shallow.ASTImports(f.AST))
+	var buf []byte
 	var uses []port.Use
 	for name, pkg := range names {
-		uses = append(uses, port.Use{Qualifier: name, Match: func(sel []byte) bool { return forbidden(s.patterns, pkg, sel) }})
+		uses = append(uses, port.Use{Qualifier: name, Match: func(sel []byte) bool { return forbidden(&buf, s.patterns, pkg, sel) }})
 	}
 	for _, pkg := range dots {
-		uses = append(uses, port.Use{Match: func(id []byte) bool { return forbidden(s.patterns, pkg, id) }})
+		uses = append(uses, port.Use{Match: func(id []byte) bool { return forbidden(&buf, s.patterns, pkg, id) }})
 	}
 	return port.Need{Uses: uses}
 }
@@ -253,11 +283,10 @@ func applies(f port.File, generated bool, s *settings) bool {
 	return (s.tests || !f.Test) && !generated && !module.HasDir(f, s.dirs...) && !slices.Contains(s.files, path.Base(strings.ReplaceAll(f.Path, `\`, "/")))
 }
 
-func forbidden(patterns []compiled, pkg string, name []byte) bool {
-	var buf [64]byte
-	text := append(append(append(buf[:0], pkg...), '.'), name...)
+func forbidden(buf *[]byte, patterns []compiled, pkg string, name []byte) bool {
+	*buf = append(append(append((*buf)[:0], pkg...), '.'), name...)
 	for _, p := range patterns {
-		if p.re.Match(text) {
+		if p.re.Match(*buf) {
 			return true
 		}
 	}
@@ -276,8 +305,7 @@ func match(patterns []compiled, report port.Report, pos token.Pos, src, text str
 	}
 }
 
-func imports(imps []shallow.Import) (names map[string]string, dots []string) {
-	names = map[string]string{}
+func imports(names map[string]string, dots []string, imps []shallow.Import) []string {
 	for _, is := range imps {
 		if !is.OK {
 			continue
@@ -292,7 +320,7 @@ func imports(imps []shallow.Import) (names map[string]string, dots []string) {
 			names[string(is.Name)] = pkg
 		}
 	}
-	return names, dots
+	return dots
 }
 
 func pkgName(importPath string) string {

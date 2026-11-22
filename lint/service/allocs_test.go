@@ -13,7 +13,7 @@ import (
 	"github.com/versatile-sh/vxc/parser/memguard"
 )
 
-const guardPR = "versatile-sh/vxc#237"
+const visitorPR = "versatile-sh/vxc#250"
 
 type nodeRuleRun struct {
 	r     *run
@@ -62,12 +62,12 @@ func TestAllocationCeilings(t *testing.T) {
 	every := &run{opts: Options{Rules: rules.Default(), Shallow: true}, store: true, shallow: true}
 	ew := every.newWorker()
 	memguard.Check(t, []memguard.Row{
-		{Name: "storeRules, the three node rules on a full tree", Op: n.once, Allocs: 190, Bytes: 15736, PR: guardPR},
+		{Name: "storeRules, the three node rules on a full tree", Op: n.once, Allocs: 26, Bytes: 592, PR: visitorPR},
 		{Name: "checkStore, every default rule, warm worker", Op: func() {
 			f := in
 			if _, err := every.checkStore(ew, &f); err != nil {
 				t.Fatal(err)
 			}
-		}, Allocs: 274, Bytes: 24976, PR: guardPR},
+		}, Allocs: 36, Bytes: 5336, PR: visitorPR},
 	})
 }
