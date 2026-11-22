@@ -1,0 +1,1 @@
+testdata/invalid/unknown-option.yml:6: field exclude-dir not found in type forbidcall.Options

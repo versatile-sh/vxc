@@ -1,0 +1,3 @@
+rules:
+  doc-comment: warn
+  no-such-rule: off

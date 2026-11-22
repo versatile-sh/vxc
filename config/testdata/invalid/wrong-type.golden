@@ -1,0 +1,1 @@
+testdata/invalid/wrong-type.yml:1: cannot unmarshal !!str `vendor/**` into []config.Glob

@@ -1,0 +1,116 @@
+package config_test
+
+import (
+	"flag"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/versatile-sh/go-versatile/config"
+)
+
+var update = flag.Bool("update", false, "rewrite the golden files")
+
+func TestInvalidFilesReportEveryProblemWithItsLine(t *testing.T) {
+	files, err := filepath.Glob("testdata/invalid/*.yml")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no fixtures: %v", err)
+	}
+	for _, file := range files {
+		t.Run(strings.TrimSuffix(filepath.Base(file), ".yml"), func(t *testing.T) {
+			_, err := config.Load(file)
+			if err == nil {
+				t.Fatal("want an error")
+			}
+			golden := strings.TrimSuffix(file, ".yml") + ".golden"
+			if *update {
+				if err := os.WriteFile(golden, []byte(err.Error()+"\n"), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			want, err2 := os.ReadFile(golden)
+			if err2 != nil {
+				t.Fatal(err2)
+			}
+			if got := err.Error() + "\n"; got != string(want) {
+				t.Fatalf("error:\n%s\nwant:\n%s", got, want)
+			}
+		})
+	}
+}
+
+func TestLevelFollowsTheDefaultsThenTheOverridesInOrder(t *testing.T) {
+	c, err := config.Load("testdata/valid/full.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		rule, file string
+		want       config.Level
+	}{
+		{"layout", "a/b.go", config.Error},
+		{"doc-comment", "a/b.go", config.Warn},
+		{"deny-import", "a/b.go", config.Off},
+		{"nolint-unused", "a/b.go", config.Warn},
+		{"doc-comment", "internal/legacy/x.go", config.Off},
+		{"layout", "internal/legacy/x.go", config.Warn},
+		{"doc-comment", "internal/legacy/keep/x.go", config.Error},
+		{"deny-import", "internal/legacy/keep/x.go", config.Error},
+		{"doc-comment", "x/y_gen.go", config.Off},
+		{"doc-comment", "api/a.pb.go", config.Off},
+		{"doc-comment", "api/v1/a.pb.go", config.Warn},
+		{"no-init", "x.go", config.Error},
+	} {
+		if got := c.Level(tc.rule, tc.file); got != tc.want {
+			t.Errorf("Level(%s, %s) = %d, want %d", tc.rule, tc.file, got, tc.want)
+		}
+	}
+}
+
+func TestExcludeEnabledAndForce(t *testing.T) {
+	c, err := config.Load("testdata/valid/full.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for file, want := range map[string]bool{"vendor/a/b.go": true, "a/vendor/b.go": false, "x/y.pb.go": true, "a.go": false} {
+		if got := c.Excluded(file); got != want {
+			t.Errorf("Excluded(%s) = %v, want %v", file, got, want)
+		}
+	}
+	if !c.Enabled("deny-import") {
+		t.Error("an override turns deny-import on for some files")
+	}
+	if c.Force([]string{"deny-import"}).Level("deny-import", "a.go") != config.Error {
+		t.Error("-rules must beat a top-level off")
+	}
+	var none *config.Config
+	if none.Level("layout", "a.go") != config.Error || none.Level("nolint-unused", "a.go") != config.Off || none.Excluded("a.go") || none.Force(nil) != nil {
+		t.Error("a nil config is the defaults")
+	}
+}
+
+func TestEmptyFileIsTheDefaults(t *testing.T) {
+	c, err := config.Parse(".gvlint.yml", nil)
+	if err != nil || c.Level("layout", "a.go") != config.Error {
+		t.Fatalf("c=%v err=%v", c, err)
+	}
+}
+
+func TestFindSearchesUpToTheStopFolder(t *testing.T) {
+	root := t.TempDir()
+	sub := filepath.Join(root, "a", "b")
+	if err := os.MkdirAll(sub, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := config.Find(sub, root); ok {
+		t.Fatal("found a file that does not exist")
+	}
+	want := filepath.Join(root, "a", config.FileName)
+	if err := os.WriteFile(want, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got, ok := config.Find(sub, root); !ok || got != want {
+		t.Fatalf("Find = %q %v, want %q", got, ok, want)
+	}
+}

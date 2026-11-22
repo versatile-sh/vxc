@@ -1,0 +1,1 @@
+testdata/invalid/override-without-files.yml:4: an override needs a non-empty files list

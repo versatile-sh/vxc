@@ -1,0 +1,3 @@
+rules:
+  layout: off
+ doc-comment: warn
