@@ -8,7 +8,7 @@ type Kind uint8
 // The token kinds, named after their go/token counterparts; AutoSemi is a semicolon the scanner inserted.
 const (
 	Illegal           = Kind(token.ILLEGAL)
-	Eof               = Kind(token.EOF)
+	EOF               = Kind(token.EOF)
 	Comment           = Kind(token.COMMENT)
 	Ident             = Kind(token.IDENT)
 	Int               = Kind(token.INT)

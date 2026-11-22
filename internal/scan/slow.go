@@ -115,7 +115,7 @@ func (s *Scanner) digits(base int, invalid *int) (digsep int) {
 
 func (s *Scanner) scanNumber() Kind {
 	offs := s.offset
-	tok := Illegal
+	var tok Kind
 	base := 10
 	prefix := rune(0)
 	digsep := 0
@@ -488,7 +488,7 @@ func (s *Scanner) slow(p int, read, semi bool) bool {
 	}
 	s.insertSemi = semi
 	insertSemi := false
-	tok := Illegal
+	var tok Kind
 	switch ch := s.ch; {
 	case isLetter(ch):
 		s.scanIdentifier()

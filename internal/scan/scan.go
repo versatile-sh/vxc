@@ -30,7 +30,7 @@ type Scanner struct {
 	insertSemi bool
 }
 
-// Scan tokenizes src, replacing the previous result; the last token is Eof. src must stay unchanged until the next Scan.
+// Scan tokenizes src, replacing the previous result; the last token is EOF. src must stay unchanged until the next Scan.
 func (s *Scanner) Scan(src []byte) error {
 	if uint64(len(src)) > math.MaxUint32 {
 		return errTooLarge
@@ -95,7 +95,7 @@ func (s *Scanner) run() {
 			if semi {
 				s.emit(AutoSemi, n, n)
 			}
-			s.emit(Eof, n, n)
+			s.emit(EOF, n, n)
 			return
 		}
 		b := src[p]
@@ -179,7 +179,7 @@ func (s *Scanner) run() {
 			semi = s.slow(p, read, semi)
 			p = s.offset
 			read = true
-			if s.kind[len(s.kind)-1] == Eof {
+			if s.kind[len(s.kind)-1] == EOF {
 				return
 			}
 			continue
@@ -317,13 +317,6 @@ func (s *Scanner) operator(src []byte, p, n int, b byte) (Kind, int) {
 	}
 	return Illegal, p
 }
-
-var numSlow = func() (t [256]bool) {
-	for _, c := range ".eEpPiI_xXoObB" {
-		t[c] = true
-	}
-	return
-}()
 
 func fastString(src []byte, i int) int {
 	for i < len(src) {

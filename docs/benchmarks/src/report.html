@@ -393,6 +393,10 @@ svg .strong { font-weight: 600; }
     <h3 data-i18n="hood.recheckTitle"></h3>
     <p class="prose" data-i18n="hood.recheckText"></p>
     <figure class="figure"><div class="frame" id="recheck-chart"></div><figcaption data-i18n="hood.recheckCaption"></figcaption></figure>
+
+    <h3 data-i18n="hood.tacticsTitle"></h3>
+    <p class="prose" data-i18n="hood.tacticsIntro"></p>
+    <div class="tablewrap"><table class="wide" id="tactics"></table></div>
   </section>
 
   <section class="panel" id="panel-market" role="tabpanel" aria-labelledby="tab-market" tabindex="0" hidden>
@@ -682,10 +686,10 @@ svg .strong { font-weight: 600; }
   }
 
   function drawParity() {
-    table($("parity"), [t("parity.corpus"), t("parity.rule"), "gvlint", "vlint", t("parity.state")], D.parity.map(function (p) {
+    table($("parity"), [t("parity.corpus"), t("parity.rule"), t("parity.reference"), "gvlint", t("parity.referenceCount"), t("parity.state")], D.parity.map(function (p) {
       var same = p.gvlint === p.vlint;
-      return { cells: [esc(p.corpus), esc(p.rule), fmtInt(p.gvlint), fmtInt(p.vlint), esc(t(same ? "parity.identical" : "parity.differs"))] };
-    }), { num: [2, 3] });
+      return { cells: [esc(p.corpus), esc(p.rule), esc(p.reference), fmtInt(p.gvlint), fmtInt(p.vlint), esc(t(same ? "parity.identical" : "parity.differs"))] };
+    }), { num: [3, 4] });
   }
 
   function press(group, test) {
@@ -768,6 +772,16 @@ svg .strong { font-weight: 600; }
     $("sched-cap").textContent = t("hood.schedCaption", { corpus: D.schedules.corpus, x: num(D.schedules.speedup, 2) + "×" });
     hbars($("phase-chart"), D.phases.items.map(function (r) { return { label: r.label, note: r.note, v: r.v, ours: r.ours }; }), { log: true, aria: t("hood.phasesAria", { corpus: D.phases.corpus }) });
     hbars($("recheck-chart"), D.recheck.items.map(function (r) { return { label: r.label, note: r.note, v: r.v, ours: r.ours }; }), { log: true, aria: t("hood.recheckAria") });
+  }
+
+  function tactics() {
+    table($("tactics"), ["tactic", "hypothesis", "before", "after", "verdict"].map(function (k) { return t("hood.tcol." + k); }), D.tactics.map(function (r) {
+      return { cells: [
+        "<strong>" + esc(r.name) + "</strong><br><small>" + esc(t("hood.tmethod")) + ": " + md(r.method) + "</small>",
+        md(r.hypothesis), md(r.before), md(r.after),
+        "<strong>" + esc(r.status) + "</strong><br>" + md(r.why)
+      ] };
+    }), {});
   }
 
   function market() {
@@ -883,7 +897,7 @@ svg .strong { font-weight: 600; }
     build($("views"), [["table", t("results.viewTable")], ["pair", t("results.viewPair")]], "data-view");
     build($("presets"), PRESETS.map(function (p) { return [p.id, t("presets." + p.id + ".label")]; }), "data-preset", "chip");
     build($("kinds"), Object.keys(D.kinds).map(function (k) { return [k, D.kinds[k]]; }), "data-kind", "chip");
-    overview(); hood(); market(); logbook(); versus(); roadmap(); method(); drawParity(); parserNote(); render();
+    overview(); hood(); tactics(); market(); logbook(); versus(); roadmap(); method(); drawParity(); parserNote(); render();
     showTab(location.hash.slice(1), false);
   }
 

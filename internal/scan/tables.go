@@ -1,5 +1,7 @@
 package scan
 
+import "strings"
+
 const (
 	clsOther = iota
 	clsIdent
@@ -14,45 +16,50 @@ const (
 	strStop
 )
 
-var (
-	cls      [256]uint8
-	idCont   [256]bool
-	wsAny    [256]bool
-	wsSemi   [256]bool
-	strCls   [256]uint8
-	simple   [256]bool
-	semiKind [256]bool
-)
+func isLetterByte(c byte) bool { return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c == '_' }
 
-func init() {
-	for b := range 256 {
-		c := byte(b)
-		letter := c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c == '_'
-		digit := c >= '0' && c <= '9'
+func isDigitByte(c byte) bool { return c >= '0' && c <= '9' }
+
+func byteTable[T any](f func(c byte) T) (t [256]T) {
+	for b := range t {
+		t[b] = f(byte(b))
+	}
+	return
+}
+
+var (
+	cls = byteTable(func(c byte) uint8 {
 		switch {
-		case letter:
-			cls[b] = clsIdent
-		case digit:
-			cls[b] = clsDigit
+		case isLetterByte(c):
+			return clsIdent
+		case isDigitByte(c):
+			return clsDigit
 		}
-		idCont[b] = letter || digit
-		wsSemi[b] = c == ' ' || c == '\t' || c == '\r'
-		wsAny[b] = wsSemi[b] || c == '\n'
+		return clsOther
+	})
+	idCont = byteTable(func(c byte) bool { return isLetterByte(c) || isDigitByte(c) })
+	wsSemi = byteTable(func(c byte) bool { return c == ' ' || c == '\t' || c == '\r' })
+	wsAny  = byteTable(func(c byte) bool { return c == ' ' || c == '\t' || c == '\r' || c == '\n' })
+	strCls = byteTable(func(c byte) uint8 {
 		switch {
 		case c == '"':
-			strCls[b] = strQuote
+			return strQuote
 		case c == '\\':
-			strCls[b] = strBackslash
+			return strBackslash
 		case c >= 0x80:
-			strCls[b] = strWide
+			return strWide
 		case c == '\n' || c == 0:
-			strCls[b] = strStop
+			return strStop
 		}
-	}
-	for _, c := range "abfnrtv\\" {
-		simple[c] = true
-	}
-	for _, k := range []Kind{Ident, Break, Continue, Fallthrough, Return, Int, Float, Imag, Char, String, Rparen, Rbrack, Rbrace, Inc, Dec} {
-		semiKind[k] = true
-	}
-}
+		return strPlain
+	})
+	simple   = byteTable(func(c byte) bool { return c != 0 && strings.IndexByte("abfnrtv\\", c) >= 0 })
+	numSlow  = byteTable(func(c byte) bool { return strings.IndexByte(".eEpPiI_xXoObB", c) >= 0 })
+	semiKind = byteTable(func(c byte) bool {
+		switch Kind(c) {
+		case Ident, Break, Continue, Fallthrough, Return, Int, Float, Imag, Char, String, Rparen, Rbrack, Rbrace, Inc, Dec:
+			return true
+		}
+		return false
+	})
+)
