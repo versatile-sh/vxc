@@ -32,12 +32,12 @@
     },
     "tabs": {
      "overview": "Visão geral",
-     "results": "Resultados",
-     "evolution": "Evolução",
+     "vxlint": "vxlint",
+     "vxfmt": "vxfmt",
+     "vxtest": "vxtest",
+     "vxbench": "vxbench",
      "hood": "Por dentro",
-     "market": "Comparação de mercado",
      "log": "Diário de desenvolvimento",
-     "versus": "golangci-lint e vxlint",
      "roadmap": "Roteiro",
      "method": "Método"
     },
@@ -60,9 +60,26 @@
      },
      "caption": "Regra doc-comment, quatro núcleos. O ganho frio fica em branco onde o vxlint não tem medição fria.",
      "baseline": "referência",
-     "linkResults": "Todos os resultados, filtros e a visão frio e quente",
+     "linkResults": "Todos os resultados do vxlint, filtros e a visão frio e quente",
      "linkHood": "Por que é rápido",
-     "shipsTitle": "O que já existe hoje"
+     "shipsTitle": "O que já existe hoje",
+     "toolsTitle": "As ferramentas",
+     "toolsText": "Cada ferramenta tem sua aba com as mesmas seis seções: o que é, completude frente aos pares, velocidade, hardware, evolução e mercado. A completude vem primeiro; um número de velocidade só aparece ao lado dela.",
+     "componentsTitle": "Componentes",
+     "componentsText": "As peças do motor compartilhado sobre as quais as ferramentas são construídas, e onde cada uma está hoje.",
+     "card": {
+      "cmpLabel": "Completude",
+      "speedLabel": "Velocidade, mesmo trabalho",
+      "memoryLabel": "Pico de memória",
+      "parity": "{n} de {m} verificações de regra e corpus dão achados idênticos",
+      "noCmp": "Nenhuma lista de funcionalidades publicada ainda",
+      "notMeasured": "Ainda não medido contra um par",
+      "speed": {
+       "one": "{x} mais rápido que o {peer}, cache quente, em {n} corpus (sessão {session})",
+       "other": "{x} mais rápido que o {peer}, cache quente, em {n} corpora (sessão {session})"
+      },
+      "memory": "{x} menos que o {peer}"
+     }
     },
     "results": {
      "title": "Resultados",
@@ -295,7 +312,7 @@
     },
     "evolution": {
      "title": "Evolução",
-     "intro": "Como a velocidade do vxlint mudou ao longo do tempo, a partir do histórico somente de acréscimo de cada medição publicada. Por padrão cada linha é a razão sobre o incumbente: quantas vezes o vxlint é mais rápido que o vlint nas mesmas regras. O seletor mostra o tempo mediano absoluto.",
+     "intro": "Como a velocidade do vxlint e dos pares mudou ao longo do tempo, a partir do histórico somente de acréscimo de cada medição publicada. Por padrão cada linha é a razão sobre o incumbente: quantas vezes o vxlint é mais rápido nas mesmas regras. O seletor do eixo Y mostra em vez disso o tempo mediano absoluto, o tempo de CPU ou o pico de memória.",
      "corpus": "Corpus",
      "metric": "Eixo Y",
      "metricRatio": "Razão sobre o incumbente",
@@ -328,7 +345,145 @@
       "ci": "Intervalo de 95%",
       "commit": "Commit"
      },
-     "legend": "Legenda"
+     "legend": "Legenda",
+     "metricCpu": "Tempo de CPU",
+     "metricRss": "Pico de memória",
+     "cpuAria": "Tempo de CPU mediano por sessão em {corpus}, escala logarítmica, uma linha por ferramenta",
+     "rssAria": "Pico de memória mediano por sessão em {corpus}, escala logarítmica, uma linha por ferramenta",
+     "tableCpu": "Tempo de CPU mediano",
+     "tableRss": "Pico de memória mediano",
+     "seriesSelf": "{tool} contra o build anterior, {mode}, {rules}"
+    },
+    "comp": {
+     "status": {
+      "inuse": "em uso",
+      "probed": "sondado, não construído",
+      "planned": "planejado, não construído"
+     }
+    },
+    "tool": {
+     "toc": "Seções desta ferramenta",
+     "sec": {
+      "overview": "Visão geral",
+      "completeness": "Completude frente aos pares",
+      "speed": "Velocidade frente aos pares",
+      "hardware": "Hardware",
+      "evolution": "Evolução",
+      "market": "Mercado"
+     },
+     "lead": {
+      "overview": "O que é, o estado e o que é entregue hoje.",
+      "completeness": "O que a ferramenta faz ao lado dos pares, funcionalidade por funcionalidade, e as verificações de paridade que provam que a saída bate. Isso vem antes de qualquer número de velocidade.",
+      "speed": "Só trabalho igual: a mesma entrada dando a mesma saída, num linter as mesmas regras dando os mesmos achados. Cada razão é a mediana do par sobre a desta ferramenta, na mesma sessão, com o intervalo bootstrap de 95% onde foi calculado.",
+      "hardware": "Tempo de CPU, pico de memória e os núcleos que cada execução manteve ocupados, para esta ferramenta e seu par na mesma sessão.",
+      "evolution": "Como os números mudaram durante o desenvolvimento, a partir do histórico somente de acréscimo, o que os mudou e quanto teste existe por trás deles.",
+      "market": "O panorama, o que equipes grandes usam, o que podemos aproveitar e o conjunto de pares com seu protocolo."
+     },
+     "ov": {
+      "status": "Estado",
+      "plan": "Plano",
+      "notYet": "Ainda não",
+      "ships": "O que é entregue"
+     },
+     "empty": {
+      "ships": "Nada do `{tool}` é entregue ainda.",
+      "completeness": "Nenhuma lista de funcionalidades do `{tool}` foi publicada ainda. Ela aparece aqui quando `market.{tool}.completeness` for preenchido no `data.json`.",
+      "speed": "Nenhuma medição do `{tool}` contra um par está registrada no `history.jsonl` ainda.",
+      "hardware": "Não medido: o `history.jsonl` não tem números de CPU ou memória do `{tool}` e de um par na mesma sessão.",
+      "evolution": "Nenhuma linha do `{tool}` está registrada no `history.jsonl` ainda, então não há tendência para desenhar.",
+      "scale": "O `{tool}` ainda não tem código no repositório, então não há testes para contar.",
+      "market": "A pesquisa de mercado do `{tool}` ainda não foi publicada. Ela aparece aqui quando `market.{tool}` for preenchido no `data.json`."
+     },
+     "status": {
+      "shipped": "entregue",
+      "partial": "parcial",
+      "planned": "planejado",
+      "missing": "ausente"
+     },
+     "cmp": {
+      "feature": "Funcionalidade"
+     },
+     "speed": {
+      "chartTitle": "Aceleração sobre cada par",
+      "chartCaption": "Uma linha por par medido, escala logarítmica. Ponto cheio é cache quente, ponto vazado é cache frio; a linha que cruza o ponto é o intervalo bootstrap de 95%, mostrado só onde foi calculado. A linha tracejada é 1×, sem diferença.",
+      "tableTitle": "Todos os pares medidos",
+      "note": "O `history.jsonl` não guarda p-valor; onde uma sessão calculou um, a entrada do diário de desenvolvimento daquela sessão o informa. Linhas de sessões diferentes não são estritamente comparáveis.",
+      "aria": "Aceleração do {tool} sobre cada par, escala logarítmica, uma linha por par medido, com o intervalo de 95% onde registrado"
+     },
+     "methodLink": "Como foi medido",
+     "notRecorded": "não registrado",
+     "notMeasured": "Não medido.",
+     "col": {
+      "corpus": "Corpus",
+      "mode": "Modo",
+      "rules": "Regras",
+      "peer": "Par",
+      "peerTime": "Mediana do par",
+      "ourTime": "Mediana do {tool}",
+      "ratio": "Aceleração",
+      "ci": "Intervalo de 95%",
+      "p": "p-valor",
+      "runs": "Execuções",
+      "session": "Sessão",
+      "ourCpu": "CPU do {tool}",
+      "peerCpu": "CPU do par",
+      "cpuX": "Menos CPU",
+      "ourCores": "Núcleos ocupados do {tool}",
+      "peerCores": "Núcleos ocupados do par",
+      "ourRss": "Pico de memória do {tool}",
+      "peerRss": "Pico de memória do par",
+      "rssX": "Menos memória"
+     },
+     "hw": {
+      "cpuTitle": "Tempo de CPU: o do par sobre o desta ferramenta",
+      "cpuCaption": "Segundos de CPU de usuário mais sistema do par divididos pelos desta ferramenta, mesma sessão, escala logarítmica. 10× quer dizer um décimo da CPU para os mesmos achados.",
+      "rssTitle": "Pico de memória: o do par sobre o desta ferramenta",
+      "rssCaption": "Pico de memória residente do par dividido pelo desta ferramenta, mesma sessão, escala logarítmica. 10× quer dizer um décimo da memória.",
+      "tableTitle": "CPU, núcleos e memória por par",
+      "note": "Núcleos ocupados é o tempo de CPU sobre o tempo de parede: a média de núcleos que uma execução manteve ocupados. Os núcleos permitidos a cada execução estão na aba Método. Um traço quer dizer que o campo não foi registrado.",
+      "cpuAria": "Tempo de CPU de cada par sobre o do {tool}, escala logarítmica, uma linha por par medido",
+      "rssAria": "Pico de memória de cada par sobre o do {tool}, escala logarítmica, uma linha por par medido"
+     },
+     "evo": {
+      "notesTitle": "O que aconteceu nessas sessões",
+      "keptTitle": "O que mudou os números",
+      "keptText": "Cada otimização mantida, com seu resultado medido. A sessão aparece onde o resultado é uma linha do histórico."
+     },
+     "scale": {
+      "title": "Quanto teste existe por trás",
+      "what": "O quê",
+      "count": "Quantidade",
+      "caption": "Contado a partir dos arquivos rastreados pelo git quando a página foi gerada.",
+      "tests": "Funções de teste em {module}",
+      "fuzz": "Alvos de fuzz em {module}",
+      "benchmarks": "Benchmarks em {module}",
+      "files": "Arquivos de teste em {module}",
+      "fixtures": "Arquivos de fixture sob testdata em {module}",
+      "kit": "Funções de teste do kit/ compartilhado",
+      "parity": "Funções de teste de paridade (build tag parity)",
+      "parityCorpora": "Módulos reais na tabela de paridade",
+      "parityChecks": "Verificações de paridade de regra e corpus",
+      "bite": "Verificações bite: {rules} regras × {ops} mutações",
+      "breaking": "Funções de teste de cenários de quebra"
+     },
+     "mkt": {
+      "peers": "Conjunto de pares e protocolo",
+      "landscape": "Panorama",
+      "adopters": "O que equipes grandes usam",
+      "borrow": "O que podemos aproveitar",
+      "col": {
+       "tool": "Ferramenta",
+       "owner": "Dono",
+       "role": "O que é",
+       "note": "Nota",
+       "who": "Quem",
+       "uses": "Usa",
+       "source": "Fonte",
+       "idea": "Ideia",
+       "from": "De",
+       "why": "Por quê"
+      }
+     }
     }
    },
    "data": {
@@ -756,6 +911,28 @@
      {
       "title": "Regras declaram o que leem nos corpos",
       "text": "Padrão: o consumidor declara a necessidade e o motor roteia por ela. Uma regra que implementa `port.BodyRule` devolve os nomes qualificados ou literais de string que lê nos corpos de função; o motor junta tudo, lê os pares de tokens uma vez e só analisa um corpo onde um deles casa, e uma regra que não diz nada recebe a árvore completa. Onde: `port/rule.go`, `core/*`, `internal/shallow/`, `service/lint.go`."
+     }
+    ],
+    "components": [
+     {
+      "name": "Parser de Go",
+      "text": "O vxlint varre cada arquivo uma vez com seu próprio scanner, `lint/golang/scan`, que bate token a token com o go/scanner, e então entrega ao go/parser o arquivo sem os corpos de função que nenhuma regra lê (o parse raso)."
+     },
+     {
+      "name": "Verificador de tipos (Tier T)",
+      "text": "Só sondas: saída do errcheck idêntica à da ferramenta isolada sem compilar dependências. O tier tipado em si está planejado; veja o Roteiro."
+     },
+     {
+      "name": "Resolvedor",
+      "text": "Não construído. O vxlint lista os arquivos de um módulo e aplica as build constraints; não resolve imports nem pacotes."
+     },
+     {
+      "name": "Transformador",
+      "text": "Não construído. Ainda não há código no repositório."
+     },
+     {
+      "name": "Minificador",
+      "text": "Não construído. Ainda não há código no repositório."
      }
     ],
     "roadmap": [
@@ -1700,12 +1877,12 @@
     },
     "tabs": {
      "overview": "Overview",
-     "results": "Results",
-     "evolution": "Evolution",
+     "vxlint": "vxlint",
+     "vxfmt": "vxfmt",
+     "vxtest": "vxtest",
+     "vxbench": "vxbench",
      "hood": "Under the hood",
-     "market": "Market comparison",
      "log": "Development log",
-     "versus": "golangci-lint vs vxlint",
      "roadmap": "Roadmap",
      "method": "Method"
     },
@@ -1728,9 +1905,26 @@
      },
      "caption": "doc-comment rule, four cores. Cold speedup is blank where vxlint has no cold measurement.",
      "baseline": "baseline",
-     "linkResults": "All results, filters and the cold and warm view",
+     "linkResults": "All vxlint results, filters and the cold and warm view",
      "linkHood": "Why it is fast",
-     "shipsTitle": "What ships today"
+     "shipsTitle": "What ships today",
+     "toolsTitle": "The tools",
+     "toolsText": "Each tool has its own tab with the same six sections: what it is, completeness against its peers, speed, hardware, evolution and market. Completeness comes first; a speed figure is only shown next to it.",
+     "componentsTitle": "Components",
+     "componentsText": "The shared engine parts the tools are built on, and where each one stands today.",
+     "card": {
+      "cmpLabel": "Completeness",
+      "speedLabel": "Speed, equal work",
+      "memoryLabel": "Peak memory",
+      "parity": "{n} of {m} rule and corpus checks give identical findings",
+      "noCmp": "No feature checklist published yet",
+      "notMeasured": "Not measured against a peer yet",
+      "speed": {
+       "one": "{x} faster than {peer}, warm, on {n} corpus (session {session})",
+       "other": "{x} faster than {peer}, warm, on {n} corpora (session {session})"
+      },
+      "memory": "{x} less than {peer}"
+     }
     },
     "results": {
      "title": "Results",
@@ -1963,7 +2157,7 @@
     },
     "evolution": {
      "title": "Evolution",
-     "intro": "How the speed of vxlint moved over time, from the append-only history of every published measurement. By default each line is the ratio over the incumbent: how many times faster vxlint is than vlint on the same rules. The toggle shows the absolute median time instead.",
+     "intro": "How the speed of vxlint and its peers moved over time, from the append-only history of every published measurement. By default each line is the ratio over the incumbent: how many times faster vxlint is on the same rules. The Y axis switch shows the absolute median time, the CPU time or the peak memory instead.",
      "corpus": "Corpus",
      "metric": "Y axis",
      "metricRatio": "Ratio over the incumbent",
@@ -1996,7 +2190,145 @@
       "ci": "95% interval",
       "commit": "Commit"
      },
-     "legend": "Legend"
+     "legend": "Legend",
+     "metricCpu": "CPU time",
+     "metricRss": "Peak memory",
+     "cpuAria": "Median CPU time per session on {corpus}, log scale, one line per tool",
+     "rssAria": "Median peak memory per session on {corpus}, log scale, one line per tool",
+     "tableCpu": "Median CPU time",
+     "tableRss": "Median peak memory",
+     "seriesSelf": "{tool} vs its previous build, {mode}, {rules}"
+    },
+    "comp": {
+     "status": {
+      "inuse": "in use",
+      "probed": "probed, not built",
+      "planned": "planned, not built"
+     }
+    },
+    "tool": {
+     "toc": "Sections of this tool",
+     "sec": {
+      "overview": "Overview",
+      "completeness": "Completeness vs peers",
+      "speed": "Speed vs peers",
+      "hardware": "Hardware",
+      "evolution": "Evolution",
+      "market": "Market"
+     },
+     "lead": {
+      "overview": "What it is, its status and what ships today.",
+      "completeness": "What the tool does next to its peers, feature by feature, and the parity checks that prove the output matches. This comes before any speed figure.",
+      "speed": "Equal work only: the same input giving the same output, for a linter the same rules giving the same findings. Each ratio is the peer median over this tool median, from the same session, with the 95% bootstrap interval where it was computed.",
+      "hardware": "CPU time, peak memory and the cores each run kept busy, for this tool and its peer in the same session.",
+      "evolution": "How the numbers moved during development, from the append-only history, what moved them, and how much testing stands behind them.",
+      "market": "The landscape, what large teams use, what we can borrow, and the peer set with its protocol."
+     },
+     "ov": {
+      "status": "Status",
+      "plan": "Plan",
+      "notYet": "Not yet",
+      "ships": "What ships"
+     },
+     "empty": {
+      "ships": "Nothing of `{tool}` ships yet.",
+      "completeness": "No feature checklist for `{tool}` is published yet. It appears here once `market.{tool}.completeness` is filled in `data.json`.",
+      "speed": "No measurement of `{tool}` against a peer is recorded in `history.jsonl` yet.",
+      "hardware": "Not measured: `history.jsonl` holds no CPU or memory figure for `{tool}` and a peer in the same session.",
+      "evolution": "No row of `{tool}` is recorded in `history.jsonl` yet, so there is no trend to draw.",
+      "scale": "`{tool}` has no code in the repository yet, so there are no tests to count.",
+      "market": "Market research for `{tool}` is not published yet. It appears here once `market.{tool}` is filled in `data.json`."
+     },
+     "status": {
+      "shipped": "shipped",
+      "partial": "partial",
+      "planned": "planned",
+      "missing": "missing"
+     },
+     "cmp": {
+      "feature": "Feature"
+     },
+     "speed": {
+      "chartTitle": "Speedup over each peer",
+      "chartCaption": "One row per measured pair, log scale. A filled dot is warm, a hollow dot is cold; the line through a dot is its 95% bootstrap interval, shown only where it was computed. The dashed line is 1×, no difference.",
+      "tableTitle": "Every measured pair",
+      "note": "A p-value is not stored in `history.jsonl`; where a session computed one, the development log entry of that session states it. Rows of different sessions are not strictly comparable.",
+      "aria": "Speedup of {tool} over each peer, log scale, one row per measured pair, with the 95% interval where recorded"
+     },
+     "methodLink": "How it was measured",
+     "notRecorded": "not recorded",
+     "notMeasured": "Not measured.",
+     "col": {
+      "corpus": "Corpus",
+      "mode": "Mode",
+      "rules": "Rules",
+      "peer": "Peer",
+      "peerTime": "Peer median",
+      "ourTime": "{tool} median",
+      "ratio": "Speedup",
+      "ci": "95% interval",
+      "p": "p-value",
+      "runs": "Runs",
+      "session": "Session",
+      "ourCpu": "{tool} CPU",
+      "peerCpu": "Peer CPU",
+      "cpuX": "Less CPU",
+      "ourCores": "{tool} cores busy",
+      "peerCores": "Peer cores busy",
+      "ourRss": "{tool} peak memory",
+      "peerRss": "Peer peak memory",
+      "rssX": "Less memory"
+     },
+     "hw": {
+      "cpuTitle": "CPU time: the peer's over this tool's",
+      "cpuCaption": "User plus system CPU seconds of the peer divided by this tool's, same session, log scale. 10× means a tenth of the CPU for the same findings.",
+      "rssTitle": "Peak memory: the peer's over this tool's",
+      "rssCaption": "Peak resident set of the peer divided by this tool's, same session, log scale. 10× means a tenth of the memory.",
+      "tableTitle": "CPU, cores and memory per pair",
+      "note": "Cores busy is CPU time over wall time: the average number of cores a run kept busy. The cores each run was allowed are in the Method tab. A dash means the field was not recorded.",
+      "cpuAria": "CPU time of each peer over {tool}'s, log scale, one row per measured pair",
+      "rssAria": "Peak memory of each peer over {tool}'s, log scale, one row per measured pair"
+     },
+     "evo": {
+      "notesTitle": "What happened at these sessions",
+      "keptTitle": "What moved the numbers",
+      "keptText": "Every optimization that was kept, with its measured result. The session is named where the result is a row of the history."
+     },
+     "scale": {
+      "title": "How much testing stands behind it",
+      "what": "What",
+      "count": "Count",
+      "caption": "Counted from the files tracked by git when the page was built.",
+      "tests": "Test functions in {module}",
+      "fuzz": "Fuzz targets in {module}",
+      "benchmarks": "Benchmarks in {module}",
+      "files": "Test files in {module}",
+      "fixtures": "Fixture files under testdata in {module}",
+      "kit": "Test functions of the shared kit/",
+      "parity": "Parity test functions (build tag parity)",
+      "parityCorpora": "Real modules in the parity table",
+      "parityChecks": "Rule and corpus parity checks",
+      "bite": "Bite checks: {rules} rules × {ops} mutations",
+      "breaking": "Breaking-scenario test functions"
+     },
+     "mkt": {
+      "peers": "Peer set and protocol",
+      "landscape": "Landscape",
+      "adopters": "What large teams use",
+      "borrow": "What we can borrow",
+      "col": {
+       "tool": "Tool",
+       "owner": "Owner",
+       "role": "What it is",
+       "note": "Note",
+       "who": "Who",
+       "uses": "Uses",
+       "source": "Source",
+       "idea": "Idea",
+       "from": "From",
+       "why": "Why"
+      }
+     }
     }
    },
    "data": {}
