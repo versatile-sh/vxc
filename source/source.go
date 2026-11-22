@@ -2,10 +2,9 @@
 package source
 
 import (
-	"bytes"
 	"errors"
+	"fmt"
 	"go/build"
-	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -37,18 +36,19 @@ func Files(root string) ([]string, error) {
 
 // Load reads a file once and reports false when the build constraints of the default context exclude it.
 func Load(path string) ([]byte, bool, error) {
-	var src []byte
-	ctx := build.Default
-	ctx.OpenFile = func(p string) (io.ReadCloser, error) {
-		var err error
-		src, err = os.ReadFile(p)
-		return io.NopCloser(bytes.NewReader(src)), err
+	name := filepath.Base(path)
+	if ignoredName(name) || !strings.HasSuffix(name, ".go") || !goodName(&defaultContext, name) {
+		return nil, false, nil
 	}
-	ok, err := ctx.MatchFile(filepath.Dir(path), filepath.Base(path))
-	if err != nil || !ok {
+	src, err := os.ReadFile(path)
+	if err != nil {
 		return nil, false, err
 	}
-	return src, true, nil
+	ok, err := goodHeader(&defaultContext, src)
+	if err != nil {
+		return nil, false, fmt.Errorf("%s: %v", name, err)
+	}
+	return src, ok, nil
 }
 
 // ModulePath reads the module path from root/go.mod, or returns "" when there is none.
@@ -62,6 +62,8 @@ func ModulePath(root string) (string, error) {
 	}
 	return modfile.ModulePath(raw), nil
 }
+
+var defaultContext = build.Default
 
 func skipDir(path, name string) bool {
 	if ignoredName(name) || name == "testdata" || name == "vendor" || name == "node_modules" {
