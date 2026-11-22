@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/versatile-sh/vxc/kit/nolint"
 	"github.com/versatile-sh/vxc/kit/port"
@@ -23,8 +24,8 @@ func allRules() []port.SyntaxRule {
 	return rules.Default()
 }
 
-func goFiles(t *testing.T, roots ...string) []string {
-	t.Helper()
+func goFiles(tb testing.TB, roots ...string) []string {
+	tb.Helper()
 	var files []string
 	for _, root := range roots {
 		err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
@@ -34,7 +35,7 @@ func goFiles(t *testing.T, roots ...string) []string {
 			return err
 		})
 		if err != nil {
-			t.Fatal(err)
+			tb.Fatal(err)
 		}
 	}
 	return files
@@ -187,5 +188,51 @@ func TestShallowPathReportsASyntaxErrorInsideAnUnreadBody(t *testing.T) {
 	res := service.Lint([]string{p}, service.Options{Rules: []port.SyntaxRule{clockseam.Rule{}}, Load: golang.Load, Shallow: true})
 	if len(res.Errors) != 1 {
 		t.Fatalf("errors = %d, want 1", len(res.Errors))
+	}
+}
+
+func BenchmarkStorePass(b *testing.B) {
+	files := goFiles(b, "..", "../../kit", "../../parser")
+	opts := service.Options{Rules: allRules(), Load: golang.Load, Shallow: true, Module: thisModule(), Workers: 1}
+	for b.Loop() {
+		service.Lint(files, opts)
+	}
+}
+
+func TestTimingsNameEveryRuleAndKeepTheFindings(t *testing.T) {
+	files := goFiles(t, "../rules", "../golang/shallow/testdata")
+	var now time.Time
+	clock := func() time.Time {
+		now = now.Add(time.Microsecond)
+		return now
+	}
+	opts := service.Options{Rules: allRules(), Load: golang.Load, Shallow: true, Module: thisModule(), Workers: 1}
+	plain := service.Lint(files, opts)
+	opts.Clock = clock
+	timed := service.Lint(files, opts)
+	if !slices.Equal(plain.Findings, timed.Findings) || len(plain.Timings) != 0 {
+		t.Fatalf("timings changed the findings or ran without a clock: %d against %d, %d timings", len(plain.Findings), len(timed.Findings), len(plain.Timings))
+	}
+	var names []string
+	phases := map[string]bool{}
+	for _, tm := range timed.Timings {
+		if tm.Calls == 0 || tm.Time <= 0 {
+			t.Errorf("%s %s: calls=%d time=%s", tm.Kind, tm.Name, tm.Calls, tm.Time)
+		}
+		switch tm.Kind {
+		case service.TimedRule:
+			names = append(names, tm.Name)
+		case service.TimedPhase:
+			phases[tm.Name] = true
+		}
+	}
+	if !phases["load"] || !phases["parse"] {
+		t.Errorf("phases %v, want load and parse", phases)
+	}
+	slices.Sort(names)
+	want := rules.Names()
+	slices.Sort(want)
+	if !slices.Equal(names, want) {
+		t.Fatalf("timed %v, want %v", names, want)
 	}
 }

@@ -231,6 +231,7 @@ Write a rule: [docs/rules/authoring.md](docs/rules/authoring.md). Reproduce the 
 | `-physical-positions` | off | Report a finding where the file holds it, not at the position a `//line` directive names; golangci-lint reports the directive position, which is the default here |
 | `-fail-unreadable` | off | Exit 2 on a Go file without read permission; by default it is skipped silently, as golangci-lint does |
 | `-ignore-nolint` | off | Report what `//nolint` directives would silence, to compare with `go vet` or `staticcheck`, which do not read them |
+| `-timings` | off | Print the calls and the time of each syntax rule and phase (load, parse, bodies) to stderr, to see where a run spends its time; use it with `-no-cache`, since files replayed from the cache run no rule |
 | `-remote-cache` | none | A shared typed cache behind the local one: `http(s)://host/prefix` (`vxlint cache-server`) or `s3://bucket/prefix` |
 | `-daemon` | off | Run the typed analyzers in a background daemon that keeps their cache in memory; `vxlint daemon -stop` stops it |
 | `-loader` | `kit` | How the typed tier lists packages: `kit` (vxc's own loader, with a `go list` fallback) or `go-list` |

@@ -190,6 +190,7 @@ One Go workspace (`go.work`) with six modules; dependencies point inward: `lint`
 | | `lint/app/` | Composition root: flags, config discovery, the findings filter (levels, nolint) | everything in `kit` and `lint` |
 | | `lint/cmd/vxlint/` | Thin main | `lint/app` |
 | | `lint/internal/breaking/` | Table-driven scenarios that run the built `vxlint` on broken inputs and environments and assert exit code, stderr and findings | `lint/app` |
+| | `lint/internal/timing/` | Calls and time per rule and per phase for `-timings`, one table per worker merged at the end; a tier adds its own kinds and names | none |
 | | `lint/internal/bite/` | Bite check, behind the `bite` tag: alters each rule and fails when its golden tests still pass | none |
 | | `lint/internal/paritytest/` | Differential test against the reference linters on real modules, behind the `parity` build tag | everything |
 | `parser` | `parser/scan/` | A Go scanner that writes a flat token stream into reused buffers and keeps line directives; proven against `go/scanner` by the `parity` tag and a fuzz test | standard library |

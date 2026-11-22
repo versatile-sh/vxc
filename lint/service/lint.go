@@ -16,12 +16,16 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/engine"
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/golang"
 	"github.com/versatile-sh/vxc/lint/golang/shallow"
+	"github.com/versatile-sh/vxc/lint/internal/timing"
+
+	vx "github.com/versatile-sh/vxc/parser/ast"
 )
 
 // Loader reads one file, returning false when it is excluded from the build.
@@ -52,6 +56,8 @@ type Options struct {
 	FilterBodies func(src []byte) bool
 	// Cache, when set, replays the findings of a file whose key it holds and records those of every other file it reads.
 	Cache *cache.Run
+	// Clock, when set, times every rule and phase into Result.Timings; files replayed from the cache run neither.
+	Clock port.Clock
 }
 
 // Result is the sorted findings and errors of a run with the counts that explain them.
@@ -65,7 +71,14 @@ type Result struct {
 	Shallow      int
 	ShallowBytes int64
 	Cached       int
+	Timings      []timing.Stat
 }
+
+// The kinds of Result.Timings: a rule counts each file it checked and each node it visited, a phase each file.
+const (
+	TimedRule  = "rule"
+	TimedPhase = "phase"
+)
 
 // FileError is a file that failed to load or parse; Error is the underlying message.
 type FileError struct {
@@ -92,6 +105,7 @@ type run struct {
 	shallowFiles atomic.Int64
 	shallowBytes atomic.Int64
 	cached       atomic.Int64
+	workers      []*worker
 }
 
 // Lint parses every file once, runs every rule on it, and returns the findings sorted by position.
@@ -103,11 +117,12 @@ func Lint(files []string, opts Options) Result {
 	r.store = opts.Shallow && allStoreRules(opts.Rules) && (opts.Filter == nil || opts.FilterBodies != nil)
 	r.cwd, _ = os.Getwd()
 	r.res.Files = len(files)
-	engine.Run(files, opts.Workers, opts.Schedule, func() *worker { return &worker{fset: token.NewFileSet()} }, r.file)
+	engine.Run(files, opts.Workers, opts.Schedule, r.newWorker, r.file)
 	r.res.Excluded = int(r.excluded.Load())
 	r.res.Bytes = r.bytes.Load()
 	r.res.Shallow, r.res.ShallowBytes = int(r.shallowFiles.Load()), r.shallowBytes.Load()
 	r.res.Cached = int(r.cached.Load())
+	r.res.Timings = r.timings()
 	slices.SortFunc(r.res.Errors, func(a, b *FileError) int { return strings.Compare(a.Path, b.Path) })
 	port.SortFindings(r.res.Findings)
 	r.res.Findings = engine.OncePerPackage(r.res.Findings)
@@ -121,6 +136,55 @@ type worker struct {
 	lazy bool
 
 	dispatch shallow.Dispatch
+	clock    port.Clock
+	times    timing.Table
+}
+
+func (r *run) newWorker() *worker {
+	w := &worker{fset: token.NewFileSet()}
+	if r.opts.Clock != nil {
+		w.clock = r.opts.Clock
+		r.mu.Lock()
+		r.workers = append(r.workers, w)
+		r.mu.Unlock()
+	}
+	return w
+}
+
+func (r *run) timings() []timing.Stat {
+	if r.opts.Clock == nil {
+		return nil
+	}
+	tables := make([]*timing.Table, len(r.workers))
+	for i, w := range r.workers {
+		tables[i] = &w.times
+	}
+	return timing.Merge(tables...)
+}
+
+func (w *worker) start() time.Time {
+	if w.clock == nil {
+		return time.Time{}
+	}
+	return w.clock()
+}
+
+func (w *worker) stop(kind, name string, began time.Time) {
+	if w.clock != nil {
+		w.times.Get(kind, name).Add(w.clock().Sub(began))
+	}
+}
+
+func (w *worker) timed(rule string, visit func(vx.NodeID)) func(vx.NodeID) {
+	if w.clock == nil {
+		return visit
+	}
+	t := w.times.Get(TimedRule, rule)
+	return func(id vx.NodeID) {
+		began := w.clock()
+		visit(id)
+		t.Add(w.clock().Sub(began))
+	}
 }
 
 func (r *run) file(w *worker, path string) {
@@ -132,7 +196,9 @@ func (r *run) file(w *worker, path string) {
 			return
 		}
 	}
+	began := w.start()
 	src, ok, err := r.opts.Load(path)
+	w.stop(TimedPhase, "load", began)
 	if err != nil {
 		if !r.opts.FailUnreadable && errors.Is(err, fs.ErrPermission) {
 			r.excluded.Add(1)
@@ -214,7 +280,9 @@ func (r *run) add(found []port.Finding) {
 }
 
 func (r *run) checkAST(w *worker, in *port.File) ([]port.Finding, error) {
+	began := w.start()
 	f, shallow, err := r.parse(w, in)
+	w.stop(TimedPhase, "parse-ast", began)
 	if err != nil {
 		return nil, err
 	}
@@ -229,15 +297,19 @@ func (r *run) checkAST(w *worker, in *port.File) ([]port.Finding, error) {
 
 func (r *run) astRules(w *worker, in port.File, rules []port.SyntaxRule, local *[]port.Finding) {
 	for _, rule := range rules {
+		began := w.start()
 		rule.Check(in, w.report(local, rule.Name(), ""))
 		if pr, ok := rule.(port.PackageRule); ok {
 			pr.CheckPackage(in, w.report(local, rule.Name(), in.AST.Name.Name))
 		}
+		w.stop(TimedRule, rule.Name(), began)
 	}
 }
 
 func (r *run) checkStore(w *worker, in *port.File) ([]port.Finding, error) {
+	began := w.start()
 	s, ok := w.sp.Store(in.Src)
+	w.stop(TimedPhase, "parse", began)
 	if !ok {
 		return r.checkAST(w, in)
 	}
@@ -248,7 +320,10 @@ func (r *run) checkStore(w *worker, in *port.File) ([]port.Finding, error) {
 	filtered := r.opts.Filter != nil && r.opts.FilterBodies(in.Src)
 	if len(rest) == 0 && !filtered {
 		if w.sp.Lazy() {
-			if err := w.sp.CheckBodies(w.fset, in.Path, in.Src); err != nil {
+			began := w.start()
+			err := w.sp.CheckBodies(w.fset, in.Path, in.Src)
+			w.stop(TimedPhase, "check-bodies", began)
+			if err != nil {
 				return nil, err
 			}
 			r.countShallow(w, in)
@@ -256,7 +331,10 @@ func (r *run) checkStore(w *worker, in *port.File) ([]port.Finding, error) {
 		return local, nil
 	}
 	if !t.Full {
-		if err := w.sp.ParseBodies(w.fset, in.Path, in.Src); err != nil {
+		began := w.start()
+		err := w.sp.ParseBodies(w.fset, in.Path, in.Src)
+		w.stop(TimedPhase, "parse-bodies", began)
+		if err != nil {
 			return nil, err
 		}
 		w.res.Reset()
@@ -273,6 +351,7 @@ func (r *run) storeRules(w *worker, t shallow.Tree, rules []port.SyntaxRule, loc
 	var rest []port.SyntaxRule
 	defer w.dispatch.Run(t.Store)
 	for _, rule := range rules {
+		began := w.start()
 		if nr, ok := rule.(shallow.NodeRule); ok {
 			if t.Full && !nr.Kinds().Intersects(t.Store.Seen) {
 				continue
@@ -282,15 +361,14 @@ func (r *run) storeRules(w *worker, t shallow.Tree, rules []port.SyntaxRule, loc
 			case !done:
 				rest = append(rest, rule)
 			case visit != nil:
-				w.dispatch.Add(nr.Kinds(), visit)
+				w.dispatch.Add(nr.Kinds(), w.timed(rule.Name(), visit))
 			}
-			continue
-		}
-		if !rule.(shallow.Rule).CheckStore(t, w.report(local, rule.Name(), "")) {
+		} else if !rule.(shallow.Rule).CheckStore(t, w.report(local, rule.Name(), "")) {
 			rest = append(rest, rule)
 		} else if pr, ok := rule.(shallow.PackageRule); ok {
 			pr.CheckPackageStore(t, w.report(local, rule.Name(), t.PackageName()))
 		}
+		w.stop(TimedRule, rule.Name(), began)
 	}
 	return rest
 }

@@ -5,7 +5,6 @@ import (
 	"go/ast"
 	"go/token"
 	"strconv"
-	"strings"
 	"unicode"
 	"unicode/utf8"
 
@@ -122,6 +121,8 @@ func (t Tree) PackageName() string {
 	return string(name)
 }
 
+var generatedPrefix, generatedSuffix = []byte("// Code generated "), []byte(" DO NOT EDIT.")
+
 // Generated reports whether a comment before the package clause marks the file generated, as go/ast's IsGenerated.
 func (t Tree) Generated() bool {
 	pkg := t.Store.TokOff[t.Package()]
@@ -129,13 +130,12 @@ func (t Tree) Generated() bool {
 		if t.Store.TokOff[c] > pkg {
 			break
 		}
-		text := string(t.Text(c))
-		const prefix = "// Code generated "
-		if !strings.Contains(text, prefix) {
+		text := t.Text(c)
+		if !bytes.Contains(text, generatedPrefix) {
 			continue
 		}
-		for line := range strings.SplitSeq(text, "\n") {
-			if rest, ok := strings.CutPrefix(line, prefix); ok && strings.HasSuffix(rest, " DO NOT EDIT.") {
+		for line := range bytes.SplitSeq(text, []byte("\n")) {
+			if rest, ok := bytes.CutPrefix(line, generatedPrefix); ok && bytes.HasSuffix(rest, generatedSuffix) {
 				return true
 			}
 		}

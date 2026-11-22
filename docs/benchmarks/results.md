@@ -319,6 +319,17 @@ Profile of the final version on kubernetes (CPU, four threads): `go/parser.Parse
 
 A custom scanner and declaration-level parser is the only large lever left. The five rules need the comments, the imports, the top-level declarations with their docs and struct fields, string literals and `pkg.Name` selectors; function bodies can be skipped by brace matching after scanning them for comments and strings. Estimate: 2 to 3 times less CPU than `go/parser` plus the walks, which would put kubernetes near 0.2 s and prometheus near 0.05 s on four cores, with the file reads and the directory walk as the floor. The cost is exact equivalence for `doc-comment` (grouped declarations, directives) and for the shadowing logic of `clock-seam`, which needs a real scope model.
 
+## vxlint performance round 3: the oxlint steal list
+
+Items from oxc's linter (research-harness `studies/go-versatile-lint/notes/oxlint-internals.md` and `vxlint-steal-list.md`). Preliminary: one CPU (`CPUQuota=100%`, cores 14-15, `nice 19`) on a loaded machine, so instructions (`perf stat -e instructions:u`, 5 runs, prometheus, `-no-cache -typed none -workers 1`) are the stable metric; `BenchmarkStorePass` (10 runs, benchstat) is the in-process check. Findings: 150 outputs (cobra, etcd, hugo, prometheus, kubernetes; 10 rule selections; text, json, text `-full-parse`) byte-identical to main, stderr and exit codes included.
+
+| Tactic | Result |
+|---|---|
+| `-timings`: calls and time per rule and per phase (load, parse, check-bodies, parse-bodies), off by default | kept: instructions 2.039G to 2.032G with the flag off (within noise), `BenchmarkStorePass` 14.55 to 14.61 ms (p=0.53, no change) |
+| `Tree.Generated` reads comment bytes, no string copy per comment (it runs once per rule per file) | kept: instructions 2.032G to 2.009G (-1.1 percent), cycles 853M to 840M, allocations per `BenchmarkStorePass` -1.4 percent |
+
+What `-timings` shows on kubernetes (one worker): load 94 ms, parse-bodies 92 ms (824 files), doc-comment 61 ms, clock-seam 54 ms over 471,624 node visits, check-bodies 38 ms, adr-ref 30 ms; the other rules under 15 ms each.
+
 ## Package loading: kit/load against go list
 
 `kit/load` is vxc's own package loader (see [ARCHITECTURE.md](../../ARCHITECTURE.md#package-loading)). Before any timing, `mise run parity-load` compared it with `go list -e -deps -test -json ./...` on the five corpora for the default build, `GOOS=windows` and `-tags=withdeploy,providerless,integration`, with and without its cache: the package set (cobra 155, etcd 686, prometheus 1,876, hugo 3,462, kubernetes 5,665 in the default build, test variants included) and, per package, the name, directory, `GoFiles`, `CgoFiles`, `TestGoFiles`, `XTestGoFiles`, `EmbedFiles`, `Imports`, module, `ForTest`, `DepOnly`, `Standard` and error presence are identical: 0 differences in 15 comparisons.

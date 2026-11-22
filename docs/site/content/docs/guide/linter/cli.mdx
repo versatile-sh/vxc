@@ -33,6 +33,7 @@ usage: vxlint [flags] [dir]
 | `-rules` | `string` | comma-separated rule names to run, or none; beats the config file (default: the enabled rules) |
 | `-schedule` | `string` | pool, batch, shards or perfile (default "pool") |
 | `-tags` | `string` | comma-separated build tags; replaces the -tags of GOFLAGS |
+| `-timings` |  | print the calls and time of each syntax rule and phase to stderr; files replayed from the cache run no rule (see -no-cache) |
 | `-typed` | `string` | comma-separated typed analyzers or groups to run (govet, staticcheck, versatile), all, or none; beats the typed list of the config file |
 | `-typed-off` | `string` | comma-separated engine levers to switch off, for measurement: critical-path, cutoff, list-cache, memory-budget, prefilter, scoped-facts, signature-deps |
 | `-uniq-by-line` |  | keep one finding per file and line, as golangci-lint does; -uniq-by-line=false reports every finding (default true) |

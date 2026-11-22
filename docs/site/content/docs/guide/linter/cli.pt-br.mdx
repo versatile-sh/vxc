@@ -37,6 +37,7 @@ usage: vxlint [flags] [dir]
 | `-rules` | `string` | nomes de regras a executar, separados por vírgula, ou none; prevalece sobre o arquivo de configuração (padrão: as regras ativas) |
 | `-schedule` | `string` | pool, batch, shards ou perfile (padrão "pool") |
 | `-tags` | `string` | build tags separadas por vírgula; substitui o -tags de GOFLAGS |
+| `-timings` |  | imprime as chamadas e o tempo de cada regra de sintaxe e fase no stderr; arquivos reaproveitados do cache não executam regra (veja -no-cache) |
 | `-typed` | `string` | analisadores tipados ou grupos a executar, separados por vírgula (govet, staticcheck, versatile), all ou none; prevalece sobre a lista typed do arquivo de configuração |
 | `-typed-off` | `string` | alavancas do motor a desligar, separadas por vírgula, para medição: critical-path, cutoff, list-cache, memory-budget, prefilter, scoped-facts, signature-deps |
 | `-uniq-by-line` |  | mantém um achado por arquivo e linha, como o golangci-lint faz; -uniq-by-line=false reporta todos os achados (padrão true) |
