@@ -3,8 +3,8 @@ module github.com/versatile-sh/vxc/tools/vxparser
 go 1.27.3
 
 require (
-	github.com/versatile-sh/vxc/kit v0.2.0
-	github.com/versatile-sh/vxc/lint v0.2.0
+	github.com/versatile-sh/vxc/kit v0.3.0
+	github.com/versatile-sh/vxc/lint v0.3.0
 	github.com/versatile-sh/vxc/parser v0.3.0
 )
 

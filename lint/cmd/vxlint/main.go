@@ -12,6 +12,10 @@ import (
 )
 
 func main() {
+	if len(os.Args) == 2 && (os.Args[1] == "-version" || os.Args[1] == "--version") {
+		fmt.Println("vxlint", moduleVersion())
+		return
+	}
 	debug.SetGCPercent(400)
 	err := app.Lint(os.Args[1:], os.Stdout, os.Stderr)
 	switch {
@@ -22,4 +26,12 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
+}
+
+// moduleVersion is the module version recorded at build time: a tag under go install, "(devel)" from a checkout.
+func moduleVersion() string {
+	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" {
+		return info.Main.Version
+	}
+	return "(devel)"
 }
