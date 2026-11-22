@@ -24,6 +24,7 @@ mise run site:check    # the gate, part of mise run check
 | `scripts/check-links.ts` | Fails on any internal link of the built site that leads nowhere |
 | `scripts/check-sidebar.ts` | Fails when a label or a link appears twice in a built sidebar, or a sidebar link leads nowhere |
 | `scripts/i18n.ts` | `status`, `check`, `extract`, `apply` for the pt-BR pages |
+| `scripts/headline.ts` | Measures the hero headline on Instrument Serif and writes `app/lib/headline-fit.ts` (the widths that size the hero, the outlines of the drawn answer line); run `bun run headline` after changing the hero lines in `app/lib/ui.ts`, or `test/headline.test.ts` fails |
 | `scripts/og.ts` | Renders the social cards `public/og/{en,pt-br}.png` and the logo mascot `public/vx-platypus.png` from mascot stage 1 (needs `rsvg-convert` and ImageMagick; run by hand, commit the result). The favicon set (`favicon.ico`, `icon-32/192/512.png`, `apple-touch-icon.png`) is copied from versatile-media `mascot/vx-platypus/favicon/` |
 
 ## Generated pages
