@@ -23,6 +23,7 @@ import (
 
 	gciconfig "github.com/daixiang0/gci/pkg/config"
 	gcilog "github.com/daixiang0/gci/pkg/log"
+	"golang.org/x/sync/semaphore"
 	gofumpt "mvdan.cc/gofumpt/format"
 
 	"github.com/versatile-sh/vxc/fmt/cache"
@@ -36,6 +37,7 @@ import (
 	"github.com/versatile-sh/vxc/fmt/lsp"
 	"github.com/versatile-sh/vxc/fmt/migrate"
 	"github.com/versatile-sh/vxc/fmt/walk"
+
 	"github.com/versatile-sh/vxc/kit/engine"
 )
 
@@ -120,7 +122,7 @@ func Main(args []string, in io.Reader, out, errOut io.Writer, getenv func(string
 	if err != nil {
 		return err
 	}
-	r := &runner{o: o, cfg: cfg, pipe: pipe, out: out, errOut: errOut}
+	r := &runner{o: o, cfg: cfg, pipe: pipe, out: out, errOut: errOut, inflight: semaphore.NewWeighted(inflightBytes)}
 	if serve {
 		return lsp.Serve(context.Background(), in, out, func(ctx context.Context, name string, src []byte) ([]byte, error) {
 			res, err := pipe.File(ctx, name, src, true, false)
@@ -402,7 +404,20 @@ type runner struct {
 	out    io.Writer
 	errOut io.Writer
 
+	inflight *semaphore.Weighted
+
 	cached, fast, slow, changed, failed atomic.Int64
+}
+
+// inflightBytes bounds the source bytes the workers hold at once: a parsed tree is many times the size of its file, so
+// the largest files run alone instead of side by side.
+const inflightBytes = 8 << 20
+
+// hold waits for room for a file of size bytes and returns the release; a file larger than the bound runs alone.
+func (r *runner) hold(size int64) func() {
+	n := min(max(size, 1), inflightBytes)
+	_ = r.inflight.Acquire(context.Background(), n)
+	return func() { r.inflight.Release(n) }
 }
 
 type result struct {
@@ -525,6 +540,7 @@ func (r *runner) one(f walk.File) result {
 		r.cached.Add(1)
 		return result{}
 	}
+	defer r.hold(info.Size())()
 	src, err := os.ReadFile(f.Path)
 	if err != nil {
 		r.failed.Add(1)
