@@ -11,6 +11,8 @@ type Strings = {
   meta: { title: string; description: string };
   hero: { lines: [string, string]; lead: string; note: string; start: string; numbers: string; github: string; by: string; copy: string; copied: string; install: string; scroll: string; tabs: Record<'go' | 'mise' | 'script' | 'brew', string>; coming: string };
   race: { lines: [string, string]; lead: string; report: string; method: string; gridLink: string };
+  suite: { lines: [string, string]; lead: string; rail: string; same: string; guide: string; bench: string; cpu: string; cpuUnit: string };
+  parity: { lines: [string, string]; lead: string; tool: string; peer: string; on: string; proof: string; partial: string };
   grid: { lines: [string, string]; lead: string };
   how: { lines: [string, string]; steps: { title: string; text: string }[]; output: string };
   faq: { lines: [string, string]; items: { q: string; a: string }[] };
@@ -62,6 +64,25 @@ const en: Strings = {
     method: 'How it is measured',
     gridLink: 'Benchmark grid',
   },
+  suite: {
+    lines: ['Three tools, one install.', 'Use one, or all three.'],
+    lead: 'Each tool is its own binary and gives the output of the tool it stands beside, so you can start with the slowest step of your pipeline. The vxc command runs any of them.',
+    rail: 'Tools',
+    same: 'Same output as',
+    guide: 'Read the guide',
+    bench: 'Benchmarks',
+    cpu: 'CPU time of the same runs',
+    cpuUnit: 'user plus system, lower is better',
+  },
+  parity: {
+    lines: ['Same output,', 'proven before any number.'],
+    lead: 'A speed claim counts only where both tools gave the same result. Each pair below is checked by a parity test on public repositories, and the command runs it again.',
+    tool: 'Tool',
+    peer: 'Checked against',
+    on: 'Same result on',
+    proof: 'Run it again',
+    partial: 'partial',
+  },
   grid: {
     lines: ['One toolchain,', 'built one tool at a time.'],
     lead: 'Every part of vxc carries its status. Only vxlint and vxbench run today; the rest is the plan, stated as a plan.',
@@ -71,7 +92,7 @@ const en: Strings = {
     steps: [
       { title: 'Walk', text: 'Lists the files go list ./... would see, stops at nested modules and skips testdata, vendor and hidden folders.' },
       { title: 'Parse', text: 'One worker per core loads each file under the build constraints of the platform and parses it once.' },
-      { title: 'Check', text: 'Every syntax rule runs on that tree. A rule never sees types, so nothing is compiled.' },
+      { title: 'Check', text: 'Every syntax rule runs on that tree. A syntax rule never sees types, so nothing is compiled; typed analyzers run only with -typed.' },
       { title: 'Report', text: 'Findings are sorted by file, line and column, so the output is the same on every run.' },
     ],
     output: 'On cobra, 576 findings and a summary on standard error:',
@@ -105,11 +126,11 @@ const en: Strings = {
       },
       {
         q: 'Does vxlint replace golangci-lint?',
-        a: 'No. vxlint ships eight syntax rules and nolint-unused. Typed rules, a fixer and editor integration are not in this release, so golangci-lint still runs the typed checks.',
+        a: 'No. vxlint runs its syntax rules, the go vet and staticcheck analyzers with -typed, and eleven golangci-lint linters hosted under their own names, among them errcheck, ineffassign and unused. The other typed linters, a fixer and editor integration are not in this release, so golangci-lint still runs those.',
       },
       {
         q: 'Why is it so much faster?',
-        a: 'A syntax rule needs one parsed file, not loaded packages. vxlint never type-checks, so it never compiles a dependency, and it skips function bodies no rule reads.',
+        a: 'A syntax rule needs one parsed file, not loaded packages. A default vxlint run never type-checks, so it never compiles a dependency, and it skips function bodies no rule reads. With -typed, packages are checked one at a time against a persistent cache.',
       },
       {
         q: 'How do I run it in CI?',
@@ -178,6 +199,25 @@ const ptBr: Strings = {
     gridLink: 'Grade de benchmarks',
     method: 'Como é medido',
   },
+  suite: {
+    lines: ['Três ferramentas, uma instalação.', 'Use uma, ou as três.'],
+    lead: 'Cada ferramenta é um binário próprio e dá a saída da ferramenta ao lado da qual roda, então você pode começar pelo passo mais lento do seu pipeline. O comando vxc roda qualquer uma.',
+    rail: 'Ferramentas',
+    same: 'Mesma saída que',
+    guide: 'Ler o guia',
+    bench: 'Benchmarks',
+    cpu: 'Tempo de CPU das mesmas execuções',
+    cpuUnit: 'usuário mais sistema, menor é melhor',
+  },
+  parity: {
+    lines: ['Mesma saída,', 'provada antes de qualquer número.'],
+    lead: 'Um ganho de velocidade só conta onde as duas ferramentas deram o mesmo resultado. Cada par abaixo é checado por um teste de paridade em repositórios públicos, e o comando roda de novo.',
+    tool: 'Ferramenta',
+    peer: 'Checado contra',
+    on: 'Mesmo resultado em',
+    proof: 'Rodar de novo',
+    partial: 'parcial',
+  },
   grid: {
     lines: ['Uma toolchain,', 'construída uma ferramenta por vez.'],
     lead: 'Cada parte do vxc mostra seu estado. Só o vxlint e o vxbench rodam hoje; o resto é o plano, dito como plano.',
@@ -187,7 +227,7 @@ const ptBr: Strings = {
     steps: [
       { title: 'Percorrer', text: 'Lista os arquivos que go list ./... veria, para em módulos aninhados e pula testdata, vendor e pastas ocultas.' },
       { title: 'Ler', text: 'Um worker por núcleo carrega cada arquivo sob as restrições de build da plataforma e faz o parse uma vez.' },
-      { title: 'Checar', text: 'Cada regra de sintaxe roda nessa árvore. Uma regra nunca vê tipos, então nada é compilado.' },
+      { title: 'Checar', text: 'Cada regra de sintaxe roda nessa árvore. Uma regra de sintaxe nunca vê tipos, então nada é compilado; os analisadores tipados rodam só com -typed.' },
       { title: 'Relatar', text: 'Os achados são ordenados por arquivo, linha e coluna, então a saída é a mesma em toda execução.' },
     ],
     output: 'No cobra, 576 achados e um resumo na saída de erro:',
@@ -221,11 +261,11 @@ const ptBr: Strings = {
       },
       {
         q: 'O vxlint substitui o golangci-lint?',
-        a: 'Não. O vxlint traz oito regras de sintaxe e a nolint-unused. Regras tipadas, correção automática e integração com editores não estão nesta versão, então o golangci-lint continua rodando as checagens tipadas.',
+        a: 'Não. O vxlint roda as regras de sintaxe, os analisadores do go vet e do staticcheck com -typed e onze linters do golangci-lint com os próprios nomes, entre eles errcheck, ineffassign e unused. Os outros linters tipados, correção automática e integração com editores não estão nesta versão, então o golangci-lint continua rodando esses.',
       },
       {
         q: 'Por que é tão mais rápido?',
-        a: 'Uma regra de sintaxe precisa de um arquivo lido, não de pacotes carregados. O vxlint nunca checa tipos, então nunca compila uma dependência, e pula corpos de função que nenhuma regra lê.',
+        a: 'Uma regra de sintaxe precisa de um arquivo lido, não de pacotes carregados. Uma execução padrão do vxlint nunca checa tipos, então nunca compila uma dependência, e pula corpos de função que nenhuma regra lê. Com -typed, os pacotes são checados um por vez contra um cache persistente.',
       },
       {
         q: 'Como rodo no CI?',

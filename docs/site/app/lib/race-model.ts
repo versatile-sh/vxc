@@ -21,7 +21,7 @@ export function axis(max: number): Axis {
   return { end: ticks[ticks.length - 1]!, ticks };
 }
 
-/** The longest measured time of a tab, which sets its axis. */
-export function longest(tab: RaceTab): number {
-  return Math.max(0, ...tab.pairs.flatMap((p) => (p.measured ? [p.measured.ours.s, p.measured.peer.s] : [])));
+/** The longest measured wall or CPU time of a tab, which sets its axis. */
+export function longest(tab: RaceTab, metric: 's' | 'cpu' = 's'): number {
+  return Math.max(0, ...tab.pairs.flatMap((p) => (p.measured ? [p.measured.ours[metric] ?? 0, p.measured.peer[metric] ?? 0] : [])));
 }

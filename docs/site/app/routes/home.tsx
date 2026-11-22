@@ -6,12 +6,15 @@ import { baseOptions } from '@/lib/layout.shared';
 import { SiteHeader } from '@/components/site-header';
 import { langOf, prefix, type Lang } from '@/lib/i18n';
 import { seo, softwareApplication } from '@/lib/seo';
-import { org, repoUrl, withGo } from '@/lib/shared';
+import { installCommand, org, repoUrl, withGo } from '@/lib/shared';
 import { ui } from '@/lib/ui';
 import { ExternalLink } from 'lucide-react';
 import { buildBench } from '@/lib/bench';
 import { buildRace } from '@/lib/race';
 import { HeroRace } from '@/components/hero-race';
+import { ToolTiles } from '@/components/tool-tiles';
+import { ParityTable } from '@/components/parity-table';
+import { CopyCommand } from '@/components/copy';
 import { corpusTitle, corpusUrl, opensInNewTab } from '@/lib/corpora';
 import { BenchViews } from '@/components/bench-views';
 import { viewsCopy } from '@/lib/bench-copy';
@@ -149,11 +152,62 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             <Mascot stage={1} eager />
             <HeroRace tabs={race} refs={bench.refs} lang={lang} method={`${p}/docs/guide/benchmarks`} />
           </div>
-          <a className="scroll-cue" href="#numbers" aria-label={t.hero.scroll}>
+          <a className="scroll-cue" href="#tools" aria-label={t.hero.scroll}>
             <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M3.5 6l4.5 4.5L12.5 6" />
             </svg>
           </a>
+        </section>
+
+        <section className="band" id="tools" aria-labelledby="tools-title">
+          <div className="band-head suite-head">
+            <div id="tools-title">
+              <Headline lines={t.suite.lines} />
+            </div>
+            <p className="lead">{t.suite.lead}</p>
+          </div>
+          <ToolTiles tools={t.tools} race={race} lang={lang} p={p} t={t.suite} />
+        </section>
+
+        <section className="band split reverse" aria-labelledby="how-title">
+          <div className="band-head">
+            <div id="how-title">
+              <Headline lines={t.how.lines} />
+            </div>
+            <ol className="steps">
+              {t.how.steps.map((step) => (
+                <li key={step.title}>
+                  <strong>{step.title}</strong>
+                  <span>{step.text}</span>
+                </li>
+              ))}
+            </ol>
+            <Mascot stage={7} />
+          </div>
+          <div className="terminal" role="figure" aria-label={t.how.output}>
+            <p>
+              <CorpusText refs={bench.refs} lang={lang} text={t.how.output} />
+            </p>
+            <pre>
+              <code>
+                <span className="prompt">$ </span>
+                {'vxlint\n'}
+                {'args.go:22:6: exported PositionalArgs has no doc comment\n'}
+                {'…\n'}
+                <span className="stderr">files=36 excluded=1 bytes=511547 findings=576 errors=0 warnings=0</span>
+              </code>
+            </pre>
+          </div>
+        </section>
+
+        <section className="band" id="parity" aria-labelledby="parity-title">
+          <div className="band-head suite-head">
+            <div id="parity-title">
+              <Headline lines={t.parity.lines} />
+            </div>
+            <p className="lead">{t.parity.lead}</p>
+          </div>
+          <ParityTable verdicts={bench.verdicts} refs={bench.refs} lang={lang} t={t.parity} />
         </section>
 
         <section className="band" id="numbers" aria-labelledby="numbers-title">
@@ -199,37 +253,6 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           </div>
         </section>
 
-        <section className="band split reverse" aria-labelledby="how-title">
-          <div className="band-head">
-            <div id="how-title">
-              <Headline lines={t.how.lines} />
-            </div>
-            <ol className="steps">
-              {t.how.steps.map((step) => (
-                <li key={step.title}>
-                  <strong>{step.title}</strong>
-                  <span>{step.text}</span>
-                </li>
-              ))}
-            </ol>
-            <Mascot stage={7} />
-          </div>
-          <div className="terminal" role="figure" aria-label={t.how.output}>
-            <p>
-              <CorpusText refs={bench.refs} lang={lang} text={t.how.output} />
-            </p>
-            <pre>
-              <code>
-                <span className="prompt">$ </span>
-                {'vxlint\n'}
-                {'args.go:22:6: exported PositionalArgs has no doc comment\n'}
-                {'…\n'}
-                <span className="stderr">files=36 excluded=1 bytes=511547 findings=576 errors=0 warnings=0</span>
-              </code>
-            </pre>
-          </div>
-        </section>
-
         <section className="band faq" aria-labelledby="faq-title">
           <div id="faq-title">
             <Headline lines={t.faq.lines} />
@@ -252,6 +275,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             <Mascot stage={9} />
             <Headline lines={t.close.lines} />
             <p className="lead">{t.close.lead}</p>
+            <CopyCommand command={installCommand} label={t.hero.copy} done={t.hero.copied} />
             <div className="actions">
               <Link className="button primary" to={`${p}/docs/guide/linter/quickstart`}>
                 {t.close.start}

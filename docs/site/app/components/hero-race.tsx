@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { RotateCcw } from 'lucide-react';
 import type { Refs } from '@/lib/corpora';
 import type { Lang } from '@/lib/i18n';
-import { axis, longest, type RaceId, type RaceSide, type RaceTab } from '@/lib/race-model';
+import { axis, longest, type RaceId, type RacePair, type RaceSide, type RaceTab } from '@/lib/race-model';
 import { repoUrl } from '@/lib/shared';
 import { CorpusButton, CorpusLink } from './corpus-link';
 import { PillTabs } from './pill-tabs';
@@ -66,10 +66,13 @@ const copy: Record<Lang, Copy> = {
 
 const format = (lang: Lang) => (v: number, digits: number) => new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v);
 
-function Row({ side, label, ours, end, index, time, prelim }: { side: RaceSide | null; label: string; ours: boolean; end: number; index: number; time: (s: number) => string; prelim: string }) {
-  const style = side ? ({ '--w': `max(2px, ${(side.s / end) * 100}%)`, '--d': `${0.3 + (1.5 * side.s) / end}s`, '--i': index } as CSSProperties) : undefined;
+type Metric = 's' | 'cpu';
+
+function Row({ side, label, ours, metric, end, index, time, prelim }: { side: RaceSide | null; label: string; ours: boolean; metric: Metric; end: number; index: number; time: (s: number) => string; prelim: string }) {
+  const value = side?.[metric] ?? null;
+  const style = value !== null ? ({ '--w': `max(2px, ${(value / end) * 100}%)`, '--d': `${0.3 + (1.5 * value) / end}s`, '--i': index } as CSSProperties) : undefined;
   return (
-    <div className="race-row" data-ours={ours || undefined} data-measuring={side ? undefined : true} style={style}>
+    <div className="race-row" data-ours={ours || undefined} data-measuring={value === null || undefined} style={style}>
       <span className="race-name">
         <span className="race-tool">{side?.tool ?? label}</span>
         <span className="race-version">
@@ -80,17 +83,96 @@ function Row({ side, label, ours, end, index, time, prelim }: { side: RaceSide |
       <span className="race-track">
         <span className="race-fill" />
       </span>
-      <span className="race-value">{side ? time(side.s) : ''}</span>
+      <span className="race-value">{value === null ? '' : time(value)}</span>
     </div>
+  );
+}
+
+const seconds = (lang: Lang) => {
+  const nf = format(lang);
+  return (s: number) => (s < 1 ? `${nf(s * 1000, 0)} ms` : `${nf(s, s < 10 ? 2 : 1)} s`);
+};
+
+/** The bars of one tab, on its own linear axis, for wall time or CPU time; every bar is one record and each group one measured pair. Only wall time prints a factor: it is the record's own ratio. */
+export function RaceChart({ tab, metric, lang }: { tab: RaceTab; metric: Metric; lang: Lang }) {
+  const t = copy[lang];
+  const nf = format(lang);
+  const time = seconds(lang);
+  const { end, ticks } = axis(longest(tab, metric));
+  const tick = (v: number) => (v === 0 ? '0' : end < 1 ? `${nf(v * 1000, 0)} ms` : `${nf(v, Number.isInteger(v) ? 0 : 1)} s`);
+  const factor = (m: NonNullable<RacePair['measured']>) => (metric === 's' && m.ratio ? `${nf(m.ratio, m.ratio >= 10 ? 0 : 1)}× ${t.faster}` : '');
+  return (
+    <div className="race-chart" aria-hidden="true">
+      {tab.pairs.map((pair, g) => (
+        <div className="race-group" key={pair.setup}>
+          <p className="race-setup">
+            <span>{pair.setup}</span>
+            <span className="race-factor">{pair.measured ? factor(pair.measured) : t.measuring}</span>
+          </p>
+          <Row side={pair.measured?.ours ?? null} label={pair.ours} ours metric={metric} end={end} index={g * 2} time={time} prelim={t.prelim} />
+          <Row side={pair.measured?.peer ?? null} label={pair.peer} ours={false} metric={metric} end={end} index={g * 2 + 1} time={time} prelim={t.prelim} />
+        </div>
+      ))}
+      <div className="race-axis">
+        <span className="race-ticks">
+          {ticks.map((v, i) => (
+            <span key={v} className="race-tick" data-odd={i % 2 === 1 || undefined} style={{ '--at': `${(v / end) * 100}%` } as CSSProperties}>
+              {tick(v)}
+            </span>
+          ))}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** The records of one tab as a table for screen readers: every side with its wall time, CPU time, runs and record id. */
+export function RaceTable({ tab, caption, lang }: { tab: RaceTab; caption: ReactNode; lang: Lang }) {
+  const t = copy[lang];
+  const time = seconds(lang);
+  return (
+    <table className="sr-only">
+      <caption>{caption}</caption>
+      <thead>
+        <tr>
+          <th scope="col">{t.head.pair}</th>
+          <th scope="col">{t.head.tool}</th>
+          <th scope="col">{t.head.version}</th>
+          <th scope="col">{t.head.wall}</th>
+          <th scope="col">{t.head.cpu}</th>
+          <th scope="col">{t.head.runs}</th>
+          <th scope="col">{t.head.record}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {tab.pairs.flatMap((pair) =>
+          pair.measured
+            ? [pair.measured.ours, pair.measured.peer].map((s) => (
+                <tr key={s.id}>
+                  <td>{pair.setup}</td>
+                  <th scope="row">{s.tool}</th>
+                  <td>{s.version ?? ''}</td>
+                  <td>{time(s.s)}</td>
+                  <td>{s.cpu === null ? '' : time(s.cpu)}</td>
+                  <td>{s.runs ?? ''}</td>
+                  <td>{s.id}</td>
+                </tr>
+              ))
+            : [
+                <tr key={pair.setup}>
+                  <td>{pair.setup}</td>
+                  <th scope="row">{pair.ours}</th>
+                  <td colSpan={5}>{t.measuring}</td>
+                </tr>,
+              ],
+        )}
+      </tbody>
+    </table>
   );
 }
 
 function Panel({ tab, on, refs, lang }: { tab: RaceTab; on: boolean; refs: Refs; lang: Lang }) {
   const t = copy[lang];
-  const nf = format(lang);
-  const { end, ticks } = axis(longest(tab));
-  const time = (s: number) => (s < 1 ? `${nf(s * 1000, 0)} ms` : `${nf(s, s < 10 ? 2 : 1)} s`);
-  const tick = (v: number) => (v === 0 ? '0' : end < 1 ? `${nf(v * 1000, 0)} ms` : `${nf(v, Number.isInteger(v) ? 0 : 1)} s`);
   const measured = tab.pairs.flatMap((p) => (p.measured ? [p.measured] : []));
   const runs = [...new Set(measured.flatMap((m) => [m.ours.runs, m.peer.runs]).filter((n): n is number => n !== null))].join(', ');
   const ids = measured.flatMap((m) => [m.ours.id, m.peer.id]);
@@ -101,27 +183,7 @@ function Panel({ tab, on, refs, lang }: { tab: RaceTab; on: boolean; refs: Refs;
         <h2 className="race-title">{t.title[tab.id](corpus)}</h2>
         <p className="race-unit">{[tab.mode ? (t.modes[tab.mode] ?? tab.mode) : null, t.unit].filter(Boolean).join(' · ')}</p>
       </div>
-      <div className="race-chart" aria-hidden="true">
-        {tab.pairs.map((pair, g) => (
-          <div className="race-group" key={pair.setup}>
-            <p className="race-setup">
-              <span>{pair.setup}</span>
-              <span className="race-factor">{pair.measured?.ratio ? `${nf(pair.measured.ratio, pair.measured.ratio >= 10 ? 0 : 1)}× ${t.faster}` : pair.measured ? '' : t.measuring}</span>
-            </p>
-            <Row side={pair.measured?.ours ?? null} label={pair.ours} ours end={end} index={g * 2} time={time} prelim={t.prelim} />
-            <Row side={pair.measured?.peer ?? null} label={pair.peer} ours={false} end={end} index={g * 2 + 1} time={time} prelim={t.prelim} />
-          </div>
-        ))}
-        <div className="race-axis">
-          <span className="race-ticks">
-            {ticks.map((v, i) => (
-              <span key={v} className="race-tick" data-odd={i % 2 === 1 || undefined} style={{ '--at': `${(v / end) * 100}%` } as CSSProperties}>
-                {tick(v)}
-              </span>
-            ))}
-          </span>
-        </div>
-      </div>
+      <RaceChart tab={tab} metric="s" lang={lang} />
       <div className="race-foot">
         <p className="race-facts">
           <CorpusButton refs={refs} id={tab.corpus} lang={lang} commit={tab.commit} />
@@ -133,45 +195,7 @@ function Panel({ tab, on, refs, lang }: { tab: RaceTab; on: boolean; refs: Refs;
           ) : null}
         </p>
       </div>
-      <table className="sr-only">
-        <caption>
-          {t.title[tab.id](tab.corpus)} · {[tab.mode ? t.modes[tab.mode] : null, t.unit, tab.cpu].filter(Boolean).join(' · ')}
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">{t.head.pair}</th>
-            <th scope="col">{t.head.tool}</th>
-            <th scope="col">{t.head.version}</th>
-            <th scope="col">{t.head.wall}</th>
-            <th scope="col">{t.head.cpu}</th>
-            <th scope="col">{t.head.runs}</th>
-            <th scope="col">{t.head.record}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {tab.pairs.flatMap((pair) =>
-            pair.measured
-              ? [pair.measured.ours, pair.measured.peer].map((s) => (
-                  <tr key={s.id}>
-                    <td>{pair.setup}</td>
-                    <th scope="row">{s.tool}</th>
-                    <td>{s.version ?? ''}</td>
-                    <td>{time(s.s)}</td>
-                    <td>{s.cpu === null ? '' : time(s.cpu)}</td>
-                    <td>{s.runs ?? ''}</td>
-                    <td>{s.id}</td>
-                  </tr>
-                ))
-              : [
-                  <tr key={pair.setup}>
-                    <td>{pair.setup}</td>
-                    <th scope="row">{pair.ours}</th>
-                    <td colSpan={5}>{t.measuring}</td>
-                  </tr>,
-                ],
-          )}
-        </tbody>
-      </table>
+      <RaceTable tab={tab} lang={lang} caption={<>{t.title[tab.id](tab.corpus)} · {[tab.mode ? t.modes[tab.mode] : null, t.unit, tab.cpu].filter(Boolean).join(' · ')}</>} />
     </div>
   );
 }
