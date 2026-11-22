@@ -306,6 +306,21 @@ Memory: packages are checked in parallel only while the source they hold in memo
 - With `-typed`, a type error or a syntax error in a linted package is a finding of the rule `typecheck` (exit 1), at the position and with the text golangci-lint's `typecheck` prints; the package gets no other typed finding. Without `-typed` the syntax rules never type-check, so a file that parses but does not compile is linted as usual.
 - The first run on a module type-checks every dependency once; for the `printf` and `lostcancel` (through `ctrlflow`) facts the bodies of the dependencies are checked too. Later runs read the cache.
 
+## New code only
+
+Four flags report only the findings on lines a change adds, with the semantics of golangci-lint's flags of the same names, so a team can adopt vxlint on a codebase with old findings and block only new ones. Use one at a time.
+
+| Flag | Lines that count as new |
+|---|---|
+| `-new-from-rev rev` | Changed between `rev` and the working tree, staged or not, plus every line of an untracked file |
+| `-new-from-merge-base rev` | As `-new-from-rev` from the merge base of `rev` and `HEAD`: what a pull request into `rev` adds |
+| `-new-from-patch file` | Added by the unified patch in `file` (`git diff` output); untracked files do not count |
+| `-new` | The unstaged and untracked changes; with none, the last commit (`HEAD~`). Staged-only changes are skipped, as in golangci-lint; in CI prefer `-new-from-rev HEAD~` |
+
+`-whole-files` widens each of them to every line of a changed file. Paths in the patch are relative to the current directory, as `git diff --relative` writes them, and a renamed file counts only its changed lines, as git's rename detection reports them. Git runs in the current directory; outside a work tree only `-new-from-patch` works. The filter applies to the typed analyzers' findings too.
+
+The syntax rules lint only the folders that hold a changed file, so a small change in a large module costs little: a syntax rule's finding can only land in the folder it checks, so the result is the full run filtered by line. The typed analyzers still check the whole module and are filtered afterwards. The filter agrees with golangci-lint's (golangci/revgrep v0.8.0) on every line of a corpus's last 100 commits (`mise run parity-diff`), with one known divergence listed in `lint/DIVERGENCES.md`.
+
 ## Output and exit codes
 
 `-format` selects the output on standard output: `text` (the default, `file:line:col: message`), `json` (an array of `{file, line, col, rule, severity, message}`), `sarif` (SARIF 2.1.0, see below) or `github` (GitHub Actions annotations, `::error file=...,line=...,col=...,title=rule::message`). The totals go to standard error.

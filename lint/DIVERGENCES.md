@@ -21,3 +21,6 @@ Status: accepted: a vxc feature on top of behaviour that is otherwise identical.
 
 A `//nolint` directive in `vxlint` accepts the golangci-lint linter names (`gochecknoinits`, `forbidigo`, `depguard`), so existing directives keep working, and also the vxlint rule ids (`no-init`, `forbid-call`, `deny-import`). golangci-lint does not know the vxlint ids, so `//nolint:no-init` suppresses the finding in `vxlint` and nothing in golangci-lint.
 
+## long-patch-line
+
+The new-code flags (`-new-from-rev`, `-new-from-patch` and the others) read a patch line of any length. golangci-lint's filter, golangci/revgrep v0.8.0, reads the patch with a 4,096-byte line buffer and skips the pieces of a longer line, so an added line of 4,096 bytes or more is not new for it and its findings are dropped. `vxlint` counts that line as new. `mise run parity-diff` skips such files and prints how many it skipped (8 file diffs in prometheus's last 300 non-merge commits).

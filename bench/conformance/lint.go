@@ -175,8 +175,8 @@ func GolangciLint(base []string) Side {
 				}
 			}
 			env := append(Env(base, s), "GOLANGCI_LINT_CACHE="+golangciCache(s))
-			r, err := command(ctx, dir, env, "golangci-lint", "run", "--allow-parallel-runners", "-c", cfg,
-				"--max-issues-per-linter=0", "--max-same-issues=0", "--output.json.path=stdout", "--show-stats=false", "--path-mode=abs", "./...")
+			r, err := command(ctx, dir, env, "golangci-lint", append(append([]string{"run", "--allow-parallel-runners", "-c", cfg,
+				"--max-issues-per-linter=0", "--max-same-issues=0", "--output.json.path=stdout", "--show-stats=false", "--path-mode=abs"}, golangciArgs(s.Args)...), "./...")...)
 			if err != nil {
 				return Observation{}, err
 			}
@@ -230,6 +230,19 @@ func GolangciLint(base []string) Side {
 			return o, nil
 		},
 	}
+}
+
+var sharedFlags = []string{"-new", "-new-from-rev", "-new-from-patch", "-new-from-merge-base", "-whole-files"}
+
+func golangciArgs(args []string) []string {
+	var out []string
+	for _, a := range args {
+		name, _, _ := strings.Cut(a, "=")
+		if slices.Contains(sharedFlags, name) {
+			out = append(out, "-"+a)
+		}
+	}
+	return out
 }
 
 var compilerLine = regexp.MustCompile(`^\./(\S+?):(\d+:\d+): (.*)$`)

@@ -1,0 +1,27 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: new-code forbid-call
+rules: forbid-call
+args: -new-from-patch=change.patch
+summary: a forbidden call on an added line inside a body is new, the old one is not
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+// Package m is a fixture.
+package m
+
+import "fmt"
+
+// F prints.
+func F() {
+	fmt.Println("old")
+	fmt.Println("new")
+}
+-- change.patch --
+--- a/a.go
++++ b/a.go
+@@ -8,0 +9,1 @@
++	fmt.Println("new")

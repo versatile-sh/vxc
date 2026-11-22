@@ -2,6 +2,7 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -53,6 +54,8 @@ func Lint(args []string, out, errOut io.Writer) error {
 	fullParse := fs.Bool("full-parse", false, "parse every function body into the tree, even when no rule reads it; syntax errors in bodies are reported either way")
 	uniq := fs.Bool("uniq-by-line", true, "keep one finding per file and line, as golangci-lint does; -uniq-by-line=false reports every finding")
 	noConfig := fs.Bool("no-config", false, "ignore any "+rules.FileName)
+	var nf newCodeFlags
+	nf.register(fs)
 	maxWarnings := fs.Int("max-warnings", -1, "fail the run, exit 1, when there are more warnings than this; -1 never does")
 	ignoreNolint := fs.Bool("ignore-nolint", false, "report what //nolint directives would silence, to compare with tools that do not read them")
 	var tf struct{ names, cacheDir, loader, off string }
@@ -108,7 +111,12 @@ func Lint(args []string, out, errOut io.Writer) error {
 		return err
 	}
 	files = dropExcluded(files, cfg)
-	if len(files) == 0 {
+	scope, err := nf.load(context.Background())
+	if err != nil {
+		return err
+	}
+	files = scope.files(files)
+	if len(files) == 0 && !scope.on() {
 		return fmt.Errorf("no Go files found under %s", root)
 	}
 	build := golang.NewBuild(splitList(*tags))
@@ -163,6 +171,7 @@ func Lint(args []string, out, errOut io.Writer) error {
 		s := tr.Stats
 		fmt.Fprintf(errOut, "typed: packages=%d roots=%d checked=%d cached=%d prefiltered=%d\n", s.Packages, s.Roots, s.Checked, s.Hits, s.Prefilter)
 	}
+	res.Findings = scope.findings(res.Findings)
 	if *uniq && (cfg == nil || !cfg.NoUniq) {
 		res.Findings = port.UniqByLine(res.Findings)
 	}
@@ -171,7 +180,7 @@ func Lint(args []string, out, errOut io.Writer) error {
 			return err
 		}
 	}
-	if len(res.Errors) == 0 && res.Excluded == res.Files {
+	if !scope.on() && len(res.Errors) == 0 && res.Excluded == res.Files {
 		return fmt.Errorf("no Go files to lint under %s: all %d are excluded by build constraints (see -tags)", root, res.Files)
 	}
 	failing := countErrors(res.Findings)
