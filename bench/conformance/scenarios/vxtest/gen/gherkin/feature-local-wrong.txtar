@@ -1,0 +1,158 @@
+tool: vxtest
+peers: go-test
+category: finding
+tags: vxtest fail gherkin
+summary: a feature file inside the package directory expects another value
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+// N is a value.
+func N() int { return 1 }
+-- a/a_test.go --
+package a
+
+import (
+	"testing"
+)
+
+func TestN(t *testing.T) {
+	if N() != 1 {
+		t.Fatal(N())
+	}
+}
+-- b/b.go --
+package b
+
+import "example.com/m/a"
+
+// M is a value.
+func M() int { return 2 * a.N() }
+-- b/b_test.go --
+package b
+
+import (
+	"testing"
+)
+
+func TestM(t *testing.T) {
+	if M() != 2 {
+		t.Fatal(M())
+	}
+}
+-- c/c.go --
+package c
+
+import "example.com/m/b"
+
+// K is a value.
+func K() int { return b.M() + 1 }
+-- c/c_test.go --
+package c
+
+import (
+	"testing"
+)
+
+func TestK(t *testing.T) {
+	if K() != 3 {
+		t.Fatal(K())
+	}
+}
+-- d/d.go --
+package d
+
+// S is a value.
+func S() string { return "s" }
+-- d/d_test.go --
+package d
+
+import (
+	"testing"
+)
+
+func TestS(t *testing.T) {
+	if S() != "s" {
+		t.Fatal(S())
+	}
+}
+-- g/g.go --
+package g
+
+// Add returns a plus b.
+func Add(a, b int) int { return a + b }
+-- g/g_test.go --
+package g
+
+import (
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"testing"
+)
+
+type Options struct {
+	Paths []string
+}
+
+func run(t *testing.T, opts Options) {
+	for _, dir := range opts.Paths {
+		files, _ := filepath.Glob(filepath.Join(dir, "*.feature"))
+		if strings.HasSuffix(dir, ".feature") {
+			files = []string{dir}
+		}
+		for _, f := range files {
+			src, err := os.ReadFile(f)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, sc := range strings.Split(string(src), "Scenario: ")[1:] {
+				lines := strings.Split(sc, "\n")
+				t.Run(strings.TrimSpace(lines[0]), func(t *testing.T) {
+					var a, b, want int
+					for _, l := range lines[1:] {
+						f := strings.Fields(l)
+						switch {
+						case len(f) == 4 && f[0] == "Given":
+							a, _ = strconv.Atoi(f[1])
+							b, _ = strconv.Atoi(f[3])
+						case len(f) == 4 && f[0] == "Then":
+							want, _ = strconv.Atoi(f[3])
+						}
+					}
+					if Add(a, b) != want {
+						t.Fatalf("%d + %d = %d, want %d", a, b, Add(a, b), want)
+					}
+				})
+			}
+		}
+	}
+}
+
+func TestFeatures(t *testing.T) {
+	run(t, Options{Paths: []string{"../features", "local.feature"}})
+}
+-- g/local.feature --
+Feature: add
+
+  Scenario: one
+    Given 1 plus 1
+    Then it is 2
+-- features/add.feature --
+Feature: add
+
+  Scenario: one
+    Given 1 plus 2
+    Then it is 3
+-- features/README.md --
+features
+-- .change/g/local.feature --
+Feature: add
+
+  Scenario: one
+    Given 1 plus 1
+    Then it is 5
