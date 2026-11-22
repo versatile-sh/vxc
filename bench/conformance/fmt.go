@@ -12,19 +12,17 @@ import (
 
 // FmtPeers are the formatters vxfmt is compared with, each with the vxfmt flags that select the same formatting.
 var FmtPeers = map[string][]string{
-	"gofmt":              {"-config", ".conform-gofmt.yml"},
-	"gofmt-s":            {"-no-config"},
-	"gofumpt":            {"-no-config", "-enable", "gofumpt"},
-	"goimports":          {"-no-config", "-enable", "goimports"},
-	"goimports-embedded": {"-no-config", "-enable", "goimports"},
-	"golines":            {"-config", ".conform-golines.yml"},
+	"gofmt":     {"-config", ".conform-gofmt.yml"},
+	"gofmt-s":   {"-no-config"},
+	"gofumpt":   {"-no-config", "-enable", "gofumpt"},
+	"goimports": {"-no-config", "-enable", "goimports"},
+	"golines":   {"-config", ".conform-golines.yml"},
 }
 
 const (
-	plainGofmt        = "enable: [gofmt]\nsettings:\n  gofmt:\n    simplify: false\n"
-	onlyGolines       = "enable: [golines]\n"
-	golangciGoimports = "version: \"2\"\nformatters:\n  enable: [goimports]\n"
-	golangciLines     = "version: \"2\"\nformatters:\n  enable: [golines]\n"
+	plainGofmt    = "enable: [gofmt]\nsettings:\n  gofmt:\n    simplify: false\n"
+	onlyGolines   = "enable: [golines]\n"
+	golangciLines = "version: \"2\"\nformatters:\n  enable: [golines]\n"
 )
 
 func goFiles(s *Scenario) []string {
@@ -37,6 +35,7 @@ func goFiles(s *Scenario) []string {
 	return out
 }
 
+// filter formats one file of the scenario: it returns the formatted text on stdout, or in the file itself when it rewrites it.
 type filter func(file string) (ran, error)
 
 func formatted(ctx context.Context, dir string, env []string, s *Scenario, name string, args ...string) (Observation, map[string][]byte, error) {
@@ -75,7 +74,7 @@ func formattedWith(dir string, s *Scenario, run filter) (Observation, map[string
 func input(s *Scenario, name string) []byte {
 	for _, f := range s.Files {
 		if f.Name == name {
-			return s.expand(f.Data)
+			return f.Data
 		}
 	}
 	return nil
@@ -120,11 +119,17 @@ func Vxfmt(base []string, bin string) Side {
 	}
 }
 
-// Formatter is a formatter peer: name runs with args on each Go file; version reads the installed tool and fails when it is not the pinned one.
-func Formatter(base []string, peer, name string, version func(ctx context.Context) (string, error), args ...string) Side {
+// Formatter is a formatter peer: name runs with args on each Go file; version must contain pin, or the peer is skipped.
+func Formatter(base []string, peer, name, pin string, version func(ctx context.Context) (string, error), args ...string) Side {
 	return Side{
-		Name:    peer,
-		Version: version,
+		Name: peer,
+		Version: func(ctx context.Context) (string, error) {
+			v, err := version(ctx)
+			if err == nil && !strings.Contains(v, pin) {
+				return "", fmt.Errorf("%s is %q, the suite is pinned to %s", name, v, pin)
+			}
+			return v, err
+		},
 		Run: func(ctx context.Context, dir string, s *Scenario) (Observation, error) {
 			o, _, err := formatted(ctx, dir, Env(base, s), s, name, args...)
 			return o, err
@@ -133,10 +138,10 @@ func Formatter(base []string, peer, name string, version func(ctx context.Contex
 }
 
 // GolangciFmt is golangci-lint fmt with one formatter enabled, as a peer called peer: it rewrites each file in place, and the file is the output.
-func GolangciFmt(base []string, peer, config string, version func(ctx context.Context) (string, error)) Side {
+func GolangciFmt(base []string, peer, formatter, config string) Side {
 	return Side{
 		Name:    peer,
-		Version: version,
+		Version: toolVersion("golangci-lint", "version", "--short"),
 		Run: func(ctx context.Context, dir string, s *Scenario) (Observation, error) {
 			cfg := filepath.Join(dir, ".conform-golangci.yml")
 			if err := os.WriteFile(cfg, []byte(config), 0o600); err != nil {

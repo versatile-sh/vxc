@@ -120,7 +120,7 @@ func Lint(args []string, out, errOut io.Writer) error {
 	if found == 0 && !scope.on() {
 		return fmt.Errorf("no Go files found under %s", root)
 	}
-	build := golang.NewBuild(splitList(*tags), os.Environ())
+	build := golang.NewBuild(splitList(*tags))
 	shallow := !*fullParse && (cfg == nil || !cfg.FullParse)
 	*noCache = *noCache || cfg != nil && cfg.NoCache
 	filter, filterBodies := newFilter(cfg, chosen, *ignoreNolint)

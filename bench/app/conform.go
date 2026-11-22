@@ -14,7 +14,6 @@ import (
 	"strings"
 
 	"github.com/versatile-sh/vxc/bench/conformance"
-	"github.com/versatile-sh/vxc/kit/peers"
 )
 
 func conformCmd(ctx context.Context, args []string, out, errOut io.Writer) error {
@@ -67,12 +66,7 @@ func conformCmd(ctx context.Context, args []string, out, errOut io.Writer) error
 	if err := conformance.Validate(scenarios, tools); err != nil {
 		return err
 	}
-	pinned, err := peers.Load()
-	if err != nil {
-		return err
-	}
-	peerPins := pinned.Stamp()
-	rep := &conformance.Report{Cells: map[string][]conformance.Cell{}, Pending: conformance.Pending, NotPeers: conformance.NotPeers, Pins: peerPins}
+	rep := &conformance.Report{Cells: map[string][]conformance.Cell{}, Pending: conformance.Pending, NotPeers: conformance.NotPeers}
 	opts := conformance.Options{Tags: splitComma(*tags), ExcludeTags: splitComma(*exclude), Workers: *workers}
 	for _, tool := range tools {
 		if *only != "" && !slices.Contains(splitComma(*only), tool.Name) {

@@ -2,17 +2,10 @@ package conformance
 
 import "strings"
 
-const (
-	fmtPeers         = "gofmt gofmt-s gofumpt goimports"
-	fmtPeersEmbedded = fmtPeers + " goimports-embedded"
-)
+const fmtPeers = "gofmt gofmt-s gofumpt goimports"
 
 func vf(name, category, tags, summary, src string, extra ...string) gen {
-	peers := fmtPeersEmbedded
-	if strings.HasPrefix(name, "invalid/") {
-		peers = fmtPeers
-	}
-	return gen{name: name, tool: "vxfmt", peers: peers, category: category, tags: "vxfmt " + tags, summary: summary,
+	return gen{name: name, tool: "vxfmt", peers: fmtPeers, category: category, tags: "vxfmt " + tags, summary: summary,
 		files: append([]string{"go.mod", gomod("example.com/m"), "a.go", src}, extra...)}
 }
 

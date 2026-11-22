@@ -11,7 +11,7 @@ import (
 func TestDerivedEnvironmentMatchesGoEnv(t *testing.T) {
 	goBin, err := exec.LookPath("go")
 	if err != nil {
-		t.Fatal(err)
+		t.Skip("no go command")
 	}
 	if goBin, err = filepath.EvalSymlinks(goBin); err != nil {
 		t.Fatal(err)
@@ -59,7 +59,7 @@ func TestDerivedEnvironmentMatchesGoEnv(t *testing.T) {
 			if err := json.Unmarshal(raw, &want); err != nil {
 				t.Fatal(err)
 			}
-			got := goEnv(os.Getenv)
+			got := goEnv()
 			for _, k := range []string{"GOOS", "GOARCH", "CGO_ENABLED", "GOFLAGS"} {
 				if got[k] != want[k] {
 					t.Errorf("%s = %q, go env says %q", k, got[k], want[k])

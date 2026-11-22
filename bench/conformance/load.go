@@ -78,7 +78,7 @@ func loaded(cfg load.Config, patterns []string, dir, goroot string) Observation 
 func GoList(base []string) Side {
 	return Side{
 		Name:    "go-list",
-		Version: Pinned("go"),
+		Version: toolVersion("go", "version"),
 		Run: func(ctx context.Context, dir string, s *Scenario) (Observation, error) {
 			env := Env(base, s)
 			r, err := command(ctx, dir, env, "go", "env", "GOROOT")

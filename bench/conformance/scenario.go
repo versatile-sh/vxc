@@ -41,18 +41,7 @@ type Scenario struct {
 	NoFinalNewline []string
 	// Unreadable lists directories created empty and made unreadable (mode 0), which a txtar archive cannot express.
 	Unreadable []string
-	// UnreadableFiles lists files written and then made unreadable.
-	UnreadableFiles []string
-	// Symlinks lists link=target pairs created after the files; a target may be a loop.
-	Symlinks []string
-	// Huge is the size in bytes the huge-padding marker line of each file expands to.
-	Huge int
-	// Target replaces the default path the lint tools are run on, to name a file or a directory explicitly.
-	Target string
 }
-
-// HugeMarker is the line of a scenario file that Materialise expands to Huge bytes of comment lines.
-const HugeMarker = "//huge-padding\n"
 
 // Load reads every *.txtar under root; the scenario name is its path relative to root without the extension.
 func Load(root string) ([]*Scenario, error) {
@@ -116,16 +105,6 @@ func parse(name string, a *txtar.Archive) (*Scenario, error) {
 			s.Env = strings.Fields(value)
 		case "unreadable":
 			s.Unreadable = strings.Fields(value)
-		case "unreadablefile":
-			s.UnreadableFiles = strings.Fields(value)
-		case "symlink":
-			s.Symlinks = strings.Fields(value)
-		case "huge":
-			if _, err := fmt.Sscanf(value, "%d", &s.Huge); err != nil {
-				return nil, fmt.Errorf("%s:%d: huge takes a size in bytes", name, i+1)
-			}
-		case "target":
-			s.Target = value
 		case "nofinalnewline":
 			s.NoFinalNewline = strings.Fields(value)
 		case "diverge", "class":
@@ -165,7 +144,7 @@ func parse(name string, a *txtar.Archive) (*Scenario, error) {
 
 func (s *Scenario) fingerprint() string {
 	h := sha256.New()
-	fmt.Fprintf(h, "%q %q %q %q %q %q %q %d %q\n", s.Rules, s.Args, s.Env, s.NoFinalNewline, s.Unreadable, s.UnreadableFiles, s.Symlinks, s.Huge, s.Target)
+	fmt.Fprintf(h, "%q %q %q %q %q\n", s.Rules, s.Args, s.Env, s.NoFinalNewline, s.Unreadable)
 	for _, f := range s.Files {
 		fmt.Fprintf(h, "%s\n%d\n", f.Name, len(f.Data))
 		h.Write(f.Data)
@@ -180,26 +159,7 @@ func (s *Scenario) Materialise(dir string) error {
 		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 			return err
 		}
-		if err := os.WriteFile(path, s.expand(f.Data), 0o600); err != nil {
-			return err
-		}
-	}
-	for _, l := range s.Symlinks {
-		name, target, ok := strings.Cut(l, "=")
-		if !ok {
-			return fmt.Errorf("%s: symlink %q is not link=target", s.Name, l)
-		}
-		path := filepath.Join(dir, filepath.FromSlash(name))
-		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
-			return err
-		}
-		_ = os.Remove(path)
-		if err := os.Symlink(target, path); err != nil {
-			return err
-		}
-	}
-	for _, f := range s.UnreadableFiles {
-		if err := os.Chmod(filepath.Join(dir, filepath.FromSlash(f)), 0); err != nil {
+		if err := os.WriteFile(path, f.Data, 0o600); err != nil {
 			return err
 		}
 	}
@@ -215,20 +175,8 @@ func (s *Scenario) Materialise(dir string) error {
 	return nil
 }
 
-func (s *Scenario) expand(data []byte) []byte {
-	if s.Huge == 0 {
-		return data
-	}
-	line := "// padding padding padding padding padding padding padding padding padding padding padding\n"
-	pad := strings.Repeat(line, s.Huge/len(line)+1)
-	return []byte(strings.ReplaceAll(string(data), HugeMarker, pad))
-}
-
-// Restore makes the unreadable files and directories removable again.
+// Restore makes the unreadable directories removable again.
 func (s *Scenario) Restore(dir string) {
-	for _, f := range s.UnreadableFiles {
-		_ = os.Chmod(filepath.Join(dir, filepath.FromSlash(f)), 0o600)
-	}
 	for _, d := range s.Unreadable {
 		_ = os.Chmod(filepath.Join(dir, filepath.FromSlash(d)), 0o750)
 	}

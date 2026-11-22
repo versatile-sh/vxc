@@ -1,5 +1,5 @@
 tool: vxfmt
-peers: gofmt gofmt-s gofumpt goimports goimports-embedded
+peers: gofmt gofmt-s gofumpt goimports
 category: finding
 tags: vxfmt messy
 summary: min, max and clear, indented with spaces and with trailing blanks

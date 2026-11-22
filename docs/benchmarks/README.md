@@ -197,10 +197,9 @@ The rows come from the `cases-2026-11-22` session of `history.jsonl`, except the
 | `session` | string | One measuring session; the Evolution chart orders its x axis by `date`, then by first appearance in the file. Rows of one session are strictly comparable, rows of different sessions are not (the machine drifts by about 5 percent between sessions) |
 | `vxlint_commit`, `vxlint_version` | string | The vxc build that was measured; empty when not recorded |
 | `tool`, `tool_version` | string | The measured tool, for example `vxlint` or `vlint`, and its version |
-| `peers` | string | The pinned versions of the peers the commands run, as `name=version` pairs from `kit/peers/peers.toml`; the run fails when an installed peer differs from its pin; empty before 2026-11-22 |
 | `corpus`, `corpus_commit` | string | A corpus id of `data.json` and its pinned commit; empty when not recorded |
 | `rules` | list of strings | The rules run; for `vlint`, the rules it was restricted to |
-| `mode` | `warm` or `cold` | Warm build cache, or an empty one; `vxbench compare -mode cold` marks the rows of a compare whose reset commands empty every cache |
+| `mode` | `warm`, `cold`, `rerun`, `inner` or `new-from-rev` | Warm build cache, or an empty one (`vxbench compare -mode cold` marks the rows of a compare whose reset commands empty every cache); `rerun` repeats a run on unchanged files, `inner` times an inner-loop edit, `new-from-rev` a run limited to the lines changed since a revision |
 | `runs` | integer or null | Measured runs behind the median |
 | `median_s`, `min_s` | seconds or null | Wall time |
 | `ci95` | `[lo, hi]` or null | 95 percent bootstrap interval of the median; `vxbench compare` records it for both rows, `vxbench run` leaves it null |
@@ -209,9 +208,12 @@ The rows come from the `cases-2026-11-22` session of `history.jsonl`, except the
 | `baseline_tool` | string or null | The incumbent this row is compared with |
 | `ratio` | number or null | Speedup: the baseline's median over this row's median, so 19.4 means 19.4 times faster; null without a baseline |
 | `ratio_ci95` | `[lo, hi]` or null | 95 percent bootstrap interval of `ratio` |
-| `p_value` | number, absent when not recorded | Two-sided Mann-Whitney p of wall time between the row and its baseline; `vxbench compare` writes it on the `-b` row |
-| `source` | `vxbench compare`, `vxbench run`, `vxbench probe parser` or `backfill` | How the row got here; a `vxbench probe parser` row times one in-process parse pass, not a process |
+| `p_value` | number or a bound such as `"< 0.001"`, absent when not recorded | Two-sided Mann-Whitney p of wall time between the row and its baseline; `vxbench compare` writes it on the `-b` row |
+| `source` | `vxbench compare`, `vxbench run`, `vxbench probe parser`, `tm rusage` or `backfill` | How the row got here; a `vxbench probe parser` row times one in-process parse pass, not a process |
 | `note` | string | Provenance: raw files, what the row compares, what was not recorded |
+| `suite` | string, optional | The scoreboard suite the row belongs to, such as `vxfmt` or `preliminary` |
+| `p_value_cpu`, `p_value_rss` | number or a bound such as `"< 0.001"`, optional | Mann-Whitney p of CPU time and of peak memory, like `p_value` for wall time |
+| `preliminary` | boolean, optional | `true` on rows of the preliminary scoreboard, measured before the full protocol |
 
 In `vxbench compare`, `-a` is the baseline and `-b` the tool, so the `-b` row carries `ratio`, `ratio_ci95` and `p_value`. Null always means not measured or not recorded, never zero.
 

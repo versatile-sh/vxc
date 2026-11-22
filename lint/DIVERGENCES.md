@@ -25,12 +25,6 @@ A `//nolint` directive in `vxlint` accepts the golangci-lint linter names (`goch
 
 The new-code flags (`-new-from-rev`, `-new-from-patch` and the others) read a patch line of any length. golangci-lint's filter, golangci/revgrep v0.8.0, reads the patch with a 4,096-byte line buffer and skips the pieces of a longer line, so an added line of 4,096 bytes or more is not new for it and its findings are dropped. `vxlint` counts that line as new. `mise run parity-diff` skips such files and prints how many it skipped (8 file diffs in prometheus's last 300 non-merge commits).
 
-## unreadable-file
-
-Peer: golangci-lint 2.15.0. A `.go` file without read permission in the walk makes vxlint exit 2 with the open error. golangci-lint skips the file silently, exits 0 and reports nothing for it, so a file that cannot be read is never linted and nothing says so. vxlint treats a file it cannot read as an error because a clean exit would claim a check that did not happen.
-
-Comparison note: with `b.go` at mode 000 next to a clean `a.go`, vxlint exits 2 and golangci-lint exits 0.
-
 ## patch-path-forms
 
 `-new-from-patch` reads the paths of a patch the way `git apply` does: a path with no `a/` or `b/` prefix (a plain `diff -u` of two files) and a path followed by a tab and a timestamp (the header of GNU `diff -u`) both name the file. golangci-lint's filter, golangci/revgrep v0.8.0, does not match either form to a file, so its findings on the added lines are dropped and it exits 0. `vxlint` counts the added lines as new and reports them. Scenarios `new-code/no-prefix` and `new-code/tab-after-path`.

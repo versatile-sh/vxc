@@ -60,15 +60,6 @@ func run(args []string, out, errOut io.Writer) error {
 	var failures []error
 	var rows []measure.Row
 	st := hist.stamp()
-	argvs := make([][]string, 0, len(s.Commands))
-	for _, c := range s.Commands {
-		if len(c.Argv) > 0 {
-			argvs = append(argvs, c.Argv)
-		}
-	}
-	if st.peers, err = checkPeers(argvs...); err != nil {
-		return err
-	}
 	for _, c := range s.Commands {
 		for _, cpus := range s.Sets() {
 			warm, cold, err := benchOne(s, c, cpus, *outDir, out, errOut)

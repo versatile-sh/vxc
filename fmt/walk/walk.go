@@ -19,8 +19,9 @@ type File struct {
 	Explicit bool
 }
 
-// Files lists the Go files under each path in walk order, a file argument as given; an unreadable directory ends that
-// path's walk as in gofmt, returning the files found before it with the error, and the other paths are still walked.
+// Files lists the Go files under each path in walk order; a file argument is kept as given, whatever its name. A
+// directory that cannot be read ends the walk of that path, as in gofmt: the files found before it are returned along
+// with the error, and the other paths are still walked.
 func Files(paths []string, excluded func(rel string) bool) ([]File, error) {
 	var out []File
 	var walkErrs []error

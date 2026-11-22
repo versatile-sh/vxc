@@ -61,10 +61,6 @@ func compareCmd(args []string, out, errOut io.Writer) error {
 	if *mode != "warm" && *mode != "cold" {
 		return fmt.Errorf("-mode %q is neither warm nor cold", *mode)
 	}
-	peerPins, err := checkPeers(argvA, argvB)
-	if err != nil {
-		return err
-	}
 	s := measure.Suite{Name: "compare", Dir: *dir, CPUs: *cpus, Memory: *memory, Nice: 19}
 	ok, err := parseExits(*okExit)
 	if err != nil {
@@ -124,7 +120,7 @@ func compareCmd(args []string, out, errOut io.Writer) error {
 	if hist.file == "" {
 		return nil
 	}
-	return hist.appendCompare(raw, [2][]string{argvA, argvB}, compareMeta{dir: *dir, corpus: *corpusName, rules: *rules, mode: *mode, peers: peerPins, findings: *findings, resamples: *resamples, seed: *seed})
+	return hist.appendCompare(raw, [2][]string{argvA, argvB}, compareMeta{dir: *dir, corpus: *corpusName, rules: *rules, mode: *mode, findings: *findings, resamples: *resamples, seed: *seed})
 }
 
 func parseExits(list string) ([]int, error) {

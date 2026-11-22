@@ -207,18 +207,15 @@ func FuzzFmt(ctx context.Context, seeds, repros, vxfmt, peerName string, limit t
 	var peer conformance.Side
 	switch peerName {
 	case "gofmt":
-		peer = conformance.Formatter(base, "gofmt", "gofmt", conformance.Pinned("go"))
+		peer = conformance.Formatter(base, "gofmt", "gofmt", "", nil)
 	case "gofmt-s":
-		peer = conformance.Formatter(base, "gofmt-s", "gofmt", conformance.Pinned("go"), "-s")
+		peer = conformance.Formatter(base, "gofmt-s", "gofmt", "", nil, "-s")
 	case "gofumpt":
-		peer = conformance.Formatter(base, "gofumpt", "gofumpt", conformance.Pinned("gofumpt"))
+		peer = conformance.Formatter(base, "gofumpt", "gofumpt", "", nil)
 	case "goimports":
-		peer = conformance.Formatter(base, "goimports", "goimports", conformance.Pinned("goimports"))
+		peer = conformance.Formatter(base, "goimports", "goimports", "", nil)
 	default:
 		return fmt.Errorf("unknown peer %s", peerName)
-	}
-	if _, err := peer.Version(ctx); err != nil {
-		return err
 	}
 	self := conformance.Vxfmt(base, vxfmt)
 	rng := rand.New(rand.NewPCG(3, 4))

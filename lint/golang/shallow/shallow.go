@@ -31,8 +31,9 @@ type body struct {
 	open, close uint32
 }
 
-// Parse returns the tree of src and whether its bodies are empty (when need asks for none); vxc_parser parses every body,
-// converting it only when a rule reads it, and a file it rejects gets go/parser's tree and error.
+// Parse returns the tree of src, and whether its function bodies are empty: when need, given the tree with empty bodies,
+// asks for none. Every body is parsed by vxc_parser, a syntax-only pass when no rule reads it, and its tree is converted only
+// when a rule does; a file it rejects gets go/parser's tree and error.
 func (p *Parser) Parse(fset *token.FileSet, path string, src []byte, need func(*ast.File) port.Need) (*ast.File, bool, error) {
 	if !p.prepare(src) {
 		return fallback(fset, path, src)
