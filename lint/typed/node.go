@@ -53,6 +53,8 @@ type node struct {
 	factsMap   map[factKey]analysis.Fact
 	exportOnce sync.Once
 	hasFacts   bool
+	types      *types.Package
+	deep       cache.Key
 }
 
 const typecheckRule = "typecheck"
@@ -158,6 +160,7 @@ func (n *node) process() {
 		return
 	}
 	n.key = n.computeKey(srcs)
+	n.reuse()
 	if n.load() {
 		return
 	}
@@ -206,6 +209,9 @@ func (n *node) read() ([][]byte, error) {
 func (n *node) check(srcs [][]byte) error {
 	files := n.files()
 	fset := token.NewFileSet()
+	if n.g.opts.Levers.SharedImports {
+		fset = n.g.fset
+	}
 	pmode := parser.AllErrors | parser.ParseComments
 	if n.mode == modeSig {
 		pmode = parser.SkipObjectResolution
@@ -331,14 +337,65 @@ func (i *importer) ImportFrom(path, _ string, _ types.ImportMode) (*types.Packag
 		return p, nil
 	}
 	d := i.n.g.byID[id]
-	var data []byte
-	if d != nil {
-		data = d.exportData()
+	if d == nil {
+		return nil, fmt.Errorf("package %q has no export data", id)
 	}
+	if i.n.g.opts.Levers.SharedImports {
+		p, err := d.decoded()
+		if err == nil {
+			i.imports[path] = p
+		}
+		return p, err
+	}
+	data := d.exportData()
 	if data == nil {
 		return nil, fmt.Errorf("package %q has no export data", id)
 	}
 	return gcexportdata.Read(bytes.NewReader(data), i.fset, i.imports, d.pkg.Path())
+}
+
+// decoded returns the run's one copy of the package's types, decoding its dependencies first so that a read only fills
+// this package and never writes into a package another check may be reading.
+func (n *node) decoded() (*types.Package, error) {
+	n.g.decode.Lock()
+	defer n.g.decode.Unlock()
+	return n.decode()
+}
+
+func (n *node) decode() (*types.Package, error) {
+	if n.types.Complete() {
+		return n.types, nil
+	}
+	view := map[string]*types.Package{"unsafe": types.Unsafe}
+	var walk func(*node) error
+	walk = func(d *node) error {
+		for _, x := range d.deps {
+			if _, ok := view[x.pkg.Path()]; ok {
+				continue
+			}
+			view[x.pkg.Path()] = x.types
+			if _, err := x.decode(); err != nil {
+				return err
+			}
+			if err := walk(x); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	if err := walk(n); err != nil {
+		return nil, err
+	}
+	data := n.exportData()
+	if data == nil {
+		return nil, fmt.Errorf("package %q has no export data", n.pkg.ID)
+	}
+	view[n.pkg.Path()] = n.types
+	p, err := gcexportdata.Read(bytes.NewReader(data), n.g.fset, view, n.pkg.Path())
+	if err == nil {
+		n.export = nil
+	}
+	return p, err
 }
 
 func (n *node) analyze(fset *token.FileSet, syntax []*ast.File, pkg *types.Package, info *types.Info, imports map[string]*types.Package) error {

@@ -57,6 +57,7 @@ var leverSwitches = map[string]func(*tuning){
 	"prefilter":      func(t *tuning) { t.levers.Prefilter = false },
 	"critical-path":  func(t *tuning) { t.levers.CriticalPath = false },
 	"scoped-facts":   func(t *tuning) { t.levers.ScopedFacts = false },
+	"shared-imports": func(t *tuning) { t.levers.SharedImports = false },
 	"list-cache":     func(t *tuning) { t.listCache = false },
 	"memory-budget":  func(t *tuning) { t.budget = 0 },
 }
@@ -82,7 +83,7 @@ func tune(off []string) (tuning, error) {
 	return t, nil
 }
 
-func runTyped(ctx context.Context, r typedRequest, mem *cache.Memory) (typedOutcome, error) {
+func runTyped(ctx context.Context, r typedRequest, state daemonState) (typedOutcome, error) {
 	t, err := tune(r.Off)
 	if err != nil {
 		return typedOutcome{}, err
@@ -112,8 +113,8 @@ func runTyped(ctx context.Context, r typedRequest, mem *cache.Memory) (typedOutc
 			remote = cache.NewTolerant(rs)
 			store = cache.Layered{Fast: store, Slow: remote}
 		}
-		if mem != nil {
-			store = cache.Layered{Fast: mem, Slow: store}
+		if state.mem != nil {
+			store = cache.Layered{Fast: state.mem, Slow: store}
 		}
 	}
 	lister := newLister(r, loadDir)
@@ -122,7 +123,7 @@ func runTyped(ctx context.Context, r typedRequest, mem *cache.Memory) (typedOutc
 		loader = typed.CachedList{List: lister, Store: store}
 	}
 	defer debug.SetGCPercent(debug.SetGCPercent(100))
-	res, err := typed.Run(ctx, typed.Options{Dir: r.Root, Patterns: []string{"./..."}, Analyzers: as, Loader: loader, Store: store, Workers: r.Workers, Version: buildVersion(), Levers: t.levers, Budget: t.budget})
+	res, err := typed.Run(ctx, typed.Options{Dir: r.Root, Patterns: []string{"./..."}, Analyzers: as, Loader: loader, Store: store, Workers: r.Workers, Version: buildVersion(), Levers: t.levers, Budget: t.budget, Universe: state.universe})
 	if err != nil {
 		return typedOutcome{}, err
 	}

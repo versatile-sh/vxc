@@ -116,6 +116,16 @@ func (s *factStore) bind(pass *analysis.Pass, a *analysis.Analyzer) {
 	pass.AllPackageFacts = func() []analysis.PackageFact { return s.allPackages(a, pass.Pkg) }
 }
 
+func (s *factStore) pkg(path string, o *node) *types.Package {
+	if p := s.imports[path]; p != nil {
+		return p
+	}
+	if s.n.g.opts.Levers.SharedImports && o.types.Complete() {
+		return o.types
+	}
+	return nil
+}
+
 func (s *factStore) allObjects(a *analysis.Analyzer) []analysis.ObjectFact {
 	var out []analysis.ObjectFact
 	for _, k := range s.order {
@@ -125,7 +135,7 @@ func (s *factStore) allObjects(a *analysis.Analyzer) []analysis.ObjectFact {
 	}
 	s.owner("")
 	for path, o := range s.scope {
-		pkg := s.imports[path]
+		pkg := s.pkg(path, o)
 		if pkg == nil {
 			continue
 		}
@@ -150,7 +160,7 @@ func (s *factStore) allPackages(a *analysis.Analyzer, self *types.Package) []ana
 	}
 	s.owner("")
 	for path, o := range s.scope {
-		pkg := s.imports[path]
+		pkg := s.pkg(path, o)
 		if pkg == nil {
 			continue
 		}

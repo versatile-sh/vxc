@@ -35,7 +35,9 @@ func analyzerNames(as []typed.Analyzer) []string {
 	return out
 }
 
-func runLocal(r typedRequest) (typedOutcome, error) { return runTyped(context.Background(), r, nil) }
+func runLocal(r typedRequest) (typedOutcome, error) {
+	return runTyped(context.Background(), r, daemonState{})
+}
 
 func runInDaemon(errOut io.Writer) func(typedRequest) (typedOutcome, error) {
 	return func(r typedRequest) (typedOutcome, error) {
@@ -166,7 +168,7 @@ func serve(sock string, idle time.Duration) error {
 		return err
 	}
 	defer os.Remove(sock)
-	mem := cache.NewMemory()
+	state := daemonState{mem: cache.NewMemory(), universe: typed.NewUniverse()}
 	timer := time.AfterFunc(idle, func() { _ = ln.Close() })
 	for {
 		conn, err := ln.Accept()
@@ -174,7 +176,7 @@ func serve(sock string, idle time.Duration) error {
 			return nil
 		}
 		timer.Stop()
-		if answer(conn, mem) {
+		if answer(conn, state) {
 			return nil
 		}
 		timer.Reset(idle)
@@ -194,7 +196,13 @@ func stopDaemon(sock string) error {
 	return json.NewDecoder(conn).Decode(&rep)
 }
 
-func answer(conn net.Conn, mem *cache.Memory) (stop bool) {
+// daemonState is what the daemon keeps between requests: the cache entries and the decoded types.
+type daemonState struct {
+	mem      *cache.Memory
+	universe *typed.Universe
+}
+
+func answer(conn net.Conn, state daemonState) (stop bool) {
 	defer conn.Close()
 	var r typedRequest
 	if err := json.NewDecoder(conn).Decode(&r); err != nil {
@@ -205,7 +213,7 @@ func answer(conn net.Conn, mem *cache.Memory) (stop bool) {
 		_ = json.NewEncoder(conn).Encode(rep)
 		return true
 	}
-	o, err := runTyped(context.Background(), r, mem)
+	o, err := runTyped(context.Background(), r, state)
 	if err != nil {
 		rep.Err = err.Error()
 	}

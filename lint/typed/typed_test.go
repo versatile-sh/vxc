@@ -309,6 +309,65 @@ func TestAConstantValueEditRechecksItsDependents(t *testing.T) {
 	}
 }
 
+func TestSharedImportsGiveTheSameFindings(t *testing.T) {
+	dir := fixture(t)
+	edit(t, filepath.Join(dir, "r/r.go"), "N int", "N  int\n\tmu sync.Mutex")
+	edit(t, filepath.Join(dir, "r/r.go"), "{ _ = format; _ = args }", "{ fmt.Printf(format, args...) }")
+	as, err := typed.Select([]string{"all"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got [2][]string
+	for i, shared := range []bool{true, false} {
+		levers := typed.AllLevers()
+		levers.SharedImports = shared
+		res, err := typed.Run(t.Context(), typed.Options{Dir: dir, Patterns: []string{"./..."}, Analyzers: as, Loader: typed.GoList{}, Workers: 4, Version: "v1", Levers: levers})
+		if err != nil || len(res.Errors) > 0 {
+			t.Fatal(err, res.Errors)
+		}
+		for _, f := range res.Findings {
+			got[i] = append(got[i], fmt.Sprintf("%d:%s:%s", f.Pos.Line, f.Rule, f.Message))
+		}
+	}
+	if len(got[0]) == 0 || !slices.Equal(got[0], got[1]) {
+		t.Fatalf("shared imports %v, per node %v", got[0], got[1])
+	}
+}
+
+func TestAUniverseKeptAcrossRunsGivesTheFindingsOfAFreshRun(t *testing.T) {
+	dir := fixture(t)
+	as, err := typed.Select([]string{"all"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	u := typed.NewUniverse()
+	store := cache.NewMemory()
+	edits := []func(){
+		func() {},
+		func() { edit(t, filepath.Join(dir, "p/p.go"), "_ = w", "_ = w\n\t_ = 1") },
+		func() { edit(t, filepath.Join(dir, "r/r.go"), "N int", "N  int\n\tmu sync.Mutex") },
+		func() {
+			edit(t, filepath.Join(dir, "r/r.go"), "{ _ = format; _ = args }", "{ fmt.Printf(format, args...) }")
+		},
+	}
+	for i, e := range edits {
+		e()
+		res, err := typed.Run(t.Context(), typed.Options{Dir: dir, Patterns: []string{"./..."}, Analyzers: as, Loader: typed.GoList{}, Store: store, Workers: 2, Version: "v1", Levers: typed.AllLevers(), Universe: u})
+		if err != nil || len(res.Errors) > 0 {
+			t.Fatal(err, res.Errors)
+		}
+		fresh := lint(t, dir, nil, nil, "v1")
+		var got []string
+		for _, f := range res.Findings {
+			rel, _ := filepath.Rel(dir, f.Pos.Filename)
+			got = append(got, fmt.Sprintf("%s:%d: %s: %s", rel, f.Pos.Line, f.Rule, f.Message))
+		}
+		if !slices.Equal(got, fresh.findings) {
+			t.Errorf("edit %d: universe %v, fresh %v", i, got, fresh.findings)
+		}
+	}
+}
+
 func TestPrefilterSkipsPackagesNoAnalyzerCanReport(t *testing.T) {
 	dir := fixture(t)
 	got := lint(t, dir, nil, nil, "v1", "errorsas")

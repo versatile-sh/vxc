@@ -297,7 +297,7 @@ Results are kept in `typed/` of the vxc cache (`vxc` under the user cache direct
 
 `-loader kit` (the default) lists packages with vxc's own loader and falls back to `go list` for GOPATH mode, the `all`, `std` and `cmd` patterns and any package that fails to load; `-loader go-list` always runs `go list`. Both give the same package graph.
 
-`-typed-off` switches engine optimisations off for measurement (`signature-deps`, `cutoff`, `prefilter`, `critical-path`, `scoped-facts`, `list-cache`, `memory-budget`); the findings do not change.
+`-typed-off` switches engine optimisations off for measurement (`signature-deps`, `cutoff`, `prefilter`, `critical-path`, `scoped-facts`, `shared-imports`, `list-cache`, `memory-budget`); the findings do not change.
 
 Memory: packages are checked in parallel only while the source they hold in memory stays under 4 MiB (a package larger than that runs alone), and the typed tier runs the garbage collector at its default target instead of the 400 percent the syntax tier uses. On prometheus with the SA checks this keeps the peak at about 1.8 GB.
 

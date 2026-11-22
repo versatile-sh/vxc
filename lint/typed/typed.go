@@ -6,6 +6,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"go/token"
+	"go/types"
 	"runtime"
 	"slices"
 	"strings"
@@ -25,6 +27,7 @@ type Levers struct {
 	Prefilter         bool
 	CriticalPath      bool
 	ScopedFacts       bool
+	SharedImports     bool
 }
 
 // DefaultBudget is the source size of packages checked at once that keeps prometheus under the peak memory of its peers.
@@ -32,7 +35,7 @@ const DefaultBudget = 4 << 20
 
 // AllLevers returns every lever on.
 func AllLevers() Levers {
-	return Levers{SignatureOnlyDeps: true, Cutoff: true, Prefilter: true, CriticalPath: true, ScopedFacts: true}
+	return Levers{SignatureOnlyDeps: true, Cutoff: true, Prefilter: true, CriticalPath: true, ScopedFacts: true, SharedImports: true}
 }
 
 // Options configures one run. A nil Store runs without a cache; Version salts every key, so a new build never reads
@@ -47,6 +50,7 @@ type Options struct {
 	Version   string
 	Levers    Levers
 	Budget    int64
+	Universe  *Universe
 }
 
 // Stats counts what a run did: packages in the graph, how many were analysed for findings, type-checked, served by
@@ -92,6 +96,13 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 	if workers <= 0 {
 		workers = runtime.GOMAXPROCS(0)
 	}
+	if u := opts.Universe; u != nil && opts.Levers.SharedImports {
+		u.mu.Lock()
+		defer u.mu.Unlock()
+		g.fset = u.reset()
+		g.universe = u
+		defer u.keep(g.nodes)
+	}
 	g.schedule(ctx, workers)
 	return g.result(), ctx.Err()
 }
@@ -118,12 +129,16 @@ type graph struct {
 	stats  Stats
 	report map[*analysis.Analyzer]string
 	budget *budget
+	fset   *token.FileSet
+	decode sync.Mutex
+
+	universe *Universe
 
 	cacheErr atomic.Pointer[error]
 }
 
 func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
-	g := &graph{env: env, opts: opts, byID: map[string]*node{}, report: map[*analysis.Analyzer]string{}, budget: newBudget(opts.Budget)}
+	g := &graph{env: env, opts: opts, byID: map[string]*node{}, report: map[*analysis.Analyzer]string{}, budget: newBudget(opts.Budget), fset: token.NewFileSet()}
 	var enabled []*analysis.Analyzer
 	for _, a := range opts.Analyzers {
 		enabled = append(enabled, a.Analyzer)
@@ -153,7 +168,7 @@ func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
 			errs = append(errs, failure{p.ID, fmt.Errorf("%s: %s", p.ID, strings.TrimSpace(p.Error.Err))})
 			continue
 		}
-		n := &node{pkg: p, g: g, mode: modeSig}
+		n := &node{pkg: p, g: g, mode: modeSig, types: types.NewPackage(p.Path(), p.Name)}
 		if len(g.facts) > 0 {
 			n.mode = modeFacts
 		}
