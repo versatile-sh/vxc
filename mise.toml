@@ -94,8 +94,13 @@ description = "Conformance matrix: every scenario of bench/conformance/scenarios
 run = "go run ./bench/cmd/vxbench conform -require-peers -min 100"
 
 [tasks."conform:fast"]
-description = "The conformance matrix without the scenarios tagged slow (three of the four vxtest layouts), then the docs site drift check; in mise run check and both pre-push gates: well under 60 s when no site source changed"
-run = ["go run ./bench/cmd/vxbench conform -require-peers -exclude-tags slow", { task = "site:drift" }]
+description = "The conformance matrix without the scenarios tagged slow (three of the four vxtest layouts), the benchmark record check (vxbench results -check) and the exact work of the fast scenarios against their records, then the docs site drift check; in mise run check and both pre-push gates"
+run = [
+  "go run ./bench/cmd/vxbench conform -require-peers -exclude-tags slow",
+  "go run ./bench/cmd/vxbench results -check",
+  "go run ./bench/cmd/vxbench scenario verify -at head -work-only -tags fast",
+  { task = "site:drift" },
+]
 
 [tasks."site:drift"]
 description = "When the branch changes a source the docs site is generated from (docs/site/scripts/generate.inputs: Go of lint, kit and parser, rule docs, the config and schema, benchmark data, the changelog and root docs), regenerate docs/site/content and fail on any difference"
@@ -138,8 +143,21 @@ run = "cd kit && go test -tags parity -count=1 -v -timeout 30m -run Corpus ./loa
 description = "vxtest selection replayed on etcd and prometheus: injected faults and recorded commits must miss no failure of the full go test run; VXTEST_REPLAY_ETCD=<etcd work tree> VXTEST_REPLAY_PROM=<prometheus work tree> [VXTEST_REPLAY_HISTORY=200] mise run replay"
 run = "cd test && go test -tags replay -count=1 -v -timeout 60m -run Replay ./app"
 
-[tasks.bench]
+[tasks."bench:engine"]
+description = "Go benchmarks of the lint engine: BenchmarkLint ten times per schedule, written to bench.out for benchstat"
 run = "go test -run '^$' -bench . -benchmem -count 10 ./lint/service | tee bench.out"
+
+[tasks.bench]
+description = "Measure scenarios of docs/benchmarks/scenarios.json at their pins and append one record each to docs/benchmarks/history.jsonl: mise run bench -- <scenario-id>... (VX_BENCH_LOCK names the lock file)"
+run = "go run ./bench/cmd/vxbench scenario run"
+
+[tasks."bench:verify"]
+description = "Re-run recorded scenarios at the record's commit and fail on drift (instructions beyond the tolerance, different work): mise run bench:verify -- <scenario-id|commit>..."
+run = "go run ./bench/cmd/vxbench scenario verify"
+
+[tasks.results]
+description = "Regenerate the record tables of docs/benchmarks/results.md from history.jsonl and tables.json"
+run = "go run ./bench/cmd/vxbench results"
 
 [tasks.rust]
 description = "Build and lint the tree-sitter probe"

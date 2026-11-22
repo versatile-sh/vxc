@@ -35,6 +35,11 @@ export function escapeMdx(text: string): string {
   return outsideCode(text, (chunk) => chunk.replace(/[{}<>]/g, (c) => `\\${c}`));
 }
 
+/** Drops the lines that are only an HTML comment (the record markers of results.md), which MDX cannot hold. */
+export function stripComments(text: string): string {
+  return text.replace(/^<!--.*-->(\n|$)/gm, "");
+}
+
 /** Drops the first `# Title` line. */
 export function stripTitle(text: string): string {
   return text.replace(/^# [^\n]*\n+/, "");

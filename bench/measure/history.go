@@ -2,6 +2,8 @@ package measure
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -46,9 +48,80 @@ type Row struct {
 	PValueCPU     any         `json:"p_value_cpu,omitempty"`
 	PValueRSS     any         `json:"p_value_rss,omitempty"`
 	Preliminary   bool        `json:"preliminary,omitempty"`
+	V             int         `json:"v,omitempty"`
+	Scenario      string      `json:"scenario,omitempty"`
+	Command       []string    `json:"command,omitempty"`
+	BinarySHA256  string      `json:"binary_sha256,omitempty"`
+	PeerSHA256    string      `json:"peer_sha256,omitempty"`
+	CorpusTree    string      `json:"corpus_tree,omitempty"`
+	Cache         string      `json:"cache,omitempty"`
+	Lock          string      `json:"lock,omitempty"`
+	Env           *RunEnv     `json:"env,omitempty"`
+	Samples       *Samples    `json:"samples,omitempty"`
+	Instructions  *float64    `json:"instructions,omitempty"`
+	Work          *Work       `json:"work,omitempty"`
+	Provenance    string      `json:"provenance,omitempty"`
+	Corrects      []string    `json:"corrects,omitempty"`
+	Invalid       bool        `json:"invalid,omitempty"`
 }
 
-var sources = []string{"vxbench compare", "vxbench run", "vxbench probe parser", "gvbench compare", "gvbench run", "tm rusage", "backfill"}
+// Recorded is the version of the record format with the reproduction fields; rows without it are legacy.
+const Recorded = 2
+
+// RunEnv is the machine and the budget of a record: machine id hash, CPU, kernel, governor, boost, Go, the pinned CPUs,
+// GOMAXPROCS, GOGC, ASLR, the memory ceiling and the load average before and after.
+type RunEnv struct {
+	Machine     string  `json:"machine"`
+	CPUModel    string  `json:"cpu_model,omitempty"`
+	Kernel      string  `json:"kernel,omitempty"`
+	Governor    string  `json:"governor,omitempty"`
+	Boost       string  `json:"boost,omitempty"`
+	Go          string  `json:"go,omitempty"`
+	CPUs        string  `json:"cpus"`
+	GOMAXPROCS  int     `json:"gomaxprocs"`
+	GOGC        string  `json:"gogc"`
+	ASLROff     bool    `json:"aslr_off"`
+	MemoryMax   string  `json:"memory_max,omitempty"`
+	Load1Before float64 `json:"load1_before"`
+	Load1After  float64 `json:"load1_after"`
+}
+
+// Samples holds every measured run of a record, in run order: wall and CPU seconds, peak RSS in KiB and instructions retired.
+type Samples struct {
+	WallS        []float64 `json:"wall_s"`
+	CPUS         []float64 `json:"cpu_s"`
+	RSSKiB       []int64   `json:"rss_kib"`
+	Instructions []int64   `json:"instructions,omitempty"`
+}
+
+// Work is the exact, machine-independent result of a record: exit code, output lines and the SHA-256 of the output.
+type Work struct {
+	Exit         int    `json:"exit"`
+	OutputLines  int    `json:"output_lines"`
+	OutputSHA256 string `json:"output_sha256"`
+}
+
+// Missing lists the reproduction fields a recorded row lacks; legacy rows (no v) report none, the check lists them apart.
+func (r Row) Missing() []string {
+	if r.V < Recorded {
+		return nil
+	}
+	var out []string
+	for name, empty := range map[string]bool{
+		"scenario": r.Scenario == "", "command": len(r.Command) == 0, "tool_version": r.ToolVersion == "",
+		"binary_sha256": r.BinarySHA256 == "" && r.PeerSHA256 == "", "corpus_commit": r.CorpusCommit == "", "corpus_tree": r.CorpusTree == "",
+		"cache": r.Cache == "", "lock": r.Lock == "", "env": r.Env == nil || r.Env.Machine == "" || r.Env.CPUs == "",
+		"samples": r.Samples == nil || len(r.Samples.WallS) == 0, "work": r.Work == nil || r.Work.OutputSHA256 == "",
+	} {
+		if empty {
+			out = append(out, name)
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
+var sources = []string{"vxbench scenario", "vxbench compare", "vxbench run", "vxbench probe parser", "gvbench compare", "gvbench run", "tm rusage", "backfill", "import", "correction"}
 
 var modes = []string{"warm", "cold", "rerun", "inner", "new-from-rev"}
 
@@ -78,6 +151,15 @@ func (r Row) Validate() error {
 	}
 	if r.Ratio != nil && r.BaselineTool == nil {
 		return errors.New("ratio without baseline_tool")
+	}
+	if (r.Source == "correction") != (len(r.Corrects) > 0) || (r.Source == "correction" && r.Note == "") {
+		return errors.New("a correction names the records it corrects and why in note, and only a correction does")
+	}
+	if r.Source == "import" && r.Provenance == "" {
+		return errors.New("an imported row needs provenance")
+	}
+	if m := r.Missing(); len(m) > 0 {
+		return fmt.Errorf("recorded row lacks %v", m)
 	}
 	return nil
 }
@@ -127,4 +209,36 @@ func LinkRatios(rows []Row) {
 			}
 		}
 	}
+}
+
+// RecordID is the immutable id of a history line: the first 10 hex digits of the SHA-256 of its bytes, so editing a line changes its id.
+func RecordID(line []byte) string {
+	sum := sha256.Sum256(bytes.TrimSpace(line))
+	return hex.EncodeToString(sum[:5])
+}
+
+// Record is one history line with its id.
+type Record struct {
+	ID  string
+	Row Row
+}
+
+// ReadHistory returns every line of a history file in order, with its id; a line that does not decode is an error naming it.
+func ReadHistory(path string) ([]Record, error) {
+	raw, err := os.ReadFile(filepath.Clean(path))
+	if err != nil {
+		return nil, err
+	}
+	var out []Record
+	for i, line := range bytes.Split(raw, []byte("\n")) {
+		if len(bytes.TrimSpace(line)) == 0 {
+			continue
+		}
+		var r Row
+		if err := json.Unmarshal(line, &r); err != nil {
+			return nil, fmt.Errorf("%s:%d: %w", path, i+1, err)
+		}
+		out = append(out, Record{ID: RecordID(line), Row: r})
+	}
+	return out, nil
 }

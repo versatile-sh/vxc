@@ -46,7 +46,7 @@ The check is the parity test in `lint/internal/paritytest`: `VX_PARITY_DIR=<corp
 
 golangci-lint keys its result cache on file contents only, not on the environment: the same files linted under `GOOS=windows` and then on Linux replay the Windows issues (reproduced with golangci-lint 2.15.0: a `b_windows.go` with an `init` is reported on Linux from the shared cache, and not with an empty one). So a run that changes `GOOS`, `GOARCH`, tags or `CGO_ENABLED` never shares a golangci-lint cache with a run under another environment: each environment gets its own cache folder (`GOLANGCI_LINT_CACHE`), as the conformance suite does, or the cache is emptied. A shared cache would credit golangci-lint with work it did not do, and could report findings that are wrong for the build.
 
-vxlint has no cache of any kind, so its warm and cold runs do the same work. The module download cache stays filled in both scenarios: no network time is measured. A CI runner that restores a build cache is closer to warm.
+vxlint has a per-file result cache; every equal-work timing runs it with `-no-cache`, so its warm and cold runs do the same work. A rerun served from result caches is its own scenario (`rerun`), with both tools cached. The module download cache stays filled in both scenarios: no network time is measured. A CI runner that restores a build cache is closer to warm.
 
 ## Verdict targets
 
@@ -55,7 +55,7 @@ Each verdict carries targets next to its measurement. A target is met when the l
 | Tool | Peer | Target | Scope | Why |
 |---|---|---|---|---|
 | vxlint | golangci-lint | warm >= 30x | medium and large corpora | golangci-lint pays for loading and type-checking every package even for these syntax rules; vxlint's floor is one parse of each file, and the measured warm ratio already grows with the corpus. Small corpora are dominated by process start, so they are not held to it. |
-| vxlint | golangci-lint | cold >= 100x | every corpus | A fresh CI runner compiles every dependency for golangci-lint; vxlint needs no build cache, so cold equals warm on its side. |
+| vxlint | golangci-lint | cold >= 100x | every corpus | A fresh CI runner compiles every dependency for golangci-lint; vxlint needs no build cache, so a cold run with -no-cache costs what a warm one does. |
 | vxlint | golangci-lint | cpu >= 30x | every corpus | CPU is what a shared runner bills; skipping the package load removes most of the peer's CPU on every corpus size. |
 | vxlint typed tier | staticcheck | warm >= 5x, blocker | every corpus | staticcheck type-checks each package from source and builds SSA for every check; the typed tier loads packages with kit/load and runs only the analyzers an enabled rule needs. A release blocker for the typed tier. |
 | vxlint typed tier | staticcheck | ram >= 1x, blocker | every corpus | Peak memory at or below staticcheck's, so the typed tier fits wherever staticcheck runs today. A release blocker. |
@@ -141,7 +141,7 @@ Each case has a vxlint command, one or more **peers** (the other tools, each wit
 
 | Scenario | What it simulates | How |
 |---|---|---|
-| `warm` | A developer running the linter again on a machine that has built the project before | The Go build cache (`GOCACHE`) is warm; golangci-lint's result cache is cleaned before every golangci-lint run, so it re-analyses instead of replaying a cached answer. vxlint has no cache |
+| `warm` | A developer running the linter again on a machine that has built the project before | The Go build cache (`GOCACHE`) is warm; golangci-lint's result cache is cleaned before every golangci-lint run, so it re-analyses instead of replaying a cached answer. vxlint runs with `-no-cache` |
 | `cold-ci` | A fresh CI runner | Before every run of **both** tools: a fresh `git clone` of the corpus at its pinned commit, an empty `GOCACHE` and an empty golangci-lint cache (`bench/suites/go/cases` has no other cache to empty: revive and forbidigo keep none of their own, staticcheck is not a peer). The clone and the cache cleaning are outside the timer. The module cache (`GOMODCACHE`) stays warm, so no number includes a network download |
 
 No result cache serves an answer in either scenario: golangci-lint's is cleaned or emptied, revive and forbidigo keep none, and vxlint runs with `-no-cache` (the binary of the `cases-2026-11-22` session predates vxlint's per-file result cache and has none). A rerun served from result caches is a different job and, when measured, a separate `cached` scenario with both tools cached.
@@ -211,6 +211,55 @@ Each history row records the median, the minimum, the 95% bootstrap interval of 
 
 Each pair has its own vxlint runs, so a case has one vxlint median per peer; the `cases` block shows each peer against the vxlint runs of its own pair.
 
+## Records: what a published number is
+
+Every number in `results.md` and in the measured blocks of `src/data.json` comes from a record of `history.jsonl`, the one source of truth.
+
+### The record
+
+One line of `history.jsonl` is one measured command on one corpus. A record is immutable: it is never edited or removed, a later record corrects it, and its id is the first 10 hex digits of the SHA-256 of its line. `vxbench results -check` fails when a line present on `origin/main` was changed or removed. The file at a release tag is that release's record set: `git show vX.Y.Z:docs/benchmarks/history.jsonl`.
+
+A correction is a record with `source: correction`, `corrects` (the ids it corrects) and the reason in `note`; with `invalid: true` the records it names are not publishable: every generated table, the verdicts and the report leave them out, a document that cites them fails the check, and the Re-measure list shows them with the reason. The first corrections mark the kubernetes full-run rows of session `usecases-2026-11-22-k8s` invalid (vxlint cached against golangci-lint with its caches reset) and name the binary of the vxfmt 0.1.1-dev gofumpt row.
+
+A record of format 2 (`"v": 2`, written by `vxbench scenario run`) holds every field needed to run it again:
+
+| Field | Holds |
+|---|---|
+| `scenario`, `command` | The scenario id of `scenarios.json` and its argv, with the `{vxc}`, `{root}` and `{cache}` placeholders unresolved |
+| `vxlint_commit`, `tool_version`, `binary_sha256` | The vxc commit built, and the SHA-256 of the binary measured; for a peer, `peers` (the pins of `kit/peers/peers.toml`, checked before the run) and `peer_sha256` |
+| `corpus`, `corpus_commit`, `corpus_tree` | The corpus id, its full pinned commit and git tree hash; a checkout at another commit, tree or with local changes fails the run |
+| `cache` | The declared cache state of each side, `result=<state>` for the tool's result cache and `build=<state>` for the Go build cache: `none` (no cache: `-no-cache` for vxc, the `reset` paths deleted before every run for a peer), `cold` (deleted before every run) or `warm` (primed once by the `prime` command) |
+| `env` | A hash of `/etc/machine-id`, the CPU model, kernel, governor, boost, Go version, the pinned CPUs, `GOMAXPROCS`, `GOGC`, whether ASLR was off (`setarch -R`), the memory ceiling and the load average before and after |
+| `lock` | The lock file held for the whole measurement, or `none` |
+| `samples` | Every measured run in order: `wall_s`, `cpu_s` (user plus system), `rss_kib` and `instructions` (retired, user space, `perf stat -e instructions:u`) |
+| `instructions` | The median of the instruction samples: the headline number |
+| `work` | The exact result: exit code, number of output lines and the SHA-256 of the sorted output lines (the corpus path removed). Every run, warm-ups included, must give the same work or the run fails as not deterministic |
+| `preliminary` | `true` when the scenario ran outside the measurement lock or with less than its runs |
+
+Records without `v` are legacy (written before 2026-11-23 or imported with `source: import` and a `provenance` that names the raw file they come from). They carry medians, sometimes raw samples, but no scenario, binary hash or pins, so they cannot be run again as they were; the generated Re-measure list of `results.md` counts them per session. After 2026-11-22 every new record must be format 2.
+
+### What is deterministic, what is not, and the tolerances
+
+| Metric | Kind | Tolerance on `mise run bench:verify` |
+|---|---|---|
+| `work` (exit, output lines, output hash) | Exact, machine-independent | Must be identical |
+| `corpus_tree` | Exact | Must be identical |
+| `instructions` | Deterministic for one binary on one CPU model: one pinned core, `GOMAXPROCS=1` by the CPU list, `GOGC` fixed, ASLR off | Within 1% of the record (`tolerance` per scenario), compared only when the binary hash is the record's |
+| Wall time, CPU seconds, peak RSS | Machine and load dependent | Not verified; always reported with n, median, minimum and every run, labelled as machine-dependent |
+
+Allocation counts and the tools' own work counters (files parsed, packages loaded, binaries linked, tests run) are not recorded yet: they need each tool to report them, and they will join `work` when it does.
+
+### Producing a number
+
+1. Add the scenario to `scenarios.json`: tool, corpus, mode, argv, cache state, CPUs, runs. Build placeholders (`{vxc}` built from `./cmd/vxc`) make the vxc binary part of the record. The runner refuses a scenario whose cache declaration its command does not enforce (a vxc side with no result cache that lacks `-no-cache`, a peer with no result cache and no `reset`, a warm cache with no `prime`) and a pair whose sides differ in whether a result cache serves the answer: equal work is checked before anything runs.
+2. `VX_BENCH_LOCK=<lock file> mise run bench -- <scenario-id>...`, from a committed checkout (it refuses uncommitted changes, so the record's commit names the measured source), builds the binaries with `-trimpath -buildvcs=false` (the hash depends on the source and the toolchain only), checks the corpus pin and the peer pins, primes or resets the caches, runs the warm-up and the runs under `taskset`, `nice 19` and the memory ceiling, counts instructions with `perf stat`, and appends one format-2 record per scenario. A scenario with `baseline` measured in the same call gets the ratio, its bootstrap interval and the Mann-Whitney p.
+3. Add a table to `tables.json` (the records it selects and its columns) and a `<!-- table:<id> -->` block to `results.md`, then `mise run results`. A table of `results.md` that is not generated must carry `<!-- unbacked: reason -->`, which puts it on the Re-measure list.
+4. `mise run check` runs `vxbench results -check` (in `conform:fast`): it fails when `results.md` is stale, a table has neither a block nor an unbacked mark, a session or record cited in `results.md`, this file or the README, or a `session` of `data.json`, is not in `history.jsonl`, a measured object of `data.json` has no session nor `unbacked` reason, a format-2 record lacks a reproduction field, a record dated after 2026-11-22 is not format 2, or a line of `origin/main` was edited.
+
+### Proving a version's number
+
+`mise run bench:verify -- <scenario-id|commit>` re-runs the latest record of each scenario (or every scenario recorded at that commit): it builds vxc at the record's commit in a temporary worktree, checks the same corpus tree and peer pins, runs the same command and fails when the work differs or the instructions drift beyond the tolerance. `conform:fast` runs the scenarios tagged `fast` (small corpora) with `-at head -work-only`: the exact work of the current tree must equal the latest record, so a change of behaviour on those corpora must come with a new record.
+
 ## Reproduce
 
 Build the tools:
@@ -262,7 +311,7 @@ Install the pinned tools of `bench/suites/typescript/package.json` in their own 
 
 ## Micro-benchmarks
 
-`mise run bench` runs `BenchmarkLint` ten times per schedule on a generated corpus and writes `bench.out`. Compare two revisions with [benchstat](https://pkg.go.dev/golang.org/x/perf/cmd/benchstat). A change to the engine that slows any schedule by more than the noise benchstat reports is not merged without a reason in its pull request.
+`mise run bench:engine` runs `BenchmarkLint` ten times per schedule on a generated corpus and writes `bench.out`. Compare two revisions with [benchstat](https://pkg.go.dev/golang.org/x/perf/cmd/benchstat). A change to the engine that slows any schedule by more than the noise benchstat reports is not merged without a reason in its pull request.
 
 ## Market use cases
 
@@ -274,15 +323,15 @@ How large companies run these checks, from the market notes of the study (`studi
 |---|---|---|---|
 | Developer inner loop | `uc1-inner-loop.sh` | kubernetes at `43cbb94ee`, the files of a real merged PR edited again before every run: the most recent of the last 200 PR merges that touched exactly one `.go` file of the root module outside `test/` (`112c4b98a8b`, `pkg/features/kube_features.go`), and the most recent that touched exactly ten (`5ea8f9b0cf0`); both tools lint the smallest set of directories that holds the files, recursively; build and lint caches warm, as on a developer machine. The gofmt, goimports and `go test` runs of the same edit are recorded beside it, with no vxc side until vxfmt and vxtest ship | `vxbench compare`, 20 interleaved runs, bootstrap interval and Mann-Whitney p |
 | Pull-request CI | `uc2-pr-replay.sh` | real merged PRs checked out one at a time: 8 prometheus commits from the study's replay list, stratified by changed files, and 4 kubernetes PR merges, stratified the same way from the last 200 first-parent merges; the whole module linted, once with every cache empty (a fresh runner) and once with the build and lint caches restored from a snapshot taken at the pinned head (a runner that restores the cache of `main`) | one run per tool per PR, both from the same checkout; the ratio is the median over PRs of the per-PR ratio, with a seeded bootstrap interval over PRs and an exact two-sided sign test |
-| Monorepo full run | `uc3-full-run.sh` | kubernetes, whole module, warm build cache with the lint result cache emptied (20 runs), and cold (3 runs) | as in Runs and statistics; cold rows carry no interval |
+| Monorepo full run | `uc3-full-run.sh` | kubernetes, whole module, warm build cache with the lint result cache emptied (20 runs), and cold (3 runs); vxlint always with `-no-cache` (the first session ran it cached, so its rows are invalid) | as in Runs and statistics; cold rows carry no interval |
 | Nightly full run | none, derived | the cold full run of the previous row, priced | arithmetic on measured medians |
 | Merge-queue throughput | none, derived | PRs per hour one runner validates one at a time: 3600 divided by the median per-PR wall time of the PR-CI rows | arithmetic on measured medians |
 
-Cache state is part of each scenario. The inner loop is a cached rerun on both sides: golangci-lint keeps its build and result caches and misses only on the edited packages, and vxlint, once its per-file result cache ships, keeps that cache the same way. Pull-request CI on a fresh runner and the cold full run start with every cache of both tools empty; there `VX_NOCACHE=-no-cache` makes the scripts run vxlint without its cache. The vxlint measured in session `usecases-2026-11-22` (main at `048f231`) has no cache, so its warm and cold runs do the same work.
+Cache state is part of each scenario. The inner loop is a cached rerun on both sides: golangci-lint keeps its build and result caches and misses only on the edited packages, and vxlint keeps its per-file result cache the same way. Pull-request CI on a fresh runner and the cold full run start with every cache of both tools empty; there `VX_NOCACHE=-no-cache` makes the scripts run vxlint without its cache. The vxlint measured in session `usecases-2026-11-22` (main at `048f231`) has no cache, so its warm and cold runs do the same work.
 
 Before any ratio, the findings of both tools are compared line by line for that exact scope and commit (`parity.sh` for the inner loop and the full run; the outputs of the measured runs themselves for the PR replay). A PR whose findings differ, or where golangci-lint fails instead of reporting, is dropped and counted.
 
-Out of every number: the clone, the module download (the module cache stays filled, which favours golangci-lint, the only side that needs modules), restoring the cache (unmeasured, before the timed run), the build and the tests. vxfmt and vxtest do not ship yet, so their rows hold the incumbent's time and an empty vxc side; the scripts take them as soon as they land.
+Out of every number: the clone, the module download (the module cache stays filled, which favours golangci-lint, the only side that needs modules), restoring the cache (unmeasured, before the timed run), the build and the tests. The use-case session measured the lint pair; its formatter and test rows hold the incumbent's time only. vxfmt and vxtest against their incumbents are measured in their own sections of results.md.
 
 ### The economics model
 

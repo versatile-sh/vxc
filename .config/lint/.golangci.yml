@@ -121,8 +121,9 @@ linters:
       - path: '(^|/)app/daemon\.go$'
         linters: [gosec]
         text: 'G204'
-      # The benchmark runner reads the suite file it was given, writes outputs into the directory it was given and runs its commands.
-      - path: '(^|/)(measure/(suite|measure)|app/(bench|benchrun|mutate))\.go$'
+      # The benchmark runner reads the suite file it was given, writes outputs into the directory it was given and runs its commands;
+      # the scenario runner and the results generator read and write the benchmark files of the checkout and run git, go build and the scenario commands.
+      - path: '(^|/)(measure/(suite|measure)|app/(bench|benchrun|mutate|scenario|results))\.go$'
         linters: [gosec]
         text: 'G(204|304|122|703)'
       # vxtest runs git, go test and the test binaries it built with the flags and packages its user gave or it selected,

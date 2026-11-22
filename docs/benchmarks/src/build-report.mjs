@@ -1,5 +1,6 @@
 /** Builds index.html from report.html, data.json, i18n.json and history.jsonl, plus test counts from git ls-files.
  * data.json `market[tool]`, all optional: {title, notes, accessed, landscape, bigCompanies, borrow, peers:{direct,reference}, protocol, completeness}; see README. */
+import { readRecords } from "./records.mjs";
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -35,13 +36,7 @@ const mascot = join(here, "..", "..", "assets", "mascot");
 const hats = JSON.stringify(Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap((n) => ["light", "dark"].map((k) => [`${k}${n}`, `data:image/png;base64,${readFileSync(join(mascot, `vx-platypus-hat-0${n}.png`)).toString("base64")}`]))));
 const data = inline("data.json");
 const history = JSON.stringify(
-  readFileSync(join(here, "..", "history.jsonl"), "utf8").split("\n").filter(Boolean).map((line, i) => {
-    try {
-      return JSON.parse(line);
-    } catch (e) {
-      throw new Error(`history.jsonl line ${i + 1}: ${e.message}`);
-    }
-  }),
+  readRecords(join(here, "..", "history.jsonl")).map(({ samples, env, command, provenance, ...row }) => row),
 ).replace(/</g, "\\u003c");
 const root = join(here, "..", "..", "..");
 const tracked = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" }).split("\0").filter(Boolean);

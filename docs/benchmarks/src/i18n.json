@@ -574,7 +574,7 @@
      "syntax": "Só sintaxe",
      "typed": "Com tipos"
     },
-    "notShipped": "Sem regras com tipos, sem cache e sem correção automática. A saída é texto, JSON, SARIF e anotações do GitHub.",
+    "notShipped": "Sem regras com tipos e sem correção automática. A saída é texto, JSON, SARIF e anotações do GitHub.",
     "schedules": {
      "corpus": "kubernetes, 4 núcleos",
      "items": [
@@ -1086,13 +1086,13 @@
      },
      {
       "title": "vxfmt",
-      "status": "Não iniciado",
-      "text": "Um formatador no mesmo conjunto de ferramentas. Ainda sem design e sem código."
+      "status": "Entregue",
+      "text": "Um formatador no mesmo conjunto de ferramentas: perfis gofmt, gofumpt, goimports, gci e golines, idênticos byte a byte a cada par nos cinco corpora, com cache de arquivos formatados. Medido em results.md."
      },
      {
       "title": "vxtest",
-      "status": "Pesquisa começando, nada construído",
-      "text": "Roda só os testes afetados pela sua mudança, sem perder falha. Pesquisa iniciada: a seleção por grafo de imports rodaria 1–9% dos pacotes de teste em um commit típico; ainda sem código."
+      "status": "Entregue",
+      "text": "Roda só os testes afetados pela sua mudança, sem perder falha: seleção pelo grafo de imports contra uma revisão base, cache de resultados com chave no código-fonte, 0 falhas perdidas no replay de etcd e prometheus. Medido em results.md."
      }
     ],
     "method": {
@@ -1631,7 +1631,7 @@
        },
        {
         "feature": "Cache de resultados",
-        "status": "Não iniciado"
+        "status": "Pronto: resultados por arquivo com chave no conteúdo, nas regras e na configuração; -no-cache desliga"
        },
        {
         "feature": "Correção automática",
@@ -1655,7 +1655,7 @@
        },
        {
         "feature": "Só problemas novos desde uma revisão",
-        "status": "Não iniciado"
+        "status": "Pronto: -new, -new-from-rev, -new-from-patch, -new-from-merge-base"
        },
        {
         "feature": "Integração com editor (LSP ou daemon)",
@@ -2166,7 +2166,7 @@
       }
      ],
      "caveats": [
-      "O vxfmt não está construído: toda linha é de um par. O vxfmt tem de dar saída idêntica byte a byte a cada um deles, com a mesma seleção de arquivos, antes que um número de velocidade próprio conte.",
+      "Medido antes de o vxfmt existir: toda linha é de um par. As linhas do próprio vxfmt contra esses pares estão em results.md, sessão vxfmt-v1-2026-11-22.",
       "A máquina era compartilhada: o load1 ficou entre 7 e 22 durante as execuções, que rodaram com nice 19, então as medianas são ruidosas (prometheus, os cinco formatadores: mediana 61 s, mínimo 37 s). Leia as razões e a coluna de mínimo. O gofmt mais lento que o gofumpt no kubernetes está dentro desse ruído.",
       "No kubernetes houve 3 execuções quentes em vez de 5 para o golines, o goimports do golangci-lint e os cinco, e 1 execução fria em vez de 3.",
       "O golangci-lint fmt pula arquivos gerados e caminhos de terceiros por padrão, então os arquivos que ele reporta diferem dos da ferramenta isolada (kubernetes: 4 no gofmt dele, 142 no gofmt). Compare arquivos reportados só com a mesma seleção.",

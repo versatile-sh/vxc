@@ -22,6 +22,7 @@ export function tables(text: string): { title: string | null; rows: string[][] }
   let title: string | null = null;
   let current: string[][] | null = null;
   for (const line of text.split('\n')) {
+    if (/^<!--.*-->$/.test(line.trim())) continue;
     if (line.startsWith('|')) {
       const cells = line.slice(1, line.endsWith('|') ? -1 : undefined).split('|').map((c) => c.trim());
       if (!current) {
@@ -108,12 +109,12 @@ function vxtest(results: string): ToolRank {
   const rows = found[0]?.rows ?? [];
   const checks = found[1]?.rows ?? [];
   const proof = { runs: checks.length, tests: checks.reduce((n, r) => n + num(r[3]!) + num(r[5]!), 0), mismatches: checks.reduce((n, r) => n + num(r[4]!) + num(r[6]!), 0) };
-  const groups: { commit: string; note: string | null; rows: string[][] }[] = [];
+  const groups: { key: string; commit: string; note: string | null; rows: string[][] }[] = [];
   for (const r of rows) {
-    if (r[0]) {
+    if (r[0] && r[0] !== groups.at(-1)?.key) {
       commit = /`([0-9a-f]+)`/.exec(r[0])?.[1] ?? r[0];
       note = /\(([^:]+)/.exec(r[0])?.[1] ?? null;
-      groups.push({ commit, note, rows: [] });
+      groups.push({ key: r[0], commit, note, rows: [] });
     }
     groups.at(-1)?.rows.push(r);
   }

@@ -12,6 +12,6 @@ for mode in ${UC3_MODES:-warm cold}; do
   reset=$HERE/reset-result.sh runs=${UC3_WARM_RUNS:-20} warm=1
   [ "$mode" = cold ] && reset=$HERE/reset-cold.sh runs=${UC3_COLD_RUNS:-3} warm=0
   (cd "$HERE" && lk "$VXBENCH" compare -runs "$runs" -warmup "$warm" -dir "$W" -corpus "$c" -rules "$RULES" -findings "$findings" -mode "$mode" \
-    -reset-a "$reset" -a "$(gl) ./..." -b "$VXLINT ${VX_NOCACHE:-} -rules $RULES ." -out "$U/out/uc3-$c-$mode.tsv" \
+    -reset-a "$reset" -a "$(gl) ./..." -b "$VXLINT -no-cache -rules $RULES ." -out "$U/out/uc3-$c-$mode.tsv" \
     -history "$HIST" -session "$SESSION" -note "uc3 monorepo full run, $mode, load $(load)") | tee "$U/out/uc3-$c-$mode.txt"
 done

@@ -1,0 +1,467 @@
+{"tables": [
+  {
+   "id": "preliminary-row-1",
+   "where": {"session": "preliminary-2026-11-22", "note~": "PRELIMINARY row 1"},
+   "columns": [
+    ["Corpus", "corpus"],
+    ["Mode", "mode"],
+    ["Tool", "tool"],
+    ["n", "runs"],
+    ["Wall s (noisy)", "median_s", "%.2f"],
+    ["CPU s", "cpu_s", "%.2f"],
+    ["RSS MB", "rss_mb", "%.0f"],
+    ["CPU s over vxlint", "rel:vxlint:cpu_s", "%.1fx"]
+   ]
+  },
+  {
+   "id": "preliminary-row-2",
+   "where": {"session": "preliminary-2026-11-22", "note~": "PRELIMINARY row 2"},
+   "columns": [
+    ["Corpus", "corpus"],
+    ["Mode", "mode"],
+    ["Tool", "tool"],
+    ["n", "runs"],
+    ["Wall s (noisy)", "median_s", "%.2f"],
+    ["CPU s", "cpu_s", "%.2f"],
+    ["RSS MB", "rss_mb", "%.0f"],
+    ["CPU s over vxlint", "rel:vxlint:cpu_s", "%.1fx"]
+   ]
+  },
+  {
+   "id": "preliminary-row-3",
+   "where": {"session": "preliminary-2026-11-22", "note~": "PRELIMINARY row 3"},
+   "columns": [
+    ["Corpus", "corpus"],
+    ["Mode", "mode"],
+    ["Tool", "tool"],
+    ["n", "runs"],
+    ["Wall s (noisy)", "median_s", "%.2f"],
+    ["CPU s", "cpu_s", "%.2f"],
+    ["RSS MB", "rss_mb", "%.0f"],
+    ["CPU s over vxlint", "rel:vxlint:cpu_s", "%.1fx"]
+   ]
+  },
+  {
+   "id": "preliminary-row-4",
+   "where": {"session": "preliminary-2026-11-22", "note~": "PRELIMINARY row 4"},
+   "columns": [
+    ["Corpus", "corpus"],
+    ["Mode", "mode"],
+    ["Tool", "tool"],
+    ["n", "runs"],
+    ["Wall s (noisy)", "median_s", "%.2f"],
+    ["CPU s", "cpu_s", "%.2f"],
+    ["RSS MB", "rss_mb", "%.0f"],
+    ["CPU s over kit/load", "rel:kit/load:cpu_s", "%.1fx"]
+   ]
+  },
+  {
+   "id": "preliminary-row-5-cobra",
+   "where": {"session": "preliminary-2026-11-22", "note~": "PRELIMINARY row 5", "corpus": "cobra"},
+   "labels": {"vxc_parser": "vxc_parser (lazy bodies)", "vxc_parser+goast": "vxc_parser + go/ast converter", "shallow parse": "shallow + go/parser (vxlint today)", "go/parser": "go/parser (all bodies)"},
+   "columns": [
+    ["Tool", "tool"],
+    ["n", "runs"],
+    ["Wall s (noisy)", "median_s", "%.2f"],
+    ["CPU s", "cpu_s", "%.2f"],
+    ["RSS MB", "rss_mb", "%.0f"],
+    ["CPU s over vxc_parser", "rel:vxc_parser:cpu_s", "%.1fx"]
+   ]
+  },
+  {
+   "id": "preliminary-row-5-etcd",
+   "where": {"session": "preliminary-2026-11-22", "note~": "PRELIMINARY row 5", "corpus": "etcd"},
+   "labels": {"vxc_parser": "vxc_parser (lazy bodies)", "vxc_parser+goast": "vxc_parser + go/ast converter", "shallow parse": "shallow + go/parser (vxlint today)", "go/parser": "go/parser (all bodies)"},
+   "columns": [
+    ["Tool", "tool"],
+    ["n", "runs"],
+    ["Wall s (noisy)", "median_s", "%.2f"],
+    ["CPU s", "cpu_s", "%.2f"],
+    ["RSS MB", "rss_mb", "%.0f"],
+    ["CPU s over vxc_parser", "rel:vxc_parser:cpu_s", "%.1fx"]
+   ]
+  },
+  {
+   "id": "preliminary-row-5-kubernetes",
+   "where": {"session": "preliminary-2026-11-22", "note~": "PRELIMINARY row 5", "corpus": "kubernetes"},
+   "labels": {"vxc_parser": "vxc_parser (lazy bodies)", "vxc_parser+goast": "vxc_parser + go/ast converter", "shallow parse": "shallow + go/parser (vxlint today)", "go/parser": "go/parser (all bodies)"},
+   "columns": [
+    ["Tool", "tool"],
+    ["n", "runs"],
+    ["Wall s (noisy)", "median_s", "%.2f"],
+    ["CPU s", "cpu_s", "%.2f"],
+    ["RSS MB", "rss_mb", "%.0f"],
+    ["CPU s over vxc_parser", "rel:vxc_parser:cpu_s", "%.1fx"]
+   ]
+  },
+  {
+   "id": "preliminary-row-5-prometheus",
+   "where": {"session": "preliminary-2026-11-22", "note~": "PRELIMINARY row 5", "corpus": "prometheus"},
+   "labels": {"vxc_parser": "vxc_parser (lazy bodies)", "vxc_parser+goast": "vxc_parser + go/ast converter", "shallow parse": "shallow + go/parser (vxlint today)", "go/parser": "go/parser (all bodies)"},
+   "columns": [
+    ["Tool", "tool"],
+    ["n", "runs"],
+    ["Wall s (noisy)", "median_s", "%.2f"],
+    ["CPU s", "cpu_s", "%.2f"],
+    ["RSS MB", "rss_mb", "%.0f"],
+    ["CPU s over vxc_parser", "rel:vxc_parser:cpu_s", "%.1fx"]
+   ]
+  },
+  {
+   "id": "doc-comment-vlint",
+   "where": {"session": "v0.1.0"},
+   "pairs": true,
+   "columns": [
+    ["Mode", "mode"],
+    ["Corpus", "corpus"],
+    ["Commit", "corpus_commit"],
+    ["Findings", "findings", "int"],
+    ["vlint s", "peer.median_s", "%.3f"],
+    ["vlint min s", "peer.min_s", "%.3f"],
+    ["vxlint s", "median_s", "%.3f"],
+    ["vxlint min s", "min_s", "%.3f"],
+    ["Ratio", "ratio", "%.1fx"],
+    ["95% CI", "ratio_ci95", "ci:%.1f"],
+    ["p", "p_value", "p"],
+    ["vlint CPU s", "peer.cpu_s", "%.2f"],
+    ["vxlint CPU s", "cpu_s", "%.2f"],
+    ["vlint RSS MB", "peer.rss_mb", "%.0f"],
+    ["vxlint RSS MB", "rss_mb", "%.0f"],
+    ["Runs", "runs"],
+    ["vlint version", "peer.tool_version"]
+   ]
+  },
+  {
+   "id": "golangci-equal-warm",
+   "where": {"session": "golangci-equal-2026-11-22", "mode": "warm"},
+   "pairs": true,
+   "columns": [
+    ["Corpus", "corpus"],
+    ["Commit", "corpus_commit"],
+    ["Findings", "findings", "int"],
+    ["golangci-lint s", "peer.median_s", "%.3f"],
+    ["golangci-lint min s", "peer.min_s", "%.3f"],
+    ["vxlint s", "median_s", "%.3f"],
+    ["vxlint min s", "min_s", "%.3f"],
+    ["Ratio", "ratio", "%.1fx"],
+    ["95% CI", "ratio_ci95", "ci:%.1f"],
+    ["p", "p_value", "p"],
+    ["golangci-lint CPU s", "peer.cpu_s", "%.2f"],
+    ["vxlint CPU s", "cpu_s", "%.2f"],
+    ["golangci-lint RSS MB", "peer.rss_mb", "%.0f"],
+    ["vxlint RSS MB", "rss_mb", "%.0f"],
+    ["Runs", "runs"]
+   ]
+  },
+  {
+   "id": "golangci-equal-cold",
+   "where": {"session": "golangci-equal-2026-11-22", "mode": "cold"},
+   "pairs": true,
+   "columns": [
+    ["Corpus", "corpus"],
+    ["Commit", "corpus_commit"],
+    ["Findings", "findings", "int"],
+    ["golangci-lint s", "peer.median_s", "%.3f"],
+    ["golangci-lint min s", "peer.min_s", "%.3f"],
+    ["vxlint s", "median_s", "%.3f"],
+    ["vxlint min s", "min_s", "%.3f"],
+    ["Ratio", "ratio", "%.1fx"],
+    ["95% CI", "ratio_ci95", "ci:%.1f"],
+    ["p", "p_value", "p"],
+    ["golangci-lint CPU s", "peer.cpu_s", "%.2f"],
+    ["vxlint CPU s", "cpu_s", "%.2f"],
+    ["golangci-lint RSS MB", "peer.rss_mb", "%.0f"],
+    ["vxlint RSS MB", "rss_mb", "%.0f"],
+    ["Runs", "runs"]
+   ]
+  },
+  {
+   "id": "cases",
+   "where": {"session": "cases-2026-11-22"},
+   "pairs": true,
+   "columns": [
+    ["Case", "note", "%.6s"],
+    ["Mode", "mode"],
+    ["Peer", "peer.tool"],
+    ["Corpus", "corpus"],
+    ["Commit", "corpus_commit"],
+    ["Findings", "findings", "int"],
+    ["peer s", "peer.median_s", "%.3f"],
+    ["peer min s", "peer.min_s", "%.3f"],
+    ["vxlint s", "median_s", "%.3f"],
+    ["vxlint min s", "min_s", "%.3f"],
+    ["Ratio", "ratio", "%.1fx"],
+    ["95% CI", "ratio_ci95", "ci:%.1f"],
+    ["p", "p_value", "p"],
+    ["peer CPU s", "peer.cpu_s", "%.2f"],
+    ["vxlint CPU s", "cpu_s", "%.2f"],
+    ["peer RSS MB", "peer.rss_mb", "%.0f"],
+    ["vxlint RSS MB", "rss_mb", "%.0f"],
+    ["Runs", "runs"]
+   ]
+  },
+  {
+   "id": "perf-rounds",
+   "where": {"session": ["perf-round-1-base", "perf-round-1-final", "perf-round-2-base", "perf-round-2-final"]},
+   "columns": [
+    ["Session", "session"],
+    ["Corpus", "corpus"],
+    ["Findings", "findings", "int"],
+    ["Median s", "median_s", "%.4f"],
+    ["Min s", "min_s", "%.4f"],
+    ["CPU s", "cpu_s", "%.3f"],
+    ["RSS MB", "rss_mb", "%.0f"],
+    ["Runs", "runs"]
+   ]
+  },
+  {
+   "id": "kit-load-loader",
+   "where": {"session": "kit-load-2026-11-22", "mode": "warm", "note~": "go list -e -deps -test -json=loader fields"},
+   "pairs": true,
+   "columns": [
+    ["Corpus", "corpus"],
+    ["go list s", "peer.median_s", "%.3f"],
+    ["kit/load s", "median_s", "%.3f"],
+    ["Ratio", "ratio", "%.1fx"],
+    ["Commit", "corpus_commit"],
+    ["Findings", "findings", "int"],
+    ["go list min s", "peer.min_s", "%.3f"],
+    ["kit/load min s", "min_s", "%.3f"],
+    ["95% CI", "ratio_ci95", "ci:%.1f"],
+    ["p", "p_value", "p"],
+    ["go list CPU s", "peer.cpu_s", "%.2f"],
+    ["kit/load CPU s", "cpu_s", "%.2f"],
+    ["go list RSS MB", "peer.rss_mb", "%.0f"],
+    ["kit/load RSS MB", "rss_mb", "%.0f"],
+    ["Runs", "runs"]
+   ]
+  },
+  {
+   "id": "kit-load-full",
+   "where": {"session": "kit-load-2026-11-22", "mode": "warm", "note~": "go list -e -deps -test -json (all fields"},
+   "pairs": true,
+   "columns": [
+    ["Corpus", "corpus"],
+    ["go list s", "peer.median_s", "%.3f"],
+    ["kit/load s", "median_s", "%.3f"],
+    ["Ratio", "ratio", "%.1fx"],
+    ["Commit", "corpus_commit"],
+    ["Findings", "findings", "int"],
+    ["go list min s", "peer.min_s", "%.3f"],
+    ["kit/load min s", "min_s", "%.3f"],
+    ["95% CI", "ratio_ci95", "ci:%.1f"],
+    ["p", "p_value", "p"],
+    ["go list CPU s", "peer.cpu_s", "%.2f"],
+    ["kit/load CPU s", "cpu_s", "%.2f"],
+    ["go list RSS MB", "peer.rss_mb", "%.0f"],
+    ["kit/load RSS MB", "rss_mb", "%.0f"],
+    ["Runs", "runs"]
+   ]
+  },
+  {
+   "id": "kit-load-cold",
+   "where": {"session": "kit-load-2026-11-22", "mode": "cold"},
+   "pairs": true,
+   "columns": [
+    ["Corpus", "corpus"],
+    ["go list s", "peer.median_s", "%.3f"],
+    ["kit/load s", "median_s", "%.3f"],
+    ["Ratio", "ratio", "%.1fx"],
+    ["Commit", "corpus_commit"],
+    ["Findings", "findings", "int"],
+    ["go list min s", "peer.min_s", "%.3f"],
+    ["kit/load min s", "min_s", "%.3f"],
+    ["95% CI", "ratio_ci95", "ci:%.1f"],
+    ["p", "p_value", "p"],
+    ["go list CPU s", "peer.cpu_s", "%.2f"],
+    ["kit/load CPU s", "cpu_s", "%.2f"],
+    ["go list RSS MB", "peer.rss_mb", "%.0f"],
+    ["kit/load RSS MB", "rss_mb", "%.0f"],
+    ["Runs", "runs"]
+   ]
+  },
+  {
+   "id": "vxfmt-warm",
+   "order_by": "corpus",
+   "order": ["cobra", "etcd", "prometheus", "hugo", "kubernetes"],
+   "where": {"session": "vxfmt-v1-2026-11-22", "mode": "warm", "tool": "vxfmt"},
+   "pairs": true,
+   "labels": {"gofmt, gofumpt, goimports, gci": "all"},
+   "columns": [
+    ["Corpus", "corpus"],
+    ["Profile", "rules"],
+    ["Peer", "peer.tool"],
+    ["Peer s", "peer.median_s", "%.3f"],
+    ["vxfmt s", "median_s", "%.3f"],
+    ["Peer over vxfmt", "ratio", "%.1f"],
+    ["95% CI", "ratio_ci95", "ci:%.1f"],
+    ["p", "p_value", "p"],
+    ["Peer CPU s", "peer.cpu_s", "%.2f"],
+    ["vxfmt CPU s", "cpu_s", "%.2f"],
+    ["Peer RSS MB", "peer.rss_mb", "%.0f"],
+    ["vxfmt RSS MB", "rss_mb", "%.0f"],
+    ["Runs", "runs"],
+    ["vxfmt version", "tool_version"]
+   ]
+  },
+  {
+   "id": "vxfmt-cold",
+   "order_by": "corpus",
+   "order": ["cobra", "etcd", "prometheus", "hugo", "kubernetes"],
+   "where": {"session": "vxfmt-v1-2026-11-22", "mode": "cold", "tool": "vxfmt"},
+   "pairs": true,
+   "labels": {"gofmt, gofumpt, goimports, gci": "all"},
+   "columns": [
+    ["Corpus", "corpus"],
+    ["Profile", "rules"],
+    ["Peer", "peer.tool"],
+    ["Peer s", "peer.median_s", "%.3f"],
+    ["vxfmt s", "median_s", "%.3f"],
+    ["Peer over vxfmt", "ratio", "%.1f"],
+    ["95% CI", "ratio_ci95", "ci:%.1f"],
+    ["p", "p_value", "p"],
+    ["Peer CPU s", "peer.cpu_s", "%.2f"],
+    ["vxfmt CPU s", "cpu_s", "%.2f"],
+    ["Peer RSS MB", "peer.rss_mb", "%.0f"],
+    ["vxfmt RSS MB", "rss_mb", "%.0f"],
+    ["Runs", "runs"],
+    ["vxfmt version", "tool_version"]
+   ]
+  },
+  {
+   "id": "vxfmt-rerun",
+   "order_by": "corpus",
+   "order": ["cobra", "etcd", "prometheus", "hugo", "kubernetes"],
+   "where": {"session": "vxfmt-v1-2026-11-22", "mode": "rerun", "tool": "vxfmt"},
+   "pairs": true,
+   "labels": {"gofmt, gofumpt, goimports, gci": "all"},
+   "columns": [
+    ["Corpus", "corpus"],
+    ["Profile", "rules"],
+    ["Peer", "peer.tool"],
+    ["Peer s", "peer.median_s", "%.3f"],
+    ["vxfmt s", "median_s", "%.3f"],
+    ["Peer over vxfmt", "ratio", "%.1f"],
+    ["95% CI", "ratio_ci95", "ci:%.1f"],
+    ["p", "p_value", "p"],
+    ["Peer CPU s", "peer.cpu_s", "%.2f"],
+    ["vxfmt CPU s", "cpu_s", "%.2f"],
+    ["Peer RSS MB", "peer.rss_mb", "%.0f"],
+    ["vxfmt RSS MB", "rss_mb", "%.0f"],
+    ["Runs", "runs"],
+    ["vxfmt version", "tool_version"]
+   ]
+  },
+  {
+   "id": "vxfmt-instructions",
+   "where": {"session": "vxfmt-breakdown-2026-11-22", "mode": "cold", "note~": ["gofumpt profile, -no-cache", "gci profile, -no-cache", "golines profile, -no-cache", "goimports profile, -no-cache", "all profile, -no-cache"]},
+   "columns": [
+    ["Profile", "rules"],
+    ["Instructions", "instructions", "int"],
+    ["CPU s", "cpu_s", "%.1f"],
+    ["Wall s", "median_s", "%.1f"],
+    ["Peak RSS MB", "rss_mb", "%.0f"],
+    ["Runs", "runs"]
+   ]
+  },
+  {
+   "id": "vxfmt-devloop",
+   "where": {"session": "vxfmt-breakdown-2026-11-22", "mode": ["rerun", "inner"]},
+   "columns": [
+    ["Profile", "rules"],
+    ["Scenario", "mode"],
+    ["CPU s, each run", "samples.cpu_s", "range:%.3f"],
+    ["Wall s, each run", "samples.wall_s", "range:%.2f"],
+    ["Runs", "runs"],
+    ["What ran", "note"]
+   ]
+  },
+  {
+   "id": "usecases-measured",
+   "where": {"session": ["usecases-2026-11-22", "usecases-2026-11-22-k8s"]},
+   "pairs": true,
+   "columns": [
+    ["Use case", "note", "%.48s"],
+    ["Corpus", "corpus"],
+    ["Commit", "corpus_commit"],
+    ["Findings", "findings", "int"],
+    ["golangci-lint s", "peer.median_s", "%.3f"],
+    ["golangci-lint min s", "peer.min_s", "%.3f"],
+    ["vxlint s", "median_s", "%.3f"],
+    ["vxlint min s", "min_s", "%.3f"],
+    ["Ratio", "ratio", "%.1fx"],
+    ["95% CI", "ratio_ci95", "ci:%.1f"],
+    ["p", "p_value", "p"],
+    ["golangci-lint CPU s", "peer.cpu_s", "%.2f"],
+    ["vxlint CPU s", "cpu_s", "%.2f"],
+    ["golangci-lint RSS MB", "peer.rss_mb", "%.0f"],
+    ["vxlint RSS MB", "rss_mb", "%.0f"],
+    ["Runs", "runs"]
+   ]
+  },
+  {
+   "id": "vxtest-v1",
+   "where": {"session": "vxtest-v1-2026-11-22", "corpus": ["etcd-small", "etcd-medium", "etcd-large"]},
+   "labels": {"etcd-small": "`5b75ac62cf04` (test-only change: 2 test files (+53 -20), 2 of 184 packages selected)", "etcd-medium": "`f60b69afdf11` (leaf CLI change pulled in by the e2e framework: 34 of 185 packages selected)", "etcd-large": "`7294df1ec72f` (server storage change: 45 of 183 packages selected)"},
+   "columns": [
+    ["Commit (change)", "corpus"],
+    ["Tool", "tool"],
+    ["CPU s", "cpu_s", "%.1f"],
+    ["Wall s", "median_s", "%.1f"],
+    ["Peak RSS MB", "rss_mb", "%.0f"],
+    ["CPU vs vxtest", "rel:vxtest:cpu_s", "%.1fx"],
+    ["Runs", "runs"]
+   ]
+  },
+  {
+   "id": "vxtest-prelim",
+   "where": {"session": "vxtest-prelim-2026-11-22", "tool": "vxtest"},
+   "pairs": true,
+   "columns": [
+    ["Scenario", "corpus"],
+    ["go test CPU s, each run", "peer.samples.cpu_s", "range:%.1f"],
+    ["vxtest CPU s, each run", "samples.cpu_s", "range:%.1f"],
+    ["go test CPU s", "peer.cpu_s", "%.1f"],
+    ["vxtest CPU s", "cpu_s", "%.1f"],
+    ["go test wall s", "peer.median_s", "%.1f"],
+    ["vxtest wall s", "median_s", "%.1f"],
+    ["Runs", "runs"]
+   ]
+  },
+  {
+   "id": "vxtest-rerun",
+   "where": {"session": "vxtest-rerun-2026-11-22"},
+   "columns": [
+    ["Corpus", "corpus"],
+    ["Commit", "corpus_commit"],
+    ["CPU s", "cpu_s", "%.1f"],
+    ["Wall s", "median_s", "%.1f"],
+    ["Runs", "runs"],
+    ["Phases", "note"]
+   ]
+  },
+  {
+   "id": "lint-cache",
+   "where": {"session": ["lint-cache-2026-11-22", "lint-cache-main-2026-11-22"]},
+   "pairs": true,
+   "columns": [
+    ["Session", "session"],
+    ["What", "note", "%.40s"],
+    ["Corpus", "corpus"],
+    ["Commit", "corpus_commit"],
+    ["Findings", "findings", "int"],
+    ["no cache s", "peer.median_s", "%.3f"],
+    ["no cache min s", "peer.min_s", "%.3f"],
+    ["cache s", "median_s", "%.3f"],
+    ["cache min s", "min_s", "%.3f"],
+    ["Ratio", "ratio", "%.1fx"],
+    ["95% CI", "ratio_ci95", "ci:%.1f"],
+    ["p", "p_value", "p"],
+    ["no cache CPU s", "peer.cpu_s", "%.2f"],
+    ["cache CPU s", "cpu_s", "%.2f"],
+    ["no cache RSS MB", "peer.rss_mb", "%.0f"],
+    ["cache RSS MB", "rss_mb", "%.0f"],
+    ["Runs", "runs"]
+   ]
+  }
+]}

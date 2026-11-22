@@ -10,10 +10,10 @@
    "proof": "VX_PARITY_DIR=<corpus> go test -tags parity -run TestGolangciRulesMatchGolangciLint ./lint/internal/paritytest",
    "parity": "golangci-lint",
    "more": ["No package loading and no build cache: a cold run costs what a warm run costs", "Config migration from other linters"],
-   "less": ["Typed rules (go/types)", "SSA and data-flow rules", "Runs existing go/analysis analyzers", "Result cache", "Autofix", "Only new issues since a revision", "Eight ported rules against more than a hundred linters"],
+   "less": ["Typed rules (go/types)", "SSA and data-flow rules", "Runs existing go/analysis analyzers", "Autofix", "Eight ported rules against more than a hundred linters"],
    "targets": [
     { "metric": "warm", "min": 30, "scope": "medium,large", "why": "golangci-lint pays for loading and type-checking every package even for these syntax rules; vxlint's floor is one parse of each file, and the measured warm ratio already grows with the corpus. Small corpora are dominated by process start, so they are not held to it." },
-    { "metric": "cold", "min": 100, "scope": "all", "why": "A fresh CI runner compiles every dependency for golangci-lint; vxlint needs no build cache, so cold equals warm on its side." },
+    { "metric": "cold", "min": 100, "scope": "all", "why": "A fresh CI runner compiles every dependency for golangci-lint; vxlint needs no build cache, so a cold run with -no-cache costs what a warm one does." },
     { "metric": "cpu", "min": 30, "scope": "all", "why": "CPU is what a shared runner bills; skipping the package load removes most of the peer's CPU on every corpus size." }
    ]
   },
@@ -56,7 +56,7 @@
    "peer": "gofmt",
    "match": { "session": "vxfmt-v1-2026-11-22", "ours": "vxfmt", "peer": "gofmt", "warm": "vxfmt warm, gofmt profile", "rerun": "vxfmt cached, gofmt profile", "cold": "vxfmt cold, gofmt profile" },
    "peerVersion": "Go 1.27.3",
-   "work": "gofmt -s on every file, byte-identical output",
+   "work": "gofmt -l on every file (the gofmt profile, without -s), byte-identical output",
    "proof": "VX_FMT_CORPUS=<dir> VX_FMT_TOOLS=<dir> mise run fmt-parity",
    "proofCorpora": ["cobra", "etcd", "prometheus", "hugo", "kubernetes"],
    "more": ["Cache of unchanged files", "Bounded per-file parallelism", "Import grouping and sorting"],

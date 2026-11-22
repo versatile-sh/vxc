@@ -116,3 +116,36 @@ func TestCommittedHistoryDecodesStrictlyAndEveryRowIsValid(t *testing.T) {
 		t.Fatal("history.jsonl is empty")
 	}
 }
+
+func TestRecordedRowsNeedEveryReproductionField(t *testing.T) {
+	r := sampleRow("vxlint")
+	if r.Missing() != nil {
+		t.Fatal("a legacy row reported missing fields")
+	}
+	r.V = measure.Recorded
+	if got := r.Missing(); !slices.Contains(got, "scenario") || !slices.Contains(got, "samples") || r.Validate() == nil {
+		t.Fatalf("missing = %v", got)
+	}
+	r.Scenario, r.Command, r.ToolVersion, r.BinarySHA256, r.CorpusCommit, r.CorpusTree, r.Cache, r.Lock = "s", []string{"x"}, "v", "h", "c", "t", "none", "none"
+	r.Env = &measure.RunEnv{Machine: "m", CPUs: "14"}
+	r.Samples = &measure.Samples{WallS: []float64{1}}
+	r.Work = &measure.Work{OutputSHA256: "o"}
+	if got := r.Missing(); got != nil {
+		t.Fatalf("missing = %v", got)
+	}
+}
+
+func TestReadHistoryGivesEachLineAStableID(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "history.jsonl")
+	if err := measure.AppendHistory(path, sampleRow("vxlint"), sampleRow("vlint")); err != nil {
+		t.Fatal(err)
+	}
+	recs, err := measure.ReadHistory(path)
+	if err != nil || len(recs) != 2 || recs[0].ID == recs[1].ID || len(recs[0].ID) != 10 {
+		t.Fatalf("recs = %+v, err = %v", recs, err)
+	}
+	raw, _ := os.ReadFile(path)
+	if first := strings.SplitN(string(raw), "\n", 2)[0]; measure.RecordID([]byte(first)) != recs[0].ID {
+		t.Fatal("id is not the hash of the line")
+	}
+}

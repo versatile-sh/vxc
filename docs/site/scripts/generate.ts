@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, wr
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { spawnSync } from "node:child_process";
-import { escapeMdx, goOnly, neutralNames, rewriteLinks, sections, stripTitle } from "../src/markdown";
+import { escapeMdx, goOnly, neutralNames, rewriteLinks, sections, stripTitle, stripComments } from "../src/markdown";
 
 const repo = join(import.meta.dir, "../../..");
 const out = join(import.meta.dir, "../content/docs");
@@ -22,7 +22,7 @@ function page(path: string, fm: { title: string; description: string; status?: s
 }
 
 function fromRepo(source: string, text: string): string {
-  return escapeMdx(rewriteLinks(text, source));
+  return escapeMdx(rewriteLinks(stripComments(text), source));
 }
 
 const config = read("docs/configuration.md");

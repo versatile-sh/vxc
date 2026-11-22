@@ -20,6 +20,7 @@
  "corpora": [
   {
    "id": "prometheus",
+   "unbacked": "hand-entered from the research sessions v0.1.0 and verify-2026-11-22 and the early tool runs; no record per cell, on the re-measure list",
    "name": "prometheus",
    "pin": "06170caae",
    "size": "751 files · 412k lines",
@@ -283,6 +284,7 @@
   },
   {
    "id": "cobra",
+   "unbacked": "hand-entered from the research sessions v0.1.0 and verify-2026-11-22 and the early tool runs; no record per cell, on the re-measure list",
    "name": "cobra",
    "pin": "adbc881",
    "size": "36 files · 17k lines",
@@ -383,6 +385,7 @@
   },
   {
    "id": "kubernetes",
+   "unbacked": "hand-entered from the research sessions v0.1.0 and verify-2026-11-22 and the early tool runs; no record per cell, on the re-measure list",
    "name": "kubernetes",
    "pin": "43cbb94e",
    "size": "5.7M lines",
@@ -456,6 +459,7 @@
   },
   {
    "id": "typescript",
+   "unbacked": "TypeScript tools on a private application: raw files not publishable, numbers kept for reference only",
    "name": "TypeScript reference",
    "pin": "private application",
    "size": "2,562 files · 240k lines",
@@ -738,7 +742,7 @@
    "text": "A `.vxlint.yml` with rule levels off, warn and error, per-rule options, ordered overrides by glob and excluded files, validated with line numbers; `//nolint` with golangci-lint semantics; `-format text|json|sarif|github`."
   }
  ],
- "notShipped": "No typed rules, no cache and no fixer. Output is text, JSON, SARIF and GitHub annotations.",
+ "notShipped": "No typed rules and no fixer. Output is text, JSON, SARIF and GitHub annotations.",
  "schedules": {
   "corpus": "kubernetes, 4 cores",
   "items": [
@@ -1259,13 +1263,13 @@
   },
   {
    "title": "vxfmt",
-   "status": "Not started",
-   "text": "A formatter in the same kit. No design and no code yet."
+   "status": "Shipped",
+   "text": "A formatter in the same kit: gofmt, gofumpt, goimports, gci and golines profiles, byte-identical to each peer on the five corpora, with a cache of formatted files. Measured in results.md."
   },
   {
    "title": "vxtest",
-   "status": "Research starting, nothing built",
-   "text": "Runs only the tests your change affects, without missing a failure. Research started: import-graph selection would run 1–9% of test packages on a typical commit; no code yet."
+   "status": "Shipped",
+   "text": "Runs only the tests your change affects, without missing a failure: selection by the import graph against a base revision, a result cache keyed by source, 0 missed failures in the replay of etcd and prometheus. Measured in results.md."
   }
  ],
  "method": {
@@ -1780,7 +1784,7 @@
     {
      "feature": "Result cache",
      "peers": "golangci-lint, go vet (build cache), nogo",
-     "status": "Not started"
+     "status": "Done: per-file results keyed by content, rules and config; -no-cache turns it off"
     },
     {
      "feature": "Autofix",
@@ -1810,7 +1814,7 @@
     {
      "feature": "Only new issues since a revision",
      "peers": "golangci-lint new-from-rev",
-     "status": "Not started"
+     "status": "Done: -new, -new-from-rev, -new-from-patch, -new-from-merge-base"
     },
     {
      "feature": "Editor integration (LSP or daemon)",
@@ -2461,6 +2465,7 @@
   "corpora": [
    {
     "id": "cobra",
+    "session": "gvfmt-cobra",
     "files": 36,
     "pin": "adbc881",
     "rows": [
@@ -2647,6 +2652,7 @@
    },
    {
     "id": "etcd",
+    "session": "gvfmt-etcd",
     "files": 1107,
     "pin": "f872eb4",
     "rows": [
@@ -2833,6 +2839,7 @@
    },
    {
     "id": "prometheus",
+    "session": "gvfmt-prometheus",
     "files": 768,
     "pin": "06170caae",
     "rows": [
@@ -3019,6 +3026,7 @@
    },
    {
     "id": "hugo",
+    "session": "gvfmt-hugo",
     "files": 913,
     "pin": "68434dd",
     "rows": [
@@ -3205,6 +3213,7 @@
    },
    {
     "id": "kubernetes",
+    "session": "gvfmt-kubernetes",
     "files": 18371,
     "pin": "43cbb94ee84",
     "rows": [
@@ -3391,6 +3400,7 @@
    }
   ],
   "profile": {
+   "unbacked": "a CPU profile of the research-harness gvfmt-scout, not kept as a record; re-measure",
    "tool": "goimports",
    "corpus": "prometheus",
    "wall_s": 3.05,
@@ -3499,7 +3509,7 @@
    }
   ],
   "caveats": [
-   "vxfmt is not built: every row is a peer. vxfmt has to give byte-identical output to each of them under the same file selection before a speed number of its own counts.",
+   "Measured before vxfmt was built: every row is a peer. vxfmt's own rows against these peers are in results.md, session vxfmt-v1-2026-11-22.",
    "The host was shared: load1 was 7 to 22 during the runs and the runs had nice 19, so medians are noisy (prometheus, all five formatters: median 61 s, minimum 37 s). Read the ratios and the minimum column. gofmt slower than gofumpt on kubernetes is within that noise.",
    "Kubernetes ran 3 warm runs instead of 5 for golines, golangci-lint's goimports and all five, and 1 cold run instead of 3.",
    "golangci-lint fmt skips generated files and third-party paths by default, so its reported files differ from the standalone tool's (kubernetes: 4 for its gofmt, 142 for gofmt). Compare reported files only under the same selection.",
@@ -3679,6 +3689,7 @@
     "wallRatio": null
    },
    {
+    "unbacked": "PR-CI replay of 8 prometheus commits: per-commit runs in the raw files of bench/usecases, not in history.jsonl; re-measure",
     "id": "uc2-prometheus-cold",
     "useCase": "pr-ci",
     "corpus": "prometheus",
@@ -3804,6 +3815,7 @@
     ]
    },
    {
+    "unbacked": "PR-CI replay of 8 prometheus commits: per-commit runs in the raw files of bench/usecases, not in history.jsonl; re-measure",
     "id": "uc2-prometheus-restored",
     "useCase": "pr-ci",
     "corpus": "prometheus",
@@ -3929,6 +3941,7 @@
     ]
    },
    {
+    "invalid": "not equal work: vxlint ran with its result cache on while golangci-lint's caches were reset before every run (records dd6e6d6d4f, f313cdec43, 11d1e4b58b, 475dec2a4a, corrected as invalid); no ratio, on the re-measure list",
     "id": "uc3-kubernetes-warm",
     "useCase": "full-run",
     "corpus": "kubernetes",
@@ -3947,18 +3960,16 @@
     "vxcWallMinS": 0.085,
     "vxcCpuS": 0.081,
     "vxcRssMB": 53.199,
-    "wallRatio": 123.1,
-    "wallRatioCI95": [
-     115.2,
-     134.3
-    ],
-    "pValue": 0.008,
+    "wallRatio": null,
+    "wallRatioCI95": null,
+    "pValue": null,
     "pBelow": false,
-    "cpuRatio": 432.6,
+    "cpuRatio": null,
     "findings": 3623,
     "parityDifferences": 0
    },
    {
+    "invalid": "not equal work: vxlint ran with its result cache on while golangci-lint's caches were reset before every run (records dd6e6d6d4f, f313cdec43, 11d1e4b58b, 475dec2a4a, corrected as invalid); no ratio, on the re-measure list",
     "id": "uc3-kubernetes-cold",
     "useCase": "full-run",
     "corpus": "kubernetes",
@@ -4070,6 +4081,7 @@
   },
   "projections": [
    {
+    "unbacked": "projection from the PR-CI rows, which have no history record",
     "id": "per-1000-prs-uc2-prometheus-restored",
     "basis": "uc2-prometheus-restored",
     "label": "Prometheus-size module, CI runner with the caches restored from main",
@@ -4104,6 +4116,7 @@
     }
    },
    {
+    "unbacked": "projection from the PR-CI rows, which have no history record",
     "id": "per-1000-prs-uc2-prometheus-cold",
     "basis": "uc2-prometheus-cold",
     "label": "Prometheus-size module, fresh CI runner with no cache",
@@ -4140,6 +4153,7 @@
   ],
   "nightly": [
    {
+    "invalid": "not equal work: vxlint ran with its result cache on while golangci-lint's caches were reset before every run (records dd6e6d6d4f, f313cdec43, 11d1e4b58b, 475dec2a4a, corrected as invalid); no ratio, on the re-measure list",
     "id": "nightly-uc3-kubernetes-cold",
     "basis": "uc3-kubernetes-cold",
     "kind": "derived",
@@ -4160,6 +4174,7 @@
     }
    },
    {
+    "invalid": "not equal work: vxlint ran with its result cache on while golangci-lint's caches were reset before every run (records dd6e6d6d4f, f313cdec43, 11d1e4b58b, 475dec2a4a, corrected as invalid); no ratio, on the re-measure list",
     "id": "nightly-uc3-kubernetes-warm",
     "basis": "uc3-kubernetes-warm",
     "kind": "derived",
@@ -4182,6 +4197,7 @@
   ],
   "queue": [
    {
+    "unbacked": "derived from the PR-CI rows, which have no history record",
     "id": "queue-uc2-prometheus-restored",
     "basis": "uc2-prometheus-restored",
     "kind": "derived",
@@ -4192,6 +4208,7 @@
     }
    },
    {
+    "unbacked": "derived from the PR-CI rows, which have no history record",
     "id": "queue-uc2-prometheus-cold",
     "basis": "uc2-prometheus-cold",
     "kind": "derived",
@@ -4203,6 +4220,7 @@
    }
   ],
   "team": {
+   "unbacked": "projection for 100 engineers from the inner-loop and PR-CI rows; the PR-CI rows have no history record",
    "id": "per-100-engineers",
    "kind": "projection",
    "basis": [
@@ -5348,7 +5366,7 @@
       "peer": 3
      }
     ],
-    "conformanceScenarios": 530
+    "conformanceScenarios": 536
    },
    "more": [
     "No package loading and no build cache: a cold run costs what a warm run costs",
@@ -5358,9 +5376,7 @@
     "Typed rules (go/types)",
     "SSA and data-flow rules",
     "Runs existing go/analysis analyzers",
-    "Result cache",
     "Autofix",
-    "Only new issues since a revision",
     "Eight ported rules against more than a hundred linters"
    ],
    "speed": {
@@ -5413,7 +5429,7 @@
      "corpora": 3,
      "met": true,
      "gap": null,
-     "why": "A fresh CI runner compiles every dependency for golangci-lint; vxlint needs no build cache, so cold equals warm on its side."
+     "why": "A fresh CI runner compiles every dependency for golangci-lint; vxlint needs no build cache, so a cold run with -no-cache costs what a warm one does."
     },
     {
      "metric": "cpu",
@@ -5552,7 +5568,7 @@
     "proof": null,
     "corpora": null,
     "counts": null,
-    "conformanceScenarios": 530
+    "conformanceScenarios": 536
    },
    "more": [],
    "less": [],
@@ -5580,7 +5596,7 @@
     "proof": null,
     "corpora": null,
     "counts": null,
-    "conformanceScenarios": 530
+    "conformanceScenarios": 536
    },
    "more": [],
    "less": [],
@@ -5608,7 +5624,7 @@
     "proof": null,
     "corpora": null,
     "counts": null,
-    "conformanceScenarios": 530
+    "conformanceScenarios": 536
    },
    "more": [],
    "less": [],
@@ -5659,7 +5675,7 @@
     "proof": null,
     "corpora": null,
     "counts": null,
-    "conformanceScenarios": 530
+    "conformanceScenarios": 536
    },
    "more": [],
    "less": [],
@@ -5687,7 +5703,7 @@
     "proof": null,
     "corpora": null,
     "counts": null,
-    "conformanceScenarios": 530
+    "conformanceScenarios": 536
    },
    "more": [],
    "less": [],
@@ -5709,7 +5725,7 @@
    "tool": "vxfmt",
    "peer": "gofmt",
    "peerVersion": "1.27.3",
-   "work": "gofmt -s on every file, byte-identical output",
+   "work": "gofmt -l on every file (the gofmt profile, without -s), byte-identical output",
    "status": "measured",
    "sameResult": {
     "proof": "VX_FMT_CORPUS=<dir> VX_FMT_TOOLS=<dir> mise run fmt-parity",
@@ -5721,7 +5737,7 @@
      "kubernetes"
     ],
     "counts": null,
-    "conformanceScenarios": 455
+    "conformanceScenarios": 511
    },
    "more": [
     "Cache of unchanged files",
@@ -5983,7 +5999,7 @@
      "kubernetes"
     ],
     "counts": null,
-    "conformanceScenarios": 455
+    "conformanceScenarios": 511
    },
    "more": [
     "Cache of unchanged files",
@@ -6186,7 +6202,7 @@
      "kubernetes"
     ],
     "counts": null,
-    "conformanceScenarios": 455
+    "conformanceScenarios": 511
    },
    "more": [
     "Cache of unchanged files",
@@ -6449,7 +6465,7 @@
      "kubernetes"
     ],
     "counts": null,
-    "conformanceScenarios": 455
+    "conformanceScenarios": 511
    },
    "more": [
     "Cache of unchanged files",
@@ -6652,7 +6668,7 @@
      "kubernetes"
     ],
     "counts": null,
-    "conformanceScenarios": 455
+    "conformanceScenarios": 511
    },
    "more": [
     "Cache of unchanged files",
@@ -7456,7 +7472,7 @@
     "proof": null,
     "corpora": null,
     "counts": null,
-    "conformanceScenarios": 141
+    "conformanceScenarios": 163
    },
    "more": [
     "Affected-package selection with the reason for each (--explain)"
@@ -7486,7 +7502,7 @@
     "proof": null,
     "corpora": null,
     "counts": null,
-    "conformanceScenarios": 141
+    "conformanceScenarios": 163
    },
    "more": [
     "Affected-package selection with the reason for each (--explain)"
@@ -7520,7 +7536,7 @@
     "proof": null,
     "corpora": null,
     "counts": null,
-    "conformanceScenarios": 141
+    "conformanceScenarios": 163
    },
    "more": [],
    "less": [],

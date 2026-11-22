@@ -1,0 +1,107 @@
+package app
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/versatile-sh/vxc/bench/measure"
+)
+
+const resultsHistory = `{"date":"2026-11-22","session":"s1","tool":"peer","corpus":"cobra","mode":"warm","runs":3,"median_s":2,"cpu_s":4,"note":"n","rules":[],"source":"vxbench compare","baseline_tool":null}
+{"date":"2026-11-22","session":"s1","tool":"vxlint","corpus":"cobra","mode":"warm","runs":3,"median_s":0.5,"cpu_s":1,"note":"n","rules":[],"source":"vxbench compare","baseline_tool":"peer","ratio":4}
+`
+
+func resultsTree(t *testing.T, results string) string {
+	t.Helper()
+	root := t.TempDir()
+	files := map[string]string{
+		historyFile:                      resultsHistory,
+		tablesFile:                       `{"tables":[{"id":"t1","where":{"session":"s1"},"pairs":true,"columns":[["Corpus","corpus"],["Peer s","peer.median_s","%.1f"],["Ratio","ratio","%.1fx"],["CPU over vxlint","rel:vxlint:cpu_s","%.1fx"]]}]}`,
+		resultsFile:                      results,
+		dataFile:                         `{"rows":[{"session":"s1","median_s":1}]}`,
+		"docs/benchmarks/methodology.md": "",
+		"docs/benchmarks/README.md":      "",
+	}
+	for name, body := range files {
+		path := filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return root
+}
+
+func runResults(t *testing.T, root string, args ...string) (string, error) {
+	t.Helper()
+	var out, errOut strings.Builder
+	err := resultsCmd(append([]string{"-root", root, "-base", "none"}, args...), &out, &errOut)
+	return out.String(), err
+}
+
+func TestResultsGeneratesThePairedTableWithRecordIDs(t *testing.T) {
+	root := resultsTree(t, "# R\n\n## A\n\nSession `s1`.\n\n<!-- table:t1 -->\n<!-- /table -->\n")
+	if _, err := runResults(t, root); err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := os.ReadFile(filepath.Join(root, resultsFile))
+	recs, _ := measure.ReadHistory(filepath.Join(root, historyFile))
+	want := "| cobra | 2.0 | 4.0x | 1.0x | `" + recs[1].ID + "` / `" + recs[0].ID + "` legacy |"
+	if !strings.Contains(string(raw), want) {
+		t.Fatalf("results.md lacks %q:\n%s", want, raw)
+	}
+	if _, err := runResults(t, root, "-check"); err != nil {
+		t.Fatalf("check after generation: %v", err)
+	}
+}
+
+func TestResultsCheckFailsOnAHandTypedTableAnUnknownSessionAndAStaleBlock(t *testing.T) {
+	root := resultsTree(t, "## A\n\nSession `nope`.\n\n| x | y |\n|---|---|\n| 1 | 2 |\n\n<!-- table:t1 -->\nold\n<!-- /table -->\n")
+	_, err := runResults(t, root, "-check")
+	if err == nil {
+		t.Fatal("check passed")
+	}
+	for _, want := range []string{"is stale", "has no record", `cites session "nope"`} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error lacks %q: %v", want, err)
+		}
+	}
+}
+
+func TestResultsCheckAcceptsAnUnbackedTableAndListsItForRemeasure(t *testing.T) {
+	root := resultsTree(t, "## A\n\n<!-- unbacked: no raw file -->\n| x |\n|---|\n\n## R\n\n<!-- table:remeasure -->\n<!-- /table -->\n")
+	if _, err := runResults(t, root); err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := os.ReadFile(filepath.Join(root, resultsFile))
+	if !strings.Contains(string(raw), "| A | no raw file |") || !strings.Contains(string(raw), "| `s1` | 2 |") {
+		t.Fatalf("re-measure list incomplete:\n%s", raw)
+	}
+	if _, err := runResults(t, root, "-check"); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestDataObjectsWithMeasuredNumbersNeedASession(t *testing.T) {
+	var out []string
+	walkData(map[string]any{"a": map[string]any{"warm_s": 1.0}, "b": map[string]any{"session": "s1", "rows": []any{map[string]any{"cpu_s": 2.0}}}, "c": map[string]any{"unbacked": "why", "rss_mb": 3.0}}, "", false, map[string]bool{"s1": true}, &out)
+	if len(out) != 1 || !strings.Contains(out[0], ".a holds measured numbers") {
+		t.Fatalf("got %v", out)
+	}
+}
+
+func TestRecordsAfterTheCutoffMustCarryTheReproductionFields(t *testing.T) {
+	late := measure.Record{ID: "x", Row: measure.Row{Date: "2026-11-23", Session: "s", Tool: "t", Corpus: "c", Mode: "warm", Source: "vxbench compare"}}
+	if got := checkRecords([]measure.Record{late}); len(got) != 1 {
+		t.Fatalf("got %v", got)
+	}
+	v2 := late
+	v2.Row.V = measure.Recorded
+	if got := checkRecords([]measure.Record{v2}); len(got) != 1 || !strings.Contains(got[0], "lacks") {
+		t.Fatalf("got %v", got)
+	}
+}
