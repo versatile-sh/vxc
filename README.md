@@ -43,7 +43,7 @@ go-versatile is a suite of Go tools, each its own binary:
 | `gvbench probe` | Measures the parts of a typed lint run: package listing, type checking, parsing, and in-memory rechecks |
 | `gvbench run` | Runs a benchmark suite file and reports wall time, CPU time and peak memory of every command |
 
-It ships the five syntax rules of [go-lint](https://github.com/versatile-sh/go-lint): `doc-comment` (a doc comment of at most two lines on exported symbols, no other comment), `adr-ref`, `clock-seam`, `env-root` and `layout`. Each is checked against `vlint -<rule>` by the parity test. It does not replace golangci-lint: typed rules, a fixer and editor integration are not in this release.
+It ships the five syntax rules of [go-lint](https://github.com/versatile-sh/go-lint): `doc-comment` (a doc comment of at most two lines on exported symbols, no other comment), `adr-ref`, `clock-seam`, `env-root` and `layout`. Each is checked against `vlint -<rule>` by the parity test. Three more are the syntax-only linters of the shared golangci config, checked against `golangci-lint` by the same test: `no-init` (gochecknoinits), `forbid-call` (forbidigo) and `deny-import` (depguard). It does not replace golangci-lint: typed rules, a fixer and editor integration are not in this release.
 
 | For | You get | Start with |
 |---|---|---|
