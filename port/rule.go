@@ -15,10 +15,11 @@ type Finding struct {
 	Package string
 }
 
-// File is one parsed source file handed to a syntax rule; Path is as read, and Rel is the package directory relative
-// to the module root ("" at the root), meaningful only when PkgPath is set.
+// File is one parsed source file handed to a syntax rule; Path is as read, Src its bytes (nil when unknown), and Rel
+// the package directory relative to the module root ("" at the root), meaningful only when PkgPath is set.
 type File struct {
 	AST     *ast.File
+	Src     []byte
 	Test    bool
 	Path    string
 	PkgPath string

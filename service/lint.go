@@ -82,13 +82,25 @@ type Result struct {
 	Files    int
 	Excluded int
 	Bytes    int64
-	Errors   []error
+	Errors   []*FileError
 }
+
+// FileError is a file that failed to load or parse; Error is the underlying message.
+type FileError struct {
+	Path string
+	Err  error
+}
+
+// Error returns the underlying message.
+func (e *FileError) Error() string { return e.Err.Error() }
+
+// Unwrap returns the underlying error.
+func (e *FileError) Unwrap() error { return e.Err }
 
 type run struct {
 	opts     Options
 	cwd      string
-	mu      sync.Mutex
+	mu       sync.Mutex
 	res      Result
 	excluded atomic.Int64
 	bytes    atomic.Int64
@@ -114,7 +126,7 @@ func Lint(files []string, opts Options) Result {
 	}
 	r.res.Excluded = int(r.excluded.Load())
 	r.res.Bytes = r.bytes.Load()
-	slices.SortFunc(r.res.Errors, func(a, b error) int { return strings.Compare(a.Error(), b.Error()) })
+	slices.SortFunc(r.res.Errors, func(a, b *FileError) int { return strings.Compare(a.Path, b.Path) })
 	port.SortFindings(r.res.Findings)
 	r.res.Findings = oncePerPackage(r.res.Findings)
 	return r.res
@@ -222,7 +234,7 @@ func (r *run) workers(body func(*token.FileSet)) func(feed func()) {
 func (r *run) file(fset *token.FileSet, path string) {
 	src, ok, err := r.opts.Load(path)
 	if err != nil {
-		r.fail(fmt.Errorf("%s: %w", path, err))
+		r.fail(path, fmt.Errorf("%s: %w", path, err))
 		return
 	}
 	if !ok {
@@ -232,7 +244,7 @@ func (r *run) file(fset *token.FileSet, path string) {
 	r.bytes.Add(int64(len(src)))
 	f, err := parser.ParseFile(fset, path, src, parser.ParseComments|parser.SkipObjectResolution)
 	if err != nil {
-		r.fail(err)
+		r.fail(path, err)
 		return
 	}
 	abs := path
@@ -240,7 +252,7 @@ func (r *run) file(fset *token.FileSet, path string) {
 		abs = filepath.Join(r.cwd, abs)
 	}
 	rel, _ := r.opts.Module.Rel(abs)
-	in := port.File{AST: f, Test: strings.HasSuffix(path, "_test.go"), Path: path, PkgPath: r.opts.Module.PkgPath(abs), Rel: rel, Module: r.opts.Module.Path}
+	in := port.File{AST: f, Src: src, Test: strings.HasSuffix(path, "_test.go"), Path: path, PkgPath: r.opts.Module.PkgPath(abs), Rel: rel, Module: r.opts.Module.Path}
 	var local []port.Finding
 	for _, rule := range r.opts.Rules {
 		name := rule.Name()
@@ -261,8 +273,8 @@ func (r *run) file(fset *token.FileSet, path string) {
 	r.mu.Unlock()
 }
 
-func (r *run) fail(err error) {
+func (r *run) fail(path string, err error) {
 	r.mu.Lock()
-	r.res.Errors = append(r.res.Errors, err)
+	r.res.Errors = append(r.res.Errors, &FileError{Path: path, Err: err})
 	r.mu.Unlock()
 }

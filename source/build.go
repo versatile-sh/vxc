@@ -21,8 +21,8 @@ type Build struct {
 
 var defaultBuild = sync.OnceValue(func() *Build { return NewBuild(nil) })
 
-// NewBuild reads GOOS, GOARCH, CGO_ENABLED and the -tags of GOFLAGS the way the go command does, through go env,
-// so values set with go env -w count. A non-empty tags list replaces the -tags of GOFLAGS, as a command-line flag does.
+// NewBuild reads GOOS, GOARCH, CGO_ENABLED and the -tags of GOFLAGS through go env, so go env -w values count;
+// without a go command it keeps the go/build defaults. A non-empty tags list replaces the -tags of GOFLAGS.
 func NewBuild(tags []string) *Build {
 	ctx := build.Default
 	env := goEnv()
@@ -81,14 +81,15 @@ func importsC(src []byte) bool {
 }
 
 func goEnv() map[string]string {
-	env := map[string]string{"GOFLAGS": os.Getenv("GOFLAGS"), "CGO_ENABLED": os.Getenv("CGO_ENABLED")}
-	raw, err := exec.Command("go", "env", "-json", "GOFLAGS", "CGO_ENABLED", "GOOS", "GOARCH").Output()
+	goBin, err := exec.LookPath("go")
 	if err != nil {
-		return env
+		return map[string]string{}
 	}
+	cmd := &exec.Cmd{Path: goBin, Args: []string{"go", "env", "-json", "GOFLAGS", "CGO_ENABLED", "GOOS", "GOARCH"}}
+	raw, err := cmd.Output()
 	got := map[string]string{}
-	if json.Unmarshal(raw, &got) != nil {
-		return env
+	if err != nil || json.Unmarshal(raw, &got) != nil {
+		return map[string]string{}
 	}
 	return got
 }

@@ -12,6 +12,19 @@
 | `src/build-report.mjs` | Inlines the fonts, `data.json` and `i18n.json` into the template and writes `index.html` |
 | `index.html` | The result: one self-contained file, opened from disk, no network |
 
+## The tactics table
+
+`data.json` holds `tactics`, a list shown in the Under the hood tab under Optimization tactics. Every optimization tried, kept, reverted or still a candidate, gets one entry:
+
+| Field | Content |
+|---|---|
+| `name`, `hypothesis` | What was tried and why it should help |
+| `before`, `after` | The numbers, with the unit and the spread |
+| `method` | How they were measured |
+| `status`, `why` | `Kept`, `Reverted`, `Measured` or `Candidate`, and the reason |
+
+`i18n.json` carries the pt-BR text of each entry at the same index under `messages.pt-BR.data.tactics`, and the column headings under `hood.tcol`. Add a `log` entry of the day for the same work.
+
 ## Rebuild
 
 ```sh
@@ -48,6 +61,7 @@ Top level keys:
 | `landscape`, `tsReference`, `patterns` | arrays; a `tsReference` entry is `{work, slow: {tool, s}, fast: {tool, s}, x}` with numbers, never formatted strings | Market comparison tab |
 | `matrix` | `{cols, rows}`; a row is the feature, then one cell per column | golangci-lint vs gvlint tab |
 | `log` | array of `{date, title, text}`, `date` an ISO day, grouped by date in order | Development log tab |
+| `decisions` | array of `{title, text}`; the text names the pattern, why and where in the code | Design decisions, in the Under the hood tab |
 | `roadmap` | array of `{title, status, text}` | Roadmap tab |
 | `method.notes` | array of strings | Method tab |
 
