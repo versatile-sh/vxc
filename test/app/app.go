@@ -36,17 +36,17 @@ func (g *globs) Set(v string) error {
 }
 
 type options struct {
-	base, since, format, outside, cache, vet, cpuset, shard, remote, traceFile, granularity string
-	tr                                                                                      *trace.Trace
-	startAt                                                                                 time.Time
-	cpuAt                                                                                   float64
-	res                                                                                     resources
-	noCache                                                                                 bool
-	all, dry, explain                                                                       bool
-	ignore                                                                                  globs
-	patterns, goFlags                                                                       []string
-	gran                                                                                    *Granular
-	runs                                                                                    map[string]string
+	base, since, format, outside, cache, vet, cpuset, shard, remote, traceFile, granularity, root string
+	tr                                                                                            *trace.Trace
+	startAt                                                                                       time.Time
+	cpuAt                                                                                         float64
+	res                                                                                           resources
+	noCache                                                                                       bool
+	all, dry, explain                                                                             bool
+	ignore                                                                                        globs
+	patterns, goFlags                                                                             []string
+	gran                                                                                          *Granular
+	runs                                                                                          map[string]string
 }
 
 // Plan is what a dry run prints with -format json: the revision compared with, the fallback warning and the selection.
@@ -73,8 +73,8 @@ func Test(ctx context.Context, dir string, args []string, stdout, stderr io.Writ
 	start := time.Now()
 	o, err := parse(dir, args, stderr)
 	if err == nil {
-		o.tr, o.startAt, o.cpuAt = trace.New(), start, selfCPU()
-		defer o.finishTrace(ctx, dir, start, stderr)
+		o.tr, o.startAt, o.cpuAt, o.root = trace.New(), start, selfCPU(), repoRoot(ctx, dir)
+		defer o.finishTrace(start, stderr)
 	}
 	if errors.Is(err, flag.ErrHelp) {
 		return 0
@@ -86,7 +86,7 @@ func Test(ctx context.Context, dir string, args []string, stdout, stderr io.Writ
 		fmt.Fprintln(stderr, "vxtest:", err)
 		return 2
 	}
-	o.goFlags = vetFlag(o.vet, repoRoot(ctx, dir), o.goFlags)
+	o.goFlags = vetFlag(o.vet, o.root, o.goFlags)
 	if o.all {
 		ld, err := loadPackages(ctx, dir, o)
 		if err != nil {
@@ -103,7 +103,7 @@ func Test(ctx context.Context, dir string, args []string, stdout, stderr io.Writ
 		fmt.Fprintln(stderr, "vxtest: warning:", plan.Warning)
 	}
 	if o.cache != "" && plan.loaded.res != nil {
-		plan.Cost = weigh(cost.Open(o.cache, repoRoot(ctx, dir)), plan)
+		plan.Cost = weigh(cost.Open(o.cache, o.root), plan)
 	}
 	summary(stderr, plan, o.explain)
 	switch {
@@ -133,7 +133,7 @@ func execute(ctx context.Context, dir string, o options, ld loaded, pkgs []*load
 				return 0
 			}
 		} else {
-			keep := cost.Open(o.cache, repoRoot(ctx, dir)).Shard(importPaths(pkgs), o.res.shard, o.res.shards)
+			keep := cost.Open(o.cache, o.root).Shard(importPaths(pkgs), o.res.shard, o.res.shards)
 			pkgs = slices.DeleteFunc(slices.Clone(pkgs), func(p *load.Package) bool { return !slices.Contains(keep, p.ImportPath) })
 			fmt.Fprintf(stderr, "vxtest: shard %d/%d: %d packages\n", o.res.shard, o.res.shards, len(pkgs))
 			if len(pkgs) == 0 {
@@ -295,7 +295,7 @@ func choose(ctx context.Context, dir string, o options) (Plan, error) {
 	in.TestInputs = testInputs(in.Universe)
 	var store *resultcache.Results
 	if o.cache != "" && len(diff.Changes) > 0 {
-		s := o.results(ctx, dir)
+		s := o.results()
 		store = &s
 	}
 	var recs map[string]cache.Key

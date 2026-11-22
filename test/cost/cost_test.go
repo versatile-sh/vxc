@@ -73,3 +73,29 @@ func TestShardIsBalancedDisjointAndComplete(t *testing.T) {
 		t.Fatalf("shard 1 %v (longest first: a, then c and e; b, d and the unknown new at the mean 5.2 go to shard 2)", got)
 	}
 }
+
+func TestStreamStartsJobsAsTheyBecomeReady(t *testing.T) {
+	b := cost.Open(t.TempDir(), "/repo")
+	b.Record("short", cost.Entry{Seconds: 1})
+	b.Record("long", cost.Entry{Seconds: 9})
+	jobs := []string{"first", "short", "long"}
+	ready := make(chan int)
+	release := make(chan struct{})
+	var order []string
+	go func() {
+		ready <- 0
+		ready <- 1
+		ready <- 2
+		close(release)
+		close(ready)
+	}()
+	b.Stream(jobs, ready, 1, 0, func(i int) {
+		if i == 0 {
+			<-release
+		}
+		order = append(order, jobs[i])
+	})
+	if !slices.Equal(order, []string{"first", "long", "short"}) {
+		t.Fatalf("a job starts when it is ready, then the longest queued one: %v", order)
+	}
+}

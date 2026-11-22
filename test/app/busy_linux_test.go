@@ -1,0 +1,27 @@
+package app
+
+import (
+	"bytes"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"testing"
+	"time"
+)
+
+func TestABinaryStillOpenForWritingRunsOnceItIsClosed(t *testing.T) {
+	bin := filepath.Join(t.TempDir(), "busy.test")
+	f, err := os.OpenFile(bin, os.O_CREATE|os.O_WRONLY, 0o700)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.WriteString("#!/bin/sh\necho ran\n"); err != nil {
+		t.Fatal(err)
+	}
+	time.AfterFunc(100*time.Millisecond, func() { f.Close() })
+	var out bytes.Buffer
+	cmd, err := converted(exec.Command("cat"), func() *exec.Cmd { return exec.Command(bin) }, "p", &out)
+	if err != nil || cmd.ProcessState == nil || out.String() != "ran\n" {
+		t.Fatalf("a binary busy while written must run once closed, as go test retries ETXTBSY: err %v out %q", err, out.String())
+	}
+}

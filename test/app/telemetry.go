@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -50,7 +49,7 @@ func (o options) markSelected() {
 	o.tr.Add(trace.Select, "", time.Since(o.startAt).Seconds(), selfCPU()-o.cpuAt, false)
 }
 
-func (o options) finishTrace(ctx context.Context, dir string, start time.Time, stderr io.Writer) {
+func (o options) finishTrace(start time.Time, stderr io.Writer) {
 	o.tr.Wall = time.Since(start).Seconds()
 	o.tr.CPU = selfCPU() + childrenCPU()
 	fmt.Fprintln(stderr, o.tr.Line())
@@ -60,7 +59,7 @@ func (o options) finishTrace(ctx context.Context, dir string, start time.Time, s
 		}
 	}
 	if o.cache != "" {
-		p := lastTracePath(o.cache, repoRoot(ctx, dir))
+		p := lastTracePath(o.cache, o.root)
 		if os.MkdirAll(filepath.Dir(p), 0o750) == nil {
 			_ = o.tr.Write(p)
 		}

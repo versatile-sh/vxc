@@ -136,50 +136,79 @@ func (b *Book) Share(selected, all []string) (sel, total float64, known int) {
 // Schedule runs run(i) for every job, at most workers at once and, while anything runs, within budgetKiB of the
 // recorded peak memory (0: no budget); jobs start longest recorded run first, unknown ones before them.
 func (b *Book) Schedule(jobs []string, workers int, budgetKiB int64, run func(i int)) {
-	order := make([]int, len(jobs))
-	for i := range order {
-		order[i] = i
+	ready := make(chan int, len(jobs))
+	for i := range jobs {
+		ready <- i
 	}
-	slices.SortStableFunc(order, func(x, y int) int {
-		ex, okx := b.Get(jobs[x])
-		ey, oky := b.Get(jobs[y])
-		switch {
-		case okx != oky && !okx:
-			return -1
-		case okx != oky:
-			return 1
-		case ex.Seconds > ey.Seconds:
-			return -1
-		case ex.Seconds < ey.Seconds:
-			return 1
-		}
-		return 0
-	})
-	var mu sync.Mutex
-	cond := sync.NewCond(&mu)
+	close(ready)
+	b.Stream(jobs, ready, workers, budgetKiB, run)
+}
+
+// Stream is Schedule for jobs that become ready over time: each index received from ready joins the queue, and a
+// free worker takes the queued job Schedule would start first; it returns once ready is closed and every job ran.
+func (b *Book) Stream(jobs []string, ready <-chan int, workers int, budgetKiB int64, run func(i int)) {
+	var queue []int
+	finished := make(chan int64)
 	running, used := 0, int64(0)
-	var wg sync.WaitGroup
-	for _, i := range order {
-		e, _ := b.Get(jobs[i])
-		mu.Lock()
-		for running >= workers || budgetKiB > 0 && running > 0 && used+e.RSSKiB > budgetKiB {
-			cond.Wait()
+	for ready != nil || len(queue) > 0 || running > 0 {
+		for drained := false; ready != nil && !drained; {
+			select {
+			case i, ok := <-ready:
+				if !ok {
+					ready = nil
+					break
+				}
+				queue = append(queue, i)
+			default:
+				drained = true
+			}
 		}
-		running++
-		used += e.RSSKiB
-		mu.Unlock()
-		wg.Go(func() {
-			defer func() {
-				mu.Lock()
-				running--
-				used -= e.RSSKiB
-				cond.Broadcast()
-				mu.Unlock()
-			}()
-			run(i)
-		})
+		if len(queue) > 0 && running < workers {
+			k := b.first(jobs, queue)
+			e, _ := b.Get(jobs[queue[k]])
+			if budgetKiB <= 0 || running == 0 || used+e.RSSKiB <= budgetKiB {
+				i := queue[k]
+				queue = slices.Delete(queue, k, k+1)
+				running++
+				used += e.RSSKiB
+				go func() {
+					defer func() { finished <- e.RSSKiB }()
+					run(i)
+				}()
+				continue
+			}
+		}
+		select {
+		case i, ok := <-ready:
+			if !ok {
+				ready = nil
+				continue
+			}
+			queue = append(queue, i)
+		case rss := <-finished:
+			running--
+			used -= rss
+		}
 	}
-	wg.Wait()
+}
+
+func (b *Book) first(jobs []string, queue []int) int {
+	best := 0
+	for k := 1; k < len(queue); k++ {
+		if b.before(jobs[queue[k]], jobs[queue[best]]) || !b.before(jobs[queue[best]], jobs[queue[k]]) && queue[k] < queue[best] {
+			best = k
+		}
+	}
+	return best
+}
+
+func (b *Book) before(x, y string) bool {
+	ex, okx := b.Get(x)
+	ey, oky := b.Get(y)
+	if okx != oky {
+		return !okx
+	}
+	return ex.Seconds > ey.Seconds
 }
 
 // Shard returns the packages of shard i of n (1-based): longest recorded run first, each to the least loaded shard,
