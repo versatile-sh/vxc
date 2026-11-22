@@ -463,7 +463,7 @@ div:has(> a > .repo-link) > a {
   gap: 2.5rem;
   align-items: center;
   padding-top: 4rem;
-  min-height: calc(100svh - 3.5rem);
+  min-height: calc(100svh - var(--site-header));
 }
 .hero .mascot {
   justify-self: center;
@@ -1294,4 +1294,72 @@ html[data-iris] *::after {
   font-style: italic;
   font-weight: 400;
   color: var(--color-fd-muted-foreground);
+}
+
+#nd-sidebar p:empty,
+#nd-sidebar-mobile p:empty {
+  height: 1px;
+  margin: 0.75rem 0.5rem;
+  padding: 0;
+  background: var(--color-fd-border);
+}
+
+:root {
+  --site-header: 4.75rem;
+}
+#nd-notebook-layout {
+  --fd-header-height: var(--site-header) !important;
+}
+#nd-nav,
+#nd-nav > div > div.h-14,
+#nd-nav .h-14,
+#nd-subnav [data-header-body] {
+  height: var(--site-header);
+}
+:where(#nd-nav, #nd-subnav) .logo img {
+  height: 2.5rem;
+}
+:where(#nd-nav, #nd-subnav) .logo-word {
+  height: 1.75rem;
+}
+:where(#nd-nav, #nd-subnav) :where(a, button)[href]:not(:has(svg:only-child)),
+:where(#nd-nav, #nd-subnav) button:has(.menu-trigger) {
+  font-size: 1.0625rem;
+}
+#nd-nav ul,
+#nd-subnav div:has(> a + a) {
+  gap: 1.75rem;
+}
+:where(#nd-nav, #nd-subnav) .menu-chevron {
+  width: 1rem;
+  height: 1rem;
+}
+:where(#nd-nav, #nd-subnav) button[data-search-full] {
+  height: 2.5rem;
+  font-size: 0.9375rem;
+}
+:where(#nd-nav, #nd-subnav) :where(a, button):has(> svg:only-child) {
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+:where(#nd-nav, #nd-subnav) svg:not(.menu-chevron):not(.logo-word) {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+:where(#nd-page, .landing) [id] {
+  scroll-margin-top: calc(var(--site-header) + 1.5rem);
+}
+@media (max-width: 767px) {
+  :root {
+    --site-header: 4rem;
+  }
+  :where(#nd-nav, #nd-subnav) .logo img {
+    height: 2.125rem;
+  }
+  :where(#nd-nav, #nd-subnav) .logo-word {
+    height: 1.375rem;
+  }
 }

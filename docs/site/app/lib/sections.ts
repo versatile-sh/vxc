@@ -1,55 +1,96 @@
 import type * as PageTree from 'fumadocs-core/page-tree';
 
-export type SectionId = 'guide' | 'vxlint' | 'benchmarks' | 'contribute';
+export type SidebarNames = {
+  introduction: string;
+  configure: string;
+  features: string;
+  reference: string;
+  resources: string;
+  contribute: string;
+  overview: string;
+  rules: string;
+  results: string;
+};
 
-/** The header's top-level sections, each owning a path prefix of the docs. */
-export const sections: { id: SectionId; path: string }[] = [
-  { id: 'guide', path: '/docs/guide' },
-  { id: 'vxlint', path: '/docs/guide/linter' },
-  { id: 'benchmarks', path: '/docs/guide/benchmarks' },
-  { id: 'contribute', path: '/docs/contribute' },
-];
+type Spec = string | { folder: string; open?: boolean; index?: string; items: Spec[] } | { separator: true } | { link: string; name: 'overview' | 'results' };
 
-const benchmarkPages = ['/docs/guide/benchmarks', '/docs/learn/benchmark-methodology', '/docs/learn/performance'];
+const linter = '/docs/guide/linter';
 
-/** Which section a docs path, without its language prefix, belongs to. */
-export function sectionOf(path: string): SectionId {
-  if (benchmarkPages.includes(path)) return 'benchmarks';
-  if (path.startsWith('/docs/guide/linter')) return 'vxlint';
-  if (path.startsWith('/docs/contribute') || path.startsWith('/docs/learn')) return 'contribute';
-  return 'guide';
+function spec(names: SidebarNames): Spec[] {
+  return [
+    { folder: names.introduction, open: true, items: ['/docs/guide', '/docs/guide/getting-started'] },
+    { separator: true },
+    {
+      folder: 'vxlint',
+      items: [
+        { link: linter, name: 'overview' },
+        { folder: names.configure, items: [`${linter}/quickstart`, `${linter}/configuration`, `${linter}/coding-agents`, `${linter}/editors`, `${linter}/ci`, `${linter}/nested-configs`] },
+        {
+          folder: names.features,
+          items: [
+            { folder: names.rules, index: `${linter}/rules`, items: ['rules:*'] },
+            `${linter}/ignore-files`,
+            `${linter}/ignore-comments`,
+            `${linter}/multi-file-analysis`,
+            `${linter}/output-formats`,
+            `${linter}/exit-codes`,
+            `${linter}/custom-rules`,
+            `${linter}/migrate`,
+          ],
+        },
+        { folder: names.reference, items: [`${linter}/cli`, `${linter}/config-file-reference`, `${linter}/versioning`] },
+        `${linter}/benchmarks`,
+      ],
+    },
+    { separator: true },
+    { folder: names.resources, items: [{ link: '/docs/guide/benchmarks', name: 'results' }, '/docs/learn/benchmark-methodology', '/docs/learn/performance', '/docs/guide/troubleshooting', '/docs/guide/projects', '/docs/guide/releases', '/docs/guide/about'] },
+    {
+      folder: names.contribute,
+      items: [
+        '/docs/contribute',
+        '/docs/contribute/development',
+        '/docs/contribute/adding-rules',
+        '/docs/contribute/testing',
+        '/docs/contribute/profiling',
+        '/docs/contribute/docs',
+        '/docs/contribute/security',
+        '/docs/learn/architecture',
+        '/docs/learn/terminology',
+        { folder: 'vxbench', index: '/docs/guide/bench', items: ['/docs/guide/bench/run', '/docs/guide/bench/compare', '/docs/guide/bench/mutate', '/docs/guide/bench/probe'] },
+      ],
+    },
+  ];
 }
 
-function nodes(tree: PageTree.Root | PageTree.Folder): PageTree.Node[] {
-  return tree.children.flatMap((n) => (n.type === 'folder' ? [n, ...nodes(n)] : [n]));
+function pages(tree: PageTree.Root | PageTree.Folder): PageTree.Item[] {
+  return tree.children.flatMap((n) => (n.type === 'folder' ? [...(n.index ? [n.index] : []), ...pages(n)] : n.type === 'page' ? [n] : []));
 }
 
-const strip = (url: string, prefix: string) => (prefix && url.startsWith(prefix) ? url.slice(prefix.length) : url);
-
-/** The sidebar of one section: only its own pages, each once. */
-export function sectionTree(tree: PageTree.Root, id: SectionId, prefix: string, names: { learn: string }): PageTree.Root {
-  const all = nodes(tree);
-  const folderAt = (path: string) => all.find((n): n is PageTree.Folder => n.type === 'folder' && strip(n.index?.url ?? '', prefix) === path);
-  const pageAt = (path: string) => all.find((n): n is PageTree.Item => n.type === 'page' && strip(n.url, prefix) === path);
-  const rootFolder = (path: string) => tree.children.find((n): n is PageTree.Folder => n.type === 'folder' && n.children.some((c) => c.type === 'page' && strip(c.url, prefix).startsWith(path)) || (n.type === 'folder' && strip(n.index?.url ?? '', prefix).startsWith(path)));
-  const present = <T,>(xs: (T | undefined)[]): T[] => xs.filter((x): x is T => x !== undefined);
-
-  if (id === 'vxlint') {
-    const linter = folderAt('/docs/guide/linter');
-    return { name: 'vxlint', children: linter?.children ?? [] };
+/** The one sidebar of the docs: Introduction, a group per shipped tool, Resources and Contribute; each page appears once. */
+export function docsTree(tree: PageTree.Root, prefix: string, names: SidebarNames): PageTree.Root {
+  const all = pages(tree);
+  const byPath = new Map<string, PageTree.Item>();
+  for (const p of all) {
+    const path = prefix && p.url.startsWith(prefix) ? p.url.slice(prefix.length) : p.url;
+    if (!byPath.has(path) && !p.external) byPath.set(path, p);
   }
-  if (id === 'benchmarks') return { name: 'Benchmarks', children: present(benchmarkPages.map(pageAt)) };
-  if (id === 'contribute') {
-    const contribute = rootFolder('/docs/contribute');
-    const learn = rootFolder('/docs/learn');
-    const learnPages = (learn?.children ?? []).filter((n) => !(n.type === 'page' && benchmarkPages.includes(strip(n.url, prefix))));
-    return { name: 'Contribute', children: [...(contribute?.children ?? []), { type: 'separator', name: names.learn }, ...learnPages] };
-  }
-  const guide = rootFolder('/docs/guide');
-  const children = (guide?.children ?? []).filter((n) => {
-    if (n.type === 'folder') return strip(n.index?.url ?? '', prefix) !== '/docs/guide/linter';
-    if (n.type === 'page') return !benchmarkPages.includes(strip(n.url, prefix));
-    return true;
-  });
-  return { name: 'Guide', children };
+  const rules = [...byPath.keys()].filter((p) => p.startsWith(`${linter}/rules/`)).sort();
+  const build = (items: Spec[]): PageTree.Node[] =>
+    items.flatMap((s): PageTree.Node[] => {
+      if (typeof s === 'string') {
+        if (s === 'rules:*') return rules.map((r) => byPath.get(r)!);
+        const page = byPath.get(s);
+        return page ? [page] : [];
+      }
+      if ('separator' in s) return [{ type: 'separator', name: '' }];
+      if ('link' in s) {
+        const page = byPath.get(s.link);
+        return page ? [{ ...page, name: names[s.name] }] : [];
+      }
+      const children = build(s.items);
+      const index = s.index ? byPath.get(s.index) : undefined;
+      if (!children.length && !index) return [];
+      return [{ type: 'folder', name: s.folder, defaultOpen: s.open, collapsible: true, index, children }];
+    });
+  return { name: 'vxc', children: build(spec(names)) };
 }

@@ -5,6 +5,7 @@ type Tool = { id: string; name: string; what: string; status: Status; href: stri
 
 type Strings = {
   nav: { guide: string; tools: string; learn: string; contribute: string; benchmarks: string };
+  sidebar: { introduction: string; configure: string; features: string; reference: string; resources: string; contribute: string; overview: string; rules: string; results: string };
   status: Record<Status, string>;
   tools: Tool[];
   meta: { title: string; description: string };
@@ -20,6 +21,7 @@ type Strings = {
 
 const en: Strings = {
   nav: { guide: 'Guide', tools: 'Tools', learn: 'Learn', contribute: 'Contribute', benchmarks: 'Benchmarks' },
+  sidebar: { introduction: 'Introduction', configure: 'Configure and integrate', features: 'Features', reference: 'Reference', resources: 'Resources', contribute: 'Contribute', overview: 'Overview', rules: 'Rules', results: 'All benchmark results' },
   status: {
     available: 'Available',
     developer: 'Developer tool',
@@ -107,6 +109,7 @@ const en: Strings = {
 
 const ptBr: Strings = {
   nav: { guide: 'Guia', tools: 'Ferramentas', learn: 'Aprender', contribute: 'Contribuir', benchmarks: 'Benchmarks' },
+  sidebar: { introduction: 'Introdução', configure: 'Configurar e integrar', features: 'Funcionalidades', reference: 'Referência', resources: 'Recursos', contribute: 'Contribuir', overview: 'Visão geral', rules: 'Regras', results: 'Todos os resultados' },
   status: {
     available: 'Disponível',
     developer: 'Ferramenta de desenvolvimento',

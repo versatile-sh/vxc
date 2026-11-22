@@ -48,6 +48,6 @@ English is the default language and has no URL prefix; pt-BR lives under `/pt-br
 
 ## Navigation and visibility
 
-The header holds the top-level sections (Guide, vxlint, Benchmarks, Contribute); the sidebar shows only the active section's tree, built by `app/lib/sections.ts` from the page tree, each item once.
+The header holds Guide, Tools (a menu of shipped tools), Benchmarks and Contribute. The sidebar is one tree for all docs, built by `app/lib/sections.ts`: Introduction, a collapsible group per shipped tool (vxlint: Overview, Configure and integrate, Features, Reference, Benchmarks), then Resources and Contribute; each page appears once, and `test/sidebar.test.ts` fails otherwise. A new page must be placed there to show up in the sidebar.
 
 A page with `status: planned`, `research`, `internal` or `coming-soon`, or `draft: true`, stays in the repository but is left out of the build: no route, no search entry, no sitemap or `llms.txt` line (`src/visibility.ts`). When the tool ships, change its status and add its folder back to `content/docs/guide/meta.json`.

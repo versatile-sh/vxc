@@ -5,7 +5,7 @@ import { getBreadcrumbItems } from 'fumadocs-core/breadcrumb';
 import { docs, source, type Status } from '@/lib/source';
 import { baseOptions } from '@/lib/layout.shared';
 import { langOf, prefix } from '@/lib/i18n';
-import { sectionOf, sectionTree } from '@/lib/sections';
+import { docsTree } from '@/lib/sections';
 import { seo } from '@/lib/seo';
 import { ui } from '@/lib/ui';
 import { useMDXComponents } from '@/components/mdx';
@@ -37,7 +37,7 @@ function pageData(params: { '*'?: string; lang?: string }) {
   };
 }
 
-const benchPages = new Set(['guide/linter/index.mdx', 'guide/linter/index.pt-br.mdx']);
+const benchPages = new Set(['guide/linter/benchmarks.mdx', 'guide/linter/benchmarks.pt-br.mdx']);
 
 export function loader({ params }: Route.LoaderArgs) {
   const data = pageData(params);
@@ -87,7 +87,7 @@ function Content({ path, status, lang, bench }: { path: string; status: Status |
 
 export default function Page({ loaderData }: Route.ComponentProps) {
   const { path, lang, status, url, bench } = loaderData;
-  const pageTree = useMemo(() => sectionTree(source.getPageTree(lang), sectionOf(url), prefix(lang), { learn: ui[lang].nav.learn }), [lang, url]);
+  const pageTree = useMemo(() => docsTree(source.getPageTree(lang), prefix(lang), ui[lang].sidebar), [lang]);
   const base = baseOptions(lang);
   usePreloadPages(lang);
 
