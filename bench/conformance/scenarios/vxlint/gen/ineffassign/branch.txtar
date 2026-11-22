@@ -1,0 +1,26 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: ineffassign hosted
+args: -rules none -typed ineffassign
+summary: a value set in a branch and overwritten
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [ineffassign]
+-- a.go --
+package m
+
+func F(b bool) int {
+	x := 0
+	if b {
+		x = 1
+	}
+	x = 2
+	return x
+}

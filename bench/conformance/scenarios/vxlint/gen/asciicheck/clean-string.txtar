@@ -1,0 +1,19 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: asciicheck hosted
+args: -rules none -typed asciicheck
+summary: non-ASCII text in a string
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [asciicheck]
+-- a.go --
+package m
+
+var s = "café"

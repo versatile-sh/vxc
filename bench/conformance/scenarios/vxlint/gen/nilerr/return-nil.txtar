@@ -1,0 +1,26 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: nilerr hosted
+args: -rules none -typed nilerr
+summary: nil returned when the error is not nil
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nilerr]
+-- a.go --
+package m
+
+func g() error { return nil }
+
+func F() error {
+	if err := g(); err != nil {
+		return nil
+	}
+	return nil
+}

@@ -1,0 +1,21 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: goprintffuncname hosted
+args: -rules none -typed goprintffuncname
+summary: a printf-like function ending in f
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [goprintffuncname]
+-- a.go --
+package m
+
+import "fmt"
+
+func Logf(format string, args ...any) { fmt.Printf(format, args...) }

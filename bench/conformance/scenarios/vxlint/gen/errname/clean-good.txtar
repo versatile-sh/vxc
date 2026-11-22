@@ -1,0 +1,25 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: errname hosted
+args: -rules none -typed errname
+summary: well-named errors
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [errname]
+-- a.go --
+package m
+
+import "errors"
+
+var ErrBad = errors.New("bad")
+
+type badError struct{}
+
+func (badError) Error() string { return "" }

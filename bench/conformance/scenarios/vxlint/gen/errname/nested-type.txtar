@@ -1,0 +1,23 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: errname hosted
+args: -rules none -typed errname
+summary: an error type not named xxxError in a nested package
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [errname]
+-- a.go --
+package m
+-- internal/x/x.go --
+package x
+
+type parseFailure struct{}
+
+func (parseFailure) Error() string { return "" }

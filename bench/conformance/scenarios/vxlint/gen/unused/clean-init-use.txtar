@@ -1,0 +1,22 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: unused hosted
+args: -rules none -typed unused
+summary: a variable read by an exported function
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [unused]
+-- a.go --
+package m
+
+var used = 1
+
+// F reads used.
+func F() int { return used }

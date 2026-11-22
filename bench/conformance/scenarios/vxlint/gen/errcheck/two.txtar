@@ -1,0 +1,24 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: errcheck hosted
+args: -rules none -typed errcheck
+summary: two dropped errors on two lines
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [errcheck]
+-- a.go --
+package m
+
+import "os"
+
+func F() {
+	os.Remove("a")
+	os.Remove("b")
+}

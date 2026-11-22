@@ -53,8 +53,8 @@
    "default": false,
    "deprecated": false,
    "uses": 127,
-   "status": "missing",
-   "vxlint": "",
+   "status": "hosted",
+   "vxlint": "typed asciicheck",
    "note": ""
   },
   {
@@ -143,8 +143,8 @@
    "default": false,
    "deprecated": false,
    "uses": 46,
-   "status": "missing",
-   "vxlint": "",
+   "status": "hosted",
+   "vxlint": "typed containedctx",
    "note": ""
   },
   {
@@ -305,8 +305,8 @@
    "default": false,
    "deprecated": false,
    "uses": 118,
-   "status": "missing",
-   "vxlint": "",
+   "status": "hosted",
+   "vxlint": "typed durationcheck",
    "note": ""
   },
   {
@@ -341,9 +341,9 @@
    "default": true,
    "deprecated": false,
    "uses": 319,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "partial",
+   "vxlint": "typed errcheck",
+   "note": "default settings only; `check-type-assertions`, `check-blank`, `exclude-functions` and `disable-default-exclusions` are not read yet"
   },
   {
    "name": "errchkjson",
@@ -377,8 +377,8 @@
    "default": false,
    "deprecated": false,
    "uses": 78,
-   "status": "missing",
-   "vxlint": "",
+   "status": "hosted",
+   "vxlint": "typed errname",
    "note": ""
   },
   {
@@ -917,8 +917,8 @@
    "default": false,
    "deprecated": false,
    "uses": 113,
-   "status": "missing",
-   "vxlint": "",
+   "status": "hosted",
+   "vxlint": "typed goprintffuncname",
    "note": ""
   },
   {
@@ -1061,8 +1061,8 @@
    "default": true,
    "deprecated": false,
    "uses": 398,
-   "status": "missing",
-   "vxlint": "",
+   "status": "hosted",
+   "vxlint": "typed ineffassign",
    "note": ""
   },
   {
@@ -1313,8 +1313,8 @@
    "default": false,
    "deprecated": false,
    "uses": 110,
-   "status": "missing",
-   "vxlint": "",
+   "status": "hosted",
+   "vxlint": "typed nilerr",
    "note": ""
   },
   {
@@ -1439,8 +1439,8 @@
    "default": false,
    "deprecated": false,
    "uses": 77,
-   "status": "missing",
-   "vxlint": "",
+   "status": "hosted",
+   "vxlint": "typed nosprintfhostport",
    "note": ""
   },
   {
@@ -1889,9 +1889,9 @@
    "default": true,
    "deprecated": false,
    "uses": 379,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "partial",
+   "vxlint": "typed unused",
+   "note": "default options only; its settings are not read yet"
   },
   {
    "name": "usestdlibvars",
@@ -1961,8 +1961,8 @@
    "default": false,
    "deprecated": false,
    "uses": 107,
-   "status": "missing",
-   "vxlint": "",
+   "status": "hosted",
+   "vxlint": "typed wastedassign",
    "note": ""
   },
   {

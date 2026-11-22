@@ -1,0 +1,25 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: containedctx hosted
+args: -rules none -typed containedctx
+summary: a struct with a context field in a nested package
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [containedctx]
+-- a.go --
+package m
+-- internal/x/x.go --
+package x
+
+import "context"
+
+type S struct{ ctx context.Context }
+
+var _ = S{}

@@ -16,8 +16,8 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
-| syntax linters | 1 | 0 | 4 | 0 | 42 | 47 |
-| typed linters | 0 | 0 | 3 | 0 | 65 | 68 |
+| syntax linters | 1 | 4 | 4 | 0 | 38 | 47 |
+| typed linters | 0 | 5 | 5 | 0 | 58 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
 ## Table
@@ -27,10 +27,10 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | Linter | Uses | Status | vxlint | Upstream | Version | Licence | Wrap | Load | Facts | SSA | Default | Note |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | govet | 409 | partial | `typed copylocks, typed errorsas, typed lostcancel, typed nilness, typed printf, typed unusedresult` | `golang.org/x/tools` | v0.52.0 | BSD-3-Clause | C | TypesInfo | yes | yes | yes | 6 analyzers hosted; the other passes of golangci-lint's default set are missing |
-| ineffassign | 398 | missing |  | `github.com/gordonklaus/ineffassign` | v0.2.0 | MIT | A | Syntax |  |  | yes |  |
+| ineffassign | 398 | hosted | `typed ineffassign` | `github.com/gordonklaus/ineffassign` | v0.2.0 | MIT | A | Syntax |  |  | yes |  |
 | staticcheck | 393 | partial | `typed staticcheck, doc-comment` | `honnef.co/go/tools` | v0.8.2 | MIT | C | TypesInfo | yes | yes | yes | all SA checks hosted; ST1000/ST1020-ST1022 map to doc-comment; S1, QF and the other ST checks are missing |
-| unused | 379 | missing |  | `honnef.co/go/tools` | v0.8.2 | MIT | C | TypesInfo |  |  | yes |  |
-| errcheck | 319 | missing |  | `github.com/kisielk/errcheck` | v1.30.0 | MIT | C | TypesInfo |  |  | yes |  |
+| unused | 379 | partial | `typed unused` | `honnef.co/go/tools` | v0.8.2 | MIT | C | TypesInfo |  |  | yes | default options only; its settings are not read yet |
+| errcheck | 319 | partial | `typed errcheck` | `github.com/kisielk/errcheck` | v1.30.0 | MIT | C | TypesInfo |  |  | yes | default settings only; `check-type-assertions`, `check-blank`, `exclude-functions` and `disable-default-exclusions` are not read yet |
 | misspell | 292 | missing |  | `github.com/golangci/misspell` | v0.8.0 | MIT | A | Syntax |  |  |  |  |
 | unconvert | 260 | missing |  | `github.com/golangci/unconvert` | v0.0.0-20250410112200-a129a6e6413e | BSD-3-Clause | A | TypesInfo |  |  |  |  |
 | goimports (formatter) | 249 | vxfmt | `vxfmt` | `golang.org/x/tools` | v0.52.0 | BSD-3-Clause | F | Syntax |  |  |  |  |
@@ -46,16 +46,16 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | copyloopvar | 151 | missing |  | `github.com/karamaru-alpha/copyloopvar` | v1.2.2 | MIT | A | Syntax |  |  |  |  |
 | errorlint | 144 | missing |  | `codeberg.org/polyfloyd/go-errorlint` | v1.9.0 | MIT | A | TypesInfo |  |  |  |  |
 | nakedret | 143 | missing |  | `github.com/alexkohler/nakedret/v2` | v2.0.6 | MIT | A | Syntax |  |  |  |  |
-| asciicheck | 127 | missing |  | `github.com/golangci/asciicheck` | v0.5.0 | MIT | A | Syntax |  |  |  |  |
-| durationcheck | 118 | missing |  | `github.com/charithe/durationcheck` | v0.0.11 | Apache-2.0 | A | TypesInfo |  |  |  |  |
+| asciicheck | 127 | hosted | `typed asciicheck` | `github.com/golangci/asciicheck` | v0.5.0 | MIT | A | Syntax |  |  |  |  |
+| durationcheck | 118 | hosted | `typed durationcheck` | `github.com/charithe/durationcheck` | v0.0.11 | Apache-2.0 | A | TypesInfo |  |  |  |  |
 | modernize | 115 | missing |  | `golang.org/x/tools` | v0.52.0 | BSD-3-Clause | C | TypesInfo |  |  |  |  |
-| goprintffuncname | 113 | missing |  | `github.com/golangci/go-printf-func-name` | v0.1.1 | MIT | A | Syntax |  |  |  |  |
+| goprintffuncname | 113 | hosted | `typed goprintffuncname` | `github.com/golangci/go-printf-func-name` | v0.1.1 | MIT | A | Syntax |  |  |  |  |
 | gci (formatter) | 111 | vxfmt | `vxfmt` | `github.com/daixiang0/gci` | v0.13.7 | BSD-3-Clause | F | Syntax |  |  |  | gci v0.14.0 (golangci-lint embeds v0.13.7) |
-| nilerr | 110 | missing |  | `github.com/gostaticanalysis/nilerr` | v0.1.2 | MIT | A | TypesInfo |  | yes |  |  |
+| nilerr | 110 | hosted | `typed nilerr` | `github.com/gostaticanalysis/nilerr` | v0.1.2 | MIT | A | TypesInfo |  | yes |  |  |
 | depguard | 109 | partial | `deny-import` | `github.com/OpenPeeDeeP/depguard/v2` | v2.2.1 | GPL-3.0 | A | Syntax |  |  |  | deny lists and file filters; not yet: `allow` lists; upstream is GPL-3.0, so reimplemented, not hosted |
 | usestdlibvars | 109 | missing |  | `github.com/sashamelentyev/usestdlibvars` | v1.29.0 | MIT | A | Syntax |  |  |  |  |
 | bidichk | 108 | missing |  | `github.com/breml/bidichk` | v0.3.4 | MIT | A | Syntax |  |  |  |  |
-| wastedassign | 107 | missing |  | `github.com/sanposhiho/wastedassign/v2` | v2.1.0 | MIT | A | TypesInfo |  | yes |  |  |
+| wastedassign | 107 | hosted | `typed wastedassign` | `github.com/sanposhiho/wastedassign/v2` | v2.1.0 | MIT | A | TypesInfo |  | yes |  |  |
 | testifylint | 106 | missing |  | `github.com/Antonboom/testifylint` | v1.6.4 | MIT | A | TypesInfo |  |  |  |  |
 | makezero | 104 | missing |  | `github.com/ashanbrown/makezero/v2` | v2.2.1 | Apache-2.0 | A | TypesInfo |  |  |  |  |
 | prealloc | 104 | missing |  | `github.com/alexkohler/prealloc` | v1.1.0 | MIT | A | TypesInfo |  |  |  |  |
@@ -76,9 +76,9 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | mirror | 81 | missing |  | `github.com/butuzov/mirror` | v1.3.3 | MIT | A | TypesInfo |  |  |  |  |
 | perfsprint | 81 | missing |  | `github.com/catenacyber/perfsprint` | v0.10.1 | MIT | A | TypesInfo |  |  |  |  |
 | dupl | 79 | missing |  | `github.com/golangci/dupl` | v0.0.0-20260401084720-c99c5cf5c202 | MIT | A | Syntax |  |  |  |  |
-| errname | 78 | missing |  | `github.com/Antonboom/errname` | v1.1.2 | MIT | A | TypesInfo |  |  |  |  |
+| errname | 78 | hosted | `typed errname` | `github.com/Antonboom/errname` | v1.1.2 | MIT | A | TypesInfo |  |  |  |  |
 | gocyclo | 78 | missing |  | `github.com/fzipp/gocyclo` | v0.6.0 | BSD-3-Clause | A | Syntax |  |  |  |  |
-| nosprintfhostport | 77 | missing |  | `github.com/stbenjam/no-sprintf-host-port` | v0.3.1 | MIT | A | Syntax |  |  |  |  |
+| nosprintfhostport | 77 | hosted | `typed nosprintfhostport` | `github.com/stbenjam/no-sprintf-host-port` | v0.3.1 | MIT | A | Syntax |  |  |  |  |
 | godot | 73 | missing |  | `github.com/tetafro/godot` | v1.5.6 | MIT | A | Syntax |  |  |  |  |
 | decorder | 68 | missing |  | `gitlab.com/bosi/decorder` | v0.4.2 | MIT | A | Syntax |  |  |  |  |
 | fatcontext | 68 | missing |  | `go.augendre.info/fatcontext` | v0.10.1 | MIT | A | TypesInfo |  |  |  |  |
@@ -104,7 +104,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | gochecknoinits | 50 | native | `no-init` | `github.com/golangci/golangci-lint/v2 (in-tree)` | v2.15.0 | GPL-3.0 | T | Syntax |  |  |  |  |
 | iface | 50 | missing |  | `github.com/uudashr/iface` | v1.5.3 | Apache-2.0 | C | TypesInfo |  |  |  |  |
 | lll | 49 | missing |  | `github.com/golangci/golangci-lint/v2 (in-tree)` | v2.15.0 | GPL-3.0 | T | Syntax |  |  |  |  |
-| containedctx | 46 | missing |  | `github.com/sivchari/containedctx` | v1.0.3 | MIT | A | TypesInfo |  |  |  |  |
+| containedctx | 46 | hosted | `typed containedctx` | `github.com/sivchari/containedctx` | v1.0.3 | MIT | A | TypesInfo |  |  |  |  |
 | golines (formatter) | 46 | vxfmt | `vxfmt` | `github.com/golangci/golines` | v0.16.0 | MIT | F | Syntax |  |  |  |  |
 | recvcheck | 46 | missing |  | `github.com/raeperd/recvcheck` | v0.3.1 | MIT | A | TypesInfo |  |  |  |  |
 | zerologlint | 46 | missing |  | `github.com/ykadowak/zerologlint` | v0.1.5 | MIT | A | TypesInfo |  | yes |  |  |

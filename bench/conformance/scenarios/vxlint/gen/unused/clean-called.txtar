@@ -1,0 +1,22 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: unused hosted
+args: -rules none -typed unused
+summary: a function called from an exported one
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [unused]
+-- a.go --
+package m
+
+func g() {}
+
+// F calls g.
+func F() { g() }

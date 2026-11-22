@@ -3,8 +3,16 @@ module github.com/versatile-sh/vxc/lint
 go 1.27.3
 
 require (
+	github.com/Antonboom/errname v1.1.2
 	github.com/BurntSushi/toml v1.5.0
+	github.com/charithe/durationcheck v0.0.11
+	github.com/golangci/asciicheck v0.5.0
+	github.com/golangci/go-printf-func-name v0.1.1
 	github.com/golangci/revgrep v0.8.0
+	github.com/gordonklaus/ineffassign v0.2.0
+	github.com/kisielk/errcheck v1.30.0
+	github.com/sanposhiho/wastedassign/v2 v2.1.0
+	github.com/stbenjam/no-sprintf-host-port v0.3.1
 	github.com/versatile-sh/vxc/kit v0.3.0
 	github.com/versatile-sh/vxc/parser v0.3.0
 	go.yaml.in/yaml/v3 v3.0.4

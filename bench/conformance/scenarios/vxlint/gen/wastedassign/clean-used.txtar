@@ -1,0 +1,23 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: wastedassign hosted
+args: -rules none -typed wastedassign
+summary: each value used
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wastedassign]
+-- a.go --
+package m
+
+func F() int {
+	x := 1
+	x += 2
+	return x
+}

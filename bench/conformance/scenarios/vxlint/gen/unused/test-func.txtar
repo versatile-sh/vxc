@@ -1,0 +1,21 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: unused hosted
+args: -rules none -typed unused
+summary: an unused function in a test file
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [unused]
+-- a.go --
+package m
+-- a_test.go --
+package m
+
+func dead() {}

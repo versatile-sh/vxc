@@ -1,0 +1,23 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: ineffassign hosted
+args: -rules none -typed ineffassign
+summary: a named result read by a defer
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [ineffassign]
+-- a.go --
+package m
+
+func F() (n int) {
+	defer func() { n++ }()
+	n = 1
+	return
+}

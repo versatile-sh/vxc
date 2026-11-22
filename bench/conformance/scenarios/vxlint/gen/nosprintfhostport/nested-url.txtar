@@ -1,0 +1,23 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: nosprintfhostport hosted
+args: -rules none -typed nosprintfhostport
+summary: a URL built with Sprintf in a nested package
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nosprintfhostport]
+-- a.go --
+package m
+-- internal/x/x.go --
+package x
+
+import "fmt"
+
+func F(h string, p int) string { return fmt.Sprintf("http://%s:%d/x", h, p) }

@@ -1,0 +1,23 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: ineffassign hosted
+args: -rules none -typed ineffassign
+summary: a parameter assigned twice
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [ineffassign]
+-- a.go --
+package m
+
+func F(x int) int {
+	x = 3
+	x = 4
+	return x
+}

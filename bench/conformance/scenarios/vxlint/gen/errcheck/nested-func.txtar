@@ -1,0 +1,23 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: errcheck hosted
+args: -rules none -typed errcheck
+summary: a dropped error from a package function in a nested package
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [errcheck]
+-- a.go --
+package m
+-- internal/x/x.go --
+package x
+
+import "os"
+
+func F() { os.Remove("x") }

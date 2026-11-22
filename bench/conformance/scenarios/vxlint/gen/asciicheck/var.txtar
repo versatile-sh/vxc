@@ -1,0 +1,21 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: asciicheck hosted
+args: -rules none -typed asciicheck
+summary: a non-ASCII variable name
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [asciicheck]
+-- a.go --
+package m
+
+var café = 1
+
+var _ = café

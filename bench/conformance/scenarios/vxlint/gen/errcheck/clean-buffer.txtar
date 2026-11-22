@@ -1,0 +1,21 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: errcheck hosted
+args: -rules none -typed errcheck
+summary: bytes.Buffer writes, excluded by default
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [errcheck]
+-- a.go --
+package m
+
+import "bytes"
+
+func F(b *bytes.Buffer) { b.WriteString("x") }

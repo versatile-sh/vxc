@@ -1,0 +1,23 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: durationcheck hosted
+args: -rules none -typed durationcheck
+summary: two durations multiplied in a nested package
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [durationcheck]
+-- a.go --
+package m
+-- internal/x/x.go --
+package x
+
+import "time"
+
+func F(d time.Duration) time.Duration { return d * time.Second }

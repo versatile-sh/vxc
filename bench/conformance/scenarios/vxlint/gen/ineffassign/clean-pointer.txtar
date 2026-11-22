@@ -1,0 +1,22 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: ineffassign hosted
+args: -rules none -typed ineffassign
+summary: a variable whose address escapes
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [ineffassign]
+-- a.go --
+package m
+
+func F() *int {
+	x := 1
+	return &x
+}

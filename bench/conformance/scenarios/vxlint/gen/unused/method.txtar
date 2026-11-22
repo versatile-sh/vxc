@@ -1,0 +1,24 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: unused hosted
+args: -rules none -typed unused
+summary: an unused method of a used type
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [unused]
+-- a.go --
+package m
+
+type t struct{}
+
+func (t) m() {}
+
+// Use keeps t.
+func Use() t { return t{} }

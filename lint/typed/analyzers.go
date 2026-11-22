@@ -15,6 +15,7 @@ import (
 	"golang.org/x/tools/go/analysis/passes/unusedresult"
 	"honnef.co/go/tools/staticcheck"
 
+	"github.com/versatile-sh/vxc/lint/host"
 	"github.com/versatile-sh/vxc/lint/typed/errstring"
 	"github.com/versatile-sh/vxc/lint/typed/noskipenv"
 )
@@ -27,7 +28,8 @@ type Analyzer struct {
 	Linter  string
 }
 
-// Registry lists every analyzer vxlint can run, by name: six of go vet, two of go-lint and the SA checks of staticcheck.
+// Registry lists every analyzer vxlint can run, by name: six of go vet, two of go-lint, the SA checks of staticcheck and
+// the golangci-lint linters of package host.
 var Registry = registry()
 
 // Groups names sets of analyzers by the linter that runs them elsewhere.
@@ -43,6 +45,9 @@ func registry() map[string]Analyzer {
 		nilness.Analyzer.Name:      {Analyzer: nilness.Analyzer, Linter: "govet"},
 		printf.Analyzer.Name:       {Analyzer: printf.Analyzer, Linter: "govet"},
 		unusedresult.Analyzer.Name: {Analyzer: unusedresult.Analyzer, Linter: "govet"},
+	}
+	for _, l := range host.Linters {
+		r[l.Name] = Analyzer{Analyzer: l.Analyzer, Linter: l.Name}
 	}
 	for _, a := range staticcheck.Analyzers {
 		r[a.Analyzer.Name] = Analyzer{Analyzer: a.Analyzer, Linter: "staticcheck"}

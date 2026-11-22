@@ -1,0 +1,21 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: errname hosted
+args: -rules none -typed errname
+summary: a sentinel error not named ErrXxx
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [errname]
+-- a.go --
+package m
+
+import "errors"
+
+var Bad = errors.New("bad")

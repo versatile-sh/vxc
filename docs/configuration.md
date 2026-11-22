@@ -269,7 +269,7 @@ The summary line on stderr ends with `cached=N`, the files whose findings were r
 
 ## Typed analyzers
 
-`-typed a,b` (or `typed: [a, b]`) runs `go/analysis` analyzers on packages type-checked by the Tier T engine, next to the syntax rules. A name is an analyzer or a group: `govet` (the first six below), `staticcheck` (every SA check) and `versatile` (the last two). `-typed all` runs every one, `-typed none` none; `-rules none` with `-typed` runs only the typed analyzers.
+`-typed a,b` (or `typed: [a, b]`) runs `go/analysis` analyzers on packages type-checked by the Tier T engine, next to the syntax rules. A name is an analyzer or a group: `govet` (the first six below), `staticcheck` (every SA check) and `versatile` (`errstring` and `noskipenv`). These and the other golangci-lint linters below run under their golangci-lint names, each a group of one, so a `.golangci.yml` that enables them runs them. `-typed all` runs every one, `-typed none` none; `-rules none` with `-typed` runs only the typed analyzers.
 
 | Analyzer | From | Reports | Only in packages that import |
 |---|---|---|---|
@@ -281,6 +281,10 @@ The summary line on stderr ends with `cached=N`, the files whose findings were r
 | `unusedresult` | same | Calls such as `fmt.Sprintf` whose result is dropped | |
 | `errstring` | go-lint (`vlint`, MIT), ported | An error matched by its message text (`err.Error() ==`, `switch`, `strings.Contains`) in non-test code | |
 | `noskipenv` | same | A test skip not guarded by `testing.Short`, a `*_SKIP_*` variable or a platform check | `testing` |
+| `errcheck` | `github.com/kisielk/errcheck` v1.30.0 (MIT), its checker with golangci-lint's default settings (blank assignments and type assertions not checked, the default excluded symbols) | A call whose error result is dropped, worded as golangci-lint words it | |
+| `ineffassign` | `github.com/gordonklaus/ineffassign` v0.2.0 (MIT), unmodified | An assignment whose value is never read | |
+| `unused` | staticcheck's `U1000`, `honnef.co/go/tools` v0.8.2 (MIT), default options | An unused constant, variable, function, type or field, as `func f is unused` | |
+| `asciicheck`, `containedctx`, `durationcheck`, `errname`, `goprintffuncname`, `nilerr`, `nosprintfhostport`, `wastedassign` | the upstream analyzer golangci-lint 2.15.0 pins for each (MIT or Apache-2.0), unmodified; none has settings in golangci-lint | What the golangci-lint linter of the same name reports, in its words | |
 | `SA1000` … `SA9010` | staticcheck, `honnef.co/go/tools` v0.8.2 (MIT), unmodified | The 95 SA (correctness) checks of staticcheck 2026.2.2 | |
 
 The `parity` tests check, on cobra, etcd and prometheus with seeded violations, that the findings are the same position and message as:

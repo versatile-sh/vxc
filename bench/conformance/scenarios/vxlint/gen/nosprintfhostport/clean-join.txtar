@@ -1,0 +1,24 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: nosprintfhostport hosted
+args: -rules none -typed nosprintfhostport
+summary: net.JoinHostPort
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nosprintfhostport]
+-- a.go --
+package m
+
+import (
+	"net"
+	"strconv"
+)
+
+func F(h string, p int) string { return net.JoinHostPort(h, strconv.Itoa(p)) }

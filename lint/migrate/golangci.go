@@ -4,6 +4,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/versatile-sh/vxc/lint/host"
 )
 
 var v1Default = []string{"errcheck", "gosimple", "govet", "ineffassign", "staticcheck", "unused"}
@@ -147,6 +149,16 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	}
 	if sel.on("nolintlint") && !d.flag(d.obj(settings, "nolintlint"), "allow-unused") {
 		use("nolintlint", "nolint-unused", Partial, "reports a nolint directive that silences nothing, only for vxlint rules; require-explanation and require-specific are not checked")
+	}
+	for _, l := range host.Linters {
+		if sel.on(l.Name) {
+			st, note := Migrated, ""
+			if len(d.obj(settings, l.Name)) > 0 {
+				st, note = Partial, "runs with golangci-lint's default settings; its settings are not read yet"
+			}
+			p.useTyped(source, l.Name, []string{l.Name}, st, note)
+			handled[l.Name] = true
+		}
 	}
 	for _, n := range sel.names() {
 		if !handled[n] {

@@ -1,0 +1,28 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: ineffassign hosted
+args: -rules none -typed ineffassign
+summary: an error overwritten before it is checked
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [ineffassign]
+-- a.go --
+package m
+
+import "strconv"
+
+func F() int {
+	n, err := strconv.Atoi("1")
+	n, err = strconv.Atoi("2")
+	if err != nil {
+		return 0
+	}
+	return n
+}

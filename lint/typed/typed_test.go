@@ -195,8 +195,8 @@ func TestAChangeTwoImportsAwayReachesTheFindings(t *testing.T) {
 		got  run
 		want []string
 	}{
-		{"lock field", locks, []string{"p/p.go:6: copylocks: assignment copies lock value to w: example.com/m/r.T contains sync.Mutex", "p/p.go:7: copylocks: assignment copies lock value to _: example.com/m/r.T contains sync.Mutex"}},
-		{"printf wrapper", both, []string{"p/p.go:6: copylocks: assignment copies lock value to w: example.com/m/r.T contains sync.Mutex", "p/p.go:7: copylocks: assignment copies lock value to _: example.com/m/r.T contains sync.Mutex", "p/p.go:8: printf: example.com/m/q.Logf format %d has arg \"x\" of wrong type string"}},
+		{"lock field", locks, []string{"p/p.go:6: copylocks: assignment copies lock value to w: example.com/m/r.T contains sync.Mutex", "p/p.go:7: copylocks: assignment copies lock value to _: example.com/m/r.T contains sync.Mutex", "r/r.go:10: unused: field mu is unused"}},
+		{"printf wrapper", both, []string{"p/p.go:6: copylocks: assignment copies lock value to w: example.com/m/r.T contains sync.Mutex", "p/p.go:7: copylocks: assignment copies lock value to _: example.com/m/r.T contains sync.Mutex", "p/p.go:8: printf: example.com/m/q.Logf format %d has arg \"x\" of wrong type string", "r/r.go:10: unused: field mu is unused"}},
 	} {
 		if !slices.Equal(c.got.findings, c.want) {
 			t.Errorf("%s: findings %v, want %v", c.name, c.got.findings, c.want)

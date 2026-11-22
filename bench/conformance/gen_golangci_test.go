@@ -11,7 +11,7 @@ func golangci(name, category, tags, rules, summary string, files ...string) gen 
 }
 
 func golangciScenarios() []gen {
-	return concat(noInitScenarios(), forbidCallScenarios(), denyImportScenarios(), nolintScenarios(), lintEdgeScenarios())
+	return concat(noInitScenarios(), forbidCallScenarios(), denyImportScenarios(), nolintScenarios(), lintEdgeScenarios(), hostedScenarios())
 }
 
 func concat(lists ...[]gen) []gen {
