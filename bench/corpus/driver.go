@@ -404,7 +404,8 @@ func mutateModule(dir string, e Entry) int {
 		if err != nil || len(src) > 200<<10 || strings.Contains(f, "testdata") {
 			continue
 		}
-		m := mutators[slices.IndexFunc(mutators, func(m mutator) bool { return m.name == safeMutators[rng.IntN(len(safeMutators))] })]
+		name := safeMutators[rng.IntN(len(safeMutators))]
+		m := mutators[slices.IndexFunc(mutators, func(m mutator) bool { return m.name == name })]
 		if os.WriteFile(f, m.fn(rng, src), 0o644) == nil {
 			n++
 		}
