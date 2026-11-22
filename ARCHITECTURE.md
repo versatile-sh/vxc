@@ -81,6 +81,8 @@ One Go workspace (`go.work`) with three modules; dependencies point inward and `
 | | `lint/service/` | One run: parse, rule dispatch, an optional `Filter` per file | `kit/engine`, `lint/golang` |
 | | `lint/app/` | Composition root: flags, config discovery, the findings filter (levels, nolint) | everything in `kit` and `lint` |
 | | `lint/cmd/vxlint/` | Thin main | `lint/app` |
+| | `lint/internal/breaking/` | Table-driven scenarios that run the built `vxlint` on broken inputs and environments and assert exit code, stderr and findings | `lint/app` |
+| | `lint/internal/bite/` | Bite check, behind the `bite` tag: alters each rule and fails when its golden tests still pass | none |
 | | `lint/internal/paritytest/` | Differential test against `vlint`, behind the `parity` build tag | everything |
 | `bench` | `bench/probe/` | Adapter: `packages.Load` phases and the daemon recheck | `kit/port`, `golang.org/x/tools/go/packages` |
 | | `bench/measure/` | Adapter: child wall, CPU and peak RSS from `wait4`; suite files; history rows | `kit/port` |

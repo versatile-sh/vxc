@@ -4,6 +4,12 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Fixed
+
+- Findings carry the real file and line when a file has a `//line` directive; they used to name the directive's file.
+- A run in which every file is excluded by build constraints exits 2 with a message instead of exiting 0 with nothing reported.
+- A path that does not exist is named in the error, and a malformed `//go:build` line no longer prints the file name twice.
+
 ### Changed
 
 - Renamed to vxc: the repository is `versatile-sh/vxc`, the linter binary `gvlint` is `vxlint`, the benchmark and probe tool `gvbench` is `vxbench`, the configuration file `.gvlint.yml` is `.vxlint.yml` and the `GV_*` environment variables are `VX_*`. `vxlint` still reads `.gvlint.yml` with a deprecation warning, and `vxbench run` still expands `${GV_*}` in suite files. History rows keep the names they were recorded with; new rows use the new ones.
@@ -31,6 +37,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- A breaking-scenario suite for `vxlint` (`lint/internal/breaking`): syntax and lexical errors, binary and non-UTF-8 files, empty files, a byte order mark, very large and deeply nested sources, `//line` directives, cgo and build tags, `go.mod` and workspace problems, symlink loops, unreadable files, bad arguments and configurations, malformed `//nolint`, a failing output, SIGINT and parallel runs. `mise run bite` alters each rule and fails when its golden tests still pass. The exit-code contract is in `docs/configuration.md`.
 - `gvbench compare -reset-a/-reset-b` run a command before every run of a side, and `-findings` records the shared finding count in the history rows.
 - Same-work comparison against golangci-lint 2.15.0 (gochecknoinits, forbidigo, depguard): identical findings on cobra, etcd, prometheus, hugo and kubernetes; gvlint 14x to 28x faster warm on cobra, etcd and prometheus. See `docs/benchmarks/results.md`.
 - `internal/shallow`, the per-file choice between the shallow parse and `go/parser`; `port.BodyRule`, the interface through which a rule declares what it reads in function bodies (a rule without it always gets the full tree); `service.Options.Shallow` and `FilterBodies`.
