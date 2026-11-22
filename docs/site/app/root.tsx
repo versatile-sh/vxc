@@ -1,5 +1,5 @@
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration, useParams } from 'react-router';
-import { PageTransitions, SmoothScroll } from '@/components/motion';
+import { InputModality, LightSwitch, PageLight, PageTransitions, SmoothScroll } from '@/components/motion';
 import { RootProvider } from 'fumadocs-ui/provider/react-router';
 import { i18nProvider } from 'fumadocs-ui/i18n';
 import type { Route } from './+types/root';
@@ -43,6 +43,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Links />
       </head>
       <body className="flex flex-col min-h-screen">
+        <PageLight />
         <RootProvider search={{ SearchDialog, hotKey: searchHotKey }} i18n={i18nProvider(translations, lang)}>
           {children}
         </RootProvider>
@@ -58,6 +59,8 @@ export default function App() {
     <>
       <SmoothScroll />
       <PageTransitions />
+      <InputModality />
+      <LightSwitch />
       <Outlet />
     </>
   );

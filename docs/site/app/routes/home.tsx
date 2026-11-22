@@ -11,7 +11,6 @@ import { buildBench } from '@/lib/bench';
 import { BenchViews } from '@/components/bench-views';
 import { viewsCopy } from '@/lib/bench-copy';
 import { SectionBoundary } from '@/components/boundary';
-import { InView } from '@/components/motion';
 import { InstallTabs } from '@/components/install-tabs';
 import { DiscordMark, GitHubMark } from '@/components/logo';
 
@@ -77,7 +76,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
     <HomeLayout {...baseOptions(lang)} slots={{ header: SiteHeader }} className="landing">
       <main>
         <section className="hero band">
-          <div className="hero-copy">
+          <div className="hero-copy lit-by">
             <a className="by" href={org.url}>
               {t.hero.by}
             </a>
@@ -102,7 +101,6 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         </section>
 
         <section className="band" id="numbers" aria-labelledby="numbers-title">
-          <InView className="reveal">
           <div className="band-head bench-head">
             <div>
               <div id="numbers-title">
@@ -136,7 +134,6 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               {t.race.method}
             </Link>
           </div>
-          </InView>
         </section>
 
         <section className="band split reverse" aria-labelledby="how-title">
@@ -183,17 +180,20 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         </section>
 
         <section className="band closing">
-          <Mascot stage={9} />
-          <Headline lines={t.close.lines} />
-          <p className="lead">{t.close.lead}</p>
-          <div className="actions">
-            <Link className="button primary" to={`${p}/docs/guide/linter/quickstart`}>
-              {t.close.start}
-            </Link>
-            <a className="button secondary" href={org.discord}>
-              <DiscordMark />
-              {t.close.discord}
-            </a>
+          <div className="light-beam" aria-hidden="true" />
+          <div className="closing-copy lit-by">
+            <Mascot stage={9} />
+            <Headline lines={t.close.lines} />
+            <p className="lead">{t.close.lead}</p>
+            <div className="actions">
+              <Link className="button primary" to={`${p}/docs/guide/linter/quickstart`}>
+                {t.close.start}
+              </Link>
+              <a className="button secondary" href={org.discord}>
+                <DiscordMark />
+                {t.close.discord}
+              </a>
+            </div>
           </div>
         </section>
       </main>

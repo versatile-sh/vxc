@@ -81,27 +81,61 @@ export function PageTransitions() {
   return null;
 }
 
-/** Marks its box with data-inview while it is on screen, so CSS runs its motion only then: versatile.sh's in-view.tsx at a0c3c7f. */
-export function InView({ className, children }: { className?: string; children: React.ReactNode }) {
-  const box = useRef<HTMLDivElement>(null);
+const NAVIGATION_KEYS = new Set(['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown']);
+
+/** Records on html[data-input] whether the visitor uses a pointer or the keyboard, so only the keyboard draws a focus outline: versatile.sh's input-modality.tsx at a0c3c7f. */
+export function InputModality() {
   useEffect(() => {
-    const node = box.current;
-    if (!node) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) {
-          node.dataset.inview = 'true';
-          observer.disconnect();
-        } else node.dataset.inview = 'false';
-      },
-      { threshold: 0.15 },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
+    const root = document.documentElement;
+    function pointer() {
+      root.dataset.input = 'pointer';
+    }
+    function keyboard(event: KeyboardEvent) {
+      if (NAVIGATION_KEYS.has(event.key)) root.dataset.input = 'keyboard';
+    }
+    document.addEventListener('pointerdown', pointer, true);
+    document.addEventListener('keydown', keyboard, true);
+    return () => {
+      document.removeEventListener('pointerdown', pointer, true);
+      document.removeEventListener('keydown', keyboard, true);
+    };
   }, []);
-  return (
-    <div ref={box} className={className}>
-      {children}
-    </div>
-  );
+
+  return null;
+}
+
+const LIGHTS = '.page-light, .light-beam';
+const LIT = '.lit-by';
+
+/** Keeps every light off, and what it lights dim, until first seen, so both flicker on in front of the visitor: versatile.sh's light-switch.tsx at a0c3c7f. */
+export function LightSwitch() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!(entry.target instanceof HTMLElement)) continue;
+          const lit = entry.target.closest('section')?.querySelectorAll<HTMLElement>(LIT) ?? [];
+          for (const element of [entry.target, ...lit]) {
+            if (entry.isIntersecting) delete element.dataset.light;
+            else element.dataset.light = 'off';
+          }
+          if (entry.isIntersecting) observer.unobserve(entry.target);
+        }
+      },
+      { rootMargin: '0px 0px -12% 0px' },
+    );
+    document.querySelectorAll(LIGHTS).forEach((light) => observer.observe(light));
+    return () => observer.disconnect();
+  }, [pathname]);
+
+  return null;
+}
+
+/** The light over the top of every page; each page gets a new one, so it flickers on as the page opens, as versatile.sh's heroes do. */
+export function PageLight() {
+  const { pathname } = useLocation();
+  return <div key={pathname} className="page-light" aria-hidden="true" />;
 }

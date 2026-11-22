@@ -102,6 +102,26 @@ describe("the iris", () => {
     });
   });
 
+  test("only navigation keys switch the page to keyboard focus; a pointer press switches it back", async () => {
+    const React = await import("react");
+    const { act } = await import("react");
+    const { createRoot } = await import("react-dom/client");
+    const { InputModality } = await import("../app/components/motion");
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    await act(() => root.render(React.createElement(InputModality)));
+    const input = () => document.documentElement.dataset.input;
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab" }));
+    expect(input()).toBe("keyboard");
+    document.dispatchEvent(new PointerEvent("pointerdown"));
+    expect(input()).toBe("pointer");
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "a" }));
+    expect(input()).toBe("pointer");
+    await act(() => root.unmount());
+  });
+
   test("the wheel over the sidebar, the table of contents, code and tables is left to them", async () => {
     const { ownScroll } = await import("../app/components/motion");
     document.body.innerHTML = '<aside id="nd-sidebar"><a id="a">x</a></aside><main><pre><code id="c">y</code></pre><p id="p">z</p></main>';
