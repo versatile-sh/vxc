@@ -30,15 +30,28 @@ func (Rule) Check(f port.File, report port.Report) {
 	}
 	for _, cg := range f.AST.Comments {
 		for _, c := range cg.List {
-			if pattern.MatchString(c.Text) {
+			if matches(c.Text) {
 				report(c.Pos(), message)
 			}
 		}
 	}
 	ast.Inspect(f.AST, func(n ast.Node) bool {
-		if lit, ok := n.(*ast.BasicLit); ok && lit.Kind == token.STRING && pattern.MatchString(lit.Value) {
+		if lit, ok := n.(*ast.BasicLit); ok && lit.Kind == token.STRING && matches(lit.Value) {
 			report(lit.Pos(), message)
 		}
 		return true
 	})
+}
+
+func matches(s string) bool {
+	return hasADR(s) && pattern.MatchString(s)
+}
+
+func hasADR(s string) bool {
+	for i := 0; i+2 < len(s); i++ {
+		if s[i]|0x20 == 'a' && s[i+1]|0x20 == 'd' && s[i+2]|0x20 == 'r' {
+			return true
+		}
+	}
+	return false
 }
