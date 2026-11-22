@@ -5477,8 +5477,8 @@
    "floor": {
     "min": 10,
     "red": 0,
-    "stale": 6,
-    "unmeasured": 24
+    "stale": 7,
+    "unmeasured": 22
    },
    "roadmap": null,
    "perCorpus": []
