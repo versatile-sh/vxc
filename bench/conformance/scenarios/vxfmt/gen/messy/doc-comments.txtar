@@ -1,0 +1,21 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: finding
+tags: vxfmt messy
+summary: doc comments on every kind of declaration, indented with spaces and with trailing blanks
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+// Package m is a fixture.
+package m  
+
+// T is a type.
+type T int  
+
+// C is a constant.
+const C = 1  
+
+// F is a function.
+func F() {}  

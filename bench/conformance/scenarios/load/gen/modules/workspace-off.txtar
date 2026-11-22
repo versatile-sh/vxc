@@ -1,0 +1,16 @@
+tool: kit/load
+peers: go-list
+category: success
+tags: load modules workspace
+env: GOWORK=off
+summary: GOWORK=off ignores go.work
+-- go.work --
+go 1.24
+
+use ./nothere
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m

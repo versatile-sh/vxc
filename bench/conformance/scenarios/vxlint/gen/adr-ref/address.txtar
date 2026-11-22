@@ -1,0 +1,15 @@
+tool: vxlint
+peers: vlint
+category: success
+tags: vlint adr-ref
+rules: adr-ref
+summary: the word address is not a reference
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+// F reads the address.
+func F() {}

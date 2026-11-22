@@ -1,0 +1,18 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: build-tags no-init
+rules: no-init
+summary: a legacy // +build line excludes the file
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- b.go --
+// +build ignore
+
+package m
+
+func init() {}

@@ -1,0 +1,23 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: finding
+tags: vxfmt messy
+summary: struct and interface embedding, indented with spaces and with trailing blanks
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m  
+
+import "io"  
+
+type RW interface {  
+  io.Reader  
+  io.Writer  
+}  
+
+type S struct {  
+  io.Reader  
+  n int  
+}  

@@ -1,0 +1,18 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: no-init main
+rules: no-init
+summary: two inits in one file, each reported in a main package under cmd/
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- cmd/x/main.go --
+package main
+
+func init() {}
+
+func init() {}
+
+func main() {}

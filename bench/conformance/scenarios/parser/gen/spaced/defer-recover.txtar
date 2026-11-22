@@ -1,0 +1,17 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser valid
+summary: defer with recover, indented with spaces and with trailing blanks
+-- a.go --
+package m  
+
+func Safe(f func()) (err error) {  
+  defer func() {  
+    if r := recover(); r != nil {  
+      err = nil  
+    }  
+  }()  
+  f()  
+  return nil  
+}  

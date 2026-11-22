@@ -1,0 +1,7 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser edge
+summary: a byte order mark at the start
+-- a.go --
+﻿package m

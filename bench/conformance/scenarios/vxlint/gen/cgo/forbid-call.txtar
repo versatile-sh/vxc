@@ -1,0 +1,19 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: cgo forbid-call
+rules: forbid-call
+summary: fmt.Println in a cgo file
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+// #include <stdlib.h>
+import "C"
+
+import "fmt"
+
+func F() { C.free(nil); fmt.Println() }

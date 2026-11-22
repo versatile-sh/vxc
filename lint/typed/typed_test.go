@@ -1,0 +1,282 @@
+package typed_test
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/versatile-sh/vxc/kit/cache"
+	"github.com/versatile-sh/vxc/lint/typed"
+)
+
+const (
+	rSrc = `package r
+
+import (
+	"fmt"
+	"sync"
+)
+
+type T struct {
+	N int
+}
+
+func Logf(format string, args ...interface{}) { _ = format; _ = args }
+
+func Body() int { return 1 }
+
+var _ = fmt.Sprint
+var _ sync.Mutex
+`
+	qSrc = `package q
+
+import "example.com/m/r"
+
+var V r.T
+
+func Logf(format string, args ...interface{}) { r.Logf(format, args...) }
+`
+	pSrc = `package p
+
+import "example.com/m/q"
+
+func Use() {
+	w := q.V
+	_ = w
+	q.Logf("%d", "x")
+}
+`
+)
+
+var shared = cache.NewMemory()
+
+func fixture(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	files := map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", "r/r.go": rSrc, "q/q.go": qSrc, "p/p.go": pSrc}
+	for name, body := range files {
+		writeFile(t, filepath.Join(dir, name), body)
+	}
+	return dir
+}
+
+func writeFile(t *testing.T, path, body string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func edit(t *testing.T, path, from, to string) {
+	t.Helper()
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), from) {
+		t.Fatalf("%s does not contain %q", path, from)
+	}
+	writeFile(t, path, strings.Replace(string(b), from, to, 1))
+}
+
+type envLoader struct {
+	typed.Loader
+	goVersion string
+}
+
+func (l envLoader) Load(ctx context.Context, dir string, patterns []string) (typed.Env, []*typed.Package, error) {
+	env, pkgs, err := l.Loader.Load(ctx, dir, patterns)
+	if l.goVersion != "" {
+		env.GoVersion = l.goVersion
+	}
+	return env, pkgs, err
+}
+
+type run struct {
+	findings []string
+	checked  []string
+	stats    typed.Stats
+}
+
+func lint(t *testing.T, dir string, store cache.Store, loader typed.Loader, version string, names ...string) run {
+	t.Helper()
+	if len(names) == 0 {
+		names = []string{"all"}
+	}
+	as, err := typed.Select(names)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if loader == nil {
+		loader = typed.GoList{}
+	}
+	res, err := typed.Run(t.Context(), typed.Options{Dir: dir, Patterns: []string{"./..."}, Analyzers: as, Loader: loader, Store: store, Workers: 2, Version: version, Levers: typed.AllLevers()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Errors) > 0 {
+		t.Fatalf("errors: %v", res.Errors)
+	}
+	var out []string
+	for _, f := range res.Findings {
+		rel, _ := filepath.Rel(dir, f.Pos.Filename)
+		out = append(out, fmt.Sprintf("%s:%d: %s: %s", rel, f.Pos.Line, f.Rule, f.Message))
+	}
+	var local []string
+	for _, id := range res.Checked {
+		if strings.HasPrefix(id, "example.com/m") {
+			local = append(local, id)
+		}
+	}
+	slices.Sort(local)
+	return run{findings: out, checked: local, stats: res.Stats}
+}
+
+func TestCacheReplaysTheUncachedFindings(t *testing.T) {
+	dir := fixture(t)
+	store := shared
+	cold := lint(t, dir, store, nil, "v1")
+	uncached := lint(t, dir, nil, nil, "v1")
+	warm := lint(t, dir, store, nil, "v1")
+	if !slices.Equal(cold.findings, uncached.findings) || !slices.Equal(warm.findings, uncached.findings) {
+		t.Fatalf("cold %v, warm %v, uncached %v", cold.findings, warm.findings, uncached.findings)
+	}
+	if warm.stats.Checked != 0 || warm.stats.Hits != warm.stats.Packages {
+		t.Fatalf("warm run checked %d of %d packages", warm.stats.Checked, warm.stats.Packages)
+	}
+}
+
+func TestBodyEditRechecksOnlyThatPackage(t *testing.T) {
+	dir := fixture(t)
+	store := shared
+	lint(t, dir, store, nil, "v1")
+	edit(t, filepath.Join(dir, "r/r.go"), "return 1", "x := 2\n\treturn x")
+	got := lint(t, dir, store, nil, "v1")
+	if !slices.Equal(got.checked, []string{"example.com/m/r"}) {
+		t.Fatalf("checked %v, want only r", got.checked)
+	}
+}
+
+func TestSignatureEditRechecksDependents(t *testing.T) {
+	dir := fixture(t)
+	store := shared
+	lint(t, dir, store, nil, "v1")
+	edit(t, filepath.Join(dir, "r/r.go"), "func Body() int", "func Body() int64")
+	got := lint(t, dir, store, nil, "v1")
+	if !slices.Equal(got.checked, []string{"example.com/m/p", "example.com/m/q", "example.com/m/r"}) {
+		t.Fatalf("checked %v, want r, q and p", got.checked)
+	}
+}
+
+func TestAChangeTwoImportsAwayReachesTheFindings(t *testing.T) {
+	dir := fixture(t)
+	store := shared
+	before := lint(t, dir, store, nil, "v1")
+	if len(before.findings) != 0 {
+		t.Fatalf("findings before the edit: %v", before.findings)
+	}
+	edit(t, filepath.Join(dir, "r/r.go"), "N int", "N  int\n\tmu sync.Mutex")
+	locks := lint(t, dir, store, nil, "v1")
+	edit(t, filepath.Join(dir, "r/r.go"), "{ _ = format; _ = args }", "{ fmt.Printf(format, args...) }")
+	both := lint(t, dir, store, nil, "v1")
+	for _, c := range []struct {
+		name string
+		got  run
+		want []string
+	}{
+		{"lock field", locks, []string{"p/p.go:6: copylocks: assignment copies lock value to w: example.com/m/r.T contains sync.Mutex", "p/p.go:7: copylocks: assignment copies lock value to _: example.com/m/r.T contains sync.Mutex"}},
+		{"printf wrapper", both, []string{"p/p.go:6: copylocks: assignment copies lock value to w: example.com/m/r.T contains sync.Mutex", "p/p.go:7: copylocks: assignment copies lock value to _: example.com/m/r.T contains sync.Mutex", "p/p.go:8: printf: example.com/m/q.Logf format %d has arg \"x\" of wrong type string"}},
+	} {
+		if !slices.Equal(c.got.findings, c.want) {
+			t.Errorf("%s: findings %v, want %v", c.name, c.got.findings, c.want)
+		}
+		if uncached := lint(t, dir, nil, nil, "v1"); c.name == "printf wrapper" && !slices.Equal(uncached.findings, c.got.findings) {
+			t.Errorf("%s: cached %v, uncached %v", c.name, c.got.findings, uncached.findings)
+		}
+	}
+}
+
+func TestADependencyFromTheCacheMixesWithARecheckedOne(t *testing.T) {
+	dir := fixture(t)
+	store := shared
+	lint(t, dir, store, nil, "v1")
+	edit(t, filepath.Join(dir, "p/p.go"), "package p\n\nimport \"example.com/m/q\"", "package p\n\nimport (\n\t\"example.com/m/q\"\n\t\"example.com/m/r\"\n)\n\nvar _ r.T")
+	lint(t, dir, store, nil, "v1")
+	edit(t, filepath.Join(dir, "r/r.go"), "return 1", "return 3")
+	edit(t, filepath.Join(dir, "p/p.go"), "_ = w", "_ = w\n\t_ = 1")
+	got := lint(t, dir, store, nil, "v1")
+	if !slices.Equal(got.checked, []string{"example.com/m/p", "example.com/m/r"}) {
+		t.Fatalf("checked %v, want p and r with q from the cache", got.checked)
+	}
+}
+
+func TestEnvironmentChangesMissTheCache(t *testing.T) {
+	dir := fixture(t)
+	store := shared
+	first := lint(t, dir, store, nil, "v1")
+	for _, c := range []struct {
+		name    string
+		loader  typed.Loader
+		version string
+	}{
+		{"go version", envLoader{Loader: typed.GoList{}, goVersion: "go1.99"}, "v1"},
+		{"build tags", typed.GoList{Tags: []string{"integration"}}, "v1"},
+		{"analyzer build", nil, "v2"},
+	} {
+		got := lint(t, dir, store, c.loader, c.version)
+		if got.stats.Hits != 0 || got.stats.Checked != first.stats.Packages {
+			t.Errorf("%s: %d hits, %d checked of %d packages; want every package checked", c.name, got.stats.Hits, got.stats.Checked, first.stats.Packages)
+		}
+	}
+}
+
+func TestListingCacheSeesANewImport(t *testing.T) {
+	dir := fixture(t)
+	store := shared
+	loader := typed.CachedList{List: typed.GoList{}, Store: store}
+	lint(t, dir, store, loader, "v1", "lostcancel")
+	edit(t, filepath.Join(dir, "p/p.go"), "import \"example.com/m/q\"", "import (\n\t\"context\"\n\n\t\"example.com/m/q\"\n)\n\nfunc Leak() { _, _ = context.WithCancel(context.TODO()) }")
+	got := lint(t, dir, store, loader, "v1", "lostcancel")
+	want := []string{"p/p.go:9: lostcancel: the cancel function returned by context.WithCancel should be called, not discarded, to avoid a context leak"}
+	if !slices.Equal(got.findings, want) {
+		t.Fatalf("findings %v, want %v", got.findings, want)
+	}
+}
+
+func TestPrefilterSkipsPackagesNoAnalyzerCanReport(t *testing.T) {
+	dir := fixture(t)
+	got := lint(t, dir, nil, nil, "v1", "errorsas")
+	if got.stats.Prefilter != got.stats.Roots {
+		t.Fatalf("prefiltered %d of %d roots; none imports errors", got.stats.Prefilter, got.stats.Roots)
+	}
+}
+
+func TestSchemaListsTheTypedAnalyzers(t *testing.T) {
+	raw, err := os.ReadFile("../../docs/vxlint.schema.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var schema struct {
+		Properties struct {
+			Typed struct {
+				Items struct {
+					Enum []string `json:"enum"`
+				} `json:"items"`
+			} `json:"typed"`
+		} `json:"properties"`
+	}
+	if err := json.Unmarshal(raw, &schema); err != nil {
+		t.Fatal(err)
+	}
+	if want := append(typed.Names(), "govet", "staticcheck", "versatile", "all"); !slices.Equal(schema.Properties.Typed.Items.Enum, want) {
+		t.Fatalf("schema typed = %v, engine = %v", schema.Properties.Typed.Items.Enum, want)
+	}
+}

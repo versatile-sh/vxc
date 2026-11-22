@@ -35,6 +35,11 @@ func TestResultCacheHitsOnUnchangedInputsAcrossNewMtimes(t *testing.T) {
 	if code != 0 || strings.Count(out, "(cached)") != 2 {
 		t.Fatalf("unchanged inputs with new mtimes must hit: code %d out %q", code, out)
 	}
+	write(t, dir, map[string]string{"q/q.go": "package q\n\nconst Changed = 1\n"})
+	code, out, _ = run(t, dir, args...)
+	if code != 0 || strings.Count(out, "(cached)") != 1 || !strings.Contains(out, "ok  \texample.com/r/q\t0.") {
+		t.Fatalf("a changed source file must rerun its package: code %d out %q", code, out)
+	}
 	write(t, dir, map[string]string{"r/testdata/in.txt": "other\n"})
 	code, out, _ = run(t, dir, args...)
 	if code != 0 || strings.Count(out, "(cached)") != 1 || !strings.Contains(out, "ok  \texample.com/r/r\t0.") {

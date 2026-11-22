@@ -1,0 +1,14 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: finding
+tags: vxfmt edge
+summary: blank lines before the package clause are removed
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+
+
+
+package m

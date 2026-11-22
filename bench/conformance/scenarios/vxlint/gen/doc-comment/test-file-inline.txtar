@@ -1,0 +1,22 @@
+tool: vxlint
+peers: vlint
+category: finding
+tags: vlint doc-comment
+rules: doc-comment
+summary: an inline comment in a test file
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+// Package m is a fixture.
+package m
+
+-- a_test.go --
+package m
+
+import "testing"
+
+func TestX(t *testing.T) {
+	// check
+}

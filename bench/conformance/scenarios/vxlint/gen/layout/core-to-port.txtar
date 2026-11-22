@@ -1,0 +1,24 @@
+tool: vxlint
+peers: vlint
+category: success
+tags: vlint layout
+rules: layout
+summary: core imports port
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- port/x.go --
+package port
+
+// X is a symbol.
+const X = 1
+-- core/y.go --
+package core
+
+import "example.com/m/port"
+
+// Y is a symbol.
+const Y = port.X

@@ -10,10 +10,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/versatile-sh/vxc/kit/cache"
 )
 
 // LogMagic is the first line of a file written by a test binary run with -test.testlogfile.
@@ -33,10 +36,10 @@ type Result struct {
 	Elapsed float64 `json:"elapsed"`
 }
 
-// Store is a local directory backend; Root is the repository root that input paths are relative to,
-// Ignore the environment variables whose value never counts (machine-local ones such as HOME or TMPDIR).
-type Store struct {
-	Dir    string
+// Results keeps results in a kit/cache Store; Root is the root input paths are relative to, Getenv reads the
+// environment, Ignore names the variables whose value never counts (machine-local ones such as HOME or TMPDIR).
+type Results struct {
+	Store  cache.Store
 	Root   string
 	Ignore []string
 	Getenv func(string) (string, bool)
@@ -49,30 +52,30 @@ var DefaultIgnore = []string{"HOME", "USER", "LOGNAME", "PATH", "PWD", "OLDPWD",
 // ErrMiss reports that no stored result matches.
 var ErrMiss = errors.New("result cache miss")
 
-func sum(parts ...string) string {
+func sum(parts ...string) cache.Key {
 	h := sha256.New()
 	for _, p := range parts {
 		fmt.Fprintf(h, "%d:%s\n", len(p), p)
 	}
-	return hex.EncodeToString(h.Sum(nil))
+	return cache.Key(h.Sum(nil))
 }
 
 // BinaryKey is the first-level key: the content hash of the test binary and its arguments.
-func BinaryKey(binary string, args []string) (string, error) {
+func BinaryKey(binary string, args []string) (cache.Key, error) {
 	f, err := os.Open(binary)
 	if err != nil {
-		return "", err
+		return cache.Key{}, err
 	}
 	defer f.Close()
 	h := sha256.New()
 	if _, err := io.Copy(h, f); err != nil {
-		return "", err
+		return cache.Key{}, err
 	}
 	return sum(append([]string{"vxtest-bin-v1", hex.EncodeToString(h.Sum(nil))}, args...)...), nil
 }
 
 // ParseLog turns a test log into inputs relative to the repository root, starting in dir, the package directory.
-func (s Store) ParseLog(log []byte, dir string) ([]Input, error) {
+func (s Results) ParseLog(log []byte, dir string) ([]Input, error) {
 	if !bytes.HasPrefix(log, []byte(LogMagic)) {
 		return nil, errors.New("not a test log")
 	}
@@ -111,34 +114,33 @@ func (s Store) ParseLog(log []byte, dir string) ([]Input, error) {
 	return slices.Compact(ins), nil
 }
 
-func (s Store) inputsKey(key string, ins []Input) (string, error) {
-	parts := []string{"vxtest-inputs-v1", key}
+func (s Results) inputsKey(key cache.Key, ins []Input) (cache.Key, error) {
+	parts := []string{"vxtest-inputs-v1", key.String()}
 	for _, in := range ins {
 		v, err := s.hashInput(in)
 		if err != nil {
-			return "", err
+			return cache.Key{}, err
 		}
 		parts = append(parts, in.Op+" "+in.Name+" "+v)
 	}
 	return sum(parts...), nil
 }
 
-func (s Store) hashInput(in Input) (string, error) {
+func (s Results) hashInput(in Input) (string, error) {
 	if in.Op == "getenv" {
-		get := s.Getenv
-		if get == nil {
-			get = os.LookupEnv
-		}
-		v, ok := get(in.Name)
+		v, ok := s.Getenv(in.Name)
 		if !ok {
 			return "unset", nil
 		}
-		return sum("set", v), nil
+		return sum("set", v).String(), nil
 	}
 	p := filepath.Join(s.Root, filepath.FromSlash(in.Name))
 	info, err := os.Stat(p)
-	if err != nil {
+	if errors.Is(err, fs.ErrNotExist) {
 		return "missing", nil
+	}
+	if err != nil {
+		return "", err
 	}
 	kind := fmt.Sprintf("%s %o", info.Mode().Type(), info.Mode().Perm())
 	switch {
@@ -151,25 +153,21 @@ func (s Store) hashInput(in Input) (string, error) {
 		for _, e := range entries {
 			names = append(names, e.Name()+" "+e.Type().String())
 		}
-		return sum(names...), nil
+		return sum(names...).String(), nil
 	case info.IsDir() || in.Op != "open":
-		return sum(kind, fmt.Sprint(info.IsDir())), nil
+		return sum(kind, fmt.Sprint(info.IsDir())).String(), nil
 	}
 	b, err := os.ReadFile(p)
 	if err != nil {
 		return "", err
 	}
-	return sum(kind, string(b)), nil
-}
-
-func (s Store) path(kind, key string) string {
-	return filepath.Join(s.Dir, kind, key[:2], key+".json")
+	return sum(kind, string(b)).String(), nil
 }
 
 // Get returns the stored result for the binary key whose recorded inputs still hash the same, or ErrMiss.
-func (s Store) Get(key string) (Result, error) {
+func (s Results) Get(key cache.Key) (Result, error) {
 	var ins []Input
-	if err := readJSON(s.path("inputs", key), &ins); err != nil {
+	if err := s.read(key, &ins); err != nil {
 		return Result{}, ErrMiss
 	}
 	k2, err := s.inputsKey(key, ins)
@@ -177,52 +175,39 @@ func (s Store) Get(key string) (Result, error) {
 		return Result{}, ErrMiss
 	}
 	var r Result
-	if err := readJSON(s.path("results", k2), &r); err != nil {
+	if err := s.read(k2, &r); err != nil {
 		return Result{}, ErrMiss
 	}
 	return r, nil
 }
 
 // Put stores a passing result under the binary key and the current hash of the inputs it read.
-func (s Store) Put(key string, ins []Input, r Result) error {
+func (s Results) Put(key cache.Key, ins []Input, r Result) error {
 	k2, err := s.inputsKey(key, ins)
 	if err != nil {
 		return err
 	}
-	if err := writeJSON(s.path("results", k2), r); err != nil {
+	if err := s.write(k2, r); err != nil {
 		return err
 	}
-	return writeJSON(s.path("inputs", key), ins)
+	return s.write(key, ins)
 }
 
-func readJSON(p string, v any) error {
-	b, err := os.ReadFile(p)
-	if err != nil {
+func (s Results) read(k cache.Key, v any) error {
+	b, ok, err := s.Store.Get(k)
+	switch {
+	case err != nil:
 		return err
+	case !ok:
+		return ErrMiss
 	}
 	return json.Unmarshal(b, v)
 }
 
-func writeJSON(p string, v any) error {
+func (s Results) write(k cache.Key, v any) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
-		return err
-	}
-	tmp, err := os.CreateTemp(filepath.Dir(p), ".tmp-*")
-	if err != nil {
-		return err
-	}
-	if _, err := tmp.Write(b); err != nil {
-		tmp.Close()
-		os.Remove(tmp.Name())
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		os.Remove(tmp.Name())
-		return err
-	}
-	return os.Rename(tmp.Name(), p)
+	return s.Store.Put(k, b)
 }

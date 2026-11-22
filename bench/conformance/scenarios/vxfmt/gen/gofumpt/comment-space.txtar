@@ -1,0 +1,14 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: edge
+tags: vxfmt gofumpt
+summary: a comment without a space after //
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+//comment without a space
+var X = 1

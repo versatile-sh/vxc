@@ -1,0 +1,23 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: success
+tags: vxfmt formatted
+summary: struct and interface embedding, already formatted
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "io"
+
+type RW interface {
+	io.Reader
+	io.Writer
+}
+
+type S struct {
+	io.Reader
+	n int
+}

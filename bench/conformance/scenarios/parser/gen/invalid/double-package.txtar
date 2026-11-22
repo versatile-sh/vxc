@@ -1,0 +1,8 @@
+tool: vxc_parser
+peers: go/parser
+category: failure
+tags: parser invalid
+summary: two package clauses is rejected by both
+-- a.go --
+package m
+package n

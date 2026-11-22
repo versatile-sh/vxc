@@ -1,0 +1,18 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser valid
+summary: a switch with fallthrough, indented with spaces and with trailing blanks
+-- a.go --
+package m  
+
+func Kind(n int) string {  
+  switch {  
+  case n < 0:  
+    return "neg"  
+  case n == 0:  
+    fallthrough  
+  default:  
+    return "other"  
+  }  
+}  

@@ -1,0 +1,15 @@
+tool: kit/load
+peers: go-list
+category: success
+tags: load cgo
+summary: a cgo file that also imports a standard package
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- c.go --
+package m
+
+import "C"
+
+import _ "unsafe"

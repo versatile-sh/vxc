@@ -1,0 +1,16 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: edge
+tags: vxfmt goimports
+summary: two single imports
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "fmt"
+import "strings"
+
+var _ = fmt.Sprint(strings.ToUpper(""))

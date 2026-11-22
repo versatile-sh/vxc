@@ -1,0 +1,7 @@
+tool: kit/load
+peers: go-list
+category: finding
+tags: load error modules
+summary: a folder without go.mod: the pattern carries the error
+-- a.go --
+package m

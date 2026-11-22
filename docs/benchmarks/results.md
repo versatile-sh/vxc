@@ -158,12 +158,12 @@ Over the last 200 first-parent commits (selected packages over all packages of t
 
 | Corpus | Policy | Mean | Median | p90 | Commits that run every package |
 |---|---|---|---|---|---|
-| etcd | default | 0.699 | 1.000 | 1.000 | 129 |
-| etcd | `--ignore` docs, CHANGELOG, `.github` | 0.382 | 0.185 | 1.000 | 64 |
-| prometheus | default | 0.466 | 0.198 | 1.000 | 79 |
-| prometheus | `--ignore` docs, CHANGELOG, `.github` | 0.230 | 0.115 | 1.000 | 29 |
+| etcd | default | 0.216 | 0.005 | 1.000 | 22 |
+| etcd | `--outside all` | 0.699 | 1.000 | 1.000 | 129 |
+| prometheus | default | 0.135 | 0.098 | 0.279 | 5 |
+| prometheus | `--outside all` | 0.466 | 0.198 | 1.000 | 79 |
 
-The ignore set is `--ignore '*.md' --ignore 'Documentation/**' --ignore 'docs/**' --ignore '.github/**' --ignore 'web/ui/**' --ignore 'CHANGELOG/**'`. What forces every package under the default policy: on etcd, a file outside every package on 89 commits (`CHANGELOG/` 59, `.github/` 44, `scripts/` 35, `Documentation/` 8), `go.mod`, `go.sum` or `go.work` on 40; on prometheus, outside files on 65 (`docs/` 52, `.github/` 21, `.agents/` 9) and module files on 14. A repository that names its inert paths with `--ignore` gets most of the gain; the default stays conservative.
+Under `--outside all`, a file outside every package forced a full run on 89 etcd commits (`CHANGELOG/` 59, `.github/` 44, `scripts/` 35, `Documentation/` 8) and 65 prometheus commits (`docs/` 52, `.github/` 21, `.agents/` 9), and a `go.mod`, `go.sum` or `go.work` change on 40 and 14. The default now selects a package for an outside file only when one of its tests opens that file by a literal path, and a `go.mod` diff that only moves `require` versions selects the packages of those modules and their dependents; the full runs left are module changes that are not pure bumps (a `go` or `toolchain` line, `replace`, `go.work`) and Go files with no package. The injected faults above stay 0 missed under the default; the recorded commits' only misses are the baseline failures, on a docs-only commit (etcd `c13fd851a6a3`) and a jsonnet-only one (prometheus `1ef2a2952c2f`).
 
 Package counts over-promise. Weighted by each package's run time in the recorded full run, the selection is a larger share:
 
