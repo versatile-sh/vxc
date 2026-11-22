@@ -195,13 +195,19 @@ func GolangciLint(base []string) Side {
 			}
 			typecheck := false
 			for _, is := range report.Issues {
+				typecheck = typecheck || (is.FromLinter == "typecheck" && strings.HasPrefix(is.Text, "syntax error"))
+			}
+			for _, is := range report.Issues {
 				pos := fmt.Sprintf("%s:%d:%d", is.Pos.Filename, is.Pos.Line, is.Pos.Column)
 				switch is.FromLinter {
 				case "typecheck":
-					typecheck = true
 					o.Reason += "\n" + is.Text
-					if !strings.Contains(is.Text, "\n") && !strings.HasPrefix(is.Text, "syntax error") {
+					switch {
+					case strings.Contains(is.Text, "\n"), strings.HasPrefix(is.Text, "syntax error"):
+					case typecheck:
 						o.Lines = append(o.Lines, "error: "+pos+": "+is.Text)
+					default:
+						o.Lines = append(o.Lines, pos+": "+is.Text)
 					}
 				default:
 					o.Lines = append(o.Lines, pos+": "+is.Text)

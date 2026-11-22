@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"go/ast"
 	"go/parser"
+	"go/scanner"
 	"go/token"
 	"go/types"
 	"os"
@@ -53,6 +54,8 @@ type node struct {
 	exportOnce sync.Once
 	hasFacts   bool
 }
+
+const typecheckRule = "typecheck"
 
 type finding struct {
 	File               string
@@ -250,10 +253,10 @@ func (n *node) check(srcs [][]byte) error {
 	}
 	pkg, _ := conf.Check(n.pkg.Path(), fset, syntax, info)
 	if len(typeErrs) > 0 {
-		if n.mode == modeFull {
-			return fmt.Errorf("%s: %w", n.pkg.ID, errors.Join(typeErrs...))
-		}
 		n.depErrors = true
+		if n.mode == modeFull {
+			n.findings = append(n.findings, typecheckFindings(fset, typeErrs)...)
+		}
 	}
 	if n.mode != modeSig && len(typeErrs) == 0 {
 		if err := n.analyze(fset, syntax, pkg, info, imp.imports); err != nil && (n.mode == modeFull || len(n.pkg.CgoFiles) == 0) {
@@ -269,6 +272,29 @@ func (n *node) check(srcs [][]byte) error {
 	n.export = buf.Bytes()
 	n.out = n.outHash(pkg)
 	return nil
+}
+
+// typecheckFindings turns parse and type errors into findings of the rule golangci-lint calls typecheck.
+func typecheckFindings(fset *token.FileSet, errs []error) []finding {
+	var out []finding
+	add := func(p token.Position, msg string) {
+		out = append(out, finding{File: p.Filename, Line: p.Line, Col: p.Column, Offset: p.Offset, Rule: typecheckRule, Message: msg})
+	}
+	for _, err := range errs {
+		var list scanner.ErrorList
+		var te types.Error
+		switch {
+		case errors.As(err, &list):
+			for _, e := range list {
+				add(e.Pos, e.Msg)
+			}
+		case errors.As(err, &te):
+			add(fset.Position(te.Pos), te.Msg)
+		default:
+			add(token.Position{}, err.Error())
+		}
+	}
+	return out
 }
 
 func (n *node) outHash(pkg *types.Package) cache.Key {

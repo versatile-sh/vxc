@@ -301,7 +301,7 @@ Memory: packages are checked in parallel only while the source they hold in memo
 ### Limits
 
 - A linted package with cgo files (`import "C"`) is checked through the cgo preprocessor, as `go vet` and golangci-lint check it: `go list -compiled` produces the Go files the compiler sees, and positions follow their `//line` directives back to the cgo sources. This needs a C compiler; without one the run stops with the cgo error (exit 2). Dependencies with cgo files are checked with a fake `C` package for their facts.
-- A type error or a syntax error in a linted package is an error (exit 2), printed with its position, as golangci-lint reports `typecheck`.
+- With `-typed`, a type error or a syntax error in a linted package is a finding of the rule `typecheck` (exit 1), at the position and with the text golangci-lint's `typecheck` prints; the package gets no other typed finding. Without `-typed` the syntax rules never type-check, so a file that parses but does not compile is linted as usual.
 - The first run on a module type-checks every dependency once; for the `printf` and `lostcancel` (through `ctrlflow`) facts the bodies of the dependencies are checked too. Later runs read the cache.
 
 ## Output and exit codes
