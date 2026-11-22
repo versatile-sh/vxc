@@ -17,9 +17,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/test/cost"
 	"github.com/versatile-sh/vxc/test/gitdiff"
+	"github.com/versatile-sh/vxc/test/resultcache"
 	"github.com/versatile-sh/vxc/test/selection"
 	"github.com/versatile-sh/vxc/test/trace"
 )
@@ -222,7 +224,7 @@ func parse(args []string, stderr io.Writer) (options, error) {
 	fs.BoolVar(&o.dry, "dry-run", false, "print the selection and do not run go test")
 	fs.StringVar(&o.format, "format", "text", "dry-run output: text or json")
 	fs.BoolVar(&o.explain, "explain", false, "print why each package was selected")
-	fs.StringVar(&o.outside, "outside", "none", "a changed file outside every package and read by no test selects: none, or all to be conservative")
+	fs.StringVar(&o.outside, "outside", "none", "a changed file outside every package selects: none (only the tests that read it, by a literal path or a recorded run, and the tested packages with no recorded run), or all")
 	fs.StringVar(&o.cache, "cache", defaultCache(), "directory of the content-addressed result cache, shareable across machines")
 	fs.StringVar(&o.remote, "remote", os.Getenv("VXTEST_REMOTE"), "remote cache shared by machines, for go's build outputs (GOCACHEPROG) and the test results: http(s)://host/path or s3://bucket/prefix")
 	fs.StringVar(&o.traceFile, "trace", "", "write the run's phases (select, compile, link, vet, test) per package as JSON to this file")
@@ -300,6 +302,20 @@ func choose(ctx context.Context, dir string, o options) (Plan, error) {
 	plan.loaded = ld
 	in := selection.Input{Root: real(diff.Root), Packages: ld.res.Packages, Universe: ld.universe, Changes: diff.Changes, Ignore: o.ignore, OutsideAll: o.outside == "all", Bumps: bumps(ctx, diff)}
 	in.TestInputs = testInputs(in.Universe)
+	var store *resultcache.Results
+	if o.cache != "" && len(diff.Changes) > 0 {
+		s := o.results(ctx, dir)
+		store = &s
+	}
+	var recs map[string]cache.Key
+	if store != nil {
+		recs = recordKeys(parseGoFlags(o.goFlags), ld, ld.universe)
+	}
+	reads, unrecorded := records(store, plan.loaded, recs)
+	for f, pkgs := range reads {
+		in.TestInputs[f] = append(in.TestInputs[f], pkgs...)
+	}
+	in.Unrecorded = unrecorded
 	moved := map[string][]string{}
 	for k, v := range in.Bumps {
 		moved[filepath.Join(in.Root, strings.TrimPrefix(k, diff.Root))] = v
@@ -332,7 +348,7 @@ func loadPackages(ctx context.Context, dir string, o options) (loaded, error) {
 	if root := o.cacheRoot(); root != "" {
 		cfg.CacheDir = filepath.Join(root, "load")
 	}
-	if g := parseGoFlags(o.goFlags); g.hasTags || g.race {
+	if g := parseGoFlags(append(strings.Fields(env["GOFLAGS"]), o.goFlags...)); g.hasTags || g.race {
 		if g.hasTags {
 			cfg.Tags = g.tags
 		}

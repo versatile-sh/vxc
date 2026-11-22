@@ -754,6 +754,8 @@ vxtest at the commit of this section, on full-history clones of etcd (`f872eb465
 
 ### Safety
 
+What these rows show is 0 missed failures observed on the faults and commits below, not that none can be missed: whether a test's outcome depends on a change is undecidable in general (Rice's theorem), so vxtest over-approximates and lists its known unsafe cases with their fallback in [test/DIVERGENCES.md](../../test/DIVERGENCES.md#safety-claim). The selection shares below were measured before a non-Go change also selected the tested packages with no recorded run; with a recorded run (`vxtest` with its result cache, the default) they grow only by the packages whose recorded run read the changed file; without one a non-Go change selects every tested package. Not re-measured yet.
+
 `mise run replay` (selection only; the oracle is a full `go test -short -count=1 -json` run recorded at each commit, or a full `go test -run ^$` run after one injected fault):
 
 <!-- unbacked: fault and commit counts of mise run replay, not timings; re-run with that command -->

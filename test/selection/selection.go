@@ -14,8 +14,8 @@ import (
 // Class is the trigger class of a changed file, the reason a package is selected.
 type Class string
 
-// The trigger classes. Module and Orphan select every package, Outside only with OutsideAll; Ignored selects none;
-// Require selects the importers of the modules a pure require bump changed; TestInput the tests that read the file.
+// The trigger classes. Module and Orphan select every package, Outside only with OutsideAll, Ignored none, Require
+// a pure require bump's importers, TestInput the file's readers, Unrecorded tested packages with no read record.
 const (
 	Go         Class = "go"
 	Test       Class = "test"
@@ -30,6 +30,7 @@ const (
 	Outside    Class = "outside"
 	Require    Class = "require"
 	TestInput  Class = "test-input"
+	Unrecorded Class = "unrecorded"
 	Ignored    Class = "ignored"
 )
 
@@ -39,8 +40,8 @@ type Change struct {
 	Deleted bool
 }
 
-// Input is a change against one load: Root, every loaded package, the matched Universe, the changes; Bumps maps a
-// go.mod whose diff only changed require versions to those module paths; TestInputs maps a path tests read to them.
+// Input is a change against one load; Bumps maps a require-only go.mod to its bumped modules, TestInputs a path to
+// the packages that read it, and Unrecorded lists the packages any non-Go file selects (their reads are unknown).
 type Input struct {
 	Root       string
 	Packages   []*load.Package
@@ -50,6 +51,7 @@ type Input struct {
 	OutsideAll bool
 	Bumps      map[string][]string
 	TestInputs map[string][]string
+	Unrecorded []string
 }
 
 // Trigger is why a file counts: its class, its path relative to Root and the package that owns it.
@@ -119,6 +121,21 @@ func Select(in Input) Result {
 			r := Trigger{Class: TestInput, File: t.File, Package: pkg}
 			res.Files = append(res.Files, r)
 			keep(tests, pkg, r)
+		}
+		if c.Deleted && len(owners) == 0 && path.Ext(c.Path) != ".go" {
+			for _, o := range g.embedders(in.Root, c.Path) {
+				e := Trigger{Class: Embed, File: t.File, Package: o.pkg}
+				if o.test {
+					keep(tests, o.pkg, e)
+				} else {
+					keep(lib, o.pkg, e)
+				}
+			}
+		}
+		if t.Class != Ignored && path.Ext(c.Path) != ".go" {
+			for _, pkg := range in.Unrecorded {
+				keep(tests, pkg, Trigger{Class: Unrecorded, File: t.File, Package: pkg})
+			}
 		}
 		res.Files = append(res.Files, t)
 		switch t.Class {
@@ -279,6 +296,23 @@ func (g *graph) classify(in Input, c Change, embedded bool) Trigger {
 	return t
 }
 
+func (g *graph) embedders(root, file string) []embedOwner {
+	var out []embedOwner
+	for dir := filepath.Dir(file); within(root, dir); dir = filepath.Dir(dir) {
+		if p, ok := g.byDir[dir]; ok {
+			if len(p.EmbedFiles) > 0 {
+				out = append(out, embedOwner{pkg: p.ImportPath})
+			} else if len(p.TestEmbedFiles)+len(p.XTestEmbeds) > 0 {
+				out = append(out, embedOwner{pkg: p.ImportPath, test: true})
+			}
+		}
+		if dir == root {
+			break
+		}
+	}
+	return out
+}
+
 func (g *graph) owner(root, dir string) *load.Package {
 	for {
 		if p, ok := g.byDir[dir]; ok {
@@ -381,7 +415,7 @@ func (g *graph) execConsumers(in Input, lib map[string]Trigger) map[string]Trigg
 	}
 	spawn := map[string]Trigger{}
 	for k, p := range g.byPath {
-		if p.Name != "main" && !inMain[k] && slices.Contains(p.Imports, "os/exec") {
+		if p.Name != "main" && slices.Contains(p.Imports, "os/exec") {
 			spawn[k] = Trigger{}
 		}
 	}

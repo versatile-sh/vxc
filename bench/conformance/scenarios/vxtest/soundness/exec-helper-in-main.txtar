@@ -1,0 +1,58 @@
+tool: vxtest
+peers: go-test
+category: finding
+tags: vxtest fail slow
+summary: a test builds and runs a binary through a helper package that the binary's main also imports: a change to the main's library selects the test
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- run/run.go --
+package run
+
+import "os/exec"
+
+// Output runs name with args and returns its standard output.
+func Output(name string, args ...string) ([]byte, error) {
+	return exec.Command(name, args...).Output()
+}
+-- greet/greet.go --
+package greet
+
+// Word is the greeting.
+func Word() string { return "hello" }
+-- cmd/app/main.go --
+package main
+
+import (
+	"fmt"
+
+	"example.com/m/greet"
+	"example.com/m/run"
+)
+
+var _ = run.Output
+
+func main() { fmt.Print(greet.Word()) }
+-- e2e/e2e.go --
+package e2e
+-- e2e/e2e_test.go --
+package e2e
+
+import (
+	"testing"
+
+	"example.com/m/run"
+)
+
+func TestApp(t *testing.T) {
+	out, err := run.Output("go", "run", "../cmd/app")
+	if err != nil || string(out) != "hello" {
+		t.Fatalf("app printed %q: %v", out, err)
+	}
+}
+-- .change/greet/greet.go --
+package greet
+
+// Word is the greeting.
+func Word() string { return "bye" }

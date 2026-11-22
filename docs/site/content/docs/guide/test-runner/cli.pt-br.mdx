@@ -15,7 +15,7 @@ vxtest cacheprog [-dir d] [-remote url]
 vxtest -version
 ```
 
-{/* i18n-section:899d859f2ed4 */}
+{/* i18n-section:df47d0cf35d2 */}
 
 ## Seleção
 
@@ -28,7 +28,7 @@ vxtest -version
 | `-explain` | Imprime por que cada pacote foi selecionado |
 | `-format text\|json` | Saída do dry-run (padrão `text`) |
 | `-ignore glob` | Arquivos alterados que não selecionam nada, relativos à raiz do repositório; pode repetir, `dir/**` para uma árvore |
-| `-outside none\|all` | O que um arquivo alterado fora de todos os pacotes, lido por nenhum teste, seleciona (padrão `none`) |
+| `-outside none\|all` | O que um arquivo alterado fora de todos os pacotes seleciona: `none` (padrão) só os testes que o leem, por caminho literal ou numa execução registrada, e os pacotes com testes sem execução registrada; `all` todos os pacotes |
 | `-granularity package\|test` | `test` reduz um pacote selecionado aos testes que alcançam uma declaração alterada, veja [Granularidade por teste](/docs/guide/test-runner#granularidade-por-teste) (padrão `package`) |
 
 {/* i18n-section:d78561684fa2 */}

@@ -14,17 +14,19 @@ import (
 )
 
 // Sources keys a test binary by what goes into it, so a hit needs no build: the salt, standard packages by path,
-// module cache ones by version, the others by every Go, C and assembly file of their directory and their embeds.
+// module cache ones by version, the others by their Go, C, assembly and embedded files, and with GoMod their go.mod.
 type Sources struct {
 	ModCache string
 	Salt     []string
+	GoMod    bool
 	memo     map[*load.Package][]byte
+	mods     map[string][]byte
 }
 
 // Keys returns the key of each test binary in pkgs, by the import path it tests; a binary that links a non-standard
 // cgo package, or a file that cannot be read, gets no key and is built and keyed by its bytes instead.
 func (s *Sources) Keys(pkgs []*load.Package) map[string]cache.Key {
-	s.memo = map[*load.Package][]byte{}
+	s.memo, s.mods = map[*load.Package][]byte{}, map[string][]byte{}
 	out := map[string]cache.Key{}
 	for _, p := range pkgs {
 		tested, isMain := strings.CutSuffix(p.ImportPath, ".test")
@@ -73,12 +75,47 @@ func (s *Sources) pkgHash(p *load.Package) ([]byte, error) {
 		fmt.Fprintf(h, "module %s@%s\n", p.Module.Path, p.Module.Version)
 	default:
 		err = hashFiles(h, p)
+		if err == nil && s.GoMod && p.Module != nil && p.Module.Dir != "" {
+			err = s.hashGoMod(h, p.Module.Dir)
+		}
 	}
 	b := h.Sum(nil)
 	if err == nil {
 		s.memo[p] = b
 	}
 	return b, err
+}
+
+func (s *Sources) hashGoMod(h io.Writer, dir string) error {
+	b, ok := s.mods[dir]
+	if !ok {
+		raw, err := os.ReadFile(filepath.Join(dir, "go.mod"))
+		if err != nil {
+			return err
+		}
+		b, s.mods[dir] = raw, raw
+	}
+	fmt.Fprintf(h, "go.mod %d\n", len(b))
+	_, err := h.Write(b)
+	return err
+}
+
+// Spawners returns the tested import paths whose test binary links a non-standard package that imports os/exec or
+// plugin: what such a run reads through another process or a loaded library is not in its test log.
+func Spawners(pkgs []*load.Package) map[string]bool {
+	out := map[string]bool{}
+	for _, p := range pkgs {
+		tested, isMain := strings.CutSuffix(p.ImportPath, ".test")
+		if !isMain {
+			continue
+		}
+		walk(p, map[*load.Package]bool{p: true}, func(q *load.Package) {
+			if !q.Standard && (slices.Contains(q.Imports, "os/exec") || slices.Contains(q.Imports, "plugin")) {
+				out[tested] = true
+			}
+		})
+	}
+	return out
 }
 
 var buildInputs = map[string]bool{

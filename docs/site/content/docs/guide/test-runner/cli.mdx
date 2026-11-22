@@ -22,7 +22,7 @@ vxtest -version
 | `-explain` | Print why each package was selected |
 | `-format text\|json` | Dry-run output (default `text`) |
 | `-ignore glob` | Changed files that select nothing, relative to the repository root; repeatable, `dir/**` for a tree |
-| `-outside none\|all` | What a changed file outside every package, read by no test, selects (default `none`) |
+| `-outside none\|all` | What a changed file outside every package selects: `none` (default) only the tests that read it, by a literal path or in a recorded run, and the tested packages with no recorded run; `all` every package |
 | `-granularity package\|test` | `test` narrows a selected package to the tests that reach a changed declaration, see [Test granularity](/docs/guide/test-runner#test-granularity) (default `package`) |
 
 ## Cache

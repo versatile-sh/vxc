@@ -45,11 +45,11 @@ Tudo que o vxtest não enxerga volta a rodar todos os testes do pacote e dos dep
 
 Limite conhecido: um método chamado por um nome escolhido em tempo de execução por uma biblioteca que embrulha `reflect` ou `text/template` (exceto `Execute` e `ExecuteTemplate` dos templates padrão, e as chamadas a `reflect` no código do próprio repositório) não é visto. Mantenha a execução completa periódica.
 
-{/* i18n-section:e26372e0769e */}
+{/* i18n-section:550294eae940 */}
 
 ## Mantenha uma execução completa
 
-A seleção lê código e arquivos, não o ambiente. Um teste que depende de uma variável de ambiente, da rede, do relógio, de um arquivo fora da árvore do seu pacote lido via `../`, ou de outro GOOS ou conjunto de tags pode falhar sem nenhuma mudança que o vxtest veja. Toda empresa que seleciona testes em produção também roda a suíte inteira de forma agendada ou depois do merge. Faça o mesmo: por exemplo `vxtest --all` toda noite ou no `main`.
+A seleção lê código e arquivos, não o ambiente. Um teste que depende de uma variável de ambiente, da rede, do relógio, ou de outro GOOS ou conjunto de tags pode falhar sem nenhuma mudança que o vxtest veja. Toda empresa que seleciona testes em produção também roda a suíte inteira de forma agendada ou depois do merge. Faça o mesmo: por exemplo `vxtest --all -- -count=1` toda noite ou no `main` (`-count=1` impede o cache de resultados de responder).
 
 {/* i18n-section:d772a5053105 */}
 

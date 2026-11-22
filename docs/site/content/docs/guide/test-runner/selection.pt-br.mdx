@@ -10,7 +10,7 @@ status: available
 
 O vxtest lista os arquivos alterados desde a base de merge de `--base` (padrão `origin/main`) e `HEAD`, ou desde `--since <rev>`, incluindo arquivos staged, não staged e não rastreados. Ele carrega o grafo de pacotes com o carregador do próprio vxc, sem `go list`, e seleciona todo pacote dono de um arquivo alterado mais todo pacote cujo binário de teste importa um deles: pelos próprios imports, pelos imports dos testes ou pelo pacote `_test` externo. Na dúvida, seleciona mais.
 
-{/* i18n-section:d927203a0f28 */}
+{/* i18n-section:012e5dee08e5 */}
 
 ## Regras
 
@@ -22,12 +22,14 @@ Cada arquivo alterado recebe uma classe, mostrada por `--explain` e na saída JS
 | Um arquivo `_test.go` | Só esse pacote | `test` |
 | Um arquivo embutido, um arquivo em `testdata/` ou `_dir/`, qualquer outro arquivo na pasta de um pacote | O pacote dono e os dependentes | `embed`, `testdata`, `data` |
 | Um arquivo C, C++, assembly ou de cabeçalho | O pacote dele, todo pacote cgo e os dependentes | `cgo` |
-| Um pacote que um pacote `main` importa | Também todo pacote de teste que roda um subprocesso, porque um teste que compila e roda um binário não o importa | `exec` |
+| Um pacote que um pacote `main` importa | Também todo pacote de teste que roda um subprocesso, direto ou por um pacote auxiliar, porque um teste que compila e roda um binário não o importa | `exec` |
 | Um `go.mod` cujo diff só muda versões em `require` | Os pacotes dos módulos atualizados e os dependentes | `require` |
 | Qualquer outra mudança em `go.mod`, `go.sum`, `go.work`, `go.work.sum`, `vendor/` | Todos os pacotes | `module` |
 | Um arquivo `.go` numa pasta sem pacote | Todos os pacotes | `orphan-go` |
 | Um arquivo que um teste abre por um caminho literal, ou cita numa lista `Paths` no estilo godog | Esse pacote de teste | `test-input` |
-| Qualquer outro arquivo fora de todos os pacotes: CI, configuração, docs, scripts | Nada por padrão; `--outside all` roda todos os pacotes | `outside` |
+| Qualquer arquivo que não seja `.go`, onde estiver | Também todo pacote com testes sem registro completo do que sua última execução leu: nenhuma execução com o cache de resultados ainda, outras flags, ou um binário de teste que liga `os/exec` ou `plugin` | `unrecorded` |
+| Um arquivo apagado sob um pacote que embute arquivos | Esse pacote também | `embed` |
+| Qualquer outro arquivo fora de todos os pacotes: CI, configuração, docs, scripts | Só os testes acima por padrão; `--outside all` roda todos os pacotes | `outside` |
 | Sem git, um `--since` desconhecido, sem base de merge (um clone raso), um módulo que não carrega | Todos os pacotes, com um aviso | — |
 
 `--ignore 'docs/**'` tira um caminho da mudança em qualquer lugar; pode ser repetido e é relativo à raiz do repositório. `-tags` depois de `--` também vale para o grafo de pacotes.
@@ -49,8 +51,18 @@ vxtest --dry-run --format json     # the same as JSON, every changed file with i
 
 O objeto JSON tem `base`, `rev` e `result`: `all` (todos os pacotes selecionados), `why` (os arquivos que forçaram isso), `selected` (cada pacote com o arquivo `trigger` e a classe), `total` e `files` (cada arquivo alterado com a classe).
 
-{/* i18n-section:2d77370ade5e */}
+{/* i18n-section:a86403f0e12c */}
 
-## Limite conhecido
+## Por que seleciona mais do que precisa
 
-A regra de caminho literal lê o código de cada arquivo de teste, então enxerga `os.Open`, `os.ReadFile`, `os.Stat` e `filepath.Join` com argumentos literais (um caminho relativo como `../b/b.go` é resolvido a partir da pasta do pacote) e listas `Paths` no estilo godog. Um caminho montado em tempo de execução (uma variável, uma variável de ambiente, `runtime.Caller`, um glob), ou um arquivo lido por um helper de outro pacote ou por um subprocesso, não é visto, e uma mudança nesse arquivo não seleciona nada. Rode a suíte completa (`vxtest --all`) periodicamente, por exemplo à noite ou antes de uma versão, como rede de segurança.
+Saber se o resultado de um teste depende de uma mudança é indecidível em geral (teorema de Rice), então um seletor ou roda demais ou pode perder uma falha. O vxtest roda demais: o grafo de imports cobre todo código que um binário de teste liga, e arquivos lidos em tempo de execução são cobertos pela regra de caminho literal, pelas leituras registradas no log de teste da última execução com a mesma chave de fonte (`-test.testlogfile`, o mecanismo do próprio cache do `go test`) e, para pacotes sem esse registro, pela seleção em qualquer mudança que não seja `.go`. O argumento completo, cada decisão que pula trabalho e a prova de ponta a ponta estão em [Segurança](/docs/guide/test-runner/safety).
+
+{/* i18n-section:ada1fa6d58ad */}
+
+## Limites conhecidos
+
+- Um arquivo `.go` lido como dado em tempo de execução, por um caminho montado em tempo de execução, por um pacote sem execução registrada: a mudança seleciona só quem importa o pacote dele.
+- Um arquivo lido na inicialização do pacote por um caminho montado em tempo de execução, antes de o log de teste começar.
+- O que o teste usa fora do repositório: o toolchain, variáveis de ambiente, a rede, o relógio, outros serviços. A seleção compara commits, não máquinas.
+
+Rode a suíte completa sem caches periodicamente, por exemplo à noite ou antes de uma versão, como rede de segurança: `vxtest --all -- -count=1` (`--all` sozinho ainda responde pelo cache de resultados).

@@ -1,0 +1,38 @@
+tool: vxtest
+peers: go-test
+category: finding
+tags: vxtest fail slow
+summary: GOFLAGS=-race in the environment adds the race build tag: a race-only test file's import counts in the package graph
+env: GOFLAGS=-race
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- x/x.go --
+package x
+
+// N is a value.
+func N() int { return 1 }
+-- r/r.go --
+package r
+-- r/r_race_test.go --
+//go:build race
+
+package r
+
+import (
+	"testing"
+
+	"example.com/m/x"
+)
+
+func TestN(t *testing.T) {
+	if x.N() != 1 {
+		t.Fatal(x.N())
+	}
+}
+-- .change/x/x.go --
+package x
+
+// N is a value.
+func N() int { return 2 }

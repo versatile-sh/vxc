@@ -1,0 +1,32 @@
+tool: vxtest
+peers: go-test
+category: finding
+tags: vxtest fail
+summary: a test reads a file outside every package through a path built at run time: no literal names it, so only a recorded read or the no-record fallback can select the test
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- config/limits.json --
+{"max": 3}
+-- lim/lim.go --
+package lim
+-- lim/lim_test.go --
+package lim
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestLimits(t *testing.T) {
+	parts := []string{"..", "config", "limits" + ".json"}
+	b, err := os.ReadFile(filepath.Join(parts...))
+	if err != nil || !strings.Contains(string(b), `"max": 3`) {
+		t.Fatalf("limits changed: %s %v", b, err)
+	}
+}
+-- .change/config/limits.json --
+{"max": 4}

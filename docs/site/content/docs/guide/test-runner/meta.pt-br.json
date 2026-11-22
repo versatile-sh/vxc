@@ -9,6 +9,7 @@
     "---Funcionalidades---",
     "selection",
     "result-cache",
+    "safety",
     "resources",
     "sharding",
     "stats",

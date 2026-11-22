@@ -16,6 +16,11 @@ Go's own test cache compares file modification times, so a fresh CI checkout mis
 
 - Failures are never stored.
 - Machine-local variables (`HOME`, `PATH`, `TMPDIR`, the Go cache paths) do not count.
+- The key also covers each module's `go.mod` and the `go.work`: a `go` or `godebug` line changes what the same source means.
+- A file a test only stats counts by its size; a file a test file names by a literal path counts even when read before the test log starts.
+- A package whose test binary links `os/exec` or `plugin` always runs: what another process reads is not in the test log.
+
+Why each rule keeps the cache safe, and its limits: [Safety](/docs/guide/test-runner/safety).
 - A flag outside `-run`, `-skip`, `-short`, `-v`, `-json`, `-timeout`, `-parallel`, `-cpu`, `-shuffle`, `-count=1`, `-p`, `-tags`, `-race` and `-vet` runs plain `go test`.
 
 ## Remote cache

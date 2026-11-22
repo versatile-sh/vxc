@@ -234,6 +234,9 @@ func TestOutsideFileReadByATestSelectsThatTest(t *testing.T) {
 	git(t, dir, "add", ".")
 	git(t, dir, "commit", "-qm", "reader")
 	write(t, dir, map[string]string{"docs/readme.md": "changed\n"})
+	if code, out, errOut := run(t, dir, "-all"); code != 0 {
+		t.Fatalf("recording run: code %d out %q err %q", code, out, errOut)
+	}
 	code, out, errOut := run(t, dir, "-dry-run", "-since", "HEAD")
 	if code != 0 || !slices.Equal(lines(out), []string{"example.com/m/c"}) {
 		t.Fatalf("code %d out %q err %q", code, out, errOut)
@@ -255,6 +258,9 @@ func TestRequireBumpSelectsOnlyItsImporters(t *testing.T) {
 	git(t, dir, "init", "-q", "-b", "main")
 	git(t, dir, "add", ".")
 	git(t, dir, "commit", "-qm", "base")
+	if code, out, errOut := run(t, dir, "-all"); code != 0 {
+		t.Fatalf("recording run: code %d out %q err %q", code, out, errOut)
+	}
 	write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n\nrequire example.com/dep v1.1.0\n\nreplace example.com/dep => ./dep\n"})
 	code, out, errOut := run(t, dir, "-dry-run", "-explain", "-since", "HEAD")
 	if code != 0 || !slices.Equal(lines(out), []string{"example.com/m/a"}) || !strings.Contains(errOut, "require go.mod") {

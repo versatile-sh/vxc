@@ -27,17 +27,24 @@ var (
 func testInputs(universe []*load.Package) map[string][]string {
 	out := map[string][]string{}
 	for _, p := range universe {
-		for _, f := range slices.Concat(p.TestGoFiles, p.XTestGoFiles) {
-			src, err := os.ReadFile(filepath.Join(p.Dir, f))
-			if err != nil {
-				continue
+		for _, abs := range literalFiles(p) {
+			if !slices.Contains(out[abs], p.ImportPath) {
+				out[abs] = append(out[abs], p.ImportPath)
 			}
-			for _, lit := range literalPaths(string(src)) {
-				abs := filepath.Clean(filepath.Join(p.Dir, filepath.FromSlash(lit)))
-				if !slices.Contains(out[abs], p.ImportPath) {
-					out[abs] = append(out[abs], p.ImportPath)
-				}
-			}
+		}
+	}
+	return out
+}
+
+func literalFiles(p *load.Package) []string {
+	var out []string
+	for _, f := range slices.Concat(p.TestGoFiles, p.XTestGoFiles) {
+		src, err := os.ReadFile(filepath.Join(p.Dir, f))
+		if err != nil {
+			continue
+		}
+		for _, lit := range literalPaths(string(src)) {
+			out = append(out, filepath.Clean(filepath.Join(p.Dir, filepath.FromSlash(lit))))
 		}
 	}
 	return out

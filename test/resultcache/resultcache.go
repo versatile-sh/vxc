@@ -47,7 +47,7 @@ type Results struct {
 
 // DefaultIgnore lists the environment variables that differ between machines and runs but not between results.
 var DefaultIgnore = []string{"HOME", "USER", "LOGNAME", "PATH", "PWD", "OLDPWD", "TMPDIR", "TEMP", "TMP", "SHELL", "TERM",
-	"GOCACHE", "GOMODCACHE", "GOPATH", "GOTMPDIR", "GOENV", "GOTELEMETRY", "GOTELEMETRYDIR", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "HOSTNAME", "CI", "GITHUB_ACTIONS", "RUNNER_TEMP"}
+	"GOCACHE", "GOMODCACHE", "GOPATH", "GOTMPDIR", "GOENV", "GOTELEMETRY", "GOTELEMETRYDIR", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "HOSTNAME", "RUNNER_TEMP"}
 
 // ErrMiss reports that no stored result matches.
 var ErrMiss = errors.New("result cache miss")
@@ -79,8 +79,9 @@ func BinaryKey(binary string, args []string) (cache.Key, error) {
 	return sum(append([]string{"vxtest-bin-v1", hex.EncodeToString(h.Sum(nil))}, args...)...), nil
 }
 
-// ParseLog turns a test log into inputs relative to the repository root, starting in dir, the package directory.
-func (s Results) ParseLog(log []byte, dir string) ([]Input, error) {
+// ParseLog turns a test log into inputs relative to the repository root, starting in dir, the package directory;
+// opened adds absolute paths the run read before its log started, such as package variable initializers.
+func (s Results) ParseLog(log []byte, dir string, opened ...string) ([]Input, error) {
 	if !bytes.HasPrefix(log, []byte(LogMagic)) {
 		return nil, errors.New("not a test log")
 	}
@@ -106,17 +107,28 @@ func (s Results) ParseLog(log []byte, dir string) ([]Input, error) {
 			if op == "chdir" {
 				pwd = name
 			}
-			rel, err := filepath.Rel(s.Root, name)
-			if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-				continue
+			if rel, ok := s.rel(name); ok {
+				ins = append(ins, Input{Op: op, Name: rel})
 			}
-			ins = append(ins, Input{Op: op, Name: filepath.ToSlash(rel)})
 		default:
 			return nil, fmt.Errorf("bad test log op %q", op)
 		}
 	}
+	for _, name := range opened {
+		if rel, ok := s.rel(name); ok {
+			ins = append(ins, Input{Op: "open", Name: rel})
+		}
+	}
 	slices.SortFunc(ins, func(a, b Input) int { return strings.Compare(a.Op+" "+a.Name, b.Op+" "+b.Name) })
 	return slices.Compact(ins), nil
+}
+
+func (s Results) rel(name string) (string, bool) {
+	rel, err := filepath.Rel(s.Root, name)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return "", false
+	}
+	return filepath.ToSlash(rel), true
 }
 
 func (s Results) inputsKey(key cache.Key, ins []Input) (cache.Key, error) {
@@ -159,8 +171,10 @@ func (s Results) hashInput(in Input) (string, error) {
 			names = append(names, e.Name()+" "+e.Type().String())
 		}
 		return sum(names...).String(), nil
-	case info.IsDir() || in.Op != "open":
-		return sum(kind, fmt.Sprint(info.IsDir())).String(), nil
+	case info.IsDir():
+		return sum(kind, "true").String(), nil
+	case in.Op != "open":
+		return sum(kind, "false", fmt.Sprint(info.Size())).String(), nil
 	}
 	b, err := os.ReadFile(p)
 	if err != nil {
@@ -184,6 +198,17 @@ func (s Results) Get(key cache.Key) (Result, error) {
 		return Result{}, ErrMiss
 	}
 	return r, nil
+}
+
+// Inputs returns the inputs the last run of the binary key read, recorded by Put or Record.
+func (s Results) Inputs(key cache.Key) ([]Input, bool) {
+	var ins []Input
+	return ins, s.read(key, &ins) == nil
+}
+
+// Record keeps the inputs a run read under the binary key without a result, so selection can find its readers.
+func (s Results) Record(key cache.Key, ins []Input) error {
+	return s.write(key, ins)
 }
 
 // Put stores a passing result under the binary key and the current hash of the inputs it read.

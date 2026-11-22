@@ -16,12 +16,14 @@ Each changed file gets a class, shown by `--explain` and in the JSON output.
 | A `_test.go` file | That package only | `test` |
 | An embedded file, a file under `testdata/` or `_dir/`, any other file in a package directory | The owning package and its dependents | `embed`, `testdata`, `data` |
 | A C, C++, assembly or header file | Its package, every cgo package, and their dependents | `cgo` |
-| A package that a `main` package imports | Also every test package that runs a subprocess, because a test that builds and runs a binary does not import it | `exec` |
+| A package that a `main` package imports | Also every test package that runs a subprocess, directly or through a helper package, because a test that builds and runs a binary does not import it | `exec` |
 | A `go.mod` whose diff only changes `require` versions | The packages of the bumped modules and their dependents | `require` |
 | Any other `go.mod`, `go.sum`, `go.work`, `go.work.sum` change, `vendor/` | Every package | `module` |
 | A `.go` file in a directory with no package | Every package | `orphan-go` |
-| A file a test opens by a literal path, or names in a godog-style `Paths` list | That test package | `test-input` |
-| Any other file outside every package: CI, config, docs, scripts | Nothing by default; `--outside all` runs every package | `outside` |
+| A file a test opens by a literal path, names in a godog-style `Paths` list, or opened or stat'ed in its last recorded run | That test package | `test-input` |
+| Any file that is not a `.go` file, wherever it is | Also every package with tests and no complete record of what its last run read: no run with the result cache yet, a run with other flags, or a test binary that links `os/exec` or `plugin` | `unrecorded` |
+| A deleted file under a package that embeds files | That package too | `embed` |
+| Any other file outside every package: CI, config, docs, scripts | Only the tests above by default; `--outside all` runs every package | `outside` |
 | No git, an unknown `--since`, no merge base (a shallow clone), a module that fails to load | Every package, with a warning | — |
 
 `--ignore 'docs/**'` drops a path from the change everywhere; it is repeatable and relative to the repository root. `-tags` after `--` also applies to the package graph.
@@ -39,6 +41,14 @@ vxtest --dry-run --format json     # the same as JSON, every changed file with i
 
 The JSON object holds `base`, `rev` and `result`: `all` (every package selected), `why` (the files that forced it), `selected` (each package with its `trigger` file and class), `total`, and `files` (every changed file with its class).
 
-## Known limit
+## Why it selects more than it needs
 
-The literal-path rule reads each test file's source, so it sees `os.Open`, `os.ReadFile`, `os.Stat` and `filepath.Join` with literal arguments (a relative path such as `../b/b.go` is resolved against the package directory) and godog-style `Paths` lists. A path built at run time (a variable, an environment variable, `runtime.Caller`, a glob), or a file read through a helper in another package or by a subprocess, is not seen, and a change to that file selects nothing. Run the full suite (`vxtest --all`) periodically, for example nightly or before a release, as the safety net.
+Whether a test's outcome depends on a change is undecidable in general (Rice's theorem), so a selector either runs too much or can miss a failure. vxtest runs too much: the import graph covers every code path a test binary links, and files read at run time are covered by the literal-path rule, the reads recorded by the test log of the last run with the same source key (`-test.testlogfile`, the mechanism of `go test`'s own cache), and, for packages with no such record, by selecting them on any non-Go change. The full argument, every decision that skips work and the end-to-end proof are in [Safety](/docs/guide/test-runner/safety).
+
+## Known limits
+
+- A `.go` file read as data at run time, through a path built at run time, by a package with no recorded run: its change selects only the importers of its package.
+- A file read during package initialization through a path built at run time, before the test log starts.
+- What a test depends on outside the repository: the toolchain, environment variables, the network, the clock, other services. Selection compares commits, not machines.
+
+Run the full suite without caches periodically, for example nightly or before a release, as the safety net: `vxtest --all -- -count=1` (`--all` alone still answers from the result cache).

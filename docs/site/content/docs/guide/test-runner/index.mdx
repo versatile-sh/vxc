@@ -39,7 +39,7 @@ Known limit: a method called by a name chosen at run time through a library that
 
 ## Keep a full run
 
-Selection reads code and files, not the environment. A test that depends on an environment variable, the network, the clock, a file outside its package tree that it reads through `../`, or another GOOS or tag set can fail without any change vxtest sees. Every company that selects tests in production also runs the whole suite on a schedule or after merge. Do the same: for example `vxtest --all` nightly or on `main`.
+Selection reads code and files, not the environment. A test that depends on an environment variable, the network, the clock, or another GOOS or tag set can fail without any change vxtest sees. Every company that selects tests in production also runs the whole suite on a schedule or after merge. Do the same: for example `vxtest --all -- -count=1` nightly or on `main` (`-count=1` keeps the result cache from answering).
 
 ## Proof
 

@@ -1,0 +1,36 @@
+tool: vxtest
+peers: go-test
+category: finding
+tags: vxtest fail
+summary: a package embeds files of a subdirectory that holds another package; deleting one embedded file selects the embedding package, not only the subpackage
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- assets/assets.go --
+package assets
+
+import "embed"
+
+// FS holds the pages.
+//
+//go:embed pages/*.txt
+var FS embed.FS
+-- assets/assets_test.go --
+package assets
+
+import "testing"
+
+func TestPages(t *testing.T) {
+	entries, err := FS.ReadDir("pages")
+	if err != nil || len(entries) != 2 {
+		t.Fatalf("pages: %d %v", len(entries), err)
+	}
+}
+-- assets/pages/pages.go --
+package pages
+-- assets/pages/a.txt --
+a
+-- assets/pages/b.txt --
+b
+-- .change/assets/pages/b.txt.deleted --

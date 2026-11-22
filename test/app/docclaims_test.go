@@ -58,6 +58,13 @@ func selects(t *testing.T, dir string, change map[string]string, extra []string,
 	}
 }
 
+func recordRun(t *testing.T, dir string) {
+	t.Helper()
+	if code, out, errOut := run(t, dir, "-all"); code != 0 {
+		t.Fatalf("recording run: code %d out %q err %q", code, out, errOut)
+	}
+}
+
 func claims() []claim {
 	const doc = "docs/site/content/docs/guide/test-runner"
 	return []claim{
@@ -76,16 +83,23 @@ func claims() []claim {
 		}},
 		{doc, "| An embedded file, a file under `testdata/` or `_dir/`, any other file in a package directory | The owning package and its dependents |", func(t *testing.T) {
 			t.Helper()
-			selects(t, repo(t), map[string]string{"a/testdata/x.txt": "x\n"}, nil, "example.com/m/a", "example.com/m/b")
-			selects(t, repo(t), map[string]string{"a/data.bin": "x\n"}, nil, "example.com/m/a", "example.com/m/b")
+			selects(t, repo(t), map[string]string{"a/testdata/x.txt": "x\n"}, []string{"-no-cache"}, "example.com/m/a", "example.com/m/b", "example.com/m/c")
+			dir := repo(t)
+			recordRun(t, dir)
+			selects(t, dir, map[string]string{"a/data.bin": "x\n"}, nil, "example.com/m/a", "example.com/m/b")
 		}},
 		{doc, "| Any other `go.mod`, `go.sum`, `go.work`, `go.work.sum` change, `vendor/` | Every package |", func(t *testing.T) {
 			t.Helper()
 			selects(t, repo(t), map[string]string{"go.sum": "example.com/x v1.0.0 h1:abc=\n"}, nil, "./...")
 		}},
-		{doc, "| Any other file outside every package: CI, config, docs, scripts | Nothing by default; `--outside all` runs every package |", func(t *testing.T) {
+		{doc, "| Any file that is not a `.go` file, wherever it is | Also every package with tests and no complete record of what its last run read", func(t *testing.T) {
+			t.Helper()
+			selects(t, repo(t), map[string]string{"docs/readme.md": "more\n"}, nil, "example.com/m/a", "example.com/m/b", "example.com/m/c")
+		}},
+		{doc, "| Any other file outside every package: CI, config, docs, scripts | Only the tests above by default; `--outside all` runs every package |", func(t *testing.T) {
 			t.Helper()
 			dir := repo(t)
+			recordRun(t, dir)
 			selects(t, dir, map[string]string{"docs/readme.md": "more\n"}, nil)
 			code, out, errOut := run(t, dir, "-dry-run", "-since", "HEAD", "-outside", "all")
 			if code != 0 || !slices.Equal(lines(out), []string{"./..."}) {
@@ -140,7 +154,7 @@ func claims() []claim {
 			}
 			dir = repo(t)
 			write(t, dir, map[string]string{"docs/readme.md": "more\n"})
-			if code, out, _ := run(t, dir, "-since", "HEAD"); code != 0 || out != "" {
+			if code, out, _ := run(t, dir, "-since", "HEAD", "-ignore", "docs/**"); code != 0 || out != "" {
 				t.Fatalf("nothing selected: code %d out %q", code, out)
 			}
 			if code, _, _ := run(t, dir, "-nope"); code != 2 {

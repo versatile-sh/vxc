@@ -1,0 +1,33 @@
+tool: vxtest
+peers: go-test
+category: finding
+tags: vxtest fail
+summary: a test reads a data file of another package it does not import, by a path built at run time: the owner and its dependents are selected, the reader is not
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- b/b.go --
+package b
+-- b/table.csv --
+a,1
+-- scan/scan.go --
+package scan
+-- scan/scan_test.go --
+package scan
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestTable(t *testing.T) {
+	dir := "b"
+	b, err := os.ReadFile(filepath.Join("..", dir, "table.csv"))
+	if err != nil || string(b) != "a,1\n" {
+		t.Fatalf("table changed: %q %v", b, err)
+	}
+}
+-- .change/b/table.csv --
+a,2
