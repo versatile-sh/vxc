@@ -1,6 +1,6 @@
 # Architecture
 
-go-versatile is a suite of Go tools: `gvlint` (linter, available), `gvbench` (benchmark and probes, for developers), `gvfmt` (formatter, planned) and `gvtest` (faster `go test` front end, in research). `gvlint` runs each rule with only the information that rule needs. A rule that reads syntax runs on one parsed file at a time and never waits for package loading or type checking. Measured effect: [docs/benchmarks/results.md](docs/benchmarks/results.md).
+go-versatile is a suite of Go tools: `gvlint` (linter, available), `gvbench` (benchmark and probes, for developers), `gvfmt` (formatter, planned) and `gvtest` (runs only the tests your change affects, without missing a failure, in research). `gvlint` runs each rule with only the information that rule needs. A rule that reads syntax runs on one parsed file at a time and never waits for package loading or type checking. Measured effect: [docs/benchmarks/results.md](docs/benchmarks/results.md).
 
 ## Tiers
 

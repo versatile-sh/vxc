@@ -43,7 +43,7 @@
     },
     "overview": {
      "title": "O que é",
-     "p1": "O go-versatile é uma suíte de ferramentas Go de alta performance: um linter hoje, com um formatador e um front end mais rápido do go test planejados. O gvlint é a primeira: um motor de lint que executa cada regra apenas com a informação de que ela precisa. Uma regra de sintaxe roda sobre um arquivo assim que ele é analisado: sem carregar pacotes, sem checagem de tipos, sem dependências compiladas.",
+     "p1": "O go-versatile é uma suíte de ferramentas Go de alta performance: um linter hoje, com um formatador e um gvtest planejados (roda só os testes afetados pela sua mudança, sem perder falha). O gvlint é a primeira: um motor de lint que executa cada regra apenas com a informação de que ela precisa. Uma regra de sintaxe roda sobre um arquivo assim que ele é analisado: sem carregar pacotes, sem checagem de tipos, sem dependências compiladas.",
      "p2": "É para equipes cujo linter é tão lento que acaba pulado antes do commit. O comando é `gvlint`. As regras com tipos são uma segunda camada planejada; nenhuma existe ainda.",
      "notYet": "Ainda não.",
      "sameTitle": "Mesma regra, mesmos achados",
@@ -280,7 +280,7 @@
       "gvlint": "linter",
       "gvbench": "benchmark e sondas para desenvolvedores",
       "gvfmt": "formatador",
-      "gvtest": "front end mais rápido do go test"
+      "gvtest": "Roda só os testes afetados pela mudança"
      },
      "state": {
       "available": "disponível",
@@ -736,7 +736,7 @@
      {
       "title": "gvtest",
       "status": "Pesquisa começando, nada construído",
-      "text": "Um front end mais rápido para o go test. Ainda sem design e sem código."
+      "text": "Roda só os testes afetados pela sua mudança, sem perder falha. Pesquisa iniciada: a seleção por grafo de imports rodaria 1–9% dos pacotes de teste em um commit típico; ainda sem código."
      }
     ],
     "method": {
@@ -1015,7 +1015,7 @@
     },
     "overview": {
      "title": "What it is",
-     "p1": "go-versatile is a suite of high-performance Go tools: a linter today, with a formatter and a faster go test front end planned. gvlint is the first: a lint engine that runs each rule with only the information that rule needs. A syntax rule runs on one parsed file as soon as it is parsed: no package loading, no type checking, no compiled dependencies.",
+     "p1": "go-versatile is a suite of high-performance Go tools: a linter today, with a formatter and gvtest planned (runs only the tests your change affects, without missing a failure). gvlint is the first: a lint engine that runs each rule with only the information that rule needs. A syntax rule runs on one parsed file as soon as it is parsed: no package loading, no type checking, no compiled dependencies.",
      "p2": "It is for teams whose linter is slow enough to be skipped before a commit. The command is `gvlint`. Typed rules are a planned second tier; none ships yet.",
      "notYet": "Not yet.",
      "sameTitle": "The same rule, the same findings",
@@ -1252,7 +1252,7 @@
       "gvlint": "linter",
       "gvbench": "benchmark and probes for developers",
       "gvfmt": "formatter",
-      "gvtest": "faster go test front end"
+      "gvtest": "Runs only the tests your change affects"
      },
      "state": {
       "available": "available",

@@ -33,7 +33,7 @@ go-versatile is a suite of Go tools, each its own binary:
 | `gvlint` | Linter | Available |
 | `gvbench` | Benchmark and probes for developers of the suite | Developer tool |
 | `gvfmt` | Formatter | Planned, not built |
-| `gvtest` | Faster `go test` front end | In research, not built |
+| `gvtest` | Runs only the tests your change affects | In research, not built |
 
 `gvlint` runs syntax rules per file without loading packages; a typed tier is planned. What ships today:
 
