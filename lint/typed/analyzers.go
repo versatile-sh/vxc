@@ -7,13 +7,10 @@ import (
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
-	"golang.org/x/tools/go/analysis/passes/copylock"
-	"golang.org/x/tools/go/analysis/passes/errorsas"
-	"golang.org/x/tools/go/analysis/passes/lostcancel"
-	"golang.org/x/tools/go/analysis/passes/nilness"
-	"golang.org/x/tools/go/analysis/passes/printf"
-	"golang.org/x/tools/go/analysis/passes/unusedresult"
+	"honnef.co/go/tools/quickfix"
+	"honnef.co/go/tools/simple"
 	"honnef.co/go/tools/staticcheck"
+	"honnef.co/go/tools/stylecheck"
 
 	"github.com/versatile-sh/vxc/lint/host"
 	"github.com/versatile-sh/vxc/lint/typed/errstring"
@@ -29,34 +26,39 @@ type Analyzer struct {
 	Configure func(settings map[string]any) (*analysis.Analyzer, error)
 }
 
-// Registry lists every analyzer vxlint can run, by name: six of go vet, two of go-lint, the SA checks of staticcheck and
-// the golangci-lint linters of package host.
+// Registry lists every analyzer vxlint can run, by name: the go vet passes and staticcheck checks golangci-lint's govet
+// and staticcheck run, two of go-lint, and the golangci-lint linters of package host.
 var Registry = registry()
 
-// Groups names sets of analyzers by the linter that runs them elsewhere.
+// Members lists every registered analyzer of a linter (govet, staticcheck, versatile, a host linter), sorted.
+var Members = members()
+
+// Groups names the analyzers a linter runs with no settings: golangci-lint's defaults for govet and staticcheck, every
+// member for the others.
 var Groups = groups()
+
+var vetImports = map[string][]string{"errorsas": {"errors"}, "lostcancel": {"context"}}
+
+var staticcheckOff = []string{"ST1000", "ST1003", "ST1016", "ST1020", "ST1021", "ST1022"}
 
 func registry() map[string]Analyzer {
 	r := map[string]Analyzer{
-		copylock.Analyzer.Name:     {Analyzer: copylock.Analyzer, Linter: "govet"},
-		errorsas.Analyzer.Name:     {Analyzer: errorsas.Analyzer, Imports: []string{"errors"}, Linter: "govet"},
-		errstring.Analyzer.Name:    {Analyzer: errstring.Analyzer},
-		noskipenv.Analyzer.Name:    {Analyzer: noskipenv.Analyzer, Imports: []string{"testing"}},
-		lostcancel.Analyzer.Name:   {Analyzer: lostcancel.Analyzer, Imports: []string{"context"}, Linter: "govet"},
-		nilness.Analyzer.Name:      {Analyzer: nilness.Analyzer, Linter: "govet"},
-		printf.Analyzer.Name:       {Analyzer: printf.Analyzer, Linter: "govet"},
-		unusedresult.Analyzer.Name: {Analyzer: unusedresult.Analyzer, Linter: "govet"},
+		errstring.Analyzer.Name: {Analyzer: errstring.Analyzer},
+		noskipenv.Analyzer.Name: {Analyzer: noskipenv.Analyzer, Imports: []string{"testing"}},
+	}
+	for _, a := range host.GovetPasses {
+		r[a.Name] = Analyzer{Analyzer: a, Imports: vetImports[a.Name], Linter: "govet"}
 	}
 	for _, l := range host.Linters {
 		r[l.Name] = Analyzer{Analyzer: l.Analyzer, Linter: l.Name, Configure: l.Configure}
 	}
-	for _, a := range staticcheck.Analyzers {
+	for _, a := range slices.Concat(staticcheck.Analyzers, simple.Analyzers, stylecheck.Analyzers, quickfix.Analyzers) {
 		r[a.Analyzer.Name] = Analyzer{Analyzer: a.Analyzer, Linter: "staticcheck"}
 	}
 	return r
 }
 
-func groups() map[string][]string {
+func members() map[string][]string {
 	out := map[string][]string{}
 	for n, a := range Registry {
 		g := a.Linter
@@ -68,6 +70,16 @@ func groups() map[string][]string {
 	for _, names := range out {
 		sort.Strings(names)
 	}
+	return out
+}
+
+func groups() map[string][]string {
+	out := map[string][]string{}
+	for g, names := range Members {
+		out[g] = names
+	}
+	out["govet"] = slices.Sorted(slices.Values(host.GovetDefaults))
+	out["staticcheck"] = slices.DeleteFunc(slices.Clone(Members["staticcheck"]), func(n string) bool { return slices.Contains(staticcheckOff, n) })
 	return out
 }
 

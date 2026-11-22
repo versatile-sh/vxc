@@ -48,7 +48,7 @@ vxc is a suite of Go tools, each its own binary:
 | Command | Does |
 |---|---|
 | `vxlint` | Runs the syntax rules over a module, in parallel, and prints findings sorted by position |
-| `vxlint -typed` | Runs typed analyzers (six of `go vet`, the SA checks of staticcheck, two of go-lint) on type-checked packages, with a cache per package |
+| `vxlint -typed` | Runs typed analyzers (every go vet pass of golangci-lint's `govet`, the SA, S, ST and QF checks of staticcheck, golangci-lint linters hosted under their names, two of go-lint) on type-checked packages, with a cache per package |
 | `vxfmt` | Formats Go files with gofmt (`-s`, `-r`), gofumpt, goimports and gci in one pass, with a cache; `-l`, `-w`, `-d`, `-check`, standard input; `vxfmt migrate` reads golangci-lint formatter settings |
 | `vxtest` | Runs `go test` on only the packages the change since a base can affect, with the reason for each |
 | `vxbench probe` | Measures the parts of a typed lint run: package listing (with `go list` or with `kit/load`, vxc's own loader), type checking, parsing, and in-memory rechecks |

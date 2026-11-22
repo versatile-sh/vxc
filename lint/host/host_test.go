@@ -6,6 +6,7 @@ import (
 	"slices"
 	"testing"
 
+	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/analysistest"
 
 	"github.com/versatile-sh/vxc/lint/host"
@@ -49,6 +50,14 @@ func TestUnknownSetting(t *testing.T) {
 		}
 		if _, err := l.Configure(map[string]any{"no-such-key": true}); err == nil {
 			t.Errorf("%s accepted an unknown setting", l.Name)
+		}
+	}
+}
+
+func TestGovetDefaultsArePasses(t *testing.T) {
+	for _, n := range host.GovetDefaults {
+		if !slices.ContainsFunc(host.GovetPasses, func(a *analysis.Analyzer) bool { return a.Name == n }) {
+			t.Errorf("default %s is not a pass", n)
 		}
 	}
 }

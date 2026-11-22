@@ -129,23 +129,23 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	if sel.on("godoclint") {
 		use("godoclint", "doc-comment", Partial, "checks doc comment form; vxlint also requires at most two lines and bans inline comments, and does not run the godoclint options")
 	}
-	for _, st := range []string{"staticcheck", "stylecheck"} {
-		if sel.on(st) && (st == "stylecheck" || v2) && staticcheckDoc(d.strs(d.obj(settings, st), "checks")) {
-			use(st, "doc-comment", Partial, "the enabled ST1000, ST1020, ST1021 or ST1022 map to doc-comment; the other checks are not migrated")
-		}
-	}
 	if sel.on("govet") && p.govet(d, d.obj(settings, "govet"), source) {
 		handled["govet"] = true
 	}
-	if sel.on("staticcheck") {
-		sa := saChecks(d.strs(d.obj(settings, "staticcheck"), "checks"))
-		note := ""
-		st := Migrated
-		if v2 {
-			st, note = Partial, "the SA checks run as typed analyzers; the S, ST and QF checks of golangci-lint v2's staticcheck are not migrated"
+	families := map[string]string{"staticcheck": "SA", "gosimple": "S", "stylecheck": "ST"}
+	if v2 {
+		families = map[string]string{"staticcheck": ""}
+	}
+	for _, linter := range []string{"staticcheck", "gosimple", "stylecheck"} {
+		if family, ok := families[linter]; ok && sel.on(linter) {
+			s := d.obj(settings, linter)
+			st, note := Migrated, ""
+			if len(s) > 1 || len(s) == 1 && s["checks"] == nil {
+				st, note = Partial, "the checks run as typed analyzers; initialisms, dot-import-whitelist and http-status-code-whitelist are read from staticcheck.conf, not from this file"
+			}
+			p.useTyped(source, linter, staticcheckChecks(d.strs(s, "checks"), family), st, note)
+			handled[linter] = true
 		}
-		p.useTyped(source, "staticcheck", sa, st, note)
-		handled["staticcheck"] = handled["staticcheck"] || len(sa) > 0
 	}
 	if sel.on("nolintlint") && !d.flag(d.obj(settings, "nolintlint"), "allow-unused") {
 		use("nolintlint", "nolint-unused", Partial, "reports a nolint directive that silences nothing, only for vxlint rules; require-explanation and require-specific are not checked")
@@ -166,10 +166,8 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 			p.delegate = append(p.delegate, n)
 		}
 	}
-	for _, n := range []string{"staticcheck", "revive"} {
-		if handled[n] && (n != "staticcheck" || v2) {
-			p.add(source, n, "", Unsupported, "its other checks are not migrated; keep running golangci-lint for them")
-		}
+	if handled["revive"] {
+		p.add(source, "revive", "", Unsupported, "its other checks are not migrated; keep running golangci-lint for them")
 	}
 	if sel.all {
 		p.add(source, "(every other linter)", "", Unsupported, "enable-all or default all turns on linters vxlint does not have")

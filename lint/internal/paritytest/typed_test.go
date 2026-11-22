@@ -305,9 +305,9 @@ func TestTypedStaticcheckMatchesStaticcheckAndGolangciLint(t *testing.T) {
 		}
 		kept = append(kept, line[:strings.LastIndex(line, " (SA")]+"\n"...)
 	}
-	same(t, "staticcheck SA", "staticcheck", engine(t, dir, []string{"staticcheck"}), normalize(t, dir, kept), seeds)
+	same(t, "staticcheck SA", "staticcheck", engine(t, dir, saChecks()), normalize(t, dir, kept), seeds)
 	theirs := golangci(t, dir, "staticcheck", "    staticcheck:\n      checks: [\"SA*\"]")
-	same(t, "staticcheck SA", "golangci-lint", vxlintTyped(t, dir, "staticcheck", "-no-cache"), theirs, seeds)
+	same(t, "staticcheck SA", "golangci-lint", vxlintTyped(t, dir, strings.Join(saChecks(), ","), "-no-cache"), theirs, seeds)
 }
 
 func TestTypedVlintAnalyzersMatchVlint(t *testing.T) {
@@ -325,4 +325,8 @@ func TestTypedVlintAnalyzersMatchVlint(t *testing.T) {
 		t.Fatalf("vlint exited %d without a finding", exit)
 	}
 	t.Logf("vlint parity (errstring, noskipenv): vxlint=%d vlint=%d, identical", len(ours), len(theirs))
+}
+
+func saChecks() []string {
+	return slices.DeleteFunc(slices.Clone(typed.Members["staticcheck"]), func(n string) bool { return !strings.HasPrefix(n, "SA") })
 }

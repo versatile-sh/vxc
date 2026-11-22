@@ -36,6 +36,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- vxlint hosts every go vet pass golangci-lint's `govet` can enable (46) and staticcheck's S, ST and QF checks next to SA. The `govet` group is now golangci-lint's 36 default passes (it no longer includes `nilness`) and the `staticcheck` group golangci-lint's default checks (SA, S, ST and QF but six ST checks); `vxlint migrate` and a `.golangci.yml` read directly map govet `enable`, `disable`, `enable-all`, `disable-all` and staticcheck `checks` (v1 `gosimple` and `stylecheck` too) in full.
 - `vxc.yml` (or `vxc.yaml`): one config file for the suite, with a `lint:`, `fmt:` and `test:` section that each take exactly the keys of the tool's own file, and a reserved `load:`. Precedence: flags, environment variables, the `vxc.yml` section, the per-tool file, `.golangci.yml` (vxlint only), defaults; a section wins whole over a per-tool file, which is then ignored with a warning. JSON Schema: `docs/vxc.schema.json`.
 - vxtest reads a config file: every flag can be set under its name in the `test:` section of `vxc.yml` or in `.vxtest.yml`; `-config`, `-no-config`.
 - `-explain-config` on vxlint, vxfmt and vxtest prints the config file the run uses.

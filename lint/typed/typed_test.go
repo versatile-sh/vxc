@@ -182,14 +182,14 @@ func TestSignatureEditRechecksDependents(t *testing.T) {
 func TestAChangeTwoImportsAwayReachesTheFindings(t *testing.T) {
 	dir := fixture(t)
 	store := shared
-	before := lint(t, dir, store, nil, "v1")
+	before := lint(t, dir, store, nil, "v1", "govet", "staticcheck", "unused")
 	if len(before.findings) != 0 {
 		t.Fatalf("findings before the edit: %v", before.findings)
 	}
 	edit(t, filepath.Join(dir, "r/r.go"), "N int", "N  int\n\tmu sync.Mutex")
-	locks := lint(t, dir, store, nil, "v1")
+	locks := lint(t, dir, store, nil, "v1", "govet", "staticcheck", "unused")
 	edit(t, filepath.Join(dir, "r/r.go"), "{ _ = format; _ = args }", "{ fmt.Printf(format, args...) }")
-	both := lint(t, dir, store, nil, "v1")
+	both := lint(t, dir, store, nil, "v1", "govet", "staticcheck", "unused")
 	for _, c := range []struct {
 		name string
 		got  run

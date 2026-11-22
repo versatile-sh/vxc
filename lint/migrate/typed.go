@@ -7,8 +7,6 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed"
 )
 
-var goVetDefaults = []string{"copylocks", "errorsas", "lostcancel", "printf", "unusedresult"}
-
 func (p *plan) useTyped(source, linter string, names []string, st Status, note string) {
 	if len(names) == 0 {
 		return
@@ -23,37 +21,50 @@ func (p *plan) useTyped(source, linter string, names []string, st Status, note s
 }
 
 func (p *plan) govet(d *doc, s map[string]any, source string) bool {
-	supported := typed.Groups["govet"]
+	supported := typed.Members["govet"]
+	enable, disable := d.strs(s, "enable"), d.strs(s, "disable")
 	var on []string
-	switch {
-	case d.flag(s, "enable-all"):
-		on = slices.Clone(supported)
-	case d.flag(s, "disable-all"):
-	default:
-		on = slices.Clone(goVetDefaults)
-	}
-	for _, n := range d.strs(s, "enable") {
-		if slices.Contains(supported, n) && !slices.Contains(on, n) {
+	for _, n := range supported {
+		switch {
+		case d.flag(s, "enable-all"):
+			if !slices.Contains(disable, n) {
+				on = append(on, n)
+			}
+		case slices.Contains(enable, n):
+			on = append(on, n)
+		case slices.Contains(disable, n), d.flag(s, "disable-all"):
+		case slices.Contains(typed.Groups["govet"], n):
 			on = append(on, n)
 		}
 	}
-	on = slices.DeleteFunc(on, func(n string) bool { return slices.Contains(d.strs(s, "disable"), n) })
-	slices.Sort(on)
-	unsupported := slices.ContainsFunc(d.strs(s, "enable"), func(n string) bool { return !slices.Contains(supported, n) })
-	full := d.flag(s, "disable-all") && !unsupported
-	st, note := Migrated, ""
-	if !full {
-		st, note = Partial, "the analyzers vxlint runs are migrated to typed; keep golangci-lint for the other go vet analyzers"
+	var notes []string
+	if bad := slices.DeleteFunc(slices.Clone(enable), func(n string) bool { return slices.Contains(supported, n) }); len(bad) > 0 {
+		notes = append(notes, "unknown analyzers "+strings.Join(bad, ", "))
 	}
-	p.useTyped(source, "govet", on, st, note)
+	if len(d.obj(s, "settings")) > 0 {
+		notes = append(notes, "the per-analyzer settings are not read; the analyzers run with their defaults")
+	}
+	st := Migrated
+	if len(notes) > 0 {
+		st = Partial
+	}
+	if slices.Equal(on, typed.Groups["govet"]) {
+		on = []string{"govet"}
+	}
+	p.useTyped(source, "govet", on, st, strings.Join(notes, "; "))
 	return len(on) > 0
 }
 
-func saChecks(checks []string) []string {
-	if len(checks) == 0 {
-		checks = []string{"all"}
+func staticcheckChecks(checks []string, family string) []string {
+	var all []string
+	for _, n := range typed.Members["staticcheck"] {
+		if family == "" || strings.TrimRight(n, "0123456789") == family {
+			all = append(all, n)
+		}
 	}
-	all := typed.Groups["staticcheck"]
+	if len(checks) == 0 {
+		checks = []string{"all", "-ST1000", "-ST1003", "-ST1016", "-ST1020", "-ST1021", "-ST1022"}
+	}
 	on := map[string]bool{}
 	for _, c := range checks {
 		neg := strings.HasPrefix(c, "-")
@@ -70,7 +81,7 @@ func saChecks(checks []string) []string {
 			out = append(out, n)
 		}
 	}
-	if len(out) == len(all) {
+	if family == "" && slices.Equal(out, typed.Groups["staticcheck"]) {
 		return []string{"staticcheck"}
 	}
 	return out

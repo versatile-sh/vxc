@@ -971,9 +971,9 @@
    "default": true,
    "deprecated": false,
    "uses": 409,
-   "status": "partial",
-   "vxlint": "typed copylocks, typed errorsas, typed lostcancel, typed nilness, typed printf, typed unusedresult",
-   "note": "6 analyzers hosted; the other passes of golangci-lint's default set are missing"
+   "status": "hosted",
+   "vxlint": "typed govet",
+   "note": "all 46 passes; the default set is golangci-lint's; per-analyzer `settings` are not read yet"
   },
   {
    "name": "grouper",
@@ -1691,9 +1691,9 @@
    "default": true,
    "deprecated": false,
    "uses": 393,
-   "status": "partial",
-   "vxlint": "typed staticcheck, doc-comment",
-   "note": "all SA checks hosted; ST1000/ST1020-ST1022 map to doc-comment; S1, QF and the other ST checks are missing"
+   "status": "hosted",
+   "vxlint": "typed staticcheck",
+   "note": "SA, S, ST and QF checks; `checks` mapped; ST settings come from staticcheck.conf, not from linters.settings"
   },
   {
    "name": "tagalign",

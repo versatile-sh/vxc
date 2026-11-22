@@ -39,7 +39,7 @@ func startDelegate(ctx context.Context, d *delegation, root string) func() ([]po
 			return nil, fmt.Errorf("%s enables %s, which vxlint does not run and golangci-lint is not installed to run; install it or pass -delegate=false", d.config, strings.Join(d.linters, ", "))
 		}
 	}
-	cmd := exec.CommandContext(ctx, bin, "run", "-c", d.config, "--enable-only", strings.Join(d.linters, ","), "--output.json.path=stdout", "--show-stats=false", "--path-mode=abs", "--max-issues-per-linter=0", "--max-same-issues=0", "./...")
+	cmd := exec.CommandContext(ctx, bin, "run", "--allow-parallel-runners", "-c", d.config, "--enable-only", strings.Join(d.linters, ","), "--output.json.path=stdout", "--show-stats=false", "--path-mode=abs", "--max-issues-per-linter=0", "--max-same-issues=0", "./...")
 	cmd.Dir = root
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr

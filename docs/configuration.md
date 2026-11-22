@@ -321,7 +321,7 @@ The summary line on stderr ends with `cached=N`, the files whose findings were r
 
 ## Typed analyzers
 
-`-typed a,b` (or `typed: [a, b]`) runs `go/analysis` analyzers on packages type-checked by the Tier T engine, next to the syntax rules. A name is an analyzer or a group: `govet` (the first six below), `staticcheck` (every SA check) and `versatile` (`errstring` and `noskipenv`). These and the other golangci-lint linters below run under their golangci-lint names, each a group of one, so a `.golangci.yml` that enables them runs them. `-typed all` runs every one, `-typed none` none; `-rules none` with `-typed` runs only the typed analyzers.
+`-typed a,b` (or `typed: [a, b]`) runs `go/analysis` analyzers on packages type-checked by the Tier T engine, next to the syntax rules. A name is an analyzer or a group: `govet` (the 36 go vet passes golangci-lint's `govet` runs by default), `staticcheck` (golangci-lint's default staticcheck checks: every SA, S, ST and QF check but ST1000, ST1003, ST1016, ST1020, ST1021 and ST1022) and `versatile` (`errstring` and `noskipenv`). Every one of the 46 passes golangci-lint's `govet` can enable, `nilness`, `shadow` and `fieldalignment` among them, runs by its own name. These and the other golangci-lint linters below run under their golangci-lint names, each a group of one, so a `.golangci.yml` that enables them runs them. `-typed all` runs every one, `-typed none` none; `-rules none` with `-typed` runs only the typed analyzers.
 
 | Analyzer | From | Reports | Only in packages that import |
 |---|---|---|---|
@@ -337,7 +337,8 @@ The summary line on stderr ends with `cached=N`, the files whose findings were r
 | `ineffassign` | `github.com/gordonklaus/ineffassign` v0.2.0 (MIT), unmodified | An assignment whose value is never read | |
 | `unused` | staticcheck's `U1000` graph, `honnef.co/go/tools` v0.8.2 (MIT), with golangci-lint's defaults; `typed-options` takes its golangci-lint settings | An unused constant, variable, function, type or field, as `func f is unused` | |
 | `asciicheck`, `containedctx`, `durationcheck`, `errname`, `goprintffuncname`, `nilerr`, `nosprintfhostport`, `wastedassign` | the upstream analyzer golangci-lint 2.15.0 pins for each (MIT or Apache-2.0), unmodified; none has settings in golangci-lint | What the golangci-lint linter of the same name reports, in its words | |
-| `SA1000` … `SA9010` | staticcheck, `honnef.co/go/tools` v0.8.2 (MIT), unmodified | The 95 SA (correctness) checks of staticcheck 2026.2.2 | |
+| `SA1000` … `SA9010`, `S1000` …, `ST1000` …, `QF1001` … | staticcheck, `honnef.co/go/tools` v0.8.2 (MIT), unmodified | The SA (correctness), S (simple), ST (style) and QF (quick fix) checks of staticcheck 2026.2.2; ST checks read their settings from `staticcheck.conf`, as staticcheck does | |
+| the other go vet passes (`appends`, `assign`, `atomic`, `bools`, ... `waitgroup`, `shadow`, `fieldalignment`) | `golang.org/x/tools` (BSD-3-Clause), unmodified | What `go vet` and golangci-lint's `govet` report for that pass | |
 
 The `parity` tests check, on cobra, etcd and prometheus with seeded violations, that the findings are the same position and message as:
 

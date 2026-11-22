@@ -17,7 +17,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
 | syntax linters | 1 | 4 | 4 | 0 | 38 | 47 |
-| typed linters | 0 | 7 | 3 | 0 | 58 | 68 |
+| typed linters | 0 | 9 | 1 | 0 | 58 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
 ## Table
@@ -26,9 +26,9 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 
 | Linter | Uses | Status | vxlint | Upstream | Version | Licence | Wrap | Load | Facts | SSA | Default | Note |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| govet | 409 | partial | `typed copylocks, typed errorsas, typed lostcancel, typed nilness, typed printf, typed unusedresult` | `golang.org/x/tools` | v0.52.0 | BSD-3-Clause | C | TypesInfo | yes | yes | yes | 6 analyzers hosted; the other passes of golangci-lint's default set are missing |
+| govet | 409 | hosted | `typed govet` | `golang.org/x/tools` | v0.52.0 | BSD-3-Clause | C | TypesInfo | yes | yes | yes | all 46 passes; the default set is golangci-lint's; per-analyzer `settings` are not read yet |
 | ineffassign | 398 | hosted | `typed ineffassign` | `github.com/gordonklaus/ineffassign` | v0.2.0 | MIT | A | Syntax |  |  | yes |  |
-| staticcheck | 393 | partial | `typed staticcheck, doc-comment` | `honnef.co/go/tools` | v0.8.2 | MIT | C | TypesInfo | yes | yes | yes | all SA checks hosted; ST1000/ST1020-ST1022 map to doc-comment; S1, QF and the other ST checks are missing |
+| staticcheck | 393 | hosted | `typed staticcheck` | `honnef.co/go/tools` | v0.8.2 | MIT | C | TypesInfo | yes | yes | yes | SA, S, ST and QF checks; `checks` mapped; ST settings come from staticcheck.conf, not from linters.settings |
 | unused | 379 | hosted | `typed unused` | `honnef.co/go/tools` | v0.8.2 | MIT | C | TypesInfo |  |  | yes | golangci-lint settings read through `typed-options` |
 | errcheck | 319 | hosted | `typed errcheck` | `github.com/kisielk/errcheck` | v1.30.0 | MIT | C | TypesInfo |  |  | yes | golangci-lint settings read through `typed-options` |
 | misspell | 292 | missing |  | `github.com/golangci/misspell` | v0.8.0 | MIT | A | Syntax |  |  |  |  |
