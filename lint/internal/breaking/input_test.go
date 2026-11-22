@@ -67,7 +67,8 @@ func TestScale(t *testing.T) {
 
 func TestLineDirectives(t *testing.T) {
 	table(t, []scenario{
-		{name: "line directive does not move the finding to another file", files: map[string]string{"m.go": "package m\n\n//line other.go:100\nfunc Missing() {}\n"}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"m.go:4:6"}, absent: []string{"other.go"}},
+		{name: "line directive moves the finding to its position, as golangci-lint", files: map[string]string{"m.go": "package m\n\n//line other.go:100\nfunc Missing() {}\n"}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"other.go:100:0"}, absent: []string{"m.go:4:6"}},
+		{name: "-physical-positions keeps the finding in its file", files: map[string]string{"m.go": "package m\n\n//line other.go:100\nfunc Missing() {}\n"}, args: []string{"-rules", docRule, "-physical-positions", "."}, exit: 1, stdout: []string{"m.go:4:6"}, absent: []string{"other.go"}},
 		{name: "line directive with a bad number", files: map[string]string{"m.go": "package m\n\n//line other.go:abc\nfunc Missing() {}\n"}, args: []string{"-rules", docRule, "."}, exit: 2, stderr: []string{"m.go:3:"}},
 		{name: "line directive keeps the nolint of the real line", files: map[string]string{"m.go": "package m\n\n//line other.go:100\nfunc Missing() {} //nolint:doc-comment\n"}, args: []string{"-rules", docRule, "."}, exit: 0},
 	})
@@ -106,7 +107,8 @@ func TestFilesystem(t *testing.T) {
 		}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"m.go:3:6"}},
 		{name: "go file that is a symlink to itself", files: map[string]string{"m.go": "package m\n"}, setup: func(dir string) error { return os.Symlink("loop.go", filepath.Join(dir, "loop.go")) }, exit: 2, stderr: []string{"loop.go"}},
 		{name: "dangling symlink named .go", files: map[string]string{"m.go": "package m\n"}, setup: func(dir string) error { return os.Symlink("nowhere.go", filepath.Join(dir, "dangling.go")) }, exit: 2, stderr: []string{"dangling.go"}},
-		{name: "unreadable file", files: map[string]string{"m.go": "package m\n", "locked.go": undoc}, setup: func(dir string) error { return os.Chmod(filepath.Join(dir, "locked.go"), 0) }, exit: 2, stderr: []string{"locked.go", "permission denied"}},
+		{name: "unreadable file is skipped, as golangci-lint", files: map[string]string{"m.go": "package m\n", "locked.go": undoc}, setup: func(dir string) error { return os.Chmod(filepath.Join(dir, "locked.go"), 0) }, exit: 0},
+		{name: "unreadable file with -fail-unreadable", files: map[string]string{"m.go": "package m\n", "locked.go": undoc}, setup: func(dir string) error { return os.Chmod(filepath.Join(dir, "locked.go"), 0) }, args: []string{"-fail-unreadable", "."}, exit: 2, stderr: []string{"locked.go", "permission denied"}},
 		{name: "unreadable directory", files: map[string]string{"m.go": "package m\n", "locked/l.go": undoc}, setup: func(dir string) error { return os.Chmod(filepath.Join(dir, "locked"), 0) }, exit: 2, stderr: []string{"locked", "permission denied"}},
 		{name: "directory named like a Go file", files: map[string]string{"m.go": "package m\n"}, setup: func(dir string) error { return os.MkdirAll(filepath.Join(dir, "d.go"), 0o750) }, exit: 0},
 	})
