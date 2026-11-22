@@ -1,0 +1,20 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: peers nolint forbid-call
+rules: forbid-call
+summary: a //nolint on the closing line of a multi-line call
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "fmt"
+
+func F() {
+	fmt.Println(
+		1,
+	) //nolint:forbidigo
+}

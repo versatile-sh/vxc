@@ -1,0 +1,19 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: failure
+tags: vxfmt peers gofmt invalid
+summary: a missing trailing comma in a multi-line call is rejected
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func g(a, b int) {}
+
+func F() {
+	g(1,
+		2
+	)
+}

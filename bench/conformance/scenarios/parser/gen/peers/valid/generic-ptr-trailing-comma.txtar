@@ -1,0 +1,11 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser peers valid
+summary: a type parameter with a pointer constraint and a trailing comma
+-- a.go --
+package m
+
+type C interface{}
+
+type T[P *C,] struct{}

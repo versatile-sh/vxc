@@ -1,0 +1,16 @@
+tool: kit/load
+peers: go-list
+category: edge
+tags: load matrix
+symlink: p=q q=p
+summary: load: two symbolic links to each other
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- b.go --
+package m
+
+import _ "os"

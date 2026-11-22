@@ -1,5 +1,5 @@
 tool: vxfmt
-peers: gofmt gofmt-s gofumpt goimports goimports-embedded
+peers: gofmt gofmt-s gofumpt goimports
 category: edge
 tags: vxfmt invalid
 summary: a file without a package clause is rejected by gofmt and gofumpt; goimports reads it as a fragment

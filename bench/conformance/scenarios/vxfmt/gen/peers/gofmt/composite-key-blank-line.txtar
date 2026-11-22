@@ -1,0 +1,19 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: edge
+tags: vxfmt peers gofmt
+summary: a blank line splits the key alignment into sections
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+var X = map[string]int{
+	"a": 1,
+	"bbbbbbbb": 2,
+
+	"c": 3,
+	"dd": 4,
+}

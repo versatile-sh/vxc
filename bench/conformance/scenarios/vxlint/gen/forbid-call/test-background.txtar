@@ -1,9 +1,9 @@
 tool: vxlint
 peers: golangci-lint
-category: success
-tags: forbid-call test-file exclusion
+category: finding
+tags: forbid-call test-file
 rules: forbid-call
-summary: context.Background in a test file is allowed
+summary: context.Background in a test file is reported, as run.tests defaults to true
 -- go.mod --
 module example.com/m
 

@@ -1,0 +1,16 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: peers no-init
+rules: no-init
+summary: an init in a _linux_test.go file
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- a_linux_test.go --
+package m
+
+func init() {}

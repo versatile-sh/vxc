@@ -1,0 +1,19 @@
+tool: vxfmt
+peers: golines
+category: edge
+tags: vxfmt golines peers
+summary: a long if statement with an init (golines 139)
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func g(a, b, c, d string) error { return nil }
+
+func F() {
+	if err := g("aaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbb", "cccccccccccccccccccccccccc", "dddddddddddddddddddddddddd"); err != nil {
+		return
+	}
+}

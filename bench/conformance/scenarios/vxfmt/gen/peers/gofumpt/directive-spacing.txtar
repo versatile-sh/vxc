@@ -1,0 +1,21 @@
+tool: vxfmt
+peers: gofumpt
+category: edge
+tags: vxfmt peers gofumpt
+summary: comments that look like directives or lack a space
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+//go:generate echo
+//nolint:all
+//lint:ignore X reason
+//export Foo
+//comment
+//!bang
+//-dash
+//  indented
+var X = 1

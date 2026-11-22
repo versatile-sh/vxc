@@ -1,0 +1,36 @@
+tool: kit/load
+peers: go-list
+category: success
+tags: load peers layout
+summary: a tree of five packages with cross imports
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+import (
+	_ "example.com/m/b"
+	_ "example.com/m/c"
+)
+-- b/b.go --
+package b
+
+import (
+	_ "example.com/m/d"
+)
+-- c/c.go --
+package c
+
+import (
+	_ "example.com/m/d"
+)
+-- d/d.go --
+package d
+
+import (
+	_ "example.com/m/e"
+)
+-- e/e.go --
+package e

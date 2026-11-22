@@ -1,0 +1,14 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: peers no-init
+rules: no-init
+summary: a variable named init
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+var init2 = 1

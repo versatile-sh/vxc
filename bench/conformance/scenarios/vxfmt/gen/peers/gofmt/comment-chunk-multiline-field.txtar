@@ -1,0 +1,19 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: edge
+tags: vxfmt peers gofmt
+summary: a multi-line field between commented fields
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+type T struct {
+	A int // one
+	B struct {
+		X int
+	} // two
+	C bool // three
+}

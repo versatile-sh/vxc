@@ -1,0 +1,14 @@
+tool: vxc_parser
+peers: go/parser
+category: failure
+tags: parser peers invalid
+summary: else on its own line is rejected by both
+-- a.go --
+package m
+
+func F(b bool) {
+	if b {
+	}
+	else {
+	}
+}

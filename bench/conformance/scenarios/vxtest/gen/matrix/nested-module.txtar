@@ -1,0 +1,25 @@
+tool: vxtest
+peers: go-test
+category: edge
+tags: vxtest matrix
+summary: vxtest: a finding in a nested module
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a_test.go --
+package m
+
+import "testing"
+
+func TestOK(t *testing.T) {}
+-- .change/sub/go.mod --
+module example.com/m/sub
+
+go 1.24
+-- .change/sub/s_test.go --
+package s
+
+import "testing"
+
+func TestBad(t *testing.T) { t.Fatal("x") }

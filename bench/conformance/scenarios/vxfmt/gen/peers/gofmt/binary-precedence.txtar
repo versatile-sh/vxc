@@ -1,0 +1,15 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: edge
+tags: vxfmt peers gofmt
+summary: spacing follows the precedence depth
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func F(a, b, c, d, e int) int {
+	return a+b*c-d/e + a<<b + c&^d | e^a
+}

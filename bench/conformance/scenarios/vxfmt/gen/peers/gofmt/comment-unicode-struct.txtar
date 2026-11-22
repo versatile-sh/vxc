@@ -1,0 +1,16 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: edge
+tags: vxfmt peers gofmt
+summary: trailing comments after fields with unicode names
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+type T struct {
+	Ünï int // one
+	B string // two
+}

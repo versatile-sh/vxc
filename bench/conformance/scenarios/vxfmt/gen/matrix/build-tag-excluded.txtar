@@ -1,0 +1,19 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports goimports-embedded
+category: edge
+tags: vxfmt matrix
+summary: vxfmt: a file excluded by a //go:build constraint
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func F() {}
+-- ignored.go --
+//go:build ignore
+
+package m
+
+func  G( ) {  }

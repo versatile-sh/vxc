@@ -1,0 +1,20 @@
+tool: vxfmt
+peers: gofumpt
+category: edge
+tags: vxfmt peers gofumpt
+summary: parentheses around a struct literal in an if header stay (gofumpt 356)
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+type s struct{}
+
+func (s) Foo() int { return 0 }
+
+func fn() {
+	if 1 == (s{}.Foo()) {
+	}
+}

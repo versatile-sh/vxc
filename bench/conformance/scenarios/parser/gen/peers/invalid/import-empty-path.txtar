@@ -1,0 +1,9 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser peers invalid
+summary: an empty import path is rejected by both
+-- a.go --
+package m
+
+import ""

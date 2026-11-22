@@ -1,0 +1,17 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: edge
+tags: vxfmt peers gofmt
+summary: a boolean condition split over lines
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func F(a, b, c bool) bool {
+	return a &&
+		b ||
+		c
+}

@@ -1,0 +1,18 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: edge
+tags: vxfmt peers gofmt
+summary: a doc comment on a const group with directives
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+// Constants.
+//
+//lint:ignore X reason
+const (
+	A = 1
+)

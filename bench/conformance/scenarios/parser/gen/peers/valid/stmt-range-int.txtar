@@ -1,0 +1,15 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser peers valid
+summary: a range over an integer with and without a variable
+-- a.go --
+package m
+
+func F() {
+	for range 10 {
+	}
+	for i := range 10 {
+		_ = i
+	}
+}

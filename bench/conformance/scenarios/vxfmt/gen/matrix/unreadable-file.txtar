@@ -1,0 +1,18 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports goimports-embedded
+category: edge
+tags: vxfmt matrix
+unreadablefile: b.go
+summary: vxfmt: a file without read permission next to a good file
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func F() {}
+-- b.go --
+package m
+
+func  G( ) {  }

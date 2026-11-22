@@ -1,0 +1,25 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: peers new-code no-init
+rules: no-init
+args: -new-from-patch=change.patch
+summary: a mode change has no added lines
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+// Package m is a fixture.
+package m
+
+func init() {}
+
+// F is a function.
+func F() {}
+
+func init() {}
+-- change.patch --
+diff --git a/a.go b/a.go
+old mode 100644
+new mode 100755

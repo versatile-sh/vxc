@@ -1,0 +1,17 @@
+tool: vxfmt
+peers: gofmt-s
+category: edge
+tags: vxfmt peers simplify
+summary: a range that assigns to existing variables
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func F(s []int) (k int) {
+	for k, _ = range s {
+	}
+	return
+}

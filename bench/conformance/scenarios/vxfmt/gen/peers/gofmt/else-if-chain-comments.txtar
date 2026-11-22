@@ -1,0 +1,21 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: edge
+tags: vxfmt peers gofmt
+summary: a comment between an else-if chain
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func F(n int) int {
+	if n == 1 {
+		return 1
+	} else if n == 2 { // two
+		return 2
+	} else {
+		return 3
+	}
+}

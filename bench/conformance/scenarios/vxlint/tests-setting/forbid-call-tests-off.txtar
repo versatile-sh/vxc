@@ -1,0 +1,46 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: forbid-call
+rules: forbid-call
+summary: tests false in forbid-call is golangci-lint's run.tests false
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .vxlint.yml --
+rules:
+  forbid-call: error
+options:
+  forbid-call:
+    tests: false
+    patterns:
+      - match: ^strings\.
+        message: no strings
+-- .golangci.yml --
+version: "2"
+run:
+  tests: false
+linters:
+  default: none
+  enable: [forbidigo]
+  settings:
+    forbidigo:
+      forbid:
+        - pattern: ^strings\.
+          msg: no strings
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- p/p.go --
+package p
+
+import "strings"
+
+var a = strings.ToUpper("x")
+-- p/p_test.go --
+package p
+
+import "strings"
+
+var b = strings.ToUpper("y")

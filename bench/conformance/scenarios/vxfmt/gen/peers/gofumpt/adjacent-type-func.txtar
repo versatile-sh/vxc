@@ -1,0 +1,16 @@
+tool: vxfmt
+peers: gofumpt
+category: edge
+tags: vxfmt peers gofumpt
+summary: a multi-line type followed by a function
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+type A struct {
+	X int
+}
+func B() {}

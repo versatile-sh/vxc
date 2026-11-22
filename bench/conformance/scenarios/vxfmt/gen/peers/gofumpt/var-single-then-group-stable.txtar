@@ -1,0 +1,14 @@
+tool: vxfmt
+peers: gofumpt
+category: edge
+tags: vxfmt peers gofumpt
+summary: a lone var followed by a lone var settles in one pass (gofumpt 355)
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+var X = 1
+var Y = 2

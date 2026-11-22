@@ -18,6 +18,7 @@ import (
 
 var (
 	openCall  = regexp.MustCompile(`\b(?:os\.(?:Open|OpenFile|ReadFile|ReadDir|Stat|Lstat|DirFS)|ioutil\.(?:ReadFile|ReadDir))\(\s*("(?:[^"\\]|\\.)*"|` + "`[^`]*`" + `)`)
+	pathsList = regexp.MustCompile(`\bPaths:\s*\[\]string\{([^}]*)\}`)
 	joinCall  = regexp.MustCompile(`\bfilepath\.Join\(((?:\s*"(?:[^"\\]|\\.)*"\s*,?)+)\)`)
 	quoted    = regexp.MustCompile(`"(?:[^"\\]|\\.)*"`)
 	minPruned = 17
@@ -47,6 +48,13 @@ func literalPaths(src string) []string {
 	for _, m := range openCall.FindAllStringSubmatch(src, -1) {
 		if s, err := strconv.Unquote(m[1]); err == nil && s != "" && !filepath.IsAbs(s) {
 			out = append(out, s)
+		}
+	}
+	for _, m := range pathsList.FindAllStringSubmatch(src, -1) {
+		for _, q := range quoted.FindAllString(m[1], -1) {
+			if p, err := strconv.Unquote(q); err == nil && p != "" && !filepath.IsAbs(p) {
+				out = append(out, p)
+			}
 		}
 	}
 	for _, m := range joinCall.FindAllStringSubmatch(src, -1) {

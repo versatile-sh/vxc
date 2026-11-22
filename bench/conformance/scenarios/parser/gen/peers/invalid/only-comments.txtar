@@ -1,0 +1,7 @@
+tool: vxc_parser
+peers: go/parser
+category: failure
+tags: parser peers invalid
+summary: a file with only comments is rejected by both
+-- a.go --
+// nothing here

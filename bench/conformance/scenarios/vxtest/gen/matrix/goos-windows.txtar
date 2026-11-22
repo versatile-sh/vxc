@@ -1,0 +1,22 @@
+tool: vxtest
+peers: go-test
+category: edge
+tags: vxtest matrix
+env: GOOS=windows
+summary: vxtest: a _windows file with GOOS=windows
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a_test.go --
+package m
+
+import "testing"
+
+func TestOK(t *testing.T) {}
+-- .change/b_windows_test.go --
+package m
+
+import "testing"
+
+func TestBad(t *testing.T) { t.Fatal("x") }

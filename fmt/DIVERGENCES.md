@@ -14,6 +14,14 @@ The conformance suite (`mise run conform`) accepts the differences listed here a
 | Tests | `TestGciStandardSectionFollowsTheToolchain` (fails when gci's own list catches up, so this entry is dropped); `mise run fmt-parity` counts a file that differs from standalone gci only because it imports such a package as `divergent`, not as a difference, and the breaking suite has one (`mldsa.go`) |
 | Differences in the set | `GOROOT/src` also holds packages behind build tags or experiments (`arena`, `crypto/boring`, `syscall/js`, `simd`, `runtime/asan`, `builtin`); all are standard, so vxfmt counts them as golangci-lint's go1.27.0 list mostly does |
 
+## Generated files: named on the command line, or found by a walk
+
+Peers: standalone gofmt, gofumpt, goimports and gci format a generated file they are given by name; golangci-lint fmt excludes generated files (`exclusions.generated`) when it walks, even if a path names one. vxfmt follows both: a file named on the command line is always formatted, whatever `exclusions.generated` says, and the exclusion (`lax` by default, `strict`, `disable`) drops generated files found by walking a directory. Scenario `vxfmt/generated-named`.
+
+## golines: use the pinned version as the reference
+
+vxfmt follows golines v0.16.0, the version golangci-lint 2.15.0 embeds. A validation sweep saw an extra blank line after a split method chain in a composite literal field when vxfmt was compared with a standalone golines v0.13.0; with v0.16.0 the difference is gone, so it comes from the older release, not from vxfmt. Compare with the pinned version only (`mise run fmt-parity`, or golangci-lint fmt with only golines). Scenarios `vxfmt/golines-chain/literal-field-chain` and `literal-field-chain-blank` (a long chain as a literal field value, with more fields, a comment and a blank line after it) are equal to golangci-lint's golines.
+
 ## golines: generated files
 
 Peer: the standalone golines command. It skips a file whose leading comments look generated (`--ignore-generated`, on by default) and prints nothing for it. golangci-lint's golines formatter, and vxfmt, format every file they are given and leave generated files to `exclusions.generated` (`lax`, the default, `strict`, `disable`; same names and meanings in `.vxfmt.yml` and in `vxfmt migrate`). vxfmt therefore matches golangci-lint, the contract it follows, and differs from the standalone command by the command's own default, which golangci-lint also overrides. `mise run fmt-parity` runs the golines command with `--no-ignore-generated`, so the comparison is byte for byte.
@@ -26,3 +34,24 @@ Comparison note: on a generated file a plain `golines` run prints nothing and vx
 golangci-lint embeds goimports of x/tools v0.52.0 and gci v0.13.7; vxfmt pins x/tools v0.53.0 and gci v0.14.0, the standalone tools it is byte-identical to. The settings golangci-lint passes to gofumpt (an empty module path and the root module's Go version) are no longer a difference: `vxfmt migrate` writes `settings.gofumpt.ignore-go-mod: true` and the root `go.mod` Go version as `lang-version`, and vxfmt then passes gofumpt the same options for every file.
 
 Comparison note: not observed as a byte difference on the five corpora (no file, exit code 0 on both); a reviewer sees none unless a file hits a change between the embedded and the pinned release, and the version gap is inherent to using the standalone tools as the reference.
+
+## generated-lax
+
+Peer: golangci-lint 2.15.0 fmt with goimports (`goimports-embedded`). Under `exclusions.generated: lax` (the default) golangci-lint fmt leaves a generated file alone even when the file is named on the command line. vxfmt follows it in a walk, but formats a generated file it is named, as the standalone gofmt, gofumpt and goimports do (`docs/vxfmt.md`: a named file is always formatted), so a hook that passes staged files never skips one.
+
+Comparison note: a named file with the `// Code generated ... DO NOT EDIT.` line and unformatted code comes back formatted from vxfmt and untouched from golangci-lint fmt.
+
+## golangci-fmt-empty-file
+
+Peer: golangci-lint 2.15.0 fmt with goimports (`goimports-embedded`). Standalone goimports, gofmt and vxfmt read an empty file as nothing to format and exit 0. golangci-lint fmt fails on it with `failed to parse file: expected 'package', found 'EOF'`. Files that do not parse at all are not compared with `goimports-embedded`: golangci-lint fmt logs a warning and leaves them untouched with exit 0 where goimports and vxfmt fail.
+
+Comparison note: on an empty `.go` file vxfmt exits 0 with no output; golangci-lint fmt exits with an error.
+
+## gofumpt-idempotent
+
+| | |
+|---|---|
+| Decision | vxfmt runs gofumpt again on a result that gofumpt changed, up to three passes in all, and prints the fixed point; the standalone gofumpt v0.12.0 prints the first pass |
+| Where it shows | Two adjacent lone `type`, `var` or `const` declarations with trailing comments (gofumpt issue 365): the first pass joins them into a group and leaves the comment column of the second one space short, and a second run fixes it. Standalone gofumpt is therefore not idempotent on that input; vxfmt is |
+| Agreement | Every other scenario of the matrix prints the same bytes as gofumpt; a file gofumpt already leaves unchanged takes one pass |
+| Tests | Scenario `vxfmt/gen/peers/gofumpt/type-comments-join` pins both sides |

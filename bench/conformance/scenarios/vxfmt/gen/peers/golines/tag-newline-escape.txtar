@@ -1,0 +1,15 @@
+tool: vxfmt
+peers: golines
+category: edge
+tags: vxfmt golines peers
+summary: a struct tag that holds a newline escape (golines 134)
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+type T struct {
+	A string `json:"a" help:"line one\nline two aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"`
+}

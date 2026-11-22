@@ -1,0 +1,27 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: peers new-code no-init
+rules: no-init
+args: -new-from-patch=change.patch
+summary: a patch with a no-newline marker
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+// Package m is a fixture.
+package m
+
+func init() {}
+
+// F is a function.
+func F() {}
+
+func init() {}
+-- change.patch --
+--- a/a.go
++++ b/a.go
+@@ -8,0 +9,1 @@
++func init() {}
+\ No newline at end of file

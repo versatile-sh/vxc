@@ -10,6 +10,7 @@ import (
 	"flag"
 	"fmt"
 	"go/build"
+	"go/scanner"
 	"io"
 	"io/fs"
 	"os"
@@ -449,9 +450,9 @@ func (r *runner) stdin(in io.Reader) error {
 }
 
 func (r *runner) files(paths []string) error {
-	files, err := walk.Files(paths, r.cfg.Excluded)
-	if err != nil {
-		return err
+	files, walkErr := walk.Files(paths, r.cfg.Excluded)
+	if walkErr != nil && len(files) == 0 {
+		return walkErr
 	}
 	results := make([]result, len(files))
 	index := make(map[string]int, len(files))
@@ -468,11 +469,11 @@ func (r *runner) files(paths []string) error {
 		results[i] = res
 		mu.Unlock()
 	})
-	failed := false
+	failed := walkErr != nil
 	changed := false
 	for _, res := range results {
 		if res.err != nil {
-			fmt.Fprintln(r.errOut, res.err)
+			printError(r.errOut, res.err)
 			failed = true
 			continue
 		}
@@ -483,7 +484,10 @@ func (r *runner) files(paths []string) error {
 			}
 		}
 	}
-	if r.cache != nil {
+	if walkErr != nil {
+		fmt.Fprintln(r.errOut, walkErr)
+	}
+	if r.cache != nil && walkErr == nil {
 		keep := func(p string) bool { _, ok := index[p]; return ok || !underAny(p, paths) }
 		if err := r.cache.Save(keep); err != nil {
 			fmt.Fprintln(r.errOut, "vxfmt: cache:", err)
@@ -526,7 +530,7 @@ func (r *runner) one(f walk.File) result {
 		r.failed.Add(1)
 		return result{err: err}
 	}
-	if walk.Generated(r.cfg.Exclusions.Generated, f.Path, src) {
+	if !f.Explicit && walk.Generated(r.cfg.Exclusions.Generated, f.Path, src) {
 		return result{}
 	}
 	var key cache.Key
@@ -622,4 +626,13 @@ func writeFile(path string, data []byte, info fs.FileInfo) error {
 		return err
 	}
 	return os.Rename(name, path)
+}
+
+func printError(w io.Writer, err error) {
+	var list scanner.ErrorList
+	if errors.As(err, &list) {
+		scanner.PrintError(w, list)
+		return
+	}
+	fmt.Fprintln(w, err)
 }

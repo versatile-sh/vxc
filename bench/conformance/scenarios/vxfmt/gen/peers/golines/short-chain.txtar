@@ -1,0 +1,17 @@
+tool: vxfmt
+peers: golines
+category: edge
+tags: vxfmt golines peers
+summary: a short chain stays on one line (golines 164)
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+type T struct{}
+
+func (T) A() T { return T{} }
+
+var X = T{}.A().A().A()

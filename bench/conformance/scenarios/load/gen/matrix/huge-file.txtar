@@ -1,0 +1,17 @@
+tool: kit/load
+peers: go-list
+category: edge
+tags: load matrix
+huge: 1048576
+summary: load: a file of about a mebibyte with the finding after the padding
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- huge.go --
+package m
+
+//huge-padding
+import _ "os"

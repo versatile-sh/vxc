@@ -1,0 +1,19 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: peers nolint forbid-call
+rules: forbid-call
+summary: a //nolint on a line of a var group
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "fmt"
+
+var (
+	A = 1
+	P = fmt.Println //nolint:forbidigo
+)

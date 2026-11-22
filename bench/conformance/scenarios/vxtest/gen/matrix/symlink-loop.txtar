@@ -1,0 +1,30 @@
+tool: vxtest
+peers: go-test
+category: edge
+tags: vxtest matrix
+symlink: loop=loop d/up=..
+summary: vxtest: a symbolic link to itself and one to a parent directory
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a_test.go --
+package m
+
+import "testing"
+
+func TestOK(t *testing.T) {}
+-- d/x_test.go --
+package m
+
+import "testing"
+
+func TestOK(t *testing.T) {}
+-- .change/a_test.go --
+package m
+
+import "testing"
+
+func TestOK(t *testing.T) {}
+
+var _ = 0

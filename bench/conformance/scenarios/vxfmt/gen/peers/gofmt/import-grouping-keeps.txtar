@@ -1,0 +1,20 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: edge
+tags: vxfmt peers gofmt
+summary: import groups and aliases keep their layout
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import (
+	"fmt"
+
+	s "strings"
+	_ "embed"
+)
+
+var _ = fmt.Sprint(s.ToUpper(""))

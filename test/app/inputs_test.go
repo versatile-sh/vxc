@@ -6,9 +6,9 @@ import (
 )
 
 func TestLiteralPaths(t *testing.T) {
-	src := "f, _ := os.Open(\"testdata/x.json\")\nb, _ := os.ReadFile(filepath.Join(\"..\", \"docs\", \"a.md\"))\nos.ReadFile(name)\nos.Stat(`/abs`)\n"
+	src := "f, _ := os.Open(\"testdata/x.json\")\nb, _ := os.ReadFile(filepath.Join(\"..\", \"docs\", \"a.md\"))\nos.ReadFile(name)\nos.Stat(`/abs`)\nopts := godog.Options{Format: \"pretty\", Paths: []string{\"../features\", \"local.feature\"}, TestingT: t}\n"
 	got := literalPaths(src)
-	if want := []string{"testdata/x.json", "../docs/a.md"}; !slices.Equal(got, want) {
+	if want := []string{"testdata/x.json", "../features", "local.feature", "../docs/a.md"}; !slices.Equal(got, want) {
 		t.Fatalf("got %q, want %q", got, want)
 	}
 }

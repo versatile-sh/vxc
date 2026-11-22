@@ -1,0 +1,15 @@
+tool: kit/load
+peers: go-list
+category: edge
+tags: load matrix
+summary: load: CRLF line endings
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- crlf.go --
+package m
+
+import _ "os"

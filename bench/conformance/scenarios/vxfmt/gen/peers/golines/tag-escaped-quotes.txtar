@@ -1,0 +1,15 @@
+tool: vxfmt
+peers: golines
+category: edge
+tags: vxfmt golines peers
+summary: a long struct tag with escaped quotes is not rewritten (golines 161)
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+type T struct {
+	Field []string `default:"[\"a\"]" json:"field_name_that_is_long" yaml:"field_name_that_is_long" validate:"required"`
+}

@@ -1,0 +1,18 @@
+tool: vxc_parser
+peers: go/parser
+category: edge
+tags: parser matrix
+summary: parser: a file whose //go:build constraint holds on linux
+-- a.go --
+package m
+
+func F() {}
+-- linux.go --
+//go:build linux
+
+package m
+
+func G() {
+	x := 1
+	_ = x
+}

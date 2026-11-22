@@ -1,0 +1,19 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: peers no-init
+rules: no-init
+summary: a label named init inside a function
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func F() {
+init:
+	for {
+		break init
+	}
+}

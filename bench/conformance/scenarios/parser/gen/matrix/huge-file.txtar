@@ -1,0 +1,18 @@
+tool: vxc_parser
+peers: go/parser
+category: edge
+tags: parser matrix
+huge: 1048576
+summary: parser: a file of about a mebibyte with the finding after the padding
+-- a.go --
+package m
+
+func F() {}
+-- huge.go --
+package m
+
+//huge-padding
+func G() {
+	x := 1
+	_ = x
+}

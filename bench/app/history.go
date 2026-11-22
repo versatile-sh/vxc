@@ -31,7 +31,6 @@ type stamp struct {
 	date, session, commit, version, peers string
 }
 
-// checkPeers fails when a command runs a peer that peers.toml pins at another version, and returns the pins of the peers the commands run.
 func checkPeers(argvs ...[]string) (string, error) {
 	pins, err := peers.Load()
 	if err != nil {

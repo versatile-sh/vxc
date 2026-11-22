@@ -19,7 +19,10 @@ func TestRelevant(t *testing.T) {
 		"x() //nolint:all\n":                true,
 		"//\n nolint:forbid-call\n":         false,
 		"x() //nolint:errcheck\r\n":         true,
-		"s := \"//nolint\"\n":               true,
+		"s := \"//nolint\"\n":               false,
+		"///nolint:forbid-call\n":           true,
+		"// //nolint:forbid-call\n":         true,
+		"//\tnolint:forbid-call\n":          false,
 	}
 	for src, want := range cases {
 		if got := nolint.Relevant([]byte(src), running); got != want {

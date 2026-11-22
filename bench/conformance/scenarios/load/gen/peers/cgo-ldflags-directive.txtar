@@ -1,0 +1,21 @@
+tool: kit/load
+peers: go-list
+category: success
+tags: load peers cgo
+summary: a cgo file with #cgo directives
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- c.go --
+package m
+
+// #cgo linux CFLAGS: -DX=1
+// #cgo LDFLAGS: -lm
+// #include <math.h>
+import "C"
+
+// F calls sqrt.
+func F() float64 { return float64(C.sqrt(2)) }

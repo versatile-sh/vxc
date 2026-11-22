@@ -1,0 +1,16 @@
+tool: vxtest
+peers: go-test
+category: edge
+tags: vxtest matrix
+summary: vxtest: an empty .go file next to a good one
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a_test.go --
+package m
+
+import "testing"
+
+func TestOK(t *testing.T) {}
+-- .change/empty_test.go --

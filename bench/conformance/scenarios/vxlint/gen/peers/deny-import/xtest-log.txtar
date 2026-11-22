@@ -1,0 +1,18 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: peers deny-import
+rules: deny-import
+summary: log in an external test package
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- a_test.go --
+package m_test
+
+import "log"
+
+func f() { log.Print() }

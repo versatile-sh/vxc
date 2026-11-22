@@ -2,6 +2,7 @@ package conformance
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -88,13 +89,13 @@ var pins = func() peers.Pins {
 	return p
 }()
 
-// pinned is a Side.Version that reads the installed peer and fails when it is not the version peers.toml pins.
-func pinned(name string) func(ctx context.Context) (string, error) {
+// Pinned is a Side.Version that reads the installed peer and fails when it is not the version peers.toml pins.
+func Pinned(name string) func(ctx context.Context) (string, error) {
 	return func(ctx context.Context) (string, error) { return pins.Verify(ctx, name) }
 }
 
-// pinnedEmbedded is pinned for a tool that runs inside golangci-lint: both golangci-lint and what it embeds must be as peers.toml says.
-func pinnedEmbedded(tool string) func(ctx context.Context) (string, error) {
+// PinnedEmbedded is Pinned for a tool that runs inside golangci-lint: both golangci-lint and what it embeds must be as peers.toml says.
+func PinnedEmbedded(tool string) func(ctx context.Context) (string, error) {
 	return func(ctx context.Context) (string, error) {
 		v, err := pins.Verify(ctx, "golangci-lint")
 		if err != nil {
@@ -132,7 +133,7 @@ func Vxlint(base []string, bin string) Side {
 			if slices.Contains(s.Peers, "vlint") {
 				args = append(args, "-uniq-by-line=false")
 			}
-			args = append(append(args, s.Args...), ".")
+			args = append(append(args, s.Args...), cmp.Or(s.Target, "."))
 			r, err := command(ctx, dir, Env(base, s), bin, args...)
 			if err != nil {
 				return Observation{}, err
@@ -163,7 +164,7 @@ func Vxlint(base []string, bin string) Side {
 func GolangciLint(base []string) Side {
 	return Side{
 		Name:    "golangci-lint",
-		Version: pinned("golangci-lint"),
+		Version: Pinned("golangci-lint"),
 		Run: func(ctx context.Context, dir string, s *Scenario) (Observation, error) {
 			cfg := filepath.Join(dir, ".golangci.yml")
 			if !s.Has(".golangci.yml") {
@@ -173,7 +174,7 @@ func GolangciLint(base []string) Side {
 			}
 			env := append(Env(base, s), "GOLANGCI_LINT_CACHE="+golangciCache(s))
 			r, err := command(ctx, dir, env, "golangci-lint", append(append([]string{"run", "--allow-parallel-runners", "-c", cfg,
-				"--max-issues-per-linter=0", "--max-same-issues=0", "--output.json.path=stdout", "--show-stats=false", "--path-mode=abs"}, golangciArgs(s.Args)...), "./...")...)
+				"--max-issues-per-linter=0", "--max-same-issues=0", "--output.json.path=stdout", "--show-stats=false", "--path-mode=abs"}, golangciArgs(s.Args)...), cmp.Or(s.Target, "./..."))...)
 			if err != nil {
 				return Observation{}, err
 			}
@@ -275,7 +276,7 @@ func ruleOf(linter string) string {
 func Vlint(base []string) Side {
 	return Side{
 		Name:    "vlint",
-		Version: pinned("vlint"),
+		Version: Pinned("vlint"),
 		Run: func(ctx context.Context, dir string, s *Scenario) (Observation, error) {
 			var args []string
 			for _, r := range s.Rules {
@@ -315,7 +316,7 @@ func Vlint(base []string) Side {
 }
 
 // GolangciConfig is the shared Versatile golangci-lint config for the linters the rules port: vxlint's exclusions
-// (generated files; forbidigo in app/, cmd/, main.go, tests) and golangci-lint's default of one issue per line, as vxlint reports.
+// (generated files; forbidigo in app/, cmd/, main.go) and golangci-lint's default of one issue per line, as vxlint reports.
 func GolangciConfig(rules []string) string {
 	var enable []string
 	var settings strings.Builder
@@ -336,8 +337,6 @@ linters:
       - path: '(^|/)(app|cmd)/'
         linters: [forbidigo]
       - path: '(^|/)main\.go$'
-        linters: [forbidigo]
-      - path: '_test\.go'
         linters: [forbidigo]
 issues:
   max-issues-per-linter: 0

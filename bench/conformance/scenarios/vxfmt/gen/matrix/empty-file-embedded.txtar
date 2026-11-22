@@ -1,0 +1,16 @@
+tool: vxfmt
+peers: goimports-embedded
+category: edge
+tags: vxfmt matrix
+diverge: goimports-embedded=golangci-fmt-empty-file
+class: vxfmt=clean goimports-embedded=error
+summary: vxfmt: an empty .go file next to a good one through golangci-lint fmt
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func F() {}
+-- empty2.go --

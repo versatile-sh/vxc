@@ -1,0 +1,26 @@
+tool: vxfmt
+peers: goimports
+category: edge
+tags: vxfmt peers goimports
+summary: sorting stays inside each group
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import (
+	"os"
+	"fmt"
+
+	"strings"
+	"bytes"
+)
+
+var _, _, _, _ = os.Exit, fmt.Sprint, strings.ToUpper, bytes.NewBuffer
+-- b/b.go --
+package b
+
+// X is a value.
+const X = "x"

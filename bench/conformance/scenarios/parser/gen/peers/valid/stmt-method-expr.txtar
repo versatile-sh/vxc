@@ -1,0 +1,13 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser peers valid
+summary: pointer method expressions
+-- a.go --
+package m
+
+type T struct{}
+
+func (*T) M() {}
+
+var _ = (*T).M

@@ -1,0 +1,18 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: edge
+tags: vxfmt peers gofmt
+summary: a multi-line value breaks the key alignment
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+var X = map[string][]int{
+	"a": {1,
+		2},
+	"bbbbbbbb": {3},
+	"c": {4},
+}

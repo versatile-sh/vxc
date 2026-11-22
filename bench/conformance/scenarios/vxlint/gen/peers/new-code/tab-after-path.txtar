@@ -1,0 +1,28 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: peers new-code no-init
+rules: no-init
+args: -new-from-patch=change.patch
+diverge: golangci-lint=patch-path-forms
+class: vxlint=findings golangci-lint=clean
+summary: a patch with a timestamp after the path
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+// Package m is a fixture.
+package m
+
+func init() {}
+
+// F is a function.
+func F() {}
+
+func init() {}
+-- change.patch --
+--- a/a.go	2024-01-01 00:00:00
++++ b/a.go	2024-01-02 00:00:00
+@@ -8,0 +9,1 @@
++func init() {}

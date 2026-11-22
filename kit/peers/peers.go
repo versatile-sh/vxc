@@ -4,10 +4,12 @@ package peers
 import (
 	"bufio"
 	"context"
+	"debug/buildinfo"
 	_ "embed"
 	"fmt"
 	"maps"
 	"os/exec"
+	"runtime/debug"
 	"slices"
 	"strings"
 )
@@ -85,7 +87,7 @@ func (p Pins) VerifyEmbedded(ctx context.Context, name string) (string, error) {
 	if !ok {
 		return "", fmt.Errorf("embedded %s is not in peers.toml", name)
 	}
-	got, err := moduleOf(ctx, "golangci-lint", embeddedModules[name])
+	got, err := moduleOf("golangci-lint", embeddedModules[name])
 	if err != nil {
 		return "", err
 	}
@@ -119,12 +121,12 @@ var embeddedModules = map[string]string{
 func Installed(ctx context.Context, name string) (string, error) {
 	switch name {
 	case "go":
-		out, err := run(ctx, "go", "env", "GOVERSION")
+		out, err := output(exec.CommandContext(ctx, "go", "env", "GOVERSION"))
 		return strings.TrimPrefix(out, "go"), err
 	case "golangci-lint":
-		return run(ctx, "golangci-lint", "version", "--short")
+		return output(exec.CommandContext(ctx, "golangci-lint", "version", "--short"))
 	case "revive":
-		out, err := run(ctx, "revive", "-version")
+		out, err := output(exec.CommandContext(ctx, "revive", "-version"))
 		f := strings.Fields(out)
 		if err != nil || len(f) == 0 {
 			return "", err
@@ -135,30 +137,30 @@ func Installed(ctx context.Context, name string) (string, error) {
 	if !ok {
 		return "", fmt.Errorf("no way to read the version of %s", name)
 	}
-	return moduleOf(ctx, name, mod)
+	return moduleOf(name, mod)
 }
 
-func moduleOf(ctx context.Context, binary, module string) (string, error) {
+func moduleOf(binary, module string) (string, error) {
 	path, err := exec.LookPath(binary)
 	if err != nil {
 		return "", err
 	}
-	out, err := run(ctx, "go", "version", "-m", path)
+	info, err := buildinfo.ReadFile(path)
 	if err != nil {
 		return "", err
 	}
-	for _, l := range strings.Split(out, "\n") {
-		if f := strings.Fields(l); len(f) >= 3 && (f[0] == "mod" || f[0] == "dep") && f[1] == module {
-			return f[2], nil
+	for _, m := range append([]*debug.Module{&info.Main}, info.Deps...) {
+		if m.Path == module {
+			return m.Version, nil
 		}
 	}
 	return "", fmt.Errorf("%s does not embed %s", binary, module)
 }
 
-func run(ctx context.Context, name string, args ...string) (string, error) {
-	out, err := exec.CommandContext(ctx, name, args...).Output()
+func output(cmd *exec.Cmd) (string, error) {
+	out, err := cmd.Output()
 	if err != nil {
-		return "", fmt.Errorf("%s %s: %w", name, strings.Join(args, " "), err)
+		return "", fmt.Errorf("%s: %w", strings.Join(cmd.Args, " "), err)
 	}
 	return strings.TrimSpace(string(out)), nil
 }

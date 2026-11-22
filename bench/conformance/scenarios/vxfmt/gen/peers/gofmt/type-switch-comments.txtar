@@ -1,0 +1,19 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: edge
+tags: vxfmt peers gofmt
+summary: comments in a type switch
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func F(v any) {
+	switch v.(type) { // kinds
+	case int: // int
+	case string:
+		// string
+	}
+}

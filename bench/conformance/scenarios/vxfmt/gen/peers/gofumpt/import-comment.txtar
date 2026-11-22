@@ -1,0 +1,13 @@
+tool: vxfmt
+peers: gofumpt
+category: edge
+tags: vxfmt peers gofumpt
+summary: an import comment after the package name (gofumpt 289)
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m // import "example.com/m"
+
+var X = 1

@@ -1,0 +1,16 @@
+tool: kit/load
+peers: go-list
+category: edge
+tags: load matrix
+unreadable: locked
+summary: load: a directory without read permission next to a good file
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- locked/x.go --
+package m
+
+import _ "os"

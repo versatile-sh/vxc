@@ -1,0 +1,13 @@
+tool: vxfmt
+peers: goimports
+category: edge
+tags: vxfmt peers goimports
+summary: a test file missing the testing import
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a_test.go --
+package m
+
+func TestX(t *testing.T) {}

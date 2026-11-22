@@ -1,0 +1,21 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: peers deny-import
+rules: deny-import
+summary: an import whose path ends in /log but not equal to log
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "example.com/m/log"
+
+func F() { log.X() }
+-- log/log.go --
+package log
+
+// X is a stub.
+func X() {}

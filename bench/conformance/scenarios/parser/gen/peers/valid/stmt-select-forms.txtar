@@ -1,0 +1,20 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser peers valid
+summary: select clauses with receive forms
+-- a.go --
+package m
+
+func F(c chan int) {
+	var x int
+	var ok bool
+	select {
+	case x, ok = <-c:
+	case x := <-c:
+		_ = x
+	case c <- 1:
+	default:
+	}
+	_, _ = x, ok
+}

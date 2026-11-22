@@ -1,0 +1,14 @@
+tool: vxfmt
+peers: golines
+category: edge
+tags: vxfmt golines peers
+summary: a long comment is left alone (golines 125)
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+// aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb cccc
+func F() {}

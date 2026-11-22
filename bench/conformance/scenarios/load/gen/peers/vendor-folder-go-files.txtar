@@ -1,0 +1,13 @@
+tool: kit/load
+peers: go-list
+category: success
+tags: load peers layout
+summary: Go files under a vendor folder without vendoring
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- vendor/x/x.go --
+package x

@@ -1,0 +1,20 @@
+tool: vxfmt
+peers: goimports
+category: edge
+tags: vxfmt peers goimports
+summary: an import shadowed by a parameter
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "os"
+
+func F(os int) int { return os }
+-- b/b.go --
+package b
+
+// X is a value.
+const X = "x"

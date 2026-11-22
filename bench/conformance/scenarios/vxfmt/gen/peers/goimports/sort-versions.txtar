@@ -1,0 +1,23 @@
+tool: vxfmt
+peers: goimports
+category: edge
+tags: vxfmt peers goimports
+summary: versioned import paths
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import (
+	"math/rand/v2"
+	"math/rand"
+)
+
+var _, _ = rand.IntN, rand.Intn
+-- b/b.go --
+package b
+
+// X is a value.
+const X = "x"

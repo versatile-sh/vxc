@@ -1,5 +1,5 @@
 tool: vxfmt
-peers: gofmt gofmt-s gofumpt goimports goimports-embedded
+peers: gofmt gofmt-s gofumpt goimports
 category: failure
 tags: vxfmt invalid
 summary: an unterminated string is rejected

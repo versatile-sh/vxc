@@ -76,7 +76,7 @@ func formattedWith(dir string, s *Scenario, run filter) (Observation, map[string
 func input(s *Scenario, name string) []byte {
 	for _, f := range s.Files {
 		if f.Name == name {
-			return f.Data
+			return s.expand(f.Data)
 		}
 	}
 	return nil

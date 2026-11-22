@@ -1,0 +1,14 @@
+tool: vxlint
+peers: golangci-lint
+category: edge
+tags: peers no-init
+rules: no-init
+summary: an init with parameters is a type error that no syntax rule sees
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func init(x int) {}

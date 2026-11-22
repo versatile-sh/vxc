@@ -1,0 +1,18 @@
+tool: vxfmt
+peers: gofumpt
+category: edge
+tags: vxfmt peers gofumpt
+summary: adjacent functions with no blank line
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func A() {
+	println()
+}
+func B() {
+	println()
+}

@@ -96,9 +96,11 @@ Details: [ARCHITECTURE.md](ARCHITECTURE.md).
 | A `go.mod` whose diff only changes `require` versions (go 1.17 or later, same `go`, `toolchain`, `replace` and `exclude`) | The packages of the bumped modules and their dependents (`require`); its `go.sum` change goes with it |
 | Any other `go.mod`, `go.sum`, `go.work`, `go.work.sum` change, `vendor/` | Every package (`module`) |
 | A `.go` file in a directory with no package (a deleted or new package) | Every package (`orphan-go`) |
-| A file a test opens by a literal path (`os.Open`, `os.ReadFile`, `os.Stat`, `filepath.Join` of literals), wherever it is | That test package (`test-input`) |
+| A file a test opens by a literal path (`os.Open`, `os.ReadFile`, `os.Stat`, `filepath.Join` of literals) or names in a godog-style `Paths: []string{...}` list (Gherkin `.feature` files), wherever it is | That test package (`test-input`) |
 | Any other file outside every package: CI, config, docs, scripts | Nothing by default; `--outside all` runs every package (`outside`), `--ignore` drops a path everywhere |
 | No git, an unknown `--since`, no merge base (a shallow clone), a module that fails to load | Every package, with a warning |
+
+Known limit: the literal-path rule reads each test file's source, so it sees `os.Open`, `os.ReadFile`, `os.Stat` and `filepath.Join` with literal arguments (a relative path such as `../b/b.go` is resolved against the package directory) and godog-style `Paths` lists. A path built at run time (a variable, an environment variable, `runtime.Caller`, a glob), or a file read through a helper in another package or by a subprocess, is not seen, and a change to that file selects nothing. Run the full suite (`vxtest --all`) periodically, for example nightly or before a release, as the safety net.
 
 ```sh
 go install github.com/versatile-sh/vxc/test/cmd/vxtest@latest   # after the first release that ships it; until then go build ./test/cmd/vxtest in this repository
@@ -119,6 +121,8 @@ vxtest runs `go test` with your environment, so the selected run shares the buil
 **Cost.** Every test binary vxtest runs is timed and its peak memory recorded in the cache folder, per repository. The summary then gives the selected share of the recorded test time, not only of the packages (`cost` in `--dry-run --format json`), and runs start longest first.
 
 **Remote cache.** `--remote URL` (or `VXTEST_REMOTE`) shares the build cache and the test results between machines: vxtest runs every go command with `GOCACHEPROG` set to `vxtest cacheprog`, a server of Go's cache protocol that keeps outputs in `go` next to the result cache folder and reads and writes the remote, and layers the result cache over the same remote. A fresh CI runner with an empty `GOCACHE` reuses the packages and test results that another runner built. The remote is an `http(s)` server such as `vxlint cache-server -dir` or an `s3://bucket/prefix` (AWS Signature Version 4, `AWS_*` variables), the same stores as `vxlint -remote-cache`; an unreachable remote costs one failure per run, never the run. `vxtest cacheprog [-dir d] [-remote url]` can also be set as `GOCACHEPROG` for plain `go` commands.
+
+**Per-test stats.** Test binaries run under `go tool test2json`, so every test's time and outcome go into the cost book as well; `vxtest stats [-top N] [-format json]` lists the slowest packages and tests and the tests that have both passed and failed (flaky candidates).
 
 **Resources.** Each control applies to vxtest, the go command and the test binaries; with none given, `go test`'s behaviour is kept.
 

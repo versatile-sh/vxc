@@ -1,0 +1,9 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser peers valid
+summary: string escapes at their limits
+-- a.go --
+package m
+
+var X = "\x00\377\u00ff\U0010ffff\a\""

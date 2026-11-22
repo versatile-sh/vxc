@@ -20,7 +20,20 @@ var aliases = map[string]string{"gochecknoinits": "no-init", "forbidigo": "forbi
 
 var groups = map[string][]string{"govet": {"copylocks", "errorsas", "lostcancel", "nilness", "printf", "unusedresult"}}
 
-var directive = regexp.MustCompile(`^//\s*nolint(?::\s*([\w-]+(?:\s*,\s*[\w-]+)*))?\b`)
+var directive = regexp.MustCompile(`^nolint( |:|$)`)
+
+func read(comment string) (list string, bare, ok bool) {
+	text := strings.TrimLeft(comment, "/ ")
+	if !directive.MatchString(text) {
+		return "", false, false
+	}
+	list, named := strings.CutPrefix(text, "nolint:")
+	if !named {
+		return "", true, true
+	}
+	list, _, _ = strings.Cut(list, "//")
+	return list, false, true
+}
 
 type entry struct {
 	pos   token.Position
@@ -47,7 +60,7 @@ func Parse(fset *token.FileSet, f *ast.File) *Index {
 	groupEnd := map[*ast.Comment]int{}
 	for _, cg := range f.Comments {
 		for _, c := range cg.List {
-			if directive.MatchString(c.Text) {
+			if _, _, ok := read(c.Text); ok {
 				found = append(found, c)
 				groupEnd[c] = fset.PositionFor(cg.End(), false).Line
 			}
@@ -58,11 +71,12 @@ func Parse(fset *token.FileSet, f *ast.File) *Index {
 	}
 	code, starts := layout(fset, f)
 	for _, c := range found {
-		e := newEntry(fset.PositionFor(c.Pos(), false), directive.FindStringSubmatch(c.Text)[1])
+		list, bare, _ := read(c.Text)
+		e := newEntry(fset.PositionFor(c.Pos(), false), list, bare)
 		x.entries = append(x.entries, e)
 		line := e.pos.Line
 		switch {
-		case c.Pos() < f.Package:
+		case c.Pos() < f.Package && groupEnd[c]+1 >= fset.PositionFor(f.Package, false).Line:
 			x.spans = append(x.spans, span{1, math.MaxInt, e})
 		case code[line] != token.NoPos && code[line] < c.Pos():
 			x.spans = append(x.spans, span{line, line, e})
@@ -81,14 +95,12 @@ func Parse(fset *token.FileSet, f *ast.File) *Index {
 	return x
 }
 
-func newEntry(pos token.Position, list string) *entry {
-	e := &entry{pos: pos, used: map[string]bool{}}
-	if list == "" {
-		e.all = true
-	}
+func newEntry(pos token.Position, list string, bare bool) *entry {
+	e := &entry{pos: pos, used: map[string]bool{}, all: bare}
 	for name := range strings.SplitSeq(list, ",") {
-		if name = strings.TrimSpace(name); name == "all" {
-			e.all = true
+		if name = strings.ToLower(strings.TrimSpace(name)); name == "all" {
+			e.all, e.names = true, nil
+			break
 		} else if name != "" {
 			e.names = append(e.names, resolve(name))
 		}
@@ -199,7 +211,7 @@ func Relevant(src []byte, running func(rule string) bool) bool {
 		}
 		at += i
 		start := at + len(slashes)
-		for start < len(src) && (src[start] == ' ' || src[start] == '\t' || src[start] == '\f') {
+		for start < len(src) && (src[start] == ' ' || src[start] == '/') {
 			start++
 		}
 		if !bytes.HasPrefix(src[start:], mark) {
@@ -209,11 +221,11 @@ func Relevant(src []byte, running func(rule string) bool) bool {
 		if end < 0 {
 			end = len(src) - start
 		}
-		m := directive.FindSubmatch(src[at : start+end])
-		if m == nil {
+		list, bare, ok := read(string(src[at : start+end]))
+		if !ok {
 			continue
 		}
-		e := newEntry(token.Position{}, string(m[1]))
+		e := newEntry(token.Position{}, list, bare)
 		if e.all || slices.ContainsFunc(e.names, running) {
 			return true
 		}

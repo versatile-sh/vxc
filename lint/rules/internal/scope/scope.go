@@ -25,14 +25,14 @@ func Uses(t shallow.Tree, importPath string, names map[string]bool, report func(
 		switch {
 		case k == vx.KindSelectorExpr:
 			sel := s.SelectorExpr(id)
-			if x := sel.X(); s.Kind[x] == vx.KindIdent && info.Obj[x] == 0 {
+			if x := sel.X(); s.Kind[x] == vx.KindIdent && info.IsUnresolved(x) {
 				if q, _ := t.Ident(x); qualifiers[string(q)] {
 					if name, pos := t.Ident(sel.Sel()); names[string(name)] {
 						report(pos, string(name))
 					}
 				}
 			}
-		case k == vx.KindIdent && dot && info.Obj[id] == 0 && !declaring(s, id):
+		case k == vx.KindIdent && dot && info.IsUnresolved(id) && !declaring(s, id):
 			if name, pos := t.Ident(id); names[string(name)] {
 				report(pos, string(name))
 			}

@@ -1,0 +1,15 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports
+category: edge
+tags: vxfmt peers gofmt
+summary: a file with only a // +build line keeps its meaning (go 83276)
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+// +build go1.9
+
+package m
+
+var X = 1

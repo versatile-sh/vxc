@@ -1,0 +1,15 @@
+tool: vxfmt
+peers: gofumpt
+category: edge
+tags: vxfmt peers gofumpt
+summary: backslashes inside a struct tag with JSON are kept (gofumpt 353)
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+type Example struct {
+	Data string `some_tag:"key:value;default:'{\"foo\":\"bar\"}'"`
+}

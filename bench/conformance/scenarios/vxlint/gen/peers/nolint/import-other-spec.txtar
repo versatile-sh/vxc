@@ -1,0 +1,19 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: peers nolint deny-import
+rules: deny-import
+summary: a //nolint on another spec of the group
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import (
+	"log"
+	"strings" //nolint:depguard
+)
+
+func F() { log.Print(strings.ToUpper("")) }

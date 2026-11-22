@@ -25,7 +25,12 @@ func main() {
 		fmt.Fprintln(os.Stderr, "vxtest:", err)
 		os.Exit(2)
 	}
-	code := app.Test(ctx, dir, os.Args[1:], os.Stdout, os.Stderr)
+	var code int
+	if len(os.Args) > 1 && os.Args[1] == "stats" {
+		code = app.StatsCmd(ctx, dir, os.Args[2:], os.Stdout, os.Stderr)
+	} else {
+		code = app.Test(ctx, dir, os.Args[1:], os.Stdout, os.Stderr)
+	}
 	stop()
 	os.Exit(code)
 }

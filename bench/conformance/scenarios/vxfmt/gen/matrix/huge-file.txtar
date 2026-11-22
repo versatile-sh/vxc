@@ -1,0 +1,19 @@
+tool: vxfmt
+peers: gofmt gofmt-s gofumpt goimports goimports-embedded
+category: edge
+tags: vxfmt matrix
+huge: 1048576
+summary: vxfmt: a file of about a mebibyte with the finding after the padding
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func F() {}
+-- huge.go --
+package m
+
+//huge-padding
+func  G( ) {  }

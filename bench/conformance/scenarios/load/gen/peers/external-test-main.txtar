@@ -1,0 +1,19 @@
+tool: kit/load
+peers: go-list
+category: success
+tags: load peers tests
+summary: an external test package of a main package
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- main.go --
+package main
+
+func main() {}
+-- main_test.go --
+package main_test
+
+import "testing"
+
+func TestX(t *testing.T) {}

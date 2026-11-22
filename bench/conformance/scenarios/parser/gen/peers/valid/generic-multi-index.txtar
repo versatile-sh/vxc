@@ -1,0 +1,11 @@
+tool: vxc_parser
+peers: go/parser
+category: success
+tags: parser peers valid
+summary: an index with several expressions
+-- a.go --
+package m
+
+func F[A, B any]() {}
+
+var x = F[int, string]

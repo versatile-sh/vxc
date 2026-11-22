@@ -1,0 +1,19 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: peers nolint forbid-call
+rules: forbid-call
+summary: a //nolint above a type leaves a later function reported
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "fmt"
+
+//nolint:forbidigo
+type T struct{}
+
+func F() { fmt.Println() }

@@ -44,6 +44,7 @@ type plan struct {
 	levels    map[string]string
 	forbid    []pattern
 	forbidSet bool
+	noTests   bool
 	denyOn    bool
 	deny      []denyList
 	overrides []override

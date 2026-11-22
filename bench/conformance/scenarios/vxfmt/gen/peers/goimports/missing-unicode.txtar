@@ -1,0 +1,18 @@
+tool: vxfmt
+peers: goimports
+category: edge
+tags: vxfmt peers goimports
+summary: a missing unicode import
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func F(r rune) bool { return unicode.IsUpper(r) }
+-- b/b.go --
+package b
+
+// X is a value.
+const X = "x"

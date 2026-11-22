@@ -14,7 +14,7 @@ import (
 )
 
 // Sources keys a test binary by what goes into it, so a hit needs no build: the salt, standard packages by path,
-// module cache ones by version, the others by the bytes of their directory's files and embedded files.
+// module cache ones by version, the others by their Go, C and assembly files and embedded files.
 type Sources struct {
 	ModCache string
 	Salt     []string
@@ -33,7 +33,7 @@ func (s *Sources) Keys(pkgs []*load.Package) map[string]cache.Key {
 		}
 		var parts []string
 		ok := true
-		walk(p, map[*load.Package]bool{}, func(q *load.Package) {
+		walk(p, map[*load.Package]bool{p: true}, func(q *load.Package) {
 			h, err := s.pkgHash(q)
 			if err != nil || q.Cgo && !q.Standard {
 				ok = false
@@ -49,13 +49,13 @@ func (s *Sources) Keys(pkgs []*load.Package) map[string]cache.Key {
 	return out
 }
 
-func walk(p *load.Package, seen map[*load.Package]bool, visit func(*load.Package)) {
-	if seen[p] {
-		return
-	}
-	seen[p] = true
-	visit(p)
-	for _, q := range p.Imported {
+func walk(main *load.Package, seen map[*load.Package]bool, visit func(*load.Package)) {
+	for _, q := range main.Imported {
+		if seen[q] {
+			continue
+		}
+		seen[q] = true
+		visit(q)
 		walk(q, seen, visit)
 	}
 }
@@ -81,14 +81,19 @@ func (s *Sources) pkgHash(p *load.Package) ([]byte, error) {
 	return b, err
 }
 
+var buildInputs = map[string]bool{
+	".c": true, ".h": true, ".cc": true, ".cpp": true, ".cxx": true, ".hh": true, ".hpp": true, ".hxx": true, ".m": true,
+	".s": true, ".S": true, ".sx": true, ".syso": true, ".f": true, ".F": true, ".for": true, ".f90": true, ".swig": true, ".swigcxx": true,
+}
+
 func hashFiles(h io.Writer, p *load.Package) error {
 	entries, err := os.ReadDir(p.Dir)
 	if err != nil {
 		return err
 	}
-	var files []string
+	files := slices.Concat(p.GoFiles, p.CgoFiles, p.TestGoFiles, p.XTestGoFiles)
 	for _, e := range entries {
-		if e.Type().IsRegular() {
+		if e.Type().IsRegular() && buildInputs[filepath.Ext(e.Name())] {
 			files = append(files, e.Name())
 		}
 	}

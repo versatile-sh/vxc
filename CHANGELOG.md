@@ -4,12 +4,24 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Fixed
+
+- `//nolint` directives are read as golangci-lint reads them: names are case-insensitive, `//nolint:` and `//nolint: ` with no name suppress nothing, a reason after a dash joins the name, extra leading slashes are accepted, a tab after the slashes is not a directive, and a directive above the package clause covers the file only when it touches the clause.
+- vxlint exits 0 when every Go file is excluded by `exclude` instead of reporting that no Go files were found.
+- vxfmt prints every syntax error of a file, as gofmt does, instead of the first one and a count.
+- vxfmt runs gofumpt to a fixed point (at most three passes), so its output is stable where gofumpt v0.12.0 is not (gofumpt issue 365).
+- `kit/load` honours the go.mod `ignore` directive when it expands `./...`, and reports C, C++, Objective-C and Fortran sources in a package that does not use cgo.
+
 ### Changed
 
 - vxlint reports a syntax error inside a function body no rule reads, with go/parser's first error, by default: vxc_parser parses every body in a syntax-only pass without building go/ast. It costs about 46 percent more instructions on the parse-bound rules (prometheus 1.37G to 1.98G, kubernetes 6.9G to 10.2G). `-full-parse` and `full-parse: true` are kept and no longer change what is reported.
 
 ### Added
 
+- vxtest result cache: a hit no longer builds the test binary. The source key walked the generated test main itself, whose `_testmain.go` is not on disk, so no binary got a source key and every run built and linked all binaries to key them by their bytes; a rerun of etcd `client/pkg` drops from 6.6 s to 0.5 s.
+- vxtest Gherkin support: `.feature` files named in a godog-style `Paths:` list select the test package that reads them, wherever they are; scenarios run as subtests get per-scenario times in `vxtest stats`; four `gherkin` conformance scenarios.
+- vxtest result cache: test binaries are keyed on their Go, C, assembly and embedded files only, so files a test run leaves in a package directory no longer invalidate them.
+- `vxtest stats`: the slowest packages and tests and the tests that both passed and failed, from per-test times and outcomes recorded on every run (test binaries now run under `go tool test2json`, stored as events and rendered as text or `-json`).
 - `vxtest --remote URL` (or `VXTEST_REMOTE`) and `vxtest cacheprog`: a `GOCACHEPROG` server over `kit/cache` that shares go's build outputs and vxtest's test results through an http(s) or S3 remote, so a fresh CI runner reuses another runner's builds. `kit/cache.OpenRemote` now opens the remote stores for both vxlint and vxtest.
 - `vxlint -new-from-rev rev`, `-new-from-merge-base rev`, `-new-from-patch file`, `-new` and `-whole-files` report only the findings on lines a change adds, with golangci-lint's semantics for the same flags; the syntax rules lint only the folders that hold a changed file. The new package `kit/diff` reads the changed lines from a unified patch or from git; `mise run parity-diff` compares it with golangci/revgrep, the filter golangci-lint uses, on every line of a corpus's last 100 commits.
 - `vxtest --cache <dir>` (or `VXTEST_CACHE`): a result cache keyed by the sources of the test binary (no build on a hit), the test flags and the files and environment variables each passing run read, stored with `kit/cache`; a fresh checkout at the same path with the same toolchain reuses results that `go test` would rerun because file times changed. Failures are not stored; an unsupported `go test` flag runs plain `go test`.

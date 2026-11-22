@@ -1,0 +1,22 @@
+tool: vxfmt
+peers: gofumpt
+category: edge
+tags: vxfmt peers gofumpt
+summary: the first-pass output of adjacent multi-line vars is a fixed point (gofumpt 357)
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+var (
+	msgTypes = make([]int, 6)
+	goTypes  = []interface{}{
+		(*int)(nil),
+	}
+)
+
+var depIdxs = []int32{
+	6,
+}

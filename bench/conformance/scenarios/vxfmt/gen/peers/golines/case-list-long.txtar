@@ -1,0 +1,19 @@
+tool: vxfmt
+peers: golines
+category: edge
+tags: vxfmt golines peers
+summary: a long case list (golines 159)
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func F(s string) bool {
+	switch s {
+	case "aaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbb", "cccccccccccccccccccccc", "dddddddddddddddddddddd", "eeeeeeeeeeeeeeeeeeee":
+		return true
+	}
+	return false
+}

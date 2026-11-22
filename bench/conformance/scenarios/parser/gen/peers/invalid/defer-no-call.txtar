@@ -1,0 +1,11 @@
+tool: vxc_parser
+peers: go/parser
+category: failure
+tags: parser peers invalid
+summary: a defer without a call is rejected by both
+-- a.go --
+package m
+
+func F() {
+	defer F
+}

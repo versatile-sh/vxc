@@ -1,0 +1,8 @@
+tool: vxc_parser
+peers: go/parser
+category: edge
+tags: parser peers valid
+summary: a form feed as white space
+-- a.go --
+package m
+var X = 1

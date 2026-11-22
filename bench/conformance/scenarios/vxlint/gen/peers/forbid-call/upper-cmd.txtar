@@ -1,0 +1,16 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: peers forbid-call
+rules: forbid-call
+summary: a folder named CMD is not cmd
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- CMD/a.go --
+package cmdx
+
+import "fmt"
+
+func F() { fmt.Println() }

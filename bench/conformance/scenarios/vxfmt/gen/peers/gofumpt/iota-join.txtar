@@ -1,0 +1,14 @@
+tool: vxfmt
+peers: gofumpt
+category: edge
+tags: vxfmt peers gofumpt
+summary: two lone const declarations that restart iota are not joined into one group (gofumpt 364)
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+const a = iota
+const b = iota

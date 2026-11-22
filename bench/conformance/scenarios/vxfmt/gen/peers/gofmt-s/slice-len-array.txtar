@@ -1,0 +1,16 @@
+tool: vxfmt
+peers: gofmt-s
+category: edge
+tags: vxfmt peers simplify
+summary: an array slice up to len
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func F() []int {
+	var a [3]int
+	return a[1:len(a)]
+}

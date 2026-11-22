@@ -1,0 +1,17 @@
+tool: kit/load
+peers: go-list
+category: success
+tags: load peers build-tags
+summary: a go:build line after the package clause is not a constraint
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- b.go --
+package m
+
+//go:build ignore
+
+import _ "os"
