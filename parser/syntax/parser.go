@@ -3,7 +3,6 @@
 package syntax
 
 import (
-	"bytes"
 	"fmt"
 	"go/build/constraint"
 	"go/token"
@@ -182,21 +181,7 @@ func (p *Parser) abort() {
 	p.f.ScanEnd = end
 }
 
-func (p *Parser) lines() {
-	src := p.f.Src
-	p.f.Lines = append(p.f.Lines[:0], 0)
-	for off := 0; ; {
-		i := bytes.IndexByte(src[off:], '\n')
-		if i < 0 {
-			break
-		}
-		off += i + 1
-		if off >= len(src) {
-			break
-		}
-		p.f.Lines = append(p.f.Lines, uint32(off))
-	}
-}
+func (p *Parser) lines() { p.f.Lines = scan.Lines(p.f.Lines, p.f.Src) }
 
 func (p *Parser) lineFor(off uint32) int {
 	l := p.f.Lines

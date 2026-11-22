@@ -360,10 +360,12 @@ func (s *Scanner) operator(src []byte, p, n int, b byte) (Kind, int) {
 }
 
 func fastString(src []byte, i int) int {
-	for i < len(src) {
+	for {
+		i += indexStop(src[i:], '"', '\\', '\n')
+		if i >= len(src) {
+			return -1
+		}
 		switch strCls[src[i]] {
-		case strPlain:
-			i++
 		case strQuote:
 			return i + 1
 		case strBackslash:
@@ -381,10 +383,12 @@ func fastString(src []byte, i int) int {
 			return -1
 		}
 	}
-	return -1
 }
 
 func fastRaw(src []byte, i int) int {
+	if j := i + indexStop(src[i:], '`', '`', '`'); j < len(src) && src[j] == '`' {
+		return j + 1
+	}
 	j := bytes.IndexByte(src[i:], '`')
 	if j < 0 || !clean(src[i:i+j]) {
 		return -1
@@ -412,12 +416,16 @@ func fastComment(src []byte, p int) (end, nl int) {
 		return -1, 0
 	}
 	if src[p+1] == '/' {
-		i := bytes.IndexByte(rest, '\n')
-		if i < 0 {
-			i = len(rest)
-		}
-		if !clean(rest[:i]) {
-			return -1, 0
+		i := indexStop(rest, '\n', '\n', '\n')
+		if i < len(rest) && rest[i] != '\n' {
+			j := bytes.IndexByte(rest[i:], '\n')
+			if j < 0 {
+				j = len(rest) - i
+			}
+			if !clean(rest[i : i+j]) {
+				return -1, 0
+			}
+			i += j
 		}
 		return p + 2 + i, 0
 	}

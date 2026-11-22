@@ -983,6 +983,11 @@
       "date": "2026-11-22",
       "title": "Um reconhecedor de corpos de função, sem nós",
       "text": "Reportar erro de sintaxe dentro de um corpo de função que nenhuma regra lê (PR 111) passou a parsear todo corpo em nós e subiu as instruções do vxlint em 46 a 49 por cento. syntax.Parser.Recognize agora roda a gramática do go/parser sobre os tokens do scanner, sem nós e sem alocação; só responde sim quando o go/parser não reportaria erro, e um corpo que ele não prova válido é parseado por inteiro, então todo erro continua vindo do go/parser. No prometheus as instruções vão de 1,33G (sem checagem) a 1,98G (parse completo) e 1,44G (reconhecedor); no kubernetes, 6,85G, 10,29G, 7,38G: a checagem custa 7,7 por cento, não 46. A meta de 5 por cento não foi atingida. Prova: mesmo aceita/rejeita e mesmo primeiro erro do go/parser no GOROOT/src, no GOROOT/test, nos cinco corpora e em cerca de 6 mutantes de cada arquivo, mais 120 s de FuzzParse; a saída de texto do vxlint é idêntica byte a byte à do parse completo nos cinco corpora e em uma cópia do cobra com 35 corpos quebrados."
+     },
+     {
+      "date": "2026-11-22",
+      "title": "SIMD no scanner: dois kernels SSE2",
+      "text": "O parser agora monta a tabela de linhas a partir de máscaras SSE2 de quebra de linha (64 bytes por passo) e o scanner salta strings, comentários de linha e strings brutas até o próximo byte de parada 16 bytes por vez, ambos em assembly Plan 9 para amd64, com fallbacks em Go puro nas outras arquiteturas. No prometheus o scanner executa 3,7 por cento menos instruções e o parse 5,1 por cento menos, com 5,65 por cento menos tempo. SWAR como kernel do amd64 e o pacote experimental simd/archsimd foram medidos e descartados: o SWAR perdeu para a tabela de bytes, e o archsimd só existe com GOEXPERIMENT=simd. Prova: tokens e parse idênticos ao go/scanner e ao go/parser em cinco corpora, GOROOT/src e GOROOT/test, fuzz contra o go/token, testes no qemu arm64 e com purego."
      }
     ],
     "decisions": [
@@ -1490,6 +1495,51 @@
       "method": "Medido removendo o contador numa cópia de rascunho.",
       "status": "Revertida",
       "why": "Um limite mandaria os maiores corpos de teste, os mais caros, de volta ao parse completo."
+     },
+     {
+      "name": "Tabela de linhas por máscaras SSE2 de quebra de linha",
+      "hypothesis": "Uma chamada de IndexByte por linha (cerca de 35 bytes) paga chamada e preparo a cada vez; uma passada SSE2 que grava uma máscara de 64 bits a cada 64 bytes e percorre os bits ligados não paga.",
+      "before": "scan.Lines no prometheus: 2,61 GiB/s (±3%), 31,9M instruções por passada.",
+      "after": "4,28 GiB/s (±4%), 12,8M instruções por passada (-60%).",
+      "method": "Benchmark em processo, benchstat n=10; instruções do perf stat como diferença entre 20 e 220 passadas, núcleos 4-7.",
+      "status": "Mantida",
+      "why": "Mesma tabela que o SetLinesForContent do go/token (fuzz, fontes aleatórias, paridade do parser nos corpora). As outras arquiteturas ficam com IndexByte: uma passada SWAR de 8 bytes foi mais lenta lá (5,86 ms contra 4,79 ms)."
+     },
+     {
+      "name": "O scanner salta para o próximo byte de parada com SSE2",
+      "hypothesis": "Strings percorrem uma tabela byte a byte, e comentários de linha e strings brutas são lidos duas vezes (IndexByte e depois a checagem de UTF-8); uma passada de 16 bytes que para nos delimitadores, em NUL ou num byte não ASCII faz as duas coisas.",
+      "before": "Scanner no prometheus 387,3M instruções por passada; parse (Recognize, recognize=false) 622,4M, 87,06 ms ±4%.",
+      "after": "Scanner 373,1M (-3,7%); parse 590,9M (-5,1%), 82,15 ms ±5% (-5,65%, p=0,000, n=10). Os dois números incluem o kernel da tabela de linhas.",
+      "method": "Diferença de instruções do perf stat entre duas contagens de passadas, três repetições (variação abaixo de 0,01%); benchstat n=10 nos núcleos 4-7.",
+      "status": "Mantida",
+      "why": "Tokens idênticos ao go/scanner em cobra, etcd, prometheus, hugo e kubernetes, parse idêntico ao go/parser também em GOROOT/src e GOROOT/test. As outras arquiteturas usam um fallback SWAR de 8 bytes, testado no qemu arm64."
+     },
+     {
+      "name": "Busca SWAR do byte de parada como kernel do amd64",
+      "hypothesis": "Oito bytes por uint64 em Go puro poderiam igualar o SIMD sem assembly.",
+      "before": "Scanner 387,3M instruções por passada.",
+      "after": "391,1M (+1,0%).",
+      "method": "Diferença de instruções do perf stat, três repetições.",
+      "status": "Revertida",
+      "why": "Cinco testes exatos de byte zero por palavra custam mais que a tabela em strings curtas; fica só como fallback onde não há assembly."
+     },
+     {
+      "name": "Kernels AVX2 do simd/archsimd (GOEXPERIMENT=simd)",
+      "hypothesis": "Intrínsecos do compilador entram inline no scanner, então comparações AVX2 de 32 bytes evitam a chamada de assembly.",
+      "before": "Scanner com o assembly SSE2: 371,7M instruções por passada; máscaras de quebra de linha 5,5M.",
+      "after": "Scanner 366,6M (1,4 ponto a mais de ganho); máscaras 8,8M (pior que SSE2).",
+      "method": "Mesma diferença do perf stat; variante compilada com GOEXPERIMENT=simd.",
+      "status": "Revertida",
+      "why": "Só compila com GOEXPERIMENT=simd, que quem usa go install e os nossos releases só de tag nunca ligam; o pacote está fora da promessa do Go 1 e não tem máscara para bits no arm64. 1,4 ponto não paga um terceiro kernel."
+     },
+     {
+      "name": "SSE2 só para comentários, tabela para strings",
+      "hypothesis": "Strings têm em média cerca de 12 bytes, talvez curtas demais para uma chamada.",
+      "before": "Scanner 387,3M instruções por passada.",
+      "after": "381,1M (-1,6%), contra -4,0% incluindo strings.",
+      "method": "Diferença de instruções do perf stat, três repetições.",
+      "status": "Revertida",
+      "why": "As strings também ganham."
      }
     ],
     "market": {
