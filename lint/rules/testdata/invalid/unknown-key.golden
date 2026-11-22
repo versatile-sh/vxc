@@ -1,1 +1,1 @@
-testdata/invalid/unknown-key.yml:3: field rulez not found in type config.Config
+testdata/invalid/unknown-key.yml:3: unknown key "rulez"; did you mean "rules"?

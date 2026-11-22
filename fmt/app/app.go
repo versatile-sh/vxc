@@ -38,6 +38,7 @@ import (
 	"github.com/versatile-sh/vxc/fmt/lsp"
 	"github.com/versatile-sh/vxc/fmt/migrate"
 	"github.com/versatile-sh/vxc/fmt/walk"
+	kitconfig "github.com/versatile-sh/vxc/kit/config"
 
 	"github.com/versatile-sh/vxc/kit/engine"
 )
@@ -68,6 +69,7 @@ type options struct {
 	mode       mode
 	configPath string
 	noConfig   bool
+	explain    bool
 	noCache    bool
 	tokenCheck *bool
 	fixedPoint *bool
@@ -99,7 +101,7 @@ func Main(args []string, in io.Reader, out, errOut io.Writer, getenv func(string
 		return err
 	}
 	env := goEnv(getenv)
-	cfg, err := loadConfig(o)
+	cfg, err := loadConfig(o, errOut)
 	if err != nil {
 		return err
 	}
@@ -167,8 +169,9 @@ func parseFlags(args []string, errOut io.Writer) (*options, []string, error) {
 	write := fs.Bool("w", false, "write the result to the source file instead of standard output")
 	doDiff := fs.Bool("d", false, "print diffs instead of rewriting files; exit 1 when a file differs")
 	check := fs.Bool("check", false, "list files whose formatting differs and exit 1 when one does (for CI)")
-	fs.StringVar(&o.configPath, "config", "", "path of the "+config.FileName+" to use (default: the nearest one up from the current directory)")
-	fs.BoolVar(&o.noConfig, "no-config", false, "ignore any "+config.FileName+" and run gofmt -s")
+	fs.StringVar(&o.configPath, "config", "", "path of the "+config.FileName+", or of a vxc.yml whose fmt: section to use (default: the fmt: section of the nearest vxc.yml, else the nearest "+config.FileName+" up from the current directory)")
+	fs.BoolVar(&o.noConfig, "no-config", false, "ignore vxc.yml and "+config.FileName+" and run gofmt -s")
+	fs.BoolVar(&o.explain, "explain-config", false, "print which configuration file the run uses, and any it ignores, to stderr")
 	fs.BoolVar(&o.noCache, "no-cache", false, "do not read or write the cache of files known to be formatted")
 	fs.StringVar(&o.cacheDir, "cache-dir", "", "cache directory (default: $VXFMT_CACHE, else the user cache directory)")
 	fs.IntVar(&o.workers, "workers", runtime.GOMAXPROCS(0), "parallel workers")
@@ -250,26 +253,13 @@ func applyOverrides(cfg *config.Config, o *options, getenv func(string) string) 
 	return nil
 }
 
-func loadConfig(o *options) (*config.Config, error) {
-	var cfg *config.Config
-	switch {
-	case o.noConfig:
-		cfg = config.Default()
-	case o.configPath != "":
-		c, err := config.Load(o.configPath)
-		if err != nil {
-			return nil, err
-		}
-		cfg = c
-	default:
-		cfg = config.Default()
-		if p, ok := findUp(config.FileName); ok {
-			c, err := config.Load(p)
-			if err != nil {
-				return nil, err
-			}
-			cfg = c
-		}
+func loadConfig(o *options, errOut io.Writer) (*config.Config, error) {
+	cfg, used, err := chooseConfig(o, errOut)
+	if err != nil {
+		return nil, err
+	}
+	if o.explain {
+		fmt.Fprintln(errOut, "vxfmt: config "+used)
 	}
 	if o.enable != "" {
 		c := *cfg
@@ -283,22 +273,29 @@ func loadConfig(o *options) (*config.Config, error) {
 	return cfg, nil
 }
 
-func findUp(name string) (string, bool) {
-	dir, err := os.Getwd()
+func chooseConfig(o *options, errOut io.Writer) (*config.Config, string, error) {
+	if o.noConfig {
+		return config.Default(), "none (-no-config): gofmt -s", nil
+	}
+	if o.configPath != "" {
+		sec, err := kitconfig.Open(o.configPath, "fmt", errOut)
+		if err != nil {
+			return nil, "", err
+		}
+		c, err := config.ParseSection(sec)
+		return c, sec.String(), err
+	}
+	cwd, err := os.Getwd()
 	if err != nil {
-		return "", false
+		return nil, "", err
 	}
-	for {
-		p := filepath.Join(dir, name)
-		if _, err := os.Stat(p); err == nil {
-			return p, true
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			return "", false
-		}
-		dir = parent
+	top := string(filepath.Separator)
+	src, err := kitconfig.Resolve(cwd, top, "fmt", func() (string, error) { return kitconfig.Nearest(cwd, top, config.FileNames) }, errOut)
+	if err != nil || !src.Found {
+		return config.Default(), "none: gofmt -s", err
 	}
+	c, err := config.ParseSection(src.Section)
+	return c, src.Section.String(), err
 }
 
 func pipeline(cfg *config.Config, proj *gomod.Project, src *gomod.Source) (*format.Pipeline, error) {

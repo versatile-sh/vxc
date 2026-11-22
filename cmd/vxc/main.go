@@ -25,6 +25,7 @@ Usage:
   vxc fmt [flags] [path ...]       the formatter (vxfmt)
   vxc test [flags] [packages]      go test on the packages a change can affect (vxtest)
   vxc test stats [flags]           vxtest's run statistics
+  vxc migrate [flags] [dir]        write one vxc.yml from .vxlint.yml, .vxfmt.yml or .golangci.yml
   vxc version                      the version of vxc
   vxc help                         this text
 
@@ -48,6 +49,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return format(rest, stdin, stdout, stderr)
 	case "test":
 		return test(rest, stdout, stderr)
+	case "migrate":
+		return migrateSuite(rest, stdout, stderr)
 	case "cacheprog":
 		return testapp.CacheProg(rest, stdin, stdout, stderr)
 	case "version", "-version", "--version":

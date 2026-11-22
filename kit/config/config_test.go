@@ -199,7 +199,7 @@ func TestInvalidLayeredFilesAreCleanErrors(t *testing.T) {
 		{"error inside an extended file", "extends: [bad.yml]\n", "bad.yml:2: level must be off, warn or error"},
 		{"extends is not a list of strings", "extends: [{a: b}]\n", "root.yml:1: extends takes a list"},
 		{"wrong option type under an override", "overrides:\n  - files: ['x/**']\n    options:\n      limit: many\n", "root.yml:4:"},
-		{"unknown option under an override", "overrides:\n  - files: ['x/**']\n    options:\n      nope: 1\n", "root.yml:4: field nope not found"},
+		{"unknown option under an override", "overrides:\n  - files: ['x/**']\n    options:\n      nope: 1\n", `root.yml:4: unknown key "nope"`},
 		{"rejected option under an override", "overrides:\n  - files: ['x/**']\n    options:\n      limit: -1\n", "root.yml:3: options.alpha: limit must not be negative"},
 		{"unknown setting", "settings:\n  nope: 1\n", `root.yml:2: unknown setting "nope"; known settings: depth, prefixes`},
 		{"wrong setting type", "settings:\n  prefixes: x\n", `root.yml:2: setting "prefixes" must be a list of strings`},

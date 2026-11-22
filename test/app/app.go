@@ -71,7 +71,7 @@ type Cost struct {
 // Test runs vxtest in dir with args and returns the exit code: go test's, or 2 for a usage or setup error.
 func Test(ctx context.Context, dir string, args []string, stdout, stderr io.Writer) int {
 	start := time.Now()
-	o, err := parse(args, stderr)
+	o, err := parse(dir, args, stderr)
 	if err == nil {
 		o.tr, o.startAt, o.cpuAt = trace.New(), start, selfCPU()
 		defer o.finishTrace(ctx, dir, start, stderr)
@@ -190,40 +190,18 @@ func runRegex(tests []string) string {
 	return "^(" + strings.Join(tests, "|") + ")$"
 }
 
-func parse(args []string, stderr io.Writer) (options, error) {
+func parse(dir string, args []string, stderr io.Writer) (options, error) {
 	var o options
 	own := args
 	if i := slices.Index(args, "--"); i >= 0 {
 		own, o.goFlags = args[:i], args[i+1:]
 	}
-	fs := flag.NewFlagSet("vxtest", flag.ContinueOnError)
-	fs.SetOutput(stderr)
-	fs.StringVar(&o.base, "base", "origin/main", "compare with the merge base of this ref and HEAD")
-	fs.StringVar(&o.since, "since", "", "compare with this revision directly instead of a merge base")
-	fs.StringVar(&o.granularity, "granularity", "package", "what selection keeps: package (every test of a selected package, as go test) or test (only the tests that reach a changed declaration)")
-	fs.BoolVar(&o.all, "all", false, "run every package, no selection")
-	fs.BoolVar(&o.dry, "dry-run", false, "print the selection and do not run go test")
-	fs.StringVar(&o.format, "format", "text", "dry-run output: text or json")
-	fs.BoolVar(&o.explain, "explain", false, "print why each package was selected")
-	fs.StringVar(&o.outside, "outside", "none", "a changed file outside every package selects: none (only the tests that read it, by a literal path or a recorded run, and the tested packages with no recorded run), or all")
-	fs.StringVar(&o.cache, "cache", defaultCache(), "directory of the content-addressed result cache, shareable across machines")
-	fs.StringVar(&o.remote, "remote", os.Getenv("VXTEST_REMOTE"), "remote cache shared by machines, for go's build outputs (GOCACHEPROG) and the test results: http(s)://host/path or s3://bucket/prefix")
-	fs.StringVar(&o.traceFile, "trace", "", "write the run's phases (select, compile, link, vet, test) per package as JSON to this file")
-	fs.BoolVar(&o.noCache, "no-cache", false, "run plain go test, with only go test's own cache")
-	fs.StringVar(&o.res.memory, "memory", "auto", "memory budget of the test binaries running at once, from their recorded peaks, also their GOMEMLIMIT share: auto (half the available memory), 0 (none), or a size such as 512M or 8G")
-	fs.IntVar(&o.res.cpus, "cpus", 0, "cores for the whole run: caps -procs times -threads (default: every core, or the -cpuset count)")
-	fs.StringVar(&o.cpuset, "cpuset", "", "CPUs vxtest, go and the test binaries may run on, such as 0-3,8 (Linux)")
-	fs.IntVar(&o.res.procs, "procs", 0, "test binaries running at once, go test's -p (default: -p, else -cpus)")
-	fs.IntVar(&o.res.threads, "threads", 0, "GOMAXPROCS inside each test binary (default: unchanged, or -cpus divided by -procs)")
-	fs.IntVar(&o.res.nice, "nice", 0, "scheduling niceness of the run (Linux)")
-	fs.StringVar(&o.shard, "shard", "", "run only shard i of n, such as 2/4, balanced by recorded run time")
-	fs.StringVar(&o.vet, "vet", "on", "go test's vet: on (unchanged), off, or auto (drop the analyzers the typed: list of .vxlint.yml runs)")
-	fs.Var(&o.ignore, "ignore", "glob of changed files that select nothing, relative to the repository root; repeatable, dir/** for a tree")
-	fs.Usage = func() {
-		fmt.Fprintln(stderr, "usage: vxtest [flags] [packages] [-- go test flags]")
-		fs.PrintDefaults()
-	}
+	var cf configFlags
+	fs := flagSet(&o, &cf, stderr)
 	if err := fs.Parse(own); err != nil {
+		return o, err
+	}
+	if err := applyConfig(fs, dir, cf, stderr); err != nil {
 		return o, err
 	}
 	o.patterns = fs.Args()
@@ -260,6 +238,38 @@ func parse(args []string, stderr io.Writer) (options, error) {
 		return o, fmt.Errorf("unknown -outside %q: all or none", o.outside)
 	}
 	return o, nil
+}
+
+func flagSet(o *options, cf *configFlags, stderr io.Writer) *flag.FlagSet {
+	fs := flag.NewFlagSet("vxtest", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	fs.StringVar(&o.base, "base", "origin/main", "compare with the merge base of this ref and HEAD")
+	fs.StringVar(&o.since, "since", "", "compare with this revision directly instead of a merge base")
+	fs.StringVar(&o.granularity, "granularity", "package", "what selection keeps: package (every test of a selected package, as go test) or test (only the tests that reach a changed declaration)")
+	fs.BoolVar(&o.all, "all", false, "run every package, no selection")
+	fs.BoolVar(&o.dry, "dry-run", false, "print the selection and do not run go test")
+	fs.StringVar(&o.format, "format", "text", "dry-run output: text or json")
+	fs.BoolVar(&o.explain, "explain", false, "print why each package was selected")
+	fs.StringVar(&o.outside, "outside", "none", "a changed file outside every package selects: none (only the tests that read it, by a literal path or a recorded run, and the tested packages with no recorded run), or all")
+	fs.StringVar(&o.cache, "cache", defaultCache(), "directory of the content-addressed result cache, shareable across machines")
+	fs.StringVar(&o.remote, "remote", os.Getenv("VXTEST_REMOTE"), "remote cache shared by machines, for go's build outputs (GOCACHEPROG) and the test results: http(s)://host/path or s3://bucket/prefix")
+	fs.StringVar(&o.traceFile, "trace", "", "write the run's phases (select, compile, link, vet, test) per package as JSON to this file")
+	fs.BoolVar(&o.noCache, "no-cache", false, "run plain go test, with only go test's own cache")
+	fs.StringVar(&o.res.memory, "memory", "auto", "memory budget of the test binaries running at once, from their recorded peaks, also their GOMEMLIMIT share: auto (half the available memory), 0 (none), or a size such as 512M or 8G")
+	fs.IntVar(&o.res.cpus, "cpus", 0, "cores for the whole run: caps -procs times -threads (default: every core, or the -cpuset count)")
+	fs.StringVar(&o.cpuset, "cpuset", "", "CPUs vxtest, go and the test binaries may run on, such as 0-3,8 (Linux)")
+	fs.IntVar(&o.res.procs, "procs", 0, "test binaries running at once, go test's -p (default: -p, else -cpus)")
+	fs.IntVar(&o.res.threads, "threads", 0, "GOMAXPROCS inside each test binary (default: unchanged, or -cpus divided by -procs)")
+	fs.IntVar(&o.res.nice, "nice", 0, "scheduling niceness of the run (Linux)")
+	fs.StringVar(&o.shard, "shard", "", "run only shard i of n, such as 2/4, balanced by recorded run time")
+	fs.StringVar(&o.vet, "vet", "on", "go test's vet: on (unchanged), off, or auto (drop the analyzers the typed: list of .vxlint.yml runs)")
+	fs.Var(&o.ignore, "ignore", "glob of changed files that select nothing, relative to the repository root; repeatable, dir/** for a tree")
+	cf.register(fs)
+	fs.Usage = func() {
+		fmt.Fprintln(stderr, "usage: vxtest [flags] [packages] [-- go test flags]")
+		fs.PrintDefaults()
+	}
+	return fs
 }
 
 func choose(ctx context.Context, dir string, o options) (Plan, error) {

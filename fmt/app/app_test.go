@@ -232,3 +232,32 @@ func TestCacheAnswersAListOfAnUnformattedFileAndNothingElse(t *testing.T) {
 		t.Fatalf("edit not seen: %q", out)
 	}
 }
+
+func TestVxcYmlFmtSection(t *testing.T) {
+	tr := newTree(t, map[string]string{".git/HEAD": "", "a.go": clean, "vxc.yml": "fmt:\n  enable: [gofmt, nope]\n"})
+	if _, _, err := tr.run("", "-l", "."); err == nil || !strings.Contains(err.Error(), "nope") {
+		t.Fatalf("the fmt: section was not read: %v", err)
+	}
+	if err := os.WriteFile("vxc.yml", []byte("fmt:\n  enabel: [gofmt]\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := tr.run("", "-l", "."); err == nil || !strings.Contains(err.Error(), `vxc.yml:2: fmt: unknown key "enabel"; did you mean "enable"?`) {
+		t.Fatalf("misspelled key: %v", err)
+	}
+	if err := os.WriteFile("vxc.yml", []byte("lint: {}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(".vxfmt.yaml", []byte("enable: [gofmt]\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, errOut, err := tr.run("", "-explain-config", "-l", ".")
+	if err != nil || !strings.Contains(errOut, "vxfmt: config "+filepath.Join(tr.dir, ".vxfmt.yaml")) {
+		t.Fatalf("a vxc.yml without fmt: keeps the per-tool file: %q %v", errOut, err)
+	}
+	if err := os.WriteFile(".vxfmt.yml", nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := tr.run("", "-l", "."); err == nil || !strings.Contains(err.Error(), "keep one") {
+		t.Fatalf("both spellings: %v", err)
+	}
+}

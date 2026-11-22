@@ -51,10 +51,12 @@ func Lint(args []string, out, errOut io.Writer) error {
 	tags := fs.String("tags", "", "comma-separated build tags; replaces the -tags of GOFLAGS")
 	names := fs.String("rules", "", "comma-separated rule names to run, or none; beats the config file (default: the enabled rules)")
 	format := fs.String("format", "text", strings.Join(output.Formats, ", "))
-	configPath := fs.String("config", "", "path of the "+rules.FileName+" to use (default: the nearest one up to the module root)")
+	var cf configFlags
+	fs.StringVar(&cf.path, "config", "", "path of the "+rules.FileName+", or of a vxc.yml whose lint: section to use (default: the lint: section of the nearest vxc.yml, else the nearest "+rules.FileName+", both searched up to the module root, else a .golangci.yml)")
+	fs.BoolVar(&cf.explain, "explain-config", false, "print which configuration file the run uses, and any it ignores, to stderr")
 	fullParse := fs.Bool("full-parse", false, "parse every function body into the tree, even when no rule reads it; syntax errors in bodies are reported either way")
 	uniq := fs.Bool("uniq-by-line", true, "keep one finding per file and line, as golangci-lint does; -uniq-by-line=false reports every finding")
-	noConfig := fs.Bool("no-config", false, "ignore any "+rules.FileName)
+	fs.BoolVar(&cf.none, "no-config", false, "ignore every configuration file: vxc.yml, "+rules.FileName+" and .golangci.yml")
 	delegate := fs.Bool("delegate", true, "when vxlint runs a .golangci.yml, run golangci-lint for the linters it enables that vxlint has nothing for, and merge their findings")
 	var nf newCodeFlags
 	nf.register(fs)
@@ -99,7 +101,7 @@ func Lint(args []string, out, errOut io.Writer) error {
 	if err != nil {
 		return err
 	}
-	cfg, deleg, err := loadConfig(*configPath, *noConfig, root, modRoot, errOut)
+	cfg, deleg, err := loadConfig(cf, root, modRoot, errOut)
 	if err != nil {
 		return err
 	}

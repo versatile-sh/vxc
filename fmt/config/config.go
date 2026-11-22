@@ -3,22 +3,25 @@
 package config
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"io"
-	"os"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
+
+	kitconfig "github.com/versatile-sh/vxc/kit/config"
 )
 
 // FileName is the configuration file vxfmt looks for, from the run directory up to the filesystem root.
 const FileName = ".vxfmt.yml"
+
+// FileNames are the two spellings of the per-tool file; a folder holding both is an error.
+var FileNames = []string{FileName, ".vxfmt.yaml"}
 
 // Formatter names, in the order a run applies them.
 const (
@@ -125,27 +128,40 @@ func Default() *Config {
 
 // Load reads and validates the file at path.
 func Load(path string) (*Config, error) {
-	data, err := os.ReadFile(path)
+	sec, err := kitconfig.ReadSection(path)
 	if err != nil {
 		return nil, err
 	}
-	c, err := Parse(data)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", path, err)
+	return ParseSection(sec)
+}
+
+// ParseSection decodes and validates a per-tool file or the fmt: section of a vxc.yml; unknown keys fail when it is strict.
+func ParseSection(s kitconfig.Section) (*Config, error) {
+	if err := s.Check(reflect.TypeFor[Config]()); err != nil {
+		return nil, err
 	}
-	c.Path = path
+	c := &Config{}
+	if err := s.Decode(c); err != nil {
+		return nil, fmt.Errorf("%s: %w", s, err)
+	}
+	if err := c.validate(); err != nil {
+		return nil, fmt.Errorf("%s: %w", s, err)
+	}
+	c.Path = s.Path
 	return c, nil
 }
 
 // Parse decodes and validates a configuration, rejecting unknown keys.
 func Parse(data []byte) (*Config, error) {
-	c := &Config{}
-	dec := yaml.NewDecoder(bytes.NewReader(data))
-	dec.KnownFields(true)
-	if err := dec.Decode(c); err != nil && !errors.Is(err, io.EOF) {
+	var n yaml.Node
+	if err := yaml.Unmarshal(data, &n); err != nil {
 		return nil, err
 	}
-	return c, c.validate()
+	c, err := ParseSection(kitconfig.Section{Path: FileName, Node: &n, Strict: true})
+	if c != nil {
+		c.Path = ""
+	}
+	return c, err
 }
 
 func (c *Config) validate() error {

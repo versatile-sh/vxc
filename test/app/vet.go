@@ -1,13 +1,13 @@
 package app
 
 import (
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 
-	"go.yaml.in/yaml/v3"
+	"github.com/versatile-sh/vxc/kit/config"
 )
+
+var lintFileNames = []string{".vxlint.yml", ".vxlint.yaml"}
 
 var goTestVet = []string{"atomic", "bools", "buildtag", "directive", "errorsas", "ifaceassert", "nilfunc", "printf", "slog", "stdversion", "stringintconv", "tests"}
 
@@ -41,19 +41,13 @@ func typedCoverage(root string) []string {
 	var cfg struct {
 		Typed []string `yaml:"typed"`
 	}
-	for _, name := range []string{".vxlint.yml", ".vxlint.yaml"} {
-		b, err := os.ReadFile(filepath.Join(root, name))
-		if err != nil {
-			continue
-		}
-		if yaml.Unmarshal(b, &cfg) != nil {
-			return nil
-		}
-		var out []string
-		for _, t := range cfg.Typed {
-			out = append(out, vxlintCovers[t]...)
-		}
-		return out
+	src, err := config.Resolve(root, root, "lint", func() (string, error) { return config.Nearest(root, root, lintFileNames) }, nil)
+	if err != nil || !src.Found || src.Section.Decode(&cfg) != nil {
+		return nil
 	}
-	return nil
+	var out []string
+	for _, t := range cfg.Typed {
+		out = append(out, vxlintCovers[t]...)
+	}
+	return out
 }

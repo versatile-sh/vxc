@@ -1,0 +1,379 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxc.schema.json",
+  "title": "vxc.yml",
+  "description": "One configuration file for the vxc suite, with one section per tool. Each section takes exactly the keys of that tool's own file, and every key is optional and configurable.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "strict": {
+      "description": "Unknown keys and misspelled sections are errors that name the closest key; false turns them into warnings. Default: true. Configurable; true or false.",
+      "type": "boolean"
+    },
+    "lint": {
+      "description": "vxlint's configuration: the keys of a .vxlint.yml, see vxlint.schema.json.",
+      "anyOf": [
+        {
+          "$ref": "vxlint.schema.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "fmt": {
+      "description": "vxfmt's configuration: the keys of a .vxfmt.yml.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "enable": {
+          "description": "Formatters to run, applied in golangci-lint's order. Configurable; any of gofmt, gofumpt, goimports, gci, golines. Default: [gofmt].",
+          "type": "array",
+          "items": {
+            "enum": [
+              "gofmt",
+              "gofumpt",
+              "goimports",
+              "gci",
+              "golines"
+            ]
+          }
+        },
+        "settings": {
+          "description": "Settings of each formatter.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "gofmt": {
+              "description": "gofmt settings.",
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "simplify": {
+                  "description": "gofmt -s. Default: true. Configurable; true or false.",
+                  "type": "boolean"
+                },
+                "rewrite-rules": {
+                  "description": "gofmt -r rules, applied in order. Configurable; a list of pattern and replacement pairs.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "pattern": {
+                        "type": "string"
+                      },
+                      "replacement": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "token-check": {
+                  "description": "Prove an already formatted file with vxc_parser and vxc_printer before the go/printer pipeline (gofmt profile). Configurable; true or false. Default: true; the -token-check flag overrides it.",
+                  "type": "boolean"
+                }
+              }
+            },
+            "gofumpt": {
+              "description": "gofumpt settings; empty values are read from each file's go.mod.",
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "module-path": {
+                  "description": "Module path. Configurable; a string.",
+                  "type": "string"
+                },
+                "lang-version": {
+                  "description": "Go language version, such as 1.22. Configurable; a string.",
+                  "type": "string"
+                },
+                "ignore-go-mod": {
+                  "description": "Keep module-path and lang-version as given instead of reading go.mod. Default: false. Configurable; true or false.",
+                  "type": "boolean"
+                },
+                "extra-rules": {
+                  "description": "Every opt-in gofumpt rule. Default: false. Configurable; true or false.",
+                  "type": "boolean"
+                },
+                "extra": {
+                  "description": "gofumpt opt-in rules, one by one.",
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "group-params": {
+                      "description": "Group adjacent parameters of one type. Default: false. Configurable; true or false.",
+                      "type": "boolean"
+                    },
+                    "clothe-returns": {
+                      "description": "Clothe naked returns. Default: false. Configurable; true or false.",
+                      "type": "boolean"
+                    },
+                    "balance-calls": {
+                      "description": "Balance multi-line call arguments. Default: false. Configurable; true or false.",
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "fixed-point": {
+                  "description": "Run gofumpt until its output is stable instead of printing its first pass. Configurable; true or false. Default: false; VXFMT_GOFUMPT_FIXED_POINT and -gofumpt-fixed-point override it.",
+                  "type": "boolean"
+                }
+              }
+            },
+            "goimports": {
+              "description": "goimports settings.",
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "local-prefixes": {
+                  "description": "Import path prefixes grouped after the third-party imports. Configurable; a list of strings.",
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "gci": {
+              "description": "gci settings.",
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "sections": {
+                  "description": "Import sections, such as standard, default, prefix(example.com). Configurable; a list of strings.",
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "no-inline-comments": {
+                  "description": "Drop inline comments of imports. Default: false. Configurable; true or false.",
+                  "type": "boolean"
+                },
+                "no-prefix-comments": {
+                  "description": "Drop comments above imports. Default: false. Configurable; true or false.",
+                  "type": "boolean"
+                },
+                "custom-order": {
+                  "description": "Keep sections in the given order. Default: false. Configurable; true or false.",
+                  "type": "boolean"
+                },
+                "no-lex-order": {
+                  "description": "Do not sort sections lexically. Default: false. Configurable; true or false.",
+                  "type": "boolean"
+                }
+              }
+            },
+            "golines": {
+              "description": "golines settings.",
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "max-len": {
+                  "description": "Longest line. Default: 100. Configurable; a whole number.",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "tab-len": {
+                  "description": "Width of a tab. Default: 4. Configurable; a whole number.",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "shorten-comments": {
+                  "description": "Wrap long comments. Default: false. Configurable; true or false.",
+                  "type": "boolean"
+                },
+                "reformat-tags": {
+                  "description": "Align struct tags. Default: true. Configurable; true or false.",
+                  "type": "boolean"
+                },
+                "chain-split-dots": {
+                  "description": "Split method chains at the dots. Default: true. Configurable; true or false.",
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        },
+        "exclusions": {
+          "description": "Files no formatter touches.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "generated": {
+              "description": "Generated files, with golangci-lint's meanings. Default: lax. Configurable; one of lax, strict, disable.",
+              "enum": [
+                "lax",
+                "strict",
+                "disable"
+              ]
+            },
+            "paths": {
+              "description": "Regular expressions of slash paths relative to the run directory. Configurable; a list of strings.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "test": {
+      "description": "vxtest's configuration: every key is the name of a vxtest flag and takes the flag's value; a flag on the command line beats it, and so do VXTEST_CACHE and VXTEST_REMOTE.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "base": {
+          "description": "Compare with the merge base of this ref and HEAD. Default: origin/main. Configurable; a string.",
+          "type": "string"
+        },
+        "since": {
+          "description": "Compare with this revision directly instead of a merge base. Configurable; a string.",
+          "type": "string"
+        },
+        "granularity": {
+          "description": "What selection keeps: every test of a selected package, or only the tests that reach a changed declaration. Default: package. Configurable; one of package, test.",
+          "enum": [
+            "package",
+            "test"
+          ]
+        },
+        "all": {
+          "description": "Run every package, no selection. Default: false. Configurable; true or false.",
+          "type": "boolean"
+        },
+        "dry-run": {
+          "description": "Print the selection and do not run go test. Default: false. Configurable; true or false.",
+          "type": "boolean"
+        },
+        "format": {
+          "description": "Dry-run output. Default: text. Configurable; one of text, json.",
+          "enum": [
+            "text",
+            "json"
+          ]
+        },
+        "explain": {
+          "description": "Print why each package was selected. Default: false. Configurable; true or false.",
+          "type": "boolean"
+        },
+        "outside": {
+          "description": "What a changed file outside every package selects. Default: none. Configurable; one of none, all.",
+          "enum": [
+            "none",
+            "all"
+          ]
+        },
+        "cache": {
+          "description": "Directory of the content-addressed result cache. Default: $VXTEST_CACHE, else vxc/test under the user cache directory. Configurable; a string.",
+          "type": "string"
+        },
+        "remote": {
+          "description": "Remote cache shared by machines: http(s)://host/path or s3://bucket/prefix. Default: $VXTEST_REMOTE. Configurable; a string.",
+          "type": "string"
+        },
+        "trace": {
+          "description": "Write the run's phases per package as JSON to this file. Configurable; a string.",
+          "type": "string"
+        },
+        "no-cache": {
+          "description": "Run plain go test, with only go test's own cache. Default: false. Configurable; true or false.",
+          "type": "boolean"
+        },
+        "memory": {
+          "description": "Memory budget of the test binaries running at once: auto, 0 or a size such as 8G. Default: auto. Configurable; a string.",
+          "type": "string"
+        },
+        "cpus": {
+          "description": "Cores for the whole run; 0 is every core. Default: 0. Configurable; a whole number.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "cpuset": {
+          "description": "CPUs the run may use, such as 0-3,8 (Linux). Configurable; a string.",
+          "type": "string"
+        },
+        "procs": {
+          "description": "Test binaries running at once, go test's -p; 0 follows -p or cpus. Default: 0. Configurable; a whole number.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "threads": {
+          "description": "GOMAXPROCS inside each test binary; 0 leaves it unchanged. Default: 0. Configurable; a whole number.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "nice": {
+          "description": "Scheduling niceness of the run (Linux). Default: 0. Configurable; a whole number.",
+          "type": "integer"
+        },
+        "shard": {
+          "description": "Run only shard i of n, such as 2/4. Configurable; a string.",
+          "type": "string"
+        },
+        "vet": {
+          "description": "go test's vet: unchanged, off, or without the analyzers vxlint's typed list runs. Default: on. Configurable; one of on, off, auto.",
+          "enum": [
+            "on",
+            "off",
+            "auto"
+          ]
+        },
+        "ignore": {
+          "description": "Globs of changed files that select nothing, relative to the repository root. Configurable; a glob or a list of globs.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "load": {
+      "description": "Reserved for a future tool; it takes no key yet.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

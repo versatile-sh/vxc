@@ -17,35 +17,60 @@ import (
 	"github.com/versatile-sh/vxc/lint/service"
 )
 
-func configPath(path string, none bool, root, modRoot string) (string, error) {
-	switch {
-	case none && path != "":
-		return "", errors.New("-config and -no-config cannot be used together")
-	case none:
-		return "", nil
-	case path != "":
-		return path, nil
-	}
-	found, _ := rules.Find(root, modRoot)
-	return found, nil
+type configFlags struct {
+	path    string
+	none    bool
+	explain bool
 }
 
-func loadConfig(path string, none bool, root, modRoot string, warn io.Writer) (cfg *rules.Config, d *delegation, err error) {
-	file, err := configPath(path, none, root, modRoot)
-	switch {
-	case err != nil || none:
-	case file == "":
-		return readThrough(root, modRoot, warn)
-	case slices.Contains(migrate.GolangciNames, filepath.Base(file)):
-		dir := filepath.Dir(file)
-		return readThrough(dir, dir, warn)
-	default:
-		if filepath.Base(file) == rules.LegacyFileName {
-			fmt.Fprintf(warn, "warning: %s is deprecated; rename it to %s\n", file, rules.FileName)
-		}
-		cfg, err = rules.Load(file)
+func loadConfig(f configFlags, root, modRoot string, warn io.Writer) (*rules.Config, *delegation, error) {
+	cfg, d, used, err := chooseConfig(f, root, modRoot, warn)
+	if err == nil && f.explain {
+		fmt.Fprintln(warn, "vxlint: config "+used)
 	}
-	return cfg, nil, err
+	return cfg, d, err
+}
+
+func chooseConfig(f configFlags, root, modRoot string, warn io.Writer) (*rules.Config, *delegation, string, error) {
+	switch {
+	case f.none && f.path != "":
+		return nil, nil, "", errors.New("-config and -no-config cannot be used together")
+	case f.none:
+		return nil, nil, "none (-no-config): built-in defaults", nil
+	case f.path != "" && slices.Contains(migrate.GolangciNames, filepath.Base(f.path)):
+		dir := filepath.Dir(f.path)
+		return golangci(dir, dir, warn)
+	case f.path != "":
+		sec, err := config.Open(f.path, "lint", warn)
+		if err != nil {
+			return nil, nil, "", err
+		}
+		return parseSection(sec, warn)
+	}
+	src, err := config.Resolve(root, modRoot, "lint", func() (string, error) { return rules.Find(root, modRoot) }, warn)
+	switch {
+	case err != nil:
+		return nil, nil, "", err
+	case src.Found:
+		return parseSection(src.Section, warn)
+	}
+	return golangci(root, modRoot, warn)
+}
+
+func parseSection(sec config.Section, warn io.Writer) (*rules.Config, *delegation, string, error) {
+	if filepath.Base(sec.Path) == rules.LegacyFileName {
+		fmt.Fprintf(warn, "warning: %s is deprecated; rename it to %s\n", sec.Path, rules.FileName)
+	}
+	cfg, err := rules.ParseSection(sec)
+	return cfg, nil, sec.String(), err
+}
+
+func golangci(dir, modRoot string, warn io.Writer) (*rules.Config, *delegation, string, error) {
+	cfg, d, err := readThrough(dir, modRoot, warn)
+	if d == nil {
+		return cfg, d, "none: built-in defaults", err
+	}
+	return cfg, d, d.config + " (golangci-lint config, read through)", err
 }
 
 func readThrough(dir, modRoot string, warn io.Writer) (*rules.Config, *delegation, error) {

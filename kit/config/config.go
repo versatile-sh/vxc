@@ -2,14 +2,13 @@
 package config
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"maps"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
@@ -174,11 +173,20 @@ func Load[O any](path string, schema Schema[O]) (*Config[O], error) {
 // Parse validates data as a configuration file found at path and merges its extends, read relative to path. Every problem is
 // reported as path:line: message, sorted by line.
 func Parse[O any](path string, data []byte, schema Schema[O]) (*Config[O], error) {
-	abs, err := filepath.Abs(path)
+	n, err := parseNode(path, data)
 	if err != nil {
 		return nil, err
 	}
-	c, err := parse(path, data, schema, []string{abs})
+	return ParseSection(Section{Path: path, Node: n, Strict: true}, schema)
+}
+
+// ParseSection is Parse for a section already read, a whole per-tool file or a tool's section of a suite file.
+func ParseSection[O any](s Section, schema Schema[O]) (*Config[O], error) {
+	abs, err := filepath.Abs(s.Path)
+	if err != nil {
+		return nil, err
+	}
+	c, err := parse(s, schema, []string{abs})
 	if err != nil {
 		return nil, err
 	}
@@ -186,22 +194,27 @@ func Parse[O any](path string, data []byte, schema Schema[O]) (*Config[O], error
 	return c, nil
 }
 
-func parse[O any](path string, data []byte, schema Schema[O], stack []string) (*Config[O], error) {
+func parse[O any](s Section, schema Schema[O], stack []string) (*Config[O], error) {
 	l := &layer[O]{}
-	dec := yaml.NewDecoder(bytes.NewReader(data))
-	dec.KnownFields(true)
+	root := s.Node
+	if root == nil {
+		root = &yaml.Node{Kind: yaml.MappingNode}
+	}
 	var found []finding
-	var root yaml.Node
-	if err := dec.Decode(l); err != nil && !errors.Is(err, io.EOF) {
-		found = fromYAML(err)
+	if err := s.Check(reflect.TypeFor[layer[O]]()); err != nil {
+		found = append(found, finding{msg: err.Error(), raw: true})
 	}
 	var parents []*Config[O]
 	if len(found) == 0 {
-		_ = yaml.Unmarshal(data, &root)
-		found = l.validate(&root, schema)
+		if err := s.Decode(l); err != nil {
+			found = fromYAML(err)
+		}
 	}
 	if len(found) == 0 {
-		parents, found = extend(path, l.Extends, schema, stack)
+		found = l.validate(root, schema)
+	}
+	if len(found) == 0 {
+		parents, found = extend(s, l.Extends, schema, stack)
 	}
 	if len(found) > 0 {
 		slices.SortStableFunc(found, func(a, b finding) int { return a.line - b.line })
@@ -209,7 +222,7 @@ func parse[O any](path string, data []byte, schema Schema[O], stack []string) (*
 		for i, f := range found {
 			lines[i] = f.msg
 			if !f.raw {
-				lines[i] = path + ":" + strconv.Itoa(f.line) + ": " + f.msg
+				lines[i] = s.Path + ":" + strconv.Itoa(f.line) + ": " + s.prefix() + f.msg
 			}
 		}
 		return nil, errors.New(strings.Join(lines, "\n"))
@@ -225,11 +238,11 @@ func parse[O any](path string, data []byte, schema Schema[O], stack []string) (*
 	if l.Cache != nil {
 		own.NoCache, own.cacheSet = !*l.Cache, true
 	}
-	if n := value(&root, "options"); n != nil {
+	if n := value(root, "options"); n != nil {
 		own.nodes = []*yaml.Node{n}
 	}
 	for i, o := range l.Overrides {
-		own.Overrides = append(own.Overrides, Override{Files: o.Files, Rules: o.Rules, options: value(&root, "overrides", i, "options")})
+		own.Overrides = append(own.Overrides, Override{Files: o.Files, Rules: o.Rules, options: value(root, "overrides", i, "options")})
 	}
 	if l.Uniq != nil {
 		own.NoUniq, own.uniqSet = !*l.Uniq, true
@@ -243,7 +256,8 @@ func parse[O any](path string, data []byte, schema Schema[O], stack []string) (*
 	return c, nil
 }
 
-func extend[O any](path string, refs []Ref, schema Schema[O], stack []string) ([]*Config[O], []finding) {
+func extend[O any](s Section, refs []Ref, schema Schema[O], stack []string) ([]*Config[O], []finding) {
+	path := s.Path
 	var out []*Config[O]
 	var found []finding
 	for _, r := range refs {
@@ -269,7 +283,11 @@ func extend[O any](path string, refs []Ref, schema Schema[O], stack []string) ([
 		if _, ok := schema.Presets[name]; !ok {
 			child = filepath.Join(filepath.Dir(path), r.Path)
 		}
-		c, err := parse(child, text, schema, append(slices.Clone(stack), name))
+		n, err := parseNode(child, text)
+		var c *Config[O]
+		if err == nil {
+			c, err = parse(Section{Path: child, Node: n, Strict: s.Strict, Warn: s.Warn}, schema, append(slices.Clone(stack), name))
+		}
 		if err != nil {
 			found = append(found, finding{line: r.Line, msg: err.Error(), raw: true})
 			continue

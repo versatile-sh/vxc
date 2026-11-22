@@ -107,15 +107,15 @@ func TestFindSearchesUpToTheStopFolder(t *testing.T) {
 	if err := os.MkdirAll(sub, 0o750); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := rules.Find(sub, root); ok {
+	if got, err := rules.Find(sub, root); err != nil || got != "" {
 		t.Fatal("found a file that does not exist")
 	}
 	want := filepath.Join(root, "a", rules.FileName)
 	if err := os.WriteFile(want, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if got, ok := rules.Find(sub, root); !ok || got != want {
-		t.Fatalf("Find = %q %v, want %q", got, ok, want)
+	if got, err := rules.Find(sub, root); err != nil || got != want {
+		t.Fatalf("Find = %q %v, want %q", got, err, want)
 	}
 }
 

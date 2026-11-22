@@ -13,7 +13,7 @@ require (
 	github.com/daixiang0/gci v0.14.0 // indirect
 	github.com/hexops/gotextdiff v1.0.3 // indirect
 	github.com/klauspost/cpuid/v2 v2.2.10 // indirect
-	github.com/versatile-sh/vxc/kit v0.3.0 // indirect
+	github.com/versatile-sh/vxc/kit v0.3.0
 	github.com/versatile-sh/vxc/parser v0.3.0 // indirect
 	github.com/zeebo/xxh3 v1.1.0 // indirect
 	go.uber.org/atomic v1.7.0 // indirect
