@@ -130,7 +130,7 @@ func forbidCallScenarios() []gen {
 	} {
 		out = append(out, golangci("forbid-call/config-"+cfg.name, cfg.category, "forbid-call config", "forbid-call", cfg.summary,
 			"a.go", cfg.src,
-			".vxlint.yml", "options:\n  forbid-call:\n"+cfg.vx,
+			".vxlint.yml", "uniq-by-line: false\noptions:\n  forbid-call:\n"+cfg.vx,
 			".golangci.yml", "version: \"2\"\nlinters:\n  default: none\n  enable: [forbidigo]\n  settings:\n    forbidigo:\n      analyze-types: true\n      forbid:\n"+cfg.gc+"issues:\n  uniq-by-line: false\n"))
 	}
 	return out
@@ -197,7 +197,7 @@ func denyImportScenarios() []gen {
 	} {
 		out = append(out, golangci("deny-import/config-"+cfg.name, cfg.category, "deny-import config", "deny-import", cfg.summary,
 			"a.go", cfg.src,
-			".vxlint.yml", "options:\n  deny-import:\n"+cfg.vx,
+			".vxlint.yml", "uniq-by-line: false\noptions:\n  deny-import:\n"+cfg.vx,
 			".golangci.yml", "version: \"2\"\nlinters:\n  default: none\n  enable: [depguard]\n  settings:\n    depguard:\n      rules:\n"+cfg.gc+"issues:\n  uniq-by-line: false\n"))
 	}
 	return out
@@ -285,6 +285,9 @@ func nolintScenarios() []gen {
 	} {
 		g := golangci("nolint-unused/"+u.name, Finding, "nolint nolint-unused", u.rules, u.summary+" is reported", "a.go", u.src)
 		g.diverge = "golangci-lint=nolint-unused-text"
+		if u.name == "two-unused" {
+			g.files = append(g.files, ".vxlint.yml", "rules:\n  nolint-unused: error\nuniq-by-line: false\n", ".golangci.yml", GolangciConfig(strings.Fields(u.rules))+"  uniq-by-line: false\n")
+		}
 		out = append(out, g)
 	}
 	out = append(out,
@@ -349,10 +352,12 @@ func lintEdgeScenarios() []gen {
 		g.expect = []string{"vxlint: " + c.vxSays, "golangci-lint: " + c.gcSays}
 		out = append(out, g)
 	}
-	uniq := golangci("exit/uniq-by-line-default", Edge, "exit", "no-init forbid-call", "golangci-lint's default keeps one issue per line; vxlint reports each", "a.go", "package m\n\nimport \"fmt\"\n\nfunc init() { fmt.Println() }\n",
-		".golangci.yml", "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits, forbidigo]\n  settings:\n    forbidigo:\n      forbid:\n        - pattern: '^fmt\\.Print.*$'\n          msg: write through an injected writer or logger\n")
-	uniq.diverge, uniq.class = "golangci-lint=uniq-by-line", "vxlint=findings golangci-lint=findings"
-	out = append(out, uniq,
+	uniqConfig := "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits, forbidigo]\n  settings:\n    forbidigo:\n      forbid:\n        - pattern: '^fmt\\.Print.*$'\n          msg: write through an injected writer or logger\n"
+	uniqSrc := "package m\n\nimport \"fmt\"\n\nfunc init() { fmt.Println() }\n"
+	uniq := golangci("exit/uniq-by-line-default", Finding, "exit", "no-init forbid-call", "one finding per line by default on both sides: the forbid-call one", "a.go", uniqSrc, ".golangci.yml", uniqConfig)
+	uniqOff := golangci("exit/uniq-by-line-off", Finding, "exit", "no-init forbid-call", "uniq-by-line: false reports both findings of the line on both sides", "a.go", uniqSrc,
+		".vxlint.yml", "uniq-by-line: false\n", ".golangci.yml", uniqConfig+"issues:\n  uniq-by-line: false\n")
+	out = append(out, uniq, uniqOff,
 		golangci("exit/clean", Success, "exit", "no-init deny-import forbid-call", "a package with nothing to report exits 0", "a.go", "package m\n\n// F is clean.\nfunc F() int { return 1 }\n"),
 		golangci("exit/all-rules", Finding, "exit", "no-init deny-import forbid-call", "three rules report at once", "a.go", "package m\n\nimport (\n\t\"fmt\"\n\t\"log\"\n)\n\nfunc init() { fmt.Println(); log.Print() }\n"),
 		golangci("exit/findings-and-clean-package", Finding, "exit", "no-init", "one package with a finding and one without", "a.go", "package m\n\nfunc init() {}\n", "b/b.go", "package b\n\n// F is clean.\nfunc F() {}\n"),

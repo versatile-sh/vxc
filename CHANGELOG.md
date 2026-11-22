@@ -6,6 +6,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- vxlint keeps one finding per file and line by default, as golangci-lint's `issues.uniq-by-line` does (the rule that sorts first wins); `uniq-by-line: false` in `.vxlint.yml` reports every finding, and `vxlint migrate` writes it from `issues.uniq-by-line: false`.
 - vxtest resource controls: `--procs`, `--threads` (`GOMAXPROCS` of each test binary), `--cpus`, `--cpuset` and `--nice` (Linux), `--memory` (a size such as `8G`, the scheduler budget and each binary's `GOMEMLIMIT` share), and `--shard i/n` balanced by recorded run time; with none given, `go test`'s behaviour is kept.
 - vxtest records each test binary's time and peak memory: the summary and `--dry-run --format json` (`cost`) give the selected share of the recorded test time, and runs start longest first within `-p` and a memory budget.
 - vxtest keeps passing test results by content, on by default (`vxc/test` under the user cache directory, `--cache dir`, `VXTEST_CACHE`, `--no-cache`): test binaries are keyed on their sources before any build, so a hit costs no compile, link or run, and a fresh checkout reuses results that `go test` reruns because file times changed. Failures are not stored; an unsupported `go test` flag runs plain `go test`.

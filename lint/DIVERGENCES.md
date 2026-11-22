@@ -28,6 +28,3 @@ Status: accepted: a vxc feature on top of behaviour that is otherwise identical.
 
 A `//nolint` directive in `vxlint` accepts the golangci-lint linter names (`gochecknoinits`, `forbidigo`, `depguard`), so existing directives keep working, and also the vxlint rule ids (`no-init`, `forbid-call`, `deny-import`). golangci-lint does not know the vxlint ids, so `//nolint:no-init` suppresses the finding in `vxlint` and nothing in golangci-lint.
 
-## uniq-by-line
-
-golangci-lint keeps one issue per line by default (`issues.uniq-by-line: true`), so `func init() { fmt.Println() }` shows `gochecknoinits` or `forbidigo`, not both. `vxlint` reports every finding. The suites run golangci-lint with `uniq-by-line: false`, which is what makes their findings comparable one by one; one scenario keeps golangci-lint's default to show the difference.

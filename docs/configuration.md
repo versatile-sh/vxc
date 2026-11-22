@@ -66,6 +66,7 @@ exclude:
 | `settings` | Shared settings that rules read; see Settings |
 | `exclude` | Globs of files that are not linted at all |
 | `full-parse` | `true` parses every file in full with `go/parser`, as `-full-parse` does; the default skips function bodies that no rule reads, which is faster but does not report a syntax error inside such a body |
+| `uniq-by-line` | `true` (the default, as golangci-lint's `issues.uniq-by-line`) keeps one finding per file and line, the one of the rule that sorts first; `false` reports every finding |
 | `cache` | `false` runs without the result cache, as `-no-cache` does; the default reuses the findings of files that did not change, see Result cache |
 | `typed` | A list of typed analyzers to run with the syntax rules, or `[all]`; see [Typed analyzers](#typed-analyzers). `-typed` beats it |
 
@@ -107,6 +108,7 @@ rules: {no-init: error}
 | `overrides` | The lists are joined in order, so the child's overrides are checked last and win |
 | `exclude` | The lists are joined |
 | `full-parse` | The last file that sets it wins |
+| `uniq-by-line` | The last file that sets it wins |
 | `cache` | The last file that sets it wins |
 | `settings` | Key by key |
 
