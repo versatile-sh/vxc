@@ -64,6 +64,7 @@ type outFile struct {
 	Options   *outOptions   `yaml:"options,omitempty"`
 	Overrides []outOverride `yaml:"overrides,omitempty"`
 	Exclude   []string      `yaml:"exclude,omitempty"`
+	ExcludeRE []string      `yaml:"exclude-regexp,omitempty"`
 	Typed     []string      `yaml:"typed,omitempty"`
 	Uniq      *bool         `yaml:"uniq-by-line,omitempty"`
 }
@@ -79,7 +80,7 @@ func (p *plan) render() (string, error) {
 			levels[r] = "off"
 		}
 	}
-	out := outFile{Rules: levelMap{levels}, Exclude: p.exclude, Typed: p.typed}
+	out := outFile{Rules: levelMap{levels}, Exclude: p.exclude, ExcludeRE: p.excludeRE, Typed: p.typed}
 	if p.noUniq {
 		off := false
 		out.Uniq = &off

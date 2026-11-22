@@ -57,6 +57,7 @@ func Lint(args []string, out, errOut io.Writer) error {
 	var nf newCodeFlags
 	nf.register(fs)
 	maxWarnings := fs.Int("max-warnings", -1, "fail the run, exit 1, when there are more warnings than this; -1 never does")
+	physical := fs.Bool("physical-positions", false, "report the position in the file read, not the one a //line directive names (golangci-lint reports the directive position)")
 	ignoreNolint := fs.Bool("ignore-nolint", false, "report what //nolint directives would silence, to compare with tools that do not read them")
 	var tf struct{ names, cacheDir, loader, off string }
 	noCache := fs.Bool("no-cache", false, "run without reading or writing the cache, for the syntax rules and the typed analyzers")
@@ -128,9 +129,9 @@ func Lint(args []string, out, errOut io.Writer) error {
 	if len(chosen) > 0 || len(analyzers) == 0 {
 		var results *cache.Run
 		if !*noCache {
-			results = openCache(cacheRun{dir: tf.cacheDir, root: root, modRoot: modRoot, modPath: mod, build: build, shallow: shallow, ignoreNolint: *ignoreNolint, cfg: cfg, chosen: chosen}, errOut)
+			results = openCache(cacheRun{dir: tf.cacheDir, root: root, modRoot: modRoot, modPath: mod, build: build, shallow: shallow, ignoreNolint: *ignoreNolint, physical: *physical, cfg: cfg, chosen: chosen}, errOut)
 		}
-		res = service.Lint(files, service.Options{Rules: chosen, Load: build.Load, Workers: *workers, Schedule: sched, Module: golang.Module{Root: modRoot, Path: mod}, Filter: filter, FilterBodies: filterBodies, Shallow: shallow, Cache: results})
+		res = service.Lint(files, service.Options{Rules: chosen, Load: build.Load, Workers: *workers, Schedule: sched, Module: golang.Module{Root: modRoot, Path: mod}, Filter: filter, FilterBodies: filterBodies, Shallow: shallow, Physical: *physical, Cache: results})
 		if results != nil {
 			if err := results.Close(); err != nil {
 				fmt.Fprintf(errOut, "warning: the result cache was not fully written: %v\n", err)

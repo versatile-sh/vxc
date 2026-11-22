@@ -35,14 +35,10 @@ Comparison note: with `b.go` at mode 000 next to a clean `a.go`, vxlint exits 2 
 
 `-new-from-patch` reads the paths of a patch the way `git apply` does: a path with no `a/` or `b/` prefix (a plain `diff -u` of two files) and a path followed by a tab and a timestamp (the header of GNU `diff -u`) both name the file. golangci-lint's filter, golangci/revgrep v0.8.0, does not match either form to a file, so its findings on the added lines are dropped and it exits 0. `vxlint` counts the added lines as new and reports them. Scenarios `new-code/no-prefix` and `new-code/tab-after-path`.
 
-## line-directive-position
-
-A `//line` directive moves the position golangci-lint reports to the file and line the directive names (`other.go:100:0`). `vxlint` reports the physical position of the finding in the file it read, so an editor jumps to the code that is wrong; the finding and its text are the same. Scenarios `forbid-call/line-directive` and `deny-import/log-line-directive`.
-
 ## folder-names
 
 A folder whose name is not a valid import path element, such as `a b` or `café`, makes `go list` report a malformed import path, and golangci-lint ends with that error and reports nothing. `vxlint` reads the files of the folder and reports their findings. Scenarios `forbid-call/space-in-dir` and `forbid-call/unicode-package-dir`.
 
-## exclude-glob-anchoring
+## physical-positions
 
-`exclude` globs of `.vxlint.yml` are anchored at the folder of the config: `legacy/**` excludes the `legacy` folder of the root and not `x/legacy`. golangci-lint's `exclusions.paths` entries are unanchored regular expressions: `legacy/` also matches `x/legacy/`. Use `**/legacy/**` for the second reading. Scenario `exclusions/glob-nested-same-name`.
+Status: an explicit option, off by default. By default `vxlint` reports the position a `//line` directive names, as golangci-lint does. With `-physical-positions` it reports the position in the file it read, so an editor jumps to the code that is wrong; the finding and its text are the same. Scenario `forbid-call/line-directive-physical`; the default is pinned by `forbid-call/line-directive` and `deny-import/log-line-directive`.

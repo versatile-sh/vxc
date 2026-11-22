@@ -64,7 +64,8 @@ exclude:
 | `options` | Options of one rule, under the rule id; see below. A list you give replaces the default list, it does not extend it |
 | `overrides` | A list of `{files, rules, options}`. The levels and the options of every override whose globs match the file apply in order, and the last one wins; see Overrides |
 | `settings` | Shared settings that rules read; see Settings |
-| `exclude` | Globs of files that are not linted at all |
+| `exclude` | Globs of files that are not linted at all, anchored at the folder of the config |
+| `exclude-regexp` | Regular expressions that are not anchored, matched anywhere in the slash path of a file relative to the config folder, as golangci-lint matches `exclusions.paths`; a file that matches is not linted. `legacy/` also matches `x/legacy/a.go` |
 | `full-parse` | `true` builds every function body into the tree, as `-full-parse` does; a syntax error inside a body is reported either way, so the key is kept for compatibility |
 | `uniq-by-line` | `true` (the default, as golangci-lint's `issues.uniq-by-line`) keeps one finding per file and line, the one of the rule that sorts first; `false` reports every finding |
 | `cache` | `false` runs without the result cache, as `-no-cache` does; the default reuses the findings of files that did not change, see Result cache |
@@ -106,7 +107,7 @@ rules: {no-init: error}
 | `rules`, `categories` | Key by key: the later level wins |
 | `options` | Option by option: a list you give replaces the list it names, the other options stay |
 | `overrides` | The lists are joined in order, so the child's overrides are checked last and win |
-| `exclude` | The lists are joined |
+| `exclude`, `exclude-regexp` | The lists are joined |
 | `full-parse` | The last file that sets it wins |
 | `uniq-by-line` | The last file that sets it wins |
 | `cache` | The last file that sets it wins |
@@ -209,7 +210,7 @@ It looks in `dir` and in the module root, and in `.config/lint/` of each, for `.
 | `nolintlint` | `nolint-unused` | Partial: only unused `//nolint:rule` of vxlint rules |
 | Versatile shared lint config | `doc-comment`, `adr-ref`, `clock-seam`, `env-root`, `layout` | Complete; `errstring` and `noskipenv` have no rule |
 | Severities | level `warn` or `error` | `severity.default` and `severity.rules` with `linters` |
-| Exclusions | `exclude` and `overrides` | Plain path regular expressions become globs, and an exclusion rule with `path` and `linters` becomes an override that turns the rule `off` |
+| Exclusions | `exclude` and `overrides` | `exclusions.paths`, `exclude-dirs`, `exclude-files` and `run.skip-dirs` carry over unchanged as `exclude-regexp`, and an exclusion rule with `path` and `linters` becomes an override that turns the rule `off` |
 
 golangci-lint presets (`linters.presets`) do not map to vxlint categories, which group vxlint's own rules, so migrate keeps reading them as before and writes no `categories`. Every rule that is not migrated is written as `off`, so the file runs only what the old config ran. Anything else is listed as unsupported: other linters, exclusions with `text`, `source` or `path-except`, regular expressions that are not plain paths, and `issues.new*`. Keep running the original tool for those. `//nolint` comments need no change: vxlint reads them with the golangci-lint semantics. Exit codes: 0 done, 1 nothing to migrate, 2 an error, including an existing `.vxlint.yml` without `-force`.
 

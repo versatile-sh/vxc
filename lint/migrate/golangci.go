@@ -1,6 +1,7 @@
 package migrate
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -188,12 +189,11 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 
 func (p *plan) excludeRegexes(res []string, source, key string) {
 	for _, re := range res {
-		g, ok := regexGlobs(re, true)
-		if !ok {
-			p.add(source, key, "", Unsupported, "regular expression "+re+" is not a plain path; add a glob to exclude by hand")
+		if _, err := regexp.Compile(re); err != nil {
+			p.add(source, key, "", Unsupported, "regular expression "+re+" does not compile: "+err.Error())
 			continue
 		}
-		p.addExclude(g...)
+		p.addExcludeRegexp(re)
 	}
 }
 

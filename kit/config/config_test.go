@@ -248,3 +248,18 @@ func TestCacheIsOnUntilAFileTurnsItOffAndTheLastFileWins(t *testing.T) {
 		t.Error("cache: maybe is accepted")
 	}
 }
+
+func TestExcludeRegexpIsUnanchoredAndValidated(t *testing.T) {
+	c, err := config.Parse("t.yml", []byte("exclude-regexp: ['legacy/', '\\.pb\\.go$']\n"), schema)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for rel, want := range map[string]bool{"legacy/a.go": true, "x/legacy/a.go": true, "legacy2/a.go": false, "x/a.pb.go": true, "a.go": false} {
+		if c.Excluded(rel) != want {
+			t.Errorf("Excluded(%q) = %v, want %v", rel, !want, want)
+		}
+	}
+	if _, err := config.Parse("t.yml", []byte("exclude-regexp: ['([']\n"), schema); err == nil {
+		t.Error("a regular expression that does not compile was accepted")
+	}
+}

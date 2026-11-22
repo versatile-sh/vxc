@@ -21,6 +21,7 @@ usage: vxlint [flags] [dir]
 | `-count` |  | imprime apenas os totais |
 | `-format` | `string` | text, json, sarif, github (padrão "text") |
 | `-full-parse` |  | analisa cada arquivo por completo, para que um erro de sintaxe dentro do corpo de uma função seja reportado |
+| `-physical-positions` |  | reporta a posição no arquivo lido, não a que uma diretiva //line indica (o padrão é a posição da diretiva, como no golangci-lint) |
 | `-ignore-nolint` |  | reporta o que as diretivas //nolint silenciariam, para comparar com ferramentas que não as leem |
 | `-no-cache` |  | executa sem ler nem gravar o cache, para as regras de sintaxe e os analisadores tipados |
 | `-no-config` |  | ignora qualquer .vxlint.yml |

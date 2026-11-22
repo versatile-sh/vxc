@@ -174,7 +174,7 @@ func claims() []claim {
 				t.Fatalf("text: %q", out)
 			}
 		}},
-		{doc, "| `exclude` | Globs of files that are not linted at all |", func(t *testing.T) {
+		{doc, "| `exclude` | Globs of files that are not linted at all, anchored at the folder of the config |", func(t *testing.T) {
 			t.Helper()
 			dir := module(t)
 			write(t, dir, map[string]string{".vxlint.yml": "exclude: [m.go]\n"})
