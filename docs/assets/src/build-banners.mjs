@@ -63,12 +63,28 @@ const runs = (parts, x, y) => {
 const mark = (x, y, s) =>
   `<g transform="translate(${x} ${y}) scale(${s})"><rect width="1024" height="1024" rx="160" fill="#151a22"/><rect width="1024" height="190" fill="#1a1f27"/><rect y="190" width="1024" height="4" fill="#2a313c"/><circle cx="320" cy="96" r="22" fill="#3a424e"/><circle cx="392" cy="96" r="22" fill="#3a424e"/><circle cx="464" cy="96" r="22" fill="#c6f432"/><path d="M158 467L310 541V581L158 655V617L287 561L158 505Z" fill="#3a424e"/><path d="M376 432H441L521 688H532L612 432H677L578 732H477Z" fill="#f5f5f2"/><rect x="716" y="694.5" width="149" height="37.5" rx="9" fill="#c6f432"/></g>`;
 
-const frame = (t, w, h, label, body, kind) => {
+// Optional mascot: a PNG path (relative to readme.assets.json) or {src, height, right, top}, embedded as base64.
+const mascotCache = new Map();
+const mascotOf = (m, h) => {
+  if (!m) return null;
+  const { src, height = 0.8, right = 24, top } = typeof m === "string" ? { src: m } : m;
+  if (!mascotCache.has(src)) mascotCache.set(src, readFileSync(resolve(here, src)).toString("base64"));
+  const size = r(h * height);
+  // with `top` the mascot floats in the corner and reserves no width
+  return { b64: mascotCache.get(src), size, right, reserved: top === undefined ? size + right + 16 : 0, y: top ?? r((h - size) / 2) };
+};
+const mascotEl = (t, m, w) => {
+  const x = r(w - m.right - m.size);
+  const glow = t === THEMES.dark ? `<defs><radialGradient id="mg"><stop offset="0.45" stop-color="#c6f432" stop-opacity="0.2"/><stop offset="1" stop-color="#c6f432" stop-opacity="0"/></radialGradient></defs><circle cx="${r(x + m.size / 2)}" cy="${r(m.y + m.size / 2)}" r="${r(m.size * 0.62)}" fill="url(#mg)"/>` : "";
+  return `${glow}<image href="data:image/png;base64,${m.b64}" x="${x}" y="${m.y}" width="${m.size}" height="${m.size}"/>`;
+};
+
+const frame = (t, w, h, label, body, kind, mascot) => {
   const grid = [];
   for (let x = 64; x < w; x += 64) grid.push(`M${x} 0V${h}`);
   for (let y = 64; y < h; y += 64) grid.push(`M0 ${y}H${w}`);
   const glow = t.glow ? `<rect width="${w}" height="${h}" fill="url(#l)"/>` : "";
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"${kind ? ` data-kind="${kind}"` : ""} role="img" aria-label="${esc(label)}"><title>${esc(label)}</title><defs><radialGradient id="l" cx="0.5" cy="0" r="0.75"><stop offset="0" stop-color="#fff" stop-opacity="${t.glow}"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><clipPath id="c"><rect width="${w}" height="${h}" rx="16"/></clipPath>${defs()}</defs><g clip-path="url(#c)"><rect width="${w}" height="${h}" fill="${t.bg}"/><path d="${grid.join("")}" stroke="${t.line}" stroke-opacity="${t.grid}" fill="none"/>${glow}${body}</g><rect x="0.5" y="0.5" width="${w - 1}" height="${h - 1}" rx="15.5" fill="none" stroke="${t.line}" stroke-opacity="0.18"/></svg>\n`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"${kind ? ` data-kind="${kind}"` : ""} role="img" aria-label="${esc(label)}"><title>${esc(label)}</title><defs><radialGradient id="l" cx="0.5" cy="0" r="0.75"><stop offset="0" stop-color="#fff" stop-opacity="${t.glow}"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><clipPath id="c"><rect width="${w}" height="${h}" rx="16"/></clipPath>${defs()}</defs><g clip-path="url(#c)"><rect width="${w}" height="${h}" fill="${t.bg}"/><path d="${grid.join("")}" stroke="${t.line}" stroke-opacity="${t.grid}" fill="none"/>${glow}${body}${mascot ? mascotEl(t, mascot, w) : ""}</g><rect x="0.5" y="0.5" width="${w - 1}" height="${h - 1}" rx="15.5" fill="none" stroke="${t.line}" stroke-opacity="0.18"/></svg>\n`;
 };
 
 const wordmark = (t, x, y, size) => runs([[mono, "versatile", size, t.ink], [mono, ".sh", size, t.accentText]], x, y);
@@ -83,8 +99,9 @@ const hero = (t) => {
   reset();
   const w = 1200;
   const h = 540;
-  const cx = w / 2;
-  const max = w - 160;
+  const m = mascotOf(spec.mascot, h);
+  const cx = (w - (m?.reserved ?? 0)) / 2;
+  const max = w - 160 - (m?.reserved ?? 0);
   const size = shrink(serif, spec.name, 128, 76, max, "hero name");
   const [lead, accent, tail = ""] = spec.pitch;
   let ps = 50;
@@ -98,7 +115,7 @@ const hero = (t) => {
   const tags = spec.tags ?? [];
   const tagW = tags.map((tag) => width(mono, tag, 18) + 36);
   const rowW = tagW.reduce((a, b) => a + b, 0) + 14 * Math.max(0, tags.length - 1);
-  if (rowW > w - 96) throw new Error("hero tags overflow");
+  if (rowW > max + 64) throw new Error("hero tags overflow");
   let px = cx - rowW / 2;
   const pills = tags
     .map((tag, i) => {
@@ -117,15 +134,16 @@ const hero = (t) => {
     `<path d="M${cx - 48} 400H${cx + 48}" stroke="${t.accent}" stroke-width="2"/>`,
     pills,
   ].join("");
-  return frame(t, w, h, spec.heroLabel ?? `${spec.name}: ${lead}${accent}${tail} ${spec.sub}`, body);
+  return frame(t, w, h, spec.heroLabel ?? `${spec.name}: ${lead}${accent}${tail} ${spec.sub}`, body, undefined, m);
 };
 
-const section = (t, kicker, plain, accent) => {
+const section = (t, kicker, plain, accent, mascot) => {
   reset();
   const w = 960;
   const h = 168;
-  const cx = w / 2;
-  const max = w - 96;
+  const m = mascotOf(mascot, h);
+  const cx = (w - (m?.reserved ?? 0)) / 2;
+  const max = w - 96 - (m?.reserved ?? 0);
   let size = 64;
   const titleW = (n) => width(serif, plain, n) + width(italic, accent, n);
   while (titleW(size) > max && size > 44) size -= 2;
@@ -139,7 +157,7 @@ const section = (t, kicker, plain, accent) => {
     text(mono, crumb, bx + 38, 58, 20, t.muted),
     runs([[serif, plain, size, t.ink], [italic, accent, size, t.accentText]], cx - titleW(size) / 2, 132),
   ].join("");
-  return frame(t, w, h, `${plain}${accent}`.trim(), body);
+  return frame(t, w, h, `${plain}${accent}`.trim(), body, undefined, m);
 };
 
 const pipeline = (t, d) => {
@@ -504,6 +522,6 @@ const emit = (name, fn) => {
   }
 };
 emit("banner-hero", hero);
-for (const [slug, kicker, plain, accent] of spec.sections ?? []) emit(`section-${slug}`, (t) => section(t, kicker, plain, accent));
+for (const [slug, kicker, plain, accent, mascot] of spec.sections ?? []) emit(`section-${slug}`, (t) => section(t, kicker, plain, accent, mascot));
 for (const d of spec.diagrams ?? []) emit(`diagram-${d.slug}`, (t) => diagram(t, d));
 console.log(`wrote ${count} images to ${out}`);
