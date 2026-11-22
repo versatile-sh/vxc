@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -24,7 +25,7 @@ func TestForbidCallMatchesForbidigoCLI(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.CommandContext(t.Context(), "forbidigo", "-set_exit_status", "-tests=false", "-analyze_types",
+	cmd := exec.CommandContext(t.Context(), "forbidigo", "-set_exit_status", "-tests=true", "-analyze_types",
 		"{p: '^fmt\\.Print.*$', msg: write through an injected writer or logger}",
 		"{p: '^context\\.(Background|TODO)$', msg: inherit the caller context}", "--", "./...")
 	cmd.Dir = dir
@@ -52,7 +53,9 @@ func TestForbidCallMatchesForbidigoCLI(t *testing.T) {
 			dropped++
 			continue
 		}
-		lines = append(lines, m[2]+": "+m[1])
+		if l := m[2] + ": " + m[1]; !slices.Contains(lines, l) {
+			lines = append(lines, l)
+		}
 	}
 	t.Logf("forbidigo findings in generated files, removed before the comparison: %d", dropped)
 	parity(t, dir, rule, "forbidigo", exit, normalize(t, dir, []byte(strings.Join(lines, "\n"))))

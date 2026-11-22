@@ -14,10 +14,11 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 
 ## Não lançado
 
-{/* i18n-section:7ddfcef0b4c7 */}
+{/* i18n-section:e5d75babf78f */}
 
 ### Corrigido
 
+- O `forbid-call` ignora exemplos godoc em arquivos de teste, como o `exclude_godoc_examples` do forbidigo faz por padrão: uma função `Example` e um exemplo de arquivo inteiro (um `Example`, nenhum `Test` ou `Benchmark`, outra declaração).
 - O vxlint reporta um achado na posição que uma diretiva `//line` nomeia (o padrão do golangci-lint, impresso com coluna 0 quando a diretiva não tem uma); `-physical-positions` reporta a posição no arquivo lido.
 - O vxlint ignora em silêncio um arquivo Go sem permissão de leitura, como o golangci-lint faz; `-fail-unreadable` faz disso um erro.
 - O `.vxlint.yml` aceita `exclude-regexp`, expressões regulares sem âncora casadas como o golangci-lint casa `exclusions.paths`; o `vxlint migrate` escreve ali, sem alteração, `exclusions.paths`, `exclude-dirs`, `exclude-files` e `skip-dirs`.

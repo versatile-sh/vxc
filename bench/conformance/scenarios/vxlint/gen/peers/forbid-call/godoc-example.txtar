@@ -1,0 +1,23 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: peers forbid-call
+rules: forbid-call
+summary: a call inside a godoc Example function is skipped, as forbidigo's exclude_godoc_examples defaults to true
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- a_test.go --
+package m_test
+
+import (
+	"fmt"
+	"testing"
+)
+
+func TestX(t *testing.T) {}
+
+func ExampleF() { fmt.Println(1) }

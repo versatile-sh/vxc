@@ -75,8 +75,6 @@ const forbidigoExclusions = `    rules:
       - path: '(^|/)(app|cmd)/'
         linters: [forbidigo]
       - path: '(^|/)main\.go$'
-        linters: [forbidigo]
-      - path: '_test\.go'
         linters: [forbidigo]`
 
 func TestGolangciRulesMatchGolangciLint(t *testing.T) {

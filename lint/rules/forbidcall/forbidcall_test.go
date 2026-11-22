@@ -193,3 +193,28 @@ func TestTestsSettingDecidesWhetherTestFilesAreChecked(t *testing.T) {
 		})
 	}
 }
+
+func TestGodocExamplesAreSkippedAsForbidigoDoes(t *testing.T) {
+	for _, c := range []struct {
+		name, src string
+		want      int
+	}{
+		{"example function", "package m\n\nimport \"fmt\"\n\nfunc TestX(t *testing.T) {}\n\nfunc ExampleF() { fmt.Println(1) }\n", 0},
+		{"test function", "package m\n\nimport \"fmt\"\n\nfunc TestX() { fmt.Println(1) }\n\nfunc ExampleF() {}\n", 1},
+		{"method named Example", "package m\n\nimport \"fmt\"\n\ntype T struct{}\n\nfunc (T) ExampleF() { fmt.Println(1) }\n\nfunc TestX() {}\n", 1},
+		{"whole file example", "package m\n\nimport \"fmt\"\n\nvar v = fmt.Sprint(1)\n\nfunc helper() { fmt.Println(v) }\n\nfunc Example() { helper() }\n", 0},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			src := []byte(c.src)
+			f, err := parser.ParseFile(token.NewFileSet(), "a_test.go", src, parser.ParseComments)
+			if err != nil {
+				t.Fatal(err)
+			}
+			n := 0
+			forbidcall.Rule{}.Check(port.File{AST: f, Src: src, Path: "a_test.go", Test: true, PkgPath: modulePath, Module: modulePath}, func(token.Pos, string, ...any) { n++ })
+			if n != c.want {
+				t.Errorf("findings = %d, want %d", n, c.want)
+			}
+		})
+	}
+}

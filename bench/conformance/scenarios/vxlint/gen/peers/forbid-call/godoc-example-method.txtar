@@ -1,0 +1,25 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: peers forbid-call
+rules: forbid-call
+summary: a method named Example is no godoc example
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- a_test.go --
+package m_test
+
+import (
+	"fmt"
+	"testing"
+)
+
+type T struct{}
+
+func (T) ExampleF() { fmt.Println(1) }
+
+func TestX(t *testing.T) {}

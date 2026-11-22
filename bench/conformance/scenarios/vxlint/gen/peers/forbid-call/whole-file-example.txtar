@@ -1,0 +1,20 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: peers forbid-call
+rules: forbid-call
+summary: a whole-file example (one Example, no Test or Benchmark, another declaration) is skipped
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+-- a_test.go --
+package m_test
+
+import "fmt"
+
+func helper() { fmt.Println(1) }
+
+func Example() { helper() }

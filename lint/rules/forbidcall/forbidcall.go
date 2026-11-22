@@ -118,6 +118,9 @@ func (r Rule) CheckStore(t shallow.Tree, report port.Report) bool {
 	if !t.Full {
 		return false
 	}
+	if t.File.Test && wholeFileExample(t) {
+		return true
+	}
 	st, info := t.Store, t.Resolved()
 	var visit func(id vx.NodeID) bool
 	walk := func(id vx.NodeID) {
@@ -129,6 +132,9 @@ func (r Rule) CheckStore(t shallow.Tree, report port.Report) bool {
 		switch st.Kind[id] {
 		case vx.KindFuncDecl:
 			fn := st.FuncDecl(id)
+			if name, _ := t.Ident(fn.Name()); t.File.Test && fn.Recv() == 0 && strings.HasPrefix(string(name), "Example") {
+				return false
+			}
 			walk(fn.Type())
 			walk(fn.Body())
 		case vx.KindValueSpec:
@@ -170,6 +176,28 @@ func (r Rule) CheckStore(t shallow.Tree, report port.Report) bool {
 	}
 	walk(1)
 	return true
+}
+
+func wholeFileExample(t shallow.Tree) bool {
+	st := t.Store
+	decls := st.Root(1).Decls()
+	if len(decls) < 2 {
+		return false
+	}
+	examples := 0
+	for _, d := range decls {
+		if st.Kind[d] != vx.KindFuncDecl || st.FuncDecl(d).Recv() != 0 {
+			continue
+		}
+		name, _ := t.Ident(st.FuncDecl(d).Name())
+		switch {
+		case strings.HasPrefix(string(name), "Test"), strings.HasPrefix(string(name), "Benchmark"):
+			return false
+		case strings.HasPrefix(string(name), "Example"):
+			examples++
+		}
+	}
+	return examples == 1
 }
 
 func possible(t shallow.Tree, s *settings, names map[string]string, dots []string) bool {
