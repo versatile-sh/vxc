@@ -3,7 +3,7 @@
   "pitch": ["High-performance Go tools: lint, format and test ", "in milliseconds", "."],
   "sub": "gvlint lints today; gvfmt and gvtest are planned.",
   "badge": "MIT",
-  "tags": ["gvlint: 17x warm, 1,150x cold", "Same findings as vlint", "gvfmt, gvtest planned", "Go"],
+  "tags": ["gvlint: 15x warm, ~1,500x cold", "Same findings as vlint", "gvfmt, gvtest planned", "Go"],
   "heroLabel": "go-versatile: High-performance Go tools: lint, format and test in milliseconds. gvlint lints today; gvfmt and gvtest are planned.",
   "sections": [
     ["what-it-is", "overview", "What it ", "is"],
