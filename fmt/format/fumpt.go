@@ -544,7 +544,7 @@ func (r *fumptCheck) block(id vx.NodeID) bool {
 		return r.line(rbrace) > r.line(lbrace)+1
 	}
 	var sign, cond vx.NodeID
-	parent := f.Parent[id]
+	parent := f.Parent(id)
 	switch f.Kind[parent] {
 	case vx.KindFuncDecl:
 		sign = f.FuncDecl(parent).Type()
