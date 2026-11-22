@@ -103,31 +103,3 @@ Same method as round 1, plus an alternating A/B script (25 to 60 runs per binary
 Profile of the final version on kubernetes (CPU, four threads): `go/parser.ParseFile` is 63 percent (the scanner 29 percent, `token.Lookup` keyword map 4.6 percent, `growslice` in the parser 9 percent), `ast.Walk` from the rules 14 percent, `adr-ref` 9 percent, `mallocgc` 10 percent, file reads (syscalls) 5.5 percent.
 
 A custom scanner and declaration-level parser is the only large lever left. The five rules need the comments, the imports, the top-level declarations with their docs and struct fields, string literals and `pkg.Name` selectors; function bodies can be skipped by brace matching after scanning them for comments and strings. Estimate: 2 to 3 times less CPU than `go/parser` plus the walks, which would put kubernetes near 0.2 s and prometheus near 0.05 s on four cores, with the file reads and the directory walk as the floor. The cost is exact equivalence for `doc-comment` (grouped declarations, directives) and for the shadowing logic of `clock-seam`, which needs a real scope model.
-
-## TypeScript linters, for reference
-
-The same procedure applied to the TypeScript tools, on a private React application of 2,562 files and 240,137 lines. A ratio is given only where both tools reported the same findings.
-
-| Equal work | Slower tool | Faster tool | Speedup |
-|---|---|---|---|
-| 11 built-in rules, 1,557 findings in both (same file and line) | ESLint 9.39.5: 15.28 s (13.83), 639 MB | oxlint 1.94.0: 0.126 s (0.114), 97 MB | 121x |
-| 26 custom JavaScript rules, the same code in both hosts, 36 findings in both | ESLint: 14.06 s (12.82), 531 MB | oxlint `jsPlugins`: 1.44 s (1.37), 193 MB | 9.8x |
-| Type check, the same errors | TypeScript 6.0.3 `tsc`: 44.17 s, 2,066 MB | TypeScript 7.0.2 `tsc`: 7.17 s, 1,976 MB | 6.2x |
-
-Other rows, different rule sets, not comparable to each other:
-
-| Command | Wall | Peak RSS |
-|---|---|---|
-| ESLint, the application's full configuration | 55.97 s | 886 MB |
-| the same with `--concurrency=4` | 37.70 s | 2,916 MB |
-| the same with `--cache`, cold then warm | 63.86 s, then 0.786 s | 224 MB warm |
-| oxlint, default rules | 0.159 s | 98 MB |
-| oxlint `--type-aware` | 3.13 s | 1,213 MB (largest process only) |
-| Biome 2.6.8, default rules | 1.18 s | 327 MB |
-| `tsgo` 7.0.0-dev.20260707.2 | 8.15 s | 1,885 MB |
-
-Notes:
-
-- `react-hooks/exhaustive-deps` reported 106 findings in ESLint and 114 in oxlint, so it is not in the equal-rule set.
-- Columns differ on 43 of the 1,557 built-in findings, all on lines with non-ASCII characters: the two tools count columns in different units.
-- The full-configuration ESLint row varied between sessions: a second clean session measured 65.3 s (59.8 s minimum). One run of the first session overlapped other work and is excluded.

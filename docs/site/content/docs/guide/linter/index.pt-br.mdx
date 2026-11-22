@@ -21,14 +21,14 @@ O vxlint roda regras da Camada S: cada uma lê um arquivo parseado e nunca vê t
 - [`vxlint migrate`](/docs/guide/linter/migrate), que escreve um `.vxlint.yml` a partir de uma configuração do golangci-lint, revive, staticcheck ou go-lint.
 - Os mesmos achados em toda execução: ordenados por arquivo, linha e coluna, qualquer que seja o agendamento ou o número de workers.
 
-{/* i18n-section:bd993a52273b */}
+{/* i18n-section:70c5593bb4d8 */}
 
 ## Não nesta versão
 
-- Regras tipadas ([lint com verificação de tipos](/docs/guide/linter/type-aware) está planejado).
-- Um corretor automático ([correções automáticas](/docs/guide/linter/automatic-fixes) estão planejadas).
-- Um servidor de linguagem ([LSP](/docs/guide/linter/lsp-config-reference) está planejado).
-- Um cache. Uma execução é rápida o bastante para que ainda não haja o que guardar; um cache por hash de conteúdo está no [roadmap](/docs/guide/roadmap).
+- Regras tipadas: uma camada tipada sobre pacotes mantidos em memória está planejada.
+- Um fixer: o vxlint reporta, nunca edita arquivos.
+- Um language server.
+- Um cache: uma execução já é rápida o bastante para que ainda não haja o que guardar.
 
 {/* i18n-section:6a071b77fff8 */}
 

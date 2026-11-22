@@ -1,10 +1,11 @@
 import type { Route } from './+types/docs';
-import { DocsLayout } from 'fumadocs-ui/layouts/docs';
-import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/docs/page';
+import { DocsLayout } from 'fumadocs-ui/layouts/notebook';
+import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/notebook/page';
 import { getBreadcrumbItems } from 'fumadocs-core/breadcrumb';
 import { docs, source, type Status } from '@/lib/source';
 import { baseOptions } from '@/lib/layout.shared';
 import { langOf, prefix } from '@/lib/i18n';
+import { sectionOf, sectionTree } from '@/lib/sections';
 import { seo } from '@/lib/seo';
 import { ui } from '@/lib/ui';
 import { useMDXComponents } from '@/components/mdx';
@@ -79,12 +80,13 @@ function Content({ path, status, lang }: { path: string; status: Status | null; 
 }
 
 export default function Page({ loaderData }: Route.ComponentProps) {
-  const { path, lang, status } = loaderData;
-  const pageTree = useMemo(() => source.getPageTree(lang), [lang]);
+  const { path, lang, status, url } = loaderData;
+  const pageTree = useMemo(() => sectionTree(source.getPageTree(lang), sectionOf(url), prefix(lang), { learn: ui[lang].nav.learn }), [lang, url]);
+  const base = baseOptions(lang);
   usePreloadPages(lang);
 
   return (
-    <DocsLayout {...baseOptions(lang)} tree={pageTree}>
+    <DocsLayout {...base} nav={{ ...base.nav, mode: 'auto' }} tabs={false} tree={pageTree}>
       <Content path={path} status={status} lang={lang} />
     </DocsLayout>
   );

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Bench, BenchGroup, Corpus, Measure } from './bench-model';
+import type { Bench, BenchGroup, Corpus, Feature, Market, Measure, Series } from './bench-model';
 
 type HistoryRow = {
   session: string;
@@ -13,11 +13,31 @@ type HistoryRow = {
   rss_mb: number | null;
   findings: number | null;
   rules: string[];
+  date: string;
+  runs: number | null;
+  ratio: number | null;
+  ratio_ci95: [number, number] | null;
 };
 
 type DataRow = { tool: string; tier: string; note?: string; warm_s?: number; cold_s?: number; cpu_s?: number; rss_mb?: number; findings?: number; ours?: boolean; status?: string };
 type DataCorpus = { id: string; name: string; pin: string; size: string; rows: DataRow[] };
-type Data = { machine: string; versions: string; corpora: DataCorpus[]; market: { vxfmt: { peers: { direct: { tool: string; why: string }[] } } } };
+type DataMarket = {
+  completeness: Feature[];
+  landscape: { tool: string; approach: string; numbers: string; license: string; source: string }[];
+  peers: { direct: { tool: string; why: string }[] };
+};
+type Data = {
+  machine: string;
+  versions: string;
+  corpora: DataCorpus[];
+  parity: { corpus: string; rule: string; reference: string; vxlint: number; vlint: number }[];
+  tactics: { name: string; status: string; before: string; after: string; why: string }[];
+  market: Record<'vxlint' | 'vxfmt' | 'vxtest', DataMarket>;
+};
+
+const goOnly = <T,>(items: T[]): T[] => items.filter((x) => !/\b(oxc|oxlint|eslint|biome|prettier|oxfmt|ruff|black|dprint|typescript)\b/i.test(JSON.stringify(x)));
+
+const FIVE = 'doc-comment,adr-ref,clock-seam,env-root,layout';
 
 const benchmarks = join(process.cwd(), '../benchmarks');
 
@@ -105,5 +125,29 @@ export function buildBench(dir: string = benchmarks): Bench {
     return { id, name: dc?.name ?? id, repo: repos[id]!, pin: pins.get(id) ?? null, size: dc?.size ?? null, files: goFiles[id] ?? null, groups };
   });
 
-  return { machine: data.machine, versions: data.versions, corpora: result, formatPeers: data.market.vxfmt.peers.direct };
+  const market = (m: DataMarket): Market => ({
+    completeness: goOnly(m.completeness),
+    landscape: goOnly(m.landscape).map((l) => ({ tool: l.tool, approach: l.approach, numbers: l.numbers, license: l.license, source: l.source })),
+    peers: goOnly(m.peers.direct),
+  });
+  const evolution: Series[] = ['prometheus', 'kubernetes'].map((corpus) => ({
+    corpus,
+    rules: 'doc-comment, adr-ref, clock-seam, env-root, layout',
+    points: history
+      .filter((h) => h.tool === 'gvlint' && h.corpus === corpus && h.mode === 'warm' && h.median_s !== null && h.rules.join(',') === FIVE)
+      .map((h) => ({ session: h.session, date: h.date, s: h.median_s! })),
+  }));
+  return {
+    machine: data.machine,
+    versions: data.versions,
+    corpora: result,
+    formatPeers: goOnly(data.market.vxfmt.peers.direct),
+    intervals: history
+      .filter((h) => h.tool === 'gvlint' && h.ratio_ci95 && h.runs && h.session !== 'stats-demo')
+      .map((h) => ({ corpus: h.corpus, session: h.session, runs: h.runs!, ratio: h.ratio!, lo: h.ratio_ci95![0], hi: h.ratio_ci95![1] })),
+    parity: data.parity.map((p) => ({ corpus: p.corpus, rule: p.rule, reference: p.reference, ours: p.vxlint, theirs: p.vlint })),
+    evolution,
+    tactics: goOnly(data.tactics).map((t) => ({ name: t.name, status: t.status, before: t.before, after: t.after, why: t.why })),
+    market: { vxlint: market(data.market.vxlint), vxfmt: market(data.market.vxfmt), vxtest: market(data.market.vxtest) },
+  };
 }

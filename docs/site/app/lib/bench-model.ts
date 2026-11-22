@@ -19,7 +19,33 @@ export type Corpus = { id: string; name: string; repo: string; pin: string | nul
 
 export type FormatPeer = { tool: string; why: string };
 
-export type Bench = { machine: string; versions: string; corpora: Corpus[]; formatPeers: FormatPeer[] };
+export type Interval = { corpus: string; session: string; runs: number; ratio: number; lo: number; hi: number };
+
+export type Parity = { corpus: string; rule: string; reference: string; ours: number; theirs: number };
+
+export type Point = { session: string; date: string; s: number };
+
+export type Series = { corpus: string; rules: string; points: Point[] };
+
+export type Tactic = { name: string; status: string; before: string; after: string; why: string };
+
+export type Feature = { feature: string; peers: string; status: string };
+
+export type Peer = { tool: string; approach: string; numbers: string; license: string; source: string };
+
+export type Market = { completeness: Feature[]; landscape: Peer[]; peers: FormatPeer[] };
+
+export type Bench = {
+  machine: string;
+  versions: string;
+  corpora: Corpus[];
+  formatPeers: FormatPeer[];
+  intervals: Interval[];
+  parity: Parity[];
+  evolution: Series[];
+  tactics: Tactic[];
+  market: Record<'vxlint' | 'vxfmt' | 'vxtest', Market>;
+};
 
 /** Baseline time over our time, when both were measured in the same scenario. */
 export function speedup(group: BenchGroup, scenario: Scenario): number | null {

@@ -1,16 +1,17 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { spawnSync } from "node:child_process";
-import { escapeMdx, rewriteLinks, sections, stripTitle } from "../src/markdown";
+import { escapeMdx, goOnly, rewriteLinks, sections, stripTitle } from "../src/markdown";
 
 const repo = join(import.meta.dir, "../../..");
 const out = join(import.meta.dir, "../content/docs");
 const read = (path: string) => readFileSync(join(repo, path), "utf8");
 const written: string[] = [];
 
-function page(path: string, fm: { title: string; description: string; status?: string }, body: string, from: string) {
+function page(path: string, fm: { title: string; description: string; status?: string; draft?: boolean }, body: string, from: string) {
   const lines = ["---", `title: ${JSON.stringify(fm.title)}`, `description: ${JSON.stringify(fm.description)}`];
   if (fm.status) lines.push(`status: ${fm.status}`);
+  if (fm.draft) lines.push("draft: true");
   lines.push(`source: ${JSON.stringify(from)}`, "---", "", body.trim(), "");
   const file = join(out, `${path}.mdx`);
   mkdirSync(dirname(file), { recursive: true });
@@ -136,14 +137,14 @@ page(
 page(
   "guide/benchmarks",
   { title: "Benchmarks", description: "Every measured result of vxlint, with its corpus, versions and caveats. Same findings before any ratio." },
-  fromRepo("docs/benchmarks/results.md", `The sortable tables, the chart and the parity table are in the [benchmark report](/benchmarks/report.html). How each number is measured: [Benchmark methodology](/docs/learn/benchmark-methodology).\n\n${stripTitle(read("docs/benchmarks/results.md"))}`),
+  fromRepo("docs/benchmarks/results.md", `The sortable tables, the chart and the parity table are in the [benchmark report](/benchmarks/report.html). How each number is measured: [Benchmark methodology](/docs/learn/benchmark-methodology).\n\n${goOnly(stripTitle(read("docs/benchmarks/results.md")))}`),
   "docs/benchmarks/results.md",
 );
 
 page(
   "learn/benchmark-methodology",
   { title: "Benchmark methodology", description: "The procedure every published number follows: equal work, pinned cores, warm-up, medians and the statistics." },
-  fromRepo("docs/benchmarks/methodology.md", stripTitle(read("docs/benchmarks/methodology.md"))),
+  fromRepo("docs/benchmarks/methodology.md", goOnly(stripTitle(read("docs/benchmarks/methodology.md")))),
   "docs/benchmarks/methodology.md",
 );
 
@@ -363,7 +364,7 @@ page(
   "lint/rules",
 );
 
-const rulesMeta = { title: "Rules", pages: ["index", ...ordered.map((r) => r.id), "nolint-unused"] };
+const rulesMeta = { title: "Rules", pages: [...ordered.map((r) => r.id), "nolint-unused"] };
 writeFileSync(join(out, "guide/linter/rules/meta.json"), `${JSON.stringify(rulesMeta, null, 2)}\n`);
 writeFileSync(join(out, "guide/linter/rules/meta.pt-br.json"), `${JSON.stringify({ ...rulesMeta, title: "Regras" }, null, 2)}\n`);
 
@@ -381,7 +382,7 @@ const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\n/g, " ");
 
 page(
   "guide/roadmap",
-  { title: "Roadmap", description: "What ships, what is planned and what is only research, as the benchmark report records it." },
+  { title: "Roadmap", description: "What ships, what is planned and what is only research, as the benchmark report records it.", draft: true },
   fromRepo(
     "docs/benchmarks/src/data.json",
     ["| Item | Status | What |", "|---|---|---|", ...data.roadmap.map((r) => `| ${cell(r.title)} | ${cell(r.status)} | ${cell(r.text)} |`), "", "The same list is in the Overview tab of the [benchmark report](/benchmarks/report.html)."].join("\n"),

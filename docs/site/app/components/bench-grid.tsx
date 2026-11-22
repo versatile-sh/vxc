@@ -2,7 +2,6 @@ import { useId, useState } from 'react';
 import { speedup, type Bench, type BenchGroup, type BenchRow, type Scenario } from '@/lib/bench-model';
 import type { Lang } from '@/lib/i18n';
 
-type Family = 'lint' | 'fmt';
 type Tab = Scenario | 'cached';
 
 export type GridCopy = {
@@ -89,7 +88,6 @@ function GroupRows({ group, scenario, lang, t, bodyId }: { group: BenchGroup; sc
 }
 
 export function BenchGrid({ bench, lang, t }: { bench: Bench; lang: Lang; t: GridCopy }) {
-  const [family, setFamily] = useState<Family>('lint');
   const [tab, setTab] = useState<Tab>('warm');
   const [corpusId, setCorpusId] = useState('prometheus');
   const id = useId();
@@ -100,14 +98,7 @@ export function BenchGrid({ bench, lang, t }: { bench: Bench; lang: Lang; t: Gri
   return (
     <div className="grid-shell">
       <div className="grid-controls">
-        <div role="group" aria-label={t.family.lint + ' / ' + t.family.fmt} className="segmented">
-          {(['lint', 'fmt'] as const).map((f) => (
-            <button key={f} type="button" aria-pressed={family === f} onClick={() => setFamily(f)}>
-              {t.family[f]}
-            </button>
-          ))}
-        </div>
-        {family === 'lint' ? (
+        {(
           <div role="group" aria-label={t.scenario.warm} className="segmented">
             {(['warm', 'cold', 'cached'] as const).map((s) => (
               <button key={s} type="button" aria-pressed={tab === s} onClick={() => setTab(s)}>
@@ -115,10 +106,9 @@ export function BenchGrid({ bench, lang, t }: { bench: Bench; lang: Lang; t: Gri
               </button>
             ))}
           </div>
-        ) : null}
+        )}
       </div>
 
-      {family === 'lint' ? (
         <>
           <div role="group" aria-label={t.corpus} className="corpus-pills">
             {bench.corpora.map((c) => (
@@ -160,50 +150,6 @@ export function BenchGrid({ bench, lang, t }: { bench: Bench; lang: Lang; t: Gri
             </div>
           )}
         </>
-      ) : (
-        <>
-          <p className="scenario-note">{t.fmtIntro}</p>
-          <div className="table-scroll" tabIndex={0} role="region" aria-label={t.family.fmt}>
-            <table className="bench-table">
-              <thead>
-                <tr>
-                  <th scope="col">{t.cols.tool}</th>
-                  <th scope="col">{t.fmtWhy}</th>
-                  <th scope="col">{t.cols.time}</th>
-                  <th scope="col">{t.cols.cpu}</th>
-                  <th scope="col">{t.cols.ram}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr data-ours>
-                  <th scope="row" className="tool">
-                    vxfmt
-                  </th>
-                  <td className="work">{t.fmtPlanned}</td>
-                  <td className="time">
-                    <span className="missing">{t.notMeasured}</span>
-                  </td>
-                  <td className="num">—</td>
-                  <td className="num">—</td>
-                </tr>
-                {bench.formatPeers.map((p) => (
-                  <tr key={p.tool}>
-                    <th scope="row" className="tool">
-                      {p.tool}
-                    </th>
-                    <td className="work">{p.why}</td>
-                    <td className="time">
-                      <span className="missing">{t.notMeasured}</span>
-                    </td>
-                    <td className="num">—</td>
-                    <td className="num">—</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
       <p className="machine">{t.machine}: {bench.machine}.</p>
     </div>
   );

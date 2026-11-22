@@ -10,7 +10,6 @@ import { buildBench } from '@/lib/bench';
 import { BenchGrid } from '@/components/bench-grid';
 import { IrisLink } from '@/components/iris';
 import { CopyCommand } from '@/components/copy';
-import { StatusBadge } from '@/components/status';
 import { DiscordMark, GitHubMark } from '@/components/logo';
 
 const install = 'go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest';
@@ -130,27 +129,6 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           </div>
         </section>
 
-        <section className="band" aria-labelledby="tools-title">
-          <div className="band-head centered">
-            <Mascot stage={5} />
-            <div id="tools-title">
-              <Headline lines={t.grid.lines} />
-            </div>
-            <p className="lead">{t.grid.lead}</p>
-          </div>
-          <ul className="tools">
-            {t.tools.map((tool) => (
-              <li key={tool.id} data-status={tool.status}>
-                <Link to={`${p}${tool.href}`}>
-                  <span className="tool-name">{tool.name}</span>
-                  <span className="tool-what">{tool.what}</span>
-                  <StatusBadge status={tool.status} label={t.status[tool.status]} />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-
         <section className="band split reverse" aria-labelledby="how-title">
           <div className="band-head">
             <div id="how-title">
@@ -235,7 +213,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           </nav>
           <nav aria-label={t.footer.tools}>
             <p>{t.footer.tools}</p>
-            {t.tools.slice(0, 4).map((tool) => (
+            {t.tools.map((tool) => (
               <Link key={tool.id} to={`${p}${tool.href}`}>
                 {tool.name}
               </Link>

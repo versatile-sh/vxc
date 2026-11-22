@@ -1,7 +1,7 @@
 {
   "title": "vxlint",
   "pages": [
-    "index",
+    "[Visão geral](/pt-br/docs/guide/linter)",
     "---Configurar e integrar---",
     "quickstart",
     "configuration",
@@ -15,8 +15,6 @@
     "multi-file-analysis",
     "output-formats",
     "exit-codes",
-    "automatic-fixes",
-    "type-aware",
     "custom-rules",
     "---Migração---",
     "migrate",
@@ -24,7 +22,6 @@
     "rules",
     "cli",
     "config-file-reference",
-    "lsp-config-reference",
     "versioning"
   ]
 }

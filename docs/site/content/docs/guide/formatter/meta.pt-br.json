@@ -1,7 +1,7 @@
 {
   "title": "vxfmt",
   "pages": [
-    "index",
+    "[Visão geral](/pt-br/docs/guide/formatter)",
     "---Configurar e integrar---",
     "quickstart",
     "configuration",

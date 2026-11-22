@@ -32,14 +32,7 @@ const en: Strings = {
   },
   tools: [
     { id: 'vxlint', name: 'vxlint', what: 'Linter: syntax rules per file, in parallel', status: 'available', href: '/docs/guide/linter' },
-    { id: 'vxfmt', name: 'vxfmt', what: 'Formatter', status: 'planned', href: '/docs/guide/formatter' },
-    { id: 'vxtest', name: 'vxtest', what: 'Runs only the tests a change affects', status: 'research', href: '/docs/guide/test-runner' },
     { id: 'vxbench', name: 'vxbench', what: 'Benchmarks and probes for the suite', status: 'developer', href: '/docs/guide/bench' },
-    { id: 'parser', name: 'Parser', what: 'Scanner and shallow parse', status: 'internal', href: '/docs/guide/parser' },
-    { id: 'type-checker', name: 'Type checker', what: 'Tier T: typed rules on resident packages', status: 'planned', href: '/docs/guide/type-checker' },
-    { id: 'resolver', name: 'Resolver', what: 'Module paths and build constraints', status: 'internal', href: '/docs/guide/resolver' },
-    { id: 'transformer', name: 'Transformer', what: 'Source-to-source rewrites', status: 'research', href: '/docs/guide/transformer' },
-    { id: 'minifier', name: 'Minifier', what: 'Smaller Go output', status: 'research', href: '/docs/guide/minifier' },
   ],
   meta: {
     title: 'vxc: high-performance Go tools',
@@ -133,10 +126,6 @@ const en: Strings = {
         q: 'How do I run it in CI?',
         a: 'Run vxlint -full-parse, so a syntax error inside a function body is reported, and pick -format github for annotations or -format sarif for code scanning. Exit 1 means error findings; exit 2 means a failure.',
       },
-      {
-        q: 'Is there a formatter or a test runner?',
-        a: 'Not yet. vxfmt is planned and vxtest is in research; neither binary exists. Their pages say what each is meant to do.',
-      },
     ],
   },
   close: {
@@ -169,14 +158,7 @@ const ptBr: Strings = {
   },
   tools: [
     { id: 'vxlint', name: 'vxlint', what: 'Linter: regras de sintaxe por arquivo, em paralelo', status: 'available', href: '/docs/guide/linter' },
-    { id: 'vxfmt', name: 'vxfmt', what: 'Formatador', status: 'planned', href: '/docs/guide/formatter' },
-    { id: 'vxtest', name: 'vxtest', what: 'Roda só os testes que uma mudança afeta', status: 'research', href: '/docs/guide/test-runner' },
     { id: 'vxbench', name: 'vxbench', what: 'Benchmarks e sondas da suíte', status: 'developer', href: '/docs/guide/bench' },
-    { id: 'parser', name: 'Parser', what: 'Scanner e parse raso', status: 'internal', href: '/docs/guide/parser' },
-    { id: 'type-checker', name: 'Verificador de tipos', what: 'Camada T: regras tipadas sobre pacotes residentes', status: 'planned', href: '/docs/guide/type-checker' },
-    { id: 'resolver', name: 'Resolver', what: 'Caminhos de módulo e restrições de build', status: 'internal', href: '/docs/guide/resolver' },
-    { id: 'transformer', name: 'Transformer', what: 'Reescritas de código para código', status: 'research', href: '/docs/guide/transformer' },
-    { id: 'minifier', name: 'Minifier', what: 'Saída Go menor', status: 'research', href: '/docs/guide/minifier' },
   ],
   meta: {
     title: 'vxc: ferramentas Go de alto desempenho',
@@ -269,10 +251,6 @@ const ptBr: Strings = {
       {
         q: 'Como rodo no CI?',
         a: 'Rode vxlint -full-parse, para que um erro de sintaxe dentro de um corpo de função seja relatado, e escolha -format github para anotações ou -format sarif para code scanning. Saída 1 quer dizer achados de erro; saída 2, uma falha.',
-      },
-      {
-        q: 'Existe um formatador ou um executor de testes?',
-        a: 'Ainda não. O vxfmt está planejado e o vxtest em pesquisa; nenhum dos dois binários existe. As páginas deles dizem o que cada um deve fazer.',
       },
     ],
   },

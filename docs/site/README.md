@@ -22,6 +22,7 @@ mise run site:check    # the gate, part of mise run check
 | `scripts/assets.ts` | Copies the mascot stages and the benchmark report into `public/` before a build |
 | `scripts/postbuild.ts` | Writes each page as Markdown (`<page>.md`), `llms.txt`, `llms-full.txt`, `sitemap.xml` and `robots.txt` |
 | `scripts/check-links.ts` | Fails on any internal link of the built site that leads nowhere |
+| `scripts/check-sidebar.ts` | Fails when a label or a link appears twice in a built sidebar, or a sidebar link leads nowhere |
 | `scripts/i18n.ts` | `status`, `check`, `extract`, `apply` for the pt-BR pages |
 | `scripts/og.ts` | Renders the social cards `public/og/{en,pt-br}.png`, the logo mascot `public/vx-platypus.png` and `public/favicon.png` from mascot stage 1 (needs `rsvg-convert` and ImageMagick; run by hand, commit the result) |
 
@@ -44,3 +45,9 @@ English is the default language and has no URL prefix; pt-BR lives under `/pt-br
 - The landing page is a real page at `/`, not a redirect to the docs.
 - Machine-readable output is kept and extended: `llms.txt`, `llms-full.txt` and every page as Markdown, plus `sitemap.xml`, `robots.txt`, canonical and hreflang links, Open Graph cards and JSON-LD.
 - No Mermaid, artifact, catalog or diagram components: no page uses them yet.
+
+## Navigation and visibility
+
+The header holds the top-level sections (Guide, vxlint, Benchmarks, Contribute); the sidebar shows only the active section's tree, built by `app/lib/sections.ts` from the page tree, each item once.
+
+A page with `status: planned`, `research`, `internal` or `coming-soon`, or `draft: true`, stays in the repository but is left out of the build: no route, no search entry, no sitemap or `llms.txt` line (`src/visibility.ts`). When the tool ships, change its status and add its folder back to `content/docs/guide/meta.json`.
