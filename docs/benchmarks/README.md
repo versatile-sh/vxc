@@ -6,9 +6,10 @@
 
 | File | Role |
 |---|---|
-| `src/report.html` | Template: styles, the page markup and the script. It holds no data |
-| `src/data.json` | Every number and every text the page shows |
-| `src/build-report.mjs` | Inlines the three fonts and `data.json` into the template and writes `index.html` |
+| `src/report.html` | Template: styles, the page markup and the script. It holds no data and no copy |
+| `src/data.json` | Every number, and the English text of the data (notes, labels, log, roadmap) |
+| `src/i18n.json` | The locales and the dictionary of every other string, in `pt-BR` and `en` |
+| `src/build-report.mjs` | Inlines the three fonts, `data.json` and `i18n.json` into the template and writes `index.html` |
 | `index.html` | The result: one self-contained file, opened from disk, no network |
 
 ## Rebuild
@@ -26,20 +27,21 @@ Top level keys:
 | Key | Type | Used by |
 |---|---|---|
 | `name`, `short`, `version`, `pitch` | strings | Header |
-| `machine`, `versions`, `measured` | strings | Method tab |
+| `machine`, `versions` | strings | Method tab |
+| `measured` | `[first, last]`, two ISO dates | Method tab, formatted as a range per locale |
 | `tiers` | object, id to label | Tier chips in the Results tab |
 | `kinds` | object, `syntax` and `typed` to label | Analysis chips and the presets |
 | `corpora` | array, see below | Overview, Results, Method |
 | `parity` | array of `{corpus, rule, gvlint, vlint}` | Parity table |
 | `ships`, `notShipped` | list of `{name, text}`, string | Overview |
 | `schedules`, `phases`, `recheck` | `{corpus, items: [{label, note, v, ours}]}`; schedules use `lo` and optional `hi` instead of `v`, plus `speedup` | Charts in the Under the hood tab |
-| `landscape`, `tsReference`, `patterns` | arrays | Market comparison tab |
+| `landscape`, `tsReference`, `patterns` | arrays; a `tsReference` entry is `{work, slow: {tool, s}, fast: {tool, s}, x}` with numbers, never formatted strings | Market comparison tab |
 | `matrix` | `{cols, rows}`; a row is the feature, then one cell per column | golangci-lint vs gvlint tab |
-| `log` | array of `{date, title, text}`, grouped by date in order | Development log tab |
+| `log` | array of `{date, title, text}`, `date` an ISO day, grouped by date in order | Development log tab |
 | `roadmap` | array of `{title, status, text}` | Roadmap tab |
 | `method.notes` | array of strings | Method tab |
 
-Text fields accept backticks for inline code. Nothing else is interpreted; everything is escaped.
+Text fields accept backticks for inline code and `**bold**`. Nothing else is interpreted; everything is escaped. Write numbers that the page can compute as numbers, so each locale formats them; a number inside a sentence is written in the sentence of each locale.
 
 A corpus is `{id, name, pin, size, rows}`. A row is:
 
@@ -53,9 +55,35 @@ A corpus is `{id, name, pin, size, rows}`. A row is:
 | `ours` | `true` highlights the row and colours its bars |
 | `status` | `killed` greys the row |
 
+## Languages
+
+The page ships in Brazilian Portuguese (`pt-BR`) and English (`en`). The first visit follows `navigator.language` (anything starting with `pt` gives `pt-BR`, anything else `en`); the header switch (`PT | EN`) saves the choice in `localStorage` (`gv-lang`) and in the URL; `?lang=pt-BR` or `?lang=en` overrides both. The language is set on `<html lang>` before the first paint, and the tab hash routes do not change.
+
+`src/i18n.json` has this shape:
+
+| Key | Content |
+|---|---|
+| `default` | The fallback locale, `en` |
+| `locales` | List of `{tag, short, name}`: the tag, the two letters on the switch, the name in its own language |
+| `messages.<tag>.ui` | Nested dictionary of every string the template and the script show: tab names, controls, captions, chart notes, empty and error states, `aria-label` and `title` text, the text of the diagrams. Use `{name}` for values the script fills in, and `.one` and `.other` keys for plurals |
+| `messages.<tag>.data` | An overlay on `data.json`: the same shape, only the translated text fields, with `null` where an array item has nothing to translate. Arrays merge by position. `en` has none, because `data.json` already holds the English |
+
+The template marks static text with `data-i18n="key"` (plain text), `data-h="key"` (backticks and `**bold**` allowed) and `data-i18n-attr="attr:key;attr:key"`. The script reads the rest through `t("key", {param})`. A missing key falls back to `en`, then to the key itself.
+
+Numbers go through `Intl.NumberFormat` and dates through `Intl.DateTimeFormat` with the locale, so `pt-BR` shows `15,3×` and `15.381` and `en` shows `15.3×` and `15,381`. A number written inside a sentence of the dictionary is written in the style of that locale.
+
+The build fails when a locale lacks a `ui` key that `en` has, or has an extra one.
+
+### Add a locale
+
+1. Add `{ "tag": "es", "short": "ES", "name": "Español" }` to `locales`.
+2. Copy `messages.en.ui` to `messages.es.ui` and translate every value, keeping the `{name}` parameters.
+3. Add `messages.es.data` with the translated text of `data.json` (notes, tier and kind labels, ships, charts, tables, log, roadmap, method notes, corpus sizes).
+4. Run `mise run report`, open `index.html?lang=es` and check every tab.
+
 ## Add a corpus
 
-Append an object to `corpora` with its rows, then rebuild. The switcher, the tier chips with their counts, the chart and the cold and warm view follow by themselves. The Overview table uses the first two corpora and, in each, the first `equal` row with `ours` and the first without it.
+Append an object to `corpora` with its rows, add its `size` (and `name`, `pin` when they need it) to the `data` overlay of each locale, then rebuild. The switcher, the tier chips with their counts, the chart and the cold and warm view follow by themselves. The Overview table uses the first two corpora and, in each, the first `equal` row with `ours` and the first without it.
 
 ## Add a row
 
@@ -63,7 +91,7 @@ Add it to the corpus `rows`. Give it a `tier` and, for the presets, a `kind`. A 
 
 ## Presets
 
-The preset buttons of the Results tab are defined in `PRESETS` in `src/report.html`: each sets tier filters, a kind, a required column and a sort key in one step. When a preset leaves the current corpus empty the page switches to the first corpus that has rows.
+The preset buttons of the Results tab are defined in `PRESETS` in `src/report.html` (their label and note are in the dictionary under `presets.<id>`): each sets tier filters, a kind, a required column and a sort key in one step. When a preset leaves the current corpus empty the page switches to the first corpus that has rows.
 
 ## Navigation
 
