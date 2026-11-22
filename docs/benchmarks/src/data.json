@@ -7,7 +7,7 @@
   "2026-11-21",
   "2026-11-22"
  ],
- "machine": "AMD Ryzen 7 5700X (8 cores, 16 threads), 46 GB, Linux; 4 physical cores (taskset 0-3), nice 19; one warm-up then five runs (two on kubernetes); median",
+ "machine": "AMD Ryzen 7 5700X (8 cores, 16 threads), 48 GB RAM, Linux; 4 physical cores (taskset 0-3), nice 19; one warm-up then five runs (two on kubernetes); median",
  "versions": "Go 1.27.3 · vlint v0.3.1 (go-lint a4a87c7) · golangci-lint 2.15.0 · staticcheck 2026.2.2 · revive 1.17.1 · gocritic 0.15.0 · errcheck 1.30.0 · ineffassign 0.2.0 · woofmt 0.1.5 · tree-sitter-go 0.25",
  "tiers": {
   "equal": "Same rule, same findings",
@@ -2378,7 +2378,7 @@
  "fmtPeers": {
   "source": "versatile-sh/research-harness, branch research/go-versatile-lint, studies/go-versatile-lint/notes/gvfmt-scout.md and gvfmt-scout-data/ (results.tsv, history.jsonl)",
   "measured": "2026-11-22",
-  "machine": "AMD Ryzen 7 5700X, 46 GB, Linux; 4 cores (taskset 0-3, GOMAXPROCS=4), nice 19, memory capped at 8 GB; one warm-up then five warm runs; cold runs with GOCACHE, the golangci-lint cache and XDG_CACHE_HOME deleted",
+  "machine": "AMD Ryzen 7 5700X, 48 GB RAM, Linux; 4 cores (taskset 0-3, GOMAXPROCS=4), nice 19, memory capped at 8 GB; one warm-up then five warm runs; cold runs with GOCACHE, the golangci-lint cache and XDG_CACHE_HOME deleted",
   "versions": "Go 1.27.3 (gofmt) · gofumpt v0.12.0 · goimports (x/tools v0.53.0) · gci v0.14.0 · golines v0.13.0 · golangci-lint 2.15.0",
   "modes": "Read-only modes: `gofmt -l`, `gofumpt -l`, `goimports -l`, `gci list`, `golines -l`, `golangci-lint fmt --diff` with one formatter or all five; no corpus file was rewritten.",
   "corpora": [

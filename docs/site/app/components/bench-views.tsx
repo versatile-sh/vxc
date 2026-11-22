@@ -115,6 +115,7 @@ type Metric3 = 'warm' | 'cold' | 'rss';
 /** Three cards, warm, cold and peak memory: golangci-lint against vxlint on the same work, drawn to scale, with the per-repository table behind Details. */
 export function OverviewCards({ bench, lang, t }: { bench: Bench; lang: Lang; t: ViewsCopy }) {
   const [open, setOpen] = useState<Metric3 | null>(null);
+  const [shown, setShown] = useState<Metric3>('warm');
   const rows = bench.corpora.flatMap((corpus) => {
     const g = corpus.groups.find((x) => x.title === 'golangci-equal-2026-11-22');
     if (!g) return [];
@@ -130,7 +131,10 @@ export function OverviewCards({ bench, lang, t }: { bench: Bench; lang: Lang; t:
     return a && b ? a / b : null;
   };
   const metrics: Metric3[] = ['warm', 'cold', 'rss'];
+  const sm = shown;
+  const sunit: Metric = sm === 'rss' ? 'rss' : 's';
   return (
+    <div className="metric-block">
     <div className="metric-cards">
       {metrics.map((m) => {
         const best = rows.reduce<(typeof rows)[number] | null>((acc, r) => ((ratio(r, m) ?? 0) > (acc ? (ratio(acc, m) ?? 0) : 0) ? r : acc), null);
@@ -141,7 +145,7 @@ export function OverviewCards({ bench, lang, t }: { bench: Bench; lang: Lang; t:
         const unit: Metric = m === 'rss' ? 'rss' : 's';
         const expanded = open === m;
         return (
-          <section key={m} className="metric-card" aria-label={t.cards.title[m]}>
+          <section key={m} className="metric-card" aria-label={t.cards.title[m]} data-open={expanded || undefined}>
             <p className="metric-name">{t.cards.title[m]}</p>
             <p className="metric-head">{t.cards.headline[m](times(x, lang))}</p>
             <div className="metric-bars">
@@ -157,53 +161,57 @@ export function OverviewCards({ bench, lang, t }: { bench: Bench; lang: Lang; t:
               </span>
             </div>
             <p className="metric-caption">{t.cards.caption[m]}</p>
-            <button type="button" className="metric-toggle" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : m)}>
+            <button type="button" className="metric-toggle" aria-expanded={expanded} aria-controls="metric-details" onClick={() => { setOpen(expanded ? null : m); if (!expanded) setShown(m); }}>
               {t.cards.details}
               <ChevronDown aria-hidden="true" className="menu-chevron" />
             </button>
-            <div className="metric-more" data-open={expanded || undefined}>
-              <div>
-                <table className="rank-table metric-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">{t.corpus}</th>
-                      <th scope="col" className="num">golangci-lint</th>
-                      <th scope="col" className="num">vxlint</th>
-                      <th scope="col" className="num">×</th>
-                      {m === 'warm' ? <th scope="col" className="num">{t.cards.ci}</th> : null}
-                      <th scope="col" className="num">{t.cards.runs}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((r) => {
-                      const rx = ratio(r, m);
-                      return (
-                        <tr key={r.corpus.id}>
-                          <th scope="row">
-                            <span className="mono">{r.corpus.name}</span>
-                            <span className="metric-repo">
-                              {t.corpora[r.corpus.id]}
-                              {r.corpus.size ? ` · ${r.corpus.size}` : ''}
-                            </span>
-                          </th>
-                          <td className="num">{fmt(value(r, m, 'base'), unit, lang) ?? '—'}</td>
-                          <td className="num ours">{fmt(value(r, m, 'ours'), unit, lang) ?? '—'}</td>
-                          <td className="num">{rx ? <strong>{times(rx, lang)}</strong> : '—'}</td>
-                          {m === 'warm' ? <td className="num">{r.ci ? `${times(r.ci.lo, lang)}–${times(r.ci.hi, lang)}` : '—'}</td> : null}
-                          <td className="num">{(m === 'cold' ? r.base.cold.runs : r.base.warm.runs) ?? '—'}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-                <a className="tool-bench-more" href={`${lang === 'en' ? '' : '/pt-br'}${docsRoute}/guide/linter/benchmarks`}>
-                  {t.cards.all}
-                </a>
-              </div>
-            </div>
           </section>
         );
       })}
+    </div>
+    <div id="metric-details" className="metric-more" data-open={open ? true : undefined} aria-hidden={!open}>
+      <div>
+        <p className="metric-name">{t.cards.title[sm]}</p>
+        <div className="table-scroll">
+          <table className="rank-table metric-table">
+            <thead>
+              <tr>
+                <th scope="col">{t.corpus}</th>
+                <th scope="col" className="num">golangci-lint</th>
+                <th scope="col" className="num">vxlint</th>
+                <th scope="col" className="num">×</th>
+                {sm === 'warm' ? <th scope="col" className="num">{t.cards.ci}</th> : null}
+                <th scope="col" className="num">{t.cards.runs}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => {
+                const rx = ratio(r, sm);
+                return (
+                  <tr key={r.corpus.id}>
+                    <th scope="row">
+                      <span className="mono">{r.corpus.name}</span>
+                      <span className="metric-repo">
+                        {t.corpora[r.corpus.id]}
+                        {r.corpus.size ? ` · ${r.corpus.size}` : ''}
+                      </span>
+                    </th>
+                    <td className="num">{fmt(value(r, sm, 'base'), sunit, lang) ?? '—'}</td>
+                    <td className="num ours">{fmt(value(r, sm, 'ours'), sunit, lang) ?? '—'}</td>
+                    <td className="num">{rx ? <strong>{times(rx, lang)}</strong> : '—'}</td>
+                    {sm === 'warm' ? <td className="num">{r.ci ? `${times(r.ci.lo, lang)}–${times(r.ci.hi, lang)}` : '—'}</td> : null}
+                    <td className="num">{(sm === 'cold' ? r.base.cold.runs : r.base.warm.runs) ?? '—'}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <a className="tool-bench-more" href={`${lang === 'en' ? '' : '/pt-br'}${docsRoute}/guide/linter/benchmarks`}>
+          {t.cards.all}
+        </a>
+      </div>
+    </div>
     </div>
   );
 }

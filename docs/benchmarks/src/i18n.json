@@ -540,7 +540,7 @@
    },
    "data": {
     "pitch": "Ferramentas Go de alta performance: lint, formatação e testes em milissegundos.",
-    "machine": "AMD Ryzen 7 5700X (8 núcleos, 16 threads), 46 GB, Linux; 4 núcleos físicos (taskset 0-3), nice 19; um aquecimento e depois cinco execuções (duas no kubernetes); mediana",
+    "machine": "AMD Ryzen 7 5700X (8 núcleos, 16 threads), 48 GB RAM, Linux; 4 núcleos físicos (taskset 0-3), nice 19; um aquecimento e depois cinco execuções (duas no kubernetes); mediana",
     "tiers": {
      "equal": "Mesma regra, mesmos achados",
      "tool": "Linter isolado",
@@ -1987,7 +1987,7 @@
      }
     },
     "fmtPeers": {
-     "machine": "AMD Ryzen 7 5700X, 46 GB, Linux; 4 núcleos (taskset 0-3, GOMAXPROCS=4), nice 19, memória limitada a 8 GB; um aquecimento e cinco execuções quentes; execuções frias com GOCACHE, o cache do golangci-lint e XDG_CACHE_HOME apagados",
+     "machine": "AMD Ryzen 7 5700X, 48 GB RAM, Linux; 4 núcleos (taskset 0-3, GOMAXPROCS=4), nice 19, memória limitada a 8 GB; um aquecimento e cinco execuções quentes; execuções frias com GOCACHE, o cache do golangci-lint e XDG_CACHE_HOME apagados",
      "modes": "Modos só de leitura: `gofmt -l`, `gofumpt -l`, `goimports -l`, `gci list`, `golines -l`, `golangci-lint fmt --diff` com um formatador ou os cinco; nenhum arquivo dos corpora foi reescrito.",
      "profile": {
       "items": [

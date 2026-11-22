@@ -1950,3 +1950,19 @@ html.lenis body {
     transition: none;
   }
 }
+
+.metric-block {
+  display: flex;
+  flex-direction: column;
+}
+.metric-card[data-open] {
+  border-color: var(--answer);
+  box-shadow: inset 0 0 0 1px var(--answer);
+}
+.metric-block > .metric-more > div {
+  padding-top: 1rem;
+}
+.metric-block > .metric-more .metric-table th,
+.metric-block > .metric-more .metric-table td {
+  padding: 0.625rem 1rem !important;
+}

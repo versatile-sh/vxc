@@ -149,7 +149,7 @@ export function buildBench(dir: string = benchmarks, lang: 'en' | 'pt-br' = 'en'
       .map((h) => ({ session: h.session, date: h.date, s: h.median_s! })),
   }));
   return {
-    machine: data.machine.replace('46 GB', '48 GB'),
+    machine: data.machine,
     versions: data.versions.replace(/vlint [^·]*· /, ''),
     corpora: result,
     formatPeers: goOnly(data.market.vxfmt.peers.direct),
