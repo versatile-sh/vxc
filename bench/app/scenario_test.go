@@ -108,3 +108,73 @@ func TestCacheStateIsEnforcedPerSideAndAcrossAPair(t *testing.T) {
 		t.Fatalf("peer result cache never deleted accepted: %v", err)
 	}
 }
+
+func TestTestRunnerWorkIsTheResultSetWithoutTimings(t *testing.T) {
+	spec := OutputSpec{Format: formatTestJSON}
+	a := spec.work([]byte(`{"Action":"pass","Package":"p","Test":"T","Elapsed":0.1}`+"\n"+`{"Action":"output","Package":"p","Output":"x"}`+"\n"+`{"Action":"pass","Package":"p","Elapsed":0.4}`+"\n"), "/c", 0)
+	b := spec.work([]byte(`{"Action":"pass","Package":"p","Elapsed":9}`+"\n"+`{"Action":"pass","Package":"p","Test":"T","Elapsed":7}`+"\n"), "/d", 0)
+	if a != b || a.OutputLines != 2 {
+		t.Fatalf("a = %+v, b = %+v", a, b)
+	}
+	if c := spec.work([]byte(`{"Action":"fail","Package":"p","Test":"T"}`+"\n"), "/c", 1); c.OutputSHA256 == a.OutputSHA256 {
+		t.Fatal("a failing test hashed like a passing one")
+	}
+}
+
+func TestOutputKeepAndExtractReduceFindingsToTheSharedSubset(t *testing.T) {
+	spec := OutputSpec{Keep: "should have comment", Extract: `^(.*?:\d+)(?::\d+)?: `}
+	a := spec.work([]byte("/c/a.go:3:1: exported func F should have comment or be unexported\n/c/a.go:9:1: stutters\n"), "/c", 1)
+	b := spec.work([]byte("a.go:3: exported func F should have comment or be unexported\n"), "/c", 1)
+	if a != b || a.OutputLines != 1 {
+		t.Fatalf("a = %+v, b = %+v", a, b)
+	}
+}
+
+func TestACountedGoTestPeerNeedsNoResetAndASnapshotNeedsAPrime(t *testing.T) {
+	peer := Scenario{ID: "p", Corpus: "c", Mode: "warm", Argv: []string{"go", "test", "-count=1"}, Cache: CacheState{Result: "none"}}
+	if err := checkCache(peer, []Scenario{peer}); err != nil {
+		t.Fatalf("go test -count=1 rejected: %v", err)
+	}
+	snap := Scenario{ID: "s", Corpus: "c", Mode: "warm", Argv: []string{"go", "test"}, Cache: CacheState{Result: "warm"}, Prime: []string{"go", "test"}, Snapshot: []string{"{cache}/go"}}
+	if err := checkCache(snap, []Scenario{snap}); err != nil {
+		t.Fatalf("primed snapshot rejected: %v", err)
+	}
+	snap.Prime = nil
+	if err := checkCache(snap, []Scenario{snap}); err == nil {
+		t.Fatal("snapshot without a prime accepted")
+	}
+}
+
+func TestSubsetEqualityNeedsIdenticalOutcomesAndNoMissedFailingPackage(t *testing.T) {
+	full := []string{"a\t\tpass", "a\tT\tpass", "b\t\tfail", "b\tU\tfail", "c\t\tpass"}
+	ok := subsetOf([]string{"a\t\tpass", "a\tT\tpass", "b\t\tfail", "b\tU\tfail"}, full, "g")
+	if !ok.Subset || ok.Missed != 0 || ok.Ran != 4 {
+		t.Fatalf("a faithful subset: %+v", ok)
+	}
+	flipped := subsetOf([]string{"a\tT\tfail"}, full, "g")
+	if flipped.Subset || flipped.Mismatched != 1 {
+		t.Fatalf("a changed outcome: %+v", flipped)
+	}
+	missed := subsetOf([]string{"a\t\tpass", "a\tT\tpass"}, full, "g")
+	if missed.Missed != 1 || missed.MissedPackages[0] != "b" {
+		t.Fatalf("a missed failing package: %+v", missed)
+	}
+}
+
+func TestLinkTreeCreatesTheParentOfTheDestination(t *testing.T) {
+	root := t.TempDir()
+	from := filepath.Join(root, "seed", "go")
+	if err := os.MkdirAll(from, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(from, "f"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	to := filepath.Join(root, "scenario", "go")
+	if err := linkTree(from, to); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(to, "f")); err != nil {
+		t.Fatalf("file not linked: %v", err)
+	}
+}

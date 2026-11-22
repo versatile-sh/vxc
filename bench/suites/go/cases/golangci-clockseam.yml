@@ -1,0 +1,26 @@
+version: "2"
+run:
+  timeout: 60m
+linters:
+  default: none
+  enable: [forbidigo]
+  settings:
+    forbidigo:
+      analyze-types: false
+      forbid:
+        - pattern: '^time\.(Now|Since|Until)$'
+          msg: read time through the injected clock port
+  exclusions:
+    generated: strict
+    rules:
+      - path: '(^|/)(app|cmd)/'
+        linters: [forbidigo]
+      - path: '(^|/)main\.go$'
+        linters: [forbidigo]
+      - path: '_test\.go$'
+        linters: [forbidigo]
+      - path: '(^|/)[^/]*clock[^/]*/'
+        linters: [forbidigo]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

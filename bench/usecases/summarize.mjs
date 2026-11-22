@@ -1,6 +1,12 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+const historyPath = process.env.VX_HISTORY ?? new URL("../../docs/benchmarks/history.jsonl", import.meta.url).pathname;
+const invalid = new Set(
+  readFileSync(historyPath, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l))
+    .filter((r) => r.source === "correction" && r.invalid && /uc3-full-run/.test(r.note ?? ""))
+    .map((r) => `${r.corpus}:${r.mode}`),
+);
 const out = process.env.VX_USECASES_OUT ?? join(process.env.HOME, ".cache/gvl-bench/usecases/out");
 const dataPath = process.argv[2];
 const read = (f) => readFileSync(join(out, f), "utf8");
@@ -130,7 +136,7 @@ for (const n of [1, 10]) {
 }
 for (const c of ["prometheus", "kubernetes"]) for (const m of ["cold", "restored"]) { const r = uc2(c, m); if (r) rows.push(r); }
 for (const m of ["warm", "cold"]) {
-  if (!has(`uc3-kubernetes-${m}.txt`)) continue;
+  if (!has(`uc3-kubernetes-${m}.txt`) || invalid.has(`kubernetes:${m}`)) continue;
   const parity = read("uc3-kubernetes.parity").match(/findings (\d+), differences (\d+)/);
   rows.push(pairRow(`uc3-kubernetes-${m}`, "full-run", "kubernetes", "whole module", m, compareText(`uc3-kubernetes-${m}.txt`), { findings: Number(parity[1]), parityDifferences: Number(parity[2]) }));
 }

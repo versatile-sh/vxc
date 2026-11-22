@@ -63,6 +63,12 @@ type Scenario struct {
 	Baseline  string            `json:"baseline"`
 	Tolerance float64           `json:"tolerance"`
 	Tags      []string          `json:"tags"`
+	Output    OutputSpec        `json:"output"`
+	PrimeAt   string            `json:"prime_at"`
+	Snapshot  []string          `json:"snapshot"`
+	ResetCmd  []string          `json:"reset_cmd"`
+	Seed      string            `json:"seed"`
+	SeedPrime []string          `json:"seed_prime"`
 }
 
 // CacheState declares what each cache holds when a run starts: none (no cache, -no-cache for vxc), cold (deleted before every run)
@@ -92,7 +98,11 @@ var cacheRules = []struct {
 	{func(sc Scenario) bool {
 		return built(sc) && sc.Cache.Result == "warm" && slices.Contains(sc.Argv, "-no-cache")
 	}, "a warm result cache cannot run with -no-cache"},
-	{func(sc Scenario) bool { return !built(sc) && sc.Cache.Result != "warm" && len(sc.Reset) == 0 }, "a peer without a served result cache deletes it before every run (reset)"},
+	{func(sc Scenario) bool {
+		return !built(sc) && sc.Cache.Result != "warm" && len(sc.Reset) == 0 && len(sc.ResetCmd) == 0 && !slices.Contains(sc.Argv, "-count=1")
+	}, "a peer without a served result cache deletes it before every run (reset, reset_cmd or -count=1)"},
+	{func(sc Scenario) bool { return len(sc.Snapshot) > 0 && len(sc.Prime) == 0 }, "a snapshot is taken after the prime command"},
+	{func(sc Scenario) bool { return sc.Output.validate() != nil }, "output must be a valid spec"},
 	{func(sc Scenario) bool { return sc.Cache.Build == "cold" && len(sc.Reset) == 0 }, "a cold build cache is deleted before every run (reset)"},
 	{func(sc Scenario) bool {
 		return (sc.Cache.Result == "warm" || sc.Cache.Build == "warm") && len(sc.Prime) == 0
@@ -253,17 +263,22 @@ func runScenarios(all Scenarios, chosen []Scenario, f scenarioFlags, out io.Writ
 	st := historyFlags{session: f.session}.stamp()
 	st.commit = gitCommit(f.root)
 	var rows []measure.Row
+	sets := map[string][]string{}
 	for _, sc := range chosen {
-		m, err := measureScenario(all, sc, f, bins, lockName)
+		m, results, err := measureScenario(all, sc, f, bins, lockName)
 		if err != nil {
 			return fmt.Errorf("%s: %w", sc.ID, err)
 		}
+		sets[sc.ID] = results
 		r := m
 		r.Date, r.Session, r.VxlintCommit, r.VxlintVersion = st.date, st.session, st.commit, gitVersion()
 		rows = append(rows, r)
 		fmt.Fprintf(out, "%s\t%s\tinstructions=%s\twall=%.3fs\tcpu=%.3fs\toutput=%s (%d lines)\n", sc.ID, r.Tool, fmtInstr(r.Instructions), *r.MedianS, *r.CPUS, r.Work.OutputSHA256[:12], r.Work.OutputLines)
 	}
 	linkBaselines(chosen, rows)
+	if err := proveSubsets(chosen, rows, sets); err != nil {
+		return err
+	}
 	return measure.AppendHistory(filepath.Join(f.root, f.history), rows...)
 }
 
@@ -390,20 +405,20 @@ func checkCorpus(dir string, pin Corpus) (string, error) {
 	return tree, nil
 }
 
-func measureScenario(all Scenarios, sc Scenario, f scenarioFlags, bins binaries, lockName string) (measure.Row, error) {
+func measureScenario(all Scenarios, sc Scenario, f scenarioFlags, bins binaries, lockName string) (measure.Row, []string, error) {
 	dir := filepath.Join(f.corpora, sc.Corpus)
 	if err := fetchCorpus(dir, all.Corpora[sc.Corpus]); err != nil {
-		return measure.Row{}, err
+		return measure.Row{}, nil, err
 	}
 	tree, err := checkCorpus(dir, all.Corpora[sc.Corpus])
 	if err != nil {
-		return measure.Row{}, err
+		return measure.Row{}, nil, err
 	}
 	root, err := filepath.Abs(f.root)
 	if err != nil {
-		return measure.Row{}, err
+		return measure.Row{}, nil, err
 	}
-	fill := strings.NewReplacer("{root}", root, "{cache}", filepath.Join(f.caches, sc.ID))
+	fill := strings.NewReplacer("{root}", root, "{cache}", filepath.Join(f.caches, sc.ID), "{caches}", f.caches)
 	expand := func(xs []string) []string {
 		out := make([]string, len(xs))
 		for i, x := range xs {
@@ -417,23 +432,25 @@ func measureScenario(all Scenarios, sc Scenario, f scenarioFlags, bins binaries,
 		argv[0], r.BinarySHA256, r.ToolVersion = p, bins.sum[sc.Argv[0]], "vxc@"+bins.version
 	} else {
 		if r.Peers, err = checkPeers(argv); err != nil {
-			return measure.Row{}, err
+			return measure.Row{}, nil, err
 		}
 		path, err := exec.LookPath(argv[0])
 		if err != nil {
-			return measure.Row{}, err
+			return measure.Row{}, nil, err
 		}
 		if r.PeerSHA256, err = fileSHA256(path); err != nil {
-			return measure.Row{}, err
+			return measure.Row{}, nil, err
 		}
 		r.ToolVersion = r.Peers
 	}
 	suite := measure.Suite{Dir: dir, CPUs: sc.CPUs, Memory: sc.Memory, Nice: 19, Env: append(expand(sc.Env), "GOGC="+orDefault(sc.GOGC, "100"), fmt.Sprintf("GOMAXPROCS=%d", measure.Threads(sc.CPUs)))}
-	cmd := measure.Command{Name: sc.Tool, Argv: argv, Reset: expand(sc.Reset), OkExit: sc.OkExit}
+	cmd := measure.Command{Name: sc.Tool, Argv: argv, Reset: expand(sc.Reset), ResetCmd: expand(sc.ResetCmd), OkExit: sc.OkExit}
+	if err := seedCache(suite, sc, expand); err != nil {
+		return measure.Row{}, nil, err
+	}
 	if len(sc.Prime) > 0 {
-		prime := measure.Command{Name: "prime", Argv: expand(sc.Prime), OkExit: []int{0, 1}}
-		if _, _, err := runOnce(suite, prime, sc.CPUs, ""); err != nil {
-			return measure.Row{}, fmt.Errorf("prime: %w", err)
+		if err := primeCaches(suite, sc, expand, all.Corpora[sc.Corpus].Commit); err != nil {
+			return measure.Row{}, nil, err
 		}
 	}
 	host := hostinfo.Reader{}
@@ -441,21 +458,26 @@ func measureScenario(all Scenarios, sc Scenario, f scenarioFlags, bins binaries,
 	facts := host.Facts(sc.CPUs)
 	r.Env = &measure.RunEnv{Machine: machineID(), CPUModel: env.CPUModel, Kernel: env.Kernel, Governor: env.Governor, Boost: facts.Boost, Go: goVersion(), CPUs: sc.CPUs, GOMAXPROCS: measure.Threads(sc.CPUs), GOGC: orDefault(sc.GOGC, "100"), ASLROff: sc.ASLROff, MemoryMax: sc.Memory, Load1Before: env.Load1}
 	var samples []measure.Sample
+	var results []string
 	r.Samples = &measure.Samples{}
 	var work *measure.Work
 	for run := -sc.Warmup; run < sc.Runs; run++ {
 		if err := resetCache(suite, cmd); err != nil {
-			return measure.Row{}, err
+			return measure.Row{}, nil, err
 		}
-		sm, w, instr, err := oneRun(suite, cmd, sc, dir, f.workOnly)
+		if err := restoreSnapshots(expand(sc.Snapshot)); err != nil {
+			return measure.Row{}, nil, err
+		}
+		sm, w, instr, lines, err := oneRun(suite, cmd, sc, dir, f.workOnly)
+		results = lines
 		if err != nil {
-			return measure.Row{}, err
+			return measure.Row{}, nil, err
 		}
 		if !cmd.Accepts(sm.Exit) {
-			return measure.Row{}, fmt.Errorf("run %d exited %d, not an accepted exit", run, sm.Exit)
+			return measure.Row{}, nil, fmt.Errorf("run %d exited %d, not an accepted exit", run, sm.Exit)
 		}
 		if work != nil && *work != w {
-			return measure.Row{}, fmt.Errorf("run %d gave different work (%+v) than run 0 (%+v): the command is not deterministic", run, w, *work)
+			return measure.Row{}, nil, fmt.Errorf("run %d gave different work (%+v) than run 0 (%+v): the command is not deterministic", run, w, *work)
 		}
 		work = &w
 		if run < 0 {
@@ -478,7 +500,7 @@ func measureScenario(all Scenarios, sc Scenario, f scenarioFlags, bins binaries,
 		med := stats.Median(int64s(r.Samples.Instructions))
 		r.Instructions = &med
 	}
-	return r, nil
+	return r, results, nil
 }
 
 func int64s(xs []int64) []float64 {
@@ -496,7 +518,7 @@ func orDefault(v, def string) string {
 	return v
 }
 
-func oneRun(suite measure.Suite, cmd measure.Command, sc Scenario, dir string, workOnly bool) (measure.Sample, measure.Work, int64, error) {
+func oneRun(suite measure.Suite, cmd measure.Command, sc Scenario, dir string, workOnly bool) (measure.Sample, measure.Work, int64, []string, error) {
 	argv := cmd.Argv
 	if sc.ASLROff {
 		argv = append([]string{"setarch", "-R"}, argv...)
@@ -506,7 +528,7 @@ func oneRun(suite measure.Suite, cmd measure.Command, sc Scenario, dir string, w
 	if !workOnly {
 		c, err := perfstat.Counter{}.Start([]string{instructionsEv})
 		if err != nil {
-			return measure.Sample{}, measure.Work{}, 0, err
+			return measure.Sample{}, measure.Work{}, 0, nil, err
 		}
 		defer c.Close()
 		counting = c
@@ -517,27 +539,24 @@ func oneRun(suite measure.Suite, cmd measure.Command, sc Scenario, dir string, w
 	defer cancel()
 	sm, err := measure.Run(ctx, time.Now, suite.Dir, suite.Env, &buf, suite.Wrap(sc.CPUs, argv)...)
 	if err != nil {
-		return sm, measure.Work{}, 0, err
+		return sm, measure.Work{}, 0, nil, err
 	}
 	if counting != nil {
 		got, err := counting.Read()
 		if err != nil {
-			return sm, measure.Work{}, 0, err
+			return sm, measure.Work{}, 0, nil, err
 		}
 		instr = got[instructionsEv]
 	}
-	return sm, workOf(buf.Bytes(), dir, sm.Exit), instr, nil
+	var results []string
+	if sc.Output.Equality != "" {
+		results = testResults(buf.Bytes())
+	}
+	return sm, sc.Output.work(buf.Bytes(), dir, sm.Exit), instr, results, nil
 }
 
 func workOf(output []byte, dir string, exit int) measure.Work {
-	text := strings.ReplaceAll(string(output), dir+string(filepath.Separator), "")
-	lines := strings.Split(strings.TrimRight(text, "\n"), "\n")
-	if text == "" {
-		lines = nil
-	}
-	slices.Sort(lines)
-	sum := sha256.Sum256([]byte(strings.Join(lines, "\n")))
-	return measure.Work{Exit: exit, OutputLines: len(lines), OutputSHA256: hex.EncodeToString(sum[:])}
+	return OutputSpec{}.work(output, dir, exit)
 }
 
 func machineID() string {
@@ -584,7 +603,7 @@ func verifyScenarios(all Scenarios, args []string, f scenarioFlags, out io.Write
 		if err != nil {
 			return err
 		}
-		m, err := measureScenario(all, sc, f, bins, lockName)
+		m, _, err := measureScenario(all, sc, f, bins, lockName)
 		os.RemoveAll(bins.dir)
 		if err != nil {
 			return fmt.Errorf("%s: %w", sc.ID, err)
@@ -663,4 +682,80 @@ func drift(rec measure.Record, got measure.Row, sc Scenario, workOnly bool) []st
 		out = append(out, fmt.Sprintf("instructions %.0f, recorded %.0f (%+.2f%%, tolerance %.1f%%)", *got.Instructions, *want.Instructions, d*100, tol*100))
 	}
 	return out
+}
+
+// primeCaches runs the prime command, at the commit named by prime_at when there is one, then returns the corpus to its pin and snapshots the caches.
+func primeCaches(suite measure.Suite, sc Scenario, expand func([]string) []string, pin string) error {
+	if sc.PrimeAt != "" {
+		if err := git(suite.Dir, "checkout", "--quiet", "--detach", sc.PrimeAt); err != nil {
+			return fmt.Errorf("prime_at: %w", err)
+		}
+	}
+	prime := measure.Command{Name: "prime", Argv: expand(sc.Prime), OkExit: []int{0, 1}}
+	if _, _, err := runOnce(suite, prime, sc.CPUs, ""); err != nil {
+		return fmt.Errorf("prime: %w", err)
+	}
+	if sc.PrimeAt != "" {
+		if err := git(suite.Dir, "checkout", "--quiet", "--detach", pin); err != nil {
+			return fmt.Errorf("back to the pin: %w", err)
+		}
+	}
+	for _, p := range expand(sc.Snapshot) {
+		if err := linkTree(p, p+".snap"); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func restoreSnapshots(paths []string) error {
+	for _, p := range paths {
+		if err := linkTree(p+".snap", p); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func linkTree(from, to string) error {
+	if err := os.RemoveAll(to); err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(to), 0o750); err != nil {
+		return err
+	}
+	if raw, err := exec.Command("cp", "-al", from, to).CombinedOutput(); err != nil {
+		return fmt.Errorf("cp -al %s %s: %w: %s", from, to, err, strings.TrimSpace(string(raw)))
+	}
+	return nil
+}
+
+func proveSubsets(chosen []Scenario, rows []measure.Row, sets map[string][]string) error {
+	for i, sc := range chosen {
+		if sc.Output.Equality == "" {
+			continue
+		}
+		if _, ok := sets[sc.Baseline]; !ok || sc.Baseline == "" {
+			return fmt.Errorf("%s: equality %q needs its baseline %q measured in the same call", sc.ID, sc.Output.Equality, sc.Baseline)
+		}
+		rows[i].Equality = subsetOf(sets[sc.ID], sets[sc.Baseline], sc.Baseline)
+	}
+	return nil
+}
+
+// seedCache builds the shared build cache of the scenario once, then links it into the private one, so a corpus compiles once for all its scenarios.
+func seedCache(suite measure.Suite, sc Scenario, expand func([]string) []string) error {
+	if sc.Seed == "" {
+		return nil
+	}
+	seed := expand([]string{sc.Seed})[0]
+	if _, err := os.Stat(seed); err != nil {
+		cmd := measure.Command{Name: "seed", Argv: expand(sc.SeedPrime), OkExit: []int{0, 1}}
+		s := suite
+		s.Env = append(slices.Clone(suite.Env), "GOCACHE="+seed)
+		if _, _, err := runOnce(s, cmd, sc.CPUs, ""); err != nil {
+			return fmt.Errorf("seed: %w", err)
+		}
+	}
+	return linkTree(seed, expand([]string{"{cache}/go"})[0])
 }

@@ -60,6 +60,7 @@ type Row struct {
 	Samples       *Samples    `json:"samples,omitempty"`
 	Instructions  *float64    `json:"instructions,omitempty"`
 	Work          *Work       `json:"work,omitempty"`
+	Equality      *Equality   `json:"equality,omitempty"`
 	Provenance    string      `json:"provenance,omitempty"`
 	Corrects      []string    `json:"corrects,omitempty"`
 	Invalid       bool        `json:"invalid,omitempty"`
@@ -95,6 +96,18 @@ type Samples struct {
 }
 
 // Work is the exact, machine-independent result of a record: exit code, output lines and the SHA-256 of the output.
+// Equality is the mechanical proof that a run reported what its baseline reported: a go-test-json result set that is a subset of the
+// baseline full run with identical outcomes, and every failing package of the baseline among the packages that ran.
+type Equality struct {
+	Mode           string   `json:"mode"`
+	Against        string   `json:"against"`
+	Ran            int      `json:"ran"`
+	Subset         bool     `json:"subset"`
+	Mismatched     int      `json:"mismatched"`
+	Missed         int      `json:"missed"`
+	MissedPackages []string `json:"missed_packages,omitempty"`
+}
+
 type Work struct {
 	Exit         int    `json:"exit"`
 	OutputLines  int    `json:"output_lines"`
