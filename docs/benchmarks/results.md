@@ -554,7 +554,15 @@ Full suite against the affected subset, n=3 per side. Session `vxtest-v1-2026-11
 | `7294df1ec72f` (large) | go test | 67.6 | 48.5 | 442 | 1.9x | 0.2 |
 | | vxtest | 36.1 | 14.6 | 443 | 1x | |
 
-The comparison is the full suite against the affected subset; that the subset's outcome equals the full run's is checked separately per test (packages vxtest ran: same result per test as in the full run; packages it skipped: same results at the parent and at the commit; exit codes), and the table of that check is added here when it completes. Not yet measured: prometheus, the no-change rerun with the result cache, a fresh CI runner, `--vet off`.
+The comparison is the full suite against the affected subset with a proven-equal outcome. For each commit, the full suite ran at the commit and at its parent and vxtest ran at the commit, all with `-short -count=1 -json` (cores 12-15, outside the lock, timings not used):
+
+| Commit | Packages vxtest ran | Packages it skipped | Tests compared in the run packages | Mismatches against the full run (tests / packages) | Tests compared in the skipped packages, parent against commit | Mismatches (tests / packages) | Skipped packages failing at parent and commit | Exit go test / vxtest |
+|---|---|---|---|---|---|---|---|---|
+| `5b75ac62cf04` (small) | 2 | 182 | 280 | 0 / 0 | 2,789 | 0 / 0 | 1 | 1 / 0 |
+| `f60b69afdf11` (medium) | 34 | 151 | 1,077 | 0 / 0 | 2,001 | 0 / 0 | 1 | 1 / 0 |
+| `7294df1ec72f` (large) | 45 | 138 | 1,394 | 0 / 0 | 1,675 | 0 / 0 | 0 | 1 / 1 |
+
+Every test vxtest ran had the full run's result, and every skipped package had the same results before and after the change, so nothing skipped could have changed. The exit codes differ on the small and medium commits for one reason: `server/v3/embed` fails on this machine at the parent and at the commit (a baseline failure of the environment, not of the change); vxtest skips it there and exits 0, and runs it on the large commit, where it fails in both. Not yet measured: prometheus, the no-change rerun with the result cache, a fresh CI runner, `--vet off`.
 
 ## TypeScript linters, for reference
 
