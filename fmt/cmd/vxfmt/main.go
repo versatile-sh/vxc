@@ -12,10 +12,6 @@ import (
 )
 
 func main() {
-	if len(os.Args) == 2 && (os.Args[1] == "-version" || os.Args[1] == "--version") {
-		fmt.Println("vxfmt", moduleVersion())
-		return
-	}
 	debug.SetGCPercent(400)
 	err := app.Main(os.Args[1:], os.Stdin, os.Stdout, os.Stderr, os.Getenv)
 	switch {
@@ -28,11 +24,4 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
-}
-
-func moduleVersion() string {
-	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" {
-		return info.Main.Version
-	}
-	return "(devel)"
 }
