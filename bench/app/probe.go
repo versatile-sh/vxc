@@ -37,7 +37,7 @@ func probeCmd(ctx context.Context, args []string, out io.Writer) error {
 	depFacts := fs.Bool("dep-facts", true, "analyze: run fact analyzers on dependencies")
 	which := fs.String("analyzers", "errcheck,printf", "analyzers of the analyze probe")
 	gcPercent := fs.Int("gcpercent", 400, "GC target percent for the lint probe, the value vxlint sets")
-	cacheDir := fs.String("cache", "", "load: directory of the kit/load cache of GOROOT and module cache packages; empty for none")
+	cacheDir := fs.String("cache", "", "load: directory of the kit/load cache of package directories; empty for none")
 	tokenizer := fs.String("engine", string(probe.ScanCustom), "tokenizer for the scan probe: custom or std")
 	parseEngine := fs.String("parser", string(probe.ParseVxc), "parser for the parser probe: vxc, vxc-goast, shallow or goparser")
 	if err := fs.Parse(args[1:]); err != nil {

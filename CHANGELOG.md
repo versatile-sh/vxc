@@ -6,6 +6,9 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Fixed
 
+- `kit/load` keys its cache on the full Go version and vxc's own toolchain, so a GOROOT upgraded in place to a new patch release is read again instead of served stale.
+- `kit/load` caches vendor and main-module directories too, keyed by every file's name, mtime and size and skipping a directory with a file younger than two seconds or a symlink, as the go command's module index does; embed patterns are resolved at each load. Warm kubernetes load: 1.03 s to 0.31 s. vxtest now uses this cache under its cache directory.
+- `kit/load` checks test import cycles by walking up from the package through its importers instead of down through every test dependency, and lists each directory once per load.
 - vxtest `-count=1` neither reuses nor stores a result, as `go test` does: with the result cache on it could print `(cached)` where `go test` ran the test. Conformance pair `count/one-pass`, `count/one-rerun`.
 - vxtest `--vet auto` keeps `go test`'s whole default vet list: `slog` and `stdversion` were missing.
 - `forbid-call` skips godoc examples in test files, as forbidigo's `exclude_godoc_examples` does by default: an `Example` function, and a whole-file example (one `Example`, no `Test` or `Benchmark`, another declaration).

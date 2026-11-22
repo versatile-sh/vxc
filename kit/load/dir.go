@@ -11,23 +11,37 @@ import (
 	"strings"
 
 	"golang.org/x/mod/module"
+
+	"github.com/versatile-sh/vxc/kit/cache"
 )
 
 type sourceInfo struct {
 	imports, testImports, xtestImports []string
+	embeds, testEmbeds, xtestEmbeds    []string
 	noGo                               bool
 }
 
 func (l *loader) read(p *Package) *sourceInfo {
-	file := l.cacheFile(p)
-	if file != "" {
-		if info, ok := readCache(file, p); ok {
-			return info
+	k, cached := l.cacheKey(p.Dir)
+	store := cache.Dir(l.cfg.CacheDir)
+	info, ok := (*sourceInfo)(nil), false
+	if cached {
+		info, ok = readCache(store, k, p)
+	}
+	if !ok {
+		info = l.readDir(p)
+		if cached {
+			writeCache(store, k, p, info)
 		}
 	}
-	info := l.readDir(p)
-	if file != "" {
-		writeCache(file, p, info)
+	var err error
+	p.EmbedFiles, err = resolveEmbed(p.Dir, info.embeds)
+	p.setErr(err)
+	if p.root && l.cfg.Tests {
+		var testErr, xtestErr error
+		p.TestEmbedFiles, testErr = resolveEmbed(p.Dir, info.testEmbeds)
+		p.XTestEmbeds, xtestErr = resolveEmbed(p.Dir, info.xtestEmbeds)
+		p.setErr(errors.Join(testErr, xtestErr))
 	}
 	return info
 }
@@ -48,17 +62,9 @@ func (l *loader) readDir(p *Package) *sourceInfo {
 	p.GoFiles, p.CgoFiles, p.TestGoFiles, p.XTestGoFiles = bp.GoFiles, bp.CgoFiles, bp.TestGoFiles, bp.XTestGoFiles
 	p.Cgo = len(bp.CgoFiles) > 0
 	info.imports, info.testImports, info.xtestImports = bp.Imports, bp.TestImports, bp.XTestImports
+	info.embeds, info.testEmbeds, info.xtestEmbeds = bp.EmbedPatterns, bp.TestEmbedPatterns, bp.XTestEmbedPatterns
 	p.setErr(fileCollision(bp))
 	p.setErr(foreignSources(bp))
-	var embedErr error
-	p.EmbedFiles, embedErr = resolveEmbed(p.Dir, bp.EmbedPatterns)
-	p.setErr(embedErr)
-	if p.root && l.cfg.Tests {
-		var testErr, xtestErr error
-		p.TestEmbedFiles, testErr = resolveEmbed(p.Dir, bp.TestEmbedPatterns)
-		p.XTestEmbeds, xtestErr = resolveEmbed(p.Dir, bp.XTestEmbedPatterns)
-		p.setErr(errors.Join(testErr, xtestErr))
-	}
 	return info
 }
 

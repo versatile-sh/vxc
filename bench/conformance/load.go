@@ -7,7 +7,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
+	"time"
 
 	"github.com/versatile-sh/vxc/kit/load"
 )
@@ -29,8 +34,8 @@ func patterns(s *Scenario) []string {
 	return []string{"./..."}
 }
 
-// KitLoad is the kit/load side, in process: a Config from go env -json run in the scenario, tests on, the scenario's
-// args as patterns (default ./...). A Load error is the error class; a package that carries an error is a finding.
+// KitLoad is the kit/load side, in process, tests on, loaded cold then warm through a fresh cache over backdated files;
+// the warm listing is observed and must equal the cold one. A Load error is the error class.
 func KitLoad(base []string) Side {
 	return Side{
 		Name:    "kit/load",
@@ -46,9 +51,33 @@ func KitLoad(base []string) Side {
 			}
 			cfg := load.FromGoEnv(goEnv, dir)
 			cfg.Tests = true
-			return loaded(cfg, patterns(s), dir, goEnv["GOROOT"]), nil
+			return cachedLoad(cfg, patterns(s), dir, goEnv["GOROOT"])
 		},
 	}
+}
+
+func cachedLoad(cfg load.Config, patterns []string, dir, goroot string) (Observation, error) {
+	var paths []string
+	_ = filepath.WalkDir(dir, func(p string, _ fs.DirEntry, _ error) error {
+		paths = append(paths, p)
+		return nil
+	})
+	old := time.Now().Add(-time.Hour)
+	for _, p := range paths {
+		_ = os.Chtimes(p, old, old)
+	}
+	cache, err := os.MkdirTemp("", "vxc-conform-load-")
+	if err != nil {
+		return Observation{}, err
+	}
+	defer func() { _ = os.RemoveAll(cache) }()
+	cfg.CacheDir = cache
+	cold := loaded(cfg, patterns, dir, goroot)
+	warm := loaded(cfg, patterns, dir, goroot)
+	if cold.Class != warm.Class || cold.Reason != warm.Reason || !slices.Equal(cold.Lines, warm.Lines) {
+		return Observation{}, fmt.Errorf("kit/load cache: the warm load differs from the cold one:\n%v\n%v", cold, warm)
+	}
+	return warm, nil
 }
 
 func loaded(cfg load.Config, patterns []string, dir, goroot string) Observation {

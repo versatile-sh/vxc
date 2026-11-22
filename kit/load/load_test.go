@@ -1,13 +1,16 @@
 package load_test
 
 import (
+	"fmt"
 	"go/build"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/versatile-sh/vxc/kit/load"
 )
@@ -325,5 +328,147 @@ func TestLoadKeepsListingPastAnUnreadableDirectory(t *testing.T) {
 	}
 	if p := got["example.com/m/..."]; p == nil || p.Err == nil || !strings.HasPrefix(p.Err.Error(), "pattern example.com/m/...: open /") {
 		t.Errorf("import-path pattern error = %v", p)
+	}
+}
+
+func TestLoadCacheKeysTheGoVersion(t *testing.T) {
+	cfg := config(t, tree{"go.mod": "module example.com/m\n\ngo 1.22\n", "a.go": "package m\n\nimport _ \"fakestd\"\n"}, nil)
+	cfg.GOROOT, cfg.Tests, cfg.CacheDir = filepath.Join(t.TempDir(), "goroot"), false, t.TempDir()
+	write(t, cfg.GOROOT, tree{"src/fakestd/s.go": "package fakestd\n", "src/fakeother/o.go": "package fakeother\n"})
+	imports := func(version string) []string {
+		cfg.GoVersion = version
+		res, err := load.Load(cfg, ".")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return byPath(res)["fakestd"].Imports
+	}
+	_ = imports("go1.27.1")
+	write(t, cfg.GOROOT, tree{"src/fakestd/s.go": "package fakestd\n\nimport _ \"fakeother\"\n"})
+	if got := imports("go1.27.2"); !slices.Equal(got, []string{"fakeother"}) {
+		t.Errorf("after a patch upgrade of GOROOT, fakestd imports %q, want [fakeother]", got)
+	}
+}
+
+func backdate(t *testing.T, root string) {
+	t.Helper()
+	old := time.Now().Add(-time.Hour)
+	err := filepath.WalkDir(root, func(p string, _ fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		return os.Chtimes(p, old, old)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func summary(t *testing.T, cfg load.Config) string {
+	t.Helper()
+	res, err := load.Load(cfg, "./...")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var b strings.Builder
+	for _, p := range res.Packages {
+		fmt.Fprintln(&b, p.ImportPath, p.Name, p.GoFiles, p.CgoFiles, p.TestGoFiles, p.XTestGoFiles, p.Imports, p.TestImports, p.EmbedFiles, p.TestEmbedFiles, p.Err)
+	}
+	return b.String()
+}
+
+func cacheEntries(t *testing.T, dir string) int {
+	t.Helper()
+	n := 0
+	_ = filepath.WalkDir(dir, func(_ string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() {
+			n++
+		}
+		return nil
+	})
+	return n
+}
+
+var vendored = tree{
+	"go.mod":                          modMain,
+	"vendor/modules.txt":              "# example.com/dep v1.0.0\n## explicit; go 1.22\nexample.com/dep\n",
+	"vendor/example.com/dep/dep.go":   "package dep\n",
+	"a.go":                            "package m\n\nimport _ \"example.com/dep\"\n",
+	"a_test.go":                       "package m\n\nimport _ \"embed\"\n\n//go:embed d\nvar D string\n",
+	"d/one.txt":                       "1",
+	"vendor/example.com/dep/data.txt": "x",
+}
+
+func TestLoadCachesVendorAndMainModuleDirectories(t *testing.T) {
+	cfg := config(t, vendored, nil)
+	cfg.Tests, cfg.CacheDir = false, t.TempDir()
+	backdate(t, cfg.Dir)
+	_ = summary(t, cfg)
+	if n := cacheEntries(t, cfg.CacheDir); n != 2 {
+		t.Fatalf("cache holds %d entries, want 2: the root and the vendored package", n)
+	}
+	write(t, cfg.Dir, tree{"b.go": "package m\n"})
+	soon := time.Now().Add(time.Hour)
+	if err := os.Chtimes(filepath.Join(cfg.Dir, "b.go"), soon, soon); err != nil {
+		t.Fatal(err)
+	}
+	_ = summary(t, cfg)
+	if n := cacheEntries(t, cfg.CacheDir); n != 2 {
+		t.Errorf("cache holds %d entries after a recent write, want 2: a file younger than two seconds is not cached", n)
+	}
+}
+
+func TestLoadCacheSeesEveryEditOfAMutableDirectory(t *testing.T) {
+	cases := []struct {
+		name   string
+		mutate func(t *testing.T, cfg *load.Config)
+	}{
+		{"vendored import added", func(t *testing.T, cfg *load.Config) {
+			t.Helper()
+			write(t, cfg.Dir, tree{"vendor/example.com/dep/dep.go": "package dep\n\nimport _ \"errors\"\n"})
+		}},
+		{"vendored file added", func(t *testing.T, cfg *load.Config) {
+			t.Helper()
+			write(t, cfg.Dir, tree{"vendor/example.com/dep/more.go": "package dep\n\nimport _ \"strings\"\n"})
+		}},
+		{"vendored file deleted", func(t *testing.T, cfg *load.Config) {
+			t.Helper()
+			if err := os.Remove(filepath.Join(cfg.Dir, "vendor/example.com/dep/dep.go")); err != nil {
+				t.Fatal(err)
+			}
+		}},
+		{"vendored embed added", func(t *testing.T, cfg *load.Config) {
+			t.Helper()
+			write(t, cfg.Dir, tree{"vendor/example.com/dep/dep.go": "package dep\n\nimport _ \"embed\"\n\n//go:embed data.txt\nvar X string\n"})
+		}},
+		{"build tag flipped", func(t *testing.T, cfg *load.Config) {
+			t.Helper()
+			write(t, cfg.Dir, tree{"vendor/example.com/dep/tagged.go": "//go:build special\n\npackage dep\n\nimport _ \"bytes\"\n"})
+			backdate(t, cfg.Dir)
+			cfg.Tags = []string{"special"}
+		}},
+		{"root import changed", func(t *testing.T, cfg *load.Config) {
+			t.Helper()
+			write(t, cfg.Dir, tree{"a.go": "package m\n\nimport _ \"example.com/dep\"\nimport _ \"errors\"\n"})
+		}},
+		{"embedded file added in a subdirectory", func(t *testing.T, cfg *load.Config) {
+			t.Helper()
+			write(t, cfg.Dir, tree{"d/two.txt": "2"})
+		}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			cfg := config(t, vendored, nil)
+			cfg.CacheDir = t.TempDir()
+			backdate(t, cfg.Dir)
+			_ = summary(t, cfg)
+			c.mutate(t, &cfg)
+			backdate(t, cfg.Dir)
+			warm := summary(t, cfg)
+			cfg.CacheDir = ""
+			if cold := summary(t, cfg); warm != cold {
+				t.Errorf("cached load:\n%s\nuncached load:\n%s", warm, cold)
+			}
+		})
 	}
 }

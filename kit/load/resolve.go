@@ -32,12 +32,12 @@ func (l *loader) resolve(path string, fromStd bool) resolved {
 func (l *loader) resolveUncached(path string, fromStd bool) resolved {
 	src := filepath.Join(l.cfg.GOROOT, "src")
 	if fromStd && !isStdPath(path) {
-		if dir := filepath.Join(src, "vendor", filepath.FromSlash(path)); hasGo(dir) {
+		if dir := filepath.Join(src, "vendor", filepath.FromSlash(path)); l.hasGo(dir) {
 			return resolved{path: "vendor/" + path, dir: dir, std: true}
 		}
 	}
 	if isStdPath(path) {
-		if dir := filepath.Join(src, filepath.FromSlash(path)); hasGo(dir) {
+		if dir := filepath.Join(src, filepath.FromSlash(path)); l.hasGo(dir) {
 			return resolved{path: path, dir: dir, std: true}
 		}
 	}
@@ -61,12 +61,12 @@ func (l *loader) fromModules(path string) resolved {
 	m := l.mods
 	var found []resolved
 	for _, main := range m.mains {
-		if dir, ok := dirInModule(path, main.Path, main.Dir, true); ok {
+		if dir, ok := l.dirInModule(path, main.Path, main.Dir, true); ok {
 			found = append(found, resolved{path: path, dir: dir, mod: main})
 		}
 	}
 	if m.vendorDir != "" {
-		if dir := filepath.Join(m.vendorDir, filepath.FromSlash(path)); len(found) == 0 && hasGo(dir) {
+		if dir := filepath.Join(m.vendorDir, filepath.FromSlash(path)); len(found) == 0 && l.hasGo(dir) {
 			found = append(found, resolved{path: path, dir: dir, mod: m.vendorPkg[path]})
 		}
 		return pick(path, found, "")
@@ -78,7 +78,7 @@ func (l *loader) fromModules(path string) resolved {
 				mod := m.module(prefix, v)
 				if _, err := os.Stat(mod.Dir); err != nil {
 					missing = missingModule(path, mod)
-				} else if dir, ok := dirInModule(path, prefix, mod.Dir, mod.Replace != nil && mod.Replace.Version == ""); ok {
+				} else if dir, ok := l.dirInModule(path, prefix, mod.Dir, mod.Replace != nil && mod.Replace.Version == ""); ok {
 					found = append(found, resolved{path: path, dir: dir, mod: mod})
 				}
 			}
@@ -122,7 +122,7 @@ func missingModule(path string, mod *Module) string {
 	return fmt.Sprintf("package %s: module %s@%s is not in the module cache (%s); run go mod download %s", path, mod.Path, mod.Version, mod.Dir, mod.Path)
 }
 
-func dirInModule(path, modPath, modDir string, local bool) (string, bool) {
+func (l *loader) dirInModule(path, modPath, modDir string, local bool) (string, bool) {
 	if !within(path, modPath) {
 		return "", false
 	}
@@ -134,7 +134,7 @@ func dirInModule(path, modPath, modDir string, local bool) (string, bool) {
 			}
 		}
 	}
-	return dir, hasGo(dir)
+	return dir, l.hasGo(dir)
 }
 
 func within(path, prefix string) bool {
@@ -146,12 +146,20 @@ func isStdPath(path string) bool {
 	return !strings.Contains(first, ".")
 }
 
-func hasGo(dir string) bool {
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return false
+func (l *loader) entries(dir string) []os.DirEntry {
+	if e, ok := l.listings.Load(dir); ok {
+		return e.([]os.DirEntry)
 	}
-	for _, e := range entries {
+	e, err := os.ReadDir(dir)
+	if err != nil {
+		e = nil
+	}
+	l.listings.Store(dir, e)
+	return e
+}
+
+func (l *loader) hasGo(dir string) bool {
+	for _, e := range l.entries(dir) {
 		if !e.IsDir() && strings.HasSuffix(e.Name(), ".go") {
 			return true
 		}

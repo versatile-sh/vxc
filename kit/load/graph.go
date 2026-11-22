@@ -10,6 +10,7 @@ var testMainDeps = []string{"os", "reflect", "testing", "testing/internal/testde
 
 func (l *loader) tests(roots []*Package) []*Package {
 	sets := make([][3]*Package, len(roots))
+	importers := importersOf(l.pkgs)
 	var wg sync.WaitGroup
 	for i, p := range roots {
 		if len(p.TestGoFiles)+len(p.XTestGoFiles) == 0 {
@@ -18,7 +19,7 @@ func (l *loader) tests(roots []*Package) []*Package {
 		wg.Go(func() {
 			l.sem <- struct{}{}
 			defer func() { <-l.sem }()
-			pmain, ptest, pxtest := l.testPackages(p)
+			pmain, ptest, pxtest := l.testPackages(p, importers)
 			sets[i] = [3]*Package{pmain, ptest, pxtest}
 		})
 	}
@@ -40,7 +41,7 @@ func (l *loader) tests(roots []*Package) []*Package {
 	return all
 }
 
-func (l *loader) testPackages(p *Package) (pmain, ptest, pxtest *Package) {
+func (l *loader) testPackages(p *Package, importers map[*Package][]*Package) (pmain, ptest, pxtest *Package) {
 	ptest = p
 	if len(p.TestGoFiles) > 0 || p.Name == "main" {
 		c := *p
@@ -81,7 +82,7 @@ func (l *loader) testPackages(p *Package) (pmain, ptest, pxtest *Package) {
 	}
 	slices.Sort(pmain.Imports)
 	pmain.Imports = slices.Compact(pmain.Imports)
-	cycle := cyclesBack(p)
+	cycle := cyclesBack(p, importers)
 	if pxtest != nil || cycle {
 		recompile(pmain, p, ptest, pxtest)
 	}
@@ -123,20 +124,34 @@ func recompile(pmain, preal, ptest, pxtest *Package) {
 	}
 }
 
-func cyclesBack(p *Package) bool {
-	seen := map[*Package]bool{}
-	queue := slices.Clone(p.testDirect)
-	for len(queue) > 0 {
-		q := queue[0]
-		queue = queue[1:]
-		if q == p {
-			return true
-		}
+func importersOf(pkgs map[string]*Package) map[*Package][]*Package {
+	up := make(map[*Package][]*Package, len(pkgs))
+	for _, q := range pkgs {
 		for _, d := range q.Imported {
-			if !seen[d] {
-				seen[d] = true
-				queue = append(queue, d)
+			up[d] = append(up[d], q)
+		}
+	}
+	return up
+}
+
+func cyclesBack(p *Package, importers map[*Package][]*Package) bool {
+	if slices.Contains(p.testDirect, p) {
+		return true
+	}
+	seen := map[*Package]bool{p: true}
+	stack := []*Package{p}
+	for len(stack) > 0 {
+		q := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		for _, up := range importers[q] {
+			if seen[up] {
+				continue
 			}
+			if slices.Contains(p.testDirect, up) {
+				return true
+			}
+			seen[up] = true
+			stack = append(stack, up)
 		}
 	}
 	return false

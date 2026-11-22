@@ -14,8 +14,8 @@ import (
 	"sync"
 )
 
-// Config is everything a load reads from outside the files: the directory patterns are relative to and the
-// settings the go command would take from its environment; CacheDir, when set, keeps what GOROOT and module cache dirs hold.
+// Config is everything a load reads from outside the files; CacheDir, when set, keeps each directory's headers, keyed by
+// path and GoVersion for GOROOT and the module cache, and by every file's name, mtime and size elsewhere, as go's module index.
 type Config struct {
 	Dir        string
 	GOROOT     string
@@ -151,16 +151,17 @@ func Load(cfg Config, patterns ...string) (*Result, error) {
 }
 
 type loader struct {
-	cfg   Config
-	ctx   build.Context
-	mods  *modules
-	mu    sync.Mutex
-	pkgs  map[string]*Package
-	roots map[string]bool
-	wild  map[string]bool
-	res   sync.Map
-	wg    sync.WaitGroup
-	sem   chan struct{}
+	cfg      Config
+	ctx      build.Context
+	mods     *modules
+	mu       sync.Mutex
+	pkgs     map[string]*Package
+	roots    map[string]bool
+	wild     map[string]bool
+	res      sync.Map
+	listings sync.Map
+	wg       sync.WaitGroup
+	sem      chan struct{}
 }
 
 func buildContext(cfg Config) build.Context {

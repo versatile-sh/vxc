@@ -329,6 +329,9 @@ func loadPackages(ctx context.Context, dir string, o options) (loaded, error) {
 		return loaded{}, fmt.Errorf("%w: %w", errGoEnv, err)
 	}
 	cfg.Tests = true
+	if root := o.cacheRoot(); root != "" {
+		cfg.CacheDir = filepath.Join(root, "load")
+	}
 	if g := parseGoFlags(o.goFlags); g.hasTags || g.race {
 		if g.hasTags {
 			cfg.Tags = g.tags

@@ -147,7 +147,7 @@ func (l *loader) walk(root string, keep func(string) bool, pattern string, local
 				return filepath.SkipDir
 			}
 		}
-		if hasGo(p) {
+		if l.hasGo(p) {
 			path, mod, err := l.dirPath(p)
 			if err != nil {
 				first = err
