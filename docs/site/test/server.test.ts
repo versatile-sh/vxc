@@ -18,3 +18,15 @@ test("only GET and HEAD are served, and /docs opens the guide", async () => {
   expect(res.status).toBe(301);
   expect(res.headers.get("location")).toBe("http://site/docs/guide");
 });
+
+test("?go-get=1 answers the go-import and go-source tags on any path, before the static files", async () => {
+  for (const path of ["/cmd/vxc", "/", "/lint/app", "/docs/guide"]) {
+    const res = await get(`${path}?go-get=1`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("text/html; charset=utf-8");
+    const body = await res.text();
+    expect(body).toContain('<meta name="go-import" content="vxc.versatile.sh git https://github.com/versatile-sh/vxc">');
+    expect(body).toContain('<meta name="go-source" content="vxc.versatile.sh https://github.com/versatile-sh/vxc https://github.com/versatile-sh/vxc/tree/main{/dir} https://github.com/versatile-sh/vxc/blob/main{/dir}/{file}#L{line}">');
+  }
+  expect((await get("/cmd/vxc?go-get=0")).status).not.toBe(200);
+});

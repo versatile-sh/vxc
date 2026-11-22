@@ -1,6 +1,6 @@
 module github.com/versatile-sh/vxc/kit
 
-go 1.27.3
+go 1.26.0
 
 require (
 	github.com/zeebo/xxh3 v1.1.0

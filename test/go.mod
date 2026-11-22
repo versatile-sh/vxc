@@ -1,6 +1,6 @@
 module github.com/versatile-sh/vxc/test
 
-go 1.27.3
+go 1.26.0
 
 require (
 	github.com/versatile-sh/vxc/kit v0.3.0

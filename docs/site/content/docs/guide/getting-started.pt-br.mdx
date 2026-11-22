@@ -1,21 +1,42 @@
 ---
 title: "Primeiros passos"
-description: "Instale o vxlint com go install e execute-o em um módulo."
+description: "Instale o vxc com go install e rode em um módulo."
 ---
 
-{/* i18n-meta:9f84520959f3 */}
+{/* i18n-meta:458cb6cd8cb9 */}
 
-{/* i18n-section:28ff770c0eae */}
+{/* i18n-section:21b97dca2121 */}
 
 ## Instalar
 
-Requer Go 1.27.3 ou superior.
+Um binário roda todas as ferramentas:
+
+```sh
+go install vxc.versatile.sh/cmd/vxc@latest
+vxc lint      # the linter
+vxc fmt -l .  # the formatter
+vxc test      # go test on the packages a change can affect
+```
+
+`vxc.versatile.sh/cmd/vxc` passa a resolver a partir da primeira versão que publica o `vxc`. Cada ferramenta também se instala como binário próprio, com as mesmas flags:
 
 ```sh
 go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest
+go install github.com/versatile-sh/vxc/fmt/cmd/vxfmt@latest
+go install github.com/versatile-sh/vxc/test/cmd/vxtest@latest
 ```
 
-O binário vai para `$(go env GOBIN)`, ou para `$(go env GOPATH)/bin` quando `GOBIN` não está definido. Coloque essa pasta no `PATH`. Para fixar uma versão, use o número dela no lugar de `latest`, como `@v0.2.0`.
+Os binários vão para `$(go env GOBIN)`, ou para `$(go env GOPATH)/bin` quando `GOBIN` não está definido. Coloque essa pasta no `PATH`. Para fixar uma versão, use o número dela no lugar de `latest`, como `@v0.3.0`.
+
+{/* i18n-section:0cdac10d95ec */}
+
+### Qual Go você precisa
+
+Qualquer Go a partir da 1.21 roda estes comandos. vxlint, vxfmt e `vxc` são compilados com o Go 1.27.3; quando o seu Go é mais antigo, o `go install` baixa essa toolchain sozinho (`GOTOOLCHAIN=auto`, o padrão) e o seu Go continua como está. O vxfmt precisa exatamente dessa versão porque a saída dele é idêntica byte a byte à do gofmt do Go 1.27.3. O vxtest compila com Go 1.26 ou superior.
+
+O código que você analisa, formata ou testa pode declarar qualquer versão de `go` no `go.mod`.
+
+Binários prontos, que não precisam de Go, um script de instalação, um tap do Homebrew e uma entrada do mise chegam com os arquivos de release.
 
 {/* i18n-section:579682ff6635 */}
 

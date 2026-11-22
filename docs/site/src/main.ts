@@ -18,9 +18,23 @@ async function file(path: string, status = 200): Promise<Response | null> {
   return new Response(f, { status, headers: { ...security, "cache-control": cache, "content-type": type } });
 }
 
+const repo = "https://github.com/versatile-sh/vxc";
+
+/** The page the go command reads for ?go-get=1: every path under vxc.versatile.sh resolves to the repository. */
+export const goGet = `<!doctype html>
+<html><head><meta charset="utf-8">
+<meta name="go-import" content="vxc.versatile.sh git ${repo}">
+<meta name="go-source" content="vxc.versatile.sh ${repo} ${repo}/tree/main{/dir} ${repo}/blob/main{/dir}/{file}#L{line}">
+</head><body>go install vxc.versatile.sh/cmd/vxc@latest · <a href="${repo}">${repo}</a></body></html>
+`;
+
 export async function handle(req: Request): Promise<Response> {
-  const path = decodeURIComponent(new URL(req.url).pathname);
+  const url = new URL(req.url);
+  const path = decodeURIComponent(url.pathname);
   if (path === "/up") return new Response("ok");
+  if (url.searchParams.get("go-get") === "1" && (req.method === "GET" || req.method === "HEAD")) {
+    return new Response(goGet, { headers: { ...security, "cache-control": "public, max-age=3600", "content-type": "text/html; charset=utf-8" } });
+  }
   if (req.method !== "GET" && req.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
   if (path === "/docs" || path === "/pt-br/docs") return Response.redirect(new URL(`${path}/guide`, req.url).href, 301);
   if (path.length > 1 && path.endsWith("/")) return Response.redirect(new URL(path.replace(/\/+$/, ""), req.url).href, 301);

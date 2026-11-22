@@ -10,17 +10,15 @@ status: available
 
 Os comandos que você usará todo dia, com a saída real. Os exemplos rodam em um módulo pequeno, `example.com/shop`, com dois pacotes que quebram regras de propósito.
 
-{/* i18n-section:863b914914fa */}
+{/* i18n-section:10aedc5bbc6e */}
 
 ## Instalar
 
-Exige Go 1.27.3 ou superior.
-
 ```sh
-go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.2.0
+go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest
 ```
 
-O binário vai para `$(go env GOBIN)`, ou para `$(go env GOPATH)/bin` quando `GOBIN` não está definido. `@latest` instala a release mais recente.
+O binário vai para `$(go env GOBIN)`, ou para `$(go env GOPATH)/bin` quando `GOBIN` não está definido. Qualquer Go a partir da 1.21 funciona: o `go install` baixa a toolchain Go 1.27.3 com a qual o vxlint é compilado quando a sua é mais antiga. `vxc lint` é o mesmo linter dentro do binário único `vxc`; veja [Primeiros passos](/docs/guide/getting-started).
 
 {/* i18n-section:75788bbab1bf */}
 

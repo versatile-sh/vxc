@@ -8,13 +8,11 @@ The commands you will use every day, with their real output. The examples run in
 
 ## Install
 
-Requires Go 1.27.3 or later.
-
 ```sh
-go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.2.0
+go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest
 ```
 
-The binary lands in `$(go env GOBIN)`, or `$(go env GOPATH)/bin` when `GOBIN` is unset. `@latest` installs the newest release.
+The binary lands in `$(go env GOBIN)`, or `$(go env GOPATH)/bin` when `GOBIN` is unset. Any Go from 1.21 on works: `go install` fetches the Go 1.27.3 toolchain vxlint is built with when yours is older. `vxc lint` is the same linter inside the one `vxc` binary; see [Getting started](/docs/guide/getting-started).
 
 ## Usage
 
