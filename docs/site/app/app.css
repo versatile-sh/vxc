@@ -712,7 +712,6 @@ div:has(> a > .repo-link) > a {
 .wordmark-trace {
   fill: none;
   stroke: var(--color-fd-foreground);
-  stroke-width: 0.25;
   stroke-dasharray: 1;
   stroke-dashoffset: 0;
 }

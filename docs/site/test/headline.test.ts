@@ -104,3 +104,25 @@ describe("CopyCommand", () => {
     expect(html.match(/class="typed-char"/g)?.length).toBe(command.length);
   });
 });
+
+describe("FooterWordmark", () => {
+  test("pathBox holds every point of the path, padded", async () => {
+    const { pathBox } = await import("../app/components/footer-wordmark");
+    expect(pathBox("M0 0L10-20Q5 3 2 1Z", 1)).toEqual({ x: -1, y: -21, width: 12, height: 25 });
+  });
+
+  test("shows every glyph whole: its view box holds the wordmark's lowest and highest points", async () => {
+    const { FooterWordmark } = await import("../app/components/footer-wordmark");
+    const { WORDMARK } = await import("../app/components/logo");
+    const html = renderToStaticMarkup(createElement(FooterWordmark));
+    const [x, y, width, height] = /viewBox="([^"]+)"/.exec(html)![1]!.split(" ").map(Number) as [number, number, number, number];
+    const numbers = WORDMARK.match(/-?\d*\.?\d+/g)!.map(Number);
+    const ys = numbers.filter((_, index) => index % 2 === 1);
+    const xs = numbers.filter((_, index) => index % 2 === 0);
+    expect(y).toBeLessThan(Math.min(...ys));
+    expect(y + height).toBeGreaterThan(Math.max(...ys));
+    expect(x).toBeLessThan(Math.min(...xs));
+    expect(x + width).toBeGreaterThan(Math.max(...xs));
+    expect(Math.max(...ys)).toBeGreaterThan(0);
+  });
+});
