@@ -50,18 +50,25 @@ depends = ["tools"]
 run = "for m in kit lint bench fmt parser test; do .bin/vxlint -full-parse -config vxc.yml $m || exit 1; done"
 
 [tasks.lint]
-description = "Full lint: vxfmt, go vet, config drift, vlint (every analyzer), golangci-lint per module, vxlint on this repository and the directive-comment gate"
+description = "Full lint: vxfmt, vet through vxlint (the govet analyzers), config drift, vlint (every analyzer), golangci-lint per module, vxlint on this repository and the directive-comment gate"
 run = [
   { task = "fmt:check" },
-  "go vet ./kit/... ./lint/... ./bench/... ./fmt/... ./parser/... ./test/...",
-  "go vet -tags parity ./kit/... ./lint/... ./bench/... ./fmt/... ./parser/...",
-  "go vet -tags parity,history ./lint/internal/paritytest",
-  "go vet -tags replay ./test/...",
+  { task = "vet" },
   "vlint golangci -out .config/lint -check",
   "vlint ./kit/... ./lint/... ./bench/... ./fmt/... ./parser/... ./test/...",
   "for m in kit lint bench fmt parser test; do (cd $m && golangci-lint run -c ../.config/lint/.golangci.yml ./...) || exit 1; done",
   { task = "lint:vx" },
   { task = "directives" },
+]
+
+[tasks.vet]
+description = "The govet analyzers through vxlint on every module, with each build-tag set the code uses: the gate runs the tool the repository ships instead of go vet"
+depends = ["tools"]
+run = [
+  "for m in kit lint bench fmt parser test; do (cd $m && ../.bin/vxlint -rules none -typed govet -no-config .) || exit 1; done",
+  "for m in kit lint bench fmt parser; do (cd $m && ../.bin/vxlint -rules none -typed govet -no-config -tags parity .) || exit 1; done",
+  "cd lint && ../.bin/vxlint -rules none -typed govet -no-config -tags parity,history ./internal/paritytest",
+  "cd test && ../.bin/vxlint -rules none -typed govet -no-config -tags replay .",
 ]
 
 [tasks.directives]
