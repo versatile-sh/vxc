@@ -167,15 +167,15 @@ func TestNolintOverAMultiLineStatementInABodyStillSuppresses(t *testing.T) {
 	}
 }
 
-func TestFullParseReportsASyntaxErrorInABody(t *testing.T) {
+func TestASyntaxErrorInABodyIsReportedByDefaultAndWithFullParse(t *testing.T) {
 	dir := t.TempDir()
 	write(t, dir, map[string]string{
 		"go.mod": "module example.com/m\n\ngo 1.22\n",
 		"a.go":   "// Package m is a fixture.\npackage m\n\n// F is broken inside.\nfunc F() {\n\tx := := 1\n}\n",
 	})
 	var out, errOut bytes.Buffer
-	if err := app.Lint([]string{"-rules", "no-init", dir}, &out, &errOut); err != nil {
-		t.Fatalf("the shallow path should not parse the body, err = %v", err)
+	if err := app.Lint([]string{"-rules", "no-init", dir}, &out, &errOut); err == nil || !strings.Contains(errOut.String(), "a.go:6") {
+		t.Fatalf("err = %v, errOut = %q, want a syntax error at a.go:6 by default", err, errOut.String())
 	}
 	errOut.Reset()
 	if err := app.Lint([]string{"-full-parse", "-rules", "no-init", dir}, &out, &errOut); err == nil || !strings.Contains(errOut.String(), "a.go:6") {

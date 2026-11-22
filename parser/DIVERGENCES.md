@@ -4,7 +4,11 @@ Every difference between `vxc_parser` (through `parser/goast`) and `go/parser` w
 
 ## lazy-bodies
 
-`vxc_parser` parses the declarations, comments and positions of a file at once, and a function body only when a caller asks for it, so the tree it gives has bodies without statements. The suite empties go/parser's bodies too before comparing. A syntax error inside a body is therefore not an error of the file for `vxc_parser`, while `go/parser` rejects the file; `parser/internal/differ` classes this outcome as `BodyReject`.
+Status: a vxc feature on top of behaviour that is otherwise identical; the conformance suite no longer shows it.
+
+`syntax.Parser` with `Bodies: syntax.Lazy` (the default) parses the declarations, comments and positions of a file at once and a function body only when a caller asks (`ParseBody`, `ParseBodies`), so the tree it gives has bodies without statements and a syntax error inside a body is not an error of that parse. `Bodies: syntax.All` parses every body and reports go/parser's first error. The suite parses with `All` for the error and with `Lazy` for the tree, compares both with go/parser (bodies emptied on its side), and finds no difference; `parser/internal/differ` still classes the lazy parse's outcome as `BodyReject`. `vxlint` calls `ParseBodies` on every file it parsed lazily, so its users never see the lazy outcome.
+
+Comparison note: only a program that calls `Parse` in `Lazy` mode and never `ParseBodies` sees a file go/parser rejects parse clean (parser API only; the CLI tools and the conformance runs show no difference).
 
 ## semantic layer against go/types
 

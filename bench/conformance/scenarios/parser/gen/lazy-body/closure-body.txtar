@@ -1,10 +1,8 @@
 tool: vxc_parser
 peers: go/parser
-category: edge
+category: failure
 tags: parser lazy-body
-diverge: go/parser=lazy-bodies
-class: vxc_parser=clean go/parser=error
-summary: a syntax error in a closure body: vxc_parser reads bodies only when asked
+summary: a syntax error in a closure body is rejected by both
 -- a.go --
 package m
 

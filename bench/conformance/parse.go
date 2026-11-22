@@ -17,7 +17,7 @@ import (
 )
 
 // VxcParser is the vxc_parser side, in process: each Go file of the scenario parsed by parser/syntax and converted
-// to go/ast by parser/goast; the tree is printed with ast.Fprint and resolved positions, an error as its position.
+// to go/ast by parser/goast with lazy bodies; errors come from a parse of every body; the tree is printed with ast.Fprint and resolved positions, an error as its position.
 func VxcParser() Side {
 	return Side{
 		Name:    "vxc_parser",
@@ -26,8 +26,8 @@ func VxcParser() Side {
 			o := Observation{Class: Clean}
 			for _, name := range goFiles(s) {
 				src := input(s, name)
-				var p syntax.Parser
-				f, err := p.Parse(src)
+				p := syntax.Parser{Bodies: syntax.All}
+				_, err := p.Parse(src)
 				var perrs syntax.ParseErrors
 				switch {
 				case errors.As(err, &perrs) && len(perrs) > 0:
@@ -37,8 +37,10 @@ func VxcParser() Side {
 				case err != nil:
 					return o, err
 				default:
+					var lazy syntax.Parser
+					lf, _ := lazy.Parse(src)
 					fset := token.NewFileSet()
-					o.Lines = append(o.Lines, dump(name, fset, goast.Convert(fset, name, f))...)
+					o.Lines = append(o.Lines, dump(name, fset, goast.Convert(fset, name, lf))...)
 				}
 			}
 			return o, nil

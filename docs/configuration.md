@@ -65,7 +65,7 @@ exclude:
 | `overrides` | A list of `{files, rules, options}`. The levels and the options of every override whose globs match the file apply in order, and the last one wins; see Overrides |
 | `settings` | Shared settings that rules read; see Settings |
 | `exclude` | Globs of files that are not linted at all |
-| `full-parse` | `true` parses every file in full with `go/parser`, as `-full-parse` does; the default skips function bodies that no rule reads, which is faster but does not report a syntax error inside such a body |
+| `full-parse` | `true` builds every function body into the tree, as `-full-parse` does; a syntax error inside a body is reported either way, so the key is kept for compatibility |
 | `uniq-by-line` | `true` (the default, as golangci-lint's `issues.uniq-by-line`) keeps one finding per file and line, the one of the rule that sorts first; `false` reports every finding |
 | `cache` | `false` runs without the result cache, as `-no-cache` does; the default reuses the findings of files that did not change, see Result cache |
 | `typed` | A list of typed analyzers to run with the syntax rules, or `[all]`; see [Typed analyzers](#typed-analyzers). `-typed` beats it |
@@ -327,4 +327,4 @@ A failure is reported on standard error with the file and line where there is on
 - A typed run that cannot list its packages (a missing module, an import cycle), a type or syntax error in a linted package, a cgo package that the cgo preprocessor cannot build, or an unknown analyzer or lever. A typed cache that cannot be written is only a warning.
 - A write to standard output that fails, for example a full disk. A reader that closes the pipe ends the process with SIGPIPE, and an interrupt (SIGINT) ends it at once; both leave a non-zero status and print no partial findings.
 
-What does not fail: a syntax error inside a function body on the shallow path (use `-full-parse`), a `//nolint` that names nothing (read as a bare directive), a byte order mark at the start of a file, nested modules, `testdata`, `vendor`, and files that start with `.` or `_` (all skipped). Positions of the syntax rules ignore `//line` directives, so a finding always names the real file and line; typed findings follow them, as golangci-lint does.
+What does not fail: a `//nolint` that names nothing (read as a bare directive), a byte order mark at the start of a file, nested modules, `testdata`, `vendor`, and files that start with `.` or `_` (all skipped). Positions of the syntax rules ignore `//line` directives, so a finding always names the real file and line; typed findings follow them, as golangci-lint does.

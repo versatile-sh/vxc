@@ -50,7 +50,7 @@ func Lint(args []string, out, errOut io.Writer) error {
 	names := fs.String("rules", "", "comma-separated rule names to run, or none; beats the config file (default: the enabled rules)")
 	format := fs.String("format", "text", strings.Join(output.Formats, ", "))
 	configPath := fs.String("config", "", "path of the "+rules.FileName+" to use (default: the nearest one up to the module root)")
-	fullParse := fs.Bool("full-parse", false, "parse every file in full, so a syntax error inside a function body is reported")
+	fullParse := fs.Bool("full-parse", false, "parse every function body into the tree, even when no rule reads it; syntax errors in bodies are reported either way")
 	uniq := fs.Bool("uniq-by-line", true, "keep one finding per file and line, as golangci-lint does; -uniq-by-line=false reports every finding")
 	noConfig := fs.Bool("no-config", false, "ignore any "+rules.FileName)
 	maxWarnings := fs.Int("max-warnings", -1, "fail the run, exit 1, when there are more warnings than this; -1 never does")

@@ -178,3 +178,14 @@ func TestAFilterThatReadsBodiesGetsThemWhereItAsks(t *testing.T) {
 		t.Fatalf("a filter that does not say what it reads must get full trees, shallow files = %d", blind.Shallow)
 	}
 }
+
+func TestShallowPathReportsASyntaxErrorInsideAnUnreadBody(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "a.go")
+	if err := os.WriteFile(p, []byte("package p\n\nfunc F() {\n\tx := \n}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	res := service.Lint([]string{p}, service.Options{Rules: []port.SyntaxRule{clockseam.Rule{}}, Load: golang.Load, Shallow: true})
+	if len(res.Errors) != 1 {
+		t.Fatalf("errors = %d, want 1", len(res.Errors))
+	}
+}

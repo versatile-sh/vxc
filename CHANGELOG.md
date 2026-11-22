@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Changed
+
+- vxlint reports a syntax error inside a function body no rule reads, with go/parser's first error, by default: vxc_parser parses every body in a syntax-only pass without building go/ast. It costs about 46 percent more instructions on the parse-bound rules (prometheus 1.37G to 1.98G, kubernetes 6.9G to 10.2G). `-full-parse` and `full-parse: true` are kept and no longer change what is reported.
+
 ### Added
 
 - `vxlint -max-warnings N` exits 1 when a run has more than N warnings, as ESLint's flag does, so a team can hold the warning count of a codebase at its current level and lower it over time; -1, the default, never fails on warnings.
