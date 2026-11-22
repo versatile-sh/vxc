@@ -1,0 +1,27 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: bodyclose hosted
+args: -rules none -typed bodyclose
+summary: a deferred close
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [bodyclose]
+-- a.go --
+package m
+
+import "net/http"
+
+func F() {
+	resp, err := http.Get("http://x")
+	if err != nil {
+		return
+	}
+	defer resp.Body.Close()
+}

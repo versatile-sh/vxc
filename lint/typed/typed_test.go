@@ -201,7 +201,7 @@ func TestAChangeTwoImportsAwayReachesTheFindings(t *testing.T) {
 		if !slices.Equal(c.got.findings, c.want) {
 			t.Errorf("%s: findings %v, want %v", c.name, c.got.findings, c.want)
 		}
-		if uncached := lint(t, dir, nil, nil, "v1"); c.name == "printf wrapper" && !slices.Equal(uncached.findings, c.got.findings) {
+		if uncached := lint(t, dir, nil, nil, "v1", "govet", "staticcheck", "unused"); c.name == "printf wrapper" && !slices.Equal(uncached.findings, c.got.findings) {
 			t.Errorf("%s: cached %v, uncached %v", c.name, c.got.findings, uncached.findings)
 		}
 	}

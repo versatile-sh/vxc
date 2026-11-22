@@ -1,0 +1,29 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: bodyclose hosted
+args: -rules none -typed bodyclose
+summary: a response body never closed in a test file
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [bodyclose]
+-- a.go --
+package m
+-- a_test.go --
+package m
+
+import "net/http"
+
+func F() {
+	resp, err := http.Get("http://x")
+	if err != nil {
+		return
+	}
+	_ = resp.StatusCode
+}

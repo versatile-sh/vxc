@@ -89,9 +89,9 @@
    "default": false,
    "deprecated": false,
    "uses": 185,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed bodyclose",
+   "note": "default settings; `check-consumption` is not read yet"
   },
   {
    "name": "canonicalheader",
@@ -1835,9 +1835,9 @@
    "default": false,
    "deprecated": false,
    "uses": 260,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed unconvert",
+   "note": "`fast-math` and `safe` read through `typed-options`"
   },
   {
    "name": "unparam",
@@ -1853,9 +1853,9 @@
    "default": false,
    "deprecated": false,
    "uses": 164,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed unparam",
+   "note": "`check-exported` read through `typed-options`"
   },
   {
    "name": "unqueryvet",

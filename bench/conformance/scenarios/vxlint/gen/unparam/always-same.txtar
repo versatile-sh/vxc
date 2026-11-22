@@ -1,0 +1,26 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: unparam hosted
+args: -rules none -typed unparam
+summary: a parameter that is never used
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [unparam]
+-- a.go --
+package m
+
+func f(a, b int) int {
+	c := a * 2
+	c++
+	return c
+}
+
+// F calls f.
+func F() int { return f(1, 2) + f(3, 2) }

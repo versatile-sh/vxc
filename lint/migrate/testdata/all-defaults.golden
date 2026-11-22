@@ -1,11 +1,12 @@
 Sources
   .golangci.yml  golangci-lint v2
 
-Migrated (14)
+Migrated (17)
   depguard -> deny-import
   govet -> typed: govet
   staticcheck -> typed: staticcheck
   asciicheck -> typed: asciicheck
+  bodyclose -> typed: bodyclose
   containedctx -> typed: containedctx
   durationcheck -> typed: durationcheck
   errcheck -> typed: errcheck
@@ -14,6 +15,8 @@ Migrated (14)
   ineffassign -> typed: ineffassign
   nilerr -> typed: nilerr
   nosprintfhostport -> typed: nosprintfhostport
+  unconvert -> typed: unconvert
+  unparam -> typed: unparam
   unused -> typed: unused
   wastedassign -> typed: wastedassign
 
@@ -27,7 +30,7 @@ Unsupported: keep running the original linter for these (2)
   revive: its other checks are not migrated; keep running golangci-lint for them
   (every other linter): enable-all or default all turns on linters vxlint does not have
 
-Totals: migrated=14 partial=4 unsupported=2
+Totals: migrated=17 partial=4 unsupported=2
 //nolint directives keep working: vxlint reads them with the golangci-lint semantics.
 
 Proposed .vxlint.yml (dry run, add -write to create it):
@@ -53,6 +56,7 @@ options:
     lists: []
 typed:
   - asciicheck
+  - bodyclose
   - containedctx
   - durationcheck
   - errcheck
@@ -63,5 +67,7 @@ typed:
   - nilerr
   - nosprintfhostport
   - staticcheck
+  - unconvert
+  - unparam
   - unused
   - wastedassign

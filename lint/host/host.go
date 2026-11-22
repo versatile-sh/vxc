@@ -16,6 +16,7 @@ import (
 	"github.com/sanposhiho/wastedassign/v2"
 	"github.com/sivchari/containedctx"
 	hostport "github.com/stbenjam/no-sprintf-host-port/pkg/analyzer"
+	"github.com/timakin/bodyclose/passes/bodyclose"
 	"golang.org/x/tools/go/analysis"
 )
 
@@ -30,6 +31,7 @@ type Linter struct {
 // Linters lists every hosted linter, by golangci-lint name.
 var Linters = []Linter{
 	named("asciicheck", asciicheck.NewAnalyzer()),
+	named("bodyclose", bodyclose.Analyzer),
 	named("containedctx", containedctx.Analyzer),
 	named("durationcheck", durationcheck.Analyzer),
 	configurable("errcheck", errcheckLinter),
@@ -38,6 +40,8 @@ var Linters = []Linter{
 	named("ineffassign", ineffassign.Analyzer),
 	named("nilerr", nilerr.Analyzer),
 	named("nosprintfhostport", hostport.Analyzer),
+	configurable("unconvert", unconvertLinter),
+	configurable("unparam", unparamLinter),
 	configurable("unused", unusedLinter),
 	named("wastedassign", wastedassign.Analyzer),
 }

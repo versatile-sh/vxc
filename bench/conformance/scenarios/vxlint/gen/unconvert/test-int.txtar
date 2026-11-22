@@ -1,0 +1,21 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: unconvert hosted
+args: -rules none -typed unconvert
+summary: an int converted to int in a test file
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [unconvert]
+-- a.go --
+package m
+-- a_test.go --
+package m
+
+func F(n int) int { return int(n) }
