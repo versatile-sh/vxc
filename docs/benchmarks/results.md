@@ -2,140 +2,6 @@
 
 Measured on 2026-11-21 on an 8-core AMD Ryzen 7 5700X with 48 GB of RAM installed (the kernel reports a MemTotal of about 46 GiB because of reserved memory), Linux, following [methodology.md](methodology.md): four physical cores, `nice 19`, one warm-up and five runs, median (minimum). A desktop session was running on the machine.
 
-## Preliminary scoreboard (2026-11-22, load average 50-75)
-
-PRELIMINARY. Measured on vxc main at 62aa088, outside the measurement lock, on a machine running other heavy work (load average 50 to 75 on 16 threads, other benchmark jobs on the same cores 12-15). Every command ran under `systemd-run --user --scope -p CPUQuota=400% -p MemoryMax=6G -p MemorySwapMax=0` with `nice -n 19 taskset -c 12-15`. CPU-s is user plus system of the whole process tree and peak RSS is the largest of the tree, both from `wait4` (the same numbers as GNU `time -f '%U %S %M'`, which this machine lacks); both stay meaningful under load. Wall time is reported but is noisy and must not be ranked. The clock behind CPU-s ticks at 10 ms, so a ratio over a vxc CPU under 0.015 s is a lower bound. Medians of n runs (n is in each table; less than 5 where the machine was too slow to finish in the time box). No p-values, no confidence intervals. Corpora at their pinned commits, read-only, with `-no-cache` and private caches (copies for the rows that edit or check out). Peers at the mise pins (golangci-lint 2.15.0, go 1.27.3). Raw per-run data is not committed; the medians are in `history.jsonl` under session `preliminary-2026-11-22` (marked `preliminary`).
-
-Same work: row 1 checked parity first, with the finding lines normalised as in [methodology.md](methodology.md#how-parity-is-proven): cobra 3 findings and etcd 44 findings, equal in both tools, 0 differences. Rows 2 and 3 use the same configuration (`bench/usecases/golangci-equal.yml` against `-rules no-init,forbid-call,deny-import`).
-
-Not measured in this pass (the golangci-lint side did not finish inside the time box on the loaded cores; its cold build of these corpora needs many CPU-minutes): row 1 on prometheus and kubernetes (warm and cold), row 1 cold with n=2 only on cobra and etcd, row 2 only the kubernetes `pkg/features` directory, row 3 vxlint side only (the three prometheus merges 097e4784abcf, 930ee31a6ea0 and 4b8e14e6180f, each with 0 new findings; golangci-lint `--new-from-rev` not timed). Row 5 is not equal work: vxc_parser keeps function bodies lazy and go/parser parses them all; the third and fourth lines are the comparable ones. A process-level number includes reading the files and one untimed warm-up pass. Row 4 `kit/load (own cache)` reads its own on-disk index, primed by one earlier run.
-
-Against v0.3.0 (rows 1 and 2): the CPU of the syntax rules is at or below the 10 ms clock on both versions on these corpora, so no change in CPU-s can be shown yet; v0.3.0 has no cache and no `-no-cache` flag. Peak RSS of main is higher (17-23 MB against 11-12 MB). Rerun on a quiet machine with a larger corpus before claiming an improvement.
-
-**Row 1: cobra, cold**
-
-| Tool | n | Wall (s, noisy) | CPU-s | RSS (MB) | CPU-s vs vxc |
-|---|---|---|---|---|---|
-| vxlint | 2 | 0.12 | 0.03 | 23 | 1.0x (reference) |
-| golangci-lint 2.15.0 | 2 | 89.61 | 28.50 | 273 | 1139.8x |
-
-**Row 1: cobra, warm**
-
-| Tool | n | Wall (s, noisy) | CPU-s | RSS (MB) | CPU-s vs vxc |
-|---|---|---|---|---|---|
-| vxlint | 5 | 0.13 | 0.02 | 23 | 1.0x (reference) |
-| vxlint v0.3.0 | 5 | 0.27 | 0.03 | 12 | 1.5x |
-| golangci-lint 2.15.0 | 5 | 5.88 | 0.69 | 122 | 34.5x |
-
-**Row 1: etcd, cold**
-
-| Tool | n | Wall (s, noisy) | CPU-s | RSS (MB) | CPU-s vs vxc |
-|---|---|---|---|---|---|
-| vxlint | 2 | 0.06 | 0.01 | 17 | 1.0x (reference) |
-| golangci-lint 2.15.0 | 2 | 270.25 | 103.88 | 279 | >10388x (vxc CPU under 0.015 s: below clock resolution) |
-
-**Row 1: etcd, warm**
-
-| Tool | n | Wall (s, noisy) | CPU-s | RSS (MB) | CPU-s vs vxc |
-|---|---|---|---|---|---|
-| vxlint v0.3.0 | 5 | 0.07 | 0.01 | 11 | 0.5x |
-| vxlint | 5 | 0.08 | 0.02 | 17 | 1.0x (reference) |
-| golangci-lint 2.15.0 | 5 | 5.06 | 1.50 | 220 | 75.0x |
-
-**Row 2: kubernetes, inner**
-
-| Tool | n | Wall (s, noisy) | CPU-s | RSS (MB) | CPU-s vs vxc |
-|---|---|---|---|---|---|
-| vxlint | 5 | 0.05 | 0.00 | 15 | 1.0x (reference) |
-| vxlint v0.3.0 | 5 | 0.12 | 0.02 | 11 | >2x (vxc CPU under 0.015 s: below clock resolution) |
-| golangci-lint 2.15.0 | 5 | 2.57 | 0.60 | 100 | >60x (vxc CPU under 0.015 s: below clock resolution) |
-
-**Row 3: prometheus-097e4784abcf, new-from-rev**
-
-| Tool | n | Wall (s, noisy) | CPU-s | RSS (MB) | CPU-s vs vxc |
-|---|---|---|---|---|---|
-| vxlint | 5 | 0.32 | 0.05 | 21 | 1.0x (reference) |
-
-**Row 3: prometheus-4b8e14e6180f, new-from-rev**
-
-| Tool | n | Wall (s, noisy) | CPU-s | RSS (MB) | CPU-s vs vxc |
-|---|---|---|---|---|---|
-| vxlint | 5 | 0.58 | 0.14 | 31 | 1.0x (reference) |
-
-**Row 3: prometheus-930ee31a6ea0, new-from-rev**
-
-| Tool | n | Wall (s, noisy) | CPU-s | RSS (MB) | CPU-s vs vxc |
-|---|---|---|---|---|---|
-| vxlint | 5 | 0.29 | 0.05 | 16 | 1.0x (reference) |
-
-**Row 4: cobra, warm**
-
-| Tool | n | Wall (s, noisy) | CPU-s | RSS (MB) | CPU-s vs vxc |
-|---|---|---|---|---|---|
-| kit/load (own cache) | 5 | 0.49 | 0.03 | 15 | 1.0x (reference) |
-| kit/load (no cache) | 5 | 0.96 | 0.12 | 17 | 4.0x |
-| go list -e -deps -test -json | 5 | 1.46 | 0.16 | 32 | 5.3x |
-
-**Row 4: etcd, warm**
-
-| Tool | n | Wall (s, noisy) | CPU-s | RSS (MB) | CPU-s vs vxc |
-|---|---|---|---|---|---|
-| kit/load (own cache) | 5 | 2.59 | 0.19 | 21 | 1.0x (reference) |
-| kit/load (no cache) | 5 | 3.78 | 0.49 | 19 | 2.6x |
-| go list -e -deps -test -json | 5 | 5.63 | 0.58 | 65 | 3.1x |
-
-**Row 4: kubernetes, warm**
-
-| Tool | n | Wall (s, noisy) | CPU-s | RSS (MB) | CPU-s vs vxc |
-|---|---|---|---|---|---|
-| kit/load (own cache) | 3 | 7.06 | 1.81 | 53 | 1.0x (reference) |
-| kit/load (no cache) | 3 | 8.31 | 1.93 | 51 | 1.1x |
-| go list -e -deps -test -json | 3 | 78.64 | 16.03 | 456 | 8.9x |
-
-**Row 4: prometheus, warm**
-
-| Tool | n | Wall (s, noisy) | CPU-s | RSS (MB) | CPU-s vs vxc |
-|---|---|---|---|---|---|
-| kit/load (own cache) | 5 | 1.17 | 0.28 | 26 | 1.0x (reference) |
-| kit/load (no cache) | 5 | 5.81 | 1.28 | 31 | 4.6x |
-| go list -e -deps -test -json | 5 | 11.40 | 2.65 | 163 | 9.5x |
-
-**Row 5: cobra, warm**
-
-| Tool | n | Wall (s, noisy) | CPU-s | RSS (MB) | CPU-s vs vxc |
-|---|---|---|---|---|---|
-| vxc_parser (lazy bodies) | 5 | 0.16 | 0.02 | 15 | 1.0x (reference) |
-| vxc_parser + go/ast converter | 5 | 0.14 | 0.03 | 16 | 1.5x |
-| shallow + go/parser (vxlint today) | 5 | 0.21 | 0.04 | 18 | 2.0x |
-| go/parser (all bodies) | 5 | 0.23 | 0.05 | 17 | 2.5x |
-
-**Row 5: etcd, warm**
-
-| Tool | n | Wall (s, noisy) | CPU-s | RSS (MB) | CPU-s vs vxc |
-|---|---|---|---|---|---|
-| vxc_parser (lazy bodies) | 5 | 0.49 | 0.13 | 28 | 1.0x (reference) |
-| vxc_parser + go/ast converter | 5 | 0.70 | 0.18 | 38 | 1.4x |
-| shallow + go/parser (vxlint today) | 5 | 0.83 | 0.26 | 41 | 2.0x |
-| go/parser (all bodies) | 5 | 1.13 | 0.36 | 44 | 2.8x |
-
-**Row 5: kubernetes, warm**
-
-| Tool | n | Wall (s, noisy) | CPU-s | RSS (MB) | CPU-s vs vxc |
-|---|---|---|---|---|---|
-| vxc_parser (lazy bodies) | 4 | 8.18 | 2.41 | 365 | 1.0x (reference) |
-| vxc_parser + go/ast converter | 4 | 10.38 | 3.20 | 558 | 1.3x |
-| shallow + go/parser (vxlint today) | 4 | 15.32 | 4.94 | 559 | 2.1x |
-| go/parser (all bodies) | 4 | 20.72 | 6.10 | 559 | 2.5x |
-
-**Row 5: prometheus, warm**
-
-| Tool | n | Wall (s, noisy) | CPU-s | RSS (MB) | CPU-s vs vxc |
-|---|---|---|---|---|---|
-| vxc_parser (lazy bodies) | 5 | 0.68 | 0.19 | 42 | 1.0x (reference) |
-| vxc_parser + go/ast converter | 5 | 0.80 | 0.25 | 52 | 1.3x |
-| shallow + go/parser (vxlint today) | 5 | 1.18 | 0.43 | 62 | 2.3x |
-| go/parser (all bodies) | 5 | 1.81 | 0.61 | 66 | 3.2x |
-
 ## Verdicts
 
 One line per vxc tool and peer doing the same work: whether the result is the same, then the ratios of the peer over vxc (time, CPU time, peak memory) as the range over the measured corpora. A ratio appears only where the same result was proven before timing; `pending` and `partial` rows carry none. Generated by `node docs/benchmarks/src/verdicts.mjs` from `history.jsonl`, the parity data and `src/verdict-spec.json`; the targets and their reasons are in [methodology.md](methodology.md#verdict-targets).
@@ -539,6 +405,22 @@ Package counts over-promise. Weighted by each package's run time in the recorded
 | prometheus e298fe608727, a601c670cc21 | 34 of 92 | 398.9 of 431.1 s, 430.5 of 462.8 s (0.93) |
 
 On prometheus the run time sits in a few packages (`tsdb`, `promql`, `scrape`, `cmd/prometheus`) that most changes reach, so selection saves little there; the lever on prometheus is inside those packages (per-test selection, sharding), not package selection. These times are the packages' own `Elapsed`; compile and link of the selected packages come on top.
+
+## vxtest vs go test and gotestsum (etcd, typical PR)
+
+Full suite against the affected subset, n=3 per side. Session `vxtest-v1-2026-11-22` in `history.jsonl`. etcd at three real first-parent commits, every `go.work` module, `-short -count=1`; vxtest selects against the parent commit with `--no-cache` (selection only, the result cache off). `vxbench compare`, interleaved runs, cores 0-3, `GOMAXPROCS=4`, `MemoryMax=8G`, under the measurement lock, warm build cache shared by both sides, Go 1.27.3. Median (CPU seconds are user plus system of the whole process tree). With 3 runs per side the smallest possible Mann-Whitney p is 0.1, so no row is significant at 0.05; more runs follow.
+
+| Commit (change) | Tool | CPU s | Wall s | Peak RSS MB | CPU vs vxtest | p (CPU) |
+|---|---|---|---|---|---|---|
+| `5b75ac62cf04` (small) | go test | 71.0 | 76.7 | 445 | 21.7x | 0.1 |
+| | vxtest | 3.3 | 2.8 | 443 | 1x | |
+| `f60b69afdf11` (medium) | go test | 71.4 | 53.7 | 442 | 2.6x | 0.1 |
+| | gotestsum | 70.2 | 39.3 | 442 | 2.5x | 0.1 |
+| | vxtest | 27.6 | 10.8 | 443 | 1x | |
+| `7294df1ec72f` (large) | go test | 67.6 | 48.5 | 442 | 1.9x | 0.2 |
+| | vxtest | 36.1 | 14.6 | 443 | 1x | |
+
+The comparison is the full suite against the affected subset; that the subset's outcome equals the full run's is checked separately per test (packages vxtest ran: same result per test as in the full run; packages it skipped: same results at the parent and at the commit; exit codes), and the table of that check is added here when it completes. Not yet measured: prometheus, the no-change rerun with the result cache, a fresh CI runner, `--vet off`.
 
 ## TypeScript linters, for reference
 
