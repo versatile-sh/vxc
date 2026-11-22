@@ -13,9 +13,9 @@ package gofmt
 
 import (
 	"bytes"
+	printer "github.com/versatile-sh/vxc/fmt/internal/goprinter"
 	"go/ast"
 	"go/parser"
-	"go/printer"
 	"go/token"
 	"strings"
 )

@@ -3,6 +3,7 @@ package printer_test
 import (
 	"bytes"
 	"go/parser"
+	goprinter "go/printer"
 	"go/token"
 	"io/fs"
 	"os"
@@ -11,7 +12,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/versatile-sh/vxc/fmt/internal/gofmt"
 	"github.com/versatile-sh/vxc/fmt/internal/printer"
 	"github.com/versatile-sh/vxc/parser/syntax"
 )
@@ -63,6 +63,8 @@ func TestCorpusPrintsAsGoPrinter(t *testing.T) {
 	}
 }
 
+var stdConfig = goprinter.Config{Mode: goprinter.UseSpaces | goprinter.TabIndent | 1<<30, Tabwidth: 8}
+
 func vxPrint(buf *bytes.Buffer, vp *syntax.Parser, src []byte) (bool, error) {
 	vf, err := vp.Parse(src)
 	if err != nil {
@@ -75,7 +77,7 @@ func vxPrint(buf *bytes.Buffer, vp *syntax.Parser, src []byte) (bool, error) {
 func goPrint(buf *bytes.Buffer, path string, src []byte) bool {
 	fset := token.NewFileSet()
 	gf, err := parser.ParseFile(fset, path, src, parser.ParseComments|parser.SkipObjectResolution)
-	return err == nil && gofmt.Config.Fprint(buf, fset, gf) == nil
+	return err == nil && stdConfig.Fprint(buf, fset, gf) == nil
 }
 
 func firstDiff(want, got []byte) string {

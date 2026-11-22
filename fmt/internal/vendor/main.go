@@ -11,6 +11,7 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -33,6 +34,7 @@ type unit struct {
 	drop    []string
 	fields  map[string][]string
 	patches []patch
+	printer bool
 }
 
 func main() {
@@ -66,11 +68,19 @@ func units(goroot, tools string) []unit {
 	stdlib := filepath.Join(tools, "internal", "stdlib")
 	std := goVersion + " src/"
 	xt := toolsModule + " "
+	printer := filepath.Join(goroot, "src", "go", "printer")
 	return []unit{
+		{from: filepath.Join(printer, "printer.go"), to: "internal/goprinter/printer.go", pkg: "goprinter", origin: std + "go/printer/printer.go",
+			patches: oneLinePrinter},
+		{from: filepath.Join(printer, "nodes.go"), to: "internal/goprinter/nodes.go", pkg: "goprinter", origin: std + "go/printer/nodes.go",
+			patches: oneLineNodeSize},
+		{from: filepath.Join(printer, "comment.go"), to: "internal/goprinter/comment.go", pkg: "goprinter", origin: std + "go/printer/comment.go"},
+		{from: filepath.Join(printer, "math.go"), to: "internal/goprinter/math.go", pkg: "goprinter", origin: std + "go/printer/math.go"},
+		{from: filepath.Join(printer, "gobuild.go"), to: "internal/goprinter/gobuild.go", pkg: "goprinter", origin: std + "go/printer/gobuild.go"},
 		{from: filepath.Join(gofmt, "simplify.go"), to: "internal/gofmt/simplify.go", pkg: "gofmt", origin: std + "cmd/gofmt/simplify.go"},
 		{from: filepath.Join(gofmt, "rewrite.go"), to: "internal/gofmt/rewrite.go", pkg: "gofmt", origin: std + "cmd/gofmt/rewrite.go",
 			drop: []string{"initRewrite", "parseExpr"}},
-		{from: filepath.Join(gofmt, "internal.go"), to: "internal/gofmt/internal.go", pkg: "gofmt", origin: std + "cmd/gofmt/internal.go"},
+		{from: filepath.Join(gofmt, "internal.go"), to: "internal/gofmt/internal.go", pkg: "gofmt", origin: std + "cmd/gofmt/internal.go", printer: true},
 		{from: filepath.Join(goroot, "src", "internal", "diff", "diff.go"), to: "internal/diff/diff.go", pkg: "diff", origin: std + "internal/diff/diff.go"},
 		{from: filepath.Join(stdlib, "stdlib.go"), to: "internal/stdlib/stdlib.go", pkg: "stdlib", origin: xt + "internal/stdlib/stdlib.go"},
 		{from: filepath.Join(stdlib, "manifest.go"), to: "internal/stdlib/manifest.go", pkg: "stdlib", origin: xt + "internal/stdlib/manifest.go"},
@@ -93,6 +103,36 @@ func units(goroot, tools string) []unit {
 				{old: indexCandidates, new: ""},
 			}},
 	}
+}
+
+var oneLinePrinter = []patch{
+	{old: "\tIndent   int  // default: 0 (all code is indented at least by this much)\n}", new: "\tIndent   int  // default: 0 (all code is indented at least by this much)\n\tsizing   bool\n}"},
+	{old: "\tfor i := 0; i < n; i++ {\n\t\tp.output = append(p.output, ch)\n\t}", new: "\tif p.sizing && (ch == '\\n' || ch == '\\f') {\n\t\tpanic(multiline{})\n\t}\n\tfor i := 0; i < n; i++ {\n\t\tp.output = append(p.output, ch)\n\t}"},
+	{old: "\tif isLit {\n\t\t// Protect s", new: "\tif p.sizing && strings.ContainsAny(s, \"\\n\\f\") {\n\t\tpanic(multiline{})\n\t}\n\n\tif isLit {\n\t\t// Protect s"},
+	{old: "func (cfg *Config) fprint(", new: oneLineFprint + "func (cfg *Config) fprint("},
+}
+
+const oneLineFprint = `type multiline struct{}
+
+func (multiline) Error() string { return "printer: node does not fit on one line" }
+
+func (cfg *Config) fprintOneLine(output io.Writer, fset *token.FileSet, node any, nodeSizes map[ast.Node]int) (err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			if _, ok := r.(multiline); !ok {
+				panic(r)
+			}
+			err = multiline{}
+		}
+	}()
+	return cfg.fprint(output, fset, node, nodeSizes)
+}
+
+`
+
+var oneLineNodeSize = []patch{
+	{old: "\tcfg := Config{Mode: RawFormat}\n\tvar counter sizeCounter\n\tif err := cfg.fprint(&counter, p.fset, n, p.nodeSizes); err != nil {",
+		new: "\tcfg := Config{Mode: RawFormat, sizing: true}\n\tvar counter sizeCounter\n\tif err := cfg.fprintOneLine(&counter, p.fset, n, p.nodeSizes); err != nil {"},
 }
 
 const modindexBlock = `	// If there is an Index for the GOMODCACHE, remember that, and later make it so that the
@@ -161,7 +201,7 @@ func (u unit) write() error {
 	f.Name.Name = u.pkg
 	removeDecls(f, u.drop)
 	removeFields(f, u.fields)
-	retarget(f)
+	retarget(f, u.printer)
 	pruneImports(f)
 	var buf bytes.Buffer
 	if err := format.Node(&buf, fset, f); err != nil {
@@ -317,14 +357,23 @@ func removeFields(f *ast.File, fields map[string][]string) {
 	}
 }
 
-func retarget(f *ast.File) {
+func retarget(f *ast.File, printer bool) {
+	retargets := map[string]string{"golang.org/x/tools/internal/stdlib": "stdlib"}
+	if printer {
+		retargets["go/printer"] = "goprinter"
+	}
 	for _, imp := range f.Imports {
 		p, err := strconv.Unquote(imp.Path.Value)
 		if err != nil {
 			continue
 		}
-		if p == "golang.org/x/tools/internal/stdlib" {
-			imp.Path.Value = strconv.Quote(internalPath + "stdlib")
+		to, ok := retargets[p]
+		if !ok {
+			continue
+		}
+		imp.Path.Value = strconv.Quote(internalPath + to)
+		if name := path.Base(p); imp.Name == nil && name != to {
+			imp.Name = ast.NewIdent(name)
 		}
 	}
 }

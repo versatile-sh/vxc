@@ -7,9 +7,10 @@ import (
 	"fmt"
 	"go/ast"
 	"go/parser"
-	"go/printer"
 	"go/token"
 	"strings"
+
+	"github.com/versatile-sh/vxc/fmt/internal/goprinter"
 )
 
 var parserMode = parser.ParseComments | parser.SkipObjectResolution
@@ -17,7 +18,7 @@ var parserMode = parser.ParseComments | parser.SkipObjectResolution
 const printerNormalizeNumbers = 1 << 30
 
 // Config is the printer configuration of gofmt: tabs for indentation, spaces for alignment, normalized number literals.
-var Config = printer.Config{Mode: printer.UseSpaces | printer.TabIndent | printerNormalizeNumbers, Tabwidth: 8}
+var Config = goprinter.Config{Mode: goprinter.UseSpaces | goprinter.TabIndent | printerNormalizeNumbers, Tabwidth: 8}
 
 // Rule is a parsed rewrite rule of the form "pattern -> replacement", as given to gofmt -r.
 type Rule struct {
