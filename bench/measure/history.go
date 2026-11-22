@@ -83,6 +83,7 @@ type RunEnv struct {
 	GOGC        string  `json:"gogc"`
 	ASLROff     bool    `json:"aslr_off"`
 	MemoryMax   string  `json:"memory_max,omitempty"`
+	Profile     string  `json:"profile,omitempty"`
 	Load1Before float64 `json:"load1_before"`
 	Load1After  float64 `json:"load1_after"`
 }

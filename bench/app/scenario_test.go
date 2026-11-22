@@ -198,3 +198,17 @@ func TestScenarioFieldsAreRejectedBeforeAnythingRuns(t *testing.T) {
 		t.Fatal("a short corpus commit accepted")
 	}
 }
+
+func TestAProfileReplacesTheScenarioCoresAndMemoryAndMustBeDeclared(t *testing.T) {
+	profiles := map[string]Profile{"gh-private": {CPUs: "4,5", Memory: "7G", VCPUs: 2}}
+	sc := Scenario{ID: "s", CPUs: "4-7", Memory: "6G", Profile: "gh-private"}
+	if err := applyProfile(&sc, profiles); err != nil || sc.CPUs != "4,5" || sc.Memory != "7G" {
+		t.Fatalf("%+v: %v", sc, err)
+	}
+	if err := applyProfile(&Scenario{ID: "s", Profile: "gh-huge"}, profiles); err == nil {
+		t.Fatal("an undeclared profile accepted")
+	}
+	if err := applyProfile(&Scenario{ID: "s", Profile: "gh-private"}, map[string]Profile{"gh-private": {CPUs: "4-7", Memory: "7G", VCPUs: 2}}); err == nil {
+		t.Fatal("a profile whose vcpus differ from its cores accepted")
+	}
+}

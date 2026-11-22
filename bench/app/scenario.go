@@ -70,6 +70,7 @@ type Scenario struct {
 	ResetCmd  []string          `json:"reset_cmd"`
 	Seed      string            `json:"seed"`
 	SeedPrime []string          `json:"seed_prime"`
+	Profile   string            `json:"profile"`
 }
 
 // CacheState declares what each cache holds when a run starts: none (no cache, -no-cache for vxc), cold (deleted before every run)
@@ -150,10 +151,19 @@ func checkFields(sc Scenario, pin Corpus) error {
 	return nil
 }
 
+// Profile is a simulated runner: the cores a scenario is pinned to and its memory ceiling, which replace the scenario's own cpus and memory_max.
+type Profile struct {
+	CPUs      string `json:"cpus"`
+	Memory    string `json:"memory_max"`
+	VCPUs     int    `json:"vcpus"`
+	Simulates string `json:"simulates"`
+}
+
 // Scenarios is docs/benchmarks/scenarios.json: the corpora by id and every scenario.
 type Scenarios struct {
-	Corpora   map[string]Corpus `json:"corpora"`
-	Scenarios []Scenario        `json:"scenarios"`
+	Profiles  map[string]Profile `json:"profiles"`
+	Corpora   map[string]Corpus  `json:"corpora"`
+	Scenarios []Scenario         `json:"scenarios"`
 }
 
 func loadScenarios(root string) (Scenarios, error) {
@@ -166,7 +176,11 @@ func loadScenarios(root string) (Scenarios, error) {
 		return Scenarios{}, fmt.Errorf("%s: %w", scenarioFile, err)
 	}
 	seen := map[string]bool{}
-	for _, sc := range s.Scenarios {
+	for i := range s.Scenarios {
+		if err := applyProfile(&s.Scenarios[i], s.Profiles); err != nil {
+			return s, err
+		}
+		sc := s.Scenarios[i]
 		switch {
 		case seen[sc.ID]:
 			return s, fmt.Errorf("%s: scenario %q twice", scenarioFile, sc.ID)
@@ -184,6 +198,18 @@ func loadScenarios(root string) (Scenarios, error) {
 		seen[sc.ID] = true
 	}
 	return s, nil
+}
+
+func applyProfile(sc *Scenario, profiles map[string]Profile) error {
+	if sc.Profile == "" {
+		return nil
+	}
+	p, ok := profiles[sc.Profile]
+	if !ok || measure.Threads(p.CPUs) != p.VCPUs || p.Memory == "" {
+		return fmt.Errorf("%s: scenario %q: profile %q is not declared with matching cpus, vcpus and memory_max", scenarioFile, sc.ID, sc.Profile)
+	}
+	sc.CPUs, sc.Memory = p.CPUs, p.Memory
+	return nil
 }
 
 func (s Scenarios) pick(args, tags []string) ([]Scenario, error) {
@@ -496,7 +522,7 @@ func measureScenario(all Scenarios, sc Scenario, f scenarioFlags, bins binaries,
 	host := hostinfo.Reader{}
 	env := host.Read()
 	facts := host.Facts(sc.CPUs)
-	r.Env = &measure.RunEnv{Machine: machineID(), CPUModel: env.CPUModel, Kernel: env.Kernel, Governor: env.Governor, Boost: facts.Boost, Go: goVersion(), CPUs: sc.CPUs, GOMAXPROCS: measure.Threads(sc.CPUs), GOGC: orDefault(sc.GOGC, "100"), ASLROff: sc.ASLROff, MemoryMax: sc.Memory, Load1Before: env.Load1}
+	r.Env = &measure.RunEnv{Machine: machineID(), CPUModel: env.CPUModel, Kernel: env.Kernel, Governor: env.Governor, Boost: facts.Boost, Go: goVersion(), CPUs: sc.CPUs, GOMAXPROCS: measure.Threads(sc.CPUs), GOGC: orDefault(sc.GOGC, "100"), ASLROff: sc.ASLROff, MemoryMax: sc.Memory, Profile: sc.Profile, Load1Before: env.Load1}
 	var samples []measure.Sample
 	var results []string
 	r.Samples = &measure.Samples{}
