@@ -10,7 +10,7 @@ vxc follows [Semantic Versioning](https://semver.org). Each release has an entry
 
 A minor version may change the command line or the rule interface; the release notes say how to migrate.
 
-The parts a change to which affects your setup are each documented on one page, so the release notes can point at it:
+Each part of the interface is documented on one page, so the release notes can point at it:
 
 | Interface | Page |
 |---|---|
@@ -24,13 +24,8 @@ A new rule can add findings after an upgrade: a rule that a config does not list
 
 ## Pin a version
 
-Build from a fixed commit or tag, not from the tip of `main`:
-
 ```sh
-git clone https://github.com/versatile-sh/vxc.git
-cd vxc
-git checkout <commit>
-go install ./lint/cmd/vxlint
+go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.2.0
 ```
 
-The only tag, `v0.1.0`, predates the `vxlint` name and the `lint/cmd/vxlint` path, so pin a commit until the next release is tagged. `go install …/vxlint@<version>` does not work: the `lint` module has a `replace` directive.
+The module of the binary is `github.com/versatile-sh/vxc/lint`, tagged `lint/vX.Y.Z` with the repository tag `vX.Y.Z`. `v0.1.0` predates the `vxlint` name and has no `lint` module; install `v0.2.0` or later.

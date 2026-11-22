@@ -51,7 +51,7 @@ internal/quiet/quiet.go:35:11: time.Now: read time through the injected clock po
 internal/store/store.go:23:37: time.Now: read time through the injected clock port
 internal/store/store.go:28:12: os.Getenv: read configuration once in the composition root
 internal/store/store.go:31:6: exported Save has no doc comment
-files=4 excluded=0 bytes=1489 findings=4 errors=0 warnings=0
+files=5 excluded=1 bytes=1489 findings=4 errors=0 warnings=0
 ```
 
 The same file gets different findings depending on where the run starts. Keep one `.vxlint.yml` per module, at its root.

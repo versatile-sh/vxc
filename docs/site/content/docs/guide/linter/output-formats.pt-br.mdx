@@ -1,55 +1,174 @@
 ---
 title: "Formatos de saída"
-description: "Texto, JSON, SARIF 2.1.0 e anotações do GitHub Actions: o que -format imprime."
+description: "Texto, JSON, SARIF 2.1.0 e anotações do GitHub Actions: o que -format imprime, com saída real."
 source: "docs/configuration.md"
 ---
 
-{/* i18n-meta:a7bcb6f62861 */}
+{/* i18n-meta:86d3791f141e */}
 
-{/* i18n-section:4742847c506f */}
+{/* i18n-section:8d39b8fddf1e */}
 
-`-format` seleciona a saída na saída padrão: `text` (o padrão, `file:line:col: message`), `json` (um array de `{file, line, col, rule, severity, message}`), `sarif` (SARIF 2.1.0) ou `github` (anotações do GitHub Actions, `::error file=...,line=...,col=...,title=rule::message`). Os totais vão para a saída de erro padrão.
+`-format` seleciona a saída na saída padrão: `text` (o padrão, `file:line:col: message`), `json` (um array de `{file, line, col, rule, severity, message}`), `sarif` (SARIF 2.1.0) ou `github` (anotações do GitHub Actions, `::error file=...,line=...,col=...,title=rule::message`). Os totais vão para a saída de erro.
 
-{/* i18n-section:487d81374325 */}
+| Formato | Forma | Para |
+|---|---|---|
+| `text` | `file:line:col: message`, uma linha por achado | Pessoas, editores, `grep` |
+| `json` | Um array de objetos de achado | Scripts e agentes de código |
+| `sarif` | Log SARIF 2.1.0 | Ferramentas de code scanning |
+| `github` | Comandos de workflow `::error` e `::warning` | Anotações no GitHub Actions |
+
+Os achados são ordenados por arquivo, linha e coluna em todos os formatos, quaisquer que sejam `-workers` e `-schedule`. Os caminhos são relativos à pasta atual. Cada exemplo abaixo executa duas regras em um arquivo de um módulo de exemplo.
+
+{/* i18n-section:be48d022a02e */}
 
 ## Texto
 
 ```text
-args.go:22:6: exported PositionalArgs has no doc comment
+$ vxlint -rules clock-seam,env-root internal/store
+internal/store/store.go:23:37: time.Now: read time through the injected clock port
+internal/store/store.go:28:12: os.Getenv: read configuration once in the composition root
+files=1 excluded=0 bytes=501 findings=2 errors=0 warnings=0
+$ echo $?
+1
 ```
 
-Um achado no nível `warn` leva `warning:` depois da posição. Os totais vão para a saída de erro padrão:
+Um achado no nível `warn` tem `warning:` depois da posição. O formato texto não imprime o id da regra: use `json` para obtê-lo.
 
-```text
-files=36 excluded=1 bytes=511547 findings=576 errors=0 warnings=0
-```
-
-{/* i18n-section:f8c0df2881f8 */}
+{/* i18n-section:fbfc2dcc6ad1 */}
 
 ## JSON
 
-```sh
-vxlint -format json . > findings.json
+```text
+$ vxlint -rules clock-seam,env-root -format json internal/store
+[
+  {
+    "file": "internal/store/store.go",
+    "line": 23,
+    "col": 37,
+    "rule": "clock-seam",
+    "severity": "error",
+    "message": "time.Now: read time through the injected clock port"
+  },
+  {
+    "file": "internal/store/store.go",
+    "line": 28,
+    "col": 12,
+    "rule": "env-root",
+    "severity": "error",
+    "message": "os.Getenv: read configuration once in the composition root"
+  }
+]
+files=1 excluded=0 bytes=501 findings=2 errors=0 warnings=0
+$ echo $?
+1
 ```
 
-Um array de objetos com `file`, `line`, `col`, `rule`, `severity` e `message`. Este é o formato para scripts e agentes de código: veja [Agentes de código](/docs/guide/linter/coding-agents).
+| Campo | Tipo | Valor |
+|---|---|---|
+| `file` | string | Caminho relativo à pasta atual |
+| `line` | number | Linha, base 1 |
+| `col` | number | Coluna, base 1, em bytes |
+| `rule` | string | Id da regra, como no `.vxlint.yml` |
+| `severity` | string | `error` ou `warning` |
+| `message` | string | O achado |
 
-{/* i18n-section:d594322e395e */}
+A saída padrão é sempre um único array JSON válido: `[]` quando nada é encontrado, e continua sendo um array quando a execução falha. A falha vai para a saída de erro.
+
+```text
+$ vxlint -format json internal/clean
+[]
+files=1 excluded=0 bytes=120 findings=0 errors=0 warnings=0
+$ echo $?
+0
+```
+
+{/* i18n-section:cd3a08f90faa */}
 
 ## SARIF
 
-```sh
-vxlint -full-parse -format sarif . > vxlint.sarif
+```text
+$ vxlint -rules clock-seam -format sarif internal/store
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "vxlint",
+          "informationUri": "https://github.com/versatile-sh/vxc",
+          "rules": [
+            {
+              "id": "clock-seam"
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "clock-seam",
+          "level": "error",
+          "message": {
+            "text": "time.Now: read time through the injected clock port"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "internal/store/store.go"
+                },
+                "region": {
+                  "startLine": 23,
+                  "startColumn": 37
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+files=1 excluded=0 bytes=501 findings=1 errors=0 warnings=0
+$ echo $?
+1
 ```
 
-SARIF 2.1.0, para ferramentas de code scanning que o leem.
+`tool.driver.rules` lista o id de cada regra que reportou um achado. Um resultado tem linha e coluna iniciais, sem posição final.
 
-{/* i18n-section:160d7217bf7e */}
+{/* i18n-section:5be21b9b9a39 */}
 
 ## GitHub Actions
 
-```sh
-vxlint -full-parse -format github .
+```text
+$ vxlint -rules clock-seam,env-root -format github internal/store
+::error file=internal/store/store.go,line=23,col=37,title=clock-seam::time.Now: read time through the injected clock port
+::error file=internal/store/store.go,line=28,col=12,title=env-root::os.Getenv: read configuration once in the composition root
+files=1 excluded=0 bytes=501 findings=2 errors=0 warnings=0
+$ echo $?
+1
 ```
 
-Cada achado vira um comando de workflow, como `::error file=...,line=...,col=...,title=rule::message`, que o GitHub mostra nas linhas alteradas. Veja [CI](/docs/guide/linter/ci).
+O GitHub mostra cada linha como uma anotação no arquivo alterado. O vxlint não detecta o GitHub Actions sozinho: passe `-format github`. Veja [CI](/docs/guide/linter/ci).
+
+{/* i18n-section:11677700e4a0 */}
+
+## Só os totais
+
+`-count` imprime a linha de totais e nenhum achado, com o mesmo código de saída:
+
+```text
+$ vxlint -count .
+files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0
+$ echo $?
+1
+```
+
+| Campo | Conta |
+|---|---|
+| `files` | Arquivos Go encontrados sob a pasta, depois dos globs de `exclude` e das pastas ignoradas |
+| `excluded` | Desses, arquivos deixados de fora por restrições de build |
+| `bytes` | Bytes de código-fonte lidos |
+| `findings` | Achados impressos, nos dois níveis |
+| `errors` | Arquivos que falharam ao carregar ou analisar, não achados de nível error |
+| `warnings` | Achados no nível `warn` |

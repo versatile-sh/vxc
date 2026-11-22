@@ -1,19 +1,17 @@
 ---
 title: "Getting started"
-description: "Build vxlint from its repository and run it on a module."
+description: "Install vxlint with go install and run it on a module."
 ---
 
 ## Install
 
-Requires Go 1.27.3 or later. Build vxlint from a checkout of the repository:
+Requires Go 1.27.3 or later.
 
 ```sh
-git clone https://github.com/versatile-sh/vxc.git
-cd vxc
-go install ./lint/cmd/vxlint
+go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest
 ```
 
-The binary lands in `$(go env GOBIN)`, or `$(go env GOPATH)/bin` when `GOBIN` is unset. Put that folder on your `PATH`. `go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest` does not work: the `lint` module has a `replace` directive for its sibling module `kit`.
+The binary lands in `$(go env GOBIN)`, or `$(go env GOPATH)/bin` when `GOBIN` is unset. Put that folder on your `PATH`. To pin a release, use its version instead of `latest`, such as `@v0.2.0`.
 
 ## Run it
 

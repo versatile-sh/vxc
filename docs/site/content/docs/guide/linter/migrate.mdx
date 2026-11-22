@@ -13,7 +13,7 @@ vxlint migrate -write -force .   # replace an existing .vxlint.yml
 vxlint migrate -format json .    # the same as one JSON object
 ```
 
-It looks in `dir` and in the module root, and in `.config/lint/` of each, for `.golangci.yml`, `.yaml`, `.toml` or `.json` (golangci-lint v1 and v2, told apart by `version`), `revive.toml` or `.revive.toml`, and `staticcheck.conf`.local.yml` overlay. A syntax error or a wrong type is reported as `file:line: message` and exits 2.
+It looks in `dir` and in the module root, and in `.config/lint/` of each, for `.golangci.yml`, `.yaml`, `.toml` or `.json` (golangci-lint v1 and v2, told apart by `version`), `revive.toml` or `.revive.toml`, and `staticcheck.conf`. A syntax error or a wrong type is reported as `file:line: message` and exits 2.
 
 | Source | vxlint | Mapping |
 |---|---|---|

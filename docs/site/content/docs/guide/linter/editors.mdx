@@ -23,7 +23,7 @@ Three lines of `vxlint -config recommended.yml` in the example module:
 ```text
 internal/store/store.go:17:1: don't use `init` function
 internal/store/store.go:31:6: warning: exported Save has no doc comment
-files=4 excluded=0 bytes=1489 findings=6 errors=0 warnings=3
+files=5 excluded=1 bytes=1489 findings=6 errors=0 warnings=3
 ```
 
 One finding per line on standard output, `warning:` after the position for a `warn` finding, and a totals line on standard error that a matcher should ignore. Paths are relative to the folder vxlint runs in, so run it from the module root.

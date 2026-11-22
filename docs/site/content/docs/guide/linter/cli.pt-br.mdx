@@ -6,31 +6,89 @@ source: "vxlint -h"
 
 {/* i18n-meta:1cf8dbc7fb26 */}
 
-{/* i18n-section:c3526e09ff36 */}
+{/* i18n-section:27f3fc7cb53a */}
 
 ```text
 usage: vxlint [flags] [dir]
 ```
 
-`dir` assume por padrão a pasta atual. A execução cobre os arquivos que `go list ./...` veria sob ela, em relação ao `go.mod` mais próximo.
+`dir` usa por padrão a pasta atual. A execução cobre os arquivos que `go list ./...` veria sob ela, em relação ao `go.mod` mais próximo.
 
 | Flag | Argumento | O que faz |
 |---|---|---|
-| `-config` | `string` | caminho do .vxlint.yml a usar (padrão: o mais próximo, subindo até a raiz do módulo) |
+| `-config` | `string` | caminho do .vxlint.yml a usar (padrão: o mais próximo, até a raiz do módulo) |
 | `-count` |  | imprime apenas os totais |
 | `-format` | `string` | text, json, sarif, github (padrão "text") |
-| `-full-parse` |  | faz o parse completo de todo arquivo, para que um erro de sintaxe dentro de um corpo de função seja reportado |
+| `-full-parse` |  | analisa cada arquivo por completo, para que um erro de sintaxe dentro do corpo de uma função seja reportado |
 | `-no-config` |  | ignora qualquer .vxlint.yml |
-| `-rules` | `string` | nomes de regras separados por vírgula a executar; prevalece sobre o arquivo de configuração (padrão: as regras habilitadas) |
+| `-rules` | `string` | nomes de regras a executar, separados por vírgula; prevalece sobre o arquivo de configuração (padrão: as regras ativas) |
 | `-schedule` | `string` | pool, batch, shards ou perfile (padrão "pool") |
-| `-tags` | `string` | tags de build separadas por vírgula; substituem o -tags de GOFLAGS |
+| `-tags` | `string` | build tags separadas por vírgula; substitui o -tags de GOFLAGS |
 | `-workers` | `int` | workers paralelos (padrão GOMAXPROCS) |
 
-As restrições de build vêm do ambiente: `GOOS`, `GOARCH` e `GOFLAGS=-tags=...`, lidos da mesma forma que `go/build` os lê. `-tags` substitui as tags de `GOFLAGS`.
+As flags vão antes de `dir`. No máximo um `dir`: um segundo argumento é erro.
+
+{/* i18n-section:b9d3846b6fce */}
+
+## Por tarefa
+
+| Tarefa | Flags |
+|---|---|
+| Escolher as regras | `-rules` prevalece sobre o arquivo de configuração em uma execução; níveis e opções ainda vêm do arquivo |
+| Escolher o arquivo de configuração | `-config path`, `-no-config`; sem nenhum dos dois, o `.vxlint.yml` mais próximo até a raiz do módulo |
+| Reportar erros de sintaxe em todo lugar | `-full-parse`, ou `full-parse: true` no arquivo; use no CI |
+| Mudar a saída | `-format`, `-count` |
+| Analisar arquivos atrás de uma build tag | `-tags` |
+| Ajustar a execução | `-workers`, `-schedule`: os achados são os mesmos para qualquer valor |
+
+{/* i18n-section:88073368b241 */}
+
+## Exemplos
+
+Duas regras em uma pasta:
+
+```text
+$ vxlint -rules no-init,env-root internal/store
+internal/store/store.go:17:1: don't use `init` function
+internal/store/store.go:28:12: os.Getenv: read configuration once in the composition root
+files=1 excluded=0 bytes=501 findings=2 errors=0 warnings=0
+$ echo $?
+1
+```
+
+Só os totais:
+
+```text
+$ vxlint -count .
+files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0
+$ echo $?
+1
+```
+
+Um arquivo de configuração por caminho:
+
+```text
+$ vxlint -config recommended.yml -count .
+files=5 excluded=1 bytes=1489 findings=6 errors=0 warnings=3
+$ echo $?
+1
+```
+
+{/* i18n-section:7a3d136f9927 */}
+
+## Ambiente
+
+| Variável | Efeito |
+|---|---|
+| `GOOS`, `GOARCH` | A plataforma cujas restrições de build selecionam os arquivos |
+| `CGO_ENABLED` | Com cgo desligado, arquivos que importam `C` são ignorados |
+| `GOFLAGS` | Seu `-tags` vale, a menos que `-tags` seja informado |
+
+São lidas por `go env`, então valores definidos com `go env -w` contam.
 
 Códigos de saída: [Códigos de saída](/docs/guide/linter/exit-codes). O arquivo de configuração: [Configuração](/docs/guide/linter/configuration).
 
-{/* i18n-section:755e0e4c32b4 */}
+{/* i18n-section:53827ad33b3e */}
 
 ## vxlint migrate
 
@@ -44,4 +102,4 @@ usage: vxlint migrate [flags] [dir]
 | `-format` | `string` | text ou json (padrão "text") |
 | `-write` |  | grava o .vxlint.yml ao lado da configuração migrada (padrão: imprime) |
 
-O que ele lê e como cada configuração é convertida: [Migrar](/docs/guide/linter/migrate).
+Código de saída: 0 concluído, 1 nada a migrar, 2 erro, incluindo um `.vxlint.yml` existente sem `-force`. O que ele lê e como cada configuração é mapeada: [Migrar](/docs/guide/linter/migrate).

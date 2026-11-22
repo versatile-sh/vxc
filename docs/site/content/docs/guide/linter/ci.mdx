@@ -13,15 +13,13 @@ vxlint needs a Go toolchain to build and nothing else at run time: no module dow
 
 ## Install in CI
 
-vxlint is built from its repository, at a commit you pin:
+Pin a release, so a new rule does not change a build by itself:
 
 ```sh
-git clone https://github.com/versatile-sh/vxc.git "$RUNNER_TEMP/vxc"
-git -C "$RUNNER_TEMP/vxc" checkout <commit>
-cd "$RUNNER_TEMP/vxc" && go install ./lint/cmd/vxlint
+go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.2.0
 ```
 
-`go install …/vxlint@<version>` does not work: the `lint` module has a `replace` directive for its sibling module. The build takes a few seconds and needs Go 1.27.3 or later.
+The build takes a few seconds and needs Go 1.27.3 or later.
 
 ## GitHub Actions
 
@@ -39,18 +37,12 @@ jobs:
   vxlint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with:
-          repository: versatile-sh/vxc
-          ref: <commit>
-          path: .vxc
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version: "1.27.3"
           cache: false
-      - run: go install ./lint/cmd/vxlint
-        working-directory: .vxc
+      - run: go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.2.0
       - run: vxlint -full-parse -format github .
 ```
 
@@ -64,17 +56,17 @@ $ vxlint -config recommended.yml -format github .
 ::error file=internal/store/store.go,line=23,col=37,title=clock-seam::time.Now: read time through the injected clock port
 ::error file=internal/store/store.go,line=28,col=12,title=env-root::os.Getenv: read configuration once in the composition root
 ::warning file=internal/store/store.go,line=31,col=6,title=doc-comment::exported Save has no doc comment
-files=4 excluded=0 bytes=1489 findings=6 errors=0 warnings=3
+files=5 excluded=1 bytes=1489 findings=6 errors=0 warnings=3
 ```
 
-vxlint does not detect GitHub Actions: without `-format github` it prints plain text. `.vxc` starts with a dot, so vxlint skips it. Pin each action to a commit SHA in your own workflow.
+vxlint does not detect GitHub Actions: without `-format github` it prints plain text. Pin each action to a commit SHA in your own workflow.
 
 ### Code scanning (SARIF)
 
 ```yaml
       - run: vxlint -full-parse -format sarif . > vxlint.sarif
       - if: always()
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: vxlint.sarif
           category: vxlint
@@ -89,9 +81,7 @@ vxlint:
   stage: test
   image: golang:1.27
   script:
-    - git clone https://github.com/versatile-sh/vxc.git /tmp/vxc
-    - git -C /tmp/vxc checkout <commit>
-    - (cd /tmp/vxc && go install ./lint/cmd/vxlint)
+    - go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.2.0
     - vxlint -full-parse .
 ```
 
@@ -122,7 +112,7 @@ pre-commit:
 ```text
 internal/store/store.go:31:6: exported Save has no doc comment
 internal/store/store.go:32:6: use of `context.Background` forbidden because "inherit the caller context"
-files=4 excluded=0 bytes=1489 findings=8 errors=0 warnings=0
+files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0
 
 exit status 1
 ```

@@ -1,19 +1,39 @@
 ---
 title: "Versionamento"
-description: "Versionamento semântico, e o que pode mudar antes da 1.0.0."
+description: "Semantic Versioning para o vxlint: o que conta como mudança incompatível, o que pode mudar antes da 1.0.0 e como fixar uma versão."
 status: available
 ---
 
-{/* i18n-meta:0a81db85fbd7 */}
+{/* i18n-meta:55b91a4d8b86 */}
 
-{/* i18n-section:725c95e90815 */}
+{/* i18n-section:985158fe294a */}
 
-O vxc segue o [Versionamento Semântico](https://semver.org). Cada versão tem uma entrada nas [notas de versão](/docs/guide/releases) e uma tag anotada `vX.Y.Z` em `main`.
+O vxc segue o [Semantic Versioning](https://semver.org). Cada release tem uma entrada nas [notas de versão](/docs/guide/releases) e uma tag anotada `vX.Y.Z` em `main`.
 
-Antes da 1.0.0, uma versão menor pode mudar a linha de comando ou a interface das regras; as notas de versão dizem como migrar. Os ids das regras, o contrato de código de saída e as chaves do `.vxlint.yml` são documentados aqui, para que qualquer mudança neles fique visível.
+{/* i18n-section:82616f93d7e1 */}
 
-Fixe a versão que você instala no CI em vez de `@latest`. O caminho de instalação `github.com/versatile-sh/vxc/lint/cmd/vxlint` é mais novo que a tag `v0.1.0`, que foi lançada com o nome anterior; até a próxima versão receber uma tag, fixe um commit:
+## Antes da 1.0.0
+
+Uma versão minor pode mudar a linha de comando ou a interface das regras; as notas de versão dizem como migrar.
+
+Cada parte da interface é documentada em uma página, para que as notas de versão possam apontar para ela:
+
+| Interface | Página |
+|---|---|
+| Flags | [Referência da CLI](/docs/guide/linter/cli) |
+| Chaves do `.vxlint.yml` | [Referência do arquivo de configuração](/docs/guide/linter/config-file-reference) |
+| Ids, categorias e padrões das regras | [Regras](/docs/guide/linter/rules) |
+| Códigos de saída | [Códigos de saída](/docs/guide/linter/exit-codes) |
+| Formatos de saída e campos JSON | [Formatos de saída](/docs/guide/linter/output-formats) |
+
+Uma regra nova pode adicionar achados após uma atualização: uma regra que a configuração não lista assume o nível da sua categoria, senão `error`. Para manter a execução nas regras que você escolheu, defina como `off` as categorias que não quer.
+
+{/* i18n-section:1a6c16686e65 */}
+
+## Fixar uma versão
 
 ```sh
-go install github.com/versatile-sh/vxc/lint/cmd/vxlint@<commit>
+go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.2.0
 ```
+
+O módulo do binário é `github.com/versatile-sh/vxc/lint`, com a tag `lint/vX.Y.Z` junto da tag do repositório `vX.Y.Z`. A `v0.1.0` é anterior ao nome `vxlint` e não tem o módulo `lint`; instale a `v0.2.0` ou posterior.

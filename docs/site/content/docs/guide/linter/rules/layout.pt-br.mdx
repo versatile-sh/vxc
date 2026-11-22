@@ -6,50 +6,53 @@ source: "lint/rules/layout"
 
 {/* i18n-meta:c71cf480b4d7 */}
 
-{/* i18n-section:9971487d25cd */}
+{/* i18n-section:44b0d7581e26 */}
 
-`layout` · pacote `lint/rules/layout` · categoria `restriction` · ligada em `error` por padrão
+| Propriedade | Valor |
+|---|---|
+| Categoria | [`restriction`](/docs/guide/linter/configuration#categories) |
+| Nível padrão | `error` |
+| Em `vxc:recommended` | `off` |
+| Opções | `forbidden-folders` |
+| Correção automática | Nenhuma |
 
-Categoria `restriction`: proíbe nomes de pasta e direções de import que o projeto escolheu não usar. [Categorias](/docs/guide/linter/configuration#categories).
+{/* i18n-section:9f2ef7d5a7cf */}
 
-{/* i18n-section:d163b9d9be39 */}
+## O que faz
 
-## O que reporta
+Reporta pastas fora do layout port/core/service/app e imports que vão contra as camadas.
 
-Reporta pastas fora do layout port/core/service/app e imports que apontam contra as camadas. O achado de pasta tem escopo de pacote: o engine o mantém uma vez por pacote.
+{/* i18n-section:a65627a18f66 */}
 
-É a regra de layout do go-lint (MIT, veja NOTICE) como uma regra de sintaxe por arquivo: os nomes de pasta permitidos e a direção dos imports entre as camadas.
+## Por quê
 
-{/* i18n-section:4109393c9864 */}
+A regra impõe um único layout de módulo, para que o nome de uma pasta diga do que um pacote pode depender:
 
-## Configurar
-
-```yaml
-rules:
-  layout: warn
-```
-
-| Regra | Opção | Padrão |
+| Pasta | Contém | Pode importar (dentro do módulo) |
 |---|---|---|
-| `layout` | `forbidden-folders`: nomes de pasta fora do layout. As direções de import entre as camadas são fixas | `domain, ports, application, adapters, adapter, bootstrap, infrastructure, infra, usecase, usecases, pkg, util, utils, common, helpers, shared, lib` |
+| `port/` | Interfaces e contratos | `port/`, `schema/`, `api/` |
+| `core/` | Lógica de domínio | `core/`, `port/`, `schema/` |
+| `schema/` | Formas de dados | `schema/` |
+| `api/` | Tipos de wire | `api/`, `schema/` |
+| `service/`, pastas de adaptadores | Implementações das ports | Qualquer uma, exceto `app/` e `cmd/` |
+| `app/` | A raiz de composição | Qualquer uma, exceto `cmd/` |
+| `cmd/` | Pontos de entrada | Qualquer uma |
 
-{/* i18n-section:88f293d95178 */}
+Nada importa `cmd/`, e só `cmd/` e pacotes `main` importam `app/`. Arquivos de teste são isentos das direções de import, não dos nomes de pasta. Imports de fora do módulo não são verificados.
 
-## Silenciar um achado
+Nomes como `utils`, `common`, `pkg` ou `domain` dizem que tipo de código uma pasta contém, não para que ela serve, então a regra os reporta na raiz do módulo e sob `internal/`. Ela também reporta uma pasta de camada sob `internal/`, como `internal/core`. O achado de pasta é reportado uma vez por pacote, no primeiro arquivo dele.
 
-```go
-//nolint:layout // the reason
-```
+{/* i18n-section:6dd1338b0554 */}
 
-Na linha do achado, ou em uma linha própria acima da declaração ou instrução. Todas as posições: [Comentários de ignorar inline](/docs/guide/linter/ignore-comments).
+## Exemplos
 
-{/* i18n-section:2d5803e9b3c3 */}
+Das fixtures de teste da regra. O teste falha se os achados da regra diferirem destes.
 
-## Exemplo
+{/* i18n-section:e005ae66af4e */}
 
-Dos fixtures de teste da regra, `lint/rules/layout/testdata/m/core/core.go`:
+### Incorreto
 
-```go
+```go title="m/core/core.go"
 package core
 
 import (
@@ -66,7 +69,84 @@ const Name = "core"
 var _, _, _ = rule.OK, fixture.X, store.New
 ```
 
-| Linha | Reportado (padrão da mensagem) |
+| Linha | Achado (padrão) |
 |---|---|
 | 5 | `core imports internal/fixture: core/ may import only core/, port/, schema/` |
 | 7 | `core imports store: core/ may import only core/, port/, schema/` |
+
+```go title="m/utils/utils.go"
+package utils
+
+const Z = 1
+```
+
+| Linha | Achado (padrão) |
+|---|---|
+| 1 | `folder utils/ is outside the layout` |
+
+{/* i18n-section:de7facf503be */}
+
+### Correto
+
+```go title="m/core/core_test.go"
+package core
+
+import (
+	"testing"
+
+	"example.com/m/internal/fixture"
+	"example.com/m/store"
+)
+
+func TestCore(t *testing.T) { _, _ = fixture.X, store.New }
+```
+
+{/* i18n-section:0ea899194080 */}
+
+## Opções
+
+| Opção | O que faz | Padrão |
+|---|---|---|
+| `forbidden-folders` | Nomes de pasta fora do layout. As direções de import entre camadas são fixas | `domain, ports, application, adapters, adapter, bootstrap, infrastructure, infra, usecase, usecases, pkg, util, utils, common, helpers, shared, lib` |
+
+`forbidden-folders` substitui a lista de nomes de pasta proibidos. As direções de import são fixas.
+
+```yaml
+options:
+  layout:
+    forbidden-folders: [utils, common, helpers, pkg]
+```
+
+{/* i18n-section:e29edb05e41c */}
+
+## Como usar
+
+No `.vxlint.yml`:
+
+```yaml
+rules:
+  layout: error
+```
+
+Para uma execução, só esta regra:
+
+```sh
+vxlint -rules layout .
+```
+
+{/* i18n-section:88f293d95178 */}
+
+## Silenciar um achado
+
+```go
+//nolint:layout // the reason
+```
+
+Na linha do achado, ou em uma linha própria acima da declaração ou instrução. Todas as posições: [Comentários de ignorar inline](/docs/guide/linter/ignore-comments).
+
+{/* i18n-section:f9ba552d5d69 */}
+
+## Referências
+
+- Código-fonte: [`lint/rules/layout/layout.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/layout/layout.go)
+- Justificativa e exemplos: [`docs/rules/layout.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/layout.md)

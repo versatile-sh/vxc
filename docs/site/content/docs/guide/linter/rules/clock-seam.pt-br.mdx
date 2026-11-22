@@ -6,32 +6,130 @@ source: "lint/rules/clockseam"
 
 {/* i18n-meta:8878f89b4d0e */}
 
-{/* i18n-section:cf050f272909 */}
+{/* i18n-section:20349226a570 */}
 
-`clock-seam` · pacote `lint/rules/clockseam` · categoria `suspicious` · ligada em `error` por padrão
+| Propriedade | Valor |
+|---|---|
+| Categoria | [`suspicious`](/docs/guide/linter/configuration#categories) |
+| Nível padrão | `error` |
+| Em `vxc:recommended` | `error` |
+| Opções | `allow-dirs` |
+| Correção automática | Nenhuma |
 
-Categoria `suspicious`: uma leitura do relógio de parede esconde uma entrada e dificulta o teste do código. [Categorias](/docs/guide/linter/configuration#categories).
+{/* i18n-section:8e774457a0c4 */}
 
-{/* i18n-section:0c974633db9f */}
+## O que faz
 
-## O que ela reporta
+Reporta time.Now, time.Since e time.Until, como chamadas ou valores de função, fora de app/, cmd/, pacotes main, testes e pacotes de relógio.
 
-Reporta time.Now, time.Since e time.Until, como chamadas ou como valores de função, fora de app/, cmd/, pacotes main, testes e pacotes de clock. A pasta ou o nome de um pacote de clock começa ou termina com "clock".
+{/* i18n-section:e3a60b51656a */}
 
-É a regra clockseam do go-lint (MIT, veja NOTICE) como regra de sintaxe por arquivo: nenhuma leitura do relógio de parede fora da raiz de composição, dos testes, dos kits de teste e dos pacotes de clock.
+## Por quê
 
-{/* i18n-section:47d16567996a */}
+Uma função que chama `time.Now` tem uma entrada que o chamador não vê nem define. O resultado muda com o relógio de parede, então um teste dela dorme, aceita uma faixa ou não consegue verificar o valor. Leia o tempo em um só lugar, a raiz de composição, e passe um relógio (uma interface ou um `func() time.Time`) ao código que precisa dele; o teste passa então um relógio fixo.
 
-## Configurar
+A regra permite a chamada onde o relógio é ligado ou simulado: as pastas de nível superior em `allow-dirs` (`app/` e `cmd/` por padrão), todo pacote `main`, todo arquivo `_test.go`, kits de teste (uma pasta de pacote cujo nome termina em `test`) e pacotes de relógio (uma pasta ou pacote cujo nome começa ou termina com `clock`). Um valor de função conta como leitura: `var now = time.Now` é reportado.
+
+{/* i18n-section:6dd1338b0554 */}
+
+## Exemplos
+
+Das fixtures de teste da regra. O teste falha se os achados da regra diferirem destes.
+
+{/* i18n-section:f0699318ca4b */}
+
+### Incorreto
+
+```go title="m/service/service.go"
+package service
+
+import "time"
+
+func Stamp() time.Time {
+	return time.Now()
+}
+
+var now = time.Now
+
+func Age(t time.Time) time.Duration {
+	_ = now
+	return time.Since(t)
+}
+
+func Fixed() time.Time {
+	return time.Unix(0, 0)
+}
+```
+
+| Linha | Achado (padrão) |
+|---|---|
+| 6 | `time.Now: read time through the injected clock port` |
+| 9 | `time.Now: read time through the injected clock port` |
+| 13 | `time.Since: read time through the injected clock port` |
+
+{/* i18n-section:1067da307938 */}
+
+### Correto
+
+```go title="m/app/app.go"
+package app
+
+import "time"
+
+var Now = time.Now
+```
+
+```go title="m/clock/clock.go"
+package clock
+
+import "time"
+
+func Now() time.Time { return time.Now() }
+```
+
+```go title="m/service/service_test.go"
+package service
+
+import (
+	"testing"
+	"time"
+)
+
+func TestStamp(t *testing.T) {
+	_ = time.Now()
+}
+```
+
+{/* i18n-section:60aba1f12585 */}
+
+## Opções
+
+| Opção | O que faz | Padrão |
+|---|---|---|
+| `allow-dirs` | Pastas de nível superior onde a chamada é permitida, além de pacotes main, testes e kits de teste | `[app, cmd]` |
+
+```yaml
+options:
+  clock-seam:
+    allow-dirs: [app, cmd, wiring]
+```
+
+{/* i18n-section:5fd593d087ac */}
+
+## Como usar
+
+No `.vxlint.yml`:
 
 ```yaml
 rules:
-  clock-seam: warn
+  clock-seam: error
 ```
 
-| Regra | Opção | Padrão |
-|---|---|---|
-| `clock-seam`, `env-root` | `allow-dirs`: pastas de primeiro nível onde a chamada é permitida, além dos pacotes main, dos testes e dos kits de teste | `[app, cmd]` |
+Para uma execução, só esta regra:
+
+```sh
+vxlint -rules clock-seam .
+```
 
 {/* i18n-section:abea3666b3e5 */}
 
@@ -43,33 +141,9 @@ rules:
 
 Na linha do achado, ou na sua própria linha acima da declaração ou da instrução. Todas as posições: [Comentários de ignore inline](/docs/guide/linter/ignore-comments).
 
-{/* i18n-section:95e99b1a743c */}
+{/* i18n-section:2b620b6d04f0 */}
 
-## Exemplo
+## Referências
 
-Dos fixtures de teste da regra, `lint/rules/clockseam/testdata/m/extras/extras.go`:
-
-```go
-package extras
-
-import (
-	. "time"
-	clk "time"
-)
-
-var a = clk.Now()
-
-var b = Since
-
-var c = Until(Time{})
-
-type d struct{ Now int }
-
-var e = d{Now: 1}
-```
-
-| Linha | Reportado (padrão da mensagem) |
-|---|---|
-| 8 | `time.Now` |
-| 10 | `time.Since` |
-| 12 | `time.Until` |
+- Código-fonte: [`lint/rules/clockseam/clockseam.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/clockseam/clockseam.go)
+- Justificativa e exemplos: [`docs/rules/clock-seam.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/clock-seam.md)
