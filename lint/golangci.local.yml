@@ -5,6 +5,10 @@ exclusions:
       linters: [gosec]
       text: 'G304'
     # The benchmark runner reads the suite file it was given, writes outputs into the directory it was given and runs its commands.
-    - path: '^(measure/(suite|measure)|app/bench)\.go$'
+    - path: '^(measure/(suite|measure)|app/(bench|benchrun|mutate))\.go$'
       linters: [gosec]
-      text: 'G(204|304)'
+      text: 'G(204|304|122|703)'
+    # Reproducible samples need a seeded generator, not a cryptographic one.
+    - path: '^(stats/stats|app/mutate)\.go$'
+      linters: [gosec]
+      text: 'G404'

@@ -147,7 +147,9 @@
      "rule": "Regra",
      "state": "Situação",
      "identical": "idêntico",
-     "differs": "difere"
+     "differs": "difere",
+     "reference": "Referência",
+     "referenceCount": "Contagem da referência"
     },
     "hood": {
      "title": "Por dentro",
@@ -243,7 +245,7 @@
     },
     "versus": {
      "title": "golangci-lint e gvlint",
-     "intro": "O gvlint não substitui o golangci-lint. Hoje tem cinco regras de sintaxe e pouco mais; a tabela mostra o que falta. As células marcadas “Não avaliado” não foram verificadas. A coluna do vlint reflete as flags da v0.3.1."
+     "intro": "O gvlint não substitui o golangci-lint. Hoje tem oito regras de sintaxe (5 do go-lint, 3 do golangci-lint) e pouco mais; a tabela mostra o que falta. As células marcadas “Não avaliado” não foram verificadas. A coluna do vlint reflete as flags da v0.3.1."
     },
     "roadmap": {
      "title": "Roteiro",
@@ -488,8 +490,8 @@
       "text": "Executa um arquivo de suíte e reporta tempo de relógio, tempo de CPU e pico de memória por comando, com conjuntos de CPU, limite de memória por cgroup e timeout por execução."
      },
      {
-      "name": "Cinco regras de sintaxe",
-      "text": "doc-comment, adr-ref, clock-seam, env-root e layout, portadas do go-lint. Cada uma é comparada com o vlint por um teste de paridade."
+      "name": "Oito regras de sintaxe",
+      "text": "doc-comment, adr-ref, clock-seam, env-root e layout, portadas do go-lint; no-init, forbid-call e deny-import, portadas do golangci-lint. Cada uma é comparada com a sua ferramenta de referência por um teste de paridade."
      },
      {
       "name": "Quatro estratégias de distribuição",
@@ -611,6 +613,14 @@
      {
       "title": "Limites de memória e timeouts no executor de benchmark",
       "text": "Uma ferramenta com tipos usou 27 GB no prometheus. O gvbench run agora limita a memória por execução com um cgroup e interrompe a execução em um timeout, e a linha do resultado diz que foi interrompida."
+     },
+     {
+      "title": "Três linters de sintaxe do golangci-lint portados",
+      "text": "Três linters de sintaxe do golangci-lint portados como regras do gvlint: no-init (gochecknoinits, MIT, reimplementada), forbid-call (forbidigo, Apache-2.0, com crédito), deny-import (depguard, GPL-3.0: reimplementada a partir da documentação, nenhum código copiado). Achados idênticos aos do golangci-lint nos cinco corpora: kubernetes no-init 229, forbid-call 561, deny-import 48; hugo 61/82/18; prometheus 52/26/4; etcd 14/18/12; cobra 1/2/0. O teste de paridade agora falha quando a ferramenta de referência dá erro ou não analisa nada."
+     },
+     {
+      "title": "gvbench compare e gvbench mutate",
+      "text": "gvbench compare e gvbench mutate: execuções A/B intercaladas com intervalo de confiança de 95% por bootstrap da razão e p-valor de Mann–Whitney; mutação semeada com intervalos de Wilson para o recall e teste de McNemar para a detecção pareada. No cobra, cinco regras contra as mesmas cinco regras do vlint, com achados idênticos: 19,4 vezes mais rápido em tempo de parede, IC de 95% [14,1; 26,5], p < 0,001; 19,2 vezes menos CPU; 4,3 vezes menos memória. Mutação, 50 violações injetadas por regra (doc-comment, clock-seam): recall de 100% para as duas ferramentas, Wilson [92,9%; 100%], McNemar b = c = 0."
      }
     ],
     "roadmap": [
@@ -657,7 +667,8 @@
       "RAM é o conjunto residente do maior processo, não a soma da árvore.",
       "O golangci-lint limita os achados por linter por padrão, então suas contagens são limites inferiores: o errcheck reporta 760 achados sozinho e 50 dentro do golangci-lint.",
       "Um traço significa que o valor não foi medido. Linhas interrompidas foram paradas em um limite de memória ou de tempo.",
-      "Uma sessão de desktop estava aberta durante as medições, e cada ferramenta foi fixada em quatro núcleos físicos com nice 19."
+      "Uma sessão de desktop estava aberta durante as medições, e cada ferramenta foi fixada em quatro núcleos físicos com nice 19.",
+      "Estatística (intervalos, Mann–Whitney, Wilson e McNemar): ver `docs/benchmarks/methodology.md`, seção Statistics."
      ]
     },
     "tsReference": [
@@ -683,7 +694,7 @@
        "Linters",
        "112, dos quais 68 precisam de tipos",
        "7 analisadores (v0.3.1)",
-       "5 regras de sintaxe",
+       "8 regras de sintaxe (5 do go-lint, 3 do golangci-lint)",
        "Linters de sintaxe portados do golangci, cada um com um teste de paridade"
       ],
       [
@@ -901,7 +912,9 @@
      "rule": "Rule",
      "state": "State",
      "identical": "identical",
-     "differs": "differs"
+     "differs": "differs",
+     "reference": "Reference",
+     "referenceCount": "Reference count"
     },
     "hood": {
      "title": "Under the hood",
@@ -997,7 +1010,7 @@
     },
     "versus": {
      "title": "golangci-lint and gvlint",
-     "intro": "gvlint does not replace golangci-lint. Today it has five syntax rules and little else; the table says what is missing. Cells marked “Not assessed” were not checked. The vlint column reflects the flags of v0.3.1."
+     "intro": "gvlint does not replace golangci-lint. Today it has eight syntax rules (5 from go-lint, 3 from golangci-lint) and little else; the table says what is missing. Cells marked “Not assessed” were not checked. The vlint column reflects the flags of v0.3.1."
     },
     "roadmap": {
      "title": "Roadmap",

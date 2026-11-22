@@ -543,14 +543,121 @@
   {
    "corpus": "prometheus",
    "rule": "doc-comment",
+   "reference": "vlint",
    "gvlint": 15381,
    "vlint": 15381
   },
   {
    "corpus": "cobra",
    "rule": "doc-comment",
+   "reference": "vlint",
    "gvlint": 576,
    "vlint": 576
+  },
+  {
+   "corpus": "kubernetes",
+   "rule": "no-init",
+   "reference": "golangci-lint",
+   "gvlint": 229,
+   "vlint": 229
+  },
+  {
+   "corpus": "kubernetes",
+   "rule": "forbid-call",
+   "reference": "golangci-lint",
+   "gvlint": 561,
+   "vlint": 561
+  },
+  {
+   "corpus": "kubernetes",
+   "rule": "deny-import",
+   "reference": "golangci-lint",
+   "gvlint": 48,
+   "vlint": 48
+  },
+  {
+   "corpus": "hugo",
+   "rule": "no-init",
+   "reference": "golangci-lint",
+   "gvlint": 61,
+   "vlint": 61
+  },
+  {
+   "corpus": "hugo",
+   "rule": "forbid-call",
+   "reference": "golangci-lint",
+   "gvlint": 82,
+   "vlint": 82
+  },
+  {
+   "corpus": "hugo",
+   "rule": "deny-import",
+   "reference": "golangci-lint",
+   "gvlint": 18,
+   "vlint": 18
+  },
+  {
+   "corpus": "prometheus",
+   "rule": "no-init",
+   "reference": "golangci-lint",
+   "gvlint": 52,
+   "vlint": 52
+  },
+  {
+   "corpus": "prometheus",
+   "rule": "forbid-call",
+   "reference": "golangci-lint",
+   "gvlint": 26,
+   "vlint": 26
+  },
+  {
+   "corpus": "prometheus",
+   "rule": "deny-import",
+   "reference": "golangci-lint",
+   "gvlint": 4,
+   "vlint": 4
+  },
+  {
+   "corpus": "etcd",
+   "rule": "no-init",
+   "reference": "golangci-lint",
+   "gvlint": 14,
+   "vlint": 14
+  },
+  {
+   "corpus": "etcd",
+   "rule": "forbid-call",
+   "reference": "golangci-lint",
+   "gvlint": 18,
+   "vlint": 18
+  },
+  {
+   "corpus": "etcd",
+   "rule": "deny-import",
+   "reference": "golangci-lint",
+   "gvlint": 12,
+   "vlint": 12
+  },
+  {
+   "corpus": "cobra",
+   "rule": "no-init",
+   "reference": "golangci-lint",
+   "gvlint": 1,
+   "vlint": 1
+  },
+  {
+   "corpus": "cobra",
+   "rule": "forbid-call",
+   "reference": "golangci-lint",
+   "gvlint": 2,
+   "vlint": 2
+  },
+  {
+   "corpus": "cobra",
+   "rule": "deny-import",
+   "reference": "golangci-lint",
+   "gvlint": 0,
+   "vlint": 0
   }
  ],
  "kinds": {
@@ -571,8 +678,8 @@
    "text": "Runs a suite file and reports wall time, CPU time and peak memory per command, with CPU sets, a cgroup memory cap and a timeout per run."
   },
   {
-   "name": "Five syntax rules",
-   "text": "doc-comment, adr-ref, clock-seam, env-root and layout, ported from go-lint. Each is compared with vlint by a parity test."
+   "name": "Eight syntax rules",
+   "text": "doc-comment, adr-ref, clock-seam, env-root and layout, ported from go-lint; no-init, forbid-call and deny-import, ported from golangci-lint. Each is compared with its reference tool by a parity test."
   },
   {
    "name": "Four schedules",
@@ -766,7 +873,7 @@
     "Linters",
     "112, of which 68 need types",
     "7 analyzers (v0.3.1)",
-    "5 syntax rules",
+    "8 syntax rules (5 from go-lint, 3 from golangci-lint)",
     "Syntax linters ported from golangci, each with a parity test"
    ],
    [
@@ -888,6 +995,16 @@
    "date": "2026-11-22",
    "title": "Memory caps and timeouts in the bench runner",
    "text": "A typed tool used 27 GB on prometheus. gvbench run now caps memory per run with a cgroup and stops a run at a timeout, and the result row says it was killed."
+  },
+  {
+   "date": "2026-11-22",
+   "title": "Three golangci-lint syntax linters ported",
+   "text": "Three golangci-lint syntax linters ported as gvlint rules: no-init (gochecknoinits, MIT, reimplemented), forbid-call (forbidigo, Apache-2.0, credited), deny-import (depguard, GPL-3.0: reimplemented from its documentation, no code copied). Identical findings to golangci-lint on all five corpora: kubernetes no-init 229, forbid-call 561, deny-import 48; hugo 61/82/18; prometheus 52/26/4; etcd 14/18/12; cobra 1/2/0. The parity test now fails when the reference tool errors or analyses nothing."
+  },
+  {
+   "date": "2026-11-22",
+   "title": "gvbench compare and mutate",
+   "text": "gvbench compare and gvbench mutate: interleaved A/B runs with a 95% bootstrap interval of the ratio and the Mann–Whitney p-value; seeded mutation with Wilson intervals for recall and McNemar's test for paired detection. On cobra, five rules vs vlint's same five rules with identical findings: 19.4x faster wall time, 95% CI [14.1, 26.5], p < 0.001; 19.2x less CPU; 4.3x less memory. Mutation, 50 injected violations per rule (doc-comment, clock-seam): recall 100% for both tools, Wilson [92.9%, 100%], McNemar b = c = 0."
   }
  ],
  "roadmap": [
@@ -934,7 +1051,8 @@
    "RAM is the resident set of the largest process, not the sum of the tree.",
    "golangci-lint caps findings per linter by default, so its counts are lower bounds: errcheck reports 760 findings standalone and 50 inside golangci-lint.",
    "A dash means the value was not measured. Killed rows were stopped at a memory cap or a time limit.",
-   "A desktop session was running during the measurements, and every tool was pinned to four physical cores at nice 19."
+   "A desktop session was running during the measurements, and every tool was pinned to four physical cores at nice 19.",
+   "Statistics (intervals, Mann–Whitney, Wilson and McNemar): see `docs/benchmarks/methodology.md`, section Statistics."
   ]
  }
 }
