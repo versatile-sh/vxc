@@ -1,0 +1,15 @@
+tool: vxlint
+peers: vlint
+category: failure
+tags: syntax smoke
+rules: doc-comment
+summary: an unbalanced parameter list fails both
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+// Package m is a fixture.
+package m
+
+func X( {

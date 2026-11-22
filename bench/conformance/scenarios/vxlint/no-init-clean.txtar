@@ -1,0 +1,18 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: no-init smoke
+rules: no-init
+summary: a method named init is not an init function
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+// Package m is a fixture.
+package m
+
+// T is a type.
+type T struct{}
+
+func (T) init() {}

@@ -16,10 +16,6 @@ func (c *converter) node(id vx.NodeID) ast.Node {
 		return c.ident(id)
 	case vx.KindBasicLit:
 		return c.basicLit(id)
-	case vx.KindEmptyPath:
-		return c.emptyPath(id)
-	case vx.KindBadExpr:
-		return c.badExpr(id)
 	case vx.KindEllipsis:
 		return c.ellipsis(id)
 	case vx.KindFuncLit:
@@ -46,8 +42,6 @@ func (c *converter) node(id vx.NodeID) ast.Node {
 		return c.unaryExpr(id)
 	case vx.KindBinaryExpr:
 		return c.binaryExpr(id)
-	case vx.KindMisplacedAssign:
-		return c.misplacedAssign(id)
 	case vx.KindKeyValueExpr:
 		return c.keyValueExpr(id)
 	case vx.KindArrayType:
@@ -72,54 +66,12 @@ func (c *converter) node(id vx.NodeID) ast.Node {
 		return c.valueSpec(id)
 	case vx.KindTypeSpec:
 		return c.typeSpec(id)
-	case vx.KindBadDecl:
-		return c.badDecl(id)
 	case vx.KindGenDecl:
 		return c.genDecl(id)
 	case vx.KindFuncDecl:
 		return c.funcDecl(id)
-	case vx.KindBadStmt:
-		return c.badStmt(id)
-	case vx.KindDeclStmt:
-		return c.declStmt(id)
-	case vx.KindEmptyStmt:
-		return c.emptyStmt(id)
-	case vx.KindLabeledStmt:
-		return c.labeledStmt(id)
-	case vx.KindExprStmt:
-		return c.exprStmt(id)
-	case vx.KindSendStmt:
-		return c.sendStmt(id)
-	case vx.KindIncDecStmt:
-		return c.incDecStmt(id)
-	case vx.KindAssignStmt:
-		return c.assignStmt(id)
-	case vx.KindGoStmt:
-		return c.goStmt(id)
-	case vx.KindDeferStmt:
-		return c.deferStmt(id)
-	case vx.KindReturnStmt:
-		return c.returnStmt(id)
-	case vx.KindBranchStmt:
-		return c.branchStmt(id)
 	case vx.KindBlockStmt:
 		return c.blockStmt(id)
-	case vx.KindIfStmt:
-		return c.ifStmt(id)
-	case vx.KindCaseClause:
-		return c.caseClause(id)
-	case vx.KindSwitchStmt:
-		return c.switchStmt(id)
-	case vx.KindTypeSwitchStmt:
-		return c.typeSwitchStmt(id)
-	case vx.KindCommClause:
-		return c.commClause(id)
-	case vx.KindSelectStmt:
-		return c.selectStmt(id)
-	case vx.KindForStmt:
-		return c.forStmt(id)
-	case vx.KindRangeStmt:
-		return c.rangeStmt(id)
 	}
 	return nil
 }
@@ -128,49 +80,35 @@ func (c *converter) asBasicLit(id vx.NodeID) *ast.BasicLit {
 	if id == 0 {
 		return nil
 	}
-	return c.node(id).(*ast.BasicLit)
+	return c.basicLit(id)
 }
 
 func (c *converter) asBlockStmt(id vx.NodeID) *ast.BlockStmt {
 	if id == 0 {
 		return nil
 	}
-	return c.node(id).(*ast.BlockStmt)
-}
-
-func (c *converter) asCallExpr(id vx.NodeID) *ast.CallExpr {
-	if id == 0 {
-		return nil
-	}
-	return c.node(id).(*ast.CallExpr)
+	return c.blockStmt(id)
 }
 
 func (c *converter) asFieldList(id vx.NodeID) *ast.FieldList {
 	if id == 0 {
 		return nil
 	}
-	return c.node(id).(*ast.FieldList)
+	return c.fieldList(id)
 }
 
 func (c *converter) asFuncType(id vx.NodeID) *ast.FuncType {
 	if id == 0 {
 		return nil
 	}
-	return c.node(id).(*ast.FuncType)
+	return c.funcType(id)
 }
 
 func (c *converter) asIdent(id vx.NodeID) *ast.Ident {
 	if id == 0 {
 		return nil
 	}
-	return c.node(id).(*ast.Ident)
-}
-
-func (c *converter) asDecl(id vx.NodeID) ast.Decl {
-	if id == 0 {
-		return nil
-	}
-	return c.node(id).(ast.Decl)
+	return c.ident(id)
 }
 
 func (c *converter) asExpr(id vx.NodeID) ast.Expr {
@@ -180,20 +118,13 @@ func (c *converter) asExpr(id vx.NodeID) ast.Expr {
 	return c.node(id).(ast.Expr)
 }
 
-func (c *converter) asStmt(id vx.NodeID) ast.Stmt {
-	if id == 0 {
-		return nil
-	}
-	return c.node(id).(ast.Stmt)
-}
-
 func (c *converter) listField(ids []vx.NodeID) []*ast.Field {
 	if len(ids) == 0 {
 		return nil
 	}
 	out := make([]*ast.Field, len(ids))
 	for i, id := range ids {
-		out[i] = c.node(id).(*ast.Field)
+		out[i] = c.field(id)
 	}
 	return out
 }
@@ -204,7 +135,7 @@ func (c *converter) listIdent(ids []vx.NodeID) []*ast.Ident {
 	}
 	out := make([]*ast.Ident, len(ids))
 	for i, id := range ids {
-		out[i] = c.node(id).(*ast.Ident)
+		out[i] = c.ident(id)
 	}
 	return out
 }
@@ -242,17 +173,6 @@ func (c *converter) listSpec(ids []vx.NodeID) []ast.Spec {
 	return out
 }
 
-func (c *converter) listStmt(ids []vx.NodeID) []ast.Stmt {
-	if len(ids) == 0 {
-		return nil
-	}
-	out := make([]ast.Stmt, len(ids))
-	for i, id := range ids {
-		out[i] = c.node(id).(ast.Stmt)
-	}
-	return out
-}
-
 func (c *converter) basicLit(id vx.NodeID) *ast.BasicLit {
 	n := c.f.BasicLit(id)
 	return &ast.BasicLit{
@@ -260,14 +180,6 @@ func (c *converter) basicLit(id vx.NodeID) *ast.BasicLit {
 		Kind:     c.op(n.Tok()),
 		Value:    c.text(n.Tok()),
 		ValueEnd: c.end(n.Tok()),
-	}
-}
-
-func (c *converter) badExpr(id vx.NodeID) *ast.BadExpr {
-	n := c.f.BadExpr(id)
-	return &ast.BadExpr{
-		From: c.raw(n.From()),
-		To:   c.raw(n.To()),
 	}
 }
 
@@ -291,9 +203,9 @@ func (c *converter) compositeLit(id vx.NodeID) *ast.CompositeLit {
 	n := c.f.CompositeLit(id)
 	return &ast.CompositeLit{
 		Lbrace: c.pos(n.Tok()),
+		Rbrace: c.closing(n.Tok()),
 		Type:   c.asExpr(n.Type()),
 		Elts:   c.listExpr(n.Elts()),
-		Rbrace: c.pos(n.Rbrace()),
 	}
 }
 
@@ -301,8 +213,8 @@ func (c *converter) parenExpr(id vx.NodeID) *ast.ParenExpr {
 	n := c.f.ParenExpr(id)
 	return &ast.ParenExpr{
 		Lparen: c.pos(n.Tok()),
+		Rparen: c.closing(n.Tok()),
 		X:      c.asExpr(n.X()),
-		Rparen: c.pos(n.Rparen()),
 	}
 }
 
@@ -318,9 +230,9 @@ func (c *converter) indexExpr(id vx.NodeID) *ast.IndexExpr {
 	n := c.f.IndexExpr(id)
 	return &ast.IndexExpr{
 		Lbrack: c.pos(n.Tok()),
+		Rbrack: c.closing(n.Tok()),
 		X:      c.asExpr(n.X()),
 		Index:  c.asExpr(n.Index()),
-		Rbrack: c.pos(n.Rbrack()),
 	}
 }
 
@@ -328,9 +240,9 @@ func (c *converter) indexListExpr(id vx.NodeID) *ast.IndexListExpr {
 	n := c.f.IndexListExpr(id)
 	return &ast.IndexListExpr{
 		Lbrack:  c.pos(n.Tok()),
+		Rbrack:  c.closing(n.Tok()),
 		X:       c.asExpr(n.X()),
 		Indices: c.listExpr(n.Indices()),
-		Rbrack:  c.pos(n.Rbrack()),
 	}
 }
 
@@ -338,12 +250,12 @@ func (c *converter) sliceExpr(id vx.NodeID) *ast.SliceExpr {
 	n := c.f.SliceExpr(id)
 	return &ast.SliceExpr{
 		Lbrack: c.pos(n.Tok()),
+		Rbrack: c.closing(n.Tok()),
 		X:      c.asExpr(n.X()),
 		Low:    c.asExpr(n.Low()),
 		High:   c.asExpr(n.High()),
 		Max:    c.asExpr(n.Max()),
 		Slice3: n.Slice3() != 0,
-		Rbrack: c.pos(n.Rbrack()),
 	}
 }
 
@@ -351,9 +263,9 @@ func (c *converter) typeAssertExpr(id vx.NodeID) *ast.TypeAssertExpr {
 	n := c.f.TypeAssertExpr(id)
 	return &ast.TypeAssertExpr{
 		Lparen: c.pos(n.Tok()),
+		Rparen: c.closing(n.Tok()),
 		X:      c.asExpr(n.X()),
 		Type:   c.asExpr(n.Type()),
-		Rparen: c.pos(n.Rparen()),
 	}
 }
 
@@ -361,10 +273,10 @@ func (c *converter) callExpr(id vx.NodeID) *ast.CallExpr {
 	n := c.f.CallExpr(id)
 	return &ast.CallExpr{
 		Lparen:   c.pos(n.Tok()),
+		Rparen:   c.closing(n.Tok()),
 		Fun:      c.asExpr(n.Fun()),
 		Args:     c.listExpr(n.Args()),
 		Ellipsis: c.pos(n.Ellipsis()),
-		Rparen:   c.pos(n.Rparen()),
 	}
 }
 
@@ -473,8 +385,8 @@ func (c *converter) fieldList(id vx.NodeID) *ast.FieldList {
 	n := c.f.FieldList(id)
 	return &ast.FieldList{
 		Opening: c.pos(n.Tok()),
+		Closing: c.closing(n.Tok()),
 		List:    c.listField(n.List()),
-		Closing: c.pos(n.Closing()),
 	}
 }
 
@@ -511,14 +423,6 @@ func (c *converter) typeSpec(id vx.NodeID) *ast.TypeSpec {
 	}
 }
 
-func (c *converter) badDecl(id vx.NodeID) *ast.BadDecl {
-	n := c.f.BadDecl(id)
-	return &ast.BadDecl{
-		From: c.raw(n.From()),
-		To:   c.raw(n.To()),
-	}
-}
-
 func (c *converter) genDecl(id vx.NodeID) *ast.GenDecl {
 	n := c.f.GenDecl(id)
 	return &ast.GenDecl{
@@ -526,8 +430,8 @@ func (c *converter) genDecl(id vx.NodeID) *ast.GenDecl {
 		Tok:    c.op(n.Tok()),
 		Doc:    c.group(n.Doc()),
 		Lparen: c.pos(n.Lparen()),
+		Rparen: c.closing(n.Lparen()),
 		Specs:  c.listSpec(n.Specs()),
-		Rparen: c.pos(n.Rparen()),
 	}
 }
 
@@ -542,195 +446,10 @@ func (c *converter) funcDecl(id vx.NodeID) *ast.FuncDecl {
 	}
 }
 
-func (c *converter) badStmt(id vx.NodeID) *ast.BadStmt {
-	n := c.f.BadStmt(id)
-	return &ast.BadStmt{
-		From: c.raw(n.From()),
-		To:   c.raw(n.To()),
-	}
-}
-
-func (c *converter) declStmt(id vx.NodeID) *ast.DeclStmt {
-	n := c.f.DeclStmt(id)
-	return &ast.DeclStmt{
-		Decl: c.asDecl(n.Decl()),
-	}
-}
-
-func (c *converter) emptyStmt(id vx.NodeID) *ast.EmptyStmt {
-	n := c.f.EmptyStmt(id)
-	return &ast.EmptyStmt{
-		Semicolon: c.pos(n.Tok()),
-		Implicit:  n.Implicit() != 0,
-	}
-}
-
-func (c *converter) labeledStmt(id vx.NodeID) *ast.LabeledStmt {
-	n := c.f.LabeledStmt(id)
-	return &ast.LabeledStmt{
-		Colon: c.pos(n.Tok()),
-		Label: c.asIdent(n.Label()),
-		Stmt:  c.asStmt(n.Stmt()),
-	}
-}
-
-func (c *converter) exprStmt(id vx.NodeID) *ast.ExprStmt {
-	n := c.f.ExprStmt(id)
-	return &ast.ExprStmt{
-		X: c.asExpr(n.X()),
-	}
-}
-
-func (c *converter) sendStmt(id vx.NodeID) *ast.SendStmt {
-	n := c.f.SendStmt(id)
-	return &ast.SendStmt{
-		Arrow: c.pos(n.Tok()),
-		Chan:  c.asExpr(n.Chan()),
-		Value: c.asExpr(n.Value()),
-	}
-}
-
-func (c *converter) incDecStmt(id vx.NodeID) *ast.IncDecStmt {
-	n := c.f.IncDecStmt(id)
-	return &ast.IncDecStmt{
-		TokPos: c.pos(n.Tok()),
-		Tok:    c.op(n.Tok()),
-		X:      c.asExpr(n.X()),
-	}
-}
-
-func (c *converter) assignStmt(id vx.NodeID) *ast.AssignStmt {
-	n := c.f.AssignStmt(id)
-	return &ast.AssignStmt{
-		TokPos: c.pos(n.Tok()),
-		Tok:    c.op(n.Tok()),
-		Lhs:    c.listExpr(n.Lhs()),
-		Rhs:    c.listExpr(n.Rhs()),
-	}
-}
-
-func (c *converter) goStmt(id vx.NodeID) *ast.GoStmt {
-	n := c.f.GoStmt(id)
-	return &ast.GoStmt{
-		Go:   c.pos(n.Tok()),
-		Call: c.asCallExpr(n.Call()),
-	}
-}
-
-func (c *converter) deferStmt(id vx.NodeID) *ast.DeferStmt {
-	n := c.f.DeferStmt(id)
-	return &ast.DeferStmt{
-		Defer: c.pos(n.Tok()),
-		Call:  c.asCallExpr(n.Call()),
-	}
-}
-
-func (c *converter) returnStmt(id vx.NodeID) *ast.ReturnStmt {
-	n := c.f.ReturnStmt(id)
-	return &ast.ReturnStmt{
-		Return:  c.pos(n.Tok()),
-		Results: c.listExpr(n.Results()),
-	}
-}
-
-func (c *converter) branchStmt(id vx.NodeID) *ast.BranchStmt {
-	n := c.f.BranchStmt(id)
-	return &ast.BranchStmt{
-		TokPos: c.pos(n.Tok()),
-		Tok:    c.op(n.Tok()),
-		Label:  c.asIdent(n.Label()),
-	}
-}
-
 func (c *converter) blockStmt(id vx.NodeID) *ast.BlockStmt {
 	n := c.f.BlockStmt(id)
 	return &ast.BlockStmt{
 		Lbrace: c.pos(n.Tok()),
-		List:   c.listStmt(n.List()),
-		Rbrace: c.pos(n.Rbrace()),
-	}
-}
-
-func (c *converter) ifStmt(id vx.NodeID) *ast.IfStmt {
-	n := c.f.IfStmt(id)
-	return &ast.IfStmt{
-		If:   c.pos(n.Tok()),
-		Init: c.asStmt(n.Init()),
-		Cond: c.asExpr(n.Cond()),
-		Body: c.asBlockStmt(n.Body()),
-		Else: c.asStmt(n.Else()),
-	}
-}
-
-func (c *converter) caseClause(id vx.NodeID) *ast.CaseClause {
-	n := c.f.CaseClause(id)
-	return &ast.CaseClause{
-		Case:  c.pos(n.Tok()),
-		List:  c.listExpr(n.List()),
-		Colon: c.pos(n.Colon()),
-		Body:  c.listStmt(n.Body()),
-	}
-}
-
-func (c *converter) switchStmt(id vx.NodeID) *ast.SwitchStmt {
-	n := c.f.SwitchStmt(id)
-	return &ast.SwitchStmt{
-		Switch: c.pos(n.Tok()),
-		Init:   c.asStmt(n.Init()),
-		Tag:    c.asExpr(n.Tag()),
-		Body:   c.asBlockStmt(n.Body()),
-	}
-}
-
-func (c *converter) typeSwitchStmt(id vx.NodeID) *ast.TypeSwitchStmt {
-	n := c.f.TypeSwitchStmt(id)
-	return &ast.TypeSwitchStmt{
-		Switch: c.pos(n.Tok()),
-		Init:   c.asStmt(n.Init()),
-		Assign: c.asStmt(n.Assign()),
-		Body:   c.asBlockStmt(n.Body()),
-	}
-}
-
-func (c *converter) commClause(id vx.NodeID) *ast.CommClause {
-	n := c.f.CommClause(id)
-	return &ast.CommClause{
-		Case:  c.pos(n.Tok()),
-		Comm:  c.asStmt(n.Comm()),
-		Colon: c.pos(n.Colon()),
-		Body:  c.listStmt(n.Body()),
-	}
-}
-
-func (c *converter) selectStmt(id vx.NodeID) *ast.SelectStmt {
-	n := c.f.SelectStmt(id)
-	return &ast.SelectStmt{
-		Select: c.pos(n.Tok()),
-		Body:   c.asBlockStmt(n.Body()),
-	}
-}
-
-func (c *converter) forStmt(id vx.NodeID) *ast.ForStmt {
-	n := c.f.ForStmt(id)
-	return &ast.ForStmt{
-		For:  c.pos(n.Tok()),
-		Init: c.asStmt(n.Init()),
-		Cond: c.asExpr(n.Cond()),
-		Post: c.asStmt(n.Post()),
-		Body: c.asBlockStmt(n.Body()),
-	}
-}
-
-func (c *converter) rangeStmt(id vx.NodeID) *ast.RangeStmt {
-	n := c.f.RangeStmt(id)
-	return &ast.RangeStmt{
-		For:    c.pos(n.Tok()),
-		Key:    c.asExpr(n.Key()),
-		Value:  c.asExpr(n.Value()),
-		TokPos: c.pos(n.TokPos()),
-		Tok:    c.tokOp(n.TokPos()),
-		Range:  c.pos(n.Range()),
-		X:      c.asExpr(n.X()),
-		Body:   c.asBlockStmt(n.Body()),
+		Rbrace: c.closing(n.Tok()),
 	}
 }

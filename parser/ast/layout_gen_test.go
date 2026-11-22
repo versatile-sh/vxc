@@ -11,7 +11,7 @@ func TestLayout(t *testing.T) {
 	if s := unsafe.Sizeof(Kind(0)) + 4*unsafe.Sizeof(uint32(0)); s != 17 {
 		t.Fatalf("node row is %d bytes, want 17", s)
 	}
-	if NumKinds != 56 {
-		t.Fatalf("NumKinds = %d, want 56", NumKinds)
+	if NumKinds != 32 {
+		t.Fatalf("NumKinds = %d, want 32", NumKinds)
 	}
 }

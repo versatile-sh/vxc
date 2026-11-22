@@ -1,0 +1,15 @@
+tool: vxlint
+peers: vlint
+category: finding
+tags: doc-comment smoke
+rules: doc-comment
+summary: an exported function without a doc comment
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+// Package m is a fixture.
+package m
+
+func F() {}

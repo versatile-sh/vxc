@@ -1,0 +1,163 @@
+// Package conformance runs a vxc tool and its peers on the same small scenarios and compares what they observably do.
+package conformance
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"golang.org/x/tools/txtar"
+)
+
+// Categories a scenario declares; the runner checks that both sides really are in that category.
+const (
+	Success = "success"
+	Finding = "finding"
+	Failure = "failure"
+	Edge    = "edge"
+)
+
+// Scenario is one directory stored as a txtar archive: its header holds the metadata, its files are materialised as is.
+type Scenario struct {
+	Name     string
+	Tool     string
+	Peers    []string
+	Category string
+	Tags     []string
+	Summary  string
+	Rules    []string
+	Args     []string
+	Env      []string
+	Diverge  map[string]string
+	Class    map[string]string
+	Expect   map[string]string
+	Files    []txtar.File
+}
+
+// Load reads every *.txtar under root; the scenario name is its path relative to root without the extension.
+func Load(root string) ([]*Scenario, error) {
+	var out []*Scenario
+	seen := map[string]string{}
+	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || filepath.Ext(path) != ".txtar" {
+			return err
+		}
+		rel, err := filepath.Rel(root, path)
+		if err != nil {
+			return err
+		}
+		a, err := txtar.ParseFile(path)
+		if err != nil {
+			return err
+		}
+		s, err := parse(strings.TrimSuffix(filepath.ToSlash(rel), ".txtar"), a)
+		if err != nil {
+			return err
+		}
+		key := s.Tool + " " + s.fingerprint()
+		if prev, dup := seen[key]; dup {
+			return fmt.Errorf("%s: same files, settings and environment as %s", s.Name, prev)
+		}
+		seen[key] = s.Name
+		out = append(out, s)
+		return nil
+	})
+	return out, err
+}
+
+func parse(name string, a *txtar.Archive) (*Scenario, error) {
+	s := &Scenario{Name: name, Diverge: map[string]string{}, Class: map[string]string{}, Expect: map[string]string{}, Files: a.Files}
+	for i, line := range strings.Split(string(a.Comment), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		key, value, ok := strings.Cut(line, ":")
+		if !ok {
+			return nil, fmt.Errorf("%s:%d: header line is not key: value", name, i+1)
+		}
+		value = strings.TrimSpace(value)
+		switch key {
+		case "tool":
+			s.Tool = value
+		case "peers":
+			s.Peers = strings.Fields(value)
+		case "category":
+			s.Category = value
+		case "tags":
+			s.Tags = strings.Fields(value)
+		case "summary":
+			s.Summary = value
+		case "rules":
+			s.Rules = strings.Fields(value)
+		case "args":
+			s.Args = strings.Fields(value)
+		case "env":
+			s.Env = strings.Fields(value)
+		case "diverge", "class":
+			for _, pair := range strings.Fields(value) {
+				side, v, ok := strings.Cut(pair, "=")
+				if !ok || v == "" {
+					return nil, fmt.Errorf("%s:%d: %s takes side=value pairs", name, i+1, key)
+				}
+				map[string]map[string]string{"diverge": s.Diverge, "class": s.Class}[key][side] = v
+			}
+		default:
+			if side, ok := strings.CutPrefix(key, "expect."); ok && value != "" {
+				s.Expect[side] = value
+				continue
+			}
+			return nil, fmt.Errorf("%s:%d: unknown header key %q", name, i+1, key)
+		}
+	}
+	switch {
+	case s.Tool == "":
+		return nil, fmt.Errorf("%s: no tool", name)
+	case len(s.Peers) == 0:
+		return nil, fmt.Errorf("%s: no peers", name)
+	case !slices.Contains([]string{Success, Finding, Failure, Edge}, s.Category):
+		return nil, fmt.Errorf("%s: category %q is not success, finding, failure or edge", name, s.Category)
+	case s.Summary == "":
+		return nil, fmt.Errorf("%s: no summary", name)
+	}
+	for peer := range s.Diverge {
+		if !slices.Contains(s.Peers, peer) {
+			return nil, fmt.Errorf("%s: diverge names %s, which is not a peer", name, peer)
+		}
+	}
+	return s, nil
+}
+
+func (s *Scenario) fingerprint() string {
+	h := sha256.New()
+	fmt.Fprintf(h, "%q %q %q\n", s.Rules, s.Args, s.Env)
+	for _, f := range s.Files {
+		fmt.Fprintf(h, "%s\n%d\n", f.Name, len(f.Data))
+		h.Write(f.Data)
+	}
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+// Materialise writes the scenario files under dir.
+func (s *Scenario) Materialise(dir string) error {
+	for _, f := range s.Files {
+		path := filepath.Join(dir, filepath.FromSlash(f.Name))
+		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+			return err
+		}
+		if err := os.WriteFile(path, f.Data, 0o600); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Has reports whether the scenario holds a file with that slash path.
+func (s *Scenario) Has(name string) bool {
+	return slices.ContainsFunc(s.Files, func(f txtar.File) bool { return f.Name == name })
+}

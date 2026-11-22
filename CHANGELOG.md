@@ -6,14 +6,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
-- `parser/semantic`: scopes, symbols and identifier resolution over the node store, file level and without types. What each identifier refers to, the objects' kinds, declarations and data, and the unresolved identifiers equal go/parser's object resolution, which `mise run parity-parser` and `FuzzParse` check.
-- vxc_parser phase 2: `parser/syntax` parses the whole grammar, statements included, with go/parser's errors, recovery and bailout, so a broken file gives go/parser's tree and error list. Function bodies stay lazy by default; `Parser.ParseBody` parses one on demand and `Bodies: syntax.All` parses all of them. `parser/version` reports the language features a file uses before its Go version (type aliases, generic type aliases, type parameters, generic methods, Go 1.13 number literals) with go/types' messages and positions, and a test fails when go/types gains a gate the pass does not account for. `mise run parity-parser` now also compares error lists, bodies parsed on demand and the version pass against go/types at go1.13, 1.18, 1.21, 1.22 and 1.27, on `GOROOT/test` too.
 - `vxbench -version` and `vxtest -version` (also `--version`) print the module version recorded at build time.
 
 ### Fixed
 
-- `vxlint -rules` accepts `nolint-unused`, as `.vxlint.yml` does: `-rules no-init,nolint-unused` reports the `//nolint` directives that suppress nothing, with or without a config file.
-- `kit/load` matches `go list` in five more setups: outside any module, and for a relative pattern outside the main modules (such as `./...` at the root of a workspace that is no module), the pattern is listed with go's error instead of failing the load; a missing folder is listed under the pattern as written; a `vendor/modules.txt` that does not match `go.mod` and an unpruned module (go before 1.17) whose requirements lack their `go.sum` lines fail the load as go does; a `go.work` entry whose folder is missing is named in the error. Found by the conformance suite against `go list`.
 - `kit/load` reports four package errors the way `go list -e` does: an import cycle on the package the cycle returns to, a test whose imports lead back to the package under test ("import cycle not allowed in test", with the recompiled test copies), a local import such as `"./b"`, and an import of a main package. It also refuses a `go.mod` or `go.work` whose `go` line is newer than the running Go, as `go list` does with `GOTOOLCHAIN=local`. Found by the conformance suite against `go list`.
 - `TestCompareInterleavesAndReportsEveryMetric` no longer asserts a timing verdict, which flaked under load.
 - The parser's "expected X, found Y" errors say Y as `go/parser` does: a literal by its text, an inserted semicolon as `newline` and any other token in single quotes. Found by the conformance suite against `go/parser`.
