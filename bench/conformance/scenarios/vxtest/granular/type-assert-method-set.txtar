@@ -1,0 +1,47 @@
+tool: vxtest
+peers: go-test
+category: finding
+tags: vxtest fail granular
+summary: a new method changes a runtime type assertion that never calls it
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+type Marker interface{ Mark() }
+
+type T struct{}
+
+func Kind(x any) string {
+	if _, ok := x.(Marker); ok {
+		return "marked"
+	}
+	return "plain"
+}
+-- a/a_test.go --
+package a
+
+import "testing"
+
+func TestKind(t *testing.T) {
+	if Kind(T{}) != "plain" {
+		t.Fatal("kind")
+	}
+}
+-- .change/a/a.go --
+package a
+
+type Marker interface{ Mark() }
+
+type T struct{}
+
+func (T) Mark() {}
+
+func Kind(x any) string {
+	if _, ok := x.(Marker); ok {
+		return "marked"
+	}
+	return "plain"
+}

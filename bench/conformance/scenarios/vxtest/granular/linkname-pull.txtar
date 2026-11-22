@@ -1,0 +1,55 @@
+tool: vxtest
+peers: go-test
+category: finding
+tags: vxtest fail granular
+summary: a package pulls an unexported function of another package through go:linkname
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+func secret() int { return 1 }
+
+func Other() int { return 7 }
+-- a/a_test.go --
+package a
+
+import "testing"
+
+func TestOther(t *testing.T) {
+	if Other() != 7 {
+		t.Fatal("other")
+	}
+}
+-- b/b.go --
+package b
+
+import (
+	_ "unsafe"
+
+	_ "example.com/m/a"
+)
+
+//go:linkname secret example.com/m/a.secret
+func secret() int
+
+func Secret() int { return secret() }
+-- b/empty.s --
+-- b/b_test.go --
+package b
+
+import "testing"
+
+func TestSecret(t *testing.T) {
+	if Secret() != 1 {
+		t.Fatal("secret")
+	}
+}
+-- .change/a/a.go --
+package a
+
+func secret() int { return 2 }
+
+func Other() int { return 7 }

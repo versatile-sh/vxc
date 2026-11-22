@@ -62,13 +62,33 @@ Um cenário de conformidade faz commit dos seus arquivos num repositório novo, 
 
 O que foi observado (fontes: a suíte de conformidade, [resultados](/docs/guide/benchmarks), `test/DIVERGENCES.md`): 148 cenários de conformidade do vxtest sem divergência, 10 falhas injetadas no etcd e no prometheus com 0 perdidas, o caso exec do e2e do etcd selecionado, 13 commits gravados sem nenhuma perda causada pela mudança, e 3 commits do etcd comparados teste a teste contra execuções completas no commit e no pai com 0 divergências. São observações, não uma prova de que nenhuma falha pode ser perdida.
 
-{/* i18n-section:3580587b4dea */}
+{/* i18n-section:1ac19daef718 */}
+
+## Granularidade por teste
+
+`--granularity test` reduz um pacote selecionado aos testes cujo grafo de chamadas alcança uma declaração alterada. Um grafo de chamadas só superestima o que consegue ver, então toda construção que ele não enxerga amplia a resposta para o pacote inteiro. Dez casos adversariais da auditoria falhavam antes destas regras (o vxtest passava, o `go test` falhava) e passam depois; eles estão em `bench/conformance/scenarios/vxtest/granular/`.
+
+| Caso | Regra que o fecha |
+|---|---|
+| Só o comentário `// Output:` de um `Example` muda | Um comentário de `Example`, diretiva, restrição de build ou preâmbulo cgo alterado amplia o pacote |
+| Só o padrão de um `//go:embed` muda | A mesma regra |
+| Uma linha `//go:build` que escondia um arquivo de teste com falha é removida | A mesma regra |
+| Renomear um arquivo reordena funções `init` | Um arquivo adicionado ou removido com `init` ou inicializador de pacote amplia o pacote |
+| Um teste alterado escreve estado do pacote que um teste não alcançado lê | Uma mudança que pode escrever estado do pacote ou do processo amplia todo pacote com teste alcançado |
+| Um método novo muda uma asserção de tipo que nunca o chama | Uma asserção de tipo ou type switch sobre uma interface usa todo método da interface |
+| `TestMain` no pacote de teste externo | `TestMain` conta nos dois pacotes de teste |
+| O único implementador de uma interface é uma struct anônima | Uma chamada por interface alcança todo método com esse nome |
+| Um pacote puxa uma função de outro por `go:linkname` | Um `go:linkname` em qualquer ponto do fecho do binário o amplia quando o fecho mudou |
+| Uma mudança que nenhum teste alcança quebra o vet do `go test` | Pacotes que não rodam teste são compilados com seus testes e passam pelo vet, `go test -run '^()$'` |
+
+{/* i18n-section:350dd78f4cb1 */}
 
 ## Limites declarados
 
 - Um arquivo `.go` lido como dado por um caminho montado em tempo de execução, por um pacote sem execução registrada.
 - Um arquivo lido por um caminho calculado durante a inicialização do pacote, antes de o log de teste começar.
 - Um subprocesso iniciado com `os.StartProcess` ou `syscall` em vez de `os/exec`.
+- Com `--granularity test`: reflection por nome dentro de uma biblioteca de terceiros, estado de outro módulo que a mudança escreve pela API dele (`log.SetOutput`, `http.Handle`), um teste que confere números de linha do código.
 - Tudo o que está fora do repositório: o toolchain, variáveis de ambiente, a rede, serviços, o relógio. A seleção compara commits, não máquinas, e o cache de resultados supõe testes herméticos, como o próprio cache do `go test`.
 
 {/* i18n-section:cdf58dc87a56 */}

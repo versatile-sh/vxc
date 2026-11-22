@@ -1,0 +1,56 @@
+tool: vxtest
+peers: go-test
+category: finding
+tags: vxtest fail granular
+summary: an interface satisfied only by an anonymous struct that embeds two types
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+type Shape interface {
+	Name() string
+	Sides() int
+}
+
+type N struct{}
+
+func (N) Name() string { return "sq" }
+
+type S struct{}
+
+func (S) Sides() int { return 4 }
+
+func Describe(s Shape) int { return s.Sides() }
+-- a/a_test.go --
+package a
+
+import "testing"
+
+func TestDescribe(t *testing.T) {
+	if Describe(struct {
+		N
+		S
+	}{}) != 4 {
+		t.Fatal("sides")
+	}
+}
+-- .change/a/a.go --
+package a
+
+type Shape interface {
+	Name() string
+	Sides() int
+}
+
+type N struct{}
+
+func (N) Name() string { return "sq" }
+
+type S struct{}
+
+func (S) Sides() int { return 5 }
+
+func Describe(s Shape) int { return s.Sides() }

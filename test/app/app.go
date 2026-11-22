@@ -147,13 +147,11 @@ func execute(ctx context.Context, dir string, o options, ld loaded, pkgs []*load
 	if o.gran == nil {
 		return runAll(ctx, dir, o, pkgs, ld, stdout, stderr)
 	}
-	var whole, narrowed, compile []*load.Package
+	var whole, narrowed []*load.Package
 	for _, p := range pkgs {
 		switch {
-		case len(o.gran.Tests[p.ImportPath]) > 0:
+		case len(o.gran.Tests[p.ImportPath]) > 0 || slices.Contains(o.gran.Build, p.ImportPath):
 			narrowed = append(narrowed, p)
-		case slices.Contains(o.gran.Build, p.ImportPath):
-			compile = append(compile, p)
 		default:
 			whole = append(whole, p)
 		}
@@ -178,11 +176,6 @@ func execute(ctx context.Context, dir string, o options, ld loaded, pkgs []*load
 			code = c
 		}
 	}
-	if len(compile) > 0 && !compiles(ctx, dir, o, compile) {
-		if c := runAll(ctx, dir, o, compile, ld, stdout, stderr); c != 0 {
-			code = c
-		}
-	}
 	return code
 }
 
@@ -195,18 +188,6 @@ func runAll(ctx context.Context, dir string, o options, pkgs []*load.Package, ld
 
 func runRegex(tests []string) string {
 	return "^(" + strings.Join(tests, "|") + ")$"
-}
-
-func compiles(ctx context.Context, dir string, o options, pkgs []*load.Package) bool {
-	g := parseGoFlags(o.goFlags)
-	args := []string{"build", "-o", os.DevNull}
-	if g.hasTags {
-		args = append(args, "-tags="+strings.Join(g.tags, ","))
-	}
-	cmd := exec.CommandContext(ctx, "go", append(args, importPaths(pkgs)...)...)
-	cmd.Dir, cmd.Stdout, cmd.Stderr = dir, io.Discard, io.Discard
-	cmd.Env = append(os.Environ(), o.cacheProgEnv()...)
-	return cmd.Run() == nil
 }
 
 func parse(args []string, stderr io.Writer) (options, error) {

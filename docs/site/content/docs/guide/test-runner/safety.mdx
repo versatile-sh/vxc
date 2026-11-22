@@ -54,11 +54,29 @@ A conformance scenario commits its files to a fresh repository, applies its chan
 
 What has been observed (sources: the conformance suite, [results](/docs/guide/benchmarks), `test/DIVERGENCES.md`): 148 vxtest conformance scenarios with no divergence, 10 injected faults on etcd and prometheus with 0 missed, the etcd e2e exec case selected, 13 recorded commits with no miss caused by the change, and 3 etcd commits compared test by test against full runs at the commit and its parent with 0 mismatches. These are observations, not a proof that no failure can be missed.
 
+## Test granularity
+
+`--granularity test` narrows a selected package to the tests whose call graph reaches a changed declaration. A call graph is a static over-approximation only for what it can see, so every construct it cannot see widens the answer to the whole package. Ten adversarial cases from the audit failed before these rules (vxtest passed, `go test` failed) and pass after; they are in `bench/conformance/scenarios/vxtest/granular/`.
+
+| Case | Rule that closes it |
+|---|---|
+| Only an `Example`'s `// Output:` comment changes | A changed `Example` comment, directive, build constraint or cgo preamble widens the package |
+| Only a `//go:embed` pattern changes | Same rule |
+| A `//go:build` line that hid a failing test file is removed | Same rule |
+| A file rename reorders `init` functions | An added or removed file with an `init` or a package initializer widens the package |
+| A changed test writes package state an unreached test reads | A change that may write package or process state widens every package with a reached test |
+| A new method changes a type assertion that never calls it | A type assertion or type switch on an interface uses every method of the interface |
+| `TestMain` in the external test package | `TestMain` counts in both test packages |
+| The only implementer of an interface is an anonymous struct | An interface call reaches every method of that name |
+| A package pulls a function of another through `go:linkname` | A `go:linkname` anywhere in the binary's closure widens it when the closure changed |
+| A change no test reaches breaks `go test`'s vet | Packages that run no test are built with their tests and vetted, `go test -run '^()$'` |
+
 ## Declared limits
 
 - A `.go` file read as data through a path built at run time, by a package with no recorded run.
 - A file read through a computed path during package initialization, before the test log starts.
 - A subprocess started with `os.StartProcess` or `syscall` instead of `os/exec`.
+- With `--granularity test`: reflection by name inside a third-party library, state another module keeps and the change writes through its API (`log.SetOutput`, `http.Handle`), a test that asserts on source line numbers.
 - Anything outside the repository: the toolchain, environment variables, the network, services, the clock. Selection compares commits, not machines, and the result cache assumes hermetic tests, as `go test`'s own cache does.
 
 ## The safety net

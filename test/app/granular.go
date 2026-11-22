@@ -57,6 +57,13 @@ func narrow(ctx context.Context, o options, diff gitdiff.Diff, ld loaded, in sel
 			return skip("a changed file of class " + string(f.Class) + ": " + f.File)
 		}
 	}
+	for _, f := range res.Files {
+		if f.Class != selection.Ignored && !strings.HasSuffix(f.File, ".go") {
+			for _, p := range in.Unrecorded {
+				wild[p] = "no record of the files it reads, and a non-Go file changed: " + f.File
+			}
+		}
+	}
 	input, ok := reachInput(ctx, diff, ld, in, res)
 	if !ok {
 		return skip("a changed Go file has no readable package")

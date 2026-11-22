@@ -1,0 +1,31 @@
+tool: vxtest
+peers: go-test
+category: finding
+tags: vxtest fail granular
+summary: only the Output comment of an Example changes
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+func Hello() string { return "hi" }
+-- a/a_test.go --
+package a
+
+import "fmt"
+
+func ExampleHello() {
+	fmt.Println(Hello())
+	// Output: hi
+}
+-- .change/a/a_test.go --
+package a
+
+import "fmt"
+
+func ExampleHello() {
+	fmt.Println(Hello())
+	// Output: hello
+}

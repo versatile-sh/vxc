@@ -1,0 +1,48 @@
+tool: vxtest
+peers: go-test
+category: finding
+tags: vxtest fail granular
+summary: a changed test leaves package state that a later unreached test reads
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+var Mode = "a"
+
+func Other() int { return 7 }
+-- a/a_test.go --
+package a
+
+import "testing"
+
+func TestFirst(t *testing.T) {
+	if Other() != 7 {
+		t.Fatal("other")
+	}
+}
+
+func TestSecond(t *testing.T) {
+	if Mode != "a" {
+		t.Fatal("mode leaked: " + Mode)
+	}
+}
+-- .change/a/a_test.go --
+package a
+
+import "testing"
+
+func TestFirst(t *testing.T) {
+	Mode = "b"
+	if Other() != 7 {
+		t.Fatal("other")
+	}
+}
+
+func TestSecond(t *testing.T) {
+	if Mode != "a" {
+		t.Fatal("mode leaked: " + Mode)
+	}
+}
