@@ -110,14 +110,6 @@ func resolve(name string) string {
 	return name
 }
 
-func isDecl(n ast.Node) bool {
-	switch n.(type) {
-	case ast.Decl, *ast.TypeSpec, *ast.ValueSpec:
-		return true
-	}
-	return false
-}
-
 func layout(fset *token.FileSet, f *ast.File) (code map[int]token.Pos, starts map[int][]ast.Node) {
 	code, starts = map[int]token.Pos{}, map[int][]ast.Node{}
 	mark := func(pos token.Pos) {
