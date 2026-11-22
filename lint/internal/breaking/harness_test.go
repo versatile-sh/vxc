@@ -79,7 +79,7 @@ func run(t *testing.T, dir string, env []string, args ...string) result {
 
 func runBinary(t *testing.T, bin, dir string, env []string, args ...string) result {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(t.Context(), runBudget)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(t.Context()), runBudget)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, bin, args...)
 	cmd.Dir = dir

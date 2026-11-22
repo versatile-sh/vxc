@@ -19,6 +19,13 @@ var operators = map[string]string{
 	"noise":   "$1\n\treport(f.AST.Pos(), \"bite check\")\n",
 }
 
+var checkStore = regexp.MustCompile(`(?m)^(func \([^)]*\) CheckStore\(t shallow\.Tree, report port\.Report\) bool \{)\n`)
+
+var storeOperators = map[string]string{
+	"silence": "$1\n\treturn true\n",
+	"noise":   "$1\n\treport(t.Tok(t.Package()), \"bite check\")\n",
+}
+
 func TestEveryRuleGoldenTestBites(t *testing.T) {
 	dirs, err := filepath.Glob("../../rules/*")
 	if err != nil || len(dirs) == 0 {
@@ -30,10 +37,18 @@ func TestEveryRuleGoldenTestBites(t *testing.T) {
 		if _, err := os.Stat(source); err != nil {
 			continue
 		}
-		for op, replacement := range operators {
+		raw, err := os.ReadFile(source)
+		if err != nil {
+			t.Fatal(err)
+		}
+		pattern, ops := check, operators
+		if !check.Match(raw) {
+			pattern, ops = checkStore, storeOperators
+		}
+		for op, replacement := range ops {
 			t.Run(name+"/"+op, func(t *testing.T) {
 				t.Parallel()
-				mutate(t, name, source, replacement)
+				mutateWith(t, pattern, "./rules/"+name, source, replacement)
 			})
 		}
 	}
@@ -55,11 +70,6 @@ func TestEveryTypedAnalyzerTestBites(t *testing.T) {
 			})
 		}
 	}
-}
-
-func mutate(t *testing.T, name, source, replacement string) {
-	t.Helper()
-	mutateWith(t, check, "./rules/"+name, source, replacement)
 }
 
 func mutateWith(t *testing.T, check *regexp.Regexp, pkg, source, replacement string) {
