@@ -682,10 +682,10 @@ svg .strong { font-weight: 600; }
   }
 
   function drawParity() {
-    table($("parity"), [t("parity.corpus"), t("parity.rule"), t("parity.reference"), "gvlint", t("parity.referenceCount"), t("parity.state")], D.parity.map(function (p) {
+    table($("parity"), [t("parity.corpus"), t("parity.rule"), "gvlint", "vlint", t("parity.state")], D.parity.map(function (p) {
       var same = p.gvlint === p.vlint;
-      return { cells: [esc(p.corpus), esc(p.rule), esc(p.reference), fmtInt(p.gvlint), fmtInt(p.vlint), esc(t(same ? "parity.identical" : "parity.differs"))] };
-    }), { num: [3, 4] });
+      return { cells: [esc(p.corpus), esc(p.rule), fmtInt(p.gvlint), fmtInt(p.vlint), esc(t(same ? "parity.identical" : "parity.differs"))] };
+    }), { num: [2, 3] });
   }
 
   function press(group, test) {

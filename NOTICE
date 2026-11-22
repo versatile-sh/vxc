@@ -20,17 +20,3 @@ core/adrref/adrref.go, core/envroot/envroot.go and the fixtures under their test
 adrref and envroot analyzers of go-lint (https://github.com/versatile-sh/go-lint, v0.3.1, commit a4a87c7), MIT License,
 Copyright (c) 2026 Versatile (versatile.sh). The analysis.Pass drivers were replaced by per-file syntax rule
 interfaces; envroot matches the os import by name instead of by type information.
-
-core/noinit is the gochecknoinits linter (https://github.com/leighmcculloch/gochecknoinits, MIT License, Copyright (c)
-2018 Leigh McCulloch, as run by golangci-lint v2.15.0). It was reimplemented from the documented behaviour, a package-level
-func init without a receiver; no upstream code was copied. The message text matches golangci-lint's for line parity.
-
-core/forbidcall is the forbidigo linter (https://github.com/ashanbrown/forbidigo v2.3.1, Apache License 2.0, Copyright
-2019 Andrew Shannon Brown, as run by golangci-lint v2.15.0). The set of nodes that are walked and the nodes that are
-skipped (function and type names, field names, import aliases) follow forbidigo's visitor, rewritten for a syntax-only
-rule that resolves the package through the file's imports instead of go/types; the message text matches forbidigo's.
-The patterns and exclusions are those of the Versatile shared golangci config.
-
-core/denyimport is the depguard linter (https://github.com/OpenPeeDeeP/depguard v2.2.1), which is GPL-3.0 licensed, as
-is golangci-lint. No depguard or golangci-lint code was copied: the rule was written from depguard's README and from
-black-box runs of golangci-lint v2.15.0, and only the message text is reproduced, for line parity.

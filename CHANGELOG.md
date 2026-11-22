@@ -17,8 +17,6 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 ### Added
 
 - Four rules ported from go-lint v0.3.1 as per-file syntax rules: `adr-ref` (design-record references in comments and strings; the `.proto` scan is not ported), `clock-seam` (wall-clock reads outside the composition root), `env-root` (environment reads outside the composition root), `layout` (folder names and the direction of imports between layers).
-- Three syntax-only linters of the Versatile shared golangci config, with golangci-lint's message text: `no-init` (gochecknoinits), `forbid-call` (forbidigo: `fmt.Print*`, `context.Background`, `context.TODO`, outside `app/`, `cmd/`, `main.go` and tests; the package is resolved by import name, not by type) and `deny-import` (depguard: no mocks in tests, one logger outside `cmd/`).
-- The parity test compares them with `golangci-lint` and now fails when the reference tool errors or gvlint cannot load a file.
 - Rules receive the file path, the package import path and the module path read from `go.mod`.
 - `gvbench run` sweeps CPU sets (`cpu_sets`), caps memory per run with a cgroup (`memory_max`) and stops a run at `timeout_s`; the output gains a `cpus` column.
 - The `parity` test compares every rule with `vlint -<rule>`.
