@@ -177,7 +177,7 @@ func seed(t *testing.T, dir string) int {
 func vxlintTyped(t *testing.T, dir, names string, extra ...string) []string {
 	t.Helper()
 	var out, errOut bytes.Buffer
-	args := append([]string{"-rules", "none", "-typed", names, "-no-config"}, append(extra, dir)...)
+	args := append([]string{"-rules", "none", "-typed", names, "-no-config", "-uniq-by-line=false"}, append(extra, dir)...)
 	err := app.Lint(args, &out, &errOut)
 	if err != nil && !errors.Is(err, app.ErrFindings) {
 		t.Fatalf("vxlint: %v\n%s", err, errOut.String())
