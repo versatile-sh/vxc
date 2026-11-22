@@ -28,6 +28,8 @@ const want = keys(i18n.messages[i18n.default].ui).sort().join("\n");
 for (const l of i18n.locales) {
   if (keys(i18n.messages[l.tag].ui).sort().join("\n") !== want) throw new Error(`i18n.json: the ui keys of ${l.tag} differ from ${i18n.default}`);
 }
+const mascot = join(here, "..", "..", "assets", "mascot");
+const hats = JSON.stringify(Object.fromEntries([1, 2, 3, 4, 5].flatMap((n) => [["light", ""], ["dark", "-dark"]].map(([k, sfx]) => [`${k}${n}`, `data:image/webp;base64,${readFileSync(join(mascot, `vx-platypus-hat-${n}${sfx}.webp`)).toString("base64")}`]))));
 const data = inline("data.json");
 const history = JSON.stringify(
   readFileSync(join(here, "..", "history.jsonl"), "utf8").split("\n").filter(Boolean).map((line, i) => {
@@ -41,6 +43,7 @@ const history = JSON.stringify(
 const html = readFileSync(join(here, "report.html"), "utf8")
   .replace('<style id="fonts"></style>', () => `<style>${css}</style>`)
   .replace('<script type="application/json" id="i18n"></script>', () => `<script type="application/json" id="i18n">${inline("i18n.json")}</script>`)
+  .replace('<script type="application/json" id="hats"></script>', () => `<script type="application/json" id="hats">${hats}</script>`)
   .replace('<script type="application/json" id="data"></script>', () => `<script type="application/json" id="data">${data}</script>`)
   .replace('<script type="application/json" id="history"></script>', () => `<script type="application/json" id="history">${history}</script>`);
 

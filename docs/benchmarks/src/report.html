@@ -99,6 +99,8 @@ code { font: 400 0.9em var(--font-data); background: var(--accent-wash); padding
 .brand { grid-area: brand; display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
 .brand h1 { display: inline-flex; align-items: center; gap: 0.55em; margin: 0; font: 700 clamp(1.75rem, 4.5vw, 2.5rem)/1 var(--font-data); letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .brand .pill { display: inline-block; padding: 0.3em 0.5em; font: 500 0.8em/1 var(--font-data); letter-spacing: 0; background: var(--bubble); color: var(--on-bubble); border-radius: 0.9em 0.9em 0.9em 0.2em; }
+.brand { display: flex; align-items: center; gap: var(--space-3); }
+.brand .mascot { width: 72px; height: 72px; flex: none; }
 .tools { grid-area: tools; display: flex; align-items: center; gap: var(--space-3); }
 .seg.lang button { min-width: 44px; padding: 7px 10px; font: 600 12px/1 var(--font-data); letter-spacing: 0.04em; }
 .version { font: 500 12px/1 var(--font-data); color: var(--muted); border: 1px solid var(--line-strong); border-radius: 999px; padding: 6px 10px; white-space: nowrap; }
@@ -276,7 +278,7 @@ svg .ref { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; }
 <body>
 <div class="page">
   <header class="top">
-    <div class="brand"><h1 id="name" aria-label="go-versatile" translate="no"><span class="pill" aria-hidden="true">go</span><span aria-hidden="true">versatile</span></h1></div>
+    <div class="brand"><img class="mascot" id="mascot" alt="" width="72" height="72"><h1 id="name" aria-label="go-versatile" translate="no"><span class="pill" aria-hidden="true">go</span><span aria-hidden="true">versatile</span></h1></div>
     <div class="tools">
       <span class="version" id="version"></span>
       <div class="seg lang" id="langs" role="group" data-i18n-attr="aria-label:lang.label"></div>
@@ -477,12 +479,14 @@ svg .ref { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; }
   </main>
 </div>
 
+<script type="application/json" id="hats"></script>
 <script type="application/json" id="data"></script>
 <script type="application/json" id="history"></script>
 <script>
 (function () {
   "use strict";
   var BASE = JSON.parse(document.getElementById("data").textContent);
+  var HATS = JSON.parse(document.getElementById("hats").textContent);
   var I18N = JSON.parse(document.getElementById("i18n").textContent);
   var H = JSON.parse(document.getElementById("history").textContent);
   var $ = function (id) { return document.getElementById(id); };
@@ -967,6 +971,7 @@ svg .ref { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; }
     document.documentElement.setAttribute("data-theme", th);
     try { localStorage.setItem("gv-theme", th); } catch (e) {}
     paintTheme();
+    if (hat.id) hat(hat.id);
   }
   function paintTheme() {
     var dark = document.documentElement.getAttribute("data-theme") === "dark";
@@ -984,6 +989,15 @@ svg .ref { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; }
       if (sel && focus) b.focus();
     });
     document.title = t("tabs." + id) + " · " + t("app.title");
+    hat(id);
+  }
+  // The hat grows with the tab order: 9 tabs over 5 sizes.
+  function hat(id) {
+    hat.id = id;
+    var i = TABS.indexOf(id), n = Math.floor(i * 5 / TABS.length) + 1;
+    var dark = document.documentElement.getAttribute("data-theme") === "dark";
+    $("mascot").src = HATS[(dark ? "dark" : "light") + n];
+    $("mascot").alt = "vx mascot, hat size " + n + " of 5";
   }
   function route() {
     showTab(location.hash.slice(1), false);

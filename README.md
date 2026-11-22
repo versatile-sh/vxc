@@ -19,12 +19,26 @@
 
 go-versatile is a suite of high-performance Go tools, in the spirit of oxc: the repository is the suite and each tool is its own binary. Today it ships `gvlint`, a linter that runs a syntax rule on each file as soon as it is parsed, with no package loading and no type checking. It is for teams whose linter is slow enough to be skipped before a commit.
 
+<p align="right">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/mascot/vx-platypus-hat-1-dark.webp">
+    <img src="docs/assets/mascot/vx-platypus-hat-1.webp" alt="vx mascot, hat size 1 of 5" width="140">
+  </picture>
+</p>
+
 <a id="what-it-is"></a>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/section-what-it-is-dark.svg">
   <img src="docs/assets/section-what-it-is-light.svg" alt="What it is" width="100%">
 </picture>
+
+<p align="right">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/mascot/vx-platypus-hat-2-dark.webp">
+    <img src="docs/assets/mascot/vx-platypus-hat-2.webp" alt="vx mascot, hat size 2 of 5" width="140">
+  </picture>
+</p>
 
 go-versatile is a suite of Go tools, each its own binary:
 
@@ -59,6 +73,13 @@ It ships the five syntax rules of [go-lint](https://github.com/versatile-sh/go-l
   <img src="docs/assets/section-how-it-works-light.svg" alt="How it works" width="100%">
 </picture>
 
+<p align="right">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/mascot/vx-platypus-hat-3-dark.webp">
+    <img src="docs/assets/mascot/vx-platypus-hat-3.webp" alt="vx mascot, hat size 3 of 5" width="140">
+  </picture>
+</p>
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagram-flow-dark.svg">
   <img src="docs/assets/diagram-flow-light.svg" alt="How a lint run flows. The walker lists the Go files the go tool would build, skipping nested modules and honouring build constraints. A pool of workers parses each file once and runs every syntax rule on it. Typed rules, when enabled, check packages against dependencies kept in memory. The reporter sorts every finding by file, line and column." width="100%">
@@ -77,6 +98,13 @@ Details: [ARCHITECTURE.md](ARCHITECTURE.md).
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/section-results-dark.svg">
   <img src="docs/assets/section-results-light.svg" alt="Results" width="100%">
 </picture>
+
+<p align="right">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/mascot/vx-platypus-hat-4-dark.webp">
+    <img src="docs/assets/mascot/vx-platypus-hat-4.webp" alt="vx mascot, hat size 4 of 5" width="140">
+  </picture>
+</p>
 
 The same rule with the same findings, at four cores:
 
@@ -207,5 +235,12 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). How it is built: [ARCHITECTURE.md](ARCHI
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/section-license-dark.svg">
   <img src="docs/assets/section-license-light.svg" alt="License" width="100%">
 </picture>
+
+<p align="right">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/mascot/vx-platypus-hat-5-dark.webp">
+    <img src="docs/assets/mascot/vx-platypus-hat-5.webp" alt="vx mascot, hat size 5 of 5" width="140">
+  </picture>
+</p>
 
 MIT. The doc-comment rule and its fixtures are adapted from go-lint, also MIT; see [NOTICE](NOTICE). See [LICENSE](LICENSE).
