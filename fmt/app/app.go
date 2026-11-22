@@ -10,6 +10,7 @@ import (
 	"flag"
 	"fmt"
 	"go/build"
+	"go/scanner"
 	"io"
 	"io/fs"
 	"os"
@@ -472,7 +473,7 @@ func (r *runner) files(paths []string) error {
 	changed := false
 	for _, res := range results {
 		if res.err != nil {
-			fmt.Fprintln(r.errOut, res.err)
+			printError(r.errOut, res.err)
 			failed = true
 			continue
 		}
@@ -625,4 +626,13 @@ func writeFile(path string, data []byte, info fs.FileInfo) error {
 		return err
 	}
 	return os.Rename(name, path)
+}
+
+func printError(w io.Writer, err error) {
+	var list scanner.ErrorList
+	if errors.As(err, &list) {
+		scanner.PrintError(w, list)
+		return
+	}
+	fmt.Fprintln(w, err)
 }

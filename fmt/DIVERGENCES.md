@@ -30,3 +30,12 @@ Comparison note: on a generated file a plain `golines` run prints nothing and vx
 golangci-lint embeds goimports of x/tools v0.52.0 and gci v0.13.7; vxfmt pins x/tools v0.53.0 and gci v0.14.0, the standalone tools it is byte-identical to. The settings golangci-lint passes to gofumpt (an empty module path and the root module's Go version) are no longer a difference: `vxfmt migrate` writes `settings.gofumpt.ignore-go-mod: true` and the root `go.mod` Go version as `lang-version`, and vxfmt then passes gofumpt the same options for every file.
 
 Comparison note: not observed as a byte difference on the five corpora (no file, exit code 0 on both); a reviewer sees none unless a file hits a change between the embedded and the pinned release, and the version gap is inherent to using the standalone tools as the reference.
+
+## gofumpt-idempotent
+
+| | |
+|---|---|
+| Decision | vxfmt runs gofumpt again on a result that gofumpt changed, up to three passes in all, and prints the fixed point; the standalone gofumpt v0.12.0 prints the first pass |
+| Where it shows | Two adjacent lone `type`, `var` or `const` declarations with trailing comments (gofumpt issue 365): the first pass joins them into a group and leaves the comment column of the second one space short, and a second run fixes it. Standalone gofumpt is therefore not idempotent on that input; vxfmt is |
+| Agreement | Every other scenario of the matrix prints the same bytes as gofumpt; a file gofumpt already leaves unchanged takes one pass |
+| Tests | Scenario `vxfmt/gen/peers/gofumpt/type-comments-join` pins both sides |
