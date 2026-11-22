@@ -25,6 +25,10 @@ exclusions:
     - path: '(^|/)(conformance/(lint|load|run)|app/conform)\.go$'
       linters: [gosec]
       text: 'G(204|304)'
+    # A scenario's unreadable directories get their owner bits back so the run can remove them.
+    - path: '(^|/)conformance/scenario\.go$'
+      linters: [gosec]
+      text: 'G302'
     # The new-code filter runs git on the work tree with the revision its user gave.
     - path: '(^|/)diff/diff\.go$'
       linters: [gosec]
