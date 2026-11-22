@@ -113,7 +113,7 @@ func (p *Pipeline) File(ctx context.Context, filename string, src []byte, explic
 }
 
 func (p *Pipeline) singleStage() bool {
-	return p.GoImports == nil && p.Gci == nil && p.Golines == nil && (p.GoFmt == nil) != (p.GoFumpt == nil)
+	return p.GoImports == nil && p.Gci == nil && p.Golines == nil && p.GoFmt != nil && p.GoFumpt == nil
 }
 
 func (p *Pipeline) fast(ctx context.Context, filename string, src []byte, explicit bool, gm *gomod.GoMod) (clean, local bool, out []byte) {
