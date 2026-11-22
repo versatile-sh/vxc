@@ -40,11 +40,11 @@ const en: Strings = {
   meta: {
     title: 'vxc: high-performance Go tools',
     description:
-      'A suite of Go tools on one parser and one package loader: vxlint lints, vxfmt formats byte for byte like gofmt, gofumpt and goimports, vxtest runs go test on only what a change can affect. Every speed claim is a recorded run with the same output.',
+      'A suite of Go tools on one parser and one package loader: vxlint lints, vxfmt formats byte for byte like gofmt, gofumpt and goimports, vxtest runs go test on only what a change can affect. Every number on the page is a recorded run.',
   },
   hero: {
     lines: ['High-performance Go tools.', 'Lint, format, test. Same output.'],
-    lead: 'Lint, format and test Go on one parser and one package loader. Put {vxlint}, {vxfmt} or {vxtest} beside the tools you run today, or run all three as one vxc command. Every bar of the chart is a recorded run with the same output on both sides.',
+    lead: 'Lint, format and test Go on one parser and one package loader. Put {vxlint}, {vxfmt} or {vxtest} beside the tools you run today, or run any of them through the vxc command. Every bar of the chart is one recorded run, and its caption names the record.',
     note: 'Installing needs Go {go} or later (an older Go fetches the toolchain by itself); the code you check can target any Go version.',
     start: 'Get started',
     numbers: 'See the benchmarks',
@@ -66,7 +66,7 @@ const en: Strings = {
   },
   suite: {
     lines: ['Three tools, one install.', 'Use one, or all three.'],
-    lead: 'Each tool is its own binary and gives the output of the tool it stands beside, so you can start with the slowest step of your pipeline. The vxc command runs any of them.',
+    lead: 'Each tool is its own binary and runs beside the tools you have, so you can start with the slowest step of your pipeline. The vxc command runs any of them.',
     rail: 'Tools',
     same: 'Same output as',
     guide: 'Read the guide',
@@ -175,11 +175,11 @@ const ptBr: Strings = {
   meta: {
     title: 'vxc: ferramentas Go de alto desempenho',
     description:
-      'Uma suíte de ferramentas Go sobre um parser e um carregador de pacotes: o vxlint faz lint, o vxfmt formata byte a byte como gofmt, gofumpt e goimports, o vxtest roda go test só no que uma mudança pode afetar. Todo ganho de velocidade é uma execução registrada com a mesma saída.',
+      'Uma suíte de ferramentas Go sobre um parser e um carregador de pacotes: o vxlint faz lint, o vxfmt formata byte a byte como gofmt, gofumpt e goimports, o vxtest roda go test só no que uma mudança pode afetar. Todo número da página é uma execução registrada.',
   },
   hero: {
     lines: ['Ferramentas Go de alto desempenho.', 'Lint, formatação, testes. Mesma saída.'],
-    lead: 'Lint, formatação e testes de Go sobre um parser e um carregador de pacotes. Coloque o {vxlint}, o {vxfmt} ou o {vxtest} ao lado das ferramentas que você já roda, ou rode os três como um só comando vxc. Cada barra do gráfico é uma execução registrada com a mesma saída dos dois lados.',
+    lead: 'Lint, formatação e testes de Go sobre um parser e um carregador de pacotes. Coloque o {vxlint}, o {vxfmt} ou o {vxtest} ao lado das ferramentas que você já roda, ou rode qualquer um pelo comando vxc. Cada barra do gráfico é uma execução registrada, e a legenda nomeia o registro.',
     note: 'Instalar pede Go {go} ou mais novo (um Go mais antigo baixa a toolchain sozinho); o código que você checa pode mirar qualquer versão do Go.',
     start: 'Começar',
     numbers: 'Ver os benchmarks',
@@ -201,7 +201,7 @@ const ptBr: Strings = {
   },
   suite: {
     lines: ['Três ferramentas, uma instalação.', 'Use uma, ou as três.'],
-    lead: 'Cada ferramenta é um binário próprio e dá a saída da ferramenta ao lado da qual roda, então você pode começar pelo passo mais lento do seu pipeline. O comando vxc roda qualquer uma.',
+    lead: 'Cada ferramenta é um binário próprio e roda ao lado das ferramentas que você já tem, então você pode começar pelo passo mais lento do seu pipeline. O comando vxc roda qualquer uma.',
     rail: 'Ferramentas',
     same: 'Mesma saída que',
     guide: 'Ler o guia',

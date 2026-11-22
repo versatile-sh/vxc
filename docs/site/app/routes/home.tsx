@@ -166,7 +166,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             </div>
             <p className="lead">{t.suite.lead}</p>
           </div>
-          <ToolTiles tools={t.tools} race={race} lang={lang} p={p} t={t.suite} />
+          <ToolTiles tools={t.tools} race={race} verdicts={bench.verdicts} lang={lang} p={p} t={t.suite} />
         </section>
 
         <section className="band split reverse" aria-labelledby="how-title">

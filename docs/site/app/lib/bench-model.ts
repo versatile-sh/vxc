@@ -143,6 +143,9 @@ export type Bench = {
   market: Record<'vxlint' | 'vxfmt' | 'vxtest', Market>;
 };
 
+/** Whether a verdict's same result is proven: a parity proof exists and the pair is measured or partly measured. */
+export const proven = (v: Verdict) => v.sameResult !== null && v.status !== 'pending';
+
 /** Baseline time over our time, when both were measured in the same scenario. */
 export function speedup(group: BenchGroup, scenario: Scenario): number | null {
   const ours = group.rows.find((r) => r.ours)?.[scenario].s;

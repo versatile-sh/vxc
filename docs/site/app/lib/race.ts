@@ -42,10 +42,13 @@ export const raceSpec: TabSpec[] = [
     pairs: [
       {
         table: 'cases',
-        where: { corpus: 'etcd', mode: 'warm', baseline_tool: 'golangci-lint', 'note~': 'case 2:' },
+        where: { corpus: 'etcd', mode: 'warm', baseline_tool: 'revive', 'note~': 'case 2:' },
         ours: 'vxlint',
-        peer: 'golangci-lint',
-        setup: { en: 'Same syntax rule on both sides: revive exported, same findings', 'pt-br': 'A mesma regra de sintaxe dos dois lados: revive exported, mesmos achados' },
+        peer: 'revive',
+        setup: {
+          en: 'Both read syntax only: revive exported, findings identical on the missing-doc subset',
+          'pt-br': 'Os dois só leem a sintaxe: revive exported, achados idênticos no subconjunto de doc faltando',
+        },
       },
       {
         table: 'cases',
@@ -53,8 +56,8 @@ export const raceSpec: TabSpec[] = [
         ours: 'vxlint',
         peer: 'golangci-lint',
         setup: {
-          en: 'gochecknoinits, forbidigo, depguard: golangci-lint type-checks every package, vxlint reads syntax',
-          'pt-br': 'gochecknoinits, forbidigo, depguard: o golangci-lint checa os tipos de cada pacote, o vxlint lê a sintaxe',
+          en: 'gochecknoinits, forbidigo, depguard, same findings: golangci-lint loads and type-checks every package for rules vxlint reads from syntax',
+          'pt-br': 'gochecknoinits, forbidigo, depguard, mesmos achados: o golangci-lint carrega e checa os tipos de cada pacote para regras que o vxlint lê da sintaxe',
         },
       },
     ],
