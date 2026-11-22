@@ -1,9 +1,0 @@
-tool: vxc_parser
-peers: go/parser
-category: failure
-tags: parser invalid
-summary: an unterminated block comment is rejected by both
--- a.go --
-package m
-
-/* never closed

@@ -1,8 +1,0 @@
-tool: kit/load
-peers: go-list
-category: success
-tags: load modules std
-args: strings
-summary: a standard package outside any module
--- a.go --
-package m

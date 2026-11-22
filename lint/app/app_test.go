@@ -187,13 +187,3 @@ func TestFullParseReportsASyntaxErrorInABody(t *testing.T) {
 		t.Fatalf("config full-parse: err = %v, errOut = %q", err, errOut.String())
 	}
 }
-
-func TestRulesFlagSelectsNolintUnused(t *testing.T) {
-	dir := t.TempDir()
-	write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.24\n", "a.go": "package m\n\nvar x = 1 //nolint:gochecknoinits\n"})
-	var out bytes.Buffer
-	err := app.Lint([]string{"-no-config", "-rules", "no-init,nolint-unused", dir}, &out, &bytes.Buffer{})
-	if !errors.Is(err, app.ErrFindings) || !strings.Contains(out.String(), "//nolint directive for no-init suppresses nothing") {
-		t.Errorf("err = %v, out = %q, want the unused directive reported", err, out.String())
-	}
-}

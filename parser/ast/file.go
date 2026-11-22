@@ -3,10 +3,6 @@
 package ast
 
 import (
-	"bytes"
-	"go/token"
-	"path/filepath"
-
 	"github.com/versatile-sh/vxc/parser/scan"
 )
 
@@ -50,8 +46,6 @@ type File struct {
 	Imports   []NodeID
 	GoVersion string
 	LineDirs  []scan.LineDirective
-	Aborted   bool
-	ScanEnd   uint32
 	nameTable []uint32
 }
 
@@ -64,11 +58,9 @@ func (f *File) Reset(src []byte) {
 	f.B = append(f.B[:0], 0)
 	f.Parent = append(f.Parent[:0], 0)
 	f.Extra = append(f.Extra[:0], 0)
-	f.NameOff, f.NameLen, f.NameHash = append(f.NameOff[:0], 0), append(f.NameLen[:0], 0), append(f.NameHash[:0], 0)
+	f.NameOff, f.NameLen, f.NameHash = f.NameOff[:0], f.NameLen[:0], f.NameHash[:0]
 	f.Comments, f.Groups, f.Imports = f.Comments[:0], f.Groups[:0], f.Imports[:0]
 	f.GoVersion = ""
-	f.Aborted = false
-	f.ScanEnd = 0
 }
 
 // Len returns the number of nodes, the placeholder included.
@@ -104,26 +96,13 @@ func (f *File) List(at uint32) []NodeID {
 // TokText returns the source text of token t without copying.
 func (f *File) TokText(t uint32) []byte { return f.Src[f.TokOff[t]:f.TokEnd[t]] }
 
-// Blank is the name id of "_", also given to the names the parser makes up after a syntax error.
-const Blank uint32 = 0
-
-var blank = []byte("_")
-
 // Name returns the text of the name with id n without copying.
-func (f *File) Name(n uint32) []byte {
-	if n == Blank {
-		return blank
-	}
-	return f.Src[f.NameOff[n] : f.NameOff[n]+f.NameLen[n]]
-}
+func (f *File) Name(n uint32) []byte { return f.Src[f.NameOff[n] : f.NameOff[n]+f.NameLen[n]] }
 
 // Intern returns the name id of the identifier token t, adding the name on first use.
 func (f *File) Intern(t uint32) uint32 {
 	off, end := f.TokOff[t], f.TokEnd[t]
 	text := f.Src[off:end]
-	if len(text) == 1 && text[0] == '_' {
-		return Blank
-	}
 	h := uint32(2166136261)
 	for _, c := range text {
 		h = (h ^ uint32(c)) * 16777619
@@ -171,9 +150,6 @@ func (f *File) grow() {
 	f.nameTable = make([]uint32, 2*old)
 	mask := uint32(len(f.nameTable) - 1)
 	for id, h := range f.NameHash {
-		if id == int(Blank) {
-			continue
-		}
 		i := h & mask
 		for f.nameTable[i] != 0 {
 			i = (i + 1) & mask
@@ -226,76 +202,4 @@ func (f *File) Walk(id NodeID, pre func(NodeID) bool, post func(NodeID)) {
 			stack = append(stack, frame{id: kids[i]})
 		}
 	}
-}
-
-// LitText returns the text of token t as go/scanner reports it: comments and raw strings lose their carriage returns.
-func (f *File) LitText(t uint32) string {
-	b := f.TokText(t)
-	if bytes.IndexByte(b, '\r') < 0 {
-		return string(b)
-	}
-	switch {
-	case f.TokKind[t] == scan.Comment:
-		if b[1] == '/' && b[len(b)-1] == '\r' {
-			b = b[:len(b)-1]
-		}
-		if bytes.IndexByte(b, '\r') >= 0 {
-			b = stripCR(b, b[1] == '*')
-		}
-	case b[0] == '`':
-		b = stripCR(b, false)
-	}
-	return string(b)
-}
-
-func stripCR(b []byte, comment bool) []byte {
-	c := make([]byte, len(b))
-	i := 0
-	for j, ch := range b {
-		if ch != '\r' || comment && i > len("/*") && c[i-1] == '*' && j+1 < len(b) && b[j+1] == '/' {
-			c[i] = ch
-			i++
-		}
-	}
-	return c[:i]
-}
-
-// TokenFile adds a token.File for the store's source to fset, with the line table and line directives go/scanner had
-// recorded (up to ScanEnd when the parse was aborted); relative directive names resolve against filename.
-func (f *File) TokenFile(fset *token.FileSet, filename string) *token.File {
-	file := fset.AddFile(filename, -1, len(f.Src))
-	lines := make([]int, 0, len(f.Lines))
-	for _, l := range f.Lines {
-		if f.ScanEnd != 0 && l > f.ScanEnd {
-			break
-		}
-		lines = append(lines, int(l))
-	}
-	file.SetLines(lines)
-	dir, _ := filepath.Split(filename)
-	for _, d := range f.LineDirs {
-		if f.ScanEnd != 0 && uint32(d.Offset) >= f.ScanEnd {
-			break
-		}
-		name := d.Filename
-		if name == "" && d.HasColumn {
-			name = file.Position(file.Pos(d.Offset)).Filename
-		} else if name != "" {
-			name = filepath.Clean(name)
-			if !filepath.IsAbs(name) {
-				name = filepath.Join(dir, name)
-			}
-		}
-		file.AddLineColumnInfo(d.Next, name, d.Line, d.Column)
-	}
-	return file
-}
-
-// IdentOffset returns the offset of identifier node id, also for a name the parser made up after a syntax error.
-func (f *File) IdentOffset(id NodeID) uint32 {
-	n := f.Ident(id)
-	if n.Tok() == NoTok {
-		return n.Pos() - 1
-	}
-	return f.TokOff[n.Tok()]
 }

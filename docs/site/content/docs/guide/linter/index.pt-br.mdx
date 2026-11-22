@@ -1,10 +1,10 @@
 ---
 title: "vxlint"
-description: "Um linter para Go que roda regras de sintaxe por arquivo, sem carregar pacotes, e analisadores tipados go/analysis com cache persistente."
+description: "Um linter para Go que roda regras de sintaxe por arquivo, sem carregar pacotes e sem verificação de tipos."
 status: available
 ---
 
-{/* i18n-meta:3cab5fab8e8b */}
+{/* i18n-meta:e3987e8f4aed */}
 
 {/* i18n-section:ec402ce4beef */}
 
@@ -42,7 +42,7 @@ Ele ignora módulos aninhados, `testdata`, `vendor` e nomes que começam com `.`
 
 `no-init`, `forbid-call` e `deny-import` reportam os mesmos achados que `gochecknoinits`, `forbidigo` e `depguard` do golangci-lint. Sem arquivo de configuração, toda regra roda em `error`, exceto `nolint-unused`.
 
-{/* i18n-section:5946511403e3 */}
+{/* i18n-section:bcd891a275d6 */}
 
 ## Recursos
 
@@ -55,15 +55,14 @@ Ele ignora módulos aninhados, `testdata`, `vendor` e nomes que começam com `.`
 | Código de saída 0, 1 ou 2 | [Códigos de saída](/docs/guide/linter/exit-codes) |
 | `vxlint migrate`, a partir de configurações do golangci-lint, revive e staticcheck | [Migrar](/docs/guide/linter/migrate) |
 | Os mesmos achados, na mesma ordem, em toda execução | [Formatos de saída](/docs/guide/linter/output-formats) |
-| Analisadores tipados com `-typed`: seis do `go vet`, as 95 verificações SA do staticcheck e duas do go-lint, com os achados de `go vet`, `staticcheck` e golangci-lint, e um cache por pacote | [Análise com tipos](/docs/guide/linter/type-aware) |
 
-{/* i18n-section:4c5f5a7f5bee */}
+{/* i18n-section:4e5e60c42238 */}
 
 ## Fora desta versão
 
 | Ausente | Alternativa |
 |---|---|
-| Os outros linters tipados do golangci-lint | Mantenha o golangci-lint para eles; o vxlint roda `go vet` e as verificações SA do staticcheck com `-typed` |
+| Regras com tipos | Mantenha golangci-lint, go vet ou staticcheck para elas; o vxlint roda antes deles |
 | Correções automáticas | Corrija à mão; a mensagem diz o que mudar |
 | Um language server ou extensão de editor | Rode a CLI ao salvar: [Configurar o editor](/docs/guide/linter/editors) |
 | Regras de outros pacotes ou plugins | As regras são código Go compilado junto: [Regras personalizadas](/docs/guide/linter/custom-rules) |

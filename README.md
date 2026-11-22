@@ -21,7 +21,7 @@
   <a href="docs/README.md">Docs</a>
 </p>
 
-vxc is a suite of high-performance Go tools, in the spirit of oxc: the repository is the suite and each tool is its own binary. Today it ships `vxlint`, a linter that runs a syntax rule on each file as soon as it is parsed, with no package loading and no type checking, and typed `go/analysis` analyzers on packages checked one at a time against a persistent cache. It is for teams whose linter is slow enough to be skipped before a commit.
+vxc is a suite of high-performance Go tools, in the spirit of oxc: the repository is the suite and each tool is its own binary. Today it ships `vxlint`, a linter that runs a syntax rule on each file as soon as it is parsed, with no package loading and no type checking. It is for teams whose linter is slow enough to be skipped before a commit.
 
 The documentation, in English and Portuguese, is at [vxc.versatile.sh](https://vxc.versatile.sh).
 
@@ -43,21 +43,19 @@ vxc is a suite of Go tools, each its own binary:
 | `vxfmt` | Formatter: gofmt, gofumpt, goimports and gci in one pass, byte-identical to each ([docs/vxfmt.md](docs/vxfmt.md)) | Available |
 | `vxtest` | Runs only the tests your change affects | Available on `main`, not yet released |
 
-`vxlint` runs syntax rules per file without loading packages, and with `-typed` it runs typed analyzers per package. `vxtest` runs `go test` on the packages a change can affect. What ships today:
+`vxlint` runs syntax rules per file without loading packages; a typed tier is planned. `vxtest` runs `go test` on the packages a change can affect. What ships today:
 
 | Command | Does |
 |---|---|
 | `vxlint` | Runs the syntax rules over a module, in parallel, and prints findings sorted by position |
-| `vxlint -typed` | Runs typed analyzers (six of `go vet`, the SA checks of staticcheck, two of go-lint) on type-checked packages, with a cache per package |
 | `vxfmt` | Formats Go files with gofmt (`-s`, `-r`), gofumpt, goimports and gci in one pass, with a cache; `-l`, `-w`, `-d`, `-check`, standard input; `vxfmt migrate` reads golangci-lint formatter settings |
 | `vxtest` | Runs `go test` on only the packages the change since a base can affect, with the reason for each |
 | `vxbench probe` | Measures the parts of a typed lint run: package listing (with `go list` or with `kit/load`, vxc's own loader), type checking, parsing, and in-memory rechecks |
 | `vxbench run` | Runs a benchmark suite file and reports wall time, CPU time and peak memory of every command |
 | `vxbench compare` | Interleaves two commands and reports medians, the B/A ratio with a bootstrap interval and a Mann-Whitney p-value |
 | `vxbench mutate` | Injects known violations into a copy of a module and reports each tool's recall with a Wilson interval and McNemar's test |
-| `vxbench conform` | Runs every conformance scenario on each vxc tool and on the tools it replaces, and fails on any difference its `DIVERGENCES.md` does not list |
 
-It ships the five syntax rules of [go-lint](https://github.com/versatile-sh/go-lint): `doc-comment` (a doc comment of at most two lines on exported symbols, no other comment), `adr-ref`, `clock-seam`, `env-root` and `layout`. Each is checked against `vlint -<rule>` by the parity test. Three more are the syntax-only linters of the shared golangci config, checked against `golangci-lint` by the same test: `no-init` (gochecknoinits), `forbid-call` (forbidigo) and `deny-import` (depguard). Typed analyzers run with `-typed`: `copylocks`, `errorsas`, `lostcancel`, `nilness`, `printf` and `unusedresult` give the findings of `go vet` and of golangci-lint's `govet` with the same analyzers, the 95 SA checks those of `staticcheck` and of golangci-lint's `staticcheck`, and `errstring` and `noskipenv` those of `vlint`, each checked by a parity test. It does not replace golangci-lint: the other typed linters, a fixer and editor integration are not in this release.
+It ships the five syntax rules of [go-lint](https://github.com/versatile-sh/go-lint): `doc-comment` (a doc comment of at most two lines on exported symbols, no other comment), `adr-ref`, `clock-seam`, `env-root` and `layout`. Each is checked against `vlint -<rule>` by the parity test. Three more are the syntax-only linters of the shared golangci config, checked against `golangci-lint` by the same test: `no-init` (gochecknoinits), `forbid-call` (forbidigo) and `deny-import` (depguard). It does not replace golangci-lint: typed rules, a fixer and editor integration are not in this release.
 
 | For | You get | Start with |
 |---|---|---|
@@ -164,7 +162,6 @@ The exit status is 0 with no error findings, 1 with at least one, and 2 when a f
 
 ```sh
 vxlint -count .                            # totals only
-vxlint -rules none -typed all .            # only the typed analyzers, cached per package
 vxlint migrate -write .                    # write .vxlint.yml from a golangci-lint, revive or staticcheck config
 vxlint -workers 4 -schedule batch .        # fix the core budget and the schedule
 vxbench probe phases .                     # where a typed linter spends its time on this module
@@ -191,14 +188,7 @@ Write a rule: [docs/rules/authoring.md](docs/rules/authoring.md). Reproduce the 
 | `-schedule` | `pool` | `pool`, `batch`, `shards` or `perfile`; all give the same findings |
 | `-full-parse` | off | Parse every file in full: the default skips function bodies no rule reads, so a syntax error inside one is not reported; use it in CI |
 | `-config`, `-no-config` | the nearest `.vxlint.yml` up to the module root | Use a given config file, or ignore any |
-| `-rules` | the enabled rules | Run exactly these rules, or `none`; beats the config file |
-| `-typed` | the `typed` list of the config file | Typed analyzers to run, `all` or `none` |
-| `-cache-dir`, `-no-cache` | `vxc` in the user cache directory | Where the cache of both tiers lives (`lint/`, `typed/`), or run without it |
-| `-ignore-nolint` | off | Report what `//nolint` directives would silence, to compare with `go vet` or `staticcheck`, which do not read them |
-| `-remote-cache` | none | A shared typed cache behind the local one: `http(s)://host/prefix` (`vxlint cache-server`) or `s3://bucket/prefix` |
-| `-daemon` | off | Run the typed analyzers in a background daemon that keeps their cache in memory; `vxlint daemon -stop` stops it |
-| `-loader` | `kit` | How the typed tier lists packages: `kit` (vxc's own loader, with a `go list` fallback) or `go-list` |
-| `-typed-off` | none | Engine levers to switch off for measurement; findings do not change |
+| `-rules` | the enabled rules | Run exactly these rules; beats the config file |
 | `-format` | `text` | `text`, `json`, `sarif` (2.1.0) or `github` (Actions annotations) |
 | `-pattern` | `./...` | Package pattern of the typed probes |
 | `GOOS`, `GOARCH`, `GOFLAGS=-tags=...` | the host | The build constraints `lint` honours, read by `go/build` |
@@ -237,8 +227,7 @@ A suite file for `vxbench run` names a directory, an environment, a CPU list, a 
 
 ```sh
 mise install && lefthook install
-mise run check                                   # lint, race tests, fuzz, conformance, Rust probe, README lint, docs site, Semgrep
-mise run conform                                 # every tool against its peers: at least 100 equal scenarios each
+mise run check                                   # lint, race tests, fuzz, Rust probe, README lint, docs site, Semgrep
 go test -race ./kit/... ./lint/... ./bench/... ./test/...  # the tests alone, from the workspace root
 VX_PARITY_DIR=/path/to/module mise run parity   # same findings as vlint on a real module
 ```

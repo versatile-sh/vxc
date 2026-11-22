@@ -28,7 +28,7 @@ func check(tb testing.TB, fset *token.FileSet, name string, src []byte) []port.F
 		tb.Fatalf("parse %s: %v", name, err)
 	}
 	var out []port.Finding
-	doccomment.Rule{}.Check(port.File{AST: f, Src: src, Test: strings.HasSuffix(name, "_test.go")}, func(pos token.Pos, format string, args ...any) {
+	doccomment.Rule{}.Check(port.File{AST: f, Test: strings.HasSuffix(name, "_test.go")}, func(pos token.Pos, format string, args ...any) {
 		out = append(out, port.Finding{Pos: fset.Position(pos), Rule: doccomment.Name, Message: fmt.Sprintf(format, args...)})
 	})
 	return out
@@ -121,7 +121,7 @@ func FuzzRule(f *testing.F) {
 		if err != nil {
 			return
 		}
-		doccomment.Rule{}.Check(port.File{AST: file, Src: src}, func(pos token.Pos, _ string, _ ...any) {
+		doccomment.Rule{}.Check(port.File{AST: file}, func(pos token.Pos, _ string, _ ...any) {
 			if !pos.IsValid() {
 				t.Fatalf("finding at an invalid position")
 			}
