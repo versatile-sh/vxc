@@ -5585,7 +5585,7 @@
      "corpora": 0,
      "met": null,
      "gap": null,
-     "why": "staticcheck type-checks each package from source and builds SSA for every check; the typed tier loads packages with kit/load and runs only the analyzers an enabled rule needs. A release blocker for the typed tier."
+     "why": "Warm is GOCACHE warm with whatever each tool keeps there (design decision I3, 2026-11-22): go vet replays its verdicts from GOCACHE and vxlint keeps its typed results with the build cache's lifetime. A release blocker for the typed tier."
     },
     {
      "metric": "ram",
@@ -5715,7 +5715,7 @@
     "min": 10,
     "red": 0,
     "stale": 15,
-    "unmeasured": 0
+    "unmeasured": 2
    },
    "roadmap": null,
    "perCorpus": []
@@ -6039,7 +6039,7 @@
    "tool": "vxc_parser",
    "peer": "go/parser",
    "peerVersion": null,
-   "work": "a go/ast tree of every file; go/parser parses every body and vxc_parser keeps bodies lazy, so no equal-work timing exists yet",
+   "work": "a complete tree of every file with every body, in vxc's own store, the same information as go/parser's go/ast tree (I7, owner, 2026-11-22: equal work is equal information, not go/ast output; staged acceptance 4x, 6x, 10x)",
    "status": "partial",
    "sameResult": {
     "proof": "VX_PARSER_CORPUS=<dir> mise run parity-parser",
@@ -6113,7 +6113,7 @@
     "min": 10,
     "red": 0,
     "stale": 0,
-    "unmeasured": 20
+    "unmeasured": 21
    },
    "roadmap": "At least 3x faster on fresh-CI pull requests once the shared content cache exists; a roadmap item, not a v1 target.",
    "perCorpus": []

@@ -26,7 +26,7 @@ Medido em 2026-11-21 em um AMD Ryzen 7 5700X de 8 núcleos com 48 GB de RAM inst
 | `p` | A chance de uma diferença desse tamanho vir só do ruído (Mann–Whitney bilateral); abaixo de 0,05 conta |
 | Linha sem razão | Trabalho diferente: contexto, não ganho de velocidade |
 
-{/* i18n-section:58844643957e */}
+{/* i18n-section:963f2c500a71 */}
 
 ## Vereditos
 
@@ -52,7 +52,7 @@ Uma linha por ferramenta do vxc e par que faz o mesmo trabalho: se o resultado �
 | vxtest | gotestsum | não provado |  |  |  |  | ainda sem preço | nenhuma definida | pendente |
 | vxtest | gta | não provado |  |  |  |  | ainda sem preço | nenhuma definida | pendente |
 
-**vxc_parser contra go/parser.** Mesmo resultado provado (uma árvore go/ast de cada arquivo; o go/parser analisa cada corpo e o vxc_parser mantém os corpos preguiçosos, então ainda não existe medição de tempo de mesmo trabalho); ainda não medido como mesmo trabalho. Mais: Corpos de função preguiçosos; armazenamento plano de nós com acessores e visitantes gerados. Menos: Os corpos de função ainda não são analisados para o armazenamento; sem API pública.
+**vxc_parser contra go/parser.** Mesmo resultado provado (uma árvore completa de cada arquivo com todo corpo, no armazenamento do próprio vxc, a mesma informação da árvore go/ast do go/parser (I7, dono, 2026-11-22: mesmo trabalho é a mesma informação, não a saída go/ast; aceitação escalonada em 4x, 6x, 10x)); ainda não medido como mesmo trabalho. Mais: Corpos de função preguiçosos; armazenamento plano de nós com acessores e visitantes gerados. Menos: Os corpos de função ainda não são analisados para o armazenamento; sem API pública.
 
 **vxlint contra golangci-lint.** Seus registros são de um binário ou de uma versão de par mais antigos, então não mostra razão até ser registrado de novo no atual. Mais: Sem carregamento de pacotes e sem cache de build: uma execução a frio custa o que custa uma a quente; migração de configuração de outros linters. Menos: Regras tipadas (go/types); regras de SSA e de fluxo de dados; executa analisadores go/analysis existentes; correção automática; oito regras portadas contra mais de cem linters.
 
@@ -71,6 +71,8 @@ Uma linha por ferramenta do vxc e par que faz o mesmo trabalho: se o resultado �
 **kit/load contra go list (todos os campos).** Seus registros são de um binário ou de uma versão de par mais antigos, então não mostra razão até ser registrado de novo no atual. Mais: Lista pacotes sem executar o comando go. Menos: Apenas os campos do loader: sem arquivos compilados, dados de exportação nem obsolescência.
 
 Razões de CPU abaixo de 0,05 s de tempo de CPU do vxc são grosseiras: o relógio que as registra avança de 10 em 10 ms. O custo fica vazio até a economia dos casos de uso ser incorporada.
+
+{/* i18n-section:e42a520fc74b */}
 
 {/* i18n-section:e42a520fc74b */}
 

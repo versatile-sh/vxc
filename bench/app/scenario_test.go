@@ -217,3 +217,12 @@ func TestAProfileReplacesTheScenarioCoresAndMemoryAndMustBeDeclared(t *testing.T
 		t.Fatal("a profile whose vcpus differ from its cores accepted")
 	}
 }
+
+func TestSourceTreesNameEveryModuleOfTheCheckout(t *testing.T) {
+	trees := sourceTrees("../..")
+	for _, path := range []string{"cmd/vxc", "lint", "fmt", "test", "kit", "parser", "go.work"} {
+		if len(trees[path]) != 40 {
+			t.Errorf("source tree of %s = %q, want a 40-digit git hash", path, trees[path])
+		}
+	}
+}

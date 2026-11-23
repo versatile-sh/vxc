@@ -27,17 +27,42 @@ const judgeRecord = currentness({ spec });
 const now = (r) => judgeRecord(r).current;
 const whyStale = (...rs) => rs.map((r) => (now(r) ? null : `${r.tool} ${r.id}: ${judgeRecord(r).why}`)).filter(Boolean).join("; ");
 
+const bounded = [];
+const info = [];
+const rssKind = { idle: "rss above idle", self: "rss (own process)" };
+const rssOf = (r, kind) => (kind === "self" ? (r.self_rss_mb ?? null) : r.rss_mb != null && r.idle_rss_mb != null ? r.rss_mb - r.idle_rss_mb : null);
+const boundedBy = (scenario, corpus, mode) =>
+  (spec.floor.bounded ?? []).find((b) => new RegExp(b.scenario).test(scenario ?? "") && (!b.mode || b.mode === mode) && (!b.sizes || b.sizes.includes(spec.sizes[corpus])));
+
+function measureOf(metric, ours, peer, def) {
+  if (metric !== "rss") return { metric, a: ours[field[metric]], b: peer[field[metric]] };
+  const kind = def?.rss ?? "idle";
+  return { metric: rssKind[kind], a: rssOf(ours, kind), b: rssOf(peer, kind), raw: ours.rss_mb && peer.rss_mb ? r2(peer.rss_mb / ours.rss_mb) : null };
+}
+
 function judge(pair, corpus, mode, ours, peer, scenario = null) {
-  for (const metric of spec.floor.metrics) {
-    const a = ours[field[metric]];
-    const b = peer[field[metric]];
+  const def = scenario ? scenarioById.get(scenario) : null;
+  if (def?.floor === false) return info.push({ pair, corpus, mode, scenario, why: def.floor_why ?? "kept as information" });
+  const b0 = boundedBy(scenario, corpus, mode);
+  if (b0) return bounded.push({ pair, corpus, mode, scenario, why: b0.why });
+  if (def?.judge === "distribution") {
+    const d = ours.distribution;
+    if (!d) return unmeasured.push({ pair, corpus, mode, metric: "p50 over commits", scenario });
+    const x = d.p50;
+    (x < FLOOR ? red : met).push({ pair, corpus, mode, metric: `p50 over ${d.n} commits (p90 ${r2(d.p90)}x)`, x: r2(x), gap: x < FLOOR ? r2(FLOOR / x) : null, scenario });
+    for (const c of d.bounded ?? []) bounded.push({ pair, corpus: `${corpus}@${c.commit}`, mode, scenario, why: `s = ${c.s}: the change runs ${Math.round(c.s * 100)}% of the peer's test CPU, so R <= 1/s` });
+    return;
+  }
+  for (const m of spec.floor.metrics) {
+    const { metric, a, b, raw } = measureOf(m, ours, peer, def);
     if (a == null || b == null) {
-      if (metric !== "instructions") unmeasured.push({ pair, corpus, mode, metric, scenario });
+      if (m !== "instructions") unmeasured.push({ pair, corpus, mode, metric, scenario });
       continue;
     }
-    const x = b / a;
-    if (x < FLOOR) red.push({ pair, corpus, mode, metric, x: r2(x), gap: r2(FLOOR / x), coarse: metric === "cpu" && a < COARSE_CPU_S, scenario });
-    else met.push({ pair, corpus, mode, metric, x: r2(x), scenario });
+    const x = a > 0 ? b / a : Infinity;
+    const rawNote = raw == null ? {} : { raw };
+    if (x < FLOOR) red.push({ pair, corpus, mode, metric, x: r2(x), gap: r2(FLOOR / x), coarse: m === "cpu" && a < COARSE_CPU_S, scenario, ...rawNote });
+    else met.push({ pair, corpus, mode, metric, x: r2(x), scenario, ...rawNote });
   }
 }
 
@@ -251,7 +276,7 @@ const floorSection = [
   "<!-- generated: verdicts.mjs -->",
   "| Pair | Corpus | Scenario | Metric | Ratio | Gap to 10x |",
   "|---|---|---|---|---|---|",
-  ...red.map((r) => `| ${cell(r.pair)} | ${r.corpus} | ${r.scenario ?? r.mode} | ${r.metric}${r.coarse ? " (coarse)" : ""} | ${n1(r.x)}x | ${n1(r.gap)}x |`),
+  ...red.map((r) => `| ${cell(r.pair)} | ${r.corpus} | ${r.scenario ?? r.mode} | ${r.metric}${r.coarse ? " (coarse)" : ""}${r.raw != null ? ` (raw RSS ${n1(r.raw)}x)` : ""} | ${n1(r.x)}x | ${n1(r.gap)}x |`),
   "",
   "Unmeasured:",
   "",
@@ -259,6 +284,20 @@ const floorSection = [
   "| Pair | Corpus | Scenario | Metric |",
   "|---|---|---|---|",
   ...unmeasured.map((u) => `| ${cell(u.pair)} | ${u.corpus ?? "all"} | ${u.scenario ?? u.mode ?? "all"} | ${u.metric ?? "all"} |`),
+  "",
+  "Bounded (the design decisions I4 and I5 of the path-to-100x spec: listed with the arithmetic, not judged):",
+  "",
+  "<!-- generated: verdicts.mjs -->",
+  "| Pair | Corpus | Scenario | Why |",
+  "|---|---|---|---|",
+  ...bounded.map((u) => `| ${cell(u.pair)} | ${u.corpus} | ${u.scenario ?? u.mode} | ${cell(u.why)} |`),
+  "",
+  "Information only (not judged by the floor):",
+  "",
+  "<!-- generated: verdicts.mjs -->",
+  "| Pair | Corpus | Scenario | Why |",
+  "|---|---|---|---|",
+  ...info.map((u) => `| ${cell(u.pair)} | ${u.corpus} | ${u.scenario ?? u.mode} | ${cell(u.why)} |`),
   "",
   "Stale (recorded on an older binary or peer version; re-measuring):",
   "",
@@ -329,8 +368,9 @@ if (process.argv.includes("--floor")) {
     for (const r of red) console.log(`below ${r.pair} ${r.corpus} ${r.scenario ?? r.mode} ${r.metric}${r.coarse ? " (coarse)" : ""}: ${r.x}x, gap ${r.gap}x`);
     for (const u of unmeasured) console.log(`unmeasured ${u.pair} ${u.corpus ?? "all"} ${u.scenario ?? u.mode ?? "all"} ${u.metric ?? "all"}`);
     for (const u of stale) console.log(`stale ${u.pair} ${u.corpus ?? "all"} ${u.scenario ?? u.mode ?? "all"}: ${u.why}`);
+    for (const u of bounded) console.log(`bounded ${u.pair} ${u.corpus} ${u.scenario ?? u.mode}: ${u.why}`);
   }
-  console.log(`${FLOOR}x floor: ${met.length} met, ${red.length} below, ${stale.length} stale, ${unmeasured.length} unmeasured`);
+  console.log(`${FLOOR}x floor: ${met.length} met, ${red.length} below, ${stale.length} stale, ${unmeasured.length} unmeasured, ${bounded.length} bounded, ${info.length} information only`);
   process.exit(report || (!red.length && !unmeasured.length && !stale.length) ? 0 : 1);
 }
 

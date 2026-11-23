@@ -71,6 +71,8 @@ type Scenario struct {
 	Seed      string            `json:"seed"`
 	SeedPrime []string          `json:"seed_prime"`
 	Profile   string            `json:"profile"`
+	Idle      []string          `json:"idle"`
+	Pending   string            `json:"pending"`
 }
 
 // CacheState declares what each cache holds when a run starts: none (no cache, -no-cache for vxc), cold (deleted before every run)
@@ -161,9 +163,10 @@ type Profile struct {
 
 // Scenarios is docs/benchmarks/scenarios.json: the corpora by id and every scenario.
 type Scenarios struct {
-	Profiles  map[string]Profile `json:"profiles"`
-	Corpora   map[string]Corpus  `json:"corpora"`
-	Scenarios []Scenario         `json:"scenarios"`
+	Profiles  map[string]Profile  `json:"profiles"`
+	Idle      map[string][]string `json:"idle"`
+	Corpora   map[string]Corpus   `json:"corpora"`
+	Scenarios []Scenario          `json:"scenarios"`
 }
 
 func loadScenarios(root string) (Scenarios, error) {
@@ -320,7 +323,11 @@ func runScenarios(all Scenarios, chosen []Scenario, f scenarioFlags, out io.Writ
 	st.commit = gitCommit(f.root)
 	var rows []measure.Row
 	sets := map[string][]string{}
+	trees := sourceTrees(f.root)
 	for _, sc := range chosen {
+		if sc.Pending != "" {
+			return fmt.Errorf("%s: pending, not measurable yet: %s", sc.ID, sc.Pending)
+		}
 		m, results, err := measureScenario(all, sc, f, bins, lockName)
 		if err != nil {
 			return fmt.Errorf("%s: %w", sc.ID, err)
@@ -328,6 +335,9 @@ func runScenarios(all Scenarios, chosen []Scenario, f scenarioFlags, out io.Writ
 		sets[sc.ID] = results
 		r := m
 		r.Date, r.Session, r.VxlintCommit, r.VxlintVersion = st.date, st.session, st.commit, gitVersion()
+		if r.BinarySHA256 != "" {
+			r.SourceTrees = trees
+		}
 		if err := writeSidecar(f.caches, sc, r); err != nil {
 			return err
 		}
@@ -556,6 +566,9 @@ func measureScenario(all Scenarios, sc Scenario, f scenarioFlags, bins binaries,
 		if instr >= 0 {
 			r.Samples.Instructions = append(r.Samples.Instructions, instr)
 		}
+	}
+	if err := measureIdle(&r, all, sc, suite, bins, expand); err != nil {
+		return measure.Row{}, nil, err
 	}
 	r.Env.Load1After = host.Read().Load1
 	r.Work = work
@@ -879,4 +892,54 @@ func appendRows(f scenarioFlags, files []string, out io.Writer) error {
 	}
 	fmt.Fprintf(out, "%d rows appended\n", len(rows))
 	return nil
+}
+
+const idleRuns = 3
+
+// measureIdle records the peak RSS of the scenario's idle command (the same binary doing no work), median of three runs, so the
+// floor can judge memory as the working set above each side's own idle process.
+func measureIdle(r *measure.Row, all Scenarios, sc Scenario, suite measure.Suite, bins binaries, expand func([]string) []string) error {
+	argv := sc.Idle
+	if len(argv) == 0 {
+		argv = all.Idle[sc.Tool]
+	}
+	if len(argv) == 0 {
+		return nil
+	}
+	argv = expand(argv)
+	if p := bins.path[argv[0]]; p != "" {
+		argv[0] = p
+	}
+	for range idleRuns {
+		ctx, cancel := runContext(0)
+		sm, err := measure.Run(ctx, time.Now, suite.Dir, suite.Env, io.Discard, suite.Wrap(sc.CPUs, argv)...)
+		cancel()
+		if err != nil {
+			return fmt.Errorf("idle %v: %w", argv, err)
+		}
+		r.Samples.IdleRSSKiB = append(r.Samples.IdleRSSKiB, sm.MaxRSSKiB)
+	}
+	mb := measure.Round4(stats.Median(int64s(r.Samples.IdleRSSKiB)) / 1024)
+	r.IdleRSSMB = &mb
+	return nil
+}
+
+// sourceTrees maps every top-level path of HEAD, and each folder under cmd/, to its git object hash, so a record names the
+// sources it was built from even after its commit is squashed away.
+func sourceTrees(root string) map[string]string {
+	out := map[string]string{}
+	for _, arg := range []string{"HEAD", "HEAD:cmd"} {
+		for _, line := range strings.Split(probeOut(root, "git", "ls-tree", arg), "\n") {
+			meta, path, ok := strings.Cut(line, "\t")
+			fields := strings.Fields(meta)
+			if !ok || len(fields) < 3 {
+				continue
+			}
+			if arg == "HEAD:cmd" {
+				path = "cmd/" + path
+			}
+			out[path] = fields[2]
+		}
+	}
+	return out
 }
