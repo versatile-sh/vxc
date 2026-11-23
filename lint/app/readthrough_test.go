@@ -70,3 +70,26 @@ func TestGolangciNotReadWithExplicitRules(t *testing.T) {
 		t.Fatalf("stdout %q stderr %q: -rules must not read the .golangci.yml", out, errOut)
 	}
 }
+
+func TestGolangciFormattersAndV1Delegated(t *testing.T) {
+	if _, err := exec.LookPath("golangci-lint"); err != nil {
+		t.Skip("golangci-lint is not installed")
+	}
+	cases := []struct{ name, config, want string }{
+		{"v2 formatters", "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [gofmt]\n", "File is not properly formatted"},
+		{"v1 config", "linters:\n  disable-all: true\n  enable: [whitespace]\n", "unnecessary leading newline"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			dir := module(t)
+			write(t, dir, map[string]string{".golangci.yml": c.config, "space.go": "package m\n\nfunc f() {\n\n    _ = 1\n}\n\nvar _ = f\n"})
+			out, errOut, err := lintIn(dir)
+			if failed(err) {
+				t.Fatalf("%v: %s", err, errOut)
+			}
+			if !strings.Contains(out, c.want) {
+				t.Fatalf("stdout %q, want %q; stderr %s", out, c.want, errOut)
+			}
+		})
+	}
+}

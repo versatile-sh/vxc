@@ -1,0 +1,30 @@
+package migrate_test
+
+import (
+	"strings"
+	"testing"
+
+	"go.yaml.in/yaml/v3"
+
+	"github.com/versatile-sh/vxc/lint/migrate"
+)
+
+func TestDelegateConfigNarrowsOnlyTheLinters(t *testing.T) {
+	v2 := map[string]any{"version": "2", "linters": map[string]any{"default": "all", "disable": []any{"x"}, "settings": map[string]any{"misspell": map[string]any{"locale": "US"}}}, "formatters": map[string]any{"enable": []any{"gofmt"}}}
+	raw, err := migrate.DelegateConfig(v2, []string{"misspell", "gofmt"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got map[string]any
+	if err := yaml.Unmarshal(raw, &got); err != nil {
+		t.Fatal(err)
+	}
+	l := got["linters"].(map[string]any)
+	if l["default"] != "none" || len(l["enable"].([]any)) != 1 || l["enable"].([]any)[0] != "misspell" || l["disable"] != nil || l["settings"] == nil || got["formatters"] == nil {
+		t.Fatalf("v2 config %s", raw)
+	}
+	raw, err = migrate.DelegateConfig(map[string]any{"linters": map[string]any{"enable-all": true}}, []string{"gofmt"})
+	if err != nil || !strings.Contains(string(raw), "disable-all: true") || strings.Contains(string(raw), "enable-all") {
+		t.Fatalf("v1 config %s, %v", raw, err)
+	}
+}

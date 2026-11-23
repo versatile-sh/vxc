@@ -39,6 +39,20 @@ func typedRunning(as []typedapi.Entry) []string {
 	return out
 }
 
+func asGolangci(found []port.Finding, as []typedapi.Entry) {
+	linter := map[string]string{}
+	for _, a := range as {
+		if a.Linter != "" && a.Linter != "versatile" && a.Linter != a.Name {
+			linter[a.Name] = a.Linter
+		}
+	}
+	for i, f := range found {
+		if l, ok := linter[f.Rule]; ok {
+			found[i].Rule, found[i].Message = l, f.Rule+": "+f.Message
+		}
+	}
+}
+
 func filterTyped(cfg *rules.Config, root string, found []port.Finding, running []string, ignoreNolint bool, errOut io.Writer) []port.Finding {
 	byFile := map[string][]port.Finding{}
 	var order []string

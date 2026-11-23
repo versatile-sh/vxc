@@ -117,10 +117,10 @@ linters:
       - path: '(^|/)(typed/(node|listcache|load)|app/typed|typedapi/typedapi)\.go$'
         linters: [gosec]
         text: 'G(204|304)'
-      # A read-through run hands the linters vxlint does not have to the golangci-lint on PATH, with the config it read.
+      # A read-through run hands the linters vxlint does not have to the golangci-lint on PATH, with a narrowed copy of the config it read.
       - path: '(^|/)app/delegate\.go$'
         linters: [gosec]
-        text: 'G204'
+        text: 'G(204|304|703)'
       # The engine client starts the typed engine executable as a subprocess or a daemon.
       - path: '(^|/)app/engine\.go$'
         linters: [gosec]

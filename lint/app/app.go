@@ -223,6 +223,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 		if tr.CacheErr != "" {
 			fmt.Fprintf(errOut, "warning: the typed cache is not written: %v\n", tr.CacheErr)
 		}
+		asGolangci(tr.Findings, analyzers)
 		res.Findings = append(res.Findings, filterTyped(cfg, root, tr.Findings, typedRunning(analyzers), *ignoreNolint, errOut)...)
 		port.SortFindings(res.Findings)
 		s := tr.Stats

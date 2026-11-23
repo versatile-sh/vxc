@@ -169,6 +169,12 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 			handled[name] = true
 		}
 	}
+	if v2 {
+		for _, n := range d.strs(d.obj(m, "formatters"), "enable") {
+			p.add(source, n, "", Unsupported, "formatter: delegated to golangci-lint, which reports unformatted files; vxfmt formats with it")
+			p.delegate = append(p.delegate, n)
+		}
+	}
 	for _, n := range sel.names() {
 		if !handled[n] {
 			p.add(source, n, "", Unsupported, "keep running golangci-lint for it")

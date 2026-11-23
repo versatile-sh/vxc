@@ -14,27 +14,29 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 
 ## Não lançado
 
-{/* i18n-section:67e3cfd4c9b8 */}
+{/* i18n-section:5f65a9423f20 */}
 
 ### Corrigido
 
-- O vxlint lê um `.golangci.yml` diretamente só quando nem `-rules` nem `-typed` são passados: essas flags dizem o que executa, como antes da leitura direta, então `vxlint -rules no-init` em um módulo com `.golangci.yml` não delega mais nem adiciona os linters dessa configuração. Os cenários de benchmark do vxlint passam `-no-config`, para que uma mudança na descoberta de configuração não os mova (`lint-equal-cobra-warm-vxlint` imprimiu 19 linhas em vez das 12 de seu registro na main após o a separate change).
-- O `kit/load` indexa seu cache pela versão completa do Go e pela toolchain do próprio vxc, então um GOROOT atualizado no lugar para uma nova versão de patch é lido de novo em vez de servido desatualizado.
-- O `kit/load` também guarda em cache os diretórios vendor e do módulo principal, indexados pelo nome, mtime e tamanho de cada arquivo e pulando um diretório com um arquivo mais novo que dois segundos ou um symlink, como o índice de módulos do comando go; os padrões embed são resolvidos a cada carga. Carga aquecida do kubernetes: 1.03 s para 0.31 s. O vxtest agora usa esse cache sob seu diretório de cache.
-- O `kit/load` verifica ciclos de import de teste subindo do pacote pelos seus importadores em vez de descer por toda dependência de teste, e lista cada diretório uma vez por carga.
-- O vxtest inicia cada binário de teste por conta própria e canaliza sua saída pelo `go tool test2json`, então o binário mantém `SIGINT` e `SIGQUIT` em seus padrões, como sob o `go test`. O test2json ignora os dois antes de iniciar um binário, e o binário e seus filhos herdavam isso: o `TestSignal` do `pkg/expect` do etcd estourava o tempo em 5 s, falhava, nunca entrava no cache e fazia toda repetição do etcd sem mudança levar 16 s em vez de menos de 1 s.
-- O `-count=1` do vxtest não reutiliza nem armazena um resultado, como o `go test`: com o cache de resultados ligado ele podia imprimir `(cached)` onde o `go test` executou o teste. Par de conformidade `count/one-pass`, `count/one-rerun`.
-- O `--vet auto` do vxtest mantém toda a lista de vet padrão do `go test`: `slog` e `stdversion` estavam faltando.
-- O `forbid-call` pula exemplos godoc em arquivos de teste, como o `exclude_godoc_examples` do forbidigo faz por padrão: uma função `Example` e um exemplo de arquivo inteiro (um `Example`, nenhum `Test` ou `Benchmark`, outra declaração).
-- Um `//nolint` ao final da primeira linha de uma declaração silencia só essa linha, como o golangci-lint faz; ele não cobre mais a função ou o grupo inteiro (módulo inteiro do kubernetes: 7 achados do forbidigo em `context.TODO` estavam faltando).
-- O vxlint reporta um achado na posição que uma diretiva `//line` indica (o padrão do golangci-lint, impresso com coluna 0 quando a diretiva não tem uma); `-physical-positions` reporta a posição no arquivo lido.
-- O vxlint pula em silêncio um arquivo Go sem permissão de leitura, como o golangci-lint; `-fail-unreadable` o torna um erro.
-- O `.vxlint.yml` aceita `exclude-regexp`, expressões regulares sem âncora casadas como o golangci-lint casa `exclusions.paths`; o `vxlint migrate` escreve ali `exclusions.paths`, `exclude-dirs`, `exclude-files` e `skip-dirs` inalterados.
-- As diretivas `//nolint` são lidas como o golangci-lint as lê: os nomes não diferenciam maiúsculas, `//nolint:` e `//nolint: ` sem nome não suprimem nada, um motivo após um traço se junta ao nome, barras iniciais extras são aceitas, um tab após as barras não é uma diretiva, e uma diretiva acima da cláusula package cobre o arquivo só quando encosta na cláusula.
-- O vxlint sai com 0 quando todo arquivo Go é excluído por `exclude`, em vez de reportar que nenhum arquivo Go foi encontrado.
-- O vxfmt imprime todo erro de sintaxe de um arquivo, como o gofmt, em vez do primeiro e uma contagem.
-- O vxfmt executa o gofumpt até um ponto fixo (no máximo três passadas), então sua saída é estável onde o gofumpt v0.12.0 não é (issue 365 do gofumpt).
-- O `kit/load` respeita a diretiva `ignore` do go.mod ao expandir `./...`, e reporta fontes C, C++, Objective-C e Fortran em um pacote que não usa cgo.
+- Um `.golangci.yml` lido direto nunca perde um linter nem um formatter: a delegação ao golangci-lint agora funciona com uma config versão 1 (convertida com `golangci-lint migrate` quando o golangci-lint no PATH é versão 2; flags de saída da versão 1 quando ele é versão 1) e roda a seção `formatters:` de uma config versão 2 (gofmt, goimports, gofumpt, gci, golines, swaggo), que era descartada sem aviso; o `vxlint migrate` lista esses formatters. A execução delegada usa uma cópia da config restrita aos linters delegados, então settings, exclusões e formatters continuam os do usuário.
+- Achados de passes do go vet e de checks do staticcheck levam o nome de linter do golangci-lint (`govet`, `staticcheck`) e o prefixo `<check>: ` na mensagem, em vez do nome do check como linter (`QF1012`) e da mensagem sem prefixo.
+- O vxlint lê um `.golangci.yml` direto só quando nem `-rules` nem `-typed` são passados: essas flags dizem o que roda, como antes do read-through, então `vxlint -rules no-init` num módulo com `.golangci.yml` não delega mais nem acrescenta os linters dessa config. Os cenários de benchmark do vxlint passam `-no-config`, para que uma mudança na descoberta de config não os altere (`lint-equal-cobra-warm-vxlint` imprimia 19 linhas em vez das 12 do registro na main depois do a separate change).
+- O `kit/load` usa como chave do cache a versão completa do Go e a toolchain do próprio vxc, então um GOROOT atualizado no lugar para um novo patch é lido de novo em vez de servido velho.
+- O `kit/load` também guarda em cache os diretórios vendor e do módulo principal, com chave no nome, mtime e tamanho de cada arquivo, e pula um diretório com arquivo de menos de dois segundos ou com symlink, como faz o índice de módulos do comando go; os padrões de embed são resolvidos a cada carga. Carga morna do kubernetes: de 1,03 s para 0,31 s. O vxtest agora usa esse cache dentro do diretório de cache dele.
+- O `kit/load` verifica ciclos de import de teste subindo do pacote pelos importadores, em vez de descer por todas as dependências de teste, e lista cada diretório uma vez por carga.
+- O vxtest inicia cada binário de teste ele mesmo e passa a saída por `go tool test2json`, então o binário mantém `SIGINT` e `SIGQUIT` no padrão, como no `go test`. O test2json ignora os dois antes de iniciar um binário, e o binário e os filhos herdavam isso: o `TestSignal` de `pkg/expect` do etcd estourava o tempo depois de 5 s, falhava, nunca ia para o cache e fazia toda nova execução sem mudança do etcd levar 16 s em vez de menos de 1 s.
+- O `-count=1` do vxtest não reaproveita nem guarda resultado, como o `go test`: com o cache de resultados ligado ele podia imprimir `(cached)` onde o `go test` rodava o teste. Par de conformidade `count/one-pass`, `count/one-rerun`.
+- O `--vet auto` do vxtest mantém a lista de vet padrão inteira do `go test`: faltavam `slog` e `stdversion`.
+- O `forbid-call` pula os exemplos de godoc em arquivos de teste, como o `exclude_godoc_examples` do forbidigo faz por padrão: uma função `Example` e um exemplo de arquivo inteiro (um `Example`, nenhum `Test` ou `Benchmark`, outra declaração).
+- Um `//nolint` no fim da primeira linha de uma declaração silencia só essa linha, como no golangci-lint; não cobre mais a função ou o grupo inteiro (kubernetes, módulo inteiro: faltavam 7 achados do forbidigo em `context.TODO`).
+- O vxlint reporta um achado na posição que uma diretiva `//line` indica (o padrão do golangci-lint, impresso com coluna 0 quando a diretiva não tem coluna); `-physical-positions` reporta a posição no arquivo lido.
+- O vxlint pula em silêncio um arquivo Go sem permissão de leitura, como o golangci-lint; `-fail-unreadable` transforma isso em erro.
+- O `.vxlint.yml` aceita `exclude-regexp`, expressões regulares sem âncora casadas como o golangci-lint casa `exclusions.paths`; o `vxlint migrate` escreve ali `exclusions.paths`, `exclude-dirs`, `exclude-files` e `skip-dirs` sem mudança.
+- As diretivas `//nolint` são lidas como o golangci-lint lê: nomes sem diferenciar maiúsculas, `//nolint:` e `//nolint: ` sem nome não suprimem nada, um motivo depois de um hífen se junta ao nome, barras extras no início são aceitas, um tab depois das barras não é diretiva, e uma diretiva acima da cláusula package cobre o arquivo só quando encosta na cláusula.
+- O vxlint sai com 0 quando todo arquivo Go é excluído por `exclude`, em vez de dizer que nenhum arquivo Go foi encontrado.
+- O vxfmt imprime todos os erros de sintaxe de um arquivo, como o gofmt, em vez do primeiro e uma contagem.
+- O vxfmt roda o gofumpt até um ponto fixo (no máximo três passadas), então a saída é estável onde o gofumpt v0.12.0 não é (issue 365 do gofumpt).
+- O `kit/load` respeita a diretiva `ignore` do go.mod ao expandir `./...` e reporta fontes C, C++, Objective-C e Fortran num pacote que não usa cgo.
 
 {/* i18n-section:4c46d40380b1 */}
 
