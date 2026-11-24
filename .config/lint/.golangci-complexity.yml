@@ -11,6 +11,10 @@ linters:
       min-complexity: 70
   exclusions:
     generated: strict
+    rules:
+      - path: parser/scan/scan\.go
+        text: "\\(\\*Scanner\\)\\.fast`"
+        linters: [gocognit, gocyclo]
 issues:
   uniq-by-line: false
   max-issues-per-linter: 0

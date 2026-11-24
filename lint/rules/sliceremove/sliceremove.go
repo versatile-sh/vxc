@@ -3,6 +3,7 @@ package sliceremove
 
 import (
 	"bytes"
+	"encoding/binary"
 	"go/ast"
 	"slices"
 	"strings"
@@ -291,5 +292,5 @@ func typeText(t shallow.Tree, id vx.NodeID) []byte {
 		name, _ := t.Ident(sel.Sel())
 		return append(append(typeText(t, sel.X()), '.'), name...)
 	}
-	return []byte{0, byte(id), byte(id >> 8), byte(id >> 16), byte(id >> 24)}
+	return binary.LittleEndian.AppendUint32([]byte{0}, id)
 }
