@@ -91,7 +91,7 @@ publish)
   for m in $mods; do [[ $m == cmd/vxc ]] || go list -m "$(path "$m")@v$v"; done
   out=$(mktemp -d)
   for c in $(find */cmd -name main.go -not -path '*/testdata/*' -printf '%h\n' | grep -E "^($alt)/" | sort); do GOBIN=$out/${c//\//_} go install "$base/$c@v$v"; echo "installed $c"; done
-  GOBIN=$out/vxc GOPRIVATE=github.com/versatile-sh,vxc.versatile.sh go install "$(path cmd/vxc)@v$v" && echo "installed cmd/vxc" ||
+  GOBIN=$out/vxc GOPRIVATE=github.com/versatile-sh,vxc.versatile.sh go install "$(path cmd/vxc)@v$v" "$(path cmd/vxc)/vxc-typed@v$v" && echo "installed cmd/vxc and cmd/vxc/vxc-typed" ||
     echo "vxc.versatile.sh/cmd/vxc@v$v does not resolve yet: the site must answer ?go-get=1 publicly and the repository must be public" >&2
   for b in "$out"/*/*; do "$b" -version; done
   ;;

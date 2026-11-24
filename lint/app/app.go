@@ -32,11 +32,13 @@ import (
 // so main exits with status 1.
 var ErrFindings = errors.New("findings reported")
 
-// Tool is vxlint with the typed engine Host linked in, or a nil Host for a syntax-only build; Self is the arguments that
-// reach the lint command in this executable, none for vxlint and lint for vxc.
+// Tool is vxlint with a typed Host, or a syntax-only build whose typed analyzers run in the sibling Engine
+// (default vxlint-typed, installed by Install); Self is the arguments that reach the lint command.
 type Tool struct {
-	Host typedapi.Host
-	Self []string
+	Host    typedapi.Host
+	Self    []string
+	Engine  string
+	Install string
 }
 
 // Lint runs a syntax-only vxlint, which runs the typed analyzers in a vxlint-typed subprocess or daemon.
@@ -195,7 +197,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 		if *timings {
 			clock = time.Now
 		}
-		res = service.Lint(files, service.Options{Clock: clock, Rules: chosen, Load: build.Load, Workers: *workers, Schedule: sched, Module: golang.Module{Root: modRoot, Path: mod}, Filter: filter, FilterBodies: filterBodies, Shallow: shallow, Physical: *physical, FailUnreadable: *failUnreadable, Cache: results})
+		res = service.Lint(files, service.Options{Clock: clock, Rules: chosen, Load: build.Load, LoadInto: build.LoadInto, Workers: *workers, Schedule: sched, Module: golang.Module{Root: modRoot, Path: mod}, Filter: filter, FilterBodies: filterBodies, Shallow: shallow, Physical: *physical, FailUnreadable: *failUnreadable, Cache: results})
 		if results != nil {
 			if err := results.Close(); err != nil {
 				fmt.Fprintf(errOut, "warning: the result cache was not fully written: %v\n", err)
@@ -251,6 +253,9 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	}
 	failing := countErrors(res.Findings)
 	fmt.Fprintf(errOut, "files=%d excluded=%d bytes=%d findings=%d errors=%d warnings=%d cached=%d\n", res.Files, res.Excluded, res.Bytes, len(res.Findings), len(res.Errors), len(res.Findings)-failing, res.Cached)
+	if *timings {
+		fmt.Fprintf(errOut, "generated: skipped=%d bytes=%d\n", res.Generated, res.GeneratedBytes)
+	}
 	for _, t := range res.Timings {
 		fmt.Fprintf(errOut, "timing: %s=%s calls=%d time=%s\n", t.Kind, t.Name, t.Calls, t.Time)
 	}

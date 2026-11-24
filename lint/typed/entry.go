@@ -21,7 +21,6 @@ func part(k cache.Key, name string) cache.Key {
 	return sha256.Sum256(append(k[:], name...))
 }
 
-// store is the tier that keeps this package: DepStore for GOROOT and the module cache when it is set, Store otherwise.
 func (n *node) store() cache.Store {
 	if n.g.opts.DepStore != nil && n.immutable() {
 		return n.g.opts.DepStore

@@ -1,9 +1,5 @@
-// Package reach narrows a package selection to tests: it hashes every top-level declaration at the base and at the
-// head, type-checks the repository, and keeps the tests whose static call graph reaches a declaration whose hash
-// changed. Interface calls resolve by method name and identical signature (class hierarchy analysis), a repository
-// method is also reachable from library code when its type implements an interface the library declares, and
-// anything it cannot see through (init, reflection, unsafe, linkname, cgo, embed, generated code, a changed
-// TestMain, dot imports, a file that does not parse) widens the answer to whole packages.
+// Package reach narrows a package selection to the tests whose static call graph reaches a declaration whose hash
+// changed between base and head; what it cannot see through widens the answer to whole packages.
 package reach
 
 import (
@@ -73,9 +69,8 @@ type Input struct {
 	Wild     map[string]string
 }
 
-// Plan is the answer: Whole maps a package to why every one of its tests must run, Tests maps the other packages to
-// the tests to run, Build lists packages to compile only, Changed counts the declarations whose hash differs and
-// Untyped lists repository packages that did not type-check, which makes the plan unsafe to use.
+// Plan is the answer: Whole maps a package to why all its tests run, Tests the tests of the others, Build the
+// packages to compile only, Untyped the packages that did not type-check, which makes the plan unsafe.
 type Plan struct {
 	Whole   map[string]string
 	Tests   map[string][]string
@@ -443,9 +438,9 @@ func (a *analysis) Import(p string) (*types.Package, error) {
 }
 
 func (a *analysis) checkRepo(p *Pkg, xtest bool) *types.Package {
-	path := p.Path
+	pkgPath := p.Path
 	if xtest {
-		path += "_test"
+		pkgPath += "_test"
 	}
 	var files []*ast.File
 	var infos []*fileInfo
@@ -457,9 +452,9 @@ func (a *analysis) checkRepo(p *Pkg, xtest bool) *types.Package {
 	}
 	info := &types.Info{Defs: map[*ast.Ident]types.Object{}, Uses: map[*ast.Ident]types.Object{}, Selections: map[*ast.SelectorExpr]*types.Selection{}}
 	conf := types.Config{Importer: a, FakeImportC: true, Error: func(error) { a.typeErrs[p.Path]++ }}
-	tp, _ := conf.Check(path, a.fset, files, info)
-	a.infos[path] = info
-	a.done[path] = tp
+	tp, _ := conf.Check(pkgPath, a.fset, files, info)
+	a.infos[pkgPath] = info
+	a.done[pkgPath] = tp
 	for _, fi := range infos {
 		for _, n := range fi.nodes {
 			if n.method != "" {
@@ -546,8 +541,8 @@ func (a *analysis) typecheck() {
 	}
 }
 
-func (a *analysis) isRepo(path string) bool {
-	return a.repo[strings.TrimSuffix(path, "_test")] != nil
+func (a *analysis) isRepo(pkgPath string) bool {
+	return a.repo[strings.TrimSuffix(pkgPath, "_test")] != nil
 }
 
 func named(t types.Type) *types.Named {
@@ -586,7 +581,7 @@ func (a *analysis) use(n *node, obj types.Object) {
 	if obj.Pkg() == nil {
 		return
 	}
-	path := obj.Pkg().Path()
+	pkgPath := obj.Pkg().Path()
 	id := ""
 	switch o := obj.(type) {
 	case *types.Func:
@@ -597,35 +592,35 @@ func (a *analysis) use(n *node, obj types.Object) {
 			if nt == nil {
 				return
 			}
-			id = path + "|" + nt.Obj().Name() + "." + o.Name()
+			id = pkgPath + "|" + nt.Obj().Name() + "." + o.Name()
 		} else {
-			id = path + "|" + o.Name()
+			id = pkgPath + "|" + o.Name()
 		}
 	case *types.Var:
 		if o.IsField() || o.Parent() != o.Pkg().Scope() {
 			return
 		}
-		id = path + "|" + o.Name()
+		id = pkgPath + "|" + o.Name()
 	case *types.Const, *types.TypeName:
 		if obj.Parent() != obj.Pkg().Scope() {
 			return
 		}
-		id = path + "|" + obj.Name()
+		id = pkgPath + "|" + obj.Name()
 	default:
 		return
 	}
-	if a.isRepo(path) {
+	if a.isRepo(pkgPath) {
 		a.dep(n, id)
 		return
 	}
-	if n.isFunc && (path == "os/exec" && spawns[obj.Name()] || path == "os" && obj.Name() == "StartProcess") {
+	if n.isFunc && (pkgPath == "os/exec" && spawns[obj.Name()] || pkgPath == "os" && obj.Name() == "StartProcess") {
 		n.execUse = true
 	}
-	if reflective[path+"."+obj.Name()] {
+	if reflective[pkgPath+"."+obj.Name()] {
 		n.dynamic = true
 	}
-	if !slices.Contains(n.exts, path) {
-		n.exts = append(n.exts, path)
+	if !slices.Contains(n.exts, pkgPath) {
+		n.exts = append(n.exts, pkgPath)
 	}
 }
 
@@ -1301,7 +1296,7 @@ func (a *analysis) forwardWrites(changed map[string]bool) bool {
 	return false
 }
 
-func (a *analysis) linkedChange(cl map[string]bool, changed map[string]bool) bool {
+func (a *analysis) linkedChange(cl, changed map[string]bool) bool {
 	linked := false
 	for q := range cl {
 		for _, fi := range a.heads[q] {

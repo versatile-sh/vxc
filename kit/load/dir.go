@@ -47,6 +47,16 @@ func (l *loader) read(p *Package) *sourceInfo {
 }
 
 func (l *loader) readDir(p *Package) *sourceInfo {
+	if l.fast != nil {
+		if d, ok := l.fast.scanDir(p.Dir, l.entries(p.Dir)); ok {
+			p.Name = d.name
+			p.GoFiles, p.TestGoFiles, p.XTestGoFiles = d.goFiles, d.testFiles, d.xtestFiles
+			return &sourceInfo{
+				imports: d.imports, testImports: d.testImports, xtestImports: d.xtestImports,
+				embeds: d.embeds, testEmbeds: d.testEmbeds, xtestEmbeds: d.xtestEmbeds,
+			}
+		}
+	}
 	bp, err := l.ctx.ImportDir(p.Dir, 0)
 	info := &sourceInfo{}
 	if bp == nil {

@@ -128,7 +128,7 @@ func lintFromGolangci(dir string) ([]part, error) {
 	if err != nil || res.Config == "" {
 		return nil, err
 	}
-	if real, _ := filepath.EvalSymlinks(dir); filepath.Dir(res.Path()) != real {
+	if resolved, _ := filepath.EvalSymlinks(dir); filepath.Dir(res.Path()) != resolved {
 		return nil, fmt.Errorf("the lint config belongs in %s; run vxc migrate there", filepath.Dir(res.Path()))
 	}
 	return []part{{tool: "lint", from: filepath.Join(dir, res.Sources[0].Path), body: res.Config}}, nil

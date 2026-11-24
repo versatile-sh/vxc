@@ -21,6 +21,7 @@ import (
 	"golang.org/x/tools/go/gcexportdata"
 
 	"github.com/versatile-sh/vxc/kit/cache"
+	"github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/kit/port"
 )
 
@@ -52,6 +53,7 @@ type node struct {
 
 	factsOnce  sync.Once
 	factsMap   map[factKey]analysis.Fact
+	resolved   sync.Map
 	exportOnce sync.Once
 	hasFacts   bool
 	types      *types.Package
@@ -145,6 +147,12 @@ func (n *node) goVersion() string {
 	return ""
 }
 
+var (
+	nodeHit    = debug.NewCounter("typed.node.hit")
+	nodeCheck  = debug.NewSpan("typed.node.check")
+	nodeDecode = debug.NewSpan("typed.decode")
+)
+
 func (n *node) process() {
 	for _, d := range n.deps {
 		if d.failed {
@@ -161,11 +169,14 @@ func (n *node) process() {
 	n.key = n.computeKey(srcs)
 	n.reuse()
 	if n.load() {
+		nodeHit.Add(1)
 		return
 	}
 	w := n.weight()
 	n.g.budget.acquire(w)
+	end := nodeCheck.Start()
 	err = n.check(srcs)
+	end()
 	n.g.budget.release(w)
 	if err != nil {
 		n.failed = true
@@ -245,16 +256,7 @@ func (n *node) check(srcs [][]byte) error {
 	}
 	var info *types.Info
 	if n.mode != modeSig {
-		info = &types.Info{
-			Types:        map[ast.Expr]types.TypeAndValue{},
-			Defs:         map[*ast.Ident]types.Object{},
-			Uses:         map[*ast.Ident]types.Object{},
-			Implicits:    map[ast.Node]types.Object{},
-			Instances:    map[*ast.Ident]types.Instance{},
-			Selections:   map[*ast.SelectorExpr]*types.Selection{},
-			Scopes:       map[ast.Node]*types.Scope{},
-			FileVersions: map[*ast.File]string{},
-		}
+		info = sizedInfo(fset, syntax)
 	}
 	pkg, _ := conf.Check(n.pkg.Path(), fset, syntax, info)
 	if len(typeErrs) > 0 {
@@ -361,6 +363,7 @@ func (n *node) decoded() (*types.Package, error) {
 }
 
 func (n *node) decode() (*types.Package, error) {
+	defer nodeDecode.Start()()
 	if n.types.Complete() {
 		return n.types, nil
 	}
@@ -448,4 +451,21 @@ func runPass(a *analysis.Analyzer, pass *analysis.Pass) (res any, err error) {
 		}
 	}()
 	return a.Run(pass)
+}
+
+func sizedInfo(fset *token.FileSet, files []*ast.File) *types.Info {
+	size := 0
+	for _, f := range files {
+		size += fset.File(f.FileStart).Size()
+	}
+	return &types.Info{
+		Types:        make(map[ast.Expr]types.TypeAndValue, size/36),
+		Defs:         make(map[*ast.Ident]types.Object, size/200),
+		Uses:         make(map[*ast.Ident]types.Object, size/52),
+		Implicits:    make(map[ast.Node]types.Object),
+		Instances:    make(map[*ast.Ident]types.Instance),
+		Selections:   make(map[*ast.SelectorExpr]*types.Selection, size/1000),
+		Scopes:       make(map[ast.Node]*types.Scope, size/140),
+		FileVersions: make(map[*ast.File]string, len(files)),
+	}
 }

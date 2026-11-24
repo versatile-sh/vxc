@@ -11,6 +11,7 @@ import (
 
 	"github.com/versatile-sh/vxc/parser/ast"
 	"github.com/versatile-sh/vxc/parser/goast"
+	"github.com/versatile-sh/vxc/parser/internal/grow"
 	"github.com/versatile-sh/vxc/parser/scan"
 )
 
@@ -94,6 +95,7 @@ func (p *Parser) Parse(src []byte) (*ast.File, error) {
 		return nil, err
 	}
 	p.f.Reset(src)
+	p.reserve(len(p.sc.Kinds()))
 	p.f.TokKind, p.f.TokOff, p.f.TokEnd = p.sc.Kinds(), p.sc.Offsets(), p.sc.Ends()
 	p.f.LineDirs = p.sc.LineDirectives()
 	p.kinds = p.f.TokKind
@@ -488,7 +490,20 @@ func (p *Parser) advance(to *tokenSet) {
 
 func (p *Parser) mark() int { return len(p.stack) }
 
-func (p *Parser) push(id ast.NodeID) { p.stack = append(p.stack, id) }
+func (p *Parser) push(id ast.NodeID) {
+	if len(p.stack) == cap(p.stack) {
+		p.stack = grow.To(p.stack, grow.Next(len(p.stack)))
+	}
+	p.stack = append(p.stack, id)
+}
+
+func (p *Parser) reserve(tokens int) {
+	if p.Bodies == All {
+		p.f.Reserve(tokens*9/10+16, tokens*13/10+16)
+		return
+	}
+	p.f.Reserve(tokens*3/10+16, tokens/2+16)
+}
 
 func (p *Parser) list(mark int) uint32 {
 	at := p.f.NewList(p.stack[mark:])
@@ -1366,8 +1381,8 @@ func (p *Parser) parseInterfaceType() ast.NodeID {
 	m := p.mark()
 loop:
 	for {
-		switch {
-		case p.tok == scan.Ident:
+		switch p.tok {
+		case scan.Ident:
 			fl := p.parseMethodSpec()
 			fd := p.f.Field(fl)
 			if len(fd.Names()) == 0 {
@@ -1375,7 +1390,7 @@ loop:
 			}
 			fd.SetComment(p.expectSemi())
 			p.push(fl)
-		case p.tok == scan.Tilde:
+		case scan.Tilde:
 			typ := p.embeddedElem(0)
 			comment := p.expectSemi()
 			p.push(p.f.NewField(ast.NoTok, 0, 0, typ, 0, comment))

@@ -34,6 +34,9 @@ func (r Rule) Configure(o Options) Rule {
 // Name returns the rule name.
 func (Rule) Name() string { return Name }
 
+// SilentOnGenerated reports that Check finds nothing in a generated file.
+func (Rule) SilentOnGenerated() bool { return true }
+
 // Check runs the rule on one file; generated and test files are skipped, and so is every file of a composition root.
 // Every import name of os counts, dot imports included, and a local that shadows one silences only its own scope.
 func (r Rule) Check(f port.File, report port.Report) { r.CheckStore(shallow.FromAST(f), report) }
@@ -64,5 +67,6 @@ func (r Rule) applies(f port.File, generated bool, pkg string) bool {
 		return false
 	}
 	rel, ok := module.Rel(f)
-	return !ok || !(module.CompositionRoot(pkg, rel, module.Roots(r.roots)) || module.TestKit(rel))
+	exempt := module.CompositionRoot(pkg, rel, module.Roots(r.roots)) || module.TestKit(rel)
+	return !ok || !exempt
 }

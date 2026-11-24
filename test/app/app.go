@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/versatile-sh/vxc/kit/cache"
+	"github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/test/cost"
 	"github.com/versatile-sh/vxc/test/gitdiff"
@@ -68,8 +69,11 @@ type Cost struct {
 	Recorded        int     `json:"recorded"`
 }
 
+var testRun = debug.NewSpan("test.run")
+
 // Test runs vxtest in dir with args and returns the exit code: go test's, or 2 for a usage or setup error.
 func Test(ctx context.Context, dir string, args []string, stdout, stderr io.Writer) int {
+	defer testRun.Start()()
 	start := time.Now()
 	o, err := parse(dir, args, stderr)
 	if err == nil {
@@ -291,7 +295,7 @@ func choose(ctx context.Context, dir string, o options) (Plan, error) {
 		return fallback(plan, err)
 	}
 	plan.loaded = ld
-	in := selection.Input{Root: real(diff.Root), Packages: ld.res.Packages, Universe: ld.universe, Changes: diff.Changes, Ignore: o.ignore, OutsideAll: o.outside == "all", Bumps: bumps(ctx, diff)}
+	in := selection.Input{Root: resolveLinks(diff.Root), Packages: ld.res.Packages, Universe: ld.universe, Changes: diff.Changes, Ignore: o.ignore, OutsideAll: o.outside == "all", Bumps: bumps(ctx, diff)}
 	in.TestInputs = testInputs(in.Universe)
 	var store *resultcache.Results
 	if o.cache != "" && len(diff.Changes) > 0 {
@@ -377,9 +381,9 @@ func memAvailableKiB() int64 {
 func repoRoot(ctx context.Context, dir string) string {
 	top, err := exec.CommandContext(ctx, "git", "-C", dir, "rev-parse", "--show-toplevel").Output()
 	if err != nil {
-		return real(dir)
+		return resolveLinks(dir)
 	}
-	return real(strings.TrimSpace(string(top)))
+	return resolveLinks(strings.TrimSpace(string(top)))
 }
 
 func defaultCache() string {
@@ -399,7 +403,7 @@ func fallback(plan Plan, cause error) (Plan, error) {
 	return plan, nil
 }
 
-func real(p string) string {
+func resolveLinks(p string) string {
 	if r, err := filepath.EvalSymlinks(p); err == nil {
 		return r
 	}
@@ -417,7 +421,7 @@ func goEnv(ctx context.Context, dir string) (load.Config, map[string]string, err
 	if err := json.Unmarshal(raw, &env); err != nil {
 		return load.Config{}, nil, fmt.Errorf("go env: %w", err)
 	}
-	return load.FromGoEnv(env, real(dir)), env, nil
+	return load.FromGoEnv(env, resolveLinks(dir)), env, nil
 }
 
 func weigh(book *cost.Book, plan Plan) *Cost {

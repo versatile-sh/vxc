@@ -8,6 +8,13 @@ import (
 	"math"
 	"sort"
 	"unicode/utf8"
+
+	"github.com/versatile-sh/vxc/parser/internal/grow"
+)
+
+const (
+	bytesPerToken = 5
+	tokenSlack    = 4
 )
 
 var errTooLarge = errors.New("scan: source larger than 4 GiB")
@@ -54,6 +61,7 @@ func (s *Scanner) Scan(src []byte) error {
 	s.src = src
 	s.kind, s.off, s.end, s.errs, s.dirs = s.kind[:0], s.off[:0], s.end[:0], s.errs[:0], s.dirs[:0]
 	s.opens, s.pairs, s.comments, s.balanced = s.opens[:0], s.pairs[:0], s.comments[:0], true
+	s.reserve(len(src)/bytesPerToken + 16)
 	s.rdOffset = 0
 	s.next()
 	if s.ch == bom {
@@ -65,6 +73,14 @@ func (s *Scanner) Scan(src []byte) error {
 	}
 	s.lookaheadErrors()
 	return nil
+}
+
+func (s *Scanner) reserve(n int) {
+	s.kind, s.off, s.end = grow.To(s.kind, n), grow.To(s.off, n), grow.To(s.end, n)
+}
+
+func (s *Scanner) grow(p int) {
+	s.reserve(grow.Projected(cap(s.off), p, len(s.src), len(s.src)+tokenSlack))
 }
 
 func (s *Scanner) lookaheadErrors() {
@@ -120,11 +136,20 @@ func (s *Scanner) Brackets() (pairs []uint32, balanced bool) { return s.pairs, s
 // Text returns the source bytes of token i without copying; comments and raw strings keep their carriage returns.
 func (s *Scanner) Text(i int) []byte { return s.src[s.off[i]:s.end[i]] }
 
-func (s *Scanner) emit(k Kind, off, end int) {
-	i := uint32(len(s.kind))
+func (s *Scanner) push(k Kind, off, end uint32) {
 	s.kind = append(s.kind, k)
-	s.off = append(s.off, uint32(off))
-	s.end = append(s.end, uint32(end))
+	s.off = append(s.off, off)
+	s.end = append(s.end, end)
+}
+
+func (s *Scanner) emit(k Kind, off, end uint32) {
+	s.push(k, off, end)
+	if shape[k] != shapeOther {
+		s.shaped(k, uint32(len(s.kind)-1))
+	}
+}
+
+func (s *Scanner) shaped(k Kind, i uint32) {
 	switch shape[k] {
 	case shapeOpen:
 		s.opens = append(s.opens, i)
@@ -152,6 +177,9 @@ func (s *Scanner) run() {
 	read := true
 	semi := false
 	for {
+		if cap(s.off)-len(s.off) < tokenSlack {
+			s.grow(p)
+		}
 		q := p
 		if semi {
 			for q < n && wsSemi[src[q]] {
@@ -168,9 +196,9 @@ func (s *Scanner) run() {
 		}
 		if p >= n {
 			if semi {
-				s.emit(AutoSemi, n, n)
+				s.emit(AutoSemi, uint32(n), uint32(n))
 			}
-			s.emit(EOF, n, n)
+			s.emit(EOF, uint32(n), uint32(n))
 			return
 		}
 		b := src[p]
@@ -200,7 +228,7 @@ func (s *Scanner) run() {
 		default:
 			switch b {
 			case '\n':
-				s.emit(AutoSemi, p, p+1)
+				s.push(AutoSemi, uint32(p), uint32(p+1))
 				semi = false
 				p++
 				read = false
@@ -232,11 +260,11 @@ func (s *Scanner) run() {
 				case '/', '*':
 					ce, nl := fastComment(src, p)
 					if ce > 0 {
-						s.emit(Comment, p, ce)
+						s.emit(Comment, uint32(p), uint32(ce))
 						p = ce
 						read = false
 						if semi && nl > 0 {
-							s.emit(AutoSemi, nl, nl+1)
+							s.emit(AutoSemi, uint32(nl), uint32(nl+1))
 							semi = false
 						}
 						continue
@@ -247,7 +275,11 @@ func (s *Scanner) run() {
 					k, e = Quo, p+1
 				}
 			default:
-				k, e = s.operator(src, p, n, b)
+				if k = punct[b]; k != Illegal {
+					e = p + 1
+				} else {
+					k, e = s.operator(src, p, n, b)
+				}
 			}
 		}
 		if k == Illegal {
@@ -259,7 +291,10 @@ func (s *Scanner) run() {
 			}
 			continue
 		}
-		s.emit(k, p, e)
+		s.push(k, uint32(p), uint32(e))
+		if shape[k] != shapeOther {
+			s.shaped(k, uint32(len(s.kind)-1))
+		}
 		semi = semiKind[k]
 		p = e
 		read = false
@@ -272,22 +307,6 @@ func (s *Scanner) operator(src []byte, p, n int, b byte) (Kind, int) {
 		c1 = src[p+1]
 	}
 	switch b {
-	case '(':
-		return Lparen, p + 1
-	case ')':
-		return Rparen, p + 1
-	case '{':
-		return Lbrace, p + 1
-	case '}':
-		return Rbrace, p + 1
-	case '[':
-		return Lbrack, p + 1
-	case ']':
-		return Rbrack, p + 1
-	case ',':
-		return Comma, p + 1
-	case ';':
-		return Semicolon, p + 1
 	case ':':
 		if c1 == '=' {
 			return Define, p + 2
@@ -342,8 +361,6 @@ func (s *Scanner) operator(src []byte, p, n int, b byte) (Kind, int) {
 			return XorAssign, p + 2
 		}
 		return Xor, p + 1
-	case '~':
-		return Tilde, p + 1
 	case '<':
 		switch c1 {
 		case '=':
@@ -403,7 +420,7 @@ func fastString(src []byte, i int) int {
 		case strQuote:
 			return i + 1
 		case strBackslash:
-			if i+1 >= len(src) || !(simple[src[i+1]] || src[i+1] == '"') {
+			if i+1 >= len(src) || !simple[src[i+1]] && src[i+1] != '"' {
 				return -1
 			}
 			i += 2

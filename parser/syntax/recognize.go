@@ -1108,10 +1108,10 @@ func (r *recognizer) interfaceType() {
 	r.want(scan.Lbrace)
 loop:
 	for {
-		switch {
-		case r.tok == scan.Ident:
+		switch r.tok {
+		case scan.Ident:
 			r.methodOrEmbedded()
-		case r.tok == scan.Tilde:
+		case scan.Tilde:
 			r.embeddedElem(shapeNone)
 		default:
 			t := r.tryType()

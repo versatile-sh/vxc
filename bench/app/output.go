@@ -89,8 +89,6 @@ func linesWork(lines []string, exit int) measure.Work {
 	return measure.Work{Exit: exit, OutputLines: len(lines), OutputSHA256: hex.EncodeToString(sum[:])}
 }
 
-// subsetOf compares a test-result set with its baseline full run: ran lines absent from the baseline are mismatches and
-// baseline packages that failed without any line in the set are missed failures.
 func subsetOf(ran, full []string, against string) *measure.Equality {
 	inFull := map[string]bool{}
 	for _, l := range full {

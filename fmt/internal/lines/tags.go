@@ -10,7 +10,7 @@ import (
 	"unicode/utf8"
 )
 
-var multiTag = regexp.MustCompile("`([ ]*[a-zA-Z0-9_-]+:\".*\"[ ]*){2,}`")
+var multiTag = regexp.MustCompile("`( *[a-zA-Z0-9_-]+:\".*\" *){2,}`")
 
 func hasMultipleTagEntries(lines []string) bool {
 	return slices.ContainsFunc(lines, multiTag.MatchString)

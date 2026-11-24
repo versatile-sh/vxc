@@ -21,6 +21,7 @@ const mode = parser.ParseComments | parser.SkipObjectResolution
 // Parser holds the buffers of one worker; it is not safe for concurrent use.
 type Parser struct {
 	p      syntax.Parser
+	full   syntax.Parser
 	f      *vx.File
 	bodies []body
 	ids    []vx.NodeID
@@ -68,6 +69,18 @@ func (p *Parser) Store(src []byte) (*vx.File, bool) {
 	}
 	return p.f, true
 }
+
+// FullTree parses f.Src, bodies included, into the worker's buffers and returns the Tree for f.AST's positions, valid
+// until the next parse; res is shared by every rule that reads it.
+func (p *Parser) FullTree(f port.File, res *Resolution) Tree {
+	p.full.Bodies = syntax.All
+	s, _ := p.full.Parse(f.Src)
+	return Tree{File: f, Store: s, Base: f.AST.FileStart, Full: true, res: res}
+}
+
+// Valid reports whether vxc_parser accepts src, every body included, without building a function body's nodes. False is
+// no verdict: go/parser may accept src, so the caller parses it to learn its error.
+func (p *Parser) Valid(src []byte) bool { return p.prepare(src) && p.checkBodies() }
 
 // Lazy reports whether the last store has function bodies left unparsed.
 func (p *Parser) Lazy() bool { return len(p.bodies) > 0 }

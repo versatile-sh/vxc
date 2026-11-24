@@ -120,7 +120,7 @@ func (p *Pipeline) FileWith(ctx context.Context, c *Checker, filename string, sr
 		}
 	}
 	if !p.Exact && !fragment && (p.GoFmt == nil || len(p.GoFmt.Rules) == 0) {
-		ok, local, out, seed := p.fast(ctx, filename, src, explicit, gm)
+		ok, local, out, seed := p.fast(ctx, c, filename, src, explicit, gm)
 		if ok {
 			res.Out, res.Local, res.Fast = src, local, true
 			return res, nil
@@ -147,7 +147,7 @@ func (p *Pipeline) fumptOnly() bool {
 	return p.GoFumpt != nil && p.GoImports == nil && p.Gci == nil && p.Golines == nil && (p.GoFmt == nil || len(p.GoFmt.Rules) == 0)
 }
 
-func (p *Pipeline) fast(ctx context.Context, filename string, src []byte, explicit bool, gm *gomod.GoMod) (clean, local bool, out, seed []byte) {
+func (p *Pipeline) fast(ctx context.Context, c *Checker, filename string, src []byte, explicit bool, gm *gomod.GoMod) (clean, local bool, out, seed []byte) {
 	fset := token.NewFileSet()
 	mode := parser.ParseComments
 	if p.GoImports == nil {
@@ -186,7 +186,7 @@ func (p *Pipeline) fast(ctx context.Context, filename string, src []byte, explic
 	var buf bytes.Buffer
 	buf.Grow(len(src))
 	if !fumpt || p.GoFmt != nil || p.GoImports != nil || p.Gci != nil || p.Golines != nil {
-		if !printsAs(&buf, fset, f, src) {
+		if !p.proved(c, src) && !printsAs(&buf, fset, f, src) {
 			return false, false, p.printed(&buf), nil
 		}
 	}
@@ -201,6 +201,10 @@ func (p *Pipeline) fast(ctx context.Context, filename string, src []byte, explic
 		}
 	}
 	return true, local, nil, nil
+}
+
+func (p *Pipeline) proved(c *Checker, src []byte) bool {
+	return p.TokenCheck && !p.singleStage() && !p.fumptOnly() && c.Clean(src, p.GoFmt != nil && p.GoFmt.Simplify)
 }
 
 func (p *Pipeline) printed(buf *bytes.Buffer) []byte {

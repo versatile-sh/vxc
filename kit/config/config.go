@@ -528,6 +528,10 @@ func (c *Config[O]) Rel(file string) string {
 	if c == nil {
 		return filepath.ToSlash(file)
 	}
+	if d := c.Dir; len(file) > len(d) && file[len(d)] == filepath.Separator && strings.HasPrefix(file, d) && filepath.IsAbs(file) &&
+		filepath.Clean(file) == file && filepath.Clean(d) == d {
+		return filepath.ToSlash(file[len(d)+1:])
+	}
 	abs, err := filepath.Abs(file)
 	if err != nil {
 		return filepath.ToSlash(file)

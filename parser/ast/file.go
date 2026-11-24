@@ -7,6 +7,7 @@ import (
 	"go/token"
 	"path/filepath"
 
+	"github.com/versatile-sh/vxc/parser/internal/grow"
 	"github.com/versatile-sh/vxc/parser/scan"
 )
 
@@ -78,8 +79,17 @@ func (f *File) Reset(src []byte) {
 // Len returns the number of nodes, the placeholder included.
 func (f *File) Len() int { return len(f.Kind) }
 
+// Reserve makes room for n nodes and m list words, so a file of a known size is stored without regrowing.
+func (f *File) Reserve(n, m int) {
+	f.Kind, f.Tok, f.A, f.B = grow.To(f.Kind, n), grow.To(f.Tok, n), grow.To(f.A, n), grow.To(f.B, n)
+	f.Extra = grow.To(f.Extra, m)
+}
+
 func (f *File) add(k Kind, tok, a, b uint32) NodeID {
 	id := NodeID(len(f.Kind))
+	if int(id) == cap(f.A) {
+		f.Reserve(grow.Projected(int(id), int(tok), len(f.TokKind), 2*len(f.TokKind)+16), 0)
+	}
 	f.Kind = append(f.Kind, k)
 	f.Seen[k>>6] |= 1 << (k & 63)
 	f.Tok = append(f.Tok, tok)
@@ -93,6 +103,7 @@ func (f *File) NewList(ids []NodeID) uint32 {
 	if len(ids) == 0 {
 		return 0
 	}
+	f.Extra = grow.Extra(f.Extra, len(ids)+1)
 	at := uint32(len(f.Extra))
 	f.Extra = append(f.Extra, uint32(len(ids)))
 	f.Extra = append(f.Extra, ids...)
@@ -147,7 +158,7 @@ func (f *File) Intern(t uint32) uint32 {
 			return id
 		}
 		id := slot - 1
-		if f.NameHash[id] == h && string(f.Name(id)) == string(text) {
+		if f.NameHash[id] == h && bytes.Equal(f.Name(id), text) {
 			return id
 		}
 	}

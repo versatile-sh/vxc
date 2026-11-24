@@ -22,6 +22,8 @@ import (
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/test/cost"
+	"github.com/versatile-sh/vxc/test/cover"
+	"github.com/versatile-sh/vxc/test/gitdiff"
 	"github.com/versatile-sh/vxc/test/resultcache"
 	"github.com/versatile-sh/vxc/test/trace"
 )
@@ -47,7 +49,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	}
 	store := o.results()
 	keys, links := resultKeys(rf, ld, pkgs)
-	spawns := resultcache.Spawners(ld.res.Packages)
+	spawns := treeKeyed(ctx, dir, o, keys, ld, resultcache.Spawners(ld.res.Packages))
 	pr := &printer{w: stdout, rf: rf, pkgs: pkgs, outs: make([]outcome, len(pkgs)), ready: make([]bool, len(pkgs))}
 	hits := make([]outcome, len(pkgs))
 	found := make([]bool, len(pkgs))
@@ -115,7 +117,7 @@ func (p *printer) done(i int, r outcome) {
 	for ; p.next < len(p.outs) && p.ready[p.next]; p.next++ {
 		if r := p.outs[p.next]; r.summary != "" {
 			p.failed = p.failed || r.failed
-			report(p.w, p.pkgs[p.next].ImportPath, r, p.rf)
+			report(p.w, r, p.rf)
 		}
 	}
 }
@@ -124,6 +126,27 @@ func (p *printer) Write(b []byte) (int, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	return p.w.Write(b)
+}
+
+func treeKeyed(ctx context.Context, dir string, o options, keys map[string]cache.Key, ld loaded, spawns map[string]bool) map[string]bool {
+	if len(spawns) == 0 {
+		return spawns
+	}
+	tree, err := gitdiff.Snapshot(ctx, dir)
+	if err != nil {
+		return spawns
+	}
+	ix := cover.New(tree, ld.res.Packages)
+	left := map[string]bool{}
+	for p := range spawns {
+		k, ok := keys[p]
+		if !ok || o.runs[p] != "" {
+			left[p] = true
+			continue
+		}
+		keys[p] = resultcache.TreeKey(k, ix.Key(p))
+	}
+	return left
 }
 
 func resultKeys(rf goFlags, ld loaded, pkgs []*load.Package) (map[string]cache.Key, map[string]cache.Key) {
@@ -393,7 +416,7 @@ func readLog(store resultcache.Results, logf string, p *load.Package) ([]resultc
 	return ins, err == nil
 }
 
-func report(w io.Writer, pkg string, r outcome, rf goFlags) {
+func report(w io.Writer, r outcome, rf goFlags) {
 	if rf.json && len(r.output) > 0 {
 		fmt.Fprintf(w, "%s", r.output)
 		return

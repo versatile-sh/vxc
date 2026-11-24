@@ -10,29 +10,38 @@ import (
 	"github.com/versatile-sh/vxc/fmt/app"
 	"github.com/versatile-sh/vxc/fmt/lsp"
 	"github.com/versatile-sh/vxc/fmt/migrate"
+	vxdebug "github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/kit/memory"
 )
 
 func main() {
+	stop := vxdebug.Begin(os.Getenv, os.Stderr)
+	code := run()
+	stop()
+	os.Exit(code)
+}
+
+func run() int {
 	if len(os.Args) == 2 && (os.Args[1] == "-version" || os.Args[1] == "--version") {
 		fmt.Println("vxfmt", moduleVersion())
-		return
+		return 0
 	}
 	if _, err := memory.Apply(os.Getenv, memory.Config{}, app.DefaultMemory); err != nil {
 		fmt.Fprintln(os.Stderr, err)
-		os.Exit(2)
+		return 2
 	}
 	err := app.Main(os.Args[1:], os.Stdin, os.Stdout, os.Stderr, os.Getenv)
 	switch {
 	case err == nil:
 	case errors.Is(err, app.ErrChanged), errors.Is(err, migrate.ErrNothing), errors.Is(err, lsp.ErrExitWithoutShutdown):
-		os.Exit(1)
+		return 1
 	case errors.Is(err, app.ErrFailed):
-		os.Exit(2)
+		return 2
 	default:
 		fmt.Fprintln(os.Stderr, err)
-		os.Exit(2)
+		return 2
 	}
+	return 0
 }
 
 func moduleVersion() string {

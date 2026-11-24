@@ -71,7 +71,7 @@ func (p *proxy) get(ctx context.Context, u string) ([]byte, int, error) {
 		}
 	}
 	for try := 0; ; try++ {
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, http.NoBody)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -147,7 +147,7 @@ func (p *proxy) zipSize(ctx context.Context, mod, ver string) int64 {
 	if err != nil {
 		return -1
 	}
-	req, _ := http.NewRequestWithContext(ctx, http.MethodHead, u, nil)
+	req, _ := http.NewRequestWithContext(ctx, http.MethodHead, u, http.NoBody)
 	resp, err := p.c.Do(req)
 	if err != nil {
 		return -1

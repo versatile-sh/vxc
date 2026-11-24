@@ -72,3 +72,9 @@ type NoBodies struct{}
 
 // Bodies returns the zero Need.
 func (NoBodies) Bodies(File) Need { return Need{} }
+
+// GeneratedSilent is implemented by a rule whose Check reports nothing on a generated file, the "strict" exclusion of
+// golangci-lint; the engine may skip such a file for the Check of every rule that has it.
+type GeneratedSilent interface {
+	SilentOnGenerated() bool
+}

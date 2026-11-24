@@ -4,8 +4,10 @@ package gitdiff
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
@@ -63,6 +65,66 @@ func Since(ctx context.Context, dir, rev string, merge bool) (Diff, error) {
 	slices.SortFunc(d.Changes, func(a, b selection.Change) int { return strings.Compare(a.Path, b.Path) })
 	d.Changes = slices.CompactFunc(d.Changes, func(a, b selection.Change) bool { return a.Path == b.Path })
 	return d, nil
+}
+
+// File is one path of a work tree, slash-separated and relative to its top-level directory, with the digest of its
+// content: the git object of a committed file, the SHA-256 of a changed one.
+type File struct {
+	Path string
+	Sum  string
+}
+
+// Tree is the content of a work tree, git-ignored files apart: its top-level directory and every file sorted by path.
+type Tree struct {
+	Root  string
+	Files []File
+}
+
+// Snapshot lists the files of the work tree of dir: those of HEAD with the content of every file that differs from
+// it, untracked ones included. It fails outside git or before the first commit.
+func Snapshot(ctx context.Context, dir string) (Tree, error) {
+	d, err := Since(ctx, dir, "HEAD", false)
+	if err != nil {
+		return Tree{}, err
+	}
+	listing, err := git(ctx, d.Root, "ls-tree", "-r", "-z", d.Rev)
+	if err != nil {
+		return Tree{}, err
+	}
+	files := map[string]string{}
+	for entry := range strings.SplitSeq(listing, "\x00") {
+		meta, path, ok := strings.Cut(entry, "\t")
+		if !ok {
+			continue
+		}
+		fields := strings.Fields(meta)
+		if len(fields) != 3 {
+			return Tree{}, fmt.Errorf("git ls-tree: bad entry %q", entry)
+		}
+		files[path] = "git:" + fields[2]
+	}
+	for _, c := range d.Changes {
+		rel, err := filepath.Rel(d.Root, c.Path)
+		if err != nil {
+			return Tree{}, err
+		}
+		rel = filepath.ToSlash(rel)
+		if c.Deleted {
+			delete(files, rel)
+			continue
+		}
+		b, err := os.ReadFile(c.Path)
+		if err != nil {
+			return Tree{}, err
+		}
+		files[rel] = fmt.Sprintf("%x", sha256.Sum256(b))
+	}
+	t := Tree{Root: d.Root, Files: make([]File, 0, len(files))}
+	for path, sum := range files {
+		t.Files = append(t.Files, File{Path: path, Sum: sum})
+	}
+	slices.SortFunc(t.Files, func(a, b File) int { return strings.Compare(a.Path, b.Path) })
+	return t, nil
 }
 
 func (d *Diff) add(rel string, deleted bool) {

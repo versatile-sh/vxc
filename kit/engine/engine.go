@@ -131,13 +131,20 @@ func OncePerPackage(sorted []port.Finding) []port.Finding {
 	keyOf := func(f port.Finding) key { return key{filepath.Dir(f.Pos.Filename), f.Package, f.Rule, f.Message} }
 	best := map[key]int{}
 	for i, f := range sorted {
-		if j, ok := best[keyOf(f)]; f.Package != "" && (!ok || test(sorted[j]) && !test(f)) {
-			best[keyOf(f)] = i
+		if f.Package == "" {
+			continue
+		}
+		k := keyOf(f)
+		if j, ok := best[k]; !ok || test(sorted[j]) && !test(f) {
+			best[k] = i
 		}
 	}
 	var out []port.Finding
 	for i, f := range sorted {
 		if f.Package == "" || best[keyOf(f)] == i {
+			if out == nil {
+				out = make([]port.Finding, 0, len(sorted))
+			}
 			out = append(out, f)
 		}
 	}

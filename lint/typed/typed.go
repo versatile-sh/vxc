@@ -302,7 +302,6 @@ func (g *graph) plan(n *node) {
 	n.run, n.reports, n.runKey = p.run, p.reports, p.key
 }
 
-// runPlan is what the roots with the same reporting analyzers share: the analyzers to run and their part of the key.
 type runPlan struct {
 	run     []*analysis.Analyzer
 	reports map[*analysis.Analyzer]bool
@@ -332,7 +331,8 @@ func acyclic(nodes []*node) bool {
 		queue = queue[1:]
 		seen++
 		for _, d := range n.dependents {
-			if left[d]--; left[d] == 0 {
+			left[d]--
+			if left[d] == 0 {
 				queue = append(queue, d)
 			}
 		}

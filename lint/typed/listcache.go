@@ -199,7 +199,6 @@ func (c CachedList) manifest(k1 cache.Key, roots []string) (map[string]fileSums,
 	return out, manifestKey(k1, out), nil
 }
 
-// fileSums is the SHA-256 of a file's bytes and of its header.
 type fileSums struct{ sum, head cache.Key }
 
 func sumsOf(r *cache.Run, fset *token.FileSet, file string) (fileSums, error) {

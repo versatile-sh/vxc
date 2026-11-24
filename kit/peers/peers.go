@@ -147,11 +147,11 @@ func moduleOf(ctx context.Context, binary, module string) (string, error) {
 	}
 	info, err := buildinfo.ReadFile(path)
 	if err != nil {
-		real, werr := output(exec.CommandContext(ctx, "mise", "which", binary))
+		resolved, werr := output(exec.CommandContext(ctx, "mise", "which", binary))
 		if werr != nil {
 			return "", err
 		}
-		if info, err = buildinfo.ReadFile(real); err != nil {
+		if info, err = buildinfo.ReadFile(resolved); err != nil {
 			return "", err
 		}
 	}

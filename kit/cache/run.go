@@ -103,7 +103,9 @@ func (r *Run) Get(p *Probe) ([]byte, bool) {
 	if r.Context != nil {
 		ctx = r.Context(p.path)
 	}
-	p.key = SumOf(r.Salt[:], []byte(p.path), p.sum[:], ctx)
+	var stack [sumStack]byte
+	buf := appendPart(appendPart(appendPart(appendPart(stack[:0], r.Salt[:]), p.path), p.sum[:]), ctx)
+	p.key = Sum(buf)
 	if rec, ok := r.old[p.path]; ok && rec.hasVal && rec.key == p.key {
 		r.keep(p, rec.val, true)
 		return rec.val, true
@@ -271,13 +273,17 @@ func (d *decoder) bytes() []byte {
 }
 
 // ExecutableSum returns the SHA-256 of the running executable through the stat index of s, so an unchanged binary is not
-// read again.
+// read again. Each executable path has its own index, so binaries that alternate do not evict each other.
 func ExecutableSum(s *Files) (Hash, error) {
 	exe, err := os.Executable()
 	if err != nil {
 		return Hash{}, err
 	}
-	run := s.Begin("vxlint executable", Hash{})
-	sum, err := run.FileSum(exe)
+	return fileSum(s, exe)
+}
+
+func fileSum(s *Files, path string) (Hash, error) {
+	run := s.Begin("vxlint executable "+path, Hash{})
+	sum, err := run.FileSum(path)
 	return sum, errors.Join(err, run.Close())
 }

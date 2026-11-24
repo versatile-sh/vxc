@@ -37,7 +37,7 @@ func records(store *resultcache.Results, ld loaded, keys map[string]cache.Key) (
 			}
 			abs := filepath.Join(store.Root, filepath.FromSlash(in.Name))
 			reads[abs] = append(reads[abs], p.ImportPath)
-			if r := real(abs); r != abs {
+			if r := resolveLinks(abs); r != abs {
 				reads[r] = append(reads[r], p.ImportPath)
 			}
 		}

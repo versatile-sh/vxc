@@ -3,13 +3,13 @@ package goprinter_test
 import (
 	"bytes"
 	"go/ast"
+	"go/build"
 	"go/parser"
 	stdprinter "go/printer"
 	"go/token"
 	"io/fs"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 
@@ -28,7 +28,7 @@ var (
 func TestPrintsAsGoPrinter(t *testing.T) {
 	root := os.Getenv("VX_PRINT_CORPUS")
 	if root == "" {
-		root = filepath.Join(runtime.GOROOT(), "src", "go")
+		root = filepath.Join(build.Default.GOROOT, "src", "go")
 	}
 	var files, diff int
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {

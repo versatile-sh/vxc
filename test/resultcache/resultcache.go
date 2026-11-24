@@ -65,6 +65,12 @@ func ArgsKey(k cache.Key, args []string) cache.Key {
 	return sum(append([]string{"vxtest-args-v1", k.String()}, args...)...)
 }
 
+// TreeKey is the key of a test binary keyed by its sources, k, with the digest cover of the files its subprocesses can
+// read: a package that starts processes reuses a result only while none of them changes.
+func TreeKey(k cache.Key, cover string) cache.Key {
+	return sum("vxtest-tree-v2", k.String(), cover)
+}
+
 // BinaryKey is the first-level key: the content hash of the test binary and its arguments.
 func BinaryKey(binary string, args []string) (cache.Key, error) {
 	f, err := os.Open(binary)

@@ -97,19 +97,20 @@ func (t Tool) locate(explicit string) (string, []string, error) {
 	if err == nil && t.Host != nil {
 		return self, t.Self, nil
 	}
+	engine, install := cmp(t.Engine, typedBinary), cmp(t.Install, "go install github.com/versatile-sh/vxc/lint/cmd/vxlint-typed@latest")
 	tried := []string{}
 	if err == nil {
-		sibling := filepath.Join(filepath.Dir(self), typedBinary)
+		sibling := filepath.Join(filepath.Dir(self), engine)
 		if _, err := os.Stat(sibling); err == nil {
 			return sibling, nil, nil
 		}
 		tried = append(tried, sibling)
 	}
-	if p, err := exec.LookPath(typedBinary); err == nil {
+	if p, err := exec.LookPath(engine); err == nil {
 		return p, nil, nil
 	}
-	tried = append(tried, typedBinary+" on PATH")
-	return "", nil, fmt.Errorf("no typed engine: this vxlint build does not link it and none of %s exists; install vxlint-typed next to vxlint, set -typed-executable, or use the full vxlint", strings.Join(tried, ", "))
+	tried = append(tried, engine+" on PATH")
+	return "", nil, fmt.Errorf("no typed engine: this build does not link it and none of %s exists; install it with `%s`, set -typed-executable, or use -typed-engine off", strings.Join(tried, ", "), install)
 }
 
 func (t Tool) inSubprocess(p placement) typedRunner {

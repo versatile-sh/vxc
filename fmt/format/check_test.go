@@ -37,6 +37,8 @@ func TestGofmtCleanCases(t *testing.T) {
 		{"unsorted imports", "package a\n\nimport (\n\t\"os\"\n\t\"fmt\"\n)\n", false},
 		{"simplify literal", "package a\n\nvar x = []T{T{}}\n", false},
 		{"simplify range", "package a\n\nfunc f() {\n\tfor i, _ := range x {\n\t}\n}\n", false},
+		{"comment inside spec", "package a\n\nimport (\n\t\"os\"\n\tf /* c */ \"fmt\"\n)\n", false},
+		{"comment around specs", "package a\n\nimport (\n\t// c\n\t\"fmt\" // d\n\t\"os\"  /* e */\n)\n\nvar _ = fmt.Sprint\nvar _ = os.Args\n", true},
 		{"empty group", "package a\n\nimport ()\n", false},
 	}
 	for _, c := range cases {

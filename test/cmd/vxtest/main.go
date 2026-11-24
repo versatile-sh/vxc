@@ -8,22 +8,30 @@ import (
 	"os/signal"
 	"runtime/debug"
 
+	vxdebug "github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/test/app"
 )
 
 func main() {
+	stop := vxdebug.Begin(os.Getenv, os.Stderr)
+	code := run()
+	stop()
+	os.Exit(code)
+}
+
+func run() int {
 	if len(os.Args) == 2 && (os.Args[1] == "-version" || os.Args[1] == "--version") {
 		fmt.Println("vxtest", moduleVersion())
-		return
+		return 0
 	}
 	if len(os.Args) > 1 && os.Args[1] == "cacheprog" {
-		os.Exit(app.CacheProg(os.Args[2:], os.Stdin, os.Stdout, os.Stderr))
+		return app.CacheProg(os.Args[2:], os.Stdin, os.Stdout, os.Stderr)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	dir, err := os.Getwd()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "vxtest:", err)
-		os.Exit(2)
+		return 2
 	}
 	var code int
 	if len(os.Args) > 1 && os.Args[1] == "stats" {
@@ -32,7 +40,7 @@ func main() {
 		code = app.Test(ctx, dir, os.Args[1:], os.Stdout, os.Stderr)
 	}
 	stop()
-	os.Exit(code)
+	return code
 }
 
 func moduleVersion() string {

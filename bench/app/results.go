@@ -251,7 +251,7 @@ func orderOf(spec TableSpec, r entry) int {
 	return i
 }
 
-func matches(f map[string]any, where map[string]any) bool {
+func matches(f, where map[string]any) bool {
 	for k, want := range where {
 		prefix := strings.HasSuffix(k, "~")
 		got := fmt.Sprint(lookup(f, strings.TrimSuffix(k, "~")))

@@ -34,7 +34,7 @@ func StdPackages(goroot string) map[string]bool {
 	})
 	if goroot == "" || err != nil || len(std) == 0 {
 		std = map[string]bool{}
-		for p := range stdlib.PackageSymbols {
+		for p := range stdlib.PackageSymbols() {
 			std[p] = true
 		}
 	}

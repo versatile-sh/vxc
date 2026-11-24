@@ -19,6 +19,6 @@ func TestAllocationCeilings(t *testing.T) {
 	var r semantic.Resolver
 	var info semantic.Info
 	memguard.Check(t, []memguard.Row{
-		{Name: "Resolve, warm resolver", Op: func() { r.Resolve(f, &info) }, Allocs: 282, Bytes: 15920, PR: guardPR},
+		{Name: "Resolve, warm resolver", Op: func() { r.Resolve(f, &info) }, Allocs: 20, Bytes: 160, PR: guardPR},
 	})
 }

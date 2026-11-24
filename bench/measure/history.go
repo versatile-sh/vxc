@@ -99,9 +99,7 @@ type Samples struct {
 	IdleRSSKiB   []int64   `json:"idle_rss_kib,omitempty"`
 }
 
-// Work is the exact, machine-independent result of a record: exit code, output lines and the SHA-256 of the output.
-// Equality is the mechanical proof that a run reported what its baseline reported: a go-test-json result set that is a subset of the
-// baseline full run with identical outcomes, and every failing package of the baseline among the packages that ran.
+// Equality is the proof that a run reported what its baseline did: a subset of the full run with equal outcomes.
 type Equality struct {
 	Mode           string   `json:"mode"`
 	Against        string   `json:"against"`
@@ -112,6 +110,7 @@ type Equality struct {
 	MissedPackages []string `json:"missed_packages,omitempty"`
 }
 
+// Work is the exact, machine-independent result of a record: exit code, output lines and the SHA-256 of the output.
 type Work struct {
 	Exit         int    `json:"exit"`
 	OutputLines  int    `json:"output_lines"`

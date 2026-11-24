@@ -33,7 +33,7 @@ Os testes de paridade comparam todos os achados, posições e mensagens no cobra
 - Um pacote que não importa nada que um analisador habilitado procure (`errors` para `errorsas`, `context` para `lostcancel`, `testing` para `noskipenv`) não é analisado em busca de achados.
 - O resultado de `go list` também é mantido em cache, com chave formada pelos arquivos do módulo e pelo conteúdo de todo arquivo `.go`.
 
-{/* i18n-section:83b7ec5cbef8 */}
+{/* i18n-section:643b76e06455 */}
 
 ## Onde ele roda
 
@@ -41,12 +41,12 @@ Onde os analisadores tipados rodam é configurável com `typed-engine` no `.vxli
 
 | Opção | Roda os analisadores tipados |
 |---|---|
-| `auto` (padrão) | No próprio processo no `vxlint` e no `vxc`, que linkam o motor tipado; em um subprocesso no `vxlint` só de sintaxe |
+| `auto` (padrão) | No próprio processo no `vxlint`, que linka o motor tipado; em um subprocesso no `vxlint` só de sintaxe e no `vxc` |
 | `inprocess` | No processo do vxlint |
 | `subprocess` | Em um processo `vxlint-typed` iniciado para a execução |
 | `daemon` | Em um daemon em segundo plano que mantém o cache tipado na memória |
 | `off` | Em lugar nenhum; o stderr diz quantos foram pulados |
 
-O `vxlint` só de sintaxe (`go install github.com/versatile-sh/vxc/lint/cmd/lean/vxlint@latest`) não linka nada do motor tipado, então uma execução só com as regras de sintaxe começa mais rápido; instale o `vxlint-typed` ao lado dele para os analisadores tipados, ou indique-o com `typed-executable`.
+O `vxlint` só de sintaxe (`go install github.com/versatile-sh/vxc/lint/cmd/lean/vxlint@latest`) não linka nada do motor tipado, então uma execução só com as regras de sintaxe começa mais rápido; instale o `vxlint-typed` ao lado dele para os analisadores tipados, ou indique-o com `typed-executable`. O `vxc` também não linka o motor tipado: instale o `vxc-typed` ao lado dele (`go install vxc.versatile.sh/cmd/vxc@latest vxc.versatile.sh/cmd/vxc/vxc-typed@latest`); o `vxc lint` sai com 2 e mostra esse comando quando uma execução precisa de um analisador tipado e não há motor.
 
 A configuração, o cache e os limites (pacotes cgo, erros de tipo) estão em [Configuração](/docs/guide/linter/configuration); o design está em [Arquitetura](/docs/learn/architecture).

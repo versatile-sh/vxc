@@ -3,11 +3,13 @@
 package forbidcall
 
 import (
+	"bytes"
 	"fmt"
 	"go/ast"
 	"go/token"
 	"path"
 	"regexp"
+	"regexp/syntax"
 	"slices"
 	"strings"
 	"sync"
@@ -39,8 +41,36 @@ type Options struct {
 }
 
 type compiled struct {
-	re  *regexp.Regexp
-	msg string
+	re     *regexp.Regexp
+	msg    string
+	prefix []byte
+}
+
+func compile(expr, msg string) (compiled, error) {
+	re, err := regexp.Compile(expr)
+	if err != nil {
+		return compiled{}, err
+	}
+	c := compiled{re: re, msg: msg}
+	if prefix, _ := re.LiteralPrefix(); prefix != "" && anchored(expr) {
+		c.prefix = []byte(prefix)
+	}
+	return c, nil
+}
+
+func anchored(expr string) bool {
+	tree, err := syntax.Parse(expr, syntax.Perl)
+	if err != nil {
+		return false
+	}
+	if tree.Op == syntax.OpConcat && len(tree.Sub) > 0 {
+		tree = tree.Sub[0]
+	}
+	return tree.Op == syntax.OpBeginText
+}
+
+func (c compiled) matches(name []byte) bool {
+	return (c.prefix == nil || bytes.HasPrefix(name, c.prefix)) && c.re.Match(name)
 }
 
 type settings struct {
@@ -53,8 +83,8 @@ type settings struct {
 var defaults = sync.OnceValue(func() *settings {
 	return &settings{
 		patterns: []compiled{
-			{regexp.MustCompile(`^fmt\.Print.*$`), "write through an injected writer or logger"},
-			{regexp.MustCompile(`^context\.(Background|TODO)$`), "inherit the caller context"},
+			mustCompile(`^fmt\.Print.*$`, "write through an injected writer or logger"),
+			mustCompile(`^context\.(Background|TODO)$`, "inherit the caller context"),
 		},
 		dirs:  []string{"app", "cmd"},
 		files: []string{"main.go"},
@@ -62,7 +92,15 @@ var defaults = sync.OnceValue(func() *settings {
 	}
 })
 
-var versionDir = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^v[0-9]+$`) })
+func mustCompile(expr, msg string) compiled {
+	c, err := compile(expr, msg)
+	if err != nil {
+		panic(err)
+	}
+	return c
+}
+
+var versionDir = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^v\d+$`) })
 
 // Rule reports uses of fmt.Print*, context.Background and context.TODO outside app/, cmd/ and main.go, test files included unless `tests: false`.
 // The zero value uses those defaults; Configure returns a copy with other options.
@@ -74,11 +112,11 @@ func (r Rule) Configure(o Options) (Rule, error) {
 	if o.Patterns != nil {
 		s.patterns = make([]compiled, 0, len(o.Patterns))
 		for _, p := range o.Patterns {
-			re, err := regexp.Compile(p.Match)
+			c, err := compile(p.Match, p.Message)
 			if err != nil {
 				return r, fmt.Errorf("pattern %q: %w", p.Match, err)
 			}
-			s.patterns = append(s.patterns, compiled{re, p.Message})
+			s.patterns = append(s.patterns, c)
 		}
 	}
 	if o.ExcludeDirs != nil {
@@ -103,6 +141,9 @@ func (r Rule) settings() *settings {
 
 // Name returns the rule name.
 func (Rule) Name() string { return Name }
+
+// SilentOnGenerated reports that Check finds nothing in a generated file.
+func (Rule) SilentOnGenerated() bool { return true }
 
 // Check runs the rule on one file. A name declared in the file shadows an import; only identifiers brought in by a dot
 // import are matched bare.
@@ -144,7 +185,7 @@ func (v *visitor) Plan(t shallow.Tree, report port.Report) (visit, ok bool) {
 	if !t.Full {
 		return false, false
 	}
-	if t.File.Test && wholeFileExample(t) {
+	if t.Test && wholeFileExample(t) {
 		return false, true
 	}
 	v.t, v.info, v.report = t, t.Resolved(), report
@@ -210,7 +251,7 @@ func reached(t shallow.Tree, id vx.NodeID) bool {
 			if fn.Type() != c && fn.Body() != c {
 				return false
 			}
-			if name, _ := t.Ident(fn.Name()); t.File.Test && fn.Recv() == 0 && strings.HasPrefix(string(name), "Example") {
+			if name, _ := t.Ident(fn.Name()); t.Test && fn.Recv() == 0 && strings.HasPrefix(string(name), "Example") {
 				return false
 			}
 		case vx.KindValueSpec:
@@ -286,7 +327,7 @@ func applies(f port.File, generated bool, s *settings) bool {
 func forbidden(buf *[]byte, patterns []compiled, pkg string, name []byte) bool {
 	*buf = append(append(append((*buf)[:0], pkg...), '.'), name...)
 	for _, p := range patterns {
-		if p.re.Match(*buf) {
+		if p.matches(*buf) {
 			return true
 		}
 	}

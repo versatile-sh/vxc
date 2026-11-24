@@ -4,7 +4,7 @@ go 1.27.3
 
 require (
 	github.com/kisielk/errcheck v1.30.0
-	github.com/versatile-sh/bench-engine v0.0.0-20261122065002-580a8618d6d2
+	github.com/versatile-sh/bench-engine v0.0.0-20261122065002-914bc71d0596
 	github.com/versatile-sh/vxc/kit v0.3.0
 	github.com/versatile-sh/vxc/lint v0.3.0
 	github.com/versatile-sh/vxc/parser v0.3.0

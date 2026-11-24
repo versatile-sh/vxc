@@ -45,5 +45,5 @@ func uncheckedText(e errcheck.UncheckedError, verbose bool) string {
 	if verbose {
 		code = e.FuncName
 	}
-	return fmt.Sprintf("Error return value of `%s` is not checked", code)
+	return fmt.Sprintf("Error return value of %#q is not checked", code)
 }

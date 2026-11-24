@@ -127,13 +127,13 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 		use("gochecknoinits", "no-init", Migrated, "")
 	}
 	if sel.on("forbidigo") {
-		p.forbidigo(d, d.obj(settings, "forbidigo"), source, use)
+		p.forbidigo(d, d.obj(settings, "forbidigo"), use)
 	}
 	if sel.on("depguard") {
-		p.depguard(d, d.obj(settings, "depguard"), source, use)
+		p.depguard(d, d.obj(settings, "depguard"), use)
 	}
 	if sel.on("revive") {
-		p.reviveLinter(d, d.obj(settings, "revive"), source, use)
+		p.reviveLinter(d, d.obj(settings, "revive"), use)
 	}
 	if sel.on("godoclint") {
 		use("godoclint", "doc-comment", Partial, "checks doc comment form; vxlint also requires at most two lines and bans inline comments, and does not run the godoclint options")
@@ -276,7 +276,7 @@ func (p *plan) exclusions(d *doc, m map[string]any, v2 bool, source string, appl
 	}
 }
 
-func (p *plan) forbidigo(d *doc, s map[string]any, source string, use func(string, string, Status, string)) {
+func (p *plan) forbidigo(d *doc, s map[string]any, use func(string, string, Status, string)) {
 	var notes []string
 	forbid := d.list(s, "forbid")
 	if forbid == nil {
@@ -311,7 +311,7 @@ func (p *plan) forbidigo(d *doc, s map[string]any, source string, use func(strin
 	use("forbidigo", "forbid-call", st, strings.Join(notes, "; "))
 }
 
-func (p *plan) depguard(d *doc, s map[string]any, source string, use func(string, string, Status, string)) {
+func (p *plan) depguard(d *doc, s map[string]any, use func(string, string, Status, string)) {
 	var notes []string
 	p.denyOn = true
 	rs := d.obj(s, "rules")
@@ -383,7 +383,7 @@ func depguardFiles(files []string) (kind string, skip, rest []string) {
 	return
 }
 
-func (p *plan) reviveLinter(d *doc, s map[string]any, source string, use func(string, string, Status, string)) {
+func (p *plan) reviveLinter(d *doc, s map[string]any, use func(string, string, Status, string)) {
 	rs := d.list(s, "rules")
 	names := []string{"exported", "package-comments"}
 	if rs != nil {

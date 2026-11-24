@@ -89,12 +89,12 @@ func (s *Scanner) scanIdentifier() {
 
 func (s *Scanner) digits(base int, invalid *int) (digsep int) {
 	if base <= 10 {
-		max := rune('0' + base)
+		limit := rune('0' + base)
 		for isDecimal(s.ch) || s.ch == '_' {
 			ds := 1
 			if s.ch == '_' {
 				ds = 2
-			} else if s.ch >= max && *invalid < 0 {
+			} else if s.ch >= limit && *invalid < 0 {
 				*invalid = s.offset
 			}
 			digsep |= ds
@@ -244,22 +244,22 @@ func (s *Scanner) scanEscape(quote rune) bool {
 	offs := s.offset
 
 	var n int
-	var base, max uint32
+	var base, limit uint32
 	switch s.ch {
 	case 'a', 'b', 'f', 'n', 'r', 't', 'v', '\\', quote:
 		s.next()
 		return true
 	case '0', '1', '2', '3', '4', '5', '6', '7':
-		n, base, max = 3, 8, 255
+		n, base, limit = 3, 8, 255
 	case 'x':
 		s.next()
-		n, base, max = 2, 16, 255
+		n, base, limit = 2, 16, 255
 	case 'u':
 		s.next()
-		n, base, max = 4, 16, unicode.MaxRune
+		n, base, limit = 4, 16, unicode.MaxRune
 	case 'U':
 		s.next()
-		n, base, max = 8, 16, unicode.MaxRune
+		n, base, limit = 8, 16, unicode.MaxRune
 	default:
 		msg := "unknown escape sequence"
 		if s.ch < 0 {
@@ -285,7 +285,7 @@ func (s *Scanner) scanEscape(quote rune) bool {
 		n--
 	}
 
-	if x > max || 0xD800 <= x && x < 0xE000 {
+	if x > limit || 0xD800 <= x && x < 0xE000 {
 		s.errorAt(offs, "escape sequence is invalid Unicode code point")
 		return false
 	}
@@ -556,9 +556,9 @@ func (s *Scanner) slow(p int, read, semi bool) bool {
 		case '/':
 			if s.ch == '/' || s.ch == '*' {
 				nlOffset := s.scanComment()
-				s.emit(Comment, p, s.offset)
+				s.emit(Comment, uint32(p), uint32(s.offset))
 				if s.insertSemi && nlOffset != 0 {
-					s.emit(AutoSemi, nlOffset, nlOffset+1)
+					s.emit(AutoSemi, uint32(nlOffset), uint32(nlOffset+1))
 					return false
 				}
 				return s.insertSemi
@@ -604,6 +604,6 @@ func (s *Scanner) slow(p int, read, semi bool) bool {
 			tok = Illegal
 		}
 	}
-	s.emit(tok, p, s.offset)
+	s.emit(tok, uint32(p), uint32(s.offset))
 	return insertSemi
 }

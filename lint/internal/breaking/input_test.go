@@ -9,8 +9,10 @@ import (
 )
 
 const (
-	docRule         = "doc-comment"
-	scaleRSSPerByte = 256
+	docRule                  = "doc-comment"
+	scaleRSSPerByte          = 50
+	scaleFullParseRSSPerByte = 100
+	ruleRSSGrowth            = 125
 )
 
 func TestSyntaxErrors(t *testing.T) {
@@ -62,10 +64,25 @@ func TestScale(t *testing.T) {
 		{name: "binary chain of two million terms with -full-parse", files: map[string]string{"m.go": chainInBody}, args: []string{"-full-parse", "."}, exit: 2, stderr: []string{"m.go:5:", "max nesting depth"}},
 		{name: "a hundred thousand calls in one expression", files: map[string]string{"m.go": calls}, exit: 2, stderr: []string{"m.go:5:", "max nesting depth"}},
 		{name: "ten megabyte generated file", files: map[string]string{"gen.go": big}, exit: 0, rssPerByte: scaleRSSPerByte},
-		{name: "ten megabyte generated file with -full-parse", files: map[string]string{"gen.go": big}, args: []string{"-full-parse", "."}, exit: 0, rssPerByte: scaleRSSPerByte},
+		{name: "ten megabyte generated file with -full-parse", files: map[string]string{"gen.go": big}, args: []string{"-full-parse", "."}, exit: 0, rssPerByte: scaleFullParseRSSPerByte},
 		{name: "expression nested past the parser limit", files: map[string]string{"m.go": deep}, exit: 2, stderr: []string{"m.go:"}},
 		{name: "statements nested deeply", files: map[string]string{"m.go": nestedFunc}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"m.go:3:6"}},
 	})
+}
+
+func TestFullParseRSSIndependentOfRuleCount(t *testing.T) {
+	fn := "// F is documented.\nfunc F(a, b int) int {\n\ts := 0\n\tfor i := 0; i < a; i++ {\n\t\ts += i * b\n\t}\n\treturn s\n}\n\n"
+	dir := materialize(t, map[string]string{"go.mod": goMod, "m.go": "// Package m is a fixture.\npackage m\n\n" + strings.Repeat(fn, 20000)})
+	measure := func(rules string) int64 {
+		r := run(t, dir, nil, "-no-cache", "-workers", "1", "-full-parse", "-rules", rules, ".")
+		noCrash(t, r)
+		return r.maxRSS
+	}
+	one := measure("doc-comment")
+	all := measure("doc-comment,no-init,clock-seam,env-root,adr-ref,forbid-call,deny-import,layout")
+	if all*100 > one*ruleRSSGrowth {
+		t.Errorf("peak RSS grows with the rule count: %d MiB with one rule, %d MiB with eight", one>>20, all>>20)
+	}
 }
 
 func TestLineDirectives(t *testing.T) {

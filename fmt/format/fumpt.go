@@ -65,7 +65,7 @@ func (c *Checker) Fumpt(src []byte, o gofumpt.Options, explicit, simplify bool) 
 		return VerdictUnknown
 	}
 	if !explicit && generated(f) {
-		if importsSorted(f) && !(simplify && simplifiable(f)) && c.printsAs(f, src) {
+		if importsSorted(f) && (!simplify || !simplifiable(f)) && c.printsAs(f, src) {
 			return VerdictClean
 		}
 		return VerdictUnknown

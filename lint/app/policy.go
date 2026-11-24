@@ -19,8 +19,8 @@ import (
 	"github.com/versatile-sh/vxc/lint/service"
 )
 
-// DefaultMemory is vxlint's collector target and soft limit (2 GiB) when neither the environment nor a memory: section sets them.
-var DefaultMemory = memory.Config{GCPercent: 400, Limit: "2GiB"}
+// DefaultMemory is vxlint's collector target and soft limit (auto, 2 GiB when the machine reports none) when neither the environment nor a memory: section sets them.
+var DefaultMemory = memory.Config{GCPercent: 400, Limit: "auto", Fallback: "2GiB"}
 
 func applyMemory(cfg *rules.Config) error {
 	var own memory.Config
@@ -85,7 +85,7 @@ func parseSection(sec config.Section, warn io.Writer) (*rules.Config, *delegatio
 func golangci(dir, modRoot string, warn io.Writer) (*rules.Config, *delegation, string, error) {
 	cfg, d, err := readThrough(dir, modRoot, warn)
 	if d == nil {
-		return cfg, d, "none: built-in defaults", err
+		return cfg, nil, "none: built-in defaults", err
 	}
 	return cfg, d, d.config + " (golangci-lint config, read through)", err
 }

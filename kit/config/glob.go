@@ -23,28 +23,45 @@ func (g *Glob) UnmarshalYAML(n *yaml.Node) error {
 
 func (g Glob) match(rel string) bool {
 	p := string(g)
-	if !strings.Contains(p, "/") {
-		p = "**/" + p
+	if strings.IndexByte(p, '/') < 0 {
+		return anyDepth(p, true, rel, true)
 	}
-	return segments(strings.Split(p, "/"), strings.Split(rel, "/"))
+	return segments(p, true, rel, true)
 }
 
-func segments(pat, name []string) bool {
-	switch {
-	case len(pat) == 0:
-		return len(name) == 0
-	case pat[0] == "**":
-		for i := 0; i <= len(name); i++ {
-			if segments(pat[1:], name[i:]) {
-				return true
-			}
+func cut(s string) (head, rest string, more bool) {
+	if i := strings.IndexByte(s, '/'); i >= 0 {
+		return s[:i], s[i+1:], true
+	}
+	return s, "", false
+}
+
+func anyDepth(pat string, patOK bool, name string, nameOK bool) bool {
+	for {
+		if segments(pat, patOK, name, nameOK) {
+			return true
 		}
-		return false
-	case len(name) == 0:
+		if !nameOK {
+			return false
+		}
+		_, name, nameOK = cut(name)
+	}
+}
+
+func segments(pat string, patOK bool, name string, nameOK bool) bool {
+	if !patOK {
+		return !nameOK
+	}
+	head, rest, restOK := cut(pat)
+	if head == "**" {
+		return anyDepth(rest, restOK, name, nameOK)
+	}
+	if !nameOK {
 		return false
 	}
-	ok, _ := path.Match(pat[0], name[0])
-	return ok && segments(pat[1:], name[1:])
+	seg, tail, tailOK := cut(name)
+	ok, _ := path.Match(head, seg)
+	return ok && segments(rest, restOK, tail, tailOK)
 }
 
 func anyMatch(globs []Glob, rel string) bool {

@@ -283,20 +283,20 @@ func (m *modules) replacement(v module.Version) (module.Version, bool) {
 	return r, ok
 }
 
-func (m *modules) isMain(path string) bool {
-	_, ok := m.mainFile[path]
+func (m *modules) isMain(modPath string) bool {
+	_, ok := m.mainFile[modPath]
 	return ok
 }
 
-func (m *modules) version(path string, full bool) string {
-	if m.isMain(path) {
+func (m *modules) version(modPath string, full bool) string {
+	if m.isMain(modPath) {
 		return ""
 	}
 	if m.pruned && !full {
-		return m.roots[path]
+		return m.roots[modPath]
 	}
 	m.graphOnce.Do(m.loadGraph)
-	return m.selected[path]
+	return m.selected[modPath]
 }
 
 func (m *modules) summary(v module.Version) ([]module.Version, bool, error) {
@@ -442,21 +442,21 @@ func (m *modules) loadGraph() {
 	}
 }
 
-func (m *modules) selectedOrMain(path string) string {
-	if m.isMain(path) {
+func (m *modules) selectedOrMain(modPath string) string {
+	if m.isMain(modPath) {
 		return ""
 	}
-	return m.selected[path]
+	return m.selected[modPath]
 }
 
-func (m *modules) module(path, version string) *Module {
-	v := module.Version{Path: path, Version: version}
+func (m *modules) module(modPath, version string) *Module {
+	v := module.Version{Path: modPath, Version: version}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if mod, ok := m.mods[v]; ok {
 		return mod
 	}
-	mod := &Module{Path: path, Version: version}
+	mod := &Module{Path: modPath, Version: version}
 	if r, ok := m.replacement(v); ok {
 		mod.Replace = &Module{Path: r.Path, Version: r.Version}
 		if r.Version == "" {

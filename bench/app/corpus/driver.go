@@ -194,7 +194,7 @@ func (r *runner) module(ctx context.Context, e Entry) []Result {
 	}
 	res = append(res, stage("parse", "go/parser", 10*time.Minute), stage("load", "go-list", 10*time.Minute))
 	listClean := res[1].Status == Pass && strings.Contains(res[1].Detail, "go list clean")
-	res = append(res, r.fmtStage(ctx, dir, e)...)
+	res = append(res, r.fmtStage(ctx, dir)...)
 	res = append(res, r.lintStage(ctx, dir, listClean && e.ZipBytes <= r.cfg.TypedMaxZip)...)
 	st := stage("select", "reverse-import closure", 10*time.Minute)
 	res = append(res, st, stage("exec", "go-test", 8*time.Minute))
@@ -228,7 +228,7 @@ func finish(x Result) Result {
 
 var fmtPeers = map[string]string{"gofmt": "gofmt -s", "gofumpt": "gofumpt", "goimports": "goimports", "gci": "gci", "all": "chain gofmt+gofumpt+goimports+gci", "golines": "golines", "all-golines": "chain + golines"}
 
-func (r *runner) fmtStage(ctx context.Context, dir string, e Entry) []Result {
+func (r *runner) fmtStage(ctx context.Context, dir string) []Result {
 	name := filepath.Base(dir)
 	work := filepath.Join(r.cfg.Work, "fmtwork")
 	_ = os.RemoveAll(work)
@@ -303,10 +303,11 @@ func (r *runner) lintStage(ctx context.Context, dir string, typed bool) []Result
 		var failed, passed int
 		var detail []string
 		for _, l := range strings.Split(text, "\n") {
-			if m := subtest.FindStringSubmatch(l); m != nil && (m[1] != "" || !strings.HasPrefix(m[3], g.test+"/") && m[3] == g.test && !hasSubtests(text, g.test)) {
-				if m[2] == "PASS" {
+			if m := subtest.FindStringSubmatch(l); m != nil && (m[1] != "" || !strings.HasPrefix(m[3], g.test+"/") && m[3] == g.test && !hasSubtests(text)) {
+				switch m[2] {
+				case "PASS":
 					passed++
-				} else if m[2] == "FAIL" {
+				case "FAIL":
 					failed++
 					detail = append(detail, strings.TrimSpace(l))
 				}
@@ -322,7 +323,8 @@ func (r *runner) lintStage(ctx context.Context, dir string, typed bool) []Result
 			x.Status, x.Detail = Crash, firstLines(text, 6)
 		case failed > 0:
 			x.Status = Diff
-			x.Diffs = append(detail, firstLines(failText(text), 8))
+			detail = append(detail, firstLines(failText(text), 8))
+			x.Diffs = detail
 		case c == 0 && passed == 0:
 			x.Status, x.Detail = Skip, "no subtests ran"
 		default:
@@ -336,7 +338,7 @@ func (r *runner) lintStage(ctx context.Context, dir string, typed bool) []Result
 	return out
 }
 
-func hasSubtests(text, test string) bool { return strings.Contains(text, "    --- ") }
+func hasSubtests(text string) bool { return strings.Contains(text, "    --- ") }
 
 func failText(s string) string {
 	var keep []string
@@ -424,5 +426,5 @@ func (r *runner) goroot(ctx context.Context, dir string, e Entry, sub string) []
 		res = append(res, finish(x))
 	}
 	r.fmtLimit = 40 * time.Minute
-	return append(res, r.fmtStage(ctx, dir, e)...)
+	return append(res, r.fmtStage(ctx, dir)...)
 }

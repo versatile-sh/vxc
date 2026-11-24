@@ -41,14 +41,27 @@ type Info struct {
 	TooDeep    bool
 }
 
-type scope map[uint32]int32
+type binding struct{ sym, depth int32 }
+
+type restore struct {
+	name uint32
+	old  binding
+}
+
+type label struct {
+	name uint32
+	sym  int32
+}
 
 // Resolver resolves files one at a time and reuses its buffers; it is not safe for concurrent use.
 type Resolver struct {
 	f       *ast.File
 	info    *Info
-	scopes  []scope
-	labels  []scope
+	bind    []binding
+	undo    []restore
+	marks   []int
+	labels  []label
+	bodies  []int
 	targets [][]ast.NodeID
 	pending []ast.NodeID
 	depth   int
@@ -70,7 +83,13 @@ func (r *Resolver) Resolve(f *ast.File, info *Info) {
 		info.Obj = info.Obj[:f.Len()]
 		clear(info.Obj)
 	}
-	r.scopes, r.labels, r.targets, r.pending = r.scopes[:0], r.labels[:0], r.targets[:0], r.pending[:0]
+	r.undo, r.marks, r.labels, r.bodies, r.targets, r.pending = r.undo[:0], r.marks[:0], r.labels[:0], r.bodies[:0], r.targets[:0], r.pending[:0]
+	if cap(r.bind) < len(f.NameOff) {
+		r.bind = make([]binding, len(f.NameOff))
+	} else {
+		r.bind = r.bind[:len(f.NameOff)]
+		clear(r.bind)
+	}
 	r.depth = 1
 	if f.Aborted || f.Len() < 2 {
 		return
@@ -83,14 +102,13 @@ func (r *Resolver) Resolve(f *ast.File, info *Info) {
 			info.TooDeep = true
 		}
 	}()
-	r.scopes = append(r.scopes, scope{})
+	r.marks = append(r.marks, 0)
 	for _, d := range f.Root(1).Decls() {
 		r.walk(d)
 	}
-	pkg := r.scopes[0]
 	for _, id := range r.pending {
-		if sym, ok := pkg[r.name(id)]; ok {
-			info.Obj[id] = sym + 1
+		if b := r.bind[r.name(id)]; b.sym != 0 {
+			info.Obj[id] = b.sym
 		} else {
 			info.Unresolved = append(info.Unresolved, id)
 		}
@@ -104,15 +122,28 @@ func (r *Resolver) openScope() {
 	if r.depth > maxScopeDepth {
 		panic(tooDeep{})
 	}
-	r.scopes = append(r.scopes, scope{})
+	r.marks = append(r.marks, len(r.undo))
 }
 
 func (r *Resolver) closeScope() {
 	r.depth--
-	r.scopes = r.scopes[:len(r.scopes)-1]
+	mark := r.marks[len(r.marks)-1]
+	for i := len(r.undo) - 1; i >= mark; i-- {
+		r.bind[r.undo[i].name] = r.undo[i].old
+	}
+	r.undo = r.undo[:mark]
+	r.marks = r.marks[:len(r.marks)-1]
 }
 
-func (r *Resolver) top() scope { return r.scopes[len(r.scopes)-1] }
+func (r *Resolver) bindTop(name uint32, sym int32) {
+	r.undo = append(r.undo, restore{name, r.bind[name]})
+	r.bind[name] = binding{sym + 1, int32(len(r.marks))}
+}
+
+func (r *Resolver) inTop(name uint32) (int32, bool) {
+	b := r.bind[name]
+	return b.sym - 1, b.sym != 0 && b.depth == int32(len(r.marks))
+}
 
 func (r *Resolver) newSymbol(kind Kind, ident, decl ast.NodeID, data int32) int32 {
 	in := r.info
@@ -125,7 +156,7 @@ func (r *Resolver) newSymbol(kind Kind, ident, decl ast.NodeID, data int32) int3
 	return int32(len(in.Kind) - 1)
 }
 
-func (r *Resolver) declare(decl ast.NodeID, data int32, s scope, kind Kind, idents ...ast.NodeID) {
+func (r *Resolver) declare(decl ast.NodeID, data int32, kind Kind, idents ...ast.NodeID) {
 	for _, id := range idents {
 		name := r.name(id)
 		sym := r.newSymbol(kind, id, decl, data)
@@ -133,15 +164,14 @@ func (r *Resolver) declare(decl ast.NodeID, data int32, s scope, kind Kind, iden
 			r.info.Obj[id] = sym + 1
 		}
 		if name != ast.Blank {
-			if _, ok := s[name]; !ok {
-				s[name] = sym
+			if _, ok := r.inTop(name); !ok {
+				r.bindTop(name, sym)
 			}
 		}
 	}
 }
 
 func (r *Resolver) shortVarDecl(decl ast.NodeID, lhs []ast.NodeID) {
-	top := r.top()
 	for _, x := range lhs {
 		if r.f.Kind[x] != ast.KindIdent {
 			continue
@@ -152,10 +182,10 @@ func (r *Resolver) shortVarDecl(decl ast.NodeID, lhs []ast.NodeID) {
 		if name == ast.Blank {
 			continue
 		}
-		if alt, ok := top[name]; ok {
+		if alt, ok := r.inTop(name); ok {
 			r.info.Obj[x] = alt + 1
 		} else {
-			top[name] = sym
+			r.bindTop(name, sym)
 		}
 	}
 }
@@ -165,13 +195,11 @@ func (r *Resolver) resolve(id ast.NodeID, collect bool) {
 	if name == ast.Blank {
 		return
 	}
-	for i := len(r.scopes) - 1; i >= 0; i-- {
-		if sym, ok := r.scopes[i][name]; ok {
-			if r.f.Kind[r.info.Decl[sym]] != ast.KindIdent {
-				r.info.Obj[id] = sym + 1
-			}
-			return
+	if b := r.bind[name]; b.sym != 0 {
+		if r.f.Kind[r.info.Decl[b.sym-1]] != ast.KindIdent {
+			r.info.Obj[id] = b.sym
 		}
+		return
 	}
 	if collect {
 		r.info.Obj[id] = unresolvedMark
@@ -242,7 +270,7 @@ func (r *Resolver) walk(id ast.NodeID) {
 		r.closeScope()
 	case ast.KindLabeledStmt:
 		n := f.LabeledStmt(id)
-		r.declare(id, -1, r.labels[len(r.labels)-1], Lbl, n.Label())
+		r.declareLabel(id, n.Label())
 		r.walk(n.Stmt())
 	case ast.KindAssignStmt:
 		n := f.AssignStmt(id)
@@ -379,12 +407,12 @@ func (r *Resolver) walkGenDecl(id ast.NodeID) {
 			s := f.ValueSpec(spec)
 			r.walkList(s.Values())
 			r.walk(s.Type())
-			r.declare(spec, int32(i), r.top(), kind, s.Names()...)
+			r.declare(spec, int32(i), kind, s.Names()...)
 		}
 	case scan.Type:
 		for _, spec := range n.Specs() {
 			s := f.TypeSpec(spec)
-			r.declare(spec, -1, r.top(), Typ, s.Name())
+			r.declare(spec, -1, Typ, s.Name())
 			if s.TypeParams() != 0 {
 				r.openScope()
 				opened++
@@ -415,7 +443,7 @@ func (r *Resolver) walkFuncDecl(id ast.NodeID) {
 	r.walkBody(n.Body())
 	r.closeScope()
 	if n.Recv() == 0 && string(f.Name(r.name(n.Name()))) != "init" {
-		r.declare(id, -1, r.scopes[0], Fun, n.Name())
+		r.declare(id, -1, Fun, n.Name())
 	}
 }
 
@@ -441,7 +469,7 @@ func (r *Resolver) declareList(list ast.NodeID, kind Kind) {
 		return
 	}
 	for _, fl := range r.f.FieldList(list).List() {
-		r.declare(fl, -1, r.top(), kind, r.f.Field(fl).Names()...)
+		r.declare(fl, -1, kind, r.f.Field(fl).Names()...)
 	}
 }
 
@@ -474,7 +502,7 @@ func (r *Resolver) walkRecv(recv ast.NodeID) {
 	}
 	for _, e := range declare {
 		if f.Kind[e] == ast.KindIdent {
-			r.declare(e, -1, r.top(), Typ, e)
+			r.declare(e, -1, Typ, e)
 		} else {
 			resolve = append(resolve, e)
 		}
@@ -505,20 +533,39 @@ func (r *Resolver) walkBody(body ast.NodeID) {
 		return
 	}
 	b := r.f.BlockStmt(body)
-	r.labels = append(r.labels, scope{})
+	r.bodies = append(r.bodies, len(r.labels))
 	r.targets = append(r.targets, nil)
 	if b.Lazy()&1 == 0 {
 		r.walkList(b.List())
 	}
 	n := len(r.targets) - 1
-	labels := r.labels[len(r.labels)-1]
+	base := r.bodies[n]
 	for _, id := range r.targets[n] {
-		if sym, ok := labels[r.name(id)]; ok {
+		if sym, ok := r.findLabel(base, r.name(id)); ok {
 			r.info.Obj[id] = sym + 1
 		}
 	}
 	r.targets = r.targets[:n]
-	r.labels = r.labels[:len(r.labels)-1]
+	r.labels = r.labels[:base]
+	r.bodies = r.bodies[:n]
+}
+
+func (r *Resolver) findLabel(base int, name uint32) (int32, bool) {
+	for _, l := range r.labels[base:] {
+		if l.name == name {
+			return l.sym, true
+		}
+	}
+	return 0, false
+}
+
+func (r *Resolver) declareLabel(decl, ident ast.NodeID) {
+	name := r.name(ident)
+	sym := r.newSymbol(Lbl, ident, decl, -1)
+	r.info.Obj[ident] = sym + 1
+	if _, ok := r.findLabel(r.bodies[len(r.bodies)-1], name); name != ast.Blank && !ok {
+		r.labels = append(r.labels, label{name, sym})
+	}
 }
 
 // Of returns the symbol identifier node id refers to, and false when it refers to none in the file.

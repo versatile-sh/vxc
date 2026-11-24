@@ -14,11 +14,14 @@ var (
 	errMultiline   = errors.New("printer: node does not fit on one line")
 )
 
+const keptOutputBytes = 1 << 20
+
 var unsupportedKinds = []vx.Kind{vx.KindBadExpr, vx.KindBadStmt, vx.KindBadDecl, vx.KindEmptyPath, vx.KindMisplacedAssign}
 
 // Printer prints files one at a time, reusing its buffers; it is not safe for concurrent use.
 type Printer struct {
 	src source
+	out []byte
 }
 
 // Print appends to buf what gofmt's printer writes for f, a file vxc_parser parsed with every body and no error; ok is
@@ -42,9 +45,16 @@ func (pr *Printer) Print(buf *bytes.Buffer, f *vx.File) (ok bool, err error) {
 	}()
 	pr.src.reset(f)
 	p := newPrinter(0, &pr.src)
+	p.output = pr.out[:0]
 	p.comments = pr.src.groups
 	p.printNode(1)
-	return true, p.finish(buf)
+	err = p.finish(buf)
+	if cap(p.output) <= keptOutputBytes {
+		pr.out = p.output
+	} else {
+		pr.out = nil
+	}
+	return true, err
 }
 
 // SameTokens reports whether nodes a and b of f are the same token sequence, which is go/ast structural equality.

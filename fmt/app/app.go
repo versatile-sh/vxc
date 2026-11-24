@@ -38,6 +38,7 @@ import (
 	"github.com/versatile-sh/vxc/fmt/migrate"
 	"github.com/versatile-sh/vxc/fmt/walk"
 	kitconfig "github.com/versatile-sh/vxc/kit/config"
+	"github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/kit/memory"
 
 	"github.com/versatile-sh/vxc/kit/engine"
@@ -133,7 +134,8 @@ func Main(args []string, in io.Reader, out, errOut io.Writer, getenv func(string
 	}
 	def := DefaultMemory
 	if !serve {
-		def.Limit = strconv.FormatInt(heapLimit(pipe), 10)
+		def.Limit = "auto"
+		def.Fallback = strconv.FormatInt(heapLimit(pipe), 10)
 	}
 	if _, err := memory.Apply(getenv, cfg.Memory, def); err != nil {
 		return err
@@ -170,36 +172,36 @@ func Main(args []string, in io.Reader, out, errOut io.Writer, getenv func(string
 }
 
 func parseFlags(args []string, errOut io.Writer) (*options, []string, error) {
-	fs := flag.NewFlagSet("vxfmt", flag.ContinueOnError)
-	fs.SetOutput(errOut)
+	flagSet := flag.NewFlagSet("vxfmt", flag.ContinueOnError)
+	flagSet.SetOutput(errOut)
 	o := &options{}
-	list := fs.Bool("l", false, "list files whose formatting differs")
-	write := fs.Bool("w", false, "write the result to the source file instead of standard output")
-	doDiff := fs.Bool("d", false, "print diffs instead of rewriting files; exit 1 when a file differs")
-	check := fs.Bool("check", false, "list files whose formatting differs and exit 1 when one does (for CI)")
-	fs.StringVar(&o.configPath, "config", "", "path of the "+config.FileName+", or of a vxc.yml whose fmt: section to use (default: the fmt: section of the nearest vxc.yml, else the nearest "+config.FileName+" up from the current directory)")
-	fs.BoolVar(&o.noConfig, "no-config", false, "ignore vxc.yml and "+config.FileName+" and run gofmt -s")
-	fs.BoolVar(&o.explain, "explain-config", false, "print which configuration file the run uses, and any it ignores, to stderr")
-	fs.BoolVar(&o.noCache, "no-cache", false, "do not read or write the cache of files known to be formatted")
-	fs.StringVar(&o.cacheDir, "cache-dir", "", "cache directory (default: $VXFMT_CACHE, else the user cache directory)")
-	fs.IntVar(&o.workers, "workers", runtime.GOMAXPROCS(0), "parallel workers")
-	fs.StringVar(&o.stdinName, "stdin-filename", "", "file name standard input stands for, for its module and siblings")
-	fs.StringVar(&o.enable, "enable", "", "comma-separated formatters to run, replacing the config's list: "+strings.Join(config.Order, ", "))
-	lineRange := fs.String("lines", "", "start:end, 1-based and inclusive: keep only the changes that touch these lines (one file or standard input)")
-	tokenCheck := fs.Bool("token-check", true, "prove an already formatted file with vxc_parser and vxc_printer before the go/printer pipeline (gofmt profile); overrides settings.gofmt.token-check")
-	fixedPoint := fs.Bool("gofumpt-fixed-point", false, "run gofumpt until its output is stable instead of printing its first pass; overrides settings.gofumpt.fixed-point and VXFMT_GOFUMPT_FIXED_POINT")
-	fs.BoolVar(&o.stats, "stats", false, "print counts of cached, fast-path, reformatted and changed files to standard error")
-	fs.Usage = func() {
+	list := flagSet.Bool("l", false, "list files whose formatting differs")
+	write := flagSet.Bool("w", false, "write the result to the source file instead of standard output")
+	doDiff := flagSet.Bool("d", false, "print diffs instead of rewriting files; exit 1 when a file differs")
+	check := flagSet.Bool("check", false, "list files whose formatting differs and exit 1 when one does (for CI)")
+	flagSet.StringVar(&o.configPath, "config", "", "path of the "+config.FileName+", or of a vxc.yml whose fmt: section to use (default: the fmt: section of the nearest vxc.yml, else the nearest "+config.FileName+" up from the current directory)")
+	flagSet.BoolVar(&o.noConfig, "no-config", false, "ignore vxc.yml and "+config.FileName+" and run gofmt -s")
+	flagSet.BoolVar(&o.explain, "explain-config", false, "print which configuration file the run uses, and any it ignores, to stderr")
+	flagSet.BoolVar(&o.noCache, "no-cache", false, "do not read or write the cache of files known to be formatted")
+	flagSet.StringVar(&o.cacheDir, "cache-dir", "", "cache directory (default: $VXFMT_CACHE, else the user cache directory)")
+	flagSet.IntVar(&o.workers, "workers", runtime.GOMAXPROCS(0), "parallel workers")
+	flagSet.StringVar(&o.stdinName, "stdin-filename", "", "file name standard input stands for, for its module and siblings")
+	flagSet.StringVar(&o.enable, "enable", "", "comma-separated formatters to run, replacing the config's list: "+strings.Join(config.Order, ", "))
+	lineRange := flagSet.String("lines", "", "start:end, 1-based and inclusive: keep only the changes that touch these lines (one file or standard input)")
+	tokenCheck := flagSet.Bool("token-check", true, "prove an already formatted file with vxc_parser and vxc_printer before the go/printer pipeline (gofmt profile); overrides settings.gofmt.token-check")
+	fixedPoint := flagSet.Bool("gofumpt-fixed-point", false, "run gofumpt until its output is stable instead of printing its first pass; overrides settings.gofumpt.fixed-point and VXFMT_GOFUMPT_FIXED_POINT")
+	flagSet.BoolVar(&o.stats, "stats", false, "print counts of cached, fast-path, reformatted and changed files to standard error")
+	flagSet.Usage = func() {
 		fmt.Fprintln(errOut, "usage: vxfmt [flags] [path ...]\n       vxfmt lsp [flags]\n       vxfmt migrate [flags] [dir]\n       vxfmt version")
-		fs.PrintDefaults()
+		flagSet.PrintDefaults()
 	}
-	if err := fs.Parse(args); err != nil {
+	if err := flagSet.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return nil, nil, nil
 		}
 		return nil, nil, err
 	}
-	fs.Visit(func(f *flag.Flag) {
+	flagSet.Visit(func(f *flag.Flag) {
 		switch f.Name {
 		case "token-check":
 			o.tokenCheck = tokenCheck
@@ -213,7 +215,7 @@ func parseFlags(args []string, errOut io.Writer) (*options, []string, error) {
 			n++
 		}
 	}
-	if n > 1 && !(*list && *write) {
+	if n > 1 && (!*list || !*write) {
 		return nil, nil, errors.New("-l, -w, -d and -check are exclusive, except -l with -w")
 	}
 	switch {
@@ -236,10 +238,10 @@ func parseFlags(args []string, errOut io.Writer) (*options, []string, error) {
 		}
 		o.lines = &[2]int{start - 1, end - 1}
 	}
-	if fs.NArg() == 0 && o.mode == modeWrite {
+	if flagSet.NArg() == 0 && o.mode == modeWrite {
 		return nil, nil, errors.New("cannot use -w with standard input")
 	}
-	return o, fs.Args(), nil
+	return o, flagSet.Args(), nil
 }
 
 func applyOverrides(cfg *config.Config, o *options, getenv func(string) string) error {
@@ -456,7 +458,7 @@ type runner struct {
 const inflightBytes = 4 << 20
 
 // DefaultMemory is vxfmt's collector target when neither GOGC nor a memory: section sets one; outside vxfmt lsp the default
-// limit is a soft 64 MiB, 128 MiB with goimports.
+// limit is auto, falling back to a soft 64 MiB (128 MiB with goimports).
 var DefaultMemory = memory.Config{GCPercent: 400}
 
 const (
@@ -587,7 +589,10 @@ func underAny(p string, roots []string) bool {
 	return false
 }
 
+var fileSpan = debug.NewSpan("fmt.file")
+
 func (r *runner) one(c *format.Checker, f walk.File) result {
+	defer fileSpan.Start()()
 	info, err := os.Stat(f.Path)
 	if err != nil {
 		r.failed.Add(1)

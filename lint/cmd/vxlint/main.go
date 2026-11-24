@@ -4,10 +4,14 @@ package main
 import (
 	"os"
 
+	"github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/lint/app"
 	"github.com/versatile-sh/vxc/lint/app/typedhost"
 )
 
 func main() {
-	os.Exit(app.Tool{Host: typedhost.Host{}}.Main("vxlint", os.Args[1:], os.Stdout, os.Stderr))
+	stop := debug.Begin(os.Getenv, os.Stderr)
+	code := app.Tool{Host: typedhost.Host{}}.Main("vxlint", os.Args[1:], os.Stdout, os.Stderr)
+	stop()
+	os.Exit(code)
 }

@@ -278,6 +278,8 @@ type graph struct {
 	nodes   []Node
 	objects map[types.Object]NodeID
 
+	paths objectpath.Encoder
+
 	// package-level named types
 	namedTypes     []*types.TypeName
 	interfaceTypes []*types.Interface
@@ -336,7 +338,7 @@ func (g *graph) objectToObject(obj types.Object) Object {
 
 	var path ObjectPath
 	if relevant {
-		objPath, _ := objectpath.For(obj)
+		objPath, _ := g.paths.For(obj)
 		if objPath != "" {
 			path = ObjectPath{
 				PkgPath: obj.Pkg().Path(),

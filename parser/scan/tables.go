@@ -62,7 +62,30 @@ var (
 	})
 	simple  = byteTable(func(c byte) bool { return c != 0 && strings.IndexByte("abfnrtv\\", c) >= 0 })
 	numSlow = byteTable(func(c byte) bool { return strings.IndexByte(".eEpPiI_xXoObB", c) >= 0 })
-	shape   = byteTable(func(c byte) uint8 {
+	punct   = byteTable(func(c byte) Kind {
+		switch c {
+		case '(':
+			return Lparen
+		case ')':
+			return Rparen
+		case '{':
+			return Lbrace
+		case '}':
+			return Rbrace
+		case '[':
+			return Lbrack
+		case ']':
+			return Rbrack
+		case ',':
+			return Comma
+		case ';':
+			return Semicolon
+		case '~':
+			return Tilde
+		}
+		return Illegal
+	})
+	shape = byteTable(func(c byte) uint8 {
 		switch Kind(c) {
 		case Lparen, Lbrack, Lbrace:
 			return shapeOpen

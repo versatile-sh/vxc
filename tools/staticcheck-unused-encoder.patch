@@ -1,0 +1,20 @@
+--- c/unused/unused.go
++++ i/unused/unused.go
+@@ -278,6 +278,8 @@
+ 	nodes   []Node
+ 	objects map[types.Object]NodeID
+ 
++	paths objectpath.Encoder
++
+ 	// package-level named types
+ 	namedTypes     []*types.TypeName
+ 	interfaceTypes []*types.Interface
+@@ -336,7 +338,7 @@
+ 
+ 	var path ObjectPath
+ 	if relevant {
+-		objPath, _ := objectpath.For(obj)
++		objPath, _ := g.paths.For(obj)
+ 		if objPath != "" {
+ 			path = ObjectPath{
+ 				PkgPath: obj.Pkg().Path(),

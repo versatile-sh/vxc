@@ -99,8 +99,8 @@ func probeVersion(argv0 string) string {
 func toolName(argv0 string) string { return filepath.Base(argv0) }
 
 func summaryRow(r measure.Row, sum measure.Summary) measure.Row {
-	n, med, min, cpu, rss := sum.Runs, measure.Round4(sum.WallMedian.Seconds()), measure.Round4(sum.WallMin.Seconds()), measure.Round4(sum.CPUMedian.Seconds()), measure.Round4(float64(sum.RSSMedian)/1024)
-	r.Runs, r.MedianS, r.MinS, r.CPUS, r.RSSMB = &n, &med, &min, &cpu, &rss
+	n, med, wallMin, cpu, rss := sum.Runs, measure.Round4(sum.WallMedian.Seconds()), measure.Round4(sum.WallMin.Seconds()), measure.Round4(sum.CPUMedian.Seconds()), measure.Round4(float64(sum.RSSMedian)/1024)
+	r.Runs, r.MedianS, r.MinS, r.CPUS, r.RSSMB = &n, &med, &wallMin, &cpu, &rss
 	if sum.TreeMedian > 0 {
 		tree := measure.Round4(float64(sum.TreeMedian) / 1024)
 		r.TreeRSSMB = &tree

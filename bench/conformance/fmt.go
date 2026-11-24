@@ -1,6 +1,7 @@
 package conformance
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"os"
@@ -41,10 +42,10 @@ func goFiles(s *Scenario) []string {
 type filter func(file string) (ran, error)
 
 func formatted(ctx context.Context, dir string, env []string, s *Scenario, name string, args ...string) (Observation, map[string][]byte, error) {
-	return formattedWith(dir, s, func(f string) (ran, error) { return command(ctx, dir, env, name, append(args, f)...) })
+	return formattedWith(s, func(f string) (ran, error) { return command(ctx, dir, env, name, append(args, f)...) })
 }
 
-func formattedWith(dir string, s *Scenario, run filter) (Observation, map[string][]byte, error) {
+func formattedWith(s *Scenario, run filter) (Observation, map[string][]byte, error) {
 	o := Observation{Class: Clean}
 	outs := map[string][]byte{}
 	for _, f := range goFiles(s) {
@@ -63,7 +64,7 @@ func formattedWith(dir string, s *Scenario, run filter) (Observation, map[string
 			continue
 		}
 		outs[f] = r.stdout
-		if o.Class == Clean && string(r.stdout) != string(input(s, f)) {
+		if o.Class == Clean && !bytes.Equal(r.stdout, input(s, f)) {
 			o.Class = Findings
 		}
 		for i, l := range strings.Split(string(r.stdout), "\n") {
@@ -84,9 +85,8 @@ func input(s *Scenario, name string) []byte {
 
 const unstablePeer = "unstable-peer"
 
-// Vxfmt is the vxfmt side: the binary at bin on each Go file of the scenario, with the flags of the one peer the
-// scenario is compared with. Every output is formatted a second time and must not change, unless the scenario is tagged
-// unstable-peer: the peer's own output changes on a rerun, and vxfmt prints the peer's output by default.
+// Vxfmt is the vxfmt side: the binary at bin on each Go file, with the flags of the scenario's one peer.
+// Every output must be stable under a second format, unless the scenario is tagged unstable-peer.
 func Vxfmt(base []string, bin string) Side {
 	return Side{
 		Name:    "vxfmt",
@@ -118,7 +118,7 @@ func Vxfmt(base []string, bin string) Side {
 				if err != nil {
 					return o, err
 				}
-				if r.exit != 0 || string(r.stdout) != string(out) {
+				if r.exit != 0 || !bytes.Equal(r.stdout, out) {
 					return o, fmt.Errorf("vxfmt is not idempotent on %s with %v", f, args)
 				}
 			}
@@ -150,7 +150,7 @@ func GolangciFmt(base []string, peer, config string, version func(ctx context.Co
 				return Observation{}, err
 			}
 			env := append(Env(base, s), "GOLANGCI_LINT_CACHE="+golangciCache(s))
-			o, _, err := formattedWith(dir, s, func(f string) (ran, error) {
+			o, _, err := formattedWith(s, func(f string) (ran, error) {
 				r, err := command(ctx, dir, env, "golangci-lint", "fmt", "-c", cfg, f)
 				if err != nil || r.exit != 0 {
 					return r, err

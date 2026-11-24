@@ -4,6 +4,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"unsafe"
 
 	vx "github.com/versatile-sh/vxc/parser/ast"
 )
@@ -40,7 +41,7 @@ func (s *source) subPrinter() *printer {
 func (s *source) release(p *printer) { s.free = append(s.free, p) }
 
 func (s *source) reset(f *vx.File) {
-	s.f, s.text, s.line = f, string(f.Src), 0
+	s.f, s.text, s.line = f, unsafe.String(unsafe.SliceData(f.Src), len(f.Src)), 0
 	s.flat = s.flat[:0]
 	for _, t := range f.Comments {
 		s.flat = append(s.flat, comment{slash: s.tokPos(t), text: s.commentText(t)})

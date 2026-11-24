@@ -173,7 +173,7 @@ parser/version       the version pass: the gates that need no types (type alias,
 
 ## Code layout
 
-One Go workspace (`go.work`) with six modules; dependencies point inward: `lint` and `bench` import `parser`, `bench` imports `lint`, never the reverse; `test` imports only `kit`. Each module keeps the port, core, service, app and cmd layers it needs.
+One Go workspace (`go.work`) with six modules; dependencies point inward: `lint` and `bench` import `parser`, `bench` imports `lint`, never the reverse; `test` imports only `kit`; `kit/load` reads file headers with `parser/scan`, the one place `kit` imports `parser`. Each module keeps the port, core, service, app and cmd layers it needs.
 
 | Module | Folder | Role | Imports |
 |---|---|---|---|
@@ -184,7 +184,7 @@ One Go workspace (`go.work`) with six modules; dependencies point inward: `lint`
 | | `kit/nolint/` | Pure: `//nolint` directive placement, suppression and unused detection | `port`, standard library |
 | | `kit/peers/` | Pins every peer vxc is compared with in `peers.toml` (and what golangci-lint embeds); `Verify` fails when the installed peer differs. Read by conformance, the parity tests and `vxbench` | standard library |
 | | `kit/output/` | Pure: text, JSON, SARIF 2.1.0 and GitHub annotation output | `port`, standard library |
-| | `kit/load/` | Package loader: what `go list -e -deps [-test]` lists, without the go command (see below) | `golang.org/x/mod`, standard library |
+| | `kit/load/` | Package loader: what `go list -e -deps [-test]` lists, without the go command (see below) | `parser/scan`, `golang.org/x/mod`, standard library |
 | `lint` | `lint/golang/` | Go front end: file walk, build-constraint load, module paths | standard library |
 | | `lint/golang/scan/` | Former path of the scanner, aliasing `parser/scan` until its callers move | `parser/scan` |
 | | `lint/golang/shallow/` | Per-file choice between vxc_parser with lazy bodies and `go/parser`'s full parse, from the rules' body needs | `parser`, `kit/port` |
@@ -269,8 +269,11 @@ load.Load(cfg, "./...")
               GOMODCACHE/cache/download/*/@v/*.mod, as cmd/go's readModGraph does
   match       directory patterns walk the tree: skip testdata, "." and "_" names, nested modules, below vendor
   per package GOROOT (with GOROOT/src/vendor for standard importers), the main modules, then vendor/ or the module
-              cache; go/build.ImportDir under explicit GOOS, GOARCH, tags, cgo and go1.N release tags; embed
-              patterns resolved like cmd/go; packages load in parallel as their importers find them
+              cache; each directory's files are read by a header scanner on parser/scan that decides build
+              constraints, package names, imports and embed patterns as go/build does and declines whatever it cannot
+              prove (cgo, C and Fortran sources, syntax errors, a directory with no buildable file), which go/build.ImportDir
+              reads under explicit GOOS, GOARCH, tags, cgo and go1.N release tags; embed patterns resolved like cmd/go;
+              packages load in parallel as their importers find them
   checks      internal/ visibility, import cycles, case-insensitive import path and file name collisions
   tests       "p [p.test]", "p_test [p.test]", "p.test" and the dependencies recompiled for the test, as cmd/go
 ```

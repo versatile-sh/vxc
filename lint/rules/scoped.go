@@ -52,6 +52,11 @@ func (s *scoped) pick(f port.File) port.SyntaxRule {
 
 func (s *scoped) Name() string { return s.base.Name() }
 
+func (s *scoped) SilentOnGenerated() bool {
+	g, ok := s.base.(port.GeneratedSilent)
+	return ok && g.SilentOnGenerated()
+}
+
 func (s *scoped) Check(f port.File, report port.Report) { s.pick(f).Check(f, report) }
 
 type scopedBody struct{ *scoped }

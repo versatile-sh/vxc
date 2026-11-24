@@ -6,6 +6,8 @@ import (
 	"go/build"
 	"go/parser"
 	"go/token"
+	"io"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -53,12 +55,15 @@ func Load(path string) ([]byte, bool, error) {
 }
 
 // Load reads a file once and reports false when the build constraints exclude it, or when it imports "C" with cgo disabled.
-func (b *Build) Load(path string) ([]byte, bool, error) {
+func (b *Build) Load(path string) ([]byte, bool, error) { return b.LoadInto(path, nil) }
+
+// LoadInto is Load reading into buf when its capacity holds the file; the bytes are valid until buf is reused.
+func (b *Build) LoadInto(path string, buf []byte) ([]byte, bool, error) {
 	name := filepath.Base(path)
 	if ignoredName(name) || !strings.HasSuffix(name, ".go") || !goodName(&b.ctx, name) {
 		return nil, false, nil
 	}
-	src, err := os.ReadFile(path)
+	src, err := readInto(path, buf)
 	if err != nil {
 		return nil, false, err
 	}
@@ -67,6 +72,35 @@ func (b *Build) Load(path string) ([]byte, bool, error) {
 		return nil, false, err
 	}
 	return src, ok && (b.ctx.CgoEnabled || !importsC(src)), nil
+}
+
+func readInto(path string, buf []byte) ([]byte, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	size := 0
+	if info, err := f.Stat(); err == nil && info.Size() < math.MaxInt32 {
+		size = int(info.Size())
+	}
+	if cap(buf) < size+1 {
+		buf = make([]byte, 0, max(size+1, 512))
+	}
+	data := buf[:0]
+	for {
+		n, err := f.Read(data[len(data):cap(data)])
+		data = data[:len(data)+n]
+		if err != nil {
+			if err == io.EOF {
+				err = nil
+			}
+			return data, err
+		}
+		if len(data) == cap(data) {
+			data = append(data, 0)[:len(data)]
+		}
+	}
 }
 
 func importsC(src []byte) bool {

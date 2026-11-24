@@ -1,5 +1,5 @@
-// Package load lists the packages that patterns name and all they import, as go list -e -deps [-test] does,
-// without the go command: modules from go.mod, go.work, vendor/modules.txt and the module cache, files from go/build.
+// Package load lists the packages that patterns name and all they import, as go list -e -deps [-test] does, without the go
+// command: modules from go.mod, go.work, vendor/modules.txt and the module cache, files from a scanner that defers to go/build.
 package load
 
 import (
@@ -120,7 +120,8 @@ func Load(cfg Config, patterns ...string) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	l := &loader{cfg: cfg, ctx: buildContext(cfg), mods: mods, pkgs: map[string]*Package{}, roots: map[string]bool{}, sem: make(chan struct{}, cfg.Workers)}
+	ctx := buildContext(cfg)
+	l := &loader{cfg: cfg, ctx: ctx, fast: newMatcher(ctx), mods: mods, pkgs: map[string]*Package{}, roots: map[string]bool{}, sem: make(chan struct{}, cfg.Workers)}
 	roots, err := l.match(patterns)
 	if err != nil {
 		return nil, err
@@ -153,6 +154,7 @@ func Load(cfg Config, patterns ...string) (*Result, error) {
 type loader struct {
 	cfg      Config
 	ctx      build.Context
+	fast     *matcher
 	mods     *modules
 	mu       sync.Mutex
 	pkgs     map[string]*Package
@@ -203,7 +205,7 @@ func goMinor(v string) (int, bool) {
 	return n, err == nil
 }
 
-func (l *loader) packageFor(path string, dir string, mod *Module, std bool) *Package {
+func (l *loader) packageFor(path, dir string, mod *Module, std bool) *Package {
 	l.mu.Lock()
 	p, ok := l.pkgs[path]
 	if !ok {

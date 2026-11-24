@@ -32,13 +32,13 @@ func fuzzPipelines(tb testing.TB, dir string) []*format.Pipeline {
 		tb.Fatal(err)
 	}
 	return []*format.Pipeline{
-		{GoFmt: &format.GoFmt{Simplify: true}, Project: proj},
-		{GoFumpt: &format.GoFumpt{}, Project: proj},
-		{GoFumpt: &format.GoFumpt{FixedPoint: true}, Project: proj},
-		{GoImports: &format.GoImports{LocalPrefix: "example.com"}, Project: proj, Source: src},
-		{Gci: gci, Project: proj},
-		{GoFmt: &format.GoFmt{Simplify: true}, GoFumpt: &format.GoFumpt{}, GoImports: &format.GoImports{}, Gci: gci, Project: proj, Source: src},
-		{GoFmt: &format.GoFmt{Simplify: true}, Gci: gci, Golines: &golines, Project: proj},
+		{GoFmt: &format.GoFmt{Simplify: true}, Project: proj, TokenCheck: true},
+		{GoFumpt: &format.GoFumpt{}, Project: proj, TokenCheck: true},
+		{GoFumpt: &format.GoFumpt{FixedPoint: true}, Project: proj, TokenCheck: true},
+		{GoImports: &format.GoImports{LocalPrefix: "example.com"}, Project: proj, TokenCheck: true, Source: src},
+		{Gci: gci, Project: proj, TokenCheck: true},
+		{GoFmt: &format.GoFmt{Simplify: true}, GoFumpt: &format.GoFumpt{}, GoImports: &format.GoImports{}, Gci: gci, Project: proj, TokenCheck: true, Source: src},
+		{GoFmt: &format.GoFmt{Simplify: true}, Gci: gci, Golines: &golines, Project: proj, TokenCheck: true},
 	}
 }
 

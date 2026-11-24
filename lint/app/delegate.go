@@ -9,12 +9,14 @@ import (
 	"errors"
 	"fmt"
 	"go/token"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
 
+	"github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/migrate"
 )
@@ -24,24 +26,30 @@ type delegation struct {
 	linters []string
 }
 
-type golangciReport struct {
-	Issues []struct {
-		FromLinter, Text string
-		Pos              struct {
-			Filename     string
-			Line, Column int
-		}
+type golangciIssue struct {
+	FromLinter, Text string
+	Pos              struct {
+		Filename     string
+		Line, Column int
 	}
 }
 
 var golangciVersion = regexp.MustCompile(`version v?(\d+)\.`)
+
+var delegateSpan = debug.NewSpan("lint.delegate")
 
 func startDelegate(ctx context.Context, d *delegation, root string) func() ([]port.Finding, error) {
 	if d == nil || len(d.linters) == 0 {
 		return func() ([]port.Finding, error) { return nil, nil }
 	}
 	done := make(chan delegated, 1)
-	go func() { done <- runDelegate(ctx, d, root) }()
+	plan := delegateEnv(availableMemory(), ownLimit(), os.Getenv)
+	go func() {
+		end := delegateSpan.Start()
+		r := runDelegate(ctx, d, root, plan)
+		end()
+		done <- r
+	}()
 	return func() ([]port.Finding, error) {
 		r := <-done
 		return r.found, r.err
@@ -53,7 +61,7 @@ type delegated struct {
 	err   error
 }
 
-func runDelegate(ctx context.Context, d *delegation, root string) delegated {
+func runDelegate(ctx context.Context, d *delegation, root string, env []string) delegated {
 	fail := func(err error) delegated {
 		return delegated{err: fmt.Errorf("golangci-lint for %s: %w", strings.Join(d.linters, ", "), err)}
 	}
@@ -91,29 +99,75 @@ func runDelegate(ctx context.Context, d *delegation, root string) delegated {
 	}
 	cmd := exec.CommandContext(ctx, bin, append(args, "./...")...)
 	cmd.Dir = root
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &stdout, &stderr
-	err = cmd.Run()
-	var ee *exec.ExitError
-	if err != nil && (!errors.As(err, &ee) || ee.ExitCode() != 1) {
-		return fail(fmt.Errorf("%w: %s", err, bytes.TrimSpace(stderr.Bytes())))
+	cmd.Env = append(os.Environ(), env...)
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	pipe, err := cmd.StdoutPipe()
+	if err != nil {
+		return fail(err)
 	}
-	var rep golangciReport
-	if raw := bytes.TrimSpace(stdout.Bytes()); len(raw) > 0 {
-		if err := json.NewDecoder(bytes.NewReader(raw)).Decode(&rep); err != nil {
-			return fail(fmt.Errorf("output: %w", err))
-		}
+	if err := cmd.Start(); err != nil {
+		return fail(err)
 	}
 	cwd, _ := os.Getwd()
-	found := make([]port.Finding, 0, len(rep.Issues))
-	for _, is := range rep.Issues {
+	var found []port.Finding
+	decErr := decodeIssues(pipe, func(is golangciIssue) {
 		file := is.Pos.Filename
 		if !filepath.IsAbs(file) {
 			file = filepath.Join(root, file)
 		}
 		found = append(found, port.Finding{Pos: token.Position{Filename: display(root, cwd, file), Line: is.Pos.Line, Column: is.Pos.Column}, Rule: is.FromLinter, Message: is.Text})
+	})
+	_, _ = io.Copy(io.Discard, pipe)
+	err = cmd.Wait()
+	var ee *exec.ExitError
+	if err != nil && (!errors.As(err, &ee) || ee.ExitCode() != 1) {
+		return fail(fmt.Errorf("%w: %s", err, bytes.TrimSpace(stderr.Bytes())))
+	}
+	if decErr != nil {
+		return fail(fmt.Errorf("output: %w", decErr))
 	}
 	return delegated{found: found}
+}
+
+func decodeIssues(r io.Reader, emit func(golangciIssue)) error {
+	dec := json.NewDecoder(r)
+	if _, err := dec.Token(); err != nil {
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		return err
+	}
+	for dec.More() {
+		key, err := dec.Token()
+		if err != nil {
+			return err
+		}
+		if k, _ := key.(string); !strings.EqualFold(k, "Issues") {
+			var skip json.RawMessage
+			if err := dec.Decode(&skip); err != nil {
+				return err
+			}
+			continue
+		}
+		if t, err := dec.Token(); err != nil || t == nil {
+			if err != nil {
+				return err
+			}
+			continue
+		}
+		for dec.More() {
+			var is golangciIssue
+			if err := dec.Decode(&is); err != nil {
+				return err
+			}
+			emit(is)
+		}
+		if _, err := dec.Token(); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func delegateSource(ctx context.Context, bin, config string, v2 bool) (map[string]any, error) {

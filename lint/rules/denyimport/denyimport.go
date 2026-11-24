@@ -71,6 +71,9 @@ func (r Rule) Configure(o Options) (Rule, error) {
 // Name returns the rule name.
 func (Rule) Name() string { return Name }
 
+// SilentOnGenerated reports that Check finds nothing in a generated file.
+func (Rule) SilentOnGenerated() bool { return true }
+
 func (l List) applies(f port.File) bool {
 	switch {
 	case l.Files == "tests" && !f.Test, l.Files == "sources" && f.Test:

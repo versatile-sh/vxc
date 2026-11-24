@@ -32,6 +32,13 @@ func TestRunMemoKeyCoversEveryInput(t *testing.T) {
 		"version":  func(_ *Env, _ []*Package, o *Options) { o.Version = "w" },
 		"file sum": func(_ *Env, p []*Package, _ *Options) { p[0].Sums = []cache.Key{{2}} },
 		"go":       func(e *Env, _ []*Package, _ *Options) { e.GoVersion = "go1.28" },
+		"goos":     func(e *Env, _ []*Package, _ *Options) { e.GOOS = "plan9" },
+		"goarch":   func(e *Env, _ []*Package, _ *Options) { e.GOARCH = "arm64" },
+		"cgo":      func(e *Env, _ []*Package, _ *Options) { e.CgoEnabled = "1" },
+		"goflags":  func(e *Env, _ []*Package, _ *Options) { e.GoFlags = "-tags=x" },
+		"goexp":    func(e *Env, _ []*Package, _ *Options) { e.Experiment = "x" },
+		"goroot":   func(e *Env, _ []*Package, _ *Options) { e.GOROOT = "/other" },
+		"tags":     func(e *Env, _ []*Package, _ *Options) { e.Tags = []string{"x"} },
 		"go files": func(_ *Env, p []*Package, _ *Options) { p[0].GoFiles = []string{"/src/m/n.go"} },
 	}
 	for name, change := range changes {

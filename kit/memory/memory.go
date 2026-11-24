@@ -5,17 +5,21 @@ package memory
 import (
 	"fmt"
 	"math"
+	"os"
+	"runtime"
 	"runtime/debug"
+	"runtime/metrics"
 	"strconv"
 	"strings"
 	"sync/atomic"
 )
 
 // Config is a memory: section. GCPercent is the collector target (GOGC) and Limit the soft memory limit, in GOMEMLIMIT's
-// syntax (512MiB, 2GiB) or off; zero values leave the setting to the next source.
+// syntax (512MiB, 2GiB), off, or auto (0.75 of the machine's ceiling, Fallback when unreadable); zero values leave the setting to the next source.
 type Config struct {
 	GCPercent int    `yaml:"gc_percent,omitempty"`
 	Limit     string `yaml:"limit,omitempty"`
+	Fallback  string `yaml:"-"`
 }
 
 // Over returns c with the settings it leaves unset taken from base.
@@ -26,6 +30,9 @@ func (c Config) Over(base Config) Config {
 	if c.Limit == "" {
 		c.Limit = base.Limit
 	}
+	if c.Fallback == "" {
+		c.Fallback = base.Fallback
+	}
 	return c
 }
 
@@ -34,7 +41,7 @@ func (c Config) Validate() error {
 	if c.GCPercent < 0 {
 		return fmt.Errorf("memory.gc_percent: %d is not a positive percentage", c.GCPercent)
 	}
-	if c.Limit != "" {
+	if c.Limit != "" && c.Limit != "auto" {
 		if _, err := ParseLimit(c.Limit); err != nil {
 			return fmt.Errorf("memory.limit: %w", err)
 		}
@@ -82,10 +89,26 @@ func Apply(getenv func(string) string, cfg, def Config) (Config, error) {
 	if getenv("GOMEMLIMIT") != "" {
 		cfg.Limit = ""
 	} else if cfg.Limit != "" {
-		n, _ := ParseLimit(cfg.Limit)
-		debug.SetMemoryLimit(n)
+		if n, ok := resolve(cfg); ok {
+			debug.SetMemoryLimit(n)
+		}
 	}
 	return cfg, nil
+}
+
+func resolve(cfg Config) (int64, bool) {
+	if cfg.Limit != "auto" {
+		n, err := ParseLimit(cfg.Limit)
+		return n, err == nil
+	}
+	if n, ok := Auto(os.ReadFile); ok {
+		return n, true
+	}
+	if cfg.Fallback == "" {
+		return 0, false
+	}
+	n, err := ParseLimit(cfg.Fallback)
+	return n, err == nil
 }
 
 var chosen atomic.Bool
@@ -98,4 +121,61 @@ func Phase(percent int) func() {
 	}
 	prev := debug.SetGCPercent(percent)
 	return func() { debug.SetGCPercent(prev) }
+}
+
+// HeapGoalCap bounds the heap goal of a memory-heavy phase, whatever the soft limit.
+const HeapGoalCap = 2560 << 20
+
+// HeapGoal returns the heap size a memory-heavy phase may grow to under a soft limit: a quarter of it, at most HeapGoalCap.
+func HeapGoal(limit int64) int64 {
+	return min(limit/4, HeapGoalCap)
+}
+
+// PercentToward returns the collector target that puts the next heap goal at goal bytes for a live heap, within floor and ceil.
+func PercentToward(goal, live int64, floor, ceil int) int {
+	if live <= 0 {
+		return ceil
+	}
+	return int(min(max(100*(goal-live)/live, int64(floor)), int64(ceil)))
+}
+
+// Tune keeps the collector target between floor and ceil so each cycle's heap goal stays near the soft limit's HeapGoal,
+// re-read after every cycle, until stop is called. It does nothing when GOGC or a memory: section chose the target.
+func Tune(floor, ceil int) (stop func()) {
+	if chosen.Load() {
+		return func() {}
+	}
+	t := &tuner{goal: HeapGoal(debug.SetMemoryLimit(-1)), floor: floor, ceil: ceil, prev: debug.SetGCPercent(floor)}
+	t.sample = []metrics.Sample{{Name: "/gc/heap/live:bytes"}}
+	t.arm()
+	return func() {
+		t.done.Store(true)
+		debug.SetGCPercent(t.prev)
+	}
+}
+
+type tuner struct {
+	goal          int64
+	floor, ceil   int
+	prev, current int
+	sample        []metrics.Sample
+	done          atomic.Bool
+}
+
+type sentinel struct{ next *sentinel }
+
+func (t *tuner) arm() {
+	runtime.SetFinalizer(&sentinel{}, func(*sentinel) {
+		if t.done.Load() {
+			return
+		}
+		metrics.Read(t.sample)
+		if t.sample[0].Value.Kind() == metrics.KindUint64 {
+			if p := PercentToward(t.goal, int64(t.sample[0].Value.Uint64()), t.floor, t.ceil); p != t.current {
+				t.current = p
+				debug.SetGCPercent(p)
+			}
+		}
+		t.arm()
+	})
 }

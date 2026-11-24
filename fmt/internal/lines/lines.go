@@ -360,11 +360,11 @@ func (s *shortener) pastBlockComments(off int) int {
 		if !bytes.HasPrefix(s.src[o:], []byte("/*")) {
 			return off
 		}
-		close := bytes.Index(s.src[o:], []byte("*/"))
-		if close < 0 || bytes.IndexByte(s.src[o:o+close], '\n') >= 0 {
+		end := bytes.Index(s.src[o:], []byte("*/"))
+		if end < 0 || bytes.IndexByte(s.src[o:o+end], '\n') >= 0 {
 			return off
 		}
-		off = o + close + 2
+		off = o + end + 2
 	}
 }
 

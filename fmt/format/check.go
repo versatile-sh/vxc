@@ -2,6 +2,8 @@ package format
 
 import (
 	"bytes"
+	"cmp"
+	"slices"
 	"strconv"
 
 	"github.com/versatile-sh/vxc/fmt/internal/printer"
@@ -114,12 +116,8 @@ func specSane(f *vx.File, s vx.NodeID) bool {
 	if lineOf(f, start) != lineOf(f, end) {
 		return false
 	}
-	for _, t := range f.Comments {
-		if o := f.TokOff[t]; o > start && o < end {
-			return false
-		}
-	}
-	return true
+	i, _ := slices.BinarySearchFunc(f.Comments, start, func(t uint32, off uint32) int { return cmp.Compare(f.TokOff[t], off+1) })
+	return i == len(f.Comments) || f.TokOff[f.Comments[i]] >= end
 }
 
 func importKey(f *vx.File, s vx.NodeID) (path, name string) {

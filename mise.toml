@@ -21,7 +21,7 @@ run = "vlint fast -fix"
 
 [tasks.tools]
 description = "Build vxfmt, vxlint and vxtest from this checkout into .bin: the gates run the tools the repository ships, built once per run and cached by the go build cache"
-run = "go build -o .bin/ ./fmt/cmd/vxfmt ./lint/cmd/vxlint ./test/cmd/vxtest"
+run = "go build -o .bin/ ./fmt/cmd/vxfmt ./lint/cmd/vxlint ./test/cmd/vxtest ./cmd/vxc/..."
 
 [tasks."fmt:check"]
 description = "Fail when vxfmt (gofmt -s and goimports, as the fmt: section of vxc.yml says) would change a file of a module, or gofmt would change a testdata file, which a directory walk skips"
@@ -45,12 +45,16 @@ depends = ["tools"]
 run = ".bin/vxfmt -w"
 
 [tasks."lint:vx"]
-description = "vxlint, every rule and the repository's config, on each module"
+description = "vxlint, every rule and the repository's config (which also runs the typed govet and staticcheck analyzers), on each module, at zero findings"
 depends = ["tools"]
-run = "for m in kit lint bench fmt parser test; do .bin/vxlint -full-parse -config vxc.yml $m || exit 1; done"
+run = "for m in kit lint bench fmt parser test cmd/vxc; do .bin/vxlint -full-parse -config vxc.yml $m || exit 1; done"
+
+[tasks."lint:complexity"]
+description = "Function complexity ceiling, delegated to golangci-lint (gocognit 126, gocyclo 70, the worst functions today; lower it as functions are split, never raise it): vxlint has no complexity analyzer yet"
+run = "for m in kit lint bench fmt parser test cmd/vxc; do (cd $m && golangci-lint run -c \"$OLDPWD/.config/lint/.golangci-complexity.yml\" ./...) || exit 1; done"
 
 [tasks.lint]
-description = "Full lint: vxfmt, vet through vxlint (the govet analyzers), config drift, vlint (every analyzer), golangci-lint per module, vxlint on this repository and the directive-comment gate"
+description = "Full lint: vxfmt, vet through vxlint (the govet analyzers), config drift, vlint (every analyzer), golangci-lint per module, vxlint on this repository (syntax rules plus the typed govet and staticcheck analyzers at zero findings), the complexity ceiling and the directive-comment gate"
 run = [
   { task = "fmt:check" },
   { task = "vet" },
@@ -58,6 +62,7 @@ run = [
   "vlint ./kit/... ./lint/... ./bench/... ./fmt/... ./parser/... ./test/...",
   "for m in kit lint bench fmt parser test; do (cd $m && golangci-lint run -c ../.config/lint/.golangci.yml ./...) || exit 1; done",
   { task = "lint:vx" },
+  { task = "lint:complexity" },
   { task = "directives" },
 ]
 

@@ -431,7 +431,7 @@ func (p *printer) writeComment(c comment) {
 			p.writeByte('\f', 1)
 			at = p.pos
 		}
-		if len(line) > 0 {
+		if line != "" {
 			p.writeString(at, trimRight(line), true)
 		}
 	}

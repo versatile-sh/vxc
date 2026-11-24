@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/versatile-sh/vxc/kit/cache"
+	"github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/kit/engine"
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/golang"
@@ -30,6 +31,9 @@ import (
 
 // Loader reads one file, returning false when it is excluded from the build.
 type Loader func(path string) ([]byte, bool, error)
+
+// BufLoader is a Loader that reads into the buffer a worker hands it, so one buffer serves every file of the worker.
+type BufLoader func(path string, buf []byte) ([]byte, bool, error)
 
 // Filter rewrites the findings of one file after every rule ran: it may drop findings, change their severity or add some.
 // It runs on the worker's goroutine, so it must be safe for concurrent use.
@@ -48,6 +52,8 @@ type Options struct {
 	FailUnreadable bool
 	// Physical reports the position in the file read; by default a //line directive moves the position, as in golangci-lint.
 	Physical bool
+	// LoadInto, when set, replaces Load and reads each file into the worker's buffer; the bytes are valid until the file is done.
+	LoadInto BufLoader
 
 	// Shallow skips the function bodies that no rule reads, when every rule is a port.BodyRule; findings do not change.
 	Shallow bool
@@ -56,6 +62,9 @@ type Options struct {
 	FilterBodies func(src []byte) bool
 	// Cache, when set, replays the findings of a file whose key it holds and records those of every other file it reads.
 	Cache *cache.Run
+	// KeepGenerated runs every rule on a generated file too; by default a file whose header marks it generated, when
+	// every rule is port.GeneratedSilent, no //nolint directive reads it and vxc_parser accepts it, gets no rule and no go/ast tree.
+	KeepGenerated bool
 	// Clock, when set, times every rule and phase into Result.Timings; files replayed from the cache run neither.
 	Clock port.Clock
 }
@@ -71,7 +80,10 @@ type Result struct {
 	Shallow      int
 	ShallowBytes int64
 	Cached       int
-	Timings      []timing.Stat
+
+	Generated      int
+	GeneratedBytes int64
+	Timings        []timing.Stat
 }
 
 // The kinds of Result.Timings: a rule counts each file it checked and each node it visited, a phase each file.
@@ -96,6 +108,7 @@ type run struct {
 	opts     Options
 	cwd      string
 	mu       sync.Mutex
+	chunks   [][]port.Finding
 	res      Result
 	excluded atomic.Int64
 	bytes    atomic.Int64
@@ -106,6 +119,11 @@ type run struct {
 	shallowBytes atomic.Int64
 	cached       atomic.Int64
 	workers      []*worker
+
+	silent         bool
+	pkgRules       []port.SyntaxRule
+	generated      atomic.Int64
+	generatedBytes atomic.Int64
 }
 
 // Lint parses every file once, runs every rule on it, and returns the findings sorted by position.
@@ -114,6 +132,12 @@ func Lint(files []string, opts Options) Result {
 		opts.Workers = runtime.GOMAXPROCS(0)
 	}
 	r := &run{opts: opts, shallow: opts.Shallow && allBodyRules(opts.Rules) && (opts.Filter == nil || opts.FilterBodies != nil)}
+	r.silent = !opts.KeepGenerated && allSilent(opts.Rules)
+	for _, rule := range opts.Rules {
+		if _, ok := rule.(port.PackageRule); ok {
+			r.pkgRules = append(r.pkgRules, rule)
+		}
+	}
 	r.store = opts.Shallow && allStoreRules(opts.Rules) && (opts.Filter == nil || opts.FilterBodies != nil)
 	r.cwd, _ = os.Getwd()
 	r.res.Files = len(files)
@@ -122,8 +146,10 @@ func Lint(files []string, opts Options) Result {
 	r.res.Bytes = r.bytes.Load()
 	r.res.Shallow, r.res.ShallowBytes = int(r.shallowFiles.Load()), r.shallowBytes.Load()
 	r.res.Cached = int(r.cached.Load())
+	r.res.Generated, r.res.GeneratedBytes = int(r.generated.Load()), r.generatedBytes.Load()
 	r.res.Timings = r.timings()
 	slices.SortFunc(r.res.Errors, func(a, b *FileError) int { return strings.Compare(a.Path, b.Path) })
+	r.gather()
 	port.SortFindings(r.res.Findings)
 	r.res.Findings = engine.OncePerPackage(r.res.Findings)
 	return r.res
@@ -134,6 +160,7 @@ type worker struct {
 	sp   shallow.Parser
 	res  shallow.Resolution
 	lazy bool
+	buf  []byte
 
 	dispatch shallow.Dispatch
 	clock    port.Clock
@@ -224,7 +251,19 @@ func (w *worker) timed(rule string, visit func(vx.NodeID)) func(vx.NodeID) {
 	}
 }
 
+var (
+	filesSeen    = debug.NewCounter("lint.files")
+	cacheHits    = debug.NewCounter("lint.cache.hit")
+	cacheMisses  = debug.NewCounter("lint.cache.miss")
+	fromAST      = debug.NewCounter("lint.fromast")
+	srcBytesMax  = debug.NewCounter("lint.src.bytes")
+	storeNodes   = debug.NewCounter("lint.store.nodes")
+	parseShallow = debug.NewSpan("lint.parse.shallow")
+	parseFull    = debug.NewSpan("lint.parse.full")
+)
+
 func (r *run) file(w *worker, path string) {
+	filesSeen.Add(1)
 	c := r.opts.Cache
 	var p cache.Probe
 	if c != nil {
@@ -234,7 +273,7 @@ func (r *run) file(w *worker, path string) {
 		}
 	}
 	began := w.start()
-	src, ok, err := r.opts.Load(path)
+	src, ok, err := r.load(w, path)
 	w.stop(TimedPhase, "load", began)
 	if err != nil {
 		if !r.opts.FailUnreadable && errors.Is(err, fs.ErrPermission) {
@@ -255,6 +294,8 @@ func (r *run) file(w *worker, path string) {
 		}
 		return
 	}
+	cacheMisses.Add(1)
+	srcBytesMax.Max(int64(len(src)))
 	r.bytes.Add(int64(len(src)))
 	abs := path
 	if !filepath.IsAbs(abs) {
@@ -263,8 +304,12 @@ func (r *run) file(w *worker, path string) {
 	rel, _ := r.opts.Module.Rel(abs)
 	in := port.File{Src: src, Test: strings.HasSuffix(path, "_test.go"), Path: path, PkgPath: r.opts.Module.PkgPath(abs), Rel: rel, Module: r.opts.Module.Path}
 	w.lazy = false
+	w.fset = token.NewFileSet()
 	check := r.checkAST
-	if r.store {
+	switch {
+	case r.skipsGenerated(w, src):
+		check = r.checkGenerated
+	case r.store:
 		check = r.checkStore
 	}
 	local, err := check(w, &in)
@@ -284,6 +329,22 @@ func (r *run) file(w *worker, path string) {
 	r.add(local)
 }
 
+func (r *run) load(w *worker, path string) ([]byte, bool, error) {
+	if r.opts.LoadInto == nil {
+		return r.opts.Load(path)
+	}
+	src, ok, err := r.opts.LoadInto(path, w.buf)
+	switch {
+	case cap(src) > keepBuffer:
+		w.buf = nil
+	case cap(src) > 0:
+		w.buf = src[:0]
+	}
+	return src, ok, err
+}
+
+const keepBuffer = 1 << 20
+
 func (r *run) replay(p *cache.Probe, path string) bool {
 	v, ok := r.opts.Cache.Get(p)
 	if !ok {
@@ -294,6 +355,7 @@ func (r *run) replay(p *cache.Probe, path string) bool {
 		return false
 	}
 	r.cached.Add(1)
+	cacheHits.Add(1)
 	if o.excluded {
 		r.excluded.Add(1)
 		return true
@@ -312,19 +374,73 @@ func (r *run) add(found []port.Finding) {
 		return
 	}
 	r.mu.Lock()
-	r.res.Findings = append(r.res.Findings, found...)
+	r.chunks = append(r.chunks, found)
 	r.mu.Unlock()
 }
 
-func (r *run) checkAST(w *worker, in *port.File) ([]port.Finding, error) {
+func (r *run) skipsGenerated(w *worker, src []byte) bool {
+	return r.silent && golang.GeneratedHeader(src) && (r.opts.Filter == nil || r.opts.FilterBodies != nil && !r.opts.FilterBodies(src)) && w.sp.Valid(src)
+}
+
+func (r *run) checkGenerated(w *worker, in *port.File) ([]port.Finding, error) {
+	r.generated.Add(1)
+	r.generatedBytes.Add(int64(len(in.Src)))
+	if len(r.pkgRules) == 0 {
+		return nil, nil
+	}
 	began := w.start()
-	f, shallow, err := r.parse(w, in)
+	f, err := parser.ParseFile(w.fset, in.Path, in.Src, parser.PackageClauseOnly|parser.SkipObjectResolution)
+	w.stop(TimedPhase, "parse-generated", began)
+	if err != nil {
+		return nil, err
+	}
+	in.AST = f
+	var local []port.Finding
+	var tree *shallow.Tree
+	for _, rule := range r.pkgRules {
+		began := w.start()
+		report := w.report(&local, rule.Name(), f.Name.Name)
+		if sr, ok := rule.(shallow.PackageRule); ok {
+			if tree == nil {
+				t := shallow.FromHeader(*in)
+				tree = &t
+			}
+			sr.CheckPackageStore(*tree, report)
+		} else {
+			rule.(port.PackageRule).CheckPackage(*in, report)
+		}
+		w.stop(TimedRule, rule.Name(), began)
+	}
+	return local, nil
+}
+
+func (r *run) gather() {
+	n := 0
+	for _, c := range r.chunks {
+		n += len(c)
+	}
+	if n == 0 {
+		return
+	}
+	r.res.Findings = make([]port.Finding, 0, n)
+	for _, c := range r.chunks {
+		r.res.Findings = append(r.res.Findings, c...)
+	}
+	r.chunks = nil
+}
+
+func (r *run) checkAST(w *worker, in *port.File) ([]port.Finding, error) {
+	fromAST.Add(1)
+	began := w.start()
+	end := parseFull.Start()
+	f, lazy, err := r.parse(w, in)
+	end()
 	w.stop(TimedPhase, "parse-ast", began)
 	if err != nil {
 		return nil, err
 	}
 	in.AST = f
-	if shallow {
+	if lazy {
 		r.countShallow(w, in)
 	}
 	var local []port.Finding
@@ -333,11 +449,24 @@ func (r *run) checkAST(w *worker, in *port.File) ([]port.Finding, error) {
 }
 
 func (r *run) astRules(w *worker, in port.File, rules []port.SyntaxRule, local *[]port.Finding) {
+	var t shallow.Tree
+	built := false
 	for _, rule := range rules {
 		began := w.start()
-		rule.Check(in, w.report(local, rule.Name(), ""))
-		if pr, ok := rule.(port.PackageRule); ok {
-			pr.CheckPackage(in, w.report(local, rule.Name(), in.AST.Name.Name))
+		if sr, ok := rule.(shallow.Rule); ok {
+			if !built {
+				w.res.Reset()
+				t, built = w.sp.FullTree(in, &w.res), true
+			}
+			sr.CheckStore(t, w.report(local, rule.Name(), ""))
+			if pr, ok := rule.(shallow.PackageRule); ok {
+				pr.CheckPackageStore(t, w.report(local, rule.Name(), in.AST.Name.Name))
+			}
+		} else {
+			rule.Check(in, w.report(local, rule.Name(), ""))
+			if pr, ok := rule.(port.PackageRule); ok {
+				pr.CheckPackage(in, w.report(local, rule.Name(), in.AST.Name.Name))
+			}
 		}
 		w.stop(TimedRule, rule.Name(), began)
 	}
@@ -345,8 +474,13 @@ func (r *run) astRules(w *worker, in port.File, rules []port.SyntaxRule, local *
 
 func (r *run) checkStore(w *worker, in *port.File) ([]port.Finding, error) {
 	began := w.start()
+	end := parseShallow.Start()
 	s, ok := w.sp.Store(in.Src)
+	end()
 	w.stop(TimedPhase, "parse", began)
+	if ok {
+		storeNodes.Max(int64(s.Len()))
+	}
 	if !ok {
 		return r.checkAST(w, in)
 	}
@@ -461,6 +595,15 @@ func either(a, b func([]byte) bool) func([]byte) bool {
 func allStoreRules(rules []port.SyntaxRule) bool {
 	for _, rule := range rules {
 		if _, ok := rule.(shallow.Rule); !ok {
+			return false
+		}
+	}
+	return true
+}
+
+func allSilent(rules []port.SyntaxRule) bool {
+	for _, rule := range rules {
+		if g, ok := rule.(port.GeneratedSilent); !ok || !g.SilentOnGenerated() {
 			return false
 		}
 	}

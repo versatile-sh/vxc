@@ -23,12 +23,18 @@ func Sum(b []byte) Hash { return xxh3.Hash128(b).Bytes() }
 
 // SumOf returns the hash of the parts, each prefixed by its length so no two lists of parts collide by concatenation.
 func SumOf(parts ...[]byte) Hash {
-	var buf []byte
+	var stack [sumStack]byte
+	buf := stack[:0]
 	for _, p := range parts {
-		buf = binary.AppendUvarint(buf, uint64(len(p)))
-		buf = append(buf, p...)
+		buf = appendPart(buf, p)
 	}
 	return Sum(buf)
+}
+
+const sumStack = 256
+
+func appendPart[T string | []byte](buf []byte, p T) []byte {
+	return append(binary.AppendUvarint(buf, uint64(len(p))), p...)
 }
 
 const (

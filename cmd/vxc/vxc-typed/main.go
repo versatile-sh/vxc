@@ -1,0 +1,17 @@
+// Command vxc-typed is the typed engine that vxc runs as a subprocess or a daemon; it is also a full vxlint.
+package main
+
+import (
+	"os"
+
+	"github.com/versatile-sh/vxc/kit/debug"
+	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/typedhost"
+)
+
+func main() {
+	stop := debug.Begin(os.Getenv, os.Stderr)
+	code := app.Tool{Host: typedhost.Host{}}.Main("vxc-typed", os.Args[1:], os.Stdout, os.Stderr)
+	stop()
+	os.Exit(code)
+}

@@ -138,7 +138,6 @@ func checkCache(sc Scenario, all []Scenario) error {
 
 var hexCommit = regexp.MustCompile(`^[0-9a-f]{40}$`)
 
-// checkFields rejects a scenario a record could not carry, before anything is primed or measured: its mode, cores, memory ceiling and corpus pin.
 func checkFields(sc Scenario, pin Corpus) error {
 	switch {
 	case !measure.ValidMode(sc.Mode):
@@ -421,6 +420,13 @@ func buildBinaries(root string, chosen []Scenario, commit string) (binaries, err
 			cmd.Dir = src
 			if raw, err := cmd.CombinedOutput(); err != nil {
 				return b, fmt.Errorf("go build %s: %w: %s", pkg, err, raw)
+			}
+			if pkg == "./cmd/vxc" {
+				typed := exec.CommandContext(context.Background(), "go", "build", "-trimpath", "-buildvcs=false", "-o", bin+"-typed", "./cmd/vxc/vxc-typed")
+				typed.Dir = src
+				if raw, err := typed.CombinedOutput(); err != nil {
+					return b, fmt.Errorf("go build vxc-typed: %w: %s", err, raw)
+				}
 			}
 			sum, err := fileSHA256(bin)
 			if err != nil {
@@ -763,7 +769,6 @@ func drift(rec measure.Record, got measure.Row, sc Scenario, workOnly bool) []st
 	return out
 }
 
-// primeCaches runs the prime command, at the commit named by prime_at when there is one, then returns the corpus to its pin and snapshots the caches.
 func primeCaches(suite measure.Suite, sc Scenario, argv []string, expand func([]string) []string, pin string) error {
 	if sc.PrimeAt != "" {
 		if err := git(suite.Dir, "checkout", "--quiet", "--detach", sc.PrimeAt); err != nil {
@@ -822,7 +827,6 @@ func proveSubsets(chosen []Scenario, rows []measure.Row, sets map[string][]strin
 	return nil
 }
 
-// seedCache builds the shared build cache of the scenario once, then links it into the private one, so a corpus compiles once for all its scenarios.
 func seedCache(suite measure.Suite, sc Scenario, expand func([]string) []string) error {
 	if sc.Seed == "" {
 		return nil
@@ -852,7 +856,6 @@ func checkScenarios(all Scenarios, out io.Writer) error {
 	return nil
 }
 
-// writeSidecar keeps one finished row beside the scenario's caches, so a rejected record can be appended again without measuring.
 func writeSidecar(caches string, sc Scenario, row measure.Row) error {
 	raw, err := json.Marshal(row)
 	if err != nil {
@@ -896,8 +899,6 @@ func appendRows(f scenarioFlags, files []string, out io.Writer) error {
 
 const idleRuns = 3
 
-// measureIdle records the peak RSS of the scenario's idle command (the same binary doing no work), median of three runs, so the
-// floor can judge memory as the working set above each side's own idle process.
 func measureIdle(r *measure.Row, all Scenarios, sc Scenario, suite measure.Suite, bins binaries, expand func([]string) []string) error {
 	argv := sc.Idle
 	if len(argv) == 0 {
@@ -924,8 +925,6 @@ func measureIdle(r *measure.Row, all Scenarios, sc Scenario, suite measure.Suite
 	return nil
 }
 
-// sourceTrees maps every top-level path of HEAD, and each folder under cmd/, to its git object hash, so a record names the
-// sources it was built from even after its commit is squashed away.
 func sourceTrees(root string) map[string]string {
 	out := map[string]string{}
 	for _, arg := range []string{"HEAD", "HEAD:cmd"} {

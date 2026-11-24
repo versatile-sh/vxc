@@ -46,3 +46,5 @@ Status: an explicit option, off by default. By default `vxlint` reports the posi
 Status: no difference in findings; recorded because vxlint builds staticcheck from a patched copy.
 
 Builds from this repository use `tools/vendor/honnef.co/go/tools`, staticcheck v0.8.2 with `tools/staticcheck-init-docs.patch`: each analyzer's documentation is built at startup with two shared string replacers instead of four new ones, and without the Markdown form. `analysis.Analyzer.Doc` stays byte-identical (`TestStaticcheckDocsAreTheCompiledDocs` in `lint/typed` compares it with `Doc.Compile().String()` for every SA check), so messages, positions and the SA findings are the same as upstream staticcheck's. A `go install` of a released module ignores `go.work` and uses the upstream module unchanged.
+
+`tools/staticcheck-unused-encoder.patch` is the second change of that copy: `unused` keeps one `objectpath.Encoder` per package graph, so the sorted scope of a large package is built once instead of once per exported object (dominikh/go-tools#1839 measured 338 s down to 5.6 s on one 2,300-file package). Which objects are unused, and every message, are unchanged.

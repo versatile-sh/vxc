@@ -31,12 +31,12 @@ Where the typed analyzers run is configurable with `typed-engine` in `.vxlint.ym
 
 | Option | Runs the typed analyzers |
 |---|---|
-| `auto` (default) | In process in `vxlint` and `vxc`, which link the typed engine; in a subprocess in the syntax-only `vxlint` |
+| `auto` (default) | In process in `vxlint`, which links the typed engine; in a subprocess in the syntax-only `vxlint` and in `vxc` |
 | `inprocess` | In the vxlint process |
 | `subprocess` | In a `vxlint-typed` process started for the run |
 | `daemon` | In a background daemon that keeps the typed cache in memory |
 | `off` | Nowhere; stderr says how many were skipped |
 
-The syntax-only `vxlint` (`go install github.com/versatile-sh/vxc/lint/cmd/lean/vxlint@latest`) links none of the typed engine, so a run with only the syntax rules starts faster; install `vxlint-typed` next to it for the typed analyzers, or name it with `typed-executable`.
+The syntax-only `vxlint` (`go install github.com/versatile-sh/vxc/lint/cmd/lean/vxlint@latest`) links none of the typed engine, so a run with only the syntax rules starts faster; install `vxlint-typed` next to it for the typed analyzers, or name it with `typed-executable`. `vxc` links no typed engine either: install `vxc-typed` next to it (`go install vxc.versatile.sh/cmd/vxc@latest vxc.versatile.sh/cmd/vxc/vxc-typed@latest`), and `vxc lint` exits 2 with that command when a run needs a typed analyzer and there is none.
 
 The configuration, the cache and the limits (cgo packages, type errors) are in [Configuration](/docs/guide/linter/configuration); the design is in [Architecture](/docs/learn/architecture).

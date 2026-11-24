@@ -16,13 +16,13 @@ type Edit struct {
 	New        []byte
 }
 
-// Lines computes the edits that turn old into new, from the unified diff of gofmt -d, without context lines.
-func Lines(old, new []byte) []Edit {
-	if bytes.Equal(old, new) {
+// Lines computes the edits that turn before into after, from the unified diff of gofmt -d, without context lines.
+func Lines(before, after []byte) []Edit {
+	if bytes.Equal(before, after) {
 		return nil
 	}
-	if len(old) > 0 && old[len(old)-1] != '\n' {
-		return []Edit{{Start: 0, End: countLines(old), New: new}}
+	if len(before) > 0 && before[len(before)-1] != '\n' {
+		return []Edit{{Start: 0, End: countLines(before), New: after}}
 	}
 	var out []Edit
 	var cur *Edit
@@ -33,7 +33,7 @@ func Lines(old, new []byte) []Edit {
 			cur = nil
 		}
 	}
-	for _, l := range strings.SplitAfter(string(diff.Diff("old", old, "new", new)), "\n") {
+	for _, l := range strings.SplitAfter(string(diff.Diff("old", before, "new", after)), "\n") {
 		switch {
 		case strings.HasPrefix(l, "@@ "):
 			flush()

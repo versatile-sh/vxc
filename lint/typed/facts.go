@@ -14,7 +14,6 @@ import (
 
 type factHead struct{ Analyzer, Obj, Type string }
 
-// factSet is the facts of one package: a head per fact, sorted, and the facts with fields in one gob stream in that order.
 type factSet struct {
 	Heads  []factHead
 	Stream []byte
@@ -142,14 +141,29 @@ func (s *factStore) allObjects(a *analysis.Analyzer) []analysis.ObjectFact {
 		if pkg == nil {
 			continue
 		}
-		for k, f := range o.facts() {
-			if k.analyzer != a.Name || k.obj == "" {
-				continue
-			}
-			if obj, err := objectpath.Object(pkg, objectpath.Path(k.obj)); err == nil {
-				out = append(out, analysis.ObjectFact{Object: obj, Fact: f})
-			}
+		out = append(out, o.objectFacts(a.Name, pkg)...)
+	}
+	return out
+}
+
+func (n *node) objectFacts(analyzer string, pkg *types.Package) []analysis.ObjectFact {
+	shared := pkg == n.types
+	if shared {
+		if v, ok := n.resolved.Load(analyzer); ok {
+			return v.([]analysis.ObjectFact)
 		}
+	}
+	var out []analysis.ObjectFact
+	for k, f := range n.facts() {
+		if k.analyzer != analyzer || k.obj == "" {
+			continue
+		}
+		if obj, err := objectpath.Object(pkg, objectpath.Path(k.obj)); err == nil {
+			out = append(out, analysis.ObjectFact{Object: obj, Fact: f})
+		}
+	}
+	if shared {
+		n.resolved.Store(analyzer, out)
 	}
 	return out
 }
@@ -215,7 +229,6 @@ func (s *factStore) encode() (factSet, error) {
 
 func hasFields(t reflect.Type) bool { return t.Elem().NumField() > 0 }
 
-// factTypesOf maps analyzer name and fact type name to the fact type, for every analyzer the given ones require.
 func factTypesOf(as []*analysis.Analyzer) map[string]reflect.Type {
 	out := map[string]reflect.Type{}
 	for _, x := range closure(as) {

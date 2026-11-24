@@ -68,8 +68,15 @@ type PackageRule interface {
 // FromAST parses f.Src, bodies included, into a store whose positions are those of f.AST, so a go/ast caller can run a
 // store check.
 func FromAST(f port.File) Tree {
+	var p Parser
+	return p.FullTree(f, &Resolution{})
+}
+
+// FromHeader parses the package clause of f.Src, which go/parser read into f.AST, into a store with the positions of
+// f.AST: the cost of the clause, not of the file.
+func FromHeader(f port.File) Tree {
 	p := syntax.Parser{Bodies: syntax.All}
-	s, _ := p.Parse(f.Src)
+	s, _ := p.Parse(f.Src[:f.AST.Name.End()-f.AST.FileStart])
 	return Tree{File: f, Store: s, Base: f.AST.FileStart, Full: true, res: &Resolution{}}
 }
 

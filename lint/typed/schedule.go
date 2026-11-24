@@ -84,7 +84,8 @@ func (g *graph) priorities() {
 		}
 		n.prio = 1 + len(n.pkg.GoFiles) + len(n.pkg.CgoFiles) + longest
 		for _, d := range n.deps {
-			if left[d]--; left[d] == 0 {
+			left[d]--
+			if left[d] == 0 {
 				order = append(order, d)
 			}
 		}

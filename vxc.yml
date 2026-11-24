@@ -1,7 +1,22 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxc.schema.json
 lint:
+  typed: [govet, staticcheck]
   options:
     forbid-call:
       tests: false
+  overrides:
+    - files: ["kit/debug/**"]
+      rules: {clock-seam: off, forbid-call: off}
+    - files: ["kit/load/cache.go", "fmt/cache/cache.go", "bench/conformance/load.go"]
+      rules: {clock-seam: off}
+    - files: ["lint/typed/envmemo.go", "fmt/format/fumpt.go"]
+      rules: {env-root: off}
+  exclude:
+    - fmt/internal/gofmt/rewrite.go
+    - fmt/internal/goimports/fix.go
+    - fmt/internal/goprinter/comment.go
+    - fmt/internal/goprinter/nodes.go
+    - fmt/internal/goprinter/printer.go
+    - parser/internal/differ/resolve.go
 fmt:
   enable: [gofmt, goimports]

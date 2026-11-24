@@ -78,8 +78,7 @@ func parseGoFlags(flags []string) goFlags {
 	if !hasTimeout(g.test) {
 		g.test = append(g.test, "-test.timeout=10m0s")
 	}
-	g.test = append(g.test, "-test.paniconexit0")
-	g.test = append(g.test, "-test.v=test2json")
+	g.test = append(g.test, "-test.paniconexit0", "-test.v=test2json")
 	return g
 }
 

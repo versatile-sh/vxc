@@ -79,9 +79,9 @@ func conformCmd(ctx context.Context, args []string, out, errOut io.Writer) error
 			continue
 		}
 		versions := map[string]string{}
-		var peers []string
+		var peerNames []string
 		for _, p := range tool.Peers {
-			peers = append(peers, p.Name)
+			peerNames = append(peerNames, p.Name)
 			if v, err := p.Version(ctx); err == nil {
 				versions[p.Name] = v
 			} else {
@@ -93,7 +93,7 @@ func conformCmd(ctx context.Context, args []string, out, errOut io.Writer) error
 			return err
 		}
 		rep.Cells[tool.Name] = cells
-		rep.Matrix = append(rep.Matrix, conformance.Summarise(tool.Name, peers, versions, cells)...)
+		rep.Matrix = append(rep.Matrix, conformance.Summarise(tool.Name, peerNames, versions, cells)...)
 	}
 	if *outDir != "" {
 		if err := writeReport(*outDir, rep); err != nil {

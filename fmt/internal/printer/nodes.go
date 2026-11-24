@@ -16,8 +16,8 @@ import (
 	vx "github.com/versatile-sh/vxc/parser/ast"
 )
 
-func (p *printer) linebreak(line, min int, ws whiteSpace, newSection bool) (nbreaks int) {
-	n := max(nlimit(line-p.pos.Line), min)
+func (p *printer) linebreak(line, least int, ws whiteSpace, newSection bool) (nbreaks int) {
+	n := max(nlimit(line-p.pos.Line), least)
 	if n > 0 {
 		p.print(ws)
 		if newSection {
@@ -1547,11 +1547,11 @@ func (p *printer) declList(list []vx.NodeID) {
 		prev := tok
 		tok = p.declToken(d)
 		if len(p.output) > 0 {
-			min := 1
+			least := 1
 			if prev != tok || p.docOf(d) != 0 {
-				min = 2
+				least = 2
 			}
-			p.linebreak(p.lineFor(p.start(d)), min, ignore, tok == token.FUNC && p.numLines(d) > 1)
+			p.linebreak(p.lineFor(p.start(d)), least, ignore, tok == token.FUNC && p.numLines(d) > 1)
 		}
 		p.decl(d)
 	}

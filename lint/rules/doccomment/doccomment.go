@@ -31,6 +31,9 @@ type Rule struct{ port.NoBodies }
 // Name returns the rule name.
 func (Rule) Name() string { return Name }
 
+// SilentOnGenerated reports that Check finds nothing in a generated file.
+func (Rule) SilentOnGenerated() bool { return true }
+
 // Check runs the rule on one file; generated files are skipped, test files need no doc comment on exported symbols.
 func (r Rule) Check(f port.File, report port.Report) { r.CheckStore(shallow.FromAST(f), report) }
 

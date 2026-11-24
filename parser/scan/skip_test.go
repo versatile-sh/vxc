@@ -84,38 +84,6 @@ func BenchmarkStringEnd(b *testing.B) {
 	}
 }
 
-var keywordWords = []string{"break", "case", "chan", "const", "continue", "default", "defer", "else", "fallthrough", "for", "func", "go", "goto", "if", "import", "interface", "map", "package", "range", "return", "select", "struct", "switch", "type", "var"}
-
-type keywordSlot struct {
-	kind Kind
-	word string
-}
-
-var keywordTable = func() (t [64]keywordSlot) {
-	for _, w := range keywordWords {
-		h := keywordHash([]byte(w))
-		if t[h].word != "" {
-			panic("imperfect hash")
-		}
-		t[h] = keywordSlot{keyword([]byte(w)), w}
-	}
-	return
-}()
-
-func keywordHash(b []byte) uint {
-	return (uint(b[0])<<4 ^ uint(b[1]) + uint(len(b))) & 63
-}
-
-func keywordByHash(b []byte) Kind {
-	if len(b) < 2 {
-		return Ident
-	}
-	if slot := keywordTable[keywordHash(b)]; slot.word == string(b) {
-		return slot.kind
-	}
-	return Ident
-}
-
 func BenchmarkKeyword(b *testing.B) {
 	srcs, _ := benchSources(b)
 	var s Scanner
@@ -128,7 +96,7 @@ func BenchmarkKeyword(b *testing.B) {
 			}
 		}
 	}
-	for name, f := range map[string]func([]byte) Kind{"Switch": keyword, "Hash": keywordByHash} {
+	for name, f := range map[string]func([]byte) Kind{"Switch": keywordSwitch, "Hash": keyword} {
 		b.Run(name, func(b *testing.B) {
 			for b.Loop() {
 				for _, w := range words {

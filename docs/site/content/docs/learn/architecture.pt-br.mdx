@@ -193,11 +193,11 @@ parser/version       the version pass: the gates that need no types (type alias,
 - **Tabela de portões.** Um teste extrai todo portão de versão do código do go/types e falha quando aparece um que nem a passada de versão nem a sua lista de portões do verificador de tipos cita.
 - **Fases.** A seguir, as regras sintáticas do vxlint sobre o armazém (fase 3).
 
-{/* i18n-section:bd90312664e2 */}
+{/* i18n-section:1a26deea43f1 */}
 
 ## Layout do código
 
-Um workspace Go (`go.work`) com seis módulos; as dependências apontam para dentro: `lint` e `bench` importam `parser`, `bench` importa `lint`, nunca o contrário, e `test` importa só `kit`. Cada módulo mantém as camadas de port, core, service, app e cmd de que precisa.
+Um workspace Go (`go.work`) com seis módulos; as dependências apontam para dentro: `lint` e `bench` importam `parser`, `bench` importa `lint`, nunca o contrário, `test` importa só `kit`; `kit/load` lê cabeçalhos de arquivo com `parser/scan`, o único lugar em que `kit` importa `parser`. Cada módulo mantém as camadas de port, core, service, app e cmd de que precisa.
 
 | Módulo | Pasta | Papel | Importa |
 |---|---|---|---|
@@ -208,7 +208,7 @@ Um workspace Go (`go.work`) com seis módulos; as dependências apontam para den
 | | `kit/nolint/` | Puro: posicionamento das diretivas `//nolint`, supressão e detecção de não usadas | `port`, biblioteca padrão |
 | | `kit/peers/` | Fixa todo par com que o vxc é comparado em `peers.toml` (e o que o golangci-lint embute); `Verify` falha quando o par instalado difere. Lido pela conformidade, pelos testes de paridade e pelo `vxbench` | biblioteca padrão |
 | | `kit/output/` | Puro: saída em texto, JSON, SARIF 2.1.0 e anotações do GitHub | `port`, biblioteca padrão |
-| | `kit/load/` | Carregador de pacotes: o que `go list -e -deps [-test]` lista, sem o comando go (veja abaixo) | `golang.org/x/mod`, biblioteca padrão |
+| | `kit/load/` | Carregador de pacotes: o que `go list -e -deps [-test]` lista, sem o comando go (veja abaixo) | `parser/scan`, `golang.org/x/mod`, biblioteca padrão |
 | `lint` | `lint/golang/` | Frente Go: percurso de arquivos, carga de restrições de build, caminhos de módulo | biblioteca padrão |
 | | `lint/golang/scan/` | Caminho antigo do scanner, apelido de `parser/scan` até seus chamadores mudarem | `parser/scan` |
 | | `lint/golang/shallow/` | Escolha por arquivo entre o vxc_parser com corpos preguiçosos e o parse completo do `go/parser`, pelo que as regras precisam dos corpos | `parser`, `kit/port` |
@@ -284,7 +284,7 @@ go test [flags] <selected>       the exit status, standard output and -json stre
 - **Os fallbacks rodam tudo** com um aviso: sem git, uma revisão desconhecida, sem base de merge, um erro de carga.
 - **Prova.** `mise run replay` reaplica falhas injetadas registradas (um panic em `init` num arquivo de biblioteca, depois um `go test -run ^$` completo) e reexecuta os commits cuja execução completa de `go test -short -count=1` foi registrada; todo pacote que falha precisa ser selecionado.
 
-{/* i18n-section:50a3322c9321 */}
+{/* i18n-section:27f250f3690d */}
 
 ## Carregamento de pacotes
 
@@ -297,8 +297,11 @@ load.Load(cfg, "./...")
               GOMODCACHE/cache/download/*/@v/*.mod, as cmd/go's readModGraph does
   match       directory patterns walk the tree: skip testdata, "." and "_" names, nested modules, below vendor
   per package GOROOT (with GOROOT/src/vendor for standard importers), the main modules, then vendor/ or the module
-              cache; go/build.ImportDir under explicit GOOS, GOARCH, tags, cgo and go1.N release tags; embed
-              patterns resolved like cmd/go; packages load in parallel as their importers find them
+              cache; each directory's files are read by a header scanner on parser/scan that decides build
+              constraints, package names, imports and embed patterns as go/build does and declines whatever it cannot
+              prove (cgo, C and Fortran sources, syntax errors, a directory with no buildable file), which go/build.ImportDir
+              reads under explicit GOOS, GOARCH, tags, cgo and go1.N release tags; embed patterns resolved like cmd/go;
+              packages load in parallel as their importers find them
   checks      internal/ visibility, import cycles, case-insensitive import path and file name collisions
   tests       "p [p.test]", "p_test [p.test]", "p.test" and the dependencies recompiled for the test, as cmd/go
 ```

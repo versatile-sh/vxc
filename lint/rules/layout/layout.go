@@ -57,6 +57,9 @@ func (r Rule) folders() map[string]bool {
 // Name returns the rule name.
 func (Rule) Name() string { return Name }
 
+// SilentOnGenerated reports that Check finds nothing in a generated file.
+func (Rule) SilentOnGenerated() bool { return true }
+
 // CheckPackage reports the folder finding, generated files included; the engine keeps one per package.
 func (r Rule) CheckPackage(f port.File, report port.Report) {
 	r.CheckPackageStore(shallow.FromAST(f), report)

@@ -13,9 +13,9 @@ import (
 	fmtapp "github.com/versatile-sh/vxc/fmt/app"
 	"github.com/versatile-sh/vxc/fmt/lsp"
 	fmtmigrate "github.com/versatile-sh/vxc/fmt/migrate"
+	vxdebug "github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/kit/memory"
 	lintapp "github.com/versatile-sh/vxc/lint/app"
-	"github.com/versatile-sh/vxc/lint/app/typedhost"
 	testapp "github.com/versatile-sh/vxc/test/app"
 )
 
@@ -34,7 +34,10 @@ Each command takes the flags of its tool: vxc lint -h, vxc fmt -h, vxc test -h.
 `
 
 func main() {
-	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
+	stop := vxdebug.Begin(os.Getenv, os.Stderr)
+	code := run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr)
+	stop()
+	os.Exit(code)
 }
 
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
@@ -67,7 +70,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 }
 
 func lint(args []string, stdout, stderr io.Writer) int {
-	return lintapp.Tool{Host: typedhost.Host{}, Self: []string{"lint"}}.Main("vxc lint", args, stdout, stderr)
+	return lintapp.Tool{Engine: "vxc-typed", Install: "go install vxc.versatile.sh/cmd/vxc/vxc-typed@latest"}.Main("vxc lint", args, stdout, stderr)
 }
 
 func format(args []string, stdin io.Reader, stdout, stderr io.Writer) int {

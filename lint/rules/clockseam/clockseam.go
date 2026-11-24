@@ -39,6 +39,9 @@ func (r Rule) Configure(o Options) Rule {
 // Name returns the rule name.
 func (Rule) Name() string { return Name }
 
+// SilentOnGenerated reports that Check finds nothing in a generated file.
+func (Rule) SilentOnGenerated() bool { return true }
+
 // Check runs the rule on one file; the time import is resolved by name, and a local that shadows it silences only the scope it is declared in.
 func (r Rule) Check(f port.File, report port.Report) { r.CheckStore(shallow.FromAST(f), report) }
 
@@ -68,7 +71,8 @@ func (r Rule) applies(f port.File, generated bool, pkg string) bool {
 		return false
 	}
 	rel, ok := module.Rel(f)
-	return !ok || !(module.CompositionRoot(pkg, rel, module.Roots(r.roots)) || module.TestKit(rel) || clockName(path.Base(rel)) || clockName(pkg))
+	exempt := module.CompositionRoot(pkg, rel, module.Roots(r.roots)) || module.TestKit(rel) || clockName(path.Base(rel)) || clockName(pkg)
+	return !ok || !exempt
 }
 
 func clockName(name string) bool {

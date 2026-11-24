@@ -91,15 +91,22 @@ func edit(t *testing.T, path, from, to string) {
 	writeFile(t, path, strings.Replace(string(b), from, to, 1))
 }
 
+func otherArch(arch string) string {
+	if arch == "arm64" {
+		return "amd64"
+	}
+	return "arm64"
+}
+
 type envLoader struct {
 	typed.Loader
-	goVersion string
+	edit func(*typed.Env)
 }
 
 func (l envLoader) Load(ctx context.Context, dir string, patterns []string) (typed.Env, []*typed.Package, error) {
 	env, pkgs, err := l.Loader.Load(ctx, dir, patterns)
-	if l.goVersion != "" {
-		env.GoVersion = l.goVersion
+	if l.edit != nil {
+		l.edit(&env)
 	}
 	return env, pkgs, err
 }
@@ -231,7 +238,13 @@ func TestEnvironmentChangesMissTheCache(t *testing.T) {
 		loader  typed.Loader
 		version string
 	}{
-		{"go version", envLoader{Loader: typed.GoList{}, goVersion: "go1.99"}, "v1"},
+		{"go version", envLoader{Loader: typed.GoList{}, edit: func(e *typed.Env) { e.GoVersion = "go1.99" }}, "v1"},
+		{"GOOS", envLoader{Loader: typed.GoList{}, edit: func(e *typed.Env) { e.GOOS += "x" }}, "v1"},
+		{"GOARCH", envLoader{Loader: typed.GoList{}, edit: func(e *typed.Env) { e.GOARCH = otherArch(e.GOARCH) }}, "v1"},
+		{"cgo", envLoader{Loader: typed.GoList{}, edit: func(e *typed.Env) { e.CgoEnabled += "x" }}, "v1"},
+		{"GOFLAGS", envLoader{Loader: typed.GoList{}, edit: func(e *typed.Env) { e.GoFlags += " -x" }}, "v1"},
+		{"GOEXPERIMENT", envLoader{Loader: typed.GoList{}, edit: func(e *typed.Env) { e.Experiment += "x" }}, "v1"},
+		{"GOROOT", envLoader{Loader: typed.GoList{}, edit: func(e *typed.Env) { e.GOROOT += "x" }}, "v1"},
 		{"build tags", typed.GoList{Tags: []string{"integration"}}, "v1"},
 		{"analyzer build", nil, "v2"},
 	} {
@@ -317,6 +330,51 @@ func TestAConstantValueEditRechecksItsDependents(t *testing.T) {
 	}
 }
 
+func wideUnusedModule(t *testing.T, files int) string {
+	t.Helper()
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "go.mod"), "module example.com/w\n\ngo 1.22\n")
+	for f := range files {
+		var b strings.Builder
+		b.WriteString("package w\n")
+		for k := range 8 {
+			n := fmt.Sprintf("T%dx%d", f, k)
+			fmt.Fprintf(&b, "\ntype %s struct {\n\tA, B, C, D, E, F int\n\tu int\n}\n", n)
+			for _, m := range []string{"A", "B", "C", "D"} {
+				fmt.Fprintf(&b, "func (x *%s) M%s() int { return x.%s }\n", n, m, m)
+			}
+			fmt.Fprintf(&b, "func (x *%s) um() int { return 1 }\n", n)
+		}
+		fmt.Fprintf(&b, "\nfunc unusedF%d() {}\n", f)
+		writeFile(t, filepath.Join(dir, fmt.Sprintf("f%d.go", f)), b.String())
+	}
+	return dir
+}
+
+func TestUnusedScalesLinearlyWithTheExportedObjectsOfAPackage(t *testing.T) {
+	as, err := typed.Select([]string{"unused"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	took := func(files int) (time.Duration, int) {
+		dir := wideUnusedModule(t, files)
+		start := time.Now()
+		res, err := typed.Run(t.Context(), typed.Options{Dir: dir, Patterns: []string{"./..."}, Analyzers: as, Loader: typed.GoList{}, Workers: 2, Version: "v1", Levers: typed.AllLevers()})
+		if err != nil || len(res.Errors) > 0 {
+			t.Fatal(err, res.Errors)
+		}
+		return time.Since(start), len(res.Findings)
+	}
+	small, smallFound := took(60)
+	large, largeFound := took(240)
+	if smallFound != 60*17 || largeFound != 240*17 {
+		t.Fatalf("findings %d and %d, want 1020 and 4080", smallFound, largeFound)
+	}
+	if large > 8*small+time.Second {
+		t.Fatalf("4x the objects took %v against %v: unused is superlinear in the exported objects of a package", large, small)
+	}
+}
+
 func TestSharedImportsGiveTheSameFindings(t *testing.T) {
 	dir := fixture(t)
 	edit(t, filepath.Join(dir, "r/r.go"), "N int", "N  int\n\tmu sync.Mutex")
@@ -339,6 +397,28 @@ func TestSharedImportsGiveTheSameFindings(t *testing.T) {
 	}
 	if len(got[0]) == 0 || !slices.Equal(got[0], got[1]) {
 		t.Fatalf("shared imports %v, per node %v", got[0], got[1])
+	}
+}
+
+func TestAMemoryBudgetChangesNothingButTheOrder(t *testing.T) {
+	dir := fixture(t)
+	edit(t, filepath.Join(dir, "r/r.go"), "{ _ = format; _ = args }", "{ fmt.Printf(format, args...) }")
+	as, err := typed.Select([]string{"all"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got [3][]string
+	for i, budget := range []int64{0, 1, 4 << 10} {
+		res, err := typed.Run(t.Context(), typed.Options{Dir: dir, Patterns: []string{"./..."}, Analyzers: as, Loader: typed.GoList{}, Workers: 4, Version: "v1", Levers: typed.AllLevers(), Budget: budget})
+		if err != nil || len(res.Errors) > 0 {
+			t.Fatal(err, res.Errors)
+		}
+		for _, f := range res.Findings {
+			got[i] = append(got[i], fmt.Sprintf("%d:%s:%s", f.Pos.Line, f.Rule, f.Message))
+		}
+	}
+	if len(got[0]) == 0 || !slices.Equal(got[0], got[1]) || !slices.Equal(got[0], got[2]) {
+		t.Fatalf("no budget %v, one byte %v, 4 KiB %v", got[0], got[1], got[2])
 	}
 }
 

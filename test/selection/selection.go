@@ -374,7 +374,7 @@ func (g *graph) dependents(changed map[string]Trigger) map[string]Trigger {
 	return out
 }
 
-func (g *graph) reach(p *load.Package, affected, tests map[string]Trigger, execs map[string]Trigger) (Trigger, bool) {
+func (g *graph) reach(p *load.Package, affected, tests, execs map[string]Trigger) (Trigger, bool) {
 	if t, ok := affected[p.ImportPath]; ok {
 		return t, true
 	}

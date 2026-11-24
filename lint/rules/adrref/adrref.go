@@ -18,13 +18,16 @@ const Name = "adr-ref"
 
 const message = "design-record reference in code: state the behaviour, keep the record outside the repository"
 
-var pattern = regexp.MustCompile(`(?i)(\badr[- ]?[0-9]+|(^|[^a-z0-9_])adrs?/)`)
+var pattern = regexp.MustCompile(`(?i)(\badr[- ]?\d+|(^|[^a-z0-9_])adrs?/)`)
 
 // Rule reports design-record ids and record-folder paths in comments and string literals, tests included.
 type Rule struct{}
 
 // Name returns the rule name.
 func (Rule) Name() string { return Name }
+
+// SilentOnGenerated reports that Check finds nothing in a generated file.
+func (Rule) SilentOnGenerated() bool { return true }
 
 // Check runs the rule on one file; generated files are skipped, and so is a file whose source has no "adr" at all.
 func (r Rule) Check(f port.File, report port.Report) { r.CheckStore(shallow.FromAST(f), report) }
@@ -65,9 +68,27 @@ func hasADRAt[T string | []byte](s T, d byte) bool {
 			return false
 		}
 		i += j
-		if s[i-1]|0x20 == 'a' && s[i+1]|0x20 == 'r' {
+		if s[i-1]|0x20 == 'a' && s[i+1]|0x20 == 'r' && idTail(s[i+2:]) {
 			return true
 		}
+	}
+	return false
+}
+
+func digit(c byte) bool { return c-'0' <= 9 }
+
+func idTail[T string | []byte](t T) bool {
+	switch {
+	case len(t) == 0:
+		return false
+	case digit(t[0]) || t[0] == '/':
+		return true
+	case t[0] == '-' || t[0] == ' ':
+		return len(t) > 1 && digit(t[1])
+	case t[0]|0x20 == 's':
+		return len(t) > 1 && t[1] == '/'
+	case t[0] == 0xC5:
+		return len(t) > 2 && t[1] == 0xBF && t[2] == '/'
 	}
 	return false
 }

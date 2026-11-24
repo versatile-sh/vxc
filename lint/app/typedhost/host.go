@@ -23,6 +23,11 @@ import (
 // Host runs the typed engine of this binary; the zero value is ready to use.
 type Host struct{}
 
+const (
+	typedMinPercent = 100
+	typedMaxPercent = 400
+)
+
 var _ typedapi.Host = Host{}
 
 type tuning struct {
@@ -127,7 +132,7 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 	if store != nil && t.listCache {
 		loader = typed.CachedList{List: lister, Store: store, Index: index}
 	}
-	defer memory.Phase(100)()
+	defer memory.Tune(typedMinPercent, typedMaxPercent)()
 	res, err := typed.Run(ctx, typed.Options{Dir: r.Root, Patterns: []string{"./..."}, Analyzers: as, Loader: loader, Store: store, DepStore: deps, Workers: r.Workers, Version: version(r.NoCache, index), Levers: t.levers, Budget: t.budget, Universe: st.universe, Settings: string(salt)})
 	if err != nil {
 		return typedapi.Outcome{}, err

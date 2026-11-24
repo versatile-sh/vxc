@@ -55,3 +55,18 @@ func TestOverKeepsWhatIsSet(t *testing.T) {
 		t.Fatalf("got %+v", got)
 	}
 }
+
+func TestPercentTowardAimsTheHeapGoalAtTheTarget(t *testing.T) {
+	const mib = 1 << 20
+	for _, c := range []struct {
+		goal, live int64
+		want       int
+	}{{2560 * mib, 0, 400}, {2560 * mib, 300 * mib, 400}, {2560 * mib, 640 * mib, 300}, {2560 * mib, 1280 * mib, 100}, {2560 * mib, 2000 * mib, 100}} {
+		if got := memory.PercentToward(c.goal, c.live, 100, 400); got != c.want {
+			t.Errorf("PercentToward(goal %d MiB, live %d MiB) = %d, want %d", c.goal/mib, c.live/mib, got, c.want)
+		}
+	}
+	if memory.HeapGoal(64<<30) != memory.HeapGoalCap || memory.HeapGoal(4<<30) != 1<<30 {
+		t.Errorf("HeapGoal: %d and %d", memory.HeapGoal(64<<30), memory.HeapGoal(4<<30))
+	}
+}

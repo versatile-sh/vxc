@@ -215,7 +215,8 @@ func acyclic(pkgs []*Pkg) bool {
 		queue = queue[1:]
 		seen++
 		for _, d := range p.dependents {
-			if left[d]--; left[d] == 0 {
+			left[d]--
+			if left[d] == 0 {
 				queue = append(queue, d)
 			}
 		}
