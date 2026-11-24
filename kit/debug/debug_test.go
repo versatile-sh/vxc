@@ -16,6 +16,14 @@ var (
 	testSpan    = NewSpan("test.span")
 )
 
+func environ(env map[string]string) []string {
+	out := os.Environ()
+	for k, v := range env {
+		out = append(out, k+"="+v)
+	}
+	return out
+}
+
 func TestBegin(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -23,9 +31,9 @@ func TestBegin(t *testing.T) {
 		files []string
 		out   string
 	}{
-		{"all", "cpu,heap,allocs,trace,counters", []string{"cpu.pprof", "heap.pprof", "allocs.pprof", "trace.out", "report.json"}, "test.counter"},
-		{"contention", "mutex,block,counters", []string{"mutex.pprof", "block.pprof", "report.json"}, "test.counter"},
-		{"counters only", "counters", []string{"report.json"}, "test.span"},
+		{"all", "cpu,heap,allocs,trace,counters", []string{"cpu.pprof", "heap.pprof", "allocs.pprof", "trace.out", "report.json", "manifest.json"}, "test.counter"},
+		{"contention", "mutex,block,counters", []string{"mutex.pprof", "block.pprof", "report.json", "manifest.json"}, "test.counter"},
+		{"counters only", "counters", []string{"report.json", "manifest.json"}, "test.span"},
 		{"unknown mode", "bogus,counters", []string{"report.json"}, `unknown mode "bogus"`},
 		{"live without tag", "live", []string{"report.json"}, "vxc debug"},
 	}
@@ -34,7 +42,7 @@ func TestBegin(t *testing.T) {
 			dir := filepath.Join(t.TempDir(), "out")
 			env := map[string]string{"VXC_DEBUG": tc.modes, "VXC_DEBUG_DIR": dir, "VXC_DEBUG_ADDR": "127.0.0.1:0"}
 			var out bytes.Buffer
-			stop := Begin(func(k string) string { return env[k] }, &out)
+			stop := Begin(environ(env), &out)
 			testCounter.Add(3)
 			testCounter.Max(9)
 			testCounter.Max(4)
@@ -74,7 +82,7 @@ func TestBegin(t *testing.T) {
 func TestBeginOffWritesNothing(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "out")
 	var out bytes.Buffer
-	Begin(func(k string) string { return map[string]string{"VXC_DEBUG_DIR": dir}[k] }, &out)()
+	Begin(environ(map[string]string{"VXC_DEBUG_DIR": dir}), &out)()
 	if _, err := os.Stat(dir); err == nil || out.Len() != 0 {
 		t.Errorf("off run touched %s or wrote %q", dir, out.String())
 	}
@@ -96,6 +104,23 @@ func TestOffAllocatesNothing(t *testing.T) {
 	}
 	if n := testing.AllocsPerRun(100, func() { testSpan.Start()() }); n != 0 {
 		t.Errorf("Span off allocs = %v", n)
+	}
+	cfg := &struct{ A int }{1}
+	if n := testing.AllocsPerRun(100, func() { RecordConfig("vxc.yml", cfg) }); n != 0 {
+		t.Errorf("RecordConfig off allocs = %v", n)
+	}
+}
+
+func TestOffAllocationGuardTurnsRedWhenTheDebugPathRuns(t *testing.T) {
+	reset()
+	on.Store(true)
+	defer func() { on.Store(false); reset() }()
+	if n := testing.AllocsPerRun(100, func() { testSpan.Start()() }); n == 0 {
+		t.Error("Span on allocates nothing: the off guard could not see a debug path that runs")
+	}
+	cfg := &struct{ A int }{1}
+	if n := testing.AllocsPerRun(100, func() { RecordConfig("vxc.yml", cfg) }); n == 0 {
+		t.Error("RecordConfig on allocates nothing: the off guard could not see a debug path that runs")
 	}
 }
 
@@ -119,7 +144,7 @@ func (l *lockedBuffer) String() string {
 func TestWatchdogReportsAStalledSpanAndStaysQuietWhileProgressMoves(t *testing.T) {
 	env := map[string]string{"VXC_DEBUG": "watchdog", "VXC_DEBUG_DIR": filepath.Join(t.TempDir(), "out"), "VXC_DEBUG_STALL": "80ms"}
 	var out lockedBuffer
-	stop := Begin(func(k string) string { return env[k] }, &out)
+	stop := Begin(environ(env), &out)
 	for range 10 {
 		testCounter.Add(1)
 		time.Sleep(20 * time.Millisecond)
@@ -145,8 +170,71 @@ func TestWatchdogReportsAStalledSpanAndStaysQuietWhileProgressMoves(t *testing.T
 func TestWatchdogRejectsABadStall(t *testing.T) {
 	env := map[string]string{"VXC_DEBUG": "watchdog", "VXC_DEBUG_DIR": filepath.Join(t.TempDir(), "out"), "VXC_DEBUG_STALL": "soon"}
 	var out lockedBuffer
-	Begin(func(k string) string { return env[k] }, &out)()
+	Begin(environ(env), &out)()
 	if !strings.Contains(out.String(), "VXC_DEBUG_STALL") {
 		t.Errorf("a bad VXC_DEBUG_STALL went unreported:\n%s", out.String())
+	}
+}
+
+func TestManifestRecordsTheRunWithoutSecrets(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "out")
+	env := map[string]string{"VXC_DEBUG": "counters", "VXC_DEBUG_DIR": dir}
+	t.Setenv("GOPROXY", "https://user:pass@proxy.example/mod,direct")
+	t.Setenv("GOAUTH", "netrc")
+	t.Setenv("VXC_API_TOKEN", "abc")
+	t.Setenv("HOME_SECRET", "abc")
+	stop := Begin(environ(env), &bytes.Buffer{})
+	RecordConfig("vxc.yml", map[string]int{"max_same": 3})
+	stop()
+	b, err := os.ReadFile(filepath.Join(dir, "manifest.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(b), "pass") || strings.Contains(string(b), "abc") || strings.Contains(string(b), "netrc") {
+		t.Errorf("manifest leaks a secret:\n%s", b)
+	}
+	var m Manifest
+	if err := json.Unmarshal(b, &m); err != nil {
+		t.Fatal(err)
+	}
+	if got := m.Env["GOPROXY"]; got != "https://REDACTED@proxy.example/mod,direct" {
+		t.Errorf("GOPROXY = %q", got)
+	}
+	if len(m.Argv) == 0 || m.Cwd == "" || m.NumCPU < 1 || m.Build.GoVersion == "" || m.TreeFiles == 0 || m.TreeXXH3 == "" {
+		t.Errorf("manifest incomplete: %+v", m)
+	}
+	var resolved map[string]int
+	if len(m.Config) != 1 || m.Config[0].Source != "vxc.yml" || json.Unmarshal(m.Config[0].Resolved, &resolved) != nil || resolved["max_same"] != 3 {
+		t.Errorf("config = %+v", m.Config)
+	}
+}
+
+func TestRedactUserinfo(t *testing.T) {
+	for in, want := range map[string]string{
+		"https://proxy.golang.org,direct":             "https://proxy.golang.org,direct",
+		"https://u:p@a.example|https://t@b.example/x": "https://REDACTED@a.example|https://REDACTED@b.example/x",
+		"off": "off",
+	} {
+		if got := redactUserinfo(in); got != want {
+			t.Errorf("redactUserinfo(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestAChildProcessNestsItsBundle(t *testing.T) {
+	t.Setenv(parentEnv, "")
+	parent := filepath.Join(t.TempDir(), "parent")
+	env := map[string]string{"VXC_DEBUG": "counters", "VXC_DEBUG_DIR": filepath.Join(t.TempDir(), "ignored"), parentEnv: parent}
+	stop := Begin(environ(env), &bytes.Buffer{})
+	nested := os.Getenv(parentEnv)
+	stop()
+	if filepath.Dir(nested) != filepath.Join(parent, "children") {
+		t.Fatalf("child bundle at %q, want under %s", nested, parent)
+	}
+	if _, err := os.Stat(filepath.Join(nested, "report.json")); err != nil {
+		t.Errorf("child report missing: %v", err)
+	}
+	if v := os.Getenv(parentEnv); v != parent {
+		t.Errorf("%s = %q after stop, want the parent's %q back", parentEnv, v, parent)
 	}
 }

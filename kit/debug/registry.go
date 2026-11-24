@@ -104,6 +104,7 @@ func (s *Span) Start() func() {
 func reset() {
 	mu.Lock()
 	defer mu.Unlock()
+	configs = nil
 	for _, c := range counters {
 		c.sum.Store(0)
 		c.high.Store(0)

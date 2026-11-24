@@ -9,7 +9,7 @@ import (
 )
 
 func main() {
-	stop := debug.Begin(os.Getenv, os.Stderr)
+	stop := debug.Begin(os.Environ(), os.Stderr)
 	code := app.Tool{}.Main("vxlint", os.Args[1:], os.Stdout, os.Stderr)
 	stop()
 	os.Exit(code)

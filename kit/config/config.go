@@ -19,6 +19,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/nolint"
 
+	"github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/kit/memory"
 )
 
@@ -210,6 +211,7 @@ func ParseSection[O any](s Section, schema Schema[O]) (*Config[O], error) {
 	if err := c.Memory.Validate(); err != nil {
 		return nil, fmt.Errorf("%s: %w", s, err)
 	}
+	debug.RecordConfig(s.Path, c)
 	return c, nil
 }
 

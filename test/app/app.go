@@ -249,6 +249,11 @@ func parse(dir string, args []string, stderr io.Writer) (options, error) {
 	if err := applyConfig(fs, dir, cf, stderr); err != nil {
 		return o, err
 	}
+	if debug.Enabled() {
+		resolved := map[string]string{}
+		fs.VisitAll(func(f *flag.Flag) { resolved[f.Name] = f.Value.String() })
+		debug.RecordConfig("vxtest flags", resolved)
+	}
 	o.patterns = fs.Args()
 	if len(o.patterns) == 0 {
 		o.patterns = []string{"./..."}

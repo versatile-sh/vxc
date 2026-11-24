@@ -64,6 +64,7 @@ run = [
   { task = "lint:vx" },
   { task = "lint:complexity" },
   { task = "directives" },
+  { task = "debug:off" },
 ]
 
 [tasks.vet]
@@ -75,6 +76,11 @@ run = [
   "cd lint && ../.bin/vxlint -rules none -typed govet -no-config -tags parity,history ./internal/paritytest",
   "cd test && ../.bin/vxlint -rules none -typed govet -no-config -tags replay .",
 ]
+
+[tasks."debug:off"]
+description = "The debug layer costs nothing while VXC_DEBUG is unset: no call into kit/debug builds an argument outside a debug.Enabled() guard, and no recording call allocates while off"
+dir = "kit"
+run = "go test -count=1 -run 'TestDebugCallsCostNothingOff|TestOffCostCheck|TestOffAlloc' ./debug/"
 
 [tasks.directives]
 description = "Fail on any nolint or nosemgrep directive comment outside testdata"

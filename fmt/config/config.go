@@ -16,6 +16,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	kitconfig "github.com/versatile-sh/vxc/kit/config"
+	"github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/kit/memory"
 )
 
@@ -154,6 +155,7 @@ func ParseSection(s kitconfig.Section) (*Config, error) {
 		return nil, fmt.Errorf("%s: %w", s, err)
 	}
 	c.Path = s.Path
+	debug.RecordConfig(s.Path, c)
 	return c, nil
 }
 

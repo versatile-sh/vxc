@@ -1,9 +1,8 @@
-// Package debug is vxc's opt-in cost layer: VXC_DEBUG selects profiles, a trace, counters and a report written on exit.
+// Package debug is vxc's opt-in debug bundle: VXC_DEBUG selects profiles, a trace, counters, a report and a manifest written on exit.
 // It is off by default and every recording call then costs one atomic load.
 package debug
 
 import (
-	"encoding/json"
 	"fmt"
 	"io"
 	"os"
@@ -11,32 +10,41 @@ import (
 	"runtime"
 	"runtime/pprof"
 	"runtime/trace"
+	"slices"
 	"strings"
 	"time"
 )
 
 var modeNames = map[string]bool{"cpu": true, "heap": true, "allocs": true, "trace": true, "counters": true, "live": true, "watchdog": true, "mutex": true, "block": true}
 
-// Begin starts the modes named by VXC_DEBUG and returns the function that stops them and writes the report.
+const parentEnv = "VXC_DEBUG_PARENT"
+
+// Begin starts the modes VXC_DEBUG of environ names and returns the function that stops them and writes the bundle.
 // VXC_DEBUG_DIR, VXC_DEBUG_ADDR and VXC_DEBUG_STALL (watchdog, default 30s) set the output, live and stall settings.
-func Begin(getenv func(string) string, w io.Writer) (stop func()) {
+func Begin(environ []string, w io.Writer) (stop func()) {
+	getenv := lookup(environ)
 	modes := parseModes(getenv("VXC_DEBUG"), w)
 	if len(modes) == 0 {
 		return noop
 	}
-	dir := getenv("VXC_DEBUG_DIR")
-	if dir == "" {
-		dir = "vxc-debug"
+	dir, err := bundleDir(getenv)
+	if err == nil {
+		err = os.MkdirAll(dir, 0o755)
 	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err != nil {
 		fmt.Fprintf(w, "vxc debug: %v\n", err)
 		return noop
 	}
 	reset()
+	fail := func(what string, err error) { fmt.Fprintf(w, "vxc debug: %s: %v\n", what, err) }
+	manifest := newManifest(environ, os.ReadFile)
+	if err := writeJSON(filepath.Join(dir, "manifest.json"), manifest); err != nil {
+		fail("manifest", err)
+	}
+	restoreParent := setParent(dir, getenv(parentEnv))
 	began = now()
 	on.Store(true)
 	var closers []func()
-	fail := func(what string, err error) { fmt.Fprintf(w, "vxc debug: %s: %v\n", what, err) }
 	if modes["cpu"] {
 		if f, err := os.Create(filepath.Join(dir, "cpu.pprof")); err != nil {
 			fail("cpu", err)
@@ -106,12 +114,48 @@ func Begin(getenv func(string) string, w io.Writer) (stop func()) {
 			runtime.SetBlockProfileRate(0)
 		}
 		r := snapshot()
-		if b, err := json.MarshalIndent(r, "", "  "); err != nil {
-			fail("report", err)
-		} else if err := os.WriteFile(filepath.Join(dir, "report.json"), b, 0o644); err != nil {
+		if err := writeJSON(filepath.Join(dir, "report.json"), r); err != nil {
 			fail("report", err)
 		}
 		r.print(w)
+		manifest.complete()
+		if err := writeJSON(filepath.Join(dir, "manifest.json"), manifest); err != nil {
+			fail("manifest", err)
+		}
+		restoreParent()
+	}
+}
+
+func bundleDir(getenv func(string) string) (string, error) {
+	if parent := getenv(parentEnv); parent != "" {
+		return filepath.Join(parent, "children", fmt.Sprintf("%s-%d", filepath.Base(os.Args[0]), os.Getpid())), nil
+	}
+	dir := getenv("VXC_DEBUG_DIR")
+	if dir == "" {
+		dir = "vxc-debug"
+	}
+	return filepath.Abs(dir)
+}
+
+func setParent(dir, prev string) (restore func()) {
+	_ = os.Setenv(parentEnv, dir)
+	return func() {
+		if prev != "" {
+			_ = os.Setenv(parentEnv, prev)
+		} else {
+			_ = os.Unsetenv(parentEnv)
+		}
+	}
+}
+
+func lookup(environ []string) func(string) string {
+	return func(key string) string {
+		for _, kv := range slices.Backward(environ) {
+			if k, v, ok := strings.Cut(kv, "="); ok && k == key {
+				return v
+			}
+		}
+		return ""
 	}
 }
 

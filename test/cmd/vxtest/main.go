@@ -16,7 +16,7 @@ import (
 
 func main() {
 	spawntrace.Serve(os.Args)
-	stop := vxdebug.Begin(os.Getenv, os.Stderr)
+	stop := vxdebug.Begin(os.Environ(), os.Stderr)
 	code := run()
 	stop()
 	os.Exit(code)
