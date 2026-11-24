@@ -22,15 +22,34 @@ type File struct {
 // Files lists the Go files under each path in walk order, a file argument as given; an unreadable directory ends that
 // path's walk as in gofmt, returning the files found before it with the error, and the other paths are still walked.
 func Files(paths []string, excluded func(rel string) bool) ([]File, error) {
+	if err := Check(paths); err != nil {
+		return nil, err
+	}
 	var out []File
+	err := Each(paths, excluded, func(f File) { out = append(out, f) })
+	return out, err
+}
+
+// Check returns the error of the first path that does not exist, before any file is listed.
+func Check(paths []string) error {
+	for _, root := range paths {
+		if _, err := os.Stat(root); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Each calls emit with the files Files would list, in the same order, as the walk finds them, and returns Files's walk error.
+func Each(paths []string, excluded func(rel string) bool, emit func(File)) error {
 	var walkErrs []error
 	for _, root := range paths {
 		info, err := os.Stat(root)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		if !info.IsDir() {
-			out = append(out, File{Path: root, Explicit: true})
+			emit(File{Path: root, Explicit: true})
 			continue
 		}
 		err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
@@ -49,14 +68,14 @@ func Files(paths []string, excluded func(rel string) bool) ([]File, error) {
 			if excluded != nil && excluded(relPath(path)) {
 				return nil
 			}
-			out = append(out, File{Path: path})
+			emit(File{Path: path})
 			return nil
 		})
 		if err != nil {
 			walkErrs = append(walkErrs, err)
 		}
 	}
-	return out, errors.Join(walkErrs...)
+	return errors.Join(walkErrs...)
 }
 
 func relPath(path string) string {

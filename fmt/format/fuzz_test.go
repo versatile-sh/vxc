@@ -39,6 +39,10 @@ func fuzzPipelines(tb testing.TB, dir string) []*format.Pipeline {
 		{Gci: gci, Project: proj, TokenCheck: true},
 		{GoFmt: &format.GoFmt{Simplify: true}, GoFumpt: &format.GoFumpt{}, GoImports: &format.GoImports{}, Gci: gci, Project: proj, TokenCheck: true, Source: src},
 		{GoFmt: &format.GoFmt{Simplify: true}, Gci: gci, Golines: &golines, Project: proj, TokenCheck: true},
+		{GoFmt: &format.GoFmt{}, GoImports: &format.GoImports{LocalPrefix: "example.com"}, Project: proj, TokenCheck: true, Source: src},
+		{GoFumpt: &format.GoFumpt{}, GoImports: &format.GoImports{}, Project: proj, TokenCheck: true, Source: src},
+		{GoImports: &format.GoImports{LocalPrefix: "example.com"}, Gci: gci, Project: proj, TokenCheck: true, Source: src},
+		{GoFmt: &format.GoFmt{}, GoFumpt: &format.GoFumpt{}, Project: proj, TokenCheck: true},
 	}
 }
 
@@ -56,6 +60,9 @@ func FuzzPipeline(f *testing.F) {
 		}
 	}
 	f.Add([]byte(messySeed))
+	for _, c := range gciStoreCases {
+		f.Add([]byte(c))
+	}
 	f.Add([]byte(unstableFumpt))
 	dir := f.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module example.com/m\n\ngo 1.22\n"), 0o600); err != nil {

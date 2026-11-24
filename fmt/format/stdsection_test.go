@@ -66,3 +66,22 @@ func TestStdPackagesFallsBackToThePinnedTable(t *testing.T) {
 		t.Fatal("the x/tools table lacks a standard package")
 	}
 }
+
+func TestCachedStdPackagesMatchesTheWalk(t *testing.T) {
+	dir := t.TempDir()
+	want := gomod.StdPackages(build.Default.GOROOT)
+	for range 2 {
+		got := gomod.CachedStdPackages(build.Default.GOROOT, dir)
+		if len(got) != len(want) {
+			t.Fatalf("cached list has %d packages, the walk %d", len(got), len(want))
+		}
+		for p := range want {
+			if !got[p] {
+				t.Fatalf("%s is missing from the cached list", p)
+			}
+		}
+	}
+	if got := gomod.CachedStdPackages(build.Default.GOROOT, ""); len(got) != len(want) {
+		t.Fatalf("without a directory: %d packages, want %d", len(got), len(want))
+	}
+}

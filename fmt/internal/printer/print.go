@@ -11,7 +11,6 @@ import (
 
 var (
 	errUnsupported = errors.New("printer: node kind not printed")
-	errMultiline   = errors.New("printer: node does not fit on one line")
 )
 
 const keptOutputBytes = 1 << 20

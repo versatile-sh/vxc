@@ -4,7 +4,6 @@ package cache
 
 import (
 	"crypto/sha256"
-	"encoding/gob"
 	"encoding/hex"
 	"io/fs"
 	"os"
@@ -14,6 +13,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/zeebo/xxh3"
 )
 
 // Key is the content key of a file under one namespace.
@@ -65,26 +66,23 @@ type Cache struct {
 // Open loads the cache of namespace ns under dir, stamping entries with now; a missing or unreadable file starts an empty cache.
 func Open(dir, ns string, now func() time.Time) *Cache {
 	sum := sha256.Sum256([]byte(ns))
-	c := &Cache{path: filepath.Join(dir, hex.EncodeToString(sum[:16])+".gob"), ns: sum[:], entries: map[string]entry{}, now: now}
-	if f, err := os.Open(c.path); err == nil {
-		if gob.NewDecoder(f).Decode(&c.entries) != nil {
-			c.entries = map[string]entry{}
+	c := &Cache{path: filepath.Join(dir, hex.EncodeToString(sum[:16])+".v3"), ns: sum[:], entries: map[string]entry{}, now: now}
+	if data, err := os.ReadFile(c.path); err == nil {
+		if m := decode(data); m != nil {
+			c.entries = m
 		}
-		_ = f.Close()
 	}
 	return c
 }
 
 // ContentKey hashes the namespace, the governing go.mod and the file bytes.
 func (c *Cache) ContentKey(modHash string, src []byte) Key {
-	h := sha256.New()
+	h := xxh3.New128()
 	_, _ = h.Write(c.ns)
-	_, _ = h.Write([]byte(modHash))
+	_, _ = h.WriteString(modHash)
 	_, _ = h.Write([]byte{0})
 	_, _ = h.Write(src)
-	var k Key
-	copy(k[:], h.Sum(nil))
-	return k
+	return Key(h.Sum128().Bytes())
 }
 
 // Stat returns what is known of path by its size and modification time alone; an entry recorded within two seconds of
@@ -207,7 +205,7 @@ func (c *Cache) Save(keep func(path string) bool) error {
 	if err != nil {
 		return err
 	}
-	if err := gob.NewEncoder(tmp).Encode(c.entries); err != nil {
+	if _, err := tmp.Write(encode(c.entries)); err != nil {
 		_ = tmp.Close()
 		_ = os.Remove(tmp.Name())
 		return err

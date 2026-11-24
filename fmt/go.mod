@@ -8,6 +8,7 @@ require (
 	github.com/daixiang0/gci v0.14.0
 	github.com/versatile-sh/vxc/kit v0.3.0
 	github.com/versatile-sh/vxc/parser v0.3.0
+	github.com/zeebo/xxh3 v1.1.0
 	go.yaml.in/yaml/v3 v3.0.4
 	golang.org/x/mod v0.43.0
 	golang.org/x/tools v0.53.0
@@ -16,6 +17,7 @@ require (
 
 require (
 	github.com/hexops/gotextdiff v1.0.3 // indirect
+	github.com/klauspost/cpuid/v2 v2.2.10 // indirect
 	go.uber.org/atomic v1.7.0 // indirect
 	go.uber.org/multierr v1.6.0 // indirect
 	go.uber.org/zap v1.24.0 // indirect

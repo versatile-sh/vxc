@@ -1,0 +1,24 @@
+tool: vxfmt
+peers: goimports goimports-embedded
+category: edge
+tags: vxfmt goimports
+diverge: goimports=goimports-generic-group goimports-embedded=goimports-generic-group
+class: vxfmt=findings goimports=clean goimports-embedded=clean
+summary: a missing import of a package whose type follows a generic spec in a grouped type declaration
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+var _ b.B
+-- b/b.go --
+package b
+
+type (
+	// A is generic.
+	A[T any] int
+	// B follows A in the group.
+	B int
+)

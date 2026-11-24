@@ -6,8 +6,10 @@ import (
 	"slices"
 	"strconv"
 
+	"github.com/versatile-sh/vxc/fmt/internal/goimports"
 	"github.com/versatile-sh/vxc/fmt/internal/printer"
 	vx "github.com/versatile-sh/vxc/parser/ast"
+	"github.com/versatile-sh/vxc/parser/semantic"
 	"github.com/versatile-sh/vxc/parser/syntax"
 )
 
@@ -19,6 +21,17 @@ type Checker struct {
 	printer        printer.Printer
 	buf            bytes.Buffer
 	fumpt          fumptCheck
+	read           []byte
+	scopes         semantic.Resolver
+	info           semantic.Info
+	memo           cleanMemo
+}
+
+type cleanMemo struct {
+	data     *byte
+	n        int
+	simplify bool
+	clean    bool
 }
 
 // GofmtClean reports whether gofmt (with -s when simplify is set) leaves src as it is, proved with vxc_parser and
@@ -33,10 +46,40 @@ func (c *Checker) Clean(src []byte, simplify bool) bool {
 	defer c.release(src)
 	c.parser.Bodies = syntax.All
 	f, err := c.parser.Parse(src)
-	if err != nil || f == nil || !importsSorted(f) || simplify && simplifiable(f) {
+	if err != nil || f == nil {
 		return false
 	}
-	return c.printsAs(f, src)
+	return c.cleanFile(f, src, simplify)
+}
+
+// ImportsClean reports whether goimports (with gofmt -s when simplify is set) leaves src as it is, proved on the node
+// store alone; false means unknown, not unformatted, and includes every file that needs its siblings or the module graph.
+func (c *Checker) ImportsClean(src []byte, simplify bool, localPrefix string, formatOnly bool) bool {
+	if c == nil {
+		c = new(Checker)
+	}
+	defer c.release(src)
+	c.parser.Bodies = syntax.All
+	f, err := c.parser.Parse(src)
+	if err != nil || f == nil {
+		return false
+	}
+	if !c.cleanFile(f, src, simplify) {
+		return false
+	}
+	if !formatOnly {
+		c.scopes.Resolve(f, &c.info)
+	}
+	ok, known := goimports.StoreClean(f, &c.info, localPrefix, formatOnly)
+	return ok && known
+}
+
+func (c *Checker) cleanFile(f *vx.File, src []byte, simplify bool) bool {
+	clean := importsSorted(f) && (!simplify || !simplifiable(f)) && c.printsAs(f, src)
+	if len(src) > 0 {
+		c.memo = cleanMemo{data: &src[0], n: len(src), simplify: simplify, clean: clean}
+	}
+	return clean
 }
 
 func (c *Checker) printsAs(f *vx.File, src []byte) bool {
@@ -50,7 +93,7 @@ const keptSourceBytes = 128 << 10
 
 func (c *Checker) release(src []byte) {
 	if len(src) > keptSourceBytes {
-		*c = Checker{SplitLongLines: c.SplitLongLines}
+		*c = Checker{SplitLongLines: c.SplitLongLines, read: c.read, memo: c.memo}
 	}
 }
 
@@ -219,4 +262,11 @@ func lenSlice(f *vx.File, id vx.NodeID) bool {
 		return false
 	}
 	return string(f.Name(f.Ident(call.Fun()).NameID())) == "len" && f.Ident(args[0]).NameID() == f.Ident(s.X()).NameID()
+}
+
+func (c *Checker) memoFor(src []byte, simplify bool) *bool {
+	if c == nil || len(src) == 0 || c.memo.data != &src[0] || c.memo.n != len(src) || c.memo.simplify != simplify {
+		return nil
+	}
+	return &c.memo.clean
 }

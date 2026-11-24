@@ -4,6 +4,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"text/tabwriter"
 	"unsafe"
 
 	vx "github.com/versatile-sh/vxc/parser/ast"
@@ -14,9 +15,14 @@ type source struct {
 	text   string
 	groups []commentGroup
 	sizes  []int
+	walks  []uint8
+	starts []uint32
 	line   int
 	free   []*printer
 	flat   []comment
+	trim   trimmer
+	tw     *tabwriter.Writer
+	work   int
 }
 
 func (s *source) subPrinter() *printer {
@@ -50,6 +56,11 @@ func (s *source) reset(f *vx.File) {
 	for _, g := range f.Groups {
 		s.groups = append(s.groups, s.flat[g.Start:g.End:g.End])
 	}
+	s.work = 0
+	s.walks = slices.Grow(s.walks[:0], len(f.Kind))[:len(f.Kind)]
+	clear(s.walks)
+	s.starts = slices.Grow(s.starts[:0], len(f.Kind))[:len(f.Kind)]
+	clear(s.starts)
 	s.sizes = slices.Grow(s.sizes[:0], len(f.Kind))[:len(f.Kind)]
 	for i := range s.sizes {
 		s.sizes[i] = -1
@@ -136,7 +147,16 @@ func (s *source) start(id vx.NodeID) pos {
 	case vx.KindCallExpr:
 		return s.start(f.CallExpr(id).Fun())
 	case vx.KindBinaryExpr:
-		return s.start(f.BinaryExpr(id).X())
+		s.work++
+		if int(id) >= len(s.starts) {
+			return s.start(f.BinaryExpr(id).X())
+		}
+		if m := s.starts[id]; m != 0 {
+			return pos(m)
+		}
+		st := s.start(f.BinaryExpr(id).X())
+		s.starts[id] = uint32(st)
+		return st
 	case vx.KindKeyValueExpr:
 		return s.start(f.KeyValueExpr(id).Key())
 	case vx.KindFuncType:

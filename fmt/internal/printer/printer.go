@@ -71,6 +71,7 @@ type printer struct {
 	mode0  Mode
 	file   *source
 	sizing bool
+	failed bool
 
 	output       []byte
 	indent       int
@@ -181,7 +182,8 @@ func (p *printer) writeByte(ch byte, n int) {
 		p.writeIndent()
 	}
 	if p.sizing && (ch == '\n' || ch == '\f') {
-		panic(errMultiline)
+		p.failed = true
+		return
 	}
 	for range n {
 		p.output = append(p.output, ch)
@@ -206,7 +208,8 @@ func (p *printer) writeString(at position, s string, isLit bool) {
 		p.pos = at
 	}
 	if p.sizing && strings.ContainsAny(s, "\n\f") {
-		panic(errMultiline)
+		p.failed = true
+		return
 	}
 	if isLit {
 		p.output = append(p.output, tabwriter.Escape)
@@ -586,6 +589,9 @@ func (p *printer) trackOpen() {
 }
 
 func (p *printer) print(args ...any) {
+	if p.failed {
+		return
+	}
 	for _, arg := range args {
 		p.trackOpen()
 		switch x := arg.(type) {
@@ -618,6 +624,9 @@ func (p *printer) print(args ...any) {
 }
 
 func (p *printer) printWord(data string, tok token.Token, isLit bool) {
+	if p.failed {
+		return
+	}
 	p.trackOpen()
 	p.lastTok = tok
 	p.emit(data, isLit, true)
@@ -756,17 +765,26 @@ func (p *printer) finish(output io.Writer) error {
 	p.impliedSemi = false
 	p.flush(position{Offset: infinity, Line: infinity}, token.EOF)
 	p.fixGoBuildLines()
-	output = &trimmer{output: output}
+	t := &p.file.trim
+	t.output, t.state, t.space = output, inSpace, t.space[:0]
+	output = t
 	var tw *tabwriter.Writer
 	if p.mode0&RawFormat == 0 {
-		tw = tabwriter.NewWriter(output, 0, 8, 1, ' ', tabwriter.DiscardEmptyColumns|tabwriter.TabIndent)
+		if p.file.tw == nil {
+			p.file.tw = new(tabwriter.Writer)
+		}
+		tw = p.file.tw.Init(output, 0, 8, 1, ' ', tabwriter.DiscardEmptyColumns|tabwriter.TabIndent)
 		output = tw
 	}
 	if _, err := output.Write(p.output); err != nil {
 		return err
 	}
 	if tw != nil {
-		return tw.Flush()
+		err := tw.Flush()
+		if cap(p.output) > keptOutputBytes {
+			p.file.tw = nil
+		}
+		return err
 	}
 	return nil
 }

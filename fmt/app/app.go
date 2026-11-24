@@ -348,7 +348,7 @@ func pipeline(cfg *config.Config, proj *gomod.Project, src *gomod.Source) (*form
 		if err != nil {
 			return nil, fmt.Errorf("settings.gci: %w", err)
 		}
-		format.ToolchainStandard(parsed, gomod.StdPackages(proj.Env.GOROOT))
+		format.ToolchainStandard(parsed, gomod.CachedStdPackages(proj.Env.GOROOT, src.Index.Dir))
 		p.Gci = parsed
 	}
 	if cfg.Enabled(config.Golines) {
@@ -530,25 +530,42 @@ func (r *runner) stdin(in io.Reader) error {
 }
 
 func (r *runner) files(paths []string) error {
-	files, walkErr := walk.Files(paths, r.cfg.Excluded)
-	if walkErr != nil && len(files) == 0 {
-		return walkErr
+	if err := walk.Check(paths); err != nil {
+		return err
 	}
-	results := make([]result, len(files))
-	index := make(map[string]int, len(files))
-	names := make([]string, len(files))
-	for i, f := range files {
-		names[i] = f.Path
-		index[f.Path] = i
+	explicit := map[string]bool{}
+	for _, p := range paths {
+		if info, err := os.Stat(p); err == nil && !info.IsDir() {
+			explicit[p] = true
+		}
+	}
+	index, walked := map[string]int{}, 0
+	type slot struct {
+		path string
+		res  result
 	}
 	var mu sync.Mutex
-	engine.Run(names, r.o.workers, engine.Pool, func() *format.Checker { return &format.Checker{SplitLongLines: r.o.splitLongLines} }, func(c *format.Checker, path string) {
-		i := index[path]
-		res := r.one(c, files[i])
+	var done []slot
+	var walkErr error
+	engine.RunFeed(func(emit func(string)) {
+		walkErr = walk.Each(paths, r.cfg.Excluded, func(f walk.File) {
+			index[f.Path] = walked
+			walked++
+			emit(f.Path)
+		})
+	}, r.o.workers, func() *format.Checker { return &format.Checker{SplitLongLines: r.o.splitLongLines} }, func(c *format.Checker, path string) {
+		res := r.one(c, walk.File{Path: path, Explicit: explicit[path]})
 		mu.Lock()
-		results[i] = res
+		done = append(done, slot{path, res})
 		mu.Unlock()
 	})
+	if walkErr != nil && walked == 0 {
+		return walkErr
+	}
+	results := make([]result, walked)
+	for _, d := range done {
+		results[index[d.path]] = d.res
+	}
 	failed := walkErr != nil
 	changed := false
 	for _, res := range results {
@@ -574,7 +591,7 @@ func (r *runner) files(paths []string) error {
 		}
 	}
 	if r.o.stats {
-		fmt.Fprintf(r.errOut, "files=%d cached=%d fast=%d reformatted=%d changed=%d failed=%d\n", len(files),
+		fmt.Fprintf(r.errOut, "files=%d cached=%d fast=%d reformatted=%d changed=%d failed=%d\n", len(results),
 			r.cached.Load(), r.fast.Load(), r.slow.Load(), r.changed.Load(), r.failed.Load())
 	}
 	switch {
@@ -610,7 +627,7 @@ func (r *runner) one(c *format.Checker, f walk.File) result {
 		}
 	}
 	defer r.hold(info.Size())()
-	src, err := os.ReadFile(f.Path)
+	src, err := c.ReadFile(f.Path, info.Size())
 	if err != nil {
 		r.failed.Add(1)
 		return result{err: err}
@@ -646,7 +663,7 @@ func (r *runner) one(c *format.Checker, f walk.File) result {
 			r.cache.Put(f.Path, info, key, res.Local)
 		}
 		if r.o.mode == modePrint {
-			return result{text: src}
+			return result{text: bytes.Clone(src)}
 		}
 		return result{}
 	}

@@ -47,14 +47,9 @@ func (c *Checker) Fumpt(src []byte, o gofumpt.Options, explicit, simplify bool) 
 	if c == nil {
 		c = new(Checker)
 	}
-	if rest := (gofumpt.Options{LangVersion: o.LangVersion, ModulePath: o.ModulePath}); o != rest || c.SplitLongLines {
+	lang, ok := c.fumptLang(o)
+	if !ok {
 		return VerdictUnknown
-	}
-	lang := "go1"
-	if o.LangVersion != "" {
-		if lang = goversion.Lang(o.LangVersion); lang == "" {
-			return VerdictUnknown
-		}
 	}
 	defer c.release(src)
 	c.parser.Bodies = syntax.All
@@ -62,6 +57,23 @@ func (c *Checker) Fumpt(src []byte, o gofumpt.Options, explicit, simplify bool) 
 	if err != nil || f == nil {
 		return VerdictUnknown
 	}
+	return c.fumptFile(f, src, o, lang, explicit, simplify)
+}
+
+func (c *Checker) fumptLang(o gofumpt.Options) (string, bool) {
+	if rest := (gofumpt.Options{LangVersion: o.LangVersion, ModulePath: o.ModulePath}); o != rest || c.SplitLongLines {
+		return "", false
+	}
+	lang := "go1"
+	if o.LangVersion != "" {
+		if lang = goversion.Lang(o.LangVersion); lang == "" {
+			return "", false
+		}
+	}
+	return lang, true
+}
+
+func (c *Checker) fumptFile(f *vx.File, src []byte, o gofumpt.Options, lang string, explicit, simplify bool) Verdict {
 	if !explicit && generated(f) {
 		if importsSorted(f) && (!simplify || !simplifiable(f)) && c.printsAs(f, src) {
 			return VerdictClean

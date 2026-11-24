@@ -5,7 +5,6 @@
 package printer
 
 import (
-	"errors"
 	"go/token"
 	"strconv"
 	"strings"
@@ -340,6 +339,9 @@ func (p *printer) isOneLineFieldList(list []vx.NodeID) bool {
 }
 
 func (p *printer) fieldList(fields vx.NodeID, isStruct bool) {
+	if p.failed {
+		return
+	}
 	fl := p.f().FieldList(fields)
 	lbrace := p.tok(fl.Tok())
 	list := fl.List()
@@ -451,7 +453,29 @@ func (p *printer) fieldList(fields vx.NodeID, isStruct bool) {
 
 func (p *printer) binOp(x vx.NodeID) token.Token { return p.op(p.f().Tok[x]) }
 
+const (
+	walkDone = 1 << 7
+	walkHas4 = 1 << 6
+	walkHas5 = 1 << 5
+	walkProb = 1<<3 - 1
+)
+
 func (p *printer) walkBinary(e vx.NodeID) (has4, has5 bool, maxProblem int) {
+	memo := &p.file.walks[e]
+	if m := *memo; m&walkDone != 0 {
+		return m&walkHas4 != 0, m&walkHas5 != 0, int(m & walkProb)
+	}
+	p.file.work++
+	defer func() {
+		m := uint8(walkDone | maxProblem)
+		if has4 {
+			m |= walkHas4
+		}
+		if has5 {
+			m |= walkHas5
+		}
+		*memo = m
+	}()
 	f := p.f()
 	eop := p.binOp(e)
 	switch eop.Precedence() {
@@ -562,6 +586,9 @@ func (p *printer) basicLit(x vx.NodeID) {
 }
 
 func (p *printer) expr1(x vx.NodeID, prec1, depth int) {
+	if p.failed {
+		return
+	}
 	f := p.f()
 	p.setPos(p.start(x))
 	switch f.Kind[x] {
@@ -1028,6 +1055,9 @@ func (p *printer) indentList(list []vx.NodeID) bool {
 }
 
 func (p *printer) stmt(s vx.NodeID, nextIsRBrace bool) {
+	if p.failed {
+		return
+	}
 	f := p.f()
 	p.setPos(p.start(s))
 	switch f.Kind[s] {
@@ -1273,6 +1303,9 @@ func sanitizedImportPath(value string) (string, bool) {
 }
 
 func (p *printer) spec(s vx.NodeID, n int, doIndent bool) {
+	if p.failed {
+		return
+	}
 	f := p.f()
 	switch f.Kind[s] {
 	case vx.KindImportSpec:
@@ -1404,20 +1437,15 @@ func trimmedLen(out []byte) int {
 	return n
 }
 
-func sizeOnOneLine(sub *printer, n vx.NodeID) (ok bool) {
-	defer func() {
-		if r := recover(); r != nil {
-			if err, isErr := r.(error); !isErr || !errors.Is(err, errMultiline) {
-				panic(r)
-			}
-			ok = false
-		}
-	}()
+func sizeOnOneLine(sub *printer, n vx.NodeID) bool {
 	sub.sizing = true
 	sub.printNode(n)
+	if sub.failed {
+		return false
+	}
 	sub.impliedSemi = false
 	sub.flush(position{Offset: infinity, Line: infinity}, token.EOF)
-	return true
+	return !sub.failed
 }
 
 func (p *printer) numLines(n vx.NodeID) int {
@@ -1511,6 +1539,9 @@ func (p *printer) funcDecl(d vx.NodeID) {
 }
 
 func (p *printer) decl(d vx.NodeID) {
+	if p.failed {
+		return
+	}
 	switch p.kind(d) {
 	case vx.KindGenDecl:
 		p.genDecl(d)

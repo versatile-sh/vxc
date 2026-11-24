@@ -72,9 +72,9 @@ func units(goroot, tools string) []unit {
 	printer := filepath.Join(goroot, "src", "go", "printer")
 	return []unit{
 		{from: filepath.Join(printer, "printer.go"), to: "internal/goprinter/printer.go", pkg: "goprinter", origin: std + "go/printer/printer.go",
-			patches: oneLinePrinter},
+			patches: slices.Concat(oneLinePrinter, binaryChainPrinter)},
 		{from: filepath.Join(printer, "nodes.go"), to: "internal/goprinter/nodes.go", pkg: "goprinter", origin: std + "go/printer/nodes.go",
-			patches: oneLineNodeSize},
+			patches: slices.Concat(oneLineNodeSize, binaryChainNodes)},
 		{from: filepath.Join(printer, "comment.go"), to: "internal/goprinter/comment.go", pkg: "goprinter", origin: std + "go/printer/comment.go"},
 		{from: filepath.Join(printer, "math.go"), to: "internal/goprinter/math.go", pkg: "goprinter", origin: std + "go/printer/math.go"},
 		{from: filepath.Join(printer, "gobuild.go"), to: "internal/goprinter/gobuild.go", pkg: "goprinter", origin: std + "go/printer/gobuild.go"},
@@ -142,6 +142,100 @@ func (cfg *Config) fprintOneLine(output io.Writer, fset *token.FileSet, node any
 	return cfg.fprint(output, fset, node, nodeSizes)
 }
 
+`
+
+var binaryChainPrinter = []patch{
+	{old: "\t// Cache of already computed node sizes.\n\tnodeSizes map[ast.Node]int\n",
+		new: "\t// Cache of already computed node sizes.\n\tnodeSizes map[ast.Node]int\n\n" + binaryChainFields},
+}
+
+const binaryChainFields = `	// Results of walkBinary for the left operands of the binary
+	// expression being printed, and the operand that will ask for
+	// its result next; see walkBinary.
+	binaryRuns []binaryRun
+	binaryNext *ast.BinaryExpr
+	binaryWalks int
+`
+
+var binaryChainNodes = []patch{
+	{old: "func walkBinary(e *ast.BinaryExpr) (has4, has5 bool, maxProblem int) {\n", new: binaryChainWalk},
+	{old: "\t\th4, h5, mp := walkBinary(l)\n", new: binaryChainLeft},
+	{old: "\t\th4, h5, mp := walkBinary(r)\n", new: "\t\th4, h5, mp := p.walkBinary1(r, false)\n"},
+	{old: "func cutoff(e *ast.BinaryExpr, depth int) int {\n\thas4, has5, maxProblem := walkBinary(e)\n",
+		new: "func (p *printer) cutoff(e *ast.BinaryExpr, depth int) int {\n\thas4, has5, maxProblem := p.walkBinary(e)\n"},
+	{old: "\tp.setPos(expr.Pos())\n\n\tswitch x := expr.(type) {\n\tcase *ast.BadExpr:", new: binaryChainSetPos},
+	{old: "p.binaryExpr(x, prec1, cutoff(x, depth), depth)", new: "p.binaryExpr(x, prec1, p.cutoff(x, depth), depth)"},
+}
+
+const binaryChainLeft = `		h4, h5, mp := p.walkBinary1(l, spine)
+		if spine {
+			info := binaryInfo{h4, h5, mp}
+			if n := len(p.binaryRuns); n == 0 || p.binaryRuns[n-1].info != info {
+				p.binaryRuns = append(p.binaryRuns, binaryRun{l, info})
+			}
+		}
+`
+
+const binaryChainSetPos = `	// The position of a binary expression is that of its leftmost operand,
+	// which binaryExpr sets anyway unless it adds parentheses. Skipping it
+	// avoids walking the left spine of a chain once per link.
+	if x, ok := expr.(*ast.BinaryExpr); !ok || x.Op.Precedence() < prec1 {
+		p.setPos(expr.Pos())
+	}
+
+	switch x := expr.(type) {
+	case *ast.BadExpr:`
+
+const binaryChainWalk = `// binaryInfo is the result of walkBinary for a binary expression.
+type binaryInfo struct {
+	has4, has5 bool
+	maxProblem int
+}
+
+// A binaryRun is a run of consecutive left operands of a chain of binary
+// expressions that have the same binaryInfo. The run starts at its
+// innermost expression, first, and extends outward.
+type binaryRun struct {
+	first *ast.BinaryExpr
+	info  binaryInfo
+}
+
+// walkBinary reports what cutoff needs to know about the binary expression e
+// and its operands.
+//
+// The left operands of a chain such as a + b + c + ... are printed outermost
+// first, and each of them asks for its own result. To walk the chain once
+// instead of once per operand, the walk of the outermost expression records
+// the results of its left operands in p.binaryRuns, and each operand takes
+// its result from there when it is printed. The result can only grow from
+// an operand to the expression that holds it, so a chain of any length
+// has at most a handful of runs.
+func (p *printer) walkBinary(e *ast.BinaryExpr) (has4, has5 bool, maxProblem int) {
+	var info binaryInfo
+	if n := len(p.binaryRuns); n > 0 && e == p.binaryNext {
+		run := p.binaryRuns[n-1]
+		info = run.info
+		if run.first == e {
+			p.binaryRuns = p.binaryRuns[:n-1]
+		}
+	} else {
+		p.binaryRuns = p.binaryRuns[:0]
+		info.has4, info.has5, info.maxProblem = p.walkBinary1(e, true)
+	}
+	// The next result to be asked for is that of the left operand of e,
+	// if walkBinary1 walked it.
+	p.binaryNext = nil
+	if l, ok := e.X.(*ast.BinaryExpr); ok && l.Op.Precedence() >= e.Op.Precedence() {
+		p.binaryNext = l
+	}
+	return info.has4, info.has5, info.maxProblem
+}
+
+// walkBinary1 implements walkBinary. If spine is set, e is the outermost
+// expression or one of its chain of left operands, and the results of its
+// left operands are recorded in p.binaryRuns.
+func (p *printer) walkBinary1(e *ast.BinaryExpr, spine bool) (has4, has5 bool, maxProblem int) {
+	p.binaryWalks++
 `
 
 var oneLineNodeSize = []patch{

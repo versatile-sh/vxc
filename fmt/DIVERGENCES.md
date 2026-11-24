@@ -55,3 +55,12 @@ Comparison note: on an empty `.go` file vxfmt exits 0 with no output; golangci-l
 | Where it shows | Two adjacent lone `type`, `var` or `const` declarations with trailing comments (gofumpt issue 365): the first pass joins them into a group and leaves the comment column of the second one space short, and a second run fixes it. Standalone gofumpt is therefore not idempotent on that input; vxfmt is |
 | Agreement | Every other scenario of the matrix prints the same bytes as gofumpt; a file gofumpt already leaves unchanged takes one pass |
 | Tests | Scenario `vxfmt/gen/peers/gofumpt/type-comments-join` pins both sides; `mise run fmt-parity` compares the default with one gofumpt run, and `VX_FMT_FIXED_POINT=1 mise run fmt-parity` compares the option with gofumpt run to its fixed point |
+
+## goimports-generic-group
+
+| | |
+|---|---|
+| Decision | When goimports reads the exported names of a candidate package, vxfmt counts every spec of a grouped type declaration. goimports v0.53.0 lists the names of go/parser's file scope, and go/parser's resolver (Go 1.27.3 `src/go/parser/resolver.go` lines 465-479, the `defer r.closeScope()` at line 474; unchanged on master) closes a generic spec's type-parameter scope only after the whole group, so the specs after the first generic one land in that scope instead of the package scope. That is a go/parser bug (golang/go#83318), not behaviour vxfmt copies |
+| Where it shows | A file that uses `b.B`, where package `b` declares `type ( A[T any] int; B int )`: vxfmt adds the import of `b`, goimports and golangci-lint fmt add none, because to them `b` does not export `B`. Not observed on the five corpora |
+| Agreement | Every other export of a candidate package is the same: the oracle in `exports_test.go` (go/parser's file scope plus the specs of every type declaration) agrees on every `GOROOT/src` directory and fuzzes the rest |
+| Tests | `TestLoadExportsDeclaresEveryGroupedTypeSpec` (fails when go/parser declares the later specs, so this entry is dropped); scenario `vxfmt/goimports/generic-group` |

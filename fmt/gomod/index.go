@@ -3,7 +3,6 @@ package gomod
 import (
 	"context"
 	"crypto/sha256"
-	"encoding/gob"
 	"encoding/hex"
 	"go/build"
 	"io/fs"
@@ -12,6 +11,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/versatile-sh/vxc/fmt/internal/frame"
 	"github.com/versatile-sh/vxc/fmt/internal/goimports"
 )
 
@@ -44,7 +44,7 @@ type Index struct {
 
 func (x *Index) file(root string) string {
 	sum := sha256.Sum256([]byte(root))
-	return filepath.Join(x.Dir, "index", hex.EncodeToString(sum[:16])+".gob")
+	return filepath.Join(x.Dir, "index", hex.EncodeToString(sum[:16])+".bin")
 }
 
 func (x *Index) entry(root, prefix string, cached bool) *entry {
@@ -58,11 +58,10 @@ func (x *Index) entry(root, prefix string, cached bool) *entry {
 	}
 	e := &entry{}
 	if cached && x.Dir != "" {
-		if f, err := os.Open(x.file(root)); err == nil {
-			if gob.NewDecoder(f).Decode(e) != nil {
-				e = &entry{}
+		if r, err := frame.Load(x.file(root), magic); err == nil {
+			if d := decodeEntry(r); r.Err() == nil {
+				e = d
 			}
-			_ = f.Close()
 		}
 	}
 	if e.Pkgs == nil {
@@ -164,7 +163,7 @@ func (x *Index) Flush(cachedRoot func(string) bool) error {
 		if !e.dirty || !cachedRoot(root) {
 			continue
 		}
-		if err := writeGob(x.file(root), e); err != nil {
+		if err := encodeEntry(e).Save(x.file(root)); err != nil {
 			return err
 		}
 		e.dirty = false
@@ -172,24 +171,59 @@ func (x *Index) Flush(cachedRoot func(string) bool) error {
 	return nil
 }
 
-func writeGob(path string, v any) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
-		return err
+const magic = "vxix1"
+
+func decodeEntry(r *frame.Reader) *entry {
+	e := &entry{}
+	if n := r.Count(); n > 0 {
+		e.Pkgs = make([]Pkg, n)
+		for i := range e.Pkgs {
+			e.Pkgs[i] = Pkg{Dir: r.String(), ImportPath: r.String()}
+		}
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".tmp-*")
-	if err != nil {
-		return err
+	e.Names = make(map[string]string)
+	for range r.Count() {
+		k := r.String()
+		e.Names[k] = r.String()
 	}
-	if err := gob.NewEncoder(tmp).Encode(v); err != nil {
-		_ = tmp.Close()
-		_ = os.Remove(tmp.Name())
-		return err
+	e.Exports = make(map[string]exports)
+	for range r.Count() {
+		k := r.String()
+		x := exports{Name: r.String(), Err: r.String()}
+		if n := r.Count(); n > 0 {
+			x.Syms = make([]string, n)
+			for i := range x.Syms {
+				x.Syms[i] = r.String()
+			}
+		}
+		e.Exports[k] = x
 	}
-	if err := tmp.Close(); err != nil {
-		_ = os.Remove(tmp.Name())
-		return err
+	return e
+}
+
+func encodeEntry(e *entry) *frame.Writer {
+	w := frame.NewWriter(magic)
+	w.Uint(uint64(len(e.Pkgs)))
+	for _, p := range e.Pkgs {
+		w.String(p.Dir)
+		w.String(p.ImportPath)
 	}
-	return os.Rename(tmp.Name(), path)
+	w.Uint(uint64(len(e.Names)))
+	for k, v := range e.Names {
+		w.String(k)
+		w.String(v)
+	}
+	w.Uint(uint64(len(e.Exports)))
+	for k, x := range e.Exports {
+		w.String(k)
+		w.String(x.Name)
+		w.String(x.Err)
+		w.Uint(uint64(len(x.Syms)))
+		for _, s := range x.Syms {
+			w.String(s)
+		}
+	}
+	return w
 }
 
 func walkPackages(root, prefix string) []Pkg {

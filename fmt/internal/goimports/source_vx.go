@@ -20,8 +20,8 @@ import (
 	"github.com/versatile-sh/vxc/parser/syntax"
 )
 
-// LoadExports returns the package name and sorted exported names of the buildable files in dir, as goimports loads them:
-// a file go/parser rejects is skipped, and each file adds the names go/parser's resolver puts in its package scope.
+// LoadExports returns the package name and sorted exported names of the buildable files in dir as goimports loads them,
+// skipping files go/parser rejects but counting every grouped type spec (fmt/DIVERGENCES.md goimports-generic-group).
 func LoadExports(ctx context.Context, bctx *build.Context, dir string, includeTest bool) (string, []string, error) {
 	all, err := os.ReadDir(dir)
 	if err != nil {
@@ -82,7 +82,6 @@ func packageScope(f *vx.File, out []string) []string {
 				add(fd.Name())
 			}
 		case vx.KindGenDecl:
-		specs:
 			for _, s := range f.GenDecl(d).Specs() {
 				switch f.Kind[s] {
 				case vx.KindValueSpec:
@@ -90,11 +89,7 @@ func packageScope(f *vx.File, out []string) []string {
 						add(id)
 					}
 				case vx.KindTypeSpec:
-					ts := f.TypeSpec(s)
-					add(ts.Name())
-					if ts.TypeParams() != 0 {
-						break specs
-					}
+					add(f.TypeSpec(s).Name())
 				}
 			}
 		}

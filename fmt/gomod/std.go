@@ -1,8 +1,12 @@
 package gomod
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"io/fs"
+	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/versatile-sh/vxc/fmt/internal/stdlib"
@@ -39,4 +43,52 @@ func StdPackages(goroot string) map[string]bool {
 		}
 	}
 	return std
+}
+
+// CachedStdPackages is StdPackages kept as a file under dir, keyed by goroot and its VERSION file, so a toolchain
+// that has not changed is not walked again; an empty dir, an unreadable VERSION or a bad file walks goroot.
+func CachedStdPackages(goroot, dir string) map[string]bool {
+	version, err := os.ReadFile(filepath.Join(goroot, "VERSION"))
+	if dir == "" || goroot == "" || err != nil {
+		return StdPackages(goroot)
+	}
+	sum := sha256.Sum256(append([]byte(goroot+"\x00"), version...))
+	path := filepath.Join(dir, "std", hex.EncodeToString(sum[:16])+".txt")
+	if data, err := os.ReadFile(path); err == nil && len(data) > 0 {
+		std := map[string]bool{}
+		for _, p := range strings.Split(strings.TrimSuffix(string(data), "\n"), "\n") {
+			std[p] = true
+		}
+		return std
+	}
+	std := StdPackages(goroot)
+	names := make([]string, 0, len(std))
+	for p := range std {
+		names = append(names, p)
+	}
+	slices.Sort(names)
+	if err := writeAtomic(path, []byte(strings.Join(names, "\n")+"\n")); err != nil {
+		return std
+	}
+	return std
+}
+
+func writeAtomic(path string, data []byte) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".tmp-*")
+	if err != nil {
+		return err
+	}
+	if _, err := tmp.Write(data); err != nil {
+		_ = tmp.Close()
+		_ = os.Remove(tmp.Name())
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		_ = os.Remove(tmp.Name())
+		return err
+	}
+	return os.Rename(tmp.Name(), path)
 }

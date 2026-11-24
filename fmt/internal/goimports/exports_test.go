@@ -37,7 +37,7 @@ func goParserExports(bctx *build.Context, dir string, includeTest bool) (string,
 			continue
 		}
 		pkgName = f.Name.Name
-		for n := range f.Scope.Objects {
+		for n := range fileScope(f) {
 			if ast.IsExported(n) {
 				names = append(names, n)
 			}
@@ -45,6 +45,23 @@ func goParserExports(bctx *build.Context, dir string, includeTest bool) (string,
 	}
 	slices.Sort(names)
 	return pkgName, names, found
+}
+
+func fileScope(f *ast.File) map[string]bool {
+	scope := map[string]bool{}
+	for n := range f.Scope.Objects {
+		scope[n] = true
+	}
+	for _, d := range f.Decls {
+		if gd, ok := d.(*ast.GenDecl); ok && gd.Tok == token.TYPE {
+			for _, s := range gd.Specs {
+				if n := s.(*ast.TypeSpec).Name.Name; n != "_" {
+					scope[n] = true
+				}
+			}
+		}
+	}
+	return scope
 }
 
 func sameExports(t *testing.T, dir string, includeTest bool) {
@@ -128,4 +145,50 @@ func FuzzLoadExportsMatchesGoParserScope(f *testing.F) {
 		}
 		sameExports(t, dir, false)
 	})
+}
+
+func BenchmarkLoadExports(b *testing.B) {
+	bctx := build.Default
+	dirs := []string{"net/http", "go/types", "runtime", "cmd/compile/internal/ssa"}
+	for i, d := range dirs {
+		dirs[i] = filepath.Join(build.Default.GOROOT, "src", d)
+	}
+	b.Run("goparser", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			for _, d := range dirs {
+				goParserExports(&bctx, d, false)
+			}
+		}
+	})
+	b.Run("nodestore", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			for _, d := range dirs {
+				if _, _, err := LoadExports(context.Background(), &bctx, d, false); err != nil {
+					b.Fatal(err)
+				}
+			}
+		}
+	})
+}
+
+func TestLoadExportsDeclaresEveryGroupedTypeSpec(t *testing.T) {
+	const src = "package p\n\ntype (\n\tA[T any] int\n\tB int\n\tC[T any] B\n)\n\ntype D int\n"
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "p.go"), []byte(src), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	bctx := build.Default
+	_, names, err := LoadExports(context.Background(), &bctx, dir, false)
+	if err != nil || !slices.Equal(names, []string{"A", "B", "C", "D"}) {
+		t.Fatalf("LoadExports = %v, %v; want [A B C D]", names, err)
+	}
+	f, err := parser.ParseFile(token.NewFileSet(), "p.go", src, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.Scope.Lookup("B") != nil && f.Scope.Lookup("C") != nil {
+		t.Fatal("go/parser now declares B and C in the file scope: drop goimports-generic-group from fmt/DIVERGENCES.md and this test")
+	}
 }

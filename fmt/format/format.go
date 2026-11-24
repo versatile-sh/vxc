@@ -119,6 +119,28 @@ func (p *Pipeline) FileWith(ctx context.Context, c *Checker, filename string, sr
 			}
 		}
 	}
+	if c != nil {
+		c.memo = cleanMemo{}
+	}
+	if p.TokenCheck && !p.Exact && !fragment && p.importsOnly() &&
+		c.ImportsClean(src, p.GoFmt != nil && p.GoFmt.Simplify, p.GoImports.LocalPrefix, p.GoImports.FormatOnly) {
+		res.Out, res.Local, res.Fast = src, true, true
+		return res, nil
+	}
+	if p.TokenCheck && !p.Exact && !fragment && p.chained() {
+		if out, ok := p.storeClean(c, src, gm, explicit); ok {
+			res.Out, res.Changed = out, !bytes.Equal(out, src)
+			res.Local, res.Fast = !res.Changed, !res.Changed
+			return res, nil
+		}
+	}
+	if p.TokenCheck && !p.Exact && !fragment && p.gciOnly() {
+		if out, ok := c.GciFormat(src, p.Gci); ok {
+			res.Out, res.Changed = out, !bytes.Equal(out, src)
+			res.Local, res.Fast = !res.Changed, !res.Changed
+			return res, nil
+		}
+	}
 	if !p.Exact && !fragment && (p.GoFmt == nil || len(p.GoFmt.Rules) == 0) {
 		ok, local, out, seed := p.fast(ctx, c, filename, src, explicit, gm)
 		if ok {
@@ -131,7 +153,7 @@ func (p *Pipeline) FileWith(ctx context.Context, c *Checker, filename string, sr
 		}
 		fumptSeed = seed
 	}
-	out, err := p.chain(ctx, filename, src, explicit, fragment, gm, fumptSeed)
+	out, err := p.chain(ctx, c, filename, src, explicit, fragment, gm, fumptSeed)
 	if err != nil {
 		return res, err
 	}
@@ -141,6 +163,21 @@ func (p *Pipeline) FileWith(ctx context.Context, c *Checker, filename string, sr
 
 func (p *Pipeline) singleStage() bool {
 	return p.GoImports == nil && p.Gci == nil && p.Golines == nil && p.GoFmt != nil && p.GoFumpt == nil
+}
+
+func (p *Pipeline) gciStore(c *Checker, data []byte) ([]byte, bool) {
+	if !p.TokenCheck || p.Exact {
+		return nil, false
+	}
+	return c.GciFormat(data, p.Gci)
+}
+
+func (p *Pipeline) importsOnly() bool {
+	return p.GoImports != nil && p.GoFumpt == nil && p.Gci == nil && p.Golines == nil && (p.GoFmt == nil || len(p.GoFmt.Rules) == 0)
+}
+
+func (p *Pipeline) gciOnly() bool {
+	return p.Gci != nil && p.GoFmt == nil && p.GoFumpt == nil && p.GoImports == nil && p.Golines == nil
 }
 
 func (p *Pipeline) fumptOnly() bool {
@@ -204,7 +241,14 @@ func (p *Pipeline) fast(ctx context.Context, c *Checker, filename string, src []
 }
 
 func (p *Pipeline) proved(c *Checker, src []byte) bool {
-	return p.TokenCheck && !p.singleStage() && !p.fumptOnly() && c.Clean(src, p.GoFmt != nil && p.GoFmt.Simplify)
+	if !p.TokenCheck || p.singleStage() || p.fumptOnly() {
+		return false
+	}
+	simplify := p.GoFmt != nil && p.GoFmt.Simplify
+	if m := c.memoFor(src, simplify); m != nil {
+		return *m
+	}
+	return c.Clean(src, simplify)
 }
 
 func (p *Pipeline) printed(buf *bytes.Buffer) []byte {
@@ -241,7 +285,7 @@ func (p *Pipeline) fumptOptions(gm *gomod.GoMod) gofumpt.Options {
 
 const fumptPasses = 3
 
-func (p *Pipeline) chain(ctx context.Context, filename string, src []byte, explicit, fragment bool, gm *gomod.GoMod, seed []byte) ([]byte, error) {
+func (p *Pipeline) chain(ctx context.Context, c *Checker, filename string, src []byte, explicit, fragment bool, gm *gomod.GoMod, seed []byte) ([]byte, error) {
 	data := src
 	var err error
 	if p.GoFmt != nil {
@@ -293,7 +337,9 @@ func (p *Pipeline) chain(ctx context.Context, filename string, src []byte, expli
 			tree = parseTree(filename, data)
 		}
 		if tree == nil || !p.gciClean(tree, data) {
-			if _, data, err = gci.LoadFormat(data, filename, *p.Gci); err != nil {
+			if out, ok := p.gciStore(c, data); ok {
+				data = out
+			} else if _, data, err = gci.LoadFormat(data, filename, *p.Gci); err != nil {
 				return nil, err
 			}
 		}

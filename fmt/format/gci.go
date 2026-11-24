@@ -83,6 +83,10 @@ func gciRaw(tf *token.File, f *ast.File, src []byte, cfg *gciconfig.Config) ([]b
 	if errors.Is(err, errNoImports) || len(imports) <= 1 {
 		return src, nil
 	}
+	return gciAssemble(src, cfg, imports, headEnd, tailStart, cStart, cEnd)
+}
+
+func gciAssemble(src []byte, cfg *gciconfig.Config, imports parse.ImportList, headEnd, tailStart, cStart, cEnd int) ([]byte, error) {
 	result, err := gciformat.Format(imports, cfg)
 	if err != nil {
 		return nil, err
