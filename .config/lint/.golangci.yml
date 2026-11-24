@@ -134,6 +134,10 @@ linters:
       - path: '(^|/)(measure/(suite|measure)|app/(bench|benchrun|mutate|scenario|results))\.go$'
         linters: [gosec]
         text: 'G(204|304|122|703)'
+      # The golden runner extracts each formatter's own testdata into a scratch directory, walks the module cache for it and runs the formatters under comparison.
+      - path: '(^|/)fmtgolden/main\.go$'
+        linters: [gosec]
+        text: 'G(204|304|122|301|306|703)'
       # vxtest runs git, go test and the test binaries it built with the flags and packages its user gave or it selected,
       # and reads the test files and inputs of the packages it loaded.
       - path: '(^|/)(app/(app|run|inputs|vet|spawn|deadline)|gitdiff/gitdiff|resultcache/(resultcache|source)|cacheprog/cacheprog|app/cacheprog|trace/trace)\.go$'

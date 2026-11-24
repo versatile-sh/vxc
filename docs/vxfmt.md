@@ -28,13 +28,15 @@ vxfmt version
 |---|---|
 | (none) | Print the formatted source of each file, as gofmt does |
 | `-l` | List the files whose formatting differs |
-| `-w` | Rewrite those files in place (atomically, keeping their mode); with `-l`, also list them |
-| `-d` | Print a unified diff per file, in gofmt's format |
+| `-w` | Rewrite those files in place (atomically, keeping their mode; a symbolic link named on the command line is followed, so its target is rewritten and the link stays); with `-l`, also list them |
+| `-d` | Print a unified diff per file, in gofmt's format; `-l`, `-w` and `-d` combine as in gofmt, and the exit status is 1 when `-d` found a file to change |
 | `-check` | List the files that differ and exit 1 when one does: the CI mode |
 | `-config file` | Use this `.vxfmt.yml`, or the `fmt:` section of this `vxc.yml`, instead of the nearest one up from the current directory |
 | `-no-config` | Ignore `vxc.yml` and any `.vxfmt.yml`: gofmt with `-s` |
 | `-explain-config` | Print the config file the run uses, and any it ignores, to stderr |
 | `-enable a,b` | Run these formatters, replacing the config's list |
+| `-s`, `-s=false` | Turn gofmt's simplification on or off, overriding `settings.gofmt.simplify` |
+| `-local a,b` | Import path prefixes goimports puts after the other third-party imports, overriding `settings.goimports.local-prefixes`; both flags change a formatter that is enabled and enable nothing |
 | `-no-cache`, `-cache-dir dir` | Skip the cache, or keep it in `dir` (default `$VXFMT_CACHE`, else the user cache directory) |
 | `-workers n` | Parallel workers (default `GOMAXPROCS`) |
 | `-stdin-filename name` | With no path, standard input stands for this file, for its module and its siblings |
@@ -92,10 +94,11 @@ settings:
     chain-split-dots: true
 exclusions:
   generated: lax                            # lax (default), strict or disable, with golangci-lint's meanings
-  paths: ['^third_party/']                  # regular expressions on the slash-separated path
+  paths: ['^third_party/']                  # regular expressions on the slash-separated path relative to the config file's directory
+  warn-unused: false                        # true: warn on standard error for a pattern that matched no walked file
 ```
 
-Unknown keys and unknown formatters are errors. Without a file, vxfmt runs gofmt with `-s`.
+Unknown keys and unknown formatters are errors. Without a file, vxfmt runs gofmt with `-s`. A file whose `enable` is absent or empty runs gofmt without `-s`, as golangci-lint fmt does when no formatter is enabled.
 
 ## What each formatter reads
 
@@ -114,7 +117,7 @@ the process environment, then the `go env` file, then the defaults: no `go env` 
 ## File selection
 
 A directory is walked with golangci-lint fmt's rule: Go files, skipping `vendor`, `testdata`, `node_modules` and names
-that start with a dot. Then `exclusions.paths` and `exclusions.generated` drop files. A file named on the command line is
+that start with a dot. Then `exclusions.paths` and `exclusions.generated` drop files; a path pattern is matched against the file's path relative to the directory of the configuration file (the current directory without one), so an absolute argument or `..` from a subdirectory meets the same pattern as `.` from the root. A file named on the command line is
 formatted whatever its name or place, and `exclusions.paths` does not apply to it. `exclusions.generated` does not either: a named generated file is formatted, as the standalone gofmt, gofumpt, goimports and gci do; the exclusion only drops generated files found by walking a directory. A package pattern is read as golangci-lint fmt reads it: `...` is removed and the rest cleaned, so `./...` walks `.` and `./sub/...` walks `sub`, with the same rule (nested modules included, build constraints not applied). A `go.mod` `ignore` directive does not drop a directory, as in golangci-lint fmt, gofmt and goimports; gofumpt and `go fmt` do skip it.
 
 A directory that cannot be read ends the walk of that path, as in gofmt: the files found before it are formatted and listed, the error goes to standard error and the exit status is 2.

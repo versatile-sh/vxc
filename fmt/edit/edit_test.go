@@ -62,3 +62,13 @@ func TestWithinKeepsOnlyTheTouchedLines(t *testing.T) {
 		t.Fatalf("got %q", got)
 	}
 }
+
+func TestAdjacentChangesOfEqualSizeAreOneEditPerLine(t *testing.T) {
+	es := edit.Lines([]byte("a\nb\nc\n"), []byte("A\nB\nC\n"))
+	if len(es) != 3 {
+		t.Fatalf("edits %v", es)
+	}
+	if got := edit.Apply([]byte("a\nb\nc\n"), edit.Within(es, 1, 1)); string(got) != "a\nB\nc\n" {
+		t.Fatalf("got %q", got)
+	}
+}

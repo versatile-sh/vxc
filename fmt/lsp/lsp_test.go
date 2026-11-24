@@ -76,7 +76,7 @@ func TestFormattingAndRangeFormatting(t *testing.T) {
 	if err := json.Unmarshal(r[3], &part); err != nil {
 		t.Fatal(err)
 	}
-	if len(whole) != 2 || len(part) != 1 || part[0].Range.Start.Line != 3 || part[0].NewText != "\tx := 1\n\t_ = x\n" {
+	if len(whole) != 4 || len(part) != 2 || part[0].Range.Start.Line != 3 || part[0].NewText != "\tx := 1\n" || part[1].NewText != "\t_ = x\n" {
 		t.Errorf("whole %+v, range %+v", whole, part)
 	}
 }

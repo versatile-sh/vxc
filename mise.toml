@@ -258,3 +258,8 @@ run = [
   "bun scripts/check-header.ts",
   "bun scripts/check-public.ts",
 ]
+
+[tasks."conform:golden"]
+description = "Every golden case the formatters ship (gofmt and go/printer testdata, gofumpt scripts, goimports and gci table tests, golines testdata), read from the toolchain and the module cache at run time, through the vxfmt binary with the matching config, byte for byte; fails on a difference fmt/DIVERGENCES.md does not list under a golden/<peer>/<case> entry"
+depends = ["tools"]
+run = "go run ./bench/cmd/fmtgolden -vxfmt .bin/vxfmt -divergences fmt/DIVERGENCES.md"

@@ -186,8 +186,8 @@ func TestConfigErrors(t *testing.T) {
 	if _, _, err := tr.run("", "-l", "."); err == nil || !strings.Contains(err.Error(), "nope") {
 		t.Fatalf("unknown formatter accepted: %v", err)
 	}
-	if _, _, err := tr.run("", "-no-config", "-l", "-d", "."); err == nil {
-		t.Fatal("-l with -d accepted")
+	if _, _, err := tr.run("", "-no-config", "-check", "-d", "."); err == nil {
+		t.Fatal("-check with -d accepted")
 	}
 	if _, _, err := tr.run("", "-no-config", "-l", "missing"); err == nil {
 		t.Fatal("a missing path was accepted")

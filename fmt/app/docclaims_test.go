@@ -88,7 +88,7 @@ func claims() []claim {
 				t.Fatalf("got %q %v", out, err)
 			}
 		}},
-		{doc, "| `-w` | Rewrite those files in place (atomically, keeping their mode); with `-l`, also list them |", func(t *testing.T) {
+		{doc, "| `-w` | Rewrite those files in place (atomically, keeping their mode; a symbolic link named on the command line is followed, so its target is rewritten and the link stays); with `-l`, also list them |", func(t *testing.T) {
 			t.Helper()
 			tr := newTree(t, map[string]string{"a.go": messy, "b.go": clean})
 			if err := os.Chmod("a.go", 0o640); err != nil {
@@ -102,13 +102,26 @@ func claims() []claim {
 			if out, _, _ = tr.run("", "-w", "."); out != "" {
 				t.Fatalf("-w alone listed %q", out)
 			}
+			if err := os.Symlink("b.go", "link.go"); err != nil {
+				t.Fatal(err)
+			}
+			put(t, "b.go", messy)
+			if _, _, err = tr.run("", "-w", "link.go"); err != nil || tr.read("b.go") != clean {
+				t.Fatalf("named link: %v", err)
+			}
+			if info, lerr := os.Lstat("link.go"); lerr != nil || info.Mode()&os.ModeSymlink == 0 {
+				t.Fatalf("the link was replaced: %v", lerr)
+			}
 		}},
-		{doc, "| `-d` | Print a unified diff per file, in gofmt's format |", func(t *testing.T) {
+		{doc, "| `-d` | Print a unified diff per file, in gofmt's format; `-l`, `-w` and `-d` combine as in gofmt, and the exit status is 1 when `-d` found a file to change |", func(t *testing.T) {
 			t.Helper()
 			tr := newTree(t, map[string]string{"a.go": messy})
 			out, _, err := tr.run("", "-d", ".")
 			if !errors.Is(err, app.ErrChanged) || !strings.HasPrefix(out, "diff a.go.orig a.go\n--- a.go.orig\n+++ a.go\n@@ ") {
 				t.Fatalf("got %q %v", out, err)
+			}
+			if out, _, err = tr.run("", "-w", "-d", "."); !errors.Is(err, app.ErrChanged) || !strings.HasPrefix(out, "diff a.go.orig a.go\n") || tr.read("a.go") != clean {
+				t.Fatalf("-w -d: %q %v", out, err)
 			}
 		}},
 		{doc, "| `-check` | List the files that differ and exit 1 when one does: the CI mode |", func(t *testing.T) {
