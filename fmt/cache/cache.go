@@ -1,5 +1,5 @@
 // Package cache remembers which files a configuration already leaves unchanged, and which it changes, keyed by tool version, configuration,
-// module context and file bytes, so a rerun skips them; a stat match skips even the read.
+// module context and file bytes, so a rerun skips them; a stat match (size, mtime, ctime) skips even the read.
 package cache
 
 import (
@@ -23,15 +23,38 @@ type Key [16]byte
 type entry struct {
 	Size        int64
 	MTime       int64
+	CTime       int64
 	Key         Key
 	Dir         Key
 	Unformatted bool
+	Scope       Scope
 	Stamped     int64
 }
 
 const racyWindow = 2 * time.Second
 
-func racy(mtime, at int64) bool { return at-mtime < int64(racyWindow) }
+func racy(mtime, ctime, at int64) bool { return at-max(mtime, ctime) < int64(racyWindow) }
+
+func (e entry) matches(info fs.FileInfo, named bool) bool {
+	return e.answers(named) && e.Size == info.Size() && e.MTime == info.ModTime().UnixNano() && e.CTime == changeTime(info)
+}
+
+// Scope is which runs an entry answers: Any, or for a generated file only the walk (Walked) or only a named file (Named),
+// since the walk may skip it and gofumpt formats it in full only when named.
+type Scope uint8
+
+const (
+	// Any answers every run.
+	Any Scope = iota
+	// Walked answers only a file found by walking a directory.
+	Walked
+	// Named answers only a file named on the command line.
+	Named
+)
+
+func (e entry) answers(named bool) bool {
+	return e.Scope == Any || (e.Scope == Named) == named
+}
 
 // Verdict is what the cache knows of a file under its key.
 type Verdict uint8
@@ -66,7 +89,7 @@ type Cache struct {
 // Open loads the cache of namespace ns under dir, stamping entries with now; a missing or unreadable file starts an empty cache.
 func Open(dir, ns string, now func() time.Time) *Cache {
 	sum := sha256.Sum256([]byte(ns))
-	c := &Cache{path: filepath.Join(dir, hex.EncodeToString(sum[:16])+".v3"), ns: sum[:], entries: map[string]entry{}, now: now}
+	c := &Cache{path: filepath.Join(dir, hex.EncodeToString(sum[:16])+".v4"), ns: sum[:], entries: map[string]entry{}, now: now}
 	if data, err := os.ReadFile(c.path); err == nil {
 		if m := decode(data); m != nil {
 			c.entries = m
@@ -85,45 +108,45 @@ func (c *Cache) ContentKey(modHash string, src []byte) Key {
 	return Key(h.Sum128().Bytes())
 }
 
-// Stat returns what is known of path by its size and modification time alone; an entry recorded within two seconds of
-// the file's modification time is not trusted, since a same-size rewrite in that window keeps both.
-func (c *Cache) Stat(path string, info fs.FileInfo) Verdict {
+// Stat returns what is known of path, named on the command line or walked, by its size, mtime and ctime alone; an entry
+// recorded within two seconds of either time is not trusted, since a same-size rewrite in that window keeps them.
+func (c *Cache) Stat(path string, info fs.FileInfo, named bool) Verdict {
 	c.mu.Lock()
 	e, ok := c.entries[path]
 	c.mu.Unlock()
-	if ok && !racy(e.MTime, e.Stamped) && e.Size == info.Size() && e.MTime == info.ModTime().UnixNano() && c.dirOK(path, e.Dir) {
+	if ok && !racy(e.MTime, e.CTime, e.Stamped) && e.matches(info, named) && c.dirOK(path, e.Dir) {
 		return e.verdict()
 	}
 	return Unknown
 }
 
-// Content returns what is known of path with content key k, and refreshes its stat when it is known.
-func (c *Cache) Content(path string, info fs.FileInfo, k Key) Verdict {
+// Content returns what is known of path with content key k, named or walked, and refreshes its stat when it is known.
+func (c *Cache) Content(path string, info fs.FileInfo, k Key, named bool) Verdict {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	e, ok := c.entries[path]
-	if !ok || e.Key != k || !c.dirOK(path, e.Dir) {
+	if !ok || e.Key != k || !e.answers(named) || !c.dirOK(path, e.Dir) {
 		return Unknown
 	}
-	e.Size, e.MTime, e.Stamped = info.Size(), info.ModTime().UnixNano(), c.now().UnixNano()
+	e.Size, e.MTime, e.CTime, e.Stamped = info.Size(), info.ModTime().UnixNano(), changeTime(info), c.now().UnixNano()
 	c.entries[path] = e
 	c.dirty = true
 	return e.verdict()
 }
 
 // Put records path as clean with content key k; local is false when the result read the file's siblings, so a change
-// to any Go file of its directory invalidates it.
-func (c *Cache) Put(path string, info fs.FileInfo, k Key, local bool) {
-	c.put(path, info, k, local, false)
+// to any Go file of its directory invalidates it; scope says which runs the entry answers.
+func (c *Cache) Put(path string, info fs.FileInfo, k Key, local bool, scope Scope) {
+	c.put(path, info, k, local, scope, false)
 }
 
-// PutUnformatted records path as changed by the configuration, with the same key and sibling rules as Put.
-func (c *Cache) PutUnformatted(path string, info fs.FileInfo, k Key, local bool) {
-	c.put(path, info, k, local, true)
+// PutUnformatted records path as changed by the configuration, with the same key, sibling and scope rules as Put.
+func (c *Cache) PutUnformatted(path string, info fs.FileInfo, k Key, local bool, scope Scope) {
+	c.put(path, info, k, local, scope, true)
 }
 
-func (c *Cache) put(path string, info fs.FileInfo, k Key, local, unformatted bool) {
-	e := entry{Size: info.Size(), MTime: info.ModTime().UnixNano(), Key: k, Unformatted: unformatted, Stamped: c.now().UnixNano()}
+func (c *Cache) put(path string, info fs.FileInfo, k Key, local bool, scope Scope, unformatted bool) {
+	e := entry{Size: info.Size(), MTime: info.ModTime().UnixNano(), CTime: changeTime(info), Key: k, Unformatted: unformatted, Scope: scope, Stamped: c.now().UnixNano()}
 	if !local {
 		e.Dir = c.dirStamp(filepath.Dir(path))
 	}
@@ -170,8 +193,9 @@ func (c *Cache) dirStamp(dir string) Key {
 		for _, n := range names {
 			i := infos[n]
 			_, _ = h.Write([]byte(n))
-			_, _ = h.Write(strconv.AppendInt(strconv.AppendInt(append([]byte{0}, ':'), i.Size(), 10), i.ModTime().UnixNano(), 10))
-			if racy(i.ModTime().UnixNano(), at) {
+			ctime := changeTime(i)
+			_, _ = h.Write(strconv.AppendInt(strconv.AppendInt(strconv.AppendInt(append([]byte{0}, ':'), i.Size(), 10), i.ModTime().UnixNano(), 10), ctime, 10))
+			if racy(i.ModTime().UnixNano(), ctime, at) {
 				if data, err := fs.ReadFile(os.DirFS(dir), n); err == nil {
 					_, _ = h.Write(data)
 				}

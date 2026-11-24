@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -28,6 +29,20 @@ func Files(paths []string, excluded func(rel string) bool) ([]File, error) {
 	var out []File
 	err := Each(paths, excluded, func(f File) { out = append(out, f) })
 	return out, err
+}
+
+// Patterns turns package patterns into paths as golangci-lint fmt does, removing "..." and cleaning the rest, so ./...
+// walks .; an argument that names an existing file or directory is kept as given.
+func Patterns(paths []string) []string {
+	out := slices.Clone(paths)
+	for i, p := range out {
+		if strings.Contains(p, "...") {
+			if _, err := os.Lstat(p); err != nil {
+				out[i] = filepath.Clean(strings.ReplaceAll(p, "...", ""))
+			}
+		}
+	}
+	return out
 }
 
 // Check returns the error of the first path that does not exist, before any file is listed.

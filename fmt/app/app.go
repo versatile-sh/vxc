@@ -103,6 +103,7 @@ func Main(args []string, in io.Reader, out, errOut io.Writer, getenv func(string
 	if err != nil || o == nil {
 		return err
 	}
+	paths = walk.Patterns(paths)
 	env := goEnv(getenv)
 	cfg, err := loadConfig(o, errOut)
 	if err != nil {
@@ -161,7 +162,7 @@ func Main(args []string, in io.Reader, out, errOut io.Writer, getenv func(string
 		err = r.stdin(in)
 	} else {
 		if !o.noCache && cacheDir != "" {
-			ns := strings.Join([]string{Version, Pins, runtime.Version(), cfg.Hash(), proj.Hash, env.GOOS, env.GOARCH}, "\x00")
+			ns := strings.Join([]string{Version, Pins, runtime.Version(), cfg.Hash(), proj.Hash, env.GOOS, env.GOARCH, strconv.FormatBool(o.splitLongLines)}, "\x00")
 			r.cache = cache.Open(cacheDir, ns, time.Now)
 		}
 		pipe.ListOnly = r.listsOnly() && o.lines == nil
@@ -622,7 +623,7 @@ func (r *runner) one(c *format.Checker, f walk.File) result {
 		return result{err: err}
 	}
 	if r.cache != nil && r.o.mode != modePrint {
-		if res, ok := r.known(f.Path, r.cache.Stat(f.Path, info)); ok {
+		if res, ok := r.known(f.Path, r.cache.Stat(f.Path, info, f.Explicit)); ok {
 			return res
 		}
 	}
@@ -639,7 +640,7 @@ func (r *runner) one(c *format.Checker, f walk.File) result {
 	if r.cache != nil {
 		key = r.cache.ContentKey(r.modHash(f.Path), src)
 		if r.o.mode != modePrint {
-			if res, ok := r.known(f.Path, r.cache.Content(f.Path, info, key)); ok {
+			if res, ok := r.known(f.Path, r.cache.Content(f.Path, info, key, f.Explicit)); ok {
 				return res
 			}
 		}
@@ -660,7 +661,7 @@ func (r *runner) one(c *format.Checker, f walk.File) result {
 	}
 	if !res.Changed {
 		if r.cache != nil && r.o.lines == nil {
-			r.cache.Put(f.Path, info, key, res.Local)
+			r.cache.Put(f.Path, info, key, res.Local, scope(f, src))
 		}
 		if r.o.mode == modePrint {
 			return result{text: bytes.Clone(src)}
@@ -670,7 +671,7 @@ func (r *runner) one(c *format.Checker, f walk.File) result {
 	r.changed.Add(1)
 	if r.cache != nil {
 		if r.listsOnly() && r.o.lines == nil {
-			r.cache.PutUnformatted(f.Path, info, key, res.Local)
+			r.cache.PutUnformatted(f.Path, info, key, res.Local, scope(f, src))
 		} else {
 			r.cache.Forget(f.Path)
 		}
@@ -695,6 +696,16 @@ func (r *runner) one(c *format.Checker, f walk.File) result {
 		return result{text: []byte(f.Path + "\n"), changed: true}
 	}
 	return result{changed: true}
+}
+
+func scope(f walk.File, src []byte) cache.Scope {
+	switch {
+	case !walk.Generated("lax", f.Path, src):
+		return cache.Any
+	case f.Explicit:
+		return cache.Named
+	}
+	return cache.Walked
 }
 
 func (r *runner) listsOnly() bool {

@@ -3,13 +3,14 @@ package cache_test
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
 	"github.com/versatile-sh/vxc/fmt/cache"
 )
 
-func record(t *testing.T, mtime time.Time) (string, *cache.Cache, os.FileInfo) {
+func record(t *testing.T, mtime, now time.Time, scope cache.Scope) (string, *cache.Cache, os.FileInfo) {
 	t.Helper()
 	dir := t.TempDir()
 	path := filepath.Join(dir, "a.go")
@@ -23,15 +24,14 @@ func record(t *testing.T, mtime time.Time) (string, *cache.Cache, os.FileInfo) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	c := cache.Open(filepath.Join(dir, "cache"), "ns", time.Now)
-	c.Put(path, info, c.ContentKey("", []byte("package a\n")), true)
+	c := cache.Open(filepath.Join(dir, "cache"), "ns", func() time.Time { return now })
+	c.Put(path, info, c.ContentKey("", []byte("package a\n")), true, scope)
 	return path, c, info
 }
 
-func TestStatDistrustsAnEntryRecordedWithinTheRacyWindow(t *testing.T) {
-	mtime := time.Now()
-	path, c, _ := record(t, mtime)
-	if err := os.WriteFile(path, []byte("package b\n"), 0o600); err != nil {
+func rewrite(t *testing.T, path, data string, mtime time.Time) os.FileInfo {
+	t.Helper()
+	if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Chtimes(path, mtime, mtime); err != nil {
@@ -41,17 +41,71 @@ func TestStatDistrustsAnEntryRecordedWithinTheRacyWindow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v := c.Stat(path, info); v != cache.Unknown {
+	return info
+}
+
+func needCtime(t *testing.T) {
+	t.Helper()
+	if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
+		t.Skip("the cache reads the change time on linux and darwin only")
+	}
+}
+
+func TestStatDistrustsAnEntryRecordedWithinTheRacyWindow(t *testing.T) {
+	mtime := time.Now()
+	path, c, _ := record(t, mtime, time.Now(), cache.Any)
+	info := rewrite(t, path, "package b\n", mtime)
+	if v := c.Stat(path, info, false); v != cache.Unknown {
 		t.Fatalf("same-size rewrite with the same mtime in the racy window: got %v, want Unknown", v)
 	}
-	if v := c.Content(path, info, c.ContentKey("", []byte("package b\n"))); v != cache.Unknown {
+	if v := c.Content(path, info, c.ContentKey("", []byte("package b\n")), false); v != cache.Unknown {
 		t.Fatalf("content of the rewrite: got %v, want Unknown", v)
 	}
 }
 
 func TestStatTrustsAnEntryRecordedAfterTheRacyWindow(t *testing.T) {
-	path, c, info := record(t, time.Now().Add(-time.Hour))
-	if v := c.Stat(path, info); v != cache.Clean {
+	path, c, info := record(t, time.Now().Add(-time.Hour), time.Now().Add(time.Hour), cache.Any)
+	if v := c.Stat(path, info, false); v != cache.Clean {
 		t.Fatalf("got %v, want Clean", v)
+	}
+}
+
+func TestStatDistrustsAnEntryWhoseCtimeIsWithinTheRacyWindow(t *testing.T) {
+	needCtime(t)
+	old := time.Now().Add(-time.Hour)
+	path, c, info := record(t, old, time.Now(), cache.Any)
+	if v := c.Stat(path, info, false); v != cache.Unknown {
+		t.Fatalf("mtime set back but ctime fresh at record time: got %v, want Unknown", v)
+	}
+}
+
+func TestStatSeesASameSizeRewriteWithTheMtimeSetBack(t *testing.T) {
+	needCtime(t)
+	old := time.Now().Add(-time.Hour)
+	path, c, _ := record(t, old, time.Now().Add(time.Hour), cache.Any)
+	time.Sleep(50 * time.Millisecond)
+	info := rewrite(t, path, "package b\n", old)
+	if v := c.Stat(path, info, false); v != cache.Unknown {
+		t.Fatalf("same size and mtime, new content and ctime: got %v, want Unknown", v)
+	}
+}
+
+func TestANamedScopeVerdictAnswersOnlyANamedFile(t *testing.T) {
+	path, c, info := record(t, time.Now().Add(-time.Hour), time.Now().Add(time.Hour), cache.Named)
+	if v := c.Stat(path, info, false); v != cache.Unknown {
+		t.Fatalf("named-file verdict answered a walk by stat: got %v, want Unknown", v)
+	}
+	if v := c.Content(path, info, c.ContentKey("", []byte("package a\n")), false); v != cache.Unknown {
+		t.Fatalf("named-file verdict answered a walk by content: got %v, want Unknown", v)
+	}
+	if v := c.Stat(path, info, true); v != cache.Clean {
+		t.Fatalf("same scope: got %v, want Clean", v)
+	}
+}
+
+func TestAnAnyScopeVerdictAnswersBothRuns(t *testing.T) {
+	path, c, info := record(t, time.Now().Add(-time.Hour), time.Now().Add(time.Hour), cache.Any)
+	if c.Stat(path, info, true) != cache.Clean || c.Stat(path, info, false) != cache.Clean {
+		t.Fatal("a non-generated file's verdict did not answer both named and walked runs")
 	}
 }

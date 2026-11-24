@@ -7,7 +7,7 @@ import (
 	"math"
 )
 
-var magic = []byte("vxfmt-cache-3\n")
+var magic = []byte("vxfmt-cache-4\n")
 
 var crcTable = crc32.MakeTable(crc32.Castagnoli)
 
@@ -18,12 +18,14 @@ func encode(m map[string]entry) []byte {
 		b = append(b, path...)
 		b = binary.AppendVarint(b, e.Size)
 		b = binary.AppendVarint(b, e.MTime)
+		b = binary.AppendVarint(b, e.CTime)
 		b = append(b, e.Key[:]...)
 		b = append(b, e.Dir[:]...)
 		var flags byte
 		if e.Unformatted {
 			flags = 1
 		}
+		flags |= byte(e.Scope) << 1
 		b = append(b, flags)
 		b = binary.AppendVarint(b, e.Stamped)
 	}
@@ -45,10 +47,11 @@ func decode(data []byte) map[string]entry {
 	for range n {
 		path := d.str()
 		var e entry
-		e.Size, e.MTime = d.varint(), d.varint()
+		e.Size, e.MTime, e.CTime = d.varint(), d.varint(), d.varint()
 		copy(e.Key[:], d.take(len(e.Key)))
 		copy(e.Dir[:], d.take(len(e.Dir)))
-		e.Unformatted = d.take(1)[0]&1 != 0
+		flags := d.take(1)[0]
+		e.Unformatted, e.Scope = flags&1 != 0, Scope(flags>>1&3)
 		e.Stamped = d.varint()
 		if d.bad {
 			return nil

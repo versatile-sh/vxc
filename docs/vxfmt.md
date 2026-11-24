@@ -115,7 +115,7 @@ the process environment, then the `go env` file, then the defaults: no `go env` 
 
 A directory is walked with golangci-lint fmt's rule: Go files, skipping `vendor`, `testdata`, `node_modules` and names
 that start with a dot. Then `exclusions.paths` and `exclusions.generated` drop files. A file named on the command line is
-formatted whatever its name or place, and `exclusions.paths` does not apply to it. `exclusions.generated` does not either: a named generated file is formatted, as the standalone gofmt, gofumpt, goimports and gci do; the exclusion only drops generated files found by walking a directory.
+formatted whatever its name or place, and `exclusions.paths` does not apply to it. `exclusions.generated` does not either: a named generated file is formatted, as the standalone gofmt, gofumpt, goimports and gci do; the exclusion only drops generated files found by walking a directory. A package pattern is read as golangci-lint fmt reads it: `...` is removed and the rest cleaned, so `./...` walks `.` and `./sub/...` walks `sub`, with the same rule (nested modules included, build constraints not applied). A `go.mod` `ignore` directive does not drop a directory, as in golangci-lint fmt, gofmt and goimports; gofumpt and `go fmt` do skip it.
 
 A directory that cannot be read ends the walk of that path, as in gofmt: the files found before it are formatted and listed, the error goes to standard error and the exit status is 2.
 
@@ -123,9 +123,11 @@ A directory that cannot be read ends the walk of that path, as in gofmt: the fil
 
 1. Workers, one per core, take files from a queue; each holds one file at a time, so memory follows the largest file,
    not the tree.
-2. The cache answers first: a file whose size and modification time match an entry is skipped without being read; a
-   file whose content hash (vxfmt version, pins, Go release, config, project and governing go.mod, then the bytes)
-   matches is skipped without being parsed. Only files every formatter leaves unchanged are recorded; when goimports
+2. The cache answers first: a file whose size, modification time and change time match an entry is skipped without
+   being read (an entry recorded within two seconds of either time is not trusted, as git does with its index); a file
+   whose content hash (vxfmt version, pins, Go release, config, `GOFUMPT_SPLIT_LONG_LINES`, project and governing go.mod,
+   then the bytes) matches is skipped without being parsed. For a generated file, a verdict recorded for it named on the
+   command line does not answer for it found by walking, and the reverse, since the two handle it differently. Only files every formatter leaves unchanged are recorded; when goimports
    needed the file's siblings to decide, a change to any Go file of that directory invalidates the entry.
 3. The single pass: the file is parsed once; gci's import layout and goimports' fixes and import order are checked on
    that tree; gofumpt's rules (or `-s`) are applied and the tree is printed once. When the print equals the input and
