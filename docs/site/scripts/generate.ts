@@ -475,6 +475,8 @@ const keyExamples: Record<string, string> = {
   "typed-engine": "typed-engine: subprocess",
   "typed-executable": "typed-executable: ../bin/vxlint-typed",
   "uniq-by-line": "uniq-by-line: false",
+  "max-same-issues": "max-same-issues: 3",
+  "build-tags": "build-tags: [integration]",
   exclude: 'exclude:\n  - vendor/**\n  - "*.pb.go"',
   "exclude-regexp": 'exclude-regexp:\n  - "_gen\\.go$"\n  - "^third_party/"',
   memory: "memory:\n  gc_percent: 200\n  limit: 4GiB",

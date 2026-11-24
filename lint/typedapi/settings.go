@@ -50,6 +50,14 @@ type MisspellSettings struct {
 	IgnoreRules []string       `json:"ignore-rules"`
 }
 
+// StaticcheckSettings are the linters.settings.staticcheck keys of golangci-lint that replace a staticcheck.conf file.
+type StaticcheckSettings struct {
+	Checks                  []string `json:"checks"`
+	Initialisms             []string `json:"initialisms"`
+	DotImportWhitelist      []string `json:"dot-import-whitelist"`
+	HTTPStatusCodeWhitelist []string `json:"http-status-code-whitelist"`
+}
+
 var settingsCheck = map[string]func(map[string]any) error{
 	"errcheck":  func(m map[string]any) error { _, err := DecodeSettings[ErrcheckSettings]("errcheck", m); return err },
 	"misspell":  func(m map[string]any) error { _, err := DecodeSettings[MisspellSettings]("misspell", m); return err },

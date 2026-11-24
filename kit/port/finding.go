@@ -59,6 +59,18 @@ func (s byPosition) Len() int           { return len(s) }
 func (s byPosition) Less(i, j int) bool { return CompareFindings(&s[i], &s[j]) < 0 }
 func (s byPosition) Swap(i, j int)      { s[i], s[j] = s[j], s[i] }
 
+// CapSameText keeps the first n findings of each message, as golangci-lint's issues.max-same-issues does, in the order of fs.
+func CapSameText(fs []Finding, n int) []Finding {
+	seen := make(map[string]int, len(fs))
+	out := fs[:0]
+	for _, f := range fs {
+		if seen[f.Message]++; seen[f.Message] <= n {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
 // UniqByLine keeps one finding per file and line, as golangci-lint's issues.uniq-by-line does: the finding of the rule
 // that sorts first wins, in the order of fs. Sorted input is compacted in place.
 func UniqByLine(fs []Finding) []Finding {

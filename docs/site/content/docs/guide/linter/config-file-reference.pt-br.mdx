@@ -6,7 +6,7 @@ source: "docs/vxlint.schema.json"
 
 {/* i18n-meta:a55a7f8edb79 */}
 
-{/* i18n-section:b8c64f63e0e4 */}
+{/* i18n-section:7b1f19cc15d3 */}
 
 O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adicione esta linha no topo para ter autocompletar e validação nos editores que usam o YAML language server:
 
@@ -24,6 +24,8 @@ O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adici
 | `overrides` | lista de objetos | Aplicados em ordem; o último override que casa vence. Um override define níveis e opções de regras. |
 | `full-parse` | booleano | Faz o parse completo de cada arquivo com go/parser, para que um erro de sintaxe dentro do corpo de uma função seja reportado. |
 | `uniq-by-line` | booleano | true (o padrão, como issues.uniq-by-line do golangci-lint) mantém um achado por arquivo e linha, o da regra que vem primeiro na ordenação; false reporta todos os achados. |
+| `max-same-issues` | inteiro | Mantém no máximo esta quantidade de achados com a mesma mensagem, como issues.max-same-issues do golangci-lint; 0 (o padrão) é sem limite. |
+| `build-tags` | lista de strings | Build tags sob as quais os arquivos e os analisadores tipados são selecionados, como run.build-tags do golangci-lint; -tags vence. |
 | `cache` | booleano | false roda sem o cache de resultados, como --no-cache; o padrão reaproveita os achados dos arquivos que não mudaram. |
 | `memory` | mapa | Configurações de memória do runtime do Go. GOGC e GOMEMLIMIT no ambiente vencem; depois esta chave da seção da ferramenta; depois o memory: do topo do vxc.yml; depois o padrão da ferramenta. Configurável. |
 | `typed-options` | mapa | Configurações de analisadores tipados por nome, com as chaves de linters.settings do golangci-lint para aquele linter (errcheck, unused); uma chave que o analisador não aceita é erro. |
@@ -165,6 +167,30 @@ true (padrão, como o issues.uniq-by-line do golangci-lint) mantém um achado po
 
 ```yaml
 uniq-by-line: false
+```
+
+{/* i18n-section:bbfeefc36317 */}
+
+## `max-same-issues`
+
+Tipo: inteiro.
+
+Mantém no máximo esta quantidade de achados com a mesma mensagem, como issues.max-same-issues do golangci-lint; 0 (o padrão) é sem limite.
+
+```yaml
+max-same-issues: 3
+```
+
+{/* i18n-section:4fa6ac48faee */}
+
+## `build-tags`
+
+Tipo: lista de strings.
+
+Build tags sob as quais os arquivos e os analisadores tipados são selecionados, como run.build-tags do golangci-lint; -tags vence.
+
+```yaml
+build-tags: [integration]
 ```
 
 {/* i18n-section:d09c4eea7c23 */}

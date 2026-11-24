@@ -1,0 +1,34 @@
+package host
+
+import (
+	"slices"
+
+	"golang.org/x/tools/go/analysis"
+	"honnef.co/go/tools/config"
+
+	"github.com/versatile-sh/vxc/lint/typedapi"
+)
+
+// ConfigureStaticcheck makes the staticcheck checks read their settings from m instead of a staticcheck.conf file, as
+// golangci-lint does; a key m omits keeps staticcheck's default.
+func ConfigureStaticcheck(m map[string]any) error {
+	s, err := typedapi.DecodeSettings[typedapi.StaticcheckSettings]("staticcheck", m)
+	if err != nil {
+		return err
+	}
+	cfg := &config.Config{
+		Checks:                  slices.Clone(config.DefaultConfig.Checks),
+		Initialisms:             orDefault(s.Initialisms, config.DefaultConfig.Initialisms),
+		DotImportWhitelist:      orDefault(s.DotImportWhitelist, config.DefaultConfig.DotImportWhitelist),
+		HTTPStatusCodeWhitelist: orDefault(s.HTTPStatusCodeWhitelist, config.DefaultConfig.HTTPStatusCodeWhitelist),
+	}
+	config.Analyzer.Run = func(*analysis.Pass) (any, error) { return cfg, nil }
+	return nil
+}
+
+func orDefault(v, def []string) []string {
+	if v == nil {
+		return slices.Clone(def)
+	}
+	return v
+}

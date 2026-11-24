@@ -93,3 +93,57 @@ func TestGolangciFormattersAndV1Delegated(t *testing.T) {
 		})
 	}
 }
+
+func TestGolangciReadThroughCapsSameMessagesAndReadsBuildTags(t *testing.T) {
+	files := map[string]string{"tagged.go": "//go:build special\n\npackage m\n\nfunc init() {}\n"}
+	for _, n := range []string{"a", "b", "c", "d", "e"} {
+		files[n+".go"] = "package m\n\nfunc init() {}\n"
+	}
+	cases := []struct {
+		name, extra string
+		want        int
+	}{
+		{"the default cap is three", "", 3},
+		{"zero lifts the cap", "issues:\n  max-same-issues: 0\n", 5},
+		{"a limit of two", "issues:\n  max-same-issues: 2\n", 2},
+		{"build tags add the tagged file", "issues:\n  max-same-issues: 0\nrun:\n  build-tags: [special]\n", 6},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			dir := module(t)
+			write(t, dir, files)
+			write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\n" + c.extra})
+			out, errOut, err := lintIn(dir, "-delegate=false")
+			if failed(err) {
+				t.Fatalf("%v: %s", err, errOut)
+			}
+			if got := strings.Count(out, "init"); got != c.want {
+				t.Fatalf("%d findings, want %d:\n%s", got, c.want, out)
+			}
+		})
+	}
+}
+
+func TestADirectoryMayBeGivenAsAGoPackagePattern(t *testing.T) {
+	dir := module(t)
+	write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\n", "init.go": "package m\n\nfunc init() {}\n"})
+	t.Chdir(dir)
+	var want string
+	for _, arg := range []string{".", "./...", "..."} {
+		out, errOut, err := lintIn(arg, "-delegate=false")
+		if failed(err) {
+			t.Fatalf("%s: %v: %s", arg, err, errOut)
+		}
+		if want == "" {
+			want = out
+		}
+		if out == "" || out != want {
+			t.Errorf("%s: stdout %q, want %q", arg, out, want)
+		}
+	}
+	plain, _, _ := lintIn(dir, "-delegate=false")
+	dots, _, _ := lintIn(dir+"/...", "-delegate=false")
+	if plain == "" || plain != dots {
+		t.Errorf("dir/... gave %q, want %q", dots, plain)
+	}
+}

@@ -14,18 +14,20 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 
 ## Não lançado
 
-{/* i18n-section:6f343833d479 */}
+{/* i18n-section:47565c526dbd */}
 
 ### Alterado
 
+- Um `.golangci.yml` lido diretamente ignora o `staticcheck.conf`, como o golangci-lint faz, e lê `initialisms`, `dot-import-whitelist` e `http-status-code-whitelist` das configurações do staticcheck; mantém no máximo 3 achados com a mesma mensagem, a menos que defina `issues.max-same-issues`, e lê `run.build-tags` e os `linters.settings.govet.settings` de cada passada do go vet.
 - O `vxc` não linka nenhum motor tipado: ele inicia com cerca de um quinto das instruções (`vxc version` de 19.6M para 4.4M) e o `vxc lint` roda os analisadores tipados no novo `vxc-typed` (`cmd/vxc/vxc-typed`), encontrado ao lado do `vxc` ou, senão, no `PATH`; sem ele, uma execução que precisa de um analisador tipado sai com 2 e mostra o comando de instalação. Instale os dois com `go install vxc.versatile.sh/cmd/vxc@latest vxc.versatile.sh/cmd/vxc/vxc-typed@latest`. Achados, ordem e códigos de saída não mudam.
 - O manifesto de símbolos da biblioteca padrão do formatador é montado no primeiro uso, não no init: heap do init do vxfmt de 1.0 MB para 0.27 MB.
 
-{/* i18n-section:a8898421219c */}
+{/* i18n-section:f6596890fa10 */}
 
 ### Corrigido
 
 - O vxfmt lê mais da superfície do `golangci-lint fmt` e do gofmt: `-l`, `-w` e `-d` se combinam (`-w -d` grava e imprime o diff, saída 1; só `-check` continua exclusivo), `-s` e `-local` são flags ao lado de `settings.gofmt.simplify` e `settings.goimports.local-prefixes`, `-w` em um link simbólico nomeado reescreve o destino e mantém o link (antes substituía o link por um arquivo comum e deixava o destino sem formatar), `-lines` recusa um diretório e mantém uma de várias mudanças adjacentes (um bloco de mesmo tamanho é uma edição por linha, também nos pedidos de intervalo do `vxfmt lsp`), `exclusions.paths` casa o caminho relativo ao diretório do arquivo de configuração (um argumento absoluto ou `..` a partir de um subdiretório era casado como informado e formatava `third_party/`), `exclusions.warn-unused` avisa sobre um padrão que não casou nenhum arquivo, e uma configuração com `enable` ausente ou vazio roda o gofmt sem `-s`, como o `golangci-lint fmt`, em vez de sair com 2. O `vxfmt migrate` leva `warn-unused` adiante e informa `run.relative-path-mode` diferente de `cfg` como não suportado.
+- Uma lista de verificações do staticcheck `S*` seleciona só as verificações S1, não SA e ST; um módulo sem diretiva `go` é verificado como go1.16, então o código que precisa de uma versão de linguagem mais nova falha ao compilar, como diz o `go vet`; `ineffassign` e `misspell` ainda reportam em um pacote que não compila; um achado de cgo mantém o caminho do próprio pacote quando o fonte pré-processado vem do cache de build de outro diretório; `vxlint ./...` e `vxlint dir/...` fazem o lint do diretório.
 - O cache do vxfmt não dá mais um veredito velho de `-l` ou `-check`: a comparação por stat inclui o change time do arquivo, então uma edição de mesmo tamanho cujo mtime foi recuado é lida de novo (as duas direções reproduzidas com `cp` e `touch -d`); o veredito de um arquivo gerado registrado quando ele foi nomeado não responde mais quando ele é achado pela varredura, nem o contrário (os dois o tratam de forma diferente); `GOFUMPT_SPLIT_LONG_LINES` faz parte da chave. O arquivo de cache passa ao formato 4, então a primeira execução depois da atualização lê cada arquivo uma vez.
 - O vxfmt aceita os padrões de pacote do golangci-lint fmt: `./...`, `...` e `dir/...` percorrem o diretório com o mesmo conjunto de arquivos do golangci-lint fmt, em vez de falhar com `stat ./...: no such file or directory`.
 - O limite flexível de memória padrão do vxfmt voltou a ser 64 MiB (128 MiB com goimports) em uma máquina grande, e `auto` só onde isso for menor: só com `auto`, a meta de 400 por cento do coletor deixava um único arquivo grande levar o heap a 5x o seu tamanho vivo (kubernetes com goimports: RSS de pico 454 MiB, agora 148 MiB, mesma CPU).
@@ -55,8 +57,6 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 - O `unconvert` hospedado aplica suas configurações sob um lock e só quando elas mudam: suas variáveis de pacote eram escritas por todos os passes ao mesmo tempo (detector de corrida).
 - `vxtest -all -dry-run` imprime a seleção e não executa nada, como `-dry-run` diz; ele executava todos os testes.
 - `vxfmt lsp` responde a um `Content-Length` acima de 1 GiB com um erro e lê a mensagem em blocos, em vez de entrar em pânico no `make` com um tamanho próximo do limite dos inteiros e reservar de uma vez o tamanho declarado.
-
-{/* i18n-section:4fdd35cceccc */}
 
 {/* i18n-section:4fdd35cceccc */}
 

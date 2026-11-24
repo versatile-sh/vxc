@@ -157,6 +157,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 		analyzers = nil
 	}
 	var typedRun func() (typedapi.Outcome, error)
+	buildTags := selectedTags(*tags, cfg)
 	if len(analyzers) > 0 {
 		abs, err := filepath.Abs(root)
 		if err != nil {
@@ -167,7 +168,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 		if err != nil {
 			return err
 		}
-		typedRun = startTyped(run, &warn, errOut, typedapi.Request{Root: abs, Names: analyzerNames(analyzers), Settings: typedSettings(cfg), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: splitList(*tags), Workers: *workers, Remote: *remote})
+		typedRun = startTyped(run, &warn, errOut, typedapi.Request{Root: abs, Names: analyzerNames(analyzers), Settings: typedSettings(cfg), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: buildTags, Workers: *workers, Remote: *remote})
 		defer func() { _, _ = typedRun() }()
 	}
 	walk := startWalk(root)
@@ -179,7 +180,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	found := 0
 	excluded, kept := excludedBy(cfg), scope.keeper()
 	feed := walk.feed(excluded, kept, &found)
-	build := golang.NewBuild(splitList(*tags), os.Environ())
+	build := golang.NewBuild(buildTags, os.Environ())
 	shallow := !*fullParse && (cfg == nil || !cfg.FullParse)
 	filter, filterBodies := newFilter(cfg, chosen, *ignoreNolint)
 	delegated := startDelegate(context.Background(), deleg, root)
@@ -242,6 +243,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	if *uniq && (cfg == nil || !cfg.NoUniq) {
 		res.Findings = port.UniqByLine(res.Findings)
 	}
+	res.Findings = capSameText(res.Findings, cfg)
 	if !*count {
 		if err := output.WriteWith(out, *format, res.Findings, outputMeta()); err != nil {
 			return err
@@ -292,11 +294,32 @@ func splitList(s string) []string {
 	return out
 }
 
-func dirArg(fs *flag.FlagSet) string {
-	if fs.NArg() > 0 {
-		return fs.Arg(0)
+func selectedTags(flagValue string, cfg *rules.Config) []string {
+	if tags := splitList(flagValue); len(tags) > 0 || cfg == nil {
+		return tags
 	}
-	return "."
+	return cfg.BuildTags
+}
+
+func capSameText(findings []port.Finding, cfg *rules.Config) []port.Finding {
+	if cfg == nil || cfg.MaxSame <= 0 {
+		return findings
+	}
+	return port.CapSameText(findings, cfg.MaxSame)
+}
+
+func dirArg(fs *flag.FlagSet) string {
+	if fs.NArg() == 0 {
+		return "."
+	}
+	arg := fs.Arg(0)
+	if arg == "..." {
+		return "."
+	}
+	if dir, ok := strings.CutSuffix(arg, "/..."); ok && dir != "" {
+		return dir
+	}
+	return arg
 }
 
 func analyzerNames(as []typedapi.Entry) []string {

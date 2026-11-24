@@ -86,12 +86,15 @@ type Config[O any] struct {
 	Dir        string
 	NoCache    bool
 	NoUniq     bool
+	MaxSame    int
+	BuildTags  []string
 	Memory     memory.Config
 	cats       map[string]string
 	nodes      []*yaml.Node
 	fullSet    bool
 	cacheSet   bool
 	uniqSet    bool
+	maxSameSet bool
 	force      []string
 }
 
@@ -111,6 +114,8 @@ type layer[O any] struct {
 	Settings   map[string]any            `yaml:"settings"`
 	Cache      *bool                     `yaml:"cache"`
 	Uniq       *bool                     `yaml:"uniq-by-line"`
+	MaxSame    *int                      `yaml:"max-same-issues"`
+	BuildTags  []string                  `yaml:"build-tags"`
 	Memory     memory.Config             `yaml:"memory"`
 }
 
@@ -267,6 +272,10 @@ func parse[O any](s Section, schema Schema[O], stack []string) (*Config[O], erro
 	if l.Uniq != nil {
 		own.NoUniq, own.uniqSet = !*l.Uniq, true
 	}
+	if l.MaxSame != nil {
+		own.MaxSame, own.maxSameSet = *l.MaxSame, true
+	}
+	own.BuildTags = l.BuildTags
 	c.overlay(own)
 	for _, n := range c.nodes {
 		if err := n.Decode(&c.Options); err != nil {
@@ -355,6 +364,12 @@ func (c *Config[O]) overlay(p *Config[O]) {
 	}
 	if p.uniqSet {
 		c.NoUniq, c.uniqSet = p.NoUniq, true
+	}
+	if p.maxSameSet {
+		c.MaxSame, c.maxSameSet = p.MaxSame, true
+	}
+	if p.BuildTags != nil {
+		c.BuildTags = p.BuildTags
 	}
 	if p.cacheSet {
 		c.NoCache, c.cacheSet = p.NoCache, true

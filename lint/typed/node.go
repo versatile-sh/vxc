@@ -13,6 +13,7 @@ import (
 	"go/types"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -94,6 +95,16 @@ func (n *node) files() []string {
 	return out
 }
 
+func (n *node) sourcePath(name string) string {
+	if len(n.pkg.CgoFiles) == 0 || filepath.Dir(name) == n.pkg.Dir {
+		return name
+	}
+	if base := filepath.Base(name); slices.Contains(n.pkg.CgoFiles, base) {
+		return filepath.Join(n.pkg.Dir, base)
+	}
+	return name
+}
+
 func (n *node) immutable() bool {
 	if n.pkg.Standard {
 		return true
@@ -141,11 +152,19 @@ func (n *node) computeKey(srcs [][]byte) cache.Key {
 }
 
 func (n *node) goVersion() string {
-	if m := n.pkg.Module; m != nil && m.GoVersion != "" {
-		return "go" + m.GoVersion
+	m := n.pkg.Module
+	switch {
+	case m == nil:
+		return ""
+	case m.GoVersion == "":
+		return missingDirectiveVersion
 	}
-	return ""
+	return "go" + m.GoVersion
 }
+
+var syntaxOnly = map[string]bool{"ineffassign": true, "misspell": true}
+
+const missingDirectiveVersion = "go1.16"
 
 var (
 	nodeHit    = debug.NewCounter("typed.node.hit")
@@ -262,11 +281,11 @@ func (n *node) check(srcs [][]byte) error {
 	if len(typeErrs) > 0 {
 		n.depErrors = true
 		if n.mode == modeFull {
-			n.findings = append(n.findings, typecheckFindings(fset, typeErrs)...)
+			n.findings = append(n.findings, n.typecheckFindings(fset, typeErrs)...)
 		}
 	}
-	if n.mode != modeSig && len(typeErrs) == 0 {
-		if err := n.analyze(fset, syntax, pkg, info, imp.imports); err != nil && (n.mode == modeFull || len(n.pkg.CgoFiles) == 0) {
+	if n.mode == modeFull || (n.mode != modeSig && len(typeErrs) == 0) {
+		if err := n.analyze(fset, syntax, pkg, info, imp.imports, len(typeErrs) > 0); err != nil && (n.mode == modeFull || len(n.pkg.CgoFiles) == 0) {
 			return err
 		} else if err != nil {
 			n.depErrors = true
@@ -281,10 +300,10 @@ func (n *node) check(srcs [][]byte) error {
 	return nil
 }
 
-func typecheckFindings(fset *token.FileSet, errs []error) []finding {
+func (n *node) typecheckFindings(fset *token.FileSet, errs []error) []finding {
 	var out []finding
 	add := func(p token.Position, msg string) {
-		out = append(out, finding{File: p.Filename, Line: p.Line, Col: p.Column, Offset: p.Offset, Rule: typecheckRule, Message: msg})
+		out = append(out, finding{File: n.sourcePath(p.Filename), Line: p.Line, Col: p.Column, Offset: p.Offset, Rule: typecheckRule, Message: msg})
 	}
 	for _, err := range errs {
 		var list scanner.ErrorList
@@ -399,7 +418,7 @@ func (n *node) decode() (*types.Package, error) {
 	return p, err
 }
 
-func (n *node) analyze(fset *token.FileSet, syntax []*ast.File, pkg *types.Package, info *types.Info, imports map[string]*types.Package) error {
+func (n *node) analyze(fset *token.FileSet, syntax []*ast.File, pkg *types.Package, info *types.Info, imports map[string]*types.Package, illTyped bool) error {
 	facts := newFactStore(n, imports)
 	results := map[*analysis.Analyzer]any{}
 	var module *analysis.Module
@@ -407,6 +426,9 @@ func (n *node) analyze(fset *token.FileSet, syntax []*ast.File, pkg *types.Packa
 		module = &analysis.Module{Path: m.Path, Version: m.Version, GoVersion: m.GoVersion}
 	}
 	for _, a := range n.run {
+		if illTyped && !syntaxOnly[a.Name] {
+			continue
+		}
 		of := map[*analysis.Analyzer]any{}
 		for _, r := range a.Requires {
 			of[r] = results[r]
@@ -426,7 +448,7 @@ func (n *node) analyze(fset *token.FileSet, syntax []*ast.File, pkg *types.Packa
 					return
 				}
 				p := fset.Position(d.Pos)
-				n.findings = append(n.findings, finding{File: p.Filename, Line: p.Line, Col: p.Column, Offset: p.Offset, Rule: n.g.report[a], Message: d.Message})
+				n.findings = append(n.findings, finding{File: n.sourcePath(p.Filename), Line: p.Line, Col: p.Column, Offset: p.Offset, Rule: n.g.report[a], Message: d.Message})
 			},
 		}
 		facts.bind(pass, a)

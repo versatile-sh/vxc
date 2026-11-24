@@ -41,3 +41,14 @@ func TestCompareFindingsOrdersByFileLineColumnRuleAndMessage(t *testing.T) {
 		}
 	}
 }
+
+func TestCapSameTextKeepsTheFirstNOfEachMessage(t *testing.T) {
+	var fs []Finding
+	for i := 1; i <= 5; i++ {
+		fs = append(fs, Finding{Pos: token.Position{Filename: "a.go", Line: i}, Message: "same"}, Finding{Pos: token.Position{Filename: "b.go", Line: i}, Message: "other"})
+	}
+	got := CapSameText(fs, 2)
+	if len(got) != 4 || got[0].Pos.Line != 1 || got[2].Pos.Line != 2 {
+		t.Fatalf("got %v", got)
+	}
+}
