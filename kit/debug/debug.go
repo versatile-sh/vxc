@@ -1,5 +1,5 @@
-// Package debug is vxc's opt-in debug bundle: VXC_DEBUG selects profiles, a trace, counters, a report and a manifest written on exit.
-// It is off by default and every recording call then costs one atomic load.
+// Package debug is vxc's opt-in debug bundle: VXC_DEBUG selects profiles, a trace and counters, written on exit with a
+// report, the run's decisions and a manifest; while it is off every recording call costs one atomic load.
 package debug
 
 import (
@@ -116,6 +116,9 @@ func Begin(environ []string, w io.Writer) (stop func()) {
 		r := snapshot()
 		if err := writeJSON(filepath.Join(dir, "report.json"), r); err != nil {
 			fail("report", err)
+		}
+		if err := writeEvents(filepath.Join(dir, "events.jsonl")); err != nil {
+			fail("events", err)
 		}
 		r.print(w)
 		manifest.complete()

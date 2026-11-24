@@ -15,3 +15,10 @@ func record(path string, n int, cfg *struct{ N int }) {
 	}
 	defer files.Add(1)
 }
+
+func early(path string) {
+	if !vxdebug.Enabled() {
+		return
+	}
+	vxdebug.Event("fmt.skip", path+".go", "generated")
+}

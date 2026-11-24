@@ -109,6 +109,9 @@ func TestOffAllocatesNothing(t *testing.T) {
 	if n := testing.AllocsPerRun(100, func() { RecordConfig("vxc.yml", cfg) }); n != 0 {
 		t.Errorf("RecordConfig off allocs = %v", n)
 	}
+	if n := testing.AllocsPerRun(100, func() { Event("fmt.skip", "a.go", "generated") }); n != 0 {
+		t.Errorf("Event off allocs = %v", n)
+	}
 }
 
 func TestOffAllocationGuardTurnsRedWhenTheDebugPathRuns(t *testing.T) {
@@ -121,6 +124,9 @@ func TestOffAllocationGuardTurnsRedWhenTheDebugPathRuns(t *testing.T) {
 	cfg := &struct{ A int }{1}
 	if n := testing.AllocsPerRun(100, func() { RecordConfig("vxc.yml", cfg) }); n == 0 {
 		t.Error("RecordConfig on allocates nothing: the off guard could not see a debug path that runs")
+	}
+	if n := testing.AllocsPerRun(100, func() { events = nil; Event("fmt.skip", "a.go", "generated") }); n == 0 {
+		t.Error("Event on allocates nothing: the off guard could not see a debug path that runs")
 	}
 }
 
@@ -236,5 +242,29 @@ func TestAChildProcessNestsItsBundle(t *testing.T) {
 	}
 	if v := os.Getenv(parentEnv); v != parent {
 		t.Errorf("%s = %q after stop, want the parent's %q back", parentEnv, v, parent)
+	}
+}
+
+func TestEventsAreWrittenInOrder(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "out")
+	stop := Begin(environ(map[string]string{"VXC_DEBUG": "counters", "VXC_DEBUG_DIR": dir}), &bytes.Buffer{})
+	Event("test.select", "a", "changed a.go")
+	Event("test.select", "b", "imports a")
+	stop()
+	b, err := os.ReadFile(filepath.Join(dir, "events.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(strings.TrimSpace(string(b)), "\n")
+	var first, second EventRow
+	if len(lines) != 2 || json.Unmarshal([]byte(lines[0]), &first) != nil || json.Unmarshal([]byte(lines[1]), &second) != nil {
+		t.Fatalf("events.jsonl = %q", b)
+	}
+	if first.Subject != "a" || second.Reason != "imports a" || second.AtS < first.AtS {
+		t.Errorf("events = %+v, %+v", first, second)
+	}
+	Event("test.select", "c", "after stop")
+	if len(events) != 0 {
+		t.Errorf("recorded after stop: %+v", events)
 	}
 }

@@ -105,6 +105,7 @@ func reset() {
 	mu.Lock()
 	defer mu.Unlock()
 	configs = nil
+	events = nil
 	for _, c := range counters {
 		c.sum.Store(0)
 		c.high.Store(0)

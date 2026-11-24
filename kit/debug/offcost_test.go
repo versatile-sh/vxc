@@ -48,8 +48,8 @@ func TestDebugCallsCostNothingOff(t *testing.T) {
 
 func TestOffCostCheckCatchesAnArgumentBuiltWhileOff(t *testing.T) {
 	bad := offCostFindings(t, filepath.Join("testdata", "offcost", "bad.go"))
-	if len(bad) != 5 {
-		t.Errorf("bad.go: %d findings, want 5:\n%s", len(bad), strings.Join(bad, "\n"))
+	if len(bad) != 6 {
+		t.Errorf("bad.go: %d findings, want 6:\n%s", len(bad), strings.Join(bad, "\n"))
 	}
 	if good := offCostFindings(t, filepath.Join("testdata", "offcost", "good.go")); len(good) != 0 {
 		t.Errorf("good.go: unexpected findings:\n%s", strings.Join(good, "\n"))
@@ -98,6 +98,15 @@ func offCostFindings(t *testing.T, path string) []string {
 	walk = func(n ast.Node, guarded bool) {
 		ast.Inspect(n, func(m ast.Node) bool {
 			switch x := m.(type) {
+			case *ast.BlockStmt:
+				g := guarded
+				for _, st := range x.List {
+					walk(st, g)
+					if earlyReturnWhenOff(st, alias) {
+						g = true
+					}
+				}
+				return false
 			case *ast.IfStmt:
 				if x.Init != nil {
 					walk(x.Init, guarded)
@@ -122,6 +131,18 @@ func offCostFindings(t *testing.T, path string) []string {
 	}
 	walk(f, false)
 	return out
+}
+
+func earlyReturnWhenOff(st ast.Stmt, alias string) bool {
+	is, ok := st.(*ast.IfStmt)
+	if !ok || is.Init != nil || is.Else != nil || len(is.Body.List) != 1 {
+		return false
+	}
+	not, ok := is.Cond.(*ast.UnaryExpr)
+	if _, ret := is.Body.List[0].(*ast.ReturnStmt); !ret || !ok || not.Op != token.NOT {
+		return false
+	}
+	return isDebugCall(not.X, alias, "Enabled")
 }
 
 func recordsWhileOff(c *ast.CallExpr, alias string, recorders map[string]bool) bool {

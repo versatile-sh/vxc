@@ -111,6 +111,7 @@ func Test(ctx context.Context, dir string, args []string, stdout, stderr io.Writ
 	if plan.Warning != "" {
 		fmt.Fprintln(stderr, "vxtest: warning:", plan.Warning)
 	}
+	recordPlan(plan)
 	if o.cache != "" && plan.loaded.res != nil {
 		plan.Cost = weigh(cost.Open(o.cache, o.root), plan)
 	}
@@ -497,6 +498,26 @@ func weigh(book *cost.Book, plan Plan) *Cost {
 		return nil
 	}
 	return &Cost{SelectedSeconds: sel, TotalSeconds: total, Recorded: known}
+}
+
+func recordPlan(plan Plan) {
+	if !debug.Enabled() {
+		return
+	}
+	r := plan.Result
+	for _, t := range r.Why {
+		debug.Event("test.all", t.File, string(t.Class))
+	}
+	for _, s := range r.Selected {
+		why := string(s.Trigger.Class) + " " + s.Trigger.File
+		if s.Trigger.Package != "" && s.Trigger.Package != s.Package {
+			why += " via " + s.Trigger.Package
+		}
+		debug.Event("test.select", s.Package, why)
+	}
+	if g := plan.Granular; g != nil && g.Skipped != "" {
+		debug.Event("test.granular", "", g.Skipped)
+	}
 }
 
 func summary(w io.Writer, plan Plan, explain bool) {

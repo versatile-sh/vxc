@@ -17,3 +17,10 @@ func record(path string, n int) {
 		vxdebug.RecordConfig(path, &struct{ N int }{n})
 	}
 }
+
+func late(path string) {
+	vxdebug.Event("fmt.skip", path+".go", "generated")
+	if !vxdebug.Enabled() {
+		return
+	}
+}

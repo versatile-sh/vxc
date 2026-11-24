@@ -654,6 +654,7 @@ func (r *runner) one(c *format.Checker, f walk.File) result {
 	}
 	if r.cache != nil && r.o.mode != modePrint {
 		if res, ok := r.known(f.Path, r.cache.Stat(f.Path, info, f.Explicit)); ok {
+			debug.Event("fmt.cache", f.Path, "stat hit")
 			return res
 		}
 	}
@@ -664,6 +665,7 @@ func (r *runner) one(c *format.Checker, f walk.File) result {
 		return result{err: err}
 	}
 	if !f.Explicit && walk.Generated(r.cfg.Exclusions.Generated, f.Path, src) {
+		debug.Event("fmt.skip", f.Path, "generated")
 		return result{}
 	}
 	var key cache.Key
@@ -671,6 +673,7 @@ func (r *runner) one(c *format.Checker, f walk.File) result {
 		key = r.cache.ContentKey(r.modHash(f.Path), src)
 		if r.o.mode != modePrint {
 			if res, ok := r.known(f.Path, r.cache.Content(f.Path, info, key, f.Explicit)); ok {
+				debug.Event("fmt.cache", f.Path, "content hit")
 				return res
 			}
 		}
