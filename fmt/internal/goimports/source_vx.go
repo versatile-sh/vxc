@@ -2,35 +2,104 @@ package goimports
 
 import (
 	"context"
+	"fmt"
 	"go/ast"
 	"go/build"
 	"go/parser"
 	"go/token"
+	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
+	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/versatile-sh/vxc/fmt/internal/stdlib"
+	vx "github.com/versatile-sh/vxc/parser/ast"
+	"github.com/versatile-sh/vxc/parser/syntax"
 )
 
-type fileMatcher interface {
-	matchFile(dir, name string) (bool, error)
-	logf(format string, args ...any)
+// LoadExports returns the package name and sorted exported names of the buildable files in dir, as goimports loads them:
+// a file go/parser rejects is skipped, and each file adds the names go/parser's resolver puts in its package scope.
+func LoadExports(ctx context.Context, bctx *build.Context, dir string, includeTest bool) (string, []string, error) {
+	all, err := os.ReadDir(dir)
+	if err != nil {
+		return "", nil, err
+	}
+	var files []string
+	for _, fi := range all {
+		name := fi.Name()
+		if !strings.HasSuffix(name, ".go") || (!includeTest && strings.HasSuffix(name, "_test.go")) {
+			continue
+		}
+		if match, err := bctx.MatchFile(dir, name); err == nil && match {
+			files = append(files, name)
+		}
+	}
+	if len(files) == 0 {
+		return "", nil, fmt.Errorf("dir %v contains no buildable, non-test .go files", dir)
+	}
+	p := syntax.Parser{Bodies: syntax.All}
+	var pkgName string
+	var names, seen []string
+	for _, name := range files {
+		if err := ctx.Err(); err != nil {
+			return "", nil, err
+		}
+		src, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil {
+			continue
+		}
+		f, err := p.Parse(src)
+		if err != nil || f == nil {
+			continue
+		}
+		pkg := string(f.Name(f.Ident(f.Root(1).Name()).NameID()))
+		if pkg == "documentation" || includeTest && strings.HasSuffix(pkg, "_test") {
+			continue
+		}
+		pkgName = pkg
+		seen = packageScope(f, seen[:0])
+		slices.Sort(seen)
+		names = append(names, slices.Compact(seen)...)
+	}
+	slices.Sort(names)
+	return pkgName, names, nil
 }
 
-type contextMatcher struct{ ctx *build.Context }
-
-func (m contextMatcher) matchFile(dir, name string) (bool, error) { return m.ctx.MatchFile(dir, name) }
-
-func (contextMatcher) logf(string, ...any) {}
-
-// LoadExports returns the package name and exported symbol names of the buildable files in dir, as goimports loads them.
-func LoadExports(ctx context.Context, bctx *build.Context, dir string, includeTest bool) (string, []string, error) {
-	name, syms, err := loadExportsFromFiles(ctx, contextMatcher{bctx}, dir, includeTest)
-	names := make([]string, len(syms))
-	for i, s := range syms {
-		names[i] = s.Name
+func packageScope(f *vx.File, out []string) []string {
+	add := func(id vx.NodeID) {
+		name := f.Name(f.Ident(id).NameID())
+		if r, _ := utf8.DecodeRune(name); unicode.IsUpper(r) {
+			out = append(out, string(name))
+		}
 	}
-	return name, names, err
+	for _, d := range f.Root(1).Decls() {
+		switch f.Kind[d] {
+		case vx.KindFuncDecl:
+			if fd := f.FuncDecl(d); fd.Recv() == 0 {
+				add(fd.Name())
+			}
+		case vx.KindGenDecl:
+		specs:
+			for _, s := range f.GenDecl(d).Specs() {
+				switch f.Kind[s] {
+				case vx.KindValueSpec:
+					for _, id := range f.ValueSpec(s).Names() {
+						add(id)
+					}
+				case vx.KindTypeSpec:
+					ts := f.TypeSpec(s)
+					add(ts.Name())
+					if ts.TypeParams() != 0 {
+						break specs
+					}
+				}
+			}
+		}
+	}
+	return out
 }
 
 // PackageDirName returns the package name declared by the importable files of dir, as goimports reads it.

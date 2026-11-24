@@ -21,6 +21,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/load"
+	"github.com/versatile-sh/vxc/kit/proc"
 	"github.com/versatile-sh/vxc/test/cost"
 	"github.com/versatile-sh/vxc/test/cover"
 	"github.com/versatile-sh/vxc/test/gitdiff"
@@ -252,7 +253,7 @@ func runMissed(ctx context.Context, dir string, o options, store resultcache.Res
 			args := slices.Concat([]string{"test", "-c", "-o", dst + string(filepath.Separator)}, graph.flag, rf.build(), ldflags, importPaths(batch))
 			cmd := exec.CommandContext(ctx, "go", args...)
 			cmd.Dir, cmd.Stderr, cmd.Env = dir, io.Discard, append(os.Environ(), o.cacheProgEnv()...)
-			runErr := cmd.Run()
+			runErr := proc.Run(cmd)
 			graph.record(o.tr, cmd.ProcessState, trace.Go)
 			stop()
 			var rest []*load.Package
@@ -374,7 +375,7 @@ func converted(conv *exec.Cmd, newCmd func() *exec.Cmd, pkg string, out *bytes.B
 	for cmd == nil || errors.Is(runErr, syscall.ETXTBSY) {
 		cmd = newCmd()
 		cmd.Stdout, cmd.Stderr = t, t
-		runErr = cmd.Run()
+		runErr = proc.Run(cmd)
 	}
 	if runErr != nil {
 		var exit *exec.ExitError

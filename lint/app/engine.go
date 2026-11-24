@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/versatile-sh/vxc/kit/config"
+	"github.com/versatile-sh/vxc/kit/proc"
 	"github.com/versatile-sh/vxc/lint/rules"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
@@ -130,9 +131,11 @@ func (t Tool) inSubprocess(p placement) typedRunner {
 		if err != nil {
 			return typedapi.Outcome{}, err
 		}
-		if err := cmd.Start(); err != nil {
+		release, err := proc.Start(cmd)
+		if err != nil {
 			return typedapi.Outcome{}, fmt.Errorf("typed engine %s: %w", cmd.Path, err)
 		}
+		defer release()
 		o, askErr := typedapi.Ask(stdin, stdout, r)
 		_ = stdin.Close()
 		if err := cmd.Wait(); err != nil && askErr == nil {

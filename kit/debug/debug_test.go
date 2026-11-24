@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -94,5 +95,57 @@ func TestOffAllocatesNothing(t *testing.T) {
 	}
 	if n := testing.AllocsPerRun(100, func() { testSpan.Start()() }); n != 0 {
 		t.Errorf("Span off allocs = %v", n)
+	}
+}
+
+type lockedBuffer struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (l *lockedBuffer) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.Write(p)
+}
+
+func (l *lockedBuffer) String() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.String()
+}
+
+func TestWatchdogReportsAStalledSpanAndStaysQuietWhileProgressMoves(t *testing.T) {
+	env := map[string]string{"VXC_DEBUG": "watchdog", "VXC_DEBUG_DIR": filepath.Join(t.TempDir(), "out"), "VXC_DEBUG_STALL": "80ms"}
+	var out lockedBuffer
+	stop := Begin(func(k string) string { return env[k] }, &out)
+	for range 10 {
+		testCounter.Add(1)
+		time.Sleep(20 * time.Millisecond)
+	}
+	if strings.Contains(out.String(), "no progress") {
+		t.Fatalf("reported a stall while the counter moved:\n%s", out.String())
+	}
+	end := testSpan.Start()
+	deadline := time.Now().Add(5 * time.Second)
+	for !strings.Contains(out.String(), "goroutine ") && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	end()
+	stop()
+	got := out.String()
+	for _, want := range []string{"no progress for 80ms", "open spans: test.span x1", "goroutine "} {
+		if !strings.Contains(got, want) {
+			t.Errorf("watchdog output lacks %q:\n%.600s", want, got)
+		}
+	}
+}
+
+func TestWatchdogRejectsABadStall(t *testing.T) {
+	env := map[string]string{"VXC_DEBUG": "watchdog", "VXC_DEBUG_DIR": filepath.Join(t.TempDir(), "out"), "VXC_DEBUG_STALL": "soon"}
+	var out lockedBuffer
+	Begin(func(k string) string { return env[k] }, &out)()
+	if !strings.Contains(out.String(), "VXC_DEBUG_STALL") {
+		t.Errorf("a bad VXC_DEBUG_STALL went unreported:\n%s", out.String())
 	}
 }

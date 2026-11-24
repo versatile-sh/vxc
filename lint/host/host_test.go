@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"sync"
 	"testing"
 
 	"golang.org/x/tools/go/analysis"
@@ -61,4 +62,17 @@ func TestGovetDefaultsArePasses(t *testing.T) {
 			t.Errorf("default %s is not a pass", n)
 		}
 	}
+}
+
+func TestUnconvertSettingsAreRaceFreeAcrossConcurrentRuns(t *testing.T) {
+	i := slices.IndexFunc(host.Linters, func(l host.Linter) bool { return l.Name == "unconvert" })
+	var wg sync.WaitGroup
+	for n := range 8 {
+		a, err := host.Linters[i].Configure(map[string]any{"fast-math": n%2 == 0, "safe": n%4 < 2})
+		if err != nil {
+			t.Fatal(err)
+		}
+		wg.Go(func() { analysistest.Run(t, analysistest.TestData(), a, "unconvert") })
+	}
+	wg.Wait()
 }

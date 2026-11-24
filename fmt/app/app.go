@@ -136,8 +136,11 @@ func Main(args []string, in io.Reader, out, errOut io.Writer, getenv func(string
 	}
 	def := DefaultMemory
 	if !serve {
-		def.Limit = "auto"
-		def.Fallback = strconv.FormatInt(heapLimit(pipe), 10)
+		n := heapLimit(pipe)
+		if a, ok := memory.Auto(os.ReadFile); ok {
+			n = min(n, a)
+		}
+		def.Limit = strconv.FormatInt(n, 10)
 	}
 	if _, err := memory.Apply(getenv, cfg.Memory, def); err != nil {
 		return err
@@ -461,7 +464,7 @@ type runner struct {
 const inflightBytes = 4 << 20
 
 // DefaultMemory is vxfmt's collector target when neither GOGC nor a memory: section sets one; outside vxfmt lsp the default
-// limit is auto, falling back to a soft 64 MiB (128 MiB with goimports).
+// limit is a soft 64 MiB (128 MiB with goimports), or auto when that is smaller.
 var DefaultMemory = memory.Config{GCPercent: 400}
 
 const (

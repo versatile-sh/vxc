@@ -3,6 +3,7 @@ package host
 import (
 	"go/token"
 	"reflect"
+	"sync"
 
 	"github.com/golangci/unconvert"
 	"golang.org/x/tools/go/analysis"
@@ -19,16 +20,35 @@ func unconvertLinter(s typedapi.UnconvertSettings) *analysis.Analyzer {
 		Doc:        "reports unnecessary type conversions, with golangci-lint's unconvert settings and wording",
 		ResultType: reflect.TypeFor[struct{}](),
 		Run: func(pass *analysis.Pass) (any, error) {
-			unconvert.SetFastMath(s.FastMath)
-			unconvert.SetSafe(s.Safe)
 			files := fileIndex(pass)
-			for _, p := range unconvert.Run(pass) {
+			for _, p := range unconvertRun(pass, s) {
 				if tf, ok := files[p.Filename]; ok {
 					pass.Report(analysis.Diagnostic{Pos: tf.LineStart(p.Line) + token.Pos(p.Column-1), Message: "unnecessary conversion"})
 				}
 			}
 			return struct{}{}, nil
 		},
+	}
+}
+
+var (
+	unconvertMu      sync.RWMutex
+	unconvertApplied *typedapi.UnconvertSettings
+)
+
+func unconvertRun(pass *analysis.Pass, s typedapi.UnconvertSettings) []token.Position {
+	for {
+		unconvertMu.RLock()
+		if unconvertApplied != nil && *unconvertApplied == s {
+			defer unconvertMu.RUnlock()
+			return unconvert.Run(pass)
+		}
+		unconvertMu.RUnlock()
+		unconvertMu.Lock()
+		unconvert.SetFastMath(s.FastMath)
+		unconvert.SetSafe(s.Safe)
+		unconvertApplied = &s
+		unconvertMu.Unlock()
 	}
 }
 

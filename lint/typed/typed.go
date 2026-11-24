@@ -213,8 +213,8 @@ func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
 		return nil, sorted(errs)
 	}
 	for _, n := range g.nodes {
-		for _, id := range n.pkg.Imports {
-			if d := g.byID[id]; d != nil {
+		for _, id := range slices.Concat(n.pkg.Imports, cgoImplicit(n.pkg)) {
+			if d := g.byID[id]; d != nil && !slices.Contains(n.deps, d) {
 				n.deps = append(n.deps, d)
 				d.dependents = append(d.dependents, n)
 			}
@@ -235,6 +235,20 @@ func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
 	}
 	g.stats.Packages, g.stats.Roots = len(g.nodes), g.roots
 	return g, nil
+}
+
+func cgoImplicit(p *Package) []string {
+	if len(p.CgoFiles) == 0 {
+		return nil
+	}
+	var out []string
+	if path := p.Path(); !p.Standard || path != "runtime/cgo" {
+		out = append(out, "runtime/cgo")
+	}
+	if path := p.Path(); !p.Standard || (path != "runtime/cgo" && path != "runtime/race" && path != "runtime/msan" && path != "runtime/asan") {
+		out = append(out, "syscall")
+	}
+	return out
 }
 
 func (g *graph) compileCgo(ctx context.Context) []error {

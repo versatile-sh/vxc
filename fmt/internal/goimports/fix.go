@@ -15,7 +15,6 @@ import (
 	"go/parser"
 	"go/token"
 	"go/types"
-	"io/fs"
 
 	"os"
 	"path"
@@ -897,89 +896,6 @@ func VendorlessPath(ipath string) string {
 		return ipath[len("vendor/"):]
 	}
 	return ipath
-}
-
-func loadExportsFromFiles(ctx context.Context, env fileMatcher, dir string, includeTest bool) (string, []stdlib.Symbol, error) {
-	// Look for non-test, buildable .go files which could provide exports.
-	all, err := os.ReadDir(dir)
-	if err != nil {
-		return "", nil, err
-	}
-	var files []fs.DirEntry
-	for _, fi := range all {
-		name := fi.Name()
-		if !strings.HasSuffix(name, ".go") || (!includeTest && strings.HasSuffix(name, "_test.go")) {
-			continue
-		}
-		match, err := env.matchFile(dir, fi.Name())
-		if err != nil || !match {
-			continue
-		}
-		files = append(files, fi)
-	}
-
-	if len(files) == 0 {
-		return "", nil, fmt.Errorf("dir %v contains no buildable, non-test .go files", dir)
-	}
-
-	var pkgName string
-	var exports []stdlib.Symbol
-	fset := token.NewFileSet()
-	for _, fi := range files {
-		select {
-		case <-ctx.Done():
-			return "", nil, ctx.Err()
-		default:
-		}
-
-		fullFile := filepath.Join(dir, fi.Name())
-		// Legacy ast.Object resolution is needed here.
-		f, err := parser.ParseFile(fset, fullFile, nil, 0)
-		if err != nil {
-			env.logf("error parsing %v: %v", fullFile, err)
-			continue
-		}
-		if f.Name.Name == "documentation" {
-			// Special case from go/build.ImportDir, not
-			// handled by MatchFile above.
-			continue
-		}
-		if includeTest && strings.HasSuffix(f.Name.Name, "_test") {
-			// x_test package. We want internal test files only.
-			continue
-		}
-		pkgName = f.Name.Name
-		for name, obj := range f.Scope.Objects {
-			if ast.IsExported(name) {
-				var kind stdlib.Kind
-				switch obj.Kind {
-				case ast.Con:
-					kind = stdlib.Const
-				case ast.Typ:
-					kind = stdlib.Type
-				case ast.Var:
-					kind = stdlib.Var
-				case ast.Fun:
-					kind = stdlib.Func
-				}
-				exports = append(exports, stdlib.Symbol{
-					Name:    name,
-					Kind:    kind,
-					Version: 0, // unknown; be permissive
-				})
-			}
-		}
-	}
-	sortSymbols(exports)
-
-	env.logf("loaded exports in dir %v (package %v): %v", dir, pkgName, exports)
-	return pkgName, exports, nil
-}
-
-func sortSymbols(syms []stdlib.Symbol) {
-	sort.Slice(syms, func(i, j int) bool {
-		return syms[i].Name < syms[j].Name
-	})
 }
 
 // A symbolSearcher searches for a package with a set of symbols, among a set

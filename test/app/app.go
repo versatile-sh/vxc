@@ -20,6 +20,7 @@ import (
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/kit/load"
+	"github.com/versatile-sh/vxc/kit/proc"
 	"github.com/versatile-sh/vxc/test/cost"
 	"github.com/versatile-sh/vxc/test/gitdiff"
 	"github.com/versatile-sh/vxc/test/resultcache"
@@ -92,6 +93,9 @@ func Test(ctx context.Context, dir string, args []string, stdout, stderr io.Writ
 	}
 	o.goFlags = vetFlag(o.vet, o.root, o.goFlags)
 	if o.all {
+		if o.dry {
+			return dryRun(stdout, Plan{Result: selection.Result{All: true, Why: []selection.Trigger{}, Selected: []selection.Selected{}, Files: []selection.Trigger{}}}, o)
+		}
 		ld, err := loadPackages(ctx, dir, o)
 		if err != nil {
 			return execute(ctx, dir, o, loaded{}, nil, stdout, stderr)
@@ -544,7 +548,7 @@ func goTest(ctx context.Context, dir string, o options, pkgs []string, stdout, s
 	cmd := exec.CommandContext(ctx, "go", args...)
 	cmd.Dir, cmd.Stdin, cmd.Stdout, cmd.Stderr = dir, os.Stdin, stdout, stderr
 	cmd.Env = append(append(os.Environ(), o.res.env(workers)...), o.cacheProgEnv()...)
-	err := cmd.Run()
+	err := proc.Run(cmd)
 	graph.record(o.tr, cmd.ProcessState, trace.Test)
 	var exit *exec.ExitError
 	switch {

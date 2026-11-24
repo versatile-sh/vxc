@@ -97,7 +97,7 @@ func units(goroot, tools string) []unit {
 			drop: []string{"fixImports", "fixImportsDefault", "getFixes", "getCandidatePkgs", "ScoreImportPaths", "PrimeCache",
 				"GetAllCandidates", "GetImportPaths", "PackageExport", "GetPackageExports", "requiredGoEnvVars", "ProcessEnv",
 				"Resolver", "scanCallback", "gopathResolver", "newGopathResolver", "importPathToName", "filterRoots",
-				"candidateImportName", "parseOtherFiles"},
+				"candidateImportName", "parseOtherFiles", "loadExportsFromFiles", "sortSymbols"},
 			patches: []patch{
 				{old: "otherFiles           []*ast.File // sibling files.", new: "otherFiles           []*sibling  // sibling files."},
 				{old: "if p.f.Name.Name == otherFile.Name.Name {\n\t\t\taddGlobals(otherFile, globals)\n\t\t}\n\t\tp.candidates = append(p.candidates, collectImports(otherFile)...)",
@@ -107,7 +107,6 @@ func units(goroot, tools string) []unit {
 				{old: "\tctx, done := event.Start(ctx, \"imports.addExternalCandidates\")\n\tdefer done()\n\n", new: ""},
 				{old: "refs References, filename string, ix *modindex.Index) error {", new: "refs References, filename string) error {"},
 				{old: "addExternalCandidates(ctx, p, p.missingRefs, filename, ix)", new: "addExternalCandidates(ctx, p, p.missingRefs, filename)"},
-				{old: "func loadExportsFromFiles(ctx context.Context, env *ProcessEnv,", new: "func loadExportsFromFiles(ctx context.Context, env fileMatcher,"},
 				{old: modindexBlock, new: ""},
 				{old: indexCandidates, new: ""},
 			}},

@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/signal"
 	"runtime/debug"
+	"syscall"
 
 	fmtapp "github.com/versatile-sh/vxc/fmt/app"
 	"github.com/versatile-sh/vxc/fmt/lsp"
@@ -93,7 +94,7 @@ func format(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 }
 
 func test(args []string, stdout, stderr io.Writer) int {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	dir, err := os.Getwd()
 	if err != nil {

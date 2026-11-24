@@ -21,6 +21,7 @@ import (
 	"github.com/versatile-sh/vxc/kit/memory"
 	"github.com/versatile-sh/vxc/kit/output"
 	"github.com/versatile-sh/vxc/kit/port"
+	"github.com/versatile-sh/vxc/kit/proc"
 	"github.com/versatile-sh/vxc/lint/golang"
 	"github.com/versatile-sh/vxc/lint/migrate"
 	"github.com/versatile-sh/vxc/lint/rules"
@@ -334,6 +335,7 @@ func (t Tool) Main(name string, args []string, out, errOut io.Writer) int {
 		fmt.Fprintln(errOut, err)
 		return 2
 	}
+	proc.Reap()
 	err := t.Lint(args, out, errOut)
 	switch {
 	case err == nil:

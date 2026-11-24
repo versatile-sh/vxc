@@ -6,6 +6,7 @@ import (
 	_ "embed"
 	"runtime"
 	"runtime/metrics"
+	"slices"
 	"testing"
 )
 
@@ -16,19 +17,22 @@ var Fixture []byte
 
 const runs = 100
 
+const liveTrials = 5
+
 // RaceSlack is the factor on the Allocs ceilings under -race, where the pools of the standard library refill more often.
 const RaceSlack = 1.5
 
-// Row is one guarded operation: Allocs caps the allocations per call, Bytes the bytes per call when above zero, and
-// Live the bytes Keep's result holds on the heap when Keep is set. PR names the pull request that set the ceilings.
+// Row is one guarded operation: Allocs caps allocations per call (RaceAllocs under -race when set, else Allocs times RaceSlack),
+// Bytes the bytes per call when above zero, Live the bytes Keep's result holds, and PR names the pull request that set them.
 type Row struct {
-	Name   string
-	Op     func()
-	Allocs float64
-	Bytes  int64
-	Keep   func() any
-	Live   uint64
-	PR     string
+	Name       string
+	Op         func()
+	Allocs     float64
+	RaceAllocs float64
+	Bytes      int64
+	Keep       func() any
+	Live       uint64
+	PR         string
 }
 
 // Check runs each row warm and fails the ones above a ceiling; under -race, where sync.Pool drops items at random, Allocs
@@ -41,6 +45,9 @@ func Check(t *testing.T, rows []Row) {
 			n, ceiling := testing.AllocsPerRun(runs, r.Op), r.Allocs
 			if Race {
 				ceiling *= RaceSlack
+				if r.RaceAllocs > 0 {
+					ceiling = r.RaceAllocs
+				}
 			}
 			t.Logf("%s: %v allocations per call", r.Name, n)
 			if n > ceiling {
@@ -77,16 +84,22 @@ func BytesPerOp(op func()) int64 {
 
 var live = []metrics.Sample{{Name: "/gc/heap/live:bytes"}}
 
-// LiveBytes returns the growth of the live heap, after a collection, while the value build returns is reachable.
+// LiveBytes returns the growth of the live heap, after a collection, while the value build returns is reachable. It is the
+// median of liveTrials measurements, because the first collections after a build still count floating garbage.
 func LiveBytes(build func() any) uint64 {
-	before := liveHeap()
-	v := build()
-	after := liveHeap()
-	runtime.KeepAlive(v)
-	if after < before {
-		return 0
+	var grew [liveTrials]uint64
+	for i := range grew {
+		liveHeap()
+		before := liveHeap()
+		v := build()
+		after := liveHeap()
+		runtime.KeepAlive(v)
+		if after > before {
+			grew[i] = after - before
+		}
 	}
-	return after - before
+	slices.Sort(grew[:])
+	return grew[liveTrials/2]
 }
 
 func liveHeap() uint64 {

@@ -4,6 +4,7 @@ package lsp
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -16,6 +17,8 @@ import (
 
 	"github.com/versatile-sh/vxc/fmt/edit"
 )
+
+const maxMessage = 1 << 30
 
 // Formatter formats src, the content of the file at filename.
 type Formatter func(ctx context.Context, filename string, src []byte) ([]byte, error)
@@ -240,9 +243,16 @@ func readMessage(r *bufio.Reader) ([]byte, error) {
 	if length < 0 {
 		return nil, errors.New("lsp: message without Content-Length")
 	}
-	body := make([]byte, length)
-	_, err := io.ReadFull(r, body)
-	return body, err
+	if length > maxMessage {
+		return nil, fmt.Errorf("lsp: message of %d bytes exceeds the %d byte limit", length, maxMessage)
+	}
+	var body bytes.Buffer
+	body.Grow(min(length, 1<<20))
+	n, err := io.CopyN(&body, r, int64(length))
+	if err != nil && n > 0 && errors.Is(err, io.EOF) {
+		err = io.ErrUnexpectedEOF
+	}
+	return body.Bytes(), err
 }
 
 func writeMessage(w io.Writer, v any) error {

@@ -231,7 +231,7 @@ func TestADependencyFromTheCacheMixesWithARecheckedOne(t *testing.T) {
 
 func TestEnvironmentChangesMissTheCache(t *testing.T) {
 	dir := fixture(t)
-	store := shared
+	store := cache.NewMemory()
 	first := lint(t, dir, store, nil, "v1")
 	for _, c := range []struct {
 		name    string

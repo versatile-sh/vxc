@@ -289,7 +289,7 @@ lint:
 | Key | Means | Default |
 |---|---|---|
 | `gc_percent` | The collector target, as `GOGC`: how far the heap may grow over the live heap before a collection. A positive integer; the collector cannot be turned off (measured: 2.6x the RSS on kubernetes and a slower run). | `400` for vxlint and vxfmt; vxlint's typed analyzers run between `100` and `400`, re-chosen after every collection so the heap goal stays near a quarter of the soft limit (at most 2.5 GiB), unless you set one |
-| `limit` | A soft memory limit, as `GOMEMLIMIT`: bytes with an optional `B`, `KiB`, `MiB`, `GiB` or `TiB` suffix, `off`, or `auto`. | `auto` for vxlint and vxfmt (not `vxfmt lsp`, which has none): 0.75 of the smallest of the cgroup `memory.max` (v2) or `memory.limit_in_bytes` (v1) of the process and `MemAvailable` plus its RSS; when none is readable (non-Linux), `2GiB` for vxlint, `64MiB` for vxfmt and `128MiB` with goimports |
+| `limit` | A soft memory limit, as `GOMEMLIMIT`: bytes with an optional `B`, `KiB`, `MiB`, `GiB` or `TiB` suffix, `off`, or `auto`. | `auto` for vxlint: 0.75 of the smallest of the cgroup `memory.max` (v2) or `memory.limit_in_bytes` (v1) of the process and `MemAvailable` plus its RSS, `2GiB` when none is readable (non-Linux). vxfmt (not `vxfmt lsp`, which has none): `64MiB`, `128MiB` with goimports, or `auto` when that is smaller (measured on kubernetes with goimports: 148 MiB peak RSS against 454 MiB under `auto` alone, 50 collections against 35, the same CPU) |
 
 Each setting is taken from the first source that has it, per key:
 

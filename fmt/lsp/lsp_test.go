@@ -87,3 +87,16 @@ func TestExitWithoutShutdown(t *testing.T) {
 		t.Fatalf("got %v", err)
 	}
 }
+
+func TestOversizedContentLengthIsAnErrorNotAPanic(t *testing.T) {
+	for _, n := range []string{"9000000000000000000", "2000000000"} {
+		err := lsp.Serve(t.Context(), strings.NewReader("Content-Length: "+n+"\r\n\r\n"), io.Discard, nil)
+		if err == nil || !strings.Contains(err.Error(), "limit") {
+			t.Errorf("Content-Length %s: err = %v, want the size limit", n, err)
+		}
+	}
+	err := lsp.Serve(t.Context(), strings.NewReader("Content-Length: 100\r\n\r\n{\"jsonrpc\""), io.Discard, nil)
+	if !errors.Is(err, io.ErrUnexpectedEOF) {
+		t.Errorf("a message cut short: err = %v, want unexpected EOF", err)
+	}
+}

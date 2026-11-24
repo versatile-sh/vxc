@@ -12,12 +12,13 @@ import (
 	"runtime/pprof"
 	"runtime/trace"
 	"strings"
+	"time"
 )
 
-var modeNames = map[string]bool{"cpu": true, "heap": true, "allocs": true, "trace": true, "counters": true, "live": true}
+var modeNames = map[string]bool{"cpu": true, "heap": true, "allocs": true, "trace": true, "counters": true, "live": true, "watchdog": true}
 
-// Begin starts the modes named by VXC_DEBUG and returns the function that stops them and writes the files and report.
-// VXC_DEBUG_DIR sets the output directory and VXC_DEBUG_ADDR the live address.
+// Begin starts the modes named by VXC_DEBUG and returns the function that stops them and writes the report.
+// VXC_DEBUG_DIR, VXC_DEBUG_ADDR and VXC_DEBUG_STALL (watchdog, default 30s) set the output, live and stall settings.
 func Begin(getenv func(string) string, w io.Writer) (stop func()) {
 	modes := parseModes(getenv("VXC_DEBUG"), w)
 	if len(modes) == 0 {
@@ -55,6 +56,17 @@ func Begin(getenv func(string) string, w io.Writer) (stop func()) {
 		} else {
 			closers = append(closers, func() { trace.Stop(); _ = f.Close() })
 		}
+	}
+	if modes["watchdog"] {
+		stall := 30 * time.Second
+		if v := getenv("VXC_DEBUG_STALL"); v != "" {
+			if d, err := time.ParseDuration(v); err != nil || d <= 0 {
+				fail("watchdog", fmt.Errorf("VXC_DEBUG_STALL %q is not a positive duration", v))
+			} else {
+				stall = d
+			}
+		}
+		closers = append(closers, startWatchdog(stall, w))
 	}
 	if modes["live"] {
 		addr := getenv("VXC_DEBUG_ADDR")

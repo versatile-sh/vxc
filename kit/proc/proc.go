@@ -1,0 +1,105 @@
+// Package proc keeps the processes vxc starts from outliving it: the kernel kills them when vxc dies, and an interrupted
+// or cancelled run kills each with all its descendants.
+package proc
+
+import (
+	"os"
+	"os/exec"
+	"os/signal"
+	"sync"
+	"syscall"
+)
+
+var (
+	mu       sync.Mutex
+	live     = map[*os.Process]struct{}{}
+	cleanups = map[*func()]struct{}{}
+	once     sync.Once
+)
+
+// Start starts cmd tied to this process and returns the function that releases it once cmd has been waited for.
+func Start(cmd *exec.Cmd) (release func(), err error) {
+	tie(cmd)
+	if cmd.Cancel != nil {
+		cmd.Cancel = func() error {
+			killDescendants(cmd.Process.Pid)
+			return cmd.Process.Kill()
+		}
+	}
+	if err := cmd.Start(); err != nil {
+		return nil, err
+	}
+	p := cmd.Process
+	mu.Lock()
+	live[p] = struct{}{}
+	mu.Unlock()
+	return func() {
+		mu.Lock()
+		delete(live, p)
+		mu.Unlock()
+	}, nil
+}
+
+// Run is cmd.Run with Start's guarantees.
+func Run(cmd *exec.Cmd) error {
+	release, err := Start(cmd)
+	if err != nil {
+		return err
+	}
+	defer release()
+	return cmd.Wait()
+}
+
+// OnSignal runs fn when Reap catches a signal, before this process dies by it, and returns the function that cancels it.
+func OnSignal(fn func()) (cancel func()) {
+	p := &fn
+	mu.Lock()
+	cleanups[p] = struct{}{}
+	mu.Unlock()
+	return func() {
+		mu.Lock()
+		delete(cleanups, p)
+		mu.Unlock()
+	}
+}
+
+// Reap makes SIGINT and SIGTERM, unless ignored, kill every started process with its descendants, run the OnSignal functions, and then
+// end this process by that signal, as it ended without the handler.
+func Reap() {
+	once.Do(func() {
+		var caught []os.Signal
+		for _, sig := range []os.Signal{os.Interrupt, syscall.SIGTERM} {
+			if !signal.Ignored(sig) {
+				caught = append(caught, sig)
+			}
+		}
+		if len(caught) == 0 {
+			return
+		}
+		ch := make(chan os.Signal, 1)
+		signal.Notify(ch, caught...)
+		go func() {
+			sig := <-ch
+			mu.Lock()
+			procs := make([]*os.Process, 0, len(live))
+			for p := range live {
+				procs = append(procs, p)
+			}
+			fns := make([]func(), 0, len(cleanups))
+			for f := range cleanups {
+				fns = append(fns, *f)
+			}
+			mu.Unlock()
+			for _, p := range procs {
+				killDescendants(p.Pid)
+				_ = p.Kill()
+			}
+			for _, f := range fns {
+				f()
+			}
+			signal.Reset(caught...)
+			raise(sig)
+			select {}
+		}()
+	})
+}

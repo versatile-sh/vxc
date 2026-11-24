@@ -68,6 +68,6 @@ func TestAllocationCeilings(t *testing.T) {
 			if _, err := every.checkStore(ew, &f); err != nil {
 				t.Fatal(err)
 			}
-		}, Allocs: 36, Bytes: 5336, PR: visitorPR},
+		}, Allocs: 36, RaceAllocs: 66, Bytes: 5336, PR: visitorPR},
 	})
 }

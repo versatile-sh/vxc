@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/signal"
 	"runtime/debug"
+	"syscall"
 
 	vxdebug "github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/test/app"
@@ -27,7 +28,7 @@ func run() int {
 	if len(os.Args) > 1 && os.Args[1] == "cacheprog" {
 		return app.CacheProg(os.Args[2:], os.Stdin, os.Stdout, os.Stderr)
 	}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	dir, err := os.Getwd()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "vxtest:", err)

@@ -60,6 +60,7 @@ func (c *Counter) Max(v int64) {
 // Span is a named phase timer that also opens a runtime/trace region of the same name.
 type Span struct {
 	name  string
+	open  atomic.Int64
 	count atomic.Int64
 	total atomic.Int64
 	high  atomic.Int64
@@ -81,9 +82,11 @@ func (s *Span) Start() func() {
 	}
 	region := trace.StartRegion(context.TODO(), s.name)
 	began := now()
+	s.open.Add(1)
 	return func() {
 		d := int64(since(began))
 		region.End()
+		s.open.Add(-1)
 		s.count.Add(1)
 		s.total.Add(d)
 		for {

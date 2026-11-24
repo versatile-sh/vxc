@@ -21,10 +21,11 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 - O `vxc` não linka nenhum motor tipado: ele inicia com cerca de um quinto das instruções (`vxc version` de 19.6M para 4.4M) e o `vxc lint` roda os analisadores tipados no novo `vxc-typed` (`cmd/vxc/vxc-typed`), encontrado ao lado do `vxc` ou, senão, no `PATH`; sem ele, uma execução que precisa de um analisador tipado sai com 2 e mostra o comando de instalação. Instale os dois com `go install vxc.versatile.sh/cmd/vxc@latest vxc.versatile.sh/cmd/vxc/vxc-typed@latest`. Achados, ordem e códigos de saída não mudam.
 - O manifesto de símbolos da biblioteca padrão do formatador é montado no primeiro uso, não no init: heap do init do vxfmt de 1.0 MB para 0.27 MB.
 
-{/* i18n-section:5f65a9423f20 */}
+{/* i18n-section:c0ac70c9585f */}
 
 ### Corrigido
 
+- O limite flexível de memória padrão do vxfmt voltou a ser 64 MiB (128 MiB com goimports) em uma máquina grande, e `auto` só onde isso for menor: só com `auto`, a meta de 400 por cento do coletor deixava um único arquivo grande levar o heap a 5x o seu tamanho vivo (kubernetes com goimports: RSS de pico 454 MiB, agora 148 MiB, mesma CPU).
 - Um `.golangci.yml` lido direto nunca perde um linter nem um formatter: a delegação ao golangci-lint agora funciona com uma config versão 1 (convertida com `golangci-lint migrate` quando o golangci-lint no PATH é versão 2; flags de saída da versão 1 quando ele é versão 1) e roda a seção `formatters:` de uma config versão 2 (gofmt, goimports, gofumpt, gci, golines, swaggo), que era descartada sem aviso; o `vxlint migrate` lista esses formatters. A execução delegada usa uma cópia da config restrita aos linters delegados, então settings, exclusões e formatters continuam os do usuário.
 - Achados de passes do go vet e de checks do staticcheck levam o nome de linter do golangci-lint (`govet`, `staticcheck`) e o prefixo `<check>: ` na mensagem, em vez do nome do check como linter (`QF1012`) e da mensagem sem prefixo.
 - O vxlint lê um `.golangci.yml` direto só quando nem `-rules` nem `-typed` são passados: essas flags dizem o que roda, como antes do read-through, então `vxlint -rules no-init` num módulo com `.golangci.yml` não delega mais nem acrescenta os linters dessa config. Os cenários de benchmark do vxlint passam `-no-config`, para que uma mudança na descoberta de config não os altere (`lint-equal-cobra-warm-vxlint` imprimia 19 linhas em vez das 12 do registro na main depois do a separate change).
@@ -44,12 +45,18 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 - O vxfmt imprime todos os erros de sintaxe de um arquivo, como o gofmt, em vez do primeiro e uma contagem.
 - O vxfmt roda o gofumpt até um ponto fixo (no máximo três passadas), então a saída é estável onde o gofumpt v0.12.0 não é (issue 365 do gofumpt).
 - O `kit/load` respeita a diretiva `ignore` do go.mod ao expandir `./...` e reporta fontes C, C++, Objective-C e Fortran num pacote que não usa cgo.
+- Os processos que o vxlint e o vxtest iniciam não sobrevivem mais a eles: um SIGTERM ou SIGINT para o `vxlint` mata o golangci-lint delegado, o subprocesso do engine tipado e o `go list` com seus descendentes e remove o `.vxlint-delegate-*.yml` temporário ao lado da config, e todo filho também morre com o pai por `PR_SET_PDEATHSIG`, mesmo quando o pai é morto ou fica sem memória; o `vxtest` trata SIGTERM como SIGINT e mata `go test`, `go test -c` e cada binário de teste com tudo o que eles iniciaram. Antes, os órfãos mantinham sua CPU e memória até terminarem.
+- A camada tipada ordena `runtime/cgo` e `syscall` antes de todo pacote com arquivos cgo, pois o código que o cgo gera os importa: com um cache tipado aquecido por um pacote que não usa cgo, o pacote cgo falhava com `could not import runtime/cgo (package has no export data)`, e em um cache frio cerca de metade das execuções falhava.
+- O `unconvert` hospedado aplica suas configurações sob um lock e só quando elas mudam: suas variáveis de pacote eram escritas por todos os passes ao mesmo tempo (detector de corrida).
+- `vxtest -all -dry-run` imprime a seleção e não executa nada, como `-dry-run` diz; ele executava todos os testes.
+- `vxfmt lsp` responde a um `Content-Length` acima de 1 GiB com um erro e lê a mensagem em blocos, em vez de entrar em pânico no `make` com um tamanho próximo do limite dos inteiros e reservar de uma vez o tamanho declarado.
 
-{/* i18n-section:19e3dcaafb23 */}
+{/* i18n-section:1c59ab620d7c */}
 
 ### Alterado
 
 - O `kit/load` lê os cabeçalhos dos arquivos de cada diretório com um scanner sobre `parser/scan` em vez do `go/build`: restrições de build (sufixos de nome de arquivo, `//go:build`, `// +build`, tags, tags de release e de ferramenta), nome do pacote, imports e padrões de `//go:embed` são decididos como o `go/build` os decide, e um diretório com fontes cgo, C ou Fortran, uma esquisitice de sintaxe ou nenhum arquivo compilável fica a cargo do `go/build`. Testes diferenciais rodam os dois sobre todo arquivo `.go` do GOROOT e dos cinco corpora, e o `FuzzHeader` faz fuzz da gramática do cabeçalho contra o `go/build`. `kit` e `test` agora exigem o Go 1.27.3, como o `parser`. Kubernetes, a frio: 306 MB e 2.46M alocações por carga antes, 65 MB e 0.57M depois; instruções de usuário 64.0G antes, 21.6G depois; tempo de parede 4.8 s antes, 1.4 s depois em uma máquina com load average 50 (359 ms antes, 182 ms depois em uma ociosa, com um tamanho de bloco anterior).
+- O goimports do vxfmt lê os nomes exportados de um pacote candidato com o node store plano do vxc_parser em vez de uma árvore go/ast com resolução de objetos, com os mesmos nomes e os mesmos arquivos ignorados, incluindo a peculiaridade do go/parser (uma declaração de tipo agrupada esconde as specs depois da primeira genérica): kubernetes com goimports usa 5,6% menos CPU e aloca 13% menos objetos.
 - O vxlint não roda regra nem monta árvore go/ast para um arquivo gerado quando o cabeçalho traz a marca de gerado do go/ast, toda regra de sintaxe é silenciosa em arquivos gerados, nenhuma diretiva `//nolint` o lê e o vxc_parser o aceita, corpos incluídos; qualquer outro arquivo gerado segue o caminho de antes, então erros e achados não mudam (o achado de pasta do layout continua no seu arquivo). No kubernetes (9,5% dos arquivos e 13,6% dos bytes são gerados) a execução padrão não muda, e `-full-parse` fica 13% mais rápida e com pico de memória 27% menor (642 para 470 MiB). `-timings` mostra os arquivos e bytes ignorados.
 - A execução tipada aquecida do vxlint responde um módulo sem mudanças a partir de uma memória de execução antes de montar o grafo, reaproveita o manifesto da listagem pelo índice de stat de `lint/`, memoriza o `go env`, guarda a listagem em um codec varint, acorda um worker por nó pronto e inicia a camada tipada antes de a camada de sintaxe percorrer os arquivos. Execução aquecida de um módulo pequeno com os linters padrão do golangci-lint v2 (270 pacotes listados): de 129.3M para 90.5M instruções de usuário, de 42.3 para 31.9 ms de CPU.
 - Uma chave de configuração desconhecida, em qualquer arquivo ou seção, é reportada com a chave conhecida mais próxima (`unknown key "rulse"; did you mean "rules"?`), e uma seção de `vxc.yml` com grafia errada, como `lnt:`, também; `strict: false` no `vxc.yml` os transforma em avisos.
@@ -63,10 +70,11 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 - O vxlint verifica os corpos de função que nenhuma regra lê com um reconhecedor que executa a gramática do go/parser sobre os tokens e não constrói nós (`syntax.Parser.Recognize`); um corpo que ele não consegue provar válido é analisado por completo, e um arquivo com erro ainda recebe o primeiro erro do próprio go/parser. Reportar erros de sintaxe em corpos custa cerca de 8 por cento mais instruções do que não verificá-los (prometheus 1.33G, 1.44G, contra 1.98G da análise completa; kubernetes 6.85G, 7.38G, contra 10.29G), com os mesmos achados.
 - O vxlint reporta, por padrão, um erro de sintaxe dentro de um corpo de função que nenhuma regra lê, com o primeiro erro do go/parser: todo corpo é verificado uma vez. `-full-parse` e `full-parse: true` são mantidos e não mudam mais o que é reportado.
 
-{/* i18n-section:ff15192c4d6d */}
+{/* i18n-section:3a172d47f2fa */}
 
 ### Adicionado
 
+- `VXC_DEBUG=watchdog` imprime os spans abertos e a pilha de toda goroutine na saída de erro quando nenhum contador ou span se move por `VXC_DEBUG_STALL` (padrão 30s), e de novo a cada intervalo enquanto a execução continuar travada.
 - Um `.golangci.yml` lido diretamente delega `revive`, `godoclint`, `forbidigo` e `depguard` ao golangci-lint quando usa opções que a regra nativa deles não cobre, em vez de aproximá-las; o stderr nomeia os linters delegados separados das configurações que não são cobertas.
 - O vxlint hospeda o `misspell` do golangci-lint (golangci/misspell v0.8.0) com as configurações `mode`, `locale`, `extra-words` e `ignore-rules`.
 - O vxlint hospeda o `bodyclose`, o `unconvert` (com `fast-math` e `safe`) e o `unparam` (com `check-exported`) do golangci-lint sob os nomes deles.

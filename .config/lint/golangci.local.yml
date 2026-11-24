@@ -8,6 +8,10 @@ exclusions:
     - path: '(^|/)(typed/(node|listcache|load)|app/typed|typedapi/typedapi)\.go$'
       linters: [gosec]
       text: 'G(204|304)'
+    # The goimports resolver reads the Go files of the package directories it resolves an import against.
+    - path: '(^|/)goimports/source_vx\.go$'
+      linters: [gosec]
+      text: 'G304'
     # A read-through run hands the linters vxlint does not have to the golangci-lint on PATH, with a narrowed copy of the config it read.
     - path: '(^|/)app/delegate\.go$'
       linters: [gosec]

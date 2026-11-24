@@ -18,6 +18,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/kit/port"
+	"github.com/versatile-sh/vxc/kit/proc"
 	"github.com/versatile-sh/vxc/lint/migrate"
 )
 
@@ -91,6 +92,7 @@ func runDelegate(ctx context.Context, d *delegation, root string, env []string) 
 		return fail(err)
 	}
 	defer os.Remove(tmp)
+	defer proc.OnSignal(func() { _ = os.Remove(tmp) })()
 	args := []string{"run", "-c", tmp, "--max-issues-per-linter=0", "--max-same-issues=0"}
 	if v2 {
 		args = append(args, "--allow-parallel-runners", "--output.json.path=stdout", "--show-stats=false", "--path-mode=abs")
@@ -106,9 +108,11 @@ func runDelegate(ctx context.Context, d *delegation, root string, env []string) 
 	if err != nil {
 		return fail(err)
 	}
-	if err := cmd.Start(); err != nil {
+	release, err := proc.Start(cmd)
+	if err != nil {
 		return fail(err)
 	}
+	defer release()
 	cwd, _ := os.Getwd()
 	var found []port.Finding
 	decErr := decodeIssues(pipe, func(is golangciIssue) {
