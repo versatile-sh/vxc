@@ -205,7 +205,7 @@ One Go workspace (`go.work`) with six modules; dependencies point inward: `lint`
 | | `lint/internal/timing/` | Calls and time per rule and per phase for `-timings`, one table per worker merged at the end; a tier adds its own kinds and names | none |
 | | `lint/internal/bite/` | Bite check, behind the `bite` tag: alters each rule and fails when its golden tests still pass | none |
 | | `lint/internal/paritytest/` | Differential test against the reference linters on real modules, behind the `parity` build tag | everything |
-| `parser` | `parser/scan/` | A Go scanner that writes a flat token stream into reused buffers and keeps line directives; proven against `go/scanner` by the `parity` tag and a fuzz test | standard library |
+| `parser` | `parser/scan/` | A Go scanner that writes a flat token stream into reused buffers and keeps line directives; its per-token loop is one call-free Go loop for every architecture (8-byte word tests, keywords by a masked word compare), diffed against a frozen copy of the previous loop (`ref_test.go`); proven against `go/scanner` by the `parity` tag and a fuzz test | standard library |
 | | `parser/ast/` | The node store, its generated kinds, accessors and visitor, `Walk`, `Each`, the per-file name table | `parser/scan` |
 | | `parser/syntax/` | The parser: the whole grammar, comment groups, go/parser's errors and recovery, lazy bodies and `ParseBody` | `parser/ast`, `parser/goast`, `parser/scan` |
 | | `parser/version/` | The version pass and its gate table | `parser/ast`, `go/version` |

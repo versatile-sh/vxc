@@ -195,7 +195,7 @@ parser/version       the version pass: the gates that need no types (type alias,
 - **Tabela de portões.** Um teste extrai todo portão de versão do código do go/types e falha quando aparece um que nem a passada de versão nem a sua lista de portões do verificador de tipos cita.
 - **Fases.** A seguir, as regras sintáticas do vxlint sobre o armazém (fase 3).
 
-{/* i18n-section:418cbb22dc84 */}
+{/* i18n-section:cee12b616309 */}
 
 ## Layout do código
 
@@ -229,7 +229,7 @@ Um workspace Go (`go.work`) com seis módulos; as dependências apontam para den
 | | `lint/internal/timing/` | Chamadas e tempo por regra e por fase para `-timings`, uma tabela por worker mescladas no fim; uma camada adiciona seus próprios tipos e nomes | nenhum |
 | | `lint/internal/bite/` | Verificação bite, atrás da tag `bite`: altera cada regra e falha quando seus testes golden ainda passam | nenhum |
 | | `lint/internal/paritytest/` | Teste diferencial contra os linters de referência em módulos reais, atrás da tag de build `parity` | tudo |
-| `parser` | `parser/scan/` | Um scanner de Go que grava um fluxo plano de tokens em buffers reutilizados e guarda as diretivas de linha; validado contra `go/scanner` pela tag `parity` e por um teste de fuzz | biblioteca padrão |
+| `parser` | `parser/scan/` | Um scanner de Go que grava um fluxo plano de tokens em buffers reutilizados e guarda as diretivas de linha; seu laço por token é um único laço Go sem chamadas para toda arquitetura (testes em palavras de 8 bytes, palavras-chave por comparação de palavra mascarada), comparado com uma cópia congelada do laço anterior (`ref_test.go`); validado contra `go/scanner` pela tag `parity` e por um teste de fuzz | biblioteca padrão |
 | | `parser/ast/` | O armazém de nós, seus tipos, acessores e visitante gerados, `Walk`, `Each`, a tabela de nomes por arquivo | `parser/scan` |
 | | `parser/syntax/` | O parser: a gramática inteira, grupos de comentários, os erros e a recuperação do go/parser, corpos preguiçosos e `ParseBody` | `parser/ast`, `parser/goast`, `parser/scan` |
 | | `parser/version/` | A passada de versão e sua tabela de portões | `parser/ast`, `go/version` |

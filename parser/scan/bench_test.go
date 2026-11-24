@@ -48,6 +48,7 @@ func BenchmarkScanCustom(b *testing.B) {
 		}
 	}
 	b.ReportMetric(float64(b.Elapsed().Nanoseconds())/float64(b.N)/float64(tokens), "ns/token")
+	b.ReportMetric(float64(tokens), "tokens/op")
 }
 
 func BenchmarkScanStd(b *testing.B) {
@@ -89,4 +90,26 @@ func BenchmarkScanHex(b *testing.B) {
 		_ = s.Scan(src)
 	}
 	b.ReportMetric(float64(b.Elapsed().Nanoseconds())/float64(b.N)/float64(s.Len()), "ns/token")
+}
+
+func BenchmarkScanShapes(b *testing.B) {
+	shapes := map[string]string{
+		"ident":    "abcde ",
+		"selector": "ab.cd(",
+		"line":     "\tfoo := bar(x, y)\n",
+		"keyword":  "return ",
+		"hex":      "0x1f, ",
+	}
+	for name, unit := range shapes {
+		b.Run(name, func(b *testing.B) {
+			src := []byte("package p\n" + strings.Repeat(unit, 200000))
+			var s Scanner
+			_ = s.Scan(src)
+			b.ReportAllocs()
+			for b.Loop() {
+				_ = s.Scan(src)
+			}
+			b.ReportMetric(float64(s.Len()), "tokens/op")
+		})
+	}
 }

@@ -6,8 +6,10 @@ import (
 	"encoding/binary"
 	"errors"
 	"math"
+	"math/bits"
 	"sort"
 	"unicode/utf8"
+	"unsafe"
 
 	"github.com/versatile-sh/vxc/parser/internal/grow"
 )
@@ -15,6 +17,7 @@ import (
 const (
 	bytesPerToken = 5
 	tokenSlack    = 4
+	fastTail      = 16
 )
 
 var errTooLarge = errors.New("scan: source larger than 4 GiB")
@@ -174,146 +177,349 @@ func (s *Scanner) run() {
 	src := s.src
 	n := len(src)
 	p := s.offset
-	read := true
+	readAt := p
 	semi := false
+	t := len(s.kind)
+	lim := 0
 	for {
-		if cap(s.off)-len(s.off) < tokenSlack {
-			s.grow(p)
-		}
-		q := p
-		if semi {
-			for q < n && wsSemi[src[q]] {
-				q++
+		if p < lim {
+			p, t, semi = s.fast(p, t, lim, semi)
+			if p >= lim {
+				continue
 			}
 		} else {
-			for q < n && wsAny[src[q]] {
-				q++
+			if cap(s.off)-t < 2*tokenSlack {
+				s.kind, s.off, s.end = s.kind[:t], s.off[:t], s.end[:t]
+				s.grow(p)
 			}
-		}
-		if q != p {
-			p = q
-			read = false
-		}
-		if p >= n {
+			lim = min(n-fastTail, p+cap(s.off)-t-tokenSlack)
+			if p < lim {
+				continue
+			}
+			ws := &wsAny
 			if semi {
-				s.emit(AutoSemi, uint32(n), uint32(n))
+				ws = &wsSemi
 			}
-			s.emit(EOF, uint32(n), uint32(n))
-			return
+			for p < n && ws[src[p]] {
+				p++
+			}
+			if p >= n {
+				s.kind, s.off, s.end = s.kind[:t], s.off[:t], s.end[:t]
+				if semi {
+					s.emit(AutoSemi, uint32(n), uint32(n))
+				}
+				s.emit(EOF, uint32(n), uint32(n))
+				return
+			}
 		}
-		b := src[p]
-		k := Illegal
-		e := p
-		switch cls[b] {
-		case clsIdent:
-			e = p + 1
-			for e < n && idCont[src[e]] {
-				e++
+		s.kind, s.off, s.end = s.kind[:t], s.off[:t], s.end[:t]
+		var slow bool
+		p, semi, slow = s.step(p, p == readAt, semi)
+		if slow {
+			if s.kind[len(s.kind)-1] == EOF {
+				return
 			}
-			if e < n && (src[e] == 0 || src[e] >= utf8.RuneSelf) {
-				e = p
+			readAt = p
+		}
+		t = len(s.kind)
+	}
+}
+
+func (s *Scanner) fast(p, t, lim int, semi bool) (int, int, bool) {
+	sp := unsafe.Pointer(unsafe.SliceData(s.src))
+	n := len(s.src)
+	kb := unsafe.Pointer(unsafe.SliceData(s.kind))
+	ob := unsafe.Pointer(unsafe.SliceData(s.off))
+	eb := unsafe.Pointer(unsafe.SliceData(s.end))
+	for p < lim {
+		ws := &wsAnyStep
+		if semi {
+			ws = &wsSemiStep
+		}
+		p += int(ws[*(*byte)(unsafe.Add(sp, p))])
+		b := *(*byte)(unsafe.Add(sp, p))
+		if ws[b] != 0 {
+			w := load64(sp, p)
+			x := eqBytes(w, ' ') | eqBytes(w, '\t') | eqBytes(w, '\r')
+			if !semi {
+				x |= eqBytes(w, '\n')
+			}
+			r := bits.TrailingZeros64(^x&swarHi) >> 3
+			p += r
+			if r == 8 || p >= lim {
+				continue
+			}
+			b = *(*byte)(unsafe.Add(sp, p))
+		}
+		if p >= lim {
+			continue
+		}
+		var k Kind
+		e := p + 1
+		switch lead[b] {
+		case leadIdent:
+			lo := load64(sp, p)
+			r := idRun(lo)
+			e = p + r
+			for r == 8 {
+				if e+8 > n {
+					return p, t, semi
+				}
+				r = idRun(load64(sp, e))
+				e += r
+			}
+			if c := *(*byte)(unsafe.Add(sp, e)); c == 0 || c >= utf8.RuneSelf {
+				return p, t, semi
+			}
+			k = Ident
+			if l := e - p; l >= 2 && kwInitial[b] {
+				slot := &keywordTable[(uint(lo&0xff)<<4^uint(lo>>8&0xff)+uint(l))&63]
+				if slot.n == l {
+					if l < 8 {
+						lo &= ^uint64(0) >> ((64 - 8*uint(l)) & 63)
+					}
+					if lo == slot.lo && (l <= 8 || load64(sp, e-8) == slot.hi) {
+						k = slot.kind
+					}
+				}
+			}
+		case leadDigit:
+			k = Int
+			if b == '0' && *(*byte)(unsafe.Add(sp, e))|0x20 == 'x' {
+				e++
+				for hexDigit[*(*byte)(unsafe.Add(sp, e))] {
+					e++
+					if e >= n {
+						return p, t, semi
+					}
+				}
+				if c := *(*byte)(unsafe.Add(sp, e)); e == p+2 || idCont[c] || c == '.' || c >= utf8.RuneSelf {
+					return p, t, semi
+				}
 				break
 			}
-			k = keyword(src[p:e])
-		case clsDigit:
-			e = p + 1
-			if b == '0' && e < n && src[e]|0x20 == 'x' {
+			for *(*byte)(unsafe.Add(sp, e))-'0' <= 9 {
 				e++
-				h := e
-				for e < n && hexDigit[src[e]] {
-					e++
+				if e >= n {
+					return p, t, semi
 				}
-				if e == h || e < n && (idCont[src[e]] || src[e] == '.' || src[e] >= utf8.RuneSelf) {
-					e = p
+			}
+			if b == '0' && e > p+1 || numSlow[*(*byte)(unsafe.Add(sp, e))] {
+				return p, t, semi
+			}
+		case leadNewline:
+			k = AutoSemi
+		case leadPunct:
+			k = punct[b]
+		case leadOpen:
+			if len(s.opens) == cap(s.opens) {
+				return p, t, semi
+			}
+			s.opens = s.opens[:len(s.opens)+1]
+			s.opens[len(s.opens)-1] = uint32(t)
+			k = punct[b]
+		case leadClose:
+			if cap(s.pairs)-len(s.pairs) < 2 {
+				return p, t, semi
+			}
+			k = punct[b]
+			if o := len(s.opens); o == 0 || *(*Kind)(unsafe.Add(kb, s.opens[o-1]))+(Rparen-Lparen) != k {
+				s.balanced = false
+			} else {
+				s.pairs = s.pairs[:len(s.pairs)+2]
+				s.pairs[len(s.pairs)-2], s.pairs[len(s.pairs)-1] = s.opens[o-1], uint32(t)
+				s.opens = s.opens[:o-1]
+			}
+		case leadOperator:
+			c1 := *(*byte)(unsafe.Add(sp, e))
+			k = op1[b]
+			switch {
+			case c1 == '=':
+				if k2 := opEq[b]; k2 != Illegal {
+					k, e = k2, p+2
+				}
+			case c1 == b:
+				if k2 := opDouble[b]; k2 != Illegal {
+					k, e = k2, p+2
+					if k3 := opDoubleEq[b]; k3 != Illegal && *(*byte)(unsafe.Add(sp, e)) == '=' {
+						k, e = k3, p+3
+					}
+				}
+			case b == '<' && c1 == '-':
+				k, e = Arrow, p+2
+			case b == '&' && c1 == '^':
+				k, e = AndNot, p+2
+				if *(*byte)(unsafe.Add(sp, e)) == '=' {
+					k, e = AndNotAssign, p+3
+				}
+			case b == '.' && c1-'0' <= 9:
+				return p, t, semi
+			}
+			if b == '.' && c1 == '.' && *(*byte)(unsafe.Add(sp, e+1)) == '.' {
+				k, e = Ellipsis, p+3
+			}
+		case leadQuote:
+			for {
+				if e+8 > n {
+					return p, t, semi
+				}
+				w := load64(sp, e)
+				if x := (eqBytes(w, '"') | eqBytes(w, '\\') | eqBytes(w, '\n') | eqBytes(w, 0) | w) & swarHi; x != 0 {
+					e += bits.TrailingZeros64(x) >> 3
 					break
 				}
-				k = Int
+				e += 8
+			}
+			if *(*byte)(unsafe.Add(sp, e)) != '"' {
+				return p, t, semi
+			}
+			e++
+			k = String
+		case leadSlash:
+			c1 := *(*byte)(unsafe.Add(sp, e))
+			if c1 == '*' {
+				return p, t, semi
+			}
+			if c1 != '/' {
+				k = Quo
+				if c1 == '=' {
+					k, e = QuoAssign, p+2
+				}
 				break
 			}
-			for e < n && src[e]-'0' <= 9 {
+			if load64(sp, e+1)&0xffffffffff == 0x20656e696c || len(s.comments) == cap(s.comments) {
+				return p, t, semi
+			}
+			e++
+			for {
+				if e+8 > n {
+					return p, t, semi
+				}
+				w := load64(sp, e)
+				if x := (eqBytes(w, '\n') | eqBytes(w, 0) | w) & swarHi; x != 0 {
+					e += bits.TrailingZeros64(x) >> 3
+					break
+				}
+				e += 8
+			}
+			if *(*byte)(unsafe.Add(sp, e)) != '\n' {
+				return p, t, semi
+			}
+			s.comments = s.comments[:len(s.comments)+1]
+			s.comments[len(s.comments)-1] = uint32(t)
+			*(*Kind)(unsafe.Add(kb, t)) = Comment
+			*(*uint32)(unsafe.Add(ob, 4*t)) = uint32(p)
+			*(*uint32)(unsafe.Add(eb, 4*t)) = uint32(e)
+			t++
+			p = e
+			continue
+		case leadSlow, leadRaw, leadRune:
+			return p, t, semi
+		}
+		*(*Kind)(unsafe.Add(kb, t)) = k
+		*(*uint32)(unsafe.Add(ob, 4*t)) = uint32(p)
+		*(*uint32)(unsafe.Add(eb, 4*t)) = uint32(e)
+		t++
+		semi = semiKind[k]
+		p = e
+	}
+	return p, t, semi
+}
+
+func (s *Scanner) step(p int, read, semi bool) (int, bool, bool) {
+	src := s.src
+	n := len(src)
+	b := src[p]
+	k := Illegal
+	e := p
+	switch lead[b] {
+	case leadIdent:
+		e = p + 1
+		for e < n && idCont[src[e]] {
+			e++
+		}
+		if e < n && (src[e] == 0 || src[e] >= utf8.RuneSelf) {
+			e = p
+			break
+		}
+		k = keyword(src[p:e])
+	case leadDigit:
+		e = p + 1
+		if b == '0' && e < n && src[e]|0x20 == 'x' {
+			e++
+			h := e
+			for e < n && hexDigit[src[e]] {
 				e++
 			}
-			if b == '0' && e > p+1 || e < n && numSlow[src[e]] {
+			if e == h || e < n && (idCont[src[e]] || src[e] == '.' || src[e] >= utf8.RuneSelf) {
 				e = p
 				break
 			}
 			k = Int
+			break
+		}
+		for e < n && src[e]-'0' <= 9 {
+			e++
+		}
+		if b == '0' && e > p+1 || e < n && numSlow[src[e]] {
+			e = p
+			break
+		}
+		k = Int
+	case leadNewline, leadPunct, leadOpen, leadClose:
+		k, e = punct[b], p+1
+		if b == '\n' {
+			k = AutoSemi
+		}
+	case leadOperator:
+		k, e = s.operator(src, p, n, b)
+	case leadQuote:
+		if e = fastString(src, p+1); e > 0 {
+			k = String
+		} else {
+			e = p
+		}
+	case leadRaw:
+		if e = fastRaw(src, p+1); e > 0 {
+			k = String
+		} else {
+			e = p
+		}
+	case leadRune:
+		if e = fastRune(src, p); e > 0 {
+			k = Char
+		} else {
+			e = p
+		}
+	case leadSlash:
+		var c1 byte
+		if p+1 < n {
+			c1 = src[p+1]
+		}
+		switch c1 {
+		case '/', '*':
+			ce, nl := fastComment(src, p)
+			if ce > 0 {
+				s.emit(Comment, uint32(p), uint32(ce))
+				if semi && nl > 0 {
+					s.emit(AutoSemi, uint32(nl), uint32(nl+1))
+					semi = false
+				}
+				return ce, semi, false
+			}
+		case '=':
+			k, e = QuoAssign, p+2
 		default:
-			switch b {
-			case '\n':
-				s.push(AutoSemi, uint32(p), uint32(p+1))
-				semi = false
-				p++
-				read = false
-				continue
-			case '"':
-				if e = fastString(src, p+1); e > 0 {
-					k = String
-				} else {
-					e = p
-				}
-			case '`':
-				if e = fastRaw(src, p+1); e > 0 {
-					k = String
-				} else {
-					e = p
-				}
-			case '\'':
-				if e = fastRune(src, p); e > 0 {
-					k = Char
-				} else {
-					e = p
-				}
-			case '/':
-				var c1 byte
-				if p+1 < n {
-					c1 = src[p+1]
-				}
-				switch c1 {
-				case '/', '*':
-					ce, nl := fastComment(src, p)
-					if ce > 0 {
-						s.emit(Comment, uint32(p), uint32(ce))
-						p = ce
-						read = false
-						if semi && nl > 0 {
-							s.emit(AutoSemi, uint32(nl), uint32(nl+1))
-							semi = false
-						}
-						continue
-					}
-				case '=':
-					k, e = QuoAssign, p+2
-				default:
-					k, e = Quo, p+1
-				}
-			default:
-				if k = punct[b]; k != Illegal {
-					e = p + 1
-				} else {
-					k, e = s.operator(src, p, n, b)
-				}
-			}
+			k, e = Quo, p+1
 		}
-		if k == Illegal {
-			semi = s.slow(p, read, semi)
-			p = s.offset
-			read = true
-			if s.kind[len(s.kind)-1] == EOF {
-				return
-			}
-			continue
-		}
-		s.push(k, uint32(p), uint32(e))
-		if shape[k] != shapeOther {
-			s.shaped(k, uint32(len(s.kind)-1))
-		}
-		semi = semiKind[k]
-		p = e
-		read = false
 	}
+	if k == Illegal {
+		semi = s.slow(p, read, semi)
+		return s.offset, semi, true
+	}
+	s.emit(k, uint32(p), uint32(e))
+	return e, semiKind[k], false
 }
-
 func (s *Scanner) operator(src []byte, p, n int, b byte) (Kind, int) {
 	var c1 byte
 	if p+1 < n {
@@ -423,6 +629,10 @@ func (s *Scanner) operator(src []byte, p, n int, b byte) (Kind, int) {
 	return Illegal, p
 }
 
+func load64(sp unsafe.Pointer, i int) uint64 {
+	return binary.LittleEndian.Uint64(unsafe.Slice((*byte)(unsafe.Add(sp, i)), 8))
+}
+
 func fastString(src []byte, i int) int {
 	for {
 		i += indexStop(src[i:], '"', '\\', '\n')
@@ -433,10 +643,11 @@ func fastString(src []byte, i int) int {
 		case strQuote:
 			return i + 1
 		case strBackslash:
-			if i+1 >= len(src) || !simple[src[i+1]] && src[i+1] != '"' {
+			w := escapeLen(src, i+1)
+			if w < 0 {
 				return -1
 			}
-			i += 2
+			i += 1 + w
 		case strWide:
 			r, w := utf8.DecodeRune(src[i:])
 			if r == utf8.RuneError && w == 1 || r == bom {
@@ -447,6 +658,46 @@ func fastString(src []byte, i int) int {
 			return -1
 		}
 	}
+}
+
+func escapeLen(src []byte, i int) int {
+	if i >= len(src) {
+		return -1
+	}
+	n, base, limit := 0, uint32(16), uint32(0x10FFFF)
+	switch c := src[i]; {
+	case simple[c] || c == '"':
+		return 1
+	case c >= '0' && c <= '7':
+		n, base, limit = 3, 8, 255
+		i--
+	case c == 'x':
+		n, limit = 2, 255
+	case c == 'u':
+		n = 4
+	case c == 'U':
+		n = 8
+	default:
+		return -1
+	}
+	if i+n >= len(src) {
+		return -1
+	}
+	var x uint32
+	for _, c := range src[i+1 : i+1+n] {
+		d := uint32(digitVal(rune(c)))
+		if d >= base {
+			return -1
+		}
+		x = x*base + d
+	}
+	if x > limit || 0xD800 <= x && x < 0xE000 {
+		return -1
+	}
+	if base == 8 {
+		return n
+	}
+	return n + 1
 }
 
 func fastRaw(src []byte, i int) int {
