@@ -22,3 +22,7 @@ func early(path string) {
 	}
 	vxdebug.Event("fmt.skip", path+".go", "generated")
 }
+
+func counted(n int) {
+	files.Add(int64(n + 1))
+}

@@ -191,6 +191,7 @@ func TestManifestRecordsTheRunWithoutSecrets(t *testing.T) {
 	t.Setenv("HOME_SECRET", "abc")
 	stop := Begin(environ(env), &bytes.Buffer{})
 	RecordConfig("vxc.yml", map[string]int{"max_same": 3})
+	RecordConfig("vxtest flags", map[string]string{"remote": "https://u:pass@cache.example/x"})
 	stop()
 	b, err := os.ReadFile(filepath.Join(dir, "manifest.json"))
 	if err != nil {
@@ -210,7 +211,10 @@ func TestManifestRecordsTheRunWithoutSecrets(t *testing.T) {
 		t.Errorf("manifest incomplete: %+v", m)
 	}
 	var resolved map[string]int
-	if len(m.Config) != 1 || m.Config[0].Source != "vxc.yml" || json.Unmarshal(m.Config[0].Resolved, &resolved) != nil || resolved["max_same"] != 3 {
+	if !strings.Contains(string(m.Config[1].Resolved), "https://REDACTED@cache.example/x") {
+		t.Errorf("config credential not redacted: %s", m.Config[1].Resolved)
+	}
+	if len(m.Config) != 2 || m.Config[0].Source != "vxc.yml" || json.Unmarshal(m.Config[0].Resolved, &resolved) != nil || resolved["max_same"] != 3 {
 		t.Errorf("config = %+v", m.Config)
 	}
 }

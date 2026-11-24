@@ -6,7 +6,6 @@ import (
 	"go/parser"
 	"go/token"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -23,6 +22,7 @@ var freeFuncs = []string{"len", "cap", "int", "int64", "uint64", "float64", "uin
 func TestDebugCallsCostNothingOff(t *testing.T) {
 	root := filepath.Join("..", "..")
 	var found []string
+	recordersOf := map[string]map[string]bool{}
 	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -34,7 +34,11 @@ func TestDebugCallsCostNothingOff(t *testing.T) {
 			return nil
 		}
 		if strings.HasSuffix(p, ".go") && !strings.HasSuffix(p, "_test.go") {
-			found = append(found, offCostFindings(t, p)...)
+			dir := filepath.Dir(p)
+			if _, ok := recordersOf[dir]; !ok {
+				recordersOf[dir] = packageRecorders(t, dir)
+			}
+			found = append(found, offCostFindings(t, p, recordersOf[dir])...)
 		}
 		return nil
 	})
@@ -47,26 +51,25 @@ func TestDebugCallsCostNothingOff(t *testing.T) {
 }
 
 func TestOffCostCheckCatchesAnArgumentBuiltWhileOff(t *testing.T) {
-	bad := offCostFindings(t, filepath.Join("testdata", "offcost", "bad.go"))
-	if len(bad) != 6 {
-		t.Errorf("bad.go: %d findings, want 6:\n%s", len(bad), strings.Join(bad, "\n"))
+	dir := filepath.Join("testdata", "offcost")
+	rec := packageRecorders(t, dir)
+	bad := offCostFindings(t, filepath.Join(dir, "bad.go"), rec)
+	if len(bad) != 7 {
+		t.Errorf("bad.go: %d findings, want 7:\n%s", len(bad), strings.Join(bad, "\n"))
 	}
-	if good := offCostFindings(t, filepath.Join("testdata", "offcost", "good.go")); len(good) != 0 {
+	if good := offCostFindings(t, filepath.Join(dir, "good.go"), rec); len(good) != 0 {
 		t.Errorf("good.go: unexpected findings:\n%s", strings.Join(good, "\n"))
+	}
+	split := filepath.Join(dir, "split")
+	if use := offCostFindings(t, filepath.Join(split, "use.go"), packageRecorders(t, split)); len(use) != 1 {
+		t.Errorf("split/use.go: %d findings on a counter declared in another file, want 1:\n%s", len(use), strings.Join(use, "\n"))
 	}
 }
 
-func offCostFindings(t *testing.T, path string) []string {
+func parseGo(t *testing.T, path string) (*ast.File, *token.FileSet, string) {
 	t.Helper()
 	fset := token.NewFileSet()
-	src, err := os.ReadFile(filepath.Clean(path))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(src), debugImport) {
-		return nil
-	}
-	f, err := parser.ParseFile(fset, path, src, 0)
+	f, err := parser.ParseFile(fset, path, nil, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,20 +82,47 @@ func offCostFindings(t *testing.T, path string) []string {
 			}
 		}
 	}
-	if alias == "" || alias == "_" {
-		return nil
+	if alias == "_" {
+		alias = ""
 	}
+	return f, fset, alias
+}
+
+func packageRecorders(t *testing.T, dir string) map[string]bool {
+	t.Helper()
 	recorders := map[string]bool{}
-	ast.Inspect(f, func(n ast.Node) bool {
-		if vs, ok := n.(*ast.ValueSpec); ok {
-			for i, v := range vs.Values {
-				if c, ok := v.(*ast.CallExpr); ok && i < len(vs.Names) && isDebugCall(c, alias, "NewCounter", "NewSpan") {
-					recorders[vs.Names[i].Name] = true
+	files, err := filepath.Glob(filepath.Join(dir, "*.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range files {
+		if strings.HasSuffix(p, "_test.go") {
+			continue
+		}
+		f, _, alias := parseGo(t, p)
+		if alias == "" {
+			continue
+		}
+		ast.Inspect(f, func(n ast.Node) bool {
+			if vs, ok := n.(*ast.ValueSpec); ok {
+				for i, v := range vs.Values {
+					if c, ok := v.(*ast.CallExpr); ok && i < len(vs.Names) && isDebugCall(c, alias, "NewCounter", "NewSpan") {
+						recorders[vs.Names[i].Name] = true
+					}
 				}
 			}
-		}
-		return true
-	})
+			return true
+		})
+	}
+	return recorders
+}
+
+func offCostFindings(t *testing.T, path string, recorders map[string]bool) []string {
+	t.Helper()
+	f, fset, alias := parseGo(t, path)
+	if alias == "" && len(recorders) == 0 {
+		return nil
+	}
 	var out []string
 	var walk func(n ast.Node, guarded bool)
 	walk = func(n ast.Node, guarded bool) {
@@ -181,13 +211,13 @@ func allocates(e ast.Expr) bool {
 	case *ast.UnaryExpr:
 		return allocates(x.X)
 	case *ast.BinaryExpr:
-		if x.Op == token.ADD && (isString(x.X) || isString(x.Y)) {
+		if x.Op == token.ADD && !isNumber(x.X) && !isNumber(x.Y) {
 			return true
 		}
 		return allocates(x.X) || allocates(x.Y)
 	case *ast.CallExpr:
 		if id, ok := x.Fun.(*ast.Ident); ok && slices.Contains(freeFuncs, id.Name) && id.Name != "string" {
-			return slices.ContainsFunc(x.Args, allocates)
+			return slices.ContainsFunc(x.Args, numericAllocates)
 		}
 		sel, ok := x.Fun.(*ast.SelectorExpr)
 		return !ok || len(x.Args) != 0 || (sel.Sel.Name != "Len" && sel.Sel.Name != "Cap") || allocates(sel.X)
@@ -200,7 +230,14 @@ func allocates(e ast.Expr) bool {
 	}
 }
 
-func isString(e ast.Expr) bool {
+func numericAllocates(e ast.Expr) bool {
+	if b, ok := e.(*ast.BinaryExpr); ok {
+		return numericAllocates(b.X) || numericAllocates(b.Y)
+	}
+	return allocates(e)
+}
+
+func isNumber(e ast.Expr) bool {
 	lit, ok := e.(*ast.BasicLit)
-	return ok && lit.Kind == token.STRING
+	return ok && (lit.Kind == token.INT || lit.Kind == token.FLOAT)
 }

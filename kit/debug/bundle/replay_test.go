@@ -78,6 +78,10 @@ func TestReplayRunsTheRecordedCommandInItsDirectory(t *testing.T) {
 	if _, err := Replay(context.Background(), recorded, exe, out, nil, &stdout, &stderr); err != nil || !strings.Contains(stderr.String(), "changed since the recorded run") {
 		t.Errorf("a changed tree went unreported: %v %s", err, stderr.String())
 	}
+	secret := Bundle{Dir: "rec", Manifest: &debug.Manifest{Argv: []string{"vxc", "test", "-remote", "https://REDACTED@cache.example/x"}, Cwd: work}}
+	if _, err := Replay(context.Background(), secret, exe, out, nil, &stdout, &stderr); err == nil || !strings.Contains(err.Error(), "redacted") {
+		t.Errorf("a run whose argument was redacted replayed: %v", err)
+	}
 	if _, err := Replay(context.Background(), Bundle{Dir: "none"}, exe, out, nil, &stdout, &stderr); err == nil {
 		t.Error("a bundle without a manifest replayed")
 	}

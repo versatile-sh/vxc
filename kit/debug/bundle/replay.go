@@ -26,6 +26,9 @@ func Replay(ctx context.Context, b Bundle, exe, out string, environ []string, st
 	if err != nil {
 		return 0, err
 	}
+	if i := slices.IndexFunc(args, debug.Redacted); i >= 0 {
+		return 0, fmt.Errorf("argument %q of the recorded run held a credential the manifest redacted: run it by hand", args[i])
+	}
 	if tree, _ := debug.TreeHash(m.Cwd); tree != m.TreeXXH3 {
 		fmt.Fprintf(w, "vxc debug replay: the Go input tree of %s changed since the recorded run\n", m.Cwd)
 	}
@@ -54,7 +57,7 @@ func replayArgs(argv []string) ([]string, error) {
 }
 
 func replayEnv(environ []string, recorded map[string]string, out string) []string {
-	redacted := func(k string) bool { return strings.Contains(recorded[k], "://REDACTED@") }
+	redacted := func(k string) bool { return debug.Redacted(recorded[k]) }
 	env := slices.DeleteFunc(slices.Clone(environ), func(kv string) bool {
 		k, _, _ := strings.Cut(kv, "=")
 		return !redacted(k) && (debug.RecordsEnv(k) || strings.HasPrefix(k, "VXC_DEBUG"))

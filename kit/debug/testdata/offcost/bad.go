@@ -24,3 +24,7 @@ func late(path string) {
 		return
 	}
 }
+
+func joined(dir, name string) {
+	vxdebug.Event("fmt.skip", dir+name, "generated")
+}

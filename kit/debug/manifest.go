@@ -58,7 +58,7 @@ func RecordConfig(source string, resolved any) {
 	if err != nil {
 		b, _ = json.Marshal(map[string]string{"error": err.Error()})
 	}
-	row := ConfigRow{Source: source, Resolved: b}
+	row := ConfigRow{Source: source, Resolved: json.RawMessage(redactUserinfo(string(b)))}
 	mu.Lock()
 	defer mu.Unlock()
 	if i := slices.IndexFunc(configs, func(c ConfigRow) bool { return c.Source == source }); i >= 0 {
@@ -71,7 +71,7 @@ func RecordConfig(source string, resolved any) {
 func newManifest(environ []string, readfile func(string) ([]byte, error)) Manifest {
 	cwd, _ := os.Getwd()
 	m := Manifest{
-		Argv:            slices.Clone(os.Args),
+		Argv:            redactAll(os.Args),
 		Cwd:             cwd,
 		Env:             allowedEnv(environ),
 		Build:           buildInfo(),
@@ -115,6 +115,19 @@ func RecordsEnv(key string) bool {
 	up := strings.ToUpper(key)
 	return !slices.ContainsFunc(envDenied, func(d string) bool { return strings.Contains(up, d) })
 }
+
+func redactAll(args []string) []string {
+	out := make([]string, len(args))
+	for i, a := range args {
+		out[i] = redactUserinfo(a)
+	}
+	return out
+}
+
+// Redacted reports whether v held a URL credential that a manifest replaced.
+func Redacted(v string) bool { return strings.Contains(v, redactedUserinfo) }
+
+const redactedUserinfo = "://REDACTED@"
 
 func redactUserinfo(v string) string {
 	var b strings.Builder
