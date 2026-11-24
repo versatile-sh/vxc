@@ -16,6 +16,7 @@
     ["development-and-tests", "develop", "Development and ", "tests", "../mascot/vx-platypus-hat-07.png"],
     ["security", "project", "", "Security", "../mascot/vx-platypus-hat-07.png"],
     ["contributing", "project", "", "Contributing", "../mascot/vx-platypus-hat-08.png"],
+    ["sponsors", "project", "Sponsored ", "by", "../mascot/vx-platypus-hat-08.png"],
     ["license", "project", "", "License", "../mascot/vx-platypus-hat-09.png"]
   ],
   "diagrams": [

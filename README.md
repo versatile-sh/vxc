@@ -328,6 +328,25 @@ The tests cover the rule with want-annotated fixtures and a fuzz target, the wal
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). How it is built: [ARCHITECTURE.md](ARCHITECTURE.md). Changes: [CHANGELOG.md](CHANGELOG.md).
 
+<a id="sponsors"></a>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/section-sponsors-dark.svg">
+  <img src="docs/assets/section-sponsors-light.svg" alt="Sponsored by" width="100%">
+</picture>
+
+<table align="center">
+  <tr>
+    <td align="center" width="140"><a href="https://github.com/versatile-sh/vxc/issues/new?title=Sponsor"><strong>?</strong><br><sub>your logo here</sub></a></td>
+    <td align="center" width="140"><a href="https://github.com/versatile-sh/vxc/issues/new?title=Sponsor"><strong>?</strong><br><sub>your logo here</sub></a></td>
+    <td align="center" width="140"><a href="https://github.com/versatile-sh/vxc/issues/new?title=Sponsor"><strong>?</strong><br><sub>your logo here</sub></a></td>
+    <td align="center" width="140"><a href="https://github.com/versatile-sh/vxc/issues/new?title=Sponsor"><strong>?</strong><br><sub>your logo here</sub></a></td>
+    <td align="center" width="140"><a href="https://github.com/versatile-sh/vxc/issues/new?title=Sponsor"><strong>?</strong><br><sub>your logo here</sub></a></td>
+  </tr>
+</table>
+
+vxc has no sponsors yet. It is built in the open and stays MIT. If your team runs Go in CI and wants faster lint, format and test runs, sponsoring pays for the maintenance and the benchmark hardware, and puts your logo here. [Open an issue titled "Sponsor"](https://github.com/versatile-sh/vxc/issues/new?title=Sponsor) to talk.
+
 <a id="license"></a>
 
 <picture>
