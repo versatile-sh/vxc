@@ -48,3 +48,12 @@ Status: no difference in findings; recorded because vxlint builds staticcheck fr
 Builds from this repository use `tools/vendor/honnef.co/go/tools`, staticcheck v0.8.2 with `tools/staticcheck-init-docs.patch`: each analyzer's documentation is built at startup with two shared string replacers instead of four new ones, and without the Markdown form. `analysis.Analyzer.Doc` stays byte-identical (`TestStaticcheckDocsAreTheCompiledDocs` in `lint/typed` compares it with `Doc.Compile().String()` for every SA check), so messages, positions and the SA findings are the same as upstream staticcheck's. A `go install` of a released module ignores `go.work` and uses the upstream module unchanged.
 
 `tools/staticcheck-unused-encoder.patch` is the second change of that copy: `unused` keeps one `objectpath.Encoder` per package graph, so the sorted scope of a large package is built once instead of once per exported object (dominikh/go-tools#1839 measured 338 s down to 5.6 s on one 2,300-file package). Which objects are unused, and every message, are unchanged.
+
+## forbid-aliased-import
+
+`forbid-call` resolves a selector's package through the file's imports, so `fmt2.Printf` after `import fmt2 "fmt"` is matched by the pattern `fmt\.Print.*`. golangci-lint's forbidigo, with `analyze-types` off (its default), matches the source text `fmt2.Printf` and does not report it; its own testdata says so (`forbidigo_example.go`). `vxlint` reports the call.
+
+## printf-wrapper-wrapping-verb
+
+golangci-lint 2.15.0 reports `does not support error-wrapping directive %w` on a call to a printf wrapper that forwards to both `fmt.Errorf` and `fmt.Sprintf`; the `printf` pass vxlint runs has x/tools' fix for it and accepts `%w` there (x/tools testdata `issue77638`). `vxlint` is the one that follows the pass's own testdata.
+

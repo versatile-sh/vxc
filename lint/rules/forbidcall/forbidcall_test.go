@@ -149,6 +149,26 @@ func TestPatternWithoutMessageNamesThePattern(t *testing.T) {
 	}
 }
 
+func TestPatternCommentIsTheMessage(t *testing.T) {
+	rule, err := forbidcall.Rule{}.Configure(forbidcall.Options{Patterns: []forbidcall.Pattern{{Match: `^time\.Sleep(# no sleeping!)?$`}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	fset := token.NewFileSet()
+	src := []byte("package m\n\nimport \"time\"\n\nfunc _() { time.Sleep(1) }\n")
+	f, err := parser.ParseFile(fset, "a.go", src, parser.ParseComments)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	rule.Check(port.File{AST: f, Src: src, Path: "a.go", PkgPath: modulePath, Module: modulePath}, func(_ token.Pos, format string, args ...any) {
+		got = append(got, fmt.Sprintf(format, args...))
+	})
+	if want := "use of `time.Sleep` forbidden because \"no sleeping!\""; len(got) != 1 || got[0] != want {
+		t.Errorf("findings = %q, want [%q], the text of forbidigo", got, want)
+	}
+}
+
 func TestDeclaredNameShadowsTheImport(t *testing.T) {
 	src := []byte("package m\n\nimport \"fmt\"\n\ntype p struct{}\n\nfunc (p) Println() {}\n\nfunc F() {\n\tfmt := p{}\n\tfmt.Println()\n}\n\nfunc G(fmt p) { fmt.Println() }\n\nfunc H() { fmt.Println() }\n")
 	fset := token.NewFileSet()

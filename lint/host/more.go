@@ -1,6 +1,7 @@
 package host
 
 import (
+	"go/ast"
 	"go/token"
 	"reflect"
 	"sync"
@@ -20,11 +21,8 @@ func unconvertLinter(s typedapi.UnconvertSettings) *analysis.Analyzer {
 		Doc:        "reports unnecessary type conversions, with golangci-lint's unconvert settings and wording",
 		ResultType: reflect.TypeFor[struct{}](),
 		Run: func(pass *analysis.Pass) (any, error) {
-			files := fileIndex(pass)
-			for _, p := range unconvertRun(pass, s) {
-				if tf, ok := files[p.Filename]; ok {
-					pass.Report(analysis.Diagnostic{Pos: tf.LineStart(p.Line) + token.Pos(p.Column-1), Message: "unnecessary conversion"})
-				}
+			for _, pos := range lparens(pass, unconvertRun(pass, s)) {
+				pass.Report(analysis.Diagnostic{Pos: pos, Message: "unnecessary conversion"})
 			}
 			return struct{}{}, nil
 		},
@@ -73,6 +71,31 @@ func unparamLinter(s typedapi.UnparamSettings) *analysis.Analyzer {
 			return struct{}{}, nil
 		},
 	}
+}
+
+func lparens(pass *analysis.Pass, hits []token.Position) []token.Pos {
+	if len(hits) == 0 {
+		return nil
+	}
+	want := make(map[token.Position]bool, len(hits))
+	for _, h := range hits {
+		h.Offset = 0
+		want[h] = true
+	}
+	var out []token.Pos
+	for _, f := range pass.Files {
+		ast.Inspect(f, func(n ast.Node) bool {
+			if c, ok := n.(*ast.CallExpr); ok {
+				p := pass.Fset.Position(c.Lparen)
+				p.Offset = 0
+				if want[p] {
+					out = append(out, c.Lparen)
+				}
+			}
+			return true
+		})
+	}
+	return out
 }
 
 func fileIndex(pass *analysis.Pass) map[string]*token.File {

@@ -31,6 +31,7 @@ func TestSettings(t *testing.T) {
 		settings    map[string]any
 	}{
 		{"errcheck", "errcheckblank", map[string]any{"check-blank": true, "check-type-assertions": true}},
+		{"bodyclose", "bodycloseconsume", map[string]any{"check-consumption": true}},
 		{"unused", "unusedfields", map[string]any{"field-writes-are-uses": false}},
 	}
 	for _, c := range cases {
@@ -75,4 +76,9 @@ func TestUnconvertSettingsAreRaceFreeAcrossConcurrentRuns(t *testing.T) {
 		wg.Go(func() { analysistest.Run(t, analysistest.TestData(), a, "unconvert") })
 	}
 	wg.Wait()
+}
+
+func TestUnconvertReportsFilesWithLineDirectives(t *testing.T) {
+	i := slices.IndexFunc(host.Linters, func(l host.Linter) bool { return l.Name == "unconvert" })
+	analysistest.Run(t, analysistest.TestData(), host.Linters[i].Analyzer, "unconvertline")
 }
