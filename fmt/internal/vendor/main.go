@@ -72,9 +72,9 @@ func units(goroot, tools string) []unit {
 	printer := filepath.Join(goroot, "src", "go", "printer")
 	return []unit{
 		{from: filepath.Join(printer, "printer.go"), to: "internal/goprinter/printer.go", pkg: "goprinter", origin: std + "go/printer/printer.go",
-			patches: slices.Concat(oneLinePrinter, binaryChainPrinter)},
+			patches: slices.Concat(oneLinePrinter, binaryChainPrinter, alignedPrinter)},
 		{from: filepath.Join(printer, "nodes.go"), to: "internal/goprinter/nodes.go", pkg: "goprinter", origin: std + "go/printer/nodes.go",
-			patches: slices.Concat(oneLineNodeSize, binaryChainNodes)},
+			patches: slices.Concat(oneLineNodeSize, binaryChainNodes, usedSizes)},
 		{from: filepath.Join(printer, "comment.go"), to: "internal/goprinter/comment.go", pkg: "goprinter", origin: std + "go/printer/comment.go"},
 		{from: filepath.Join(printer, "math.go"), to: "internal/goprinter/math.go", pkg: "goprinter", origin: std + "go/printer/math.go"},
 		{from: filepath.Join(printer, "gobuild.go"), to: "internal/goprinter/gobuild.go", pkg: "goprinter", origin: std + "go/printer/gobuild.go"},
@@ -237,6 +237,18 @@ func (p *printer) walkBinary(e *ast.BinaryExpr) (has4, has5 bool, maxProblem int
 func (p *printer) walkBinary1(e *ast.BinaryExpr, spine bool) (has4, has5 bool, maxProblem int) {
 	p.binaryWalks++
 `
+
+var alignedPrinter = []patch{
+	{old: "\tp.fixGoBuildLines()\n\n\t// redirect output through a trimmer",
+		new: "\tp.fixGoBuildLines()\n\n\tif cfg.Mode&(RawFormat|UseSpaces|TabIndent) == UseSpaces|TabIndent && cfg.Tabwidth == 8 {\n\t\treturn alignTo(output, p.output)\n\t}\n\n\t// redirect output through a trimmer"},
+}
+
+var usedSizes = []patch{
+	{old: "\t\tsize = p.nodeSize(x, infinity)\n\t\tpair, isPair := x.(*ast.KeyValueExpr)\n",
+		new: "\t\tsize = infinity + 1\n\t\tif prev.IsValid() && next.IsValid() {\n\t\t\tsize = p.nodeSize(x, infinity)\n\t\t}\n\t\tpair, isPair := x.(*ast.KeyValueExpr)\n"},
+	{old: "\tsize = maxSize + 1 // assume n doesn't fit\n\tp.nodeSizes[n] = size\n",
+		new: "\tsize = maxSize + 1 // assume n doesn't fit\n\tp.nodeSizes[n] = size\n\tif w, ok := p.shortcutSize(n, maxSize); ok {\n\t\tif w <= maxSize {\n\t\t\tsize = w\n\t\t\tp.nodeSizes[n] = size\n\t\t}\n\t\treturn\n\t}\n"},
+}
 
 var oneLineNodeSize = []patch{
 	{old: "\tcfg := Config{Mode: RawFormat}\n\tvar counter sizeCounter\n\tif err := cfg.fprint(&counter, p.fset, n, p.nodeSizes); err != nil {",

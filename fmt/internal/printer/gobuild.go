@@ -7,7 +7,8 @@ package printer
 import (
 	"go/build/constraint"
 	"slices"
-	"text/tabwriter"
+
+	"github.com/versatile-sh/vxc/fmt/internal/align"
 )
 
 func (p *printer) fixGoBuildLines() {
@@ -21,7 +22,7 @@ func (p *printer) fixGoBuildLines() {
 		for pos < len(p.output) && (p.output[pos] == ' ' || p.output[pos] == '\t') {
 			pos++
 		}
-		if pos+3 < len(p.output) && p.output[pos] == tabwriter.Escape && p.output[pos+1] == '/' && p.output[pos+2] == '/' {
+		if pos+3 < len(p.output) && p.output[pos] == align.Escape && p.output[pos+1] == '/' && p.output[pos+2] == '/' {
 			blank = false
 			for pos < len(p.output) && !isNL(p.output[pos]) {
 				pos++
@@ -71,19 +72,19 @@ func (p *printer) fixGoBuildLines() {
 			block = append(block, p.lineAt(pos)...)
 		}
 	} else {
-		block = append(block, tabwriter.Escape)
+		block = append(block, align.Escape)
 		block = append(block, "//go:build "...)
 		block = append(block, x.String()...)
-		block = append(block, tabwriter.Escape, '\n')
+		block = append(block, align.Escape, '\n')
 		if len(p.plusBuild) > 0 {
 			lines, err := constraint.PlusBuildLines(x)
 			if err != nil {
 				lines = []string{"// +build error: " + err.Error()}
 			}
 			for _, line := range lines {
-				block = append(block, tabwriter.Escape)
+				block = append(block, align.Escape)
 				block = append(block, line...)
-				block = append(block, tabwriter.Escape, '\n')
+				block = append(block, align.Escape, '\n')
 			}
 		}
 	}
@@ -131,11 +132,11 @@ func (p *printer) lineAt(start int) []byte {
 }
 
 func (p *printer) commentTextAt(start int) string {
-	if start < len(p.output) && p.output[start] == tabwriter.Escape {
+	if start < len(p.output) && p.output[start] == align.Escape {
 		start++
 	}
 	pos := start
-	for pos < len(p.output) && p.output[pos] != tabwriter.Escape && !isNL(p.output[pos]) {
+	for pos < len(p.output) && p.output[pos] != align.Escape && !isNL(p.output[pos]) {
 		pos++
 	}
 	return string(p.output[start:pos])

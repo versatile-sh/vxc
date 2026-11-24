@@ -9,11 +9,10 @@ package printer
 import (
 	"go/build/constraint"
 	"go/token"
-	"io"
 	"strings"
-	"text/tabwriter"
 	"unicode"
 
+	"github.com/versatile-sh/vxc/fmt/internal/align"
 	vx "github.com/versatile-sh/vxc/parser/ast"
 )
 
@@ -207,23 +206,31 @@ func (p *printer) writeString(at position, s string, isLit bool) {
 	if at.IsValid() {
 		p.pos = at
 	}
-	if p.sizing && strings.ContainsAny(s, "\n\f") {
-		p.failed = true
+	if !isLit {
+		p.output = append(p.output, s...)
+		p.pos.Offset += len(s)
+		p.pos.Column += len(s)
+		p.out.Column += len(s)
+		p.last = p.pos
 		return
 	}
-	if isLit {
-		p.output = append(p.output, tabwriter.Escape)
-	}
-	p.output = append(p.output, s...)
-	nlines := 0
-	var li int
-	for i := 0; i < len(s); i++ {
-		if ch := s[i]; ch == '\n' || ch == '\f' {
-			nlines++
-			li = i
-			p.endAlignment = true
+	nlines, li := 0, 0
+	if strings.IndexByte(s, '\n') >= 0 || strings.IndexByte(s, '\f') >= 0 {
+		if p.sizing {
+			p.failed = true
+			return
 		}
+		for i := 0; i < len(s); i++ {
+			if ch := s[i]; ch == '\n' || ch == '\f' {
+				nlines++
+				li = i
+			}
+		}
+		p.endAlignment = true
 	}
+	p.output = append(p.output, align.Escape)
+	p.output = append(p.output, s...)
+	p.output = append(p.output, align.Escape)
 	p.pos.Offset += len(s)
 	if nlines > 0 {
 		p.pos.Line += nlines
@@ -234,9 +241,6 @@ func (p *printer) writeString(at position, s string, isLit bool) {
 	} else {
 		p.pos.Column += len(s)
 		p.out.Column += len(s)
-	}
-	if isLit {
-		p.output = append(p.output, tabwriter.Escape)
 	}
 	p.last = p.pos
 }
@@ -665,89 +669,10 @@ func (p *printer) flush(next position, tok token.Token) (wroteNewline, droppedFF
 	return false, false
 }
 
-type trimmer struct {
-	output io.Writer
-	state  int
-	space  []byte
-}
-
-const (
-	inSpace = iota
-	inEscape
-	inText
-)
-
-func (p *trimmer) resetSpace() {
-	p.state = inSpace
-	p.space = p.space[0:0]
-}
-
-var aNewline = []byte("\n")
-
-func (p *trimmer) Write(data []byte) (n int, err error) {
-	m := 0
-	var b byte
-	for n, b = range data {
-		if b == '\v' {
-			b = '\t'
-		}
-		switch p.state {
-		case inSpace:
-			switch b {
-			case '\t', ' ':
-				p.space = append(p.space, b)
-			case '\n', '\f':
-				p.resetSpace()
-				_, err = p.output.Write(aNewline)
-			case tabwriter.Escape:
-				_, err = p.output.Write(p.space)
-				p.state = inEscape
-				m = n + 1
-			default:
-				_, err = p.output.Write(p.space)
-				p.state = inText
-				m = n
-			}
-		case inEscape:
-			if b == tabwriter.Escape {
-				_, err = p.output.Write(data[m:n])
-				p.resetSpace()
-			}
-		case inText:
-			switch b {
-			case '\t', ' ':
-				_, err = p.output.Write(data[m:n])
-				p.resetSpace()
-				p.space = append(p.space, b)
-			case '\n', '\f':
-				_, err = p.output.Write(data[m:n])
-				p.resetSpace()
-				if err == nil {
-					_, err = p.output.Write(aNewline)
-				}
-			case tabwriter.Escape:
-				_, err = p.output.Write(data[m:n])
-				p.state = inEscape
-				m = n + 1
-			}
-		}
-		if err != nil {
-			return n, err
-		}
-	}
-	n = len(data)
-	switch p.state {
-	case inEscape, inText:
-		_, err = p.output.Write(data[m:n])
-		p.resetSpace()
-	}
-	return n, err
-}
-
-// Mode controls the printer: RawFormat prints without the tabwriter, as go/printer's nodeSize does.
+// Mode controls the printer: RawFormat prints without alignment, as go/printer's nodeSize does.
 type Mode uint
 
-// RawFormat skips the tabwriter and the trimmer's alignment.
+// RawFormat skips alignment and trimming.
 const RawFormat Mode = 1 << iota
 
 func newPrinter(mode Mode, file *source) *printer {
@@ -761,32 +686,10 @@ func newPrinter(mode Mode, file *source) *printer {
 	}
 }
 
-func (p *printer) finish(output io.Writer) error {
+func (p *printer) finish() {
 	p.impliedSemi = false
 	p.flush(position{Offset: infinity, Line: infinity}, token.EOF)
 	p.fixGoBuildLines()
-	t := &p.file.trim
-	t.output, t.state, t.space = output, inSpace, t.space[:0]
-	output = t
-	var tw *tabwriter.Writer
-	if p.mode0&RawFormat == 0 {
-		if p.file.tw == nil {
-			p.file.tw = new(tabwriter.Writer)
-		}
-		tw = p.file.tw.Init(output, 0, 8, 1, ' ', tabwriter.DiscardEmptyColumns|tabwriter.TabIndent)
-		output = tw
-	}
-	if _, err := output.Write(p.output); err != nil {
-		return err
-	}
-	if tw != nil {
-		err := tw.Flush()
-		if cap(p.output) > keptOutputBytes {
-			p.file.tw = nil
-		}
-		return err
-	}
-	return nil
 }
 
 func (p *printer) printNode(id vx.NodeID) {

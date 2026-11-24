@@ -244,11 +244,14 @@ func (p *Pipeline) proved(c *Checker, src []byte) bool {
 	if !p.TokenCheck || p.singleStage() || p.fumptOnly() {
 		return false
 	}
-	simplify := p.GoFmt != nil && p.GoFmt.Simplify
-	if m := c.memoFor(src, simplify); m != nil {
-		return *m
+	return c.cleanOf(src, p.GoFmt != nil && p.GoFmt.Simplify)
+}
+
+func (p *Pipeline) gofmtProved(c *Checker, src []byte, fragment bool) bool {
+	if !p.TokenCheck || p.Exact || fragment || p.GoFumpt == nil || len(p.GoFmt.Rules) > 0 {
+		return false
 	}
-	return c.Clean(src, simplify)
+	return c.cleanOf(src, p.GoFmt.Simplify)
 }
 
 func (p *Pipeline) printed(buf *bytes.Buffer) []byte {
@@ -288,7 +291,7 @@ const fumptPasses = 3
 func (p *Pipeline) chain(ctx context.Context, c *Checker, filename string, src []byte, explicit, fragment bool, gm *gomod.GoMod, seed []byte) ([]byte, error) {
 	data := src
 	var err error
-	if p.GoFmt != nil {
+	if p.GoFmt != nil && !p.gofmtProved(c, data, fragment) {
 		if data, err = gofmt.Source(filename, data, gofmt.Options{Simplify: p.GoFmt.Simplify, Rules: p.GoFmt.Rules}, fragment); err != nil {
 			return nil, err
 		}
@@ -302,7 +305,12 @@ func (p *Pipeline) chain(ctx context.Context, c *Checker, filename string, src [
 		if seed != nil {
 			data, passes = seed, fumptPasses-1
 		}
+		printedData := seed != nil
 		for range passes {
+			if printedData && p.TokenCheck && !p.Exact && !fragment && c.Fumpt(data, opts, explicit, false) == VerdictClean {
+				break
+			}
+			printedData = true
 			next, err := gofmt.Apply(filename, data, fragment, func(fset *token.FileSet, f *ast.File) {
 				if explicit || !isGenerated(f) {
 					gofumpt.File(fset, f, opts)
@@ -322,7 +330,7 @@ func (p *Pipeline) chain(ctx context.Context, c *Checker, filename string, src [
 	var tree *parsed
 	if p.GoImports != nil {
 		if printed {
-			tree = parseTree(filename, data)
+			tree = p.parseTree(c, filename, data)
 		}
 		if tree == nil || !p.importsClean(ctx, filename, tree) {
 			opt := &goimports.Options{LocalPrefix: p.GoImports.LocalPrefix, FormatOnly: p.GoImports.FormatOnly, Fragment: true, Comments: true, TabIndent: true, TabWidth: 8}
@@ -334,7 +342,7 @@ func (p *Pipeline) chain(ctx context.Context, c *Checker, filename string, src [
 	}
 	if p.Gci != nil {
 		if printed && tree == nil {
-			tree = parseTree(filename, data)
+			tree = p.parseTree(c, filename, data)
 		}
 		if tree == nil || !p.gciClean(tree, data) {
 			if out, ok := p.gciStore(c, data); ok {
@@ -357,11 +365,14 @@ type parsed struct {
 	f    *ast.File
 }
 
-func parseTree(filename string, data []byte) *parsed {
+func (p *Pipeline) parseTree(c *Checker, filename string, data []byte) *parsed {
 	fset := token.NewFileSet()
 	f, err := parser.ParseFile(fset, filename, data, parser.ParseComments)
 	if err != nil {
 		return nil
+	}
+	if p.TokenCheck && !p.Exact && c.cleanOf(data, false) {
+		return &parsed{fset, f}
 	}
 	var buf bytes.Buffer
 	if err := goformat.Node(&buf, fset, f); err != nil || !bytes.Equal(buf.Bytes(), data) {

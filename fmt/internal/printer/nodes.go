@@ -8,10 +8,10 @@ import (
 	"go/token"
 	"strconv"
 	"strings"
-	"text/tabwriter"
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/versatile-sh/vxc/fmt/internal/align"
 	vx "github.com/versatile-sh/vxc/parser/ast"
 )
 
@@ -112,14 +112,14 @@ func (p *printer) exprList(prev0 pos, list []vx.NodeID, depth int, mode exprList
 		useFF := true
 		prevSize := size
 		const infinity = 1e6
-		size = p.nodeSize(x, infinity)
 		isPair := p.kind(x) == vx.KindKeyValueExpr
-		if size <= infinity && prev.IsValid() && next.IsValid() {
-			if isPair {
+		size = 0
+		if prev.IsValid() && next.IsValid() {
+			if size = p.nodeSize(x, infinity); size > infinity {
+				size = 0
+			} else if isPair {
 				size = p.nodeSize(p.f().KeyValueExpr(x).Key(), infinity)
 			}
-		} else {
-			size = 0
 		}
 		if prevSize > 0 && size > 0 {
 			const smallSize = 40
@@ -1403,6 +1403,13 @@ func (p *printer) nodeSize(n vx.NodeID, maxSize int) int {
 	}
 	size := maxSize + 1
 	sizes[n] = size
+	if w, leaf := p.shortcutSize(n, maxSize); leaf {
+		if w <= maxSize {
+			size = w
+			sizes[n] = size
+		}
+		return size
+	}
 	sub := p.file.subPrinter()
 	defer p.file.release(sub)
 	if !sizeOnOneLine(sub, n) {
@@ -1415,11 +1422,42 @@ func (p *printer) nodeSize(n vx.NodeID, maxSize int) int {
 	return size
 }
 
+func (p *printer) shortcutSize(n vx.NodeID, maxSize int) (int, bool) {
+	if p.kind(n) != vx.KindKeyValueExpr {
+		return p.leafSize(n)
+	}
+	pair := p.f().KeyValueExpr(n)
+	k := p.nodeSize(pair.Key(), maxSize)
+	if k > maxSize {
+		return infinity, true
+	}
+	v := p.nodeSize(pair.Value(), maxSize)
+	if v > maxSize {
+		return infinity, true
+	}
+	return k + len(": ") + v, true
+}
+
+func (p *printer) leafSize(n vx.NodeID) (int, bool) {
+	switch p.kind(n) {
+	case vx.KindIdent:
+		return len(p.file.identText(n)), true
+	case vx.KindBasicLit:
+		t := p.f().Tok[n]
+		text := normalizedNumber(p.op(t), p.file.commentText(t))
+		if strings.ContainsAny(text, "\n\f") {
+			return infinity, true
+		}
+		return len(text), true
+	}
+	return 0, false
+}
+
 func trimmedLen(out []byte) int {
 	n, space, escaped := 0, 0, false
 	for _, b := range out {
 		switch {
-		case b == tabwriter.Escape:
+		case b == align.Escape:
 			escaped = !escaped
 			if escaped {
 				n += space

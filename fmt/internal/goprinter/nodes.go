@@ -207,7 +207,10 @@ func (p *printer) exprList(prev0 token.Pos, list []ast.Expr, depth int, mode exp
 		// it to 0).
 		prevSize := size
 		const infinity = 1e6 // larger than any source line
-		size = p.nodeSize(x, infinity)
+		size = infinity + 1
+		if prev.IsValid() && next.IsValid() {
+			size = p.nodeSize(x, infinity)
+		}
 		pair, isPair := x.(*ast.KeyValueExpr)
 		if size <= infinity && prev.IsValid() && next.IsValid() {
 			// x fits on a single line
@@ -1890,6 +1893,13 @@ func (p *printer) nodeSize(n ast.Node, maxSize int) (size int) {
 
 	size = maxSize + 1 // assume n doesn't fit
 	p.nodeSizes[n] = size
+	if w, ok := p.shortcutSize(n, maxSize); ok {
+		if w <= maxSize {
+			size = w
+			p.nodeSizes[n] = size
+		}
+		return
+	}
 
 	// nodeSize computation must be independent of particular
 	// style so that we always get the same decision; print

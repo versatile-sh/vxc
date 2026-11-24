@@ -26,12 +26,28 @@ type Printer struct {
 // Print appends to buf what gofmt's printer writes for f, a file vxc_parser parsed with every body and no error; ok is
 // false for a file it does not print (a syntax error node).
 func (pr *Printer) Print(buf *bytes.Buffer, f *vx.File) (ok bool, err error) {
-	if f.Aborted {
+	raw, ok := pr.run(f)
+	if !ok {
 		return false, nil
+	}
+	buf.Write(pr.src.align.Append(buf.AvailableBuffer(), raw))
+	return true, nil
+}
+
+// Matches reports whether gofmt's printer writes exactly src for f, comparing as it aligns and stopping at the first
+// difference; false also covers a file it does not print.
+func (pr *Printer) Matches(f *vx.File, src []byte) bool {
+	raw, ok := pr.run(f)
+	return ok && pr.src.align.Matches(raw, src)
+}
+
+func (pr *Printer) run(f *vx.File) (raw []byte, ok bool) {
+	if f.Aborted {
+		return nil, false
 	}
 	for _, k := range unsupportedKinds {
 		if f.Seen[k>>6]&(1<<(k&63)) != 0 {
-			return false, nil
+			return nil, false
 		}
 	}
 	defer func() {
@@ -39,7 +55,7 @@ func (pr *Printer) Print(buf *bytes.Buffer, f *vx.File) (ok bool, err error) {
 			if e, isErr := r.(error); !isErr || !errors.Is(e, errUnsupported) {
 				panic(r)
 			}
-			ok, err = false, nil
+			raw, ok = nil, false
 		}
 	}()
 	pr.src.reset(f)
@@ -47,13 +63,13 @@ func (pr *Printer) Print(buf *bytes.Buffer, f *vx.File) (ok bool, err error) {
 	p.output = pr.out[:0]
 	p.comments = pr.src.groups
 	p.printNode(1)
-	err = p.finish(buf)
+	p.finish()
 	if cap(p.output) <= keptOutputBytes {
 		pr.out = p.output
 	} else {
 		pr.out = nil
 	}
-	return true, err
+	return p.output, true
 }
 
 // SameTokens reports whether nodes a and b of f are the same token sequence, which is go/ast structural equality.

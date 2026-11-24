@@ -1407,6 +1407,10 @@ func (cfg *Config) fprint(output io.Writer, fset *token.FileSet, node any, nodeS
 	// fix //go:build and // +build comments if needed.
 	p.fixGoBuildLines()
 
+	if cfg.Mode&(RawFormat|UseSpaces|TabIndent) == UseSpaces|TabIndent && cfg.Tabwidth == 8 {
+		return alignTo(output, p.output)
+	}
+
 	// redirect output through a trimmer to eliminate trailing whitespace
 	// (Input to a tabwriter must be untrimmed since trailing tabs provide
 	// formatting information. The tabwriter could provide trimming
