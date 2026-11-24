@@ -316,9 +316,10 @@ For the level of one rule on one file: default, then its category, then its entr
 |---|---|
 | `x() //nolint` | Silences every rule on that line |
 | `x() //nolint:rule1,rule2` | Silences those rules on that line. `all` means every rule |
-| `//nolint:rule` on its own line | Silences the declaration, statement or field that starts on the next line, or the next line after the comment block, in full |
+| `//nolint:rule` on its own line | Silences its comment block and, in full, whatever starts on the line after the block at the column of the block: a declaration, a statement, a field, or an expression such as an element of a literal or an argument on its own line |
+| `//nolint:rule` followed by `}` or by a line at another indentation | Silences its comment block only: nothing starts at its column on the next line |
 | `func f() { //nolint:rule` | On the first line of a declaration, silences that line only: golangci-lint does not extend a trailing directive to the body |
-| `//nolint:rule` before the `package` clause | Silences the rule in the whole file |
+| `//nolint:rule` before the `package` clause | Silences the rule from the first line of that comment block to the end of the last declaration |
 
 A trailing explanation is allowed: `//nolint:forbidigo // reason`. The names are vxlint rule ids, and the golangci-lint linter names are mapped: `gochecknoinits` is `no-init`, `forbidigo` is `forbid-call` and `depguard` is `deny-import`. Names of other linters are ignored. A directive on a statement inside a function silences only that statement, not the declaration.
 

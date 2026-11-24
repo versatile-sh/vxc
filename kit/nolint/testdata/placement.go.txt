@@ -86,3 +86,61 @@ type S struct {
 	A [len("x")]int
 	B [0]int
 }
+
+func use(...func()) {}
+
+func elements() []func() {
+	return []func(){
+		//nolint:forbidigo
+		bad,
+		bad, // want
+	}
+}
+
+func arguments() {
+	use(
+		//nolint:forbidigo
+		bad,
+		bad, // want
+	)
+}
+
+func keyed() map[string]func() {
+	return map[string]func(){
+		//nolint:forbidigo
+		"a": bad,
+		"b": bad, // want
+	}
+}
+
+func multiLineElement() []func() {
+	return []func(){
+		//nolint:forbidigo
+		func() {
+			bad()
+		},
+		bad, // want
+	}
+}
+
+func beforeClosingBrace(c bool) {
+	if c {
+		use()
+		//nolint:forbidigo
+	} else {
+		bad() // want
+	}
+}
+
+func otherColumn() {
+//nolint:forbidigo
+	bad() // want
+		//nolint:forbidigo
+	bad() // want
+}
+
+func trailingBlock() {
+	use() //nolint:forbidigo
+	// More words.
+	bad() // want
+}

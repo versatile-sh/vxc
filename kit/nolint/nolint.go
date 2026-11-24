@@ -54,46 +54,44 @@ type Index struct {
 	spans   []span
 }
 
-// Parse reads every //nolint directive of f; each covers a range of lines, see the package tests for the placement cases.
+// Parse reads every //nolint directive of f. Each covers its comment block and, as in golangci-lint, the longest node
+// that starts on the next line at the column of the block; the package tests list the placement cases.
 func Parse(fset *token.FileSet, f *ast.File) *Index {
 	x := &Index{}
 	var found []*ast.Comment
-	groupEnd := map[*ast.Comment]int{}
+	blocks := map[*ast.Comment]block{}
 	for _, cg := range f.Comments {
 		for _, c := range cg.List {
 			if _, _, ok := read(c.Text); ok {
+				from := fset.PositionFor(cg.Pos(), false)
 				found = append(found, c)
-				groupEnd[c] = fset.PositionFor(cg.End(), false).Line
+				blocks[c] = block{from.Line, fset.PositionFor(cg.End(), false).Line, from.Column}
 			}
 		}
 	}
 	if len(found) == 0 {
 		return x
 	}
-	targets := make([]int, 0, 2*len(found))
+	want := make([]start, 0, len(found))
 	for _, c := range found {
-		targets = append(targets, fset.PositionFor(c.Pos(), false).Line, groupEnd[c]+1)
+		want = append(want, blocks[c].next())
 	}
-	code, starts := layout(fset, f, targets)
+	last := ends(fset, f, want)
 	for _, c := range found {
 		list, bare, _ := read(c.Text)
 		e := newEntry(fset.PositionFor(c.Pos(), false), list, bare)
 		x.entries = append(x.entries, e)
-		line := e.pos.Line
-		switch {
-		case c.Pos() < f.Package && groupEnd[c]+1 >= fset.PositionFor(f.Package, false).Line:
-			x.spans = append(x.spans, span{1, math.MaxInt, e})
-		case code[line] != token.NoPos && code[line] < c.Pos():
-			x.spans = append(x.spans, span{line, line, e})
-		default:
-			x.spans = append(x.spans, span{line, groupEnd[c], e})
-			for _, n := range starts[groupEnd[c]+1] {
-				x.spans = append(x.spans, span{line, fset.PositionFor(n.End(), false).Line, e})
-			}
-		}
+		b := blocks[c]
+		x.spans = append(x.spans, span{b.from, max(b.to, last[b.next()]), e})
 	}
 	return x
 }
+
+type block struct{ from, to, col int }
+
+func (b block) next() start { return start{b.to + 1, b.col} }
+
+type start struct{ line, col int }
 
 func newEntry(pos token.Position, list string, bare bool) *entry {
 	e := &entry{pos: pos, used: map[string]bool{}, all: bare}
@@ -115,98 +113,60 @@ func resolve(name string) string {
 	return name
 }
 
-type lineRange struct {
-	line     int
-	from, to token.Pos
-}
-
-func layout(fset *token.FileSet, f *ast.File, targets []int) (code map[int]token.Pos, starts map[int][]ast.Node) {
+func ends(fset *token.FileSet, f *ast.File, want []start) map[start]int {
 	tf := fset.File(f.Package)
 	if tf == nil {
-		return layoutAll(fset, f)
+		return endsAll(fset, f, want)
 	}
-	slices.Sort(targets)
-	targets = slices.Compact(targets)
-	ranges := make([]lineRange, 0, len(targets))
-	for _, line := range targets {
-		if line < 1 || line > tf.LineCount() {
+	at := make(map[token.Pos]start, len(want))
+	lo, hi := token.Pos(math.MaxInt), token.NoPos
+	for _, s := range want {
+		if s.line < 1 || s.line > tf.LineCount() {
 			continue
 		}
-		to := token.Pos(tf.Base() + tf.Size() + 1)
-		if line < tf.LineCount() {
-			to = tf.LineStart(line + 1)
+		pos := tf.LineStart(s.line) + token.Pos(s.col-1)
+		if s.line < tf.LineCount() && pos >= tf.LineStart(s.line+1) {
+			continue
 		}
-		ranges = append(ranges, lineRange{line, tf.LineStart(line), to})
+		at[pos] = s
+		lo, hi = min(lo, pos), max(hi, pos)
 	}
-	code, starts = map[int]token.Pos{}, map[int][]ast.Node{}
-	if len(ranges) == 0 {
-		return code, starts
-	}
-	lo, hi := ranges[0].from, ranges[len(ranges)-1].to
-	find := func(pos token.Pos) int {
-		i, ok := slices.BinarySearchFunc(ranges, pos, func(r lineRange, p token.Pos) int {
-			switch {
-			case p < r.from:
-				return 1
-			case p >= r.to:
-				return -1
-			}
-			return 0
-		})
-		if !ok {
-			return 0
-		}
-		return ranges[i].line
-	}
-	mark := func(pos token.Pos) {
-		if line := find(pos); line != 0 {
-			if p, ok := code[line]; !ok || pos < p {
-				code[line] = pos
-			}
-		}
+	last := make(map[start]int, len(at))
+	if len(at) == 0 {
+		return last
 	}
 	ast.Inspect(f, func(n ast.Node) bool {
 		switch n.(type) {
-		case nil, *ast.File, *ast.Comment, *ast.CommentGroup:
-			return true
-		}
-		if n.Pos().IsValid() && n.End().IsValid() && (n.End() < lo || n.Pos() >= hi) {
+		case nil, *ast.Comment, *ast.CommentGroup:
 			return false
-		}
-		switch n.(type) {
-		case ast.Decl, ast.Spec, ast.Stmt, *ast.Field:
-			if line := find(n.Pos()); line != 0 {
-				starts[line] = append(starts[line], n)
+		case *ast.File:
+		default:
+			if n.Pos().IsValid() && n.End().IsValid() && (n.End() < lo || n.Pos() > hi) {
+				return false
 			}
 		}
-		mark(n.Pos())
-		mark(n.End() - 1)
+		if s, ok := at[n.Pos()]; ok {
+			last[s] = max(last[s], fset.PositionFor(n.End(), false).Line)
+		}
 		return true
 	})
-	return code, starts
+	return last
 }
 
-func layoutAll(fset *token.FileSet, f *ast.File) (code map[int]token.Pos, starts map[int][]ast.Node) {
-	code, starts = map[int]token.Pos{}, map[int][]ast.Node{}
-	mark := func(pos token.Pos) {
-		line := fset.PositionFor(pos, false).Line
-		if p, ok := code[line]; !ok || pos < p {
-			code[line] = pos
-		}
-	}
+func endsAll(fset *token.FileSet, f *ast.File, want []start) map[start]int {
+	last := make(map[start]int, len(want))
 	ast.Inspect(f, func(n ast.Node) bool {
 		switch n.(type) {
-		case nil, *ast.File, *ast.Comment, *ast.CommentGroup:
-			return true
-		case ast.Decl, ast.Spec, ast.Stmt, *ast.Field:
-			line := fset.PositionFor(n.Pos(), false).Line
-			starts[line] = append(starts[line], n)
+		case nil, *ast.Comment, *ast.CommentGroup:
+			return false
 		}
-		mark(n.Pos())
-		mark(n.End() - 1)
+		pos := fset.PositionFor(n.Pos(), false)
+		if s := (start{pos.Line, pos.Column}); slices.Contains(want, s) {
+			last[s] = max(last[s], fset.PositionFor(n.End(), false).Line)
+		}
 		return true
 	})
-	return code, starts
+	return last
 }
 
 // Suppress drops the findings a directive covers and records which directives matched; findings must be of this file.
