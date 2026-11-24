@@ -40,3 +40,41 @@ func TestLoadIntoEqualsLoadAndReusesTheBuffer(t *testing.T) {
 		t.Fatal("a missing file is not an error")
 	}
 }
+
+func BenchmarkLoadInto(b *testing.B) {
+	dir := b.TempDir()
+	bld := golang.NewBuild(nil, nil)
+	var paths []string
+	for i, n := range []int{300, 2000, 6000, 11000, 30000} {
+		path := filepath.Join(dir, "f"+strings.Repeat("x", i)+".go")
+		if err := os.WriteFile(path, []byte("package p\n"+strings.Repeat("x", n)), 0o600); err != nil {
+			b.Fatal(err)
+		}
+		paths = append(paths, path)
+	}
+	buf := make([]byte, 0, 64<<10)
+	b.ReportAllocs()
+	for b.Loop() {
+		for _, p := range paths {
+			if _, _, err := bld.LoadInto(p, buf); err != nil {
+				b.Fatal(err)
+			}
+		}
+	}
+}
+
+func TestLoadIntoErrorsReadLikeOsReadFile(t *testing.T) {
+	dir := t.TempDir()
+	b := golang.NewBuild(nil, nil)
+	folder := filepath.Join(dir, "d.go")
+	if err := os.Mkdir(folder, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{folder, filepath.Join(dir, "missing.go")} {
+		_, want := os.ReadFile(path)
+		_, _, got := b.LoadInto(path, nil)
+		if got == nil || want == nil || got.Error() != want.Error() {
+			t.Fatalf("%s: LoadInto error %v, os.ReadFile error %v", path, got, want)
+		}
+	}
+}

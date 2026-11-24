@@ -63,7 +63,7 @@ func TestConfigChangesReLintOnlyTheFilesTheyTouch(t *testing.T) {
 		{"a top-level option that an override replaces for b/**", "options: {layout: {forbidden-folders: [a]}}\noverrides:\n  - files: ['a/**']\n    rules: {doc-comment: warn}\n  - files: ['b/**']\n    options: {layout: {forbidden-folders: [b]}}\n", 1},
 		{"a top-level option", "options: {forbid-call: {exclude-dirs: [x]}, layout: {forbidden-folders: [a]}}\noverrides:\n  - files: ['a/**']\n    rules: {doc-comment: warn}\n  - files: ['b/**']\n    options: {layout: {forbidden-folders: [b]}}\n", 0},
 		{"a level of a rule for every file", "rules: {no-init: warn}\n", 0},
-		{"back to a config seen before", "rules: {}\n", 3},
+		{"back to a config seen before: the index keeps only the last result of a file", "rules: {}\n", 0},
 		{"cache: false", "cache: false\n", 0},
 	}
 	for _, s := range steps {
@@ -84,7 +84,7 @@ func TestCacheCommand(t *testing.T) {
 	dir := fixture(t, map[string]string{"m.go": missing})
 	cachedRun(t, dir)
 	out, _, err := lint("cache", "stats")
-	if err != nil || !regexp.MustCompile(`lint: entries=[1-9]\d* indexes=[1-9]`).MatchString(out) || !strings.Contains(out, "typed: entries=0 bytes=0") {
+	if err != nil || !regexp.MustCompile(`lint: entries=0 indexes=[1-9]`).MatchString(out) || !strings.Contains(out, "typed: entries=0 bytes=0") {
 		t.Fatalf("stats = %q, %v", out, err)
 	}
 	out, _, err = lint("cache", "stats", "-format", "json")
@@ -96,7 +96,7 @@ func TestCacheCommand(t *testing.T) {
 		} `json:"lint"`
 		Typed struct{ Entries int } `json:"typed"`
 	}
-	if err != nil || json.Unmarshal([]byte(out), &u) != nil || u.Dir == "" || u.Lint.Entries == 0 || u.Lint.Indexes == 0 || u.Lint.Bytes == 0 {
+	if err != nil || json.Unmarshal([]byte(out), &u) != nil || u.Dir == "" || u.Lint.Entries != 0 || u.Lint.Indexes == 0 || u.Lint.Bytes == 0 {
 		t.Fatalf("stats -format json = %q, %v", out, err)
 	}
 	other := t.TempDir()
@@ -161,5 +161,16 @@ func TestCleanResultsKeepsTheDependencyTier(t *testing.T) {
 	clean()
 	if _, cached := run(); cached != "0" {
 		t.Fatalf("after clean: cached=%s, want 0", cached)
+	}
+}
+
+func TestOptionsWithPointersKeepTheCacheWarm(t *testing.T) {
+	cfg := "options: {forbid-call: {tests: false}}\noverrides:\n  - files: ['**/*_test.go']\n    options: {forbid-call: {tests: true}}\n"
+	dir := fixture(t, map[string]string{"a.go": missing, "a_test.go": missing, "b_test.go": missing, ".vxlint.yml": cfg})
+	if got := cachedRun(t, dir); got != 0 {
+		t.Fatalf("first run: cached=%d, want 0", got)
+	}
+	if got := cachedRun(t, dir); got != 3 {
+		t.Fatalf("second run: cached=%d, want 3: a file whose options hold a pointer was linted again", got)
 	}
 }

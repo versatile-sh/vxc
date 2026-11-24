@@ -211,3 +211,39 @@ func TestPackageScopedFindingIsReportedOncePerPackage(t *testing.T) {
 		}
 	}
 }
+
+func TestFeedingFilesWhileTheyAreCheckedGivesTheSameFindings(t *testing.T) {
+	files := corpus(t, 6, 5)
+	want := run(files, 4, engine.Pool)
+	got := service.LintFeed(func(emit func(string)) {
+		for i := len(files) - 1; i >= 0; i-- {
+			emit(files[i])
+		}
+	}, service.Options{Rules: []port.SyntaxRule{doccomment.Rule{}}, Load: golang.Load, Workers: 4})
+	if got.Files != len(files) || !slices.Equal(got.Findings, want.Findings) {
+		t.Fatalf("fed %d files with %d findings, want %d files and %d findings", got.Files, len(got.Findings), len(files), len(want.Findings))
+	}
+}
+
+func TestFindingsStaySortedWhenALineDirectiveMovesThemToAnotherFile(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, body string) string {
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	bad := "// A has\n// three\n// lines.\nfunc A() {}\n"
+	files := []string{
+		write("a.go", "package p\n\n//line "+filepath.Join(dir, "b.go")+":2\n"+bad),
+		write("b.go", "package p\n\n"+bad),
+		write("c.go", "package p\n\n"+bad),
+	}
+	for _, w := range []int{1, 3} {
+		res := run(files, w, engine.Pool)
+		if len(res.Findings) != 3 || !slices.IsSortedFunc(res.Findings, func(a, b port.Finding) int { return port.CompareFindings(&a, &b) }) {
+			t.Fatalf("with %d workers got %v", w, res.Findings)
+		}
+	}
+}

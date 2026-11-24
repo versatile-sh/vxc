@@ -1,8 +1,10 @@
 package port
 
 import (
+	"cmp"
 	"fmt"
 	"sort"
+	"strings"
 )
 
 // Severity is how a finding counts: an Error fails the run, a Warn is reported only.
@@ -29,29 +31,42 @@ func (f Finding) String() string {
 }
 
 // SortFindings orders findings by file, line, column, rule and message, so the output never depends on scheduling.
-func SortFindings(fs []Finding) {
-	sort.Slice(fs, func(i, j int) bool {
-		a, b := fs[i], fs[j]
-		switch {
-		case a.Pos.Filename != b.Pos.Filename:
-			return a.Pos.Filename < b.Pos.Filename
-		case a.Pos.Line != b.Pos.Line:
-			return a.Pos.Line < b.Pos.Line
-		case a.Pos.Column != b.Pos.Column:
-			return a.Pos.Column < b.Pos.Column
-		case a.Rule != b.Rule:
-			return a.Rule < b.Rule
-		default:
-			return a.Message < b.Message
-		}
-	})
+func SortFindings(fs []Finding) { sort.Sort(byPosition(fs)) }
+
+// SortFindingsStable is SortFindings keeping the input order of findings that compare equal.
+func SortFindingsStable(fs []Finding) { sort.Stable(byPosition(fs)) }
+
+// CompareFindings orders two findings as SortFindings does: by file, line, column, rule and message.
+func CompareFindings(a, b *Finding) int {
+	if c := strings.Compare(a.Pos.Filename, b.Pos.Filename); c != 0 {
+		return c
+	}
+	if c := cmp.Compare(a.Pos.Line, b.Pos.Line); c != 0 {
+		return c
+	}
+	if c := cmp.Compare(a.Pos.Column, b.Pos.Column); c != 0 {
+		return c
+	}
+	if c := strings.Compare(a.Rule, b.Rule); c != 0 {
+		return c
+	}
+	return strings.Compare(a.Message, b.Message)
 }
 
-// UniqByLine keeps one finding per file and line, the way golangci-lint's issues.uniq-by-line does: the finding of the
-// rule that sorts first wins, and the sorted order of fs is kept.
+type byPosition []Finding
+
+func (s byPosition) Len() int           { return len(s) }
+func (s byPosition) Less(i, j int) bool { return CompareFindings(&s[i], &s[j]) < 0 }
+func (s byPosition) Swap(i, j int)      { s[i], s[j] = s[j], s[i] }
+
+// UniqByLine keeps one finding per file and line, as golangci-lint's issues.uniq-by-line does: the finding of the rule
+// that sorts first wins, in the order of fs. Sorted input is compacted in place.
 func UniqByLine(fs []Finding) []Finding {
 	if lines, ok := sortedLines(fs); ok {
-		out := make([]Finding, 0, lines)
+		if lines == len(fs) {
+			return fs
+		}
+		out := fs[:0]
 		for i := 0; i < len(fs); {
 			best, j := i, i+1
 			for ; j < len(fs) && sameLine(&fs[i], &fs[j]); j++ {

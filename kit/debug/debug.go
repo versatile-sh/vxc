@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-var modeNames = map[string]bool{"cpu": true, "heap": true, "allocs": true, "trace": true, "counters": true, "live": true, "watchdog": true}
+var modeNames = map[string]bool{"cpu": true, "heap": true, "allocs": true, "trace": true, "counters": true, "live": true, "watchdog": true, "mutex": true, "block": true}
 
 // Begin starts the modes named by VXC_DEBUG and returns the function that stops them and writes the report.
 // VXC_DEBUG_DIR, VXC_DEBUG_ADDR and VXC_DEBUG_STALL (watchdog, default 30s) set the output, live and stall settings.
@@ -68,6 +68,12 @@ func Begin(getenv func(string) string, w io.Writer) (stop func()) {
 		}
 		closers = append(closers, startWatchdog(stall, w))
 	}
+	if modes["mutex"] {
+		runtime.SetMutexProfileFraction(1)
+	}
+	if modes["block"] {
+		runtime.SetBlockProfileRate(1)
+	}
 	if modes["live"] {
 		addr := getenv("VXC_DEBUG_ADDR")
 		if addr == "" {
@@ -90,6 +96,14 @@ func Begin(getenv func(string) string, w io.Writer) (stop func()) {
 		}
 		if modes["allocs"] {
 			profile(dir, "allocs", w)
+		}
+		if modes["mutex"] {
+			profile(dir, "mutex", w)
+			runtime.SetMutexProfileFraction(0)
+		}
+		if modes["block"] {
+			profile(dir, "block", w)
+			runtime.SetBlockProfileRate(0)
 		}
 		r := snapshot()
 		if b, err := json.MarshalIndent(r, "", "  "); err != nil {

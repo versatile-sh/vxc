@@ -35,9 +35,11 @@ func BenchmarkSortFindings(b *testing.B) {
 func BenchmarkUniqByLine(b *testing.B) {
 	in := randomFindings(rand.New(rand.NewPCG(1, 2)), 68000, 5000, 3000)
 	SortFindings(in)
+	work := make([]Finding, len(in))
 	b.ReportAllocs()
 	for b.Loop() {
-		UniqByLine(in)
+		copy(work, in)
+		UniqByLine(work)
 	}
 }
 
@@ -71,7 +73,8 @@ func TestUniqByLineEqualsTheReferenceOnSortedAndUnsortedInput(t *testing.T) {
 				if sorted {
 					SortFindings(in)
 				}
-				if got, want := UniqByLine(in), referenceUniq(in); !slices.Equal(got, want) || (got == nil) != (want == nil) {
+				want := referenceUniq(in)
+				if got := UniqByLine(slices.Clone(in)); !slices.Equal(got, want) || (got == nil) != (want == nil) {
 					t.Fatalf("n=%d files=%d sorted=%v: %d findings, reference %d", n, files, sorted, len(got), len(want))
 				}
 			}

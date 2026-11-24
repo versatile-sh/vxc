@@ -58,6 +58,14 @@ func (v *visitor) possible(t shallow.Tree) bool {
 	return t.Selects(v.qualified, v.selected, bare)
 }
 
+func (v *visitor) Wants(t shallow.Tree, open, close uint32) bool {
+	var bare func([]byte) bool
+	if v.dot {
+		bare = v.named
+	}
+	return t.SelectsIn(open+1, close, v.qualified, v.selected, bare)
+}
+
 func (v *visitor) named(name []byte) bool       { return v.names[string(name)] }
 func (v *visitor) qualified(q []byte) bool      { return v.qualifiers[string(q)] }
 func (v *visitor) selected(_, name []byte) bool { return v.names[string(name)] }

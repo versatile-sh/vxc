@@ -108,7 +108,6 @@ type run struct {
 	opts     Options
 	cwd      string
 	mu       sync.Mutex
-	chunks   [][]port.Finding
 	res      Result
 	excluded atomic.Int64
 	bytes    atomic.Int64
@@ -119,6 +118,7 @@ type run struct {
 	shallowBytes atomic.Int64
 	cached       atomic.Int64
 	workers      []*worker
+	sorted       bool
 
 	silent         bool
 	pkgRules       []port.SyntaxRule
@@ -128,6 +128,16 @@ type run struct {
 
 // Lint parses every file once, runs every rule on it, and returns the findings sorted by position.
 func Lint(files []string, opts Options) Result {
+	return LintFeed(func(emit func(string)) {
+		for _, f := range files {
+			emit(f)
+		}
+	}, opts)
+}
+
+// LintFeed is Lint for files that a producer finds while the workers already check the ones it emitted; Schedule applies
+// only once the producer returned, except for engine.Pool, which starts at the first path.
+func LintFeed(feed func(emit func(path string)), opts Options) Result {
 	if opts.Workers < 1 {
 		opts.Workers = runtime.GOMAXPROCS(0)
 	}
@@ -140,8 +150,19 @@ func Lint(files []string, opts Options) Result {
 	}
 	r.store = opts.Shallow && allStoreRules(opts.Rules) && (opts.Filter == nil || opts.FilterBodies != nil)
 	r.cwd, _ = os.Getwd()
-	r.res.Files = len(files)
-	engine.Run(files, opts.Workers, opts.Schedule, r.newWorker, r.file)
+	if opts.Schedule == engine.Pool {
+		engine.RunFeed(func(emit func(string)) {
+			feed(func(p string) {
+				r.res.Files++
+				emit(p)
+			})
+		}, opts.Workers, r.newWorker, r.file)
+	} else {
+		var files []string
+		feed(func(p string) { files = append(files, p) })
+		r.res.Files = len(files)
+		engine.Run(files, opts.Workers, opts.Schedule, r.newWorker, r.file)
+	}
 	r.res.Excluded = int(r.excluded.Load())
 	r.res.Bytes = r.bytes.Load()
 	r.res.Shallow, r.res.ShallowBytes = int(r.shallowFiles.Load()), r.shallowBytes.Load()
@@ -150,17 +171,28 @@ func Lint(files []string, opts Options) Result {
 	r.res.Timings = r.timings()
 	slices.SortFunc(r.res.Errors, func(a, b *FileError) int { return strings.Compare(a.Path, b.Path) })
 	r.gather()
-	port.SortFindings(r.res.Findings)
+	if !r.sorted {
+		port.SortFindings(r.res.Findings)
+	}
 	r.res.Findings = engine.OncePerPackage(r.res.Findings)
 	return r.res
 }
 
 type worker struct {
 	fset *token.FileSet
-	sp   shallow.Parser
-	res  shallow.Resolution
-	lazy bool
-	buf  []byte
+
+	pending     *vx.File
+	pendingPath string
+	store       *vx.File
+	pickers     []shallow.BodyPicker
+	tree        shallow.Tree
+	sp          shallow.Parser
+	res         shallow.Resolution
+	lazy        bool
+	buf         []byte
+
+	chunks [][]port.Finding
+	mixed  bool
 
 	dispatch shallow.Dispatch
 	clock    port.Clock
@@ -182,7 +214,12 @@ type reporter struct {
 }
 
 func (r *reporter) report(pos token.Pos, format string, args ...any) {
-	*r.local = append(*r.local, port.Finding{Pos: r.w.fset.PositionFor(pos, false), Rule: r.rule, Message: fmt.Sprintf(format, args...), Package: r.pkg})
+	r.w.addFile()
+	message := format
+	if len(args) > 0 || strings.IndexByte(format, '%') >= 0 {
+		message = fmt.Sprintf(format, args...)
+	}
+	*r.local = append(*r.local, port.Finding{Pos: r.w.fset.PositionFor(pos, false), Rule: r.rule, Message: message, Package: r.pkg})
 }
 
 func (w *worker) state(rule port.SyntaxRule, local *[]port.Finding) *ruleState {
@@ -205,13 +242,10 @@ func (w *worker) state(rule port.SyntaxRule, local *[]port.Finding) *ruleState {
 }
 
 func (r *run) newWorker() *worker {
-	w := &worker{fset: token.NewFileSet()}
-	if r.opts.Clock != nil {
-		w.clock = r.opts.Clock
-		r.mu.Lock()
-		r.workers = append(r.workers, w)
-		r.mu.Unlock()
-	}
+	w := &worker{fset: token.NewFileSet(), clock: r.opts.Clock}
+	r.mu.Lock()
+	r.workers = append(r.workers, w)
+	r.mu.Unlock()
 	return w
 }
 
@@ -224,6 +258,20 @@ func (r *run) timings() []timing.Stat {
 		tables[i] = &w.times
 	}
 	return timing.Merge(tables...)
+}
+
+func (w *worker) addFile() {
+	if w.pending != nil {
+		w.pending.TokenFile(w.fset, w.pendingPath)
+		w.pending = nil
+	}
+}
+
+func (w *worker) mayHaveLineDirective(src []byte) bool {
+	if w.store != nil {
+		return len(w.store.LineDirs) > 0
+	}
+	return bytes.Contains(src, []byte("//line ")) || bytes.Contains(src, []byte("/*line "))
 }
 
 func (w *worker) start() time.Time {
@@ -268,7 +316,7 @@ func (r *run) file(w *worker, path string) {
 	var p cache.Probe
 	if c != nil {
 		p = c.Probe(path)
-		if p.Known && r.replay(&p, path) {
+		if p.Known && r.replay(w, &p, path) {
 			return
 		}
 	}
@@ -284,13 +332,13 @@ func (r *run) file(w *worker, path string) {
 		return
 	}
 	cached := c != nil && src != nil
-	if cached && c.Read(&p, src) && r.replay(&p, path) {
+	if cached && c.Read(&p, src) && r.replay(w, &p, path) {
 		return
 	}
 	if !ok {
 		r.excluded.Add(1)
 		if cached {
-			c.Put(&p, encode(outcome{excluded: true}), false)
+			c.Put(&p, encode(outcome{excluded: true}))
 		}
 		return
 	}
@@ -301,10 +349,10 @@ func (r *run) file(w *worker, path string) {
 	if !filepath.IsAbs(abs) {
 		abs = filepath.Join(r.cwd, abs)
 	}
-	rel, _ := r.opts.Module.Rel(abs)
-	in := port.File{Src: src, Test: strings.HasSuffix(path, "_test.go"), Path: path, PkgPath: r.opts.Module.PkgPath(abs), Rel: rel, Module: r.opts.Module.Path}
+	rel, pkg := r.opts.Module.Place(abs)
+	in := port.File{Src: src, Test: strings.HasSuffix(path, "_test.go"), Path: path, PkgPath: pkg, Rel: rel, Module: r.opts.Module.Path}
 	w.lazy = false
-	w.fset = token.NewFileSet()
+	w.fset, w.pending, w.store = token.NewFileSet(), nil, nil
 	check := r.checkAST
 	switch {
 	case r.skipsGenerated(w, src):
@@ -320,13 +368,13 @@ func (r *run) file(w *worker, path string) {
 	if r.opts.Filter != nil {
 		local = r.opts.Filter(in, w.fset, local)
 	}
-	if !r.opts.Physical && len(local) > 0 && (bytes.Contains(src, []byte("//line ")) || bytes.Contains(src, []byte("/*line "))) {
+	if !r.opts.Physical && len(local) > 0 && w.mayHaveLineDirective(src) {
 		local = directivePositions(w.fset, path, local)
 	}
 	if cached {
-		c.Put(&p, encode(outcome{shallow: w.lazy, bytes: len(src), findings: local}), len(local) > 0)
+		c.Put(&p, encode(outcome{shallow: w.lazy, bytes: len(src), findings: local}))
 	}
-	r.add(local)
+	w.add(local)
 }
 
 func (r *run) load(w *worker, path string) ([]byte, bool, error) {
@@ -345,7 +393,7 @@ func (r *run) load(w *worker, path string) ([]byte, bool, error) {
 
 const keepBuffer = 1 << 20
 
-func (r *run) replay(p *cache.Probe, path string) bool {
+func (r *run) replay(w *worker, p *cache.Probe, path string) bool {
 	v, ok := r.opts.Cache.Get(p)
 	if !ok {
 		return false
@@ -365,17 +413,23 @@ func (r *run) replay(p *cache.Probe, path string) bool {
 		r.shallowFiles.Add(1)
 		r.shallowBytes.Add(int64(o.bytes))
 	}
-	r.add(o.findings)
+	w.add(o.findings)
 	return true
 }
 
-func (r *run) add(found []port.Finding) {
+func (w *worker) add(found []port.Finding) {
 	if len(found) == 0 {
 		return
 	}
-	r.mu.Lock()
-	r.chunks = append(r.chunks, found)
-	r.mu.Unlock()
+	port.SortFindingsStable(found)
+	name := found[0].Pos.Filename
+	for i := range found {
+		if found[i].Pos.Filename != name {
+			w.mixed = true
+			break
+		}
+	}
+	w.chunks = append(w.chunks, found)
 }
 
 func (r *run) skipsGenerated(w *worker, src []byte) bool {
@@ -415,18 +469,29 @@ func (r *run) checkGenerated(w *worker, in *port.File) ([]port.Finding, error) {
 }
 
 func (r *run) gather() {
-	n := 0
-	for _, c := range r.chunks {
+	var chunks [][]port.Finding
+	n, mixed := 0, false
+	for _, w := range r.workers {
+		chunks = append(chunks, w.chunks...)
+		mixed = mixed || w.mixed
+	}
+	for _, c := range chunks {
 		n += len(c)
 	}
 	if n == 0 {
 		return
 	}
+	r.sorted = !mixed
+	if r.sorted {
+		slices.SortFunc(chunks, func(a, b []port.Finding) int { return strings.Compare(a[0].Pos.Filename, b[0].Pos.Filename) })
+		for i := 1; r.sorted && i < len(chunks); i++ {
+			r.sorted = chunks[i-1][0].Pos.Filename != chunks[i][0].Pos.Filename
+		}
+	}
 	r.res.Findings = make([]port.Finding, 0, n)
-	for _, c := range r.chunks {
+	for _, c := range chunks {
 		r.res.Findings = append(r.res.Findings, c...)
 	}
-	r.chunks = nil
 }
 
 func (r *run) checkAST(w *worker, in *port.File) ([]port.Finding, error) {
@@ -485,13 +550,15 @@ func (r *run) checkStore(w *worker, in *port.File) ([]port.Finding, error) {
 		return r.checkAST(w, in)
 	}
 	w.res.Reset()
-	t := shallow.NewTree(*in, s, token.Pos(s.TokenFile(w.fset, in.Path).Base()), !w.sp.Lazy(), &w.res)
+	w.pending, w.pendingPath, w.store = s, in.Path, s
+	t := shallow.NewTree(*in, s, token.Pos(w.fset.Base()), !w.sp.Lazy(), &w.res)
 	var local []port.Finding
 	rest := r.storeRules(w, t, r.opts.Rules, &local)
 	filtered := r.opts.Filter != nil && r.opts.FilterBodies(in.Src)
 	if len(rest) == 0 && !filtered {
 		if w.sp.Lazy() {
 			began := w.start()
+			w.addFile()
 			err := w.sp.CheckBodies(w.fset, in.Path, in.Src)
 			w.stop(TimedPhase, "check-bodies", began)
 			if err != nil {
@@ -503,7 +570,8 @@ func (r *run) checkStore(w *worker, in *port.File) ([]port.Finding, error) {
 	}
 	if !t.Full {
 		began := w.start()
-		err := w.sp.ParseBodies(w.fset, in.Path, in.Src)
+		w.addFile()
+		err := r.parseBodies(w, t, rest, filtered, &local, in)
 		w.stop(TimedPhase, "parse-bodies", began)
 		if err != nil {
 			return nil, err
@@ -513,9 +581,35 @@ func (r *run) checkStore(w *worker, in *port.File) ([]port.Finding, error) {
 	}
 	r.storeRules(w, t, rest, &local)
 	if filtered {
+		w.addFile()
 		in.AST = w.sp.Convert(w.fset, in.Path)
 	}
 	return local, nil
+}
+
+func (r *run) parseBodies(w *worker, t shallow.Tree, rest []port.SyntaxRule, filtered bool, local *[]port.Finding, in *port.File) error {
+	if filtered {
+		return w.sp.ParseBodies(w.fset, in.Path, in.Src)
+	}
+	w.pickers = w.pickers[:0]
+	for _, rule := range rest {
+		bp, ok := w.state(rule, local).visitor.(shallow.BodyPicker)
+		if !ok {
+			return w.sp.ParseBodies(w.fset, in.Path, in.Src)
+		}
+		w.pickers = append(w.pickers, bp)
+	}
+	w.tree = t
+	return w.sp.ParseBodiesIf(w.fset, in.Path, in.Src, w.wants)
+}
+
+func (w *worker) wants(open, close uint32) bool {
+	for _, p := range w.pickers {
+		if p.Wants(w.tree, open, close) {
+			return true
+		}
+	}
+	return false
 }
 
 func (r *run) storeRules(w *worker, t shallow.Tree, rules []port.SyntaxRule, local *[]port.Finding) []port.SyntaxRule {

@@ -46,15 +46,29 @@ func Run[W any](files []string, workers int, s Schedule, newWorker func() W, eac
 }
 
 func pool[W any](files []string, workers int, newWorker func() W, each func(W, string)) {
+	feedPool(func(emit func(string)) {
+		for _, f := range files {
+			emit(f)
+		}
+	}, workers, newWorker, each)
+}
+
+// RunFeed is Run with the Pool schedule for a producer that emits paths while the workers already process them.
+func RunFeed[W any](feed func(emit func(string)), workers int, newWorker func() W, each func(W, string)) {
+	if workers < 1 {
+		workers = runtime.GOMAXPROCS(0)
+	}
+	feedPool(feed, workers, newWorker, each)
+}
+
+func feedPool[W any](feed func(emit func(string)), workers int, newWorker func() W, each func(W, string)) {
 	ch := make(chan string, 1024)
 	spawn(workers, newWorker, func(w W) {
 		for p := range ch {
 			each(w, p)
 		}
 	})(func() {
-		for _, f := range files {
-			ch <- f
-		}
+		feed(func(p string) { ch <- p })
 		close(ch)
 	})
 }
@@ -124,8 +138,11 @@ func spawn[W any](workers int, newWorker func() W, body func(W)) func(feed func(
 }
 
 // OncePerPackage keeps each package-scoped finding once per directory, package name, rule and message, on the first
-// file in order, a non-test file before a test file. The findings must be sorted.
+// file in order, a non-test file before a test file. The findings must be sorted; the result reuses their storage.
 func OncePerPackage(sorted []port.Finding) []port.Finding {
+	if len(sorted) == 0 {
+		return nil
+	}
 	type key struct{ dir, pkg, rule, message string }
 	test := func(f port.Finding) bool { return strings.HasSuffix(f.Pos.Filename, "_test.go") }
 	keyOf := func(f port.Finding) key { return key{filepath.Dir(f.Pos.Filename), f.Package, f.Rule, f.Message} }
@@ -139,12 +156,9 @@ func OncePerPackage(sorted []port.Finding) []port.Finding {
 			best[k] = i
 		}
 	}
-	var out []port.Finding
+	out := sorted[:0]
 	for i, f := range sorted {
 		if f.Package == "" || best[keyOf(f)] == i {
-			if out == nil {
-				out = make([]port.Finding, 0, len(sorted))
-			}
 			out = append(out, f)
 		}
 	}

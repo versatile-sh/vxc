@@ -53,7 +53,8 @@ func TestOncePerPackageEqualsTheReference(t *testing.T) {
 	for _, n := range []int{0, 1, 2, 20, 500, 5000} {
 		for _, packages := range []int{0, 1, 4} {
 			in := manyFindings(r, n, packages)
-			if got, want := engine.OncePerPackage(in), referenceOncePerPackage(in); !slices.Equal(got, want) || (got == nil) != (want == nil) {
+			want := referenceOncePerPackage(in)
+			if got := engine.OncePerPackage(slices.Clone(in)); !slices.Equal(got, want) || (got == nil) != (want == nil) {
 				t.Fatalf("n=%d packages=%d: %d findings, reference %d", n, packages, len(got), len(want))
 			}
 		}
@@ -62,8 +63,10 @@ func TestOncePerPackageEqualsTheReference(t *testing.T) {
 
 func BenchmarkOncePerPackage(b *testing.B) {
 	in := manyFindings(rand.New(rand.NewPCG(1, 2)), 68000, 0)
+	work := make([]port.Finding, len(in))
 	b.ReportAllocs()
 	for b.Loop() {
-		engine.OncePerPackage(in)
+		copy(work, in)
+		engine.OncePerPackage(work)
 	}
 }

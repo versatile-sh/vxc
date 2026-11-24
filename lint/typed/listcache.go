@@ -219,7 +219,7 @@ func sumsOf(r *cache.Run, fset *token.FileSet, file string) (fileSums, error) {
 	if r != nil {
 		r.Read(&p, data)
 		r.Get(&p)
-		r.Put(&p, append(s.sum[:], s.head[:]...), false)
+		r.Put(&p, append(s.sum[:], s.head[:]...))
 	}
 	return s, nil
 }

@@ -20,7 +20,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-const cacheSchema = "vxlint-syntax-1"
+const cacheSchema = "vxlint-syntax-2"
 
 type cacheUsage struct {
 	Dir       string      `json:"dir"`
@@ -132,10 +132,17 @@ func beginCache(c cacheRun) (*cache.Run, error) {
 	return run, nil
 }
 
+func optionsBytes(o rules.Options) []byte {
+	b, err := json.Marshal(o)
+	if err != nil {
+		return fmt.Appendf(nil, "%#v", o)
+	}
+	return b
+}
+
 func fileContext(cfg *rules.Config, chosen []port.SyntaxRule) func(string) []byte {
-	var options sync.Map
-	return func(path string) []byte {
-		rel := cfg.Rel(path)
+	var options, memo sync.Map
+	build := func(rel string) []byte {
 		b := make([]byte, 0, len(chosen)+1)
 		for _, r := range chosen {
 			b = append(b, byte(cfg.Level(r.Name(), rel)))
@@ -144,8 +151,29 @@ func fileContext(cfg *rules.Config, chosen []port.SyntaxRule) func(string) []byt
 		key := cfg.OptionsKey(rel)
 		o, ok := options.Load(key)
 		if !ok {
-			o, _ = options.LoadOrStore(key, fmt.Appendf(nil, "%#v", cfg.OptionsFor(rel)))
+			o, _ = options.LoadOrStore(key, optionsBytes(cfg.OptionsFor(rel)))
 		}
 		return append(b, o.([]byte)...)
+	}
+	return func(path string) []byte {
+		rel := cfg.Rel(path)
+		bits, ok := cfg.Matches(rel)
+		if !ok {
+			return build(rel)
+		}
+		if v, hit := memo.Load(bits); hit {
+			return v.([]byte)
+		}
+		v, _ := memo.LoadOrStore(bits, build(rel))
+		return v.([]byte)
+	}
+}
+
+func closeCache(results *cache.Run, warn io.Writer) {
+	if results == nil {
+		return
+	}
+	if err := results.Close(); err != nil {
+		fmt.Fprintf(warn, "warning: the result cache was not fully written: %v\n", err)
 	}
 }

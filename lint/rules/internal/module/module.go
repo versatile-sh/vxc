@@ -20,7 +20,10 @@ func Within(modulePath, importPath string) (string, bool) {
 	if importPath == modulePath {
 		return "", true
 	}
-	return strings.CutPrefix(importPath, modulePath+"/")
+	if len(importPath) > len(modulePath) && importPath[len(modulePath)] == '/' && strings.HasPrefix(importPath, modulePath) {
+		return importPath[len(modulePath)+1:], true
+	}
+	return importPath, false
 }
 
 // Top returns the first element of a module-relative path.
@@ -52,14 +55,21 @@ func TestKit(rel string) bool {
 // HasDir reports whether any directory element of the file's module-relative path is one of names; outside a known
 // module the slash form of the file's own directory is used.
 func HasDir(f port.File, names ...string) bool {
+	if len(names) == 0 {
+		return false
+	}
 	dir, ok := Rel(f)
 	if !ok {
 		dir = filepath.ToSlash(filepath.Dir(f.Path))
 	}
-	for _, e := range strings.Split(dir, "/") {
+	for {
+		e, rest, more := strings.Cut(dir, "/")
 		if slices.Contains(names, e) {
 			return true
 		}
+		if !more {
+			return false
+		}
+		dir = rest
 	}
-	return false
 }

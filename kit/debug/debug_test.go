@@ -24,6 +24,7 @@ func TestBegin(t *testing.T) {
 		out   string
 	}{
 		{"all", "cpu,heap,allocs,trace,counters", []string{"cpu.pprof", "heap.pprof", "allocs.pprof", "trace.out", "report.json"}, "test.counter"},
+		{"contention", "mutex,block,counters", []string{"mutex.pprof", "block.pprof", "report.json"}, "test.counter"},
 		{"counters only", "counters", []string{"report.json"}, "test.span"},
 		{"unknown mode", "bogus,counters", []string{"report.json"}, `unknown mode "bogus"`},
 		{"live without tag", "live", []string{"report.json"}, "vxc debug"},

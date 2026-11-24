@@ -170,20 +170,15 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 		typedRun = startTyped(run, &warn, errOut, typedapi.Request{Root: abs, Names: analyzerNames(analyzers), Settings: typedSettings(cfg), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: splitList(*tags), Workers: *workers, Remote: *remote})
 		defer func() { _, _ = typedRun() }()
 	}
-	files, err := golang.Files(root)
-	if err != nil {
-		return err
-	}
-	found := len(files)
-	files = dropExcluded(files, cfg)
+	walk := startWalk(root)
+	defer walk.stop()
 	scope, err := nf.load(context.Background())
 	if err != nil {
 		return err
 	}
-	files = scope.files(files)
-	if found == 0 && !scope.on() {
-		return fmt.Errorf("no Go files found under %s", root)
-	}
+	found := 0
+	excluded, kept := excludedBy(cfg), scope.keeper()
+	feed := walk.feed(excluded, kept, &found)
 	build := golang.NewBuild(splitList(*tags), os.Environ())
 	shallow := !*fullParse && (cfg == nil || !cfg.FullParse)
 	filter, filterBodies := newFilter(cfg, chosen, *ignoreNolint)
@@ -198,14 +193,17 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 		if *timings {
 			clock = time.Now
 		}
-		res = service.Lint(files, service.Options{Clock: clock, Rules: chosen, Load: build.Load, LoadInto: build.LoadInto, Workers: *workers, Schedule: sched, Module: golang.Module{Root: modRoot, Path: mod}, Filter: filter, FilterBodies: filterBodies, Shallow: shallow, Physical: *physical, FailUnreadable: *failUnreadable, Cache: results})
-		if results != nil {
-			if err := results.Close(); err != nil {
-				fmt.Fprintf(errOut, "warning: the result cache was not fully written: %v\n", err)
-			}
-		}
+		res = service.LintFeed(feed, service.Options{Clock: clock, Rules: chosen, Load: build.Load, LoadInto: build.LoadInto, Workers: *workers, Schedule: sched, Module: golang.Module{Root: modRoot, Path: mod}, Filter: filter, FilterBodies: filterBodies, Shallow: shallow, Physical: *physical, FailUnreadable: *failUnreadable, Cache: results})
+		closeCache(results, errOut)
 	} else {
-		res.Files = len(files)
+		feed(func(string) { res.Files++ })
+	}
+	if err := walk.err(); err != nil {
+		return err
+	}
+	if found == 0 && !scope.on() {
+		_, _ = delegated()
+		return fmt.Errorf("no Go files found under %s", root)
 	}
 	for _, e := range res.Errors {
 		fmt.Fprintln(errOut, e)

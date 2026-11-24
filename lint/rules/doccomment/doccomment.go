@@ -4,8 +4,6 @@ package doccomment
 
 import (
 	"bytes"
-	"regexp"
-	"sync"
 
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/golang/shallow"
@@ -18,8 +16,6 @@ import (
 const Name = "doc-comment"
 
 const maxLines = 2
-
-var exampleOutput = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^//\s*(Unordered output|Output):`) })
 
 // Rule reports missing, long or misplaced doc comments and every inline, trailing or block comment.
 type Rule struct{ port.NoBodies }
@@ -67,10 +63,13 @@ func (c *checker) file() {
 	pkg := int(c.s.TokOff[c.t.Package()])
 	for i := range c.s.Groups {
 		g := uint32(i) + 1
+		if c.seen[g] {
+			continue
+		}
 		list := c.t.Group(g)
 		last := list[len(list)-1]
 		end := int(c.s.TokOff[last]) + len(c.t.Text(last))
-		if c.seen[g] || end < pkg || c.allDirectives(g) || exampleOutput().Match(c.t.Text(list[0])) {
+		if end < pkg || c.allDirectives(g) || isExampleOutput(c.t.Text(list[0])) {
 			continue
 		}
 		c.report(c.t.Tok(list[0]), "inline comment: delete it, or fold real knowledge into the doc comment of an exported symbol")
@@ -241,4 +240,19 @@ func (c *checker) allDirectives(g uint32) bool {
 		}
 	}
 	return true
+}
+
+func hasPrefix(b []byte, p string) bool { return len(b) >= len(p) && string(b[:len(p)]) == p }
+
+func space(c byte) bool { return c == ' ' || c == '\t' || c == '\n' || c == '\f' || c == '\r' }
+
+func isExampleOutput(b []byte) bool {
+	if len(b) < 2 || b[0] != '/' || b[1] != '/' {
+		return false
+	}
+	r := b[2:]
+	for len(r) > 0 && space(r[0]) {
+		r = r[1:]
+	}
+	return hasPrefix(r, "Output:") || hasPrefix(r, "Unordered output:")
 }

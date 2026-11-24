@@ -134,11 +134,11 @@ func selectRules(spec string, cfg *rules.Config) ([]port.SyntaxRule, *rules.Conf
 	}), cfg, nil
 }
 
-func dropExcluded(files []string, cfg *rules.Config) []string {
+func excludedBy(cfg *rules.Config) func(path string) bool {
 	if cfg == nil || len(cfg.Exclude) == 0 && len(cfg.ExcludeRE) == 0 {
-		return files
+		return func(string) bool { return false }
 	}
-	return slices.DeleteFunc(files, func(f string) bool { return cfg.Excluded(cfg.Rel(f)) })
+	return func(path string) bool { return cfg.Excluded(cfg.Rel(path)) }
 }
 
 func countErrors(found []port.Finding) int {

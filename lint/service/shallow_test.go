@@ -250,3 +250,56 @@ func TestAFileLintedAfterAnotherOnTheSameWorkerKeepsItsFindings(t *testing.T) {
 		t.Fatalf("%d findings linting each file alone, %d linting them on one worker: a node id or list outlived its file", len(alone), len(together))
 	}
 }
+
+func TestLineDirectivesMoveFindingsAlikeOnTheStoreAndGoParserPaths(t *testing.T) {
+	dir := t.TempDir()
+	src := "package p\n\n//line moved.go:100\nfunc Exported() {}\n\n/*line other.go:7:3*/ func Second() {}\n\nfunc Plain() {}\n"
+	plain := "package p\n\nfunc Plain() {}\n"
+	var files []string
+	for name, body := range map[string]string{"a.go": src, "b.go": plain} {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		files = append(files, p)
+	}
+	slices.Sort(files)
+	for _, physical := range []bool{false, true} {
+		base := service.Options{Rules: allRules(), Load: golang.Load, Workers: 1, Physical: physical}
+		viaStore, viaParser := base, base
+		viaStore.Shallow = true
+		got, want := service.Lint(files, viaStore), service.Lint(files, viaParser)
+		if len(got.Findings) < 3 || !slices.Equal(got.Findings, want.Findings) {
+			t.Fatalf("physical=%v: store path %v, go/parser path %v", physical, got.Findings, want.Findings)
+		}
+		moved := false
+		for _, f := range got.Findings {
+			moved = moved || strings.HasSuffix(f.Pos.Filename, "moved.go") || strings.HasSuffix(f.Pos.Filename, "other.go")
+		}
+		if moved == physical {
+			t.Fatalf("physical=%v: findings %v", physical, got.Findings)
+		}
+	}
+}
+
+func TestBodiesWithoutACandidateAreOnlyValidated(t *testing.T) {
+	src := "package p\n\nimport (\n\t\"fmt\"\n\t\"time\"\n)\n\nvar top = time.Now()\n\nfunc A() { fmt.Sprint(1) }\n\nfunc B() time.Time {\n\tif true {\n\t\treturn time.Now()\n\t}\n\treturn time.Time{}\n}\n\nfunc C() { go func() { _ = time.Now() }() }\n\nfunc D() int { x := 1; return x }\n"
+	p := filepath.Join(t.TempDir(), "f.go")
+	if err := os.WriteFile(p, []byte(src), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	opts := func(shallow bool) service.Options {
+		return service.Options{Rules: allRules(), Load: golang.Load, Shallow: shallow, Module: thisModule()}
+	}
+	full, got := service.Lint([]string{p}, opts(false)), service.Lint([]string{p}, opts(true))
+	if len(full.Findings) < 3 || !slices.Equal(full.Findings, got.Findings) {
+		t.Fatalf("go/parser %v, shallow %v", full.Findings, got.Findings)
+	}
+	broken := filepath.Join(t.TempDir(), "g.go")
+	if err := os.WriteFile(broken, []byte(strings.Replace(src, "return x }", "return x +}", 1)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if res := service.Lint([]string{broken}, opts(true)); len(res.Errors) != 1 {
+		t.Fatalf("errors = %v, want the syntax error of a body no rule reads", res.Errors)
+	}
+}

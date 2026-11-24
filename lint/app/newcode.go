@@ -92,18 +92,12 @@ func (c newCode) on() bool {
 	return c.changes != nil
 }
 
-func (c newCode) files(files []string) []string {
+func (c newCode) keeper() func(path string) bool {
 	if !c.on() {
-		return files
+		return func(string) bool { return true }
 	}
 	dirs := c.changes.Dirs()
-	kept := files[:0:0]
-	for _, f := range files {
-		if dirs[filepath.ToSlash(filepath.Dir(c.rel(f)))] {
-			kept = append(kept, f)
-		}
-	}
-	return kept
+	return func(path string) bool { return dirs[filepath.ToSlash(filepath.Dir(c.rel(path)))] }
 }
 
 func (c newCode) findings(fs []port.Finding) []port.Finding {

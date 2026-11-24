@@ -528,8 +528,8 @@ func (c *Config[O]) Rel(file string) string {
 	if c == nil {
 		return filepath.ToSlash(file)
 	}
-	if d := c.Dir; len(file) > len(d) && file[len(d)] == filepath.Separator && strings.HasPrefix(file, d) && filepath.IsAbs(file) &&
-		filepath.Clean(file) == file && filepath.Clean(d) == d {
+	if d := c.Dir; len(d) > 0 && len(file) > len(d) && file[len(d)] == filepath.Separator && strings.HasPrefix(file, d) && filepath.IsAbs(file) &&
+		filepath.Clean(file) == file {
 		return filepath.ToSlash(file[len(d)+1:])
 	}
 	abs, err := filepath.Abs(file)
@@ -618,6 +618,23 @@ func (c *Config[O]) OptionsKey(rel string) string {
 	return key.String()
 }
 
+// Matches reports which overrides apply to the file rel, one bit per override in order; ok is false past 64 overrides.
+// Two files with the same bits get the same levels and options.
+func (c *Config[O]) Matches(rel string) (bits uint64, ok bool) {
+	if c == nil {
+		return 0, true
+	}
+	if len(c.Overrides) > 64 {
+		return 0, false
+	}
+	for i, ov := range c.Overrides {
+		if anyMatch(ov.Files, rel) {
+			bits |= 1 << i
+		}
+	}
+	return bits, true
+}
+
 // OptionsFor returns the options for the file rel: the file's options with the options of each matching override applied in
 // order, key by key.
 func (c *Config[O]) OptionsFor(rel string) O {
@@ -625,7 +642,7 @@ func (c *Config[O]) OptionsFor(rel string) O {
 	if c == nil {
 		return zero
 	}
-	o := c.Options
+	o := clone(c.Options)
 	for _, ov := range c.Overrides {
 		if ov.options != nil && anyMatch(ov.Files, rel) {
 			_ = ov.options.Decode(&o)

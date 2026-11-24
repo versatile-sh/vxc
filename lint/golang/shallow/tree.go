@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"go/ast"
 	"go/token"
+	"math"
 	"strconv"
 	"unicode"
 	"unicode/utf8"
@@ -33,10 +34,16 @@ type Resolution struct {
 	done    bool
 	imports []Import
 	listed  bool
+
+	generated int8
+	pkg       string
+	pkgDone   bool
 }
 
 // Reset forgets the resolution and the imports of the previous file or of its lazy bodies.
-func (r *Resolution) Reset() { r.done, r.listed = false, false }
+func (r *Resolution) Reset() {
+	r.done, r.listed, r.generated, r.pkgDone = false, false, 0, false
+}
 
 // NewTree returns the Tree of store s for f, at base, resolving identifiers into res when a rule asks.
 func NewTree(f port.File, s *vx.File, base token.Pos, full bool, res *Resolution) Tree {
@@ -126,14 +133,28 @@ func (t Tree) Package() uint32 { return t.Store.Root(1).Tok() }
 
 // PackageName returns the name of the package clause.
 func (t Tree) PackageName() string {
+	if t.res.pkgDone {
+		return t.res.pkg
+	}
 	name, _ := t.Ident(t.Store.Root(1).Name())
-	return string(name)
+	t.res.pkg, t.res.pkgDone = string(name), true
+	return t.res.pkg
 }
 
 var generatedPrefix, generatedSuffix = []byte("// Code generated "), []byte(" DO NOT EDIT.")
 
 // Generated reports whether a comment before the package clause marks the file generated, as go/ast's IsGenerated.
 func (t Tree) Generated() bool {
+	if t.res.generated == 0 {
+		t.res.generated = 2
+		if t.markedGenerated() {
+			t.res.generated = 1
+		}
+	}
+	return t.res.generated == 1
+}
+
+func (t Tree) markedGenerated() bool {
 	pkg := t.Store.TokOff[t.Package()]
 	for _, c := range t.Store.Comments {
 		if t.Store.TokOff[c] > pkg {
@@ -194,10 +215,14 @@ func unquote(b []byte) (string, bool) {
 // Selects reports whether the tokens hold qualifier.Name, comments allowed around the period, with Name accepted by
 // match, or a bare identifier bare accepts; it is a superset of the selectors and identifiers go/ast holds.
 func (t Tree) Selects(qualifier func(q []byte) bool, match func(q, name []byte) bool, bare func(name []byte) bool) bool {
+	return t.SelectsIn(0, math.MaxUint32, qualifier, match, bare)
+}
+
+// SelectsIn is Selects over the tokens from, inclusive, to to, exclusive.
+func (t Tree) SelectsIn(from, to uint32, qualifier func(q []byte) bool, match func(q, name []byte) bool, bare func(name []byte) bool) bool {
 	kinds := t.Store.TokKind
-	for i, k := range kinds {
-		tok := uint32(i)
-		switch {
+	for tok := from; tok < to && int(tok) < len(kinds); tok++ {
+		switch k := kinds[tok]; {
 		case k == scan.Period && qualifier != nil:
 			x, sel := t.skip(tok, -1), t.skip(tok, 1)
 			if x != vx.NoTok && sel != vx.NoTok && kinds[x] == scan.Ident && kinds[sel] == scan.Ident {

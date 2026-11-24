@@ -228,9 +228,9 @@ func TestCorruptCacheFilesAreIgnoredAndRewritten(t *testing.T) {
 	if corrupt(string(filepath.Separator)+"index"+string(filepath.Separator)) == 0 {
 		t.Fatal("no index written")
 	}
-	f.relinted("b.go")
-	if corrupt(string(filepath.Separator)+"entries"+string(filepath.Separator)) == 0 || corrupt(string(filepath.Separator)+"index"+string(filepath.Separator)) == 0 {
-		t.Fatal("no entry written")
+	f.relinted("a.go", "b.go")
+	if corrupt(string(filepath.Separator)+"index"+string(filepath.Separator)) == 0 {
+		t.Fatal("no index rewritten")
 	}
 	f.relinted("a.go", "b.go")
 	f.relinted()

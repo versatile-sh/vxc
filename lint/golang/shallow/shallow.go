@@ -25,6 +25,8 @@ type Parser struct {
 	f      *vx.File
 	bodies []body
 	ids    []vx.NodeID
+
+	skipped []vx.NodeID
 }
 
 type body struct {
@@ -88,6 +90,20 @@ func (p *Parser) Lazy() bool { return len(p.bodies) > 0 }
 // ParseBodies parses the lazy bodies of the last store, src; when vxc_parser rejects one it returns go/parser's error.
 func (p *Parser) ParseBodies(fset *token.FileSet, path string, src []byte) error {
 	return p.settle(p.parseBodies(), fset, path, src)
+}
+
+// ParseBodiesIf parses the lazy bodies of the last store for which want, given the tokens of the braces, is true and only
+// validates the others; when vxc_parser rejects one it returns go/parser's error.
+func (p *Parser) ParseBodiesIf(fset *token.FileSet, path string, src []byte, want func(open, close uint32) bool) error {
+	p.ids, p.skipped = p.ids[:0], p.skipped[:0]
+	for _, b := range p.bodies {
+		if want(b.open, b.close) {
+			p.ids = append(p.ids, b.id)
+		} else {
+			p.skipped = append(p.skipped, b.id)
+		}
+	}
+	return p.settle(p.p.ParseBodies(p.ids) == nil && p.p.CheckBodies(p.skipped) == nil, fset, path, src)
 }
 
 // CheckBodies validates the lazy bodies of the last store without building their nodes; when one is not proven valid it

@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
+	"sync/atomic"
 
 	"golang.org/x/mod/modfile"
 )
@@ -15,27 +17,109 @@ import (
 // Files returns every .go file under root in lexical order, skipping nested modules and the directories the go tool ignores.
 // A symlinked root is resolved first; a symlink to a directory is not a Go file.
 func Files(root string) ([]string, error) {
-	root, err := filepath.EvalSymlinks(root)
-	if err != nil {
-		return nil, err
-	}
 	var out []string
-	err = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if d.IsDir() {
-			if p != root && skipDir(p, d.Name()) {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		if strings.HasSuffix(d.Name(), ".go") && !ignoredName(d.Name()) && !linksToDir(p, d) {
-			out = append(out, p)
-		}
-		return nil
+	err := WalkFiles(root, func(p string) bool {
+		out = append(out, p)
+		return true
 	})
 	return out, err
+}
+
+// WalkFiles calls emit with each file Files would return, in the same order, while the directories are still being read; it stops when emit returns false.
+func WalkFiles(root string, emit func(path string) bool) error {
+	root, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		return err
+	}
+	info, err := os.Lstat(root)
+	if err != nil {
+		return err
+	}
+	if !info.IsDir() {
+		if d := fs.FileInfoToDirEntry(info); goFile(root, d) {
+			emit(root)
+		}
+		return nil
+	}
+	w := &walk{sem: make(chan struct{}, walkers)}
+	defer w.wg.Wait()
+	defer w.stopped.Store(true)
+	n := w.dir(root)
+	_, err = n.emit(emit)
+	return err
+}
+
+const walkers = 16
+
+type walk struct {
+	sem     chan struct{}
+	wg      sync.WaitGroup
+	stopped atomic.Bool
+}
+
+type dirNode struct {
+	parts []part
+	err   error
+	ready chan struct{}
+}
+
+type part struct {
+	file string
+	sub  *dirNode
+}
+
+func (w *walk) dir(dir string) *dirNode {
+	n := &dirNode{ready: make(chan struct{})}
+	w.wg.Go(func() { w.read(n, dir) })
+	return n
+}
+
+func (w *walk) read(n *dirNode, dir string) {
+	defer close(n.ready)
+	if w.stopped.Load() {
+		return
+	}
+	w.sem <- struct{}{}
+	entries, err := os.ReadDir(dir)
+	<-w.sem
+	if err != nil {
+		n.err = err
+		return
+	}
+	n.parts = make([]part, len(entries))
+	for i, d := range entries {
+		p := filepath.Join(dir, d.Name())
+		switch {
+		case d.IsDir():
+			if !skipDir(p, d.Name()) {
+				n.parts[i].sub = w.dir(p)
+			}
+		case goFile(p, d):
+			n.parts[i].file = p
+		}
+	}
+}
+
+func (n *dirNode) emit(f func(string) bool) (bool, error) {
+	<-n.ready
+	if n.err != nil {
+		return true, n.err
+	}
+	for i := range n.parts {
+		if file := n.parts[i].file; file != "" && !f(file) {
+			return false, nil
+		}
+		if sub := n.parts[i].sub; sub != nil {
+			if more, err := sub.emit(f); !more || err != nil {
+				return more, err
+			}
+		}
+	}
+	return true, nil
+}
+
+func goFile(path string, d fs.DirEntry) bool {
+	return strings.HasSuffix(d.Name(), ".go") && !ignoredName(d.Name()) && !linksToDir(path, d)
 }
 
 // Locate finds the module that holds dir by walking up to the nearest go.mod and returns its absolute root and path.

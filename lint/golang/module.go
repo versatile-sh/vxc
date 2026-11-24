@@ -16,7 +16,16 @@ func (m Module) Rel(file string) (string, bool) {
 	if m.Path == "" {
 		return "", false
 	}
-	rel, err := filepath.Rel(m.Root, filepath.Dir(file))
+	dir := filepath.Dir(file)
+	if r := m.Root; len(r) > 0 && filepath.IsAbs(r) && filepath.Clean(r) == r {
+		switch {
+		case dir == r:
+			return "", true
+		case len(dir) > len(r) && dir[len(r)] == filepath.Separator && strings.HasPrefix(dir, r) && filepath.IsAbs(dir):
+			return filepath.ToSlash(dir[len(r)+1:]), true
+		}
+	}
+	rel, err := filepath.Rel(m.Root, dir)
 	rel = filepath.ToSlash(rel)
 	if err != nil || rel == ".." || strings.HasPrefix(rel, "../") {
 		return "", false
@@ -27,14 +36,20 @@ func (m Module) Rel(file string) (string, bool) {
 	return rel, true
 }
 
-// PkgPath returns the import path of the package that holds file, or "" when the file is outside the module.
-func (m Module) PkgPath(file string) string {
+// Place returns the module-relative directory and the import path of file's package, as Rel and PkgPath.
+func (m Module) Place(file string) (rel, pkg string) {
 	rel, ok := m.Rel(file)
 	switch {
 	case !ok:
-		return ""
+		return "", ""
 	case rel == "":
-		return m.Path
+		return "", m.Path
 	}
-	return m.Path + "/" + rel
+	return rel, m.Path + "/" + rel
+}
+
+// PkgPath returns the import path of the package that holds file, or "" when the file is outside the module.
+func (m Module) PkgPath(file string) string {
+	_, pkg := m.Place(file)
+	return pkg
 }

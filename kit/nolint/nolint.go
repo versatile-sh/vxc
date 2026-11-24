@@ -70,7 +70,11 @@ func Parse(fset *token.FileSet, f *ast.File) *Index {
 	if len(found) == 0 {
 		return x
 	}
-	code, starts := layout(fset, f)
+	targets := make([]int, 0, 2*len(found))
+	for _, c := range found {
+		targets = append(targets, fset.PositionFor(c.Pos(), false).Line, groupEnd[c]+1)
+	}
+	code, starts := layout(fset, f, targets)
 	for _, c := range found {
 		list, bare, _ := read(c.Text)
 		e := newEntry(fset.PositionFor(c.Pos(), false), list, bare)
@@ -111,7 +115,78 @@ func resolve(name string) string {
 	return name
 }
 
-func layout(fset *token.FileSet, f *ast.File) (code map[int]token.Pos, starts map[int][]ast.Node) {
+type lineRange struct {
+	line     int
+	from, to token.Pos
+}
+
+func layout(fset *token.FileSet, f *ast.File, targets []int) (code map[int]token.Pos, starts map[int][]ast.Node) {
+	tf := fset.File(f.Package)
+	if tf == nil {
+		return layoutAll(fset, f)
+	}
+	slices.Sort(targets)
+	targets = slices.Compact(targets)
+	ranges := make([]lineRange, 0, len(targets))
+	for _, line := range targets {
+		if line < 1 || line > tf.LineCount() {
+			continue
+		}
+		to := token.Pos(tf.Base() + tf.Size() + 1)
+		if line < tf.LineCount() {
+			to = tf.LineStart(line + 1)
+		}
+		ranges = append(ranges, lineRange{line, tf.LineStart(line), to})
+	}
+	code, starts = map[int]token.Pos{}, map[int][]ast.Node{}
+	if len(ranges) == 0 {
+		return code, starts
+	}
+	lo, hi := ranges[0].from, ranges[len(ranges)-1].to
+	find := func(pos token.Pos) int {
+		i, ok := slices.BinarySearchFunc(ranges, pos, func(r lineRange, p token.Pos) int {
+			switch {
+			case p < r.from:
+				return 1
+			case p >= r.to:
+				return -1
+			}
+			return 0
+		})
+		if !ok {
+			return 0
+		}
+		return ranges[i].line
+	}
+	mark := func(pos token.Pos) {
+		if line := find(pos); line != 0 {
+			if p, ok := code[line]; !ok || pos < p {
+				code[line] = pos
+			}
+		}
+	}
+	ast.Inspect(f, func(n ast.Node) bool {
+		switch n.(type) {
+		case nil, *ast.File, *ast.Comment, *ast.CommentGroup:
+			return true
+		}
+		if n.Pos().IsValid() && n.End().IsValid() && (n.End() < lo || n.Pos() >= hi) {
+			return false
+		}
+		switch n.(type) {
+		case ast.Decl, ast.Spec, ast.Stmt, *ast.Field:
+			if line := find(n.Pos()); line != 0 {
+				starts[line] = append(starts[line], n)
+			}
+		}
+		mark(n.Pos())
+		mark(n.End() - 1)
+		return true
+	})
+	return code, starts
+}
+
+func layoutAll(fset *token.FileSet, f *ast.File) (code map[int]token.Pos, starts map[int][]ast.Node) {
 	code, starts = map[int]token.Pos{}, map[int][]ast.Node{}
 	mark := func(pos token.Pos) {
 		line := fset.PositionFor(pos, false).Line

@@ -189,6 +189,12 @@ func (v *visitor) Plan(t shallow.Tree, report port.Report) (visit, ok bool) {
 	}
 	clear(v.names)
 	v.dots = imports(v.names, v.dots[:0], t.Imports())
+	for q, pkg := range v.names {
+		if !relevant(v.s.patterns, pkg) {
+			delete(v.names, q)
+		}
+	}
+	v.dots = slices.DeleteFunc(v.dots, func(pkg string) bool { return !relevant(v.s.patterns, pkg) })
 	if len(v.names) == 0 && len(v.dots) == 0 || !v.possible(t) {
 		return false, true
 	}
@@ -211,16 +217,48 @@ func (v *visitor) Visit(id vx.NodeID) {
 			return
 		}
 		x, pos := t.Ident(sel.X())
-		if pkg, ok := v.names[string(x)]; ok && v.info.IsUnresolved(sel.X()) && reached(t, id) {
-			name, _ := t.Ident(sel.Sel())
-			match(v.s.patterns, v.report, pos, string(x)+"."+string(name), pkg+"."+string(name))
+		pkg, ok := v.names[string(x)]
+		if !ok {
+			return
+		}
+		name, _ := t.Ident(sel.Sel())
+		if v.qualified(pkg, name) && v.info.IsUnresolved(sel.X()) && reached(t, id) {
+			v.emit(pos, string(x)+"."+string(name))
 		}
 	case vx.KindIdent:
-		if len(v.dots) > 0 && v.info.IsUnresolved(id) && st.Kind[st.Parent(id)] != vx.KindSelectorExpr && reached(t, id) {
-			name, pos := t.Ident(id)
-			for _, pkg := range v.dots {
-				match(v.s.patterns, v.report, pos, string(name), pkg+"."+string(name))
+		if len(v.dots) == 0 {
+			return
+		}
+		name, pos := t.Ident(id)
+		checked, live := false, false
+		for _, pkg := range v.dots {
+			if !v.qualified(pkg, name) {
+				continue
 			}
+			if !checked {
+				checked, live = true, v.info.IsUnresolved(id) && st.Kind[st.Parent(id)] != vx.KindSelectorExpr && reached(t, id)
+			}
+			if !live {
+				return
+			}
+			v.emit(pos, string(name))
+		}
+	}
+}
+
+func (v *visitor) qualified(pkg string, name []byte) bool {
+	return forbidden(&v.buf, v.s.patterns, pkg, name)
+}
+
+func (v *visitor) emit(pos token.Pos, src string) {
+	for _, p := range v.s.patterns {
+		if !p.matches(v.buf) {
+			continue
+		}
+		if p.msg == "" {
+			v.report(pos, "use of `%s` forbidden by pattern `%s`", src, p.re.String())
+		} else {
+			v.report(pos, "use of `%s` forbidden because %q", src, p.msg)
 		}
 	}
 }
@@ -231,6 +269,14 @@ func (v *visitor) possible(t shallow.Tree) bool {
 		bare = v.bare
 	}
 	return t.Selects(v.qualifier, v.selected, bare)
+}
+
+func (v *visitor) Wants(t shallow.Tree, open, close uint32) bool {
+	var bare func([]byte) bool
+	if len(v.dots) > 0 {
+		bare = v.bare
+	}
+	return t.SelectsIn(open+1, close, v.qualifier, v.selected, bare)
 }
 
 func (v *visitor) qualifier(q []byte) bool {
@@ -344,18 +390,6 @@ func forbidden(buf *[]byte, patterns []compiled, pkg string, name []byte) bool {
 	return false
 }
 
-func match(patterns []compiled, report port.Report, pos token.Pos, src, text string) {
-	for _, p := range patterns {
-		switch {
-		case !p.re.MatchString(text):
-		case p.msg == "":
-			report(pos, "use of `%s` forbidden by pattern `%s`", src, p.re.String())
-		default:
-			report(pos, "use of `%s` forbidden because %q", src, p.msg)
-		}
-	}
-}
-
 func imports(names map[string]string, dots []string, imps []shallow.Import) []string {
 	for _, is := range imps {
 		if !is.OK {
@@ -380,4 +414,31 @@ func pkgName(importPath string) string {
 		return path.Base(dir)
 	}
 	return base
+}
+
+func relevant(patterns []compiled, pkg string) bool {
+	for _, p := range patterns {
+		if len(p.prefix) == 0 || compatible(pkg, p.prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+func compatible(pkg string, lit []byte) bool {
+	for i, c := range lit {
+		switch {
+		case i < len(pkg):
+			if pkg[i] != c {
+				return false
+			}
+		case i == len(pkg):
+			if c != '.' {
+				return false
+			}
+		default:
+			return true
+		}
+	}
+	return true
 }

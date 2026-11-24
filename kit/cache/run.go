@@ -97,7 +97,7 @@ func (r *Run) Read(p *Probe, src []byte) bool {
 	return changed
 }
 
-// Get returns the value recorded for the file's current key, from the index or the store; the file's hash must be Known.
+// Get returns the value recorded for the file's current key in the index; the file's hash must be Known.
 func (r *Run) Get(p *Probe) ([]byte, bool) {
 	var ctx []byte
 	if r.Context != nil {
@@ -110,25 +110,11 @@ func (r *Run) Get(p *Probe) ([]byte, bool) {
 		r.keep(p, rec.val, true)
 		return rec.val, true
 	}
-	v, ok := r.store.Get(p.key)
-	if ok {
-		r.keep(p, v, true)
-	}
-	return v, ok
+	return nil, false
 }
 
-// Put records v as the file's value after a Get that missed; share also writes it to the store, where other roots find it.
-func (r *Run) Put(p *Probe, v []byte, share bool) {
-	r.keep(p, v, true)
-	if !share {
-		return
-	}
-	if err := r.store.Put(p.key, v); err != nil {
-		r.mu.Lock()
-		r.err = errors.Join(r.err, err)
-		r.mu.Unlock()
-	}
-}
+// Put records v as the file's value after a Get that missed; the value lives in the root's index only.
+func (r *Run) Put(p *Probe, v []byte) { r.keep(p, v, true) }
 
 // FileSum returns the hash of the file at path, read only when its stat does not match the index.
 func (r *Run) FileSum(path string) (Hash, error) {

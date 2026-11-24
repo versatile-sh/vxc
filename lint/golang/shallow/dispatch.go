@@ -39,6 +39,12 @@ type Visitor interface {
 	Visit(id vx.NodeID)
 }
 
+// BodyPicker is a Visitor that can tell, after Plan asked for the bodies, whether the lazy function body between the
+// tokens open and close, braces included, holds anything it would report.
+type BodyPicker interface {
+	Wants(t Tree, open, close uint32) bool
+}
+
 // RunNodes is CheckStore for a NodeRule: it plans a fresh visitor and walks the store for it alone.
 func RunNodes(r NodeRule, t Tree, report port.Report) bool {
 	v := r.Visitor()
