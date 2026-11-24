@@ -94,6 +94,36 @@ func TestExcludeEnabledAndForce(t *testing.T) {
 	}
 }
 
+func TestPerfRulesRunOnlyWhenAFileTurnsThemOn(t *testing.T) {
+	if len(rules.Off()) != 3 {
+		t.Fatalf("Off() = %v, want the three perf rules", rules.Off())
+	}
+	for _, rule := range rules.Unconfigured() {
+		if rules.Categories[rule.Name()] == "perf" {
+			t.Errorf("%s runs with no configuration file", rule.Name())
+		}
+	}
+	for yml, want := range map[string]config.Level{
+		"":                                config.Off,
+		"rules: {layout: warn}":           config.Off,
+		"categories: {perf: warn}":        config.Warn,
+		"rules: {fmt-on-hot-path: error}": config.Error,
+		"extends: [vxc:recommended]":      config.Warn,
+		"categories: {suspicious: error}": config.Off,
+	} {
+		c, err := rules.Parse(".vxlint.yml", []byte(yml))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := c.Level("fmt-on-hot-path", "a.go"); got != want {
+			t.Errorf("%q: level %d, want %d", yml, got, want)
+		}
+		if got := c.Enabled("fmt-on-hot-path"); got != (want != config.Off) {
+			t.Errorf("%q: enabled %v", yml, got)
+		}
+	}
+}
+
 func TestEmptyFileIsTheDefaults(t *testing.T) {
 	c, err := rules.Parse(".vxlint.yml", nil)
 	if err != nil || c.Level("layout", "a.go") != config.Error {

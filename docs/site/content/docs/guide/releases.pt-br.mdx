@@ -22,10 +22,11 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 - O `vxc` não linka nenhum motor tipado: ele inicia com cerca de um quinto das instruções (`vxc version` de 19.6M para 4.4M) e o `vxc lint` roda os analisadores tipados no novo `vxc-typed` (`cmd/vxc/vxc-typed`), encontrado ao lado do `vxc` ou, senão, no `PATH`; sem ele, uma execução que precisa de um analisador tipado sai com 2 e mostra o comando de instalação. Instale os dois com `go install vxc.versatile.sh/cmd/vxc@latest vxc.versatile.sh/cmd/vxc/vxc-typed@latest`. Achados, ordem e códigos de saída não mudam.
 - O manifesto de símbolos da biblioteca padrão do formatador é montado no primeiro uso, não no init: heap do init do vxfmt de 1.0 MB para 0.27 MB.
 
-{/* i18n-section:f490ba2a53ae */}
+{/* i18n-section:2f3f39fec688 */}
 
 ### Adicionado
 
+- Três regras `perf`, desligadas até que uma config ou `-rules` as ligue (`vxc:recommended` as roda em `warn`): `slice-remove-in-loop` reporta um slice que perde um elemento por iteração de laço (`append(s[:i], s[i+1:]...)`, `slices.Delete` ou um helper `remove*` do mesmo arquivo), uma cópia quadrática da sua cauda; `regexp-on-hot-path` reporta um padrão constante compilado ou casado dentro de um laço; `fmt-on-hot-path` reporta `fmt.Sprintf`, `Fprintf` e `Appendf` com formato constante e nenhum argumento, e `fmt.Sprintf("%d"|"%s", x)`, dentro de um laço. As duas regras de hot path recebem `hot`, uma lista de funções tirada de um profile de CPU, e reportam toda chamada de regexp ou `fmt` ali. Uma execução que não as liga faz o mesmo trabalho e imprime os mesmos achados de antes.
 - `mise run conform:linters` (`bench/cmd/vxconflint`) roda o testdata de cada linter que o vxlint executa nativamente através do vxlint, lido do cache de módulos nas versões fixadas, e lista cada diferença em relação às anotações e, com `-peer`, em relação ao golangci-lint 2.15.0.
 
 {/* i18n-section:a546d7ce82ea */}

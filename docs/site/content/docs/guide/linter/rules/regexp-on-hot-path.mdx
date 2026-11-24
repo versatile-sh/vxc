@@ -1,0 +1,188 @@
+---
+title: "regexp-on-hot-path"
+description: "Reports regexp.Compile, MustCompile, Match, MatchString and their kin with a constant pattern inside a loop, and every regexp call in a hot function."
+source: "lint/rules/hotregexp"
+---
+
+| Property | Value |
+|---|---|
+| Category | [`perf`](/docs/guide/linter/configuration#categories) |
+| Default level | `off` |
+| In `vxc:recommended` | `warn` |
+| Options | `hot` |
+| Automatic fix | None |
+
+## What it does
+
+Reports regexp.Compile, MustCompile, Match, MatchString and their kin with a constant pattern inside a loop, and every regexp call in a hot function.
+
+## Why
+
+`regexp.MustCompile` builds a program from the pattern each time it is called, and `regexp.MatchString` compiles before it matches. Inside a loop with a constant pattern, that work is the same on every iteration: compile once, before the loop or in a package-level variable.
+
+A compiled regular expression still costs far more per match than a byte or prefix check. In code that runs per file, per line or per comment, the match can dominate the profile; a prefix check before it, or a hand-written byte matcher, removes most of that time. The rule cannot know which functions run that often, so `hot` names them, from a CPU profile: every regexp call there is reported, and so is a method call on a package-level regexp variable of the same file, `re.MatchString(s)` or `re().MatchString(s)` for a `sync.OnceValue`.
+
+Patterns built at run time (a list of user patterns compiled in a loop) are not reported unless the function is hot. Calls in a function literal, in test files and in generated files are not reported. staticcheck's SA6000 reports `regexp.Match*` in a loop with type information; this rule needs no build, also reports `Compile` and `MustCompile`, and reads the hot list.
+
+The examples below run with `hot: [example.com/m/hot, example.com/m.T.Method, example.com/m.hotFunc]`.
+
+## Examples
+
+From the rule's test fixtures. The test fails if the rule's findings differ from these.
+
+### Incorrect
+
+```go title="src/example.com/m/loop.go"
+package m
+
+import (
+	"regexp"
+	re2 "regexp"
+	"sync"
+)
+
+var word = regexp.MustCompile(`^\w+$`)
+
+var lazy = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^v\d+$`) })
+
+func lines(ls []string) int {
+	n := 0
+	for _, l := range ls {
+		if regexp.MustCompile(`^(\d+):`).MatchString(l) {
+			n++
+		}
+		if ok, _ := re2.MatchString("^#"+"!", l); ok {
+			n++
+		}
+	}
+	for i := 0; regexp.MustCompile(`x`).MatchString(ls[i]); i++ {
+	}
+	return n
+}
+
+func userPatterns(ps []string) []*regexp.Regexp {
+	var out []*regexp.Regexp
+	for _, p := range ps {
+		out = append(out, regexp.MustCompile(p))
+	}
+	return out
+}
+
+func outside(s string) bool {
+	re := regexp.MustCompile(`^a`)
+	for range 3 {
+		_ = re.MatchString(s)
+	}
+	for _, m := range regexp.MustCompile(`b`).FindAllString(s, -1) {
+		_ = m
+	}
+	return word.MatchString(s) && lazy().MatchString(s)
+}
+
+func closure(ls []string) {
+	for range ls {
+		f := func() *regexp.Regexp { return regexp.MustCompile(`c`) }
+		_ = f
+	}
+}
+
+func shadow(ls []string) {
+	regexp := struct{ MustCompile func(string) int }{}
+	for range ls {
+		_ = regexp.MustCompile(`d`)
+	}
+}
+
+type T struct{}
+
+func (T) Method(s string) bool {
+	return word.MatchString(s)
+}
+
+func (*T) Ptr(s string) bool {
+	return lazy().MatchString(s)
+}
+
+func hotFunc(s string) bool {
+	f := func() bool { return lazy().MatchString(s) }
+	return f() && regexp.QuoteMeta(s) != ""
+}
+```
+
+| Line | Finding (pattern) |
+|---|---|
+| 16 | `regexp.MustCompile in a loop compiles the same constant pattern` |
+| 19 | `regexp.MatchString in a loop` |
+| 23 | `regexp.MustCompile in a loop` |
+| 64 | `MatchString on a package-level regexp in the hot function T.Method` |
+| 72 | `MatchString on a package-level regexp in the hot function hotFunc` |
+| 73 | `regexp.QuoteMeta in the hot function hotFunc` |
+
+### Correct
+
+```go title="src/example.com/m/fine.go"
+package m
+
+import (
+	"regexp"
+	"strings"
+)
+
+var header = regexp.MustCompile(`^(\d+):`)
+
+func headers(ls []string) int {
+	n := 0
+	for _, l := range ls {
+		if l != "" && l[0] >= '0' && l[0] <= '9' && header.MatchString(l) {
+			n++
+		}
+		if strings.HasPrefix(l, "#!") {
+			n++
+		}
+	}
+	return n
+}
+```
+
+## Options
+
+| Option | What it does | Default |
+|---|---|---|
+| `hot` | Functions where every call of the kind is reported: `import/path` for a whole package, `import/path.Func` or `import/path.Type.Method`; function literals inside them count. Take the names from a CPU profile | `[]`: only loops are checked |
+
+```yaml
+options:
+  regexp-on-hot-path:
+    hot:
+      - example.com/m/internal/scan            # every function of the package
+      - example.com/m/rules.checkComment       # one function
+      - example.com/m/rules.checker.file       # one method
+```
+
+## How to use
+
+In `.vxlint.yml`:
+
+```yaml
+rules:
+  regexp-on-hot-path: error
+```
+
+For one run, only this rule:
+
+```sh
+vxlint -rules regexp-on-hot-path .
+```
+
+## Silence one finding
+
+```go
+//nolint:regexp-on-hot-path // the reason
+```
+
+On the line of the finding, or on its own line above the declaration or statement. Every placement: [Inline ignore comments](/docs/guide/linter/ignore-comments).
+
+## References
+
+- Source: [`lint/rules/hotregexp/hotregexp.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/hotregexp/hotregexp.go)
+- Rationale and examples: [`docs/rules/regexp-on-hot-path.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/regexp-on-hot-path.md)

@@ -61,7 +61,7 @@ func probeCmd(ctx context.Context, args []string, out io.Writer) error {
 		}
 		for _, name := range []string{"pool", "batch", "shards", "perfile"} {
 			start := time.Now()
-			res := service.Lint(files, service.Options{Rules: rules.Default(), Load: golang.Load, Workers: *workers, Schedule: engine.Schedules[name]})
+			res := service.Lint(files, service.Options{Rules: rules.Unconfigured(), Load: golang.Load, Workers: *workers, Schedule: engine.Schedules[name]})
 			fmt.Fprintf(out, "%s files=%d findings=%d elapsed=%v\n", name, res.Files, len(res.Findings), time.Since(start))
 		}
 	case "parse", "lint":
@@ -78,7 +78,7 @@ func probeCmd(ctx context.Context, args []string, out io.Writer) error {
 				return err
 			}
 			debug.SetGCPercent(*gcPercent)
-			opts.Rules, opts.Module = rules.Default(), golang.Module{Root: dir, Path: mod}
+			opts.Rules, opts.Module = rules.Unconfigured(), golang.Module{Root: dir, Path: mod}
 		}
 		gcBefore := probe.ReadGC()
 		start := time.Now()

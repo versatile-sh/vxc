@@ -364,6 +364,8 @@ func loadGci(_, modcache string) ([]kase, error) {
 	return out, nil
 }
 
+var goldenRef = regexp.MustCompile("`(golden/[^`]+)`")
+
 var camelKeys = regexp.MustCompile(`(?m)^[a-z]+(?:[A-Z][a-z]+)+:`)
 
 func hyphenate(k string) string {
@@ -630,7 +632,7 @@ func acceptedIDs(path string) map[string]string {
 			section = strings.TrimSpace(h)
 			continue
 		}
-		for _, m := range regexp.MustCompile("`(golden/[^`]+)`").FindAllStringSubmatch(l, -1) {
+		for _, m := range goldenRef.FindAllStringSubmatch(l, -1) {
 			out[m[1]] = section
 		}
 	}

@@ -46,11 +46,12 @@ type Override struct {
 	options *yaml.Node
 }
 
-// Schema is a tool's rule ids, their categories, its built-in presets, its settings with their kind, and the check of an
-// options block, which joins the *OptionError of each rejected rule.
+// Schema is a tool's rule ids, their categories, the rules off unless a file turns them on, its built-in presets, its
+// settings with their kind, and the check of an options block, which joins the *OptionError of each rejected rule.
 type Schema[O any] struct {
 	Rules      []string
 	Categories map[string]string
+	Off        []string
 	Presets    map[string]string
 	Settings   map[string]Kind
 	Check      func(O) error
@@ -69,7 +70,7 @@ func (e *OptionError) Error() string { return "options." + e.Rule + ": " + e.Err
 func (e *OptionError) Unwrap() error { return e.Err }
 
 // Config is a parsed configuration file with its extends already merged in. A nil *Config means no file: every rule on at
-// error, nolint-unused off, nothing excluded.
+// error, nolint-unused off, nothing excluded; the caller leaves out the schema's Off rules.
 type Config[O any] struct {
 	Rules      Levels
 	Categories Levels
@@ -90,6 +91,7 @@ type Config[O any] struct {
 	BuildTags  []string
 	Memory     memory.Config
 	cats       map[string]string
+	off        []string
 	nodes      []*yaml.Node
 	fullSet    bool
 	cacheSet   bool
@@ -244,7 +246,7 @@ func parse[O any](s Section, schema Schema[O], stack []string) (*Config[O], erro
 		}
 		return nil, errors.New(strings.Join(lines, "\n"))
 	}
-	c := &Config[O]{cats: schema.Categories}
+	c := &Config[O]{cats: schema.Categories, off: schema.Off}
 	for _, p := range parents {
 		c.overlay(p)
 	}
@@ -579,9 +581,15 @@ func (c *Config[O]) Level(rule, rel string) Level {
 }
 
 func (c *Config[O]) topLevel(rule string) Level {
-	lv := defaultLevel(rule)
+	lv := Error
+	if rule == nolint.Unused {
+		lv = Off
+	}
 	if c == nil {
 		return lv
+	}
+	if slices.Contains(c.off, rule) {
+		lv = Off
 	}
 	if cat := c.cats[rule]; cat != "" {
 		if v, ok := c.Categories.get(cat); ok {
@@ -691,11 +699,4 @@ func (c *Config[O]) Setting(name string) any {
 		return nil
 	}
 	return c.Settings[name]
-}
-
-func defaultLevel(rule string) Level {
-	if rule == nolint.Unused {
-		return Off
-	}
-	return Error
 }

@@ -2,7 +2,9 @@ package migrate
 
 import (
 	"bytes"
+	"slices"
 
+	"github.com/versatile-sh/vxc/lint/rules"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -76,10 +78,11 @@ const schemaLine = "# yaml-language-server: $schema=https://raw.githubuserconten
 
 func (p *plan) render() (string, error) {
 	levels := map[string]string{}
+	off := rules.Off()
 	for _, r := range ruleOrder {
 		if v, ok := p.levels[r]; ok {
 			levels[r] = v
-		} else if r != "nolint-unused" {
+		} else if r != "nolint-unused" && !slices.Contains(off, r) {
 			levels[r] = "off"
 		}
 	}

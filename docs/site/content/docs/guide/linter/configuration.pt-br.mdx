@@ -6,9 +6,9 @@ source: "docs/configuration.md"
 
 {/* i18n-meta:e8bc76127154 */}
 
-{/* i18n-section:b73bff1399dc */}
+{/* i18n-section:fbc3e565ad6e */}
 
-`vxlint` roda sem configuração: toda regra fica ligada em `error`, com os padrões compartilhados. Um `.vxlint.yml` muda o nível de uma regra ou de uma categoria inteira, suas opções, o nível e as opções por arquivo, configurações compartilhadas e os arquivos que são ignorados, e pode estender outros arquivos.
+`vxlint` roda sem configuração: toda regra fica ligada em `error`, com os padrões compartilhados, exceto `nolint-unused` e as regras `perf`, que um arquivo ou `-rules` liga. Um `.vxlint.yml` muda o nível de uma regra ou de uma categoria inteira, suas opções, o nível e as opções por arquivo, configurações compartilhadas e os arquivos que são ignorados, e pode estender outros arquivos.
 
 {/* i18n-section:a1454f71a32b */}
 
@@ -26,7 +26,7 @@ Adicione esta linha no topo do arquivo para ter completação e validação em e
 # yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
 ```
 
-{/* i18n-section:a127380839b9 */}
+{/* i18n-section:2a839a72f276 */}
 
 ## Um arquivo para a suíte: vxc.yml
 
@@ -72,7 +72,7 @@ Precedência, da maior para a menor:
 | A seção da ferramenta no `vxc.yml` | sim | sim | sim |
 | O arquivo por ferramenta | `.vxlint.yml` (`.gvlint.yml` com aviso) | `.vxfmt.yml` | `.vxtest.yml` |
 | Config do golangci-lint | `.golangci.yml`, lido diretamente | nenhuma | nenhuma |
-| Padrões embutidos | toda regra em `error` | gofmt com `-s` | os padrões das flags |
+| Padrões embutidos | toda regra em `error`, exceto `nolint-unused` e as regras `perf` | gofmt com `-s` | os padrões das flags |
 
 Uma seção vence inteira: quando o `vxc.yml` tem uma seção `lint:`, um `.vxlint.yml` que a busca também encontra não é lido nem mesclado, e a execução imprime `warning: <file> is ignored` no stderr. Mesclar dois arquivos chave a chave deixaria a config efetiva difícil de enxergar; ponha `extends: [.vxlint.yml]` na seção para partir do arquivo antigo. Um `vxc.yml` sem a seção da ferramenta é pulado e a busca continua até o próximo `vxc.yml`; sem nenhum, a ferramenta lê o próprio arquivo como antes. Uma seção vence um arquivo por ferramenta mesmo quando esse arquivo está numa pasta mais próxima. `-explain-config` imprime o arquivo que cada execução usa, como `vxlint: config /repo/vxc.yml (lint: section)`.
 
@@ -122,7 +122,7 @@ exclude:
   - "*.pb.go"
 ```
 
-{/* i18n-section:0a17135de5a9 */}
+{/* i18n-section:a1512e5a91ca */}
 
 ## Chaves
 
@@ -130,7 +130,7 @@ exclude:
 |---|---|
 | `extends` | Uma lista de arquivos de configuração, relativos ao arquivo que os cita, e presets embutidos como `vxc:recommended`; veja Extends |
 | `categories` | Categoria para `off`, `warn` ou `error`: o nível de toda regra dela; veja Categorias |
-| `rules` | Id da regra para `off`, `warn` ou `error`. Uma regra que não está listada assume o nível da categoria, senão fica ativa em `error`, exceto `nolint-unused`, que fica off |
+| `rules` | Id da regra para `off`, `warn` ou `error`. Uma regra que não está listada assume o nível da categoria, senão fica ativa em `error`, exceto `nolint-unused` e as regras `perf`, que ficam off |
 | `options` | Opções de uma regra, sob o id da regra; veja abaixo. Uma lista que você informa substitui a lista padrão, não a estende |
 | `overrides` | Uma lista de `{files, rules, options}`. Os níveis e as opções de todo override cujos globs casam com o arquivo se aplicam em ordem, e o último vence; veja Overrides |
 | `settings` | Configurações compartilhadas que as regras leem; veja Configurações |
@@ -150,11 +150,11 @@ Chaves desconhecidas, ids de regra desconhecidos, categorias desconhecidas, conf
 
 Uma regra que está `off` no nível superior ainda roda para os arquivos em que um override a liga. Um achado `warn` é impresso com `warning:` depois da posição e não faz a execução falhar.
 
-{/* i18n-section:25d62ac01d21 */}
+{/* i18n-section:bf6c55c00601 */}
 
 ## Categorias
 
-Toda regra tem uma categoria. `categories` define o nível de todas as regras de uma categoria de uma vez, e a entrada própria da regra em `rules` vence a categoria. O nível de uma regra para um arquivo é, da menor para a maior precedência: o padrão (`error`, `off` para `nolint-unused`), sua categoria, sua entrada em `rules`, depois cada override que casar, em ordem. `categories` não é permitido dentro de um override.
+Toda regra tem uma categoria. `categories` define o nível de todas as regras de uma categoria de uma vez, e a entrada própria da regra em `rules` vence a categoria. O nível de uma regra para um arquivo é, da menor para a maior precedência: o padrão (`error`, `off` para `nolint-unused` e as regras `perf`), sua categoria, sua entrada em `rules`, depois cada override que casar, em ordem. `categories` não é permitido dentro de um override.
 
 | Regra | Categoria | Por quê |
 |---|---|---|
@@ -167,15 +167,18 @@ Toda regra tem uma categoria. `categories` define o nível de todas as regras de
 | `forbid-call` | `restriction` | Proíbe as chamadas que você listar, `fmt.Print*` e `context.Background` por padrão |
 | `deny-import` | `restriction` | Proíbe os imports que você listar, mocks e um segundo logger por padrão |
 | `nolint-unused` | `pedantic` | Uma diretiva velha é inofensiva, então fica desligada até você pedir |
+| `slice-remove-in-loop` | `perf` | Uma remoção por iteração copia a cauda do slice a cada vez: quadrático |
+| `regexp-on-hot-path` | `perf` | Uma expressão regular compilada a cada iteração, ou casada em uma função que o profile aponta como quente |
+| `fmt-on-hot-path` | `perf` | Formatação com `fmt` em um laço que se repete à toa, ou qualquer chamada `fmt` em uma função que o profile aponta como quente |
 
-As categorias são `correctness` (código errado), `suspicious` (código provavelmente errado ou que esconde uma entrada), `style`, `perf`, `restriction` (uma construção que o projeto proíbe) e `pedantic` (verificações rígidas que podem sinalizar código válido). Nenhuma regra está em `correctness` ou `perf` ainda.
+As categorias são `correctness` (código errado), `suspicious` (código provavelmente errado ou que esconde uma entrada), `style`, `perf`, `restriction` (uma construção que o projeto proíbe) e `pedantic` (verificações rígidas que podem sinalizar código válido). Nenhuma regra está em `correctness` ainda. As regras `perf` ficam desligadas por padrão, mesmo sem configuração: elas importam em um caminho que roda com frequência, e um arquivo as liga com `categories: {perf: warn}` ou com uma entrada de regra.
 
 ```yaml
 categories: {restriction: warn, pedantic: off}
 rules: {no-init: error}
 ```
 
-{/* i18n-section:1b05e0371a77 */}
+{/* i18n-section:e8c0f1f8d9e7 */}
 
 ## Extends
 
@@ -208,7 +211,7 @@ categories:
   pedantic: off
 ```
 
-Isto é, `clock-seam` e `env-root` em `error` e `doc-comment` em `warn`; `layout`, `no-init`, `forbid-call`, `deny-import`, `adr-ref` e `nolint-unused` ficam off. Sem nenhuma configuração, toda regra exceto `nolint-unused` fica em `error`, como antes.
+Isto é, `clock-seam` e `env-root` em `error`, `doc-comment` e as regras `perf` em `warn`; `layout`, `no-init`, `forbid-call`, `deny-import`, `adr-ref` e `nolint-unused` ficam off. Sem nenhuma configuração, toda regra exceto `nolint-unused` e as regras `perf` fica em `error`, como antes.
 
 {/* i18n-section:7535d0e190f3 */}
 
@@ -242,7 +245,7 @@ overrides:
 
 Globs são caminhos com barra relativos à pasta do arquivo de configuração. `*`, `?` e `[...]` funcionam como em `path.Match` dentro de uma pasta, e `**` atravessa qualquer número de pastas. Um glob sem barra, como `*.pb.go`, casa com o nome base em qualquer profundidade.
 
-{/* i18n-section:f7f7d8fb4359 */}
+{/* i18n-section:535feb3294f3 */}
 
 ## Opções
 
@@ -252,6 +255,7 @@ Globs são caminhos com barra relativos à pasta do arquivo de configuração. `
 | `layout` | `forbidden-folders`: nomes de pasta fora do layout. As direções de import entre camadas são fixas | `domain, ports, application, adapters, adapter, bootstrap, infrastructure, infra, usecase, usecases, pkg, util, utils, common, helpers, shared, lib` |
 | `forbid-call` | `patterns`: lista de `{match, message}`; `match` é uma expressão regular testada sobre o nome qualificado, como `fmt.Println` | `^fmt\.Print.*$` e `^context\.(Background\|TODO)$` |
 | `forbid-call` | `exclude-dirs`, `exclude-files`: pastas e nomes base de arquivo onde as chamadas são permitidas; arquivos gerados sempre são, e arquivos de teste são verificados a menos que `tests: false` | `[app, cmd]`, `[main.go]` |
+| `regexp-on-hot-path`, `fmt-on-hot-path` | `hot`: funções em que toda chamada do tipo é reportada: `import/path` para um pacote inteiro, `import/path.Func` ou `import/path.Type.Method`; os literais de função dentro delas contam. Tire os nomes de um profile de CPU | `[]`: só os laços são verificados |
 | `deny-import` | `lists`: lista de `{name, files, skip-dirs, deny}`; `files` é `tests`, `sources` ou `all`; `deny` é uma lista de `{pkg, message}` em que `pkg` é um prefixo de caminho de import, exato quando termina em `$` | `no-mocks` (testes) e `one-logger` (pula `cmd`) |
 
 As listas padrão de `deny-import`, escritas como configuração:

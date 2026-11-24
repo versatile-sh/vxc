@@ -6,9 +6,9 @@ source: "lint/rules"
 
 {/* i18n-meta:712f3919f947 */}
 
-{/* i18n-section:d1d15c6d1926 */}
+{/* i18n-section:0ae99062f048 */}
 
-O vxlint traz 9 regras. Cada uma lê um arquivo analisado e nunca vê tipos, então uma execução não precisa de build nem de cache. Sem arquivo de configuração, toda regra roda em `error`, exceto `nolint-unused`. Nenhuma regra tem correção automática.
+O vxlint traz 12 regras. Cada uma lê um arquivo analisado e nunca vê tipos, então uma execução não precisa de build nem de cache. Sem arquivo de configuração, toda regra roda em `error`, exceto `nolint-unused` e as regras `perf`, que um arquivo ou `-rules` liga. Nenhuma regra tem correção automática.
 
 | Regra | Categoria | Padrão | `vxc:recommended` | Opções | golangci-lint | Reporta |
 |---|---|---|---|---|---|---|
@@ -20,9 +20,12 @@ O vxlint traz 9 regras. Cada uma lê um arquivo analisado e nunca vê tipos, ent
 | [`no-init`](/docs/guide/linter/rules/no-init) | `restriction` | `error` | `off` | Não | `gochecknoinits` | Reporta todo func init() de nível de pacote sem receiver, também em arquivos de teste, como o golangci-lint faz. |
 | [`forbid-call`](/docs/guide/linter/rules/forbid-call) | `restriction` | `error` | `off` | Sim | `forbidigo` | Reporta usos de fmt.Print*, context.Background e context.TODO fora de app/, cmd/ e main.go, arquivos de teste incluídos, a menos que `tests: false`. |
 | [`deny-import`](/docs/guide/linter/rules/deny-import) | `restriction` | `error` | `off` | Sim | `depguard` | Reporta imports que uma lista da configuração depguard compartilhada nega para o arquivo. |
+| [`slice-remove-in-loop`](/docs/guide/linter/rules/slice-remove-in-loop) | `perf` | `off` | `warn` | Não |  | Reporta s = append(s[:i], s[j:]...), s = slices.Delete(s, ...) e s = removeX(s, ...) dentro de um laço que continua depois da remoção. |
+| [`regexp-on-hot-path`](/docs/guide/linter/rules/regexp-on-hot-path) | `perf` | `off` | `warn` | Sim |  | Reporta regexp.Compile, MustCompile, Match, MatchString e afins com um padrão constante dentro de um laço, e toda chamada de regexp em uma função quente. |
+| [`fmt-on-hot-path`](/docs/guide/linter/rules/fmt-on-hot-path) | `perf` | `off` | `warn` | Sim |  | Reporta fmt.Sprintf, Fprintf e Appendf com formato constante e sem argumento, e fmt.Sprintf("%d" ou "%s", x), dentro de um laço, e toda chamada de formatação do fmt em uma função quente. |
 | [`nolint-unused`](/docs/guide/linter/rules/nolint-unused) | `pedantic` | `off` | `off` | Não | `nolintlint` | Uma diretiva `//nolint` que não silencia nada. |
 
-{/* i18n-section:549c65e5ad7f */}
+{/* i18n-section:4e3e000f1ff4 */}
 
 ## Categorias
 
@@ -33,7 +36,7 @@ Uma categoria agrupa regras por intenção, para que uma configuração as defin
 | `correctness` | Código errado | Nenhuma ainda |
 | `suspicious` | Código provavelmente errado ou que esconde uma entrada | `clock-seam`, `env-root` |
 | `style` | Como o código é escrito, sem mudar o comportamento | `doc-comment` |
-| `perf` | Código mais lento do que precisa ser | Nenhuma ainda |
+| `perf` | Código mais lento do que precisa ser | `slice-remove-in-loop`, `regexp-on-hot-path`, `fmt-on-hot-path` |
 | `restriction` | Uma construção ou dependência que o projeto proíbe | `layout`, `no-init`, `forbid-call`, `deny-import` |
 | `pedantic` | Verificações estritas que podem apontar código válido | `adr-ref`, `nolint-unused` |
 

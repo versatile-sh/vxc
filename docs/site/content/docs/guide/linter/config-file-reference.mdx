@@ -15,7 +15,7 @@ The file is YAML, named `.vxlint.yml`. Unknown keys are errors. Add this line at
 | `extends` | list of strings | Config files, relative to this file, and built-in presets such as vxc:recommended, merged in order; a later one wins, and this file wins over all of them. |
 | `categories` | map | Level of every rule of a category. A rule's own entry under rules beats its category; an override beats both. |
 | `settings` | map | Settings that rules read. |
-| `rules` | map of rule id to level | Level of each rule; a rule that is not listed takes the level of its category, else is on at error, except nolint-unused, which is off. |
+| `rules` | map of rule id to level | Level of each rule; a rule that is not listed takes the level of its category, else is on at error, except nolint-unused and the perf rules, which are off. |
 | `options` | map | Options of one rule, under the rule id. A list you give replaces the default list, it does not extend it. |
 | `overrides` | list of objects | Applied in order; the last matching override wins. An override sets rule levels and rule options. |
 | `full-parse` | boolean | Parse every file in full with go/parser, so a syntax error inside a function body is reported. |
@@ -74,9 +74,9 @@ settings:
 
 Type: map of rule id to level.
 
-Level of each rule; a rule that is not listed takes the level of its category, else is on at error, except nolint-unused, which is off.
+Level of each rule; a rule that is not listed takes the level of its category, else is on at error, except nolint-unused and the perf rules, which are off.
 
-Rule ids: [`doc-comment`](/docs/guide/linter/rules/doc-comment), [`adr-ref`](/docs/guide/linter/rules/adr-ref), [`clock-seam`](/docs/guide/linter/rules/clock-seam), [`env-root`](/docs/guide/linter/rules/env-root), [`layout`](/docs/guide/linter/rules/layout), [`no-init`](/docs/guide/linter/rules/no-init), [`forbid-call`](/docs/guide/linter/rules/forbid-call), [`deny-import`](/docs/guide/linter/rules/deny-import), [`nolint-unused`](/docs/guide/linter/rules/nolint-unused).
+Rule ids: [`doc-comment`](/docs/guide/linter/rules/doc-comment), [`adr-ref`](/docs/guide/linter/rules/adr-ref), [`clock-seam`](/docs/guide/linter/rules/clock-seam), [`env-root`](/docs/guide/linter/rules/env-root), [`layout`](/docs/guide/linter/rules/layout), [`no-init`](/docs/guide/linter/rules/no-init), [`forbid-call`](/docs/guide/linter/rules/forbid-call), [`deny-import`](/docs/guide/linter/rules/deny-import), [`slice-remove-in-loop`](/docs/guide/linter/rules/slice-remove-in-loop), [`regexp-on-hot-path`](/docs/guide/linter/rules/regexp-on-hot-path), [`fmt-on-hot-path`](/docs/guide/linter/rules/fmt-on-hot-path), [`nolint-unused`](/docs/guide/linter/rules/nolint-unused).
 
 ```yaml
 rules:
@@ -99,6 +99,8 @@ Options of one rule, under the rule id. A list you give replaces the default lis
 | [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `exclude-dirs` | list of strings | Folders where the calls are allowed. Replaces app and cmd. |
 | [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `exclude-files` | list of strings | File base names where the calls are allowed. Replaces main.go. |
 | [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `tests` | boolean | Check _test.go files, as golangci-lint's run.tests does. Defaults to true. |
+| [`regexp-on-hot-path`](/docs/guide/linter/rules/regexp-on-hot-path#options) | `hot` | list of strings | Hot functions, where every call of the kind is reported: import/path for a whole package, import/path.Func or import/path.Type.Method. |
+| [`fmt-on-hot-path`](/docs/guide/linter/rules/fmt-on-hot-path#options) | `hot` | list of strings | Hot functions, where every call of the kind is reported: import/path for a whole package, import/path.Func or import/path.Type.Method. |
 | [`deny-import`](/docs/guide/linter/rules/deny-import#options) | `lists` | list of objects | Replaces the shared ban lists. |
 
 The defaults and the shape of each list are on the rule's page.

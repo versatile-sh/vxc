@@ -9,6 +9,9 @@
     "no-init",
     "forbid-call",
     "deny-import",
+    "slice-remove-in-loop",
+    "regexp-on-hot-path",
+    "fmt-on-hot-path",
     "nolint-unused"
   ]
 }

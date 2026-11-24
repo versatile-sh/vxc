@@ -126,11 +126,12 @@ func selectRules(spec string, cfg *rules.Config) ([]port.SyntaxRule, *rules.Conf
 	if len(names) > 0 {
 		cfg = cfg.Force(names)
 	}
+	off := rules.Off()
 	return slices.DeleteFunc(all, func(r port.SyntaxRule) bool {
 		if len(names) > 0 {
 			return !slices.Contains(names, r.Name())
 		}
-		return !cfg.Enabled(r.Name())
+		return !cfg.Enabled(r.Name()) || cfg == nil && slices.Contains(off, r.Name())
 	}), cfg, nil
 }
 

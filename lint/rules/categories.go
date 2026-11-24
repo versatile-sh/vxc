@@ -3,7 +3,7 @@ package rules
 import "github.com/versatile-sh/vxc/kit/config"
 
 // Categories gives every rule one category: correctness, suspicious, style, perf, restriction or pedantic, as defined in
-// docs/configuration.md. No rule is in correctness or perf yet.
+// docs/configuration.md. No rule is in correctness yet; the perf rules are off unless a file or -rules turns them on.
 var Categories = map[string]string{
 	"doc-comment":   "style",
 	"adr-ref":       "pedantic",
@@ -14,6 +14,10 @@ var Categories = map[string]string{
 	"forbid-call":   "restriction",
 	"deny-import":   "restriction",
 	"nolint-unused": "pedantic",
+
+	"slice-remove-in-loop": "perf",
+	"regexp-on-hot-path":   "perf",
+	"fmt-on-hot-path":      "perf",
 }
 
 // Presets are the built-in configs that extends can name.

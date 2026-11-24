@@ -539,6 +539,7 @@ const categoryOf = (id: string) => {
 };
 const recommendedBlock = /vxc:recommended` turns on[\s\S]*?```yaml\n([\s\S]*?)```/.exec(parts.get("Extends") ?? "")?.[1] ?? fail("docs/configuration.md Extends has no vxc:recommended block");
 const recommended = new Map([...recommendedBlock.matchAll(/^\s+(\w+): (off|warn|error)$/gm)].map((m) => [m[1]!, m[2]!]));
+const defaultOf = (id: string) => (id === "nolint-unused" || categoryOf(id) === "perf" ? "off" : "error");
 const recommendedOf = (id: string) => recommended.get(categoryOf(id)) ?? fail(`vxc:recommended sets no level for ${categoryOf(id)}`);
 
 const upstream: Record<string, { name: string; url: string }> = {
@@ -616,7 +617,7 @@ function facts(id: string, options: string): string[] {
     "| Property | Value |",
     "|---|---|",
     `| Category | [\`${category}\`](/docs/guide/linter/configuration#categories) |`,
-    `| Default level | \`${id === "nolint-unused" ? "off" : "error"}\` |`,
+    `| Default level | \`${defaultOf(id)}\` |`,
     `| In \`vxc:recommended\` | \`${id === "nolint-unused" ? "off" : recommendedOf(id)}\` |`,
     `| Options | ${options} |`,
     "| Automatic fix | None |",
@@ -720,14 +721,14 @@ page(
 
 const ordered = [...rules].sort((a, b) => ruleIds.indexOf(a.id) - ruleIds.indexOf(b.id));
 const indexRow = (id: string, reports: string, options: boolean) =>
-  `| [\`${id}\`](/docs/guide/linter/rules/${id}) | \`${categoryOf(id)}\` | \`${id === "nolint-unused" ? "off" : "error"}\` | \`${id === "nolint-unused" ? "off" : recommendedOf(id)}\` | ${options ? "Yes" : "No"} | ${upstream[id] ? `\`${upstream[id]!.name}\`` : ""} | ${reports} |`;
+  `| [\`${id}\`](/docs/guide/linter/rules/${id}) | \`${categoryOf(id)}\` | \`${defaultOf(id)}\` | \`${id === "nolint-unused" ? "off" : recommendedOf(id)}\` | ${options ? "Yes" : "No"} | ${upstream[id] ? `\`${upstream[id]!.name}\`` : ""} | ${reports} |`;
 page(
   "guide/linter/rules/index",
   { title: "Rules", description: "Every rule vxlint ships: category, default level, options and what it reports." },
   fromRepo(
     "lint/rules",
     [
-      `vxlint ships ${ordered.length + 1} rules. Each one reads one parsed file and never sees types, so a run needs no build and no cache. With no configuration file every rule runs at \`error\` except \`nolint-unused\`. No rule has an automatic fix.`,
+      `vxlint ships ${ordered.length + 1} rules. Each one reads one parsed file and never sees types, so a run needs no build and no cache. With no configuration file every rule runs at \`error\` except \`nolint-unused\` and the \`perf\` rules, which a file or \`-rules\` turns on. No rule has an automatic fix.`,
       "",
       "| Rule | Category | Default | `vxc:recommended` | Options | golangci-lint | Reports |",
       "|---|---|---|---|---|---|---|",

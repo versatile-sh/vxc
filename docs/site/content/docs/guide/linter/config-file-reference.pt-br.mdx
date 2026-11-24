@@ -6,7 +6,7 @@ source: "docs/vxlint.schema.json"
 
 {/* i18n-meta:a55a7f8edb79 */}
 
-{/* i18n-section:7b1f19cc15d3 */}
+{/* i18n-section:a479e083df80 */}
 
 O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adicione esta linha no topo para ter autocompletar e validação nos editores que usam o YAML language server:
 
@@ -19,7 +19,7 @@ O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adici
 | `extends` | lista de strings | Arquivos de config, relativos a este arquivo, e presets embutidos como vxc:recommended, mesclados em ordem; o posterior vence, e este arquivo vence todos eles. |
 | `categories` | mapa | Nível de todas as regras de uma categoria. A entrada própria de uma regra em rules vence a categoria; um override vence os dois. |
 | `settings` | mapa | Configurações que as regras leem. |
-| `rules` | mapa de id de regra para nível | Nível de cada regra; uma regra não listada pega o nível da sua categoria, senão fica ligada em error, exceto nolint-unused, que fica desligada. |
+| `rules` | mapa de id de regra para nível | Nível de cada regra; uma regra não listada pega o nível da sua categoria, senão fica ligada em error, exceto nolint-unused e as regras perf, que ficam desligadas. |
 | `options` | mapa | Opções de uma regra, sob o id dela. Uma lista que você passa substitui a lista padrão, não a estende. |
 | `overrides` | lista de objetos | Aplicados em ordem; o último override que casa vence. Um override define níveis e opções de regras. |
 | `full-parse` | booleano | Faz o parse completo de cada arquivo com go/parser, para que um erro de sintaxe dentro do corpo de uma função seja reportado. |
@@ -80,15 +80,15 @@ settings:
   module-prefixes: [github.com/acme]
 ```
 
-{/* i18n-section:accbc0a84c7e */}
+{/* i18n-section:ffa2eb831a4a */}
 
 ## `rules`
 
 Tipo: mapa de id de regra para nível.
 
-Nível de cada regra; uma regra que não está listada assume o nível da categoria, senão fica ativa em error, exceto nolint-unused, que fica off.
+Nível de cada regra; uma regra que não está listada assume o nível da categoria, senão fica ativa em error, exceto nolint-unused e as regras perf, que ficam off.
 
-Ids de regra: [`doc-comment`](/docs/guide/linter/rules/doc-comment), [`adr-ref`](/docs/guide/linter/rules/adr-ref), [`clock-seam`](/docs/guide/linter/rules/clock-seam), [`env-root`](/docs/guide/linter/rules/env-root), [`layout`](/docs/guide/linter/rules/layout), [`no-init`](/docs/guide/linter/rules/no-init), [`forbid-call`](/docs/guide/linter/rules/forbid-call), [`deny-import`](/docs/guide/linter/rules/deny-import), [`nolint-unused`](/docs/guide/linter/rules/nolint-unused).
+Ids de regra: [`doc-comment`](/docs/guide/linter/rules/doc-comment), [`adr-ref`](/docs/guide/linter/rules/adr-ref), [`clock-seam`](/docs/guide/linter/rules/clock-seam), [`env-root`](/docs/guide/linter/rules/env-root), [`layout`](/docs/guide/linter/rules/layout), [`no-init`](/docs/guide/linter/rules/no-init), [`forbid-call`](/docs/guide/linter/rules/forbid-call), [`deny-import`](/docs/guide/linter/rules/deny-import), [`slice-remove-in-loop`](/docs/guide/linter/rules/slice-remove-in-loop), [`regexp-on-hot-path`](/docs/guide/linter/rules/regexp-on-hot-path), [`fmt-on-hot-path`](/docs/guide/linter/rules/fmt-on-hot-path), [`nolint-unused`](/docs/guide/linter/rules/nolint-unused).
 
 ```yaml
 rules:
@@ -96,7 +96,7 @@ rules:
   nolint-unused: warn
 ```
 
-{/* i18n-section:fd66f29deb4f */}
+{/* i18n-section:fefa5c379c4e */}
 
 ## `options`
 
@@ -113,6 +113,8 @@ Opções de uma regra, sob o id da regra. Uma lista que você informa substitui 
 | [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `exclude-dirs` | lista de strings | Pastas onde as chamadas são permitidas. Substitui app e cmd. |
 | [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `exclude-files` | lista de strings | Nomes-base de arquivo onde as chamadas são permitidas. Substitui main.go. |
 | [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `tests` | booleano | Verifica arquivos _test.go, como o run.tests do golangci-lint faz. O padrão é true. |
+| [`regexp-on-hot-path`](/docs/guide/linter/rules/regexp-on-hot-path#options) | `hot` | lista de strings | Funções quentes, em que toda chamada do tipo é reportada: import/path para um pacote inteiro, import/path.Func ou import/path.Type.Method. |
+| [`fmt-on-hot-path`](/docs/guide/linter/rules/fmt-on-hot-path#options) | `hot` | lista de strings | Funções quentes, em que toda chamada do tipo é reportada: import/path para um pacote inteiro, import/path.Func ou import/path.Type.Method. |
 | [`deny-import`](/docs/guide/linter/rules/deny-import#options) | `lists` | lista de objetos | Substitui as listas de proibição compartilhadas. |
 
 Os padrões e o formato de cada lista estão na página da regra.

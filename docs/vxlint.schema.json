@@ -13,7 +13,7 @@
     "levels": {
       "type": "object",
       "propertyNames": {
-        "enum": ["doc-comment", "adr-ref", "clock-seam", "env-root", "layout", "no-init", "forbid-call", "deny-import", "nolint-unused"]
+        "enum": ["doc-comment", "adr-ref", "clock-seam", "env-root", "layout", "no-init", "forbid-call", "deny-import", "slice-remove-in-loop", "regexp-on-hot-path", "fmt-on-hot-path", "nolint-unused"]
       },
       "additionalProperties": { "$ref": "#/definitions/level" }
     },
@@ -27,6 +27,16 @@
       "properties": {
         "allow-dirs": {
           "description": "Top-level folders, besides main packages, where the call is allowed. Replaces app and cmd.",
+          "$ref": "#/definitions/names"
+        }
+      }
+    },
+    "hot": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "hot": {
+          "description": "Hot functions, where every call of the kind is reported: import/path for a whole package, import/path.Func or import/path.Type.Method.",
           "$ref": "#/definitions/names"
         }
       }
@@ -69,6 +79,8 @@
             "tests": { "description": "Check _test.go files, as golangci-lint's run.tests does. Defaults to true.", "type": "boolean" }
           }
         },
+        "regexp-on-hot-path": { "$ref": "#/definitions/hot" },
+        "fmt-on-hot-path": { "$ref": "#/definitions/hot" },
         "deny-import": {
           "type": "object",
           "additionalProperties": false,
@@ -125,7 +137,7 @@
       }
     },
     "rules": {
-      "description": "Level of each rule; a rule that is not listed takes the level of its category, else is on at error, except nolint-unused, which is off.",
+      "description": "Level of each rule; a rule that is not listed takes the level of its category, else is on at error, except nolint-unused and the perf rules, which are off.",
       "$ref": "#/definitions/levels"
     },
     "options": {
