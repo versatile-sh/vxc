@@ -1,4 +1,4 @@
-// Package bundle reads the bundles VXC_DEBUG writes and compares two of them.
+// Package bundle reads the bundles VXC_DEBUG writes, compares two of them and replays the run one records.
 package bundle
 
 import (

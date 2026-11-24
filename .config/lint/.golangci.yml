@@ -163,6 +163,10 @@ linters:
       - path: '(^|/)app/corpus/'
         linters: [gosec]
         text: 'G(204|301|302|304|306|404|702|703)'
+      # vxc debug replay runs the current vxc executable with the arguments a bundle's manifest recorded.
+      - path: '(^|/)debug/bundle/replay\.go$'
+        linters: [gosec]
+        text: 'G204'
       # kit/peers asks mise for the real binary of a peer named in peers.toml when PATH holds a mise shim.
       - path: '(^|/)peers/peers\.go$'
         linters: [gosec]

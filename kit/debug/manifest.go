@@ -83,9 +83,9 @@ func newManifest(environ []string, readfile func(string) ([]byte, error)) Manife
 }
 
 func (m *Manifest) complete() {
-	m.TreeXXH3, m.TreeFiles = treeHash(m.Cwd)
+	m.TreeXXH3, m.TreeFiles = TreeHash(m.Cwd)
 	if exe, err := os.Executable(); err == nil {
-		m.Build.ExecutableXXH3 = fileHash(exe)
+		m.Build.ExecutableXXH3 = FileHash(exe)
 	}
 	mu.Lock()
 	m.Config = slices.Clone(configs)
@@ -99,17 +99,21 @@ var envDenied = []string{"TOKEN", "SECRET", "PASSWORD", "PASSWD", "CREDENTIAL", 
 func allowedEnv(environ []string) map[string]string {
 	env := map[string]string{}
 	for _, kv := range environ {
-		k, v, ok := strings.Cut(kv, "=")
-		if !ok || !slices.ContainsFunc(envPrefixes, func(p string) bool { return strings.HasPrefix(k, p) }) {
-			continue
+		if k, v, ok := strings.Cut(kv, "="); ok && RecordsEnv(k) {
+			env[k] = redactUserinfo(v)
 		}
-		up := strings.ToUpper(k)
-		if slices.ContainsFunc(envDenied, func(d string) bool { return strings.Contains(up, d) }) {
-			continue
-		}
-		env[k] = redactUserinfo(v)
 	}
 	return env
+}
+
+// RecordsEnv reports whether a manifest records the environment variable key: GO*, CGO_* and VXC_* names that do not
+// look like a secret.
+func RecordsEnv(key string) bool {
+	if !slices.ContainsFunc(envPrefixes, func(p string) bool { return strings.HasPrefix(key, p) }) {
+		return false
+	}
+	up := strings.ToUpper(key)
+	return !slices.ContainsFunc(envDenied, func(d string) bool { return strings.Contains(up, d) })
 }
 
 func redactUserinfo(v string) string {
@@ -164,7 +168,9 @@ func cpuModel(readfile func(string) ([]byte, error)) string {
 	return runtime.GOARCH
 }
 
-func treeHash(root string) (string, int) {
+// TreeHash hashes the Go inputs under root (Go files, module and workspace files, lint configs) as the go tool walks
+// them; it returns the hash and the file count, or empty when the walk fails.
+func TreeHash(root string) (string, int) {
 	if root == "" {
 		return "", 0
 	}
@@ -186,7 +192,7 @@ func treeHash(root string) (string, int) {
 		}
 		rel, _ := filepath.Rel(root, p)
 		_, _ = io.WriteString(h, filepath.ToSlash(rel))
-		_, _ = io.WriteString(h, "\x00"+fileHash(p)+"\n")
+		_, _ = io.WriteString(h, "\x00"+FileHash(p)+"\n")
 		n++
 		return nil
 	})
@@ -208,7 +214,8 @@ func treeInput(name string) bool {
 	}
 }
 
-func fileHash(path string) string {
+// FileHash is the xxh3-128 of a file's content in hex, empty when it cannot be read.
+func FileHash(path string) string {
 	f, err := os.Open(filepath.Clean(path))
 	if err != nil {
 		return ""
