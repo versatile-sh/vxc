@@ -67,7 +67,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 			wg.Go(func() {
 				slots <- struct{}{}
 				tk, traced := sp.keys[p.ImportPath]
-				found[i] = traced && hit(store, tk, p, &hits[i]) || hit(store, k, p, &hits[i])
+				found[i] = traced && hit(store, tk, p, rf, &hits[i]) || hit(store, k, p, rf, &hits[i])
 				<-slots
 			})
 		}
@@ -206,20 +206,29 @@ func testMains(all, selected []*load.Package) []*load.Package {
 	return out
 }
 
-func hit(store resultcache.Results, k cache.Key, p *load.Package, out *outcome) bool {
-	r, err := store.Get(k)
+func hit(store resultcache.Results, k cache.Key, p *load.Package, rf goFlags, out *outcome) bool {
+	full := rf.json || rf.verbose
+	r, err := store.Get(k, full)
 	if err != nil {
 		return false
 	}
-	*out = outcome{output: cachedEvents(r.Output, p.ImportPath), summary: "ok  \t" + p.ImportPath + "\t(cached)" + noRun(r.Output), stored: true}
+	*out = outcome{summary: "ok  \t" + p.ImportPath + "\t(cached)", stored: true}
+	if r.NoTests {
+		out.summary += noTestsNote
+	}
+	if full {
+		out.output = cachedEvents(r.Output, p.ImportPath)
+	}
 	return true
 }
 
 var noRunEvent = []byte(`testing: warning: no tests to run\n"`)
 
+const noTestsNote = " [no tests to run]"
+
 func noRun(output []byte) string {
 	if bytes.Contains(output, noRunEvent) {
-		return " [no tests to run]"
+		return noTestsNote
 	}
 	return ""
 }
@@ -324,21 +333,21 @@ func runMissed(ctx context.Context, conv func() (string, error), dir string, o o
 	}()
 	book.Stream(importPaths(missed), ready, rf.workers, o.res.memBudgetKiB(), func(i int) {
 		p := missed[i]
-		prf, ks := rf, keys
+		prf, ks, psp := rf, keys, sp
 		k, linked := links[p.ImportPath]
 		candidate := spawners[p.ImportPath] && linked
 		inert := candidate && (kept.inert(p.ImportPath, k) || anchored().inert(bin[i]))
 		var alt cache.Key
 		switch {
 		case inert:
-			ks = map[string]cache.Key{p.ImportPath: resultcache.ArgsKey(k, rf.test)}
+			ks, psp = map[string]cache.Key{p.ImportPath: resultcache.ArgsKey(k, rf.test)}, tracing{roots: sp.roots}
 		case candidate:
 			alt = resultcache.ArgsKey(k, rf.test)
 			prf.fresh = rf.fresh || spawns[p.ImportPath]
 		default:
 			prf.fresh = rf.fresh || spawns[p.ImportPath]
 		}
-		r := runOne(ctx, conv, store, book, o.tr, ks, recs, sp, alt, p, bin[i], prf, stderr)
+		r := runOne(ctx, conv, store, book, o.tr, ks, recs, psp, alt, p, bin[i], prf, stderr)
 		if linked {
 			if err := kept.keep(p.ImportPath, k, bin[i], candidate && (inert || r.quiet)); err != nil {
 				fmt.Fprintln(stderr, "vxtest: warning: test binary cache:", err)
@@ -364,7 +373,7 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 		k, err := resultcache.BinaryKey(bin, rf.test)
 		key, keyed = k, err == nil
 		var cached outcome
-		if keyed && hit(store, key, p, &cached) {
+		if keyed && hit(store, key, p, rf, &cached) {
 			return cached
 		}
 	}
@@ -462,23 +471,25 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 		return outcome{output: output, summary: fmt.Sprintf("FAIL\t%s\t%.3fs", p.ImportPath, elapsed), failed: true}
 	}
 	stored := false
+	note := noRun(output)
+	result := resultcache.Result{Package: p.ImportPath, Output: output, Elapsed: elapsed, NoTests: note != ""}
 	if keyed && logged && !rf.fresh {
 		k, in := key, ins
 		if traced && spawned.Complete {
 			k, in = tk, tracedInputs(store, ins, spawned, sp.roots, os.Environ())
 		}
-		err := store.Put(k, in, resultcache.Result{Package: p.ImportPath, Output: output, Elapsed: elapsed})
+		err := store.Put(k, in, result)
 		if err != nil {
 			fmt.Fprintln(stderr, "vxtest: warning: result cache:", err)
 		}
 		stored = err == nil
 	}
 	if quiet && logged && !rf.fresh && alt != (cache.Key{}) {
-		if err := store.Put(alt, ins, resultcache.Result{Package: p.ImportPath, Output: output, Elapsed: elapsed}); err != nil {
+		if err := store.Put(alt, ins, result); err != nil {
 			fmt.Fprintln(stderr, "vxtest: warning: result cache:", err)
 		}
 	}
-	return outcome{output: output, summary: fmt.Sprintf("ok  \t%s\t%.3fs%s", p.ImportPath, elapsed, noRun(output)), stored: stored, quiet: quiet}
+	return outcome{output: output, summary: fmt.Sprintf("ok  \t%s\t%.3fs%s", p.ImportPath, elapsed, note), stored: stored, quiet: quiet}
 }
 
 var errUntraced = errors.New("spawn tracing unavailable")

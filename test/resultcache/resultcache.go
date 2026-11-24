@@ -31,11 +31,13 @@ type Input struct {
 	Name string `json:"name"`
 }
 
-// Result is a stored passing run: the raw output of the test binary and its elapsed seconds.
+// Result is a stored passing run: the raw output of the test binary, kept apart from the rest and read only on
+// demand, its elapsed seconds and whether the binary found no test to run.
 type Result struct {
 	Package string  `json:"package"`
-	Output  []byte  `json:"output"`
+	Output  []byte  `json:"-"`
 	Elapsed float64 `json:"elapsed"`
+	NoTests bool    `json:"no_tests,omitempty"`
 }
 
 // Results keeps results in a kit/cache Store; Root is the root input paths are relative to, Getenv reads the
@@ -174,7 +176,7 @@ func (s Results) rel(name string) (string, bool) {
 }
 
 func (s Results) inputsKey(key cache.Key, ins []Input) (cache.Key, error) {
-	parts := []string{"vxtest-inputs-v1", key.String()}
+	parts := []string{"vxtest-inputs-v2", key.String()}
 	for _, in := range ins {
 		v, err := s.hashInput(in)
 		if err != nil {
@@ -225,8 +227,9 @@ func (s Results) hashInput(in Input) (string, error) {
 	return sumKindBody(kind, b).String(), nil
 }
 
-// Get returns the stored result for the binary key whose recorded inputs still hash the same, or ErrMiss.
-func (s Results) Get(key cache.Key) (Result, error) {
+// Get returns the stored result for the binary key whose recorded inputs still hash the same, or ErrMiss; it
+// reads the output only when output is true.
+func (s Results) Get(key cache.Key, output bool) (Result, error) {
 	var ins []Input
 	if err := s.read(key, &ins); err != nil {
 		return Result{}, ErrMiss
@@ -239,7 +242,18 @@ func (s Results) Get(key cache.Key) (Result, error) {
 	if err := s.read(k2, &r); err != nil {
 		return Result{}, ErrMiss
 	}
+	if output {
+		b, ok, err := s.Store.Get(outputKey(k2))
+		if err != nil || !ok {
+			return Result{}, ErrMiss
+		}
+		r.Output = b
+	}
 	return r, nil
+}
+
+func outputKey(k2 cache.Key) cache.Key {
+	return sum("vxtest-output-v1", k2.String())
 }
 
 // Inputs returns the inputs the last run of the binary key read, recorded by Put or Record.
@@ -257,6 +271,9 @@ func (s Results) Record(key cache.Key, ins []Input) error {
 func (s Results) Put(key cache.Key, ins []Input, r Result) error {
 	k2, err := s.inputsKey(key, ins)
 	if err != nil {
+		return err
+	}
+	if err := s.Store.Put(outputKey(k2), r.Output); err != nil {
 		return err
 	}
 	if err := s.write(k2, r); err != nil {
