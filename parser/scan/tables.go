@@ -145,16 +145,10 @@ var (
 )
 
 var (
-	op1 = byteTable(func(c byte) Kind {
-		return map[byte]Kind{':': Colon, '.': Period, '=': Assign, '!': Not, '+': Add, '-': Sub, '*': Mul, '%': Rem, '^': Xor, '<': Lss, '>': Gtr, '&': And, '|': Or}[c]
-	})
-	opEq = byteTable(func(c byte) Kind {
-		return map[byte]Kind{':': Define, '=': Eql, '!': Neq, '+': AddAssign, '-': SubAssign, '*': MulAssign, '%': RemAssign, '^': XorAssign, '<': Leq, '>': Geq, '&': AndAssign, '|': OrAssign}[c]
-	})
-	opDouble = byteTable(func(c byte) Kind {
-		return map[byte]Kind{'+': Inc, '-': Dec, '<': Shl, '>': Shr, '&': Land, '|': Lor}[c]
-	})
-	opDoubleEq = byteTable(func(c byte) Kind { return map[byte]Kind{'<': ShlAssign, '>': ShrAssign}[c] })
+	op1        = [256]Kind{':': Colon, '.': Period, '=': Assign, '!': Not, '+': Add, '-': Sub, '*': Mul, '%': Rem, '^': Xor, '<': Lss, '>': Gtr, '&': And, '|': Or}
+	opEq       = [256]Kind{':': Define, '=': Eql, '!': Neq, '+': AddAssign, '-': SubAssign, '*': MulAssign, '%': RemAssign, '^': XorAssign, '<': Leq, '>': Geq, '&': AndAssign, '|': OrAssign}
+	opDouble   = [256]Kind{'+': Inc, '-': Dec, '<': Shl, '>': Shr, '&': Land, '|': Lor}
+	opDoubleEq = [256]Kind{'<': ShlAssign, '>': ShrAssign}
 )
 
 var kwInitial = byteTable(func(c byte) bool { return strings.IndexByte("bcdefgimprstv", c) >= 0 })
