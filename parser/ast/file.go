@@ -254,15 +254,15 @@ func (f *File) walk(id NodeID, pre func(NodeID) bool, post func(NodeID), stack [
 		top := stack[len(stack)-1]
 		stack = stack[:len(stack)-1]
 		if top.done {
-			if post != nil {
-				post(top.id)
-			}
+			post(top.id)
 			continue
 		}
 		if pre != nil && !pre(top.id) {
 			continue
 		}
-		stack = append(stack, walkFrame{id: top.id, done: true})
+		if post != nil {
+			stack = append(stack, walkFrame{id: top.id, done: true})
+		}
 		kids = kids[:0]
 		f.Children(top.id, add)
 		for i := len(kids) - 1; i >= 0; i-- {

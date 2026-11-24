@@ -217,6 +217,19 @@ func (s *Scanner) run() {
 			k = keyword(src[p:e])
 		case clsDigit:
 			e = p + 1
+			if b == '0' && e < n && src[e]|0x20 == 'x' {
+				e++
+				h := e
+				for e < n && hexDigit[src[e]] {
+					e++
+				}
+				if e == h || e < n && (idCont[src[e]] || src[e] == '.' || src[e] >= utf8.RuneSelf) {
+					e = p
+					break
+				}
+				k = Int
+				break
+			}
 			for e < n && src[e]-'0' <= 9 {
 				e++
 			}

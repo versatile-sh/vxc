@@ -15,6 +15,7 @@ type converter struct {
 	base   int
 	groups []*ast.CommentGroup
 	names  []string
+	span   bool
 }
 
 // Convert adds the file to fset under filename, with its line table and line directives, and returns its go/ast tree.
@@ -63,12 +64,15 @@ func (c *converter) root(id vx.NodeID) *ast.File {
 func (c *converter) ident(id vx.NodeID) *ast.Ident {
 	n := c.f.Ident(id)
 	name := n.NameID()
-	if c.names[name] == "" {
-		c.names[name] = string(c.f.Name(name))
-	}
 	pos := c.pos(n.Tok())
 	if n.Tok() == vx.NoTok {
 		pos = c.raw(n.Pos())
+	}
+	if c.span {
+		return &ast.Ident{NamePos: pos, Name: string(c.f.Name(name))}
+	}
+	if c.names[name] == "" {
+		c.names[name] = string(c.f.Name(name))
 	}
 	return &ast.Ident{NamePos: pos, Name: c.names[name]}
 }
@@ -106,7 +110,7 @@ func (c *converter) op(t uint32) token.Token { return c.f.TokKind[t].Token() }
 func (c *converter) text(t uint32) string { return c.f.LitText(t) }
 
 func (c *converter) group(g uint32) *ast.CommentGroup {
-	if g == 0 {
+	if g == 0 || c.span {
 		return nil
 	}
 	return c.groups[g-1]
@@ -114,10 +118,7 @@ func (c *converter) group(g uint32) *ast.CommentGroup {
 
 // Span returns the offsets go/ast's Pos and End give for node id, or -1 for an invalid position.
 func Span(f *vx.File, id vx.NodeID) (pos, end int) {
-	c := &converter{f: f, base: 1, names: make([]string, len(f.NameOff)), groups: make([]*ast.CommentGroup, len(f.Groups))}
-	for i := range c.groups {
-		c.groups[i] = &ast.CommentGroup{}
-	}
+	c := &converter{f: f, base: 1, span: true}
 	n := c.node(id)
 	return int(n.Pos()) - 1, int(n.End()) - 1
 }

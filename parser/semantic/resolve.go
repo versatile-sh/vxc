@@ -240,6 +240,28 @@ func (r *Resolver) walk(id ast.NodeID) {
 		r.closeScope()
 	case ast.KindSelectorExpr:
 		r.walk(f.SelectorExpr(id).X())
+	case ast.KindCallExpr:
+		n := f.CallExpr(id)
+		r.walk(n.Fun())
+		r.walkList(n.Args())
+	case ast.KindBinaryExpr:
+		n := f.BinaryExpr(id)
+		r.walk(n.X())
+		r.walk(n.Y())
+	case ast.KindUnaryExpr:
+		r.walk(f.UnaryExpr(id).X())
+	case ast.KindParenExpr:
+		r.walk(f.ParenExpr(id).X())
+	case ast.KindStarExpr:
+		r.walk(f.StarExpr(id).X())
+	case ast.KindIndexExpr:
+		n := f.IndexExpr(id)
+		r.walk(n.X())
+		r.walk(n.Index())
+	case ast.KindExprStmt:
+		r.walk(f.ExprStmt(id).X())
+	case ast.KindReturnStmt:
+		r.walkList(f.ReturnStmt(id).Results())
 	case ast.KindStructType:
 		r.openScope()
 		r.walkFieldList(f.StructType(id).Fields(), Var)

@@ -104,3 +104,5 @@ var (
 		return false
 	})
 )
+
+var hexDigit = byteTable(func(c byte) bool { return isDigitByte(c) || c|0x20 >= 'a' && c|0x20 <= 'f' })

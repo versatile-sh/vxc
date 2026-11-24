@@ -72,3 +72,21 @@ func BenchmarkScanStd(b *testing.B) {
 	}
 	b.ReportMetric(float64(b.Elapsed().Nanoseconds())/float64(b.N)/float64(tokens), "ns/token")
 }
+
+func BenchmarkScanHex(b *testing.B) {
+	var sb strings.Builder
+	sb.WriteString("package p\n\nvar table = []byte{\n")
+	for i := 0; i < 20000; i++ {
+		sb.WriteString("\t0x0a, 0x1B, 0xfF, 0x00, 0x7e, 0xC3, 0x2a, 0x9d,\n")
+	}
+	sb.WriteString("}\n")
+	src := []byte(sb.String())
+	var s Scanner
+	_ = s.Scan(src)
+	b.SetBytes(int64(len(src)))
+	b.ReportAllocs()
+	for b.Loop() {
+		_ = s.Scan(src)
+	}
+	b.ReportMetric(float64(b.Elapsed().Nanoseconds())/float64(b.N)/float64(s.Len()), "ns/token")
+}

@@ -1,6 +1,7 @@
 package syntax
 
 import (
+	"fmt"
 	"go/build"
 	"os"
 	"path/filepath"
@@ -55,5 +56,21 @@ func BenchmarkParseFresh(b *testing.B) {
 				_, _ = p.Parse(big)
 			}
 		})
+	}
+}
+
+func BenchmarkGenerics(b *testing.B) {
+	var sb strings.Builder
+	sb.WriteString("package g\n\n")
+	for i := 0; i < 200; i++ {
+		fmt.Fprintf(&sb, "// G%d doc.\ntype G%d[T any] struct {\n\ta%d T\n\tb%d int\n\tc%d string\n}\n\n", i, i, i, i, i)
+	}
+	src := []byte(sb.String())
+	p := &Parser{Bodies: Lazy}
+	_, _ = p.Parse(src)
+	b.SetBytes(int64(len(src)))
+	b.ReportAllocs()
+	for b.Loop() {
+		_, _ = p.Parse(src)
 	}
 }

@@ -46,6 +46,8 @@ var edgeCases = []string{
 	"'\\",
 	"\"\\",
 	"1e5 1E5 0xE 0Xe+1 0x1p 08.5 09e1 0_8 0b_1 0_",
+	"0x1F 0Xff 0xDEADbeef,0x1;0x1)\n0x0\n",
+	"0x1\x00 0x1\x80 0x1\xff 0x1é 0x\xc3\xa9 0x1.0 0xAp1 0x1_0 0x1i 0x1g 0x 0x\n0xz 0x10x1 0xFFFFFFFFFFFFFFFFFFFF",
 }
 
 func TestEdgeCasesMatchGoScanner(t *testing.T) {
@@ -104,4 +106,24 @@ func FuzzScanner(f *testing.F) {
 			t.Fatalf("%q: %s", src, c.diff)
 		}
 	})
+}
+
+func TestHexLiteralsMatchGoScanner(t *testing.T) {
+	alphabet := []string{"0", "x", "1", "f", "F", "g", "_", ".", "p", "i", " ", "\n", "\x00", "\x80", "é", "+"}
+	var s Scanner
+	var walk func(prefix string, depth int)
+	walk = func(prefix string, depth int) {
+		if c := compare(&s, []byte(prefix)); c.diff != "" {
+			t.Fatalf("%q: %s", prefix, c.diff)
+		}
+		if depth == 0 {
+			return
+		}
+		for _, a := range alphabet {
+			walk(prefix+a, depth-1)
+		}
+	}
+	for _, head := range []string{"0x", "0X", "a 0x", "0x1 0X"} {
+		walk(head, 3)
+	}
 }
