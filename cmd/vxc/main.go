@@ -15,6 +15,7 @@ import (
 	"github.com/versatile-sh/vxc/fmt/lsp"
 	fmtmigrate "github.com/versatile-sh/vxc/fmt/migrate"
 	vxdebug "github.com/versatile-sh/vxc/kit/debug"
+	"github.com/versatile-sh/vxc/kit/debug/bundle"
 	"github.com/versatile-sh/vxc/kit/memory"
 	lintapp "github.com/versatile-sh/vxc/lint/app"
 	testapp "github.com/versatile-sh/vxc/test/app"
@@ -29,6 +30,7 @@ Usage:
   vxc test [flags] [packages]      go test on the packages a change can affect (vxtest)
   vxc test stats [flags]           vxtest's run statistics
   vxc migrate [flags] [dir]        write one vxc.yml from .vxlint.yml, .vxfmt.yml or .golangci.yml
+  vxc debug diff <before> <after>  compare two VXC_DEBUG bundles
   vxc version                      the version of vxc
   vxc help                         this text
 
@@ -58,6 +60,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return test(rest, stdout, stderr)
 	case "migrate":
 		return migrateSuite(rest, stdout, stderr)
+	case "debug":
+		return debugBundle(rest, stdout, stderr)
 	case "cacheprog":
 		return testapp.CacheProg(rest, stdin, stdout, stderr)
 	case "version", "-version", "--version":
@@ -107,6 +111,25 @@ func test(args []string, stdout, stderr io.Writer) int {
 		return testapp.StatsCmd(ctx, dir, args[1:], stdout, stderr)
 	}
 	return testapp.Test(ctx, dir, args, stdout, stderr)
+}
+
+func debugBundle(args []string, stdout, stderr io.Writer) int {
+	if len(args) != 3 || args[0] != "diff" {
+		fmt.Fprint(stderr, "usage: vxc debug diff <before-bundle> <after-bundle>\n")
+		return 2
+	}
+	before, err := bundle.Load(args[1])
+	if err == nil {
+		var after bundle.Bundle
+		if after, err = bundle.Load(args[2]); err == nil {
+			err = bundle.Diff(stdout, before, after)
+		}
+	}
+	if err != nil {
+		fmt.Fprintln(stderr, "vxc debug:", err)
+		return 2
+	}
+	return 0
 }
 
 func version() string {

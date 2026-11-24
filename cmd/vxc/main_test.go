@@ -20,6 +20,8 @@ func TestRun(t *testing.T) {
 		{"help prints usage", []string{"help"}, 0, "vxc lint", ""},
 		{"lint -h reaches vxlint", []string{"lint", "-h"}, 0, "", "usage: vxlint"},
 		{"fmt -h reaches vxfmt", []string{"fmt", "-h"}, -1, "", "vxfmt"},
+		{"debug without diff prints its usage", []string{"debug"}, 2, "", "vxc debug diff"},
+		{"debug diff of a directory without a bundle fails", []string{"debug", "diff", "testdata-none", "testdata-none"}, 2, "", "vxc debug:"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
