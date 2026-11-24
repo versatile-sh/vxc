@@ -100,7 +100,17 @@ func mustCompile(expr, msg string) compiled {
 	return c
 }
 
-var versionDir = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^v\d+$`) })
+func versionDir(base string) bool {
+	if len(base) < 2 || base[0] != 'v' {
+		return false
+	}
+	for i := 1; i < len(base); i++ {
+		if base[i] < '0' || base[i] > '9' {
+			return false
+		}
+	}
+	return true
+}
 
 // Rule reports uses of fmt.Print*, context.Background and context.TODO outside app/, cmd/ and main.go, test files included unless `tests: false`.
 // The zero value uses those defaults; Configure returns a copy with other options.
@@ -366,7 +376,7 @@ func imports(names map[string]string, dots []string, imps []shallow.Import) []st
 
 func pkgName(importPath string) string {
 	base := path.Base(importPath)
-	if dir := path.Dir(importPath); dir != "." && versionDir().MatchString(base) {
+	if dir := path.Dir(importPath); dir != "." && versionDir(base) {
 		return path.Base(dir)
 	}
 	return base

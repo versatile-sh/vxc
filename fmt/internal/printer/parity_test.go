@@ -18,7 +18,7 @@ import (
 
 func TestCorpusPrintsAsGoPrinter(t *testing.T) {
 	root := os.Getenv("VX_PRINT_CORPUS")
-	if root == "" {
+	if testing.Short() || root == "" {
 		t.Skip("set VX_PRINT_CORPUS to a directory of Go files")
 	}
 	var files, same, skipped, diff int

@@ -143,7 +143,7 @@ func gofumptScripts(tb testing.TB) [][]byte {
 
 func TestFumptCleanGofumptScripts(t *testing.T) {
 	files := gofumptScripts(t)
-	if len(files) == 0 {
+	if testing.Short() || len(files) == 0 {
 		t.Skip("gofumpt v0.12.0 is not in the module cache")
 	}
 	refs := newFumptRefs(t)

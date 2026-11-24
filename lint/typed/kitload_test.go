@@ -47,7 +47,7 @@ func TestKitLoadListsWhatGoListLists(t *testing.T) {
 func compareLoaders(t *testing.T, dir string) {
 	t.Helper()
 	want := listings(t, dir, typed.GoList{})
-	got := listings(t, dir, typed.KitLoad{CacheDir: t.TempDir()})
+	got := listings(t, dir, typed.KitLoad{Environ: os.Environ(), CacheDir: t.TempDir()})
 	for id, w := range want {
 		if filepath.Ext(id) == ".test" {
 			continue

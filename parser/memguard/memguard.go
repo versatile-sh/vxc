@@ -67,6 +67,7 @@ func Check(t *testing.T, rows []Row) {
 // BytesPerOp returns the bytes op allocates per call, measured by testing.Benchmark.
 func BytesPerOp(op func()) int64 {
 	return testing.Benchmark(func(b *testing.B) {
+		b.Helper()
 		b.ReportAllocs()
 		for b.Loop() {
 			op()

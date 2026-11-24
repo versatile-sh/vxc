@@ -12,11 +12,11 @@ import (
 var interrupted = map[string]string{
 	"go.mod":      "module example.com/s\n\ngo 1.22\n",
 	"s/s.go":      "package s\n",
-	"s/s_test.go": "package s\n\nimport (\n\t\"os\"\n\t\"os/signal\"\n\t\"testing\"\n)\n\nfunc TestInterruptNotIgnored(t *testing.T) {\n\tif signal.Ignored(os.Interrupt) {\n\t\tt.Fatal(\"SIGINT ignored\")\n\t}\n}\n",
+	"s/s_test.go": "package s\n\nimport (\n\t\"os\"\n\t\"os/signal\"\n\t\"testing\"\n)\n\nfunc TestInterruptNotIgnored(t *testing.T) {\n\tif testing.Short() || signal.Ignored(os.Interrupt) {\n\t\tt.Fatal(\"SIGINT ignored\")\n\t}\n}\n",
 }
 
 func TestTestBinaryKeepsDefaultInterrupt(t *testing.T) {
-	if signal.Ignored(os.Interrupt) {
+	if testing.Short() || signal.Ignored(os.Interrupt) {
 		t.Skip("this process already ignores SIGINT")
 	}
 	env(t)

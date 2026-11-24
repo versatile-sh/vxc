@@ -62,7 +62,7 @@ func cachedLoad(cfg load.Config, patterns []string, dir, goroot string) (Observa
 		paths = append(paths, p)
 		return nil
 	})
-	old := time.Now().Add(-time.Hour)
+	old := time.Unix(1_000_000_000, 0)
 	for _, p := range paths {
 		_ = os.Chtimes(p, old, old)
 	}

@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/versatile-sh/vxc/kit/cache"
+	"github.com/versatile-sh/vxc/kit/wallclock"
 )
 
 const cacheMagic = "vxc-load-2"
@@ -30,7 +31,7 @@ func (l *loader) cacheKey(dir string) (cache.Key, bool) {
 		h.Write([]byte(s))
 		h.Write([]byte{0})
 	}
-	if !l.immutable(dir) && !fingerprint(h, l.entries(dir), time.Now().Add(-racyWindow)) {
+	if !l.immutable(dir) && !fingerprint(h, l.entries(dir), wallclock.Now().Add(-racyWindow)) {
 		return cache.Key{}, false
 	}
 	return cache.Key(h.Sum(nil)), true

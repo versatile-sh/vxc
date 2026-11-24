@@ -59,12 +59,13 @@ type Cache struct {
 	entries map[string]entry
 	dirty   bool
 	dirs    sync.Map
+	now     func() time.Time
 }
 
-// Open loads the cache of namespace ns under dir; a missing or unreadable file starts an empty cache.
-func Open(dir, ns string) *Cache {
+// Open loads the cache of namespace ns under dir, stamping entries with now; a missing or unreadable file starts an empty cache.
+func Open(dir, ns string, now func() time.Time) *Cache {
 	sum := sha256.Sum256([]byte(ns))
-	c := &Cache{path: filepath.Join(dir, hex.EncodeToString(sum[:16])+".gob"), ns: sum[:], entries: map[string]entry{}}
+	c := &Cache{path: filepath.Join(dir, hex.EncodeToString(sum[:16])+".gob"), ns: sum[:], entries: map[string]entry{}, now: now}
 	if f, err := os.Open(c.path); err == nil {
 		if gob.NewDecoder(f).Decode(&c.entries) != nil {
 			c.entries = map[string]entry{}
@@ -106,7 +107,7 @@ func (c *Cache) Content(path string, info fs.FileInfo, k Key) Verdict {
 	if !ok || e.Key != k || !c.dirOK(path, e.Dir) {
 		return Unknown
 	}
-	e.Size, e.MTime, e.Stamped = info.Size(), info.ModTime().UnixNano(), time.Now().UnixNano()
+	e.Size, e.MTime, e.Stamped = info.Size(), info.ModTime().UnixNano(), c.now().UnixNano()
 	c.entries[path] = e
 	c.dirty = true
 	return e.verdict()
@@ -124,7 +125,7 @@ func (c *Cache) PutUnformatted(path string, info fs.FileInfo, k Key, local bool)
 }
 
 func (c *Cache) put(path string, info fs.FileInfo, k Key, local, unformatted bool) {
-	e := entry{Size: info.Size(), MTime: info.ModTime().UnixNano(), Key: k, Unformatted: unformatted, Stamped: time.Now().UnixNano()}
+	e := entry{Size: info.Size(), MTime: info.ModTime().UnixNano(), Key: k, Unformatted: unformatted, Stamped: c.now().UnixNano()}
 	if !local {
 		e.Dir = c.dirStamp(filepath.Dir(path))
 	}
@@ -167,7 +168,7 @@ func (c *Cache) dirStamp(dir string) Key {
 			}
 		}
 		sort.Strings(names)
-		at := time.Now().UnixNano()
+		at := c.now().UnixNano()
 		for _, n := range names {
 			i := infos[n]
 			_, _ = h.Write([]byte(n))

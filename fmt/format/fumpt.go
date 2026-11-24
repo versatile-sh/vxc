@@ -6,7 +6,6 @@ import (
 	"go/parser"
 	"go/token"
 	goversion "go/version"
-	"os"
 	"regexp"
 	"strconv"
 	"strings"
@@ -24,7 +23,6 @@ import (
 var (
 	rxCommentDirective = regexp.MustCompile(`^(?:[a-z0-9-]+:[a-z0-9]|export |extern |line |no(?:inspection|lint)\b|#nosec\b|NOSONAR\b|sys(?:nb)?\b)`)
 	rxShebangComment   = regexp.MustCompile(`^//[^ /].*\bbin/`)
-	splitLongLines     = os.Getenv("GOFUMPT_SPLIT_LONG_LINES") == "on"
 )
 
 // Verdict is what a proof on the node store established about a file: nothing, that it is clean, or that it changes.
@@ -49,7 +47,7 @@ func (c *Checker) Fumpt(src []byte, o gofumpt.Options, explicit, simplify bool) 
 	if c == nil {
 		c = new(Checker)
 	}
-	if rest := (gofumpt.Options{LangVersion: o.LangVersion, ModulePath: o.ModulePath}); o != rest || splitLongLines {
+	if rest := (gofumpt.Options{LangVersion: o.LangVersion, ModulePath: o.ModulePath}); o != rest || c.SplitLongLines {
 		return VerdictUnknown
 	}
 	lang := "go1"

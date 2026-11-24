@@ -51,10 +51,11 @@ func TestGetKeyEqualsTheReference(t *testing.T) {
 	}
 }
 
-func openTemp(t testing.TB) *Files {
-	s, err := Open(t.TempDir(), time.Now)
+func openTemp(tb testing.TB) *Files {
+	tb.Helper()
+	s, err := Open(tb.TempDir(), time.Now)
 	if err != nil {
-		t.Fatal(err)
+		tb.Fatal(err)
 	}
 	return s
 }

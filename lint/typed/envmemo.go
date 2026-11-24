@@ -42,9 +42,6 @@ func memoEnv(ctx context.Context, cacheDir, dir string, environ []string, run fu
 }
 
 func envKey(dir string, environ []string) (string, bool) {
-	if environ == nil {
-		environ = os.Environ()
-	}
 	vars := map[string]string{}
 	var kept []string
 	for _, kv := range environ {

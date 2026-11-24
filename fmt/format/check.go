@@ -12,11 +12,13 @@ import (
 )
 
 // Checker is GofmtClean with its own parser, printer and buffer, kept warm across files; one goroutine uses it at a time.
+// SplitLongLines mirrors gofumpt's GOFUMPT_SPLIT_LONG_LINES: when set, the gofumpt proof answers unknown.
 type Checker struct {
-	parser  syntax.Parser
-	printer printer.Printer
-	buf     bytes.Buffer
-	fumpt   fumptCheck
+	SplitLongLines bool
+	parser         syntax.Parser
+	printer        printer.Printer
+	buf            bytes.Buffer
+	fumpt          fumptCheck
 }
 
 // GofmtClean reports whether gofmt (with -s when simplify is set) leaves src as it is, proved with vxc_parser and
@@ -48,7 +50,7 @@ const keptSourceBytes = 128 << 10
 
 func (c *Checker) release(src []byte) {
 	if len(src) > keptSourceBytes {
-		*c = Checker{}
+		*c = Checker{SplitLongLines: c.SplitLongLines}
 	}
 }
 

@@ -60,7 +60,7 @@ func FuzzGofmtClean(f *testing.F) {
 
 func TestGofmtCleanCorpus(t *testing.T) {
 	root := os.Getenv("VX_CHECK_CORPUS")
-	if root == "" {
+	if testing.Short() || root == "" {
 		t.Skip("set VX_CHECK_CORPUS to a directory of Go files")
 	}
 	var files, clean, proved int
@@ -91,7 +91,7 @@ func TestGofmtCleanCorpus(t *testing.T) {
 func benchFiles(b *testing.B) [][]byte {
 	b.Helper()
 	root := os.Getenv("VX_CHECK_BENCH")
-	if root == "" {
+	if testing.Short() || root == "" {
 		b.Skip("set VX_CHECK_BENCH to a directory of Go files")
 	}
 	var out [][]byte

@@ -74,8 +74,6 @@ Razões de CPU abaixo de 0,05 s de tempo de CPU do vxc são grosseiras: o relóg
 
 {/* i18n-section:e42a520fc74b */}
 
-{/* i18n-section:e42a520fc74b */}
-
 ## vxlint
 
 O vxlint contra o golangci-lint e os outros linters de Go: as mesmas regras, os mesmos achados, depois o tempo.
@@ -792,11 +790,11 @@ Os cinco pacotes que são reexecutados são dois que falham nesta máquina em to
 
 Gerado por `vxbench results` a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas nem pins), na lista de remedição.
 
-{/* i18n-section:27882673f798 */}
+{/* i18n-section:6f643fca766f */}
 
 ### Custo das regras de segurança (auditoria Rice, etcd, preliminar)
 
-Main do vxc antes das correções da auditoria (`9f847f0`) contra as correções do a separate change, os mesmos commits do etcd, sessão `vxtest-rice-2026-11-22` no `history.jsonl` da execução (não commitado). Cada linha nomeia a regra que causa a diferença ([segurança](https://github.com/versatile-sh/vxc/blob/main/docs/site/content/docs/guide/test-runner/safety.mdx)).
+Main do vxc antes das correções da auditoria (`9f847f0`) contra as correções do a separate change, os mesmos commits do etcd, em uma execução cujo `history.jsonl` não foi commitado. Cada linha nomeia a regra que causa a diferença ([segurança](https://github.com/versatile-sh/vxc/blob/main/docs/site/content/docs/guide/test-runner/safety.mdx)).
 
 | Medida | Antes | Depois | Regra |
 |---|---|---|---|
@@ -809,7 +807,7 @@ Main do vxc antes das correções da auditoria (`9f847f0`) contra as correções
 
 3 execuções por lado, `vxbench compare`, intercaladas, 4 threads sob o wrapper de medição, cache de build aquecido; com 3 execuções o menor p de Mann-Whitney é 0.1. O Prometheus está ausente: seu clone de replay é parcial (`blob:none`) e o replay não conseguiu buscar os blobs. Com uma execução registrada (o cache padrão, ou um cache remoto compartilhado com a `main`) as duas primeiras linhas voltam aos leitores registrados. O `go.mod` na chave de resultado custa um miss por pacote em um commit que altera um `go.mod`, não medido.
 
-Granularidade de teste após as correções em nível de teste da auditoria, main do vxc `f5d5694`, `-granularity package` contra `-granularity test` nos mesmos commits e flags (sessão `vxtest-granularity-2026-11-22`):
+Granularidade de teste após as correções em nível de teste da auditoria, main do vxc `f5d5694`, `-granularity package` contra `-granularity test` nos mesmos commits e flags:
 
 | Commit | Nível de pacote, CPU s / parede s | Nível de teste, CPU s / parede s | O que o nível de teste fez |
 |---|---|---|---|

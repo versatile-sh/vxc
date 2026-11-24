@@ -23,7 +23,7 @@ func record(t *testing.T, mtime time.Time) (string, *cache.Cache, os.FileInfo) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	c := cache.Open(filepath.Join(dir, "cache"), "ns")
+	c := cache.Open(filepath.Join(dir, "cache"), "ns", time.Now)
 	c.Put(path, info, c.ContentKey("", []byte("package a\n")), true)
 	return path, c, info
 }

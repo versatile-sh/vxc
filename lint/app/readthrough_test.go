@@ -36,7 +36,7 @@ func TestGolangciReadThrough(t *testing.T) {
 }
 
 func TestGolangciDelegation(t *testing.T) {
-	if _, err := exec.LookPath("golangci-lint"); err != nil {
+	if _, err := exec.LookPath("golangci-lint"); testing.Short() || err != nil {
 		t.Skip("golangci-lint is not installed")
 	}
 	dir := module(t)
@@ -72,7 +72,7 @@ func TestGolangciNotReadWithExplicitRules(t *testing.T) {
 }
 
 func TestGolangciFormattersAndV1Delegated(t *testing.T) {
-	if _, err := exec.LookPath("golangci-lint"); err != nil {
+	if _, err := exec.LookPath("golangci-lint"); testing.Short() || err != nil {
 		t.Skip("golangci-lint is not installed")
 	}
 	cases := []struct{ name, config, want string }{

@@ -20,6 +20,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	gciconfig "github.com/daixiang0/gci/pkg/config"
 	gcilog "github.com/daixiang0/gci/pkg/log"
@@ -67,20 +68,21 @@ const (
 )
 
 type options struct {
-	mode       mode
-	configPath string
-	noConfig   bool
-	explain    bool
-	noCache    bool
-	tokenCheck *bool
-	fixedPoint *bool
-	cacheDir   string
-	workers    int
-	stdinName  string
-	enable     string
-	stats      bool
-	listWrite  bool
-	lines      *[2]int
+	mode           mode
+	configPath     string
+	noConfig       bool
+	explain        bool
+	noCache        bool
+	tokenCheck     *bool
+	splitLongLines bool
+	fixedPoint     *bool
+	cacheDir       string
+	workers        int
+	stdinName      string
+	enable         string
+	stats          bool
+	listWrite      bool
+	lines          *[2]int
 }
 
 // Main runs vxfmt, or vxfmt migrate, with args; in is standard input, out and errOut the outputs, getenv the
@@ -157,7 +159,7 @@ func Main(args []string, in io.Reader, out, errOut io.Writer, getenv func(string
 	} else {
 		if !o.noCache && cacheDir != "" {
 			ns := strings.Join([]string{Version, Pins, runtime.Version(), cfg.Hash(), proj.Hash, env.GOOS, env.GOARCH}, "\x00")
-			r.cache = cache.Open(cacheDir, ns)
+			r.cache = cache.Open(cacheDir, ns, time.Now)
 		}
 		pipe.ListOnly = r.listsOnly() && o.lines == nil
 		err = r.files(paths)
@@ -245,6 +247,7 @@ func parseFlags(args []string, errOut io.Writer) (*options, []string, error) {
 }
 
 func applyOverrides(cfg *config.Config, o *options, getenv func(string) string) error {
+	o.splitLongLines = getenv("GOFUMPT_SPLIT_LONG_LINES") == "on"
 	if o.fixedPoint == nil {
 		if v := getenv("VXFMT_GOFUMPT_FIXED_POINT"); v != "" {
 			b, err := strconv.ParseBool(v)
@@ -536,7 +539,7 @@ func (r *runner) files(paths []string) error {
 		index[f.Path] = i
 	}
 	var mu sync.Mutex
-	engine.Run(names, r.o.workers, engine.Pool, func() *format.Checker { return new(format.Checker) }, func(c *format.Checker, path string) {
+	engine.Run(names, r.o.workers, engine.Pool, func() *format.Checker { return &format.Checker{SplitLongLines: r.o.splitLongLines} }, func(c *format.Checker, path string) {
 		i := index[path]
 		res := r.one(c, files[i])
 		mu.Lock()

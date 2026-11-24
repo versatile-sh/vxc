@@ -27,7 +27,7 @@ func TestRespond(t *testing.T) {
 	if err != nil || len(o.Errors) != 1 {
 		t.Fatalf("same release: %v, %v", o, err)
 	}
-	if typedapi.Release() == "" {
+	if testing.Short() || typedapi.Release() == "" {
 		t.Skip("no build information")
 	}
 	if _, err := roundTrip(t, typedapi.Request{Build: "v0.0.0-other"}); err == nil || !strings.Contains(err.Error(), "same release") {

@@ -8,6 +8,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/versatile-sh/vxc/kit/wallclock"
 )
 
 var (
@@ -16,7 +18,7 @@ var (
 	counters []*Counter
 	spans    []*Span
 	noop     = func() {}
-	now      = time.Now
+	now      = wallclock.Now
 )
 
 // Counter is a named sum with a high-water mark; it records only while a debug run is active.

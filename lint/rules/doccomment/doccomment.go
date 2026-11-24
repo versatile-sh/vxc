@@ -19,10 +19,6 @@ const Name = "doc-comment"
 
 const maxLines = 2
 
-var directive = sync.OnceValue(func() *regexp.Regexp {
-	return regexp.MustCompile(`^(//(go:|line |export |extern |[a-z0-9]+:\S)|// ?\+build )`)
-})
-
 var exampleOutput = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^//\s*(Unordered output|Output):`) })
 
 // Rule reports missing, long or misplaced doc comments and every inline, trailing or block comment.
@@ -205,7 +201,7 @@ func (c *checker) length(doc uint32) {
 	c.seen[doc] = true
 	lines := 0
 	for _, cm := range c.t.Group(doc) {
-		if text := c.t.Text(cm); !directive().Match(text) {
+		if text := c.t.Text(cm); !isDirective(text) {
 			lines += bytes.Count(bytes.TrimRight(text, "\n"), []byte("\n")) + 1
 		}
 	}
@@ -240,7 +236,7 @@ func (c *checker) funcExported(fn vx.FuncDecl) bool {
 
 func (c *checker) allDirectives(g uint32) bool {
 	for _, cm := range c.t.Group(g) {
-		if !directive().Match(c.t.Text(cm)) {
+		if !isDirective(c.t.Text(cm)) {
 			return false
 		}
 	}

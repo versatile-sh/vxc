@@ -84,7 +84,7 @@ func compareDir(ref build.Context, m *matcher, dir string, ents []os.DirEntry, s
 		return nil
 	}
 	if err != nil {
-		return fmt.Errorf("fast path accepted, go/build failed: %v", err)
+		return fmt.Errorf("fast path accepted, go/build failed: %w", err)
 	}
 	if len(bp.CgoFiles) != 0 || len(bp.InvalidGoFiles) != 0 {
 		return fmt.Errorf("fast path accepted cgo or invalid files %v %v", bp.CgoFiles, bp.InvalidGoFiles)
@@ -124,7 +124,7 @@ func compareFile(ref build.Context, m *matcher, name string, src []byte, st *sta
 		return nil
 	}
 	if werr != nil {
-		return fmt.Errorf("fast path decided %v, MatchFile failed: %v", got, werr)
+		return fmt.Errorf("fast path decided %v, MatchFile failed: %w", got, werr)
 	}
 	if got != want {
 		return fmt.Errorf("match: go/build %v, fast %v", want, got)
@@ -258,7 +258,7 @@ func TestHeaderMatchesGoBuildPerDir(t *testing.T) {
 
 func TestKnownTablesMatchToolchain(t *testing.T) {
 	src, err := os.ReadFile(filepath.Join(build.Default.GOROOT, "src", "internal", "syslist", "syslist.go"))
-	if err != nil {
+	if testing.Short() || err != nil {
 		t.Skip("toolchain sources are not installed")
 	}
 	got := map[string]map[string]bool{"KnownOS": knownOS, "UnixOS": unixOS, "KnownArch": knownArch}

@@ -49,7 +49,7 @@ var leverSwitches = map[string]func(*tuning){
 
 var loaders = map[string]func(r typedapi.Request, cacheDir string) typed.Lister{
 	"kit": func(r typedapi.Request, cacheDir string) typed.Lister {
-		return typed.KitLoad{Tags: r.Tags, Environ: r.Environ, CacheDir: cacheDir}
+		return typed.KitLoad{Tags: r.Tags, Environ: environOr(r.Environ), CacheDir: cacheDir}
 	},
 	"go-list": func(r typedapi.Request, _ string) typed.Lister { return typed.GoList{Tags: r.Tags, Environ: r.Environ} },
 }
@@ -151,11 +151,15 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 	return out, nil
 }
 
-func remoteStore(spec string, environ []string) (cache.Store, error) {
+func environOr(environ []string) []string {
 	if environ == nil {
-		environ = os.Environ()
+		return os.Environ()
 	}
-	return cache.OpenRemote(spec, environ, cache.Context{Context: context.Background, Clock: time.Now})
+	return environ
+}
+
+func remoteStore(spec string, environ []string) (cache.Store, error) {
+	return cache.OpenRemote(spec, environOr(environ), cache.Context{Context: context.Background, Clock: time.Now})
 }
 
 // Serve answers typed requests on the unix socket sock, keeping the typed cache in memory, until idle passes without one

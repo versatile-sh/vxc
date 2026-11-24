@@ -34,7 +34,7 @@ var corpusNoise = []func([]byte) []byte{
 
 func TestFumptCleanCorpus(t *testing.T) {
 	root := os.Getenv("VX_CHECK_CORPUS")
-	if root == "" {
+	if testing.Short() || root == "" {
 		t.Skip("set VX_CHECK_CORPUS to a directory of Go files")
 	}
 	proj, err := gomod.Load(gomod.Env{}, t.TempDir())

@@ -41,7 +41,7 @@ func TestVetListIsGoTestDefault(t *testing.T) {
 		t.Fatal(err)
 	}
 	src, err := os.ReadFile(filepath.Join(strings.TrimSpace(string(root)), "src", "cmd", "go", "internal", "test", "test.go"))
-	if err != nil {
+	if testing.Short() || err != nil {
 		t.Skip("toolchain without cmd/go source:", err)
 	}
 	_, block, _ := strings.Cut(string(src), "var defaultVetFlags = []string{")

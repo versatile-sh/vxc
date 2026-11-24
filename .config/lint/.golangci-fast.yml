@@ -102,6 +102,17 @@ linters:
       - path: 'go\.mod$'
         linters: [gomoddirectives]
         text: 'local replacement'
+      # A span has no caller context: runtime/trace regions need one, and the span API predates it.
+      - path: '(^|/)debug/registry\.go$'
+        linters: [forbidigo]
+        text: 'context\.TODO'
+      # Maxrss is int32 on some 32-bit platforms, so the conversion is needed there.
+      - path: '(^|/)debug/rusage_unix\.go$'
+        linters: [unconvert]
+        text: 'unnecessary conversion'
+      # The misspellings are the fixture of the misspell scenario.
+      - path: '(^|/)conformance/gen_hosted_test\.go$'
+        linters: [misspell]
 formatters:
   enable: [gofmt, goimports]
 issues:

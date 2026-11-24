@@ -162,7 +162,7 @@ type tuner struct {
 	done          atomic.Bool
 }
 
-type sentinel struct{ next *sentinel }
+type sentinel struct{ _ *sentinel }
 
 func (t *tuner) arm() {
 	runtime.SetFinalizer(&sentinel{}, func(*sentinel) {
