@@ -61,6 +61,7 @@ type Program struct {
 	objectMethods   map[*types.Func]*Function
 
 	noReturn func(*types.Func) bool // (optional) predicate that decides whether a given call cannot return
+	skipBody func(*types.Func) bool
 }
 
 // A Package is a single analyzed Go package containing Members for
@@ -80,6 +81,8 @@ type Package struct {
 	init      *Function               // Func("init"); the package's init function
 	debug     bool                    // include full debug info in this package
 	syntax    bool                    // package was loaded from syntax
+	lazy      bool                    // members are created on first use (LazyImports)
+	lazyMu    sync.Mutex              // guards members of a lazy package
 
 	// The following fields are set transiently, then cleared
 	// after building.
@@ -1801,6 +1804,9 @@ func (v *Function) Nodes() iter.Seq[int] {
 
 // NumNodes returns the number of basic blocks in the graph.
 func (v *Function) NumNodes() int { return len(v.Blocks) }
+
+// IsCompact marks the graph as compactly numbered: its nodes are the block indices [0, NumNodes()).
+func (v *Function) IsCompact() {}
 
 // Out returns an iterator over the successor block indices of a given node.
 func (v *Function) Out(node int) iter.Seq[int] {

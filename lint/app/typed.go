@@ -7,8 +7,11 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
+	"sync"
+	"sync/atomic"
 
 	"github.com/versatile-sh/vxc/kit/config"
 	"github.com/versatile-sh/vxc/kit/nolint"
@@ -63,36 +66,59 @@ func filterTyped(cfg *rules.Config, root string, found []port.Finding, running [
 		byFile[f.Pos.Filename] = append(byFile[f.Pos.Filename], f)
 	}
 	cwd, _ := os.Getwd()
-	var out []port.Finding
-	for _, file := range order {
-		list := byFile[file]
-		if cfg != nil && cfg.Excluded(cfg.Rel(file)) {
-			continue
-		}
-		rel := ""
-		if cfg != nil {
-			rel = cfg.Rel(file)
-		}
-		list = levelled(cfg, rel, list)
-		if src, err := os.ReadFile(file); !ignoreNolint && err == nil && nolint.Relevant(src, func(rule string) bool { return slices.Contains(running, rule) }) {
-			fset := token.NewFileSet()
-			if af, err := parser.ParseFile(fset, file, src, parser.ParseComments|parser.SkipObjectResolution); err == nil {
-				idx := nolint.Parse(fset, af)
-				list = idx.Suppress(list)
-				if cfg.Level(nolint.Unused, rel) != config.Off {
-					active := func(rule string) bool { return slices.Contains(running, rule) && cfg.Level(rule, rel) != config.Off }
-					list = append(list, levelled(cfg, rel, idx.Unused(active))...)
+	lists := make([][]port.Finding, len(order))
+	errs := make([]error, len(order))
+	var next atomic.Int64
+	var wg sync.WaitGroup
+	for range min(runtime.GOMAXPROCS(0), len(order)) {
+		wg.Go(func() {
+			for {
+				i := int(next.Add(1)) - 1
+				if i >= len(order) {
+					return
 				}
-			} else {
-				fmt.Fprintln(errOut, err)
+				lists[i], errs[i] = filterFile(cfg, root, cwd, order[i], byFile[order[i]], running, ignoreNolint)
 			}
-		}
-		for i := range list {
-			list[i].Pos.Filename = display(root, cwd, list[i].Pos.Filename)
+		})
+	}
+	wg.Wait()
+	var out []port.Finding
+	for i, list := range lists {
+		if errs[i] != nil {
+			fmt.Fprintln(errOut, errs[i])
 		}
 		out = append(out, list...)
 	}
 	return out
+}
+
+func filterFile(cfg *rules.Config, root, cwd, file string, list []port.Finding, running []string, ignoreNolint bool) ([]port.Finding, error) {
+	if cfg != nil && cfg.Excluded(cfg.Rel(file)) {
+		return nil, nil
+	}
+	rel := ""
+	if cfg != nil {
+		rel = cfg.Rel(file)
+	}
+	var perr error
+	list = levelled(cfg, rel, list)
+	if src, err := os.ReadFile(file); !ignoreNolint && err == nil && nolint.Relevant(src, func(rule string) bool { return slices.Contains(running, rule) }) {
+		fset := token.NewFileSet()
+		if af, err := parser.ParseFile(fset, file, src, parser.ParseComments|parser.SkipObjectResolution); err == nil {
+			idx := nolint.Parse(fset, af)
+			list = idx.Suppress(list)
+			if cfg.Level(nolint.Unused, rel) != config.Off {
+				active := func(rule string) bool { return slices.Contains(running, rule) && cfg.Level(rule, rel) != config.Off }
+				list = append(list, levelled(cfg, rel, idx.Unused(active))...)
+			}
+		} else {
+			perr = err
+		}
+	}
+	for i := range list {
+		list[i].Pos.Filename = display(root, cwd, list[i].Pos.Filename)
+	}
+	return list, perr
 }
 
 func display(root, cwd, file string) string {

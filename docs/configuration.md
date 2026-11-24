@@ -423,7 +423,7 @@ The typed engine executable that `subprocess` and `daemon` start is also configu
 
 `-typed-off` switches engine optimisations off for measurement (`signature-deps`, `cutoff`, `prefilter`, `critical-path`, `scoped-facts`, `shared-imports`, `list-cache`, `memory-budget`); the findings do not change.
 
-Memory: packages are checked in parallel only while the source they hold in memory stays under 4 MiB (a package larger than that runs alone), and the typed tier runs the garbage collector at its default target instead of the 400 percent the syntax tier uses. On prometheus with the SA checks this keeps the peak at about 1.8 GB.
+Memory: packages are checked in parallel only while the source they hold in memory, counted after dependency bodies are skipped, stays under a 1024th of the soft memory limit (`memory.limit`), at least 4 MiB (a package larger than that runs alone), and the typed tier runs the garbage collector at its default target instead of the 400 percent the syntax tier uses. On prometheus with the SA checks this keeps the peak at about 2.5 GB at 4 cores.
 
 ### Limits
 

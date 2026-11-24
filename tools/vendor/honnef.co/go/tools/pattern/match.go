@@ -542,25 +542,63 @@ func (obj Object) Match(m *Matcher, node any) (any, bool) {
 	return id, ok
 }
 
+var symbolBase = []Node{
+	Ident{Any{}},
+	SelectorExpr{Any{}, Any{}},
+}
+
+var symbolShapes = Or{
+	Nodes: append(append([]Node{}, symbolBase...),
+		IndexExpr{Or{Nodes: symbolBase}, Any{}},
+		IndexListExpr{Or{Nodes: symbolBase}, Any{}})}
+
+func isSymbolBase(e ast.Expr) bool {
+	switch e := ast.Unparen(e).(type) {
+	case *ast.Ident:
+		return e != nil
+	case *ast.SelectorExpr:
+		return e != nil
+	}
+	return false
+}
+
+func symbolFun(node any) (ast.Expr, bool) {
+	e, ok := node.(ast.Expr)
+	if !ok {
+		return nil, false
+	}
+	for {
+		p, ok := e.(*ast.ParenExpr)
+		if !ok || p == nil {
+			break
+		}
+		e = p.X
+	}
+	switch e := e.(type) {
+	case *ast.Ident:
+		return e, e != nil
+	case *ast.SelectorExpr:
+		return e, e != nil
+	case *ast.IndexExpr:
+		return e, e != nil && e.X != nil && isSymbolBase(e.X)
+	case *ast.IndexListExpr:
+		return e, e != nil && e.X != nil && isSymbolBase(e.X)
+	}
+	return nil, false
+}
+
 func (fn Symbol) Match(m *Matcher, node any) (any, bool) {
 	var name string
 	var obj types.Object
 
-	base := []Node{
-		Ident{Any{}},
-		SelectorExpr{Any{}, Any{}},
-	}
-	p := Or{
-		Nodes: append(base,
-			IndexExpr{Or{Nodes: base}, Any{}},
-			IndexListExpr{Or{Nodes: base}, Any{}})}
-
-	r, ok := match(m, p, node)
+	fun, ok := symbolFun(node)
 	if !ok {
-		return nil, false
+		r, ok := match(m, symbolShapes, node)
+		if !ok {
+			return nil, false
+		}
+		fun = r.(ast.Expr)
 	}
-
-	fun := r.(ast.Expr)
 	switch idx := fun.(type) {
 	case *ast.IndexExpr:
 		fun = idx.X

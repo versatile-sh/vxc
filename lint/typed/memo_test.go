@@ -48,6 +48,16 @@ func TestRunMemoKeyCoversEveryInput(t *testing.T) {
 			t.Errorf("%s: key unchanged (ok=%v)", name, ok)
 		}
 	}
+	e, p, o := memoInputs()
+	p = append(p, &Package{ID: "net", Name: "net", Dir: "/goroot/src/net", Standard: true, GoFiles: []string{"net.go"}, CgoFiles: []string{"cgo_linux.go"}})
+	cgo, ok := runMemoKey(e, p, o)
+	if !ok {
+		t.Fatal("a standard package with cgo files blocks the memo")
+	}
+	p[1].CgoFiles = []string{"cgo_bsd.go"}
+	if k, _ := runMemoKey(e, p, o); k == cgo {
+		t.Error("the cgo files of a standard package are not in the key")
+	}
 	skips := map[string]func([]*Package){
 		"cgo":           func(p []*Package) { p[0].CgoFiles = []string{"/src/m/c.go"} },
 		"listing error": func(p []*Package) { p[0].Error = &struct{ Err string }{"x"} },

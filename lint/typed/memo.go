@@ -24,11 +24,12 @@ func runMemoKey(env Env, pkgs []*Package, opts Options) (cache.Key, bool) {
 	}
 	for _, p := range pkgs {
 		immutable := p.Standard || env.ModCache != "" && strings.HasPrefix(p.Dir, env.ModCache+string(filepath.Separator)) && p.Module != nil && p.Module.Version != ""
-		if p.Error != nil || len(p.CgoFiles) > 0 || !immutable && len(p.Sums) != len(p.GoFiles) {
+		if p.Error != nil || !immutable && (len(p.CgoFiles) > 0 || len(p.Sums) != len(p.GoFiles)) {
 			return cache.Key{}, false
 		}
 		write(&b, p.ID, p.Name, p.Dir, p.ForTest, fmt.Sprint(p.DepOnly, p.Standard))
 		write(&b, p.GoFiles...)
+		write(&b, p.CgoFiles...)
 		write(&b, p.Imports...)
 		for _, k := range slices.Sorted(maps.Keys(p.ImportMap)) {
 			write(&b, k, p.ImportMap[k])

@@ -3286,6 +3286,11 @@ func (b *builder) buildFromSyntax(fn *Function) {
 			b.buildParamsOnly(fn) // no body (non-Go function)
 			return
 		}
+		if fn.Prog.skipBody != nil && fn.object != nil && fn.Prog.skipBody(fn.object) {
+			fn.syntax = nil
+			b.buildParamsOnly(fn)
+			return
+		}
 	case *ast.FuncLit:
 		functype = syntax.Type
 		body = syntax.Body

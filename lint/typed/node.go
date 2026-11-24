@@ -2,6 +2,7 @@ package typed
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/binary"
 	"errors"
@@ -26,7 +27,7 @@ import (
 	"github.com/versatile-sh/vxc/kit/port"
 )
 
-const schema = "vxlint-typed-3"
+const schema = "vxlint-typed-4"
 
 type node struct {
 	g          *graph
@@ -56,9 +57,12 @@ type node struct {
 	factsMap   map[factKey]analysis.Fact
 	resolved   sync.Map
 	exportOnce sync.Once
+	decodeOnce sync.Once
+	decodeErr  error
 	hasFacts   bool
 	types      *types.Package
 	deep       cache.Key
+	kept       cache.Key
 }
 
 const typecheckRule = "typecheck"
@@ -124,6 +128,7 @@ func (n *node) computeKey(srcs [][]byte) cache.Key {
 	write(&b, schema, g.opts.Version, g.opts.Settings, e.GoVersion, e.GOOS, e.GOARCH, e.CgoEnabled, e.GoFlags, e.Experiment, e.GOROOT, strings.Join(e.Tags, ","))
 	write(&b, n.mode.String(), fmt.Sprint(n.bodies()), n.pkg.ID, n.pkg.Name, n.pkg.Dir, n.goVersion())
 	b.WriteString(n.runKey)
+	b.Write(n.kept[:])
 	files := n.files()
 	if n.immutable() {
 		if m := n.pkg.Module; m != nil {
@@ -170,48 +175,50 @@ var (
 	nodeHit    = debug.NewCounter("typed.node.hit")
 	nodeCheck  = debug.NewSpan("typed.node.check")
 	nodeDecode = debug.NewSpan("typed.decode")
+	budgetWait = debug.NewSpan("typed.budget.wait")
 )
 
-func (n *node) process() {
+func (n *node) process(ctx context.Context) {
 	for _, d := range n.deps {
 		if d.failed {
 			n.failed = true
 			return
 		}
 	}
-	srcs, err := n.read()
+	var srcs [][]byte
+	var err error
+	n.phase(ctx, "read", func() { srcs, err = n.read() })
 	if err != nil {
 		n.failed = true
 		n.g.fail(n.pkg.ID, err)
 		return
 	}
-	n.key = n.computeKey(srcs)
+	if n.keyed() {
+		n.phase(ctx, "key", func() { n.key = n.computeKey(srcs) })
+	}
 	n.reuse()
-	if n.load() {
+	hit := false
+	n.phase(ctx, "cacheload", func() { hit = n.load() })
+	if hit {
 		nodeHit.Add(1)
 		return
 	}
-	w := n.weight()
-	n.g.budget.acquire(w)
 	end := nodeCheck.Start()
-	err = n.check(srcs)
+	err = n.check(ctx, srcs)
 	end()
-	n.g.budget.release(w)
 	if err != nil {
 		n.failed = true
 		n.g.fail(n.pkg.ID, err)
 		return
 	}
 	n.checked = true
-	n.save()
+	n.phase(ctx, "cachesave", n.save)
 }
 
-func (n *node) weight() int64 {
-	var w int64
-	for _, f := range n.files() {
-		if fi, err := os.Stat(f); err == nil {
-			w += fi.Size()
-		}
+func (n *node) weight(fset *token.FileSet, syntax []*ast.File, skipped int) int64 {
+	w := int64(-skipped)
+	for _, f := range syntax {
+		w += int64(fset.File(f.FileStart).Size())
 	}
 	if n.mode == modeSig {
 		w /= 4
@@ -235,35 +242,59 @@ func (n *node) read() ([][]byte, error) {
 	return srcs, nil
 }
 
-func (n *node) check(srcs [][]byte) error {
+func (n *node) check(ctx context.Context, srcs [][]byte) error {
 	files := n.files()
 	fset := token.NewFileSet()
 	if n.g.opts.Levers.SharedImports {
 		fset = n.g.fset
 	}
-	pmode := parser.AllErrors | parser.ParseComments
-	if n.mode == modeSig {
-		pmode = parser.SkipObjectResolution
-	}
+	pmode := parseMode(n.mode, n.run)
 	var syntax []*ast.File
 	var typeErrs []error
-	for i, name := range files {
-		src := srcs[i]
-		if src == nil {
-			b, err := os.ReadFile(name)
-			if err != nil {
-				return err
+	var rerr error
+	n.phase(ctx, "parse", func() {
+		if n.g.want != nil && n.strippable() && pmode&parser.SkipObjectResolution != 0 {
+			var ok bool
+			if syntax, ok = n.parseKept(fset, files, srcs); ok {
+				return
 			}
-			src = b
 		}
-		f, err := parser.ParseFile(fset, name, src, pmode)
-		if err != nil {
-			typeErrs = append(typeErrs, err)
+		for i, name := range files {
+			src := srcs[i]
+			if src == nil {
+				b, err := os.ReadFile(name)
+				if err != nil {
+					rerr = err
+					return
+				}
+				src = b
+			}
+			f, err := parser.ParseFile(fset, name, src, pmode)
+			if err != nil {
+				typeErrs = append(typeErrs, err)
+			}
+			if f != nil {
+				syntax = append(syntax, f)
+			}
 		}
-		if f != nil {
-			syntax = append(syntax, f)
-		}
+	})
+	if rerr != nil {
+		return rerr
 	}
+	before := 0
+	if n.g.want != nil && n.strippable() {
+		before = declBytes(syntax)
+	}
+	stripped := n.stripBodies(syntax) > 0
+	skipped := 0
+	if stripped {
+		skipped = before - declBytes(syntax)
+	}
+	w := n.weight(fset, syntax, skipped)
+	wait := budgetWait.Start()
+	n.g.budget.acquire(w)
+	wait()
+	defer n.g.budget.release(w)
 	imp := &importer{n: n, fset: fset, imports: map[string]*types.Package{}}
 	conf := types.Config{
 		Importer:         imp,
@@ -271,13 +302,20 @@ func (n *node) check(srcs [][]byte) error {
 		FakeImportC:      len(n.pkg.Compiled) == 0,
 		Sizes:            types.SizesFor("gc", n.g.env.GOARCH),
 		GoVersion:        n.goVersion(),
-		Error:            func(err error) { typeErrs = append(typeErrs, err) },
+		Error: func(err error) {
+			var te types.Error
+			if stripped && errors.As(err, &te) && te.Soft && unusedImport(te.Msg) {
+				return
+			}
+			typeErrs = append(typeErrs, err)
+		},
 	}
 	var info *types.Info
 	if n.mode != modeSig {
-		info = sizedInfo(fset, syntax)
+		info = sizedInfo(fset, syntax, skipped)
 	}
-	pkg, _ := conf.Check(n.pkg.Path(), fset, syntax, info)
+	var pkg *types.Package
+	n.phase(ctx, "typecheck", func() { pkg, _ = conf.Check(n.pkg.Path(), fset, syntax, info) })
 	if len(typeErrs) > 0 {
 		n.depErrors = true
 		if n.mode == modeFull {
@@ -285,18 +323,22 @@ func (n *node) check(srcs [][]byte) error {
 		}
 	}
 	if n.mode == modeFull || (n.mode != modeSig && len(typeErrs) == 0) {
-		if err := n.analyze(fset, syntax, pkg, info, imp.imports, len(typeErrs) > 0); err != nil && (n.mode == modeFull || len(n.pkg.CgoFiles) == 0) {
+		if err := n.analyze(ctx, fset, syntax, pkg, info, imp.imports, len(typeErrs) > 0); err != nil && (n.mode == modeFull || len(n.pkg.CgoFiles) == 0) {
 			return err
 		} else if err != nil {
 			n.depErrors = true
 		}
 	}
 	var buf bytes.Buffer
-	if err := gcexportdata.Write(&buf, fset, pkg); err != nil {
-		return fmt.Errorf("%s: export data: %w", n.pkg.ID, err)
+	var werr error
+	n.phase(ctx, "exportencode", func() { werr = gcexportdata.Write(&buf, fset, pkg) })
+	if werr != nil {
+		return fmt.Errorf("%s: export data: %w", n.pkg.ID, werr)
 	}
 	n.export = buf.Bytes()
-	n.out = n.outHash(pkg)
+	if n.keyed() {
+		n.phase(ctx, "outhash", func() { n.out = n.outHash(pkg) })
+	}
 	return nil
 }
 
@@ -362,7 +404,9 @@ func (i *importer) ImportFrom(path, _ string, _ types.ImportMode) (*types.Packag
 		return nil, fmt.Errorf("package %q has no export data", id)
 	}
 	if i.n.g.opts.Levers.SharedImports {
+		end := i.n.span("exportdecode")
 		p, err := d.decoded()
+		end()
 		if err == nil {
 			i.imports[path] = p
 		}
@@ -376,95 +420,133 @@ func (i *importer) ImportFrom(path, _ string, _ types.ImportMode) (*types.Packag
 }
 
 func (n *node) decoded() (*types.Package, error) {
-	n.g.decode.Lock()
-	defer n.g.decode.Unlock()
-	return n.decode()
+	n.decodeOnce.Do(func() { n.decodeErr = n.decode() })
+	if n.decodeErr != nil {
+		return nil, n.decodeErr
+	}
+	return n.types, nil
 }
 
-func (n *node) decode() (*types.Package, error) {
-	defer nodeDecode.Start()()
+func (n *node) decode() error {
 	if n.types.Complete() {
-		return n.types, nil
-	}
-	view := map[string]*types.Package{"unsafe": types.Unsafe}
-	var walk func(*node) error
-	walk = func(d *node) error {
-		for _, x := range d.deps {
-			if _, ok := view[x.pkg.Path()]; ok {
-				continue
-			}
-			view[x.pkg.Path()] = x.types
-			if _, err := x.decode(); err != nil {
-				return err
-			}
-			if err := walk(x); err != nil {
-				return err
-			}
-		}
 		return nil
 	}
-	if err := walk(n); err != nil {
-		return nil, err
+	for _, d := range n.deps {
+		if _, err := d.decoded(); err != nil {
+			return err
+		}
 	}
+	defer nodeDecode.Start()()
+	view := map[string]*types.Package{"unsafe": types.Unsafe}
+	var walk func(*node)
+	walk = func(d *node) {
+		for _, x := range d.deps {
+			if _, ok := view[x.pkg.Path()]; !ok {
+				view[x.pkg.Path()] = x.types
+				walk(x)
+			}
+		}
+	}
+	walk(n)
 	data := n.exportData()
 	if data == nil {
-		return nil, fmt.Errorf("package %q has no export data", n.pkg.ID)
+		return fmt.Errorf("package %q has no export data", n.pkg.ID)
 	}
 	view[n.pkg.Path()] = n.types
-	p, err := gcexportdata.Read(bytes.NewReader(data), n.g.fset, view, n.pkg.Path())
-	if err == nil {
-		n.export = nil
+	if _, err := gcexportdata.Read(bytes.NewReader(data), n.g.fset, view, n.pkg.Path()); err != nil {
+		return err
 	}
-	return p, err
+	n.export = nil
+	return nil
 }
 
-func (n *node) analyze(fset *token.FileSet, syntax []*ast.File, pkg *types.Package, info *types.Info, imports map[string]*types.Package, illTyped bool) error {
+func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.File, pkg *types.Package, info *types.Info, imports map[string]*types.Package, illTyped bool) error {
 	facts := newFactStore(n, imports)
-	results := map[*analysis.Analyzer]any{}
+	if n.skipsIR() {
+		irSkips.Store(pkg, factless)
+		defer irSkips.Delete(pkg)
+	}
 	var module *analysis.Module
 	if m := n.pkg.Module; m != nil {
 		module = &analysis.Module{Path: m.Path, Version: m.Version, GoVersion: m.GoVersion}
 	}
-	for _, a := range n.run {
-		if illTyped && !syntaxOnly[a.Name] {
-			continue
-		}
-		of := map[*analysis.Analyzer]any{}
-		for _, r := range a.Requires {
-			of[r] = results[r]
-		}
-		pass := &analysis.Pass{
-			Analyzer:   a,
-			Fset:       fset,
-			Files:      syntax,
-			Pkg:        pkg,
-			TypesInfo:  info,
-			TypesSizes: types.SizesFor("gc", n.g.env.GOARCH),
-			ResultOf:   of,
-			ReadFile:   os.ReadFile,
-			Module:     module,
-			Report: func(d analysis.Diagnostic) {
-				if !n.reports[a] {
+	index := make(map[*analysis.Analyzer]int, len(n.run))
+	for i, a := range n.run {
+		index[a] = i
+	}
+	results := make([]any, len(n.run))
+	found := make([][]finding, len(n.run))
+	errs := make([]error, len(n.run))
+	done := make([]chan struct{}, len(n.run))
+	for i := range done {
+		done[i] = make(chan struct{})
+	}
+	var wg sync.WaitGroup
+	for i, a := range n.run {
+		wg.Go(func() {
+			defer close(done[i])
+			if illTyped && !syntaxOnly[a.Name] {
+				return
+			}
+			of := make(map[*analysis.Analyzer]any, len(a.Requires))
+			for _, r := range a.Requires {
+				j := index[r]
+				<-done[j]
+				if errs[j] != nil {
+					errs[i] = errSkipped
 					return
 				}
-				p := fset.Position(d.Pos)
-				n.findings = append(n.findings, finding{File: n.sourcePath(p.Filename), Line: p.Line, Col: p.Column, Offset: p.Offset, Rule: n.g.report[a], Message: d.Message})
-			},
-		}
-		facts.bind(pass, a)
-		res, err := runPass(a, pass)
-		if err != nil {
-			return fmt.Errorf("%s: %s: %w", n.pkg.ID, a.Name, err)
-		}
-		results[a] = res
+				of[r] = results[j]
+			}
+			pass := &analysis.Pass{
+				Analyzer:   a,
+				Fset:       fset,
+				Files:      syntax,
+				Pkg:        pkg,
+				TypesInfo:  info,
+				TypesSizes: types.SizesFor("gc", n.g.env.GOARCH),
+				ResultOf:   of,
+				ReadFile:   os.ReadFile,
+				Module:     module,
+				Report: func(d analysis.Diagnostic) {
+					if !n.reports[a] {
+						return
+					}
+					p := fset.Position(d.Pos)
+					found[i] = append(found[i], finding{File: n.sourcePath(p.Filename), Line: p.Line, Col: p.Column, Offset: p.Offset, Rule: n.g.report[a], Message: d.Message})
+				},
+			}
+			var res any
+			var err error
+			n.within(ctx, "an:"+a.Name, func(ctx context.Context) {
+				facts.bind(ctx, pass, a)
+				res, err = runPass(a, pass)
+			})
+			if err != nil {
+				errs[i] = fmt.Errorf("%s: %s: %w", n.pkg.ID, a.Name, err)
+				return
+			}
+			results[i] = res
+		})
 	}
-	recs, err := facts.encode()
+	wg.Wait()
+	for i := range n.run {
+		if errs[i] != nil && !errors.Is(errs[i], errSkipped) {
+			return errs[i]
+		}
+		n.findings = append(n.findings, found[i]...)
+	}
+	var recs factSet
+	var err error
+	n.phase(ctx, "factsencode", func() { recs, err = facts.encode() })
 	if err != nil {
 		return fmt.Errorf("%s: facts: %w", n.pkg.ID, err)
 	}
 	n.records = recs
 	return nil
 }
+
+var errSkipped = errors.New("a required analyzer failed")
 
 func runPass(a *analysis.Analyzer, pass *analysis.Pass) (res any, err error) {
 	defer func() {
@@ -475,8 +557,18 @@ func runPass(a *analysis.Analyzer, pass *analysis.Pass) (res any, err error) {
 	return a.Run(pass)
 }
 
-func sizedInfo(fset *token.FileSet, files []*ast.File) *types.Info {
+func declBytes(files []*ast.File) int {
 	size := 0
+	for _, f := range files {
+		for _, d := range f.Decls {
+			size += int(d.End() - d.Pos())
+		}
+	}
+	return size
+}
+
+func sizedInfo(fset *token.FileSet, files []*ast.File, skipped int) *types.Info {
+	size := -skipped
 	for _, f := range files {
 		size += fset.File(f.FileStart).Size()
 	}
@@ -490,4 +582,9 @@ func sizedInfo(fset *token.FileSet, files []*ast.File) *types.Info {
 		Scopes:       make(map[ast.Node]*types.Scope, size/140),
 		FileVersions: make(map[*ast.File]string, len(files)),
 	}
+}
+
+func (n *node) keyed() bool {
+	o := n.g.opts
+	return o.Store != nil || o.DepStore != nil || o.Universe != nil
 }

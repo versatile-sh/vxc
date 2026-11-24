@@ -1,0 +1,116 @@
+diff --git c/go/ir/create.go i/go/ir/create.go
+index f5656e2..58eeb46 100644
+--- c/go/ir/create.go
++++ i/go/ir/create.go
+@@ -231,7 +231,11 @@ func (prog *Program) CreatePackage(pkg *types.Package, files []*ast.File, info *
+ 		// No code.
+ 		// No position information.
+ 		scope := p.Pkg.Scope()
++		p.lazy = prog.mode&LazyImports != 0
+ 		for _, name := range scope.Names() {
++			if p.lazy {
++				break
++			}
+ 			obj := scope.Lookup(name)
+ 			memberFromObject(p, obj, nil, "")
+ 			if obj, ok := obj.(*types.TypeName); ok {
+diff --git c/go/ir/mode.go i/go/ir/mode.go
+index 8f55bce..c757e2c 100644
+--- c/go/ir/mode.go
++++ i/go/ir/mode.go
+@@ -30,6 +30,7 @@ const (
+ 	GlobalDebug                                  // Enable debug info for all packages
+ 	BareInits                                    // Build init functions without guards or calls to dependent inits
+ 	InstantiateGenerics                          // Instantiate generics functions (monomorphize) while building
++	LazyImports                                  // Create members of packages without syntax on first use
+ )
+ 
+ const BuilderModeDoc = `Options controlling the IR builder.
+diff --git c/go/ir/source.go i/go/ir/source.go
+index bd05db7..8eec23e 100644
+--- c/go/ir/source.go
++++ i/go/ir/source.go
+@@ -175,11 +175,57 @@ func (prog *Program) Package(obj *types.Package) *Package {
+ // created by prog.CreatePackage.
+ func (prog *Program) packageLevelMember(obj types.Object) Member {
+ 	if pkg, ok := prog.packages[obj.Pkg()]; ok {
++		if pkg.lazy {
++			return pkg.lazyMember(obj)
++		}
+ 		return pkg.values[obj]
+ 	}
+ 	return nil
+ }
+ 
++// lazyMember returns the member for obj of a lazy package, creating it on first
++// use exactly when CreatePackage would have created it eagerly.
++func (p *Package) lazyMember(obj types.Object) Member {
++	p.lazyMu.Lock()
++	defer p.lazyMu.Unlock()
++	if m, ok := p.values[obj]; ok {
++		return m
++	}
++	if !p.declares(obj) {
++		return nil
++	}
++	memberFromObject(p, obj, nil, "")
++	return p.values[obj]
++}
++
++// declares reports whether obj is a package-level object of p, or a method of
++// a package-level named type of p: the objects CreatePackage creates members for.
++func (p *Package) declares(obj types.Object) bool {
++	scope := p.Pkg.Scope()
++	fn, ok := obj.(*types.Func)
++	if !ok || fn.Signature().Recv() == nil {
++		return scope.Lookup(obj.Name()) == obj
++	}
++	recv := fn.Signature().Recv().Type()
++	if ptr, ok := recv.(*types.Pointer); ok {
++		recv = ptr.Elem()
++	}
++	named, ok := types.Unalias(recv).(*types.Named)
++	if !ok {
++		return false
++	}
++	tn := named.Origin().Obj()
++	if scope.Lookup(tn.Name()) != tn || tn.Type() != named.Origin() {
++		return false
++	}
++	for i := range named.Origin().NumMethods() {
++		if named.Origin().Method(i) == fn {
++			return true
++		}
++	}
++	return false
++}
++
+ // FuncValue returns the SSA function or (non-interface) method
+ // denoted by the specified func symbol. It returns nil if the symbol
+ // denotes an interface method, or belongs to a package that was not
+diff --git c/go/ir/ssa.go i/go/ir/ssa.go
+index d25d64c..9a06001 100644
+--- c/go/ir/ssa.go
++++ i/go/ir/ssa.go
+@@ -80,6 +80,8 @@ type Package struct {
+ 	init      *Function               // Func("init"); the package's init function
+ 	debug     bool                    // include full debug info in this package
+ 	syntax    bool                    // package was loaded from syntax
++	lazy      bool                    // members are created on first use (LazyImports)
++	lazyMu    sync.Mutex              // guards members of a lazy package
+ 
+ 	// The following fields are set transiently, then cleared
+ 	// after building.
+diff --git c/internal/passes/buildir/buildir.go i/internal/passes/buildir/buildir.go
+index 1e2cc49..4bf627e 100644
+--- c/internal/passes/buildir/buildir.go
++++ i/internal/passes/buildir/buildir.go
+@@ -58,7 +58,7 @@ func run(pass *analysis.Pass) (any, error) {
+ 		mode = Debug.Mode
+ 	}
+ 
+-	prog := ir.NewProgram(pass.Fset, mode)
++	prog := ir.NewProgram(pass.Fset, mode|ir.LazyImports)
+ 
+ 	prog.SetNoReturn(cfgs.NoReturn)
+ 

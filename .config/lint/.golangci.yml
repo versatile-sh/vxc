@@ -114,7 +114,7 @@ linters:
         linters: [gosec]
         text: 'G(304|703)'
       # The typed tier reads the files go list named and the go.mod files go env named, hashes its own executable for the cache key, and runs go env and go list.
-      - path: '(^|/)(typed/(node|listcache|load)|app/typed|typedapi/typedapi)\.go$'
+      - path: '(^|/)(typed/(node|listcache|load|demandscan|lazyparse)|app/typed|typedapi/typedapi)\.go$'
         linters: [gosec]
         text: 'G(204|304)'
       # The goimports resolver reads the Go files of the package directories it resolves an import against.
@@ -224,7 +224,7 @@ linters:
         linters: [unconvert]
         text: 'unnecessary conversion'
       # debug spans start without a context by design; the run is the context.
-      - path: '(^|/)(app/delegate|typed/schedule|app/app)\.go$'
+      - path: '(^|/)(app/delegate|typed/(schedule|typed|node|phase)|app/app)\.go$'
         linters: [contextcheck]
         text: 'Start. should pass the context parameter'
       # The misspellings are the fixture of the misspell scenario.

@@ -2,11 +2,13 @@ package typed
 
 import (
 	"bytes"
+	"context"
 	"encoding/gob"
 	"go/types"
 	"reflect"
 	"slices"
 	"strings"
+	"sync"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/types/objectpath"
@@ -36,13 +38,15 @@ type pkgFact struct {
 }
 
 type factStore struct {
-	n       *node
-	imports map[string]*types.Package
-	enc     *objectpath.Encoder
-	scope   map[string]*node
-	objs    map[objFact]analysis.Fact
-	order   []objFact
-	pkgs    map[pkgFact]analysis.Fact
+	n         *node
+	imports   map[string]*types.Package
+	enc       *objectpath.Encoder
+	scopeOnce sync.Once
+	scope     map[string]*node
+	mu        sync.Mutex
+	objs      map[objFact]analysis.Fact
+	order     []objFact
+	pkgs      map[pkgFact]analysis.Fact
 }
 
 func newFactStore(n *node, imports map[string]*types.Package) *factStore {
@@ -50,7 +54,7 @@ func newFactStore(n *node, imports map[string]*types.Package) *factStore {
 }
 
 func (s *factStore) owner(path string) *node {
-	if s.scope == nil {
+	s.scopeOnce.Do(func() {
 		s.scope = map[string]*node{}
 		var walk func(*node)
 		walk = func(n *node) {
@@ -62,25 +66,29 @@ func (s *factStore) owner(path string) *node {
 			}
 		}
 		walk(s.n)
-	}
+	})
 	return s.scope[path]
 }
 
-func (s *factStore) lookup(a *analysis.Analyzer, path, obj string, fact analysis.Fact) bool {
+func (s *factStore) lookup(ctx context.Context, a *analysis.Analyzer, path, obj string, fact analysis.Fact) bool {
 	o := s.owner(path)
 	if o == nil {
 		return false
 	}
-	f, ok := o.facts()[factKey{a.Name, path, obj, reflect.TypeOf(fact)}]
+	var m map[factKey]analysis.Fact
+	s.n.within(ctx, "factsdecode", func(context.Context) { m = o.facts() })
+	f, ok := m[factKey{a.Name, path, obj, reflect.TypeOf(fact)}]
 	if ok {
 		reflect.ValueOf(fact).Elem().Set(reflect.ValueOf(f).Elem())
 	}
 	return ok
 }
 
-func (s *factStore) bind(pass *analysis.Pass, a *analysis.Analyzer) {
+func (s *factStore) bind(ctx context.Context, pass *analysis.Pass, a *analysis.Analyzer) {
 	pass.ImportObjectFact = func(obj types.Object, fact analysis.Fact) bool {
 		if obj.Pkg() == pass.Pkg {
+			s.mu.Lock()
+			defer s.mu.Unlock()
 			f, ok := s.objs[objFact{a, obj, reflect.TypeOf(fact)}]
 			if ok {
 				reflect.ValueOf(fact).Elem().Set(reflect.ValueOf(f).Elem())
@@ -94,10 +102,12 @@ func (s *factStore) bind(pass *analysis.Pass, a *analysis.Analyzer) {
 		if err != nil {
 			return false
 		}
-		return s.lookup(a, obj.Pkg().Path(), string(p), fact)
+		return s.lookup(ctx, a, obj.Pkg().Path(), string(p), fact)
 	}
 	pass.ExportObjectFact = func(obj types.Object, fact analysis.Fact) {
 		k := objFact{a, obj, reflect.TypeOf(fact)}
+		s.mu.Lock()
+		defer s.mu.Unlock()
 		if _, ok := s.objs[k]; !ok {
 			s.order = append(s.order, k)
 		}
@@ -105,15 +115,21 @@ func (s *factStore) bind(pass *analysis.Pass, a *analysis.Analyzer) {
 	}
 	pass.ImportPackageFact = func(pkg *types.Package, fact analysis.Fact) bool {
 		if pkg == pass.Pkg {
+			s.mu.Lock()
+			defer s.mu.Unlock()
 			f, ok := s.pkgs[pkgFact{a, reflect.TypeOf(fact)}]
 			if ok {
 				reflect.ValueOf(fact).Elem().Set(reflect.ValueOf(f).Elem())
 			}
 			return ok
 		}
-		return s.lookup(a, pkg.Path(), "", fact)
+		return s.lookup(ctx, a, pkg.Path(), "", fact)
 	}
-	pass.ExportPackageFact = func(fact analysis.Fact) { s.pkgs[pkgFact{a, reflect.TypeOf(fact)}] = fact }
+	pass.ExportPackageFact = func(fact analysis.Fact) {
+		s.mu.Lock()
+		s.pkgs[pkgFact{a, reflect.TypeOf(fact)}] = fact
+		s.mu.Unlock()
+	}
 	pass.AllObjectFacts = func() []analysis.ObjectFact { return s.allObjects(a) }
 	pass.AllPackageFacts = func() []analysis.PackageFact { return s.allPackages(a, pass.Pkg) }
 }
@@ -130,11 +146,13 @@ func (s *factStore) pkg(path string, o *node) *types.Package {
 
 func (s *factStore) allObjects(a *analysis.Analyzer) []analysis.ObjectFact {
 	var out []analysis.ObjectFact
+	s.mu.Lock()
 	for _, k := range s.order {
 		if k.a == a {
 			out = append(out, analysis.ObjectFact{Object: k.obj, Fact: s.objs[k]})
 		}
 	}
+	s.mu.Unlock()
 	s.owner("")
 	for path, o := range s.scope {
 		pkg := s.pkg(path, o)
@@ -170,11 +188,13 @@ func (n *node) objectFacts(analyzer string, pkg *types.Package) []analysis.Objec
 
 func (s *factStore) allPackages(a *analysis.Analyzer, self *types.Package) []analysis.PackageFact {
 	var out []analysis.PackageFact
+	s.mu.Lock()
 	for k, f := range s.pkgs {
 		if k.a == a {
 			out = append(out, analysis.PackageFact{Package: self, Fact: f})
 		}
 	}
+	s.mu.Unlock()
 	s.owner("")
 	for path, o := range s.scope {
 		pkg := s.pkg(path, o)

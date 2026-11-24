@@ -30,6 +30,7 @@ const (
 	GlobalDebug                                  // Enable debug info for all packages
 	BareInits                                    // Build init functions without guards or calls to dependent inits
 	InstantiateGenerics                          // Instantiate generics functions (monomorphize) while building
+	LazyImports                                  // Create members of packages without syntax on first use
 )
 
 const BuilderModeDoc = `Options controlling the IR builder.

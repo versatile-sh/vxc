@@ -14,6 +14,12 @@ type TypeSet struct {
 }
 
 func NewTypeSet(typ types.Type) TypeSet {
+	if u, ok := singleTerm(typ); ok {
+		if u == nil {
+			return TypeSet{nil, true}
+		}
+		return TypeSet{[]*types.Term{types.NewTerm(false, typ)}, false}
+	}
 	terms, err := typeparams.NormalTerms(typ)
 	if err != nil {
 		if errors.Is(err, typeparams.ErrEmptyTypeSet) {
@@ -70,7 +76,28 @@ func (ts TypeSet) CoreType() types.Type {
 
 // CoreType is a wrapper for NewTypeSet(typ).CoreType()
 func CoreType(typ types.Type) types.Type {
+	if u, ok := singleTerm(typ); ok {
+		return u
+	}
 	return NewTypeSet(typ).CoreType()
+}
+
+// singleTerm reports whether typ's type set is the single term typ, as for any
+// type that is neither a type parameter nor an interface, and returns its
+// underlying type, or nil if the type set is empty because typ is invalid.
+func singleTerm(typ types.Type) (types.Type, bool) {
+	if _, ok := typ.(*types.TypeParam); ok {
+		return nil, false
+	}
+	switch u := typ.Underlying().(type) {
+	case *types.Interface, *types.Union:
+		return nil, false
+	default:
+		if u == types.Typ[types.Invalid] {
+			return nil, true
+		}
+		return u, true
+	}
 }
 
 // All calls fn for each term in the type set and reports whether all invocations returned true.

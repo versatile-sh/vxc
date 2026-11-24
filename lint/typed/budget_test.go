@@ -29,3 +29,17 @@ func TestBudgetAdmitsWhatFitsAndAlwaysOne(t *testing.T) {
 		t.Fatal("a zero budget must mean no cap")
 	}
 }
+
+func TestBudgetForScalesWithTheMemoryLimit(t *testing.T) {
+	for _, c := range []struct{ limit, want int64 }{
+		{0, DefaultBudget},
+		{2 << 30, DefaultBudget},
+		{4 << 30, DefaultBudget},
+		{12 << 30, 12 << 20},
+		{32 << 30, 32 << 20},
+	} {
+		if got := BudgetFor(c.limit); got != c.want {
+			t.Errorf("BudgetFor(%d) = %d, want %d", c.limit, got, c.want)
+		}
+	}
+}

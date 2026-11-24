@@ -1,0 +1,14 @@
+diff --git c/go/ir/ssa.go i/go/ir/ssa.go
+index e927736..d25d64c 100644
+--- c/go/ir/ssa.go
++++ i/go/ir/ssa.go
+@@ -1802,6 +1802,9 @@ func (v *Function) Nodes() iter.Seq[int] {
+ // NumNodes returns the number of basic blocks in the graph.
+ func (v *Function) NumNodes() int { return len(v.Blocks) }
+ 
++// IsCompact marks the graph as compactly numbered: its nodes are the block indices [0, NumNodes()).
++func (v *Function) IsCompact() {}
++
+ // Out returns an iterator over the successor block indices of a given node.
+ func (v *Function) Out(node int) iter.Seq[int] {
+ 	return func(yield func(int) bool) {

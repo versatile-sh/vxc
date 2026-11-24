@@ -1,0 +1,71 @@
+--- c/go/ir/builder.go
++++ i/go/ir/builder.go
+@@ -3286,6 +3286,11 @@
+ 			b.buildParamsOnly(fn) // no body (non-Go function)
+ 			return
+ 		}
++		if fn.Prog.skipBody != nil && fn.object != nil && fn.Prog.skipBody(fn.object) {
++			fn.syntax = nil
++			b.buildParamsOnly(fn)
++			return
++		}
+ 	case *ast.FuncLit:
+ 		functype = syntax.Type
+ 		body = syntax.Body
+--- c/go/ir/create.go
++++ i/go/ir/create.go
+@@ -321,3 +321,13 @@
+ func (prog *Program) SetNoReturn(fn func(*types.Func) bool) {
+ 	prog.noReturn = fn
+ }
++
++// SkipBodies, when set, returns for a type-checked package the declared functions
++// whose bodies buildir skips, or nil to build every body.
++var SkipBodies func(pkg *types.Package) func(*types.Func) bool
++
++// SetSkipBody makes the builder treat the declared functions for which fn
++// returns true as functions without syntax: only their parameters are built.
++func (prog *Program) SetSkipBody(fn func(*types.Func) bool) {
++	prog.skipBody = fn
++}
+--- c/go/ir/ssa.go
++++ i/go/ir/ssa.go
+@@ -61,6 +61,7 @@
+ 	objectMethods   map[*types.Func]*Function
+ 
+ 	noReturn func(*types.Func) bool // (optional) predicate that decides whether a given call cannot return
++	skipBody func(*types.Func) bool
+ }
+ 
+ // A Package is a single analyzed Go package containing Members for
+--- c/internal/passes/buildir/buildir.go
++++ i/internal/passes/buildir/buildir.go
+@@ -11,6 +11,7 @@
+ package buildir
+ 
+ import (
++	"go/types"
+ 	"reflect"
+ 
+ 	"honnef.co/go/tools/go/ir"
+@@ -58,9 +59,20 @@
+ 		mode = Debug.Mode
+ 	}
+ 
++	var skip func(*types.Func) bool
++	if ir.SkipBodies != nil {
++		skip = ir.SkipBodies(pass.Pkg)
++	}
++	if skip != nil {
++		mode &^= ir.GlobalDebug
++	}
++
+ 	prog := ir.NewProgram(pass.Fset, mode|ir.LazyImports)
+ 
+ 	prog.SetNoReturn(cfgs.NoReturn)
++	if skip != nil {
++		prog.SetSkipBody(skip)
++	}
+ 
+ 	// Create IR packages for direct imports.
+ 	for _, p := range pass.Pkg.Imports() {
