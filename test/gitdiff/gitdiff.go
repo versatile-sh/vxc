@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/versatile-sh/vxc/test/selection"
 )
@@ -31,6 +32,16 @@ func Since(ctx context.Context, dir, rev string, merge bool) (Diff, error) {
 		return Diff{}, fmt.Errorf("not a git work tree: %w", err)
 	}
 	d := Diff{Root: filepath.Clean(strings.TrimSpace(top))}
+	type listing struct {
+		out string
+		err error
+	}
+	others := sync.OnceValue(func() listing {
+		out, err := git(ctx, d.Root, "ls-files", "--others", "--exclude-standard", "-z")
+		return listing{out, err}
+	})
+	go others()
+	defer others()
 	if merge {
 		base, err := git(ctx, d.Root, "merge-base", rev, "HEAD")
 		if err != nil {
@@ -53,11 +64,11 @@ func Since(ctx context.Context, dir, rev string, merge bool) (Diff, error) {
 	for i := 0; i+1 < len(fields); i += 2 {
 		d.add(fields[i+1], strings.HasPrefix(fields[i], "D"))
 	}
-	untracked, err := git(ctx, d.Root, "ls-files", "--others", "--exclude-standard", "-z")
-	if err != nil {
-		return Diff{}, err
+	untracked := others()
+	if untracked.err != nil {
+		return Diff{}, untracked.err
 	}
-	for f := range strings.SplitSeq(untracked, "\x00") {
+	for f := range strings.SplitSeq(untracked.out, "\x00") {
 		if f != "" {
 			d.add(f, false)
 		}
@@ -83,14 +94,25 @@ type Tree struct {
 // Snapshot lists the files of the work tree of dir: those of HEAD with the content of every file that differs from
 // it, untracked ones included. It fails outside git or before the first commit.
 func Snapshot(ctx context.Context, dir string) (Tree, error) {
+	type tracked struct {
+		out string
+		err error
+	}
+	head := sync.OnceValue(func() tracked {
+		out, err := git(ctx, dir, "ls-tree", "-r", "-z", "--full-tree", "HEAD")
+		return tracked{out, err}
+	})
+	go head()
+	defer head()
 	d, err := Since(ctx, dir, "HEAD", false)
 	if err != nil {
 		return Tree{}, err
 	}
-	listing, err := git(ctx, d.Root, "ls-tree", "-r", "-z", d.Rev)
-	if err != nil {
-		return Tree{}, err
+	t0 := head()
+	if t0.err != nil {
+		return Tree{}, t0.err
 	}
+	listing := t0.out
 	files := map[string]string{}
 	for entry := range strings.SplitSeq(listing, "\x00") {
 		meta, path, ok := strings.Cut(entry, "\t")

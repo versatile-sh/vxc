@@ -21,7 +21,7 @@ Each changed file gets a class, shown by `--explain` and in the JSON output.
 | Any other `go.mod`, `go.sum`, `go.work`, `go.work.sum` change, `vendor/` | Every package | `module` |
 | A `.go` file in a directory with no package | Every package | `orphan-go` |
 | A file a test opens by a literal path, names in a godog-style `Paths` list, or opened or stat'ed in its last recorded run | That test package | `test-input` |
-| Any file that is not a `.go` file, wherever it is | Also every package with tests and no complete record of what its last run read: no run with the result cache yet, a run with other flags, or a test binary that links `os/exec` or `plugin` | `unrecorded` |
+| Any file that is not a `.go` file, wherever it is | Also every package with tests and no complete record of what its last run read: no run with the result cache yet, a run with other flags, or a test binary that can start a process or load a plugin and did so in its last run | `unrecorded` |
 | A deleted file under a package that embeds files | That package too | `embed` |
 | Any other file outside every package: CI, config, docs, scripts | Only the tests above by default; `--outside all` runs every package | `outside` |
 | No git, an unknown `--since`, no merge base (a shallow clone), a module that fails to load | Every package, with a warning | — |

@@ -3,8 +3,12 @@ package app
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"sync"
 
@@ -12,10 +16,34 @@ import (
 	"github.com/versatile-sh/vxc/test/trace"
 )
 
-var test2json = sync.OnceValues(func() (string, error) {
-	out, err := exec.CommandContext(context.Background(), "go", "tool", "-n", "test2json").Output()
-	return strings.TrimSpace(string(out)), err
-})
+func test2jsonTool(ctx context.Context, root string, env map[string]string) func() (string, error) {
+	return sync.OnceValues(func() (string, error) {
+		key := sha256.Sum256([]byte(strings.Join([]string{env["GOROOT"], env["GOVERSION"], env["GOCACHE"], env["GOFLAGS"], env["GOEXPERIMENT"]}, "\x00")))
+		file := ""
+		if root != "" {
+			file = filepath.Join(root, "test2json-"+hex.EncodeToString(key[:8]))
+			if raw, err := os.ReadFile(file); err == nil {
+				if p := string(raw); filepath.IsAbs(p) {
+					if st, err := os.Stat(p); err == nil && st.Mode().IsRegular() {
+						return p, nil
+					}
+				}
+			}
+		}
+		out, err := exec.CommandContext(ctx, "go", "tool", "-n", "test2json").Output()
+		path := strings.TrimSpace(string(out))
+		if err == nil && file != "" && os.MkdirAll(root, 0o750) == nil {
+			if tmp, err := os.CreateTemp(root, ".test2json-"); err == nil {
+				_, werr := tmp.WriteString(path)
+				if tmp.Close() == nil && werr == nil && os.Rename(tmp.Name(), file) == nil {
+					return path, nil
+				}
+				os.Remove(tmp.Name())
+			}
+		}
+		return path, err
+	})
+}
 
 func events(stream []byte) []event {
 	var out []event

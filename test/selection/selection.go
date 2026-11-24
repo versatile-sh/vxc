@@ -40,8 +40,8 @@ type Change struct {
 	Deleted bool
 }
 
-// Input is a change against one load; Bumps maps a require-only go.mod to its bumped modules, TestInputs a path to
-// the packages that read it, and Unrecorded lists the packages any non-Go file selects (their reads are unknown).
+// Input is a change against one load; Bumps maps a require-only go.mod to its bumped modules, TestInputs a path to the
+// packages that read it, Unrecorded the packages any non-Go file selects, Inert those whose binary starts no process.
 type Input struct {
 	Root       string
 	Packages   []*load.Package
@@ -52,6 +52,7 @@ type Input struct {
 	Bumps      map[string][]string
 	TestInputs map[string][]string
 	Unrecorded []string
+	Inert      map[string]bool
 }
 
 // Trigger is why a file counts: its class, its path relative to Root and the package that owns it.
@@ -327,10 +328,9 @@ func (g *graph) owner(root, dir string) *load.Package {
 
 func readers(inputs map[string][]string, file string) []string {
 	var out []string
-	for p, pkgs := range inputs {
-		if file == p || strings.HasPrefix(file, p+string(filepath.Separator)) {
-			out = append(out, pkgs...)
-		}
+	out = append(out, inputs[file]...)
+	for p := filepath.Dir(file); p != "." && !strings.HasSuffix(p, string(filepath.Separator)); p = filepath.Dir(p) {
+		out = append(out, inputs[p]...)
 	}
 	slices.Sort(out)
 	return slices.Compact(out)
@@ -422,6 +422,9 @@ func (g *graph) execConsumers(in Input, lib map[string]Trigger) map[string]Trigg
 	users := g.dependents(spawn)
 	t := Trigger{Class: Exec, File: hit.File, Package: hit.Package}
 	for _, p := range in.Universe {
+		if in.Inert[p.ImportPath] {
+			continue
+		}
 		seeds := concat(p.TestImports, p.XTestImports)
 		_, direct := users[p.ImportPath]
 		if direct || slices.Contains(seeds, "os/exec") || slices.ContainsFunc(seeds, func(s string) bool { _, ok := users[key(s)]; return ok }) {

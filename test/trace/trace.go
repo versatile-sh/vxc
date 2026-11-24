@@ -111,12 +111,17 @@ func (t *Trace) pkg(name string) *Package {
 	return p
 }
 
+func (a action) ran() bool {
+	c := string(a.Cmd)
+	return c != "" && c != "null" && c != "[]"
+}
+
 type action struct {
 	Mode      string
 	Package   string
 	TimeStart time.Time
 	TimeDone  time.Time
-	Cmd       []string
+	Cmd       json.RawMessage
 	CmdUser   int64
 	CmdSys    int64
 }
@@ -146,8 +151,8 @@ func (t *Trace) AddActionGraph(path string) (float64, error) {
 		cmdCPU += cpu
 		name, _, _ := strings.Cut(a.Package, " ")
 		pkg := strings.TrimSuffix(name, ".test")
-		t.Add(phase, pkg, a.TimeDone.Sub(a.TimeStart).Seconds(), cpu, len(a.Cmd) == 0)
-		if len(a.Cmd) > 0 {
+		t.Add(phase, pkg, a.TimeDone.Sub(a.TimeStart).Seconds(), cpu, !a.ran())
+		if a.ran() {
 			t.Span(phase, pkg, a.TimeStart, a.TimeDone)
 		}
 	}

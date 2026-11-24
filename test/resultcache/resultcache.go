@@ -4,6 +4,7 @@ package resultcache
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -14,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/versatile-sh/vxc/kit/cache"
@@ -54,9 +56,27 @@ var ErrMiss = errors.New("result cache miss")
 
 func sum(parts ...string) cache.Key {
 	h := sha256.New()
+	var num [20]byte
 	for _, p := range parts {
-		fmt.Fprintf(h, "%d:%s\n", len(p), p)
+		h.Write(strconv.AppendInt(num[:0], int64(len(p)), 10))
+		h.Write([]byte{':'})
+		_, _ = io.WriteString(h, p)
+		h.Write([]byte{'\n'})
 	}
+	return cache.Key(h.Sum(nil))
+}
+
+func sumKindBody(kind string, body []byte) cache.Key {
+	h := sha256.New()
+	var num [20]byte
+	h.Write(strconv.AppendInt(num[:0], int64(len(kind)), 10))
+	h.Write([]byte{':'})
+	_, _ = io.WriteString(h, kind)
+	h.Write([]byte{'\n'})
+	h.Write(strconv.AppendInt(num[:0], int64(len(body)), 10))
+	h.Write([]byte{':'})
+	h.Write(body)
+	h.Write([]byte{'\n'})
 	return cache.Key(h.Sum(nil))
 }
 
@@ -69,6 +89,23 @@ func ArgsKey(k cache.Key, args []string) cache.Key {
 // read: a package that starts processes reuses a result only while none of them changes.
 func TreeKey(k cache.Key, cover string) cache.Key {
 	return sum("vxtest-tree-v2", k.String(), cover)
+}
+
+// TracedKey is the key of a test binary keyed by its sources, k, whose result stays valid while the files its
+// subprocesses were seen to read, and the files it read itself, hash the same.
+func TracedKey(k cache.Key) cache.Key {
+	return sum("vxtest-traced-v1", k.String())
+}
+
+// Normalize sorts inputs by operation and name and drops the duplicates.
+func Normalize(ins []Input) []Input {
+	slices.SortFunc(ins, func(a, b Input) int { return cmp.Or(strings.Compare(a.Op, b.Op), strings.Compare(a.Name, b.Name)) })
+	return slices.Compact(ins)
+}
+
+// Relative returns name as a slash path relative to the repository root, and false for a path outside it.
+func (s Results) Relative(name string) (string, bool) {
+	return s.rel(name)
 }
 
 // BinaryKey is the first-level key: the content hash of the test binary and its arguments.
@@ -125,8 +162,7 @@ func (s Results) ParseLog(log []byte, dir string, opened ...string) ([]Input, er
 			ins = append(ins, Input{Op: "open", Name: rel})
 		}
 	}
-	slices.SortFunc(ins, func(a, b Input) int { return strings.Compare(a.Op+" "+a.Name, b.Op+" "+b.Name) })
-	return slices.Compact(ins), nil
+	return Normalize(ins), nil
 }
 
 func (s Results) rel(name string) (string, bool) {
@@ -186,7 +222,7 @@ func (s Results) hashInput(in Input) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return sum(kind, string(b)).String(), nil
+	return sumKindBody(kind, b).String(), nil
 }
 
 // Get returns the stored result for the binary key whose recorded inputs still hash the same, or ErrMiss.

@@ -17,9 +17,9 @@ import (
 )
 
 var (
-	openCall  = regexp.MustCompile(`\b(?:os\.(?:Open|OpenFile|ReadFile|ReadDir|Stat|Lstat|DirFS)|ioutil\.(?:ReadFile|ReadDir))\(\s*("(?:[^"\\]|\\.)*"|` + "`[^`]*`" + `)`)
-	pathsList = regexp.MustCompile(`\bPaths:\s*\[\]string\{([^}]*)\}`)
-	joinCall  = regexp.MustCompile(`\bfilepath\.Join\(((?:\s*"(?:[^"\\]|\\.)*"\s*,?)+)\)`)
+	openAt    = regexp.MustCompile(`^(?:os\.(?:Open|OpenFile|ReadFile|ReadDir|Stat|Lstat|DirFS)|ioutil\.(?:ReadFile|ReadDir))\(\s*("(?:[^"\\]|\\.)*"|` + "`[^`]*`" + `)`)
+	pathsAt   = regexp.MustCompile(`^Paths:\s*\[\]string\{([^}]*)\}`)
+	joinAt    = regexp.MustCompile(`^filepath\.Join\(((?:\s*"(?:[^"\\]|\\.)*"\s*,?)+)\)`)
 	quoted    = regexp.MustCompile(`"(?:[^"\\]|\\.)*"`)
 	minPruned = 17
 )
@@ -50,21 +50,72 @@ func literalFiles(p *load.Package) []string {
 	return out
 }
 
+func wordByte(c byte) bool {
+	return c == '_' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'
+}
+
+func nextToken(src string, from int, tok string) int {
+	for from <= len(src) {
+		i := strings.Index(src[from:], tok)
+		if i < 0 {
+			return -1
+		}
+		i += from
+		if i == 0 || !wordByte(src[i-1]) {
+			return i
+		}
+		from = i + 1
+	}
+	return -1
+}
+
+func anchoredMatches(src string, re *regexp.Regexp, toks ...string) [][]string {
+	next := make([]int, len(toks))
+	for i, t := range toks {
+		next[i] = nextToken(src, 0, t)
+	}
+	var out [][]string
+	end := 0
+	for {
+		best := -1
+		for i, n := range next {
+			if n >= 0 && n < end {
+				next[i] = nextToken(src, end, toks[i])
+				n = next[i]
+			}
+			if n >= 0 && (best < 0 || n < next[best]) {
+				best = i
+			}
+		}
+		if best < 0 {
+			return out
+		}
+		at := next[best]
+		if m := re.FindStringSubmatch(src[at:]); m != nil {
+			out = append(out, m)
+			end = at + len(m[0])
+		} else {
+			end = at + 1
+		}
+		next[best] = nextToken(src, max(end, at+1), toks[best])
+	}
+}
+
 func literalPaths(src string) []string {
 	var out []string
-	for _, m := range openCall.FindAllStringSubmatch(src, -1) {
+	for _, m := range anchoredMatches(src, openAt, "os.", "ioutil.") {
 		if s, err := strconv.Unquote(m[1]); err == nil && s != "" && !filepath.IsAbs(s) {
 			out = append(out, s)
 		}
 	}
-	for _, m := range pathsList.FindAllStringSubmatch(src, -1) {
+	for _, m := range anchoredMatches(src, pathsAt, "Paths:") {
 		for _, q := range quoted.FindAllString(m[1], -1) {
 			if p, err := strconv.Unquote(q); err == nil && p != "" && !filepath.IsAbs(p) {
 				out = append(out, p)
 			}
 		}
 	}
-	for _, m := range joinCall.FindAllStringSubmatch(src, -1) {
+	for _, m := range anchoredMatches(src, joinAt, "filepath.Join(") {
 		var parts []string
 		for _, q := range quoted.FindAllString(m[1], -1) {
 			if s, err := strconv.Unquote(q); err == nil {

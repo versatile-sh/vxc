@@ -193,7 +193,7 @@ parser/version       the version pass: the gates that need no types (type alias,
 - **Tabela de portões.** Um teste extrai todo portão de versão do código do go/types e falha quando aparece um que nem a passada de versão nem a sua lista de portões do verificador de tipos cita.
 - **Fases.** A seguir, as regras sintáticas do vxlint sobre o armazém (fase 3).
 
-{/* i18n-section:1a26deea43f1 */}
+{/* i18n-section:418cbb22dc84 */}
 
 ## Layout do código
 
@@ -257,11 +257,12 @@ Um workspace Go (`go.work`) com seis módulos; as dependências apontam para den
 | | `test/gitdiff/` | Adaptador: os arquivos alterados desde uma revisão ou uma base de merge, via `git diff --name-status --no-renames -z` e `git ls-files --others` | `test/selection` |
 | | `test/app/` | Raiz de composição: flags, `go env -json`, `kit/load`, o resumo, `go test` com as flags repassadas; a tag `replay` reexecuta falhas e commits do etcd e do prometheus | tudo em `test`, `kit/load` |
 | | `test/resultcache/` | Adaptador: o cache de resultados sobre o `kit/cache`: chaves de origem dos binários de teste, entradas do log de teste hasheadas por conteúdo | `kit/cache`, `kit/load` |
+| | `test/spawntrace/` | Adaptador: roda um comando sob um tracer ptrace e seccomp (Linux amd64, arm64) e lista os arquivos que ele e cada processo que ele inicia abrem, consultam (stat) ou executam, e nos quais o cache de resultados baseia a chave de um spawner | nenhuma |
 | | `test/cost/` | O livro de custos (segundos e pico de memória por pacote, por repositório), o agendador (o mais longo primeiro, dentro dos workers e de um orçamento de memória) e a divisão em shards (o mais longo primeiro para o shard menos carregado) | biblioteca padrão |
 | | `test/cacheprog/` | Servidor `GOCACHEPROG`: get, put e close sobre JSON, corpos como arquivos em um `kit/cache.Dir` local, um Store remoto do `kit/cache` lido em um miss local e escrito logo após cada put | `kit/cache` |
 | | `test/cmd/vxtest/` | Main enxuto | `test/app` |
 
-{/* i18n-section:3441e92e6a4b */}
+{/* i18n-section:2ee7a1d435a0 */}
 
 ## Seleção de testes
 
@@ -279,7 +280,7 @@ go test [flags] <selected>       the exit status, standard output and -json stre
 ```
 
 - **A posse é por diretório, não por lista de arquivos,** então um arquivo excluído por restrições de build, um arquivo apagado e qualquer arquivo não Go ainda chegam ao pacote que os contém. Um arquivo não Go num subdiretório de um pacote raiz é `outside`, então um repositório cuja raiz é um pacote não trata `docs/` nem `.github/` como dados dele.
-- **A regra de subprocesso** vem dos testes e2e do etcd, que compilam `bin/etcd` e nunca importam `server/etcdmain`: uma mudança no fecho de qualquer pacote `main` seleciona todo pacote de teste que importa `os/exec` nos testes ou por um helper não main fora de todo fecho de `main`.
+- **A regra de subprocesso** vem dos testes e2e do etcd, que compilam `bin/etcd` e nunca importam `server/etcdmain`: uma mudança no fecho de qualquer pacote `main` seleciona todo pacote de teste que importa `os/exec` nos testes ou por um helper não main fora de todo fecho de `main`, a menos que o binário de teste guardado do último build da mesma chave de fonte não ligue nenhuma função que cria um comando (lida da sua tabela de funções) ou que sua última execução não tenha iniciado nenhum processo filho (seu `/proc` stat após a saída); o veredito é gravado ao lado do binário.
 - **Cache de resultados.** `resultcache.Sources` indexa cada binário de teste antes de qualquer build pelo seu salt (toolchain, plataforma, flags de build e de teste), os pacotes padrão pelo caminho, os pacotes do cache de módulos pela versão e os demais pacotes pelos bytes dos arquivos do seu diretório e dos arquivos embutidos; um pacote cgo não padrão no fecho recorre a compilar com `go test -c` e indexar pelo SHA-256 do binário. Em um acerto, o vxtest imprime a saída guardada. Os misses são compilados com `go test -c` em lotes sem conflito de nomes (compartilhando o `GOCACHE`) e executados no diretório do seu pacote com `-test.testlogfile`; uma aprovação é guardada com as entradas que ela leu, hasheadas por conteúdo (`resultcache.Results` sobre `kit/cache.Dir`).
 - **Os fallbacks rodam tudo** com um aviso: sem git, uma revisão desconhecida, sem base de merge, um erro de carga.
 - **Prova.** `mise run replay` reaplica falhas injetadas registradas (um panic em `init` num arquivo de biblioteca, depois um `go test -run ^$` completo) e reexecuta os commits cuja execução completa de `go test -short -count=1` foi registrada; todo pacote que falha precisa ser selecionado.

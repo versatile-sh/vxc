@@ -15,6 +15,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/versatile-sh/vxc/kit/cache"
@@ -286,12 +287,15 @@ func choose(ctx context.Context, dir string, o options) (Plan, error) {
 	if !merge {
 		plan.Base = o.since
 	}
+	loadOnce := sync.OnceValues(func() (loaded, error) { return loadPackages(ctx, dir, o) })
+	go func() { _, _ = loadOnce() }()
 	diff, err := gitdiff.Since(ctx, dir, plan.Base, merge)
 	if err != nil {
+		_, _ = loadOnce()
 		return fallback(plan, err)
 	}
 	plan.Rev = diff.Rev
-	ld, err := loadPackages(ctx, dir, o)
+	ld, err := loadOnce()
 	if errors.Is(err, errGoEnv) {
 		return Plan{}, err
 	}
@@ -307,10 +311,15 @@ func choose(ctx context.Context, dir string, o options) (Plan, error) {
 		store = &s
 	}
 	var recs map[string]cache.Key
+	spawns := resultcache.Spawners(ld.res.Packages)
 	if store != nil {
-		recs = recordKeys(parseGoFlags(o.goFlags), ld, ld.universe)
+		rf := parseGoFlags(o.goFlags)
+		recs = recordKeys(rf, ld, ld.universe)
+		_, links := resultKeys(rf, ld, slices.DeleteFunc(slices.Clone(ld.universe), func(p *load.Package) bool { return !spawns[p.ImportPath] }))
+		in.Inert = inertPackages(o, spawns, links)
+		spawns = without(spawns, in.Inert)
 	}
-	reads, unrecorded := records(store, plan.loaded, recs)
+	reads, unrecorded := records(store, plan.loaded, recs, spawns)
 	for f, pkgs := range reads {
 		in.TestInputs[f] = append(in.TestInputs[f], pkgs...)
 	}
@@ -414,8 +423,10 @@ func resolveLinks(p string) string {
 	return p
 }
 
+var envKeys = append([]string{"GOROOT", "GOMODCACHE", "GOWORK", "GOCACHE"}, saltEnv...)
+
 func goEnv(ctx context.Context, dir string) (load.Config, map[string]string, error) {
-	cmd := exec.CommandContext(ctx, "go", "env", "-json")
+	cmd := exec.CommandContext(ctx, "go", append([]string{"env", "-json"}, envKeys...)...)
 	cmd.Dir = dir
 	raw, err := cmd.Output()
 	if err != nil {

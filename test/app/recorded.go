@@ -12,10 +12,10 @@ func (o options) results() resultcache.Results {
 	return resultcache.Results{Store: o.resultStore(), Root: o.root, Ignore: resultcache.DefaultIgnore, Getenv: os.LookupEnv}
 }
 
-func records(store *resultcache.Results, ld loaded, keys map[string]cache.Key) (map[string][]string, []string) {
-	spawns := resultcache.Spawners(ld.res.Packages)
+func records(store *resultcache.Results, ld loaded, keys map[string]cache.Key, spawns map[string]bool) (map[string][]string, []string) {
 	reads := map[string][]string{}
 	var unrecorded []string
+	resolved := map[string]string{}
 	for _, p := range ld.universe {
 		if len(p.TestGoFiles)+len(p.XTestGoFiles) == 0 {
 			continue
@@ -37,7 +37,12 @@ func records(store *resultcache.Results, ld loaded, keys map[string]cache.Key) (
 			}
 			abs := filepath.Join(store.Root, filepath.FromSlash(in.Name))
 			reads[abs] = append(reads[abs], p.ImportPath)
-			if r := resolveLinks(abs); r != abs {
+			r, seen := resolved[abs]
+			if !seen {
+				r = resolveLinks(abs)
+				resolved[abs] = r
+			}
+			if r != abs {
 				reads[r] = append(reads[r], p.ImportPath)
 			}
 		}

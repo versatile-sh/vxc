@@ -14,7 +14,7 @@ status: available
 
 O vxtest é feito para ser seguro. Quando não enxerga uma dependência, seleciona mais, até todos os pacotes. A execução completa sem caches continua sendo a rede de segurança.
 
-{/* i18n-section:3baf1eb0ca5e */}
+{/* i18n-section:75f6439179f6 */}
 
 ## Cada decisão que pula trabalho
 
@@ -32,8 +32,8 @@ Cada decisão é (a) correta por construção, uma superestimativa de todo compo
 | Um bump puro de `require` seleciona quem importa os módulos atualizados | (b) | Um `go.mod` arrumado (Go 1.17+) lista todo módulo que fornece um pacote |
 | Qualquer outra mudança de módulo, um `.go` órfão, sem git, sem base de merge, falha de carga | (b) | Todos os pacotes rodam |
 | Um arquivo lido por caminho literal, ou lido na última execução com a mesma chave de fonte, seleciona quem o lê | (b) | Com o mesmo código e as mesmas entradas, um teste determinístico lê os mesmos arquivos: o argumento do Ekstazi e do cache do `go test` |
-| Um arquivo que não é Go seleciona todo pacote com testes sem registro completo das leituras | (b) | Sem registro (nenhuma execução com cache ainda, `--no-cache`, outras flags) ou com registro incompleto (um binário que liga `os/exec` ou `plugin`) significa "pode ler qualquer coisa" |
-| O cache de resultados responde por um pacote | (b) | Mesma chave de fonte (todo arquivo de todo pacote ligado, cada `go.mod`, `go.work`, toolchain, flags) e mesmo conteúdo de todo arquivo e variável que a última execução leu; binários que ligam `os/exec` ou `plugin` sempre rodam |
+| Um arquivo que não é Go seleciona todo pacote com testes sem registro completo das leituras | (b) | Sem registro (nenhuma execução com cache ainda, `--no-cache`, outras flags) ou com registro incompleto (um binário que pode iniciar um processo ou carregar um plugin e o fez na última execução) significa "pode ler qualquer coisa" |
+| O cache de resultados responde por um pacote | (b) | Mesma chave de fonte (todo arquivo de todo pacote ligado, cada `go.mod`, `go.work`, toolchain, flags) e mesmo conteúdo de todo arquivo e variável que a última execução leu; binários que podem iniciar um processo ou carregar um plugin e iniciaram um na última execução sempre rodam; um que só importa `os/exec`, ou que não iniciou nenhum processo filho na última execução, tem chave como qualquer outro |
 | `--ignore`, `--vet auto` | opcional | Inseguro a pedido |
 
 {/* i18n-section:97aa87a81c66 */}

@@ -11,9 +11,11 @@ import (
 
 	vxdebug "github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/test/app"
+	"github.com/versatile-sh/vxc/test/spawntrace"
 )
 
 func main() {
+	spawntrace.Serve(os.Args)
 	stop := vxdebug.Begin(os.Getenv, os.Stderr)
 	code := run()
 	stop()

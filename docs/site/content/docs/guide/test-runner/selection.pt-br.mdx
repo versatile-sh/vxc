@@ -10,7 +10,7 @@ status: available
 
 O vxtest lista os arquivos alterados desde a base de merge de `--base` (padrão `origin/main`) e `HEAD`, ou desde `--since <rev>`, incluindo arquivos staged, não staged e não rastreados. Ele carrega o grafo de pacotes com o carregador do próprio vxc, sem `go list`, e seleciona todo pacote dono de um arquivo alterado mais todo pacote cujo binário de teste importa um deles: pelos próprios imports, pelos imports dos testes ou pelo pacote `_test` externo. Na dúvida, seleciona mais.
 
-{/* i18n-section:012e5dee08e5 */}
+{/* i18n-section:c11b7c169389 */}
 
 ## Regras
 
@@ -27,7 +27,7 @@ Cada arquivo alterado recebe uma classe, mostrada por `--explain` e na saída JS
 | Qualquer outra mudança em `go.mod`, `go.sum`, `go.work`, `go.work.sum`, `vendor/` | Todos os pacotes | `module` |
 | Um arquivo `.go` numa pasta sem pacote | Todos os pacotes | `orphan-go` |
 | Um arquivo que um teste abre por um caminho literal, ou cita numa lista `Paths` no estilo godog | Esse pacote de teste | `test-input` |
-| Qualquer arquivo que não seja `.go`, onde estiver | Também todo pacote com testes sem registro completo do que sua última execução leu: nenhuma execução com o cache de resultados ainda, outras flags, ou um binário de teste que liga `os/exec` ou `plugin` | `unrecorded` |
+| Qualquer arquivo que não seja `.go`, onde estiver | Também todo pacote com testes sem registro completo do que sua última execução leu: nenhuma execução com o cache de resultados ainda, outras flags, ou um binário de teste que pode iniciar um processo ou carregar um plugin e o fez na última execução | `unrecorded` |
 | Um arquivo apagado sob um pacote que embute arquivos | Esse pacote também | `embed` |
 | Qualquer outro arquivo fora de todos os pacotes: CI, configuração, docs, scripts | Só os testes acima por padrão; `--outside all` roda todos os pacotes | `outside` |
 | Sem git, um `--since` desconhecido, sem base de merge (um clone raso), um módulo que não carrega | Todos os pacotes, com um aviso | — |

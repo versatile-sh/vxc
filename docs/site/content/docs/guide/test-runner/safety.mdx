@@ -26,8 +26,8 @@ Each decision is (a) sound by construction, an over-approximation of all behavio
 | A pure `require` bump selects the importers of the bumped modules | (b) | A tidy `go.mod` (Go 1.17+) lists every module that provides a package |
 | Any other module change, an orphan `.go` file, no git, no merge base, a load failure | (b) | Every package runs |
 | A file read by a literal path, or read in the last run with the same source key, selects its readers | (b) | With the same code and the same inputs, a deterministic test reads the same files: the argument behind Ekstazi and the `go test` cache |
-| A non-Go file selects every tested package with no complete record of its reads | (b) | No record (no cached run yet, `--no-cache`, other flags) or an incomplete one (a binary that links `os/exec` or `plugin`) means "may read anything" |
-| The result cache answers for a package | (b) | Same source key (every file of every linked package, each `go.mod`, `go.work`, toolchain, flags) and same content of every file and variable the last run read; binaries that link `os/exec` or `plugin` always run |
+| A non-Go file selects every tested package with no complete record of its reads | (b) | No record (no cached run yet, `--no-cache`, other flags) or an incomplete one (a binary that can start a process or load a plugin and did in its last run) means "may read anything" |
+| The result cache answers for a package | (b) | Same source key (every file of every linked package, each `go.mod`, `go.work`, toolchain, flags) and same content of every file and variable the last run read; binaries that can start a process or load a plugin and started one in their last run always run; one that only imports `os/exec`, or never started a child process in its last run, is keyed like any other |
 | `--ignore`, `--vet auto` | opt-in | Unsafe by request |
 
 ## End-to-end proof

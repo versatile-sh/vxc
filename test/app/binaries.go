@@ -34,7 +34,17 @@ func (b binaries) take(pkg string, k cache.Key, dst string) bool {
 	return os.Link(filepath.Join(b.dir(pkg), k.String()), dst) == nil
 }
 
-func (b binaries) keep(pkg string, k cache.Key, bin string) error {
+const inertSuffix = ".inert"
+
+func (b binaries) inert(pkg string, k cache.Key) bool {
+	if b == "" {
+		return false
+	}
+	_, err := os.Stat(filepath.Join(b.dir(pkg), k.String()+inertSuffix))
+	return err == nil
+}
+
+func (b binaries) keep(pkg string, k cache.Key, bin string, inert bool) error {
 	if b == "" {
 		return nil
 	}
@@ -43,7 +53,7 @@ func (b binaries) keep(pkg string, k cache.Key, bin string) error {
 		return err
 	}
 	if _, err := os.Stat(filepath.Join(dir, name)); err == nil {
-		return nil
+		return mark(dir, name, inert)
 	}
 	tmp := filepath.Join(dir, ".tmp-"+name)
 	_ = os.Remove(tmp)
@@ -60,5 +70,12 @@ func (b binaries) keep(pkg string, k cache.Key, bin string) error {
 			os.Remove(filepath.Join(dir, e.Name()))
 		}
 	}
-	return nil
+	return mark(dir, name, inert)
+}
+
+func mark(dir, name string, inert bool) error {
+	if !inert {
+		return nil
+	}
+	return os.WriteFile(filepath.Join(dir, name+inertSuffix), nil, 0o600)
 }

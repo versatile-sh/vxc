@@ -1,9 +1,14 @@
 package app_test
 
 import (
+	"errors"
 	"fmt"
+	"os/exec"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/versatile-sh/vxc/test/spawntrace"
 )
 
 var spawner = map[string]string{
@@ -19,6 +24,7 @@ var spawner = map[string]string{
 
 func TestSpawnerResultIsReusedWhileWhatItsSubprocessesCanReadIsUnchanged(t *testing.T) {
 	env(t)
+	t.Setenv("VXTEST_SPAWNTRACE", "off")
 	dir := t.TempDir()
 	write(t, dir, spawner)
 	git(t, dir, "init", "-q", "-b", "main")
@@ -55,5 +61,106 @@ func TestSpawnerResultIsReusedWhileWhatItsSubprocessesCanReadIsUnchanged(t *test
 		if strings.Contains(out, cached) || strings.Contains(out, "FAIL\texample.com/s/s\t(cached)") {
 			t.Fatalf("%s: the spawner must run again: code %d out %q", s.name, code, out)
 		}
+	}
+}
+
+var traced = map[string]string{
+	"go.mod":                "module example.com/s\n\ngo 1.22\n",
+	"s/s.go":                "package s\n",
+	"s/testdata/ok.sh":      "exit 0\n",
+	"s/s_test.go":           "package s\n\nimport (\n\t\"os/exec\"\n\t\"testing\"\n)\n\nfunc TestScript(t *testing.T) {\n\tif err := exec.Command(\"sh\", \"testdata/ok.sh\").Run(); err != nil {\n\t\tt.Fatal(err)\n\t}\n}\n",
+	"t/t.go":                "package t\n",
+	"t/testdata/other.sh":   "exit 0\n",
+	"t/t_test.go":           "package t\n\nimport (\n\t\"os/exec\"\n\t\"testing\"\n)\n\nfunc TestScript(t *testing.T) {\n\tif err := exec.Command(\"sh\", \"testdata/other.sh\").Run(); err != nil {\n\t\tt.Fatal(err)\n\t}\n}\n",
+	"r/r.go":                "package r\n",
+	"r/r_test.go":           "package r\n\nimport (\n\t\"os/exec\"\n\t\"testing\"\n)\n\nfunc TestRun(t *testing.T) {\n\tif err := exec.Command(\"go\", \"run\", \"../cmd/tool\").Run(); err != nil {\n\t\tt.Fatal(err)\n\t}\n}\n",
+	"cmd/tool/main.go":      "package main\n\nfunc main() {}\n",
+	"cmd/unrelated/main.go": "package main\n\nfunc main() {}\n",
+	"docs/note.txt":         "note\n",
+}
+
+func TestSpawnerIsKeyedByTheFilesItsSubprocessesRead(t *testing.T) {
+	env(t)
+	if _, err := spawntrace.Run(exec.Command("true"), nil); testing.Short() || errors.Is(err, spawntrace.ErrUnsupported) {
+		t.Skip("ptrace unavailable here")
+	}
+	dir := t.TempDir()
+	write(t, dir, traced)
+	git(t, dir, "init", "-q", "-b", "main")
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-q", "-m", "base")
+	args := []string{"-all", "-cache", t.TempDir()}
+	pkgs := []string{"example.com/s/s", "example.com/s/t", "example.com/s/r"}
+	rerun := func() map[string]bool {
+		code, out, errOut := run(t, dir, args...)
+		if code != 0 {
+			t.Fatalf("code %d out %q err %q", code, out, errOut)
+		}
+		ran := map[string]bool{}
+		for _, p := range pkgs {
+			ran[p] = !strings.Contains(out, "ok  \t"+p+"\t(cached)")
+		}
+		return ran
+	}
+	if ran := rerun(); !ran[pkgs[0]] || !ran[pkgs[1]] || !ran[pkgs[2]] {
+		t.Fatalf("first run must run every spawner: %v", ran)
+	}
+	if ran := rerun(); ran[pkgs[0]] || ran[pkgs[1]] || ran[pkgs[2]] {
+		t.Fatalf("an unchanged tree must stay cached: %v", ran)
+	}
+	steps := []struct {
+		name  string
+		files map[string]string
+		ran   []string
+	}{
+		{"a file no subprocess reads", map[string]string{"docs/note.txt": "changed\n"}, nil},
+		{"the Go source of a main package no subprocess reads", map[string]string{"cmd/unrelated/main.go": "package main\n\nfunc main() { _ = 1 }\n"}, nil},
+		{"a script one spawner runs", map[string]string{"s/testdata/ok.sh": "echo changed\n"}, []string{pkgs[0]}},
+		{"a script none runs", map[string]string{"s/testdata/unused.sh": "echo\n"}, nil},
+		{"the main package a spawner builds and runs", map[string]string{"cmd/tool/main.go": "package main\n\nfunc main() { _ = 1 }\n"}, []string{pkgs[2]}},
+	}
+	for _, s := range steps {
+		write(t, dir, s.files)
+		ran := rerun()
+		for _, p := range pkgs {
+			if ran[p] != slices.Contains(s.ran, p) {
+				t.Fatalf("%s: %s ran %v, want %v (all %v)", s.name, p, ran[p], slices.Contains(s.ran, p), ran)
+			}
+		}
+	}
+	write(t, dir, map[string]string{"s/s_test.go": "package s\n\nimport \"testing\"\n\nfunc TestScript(t *testing.T) { t.Fatal(\"injected\") }\n"})
+	code, out, _ := run(t, dir, args...)
+	if code != 1 || !strings.Contains(out, "FAIL\texample.com/s/s") {
+		t.Fatalf("an injected failure in a spawner must fail the run: code %d out %q", code, out)
+	}
+	write(t, dir, map[string]string{"s/s_test.go": traced["s/s_test.go"]})
+	if ran := rerun(); ran[pkgs[0]] || ran[pkgs[1]] || ran[pkgs[2]] {
+		t.Fatalf("the repaired spawner has the content of its stored pass: every result stays cached: %v", ran)
+	}
+}
+
+func TestSubprocessRuleLeavesOutATestBinaryThatCannotStartAProcess(t *testing.T) {
+	env(t)
+	files := map[string]string{}
+	for k, v := range spawner {
+		files[k] = v
+	}
+	files["i/i.go"] = "package i\n\nimport \"os/exec\"\n\nvar Err = exec.ErrNotFound\n"
+	files["i/i_test.go"] = "package i\n\nimport \"testing\"\n\nfunc TestI(t *testing.T) { _ = Err }\n"
+	files["w/w_test.go"] = "package w\n\nimport (\n\t\"os\"\n\t\"os/exec\"\n\t\"testing\"\n)\n\nfunc TestW(t *testing.T) {\n\tif os.Getenv(\"VX_SPAWN_NEVER_SET\") != \"\" {\n\t\t_ = exec.Command(\"true\").Run()\n\t}\n}\n"
+	dir := t.TempDir()
+	write(t, dir, files)
+	git(t, dir, "init", "-q", "-b", "main")
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-q", "-m", "base")
+	args := []string{"-cache", t.TempDir()}
+	if code, _, errOut := run(t, dir, append([]string{"-all"}, args...)...); code != 0 {
+		t.Fatalf("first run: code %d err %q", code, errOut)
+	}
+	write(t, dir, map[string]string{"mdep/mdep.go": "package mdep\n\nfunc Run() { _ = 1 }\n"})
+	code, out, errOut := run(t, dir, append([]string{"-since", "HEAD", "-dry-run"}, args...)...)
+	got := lines(out)
+	if code != 0 || !slices.Contains(got, "example.com/s/s") || slices.Contains(got, "example.com/s/i") || slices.Contains(got, "example.com/s/w") {
+		t.Fatalf("a package that can start a process stays selected and one that cannot is left out: code %d out %q err %q", code, out, errOut)
 	}
 }

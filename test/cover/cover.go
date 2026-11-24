@@ -4,15 +4,18 @@ package cover
 
 import (
 	"crypto/sha256"
-	"fmt"
+	"encoding/hex"
 	"go/parser"
 	"go/token"
+	"hash"
 	"io"
 	"maps"
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
+	"sync"
 
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/test/gitdiff"
@@ -21,13 +24,18 @@ import (
 // Index classifies a work tree for the packages of one load: a subprocess may read any file, so a key leaves out
 // only the Go sources of packages that no test binary and no main package links.
 type Index struct {
-	tree   gitdiff.Tree
-	byPath map[string]*load.Package
-	dirs   map[*load.Package]string
-	loaded map[string]bool
-	goDirs []string
-	mains  map[string]bool
-	whole  bool
+	tree      gitdiff.Tree
+	byPath    map[string]*load.Package
+	dirs      map[*load.Package]string
+	loaded    map[string]bool
+	goDirs    []string
+	mains     map[string]bool
+	whole     bool
+	always    [sha256.Size]byte
+	dirs256   map[string][sha256.Size]byte
+	order     []string
+	wholeOnce sync.Once
+	wholeKey  string
 }
 
 // New indexes tree for pkgs, every package of the load. When it cannot tell which Go sources are unreachable (a load
@@ -54,7 +62,41 @@ func New(tree gitdiff.Tree, pkgs []*load.Package) *Index {
 		}
 	}
 	ix.whole = ix.whole || ix.hiddenMain()
+	ix.digest()
 	return ix
+}
+
+func writeLine(h hash.Hash, f gitdiff.File) {
+	_, _ = io.WriteString(h, f.Path)
+	h.Write([]byte{0})
+	_, _ = io.WriteString(h, f.Sum)
+	h.Write([]byte{'\n'})
+}
+
+func (ix *Index) digest() {
+	always := sha256.New()
+	perDir := map[string]hash.Hash{}
+	for i, f := range ix.tree.Files {
+		d := ix.goDirs[i]
+		if d == "" || !ix.loaded[d] {
+			writeLine(always, f)
+			continue
+		}
+		h := perDir[d]
+		if h == nil {
+			h = sha256.New()
+			perDir[d] = h
+		}
+		writeLine(h, f)
+	}
+	always.Sum(ix.always[:0])
+	ix.dirs256 = make(map[string][sha256.Size]byte, len(perDir))
+	for d, h := range perDir {
+		var sum [sha256.Size]byte
+		h.Sum(sum[:0])
+		ix.dirs256[d] = sum
+	}
+	ix.order = slices.Sorted(maps.Keys(ix.dirs256))
 }
 
 // Key digests the tree for the test binary of tested: every file but the Go sources of packages that neither it nor
@@ -67,14 +109,26 @@ func (ix *Index) Key(tested string) string {
 			reach = nil
 		}
 	}
+	if reach == nil {
+		ix.wholeOnce.Do(func() { ix.wholeKey = ix.digestOf(nil) })
+		return ix.wholeKey
+	}
+	return ix.digestOf(reach)
+}
+
+func (ix *Index) digestOf(reach map[string]bool) string {
 	h := sha256.New()
-	for i, f := range ix.tree.Files {
-		if d := ix.goDirs[i]; reach != nil && d != "" && ix.loaded[d] && !reach[d] {
+	h.Write(ix.always[:])
+	for _, d := range ix.order {
+		if reach != nil && !reach[d] {
 			continue
 		}
-		fmt.Fprintf(h, "%s\x00%s\n", f.Path, f.Sum)
+		_, _ = io.WriteString(h, d)
+		h.Write([]byte{0})
+		sum := ix.dirs256[d]
+		h.Write(sum[:])
 	}
-	return fmt.Sprintf("%x", h.Sum(nil))
+	return hex.EncodeToString(h.Sum(nil))
 }
 
 func isMain(p *load.Package) bool {

@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"io"
+	"math/bits"
 	"os"
 	"path/filepath"
 	"slices"
@@ -27,39 +28,91 @@ type Sources struct {
 // cgo package, or a file that cannot be read, gets no key and is built and keyed by its bytes instead.
 func (s *Sources) Keys(pkgs []*load.Package) map[string]cache.Key {
 	s.memo, s.mods = map[*load.Package][]byte{}, map[string][]byte{}
-	out := map[string]cache.Key{}
-	for _, p := range pkgs {
-		tested, isMain := strings.CutSuffix(p.ImportPath, ".test")
-		if !isMain || !slices.Equal(p.GoFiles, []string{"_testmain.go"}) {
-			continue
+	var mains []*load.Package
+	ids := map[*load.Package]int{}
+	var all []*load.Package
+	var discover func(q *load.Package)
+	discover = func(q *load.Package) {
+		if _, ok := ids[q]; ok {
+			return
 		}
-		var parts []string
-		ok := true
-		walk(p, map[*load.Package]bool{p: true}, func(q *load.Package) {
-			h, err := s.pkgHash(q)
-			if err != nil || q.Err != nil || q.Cgo && !q.Standard {
-				ok = false
+		ids[q] = len(all)
+		all = append(all, q)
+		for _, i := range q.Imported {
+			discover(i)
+		}
+	}
+	for _, p := range pkgs {
+		if _, isMain := strings.CutSuffix(p.ImportPath, ".test"); isMain && slices.Equal(p.GoFiles, []string{"_testmain.go"}) {
+			mains = append(mains, p)
+			for _, i := range p.Imported {
+				discover(i)
 			}
-			parts = append(parts, string(h))
-		})
+		}
+	}
+	hashes := make([]string, len(all))
+	bad := make([]bool, len(all))
+	for i, q := range all {
+		h, err := s.pkgHash(q)
+		hashes[i] = string(h)
+		bad[i] = err != nil || q.Err != nil || q.Cgo && !q.Standard
+	}
+	order := make([]int, len(all))
+	for i := range order {
+		order[i] = i
+	}
+	slices.SortFunc(order, func(a, b int) int { return strings.Compare(hashes[a], hashes[b]) })
+	rank := make([]int, len(all))
+	for r, id := range order {
+		rank[id] = r
+	}
+	words := (len(all) + 63) / 64
+	closure := make([][]uint64, len(all))
+	spoiled := make([]bool, len(all))
+	var build func(id int)
+	build = func(id int) {
+		if closure[id] != nil {
+			return
+		}
+		closure[id] = make([]uint64, words)
+		spoiled[id] = bad[id]
+		for _, i := range all[id].Imported {
+			j := ids[i]
+			build(j)
+			closure[id][rank[j]/64] |= 1 << (rank[j] % 64)
+			for w, v := range closure[j] {
+				closure[id][w] |= v
+			}
+			spoiled[id] = spoiled[id] || spoiled[j]
+		}
+	}
+	out := map[string]cache.Key{}
+	head := append([]string{"vxtest-src-v1"}, s.Salt...)
+	for _, p := range mains {
+		tested, _ := strings.CutSuffix(p.ImportPath, ".test")
+		set := make([]uint64, words)
+		ok := true
+		for _, i := range p.Imported {
+			j := ids[i]
+			build(j)
+			set[rank[j]/64] |= 1 << (rank[j] % 64)
+			for w, v := range closure[j] {
+				set[w] |= v
+			}
+			ok = ok && !spoiled[j]
+		}
 		if !ok {
 			continue
 		}
-		slices.Sort(parts)
-		out[tested] = sum(append(append([]string{"vxtest-src-v1"}, s.Salt...), parts...)...)
+		parts := slices.Clone(head)
+		for w, v := range set {
+			for ; v != 0; v &= v - 1 {
+				parts = append(parts, hashes[order[w*64+bits.TrailingZeros64(v)]])
+			}
+		}
+		out[tested] = sum(parts...)
 	}
 	return out
-}
-
-func walk(main *load.Package, seen map[*load.Package]bool, visit func(*load.Package)) {
-	for _, q := range main.Imported {
-		if seen[q] {
-			continue
-		}
-		seen[q] = true
-		visit(q)
-		walk(q, seen, visit)
-	}
 }
 
 func (s *Sources) pkgHash(p *load.Package) ([]byte, error) {
@@ -104,16 +157,30 @@ func (s *Sources) hashGoMod(h io.Writer, dir string) error {
 // plugin: what such a run reads through another process or a loaded library is not in its test log.
 func Spawners(pkgs []*load.Package) map[string]bool {
 	out := map[string]bool{}
+	memo := map[*load.Package]bool{}
+	var spawns func(q *load.Package) bool
+	spawns = func(q *load.Package) bool {
+		if v, ok := memo[q]; ok {
+			return v
+		}
+		memo[q] = false
+		hit := !q.Standard && (slices.Contains(q.Imports, "os/exec") || slices.Contains(q.Imports, "plugin"))
+		for _, i := range q.Imported {
+			hit = spawns(i) || hit
+		}
+		memo[q] = hit
+		return hit
+	}
 	for _, p := range pkgs {
 		tested, isMain := strings.CutSuffix(p.ImportPath, ".test")
 		if !isMain {
 			continue
 		}
-		walk(p, map[*load.Package]bool{p: true}, func(q *load.Package) {
-			if !q.Standard && (slices.Contains(q.Imports, "os/exec") || slices.Contains(q.Imports, "plugin")) {
+		for _, i := range p.Imported {
+			if spawns(i) {
 				out[tested] = true
 			}
-		})
+		}
 	}
 	return out
 }

@@ -10,7 +10,7 @@ status: available
 
 Na `main`; sai na próxima versão.
 
-{/* i18n-section:9af4254bda77 */}
+{/* i18n-section:71c78edfa9c6 */}
 
 ## O cache de resultados
 
@@ -23,7 +23,7 @@ O cache de testes do próprio Go compara datas de modificação, então um check
 - Falhas nunca são guardadas.
 - A chave também cobre o `go.mod` de cada módulo e o `go.work`: uma linha `go` ou `godebug` muda o que o mesmo código significa.
 - Um arquivo que o teste só consulta com stat conta pelo tamanho; um arquivo que um arquivo de teste nomeia por caminho literal conta mesmo quando lido antes de o log de teste começar.
-- Um pacote cujo binário de teste liga `os/exec` ou `plugin` sempre roda: o que outro processo lê não aparece no log de teste.
+- Um pacote cujo binário de teste pode iniciar um processo ou carregar um plugin sempre roda depois da primeira execução que iniciou um processo filho: o que outro processo lê não aparece no log de teste. Um binário que só importa `os/exec`, ou cuja última execução (Linux) não iniciou nenhum processo filho, entra no cache como qualquer outro.
 
 Por que cada regra mantém o cache seguro, e seus limites: [Segurança](/docs/guide/test-runner/safety).
 - Variáveis locais da máquina (`HOME`, `PATH`, `TMPDIR`, os caminhos de cache do Go) não contam.

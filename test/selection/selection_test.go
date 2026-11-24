@@ -199,3 +199,16 @@ func TestNoChangeSelectsNothing(t *testing.T) {
 		t.Fatalf("selected %v", res.Selected)
 	}
 }
+
+func TestInertExecConsumerIsLeftOutOfTheSubprocessRule(t *testing.T) {
+	root, pkgs, universe := setup(t)
+	in := selection.Input{Root: root, Packages: pkgs, Universe: universe, Changes: []selection.Change{{Path: filepath.Join(root, "a/a.go")}}, Inert: map[string]bool{"example.com/m/e2e": true}}
+	var got []string
+	for _, s := range selection.Select(in).Selected {
+		got = append(got, strings.TrimPrefix(s.Package, "example.com/m/"))
+	}
+	slices.Sort(got)
+	if want := []string{"a", "b", "c", "cmd/srv", "d"}; !slices.Equal(got, want) {
+		t.Fatalf("selected %v, want %v", got, want)
+	}
+}
