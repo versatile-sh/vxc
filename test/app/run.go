@@ -45,7 +45,7 @@ var saltEnv = []string{"GOVERSION", "GOROOT", "GOOS", "GOARCH", "GOAMD64", "GOAR
 	"GOEXPERIMENT", "GOFLAGS", "CGO_ENABLED", "CC", "CXX", "CGO_CFLAGS", "CGO_CPPFLAGS", "CGO_CXXFLAGS", "CGO_FFLAGS", "CGO_LDFLAGS"}
 
 func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package, ld loaded, stdout, stderr io.Writer) int {
-	rf := parseGoFlags(o.goFlags)
+	rf := flagsFrom(ld.env, o.goFlags)
 	rf.workers = o.res.workers(rf.workers, rf.pSet)
 	rf.env = o.res.env(rf.workers)
 	rf.runs = o.runs
@@ -100,6 +100,9 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 			return 2
 		}
 		failed = buildFailed
+	}
+	if pr.failed && !failed && !rf.json {
+		fmt.Fprintln(stdout, "FAIL")
 	}
 	if failed || pr.failed {
 		return 1
@@ -208,8 +211,31 @@ func hit(store resultcache.Results, k cache.Key, p *load.Package, out *outcome) 
 	if err != nil {
 		return false
 	}
-	*out = outcome{output: r.Output, summary: "ok  \t" + p.ImportPath + "\t(cached)", stored: true}
+	*out = outcome{output: cachedEvents(r.Output, p.ImportPath), summary: "ok  \t" + p.ImportPath + "\t(cached)" + noRun(r.Output), stored: true}
 	return true
+}
+
+var noRunEvent = []byte(`testing: warning: no tests to run\n"`)
+
+func noRun(output []byte) string {
+	if bytes.Contains(output, noRunEvent) {
+		return " [no tests to run]"
+	}
+	return ""
+}
+
+func cachedEvents(output []byte, pkg string) []byte {
+	head := []byte(`"Output":"ok  \t` + pkg + `\t`)
+	i := bytes.Index(output, head)
+	if i < 0 {
+		return output
+	}
+	from := i + len(head)
+	n := bytes.IndexAny(output[from:], " \\")
+	if n < 0 {
+		return output
+	}
+	return slices.Concat(output[:from], []byte("(cached)"), output[from+n:])
 }
 
 func runMissed(ctx context.Context, conv func() (string, error), dir string, o options, ld loaded, store resultcache.Results, book *cost.Book, keys, recs, links map[string]cache.Key, spawners, spawns map[string]bool, sp tracing, missed []*load.Package, rf goFlags, ldflags []string, done func(*load.Package, outcome), out io.Writer, stderr io.Writer) (bool, error) {
@@ -347,8 +373,25 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 	if err != nil {
 		return outcome{output: []byte(err.Error() + "\n"), summary: "FAIL\t" + p.ImportPath + "\t[test2json]", failed: true}
 	}
+	var quit atomic.Bool
+	killNote := func(err error) string {
+		switch {
+		case !quit.Load():
+			return ""
+		case errors.Is(err, exec.ErrWaitDelay) || isKilled(err):
+			return fmt.Sprintf("*** Test killed: ran too long (%v).\n", rf.timeout()+quitGrace)
+		}
+		return fmt.Sprintf("*** Test killed with quit: ran too long (%v).\n", rf.timeout()+quitGrace)
+	}
+	var stops []context.CancelFunc
+	defer func() {
+		for _, stop := range stops {
+			stop()
+		}
+	}()
 	newCmd := func() *exec.Cmd {
-		cmd := exec.CommandContext(ctx, bin, append(slices.Clone(rf.test), "-test.testlogfile="+logf)...)
+		cmd, stop := guarded(ctx, rf.timeout(), &quit, bin, append(slices.Clone(rf.test), "-test.testlogfile="+logf))
+		stops = append(stops, stop)
 		cmd.Dir = p.Dir
 		if len(rf.env) > 0 {
 			cmd.Env = append(os.Environ(), rf.env...)
@@ -383,7 +426,7 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 	for {
 		out.Reset()
 		start = time.Now()
-		cmd, runErr = converted(exec.CommandContext(ctx, convPath, "-t", "-p", p.ImportPath), newCmd, p.ImportPath, &out, run, plain)
+		cmd, runErr = converted(exec.CommandContext(ctx, convPath, "-t", "-p", p.ImportPath), newCmd, p.ImportPath, &out, run, plain, killNote)
 		if runErr == nil || !traced {
 			break
 		}
@@ -391,7 +434,11 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 	}
 	elapsed := time.Since(start).Seconds()
 	if cmd != nil && cmd.ProcessState != nil {
-		book.Record(p.ImportPath, cost.Entry{Seconds: elapsed, RSSKiB: peakKiB(cmd.ProcessState)})
+		entry := cost.Entry{Seconds: elapsed, RSSKiB: peakKiB(cmd.ProcessState)}
+		if k, ok := recs[p.ImportPath]; ok && runErr != nil && ctx.Err() == nil {
+			entry.FailedKey = k.String()
+		}
+		book.Record(p.ImportPath, entry)
 		tr.Add(trace.Test, p.ImportPath, elapsed, cpuSeconds(cmd.ProcessState), false)
 		tr.Span(trace.Test, p.ImportPath, start, start.Add(time.Duration(elapsed*float64(time.Second))))
 	}
@@ -431,7 +478,7 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 			fmt.Fprintln(stderr, "vxtest: warning: result cache:", err)
 		}
 	}
-	return outcome{output: output, summary: fmt.Sprintf("ok  \t%s\t%.3fs", p.ImportPath, elapsed), stored: stored, quiet: quiet}
+	return outcome{output: output, summary: fmt.Sprintf("ok  \t%s\t%.3fs%s", p.ImportPath, elapsed, noRun(output)), stored: stored, quiet: quiet}
 }
 
 var errUntraced = errors.New("spawn tracing unavailable")
@@ -453,7 +500,7 @@ func observe(quiet *bool) func(*exec.Cmd) error {
 	}
 }
 
-func converted(conv *exec.Cmd, newCmd func() *exec.Cmd, pkg string, out *bytes.Buffer, run, plain func(*exec.Cmd) error) (*exec.Cmd, error) {
+func converted(conv *exec.Cmd, newCmd func() *exec.Cmd, pkg string, out *bytes.Buffer, run, plain func(*exec.Cmd) error, killNote func(error) string) (*exec.Cmd, error) {
 	in, err := conv.StdinPipe()
 	if err != nil {
 		return nil, err
@@ -482,7 +529,14 @@ func converted(conv *exec.Cmd, newCmd func() *exec.Cmd, pkg string, out *bytes.B
 		case t.n > 0 && t.last != '\n':
 			fmt.Fprintln(in)
 		}
+		fmt.Fprint(in, killNote(runErr))
 		fmt.Fprintf(in, "\x16FAIL\t%s\t%.3fs\n", pkg, time.Since(start).Seconds())
+	}
+	if runErr == nil {
+		if t.n > 0 && t.last != '\n' {
+			fmt.Fprintln(in)
+		}
+		fmt.Fprintf(in, "ok  \t%s\t%.3fs%s\n", pkg, time.Since(start).Seconds(), t.norun())
 	}
 	in.Close()
 	if err := conv.Wait(); err != nil && runErr == nil {
@@ -492,17 +546,36 @@ func converted(conv *exec.Cmd, newCmd func() *exec.Cmd, pkg string, out *bytes.B
 }
 
 type tail struct {
-	w    io.Writer
-	n    int64
-	last byte
+	w     io.Writer
+	n     int64
+	last  byte
+	ended []byte
+	none  bool
 }
+
+var noTestsWarning = []byte("\ntesting: warning: no tests to run\n")
 
 func (t *tail) Write(b []byte) (int, error) {
 	if len(b) > 0 {
 		t.n += int64(len(b))
 		t.last = b[len(b)-1]
+		if !t.none {
+			if t.n == int64(len(b)) {
+				t.ended = append(t.ended, '\n')
+			}
+			t.ended = append(t.ended, b...)
+			t.none = bytes.Contains(t.ended, noTestsWarning)
+			t.ended = t.ended[max(0, len(t.ended)-len(noTestsWarning)):]
+		}
 	}
 	return t.w.Write(b)
+}
+
+func (t *tail) norun() string {
+	if t.none {
+		return " [no tests to run]"
+	}
+	return ""
 }
 
 func readLog(store resultcache.Results, logf string, p *load.Package) ([]resultcache.Input, bool) {

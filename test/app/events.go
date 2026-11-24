@@ -89,8 +89,10 @@ func text(evs []event, verbose bool) []byte {
 		}
 		top, _, _ := strings.Cut(e.Test, "/")
 		switch {
+		case e.Test == "" && (strings.HasPrefix(e.Output, "ok  \t") || strings.HasPrefix(e.Output, "FAIL\t")):
+			continue
 		case verbose:
-		case e.Test == "" && (e.Output == "PASS\n" || strings.HasPrefix(e.Output, "=== ") || strings.HasPrefix(e.Output, "ok  \t") || strings.HasPrefix(e.Output, "FAIL\t")):
+		case e.Test == "" && (e.Output == "PASS\n" || strings.HasPrefix(e.Output, "=== ")):
 			continue
 		case e.Test != "" && !failed[e.Test] && !failed[top]:
 			continue

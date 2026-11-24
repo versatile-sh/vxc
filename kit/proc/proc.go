@@ -18,13 +18,11 @@ var (
 )
 
 // Start starts cmd tied to this process and returns the function that releases it once cmd has been waited for.
+// A Cancel set together with a WaitDelay is the caller's graceful stop and is left as given.
 func Start(cmd *exec.Cmd) (release func(), err error) {
 	tie(cmd)
-	if cmd.Cancel != nil {
-		cmd.Cancel = func() error {
-			killDescendants(cmd.Process.Pid)
-			return cmd.Process.Kill()
-		}
+	if cmd.Cancel != nil && cmd.WaitDelay == 0 {
+		cmd.Cancel = func() error { return Kill(cmd) }
 	}
 	if err := cmd.Start(); err != nil {
 		return nil, err
@@ -38,6 +36,12 @@ func Start(cmd *exec.Cmd) (release func(), err error) {
 		delete(live, p)
 		mu.Unlock()
 	}, nil
+}
+
+// Kill kills the started cmd with all its descendants.
+func Kill(cmd *exec.Cmd) error {
+	killDescendants(cmd.Process.Pid)
+	return cmd.Process.Kill()
 }
 
 // Run is cmd.Run with Start's guarantees.

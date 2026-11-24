@@ -52,7 +52,9 @@ func (o options) markSelected() {
 func (o options) finishTrace(start time.Time, stderr io.Writer) {
 	o.tr.Wall = time.Since(start).Seconds()
 	o.tr.CPU = selfCPU() + childrenCPU()
-	fmt.Fprintln(stderr, o.tr.Line())
+	if !o.machineOutput() {
+		fmt.Fprintln(stderr, o.tr.Line())
+	}
 	if o.traceFile != "" {
 		if err := writeTrace(o.tr, o.traceFile); err != nil {
 			fmt.Fprintln(stderr, "vxtest: warning: trace:", err)

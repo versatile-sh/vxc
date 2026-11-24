@@ -1,9 +1,11 @@
 package app
 
 import (
+	"fmt"
 	"runtime"
 	"strconv"
 	"strings"
+	"time"
 )
 
 type goFlags struct {
@@ -18,6 +20,7 @@ type goFlags struct {
 	env           []string
 	cacheable     bool
 	runs          map[string]string
+	invalid       error
 }
 
 type flagRule struct {
@@ -55,6 +58,7 @@ var goTestFlags = map[string]flagRule{
 
 func parseGoFlags(flags []string) goFlags {
 	g := goFlags{workers: runtime.GOMAXPROCS(0), cacheable: true}
+
 	for i := 0; i < len(flags); i++ {
 		f := flags[i]
 		name, val, hasVal := strings.Cut(strings.TrimLeft(f, "-"), "=")
@@ -79,7 +83,46 @@ func parseGoFlags(flags []string) goFlags {
 		g.test = append(g.test, "-test.timeout=10m0s")
 	}
 	g.test = append(g.test, "-test.paniconexit0", "-test.v=test2json")
+	g.invalid = badTimeout(g.test)
 	return g
+}
+
+func badTimeout(args []string) error {
+	for _, a := range args {
+		if v, ok := strings.CutPrefix(a, "-test.timeout="); ok {
+			if _, err := time.ParseDuration(v); err != nil {
+				return fmt.Errorf("invalid value %q for flag -timeout: parse error", v)
+			}
+		}
+	}
+	return nil
+}
+
+func (g goFlags) timeout() time.Duration {
+	var d time.Duration
+	for _, a := range g.test {
+		if v, ok := strings.CutPrefix(a, "-test.timeout="); ok {
+			d, _ = time.ParseDuration(v)
+		}
+	}
+	return d
+}
+
+var buildOnly = map[string]bool{"tags": true, "race": true, "vet": true}
+
+func envTestFlags(goflags string) []string {
+	var out []string
+	for f := range strings.FieldsSeq(goflags) {
+		name, _, _ := strings.Cut(strings.TrimLeft(f, "-"), "=")
+		if _, ok := goTestFlags[name]; ok && strings.HasPrefix(f, "-") && !buildOnly[name] {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+func flagsFrom(env map[string]string, flags []string) goFlags {
+	return parseGoFlags(append(envTestFlags(env["GOFLAGS"]), flags...))
 }
 
 func hasTimeout(args []string) bool {
