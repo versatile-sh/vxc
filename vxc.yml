@@ -5,7 +5,29 @@ lint:
   options:
     forbid-call:
       tests: false
+    deny-import:
+      lists:
+        - name: no-mocks
+          files: tests
+          deny:
+            - {pkg: github.com/golang/mock, message: write a hand fake}
+            - {pkg: go.uber.org/mock, message: write a hand fake}
+            - {pkg: github.com/stretchr/testify/mock, message: write a hand fake}
+        - name: one-logger
+          skip-dirs: [cmd]
+          deny:
+            - {pkg: log$, message: use log/slog}
+            - {pkg: go.uber.org/zap, message: use log/slog}
+            - {pkg: github.com/sirupsen/logrus, message: use log/slog}
+            - {pkg: github.com/rs/zerolog, message: use log/slog}
+        - name: typed-engine-only
+          skip-dirs: [host, typed]
+          deny:
+            - {pkg: github.com/versatile-sh/vxc/lint/host$, message: only the typed engine links the hosted analyzers; read their names and settings from lint/typedapi}
+            - {pkg: golang.org/x/tools/go/analysis/passes/, message: only the typed engine links the analyzers; read their names and settings from lint/typedapi}
   overrides:
+    - files: ["bench/app/probe.go", "bench/probe/typed_test.go"]
+      rules: {deny-import: off}
     - files: ["kit/debug/**"]
       rules: {clock-seam: off, forbid-call: off}
     - files: ["kit/load/cache.go", "fmt/cache/cache.go", "bench/conformance/load.go"]

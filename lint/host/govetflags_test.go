@@ -1,22 +1,28 @@
 package host
 
 import (
+	"flag"
 	"slices"
 	"testing"
 
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-func TestGovetFlagsAcceptTheFlagsOfThePassAndRefuseOthers(t *testing.T) {
-	got, err := GovetFlags("printf", map[string]any{"funcs": []any{"a.F", "b.G"}})
-	if err != nil || got["funcs"] != "a.F,b.G" {
-		t.Fatalf("got %v, %v", got, err)
+func TestGovetSettingsListTheFlagsOfEveryPass(t *testing.T) {
+	var names []string
+	for _, a := range GovetPasses {
+		names = append(names, a.Name)
+		var flags []string
+		a.Flags.VisitAll(func(f *flag.Flag) { flags = append(flags, f.Name) })
+		if !slices.Equal(typedapi.GovetSettings[a.Name], flags) {
+			t.Errorf("%s: GovetSettings %v, pass flags %v", a.Name, typedapi.GovetSettings[a.Name], flags)
+		}
 	}
-	if _, err := GovetFlags("shadow", map[string]any{"nope": true}); err == nil {
-		t.Error("an unknown setting was accepted")
-	}
-	if _, err := GovetFlags("nosuchpass", nil); err == nil {
-		t.Error("an unknown pass was accepted")
+	slices.Sort(names)
+	if !slices.Equal(names, typedapi.Members["govet"]) {
+		t.Errorf("passes %v, catalog %v", names, typedapi.Members["govet"])
 	}
 }
 

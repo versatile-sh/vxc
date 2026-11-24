@@ -5,7 +5,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/versatile-sh/vxc/lint/host"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
@@ -59,7 +58,7 @@ func (p *plan) govetSettings(d *doc, settings map[string]any) []string {
 	var notes []string
 	for _, name := range slices.Sorted(maps.Keys(settings)) {
 		opts := d.obj(settings, name)
-		if _, err := host.GovetFlags(name, opts); err != nil {
+		if _, err := typedapi.GovetFlags(name, opts); err != nil {
 			notes = append(notes, err.Error()+"; the analyzer runs with its defaults")
 			continue
 		}

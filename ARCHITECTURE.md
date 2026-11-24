@@ -183,6 +183,7 @@ One Go workspace (`go.work`) with six modules; dependencies point inward: `lint`
 | | `kit/peers/` | Pins every peer vxc is compared with in `peers.toml` (and what golangci-lint embeds); `Verify` fails when the installed peer differs. Read by conformance, the parity tests and `vxbench` | standard library |
 | | `kit/output/` | Pure: text, JSON, SARIF 2.1.0 and GitHub annotation output | `port`, standard library |
 | | `kit/load/` | Package loader: what `go list -e -deps [-test]` lists, without the go command (see below) | `parser/scan`, `golang.org/x/mod`, standard library |
+| | `kit/inittrace/` | Test support: the package-init allocations of a test binary from `GODEBUG=inittrace=1`, for the start-up budget of each tool | standard library |
 | `lint` | `lint/golang/` | Go front end: file walk, build-constraint load, module paths | standard library |
 | | `lint/golang/scan/` | Former path of the scanner, aliasing `parser/scan` until its callers move | `parser/scan` |
 | | `lint/golang/shallow/` | Per-file choice between vxc_parser with lazy bodies and `go/parser`'s full parse, from the rules' body needs | `parser`, `kit/port` |
@@ -192,7 +193,7 @@ One Go workspace (`go.work`) with six modules; dependencies point inward: `lint`
 | | `lint/service/` | One run: parse, rule dispatch, an optional `Filter` and result cache per file | `kit/engine`, `lint/golang`, `kit/cache` |
 | | `lint/typed/` | The Tier T engine: loader, package graph, schedule, export data, facts, cache keys, the analyzer registry | `kit/cache`, `kit/port`, `golang.org/x/tools` v0.53.0 (golangci-lint 2.15.0 builds with v0.52.0) and `honnef.co/go/tools` v0.8.2 |
 | | `lint/typed/errstring/`, `lint/typed/noskipenv/` | The two typed analyzers of `vlint`, ported from go-lint (MIT) | `golang.org/x/tools/go/analysis` |
-| | `lint/typedapi/` | The light contract of the typed engine: the analyzer catalog (kept equal to the registry by a test), the request and outcome a subprocess and the daemon exchange as JSON, the build identity | `kit/port` |
+| | `lint/typedapi/` | The light contract of the typed engine: the analyzer catalog and the flags of each govet pass (kept equal to the registry by tests), the request and outcome a subprocess and the daemon exchange as JSON, the build identity | `kit/port` |
 | | `lint/app/` | Composition root: flags, config discovery, the typed engine placement (`typed-engine`), the findings filter (levels, nolint); it imports `lint/typedapi`, never `lint/typed` | everything in `kit` and `lint` except `lint/typed` |
 | | `lint/app/typedhost/` | The typed engine linked into a binary: one request in process, or the daemon's socket loop | `lint/typed`, `lint/typedapi`, `kit/cache` |
 | | `lint/cmd/vxlint/`, `lint/cmd/vxlint-typed/` | Thin mains that link the typed engine: the full linter, and the engine a syntax-only vxlint starts | `lint/app`, `lint/app/typedhost` |

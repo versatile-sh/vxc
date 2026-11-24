@@ -195,7 +195,7 @@ parser/version       the version pass: the gates that need no types (type alias,
 - **Tabela de portões.** Um teste extrai todo portão de versão do código do go/types e falha quando aparece um que nem a passada de versão nem a sua lista de portões do verificador de tipos cita.
 - **Fases.** A seguir, as regras sintáticas do vxlint sobre o armazém (fase 3).
 
-{/* i18n-section:cee12b616309 */}
+{/* i18n-section:53adb1a1717a */}
 
 ## Layout do código
 
@@ -211,6 +211,7 @@ Um workspace Go (`go.work`) com seis módulos; as dependências apontam para den
 | | `kit/peers/` | Fixa todo par com que o vxc é comparado em `peers.toml` (e o que o golangci-lint embute); `Verify` falha quando o par instalado difere. Lido pela conformidade, pelos testes de paridade e pelo `vxbench` | biblioteca padrão |
 | | `kit/output/` | Puro: saída em texto, JSON, SARIF 2.1.0 e anotações do GitHub | `port`, biblioteca padrão |
 | | `kit/load/` | Carregador de pacotes: o que `go list -e -deps [-test]` lista, sem o comando go (veja abaixo) | `parser/scan`, `golang.org/x/mod`, biblioteca padrão |
+| | `kit/inittrace/` | Suporte a testes: as alocações de inicialização de pacotes de um binário de teste, via `GODEBUG=inittrace=1`, para o orçamento de partida de cada ferramenta | biblioteca padrão |
 | `lint` | `lint/golang/` | Frente Go: percurso de arquivos, carga de restrições de build, caminhos de módulo | biblioteca padrão |
 | | `lint/golang/scan/` | Caminho antigo do scanner, apelido de `parser/scan` até seus chamadores mudarem | `parser/scan` |
 | | `lint/golang/shallow/` | Escolha por arquivo entre o vxc_parser com corpos preguiçosos e o parse completo do `go/parser`, pelo que as regras precisam dos corpos | `parser`, `kit/port` |
@@ -220,7 +221,7 @@ Um workspace Go (`go.work`) com seis módulos; as dependências apontam para den
 | | `lint/service/` | Uma execução: parse, despacho de regras, um `Filter` opcional e o cache de resultados por arquivo | `kit/engine`, `lint/golang`, `kit/cache` |
 | | `lint/typed/` | O engine da Camada T: loader, grafo de pacotes, agendamento, dados de exportação, fatos, chaves de cache, o registro de analisadores | `kit/cache`, `kit/port`, `golang.org/x/tools` v0.53.0 (o golangci-lint 2.15.0 compila com v0.52.0) e `honnef.co/go/tools` v0.8.2 |
 | | `lint/typed/errstring/`, `lint/typed/noskipenv/` | Os dois analisadores tipados do linter anterior, portados do conjunto de regras anterior da Versatile (MIT) | `golang.org/x/tools/go/analysis` |
-| | `lint/typedapi/` | O contrato leve do motor tipado: o catálogo de analisadores (mantido igual ao registro por um teste), a requisição e o resultado que um subprocesso e o daemon trocam em JSON, a identidade da build | `kit/port` |
+| | `lint/typedapi/` | O contrato leve do motor tipado: o catálogo de analisadores e as flags de cada passo do govet (mantidos iguais ao registro por testes), a requisição e o resultado que um subprocesso e o daemon trocam em JSON, a identidade da build | `kit/port` |
 | | `lint/app/` | Raiz de composição: flags, descoberta de configuração, o posicionamento do motor tipado (`typed-engine`), o filtro de achados (níveis, nolint); importa `lint/typedapi`, nunca `lint/typed` | tudo em `kit` e `lint`, exceto `lint/typed` |
 | | `lint/app/typedhost/` | O motor tipado linkado em um binário: uma requisição no próprio processo, ou o loop de socket do daemon | `lint/typed`, `lint/typedapi`, `kit/cache` |
 | | `lint/cmd/vxlint/`, `lint/cmd/vxlint-typed/` | Mains enxutos que linkam o motor tipado: o linter completo e o motor que um vxlint só de sintaxe inicia | `lint/app`, `lint/app/typedhost` |
