@@ -1,4 +1,4 @@
-package nolintlint_test
+package nolintdirective_test
 
 import (
 	"fmt"

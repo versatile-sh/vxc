@@ -1,4 +1,6 @@
-# nolintlint: black-box specification (golangci-lint 2.15.0)
+# nolint-directive (golangci-lint `nolintlint`): black-box specification of golangci-lint 2.15.0
+
+The native rule is `nolint-directive`, mapped from golangci-lint's `nolintlint` (decision 3 of a separate change); this directory is `lint/rules/nolintdirective/` so the rule lands here. It covers more than the unused directives of today's `nolint-unused`. Findings read through a golangci config keep the peer's linter name `nolintlint`. The native name is a proposal until it is confirmed.
 
 Source of truth: the output of `golangci-lint` 2.15.0 on the fixtures in `testdata/spec/`, plus the linter's public documentation and golangci-lint's reference config. The linter's source code was never opened. Every claim below is backed by a case (named in backticks), is marked "observed by hand" (probed with the binary but not kept as a fixture) or is listed under "Open questions".
 

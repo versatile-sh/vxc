@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+golangci-lint --version | grep -q "version 2.15.0 " || { echo "golangci-lint 2.15.0 required" >&2; exit 1; }
 here=$(cd "$(dirname "$0")" && pwd)
 only=${1:-}
 work=$(mktemp -d)
