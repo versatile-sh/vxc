@@ -4,6 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"go/token"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -14,10 +15,6 @@ import (
 	"testing"
 
 	"golang.org/x/tools/go/analysis"
-	"honnef.co/go/tools/quickfix"
-	"honnef.co/go/tools/simple"
-	"honnef.co/go/tools/staticcheck"
-	"honnef.co/go/tools/stylecheck"
 
 	"github.com/versatile-sh/vxc/lint/typed"
 	"github.com/versatile-sh/vxc/lint/typed/native"
@@ -27,8 +24,8 @@ var update = flag.Bool("update", false, "record what the hosted analyzers report
 
 var hosted = func() map[string]*analysis.Analyzer {
 	m := map[string]*analysis.Analyzer{}
-	for _, a := range slices.Concat(staticcheck.Analyzers, simple.Analyzers, stylecheck.Analyzers, quickfix.Analyzers) {
-		m[a.Analyzer.Name] = a.Analyzer
+	for name, a := range typed.Registry {
+		m[name] = a.Analyzer
 	}
 	return m
 }()
@@ -63,7 +60,7 @@ func oracle(p pair, v *verdict) typed.Analyzer {
 			requires = append(requires, r)
 		}
 	}
-	return typed.Analyzer{Linter: "staticcheck", Analyzer: &analysis.Analyzer{
+	return typed.Analyzer{Linter: typed.Registry[want.Name].Linter, Analyzer: &analysis.Analyzer{
 		Name:     want.Name,
 		Doc:      "the diagnostics of the hosted " + want.Name + ", compared with those of its port",
 		Requires: requires,
@@ -307,6 +304,37 @@ func ported() []pair {
 	for _, a := range native.Checks {
 		out = append(out, pair{hosted[a.Name], a, facts[a.Name]})
 	}
+	for _, l := range native.Linters {
+		out = append(out, pair{hosted[l.Analyzer.Name], l.Analyzer, facts[l.Analyzer.Name]})
+	}
+	return out
+}
+
+type variant struct {
+	name     string
+	settings map[string]map[string]any
+}
+
+var variants = []variant{
+	{"check-exported", map[string]map[string]any{"unparam": {"check-exported": true}}},
+}
+
+func (v variant) pairs(t *testing.T) []pair {
+	t.Helper()
+	as, err := typed.Select(slices.Sorted(maps.Keys(v.settings)))
+	if err == nil {
+		as, err = typed.Configure(as, v.settings)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []pair
+	for _, a := range as {
+		if a.Native == nil {
+			t.Fatalf("the variant %s configures %s, which has no native analyzer", v.name, a.Name)
+		}
+		out = append(out, pair{a.Analyzer, a.Native, facts[a.Name]})
+	}
 	return out
 }
 
@@ -333,7 +361,7 @@ func (f fixture) compare(t *testing.T, pairs []pair) map[string]*verdict {
 	t.Helper()
 	dir := f.module(t)
 	verdicts, res := compare(t, dir, loader(dir), pairs)
-	if f.set == "upstream" && verdicts[f.check] != nil {
+	if f.set == "upstream" && slices.ContainsFunc(pairs, func(p pair) bool { return p.want == hosted[f.check] }) {
 		annotated(t, dir, f.check, res)
 	}
 	for _, v := range verdicts {
@@ -346,7 +374,7 @@ func (f fixture) compare(t *testing.T, pairs []pair) map[string]*verdict {
 	return verdicts
 }
 
-func (f fixture) recorded(t *testing.T, verdicts map[string]*verdict) {
+func (f fixture) recorded(t *testing.T, label string, verdicts map[string]*verdict) {
 	t.Helper()
 	var lines []string
 	for name, v := range verdicts {
@@ -356,7 +384,7 @@ func (f fixture) recorded(t *testing.T, verdicts map[string]*verdict) {
 	}
 	slices.Sort(lines)
 	got := strings.Join(lines, "\n") + "\n"
-	path := filepath.Join("testdata", "recorded", f.set, f.check, f.version+".txt")
+	path := filepath.Join("testdata", "recorded", f.set, f.check, f.version+label+".txt")
 	if *update {
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatal(err)
@@ -378,33 +406,50 @@ func (f fixture) recorded(t *testing.T, verdicts map[string]*verdict) {
 func TestPortedChecksMatchTheHostedOnesOnTestData(t *testing.T) {
 	var mu sync.Mutex
 	own := map[string]int{}
+	runs := []variant{{name: "", settings: nil}}
+	runs = append(runs, variants...)
 	t.Run("fixtures", func(t *testing.T) {
 		for _, f := range fixtures(t) {
-			t.Run(filepath.Join(f.set, f.check, f.version), func(t *testing.T) {
-				t.Parallel()
-				compared := 0
-				verdicts := f.compare(t, ported())
-				f.recorded(t, verdicts)
-				for name, v := range verdicts {
-					for _, d := range v.diffs {
-						t.Errorf("%s: %s", name, d)
-					}
-					compared += v.compared
-					if name == f.check && f.set == "upstream" {
-						mu.Lock()
-						own[name] += v.compared
-						mu.Unlock()
-					}
+			for _, r := range runs {
+				if r.settings != nil && r.settings[f.check] == nil {
+					continue
 				}
-				t.Logf("%d diagnostics compared", compared)
-			})
+				t.Run(filepath.Join(f.set, f.check, f.version, r.name), func(t *testing.T) {
+					t.Parallel()
+					pairs, label := ported(), ""
+					if r.settings != nil {
+						pairs, label = r.pairs(t), "."+r.name
+					}
+					compared := 0
+					verdicts := f.compare(t, pairs)
+					f.recorded(t, label, verdicts)
+					for name, v := range verdicts {
+						for _, d := range v.diffs {
+							t.Errorf("%s: %s", name, d)
+						}
+						compared += v.compared
+						if name == f.check && f.set == "upstream" {
+							mu.Lock()
+							own[name+label] += v.compared
+							mu.Unlock()
+						}
+					}
+					t.Logf("%d diagnostics compared", compared)
+				})
+			}
 		}
 	})
-	for _, a := range native.Checks {
-		if own[a.Name] == 0 {
-			t.Errorf("the hosted %s reported nothing on the test data of upstream under testdata/upstream/%s: nothing was compared", a.Name, a.Name)
+	names := typed.Ported()
+	for _, r := range variants {
+		for n := range r.settings {
+			names = append(names, n+"."+r.name)
 		}
-		t.Logf("%s: %d diagnostics compared on its own upstream test data", a.Name, own[a.Name])
+	}
+	for _, n := range names {
+		if own[n] == 0 {
+			t.Errorf("the hosted %s reported nothing on its own test data of upstream under testdata/upstream: nothing was compared", n)
+		}
+		t.Logf("%s: %d diagnostics compared on its own upstream test data", n, own[n])
 	}
 }
 
