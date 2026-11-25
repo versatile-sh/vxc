@@ -81,6 +81,16 @@
         },
         "regexp-on-hot-path": { "$ref": "#/definitions/hot" },
         "fmt-on-hot-path": { "$ref": "#/definitions/hot" },
+        "nolint-unused": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "allow-unused": { "description": "Do not report a directive that silences nothing, as nolintlint's allow-unused.", "type": "boolean" },
+            "require-explanation": { "description": "Report a directive with no explanation after a second //, as nolintlint's require-explanation.", "type": "boolean" },
+            "require-specific": { "description": "Report a bare directive or one that starts with all, as nolintlint's require-specific.", "type": "boolean" },
+            "allow-no-explanation": { "description": "Linter names that may be written without an explanation; only read with require-explanation.", "$ref": "#/definitions/names" }
+          }
+        },
         "deny-import": {
           "type": "object",
           "additionalProperties": false,

@@ -179,7 +179,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	filter, filterBodies := newFilter(cfg, chosen, *ignoreNolint)
 	delegated := startDelegate(context.Background(), deleg, root)
 	var res service.Result
-	if len(chosen) > 0 || len(analyzers) == 0 {
+	if len(chosen) > 0 || len(analyzers) == 0 || styleWanted(cfg) {
 		var results *cache.Run
 		if !*noCache {
 			results = openCache(cacheRun{dir: tf.cacheDir, root: root, modRoot: modRoot, modPath: mod, build: build, shallow: shallow, ignoreNolint: *ignoreNolint, physical: *physical, cfg: cfg, chosen: chosen}, errOut)

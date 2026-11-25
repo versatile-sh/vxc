@@ -1,6 +1,7 @@
 package app
 
 import (
+	"bytes"
 	"fmt"
 	"go/parser"
 	"go/token"
@@ -102,15 +103,13 @@ func filterFile(cfg *rules.Config, root, cwd, file string, list []port.Finding, 
 	}
 	var perr error
 	list = levelled(cfg, rel, dropExcluded(cfg, rel, file, nil, list))
-	if src, err := os.ReadFile(file); !ignoreNolint && err == nil && nolint.Relevant(src, func(rule string) bool { return slices.Contains(running, rule) }) {
+	if src, err := os.ReadFile(file); !ignoreNolint && err == nil && (styleWanted(cfg) && bytes.Contains(src, []byte("nolint")) || nolint.Relevant(src, func(rule string) bool { return slices.Contains(running, rule) })) {
 		fset := token.NewFileSet()
 		if af, err := parser.ParseFile(fset, file, src, parser.ParseComments|parser.SkipObjectResolution); err == nil {
 			idx := nolint.Parse(fset, af)
 			list = idx.Suppress(list)
-			if cfg.Level(nolint.Unused, rel) != config.Off {
-				active := func(rule string) bool { return slices.Contains(running, rule) && cfg.Level(rule, rel) != config.Off }
-				list = append(list, levelled(cfg, rel, idx.Unused(active))...)
-			}
+			active := func(rule string) bool { return slices.Contains(running, rule) && cfg.Level(rule, rel) != config.Off }
+			list = append(list, judgeDirectives(cfg, rel, fset, af, idx, active, false)...)
 		} else {
 			perr = err
 		}
