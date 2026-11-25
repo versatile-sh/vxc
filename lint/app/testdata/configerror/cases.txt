@@ -17,12 +17,12 @@ enable-map.yml	3	-	-
 enable-string.yml	1	-	-
 enable-unknown.yml	3	unknown linters: 'nosuchlinter'	delegate
 exclusions-generated-bogus.yml	1	-	-
-exclusions-path-regex.yml	1	-	divergence: #474
+exclusions-path-regex.yml	3	error in exclude rule #0: invalid path regex	-
 exclusions-paths-regex.yml	1	-	divergence: #474
 exclusions-preset-unknown.yml	1	-	divergence: #468
-exclusions-rule-linters-only.yml	1	-	divergence: #474
-exclusions-rule-path-only.yml	1	-	divergence: #474
-exclusions-text-regex.yml	1	-	divergence: #474
+exclusions-rule-linters-only.yml	3	error in exclude rule #0: at least 2 of (text, source, path[-except], linters) should be set	-
+exclusions-rule-path-only.yml	3	error in exclude rule #0: at least 2 of (text, source, path[-except], linters) should be set	-
+exclusions-text-regex.yml	3	error in exclude rule #0: invalid text regex	-
 formatters-unknown.yml	3	nosuchfmt is not a formatter	-
 govet-unknown-analyzer.yml	1	-	-
 govet-unknown-setting.yml	1	-	divergence: #471
