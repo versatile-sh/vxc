@@ -52,6 +52,10 @@ func asGolangci(found []port.Finding, as []typedapi.Entry) {
 	}
 	for i, f := range found {
 		if l, ok := linter[f.Rule]; ok {
+			if f.IsRelated() {
+				found[i].Rule = l
+				continue
+			}
 			found[i].Rule, found[i].Message = l, f.Rule+": "+f.Message
 		}
 	}
@@ -116,6 +120,9 @@ func filterFile(cfg *rules.Config, root, cwd, file string, list []port.Finding, 
 	}
 	for i := range list {
 		list[i].Pos.Filename = display(root, cwd, list[i].Pos.Filename)
+		if list[i].Main.Filename != "" {
+			list[i].Main.Filename = display(root, cwd, list[i].Main.Filename)
+		}
 	}
 	return list, perr
 }

@@ -52,7 +52,7 @@ func saveMemo(s cache.Store, k cache.Key, r Result) error {
 	st := r.Stats
 	e.num(st.Packages).num(st.Roots).num(st.Prefilter).num(st.DepErrors).num(len(r.Findings))
 	for _, f := range r.Findings {
-		e.str(f.Pos.Filename).num(f.Pos.Line).num(f.Pos.Column).num(f.Pos.Offset).str(f.Rule).str(f.Message)
+		e.str(f.Pos.Filename).num(f.Pos.Line).num(f.Pos.Column).num(f.Pos.Offset).str(f.Rule).str(f.Message).str(f.Main.Filename).num(f.Main.Line).num(f.Main.Column).num(f.Nth)
 	}
 	raw, err := e.bytes()
 	if err != nil {
@@ -79,6 +79,8 @@ func loadMemo(s cache.Store, k cache.Key) (Result, bool) {
 		f := &r.Findings[i]
 		f.Pos = token.Position{Filename: d.str(), Line: d.num(), Column: d.num(), Offset: d.num()}
 		f.Rule, f.Message = d.str(), d.str()
+		f.Main = token.Position{Filename: d.str(), Line: d.num(), Column: d.num()}
+		f.Nth = d.num()
 	}
 	return r, !d.bad && len(d.b) == 0
 }

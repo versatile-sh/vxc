@@ -86,7 +86,7 @@ func (e entry) encode() ([]byte, error) {
 	b := &encoder{b: append([]byte(nil), e.Out[:]...)}
 	b.num(flags).num(len(e.Findings))
 	for _, f := range e.Findings {
-		b.str(f.File).num(f.Line).num(f.Col).num(f.Offset).str(f.Rule).str(f.Message).str(f.Pkg)
+		b.str(f.File).num(f.Line).num(f.Col).num(f.Offset).str(f.Rule).str(f.Message).str(f.Pkg).str(f.MainFile).num(f.MainLine).num(f.MainCol).num(f.Nth)
 	}
 	return b.bytes()
 }
@@ -105,6 +105,7 @@ func decodeEntry(raw []byte) (entry, bool) {
 		f := &e.Findings[i]
 		f.File, f.Line, f.Col, f.Offset = d.str(), d.num(), d.num(), d.num()
 		f.Rule, f.Message, f.Pkg = d.str(), d.str(), d.str()
+		f.MainFile, f.MainLine, f.MainCol, f.Nth = d.str(), d.num(), d.num(), d.num()
 	}
 	return e, !d.bad && len(d.b) == 0
 }
