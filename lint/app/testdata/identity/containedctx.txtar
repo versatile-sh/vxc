@@ -1,0 +1,31 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- clean-param/a.go --
+package m
+
+import "context"
+
+func F(ctx context.Context) { _ = ctx }
+-- field/a.go --
+package m
+
+import "context"
+
+type S struct{ ctx context.Context }
+
+var _ = S{}
+-- test-field/a.go --
+package m
+-- test-field/a_test.go --
+package m
+
+import "context"
+
+type S struct{ ctx context.Context }
+
+var _ = S{}
+-- expected --
+field/a.go:5:16: found a struct that contains a context.Context field (containedctx)
+test-field/a_test.go:5:16: found a struct that contains a context.Context field (containedctx)

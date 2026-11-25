@@ -1,0 +1,178 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- printf/a.go --
+package m
+
+import "fmt"
+
+func F() { fmt.Printf("%d", "x") }
+-- printf-args/a.go --
+package m
+
+import "fmt"
+
+func F() string { return fmt.Sprintf("%s %s", "a") }
+-- copylocks/a.go --
+package m
+
+import "sync"
+
+func F(m sync.Mutex) { _ = m }
+-- lostcancel/a.go --
+package m
+
+import "context"
+
+func F(b bool) {
+	ctx, cancel := context.WithCancel(context.Background())
+	_ = ctx
+	if b {
+		cancel()
+	}
+}
+-- unusedresult/a.go --
+package m
+
+import "fmt"
+
+func F() { fmt.Sprintf("%d", 1) }
+-- structtag/a.go --
+package m
+
+type T struct {
+	A int `json:"a" json:"b"`
+}
+
+var _ = T{}
+-- assign/a.go --
+package m
+
+func F(x int) int {
+	x = x
+	return x
+}
+-- bools/a.go --
+package m
+
+func F(x int) bool { return x == 1 || x == 1 }
+-- nilfunc/a.go --
+package m
+
+func g() {}
+
+func F() bool { return g == nil }
+-- loopclosure/a.go --
+package m
+
+func F() {
+	for i := 0; i < 3; i++ {
+		go func() { _ = i }()
+	}
+}
+-- unreachable/a.go --
+package m
+
+func F() int {
+	return 1
+	return 2
+}
+-- stdmethods/a.go --
+package m
+
+type T struct{}
+
+func (T) WriteTo(x int) {}
+-- tests/a.go --
+package m
+-- tests/a_test.go --
+package m
+
+import "testing"
+
+func Testbad(t *testing.T) {}
+-- stringintconv/a.go --
+package m
+
+func F(i int) string { return string(i) }
+-- errorsas/a.go --
+package m
+
+import "errors"
+
+func F(err error) bool {
+	var e error
+	return errors.As(err, e)
+}
+-- ifaceassert/a.go --
+package m
+
+type A interface{ M() int }
+
+type B interface{ M() string }
+
+func F(a A) { _ = a.(B) }
+-- timeformat/a.go --
+package m
+
+import "time"
+
+func F(t time.Time) string { return t.Format("2006-02-01") }
+-- sigchanyzer/a.go --
+package m
+
+import (
+	"os"
+	"os/signal"
+)
+
+func F() {
+	c := make(chan os.Signal)
+	signal.Notify(c, os.Interrupt)
+}
+-- defers/a.go --
+package m
+
+import "time"
+
+func F() {
+	t := time.Now()
+	defer println(time.Since(t))
+}
+-- appends/a.go --
+package m
+
+func F(s []int) []int { return append(s) }
+-- clean-printf/a.go --
+package m
+
+import "fmt"
+
+func F() string { return fmt.Sprintf("%d", 1) }
+-- clean-pointer-lock/a.go --
+package m
+
+import "sync"
+
+func F(m *sync.Mutex) { m.Lock() }
+-- expected --
+appends/a.go:3:32: appends: append with no values (govet)
+assign/a.go:4:2: assign: self-assignment of x (govet)
+bools/a.go:3:29: bools: redundant or: x == 1 || x == 1 (govet)
+copylocks/a.go:5:10: copylocks: F passes lock by value: sync.Mutex (govet)
+copylocks/a.go:5:28: copylocks: assignment copies lock value to _: sync.Mutex (govet)
+defers/a.go:7:16: defers: call to time.Since is not deferred (govet)
+errorsas/a.go:7:9: errorsas: second argument to errors.As must be a non-nil pointer to either a type that implements error, or to any interface type (govet)
+ifaceassert/a.go:7:22: ifaceassert: impossible type assertion: no type can implement both example.com/m/ifaceassert.A and example.com/m/ifaceassert.B (conflicting types for M method) (govet)
+lostcancel/a.go:11:1: lostcancel: this return statement may be reached without using the cancel var defined on line 6 (govet)
+lostcancel/a.go:6:2: lostcancel: the cancel function is not used on all paths (possible context leak) (govet)
+nilfunc/a.go:5:24: nilfunc: comparison of function g == nil is always false (govet)
+printf-args/a.go:5:42: printf: fmt.Sprintf format %s reads arg #2, but call has 1 arg (govet)
+printf/a.go:5:24: printf: fmt.Printf format %d has arg "x" of wrong type string (govet)
+sigchanyzer/a.go:10:2: sigchanyzer: misuse of unbuffered os.Signal channel as argument to signal.Notify (govet)
+stringintconv/a.go:3:31: stringintconv: conversion from int to string yields a string of one rune, not a string of digits (govet)
+tests/a_test.go:5:6: tests: Testbad has malformed name: first letter after 'Test' must not be lowercase (govet)
+timeformat/a.go:5:47: timeformat: 2006-02-01 should be 2006-01-02 (govet)
+unreachable/a.go:5:2: unreachable: unreachable code (govet)
+unusedresult/a.go:5:12: unusedresult: result of fmt.Sprintf call not used (govet)

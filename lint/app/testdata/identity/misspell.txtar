@@ -1,0 +1,36 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- clean-right/a.go --
+package m
+
+// F is definitely right.
+func F() {}
+-- comment/a.go --
+package m
+
+// F is definately wrong.
+func F() {}
+-- string/a.go --
+package m
+
+var s = "recieve"
+-- test-comment/a.go --
+package m
+-- test-comment/a_test.go --
+package m
+
+// F is definately wrong.
+func F() {}
+-- two/a.go --
+package m
+
+// occured and seperate
+var x = 1
+-- expected --
+comment/a.go:3:9: `definately` is a misspelling of `definitely` (misspell)
+string/a.go:3:10: `recieve` is a misspelling of `receive` (misspell)
+test-comment/a_test.go:3:9: `definately` is a misspelling of `definitely` (misspell)
+two/a.go:3:16: `seperate` is a misspelling of `separate` (misspell)
+two/a.go:3:4: `occured` is a misspelling of `occurred` (misspell)

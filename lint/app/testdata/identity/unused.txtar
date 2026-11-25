@@ -1,0 +1,88 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- chain/a.go --
+package m
+
+func a() { b() }
+
+func b() {}
+-- clean-blank-var/a.go --
+package m
+
+var _ = g
+
+func g() {}
+-- clean-called/a.go --
+package m
+
+func g() {}
+
+// F calls g.
+func F() { g() }
+-- clean-exported/a.go --
+package m
+
+// F is exported.
+func F() {}
+-- clean-init-use/a.go --
+package m
+
+var used = 1
+
+// F reads used.
+func F() int { return used }
+-- clean-param/a.go --
+package m
+
+// F ignores p.
+func F(p int) {}
+-- const/a.go --
+package m
+
+const quiet = 1
+-- field/a.go --
+package m
+
+type t struct{ a, b int }
+
+// Use keeps t.
+func Use() int { return t{}.a }
+-- func/a.go --
+package m
+
+func dead() {}
+-- method/a.go --
+package m
+
+type t struct{}
+
+func (t) m() {}
+
+// Use keeps t.
+func Use() t { return t{} }
+-- test-func/a.go --
+package m
+-- test-func/a_test.go --
+package m
+
+func dead() {}
+-- type/a.go --
+package m
+
+type gone struct{}
+-- var/a.go --
+package m
+
+var idle = 1
+-- expected --
+chain/a.go:3:6: func a is unused (unused)
+chain/a.go:5:6: func b is unused (unused)
+const/a.go:3:7: const quiet is unused (unused)
+field/a.go:3:19: field b is unused (unused)
+func/a.go:3:6: func dead is unused (unused)
+method/a.go:5:10: func t.m is unused (unused)
+test-func/a_test.go:3:6: func dead is unused (unused)
+type/a.go:3:6: type gone is unused (unused)
+var/a.go:3:5: var idle is unused (unused)
