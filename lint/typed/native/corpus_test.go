@@ -3,10 +3,12 @@
 package native_test
 
 import (
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime/debug"
+	"slices"
 	"strings"
 	"testing"
 
@@ -23,13 +25,20 @@ const shown = 20
 const knownUnloaded = 2
 
 func corpus(t *testing.T, dir string) {
-	verdicts, res := compare(t, dir, typed.KitLoad{Environ: os.Environ()}, ported())
-	for _, a := range native.Checks {
-		v := verdicts[a.Name]
+	t.Run("default", func(t *testing.T) { corpusUnder(t, dir, "", ported()) })
+	for _, v := range variants {
+		t.Run(v.name, func(t *testing.T) { corpusUnder(t, dir, "."+v.name, v.pairs(t)) })
+	}
+}
+
+func corpusUnder(t *testing.T, dir, label string, pairs []pair) {
+	verdicts, res := compare(t, dir, typed.KitLoad{Environ: os.Environ()}, pairs)
+	for _, name := range slices.Sorted(maps.Keys(verdicts)) {
+		v := verdicts[name]
 		for _, d := range v.diffs[:min(shown, len(v.diffs))] {
-			t.Errorf("%s: %s", a.Name, d)
+			t.Errorf("%s%s: %s", name, label, d)
 		}
-		t.Logf("%s: %d diagnostics compared, %d differences, %d facts", a.Name, v.compared, len(v.diffs), v.facts)
+		t.Logf("%s%s: %d diagnostics compared, %d differences, %d facts", name, label, v.compared, len(v.diffs), v.facts)
 	}
 	t.Logf("%d packages, %d analysed for findings, %d findings", res.Stats.Packages, res.Stats.Roots, len(res.Findings))
 }
