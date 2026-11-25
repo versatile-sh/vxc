@@ -1,0 +1,1 @@
+A line of 65535 bytes plus its LF (65536 bytes) is the longest the scan accepts.

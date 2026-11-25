@@ -1,0 +1,5 @@
+a.go:3:8: declaration has 4 blank identifiers (dogsled)
+func four() (int, int, int, int) { return 1, 2, 3, 4 }
+       ^
+1 issues:
+* dogsled: 1

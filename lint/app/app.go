@@ -188,7 +188,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 		if *timings {
 			clock = time.Now
 		}
-		res = service.LintFeed(feed, service.Options{Clock: clock, Rules: chosen, Load: build.Load, LoadInto: build.LoadInto, Workers: *workers, Module: golang.Module{Root: modRoot, Path: mod}, Filter: filter, FilterBodies: filterBodies, Shallow: shallow, Physical: *physical, FailUnreadable: *failUnreadable, Cache: results})
+		res = service.LintFeed(feed, service.Options{Clock: clock, Rules: chosen, Load: build.Load, LoadInto: build.LoadInto, Workers: *workers, Module: golang.Module{Root: modRoot, Path: mod}, Filter: filter, FilterBodies: filterBodies, Shallow: true, ParseAllBodies: !shallow, Physical: *physical, FailUnreadable: *failUnreadable, Cache: results})
 		closeCache(results, errOut)
 	} else {
 		feed(func(string) { res.Files++ })

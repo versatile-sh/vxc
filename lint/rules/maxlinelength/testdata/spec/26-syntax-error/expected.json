@@ -1,0 +1,10 @@
+[
+ {
+  "linter": "typecheck",
+  "text": "expected ')', found '{'",
+  "file": "a.go",
+  "line": 3,
+  "column": 9,
+  "offset": 0
+ }
+]

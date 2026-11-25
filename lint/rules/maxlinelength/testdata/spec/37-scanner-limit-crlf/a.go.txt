@@ -1,0 +1,2 @@
+package p
+var x = "{{rep a 65525}}"{{byte 0d}}

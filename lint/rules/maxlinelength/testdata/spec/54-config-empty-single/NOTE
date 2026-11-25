@@ -1,0 +1,1 @@
+line-length given as an empty single-quoted string is 0, not the default.

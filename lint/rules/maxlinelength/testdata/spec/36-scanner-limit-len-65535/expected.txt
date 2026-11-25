@@ -1,0 +1,1 @@
+a.go:1:1: line is more than 65536 characters (lll)
