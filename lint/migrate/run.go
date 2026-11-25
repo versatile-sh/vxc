@@ -34,6 +34,7 @@ func (p *plan) run(d *doc, m map[string]any, source string) int {
 		linters := d.obj(m, "linters")
 		checkChoice(d, linters, "default", "unknown group: %s", "standard", "all", "none", "fast")
 		checkFormatters(d, linters, d.obj(m, "formatters"))
+		checkLintersEnabled(d, linters, d.obj(m, "formatters"))
 	}
 	if code != 1 && !p.delegateGaps {
 		p.add(source, "run.issues-exit-code", "", Unsupported, "vxc.yml has no exit status setting: vxlint exits 1 on findings")
@@ -108,6 +109,22 @@ func checkFormatters(d *doc, linters, formatters map[string]any) {
 		if !slices.Contains(formatterNames, n) {
 			d.failf("enable", "%s is not a formatter", n)
 		}
+	}
+}
+
+func checkLintersEnabled(d *doc, linters, formatters map[string]any) {
+	sel := selection{enable: d.strs(linters, "enable"), disable: d.strs(linters, "disable")}
+	switch d.str(linters, "default") {
+	case "none":
+	case "all":
+		sel.base = allLinters()
+	case "fast":
+		sel.base = fastLinters
+	default:
+		sel.base = v2Default
+	}
+	if len(sel.names()) == 0 && len(d.strs(formatters, "enable")) == 0 {
+		d.failf("linters", "no linters enabled")
 	}
 }
 

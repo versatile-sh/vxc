@@ -1,0 +1,13 @@
+version: "2"
+linters:
+  default: none
+  enable: [gochecknoinits, govet, staticcheck]
+output:
+  sort-order: [severity, file]
+severity:
+  default: info
+  rules:
+    - linters: [govet]
+      severity: error
+    - linters: [staticcheck]
+      severity: warning

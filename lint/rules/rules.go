@@ -11,6 +11,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/rules/adrref"
 	"github.com/versatile-sh/vxc/lint/rules/blankassign"
 	"github.com/versatile-sh/vxc/lint/rules/clockseam"
+	"github.com/versatile-sh/vxc/lint/rules/declgroups"
 	"github.com/versatile-sh/vxc/lint/rules/denyimport"
 	"github.com/versatile-sh/vxc/lint/rules/doccomment"
 	"github.com/versatile-sh/vxc/lint/rules/envroot"
@@ -41,6 +42,7 @@ type Options struct {
 	ImportPolicy  importpolicy.Options  `yaml:"import-policy"`
 	BlankAssign   blankassign.Options   `yaml:"blank-assign"`
 	NamedResult   namedresult.Options   `yaml:"named-result"`
+	DeclGroups    declgroups.Options    `yaml:"decl-groups"`
 }
 
 // Build returns every syntax rule in its fixed order, configured with the options; the zero Options give the shared defaults.
@@ -53,7 +55,7 @@ func Build(o Options) ([]port.SyntaxRule, error) {
 	policy, err6 := importpolicy.Rule{}.Configure(o.ImportPolicy)
 	long, err5 := maxlinelength.Rule{}.Configure(o.MaxLineLength)
 	rules := []port.SyntaxRule{doccomment.Rule{}, adrref.Rule{}, clockseam.Rule{}.Configure(o.ClockSeam), envroot.Rule{}.Configure(o.EnvRoot),
-		layout.Rule{}.Configure(o.Layout), noinit.Rule{}, forbid, deny, sliceremove.Rule{}, re, format, long, blankassign.Rule{}.Configure(o.BlankAssign), namedresult.Rule{}.Configure(o.NamedResult), policy, header}
+		layout.Rule{}.Configure(o.Layout), noinit.Rule{}, forbid, deny, sliceremove.Rule{}, re, format, long, blankassign.Rule{}.Configure(o.BlankAssign), namedresult.Rule{}.Configure(o.NamedResult), policy, header, declgroups.Rule{}.Configure(o.DeclGroups)}
 	var errs []error
 	for _, e := range []*config.OptionError{{Rule: forbidcall.Name, Err: err1}, {Rule: denyimport.Name, Err: err2}, {Rule: hotregexp.Name, Err: err3}, {Rule: hotfmt.Name, Err: err4}, {Rule: maxlinelength.Name, Err: err5}, {Rule: importpolicy.Name, Err: err6}, {Rule: fileheader.Name, Err: err7}} {
 		if e.Err != nil {
@@ -93,7 +95,7 @@ func Default() []port.SyntaxRule {
 
 // OptIn are the rules outside perf that run only when a configuration file or -rules turns them on, as golangci-lint
 // leaves them out of its default set.
-var OptIn = []string{maxlinelength.Name, blankassign.Name, namedresult.Name, importpolicy.Name, fileheader.Name}
+var OptIn = []string{maxlinelength.Name, blankassign.Name, namedresult.Name, importpolicy.Name, fileheader.Name, declgroups.Name}
 
 // Off returns the ids of the rules that run only when a configuration file or -rules turns them on: the perf rules and OptIn.
 func Off() []string {

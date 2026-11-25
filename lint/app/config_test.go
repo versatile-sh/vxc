@@ -241,3 +241,13 @@ func TestGolangciExclusionRuleErrorsMatchTheirPeer(t *testing.T) {
 		}
 	}
 }
+
+func TestConfigOfUnknownTypeExits3AsGolangciLintDoes(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{"go.mod": "module m\n\ngo 1.24\n", "a.go": "package m\n", "c.txt": "version: \"2\"\n"})
+	var errOut strings.Builder
+	got := app.Tool{}.Main("vxlint", []string{"-config", filepath.Join(dir, "c.txt"), dir}, &strings.Builder{}, &errOut)
+	if got != 3 || !strings.Contains(errOut.String(), `Unsupported Config Type "txt"`) {
+		t.Fatalf("exit %d, stderr %q; golangci-lint 2.15.0 exits 3 with Unsupported Config Type \"txt\"", got, errOut.String())
+	}
+}

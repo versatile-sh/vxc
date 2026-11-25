@@ -5,32 +5,72 @@ package native
 import (
 	"golang.org/x/tools/go/analysis"
 
+	"github.com/versatile-sh/vxc/lint/typed/native/qf1007"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1008"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1010"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1012"
+	"github.com/versatile-sh/vxc/lint/typed/native/s1005"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1008"
+	"github.com/versatile-sh/vxc/lint/typed/native/s1009"
+	"github.com/versatile-sh/vxc/lint/typed/native/s1012"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1019"
+	"github.com/versatile-sh/vxc/lint/typed/native/s1020"
+	"github.com/versatile-sh/vxc/lint/typed/native/s1030"
+	"github.com/versatile-sh/vxc/lint/typed/native/s1031"
+	"github.com/versatile-sh/vxc/lint/typed/native/s1032"
+	"github.com/versatile-sh/vxc/lint/typed/native/s1036"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1038"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa1006"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa1012"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa1019"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa4000"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa4001"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa4004"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa4021"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa4026"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa4027"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa4029"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa4032"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa9002"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa9006"
+	"github.com/versatile-sh/vxc/lint/typed/native/st1011"
+	"github.com/versatile-sh/vxc/lint/typed/native/st1018"
 	"github.com/versatile-sh/vxc/lint/typed/native/unparam"
 	"github.com/versatile-sh/vxc/lint/typed/native/wastedassign"
 )
 
 // Checks holds the ported checks, each under the name of the hosted analyzer it replaces.
 var Checks = []*analysis.Analyzer{
+	qf1007.Analyzer,
 	qf1008.Analyzer,
 	qf1010.Analyzer,
 	qf1012.Analyzer,
+	s1005.Analyzer,
 	s1008.Analyzer,
+	s1009.Analyzer,
+	s1012.Analyzer,
 	s1019.Analyzer,
+	s1020.Analyzer,
+	s1030.Analyzer,
+	s1031.Analyzer,
+	s1032.Analyzer,
+	s1036.Analyzer,
 	s1038.Analyzer,
+	sa1006.Analyzer,
 	sa1012.Analyzer,
 	sa1019.Analyzer,
+	sa4000.Analyzer,
+	sa4001.Analyzer,
+	sa4004.Analyzer,
+	sa4021.Analyzer,
 	sa4026.Analyzer,
 	sa4027.Analyzer,
+	sa4029.Analyzer,
+	sa4032.Analyzer,
+	sa9002.Analyzer,
+	sa9006.Analyzer,
+	st1011.Analyzer,
+	st1018.Analyzer,
 	wastedassign.Analyzer,
 }
 

@@ -119,7 +119,8 @@ func TestModules(t *testing.T) {
 		{name: "nested module is skipped", files: map[string]string{"m.go": "package m\n", "sub/go.mod": "module example.com/sub\n\ngo 1.22\n", "sub/s.go": undoc}, args: []string{"-rules", docRule, "."}, exit: 0},
 		{name: "nested module linted from its own folder", files: map[string]string{"m.go": "package m\n", "sub/go.mod": "module example.com/sub\n\ngo 1.22\n", "sub/s.go": undoc}, args: []string{"-rules", docRule, "sub"}, exit: 1, stdout: []string{"s.go:3:6"}},
 		{name: "workspace root without a module", files: map[string]string{"go.mod": "", "go.work": "go 1.22\n\nuse ./a\n", "a/go.mod": goMod, "a/m.go": undoc}, setup: func(dir string) error { return os.Remove(filepath.Join(dir, "go.mod")) }, exit: 2, stderr: []string{"workspace"}},
-		{name: "testdata and vendor are skipped", files: map[string]string{"m.go": "package m\n", "testdata/t.go": undoc, "vendor/v.go": undoc, ".hidden/h.go": undoc, "_skip/s.go": undoc}, args: []string{"-rules", docRule, "."}, exit: 0},
+		{name: "testdata and vendor are skipped", files: map[string]string{"m.go": "package m\n", "testdata/t.go": undoc, "vendor/p/v.go": undoc, ".hidden/h.go": undoc, "_skip/s.go": undoc}, args: []string{"-rules", docRule, "."}, exit: 0},
+		{name: "a file directly in vendor is linted, as golangci-lint", files: map[string]string{"m.go": "package m\n", "vendor/v.go": undoc}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"vendor/v.go:"}},
 	})
 }
 
