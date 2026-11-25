@@ -138,6 +138,12 @@ var jsonParityRows = []jsonParityRow{
 		pkgs: []string{"./p"},
 		args: []string{"-json", "-count=1", "-v"},
 	},
+	{
+		name:  "verbose-no-tests-run",
+		files: map[string]string{"p/p_test.go": "package p\n\nimport \"testing\"\n\nfunc TestN(t *testing.T) {}\n"},
+		pkgs:  []string{"./p"},
+		args:  []string{"-json", "-count=1", "-v", "-run=^$"},
+	},
 }
 
 func TestJSONStreamMatchesGoTest(t *testing.T) {

@@ -74,8 +74,12 @@ func recordTests(book *cost.Book, tr *trace.Trace, pkg string, evs []event) {
 func text(evs []event, verbose bool) []byte {
 	failed := map[string]bool{}
 	for _, e := range evs {
-		if e.Action == "fail" && e.Test != "" {
+		switch {
+		case e.Test == "":
+		case e.Action == "run" || e.Action == "fail":
 			failed[e.Test] = true
+		case e.Action == "pass" || e.Action == "skip":
+			delete(failed, e.Test)
 		}
 	}
 	var b bytes.Buffer
