@@ -6,9 +6,9 @@ source: "docs/vxlint.schema.json"
 
 {/* i18n-meta:a55a7f8edb79 */}
 
-{/* i18n-section:83a98919ee6b */}
+{/* i18n-section:cc43018305f8 */}
 
-O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adicione esta linha no topo para ter autocompletar e validação nos editores que usam o YAML language server:
+O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adicione esta linha no topo para completar e validar em editores que usam o servidor de linguagem YAML:
 
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
@@ -16,24 +16,25 @@ O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adici
 
 | Chave | Tipo | Descrição |
 |---|---|---|
-| `extends` | lista de strings | Arquivos de config, relativos a este arquivo, e presets embutidos como vxc:recommended, mesclados em ordem; o posterior vence, e este arquivo vence todos eles. |
-| `categories` | mapa | Nível de todas as regras de uma categoria. A entrada própria de uma regra em rules vence a categoria; um override vence os dois. |
+| `extends` | lista de strings | Arquivos de configuração, relativos a este arquivo, e presets embutidos como vxc:recommended, mesclados em ordem; um posterior vence, e este arquivo vence todos eles. |
+| `categories` | mapa | Nível de cada regra de uma categoria. A entrada própria de uma regra em rules vence a sua categoria; um override vence as duas. |
 | `settings` | mapa | Configurações que as regras leem. |
-| `rules` | mapa de id de regra para nível | Nível de cada regra; uma regra não listada pega o nível da sua categoria, senão fica ligada em error, exceto nolint-unused e as regras perf, que ficam desligadas. |
-| `options` | mapa | Opções de uma regra, sob o id dela. Uma lista que você passa substitui a lista padrão, não a estende. |
-| `overrides` | lista de objetos | Aplicados em ordem; o último override que casa vence. Um override define níveis e opções de regras. |
-| `full-parse` | booleano | Faz o parse de cada corpo de função para a árvore, mesmo quando nenhuma regra o lê; um erro de sintaxe dentro de um corpo é reportado de qualquer forma. |
-| `uniq-by-line` | booleano | true (o padrão, como issues.uniq-by-line do golangci-lint) mantém um achado por arquivo e linha, o da regra que vem primeiro na ordenação; false reporta todos os achados. |
-| `max-same-issues` | inteiro | Mantém no máximo esta quantidade de achados com a mesma mensagem, como issues.max-same-issues do golangci-lint; 0 (o padrão) é sem limite. |
-| `build-tags` | lista de strings | Build tags sob as quais os arquivos e os analisadores tipados são selecionados, como run.build-tags do golangci-lint; -tags vence. |
-| `cache` | booleano | false roda sem o cache de resultados, como --no-cache; o padrão reaproveita os achados dos arquivos que não mudaram. |
-| `memory` | mapa | Configurações de memória do runtime do Go. GOGC e GOMEMLIMIT no ambiente vencem; depois esta chave da seção da ferramenta; depois o memory: do topo do vxc.yml; depois o padrão da ferramenta. Configurável. |
-| `typed-options` | mapa | Configurações de analisadores tipados por nome, com as chaves de linters.settings do golangci-lint para aquele linter (errcheck, unused); uma chave que o analisador não aceita é erro. |
-| `typed` | lista de strings | Analisadores tipados go/analysis a rodar junto com as regras de sintaxe: nomes, os grupos govet, staticcheck e versatile, ou all. A flag -typed vence. |
-| `typed-engine` | `auto` \| `inprocess` \| `subprocess` \| `daemon` \| `off` | Configurável: onde os analisadores tipados rodam. auto (o padrão) é inprocess quando o binário linka o motor tipado e subprocess quando não linka; inprocess roda no processo do vxlint; subprocess num processo separado do motor tipado por execução; daemon num daemon em segundo plano que mantém o cache tipado em memória; off não roda. A flag -typed-engine e VXLINT_TYPED_ENGINE vencem. |
-| `typed-executable` | string | Configurável: o executável do motor tipado que subprocess e daemon iniciam, relativo à pasta deste arquivo. Padrão: o binário em execução quando ele linka o motor tipado, senão o vxlint-typed ao lado dele, senão o vxlint-typed no PATH. A flag -typed-executable e VXLINT_TYPED_EXECUTABLE vencem. |
-| `exclude` | lista de strings | Globs de arquivos que não são lintados, ancorados na pasta da config. |
-| `exclude-regexp` | lista de strings | Expressões regulares casadas em qualquer ponto do caminho com barras de um arquivo, relativo à pasta da config, como o golangci-lint casa exclusions.paths; um arquivo que casa não é lintado. |
+| `rules` | mapa de id da regra para nível | Nível de cada regra; uma regra que não está listada assume o nível da sua categoria, senão fica ativa em error, exceto nolint-unused e as regras de perf, que ficam desligadas. |
+| `options` | mapa | Opções de uma regra, sob o id da regra. Uma lista que você der substitui a lista padrão, não a estende. |
+| `overrides` | lista de objetos | Aplicados em ordem; o último override correspondente vence. Um override define níveis de regras e opções de regras. |
+| `full-parse` | booleano | Faz o parse de todo corpo de função para a árvore, mesmo quando nenhuma regra o lê; um erro de sintaxe dentro de um corpo é reportado de qualquer forma. |
+| `uniq-by-line` | booleano | true (o padrão, como issues.uniq-by-line do golangci-lint) mantém um achado por arquivo e linha, o da regra que ordena primeiro; false reporta todos os achados. |
+| `max-same-issues` | inteiro | Mantém no máximo esta quantidade de achados com a mesma mensagem, como issues.max-same-issues do golangci-lint; 0 (o padrão) não tem limite. |
+| `build-tags` | lista de strings | Build tags sob as quais arquivos e analisadores tipados são selecionados, como run.build-tags do golangci-lint; -tags vence. |
+| `cache` | booleano | false roda sem o cache de resultados, como --no-cache; o padrão reaproveita os achados de arquivos que não mudaram. |
+| `memory` | mapa | Configurações de memória do runtime Go. GOGC e GOMEMLIMIT no ambiente vencem; depois esta chave da seção da ferramenta; depois o memory: de nível superior em vxc.yml; depois o padrão da ferramenta. Configurável. |
+| `typed-options` | mapa | Configurações de analisadores tipados pelo nome, com as chaves de linters.settings do golangci-lint para aquele linter (errcheck, unused); uma chave que o analisador não aceita é um erro. |
+| `typed` | lista de strings | Analisadores go/analysis tipados a rodar junto com as regras de sintaxe: nomes, os grupos govet, staticcheck e versatile, ou all. A flag -typed vence. |
+| `typed-engine` | `auto` \| `inprocess` \| `subprocess` \| `daemon` \| `off` | Configurável: onde os analisadores tipados rodam. auto (o padrão) é inprocess quando o binário inclui o motor tipado e subprocess quando não inclui; inprocess roda no processo do vxlint; subprocess em um processo separado do motor tipado por execução; daemon em um daemon em segundo plano que mantém o cache tipado em memória; off não roda. As flags -typed-engine e VXLINT_TYPED_ENGINE vencem. |
+| `typed-executable` | string | Configurável: o executável do motor tipado que subprocess e daemon iniciam, relativo à pasta deste arquivo. Padrão: o binário em execução quando ele inclui o motor tipado; senão vxlint-typed ao lado dele; senão vxlint-typed no PATH. As flags -typed-executable e VXLINT_TYPED_EXECUTABLE vencem. |
+| `exclude` | lista de strings | Globs de arquivos que não são analisados, ancorados na pasta da configuração. |
+| `exclude-regexp` | lista de strings | Expressões regulares testadas em qualquer ponto do caminho com barras de um arquivo, relativo à pasta da configuração, como o golangci-lint testa exclusions.paths; um arquivo que casa não é analisado. |
+| `exclusions` | lista de objetos | Achados descartados, como faz uma regra de exclusão do golangci-lint. Todo campo que você definir precisa casar; as expressões não são ancoradas e diferenciam maiúsculas; sem linters, uma regra cobre todos os linters. |
 
 {/* i18n-section:8aae9acedfae */}
 
@@ -297,18 +298,34 @@ exclude:
 
 Mesclagem, precedência e globs: [Configuração](/docs/guide/linter/configuration).
 
-{/* i18n-section:4ac03e93f9de */}
+{/* i18n-section:778d6b4f81f7 */}
 
 ## `exclude-regexp`
 
 Tipo: lista de strings.
 
-Expressões regulares casadas em qualquer ponto do caminho com barras de um arquivo, relativo à pasta da configuração, como o golangci-lint casa exclusions.paths; um arquivo que casa não é analisado.
+Expressões regulares testadas em qualquer ponto do caminho com barras de um arquivo, relativo à pasta da configuração, como o golangci-lint testa exclusions.paths; um arquivo que casa não é analisado.
 
 ```yaml
 exclude-regexp:
   - "_gen\.go$"
   - "^third_party/"
+```
+
+{/* i18n-section:2a072f24baca */}
+
+## `exclusions`
+
+Tipo: lista de objetos.
+
+Achados descartados, como faz uma regra de exclusão do golangci-lint. Todo campo que você definir precisa casar; as expressões não são ancoradas e diferenciam maiúsculas; sem linters, uma regra cobre todos os linters.
+
+```yaml
+exclusions:
+  - linters: [errcheck]
+    path: "_test\.go$"
+  - linters: [errcheck]
+    text: "os\.Remove"
 ```
 
 Mesclagem, precedência e globs: [Configuração](/docs/guide/linter/configuration).
