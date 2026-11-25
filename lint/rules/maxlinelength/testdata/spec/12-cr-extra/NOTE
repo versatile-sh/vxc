@@ -1,0 +1,1 @@
+Only one CR directly before LF is dropped; a second CR, a form feed, a vertical tab and a CR inside the line count as characters.

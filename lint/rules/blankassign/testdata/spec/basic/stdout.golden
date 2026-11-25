@@ -1,0 +1,56 @@
+basic.go:16:2: declaration has 3 blank identifiers (dogsled)
+	_, _, _ = three()
+	^
+basic.go:17:2: declaration has 4 blank identifiers (dogsled)
+	_, _, _, _ = four()
+	^
+basic.go:18:2: declaration has 5 blank identifiers (dogsled)
+	_, _, _, _, _ = five()
+	^
+basic.go:20:2: declaration has 3 blank identifiers (dogsled)
+	_, _, _ = a, b, c
+	^
+basic.go:26:2: declaration has 3 blank identifiers (dogsled)
+	a, _, _, _ := four()
+	^
+basic.go:27:2: declaration has 3 blank identifiers (dogsled)
+	_, b, _, _ := four()
+	^
+basic.go:28:2: declaration has 3 blank identifiers (dogsled)
+	_, _, c, _ := four()
+	^
+basic.go:29:2: declaration has 3 blank identifiers (dogsled)
+	_, _, _, d := four()
+	^
+basic.go:30:2: declaration has 4 blank identifiers (dogsled)
+	_, _, _, _ = a, b, c, d
+	^
+basic.go:34:2: declaration has 3 blank identifiers (dogsled)
+	s.a, _, _, _ = four()
+	^
+basic.go:35:2: declaration has 3 blank identifiers (dogsled)
+	m["k"], _, _, _ = four()
+	^
+basic.go:36:2: declaration has 3 blank identifiers (dogsled)
+	*p, _, _, _ = four()
+	^
+basic.go:37:2: declaration has 3 blank identifiers (dogsled)
+	arr[0], _, _, _ = four()
+	^
+basic.go:38:2: declaration has 3 blank identifiers (dogsled)
+	(*p), _, _, _ = four()
+	^
+basic.go:51:2: declaration has 4 blank identifiers (dogsled)
+	_, _, _, _ = 1, "s", os.Args, nil
+	^
+basic.go:54:2: declaration has 3 blank identifiers (dogsled)
+	_, _, _ = os.Stdout, os.Stdin, os.Stderr
+	^
+basic.go:55:2: declaration has 4 blank identifiers (dogsled)
+	_, _, _, _ = 1, 2, 3, 4
+	^
+basic.go:56:2: declaration has 4 blank identifiers (dogsled)
+	_, _, _, _ = "a", nil, 'c', 1.5
+	^
+18 issues:
+* dogsled: 18
