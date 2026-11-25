@@ -50,7 +50,7 @@ func TestAMisspelledLintKeyNamesTheClosestOne(t *testing.T) {
 }
 
 func TestGolangciFallbackIsUnchangedWithoutVxcYml(t *testing.T) {
-	dir := fixture(t, map[string]string{".git/HEAD": "", "m.go": missing, ".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n"})
+	dir := fixture(t, map[string]string{".git/HEAD": "", "m.go": missing, ".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\n"})
 	out, errOut, err := lint("-explain-config", dir)
 	if err != nil || out != "" || !strings.Contains(errOut, ".golangci.yml (golangci-lint config, read through)") {
 		t.Fatalf("out=%q errOut=%q err=%v", out, errOut, err)

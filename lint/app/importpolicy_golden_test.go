@@ -17,7 +17,6 @@ import (
 )
 
 var divergences = map[string]string{
-	"66-cfg-not-enabled":   "golangci-lint refuses to run with no linter enabled (exit 3, #517); vxlint runs with no rule and exits 0",
 	"67-cfg-v1-config":     "golangci-lint 2.15.0 rejects a version 1 file (exit 3); vxlint reads it, so the findings print and the exit is 1 (#517)",
 	"71-host-syntax-error": "a file that does not parse is a load error for that file only here; golangci-lint prints it as a typecheck issue, exit 1, and runs no linter anywhere (#498, #504)",
 	"97-host-loader-error": "an import the loader rejects (an internal package of the standard library) is not noticed; golangci-lint prints a typecheck issue for the package (#334)",

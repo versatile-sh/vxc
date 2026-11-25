@@ -49,6 +49,9 @@ func TestFilesSeesWhatGoListSees(t *testing.T) {
 		"nested/c.go":             "package n\n",
 		"testdata/d.go":           "package d\n",
 		"vendor/v/e.go":           "package v\n",
+		"vendor/top.go":           "package vendor\n",
+		"sub/vendor/w.go":         "package vendor\n",
+		"sub/vendor/deep/x.go":    "package deep\n",
 		"node_modules/x/f.go":     "package x\n",
 		"gomoddir/go.mod/x.go":    "package gomoddir\n",
 		".hidden/g.go":            "package g\n",
@@ -62,7 +65,7 @@ func TestFilesSeesWhatGoListSees(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"a.go", "a_test.go", "gomoddir/go.mod/x.go", "node_modules/x/f.go", "sub/b.go", "sub/deeper/nested/go.go"}
+	want := []string{"a.go", "a_test.go", "gomoddir/go.mod/x.go", "node_modules/x/f.go", "sub/b.go", "sub/deeper/nested/go.go", "sub/vendor/w.go", "vendor/top.go"}
 	if r := rel(t, root, got); !slices.Equal(r, want) {
 		t.Fatalf("Files = %v, want %v", r, want)
 	}

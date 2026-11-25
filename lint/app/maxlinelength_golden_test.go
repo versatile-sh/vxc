@@ -17,7 +17,6 @@ import (
 var lllDivergences = map[string]string{
 	"26-syntax-error": "a file that does not parse is a vxlint load error (stderr, exit 2) for that file only; golangci-lint prints it as a typecheck issue and runs no linter anywhere (#504)",
 	"28-invalid-utf8": "invalid UTF-8 is a vxlint load error (stderr, exit 2); golangci-lint prints typecheck issues and runs no linter (#504)",
-	"49-not-enabled":  "a config that enables nothing is a clean vxlint run (exit 0); golangci-lint fails with no linters enabled (exit 3) (#470)",
 }
 
 var lllFailures = map[string]string{
