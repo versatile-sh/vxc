@@ -27,7 +27,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/internal/gcshallow"
 )
 
-const schema = "vxlint-typed-4"
+const schema = "vxlint-typed-5"
 
 type node struct {
 	g          *graph
@@ -530,6 +530,13 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 					}
 					p := fset.Position(d.Pos)
 					found[i] = append(found[i], finding{File: n.sourcePath(p.Filename), Line: p.Line, Col: p.Column, Offset: p.Offset, Rule: n.g.report[a], Message: d.Message})
+					for _, r := range d.Related {
+						rp := p
+						if q := fset.Position(r.Pos); q.Filename == p.Filename {
+							rp = q
+						}
+						found[i] = append(found[i], finding{File: n.sourcePath(rp.Filename), Line: rp.Line, Col: rp.Column, Offset: rp.Offset, Rule: n.g.report[a], Message: a.Name + port.RelatedInfo + r.Message})
+					}
 				},
 			}
 			var res any

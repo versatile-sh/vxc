@@ -52,6 +52,10 @@ func asGolangci(found []port.Finding, as []typedapi.Entry) {
 	}
 	for i, f := range found {
 		if l, ok := linter[f.Rule]; ok {
+			if f.IsRelated() {
+				found[i].Rule = l
+				continue
+			}
 			found[i].Rule, found[i].Message = l, f.Rule+": "+f.Message
 		}
 	}

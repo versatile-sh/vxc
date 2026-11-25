@@ -31,13 +31,13 @@ func (f Finding) String() string {
 	return fmt.Sprintf("%s: %s", f.Pos, f.Message)
 }
 
-// SortFindings orders findings by file, line, column, rule and message, so the output never depends on scheduling.
-func SortFindings(fs []Finding) { sort.Sort(byPosition(fs)) }
+// SortFindings orders findings by file, line, column, rule and message (related findings at one position keep their input order), so the output never depends on scheduling.
+func SortFindings(fs []Finding) { sort.Stable(byPosition(fs)) }
 
 // SortFindingsStable is SortFindings keeping the input order of findings that compare equal.
 func SortFindingsStable(fs []Finding) { sort.Stable(byPosition(fs)) }
 
-// CompareFindings orders two findings as SortFindings does: by file, line, column, rule and message.
+// CompareFindings orders two findings as SortFindings does: by file, line, column, main before related, rule and message; two related findings at one position keep their input order.
 func CompareFindings(a, b *Finding) int {
 	if c := strings.Compare(a.Pos.Filename, b.Pos.Filename); c != 0 {
 		return c
@@ -47,6 +47,14 @@ func CompareFindings(a, b *Finding) int {
 	}
 	if c := cmp.Compare(a.Pos.Column, b.Pos.Column); c != 0 {
 		return c
+	}
+	if ar, br := a.IsRelated(), b.IsRelated(); ar != br {
+		if ar {
+			return 1
+		}
+		return -1
+	} else if ar {
+		return 0
 	}
 	if c := strings.Compare(a.Rule, b.Rule); c != 0 {
 		return c
@@ -134,8 +142,19 @@ func sortedLines(fs []Finding) (lines int, ok bool) {
 	return lines, true
 }
 
+// RelatedInfo separates an analyzer name from the message of one of a diagnostic's related entries, which are reported
+// as findings of their own.
+const RelatedInfo = "(related information): "
+
+// IsRelated reports whether the finding is one of a diagnostic's related entries: its message starts with an analyzer
+// name followed by RelatedInfo.
+func (f Finding) IsRelated() bool {
+	i := strings.Index(f.Message, RelatedInfo)
+	return i > 0 && !strings.ContainsAny(f.Message[:i], " :")
+}
+
 // CapPerLinter keeps the first n findings of each linter in golangci-lint's cold-cache order: analyzer by analyzer, then
-// package directory, file, line and column. It cuts before the output sort and returns the survivors in output order.
+// package directory, file, line and column. A related entry counts against the cap and sorts under its main's analyzer. It cuts before the output sort and returns the survivors in output order.
 func CapPerLinter(fs []Finding, n int) []Finding {
 	sort.SliceStable(fs, func(i, j int) bool {
 		a, b := &fs[i], &fs[j]
@@ -165,6 +184,7 @@ func analyzerOf(f *Finding) string {
 		return ""
 	}
 	name, _, ok := strings.Cut(f.Message, ":")
+	name = strings.TrimSuffix(name, strings.TrimSuffix(RelatedInfo, ": "))
 	if !ok || strings.ContainsAny(name, " \t(") {
 		return ""
 	}
