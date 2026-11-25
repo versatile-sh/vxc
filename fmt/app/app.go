@@ -320,7 +320,7 @@ func chooseConfig(o *options, errOut io.Writer) (*config.Config, string, error) 
 
 func pipeline(cfg *config.Config, proj *gomod.Project, src *gomod.Source) (*format.Pipeline, error) {
 	s := cfg.Settings
-	p := &format.Pipeline{Project: proj, Source: src, TokenCheck: s.GoFmt.TokenCheck == nil || *s.GoFmt.TokenCheck}
+	p := &format.Pipeline{Warn: cfg.Enabled(config.Gci), Project: proj, Source: src, TokenCheck: s.GoFmt.TokenCheck == nil || *s.GoFmt.TokenCheck}
 	if cfg.Enabled(config.GoFmt) {
 		g := &format.GoFmt{Simplify: s.GoFmt.Simplify == nil || *s.GoFmt.Simplify}
 		for _, r := range s.GoFmt.RewriteRules {
@@ -490,9 +490,16 @@ func (r *runner) hold(size int64) func() {
 }
 
 type result struct {
-	text    []byte
-	err     error
-	changed bool
+	text     []byte
+	err      error
+	changed  bool
+	warnings []string
+}
+
+func warn(w io.Writer, msgs []string) {
+	for _, m := range msgs {
+		fmt.Fprintf(w, "level=warning msg=%s\n", strconv.Quote(m))
+	}
 }
 
 func (r *runner) stdin(in io.Reader) error {
@@ -508,6 +515,7 @@ func (r *runner) stdin(in io.Reader) error {
 	if err != nil {
 		return err
 	}
+	warn(r.errOut, res.Warnings)
 	res.Out = r.limit(src, res.Out)
 	var buf bytes.Buffer
 	changed := !bytes.Equal(src, res.Out)
@@ -570,6 +578,7 @@ func (r *runner) files(paths []string) error {
 			failed = true
 			continue
 		}
+		warn(r.errOut, res.warnings)
 		changed = changed || res.changed
 		if len(res.text) > 0 {
 			if _, err := r.out.Write(res.text); err != nil {
@@ -692,13 +701,13 @@ func (r *runner) one(c *format.Checker, f walk.File) result {
 		r.slow.Add(1)
 	}
 	if !res.Changed {
-		if r.cache != nil && r.o.lines == nil {
+		if r.cache != nil && r.o.lines == nil && len(res.Warnings) == 0 {
 			r.cache.Put(f.Path, info, key, res.Local, scope(f, src))
 		}
 		if r.o.mode == modePrint {
-			return result{text: bytes.Clone(src)}
+			return result{text: bytes.Clone(src), warnings: res.Warnings}
 		}
-		return result{}
+		return result{warnings: res.Warnings}
 	}
 	r.changed.Add(1)
 	if r.cache != nil {
