@@ -14,7 +14,7 @@ import (
 
 // FmtPeers are the formatters vxfmt is compared with, each with the vxfmt flags that select the same formatting.
 var FmtPeers = map[string][]string{
-	"gofmt":              {"-config", ".conform-gofmt.yml"},
+	"gofmt":              {"-no-config", "-enable", "gofmt", "-s=false"},
 	"gofmt-s":            {"-no-config"},
 	"gofumpt":            {"-no-config", "-enable", "gofumpt"},
 	"goimports":          {"-no-config", "-enable", "goimports"},
@@ -23,7 +23,6 @@ var FmtPeers = map[string][]string{
 }
 
 const (
-	plainGofmt        = "enable: [gofmt]\nsettings:\n  gofmt:\n    simplify: false\n"
 	onlyGolines       = "enable: [golines]\n"
 	golangciGoimports = "version: \"2\"\nformatters:\n  enable: [goimports]\n"
 	golangciLines     = "version: \"2\"\nformatters:\n  enable: [golines]\n"
@@ -96,10 +95,8 @@ func Vxfmt(base []string, bin string) Side {
 			if len(s.Peers) != 1 || !ok {
 				return Observation{}, fmt.Errorf("vxfmt runs against one formatter peer, got %v", s.Peers)
 			}
-			for name, text := range map[string]string{".conform-gofmt.yml": plainGofmt, ".conform-golines.yml": onlyGolines} {
-				if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o600); err != nil {
-					return Observation{}, err
-				}
+			if err := os.WriteFile(filepath.Join(dir, ".conform-golines.yml"), []byte(onlyGolines), 0o600); err != nil {
+				return Observation{}, err
 			}
 			env := append(Env(base, s), "VXFMT_CACHE="+filepath.Join(dir, ".conform-cache"), "XDG_CACHE_HOME="+filepath.Join(dir, ".conform-cache"))
 			args = append([]string{"-no-cache"}, args...)
