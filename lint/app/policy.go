@@ -56,9 +56,11 @@ func chooseConfig(f configFlags, root, modRoot string, warn io.Writer) (*rules.C
 		return nil, nil, "", errors.New("-config and -no-config cannot be used together")
 	case f.none:
 		return nil, nil, "none (-no-config): built-in defaults", nil
-	case f.path != "" && slices.Contains(migrate.GolangciNames, filepath.Base(f.path)):
-		dir := filepath.Dir(f.path)
-		return golangci(dir, dir, warn)
+	case f.path != "" && migrate.UnsupportedType(f.path) != "":
+		err := fmt.Errorf("can't load config: can't read viper config: Unsupported Config Type %q", migrate.UnsupportedType(f.path))
+		return nil, nil, "", asConfigError(err)
+	case f.path != "" && migrate.IsGolangci(f.path):
+		return golangci(root, modRoot, f.path, warn)
 	case f.path != "":
 		sec, err := config.Open(f.path, "lint", warn)
 		if err != nil {
@@ -75,7 +77,7 @@ func chooseConfig(f configFlags, root, modRoot string, warn io.Writer) (*rules.C
 	case f.explicit:
 		return nil, nil, "none: -rules or -typed names what runs, so no .golangci.yml is read", nil
 	}
-	return golangci(root, modRoot, warn)
+	return golangci(root, modRoot, "", warn)
 }
 
 func parseSection(sec config.Section, warn io.Writer) (*rules.Config, *delegation, string, error) {
@@ -86,8 +88,8 @@ func parseSection(sec config.Section, warn io.Writer) (*rules.Config, *delegatio
 	return cfg, nil, sec.String(), err
 }
 
-func golangci(dir, modRoot string, warn io.Writer) (*rules.Config, *delegation, string, error) {
-	cfg, d, err := readThrough(dir, modRoot, warn)
+func golangci(dir, modRoot, file string, warn io.Writer) (*rules.Config, *delegation, string, error) {
+	cfg, d, err := readThrough(dir, modRoot, file, warn)
 	err = asConfigError(err)
 	if d == nil {
 		return cfg, nil, "none: built-in defaults", err
@@ -95,8 +97,8 @@ func golangci(dir, modRoot string, warn io.Writer) (*rules.Config, *delegation, 
 	return cfg, d, d.config + " (golangci-lint config, read through)", err
 }
 
-func readThrough(dir, modRoot string, warn io.Writer) (*rules.Config, *delegation, error) {
-	res, ok, err := migrate.Golangci(dir, modRoot)
+func readThrough(dir, modRoot, file string, warn io.Writer) (*rules.Config, *delegation, error) {
+	res, ok, err := migrate.GolangciFile(dir, modRoot, file)
 	if err != nil || !ok {
 		return nil, nil, err
 	}

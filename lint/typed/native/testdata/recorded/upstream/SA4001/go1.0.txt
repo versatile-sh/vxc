@@ -1,0 +1,2 @@
+SA4001 CheckIneffectiveCopy/CheckIneffectiveCopy.go:10:6..120: "*&x will be simplified to x. It will not copy x." category="" url=""
+SA4001 CheckIneffectiveCopy/CheckIneffectiveCopy.go:9:6..83: "&*x will be simplified to x. It will not copy x." category="" url=""
