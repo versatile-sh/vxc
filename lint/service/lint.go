@@ -56,6 +56,9 @@ type Options struct {
 
 	// Shallow skips the function bodies that no rule reads, when every rule is a port.BodyRule; findings do not change.
 	Shallow bool
+	// ParseAllBodies, with Shallow, parses every function body into the node store instead of only validating the bodies
+	// no rule reads; a file off the store path gets go/parser's full tree.
+	ParseAllBodies bool
 	// FilterBodies tells which files Filter reads in full, the others may reach it with a nil AST; without it, a Filter
 	// forces the full parse of every file.
 	FilterBodies func(src []byte) bool
@@ -139,7 +142,7 @@ func LintFeed(feed func(emit func(path string)), opts Options) Result {
 	if opts.Workers < 1 {
 		opts.Workers = runtime.GOMAXPROCS(0)
 	}
-	r := &run{opts: opts, shallow: opts.Shallow && allBodyRules(opts.Rules) && (opts.Filter == nil || opts.FilterBodies != nil)}
+	r := &run{opts: opts, shallow: opts.Shallow && !opts.ParseAllBodies && allBodyRules(opts.Rules) && (opts.Filter == nil || opts.FilterBodies != nil)}
 	r.silent = !opts.KeepGenerated && allSilent(opts.Rules)
 	for _, rule := range opts.Rules {
 		if _, ok := rule.(port.PackageRule); ok {
@@ -550,12 +553,18 @@ func (r *run) checkStore(w *worker, in *port.File) ([]port.Finding, error) {
 		if w.sp.Lazy() {
 			began := w.start()
 			w.addFile()
-			err := w.sp.CheckBodies(w.fset, in.Path, in.Src)
-			w.stop(TimedPhase, "check-bodies", began)
+			check, phase := w.sp.CheckBodies, "check-bodies"
+			if r.opts.ParseAllBodies {
+				check, phase = w.sp.ParseBodies, "parse-bodies"
+			}
+			err := check(w.fset, in.Path, in.Src)
+			w.stop(TimedPhase, phase, began)
 			if err != nil {
 				return nil, err
 			}
-			r.countShallow(w, in)
+			if !r.opts.ParseAllBodies {
+				r.countShallow(w, in)
+			}
 		}
 		return local, nil
 	}
@@ -579,7 +588,7 @@ func (r *run) checkStore(w *worker, in *port.File) ([]port.Finding, error) {
 }
 
 func (r *run) parseBodies(w *worker, t shallow.Tree, rest []port.SyntaxRule, filtered bool, local *[]port.Finding, in *port.File) error {
-	if filtered {
+	if filtered || r.opts.ParseAllBodies {
 		return w.sp.ParseBodies(w.fset, in.Path, in.Src)
 	}
 	w.pickers = w.pickers[:0]

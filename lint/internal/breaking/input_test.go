@@ -11,7 +11,7 @@ import (
 const (
 	docRule                  = "doc-comment"
 	scaleRSSPerByte          = 50
-	scaleFullParseRSSPerByte = 100
+	scaleFullParseRSSPerByte = 50
 	ruleRSSGrowth            = 125
 )
 
