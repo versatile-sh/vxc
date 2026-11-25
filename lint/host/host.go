@@ -38,7 +38,7 @@ var Linters = []Linter{
 	configurable("errcheck", errcheckLinter),
 	named("errname", errname.New()),
 	named("goprintffuncname", printffuncname.Analyzer),
-	named("ineffassign", ineffassign.Analyzer),
+	configurable("ineffassign", ineffassignLinter),
 	checked("misspell", misspellLinter),
 	named("nilerr", nilerr.Analyzer),
 	named("nosprintfhostport", hostport.Analyzer),
@@ -85,4 +85,11 @@ func checked[S any](name string, build func(S) (*analysis.Analyzer, error)) Lint
 		}
 		return a, nil
 	}}
+}
+
+func ineffassignLinter(s typedapi.IneffassignSettings) *analysis.Analyzer {
+	if err := ineffassign.Analyzer.Flags.Set("check-escaping-errors", strconv.FormatBool(s.CheckEscapingErrors)); err != nil {
+		panic(err)
+	}
+	return ineffassign.Analyzer
 }

@@ -143,6 +143,14 @@ func factAnalyzers(as []*analysis.Analyzer) []*analysis.Analyzer {
 // analyzer that takes none; the staticcheck entry replaces staticcheck.conf for every staticcheck check.
 func Configure(as []Analyzer, settings map[string]map[string]any) ([]Analyzer, error) {
 	out := slices.Clone(as)
+	host.ResetStaticcheck()
+	for i := range out {
+		if _, named := settings[out[i].Name]; !named && out[i].Configure != nil {
+			if _, err := out[i].Configure(nil); err != nil {
+				return nil, err
+			}
+		}
+	}
 	for name, s := range settings {
 		if name == "staticcheck" {
 			if err := host.ConfigureStaticcheck(s); err != nil {

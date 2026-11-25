@@ -13,6 +13,7 @@ import (
 	"runtime/debug"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/versatile-sh/vxc/kit/cache"
@@ -79,7 +80,11 @@ func (Host) Run(ctx context.Context, r typedapi.Request) (typedapi.Outcome, erro
 	return run(ctx, r, state{})
 }
 
+var runMu sync.Mutex
+
 func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, error) {
+	runMu.Lock()
+	defer runMu.Unlock()
 	t, err := tune(r.Off)
 	if err != nil {
 		return typedapi.Outcome{}, err
