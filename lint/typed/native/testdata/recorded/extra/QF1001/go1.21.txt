@@ -24,3 +24,5 @@ QF1001 shapes/shapes.go:39:6..727: "could apply De Morgan's law" category="" url
 QF1001 shapes/shapes.go:40:6..749: "could apply De Morgan's law" category="" url="" fix "Apply De Morgan's law" [shapes/shapes.go:40:6..749 -> "x != y || !a"]
 QF1001 shapes/shapes.go:8:6..170: "could apply De Morgan's law" category="" url="" fix "Apply De Morgan's law" [shapes/shapes.go:8:6..170 -> "!a || !b"]
 QF1001 shapes/shapes.go:9:6..185: "could apply De Morgan's law" category="" url="" fix "Apply De Morgan's law" [shapes/shapes.go:9:6..185 -> "!a && !b"]
+SA5002 shapes/shapes.go:34:2..650: "this loop will spin, using 100% CPU" category="" url=""
+SA5002 shapes/shapes.go:34:2..655: "loop condition never changes or has a race condition" category="" url=""

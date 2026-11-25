@@ -1,0 +1,1 @@
+SA1005 CheckExec/CheckExec.go:7:15..86: "first argument to exec.Command looks like a shell command, but a program name or path are expected" category="" url=""

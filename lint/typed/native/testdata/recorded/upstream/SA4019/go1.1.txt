@@ -1,0 +1,1 @@
+SA4019 CheckDuplicateBuildConstraints/CheckDuplicateBuildConstraints.go:5:1..148: "identical build constraints \"one two three go1.1\" and \"three one two go1.1\"" category="" url=""

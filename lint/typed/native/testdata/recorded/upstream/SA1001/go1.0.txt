@@ -1,0 +1,2 @@
+SA1001 CheckTemplate/CheckTemplate.go:12:19..163: "template: :1: bad character U+007D '}'" category="" url=""
+SA1001 CheckTemplate/CheckTemplate.go:16:19..269: "template: :1: bad character U+007D '}'" category="" url=""
