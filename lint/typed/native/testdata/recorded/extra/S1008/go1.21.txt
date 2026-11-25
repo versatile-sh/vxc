@@ -1,3 +1,5 @@
+QF1001 shapes/shapes.go:49:5..546: "could apply De Morgan's law" category="" url="" fix "Apply De Morgan's law" [shapes/shapes.go:49:5..546 -> "(!a || !b)"]
+QF1001 shapes/shapes.go:505:5..5554: "could apply De Morgan's law" category="" url="" fix "Apply De Morgan's law" [shapes/shapes.go:505:5..5554 -> "(pair{1, 2} != p)"]
 S1008 calls/calls.go:12:2..225: "should use 'return one[int](x) <= 0' instead of 'if one[int](x) > 0 { return false }; return true'" category="" url=""
 S1008 calls/calls.go:19:2..318: "should use 'return two[int, string](x) <= 0' instead of 'if two[int, string](x) > 0 { return false }; return true'" category="" url=""
 S1008 calls/calls.go:26:2..400: "should use 'return c.Len() <= 0' instead of 'if c.Len() > 0 { return false }; return true'" category="" url=""

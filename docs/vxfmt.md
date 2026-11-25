@@ -47,7 +47,11 @@ vxfmt version
 
 With no path, vxfmt formats standard input; like gofmt, it accepts a program fragment there. Exit status: 0 when done,
 1 when `-check` or `-d` found a file to change (or `migrate` found nothing), 2 when a file could not be read, parsed or
-written, or on a bad flag or config. A file that fails does not stop the others.
+written, or on a bad flag or config, 3 when a file has no package clause under a configuration. A file that fails does
+not stop the others. Under a configuration (a `.vxfmt.yml` or a `vxc.yml` fmt section), or whenever gci is enabled, a
+formatter that fails on a file is logged as `level=warning msg="(<formatter>) formatting file x.go: ..."` on standard
+error, the file is left as it was and the exit status stays 0, as `golangci-lint fmt` does; with no configuration, a
+failure exits 2 as gofmt does, and `-enable` alone does not change that.
 
 ## Language server
 

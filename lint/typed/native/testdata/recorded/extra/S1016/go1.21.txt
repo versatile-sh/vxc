@@ -1,0 +1,10 @@
+S1016 shapes/shapes.go:39:6..426: "should convert b (type B) to A instead of using struct literal" category="" url="" fix "Use type conversion" [shapes/shapes.go:39:6..426 -> "A(b)"]
+S1016 shapes/shapes.go:40:6..443: "should convert b (type B) to A instead of using struct literal" category="" url="" fix "Use type conversion" [shapes/shapes.go:40:6..443 -> "A(b)"]
+S1016 shapes/shapes.go:41:6..466: "should convert b (type B) to A instead of using struct literal" category="" url="" fix "Use type conversion" [shapes/shapes.go:41:6..466 -> "A(b)"]
+S1016 shapes/shapes.go:42:6..489: "should convert t (type Tagged) to A instead of using struct literal" category="" url="" fix "Use type conversion" [shapes/shapes.go:42:6..489 -> "A(t)"]
+S1016 shapes/shapes.go:45:8..553: "should convert b (type B) to A instead of using struct literal" category="" url="" fix "Use type conversion" [shapes/shapes.go:45:8..553 -> "A(b)"]
+S1016 shapes/shapes.go:50:6..679: "should convert ab (type AliasB) to A instead of using struct literal" category="" url="" fix "Use type conversion" [shapes/shapes.go:50:6..679 -> "A(ab)"]
+S1016 shapes/shapes.go:51:6..707: "should convert b (type B) to AliasB instead of using struct literal" category="" url="" fix "Use type conversion" [shapes/shapes.go:51:6..707 -> "AliasB(b)"]
+S1016 shapes/shapes.go:60:6..924: "should convert b (type B) to A instead of using struct literal" category="" url="" fix "Use type conversion" [shapes/shapes.go:60:6..924 -> "A(b)"]
+S1016 shapes/shapes.go:75:9..1044: "should convert g (type G[int]) to H[int] instead of using struct literal" category="" url="" fix "Use type conversion" [shapes/shapes.go:75:9..1044 -> "H[int](g)"]
+unparam shapes/shapes.go:38:30..0: "converts - c is unused" category="" url=""

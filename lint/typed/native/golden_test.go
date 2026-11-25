@@ -23,12 +23,22 @@ type edit struct {
 }
 
 func applyEdits(src []byte, edits []edit) string {
-	slices.SortStableFunc(edits, func(a, b edit) int { return b.start - a.start })
-	out := string(src)
-	for _, e := range edits {
-		out = out[:e.start] + e.text + out[e.end:]
+	sorted := slices.Clone(edits)
+	slices.SortStableFunc(sorted, func(a, b edit) int {
+		if a.start != b.start {
+			return a.start - b.start
+		}
+		return a.end - b.end
+	})
+	var out strings.Builder
+	at := 0
+	for _, e := range sorted {
+		out.Write(src[at:e.start])
+		out.WriteString(e.text)
+		at = e.end
 	}
-	return out
+	out.Write(src[at:])
+	return out.String()
 }
 
 func goldenProblems(pass *analysis.Pass, ds []analysis.Diagnostic) []string {
@@ -150,7 +160,7 @@ func TestFixesOfPortedChecksAreTheGoldenFilesOfUpstream(t *testing.T) {
 		})
 	}
 	t.Cleanup(func() {
-		for _, c := range []string{"QF1008", "QF1010", "QF1012", "SA1012", "SA4026"} {
+		for _, c := range []string{"QF1001", "QF1003", "QF1008", "QF1010", "QF1012", "S1001", "S1004", "S1016", "S1033", "SA1008", "SA1012", "SA1013", "SA4026", "SA6005", "ST1017"} {
 			if checked[c] == 0 && !t.Failed() {
 				t.Errorf("no golden file of upstream was compared for %s", c)
 			}
