@@ -17,7 +17,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
 | syntax linters | 1 | 5 | 4 | 0 | 37 | 47 |
-| typed linters | 1 | 11 | 1 | 0 | 55 | 68 |
+| typed linters | 2 | 10 | 1 | 0 | 55 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
 ## Table
@@ -55,7 +55,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | depguard | 109 | partial | `deny-import` | `github.com/OpenPeeDeeP/depguard/v2` | v2.2.1 | GPL-3.0 | A | Syntax |  |  |  | deny lists and file filters; not yet: `allow` lists; upstream is GPL-3.0, so reimplemented, not hosted; a `.golangci.yml` read directly delegates it to golangci-lint when its options go beyond the native rule |
 | usestdlibvars | 109 | missing |  | `github.com/sashamelentyev/usestdlibvars` | v1.29.0 | MIT | A | Syntax |  |  |  |  |
 | bidichk | 108 | missing |  | `github.com/breml/bidichk` | v0.3.4 | MIT | A | Syntax |  |  |  |  |
-| wastedassign | 107 | hosted | `typed wastedassign` | `github.com/sanposhiho/wastedassign/v2` | v2.1.0 | MIT | A | TypesInfo |  | yes |  |  |
+| wastedassign | 107 | native | `typed wastedassign` | `github.com/sanposhiho/wastedassign/v2` | v2.1.0 | MIT | A | TypesInfo |  | yes |  |  |
 | testifylint | 106 | missing |  | `github.com/Antonboom/testifylint` | v1.6.4 | MIT | A | TypesInfo |  |  |  |  |
 | makezero | 104 | missing |  | `github.com/ashanbrown/makezero/v2` | v2.2.1 | Apache-2.0 | A | TypesInfo |  |  |  |  |
 | prealloc | 104 | missing |  | `github.com/alexkohler/prealloc` | v1.1.0 | MIT | A | TypesInfo |  |  |  |  |

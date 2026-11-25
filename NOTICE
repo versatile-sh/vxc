@@ -121,3 +121,12 @@ fixtures split into packages. The checks, messages and positions are unchanged; 
 functions of the package being analysed instead of the whole program, the count of declarations per directory, which is
 kept for the run and read from the files the pass already parsed, and the driver, which is a go/analysis analyzer with
 golangci-lint's settings. The licence text is in lint/typed/native/unparam/LICENSE.
+
+lint/typed/native/wastedassign/wastedassign.go is the wastedassign linter of github.com/sanposhiho/wastedassign/v2 v2.1.0
+(https://github.com/sanposhiho/wastedassign), MIT License, Copyright (c) 2020 Kensei Nakada, and
+lint/typed/native/testdata/upstream/wastedassign/go1.22/a/a.go is its testdata/src/a/a.go with the expectation notes
+rewritten. The reports, messages and positions are unchanged; changed are the rest of a block, which is sliced instead
+of rebuilt for each instruction, the SSA program, which creates only the imported packages whose functions and variables
+the package names and builds no package initializer, the stores that upstream drops after searching, which are skipped
+before the search (position and type-switch checks), and the driver, which is a go/analysis analyzer. The licence text is
+in lint/typed/native/wastedassign/LICENSE.

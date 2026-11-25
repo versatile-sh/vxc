@@ -64,3 +64,5 @@ unparam shapes/shapes.go:269:25..0: "two - result 1 (error) is always nil" categ
 unparam shapes/shapes.go:27:21..0: "parens - a is unused" category="" url=""
 unparam shapes/shapes.go:27:24..0: "parens - b is unused" category="" url=""
 unparam shapes/shapes.go:315:16..0: "elseIf - y is unused" category="" url=""
+wastedassign shapes/shapes.go:337:2..0: "assigned to z, but never used afterwards" category="" url=""
+wastedassign shapes/shapes.go:410:3..0: "assigned to x, but never used afterwards" category="" url=""

@@ -73,55 +73,58 @@ func (e *OptionError) Unwrap() error { return e.Err }
 // Config is a parsed configuration file with its extends already merged in. A nil *Config means no file: every rule on at
 // error, nolint-unused off, nothing excluded; the caller leaves out the schema's Off rules.
 type Config[O any] struct {
-	Rules      Levels
-	Categories Levels
-	Options    O
-	Overrides  []Override
-	Exclude    []Glob
-	ExcludeRE  []Regexp
-	Exclusions []Exclusion
-	FullParse  bool
-	Typed      []string
-	TypedOpts  map[string]map[string]any
-	Engine     Engine
-	EngineExe  string
-	Settings   map[string]any
-	Dir        string
-	NoCache    bool
-	NoUniq     bool
-	MaxSame    int
-	BuildTags  []string
-	Memory     memory.Config
-	cats       map[string]string
-	off        []string
-	nodes      []*yaml.Node
-	fullSet    bool
-	cacheSet   bool
-	uniqSet    bool
-	maxSameSet bool
-	force      []string
+	Rules        Levels
+	Categories   Levels
+	Options      O
+	Overrides    []Override
+	Exclude      []Glob
+	ExcludeRE    []Regexp
+	Exclusions   []Exclusion
+	FullParse    bool
+	Typed        []string
+	TypedOpts    map[string]map[string]any
+	Engine       Engine
+	EngineExe    string
+	Settings     map[string]any
+	Dir          string
+	NoCache      bool
+	NoUniq       bool
+	MaxSame      int
+	MaxPerLinter int
+	BuildTags    []string
+	Memory       memory.Config
+	cats         map[string]string
+	off          []string
+	nodes        []*yaml.Node
+	fullSet      bool
+	cacheSet     bool
+	uniqSet      bool
+	maxSameSet   bool
+	maxPerSet    bool
+	force        []string
 }
 
 type layer[O any] struct {
-	Extends    []Ref                     `yaml:"extends"`
-	Categories Levels                    `yaml:"categories"`
-	Rules      Levels                    `yaml:"rules"`
-	Options    O                         `yaml:"options"`
-	Overrides  []layerOverride[O]        `yaml:"overrides"`
-	Exclude    []Glob                    `yaml:"exclude"`
-	ExcludeRE  []Regexp                  `yaml:"exclude-regexp"`
-	Exclusions []Exclusion               `yaml:"exclusions"`
-	FullParse  *bool                     `yaml:"full-parse"`
-	Typed      []string                  `yaml:"typed"`
-	TypedOpts  map[string]map[string]any `yaml:"typed-options"`
-	Engine     Engine                    `yaml:"typed-engine"`
-	EngineExe  string                    `yaml:"typed-executable"`
-	Settings   map[string]any            `yaml:"settings"`
-	Cache      *bool                     `yaml:"cache"`
-	Uniq       *bool                     `yaml:"uniq-by-line"`
-	MaxSame    *int                      `yaml:"max-same-issues"`
-	BuildTags  []string                  `yaml:"build-tags"`
-	Memory     memory.Config             `yaml:"memory"`
+	Extends      []Ref                     `yaml:"extends"`
+	Categories   Levels                    `yaml:"categories"`
+	Rules        Levels                    `yaml:"rules"`
+	Options      O                         `yaml:"options"`
+	Overrides    []layerOverride[O]        `yaml:"overrides"`
+	Exclude      []Glob                    `yaml:"exclude"`
+	ExcludeRE    []Regexp                  `yaml:"exclude-regexp"`
+	Exclusions   []Exclusion               `yaml:"exclusions"`
+	FullParse    *bool                     `yaml:"full-parse"`
+	Typed        []string                  `yaml:"typed"`
+	TypedOpts    map[string]map[string]any `yaml:"typed-options"`
+	Engine       Engine                    `yaml:"typed-engine"`
+	EngineExe    string                    `yaml:"typed-executable"`
+	Settings     map[string]any            `yaml:"settings"`
+	Cache        *bool                     `yaml:"cache"`
+	Uniq         *bool                     `yaml:"uniq-by-line"`
+	MaxSame      *int                      `yaml:"max-same-issues"`
+	MaxPerLinter *int                      `yaml:"max-issues-per-linter"`
+	BuildTags    []string                  `yaml:"build-tags"`
+	Memory       memory.Config             `yaml:"memory"`
 }
 
 type layerOverride[O any] struct {
@@ -281,6 +284,9 @@ func parse[O any](s Section, schema Schema[O], stack []string) (*Config[O], erro
 	if l.MaxSame != nil {
 		own.MaxSame, own.maxSameSet = *l.MaxSame, true
 	}
+	if l.MaxPerLinter != nil {
+		own.MaxPerLinter, own.maxPerSet = *l.MaxPerLinter, true
+	}
 	own.BuildTags = l.BuildTags
 	c.overlay(own)
 	for _, n := range c.nodes {
@@ -374,6 +380,9 @@ func (c *Config[O]) overlay(p *Config[O]) {
 	}
 	if p.maxSameSet {
 		c.MaxSame, c.maxSameSet = p.MaxSame, true
+	}
+	if p.maxPerSet {
+		c.MaxPerLinter, c.maxPerSet = p.MaxPerLinter, true
 	}
 	if p.BuildTags != nil {
 		c.BuildTags = p.BuildTags

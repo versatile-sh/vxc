@@ -6,7 +6,7 @@ source: "docs/vxlint.schema.json"
 
 {/* i18n-meta:a55a7f8edb79 */}
 
-{/* i18n-section:cc43018305f8 */}
+{/* i18n-section:3cef393645d2 */}
 
 O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adicione esta linha no topo para completar e validar em editores que usam o servidor de linguagem YAML:
 
@@ -25,6 +25,7 @@ O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adici
 | `full-parse` | booleano | Faz o parse de todo corpo de função para a árvore, mesmo quando nenhuma regra o lê; um erro de sintaxe dentro de um corpo é reportado de qualquer forma. |
 | `uniq-by-line` | booleano | true (o padrão, como issues.uniq-by-line do golangci-lint) mantém um achado por arquivo e linha, o da regra que ordena primeiro; false reporta todos os achados. |
 | `max-same-issues` | inteiro | Mantém no máximo esta quantidade de achados com a mesma mensagem, como issues.max-same-issues do golangci-lint; 0 (o padrão) não tem limite. |
+| `max-issues-per-linter` | inteiro | Mantém no máximo esta quantidade de achados de cada linter, depois de max-same-issues, como issues.max-issues-per-linter do golangci-lint; 0 (o padrão) é sem limite. |
 | `build-tags` | lista de strings | Build tags sob as quais arquivos e analisadores tipados são selecionados, como run.build-tags do golangci-lint; -tags vence. |
 | `cache` | booleano | false roda sem o cache de resultados, como --no-cache; o padrão reaproveita os achados de arquivos que não mudaram. |
 | `memory` | mapa | Configurações de memória do runtime Go. GOGC e GOMEMLIMIT no ambiente vencem; depois esta chave da seção da ferramenta; depois o memory: de nível superior em vxc.yml; depois o padrão da ferramenta. Configurável. |
@@ -186,6 +187,18 @@ Mantém no máximo esta quantidade de achados com a mesma mensagem, como issues.
 
 ```yaml
 max-same-issues: 3
+```
+
+{/* i18n-section:d647681a3e91 */}
+
+## `max-issues-per-linter`
+
+Tipo: inteiro.
+
+Mantém no máximo esta quantidade de achados de cada linter, depois de max-same-issues, como issues.max-issues-per-linter do golangci-lint; 0 (o padrão) é sem limite.
+
+```yaml
+max-issues-per-linter: 50
 ```
 
 {/* i18n-section:4fa6ac48faee */}
