@@ -374,7 +374,8 @@ func (p *printer) writeCommentPrefix(pos, next token.Position, prev *ast.Comment
 		return
 	}
 
-	if pos.Line == p.last.Line && (prev == nil || prev.Text[1] != '/') {
+	joined := tok == token.LBRACE && p.impliedSemi
+	if (pos.Line == p.last.Line || joined) && (prev == nil || prev.Text[1] != '/') {
 		// comment on the same line as last item:
 		// separate with at least one separator
 		hasSep := false
@@ -404,7 +405,7 @@ func (p *printer) writeCommentPrefix(pos, next token.Position, prev *ast.Comment
 		// make sure there is at least one separator
 		if !hasSep {
 			sep := byte('\t')
-			if pos.Line == next.Line {
+			if pos.Line == next.Line || joined {
 				// next item is on the same line as the comment
 				// (which must be a /*-style comment): separate
 				// with a blank instead of a tab
@@ -805,7 +806,7 @@ func (p *printer) intersperseComments(next token.Position, tok token.Token) (wro
 		// use that information to decide more directly.
 		needsLinebreak := false
 		if p.mode&noExtraBlank == 0 &&
-			last.Text[1] == '*' && p.lineFor(last.Pos()) == next.Line &&
+			last.Text[1] == '*' && (p.lineFor(last.Pos()) == next.Line || tok == token.LBRACE && p.impliedSemi) &&
 			tok != token.COMMA &&
 			(tok != token.RPAREN || p.prevOpen == token.LPAREN) &&
 			(tok != token.RBRACK || p.prevOpen == token.LBRACK) {

@@ -249,7 +249,8 @@ func (p *printer) writeCommentPrefix(at, next position, prev *comment, tok token
 	if len(p.output) == 0 {
 		return
 	}
-	if at.Line == p.last.Line && (prev == nil || prev.text[1] != '/') {
+	joined := tok == token.LBRACE && p.impliedSemi
+	if (at.Line == p.last.Line || joined) && (prev == nil || prev.text[1] != '/') {
 		hasSep := false
 		if prev == nil {
 			j := 0
@@ -271,7 +272,7 @@ func (p *printer) writeCommentPrefix(at, next position, prev *comment, tok token
 		}
 		if !hasSep {
 			sep := byte('\t')
-			if at.Line == next.Line {
+			if at.Line == next.Line || joined {
 				sep = ' '
 			}
 			p.writeByte(sep, 1)
@@ -515,7 +516,7 @@ func (p *printer) intersperseComments(next position, tok token.Token) (wroteNewl
 	}
 	needsLinebreak := false
 	if p.mode&noExtraBlank == 0 &&
-		last.text[1] == '*' && p.lineFor(last.slash) == next.Line &&
+		last.text[1] == '*' && (p.lineFor(last.slash) == next.Line || tok == token.LBRACE && p.impliedSemi) &&
 		tok != token.COMMA &&
 		(tok != token.RPAREN || p.prevOpen == token.LPAREN) &&
 		(tok != token.RBRACK || p.prevOpen == token.LBRACK) {

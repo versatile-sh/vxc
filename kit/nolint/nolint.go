@@ -60,12 +60,15 @@ func Parse(fset *token.FileSet, f *ast.File) *Index {
 	x := &Index{}
 	var found []*ast.Comment
 	blocks := map[*ast.Comment]block{}
+	leaders := map[*ast.Comment]bool{}
 	for _, cg := range f.Comments {
+		first := true
 		for _, c := range cg.List {
 			if _, _, ok := read(c.Text); ok {
 				from := fset.PositionFor(cg.Pos(), false)
 				found = append(found, c)
 				blocks[c] = block{from.Line, fset.PositionFor(cg.End(), false).Line, from.Column}
+				leaders[c], first = first, false
 			}
 		}
 	}
@@ -82,7 +85,11 @@ func Parse(fset *token.FileSet, f *ast.File) *Index {
 		e := newEntry(fset.PositionFor(c.Pos(), false), list, bare)
 		x.entries = append(x.entries, e)
 		b := blocks[c]
-		x.spans = append(x.spans, span{b.from, max(b.to, last[b.next()]), e})
+		to := b.to
+		if leaders[c] {
+			to = max(to, last[b.next()])
+		}
+		x.spans = append(x.spans, span{b.from, to, e})
 	}
 	return x
 }
@@ -137,11 +144,11 @@ func ends(fset *token.FileSet, f *ast.File, want []start) map[start]int {
 	}
 	ast.Inspect(f, func(n ast.Node) bool {
 		switch n.(type) {
-		case nil, *ast.Comment, *ast.CommentGroup:
+		case nil:
 			return false
-		case *ast.File:
+		case *ast.File, *ast.Comment, *ast.CommentGroup:
 		default:
-			if n.Pos().IsValid() && n.End().IsValid() && (n.End() < lo || n.Pos() > hi) {
+			if from, to := bounds(n); from.IsValid() && to.IsValid() && (to < lo || from > hi) {
 				return false
 			}
 		}
@@ -153,11 +160,45 @@ func ends(fset *token.FileSet, f *ast.File, want []start) map[start]int {
 	return last
 }
 
+func bounds(n ast.Node) (from, to token.Pos) {
+	from, to = n.Pos(), n.End()
+	widen := func(g *ast.CommentGroup) {
+		if g != nil {
+			from, to = min(from, g.Pos()), max(to, g.End())
+		}
+	}
+	switch n := n.(type) {
+	case *ast.DeclStmt:
+		f, t := bounds(n.Decl)
+		from, to = min(from, f), max(to, t)
+	case *ast.GenDecl:
+		widen(n.Doc)
+		for _, s := range n.Specs {
+			f, t := bounds(s)
+			from, to = min(from, f), max(to, t)
+		}
+	case *ast.FuncDecl:
+		widen(n.Doc)
+	case *ast.ValueSpec:
+		widen(n.Doc)
+		widen(n.Comment)
+	case *ast.TypeSpec:
+		widen(n.Doc)
+		widen(n.Comment)
+	case *ast.ImportSpec:
+		widen(n.Doc)
+		widen(n.Comment)
+	case *ast.Field:
+		widen(n.Doc)
+		widen(n.Comment)
+	}
+	return from, to
+}
+
 func endsAll(fset *token.FileSet, f *ast.File, want []start) map[start]int {
 	last := make(map[start]int, len(want))
 	ast.Inspect(f, func(n ast.Node) bool {
-		switch n.(type) {
-		case nil, *ast.Comment, *ast.CommentGroup:
+		if n == nil {
 			return false
 		}
 		pos := fset.PositionFor(n.Pos(), false)
