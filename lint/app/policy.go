@@ -212,7 +212,7 @@ func dropExcluded(cfg *rules.Config, rel, file string, src []byte, in []port.Fin
 			if !loaded {
 				loaded = true
 				if src == nil {
-					src, _ = os.ReadFile(file)
+					src, _ = os.ReadFile(filepath.Clean(file))
 				}
 				lines = strings.Split(string(src), "\n")
 			}
