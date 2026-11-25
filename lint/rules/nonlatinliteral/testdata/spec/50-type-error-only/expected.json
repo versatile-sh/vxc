@@ -1,0 +1,10 @@
+[
+ {
+  "linter": "typecheck",
+  "text": ": # spec.example/p\n./a.go:7:13: cannot use \"x\" (untyped string constant) as int value in variable declaration",
+  "file": "a.go",
+  "line": 1,
+  "column": 0,
+  "offset": 0
+ }
+]

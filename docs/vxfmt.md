@@ -28,7 +28,7 @@ vxfmt version
 |---|---|
 | (none) | Print the formatted source of each file, as gofmt does |
 | `-l` | List the files whose formatting differs |
-| `-w` | Rewrite those files in place (atomically, keeping their mode; a symbolic link named on the command line is followed, so its target is rewritten and the link stays); with `-l`, also list them |
+| `-w` | Rewrite those files in place (in the same inode, as gofmt does, so every hard link to a file sees the new text; keeping their mode; a symbolic link named on the command line is followed, so its target is rewritten and the link stays; as gofmt does, a backup `<name>.<random>` is written beside the file first, the original is restored if the write fails, and the backup is removed on success); with `-l`, also list them |
 | `-d` | Print a unified diff per file, in gofmt's format; `-l`, `-w` and `-d` combine as in gofmt, and the exit status is 1 when `-d` found a file to change |
 | `-check` | List the files that differ and exit 1 when one does: the CI mode |
 | `-config file` | Use this `.vxfmt.yml`, or the `fmt:` section of this `vxc.yml`, instead of the nearest one up from the current directory |

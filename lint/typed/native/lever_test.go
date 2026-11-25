@@ -1,0 +1,124 @@
+package native_test
+
+import (
+	"path/filepath"
+	"slices"
+	"testing"
+
+	"golang.org/x/tools/go/analysis"
+
+	"github.com/versatile-sh/vxc/kit/cache"
+	"github.com/versatile-sh/vxc/kit/port"
+	"github.com/versatile-sh/vxc/lint/typed"
+)
+
+func findings(t *testing.T, dir string, loader typed.Loader, store cache.Store, change func(*typed.Options)) typed.Result {
+	t.Helper()
+	as, err := typed.Select(typed.Ported())
+	if err != nil {
+		t.Fatal(err)
+	}
+	opts := typed.Options{Dir: dir, Patterns: []string{"./..."}, Analyzers: as, Loader: loader, Store: store, Levers: typed.AllLevers()}
+	if change != nil {
+		change(&opts)
+	}
+	res, err := typed.Run(t.Context(), opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Errors) > 0 {
+		t.Fatalf("%s: %d errors, first: %v", dir, len(res.Errors), res.Errors[0])
+	}
+	return res
+}
+
+func sameFindings(t *testing.T, what string, got, want []port.Finding) {
+	t.Helper()
+	if !slices.Equal(got, want) {
+		t.Errorf("%s: %d findings, the native run has %d", what, len(got), len(want))
+	}
+}
+
+func TestTheNativeLeverChangesNoFinding(t *testing.T) {
+	total := 0
+	for _, f := range fixtures(t) {
+		t.Run(filepath.Join(f.set, f.check, f.version), func(t *testing.T) {
+			dir, store := f.module(t), cache.NewMemory()
+			native := findings(t, dir, loader(dir), store, nil)
+			hosted := findings(t, dir, loader(dir), store, func(o *typed.Options) { o.Levers.Native = false })
+			kept := findings(t, dir, loader(dir), store, func(o *typed.Options) { o.Hosted = typed.Ported() })
+			again := findings(t, dir, loader(dir), store, nil)
+			sameFindings(t, "every check hosted", hosted.Findings, native.Findings)
+			sameFindings(t, "each check kept hosted", kept.Findings, native.Findings)
+			sameFindings(t, "the native run from the cache", again.Findings, native.Findings)
+			if hosted.Stats.Checked == 0 {
+				t.Error("the hosted run replayed the entries of the native run")
+			}
+			if again.Stats.Checked != 0 {
+				t.Errorf("the second native run checked %d packages again", again.Stats.Checked)
+			}
+			total += len(native.Findings)
+		})
+	}
+	if total == 0 {
+		t.Fatal("no finding was compared")
+	}
+}
+
+func deprecatedUses(t *testing.T, dir string, store cache.Store, names []string, change func(*typed.Options)) typed.Result {
+	t.Helper()
+	as, err := typed.Select(names)
+	if err != nil {
+		t.Fatal(err)
+	}
+	opts := typed.Options{Dir: dir, Patterns: []string{"./use/..."}, Analyzers: as, Loader: loader(dir), Store: store, Levers: typed.AllLevers()}
+	if change != nil {
+		change(&opts)
+	}
+	res, err := typed.Run(t.Context(), opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Errors) > 0 {
+		t.Fatalf("%d errors, first: %v", len(res.Errors), res.Errors[0])
+	}
+	res.Findings = slices.DeleteFunc(res.Findings, func(f port.Finding) bool { return f.Rule != "SA1019" })
+	return res
+}
+
+func TestNativeFactsAnswerTheSameFromTheCacheAndForEveryLever(t *testing.T) {
+	f := fixture{set: "extra", check: "SA1019", version: "go1.21", dir: filepath.Join("testdata", "extra", "SA1019", "go1.21")}
+	dir, store := f.module(t), cache.NewMemory()
+	hosted := deprecatedUses(t, dir, nil, []string{"SA1019"}, func(o *typed.Options) { o.Levers.Native = false })
+	if len(hosted.Findings) == 0 {
+		t.Fatal("the hosted SA1019 reports nothing on the fixture")
+	}
+	cold := deprecatedUses(t, dir, store, []string{"SA1019"}, nil)
+	warm := deprecatedUses(t, dir, store, []string{"SA1019", "copylocks"}, nil)
+	unscoped := deprecatedUses(t, dir, nil, []string{"SA1019"}, func(o *typed.Options) { o.Levers.ScopedFacts = false })
+	sameFindings(t, "native, cold cache", cold.Findings, hosted.Findings)
+	sameFindings(t, "native, the facts of the dependencies read from the cache", warm.Findings, hosted.Findings)
+	sameFindings(t, "native, facts of every analyzer", unscoped.Findings, hosted.Findings)
+	if warm.Stats.Hits == 0 || warm.Stats.Checked == 0 {
+		t.Fatalf("the second run must replay the dependencies and check the roots again: %d hits, %d checked", warm.Stats.Hits, warm.Stats.Checked)
+	}
+}
+
+func TestTheOracleCatchesAWrongFact(t *testing.T) {
+	f := fixture{set: "extra", check: "SA1019", version: "go1.21", dir: filepath.Join("testdata", "extra", "SA1019", "go1.21")}
+	p := slices.IndexFunc(ported(), func(p pair) bool { return p.want.Name == "SA1019" })
+	right := ported()[p]
+	wrong := right
+	wrong.facts = func(pass *analysis.Pass) (hosted, native []string) {
+		hosted, native = right.facts(pass)
+		return hosted, native[min(1, len(native)):]
+	}
+	if v := f.compare(t, []pair{right})["SA1019"]; v.facts == 0 || len(v.diffs) != 0 {
+		t.Fatalf("the right facts: %d compared, %d differences", v.facts, len(v.diffs))
+	}
+	v := f.compare(t, []pair{wrong})["SA1019"]
+	if len(v.diffs) == 0 {
+		t.Fatalf("a lost fact was not caught over %d facts", v.facts)
+	}
+	t.Logf("%d facts compared, %d differences, first: %.200s", v.facts, len(v.diffs), v.diffs[0])
+}

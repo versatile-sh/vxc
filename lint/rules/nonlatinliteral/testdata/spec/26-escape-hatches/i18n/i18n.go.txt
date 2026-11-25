@@ -1,0 +1,18 @@
+package i18n
+
+func T(s string) string { return s }
+
+func U(s string) string { return s }
+
+func G[X any](x X) X { return x }
+
+type Msg struct {
+	ID    string
+	Other string
+}
+
+func (m Msg) M(s string) string { return s }
+
+type Raw string
+
+type Vec []string

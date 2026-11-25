@@ -150,13 +150,8 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	for _, linter := range []string{"staticcheck", "gosimple", "stylecheck"} {
 		if family, ok := families[linter]; ok && sel.on(linter) {
 			s := d.obj(settings, linter)
-			st, note := Migrated, ""
-			if p.delegateGaps {
-				p.staticcheckSettings(s)
-			} else if len(s) > 1 || len(s) == 1 && s["checks"] == nil {
-				st, note = Partial, "the checks run as typed analyzers; initialisms, dot-import-whitelist and http-status-code-whitelist are read from staticcheck.conf, not from this file"
-			}
-			p.useTyped(source, linter, staticcheckChecks(d.strs(s, "checks"), family), st, note)
+			p.staticcheckSettings(s)
+			p.useTyped(source, linter, staticcheckChecks(d.strs(s, "checks"), family), Migrated, "")
 			handled[linter] = true
 		}
 	}
@@ -253,10 +248,12 @@ func (p *plan) excludeRegexes(res []string, source, key string) {
 
 func (p *plan) exclusions(d *doc, m map[string]any, v2 bool, source string, applied map[string]string) {
 	var rs []any
+	var presets []string
 	if v2 {
 		ex := d.obj(d.obj(m, "linters"), "exclusions")
 		p.excludeRegexes(d.strs(ex, "paths"), source, "exclusions.paths")
 		rs = d.list(ex, "rules")
+		presets = d.strs(ex, "presets")
 	} else {
 		issues := d.obj(m, "issues")
 		p.excludeRegexes(d.strs(issues, "exclude-dirs"), source, "exclude-dirs")
@@ -277,6 +274,7 @@ func (p *plan) exclusions(d *doc, m map[string]any, v2 bool, source string, appl
 		}
 		p.drops = append(p.drops, ex)
 	}
+	p.presets(d, presets, applied)
 }
 
 func exclusionOf(d *doc, rm map[string]any, applied map[string]string) (outExclusion, error) {

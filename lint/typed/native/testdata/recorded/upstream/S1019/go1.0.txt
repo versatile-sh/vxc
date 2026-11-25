@@ -1,0 +1,4 @@
+S1019 CheckMakeLenCap/LintMakeLenCap.go:12:21..381: "should use make(chan int) instead" category="" url=""
+S1019 CheckMakeLenCap/LintMakeLenCap.go:13:15..444: "should use make(ch) instead" category="" url=""
+S1019 CheckMakeLenCap/LintMakeLenCap.go:15:18..536: "should use make([]int, 1) instead" category="" url=""
+S1019 CheckMakeLenCap/LintMakeLenCap.go:16:18..605: "should use make([]int, x) instead" category="" url=""

@@ -1,0 +1,9 @@
+package p
+
+import "example.invalid/missing"
+
+func a() (n int) { return 0 }
+
+func b() (s string) { return 1 }
+
+func c() (m missing.T) { return m }

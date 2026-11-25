@@ -1,0 +1,11 @@
+package p
+
+func g() error { return nil }
+
+func k() {
+	_ = "é日本" /* 😀 */ //nolint:errcheck
+
+	_ = "é" // nolint:errcheck
+
+	g() // 日本 //nolint:errcheck
+}

@@ -1,0 +1,36 @@
+package p
+
+func g() error { return nil }
+
+func a() {
+	g() //nolint:errcheck,nolintlint
+
+	g() //nolint:nolintlint
+
+	g() //nolint // x
+
+	g() //nolint:all // x
+
+	_ = 1 //nolint:nolintlint
+
+	_ = 1 //nolint:errcheck //nolint:nolintlint
+
+	//nolint:nolintlint
+	_ = 1 //nolint:errcheck
+
+	_ = 1 // nolint:errcheck,nolintlint
+
+	_ = 1 //nolint:NOLINTLINT
+
+	_ = 1 //nolint:errcheck
+}
+
+//nolint:nolintlint
+func b() {
+	_ = 1 //nolint:errcheck
+	_ = 1 //nolint
+}
+
+func c() {
+	_ = 1 //nolint:nolintlint,nolintlint
+}

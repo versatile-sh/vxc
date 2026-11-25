@@ -6,7 +6,7 @@ source: "docs/configuration.md"
 
 {/* i18n-meta:a3075b3be9b5 */}
 
-{/* i18n-section:4978fd7f42c1 */}
+{/* i18n-section:ca5a3ce9c80e */}
 
 `vxlint migrate [dir]` lê a configuração de outros linters de Go e imprime o `.vxlint.yml` que reproduz o que o vxlint suporta, com um relatório. Ele só lê configurações: nunca as edita nem apaga, e não toca em scripts, CI ou código-fonte.
 
@@ -32,7 +32,7 @@ Ele procura em `dir` e na raiz do módulo, e em `.config/lint/` de cada um, por 
 | `nolintlint` | `nolint-unused` | Parcial: apenas `//nolint:rule` não usados das regras do vxlint |
 | Configuração compartilhada de lint da Versatile | `doc-comment`, `adr-ref`, `clock-seam`, `env-root`, `layout` | Completo; `errstring` e `noskipenv` não têm regra |
 | Severidades | nível `warn` ou `error` | `severity.default` e `severity.rules` com `linters` |
-| Exclusões | `exclude` e `overrides` | `exclusions.paths`, `exclude-dirs`, `exclude-files` e `run.skip-dirs` passam sem mudança como `exclude-regexp`, e toda regra de exclusão (`linters`, `path`, `path-except`, `text`, `source`), para linters tipados e nativos igualmente, vira uma entrada de `exclusions`; uma regra que o golangci-lint rejeita (menos de dois entre `linters`, `path`/`path-except`, `text`, `source`, ou `path` com `path-except`, ou uma expressão que não compila) também é erro aqui |
+| Exclusões | `exclude` e `overrides` | `exclusions.paths`, `exclude-dirs`, `exclude-files` e `run.skip-dirs` passam sem mudança como `exclude-regexp`, e toda regra de exclusão (`linters`, `path`, `path-except`, `text`, `source`), para linters tipados e nativos igualmente, vira uma entrada de `exclusions`; uma regra que o golangci-lint rejeita (menos de dois entre `linters`, `path`/`path-except`, `text`, `source`, ou `path` com `path-except`, ou uma expressão que não compila) também é erro aqui; `linters.exclusions.presets` (`comments`, `std-error-handling`, `common-false-positives`, `legacy`) adiciona as regras de exclusão de cada preset como o golangci-lint 2.15.0 as define, e um preset desconhecido é um erro |
 
 Os presets do golangci-lint (`linters.presets`) não mapeiam para categorias do vxlint, que agrupam as regras próprias do vxlint, então o migrate continua lendo-os como antes e não escreve `categories`. Toda regra não migrada é escrita como `off`, para que o arquivo rode só o que a configuração antiga rodava. O resto é listado como não suportado: outros linters e `issues.new*`. Continue rodando a ferramenta original para isso. Comentários `//nolint` não precisam de mudança: o vxlint os lê com a semântica do golangci-lint. Códigos de saída: 0 concluído, 1 nada a migrar, 2 erro, incluindo um `.vxlint.yml` existente sem `-force`.
 

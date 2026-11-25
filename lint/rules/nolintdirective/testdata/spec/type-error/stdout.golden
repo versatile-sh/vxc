@@ -1,0 +1,6 @@
+a.go:1: : # example.com/m
+./a.go:8:6: declared and not used: x
+./a.go:8:14: cannot use "s" (untyped string constant) as int value in variable declaration (typecheck)
+package p
+1 issues:
+* typecheck: 1
