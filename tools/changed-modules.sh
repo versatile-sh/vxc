@@ -4,7 +4,8 @@ cd "${1:-$(git rev-parse --show-toplevel)}"
 root=$(pwd)
 mods=$(go list -m -f '{{.Path}} {{.Dir}}' | sed "s# $root/# #; s# $root\$# .#")
 paths=$(cat)
-if printf '%s\n' "$paths" | grep -Eq '^(go\.work(\.sum)?|mise\.toml)$'; then
+replaced=$(sed -n 's#.*=>[[:space:]]*\./\([^[:space:]]*\).*#\1#p' go.work 2>/dev/null | sed 's#[.]#\\.#g' | paste -sd'|' -)
+if printf '%s\n' "$paths" | grep -Eq '^(go\.work(\.sum)?|mise\.toml)$' || { [ -n "$replaced" ] && printf '%s\n' "$paths" | grep -Eq "^($replaced)/"; }; then
   printf '%s\n' "$mods" | cut -d' ' -f2
   exit 0
 fi
