@@ -118,6 +118,9 @@ func readThrough(dir, modRoot, file string, warn io.Writer) (*rules.Config, *del
 		}
 	}
 	cfg, err := rules.Parse(res.Path(), []byte(res.Config))
+	if err == nil {
+		err = migrate.WatchUnused(cfg, src, res)
+	}
 	return cfg, &delegation{config: src, linters: res.Delegate, generated: res.Generated, exitCode: res.ExitCode, output: res.Output}, err
 }
 
@@ -297,4 +300,15 @@ func (t Tool) pinYear(cfg *rules.Config) {
 		now = time.Now
 	}
 	cfg.Options.FileHeader.Year = now().Year()
+}
+
+func warnUnused(w io.Writer, cfg *rules.Config) {
+	if cfg == nil {
+		return
+	}
+	if u, ok := cfg.Watcher.(*migrate.Watch); ok {
+		for _, l := range u.Warnings() {
+			fmt.Fprintln(w, l)
+		}
+	}
 }

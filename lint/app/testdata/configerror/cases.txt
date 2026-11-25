@@ -19,11 +19,13 @@ enable-string.yml	1	-	-
 enable-unknown.yml	3	unknown linters: 'nosuchlinter'	delegate
 exclusions-generated-bogus.yml	1	-	-
 exclusions-path-regex.yml	3	error in exclude rule #0: invalid path regex	-
+exclusions-paths-except-regex.yml	3	can't compile regexp	-
 exclusions-paths-regex.yml	1	-	divergence: #474
 exclusions-preset-unknown.yml	3	invalid preset: nosuch	-
 exclusions-rule-linters-only.yml	3	error in exclude rule #0: at least 2 of (text, source, path[-except], linters) should be set	-
 exclusions-rule-path-only.yml	3	error in exclude rule #0: at least 2 of (text, source, path[-except], linters) should be set	-
 exclusions-text-regex.yml	3	error in exclude rule #0: invalid text regex	-
+exclusions-warn-unused-bool.yml	3	warn-unused	-
 formatters-exclusions-paths-regex.yml	3	error in exclude rule #0: invalid path regex	-
 formatters-unknown.yml	3	nosuchfmt is not a formatter	-
 govet-unknown-analyzer.yml	1	-	-
