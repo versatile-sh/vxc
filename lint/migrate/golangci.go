@@ -148,6 +148,9 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	if sel.on("nonamedreturns") {
 		p.nonamedreturns(d, d.obj(settings, "nonamedreturns"), use)
 	}
+	if sel.on("grouper") {
+		p.grouper(d, d.obj(settings, "grouper"), use)
+	}
 	if sel.on("goheader") {
 		p.goheader(d, d.obj(settings, "goheader"), use)
 	}
