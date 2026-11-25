@@ -58,6 +58,12 @@ func TestEndsOfWantedStartsEqualTheWholeFileWalk(t *testing.T) {
 				}
 				hits += len(got)
 			}
+			for range 4 {
+				want := []start{begins[r.IntN(len(begins))]}
+				if got, whole := ends(fset, f, want), endsAll(fset, f, want); !maps.Equal(got, whole) {
+					t.Fatalf("%s single start %v: ends %v, whole-file walk %v", p, want, got, whole)
+				}
+			}
 			files++
 			return nil
 		})

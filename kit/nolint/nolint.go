@@ -177,6 +177,13 @@ func bounds(n ast.Node) (from, to token.Pos) {
 			f, t := bounds(s)
 			from, to = min(from, f), max(to, t)
 		}
+	case *ast.CaseClause:
+		from, to = lastOf(from, to, n.Body)
+	case *ast.CommClause:
+		from, to = lastOf(from, to, n.Body)
+	case *ast.LabeledStmt:
+		f, t := bounds(n.Stmt)
+		from, to = min(from, f), max(to, t)
 	case *ast.FuncDecl:
 		widen(n.Doc)
 	case *ast.ValueSpec:
@@ -193,6 +200,14 @@ func bounds(n ast.Node) (from, to token.Pos) {
 		widen(n.Comment)
 	}
 	return from, to
+}
+
+func lastOf(from, to token.Pos, body []ast.Stmt) (token.Pos, token.Pos) {
+	if len(body) == 0 {
+		return from, to
+	}
+	f, t := bounds(body[len(body)-1])
+	return min(from, f), max(to, t)
 }
 
 func endsAll(fset *token.FileSet, f *ast.File, want []start) map[start]int {

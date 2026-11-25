@@ -1,0 +1,13 @@
+package p
+
+func bad() {}
+
+func C2(c chan int) {
+	select {
+	case <-c:
+	default:
+		var _ = bad() //nolint:forbidigo
+		var _ = bad() // trailing
+	}
+	_ = 0
+}
