@@ -262,6 +262,9 @@ func parse(dir string, args []string, stderr io.Writer) (options, error) {
 	if o.noCache {
 		o.cache = ""
 	}
+	if c := o.cacheRoot(); c != "" && !filepath.IsAbs(c) {
+		return o, fmt.Errorf("cache directory %q (-cache, VXTEST_CACHE or the config file) is not an absolute path", c)
+	}
 	if o.cpuset != "" {
 		set, err := parseCPUSet(o.cpuset)
 		if err != nil {

@@ -60,6 +60,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - The typed tier orders `runtime/cgo` and `syscall` before every package with cgo files, as the code cgo generates imports them: with a typed cache warmed by a package that does not use cgo, the cgo package failed with `could not import runtime/cgo (package has no export data)`, and on a cold cache about half of the runs did.
 - The hosted `unconvert` applies its settings under a lock and only when they change: its package variables were written by every pass at once (race detector).
 - `vxtest -all -dry-run` prints the selection and runs nothing, as `-dry-run` says; it ran every test.
+- vxtest rejects a relative cache directory (`-cache`, `VXTEST_CACHE` or the config file) with one usage error and exit 2, as `go` rejects a relative `GOCACHE`; every package failed with `fork/exec ../c/bin/...: no such file or directory`, because each test binary runs in its package directory.
 - `vxfmt lsp` answers a `Content-Length` over 1 GiB with an error and reads a message in chunks, instead of panicking in `make` on a length near the integer range and reserving the declared size at once.
 
 ### Changed
