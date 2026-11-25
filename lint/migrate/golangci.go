@@ -192,6 +192,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 		p.add(source, "issues.uniq-by-line", "", Migrated, "written as uniq-by-line: false")
 	}
 	p.maxSameIssues(issues, source)
+	p.maxPerLinter(issues, source)
 	for _, k := range optionKeys {
 		if v, ok := issues[k]; ok && v != false && v != "" {
 			p.add(source, "issues."+k, "", Unsupported, "vxlint always reports every finding")
@@ -233,6 +234,25 @@ func (p *plan) maxSameIssues(issues map[string]any, source string) {
 	p.maxSame = &n
 	if set {
 		p.add(source, "issues.max-same-issues", "", Migrated, "written as max-same-issues")
+	}
+}
+
+func (p *plan) maxPerLinter(issues map[string]any, source string) {
+	n, set := 50, false
+	switch v := issues["max-issues-per-linter"].(type) {
+	case int:
+		n, set = v, true
+	case int64:
+		n, set = int(v), true
+	case float64:
+		n, set = int(v), true
+	}
+	if !set && !p.delegateGaps || n < 0 {
+		return
+	}
+	p.maxPer = &n
+	if set {
+		p.add(source, "issues.max-issues-per-linter", "", Migrated, "written as max-issues-per-linter")
 	}
 }
 

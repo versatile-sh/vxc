@@ -3,6 +3,7 @@ package port
 import (
 	"cmp"
 	"fmt"
+	"path/filepath"
 	"sort"
 	"strings"
 )
@@ -131,4 +132,49 @@ func sortedLines(fs []Finding) (lines int, ok bool) {
 		lines++
 	}
 	return lines, true
+}
+
+// CapPerLinter keeps the first n findings of each linter in golangci-lint's cold-cache order: analyzer by analyzer, then
+// package directory, file, line and column. It cuts before the output sort and returns the survivors in output order.
+func CapPerLinter(fs []Finding, n int) []Finding {
+	sort.SliceStable(fs, func(i, j int) bool {
+		a, b := &fs[i], &fs[j]
+		if c := strings.Compare(analyzerOf(a), analyzerOf(b)); c != 0 {
+			return c < 0
+		}
+		if c := strings.Compare(filepath.Dir(a.Pos.Filename), filepath.Dir(b.Pos.Filename)); c != 0 {
+			return c < 0
+		}
+		return CompareFindings(a, b) < 0
+	})
+	seen := make(map[string]int)
+	out := fs[:0]
+	for _, f := range fs {
+		if seen[f.Rule]++; seen[f.Rule] <= n {
+			out = append(out, f)
+		}
+	}
+	SortFindings(out)
+	return out
+}
+
+var staticcheckGroups = []string{"SA", "ST", "S", "QF"}
+
+func analyzerOf(f *Finding) string {
+	if f.Rule != "govet" && f.Rule != "staticcheck" {
+		return ""
+	}
+	name, _, ok := strings.Cut(f.Message, ":")
+	if !ok || strings.ContainsAny(name, " \t(") {
+		return ""
+	}
+	if f.Rule == "govet" {
+		return name
+	}
+	for i, g := range staticcheckGroups {
+		if rest, ok := strings.CutPrefix(name, g); ok && rest != "" && rest[0] >= '0' && rest[0] <= '9' {
+			return string(rune('0'+i)) + name
+		}
+	}
+	return ""
 }

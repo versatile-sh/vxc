@@ -241,7 +241,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	if *uniq && (cfg == nil || !cfg.NoUniq) {
 		res.Findings = port.UniqByLine(res.Findings)
 	}
-	res.Findings = capSameText(res.Findings, cfg)
+	res.Findings = capPerLinter(capSameText(res.Findings, cfg), cfg)
 	if !*count {
 		if err := output.WriteWith(out, *format, res.Findings, outputMeta()); err != nil {
 			return err
@@ -304,6 +304,13 @@ func capSameText(findings []port.Finding, cfg *rules.Config) []port.Finding {
 		return findings
 	}
 	return port.CapSameText(findings, cfg.MaxSame)
+}
+
+func capPerLinter(findings []port.Finding, cfg *rules.Config) []port.Finding {
+	if cfg == nil || cfg.MaxPerLinter <= 0 {
+		return findings
+	}
+	return port.CapPerLinter(findings, cfg.MaxPerLinter)
 }
 
 func dirArg(fs *flag.FlagSet) string {

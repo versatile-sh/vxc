@@ -66,6 +66,7 @@ type outFile struct {
 	TypedOpts  map[string]map[string]any `yaml:"typed-options,omitempty"`
 	Uniq       *bool                     `yaml:"uniq-by-line,omitempty"`
 	MaxSame    *int                      `yaml:"max-same-issues,omitempty"`
+	MaxPer     *int                      `yaml:"max-issues-per-linter,omitempty"`
 	BuildTags  []string                  `yaml:"build-tags,omitempty"`
 }
 
@@ -83,6 +84,7 @@ func (p *plan) render() (string, error) {
 	}
 	out := outFile{Rules: levelMap{levels}, Exclude: p.exclude, ExcludeRE: p.excludeRE, Exclusions: p.drops, Typed: p.typed, TypedOpts: p.typedOpts}
 	out.MaxSame, out.BuildTags = p.maxSame, p.buildTags
+	out.MaxPer = p.maxPer
 	if p.noUniq {
 		off := false
 		out.Uniq = &off

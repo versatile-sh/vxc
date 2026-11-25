@@ -174,6 +174,11 @@
       "type": "integer",
       "minimum": 0
     },
+    "max-issues-per-linter": {
+      "description": "Keeps at most this many findings of each linter, after max-same-issues, as golangci-lint issues.max-issues-per-linter; 0 (the default) is no cap.",
+      "type": "integer",
+      "minimum": 0
+    },
     "build-tags": {
       "description": "Build tags files and typed analyzers are selected under, as golangci-lint run.build-tags; -tags beats it.",
       "type": "array",
