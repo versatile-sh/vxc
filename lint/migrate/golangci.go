@@ -1,6 +1,8 @@
 package migrate
 
 import (
+	"errors"
+	"fmt"
 	"regexp"
 	"slices"
 	"strings"
@@ -261,45 +263,52 @@ func (p *plan) exclusions(d *doc, m map[string]any, v2 bool, source string, appl
 		p.excludeRegexes(d.strs(issues, "exclude-files"), source, "exclude-files")
 		rs = d.list(issues, "exclude-rules")
 	}
-	for _, r := range rs {
+	for i, r := range rs {
 		rm, ok := r.(map[string]any)
 		if !ok {
 			continue
 		}
-		var targets []string
-		linters := d.strs(rm, "linters")
-		for _, l := range linters {
-			if r, ok := applied[l]; ok && !slices.Contains(targets, r) {
-				targets = append(targets, r)
+		ex, err := exclusionOf(d, rm, applied)
+		if err != nil {
+			if d.err == nil {
+				d.err = fmt.Errorf("%s: error in exclude rule #%d: %w", d.path, i, err)
 			}
-		}
-		if len(linters) == 0 {
-			for _, r := range applied {
-				if !slices.Contains(targets, r) {
-					targets = append(targets, r)
-				}
-			}
-		}
-		if len(targets) == 0 {
 			continue
 		}
-		path := d.str(rm, "path")
-		desc := "exclusion for " + strings.Join(linters, ", ")
-		if path == "" || rm["text"] != nil || rm["source"] != nil || rm["path-except"] != nil {
-			p.add(source, desc, "", Unsupported, "needs a path alone; text, source and path-except filters are not migrated, so vxlint reports those findings")
-			continue
-		}
-		g, ok := regexGlobs(path, false)
-		if !ok {
-			p.add(source, desc, "", Unsupported, "path "+path+" is not a plain path; add a glob override by hand")
-			continue
-		}
-		off := map[string]string{}
-		for _, t := range targets {
-			off[t] = "off"
-		}
-		p.override(g, off)
+		p.drops = append(p.drops, ex)
 	}
+}
+
+func exclusionOf(d *doc, rm map[string]any, applied map[string]string) (outExclusion, error) {
+	var ex outExclusion
+	for _, l := range d.strs(rm, "linters") {
+		if r, ok := applied[l]; ok {
+			l = r
+		}
+		ex.Linters = append(ex.Linters, l)
+	}
+	ex.Path, ex.PathExcept, ex.Text, ex.Source = d.str(rm, "path"), d.str(rm, "path-except"), d.str(rm, "text"), d.str(rm, "source")
+	set := 0
+	for _, v := range []string{ex.Path + ex.PathExcept, ex.Text, ex.Source} {
+		if v != "" {
+			set++
+		}
+	}
+	if len(ex.Linters) > 0 {
+		set++
+	}
+	if set < 2 {
+		return ex, errors.New("at least 2 of (text, source, path[-except], linters) should be set")
+	}
+	if ex.Path != "" && ex.PathExcept != "" {
+		return ex, errors.New("path and path-except should not be set at the same time")
+	}
+	for _, e := range []struct{ name, re string }{{"path", ex.Path}, {"path-except", ex.PathExcept}, {"text", ex.Text}, {"source", ex.Source}} {
+		if _, err := regexp.Compile(e.re); err != nil {
+			return ex, fmt.Errorf("invalid %s regex: %w", e.name, err)
+		}
+	}
+	return ex, nil
 }
 
 func (p *plan) forbidigo(d *doc, s map[string]any, use func(string, string, Status, string)) {

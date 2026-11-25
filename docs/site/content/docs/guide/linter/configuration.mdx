@@ -124,6 +124,7 @@ exclude:
 | `settings` | Shared settings that rules read; see Settings |
 | `exclude` | Globs of files that are not linted at all, anchored at the folder of the config |
 | `exclude-regexp` | Regular expressions that are not anchored, matched anywhere in the slash path of a file relative to the config folder, as golangci-lint matches `exclusions.paths`; a file that matches is not linted. `legacy/` also matches `x/legacy/a.go` |
+| `exclusions` | Findings that are dropped, as a golangci-lint exclusion rule does: a list of `{linters, path, path-except, text, source}`. `linters` names the rules or typed linters that produce the finding (`errcheck`, `govet`, `no-init`); `path` and `path-except` are unanchored expressions on the slash path relative to the config folder; `text` is matched on the message and `source` on the line the finding points at. Every field you set must match, expressions are case sensitive, and a list without `linters` covers every linter. `vxlint migrate` and a read `.golangci.yml` write it from `linters.exclusions.rules` and `issues.exclude-rules` |
 | `full-parse` | `true` builds every function body into the tree, as `-full-parse` does; a syntax error inside a body is reported either way, so the key is kept for compatibility |
 | `uniq-by-line` | `true` (the default, as golangci-lint's `issues.uniq-by-line`) keeps one finding per file and line, the one of the rule that sorts first; `false` reports every finding |
 | `max-same-issues` | At most this many findings with the same message are kept, the first in report order, as golangci-lint's `issues.max-same-issues`; `0` is no cap, the default of a `vxc.yml` or `.vxlint.yml`. A `.golangci.yml` read directly caps at 3 unless it sets the key |
@@ -173,7 +174,7 @@ rules: {no-init: error}
 | `rules`, `categories` | Key by key: the later level wins |
 | `options` | Option by option: a list you give replaces the list it names, the other options stay |
 | `overrides` | The lists are joined in order, so the child's overrides are checked last and win |
-| `exclude`, `exclude-regexp` | The lists are joined |
+| `exclude`, `exclude-regexp`, `exclusions` | The lists are joined |
 | `full-parse` | The last file that sets it wins |
 | `uniq-by-line` | The last file that sets it wins |
 | `max-same-issues` | The last file that sets it wins |

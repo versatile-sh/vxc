@@ -127,7 +127,7 @@ func beginCache(c cacheRun) (*cache.Run, error) {
 		dirOf, settings = c.cfg.Dir, c.cfg.Settings
 	}
 	run := store.Begin(root, cache.SumOf([]byte(cacheSchema), binary[:], []byte(c.build.Key()), fmt.Append(nil, c.shallow, c.ignoreNolint, c.physical),
-		[]byte(ruleNames(c.chosen)), []byte(c.modRoot), []byte(c.modPath), []byte(dirOf), fmt.Appendf(nil, "%#v", settings), []byte(cwd)))
+		[]byte(ruleNames(c.chosen)), []byte(c.modRoot), []byte(c.modPath), []byte(dirOf), fmt.Appendf(nil, "%#v", settings), []byte(cwd), []byte(c.cfg.ExclusionsKey())))
 	run.Context = fileContext(c.cfg, c.chosen)
 	return run, nil
 }

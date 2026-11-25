@@ -190,7 +190,7 @@ func checkGoVersion(d *doc, v string) bool {
 }
 
 func goAtLeast(v, limit string) bool {
-	a, ok := parseGoVersion(trimGoVersion(v))
+	a, ok := parseGoVersion(v)
 	b, _ := parseGoVersion(limit)
 	return ok && !a.less(b)
 }

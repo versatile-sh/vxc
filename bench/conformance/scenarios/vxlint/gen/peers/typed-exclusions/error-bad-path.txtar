@@ -1,0 +1,32 @@
+tool: vxlint
+peers: golangci-lint
+category: failure
+tags: peers exclusions errcheck read-through
+summary: a path that does not compile is an error
+expect.vxlint: invalid path regex
+expect.golangci-lint: invalid path regex
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "os"
+
+func F() { os.Remove("x") }
+
+func init() {}
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [errcheck, gochecknoinits]
+  exclusions:
+    generated: strict
+    presets: []
+    rules:
+      - path: '('
+        linters: [errcheck]
+issues:
+  uniq-by-line: false
