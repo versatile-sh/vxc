@@ -16,6 +16,7 @@ import (
 const cImport = "\"C\""
 
 var errNoImports = errors.New("no imports")
+var errSpanPastEnd = errors.New("an import span ends after the source")
 
 func gciImports(tf *token.File, f *ast.File, src []byte) (parse.ImportList, int, int, int, int, error) {
 	if len(f.Imports) == 0 {
@@ -82,6 +83,14 @@ func gciRaw(tf *token.File, f *ast.File, src []byte, cfg *gciconfig.Config) ([]b
 	imports, headEnd, tailStart, cStart, cEnd, err := gciImports(tf, f, src)
 	if errors.Is(err, errNoImports) || len(imports) <= 1 {
 		return src, nil
+	}
+	if cEnd > len(src) {
+		return nil, errSpanPastEnd
+	}
+	for _, d := range imports {
+		if d.End > len(src) {
+			return nil, errSpanPastEnd
+		}
 	}
 	return gciAssemble(src, cfg, imports, headEnd, tailStart, cStart, cEnd)
 }

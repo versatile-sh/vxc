@@ -3,6 +3,7 @@ package format_test
 import (
 	"bytes"
 	"context"
+	gofmt "go/format"
 	"go/parser"
 	"go/token"
 	"os"
@@ -73,6 +74,11 @@ func FuzzPipeline(f *testing.F) {
 	f.Fuzz(func(t *testing.T, src []byte) {
 		if _, err := parser.ParseFile(token.NewFileSet(), "x.go", src, parser.ParseComments); err != nil {
 			return
+		}
+		if out, err := gofmt.Source(src); err == nil {
+			if _, err := parser.ParseFile(token.NewFileSet(), "x.go", out, parser.ParseComments); err != nil {
+				return
+			}
 		}
 		for i, p := range pipes {
 			got, err := p.File(context.Background(), name, src, false, false)
@@ -175,5 +181,31 @@ func TestCommentInEmptyResultListKeepsTheOutputParseable(t *testing.T) {
 		if _, err := parser.ParseFile(token.NewFileSet(), "x.go", got.Out, parser.ParseComments); err != nil {
 			t.Errorf("%s: output does not parse: %v", name2, err)
 		}
+	}
+}
+
+func TestSinglePassImportLineCommentsAtEOF(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module example.com/m\n\ngo 1.22\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	name := filepath.Join(dir, "x.go")
+	src := []byte("package A\nimport\"\"//0\nimport\"\"//0000000000000000")
+	p := fuzzPipelines(t, dir)[5]
+	got, err := p.File(context.Background(), name, src, false, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	exact := *p
+	exact.Exact = true
+	want, err := exact.File(context.Background(), name, src, false, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got.Out, want.Out) {
+		t.Fatalf("single pass differs from the plain chain\n%s\n---\n%s", got.Out, want.Out)
+	}
+	if string(got.Out) != "package A\n\n//0000000000000000\n" {
+		t.Fatalf("unexpected output %q", got.Out)
 	}
 }
