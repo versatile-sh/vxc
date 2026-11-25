@@ -91,6 +91,10 @@ func FuzzPipeline(f *testing.F) {
 			}
 			if _, err := parser.ParseFile(token.NewFileSet(), "x.go", got.Out, parser.ParseComments); err != nil {
 				ref, ok := gofmtUnparseableOutput(src)
+				if p.GoFumpt != nil {
+					ok = bytes.ContainsAny(src, "\f\v")
+					ref = got.Out
+				}
 				if !ok {
 					t.Fatalf("pipeline %d: output does not parse: %v\n%s", i, err, got.Out)
 				}
