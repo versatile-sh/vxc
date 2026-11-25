@@ -121,6 +121,8 @@ func Test(ctx context.Context, dir string, args []string, stdout, stderr io.Writ
 	switch {
 	case o.dry:
 		return dryRun(stdout, plan, o)
+	case compileOnly(o.goFlags):
+		return goTest(ctx, dir, o, o.patterns, stdout, stderr)
 	case plan.Result.All:
 		return execute(ctx, dir, o, plan.loaded, plan.loaded.universe, stdout, stderr)
 	}

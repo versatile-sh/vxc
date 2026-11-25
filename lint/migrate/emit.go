@@ -56,22 +56,17 @@ type outOptions struct {
 	DenyImport *outDeny   `yaml:"deny-import,omitempty"`
 }
 
-type outOverride struct {
-	Files []string `yaml:"files"`
-	Rules levelMap `yaml:"rules"`
-}
-
 type outFile struct {
-	Rules     levelMap                  `yaml:"rules"`
-	Options   *outOptions               `yaml:"options,omitempty"`
-	Overrides []outOverride             `yaml:"overrides,omitempty"`
-	Exclude   []string                  `yaml:"exclude,omitempty"`
-	ExcludeRE []string                  `yaml:"exclude-regexp,omitempty"`
-	Typed     []string                  `yaml:"typed,omitempty"`
-	TypedOpts map[string]map[string]any `yaml:"typed-options,omitempty"`
-	Uniq      *bool                     `yaml:"uniq-by-line,omitempty"`
-	MaxSame   *int                      `yaml:"max-same-issues,omitempty"`
-	BuildTags []string                  `yaml:"build-tags,omitempty"`
+	Rules      levelMap                  `yaml:"rules"`
+	Options    *outOptions               `yaml:"options,omitempty"`
+	Exclude    []string                  `yaml:"exclude,omitempty"`
+	ExcludeRE  []string                  `yaml:"exclude-regexp,omitempty"`
+	Exclusions []outExclusion            `yaml:"exclusions,omitempty"`
+	Typed      []string                  `yaml:"typed,omitempty"`
+	TypedOpts  map[string]map[string]any `yaml:"typed-options,omitempty"`
+	Uniq       *bool                     `yaml:"uniq-by-line,omitempty"`
+	MaxSame    *int                      `yaml:"max-same-issues,omitempty"`
+	BuildTags  []string                  `yaml:"build-tags,omitempty"`
 }
 
 const schemaLine = "# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json\n"
@@ -86,7 +81,7 @@ func (p *plan) render() (string, error) {
 			levels[r] = "off"
 		}
 	}
-	out := outFile{Rules: levelMap{levels}, Exclude: p.exclude, ExcludeRE: p.excludeRE, Typed: p.typed, TypedOpts: p.typedOpts}
+	out := outFile{Rules: levelMap{levels}, Exclude: p.exclude, ExcludeRE: p.excludeRE, Exclusions: p.drops, Typed: p.typed, TypedOpts: p.typedOpts}
 	out.MaxSame, out.BuildTags = p.maxSame, p.buildTags
 	if p.noUniq {
 		off := false
@@ -122,9 +117,6 @@ func (p *plan) render() (string, error) {
 	if opts.ForbidCall != nil || opts.DenyImport != nil {
 		out.Options = &opts
 	}
-	for _, o := range p.overrides {
-		out.Overrides = append(out.Overrides, outOverride{o.files, levelMap{o.levels}})
-	}
 	var buf bytes.Buffer
 	buf.WriteString(schemaLine)
 	enc := yaml.NewEncoder(&buf)
@@ -133,4 +125,12 @@ func (p *plan) render() (string, error) {
 		return "", err
 	}
 	return buf.String(), enc.Close()
+}
+
+type outExclusion struct {
+	Linters    []string `yaml:"linters,omitempty"`
+	Path       string   `yaml:"path,omitempty"`
+	PathExcept string   `yaml:"path-except,omitempty"`
+	Text       string   `yaml:"text,omitempty"`
+	Source     string   `yaml:"source,omitempty"`
 }
