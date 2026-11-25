@@ -392,13 +392,7 @@ func (g *graph) result() Result {
 		if n.mode != modeFull {
 			continue
 		}
-		for _, f := range n.findings {
-			k := f.finding()
-			if !seen[k] {
-				seen[k] = true
-				out = append(out, k)
-			}
-		}
+		out = appendUnique(out, seen, n.findings)
 	}
 	port.SortFindings(out)
 	var checked []string
@@ -419,4 +413,23 @@ func (g *graph) result() Result {
 		r.CacheErr = *e
 	}
 	return r
+}
+
+func appendUnique(out []port.Finding, seen map[port.Finding]bool, fs []finding) []port.Finding {
+	keep := false
+	for _, f := range fs {
+		k := f.finding()
+		if k.IsRelated() {
+			if keep {
+				out = append(out, k)
+			}
+			continue
+		}
+		keep = !seen[k]
+		if keep {
+			seen[k] = true
+			out = append(out, k)
+		}
+	}
+	return out
 }

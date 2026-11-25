@@ -21,3 +21,18 @@ func TestTypedFindingsUseGolangciNames(t *testing.T) {
 		}
 	}
 }
+
+func TestRelatedInformationKeepsItsOwnText(t *testing.T) {
+	found := []port.Finding{{Rule: "S1034", Message: "S1034(related information): could eliminate this type assertion"}, {Rule: "printf", Message: "printf(related information): declared here"}}
+	as, err := typedapi.Select([]string{"S1034", "printf"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	asGolangci(found, as)
+	want := []port.Finding{{Rule: "staticcheck", Message: "S1034(related information): could eliminate this type assertion"}, {Rule: "govet", Message: "printf(related information): declared here"}}
+	for i := range want {
+		if found[i] != want[i] {
+			t.Errorf("finding %d = %+v, want %+v", i, found[i], want[i])
+		}
+	}
+}

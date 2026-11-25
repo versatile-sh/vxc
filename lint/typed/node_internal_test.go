@@ -1,6 +1,12 @@
 package typed
 
-import "testing"
+import (
+	"fmt"
+	"slices"
+	"testing"
+
+	"github.com/versatile-sh/vxc/kit/port"
+)
 
 func TestACgoFindingNamesTheSourceInThePackageDirectory(t *testing.T) {
 	n := &node{pkg: &Package{Dir: "/work/m", CgoFiles: []string{"c.go"}, GoFiles: []string{"a.go"}}}
@@ -32,5 +38,21 @@ func TestAModuleWithoutAGoDirectiveIsCheckedAsGo116(t *testing.T) {
 		if got := (&node{pkg: &Package{Module: tc.mod}}).goVersion(); got != tc.want {
 			t.Errorf("goVersion(%+v) = %q, want %q", tc.mod, got, tc.want)
 		}
+	}
+}
+
+func TestRelatedFindingsAreKeptPerMainAndDroppedWithADuplicateMain(t *testing.T) {
+	at := func(line int, msg string) finding {
+		return finding{File: "a.go", Line: line, Col: 1, Rule: "SA5011", Message: msg}
+	}
+	rel := "SA5011" + port.RelatedInfo + "this check suggests that the pointer can be nil"
+	run := []finding{at(5, "m1"), at(2, rel), at(6, "m2"), at(2, rel), at(5, "m1"), at(2, rel)}
+	var got []string
+	for _, f := range appendUnique(nil, map[port.Finding]bool{}, run) {
+		got = append(got, fmt.Sprintf("%d:%s", f.Pos.Line, f.Message))
+	}
+	want := []string{"5:m1", "2:" + rel, "6:m2", "2:" + rel}
+	if !slices.Equal(got, want) {
+		t.Fatalf("got %q, want %q", got, want)
 	}
 }
