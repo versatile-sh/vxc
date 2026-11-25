@@ -1,0 +1,2 @@
+S1016 CheckSimplerStructConversion/convert_alias.go:19:6..194: "should convert v1 (type S1) to Alias instead of using struct literal" category="" url="" fix "Use type conversion" [CheckSimplerStructConversion/convert_alias.go:19:6..194 -> "Alias(v1)"]
+S1016 CheckSimplerStructConversion/convert_alias.go:20:6..241: "should convert v2 (type Alias) to S1 instead of using struct literal" category="" url="" fix "Use type conversion" [CheckSimplerStructConversion/convert_alias.go:20:6..241 -> "S1(v2)"]

@@ -15,3 +15,4 @@ S1009 shapes/shapes.go:33:6..946: "should omit nil check; len() for nil slices i
 S1009 shapes/shapes.go:35:6..1012: "should omit nil check; len() for nil slices is defined as zero" category="" url=""
 S1009 shapes/shapes.go:36:6..1043: "should omit nil check; len() for nil slices is defined as zero" category="" url=""
 S1009 shapes/shapes.go:39:6..1135: "should omit nil check; len() for nil slices is defined as zero" category="" url=""
+SA4024 shapes/shapes.go:19:19..492: "builtin function len does not return negative values" category="" url=""

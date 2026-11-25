@@ -16,3 +16,4 @@ SA4032 shapes/unix.go:9:6..136: "due to the file's build constraints, runtime.GO
 SA4032 shapes/x_linux_amd64.go:6:6..78: "due to the file's build constraints, runtime.GOOS will never equal \"windows\"" category="" url=""
 SA4032 shapes/x_linux_amd64.go:7:6..109: "due to the file's build constraints, runtime.GOARCH will never equal \"arm64\"" category="" url=""
 SA4032 shapes/y_linux_test.go:6:6..77: "due to the file's build constraints, runtime.GOOS will never equal \"darwin\"" category="" url=""
+ST1017 shapes/shapes_linux.go:19:6..369: "don't use Yoda conditions" category="" url="" fix "Un-Yoda-fy" [shapes/shapes_linux.go:19:6..369 -> "runtime.GOOS == \"windows\""]

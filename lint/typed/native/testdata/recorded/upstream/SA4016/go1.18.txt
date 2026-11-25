@@ -1,0 +1,1 @@
+SA4016 CheckSillyBitwiseOps/generics.go:4:6..47: "x & 0 always equals 0" category="" url=""

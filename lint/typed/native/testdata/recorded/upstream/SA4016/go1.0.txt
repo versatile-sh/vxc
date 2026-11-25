@@ -1,0 +1,6 @@
+SA4016 CheckSillyBitwiseOps/CheckSillyBitwiseOps.go:17:10..111: "x | 0 always equals x" category="" url=""
+SA4016 CheckSillyBitwiseOps/CheckSillyBitwiseOps.go:18:10..168: "x & 0 always equals 0" category="" url=""
+SA4016 CheckSillyBitwiseOps/CheckSillyBitwiseOps.go:19:10..225: "x ^ 0 always equals x" category="" url=""
+SA4016 CheckSillyBitwiseOps/CheckSillyBitwiseOps.go:20:10..289: "(x << 5) | 0 always equals (x << 5)" category="" url=""
+SA4016 CheckSillyBitwiseOps/CheckSillyBitwiseOps.go:25:10..403: "x | b always equals x; b is defined as iota and has value 0, maybe b is meant to be 1 << iota?" category="" url=""
+SA4016 CheckSillyBitwiseOps/CheckSillyBitwiseOps.go:26:10..475: "x & b always equals 0; b is defined as iota and has value 0, maybe b is meant to be 1 << iota?" category="" url=""
