@@ -182,7 +182,7 @@ run = "tools/build-all.sh"
 
 [tasks."guards:test"]
 description = "Red-first tests of the repository guards: tools/no-binaries.sh refuses an ELF or Mach-O file, an executable bit on a non-script and a symlink; tools/build-all.sh fails on the merge of two branches that each build; tools/no-decision-docs.sh refuses an ADR or a design with a Decision section in a tracked Markdown file"
-run = ["tools/no-binaries.test.sh", "tools/build-all.test.sh", "tools/no-decision-docs.test.sh"]
+run = ["tools/no-binaries.test.sh", "tools/build-all.test.sh", "tools/changed-modules.test.sh", "tools/no-decision-docs.test.sh"]
 
 [tasks."bench:engine"]
 description = "Go benchmarks of the lint engine: BenchmarkLint ten times per schedule, written to bench.out for benchstat"
