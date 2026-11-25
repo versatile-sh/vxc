@@ -39,6 +39,9 @@ type Result struct {
 	Config   string   `json:"config"`
 	Written  bool     `json:"written"`
 	abs      string
+
+	// Generated is the exclusions.generated mode a golangci-lint v2 config applies (strict when unset), else empty.
+	Generated string `json:"-"`
 }
 
 // Counts totals the report by status.
@@ -140,6 +143,7 @@ func migrate(dir, modRoot string, always bool) (*Result, error) {
 		}
 		err := read(g, "golangci-lint", func(d *doc, m map[string]any, s string) (string, error) {
 			kind := p.golangci(d, m, s)
+			res.Generated = p.generatedMode(d, m, s)
 			res.ExitCode = p.run(d, m, s)
 			return kind, nil
 		})

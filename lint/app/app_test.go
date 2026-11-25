@@ -229,7 +229,7 @@ func TestAGeneratedFileThatDoesNotParseFailsLikeAHandWrittenOne(t *testing.T) {
 	}
 }
 
-func TestAMarkedGeneratedFileReachesNoRuleUnderEveryGeneratedMode(t *testing.T) {
+func TestAMarkedGeneratedFileFollowsTheGeneratedMode(t *testing.T) {
 	for _, mode := range []string{"lax", "strict", "disable"} {
 		dir := t.TempDir()
 		write(t, dir, map[string]string{
@@ -241,11 +241,16 @@ func TestAMarkedGeneratedFileReachesNoRuleUnderEveryGeneratedMode(t *testing.T) 
 		})
 		var out, errOut bytes.Buffer
 		_ = app.Lint([]string{"-no-cache", "-timings", "-delegate=false", dir}, &out, &errOut)
-		if !strings.Contains(errOut.String(), "generated: skipped=1 bytes=") {
-			t.Errorf("%s: the marked file was not skipped: %q", mode, errOut.String())
+		skipped := "generated: skipped=1 bytes="
+		if mode == "disable" {
+			skipped = "generated: skipped=0 bytes="
 		}
-		if got := out.String(); strings.Contains(got, "marked.go") || !strings.Contains(got, "comment.go:5:1") || !strings.Contains(got, "plain.go:3:1") {
-			t.Errorf("%s: findings %q, want comment.go and plain.go only", mode, got)
+		if !strings.Contains(errOut.String(), skipped) {
+			t.Errorf("%s: want %q in %q", mode, skipped, errOut.String())
+		}
+		got := out.String()
+		if strings.Contains(got, "marked.go:5:1") != (mode == "disable") || strings.Contains(got, "comment.go:5:1") != (mode != "lax") || !strings.Contains(got, "plain.go:3:1") {
+			t.Errorf("%s: findings %q, want plain.go, comment.go unless lax and marked.go under disable", mode, got)
 		}
 	}
 }
