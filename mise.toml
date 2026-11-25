@@ -132,7 +132,7 @@ description = "When the branch changes a source the docs site is generated from 
 run = "tools/site-drift.sh"
 
 [tasks."pre-merge check"]
-description = "Before merging a pull request: build its merge into the current base tip and run the docs site gate there when it touches the site or a source of it; a change to the site's interface also needs a passing site:verify report for its head. Writes <git common dir>/pre-merge check/<head>.json: mise run build:all -- [<pr>], or -- --head <rev> [--base <rev>]"
+description = "Before merging a pull request: merge it into the current base tip, build every module there and lint it when Go changed, and run the docs site gate there when it touches the site or a source of it; a change to the site's interface also needs a passing site:verify report for its head. Writes <git common dir>/pre-merge check/<head>.json: mise run build:all -- [<pr>], or -- --head <rev> [--base <rev>]"
 run = "tools/pre-merge check.sh"
 
 [tasks."site:verify"]
@@ -176,9 +176,13 @@ run = "cd kit && go test -tags parity -count=1 -v -timeout 30m -run Corpus ./loa
 description = "vxtest selection replayed on etcd and prometheus: injected faults and recorded commits must miss no failure of the full go test run; VXTEST_REPLAY_ETCD=<etcd work tree> VXTEST_REPLAY_PROM=<prometheus work tree> [VXTEST_REPLAY_HISTORY=200] [VXTEST_REPLAY_RECORDS=<cache dir>: selection with the parent's read records, priming each parent with vxtest --all -- -short] mise run replay"
 run = "cd test && go test -tags replay -count=1 -v -timeout 60m -run Replay ./app"
 
+[tasks."build:all"]
+description = "go build ./... in every module of go.work (there is no root go.mod): the pre-merge check gate runs it on the merge result, where two branches that each build can break together"
+run = "tools/build-all.sh"
+
 [tasks."guards:test"]
-description = "Red-first tests of the repository guards: tools/no-binaries.sh refuses an ELF or Mach-O file, an executable bit on a non-script and a symlink"
-run = "tools/no-binaries.test.sh"
+description = "Red-first tests of the repository guards: tools/no-binaries.sh refuses an ELF or Mach-O file, an executable bit on a non-script and a symlink; tools/build-all.sh fails on the merge of two branches that each build"
+run = ["tools/no-binaries.test.sh", "tools/build-all.test.sh"]
 
 [tasks."bench:engine"]
 description = "Go benchmarks of the lint engine: BenchmarkLint ten times per schedule, written to bench.out for benchstat"
