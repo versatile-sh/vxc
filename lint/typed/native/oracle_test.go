@@ -415,9 +415,10 @@ func TestPortedChecksMatchTheHostedOnesOnTestData(t *testing.T) {
 					continue
 				}
 				t.Run(filepath.Join(f.set, f.check, f.version, r.name), func(t *testing.T) {
-					t.Parallel()
 					pairs, label := ported(), ""
-					if r.settings != nil {
+					if r.settings == nil {
+						t.Parallel()
+					} else {
 						pairs, label = r.pairs(t), "."+r.name
 					}
 					compared := 0

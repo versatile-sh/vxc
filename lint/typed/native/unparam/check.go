@@ -13,6 +13,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"sync"
 
 	"golang.org/x/tools/go/ssa"
 )
@@ -644,7 +645,7 @@ func insertedStore(instr ssa.Instruction) bool {
 	return ok && len(*alloc.Referrers()) == 1
 }
 
-var rxHarmlessCall = regexp.MustCompile(`(?i)\b(log(ger)?|errors)\b|\bf?print|errorf?$`)
+var harmlessCall = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`(?i)\b(log(ger)?|errors)\b|\bf?print|errorf?$`) })
 
 func dummyImpl(blk *ssa.BasicBlock) bool {
 	var ops [8]*ssa.Value
@@ -660,7 +661,7 @@ func dummyImpl(blk *ssa.BasicBlock) bool {
 				*ssa.IndexAddr, *ssa.Slice,
 				*ssa.UnOp, *ssa.Parameter:
 			case *ssa.Call:
-				if rxHarmlessCall.MatchString(x.Call.Value.String()) {
+				if harmlessCall().MatchString(x.Call.Value.String()) {
 					continue
 				}
 			default:
@@ -676,7 +677,7 @@ func dummyImpl(blk *ssa.BasicBlock) bool {
 		case *ssa.Return, *ssa.Panic:
 			return true
 		case *ssa.Call:
-			if rxHarmlessCall.MatchString(x.Call.Value.String()) {
+			if harmlessCall().MatchString(x.Call.Value.String()) {
 				continue
 			}
 			return x.Call.Value.Name() == "throw"
