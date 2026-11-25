@@ -36,7 +36,7 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 - clock-seam e env-root compartilham um único modelo de escopo, então um import com ponto (dot import) não reporta mais declarações, e todo nome de importação de `os` conta.
 - `gvlint -rules a,b` seleciona regras, `-h` sai com código 0 e argumentos extras são rejeitados; erros de carregamento são ordenados.
 
-{/* i18n-section:bb527fb72448 */}
+{/* i18n-section:f91564dec637 */}
 
 ### Corrigido
 
@@ -48,6 +48,7 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 - Uma regra de exclusão que nomeia um linter tipado (`errcheck`, `govet`, ...) é aplicada aos seus achados, e `path-except`, `text` e `source` funcionam para linters tipados e nativos, como no golangci-lint 2.15.0: um `.golangci.yml` lido diretamente, `vxlint migrate` e a nova chave `exclusions` de `.vxlint.yml` (`linters`, `path`, `path-except`, `text`, `source`). Antes, tal regra era ignorada sem mensagem e os achados permaneciam (184 de 432 configurações reais têm uma). Uma regra que o golangci-lint recusa (um só campo, `path` com `path-except`, uma expressão que não compila) é um erro. Verificado contra o golangci-lint 2.15.0 em 23 fixtures e 5 casos de erro.
 - Uma regra de exclusão de um `.golangci.yml` v1 casa `text` e `source` sem diferenciar maiúsculas de minúsculas, como o golangci-lint 2.15.0 faz, a menos que `issues.exclude-case-sensitive` seja true: `DON'T USE` remove `don't use`. `path` continua diferenciando maiúsculas de minúsculas.
 O vxfmt com gci entre seus formatadores registra um formatador que falha em um arquivo como o golangci-lint 2.15.0 fmt: `level=warning msg="(gci) formatting file x.go: 3:6: expected ';', found \"b\""` no erro padrão, o arquivo fica como estava e não entra no cache como formatado, e o código de saída é 0, onde o vxfmt imprimia o erro puro e saía com 2. Vale para o gci sozinho e para gofmt, gofumpt ou goimports antes dele (cada formatador que falha registra uma linha), em Go válido que o gci não consegue montar e em entrada que não é Go. Um arquivo sem cláusula package ainda sai com 2 (o golangci-lint sai com 3); sem o gci o vxfmt mantém a saída 2 do gofmt.
+O vxfmt segue o `golangci-lint fmt` 2.15.0 em qualquer configuração, não só com o gci: um formatador que falha em um arquivo (gofmt, gofumpt, goimports, golines) registra `level=warning msg="(<formatter>) formatting file x.go: ..."` e a execução sai com 0, e um arquivo sem cláusula package (`import "a"`, ou um arquivo vazio) imprime `Error: failed to process files: failed to parse file: x.go:1:1: expected 'package', found 'import'` e `The command is terminated due to an error: ...` e sai com 3, onde o vxfmt saía com 2 (goimports e golines saíam com 0). Sem configuração o vxfmt mantém a saída 2 do gofmt. Conferido contra o golangci-lint 2.15.0 para cada um dos quatro formatadores.
 
 {/* i18n-section:ea0d369c8c3b */}
 

@@ -12,6 +12,7 @@ import (
 	"go/token"
 	"path/filepath"
 	"regexp"
+	"strings"
 
 	gciconfig "github.com/daixiang0/gci/pkg/config"
 	gci "github.com/daixiang0/gci/pkg/gci"
@@ -71,6 +72,15 @@ type Result struct {
 
 	Warnings []string
 }
+
+// ParseError is a file with no package clause under Warn, which golangci-lint fmt ends the run on.
+type ParseError struct{ Err error }
+
+// Error is the parser's message.
+func (e *ParseError) Error() string { return e.Err.Error() }
+
+// Unwrap returns the parser's error.
+func (e *ParseError) Unwrap() error { return e.Err }
 
 var rxGenerated = regexp.MustCompile(`^// Code generated .* DO NOT EDIT\.$`)
 
@@ -155,6 +165,11 @@ func (p *Pipeline) FileWith(ctx context.Context, c *Checker, filename string, sr
 			return res, nil
 		}
 		fumptSeed = seed
+	}
+	if p.Warn && !fragment {
+		if _, perr := parser.ParseFile(token.NewFileSet(), filename, src, parser.PackageClauseOnly); perr != nil {
+			return res, &ParseError{Err: perr}
+		}
 	}
 	out, err := p.chain(ctx, c, filename, src, explicit, fragment, gm, fumptSeed, &res.Warnings)
 	if err != nil {
@@ -293,7 +308,6 @@ const fumptPasses = 3
 
 func (p *Pipeline) chain(ctx context.Context, c *Checker, filename string, src []byte, explicit, fragment bool, gm *gomod.GoMod, seed []byte, warns *[]string) ([]byte, error) {
 	data := src
-	var err error
 	if p.GoFmt != nil && !p.gofmtProved(c, data, fragment) {
 		next, err := gofmt.Source(filename, data, gofmt.Options{Simplify: p.GoFmt.Simplify, Rules: p.GoFmt.Rules}, fragment)
 		if err = p.soften(warns, "gofmt", filename, data, err); err != nil {
@@ -373,8 +387,12 @@ func (p *Pipeline) chain(ctx context.Context, c *Checker, filename string, src [
 		}
 	}
 	if p.Golines != nil {
-		if data, err = lines.Process(data, *p.Golines); err != nil {
+		next, err := lines.Process(data, *p.Golines)
+		if err = p.soften(warns, "golines", filename, data, err); err != nil {
 			return nil, err
+		}
+		if next != nil {
+			data = next
 		}
 	}
 	return data, nil
@@ -387,7 +405,14 @@ func (p *Pipeline) soften(warns *[]string, name, filename string, data []byte, e
 	if _, perr := parser.ParseFile(token.NewFileSet(), filename, data, parser.PackageClauseOnly); perr != nil {
 		return err
 	}
-	*warns = append(*warns, "("+name+") formatting file "+filename+": "+err.Error())
+	msg := err.Error()
+	switch name {
+	case "gofumpt":
+		msg = strings.TrimPrefix(msg, filename+":")
+	case "golines":
+		msg = "error formatting source: " + msg
+	}
+	*warns = append(*warns, "("+name+") formatting file "+filename+": "+msg)
 	return nil
 }
 
