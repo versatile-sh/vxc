@@ -1,0 +1,56 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        net3:
+          list-mode: lax
+          allow:
+            - net
+          deny:
+            - pkg: $gostd
+              desc: d
+        net4:
+          list-mode: lax
+          allow:
+            - net/
+          deny:
+            - pkg: $gostd
+              desc: d
+        strings7:
+          list-mode: lax
+          allow:
+            - strings
+          deny:
+            - pkg: $gostd
+              desc: d
+        strings8:
+          list-mode: lax
+          allow:
+            - strings$
+          deny:
+            - pkg: $gostd
+              desc: d
+        goslash:
+          list-mode: lax
+          allow:
+            - go/
+          deny:
+            - pkg: $gostd
+              desc: d
+        strict-net4:
+          list-mode: strict
+          allow:
+            - net/
+          deny:
+            - pkg: $gostd
+              desc: d
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

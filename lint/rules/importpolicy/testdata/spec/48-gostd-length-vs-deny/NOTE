@@ -1,0 +1,1 @@
+A deny entry against the $gostd allow: deny wins when it is at least as long as the top-level name (strings is 7, stri is 4, hash is 4 and ties).

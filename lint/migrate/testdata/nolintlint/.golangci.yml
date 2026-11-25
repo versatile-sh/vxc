@@ -1,0 +1,10 @@
+version: "2"
+linters:
+  default: none
+  enable: [nolintlint]
+  settings:
+    nolintlint:
+      allow-unused: true
+      require-explanation: true
+      require-specific: true
+      allow-no-explanation: [errcheck, govet]

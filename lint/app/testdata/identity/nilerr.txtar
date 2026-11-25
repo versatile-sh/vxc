@@ -1,0 +1,42 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- clean-return-err/a.go --
+package m
+
+func g() error { return nil }
+
+func F() error {
+	if err := g(); err != nil {
+		return err
+	}
+	return nil
+}
+-- return-nil/a.go --
+package m
+
+func g() error { return nil }
+
+func F() error {
+	if err := g(); err != nil {
+		return nil
+	}
+	return nil
+}
+-- test-return-nil/a.go --
+package m
+-- test-return-nil/a_test.go --
+package m
+
+func g() error { return nil }
+
+func F() error {
+	if err := g(); err != nil {
+		return nil
+	}
+	return nil
+}
+-- expected --
+return-nil/a.go:7:3: error is not nil (line 6) but it returns nil (nilerr)
+test-return-nil/a_test.go:7:3: error is not nil (line 6) but it returns nil (nilerr)

@@ -1,0 +1,50 @@
+[
+ {
+  "linter": "grouper",
+  "text": "should only use a single global 'var' declaration, 2 found",
+  "file": "B.go",
+  "line": 4,
+  "column": 1,
+  "offset": 21
+ },
+ {
+  "linter": "grouper",
+  "text": "should only use a single global 'var' declaration, 2 found",
+  "file": "a.go",
+  "line": 4,
+  "column": 1,
+  "offset": 21
+ },
+ {
+  "linter": "grouper",
+  "text": "should only use a single global 'var' declaration, 2 found",
+  "file": "a_b/d.go",
+  "line": 4,
+  "column": 1,
+  "offset": 23
+ },
+ {
+  "linter": "grouper",
+  "text": "should only use a single global 'var' declaration, 2 found",
+  "file": "sub/b.go",
+  "line": 4,
+  "column": 1,
+  "offset": 23
+ },
+ {
+  "linter": "grouper",
+  "text": "should only use a single global 'var' declaration, 2 found",
+  "file": "sub/deep/c.go",
+  "line": 4,
+  "column": 1,
+  "offset": 24
+ },
+ {
+  "linter": "grouper",
+  "text": "should only use a single global 'var' declaration, 2 found",
+  "file": "vendor/f.go",
+  "line": 4,
+  "column": 1,
+  "offset": 26
+ }
+]

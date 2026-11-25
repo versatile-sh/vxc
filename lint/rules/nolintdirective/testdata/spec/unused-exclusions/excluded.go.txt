@@ -1,0 +1,7 @@
+package p
+
+func ex() {
+	g() //nolint:errcheck
+
+	_ = 1 //nolint:errcheck
+}

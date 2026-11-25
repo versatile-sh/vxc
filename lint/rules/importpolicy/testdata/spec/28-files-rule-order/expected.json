@@ -1,0 +1,58 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list '10': 10",
+  "file": "a.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list '2': 2",
+  "file": "a.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list '_u': _u",
+  "file": "a.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'a b': a b",
+  "file": "a.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'alpha': Alpha",
+  "file": "a.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'beta': beta",
+  "file": "a.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'zeta': zeta",
+  "file": "a.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ }
+]

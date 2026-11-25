@@ -1,0 +1,57 @@
+a.go:14:3: Error return value is not checked (errcheck)
+	g() //nolint:govet
+	 ^
+b.go:4:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+c.go:5:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+d_test.go:5:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+a.go:6:8: directive `//nolint:govet,errcheck` is unused for linter "govet" (nolintlint)
+	_ = 1 //nolint:govet,errcheck
+	      ^
+a.go:6:8: directive `//nolint:govet,errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = 1 //nolint:govet,errcheck
+	      ^
+a.go:8:8: directive `//nolint:errcheck,govet` is unused for linter "errcheck" (nolintlint)
+	_ = 2 //nolint:errcheck,govet
+	      ^
+a.go:8:8: directive `//nolint:errcheck,govet` is unused for linter "govet" (nolintlint)
+	_ = 2 //nolint:errcheck,govet
+	      ^
+a.go:10:8: directive `//nolint:errcheck,govet,errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = 3 //nolint:errcheck,govet,errcheck
+	      ^
+a.go:10:8: directive `//nolint:errcheck,govet,errcheck` is unused for linter "govet" (nolintlint)
+	_ = 3 //nolint:errcheck,govet,errcheck
+	      ^
+a.go:10:8: directive `//nolint:errcheck,govet,errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = 3 //nolint:errcheck,govet,errcheck
+	      ^
+a.go:12:8: directive `// nolint:errcheck,govet` should be written without leading space as `//nolint:errcheck,govet` (nolintlint)
+	_ = 4 // nolint:errcheck,govet
+	      ^
+a.go:12:8: directive `// nolint:errcheck,govet` is unused for linter "errcheck" (nolintlint)
+	_ = 4 // nolint:errcheck,govet
+	      ^
+a.go:12:8: directive `// nolint:errcheck,govet` is unused for linter "govet" (nolintlint)
+	_ = 4 // nolint:errcheck,govet
+	      ^
+a.go:14:6: directive `//nolint:govet` is unused for linter "govet" (nolintlint)
+	g() //nolint:govet
+	    ^
+b.go:5:8: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = 1 //nolint:errcheck
+	      ^
+c.go:4:8: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = 1 //nolint:errcheck
+	      ^
+d_test.go:4:8: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = 1 //nolint:errcheck
+	      ^
+18 issues:
+* errcheck: 4
+* nolintlint: 14

@@ -52,7 +52,7 @@ type ValueNilness struct {
 }
 
 type Result struct {
-	m map[*types.Func][]ValueNilness
+	pass *analysis.Pass
 }
 
 var Analysis = &analysis.Analyzer{
@@ -70,11 +70,12 @@ func (r *Result) Nilness(fn *types.Func, ret int) ValueNilness {
 	if !typeutil.MaybePointerLike(typ) {
 		return ValueNilness{Outer: NeverNil}
 	}
-	if len(r.m[fn]) == 0 {
+	fact := new(nilnessFact)
+	if !r.pass.ImportObjectFact(fn, fact) || len(fact.Rets) == 0 {
 		return ValueNilness{Inner: MaybeNil, Outer: MaybeNil}
 	}
 
-	return normalize(r.m[fn][ret], typ)
+	return normalize(fact.Rets[ret], typ)
 }
 
 func normalize(v ValueNilness, typ types.Type) ValueNilness {
@@ -89,19 +90,13 @@ func normalize(v ValueNilness, typ types.Type) ValueNilness {
 
 func run(pass *analysis.Pass) (any, error) {
 	seen := map[*ir.Function]struct{}{}
-	out := &Result{
-		m: map[*types.Func][]ValueNilness{},
-	}
+	out := &Result{pass: pass}
 
 	// TODO(dh): instead of recursion and giving up on mutual recursion, we
 	// should compute the DFA over the call graph, at least until we have
 	// proper function summaries.
 	for _, fn := range pass.ResultOf[buildir.Analyzer].(*buildir.IR).SrcFuncs {
 		impl(pass, fn, seen)
-	}
-
-	for _, fact := range pass.AllObjectFacts() {
-		out.m[fact.Object.(*types.Func)] = fact.Fact.(*nilnessFact).Rets
 	}
 
 	return out, nil

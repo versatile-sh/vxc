@@ -1,0 +1,18 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'star': star",
+  "file": "sub/deep/d.go",
+  "line": 3,
+  "column": 8,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'star': star",
+  "file": "sub/s.go",
+  "line": 3,
+  "column": 8,
+  "offset": 20
+ }
+]

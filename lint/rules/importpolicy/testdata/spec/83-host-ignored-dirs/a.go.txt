@@ -1,0 +1,3 @@
+package m
+
+import _ "github.com/n"

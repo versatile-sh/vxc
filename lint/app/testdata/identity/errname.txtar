@@ -1,0 +1,38 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- clean-good/a.go --
+package m
+
+import "errors"
+
+var ErrBad = errors.New("bad")
+
+type badError struct{}
+
+func (badError) Error() string { return "" }
+-- sentinel/a.go --
+package m
+
+import "errors"
+
+var Bad = errors.New("bad")
+-- test-type/a.go --
+package m
+-- test-type/a_test.go --
+package m
+
+type parseFailure struct{}
+
+func (parseFailure) Error() string { return "" }
+-- type/a.go --
+package m
+
+type parseFailure struct{}
+
+func (parseFailure) Error() string { return "" }
+-- expected --
+sentinel/a.go:5:5: the sentinel error name `Bad` should conform to the `ErrXxx` format (errname)
+test-type/a_test.go:3:6: the error type name `parseFailure` should conform to the `xxxError` format (errname)
+type/a.go:3:6: the error type name `parseFailure` should conform to the `xxxError` format (errname)

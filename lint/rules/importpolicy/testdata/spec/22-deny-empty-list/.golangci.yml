@@ -1,0 +1,25 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        o:
+          deny: []
+          allow: []
+        s:
+          list-mode: strict
+          deny: []
+          allow: []
+        l:
+          list-mode: lax
+          deny: []
+          allow: []
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

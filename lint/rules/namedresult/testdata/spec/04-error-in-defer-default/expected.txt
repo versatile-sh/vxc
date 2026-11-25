@@ -1,0 +1,7 @@
+a.go:19:12: named return "err" with type "error" found (nonamedreturns)
+a.go:47:12: named return "err" with type "myErr" found (nonamedreturns)
+a.go:53:12: named return "n" with type "int" found (nonamedreturns)
+a.go:59:12: named return "err" with type "error" found (nonamedreturns)
+a.go:65:13: named return "err" with type "error" found (nonamedreturns)
+a.go:74:13: named return "err" with type "error" found (nonamedreturns)
+a.go:89:17: named return "e2" with type "error" found (nonamedreturns)

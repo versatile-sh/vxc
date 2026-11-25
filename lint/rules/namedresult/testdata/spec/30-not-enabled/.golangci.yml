@@ -1,0 +1,6 @@
+version: "2"
+linters:
+  default: none
+  settings:
+    nonamedreturns:
+      report-error-in-defer: true

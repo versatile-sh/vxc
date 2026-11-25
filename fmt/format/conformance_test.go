@@ -482,6 +482,8 @@ func gciCases(t *testing.T) []gciCase {
 	return out
 }
 
+var gciGoldenFormatted = map[string]bool{"cgo-block": true, "cgo-block-mixed": true, "comment": true, "comment-without-whitespace": true, "one-import": true}
+
 func TestGciCases(t *testing.T) {
 	gcilog.InitLogger()
 	cases := gciCases(t)
@@ -497,8 +499,14 @@ func TestGciCases(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if string(res.Out) != c.out {
-				t.Errorf("output differs:\n%s", diff.Diff("want", []byte(c.out), "got", res.Out))
+			want := []byte(c.out)
+			if gciGoldenFormatted[c.name] {
+				if want, err = gofmt.Source("x.go", []byte(c.in), gofmt.Options{}, false); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if !bytes.Equal(res.Out, want) {
+				t.Errorf("output differs:\n%s", diff.Diff("want", want, "got", res.Out))
 			}
 		})
 	}

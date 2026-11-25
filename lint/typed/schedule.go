@@ -137,11 +137,6 @@ func (g *graph) schedule(ctx context.Context, workers int) {
 						ready++
 					}
 				}
-				for _, d := range n.deps {
-					if d.users.Add(-1) == 0 && !n.g.opts.Levers.SharedImports {
-						d.export = nil
-					}
-				}
 				if remaining == 0 {
 					cond.Broadcast()
 				}

@@ -1,0 +1,1 @@
+Deny entries are string prefixes (not path segments); a trailing $ makes the entry exact.

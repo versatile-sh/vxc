@@ -1,0 +1,1 @@
+No depguard settings: the implicit rule named Main allows only the standard library in every file; every other import, the module's own packages included, is reported.

@@ -1,0 +1,29 @@
+package p
+
+func g() error { return nil }
+
+func f() {
+	g() //nolint-errcheck
+
+	g() //nolint.errcheck
+
+	g() //nolint(errcheck)
+
+	g() //nolint[errcheck]
+
+	g() //nolint errcheck
+
+	g() //nolint, errcheck
+
+	g() //nolint errcheck // why
+
+	g() //nolint-x // why
+
+	g() //nolint errcheck:x
+
+	g() //nolint errcheck:x:y // why
+
+	g() //nolint -- why
+
+	g() //nolint - why
+}

@@ -1,0 +1,77 @@
+[
+ {
+  "linter": "goheader",
+  "text": "Missed string: \n",
+  "file": "a.go",
+  "line": 2,
+  "column": 34,
+  "offset": 56,
+  "fixes": [
+   {
+    "pos": 0,
+    "end": 57,
+    "new": "// Copyright 2026 ACME\n//   SPDX-License-Identifier: MIT\n// \n"
+   }
+  ]
+ },
+ {
+  "linter": "goheader",
+  "text": "Missed string: \n",
+  "file": "b.go",
+  "line": 2,
+  "column": 34,
+  "offset": 57,
+  "fixes": [
+   {
+    "pos": 0,
+    "end": 58,
+    "new": "// Copyright 2026 ACME\n//   SPDX-License-Identifier: MIT\n// \n"
+   }
+  ]
+ },
+ {
+  "linter": "goheader",
+  "text": "Missed string: \n",
+  "file": "c.go",
+  "line": 2,
+  "column": 34,
+  "offset": 57,
+  "fixes": [
+   {
+    "pos": 0,
+    "end": 57,
+    "new": "// Copyright 2026 ACME\n//   SPDX-License-Identifier: MIT\n// \n"
+   }
+  ]
+ },
+ {
+  "linter": "goheader",
+  "text": "Missed string: \n",
+  "file": "d.go",
+  "line": 2,
+  "column": 34,
+  "offset": 56,
+  "fixes": [
+   {
+    "pos": 0,
+    "end": 57,
+    "new": "// Copyright 2026 ACME\n//   SPDX-License-Identifier: MIT\n// \n"
+   }
+  ]
+ },
+ {
+  "linter": "goheader",
+  "text": "Actual: SPDX-License-Identifier: MIT\nExpected:  SPDX-License-Identifier: MIT",
+  "file": "e.go",
+  "line": 2,
+  "column": 4,
+  "offset": 26,
+  "fixes": [
+   {
+    "pos": 0,
+    "end": 55,
+    "new": "// Copyright 2026 ACME\n//   SPDX-License-Identifier: MIT\n// \n"
+   }
+  ]
+ }
+]

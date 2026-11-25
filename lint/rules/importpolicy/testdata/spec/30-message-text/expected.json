@@ -1,0 +1,42 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/q' is not allowed from list 'it's \"x\"': it's a \"quote\" and 100% %s %d",
+  "file": "a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'multi': line one\nline two",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 39
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/u' is not allowed from list 'unicode': evite é 世界 😀",
+  "file": "a.go",
+  "line": 6,
+  "column": 2,
+  "offset": 57
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/p' is not allowed from list 'padded': padded",
+  "file": "a.go",
+  "line": 7,
+  "column": 2,
+  "offset": 75
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/l' is not allowed from list 'longone': long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long",
+  "file": "a.go",
+  "line": 8,
+  "column": 2,
+  "offset": 93
+ }
+]

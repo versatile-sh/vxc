@@ -51,19 +51,20 @@ options:
         deny:
           - pkg: log$
             message: use log/slog
-overrides:
-  - files:
-      - '**/app/**'
-      - '**/cmd/**'
-    rules:
-      forbid-call: "off"
-  - files:
-      - '**/*_test.go'
-    rules:
-      no-init: "off"
 exclude-regexp:
   - vendor/
   - .*\.pb\.go$
+exclusions:
+  - linters:
+      - forbid-call
+    path: (^|/)(app|cmd)/
+  - linters:
+      - no-init
+    path: _test\.go
+  - linters:
+      - govet
+    path: legacy/
+    text: SA1019
 typed:
   - errcheck
   - govet

@@ -1,0 +1,4 @@
+SA1019 CheckDeprecated/CheckDeprecated_generics.go:20:3..431: "(example.com/CheckDeprecated.assist.S2[int]).Field2 is deprecated: don't use me " category="" url=""
+SA1019 CheckDeprecated/CheckDeprecated_generics.go:24:3..578: "(example.com/CheckDeprecated.assist.S3[int, bool]).Field3 is deprecated: don't use me " category="" url=""
+SA1019 CheckDeprecated/CheckDeprecated_generics.go:8:2..109: "(example.com/CheckDeprecated.assist.S[int]).Bar is deprecated: don't use me " category="" url=""
+SA1019 CheckDeprecated/CheckDeprecated_generics.go:9:2..141: "(example.com/CheckDeprecated.assist.S[int]).Baz is deprecated: don't use me " category="" url=""

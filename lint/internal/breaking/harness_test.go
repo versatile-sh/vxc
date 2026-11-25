@@ -7,16 +7,20 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
 )
 
 const (
-	goMod     = "module example.com/m\n\ngo 1.22\n"
-	undoc     = "package m\n\nfunc Missing() {}\n"
-	runBudget = 60 * time.Second
+	goMod       = "module example.com/m\n\ngo 1.22\n"
+	undoc       = "package m\n\nfunc Missing() {}\n"
+	cpuBudget   = 10 * time.Second
+	wallCeiling = 10 * time.Minute
+	cpuPoll     = 100 * time.Millisecond
 )
 
 var binary string
@@ -81,16 +85,34 @@ func run(t *testing.T, dir string, env []string, args ...string) result {
 
 func runBinary(t *testing.T, bin, dir string, env []string, args ...string) result {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(t.Context()), runBudget)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(t.Context()), wallCeiling)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, bin, args...)
 	cmd.Dir = dir
 	cmd.Env = append(append(os.Environ(), "XDG_CACHE_HOME="+t.TempDir()), env...)
 	var out, errOut bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errOut
-	err := cmd.Run()
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	var overspent atomic.Bool
+	done := make(chan struct{})
+	watched := make(chan struct{})
+	go func() {
+		defer close(watched)
+		watchCPU(cmd.Process.Pid, done, &overspent)
+	}()
+	err := cmd.Wait()
+	close(done)
+	<-watched
+	if cmd.ProcessState != nil && cmd.ProcessState.UserTime()+cmd.ProcessState.SystemTime() > cpuBudget {
+		overspent.Store(true)
+	}
+	if overspent.Load() {
+		t.Fatalf("vxlint %v spent more than %v of CPU\nstderr: %s", args, cpuBudget, errOut.String())
+	}
 	if ctx.Err() != nil {
-		t.Fatalf("vxlint %v hung past %v\nstderr: %s", args, runBudget, errOut.String())
+		t.Fatalf("vxlint %v made no progress for %v of wall time\nstderr: %s", args, wallCeiling, errOut.String())
 	}
 	var exit *exec.ExitError
 	code := 0
@@ -104,6 +126,37 @@ func runBinary(t *testing.T, bin, dir string, env []string, args ...string) resu
 		rss = usage.Maxrss << 10
 	}
 	return result{code, out.String(), errOut.String(), rss}
+}
+
+func watchCPU(pid int, done <-chan struct{}, overspent *atomic.Bool) {
+	tick := time.NewTicker(cpuPoll)
+	defer tick.Stop()
+	for {
+		select {
+		case <-done:
+			return
+		case <-tick.C:
+			if processCPU(pid) > cpuBudget {
+				overspent.Store(true)
+				_ = syscall.Kill(pid, syscall.SIGKILL)
+				return
+			}
+		}
+	}
+}
+
+func processCPU(pid int) time.Duration {
+	raw, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/stat")
+	if err != nil {
+		return 0
+	}
+	fields := strings.Fields(string(raw[bytes.LastIndexByte(raw, ')')+1:]))
+	if len(fields) < 13 {
+		return 0
+	}
+	utime, _ := strconv.ParseInt(fields[11], 10, 64)
+	stime, _ := strconv.ParseInt(fields[12], 10, 64)
+	return time.Duration(utime+stime) * 10 * time.Millisecond
 }
 
 func noCrash(t *testing.T, r result) {

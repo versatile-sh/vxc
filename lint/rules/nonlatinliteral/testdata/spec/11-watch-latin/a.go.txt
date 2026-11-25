@@ -1,0 +1,21 @@
+package p
+
+import "strings"
+
+type T struct {
+	F int `json:"f"`
+}
+
+var a = "abc"
+
+var b = "123"
+
+var c = 'x'
+
+var d = strings.ToUpper("q")
+
+var e = "Ωé"
+
+var f = "\t"
+
+var g = "\u00e9"

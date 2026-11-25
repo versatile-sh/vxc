@@ -1,0 +1,10 @@
+package p
+
+//nolint:errcheck
+import "os"
+
+var _ = os.Args
+
+func f() {
+	g()
+}

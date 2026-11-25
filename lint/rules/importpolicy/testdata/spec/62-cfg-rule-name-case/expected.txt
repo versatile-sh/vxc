@@ -1,0 +1,2 @@
+a.go:4:2: import 'github.com/n' is not allowed from list 'alpha': first (depguard)
+a.go:4:2: import 'github.com/n' is not allowed from list 'mixed': mixed (depguard)

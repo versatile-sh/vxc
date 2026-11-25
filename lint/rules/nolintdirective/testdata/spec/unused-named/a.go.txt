@@ -1,0 +1,53 @@
+package p
+
+import "fmt"
+
+func g() error { return nil }
+
+func pf(f string, a ...any) string { return fmt.Sprintf(f, a...) }
+
+func f() {
+	g() //nolint:errcheck
+
+	g() //nolint:govet
+
+	g() //nolint:errcheck,govet
+
+	g() //nolint:govet,errcheck
+
+	_ = pf("%d", "x") //nolint:govet
+
+	_ = pf("%d", "x") //nolint:errcheck
+
+	_ = pf("%d", "x") //nolint:errcheck,govet
+
+	_ = 1 //nolint:errcheck
+
+	_ = 1 //nolint:errcheck // why
+
+	_ = 1 //nolint:errcheck,govet
+
+	_ = 1 //nolint:govet,errcheck
+
+	_ = 1 //nolint:errcheck,errcheck
+
+	_ = 1 //nolint:errcheck , govet // why
+
+	_ = 1 //nolint
+
+	_ = 1 //nolint // why
+
+	_ = 1 //nolint:all
+
+	_ = 1 //nolint:all,govet
+
+	_ = 1 //nolint:govet,all
+
+	g() //nolint:errcheck,errcheck
+
+	_ = 1 //nolint:gosec
+
+	_ = 1 //nolint:errcheck,gosec
+
+	_ = 1 //nolint:gosec,errcheck
+}

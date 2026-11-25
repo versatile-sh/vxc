@@ -1,0 +1,50 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'fmt' is not allowed from list 'allvar'",
+  "file": "a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'fmt' is not allowed from list 'typo'",
+  "file": "a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'fmt' is not allowed from list 'upper'",
+  "file": "a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'x.com/a' is not allowed from list 'allvar'",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 30
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'x.com/a' is not allowed from list 'typo'",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 30
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'x.com/a' is not allowed from list 'upper'",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 30
+ }
+]

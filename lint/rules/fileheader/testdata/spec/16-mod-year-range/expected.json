@@ -1,0 +1,47 @@
+[
+ {
+  "linter": "goheader",
+  "text": "Pattern ((20\\d\\d\\-2020)|(2020)) doesn't match.",
+  "file": "c.go",
+  "line": 1,
+  "column": 14,
+  "offset": 13,
+  "fixes": [
+   {
+    "pos": 0,
+    "end": 23,
+    "new": "// Copyright ((20\\d\\d\\-2020)|(2020)) ACME\n"
+   }
+  ]
+ },
+ {
+  "linter": "goheader",
+  "text": "Actual: -2026 ACME\nExpected: ACME",
+  "file": "d.go",
+  "line": 1,
+  "column": 18,
+  "offset": 17,
+  "fixes": [
+   {
+    "pos": 0,
+    "end": 28,
+    "new": "// Copyright ((20\\d\\d\\-2020)|(2020)) ACME\n"
+   }
+  ]
+ },
+ {
+  "linter": "goheader",
+  "text": "Pattern ((20\\d\\d\\-2020)|(2020)) doesn't match.",
+  "file": "e.go",
+  "line": 1,
+  "column": 14,
+  "offset": 13,
+  "fixes": [
+   {
+    "pos": 0,
+    "end": 28,
+    "new": "// Copyright ((20\\d\\d\\-2020)|(2020)) ACME\n"
+   }
+  ]
+ }
+]

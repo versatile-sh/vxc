@@ -1,0 +1,1 @@
+Two declarations on one line: the second one is reported at its own column; positions are the keyword, not the spec.

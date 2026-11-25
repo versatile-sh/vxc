@@ -3,6 +3,7 @@ package migrate
 import (
 	"slices"
 
+	"github.com/versatile-sh/vxc/kit/nolint"
 	"github.com/versatile-sh/vxc/lint/rules"
 )
 
@@ -35,11 +36,6 @@ type denyList struct {
 	deny        []denied
 }
 
-type override struct {
-	files  []string
-	levels map[string]string
-}
-
 type plan struct {
 	delegateGaps bool
 	typedOpts    map[string]map[string]any
@@ -50,15 +46,17 @@ type plan struct {
 	noTests      bool
 	denyOn       bool
 	deny         []denyList
-	overrides    []override
 	exclude      []string
 	excludeRE    []string
+	drops        []outExclusion
 	applied      map[string]string
 	items        []Item
 	typed        []string
 	noUniq       bool
 	maxSame      *int
+	maxPer       *int
 	buildTags    []string
+	nolint       *nolint.Options
 }
 
 var ruleOrder = append(rules.Names(), "nolint-unused")
@@ -73,12 +71,6 @@ func (p *plan) enable(rule, level string) {
 	}
 	if p.levels[rule] != "error" {
 		p.levels[rule] = level
-	}
-}
-
-func (p *plan) override(files []string, level map[string]string) {
-	if len(files) > 0 && len(level) > 0 {
-		p.overrides = append(p.overrides, override{files, level})
 	}
 }
 

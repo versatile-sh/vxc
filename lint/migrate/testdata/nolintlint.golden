@@ -1,0 +1,34 @@
+Sources
+  .golangci.yml  golangci-lint v2
+
+Migrated (0)
+
+Partial (1)
+  nolintlint -> nolint-unused: reports a nolint directive that silences nothing, only for vxlint rules; require-specific and require-explanation are read, a malformed directive or one with a leading space is not checked
+
+Unsupported: keep running the original linter for these (0)
+
+Totals: migrated=0 partial=1 unsupported=0
+//nolint directives keep working: vxlint reads them with the golangci-lint semantics.
+
+Proposed .vxlint.yml (dry run, add -write to create it):
+
+# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
+rules:
+  doc-comment: "off"
+  adr-ref: "off"
+  clock-seam: "off"
+  env-root: "off"
+  layout: "off"
+  no-init: "off"
+  forbid-call: "off"
+  deny-import: "off"
+  nolint-unused: error
+options:
+  nolint-unused:
+    allow-unused: true
+    require-explanation: true
+    require-specific: true
+    allow-no-explanation:
+      - errcheck
+      - govet

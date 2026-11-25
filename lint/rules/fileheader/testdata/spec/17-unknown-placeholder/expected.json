@@ -1,0 +1,11 @@
+[
+ {
+  "linter": "goheader",
+  "text": "Actual: \nExpected: {{ UNKNOWN }} end",
+  "file": "b.go",
+  "line": 1,
+  "column": 5,
+  "offset": 4,
+  "fixes": []
+ }
+]

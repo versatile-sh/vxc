@@ -349,6 +349,10 @@ func (p *Pipeline) chain(ctx context.Context, c *Checker, filename string, src [
 				data = out
 			} else if _, data, err = gci.LoadFormat(data, filename, *p.Gci); err != nil {
 				return nil, err
+			} else if p.GoFmt == nil && p.GoFumpt == nil && p.GoImports == nil {
+				if data, err = gofmt.Source(filename, data, gofmt.Options{}, fragment); err != nil {
+					return nil, err
+				}
 			}
 		}
 	}

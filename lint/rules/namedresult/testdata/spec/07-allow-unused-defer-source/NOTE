@@ -1,0 +1,1 @@
+allow-unused-named-returns: true on the error-in-defer fixture: the exemption is replaced.

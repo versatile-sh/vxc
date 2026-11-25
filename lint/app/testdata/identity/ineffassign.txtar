@@ -1,0 +1,119 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- branch/a.go --
+package m
+
+func F(b bool) int {
+	x := 0
+	if b {
+		x = 1
+	}
+	x = 2
+	return x
+}
+-- clean-blank/a.go --
+package m
+
+func F() {
+	_ = 1
+}
+-- clean-closure/a.go --
+package m
+
+func F() func() int {
+	x := 1
+	return func() int { return x }
+}
+-- clean-defer/a.go --
+package m
+
+func F() (n int) {
+	defer func() { n++ }()
+	n = 1
+	return
+}
+-- clean-pointer/a.go --
+package m
+
+func F() *int {
+	x := 1
+	return &x
+}
+-- clean-read/a.go --
+package m
+
+func F() int {
+	x := 1
+	y := x
+	x = 2
+	return x + y
+}
+-- err/a.go --
+package m
+
+import "strconv"
+
+func F() int {
+	n, err := strconv.Atoi("1")
+	n, err = strconv.Atoi("2")
+	if err != nil {
+		return 0
+	}
+	return n
+}
+-- loop/a.go --
+package m
+
+func F(n int) int {
+	s := 0
+	for i := 0; i < n; i++ {
+		s = i
+	}
+	s = 9
+	return s
+}
+-- overwrite/a.go --
+package m
+
+func F() int {
+	x := 1
+	x = 2
+	return x
+}
+-- param/a.go --
+package m
+
+func F(x int) int {
+	x = 3
+	x = 4
+	return x
+}
+-- test-overwrite/a.go --
+package m
+-- test-overwrite/a_test.go --
+package m
+
+func F() int {
+	x := 1
+	x = 2
+	return x
+}
+-- unread/a.go --
+package m
+
+func F() {
+	x := 1
+	_ = x
+	x = 2
+}
+-- expected --
+branch/a.go:6:3: ineffectual assignment to x (ineffassign)
+err/a.go:6:2: ineffectual assignment to n (ineffassign)
+err/a.go:6:5: ineffectual assignment to err (ineffassign)
+loop/a.go:6:3: ineffectual assignment to s (ineffassign)
+overwrite/a.go:4:2: ineffectual assignment to x (ineffassign)
+param/a.go:4:2: ineffectual assignment to x (ineffassign)
+test-overwrite/a_test.go:4:2: ineffectual assignment to x (ineffassign)
+unread/a.go:6:2: ineffectual assignment to x (ineffassign)

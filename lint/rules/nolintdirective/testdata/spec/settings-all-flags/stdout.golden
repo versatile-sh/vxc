@@ -1,0 +1,62 @@
+a.go:10:6: directive `//nolint:errcheck` should provide explanation such as `//nolint:errcheck // this is why` (nolintlint)
+	g() //nolint:errcheck
+	    ^
+a.go:16:20: directive `//nolint:govet,errcheck` should provide explanation such as `//nolint:govet,errcheck // this is why` (nolintlint)
+	_ = pf("%d", "x") //nolint:govet,errcheck
+	                  ^
+a.go:18:6: directive `//nolint` should mention specific linter such as `//nolint:my-linter` (nolintlint)
+	g() //nolint
+	    ^
+a.go:18:6: directive `//nolint` should provide explanation such as `//nolint // this is why` (nolintlint)
+	g() //nolint
+	    ^
+a.go:20:6: directive `//nolint // why` should mention specific linter such as `//nolint:my-linter` (nolintlint)
+	g() //nolint // why
+	    ^
+a.go:22:6: directive `//nolint:all` should mention specific linter such as `//nolint:my-linter` (nolintlint)
+	g() //nolint:all
+	    ^
+a.go:22:6: directive `//nolint:all` should provide explanation such as `//nolint:all // this is why` (nolintlint)
+	g() //nolint:all
+	    ^
+a.go:24:6: directive `//nolint:all // why` should mention specific linter such as `//nolint:my-linter` (nolintlint)
+	g() //nolint:all // why
+	    ^
+a.go:26:6: directive `// nolint:errcheck` should be written without leading space as `//nolint:errcheck` (nolintlint)
+	g() // nolint:errcheck
+	    ^
+a.go:26:6: directive `// nolint:errcheck` should provide explanation such as `// nolint:errcheck // this is why` (nolintlint)
+	g() // nolint:errcheck
+	    ^
+a.go:28:8: directive `//nolint:errcheck` should provide explanation such as `//nolint:errcheck // this is why` (nolintlint)
+	_ = 1 //nolint:errcheck
+	      ^
+a.go:32:8: directive `//nolint:unused` should provide explanation such as `//nolint:unused // this is why` (nolintlint)
+	_ = 3 //nolint:unused
+	      ^
+a.go:36:6: directive `//nolint:errcheck //` should provide explanation such as `//nolint:errcheck // this is why` (nolintlint)
+	g() //nolint:errcheck //
+	    ^
+a.go:40:6: directive `//nolint:errcheck,errcheck` should provide explanation such as `//nolint:errcheck,errcheck // this is why` (nolintlint)
+	g() //nolint:errcheck,errcheck
+	    ^
+a.go:42:8: directive `//nolint` should mention specific linter such as `//nolint:my-linter` (nolintlint)
+	_ = 4 //nolint
+	      ^
+a.go:42:8: directive `//nolint` should provide explanation such as `//nolint // this is why` (nolintlint)
+	_ = 4 //nolint
+	      ^
+a.go:44:8: directive `//nolint:all // why` should mention specific linter such as `//nolint:my-linter` (nolintlint)
+	_ = 5 //nolint:all // why
+	      ^
+a.go:46:8: directive `// nolint` should be written without leading space as `//nolint` (nolintlint)
+	_ = 6 // nolint
+	      ^
+a.go:46:8: directive `// nolint` should mention specific linter such as `// nolint:my-linter` (nolintlint)
+	_ = 6 // nolint
+	      ^
+a.go:46:8: directive `// nolint` should provide explanation such as `// nolint // this is why` (nolintlint)
+	_ = 6 // nolint
+	      ^
+20 issues:
+* nolintlint: 20

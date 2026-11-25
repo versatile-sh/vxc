@@ -1,0 +1,1 @@
+A string strconv.ParseBool rejects (yes) is a configuration error: exit 3, nothing on stdout.

@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -111,6 +112,19 @@ func (g goFlags) timeout() time.Duration {
 	return d
 }
 
+func compileOnly(flags []string) bool {
+	for _, f := range flags {
+		name, val, _ := strings.Cut(strings.TrimLeft(f, "-"), "=")
+		if name == "args" {
+			return false
+		}
+		if name == "c" && strings.HasPrefix(f, "-") && val != "false" {
+			return true
+		}
+	}
+	return false
+}
+
 var buildOnly = map[string]bool{"tags": true, "race": true, "vet": true}
 
 func envTestFlags(goflags string) []string {
@@ -122,6 +136,14 @@ func envTestFlags(goflags string) []string {
 		}
 	}
 	return out
+}
+
+func linkGoFlags(goflags string) string {
+	if strings.ContainsAny(goflags, "'\"") {
+		return goflags
+	}
+	run := envTestFlags(goflags)
+	return strings.Join(slices.DeleteFunc(strings.Fields(goflags), func(f string) bool { return slices.Contains(run, f) }), " ")
 }
 
 func flagsFrom(env map[string]string, flags []string) goFlags {

@@ -1,0 +1,1 @@
+depguard offers no fix: --fix leaves the file untouched and the issue is still reported.

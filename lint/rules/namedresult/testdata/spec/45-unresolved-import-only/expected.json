@@ -1,0 +1,10 @@
+[
+ {
+  "linter": "typecheck",
+  "text": "could not import example.invalid/missing (a.go:3:8: no required module provides package example.invalid/missing; to add it:\n\tgo get example.invalid/missing)",
+  "file": "a.go",
+  "line": 3,
+  "column": 8,
+  "offset": 0
+ }
+]

@@ -1,0 +1,8 @@
+a.go:10:8: directive `//nolint:Errcheck,govet` is unused for linter "govet" (nolintlint)
+	_ = 1 //nolint:Errcheck,govet
+	      ^
+a.go:44:8: directive `//nolint:typecheck` is unused for linter "typecheck" (nolintlint)
+	_ = 1 //nolint:typecheck
+	      ^
+2 issues:
+* nolintlint: 2

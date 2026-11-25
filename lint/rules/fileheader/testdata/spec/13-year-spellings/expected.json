@@ -1,0 +1,17 @@
+[
+ {
+  "linter": "goheader",
+  "text": "Expected:2026, Actual: 2025",
+  "file": "b.go",
+  "line": 2,
+  "column": 6,
+  "offset": 15,
+  "fixes": [
+   {
+    "pos": 0,
+    "end": 30,
+    "new": "// A 2026\n// B 2026\n// C 2026\n"
+   }
+  ]
+ }
+]

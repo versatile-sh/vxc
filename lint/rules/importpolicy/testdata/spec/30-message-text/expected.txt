@@ -1,0 +1,6 @@
+a.go:4:2: import 'github.com/q' is not allowed from list 'it's "x"': it's a "quote" and 100% %s %d (depguard)
+a.go:5:2: import 'github.com/n' is not allowed from list 'multi': line one
+line two (depguard)
+a.go:6:2: import 'github.com/u' is not allowed from list 'unicode': evite é 世界 😀 (depguard)
+a.go:7:2: import 'github.com/p' is not allowed from list 'padded': padded (depguard)
+a.go:8:2: import 'github.com/l' is not allowed from list 'longone': long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long (depguard)

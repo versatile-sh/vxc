@@ -1,0 +1,1 @@
+The length of a $gostd match is that of the matched directory: with dirs zab and zabc, an allow entry zabc ties with zabcd's directory (deny wins) while zabd, not standard, is simply not denied.

@@ -1,0 +1,27 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- clean-const/a.go --
+package m
+
+import "time"
+
+func F() time.Duration { return 5 * time.Second }
+-- product/a.go --
+package m
+
+import "time"
+
+func F(d time.Duration) time.Duration { return d * time.Second }
+-- test-product/a.go --
+package m
+-- test-product/a_test.go --
+package m
+
+import "time"
+
+func F(d time.Duration) time.Duration { return d * time.Second }
+-- expected --
+product/a.go:5:48: Multiplication of durations: `d * time.Second` (durationcheck)
+test-product/a_test.go:5:48: Multiplication of durations: `d * time.Second` (durationcheck)

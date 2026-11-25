@@ -1,0 +1,90 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'bp-all': bp-all",
+  "file": "mod/a.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'bp-mod': bp-mod",
+  "file": "mod/a.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'bp-mod-a': bp-mod-a",
+  "file": "mod/a.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'cp-all': cp-all",
+  "file": "mod/a.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'cp-mod': cp-mod",
+  "file": "mod/a.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'any-sub': any-sub",
+  "file": "mod/sub/s.go",
+  "line": 3,
+  "column": 8,
+  "offset": 20
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'bp-all': bp-all",
+  "file": "mod/sub/s.go",
+  "line": 3,
+  "column": 8,
+  "offset": 20
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'bp-deep': bp-deep",
+  "file": "mod/sub/s.go",
+  "line": 3,
+  "column": 8,
+  "offset": 20
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'bp-mod': bp-mod",
+  "file": "mod/sub/s.go",
+  "line": 3,
+  "column": 8,
+  "offset": 20
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'cp-all': cp-all",
+  "file": "mod/sub/s.go",
+  "line": 3,
+  "column": 8,
+  "offset": 20
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'cp-mod': cp-mod",
+  "file": "mod/sub/s.go",
+  "line": 3,
+  "column": 8,
+  "offset": 20
+ }
+]

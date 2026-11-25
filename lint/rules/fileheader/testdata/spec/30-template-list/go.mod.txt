@@ -1,0 +1,3 @@
+module spec.example/templatelist
+
+go 1.24

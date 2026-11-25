@@ -1,0 +1,1 @@
+list-mode original on a matrix of allow and deny entries of different lengths: shorter or longer allow than deny, equal entries, exact entries, imports in one list only and in neither.

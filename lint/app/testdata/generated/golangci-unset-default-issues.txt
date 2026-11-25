@@ -1,0 +1,6 @@
+a.go:7:1: don't use `init` function (gochecknoinits)
+a.go:9:21: Error return value of `os.Remove` is not checked (errcheck)
+c.go:7:1: don't use `init` function (gochecknoinits)
+c.go:9:21: Error return value of `os.Remove` is not checked (errcheck)
+d.go:7:1: don't use `init` function (gochecknoinits)
+d.go:9:21: Error return value of `os.Remove` is not checked (errcheck)

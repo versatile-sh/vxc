@@ -1,0 +1,82 @@
+[
+ {
+  "linter": "gosmopolitan",
+  "text": "usage of time.Local",
+  "file": "a.go",
+  "line": 8,
+  "column": 14,
+  "offset": 55
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "usage of time.Local",
+  "file": "a.go",
+  "line": 10,
+  "column": 12,
+  "offset": 73
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "usage of time.Local",
+  "file": "a.go",
+  "line": 12,
+  "column": 15,
+  "offset": 94
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "usage of time.Local",
+  "file": "a.go",
+  "line": 14,
+  "column": 14,
+  "offset": 114
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "usage of time.Local",
+  "file": "a.go",
+  "line": 20,
+  "column": 31,
+  "offset": 217
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "usage of time.Local",
+  "file": "a.go",
+  "line": 20,
+  "column": 53,
+  "offset": 239
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "usage of time.Local",
+  "file": "a.go",
+  "line": 23,
+  "column": 7,
+  "offset": 264
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "usage of time.Local",
+  "file": "a.go",
+  "line": 24,
+  "column": 25,
+  "offset": 305
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "usage of time.Local",
+  "file": "a.go",
+  "line": 32,
+  "column": 42,
+  "offset": 424
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "usage of time.Local",
+  "file": "b.go",
+  "line": 5,
+  "column": 9,
+  "offset": 36
+ }
+]

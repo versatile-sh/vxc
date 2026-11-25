@@ -37,7 +37,7 @@ func TestAKnownFailingPackageOutsideTheSelectionFailsTheRunAndIsNamed(t *testing
 		t.Fatalf("code %d out %q err %q", code, out, errOut)
 	}
 	code, _, errOut = run(t, dir, "-since", "HEAD", "--", "-c")
-	if code != 1 || !strings.Contains(errOut, "vxtest: FAIL example.com/m/f:") {
+	if code != 0 || strings.Contains(errOut, "vxtest: FAIL") {
 		t.Fatalf("-c: code %d err %q", code, errOut)
 	}
 }

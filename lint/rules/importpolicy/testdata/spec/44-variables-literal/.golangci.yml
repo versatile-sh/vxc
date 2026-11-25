@@ -1,0 +1,37 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        typo:
+          allow:
+            - $gostdd
+        upper:
+          allow:
+            - $GOSTD
+        allvar:
+          allow:
+            - $all
+        testvar:
+          deny:
+            - pkg: $test
+              desc: x
+        dollar:
+          deny:
+            - pkg: $
+              desc: x
+        spaced:
+          deny:
+            - pkg: " fmt"
+              desc: x
+            - pkg: "fmt "
+              desc: x
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

@@ -1,0 +1,1 @@
+Allow entries are matched against the single entry that sorts (bytewise) just before the import, not against every entry: with [a, a/b] the import a/c is not allowed although a is its prefix, while a/a is.

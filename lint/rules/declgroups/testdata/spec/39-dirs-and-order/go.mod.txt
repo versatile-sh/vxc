@@ -1,0 +1,3 @@
+module spec.example/dirsandorder
+
+go 1.24

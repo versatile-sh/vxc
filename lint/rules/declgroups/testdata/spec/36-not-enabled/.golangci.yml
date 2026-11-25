@@ -1,0 +1,6 @@
+version: "2"
+linters:
+  default: none
+  settings:
+    grouper:
+      var-require-single-var: true
