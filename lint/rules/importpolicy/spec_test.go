@@ -1,4 +1,4 @@
-package depguard_test
+package importpolicy_test
 
 import (
 	"encoding/json"

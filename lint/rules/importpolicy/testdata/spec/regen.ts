@@ -1,3 +1,4 @@
+if (!(await Bun.$`golangci-lint --version`.text()).includes("version 2.15.0 ")) throw new Error("golangci-lint 2.15.0 required");
 import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
@@ -93,7 +94,7 @@ function canonJSON(all: any[]): any[] {
   return out;
 }
 
-const base = ["run", "--output.text.path", "stdout", "--output.text.print-issued-lines=false", "--show-stats=false", "--path-mode=abs"];
+const base = ["run", "--allow-parallel-runners", "--output.text.path", "stdout", "--output.text.print-issued-lines=false", "--show-stats=false", "--path-mode=abs"];
 
 let cases = readdirSync(root).filter((n) => statSync(join(root, n)).isDirectory()).sort();
 if (only.length) cases = cases.filter((c) => only.some((o) => c.startsWith(o)));
@@ -127,7 +128,7 @@ for (const c of cases) {
     writeFileSync(join(cdir, "exit"), String(r.code) + "\n");
     const errText = norm(r.err, tmp).trim();
     if (errText) writeFileSync(join(cdir, "expected.stderr"), errText + "\n"); else rmSync(join(cdir, "expected.stderr"), { force: true });
-    const j = await run(["golangci-lint", "run", "--output.json.path", "stdout", "--output.text.path=", "--show-stats=false", "--path-mode=abs", ...extra, "./..."], wd);
+    const j = await run(["golangci-lint", "run", "--allow-parallel-runners", "--output.json.path", "stdout", "--output.text.path=", "--show-stats=false", "--path-mode=abs", ...extra, "./..."], wd);
     try {
       const issues = canonJSON(JSON.parse(j.out).Issues ?? []).map((i: any) => ({ linter: i.FromLinter, text: i.Text, file: norm(i.Pos.Filename, tmp), line: i.Pos.Line, column: i.Pos.Column, offset: i.Pos.Offset }));
       writeFileSync(join(cdir, "expected.json"), JSON.stringify(issues, null, 1) + "\n");
