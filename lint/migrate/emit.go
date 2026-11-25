@@ -6,6 +6,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/nolint"
 	"github.com/versatile-sh/vxc/lint/rules"
+	"github.com/versatile-sh/vxc/lint/rules/declgroups"
 	"github.com/versatile-sh/vxc/lint/rules/fileheader"
 	"github.com/versatile-sh/vxc/lint/rules/namedresult"
 	"go.yaml.in/yaml/v3"
@@ -70,6 +71,7 @@ type outOptions struct {
 	LongLines    *outLong             `yaml:"max-line-length,omitempty"`
 	ImportPolicy *outImportPolicy     `yaml:"import-policy,omitempty"`
 	Nolint       *nolint.Options      `yaml:"nolint-unused,omitempty"`
+	DeclGroups   *declgroups.Options  `yaml:"decl-groups,omitempty"`
 	NamedResult  *namedresult.Options `yaml:"named-result,omitempty"`
 	FileHeader   *fileheader.Options  `yaml:"file-header,omitempty"`
 }
@@ -144,7 +146,8 @@ func (p *plan) render() (string, error) {
 	opts.NamedResult = p.namedResult
 	opts.ImportPolicy = p.policy
 	opts.FileHeader = p.fileHeader
-	if opts.ForbidCall != nil || opts.DenyImport != nil || opts.BlankAssign != nil || opts.LongLines != nil || opts.Nolint != nil || opts.NamedResult != nil || opts.ImportPolicy != nil || opts.FileHeader != nil {
+	opts.DeclGroups = p.declGroups
+	if opts.ForbidCall != nil || opts.DenyImport != nil || opts.BlankAssign != nil || opts.LongLines != nil || opts.Nolint != nil || opts.NamedResult != nil || opts.ImportPolicy != nil || opts.FileHeader != nil || opts.DeclGroups != nil {
 		out.Options = &opts
 	}
 	var buf bytes.Buffer
