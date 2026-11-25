@@ -1,0 +1,11 @@
+package p_test
+
+import (
+	"testing"
+	"time"
+)
+
+func TestB(t *testing.T) {
+	_ = "外部"
+	_ = time.Local
+}

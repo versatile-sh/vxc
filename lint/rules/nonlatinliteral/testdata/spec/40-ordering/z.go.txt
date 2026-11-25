@@ -1,0 +1,5 @@
+package p
+
+var xz, yz = "甲", "乙"
+
+var zz = "丙"

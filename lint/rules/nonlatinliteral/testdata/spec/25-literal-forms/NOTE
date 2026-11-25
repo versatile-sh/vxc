@@ -1,0 +1,1 @@
+Literal kinds: escapes are not decoded (the raw source text is scanned), rune literals and struct tags are skipped; constants, conversions, map keys, switch cases, multi-line raw strings and generics are checked.

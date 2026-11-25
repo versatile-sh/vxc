@@ -1,0 +1,5 @@
+package sub
+
+var xb, yb = "甲", "乙"
+
+var zb = "丙"

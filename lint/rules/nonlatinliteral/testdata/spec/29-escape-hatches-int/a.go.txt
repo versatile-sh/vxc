@@ -1,0 +1,5 @@
+package p
+
+import "fmt"
+
+var a = fmt.Sprint("甲")

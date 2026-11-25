@@ -1,0 +1,5 @@
+package p
+
+var a, b, c = "é", "中", "文"
+
+var d = []string{"x", "ü", "甲", `乙`}
