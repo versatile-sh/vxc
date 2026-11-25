@@ -186,3 +186,14 @@ Delegated: vxlint runs golangci-lint for `grouper` and reprints its findings. Co
 
 - Whether the rewrite reproduces ties exactly (only possible by reproducing the peer's unstable sort) or defines a stable order (single issue before related lines) and accepts a difference from 13 issues on.
 - Whether related lines stay separate issues (peer) or become related positions of one finding in vxc's model, which changes `//nolint`, exclusions and the limits.
+
+## Native implementation
+
+The rule is `decl-groups` (`lint/rules/declgroups/declgroups.go`), off unless a config or `-rules` turns it on; `linters.settings.grouper` maps to `options.decl-groups`, and `//nolint:grouper` names it. `lint/app/declgroups_golden_test.go` runs vxlint on every case and compares its findings with `expected.txt`: for 35 of 39 the findings (file, line, column, message and order) and the exit code are the same. The test renders vxlint's JSON output into the peer's text shape (no column when it is 0, a ` (grouper)` suffix), so it does not compare vxlint's own text format, which differs from the peer's (a `:0` column, no linter suffix; a separate change, a separate change). The other four, each listed in that test with its reason:
+
+| Cases | Difference | Tracked |
+| --- | --- | --- |
+| 12, 14, 22 | The order of findings at one position from 13 findings in a run: the peer's sort is unstable there, vxlint keeps the main finding first. The test checks that the findings are otherwise identical | by design, no issue |
+| 27 | A file that does not parse is a vxlint load error (exit 2); the peer prints typecheck issues (exit 1) | a separate change, a separate change |
+
+The text of a related finding is the peer's, `grouper(related information): found here`; vxlint's sort puts a related finding right after its main finding at one position (`port.Finding.IsRelated`, a separate change), so the small runs match. A related finding whose `//line` file differs from its main finding's is reported at the main finding's position, as in case 22; a `/*line` directive is not read. The two open questions above stay open: the move is observed through `grouper` only, and Windows paths were not run.

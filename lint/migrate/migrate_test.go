@@ -38,6 +38,8 @@ func TestGolden(t *testing.T) {
 		{name: "staticcheck", dir: "staticcheck"},
 		{name: "golint", dir: "golint"},
 		{name: "all-defaults", dir: "all-defaults"},
+		{name: "grouper", dir: "grouper"},
+		{name: "grouper-bad", dir: "grouper-bad", wantErr: ".golangci.yml:8: cannot parse 'linters.settings.grouper.var-require-single-var' as bool"},
 		{name: "dogsled", dir: "dogsled"},
 		{name: "dogsled-bad", dir: "dogsled-bad", wantErr: ".golangci.yml:8: cannot parse 'linters.settings.dogsled.max-blank-identifiers' as int"},
 		{name: "nonamedreturns", dir: "nonamedreturns"},
