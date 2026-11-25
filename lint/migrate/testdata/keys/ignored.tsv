@@ -1,7 +1,4 @@
 # version<TAB>key<TAB>issue<TAB>reason; a key listed here is accepted by vxlint and changes nothing; the guard fails when one starts being read, noted, rejected or delegated
-v2	formatters.exclusions.generated	#496	accepted and ignored; to read or note
-v2	formatters.exclusions.paths	#496	accepted and ignored; to read or note
-v2	formatters.exclusions.warn-unused	#496	accepted and ignored; to read or note
 v2	issues.fix	#496	accepted and ignored; to read or note
 v2	linters.exclusions.paths-except	#496	accepted and ignored; to read or note
 v2	linters.exclusions.warn-unused	#496	accepted and ignored; to read or note
@@ -21,7 +18,6 @@ v2	run.allow-serial-runners	#496	accepted and ignored; to read or note
 v2	run.concurrency	#496	accepted and ignored; to read or note
 v2	run.enable-build-vcs	#496	accepted and ignored; to read or note
 v2	run.modules-download-mode	#496	accepted and ignored; to read or note
-v2	severity.rules[].path-except	#496	accepted and ignored; to read or note
 v1	issues.exclude-case-sensitive	#496	accepted and ignored; to read or note
 v1	issues.exclude-dirs-use-default	#496	accepted and ignored; to read or note
 v1	issues.exclude-generated	#467	exclusions.generated is not applied
@@ -36,7 +32,6 @@ v1	linters-settings.stylecheck.go	#470	not applied
 v1	linters.exclusions.default	#468	the predefined exclusion presets are not applied
 v1	linters.exclusions.generated	#467	exclusions.generated is not applied
 v1	linters.exclusions.paths	#496	accepted and ignored; to read or note
-v1	linters.exclusions.paths-except	#496	accepted and ignored; to read or note
 v1	linters.exclusions.rules[].linters	#496	accepted and ignored; to read or note
 v1	linters.exclusions.rules[].path	#496	accepted and ignored; to read or note
 v1	linters.exclusions.rules[].path-except	#496	accepted and ignored; to read or note
@@ -50,6 +45,4 @@ v1	run.allow-parallel-runners	#496	accepted and ignored; to read or note
 v1	run.allow-serial-runners	#496	accepted and ignored; to read or note
 v1	run.concurrency	#496	accepted and ignored; to read or note
 v1	run.modules-download-mode	#496	accepted and ignored; to read or note
-v1	severity.case-sensitive	#496	accepted and ignored; to read or note
-v1	severity.rules[].path-except	#496	accepted and ignored; to read or note
 v1	linters-settings.gosmopolitan.ignore-tests	#431	golangci-lint 2.15.0 ignores it and lints test files either way (spec cases 33, 34); its v1 meaning is not verifiable on 2.15.0

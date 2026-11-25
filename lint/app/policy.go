@@ -202,7 +202,7 @@ func newFilter(cfg *rules.Config, chosen []port.SyntaxRule, ignoreNolint bool) (
 	}
 	return func(f port.File, fset *token.FileSet, found []port.Finding) []port.Finding {
 		rel := cfg.Rel(f.Path)
-		found = levelled(cfg, rel, dropExcluded(cfg, rel, f.Path, f.Src, found))
+		found = severities(cfg, rel, f.Path, f.Src, levelled(cfg, rel, dropExcluded(cfg, rel, f.Path, f.Src, found)))
 		if ignoreNolint || f.Src != nil && !relevant(f.Src) {
 			return found
 		}
@@ -238,13 +238,10 @@ func judgeDirectives(cfg *rules.Config, rel string, fset *token.FileSet, f *ast.
 	return levelled(cfg, rel, out)
 }
 
-func dropExcluded(cfg *rules.Config, rel, file string, src []byte, in []port.Finding) []port.Finding {
-	if cfg == nil || len(cfg.Exclusions) == 0 || len(in) == 0 {
-		return in
-	}
+func sourceLines(file string, src []byte) func(n int) func() string {
 	var lines []string
 	loaded := false
-	lineAt := func(n int) func() string {
+	return func(n int) func() string {
 		return func() string {
 			if !loaded {
 				loaded = true
@@ -259,6 +256,13 @@ func dropExcluded(cfg *rules.Config, rel, file string, src []byte, in []port.Fin
 			return strings.TrimSuffix(lines[n-1], "\r")
 		}
 	}
+}
+
+func dropExcluded(cfg *rules.Config, rel, file string, src []byte, in []port.Finding) []port.Finding {
+	if cfg == nil || len(cfg.Exclusions) == 0 || len(in) == 0 {
+		return in
+	}
+	lineAt := sourceLines(file, src)
 	out := in[:0]
 	for _, k := range in {
 		if !cfg.Excluding(k.Rule, rel, k.Message, lineAt(k.Pos.Line)) {
@@ -266,6 +270,22 @@ func dropExcluded(cfg *rules.Config, rel, file string, src []byte, in []port.Fin
 		}
 	}
 	return out
+}
+
+func severities(cfg *rules.Config, rel, file string, src []byte, in []port.Finding) []port.Finding {
+	if cfg == nil || len(cfg.Severities) == 0 {
+		return in
+	}
+	lineAt := sourceLines(file, src)
+	for i := range in {
+		if lv, ok := cfg.SeverityOf(in[i].Rule, rel, in[i].Message, lineAt(in[i].Pos.Line)); ok {
+			in[i].Severity = port.Error
+			if lv == config.Warn {
+				in[i].Severity = port.Warn
+			}
+		}
+	}
+	return in
 }
 
 func (t Tool) pinYear(cfg *rules.Config) {

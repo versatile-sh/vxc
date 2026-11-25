@@ -40,7 +40,7 @@ func (c *Config[O]) Excluding(linter, rel, text string, line func() string) bool
 
 // WantsSource reports whether an exclusion reads the source line of a finding.
 func (c *Config[O]) WantsSource() bool {
-	return c != nil && slices.ContainsFunc(c.Exclusions, func(e Exclusion) bool { return e.Source != nil })
+	return c != nil && slices.ContainsFunc(c.Exclusions, func(e Exclusion) bool { return e.Source != nil }) || slices.ContainsFunc(c.Severities, func(s Severity) bool { return s.Source != nil })
 }
 
 // ExclusionsKey is a string that changes whenever an exclusion does, for cache keys.
@@ -59,5 +59,6 @@ func (c *Config[O]) ExclusionsKey() string {
 		}
 		b.WriteByte('\n')
 	}
+	c.severitiesKey(&b)
 	return b.String()
 }
