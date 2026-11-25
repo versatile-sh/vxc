@@ -1,0 +1,8 @@
+root.go:4:2: declaration has 4 blank identifiers (dogsled)
+	_, _, _, _ = 1, 2, 3, 4
+	^
+sub/f.go:4:2: declaration has 4 blank identifiers (dogsled)
+	_, _, _, _ = 1, 2, 3, 4
+	^
+2 issues:
+* dogsled: 2

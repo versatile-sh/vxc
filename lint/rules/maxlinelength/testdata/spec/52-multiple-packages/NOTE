@@ -1,0 +1,1 @@
+Output order across directories is the path string compared bytewise.
