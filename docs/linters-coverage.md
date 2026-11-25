@@ -16,8 +16,8 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
-| syntax linters | 4 | 5 | 3 | 0 | 35 | 47 |
-| typed linters | 4 | 10 | 1 | 0 | 53 | 68 |
+| syntax linters | 5 | 5 | 3 | 0 | 34 | 47 |
+| typed linters | 5 | 10 | 1 | 0 | 52 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
 ## Table
@@ -83,7 +83,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | decorder | 68 | missing |  | `gitlab.com/bosi/decorder` | v0.4.2 | MIT | A | Syntax |  |  |  |  |
 | fatcontext | 68 | missing |  | `go.augendre.info/fatcontext` | v0.10.1 | MIT | A | TypesInfo |  |  |  |  |
 | sloglint | 68 | native | `typed sloglint` | `go-simpler.org/sloglint` | v0.12.0 | MPL-2.0 | A | TypesInfo |  |  |  | clean-room from the black-box spec `lint/rules/slogstyle/SPEC.md`; upstream is MPL-2.0, so reimplemented, not hosted |
-| goheader | 67 | missing |  | `github.com/denis-tingaikin/go-header` | v0.5.0 | GPL-3.0 | A | Syntax |  |  |  |  |
+| goheader | 67 | native | `file-header` | `github.com/denis-tingaikin/go-header` | v0.5.0 | GPL-3.0 | A | Syntax |  |  |  | template, template-path (read when the configuration is read, written into the generated config as the template), values.const and values.regexp, decoded as golangci-lint decodes strings; the first difference is reported with the same words and position as golangci-lint 2.15.0; no suggested fix, vxlint has no fixer; an invalid regexp, a value cycle or an unreadable template-path is a configuration error where golangci-lint fails while linting; generated files are skipped by the strict marker only, as for every native rule; upstream is GPL-3.0, so reimplemented from a black-box specification, not hosted |
 | loggercheck | 66 | missing |  | `github.com/timonwong/loggercheck` | v0.13.0 | MIT | A | TypesInfo |  | yes |  |  |
 | nilnesserr | 66 | missing |  | `github.com/alingse/nilnesserr` | v0.2.0 | MIT | A | TypesInfo |  | yes |  |  |
 | exptostd | 65 | missing |  | `github.com/ldez/exptostd` | v0.4.5 | Apache-2.0 | A | TypesInfo |  |  |  |  |
@@ -116,7 +116,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | godoclint | 40 | partial | `doc-comment` | `github.com/godoc-lint/godoc-lint` | v0.11.4 | MIT | A | Syntax | yes |  |  | doc comment form only; the godoclint options are not read; a `.golangci.yml` read directly delegates it to golangci-lint when its options go beyond the native rule |
 | tagalign | 39 | missing |  | `github.com/4meepo/tagalign` | v1.4.4 | MIT | A | Syntax |  |  |  |  |
 | funlen | 37 | missing |  | `github.com/ultraware/funlen` | v0.2.0 | MIT | A | Syntax |  |  |  |  |
-| gosmopolitan | 37 | missing |  | `github.com/xen0n/gosmopolitan` | v1.3.0 | GPL-3.0 | A | TypesInfo |  |  |  |  |
+| gosmopolitan | 37 | native | `typed gosmopolitan` | `github.com/xen0n/gosmopolitan` | v1.3.0 | GPL-3.0 | A | TypesInfo |  |  |  | written from the black-box specification (lint/rules/nonlatinliteral/SPEC.md), no upstream code; `allow-time-local`, `escape-hatches` and `watch-for-scripts` read through `typed-options` |
 | nestif | 37 | missing |  | `github.com/nakabonne/nestif` | v0.3.1 | BSD-2-Clause | A | Syntax |  |  |  |  |
 | interfacebloat | 36 | missing |  | `github.com/sashamelentyev/interfacebloat` | v1.1.0 | MIT | A | Syntax |  |  |  |  |
 | swaggo (formatter) | 36 | missing |  | `github.com/golangci/swaggoswag` | v0.0.0-20250504205917-77f2aca3143e | MIT | F | Syntax |  |  |  |  |

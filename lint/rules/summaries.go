@@ -8,6 +8,7 @@ var Summaries = map[string]string{
 	"deny-import":     "Reports imports that a list of the shared depguard config denies for the file.",
 	"doc-comment":     "Reports missing, long or misplaced doc comments and every inline, trailing or block comment.",
 	"env-root":        "Reports os.Getenv, os.LookupEnv and os.Environ used outside app/, cmd/, main packages, tests and test kits.",
+	"file-header":     "Reports a file whose first comment does not match the configured template, naming the first difference.",
 	"forbid-call":     "Reports uses of fmt.Print*, context.Background and context.TODO outside app/, cmd/ and main.go, test files included unless `tests: false`.",
 	"import-policy":   "Reports an import that a policy refuses for the file, as depguard does.",
 	"layout":          "Reports folders outside the port/core/service/app layout and imports that point against the layers.",

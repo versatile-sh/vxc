@@ -24,7 +24,7 @@ var (
 	}
 	versatile = []string{"errstring", "noskipenv"}
 	hosted    = []string{
-		"asciicheck", "bodyclose", "containedctx", "durationcheck", "errcheck", "errname", "goprintffuncname", "ineffassign", "misspell",
+		"asciicheck", "bodyclose", "containedctx", "durationcheck", "errcheck", "errname", "goprintffuncname", "gosmopolitan", "ineffassign", "misspell",
 		"nilerr", "nosprintfhostport", "sloglint", "unconvert", "unparam", "unused", "wastedassign",
 	}
 	staticcheck = []string{
