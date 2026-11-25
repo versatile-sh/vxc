@@ -20,7 +20,6 @@ const gosmopolitanSpecRoot = "../rules/nonlatinliteral/testdata/spec"
 var gosmopolitanDivergences = map[string]string{
 	"37-syntax-error":           "#498, #504: golangci-lint prints the compiler's own syntax error plus a header line and runs no linter anywhere; vxlint prints the parser's errors and still runs gosmopolitan in the healthy package",
 	"38-type-error":             "#334: a package that does not load or type-check is a load failure with exit 2 in vxlint; golangci-lint prints typecheck issues, exit 1, and runs gosmopolitan nowhere",
-	"39-not-enabled":            "#517: settings without the linter enabled run nothing and exit 0; golangci-lint 2.15.0 exits 3 with no linters enabled",
 	"50-type-error-only":        "#334: golangci-lint reports only the typecheck issue (with a header line) and gosmopolitan nowhere, not even in the healthy sibling package; vxlint reports the sibling's gosmopolitan findings",
 	"51-unresolved-import-only": "#334: as 38, a load failure with exit 2 against typecheck issues and exit 1",
 }
