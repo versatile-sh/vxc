@@ -1,0 +1,9 @@
+package p
+
+import (
+	_ "fmt" // {{rep a 20}}
+	importer "strings" // {{rep a 20}}
+	_ "os" // {{rep a 20}}
+)
+
+var a = 1 // {{rep a 20}}

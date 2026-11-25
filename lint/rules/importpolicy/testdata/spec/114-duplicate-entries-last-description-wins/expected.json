@@ -1,0 +1,178 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'fmt' is not allowed from list 'a-last-wins': second",
+  "file": "a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'fmt' is not allowed from list 'b-std-after': std",
+  "file": "a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'fmt' is not allowed from list 'c-std-before': std",
+  "file": "a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'fmt' is not allowed from list 'd-two-std': two",
+  "file": "a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'net/http' is not allowed from list 'b-std-after': std",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 30
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'net/http' is not allowed from list 'c-std-before': std",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 30
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'net/http' is not allowed from list 'd-two-std': two",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 30
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go' is not allowed from list 'b-std-after': std",
+  "file": "a.go",
+  "line": 6,
+  "column": 2,
+  "offset": 44
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go' is not allowed from list 'c-std-before': std",
+  "file": "a.go",
+  "line": 6,
+  "column": 2,
+  "offset": 44
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go' is not allowed from list 'd-two-std': two",
+  "file": "a.go",
+  "line": 6,
+  "column": 2,
+  "offset": 44
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'gofmt' is not allowed from list 'b-std-after': std",
+  "file": "a.go",
+  "line": 7,
+  "column": 2,
+  "offset": 52
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'gofmt' is not allowed from list 'c-std-before': std",
+  "file": "a.go",
+  "line": 7,
+  "column": 2,
+  "offset": 52
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'gofmt' is not allowed from list 'd-two-std': two",
+  "file": "a.go",
+  "line": 7,
+  "column": 2,
+  "offset": 52
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go/ast' is not allowed from list 'b-std-after': std",
+  "file": "a.go",
+  "line": 8,
+  "column": 2,
+  "offset": 63
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go/ast' is not allowed from list 'c-std-before': std",
+  "file": "a.go",
+  "line": 8,
+  "column": 2,
+  "offset": 63
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go/ast' is not allowed from list 'd-two-std': two",
+  "file": "a.go",
+  "line": 8,
+  "column": 2,
+  "offset": 63
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go/token' is not allowed from list 'b-std-after': std",
+  "file": "a.go",
+  "line": 9,
+  "column": 2,
+  "offset": 75
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go/token' is not allowed from list 'c-std-before': std",
+  "file": "a.go",
+  "line": 9,
+  "column": 2,
+  "offset": 75
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go/token' is not allowed from list 'd-two-std': two",
+  "file": "a.go",
+  "line": 9,
+  "column": 2,
+  "offset": 75
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go/build/constraint' is not allowed from list 'b-std-after': std",
+  "file": "a.go",
+  "line": 10,
+  "column": 2,
+  "offset": 89
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go/build/constraint' is not allowed from list 'c-std-before': std",
+  "file": "a.go",
+  "line": 10,
+  "column": 2,
+  "offset": 89
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go/build/constraint' is not allowed from list 'd-two-std': two",
+  "file": "a.go",
+  "line": 10,
+  "column": 2,
+  "offset": 89
+ }
+]

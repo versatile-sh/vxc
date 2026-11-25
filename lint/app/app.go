@@ -39,6 +39,7 @@ type Tool struct {
 	Self    []string
 	Engine  string
 	Install string
+	Clock   port.Clock
 }
 
 // Lint runs a syntax-only vxlint, which runs the typed analyzers in a vxlint-typed subprocess or daemon.
@@ -124,6 +125,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	if err != nil {
 		return err
 	}
+	t.pinYear(cfg)
 	if err := applyMemory(cfg); err != nil {
 		return err
 	}

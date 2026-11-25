@@ -31,11 +31,11 @@ import (
 // Loader reads one file, returning false when it is excluded from the build.
 type Loader func(path string) ([]byte, bool, error)
 
-// Filter rewrites the findings of one file after every rule ran: it may drop findings, change their severity or add some.
+// Filter rewrites the findings of one file after every rule ran: it may drop findings, change severity or add some.
 // It runs on the worker's goroutine, so it must be safe for concurrent use.
 type Filter func(f port.File, fset *token.FileSet, found []port.Finding) []port.Finding
 
-// Options selects the rules, the loader, the worker count and the schedule of one run; Module maps a file to its import path.
+// Options selects the rules, the loader, the workers and the schedule of a run; Module maps a file to its import path.
 // Filter, when set, post-processes each file's findings.
 type Options struct {
 	Rules    []port.SyntaxRule
@@ -44,9 +44,9 @@ type Options struct {
 	Schedule engine.Schedule
 	Module   golang.Module
 	Filter   Filter
-	// FailUnreadable makes a file without read permission an error; by default it is skipped silently, as golangci-lint does.
+	// FailUnreadable makes a file without read permission an error; by default it is skipped, as golangci-lint does.
 	FailUnreadable bool
-	// Physical reports the position in the file read; by default a //line directive moves the position, as in golangci-lint.
+	// Physical reports the position in the file read; by default a //line directive moves it, as in golangci-lint.
 	Physical bool
 
 	// Shallow skips the function bodies that no rule reads, when every rule is a port.BodyRule; findings do not change.
@@ -113,7 +113,8 @@ func Lint(files []string, opts Options) Result {
 	if opts.Workers < 1 {
 		opts.Workers = runtime.GOMAXPROCS(0)
 	}
-	r := &run{opts: opts, shallow: opts.Shallow && allBodyRules(opts.Rules) && (opts.Filter == nil || opts.FilterBodies != nil)}
+	r := &run{opts: opts, shallow: opts.Shallow && allBodyRules(opts.Rules) &&
+		(opts.Filter == nil || opts.FilterBodies != nil)}
 	r.store = opts.Shallow && allStoreRules(opts.Rules) && (opts.Filter == nil || opts.FilterBodies != nil)
 	r.cwd, _ = os.Getwd()
 	r.res.Files = len(files)
@@ -224,7 +225,10 @@ func (r *run) file(w *worker, path string) {
 		abs = filepath.Join(r.cwd, abs)
 	}
 	rel, _ := r.opts.Module.Rel(abs)
-	in := port.File{Src: src, Test: strings.HasSuffix(path, "_test.go"), Path: path, PkgPath: r.opts.Module.PkgPath(abs), Rel: rel, Module: r.opts.Module.Path}
+	in := port.File{
+		Src: src, Test: strings.HasSuffix(path, "_test.go"), Path: path,
+		PkgPath: r.opts.Module.PkgPath(abs), Rel: rel, Module: r.opts.Module.Path,
+	}
 	w.lazy = false
 	check := r.checkAST
 	if r.store {
@@ -238,7 +242,8 @@ func (r *run) file(w *worker, path string) {
 	if r.opts.Filter != nil {
 		local = r.opts.Filter(in, w.fset, local)
 	}
-	if !r.opts.Physical && len(local) > 0 && (bytes.Contains(src, []byte("//line ")) || bytes.Contains(src, []byte("/*line "))) {
+	if !r.opts.Physical && len(local) > 0 &&
+		(bytes.Contains(src, []byte("//line ")) || bytes.Contains(src, []byte("/*line "))) {
 		local = directivePositions(w.fset, path, local)
 	}
 	if cached {
@@ -381,7 +386,10 @@ func (r *run) countShallow(w *worker, in *port.File) {
 
 func (w *worker) report(local *[]port.Finding, rule, pkg string) port.Report {
 	return func(pos token.Pos, format string, args ...any) {
-		*local = append(*local, port.Finding{Pos: w.fset.PositionFor(pos, false), Rule: rule, Message: fmt.Sprintf(format, args...), Package: pkg})
+		*local = append(*local, port.Finding{
+			Pos: w.fset.PositionFor(pos, false), Rule: rule,
+			Message: fmt.Sprintf(format, args...), Package: pkg,
+		})
 	}
 }
 

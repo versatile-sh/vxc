@@ -22,7 +22,7 @@ func referenceFiles(root string) ([]string, error) {
 			return err
 		}
 		if d.IsDir() {
-			if p != root && skipDir(p, d.Name()) {
+			if parent := filepath.Dir(p); p != root && skipDir(p, d.Name(), parent != root && filepath.Base(parent) == "vendor") {
 				return filepath.SkipDir
 			}
 			return nil

@@ -13,6 +13,7 @@ import (
 	"honnef.co/go/tools/stylecheck"
 
 	"github.com/versatile-sh/vxc/lint/host"
+	"github.com/versatile-sh/vxc/lint/rules/nonlatinliteral"
 	"github.com/versatile-sh/vxc/lint/rules/slogstyle"
 	"github.com/versatile-sh/vxc/lint/typed/errstring"
 	"github.com/versatile-sh/vxc/lint/typed/native"
@@ -50,6 +51,7 @@ func registry() map[string]Analyzer {
 	r := map[string]Analyzer{
 		errstring.Analyzer.Name: {Analyzer: errstring.Analyzer},
 		noskipenv.Analyzer.Name: {Analyzer: noskipenv.Analyzer, Imports: []string{"testing"}},
+		nonlatinliteral.Name:    {Analyzer: nonlatinliteral.Analyzer, Linter: nonlatinliteral.Name, Configure: nonlatinliteral.Configure},
 		slogstyle.Analyzer.Name: {Analyzer: slogstyle.Analyzer, Imports: slogImports, ImportsFor: slogstyle.Imports, Linter: slogstyle.Analyzer.Name, Configure: slogstyle.Configure},
 	}
 	for _, a := range host.GovetPasses {

@@ -1,0 +1,1 @@
+Prefix-not-keyword: importantNote opens a block when it ends with an open paren; a trailing comment after the paren does not open one.

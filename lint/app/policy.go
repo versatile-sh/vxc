@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/versatile-sh/vxc/kit/config"
 	"github.com/versatile-sh/vxc/kit/debug"
@@ -119,6 +120,9 @@ func readThrough(dir, modRoot string, warn io.Writer) (*rules.Config, *delegatio
 }
 
 func selectRules(spec string, cfg *rules.Config) ([]port.SyntaxRule, *rules.Config, error) {
+	if cfg != nil && cfg.Options.ImportPolicy.GoRoot == "" {
+		cfg.Options.ImportPolicy.GoRoot = os.Getenv("GOROOT")
+	}
 	all, err := rules.BuildFor(cfg)
 	if err != nil {
 		return nil, nil, err
@@ -260,4 +264,15 @@ func dropExcluded(cfg *rules.Config, rel, file string, src []byte, in []port.Fin
 		}
 	}
 	return out
+}
+
+func (t Tool) pinYear(cfg *rules.Config) {
+	if cfg == nil {
+		return
+	}
+	now := t.Clock
+	if now == nil {
+		now = time.Now
+	}
+	cfg.Options.FileHeader.Year = now().Year()
 }

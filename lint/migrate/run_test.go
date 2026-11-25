@@ -107,3 +107,26 @@ func TestMigrateReportsAnIssuesExitCodeItCannotWrite(t *testing.T) {
 	}
 	t.Fatalf("items %v lack run.issues-exit-code", res.Items)
 }
+
+func TestNoLintersEnabledFailsAsGolangciLint(t *testing.T) {
+	for _, body := range []string{
+		"version: \"2\"\nlinters:\n  default: none\n",
+		"version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\n  disable: [gochecknoinits]\n",
+		"version: \"2\"\nlinters:\n  disable: [errcheck, govet, ineffassign, staticcheck, unused]\n",
+	} {
+		_, err := golangciIn(t, body)
+		if err == nil || err.Error() != ".golangci.yml:2: no linters enabled" {
+			t.Errorf("%q: error %v, want %q", body, err, ".golangci.yml:2: no linters enabled")
+		}
+	}
+	for _, body := range []string{
+		"version: \"2\"\n",
+		"version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [gofmt]\n",
+		"version: \"2\"\nlinters:\n  default: all\n  disable: [errcheck]\n",
+		"linters:\n  disable-all: true\n",
+	} {
+		if _, err := golangciIn(t, body); err != nil {
+			t.Errorf("%q: unexpected error %v", body, err)
+		}
+	}
+}

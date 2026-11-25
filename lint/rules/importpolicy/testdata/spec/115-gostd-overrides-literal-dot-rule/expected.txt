@@ -1,0 +1,7 @@
+a.go:6:2: import 'go.etcd.io/etcd' is not allowed from list 'a-literal-only' (depguard)
+a.go:6:2: import 'go.etcd.io/etcd' is not allowed from list 'b-gostd-after' (depguard)
+a.go:6:2: import 'go.etcd.io/etcd' is not allowed from list 'c-gostd-before' (depguard)
+a.go:7:2: import 'go.mod/x' is not allowed from list 'a-literal-only' (depguard)
+a.go:7:2: import 'go.mod/x' is not allowed from list 'b-gostd-after' (depguard)
+a.go:7:2: import 'go.mod/x' is not allowed from list 'c-gostd-before' (depguard)
+a.go:8:2: import 'fmt' is not allowed from list 'a-literal-only' (depguard)

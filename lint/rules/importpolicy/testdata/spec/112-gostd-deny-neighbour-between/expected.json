@@ -1,0 +1,34 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'fmt' is not allowed from list 'r': std",
+  "file": "a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'net/http' is not allowed from list 'r': std",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 30
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go' is not allowed from list 'r': std",
+  "file": "a.go",
+  "line": 6,
+  "column": 2,
+  "offset": 44
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go.etcd.io/etcd' is not allowed from list 'r': etcd",
+  "file": "a.go",
+  "line": 11,
+  "column": 2,
+  "offset": 114
+ }
+]

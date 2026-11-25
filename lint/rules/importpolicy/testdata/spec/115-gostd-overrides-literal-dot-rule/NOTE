@@ -1,0 +1,1 @@
+A literal entry with a stdlib directory name becomes a stdlib entry when $gostd is in the list: it stops matching imports with a dot.

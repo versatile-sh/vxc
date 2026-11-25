@@ -1,0 +1,9 @@
+package m
+
+import (
+	_ "go"
+	_ "go/ast"
+	_ "go.etcd.io/etcd"
+	_ "go.mod/x"
+	_ "fmt"
+)

@@ -148,7 +148,7 @@ func claims() []claim {
 				"go.mod": "module example.com/m\n\ngo 1.22\n", "m.go": "// Package m is a fixture.\npackage m\n",
 				"bom.go": "\xef\xbb\xbf// Package m is a fixture.\npackage m\n", "nolint.go": "package m\n\n// F is documented.\nfunc F() {} //nolint\n",
 				"nested/go.mod": "module example.com/n\n\ngo 1.22\n", "nested/n.go": brokenFile,
-				"testdata/t.go": brokenFile, "vendor/v.go": brokenFile, ".hidden.go": brokenFile, "_under.go": brokenFile,
+				"testdata/t.go": brokenFile, "vendor/v/v.go": brokenFile, ".hidden.go": brokenFile, "_under.go": brokenFile,
 			})
 			if out, errOut, err := lintIn(dir); err != nil {
 				t.Fatalf("got %q %q %v", out, errOut, err)

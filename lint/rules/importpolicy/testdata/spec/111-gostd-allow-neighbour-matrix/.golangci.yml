@@ -1,0 +1,30 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        a-dot:
+          allow: [$gostd, "go."]
+        b-dash:
+          allow: [$gostd, "go-"]
+        c-slash:
+          allow: [$gostd, "go/"]
+        d-letter:
+          allow: [$gostd, "goa"]
+        e-exact:
+          allow: [$gostd, "go/ast$"]
+        f-inside:
+          allow: [$gostd, "go/ast"]
+        g-after:
+          allow: [$gostd, "zzz"]
+        h-far:
+          allow: [$gostd, "net/zzz"]
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
