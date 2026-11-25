@@ -1,0 +1,3 @@
+level=error msg="[runner] Panic: lll: package \"p\" (isInitialPkg: true, needAnalyzeSource: true): strings: negative Repeat count: <stack trace omitted>
+level=warning msg="[runner] Can't run linter goanalysis_metalinter: goanalysis_metalinter: lll: package \"p\" (isInitialPkg: true, needAnalyzeSource: true): strings: negative Repeat count"
+level=error msg="Running error: can't run linter goanalysis_metalinter\ngoanalysis_metalinter: lll: package \"p\" (isInitialPkg: true, needAnalyzeSource: true): strings: negative Repeat count"

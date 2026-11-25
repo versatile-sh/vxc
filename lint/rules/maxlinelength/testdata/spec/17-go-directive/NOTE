@@ -1,0 +1,1 @@
+Lines whose first three characters... are //go: (at column 1, any suffix) are never reported; all near-misses are.

@@ -1,0 +1,3 @@
+module spec.example/lenzero
+
+go 1.24

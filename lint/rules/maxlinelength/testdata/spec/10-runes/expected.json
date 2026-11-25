@@ -1,0 +1,42 @@
+[
+ {
+  "linter": "lll",
+  "text": "The line is 33 characters long, which exceeds the maximum of 30 characters.",
+  "file": "a.go",
+  "line": 3,
+  "column": 1,
+  "offset": 11
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 32 characters long, which exceeds the maximum of 30 characters.",
+  "file": "a.go",
+  "line": 4,
+  "column": 1,
+  "offset": 105
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 31 characters long, which exceeds the maximum of 30 characters.",
+  "file": "a.go",
+  "line": 6,
+  "column": 1,
+  "offset": 254
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 31 characters long, which exceeds the maximum of 30 characters.",
+  "file": "a.go",
+  "line": 10,
+  "column": 1,
+  "offset": 463
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 31 characters long, which exceeds the maximum of 30 characters.",
+  "file": "a.go",
+  "line": 12,
+  "column": 1,
+  "offset": 630
+ }
+]

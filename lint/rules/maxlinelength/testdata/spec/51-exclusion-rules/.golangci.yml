@@ -1,0 +1,19 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - lll
+  settings:
+    lll:
+      line-length: 10
+  exclusions:
+    generated: disable
+    rules:
+      - linters: [lll]
+        path: _test\.go
+      - linters: [lll]
+        text: "is 2[0-9] characters"
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

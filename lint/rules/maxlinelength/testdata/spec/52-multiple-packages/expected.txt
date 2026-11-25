@@ -1,0 +1,5 @@
+a.b/a.go:2:1: The line is 15 characters long, which exceeds the maximum of 10 characters. (lll)
+a.go:2:1: The line is 15 characters long, which exceeds the maximum of 10 characters. (lll)
+a/a.go:2:1: The line is 15 characters long, which exceeds the maximum of 10 characters. (lll)
+a_b/a.go:2:1: The line is 15 characters long, which exceeds the maximum of 10 characters. (lll)
+z/z.go:2:1: The line is 15 characters long, which exceeds the maximum of 10 characters. (lll)
