@@ -6,7 +6,7 @@ source: "vxlint -h"
 
 {/* i18n-meta:1cf8dbc7fb26 */}
 
-{/* i18n-section:21f0a4157a45 */}
+{/* i18n-section:899518b9d150 */}
 
 ```text
 usage: vxlint [flags] [dir]
@@ -42,7 +42,7 @@ usage: vxlint [flags] [dir]
 | `-typed` | `string` | analisadores tipados ou grupos a executar, separados por vírgula (govet, staticcheck, versatile), all ou none; prevalece sobre a lista typed do arquivo de configuração |
 | `-typed-engine` | `string` | configurável: onde os analisadores tipados rodam: auto, inprocess, subprocess, daemon, off; prevalece sobre VXLINT_TYPED_ENGINE e typed-engine do arquivo de configuração (padrão auto: inprocess quando esta build linka o motor tipado, senão subprocess) |
 | `-typed-executable` | `string` | configurável: o executável do motor tipado para subprocess e daemon; prevalece sobre VXLINT_TYPED_EXECUTABLE e typed-executable do arquivo de configuração (padrão: este executável quando ele linka o motor, senão vxlint-typed ao lado dele, senão no PATH) |
-| `-typed-off` | `string` | alavancas do motor a desligar, separadas por vírgula, para medição: critical-path, cutoff, list-cache, memory-budget, prefilter, scoped-facts, shared-imports, signature-deps |
+| `-typed-off` | `string` | alavancas do motor a desligar, separadas por vírgula, para medição: critical-path, cutoff, list-cache, memory-budget, native, prefilter, scoped-facts, shared-imports, signature-deps; native:\<check\> roda uma verificação portada do staticcheck no analisador hospedado |
 | `-uniq-by-line` |  | mantém um achado por arquivo e linha, como o golangci-lint faz; -uniq-by-line=false reporta todos os achados (padrão true) |
 | `-whole-files` |  | com uma flag -new, reporta achados em qualquer lugar de um arquivo alterado |
 | `-workers` | `int` | workers paralelos (padrão GOMAXPROCS) |

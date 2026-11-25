@@ -1,0 +1,110 @@
+//go:build parity
+
+package native_test
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime/debug"
+	"strings"
+	"testing"
+
+	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/native"
+)
+
+var corpora = []string{"cobra", "etcd", "prometheus", "hugo", "kubernetes"}
+
+var goroot = []struct{ name, dir string }{{"std", "src"}, {"cmd", filepath.Join("src", "cmd")}}
+
+const shown = 20
+
+const knownUnloaded = 2
+
+func corpus(t *testing.T, dir string) {
+	verdicts, res := compare(t, dir, typed.KitLoad{Environ: os.Environ()}, ported())
+	for _, a := range native.Checks {
+		v := verdicts[a.Name]
+		for _, d := range v.diffs[:min(shown, len(v.diffs))] {
+			t.Errorf("%s: %s", a.Name, d)
+		}
+		t.Logf("%s: %d diagnostics compared, %d differences, %d facts", a.Name, v.compared, len(v.diffs), v.facts)
+	}
+	t.Logf("%d packages, %d analysed for findings, %d findings", res.Stats.Packages, res.Stats.Roots, len(res.Findings))
+}
+
+func TestPortedChecksMatchTheHostedOnesOnCorpora(t *testing.T) {
+	root := os.Getenv("VX_CORPUS")
+	if root == "" {
+		t.Fatal("set VX_CORPUS to the directory that holds the corpus checkouts: cobra, etcd, prometheus, hugo, kubernetes")
+	}
+	for _, name := range corpora {
+		t.Run(name, func(t *testing.T) { corpus(t, filepath.Join(root, name)) })
+	}
+}
+
+func TestPortedChecksMatchTheHostedOnesOnTheGoTree(t *testing.T) {
+	out, err := exec.CommandContext(t.Context(), "go", "env", "GOROOT").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, g := range goroot {
+		t.Run(g.name, func(t *testing.T) { corpus(t, filepath.Join(strings.TrimSpace(string(out)), g.dir)) })
+	}
+}
+
+func upstreamModule(t *testing.T) string {
+	t.Helper()
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		t.Fatal("the test binary has no build information")
+	}
+	out, err := exec.CommandContext(t.Context(), "go", "env", "GOMODCACHE").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range info.Deps {
+		if d.Path == "honnef.co/go/tools" {
+			return filepath.Join(strings.TrimSpace(string(out)), d.Path+"@"+d.Version)
+		}
+	}
+	t.Fatal("the test binary does not depend on honnef.co/go/tools")
+	return ""
+}
+
+func TestPortedChecksMatchTheHostedOnesOnAllTheTestDataOfUpstream(t *testing.T) {
+	dirs, err := filepath.Glob(filepath.Join(upstreamModule(t), "*", "*", "testdata", "go*"))
+	if err != nil || len(dirs) == 0 {
+		t.Fatalf("no test data of upstream in the module cache (go mod download honnef.co/go/tools): %v", err)
+	}
+	compared, own, unloaded := map[string]int{}, map[string]int{}, 0
+	for _, d := range dirs {
+		f := fixture{set: "module cache", check: filepath.Base(filepath.Dir(filepath.Dir(d))), version: filepath.Base(d), dir: d}
+		verdicts, as := oracles(ported())
+		dir := f.module(t)
+		if _, err := analyse(t, dir, loader(dir), as); err != nil {
+			unloaded++
+			t.Logf("%s/%s not compared: %.200s", f.check, f.version, err.Error())
+			continue
+		}
+		for name, v := range verdicts {
+			for _, diff := range v.diffs {
+				t.Errorf("%s/%s: %s: %s", f.check, f.version, name, diff)
+			}
+			compared[name] += v.compared
+			if strings.EqualFold(name, f.check) {
+				own[name] += v.compared
+			}
+		}
+	}
+	t.Logf("%d test data modules, %d not compared, diagnostics compared: %v", len(dirs), unloaded, compared)
+	if unloaded > knownUnloaded {
+		t.Errorf("%d test data modules not compared, %d expected (sa1019/go1.0 and sa5008/go1.0 import modules the cache lacks)", unloaded, knownUnloaded)
+	}
+	for _, a := range native.Checks {
+		if compared[a.Name] == 0 || own[a.Name] == 0 {
+			t.Errorf("%s: %d diagnostics compared, %d on its own test data", a.Name, compared[a.Name], own[a.Name])
+		}
+	}
+}

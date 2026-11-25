@@ -1,0 +1,467 @@
+package native_test
+
+import (
+	"flag"
+	"fmt"
+	"go/token"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"testing"
+
+	"golang.org/x/tools/go/analysis"
+	"honnef.co/go/tools/quickfix"
+	"honnef.co/go/tools/simple"
+	"honnef.co/go/tools/staticcheck"
+	"honnef.co/go/tools/stylecheck"
+
+	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/native"
+)
+
+var update = flag.Bool("update", false, "record what the hosted analyzers report on the test data")
+
+var hosted = func() map[string]*analysis.Analyzer {
+	m := map[string]*analysis.Analyzer{}
+	for _, a := range slices.Concat(staticcheck.Analyzers, simple.Analyzers, stylecheck.Analyzers, quickfix.Analyzers) {
+		m[a.Analyzer.Name] = a.Analyzer
+	}
+	return m
+}()
+
+type verdict struct {
+	mu       sync.Mutex
+	compared int
+	facts    int
+	hosted   []string
+	diffs    []string
+}
+
+func (v *verdict) count(facts int) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	v.facts += facts
+}
+
+func (v *verdict) add(hosted, diffs []string) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	v.compared += len(hosted)
+	v.hosted = append(v.hosted, hosted...)
+	v.diffs = append(v.diffs, diffs...)
+}
+
+func oracle(p pair, v *verdict) typed.Analyzer {
+	want, got := p.want, p.got
+	requires := slices.Clone(want.Requires)
+	for _, r := range got.Requires {
+		if !slices.Contains(requires, r) {
+			requires = append(requires, r)
+		}
+	}
+	return typed.Analyzer{Linter: "staticcheck", Analyzer: &analysis.Analyzer{
+		Name:     want.Name,
+		Doc:      "the diagnostics of the hosted " + want.Name + ", compared with those of its port",
+		Requires: requires,
+		Run: func(pass *analysis.Pass) (any, error) {
+			theirs, err := diagnose(pass, want)
+			if err != nil {
+				return nil, fmt.Errorf("hosted: %w", err)
+			}
+			ours, err := diagnose(pass, got)
+			if err != nil {
+				return nil, fmt.Errorf("native: %w", err)
+			}
+			a, b := rendered(pass.Fset, theirs), rendered(pass.Fset, ours)
+			var diffs []string
+			for _, d := range minus(a, b) {
+				diffs = append(diffs, pass.Pkg.Path()+": only hosted: "+d)
+			}
+			for _, d := range minus(b, a) {
+				diffs = append(diffs, pass.Pkg.Path()+": only native: "+d)
+			}
+			if p.facts != nil {
+				theirs, ours := p.facts(pass)
+				for _, d := range minus(theirs, ours) {
+					diffs = append(diffs, pass.Pkg.Path()+": fact only hosted: "+d)
+				}
+				for _, d := range minus(ours, theirs) {
+					diffs = append(diffs, pass.Pkg.Path()+": fact only native: "+d)
+				}
+				v.count(len(theirs))
+			}
+			v.add(a, diffs)
+			for _, d := range theirs {
+				pass.Report(d)
+			}
+			return nil, nil
+		},
+	}}
+}
+
+func diagnose(pass *analysis.Pass, a *analysis.Analyzer) ([]analysis.Diagnostic, error) {
+	shadow := *pass
+	shadow.Analyzer = a
+	shadow.ResultOf = map[*analysis.Analyzer]any{}
+	for _, r := range a.Requires {
+		shadow.ResultOf[r] = pass.ResultOf[r]
+	}
+	var out []analysis.Diagnostic
+	shadow.Report = func(d analysis.Diagnostic) { out = append(out, d) }
+	_, err := a.Run(&shadow)
+	return out, err
+}
+
+func rendered(fset *token.FileSet, ds []analysis.Diagnostic) []string {
+	span := func(pos, end token.Pos) string {
+		return fmt.Sprintf("%s..%d", fset.PositionFor(pos, false), fset.PositionFor(end, false).Offset)
+	}
+	out := make([]string, len(ds))
+	for i, d := range ds {
+		var b strings.Builder
+		fmt.Fprintf(&b, "%s: %q category=%q url=%q", span(d.Pos, d.End), d.Message, d.Category, d.URL)
+		for _, f := range d.SuggestedFixes {
+			fmt.Fprintf(&b, " fix %q", f.Message)
+			for _, e := range f.TextEdits {
+				fmt.Fprintf(&b, " [%s -> %q]", span(e.Pos, e.End), e.NewText)
+			}
+		}
+		for _, r := range d.Related {
+			fmt.Fprintf(&b, " related %s %q", span(r.Pos, r.End), r.Message)
+		}
+		out[i] = b.String()
+	}
+	slices.Sort(out)
+	return out
+}
+
+func minus(a, b []string) []string {
+	var out []string
+	for len(a) > 0 {
+		switch {
+		case len(b) == 0 || a[0] < b[0]:
+			out, a = append(out, a[0]), a[1:]
+		case a[0] == b[0]:
+			a, b = a[1:], b[1:]
+		default:
+			b = b[1:]
+		}
+	}
+	return out
+}
+
+func analyse(t *testing.T, dir string, loader typed.Loader, as []typed.Analyzer) (typed.Result, error) {
+	t.Helper()
+	res, err := typed.Run(t.Context(), typed.Options{Dir: dir, Patterns: []string{"./..."}, Analyzers: as, Loader: loader, Levers: typed.AllLevers()})
+	if err != nil {
+		return res, err
+	}
+	if len(res.Errors) > 0 {
+		return res, fmt.Errorf("%s: %d errors, first: %w", dir, len(res.Errors), res.Errors[0])
+	}
+	for _, f := range res.Findings {
+		if f.Rule == "typecheck" {
+			return res, fmt.Errorf("%s does not type-check, so its package was not compared: %s", dir, f)
+		}
+	}
+	return res, nil
+}
+
+func run(t *testing.T, dir string, loader typed.Loader, as []typed.Analyzer) typed.Result {
+	t.Helper()
+	res, err := analyse(t, dir, loader, as)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return res
+}
+
+type fixture struct{ set, check, version, dir string }
+
+func fixtures(t *testing.T) []fixture {
+	t.Helper()
+	dirs, err := filepath.Glob(filepath.Join("testdata", "*", "*", "go*"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []fixture
+	for _, d := range dirs {
+		check := filepath.Dir(d)
+		out = append(out, fixture{set: filepath.Base(filepath.Dir(check)), check: filepath.Base(check), version: filepath.Base(d), dir: d})
+	}
+	return out
+}
+
+func (f fixture) module(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	if err := os.CopyFS(dir, os.DirFS(f.dir)); err != nil {
+		t.Fatal(err)
+	}
+	mod := "module example.com\n\ngo " + strings.TrimPrefix(f.version, "go") + "\n"
+	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(mod), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
+var diagNote = regexp.MustCompile("diag\\((re)?(`[^`]*`|\"(?:[^\"\\\\]|\\\\.)*\")\\)")
+
+type expectation struct {
+	text    string
+	pattern *regexp.Regexp
+}
+
+func (e expectation) matches(message string) bool {
+	if e.pattern != nil {
+		return e.pattern.MatchString(message)
+	}
+	return strings.Contains(message, e.text)
+}
+
+type line struct {
+	file string
+	n    int
+}
+
+func expectations(t *testing.T, dir string) map[line][]expectation {
+	t.Helper()
+	out := map[line][]expectation{}
+	err := filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() || filepath.Ext(path) != ".go" {
+			return err
+		}
+		src, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		for i, text := range strings.Split(string(src), "\n") {
+			_, notes, found := strings.Cut(text, "//@ ")
+			if !found {
+				continue
+			}
+			ms := diagNote.FindAllStringSubmatch(notes, -1)
+			if len(ms) != strings.Count(notes, "diag(") {
+				t.Fatalf("%s:%d: an expectation this test cannot read: %s", path, i+1, notes)
+			}
+			for _, m := range ms {
+				text, err := strconv.Unquote(m[2])
+				if err != nil {
+					t.Fatalf("%s:%d: %s: %v", path, i+1, m[2], err)
+				}
+				e := expectation{text: text}
+				if m[1] != "" {
+					e.pattern = regexp.MustCompile(text)
+				}
+				out[line{path, i + 1}] = append(out[line{path, i + 1}], e)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+func annotated(t *testing.T, dir, check string, res typed.Result) {
+	t.Helper()
+	want := expectations(t, dir)
+	for _, f := range res.Findings {
+		if f.Rule != check {
+			continue
+		}
+		k := line{f.Pos.Filename, f.Pos.Line}
+		i := slices.IndexFunc(want[k], func(e expectation) bool { return e.matches(f.Message) })
+		if i < 0 {
+			t.Errorf("%s: the test data of upstream expects no such diagnostic", f)
+			continue
+		}
+		want[k] = slices.Delete(want[k], i, i+1)
+	}
+	for k, parts := range want {
+		for _, p := range parts {
+			t.Errorf("%s:%d: the test data of upstream expects a diagnostic matching %q", k.file, k.n, p.text)
+		}
+	}
+}
+
+type pair struct {
+	want, got *analysis.Analyzer
+	facts     func(*analysis.Pass) (hosted, native []string)
+}
+
+func loader(dir string) typed.Loader {
+	if _, err := os.Stat(filepath.Join(dir, "vendor")); err == nil {
+		return typed.GoList{Environ: append(os.Environ(), "GOFLAGS=-mod=vendor")}
+	}
+	return typed.GoList{}
+}
+
+func ported() []pair {
+	var out []pair
+	for _, a := range native.Checks {
+		out = append(out, pair{hosted[a.Name], a, facts[a.Name]})
+	}
+	return out
+}
+
+func oracles(pairs []pair) (map[string]*verdict, []typed.Analyzer) {
+	verdicts := map[string]*verdict{}
+	var as []typed.Analyzer
+	for _, p := range pairs {
+		verdicts[p.want.Name] = &verdict{}
+		as = append(as, oracle(p, verdicts[p.want.Name]))
+	}
+	return verdicts, as
+}
+
+func compare(t *testing.T, dir string, loader typed.Loader, pairs []pair) (map[string]*verdict, typed.Result) {
+	t.Helper()
+	verdicts, as := oracles(pairs)
+	if len(as) == 0 {
+		return verdicts, typed.Result{}
+	}
+	return verdicts, run(t, dir, loader, as)
+}
+
+func (f fixture) compare(t *testing.T, pairs []pair) map[string]*verdict {
+	t.Helper()
+	dir := f.module(t)
+	verdicts, res := compare(t, dir, loader(dir), pairs)
+	if f.set == "upstream" && verdicts[f.check] != nil {
+		annotated(t, dir, f.check, res)
+	}
+	for _, v := range verdicts {
+		for _, list := range [][]string{v.hosted, v.diffs} {
+			for i := range list {
+				list[i] = strings.ReplaceAll(list[i], dir+string(filepath.Separator), "")
+			}
+		}
+	}
+	return verdicts
+}
+
+func (f fixture) recorded(t *testing.T, verdicts map[string]*verdict) {
+	t.Helper()
+	var lines []string
+	for name, v := range verdicts {
+		for _, d := range v.hosted {
+			lines = append(lines, name+" "+d)
+		}
+	}
+	slices.Sort(lines)
+	got := strings.Join(lines, "\n") + "\n"
+	path := filepath.Join("testdata", "recorded", f.set, f.check, f.version+".txt")
+	if *update {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(got), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	want, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("no record of what the hosted analyzers report here; run the test with -update: %v", err)
+	}
+	if recorded := strings.Split(strings.TrimSuffix(string(want), "\n"), "\n"); string(want) != got {
+		t.Errorf("the hosted analyzers no longer report what %s records (run with -update after reading the difference)\nonly recorded: %q\nonly reported: %q", path, minus(recorded, lines), minus(lines, recorded))
+	}
+}
+
+func TestPortedChecksMatchTheHostedOnesOnTestData(t *testing.T) {
+	var mu sync.Mutex
+	own := map[string]int{}
+	t.Run("fixtures", func(t *testing.T) {
+		for _, f := range fixtures(t) {
+			t.Run(filepath.Join(f.set, f.check, f.version), func(t *testing.T) {
+				t.Parallel()
+				compared := 0
+				verdicts := f.compare(t, ported())
+				f.recorded(t, verdicts)
+				for name, v := range verdicts {
+					for _, d := range v.diffs {
+						t.Errorf("%s: %s", name, d)
+					}
+					compared += v.compared
+					if name == f.check && f.set == "upstream" {
+						mu.Lock()
+						own[name] += v.compared
+						mu.Unlock()
+					}
+				}
+				t.Logf("%d diagnostics compared", compared)
+			})
+		}
+	})
+	for _, a := range native.Checks {
+		if own[a.Name] == 0 {
+			t.Errorf("the hosted %s reported nothing on the test data of upstream under testdata/upstream/%s: nothing was compared", a.Name, a.Name)
+		}
+		t.Logf("%s: %d diagnostics compared on its own upstream test data", a.Name, own[a.Name])
+	}
+}
+
+func intercept(a *analysis.Analyzer, mutate func([]analysis.Diagnostic) []analysis.Diagnostic) *analysis.Analyzer {
+	m := &analysis.Analyzer{Name: a.Name, Doc: a.Doc, Requires: a.Requires}
+	m.Run = func(pass *analysis.Pass) (any, error) {
+		ds, err := diagnose(pass, a)
+		for _, d := range mutate(ds) {
+			pass.Report(d)
+		}
+		return nil, err
+	}
+	return m
+}
+
+func each(change func(*analysis.Diagnostic)) func([]analysis.Diagnostic) []analysis.Diagnostic {
+	return func(ds []analysis.Diagnostic) []analysis.Diagnostic {
+		out := slices.Clone(ds)
+		if len(out) > 0 {
+			change(&out[0])
+		}
+		return out
+	}
+}
+
+func TestTheOracleCatchesAWrongCheck(t *testing.T) {
+	t.Parallel()
+	wrong := []struct {
+		name, check string
+		mutate      func([]analysis.Diagnostic) []analysis.Diagnostic
+		caught      bool
+	}{
+		{"an identical check", "S1038", func(ds []analysis.Diagnostic) []analysis.Diagnostic { return ds }, false},
+		{"a lost finding", "S1038", func(ds []analysis.Diagnostic) []analysis.Diagnostic { return ds[min(1, len(ds)):] }, true},
+		{"an extra finding", "S1038", func(ds []analysis.Diagnostic) []analysis.Diagnostic { return append(ds, ds[:min(1, len(ds))]...) }, true},
+		{"a changed message", "S1038", each(func(d *analysis.Diagnostic) { d.Message += "." }), true},
+		{"a position one column off", "S1038", each(func(d *analysis.Diagnostic) { d.Pos++ }), true},
+		{"an end one column off", "S1038", each(func(d *analysis.Diagnostic) { d.End-- }), true},
+		{"a lost fix", "QF1010", each(func(d *analysis.Diagnostic) { d.SuggestedFixes = nil }), true},
+		{"a changed fix", "QF1010", each(func(d *analysis.Diagnostic) {
+			fix := d.SuggestedFixes[0]
+			fix.TextEdits = []analysis.TextEdit{{Pos: fix.TextEdits[0].Pos, End: fix.TextEdits[0].End, NewText: []byte("string(x)")}}
+			d.SuggestedFixes = []analysis.SuggestedFix{fix}
+		}), true},
+	}
+	for _, w := range wrong {
+		t.Run(w.name, func(t *testing.T) {
+			t.Parallel()
+			f := fixture{set: "upstream", check: w.check, version: "go1.0", dir: filepath.Join("testdata", "upstream", w.check, "go1.0")}
+			v := f.compare(t, []pair{{want: hosted[w.check], got: intercept(hosted[w.check], w.mutate)}})[w.check]
+			if v.compared == 0 {
+				t.Fatal("nothing was compared")
+			}
+			if caught := len(v.diffs) > 0; caught != w.caught {
+				t.Fatalf("the oracle reported %d differences over %d diagnostics; caught = %v, want %v", len(v.diffs), v.compared, caught, w.caught)
+			}
+			t.Logf("%d diagnostics compared, %d differences, first: %.160s", v.compared, len(v.diffs), strings.Join(v.diffs[:min(1, len(v.diffs))], ""))
+		})
+	}
+}

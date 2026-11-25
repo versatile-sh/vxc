@@ -36,6 +36,7 @@ type tuning struct {
 	levers    typed.Levers
 	listCache bool
 	budget    int64
+	hosted    []string
 }
 
 var leverSwitches = map[string]func(*tuning){
@@ -45,6 +46,7 @@ var leverSwitches = map[string]func(*tuning){
 	"critical-path":  func(t *tuning) { t.levers.CriticalPath = false },
 	"scoped-facts":   func(t *tuning) { t.levers.ScopedFacts = false },
 	"shared-imports": func(t *tuning) { t.levers.SharedImports = false },
+	"native":         func(t *tuning) { t.levers.Native = false },
 	"list-cache":     func(t *tuning) { t.listCache = false },
 	"memory-budget":  func(t *tuning) { t.budget = 0 },
 }
@@ -61,6 +63,13 @@ func known[V any](m map[string]V) string { return strings.Join(slices.Sorted(map
 func tune(off []string) (tuning, error) {
 	t := tuning{levers: typed.AllLevers(), listCache: true, budget: typed.BudgetFor(debug.SetMemoryLimit(-1))}
 	for _, name := range off {
+		if check, ok := strings.CutPrefix(name, typedapi.HostedPrefix); ok {
+			if typed.Registry[check].Native == nil {
+				return t, fmt.Errorf("%s is no ported check; ported checks: %s", check, strings.Join(typed.Ported(), ", "))
+			}
+			t.hosted = append(t.hosted, check)
+			continue
+		}
 		sw, ok := leverSwitches[name]
 		if !ok {
 			return t, fmt.Errorf("unknown lever %q; known levers: %s", name, known(leverSwitches))
@@ -139,7 +148,7 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 		loader = typed.CachedList{List: lister, Store: store, Index: index}
 	}
 	defer memory.Tune(typedMinPercent, typedMaxPercent)()
-	res, err := typed.Run(ctx, typed.Options{Dir: r.Root, Patterns: []string{"./..."}, Analyzers: as, Loader: loader, Store: store, DepStore: deps, Workers: r.Workers, Version: version(r.NoCache, index), Levers: t.levers, Budget: t.budget, Universe: st.universe, Settings: string(salt)})
+	res, err := typed.Run(ctx, typed.Options{Dir: r.Root, Patterns: []string{"./..."}, Analyzers: as, Loader: loader, Store: store, DepStore: deps, Workers: r.Workers, Version: version(r.NoCache, index), Levers: t.levers, Budget: t.budget, Universe: st.universe, Settings: string(salt), Hosted: t.hosted})
 	if err != nil {
 		return typedapi.Outcome{}, err
 	}

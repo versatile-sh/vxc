@@ -1,0 +1,2 @@
+SA1019 CheckDeprecated/CheckDeprecated.go:11:9..126: "syscall.StringByteSlice has been deprecated since Go 1.1: Use ByteSliceFromString instead. " category="" url=""
+SA1019 CheckDeprecated/CheckDeprecated.go:16:6..261: "syscall.StringByteSlice has been deprecated since Go 1.1: Use ByteSliceFromString instead. " category="" url=""

@@ -14,17 +14,19 @@ import (
 
 	"github.com/versatile-sh/vxc/lint/host"
 	"github.com/versatile-sh/vxc/lint/typed/errstring"
+	"github.com/versatile-sh/vxc/lint/typed/native"
 	"github.com/versatile-sh/vxc/lint/typed/noskipenv"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-// Analyzer is a go/analysis analyzer the engine can run, with the imports it needs to report anything: a package that
-// imports none of Imports cannot get a finding from it. A nil Imports means it may report in any package.
+// Analyzer is a go/analysis analyzer the engine can run. A package that imports none of Imports cannot get a finding
+// from it (nil: any package may); Native is the vxc-owned analyzer that reports the same, for a ported staticcheck check.
 type Analyzer struct {
 	*analysis.Analyzer
 	Imports   []string
 	Linter    string
 	Configure func(settings map[string]any) (*analysis.Analyzer, error)
+	Native    *analysis.Analyzer
 }
 
 // Registry lists every analyzer vxlint can run, by name: the go vet passes and staticcheck checks golangci-lint's govet
@@ -53,7 +55,23 @@ func registry() map[string]Analyzer {
 	for _, a := range slices.Concat(staticcheck.Analyzers, simple.Analyzers, stylecheck.Analyzers, quickfix.Analyzers) {
 		r[a.Analyzer.Name] = Analyzer{Analyzer: a.Analyzer, Linter: "staticcheck"}
 	}
+	for _, a := range native.Checks {
+		hosted := r[a.Name]
+		hosted.Native = a
+		r[a.Name] = hosted
+	}
 	return r
+}
+
+func ported(opts Options) ([]Analyzer, string) {
+	out, salt := slices.Clone(opts.Analyzers), opts.Settings
+	for i, a := range out {
+		if a.Native != nil && opts.Levers.Native && !slices.Contains(opts.Hosted, a.Name) {
+			out[i].Analyzer = a.Native
+			salt += ";native:" + a.Name
+		}
+	}
+	return out, salt
 }
 
 func members() map[string][]string {
@@ -68,6 +86,16 @@ func members() map[string][]string {
 	for _, names := range out {
 		sort.Strings(names)
 	}
+	return out
+}
+
+// Ported returns the names of the staticcheck checks that have a vxc-owned analyzer, in order.
+func Ported() []string {
+	out := make([]string, 0, len(native.Checks))
+	for _, a := range native.Checks {
+		out = append(out, a.Name)
+	}
+	sort.Strings(out)
 	return out
 }
 

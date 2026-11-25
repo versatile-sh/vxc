@@ -1,0 +1,1 @@
+SA1019 CheckDeprecated/CheckDeprecated.go:3:10..33: "io/ioutil has been deprecated since Go 1.19: As of Go 1.16, the same functionality is now provided by package [io] or package [os], and those implementations should be preferred in new code. See the specific function documentation for details. " category="" url=""
