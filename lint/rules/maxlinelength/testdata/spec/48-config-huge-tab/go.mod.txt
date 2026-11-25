@@ -1,0 +1,3 @@
+module spec.example/confighugetab
+
+go 1.24

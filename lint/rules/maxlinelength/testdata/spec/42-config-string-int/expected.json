@@ -1,0 +1,10 @@
+[
+ {
+  "linter": "lll",
+  "text": "The line is 26 characters long, which exceeds the maximum of 20 characters.",
+  "file": "a.go",
+  "line": 2,
+  "column": 1,
+  "offset": 10
+ }
+]

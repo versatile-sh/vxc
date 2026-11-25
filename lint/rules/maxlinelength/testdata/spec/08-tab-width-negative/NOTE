@@ -1,0 +1,1 @@
+tab-width -3: the linter panics with a negative repeat count; the run aborts with exit 3 and reports nothing, even with no tab in the file.

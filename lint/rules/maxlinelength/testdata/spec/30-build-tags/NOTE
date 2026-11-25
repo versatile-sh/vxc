@@ -1,0 +1,1 @@
+run.build-tags windows: files excluded by build constraints are not linted (ignore, linux), the matching one is.
