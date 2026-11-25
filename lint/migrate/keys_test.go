@@ -214,7 +214,7 @@ func probe(t *testing.T, cfg map[string]any) outcome {
 	if !ok {
 		t.Fatalf("no golangci-lint config read for %v", cfg)
 	}
-	return outcome{config: res.Config, fingerprint: fmt.Sprintf("%+v\n%v", res.Items, res.Delegate), delegate: res.Delegate}
+	return outcome{config: res.Config, fingerprint: fmt.Sprintf("%+v\n%v\nexit=%d generated=%q output=%+v", res.Items, res.Delegate, res.ExitCode, res.Generated, res.Output), delegate: res.Delegate}
 }
 
 const (

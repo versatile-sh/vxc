@@ -116,8 +116,10 @@ func checkLintersEnabled(d *doc, linters, formatters map[string]any) {
 	sel := selection{enable: d.strs(linters, "enable"), disable: d.strs(linters, "disable")}
 	switch d.str(linters, "default") {
 	case "none":
-	case "all", "fast":
-		return
+	case "all":
+		sel.base = allLinters()
+	case "fast":
+		sel.base = fastLinters
 	default:
 		sel.base = v2Default
 	}

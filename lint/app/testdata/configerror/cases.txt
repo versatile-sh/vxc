@@ -8,6 +8,7 @@ bad-yaml.yml	3	did not find expected node content	-
 concurrency-abc.yml	3	cannot parse 'run.concurrency' as int: strconv.ParseInt: parsing "abc": invalid syntax	-
 concurrency-list.yml	3	'run.concurrency' expected type 'int', got unconvertible type '[]interface {}', value: '[1]'	-
 control-ok.yml	1	-	-
+default-all-disabled.yml	3	no linters enabled	-
 default-bogus.yml	3	unknown group: bogus	-
 default-case.yml	3	unknown group: Standard	-
 disable-unknown.yml	1	-	divergence: unknown linter names in linters.disable are not checked yet
@@ -32,6 +33,7 @@ linters-scalar.yml	3	-	-
 max-issues-abc.yml	1	-	divergence: #444
 modules-download-mode-bogus.yml	3	invalid modules download path bogus, only (mod|readonly|vendor) allowed	-
 output-format-unknown.yml	1	-	-
+path-mode-bogus.yml	3	unsupported output path mode "bogus"	-
 relative-path-mode-bogus.yml	3	get base path: unknown relative path mode: bogus	-
 run-go-malformed.yml	3	malformed version: go1.22	-
 run-values-ok.yml	1	-	-
@@ -40,9 +42,15 @@ setting-bool-yes.yml	1	-	divergence: hosted linter bool settings decode loosely
 setting-int-abc.yml	3	cannot parse 'linters.settings.gocyclo.min-complexity' as int	delegate
 severity-rule-empty.yml	1	-	divergence: severity rules are not migrated
 severity-rule-regex.yml	1	-	divergence: severity rules are not migrated
+show-stats-abc.yml	3	-	-
 sort-order-bogus.yml	3	unsupported sort-order name "bogus"	-
 sort-order-repeated.yml	3	the sort-order name "file" is repeated several times	-
 sort-order-scalar.yml	1	-	-
+tab-colors-abc.yml	3	-	-
+tab-print-linter-name-abc.yml	3	-	-
+text-colors-abc.yml	3	-	-
+text-print-issued-lines-abc.yml	3	-	-
+text-print-linter-name-abc.yml	3	-	-
 timeout-abc.yml	3	error decoding 'run.timeout': time: invalid duration	-
 timeout-missing-unit.yml	3	error decoding 'run.timeout': time: missing unit in duration	-
 toml-enable-unknown.toml	3	unknown linters: 'nosuchlinter'	delegate
@@ -51,6 +59,7 @@ version-1.yml	1	-	divergence: vxlint reads golangci-lint v1 configs, which golan
 version-3.yml	3	-	-
 version-list.yml	3	-	-
 version-missing.yml	0	-	divergence: vxlint reads golangci-lint v1 configs, which golangci-lint 2 refuses
+default-fast-disabled.yml	3	no linters enabled	-
 default-none.yml	3	no linters enabled	-
 disable-standard.yml	3	no linters enabled	-
 formatters-only.yml	0	-	delegate
