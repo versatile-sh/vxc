@@ -16,6 +16,7 @@
     "blank-assign",
     "named-result",
     "import-policy",
+    "file-header",
     "nolint-unused"
   ]
 }

@@ -22,7 +22,6 @@ var namedresultDivergences = map[string]string{
 	"29-type-error":             "#528: golangci-lint reports only the typecheck issues when a package does not type-check; vxlint reports the named results of the files it parses and prints no typecheck line",
 	"44-type-error-only":        "#528: the same silence on a type error; vxlint reports the named results and prints no typecheck line",
 	"45-unresolved-import-only": "#528: the same silence on an unresolved import; vxlint reports the named results and prints no typecheck line",
-	"30-not-enabled":            "#517: settings without the linter enabled run nothing and exit 0; golangci-lint 2.15.0 exits 3 with no linters enabled",
 }
 
 var namedresultFailures = map[string]string{

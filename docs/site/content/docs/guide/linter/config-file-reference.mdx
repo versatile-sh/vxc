@@ -15,7 +15,7 @@ The file is YAML, named `.vxlint.yml`. Unknown keys are errors. Add this line at
 | `extends` | list of strings | Config files, relative to this file, and built-in presets such as vxc:recommended, merged in order; a later one wins, and this file wins over all of them. |
 | `categories` | map | Level of every rule of a category. A rule's own entry under rules beats its category; an override beats both. |
 | `settings` | map | Settings that rules read. |
-| `rules` | map of rule id to level | Level of each rule; a rule that is not listed takes the level of its category, else is on at error, except nolint-unused, blank-assign, named-result, import-policy and the perf rules, which are off. |
+| `rules` | map of rule id to level | Level of each rule; a rule that is not listed takes the level of its category, else is on at error, except nolint-unused, blank-assign, named-result, import-policy, file-header and the perf rules, which are off. |
 | `options` | map | Options of one rule, under the rule id. A list you give replaces the default list, it does not extend it. |
 | `overrides` | list of objects | Applied in order; the last matching override wins. An override sets rule levels and rule options. |
 | `full-parse` | boolean | Parse every function body into the tree, even when no rule reads it; a syntax error inside a body is reported either way. |
@@ -76,9 +76,9 @@ settings:
 
 Type: map of rule id to level.
 
-Level of each rule; a rule that is not listed takes the level of its category, else is on at error, except nolint-unused, blank-assign, named-result, import-policy and the perf rules, which are off.
+Level of each rule; a rule that is not listed takes the level of its category, else is on at error, except nolint-unused, blank-assign, named-result, import-policy, file-header and the perf rules, which are off.
 
-Rule ids: [`doc-comment`](/docs/guide/linter/rules/doc-comment), [`adr-ref`](/docs/guide/linter/rules/adr-ref), [`clock-seam`](/docs/guide/linter/rules/clock-seam), [`env-root`](/docs/guide/linter/rules/env-root), [`layout`](/docs/guide/linter/rules/layout), [`no-init`](/docs/guide/linter/rules/no-init), [`forbid-call`](/docs/guide/linter/rules/forbid-call), [`deny-import`](/docs/guide/linter/rules/deny-import), [`slice-remove-in-loop`](/docs/guide/linter/rules/slice-remove-in-loop), [`regexp-on-hot-path`](/docs/guide/linter/rules/regexp-on-hot-path), [`fmt-on-hot-path`](/docs/guide/linter/rules/fmt-on-hot-path), [`max-line-length`](/docs/guide/linter/rules/max-line-length), [`blank-assign`](/docs/guide/linter/rules/blank-assign), [`named-result`](/docs/guide/linter/rules/named-result), [`import-policy`](/docs/guide/linter/rules/import-policy), [`nolint-unused`](/docs/guide/linter/rules/nolint-unused).
+Rule ids: [`doc-comment`](/docs/guide/linter/rules/doc-comment), [`adr-ref`](/docs/guide/linter/rules/adr-ref), [`clock-seam`](/docs/guide/linter/rules/clock-seam), [`env-root`](/docs/guide/linter/rules/env-root), [`layout`](/docs/guide/linter/rules/layout), [`no-init`](/docs/guide/linter/rules/no-init), [`forbid-call`](/docs/guide/linter/rules/forbid-call), [`deny-import`](/docs/guide/linter/rules/deny-import), [`slice-remove-in-loop`](/docs/guide/linter/rules/slice-remove-in-loop), [`regexp-on-hot-path`](/docs/guide/linter/rules/regexp-on-hot-path), [`fmt-on-hot-path`](/docs/guide/linter/rules/fmt-on-hot-path), [`max-line-length`](/docs/guide/linter/rules/max-line-length), [`blank-assign`](/docs/guide/linter/rules/blank-assign), [`named-result`](/docs/guide/linter/rules/named-result), [`import-policy`](/docs/guide/linter/rules/import-policy), [`file-header`](/docs/guide/linter/rules/file-header), [`nolint-unused`](/docs/guide/linter/rules/nolint-unused).
 
 ```yaml
 rules:
@@ -110,6 +110,8 @@ Options of one rule, under the rule id. A list you give replaces the default lis
 | [`blank-assign`](/docs/guide/linter/rules/blank-assign#options) | `max-blank-identifiers` | integer | The most blank identifiers an assignment directly in a function body may hold. Defaults to 2; a negative value reports every such assignment, as golangci-lint's dogsled does. |
 | [`named-result`](/docs/guide/linter/rules/named-result#options) | `report-error-in-defer` | boolean | Also report an error result that a deferred function literal references and the function assigns. |
 | [`named-result`](/docs/guide/linter/rules/named-result#options) | `allow-unused-named-returns` | boolean | Report a named result only when the body references it or a naked return fills it. |
+| [`file-header`](/docs/guide/linter/rules/file-header#options) | `template` | string | The header text, one line per header line, without comment markers; \{\{ NAME \}\} is a value. With no template nothing is checked. |
+| [`file-header`](/docs/guide/linter/rules/file-header#options) | `values` | map | Named values the template may use as \{\{ NAME \}\}: const is matched as literal text, regexp is searched in the header. |
 | [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `allow-unused` | boolean | Do not report a directive that silences nothing, as nolintlint's allow-unused. |
 | [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `require-explanation` | boolean | Report a directive with no explanation after a second //, as nolintlint's require-explanation. |
 | [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `require-specific` | boolean | Report a bare directive or one that starts with all, as nolintlint's require-specific. |

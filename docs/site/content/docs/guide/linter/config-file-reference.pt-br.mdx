@@ -6,7 +6,7 @@ source: "docs/vxlint.schema.json"
 
 {/* i18n-meta:a55a7f8edb79 */}
 
-{/* i18n-section:645e80f3d57c */}
+{/* i18n-section:efe329e762c2 */}
 
 O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adicione esta linha no topo para completação e validação em editores que usam o YAML language server:
 
@@ -19,7 +19,7 @@ O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adici
 | `extends` | lista de strings | Arquivos de configuração, relativos a este arquivo, e presets embutidos como vxc:recommended, mesclados em ordem; um posterior vence, e este arquivo vence todos eles. |
 | `categories` | mapa | Nível de cada regra de uma categoria. A entrada própria de uma regra em rules vence a sua categoria; um override vence as duas. |
 | `settings` | mapa | Configurações que as regras leem. |
-| `rules` | mapa de id da regra para nível | Nível de cada regra; uma regra que não está listada assume o nível da sua categoria, senão fica ativa em error, exceto nolint-unused, max-line-length, blank-assign, named-result, import-policy e as regras de perf, que ficam desligadas. |
+| `rules` | mapa de id da regra para nível | Nível de cada regra; uma regra que não está listada assume o nível da sua categoria, senão fica ativa em error, exceto nolint-unused, max-line-length, blank-assign, named-result, import-policy, file-header e as regras de perf, que ficam desligadas. |
 | `options` | mapa | Opções de uma regra, sob o id da regra. Uma lista que você der substitui a lista padrão, não a estende. |
 | `overrides` | lista de objetos | Aplicados em ordem; o último override correspondente vence. Um override define níveis de regras e opções de regras. |
 | `full-parse` | booleano | Faz o parse de todo corpo de função para a árvore, mesmo quando nenhuma regra o lê; um erro de sintaxe dentro de um corpo é reportado de qualquer forma. |
@@ -82,13 +82,13 @@ settings:
   module-prefixes: [github.com/acme]
 ```
 
-{/* i18n-section:45897e4c20b4 */}
+{/* i18n-section:4a6913d05584 */}
 
 ## `rules`
 
 Tipo: mapa de id da regra para nível.
 
-Nível de cada regra; uma regra que não está listada assume o nível da categoria, senão fica ativa em error, exceto nolint-unused, max-line-length, blank-assign, named-result, import-policy e as regras perf, que ficam off.
+Nível de cada regra; uma regra que não está listada assume o nível da categoria, senão fica ativa em error, exceto nolint-unused, max-line-length, blank-assign, named-result, import-policy, file-header e as regras perf, que ficam off.
 
 Ids de regra: [`doc-comment`](/docs/guide/linter/rules/doc-comment), [`adr-ref`](/docs/guide/linter/rules/adr-ref), [`clock-seam`](/docs/guide/linter/rules/clock-seam), [`env-root`](/docs/guide/linter/rules/env-root), [`layout`](/docs/guide/linter/rules/layout), [`no-init`](/docs/guide/linter/rules/no-init), [`forbid-call`](/docs/guide/linter/rules/forbid-call), [`deny-import`](/docs/guide/linter/rules/deny-import), [`slice-remove-in-loop`](/docs/guide/linter/rules/slice-remove-in-loop), [`regexp-on-hot-path`](/docs/guide/linter/rules/regexp-on-hot-path), [`fmt-on-hot-path`](/docs/guide/linter/rules/fmt-on-hot-path), [`max-line-length`](/docs/guide/linter/rules/max-line-length), [`blank-assign`](/docs/guide/linter/rules/blank-assign), [`named-result`](/docs/guide/linter/rules/named-result), [`import-policy`](/docs/guide/linter/rules/import-policy), [`nolint-unused`](/docs/guide/linter/rules/nolint-unused).
 
@@ -98,7 +98,7 @@ rules:
   nolint-unused: warn
 ```
 
-{/* i18n-section:6c30955db13d */}
+{/* i18n-section:ff97e088f9ad */}
 
 ## `options`
 
@@ -124,6 +124,8 @@ Opções de uma regra, sob o id da regra. Uma lista que você informa substitui 
 | [`named-result`](/docs/guide/linter/rules/named-result#options) | `allow-unused-named-returns` | booleano | Reporta um resultado nomeado só quando o corpo o referencia ou um return sem valores o preenche. |
 | [`import-policy`](/docs/guide/linter/rules/import-policy#options) | `relative-path-mode` | `cfg` \| `gomod` \| `wd` \| `gitroot` | O que $\{base-path\} significa num glob de files: a pasta da configuração (cfg, o padrão), a pasta do go.mod do arquivo (gomod), a pasta da execução (wd) ou a raiz do git (gitroot). |
 | [`import-policy`](/docs/guide/linter/rules/import-policy#options) | `policies` | mapa | Políticas nomeadas; sem nenhuma, a política Main permite só a biblioteca padrão. |
+| [`file-header`](/docs/guide/linter/rules/file-header#options) | `template` | string | O texto do cabeçalho, uma linha por linha do cabeçalho, sem marcadores de comentário; \{\{ NAME \}\} é um valor. Sem modelo nada é verificado. |
+| [`file-header`](/docs/guide/linter/rules/file-header#options) | `values` | mapa | Valores nomeados que o modelo pode usar como \{\{ NAME \}\}: const é comparado como texto literal, regexp é procurado no cabeçalho. |
 | [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `allow-unused` | booleano | Não reporta uma diretiva que não silencia nada, como o allow-unused do nolintlint. |
 | [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `require-explanation` | booleano | Reporta uma diretiva sem explicação depois de um segundo //, como o require-explanation do nolintlint. |
 | [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `require-specific` | booleano | Reporta uma diretiva sem nada ou que começa com all, como o require-specific do nolintlint. |
