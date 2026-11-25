@@ -249,3 +249,37 @@ func TestAMarkedGeneratedFileReachesNoRuleUnderEveryGeneratedMode(t *testing.T) 
 		}
 	}
 }
+
+func TestAdrRefReadsProtoCommentsOfTheModule(t *testing.T) {
+	dir := t.TempDir()
+	fill := strings.NewReplacer("{REF}", "AD"+"R", "{DIR}", "ad"+"r").Replace
+	write(t, dir, map[string]string{
+		"go.mod":                "module example.com/m\n\ngo 1.22\n",
+		"a.go":                  "// Package m is a fixture.\npackage m\n",
+		"api/order.proto":       fill("syntax = \"proto3\";\n\n// Order is placed per {REF}-0007.\nmessage Order {\n  string note = 1 [json_name = \"see_{DIR}_12\"];\n}\n"),
+		"legacy/old.proto":      fill("// {REF}-1\n"),
+		"nested/go.mod":         "module example.com/n\n\ngo 1.22\n",
+		"nested/n.proto":        fill("// {REF}-2\n"),
+		"testdata/t.proto":      fill("// {REF}-3\n"),
+		".vxlint.yml":           "overrides:\n  - files: ['legacy/**']\n    rules: {adr-ref: off}\n",
+		"api/clean.proto":       fill("// nothing here\n"),
+		"api/quoted.proto":      fill("message M { string s = 1 [default = \"{REF}-9\"]; }\n"),
+		"api/block.proto":       fill("/* docs/{DIR}/0003-money.md */\n"),
+		"api/_ignored/ig.proto": fill("// {REF}-4\n"),
+	})
+	var out, errOut bytes.Buffer
+	err := app.Lint([]string{"-no-cache", "-rules", "adr-ref", dir}, &out, &errOut)
+	if !errors.Is(err, app.ErrFindings) {
+		t.Fatalf("err = %v, errOut = %q", err, errOut.String())
+	}
+	got := strings.Split(strings.TrimSpace(out.String()), "\n")
+	want := []string{filepath.Join(dir, "api", "block.proto") + ":1:1: ", filepath.Join(dir, "api", "order.proto") + ":3:1: "}
+	if len(got) != len(want) {
+		t.Fatalf("out = %q, want findings at %q", out.String(), want)
+	}
+	for i := range want {
+		if !strings.HasPrefix(got[i], want[i]) || !strings.Contains(got[i], "design-record reference") {
+			t.Errorf("finding %d = %q, want prefix %q", i, got[i], want[i])
+		}
+	}
+}

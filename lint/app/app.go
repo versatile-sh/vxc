@@ -165,7 +165,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 		typedRun = startTyped(run, &warn, errOut, typedapi.Request{Root: abs, Names: analyzerNames(analyzers), Settings: typedSettings(cfg), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: buildTags, Workers: *workers, Remote: *remote})
 		defer func() { _, _ = typedRun() }()
 	}
-	walk := startWalk(root)
+	walk := startWalk(root, protoWanted(chosen))
 	defer walk.stop()
 	scope, err := nf.load(context.Background())
 	if err != nil {
@@ -231,6 +231,10 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	}
 	if len(more) > 0 {
 		res.Findings = append(res.Findings, more...)
+		port.SortFindings(res.Findings)
+	}
+	if protos := protoFindings(cfg, walk.protos, errOut); len(protos) > 0 {
+		res.Findings = append(res.Findings, protos...)
 		port.SortFindings(res.Findings)
 	}
 	res.Findings = scope.findings(res.Findings)
