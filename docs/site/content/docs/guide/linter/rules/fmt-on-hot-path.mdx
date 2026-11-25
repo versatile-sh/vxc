@@ -1,0 +1,169 @@
+---
+title: "fmt-on-hot-path"
+description: "Reports fmt.Sprintf, Fprintf and Appendf with a constant format and no argument, and fmt.Sprintf(\"%d\" or \"%s\", x), inside a loop, and every fmt formatting call in a hot function."
+source: "lint/rules/hotfmt"
+---
+
+| Property | Value |
+|---|---|
+| Category | [`perf`](/docs/guide/linter/configuration#categories) |
+| Default level | `off` |
+| In `vxc:recommended` | `warn` |
+| Options | `hot` |
+| Automatic fix | None |
+
+## What it does
+
+Reports fmt.Sprintf, Fprintf and Appendf with a constant format and no argument, and fmt.Sprintf("%d" or "%s", x), inside a loop, and every fmt formatting call in a hot function.
+
+## Why
+
+`fmt` parses its format and formats each argument through reflection on every call. In a loop, `fmt.Sprintf("header")`, `fmt.Fprintf(w, "---\n")` and `fmt.Appendf(b, "\n")` repeat that for a text that never changes (use the string, `io.WriteString` or `append`), and `fmt.Sprintf("%d", n)` or `fmt.Sprintf("%s", s)` pay for reflection where `strconv.Itoa` or the value itself gives the same text.
+
+In code that runs per node or per finding, any `fmt` call adds up: a reporter that formats a message with no verbs, or a cache key hashed through `fmt.Fprintf`, shows in the profile. The rule cannot know which functions run that often, so `hot` names them, from a CPU profile, and every `fmt.Sprint*`, `Fprint*` and `Append*` call there is reported.
+
+The loop findings are always true (a cheaper call gives the same text) but cost little when the loop is short, which is why the rule is off by default. A call followed by `break` or `return` in its block runs once per loop and is not reported. `fmt.Errorf` is never reported. Calls in test files and generated files are not reported. perfsprint reports the same rewrites everywhere, with type information; this rule reports them only where they repeat, and reads the hot list.
+
+The examples below run with `hot: [example.com/m/hot, example.com/m.T.Method, example.com/m.hotFunc]`.
+
+## Examples
+
+From the rule's test fixtures. The test fails if the rule's findings differ from these.
+
+### Incorrect
+
+```go title="src/example.com/m/loop.go"
+package m
+
+import (
+	"fmt"
+	"io"
+	"strings"
+)
+
+type T struct{}
+
+func lines(w io.Writer, ns []int, ss []string) []string {
+	var out []string
+	var b []byte
+	for i, n := range ns {
+		fmt.Fprintf(w, "---\n")
+		out = append(out, fmt.Sprintf("header"))
+		out = append(out, fmt.Sprintf("%d", n))
+		out = append(out, fmt.Sprintf("%s", ss[i]))
+		b = fmt.Appendf(b, "\n")
+		out = append(out, fmt.Sprintf("%d/%d", i, n))
+		out = append(out, fmt.Sprintf("100%%"))
+		fmt.Fprintf(w, "%v\n", n)
+		out = append(out, fmt.Sprint(n))
+	}
+	args := []any{1}
+	for range 2 {
+		out = append(out, fmt.Sprintf("%d", args...))
+	}
+	_ = fmt.Sprintf("once")
+	return out
+}
+
+func (T) Method(n int) string {
+	return fmt.Sprint(n)
+}
+
+func hotFunc(w io.Writer, k string) {
+	fmt.Fprintf(w, "%s:%d\n", k, len(k))
+	_ = strings.ToUpper(k)
+}
+
+func cold(n int) string {
+	return fmt.Sprint(n)
+}
+
+func stack(w io.Writer, frames []string) {
+	for i, f := range frames {
+		fmt.Fprintf(w, "%s\n", f)
+		if i > 3 {
+			fmt.Fprintf(w, "(rest elided)\n")
+			break
+		}
+	}
+	for _, f := range frames {
+		if f == "" {
+			return
+		}
+		fmt.Fprintf(w, "--\n")
+	}
+}
+```
+
+| Line | Finding (pattern) |
+|---|---|
+| 15 | `fmt.Fprintf with a constant format and no argument parses the format on every iteration; use io.WriteString` |
+| 16 | `use the string itself` |
+| 17 | `strconv.Itoa` |
+| 18 | `String or Error method` |
+| 19 | `use append` |
+| 34 | `fmt.Sprint in the hot function T.Method formats through reflection` |
+| 38 | `fmt.Fprintf in the hot function hotFunc` |
+| 58 | `io.WriteString` |
+
+### Correct
+
+```go title="src/example.com/m/fine.go"
+package m
+
+import (
+	"io"
+	"strconv"
+)
+
+func rows(w io.Writer, ns []int) []string {
+	out := make([]string, 0, len(ns))
+	for _, n := range ns {
+		_, _ = io.WriteString(w, "---\n")
+		out = append(out, "header", strconv.Itoa(n))
+	}
+	return out
+}
+```
+
+## Options
+
+| Option | What it does | Default |
+|---|---|---|
+| `hot` | Functions where every call of the kind is reported: `import/path` for a whole package, `import/path.Func` or `import/path.Type.Method`; function literals inside them count. Take the names from a CPU profile | `[]`: only loops are checked |
+
+```yaml
+options:
+  fmt-on-hot-path:
+    hot:
+      - example.com/m/internal/report.reporter.report
+      - example.com/m/cache.sum
+```
+
+## How to use
+
+In `.vxlint.yml`:
+
+```yaml
+rules:
+  fmt-on-hot-path: error
+```
+
+For one run, only this rule:
+
+```sh
+vxlint -rules fmt-on-hot-path .
+```
+
+## Silence one finding
+
+```go
+//nolint:fmt-on-hot-path // the reason
+```
+
+On the line of the finding, or on its own line above the declaration or statement. Every placement: [Inline ignore comments](/docs/guide/linter/ignore-comments).
+
+## References
+
+- Source: [`lint/rules/hotfmt/hotfmt.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/hotfmt/hotfmt.go)
+- Rationale and examples: [`docs/rules/fmt-on-hot-path.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/fmt-on-hot-path.md)

@@ -175,9 +175,55 @@ func (prog *Program) Package(obj *types.Package) *Package {
 // created by prog.CreatePackage.
 func (prog *Program) packageLevelMember(obj types.Object) Member {
 	if pkg, ok := prog.packages[obj.Pkg()]; ok {
+		if pkg.lazy {
+			return pkg.lazyMember(obj)
+		}
 		return pkg.values[obj]
 	}
 	return nil
+}
+
+// lazyMember returns the member for obj of a lazy package, creating it on first
+// use exactly when CreatePackage would have created it eagerly.
+func (p *Package) lazyMember(obj types.Object) Member {
+	p.lazyMu.Lock()
+	defer p.lazyMu.Unlock()
+	if m, ok := p.values[obj]; ok {
+		return m
+	}
+	if !p.declares(obj) {
+		return nil
+	}
+	memberFromObject(p, obj, nil, "")
+	return p.values[obj]
+}
+
+// declares reports whether obj is a package-level object of p, or a method of
+// a package-level named type of p: the objects CreatePackage creates members for.
+func (p *Package) declares(obj types.Object) bool {
+	scope := p.Pkg.Scope()
+	fn, ok := obj.(*types.Func)
+	if !ok || fn.Signature().Recv() == nil {
+		return scope.Lookup(obj.Name()) == obj
+	}
+	recv := fn.Signature().Recv().Type()
+	if ptr, ok := recv.(*types.Pointer); ok {
+		recv = ptr.Elem()
+	}
+	named, ok := types.Unalias(recv).(*types.Named)
+	if !ok {
+		return false
+	}
+	tn := named.Origin().Obj()
+	if scope.Lookup(tn.Name()) != tn || tn.Type() != named.Origin() {
+		return false
+	}
+	for i := range named.Origin().NumMethods() {
+		if named.Origin().Method(i) == fn {
+			return true
+		}
+	}
+	return false
 }
 
 // FuncValue returns the SSA function or (non-interface) method

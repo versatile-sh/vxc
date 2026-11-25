@@ -12,6 +12,10 @@ var Summaries = map[string]string{
 	"layout":        "Reports folders outside the port/core/service/app layout and imports that point against the layers.",
 	"no-init":       "Reports every package-level func init() with no receiver, in test files too, as golangci-lint does.",
 	"nolint-unused": "Reports a //nolint directive that silences nothing for a rule that ran on the file.",
+
+	"regexp-on-hot-path":   "Reports regexp.Compile, MustCompile, Match, MatchString and their kin with a constant pattern inside a loop, and every regexp call in a hot function.",
+	"fmt-on-hot-path":      "Reports fmt.Sprintf, Fprintf and Appendf with a constant format and no argument, and fmt.Sprintf(\"%d\" or \"%s\", x), inside a loop, and every fmt formatting call in a hot function.",
+	"slice-remove-in-loop": "Reports s = append(s[:i], s[j:]...), s = slices.Delete(s, ...) and s = removeX(s, ...) inside a loop that goes on after the removal.",
 }
 
 // HelpURI returns the page of a rule on the documentation site.

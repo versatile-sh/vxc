@@ -28,7 +28,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | govet | 409 | hosted | `typed govet` | `golang.org/x/tools` | v0.52.0 | BSD-3-Clause | C | TypesInfo | yes | yes | yes | all 46 passes; the default set is golangci-lint's; per-analyzer `settings` are not read yet |
 | ineffassign | 398 | hosted | `typed ineffassign` | `github.com/gordonklaus/ineffassign` | v0.2.0 | MIT | A | Syntax |  |  | yes |  |
-| staticcheck | 393 | hosted | `typed staticcheck` | `honnef.co/go/tools` | v0.8.2 | MIT | C | TypesInfo | yes | yes | yes | SA, S, ST and QF checks; `checks` mapped; ST settings come from staticcheck.conf, not from linters.settings |
+| staticcheck | 393 | hosted | `typed staticcheck` | `honnef.co/go/tools` | v0.8.2 | MIT | C | TypesInfo | yes | yes | yes | SA, S, ST and QF checks; `checks` mapped; ST settings come from staticcheck.conf, or from linters.settings when a .golangci.yml is read directly |
 | unused | 379 | hosted | `typed unused` | `honnef.co/go/tools` | v0.8.2 | MIT | C | TypesInfo |  |  | yes | golangci-lint settings read through `typed-options` |
 | errcheck | 319 | hosted | `typed errcheck` | `github.com/kisielk/errcheck` | v1.30.0 | MIT | C | TypesInfo |  |  | yes | golangci-lint settings read through `typed-options` |
 | misspell | 292 | hosted | `typed misspell` | `github.com/golangci/misspell` | v0.8.0 | MIT | A | Syntax |  |  |  | `mode`, `locale`, `extra-words` and `ignore-rules` read through `typed-options` |

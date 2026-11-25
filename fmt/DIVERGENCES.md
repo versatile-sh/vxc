@@ -64,3 +64,12 @@ Comparison note: on an empty `.go` file vxfmt exits 0 with no output; golangci-l
 | Where it shows | A file that uses `b.B`, where package `b` declares `type ( A[T any] int; B int )`: vxfmt adds the import of `b`, goimports and golangci-lint fmt add none, because to them `b` does not export `B`. Not observed on the five corpora |
 | Agreement | Every other export of a candidate package is the same: the oracle in `exports_test.go` (go/parser's file scope plus the specs of every type declaration) agrees on every `GOROOT/src` directory and fuzzes the rest |
 | Tests | `TestLoadExportsDeclaresEveryGroupedTypeSpec` (fails when go/parser declares the later specs, so this entry is dropped); scenario `vxfmt/goimports/generic-group` |
+
+## Golden cases of the formatters
+
+`mise run conform:golden` runs every golden case the formatters ship through the vxfmt binary with the matching config and compares the bytes: the `cmd/gofmt` testdata (flags `-s`, `-r`, `-stdin` read from each file), the gofumpt scripts (`-extra`, `-lang`, `go mod edit`, `GOFUMPT_SPLIT_LONG_LINES`), the goimports and gci table tests, the golines testdata with its JSON configs, and every golden output run through vxfmt again to prove it stable. The cases are read from the toolchain and the module cache at run time, never copied. The go/printer testdata and the goimports tables have no golden that fits a command (the printer tests align with tabs and do not sort imports; goimports resolves missing imports from the module cache), so their reference is the pinned `gofmt` and `goimports` run on the same input with an empty module cache. A difference is accepted only when a line of this file names it as `golden/<peer>/<case>`; none is accepted today.
+
+| | |
+|---|---|
+| Not compared | The gofumpt `diagnose` script: its golden embeds the build information of the gofumpt that ran it |
+| Result | Zero differences on go1.27.3 and go1.27.4 toolchain data: gci 47, gofmt 80, gofumpt 64, goimports 52, golines 50 runs |

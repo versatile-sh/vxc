@@ -3,6 +3,7 @@ package typed
 import (
 	"container/heap"
 	"context"
+	"os"
 	"sync"
 )
 
@@ -82,7 +83,7 @@ func (g *graph) priorities() {
 		for _, d := range n.dependents {
 			longest = max(longest, d.prio)
 		}
-		n.prio = 1 + len(n.pkg.GoFiles) + len(n.pkg.CgoFiles) + longest
+		n.prio = 1 + n.size() + longest
 		for _, d := range n.deps {
 			left[d]--
 			if left[d] == 0 {
@@ -93,6 +94,7 @@ func (g *graph) priorities() {
 }
 
 func (g *graph) schedule(ctx context.Context, workers int) {
+	g.planDemand(workers)
 	g.priorities()
 	q := &queue{priority: g.opts.Levers.CriticalPath}
 	var mu sync.Mutex
@@ -124,7 +126,7 @@ func (g *graph) schedule(ctx context.Context, workers int) {
 				n := heap.Pop(q).(*node)
 				mu.Unlock()
 				if ctx.Err() == nil {
-					n.process()
+					n.process(ctx)
 				}
 				mu.Lock()
 				remaining--
@@ -151,4 +153,17 @@ func (g *graph) schedule(ctx context.Context, workers int) {
 		})
 	}
 	wg.Wait()
+}
+
+func (n *node) size() int {
+	w := 0
+	for _, f := range n.files() {
+		if fi, err := os.Stat(f); err == nil {
+			w += int(fi.Size())
+		}
+	}
+	if n.mode == modeSig {
+		w /= 4
+	}
+	return w
 }

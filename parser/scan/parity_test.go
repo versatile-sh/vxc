@@ -9,8 +9,6 @@ import (
 	"testing"
 )
 
-var corpora = []string{"cobra", "etcd", "prometheus", "hugo", "kubernetes"}
-
 func TestCorpusMatchesGoScanner(t *testing.T) {
 	root := os.Getenv("VX_SCAN_CORPUS")
 	if root == "" {

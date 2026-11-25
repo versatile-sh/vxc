@@ -42,6 +42,25 @@ func TestAuto(t *testing.T) {
 	}
 }
 
+func TestCgroupMemoryMax(t *testing.T) {
+	tests := []struct {
+		name  string
+		files map[string]string
+		want  string
+	}{
+		{"limited", map[string]string{"/proc/self/cgroup": "0::/a/b\n", "/sys/fs/cgroup/a/b/memory.max": "1073741824\n"}, "1073741824"},
+		{"unlimited", map[string]string{"/proc/self/cgroup": "0::/\n", "/sys/fs/cgroup/memory.max": "max\n"}, "max"},
+		{"unreadable", map[string]string{}, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := CgroupMemoryMax(fakeFS(tt.files)); got != tt.want {
+				t.Fatalf("CgroupMemoryMax = %q; want %q", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestValidateAcceptsAuto(t *testing.T) {
 	if err := (Config{Limit: "auto"}).Validate(); err != nil {
 		t.Fatal(err)

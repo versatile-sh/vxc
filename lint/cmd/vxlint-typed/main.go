@@ -11,7 +11,7 @@ import (
 )
 
 func main() {
-	stop := debug.Begin(os.Getenv, os.Stderr)
+	stop := debug.Begin(os.Environ(), os.Stderr)
 	code := app.Tool{Host: typedhost.Host{}}.Main("vxlint-typed", os.Args[1:], os.Stdout, os.Stderr)
 	stop()
 	os.Exit(code)

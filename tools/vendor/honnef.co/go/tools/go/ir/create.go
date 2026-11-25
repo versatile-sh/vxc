@@ -231,7 +231,11 @@ func (prog *Program) CreatePackage(pkg *types.Package, files []*ast.File, info *
 		// No code.
 		// No position information.
 		scope := p.Pkg.Scope()
+		p.lazy = prog.mode&LazyImports != 0
 		for _, name := range scope.Names() {
+			if p.lazy {
+				break
+			}
 			obj := scope.Lookup(name)
 			memberFromObject(p, obj, nil, "")
 			if obj, ok := obj.(*types.TypeName); ok {
@@ -316,4 +320,14 @@ func (prog *Program) ImportedPackage(path string) *Package {
 // [golang.org/x/tools/go/analysis/passes/ctrlflow].
 func (prog *Program) SetNoReturn(fn func(*types.Func) bool) {
 	prog.noReturn = fn
+}
+
+// SkipBodies, when set, returns for a type-checked package the declared functions
+// whose bodies buildir skips, or nil to build every body.
+var SkipBodies func(pkg *types.Package) func(*types.Func) bool
+
+// SetSkipBody makes the builder treat the declared functions for which fn
+// returns true as functions without syntax: only their parameters are built.
+func (prog *Program) SetSkipBody(fn func(*types.Func) bool) {
+	prog.skipBody = fn
 }

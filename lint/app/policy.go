@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/versatile-sh/vxc/kit/config"
+	"github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/kit/memory"
 	"github.com/versatile-sh/vxc/kit/nolint"
 	"github.com/versatile-sh/vxc/kit/port"
@@ -102,6 +103,14 @@ func readThrough(dir, modRoot string, warn io.Writer) (*rules.Config, *delegatio
 	if len(res.Delegate) > 0 {
 		fmt.Fprintf(warn, "vxlint: running %s; delegated to golangci-lint: %s\n", src, strings.Join(res.Delegate, ", "))
 	}
+	if debug.Enabled() {
+		for _, l := range res.Delegate {
+			debug.Event("lint.delegate", l, "enabled in "+src+" and not run by vxlint")
+		}
+		for _, u := range res.Uncovered() {
+			debug.Event("lint.uncovered", u, "not covered in full by vxlint")
+		}
+	}
 	cfg, err := rules.Parse(res.Path(), []byte(res.Config))
 	return cfg, &delegation{config: src, linters: res.Delegate}, err
 }
@@ -126,11 +135,12 @@ func selectRules(spec string, cfg *rules.Config) ([]port.SyntaxRule, *rules.Conf
 	if len(names) > 0 {
 		cfg = cfg.Force(names)
 	}
+	off := rules.Off()
 	return slices.DeleteFunc(all, func(r port.SyntaxRule) bool {
 		if len(names) > 0 {
 			return !slices.Contains(names, r.Name())
 		}
-		return !cfg.Enabled(r.Name())
+		return !cfg.Enabled(r.Name()) || cfg == nil && slices.Contains(off, r.Name())
 	}), cfg, nil
 }
 

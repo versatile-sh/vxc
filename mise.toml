@@ -64,6 +64,7 @@ run = [
   { task = "lint:vx" },
   { task = "lint:complexity" },
   { task = "directives" },
+  { task = "debug:off" },
 ]
 
 [tasks.vet]
@@ -75,6 +76,11 @@ run = [
   "cd lint && ../.bin/vxlint -rules none -typed govet -no-config -tags parity,history ./internal/paritytest",
   "cd test && ../.bin/vxlint -rules none -typed govet -no-config -tags replay .",
 ]
+
+[tasks."debug:off"]
+description = "The debug layer costs nothing while VXC_DEBUG is unset: no call into kit/debug builds an argument outside a debug.Enabled() guard, and no recording call allocates while off"
+dir = "kit"
+run = "go test -count=1 -run 'TestDebugCallsCostNothingOff|TestOffCostCheck|TestOffAlloc' ./debug/"
 
 [tasks.directives]
 description = "Fail on any nolint or nosemgrep directive comment outside testdata"
@@ -105,6 +111,11 @@ run = [
 description = "Conformance matrix: every scenario of bench/conformance/scenarios on vxlint (golangci-lint, vlint), vxfmt (gofmt, gofmt -s, gofumpt, goimports), vxc_parser (go/parser), vxtest (go test) and kit/load (go list); fails on any difference DIVERGENCES.md does not list, on a peer that is missing or not at its pin, and below 100 equal scenarios per tool and peer; `mise run conform -- -out dir` also writes conformance.json and conformance.md"
 run = "go run ./bench/cmd/vxbench conform -require-peers -min 100"
 
+[tasks."conform:linters"]
+description = "Every linter vxlint runs natively, run on its own testdata (honnef.co/go/tools, x/tools govet passes, the hosted linters and golangci-lint 2.15.0's per-linter testdata, read from the module cache): lists each difference from the annotations and, with -peer, from golangci-lint; a report, not a gate: mise run conform:linters -- -peer -only govet"
+depends = ["tools"]
+run = "go run ./bench/cmd/vxconflint -vxc .bin/vxc"
+
 [tasks."conform:fast"]
 description = "The conformance matrix without the scenarios tagged slow (three of the four vxtest layouts), the benchmark record check (vxbench results -check) and the exact work of the fast scenarios against their records, the count of scenarios below the 10x floor (printed, never failing), then the docs site drift check; in mise run check and both pre-push gates"
 run = [
@@ -121,7 +132,7 @@ description = "When the branch changes a source the docs site is generated from 
 run = "tools/site-drift.sh"
 
 [tasks."pre-merge check"]
-description = "Before merging a pull request: build its merge into the current base tip and run the docs site gate there when it touches the site or a source of it; a change to the site's interface also needs a passing site:verify report for its head. Writes <git common dir>/pre-merge check/<head>.json: mise run build:all -- [<pr>], or -- --head <rev> [--base <rev>]"
+description = "Before merging a pull request: merge it into the current base tip, build every module there and lint it when Go changed, and run the docs site gate there when it touches the site or a source of it; a change to the site's interface also needs a passing site:verify report for its head. Writes <git common dir>/pre-merge check/<head>.json: mise run build:all -- [<pr>], or -- --head <rev> [--base <rev>]"
 run = "tools/pre-merge check.sh"
 
 [tasks."site:verify"]
@@ -164,6 +175,14 @@ run = "cd kit && go test -tags parity -count=1 -v -timeout 30m -run Corpus ./loa
 [tasks.replay]
 description = "vxtest selection replayed on etcd and prometheus: injected faults and recorded commits must miss no failure of the full go test run; VXTEST_REPLAY_ETCD=<etcd work tree> VXTEST_REPLAY_PROM=<prometheus work tree> [VXTEST_REPLAY_HISTORY=200] [VXTEST_REPLAY_RECORDS=<cache dir>: selection with the parent's read records, priming each parent with vxtest --all -- -short] mise run replay"
 run = "cd test && go test -tags replay -count=1 -v -timeout 60m -run Replay ./app"
+
+[tasks."build:all"]
+description = "go build ./... in every module of go.work (there is no root go.mod): the pre-merge check gate runs it on the merge result, where two branches that each build can break together"
+run = "tools/build-all.sh"
+
+[tasks."guards:test"]
+description = "Red-first tests of the repository guards: tools/no-binaries.sh refuses an ELF or Mach-O file, an executable bit on a non-script and a symlink; tools/build-all.sh fails on the merge of two branches that each build; tools/no-decision-docs.sh refuses an ADR or a design with a Decision section in a tracked Markdown file"
+run = ["tools/no-binaries.test.sh", "tools/build-all.test.sh", "tools/no-decision-docs.test.sh"]
 
 [tasks."bench:engine"]
 description = "Go benchmarks of the lint engine: BenchmarkLint ten times per schedule, written to bench.out for benchstat"
@@ -209,6 +228,8 @@ run = "tools/release.sh"
 description = "Everything: lint, tests, the bite check, the conformance matrix, the Rust probe, the README lint, the docs site, Semgrep, then the 10x floor"
 run = [
   "tools/no-binaries.sh",
+  "tools/no-decision-docs.sh",
+  { task = "guards:test" },
   { task = "lint" },
   { task = "test" },
   { task = "bite" },
@@ -258,3 +279,8 @@ run = [
   "bun scripts/check-header.ts",
   "bun scripts/check-public.ts",
 ]
+
+[tasks."conform:golden"]
+description = "Every golden case the formatters ship (gofmt and go/printer testdata, gofumpt scripts, goimports and gci table tests, golines testdata), read from the toolchain and the module cache at run time, through the vxfmt binary with the matching config, byte for byte; fails on a difference fmt/DIVERGENCES.md does not list under a golden/<peer>/<case> entry"
+depends = ["tools"]
+run = "go run ./bench/cmd/fmtgolden -vxfmt .bin/vxfmt -divergences fmt/DIVERGENCES.md"

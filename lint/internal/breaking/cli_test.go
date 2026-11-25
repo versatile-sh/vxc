@@ -24,7 +24,7 @@ func TestArguments(t *testing.T) {
 		{name: "unknown flag", files: map[string]string{"m.go": undoc}, args: []string{"-nope", "."}, exit: 2, stderr: []string{"flag provided but not defined"}},
 		{name: "workers below one", files: map[string]string{"m.go": undoc}, args: []string{"-workers", "0", "-rules", docRule, "."}, exit: 1, stdout: []string{"m.go:3:6"}},
 		{name: "workers that is not a number", files: map[string]string{"m.go": undoc}, args: []string{"-workers", "many", "."}, exit: 2, stderr: []string{"invalid value"}},
-		{name: "unknown schedule", files: map[string]string{"m.go": undoc}, args: []string{"-schedule", "nope", "."}, exit: 2, stderr: []string{"unknown schedule"}},
+		{name: "removed schedule flag", files: map[string]string{"m.go": undoc}, args: []string{"-schedule", "pool", "."}, exit: 2, stderr: []string{"flag provided but not defined: -schedule"}},
 		{name: "unknown format", files: map[string]string{"m.go": undoc}, args: []string{"-format", "xml", "."}, exit: 2, stderr: []string{`unknown format "xml"`, "text, json, sarif, github"}},
 		{name: "unknown rule", files: map[string]string{"m.go": undoc}, args: []string{"-rules", "nope", "."}, exit: 2, stderr: []string{`unknown rule "nope"`}},
 		{name: "empty rule list means the enabled rules", files: map[string]string{"m.go": undoc}, args: []string{"-rules", "", "."}, exit: 1, stdout: []string{"m.go:3:6"}},

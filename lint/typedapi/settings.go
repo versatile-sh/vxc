@@ -25,6 +25,11 @@ type UnusedSettings struct {
 	GeneratedIsUsed        *bool `json:"generated-is-used"`
 }
 
+// BodycloseSettings are the linters.settings.bodyclose keys of golangci-lint that the hosted bodyclose reads.
+type BodycloseSettings struct {
+	CheckConsumption bool `json:"check-consumption"`
+}
+
 // UnconvertSettings are the linters.settings.unconvert keys of golangci-lint that the hosted unconvert reads.
 type UnconvertSettings struct {
 	FastMath bool `json:"fast-math"`
@@ -50,7 +55,16 @@ type MisspellSettings struct {
 	IgnoreRules []string       `json:"ignore-rules"`
 }
 
+// StaticcheckSettings are the linters.settings.staticcheck keys of golangci-lint that replace a staticcheck.conf file.
+type StaticcheckSettings struct {
+	Checks                  []string `json:"checks"`
+	Initialisms             []string `json:"initialisms"`
+	DotImportWhitelist      []string `json:"dot-import-whitelist"`
+	HTTPStatusCodeWhitelist []string `json:"http-status-code-whitelist"`
+}
+
 var settingsCheck = map[string]func(map[string]any) error{
+	"bodyclose": func(m map[string]any) error { _, err := DecodeSettings[BodycloseSettings]("bodyclose", m); return err },
 	"errcheck":  func(m map[string]any) error { _, err := DecodeSettings[ErrcheckSettings]("errcheck", m); return err },
 	"misspell":  func(m map[string]any) error { _, err := DecodeSettings[MisspellSettings]("misspell", m); return err },
 	"unconvert": func(m map[string]any) error { _, err := DecodeSettings[UnconvertSettings]("unconvert", m); return err },

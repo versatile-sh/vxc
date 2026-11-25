@@ -30,6 +30,18 @@ func Auto(readfile func(string) ([]byte, error)) (int64, bool) {
 	return int64(float64(best) * autoFraction), true
 }
 
+// CgroupMemoryMax returns the memory.max of this process's cgroup v2 as written there, such as "max" or a byte count;
+// empty when unreadable.
+func CgroupMemoryMax(readfile func(string) ([]byte, error)) string {
+	cg, _ := readfile("/proc/self/cgroup")
+	v2, _ := cgroupPaths(string(cg))
+	b, err := readfile(path.Join("/sys/fs/cgroup", v2, "memory.max"))
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(b))
+}
+
 func cgroupPaths(s string) (v2, v1 string) {
 	v2, v1 = "/", "/"
 	for _, line := range strings.Split(s, "\n") {

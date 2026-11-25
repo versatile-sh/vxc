@@ -33,8 +33,11 @@ type Levers struct {
 	SharedImports     bool
 }
 
-// DefaultBudget is the source size of packages checked at once that keeps prometheus under the peak memory of its peers.
+// DefaultBudget is the smallest source size of packages checked at once, the cap on a machine with little memory.
 const DefaultBudget = 4 << 20
+
+// BudgetFor returns the source size of packages checked at once under a soft memory limit: a 1024th of it, at least DefaultBudget.
+func BudgetFor(limit int64) int64 { return max(DefaultBudget, limit>>10) }
 
 // AllLevers returns every lever on.
 func AllLevers() Levers {
@@ -83,7 +86,9 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 	if len(opts.Analyzers) == 0 {
 		return Result{}, errors.New("no typed analyzer selected")
 	}
+	end := listSpan.Start()
 	env, pkgs, err := opts.Loader.Load(ctx, opts.Dir, opts.Patterns)
+	end()
 	if err != nil {
 		return Result{}, err
 	}
@@ -154,13 +159,13 @@ type graph struct {
 	report map[*analysis.Analyzer]string
 	budget *budget
 	fset   *token.FileSet
-	decode sync.Mutex
 
 	factTypes map[string]reflect.Type
 	factsKey  string
 	plans     map[string]*runPlan
 
 	universe *Universe
+	want     map[string]bool
 
 	cacheErr atomic.Pointer[error]
 }

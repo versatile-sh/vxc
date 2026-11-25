@@ -754,7 +754,7 @@ The earlier paired rows (237-490 MB RSS on kubernetes) came from a 0.1.x binary 
 
 ## vxfmt token check (kubernetes)
 
-Layer 1 of the [printer ADR](../vxfmt-printer.md): `-token-check` proves an already formatted file with vxc_parser and `vxc_printer` (a port of go/printer to the node store) before the go/parser and go/printer pipeline runs. Gofmt profile only. Preliminary numbers: kubernetes 43cbb94ee84, `vxfmt -no-config -no-cache -l -workers 1 .` (gofmt `-s`; 13,927 files walked, 3,912 generated ones skipped by `exclusions.generated: lax`, 4 listed), `perf stat -e instructions:u,task-clock`, one CPU (`CPUQuota=100%`, cores 14-15, `nice 19`) on a shared machine, three runs each. Run label `vxfmt-printer-2026-11-22`: not yet in `history.jsonl`, so the tables below are on the Re-measure list until `mise run bench` records them.
+Layer 1 of the printer design: `-token-check` proves an already formatted file with vxc_parser and `vxc_printer` (a port of go/printer to the node store) before the go/parser and go/printer pipeline runs. Gofmt profile only. Preliminary numbers: kubernetes 43cbb94ee84, `vxfmt -no-config -no-cache -l -workers 1 .` (gofmt `-s`; 13,927 files walked, 3,912 generated ones skipped by `exclusions.generated: lax`, 4 listed), `perf stat -e instructions:u,task-clock`, one CPU (`CPUQuota=100%`, cores 14-15, `nice 19`) on a shared machine, three runs each. Run label `vxfmt-printer-2026-11-22`: not yet in `history.jsonl`, so the tables below are on the Re-measure list until `mise run bench` records them.
 
 <!-- unbacked: perf stat runs typed by hand, no history record; re-measure with mise run bench -->
 | | Instructions | CPU s | Listed files |
@@ -814,7 +814,7 @@ CPU seconds in the pprof profile of each run, cumulative (a stage includes what 
 | GC (background mark, assist, sweep) | 0.6 (4%) | 2.1 (5%) | 0.9 (5%) | 0.7 (4%) | 9.0 (9%) | 3.4 (4%) |
 | Diff and cache | not run (`-l`, `-no-cache`) | | | | | |
 
-Reading the table: `go/printer` is the largest stage in every profile (47-71%), `go/parser` second (16-30%), and the rewrites are small (gofumpt 21%, gci and goimports a share of their own profile). Inside `go/printer`, `nodeSize` is 31% of the gofumpt profile (it prints subtrees to measure them). The gofmt profile prints every file to learn that it equals its source: 13,923 of 13,927 are already formatted. vxfmt does not use vxc_parser yet, so the conversion stage is zero; the design that does is [vxfmt-printer.md](../vxfmt-printer.md).
+Reading the table: `go/printer` is the largest stage in every profile (47-71%), `go/parser` second (16-30%), and the rewrites are small (gofumpt 21%, gci and goimports a share of their own profile). Inside `go/printer`, `nodeSize` is 31% of the gofumpt profile (it prints subtrees to measure them). The gofmt profile prints every file to learn that it equals its source: 13,923 of 13,927 are already formatted. vxfmt does not use vxc_parser yet, so the conversion stage is zero.
 
 ### Parsers on the same files
 

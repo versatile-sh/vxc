@@ -474,11 +474,11 @@ As linhas pareadas anteriores (237-490 MB de RSS no kubernetes) vinham de um bin
 - RSS: o vxfmt fica abaixo do par no gofmt e no gofumpt; o goimports continua acima (144 contra 89-95 MB, heap vivo de cerca de 98 MB, o índice de imports).
 - A CPU do gofumpt perde (0,73x): o vxfmt imprime o ponto fixo do gofumpt, então cada um dos 3.118 arquivos alterados é analisado, reescrito e impresso duas vezes (a segunda passada confirma a estabilidade). Uma confirmação mais barata, que roda a segunda passada só depois de uma junção de declarações, foi tentada e rejeitada: no kubernetes 6 arquivos mudam numa segunda passada sem nenhuma junção, então ela quebrava o `fmt-parity` contra a referência de ponto fixo. Fechar a diferença exige uma decisão do piloto (imprimir a primeira passada do gofumpt, como faz o par) ou as regras do gofumpt no vxc_printer (camada 2 do ADR).
 
-{/* i18n-section:290d39a52fa5 */}
+{/* i18n-section:fd4e63485370 */}
 
 ## Verificação por tokens do vxfmt (kubernetes)
 
-Camada 1 do [ADR do printer](https://github.com/versatile-sh/vxc/blob/main/docs/vxfmt-printer.md): `-token-check` prova um arquivo já formatado com o vxc_parser e o `vxc_printer` (um port do go/printer para o armazém de nós) antes de o pipeline go/parser e go/printer rodar. Apenas o perfil gofmt. Números preliminares: kubernetes 43cbb94ee84, `vxfmt -no-config -no-cache -l -workers 1 .` (gofmt `-s`; 13,927 arquivos percorridos, 3,912 gerados pulados por `exclusions.generated: lax`, 4 listados), `perf stat -e instructions:u,task-clock`, uma CPU (`CPUQuota=100%`, núcleos 14-15, `nice 19`) em uma máquina compartilhada, três execuções cada. Rótulo de execução `vxfmt-printer-2026-11-22`: ainda não está em `history.jsonl`, então as tabelas abaixo estão na lista de Remedição até o `mise run bench` registrá-las.
+Camada 1 do design do printer: `-token-check` prova um arquivo já formatado com o vxc_parser e o `vxc_printer` (um port do go/printer para o armazém de nós) antes de o pipeline go/parser e go/printer rodar. Apenas o perfil gofmt. Números preliminares: kubernetes 43cbb94ee84, `vxfmt -no-config -no-cache -l -workers 1 .` (gofmt `-s`; 13,927 arquivos percorridos, 3,912 gerados pulados por `exclusions.generated: lax`, 4 listados), `perf stat -e instructions:u,task-clock`, uma CPU (`CPUQuota=100%`, núcleos 14-15, `nice 19`) em uma máquina compartilhada, três execuções cada. Rótulo de execução `vxfmt-printer-2026-11-22`: ainda não está em `history.jsonl`, então as tabelas abaixo estão na lista de Remedição até o `mise run bench` registrá-las.
 
 | | Instruções | CPU s | Arquivos listados |
 |---|---|---|---|
@@ -518,7 +518,7 @@ Gerado por `vxbench results` a partir de `history.jsonl`. `legacy`: registrado a
 
 O perfil gofumpt era 165.5 G no a separate change e é 379.2 G na main em a59a5d7 sem a correção abaixo: o commit 19ed5a6 (o gofumpt roda até um ponto fixo, correto para a issue 365 do gofumpt) tirou o caminho rápido impresso do perfil só-gofumpt, então cada um dos 3,118 arquivos não formatados era analisado, reescrito e impresso de novo na cadeia. Construída a partir do pai de 19ed5a6, a mesma execução dá 162.4 G, 15.3 CPU s.
 
-{/* i18n-section:fb89b6604573 */}
+{/* i18n-section:8943856630da */}
 
 ### Detalhamento por fase
 
@@ -539,7 +539,7 @@ Segundos de CPU no perfil pprof de cada execução, cumulativos (uma etapa inclu
 | GC (marcação em segundo plano, assistência, varredura) | 0.6 (4%) | 2.1 (5%) | 0.9 (5%) | 0.7 (4%) | 9.0 (9%) | 3.4 (4%) |
 | Diff e cache | não executado (`-l`, `-no-cache`) | | | | | |
 
-Lendo a tabela: o `go/printer` é a maior etapa em todo perfil (47-71%), o `go/parser` a segunda (16-30%), e as reescritas são pequenas (gofumpt 21%, gci e goimports uma fatia do próprio perfil). Dentro do `go/printer`, `nodeSize` é 31% do perfil do gofumpt (ele imprime subárvores para medi-las). O perfil gofmt imprime todo arquivo para descobrir que ele é igual à sua fonte: 13,923 de 13,927 já estão formatados. O vxfmt ainda não usa o vxc_parser, então a etapa de conversão é zero; o design que usa é o [vxfmt-printer.md](https://github.com/versatile-sh/vxc/blob/main/docs/vxfmt-printer.md).
+Lendo a tabela: o `go/printer` é a maior etapa em todo perfil (47-71%), o `go/parser` a segunda (16-30%), e as reescritas são pequenas (gofumpt 21%, gci e goimports uma fatia do próprio perfil). Dentro do `go/printer`, `nodeSize` é 31% do perfil do gofumpt (ele imprime subárvores para medi-las). O perfil gofmt imprime todo arquivo para descobrir que ele é igual à sua fonte: 13,923 de 13,927 já estão formatados. O vxfmt ainda não usa o vxc_parser, então a etapa de conversão é zero.
 
 {/* i18n-section:2b46be33f40f */}
 

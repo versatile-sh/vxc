@@ -1,7 +1,6 @@
 package format
 
 import (
-	"bytes"
 	"cmp"
 	"slices"
 	"strconv"
@@ -19,7 +18,6 @@ type Checker struct {
 	SplitLongLines bool
 	parser         syntax.Parser
 	printer        printer.Printer
-	buf            bytes.Buffer
 	fumpt          fumptCheck
 	read           []byte
 	scopes         semantic.Resolver
@@ -83,10 +81,7 @@ func (c *Checker) cleanFile(f *vx.File, src []byte, simplify bool) bool {
 }
 
 func (c *Checker) printsAs(f *vx.File, src []byte) bool {
-	c.buf.Reset()
-	c.buf.Grow(len(src))
-	ok, err := c.printer.Print(&c.buf, f)
-	return ok && err == nil && bytes.Equal(c.buf.Bytes(), src)
+	return c.printer.Matches(f, src)
 }
 
 const keptSourceBytes = 128 << 10
@@ -262,6 +257,19 @@ func lenSlice(f *vx.File, id vx.NodeID) bool {
 		return false
 	}
 	return string(f.Name(f.Ident(call.Fun()).NameID())) == "len" && f.Ident(args[0]).NameID() == f.Ident(s.X()).NameID()
+}
+
+func (c *Checker) rememberClean(src []byte) {
+	if len(src) > 0 {
+		c.memo = cleanMemo{data: &src[0], n: len(src), clean: true}
+	}
+}
+
+func (c *Checker) cleanOf(src []byte, simplify bool) bool {
+	if m := c.memoFor(src, simplify); m != nil {
+		return *m
+	}
+	return c.Clean(src, simplify)
 }
 
 func (c *Checker) memoFor(src []byte, simplify bool) *bool {

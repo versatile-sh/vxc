@@ -1,9 +1,12 @@
 package app_test
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -162,5 +165,66 @@ func TestSubprocessRuleLeavesOutATestBinaryThatCannotStartAProcess(t *testing.T)
 	got := lines(out)
 	if code != 0 || !slices.Contains(got, "example.com/s/s") || slices.Contains(got, "example.com/s/i") || slices.Contains(got, "example.com/s/w") {
 		t.Fatalf("a package that can start a process stays selected and one that cannot is left out: code %d out %q err %q", code, out, errOut)
+	}
+}
+
+func TestAnInertSpawnerIsCachedOnTheFirstRerun(t *testing.T) {
+	env(t)
+	if _, err := spawntrace.Run(exec.Command("true"), nil); testing.Short() || errors.Is(err, spawntrace.ErrUnsupported) {
+		t.Skip("ptrace unavailable here")
+	}
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod":      "module example.com/s\n\ngo 1.22\n",
+		"i/i.go":      "package i\n\nimport \"os/exec\"\n\nvar Err = exec.ErrNotFound\n",
+		"i/i_test.go": "package i\n\nimport \"testing\"\n\nfunc TestI(t *testing.T) { _ = Err }\n",
+	})
+	git(t, dir, "init", "-q", "-b", "main")
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-q", "-m", "base")
+	args := []string{"-all", "-cache", t.TempDir()}
+	if code, out, errOut := run(t, dir, args...); code != 0 || strings.Contains(out, "(cached)") {
+		t.Fatalf("first run: code %d out %q err %q", code, out, errOut)
+	}
+	if code, out, errOut := run(t, dir, args...); code != 0 || !strings.Contains(out, "ok  \texample.com/s/i\t(cached)") {
+		t.Fatalf("a test binary that cannot start a process must answer the first rerun from the cache: code %d out %q err %q", code, out, errOut)
+	}
+}
+
+func TestASummaryHitNeedsNoStoredOutputAndAJSONHitWithoutItRunsAgain(t *testing.T) {
+	env(t)
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod":      "module example.com/s\n\ngo 1.22\n",
+		"q/q.go":      "package q\n",
+		"q/q_test.go": "package q\n\nimport \"testing\"\n\nfunc TestQ(t *testing.T) {}\n",
+	})
+	git(t, dir, "init", "-q", "-b", "main")
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-q", "-m", "base")
+	cache := t.TempDir()
+	args := []string{"-all", "-cache", cache}
+	if code, out, errOut := run(t, dir, args...); code != 0 || strings.Contains(out, "(cached)") {
+		t.Fatalf("first run: code %d out %q err %q", code, out, errOut)
+	}
+	removed := 0
+	entries, _ := filepath.Glob(filepath.Join(cache, "??", "*"))
+	for _, e := range entries {
+		if b, err := os.ReadFile(e); err == nil && bytes.HasPrefix(b, []byte(`{"Time":`)) {
+			if err := os.Remove(e); err != nil {
+				t.Fatal(err)
+			}
+			removed++
+		}
+	}
+	if removed != 1 {
+		t.Fatalf("removed %d raw output entries, want 1", removed)
+	}
+	if code, out, errOut := run(t, dir, args...); code != 0 || !strings.Contains(out, "ok  \texample.com/s/q\t(cached)") {
+		t.Fatalf("a quiet rerun must answer from the summary entry alone: code %d out %q err %q", code, out, errOut)
+	}
+	code, out, errOut := run(t, dir, append(args, "--", "-json")...)
+	if code != 0 || strings.Contains(out, "(cached)") || !strings.Contains(out, `"Action":"pass"`) {
+		t.Fatalf("a -json rerun whose output is gone must run the package again: code %d out %q err %q", code, out, errOut)
 	}
 }

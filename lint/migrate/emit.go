@@ -2,7 +2,9 @@ package migrate
 
 import (
 	"bytes"
+	"slices"
 
+	"github.com/versatile-sh/vxc/lint/rules"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -68,20 +70,24 @@ type outFile struct {
 	Typed     []string                  `yaml:"typed,omitempty"`
 	TypedOpts map[string]map[string]any `yaml:"typed-options,omitempty"`
 	Uniq      *bool                     `yaml:"uniq-by-line,omitempty"`
+	MaxSame   *int                      `yaml:"max-same-issues,omitempty"`
+	BuildTags []string                  `yaml:"build-tags,omitempty"`
 }
 
 const schemaLine = "# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json\n"
 
 func (p *plan) render() (string, error) {
 	levels := map[string]string{}
+	off := rules.Off()
 	for _, r := range ruleOrder {
 		if v, ok := p.levels[r]; ok {
 			levels[r] = v
-		} else if r != "nolint-unused" {
+		} else if r != "nolint-unused" && !slices.Contains(off, r) {
 			levels[r] = "off"
 		}
 	}
 	out := outFile{Rules: levelMap{levels}, Exclude: p.exclude, ExcludeRE: p.excludeRE, Typed: p.typed, TypedOpts: p.typedOpts}
+	out.MaxSame, out.BuildTags = p.maxSame, p.buildTags
 	if p.noUniq {
 		off := false
 		out.Uniq = &off

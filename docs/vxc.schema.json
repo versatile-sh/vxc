@@ -257,11 +257,15 @@
               ]
             },
             "paths": {
-              "description": "Regular expressions of slash paths relative to the run directory. Configurable; a list of strings.",
+              "description": "Regular expressions of slash paths relative to the directory of the configuration file. Configurable; a list of strings.",
               "type": "array",
               "items": {
                 "type": "string"
               }
+            },
+            "warn-unused": {
+              "description": "Warn on standard error when a path pattern matched no file of the walk. Default: false. Configurable; a boolean.",
+              "type": "boolean"
             }
           }
         },

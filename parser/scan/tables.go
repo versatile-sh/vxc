@@ -3,9 +3,18 @@ package scan
 import "strings"
 
 const (
-	clsOther = iota
-	clsIdent
-	clsDigit
+	leadSlow = iota
+	leadIdent
+	leadDigit
+	leadNewline
+	leadPunct
+	leadOpen
+	leadClose
+	leadOperator
+	leadQuote
+	leadRaw
+	leadRune
+	leadSlash
 )
 
 const (
@@ -25,6 +34,13 @@ const (
 
 func isLetterByte(c byte) bool { return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c == '_' }
 
+func oneIf(b bool) uint8 {
+	if b {
+		return 1
+	}
+	return 0
+}
+
 func isDigitByte(c byte) bool { return c >= '0' && c <= '9' }
 
 func byteTable[T any](f func(c byte) T) (t [256]T) {
@@ -35,19 +51,42 @@ func byteTable[T any](f func(c byte) T) (t [256]T) {
 }
 
 var (
-	cls = byteTable(func(c byte) uint8 {
+	lead = byteTable(func(c byte) uint8 {
 		switch {
 		case isLetterByte(c):
-			return clsIdent
+			return leadIdent
 		case isDigitByte(c):
-			return clsDigit
+			return leadDigit
 		}
-		return clsOther
+		switch c {
+		case '\n':
+			return leadNewline
+		case ',', ';', '~':
+			return leadPunct
+		case '(', '[', '{':
+			return leadOpen
+		case ')', ']', '}':
+			return leadClose
+		case ':', '.', '=', '!', '+', '-', '*', '%', '^', '<', '>', '&', '|':
+			return leadOperator
+		case '"':
+			return leadQuote
+		case '`':
+			return leadRaw
+		case '\'':
+			return leadRune
+		case '/':
+			return leadSlash
+		}
+		return leadSlow
 	})
 	idCont = byteTable(func(c byte) bool { return isLetterByte(c) || isDigitByte(c) })
 	wsSemi = byteTable(func(c byte) bool { return c == ' ' || c == '\t' || c == '\r' })
 	wsAny  = byteTable(func(c byte) bool { return c == ' ' || c == '\t' || c == '\r' || c == '\n' })
-	strCls = byteTable(func(c byte) uint8 {
+
+	wsSemiStep = byteTable(func(c byte) uint8 { return oneIf(wsSemi[c]) })
+	wsAnyStep  = byteTable(func(c byte) uint8 { return oneIf(wsAny[c]) })
+	strCls     = byteTable(func(c byte) uint8 {
 		switch {
 		case c == '"':
 			return strQuote
@@ -104,5 +143,14 @@ var (
 		return false
 	})
 )
+
+var (
+	op1        = [256]Kind{':': Colon, '.': Period, '=': Assign, '!': Not, '+': Add, '-': Sub, '*': Mul, '%': Rem, '^': Xor, '<': Lss, '>': Gtr, '&': And, '|': Or}
+	opEq       = [256]Kind{':': Define, '=': Eql, '!': Neq, '+': AddAssign, '-': SubAssign, '*': MulAssign, '%': RemAssign, '^': XorAssign, '<': Leq, '>': Geq, '&': AndAssign, '|': OrAssign}
+	opDouble   = [256]Kind{'+': Inc, '-': Dec, '<': Shl, '>': Shr, '&': Land, '|': Lor}
+	opDoubleEq = [256]Kind{'<': ShlAssign, '>': ShrAssign}
+)
+
+var kwInitial = byteTable(func(c byte) bool { return strings.IndexByte("bcdefgimprstv", c) >= 0 })
 
 var hexDigit = byteTable(func(c byte) bool { return isDigitByte(c) || c|0x20 >= 'a' && c|0x20 <= 'f' })

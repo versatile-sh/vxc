@@ -177,6 +177,13 @@ func run(pass *analysis.Pass) (any, error) {
 	}
 
 	fn := func(node ast.Node) {
+		args := node.(*ast.CallExpr).Args
+		if len(args) == 0 {
+			return
+		}
+		if _, ok := ast.Unparen(args[len(args)-1]).(*ast.CallExpr); !ok {
+			return
+		}
 		fmtPrintf(node)
 		// TODO(dh): add suggested fixes
 		methSprintf(node)

@@ -52,10 +52,27 @@ func compile(expr, msg string) (compiled, error) {
 		return compiled{}, err
 	}
 	c := compiled{re: re, msg: msg}
+	if tree, err := syntax.Parse(expr, syntax.Perl); err == nil {
+		if note := comment(tree); note != "" {
+			c.msg = note
+		}
+	}
 	if prefix, _ := re.LiteralPrefix(); prefix != "" && anchored(expr) {
 		c.prefix = []byte(prefix)
 	}
 	return c, nil
+}
+
+func comment(re *syntax.Regexp) string {
+	for _, sub := range re.Sub {
+		if s := sub.String(); strings.HasPrefix(s, "#") {
+			return strings.TrimSpace(strings.TrimPrefix(s, "#"))
+		}
+		if note := comment(sub); note != "" {
+			return note
+		}
+	}
+	return ""
 }
 
 func anchored(expr string) bool {

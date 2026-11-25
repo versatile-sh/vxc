@@ -57,6 +57,8 @@ type plan struct {
 	items        []Item
 	typed        []string
 	noUniq       bool
+	maxSame      *int
+	buildTags    []string
 }
 
 var ruleOrder = append(rules.Names(), "nolint-unused")

@@ -82,12 +82,18 @@ staticcheck, honnef.co/go/tools v0.8.2 (MIT License, Copyright (c) 2016 Dominik 
 
 tools/vendor/honnef.co/go/tools/ is staticcheck, honnef.co/go/tools v0.8.2 (https://github.com/dominikh/go-tools, MIT
 License, Copyright (c) 2016 Dominik Honnef; its LICENSE and LICENSE-THIRD-PARTY are kept in that folder), without its
-tests, test data and commands, written by tools/vendor-staticcheck.sh. Two changes are applied. tools/staticcheck-init-docs.patch:
-the documentation each analyzer carries is built at startup with shared string replacers and without its Markdown form,
-which nothing reads at startup; the text is byte-identical and no check changes. tools/staticcheck-unused-encoder.patch:
-`unused` keeps one objectpath.Encoder per package graph instead of building one per object, the change proposed in
-dominikh/go-tools#1839; its findings are unchanged. Builds from this repository use them through go.work; a `go install` of
-a released module uses the upstream module, with the same findings and a slower start.
+tests, test data and commands, written by tools/vendor-staticcheck.sh, which applies the tools/staticcheck-*.patch files.
+staticcheck-init-docs.patch: the documentation each analyzer carries is built at startup with shared string replacers and
+without its Markdown form, which nothing reads at startup; the text is byte-identical and no check changes.
+staticcheck-unused-encoder.patch: `unused` keeps one objectpath.Encoder per package graph instead of building one per
+object, the change proposed in dominikh/go-tools#1839. staticcheck-pattern-fastpath.patch: a Symbol pattern matches its
+callee by a type switch. staticcheck-typeutil-single-term.patch: a type that is neither a type parameter nor an
+interface is its own single-term type set, without term normalization. staticcheck-ir-compact-graph.patch: an IR
+function marks its blocks as a compactly numbered graph. staticcheck-ir-lazy-imports.patch: the IR builder creates the
+members of a package without syntax on first use. staticcheck-ir-skip-bodies.patch: a hook lets the caller name, per
+package, the functions whose bodies the IR builder skips, and such a package is built without debug information.
+Findings are unchanged by every change. Builds from this repository
+use them through go.work; a `go install` of a released module uses the upstream module, with the same findings and a slower start.
 
 fmt/internal/lines is a port of the line shortener of golines (https://github.com/golangci/golines v0.16.0, MIT License,
 Copyright (c) 2025 Golangci Team, Copyright (c) 2019 Segment.io, Inc.): its marking rule and its walk over declarations,

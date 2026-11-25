@@ -1,5 +1,5 @@
 // Package adrref is the adrref rule of go-lint (MIT, see NOTICE) as a per-file syntax rule: design-record ids and
-// record-folder paths in Go comments and string literals.
+// record-folder paths in Go comments and string literals, and in .proto comments.
 package adrref
 
 import (

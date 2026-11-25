@@ -205,7 +205,7 @@ page(
       "| `sarif` | SARIF 2.1.0 log | Code-scanning tools |",
       "| `github` | `::error` and `::warning` workflow commands | Annotations in GitHub Actions |",
       "",
-      "Findings are sorted by file, line and column in every format, whatever `-workers` and `-schedule` are. Paths are relative to the current folder. Every example below runs two rules on one file of an example module.",
+      "Findings are sorted by file, line and column in every format, whatever `-workers` is. Paths are relative to the current folder. Every example below runs two rules on one file of an example module.",
       "",
       "## Text",
       "",
@@ -283,7 +283,7 @@ page(
 
 page(
   "learn/architecture",
-  { title: "Architecture", description: "The tiers, the Tier S engine, the schedules, the probes and the code layout of vxc." },
+  { title: "Architecture", description: "The tiers, the Tier S engine, the probes and the code layout of vxc." },
   fromRepo("ARCHITECTURE.md", neutralNames(stripTitle(read("ARCHITECTURE.md")))),
   "ARCHITECTURE.md",
 );
@@ -398,7 +398,7 @@ page(
       "| Report syntax errors everywhere | `-full-parse`, or `full-parse: true` in the file; use it in CI |",
       "| Change the output | `-format`, `-count` |",
       "| Lint files behind a build tag | `-tags` |",
-      "| Tune the run | `-workers`, `-schedule`: findings are the same for every value |",
+      "| Tune the run | `-workers`: findings are the same for every value |",
       "",
       "## Examples",
       "",
@@ -475,6 +475,8 @@ const keyExamples: Record<string, string> = {
   "typed-engine": "typed-engine: subprocess",
   "typed-executable": "typed-executable: ../bin/vxlint-typed",
   "uniq-by-line": "uniq-by-line: false",
+  "max-same-issues": "max-same-issues: 3",
+  "build-tags": "build-tags: [integration]",
   exclude: 'exclude:\n  - vendor/**\n  - "*.pb.go"',
   "exclude-regexp": 'exclude-regexp:\n  - "_gen\\.go$"\n  - "^third_party/"',
   memory: "memory:\n  gc_percent: 200\n  limit: 4GiB",
@@ -537,6 +539,7 @@ const categoryOf = (id: string) => {
 };
 const recommendedBlock = /vxc:recommended` turns on[\s\S]*?```yaml\n([\s\S]*?)```/.exec(parts.get("Extends") ?? "")?.[1] ?? fail("docs/configuration.md Extends has no vxc:recommended block");
 const recommended = new Map([...recommendedBlock.matchAll(/^\s+(\w+): (off|warn|error)$/gm)].map((m) => [m[1]!, m[2]!]));
+const defaultOf = (id: string) => (id === "nolint-unused" || categoryOf(id) === "perf" ? "off" : "error");
 const recommendedOf = (id: string) => recommended.get(categoryOf(id)) ?? fail(`vxc:recommended sets no level for ${categoryOf(id)}`);
 
 const upstream: Record<string, { name: string; url: string }> = {
@@ -614,7 +617,7 @@ function facts(id: string, options: string): string[] {
     "| Property | Value |",
     "|---|---|",
     `| Category | [\`${category}\`](/docs/guide/linter/configuration#categories) |`,
-    `| Default level | \`${id === "nolint-unused" ? "off" : "error"}\` |`,
+    `| Default level | \`${defaultOf(id)}\` |`,
     `| In \`vxc:recommended\` | \`${id === "nolint-unused" ? "off" : recommendedOf(id)}\` |`,
     `| Options | ${options} |`,
     "| Automatic fix | None |",
@@ -718,14 +721,14 @@ page(
 
 const ordered = [...rules].sort((a, b) => ruleIds.indexOf(a.id) - ruleIds.indexOf(b.id));
 const indexRow = (id: string, reports: string, options: boolean) =>
-  `| [\`${id}\`](/docs/guide/linter/rules/${id}) | \`${categoryOf(id)}\` | \`${id === "nolint-unused" ? "off" : "error"}\` | \`${id === "nolint-unused" ? "off" : recommendedOf(id)}\` | ${options ? "Yes" : "No"} | ${upstream[id] ? `\`${upstream[id]!.name}\`` : ""} | ${reports} |`;
+  `| [\`${id}\`](/docs/guide/linter/rules/${id}) | \`${categoryOf(id)}\` | \`${defaultOf(id)}\` | \`${id === "nolint-unused" ? "off" : recommendedOf(id)}\` | ${options ? "Yes" : "No"} | ${upstream[id] ? `\`${upstream[id]!.name}\`` : ""} | ${reports} |`;
 page(
   "guide/linter/rules/index",
   { title: "Rules", description: "Every rule vxlint ships: category, default level, options and what it reports." },
   fromRepo(
     "lint/rules",
     [
-      `vxlint ships ${ordered.length + 1} rules. Each one reads one parsed file and never sees types, so a run needs no build and no cache. With no configuration file every rule runs at \`error\` except \`nolint-unused\`. No rule has an automatic fix.`,
+      `vxlint ships ${ordered.length + 1} rules. Each one reads one parsed file and never sees types, so a run needs no build and no cache. With no configuration file every rule runs at \`error\` except \`nolint-unused\` and the \`perf\` rules, which a file or \`-rules\` turns on. No rule has an automatic fix.`,
       "",
       "| Rule | Category | Default | `vxc:recommended` | Options | golangci-lint | Reports |",
       "|---|---|---|---|---|---|---|",

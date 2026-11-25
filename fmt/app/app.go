@@ -61,9 +61,7 @@ type mode int
 
 const (
 	modePrint mode = iota
-	modeList
-	modeWrite
-	modeDiff
+	modeAct
 	modeCheck
 )
 
@@ -81,7 +79,11 @@ type options struct {
 	stdinName      string
 	enable         string
 	stats          bool
-	listWrite      bool
+	list           bool
+	write          bool
+	diff           bool
+	simplify       *bool
+	local          *string
 	lines          *[2]int
 }
 
@@ -155,7 +157,7 @@ func Main(args []string, in io.Reader, out, errOut io.Writer, getenv func(string
 			return res.Out, err
 		})
 	}
-	if o.lines != nil && len(paths) > 1 {
+	if o.lines != nil && (len(paths) > 1 || len(paths) == 1 && isDir(paths[0])) {
 		return errors.New("-lines formats one file or standard input")
 	}
 	if len(paths) == 0 {
@@ -196,6 +198,8 @@ func parseFlags(args []string, errOut io.Writer) (*options, []string, error) {
 	lineRange := flagSet.String("lines", "", "start:end, 1-based and inclusive: keep only the changes that touch these lines (one file or standard input)")
 	tokenCheck := flagSet.Bool("token-check", true, "prove an already formatted file with vxc_parser and vxc_printer before the go/printer pipeline (gofmt profile); overrides settings.gofmt.token-check")
 	fixedPoint := flagSet.Bool("gofumpt-fixed-point", false, "run gofumpt until its output is stable instead of printing its first pass; overrides settings.gofumpt.fixed-point and VXFMT_GOFUMPT_FIXED_POINT")
+	simplify := flagSet.Bool("s", true, "simplify code, as gofmt -s; overrides settings.gofmt.simplify")
+	local := flagSet.String("local", "", "comma-separated import path prefixes goimports puts after the other third-party imports; overrides settings.goimports.local-prefixes")
 	flagSet.BoolVar(&o.stats, "stats", false, "print counts of cached, fast-path, reformatted and changed files to standard error")
 	flagSet.Usage = func() {
 		fmt.Fprintln(errOut, "usage: vxfmt [flags] [path ...]\n       vxfmt lsp [flags]\n       vxfmt migrate [flags] [dir]\n       vxfmt version")
@@ -213,28 +217,22 @@ func parseFlags(args []string, errOut io.Writer) (*options, []string, error) {
 			o.tokenCheck = tokenCheck
 		case "gofumpt-fixed-point":
 			o.fixedPoint = fixedPoint
+		case "s":
+			o.simplify = simplify
+		case "local":
+			o.local = local
 		}
 	})
-	n := 0
-	for _, b := range []bool{*list, *write, *doDiff, *check} {
-		if b {
-			n++
-		}
+	if *check && (*list || *write || *doDiff) {
+		return nil, nil, errors.New("-check is exclusive with -l, -w and -d")
 	}
-	if n > 1 && (!*list || !*write) {
-		return nil, nil, errors.New("-l, -w, -d and -check are exclusive, except -l with -w")
-	}
+	o.list, o.write, o.diff = *list, *write, *doDiff
 	switch {
-	case *write:
-		o.mode = modeWrite
-	case *list:
-		o.mode = modeList
-	case *doDiff:
-		o.mode = modeDiff
 	case *check:
 		o.mode = modeCheck
+	case *list || *write || *doDiff:
+		o.mode = modeAct
 	}
-	o.listWrite = *list && *write
 	if *lineRange != "" {
 		a, b, ok := strings.Cut(*lineRange, ":")
 		start, err1 := strconv.Atoi(a)
@@ -244,7 +242,7 @@ func parseFlags(args []string, errOut io.Writer) (*options, []string, error) {
 		}
 		o.lines = &[2]int{start - 1, end - 1}
 	}
-	if flagSet.NArg() == 0 && o.mode == modeWrite {
+	if flagSet.NArg() == 0 && o.write {
 		return nil, nil, errors.New("cannot use -w with standard input")
 	}
 	return o, flagSet.Args(), nil
@@ -263,6 +261,12 @@ func applyOverrides(cfg *config.Config, o *options, getenv func(string) string) 
 	}
 	if o.fixedPoint != nil {
 		cfg.Settings.GoFumpt.FixedPoint = *o.fixedPoint
+	}
+	if o.simplify != nil {
+		cfg.Settings.GoFmt.Simplify = o.simplify
+	}
+	if o.local != nil {
+		cfg.Settings.GoImports.LocalPrefixes = []string{*o.local}
 	}
 	if o.tokenCheck != nil {
 		cfg.Settings.GoFmt.TokenCheck = o.tokenCheck
@@ -508,23 +512,15 @@ func (r *runner) stdin(in io.Reader) error {
 	res.Out = r.limit(src, res.Out)
 	var buf bytes.Buffer
 	changed := !bytes.Equal(src, res.Out)
-	switch r.o.mode {
-	case modePrint:
+	if r.o.mode == modePrint {
 		buf.Write(res.Out)
-	case modeList, modeCheck:
-		if changed {
-			buf.WriteString(name + "\n")
-		}
-	case modeDiff:
-		if changed {
-			buf.Write(diff.Diff(name+".orig", src, name, res.Out))
-		}
-	case modeWrite:
+	} else if changed {
+		buf.WriteString(r.report(name, src, res.Out))
 	}
 	if _, err := r.out.Write(buf.Bytes()); err != nil {
 		return err
 	}
-	if changed && (r.o.mode == modeDiff || r.o.mode == modeCheck) {
+	if changed && r.failsOnChange() {
 		return ErrChanged
 	}
 	return nil
@@ -549,7 +545,7 @@ func (r *runner) files(paths []string) error {
 	var done []slot
 	var walkErr error
 	engine.RunFeed(func(emit func(string)) {
-		walkErr = walk.Each(paths, r.cfg.Excluded, func(f walk.File) {
+		walkErr = walk.Each(paths, r.excluder(), func(f walk.File) {
 			index[f.Path] = walked
 			walked++
 			emit(f.Path)
@@ -584,6 +580,10 @@ func (r *runner) files(paths []string) error {
 	}
 	if walkErr != nil {
 		fmt.Fprintln(r.errOut, walkErr)
+	} else {
+		for _, p := range r.cfg.UnusedPaths() {
+			fmt.Fprintf(r.errOut, "vxfmt: warning: exclusions.paths: the pattern %q matches no file\n", p)
+		}
 	}
 	if r.cache != nil && walkErr == nil {
 		keep := func(p string) bool { _, ok := index[p]; return ok || !underAny(p, paths) }
@@ -598,10 +598,40 @@ func (r *runner) files(paths []string) error {
 	switch {
 	case failed:
 		return ErrFailed
-	case changed && (r.o.mode == modeDiff || r.o.mode == modeCheck):
+	case changed && r.failsOnChange():
 		return ErrChanged
 	}
 	return nil
+}
+
+func (r *runner) excluder() func(string) bool {
+	if !r.cfg.HasPaths() {
+		return nil
+	}
+	cwd, err := os.Getwd()
+	if err != nil {
+		return r.cfg.Excluded
+	}
+	base := cwd
+	if r.cfg.Path != "" {
+		if abs, err := filepath.Abs(r.cfg.Path); err == nil {
+			base = filepath.Dir(abs)
+		}
+	}
+	return func(p string) bool {
+		if base == cwd && p != ".." && !strings.HasPrefix(p, "../") && !filepath.IsAbs(p) {
+			return r.cfg.Excluded(p)
+		}
+		abs := filepath.FromSlash(p)
+		if !filepath.IsAbs(abs) {
+			abs = filepath.Join(cwd, abs)
+		}
+		rel, err := filepath.Rel(base, abs)
+		if err != nil {
+			return r.cfg.Excluded(p)
+		}
+		return r.cfg.Excluded(filepath.ToSlash(rel))
+	}
 }
 
 func underAny(p string, roots []string) bool {
@@ -624,6 +654,7 @@ func (r *runner) one(c *format.Checker, f walk.File) result {
 	}
 	if r.cache != nil && r.o.mode != modePrint {
 		if res, ok := r.known(f.Path, r.cache.Stat(f.Path, info, f.Explicit)); ok {
+			debug.Event("fmt.cache", f.Path, "stat hit")
 			return res
 		}
 	}
@@ -634,6 +665,7 @@ func (r *runner) one(c *format.Checker, f walk.File) result {
 		return result{err: err}
 	}
 	if !f.Explicit && walk.Generated(r.cfg.Exclusions.Generated, f.Path, src) {
+		debug.Event("fmt.skip", f.Path, "generated")
 		return result{}
 	}
 	var key cache.Key
@@ -641,6 +673,7 @@ func (r *runner) one(c *format.Checker, f walk.File) result {
 		key = r.cache.ContentKey(r.modHash(f.Path), src)
 		if r.o.mode != modePrint {
 			if res, ok := r.known(f.Path, r.cache.Content(f.Path, info, key, f.Explicit)); ok {
+				debug.Event("fmt.cache", f.Path, "content hit")
 				return res
 			}
 		}
@@ -676,26 +709,36 @@ func (r *runner) one(c *format.Checker, f walk.File) result {
 			r.cache.Forget(f.Path)
 		}
 	}
-	switch r.o.mode {
-	case modePrint:
+	if r.o.mode == modePrint {
 		return result{text: res.Out, changed: true}
-	case modeList, modeCheck:
-		return result{text: []byte(f.Path + "\n"), changed: true}
-	case modeDiff:
-		name := filepath.ToSlash(f.Path)
-		return result{text: diff.Diff(name+".orig", src, name, res.Out), changed: true}
 	}
-	if err := writeFile(f.Path, res.Out, info); err != nil {
-		r.failed.Add(1)
-		return result{err: err}
+	text := []byte(r.report(f.Path, src, res.Out))
+	if r.o.write {
+		if err := writeFile(f.Path, res.Out, info); err != nil {
+			r.failed.Add(1)
+			return result{err: err}
+		}
+		if abs, err := filepath.Abs(f.Path); err == nil {
+			r.src.Siblings().Forget(filepath.Dir(abs))
+		}
 	}
-	if abs, err := filepath.Abs(f.Path); err == nil {
-		r.src.Siblings().Forget(filepath.Dir(abs))
+	return result{text: text, changed: true}
+}
+
+func (r *runner) report(path string, src, out []byte) string {
+	var b strings.Builder
+	if r.o.list || r.o.mode == modeCheck {
+		b.WriteString(path + "\n")
 	}
-	if r.o.listWrite {
-		return result{text: []byte(f.Path + "\n"), changed: true}
+	if r.o.diff {
+		name := filepath.ToSlash(path)
+		b.Write(diff.Diff(name+".orig", src, name, out))
 	}
-	return result{changed: true}
+	return b.String()
+}
+
+func (r *runner) failsOnChange() bool {
+	return r.o.diff || r.o.mode == modeCheck
 }
 
 func scope(f walk.File, src []byte) cache.Scope {
@@ -709,7 +752,7 @@ func scope(f walk.File, src []byte) cache.Scope {
 }
 
 func (r *runner) listsOnly() bool {
-	return r.o.mode == modeList || r.o.mode == modeCheck
+	return !r.o.write && !r.o.diff && (r.o.list || r.o.mode == modeCheck)
 }
 
 func (r *runner) known(path string, v cache.Verdict) (result, bool) {
@@ -743,7 +786,15 @@ func (r *runner) modHash(path string) string {
 	return ""
 }
 
+func isDir(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.IsDir()
+}
+
 func writeFile(path string, data []byte, info fs.FileInfo) error {
+	if link, err := filepath.EvalSymlinks(path); err == nil {
+		path = link
+	}
 	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".vxfmt-*")
 	if err != nil {
 		return err

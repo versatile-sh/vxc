@@ -5,13 +5,12 @@ status: developer
 ---
 
 ```sh
-vxbench probe phases|schedules|parse|scan|daemon|golist|typed|analyze [-pattern ./...] [-limit n] [-workers n] [dir]
+vxbench probe phases|parse|scan|daemon|golist|typed|analyze [-pattern ./...] [-limit n] [-workers n] [dir]
 ```
 
 | Probe | Measures |
 |---|---|
 | `phases` | Package loading with names and imports only, with types for the roots, and with types for every package from source |
-| `schedules` | The doc-comment run under each worker schedule |
 | `parse` | Walk, load and parse with no rule: the parser's own cost, with the garbage collector's CPU share |
 | `scan` | Tokenize every file with vxc's scanner or `go/scanner` (`-engine custom\|std`) |
 | `golist` | `go list -deps -json`, the floor of any loader that uses the go command |

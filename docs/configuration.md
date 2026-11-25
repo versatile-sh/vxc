@@ -1,10 +1,10 @@
 # Configuration
 
-`vxlint` runs with no configuration: every rule is on at `error`, with the shared defaults. A `.vxlint.yml` changes the level of a rule or of a whole category, its options, the level and the options per file, shared settings, and the files that are skipped, and it can extend other files.
+`vxlint` runs with no configuration: every rule is on at `error`, with the shared defaults, except `nolint-unused` and the `perf` rules, which a file or `-rules` turns on. A `.vxlint.yml` changes the level of a rule or of a whole category, its options, the level and the options per file, shared settings, and the files that are skipped, and it can extend other files.
 
 ## Where the file is
 
-`vxlint [dir]` looks for the `lint:` section of a `vxc.yml` (see [One file for the suite](#one-file-for-the-suite-vxcyml)), then for `.vxlint.yml` or `.vxlint.yaml`, in `dir` and then in each parent folder up to and including the module root (the folder of the nearest `go.mod`), and uses the first one it finds. `-config path` uses that file and skips the search. `-no-config` ignores any file. Giving both is an error. A file named `.gvlint.yml` is still read when a folder has no `.vxlint.yml`, with a deprecation warning on stderr.
+`vxlint [dir]` looks for the `lint:` section of a `vxc.yml` (see [One file for the suite](#one-file-for-the-suite-vxcyml)), then for `.vxlint.yml` or `.vxlint.yaml`, in `dir` and then in each parent folder up to and including the module root (the folder of the nearest `go.mod`), and uses the first one it finds. `-config path` uses that file and skips the search. `-no-config` ignores any file. Giving both is an error. `dir` may also be written as a package pattern, `./...` or `dir/...`; the walk is always recursive. A file named `.gvlint.yml` is still read when a folder has no `.vxlint.yml`, with a deprecation warning on stderr.
 
 With no `.vxlint.yml` (and no `-config`, `-no-config`, `-rules` or `-typed`: those name what runs), vxlint runs a golangci-lint config directly: it reads the `.golangci.yml`, `.yaml`, `.toml` or `.json` that `vxlint migrate` would read (see [Migrating](#migrating)) and runs exactly what that translation enables, so a project needs no new file. `-config .golangci.yml` does the same for a named file. A `.vxlint.yml` wins when both exist. The linters and settings the config enables that vxlint does not run in full are listed on standard error as `vxlint: running <file>; not covered in full: ...`; every golangci-lint linter's status is in [linters-coverage.md](linters-coverage.md).
 
@@ -60,7 +60,7 @@ Precedence, highest first:
 | The tool's section of `vxc.yml` | yes | yes | yes |
 | The per-tool file | `.vxlint.yml` (`.gvlint.yml` with a warning) | `.vxfmt.yml` | `.vxtest.yml` |
 | golangci-lint config | `.golangci.yml`, read through | none | none |
-| Built-in defaults | every rule at `error` | gofmt with `-s` | the flag defaults |
+| Built-in defaults | every rule at `error`, except `nolint-unused` and the `perf` rules | gofmt with `-s` | the flag defaults |
 
 A section wins whole: when `vxc.yml` has a `lint:` section, a `.vxlint.yml` the search also finds is not read, not merged, and the run prints `warning: <file> is ignored` on stderr. Merging two files key by key would make the effective config hard to see; put `extends: [.vxlint.yml]` in the section to build on the old file. A `vxc.yml` without the tool's section is skipped and the search goes on up to the next `vxc.yml`; with none, the tool reads its own file as before. A section wins over a per-tool file even when that file sits in a nearer folder. `-explain-config` prints the file each run uses, such as `vxlint: config /repo/vxc.yml (lint: section)`.
 
@@ -114,7 +114,7 @@ exclude:
 |---|---|
 | `extends` | A list of config files, relative to the file that names them, and built-in presets such as `vxc:recommended`; see Extends |
 | `categories` | Category to `off`, `warn` or `error`: the level of every rule in it; see Categories |
-| `rules` | Rule id to `off`, `warn` or `error`. A rule that is not listed takes the level of its category, else is on at `error`, except `nolint-unused`, which is off |
+| `rules` | Rule id to `off`, `warn` or `error`. A rule that is not listed takes the level of its category, else is on at `error`, except `nolint-unused` and the `perf` rules, which are off |
 | `options` | Options of one rule, under the rule id; see below. A list you give replaces the default list, it does not extend it |
 | `overrides` | A list of `{files, rules, options}`. The levels and the options of every override whose globs match the file apply in order, and the last one wins; see Overrides |
 | `settings` | Shared settings that rules read; see Settings |
@@ -122,9 +122,11 @@ exclude:
 | `exclude-regexp` | Regular expressions that are not anchored, matched anywhere in the slash path of a file relative to the config folder, as golangci-lint matches `exclusions.paths`; a file that matches is not linted. `legacy/` also matches `x/legacy/a.go` |
 | `full-parse` | `true` builds every function body into the tree, as `-full-parse` does; a syntax error inside a body is reported either way, so the key is kept for compatibility |
 | `uniq-by-line` | `true` (the default, as golangci-lint's `issues.uniq-by-line`) keeps one finding per file and line, the one of the rule that sorts first; `false` reports every finding |
+| `max-same-issues` | At most this many findings with the same message are kept, the first in report order, as golangci-lint's `issues.max-same-issues`; `0` is no cap, the default of a `vxc.yml` or `.vxlint.yml`. A `.golangci.yml` read directly caps at 3 unless it sets the key |
+| `build-tags` | Build tags the files and the typed analyzers are selected under, as golangci-lint's `run.build-tags`; `-tags` beats it |
 | `cache` | `false` runs without the result cache, as `-no-cache` does; the default reuses the findings of files that did not change, see Result cache |
 | `typed` | A list of typed analyzers to run with the syntax rules, or `[all]`; see [Typed analyzers](#typed-analyzers). `-typed` beats it |
-| `typed-options` | Settings of a typed analyzer by name, with the keys of golangci-lint's `linters.settings` for that linter: `errcheck` takes `check-type-assertions`, `check-blank`, `disable-default-exclusions`, `exclude-functions` and `verbose`; `misspell` takes `mode`, `locale`, `extra-words` and `ignore-rules`; `unconvert` takes `fast-math` and `safe`; `unparam` takes `check-exported`; `unused` takes `field-writes-are-uses`, `post-statements-are-reads`, `exported-fields-are-used`, `parameters-are-used`, `local-variables-are-used` and `generated-is-used`. An unknown key is an error; `vxlint migrate` and a `.golangci.yml` read directly fill it |
+| `typed-options` | Settings of a typed analyzer by name, with the keys of golangci-lint's `linters.settings` for that linter: `errcheck` takes `check-type-assertions`, `check-blank`, `disable-default-exclusions`, `exclude-functions` and `verbose`; `misspell` takes `mode`, `locale`, `extra-words` and `ignore-rules`; `unconvert` takes `fast-math` and `safe`; `unparam` takes `check-exported`; `unused` takes `field-writes-are-uses`, `post-statements-are-reads`, `exported-fields-are-used`, `parameters-are-used`, `local-variables-are-used` and `generated-is-used`; a go vet pass takes its own flags (`shadow` takes `strict`, `printf` takes `funcs`), from `linters.settings.govet.settings`; `staticcheck` takes `initialisms`, `dot-import-whitelist` and `http-status-code-whitelist`, and its presence stops the checks reading `staticcheck.conf`. An unknown key is an error; `vxlint migrate` and a `.golangci.yml` read directly fill it |
 | `typed-engine` | Configurable: where the typed analyzers run, one of `auto` (the default), `inprocess`, `subprocess`, `daemon` or `off`; see [Where the typed engine runs](#where-the-typed-engine-runs). `-typed-engine` and `VXLINT_TYPED_ENGINE` beat it |
 | `typed-executable` | Configurable: the path of the typed engine executable that `subprocess` and `daemon` start, relative to the folder of the file that sets it; see [Where the typed engine runs](#where-the-typed-engine-runs). `-typed-executable` and `VXLINT_TYPED_EXECUTABLE` beat it |
 
@@ -134,7 +136,7 @@ A rule that is `off` at the top level still runs for the files where an override
 
 ## Categories
 
-Every rule has one category. `categories` sets the level of all the rules in a category at once, and a rule's own entry under `rules` beats its category. The level of a rule for a file is, from lowest to highest precedence: the default (`error`, `off` for `nolint-unused`), its category, its entry under `rules`, then each matching override in order. `categories` is not allowed in an override.
+Every rule has one category. `categories` sets the level of all the rules in a category at once, and a rule's own entry under `rules` beats its category. The level of a rule for a file is, from lowest to highest precedence: the default (`error`, `off` for `nolint-unused` and the `perf` rules), its category, its entry under `rules`, then each matching override in order. `categories` is not allowed in an override.
 
 | Rule | Category | Why |
 |---|---|---|
@@ -147,8 +149,11 @@ Every rule has one category. `categories` sets the level of all the rules in a c
 | `forbid-call` | `restriction` | It bans the calls you list, `fmt.Print*` and `context.Background` by default |
 | `deny-import` | `restriction` | It bans the imports you list, mocks and second loggers by default |
 | `nolint-unused` | `pedantic` | A stale directive is harmless, so it is off until you ask for it |
+| `slice-remove-in-loop` | `perf` | One removal per iteration copies the tail of the slice each time: quadratic |
+| `regexp-on-hot-path` | `perf` | A regular expression compiled per iteration, or matched in a function the profile names hot |
+| `fmt-on-hot-path` | `perf` | `fmt` formatting a loop repeats for nothing, or any `fmt` call in a function the profile names hot |
 
-The categories are `correctness` (code that is wrong), `suspicious` (code that is probably wrong or hides an input), `style`, `perf`, `restriction` (a construct the project bans) and `pedantic` (strict checks that can flag valid code). No rule is in `correctness` or `perf` yet.
+The categories are `correctness` (code that is wrong), `suspicious` (code that is probably wrong or hides an input), `style`, `perf`, `restriction` (a construct the project bans) and `pedantic` (strict checks that can flag valid code). No rule is in `correctness` yet. The `perf` rules are off by default, even with no config: they matter on a path that runs often, and a file turns them on with `categories: {perf: warn}` or a rule entry.
 
 ```yaml
 categories: {restriction: warn, pedantic: off}
@@ -167,6 +172,8 @@ rules: {no-init: error}
 | `exclude`, `exclude-regexp` | The lists are joined |
 | `full-parse` | The last file that sets it wins |
 | `uniq-by-line` | The last file that sets it wins |
+| `max-same-issues` | The last file that sets it wins |
+| `build-tags` | The last file that sets it wins |
 | `cache` | The last file that sets it wins |
 | `settings` | Key by key |
 
@@ -184,7 +191,7 @@ categories:
   pedantic: off
 ```
 
-That is `clock-seam` and `env-root` at `error` and `doc-comment` at `warn`; `layout`, `no-init`, `forbid-call`, `deny-import`, `adr-ref` and `nolint-unused` are off. With no config at all, every rule except `nolint-unused` is at `error`, as before.
+That is `clock-seam` and `env-root` at `error`, `doc-comment` and the `perf` rules at `warn`; `layout`, `no-init`, `forbid-call`, `deny-import`, `adr-ref` and `nolint-unused` are off. With no config at all, every rule except `nolint-unused` and the `perf` rules is at `error`, as before.
 
 ## Overrides
 
@@ -220,6 +227,7 @@ Globs are slash paths relative to the folder of the config file. `*`, `?` and `[
 | `layout` | `forbidden-folders`: folder names outside the layout. The import directions between layers are fixed | `domain, ports, application, adapters, adapter, bootstrap, infrastructure, infra, usecase, usecases, pkg, util, utils, common, helpers, shared, lib` |
 | `forbid-call` | `patterns`: list of `{match, message}`; `match` is a regular expression tested on the qualified name such as `fmt.Println` | `^fmt\.Print.*$` and `^context\.(Background\|TODO)$` |
 | `forbid-call` | `exclude-dirs`, `exclude-files`: folders and file base names where the calls are allowed; generated files always are, and test files are checked unless `tests: false` | `[app, cmd]`, `[main.go]` |
+| `regexp-on-hot-path`, `fmt-on-hot-path` | `hot`: functions where every call of the kind is reported: `import/path` for a whole package, `import/path.Func` or `import/path.Type.Method`; function literals inside them count. Take the names from a CPU profile | `[]`: only loops are checked |
 | `deny-import` | `lists`: list of `{name, files, skip-dirs, deny}`; `files` is `tests`, `sources` or `all`; `deny` is a list of `{pkg, message}` where `pkg` is an import path prefix, exact when it ends in `$` | `no-mocks` (tests) and `one-logger` (skips `cmd`) |
 
 The default `deny-import` lists, written as a config:
@@ -256,7 +264,7 @@ vxlint migrate -write -vxc .     # write it as the lint: section of vxc.yml inst
 vxc migrate -write .             # one vxc.yml from .vxlint.yml and .vxfmt.yml, or .golangci.yml
 ```
 
-It looks in `dir` and in the module root, and in `.config/lint/` of each, for `.golangci.yml`, `.yaml`, `.toml` or `.json` (golangci-lint v1 and v2, told apart by `version`), `revive.toml` or `.revive.toml`, and `staticcheck.conf`. A golangci config generated by the Versatile shared lint configuration is read as that shared config, with its `lint/golangci.local.yml` overlay. A syntax error or a wrong type is reported as `file:line: message` and exits 2.
+It looks in `dir` and in the module root, and in `.config/lint/` of each, for `.golangci.yml`, `.yaml`, `.toml` or `.json` (golangci-lint v1 and v2, told apart by `version`), `revive.toml` or `.revive.toml`, and `staticcheck.conf`. A golangci-lint config read directly (no `vxc.yml` or `.vxlint.yml`) makes the staticcheck checks ignore `staticcheck.conf`, as golangci-lint does, and take `initialisms`, `dot-import-whitelist` and `http-status-code-whitelist` from `linters.settings.staticcheck`. A golangci config generated by the Versatile shared lint configuration is read as that shared config, with its `lint/golangci.local.yml` overlay. A syntax error or a wrong type is reported as `file:line: message` and exits 2.
 
 | Source | vxlint | Mapping |
 |---|---|---|
@@ -371,7 +379,7 @@ The summary line on stderr ends with `cached=N`, the files whose findings were r
 | `unused` | staticcheck's `U1000` graph, `honnef.co/go/tools` v0.8.2 (MIT), with golangci-lint's defaults; `typed-options` takes its golangci-lint settings | An unused constant, variable, function, type or field, as `func f is unused` | |
 | `misspell`, `unconvert`, `unparam` | `github.com/golangci/misspell` (MIT), `github.com/golangci/unconvert` (BSD-3-Clause) and `mvdan.cc/unparam` (BSD-3-Clause) at golangci-lint 2.15.0's pins, run through their library entry points with golangci-lint's settings | A misspelled word anywhere in the file (`` `x` is a misspelling of `y` ``; comments only with `mode: restricted`); an unnecessary conversion (`unnecessary conversion`); a parameter or result that is unused or always the same | |
 | `asciicheck`, `bodyclose`, `containedctx`, `durationcheck`, `errname`, `goprintffuncname`, `nilerr`, `nosprintfhostport`, `wastedassign` | the upstream analyzer golangci-lint 2.15.0 pins for each (MIT or Apache-2.0), unmodified; none has settings in golangci-lint | What the golangci-lint linter of the same name reports, in its words | |
-| `SA1000` … `SA9010`, `S1000` …, `ST1000` …, `QF1001` … | staticcheck, `honnef.co/go/tools` v0.8.2 (MIT); the checks are unmodified, and builds from this repository build each check's documentation faster at startup (`tools/staticcheck-init-docs.patch`, same text), and `unused` is faster on packages with many exported objects (`tools/staticcheck-unused-encoder.patch`, same findings) | The SA (correctness), S (simple), ST (style) and QF (quick fix) checks of staticcheck 2026.2.2; ST checks read their settings from `staticcheck.conf`, as staticcheck does | |
+| `SA1000` … `SA9010`, `S1000` …, `ST1000` …, `QF1001` … | staticcheck, `honnef.co/go/tools` v0.8.2 (MIT); the checks are unmodified, and builds from this repository build each check's documentation faster at startup (`tools/staticcheck-init-docs.patch`, same text), and `unused` is faster on packages with many exported objects (`tools/staticcheck-unused-encoder.patch`, same findings) | The SA (correctness), S (simple), ST (style) and QF (quick fix) checks of staticcheck 2026.2.2; ST checks read their settings from `staticcheck.conf`, as staticcheck does, or from `linters.settings.staticcheck` when a `.golangci.yml` is read directly | |
 | the other go vet passes (`appends`, `assign`, `atomic`, `bools`, ... `waitgroup`, `shadow`, `fieldalignment`) | `golang.org/x/tools` (BSD-3-Clause), unmodified | What `go vet` and golangci-lint's `govet` report for that pass | |
 
 The `parity` tests check, on cobra, etcd and prometheus with seeded violations, that the findings are the same position and message as:
@@ -416,7 +424,7 @@ The typed engine executable that `subprocess` and `daemon` start is also configu
 
 `-typed-off` switches engine optimisations off for measurement (`signature-deps`, `cutoff`, `prefilter`, `critical-path`, `scoped-facts`, `shared-imports`, `list-cache`, `memory-budget`); the findings do not change.
 
-Memory: packages are checked in parallel only while the source they hold in memory stays under 4 MiB (a package larger than that runs alone), and the typed tier runs the garbage collector at its default target instead of the 400 percent the syntax tier uses. On prometheus with the SA checks this keeps the peak at about 1.8 GB.
+Memory: packages are checked in parallel only while the source they hold in memory, counted after dependency bodies are skipped, stays under a 1024th of the soft memory limit (`memory.limit`), at least 4 MiB (a package larger than that runs alone), and the typed tier runs the garbage collector at its default target instead of the 400 percent the syntax tier uses. On prometheus with the SA checks this keeps the peak at about 2.5 GB at 4 cores.
 
 ### Limits
 
@@ -453,7 +461,7 @@ The SARIF log is ready for GitHub code scanning: the driver carries vxlint's ver
 
 A failure is reported on standard error with the file and line where there is one, and it wins over findings: the findings of the files that did load are still printed.
 
-- A bad flag or argument, an unknown rule, format or schedule, a `-config` and `-no-config` together, or a path that does not exist.
+- A bad flag or argument, an unknown rule or format, a `-config` and `-no-config` together, or a path that does not exist.
 - An invalid configuration: every problem is listed as `path:line: message`, and a `-config` file that is missing or unreadable is named.
 - A file that cannot be read (a dangling or looping symlink, and with `-fail-unreadable` permission denied) or parsed: `file:line:col: message`. An unreadable directory fails the run. A malformed `//go:build` line fails its file.
 - A `go.mod` without a module directive, a path under a `go.work` that is not inside a module, no Go file under the path, or every Go file excluded by build constraints (see `-tags`).

@@ -33,7 +33,7 @@ port.SortFindings         file, line, column, rule, message
 - **Errors are data.** A file that fails to load or parse is listed in `Result.Errors`, printed, and makes the command exit 2.
 - **Policy runs after the rules.** With a `Filter`, the engine hands each file's findings to `app`'s filter, which drops those of an `off` rule, sets the severity of the rest from the config and the file, applies `//nolint` and appends unused-directive findings. A rule never learns about levels or directives.
 - **Results are cached per file.** With `Options.Cache`, `kit/cache` (`Files`) keys each file's filtered findings by the XXH3-128 hash of its bytes, its path, a salt for the run (schema, the hash of the `vxlint` executable, build context, `-full-parse`, the running rules, module, config folder, settings, working directory) and the file's effective configuration from `app` (the level of each running rule and of `nolint-unused`, the options after the overrides that match it). An index per root and salt maps size, modification time, change time and inode to the content hash, so an unchanged file is not read; it is trusted only when the file had not changed in the two seconds before the index was written, and a stat mismatch rehashes the bytes. Values live inline in the index and nowhere else: a per-file entry in a shared store cost more to write than to lint the file again, so a file that changed, or a config seen before, is linted again. Package-scoped findings are cached with the file that reported them and `OncePerPackage` runs on the merged set, so a sibling added or removed changes the result as without the cache. Every file is written by rename, a corrupt file is a miss, and an unwritable cache folder runs without the cache. Proven byte-identical on the five corpora (`TestCachedRunsOnTheCorporaMatchTheUncachedRun`, `parity` tag); details in [docs/configuration.md](docs/configuration.md#result-cache).
-- **Output is deterministic.** Findings are sorted, so the same input gives the same output on any schedule and any worker count.
+- **Output is deterministic.** Findings are sorted, so the same input gives the same output on any worker count.
 
 ## A Tier T run
 
@@ -56,11 +56,13 @@ findings of the full nodes, deduplicated across test variants, then the config l
 ```
 
 - **One unit per package.** A node is keyed, checked and stored on its own: its dependencies reach it only as export data, as `go vet` units do. The export data is deep, so the direct dependencies carry every type a package can reach. This is what lets one node come from the cache and its neighbour be re-checked in the same run, and what a daemon and a remote cache reuse.
-- **One decode per package per run.** The run keeps one `*types.Package` per node (by ID, so a test variant never gets the plain package's types) and one `FileSet`, as gopls' import cache does. A dependency is decoded once, the first time a check imports it, after its own dependencies, so a deep read only fills that package and never writes into one another check may be reading; its export bytes are dropped afterwards. `-typed-off shared-imports` decodes into a fresh map per node instead.
+- **One decode per package per run.** The run keeps one `*types.Package` per node (by ID, so a test variant never gets the plain package's types) and one `FileSet`, as gopls' import cache does. A dependency is decoded once (a per-node `sync.Once`, so independent decodes run in parallel), the first time a check imports it, after its own dependencies, so a deep read only fills that package and never writes into one another check may be reading; its export bytes are dropped afterwards. `-typed-off shared-imports` decodes into a fresh map per node instead.
+- **Analyzers in parallel.** The analyzers of one package run concurrently, each waiting only for the analyzers it requires; findings are merged in the analyzer order, so the output is the sequential one.
 - **Facts by name.** A fact is stored as (analyzer, package path, `objectpath`, fact type, gob bytes). A node sees the facts of every package in its transitive dependencies, decoded once per package.
+- **Bodies on demand.** Before the run, every package is scanned for its declarations and the names each one uses (cached by content); from the identifiers of the project's own packages, the names reachable through those declarations are closed over. A standard-library or module-cache package checked for facts keeps only the function bodies whose name (and receiver type) is reachable; generic functions and cgo packages keep every body. The kept bodies are parsed lazily with vxc's own parser and converted to go/ast. A dependency where no analyzer reports gets IR without debug information, and without the bodies of functions whose signature admits no IR fact (`tools/staticcheck-ir-skip-bodies.patch`). On prometheus with `-typed staticcheck -no-cache` at 4 cores, this and the parallel decode and analyzers take a cold run from 332 to 223 G instructions and 22.7 to 9.6 s, with the same findings. The kept set is part of the package's key, so a later run that names a skipped function checks that package again with its body.
 - **Keys are content, never time.** A file of the main module, a workspace module, a replaced directory or `vendor/` is keyed by the SHA-256 of its bytes; a file under `GOMODCACHE` by its module path and version; a standard-library file by the Go version and `GOROOT`. Every key also holds `GOOS`, `GOARCH`, `CGO_ENABLED`, `GOFLAGS`, `GOEXPERIMENT`, the build tags, the analyzer set, the node's mode and a build id of vxlint (module versions and VCS revision, or the SHA-256 of the binary for a modified build).
 - **Early cutoff.** A dependency enters its dependents' keys through its out hash: SHA-256 of its API fingerprint (every package-level object, unexported ones included, with its type, underlying type, methods and constant value, without positions), its facts and its own dependencies' out hashes. A body edit that keeps the API and the facts leaves the out hash, so the dependents hit. Folding the dependencies' out hashes in makes a change reach packages two imports away that never import the changed one.
-- **Memory.** A worker takes a cache miss only while the packages being checked hold less than `DefaultBudget` (4 MiB) of source, a signature-only package counting a quarter; a larger package runs alone. A package keeps its syntax, `types.Info` and analysis results only while it is checked; afterwards only its export data (until its last dependent is done), its encoded facts and its findings remain. The typed run uses `GOGC=100`.
+- **Memory.** A worker takes a cache miss only while the packages being checked hold less source than the budget, a 1024th of the soft memory limit and at least `DefaultBudget` (4 MiB); a package is charged the bytes left after body skipping, a signature-only package a quarter, and a larger package runs alone. Packages start by the longest chain of dependents, weighted by source bytes, so the largest start first. A package keeps its syntax, `types.Info` and analysis results only while it is checked; afterwards only its export data (until its last dependent is done), its encoded facts and its findings remain. The typed run uses `GOGC=100`.
 - **Pre-filter.** An analyzer may declare the imports it needs to report anything (`errorsas`: errors, `lostcancel`: context, `noskipenv`: testing). A root that imports none of them for every enabled analyzer is checked as a dependency (signature only, or facts), never for findings. Unknown analyzers declare nothing and always run.
 - **Errors are data.** A `go list` error, a type error or a syntax error in a root package, an import cycle, a cgo package the cgo preprocessor cannot build (root packages with cgo files are checked from the files `go list -compiled` returns, as `go vet` does) and an analyzer panic are listed in `Result.Errors` and make the command exit 2. A type error in a dependency only stops its fact analyzers. A cache that cannot be written is a warning, never a failed run.
 
@@ -87,17 +89,6 @@ The format is shaped for the next two steps:
 
 `typed.Loader` (`Load(ctx, dir, patterns) → Env, []*Package`) is the only place the engine learns the package graph. `KitLoad`, the default, lists with `kit/load`, vxc's own loader, after one `go env`, and falls back to `go list` in GOPATH mode, for the `all`, `std` and `cmd` patterns and whenever a package fails, so errors keep the go command's wording; `GoList` runs `go env` and `go list -e -deps -test -json` (`-loader go-list`). `CachedList` wraps either with the listing entries above, so a warm run with no change outside function bodies and declarations runs `go env` only. A test compares the two listings package by package on a fixture and, under the `parity` tag, on a corpus.
 
-## Schedules
-
-`service.Schedule` selects how files reach the workers. All four return identical findings (`TestEveryScheduleAndWorkerCountGivesTheSameFindings`); they differ only in time, measured by `vxbench probe schedules`.
-
-| Schedule | How |
-|---|---|
-| `Pool` (default) | One buffered channel of paths, W workers |
-| `PackageBatch` | One directory per channel item |
-| `StaticShards` | Worker i takes every file i mod W |
-| `GoroutinePerFile` | One goroutine per file behind a semaphore of W |
-
 ## Probes
 
 `vxbench probe` measures the parts of a lint run that the engine does not own:
@@ -105,7 +96,6 @@ The format is shaped for the next two steps:
 | Probe | Measures |
 |---|---|
 | `phases` | `packages.Load` with names and imports only, with types for the root packages, and with types for every package from source |
-| `schedules` | The doc-comment run under each schedule |
 | `parse` | Walk, load and parse with no rule, the parser's own cost |
 | `golist` | `go list -deps -json`, the floor of any loader that uses the go command, with or without test variants |
 | `typed` | A direct `go/types` loader: one `go list`, then every package parsed and checked in parallel along the import graph; bodies for root packages, optionally for dependencies |
@@ -175,12 +165,13 @@ One Go workspace (`go.work`) with six modules; dependencies point inward: `lint`
 |---|---|---|---|
 | `kit` | `kit/port/` | Contract: `Finding`, `File`, `Report`, `SyntaxRule`, `Clock` | standard library only |
 | | `kit/cache/` | Both tiers' caches: the content-addressed `Store`, `Dir`, `Memory` (Tier T) and `Files` with its stat index and LRU trim (Tier S) | `kit/port`, `github.com/zeebo/xxh3` |
-| | `kit/engine/` | Schedules over workers, finding order and the once-per-package rule; no language knowledge | `port` |
+| | `kit/engine/` | Worker pool, finding order and the once-per-package rule; no language knowledge | `port` |
 | | `kit/config/` | Configuration file parsing, strict validation with lines, rule levels per file | `nolint`, `go.yaml.in/yaml/v3` |
 | | `kit/nolint/` | Pure: `//nolint` directive placement, suppression and unused detection | `port`, standard library |
 | | `kit/peers/` | Pins every peer vxc is compared with in `peers.toml` (and what golangci-lint embeds); `Verify` fails when the installed peer differs. Read by conformance, the parity tests and `vxbench` | standard library |
 | | `kit/output/` | Pure: text, JSON, SARIF 2.1.0 and GitHub annotation output | `port`, standard library |
 | | `kit/load/` | Package loader: what `go list -e -deps [-test]` lists, without the go command (see below) | `parser/scan`, `golang.org/x/mod`, standard library |
+| | `kit/inittrace/` | Test support: the package-init allocations of a test binary from `GODEBUG=inittrace=1`, for the start-up budget of each tool | standard library |
 | `lint` | `lint/golang/` | Go front end: file walk, build-constraint load, module paths | standard library |
 | | `lint/golang/scan/` | Former path of the scanner, aliasing `parser/scan` until its callers move | `parser/scan` |
 | | `lint/golang/shallow/` | Per-file choice between vxc_parser with lazy bodies and `go/parser`'s full parse, from the rules' body needs | `parser`, `kit/port` |
@@ -190,7 +181,7 @@ One Go workspace (`go.work`) with six modules; dependencies point inward: `lint`
 | | `lint/service/` | One run: parse, rule dispatch, an optional `Filter` and result cache per file | `kit/engine`, `lint/golang`, `kit/cache` |
 | | `lint/typed/` | The Tier T engine: loader, package graph, schedule, export data, facts, cache keys, the analyzer registry | `kit/cache`, `kit/port`, `golang.org/x/tools` v0.53.0 (golangci-lint 2.15.0 builds with v0.52.0) and `honnef.co/go/tools` v0.8.2 |
 | | `lint/typed/errstring/`, `lint/typed/noskipenv/` | The two typed analyzers of `vlint`, ported from go-lint (MIT) | `golang.org/x/tools/go/analysis` |
-| | `lint/typedapi/` | The light contract of the typed engine: the analyzer catalog (kept equal to the registry by a test), the request and outcome a subprocess and the daemon exchange as JSON, the build identity | `kit/port` |
+| | `lint/typedapi/` | The light contract of the typed engine: the analyzer catalog and the flags of each govet pass (kept equal to the registry by tests), the request and outcome a subprocess and the daemon exchange as JSON, the build identity | `kit/port` |
 | | `lint/app/` | Composition root: flags, config discovery, the typed engine placement (`typed-engine`), the findings filter (levels, nolint); it imports `lint/typedapi`, never `lint/typed` | everything in `kit` and `lint` except `lint/typed` |
 | | `lint/app/typedhost/` | The typed engine linked into a binary: one request in process, or the daemon's socket loop | `lint/typed`, `lint/typedapi`, `kit/cache` |
 | | `lint/cmd/vxlint/`, `lint/cmd/vxlint-typed/` | Thin mains that link the typed engine: the full linter, and the engine a syntax-only vxlint starts | `lint/app`, `lint/app/typedhost` |
@@ -199,7 +190,7 @@ One Go workspace (`go.work`) with six modules; dependencies point inward: `lint`
 | | `lint/internal/timing/` | Calls and time per rule and per phase for `-timings`, one table per worker merged at the end; a tier adds its own kinds and names | none |
 | | `lint/internal/bite/` | Bite check, behind the `bite` tag: alters each rule and fails when its golden tests still pass | none |
 | | `lint/internal/paritytest/` | Differential test against the reference linters on real modules, behind the `parity` build tag | everything |
-| `parser` | `parser/scan/` | A Go scanner that writes a flat token stream into reused buffers and keeps line directives; proven against `go/scanner` by the `parity` tag and a fuzz test | standard library |
+| `parser` | `parser/scan/` | A Go scanner that writes a flat token stream into reused buffers and keeps line directives; its per-token loop is one call-free Go loop for every architecture (8-byte word tests, keywords by a masked word compare), diffed against a frozen copy of the previous loop (`ref_test.go`); proven against `go/scanner` by the `parity` tag and a fuzz test | standard library |
 | | `parser/ast/` | The node store, its generated kinds, accessors and visitor, `Walk`, `Each`, the per-file name table | `parser/scan` |
 | | `parser/syntax/` | The parser: the whole grammar, comment groups, go/parser's errors and recovery, lazy bodies and `ParseBody` | `parser/ast`, `parser/goast`, `parser/scan` |
 | | `parser/version/` | The version pass and its gate table | `parser/ast`, `go/version` |

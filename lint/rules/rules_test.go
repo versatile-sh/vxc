@@ -42,6 +42,8 @@ func TestOptionsChangeWhatTheRulesReport(t *testing.T) {
 	const clock = "package x\nimport \"time\"\nvar _ = time.Now\n"
 	const env = "package x\nimport \"os\"\nvar _ = os.Getenv\n"
 	const logimp = "package x\nimport \"log\"\nvar _ = log.Println\n"
+	const quote = "package x\nimport \"regexp\"\nfunc f(s string) string { return regexp.QuoteMeta(s) }\n"
+	const sprint = "package x\nimport \"fmt\"\nfunc f(n int) string { return fmt.Sprint(n) }\n"
 	for _, tc := range []struct {
 		name, yml, rule, rel, src string
 		want                      int
@@ -61,6 +63,13 @@ func TestOptionsChangeWhatTheRulesReport(t *testing.T) {
 		{"deny-import default", "", "deny-import", "pkg", logimp, 1},
 		{"deny-import skip-dirs default", "", "deny-import", "cmd/x", logimp, 0},
 		{"deny-import lists replace", "options: {deny-import: {lists: [{name: n, files: tests, deny: [{pkg: log, message: m}]}]}}", "deny-import", "pkg", logimp, 0},
+		{"regexp-on-hot-path default", "", "regexp-on-hot-path", "pkg", quote, 0},
+		{"regexp-on-hot-path hot package", "options: {regexp-on-hot-path: {hot: [m/pkg]}}", "regexp-on-hot-path", "pkg", quote, 1},
+		{"regexp-on-hot-path hot function", "options: {regexp-on-hot-path: {hot: [m/pkg.f]}}", "regexp-on-hot-path", "pkg", quote, 1},
+		{"regexp-on-hot-path other function", "options: {regexp-on-hot-path: {hot: [m/pkg.g]}}", "regexp-on-hot-path", "pkg", quote, 0},
+		{"fmt-on-hot-path default", "", "fmt-on-hot-path", "pkg", sprint, 0},
+		{"fmt-on-hot-path hot function", "options: {fmt-on-hot-path: {hot: [m/pkg.f]}}", "fmt-on-hot-path", "pkg", sprint, 1},
+		{"fmt-on-hot-path other package", "options: {fmt-on-hot-path: {hot: [m/other]}}", "fmt-on-hot-path", "pkg", sprint, 0},
 		{"deny-import custom list", "options: {deny-import: {lists: [{name: n, files: sources, skip-dirs: [pkg], deny: [{pkg: log, message: m}]}]}}", "deny-import", "other", logimp, 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

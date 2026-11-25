@@ -11,6 +11,7 @@
 package buildir
 
 import (
+	"go/types"
 	"reflect"
 
 	"honnef.co/go/tools/go/ir"
@@ -58,9 +59,20 @@ func run(pass *analysis.Pass) (any, error) {
 		mode = Debug.Mode
 	}
 
-	prog := ir.NewProgram(pass.Fset, mode)
+	var skip func(*types.Func) bool
+	if ir.SkipBodies != nil {
+		skip = ir.SkipBodies(pass.Pkg)
+	}
+	if skip != nil {
+		mode &^= ir.GlobalDebug
+	}
+
+	prog := ir.NewProgram(pass.Fset, mode|ir.LazyImports)
 
 	prog.SetNoReturn(cfgs.NoReturn)
+	if skip != nil {
+		prog.SetSkipBody(skip)
+	}
 
 	// Create IR packages for direct imports.
 	for _, p := range pass.Pkg.Imports() {

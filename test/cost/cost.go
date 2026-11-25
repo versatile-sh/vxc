@@ -14,10 +14,12 @@ import (
 	"sync"
 )
 
-// Entry is the last measured run of one package: wall seconds and peak resident memory in KiB.
+// Entry is the last measured run of one package: wall seconds, peak resident memory in KiB and, when that run failed,
+// the source key it ran with.
 type Entry struct {
-	Seconds float64 `json:"seconds"`
-	RSSKiB  int64   `json:"rss_kib"`
+	Seconds   float64 `json:"seconds"`
+	RSSKiB    int64   `json:"rss_kib"`
+	FailedKey string  `json:"failed_key,omitempty"`
 }
 
 // TestEntry is what the runs of one test recorded: the last wall seconds and how many runs passed and failed.
@@ -75,6 +77,19 @@ func (b *Book) RecordTest(pkg, test string, seconds float64, passed bool) {
 		e.Fails++
 	}
 	b.Tests[pkg+" "+test] = e
+}
+
+// Failing returns the source key of the last run of every package whose last run failed.
+func (b *Book) Failing() map[string]string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	out := map[string]string{}
+	for pkg, e := range b.Entries {
+		if e.FailedKey != "" {
+			out[pkg] = e.FailedKey
+		}
+	}
+	return out
 }
 
 // Get returns the entry of pkg.

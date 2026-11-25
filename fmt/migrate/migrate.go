@@ -60,7 +60,8 @@ type v2File struct {
 }
 
 type runSection struct {
-	Go string `yaml:"go"`
+	Go               string `yaml:"go"`
+	RelativePathMode string `yaml:"relative-path-mode"`
 }
 
 // Find returns the golangci-lint configuration in dir or dir/.config/lint, or "".
@@ -95,6 +96,9 @@ func Migrate(path string) (*Result, error) {
 			r.enable(cfg, name)
 		}
 		r.exclusions(cfg, f.Formatters.Exclusions)
+		if _, ok := f.Formatters.Exclusions["paths"]; ok && f.Run.RelativePathMode != "" && f.Run.RelativePathMode != "cfg" {
+			r.note("unsupported", "run.relative-path-mode", "exclusions.paths is read relative to the directory of the configuration file (cfg)")
+		}
 	} else {
 		settings = f.LintersSettings
 		for _, name := range f.Linters.Enable {
@@ -174,6 +178,9 @@ func (r *Result) exclusions(cfg *config.Config, ex map[string]any) {
 		case "paths":
 			cfg.Exclusions.Paths = append(cfg.Exclusions.Paths, asStrings(v)...)
 			r.note("migrated", "exclusions.paths", "")
+		case "warn-unused":
+			cfg.Exclusions.WarnUnused, _ = v.(bool)
+			r.note("migrated", "exclusions.warn-unused", "")
 		default:
 			r.note("unsupported", "exclusions."+k, "")
 		}

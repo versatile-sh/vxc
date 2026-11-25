@@ -17,7 +17,6 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/config"
-	"github.com/versatile-sh/vxc/kit/engine"
 	"github.com/versatile-sh/vxc/kit/memory"
 	"github.com/versatile-sh/vxc/kit/output"
 	"github.com/versatile-sh/vxc/kit/port"
@@ -68,7 +67,6 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	fs := flag.NewFlagSet("vxlint", flag.ContinueOnError)
 	fs.SetOutput(errOut)
 	workers := fs.Int("workers", runtime.GOMAXPROCS(0), "parallel workers")
-	schedule := fs.String("schedule", "pool", "pool, batch, shards or perfile")
 	count := fs.Bool("count", false, "print only the totals")
 	tags := fs.String("tags", "", "comma-separated build tags; replaces the -tags of GOFLAGS")
 	names := fs.String("rules", "", "comma-separated rule names to run, or none; beats the config file (default: the enabled rules)")
@@ -109,10 +107,6 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	}
 	if fs.NArg() > 1 {
 		return fmt.Errorf("expected at most one directory, got %d arguments", fs.NArg())
-	}
-	sched, ok := engine.Schedules[*schedule]
-	if !ok {
-		return fmt.Errorf("unknown schedule %q", *schedule)
 	}
 	if !slices.Contains(output.Formats, *format) {
 		return fmt.Errorf("unknown format %q; known formats: %s", *format, strings.Join(output.Formats, ", "))
@@ -157,6 +151,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 		analyzers = nil
 	}
 	var typedRun func() (typedapi.Outcome, error)
+	buildTags := selectedTags(*tags, cfg)
 	if len(analyzers) > 0 {
 		abs, err := filepath.Abs(root)
 		if err != nil {
@@ -167,10 +162,10 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 		if err != nil {
 			return err
 		}
-		typedRun = startTyped(run, &warn, errOut, typedapi.Request{Root: abs, Names: analyzerNames(analyzers), Settings: typedSettings(cfg), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: splitList(*tags), Workers: *workers, Remote: *remote})
+		typedRun = startTyped(run, &warn, errOut, typedapi.Request{Root: abs, Names: analyzerNames(analyzers), Settings: typedSettings(cfg), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: buildTags, Workers: *workers, Remote: *remote})
 		defer func() { _, _ = typedRun() }()
 	}
-	walk := startWalk(root)
+	walk := startWalk(root, protoWanted(chosen))
 	defer walk.stop()
 	scope, err := nf.load(context.Background())
 	if err != nil {
@@ -179,7 +174,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	found := 0
 	excluded, kept := excludedBy(cfg), scope.keeper()
 	feed := walk.feed(excluded, kept, &found)
-	build := golang.NewBuild(splitList(*tags), os.Environ())
+	build := golang.NewBuild(buildTags, os.Environ())
 	shallow := !*fullParse && (cfg == nil || !cfg.FullParse)
 	filter, filterBodies := newFilter(cfg, chosen, *ignoreNolint)
 	delegated := startDelegate(context.Background(), deleg, root)
@@ -193,7 +188,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 		if *timings {
 			clock = time.Now
 		}
-		res = service.LintFeed(feed, service.Options{Clock: clock, Rules: chosen, Load: build.Load, LoadInto: build.LoadInto, Workers: *workers, Schedule: sched, Module: golang.Module{Root: modRoot, Path: mod}, Filter: filter, FilterBodies: filterBodies, Shallow: shallow, Physical: *physical, FailUnreadable: *failUnreadable, Cache: results})
+		res = service.LintFeed(feed, service.Options{Clock: clock, Rules: chosen, Load: build.Load, LoadInto: build.LoadInto, Workers: *workers, Module: golang.Module{Root: modRoot, Path: mod}, Filter: filter, FilterBodies: filterBodies, Shallow: shallow, Physical: *physical, FailUnreadable: *failUnreadable, Cache: results})
 		closeCache(results, errOut)
 	} else {
 		feed(func(string) { res.Files++ })
@@ -238,10 +233,15 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 		res.Findings = append(res.Findings, more...)
 		port.SortFindings(res.Findings)
 	}
+	if protos := protoFindings(cfg, walk.protos, errOut); len(protos) > 0 {
+		res.Findings = append(res.Findings, protos...)
+		port.SortFindings(res.Findings)
+	}
 	res.Findings = scope.findings(res.Findings)
 	if *uniq && (cfg == nil || !cfg.NoUniq) {
 		res.Findings = port.UniqByLine(res.Findings)
 	}
+	res.Findings = capSameText(res.Findings, cfg)
 	if !*count {
 		if err := output.WriteWith(out, *format, res.Findings, outputMeta()); err != nil {
 			return err
@@ -292,11 +292,32 @@ func splitList(s string) []string {
 	return out
 }
 
-func dirArg(fs *flag.FlagSet) string {
-	if fs.NArg() > 0 {
-		return fs.Arg(0)
+func selectedTags(flagValue string, cfg *rules.Config) []string {
+	if tags := splitList(flagValue); len(tags) > 0 || cfg == nil {
+		return tags
 	}
-	return "."
+	return cfg.BuildTags
+}
+
+func capSameText(findings []port.Finding, cfg *rules.Config) []port.Finding {
+	if cfg == nil || cfg.MaxSame <= 0 {
+		return findings
+	}
+	return port.CapSameText(findings, cfg.MaxSame)
+}
+
+func dirArg(fs *flag.FlagSet) string {
+	if fs.NArg() == 0 {
+		return "."
+	}
+	arg := fs.Arg(0)
+	if arg == "..." {
+		return "."
+	}
+	if dir, ok := strings.CutSuffix(arg, "/..."); ok && dir != "" {
+		return dir
+	}
+	return arg
 }
 
 func analyzerNames(as []typedapi.Entry) []string {

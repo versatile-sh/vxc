@@ -11,8 +11,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/versatile-sh/vxc/kit/engine"
-
 	"github.com/kisielk/errcheck/errcheck"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/printf"
@@ -30,7 +28,7 @@ func probeCmd(ctx context.Context, args []string, out io.Writer) error {
 	fs := flag.NewFlagSet("vxbench probe", flag.ContinueOnError)
 	pattern := fs.String("pattern", "./...", "package pattern for the typed probes")
 	limit := fs.Int("limit", 200, "packages rechecked by the daemon probe")
-	workers := fs.Int("workers", runtime.GOMAXPROCS(0), "workers for the schedule, typed and scan probes")
+	workers := fs.Int("workers", runtime.GOMAXPROCS(0), "workers for the typed and scan probes")
 	test := fs.Bool("test", true, "include test variants in the typed probes")
 	depBodies := fs.Bool("dep-bodies", false, "type-check dependency function bodies in the typed probes")
 	loaderOnly := fs.Bool("loader-fields", false, "golist: ask go list for the loader fields only")
@@ -54,16 +52,6 @@ func probeCmd(ctx context.Context, args []string, out io.Writer) error {
 			}
 			fmt.Fprintf(out, "%s roots=%d packages=%d elapsed=%v\n", l.Phase, l.Roots, l.Packages, l.Elapsed)
 		}
-	case "schedules":
-		files, err := golang.Files(dir)
-		if err != nil {
-			return err
-		}
-		for _, name := range []string{"pool", "batch", "shards", "perfile"} {
-			start := time.Now()
-			res := service.Lint(files, service.Options{Rules: rules.Default(), Load: golang.Load, Workers: *workers, Schedule: engine.Schedules[name]})
-			fmt.Fprintf(out, "%s files=%d findings=%d elapsed=%v\n", name, res.Files, len(res.Findings), time.Since(start))
-		}
 	case "parse", "lint":
 		files, err := golang.Files(dir)
 		if err != nil {
@@ -78,7 +66,7 @@ func probeCmd(ctx context.Context, args []string, out io.Writer) error {
 				return err
 			}
 			debug.SetGCPercent(*gcPercent)
-			opts.Rules, opts.Module = rules.Default(), golang.Module{Root: dir, Path: mod}
+			opts.Rules, opts.Module = rules.Unconfigured(), golang.Module{Root: dir, Path: mod}
 		}
 		gcBefore := probe.ReadGC()
 		start := time.Now()

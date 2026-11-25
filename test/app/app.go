@@ -111,17 +111,18 @@ func Test(ctx context.Context, dir string, args []string, stdout, stderr io.Writ
 	if plan.Warning != "" {
 		fmt.Fprintln(stderr, "vxtest: warning:", plan.Warning)
 	}
+	recordPlan(plan)
 	if o.cache != "" && plan.loaded.res != nil {
 		plan.Cost = weigh(cost.Open(o.cache, o.root), plan)
 	}
-	summary(stderr, plan, o.explain)
+	if !o.machineOutput() || o.explain {
+		summary(stderr, plan, o.explain)
+	}
 	switch {
 	case o.dry:
 		return dryRun(stdout, plan, o)
 	case plan.Result.All:
 		return execute(ctx, dir, o, plan.loaded, plan.loaded.universe, stdout, stderr)
-	case len(plan.Result.Selected) == 0:
-		return 0
 	}
 	var chosen []*load.Package
 	for _, s := range plan.Result.Selected {
@@ -129,8 +130,44 @@ func Test(ctx context.Context, dir string, args []string, stdout, stderr io.Writ
 			chosen = append(chosen, plan.loaded.universe[i])
 		}
 	}
-	o.gran = plan.Granular
-	return execute(ctx, dir, o, plan.loaded, chosen, stdout, stderr)
+	code := 0
+	if len(chosen) > 0 {
+		o.gran = plan.Granular
+		code = execute(ctx, dir, o, plan.loaded, chosen, stdout, stderr)
+	}
+	if code == 0 && o.failingOutside(plan.loaded, chosen, stderr) {
+		return 1
+	}
+	return code
+}
+
+func (o options) machineOutput() bool {
+	return flagsFrom(map[string]string{"GOFLAGS": os.Getenv("GOFLAGS")}, o.goFlags).json
+}
+
+func (o options) failingOutside(ld loaded, selected []*load.Package, stderr io.Writer) bool {
+	if o.cache == "" || ld.res == nil {
+		return false
+	}
+	failing := cost.Open(o.cache, o.root).Failing()
+	var out []*load.Package
+	for _, p := range ld.universe {
+		if _, ok := failing[p.ImportPath]; ok && !slices.Contains(selected, p) {
+			out = append(out, p)
+		}
+	}
+	if len(out) == 0 {
+		return false
+	}
+	keys := recordKeys(flagsFrom(ld.env, o.goFlags), ld, out)
+	found := false
+	for _, p := range out {
+		if k, ok := keys[p.ImportPath]; ok && k.String() == failing[p.ImportPath] {
+			fmt.Fprintf(stderr, "vxtest: FAIL %s: failed in its last run and is outside the selection\n", p.ImportPath)
+			found = true
+		}
+	}
+	return found
 }
 
 func execute(ctx context.Context, dir string, o options, ld loaded, pkgs []*load.Package, stdout, stderr io.Writer) int {
@@ -213,6 +250,11 @@ func parse(dir string, args []string, stderr io.Writer) (options, error) {
 	if err := applyConfig(fs, dir, cf, stderr); err != nil {
 		return o, err
 	}
+	if debug.Enabled() {
+		resolved := map[string]string{}
+		fs.VisitAll(func(f *flag.Flag) { resolved[f.Name] = f.Value.String() })
+		debug.RecordConfig("vxtest flags", resolved)
+	}
 	o.patterns = fs.Args()
 	if len(o.patterns) == 0 {
 		o.patterns = []string{"./..."}
@@ -226,6 +268,9 @@ func parse(dir string, args []string, stderr io.Writer) (options, error) {
 			return o, err
 		}
 		o.res.cpuset = set
+	}
+	if err := flagsFrom(map[string]string{"GOFLAGS": os.Getenv("GOFLAGS")}, o.goFlags).invalid; err != nil {
+		return o, err
 	}
 	i, n, err := parseShard(o.shard)
 	if err != nil {
@@ -313,7 +358,7 @@ func choose(ctx context.Context, dir string, o options) (Plan, error) {
 	var recs map[string]cache.Key
 	spawns := resultcache.Spawners(ld.res.Packages)
 	if store != nil {
-		rf := parseGoFlags(o.goFlags)
+		rf := flagsFrom(ld.env, o.goFlags)
 		recs = recordKeys(rf, ld, ld.universe)
 		_, links := resultKeys(rf, ld, slices.DeleteFunc(slices.Clone(ld.universe), func(p *load.Package) bool { return !spawns[p.ImportPath] }))
 		in.Inert = inertPackages(o, spawns, links)
@@ -455,6 +500,26 @@ func weigh(book *cost.Book, plan Plan) *Cost {
 	return &Cost{SelectedSeconds: sel, TotalSeconds: total, Recorded: known}
 }
 
+func recordPlan(plan Plan) {
+	if !debug.Enabled() {
+		return
+	}
+	r := plan.Result
+	for _, t := range r.Why {
+		debug.Event("test.all", t.File, string(t.Class))
+	}
+	for _, s := range r.Selected {
+		why := string(s.Trigger.Class) + " " + s.Trigger.File
+		if s.Trigger.Package != "" && s.Trigger.Package != s.Package {
+			why += " via " + s.Trigger.Package
+		}
+		debug.Event("test.select", s.Package, why)
+	}
+	if g := plan.Granular; g != nil && g.Skipped != "" {
+		debug.Event("test.granular", "", g.Skipped)
+	}
+}
+
 func summary(w io.Writer, plan Plan, explain bool) {
 	r := plan.Result
 	against := plan.Base
@@ -545,17 +610,13 @@ func dryRun(w io.Writer, plan Plan, o options) int {
 
 func goTest(ctx context.Context, dir string, o options, pkgs []string, stdout, stderr io.Writer) int {
 	g := parseGoFlags(o.goFlags)
-	flags := o.goFlags
 	workers := o.res.workers(g.workers, g.pSet)
+	var pre []string
 	if o.res.procs > 0 && !g.pSet {
-		flags = append([]string{"-p", strconv.Itoa(workers)}, flags...)
-	}
-	before, after := flags, []string(nil)
-	if i := slices.IndexFunc(flags, func(f string) bool { return f == "-args" || f == "--args" }); i >= 0 {
-		before, after = flags[:i], flags[i:]
+		pre = []string{"-p", strconv.Itoa(workers)}
 	}
 	graph := o.actionGraph()
-	args := append(append(append(append([]string{"test"}, graph.flag...), before...), pkgs...), after...)
+	args := slices.Concat([]string{"test"}, graph.flag, pre, pkgs, o.goFlags)
 	cmd := exec.CommandContext(ctx, "go", args...)
 	cmd.Dir, cmd.Stdin, cmd.Stdout, cmd.Stderr = dir, os.Stdin, stdout, stderr
 	cmd.Env = append(append(os.Environ(), o.res.env(workers)...), o.cacheProgEnv()...)

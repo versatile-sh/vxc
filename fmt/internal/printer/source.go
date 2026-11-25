@@ -4,9 +4,9 @@ import (
 	"slices"
 	"sort"
 	"strings"
-	"text/tabwriter"
 	"unsafe"
 
+	"github.com/versatile-sh/vxc/fmt/internal/align"
 	vx "github.com/versatile-sh/vxc/parser/ast"
 )
 
@@ -20,8 +20,7 @@ type source struct {
 	line   int
 	free   []*printer
 	flat   []comment
-	trim   trimmer
-	tw     *tabwriter.Writer
+	align  align.Aligner
 	work   int
 }
 

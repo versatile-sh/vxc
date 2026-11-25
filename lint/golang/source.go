@@ -26,7 +26,10 @@ func Files(root string) ([]string, error) {
 }
 
 // WalkFiles calls emit with each file Files would return, in the same order, while the directories are still being read; it stops when emit returns false.
-func WalkFiles(root string, emit func(path string) bool) error {
+func WalkFiles(root string, emit func(path string) bool) error { return WalkFilesExt(root, "", emit) }
+
+// WalkFilesExt is WalkFiles that also emits, in the same order, each file with the extension ext (".proto"), under the same directory rules.
+func WalkFilesExt(root, ext string, emit func(path string) bool) error {
 	root, err := filepath.EvalSymlinks(root)
 	if err != nil {
 		return err
@@ -36,12 +39,12 @@ func WalkFiles(root string, emit func(path string) bool) error {
 		return err
 	}
 	if !info.IsDir() {
-		if d := fs.FileInfoToDirEntry(info); goFile(root, d) {
+		if d := fs.FileInfoToDirEntry(info); goFile(root, d) || extFile(root, d, ext) {
 			emit(root)
 		}
 		return nil
 	}
-	w := &walk{sem: make(chan struct{}, walkers)}
+	w := &walk{sem: make(chan struct{}, walkers), ext: ext}
 	defer w.wg.Wait()
 	defer w.stopped.Store(true)
 	n := w.dir(root)
@@ -52,6 +55,7 @@ func WalkFiles(root string, emit func(path string) bool) error {
 const walkers = 16
 
 type walk struct {
+	ext     string
 	sem     chan struct{}
 	wg      sync.WaitGroup
 	stopped atomic.Bool
@@ -94,7 +98,7 @@ func (w *walk) read(n *dirNode, dir string) {
 			if !skipDir(p, d.Name()) {
 				n.parts[i].sub = w.dir(p)
 			}
-		case goFile(p, d):
+		case goFile(p, d), extFile(p, d, w.ext):
 			n.parts[i].file = p
 		}
 	}
@@ -116,6 +120,10 @@ func (n *dirNode) emit(f func(string) bool) (bool, error) {
 		}
 	}
 	return true, nil
+}
+
+func extFile(path string, d fs.DirEntry, ext string) bool {
+	return ext != "" && strings.HasSuffix(d.Name(), ext) && !ignoredName(d.Name()) && !linksToDir(path, d)
 }
 
 func goFile(path string, d fs.DirEntry) bool {

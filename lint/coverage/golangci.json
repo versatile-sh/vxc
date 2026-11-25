@@ -1693,7 +1693,7 @@
    "uses": 393,
    "status": "hosted",
    "vxlint": "typed staticcheck",
-   "note": "SA, S, ST and QF checks; `checks` mapped; ST settings come from staticcheck.conf, not from linters.settings"
+   "note": "SA, S, ST and QF checks; `checks` mapped; ST settings come from staticcheck.conf, or from linters.settings when a .golangci.yml is read directly"
   },
   {
    "name": "tagalign",

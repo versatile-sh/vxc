@@ -40,21 +40,19 @@ func TestEverySchedulePrintsTheSameFindingsUnderTheRaceDetector(t *testing.T) {
 		t.Fatalf("baseline: exit=%d, %d lines\n%.400s", want.exit, strings.Count(want.stdout, "\n"), want.stderr)
 	}
 	var wg sync.WaitGroup
-	for _, schedule := range []string{"pool", "batch", "shards", "perfile"} {
-		for _, workers := range []string{"2", "7", "64"} {
-			for _, parse := range []string{"-full-parse=false", "-full-parse=true"} {
-				wg.Add(1)
-				go func() {
-					defer wg.Done()
-					got := runBinary(t, bin, dir, nil, "-no-cache", "-schedule", schedule, "-workers", workers, parse, ".")
-					if strings.Contains(got.stderr, "DATA RACE") {
-						t.Errorf("%s/%s/%s: data race\n%.600s", schedule, workers, parse, got.stderr)
-					}
-					if got.exit != 1 || got.stdout != want.stdout {
-						t.Errorf("%s/%s/%s: exit=%d, output differs from the single-worker run", schedule, workers, parse, got.exit)
-					}
-				}()
-			}
+	for _, workers := range []string{"2", "7", "64"} {
+		for _, parse := range []string{"-full-parse=false", "-full-parse=true"} {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				got := runBinary(t, bin, dir, nil, "-no-cache", "-workers", workers, parse, ".")
+				if strings.Contains(got.stderr, "DATA RACE") {
+					t.Errorf("%s/%s: data race\n%.600s", workers, parse, got.stderr)
+				}
+				if got.exit != 1 || got.stdout != want.stdout {
+					t.Errorf("%s/%s: exit=%d, output differs from the single-worker run", workers, parse, got.exit)
+				}
+			}()
 		}
 	}
 	wg.Wait()

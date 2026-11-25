@@ -76,6 +76,7 @@ func (c *Checker) fumptLang(o gofumpt.Options) (string, bool) {
 func (c *Checker) fumptFile(f *vx.File, src []byte, o gofumpt.Options, lang string, explicit, simplify bool) Verdict {
 	if !explicit && generated(f) {
 		if importsSorted(f) && (!simplify || !simplifiable(f)) && c.printsAs(f, src) {
+			c.rememberClean(src)
 			return VerdictClean
 		}
 		return VerdictUnknown
@@ -84,6 +85,7 @@ func (c *Checker) fumptFile(f *vx.File, src []byte, o gofumpt.Options, lang stri
 	c.fumpt = fumptCheck{f: f, octal: goversion.Compare(lang, "go1.13") >= 0, modulePrefix: modulePrefix(o.ModulePath)}
 	if tidy && !c.fumpt.fires() {
 		if c.printsAs(f, src) {
+			c.rememberClean(src)
 			return VerdictClean
 		}
 		return VerdictUnknown

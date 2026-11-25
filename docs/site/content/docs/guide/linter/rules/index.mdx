@@ -4,7 +4,7 @@ description: "Every rule vxlint ships: category, default level, options and what
 source: "lint/rules"
 ---
 
-vxlint ships 9 rules. Each one reads one parsed file and never sees types, so a run needs no build and no cache. With no configuration file every rule runs at `error` except `nolint-unused`. No rule has an automatic fix.
+vxlint ships 12 rules. Each one reads one parsed file and never sees types, so a run needs no build and no cache. With no configuration file every rule runs at `error` except `nolint-unused` and the `perf` rules, which a file or `-rules` turns on. No rule has an automatic fix.
 
 | Rule | Category | Default | `vxc:recommended` | Options | golangci-lint | Reports |
 |---|---|---|---|---|---|---|
@@ -16,6 +16,9 @@ vxlint ships 9 rules. Each one reads one parsed file and never sees types, so a 
 | [`no-init`](/docs/guide/linter/rules/no-init) | `restriction` | `error` | `off` | No | `gochecknoinits` | Reports every package-level func init() with no receiver, in test files too, as golangci-lint does. |
 | [`forbid-call`](/docs/guide/linter/rules/forbid-call) | `restriction` | `error` | `off` | Yes | `forbidigo` | Reports uses of fmt.Print*, context.Background and context.TODO outside app/, cmd/ and main.go, test files included unless `tests: false`. |
 | [`deny-import`](/docs/guide/linter/rules/deny-import) | `restriction` | `error` | `off` | Yes | `depguard` | Reports imports that a list of the shared depguard config denies for the file. |
+| [`slice-remove-in-loop`](/docs/guide/linter/rules/slice-remove-in-loop) | `perf` | `off` | `warn` | No |  | Reports s = append(s[:i], s[j:]...), s = slices.Delete(s, ...) and s = removeX(s, ...) inside a loop that goes on after the removal. |
+| [`regexp-on-hot-path`](/docs/guide/linter/rules/regexp-on-hot-path) | `perf` | `off` | `warn` | Yes |  | Reports regexp.Compile, MustCompile, Match, MatchString and their kin with a constant pattern inside a loop, and every regexp call in a hot function. |
+| [`fmt-on-hot-path`](/docs/guide/linter/rules/fmt-on-hot-path) | `perf` | `off` | `warn` | Yes |  | Reports fmt.Sprintf, Fprintf and Appendf with a constant format and no argument, and fmt.Sprintf("%d" or "%s", x), inside a loop, and every fmt formatting call in a hot function. |
 | [`nolint-unused`](/docs/guide/linter/rules/nolint-unused) | `pedantic` | `off` | `off` | No | `nolintlint` | A `//nolint` directive that silences nothing. |
 
 ## Categories
@@ -27,7 +30,7 @@ A category groups rules by intent, so a config can set them together: `categorie
 | `correctness` | Code that is wrong | None yet |
 | `suspicious` | Code that is probably wrong or hides an input | `clock-seam`, `env-root` |
 | `style` | How code is written, with no change in behaviour | `doc-comment` |
-| `perf` | Code that is slower than it needs to be | None yet |
+| `perf` | Code that is slower than it needs to be | `slice-remove-in-loop`, `regexp-on-hot-path`, `fmt-on-hot-path` |
 | `restriction` | A construct or a dependency the project bans | `layout`, `no-init`, `forbid-call`, `deny-import` |
 | `pedantic` | Strict checks that can flag valid code | `adr-ref`, `nolint-unused` |
 

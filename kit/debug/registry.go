@@ -21,6 +21,9 @@ var (
 	now      = wallclock.Now
 )
 
+// Enabled reports whether a debug run is active, for callers that pay for richer attribution only then.
+func Enabled() bool { return on.Load() }
+
 // Counter is a named sum with a high-water mark; it records only while a debug run is active.
 type Counter struct {
 	name string
@@ -101,6 +104,8 @@ func (s *Span) Start() func() {
 func reset() {
 	mu.Lock()
 	defer mu.Unlock()
+	configs = nil
+	events = nil
 	for _, c := range counters {
 		c.sum.Store(0)
 		c.high.Store(0)

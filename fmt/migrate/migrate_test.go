@@ -126,3 +126,25 @@ func TestNothingToMigrate(t *testing.T) {
 		t.Fatalf("no formatters: %v", err)
 	}
 }
+
+func TestMigrateKeepsWarnUnusedAndFlagsAWorkingDirectoryPathBase(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, ".golangci.yml", "version: \"2\"\nrun:\n  relative-path-mode: wd\nformatters:\n  enable: [gofmt]\n  exclusions:\n    warn-unused: true\n    paths: ['^gen/']\n")
+	res, err := migrate.Migrate(migrate.Find(dir))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.Parse([]byte(res.Config))
+	if err != nil || !cfg.Exclusions.WarnUnused {
+		t.Fatalf("warn-unused lost: %+v %v", cfg, err)
+	}
+	var unsupported []string
+	for _, n := range res.Notes {
+		if n.Status == "unsupported" {
+			unsupported = append(unsupported, n.Setting)
+		}
+	}
+	if strings.Join(unsupported, ",") != "run.relative-path-mode" {
+		t.Errorf("unsupported = %v", unsupported)
+	}
+}

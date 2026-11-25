@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	"github.com/versatile-sh/vxc/kit/port"
+	"github.com/versatile-sh/vxc/lint/golang/shallow"
 )
 
 // BuildFor returns every syntax rule in its fixed order, configured with the options of cfg. A rule that an override gives
@@ -59,6 +60,14 @@ func (s *scoped) SilentOnGenerated() bool {
 
 func (s *scoped) Check(f port.File, report port.Report) { s.pick(f).Check(f, report) }
 
+func (s *scoped) CheckStore(t shallow.Tree, report port.Report) bool {
+	r := s.pick(t.File)
+	if nr, ok := r.(shallow.NodeRule); ok {
+		return shallow.RunNodes(nr, t, report)
+	}
+	return r.(shallow.Rule).CheckStore(t, report)
+}
+
 type scopedBody struct{ *scoped }
 
 func (s scopedBody) Bodies(f port.File) port.Need { return s.pick(f).(port.BodyRule).Bodies(f) }
@@ -67,6 +76,10 @@ type scopedPackage struct{ *scoped }
 
 func (s scopedPackage) CheckPackage(f port.File, report port.Report) {
 	s.pick(f).(port.PackageRule).CheckPackage(f, report)
+}
+
+func (s scopedPackage) CheckPackageStore(t shallow.Tree, report port.Report) {
+	s.pick(t.File).(shallow.PackageRule).CheckPackageStore(t, report)
 }
 
 type scopedBoth struct{ *scoped }
@@ -89,4 +102,8 @@ func scope(s *scoped) port.SyntaxRule {
 		return scopedPackage{s}
 	}
 	return s
+}
+
+func (s scopedBoth) CheckPackageStore(t shallow.Tree, report port.Report) {
+	s.pick(t.File).(shallow.PackageRule).CheckPackageStore(t, report)
 }

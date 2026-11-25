@@ -16,7 +16,8 @@ type Edit struct {
 	New        []byte
 }
 
-// Lines computes the edits that turn before into after, from the unified diff of gofmt -d, without context lines.
+// Lines computes the edits that turn before into after, from the unified diff of gofmt -d, without context lines; a block
+// that swaps as many lines as it removes is split into one edit per line.
 func Lines(before, after []byte) []Edit {
 	if bytes.Equal(before, after) {
 		return nil
@@ -29,7 +30,7 @@ func Lines(before, after []byte) []Edit {
 	line := 0
 	flush := func() {
 		if cur != nil {
-			out = append(out, *cur)
+			out = append(out, split(*cur)...)
 			cur = nil
 		}
 	}
@@ -56,6 +57,21 @@ func Lines(before, after []byte) []Edit {
 		}
 	}
 	flush()
+	return out
+}
+
+func split(e Edit) []Edit {
+	n := e.End - e.Start
+	if n < 2 || countLines(e.New) != n {
+		return []Edit{e}
+	}
+	out := make([]Edit, 0, n)
+	rest := e.New
+	for i := range n {
+		cut := bytes.IndexByte(rest, '\n') + 1
+		out = append(out, Edit{Start: e.Start + i, End: e.Start + i + 1, New: rest[:cut]})
+		rest = rest[cut:]
+	}
 	return out
 }
 

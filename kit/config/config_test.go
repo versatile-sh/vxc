@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -280,5 +281,27 @@ func TestTypedEngineIsValidatedAndTheExecutableIsRelativeToItsFile(t *testing.T)
 	}
 	if _, err := config.Parse("t.yml", []byte("typed-engine: remote\n"), layered); err == nil || !strings.Contains(err.Error(), "t.yml:1: typed-engine takes one of auto, inprocess, subprocess, daemon, off") {
 		t.Fatalf("unknown engine: %v", err)
+	}
+}
+
+func TestMaxSameIssuesAndBuildTagsAreReadAndTheLastFileWins(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "base.yml", "max-same-issues: 5\nbuild-tags: [a]\n")
+	for yml, want := range map[string]struct {
+		n    int
+		tags []string
+	}{
+		"":                    {0, nil},
+		"max-same-issues: 3":  {3, nil},
+		"extends: [base.yml]": {5, []string{"a"}},
+		"extends: [base.yml]\nmax-same-issues: 0\nbuild-tags: [b, c]": {0, []string{"b", "c"}},
+	} {
+		c, err := config.Parse(filepath.Join(dir, "root.yml"), []byte(yml), layered)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if c.MaxSame != want.n || !slices.Equal(c.BuildTags, want.tags) {
+			t.Errorf("%q: MaxSame=%d BuildTags=%v, want %d %v", yml, c.MaxSame, c.BuildTags, want.n, want.tags)
+		}
 	}
 }

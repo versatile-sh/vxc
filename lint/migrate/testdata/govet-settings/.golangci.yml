@@ -1,0 +1,17 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - govet
+  settings:
+    govet:
+      enable:
+        - shadow
+      settings:
+        shadow:
+          strict: true
+        printf:
+          funcs:
+            - (*testing.T).Logf
+        unusedresult:
+          nosuchkey: 1

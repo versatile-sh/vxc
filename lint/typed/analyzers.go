@@ -45,7 +45,7 @@ func registry() map[string]Analyzer {
 		noskipenv.Analyzer.Name: {Analyzer: noskipenv.Analyzer, Imports: []string{"testing"}},
 	}
 	for _, a := range host.GovetPasses {
-		r[a.Name] = Analyzer{Analyzer: a, Imports: vetImports[a.Name], Linter: "govet"}
+		r[a.Name] = Analyzer{Analyzer: a, Imports: vetImports[a.Name], Linter: "govet", Configure: func(m map[string]any) (*analysis.Analyzer, error) { return host.ConfigureGovet(a, m) }}
 	}
 	for _, l := range host.Linters {
 		r[l.Name] = Analyzer{Analyzer: l.Analyzer, Linter: l.Name, Configure: l.Configure}
@@ -140,10 +140,16 @@ func factAnalyzers(as []*analysis.Analyzer) []*analysis.Analyzer {
 }
 
 // Configure replaces each analyzer that settings names with the one its settings build, and fails on settings for an
-// analyzer that is not selected or takes none.
+// analyzer that takes none; the staticcheck entry replaces staticcheck.conf for every staticcheck check.
 func Configure(as []Analyzer, settings map[string]map[string]any) ([]Analyzer, error) {
 	out := slices.Clone(as)
 	for name, s := range settings {
+		if name == "staticcheck" {
+			if err := host.ConfigureStaticcheck(s); err != nil {
+				return nil, err
+			}
+			continue
+		}
 		i := slices.IndexFunc(out, func(a Analyzer) bool { return a.Name == name })
 		switch {
 		case i < 0:

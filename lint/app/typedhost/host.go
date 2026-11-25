@@ -10,6 +10,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"slices"
 	"strings"
 	"time"
@@ -57,7 +58,7 @@ var loaders = map[string]func(r typedapi.Request, cacheDir string) typed.Lister{
 func known[V any](m map[string]V) string { return strings.Join(slices.Sorted(maps.Keys(m)), ", ") }
 
 func tune(off []string) (tuning, error) {
-	t := tuning{levers: typed.AllLevers(), listCache: true, budget: typed.DefaultBudget}
+	t := tuning{levers: typed.AllLevers(), listCache: true, budget: typed.BudgetFor(debug.SetMemoryLimit(-1))}
 	for _, name := range off {
 		sw, ok := leverSwitches[name]
 		if !ok {

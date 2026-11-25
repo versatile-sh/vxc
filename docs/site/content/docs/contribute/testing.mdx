@@ -6,7 +6,7 @@ description: "The kinds of test a change to vxc passes: golden fixtures, race, f
 | Test | Command | Catches |
 |---|---|---|
 | Golden fixtures | `go test ./lint/rules/...` | A rule that misses a `// want` line or reports one that is not there |
-| Race and determinism | `go test -race ./kit/... ./lint/... ./bench/...` | Different findings across schedules and worker counts |
+| Race and determinism | `go test -race ./kit/... ./lint/... ./bench/...` | Different findings across worker counts |
 | Fuzz | `mise run test` (10 s each) | A panic of the doc-comment rule or the scanner on any file `go/parser` accepts |
 | Bite check | `mise run bite` | A golden test that still passes after its rule was broken on purpose |
 | Parity | `VX_PARITY_DIR=<module> mise run parity` | Findings that differ from the reference linters on a real module |

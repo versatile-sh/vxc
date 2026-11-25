@@ -4,6 +4,7 @@ package host
 
 import (
 	"fmt"
+	"strconv"
 
 	errname "github.com/Antonboom/errname/pkg/analyzer"
 	"github.com/charithe/durationcheck"
@@ -31,7 +32,7 @@ type Linter struct {
 // Linters lists every hosted linter, by golangci-lint name.
 var Linters = []Linter{
 	named("asciicheck", asciicheck.NewAnalyzer()),
-	named("bodyclose", bodyclose.Analyzer),
+	configurable("bodyclose", bodycloseLinter),
 	named("containedctx", containedctx.Analyzer),
 	named("durationcheck", durationcheck.Analyzer),
 	configurable("errcheck", errcheckLinter),
@@ -45,6 +46,13 @@ var Linters = []Linter{
 	configurable("unparam", unparamLinter),
 	configurable("unused", unusedLinter),
 	named("wastedassign", wastedassign.Analyzer),
+}
+
+func bodycloseLinter(s typedapi.BodycloseSettings) *analysis.Analyzer {
+	if err := bodyclose.Analyzer.Flags.Set("check-consumption", strconv.FormatBool(s.CheckConsumption)); err != nil {
+		panic(err)
+	}
+	return bodyclose.Analyzer
 }
 
 func named(name string, a *analysis.Analyzer) Linter {

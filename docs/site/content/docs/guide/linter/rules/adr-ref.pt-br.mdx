@@ -22,13 +22,13 @@ source: "lint/rules/adrref"
 
 Reporta ids de registros de design e caminhos de pastas de registros em comentários e literais de string, testes incluídos.
 
-{/* i18n-section:3aa70a2b5e9c */}
+{/* i18n-section:4e53b7d48a0f */}
 
 ## Por quê
 
 Uma referência como `ADR-0005` ou `docs/adr/0003-x.md` no código leva o leitor a um documento que mora em outro lugar, muda no próprio ritmo e não é verificado pelo compilador. Descreva o comportamento no código, nos nomes e no comentário de documentação, e mantenha o registro de decisões fora do repositório.
 
-A regra casa `adr` seguido de um `-` ou espaço opcional e um número (`ADR-0005`, `adr 12`, `PL-ADR-001`), e um segmento de caminho `adr/` ou `adrs/`, em comentários, literais de string e caminhos de import, arquivos de teste incluídos. Palavras como `address` ou `adrenaline` não casam. Arquivos gerados são ignorados.
+A regra casa `adr` seguido de um `-` ou espaço opcional e um número (`ADR-0005`, `adr 12`, `PL-ADR-001`), e um segmento de caminho `adr/` ou `adrs/`, em comentários, literais de string e caminhos de import, arquivos de teste incluídos. Palavras como `address` ou `adrenaline` não casam. Arquivos gerados são ignorados. Os comentários dos arquivos `.proto` sob a pasta analisada também são lidos (os literais de string neles não), ignorando módulos aninhados, `testdata`, `vendor` e pastas que começam com `.` ou `_`.
 
 {/* i18n-section:6dd1338b0554 */}
 

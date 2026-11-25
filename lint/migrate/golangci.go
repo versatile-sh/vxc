@@ -149,7 +149,9 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 		if family, ok := families[linter]; ok && sel.on(linter) {
 			s := d.obj(settings, linter)
 			st, note := Migrated, ""
-			if len(s) > 1 || len(s) == 1 && s["checks"] == nil {
+			if p.delegateGaps {
+				p.staticcheckSettings(s)
+			} else if len(s) > 1 || len(s) == 1 && s["checks"] == nil {
 				st, note = Partial, "the checks run as typed analyzers; initialisms, dot-import-whitelist and http-status-code-whitelist are read from staticcheck.conf, not from this file"
 			}
 			p.useTyped(source, linter, staticcheckChecks(d.strs(s, "checks"), family), st, note)
@@ -192,6 +194,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 		p.noUniq = true
 		p.add(source, "issues.uniq-by-line", "", Migrated, "written as uniq-by-line: false")
 	}
+	p.maxSameIssues(issues, source)
 	for _, k := range optionKeys {
 		if v, ok := issues[k]; ok && v != false && v != "" {
 			p.add(source, "issues."+k, "", Unsupported, "vxlint always reports every finding")
@@ -206,11 +209,34 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 			p.addExclude("**/*_test.go")
 			p.noTests = true
 		}
+		if tags := d.strs(run, "build-tags"); len(tags) > 0 {
+			p.buildTags = tags
+			p.add(source, "run.build-tags", "", Migrated, "written as build-tags")
+		}
 		for _, k := range []string{"skip-dirs", "skip-files"} {
 			p.excludeRegexes(d.strs(run, k), source, k)
 		}
 	}
 	return kind
+}
+
+func (p *plan) maxSameIssues(issues map[string]any, source string) {
+	n, set := 3, false
+	switch v := issues["max-same-issues"].(type) {
+	case int:
+		n, set = v, true
+	case int64:
+		n, set = int(v), true
+	case float64:
+		n, set = int(v), true
+	}
+	if !set && !p.delegateGaps || n < 0 {
+		return
+	}
+	p.maxSame = &n
+	if set {
+		p.add(source, "issues.max-same-issues", "", Migrated, "written as max-same-issues")
+	}
 }
 
 func (p *plan) excludeRegexes(res []string, source, key string) {
@@ -411,7 +437,7 @@ func staticcheckDoc(checks []string) bool {
 		neg := strings.HasPrefix(c, "-")
 		c = strings.TrimPrefix(c, "-")
 		for _, id := range docChecks {
-			if c == "all" || c == "*" || c == id || strings.HasSuffix(c, "*") && strings.HasPrefix(id, strings.TrimSuffix(c, "*")) {
+			if matchCheck(c, id) {
 				state[id] = !neg
 			}
 		}

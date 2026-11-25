@@ -1,0 +1,210 @@
+---
+title: "regexp-on-hot-path"
+description: "Reporta regexp.Compile, MustCompile, Match, MatchString e afins com um padrão constante dentro de um laço, e toda chamada de regexp em uma função quente."
+source: "lint/rules/hotregexp"
+---
+
+{/* i18n-meta:f475c638bb3d */}
+
+{/* i18n-section:cf368fd6820f */}
+
+| Propriedade | Valor |
+|---|---|
+| Categoria | [`perf`](/docs/guide/linter/configuration#categories) |
+| Nível padrão | `off` |
+| Em `vxc:recommended` | `warn` |
+| Opções | `hot` |
+| Correção automática | Nenhuma |
+
+{/* i18n-section:708ebdba13c0 */}
+
+## O que faz
+
+Reporta regexp.Compile, MustCompile, Match, MatchString e afins com um padrão constante dentro de um laço, e toda chamada de regexp em uma função quente.
+
+{/* i18n-section:a17e5382fda2 */}
+
+## Por quê
+
+`regexp.MustCompile` monta um programa a partir do padrão a cada chamada, e `regexp.MatchString` compila antes de casar. Dentro de um laço com um padrão constante, esse trabalho é o mesmo em toda iteração: compile uma vez, antes do laço ou em uma variável de nível de pacote.
+
+Uma expressão regular compilada ainda custa bem mais por casamento do que uma checagem de byte ou de prefixo. Em código que roda por arquivo, por linha ou por comentário, o casamento pode dominar o profile; uma checagem de prefixo antes dele, ou um casador de bytes escrito à mão, remove a maior parte desse tempo. A regra não sabe quais funções rodam com tanta frequência, então `hot` as nomeia, a partir de um profile de CPU: toda chamada de regexp ali é reportada, e também uma chamada de método em uma variável de regexp de nível de pacote do mesmo arquivo, `re.MatchString(s)` ou `re().MatchString(s)` para um `sync.OnceValue`.
+
+Padrões montados em tempo de execução (uma lista de padrões do usuário compilada em um laço) não são reportados, a menos que a função seja quente. Chamadas em um literal de função, em arquivos de teste e em arquivos gerados não são reportadas. O SA6000 do staticcheck reporta `regexp.Match*` em um laço com informação de tipos; esta regra não precisa de build, também reporta `Compile` e `MustCompile`, e lê a lista de funções quentes.
+
+Os exemplos abaixo rodam com `hot: [example.com/m/hot, example.com/m.T.Method, example.com/m.hotFunc]`.
+
+{/* i18n-section:6dd1338b0554 */}
+
+## Exemplos
+
+Das fixtures de teste da regra. O teste falha se os achados da regra diferirem destes.
+
+{/* i18n-section:93bb72217584 */}
+
+### Incorreto
+
+```go title="src/example.com/m/loop.go"
+package m
+
+import (
+	"regexp"
+	re2 "regexp"
+	"sync"
+)
+
+var word = regexp.MustCompile(`^\w+$`)
+
+var lazy = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^v\d+$`) })
+
+func lines(ls []string) int {
+	n := 0
+	for _, l := range ls {
+		if regexp.MustCompile(`^(\d+):`).MatchString(l) {
+			n++
+		}
+		if ok, _ := re2.MatchString("^#"+"!", l); ok {
+			n++
+		}
+	}
+	for i := 0; regexp.MustCompile(`x`).MatchString(ls[i]); i++ {
+	}
+	return n
+}
+
+func userPatterns(ps []string) []*regexp.Regexp {
+	var out []*regexp.Regexp
+	for _, p := range ps {
+		out = append(out, regexp.MustCompile(p))
+	}
+	return out
+}
+
+func outside(s string) bool {
+	re := regexp.MustCompile(`^a`)
+	for range 3 {
+		_ = re.MatchString(s)
+	}
+	for _, m := range regexp.MustCompile(`b`).FindAllString(s, -1) {
+		_ = m
+	}
+	return word.MatchString(s) && lazy().MatchString(s)
+}
+
+func closure(ls []string) {
+	for range ls {
+		f := func() *regexp.Regexp { return regexp.MustCompile(`c`) }
+		_ = f
+	}
+}
+
+func shadow(ls []string) {
+	regexp := struct{ MustCompile func(string) int }{}
+	for range ls {
+		_ = regexp.MustCompile(`d`)
+	}
+}
+
+type T struct{}
+
+func (T) Method(s string) bool {
+	return word.MatchString(s)
+}
+
+func (*T) Ptr(s string) bool {
+	return lazy().MatchString(s)
+}
+
+func hotFunc(s string) bool {
+	f := func() bool { return lazy().MatchString(s) }
+	return f() && regexp.QuoteMeta(s) != ""
+}
+```
+
+| Linha | Achado (padrão) |
+|---|---|
+| 16 | `regexp.MustCompile in a loop compiles the same constant pattern` |
+| 19 | `regexp.MatchString in a loop` |
+| 23 | `regexp.MustCompile in a loop` |
+| 64 | `MatchString on a package-level regexp in the hot function T.Method` |
+| 72 | `MatchString on a package-level regexp in the hot function hotFunc` |
+| 73 | `regexp.QuoteMeta in the hot function hotFunc` |
+
+{/* i18n-section:dc7d6118538b */}
+
+### Correto
+
+```go title="src/example.com/m/fine.go"
+package m
+
+import (
+	"regexp"
+	"strings"
+)
+
+var header = regexp.MustCompile(`^(\d+):`)
+
+func headers(ls []string) int {
+	n := 0
+	for _, l := range ls {
+		if l != "" && l[0] >= '0' && l[0] <= '9' && header.MatchString(l) {
+			n++
+		}
+		if strings.HasPrefix(l, "#!") {
+			n++
+		}
+	}
+	return n
+}
+```
+
+{/* i18n-section:a6520d1b6df2 */}
+
+## Opções
+
+| Opção | O que faz | Padrão |
+|---|---|---|
+| `hot` | Funções em que toda chamada do tipo é reportada: `import/path` para um pacote inteiro, `import/path.Func` ou `import/path.Type.Method`; os literais de função dentro delas contam. Tire os nomes de um profile de CPU | `[]`: só os laços são verificados |
+
+```yaml
+options:
+  regexp-on-hot-path:
+    hot:
+      - example.com/m/internal/scan            # every function of the package
+      - example.com/m/rules.checkComment       # one function
+      - example.com/m/rules.checker.file       # one method
+```
+
+{/* i18n-section:ea7cb3c1c728 */}
+
+## Como usar
+
+Em `.vxlint.yml`:
+
+```yaml
+rules:
+  regexp-on-hot-path: error
+```
+
+Para uma execução, só esta regra:
+
+```sh
+vxlint -rules regexp-on-hot-path .
+```
+
+{/* i18n-section:ac60a5b51fa5 */}
+
+## Silenciar um achado
+
+```go
+//nolint:regexp-on-hot-path // the reason
+```
+
+Na linha do achado, ou em uma linha própria acima da declaração ou da instrução. Todas as posições: [Comentários de ignore inline](/docs/guide/linter/ignore-comments).
+
+{/* i18n-section:20c91aa2ab44 */}
+
+## Referências
+
+- Código-fonte: [`lint/rules/hotregexp/hotregexp.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/hotregexp/hotregexp.go)
+- Justificativa e exemplos: [`docs/rules/regexp-on-hot-path.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/regexp-on-hot-path.md)

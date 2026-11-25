@@ -11,4 +11,8 @@ mkdir -p "$dest"
   ! -path '*/testdata/*' ! -path './cmd/*' ! -path './_benchmarks/*' -print0 | xargs -0 -I{} install -D -m 0644 {} "$dest/{}")
 patch -s -d "$dest" -p1 < "$here/staticcheck-init-docs.patch"
 patch -s -d "$dest" -p1 < "$here/staticcheck-unused-encoder.patch"
+patch -s -d "$dest" -p1 < "$here/staticcheck-pattern-fastpath.patch"
+for p in typeutil-single-term ir-compact-graph ir-lazy-imports ir-skip-bodies; do
+  patch -s -d "$dest" -p1 < "$here/staticcheck-$p.patch"
+done
 echo "vendored honnef.co/go/tools $version with the staticcheck-*.patch files into $dest"

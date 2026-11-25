@@ -11,10 +11,12 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync/atomic"
 
 	"go.yaml.in/yaml/v3"
 
 	kitconfig "github.com/versatile-sh/vxc/kit/config"
+	"github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/kit/memory"
 )
 
@@ -107,8 +109,9 @@ type Settings struct {
 
 // Exclusions lists the files no formatter touches: generated files by mode, and paths by regular expression.
 type Exclusions struct {
-	Generated string   `yaml:"generated,omitempty"`
-	Paths     []string `yaml:"paths,omitempty"`
+	Generated  string   `yaml:"generated,omitempty"`
+	Paths      []string `yaml:"paths,omitempty"`
+	WarnUnused bool     `yaml:"warn-unused,omitempty"`
 }
 
 // Config is a parsed .vxfmt.yml.
@@ -119,6 +122,7 @@ type Config struct {
 	Memory     memory.Config `yaml:"memory,omitempty"`
 	Path       string        `yaml:"-,omitempty"`
 	paths      []*regexp.Regexp
+	used       []atomic.Bool
 }
 
 // Default is the configuration without a file: gofmt with -s, generated files left alone as golangci-lint does.
@@ -151,6 +155,7 @@ func ParseSection(s kitconfig.Section) (*Config, error) {
 		return nil, fmt.Errorf("%s: %w", s, err)
 	}
 	c.Path = s.Path
+	debug.RecordConfig(s.Path, c)
 	return c, nil
 }
 
@@ -174,7 +179,11 @@ func (c *Config) validate() error {
 		}
 	}
 	if len(c.Enable) == 0 {
-		return errors.New("enable: no formatter; enable at least one of " + strings.Join(Order, ", "))
+		c.Enable = []string{GoFmt}
+		if c.Settings.GoFmt.Simplify == nil {
+			off := false
+			c.Settings.GoFmt.Simplify = &off
+		}
 	}
 	switch c.Exclusions.Generated {
 	case "":
@@ -184,6 +193,7 @@ func (c *Config) validate() error {
 		return fmt.Errorf("exclusions.generated: %q is not one of lax, strict, disable", c.Exclusions.Generated)
 	}
 	c.paths = nil
+	c.used = nil
 	for _, p := range c.Exclusions.Paths {
 		re, err := regexp.Compile(p)
 		if err != nil {
@@ -191,6 +201,7 @@ func (c *Config) validate() error {
 		}
 		c.paths = append(c.paths, re)
 	}
+	c.used = make([]atomic.Bool, len(c.paths))
 	if c.Settings.GoFmt.Simplify == nil {
 		t := true
 		c.Settings.GoFmt.Simplify = &t
@@ -208,14 +219,37 @@ func (c *Config) validate() error {
 // Enabled reports whether the formatter name is enabled.
 func (c *Config) Enabled(name string) bool { return slices.Contains(c.Enable, name) }
 
-// Excluded reports whether rel, a slash-separated path relative to the run directory, matches exclusions.paths.
+// HasPaths reports whether exclusions.paths lists any pattern.
+func (c *Config) HasPaths() bool { return len(c.paths) > 0 }
+
+// Excluded reports whether rel, a slash-separated path relative to the directory of the configuration file, matches
+// exclusions.paths; with warn-unused it records every pattern that matches.
 func (c *Config) Excluded(rel string) bool {
-	for _, re := range c.paths {
+	hit := false
+	for i, re := range c.paths {
 		if re.MatchString(rel) {
-			return true
+			if !c.Exclusions.WarnUnused {
+				return true
+			}
+			c.used[i].Store(true)
+			hit = true
 		}
 	}
-	return false
+	return hit
+}
+
+// UnusedPaths lists the exclusions.paths patterns that matched no file, when warn-unused is set.
+func (c *Config) UnusedPaths() []string {
+	var out []string
+	if !c.Exclusions.WarnUnused {
+		return out
+	}
+	for i, p := range c.Exclusions.Paths {
+		if !c.used[i].Load() {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 // Hash identifies the configuration's effect on output, for the cache key.
