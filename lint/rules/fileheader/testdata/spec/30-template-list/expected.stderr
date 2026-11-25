@@ -1,0 +1,8 @@
+Error: can't load config: can't unmarshal config by viper (flags, file): 2 error(s) decoding:
+
+* 'linters.settings.goheader.template' expected type 'string', got unconvertible type '[]interface {}', value: '[a]'
+* 'linters.settings.goheader.template-path' expected type 'string', got unconvertible type '[]interface {}', value: '[b]'
+The command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 2 error(s) decoding:
+
+* 'linters.settings.goheader.template' expected type 'string', got unconvertible type '[]interface {}', value: '[a]'
+* 'linters.settings.goheader.template-path' expected type 'string', got unconvertible type '[]interface {}', value: '[b]'

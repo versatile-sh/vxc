@@ -1,0 +1,11 @@
+paren.go:6:2: declaration has 1 blank identifiers (dogsled)
+	(_), (_), (_), _ = four()
+	^
+paren.go:7:2: declaration has 1 blank identifiers (dogsled)
+	(_), (_), _ = four()
+	^
+paren.go:8:2: declaration has 3 blank identifiers (dogsled)
+	_, _, _ = four()
+	^
+3 issues:
+* dogsled: 3

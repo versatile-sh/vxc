@@ -101,3 +101,63 @@ func TestLinesKeepsOneOfAdjacentChangesAndRefusesADirectory(t *testing.T) {
 		t.Fatal("-lines on a directory accepted")
 	}
 }
+
+func TestWriteKeepsTheInodeAndEveryHardLink(t *testing.T) {
+	tr := newTree(t, map[string]string{"a.go": messy})
+	if err := os.Link("a.go", "b.go"); err != nil {
+		t.Fatal(err)
+	}
+	before, err := os.Stat("a.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := tr.run("", "-w", "a.go"); err != nil {
+		t.Fatal(err)
+	}
+	after, err := os.Stat("a.go")
+	if err != nil || !os.SameFile(before, after) {
+		t.Fatalf("the inode changed: %v", err)
+	}
+	if got := tr.read("b.go"); got != clean {
+		t.Fatalf("the other name stayed unformatted: %q", got)
+	}
+}
+
+func TestWriteInAReadOnlyDirectoryFailsOnTheBackupLikeGofmt(t *testing.T) {
+	if os.Getuid() == 0 {
+		t.Fatal("run as a non-root user: root ignores directory permissions")
+	}
+	tr := newTree(t, map[string]string{"ro/a.go": messy})
+	if err := os.Chmod("ro", 0o500); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(filepath.Join(tr.dir, "ro"), 0o700) })
+	_, stderr, err := tr.run("", "-w", "ro/a.go")
+	if err == nil || !strings.Contains(stderr, "open ro/a.go.") || !strings.Contains(stderr, "permission denied") {
+		t.Fatalf("err = %v, stderr %q", err, stderr)
+	}
+	if got := tr.read("ro/a.go"); got != messy {
+		t.Fatalf("the file changed: %q", got)
+	}
+}
+
+func TestWriteThroughASymlinkKeepsTheBackupBesideTheLinkAndLeavesNone(t *testing.T) {
+	tr := newTree(t, map[string]string{"real/a.go": messy, "links/.keep": ""})
+	if err := os.Symlink("../real/a.go", "links/a.go"); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := tr.run("", "-w", "links/a.go"); err != nil {
+		t.Fatal(err)
+	}
+	if tr.read("real/a.go") != clean {
+		t.Fatal("target not formatted")
+	}
+	for _, d := range []string{"real", "links"} {
+		entries, _ := os.ReadDir(d)
+		for _, e := range entries {
+			if strings.Contains(e.Name(), ".go.") {
+				t.Fatalf("leftover %s/%s", d, e.Name())
+			}
+		}
+	}
+}

@@ -1,0 +1,10 @@
+[
+ {
+  "linter": "grouper",
+  "text": "should only use a single global 'var' declaration, 2 found",
+  "file": "a.go",
+  "line": 4,
+  "column": 1,
+  "offset": 27
+ }
+]

@@ -1,0 +1,5 @@
+package p
+
+func fz() (x, y int) { return 0, 0 }
+
+func gz() (z int) { return 0 }

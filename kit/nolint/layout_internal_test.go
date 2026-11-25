@@ -10,18 +10,17 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 )
 
-func TestLayoutOfTargetLinesEqualsTheWholeFileLayout(t *testing.T) {
+func TestEndsOfWantedStartsEqualTheWholeFileWalk(t *testing.T) {
 	root := filepath.Join(build.Default.GOROOT, "src")
 	if _, err := os.Stat(root); err != nil {
 		t.Fatal("no GOROOT sources")
 	}
 	r := rand.New(rand.NewPCG(3, 4))
-	files, lines := 0, 0
+	files, hits := 0, 0
 	for _, sub := range []string{"go", "net/http", "strings", "text", "encoding/json", "runtime/pprof", "sort"} {
 		_ = filepath.WalkDir(filepath.Join(root, sub), func(p string, d fs.DirEntry, err error) error {
 			if err != nil {
@@ -39,36 +38,47 @@ func TestLayoutOfTargetLinesEqualsTheWholeFileLayout(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			wantCode, wantStarts := layoutAll(fset, f)
+			var begins []start
+			ast.Inspect(f, func(n ast.Node) bool {
+				if n != nil {
+					pos := fset.PositionFor(n.Pos(), false)
+					begins = append(begins, start{pos.Line, pos.Column})
+				}
+				return true
+			})
 			total := fset.File(f.Package).LineCount()
 			for range 4 {
-				var targets []int
+				var want []start
 				for range 1 + r.IntN(8) {
-					targets = append(targets, 1+r.IntN(total+1))
+					want = append(want, begins[r.IntN(len(begins))], start{1 + r.IntN(total+1), 1 + r.IntN(12)})
 				}
-				gotCode, gotStarts := layout(fset, f, slices.Clone(targets))
-				for _, line := range targets {
-					if gotCode[line] != wantCode[line] || !slices.Equal(gotStarts[line], wantStarts[line]) {
-						t.Fatalf("%s line %d: code %v starts %v, whole-file code %v starts %v", p, line, gotCode[line], gotStarts[line], wantCode[line], wantStarts[line])
-					}
-					lines++
+				got, whole := ends(fset, f, want), endsAll(fset, f, want)
+				if !maps.Equal(got, whole) {
+					t.Fatalf("%s starts %v: ends %v, whole-file walk %v", p, want, got, whole)
+				}
+				hits += len(got)
+			}
+			for range 4 {
+				want := []start{begins[r.IntN(len(begins))]}
+				if got, whole := ends(fset, f, want), endsAll(fset, f, want); !maps.Equal(got, whole) {
+					t.Fatalf("%s single start %v: ends %v, whole-file walk %v", p, want, got, whole)
 				}
 			}
 			files++
 			return nil
 		})
 	}
-	if files == 0 {
-		t.Fatal("no file compared")
+	if files == 0 || hits == 0 {
+		t.Fatalf("files=%d hits=%d: nothing compared", files, hits)
 	}
-	t.Logf("files=%d lines=%d", files, lines)
+	t.Logf("files=%d hits=%d", files, hits)
 }
 
-func TestLayoutWithoutATokenFileFallsBack(t *testing.T) {
+func TestEndsWithoutATokenFileFallsBack(t *testing.T) {
 	f := &ast.File{Name: ast.NewIdent("p")}
-	gotCode, gotStarts := layout(token.NewFileSet(), f, []int{1})
-	wantCode, wantStarts := layoutAll(token.NewFileSet(), f)
-	if !maps.Equal(gotCode, wantCode) || len(gotStarts) != len(wantStarts) {
-		t.Fatalf("code %v starts %v, whole-file code %v starts %v", gotCode, gotStarts, wantCode, wantStarts)
+	want := []start{{1, 1}}
+	got, whole := ends(token.NewFileSet(), f, want), endsAll(token.NewFileSet(), f, want)
+	if !maps.Equal(got, whole) {
+		t.Fatalf("ends %v, whole-file walk %v", got, whole)
 	}
 }

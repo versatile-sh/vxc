@@ -1,0 +1,48 @@
+a.go:46:3: Error return value is not checked (errcheck)
+	g() //nolint:errcheck why
+	 ^
+a.go:48:3: Error return value is not checked (errcheck)
+	g() //nolint:errcheck -- why
+	 ^
+a.go:56:3: Error return value is not checked (errcheck)
+	g() //nolint:nolintlint
+	 ^
+a.go:6:6: directive `//nolint:errcheck` should provide explanation such as `//nolint:errcheck // this is why` (nolintlint)
+	g() //nolint:errcheck
+	    ^
+a.go:12:6: directive `//nolint:errcheck //` should provide explanation such as `//nolint:errcheck // this is why` (nolintlint)
+	g() //nolint:errcheck //
+	    ^
+a.go:14:6: directive `//nolint:errcheck // ` should provide explanation such as `//nolint:errcheck // this is why` (nolintlint)
+	g() //nolint:errcheck // 
+	    ^
+a.go:22:6: directive `//nolint:errcheck	` should provide explanation such as `//nolint:errcheck // this is why` (nolintlint)
+	g() //nolint:errcheck	
+	    ^
+a.go:24:6: directive `//nolint:errcheck //	` should provide explanation such as `//nolint:errcheck // this is why` (nolintlint)
+	g() //nolint:errcheck //	
+	    ^
+a.go:32:6: directive `//nolint //` should provide explanation such as `//nolint // this is why` (nolintlint)
+	g() //nolint //
+	    ^
+a.go:42:6: directive `// nolint:errcheck // why` should be written without leading space as `//nolint:errcheck // why` (nolintlint)
+	g() // nolint:errcheck // why
+	    ^
+a.go:44:6: directive `// nolint:errcheck` should be written without leading space as `//nolint:errcheck` (nolintlint)
+	g() // nolint:errcheck
+	    ^
+a.go:44:6: directive `// nolint:errcheck` should provide explanation such as `// nolint:errcheck // this is why` (nolintlint)
+	g() // nolint:errcheck
+	    ^
+a.go:46:6: directive `//nolint:errcheck why` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint:errcheck why
+	    ^
+a.go:48:6: directive `//nolint:errcheck -- why` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint:errcheck -- why
+	    ^
+a.go:50:6: directive `//nolint:errcheck, // why` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint:errcheck, // why
+	    ^
+15 issues:
+* errcheck: 3
+* nolintlint: 12

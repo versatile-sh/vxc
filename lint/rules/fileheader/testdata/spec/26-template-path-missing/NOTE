@@ -1,0 +1,1 @@
+A template-path that does not exist (${base-path}/nope.txt, which expands to the run directory): the linter fails at run time, exit 3.

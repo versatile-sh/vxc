@@ -50,3 +50,19 @@ func TestACategoryGlobMatchesOnlyItsOwnCategory(t *testing.T) {
 		t.Error("S1000 survived -S*")
 	}
 }
+
+func TestEveryHostedLinterSettingIsMigrated(t *testing.T) {
+	dir := "testdata/hosted-settings"
+	res, ok, err := Golangci(dir, dir)
+	if err != nil || !ok {
+		t.Fatalf("Golangci: ok=%v err=%v", ok, err)
+	}
+	if u := res.Uncovered(); len(u) != 0 {
+		t.Errorf("uncovered = %v", u)
+	}
+	for _, want := range []string{"    check-escaping-errors: true", "      - API", "      - strings"} {
+		if !strings.Contains(res.Config, want) {
+			t.Errorf("config lacks %q:\n%s", want, res.Config)
+		}
+	}
+}

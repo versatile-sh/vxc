@@ -34,11 +34,16 @@ type Resolution struct {
 	done    bool
 	imports []Import
 	listed  bool
+	paths   map[string]string
 
 	generated int8
 	pkg       string
 	pkgDone   bool
+	unmarked  bool
 }
+
+// IgnoreGeneratedMarker makes Generated answer false for every file, as golangci-lint's exclusions.generated: disable.
+func (r *Resolution) IgnoreGeneratedMarker() { r.unmarked = true }
 
 // Reset forgets the resolution and the imports of the previous file or of its lazy bodies.
 func (r *Resolution) Reset() {
@@ -147,7 +152,7 @@ var generatedPrefix, generatedSuffix = []byte("// Code generated "), []byte(" DO
 func (t Tree) Generated() bool {
 	if t.res.generated == 0 {
 		t.res.generated = 2
-		if t.markedGenerated() {
+		if !t.res.unmarked && t.markedGenerated() {
 			t.res.generated = 1
 		}
 	}
@@ -193,7 +198,7 @@ func (t Tree) Imports() []Import {
 		var imp Import
 		if path := spec.Path(); t.Store.Kind[path] == vx.KindBasicLit {
 			tok := t.Store.Tok[path]
-			imp.Path, imp.OK = unquote(t.Text(tok))
+			imp.Path, imp.OK = t.res.unquote(t.Text(tok))
 			imp.Pos = t.Tok(tok)
 		} else {
 			imp.Pos = t.Tok(t.Store.Tok[path])
@@ -207,7 +212,19 @@ func (t Tree) Imports() []Import {
 	return out
 }
 
-func unquote(b []byte) (string, bool) {
+func (r *Resolution) unquote(b []byte) (string, bool) {
+	if len(b) >= 2 && (b[0] == '"' || b[0] == '`') && b[len(b)-1] == b[0] && !bytes.ContainsAny(b[1:len(b)-1], "\\\"`\n") {
+		inner := b[1 : len(b)-1]
+		if s, ok := r.paths[string(inner)]; ok {
+			return s, true
+		}
+		if r.paths == nil {
+			r.paths = map[string]string{}
+		}
+		s := string(inner)
+		r.paths[s] = s
+		return s, true
+	}
 	s, err := strconv.Unquote(string(b))
 	return s, err == nil
 }
@@ -269,4 +286,9 @@ func ASTImports(f *ast.File) []Import {
 		out = append(out, imp)
 	}
 	return out
+}
+
+func unquote(b []byte) (string, bool) {
+	s, err := strconv.Unquote(string(b))
+	return s, err == nil
 }

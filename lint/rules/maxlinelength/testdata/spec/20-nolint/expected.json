@@ -1,0 +1,66 @@
+[
+ {
+  "linter": "lll",
+  "text": "The line is 26 characters long, which exceeds the maximum of 10 characters.",
+  "file": "a.go",
+  "line": 19,
+  "column": 1,
+  "offset": 339
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 14 characters long, which exceeds the maximum of 10 characters.",
+  "file": "a.go",
+  "line": 27,
+  "column": 1,
+  "offset": 422
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 22 characters long, which exceeds the maximum of 10 characters.",
+  "file": "a.go",
+  "line": 29,
+  "column": 1,
+  "offset": 454
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 17 characters long, which exceeds the maximum of 10 characters.",
+  "file": "b.go",
+  "line": 3,
+  "column": 1,
+  "offset": 24
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 27 characters long, which exceeds the maximum of 10 characters.",
+  "file": "b.go",
+  "line": 4,
+  "column": 1,
+  "offset": 42
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 17 characters long, which exceeds the maximum of 10 characters.",
+  "file": "c.go",
+  "line": 4,
+  "column": 1,
+  "offset": 24
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 17 characters long, which exceeds the maximum of 10 characters.",
+  "file": "d.go",
+  "line": 5,
+  "column": 1,
+  "offset": 35
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 22 characters long, which exceeds the maximum of 10 characters.",
+  "file": "f.go",
+  "line": 5,
+  "column": 1,
+  "offset": 42
+ }
+]

@@ -1,0 +1,82 @@
+[
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Han script",
+  "file": "a.go",
+  "line": 13,
+  "column": 17,
+  "offset": 135
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Han script",
+  "file": "a.go",
+  "line": 19,
+  "column": 26,
+  "offset": 240
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Han script",
+  "file": "a.go",
+  "line": 25,
+  "column": 25,
+  "offset": 320
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Han script",
+  "file": "a.go",
+  "line": 29,
+  "column": 36,
+  "offset": 397
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Han script",
+  "file": "a.go",
+  "line": 33,
+  "column": 23,
+  "offset": 476
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Han script",
+  "file": "a.go",
+  "line": 37,
+  "column": 19,
+  "offset": 523
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Han script",
+  "file": "a.go",
+  "line": 39,
+  "column": 30,
+  "offset": 559
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Han script",
+  "file": "a.go",
+  "line": 39,
+  "column": 42,
+  "offset": 571
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Han script",
+  "file": "a.go",
+  "line": 41,
+  "column": 19,
+  "offset": 597
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Han script",
+  "file": "a.go",
+  "line": 44,
+  "column": 12,
+  "offset": 630
+ }
+]

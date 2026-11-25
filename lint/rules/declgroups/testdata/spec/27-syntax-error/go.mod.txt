@@ -1,0 +1,3 @@
+module spec.example/syntaxerror
+
+go 1.24

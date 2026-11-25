@@ -1,0 +1,1 @@
+Files without imports, with import C only, with only blank std imports: nothing reported.

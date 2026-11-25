@@ -1,0 +1,1 @@
+template-path with ${config-path}: resolved against the directory of the configuration file; values: null is accepted.

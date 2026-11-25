@@ -1,0 +1,7 @@
+package p
+
+//line other2.go:10
+var J = 1
+//line d.go:6
+var K = 2
+var L = 3

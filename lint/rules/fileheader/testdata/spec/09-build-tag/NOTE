@@ -1,0 +1,1 @@
+A //go:build line before the header, and the header before the //go:build line.

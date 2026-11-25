@@ -1,0 +1,178 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'golang.org/x/net/http2/hpack' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 18,
+  "column": 2,
+  "offset": 211
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'foo' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 22,
+  "column": 2,
+  "offset": 287
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'foo/bar' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 23,
+  "column": 2,
+  "offset": 296
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'myorg/thing' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 24,
+  "column": 2,
+  "offset": 309
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'm' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 25,
+  "column": 2,
+  "offset": 326
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'x.y' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 26,
+  "column": 2,
+  "offset": 333
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'a/b.c' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 27,
+  "column": 2,
+  "offset": 342
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'C' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 28,
+  "column": 2,
+  "offset": 353
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'Fmt' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 34,
+  "column": 2,
+  "offset": 419
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'c' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 38,
+  "column": 2,
+  "offset": 470
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'cgo' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 39,
+  "column": 2,
+  "offset": 477
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go.mod' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 41,
+  "column": 2,
+  "offset": 503
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'os.exe' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 42,
+  "column": 2,
+  "offset": 515
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'net.x' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 43,
+  "column": 2,
+  "offset": 527
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'fm' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 44,
+  "column": 2,
+  "offset": 538
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'fmt/a.b' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 45,
+  "column": 2,
+  "offset": 546
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'a.b/fmt' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 46,
+  "column": 2,
+  "offset": 559
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'f' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 47,
+  "column": 2,
+  "offset": 572
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'all' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 52,
+  "column": 2,
+  "offset": 633
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'race' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 53,
+  "column": 2,
+  "offset": 642
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'README' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 54,
+  "column": 2,
+  "offset": 652
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'time/x.go' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 55,
+  "column": 2,
+  "offset": 664
+ }
+]

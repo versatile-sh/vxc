@@ -1,0 +1,7 @@
+package p
+
+import "example.invalid/missing"
+
+func a() (n int) { return 0 }
+
+var x = missing.X

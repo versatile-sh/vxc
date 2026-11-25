@@ -1,0 +1,1 @@
+Grouping: parenthesised forms with one spec or none count as grouped; the issue sits at the first ungrouped declaration even after grouped ones; a single ungrouped declaration is reported alone.

@@ -21,6 +21,7 @@ The file is YAML, named `.vxlint.yml`. Unknown keys are errors. Add this line at
 | `full-parse` | boolean | Parse every function body into the tree, even when no rule reads it; a syntax error inside a body is reported either way. |
 | `uniq-by-line` | boolean | true (the default, as golangci-lint issues.uniq-by-line) keeps one finding per file and line, the one of the rule that sorts first; false reports every finding. |
 | `max-same-issues` | integer | Keeps at most this many findings with the same message, as golangci-lint issues.max-same-issues; 0 (the default) is no cap. |
+| `max-issues-per-linter` | integer | Keeps at most this many findings of each linter, after max-same-issues, as golangci-lint issues.max-issues-per-linter; 0 (the default) is no cap. |
 | `build-tags` | list of strings | Build tags files and typed analyzers are selected under, as golangci-lint run.build-tags; -tags beats it. |
 | `cache` | boolean | false runs without the result cache, as --no-cache does; the default reuses the findings of files that did not change. |
 | `memory` | map | Go runtime memory settings. GOGC and GOMEMLIMIT in the environment win; then this key of the tool's section; then the top-level memory: of vxc.yml; then the tool's default. Configurable. |
@@ -30,6 +31,7 @@ The file is YAML, named `.vxlint.yml`. Unknown keys are errors. Add this line at
 | `typed-executable` | string | Configurable: the typed engine executable that subprocess and daemon start, relative to the folder of this file. Default: the running binary when it links the typed engine, else vxlint-typed next to it, else vxlint-typed on PATH. The -typed-executable flag and VXLINT_TYPED_EXECUTABLE beat it. |
 | `exclude` | list of strings | Globs of files that are not linted, anchored at the folder of the config. |
 | `exclude-regexp` | list of strings | Regular expressions matched anywhere in the slash path of a file, relative to the config folder, as golangci-lint matches exclusions.paths; a file that matches is not linted. |
+| `exclusions` | list of objects | Findings that are dropped, as a golangci-lint exclusion rule does. Every field you set must match; expressions are unanchored and case sensitive; without linters a rule covers every linter. |
 
 ## `extends`
 
@@ -101,6 +103,10 @@ Options of one rule, under the rule id. A list you give replaces the default lis
 | [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `tests` | boolean | Check _test.go files, as golangci-lint's run.tests does. Defaults to true. |
 | [`regexp-on-hot-path`](/docs/guide/linter/rules/regexp-on-hot-path#options) | `hot` | list of strings | Hot functions, where every call of the kind is reported: import/path for a whole package, import/path.Func or import/path.Type.Method. |
 | [`fmt-on-hot-path`](/docs/guide/linter/rules/fmt-on-hot-path#options) | `hot` | list of strings | Hot functions, where every call of the kind is reported: import/path for a whole package, import/path.Func or import/path.Type.Method. |
+| [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `allow-unused` | boolean | Do not report a directive that silences nothing, as nolintlint's allow-unused. |
+| [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `require-explanation` | boolean | Report a directive with no explanation after a second //, as nolintlint's require-explanation. |
+| [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `require-specific` | boolean | Report a bare directive or one that starts with all, as nolintlint's require-specific. |
+| [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `allow-no-explanation` | list of strings | Linter names that may be written without an explanation; only read with require-explanation. |
 | [`deny-import`](/docs/guide/linter/rules/deny-import#options) | `lists` | list of objects | Replaces the shared ban lists. |
 
 The defaults and the shape of each list are on the rule's page.
@@ -159,6 +165,16 @@ Keeps at most this many findings with the same message, as golangci-lint issues.
 
 ```yaml
 max-same-issues: 3
+```
+
+## `max-issues-per-linter`
+
+Type: integer.
+
+Keeps at most this many findings of each linter, after max-same-issues, as golangci-lint issues.max-issues-per-linter; 0 (the default) is no cap.
+
+```yaml
+max-issues-per-linter: 50
 ```
 
 ## `build-tags`
@@ -257,6 +273,20 @@ Regular expressions matched anywhere in the slash path of a file, relative to th
 exclude-regexp:
   - "_gen\.go$"
   - "^third_party/"
+```
+
+## `exclusions`
+
+Type: list of objects.
+
+Findings that are dropped, as a golangci-lint exclusion rule does. Every field you set must match; expressions are unanchored and case sensitive; without linters a rule covers every linter.
+
+```yaml
+exclusions:
+  - linters: [errcheck]
+    path: "_test\.go$"
+  - linters: [errcheck]
+    text: "os\.Remove"
 ```
 
 Merging, precedence and globs: [Configuration](/docs/guide/linter/configuration).

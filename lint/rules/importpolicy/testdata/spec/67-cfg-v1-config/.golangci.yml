@@ -1,0 +1,10 @@
+linters:
+  disable-all: true
+  enable:
+    - depguard
+linters-settings:
+  depguard:
+    rules:
+      r:
+        deny:
+          - pkg: github.com/n

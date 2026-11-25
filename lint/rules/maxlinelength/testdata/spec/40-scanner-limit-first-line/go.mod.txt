@@ -1,0 +1,3 @@
+module spec.example/scannerlimitfirstline
+
+go 1.24

@@ -1,0 +1,29 @@
+[
+ {
+  "linter": "goheader",
+  "text": "Expected:a.b*c, Actual: aXbbbc",
+  "file": "b.go",
+  "line": 2,
+  "column": 7,
+  "offset": 29,
+  "fixes": []
+ },
+ {
+  "linter": "goheader",
+  "text": "Expected:Inc., Actual: IncX",
+  "file": "c.go",
+  "line": 1,
+  "column": 19,
+  "offset": 18,
+  "fixes": []
+ },
+ {
+  "linter": "goheader",
+  "text": "Expected:1, Actual: true",
+  "file": "d.go",
+  "line": 3,
+  "column": 10,
+  "offset": 44,
+  "fixes": []
+ }
+]

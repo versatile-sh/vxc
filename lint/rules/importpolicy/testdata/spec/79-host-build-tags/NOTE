@@ -1,0 +1,1 @@
+Files excluded by build constraints (//go:build, _windows suffix) are not analysed; --build-tags brings one back.

@@ -1,0 +1,17 @@
+[
+ {
+  "linter": "goheader",
+  "text": "Actual: 7\nExpected:6",
+  "file": "b.go",
+  "line": 1,
+  "column": 7,
+  "offset": 6,
+  "fixes": [
+   {
+    "pos": 0,
+    "end": 8,
+    "new": "// 2026\n"
+   }
+  ]
+ }
+]

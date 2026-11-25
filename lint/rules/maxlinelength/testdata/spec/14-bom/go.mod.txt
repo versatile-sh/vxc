@@ -1,0 +1,3 @@
+module spec.example/bom
+
+go 1.24

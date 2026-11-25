@@ -1,0 +1,1 @@
+Only import-require-grouping: one issue at the first ungrouped top-level import declaration, a related line at each later ungrouped one; grouped ones and function-level declarations ignored.

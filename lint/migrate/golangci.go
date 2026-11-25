@@ -1,6 +1,8 @@
 package migrate
 
 import (
+	"errors"
+	"fmt"
 	"regexp"
 	"slices"
 	"strings"
@@ -148,18 +150,13 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	for _, linter := range []string{"staticcheck", "gosimple", "stylecheck"} {
 		if family, ok := families[linter]; ok && sel.on(linter) {
 			s := d.obj(settings, linter)
-			st, note := Migrated, ""
-			if p.delegateGaps {
-				p.staticcheckSettings(s)
-			} else if len(s) > 1 || len(s) == 1 && s["checks"] == nil {
-				st, note = Partial, "the checks run as typed analyzers; initialisms, dot-import-whitelist and http-status-code-whitelist are read from staticcheck.conf, not from this file"
-			}
-			p.useTyped(source, linter, staticcheckChecks(d.strs(s, "checks"), family), st, note)
+			p.staticcheckSettings(s)
+			p.useTyped(source, linter, staticcheckChecks(d.strs(s, "checks"), family), Migrated, "")
 			handled[linter] = true
 		}
 	}
-	if sel.on("nolintlint") && !d.flag(d.obj(settings, "nolintlint"), "allow-unused") {
-		use("nolintlint", "nolint-unused", Partial, "reports a nolint directive that silences nothing, only for vxlint rules; require-explanation and require-specific are not checked")
+	if sel.on("nolintlint") {
+		p.nolintlint(d, d.obj(settings, "nolintlint"), use)
 	}
 	for _, name := range typedapi.Hosted() {
 		if sel.on(name) {
@@ -195,6 +192,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 		p.add(source, "issues.uniq-by-line", "", Migrated, "written as uniq-by-line: false")
 	}
 	p.maxSameIssues(issues, source)
+	p.maxPerLinter(issues, source)
 	for _, k := range optionKeys {
 		if v, ok := issues[k]; ok && v != false && v != "" {
 			p.add(source, "issues."+k, "", Unsupported, "vxlint always reports every finding")
@@ -239,6 +237,25 @@ func (p *plan) maxSameIssues(issues map[string]any, source string) {
 	}
 }
 
+func (p *plan) maxPerLinter(issues map[string]any, source string) {
+	n, set := 50, false
+	switch v := issues["max-issues-per-linter"].(type) {
+	case int:
+		n, set = v, true
+	case int64:
+		n, set = int(v), true
+	case float64:
+		n, set = int(v), true
+	}
+	if !set && !p.delegateGaps || n < 0 {
+		return
+	}
+	p.maxPer = &n
+	if set {
+		p.add(source, "issues.max-issues-per-linter", "", Migrated, "written as max-issues-per-linter")
+	}
+}
+
 func (p *plan) excludeRegexes(res []string, source, key string) {
 	for _, re := range res {
 		if _, err := regexp.Compile(re); err != nil {
@@ -251,55 +268,65 @@ func (p *plan) excludeRegexes(res []string, source, key string) {
 
 func (p *plan) exclusions(d *doc, m map[string]any, v2 bool, source string, applied map[string]string) {
 	var rs []any
+	var presets []string
 	if v2 {
 		ex := d.obj(d.obj(m, "linters"), "exclusions")
 		p.excludeRegexes(d.strs(ex, "paths"), source, "exclusions.paths")
 		rs = d.list(ex, "rules")
+		presets = d.strs(ex, "presets")
 	} else {
 		issues := d.obj(m, "issues")
 		p.excludeRegexes(d.strs(issues, "exclude-dirs"), source, "exclude-dirs")
 		p.excludeRegexes(d.strs(issues, "exclude-files"), source, "exclude-files")
 		rs = d.list(issues, "exclude-rules")
 	}
-	for _, r := range rs {
+	for i, r := range rs {
 		rm, ok := r.(map[string]any)
 		if !ok {
 			continue
 		}
-		var targets []string
-		linters := d.strs(rm, "linters")
-		for _, l := range linters {
-			if r, ok := applied[l]; ok && !slices.Contains(targets, r) {
-				targets = append(targets, r)
+		ex, err := exclusionOf(d, rm, applied)
+		if err != nil {
+			if d.err == nil {
+				d.err = fmt.Errorf("%s: error in exclude rule #%d: %w", d.path, i, err)
 			}
-		}
-		if len(linters) == 0 {
-			for _, r := range applied {
-				if !slices.Contains(targets, r) {
-					targets = append(targets, r)
-				}
-			}
-		}
-		if len(targets) == 0 {
 			continue
 		}
-		path := d.str(rm, "path")
-		desc := "exclusion for " + strings.Join(linters, ", ")
-		if path == "" || rm["text"] != nil || rm["source"] != nil || rm["path-except"] != nil {
-			p.add(source, desc, "", Unsupported, "needs a path alone; text, source and path-except filters are not migrated, so vxlint reports those findings")
-			continue
-		}
-		g, ok := regexGlobs(path, false)
-		if !ok {
-			p.add(source, desc, "", Unsupported, "path "+path+" is not a plain path; add a glob override by hand")
-			continue
-		}
-		off := map[string]string{}
-		for _, t := range targets {
-			off[t] = "off"
-		}
-		p.override(g, off)
+		p.drops = append(p.drops, ex)
 	}
+	p.presets(d, presets, applied)
+}
+
+func exclusionOf(d *doc, rm map[string]any, applied map[string]string) (outExclusion, error) {
+	var ex outExclusion
+	for _, l := range d.strs(rm, "linters") {
+		if r, ok := applied[l]; ok {
+			l = r
+		}
+		ex.Linters = append(ex.Linters, l)
+	}
+	ex.Path, ex.PathExcept, ex.Text, ex.Source = d.str(rm, "path"), d.str(rm, "path-except"), d.str(rm, "text"), d.str(rm, "source")
+	set := 0
+	for _, v := range []string{ex.Path + ex.PathExcept, ex.Text, ex.Source} {
+		if v != "" {
+			set++
+		}
+	}
+	if len(ex.Linters) > 0 {
+		set++
+	}
+	if set < 2 {
+		return ex, errors.New("at least 2 of (text, source, path[-except], linters) should be set")
+	}
+	if ex.Path != "" && ex.PathExcept != "" {
+		return ex, errors.New("path and path-except should not be set at the same time")
+	}
+	for _, e := range []struct{ name, re string }{{"path", ex.Path}, {"path-except", ex.PathExcept}, {"text", ex.Text}, {"source", ex.Source}} {
+		if _, err := regexp.Compile(e.re); err != nil {
+			return ex, fmt.Errorf("invalid %s regex: %w", e.name, err)
+		}
+	}
+	return ex, nil
 }
 
 func (p *plan) forbidigo(d *doc, s map[string]any, use func(string, string, Status, string)) {

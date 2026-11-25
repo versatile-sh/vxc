@@ -1,0 +1,39 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        empty-string:
+          files: [""]
+          deny:
+            - pkg: github.com/n
+              desc: x
+        bang:
+          files: ["!"]
+          deny:
+            - pkg: github.com/n
+              desc: x
+        star:
+          files: ["**"]
+          deny:
+            - pkg: github.com/n
+              desc: x
+        mixed-empty:
+          files: ["**/a.go", ""]
+          deny:
+            - pkg: github.com/n
+              desc: x
+        not-star:
+          files: ["!**"]
+          deny:
+            - pkg: github.com/n
+              desc: x
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

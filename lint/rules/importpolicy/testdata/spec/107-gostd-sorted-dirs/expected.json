@@ -1,0 +1,34 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'zabd' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 32
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'zaa' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 8,
+  "column": 2,
+  "offset": 61
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'zac' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 9,
+  "column": 2,
+  "offset": 70
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'zabx' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 10,
+  "column": 2,
+  "offset": 79
+ }
+]

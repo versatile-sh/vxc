@@ -1,0 +1,111 @@
+a.go:10:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+a.go:19:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+a.go:27:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+a.go:33:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+a.go:34:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+a.go:42:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+a.go:49:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+a.go:56:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+a.go:63:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+a.go:73:4: Error return value is not checked (errcheck)
+		g()
+		 ^
+a.go:75:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+a.go:80:4: Error return value is not checked (errcheck)
+		g()
+		 ^
+a.go:83:4: Error return value is not checked (errcheck)
+		g()
+		 ^
+a.go:85:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+a.go:93:4: Error return value is not checked (errcheck)
+		g()
+		 ^
+a.go:101:4: Error return value is not checked (errcheck)
+		g()
+		 ^
+a.go:103:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+a.go:110:4: Error return value is not checked (errcheck)
+		g()
+		 ^
+a.go:112:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+a.go:117:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+a.go:118:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+a.go:123:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+a.go:124:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+a.go:130:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+a.go:134:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+a.go:142:4: Error return value is not checked (errcheck)
+		g()
+		 ^
+a.go:144:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+a.go:149:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+a.go:159:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+a.go:163:6: Error return value is not checked (errcheck)
+	go g()
+	    ^
+a.go:168:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+a.go:31:2: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	//nolint:errcheck
+	^
+a.go:81:3: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+		//nolint:errcheck
+		^
+a.go:116:3: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+		//nolint:errcheck
+		^
+a.go:122:1: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+//nolint:errcheck
+^
+a.go:135:2: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	//nolint:errcheck
+	^
+36 issues:
+* errcheck: 31
+* nolintlint: 5

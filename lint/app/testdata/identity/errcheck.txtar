@@ -1,0 +1,131 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- clean-assert/a.go --
+package m
+
+func F(v any) { _ = v.(int) }
+-- clean-assigned/a.go --
+package m
+
+import "os"
+
+func F() error { return os.Remove("x") }
+-- clean-blank/a.go --
+package m
+
+import "os"
+
+func F() { _ = os.Remove("x") }
+-- clean-buffer/a.go --
+package m
+
+import "bytes"
+
+func F(b *bytes.Buffer) { b.WriteString("x") }
+-- clean-builder/a.go --
+package m
+
+import "strings"
+
+func F(b *strings.Builder) { b.WriteString("x") }
+-- clean-fmt/a.go --
+package m
+
+import "fmt"
+
+func F() { fmt.Println("x") }
+-- clean-no-error/a.go --
+package m
+
+func g() int { return 1 }
+
+func F() { g() }
+-- closure/a.go --
+package m
+
+func F() {
+	f := func() error { return nil }
+	f()
+}
+-- defer/a.go --
+package m
+
+import "os"
+
+func F(f *os.File) { defer f.Close() }
+-- func/a.go --
+package m
+
+import "os"
+
+func F() { os.Remove("x") }
+-- go/a.go --
+package m
+
+import "os"
+
+func F() { go os.Remove("x") }
+-- interface/a.go --
+package m
+
+import "io"
+
+func F(w io.WriteCloser) { w.Close() }
+-- json/a.go --
+package m
+
+import "encoding/json"
+
+func F(v any) { json.Unmarshal(nil, v) }
+-- local/a.go --
+package m
+
+func g() error { return nil }
+
+func F() { g() }
+-- method/a.go --
+package m
+
+type C struct{}
+
+func (C) Close() error { return nil }
+
+func F(c C) { c.Close() }
+-- multi/a.go --
+package m
+
+import "os"
+
+func F() { os.Open("x") }
+-- test-func/a.go --
+package m
+-- test-func/a_test.go --
+package m
+
+import "os"
+
+func F() { os.Remove("x") }
+-- two/a.go --
+package m
+
+import "os"
+
+func F() {
+	os.Remove("a")
+	os.Remove("b")
+}
+-- expected --
+closure/a.go:5:3: Error return value is not checked (errcheck)
+defer/a.go:5:35: Error return value of `f.Close` is not checked (errcheck)
+func/a.go:5:21: Error return value of `os.Remove` is not checked (errcheck)
+go/a.go:5:24: Error return value of `os.Remove` is not checked (errcheck)
+interface/a.go:5:35: Error return value of `w.Close` is not checked (errcheck)
+json/a.go:5:31: Error return value of `json.Unmarshal` is not checked (errcheck)
+local/a.go:5:13: Error return value is not checked (errcheck)
+method/a.go:7:22: Error return value of `c.Close` is not checked (errcheck)
+multi/a.go:5:19: Error return value of `os.Open` is not checked (errcheck)
+test-func/a_test.go:5:21: Error return value of `os.Remove` is not checked (errcheck)
+two/a.go:6:11: Error return value of `os.Remove` is not checked (errcheck)
+two/a.go:7:11: Error return value of `os.Remove` is not checked (errcheck)

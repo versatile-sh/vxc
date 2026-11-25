@@ -1,0 +1,43 @@
+package p
+
+import "fmt"
+
+const k = "中"
+
+const k2 = "a" + "国"
+
+var esc = "\u4e2d"
+
+var esc4 = "a\n中"
+
+var esc2 = "\xe4\xb8\xad"
+
+var esc3 = "\U00004e2d"
+
+var r = '中'
+
+var bs = []byte("中")
+
+type T struct {
+	A int `json:"中"`
+}
+
+var m = map[string]int{"键": 1}
+
+var raw = `line one
+第二行
+line three`
+
+func sw(s string) int {
+	switch s {
+	case "甲":
+		return 1
+	}
+	return 0
+}
+
+func G[S ~string](s S) S { return s + "乙" }
+
+var _ = fmt.Sprintf("%s丙", "x")
+
+var mix = "é 中 é"

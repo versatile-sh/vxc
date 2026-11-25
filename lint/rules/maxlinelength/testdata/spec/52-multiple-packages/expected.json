@@ -1,0 +1,42 @@
+[
+ {
+  "linter": "lll",
+  "text": "The line is 15 characters long, which exceeds the maximum of 10 characters.",
+  "file": "a.b/a.go",
+  "line": 2,
+  "column": 1,
+  "offset": 11
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 15 characters long, which exceeds the maximum of 10 characters.",
+  "file": "a.go",
+  "line": 2,
+  "column": 1,
+  "offset": 10
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 15 characters long, which exceeds the maximum of 10 characters.",
+  "file": "a/a.go",
+  "line": 2,
+  "column": 1,
+  "offset": 10
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 15 characters long, which exceeds the maximum of 10 characters.",
+  "file": "a_b/a.go",
+  "line": 2,
+  "column": 1,
+  "offset": 11
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 15 characters long, which exceeds the maximum of 10 characters.",
+  "file": "z/z.go",
+  "line": 2,
+  "column": 1,
+  "offset": 10
+ }
+]

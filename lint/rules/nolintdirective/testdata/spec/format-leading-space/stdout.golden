@@ -1,0 +1,36 @@
+a.go:18:3: Error return value is not checked (errcheck)
+	g() //	nolint:errcheck
+	 ^
+a.go:6:6: directive `// nolint:errcheck` should be written without leading space as `//nolint:errcheck` (nolintlint)
+	g() // nolint:errcheck
+	    ^
+a.go:8:6: directive `//  nolint:errcheck` should be written without leading space as `//nolint:errcheck` (nolintlint)
+	g() //  nolint:errcheck
+	    ^
+a.go:10:6: directive `//   nolint` should be written without leading space as `//nolint` (nolintlint)
+	g() //   nolint
+	    ^
+a.go:12:6: directive `// nolint // why` should be written without leading space as `//nolint // why` (nolintlint)
+	g() // nolint // why
+	    ^
+a.go:14:6: directive `// nolint:errcheck // why` should be written without leading space as `//nolint:errcheck // why` (nolintlint)
+	g() // nolint:errcheck // why
+	    ^
+a.go:16:6: directive `// nolint:all` should be written without leading space as `//nolint:all` (nolintlint)
+	g() // nolint:all
+	    ^
+a.go:18:6: directive `//	nolint:errcheck` should be written without leading space as `//nolint:errcheck` (nolintlint)
+	g() //	nolint:errcheck
+	    ^
+a.go:18:6: directive `//	nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	g() //	nolint:errcheck
+	    ^
+a.go:26:8: directive `// nolint:errcheck` should be written without leading space as `//nolint:errcheck` (nolintlint)
+	_ = 1 // nolint:errcheck
+	      ^
+a.go:26:8: directive `// nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = 1 // nolint:errcheck
+	      ^
+11 issues:
+* errcheck: 1
+* nolintlint: 10

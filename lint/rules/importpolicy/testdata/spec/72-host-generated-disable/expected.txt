@@ -1,0 +1,2 @@
+gen.go:5:8: import 'github.com/n' is not allowed from list 'r': nope (depguard)
+plain.go:3:8: import 'github.com/n' is not allowed from list 'r': nope (depguard)

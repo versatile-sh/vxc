@@ -1,0 +1,1 @@
+Values used recursively: a const inside a regexp, a regexp inside a const, a const inside a const, and YEAR inside a value (year-dependent).

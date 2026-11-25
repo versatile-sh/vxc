@@ -1,0 +1,1 @@
+The file variables $all and $test and their negations, one rule each: $test is a file whose name ends in _test.go, in any package.

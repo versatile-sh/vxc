@@ -1,0 +1,2 @@
+a.go:3:8: could not import example.invalid/missing (a.go:3:8: no required module provides package example.invalid/missing; to add it:
+	go get example.invalid/missing) (typecheck)

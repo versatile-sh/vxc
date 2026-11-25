@@ -1,0 +1,1 @@
+The module lives in mod/, the config at the root, run from mod/: with gomod the base path is mod/, the config path stays the root.

@@ -1,0 +1,24 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - nolintlint
+    - errcheck
+    - govet
+  settings:
+    nolintlint:
+      require-explanation: true
+      allow-no-explanation: errcheck
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+output:
+  formats:
+    text:
+      path: stdout
+      print-linter-name: true
+      print-issued-lines: true
+      colors: false

@@ -1,0 +1,3 @@
+module spec.example/configpath
+
+go 1.24

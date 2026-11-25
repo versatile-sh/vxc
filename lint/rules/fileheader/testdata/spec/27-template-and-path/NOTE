@@ -1,0 +1,1 @@
+Both set: template wins and template-path is ignored (the file does not even need to exist); an unknown key (templates) is ignored.

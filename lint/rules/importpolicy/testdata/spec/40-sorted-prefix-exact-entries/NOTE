@@ -1,0 +1,1 @@
+Exact entries (trailing $) take part in the same sorted list with their $: [f, f/g$] makes f/g/h and f/h unmatched by f.

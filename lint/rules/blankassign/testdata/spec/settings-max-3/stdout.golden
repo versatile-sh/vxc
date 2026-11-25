@@ -1,0 +1,5 @@
+counts.go:13:2: declaration has 4 blank identifiers (dogsled)
+	_, _, _, _ = four()
+	^
+1 issues:
+* dogsled: 1

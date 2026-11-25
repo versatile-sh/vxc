@@ -1,0 +1,7 @@
+a.go:4:2: import 'fmt' is not allowed from list 'lax': no std lax (depguard)
+a.go:4:2: import 'fmt' is not allowed from list 'orig': no std (depguard)
+a.go:5:2: import 'os' is not allowed from list 'lax': no std lax (depguard)
+a.go:5:2: import 'os' is not allowed from list 'orig': no std (depguard)
+a.go:6:2: import 'os/exec' is not allowed from list 'orig': no std (depguard)
+a.go:7:2: import 'net/http' is not allowed from list 'lax': no std lax (depguard)
+a.go:7:2: import 'net/http' is not allowed from list 'orig': no std (depguard)

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"slices"
 
+	"github.com/versatile-sh/vxc/kit/nolint"
 	"github.com/versatile-sh/vxc/lint/rules"
 	"go.yaml.in/yaml/v3"
 )
@@ -52,26 +53,23 @@ type outDeny struct {
 }
 
 type outOptions struct {
-	ForbidCall *outForbid `yaml:"forbid-call,omitempty"`
-	DenyImport *outDeny   `yaml:"deny-import,omitempty"`
-}
-
-type outOverride struct {
-	Files []string `yaml:"files"`
-	Rules levelMap `yaml:"rules"`
+	ForbidCall *outForbid      `yaml:"forbid-call,omitempty"`
+	DenyImport *outDeny        `yaml:"deny-import,omitempty"`
+	Nolint     *nolint.Options `yaml:"nolint-unused,omitempty"`
 }
 
 type outFile struct {
-	Rules     levelMap                  `yaml:"rules"`
-	Options   *outOptions               `yaml:"options,omitempty"`
-	Overrides []outOverride             `yaml:"overrides,omitempty"`
-	Exclude   []string                  `yaml:"exclude,omitempty"`
-	ExcludeRE []string                  `yaml:"exclude-regexp,omitempty"`
-	Typed     []string                  `yaml:"typed,omitempty"`
-	TypedOpts map[string]map[string]any `yaml:"typed-options,omitempty"`
-	Uniq      *bool                     `yaml:"uniq-by-line,omitempty"`
-	MaxSame   *int                      `yaml:"max-same-issues,omitempty"`
-	BuildTags []string                  `yaml:"build-tags,omitempty"`
+	Rules      levelMap                  `yaml:"rules"`
+	Options    *outOptions               `yaml:"options,omitempty"`
+	Exclude    []string                  `yaml:"exclude,omitempty"`
+	ExcludeRE  []string                  `yaml:"exclude-regexp,omitempty"`
+	Exclusions []outExclusion            `yaml:"exclusions,omitempty"`
+	Typed      []string                  `yaml:"typed,omitempty"`
+	TypedOpts  map[string]map[string]any `yaml:"typed-options,omitempty"`
+	Uniq       *bool                     `yaml:"uniq-by-line,omitempty"`
+	MaxSame    *int                      `yaml:"max-same-issues,omitempty"`
+	MaxPer     *int                      `yaml:"max-issues-per-linter,omitempty"`
+	BuildTags  []string                  `yaml:"build-tags,omitempty"`
 }
 
 const schemaLine = "# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json\n"
@@ -86,8 +84,9 @@ func (p *plan) render() (string, error) {
 			levels[r] = "off"
 		}
 	}
-	out := outFile{Rules: levelMap{levels}, Exclude: p.exclude, ExcludeRE: p.excludeRE, Typed: p.typed, TypedOpts: p.typedOpts}
+	out := outFile{Rules: levelMap{levels}, Exclude: p.exclude, ExcludeRE: p.excludeRE, Exclusions: p.drops, Typed: p.typed, TypedOpts: p.typedOpts}
 	out.MaxSame, out.BuildTags = p.maxSame, p.buildTags
+	out.MaxPer = p.maxPer
 	if p.noUniq {
 		off := false
 		out.Uniq = &off
@@ -119,11 +118,9 @@ func (p *plan) render() (string, error) {
 		}
 		opts.DenyImport = dn
 	}
-	if opts.ForbidCall != nil || opts.DenyImport != nil {
+	opts.Nolint = p.nolint
+	if opts.ForbidCall != nil || opts.DenyImport != nil || opts.Nolint != nil {
 		out.Options = &opts
-	}
-	for _, o := range p.overrides {
-		out.Overrides = append(out.Overrides, outOverride{o.files, levelMap{o.levels}})
 	}
 	var buf bytes.Buffer
 	buf.WriteString(schemaLine)
@@ -133,4 +130,12 @@ func (p *plan) render() (string, error) {
 		return "", err
 	}
 	return buf.String(), enc.Close()
+}
+
+type outExclusion struct {
+	Linters    []string `yaml:"linters,omitempty"`
+	Path       string   `yaml:"path,omitempty"`
+	PathExcept string   `yaml:"path-except,omitempty"`
+	Text       string   `yaml:"text,omitempty"`
+	Source     string   `yaml:"source,omitempty"`
 }

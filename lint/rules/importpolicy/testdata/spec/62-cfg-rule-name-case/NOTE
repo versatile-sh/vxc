@@ -1,0 +1,1 @@
+Rule names are lower-cased by the configuration loader (Alpha and alpha are the same rule); the implicit rule keeps its capital M.

@@ -23,8 +23,10 @@ import (
 )
 
 type delegation struct {
-	config  string
-	linters []string
+	config    string
+	linters   []string
+	generated string
+	exitCode  int
 }
 
 type golangciIssue struct {
@@ -93,7 +95,7 @@ func runDelegate(ctx context.Context, d *delegation, root string, env []string) 
 	}
 	defer os.Remove(tmp)
 	defer proc.OnSignal(func() { _ = os.Remove(tmp) })()
-	args := []string{"run", "-c", tmp, "--max-issues-per-linter=0", "--max-same-issues=0"}
+	args := []string{"run", "-c", tmp, "--max-issues-per-linter=0", "--max-same-issues=0", "--issues-exit-code=1"}
 	if v2 {
 		args = append(args, "--allow-parallel-runners", "--output.json.path=stdout", "--show-stats=false", "--path-mode=abs")
 	} else {

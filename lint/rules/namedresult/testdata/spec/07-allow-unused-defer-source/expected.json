@@ -1,0 +1,146 @@
+[
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"err\" with type \"error\" must not be referenced or used by a naked return",
+  "file": "a.go",
+  "line": 13,
+  "column": 12,
+  "offset": 133
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"err\" with type \"error\" must not be referenced or used by a naked return",
+  "file": "a.go",
+  "line": 19,
+  "column": 12,
+  "offset": 209
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"err\" with type \"error\" must not be referenced or used by a naked return",
+  "file": "a.go",
+  "line": 24,
+  "column": 12,
+  "offset": 272
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"err\" with type \"error\" must not be referenced or used by a naked return",
+  "file": "a.go",
+  "line": 29,
+  "column": 12,
+  "offset": 341
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"err\" with type \"error\" must not be referenced or used by a naked return",
+  "file": "a.go",
+  "line": 34,
+  "column": 24,
+  "offset": 430
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"err\" with type \"E\" must not be referenced or used by a naked return",
+  "file": "a.go",
+  "line": 41,
+  "column": 12,
+  "offset": 523
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"err\" with type \"myErr\" must not be referenced or used by a naked return",
+  "file": "a.go",
+  "line": 47,
+  "column": 12,
+  "offset": 595
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"n\" with type \"int\" must not be referenced or used by a naked return",
+  "file": "a.go",
+  "line": 53,
+  "column": 12,
+  "offset": 671
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"err\" with type \"error\" must not be referenced or used by a naked return",
+  "file": "a.go",
+  "line": 53,
+  "column": 19,
+  "offset": 678
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"err\" with type \"error\" must not be referenced or used by a naked return",
+  "file": "a.go",
+  "line": 59,
+  "column": 12,
+  "offset": 754
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"err\" with type \"error\" must not be referenced or used by a naked return",
+  "file": "a.go",
+  "line": 65,
+  "column": 13,
+  "offset": 824
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"err\" with type \"error\" must not be referenced or used by a naked return",
+  "file": "a.go",
+  "line": 74,
+  "column": 13,
+  "offset": 919
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"err\" with type \"error\" must not be referenced or used by a naked return",
+  "file": "a.go",
+  "line": 80,
+  "column": 13,
+  "offset": 993
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"e1\" with type \"error\" must not be referenced or used by a naked return",
+  "file": "a.go",
+  "line": 89,
+  "column": 13,
+  "offset": 1094
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"e2\" with type \"error\" must not be referenced or used by a naked return",
+  "file": "a.go",
+  "line": 89,
+  "column": 17,
+  "offset": 1098
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"err\" with type \"error\" must not be referenced or used by a naked return",
+  "file": "a.go",
+  "line": 95,
+  "column": 19,
+  "offset": 1189
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"err\" with type \"error\" must not be referenced or used by a naked return",
+  "file": "a.go",
+  "line": 101,
+  "column": 13,
+  "offset": 1266
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"err\" with type \"error\" must not be referenced or used by a naked return",
+  "file": "a.go",
+  "line": 107,
+  "column": 13,
+  "offset": 1349
+ }
+]

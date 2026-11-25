@@ -1,0 +1,1 @@
+values.const: exact text, case of the key, a key with a space, regexp metacharacters taken literally; loose values: 7 is "7", true is "1" (d.go), null drops the key so it acts as an unknown placeholder.

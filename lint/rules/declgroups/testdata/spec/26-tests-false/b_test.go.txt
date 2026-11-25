@@ -1,0 +1,4 @@
+package p_test
+
+var D = 1
+var E = 2

@@ -1,0 +1,128 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        g01-star-go:
+          files:
+            - "*.go"
+          deny:
+            - pkg: github.com/n
+              desc: g01-star-go
+        g02-dstar-go:
+          files:
+            - "**/*.go"
+          deny:
+            - pkg: github.com/n
+              desc: g02-dstar-go
+        g03-sub-star:
+          files:
+            - "sub/*.go"
+          deny:
+            - pkg: github.com/n
+              desc: g03-sub-star
+        g04-sub-dstar:
+          files:
+            - "sub/**"
+          deny:
+            - pkg: github.com/n
+              desc: g04-sub-dstar
+        g05-dstar-sub:
+          files:
+            - "**/sub/*.go"
+          deny:
+            - pkg: github.com/n
+              desc: g05-dstar-sub
+        g06-sub-dstar-go:
+          files:
+            - "sub/**/*.go"
+          deny:
+            - pkg: github.com/n
+              desc: g06-sub-dstar-go
+        g07-star-test:
+          files:
+            - "*_test.go"
+          deny:
+            - pkg: github.com/n
+              desc: g07-star-test
+        g08-dstar-test:
+          files:
+            - "**/*_test.go"
+          deny:
+            - pkg: github.com/n
+              desc: g08-dstar-test
+        g09-exact:
+          files:
+            - "a.go"
+          deny:
+            - pkg: github.com/n
+              desc: g09-exact
+        g10-dot-slash:
+          files:
+            - "./a.go"
+          deny:
+            - pkg: github.com/n
+              desc: g10-dot-slash
+        g11-dir:
+          files:
+            - "sub"
+          deny:
+            - pkg: github.com/n
+              desc: g11-dir
+        g12-dir-slash:
+          files:
+            - "sub/"
+          deny:
+            - pkg: github.com/n
+              desc: g12-dir-slash
+        g13-leading-slash:
+          files:
+            - "/a.go"
+          deny:
+            - pkg: github.com/n
+              desc: g13-leading-slash
+        g15-deep-name:
+          files:
+            - "**/d.go"
+          deny:
+            - pkg: github.com/n
+              desc: g15-deep-name
+        g16-class:
+          files:
+            - "sub/[s]*.go"
+          deny:
+            - pkg: github.com/n
+              desc: g16-class
+        g17-braces:
+          files:
+            - "{a,test}.go"
+          deny:
+            - pkg: github.com/n
+              desc: g17-braces
+        g18-question:
+          files:
+            - "?.go"
+          deny:
+            - pkg: github.com/n
+              desc: g18-question
+        g19-cmd:
+          files:
+            - "cmd/**"
+          deny:
+            - pkg: github.com/n
+              desc: g19-cmd
+        g20-no-ext:
+          files:
+            - "a"
+          deny:
+            - pkg: github.com/n
+              desc: g20-no-ext
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

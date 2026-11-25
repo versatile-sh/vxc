@@ -1,0 +1,108 @@
+package p
+
+func bad() {}
+
+func A1() {
+	//nolint:gosec
+	//nolint:forbidigo
+	_ = bad() // want
+}
+
+func A2() {
+	//nolint:forbidigo
+	//nolint:gosec
+	_ = bad()
+}
+
+func A3() {
+	//nolint:gosec
+	//nolint:gosec
+	//nolint:forbidigo
+	_ = bad() // want
+}
+
+func A4() {
+	// words
+	//nolint:gosec
+	//nolint:forbidigo
+	_ = bad() // want
+}
+
+func A5() {
+	//nolint:gosec //nolint:forbidigo
+	_ = bad() // want
+}
+
+func A6() {
+	//nolint:gosec
+
+	//nolint:forbidigo
+	_ = bad()
+}
+
+var (
+	va = bad() //nolint:forbidigo
+	vb = bad() // trailing
+	vc = bad() // want
+)
+
+type S struct {
+	A string `x:"1"` //nolint:forbidigo
+	B string `x:"2"` // trailing
+}
+
+var v1 = bad() //nolint:forbidigo
+var v2 = bad() // trailing
+
+var (
+	vd = bad() //nolint:forbidigo
+	// doc of ve
+	ve = bad() // want
+)
+
+var (
+	vf = bad() //nolint:forbidigo
+	vg = bad() // trailing
+	// c
+)
+
+func B1() {
+	_ = bad() //nolint:forbidigo
+	_ = bad() // want
+}
+
+func B2() {
+	x := 1 //nolint:forbidigo
+	// doc L76
+	_ = bad() // want
+	_ = x
+}
+
+func B3() {
+	_ = 1     //nolint:forbidigo
+	_ = bad() // want
+}
+
+const (
+	c1 = "a" //nolint:forbidigo
+	c2 = "b" // trailing
+)
+
+func B4() {
+	_ = []string{
+		bad(), //nolint:forbidigo
+		bad(), // want
+	}
+}
+
+func B5() {
+	//nolint:forbidigo
+	// c
+	_ = bad()
+}
+
+func B6() {
+	//nolint:gosec
+	/* x */   //nolint:forbidigo
+	_ = bad() // want
+}

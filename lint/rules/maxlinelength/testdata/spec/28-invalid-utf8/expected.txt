@@ -1,0 +1,3 @@
+a.go:2:33: illegal UTF-8 encoding (typecheck)
+a.go:2:33: illegal UTF-8 encoding (typecheck)
+a.go:2:34: illegal UTF-8 encoding (typecheck)
