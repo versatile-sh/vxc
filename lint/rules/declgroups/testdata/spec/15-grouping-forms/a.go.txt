@@ -1,0 +1,19 @@
+package p
+
+import (
+	"fmt"
+)
+
+const ()
+const (
+	A = 1
+)
+const B = 2
+
+var (
+	X = fmt.Sprint()
+)
+var Y = 1
+var Z = 2
+
+type T int

@@ -1,0 +1,1 @@
+Single: grouped and empty declarations count, the issue sits at the second declaration whatever its form, and one declaration of a kind passes.

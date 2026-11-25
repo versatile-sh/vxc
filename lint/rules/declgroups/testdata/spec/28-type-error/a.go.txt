@@ -1,0 +1,4 @@
+package p
+
+var A int = "x"
+var B = undefined

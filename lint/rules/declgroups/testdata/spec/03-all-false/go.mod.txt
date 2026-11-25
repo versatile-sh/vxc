@@ -1,0 +1,3 @@
+module spec.example/allfalse
+
+go 1.24

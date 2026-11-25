@@ -1,0 +1,1 @@
+Only const-require-grouping: one issue at the first ungrouped top-level const declaration, a related line at each later ungrouped one; grouped ones and function-level declarations ignored.

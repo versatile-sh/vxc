@@ -1,0 +1,3 @@
+module spec.example/groupingforms
+
+go 1.24

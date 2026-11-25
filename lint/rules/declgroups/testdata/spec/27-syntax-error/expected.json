@@ -1,0 +1,18 @@
+[
+ {
+  "linter": "typecheck",
+  "text": "expected ')', found newline",
+  "file": "a.go",
+  "line": 3,
+  "column": 11,
+  "offset": 0
+ },
+ {
+  "linter": "typecheck",
+  "text": "expected ';', found 'var'",
+  "file": "a.go",
+  "line": 4,
+  "column": 1,
+  "offset": 0
+ }
+]
