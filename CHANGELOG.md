@@ -33,6 +33,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - A v1 `.golangci.yml` exclude rule matches its `text` and `source` case-insensitively, as golangci-lint 2.15.0 does, unless `issues.exclude-case-sensitive` is true: `DON'T USE` drops `don't use`. `path` stays case-sensitive.
 - vxlint lints the Go files directly in a `vendor` directory, as `go list ./...` and golangci-lint 2.15.0 do, and still skips every directory below it; it skipped the whole `vendor` directory. `vendor/modules.txt` makes no difference to either.
 - A version 2 `.golangci.yml` read directly that enables no linter and no formatter (`linters.default: none` with nothing enabled, or every enabled linter disabled) is a config error, `no linters enabled`, exit 3, as golangci-lint 2.15.0 refuses it; vxlint ran nothing and exited 0.
+- The typed engine passes the `.go` files the build excludes (build tags, `_windows.go` style suffixes, `//go:build ignore`, a file that imports "C" with cgo off) to every analyzer as `Pass.IgnoredFiles`, as `go/analysis` drivers and golangci-lint 2.15.0 do: go vet's `buildtag` now checks them (`b_windows.go:2:1: buildtag: +build lines do not match //go:build condition`). The files are part of the typed cache key, so editing one rechecks the package.
 
 ### Added
 
