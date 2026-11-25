@@ -1,0 +1,3 @@
+package p
+var x = "{{rep a 65525}}"
+// after

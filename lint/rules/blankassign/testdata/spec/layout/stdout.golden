@@ -1,0 +1,29 @@
+layout.go:6:2: declaration has 4 blank identifiers (dogsled)
+	_,
+	^
+layout.go:13:18: declaration has 4 blank identifiers (dogsled)
+	/* 日本語 */ _, _, _, _ = four()
+	                ^
+layout.go:16:18: declaration has 4 blank identifiers (dogsled)
+func OneLine() { _, _, _, _ = four() }
+                 ^
+layout.go:21:2: declaration has 4 blank identifiers (dogsled)
+	_, _, _, _ = four()
+	^
+layout.go:25:2: declaration has 3 blank identifiers (dogsled)
+	_, _, _ = four()
+	^
+layout.go:26:2: declaration has 3 blank identifiers (dogsled)
+	_, _, _ = four()
+	^
+layout.go:30:13: declaration has 3 blank identifiers (dogsled)
+	/* 🙂 */ x, _, _, _ := four()
+	           ^
+layout.go:34:15: declaration has 3 blank identifiers (dogsled)
+func Same() { _, _, _ = four(); _, _, _ = four() }
+              ^
+layout.go:34:33: declaration has 3 blank identifiers (dogsled)
+func Same() { _, _, _ = four(); _, _, _ = four() }
+                                ^
+9 issues:
+* dogsled: 9
