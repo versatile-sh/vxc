@@ -1,0 +1,27 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- clean-logf/a.go --
+package m
+
+import "fmt"
+
+func Logf(format string, args ...any) { fmt.Printf(format, args...) }
+-- log/a.go --
+package m
+
+import "fmt"
+
+func Log(format string, args ...any) { fmt.Printf(format, args...) }
+-- test-log/a.go --
+package m
+-- test-log/a_test.go --
+package m
+
+import "fmt"
+
+func Log(format string, args ...any) { fmt.Printf(format, args...) }
+-- expected --
+log/a.go:5:1: printf-like formatting function 'Log' should be named 'Logf' (goprintffuncname)
+test-log/a_test.go:5:1: printf-like formatting function 'Log' should be named 'Logf' (goprintffuncname)

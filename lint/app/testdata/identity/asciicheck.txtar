@@ -1,0 +1,38 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- clean-ascii/a.go --
+package m
+
+var cafe = 1
+
+var _ = cafe
+-- clean-string/a.go --
+package m
+
+var s = "café"
+-- func/a.go --
+package m
+
+func naïve() {}
+
+var _ = naïve
+-- test-var/a.go --
+package m
+-- test-var/a_test.go --
+package m
+
+var café = 1
+
+var _ = café
+-- var/a.go --
+package m
+
+var café = 1
+
+var _ = café
+-- expected --
+func/a.go:3:6: identifier "naïve" contain non-ASCII character: U+00EF 'ï' (asciicheck)
+test-var/a_test.go:3:5: identifier "café" contain non-ASCII character: U+00E9 'é' (asciicheck)
+var/a.go:3:5: identifier "café" contain non-ASCII character: U+00E9 'é' (asciicheck)

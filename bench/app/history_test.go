@@ -7,6 +7,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/versatile-sh/vxc/bench/measure"
 )
 
 func historyLines(t *testing.T, path string) []map[string]any {
@@ -79,13 +82,51 @@ func TestCompareAppendsABaselineRowAndATooledRowWithTheRatioInterval(t *testing.
 	if rules, _ := rows[0]["rules"].([]any); len(rules) != 2 {
 		t.Errorf("rules = %v", rows[0]["rules"])
 	}
-	if p, ok := rows[1]["p_value"].(float64); !ok || p <= 0 || p > 0.05 || rows[0]["p_value"] != nil || rows[1]["mode"] != "cold" {
+	if p, ok := rows[1]["p_value"].(float64); !ok || p <= 0 || p > 1 || rows[0]["p_value"] != nil || rows[1]["mode"] != "cold" {
 		t.Errorf("p = %v on the tooled row, %v on the baseline, mode %v", rows[1]["p_value"], rows[0]["p_value"], rows[1]["mode"])
 	}
 	for i, r := range rows {
 		if ci, ok := r["ci95"].([]any); !ok || len(ci) != 2 || ci[0].(float64) > r["median_s"].(float64) || ci[1].(float64) < r["median_s"].(float64) {
 			t.Errorf("row %d: median %v outside ci95 %v", i, r["median_s"], r["ci95"])
 		}
+	}
+}
+
+func fixedSamples(walls ...time.Duration) []measure.Sample {
+	out := make([]measure.Sample, len(walls))
+	for i, w := range walls {
+		out[i] = measure.Sample{Wall: w, MaxRSSKiB: 1024}
+	}
+	return out
+}
+
+func TestCompareRowsCarryTheSignificanceOfFixedSamples(t *testing.T) {
+	ms := time.Millisecond
+	hist := filepath.Join(t.TempDir(), "history.jsonl")
+	slow := fixedSamples(100*ms, 101*ms, 102*ms, 103*ms, 104*ms, 105*ms)
+	fast := fixedSamples(1*ms, 2*ms, 3*ms, 4*ms, 5*ms, 6*ms)
+	h := historyFlags{file: hist, session: "s-fixed"}
+	meta := compareMeta{dir: t.TempDir(), corpus: "tiny", mode: "cold", resamples: 10000, seed: 1, findings: -1}
+	if err := h.appendCompare([2][]measure.Sample{slow, fast}, [2][]string{{"sleep"}, {"true"}}, meta); err != nil {
+		t.Fatal(err)
+	}
+	rows := historyLines(t, hist)
+	if len(rows) != 2 {
+		t.Fatalf("rows = %v", rows)
+	}
+	p, ok := rows[1]["p_value"].(float64)
+	if !ok || p <= 0 || p > 0.01 || rows[0]["p_value"] != nil {
+		t.Errorf("p = %v on the tooled row, %v on the baseline", rows[1]["p_value"], rows[0]["p_value"])
+	}
+	if r, _ := rows[1]["ratio"].(float64); r < 20 || r > 100 {
+		t.Errorf("ratio = %v, want the baseline median over the tooled median", rows[1]["ratio"])
+	}
+	same := fixedSamples(10*ms, 11*ms, 12*ms, 13*ms, 14*ms, 15*ms)
+	if err := h.appendCompare([2][]measure.Sample{same, same}, [2][]string{{"sleep"}, {"true"}}, meta); err != nil {
+		t.Fatal(err)
+	}
+	if p, _ := historyLines(t, hist)[3]["p_value"].(float64); p < 0.5 {
+		t.Errorf("p = %v for identical samples, want no significance", p)
 	}
 }
 

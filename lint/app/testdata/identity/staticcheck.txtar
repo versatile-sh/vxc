@@ -1,0 +1,177 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- sa4006/a.go --
+package m
+
+func g() int { return 1 }
+
+func F() int {
+	x := g()
+	x = 2
+	return x
+}
+-- sa1019/a.go --
+package m
+
+import "strings"
+
+func F(s string) string { return strings.Title(s) }
+-- sa4010/a.go --
+package m
+
+func F(s []int) []int {
+	s = append(s, 1)
+	return nil
+}
+-- sa5001/a.go --
+package m
+
+import "os"
+
+func F() {
+	f, err := os.Open("x")
+	defer f.Close()
+	if err != nil {
+		return
+	}
+}
+-- sa4000/a.go --
+package m
+
+func F(x int) bool { return x == x }
+-- sa9003/a.go --
+package m
+
+func F(x int) {
+	if x > 0 {
+	} else {
+		println(x)
+	}
+}
+-- sa1006/a.go --
+package m
+
+import "fmt"
+
+func F(s string) { fmt.Printf(s) }
+-- sa6005/a.go --
+package m
+
+import "strings"
+
+func F(a, b string) bool { return strings.ToLower(a) == strings.ToLower(b) }
+-- s1000/a.go --
+package m
+
+func F(c chan int) {
+	select {
+	case x := <-c:
+		_ = x
+	}
+}
+-- s1002/a.go --
+package m
+
+func F(b bool) bool { return b == true }
+-- s1005/a.go --
+package m
+
+func F(m map[string]int) {
+	for k, _ := range m {
+		_ = k
+	}
+}
+-- s1011/a.go --
+package m
+
+func F(a, b []int) []int {
+	for _, x := range b {
+		a = append(a, x)
+	}
+	return a
+}
+-- s1021/a.go --
+package m
+
+func F() int {
+	var x int
+	x = 1
+	return x
+}
+-- s1039/a.go --
+package m
+
+import "fmt"
+
+func F() string { return fmt.Sprintf("x") }
+-- st1005/a.go --
+package m
+
+import "errors"
+
+var ErrX = errors.New("Something failed.")
+-- st1006/a.go --
+package m
+
+type T struct{}
+
+func (self T) M() {}
+-- st1008/a.go --
+package m
+
+func F() (error, int) { return nil, 0 }
+-- st1017/a.go --
+package m
+
+func F(x int) bool { return 1 == x }
+-- qf1003/a.go --
+package m
+
+func F(x int) {
+	if x == 1 {
+		println("a")
+	} else if x == 2 {
+		println("b")
+	} else {
+		println("c")
+	}
+}
+-- qf1008/a.go --
+package m
+
+import "time"
+
+type T struct{ time.Time }
+
+func F(t T) int { return t.Time.Year() }
+-- clean-used/a.go --
+package m
+
+func F() int {
+	x := 1
+	x++
+	return x
+}
+-- expected --
+qf1003/a.go:4:2: QF1003: could use tagged switch on x (staticcheck)
+qf1008/a.go:7:28: QF1008: could remove embedded field "Time" from selector (staticcheck)
+s1000/a.go:4:2: S1000: should use a simple channel send/receive instead of select with a single case (staticcheck)
+s1002/a.go:3:30: S1002: should omit comparison to bool constant, can be simplified to b (staticcheck)
+s1005/a.go:4:9: S1005: unnecessary assignment to the blank identifier (staticcheck)
+s1011/a.go:4:2: S1011: should replace loop with a = append(a, b...) (staticcheck)
+s1021/a.go:4:2: S1021: should merge variable declaration with assignment on next line (staticcheck)
+s1039/a.go:5:26: S1039: unnecessary use of fmt.Sprintf (staticcheck)
+sa1006/a.go:5:20: SA1006: printf-style function with dynamic format string and no further arguments should use print-style function instead (staticcheck)
+sa1019/a.go:5:34: SA1019: strings.Title has been deprecated since Go 1.18 and an alternative has been available since Go 1.0: The rule Title uses for word boundaries does not handle Unicode punctuation properly. Use golang.org/x/text/cases instead.  (staticcheck)
+sa4000/a.go:3:29: SA4000: identical expressions on the left and right side of the '==' operator (staticcheck)
+sa4006/a.go:6:2: SA4006: this value of x is never used (staticcheck)
+sa4010/a.go:4:2: SA4006: this value of s is never used (staticcheck)
+sa5001/a.go:7:2: SA5001: should check error returned from os.Open() before deferring f.Close() (staticcheck)
+sa6005/a.go:5:35: SA6005: should use strings.EqualFold instead (staticcheck)
+st1005/a.go:5:12: ST1005: error strings should not be capitalized (staticcheck)
+st1005/a.go:5:12: ST1005: error strings should not end with punctuation or newlines (staticcheck)
+st1006/a.go:5:7: ST1006: receiver name should be a reflection of its identity; don't use generic names such as "this" or "self" (staticcheck)
+st1008/a.go:3:11: ST1008: error should be returned as the last argument (staticcheck)
+st1017/a.go:3:29: ST1017: don't use Yoda conditions (staticcheck)

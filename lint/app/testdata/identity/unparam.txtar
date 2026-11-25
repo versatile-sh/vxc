@@ -1,0 +1,36 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- always-same/a.go --
+package m
+
+func f(a, b int) int {
+	c := a * 2
+	c++
+	return c
+}
+
+// F calls f.
+func F() int { return f(1, 2) + f(3, 2) }
+-- clean-exported/a.go --
+package m
+
+// F ignores b.
+func F(a, b int) int { return a }
+-- test-always-same/a.go --
+package m
+-- test-always-same/a_test.go --
+package m
+
+func f(a, b int) int {
+	c := a * 2
+	c++
+	return c
+}
+
+// F calls f.
+func F() int { return f(1, 2) + f(3, 2) }
+-- expected --
+always-same/a.go:3:11: f - b is unused (unparam)
+test-always-same/a_test.go:3:11: f - b is unused (unparam)

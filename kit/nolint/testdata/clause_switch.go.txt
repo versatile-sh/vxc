@@ -1,0 +1,12 @@
+package p
+
+func bad() {}
+
+func C1(c int) {
+	switch c {
+	case 1:
+		var _ = bad() //nolint:forbidigo
+		var _ = bad() // trailing
+	}
+	_ = 0
+}

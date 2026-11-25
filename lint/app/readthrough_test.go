@@ -1,7 +1,10 @@
 package app_test
 
 import (
+	"fmt"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -145,5 +148,187 @@ func TestADirectoryMayBeGivenAsAGoPackagePattern(t *testing.T) {
 	dots, _, _ := lintIn(dir+"/...", "-delegate=false")
 	if plain == "" || plain != dots {
 		t.Errorf("dir/... gave %q, want %q", dots, plain)
+	}
+}
+
+func TestGolangciReadThroughCapsEachLinterAndMatchesThePeer(t *testing.T) {
+	files := map[string]string{}
+	for i := range 55 {
+		files[fmt.Sprintf("f%02d.go", i)] = "package m\n\nfunc init() {}\n"
+	}
+	cases := []struct {
+		name, extra string
+		want        int
+	}{
+		{"the default cap is fifty", "", 50},
+		{"zero lifts the cap", "  max-issues-per-linter: 0\n", 55},
+		{"a limit of two", "  max-issues-per-linter: 2\n", 2},
+		{"the same-text cap runs first", "  max-issues-per-linter: 10\n  max-same-issues: 4\n", 4},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			dir := module(t)
+			write(t, dir, files)
+			cfg := "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nissues:\n" + sameLimit(c.extra) + c.extra
+			write(t, dir, map[string]string{".golangci.yml": cfg})
+			out, errOut, err := lintIn(dir, "-delegate=false")
+			if failed(err) {
+				t.Fatalf("%v: %s", err, errOut)
+			}
+			if got := strings.Count(out, "init"); got != c.want {
+				t.Fatalf("%d findings, want %d:\n%s", got, c.want, out)
+			}
+			if _, err := exec.LookPath("golangci-lint"); testing.Short() || err != nil {
+				return
+			}
+			peer := peerRun(t, dir)
+			if got := strings.Count(peer, "(gochecknoinits)"); got != c.want {
+				t.Fatalf("golangci-lint reports %d, want %d", got, c.want)
+			}
+		})
+	}
+}
+
+func TestGolangciReadThroughCapKeepsThePeersSurvivorsAcrossPackages(t *testing.T) {
+	files := map[string]string{}
+	for _, d := range []string{"", "aaa/", "zzz/"} {
+		pkg := "m"
+		if d != "" {
+			pkg = strings.TrimSuffix(d, "/")
+		}
+		for i := range 30 {
+			files[fmt.Sprintf("%sf%02d.go", d, i)] = "package " + pkg + "\n\nfunc init() {}\n"
+		}
+	}
+	dir := module(t)
+	write(t, dir, files)
+	write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nissues:\n  max-same-issues: 0\n"})
+	out, errOut, err := lintIn(dir, "-delegate=false")
+	if failed(err) {
+		t.Fatalf("%v: %s", err, errOut)
+	}
+	got := survivorsByDir(dir, out)
+	want := map[string]int{".": 30, "aaa": 20}
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Fatalf("survivors %v, want %v", got, want)
+	}
+	if _, err := exec.LookPath("golangci-lint"); testing.Short() || err != nil {
+		return
+	}
+	peer := peerRun(t, dir)
+	if fmt.Sprint(survivorsByDir(dir, peer)) != fmt.Sprint(got) {
+		t.Fatalf("golangci-lint keeps %v, vxc keeps %v", survivorsByDir(dir, peer), got)
+	}
+}
+
+func peerRun(t *testing.T, dir string) string {
+	t.Helper()
+	cmd := exec.CommandContext(t.Context(), "golangci-lint", "run", "--allow-parallel-runners")
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), "GOLANGCI_LINT_CACHE="+t.TempDir())
+	peer, _ := cmd.Output()
+	return string(peer)
+}
+
+func TestGolangciReadThroughCapKeepsThePeersAnalyzerOrder(t *testing.T) {
+	cases := []struct{ name, linter, body, tail string }{
+		{"govet", "govet", "package m\n\nimport \"fmt\"\n\nfunc F%02d() {\n\tx := 1\n\tx = x\n\tfmt.Printf(\"%%d\", \"s\")\n}\n", ""},
+		{"staticcheck", "staticcheck", "package m\n\nimport \"strings\"\n\nfunc F%02d(b bool) string {\n\tif b == true {\n\t\treturn \"\"\n\t}\n\treturn strings.Title(\"x\")\n}\n", ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			files := map[string]string{}
+			for i := range 30 {
+				files[fmt.Sprintf("f%02d.go", i)] = fmt.Sprintf(c.body, i)
+			}
+			dir := module(t)
+			write(t, dir, files)
+			write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [" + c.linter + "]\nissues:\n  max-same-issues: 0\n"})
+			out, errOut, err := lint("-delegate=false", "-no-cache", dir)
+			if failed(err) {
+				t.Fatalf("%v: %s", err, errOut)
+			}
+			if _, err := exec.LookPath("golangci-lint"); testing.Short() || err != nil {
+				return
+			}
+			got, want := analyzerCounts(out), analyzerCounts(peerRun(t, dir))
+			if fmt.Sprint(got) != fmt.Sprint(want) {
+				t.Fatalf("golangci-lint keeps %v, vxc keeps %v", want, got)
+			}
+		})
+	}
+}
+
+func analyzerCounts(out string) map[string]int {
+	by := map[string]int{}
+	for line := range strings.SplitSeq(out, "\n") {
+		if _, rest, ok := strings.Cut(line, ".go:"); ok {
+			_, msg, _ := strings.Cut(rest, " ")
+			name, _, _ := strings.Cut(strings.TrimPrefix(msg, "warning: "), ":")
+			by[name]++
+		}
+	}
+	return by
+}
+
+func survivorsByDir(dir, out string) map[string]int {
+	by := map[string]int{}
+	for line := range strings.SplitSeq(out, "\n") {
+		path, rest, _ := strings.Cut(line, ".go:")
+		if !strings.Contains(rest, "don't use `init`") {
+			continue
+		}
+		path += ".go"
+		if !filepath.IsAbs(path) {
+			path = filepath.Join(dir, path)
+		}
+		rel, err := filepath.Rel(dir, path)
+		if err != nil {
+			continue
+		}
+		by[filepath.Dir(rel)]++
+	}
+	return by
+}
+
+func sameLimit(extra string) string {
+	if strings.Contains(extra, "max-same-issues") {
+		return ""
+	}
+	return "  max-same-issues: 0\n"
+}
+
+func TestGolangciDelegationIgnoresUserOutputFormats(t *testing.T) {
+	if _, err := exec.LookPath("golangci-lint"); testing.Short() || err != nil {
+		t.Skip("golangci-lint is not installed")
+	}
+	src := "package m\n\nfunc f(a bool) int {\n\tif a {\n\t\tprintln()\n\t\treturn 1\n\t}\n\treturn 2\n}\n"
+	cases := []struct{ name, output string }{
+		{"text to stdout", "output:\n  formats:\n    text:\n      path: stdout\n"},
+		{"tab to stdout", "output:\n  formats:\n    tab:\n      path: stdout\n"},
+		{"json to stderr", "output:\n  formats:\n    json:\n      path: stderr\n"},
+	}
+	var plain string
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			dir := module(t)
+			write(t, dir, map[string]string{
+				".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [nlreturn]\n" + c.output,
+				"d.go":          src,
+			})
+			out, errOut, err := lintIn(dir)
+			out = strings.ReplaceAll(out, dir, "")
+			if failed(err) {
+				t.Fatalf("%v: %s", err, errOut)
+			}
+			if !strings.Contains(out, "d.go:6:3: return with no blank line before") {
+				t.Fatalf("stdout %q, want the nlreturn finding; stderr %s", out, errOut)
+			}
+			if plain == "" {
+				plain = out
+			} else if out != plain {
+				t.Fatalf("stdout %q differs from %q", out, plain)
+			}
+		})
 	}
 }
