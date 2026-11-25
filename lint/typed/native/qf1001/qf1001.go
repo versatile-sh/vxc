@@ -71,18 +71,18 @@ func run(pass *analysis.Pass) (any, error) {
 		if !ok || hasFloats(expr) {
 			return
 		}
-		neg := negateDeMorgan(expr, false)
-		negr := negateDeMorgan(expr, true)
-		nc, ok := copyExpr(neg)
+		neg := check.NegateDeMorgan(expr, false)
+		negr := check.NegateDeMorgan(expr, true)
+		nc, ok := check.CopyExpr(neg)
 		if !ok {
 			return
 		}
-		ns := simplifyParentheses(nc)
-		nrc, ok := copyExpr(negr)
+		ns := check.SimplifyParentheses(nc)
+		nrc, ok := check.CopyExpr(negr)
 		if !ok {
 			return
 		}
-		nrs := simplifyParentheses(nrc)
+		nrs := check.SimplifyParentheses(nrc)
 		var bn, bnr, bns, bnrs string
 		if parenthesized[node] {
 			bn = render(&ast.ParenExpr{X: neg})

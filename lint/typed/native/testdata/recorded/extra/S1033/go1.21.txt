@@ -1,3 +1,4 @@
+S1002 shapes/shapes.go:32:20..502: "should omit comparison to bool constant, can be simplified to ok" category="" url="" fix "Simplify bool comparison" [shapes/shapes.go:32:20..502 -> "ok"]
 S1033 shapes/shapes.go:12:2..235: "unnecessary guard around call to delete" category="" url="" fix "Remove guard" [shapes/shapes.go:12:2..257 -> "(delete)(m, k)"]
 S1033 shapes/shapes.go:15:2..279: "unnecessary guard around call to delete" category="" url="" fix "Remove guard" [shapes/shapes.go:15:2..308 -> "delete(m, k)"]
 S1033 shapes/shapes.go:20:2..330: "unnecessary guard around call to delete" category="" url="" fix "Remove guard" [shapes/shapes.go:20:2..360 -> "delete(m, k)"]
