@@ -198,3 +198,40 @@ func TestCommentInEmptyResultListKeepsTheOutputParseable(t *testing.T) {
 		}
 	}
 }
+
+func TestSinglePassImportLineCommentsAtEOF(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module example.com/m\n\ngo 1.22\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	name := filepath.Join(dir, "x.go")
+	src := []byte("package A\nimport\"\"//0\nimport\"\"//0000000000000000")
+	p := fullChainPipeline(t, dir)
+	got, err := p.File(context.Background(), name, src, false, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	exact := *p
+	exact.Exact = true
+	want, err := exact.File(context.Background(), name, src, false, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got.Out, want.Out) {
+		t.Fatalf("single pass differs from the plain chain\n%s\n---\n%s", got.Out, want.Out)
+	}
+	if string(got.Out) != "package A\n\n//0000000000000000\n" {
+		t.Fatalf("unexpected output %q", got.Out)
+	}
+}
+
+func fullChainPipeline(tb testing.TB, dir string) *format.Pipeline {
+	tb.Helper()
+	for _, p := range fuzzPipelines(tb, dir) {
+		if p.GoFmt != nil && p.GoFumpt != nil && p.GoImports != nil && p.Gci != nil {
+			return p
+		}
+	}
+	tb.Fatal("no pipeline runs gofmt, gofumpt, goimports and gci together")
+	return nil
+}
