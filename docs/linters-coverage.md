@@ -16,7 +16,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
-| syntax linters | 3 | 5 | 4 | 0 | 35 | 47 |
+| syntax linters | 4 | 5 | 3 | 0 | 35 | 47 |
 | typed linters | 4 | 10 | 1 | 0 | 53 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
@@ -52,7 +52,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | goprintffuncname | 113 | hosted | `typed goprintffuncname` | `github.com/golangci/go-printf-func-name` | v0.1.1 | MIT | A | Syntax |  |  |  |  |
 | gci (formatter) | 111 | vxfmt | `vxfmt` | `github.com/daixiang0/gci` | v0.13.7 | BSD-3-Clause | F | Syntax |  |  |  | gci v0.14.0 (golangci-lint embeds v0.13.7) |
 | nilerr | 110 | hosted | `typed nilerr` | `github.com/gostaticanalysis/nilerr` | v0.1.2 | MIT | A | TypesInfo |  | yes |  |  |
-| depguard | 109 | partial | `deny-import` | `github.com/OpenPeeDeeP/depguard/v2` | v2.2.1 | GPL-3.0 | A | Syntax |  |  |  | deny lists and file filters; not yet: `allow` lists; upstream is GPL-3.0, so reimplemented, not hosted; a `.golangci.yml` read directly delegates it to golangci-lint when its options go beyond the native rule |
+| depguard | 109 | native | `import-policy` | `github.com/OpenPeeDeeP/depguard/v2` | v2.2.1 | GPL-3.0 | A | Syntax |  |  |  | the policies with list-mode, files, allow, deny, $gostd, ${base-path} and ${config-path}, and run.relative-path-mode; 105 of the 115 cases of its black-box specification are identical, the other 10 are host behaviour documented in lint/rules/importpolicy/SPEC.md |
 | usestdlibvars | 109 | missing |  | `github.com/sashamelentyev/usestdlibvars` | v1.29.0 | MIT | A | Syntax |  |  |  |  |
 | bidichk | 108 | missing |  | `github.com/breml/bidichk` | v0.3.4 | MIT | A | Syntax |  |  |  |  |
 | wastedassign | 107 | native | `typed wastedassign` | `github.com/sanposhiho/wastedassign/v2` | v2.1.0 | MIT | A | TypesInfo |  | yes |  |  |

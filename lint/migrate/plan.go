@@ -46,6 +46,7 @@ type plan struct {
 	forbidSet    bool
 	noTests      bool
 	denyOn       bool
+	policy       *outImportPolicy
 	deny         []denyList
 	exclude      []string
 	excludeRE    []string

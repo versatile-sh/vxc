@@ -2,7 +2,7 @@ Sources
   .golangci.yml  golangci-lint v2
 
 Migrated (22)
-  depguard -> deny-import
+  depguard -> import-policy
   lll -> max-line-length
   dogsled -> blank-assign
   nonamedreturns -> named-result
@@ -49,10 +49,11 @@ rules:
   layout: "off"
   no-init: "off"
   forbid-call: error
-  deny-import: error
+  deny-import: "off"
   max-line-length: error
   blank-assign: error
   named-result: error
+  import-policy: error
   nolint-unused: error
 options:
   forbid-call:
@@ -60,8 +61,8 @@ options:
       - match: ^(fmt\.Print(|f|ln)|print|println)$
     exclude-dirs: []
     exclude-files: []
-  deny-import:
-    lists: []
+  import-policy:
+    policies: {}
   named-result: {}
 typed:
   - asciicheck

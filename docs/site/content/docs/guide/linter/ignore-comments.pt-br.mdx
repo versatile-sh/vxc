@@ -6,7 +6,7 @@ source: "docs/configuration.md"
 
 {/* i18n-meta:eed0350b4076 */}
 
-{/* i18n-section:61aff496c243 */}
+{/* i18n-section:8f49b5d327fa */}
 
 `vxlint` lê comentários `//nolint` com a semântica do golangci-lint, sem nenhuma configuração.
 
@@ -19,7 +19,7 @@ source: "docs/configuration.md"
 | `func f() { //nolint:rule` | Na primeira linha de uma declaração, silencia só aquela linha: o golangci-lint não estende uma diretiva no fim da linha ao corpo |
 | `//nolint:rule` antes da cláusula `package` | Silencia a regra da primeira linha desse bloco de comentário até o fim da última declaração |
 
-Uma explicação no fim é permitida: `//nolint:forbidigo // motivo`. Os nomes são ids de regra do vxlint, e os nomes de linter do golangci-lint são mapeados: `gochecknoinits` é `no-init`, `forbidigo` é `forbid-call` e `depguard` é `deny-import`, `lll` é `max-line-length`, `dogsled` é `blank-assign`. Nomes de outros linters são ignorados. Uma diretiva num statement dentro de uma função silencia só aquele statement, não a declaração.
+Uma explicação no fim é permitida: `//nolint:forbidigo // motivo`. Os nomes são ids de regra do vxlint, e os nomes de linter do golangci-lint são mapeados: `gochecknoinits` é `no-init`, `forbidigo` é `forbid-call` e `depguard` é `deny-import` e `import-policy`, `lll` é `max-line-length`, `dogsled` é `blank-assign`. Nomes de outros linters são ignorados. Uma diretiva num statement dentro de uma função silencia só aquele statement, não a declaração.
 
 `doc-comment` já trata `//nolint:rule` como diretiva, não como texto de documentação.
 

@@ -233,9 +233,9 @@
    "default": false,
    "deprecated": false,
    "uses": 109,
-   "status": "partial",
-   "vxlint": "deny-import",
-   "note": "deny lists and file filters; not yet: `allow` lists; upstream is GPL-3.0, so reimplemented, not hosted; a `.golangci.yml` read directly delegates it to golangci-lint when its options go beyond the native rule"
+   "status": "native",
+   "vxlint": "import-policy",
+   "note": "the policies with list-mode, files, allow, deny, $gostd, ${base-path} and ${config-path}, and run.relative-path-mode; 105 of the 115 cases of its black-box specification are identical, the other 10 are host behaviour documented in lint/rules/importpolicy/SPEC.md"
   },
   {
    "name": "dogsled",

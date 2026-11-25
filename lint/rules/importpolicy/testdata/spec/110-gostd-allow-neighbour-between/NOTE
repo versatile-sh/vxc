@@ -1,0 +1,1 @@
+Allow list with $gostd and go.etcd.io: the entry sorts between go and go/ast, so go/... and gofmt lose their stdlib neighbour.

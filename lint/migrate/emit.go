@@ -63,12 +63,13 @@ type outBlank struct {
 }
 
 type outOptions struct {
-	ForbidCall  *outForbid           `yaml:"forbid-call,omitempty"`
-	DenyImport  *outDeny             `yaml:"deny-import,omitempty"`
-	BlankAssign *outBlank            `yaml:"blank-assign,omitempty"`
-	LongLines   *outLong             `yaml:"max-line-length,omitempty"`
-	Nolint      *nolint.Options      `yaml:"nolint-unused,omitempty"`
-	NamedResult *namedresult.Options `yaml:"named-result,omitempty"`
+	ForbidCall   *outForbid           `yaml:"forbid-call,omitempty"`
+	DenyImport   *outDeny             `yaml:"deny-import,omitempty"`
+	BlankAssign  *outBlank            `yaml:"blank-assign,omitempty"`
+	LongLines    *outLong             `yaml:"max-line-length,omitempty"`
+	ImportPolicy *outImportPolicy     `yaml:"import-policy,omitempty"`
+	Nolint       *nolint.Options      `yaml:"nolint-unused,omitempty"`
+	NamedResult  *namedresult.Options `yaml:"named-result,omitempty"`
 }
 
 type outFile struct {
@@ -139,7 +140,8 @@ func (p *plan) render() (string, error) {
 		opts.BlankAssign = &outBlank{p.blankMax}
 	}
 	opts.NamedResult = p.namedResult
-	if opts.ForbidCall != nil || opts.DenyImport != nil || opts.BlankAssign != nil || opts.LongLines != nil || opts.Nolint != nil || opts.NamedResult != nil {
+	opts.ImportPolicy = p.policy
+	if opts.ForbidCall != nil || opts.DenyImport != nil || opts.BlankAssign != nil || opts.LongLines != nil || opts.Nolint != nil || opts.NamedResult != nil || opts.ImportPolicy != nil {
 		out.Options = &opts
 	}
 	var buf bytes.Buffer

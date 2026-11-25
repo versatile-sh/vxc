@@ -1,0 +1,22 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        a-last-wins:
+          deny: [{pkg: "fmt", desc: first}, {pkg: "fmt", desc: second}]
+        b-std-after:
+          deny: [{pkg: "fmt", desc: lit}, {pkg: $gostd, desc: std}]
+        c-std-before:
+          deny: [{pkg: $gostd, desc: std}, {pkg: "fmt", desc: lit}]
+        d-two-std:
+          deny: [{pkg: $gostd, desc: one}, {pkg: $gostd, desc: two}]
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
