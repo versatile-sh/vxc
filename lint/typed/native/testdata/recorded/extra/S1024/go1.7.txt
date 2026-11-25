@@ -1,0 +1,2 @@
+S1024 shapes/new.go:8:6..97: "should use time.Until instead of t.Sub(time.Now())" category="" url="" fix "Replace with call to time.Until" [shapes/new.go:8:6..97 -> "time.Until(t)"]
+S1024 shapes/newest.go:8:6..99: "should use time.Until instead of t.Sub(time.Now())" category="" url="" fix "Replace with call to time.Until" [shapes/newest.go:8:6..99 -> "time.Until(t)"]

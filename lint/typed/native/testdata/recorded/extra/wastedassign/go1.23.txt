@@ -1,3 +1,4 @@
+S1021 shapes/shapes.go:35:2..440: "should merge variable declaration with assignment on next line" category="" url="" fix "Merge declaration with assignment" [shapes/shapes.go:35:2..463 -> "var arr [3]int = [3]int{1, 2, 3}"]
 wastedassign flow/flow.go:10:3..0: "assigned to x, but reassigned without using the value" category="" url=""
 wastedassign flow/flow.go:32:2..0: "assigned to v, but reassigned without using the value" category="" url=""
 wastedassign flow/flow.go:35:4..0: "assigned to v, but reassigned without using the value" category="" url=""

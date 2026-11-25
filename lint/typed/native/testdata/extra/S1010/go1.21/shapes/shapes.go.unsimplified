@@ -1,0 +1,43 @@
+package shapes
+
+import (
+	"example.com/lib"
+	. "example.com/lib"
+)
+
+func slices(s, u []int, a int, str string, arr [4]int, p *[4]int, t lib.T) {
+	_ = s[:len(s)]
+	_ = s[a:len(s)]
+	_ = s[1:len(s)]
+	_ = s[:len((s))]
+	_ = s[:(len(s))]
+	_ = (s)[:len(s)]
+	_ = (s)[a:len(s)]
+	_ = s[:(len)(s)]
+	_ = s[a:len(s):len(s)]
+	_ = s[:len(u)]
+	_ = s[:len(s)-1]
+	_ = s[:]
+	_ = s[a:]
+	_ = str[:len(str)]
+	_ = arr[:len(arr)]
+	_ = p[:len(p)]
+	_ = t.F[:len(t.F)]
+	_ = V[:len(lib.V)]
+	_ = V[:len(V)]
+	_ = lib.V[:len(lib.V)]
+	_ = s[len(s):len(s)]
+	_ = s[:cap(s)]
+	{
+		len := func([]int) int { return 0 }
+		_ = s[:len(s)]
+	}
+	{
+		s := u
+		_ = s[:len(s)]
+	}
+}
+
+func generic[S ~[]E, E any](x S) S {
+	return x[:len(x)]
+}

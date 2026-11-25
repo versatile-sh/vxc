@@ -1,4 +1,5 @@
 S1000 shapes/shapes.go:47:3..617: "should use a simple channel send/receive instead of select with a single case" category="" url=""
+S1023 shapes/shapes.go:62:4..789: "redundant return statement" category="" url=""
 SA4011 shapes/shapes.go:49:4..644: "ineffective break statement. Did you mean to break out of the outer loop?" category="" url=""
 SA9001 shapes/gen.go:7:3..117: "defers in this range loop won't run unless the channel gets closed" category="" url=""
 SA9001 shapes/shapes.go:101:3..1225: "defers in this range loop won't run unless the channel gets closed" category="" url=""

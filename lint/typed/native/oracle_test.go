@@ -289,7 +289,7 @@ func annotated(t *testing.T, dir, check string, res typed.Result) {
 	t.Helper()
 	want := expectations(t, dir)
 	for _, f := range res.Findings {
-		if f.Rule != check {
+		if f.Rule != check || strings.HasPrefix(f.Message, check+"(related information): ") {
 			continue
 		}
 		k := line{f.Pos.Filename, f.Pos.Line}

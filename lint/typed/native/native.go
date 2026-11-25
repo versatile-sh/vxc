@@ -24,21 +24,31 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/s1004"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1005"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1006"
+	"github.com/versatile-sh/vxc/lint/typed/native/s1007"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1008"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1009"
+	"github.com/versatile-sh/vxc/lint/typed/native/s1010"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1012"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1016"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1017"
+	"github.com/versatile-sh/vxc/lint/typed/native/s1018"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1019"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1020"
+	"github.com/versatile-sh/vxc/lint/typed/native/s1021"
+	"github.com/versatile-sh/vxc/lint/typed/native/s1023"
+	"github.com/versatile-sh/vxc/lint/typed/native/s1024"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1028"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1030"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1031"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1032"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1033"
+	"github.com/versatile-sh/vxc/lint/typed/native/s1034"
+	"github.com/versatile-sh/vxc/lint/typed/native/s1035"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1036"
+	"github.com/versatile-sh/vxc/lint/typed/native/s1037"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1038"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1039"
+	"github.com/versatile-sh/vxc/lint/typed/native/s1040"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa1006"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa1008"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa1012"
@@ -100,21 +110,31 @@ var Checks = []*analysis.Analyzer{
 	s1004.Analyzer,
 	s1005.Analyzer,
 	s1006.Analyzer,
+	s1007.Analyzer,
 	s1008.Analyzer,
 	s1009.Analyzer,
+	s1010.Analyzer,
 	s1012.Analyzer,
 	s1016.Analyzer,
 	s1017.Analyzer,
+	s1018.Analyzer,
 	s1019.Analyzer,
 	s1020.Analyzer,
+	s1021.Analyzer,
+	s1023.Analyzer,
+	s1024.Analyzer,
 	s1028.Analyzer,
 	s1030.Analyzer,
 	s1031.Analyzer,
 	s1032.Analyzer,
 	s1033.Analyzer,
+	s1034.Analyzer,
+	s1035.Analyzer,
 	s1036.Analyzer,
+	s1037.Analyzer,
 	s1038.Analyzer,
 	s1039.Analyzer,
+	s1040.Analyzer,
 	sa1006.Analyzer,
 	sa1008.Analyzer,
 	sa1012.Analyzer,
