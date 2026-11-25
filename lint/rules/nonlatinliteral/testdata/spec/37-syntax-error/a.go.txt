@@ -1,0 +1,6 @@
+package p
+
+var a = "甲"
+
+func f( {
+}

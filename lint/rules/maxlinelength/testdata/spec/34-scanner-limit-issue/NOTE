@@ -1,0 +1,1 @@
+A line of 65536 bytes with its LF fails the scan; with line-length below 65536 the line is reported as an issue at the last line scanned, column 1, and nothing after it is read.

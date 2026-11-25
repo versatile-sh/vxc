@@ -1,0 +1,3 @@
+module spec.example/configstringint
+
+go 1.24

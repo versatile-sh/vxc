@@ -1,0 +1,6 @@
+package p
+
+func a() (n int) { return 0 }
+
+func f( {
+}

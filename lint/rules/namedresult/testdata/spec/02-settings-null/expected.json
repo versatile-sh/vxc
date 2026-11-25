@@ -1,0 +1,58 @@
+[
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"err\" with type \"error\" found",
+  "file": "a.go",
+  "line": 19,
+  "column": 12,
+  "offset": 209
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"err\" with type \"myErr\" found",
+  "file": "a.go",
+  "line": 47,
+  "column": 12,
+  "offset": 595
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"n\" with type \"int\" found",
+  "file": "a.go",
+  "line": 53,
+  "column": 12,
+  "offset": 671
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"err\" with type \"error\" found",
+  "file": "a.go",
+  "line": 59,
+  "column": 12,
+  "offset": 754
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"err\" with type \"error\" found",
+  "file": "a.go",
+  "line": 65,
+  "column": 13,
+  "offset": 824
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"err\" with type \"error\" found",
+  "file": "a.go",
+  "line": 74,
+  "column": 13,
+  "offset": 919
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"e2\" with type \"error\" found",
+  "file": "a.go",
+  "line": 89,
+  "column": 17,
+  "offset": 1098
+ }
+]

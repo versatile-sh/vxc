@@ -1,8 +1,10 @@
 package app
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"go/ast"
 	"go/token"
 	"io"
 	"os"
@@ -184,19 +186,77 @@ func newFilter(cfg *rules.Config, chosen []port.SyntaxRule, ignoreNolint bool) (
 		running[i] = r.Name()
 	}
 	isRunning := func(rule string) bool { return slices.Contains(running, rule) }
-	relevant := func(src []byte) bool { return nolint.Relevant(src, isRunning) }
+	styled := styleWanted(cfg)
+	relevant := func(src []byte) bool {
+		if styled {
+			return bytes.Contains(src, []byte("nolint"))
+		}
+		return nolint.Relevant(src, isRunning)
+	}
 	return func(f port.File, fset *token.FileSet, found []port.Finding) []port.Finding {
 		rel := cfg.Rel(f.Path)
-		found = levelled(cfg, rel, found)
+		found = levelled(cfg, rel, dropExcluded(cfg, rel, f.Path, f.Src, found))
 		if ignoreNolint || f.Src != nil && !relevant(f.Src) {
 			return found
 		}
 		idx := nolint.Parse(fset, f.AST)
 		found = idx.Suppress(found)
-		if cfg.Level(nolint.Unused, rel) == config.Off {
-			return found
-		}
 		active := func(rule string) bool { return slices.Contains(running, rule) && cfg.Level(rule, rel) != config.Off }
-		return append(found, levelled(cfg, rel, idx.Unused(active))...)
+		return append(found, judgeDirectives(cfg, rel, fset, f.AST, idx, active, true)...)
 	}, relevant
+}
+
+func styleWanted(cfg *rules.Config) bool {
+	if cfg == nil {
+		return false
+	}
+	if cfg.Options.Nolint.Style() {
+		return true
+	}
+	return slices.Contains(cfg.OptionRules(), nolint.Unused)
+}
+
+func judgeDirectives(cfg *rules.Config, rel string, fset *token.FileSet, f *ast.File, idx *nolint.Index, active func(string) bool, style bool) []port.Finding {
+	if cfg.Level(nolint.Unused, rel) == config.Off {
+		return nil
+	}
+	o := cfg.OptionsFor(rel).Nolint
+	var out []port.Finding
+	if !o.AllowUnused {
+		out = idx.Unused(active)
+	}
+	if style && !ast.IsGenerated(f) {
+		out = append(out, nolint.Style(fset, f, o)...)
+	}
+	return levelled(cfg, rel, out)
+}
+
+func dropExcluded(cfg *rules.Config, rel, file string, src []byte, in []port.Finding) []port.Finding {
+	if cfg == nil || len(cfg.Exclusions) == 0 || len(in) == 0 {
+		return in
+	}
+	var lines []string
+	loaded := false
+	lineAt := func(n int) func() string {
+		return func() string {
+			if !loaded {
+				loaded = true
+				if src == nil {
+					src, _ = os.ReadFile(filepath.Clean(file))
+				}
+				lines = strings.Split(string(src), "\n")
+			}
+			if n < 1 || n > len(lines) {
+				return ""
+			}
+			return strings.TrimSuffix(lines[n-1], "\r")
+		}
+	}
+	out := in[:0]
+	for _, k := range in {
+		if !cfg.Excluding(k.Rule, rel, k.Message, lineAt(k.Pos.Line)) {
+			out = append(out, k)
+		}
+	}
+	return out
 }

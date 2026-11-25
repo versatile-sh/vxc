@@ -1,0 +1,1 @@
+Results named like a builtin type or an imported package are reported like any other name.

@@ -1,0 +1,5 @@
+a.go:9:10: string literal contains rune in Latin script (gosmopolitan)
+a.go:15:26: string literal contains rune in Latin script (gosmopolitan)
+a.go:17:12: string literal contains rune in Latin script (gosmopolitan)
+a.go:19:11: string literal contains rune in Latin script (gosmopolitan)
+a.go:21:11: string literal contains rune in Latin script (gosmopolitan)

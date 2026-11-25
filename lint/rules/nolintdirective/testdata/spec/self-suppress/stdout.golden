@@ -1,0 +1,21 @@
+a.go:8:3: Error return value is not checked (errcheck)
+	g() //nolint:nolintlint
+	 ^
+a.go:10:6: directive `//nolint // x` should mention specific linter such as `//nolint:my-linter` (nolintlint)
+	g() //nolint // x
+	    ^
+a.go:12:6: directive `//nolint:all // x` should mention specific linter such as `//nolint:my-linter` (nolintlint)
+	g() //nolint:all // x
+	    ^
+a.go:16:8: directive `//nolint:errcheck //nolint:nolintlint` is unused for linter "errcheck" (nolintlint)
+	_ = 1 //nolint:errcheck //nolint:nolintlint
+	      ^
+a.go:25:8: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = 1 //nolint:errcheck
+	      ^
+a.go:25:8: directive `//nolint:errcheck` should provide explanation such as `//nolint:errcheck // this is why` (nolintlint)
+	_ = 1 //nolint:errcheck
+	      ^
+6 issues:
+* errcheck: 1
+* nolintlint: 5

@@ -1,0 +1,42 @@
+[
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Latin script",
+  "file": "a.go",
+  "line": 9,
+  "column": 10,
+  "offset": 75
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Latin script",
+  "file": "a.go",
+  "line": 15,
+  "column": 26,
+  "offset": 134
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Latin script",
+  "file": "a.go",
+  "line": 17,
+  "column": 12,
+  "offset": 150
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Latin script",
+  "file": "a.go",
+  "line": 19,
+  "column": 11,
+  "offset": 165
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Latin script",
+  "file": "a.go",
+  "line": 21,
+  "column": 11,
+  "offset": 179
+ }
+]

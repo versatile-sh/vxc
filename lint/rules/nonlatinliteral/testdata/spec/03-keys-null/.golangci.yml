@@ -1,0 +1,16 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - gosmopolitan
+  settings:
+    gosmopolitan:
+      allow-time-local: null
+      escape-hatches: null
+      watch-for-scripts: null
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

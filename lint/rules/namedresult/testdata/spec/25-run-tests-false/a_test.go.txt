@@ -1,0 +1,7 @@
+package p
+
+import "testing"
+
+func helper() (n int) { return 0 }
+
+func TestA(t *testing.T) { _ = helper() }

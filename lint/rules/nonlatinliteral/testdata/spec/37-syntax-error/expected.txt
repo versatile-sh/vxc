@@ -1,0 +1,4 @@
+a.go:1: : # spec.example/p
+./a.go:5:9: syntax error: unexpected {, expected ) (typecheck)
+a.go:5:9: expected ')', found '{' (typecheck)
+a.go:6:1: missing ',' in parameter list (typecheck)

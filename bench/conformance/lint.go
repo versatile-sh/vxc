@@ -122,7 +122,7 @@ func Vxlint(base []string, bin string) Side {
 				args = append(args, "-rules", strings.Join(rules, ","))
 			}
 			switch {
-			case s.Has(".vxlint.yml"):
+			case s.Has(".vxlint.yml"), slices.Contains(s.Tags, "read-through"):
 			case len(rules) < len(s.Rules):
 				if err := os.WriteFile(filepath.Join(dir, ".vxlint.yml"), []byte("rules:\n  nolint-unused: error\n"), 0o600); err != nil {
 					return Observation{}, err

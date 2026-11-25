@@ -1,0 +1,1 @@
+ignore-tests: true (a golangci-lint v1 key, absent from the 2.15.0 reference).

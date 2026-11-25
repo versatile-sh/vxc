@@ -1,0 +1,13 @@
+version: "2"
+linters:
+  default: none
+  enable: [ineffassign, misspell, staticcheck]
+  settings:
+    ineffassign:
+      check-escaping-errors: true
+    misspell:
+      locale: ZZ
+    staticcheck:
+      checks: [all]
+      initialisms: [API]
+      dot-import-whitelist: [strings]

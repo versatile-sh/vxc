@@ -9,6 +9,11 @@ import (
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
+var staticcheckRun = config.Analyzer.Run
+
+// ResetStaticcheck restores the staticcheck.conf lookup ConfigureStaticcheck replaced.
+func ResetStaticcheck() { config.Analyzer.Run = staticcheckRun }
+
 // ConfigureStaticcheck makes the staticcheck checks read their settings from m instead of a staticcheck.conf file, as
 // golangci-lint does; a key m omits keeps staticcheck's default.
 func ConfigureStaticcheck(m map[string]any) error {

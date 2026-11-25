@@ -1,0 +1,2 @@
+c.go:5:1: The line is 40 characters long, which exceeds the maximum of 20 characters. (lll)
+c.go:9:1: The line is 28 characters long, which exceeds the maximum of 20 characters. (lll)

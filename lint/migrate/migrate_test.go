@@ -34,6 +34,7 @@ func TestGolden(t *testing.T) {
 		{name: "revive", dir: "revive"},
 		{name: "govet-settings", dir: "govet-settings"},
 		{name: "uniq", dir: "uniq"},
+		{name: "nolintlint", dir: "nolintlint"},
 		{name: "staticcheck", dir: "staticcheck"},
 		{name: "golint", dir: "golint"},
 		{name: "all-defaults", dir: "all-defaults"},
@@ -163,29 +164,5 @@ func TestJSONFormat(t *testing.T) {
 	}
 	if _, err := run(t, "-format", "xml", "."); err == nil {
 		t.Error("an unknown format was accepted")
-	}
-}
-
-func TestRegexGlobs(t *testing.T) {
-	tests := []struct {
-		re   string
-		dir  bool
-		want string
-		ok   bool
-	}{
-		{`(^|/)(app|cmd)/`, false, "**/app/** **/cmd/**", true},
-		{`_test\.go`, false, "**/*_test.go", true},
-		{`.*\.pb\.go$`, false, "**/*.pb.go", true},
-		{`^vendor/`, false, "vendor/**", true},
-		{`third_party$`, true, "**/*third_party/**", true},
-		{`generated`, true, "**/*generated* **/*generated*/**", true},
-		{`a+b`, false, "", false},
-		{`(a|b`, false, "", false},
-	}
-	for _, tc := range tests {
-		got, ok := regexGlobs(tc.re, tc.dir)
-		if ok != tc.ok || strings.Join(got, " ") != tc.want {
-			t.Errorf("regexGlobs(%q) = %q, %v; want %q, %v", tc.re, got, ok, tc.want, tc.ok)
-		}
 	}
 }

@@ -81,6 +81,16 @@
         },
         "regexp-on-hot-path": { "$ref": "#/definitions/hot" },
         "fmt-on-hot-path": { "$ref": "#/definitions/hot" },
+        "nolint-unused": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "allow-unused": { "description": "Do not report a directive that silences nothing, as nolintlint's allow-unused.", "type": "boolean" },
+            "require-explanation": { "description": "Report a directive with no explanation after a second //, as nolintlint's require-explanation.", "type": "boolean" },
+            "require-specific": { "description": "Report a bare directive or one that starts with all, as nolintlint's require-specific.", "type": "boolean" },
+            "allow-no-explanation": { "description": "Linter names that may be written without an explanation; only read with require-explanation.", "$ref": "#/definitions/names" }
+          }
+        },
         "deny-import": {
           "type": "object",
           "additionalProperties": false,
@@ -236,6 +246,21 @@
       "description": "Regular expressions matched anywhere in the slash path of a file, relative to the config folder, as golangci-lint matches exclusions.paths; a file that matches is not linted.",
       "type": "array",
       "items": { "type": "string", "format": "regex" }
+    },
+    "exclusions": {
+      "description": "Findings that are dropped, as a golangci-lint exclusion rule does. Every field you set must match; expressions are unanchored and case sensitive; without linters a rule covers every linter.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "linters": { "description": "The rules or typed linters whose findings are dropped, such as errcheck, govet or no-init.", "type": "array", "items": { "type": "string" } },
+          "path": { "description": "Expression matched on the slash path of the file relative to the config folder.", "type": "string", "format": "regex" },
+          "path-except": { "description": "Expression; findings in files that do not match it are dropped.", "type": "string", "format": "regex" },
+          "text": { "description": "Expression matched on the message.", "type": "string", "format": "regex" },
+          "source": { "description": "Expression matched on the line of source the finding points at.", "type": "string", "format": "regex" }
+        }
+      }
     }
   }
 }

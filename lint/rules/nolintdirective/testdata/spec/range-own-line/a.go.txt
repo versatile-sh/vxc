@@ -1,0 +1,169 @@
+package p
+
+func g() error     { return nil }
+func use(...any)   {}
+func fn(func())    {}
+
+func own1() {
+	//nolint:errcheck
+	g()
+	g()
+}
+
+func own2() {
+	//nolint:errcheck
+	if true {
+		g()
+		g()
+	}
+	g()
+}
+
+func own3() {
+	//nolint:errcheck
+	for i := 0; i < 2; i++ {
+		g()
+	}
+	g()
+}
+
+func own4() {
+	//nolint:errcheck
+
+	g()
+	g()
+}
+
+func own5() {
+	// intro
+	//nolint:errcheck
+	// outro
+	g()
+	g()
+}
+
+func own6() {
+	// intro
+	//nolint:errcheck
+	g()
+	g()
+}
+
+func own7() {
+	//nolint:errcheck
+	// outro
+	g()
+	g()
+}
+
+func own8() {
+	//nolint:errcheck
+	//nolint:govet
+	g()
+	g()
+}
+
+func own11() {
+	switch {
+	//nolint:errcheck
+	case true:
+		g()
+		g()
+	case false:
+		g()
+	}
+	g()
+}
+
+func own12() {
+	if true {
+		g()
+		//nolint:errcheck
+	} else {
+		g()
+	}
+	g()
+}
+
+func own13() {
+	if true {
+	} else {
+		//nolint:errcheck
+		g()
+		g()
+	}
+}
+
+func own14() {
+	defer func() {
+		//nolint:errcheck
+		g()
+		g()
+	}()
+	g()
+}
+
+func own15() {
+	fn(func() {
+		//nolint:errcheck
+		g()
+		g()
+	})
+	g()
+}
+
+func own16() {
+		//nolint:errcheck
+	g()
+	g()
+}
+
+func own17() {
+//nolint:errcheck
+	g()
+	g()
+}
+
+func own18() {
+	g() //nolint:errcheck
+	// trailing
+	g()
+}
+
+func own19() {
+	g()
+	//nolint:errcheck
+}
+
+func own20() {
+	{
+		//nolint:errcheck
+		g()
+		g()
+	}
+	g()
+}
+
+func own21() {
+	/*nolint:errcheck*/
+	g()
+	//nolint:errcheck
+	/* block */
+	g()
+}
+
+func own22() {
+	/*
+	//nolint:errcheck
+	*/
+	g()
+}
+
+func own23() {
+	go g()
+	//nolint:errcheck
+	go func() {
+		g()
+	}()
+	g()
+}

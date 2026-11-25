@@ -1,0 +1,57 @@
+package p
+
+import (
+	"bytes"
+	"io"
+)
+
+type Local struct{}
+
+type Alias = int
+
+type Pair[K comparable, V any] struct {
+	K K
+	V V
+}
+
+func a() (n int) { return 1 }
+
+func b() (x, y int) { return 1, 2 }
+
+func c() (_ int, err error) { return 0, nil }
+
+func d() (int, error) { return 0, nil }
+
+func e() (_ int) { return 0 }
+
+func f() (buf *bytes.Buffer, r io.Reader, m map[string][]int, fn func(int) error) {
+	return nil, nil, nil, nil
+}
+
+func g() (s struct{ A int }, ch <-chan Local, l Local, al Alias, arr [2]error) {
+	return s, nil, l, 0, arr
+}
+
+func h[T any, P Pair[string, T]](v T) (out T, pr P, pp *Pair[int, T]) { return v, pr, nil }
+
+type R struct{}
+
+func (R) M() (v int) { return 0 }
+
+func (*R) N() (v any, w interface{ M() }) { return nil, nil }
+
+var lit = func() (z int) { return 0 }
+
+type I interface {
+	Method() (q int)
+}
+
+type F func() (k int)
+
+var vf func() (vv int)
+
+func outer() int {
+	inner := func() (in int) { return 1 }
+	return inner()
+}
+

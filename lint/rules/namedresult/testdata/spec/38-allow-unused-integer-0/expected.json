@@ -1,0 +1,10 @@
+[
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"sum\" with type \"int\" found",
+  "file": "a.go",
+  "line": 3,
+  "column": 11,
+  "offset": 21
+ }
+]

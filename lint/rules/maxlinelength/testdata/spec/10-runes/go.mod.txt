@@ -1,0 +1,3 @@
+module spec.example/runes
+
+go 1.24

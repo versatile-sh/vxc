@@ -1,0 +1,6 @@
+//nolint
+package p
+
+func k() {
+	g()
+}

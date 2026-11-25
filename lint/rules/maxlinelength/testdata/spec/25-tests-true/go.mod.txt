@@ -1,0 +1,3 @@
+module spec.example/teststrue
+
+go 1.24

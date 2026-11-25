@@ -1,0 +1,1 @@
+line-length given as an empty double-quoted string is 0, not the default: every non-empty line is reported.

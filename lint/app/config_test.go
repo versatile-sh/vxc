@@ -185,3 +185,59 @@ func TestMaxWarningsFailsOnlyAboveTheLimit(t *testing.T) {
 		t.Fatalf("one warning at a limit of 0 must fail: %v %q", err, errOut)
 	}
 }
+
+func TestGolangciExclusionRulesApplyToTypedAndNativeFindings(t *testing.T) {
+	const body = "package m\n\nimport \"os\"\n\nfunc F%s() { os.Remove(\"x\") }\n\nfunc init() {}\n"
+	head := "version: \"2\"\nlinters:\n  default: none\n  enable: [errcheck, gochecknoinits]\n  exclusions:\n    generated: strict\n    presets: []\n    rules:\n"
+	cases := []struct {
+		name, rules string
+		want, gone  []string
+	}{
+		{"typed by path", "      - path: _test\\.go\n        linters: [errcheck]\n", []string{"a.go:5:21", "a_test.go:7:1"}, []string{"a_test.go:5:21"}},
+		{"typed by path-except", "      - path-except: _test\\.go\n        linters: [errcheck]\n", []string{"a_test.go:5:22"}, []string{"a.go:5:21"}},
+		{"typed by text", "      - text: not checked\n        linters: [errcheck]\n", []string{"a.go:7:1"}, []string{"a.go:5:21", "a_test.go:5:22"}},
+		{"typed by source", "      - source: os\\.Remove\n        linters: [errcheck]\n", []string{"a.go:7:1"}, []string{"a.go:5:21"}},
+		{"native by text", "      - text: init\n        linters: [gochecknoinits]\n", []string{"a.go:5:21"}, []string{"a.go:7:1", "a_test.go:7:1"}},
+		{"native by source", "      - source: func init\n        linters: [gochecknoinits]\n", []string{"a.go:5:21"}, []string{"a.go:7:1"}},
+		{"another linter named", "      - path: _test\\.go\n        linters: [govet]\n", []string{"a_test.go:5:22", "a_test.go:7:1"}, nil},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			dir := fixture(t, map[string]string{
+				"a.go": strings.Replace(body, "%s", "", 1), "a_test.go": strings.Replace(body, "%s", "T", 1),
+				".golangci.yml": head + c.rules,
+			})
+			out, errOut, err := lint("-delegate=false", dir)
+			if err != nil && !errors.Is(err, app.ErrFindings) {
+				t.Fatalf("%v: %s", err, errOut)
+			}
+			for _, w := range c.want {
+				if !strings.Contains(out, w) {
+					t.Errorf("missing %s in %q", w, out)
+				}
+			}
+			for _, g := range c.gone {
+				if strings.Contains(out, g) {
+					t.Errorf("%s was not excluded: %q", g, out)
+				}
+			}
+		})
+	}
+}
+
+func TestGolangciExclusionRuleErrorsMatchTheirPeer(t *testing.T) {
+	head := "version: \"2\"\nlinters:\n  default: none\n  enable: [errcheck]\n  exclusions:\n    rules:\n"
+	for rule, want := range map[string]string{
+		"      - path: a\n":             "at least 2 of (text, source, path[-except], linters) should be set",
+		"      - linters: [errcheck]\n": "at least 2 of (text, source, path[-except], linters) should be set",
+		"      - path: a\n        path-except: b\n        linters: [errcheck]\n": "path and path-except should not be set at the same time",
+		"      - text: (\n        linters: [errcheck]\n":                         "invalid text regex",
+		"      - source: (\n        linters: [errcheck]\n":                       "invalid source regex",
+	} {
+		dir := fixture(t, map[string]string{"a.go": "package m\n", ".golangci.yml": head + rule})
+		_, _, err := lint("-delegate=false", dir)
+		if err == nil || errors.Is(err, app.ErrFindings) || !strings.Contains(err.Error(), "error in exclude rule #0: "+want) {
+			t.Errorf("%q: err = %v, want %q", rule, err, want)
+		}
+	}
+}

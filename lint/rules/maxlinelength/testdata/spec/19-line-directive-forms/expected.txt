@@ -1,0 +1,8 @@
+ x.go:50: The line is 28 characters long, which exceeds the maximum of 20 characters. (lll)
+a.go:4:1: The line is 28 characters long, which exceeds the maximum of 20 characters. (lll)
+b.go:50:3: The line is 28 characters long, which exceeds the maximum of 20 characters. (lll)
+e.go:4:1: The line is 28 characters long, which exceeds the maximum of 20 characters. (lll)
+f.go:4:1: The line is 28 characters long, which exceeds the maximum of 20 characters. (lll)
+x.go:51: The line is 28 characters long, which exceeds the maximum of 20 characters. (lll)
+y.go:50:3: The line is 28 characters long, which exceeds the maximum of 20 characters. (lll)
+y.go:51:1: The line is 28 characters long, which exceeds the maximum of 20 characters. (lll)

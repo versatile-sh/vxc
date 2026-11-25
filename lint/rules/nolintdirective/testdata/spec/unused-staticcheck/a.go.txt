@@ -1,0 +1,27 @@
+package p
+
+import "strings"
+
+func f() string {
+	a := strings.Title("a") //nolint:staticcheck
+
+	b := strings.Title("b") //nolint:SA1019
+
+	c := strings.Title("c") //nolint:sa1019
+
+	d := strings.Title("d") //nolint:stylecheck
+
+	e := strings.Title("e") //nolint:gosimple
+
+	g := strings.Title("g") //nolint:errcheck
+
+	h := strings.Title("h") //nolint
+
+	i := strings.Title("i")
+
+	j := "j" //nolint:staticcheck
+
+	k := "k" //nolint:staticcheck,errcheck
+
+	return a + b + c + d + e + g + h + i + j + k
+}
