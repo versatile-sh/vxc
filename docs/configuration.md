@@ -229,6 +229,7 @@ Globs are slash paths relative to the folder of the config file. `*`, `?` and `[
 | `forbid-call` | `patterns`: list of `{match, message}`; `match` is a regular expression tested on the qualified name such as `fmt.Println` | `^fmt\.Print.*$` and `^context\.(Background\|TODO)$` |
 | `forbid-call` | `exclude-dirs`, `exclude-files`: folders and file base names where the calls are allowed; generated files always are, and test files are checked unless `tests: false` | `[app, cmd]`, `[main.go]` |
 | `regexp-on-hot-path`, `fmt-on-hot-path` | `hot`: functions where every call of the kind is reported: `import/path` for a whole package, `import/path.Func` or `import/path.Type.Method`; function literals inside them count. Take the names from a CPU profile | `[]`: only loops are checked |
+| `nolint-unused` | `allow-unused`, `require-explanation`, `require-specific`: booleans, `false` by default, as in `linters.settings.nolintlint`. `allow-unused` stops the report of a directive that silences nothing; `require-explanation` reports a directive with no `// reason` and `require-specific` a bare directive or one that starts with `all`, in the wording of nolintlint. `allow-no-explanation`: linter names that may go without an explanation, written exactly as in the directive. A malformed directive gets neither finding | all `false`, `[]` |
 | `deny-import` | `lists`: list of `{name, files, skip-dirs, deny}`; `files` is `tests`, `sources` or `all`; `deny` is a list of `{pkg, message}` where `pkg` is an import path prefix, exact when it ends in `$` | `no-mocks` (tests) and `one-logger` (skips `cmd`) |
 
 The default `deny-import` lists, written as a config:
@@ -275,7 +276,7 @@ It looks in `dir` and in the module root, and in `.config/lint/` of each, for `.
 | `revive` (`exported`, `package-comments`), `godoclint`, `stylecheck` or `staticcheck` with ST1000, ST1020, ST1021 or ST1022 | `doc-comment` | Partial: vxlint wants at most two lines and bans inline comments |
 | `govet` | `typed:` copylocks, errorsas, lostcancel, nilness, printf, unusedresult | The analyzers vxlint runs, from `enable-all`, `disable-all`, `enable` and `disable` (the default set gives the five of `go vet`'s defaults); Partial unless `disable-all` enables only those |
 | `staticcheck` | `typed: [staticcheck]`, or the listed SA checks | The SA checks of `checks` (default all); Partial in golangci-lint v2, whose staticcheck also runs the S, ST and QF checks |
-| `nolintlint` | `nolint-unused` | Partial: only unused `//nolint:rule` of vxlint rules |
+| `nolintlint` | `nolint-unused` | Partial: unused `//nolint:rule` of vxlint rules; `allow-unused`, `require-explanation`, `require-specific` and `allow-no-explanation` are read; malformed and leading-space directives are not checked |
 | Versatile shared lint config | `doc-comment`, `adr-ref`, `clock-seam`, `env-root`, `layout` | Complete; `errstring` and `noskipenv` have no rule |
 | Severities | level `warn` or `error` | `severity.default` and `severity.rules` with `linters` |
 | Exclusions | `exclude` and `overrides` | `exclusions.paths`, `exclude-dirs`, `exclude-files` and `run.skip-dirs` carry over unchanged as `exclude-regexp`, and every exclusion rule (`linters`, `path`, `path-except`, `text`, `source`), for typed and native linters alike, becomes an entry of `exclusions`; a rule golangci-lint rejects (fewer than two of `linters`, `path`/`path-except`, `text`, `source`, or `path` with `path-except`, or an expression that does not compile) is an error here too; `linters.exclusions.presets` (`comments`, `std-error-handling`, `common-false-positives`, `legacy`) adds the exclusion rules of each preset as golangci-lint 2.15.0 defines them, and an unknown preset is an error |
@@ -335,7 +336,7 @@ A trailing explanation is allowed: `//nolint:forbidigo // reason`. The names are
 
 ### Unused directives
 
-`rules: {nolint-unused: warn}` reports a `//nolint:rule` that silences nothing for a rule that ran on the file, like `nolintlint`. It is off by default. A bare `//nolint` or `//nolint:all` is never reported, because vxlint cannot see the findings of the other linters it silences.
+`rules: {nolint-unused: warn}` reports a `//nolint:rule` that silences nothing for a rule that ran on the file, like `nolintlint`. It is off by default. A bare `//nolint` or `//nolint:all` is never reported, because vxlint cannot see the findings of the other linters it silences. `options: {nolint-unused: {require-specific: true, require-explanation: true}}` also reports a bare or `all` directive and a directive with no explanation, whether or not the rule it names ran; a `.golangci.yml` read directly and `vxlint migrate` fill the options from `linters.settings.nolintlint`.
 
 ## Result cache
 

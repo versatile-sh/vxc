@@ -34,6 +34,7 @@ func TestGolden(t *testing.T) {
 		{name: "revive", dir: "revive"},
 		{name: "govet-settings", dir: "govet-settings"},
 		{name: "uniq", dir: "uniq"},
+		{name: "nolintlint", dir: "nolintlint"},
 		{name: "staticcheck", dir: "staticcheck"},
 		{name: "golint", dir: "golint"},
 		{name: "all-defaults", dir: "all-defaults"},
