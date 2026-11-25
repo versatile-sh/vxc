@@ -23,11 +23,11 @@ Uma explicação no fim é permitida: `//nolint:forbidigo // motivo`. Os nomes s
 
 O `doc-comment` já trata `//nolint:rule` como diretiva, não como texto de documentação.
 
-{/* i18n-section:10a94c09012d */}
+{/* i18n-section:ee39ed26a8ee */}
 
 ### Diretivas não usadas
 
-`rules: {nolint-unused: warn}` reporta um `//nolint:rule` que não silencia nada para uma regra que rodou no arquivo, como o `nolintlint`. Vem desligada por padrão. Um `//nolint` simples ou `//nolint:all` nunca é reportado, porque o vxlint não enxerga os achados dos outros linters que ele silencia.
+`rules: {nolint-unused: warn}` reporta um `//nolint:rule` que não silencia nada para uma regra que rodou no arquivo, como o `nolintlint`. Vem desligada por padrão. Um `//nolint` simples ou `//nolint:all` nunca é reportado, porque o vxlint não enxerga os achados dos outros linters que ele silencia. `options: {nolint-unused: {require-specific: true, require-explanation: true}}` também reporta uma diretiva simples ou com `all` e uma diretiva sem explicação, quer a regra que ela nomeia tenha rodado ou não; um `.golangci.yml` lido diretamente e o `vxlint migrate` preenchem as opções a partir de `linters.settings.nolintlint`.
 
 {/* i18n-section:12b4440dcfc6 */}
 

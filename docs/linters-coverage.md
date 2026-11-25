@@ -17,7 +17,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
 | syntax linters | 1 | 5 | 4 | 0 | 37 | 47 |
-| typed linters | 0 | 12 | 1 | 0 | 55 | 68 |
+| typed linters | 1 | 11 | 1 | 0 | 55 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
 ## Table
@@ -39,8 +39,8 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | bodyclose | 185 | hosted | `typed bodyclose` | `github.com/timakin/bodyclose` | v0.0.0-20260723120731-857993a2939c | MIT | A | TypesInfo |  | yes |  | `check-consumption` read through `typed-options` |
 | gocritic | 185 | missing |  | `github.com/go-critic/go-critic` | v0.15.0 | MIT | A | TypesInfo |  |  |  |  |
 | gosec | 173 | missing |  | `github.com/securego/gosec/v2` | v2.29.0 | Apache-2.0 | C | TypesInfo | yes | yes |  |  |
-| nolintlint | 170 | partial | `nolint-unused` | `github.com/golangci/golangci-lint/v2 (in-tree)` | v2.15.0 | GPL-3.0 | T | Syntax |  |  |  | unused directives only, with vxlint's wording (DIVERGENCES.md nolint-unused-text) |
-| unparam | 164 | hosted | `typed unparam` | `mvdan.cc/unparam` | v0.0.0-20260823230713-2fa3d841b0c8 | BSD-3-Clause | A | TypesInfo |  | yes |  | `check-exported` read through `typed-options` |
+| nolintlint | 170 | partial | `nolint-unused` | `github.com/golangci/golangci-lint/v2 (in-tree)` | v2.15.0 | GPL-3.0 | T | Syntax |  |  |  | unused directives, plus require-explanation and require-specific, with vxlint's wording for the unused ones (DIVERGENCES.md nolint-unused-text) |
+| unparam | 164 | native | `typed unparam` | `mvdan.cc/unparam` | v0.0.0-20260823230713-2fa3d841b0c8 | BSD-3-Clause | A | TypesInfo |  | yes |  | `check-exported` read through `typed-options` |
 | whitespace | 164 | missing |  | `github.com/ultraware/whitespace` | v0.2.0 | MIT | A | Syntax |  |  |  |  |
 | gofumpt (formatter) | 153 | vxfmt | `vxfmt` | `mvdan.cc/gofumpt` | v0.12.0 | BSD-3-Clause | F | Syntax |  |  |  |  |
 | copyloopvar | 151 | missing |  | `github.com/karamaru-alpha/copyloopvar` | v1.2.2 | MIT | A | Syntax |  |  |  |  |

@@ -11,3 +11,5 @@ S1008 CheckIfReturn/if-return.go:76:2..999: "should use 'return !x' instead of '
 S1008 CheckIfReturn/if-return.go:84:2..1115: "should use 'return !x[0]' instead of 'if x[0] { return false }; return true'" category="" url=""
 S1008 CheckIfReturn/if-return.go:91:2..1250: "should use 'return a == b' instead of 'if a != b { return false }; return true'" category="" url=""
 S1008 CheckIfReturn/if-return.go:98:2..1384: "should use 'return a < b' instead of 'if a >= b { return false }; return true'" category="" url=""
+unparam CheckIfReturn/if-return.go:148:19..0: "fn21 - result 0 (bool) is always false" category="" url=""
+unparam CheckIfReturn/if-return.go:61:17..0: "fn9 - result 0 (bool) is always true" category="" url=""

@@ -21,7 +21,7 @@ A trailing explanation is allowed: `//nolint:forbidigo // reason`. The names are
 
 ### Unused directives
 
-`rules: {nolint-unused: warn}` reports a `//nolint:rule` that silences nothing for a rule that ran on the file, like `nolintlint`. It is off by default. A bare `//nolint` or `//nolint:all` is never reported, because vxlint cannot see the findings of the other linters it silences.
+`rules: {nolint-unused: warn}` reports a `//nolint:rule` that silences nothing for a rule that ran on the file, like `nolintlint`. It is off by default. A bare `//nolint` or `//nolint:all` is never reported, because vxlint cannot see the findings of the other linters it silences. `options: {nolint-unused: {require-specific: true, require-explanation: true}}` also reports a bare or `all` directive and a directive with no explanation, whether or not the rule it names ran; a `.golangci.yml` read directly and `vxlint migrate` fill the options from `linters.settings.nolintlint`.
 
 ## Example
 
