@@ -168,3 +168,69 @@ func TestEachRuleRunsOncePerFileOrByNodeKind(t *testing.T) {
 		}
 	}
 }
+
+const overrideConfig = `overrides:
+  - files: ['**']
+    options:
+      forbid-call: {exclude-dirs: [other]}
+      clock-seam: {allow-dirs: [other]}
+      env-root: {allow-dirs: [other]}
+      layout: {forbidden-folders: [other]}
+      deny-import: {lists: [{name: n, files: sources, deny: [{pkg: os, message: m}]}]}
+      regexp-on-hot-path: {hot: [m/pkg]}
+      fmt-on-hot-path: {hot: [m/pkg]}
+`
+
+func TestScopedRulesReadTheNodeStoreAndFindWhatCheckFinds(t *testing.T) {
+	cfg, err := rules.Parse(".vxlint.yml", []byte(overrideConfig))
+	if err != nil {
+		t.Fatal(err)
+	}
+	built, err := rules.BuildFor(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	total := 0
+	for _, r := range built {
+		sr, ok := r.(shallow.Rule)
+		if !ok {
+			t.Errorf("%s: a scoped rule does not read the node store", r.Name())
+			continue
+		}
+		_, pkg := r.(port.PackageRule)
+		_, storePkg := r.(shallow.PackageRule)
+		if pkg != storePkg {
+			t.Errorf("%s: package rule %v, store package rule %v", r.Name(), pkg, storePkg)
+		}
+		for name, src := range sources(t) {
+			fset := token.NewFileSet()
+			ast, err := parser.ParseFile(fset, name, src, parser.ParseComments|parser.SkipObjectResolution)
+			if err != nil {
+				continue
+			}
+			f := port.File{AST: ast, Src: []byte(src), Path: name, PkgPath: "m/pkg", Rel: "pkg", Module: "m"}
+			var viaCheck, viaStore []string
+			rec := func(into *[]string) port.Report {
+				return func(pos token.Pos, format string, args ...any) {
+					*into = append(*into, fmt.Sprintf("%d %s", pos, fmt.Sprintf(format, args...)))
+				}
+			}
+			r.Check(f, rec(&viaCheck))
+			tree := shallow.FromAST(f)
+			sr.CheckStore(tree, rec(&viaStore))
+			if pr, ok := r.(port.PackageRule); ok {
+				pr.CheckPackage(f, rec(&viaCheck))
+				r.(shallow.PackageRule).CheckPackageStore(tree, rec(&viaStore))
+			}
+			slices.Sort(viaCheck)
+			slices.Sort(viaStore)
+			if !slices.Equal(viaCheck, viaStore) {
+				t.Errorf("%s: %s Check %q, store %q", name, r.Name(), viaCheck, viaStore)
+			}
+			total += len(viaCheck)
+		}
+	}
+	if total == 0 {
+		t.Fatal("no finding to compare")
+	}
+}
