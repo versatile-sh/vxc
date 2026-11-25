@@ -1,0 +1,2 @@
+level=warning msg="[runner] Can't run linter goanalysis_metalinter: goheader: open nope.txt: no such file or directory"
+level=error msg="Running error: can't run linter goanalysis_metalinter\ngoheader: open nope.txt: no such file or directory"

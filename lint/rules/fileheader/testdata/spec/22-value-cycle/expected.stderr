@@ -1,0 +1,3 @@
+runtime: goroutine stack exceeds 1000000000-byte limit
+fatal error: stack overflow
+<stack trace omitted>
