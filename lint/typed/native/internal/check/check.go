@@ -16,6 +16,7 @@ import (
 	"sync"
 
 	"golang.org/x/tools/go/analysis"
+	"honnef.co/go/tools/go/types/typeutil"
 )
 
 // Rejects reports whether a cheap test made before the type queries may drop a candidate. The exhaustive build tag
@@ -357,4 +358,30 @@ func generated(pass *analysis.Pass, path string) origin {
 		src = rest
 	}
 	return origin{}
+}
+
+// Terms returns the underlying types of the terms of a type's type set as upstream's typeutil.NewTypeSet lists them:
+// the type itself for an ordinary type, nothing for an invalid or unconstrained one.
+func Terms(t types.Type) []types.Type {
+	if _, param := t.(*types.TypeParam); !param {
+		switch u := t.Underlying().(type) {
+		case *types.Interface, *types.Union:
+		default:
+			if u == types.Typ[types.Invalid] {
+				return nil
+			}
+			return []types.Type{u}
+		}
+	}
+	terms := typeutil.NewTypeSet(t).Terms
+	out := make([]types.Type, len(terms))
+	for i, term := range terms {
+		out[i] = term.Type().Underlying()
+	}
+	return out
+}
+
+// LanguageVersion returns the Go version of the file that holds pos, as the type checker recorded it; it may be "".
+func LanguageVersion(pass *analysis.Pass, pos token.Pos) string {
+	return pass.TypesInfo.FileVersions[File(pass, pos)]
 }

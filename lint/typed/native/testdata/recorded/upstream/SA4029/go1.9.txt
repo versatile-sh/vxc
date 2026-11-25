@@ -1,0 +1,2 @@
+SA4029 CheckIneffectiveSort/CheckIneffectiveSort.go:9:2..105: "sort.StringSlice is a type, not a function, and sort.StringSlice(d) doesn't sort your values; consider using sort.Strings instead" category="" url="" fix "Replace with call to sort.Strings" [CheckIneffectiveSort/CheckIneffectiveSort.go:9:2..105 -> "sort.Strings(d)"]
+wastedassign CheckIneffectiveSort/CheckIneffectiveSort.go:9:2..0: "assigned to d, but never used afterwards" category="" url=""

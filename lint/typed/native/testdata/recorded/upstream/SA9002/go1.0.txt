@@ -1,0 +1,1 @@
+SA9002 CheckNonOctalFileMode/CheckNonOctalFileMode.go:6:21..61: "file mode '644' evaluates to 01204; did you mean '0644'?" category="" url="" fix "Fix octal literal" [CheckNonOctalFileMode/CheckNonOctalFileMode.go:6:21..61 -> "0644"]
