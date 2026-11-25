@@ -122,7 +122,7 @@ exclude:
   - "*.pb.go"
 ```
 
-{/* i18n-section:277e7eaed3ef */}
+{/* i18n-section:648cb9e47a41 */}
 
 ## Chaves
 
@@ -140,6 +140,7 @@ exclude:
 | `full-parse` | `true` monta todo corpo de função na árvore, como faz `-full-parse`; um erro de sintaxe dentro de um corpo é reportado de qualquer forma, então a chave é mantida por compatibilidade |
 | `uniq-by-line` | `true` (o padrão, como `issues.uniq-by-line` do golangci-lint) mantém um achado por arquivo e linha, o da regra que ordena primeiro; `false` reporta todos os achados |
 | `max-same-issues` | No máximo esta quantidade de achados com a mesma mensagem é mantida, os primeiros na ordem do relatório, como `issues.max-same-issues` do golangci-lint; `0` não tem limite, o padrão de um `vxc.yml` ou `.vxlint.yml`. Um `.golangci.yml` lido diretamente limita em 3, a menos que defina a chave |
+| `max-issues-per-linter` | No máximo esta quantidade de achados de cada linter é mantida, os primeiros na ordem em que o golangci-lint os conta com cache frio (analisador por analisador no govet e no staticcheck, depois diretório do pacote, arquivo e posição; as próprias execuções do peer com cache quente variam entre pacotes), depois de `max-same-issues`, como `issues.max-issues-per-linter` do golangci-lint; `0` é sem limite, o padrão de um `vxc.yml` ou `.vxlint.yml`. Um `.golangci.yml` lido diretamente limita a 50, a menos que defina a chave |
 | `build-tags` | Build tags sob as quais os arquivos e os analisadores tipados são selecionados, como `run.build-tags` do golangci-lint; `-tags` vence |
 | `cache` | `false` executa sem o cache de resultados, como `-no-cache` faz; o padrão reaproveita os achados dos arquivos que não mudaram, veja Cache de resultados |
 | `typed` | Uma lista de analisadores tipados a executar com as regras de sintaxe, ou `[all]`; veja [Analisadores tipados](#typed-analyzers). `-typed` prevalece sobre ela |
@@ -179,7 +180,7 @@ categories: {restriction: warn, pedantic: off}
 rules: {no-init: error}
 ```
 
-{/* i18n-section:ee6a77679d3a */}
+{/* i18n-section:5c698c105afd */}
 
 ## Extends
 
@@ -194,6 +195,7 @@ rules: {no-init: error}
 | `full-parse` | O último arquivo que a define vence |
 | `uniq-by-line` | O último arquivo que a define vence |
 | `max-same-issues` | O último arquivo que a define vence |
+| `max-issues-per-linter` | O último arquivo que a define vence |
 | `build-tags` | O último arquivo que a define vence |
 | `cache` | O último arquivo que a define vence |
 | `settings` | Chave por chave |

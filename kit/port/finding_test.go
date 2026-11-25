@@ -52,3 +52,38 @@ func TestCapSameTextKeepsTheFirstNOfEachMessage(t *testing.T) {
 		t.Fatalf("got %v", got)
 	}
 }
+
+func TestCapPerLinterCountsAnalyzerByAnalyzerThenPackageThenPosition(t *testing.T) {
+	at := func(file string, line int, rule, msg string) Finding {
+		return Finding{Pos: token.Position{Filename: file, Line: line, Column: 1}, Rule: rule, Message: msg}
+	}
+	in := []Finding{
+		at("a/x.go", 1, "govet", "printf: p"),
+		at("b.go", 1, "govet", "assign: a"),
+		at("a/x.go", 2, "govet", "assign: a"),
+		at("c.go", 1, "staticcheck", "S1002: s"),
+		at("c.go", 2, "staticcheck", "QF1001: q"),
+		at("c.go", 3, "staticcheck", "ST1000: t"),
+		at("c.go", 4, "staticcheck", "SA4009: a"),
+		at("c.go", 5, "no-init", "no init"),
+		at("c.go", 6, "no-init", "no init"),
+	}
+	got := CapPerLinter(in, 2)
+	var rows []string
+	for _, f := range got {
+		rows = append(rows, f.Message)
+	}
+	want := []string{"assign: a", "assign: a", "no init", "no init", "SA4009: a", "ST1000: t"}
+	if len(rows) != len(want) {
+		t.Fatalf("got %v, want %v", rows, want)
+	}
+	seen := map[string]bool{}
+	for _, m := range rows {
+		seen[m] = true
+	}
+	for _, m := range want {
+		if !seen[m] {
+			t.Fatalf("got %v, want %v", rows, want)
+		}
+	}
+}

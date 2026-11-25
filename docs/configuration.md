@@ -124,6 +124,7 @@ exclude:
 | `full-parse` | `true` builds every function body into the tree, as `-full-parse` does; a syntax error inside a body is reported either way, so the key is kept for compatibility |
 | `uniq-by-line` | `true` (the default, as golangci-lint's `issues.uniq-by-line`) keeps one finding per file and line, the one of the rule that sorts first; `false` reports every finding |
 | `max-same-issues` | At most this many findings with the same message are kept, the first in report order, as golangci-lint's `issues.max-same-issues`; `0` is no cap, the default of a `vxc.yml` or `.vxlint.yml`. A `.golangci.yml` read directly caps at 3 unless it sets the key |
+| `max-issues-per-linter` | At most this many findings of each linter are kept, the first in the order golangci-lint counts them on a cold cache (analyzer by analyzer for govet and staticcheck, then package directory, file and position; the peer's own warm-cache runs vary across packages), after `max-same-issues`, as golangci-lint's `issues.max-issues-per-linter`; `0` is no cap, the default of a `vxc.yml` or `.vxlint.yml`. A `.golangci.yml` read directly caps at 50 unless it sets the key |
 | `build-tags` | Build tags the files and the typed analyzers are selected under, as golangci-lint's `run.build-tags`; `-tags` beats it |
 | `cache` | `false` runs without the result cache, as `-no-cache` does; the default reuses the findings of files that did not change, see Result cache |
 | `typed` | A list of typed analyzers to run with the syntax rules, or `[all]`; see [Typed analyzers](#typed-analyzers). `-typed` beats it |
@@ -174,6 +175,7 @@ rules: {no-init: error}
 | `full-parse` | The last file that sets it wins |
 | `uniq-by-line` | The last file that sets it wins |
 | `max-same-issues` | The last file that sets it wins |
+| `max-issues-per-linter` | The last file that sets it wins |
 | `build-tags` | The last file that sets it wins |
 | `cache` | The last file that sets it wins |
 | `settings` | Key by key |
