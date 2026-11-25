@@ -1,0 +1,5 @@
+package p
+
+// 12345678901234
+//nolint:lll
+var x = 1

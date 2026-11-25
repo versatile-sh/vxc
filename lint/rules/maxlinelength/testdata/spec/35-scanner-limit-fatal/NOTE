@@ -1,0 +1,1 @@
+Same file with line-length 65536: the scan error aborts the whole run (exit 3), no issue.

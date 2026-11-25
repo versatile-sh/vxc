@@ -1,0 +1,4 @@
+a.go:4:1: The line is 121 characters long, which exceeds the maximum of 120 characters. (lll)
+a.go:5:1: The line is 122 characters long, which exceeds the maximum of 120 characters. (lll)
+a.go:6:1: The line is 123 characters long, which exceeds the maximum of 120 characters. (lll)
+a.go:8:1: The line is 121 characters long, which exceeds the maximum of 120 characters. (lll)

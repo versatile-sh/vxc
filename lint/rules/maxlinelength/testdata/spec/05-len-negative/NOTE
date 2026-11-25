@@ -1,0 +1,1 @@
+line-length -1: every line is reported, empty lines included, with 0 characters long and a maximum of -1.

@@ -1,0 +1,6 @@
+package p
+
+//nolint:lll // reason
+
+// 12345678901234
+var x = 1

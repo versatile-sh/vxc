@@ -1,0 +1,3 @@
+module spec.example/godirective
+
+go 1.24

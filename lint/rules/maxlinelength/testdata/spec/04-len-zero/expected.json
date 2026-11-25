@@ -1,0 +1,26 @@
+[
+ {
+  "linter": "lll",
+  "text": "The line is 9 characters long, which exceeds the maximum of 0 characters.",
+  "file": "a.go",
+  "line": 1,
+  "column": 1,
+  "offset": 0
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 4 characters long, which exceeds the maximum of 0 characters.",
+  "file": "a.go",
+  "line": 3,
+  "column": 1,
+  "offset": 11
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 9 characters long, which exceeds the maximum of 0 characters.",
+  "file": "a.go",
+  "line": 5,
+  "column": 1,
+  "offset": 17
+ }
+]

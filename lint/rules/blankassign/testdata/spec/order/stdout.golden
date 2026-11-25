@@ -1,0 +1,32 @@
+a.go:4:2: declaration has 4 blank identifiers (dogsled)
+	_, _, _, _ = four()
+	^
+a.go:5:2: declaration has 3 blank identifiers (dogsled)
+	_, _, _ = four()
+	^
+alpha/alpha.go:6:2: declaration has 3 blank identifiers (dogsled)
+	_, _, _ = four()
+	^
+alpha/alpha.go:7:2: declaration has 4 blank identifiers (dogsled)
+	_, _, _, _ = four()
+	^
+b.go:6:2: declaration has 4 blank identifiers (dogsled)
+	_, _, _, _ = four()
+	^
+b.go:7:2: declaration has 3 blank identifiers (dogsled)
+	_, _, _ = four()
+	^
+mid/mid.go:6:2: declaration has 3 blank identifiers (dogsled)
+	_, _, _ = four()
+	^
+mid/mid.go:7:2: declaration has 4 blank identifiers (dogsled)
+	_, _, _, _ = four()
+	^
+zeta/zeta.go:6:2: declaration has 3 blank identifiers (dogsled)
+	_, _, _ = four()
+	^
+zeta/zeta.go:7:2: declaration has 4 blank identifiers (dogsled)
+	_, _, _, _ = four()
+	^
+10 issues:
+* dogsled: 10

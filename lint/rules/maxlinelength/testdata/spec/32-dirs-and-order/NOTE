@@ -1,0 +1,1 @@
+Which files are visited (underscore- and dot-prefixed files and directories, testdata, vendor and non-Go files are not) and the output order (bytewise by path).

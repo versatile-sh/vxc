@@ -1,0 +1,21 @@
+package p
+
+//go:generate echo 12345678901234
+//go:build 1234567890123 || ignore
+// go:generate echo 1234567890
+//   go:generate echo 1234567890
+//export 12345678901234
+//lint:ignore SA1 12345678901234
+//go:embed 123456789012345678901
+//go:noinline 123456789012345678
+//gofmt:xyz 12345678901234567890
+//go 1234567890123456
+/*go:generate 12345678901234567*/
+	//go:generate 123456789012345
+var x = 1 //go:generate 12345678901234567890
+var y = `
+//go:generate 12345678901234567890
+  //go:generate 12345678901234567890
+`
+//go:
+//go:{{rep x 30}}

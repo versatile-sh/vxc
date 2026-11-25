@@ -1,0 +1,17 @@
+counts.go:9:2: declaration has 2 blank identifiers (dogsled)
+	_, _ = a, b
+	^
+counts.go:10:2: declaration has 1 blank identifiers (dogsled)
+	_ = a
+	^
+counts.go:11:2: declaration has 2 blank identifiers (dogsled)
+	_, _ = two()
+	^
+counts.go:12:2: declaration has 3 blank identifiers (dogsled)
+	_, _, _ = three()
+	^
+counts.go:13:2: declaration has 4 blank identifiers (dogsled)
+	_, _, _, _ = four()
+	^
+5 issues:
+* dogsled: 5
