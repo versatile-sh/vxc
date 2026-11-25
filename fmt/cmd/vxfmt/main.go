@@ -35,6 +35,8 @@ func run() int {
 	case err == nil:
 	case errors.Is(err, app.ErrChanged), errors.Is(err, migrate.ErrNothing), errors.Is(err, lsp.ErrExitWithoutShutdown):
 		return 1
+	case errors.Is(err, app.ErrFatal):
+		return 3
 	case errors.Is(err, app.ErrFailed):
 		return 2
 	default:
