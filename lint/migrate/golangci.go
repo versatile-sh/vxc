@@ -66,8 +66,10 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	if v2 {
 		switch d.str(linters, "default") {
 		case "none":
-		case "all", "fast":
+		case "all":
 			sel.all = true
+		case "fast":
+			sel.base = fastLinters
 		default:
 			sel.base = v2Default
 		}

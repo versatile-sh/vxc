@@ -36,7 +36,7 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 - clock-seam e env-root compartilham um único modelo de escopo, então um import com ponto (dot import) não reporta mais declarações, e todo nome de importação de `os` conta.
 - `gvlint -rules a,b` seleciona regras, `-h` sai com código 0 e argumentos extras são rejeitados; erros de carregamento são ordenados.
 
-{/* i18n-section:a47ed344c06b */}
+{/* i18n-section:69d52595d8b0 */}
 
 ### Corrigido
 
@@ -50,6 +50,7 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 - Um `.golangci.yml` versão 2 lido diretamente que não liga nenhum linter nem formatter (`linters.default: none` sem nada ligado, ou todo linter ligado também desligado) é um erro de configuração, `no linters enabled`, com saída 3, como o golangci-lint 2.15.0 o recusa; o vxlint não rodava nada e saía com 0.
 - O vxlint analisa os arquivos Go que estão diretamente num diretório `vendor`, como o `go list ./...` e o golangci-lint 2.15.0 fazem, e continua pulando todo diretório abaixo dele; antes ele pulava o diretório `vendor` inteiro. O `vendor/modules.txt` não muda nada em nenhum dos dois.
 - Um `.golangci.yml` lido diretamente aceita uma configuração booleana escrita de forma solta, como o golangci-lint 2.15.0 faz: um número liga, a menos que seja 0, `""` desliga, e uma string que `strconv.ParseBool` lê (`"true"`, `"T"`, `"1"`, `"false"`, `"F"`, `"0"`) vale esse valor; `yes`, `no`, `"0x1"` e uma lista continuam falhando com saída 3. O vxlint recusava todos esses valores com saída 3 (`allow-unused must be true or false`). Isso cobre as configurações que o próprio vxlint lê: `allow-unused`, `require-explanation` e `require-specific` do nolintlint, `enable-all` e `disable-all` do govet, `analyze-types` do forbidigo e o `disabled` de uma regra do revive. `{}` continua recusado, onde o golangci-lint mantém o padrão diretamente sob `linters.settings`; `run.tests`, `issues.uniq-by-line` e as configurações dos linters hospedados, como `check-blank` do errcheck, ainda leem só `true` e `false`. Refs a separate change.
+- `linters.default: all` ou `fast` com todo linter desse conjunto desligado é um erro de configuração, `no linters enabled`, saída 3, como o golangci-lint 2.15.0 recusa; o vxlint saía com 0 para `all` e rodava linters para `fast`. `linters.default: fast` seleciona os 46 linters rápidos do golangci-lint, então `revive` e os outros linters tipados deixam de rodar com ele.
 
 {/* i18n-section:00a8f0bc4e56 */}
 

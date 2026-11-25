@@ -8,6 +8,7 @@ bad-yaml.yml	3	did not find expected node content	-
 concurrency-abc.yml	3	cannot parse 'run.concurrency' as int: strconv.ParseInt: parsing "abc": invalid syntax	-
 concurrency-list.yml	3	'run.concurrency' expected type 'int', got unconvertible type '[]interface {}', value: '[1]'	-
 control-ok.yml	1	-	-
+default-all-disabled.yml	3	no linters enabled	-
 default-bogus.yml	3	unknown group: bogus	-
 default-case.yml	3	unknown group: Standard	-
 disable-unknown.yml	1	-	divergence: unknown linter names in linters.disable are not checked yet
@@ -51,6 +52,7 @@ version-1.yml	1	-	divergence: vxlint reads golangci-lint v1 configs, which golan
 version-3.yml	3	-	-
 version-list.yml	3	-	-
 version-missing.yml	0	-	divergence: vxlint reads golangci-lint v1 configs, which golangci-lint 2 refuses
+default-fast-disabled.yml	3	no linters enabled	-
 default-none.yml	3	no linters enabled	-
 disable-standard.yml	3	no linters enabled	-
 formatters-only.yml	0	-	delegate
