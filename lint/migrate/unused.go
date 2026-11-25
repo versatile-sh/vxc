@@ -31,7 +31,7 @@ func (p *plan) exclusionKeys(d *doc, ex map[string]any, source string) {
 }
 
 // Watch counts, for linters.exclusions.warn-unused, the findings each exclusion pattern and rule of a golangci-lint
-// config matches, in golangci-lint's order: paths, then paths-except, then the rules.
+// config matches, in golangci-lint's order: paths (per file), then paths-except, then the rules.
 type Watch struct {
 	paths, except []*watched
 	rules         []*watched
@@ -46,7 +46,7 @@ type watched struct {
 }
 
 // WatchUnused applies linters.exclusions.warn-unused of the golangci-lint v2 config at path, read through as res, to cfg:
-// the cache goes off, exclusions.paths drop per finding, and cfg.Watcher becomes a *Watch.
+// the result cache goes off and cfg.Watcher becomes a *Watch.
 func WatchUnused(cfg *rules.Config, path string, res *Result) error {
 	m, err := Read(path)
 	if err != nil || cfg == nil || !V2(m) {
@@ -58,14 +58,11 @@ func WatchUnused(cfg *rules.Config, path string, res *Result) error {
 		return d.err
 	}
 	w := &Watch{linters: res.Output.Linters}
-	paths := d.strs(ex, "paths")
-	for _, p := range paths {
+	for _, p := range d.strs(ex, "paths") {
 		if re, err := regexp.Compile(p); err == nil {
 			w.paths = append(w.paths, &watched{re: re})
-			cfg.Exclusions = append(cfg.Exclusions, config.Exclusion{Path: &config.Regexp{Regexp: re}})
 		}
 	}
-	cfg.ExcludeRE = slices.DeleteFunc(cfg.ExcludeRE, func(r config.Regexp) bool { return slices.Contains(paths, r.String()) })
 	for _, p := range d.strs(ex, "paths-except") {
 		if re, err := regexp.Compile(p); err == nil {
 			w.except = append(w.except, &watched{re: re})
@@ -111,14 +108,18 @@ func (w *Watch) addRule(d *doc, rm map[string]any, delegated []string) {
 	}
 }
 
-// Saw records a finding of the vxlint rule linter in the file rel, with message text, before any exclusion applies.
-func (w *Watch) Saw(linter, rel, text string, line func() string) {
+// SawFile records the file rel at the walk: exclusions.paths drop whole files there, so a pattern counts files, not findings.
+func (w *Watch) SawFile(rel string) {
 	for _, p := range w.paths {
 		if p.re.MatchString(rel) {
 			p.used.Store(true)
 			return
 		}
 	}
+}
+
+// Saw records a finding of the vxlint rule linter in the file rel, with message text, before any exclusion applies.
+func (w *Watch) Saw(linter, rel, text string, line func() string) {
 	kept := len(w.except) == 0
 	for _, p := range w.except {
 		if p.re.MatchString(rel) {

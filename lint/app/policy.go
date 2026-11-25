@@ -160,7 +160,14 @@ func excludedBy(cfg *rules.Config) func(path string) bool {
 	if cfg == nil || len(cfg.Exclude) == 0 && len(cfg.ExcludeRE) == 0 {
 		return func(string) bool { return false }
 	}
-	return func(path string) bool { return cfg.Excluded(cfg.Rel(path)) }
+	w, _ := cfg.Watcher.(*migrate.Watch)
+	return func(path string) bool {
+		rel := cfg.Rel(path)
+		if w != nil {
+			w.SawFile(rel)
+		}
+		return cfg.Excluded(rel)
+	}
 }
 
 func countErrors(found []port.Finding) int {
