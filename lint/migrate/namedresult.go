@@ -43,10 +43,6 @@ func looseBool(v any) (bool, error) {
 			return false, nil
 		}
 		return strconv.ParseBool(x)
-	case map[string]any:
-		if len(x) == 0 {
-			return false, nil
-		}
 	}
 	return false, fmt.Errorf("expected type 'bool', got unconvertible type '%T'", v)
 }

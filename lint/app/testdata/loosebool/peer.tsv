@@ -1,5 +1,6 @@
 # golangci-lint 2.15.0: `golangci-lint run ./...` with linters.settings.nolintlint.<key>: <value> in a version 2 .golangci.yml;
 # each line is the key, the value and how golangci-lint read it: true, false, or 3 for a refused config (exit 3).
+# `{}` is left out: golangci-lint keeps the default for it directly under linters.settings and refuses it in a list; vxlint refuses it everywhere.
 allow-unused	true	true
 allow-unused	false	false
 allow-unused	""	false
@@ -21,7 +22,6 @@ allow-unused	yes	3
 allow-unused	no	3
 allow-unused	null	false
 allow-unused	[]	3
-allow-unused	{}	false
 require-specific	true	true
 require-specific	false	false
 require-specific	""	false
@@ -43,4 +43,3 @@ require-specific	yes	3
 require-specific	no	3
 require-specific	null	false
 require-specific	[]	3
-require-specific	{}	false
