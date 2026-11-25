@@ -3,6 +3,7 @@ package native_test
 import (
 	"path/filepath"
 	"slices"
+	"sync/atomic"
 	"testing"
 
 	"golang.org/x/tools/go/analysis"
@@ -12,13 +13,15 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed"
 )
 
+var nativeDeps, hostedDeps, keptDeps = cache.NewMemory(), cache.NewMemory(), cache.NewMemory()
+
 func findings(t *testing.T, dir string, loader typed.Loader, store cache.Store, change func(*typed.Options)) typed.Result {
 	t.Helper()
 	as, err := typed.Select(typed.Ported())
 	if err != nil {
 		t.Fatal(err)
 	}
-	opts := typed.Options{Dir: dir, Patterns: []string{"./..."}, Analyzers: as, Loader: loader, Store: store, Levers: typed.AllLevers()}
+	opts := typed.Options{Dir: dir, Patterns: []string{"./..."}, Analyzers: as, Loader: loader, Store: store, DepStore: nativeDeps, Levers: typed.AllLevers()}
 	if change != nil {
 		change(&opts)
 	}
@@ -40,13 +43,15 @@ func sameFindings(t *testing.T, what string, got, want []port.Finding) {
 }
 
 func TestTheNativeLeverChangesNoFinding(t *testing.T) {
-	total := 0
+	t.Parallel()
+	var total atomic.Int64
 	for _, f := range fixtures(t) {
 		t.Run(filepath.Join(f.set, f.check, f.version), func(t *testing.T) {
+			t.Parallel()
 			dir, store := f.module(t), cache.NewMemory()
 			native := findings(t, dir, loader(dir), store, nil)
-			hosted := findings(t, dir, loader(dir), store, func(o *typed.Options) { o.Levers.Native = false })
-			kept := findings(t, dir, loader(dir), store, func(o *typed.Options) { o.Hosted = typed.Ported() })
+			hosted := findings(t, dir, loader(dir), store, func(o *typed.Options) { o.Levers.Native, o.DepStore = false, hostedDeps })
+			kept := findings(t, dir, loader(dir), store, func(o *typed.Options) { o.Hosted, o.DepStore = typed.Ported(), keptDeps })
 			again := findings(t, dir, loader(dir), store, nil)
 			sameFindings(t, "every check hosted", hosted.Findings, native.Findings)
 			sameFindings(t, "each check kept hosted", kept.Findings, native.Findings)
@@ -57,12 +62,14 @@ func TestTheNativeLeverChangesNoFinding(t *testing.T) {
 			if again.Stats.Checked != 0 {
 				t.Errorf("the second native run checked %d packages again", again.Stats.Checked)
 			}
-			total += len(native.Findings)
+			total.Add(int64(len(native.Findings)))
 		})
 	}
-	if total == 0 {
-		t.Fatal("no finding was compared")
-	}
+	t.Cleanup(func() {
+		if total.Load() == 0 && !t.Failed() {
+			t.Error("no finding was compared")
+		}
+	})
 }
 
 func deprecatedUses(t *testing.T, dir string, store cache.Store, names []string, change func(*typed.Options)) typed.Result {
@@ -87,6 +94,7 @@ func deprecatedUses(t *testing.T, dir string, store cache.Store, names []string,
 }
 
 func TestNativeFactsAnswerTheSameFromTheCacheAndForEveryLever(t *testing.T) {
+	t.Parallel()
 	f := fixture{set: "extra", check: "SA1019", version: "go1.21", dir: filepath.Join("testdata", "extra", "SA1019", "go1.21")}
 	dir, store := f.module(t), cache.NewMemory()
 	hosted := deprecatedUses(t, dir, nil, []string{"SA1019"}, func(o *typed.Options) { o.Levers.Native = false })
@@ -105,6 +113,7 @@ func TestNativeFactsAnswerTheSameFromTheCacheAndForEveryLever(t *testing.T) {
 }
 
 func TestTheOracleCatchesAWrongFact(t *testing.T) {
+	t.Parallel()
 	f := fixture{set: "extra", check: "SA1019", version: "go1.21", dir: filepath.Join("testdata", "extra", "SA1019", "go1.21")}
 	p := slices.IndexFunc(ported(), func(p pair) bool { return p.want.Name == "SA1019" })
 	right := ported()[p]
