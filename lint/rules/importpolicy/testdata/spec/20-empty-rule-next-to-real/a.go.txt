@@ -1,0 +1,7 @@
+package m
+
+import (
+	_ "github.com/a"
+	_ "github.com/n"
+	_ "fmt"
+)

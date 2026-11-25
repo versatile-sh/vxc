@@ -1,0 +1,5 @@
+package m
+
+import é "github.com/n"; import _ "github.com/n/a"
+
+var _ = é.X

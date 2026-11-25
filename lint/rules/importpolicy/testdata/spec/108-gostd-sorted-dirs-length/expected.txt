@@ -1,0 +1,2 @@
+a.go:4:2: import 'zabcd' is not allowed from list 'r': no std (depguard)
+a.go:5:2: import 'zabc' is not allowed from list 'r': no std (depguard)

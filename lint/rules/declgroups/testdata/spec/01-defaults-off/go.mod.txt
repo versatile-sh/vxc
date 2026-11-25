@@ -1,0 +1,3 @@
+module spec.example/defaultsoff
+
+go 1.24

@@ -1,0 +1,4 @@
+// Copyright 2026 ACME
+// SPDX-License-Identifier: GPL
+
+package p

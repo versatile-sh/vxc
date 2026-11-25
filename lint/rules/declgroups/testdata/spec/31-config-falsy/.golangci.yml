@@ -1,0 +1,21 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - grouper
+  settings:
+    grouper:
+      const-require-single-const: 0
+      const-require-grouping: ""
+      import-require-single-import: null
+      import-require-grouping: "false"
+      type-require-single-type: "0"
+      type-require-grouping: "f"
+      var-require-single-var: 0.0
+      var-require-grouping: "FALSE"
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

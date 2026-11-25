@@ -1,0 +1,1 @@
+An exact entry and a prefix entry for the same path: the exact one sorts after, so longer imports under the prefix are not allowed.

@@ -1,0 +1,4 @@
+a.go:4:2: import 'x.com/a' is not allowed from list 'r': deny a (depguard)
+a.go:5:2: import 'x.com/a/b' is not allowed from list 'r': deny ab (depguard)
+a.go:7:2: import 'x.com/a/b/c' is not allowed from list 'r': deny ab (depguard)
+a.go:8:2: import 'x.com/a/a' is not allowed from list 'r': deny a (depguard)

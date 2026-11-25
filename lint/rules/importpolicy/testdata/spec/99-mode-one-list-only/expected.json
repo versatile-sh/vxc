@@ -1,0 +1,90 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/a' is not allowed from list 'strict-deny'",
+  "file": "a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/d' is not allowed from list 'lax-deny': d",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 39
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/d' is not allowed from list 'orig-allow'",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 39
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/d' is not allowed from list 'strict-allow'",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 39
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/d' is not allowed from list 'strict-deny': d",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 39
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'orig-allow'",
+  "file": "a.go",
+  "line": 6,
+  "column": 2,
+  "offset": 57
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'strict-allow'",
+  "file": "a.go",
+  "line": 6,
+  "column": 2,
+  "offset": 57
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'strict-deny'",
+  "file": "a.go",
+  "line": 6,
+  "column": 2,
+  "offset": 57
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'fmt' is not allowed from list 'orig-allow'",
+  "file": "a.go",
+  "line": 7,
+  "column": 2,
+  "offset": 75
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'fmt' is not allowed from list 'strict-allow'",
+  "file": "a.go",
+  "line": 7,
+  "column": 2,
+  "offset": 75
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'fmt' is not allowed from list 'strict-deny'",
+  "file": "a.go",
+  "line": 7,
+  "column": 2,
+  "offset": 75
+ }
+]

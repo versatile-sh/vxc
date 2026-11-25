@@ -1,0 +1,1 @@
+No exclusions block at all: golangci-lint 2.15.0 defaults to lax, generated files are skipped.

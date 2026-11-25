@@ -1,0 +1,1 @@
+How /**/ behaves under ${base-path} with the config at the module root: followed by a literal name it matches files directly under the base, followed by a wildcard name it needs a directory in between.

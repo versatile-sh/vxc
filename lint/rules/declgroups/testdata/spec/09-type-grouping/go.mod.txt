@@ -1,0 +1,3 @@
+module spec.example/typegrouping
+
+go 1.24

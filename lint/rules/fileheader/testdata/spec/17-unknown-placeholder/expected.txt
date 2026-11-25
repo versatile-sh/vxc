@@ -1,0 +1,2 @@
+b.go:1:5: Actual: 
+Expected: {{ UNKNOWN }} end (goheader)

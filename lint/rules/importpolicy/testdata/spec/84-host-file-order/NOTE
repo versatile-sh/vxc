@@ -1,0 +1,1 @@
+Ordering of issues across files: by path compared bytewise as a string (B.go before a.go, a.b/ before a/ before a_b/ before a.go? see the golden).

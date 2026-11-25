@@ -1,0 +1,109 @@
+package migrate
+
+import (
+	"go/version"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+)
+
+func golangciIn(t *testing.T, config string) (*Result, error) {
+	t.Helper()
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, ".golangci.yml"), []byte(config), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	res, _, err := Golangci(dir, dir)
+	return res, err
+}
+
+func TestRunGoTurnsLoopclosureOffFromGo122AsGolangciLint(t *testing.T) {
+	for _, tc := range []struct {
+		goVersion, enable string
+		loopclosure       bool
+	}{
+		{`""`, "", true},
+		{`"1.20"`, "", true},
+		{`"1.21rc1"`, "", true},
+		{`"1.22rc1"`, "", true},
+		{`"1.22beta1"`, "", true},
+		{`"1.21.9"`, "", true},
+		{`"1.22.0"`, "", false},
+		{`"1.23rc2"`, "", false},
+		{`"1.22"`, "", false},
+		{`1.22`, "", false},
+		{`"1.22.5"`, "", false},
+		{`"1.23"`, "\n      enable: [loopclosure]", false},
+		{`"1.21"`, "\n      enable: [loopclosure]", true},
+	} {
+		t.Run(tc.goVersion+tc.enable, func(t *testing.T) {
+			res, err := golangciIn(t, "version: \"2\"\nlinters:\n  default: none\n  enable: [govet]\n  settings:\n    govet:"+tc.enable+"\nrun:\n  go: "+tc.goVersion+"\n")
+			if err != nil {
+				t.Fatal(err)
+			}
+			on := strings.Contains(res.Config, "  - loopclosure\n") || strings.Contains(res.Config, "  - govet\n")
+			if on != tc.loopclosure {
+				t.Fatalf("loopclosure on = %v, want %v:\n%s", on, tc.loopclosure, res.Config)
+			}
+			if !tc.loopclosure && !strings.Contains(res.Config, "  - printf\n") {
+				t.Fatalf("the other govet passes are gone:\n%s", res.Config)
+			}
+		})
+	}
+}
+
+func TestRunGoRejectsWhatGolangciLintRejects(t *testing.T) {
+	lang := version.Lang(runtime.Version())
+	for value, want := range map[string]string{
+		`abc`:      ".golangci.yml:6: malformed version: abc",
+		`"go1.22"`: ".golangci.yml:6: malformed version: go1.22",
+		`"1.99"`:   ".golangci.yml:6: the Go language version (" + lang + ") used to build vxlint is lower than the targeted Go version (1.99)",
+	} {
+		_, err := golangciIn(t, "version: \"2\"\nlinters:\n  default: none\n  enable: [govet]\nrun:\n  go: "+value+"\n")
+		if err == nil || err.Error() != want {
+			t.Errorf("run.go %s: error %v, want %q", value, err, want)
+		}
+	}
+}
+
+func TestIssuesExitCodeDecodesAsGolangciLint(t *testing.T) {
+	for value, want := range map[string]int{"": 1, "5": 5, "2.5": 2, "true": 1, "false": 0, `""`: 0, "null": 1, `"0x10"`: 16, "010": 8, `"-3"`: -3, "1e2": 100} {
+		body := "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\n"
+		if value != "" {
+			body += "run:\n  issues-exit-code: " + value + "\n"
+		}
+		res, err := golangciIn(t, body)
+		if err != nil || res.ExitCode != want {
+			t.Errorf("issues-exit-code %s: %d, %v; want %d", value, res.ExitCode, err, want)
+		}
+	}
+	for value, want := range map[string]string{
+		"abc":   `.golangci.yml:6: cannot parse 'run.issues-exit-code' as int: strconv.ParseInt: parsing "abc": invalid syntax`,
+		`"2.5"`: `.golangci.yml:6: cannot parse 'run.issues-exit-code' as int: strconv.ParseInt: parsing "2.5": invalid syntax`,
+		"[1]":   `.golangci.yml:6: 'run.issues-exit-code' expected type 'int', got unconvertible type '[]interface {}', value: '[1]'`,
+	} {
+		_, err := golangciIn(t, "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nrun:\n  issues-exit-code: "+value+"\n")
+		if err == nil || err.Error() != want {
+			t.Errorf("issues-exit-code %s: error %v, want %q", value, err, want)
+		}
+	}
+}
+
+func TestMigrateReportsAnIssuesExitCodeItCannotWrite(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, ".golangci.yml"), []byte("version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nrun:\n  issues-exit-code: 0\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	res, err := Migrate(dir, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, it := range res.Items {
+		if it.Linter == "run.issues-exit-code" && it.Status == Unsupported {
+			return
+		}
+	}
+	t.Fatalf("items %v lack run.issues-exit-code", res.Items)
+}

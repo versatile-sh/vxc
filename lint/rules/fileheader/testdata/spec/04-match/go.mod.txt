@@ -1,0 +1,3 @@
+module spec.example/match
+
+go 1.24

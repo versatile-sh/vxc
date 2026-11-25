@@ -1,0 +1,7 @@
+a.go:3:8: import 'github.com/n' is not allowed from list 'lit-a': lit-a (depguard)
+sub/s.go:3:8: import 'github.com/n' is not allowed from list 'brace': brace (depguard)
+sub/s.go:3:8: import 'github.com/n' is not allowed from list 'lit-deep': lit-deep (depguard)
+sub/s.go:3:8: import 'github.com/n' is not allowed from list 'one-level': one-level (depguard)
+sub/s.go:3:8: import 'github.com/n' is not allowed from list 'question': question (depguard)
+sub/s.go:3:8: import 'github.com/n' is not allowed from list 'wild-go': wild-go (depguard)
+test.go:3:8: import 'github.com/n' is not allowed from list 'lit-test': lit-test (depguard)

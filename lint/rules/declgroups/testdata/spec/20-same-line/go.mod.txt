@@ -1,0 +1,3 @@
+module spec.example/sameline
+
+go 1.24

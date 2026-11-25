@@ -1,0 +1,6 @@
+a.go:5:2: import 'math/rand' is not allowed from list 'main': use v2 (depguard)
+a.go:9:2: import 'golang.org/x/text' is not allowed from list 'main' (depguard)
+a.go:10:2: import 'github.com/pkg/errors' is not allowed from list 'main': no errors pkg (depguard)
+a.go:11:2: import 'github.com/pkg/errorsx' is not allowed from list 'main': no errors pkg (depguard)
+a.go:13:2: import 'example.com/m/sub' is not allowed from list 'main' (depguard)
+a.go:14:2: import 'github.com/sirupsen/logrus' is not allowed from list 'main' (depguard)

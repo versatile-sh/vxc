@@ -1,0 +1,1 @@
+No template and no template-path: the linter reports nothing, even on a file with no header.

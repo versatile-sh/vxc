@@ -1,0 +1,32 @@
+[
+ {
+  "linter": "goheader",
+  "text": "Actual: * Copyright 2026 ACME\nExpected:Copyright 2026 ACME",
+  "file": "c.go",
+  "line": 1,
+  "column": 2,
+  "offset": 1,
+  "fixes": [
+   {
+    "pos": 0,
+    "end": 62,
+    "new": "/*\n Copyright 2026 ACME\n SPDX-License-Identifier: MIT\n */\n"
+   }
+  ]
+ },
+ {
+  "linter": "goheader",
+  "text": "Actual:   SPDX-License-Identifier: MIT\nExpected:SPDX-License-Identifier: MIT",
+  "file": "e.go",
+  "line": 2,
+  "column": 2,
+  "offset": 4,
+  "fixes": [
+   {
+    "pos": 0,
+    "end": 59,
+    "new": "/*\n  Copyright 2026 ACME\n  SPDX-License-Identifier: MIT\n*/\n"
+   }
+  ]
+ }
+]

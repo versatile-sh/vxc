@@ -1,0 +1,2 @@
+//nolint:goheader
+package p

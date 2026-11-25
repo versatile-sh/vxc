@@ -1,0 +1,4 @@
+c.go:1:23: Actual: X //nolint:goheader
+Expected: (goheader)
+d.go:1:23: Actual: X
+Expected: (goheader)

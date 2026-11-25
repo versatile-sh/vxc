@@ -1,0 +1,11 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - grouper
+  settings:
+    grouper:
+      var-require-single-var: true
+      var-require-grouping: true
+  exclusions:
+    generated: disable

@@ -1,0 +1,6 @@
+a.go:2:34: Missed string: (goheader)
+b.go:2:34: Missed string: (goheader)
+c.go:2:34: Missed string: (goheader)
+d.go:2:34: Missed string: (goheader)
+e.go:2:4: Actual: SPDX-License-Identifier: MIT
+Expected:  SPDX-License-Identifier: MIT (goheader)

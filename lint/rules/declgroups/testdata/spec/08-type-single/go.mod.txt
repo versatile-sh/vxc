@@ -1,0 +1,3 @@
+module spec.example/typesingle
+
+go 1.24

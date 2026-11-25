@@ -1,0 +1,21 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        r:
+          list-mode: lax
+          allow:
+            - zabc
+          deny:
+            - pkg: $gostd
+              desc: no std
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

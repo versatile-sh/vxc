@@ -1,0 +1,1 @@
+Odd entries in files: an empty string, a lone !, a lone **, backslashes, and a space; plus a rule whose list is ["**/a.go", ""] .

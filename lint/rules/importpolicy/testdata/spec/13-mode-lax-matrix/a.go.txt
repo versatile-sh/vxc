@@ -1,0 +1,18 @@
+package m
+
+import (
+	_ "github.com/a"
+	_ "github.com/a/x"
+	_ "github.com/a/b"
+	_ "github.com/a/b/z"
+	_ "github.com/a/b/c"
+	_ "github.com/a/b/c/d"
+	_ "github.com/d"
+	_ "github.com/d/e"
+	_ "github.com/n"
+	_ "github.com/e"
+	_ "github.com/f"
+	_ "github.com/g"
+	_ "github.com/g/h"
+	_ "github.com/h/i"
+)

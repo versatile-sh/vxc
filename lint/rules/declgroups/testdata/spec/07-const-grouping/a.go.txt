@@ -1,0 +1,14 @@
+package p
+
+const A = 1
+const (
+	B = 2
+	C = 3
+)
+const D = 4
+
+func f() {
+	const L = 1
+	const M = 2
+	_, _ = L, M
+}

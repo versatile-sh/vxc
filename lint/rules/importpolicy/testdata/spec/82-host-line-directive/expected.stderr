@@ -1,0 +1,3 @@
+level=warning msg="[runner/source_code] Failed to get line 100 for file other.go: failed to get file other.go lines cache: can't get file other.go bytes from cache: can't read file other.go: open other.go: no such file or directory"
+level=warning msg="[runner/source_code] Failed to get line 200 for file other.go: failed to get file other.go lines cache: can't get file other.go bytes from cache: can't read file other.go: open other.go: no such file or directory"
+level=warning msg="[runner/source_code] Failed to get line 50 for file moved.go: failed to get file moved.go lines cache: can't get file moved.go bytes from cache: can't read file moved.go: open moved.go: no such file or directory"
