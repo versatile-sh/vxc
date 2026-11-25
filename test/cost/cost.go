@@ -178,6 +178,9 @@ func (b *Book) Stream(jobs []string, ready <-chan int, workers int, budgetKiB in
 				drained = true
 			}
 		}
+		if ready == nil && len(queue) == 0 && running == 0 {
+			break
+		}
 		if len(queue) > 0 && running < workers {
 			k := b.first(jobs, queue)
 			e, _ := b.Get(jobs[queue[k]])
