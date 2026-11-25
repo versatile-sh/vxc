@@ -1,0 +1,22 @@
+package p
+
+import "time"
+
+var a = "甲" //nolint:gosmopolitan
+
+var b = "乙" //nolint
+
+var c = "丙" //nolint:govet
+
+var d = time.Local //nolint:gosmopolitan
+
+//nolint:gosmopolitan
+func f() string {
+	return "丁"
+}
+
+func g() string {
+	return "戊" //nolint:all
+}
+
+var e = "己"

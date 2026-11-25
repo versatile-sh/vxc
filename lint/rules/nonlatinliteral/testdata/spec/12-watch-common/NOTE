@@ -1,0 +1,1 @@
+watch-for-scripts Common: the delimiting quote is Common, so every literal is reported at its opening quote, empty and Latin ones included.

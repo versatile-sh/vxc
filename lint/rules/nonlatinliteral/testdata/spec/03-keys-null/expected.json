@@ -1,0 +1,34 @@
+[
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Han script",
+  "file": "a.go",
+  "line": 6,
+  "column": 14,
+  "offset": 45
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Han script",
+  "file": "a.go",
+  "line": 17,
+  "column": 20,
+  "offset": 314
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Han script",
+  "file": "a.go",
+  "line": 18,
+  "column": 14,
+  "offset": 332
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "usage of time.Local",
+  "file": "a.go",
+  "line": 23,
+  "column": 16,
+  "offset": 402
+ }
+]
