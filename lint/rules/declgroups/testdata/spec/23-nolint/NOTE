@@ -1,0 +1,1 @@
+//nolint:grouper on a declaration silences the issue or related line reported there only; the other lines of the same finding stay.

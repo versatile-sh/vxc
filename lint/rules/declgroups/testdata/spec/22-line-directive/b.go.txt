@@ -1,0 +1,6 @@
+package p
+
+var D = 1
+var E = 2
+//line f.go:200:7
+var F = 3

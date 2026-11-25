@@ -1,0 +1,9 @@
+package p
+
+import "fmt"
+
+const A = 1
+
+type T int
+
+var X = fmt.Sprint()

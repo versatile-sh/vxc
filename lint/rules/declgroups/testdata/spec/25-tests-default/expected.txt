@@ -1,0 +1,2 @@
+a_test.go:4:1: should only use a single global 'var' declaration, 2 found (grouper)
+b_test.go:4:1: should only use a single global 'var' declaration, 2 found (grouper)

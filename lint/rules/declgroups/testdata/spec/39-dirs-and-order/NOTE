@@ -1,0 +1,1 @@
+Ordering by path bytewise then line; testdata, _ and . directories are not analysed, vendor without modules.txt is.

@@ -1,0 +1,3 @@
+module spec.example/configunknownkey
+
+go 1.24

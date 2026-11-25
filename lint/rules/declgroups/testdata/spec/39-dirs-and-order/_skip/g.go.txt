@@ -1,0 +1,4 @@
+package skip
+
+var A = 1
+var B = 2

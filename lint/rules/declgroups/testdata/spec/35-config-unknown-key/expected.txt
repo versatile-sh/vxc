@@ -1,0 +1,1 @@
+a.go:7:1: should only use a single global 'const' declaration, 2 found (grouper)

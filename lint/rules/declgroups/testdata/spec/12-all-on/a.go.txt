@@ -1,0 +1,32 @@
+package p
+
+import "fmt"
+import "os"
+import ()
+import (
+	"strings"
+)
+
+const A = 1
+const B = 2
+const ()
+const (
+	C = 3
+)
+
+type T int
+type U int
+type (
+	V int
+)
+
+var X = fmt.Sprint(os.Args, strings.ToUpper(""))
+var Y = 2
+var ()
+
+func f() {
+	const L = 1
+	var m = 2
+	type Q int
+	_ = m
+}
