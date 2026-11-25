@@ -90,10 +90,11 @@ func FuzzPipeline(f *testing.F) {
 				t.Fatalf("pipeline %d: the output differs from the plain formatter chain\n%s", i, src)
 			}
 			if _, err := parser.ParseFile(token.NewFileSet(), "x.go", got.Out, parser.ParseComments); err != nil {
-				if !gofmtOutputDoesNotParse(src) {
+				ref, ok := gofmtUnparseableOutput(src)
+				if !ok {
 					t.Fatalf("pipeline %d: output does not parse: %v\n%s", i, err, got.Out)
 				}
-				if ref, _ := gofmt.Source(src); !bytes.Equal(got.Out, ref) {
+				if !bytes.Equal(got.Out, ref) {
 					t.Fatalf("pipeline %d: output does not parse and differs from go/format: %v\n%s", i, err, got.Out)
 				}
 			}
@@ -101,13 +102,18 @@ func FuzzPipeline(f *testing.F) {
 	})
 }
 
-func gofmtOutputDoesNotParse(src []byte) bool {
+func gofmtUnparseableOutput(src []byte) ([]byte, bool) {
+	if !bytes.ContainsAny(src, "\f\v") {
+		return nil, false
+	}
 	ref, err := gofmt.Source(src)
 	if err != nil {
-		return false
+		return nil, false
 	}
-	_, err = parser.ParseFile(token.NewFileSet(), "x.go", ref, parser.ParseComments)
-	return err != nil
+	if _, err = parser.ParseFile(token.NewFileSet(), "x.go", ref, parser.ParseComments); err == nil {
+		return nil, false
+	}
+	return ref, true
 }
 
 const messySeed = "package p\nimport (\n\"os\"\n\t\"fmt\"\n\"example.com/x\"\n)\nvar _ = []T{T{1}}\nfunc F() {\n\n\tfor _ = range os.Args {}\nfmt.Println(x.Y)\n}\n"
