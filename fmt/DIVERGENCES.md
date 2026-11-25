@@ -73,3 +73,12 @@ Comparison note: on an empty `.go` file vxfmt exits 0 with no output; golangci-l
 |---|---|
 | Not compared | The gofumpt `diagnose` script: its golden embeds the build information of the gofumpt that ran it |
 | Result | Zero differences on go1.27.3 and go1.27.4 toolchain data: gci 47, gofmt 80, gofumpt 64, goimports 52, golines 50 runs |
+
+## gofmt-comment-before-brace
+
+| | |
+|---|---|
+| Decision | A block comment written inside an empty result list (`func A()(` newline `/**/` newline `){}`, also on a method, a func literal and with several comments) stays on the line of the `)` in the output: `func A()/**/ {}`. gofmt 1.27.3 prints it on its own line before the `{`, `func A()` newline `/**/ {}`, a file that no parser accepts (`unexpected semicolon or newline before {`). A formatter whose output does not parse is a bug, not behaviour vxfmt copies |
+| Where it shows | Only a comment between the parentheses of an empty result list; every other comment placement prints the bytes gofmt prints. Found by `FuzzPipeline` |
+| Agreement | The vendored printer in `internal/goprinter` carries the same patch (`bracedCommentPrinter` in `internal/vendor`), so the plain formatter chain and the single pass agree; the condition is a comment before a `{` while the last token implies a semicolon, which source that parses never has |
+| Tests | `TestCommentInEmptyResultListKeepsTheOutputParseable`; the fuzz seeds `f5cfa0836f990ba1` and `comment-in-empty-{results,method-results,literal-results}` under `testdata/fuzz/FuzzPipeline`, where every output must parse (drop this entry when gofmt prints a parseable file) |
