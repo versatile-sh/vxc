@@ -229,13 +229,16 @@ func TestUnchangedLinkInputsReuseTheBinaryAcrossFlagsAndInputs(t *testing.T) {
 	cache := t.TempDir()
 	linkPhases(t, dir, "-all", "-cache", cache)
 	for _, step := range []struct {
-		why    string
-		change map[string]string
-		flags  []string
+		why     string
+		change  map[string]string
+		flags   []string
+		goflags string
 	}{
-		{"other test flags", nil, []string{"--", "-short", "-run", "Test"}},
-		{"a changed file the test read", map[string]string{"r/testdata/in.txt": "other\n"}, nil},
+		{"other test flags", nil, []string{"--", "-short", "-run", "Test"}, ""},
+		{"a changed file the test read", map[string]string{"r/testdata/in.txt": "other\n"}, nil, ""},
+		{"test flags in GOFLAGS", nil, nil, "-short -timeout=9m"},
 	} {
+		t.Setenv("GOFLAGS", step.goflags)
 		write(t, dir, step.change)
 		got, out := linkPhases(t, dir, append([]string{"-all", "-cache", cache}, step.flags...)...)
 		if strings.Contains(out, "example.com/r/r\t(cached)") || got["example.com/r/r"].Cached != 1 || got["example.com/r/r"].Actions != 1 {
