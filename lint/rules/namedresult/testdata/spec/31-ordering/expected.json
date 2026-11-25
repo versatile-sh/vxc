@@ -1,0 +1,122 @@
+[
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"x\" with type \"int\" found",
+  "file": "B.go",
+  "line": 3,
+  "column": 12,
+  "offset": 22
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"y\" with type \"int\" found",
+  "file": "B.go",
+  "line": 3,
+  "column": 15,
+  "offset": 25
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"z\" with type \"int\" found",
+  "file": "B.go",
+  "line": 5,
+  "column": 12,
+  "offset": 60
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"x\" with type \"int\" found",
+  "file": "a.go",
+  "line": 3,
+  "column": 12,
+  "offset": 22
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"y\" with type \"int\" found",
+  "file": "a.go",
+  "line": 3,
+  "column": 15,
+  "offset": 25
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"z\" with type \"int\" found",
+  "file": "a.go",
+  "line": 5,
+  "column": 12,
+  "offset": 60
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"x\" with type \"int\" found",
+  "file": "a_b/a.go",
+  "line": 3,
+  "column": 12,
+  "offset": 24
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"y\" with type \"int\" found",
+  "file": "a_b/a.go",
+  "line": 3,
+  "column": 15,
+  "offset": 27
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"z\" with type \"int\" found",
+  "file": "a_b/a.go",
+  "line": 5,
+  "column": 12,
+  "offset": 62
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"x\" with type \"int\" found",
+  "file": "sub/b.go",
+  "line": 3,
+  "column": 12,
+  "offset": 24
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"y\" with type \"int\" found",
+  "file": "sub/b.go",
+  "line": 3,
+  "column": 15,
+  "offset": 27
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"z\" with type \"int\" found",
+  "file": "sub/b.go",
+  "line": 5,
+  "column": 12,
+  "offset": 62
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"x\" with type \"int\" found",
+  "file": "z.go",
+  "line": 3,
+  "column": 12,
+  "offset": 22
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"y\" with type \"int\" found",
+  "file": "z.go",
+  "line": 3,
+  "column": 15,
+  "offset": 25
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"z\" with type \"int\" found",
+  "file": "z.go",
+  "line": 5,
+  "column": 12,
+  "offset": 60
+ }
+]

@@ -20,11 +20,11 @@ import (
 	"sync/atomic"
 
 	"golang.org/x/tools/go/analysis"
-	"golang.org/x/tools/go/gcexportdata"
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/kit/port"
+	"github.com/versatile-sh/vxc/lint/typed/internal/gcshallow"
 )
 
 const schema = "vxlint-typed-4"
@@ -40,7 +40,6 @@ type node struct {
 	deps       []*node
 	dependents []*node
 	pending    atomic.Int64
-	users      atomic.Int64
 	prio, seq  int
 
 	key       cache.Key
@@ -56,6 +55,7 @@ type node struct {
 	factsOnce  sync.Once
 	factsMap   map[factKey]analysis.Fact
 	resolved   sync.Map
+	indexed    sync.Map
 	exportOnce sync.Once
 	decodeOnce sync.Once
 	decodeErr  error
@@ -176,7 +176,11 @@ var (
 	nodeCheck  = debug.NewSpan("typed.node.check")
 	nodeDecode = debug.NewSpan("typed.decode")
 	budgetWait = debug.NewSpan("typed.budget.wait")
+	irRoot     = debug.NewSpan("typed.ir.root")
+	irDep      = debug.NewSpan("typed.ir.dependency")
 )
+
+const irAnalyzer = "buildir"
 
 func (n *node) process(ctx context.Context) {
 	for _, d := range n.deps {
@@ -295,7 +299,7 @@ func (n *node) check(ctx context.Context, srcs [][]byte) error {
 	n.g.budget.acquire(w)
 	wait()
 	defer n.g.budget.release(w)
-	imp := &importer{n: n, fset: fset, imports: map[string]*types.Package{}}
+	imp := &importer{n: n, fset: fset, imports: map[string]*types.Package{"unsafe": types.Unsafe}}
 	conf := types.Config{
 		Importer:         imp,
 		IgnoreFuncBodies: !n.bodies(),
@@ -329,13 +333,13 @@ func (n *node) check(ctx context.Context, srcs [][]byte) error {
 			n.depErrors = true
 		}
 	}
-	var buf bytes.Buffer
+	var data []byte
 	var werr error
-	n.phase(ctx, "exportencode", func() { werr = gcexportdata.Write(&buf, fset, pkg) })
+	n.phase(ctx, "exportencode", func() { data, werr = gcshallow.IExportShallow(fset, pkg, nil) })
 	if werr != nil {
 		return fmt.Errorf("%s: export data: %w", n.pkg.ID, werr)
 	}
-	n.export = buf.Bytes()
+	n.export = data
 	if n.keyed() {
 		n.phase(ctx, "outhash", func() { n.out = n.outHash(pkg) })
 	}
@@ -412,11 +416,23 @@ func (i *importer) ImportFrom(path, _ string, _ types.ImportMode) (*types.Packag
 		}
 		return p, err
 	}
+	return i.read(d)
+}
+
+func (i *importer) read(d *node) (*types.Package, error) {
+	if p := i.imports[d.pkg.Path()]; p != nil && p.Complete() {
+		return p, nil
+	}
+	for _, x := range d.deps {
+		if _, err := i.read(x); err != nil {
+			return nil, err
+		}
+	}
 	data := d.exportData()
 	if data == nil {
-		return nil, fmt.Errorf("package %q has no export data", id)
+		return nil, fmt.Errorf("package %q has no export data", d.pkg.ID)
 	}
-	return gcexportdata.Read(bytes.NewReader(data), i.fset, i.imports, d.pkg.Path())
+	return gcshallow.IImportShallow(i.fset, gcshallow.GetPackagesFromMap(i.imports), data, d.pkg.Path(), nil)
 }
 
 func (n *node) decoded() (*types.Package, error) {
@@ -453,7 +469,7 @@ func (n *node) decode() error {
 		return fmt.Errorf("package %q has no export data", n.pkg.ID)
 	}
 	view[n.pkg.Path()] = n.types
-	if _, err := gcexportdata.Read(bytes.NewReader(data), n.g.fset, view, n.pkg.Path()); err != nil {
+	if _, err := gcshallow.IImportShallow(n.g.fset, gcshallow.GetPackagesFromMap(view), data, n.pkg.Path(), nil); err != nil {
 		return err
 	}
 	n.export = nil
@@ -520,7 +536,9 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 			var err error
 			n.within(ctx, "an:"+a.Name, func(ctx context.Context) {
 				facts.bind(ctx, pass, a)
+				end := n.irSpan(a)
 				res, err = runPass(a, pass)
+				end()
 			})
 			if err != nil {
 				errs[i] = fmt.Errorf("%s: %s: %w", n.pkg.ID, a.Name, err)
@@ -544,6 +562,16 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 	}
 	n.records = recs
 	return nil
+}
+
+func (n *node) irSpan(a *analysis.Analyzer) func() {
+	switch {
+	case a.Name != irAnalyzer:
+		return func() {}
+	case n.mode == modeFull:
+		return irRoot.Start()
+	}
+	return irDep.Start()
 }
 
 var errSkipped = errors.New("a required analyzer failed")

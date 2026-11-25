@@ -1,0 +1,1 @@
+time.Local through a renamed import, a dot import, as an assignment target, its address, a method call; a shadowed time and LoadLocation("Local") are not time.Local.

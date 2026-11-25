@@ -32,10 +32,9 @@ rules:
   no-init: error
   forbid-call: "off"
   deny-import: "off"
-overrides:
-  - files:
-      - '**/gen/**'
-    rules:
-      no-init: "off"
+exclusions:
+  - linters:
+      - no-init
+    path: (^|/)gen/
 typed:
   - errcheck

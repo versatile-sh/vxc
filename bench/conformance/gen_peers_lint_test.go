@@ -11,7 +11,7 @@ func pl(name, category, tags, rules, summary string, files ...string) gen {
 }
 
 func peerLintScenarios() []gen {
-	out := concat(peerNolint(), peerForbidCall(), peerDenyImport(), peerNoInit(), peerPatches(), peerExclusions())
+	out := concat(peerNolint(), peerForbidCall(), peerDenyImport(), peerNoInit(), peerPatches(), peerExclusions(), peerTypedExclusions())
 	for i := range out {
 		if d, ok := peerLintDivergences[out[i].name]; ok {
 			out[i].diverge, out[i].class = "golangci-lint="+d[0], "vxlint="+d[1]+" golangci-lint="+d[2]
@@ -349,6 +349,58 @@ func peerGeneratedModes() []gen {
 		if c.diverge != "" {
 			g.diverge, g.class = "golangci-lint="+c.diverge, "vxlint="+c.vx+" golangci-lint="+c.gc
 		}
+		out = append(out, g)
+	}
+	return out
+}
+
+func peerTypedExclusions() []gen {
+	body := func(pkg, fn string) string {
+		return "package " + pkg + "\n\nimport \"os\"\n\nfunc " + fn + "() { os.Remove(\"x\") }\n\nfunc init() {}\n"
+	}
+	head := "version: \"2\"\nlinters:\n  default: none\n  enable: [errcheck, gochecknoinits]\n  exclusions:\n    generated: strict\n    presets: []\n    rules:\n"
+	tail := "issues:\n  uniq-by-line: false\n"
+	var out []gen
+	for _, c := range []struct {
+		name, category, summary, rule string
+	}{
+		{"path-test-files", Finding, "a path rule for a typed linter drops its findings in test files", "      - path: '_test\\.go'\n        linters: [errcheck]\n"},
+		{"path-native-test-files", Finding, "a path rule for a native linter drops its findings in test files", "      - path: '_test\\.go'\n        linters: [gochecknoinits]\n"},
+		{"path-both-linters", Finding, "a path rule that names a typed and a native linter", "      - path: '_test\\.go'\n        linters: [errcheck, gochecknoinits]\n"},
+		{"path-except", Finding, "a path-except rule keeps the typed findings of test files only", "      - path-except: '_test\\.go'\n        linters: [errcheck]\n"},
+		{"path-folder", Finding, "a folder path rule for a typed linter", "      - path: '^sub/'\n        linters: [errcheck]\n"},
+		{"path-unanchored", Finding, "an unanchored path matches inside the slash path", "      - path: 'sub/b\\.go'\n        linters: [errcheck]\n"},
+		{"path-dot-prefix", Finding, "a path that starts with ./ matches nothing", "      - path: './a.go'\n        linters: [errcheck]\n"},
+		{"text", Finding, "a text rule for a typed linter", "      - text: 'not checked'\n        linters: [errcheck]\n"},
+		{"text-case", Finding, "a text rule is case sensitive", "      - text: 'NOT CHECKED'\n        linters: [errcheck]\n"},
+		{"text-anchored", Finding, "a text rule anchored at the start of the message", "      - text: '^Error return'\n        linters: [errcheck]\n"},
+		{"text-miss", Finding, "a text rule that matches nothing", "      - text: 'zzz'\n        linters: [errcheck]\n"},
+		{"text-native", Finding, "a text rule for a native linter", "      - text: 'init'\n        linters: [gochecknoinits]\n"},
+		{"text-no-linters", Finding, "a text rule with a path and no linters drops every linter", "      - text: 'init'\n        path: '_test\\.go'\n"},
+		{"source", Finding, "a source rule for a typed linter", "      - source: 'os\\.Remove'\n        linters: [errcheck]\n"},
+		{"source-case", Finding, "a source rule is case sensitive", "      - source: 'OS\\.REMOVE'\n        linters: [errcheck]\n"},
+		{"source-anchored", Finding, "a source rule anchored at the start of the line", "      - source: '^func F'\n        linters: [errcheck]\n"},
+		{"source-native", Finding, "a source rule for a native linter", "      - source: 'func init'\n        linters: [gochecknoinits]\n"},
+		{"path-and-text", Finding, "a path and a text together must both match", "      - path: '_test\\.go'\n        text: 'not checked'\n        linters: [errcheck]\n"},
+		{"path-and-source", Finding, "a path and a source together must both match", "      - path: '^sub/'\n        source: 'os\\.Remove'\n        linters: [errcheck]\n"},
+		{"two-rules", Finding, "two rules for two folders", "      - path: '_test\\.go'\n        linters: [errcheck]\n      - path: '^sub/'\n        linters: [gochecknoinits]\n"},
+		{"unknown-linter", Finding, "a rule that names a linter that is not enabled matches nothing", "      - path: '_test\\.go'\n        linters: [nosuch]\n"},
+		{"upper-linter", Finding, "a linter name is case sensitive", "      - path: '_test\\.go'\n        linters: [ErrCheck]\n"},
+		{"all-files", Success, "a rule that covers every file", "      - path: '\\.go$'\n        linters: [errcheck, gochecknoinits]\n"},
+	} {
+		out = append(out, pl("typed-exclusions/"+c.name, c.category, "exclusions errcheck read-through", "", c.summary,
+			"a.go", body("m", "F"), "a_test.go", body("m", "G"), "sub/b.go", body("sub", "F"), ".golangci.yml", head+c.rule+tail))
+	}
+	for _, c := range []struct{ name, summary, rule, msg string }{
+		{"one-field", "a rule with one field is an error", "      - path: '_test\\.go'\n", "at least 2 of (text, source, path[-except], linters) should be set"},
+		{"linters-only", "a rule with linters alone is an error", "      - linters: [errcheck]\n", "at least 2 of (text, source, path[-except], linters) should be set"},
+		{"path-and-except", "path and path-except together are an error", "      - path: 'a'\n        path-except: 'b'\n        linters: [errcheck]\n", "path and path-except should not be set at the same time"},
+		{"bad-text", "a text that does not compile is an error", "      - text: '('\n        linters: [errcheck]\n", "invalid text regex"},
+		{"bad-path", "a path that does not compile is an error", "      - path: '('\n        linters: [errcheck]\n", "invalid path regex"},
+	} {
+		g := pl("typed-exclusions/error-"+c.name, Failure, "exclusions errcheck read-through", "", c.summary,
+			"a.go", body("m", "F"), ".golangci.yml", head+c.rule+tail)
+		g.expect = []string{"vxlint: " + c.msg, "golangci-lint: " + c.msg}
 		out = append(out, g)
 	}
 	return out

@@ -32,6 +32,8 @@ func TestSettings(t *testing.T) {
 	}{
 		{"errcheck", "errcheckblank", map[string]any{"check-blank": true, "check-type-assertions": true}},
 		{"bodyclose", "bodycloseconsume", map[string]any{"check-consumption": true}},
+		{"ineffassign", "ineffassignescaping", map[string]any{"check-escaping-errors": true}},
+		{"ineffassign", "ineffassignescapingoff", map[string]any{"check-escaping-errors": false}},
 		{"unused", "unusedfields", map[string]any{"field-writes-are-uses": false}},
 	}
 	for _, c := range cases {
@@ -81,4 +83,17 @@ func TestUnconvertSettingsAreRaceFreeAcrossConcurrentRuns(t *testing.T) {
 func TestUnconvertReportsFilesWithLineDirectives(t *testing.T) {
 	i := slices.IndexFunc(host.Linters, func(l host.Linter) bool { return l.Name == "unconvert" })
 	analysistest.Run(t, analysistest.TestData(), host.Linters[i].Analyzer, "unconvertline")
+}
+
+func TestMisspellLocale(t *testing.T) {
+	i := slices.IndexFunc(host.Linters, func(l host.Linter) bool { return l.Name == "misspell" })
+	for _, c := range []struct {
+		locale string
+		ok     bool
+	}{{"US", true}, {"uk", true}, {"GB", true}, {"ZZ", true}, {"", true}, {"NZ", false}, {"au", false}, {"CA", false}} {
+		_, err := host.Linters[i].Configure(map[string]any{"locale": c.locale})
+		if (err == nil) != c.ok {
+			t.Errorf("locale %q: err = %v, want ok = %v", c.locale, err, c.ok)
+		}
+	}
 }

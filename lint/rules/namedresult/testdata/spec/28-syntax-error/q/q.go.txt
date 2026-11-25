@@ -1,0 +1,3 @@
+package q
+
+func b() (n int) { return 0 }

@@ -1,0 +1,2 @@
+a.go:9:10: string literal contains rune in Han script (gosmopolitan)
+a.go:22:10: string literal contains rune in Han script (gosmopolitan)

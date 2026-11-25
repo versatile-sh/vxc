@@ -42,6 +42,10 @@ lint:
     - fmt/internal/goprinter/comment.go
     - fmt/internal/goprinter/nodes.go
     - fmt/internal/goprinter/printer.go
+    - lint/typed/internal/gcshallow/bimport.go
+    - lint/typed/internal/gcshallow/iexport.go
+    - lint/typed/internal/gcshallow/iimport.go
+    - lint/typed/internal/gcshallow/predeclared.go
     - parser/internal/differ/resolve.go
 fmt:
   enable: [gofmt, goimports]

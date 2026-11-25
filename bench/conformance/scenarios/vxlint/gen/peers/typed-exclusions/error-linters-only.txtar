@@ -1,0 +1,31 @@
+tool: vxlint
+peers: golangci-lint
+category: failure
+tags: peers exclusions errcheck read-through
+summary: a rule with linters alone is an error
+expect.vxlint: at least 2 of (text, source, path[-except], linters) should be set
+expect.golangci-lint: at least 2 of (text, source, path[-except], linters) should be set
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "os"
+
+func F() { os.Remove("x") }
+
+func init() {}
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [errcheck, gochecknoinits]
+  exclusions:
+    generated: strict
+    presets: []
+    rules:
+      - linters: [errcheck]
+issues:
+  uniq-by-line: false

@@ -1,0 +1,186 @@
+package p
+
+import "fmt"
+
+func pf(f string, a ...any) string { return fmt.Sprintf(f, a...) }
+func use(...any)                   {}
+
+func e1() {
+	use(
+		//nolint:govet
+		pf("%d", "x"),
+		pf("%d", "x"),
+	)
+}
+
+func e2() []string {
+	return []string{
+		//nolint:govet
+		pf("%d", "x"),
+		pf("%d", "x"),
+	}
+}
+
+func e3() map[string]string {
+	return map[string]string{
+		//nolint:govet
+		"a": pf("%d", "x"),
+		"b": pf("%d", "x"),
+	}
+}
+
+func e4() []func() string {
+	return []func() string{
+		//nolint:govet
+		func() string {
+			return pf("%d", "x")
+		},
+		func() string { return pf("%d", "x") },
+	}
+}
+
+func e5(c bool) {
+	if c {
+		use()
+		//nolint:govet
+	} else {
+		_ = pf("%d", "x")
+	}
+}
+
+func e6() {
+	use(pf("%d", "x"), //nolint:govet
+		pf("%d", "x"))
+}
+
+func e7() {
+	use( //nolint:govet
+		pf("%d", "x"))
+}
+
+func e8() {
+	_ = pf("%d", "x") + //nolint:govet
+		pf("%d", "x")
+}
+
+func e9() {
+	// intro
+		//nolint:govet
+	_ = pf("%d", "x")
+	_ = pf("%d", "x")
+}
+
+func e10() {
+		// intro
+	//nolint:govet
+	_ = pf("%d", "x")
+	_ = pf("%d", "x")
+}
+
+func e11() {
+	//nolint:govet
+	_ = pf("%d", "x") + pf("%d", "x")
+	_ = pf("%d", "x")
+}
+
+func e12() {
+	//nolint:govet
+	_ = pf("%d",
+		"x")
+	_ = pf("%d", "x")
+}
+
+func e13() {
+	_ = []string{
+		pf("%d", "x"), //nolint:govet
+		pf("%d", "x"),
+	}
+}
+
+func e14() {
+	_ = []string{
+		//nolint:govet
+		pf("%d", "x"), pf("%d", "x"),
+		pf("%d", "x"),
+	}
+}
+
+func e15() {
+	x := struct{ a, b string }{
+		//nolint:govet
+		a: pf("%d", "x"),
+		b: pf("%d", "x"),
+	}
+	_ = x
+}
+
+type T struct {
+	//nolint:govet
+	A int `json:"a" json:"b"`
+	B int `json:"a" json:"b"`
+}
+
+//nolint:govet
+var v1, v2 = pf("%d", "x"), pf("%d", "x")
+
+var v3 = pf("%d", "x")
+
+//nolint:govet
+var (
+	v4 = pf("%d", "x")
+	v5 = pf("%d", "x")
+)
+
+var (
+	//nolint:govet
+	v6 = pf("%d", "x")
+	v7 = pf("%d", "x")
+)
+
+//nolint:govet
+func f1() { _ = pf("%d", "x") }
+
+func f2() { _ = pf("%d", "x") }
+
+// doc
+//
+//nolint:govet
+func f3() {
+	_ = pf("%d", "x")
+}
+
+// doc
+//nolint:govet
+// more
+func f4() {
+	_ = pf("%d", "x")
+}
+
+//nolint:govet
+
+func f5() {
+	_ = pf("%d", "x")
+}
+
+func (T) m1() {
+	//nolint:govet
+	_ = pf("%d", "x")
+}
+
+//nolint:govet
+func (T) m2() { _ = pf("%d", "x") }
+
+func f6() {
+	for range 1 {
+		_ = pf("%d", "x") //nolint:govet
+	}
+}
+
+func f7() {
+L:
+	//nolint:govet
+	for range 1 {
+		_ = pf("%d", "x")
+		break L
+	}
+}
