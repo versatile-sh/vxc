@@ -1,0 +1,115 @@
+package p
+
+import "errors"
+
+type E = error
+
+type myErr error
+
+func cleanup(e *error) {}
+
+func get() error { return nil }
+
+func d1() (err error) {
+	defer func() { _ = err }()
+	err = get()
+	return
+}
+
+func d2() (err error) {
+	defer func() { _ = err }()
+	return
+}
+
+func d3() (err error) {
+	defer func() { _ = err }()
+	return get()
+}
+
+func d4() (err error) {
+	defer func() { err = errors.New("x") }()
+	return
+}
+
+func d5(errs []error) (err error) {
+	defer func() { _ = err }()
+	for _, err = range errs {
+	}
+	return
+}
+
+func d6() (err E) {
+	defer func() { _ = err }()
+	err = get()
+	return
+}
+
+func d7() (err myErr) {
+	defer func() { _ = err }()
+	err = get()
+	return
+}
+
+func d8() (n int, err error) {
+	defer func() { _ = err }()
+	err = get()
+	return
+}
+
+func d9() (err error) {
+	defer cleanup(&err)
+	err = get()
+	return
+}
+
+func d10() (err error) {
+	defer func() {
+		err := get()
+		_ = err
+	}()
+	err = get()
+	return
+}
+
+func d11() (err error) {
+	go func() { _ = err }()
+	err = get()
+	return
+}
+
+func d12() (err error) {
+	f := func() {
+		defer func() { _ = err }()
+	}
+	f()
+	err = get()
+	return
+}
+
+func d13() (e1, e2 error) {
+	defer func() { _ = e1 }()
+	e1, e2 = get(), get()
+	return
+}
+
+var d14 = func() (err error) {
+	defer func() { _ = err }()
+	err = get()
+	return
+}
+
+func d15() (err error) {
+	defer func() { _ = err }()
+	err, _ = get(), 0
+	return
+}
+
+func d16() (err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = errors.New("panic")
+		}
+	}()
+	return get()
+}
+

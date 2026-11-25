@@ -1,0 +1,13 @@
+version: "2"
+linters:
+  default: none
+  enable: [errcheck, staticcheck, govet]
+  settings:
+    staticcheck:
+      checks: ["all"]
+  exclusions:
+    presets: [std-error-handling]
+issues:
+  uniq-by-line: false
+  max-same-issues: 0
+  max-issues-per-linter: 0

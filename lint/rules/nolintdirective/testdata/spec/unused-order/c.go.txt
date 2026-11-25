@@ -1,0 +1,6 @@
+package p
+
+func k() {
+	_ = 1 //nolint:errcheck
+	g()
+}

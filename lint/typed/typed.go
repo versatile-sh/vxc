@@ -31,6 +31,7 @@ type Levers struct {
 	CriticalPath      bool
 	ScopedFacts       bool
 	SharedImports     bool
+	Native            bool
 }
 
 // DefaultBudget is the smallest source size of packages checked at once, the cap on a machine with little memory.
@@ -41,11 +42,11 @@ func BudgetFor(limit int64) int64 { return max(DefaultBudget, limit>>10) }
 
 // AllLevers returns every lever on.
 func AllLevers() Levers {
-	return Levers{SignatureOnlyDeps: true, Cutoff: true, Prefilter: true, CriticalPath: true, ScopedFacts: true, SharedImports: true}
+	return Levers{SignatureOnlyDeps: true, Cutoff: true, Prefilter: true, CriticalPath: true, ScopedFacts: true, SharedImports: true, Native: true}
 }
 
 // Options configures one run. A nil Store runs without a cache; DepStore keeps GOROOT and module-cache packages apart.
-// Version and Settings (the analyzers' settings, encoded) salt every key; Budget caps the source checked at once (0: no cap).
+// Version and Settings salt every key; Budget caps the source checked at once (0: none); Hosted names ported checks kept hosted.
 type Options struct {
 	Dir       string
 	Patterns  []string
@@ -59,6 +60,7 @@ type Options struct {
 	Budget    int64
 	Universe  *Universe
 	Settings  string
+	Hosted    []string
 }
 
 // Stats counts what a run did: packages in the graph, how many were analysed for findings, type-checked, served by
@@ -86,6 +88,7 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 	if len(opts.Analyzers) == 0 {
 		return Result{}, errors.New("no typed analyzer selected")
 	}
+	opts.Analyzers, opts.Settings = ported(opts)
 	end := listSpan.Start()
 	env, pkgs, err := opts.Loader.Load(ctx, opts.Dir, opts.Patterns)
 	end()
@@ -147,18 +150,19 @@ const (
 func (m mode) String() string { return [...]string{"sig", "facts", "full"}[m] }
 
 type graph struct {
-	env    Env
-	opts   Options
-	nodes  []*node
-	byID   map[string]*node
-	facts  []*analysis.Analyzer
-	roots  int
-	mu     sync.Mutex
-	errs   []failure
-	stats  Stats
-	report map[*analysis.Analyzer]string
-	budget *budget
-	fset   *token.FileSet
+	env     Env
+	opts    Options
+	nodes   []*node
+	byID    map[string]*node
+	byTypes sync.Map
+	facts   []*analysis.Analyzer
+	roots   int
+	mu      sync.Mutex
+	errs    []failure
+	stats   Stats
+	report  map[*analysis.Analyzer]string
+	budget  *budget
+	fset    *token.FileSet
 
 	factTypes map[string]reflect.Type
 	factsKey  string
@@ -184,7 +188,7 @@ func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
 		for _, n := range Names() {
 			all = append(all, Registry[n].Analyzer)
 		}
-		g.facts = factAnalyzers(all)
+		g.facts = factAnalyzers(append(all, enabled...))
 	}
 	g.factTypes = factTypesOf(append(enabled, g.facts...))
 	g.factsKey, g.plans = runKey(g.facts, nil), map[string]*runPlan{}
@@ -212,6 +216,9 @@ func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
 			g.roots++
 		}
 		g.byID[p.ID] = n
+		if opts.Levers.SharedImports {
+			g.byTypes.Store(n.types, n)
+		}
 		g.nodes = append(g.nodes, n)
 	}
 	if len(errs) > 0 {
@@ -226,7 +233,6 @@ func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
 		}
 		slices.SortFunc(n.deps, func(a, b *node) int { return strings.Compare(a.pkg.ID, b.pkg.ID) })
 		n.pending.Store(int64(len(n.deps)))
-		n.users.Store(int64(len(n.dependents)))
 	}
 	for _, n := range g.nodes {
 		if n.root {

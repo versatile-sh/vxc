@@ -1,0 +1,3 @@
+a.go:3:11: named return "n" with type "int" found (nonamedreturns)
+a_test.go:5:16: named return "n" with type "int" found (nonamedreturns)
+x_test.go:3:13: named return "m" with type "int" found (nonamedreturns)

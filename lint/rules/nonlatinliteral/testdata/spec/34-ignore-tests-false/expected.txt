@@ -1,0 +1,6 @@
+a.go:5:10: string literal contains rune in Han script (gosmopolitan)
+a.go:7:16: usage of time.Local (gosmopolitan)
+a_test.go:9:7: string literal contains rune in Han script (gosmopolitan)
+a_test.go:10:11: usage of time.Local (gosmopolitan)
+x_test.go:9:7: string literal contains rune in Han script (gosmopolitan)
+x_test.go:10:11: usage of time.Local (gosmopolitan)

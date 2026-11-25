@@ -1,0 +1,33 @@
+a.go:16:26: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	g := strings.Title("g") //nolint:errcheck
+	                        ^
+a.go:22:11: directive `//nolint:staticcheck` is unused for linter "staticcheck" (nolintlint)
+	j := "j" //nolint:staticcheck
+	         ^
+a.go:24:11: directive `//nolint:staticcheck,errcheck` is unused for linter "staticcheck" (nolintlint)
+	k := "k" //nolint:staticcheck,errcheck
+	         ^
+a.go:24:11: directive `//nolint:staticcheck,errcheck` is unused for linter "errcheck" (nolintlint)
+	k := "k" //nolint:staticcheck,errcheck
+	         ^
+a.go:8:7: SA1019: strings.Title has been deprecated since Go 1.18 and an alternative has been available since Go 1.0: The rule Title uses for word boundaries does not handle Unicode punctuation properly. Use golang.org/x/text/cases instead. (staticcheck)
+	b := strings.Title("b") //nolint:SA1019
+	     ^
+a.go:10:7: SA1019: strings.Title has been deprecated since Go 1.18 and an alternative has been available since Go 1.0: The rule Title uses for word boundaries does not handle Unicode punctuation properly. Use golang.org/x/text/cases instead. (staticcheck)
+	c := strings.Title("c") //nolint:sa1019
+	     ^
+a.go:12:7: SA1019: strings.Title has been deprecated since Go 1.18 and an alternative has been available since Go 1.0: The rule Title uses for word boundaries does not handle Unicode punctuation properly. Use golang.org/x/text/cases instead. (staticcheck)
+	d := strings.Title("d") //nolint:stylecheck
+	     ^
+a.go:14:7: SA1019: strings.Title has been deprecated since Go 1.18 and an alternative has been available since Go 1.0: The rule Title uses for word boundaries does not handle Unicode punctuation properly. Use golang.org/x/text/cases instead. (staticcheck)
+	e := strings.Title("e") //nolint:gosimple
+	     ^
+a.go:16:7: SA1019: strings.Title has been deprecated since Go 1.18 and an alternative has been available since Go 1.0: The rule Title uses for word boundaries does not handle Unicode punctuation properly. Use golang.org/x/text/cases instead. (staticcheck)
+	g := strings.Title("g") //nolint:errcheck
+	     ^
+a.go:20:7: SA1019: strings.Title has been deprecated since Go 1.18 and an alternative has been available since Go 1.0: The rule Title uses for word boundaries does not handle Unicode punctuation properly. Use golang.org/x/text/cases instead. (staticcheck)
+	i := strings.Title("i")
+	     ^
+10 issues:
+* nolintlint: 4
+* staticcheck: 6

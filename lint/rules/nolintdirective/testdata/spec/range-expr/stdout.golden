@@ -1,0 +1,81 @@
+a.go:12:7: printf: example.com/m.pf format %d has arg "x" of wrong type string (govet)
+		pf("%d", "x"),
+		    ^
+a.go:20:7: printf: example.com/m.pf format %d has arg "x" of wrong type string (govet)
+		pf("%d", "x"),
+		    ^
+a.go:28:12: printf: example.com/m.pf format %d has arg "x" of wrong type string (govet)
+		"b": pf("%d", "x"),
+		         ^
+a.go:38:30: printf: example.com/m.pf format %d has arg "x" of wrong type string (govet)
+		func() string { return pf("%d", "x") },
+		                           ^
+a.go:47:11: printf: example.com/m.pf format %d has arg "x" of wrong type string (govet)
+		_ = pf("%d", "x")
+		        ^
+a.go:53:7: printf: example.com/m.pf format %d has arg "x" of wrong type string (govet)
+		pf("%d", "x"))
+		    ^
+a.go:58:7: printf: example.com/m.pf format %d has arg "x" of wrong type string (govet)
+		pf("%d", "x"))
+		    ^
+a.go:63:7: printf: example.com/m.pf format %d has arg "x" of wrong type string (govet)
+		pf("%d", "x")
+		    ^
+a.go:70:10: printf: example.com/m.pf format %d has arg "x" of wrong type string (govet)
+	_ = pf("%d", "x")
+	        ^
+a.go:76:10: printf: example.com/m.pf format %d has arg "x" of wrong type string (govet)
+	_ = pf("%d", "x")
+	        ^
+a.go:77:10: printf: example.com/m.pf format %d has arg "x" of wrong type string (govet)
+	_ = pf("%d", "x")
+	        ^
+a.go:83:10: printf: example.com/m.pf format %d has arg "x" of wrong type string (govet)
+	_ = pf("%d", "x")
+	        ^
+a.go:90:10: printf: example.com/m.pf format %d has arg "x" of wrong type string (govet)
+	_ = pf("%d", "x")
+	        ^
+a.go:96:7: printf: example.com/m.pf format %d has arg "x" of wrong type string (govet)
+		pf("%d", "x"),
+		    ^
+a.go:104:7: printf: example.com/m.pf format %d has arg "x" of wrong type string (govet)
+		pf("%d", "x"),
+		    ^
+a.go:112:10: printf: example.com/m.pf format %d has arg "x" of wrong type string (govet)
+		b: pf("%d", "x"),
+		       ^
+a.go:120:2: structtag: struct field B repeats json tag "a" also at a.go:119 (govet)
+	B int `json:"a" json:"b"`
+	^
+a.go:126:14: printf: example.com/m.pf format %d has arg "x" of wrong type string (govet)
+var v3 = pf("%d", "x")
+             ^
+a.go:137:11: printf: example.com/m.pf format %d has arg "x" of wrong type string (govet)
+	v7 = pf("%d", "x")
+	         ^
+a.go:143:21: printf: example.com/m.pf format %d has arg "x" of wrong type string (govet)
+func f2() { _ = pf("%d", "x") }
+                    ^
+a.go:162:10: printf: example.com/m.pf format %d has arg "x" of wrong type string (govet)
+	_ = pf("%d", "x")
+	        ^
+a.go:45:3: directive `//nolint:govet` is unused for linter "govet" (nolintlint)
+		//nolint:govet
+		^
+a.go:57:7: directive `//nolint:govet` is unused for linter "govet" (nolintlint)
+	use( //nolint:govet
+	     ^
+a.go:75:2: directive `//nolint:govet` is unused for linter "govet" (nolintlint)
+	//nolint:govet
+	^
+a.go:118:2: directive `//nolint:govet` is unused for linter "govet" (nolintlint)
+	//nolint:govet
+	^
+a.go:159:1: directive `//nolint:govet` is unused for linter "govet" (nolintlint)
+//nolint:govet
+^
+26 issues:
+* govet: 21
+* nolintlint: 5

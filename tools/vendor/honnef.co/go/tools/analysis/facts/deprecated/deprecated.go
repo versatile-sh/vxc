@@ -16,8 +16,23 @@ func (*IsDeprecated) AFact()           {}
 func (d *IsDeprecated) String() string { return "Deprecated: " + d.Msg }
 
 type Result struct {
-	Objects  map[types.Object]*IsDeprecated
-	Packages map[*types.Package]*IsDeprecated
+	pass *analysis.Pass
+}
+
+func (r Result) Object(obj types.Object) (*IsDeprecated, bool) {
+	var fact IsDeprecated
+	if obj == nil || !r.pass.ImportObjectFact(obj, &fact) {
+		return nil, false
+	}
+	return &fact, true
+}
+
+func (r Result) Package(pkg *types.Package) (*IsDeprecated, bool) {
+	var fact IsDeprecated
+	if pkg == nil || !r.pass.ImportPackageFact(pkg, &fact) {
+		return nil, false
+	}
+	return &fact, true
 }
 
 var Analyzer = &analysis.Analyzer{
@@ -138,17 +153,5 @@ func deprecated(pass *analysis.Pass) (any, error) {
 		ast.Inspect(f, fn)
 	}
 
-	out := Result{
-		Objects:  map[types.Object]*IsDeprecated{},
-		Packages: map[*types.Package]*IsDeprecated{},
-	}
-
-	for _, fact := range pass.AllObjectFacts() {
-		out.Objects[fact.Object] = fact.Fact.(*IsDeprecated)
-	}
-	for _, fact := range pass.AllPackageFacts() {
-		out.Packages[fact.Package] = fact.Fact.(*IsDeprecated)
-	}
-
-	return out, nil
+	return Result{pass: pass}, nil
 }

@@ -1,0 +1,2 @@
+level=warning msg="[runner] Can't run linter goanalysis_metalinter: gosmopolitan: invalid Unicode script name: L"
+level=error msg="Running error: can't run linter goanalysis_metalinter\ngosmopolitan: invalid Unicode script name: L"

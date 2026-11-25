@@ -1,0 +1,9 @@
+package p
+
+import "time"
+
+var a = "甲"
+
+var b int = "x"
+
+var d = time.Local

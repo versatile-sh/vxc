@@ -1,0 +1,26 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - nolintlint
+    - errcheck
+  exclusions:
+    generated: disable
+    rules:
+      - path: excluded\.go
+        linters: [errcheck]
+      - text: "excluded text"
+        linters: [errcheck]
+      - path: silent\.go
+        linters: [nolintlint]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+output:
+  formats:
+    text:
+      path: stdout
+      print-linter-name: true
+      print-issued-lines: true
+      colors: false

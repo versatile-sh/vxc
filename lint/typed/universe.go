@@ -72,6 +72,9 @@ func (n *node) reuse() {
 	}
 	if r.deep == n.deep && r.types != nil {
 		n.types = r.types
+		if n.g.opts.Levers.SharedImports {
+			n.g.byTypes.Store(n.types, n)
+		}
 	}
 	if r.key == n.key && r.facts != nil {
 		n.factsOnce.Do(func() { n.factsMap = r.facts })
