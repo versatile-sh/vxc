@@ -1,0 +1,1 @@
+A list where a bool is expected is a configuration error: exit 3.

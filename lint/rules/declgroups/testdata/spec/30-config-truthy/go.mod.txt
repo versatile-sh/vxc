@@ -1,0 +1,3 @@
+module spec.example/configtruthy
+
+go 1.24

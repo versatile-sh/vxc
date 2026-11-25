@@ -1,0 +1,3 @@
+module spec.example/modyearrange
+
+go 1.24

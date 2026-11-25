@@ -1,0 +1,18 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        one:
+          deny:
+            - pkg: github.com/n
+              desc: one
+        two:
+          deny:
+            - pkg: github.com/n
+              desc: two
+  exclusions:
+    generated: disable

@@ -1,0 +1,17 @@
+[
+ {
+  "linter": "goheader",
+  "text": "Expected:2020, Actual: 2026 ACME",
+  "file": "b.go",
+  "line": 1,
+  "column": 14,
+  "offset": 13,
+  "fixes": [
+   {
+    "pos": 0,
+    "end": 23,
+    "new": "// Copyright 2020 ACME\n"
+   }
+  ]
+ }
+]

@@ -1,0 +1,1 @@
+An import that cannot be resolved is not a type error for this purpose and is reported normally; a missing standard package is the same.

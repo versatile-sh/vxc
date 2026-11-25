@@ -1,0 +1,10 @@
+package p
+
+import "fmt"
+import (
+	"os"
+	"strings"
+)
+import "io"
+
+var _ = fmt.Sprint(os.Args, strings.ToUpper(""), io.EOF)

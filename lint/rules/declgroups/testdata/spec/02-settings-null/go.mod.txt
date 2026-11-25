@@ -1,0 +1,3 @@
+module spec.example/settingsnull
+
+go 1.24

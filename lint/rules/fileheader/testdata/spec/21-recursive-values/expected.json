@@ -1,0 +1,32 @@
+[
+ {
+  "linter": "goheader",
+  "text": "Pattern [a-z]+@ACME\\.com doesn't match.",
+  "file": "b.go",
+  "line": 2,
+  "column": 4,
+  "offset": 21,
+  "fixes": [
+   {
+    "pos": 0,
+    "end": 34,
+    "new": "// ACME Corp 2026\n// [a-z]+@ACME\\.com\n"
+   }
+  ]
+ },
+ {
+  "linter": "goheader",
+  "text": "Expected:ACME Corp, Actual: {{ NAME }} Corp 2026",
+  "file": "c.go",
+  "line": 1,
+  "column": 4,
+  "offset": 3,
+  "fixes": [
+   {
+    "pos": 0,
+    "end": 40,
+    "new": "// ACME Corp 2026\n// [a-z]+@ACME\\.com\n"
+   }
+  ]
+ }
+]

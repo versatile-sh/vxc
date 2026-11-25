@@ -1,0 +1,1 @@
+A syntax error anywhere stops all linters: only the syntax error is printed, no depguard issue, even for healthy packages.

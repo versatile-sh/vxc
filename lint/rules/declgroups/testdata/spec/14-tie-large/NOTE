@@ -1,0 +1,1 @@
+Same a.go and b.go as case 13 plus a c.go with one issue, 13 in the run: the tie at a.go:4:1 flips, the related line comes first.

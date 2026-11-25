@@ -1,0 +1,1 @@
+A doc comment above a declaration does not move the position: line and column of the keyword.

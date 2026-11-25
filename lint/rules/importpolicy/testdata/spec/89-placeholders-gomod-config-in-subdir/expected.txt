@@ -1,0 +1,8 @@
+a.go:3:8: import 'github.com/n' is not allowed from list 'bp-a': bp-a (depguard)
+a.go:3:8: import 'github.com/n' is not allowed from list 'bp-all': bp-all (depguard)
+a.go:3:8: import 'github.com/n' is not allowed from list 'bp-mod-a2': bp-mod-a2 (depguard)
+sub/s.go:3:8: import 'github.com/n' is not allowed from list 'any-sub': any-sub (depguard)
+sub/s.go:3:8: import 'github.com/n' is not allowed from list 'bp-all': bp-all (depguard)
+sub/s.go:3:8: import 'github.com/n' is not allowed from list 'bp-deep': bp-deep (depguard)
+sub/s.go:3:8: import 'github.com/n' is not allowed from list 'bp-sub': bp-sub (depguard)
+sub/s.go:3:8: import 'github.com/n' is not allowed from list 'bp-sub-file': bp-sub-file (depguard)

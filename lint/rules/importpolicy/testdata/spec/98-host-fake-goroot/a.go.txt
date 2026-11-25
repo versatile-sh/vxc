@@ -1,0 +1,8 @@
+package m
+
+import (
+	_ "zzzstd"
+	_ "zzzstd/x"
+	_ "zzznotstd"
+	_ "fmt"
+)

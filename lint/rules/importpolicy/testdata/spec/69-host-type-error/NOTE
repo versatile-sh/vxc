@@ -1,0 +1,1 @@
+A package with a type error is not analysed: depguard reports nothing for it (only the type error, from the shared loader), while a sibling package without errors is still reported.

@@ -1,0 +1,1 @@
+An import the loader itself rejects (an internal package of the standard library) is reported by the shared loader as a typecheck issue; the package gets no depguard issue, a sibling package does.

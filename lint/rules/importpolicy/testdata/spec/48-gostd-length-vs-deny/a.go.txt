@@ -1,0 +1,9 @@
+package m
+
+import (
+	_ "strings"
+	_ "go/types"
+	_ "image/color/palette"
+	_ "hash/maphash"
+	_ "image/draw"
+)

@@ -1,0 +1,1 @@
+Relative globs, one rule each, against the module tree (config and run directory are the module root).

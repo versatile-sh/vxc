@@ -1,0 +1,10 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'r'",
+  "file": "plain.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ }
+]

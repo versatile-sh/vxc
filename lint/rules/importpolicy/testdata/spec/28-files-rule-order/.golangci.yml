@@ -1,0 +1,46 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        zeta:
+          deny:
+            - pkg: github.com/n
+              desc: zeta
+        Alpha:
+          deny:
+            - pkg: github.com/n
+              desc: Alpha
+        beta:
+          deny:
+            - pkg: github.com/n
+              desc: beta
+        alpha:
+          deny:
+            - pkg: github.com/n
+              desc: alpha
+        10:
+          deny:
+            - pkg: github.com/n
+              desc: 10
+        2:
+          deny:
+            - pkg: github.com/n
+              desc: 2
+        _u:
+          deny:
+            - pkg: github.com/n
+              desc: _u
+        a b:
+          deny:
+            - pkg: github.com/n
+              desc: a b
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

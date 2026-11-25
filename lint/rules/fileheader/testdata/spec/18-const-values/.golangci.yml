@@ -1,0 +1,26 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - goheader
+  settings:
+    goheader:
+      values:
+        const:
+          COMPANY: ACME
+          lower: Inc.
+          MY COMPANY: a.b*c
+          N: 7
+          B: true
+          Z: null
+      template: |-
+        Copyright {{ COMPANY }} {{ LOWER }}
+        By {{ my company }}
+        N {{ N }} B {{ B }}
+        Z {{ Z }} end
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

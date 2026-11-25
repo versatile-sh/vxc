@@ -1,0 +1,36 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        strict-deny:
+          list-mode: strict
+          deny:
+            - pkg: github.com/d
+              desc: d
+        strict-allow:
+          list-mode: strict
+          allow:
+            - github.com/a
+        lax-deny:
+          list-mode: lax
+          deny:
+            - pkg: github.com/d
+              desc: d
+        lax-allow:
+          list-mode: lax
+          allow:
+            - github.com/a
+        orig-allow:
+          list-mode: original
+          allow:
+            - github.com/a
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

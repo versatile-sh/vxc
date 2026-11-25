@@ -1,0 +1,34 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'x.com/a' is not allowed from list 'r': deny a",
+  "file": "a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'x.com/a/b' is not allowed from list 'r': deny ab",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 34
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'x.com/a/b/c' is not allowed from list 'r': deny ab",
+  "file": "a.go",
+  "line": 7,
+  "column": 2,
+  "offset": 64
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'x.com/a/a' is not allowed from list 'r': deny a",
+  "file": "a.go",
+  "line": 8,
+  "column": 2,
+  "offset": 81
+ }
+]

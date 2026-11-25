@@ -1,0 +1,1 @@
+A syntax error stops the linters: only the typecheck issue, no grouper issue even for the healthy package.

@@ -1,0 +1,25 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        main:
+          list-mode: lax
+          allow:
+            - $gostd
+          deny:
+            - pkg: math/rand
+              desc: no rand
+            - pkg: crypto
+              desc: no crypto
+            - pkg: net/http$
+              desc: no http exact
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

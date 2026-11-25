@@ -1,0 +1,194 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'n1-neg-only': n1-neg-only",
+  "file": "a.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'n2-pos-then-neg': n2-pos-then-neg",
+  "file": "a.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'n3-neg-then-pos': n3-neg-then-pos",
+  "file": "a.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'n4-two-neg': n4-two-neg",
+  "file": "a.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'n5-test-not-sub': n5-test-not-sub",
+  "file": "a_test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'n5-test-not-sub': n5-test-not-sub",
+  "file": "b_test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 23
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'n1-neg-only': n1-neg-only",
+  "file": "cmd/main.go",
+  "line": 3,
+  "column": 8,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'n2-pos-then-neg': n2-pos-then-neg",
+  "file": "cmd/main.go",
+  "line": 3,
+  "column": 8,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'n3-neg-then-pos': n3-neg-then-pos",
+  "file": "cmd/main.go",
+  "line": 3,
+  "column": 8,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'n4-two-neg': n4-two-neg",
+  "file": "cmd/main.go",
+  "line": 3,
+  "column": 8,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'n1-neg-only': n1-neg-only",
+  "file": "sub/deep/d.go",
+  "line": 3,
+  "column": 8,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'n2-pos-then-neg': n2-pos-then-neg",
+  "file": "sub/deep/d.go",
+  "line": 3,
+  "column": 8,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'n3-neg-then-pos': n3-neg-then-pos",
+  "file": "sub/deep/d.go",
+  "line": 3,
+  "column": 8,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'n4-two-neg': n4-two-neg",
+  "file": "sub/deep/d.go",
+  "line": 3,
+  "column": 8,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'n5-test-not-sub': n5-test-not-sub",
+  "file": "sub/deep/d_test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 26
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'n1-neg-only': n1-neg-only",
+  "file": "sub/s.go",
+  "line": 3,
+  "column": 8,
+  "offset": 20
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'n2-pos-then-neg': n2-pos-then-neg",
+  "file": "sub/s.go",
+  "line": 3,
+  "column": 8,
+  "offset": 20
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'n3-neg-then-pos': n3-neg-then-pos",
+  "file": "sub/s.go",
+  "line": 3,
+  "column": 8,
+  "offset": 20
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'n4-two-neg': n4-two-neg",
+  "file": "sub/s.go",
+  "line": 3,
+  "column": 8,
+  "offset": 20
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'n5-test-not-sub': n5-test-not-sub",
+  "file": "sub/s_test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 20
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'n1-neg-only': n1-neg-only",
+  "file": "test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'n2-pos-then-neg': n2-pos-then-neg",
+  "file": "test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'n3-neg-then-pos': n3-neg-then-pos",
+  "file": "test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'n4-two-neg': n4-two-neg",
+  "file": "test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ }
+]

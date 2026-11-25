@@ -1,0 +1,10 @@
+[
+ {
+  "linter": "typecheck",
+  "text": "expected ')', found 'EOF'",
+  "file": "bad/b.go",
+  "line": 5,
+  "column": 8,
+  "offset": 0
+ }
+]

@@ -1,0 +1,66 @@
+[
+ {
+  "linter": "grouper",
+  "text": "should only use grouped 'import' declarations",
+  "file": "a.go",
+  "line": 3,
+  "column": 1,
+  "offset": 11
+ },
+ {
+  "linter": "grouper",
+  "text": "should only use grouped global 'const' declarations",
+  "file": "a.go",
+  "line": 5,
+  "column": 1,
+  "offset": 25
+ },
+ {
+  "linter": "grouper",
+  "text": "should only use grouped global 'type' declarations",
+  "file": "a.go",
+  "line": 7,
+  "column": 1,
+  "offset": 38
+ },
+ {
+  "linter": "grouper",
+  "text": "should only use grouped global 'var' declarations",
+  "file": "a.go",
+  "line": 9,
+  "column": 1,
+  "offset": 50
+ },
+ {
+  "linter": "grouper",
+  "text": "should only use grouped 'import' declarations",
+  "file": "b.go",
+  "line": 3,
+  "column": 1,
+  "offset": 11
+ },
+ {
+  "linter": "grouper",
+  "text": "should only use grouped global 'const' declarations",
+  "file": "b.go",
+  "line": 5,
+  "column": 1,
+  "offset": 24
+ },
+ {
+  "linter": "grouper",
+  "text": "should only use grouped global 'type' declarations",
+  "file": "b.go",
+  "line": 7,
+  "column": 1,
+  "offset": 37
+ },
+ {
+  "linter": "grouper",
+  "text": "should only use grouped global 'var' declarations",
+  "file": "b.go",
+  "line": 9,
+  "column": 1,
+  "offset": 49
+ }
+]

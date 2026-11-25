@@ -1,0 +1,6 @@
+a.go:5:2: import 'math/rand' is not allowed from list 'main': no rand (depguard)
+a.go:6:2: import 'math/rand/v2' is not allowed from list 'main': no rand (depguard)
+a.go:7:2: import 'crypto/sha256' is not allowed from list 'main': no crypto (depguard)
+a.go:8:2: import 'crypto/tls' is not allowed from list 'main': no crypto (depguard)
+a.go:9:2: import 'net/http' is not allowed from list 'main': no http exact (depguard)
+a.go:11:2: import 'github.com/n' is not allowed from list 'main' (depguard)
