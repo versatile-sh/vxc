@@ -6,7 +6,7 @@ source: "docs/configuration.md"
 
 {/* i18n-meta:86d3791f141e */}
 
-{/* i18n-section:04814bd29db6 */}
+{/* i18n-section:c71f43a72699 */}
 
 `-format` seleciona a saída na saída padrão: `text` (o padrão, `file:line:col: message`), `json` (um array de `{file, line, col, rule, severity, message}`), `sarif` (SARIF 2.1.0, veja abaixo) ou `github` (anotações do GitHub Actions, `::error file=...,line=...,col=...,title=rule::message`). Os totais vão para a saída de erro.
 
@@ -19,7 +19,7 @@ O log SARIF está pronto para o code scanning do GitHub: o driver leva a versão
 | `sarif` | Log SARIF 2.1.0 | Ferramentas de code scanning |
 | `github` | Comandos de workflow `::error` e `::warning` | Anotações no GitHub Actions |
 
-Os achados são ordenados por arquivo, linha e coluna em todos os formatos, qualquer que seja `-workers`. Os caminhos são relativos à pasta atual. Cada exemplo abaixo executa duas regras em um arquivo de um módulo de exemplo.
+Os achados são ordenados por arquivo, linha e coluna em todos os formatos, qualquer que seja `-workers`. Um `.golangci.yml` lido diretamente sem `-format` ordena e imprime os caminhos como dizem seu `output.sort-order` (por padrão linter e depois arquivo; a v1 só ordena com `sort-results: true`), `output.path-prefix` e `output.path-mode`. Os caminhos são relativos à pasta atual. Cada exemplo abaixo executa duas regras em um arquivo de um módulo de exemplo.
 
 {/* i18n-section:70d5c4256eed */}
 

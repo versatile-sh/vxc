@@ -1,0 +1,12 @@
+a/a.go:8:1: don't use `init` function (gochecknoinits)
+func init() {}
+^
+b/b.go:5:1: don't use `init` function (gochecknoinits)
+func init() {}
+^
+sub/c/c.go:3:1: don't use `init` function (gochecknoinits)
+func init() {}
+^
+a/a.go:12:20: error-strings: error strings should not be capitalized or end with punctuation or a newline (revive)
+	return errors.New("Bad thing.")
+	                  ^
