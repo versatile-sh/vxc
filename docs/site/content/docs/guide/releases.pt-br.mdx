@@ -49,6 +49,7 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 - Uma regra de exclusão de um `.golangci.yml` v1 casa `text` e `source` sem diferenciar maiúsculas de minúsculas, como o golangci-lint 2.15.0 faz, a menos que `issues.exclude-case-sensitive` seja true: `DON'T USE` remove `don't use`. `path` continua diferenciando maiúsculas de minúsculas.
 
 {/* i18n-section:ea0d369c8c3b */}
+- Uma regra de severidade do `.golangci.yml` com `path-except` não se aplica mais a todos os arquivos, e uma regra de severidade com `path` e `path-except` ao mesmo tempo, ou com expressão regular inválida, sai com código 3, como o golangci-lint faz; o `vxlint migrate` registra `formatters.exclusions`.
 
 ### Adicionado
 

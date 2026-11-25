@@ -94,13 +94,14 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 			sevRules = append(sevRules, rm)
 		}
 	}
+	p.severityRules(d, sev, sevRules, v2, source)
 	for _, r := range sevRules {
-		if r["path"] == nil && r["text"] == nil && r["source"] == nil {
+		if r["path"] == nil && r["path-except"] == nil && r["text"] == nil && r["source"] == nil {
 			for _, l := range d.strs(r, "linters") {
 				linterLevel[l] = levelOf(d.str(r, "severity"))
 			}
 		} else {
-			p.add(source, "severity", "", Unsupported, "a severity rule with path, text or source is not migrated")
+			p.add(source, "severity", "", Unsupported, "a severity rule with path, path-except, text or source is not migrated")
 		}
 	}
 	level := func(l string) string {
@@ -292,7 +293,11 @@ func (p *plan) exclusions(d *doc, m map[string]any, v2 bool, source string, appl
 		p.excludeRegexes(d.strs(ex, "paths"), source, "exclusions.paths")
 		rs = d.list(ex, "rules")
 		presets = d.strs(ex, "presets")
+		p.formatterExclusions(d, d.obj(m, "formatters"), source)
 	} else {
+		if le := d.obj(d.obj(m, "linters"), "exclusions"); le["paths-except"] != nil {
+			p.add(source, "linters.exclusions.paths-except", "", Unsupported, "golangci-lint 1.64 does not apply it to a v1 file")
+		}
 		issues := d.obj(m, "issues")
 		p.excludeRegexes(d.strs(issues, "exclude-dirs"), source, "exclude-dirs")
 		p.excludeRegexes(d.strs(issues, "exclude-files"), source, "exclude-files")
