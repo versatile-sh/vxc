@@ -989,9 +989,9 @@
    "default": false,
    "deprecated": false,
    "uses": 57,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "native",
+   "vxlint": "decl-groups",
+   "note": "the eight *-require-* settings, read as golangci-lint reads a bool; generated files are skipped by the strict marker only, as for every native rule; a related finding has the peer's text, 'grouper(related information): found here', and sorts after its main finding through port.Finding.IsRelated; upstream is GPL-3.0, so reimplemented from a black-box specification, not hosted"
   },
   {
    "name": "iface",
