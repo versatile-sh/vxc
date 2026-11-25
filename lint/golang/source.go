@@ -44,7 +44,7 @@ func WalkFilesExt(root, ext string, emit func(path string) bool) error {
 		}
 		return nil
 	}
-	w := &walk{sem: make(chan struct{}, walkers), ext: ext}
+	w := &walk{root: root, sem: make(chan struct{}, walkers), ext: ext}
 	defer w.wg.Wait()
 	defer w.stopped.Store(true)
 	n := w.dir(root)
@@ -55,6 +55,7 @@ func WalkFilesExt(root, ext string, emit func(path string) bool) error {
 const walkers = 16
 
 type walk struct {
+	root    string
 	ext     string
 	sem     chan struct{}
 	wg      sync.WaitGroup
@@ -91,11 +92,12 @@ func (w *walk) read(n *dirNode, dir string) {
 		return
 	}
 	n.parts = make([]part, len(entries))
+	underVendor := dir != w.root && filepath.Base(dir) == "vendor"
 	for i, d := range entries {
 		p := filepath.Join(dir, d.Name())
 		switch {
 		case d.IsDir():
-			if !skipDir(p, d.Name()) {
+			if !skipDir(p, d.Name(), underVendor) {
 				n.parts[i].sub = w.dir(p)
 			}
 		case goFile(p, d), extFile(p, d, w.ext):
@@ -176,8 +178,8 @@ func ModulePath(root string) (string, error) {
 	return path, nil
 }
 
-func skipDir(path, name string) bool {
-	return ignoredName(name) || name == "testdata" || name == "vendor" || regular(filepath.Join(path, "go.mod"))
+func skipDir(path, name string, underVendor bool) bool {
+	return underVendor || ignoredName(name) || name == "testdata" || regular(filepath.Join(path, "go.mod"))
 }
 
 func ignoredName(name string) bool {
