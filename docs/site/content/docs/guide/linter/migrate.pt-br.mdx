@@ -6,7 +6,7 @@ source: "docs/configuration.md"
 
 {/* i18n-meta:a3075b3be9b5 */}
 
-{/* i18n-section:b9fbf9809cc1 */}
+{/* i18n-section:44bcc1334835 */}
 
 `vxlint migrate [dir]` lê a configuração de outros linters do Go e imprime o `.vxlint.yml` que reproduz o que o vxlint suporta, com um relatório. Ele só lê configurações: nunca as edita nem apaga, e não mexe em scripts, CI ou código-fonte.
 
@@ -32,6 +32,7 @@ Ele procura em `dir` e na raiz do módulo, e em `.config/lint/` de cada um, por 
 | `govet` | `typed:` copylocks, errorsas, lostcancel, nilness, printf, unusedresult | Os analisadores que o vxlint roda, a partir de `enable-all`, `disable-all`, `enable` e `disable` (o conjunto padrão dá os cinco do padrão do `go vet`); Parcial, a menos que `disable-all` ative só esses |
 | `staticcheck` | `typed: [staticcheck]`, ou as checagens SA listadas | As checagens SA de `checks` (padrão: todas); Parcial no golangci-lint v2, cujo staticcheck também roda as checagens S, ST e QF |
 | `nonamedreturns` | `named-result` | `report-error-in-defer` e `allow-unused-named-returns`, decodificados como o golangci-lint decodifica um booleano (uma string que `strconv.ParseBool` rejeita é um erro de configuração). Os nomes de tipo na mensagem são resolvidos só pelo arquivo |
+| `goheader` | `file-header` | `template`, `template-path` (lido quando a configuração é lida, relativo à pasta de execução, com `${config-path}` e `${base-path}`, ambos a pasta do arquivo de configuração; escrito na config gerada como `template`) e `values.const`, `values.regexp`, decodificados de forma frouxa como o golangci-lint decodifica strings (um número é o seu texto, `true` é `1`, `null` descarta a chave) |
 | `nolintlint` | `nolint-unused` | Parcial: `//nolint:rule` não usado de regras do vxlint; `allow-unused`, `require-explanation`, `require-specific` e `allow-no-explanation` são lidos; diretivas malformadas e com espaço no início não são verificadas |
 | Configuração compartilhada de lint da Versatile | `doc-comment`, `adr-ref`, `clock-seam`, `env-root`, `layout` | Completo; `errstring` e `noskipenv` não têm regra |
 | Severidades | nível `warn` ou `error` | `severity.default` e `severity.rules` com `linters` |
