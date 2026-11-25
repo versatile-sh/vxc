@@ -58,6 +58,8 @@ S1008 shapes/shapes.go:77:2..856: "should use 'return !s.get()' instead of 'if s
 S1008 shapes/shapes.go:84:2..928: "should use 'return !s.m[\"x\"]' instead of 'if s.m[\"x\"] { return false }; return true'" category="" url=""
 S1008 shapes/shapes.go:91:2..997: "should use 'return !*s.ptr' instead of 'if *s.ptr { return false }; return true'" category="" url=""
 S1008 shapes/shapes.go:98:2..1076: "should use 'return !<-ch' instead of 'if <-ch { return false }; return true'" category="" url=""
+SA4000 shadow/shadow.go:22:16..295: "identical expressions on the left and right side of the '==' operator" category="" url=""
+SA4004 shapes/shapes.go:430:3..4692: "the surrounding loop is unconditionally terminated" category="" url=""
 unparam shadow/shadow.go:6:27..0: "packageLevel - result 0 (bool) is always false" category="" url=""
 unparam shapes/shapes.go:262:19..0: "same - result 0 (bool) is always true" category="" url=""
 unparam shapes/shapes.go:269:25..0: "two - result 1 (error) is always nil" category="" url=""
