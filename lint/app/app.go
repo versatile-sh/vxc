@@ -17,7 +17,6 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/config"
-	"github.com/versatile-sh/vxc/kit/engine"
 	"github.com/versatile-sh/vxc/kit/memory"
 	"github.com/versatile-sh/vxc/kit/output"
 	"github.com/versatile-sh/vxc/kit/port"
@@ -68,7 +67,6 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	fs := flag.NewFlagSet("vxlint", flag.ContinueOnError)
 	fs.SetOutput(errOut)
 	workers := fs.Int("workers", runtime.GOMAXPROCS(0), "parallel workers")
-	schedule := fs.String("schedule", "pool", "pool, batch, shards or perfile")
 	count := fs.Bool("count", false, "print only the totals")
 	tags := fs.String("tags", "", "comma-separated build tags; replaces the -tags of GOFLAGS")
 	names := fs.String("rules", "", "comma-separated rule names to run, or none; beats the config file (default: the enabled rules)")
@@ -109,10 +107,6 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	}
 	if fs.NArg() > 1 {
 		return fmt.Errorf("expected at most one directory, got %d arguments", fs.NArg())
-	}
-	sched, ok := engine.Schedules[*schedule]
-	if !ok {
-		return fmt.Errorf("unknown schedule %q", *schedule)
 	}
 	if !slices.Contains(output.Formats, *format) {
 		return fmt.Errorf("unknown format %q; known formats: %s", *format, strings.Join(output.Formats, ", "))
@@ -194,7 +188,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 		if *timings {
 			clock = time.Now
 		}
-		res = service.LintFeed(feed, service.Options{Clock: clock, Rules: chosen, Load: build.Load, LoadInto: build.LoadInto, Workers: *workers, Schedule: sched, Module: golang.Module{Root: modRoot, Path: mod}, Filter: filter, FilterBodies: filterBodies, Shallow: shallow, Physical: *physical, FailUnreadable: *failUnreadable, Cache: results})
+		res = service.LintFeed(feed, service.Options{Clock: clock, Rules: chosen, Load: build.Load, LoadInto: build.LoadInto, Workers: *workers, Module: golang.Module{Root: modRoot, Path: mod}, Filter: filter, FilterBodies: filterBodies, Shallow: shallow, Physical: *physical, FailUnreadable: *failUnreadable, Cache: results})
 		closeCache(results, errOut)
 	} else {
 		feed(func(string) { res.Files++ })

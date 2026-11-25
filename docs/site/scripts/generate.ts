@@ -205,7 +205,7 @@ page(
       "| `sarif` | SARIF 2.1.0 log | Code-scanning tools |",
       "| `github` | `::error` and `::warning` workflow commands | Annotations in GitHub Actions |",
       "",
-      "Findings are sorted by file, line and column in every format, whatever `-workers` and `-schedule` are. Paths are relative to the current folder. Every example below runs two rules on one file of an example module.",
+      "Findings are sorted by file, line and column in every format, whatever `-workers` is. Paths are relative to the current folder. Every example below runs two rules on one file of an example module.",
       "",
       "## Text",
       "",
@@ -283,7 +283,7 @@ page(
 
 page(
   "learn/architecture",
-  { title: "Architecture", description: "The tiers, the Tier S engine, the schedules, the probes and the code layout of vxc." },
+  { title: "Architecture", description: "The tiers, the Tier S engine, the probes and the code layout of vxc." },
   fromRepo("ARCHITECTURE.md", neutralNames(stripTitle(read("ARCHITECTURE.md")))),
   "ARCHITECTURE.md",
 );
@@ -398,7 +398,7 @@ page(
       "| Report syntax errors everywhere | `-full-parse`, or `full-parse: true` in the file; use it in CI |",
       "| Change the output | `-format`, `-count` |",
       "| Lint files behind a build tag | `-tags` |",
-      "| Tune the run | `-workers`, `-schedule`: findings are the same for every value |",
+      "| Tune the run | `-workers`: findings are the same for every value |",
       "",
       "## Examples",
       "",

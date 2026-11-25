@@ -460,7 +460,7 @@ The SARIF log is ready for GitHub code scanning: the driver carries vxlint's ver
 
 A failure is reported on standard error with the file and line where there is one, and it wins over findings: the findings of the files that did load are still printed.
 
-- A bad flag or argument, an unknown rule, format or schedule, a `-config` and `-no-config` together, or a path that does not exist.
+- A bad flag or argument, an unknown rule or format, a `-config` and `-no-config` together, or a path that does not exist.
 - An invalid configuration: every problem is listed as `path:line: message`, and a `-config` file that is missing or unreadable is named.
 - A file that cannot be read (a dangling or looping symlink, and with `-fail-unreadable` permission denied) or parsed: `file:line:col: message`. An unreadable directory fails the run. A malformed `//go:build` line fails its file.
 - A `go.mod` without a module directive, a path under a `go.work` that is not inside a module, no Go file under the path, or every Go file excluded by build constraints (see `-tags`).

@@ -8,8 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/versatile-sh/vxc/kit/engine"
-
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/golang"
 	"github.com/versatile-sh/vxc/lint/rules/doccomment"
@@ -51,28 +49,25 @@ func corpus(tb testing.TB, packages, filesPer int) []string {
 	return paths
 }
 
-func run(files []string, workers int, s engine.Schedule) service.Result {
-	return service.Lint(files, service.Options{Rules: []port.SyntaxRule{doccomment.Rule{}}, Load: golang.Load, Workers: workers, Schedule: s})
+func run(files []string, workers int) service.Result {
+	return service.Lint(files, service.Options{Rules: []port.SyntaxRule{doccomment.Rule{}}, Load: golang.Load, Workers: workers})
 }
 
-func TestEveryScheduleAndWorkerCountGivesTheSameFindings(t *testing.T) {
+func TestEveryWorkerCountGivesTheSameFindings(t *testing.T) {
 	files := corpus(t, 12, 7)
-	base := run(files, 1, engine.Pool)
+	base := run(files, 1)
 	if len(base.Findings) != 12*7*20 {
 		t.Fatalf("baseline found %d, want %d", len(base.Findings), 12*7*20)
 	}
-	for _, s := range []engine.Schedule{engine.Pool, engine.PackageBatch, engine.StaticShards, engine.GoroutinePerFile} {
-		for _, w := range []int{1, 2, 3, 8, 64} {
-			got := run(files, w, s)
-			if !slices.Equal(got.Findings, base.Findings) {
-				t.Fatalf("schedule %d with %d workers differs from the baseline", s, w)
-			}
+	for _, w := range []int{1, 2, 3, 8, 64} {
+		if got := run(files, w); !slices.Equal(got.Findings, base.Findings) {
+			t.Fatalf("%d workers differ from the baseline", w)
 		}
 	}
 }
 
 func TestFindingsAreSortedByPosition(t *testing.T) {
-	res := run(corpus(t, 3, 3), 4, engine.Pool)
+	res := run(corpus(t, 3, 3), 4)
 	if !slices.IsSortedFunc(res.Findings, func(a, b port.Finding) int {
 		return strings.Compare(fmt.Sprintf("%s\x00%09d\x00%09d", a.Pos.Filename, a.Pos.Line, a.Pos.Column), fmt.Sprintf("%s\x00%09d\x00%09d", b.Pos.Filename, b.Pos.Line, b.Pos.Column))
 	}) {
@@ -95,29 +90,22 @@ func TestLoadErrorsParseErrorsAndExclusionsAreCounted(t *testing.T) {
 		write("skip.go", "//go:build ignore\n\npackage p\n"),
 		filepath.Join(dir, "missing.go"),
 	}
-	res := run(files, 2, engine.Pool)
+	res := run(files, 2)
 	if res.Files != 4 || res.Excluded != 1 || len(res.Errors) != 2 {
 		t.Fatalf("files=%d excluded=%d errors=%v", res.Files, res.Excluded, res.Errors)
 	}
 }
 
 func TestZeroWorkersFallsBackToGOMAXPROCS(t *testing.T) {
-	if res := run(corpus(t, 1, 2), 0, engine.Pool); len(res.Findings) != 2*20 {
+	if res := run(corpus(t, 1, 2), 0); len(res.Findings) != 2*20 {
 		t.Fatalf("found %d, want %d", len(res.Findings), 2*20)
 	}
 }
 
 func BenchmarkLint(b *testing.B) {
 	files := corpus(b, 40, 10)
-	for _, s := range []struct {
-		name string
-		s    engine.Schedule
-	}{{"pool", engine.Pool}, {"batch", engine.PackageBatch}, {"shards", engine.StaticShards}, {"perfile", engine.GoroutinePerFile}} {
-		b.Run(s.name, func(b *testing.B) {
-			for b.Loop() {
-				run(files, 4, s.s)
-			}
-		})
+	for b.Loop() {
+		run(files, 4)
 	}
 }
 
@@ -200,21 +188,19 @@ func TestPackageScopedFindingIsReportedOncePerPackage(t *testing.T) {
 		}
 		files = append(files, path)
 	}
-	for _, s := range []engine.Schedule{engine.Pool, engine.PackageBatch, engine.StaticShards, engine.GoroutinePerFile} {
-		res := service.Lint(files, service.Options{Rules: []port.SyntaxRule{layout.Rule{}}, Load: golang.Load, Schedule: s, Module: golang.Module{Root: root, Path: "example.com/m"}})
-		var got []string
-		for _, f := range res.Findings {
-			got = append(got, filepath.Base(f.Pos.Filename))
-		}
-		if !slices.Equal(got, []string{"b.go", "x_test.go"}) {
-			t.Fatalf("schedule %v: got %v, want [b.go x_test.go]", s, got)
-		}
+	res := service.Lint(files, service.Options{Rules: []port.SyntaxRule{layout.Rule{}}, Load: golang.Load, Module: golang.Module{Root: root, Path: "example.com/m"}})
+	var got []string
+	for _, f := range res.Findings {
+		got = append(got, filepath.Base(f.Pos.Filename))
+	}
+	if !slices.Equal(got, []string{"b.go", "x_test.go"}) {
+		t.Fatalf("got %v, want [b.go x_test.go]", got)
 	}
 }
 
 func TestFeedingFilesWhileTheyAreCheckedGivesTheSameFindings(t *testing.T) {
 	files := corpus(t, 6, 5)
-	want := run(files, 4, engine.Pool)
+	want := run(files, 4)
 	got := service.LintFeed(func(emit func(string)) {
 		for i := len(files) - 1; i >= 0; i-- {
 			emit(files[i])
@@ -241,7 +227,7 @@ func TestFindingsStaySortedWhenALineDirectiveMovesThemToAnotherFile(t *testing.T
 		write("c.go", "package p\n\n"+bad),
 	}
 	for _, w := range []int{1, 3} {
-		res := run(files, w, engine.Pool)
+		res := run(files, w)
 		if len(res.Findings) != 3 || !slices.IsSortedFunc(res.Findings, func(a, b port.Finding) int { return port.CompareFindings(&a, &b) }) {
 			t.Fatalf("with %d workers got %v", w, res.Findings)
 		}

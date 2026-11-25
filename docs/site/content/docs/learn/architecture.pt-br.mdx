@@ -1,10 +1,10 @@
 ---
 title: "Arquitetura"
-description: "As camadas, o engine da Camada S, os agendamentos, as sondas e o layout de código do vxc."
+description: "As camadas, o engine da Camada S, as sondas e o layout de código do vxc."
 source: "ARCHITECTURE.md"
 ---
 
-{/* i18n-meta:0ee1644b5b43 */}
+{/* i18n-meta:a44e8cdb67cd */}
 
 {/* i18n-section:497c118cd898 */}
 
@@ -21,7 +21,7 @@ Cada regra pertence a uma camada. O engine executa uma camada somente quando uma
 | **S** (sintaxe) | Um arquivo parseado, sem tipos | Arquivo | Sim: `port.SyntaxRule`, `service.Lint` |
 | **T** (tipada) | Um pacote com tipos verificados contra os dados de exportação das suas dependências diretas | Pacote | Sim: `lint/typed`, seis analisadores do `go vet`, as verificações SA do staticcheck e dois analisadores do conjunto de regras anterior da Versatile, com `-typed` ou `typed:` na configuração |
 
-{/* i18n-section:39eb2a195938 */}
+{/* i18n-section:9f24748767e3 */}
 
 ## Uma execução da Camada S
 
@@ -45,7 +45,7 @@ port.SortFindings         file, line, column, rule, message
 - **Erros são dados.** Um arquivo que falha ao carregar ou ao fazer o parse é listado em `Result.Errors`, impresso, e faz o comando sair com código 2.
 - **A política roda depois das regras.** Com um `Filter`, o engine entrega os achados de cada arquivo ao filtro do `app`, que descarta os de uma regra `off`, define a severidade das demais a partir da configuração e do arquivo, aplica `//nolint` e acrescenta achados de diretivas não usadas. Uma regra nunca toma conhecimento de níveis ou diretivas.
 - **Os resultados são guardados em cache por arquivo.** Com `Options.Cache`, o `kit/cache` (`Files`) indexa os achados filtrados de cada arquivo pelo hash XXH3-128 dos seus bytes, seu caminho, um salt da execução (schema, o hash do executável do `vxlint`, contexto de build, `-full-parse`, as regras em execução, módulo, pasta da configuração, settings, diretório de trabalho) e a configuração efetiva do arquivo vinda do `app` (o nível de cada regra em execução e de `nolint-unused`, as opções após os overrides que casam com ele). Um índice por raiz e salt mapeia tamanho, data de modificação, data de mudança e inode para o hash do conteúdo, então um arquivo que não mudou não é lido; ele só é confiável quando o arquivo não tinha mudado nos dois segundos anteriores à gravação do índice, e um stat que não confere refaz o hash dos bytes. Os valores ficam inline no índice e em nenhum outro lugar: uma entrada por arquivo em um armazenamento compartilhado custava mais para gravar do que analisar o arquivo de novo, então um arquivo que mudou, ou uma config já vista antes, é analisado de novo. Achados de escopo de pacote são guardados com o arquivo que os reportou e `OncePerPackage` roda sobre o conjunto mesclado, então um arquivo irmão adicionado ou removido muda o resultado como sem o cache. Cada arquivo é gravado por rename, um arquivo corrompido é um miss, e uma pasta de cache sem permissão de escrita roda sem o cache. Comprovado idêntico byte a byte nos cinco corpora (`TestCachedRunsOnTheCorporaMatchTheUncachedRun`, tag `parity`); detalhes em [docs/configuration.md](/docs/guide/linter/configuration#result-cache).
-- **A saída é determinística.** Os achados são ordenados, então a mesma entrada gera a mesma saída em qualquer agendamento e com qualquer número de workers.
+- **A saída é determinística.** Os achados são ordenados, então a mesma entrada gera a mesma saída com qualquer número de workers.
 
 {/* i18n-section:d371fdae0951 */}
 
@@ -107,20 +107,7 @@ O formato foi pensado para os dois próximos passos:
 
 `typed.Loader` (`Load(ctx, dir, patterns) → Env, []*Package`) é o único lugar em que o engine conhece o grafo de pacotes. `KitLoad`, o padrão, lista com o `kit/load`, o loader próprio do vxc, após um `go env`, e recorre ao `go list` no modo GOPATH, para os padrões `all`, `std` e `cmd` e sempre que um pacote falha, de modo que os erros mantêm as palavras do comando go; `GoList` executa `go env` e `go list -e -deps -test -json` (`-loader go-list`). `CachedList` envolve qualquer um dos dois com as entradas de listagem acima, então uma execução a quente sem mudança fora dos corpos de função e das declarações executa só `go env`. Um teste compara as duas listagens pacote a pacote em um fixture e, sob a tag `parity`, em um corpus.
 
-{/* i18n-section:45826f8456f5 */}
-
-## Agendamentos
-
-`service.Schedule` seleciona como os arquivos chegam aos workers. Os quatro retornam achados idênticos (`TestEveryScheduleAndWorkerCountGivesTheSameFindings`); diferem apenas no tempo, medido por `vxbench probe schedules`.
-
-| Agendamento | Como |
-|---|---|
-| `Pool` (padrão) | Um canal bufferizado de caminhos, W workers |
-| `PackageBatch` | Um diretório por item do canal |
-| `StaticShards` | O worker i pega todo arquivo i mod W |
-| `GoroutinePerFile` | Uma goroutine por arquivo, atrás de um semáforo de W |
-
-{/* i18n-section:abc9feac677e */}
+{/* i18n-section:a09d30f394b2 */}
 
 ## Sondas
 
@@ -129,7 +116,6 @@ O formato foi pensado para os dois próximos passos:
 | Sonda | Mede |
 |---|---|
 | `phases` | `packages.Load` apenas com nomes e imports, com tipos para os pacotes raiz e com tipos para todos os pacotes a partir do código-fonte |
-| `schedules` | A execução do doc-comment sob cada agendamento |
 | `parse` | Percorrer, carregar e fazer o parse sem regra, o custo do próprio parser |
 | `golist` | `go list -deps -json`, o piso de qualquer loader que usa o comando go, com ou sem variantes de teste |
 | `typed` | Um loader direto de `go/types`: um `go list`, depois cada pacote parseado e verificado em paralelo ao longo do grafo de imports; corpos para os pacotes raiz, opcionalmente para as dependências |
@@ -195,7 +181,7 @@ parser/version       the version pass: the gates that need no types (type alias,
 - **Tabela de portões.** Um teste extrai todo portão de versão do código do go/types e falha quando aparece um que nem a passada de versão nem a sua lista de portões do verificador de tipos cita.
 - **Fases.** A seguir, as regras sintáticas do vxlint sobre o armazém (fase 3).
 
-{/* i18n-section:53adb1a1717a */}
+{/* i18n-section:4c38b78a6b16 */}
 
 ## Layout do código
 
@@ -205,7 +191,7 @@ Um workspace Go (`go.work`) com seis módulos; as dependências apontam para den
 |---|---|---|---|
 | `kit` | `kit/port/` | Contrato: `Finding`, `File`, `Report`, `SyntaxRule`, `Clock` | somente biblioteca padrão |
 | | `kit/cache/` | Os caches das duas camadas: o `Store` endereçado por conteúdo, `Dir`, `Memory` (Camada T) e `Files` com seu índice de stat e remoção LRU (Camada S) | `kit/port`, `github.com/zeebo/xxh3` |
-| | `kit/engine/` | Agendamentos sobre workers, ordem dos achados e a regra de uma vez por pacote; sem conhecimento de linguagem | `port` |
+| | `kit/engine/` | Pool de workers, ordem dos achados e a regra de uma vez por pacote; sem conhecimento de linguagem | `port` |
 | | `kit/config/` | Parse do arquivo de configuração, validação estrita com linhas, níveis de regra por arquivo | `nolint`, `go.yaml.in/yaml/v3` |
 | | `kit/nolint/` | Puro: posicionamento das diretivas `//nolint`, supressão e detecção de não usadas | `port`, biblioteca padrão |
 | | `kit/peers/` | Fixa todo par com que o vxc é comparado em `peers.toml` (e o que o golangci-lint embute); `Verify` falha quando o par instalado difere. Lido pela conformidade, pelos testes de paridade e pelo `vxbench` | biblioteca padrão |

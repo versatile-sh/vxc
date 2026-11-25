@@ -5,12 +5,12 @@ description: "Os tipos de teste que uma mudança no vxc precisa passar: fixtures
 
 {/* i18n-meta:8214bdfd6fd2 */}
 
-{/* i18n-section:eed02f031e2b */}
+{/* i18n-section:5c839c376209 */}
 
 | Teste | Comando | Detecta |
 |---|---|---|
 | Fixtures golden | `go test ./lint/rules/...` | Uma regra que deixa de reportar uma linha `// want` ou reporta uma que não existe |
-| Race e determinismo | `go test -race ./kit/... ./lint/... ./bench/...` | Achados diferentes entre agendamentos e quantidades de workers |
+| Race e determinismo | `go test -race ./kit/... ./lint/... ./bench/...` | Achados diferentes entre quantidades de workers |
 | Fuzz | `mise run test` (10 s cada) | Um panic da regra de comentário de documentação ou do scanner em qualquer arquivo que `go/parser` aceita |
 | Verificação bite | `mise run bite` | Um teste golden que continua passando depois que sua regra foi quebrada de propósito |
 | Paridade | `VX_PARITY_DIR=<module> mise run parity` | Achados que diferem dos linters de referência em um módulo real |

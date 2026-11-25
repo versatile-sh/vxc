@@ -39,15 +39,14 @@ type BufLoader func(path string, buf []byte) ([]byte, bool, error)
 // It runs on the worker's goroutine, so it must be safe for concurrent use.
 type Filter func(f port.File, fset *token.FileSet, found []port.Finding) []port.Finding
 
-// Options selects the rules, the loader, the worker count and the schedule of one run; Module maps a file to its import path.
+// Options selects the rules, the loader, and the worker count of one run; Module maps a file to its import path.
 // Filter, when set, post-processes each file's findings.
 type Options struct {
-	Rules    []port.SyntaxRule
-	Load     Loader
-	Workers  int
-	Schedule engine.Schedule
-	Module   golang.Module
-	Filter   Filter
+	Rules   []port.SyntaxRule
+	Load    Loader
+	Workers int
+	Module  golang.Module
+	Filter  Filter
 	// FailUnreadable makes a file without read permission an error; by default it is skipped silently, as golangci-lint does.
 	FailUnreadable bool
 	// Physical reports the position in the file read; by default a //line directive moves the position, as in golangci-lint.
@@ -135,8 +134,7 @@ func Lint(files []string, opts Options) Result {
 	}, opts)
 }
 
-// LintFeed is Lint for files that a producer finds while the workers already check the ones it emitted; Schedule applies
-// only once the producer returned, except for engine.Pool, which starts at the first path.
+// LintFeed is Lint for files that a producer finds while the workers already check the ones it emitted.
 func LintFeed(feed func(emit func(path string)), opts Options) Result {
 	if opts.Workers < 1 {
 		opts.Workers = runtime.GOMAXPROCS(0)
@@ -150,19 +148,12 @@ func LintFeed(feed func(emit func(path string)), opts Options) Result {
 	}
 	r.store = opts.Shallow && allStoreRules(opts.Rules) && (opts.Filter == nil || opts.FilterBodies != nil)
 	r.cwd, _ = os.Getwd()
-	if opts.Schedule == engine.Pool {
-		engine.RunFeed(func(emit func(string)) {
-			feed(func(p string) {
-				r.res.Files++
-				emit(p)
-			})
-		}, opts.Workers, r.newWorker, r.file)
-	} else {
-		var files []string
-		feed(func(p string) { files = append(files, p) })
-		r.res.Files = len(files)
-		engine.Run(files, opts.Workers, opts.Schedule, r.newWorker, r.file)
-	}
+	engine.RunFeed(func(emit func(string)) {
+		feed(func(p string) {
+			r.res.Files++
+			emit(p)
+		})
+	}, opts.Workers, r.newWorker, r.file)
 	r.res.Excluded = int(r.excluded.Load())
 	r.res.Bytes = r.bytes.Load()
 	r.res.Shallow, r.res.ShallowBytes = int(r.shallowFiles.Load()), r.shallowBytes.Load()

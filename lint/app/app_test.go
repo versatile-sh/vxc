@@ -44,7 +44,7 @@ func TestLintPrintsFindingsAndReturnsErrFindings(t *testing.T) {
 
 func TestLintCountPrintsOnlyTheTotals(t *testing.T) {
 	var out, errOut bytes.Buffer
-	_ = app.Lint([]string{"-count", "-schedule", "shards", module(t)}, &out, &errOut)
+	_ = app.Lint([]string{"-count", module(t)}, &out, &errOut)
 	if out.Len() != 0 || !strings.Contains(errOut.String(), "findings=1") {
 		t.Fatalf("out=%q errOut=%q", out.String(), errOut.String())
 	}
@@ -56,7 +56,7 @@ func TestBadInvocationsAreErrors(t *testing.T) {
 			t.Errorf("%q = %v, want a usage error", args, err)
 		}
 	}
-	for _, args := range [][]string{{"-schedule", "nope"}, {"-nope"}} {
+	for _, args := range [][]string{{"-schedule", "pool"}, {"-nope"}} {
 		check(app.Lint(args, &bytes.Buffer{}, &bytes.Buffer{}), args)
 	}
 }

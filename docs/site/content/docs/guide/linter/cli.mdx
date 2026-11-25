@@ -33,7 +33,6 @@ usage: vxlint [flags] [dir]
 | `-physical-positions` |  | report the position in the file read, not the one a //line directive names (golangci-lint reports the directive position) |
 | `-remote-cache` | `string` | shared typed cache behind the local one: http(s)://host/prefix (vxlint cache-server) or s3://bucket/prefix (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION, AWS_ENDPOINT_URL) |
 | `-rules` | `string` | comma-separated rule names to run, or none; beats the config file (default: the enabled rules) |
-| `-schedule` | `string` | pool, batch, shards or perfile (default "pool") |
 | `-tags` | `string` | comma-separated build tags; replaces the -tags of GOFLAGS |
 | `-timings` |  | print the calls and time of each syntax rule and phase to stderr; files replayed from the cache run no rule (see -no-cache) |
 | `-typed` | `string` | comma-separated typed analyzers or groups to run (govet, staticcheck, versatile), all, or none; beats the typed list of the config file |
@@ -55,7 +54,7 @@ Flags go before `dir`. One `dir` at most: a second argument is an error.
 | Report syntax errors everywhere | `-full-parse`, or `full-parse: true` in the file; use it in CI |
 | Change the output | `-format`, `-count` |
 | Lint files behind a build tag | `-tags` |
-| Tune the run | `-workers`, `-schedule`: findings are the same for every value |
+| Tune the run | `-workers`: findings are the same for every value |
 
 ## Examples
 

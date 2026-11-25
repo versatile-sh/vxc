@@ -38,10 +38,9 @@ func TestBadInvocationsAreErrors(t *testing.T) {
 func TestProbesRunOnAModule(t *testing.T) {
 	dir := module(t)
 	for probe, want := range map[string]string{
-		"phases":    "typesroot roots=1",
-		"schedules": "perfile files=3 findings=1",
-		"daemon":    "rechecked=1",
-		"parse":     "goparser files=3 excluded=0",
+		"phases": "typesroot roots=1",
+		"daemon": "rechecked=1",
+		"parse":  "goparser files=3 excluded=0",
 	} {
 		var out bytes.Buffer
 		if err := app.Bench([]string{"probe", probe, dir}, &out, &bytes.Buffer{}); err != nil {

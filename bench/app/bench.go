@@ -21,7 +21,7 @@ const benchUsage = `usage:
   vxbench scenario run [-history file] [-session id] [-lock file] [-corpora dir] [-tags t] <scenario-id>...
   vxbench scenario verify [-at record|head] [-work-only] [-lock file] [-corpora dir] [-tags t] <scenario-id|commit>...
   vxbench results [-check] [-root .]
-  vxbench probe phases|schedules|parse|scan|daemon|golist|load|typed|analyze [-pattern ./...] [-limit n] [-workers n] [-engine custom|std] [-test=false] [-dep-bodies] [-loader-fields] [-cache dir] [-analyzers errcheck,printf] [dir]`
+  vxbench probe phases|parse|scan|daemon|golist|load|typed|analyze [-pattern ./...] [-limit n] [-workers n] [-engine custom|std] [-test=false] [-dep-bodies] [-loader-fields] [-cache dir] [-analyzers errcheck,printf] [dir]`
 
 // Bench runs vxbench with the given arguments; out receives results, errOut receives diagnostics.
 func Bench(args []string, out, errOut io.Writer) error {

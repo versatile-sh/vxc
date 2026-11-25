@@ -211,7 +211,7 @@ The exit status is 0 with no error findings, 1 with at least one, and 2 when a f
 vxlint -count .                            # totals only
 vxlint -rules none -typed all .            # only the typed analyzers, cached per package
 vxlint migrate -write .                    # write .vxlint.yml from a golangci-lint, revive or staticcheck config
-vxlint -workers 4 -schedule batch .        # fix the core budget and the schedule
+vxlint -workers 4 .                       # fix the core budget
 vxbench probe phases .                     # where a typed linter spends its time on this module
 vxbench probe daemon -limit 100 .          # recheck latency with packages kept in memory
 vxbench probe load -cache ~/.cache/vxc-load .  # list packages as go list -deps -test does, with kit/load, no go command
@@ -232,8 +232,7 @@ Write a rule: [docs/rules/authoring.md](docs/rules/authoring.md). Reproduce the 
 
 | Flag or variable | Default | What it does |
 |---|---|---|
-| `-workers` | `GOMAXPROCS` | Parallel workers for `lint` and the `schedules`, `parse` and `scan` probes |
-| `-schedule` | `pool` | `pool`, `batch`, `shards` or `perfile`; all give the same findings |
+| `-workers` | `GOMAXPROCS` | Parallel workers for `lint` and the `parse` and `scan` probes |
 | `-full-parse` | off | Build every function body into the tree, even when no rule reads it. A syntax error inside a body is reported either way, so the flag is kept for compatibility |
 | `-uniq-by-line` | on | Keep one finding per file and line, as golangci-lint does (the rule that sorts first wins); `-uniq-by-line=false`, or `uniq-by-line: false` in `.vxlint.yml`, reports every finding |
 | `-config`, `-no-config` | the `lint:` section of the nearest `vxc.yml`, else the nearest `.vxlint.yml`, up to the module root | Use a given config file (a `vxc.yml` reads its `lint:` section), or ignore every one |
@@ -308,7 +307,7 @@ go test -race ./kit/... ./lint/... ./bench/... ./test/...  # the tests alone, fr
 VX_PARITY_DIR=/path/to/module mise run parity   # same findings as vlint on a real module
 ```
 
-The tests cover the rule with want-annotated fixtures and a fuzz target, the walker and build constraints, identical output across every schedule and worker count under the race detector, the measurement runner, and the command line. Requirements and code rules: [CONTRIBUTING.md](CONTRIBUTING.md).
+The tests cover the rule with want-annotated fixtures and a fuzz target, the walker and build constraints, identical output across every worker count under the race detector, the measurement runner, and the command line. Requirements and code rules: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 <a id="security"></a>
 

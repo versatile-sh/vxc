@@ -6,16 +6,15 @@ status: developer
 
 {/* i18n-meta:ca90a8c3e765 */}
 
-{/* i18n-section:cf9eef3b94ec */}
+{/* i18n-section:982d5627591c */}
 
 ```sh
-vxbench probe phases|schedules|parse|scan|daemon|golist|typed|analyze [-pattern ./...] [-limit n] [-workers n] [dir]
+vxbench probe phases|parse|scan|daemon|golist|typed|analyze [-pattern ./...] [-limit n] [-workers n] [dir]
 ```
 
 | Probe | Mede |
 |---|---|
 | `phases` | Carregamento de pacotes só com nomes e imports, com tipos para as raízes, e com tipos para todos os pacotes a partir do código-fonte |
-| `schedules` | A execução do doc-comment sob cada agendamento de worker |
 | `parse` | Percorrer, carregar e fazer o parse sem nenhuma regra: o custo do próprio parser, com a parcela de CPU do garbage collector |
 | `scan` | Tokenizar cada arquivo com o scanner do vxc ou com o `go/scanner` (`-engine custom\|std`) |
 | `golist` | `go list -deps -json`, o piso de qualquer loader que usa o comando go |

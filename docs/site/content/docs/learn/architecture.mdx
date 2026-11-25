@@ -1,6 +1,6 @@
 ---
 title: "Architecture"
-description: "The tiers, the Tier S engine, the schedules, the probes and the code layout of vxc."
+description: "The tiers, the Tier S engine, the probes and the code layout of vxc."
 source: "ARCHITECTURE.md"
 ---
 
@@ -37,7 +37,7 @@ port.SortFindings         file, line, column, rule, message
 - **Errors are data.** A file that fails to load or parse is listed in `Result.Errors`, printed, and makes the command exit 2.
 - **Policy runs after the rules.** With a `Filter`, the engine hands each file's findings to `app`'s filter, which drops those of an `off` rule, sets the severity of the rest from the config and the file, applies `//nolint` and appends unused-directive findings. A rule never learns about levels or directives.
 - **Results are cached per file.** With `Options.Cache`, `kit/cache` (`Files`) keys each file's filtered findings by the XXH3-128 hash of its bytes, its path, a salt for the run (schema, the hash of the `vxlint` executable, build context, `-full-parse`, the running rules, module, config folder, settings, working directory) and the file's effective configuration from `app` (the level of each running rule and of `nolint-unused`, the options after the overrides that match it). An index per root and salt maps size, modification time, change time and inode to the content hash, so an unchanged file is not read; it is trusted only when the file had not changed in the two seconds before the index was written, and a stat mismatch rehashes the bytes. Values live inline in the index and nowhere else: a per-file entry in a shared store cost more to write than to lint the file again, so a file that changed, or a config seen before, is linted again. Package-scoped findings are cached with the file that reported them and `OncePerPackage` runs on the merged set, so a sibling added or removed changes the result as without the cache. Every file is written by rename, a corrupt file is a miss, and an unwritable cache folder runs without the cache. Proven byte-identical on the five corpora (`TestCachedRunsOnTheCorporaMatchTheUncachedRun`, `parity` tag); details in [docs/configuration.md](/docs/guide/linter/configuration#result-cache).
-- **Output is deterministic.** Findings are sorted, so the same input gives the same output on any schedule and any worker count.
+- **Output is deterministic.** Findings are sorted, so the same input gives the same output on any worker count.
 
 ## A Tier T run
 
@@ -93,17 +93,6 @@ The format is shaped for the next two steps:
 
 `typed.Loader` (`Load(ctx, dir, patterns) → Env, []*Package`) is the only place the engine learns the package graph. `KitLoad`, the default, lists with `kit/load`, vxc's own loader, after one `go env`, and falls back to `go list` in GOPATH mode, for the `all`, `std` and `cmd` patterns and whenever a package fails, so errors keep the go command's wording; `GoList` runs `go env` and `go list -e -deps -test -json` (`-loader go-list`). `CachedList` wraps either with the listing entries above, so a warm run with no change outside function bodies and declarations runs `go env` only. A test compares the two listings package by package on a fixture and, under the `parity` tag, on a corpus.
 
-## Schedules
-
-`service.Schedule` selects how files reach the workers. All four return identical findings (`TestEveryScheduleAndWorkerCountGivesTheSameFindings`); they differ only in time, measured by `vxbench probe schedules`.
-
-| Schedule | How |
-|---|---|
-| `Pool` (default) | One buffered channel of paths, W workers |
-| `PackageBatch` | One directory per channel item |
-| `StaticShards` | Worker i takes every file i mod W |
-| `GoroutinePerFile` | One goroutine per file behind a semaphore of W |
-
 ## Probes
 
 `vxbench probe` measures the parts of a lint run that the engine does not own:
@@ -111,7 +100,6 @@ The format is shaped for the next two steps:
 | Probe | Measures |
 |---|---|
 | `phases` | `packages.Load` with names and imports only, with types for the root packages, and with types for every package from source |
-| `schedules` | The doc-comment run under each schedule |
 | `parse` | Walk, load and parse with no rule, the parser's own cost |
 | `golist` | `go list -deps -json`, the floor of any loader that uses the go command, with or without test variants |
 | `typed` | A direct `go/types` loader: one `go list`, then every package parsed and checked in parallel along the import graph; bodies for root packages, optionally for dependencies |
@@ -181,7 +169,7 @@ One Go workspace (`go.work`) with six modules; dependencies point inward: `lint`
 |---|---|---|---|
 | `kit` | `kit/port/` | Contract: `Finding`, `File`, `Report`, `SyntaxRule`, `Clock` | standard library only |
 | | `kit/cache/` | Both tiers' caches: the content-addressed `Store`, `Dir`, `Memory` (Tier T) and `Files` with its stat index and LRU trim (Tier S) | `kit/port`, `github.com/zeebo/xxh3` |
-| | `kit/engine/` | Schedules over workers, finding order and the once-per-package rule; no language knowledge | `port` |
+| | `kit/engine/` | Worker pool, finding order and the once-per-package rule; no language knowledge | `port` |
 | | `kit/config/` | Configuration file parsing, strict validation with lines, rule levels per file | `nolint`, `go.yaml.in/yaml/v3` |
 | | `kit/nolint/` | Pure: `//nolint` directive placement, suppression and unused detection | `port`, standard library |
 | | `kit/peers/` | Pins every peer vxc is compared with in `peers.toml` (and what golangci-lint embeds); `Verify` fails when the installed peer differs. Read by conformance, the parity tests and `vxbench` | standard library |

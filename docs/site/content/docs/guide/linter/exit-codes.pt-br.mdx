@@ -6,7 +6,7 @@ source: "docs/configuration.md"
 
 {/* i18n-meta:ea1c9b6dd0af */}
 
-{/* i18n-section:c0d772aef8f0 */}
+{/* i18n-section:42afbf6e00e3 */}
 
 | Código de saída | Significado |
 |---|---|
@@ -16,7 +16,7 @@ source: "docs/configuration.md"
 
 Uma falha é reportada na saída de erro com o arquivo e a linha, quando há, e vence os achados: os achados dos arquivos que carregaram ainda são impressos.
 
-- Uma flag ou argumento inválido, uma regra, formato ou schedule desconhecido, `-config` e `-no-config` juntos, ou um caminho que não existe.
+- Uma flag ou argumento inválido, uma regra ou formato desconhecido, `-config` e `-no-config` juntos, ou um caminho que não existe.
 - Uma configuração inválida: cada problema é listado como `path:line: message`, e um arquivo `-config` ausente ou ilegível é nomeado.
 - Um arquivo que não pode ser lido (um symlink quebrado ou em loop, e com `-fail-unreadable` permissão negada) ou analisado: `file:line:col: message`. Um diretório ilegível faz a execução falhar. Uma linha `//go:build` malformada faz seu arquivo falhar.
 - Um `go.mod` sem diretiva module, um caminho sob um `go.work` que não está dentro de um módulo, nenhum arquivo Go sob o caminho, ou todo arquivo Go excluído por restrições de build (veja `-tags`).

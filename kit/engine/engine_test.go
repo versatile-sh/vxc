@@ -10,22 +10,22 @@ import (
 	"github.com/versatile-sh/vxc/kit/port"
 )
 
-func TestEveryScheduleVisitsEveryFileOnce(t *testing.T) {
+func TestRunFeedVisitsEveryFileOnce(t *testing.T) {
 	files := []string{"a/1.go", "a/2.go", "b/3.go", "c/4.go", "c/5.go"}
-	for name, s := range engine.Schedules {
-		t.Run(name, func(t *testing.T) {
-			var mu sync.Mutex
-			var seen []string
-			engine.Run(files, 3, s, func() int { return 0 }, func(_ int, path string) {
-				mu.Lock()
-				seen = append(seen, path)
-				mu.Unlock()
-			})
-			slices.Sort(seen)
-			if !slices.Equal(seen, files) {
-				t.Fatalf("visited %v, want %v", seen, files)
-			}
-		})
+	var mu sync.Mutex
+	var seen []string
+	engine.RunFeed(func(emit func(string)) {
+		for _, f := range files {
+			emit(f)
+		}
+	}, 3, func() int { return 0 }, func(_ int, path string) {
+		mu.Lock()
+		seen = append(seen, path)
+		mu.Unlock()
+	})
+	slices.Sort(seen)
+	if !slices.Equal(seen, files) {
+		t.Fatalf("visited %v, want %v", seen, files)
 	}
 }
 
