@@ -10,12 +10,11 @@ Partial (2)
   forbidigo -> forbid-call: the pkg filter of ^time\.Sleep$ is not supported, so the pattern is tested on every package; analyze-types: forbid-call resolves the package by import name, so a local variable that shadows it is still matched and methods on values are not
   depguard -> deny-import: rule main: the allow list is not migrated, vxlint only denies what is listed
 
-Unsupported: keep running the original linter for these (3)
+Unsupported: keep running the original linter for these (2)
   issues.new-from-rev: vxlint always reports every finding
   issues.exclude: message filters are not migrated
-  exclusion for depguard: path ^(a|b/.*/c) is not a plain path; add a glob override by hand
 
-Totals: migrated=3 partial=2 unsupported=3
+Totals: migrated=3 partial=2 unsupported=2
 //nolint directives keep working: vxlint reads them with the golangci-lint semantics.
 
 Proposed .vxlint.yml (dry run, add -write to create it):
@@ -45,17 +44,19 @@ options:
         deny:
           - pkg: github.com/pkg/errors
             message: use errors
-overrides:
-  - files:
-      - '**/*internal/legacy/**'
-    rules:
-      no-init: "off"
-      forbid-call: "off"
 exclude:
   - '**/*_test.go'
 exclude-regexp:
   - generated
   - third_party$
+exclusions:
+  - linters:
+      - forbid-call
+      - no-init
+    path: internal/legacy/
+  - linters:
+      - deny-import
+    path: ^(a|b/.*/c)
 typed:
   - S1000
   - S1001
