@@ -67,6 +67,8 @@ type Options struct {
 	// KeepGenerated runs every rule on a generated file too; by default a file whose header marks it generated, when
 	// every rule is port.GeneratedSilent, no //nolint directive reads it and vxc_parser accepts it, gets no rule and no go/ast tree.
 	KeepGenerated bool
+	// ReportGenerated makes the rules check a generated file as any other, as golangci-lint's exclusions.generated: disable.
+	ReportGenerated bool
 	// Clock, when set, times every rule and phase into Result.Timings; files replayed from the cache run neither.
 	Clock port.Clock
 }
@@ -143,7 +145,7 @@ func LintFeed(feed func(emit func(path string)), opts Options) Result {
 		opts.Workers = runtime.GOMAXPROCS(0)
 	}
 	r := &run{opts: opts, shallow: opts.Shallow && !opts.ParseAllBodies && allBodyRules(opts.Rules) && (opts.Filter == nil || opts.FilterBodies != nil)}
-	r.silent = !opts.KeepGenerated && allSilent(opts.Rules)
+	r.silent = !opts.KeepGenerated && !opts.ReportGenerated && allSilent(opts.Rules)
 	for _, rule := range opts.Rules {
 		if _, ok := rule.(port.PackageRule); ok {
 			r.pkgRules = append(r.pkgRules, rule)
@@ -237,6 +239,9 @@ func (w *worker) state(rule port.SyntaxRule, local *[]port.Finding) *ruleState {
 
 func (r *run) newWorker() *worker {
 	w := &worker{fset: token.NewFileSet(), clock: r.opts.Clock}
+	if r.opts.ReportGenerated {
+		w.res.IgnoreGeneratedMarker()
+	}
 	r.mu.Lock()
 	r.workers = append(r.workers, w)
 	r.mu.Unlock()
