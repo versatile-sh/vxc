@@ -34,7 +34,7 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 - Três regras `perf`, desligadas até que uma config ou `-rules` as ligue (`vxc:recommended` as roda em `warn`): `slice-remove-in-loop` reporta um slice que perde um elemento por iteração de laço (`append(s[:i], s[i+1:]...)`, `slices.Delete` ou um helper `remove*` do mesmo arquivo), uma cópia quadrática da sua cauda; `regexp-on-hot-path` reporta um padrão constante compilado ou casado dentro de um laço; `fmt-on-hot-path` reporta `fmt.Sprintf`, `Fprintf` e `Appendf` com formato constante e nenhum argumento, e `fmt.Sprintf("%d"|"%s", x)`, dentro de um laço. As duas regras de hot path recebem `hot`, uma lista de funções tirada de um profile de CPU, e reportam toda chamada de regexp ou `fmt` ali. Uma execução que não as liga faz o mesmo trabalho e imprime os mesmos achados de antes.
 - `mise run conform:linters` (`bench/cmd/vxconflint`) roda o testdata de cada linter que o vxlint executa nativamente através do vxlint, lido do cache de módulos nas versões fixadas, e lista cada diferença em relação às anotações e, com `-peer`, em relação ao golangci-lint 2.15.0.
 
-{/* i18n-section:b97c656a4d2b */}
+{/* i18n-section:027359265d02 */}
 
 ### Corrigido
 
@@ -75,6 +75,7 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 - O `unconvert` hospedado aplica suas configurações sob um lock e só quando elas mudam: suas variáveis de pacote eram escritas por todos os passes ao mesmo tempo (detector de corrida).
 - `vxtest -all -dry-run` imprime a seleção e não executa nada, como `-dry-run` diz; ele executava todos os testes.
 - `vxfmt lsp` responde a um `Content-Length` acima de 1 GiB com um erro e lê a mensagem em blocos, em vez de entrar em pânico no `make` com um tamanho próximo do limite dos inteiros e reservar de uma vez o tamanho declarado.
+- Uma configuração do golangci-lint lida diretamente aplica `run.issues-exit-code` e `run.go`, como o golangci-lint 2.15.0 faz. Uma execução com achados sai com o código configurado (`0` sai com 0, `5` sai com 5, valores decodificados como o golangci-lint os decodifica: `2.5` é 2, `"0x10"` é 16) em vez de sempre 1, e um linter delegado com achados não faz mais a execução falhar com 2 (`golangci-lint for dogsled: exit status 5`). Um `run.go` 1.22 ou posterior desliga o `loopclosure` do govet, então um módulo `go 1.21` não recebe mais esses achados; um `run.go` malformado ou novo demais é um erro, como no golangci-lint. Um valor que o golangci-lint recusa sai com 2 onde o golangci-lint sai com 3.
 
 {/* i18n-section:4fdd35cceccc */}
 

@@ -112,7 +112,7 @@ func readThrough(dir, modRoot string, warn io.Writer) (*rules.Config, *delegatio
 		}
 	}
 	cfg, err := rules.Parse(res.Path(), []byte(res.Config))
-	return cfg, &delegation{config: src, linters: res.Delegate}, err
+	return cfg, &delegation{config: src, linters: res.Delegate, exitCode: res.ExitCode}, err
 }
 
 func selectRules(spec string, cfg *rules.Config) ([]port.SyntaxRule, *rules.Config, error) {
