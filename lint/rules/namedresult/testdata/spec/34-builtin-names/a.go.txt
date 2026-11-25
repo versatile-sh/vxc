@@ -1,0 +1,9 @@
+package p
+
+import "fmt"
+
+func a() (error error) { return nil }
+
+func b() (fmt fmt.Stringer) { return nil }
+
+func c() (int int) { return 0 }

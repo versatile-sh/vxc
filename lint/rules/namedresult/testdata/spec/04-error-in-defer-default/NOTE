@@ -1,0 +1,1 @@
+Default exemption of a named error used in a defer: which forms count as used in a defer and as assigned.

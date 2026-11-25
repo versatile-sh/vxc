@@ -1,0 +1,6 @@
+Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:
+
+* 'linters.settings.nonamedreturns.allow-unused-named-returns' expected type 'bool', got unconvertible type '[]interface {}', value: '[]'
+The command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:
+
+* 'linters.settings.nonamedreturns.allow-unused-named-returns' expected type 'bool', got unconvertible type '[]interface {}', value: '[]'

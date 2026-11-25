@@ -1,0 +1,26 @@
+[
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"n\" with type \"int\" found",
+  "file": "a.go",
+  "line": 3,
+  "column": 11,
+  "offset": 21
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"n\" with type \"int\" found",
+  "file": "a_test.go",
+  "line": 5,
+  "column": 16,
+  "offset": 44
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"m\" with type \"int\" found",
+  "file": "x_test.go",
+  "line": 3,
+  "column": 13,
+  "offset": 28
+ }
+]

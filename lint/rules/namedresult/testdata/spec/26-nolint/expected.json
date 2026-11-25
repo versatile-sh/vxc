@@ -1,0 +1,42 @@
+[
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"n\" with type \"int\" found",
+  "file": "a.go",
+  "line": 8,
+  "column": 11,
+  "offset": 131
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"n\" with type \"int\" found",
+  "file": "a.go",
+  "line": 11,
+  "column": 2,
+  "offset": 203
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"m\" with type \"int\" found",
+  "file": "a.go",
+  "line": 12,
+  "column": 2,
+  "offset": 211
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"m\" with type \"int\" found",
+  "file": "a.go",
+  "line": 19,
+  "column": 2,
+  "offset": 282
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"n\" with type \"int\" found",
+  "file": "a.go",
+  "line": 24,
+  "column": 11,
+  "offset": 319
+ }
+]
