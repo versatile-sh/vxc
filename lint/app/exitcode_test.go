@@ -13,8 +13,6 @@ import (
 	"github.com/versatile-sh/vxc/lint/app"
 )
 
-const configErrorStatus = 3
-
 func peerExitCodes(t *testing.T) [][2]string {
 	t.Helper()
 	f, err := os.Open(filepath.Join("testdata", "exitcode", "peer.txt"))
@@ -43,9 +41,6 @@ func TestIssuesExitCodeExitsAsGolangciLint(t *testing.T) {
 			want, err := strconv.Atoi(row[1])
 			if err != nil {
 				t.Fatal(err)
-			}
-			if want == configErrorStatus {
-				want = 2
 			}
 			dir := module(t)
 			write(t, dir, map[string]string{

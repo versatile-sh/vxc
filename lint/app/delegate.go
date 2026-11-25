@@ -126,6 +126,9 @@ func runDelegate(ctx context.Context, d *delegation, root string, env []string) 
 	_, _ = io.Copy(io.Discard, pipe)
 	err = cmd.Wait()
 	var ee *exec.ExitError
+	if errors.As(err, &ee) && ee.ExitCode() == configErrorStatus {
+		return delegated{err: configError{err: errors.New(string(bytes.TrimSpace(stderr.Bytes())))}}
+	}
 	if err != nil && (!errors.As(err, &ee) || ee.ExitCode() != 1) {
 		return fail(fmt.Errorf("%w: %s", err, bytes.TrimSpace(stderr.Bytes())))
 	}
