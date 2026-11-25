@@ -1,3 +1,4 @@
+S1000 shapes/shapes.go:31:3..403: "should use a simple channel send/receive instead of select with a single case" category="" url=""
 SA4004 shapes/shapes.go:105:3..1131: "the surrounding loop is unconditionally terminated" category="" url=""
 SA4004 shapes/shapes.go:115:4..1250: "the surrounding loop is unconditionally terminated" category="" url=""
 SA4004 shapes/shapes.go:115:4..1250: "the surrounding loop is unconditionally terminated" category="" url=""
