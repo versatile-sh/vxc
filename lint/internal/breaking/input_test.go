@@ -90,7 +90,7 @@ func TestFullParseRSSIndependentOfRuleCount(t *testing.T) {
 
 func TestLineDirectives(t *testing.T) {
 	table(t, []scenario{
-		{name: "line directive moves the finding to its position, as golangci-lint", files: map[string]string{"m.go": "package m\n\n//line other.go:100\nfunc Missing() {}\n"}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"other.go:100:0"}, absent: []string{"m.go:4:6"}},
+		{name: "line directive moves the finding to its position, as golangci-lint", files: map[string]string{"m.go": "package m\n\n//line other.go:100\nfunc Missing() {}\n"}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"other.go:100: "}, absent: []string{"m.go:4:6"}},
 		{name: "-physical-positions keeps the finding in its file", files: map[string]string{"m.go": "package m\n\n//line other.go:100\nfunc Missing() {}\n"}, args: []string{"-rules", docRule, "-physical-positions", "."}, exit: 1, stdout: []string{"m.go:4:6"}, absent: []string{"other.go"}},
 		{name: "line directive with a bad number", files: map[string]string{"m.go": "package m\n\n//line other.go:abc\nfunc Missing() {}\n"}, args: []string{"-rules", docRule, "."}, exit: 2, stderr: []string{"m.go:3:"}},
 		{name: "line directive keeps the nolint of the real line", files: map[string]string{"m.go": "package m\n\n//line other.go:100\nfunc Missing() {} //nolint:doc-comment\n"}, args: []string{"-rules", docRule, "."}, exit: 0},
@@ -119,7 +119,8 @@ func TestModules(t *testing.T) {
 		{name: "nested module is skipped", files: map[string]string{"m.go": "package m\n", "sub/go.mod": "module example.com/sub\n\ngo 1.22\n", "sub/s.go": undoc}, args: []string{"-rules", docRule, "."}, exit: 0},
 		{name: "nested module linted from its own folder", files: map[string]string{"m.go": "package m\n", "sub/go.mod": "module example.com/sub\n\ngo 1.22\n", "sub/s.go": undoc}, args: []string{"-rules", docRule, "sub"}, exit: 1, stdout: []string{"s.go:3:6"}},
 		{name: "workspace root without a module", files: map[string]string{"go.mod": "", "go.work": "go 1.22\n\nuse ./a\n", "a/go.mod": goMod, "a/m.go": undoc}, setup: func(dir string) error { return os.Remove(filepath.Join(dir, "go.mod")) }, exit: 2, stderr: []string{"workspace"}},
-		{name: "testdata and vendor are skipped", files: map[string]string{"m.go": "package m\n", "testdata/t.go": undoc, "vendor/v.go": undoc, ".hidden/h.go": undoc, "_skip/s.go": undoc}, args: []string{"-rules", docRule, "."}, exit: 0},
+		{name: "testdata and vendor are skipped", files: map[string]string{"m.go": "package m\n", "testdata/t.go": undoc, "vendor/p/v.go": undoc, ".hidden/h.go": undoc, "_skip/s.go": undoc}, args: []string{"-rules", docRule, "."}, exit: 0},
+		{name: "a file directly in vendor is linted, as golangci-lint", files: map[string]string{"m.go": "package m\n", "vendor/v.go": undoc}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"vendor/v.go:"}},
 	})
 }
 

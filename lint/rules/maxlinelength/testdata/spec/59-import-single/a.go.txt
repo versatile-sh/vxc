@@ -1,0 +1,14 @@
+package p
+
+import _ "strings" // {{rep x 20}}
+import _ "os"
+import _ "fmt" /* {{rep x 20}} */
+ import _ "io"
+var s = `
+import "strings" // {{rep x 20}}
+import {{rep x 20}}
+importantNote {{rep x 20}}
+ import {{rep x 20}}
+{{rep x 20}} import
+`
+// {{rep x 20}}

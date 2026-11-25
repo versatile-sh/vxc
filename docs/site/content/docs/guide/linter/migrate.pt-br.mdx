@@ -6,7 +6,7 @@ source: "docs/configuration.md"
 
 {/* i18n-meta:a3075b3be9b5 */}
 
-{/* i18n-section:6402dbbf3ca8 */}
+{/* i18n-section:57ca336ecebf */}
 
 `vxlint migrate [dir]` lê a configuração de outros linters do Go e imprime o `.vxlint.yml` que reproduz o que o vxlint suporta, com um relatório. Ele só lê configurações: nunca as edita nem apaga, e não mexe em scripts, CI ou código-fonte.
 
@@ -26,11 +26,14 @@ Ele procura em `dir` e na raiz do módulo, e em `.config/lint/` de cada um, por 
 | `gochecknoinits` | `no-init` | Completo |
 | `dogsled` | `blank-assign` | Completo: `max-blank-identifiers`, lido como o golangci-lint o lê (um número entre aspas, hexadecimal ou decimal, um decimal truncado para inteiro, `true` como 1, uma string vazia como 0, um valor além de int64 como o int64 mínimo, um valor negativo como sempre acima); um valor que não é número é um erro de configuração |
 | `forbidigo` | `forbid-call` | Padrões e mensagens de `forbid`. Parcial com `analyze-types` (o pacote é resolvido pelo nome de importação) ou um filtro `pkg`; os padrões padrão também nomeiam builtins que não são casados |
-| `depguard` | `deny-import` | Entradas `deny` por regra; `files` de `$test` ou `**/*_test.go` vira `tests`, uma negação `sources`, `!**/cmd/**` vira `skip-dirs`. Parcial com uma lista `allow` ou outro filtro `files` |
+| `depguard` | `import-policy` | Completo: `rules` com `list-mode`, `files`, `allow` e `deny`, e `run.relative-path-mode`, decodificados como o golangci-lint os decodifica (um nome em minúsculas, uma string como lista de um item, números como strings, chaves desconhecidas ignoradas); uma regra `{}` ou nula é descartada, e nenhuma regra é a `Main` implícita. Um arquivo da versão 1 com uma lista `packages` ainda é lido como listas de `deny-import` |
+| `lll` | `max-line-length` | Completo: `line-length` e `tab-width`, lidos como o golangci-lint os lê (um número entre aspas, hexadecimal ou decimal, um decimal truncado para inteiro, `true` como 1, uma string vazia como 0, um valor além de int64 como o int64 mínimo); um valor que não é número, ou um `tab-width` negativo, é um erro de configuração |
 | `revive` (`exported`, `package-comments`), `godoclint`, `stylecheck` ou `staticcheck` com ST1000, ST1020, ST1021 ou ST1022 | `doc-comment` | Parcial: o vxlint quer no máximo duas linhas e proíbe comentários inline |
 | `govet` | `typed:` copylocks, errorsas, lostcancel, nilness, printf, unusedresult | Os analisadores que o vxlint roda, a partir de `enable-all`, `disable-all`, `enable` e `disable` (o conjunto padrão dá os cinco do padrão do `go vet`); Parcial, a menos que `disable-all` ative só esses |
 | `staticcheck` | `typed: [staticcheck]`, ou as checagens SA listadas | As checagens SA de `checks` (padrão: todas); Parcial no golangci-lint v2, cujo staticcheck também roda as checagens S, ST e QF |
 | `nonamedreturns` | `named-result` | `report-error-in-defer` e `allow-unused-named-returns`, decodificados como o golangci-lint decodifica um booleano (uma string que `strconv.ParseBool` rejeita é um erro de configuração). Os nomes de tipo na mensagem são resolvidos só pelo arquivo |
+| `goheader` | `file-header` | `template`, `template-path` (lido quando a configuração é lida, relativo à pasta de execução, com `${config-path}` e `${base-path}`, ambos a pasta do arquivo de configuração; escrito na config gerada como `template`) e `values.const`, `values.regexp`, decodificados de forma frouxa como o golangci-lint decodifica strings (um número é o seu texto, `true` é `1`, `null` descarta a chave) |
+| `grouper` | `decl-groups` | Completo: as oito settings `*-require-*`, lidas como o golangci-lint lê um booleano (`true`, `"t"`, `"1"` e um número diferente de zero ligam; uma string vazia e `0` desligam; uma string que `strconv.ParseBool` rejeita é erro de configuração) |
 | `nolintlint` | `nolint-unused` | Parcial: `//nolint:rule` não usado de regras do vxlint; `allow-unused`, `require-explanation`, `require-specific` e `allow-no-explanation` são lidos; diretivas malformadas e com espaço no início não são verificadas |
 | Configuração compartilhada de lint da Versatile | `doc-comment`, `adr-ref`, `clock-seam`, `env-root`, `layout` | Completo; `errstring` e `noskipenv` não têm regra |
 | Severidades | nível `warn` ou `error` | `severity.default` e `severity.rules` com `linters` |
@@ -38,7 +41,7 @@ Ele procura em `dir` e na raiz do módulo, e em `.config/lint/` de cada um, por 
 
 Presets do golangci-lint (`linters.presets`) não correspondem às categorias do vxlint, que agrupam as próprias regras do vxlint; então o migrate continua lendo-os como antes e não escreve `categories`. Toda regra que não é migrada é escrita como `off`, para que o arquivo só rode o que a configuração antiga rodava. O resto é listado como não suportado: outros linters e `issues.new*`. Continue rodando a ferramenta original para isso. Comentários `//nolint` não precisam de mudança: o vxlint os lê com a semântica do golangci-lint. Códigos de saída: 0 concluído, 1 nada para migrar, 2 um erro, incluindo um `.vxlint.yml` existente sem `-force`.
 
-{/* i18n-section:717f03c67c4d */}
+{/* i18n-section:c484c034d6dd */}
 
 ## Exemplo
 
@@ -86,7 +89,8 @@ rules:
   layout: "off"
   no-init: error
   forbid-call: error
-  deny-import: error
+  deny-import: "off"
+  import-policy: error
 options:
   forbid-call:
     patterns:
@@ -94,12 +98,12 @@ options:
         message: use the injected logger
     exclude-dirs: []
     exclude-files: []
-  deny-import:
-    lists:
-      - name: logger
+  import-policy:
+    policies:
+      logger:
         deny:
           - pkg: github.com/sirupsen/logrus
-            message: use log/slog
+            desc: use log/slog
 exclusions:
   - linters:
       - forbid-call
@@ -121,7 +125,7 @@ Sources
 Migrated (4)
   gochecknoinits -> no-init
   forbidigo -> forbid-call
-  depguard -> deny-import
+  depguard -> import-policy
   errcheck -> typed: errcheck
 
 Partial (1)
@@ -144,7 +148,8 @@ rules:
   layout: "off"
   no-init: error
   forbid-call: error
-  deny-import: error
+  deny-import: "off"
+  import-policy: error
 options:
   forbid-call:
     patterns:
@@ -152,12 +157,12 @@ options:
         message: use the injected logger
     exclude-dirs: []
     exclude-files: []
-  deny-import:
-    lists:
-      - name: logger
+  import-policy:
+    policies:
+      logger:
         deny:
           - pkg: github.com/sirupsen/logrus
-            message: use log/slog
+            desc: use log/slog
 exclusions:
   - linters:
       - forbid-call
@@ -173,7 +178,7 @@ $ echo $?
 
 `errcheck` migra para `typed: errcheck`, o analisador tipado que o vxlint hospeda. As duas regras de exclusão, a regra de caminho `cmd/` e a regra `text`, viraram entradas de `exclusions`, que o vxlint aplica como o golangci-lint faz.
 
-{/* i18n-section:9f1e2f78273d */}
+{/* i18n-section:3f4a9032f9d5 */}
 
 ## Relatório em JSON
 
@@ -204,7 +209,7 @@ $ vxlint migrate -format json .
     {
       "source": ".golangci.yml",
       "linter": "depguard",
-      "rule": "deny-import",
+      "rule": "import-policy",
       "status": "migrated"
     },
     {
@@ -233,7 +238,7 @@ $ vxlint migrate -format json .
     "unsupported": 1
   },
   "target": ".vxlint.yml",
-  "config": "# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json\nrules:\n  doc-comment: error\n  adr-ref: \"off\"\n  clock-seam: \"off\"\n  env-root: \"off\"\n  layout: \"off\"\n  no-init: error\n  forbid-call: error\n  deny-import: error\noptions:\n  forbid-call:\n    patterns:\n      - match: ^fmt\\.Print.*$\n        message: use the injected logger\n    exclude-dirs: []\n    exclude-files: []\n  deny-import:\n    lists:\n      - name: logger\n        deny:\n          - pkg: github.com/sirupsen/logrus\n            message: use log/slog\nexclusions:\n  - linters:\n      - forbid-call\n    path: cmd/\n  - linters:\n      - doc-comment\n    text: should have comment\ntyped:\n  - errcheck\n",
+  "config": "# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json\nrules:\n  doc-comment: error\n  adr-ref: \"off\"\n  clock-seam: \"off\"\n  env-root: \"off\"\n  layout: \"off\"\n  no-init: error\n  forbid-call: error\n  deny-import: \"off\"\n  import-policy: error\noptions:\n  forbid-call:\n    patterns:\n      - match: ^fmt\\.Print.*$\n        message: use the injected logger\n    exclude-dirs: []\n    exclude-files: []\n  import-policy:\n    policies:\n      logger:\n        deny:\n          - pkg: github.com/sirupsen/logrus\n            desc: use log/slog\nexclusions:\n  - linters:\n      - forbid-call\n    path: cmd/\n  - linters:\n      - doc-comment\n    text: should have comment\ntyped:\n  - errcheck\n",
   "written": false
 }
 $ echo $?

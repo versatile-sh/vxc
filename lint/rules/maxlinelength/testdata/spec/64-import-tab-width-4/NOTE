@@ -1,0 +1,1 @@
+tab-width 4: a leading tab expands to spaces, so tab-indented go: and import lines are reported.

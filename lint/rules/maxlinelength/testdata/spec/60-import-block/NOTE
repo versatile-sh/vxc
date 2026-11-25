@@ -1,0 +1,1 @@
+Inside an import block (line starting with import ending with an open paren, up to the line that is exactly a close paren) no line is reported.

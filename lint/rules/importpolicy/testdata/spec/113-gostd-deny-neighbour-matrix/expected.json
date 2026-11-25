@@ -1,0 +1,210 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'fmt' is not allowed from list 'a-dot': std",
+  "file": "a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'fmt' is not allowed from list 'b-inside': std",
+  "file": "a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'fmt' is not allowed from list 'c-net': std",
+  "file": "a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'fmt' is not allowed from list 'd-exact': std",
+  "file": "a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'fmt' is not allowed from list 'e-etcd-leaf': std",
+  "file": "a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'net/http' is not allowed from list 'a-dot': std",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 30
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'net/http' is not allowed from list 'b-inside': std",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 30
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'net/http' is not allowed from list 'c-net': http",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 30
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'net/http' is not allowed from list 'd-exact': exact",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 30
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'net/http' is not allowed from list 'e-etcd-leaf': std",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 30
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go' is not allowed from list 'a-dot': std",
+  "file": "a.go",
+  "line": 6,
+  "column": 2,
+  "offset": 44
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go' is not allowed from list 'b-inside': std",
+  "file": "a.go",
+  "line": 6,
+  "column": 2,
+  "offset": 44
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go' is not allowed from list 'c-net': std",
+  "file": "a.go",
+  "line": 6,
+  "column": 2,
+  "offset": 44
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go' is not allowed from list 'd-exact': std",
+  "file": "a.go",
+  "line": 6,
+  "column": 2,
+  "offset": 44
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go' is not allowed from list 'e-etcd-leaf': std",
+  "file": "a.go",
+  "line": 6,
+  "column": 2,
+  "offset": 44
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'gofmt' is not allowed from list 'c-net': std",
+  "file": "a.go",
+  "line": 7,
+  "column": 2,
+  "offset": 52
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'gofmt' is not allowed from list 'd-exact': std",
+  "file": "a.go",
+  "line": 7,
+  "column": 2,
+  "offset": 52
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go/ast' is not allowed from list 'b-inside': ast",
+  "file": "a.go",
+  "line": 8,
+  "column": 2,
+  "offset": 63
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go/ast' is not allowed from list 'c-net': std",
+  "file": "a.go",
+  "line": 8,
+  "column": 2,
+  "offset": 63
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go/ast' is not allowed from list 'd-exact': std",
+  "file": "a.go",
+  "line": 8,
+  "column": 2,
+  "offset": 63
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go/token' is not allowed from list 'c-net': std",
+  "file": "a.go",
+  "line": 9,
+  "column": 2,
+  "offset": 75
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go/token' is not allowed from list 'd-exact': std",
+  "file": "a.go",
+  "line": 9,
+  "column": 2,
+  "offset": 75
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go/build/constraint' is not allowed from list 'c-net': std",
+  "file": "a.go",
+  "line": 10,
+  "column": 2,
+  "offset": 89
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go/build/constraint' is not allowed from list 'd-exact': std",
+  "file": "a.go",
+  "line": 10,
+  "column": 2,
+  "offset": 89
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go.etcd.io/etcd' is not allowed from list 'a-dot': dot",
+  "file": "a.go",
+  "line": 11,
+  "column": 2,
+  "offset": 114
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go.etcd.io/etcd' is not allowed from list 'e-etcd-leaf': etcd",
+  "file": "a.go",
+  "line": 11,
+  "column": 2,
+  "offset": 114
+ }
+]

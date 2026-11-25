@@ -1,0 +1,4 @@
+a.go:4:2: import 'fmt' is not allowed from list 'r': std (depguard)
+a.go:5:2: import 'net/http' is not allowed from list 'r': std (depguard)
+a.go:6:2: import 'go' is not allowed from list 'r': std (depguard)
+a.go:11:2: import 'go.etcd.io/etcd' is not allowed from list 'r': etcd (depguard)

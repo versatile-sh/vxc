@@ -1,0 +1,10 @@
+package p
+
+import _ "os" // {{rep x 20}}
+
+var a = `
+import (
+{{rep x 20}}
+)
+{{rep x 20}}
+`

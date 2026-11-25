@@ -1,0 +1,24 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        a-dot:
+          deny: [{pkg: $gostd, desc: std}, {pkg: "go.", desc: dot}]
+        b-inside:
+          deny: [{pkg: $gostd, desc: std}, {pkg: "go/ast", desc: ast}]
+        c-net:
+          deny: [{pkg: $gostd, desc: std}, {pkg: "net/http", desc: http}]
+        d-exact:
+          deny: [{pkg: $gostd, desc: std}, {pkg: "net/http$", desc: exact}]
+        e-etcd-leaf:
+          deny: [{pkg: "go.etcd.io/etcd", desc: etcd}, {pkg: $gostd, desc: std}]
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

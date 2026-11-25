@@ -1,0 +1,1 @@
+Duplicate entries: the last description wins, and a $gostd directory overrides a literal entry of the same text whatever the order.

@@ -197,7 +197,10 @@ func GolangciLint(base []string) Side {
 			typed := slices.Contains(s.Args, "-typed")
 			typecheck := false
 			for _, is := range report.Issues {
-				pos := fmt.Sprintf("%s:%d:%d", is.Pos.Filename, is.Pos.Line, is.Pos.Column)
+				pos := fmt.Sprintf("%s:%d", is.Pos.Filename, is.Pos.Line)
+				if is.Pos.Column > 0 {
+					pos += fmt.Sprintf(":%d", is.Pos.Column)
+				}
 				switch is.FromLinter {
 				case "typecheck":
 					o.Reason += "\n" + is.Text
