@@ -1,0 +1,1 @@
+values.regexp: the value is a regexp searched unanchored from that point (b.go passes); a number decodes to its text (NUM: 5); a mismatch names the pattern.

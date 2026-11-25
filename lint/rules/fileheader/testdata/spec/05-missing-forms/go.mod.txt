@@ -1,0 +1,3 @@
+module spec.example/missingforms
+
+go 1.24

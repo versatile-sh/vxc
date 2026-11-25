@@ -1,0 +1,1 @@
+Unknown placeholders ({{ UNKNOWN }}, {{ .YEAR }}, {{ YEAR_RANGE }}) and an unclosed {{ are not errors: from the first one reached, the rest of the header matches anything (c.go and d.go pass; b.go fails before reaching it).

@@ -1,0 +1,23 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - goheader
+  settings:
+    goheader:
+      values:
+        const:
+          NAME: ACME
+          FULL: '{{ NAME }} Corp'
+          STAMP: '{{ YEAR }}'
+        regexp:
+          MAIL: '[a-z]+@{{ NAME }}\.com'
+      template: |-
+        {{ FULL }} {{ STAMP }}
+        {{ MAIL }}
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

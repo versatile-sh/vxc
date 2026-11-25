@@ -1,0 +1,6 @@
+// Copyright 2026 ACME
+// SPDX-License-Identifier: MIT
+
+//go:build !windows
+
+package p
