@@ -28,3 +28,15 @@ func TestDelegateConfigNarrowsOnlyTheLinters(t *testing.T) {
 		t.Fatalf("v1 config %s, %v", raw, err)
 	}
 }
+
+func TestDelegateConfigDropsTheUsersOutputSettings(t *testing.T) {
+	for _, cfg := range []map[string]any{
+		{"version": "2", "output": map[string]any{"formats": map[string]any{"text": map[string]any{"path": "stdout"}}}},
+		{"output": map[string]any{"format": "tab"}},
+	} {
+		raw, err := migrate.DelegateConfig(cfg, []string{"dogsled"})
+		if err != nil || strings.Contains(string(raw), "output") {
+			t.Fatalf("config %s, %v", raw, err)
+		}
+	}
+}

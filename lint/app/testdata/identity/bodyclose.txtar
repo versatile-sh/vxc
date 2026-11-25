@@ -1,0 +1,45 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- clean-closed/a.go --
+package m
+
+import "net/http"
+
+func F() {
+	resp, err := http.Get("http://x")
+	if err != nil {
+		return
+	}
+	defer resp.Body.Close()
+}
+-- test-unclosed/a.go --
+package m
+-- test-unclosed/a_test.go --
+package m
+
+import "net/http"
+
+func F() {
+	resp, err := http.Get("http://x")
+	if err != nil {
+		return
+	}
+	_ = resp.StatusCode
+}
+-- unclosed/a.go --
+package m
+
+import "net/http"
+
+func F() {
+	resp, err := http.Get("http://x")
+	if err != nil {
+		return
+	}
+	_ = resp.StatusCode
+}
+-- expected --
+test-unclosed/a_test.go:6:23: response body must be closed (bodyclose)
+unclosed/a.go:6:23: response body must be closed (bodyclose)

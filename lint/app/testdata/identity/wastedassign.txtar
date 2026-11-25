@@ -1,0 +1,33 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- clean-used/a.go --
+package m
+
+func F() int {
+	x := 1
+	x += 2
+	return x
+}
+-- reassigned/a.go --
+package m
+
+func F() int {
+	x := 1
+	x = 2
+	return x
+}
+-- test-reassigned/a.go --
+package m
+-- test-reassigned/a_test.go --
+package m
+
+func F() int {
+	x := 1
+	x = 2
+	return x
+}
+-- expected --
+reassigned/a.go:4:2: assigned to x, but reassigned without using the value (wastedassign)
+test-reassigned/a_test.go:4:2: assigned to x, but reassigned without using the value (wastedassign)
