@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -563,7 +563,7 @@ function goDoc(text: string, anchor: RegExp): string {
 const firstSentence = (text: string) => text.split(/(?<=\.)\s/)[0]!.replace(/; the zero value.*$/, ".");
 
 const rules: Rule[] = readdirSync(join(repo, "lint/rules"))
-  .filter((d) => statSync(join(repo, "lint/rules", d)).isDirectory() && !["internal", "testdata"].includes(d))
+  .filter((d) => statSync(join(repo, "lint/rules", d)).isDirectory() && !["internal", "testdata"].includes(d) && existsSync(join(repo, "lint/rules", d, `${d}.go`)))
   .map((pkg) => {
     const text = read(`lint/rules/${pkg}/${pkg}.go`);
     const id = /^const Name = "([^"]+)"/m.exec(text)?.[1] ?? fail(`lint/rules/${pkg} has no Name`);

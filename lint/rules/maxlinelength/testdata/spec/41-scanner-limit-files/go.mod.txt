@@ -1,0 +1,3 @@
+module spec.example/scannerlimitfiles
+
+go 1.24

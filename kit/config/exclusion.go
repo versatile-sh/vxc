@@ -5,10 +5,8 @@ import (
 	"strings"
 )
 
-// Exclusion drops the findings that match every field it sets, as an exclusion rule of golangci-lint does: Linters names
-// the rules or linters that produce them, Path and PathExcept are tested on the slash path of the file relative to the
-// config folder, Text on the message and Source on the line of source the finding points at. An empty field matches
-// everything; all expressions are unanchored and case sensitive.
+// Exclusion drops the findings that match every field it sets, as a golangci-lint exclusion rule does; an empty field
+// matches everything. docs/configuration.md describes each field.
 type Exclusion struct {
 	Linters    []string `yaml:"linters"`
 	Path       *Regexp  `yaml:"path"`

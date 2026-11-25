@@ -1,0 +1,3 @@
+module spec.example/configbadtab
+
+go 1.24

@@ -1,0 +1,14 @@
+ext_test.go:10:2: declaration has 4 blank identifiers (dogsled)
+	_, _, _, _ = 1, 2, 3, 4
+	^
+lib.go:6:2: declaration has 4 blank identifiers (dogsled)
+	_, _, _, _ = four()
+	^
+lib_test.go:6:2: declaration has 4 blank identifiers (dogsled)
+	_, _, _, _ = four()
+	^
+lib_test.go:10:2: declaration has 4 blank identifiers (dogsled)
+	_, _, _, _ = four()
+	^
+4 issues:
+* dogsled: 4

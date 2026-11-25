@@ -1,0 +1,6 @@
+package p
+
+func f() {
+	_ = 1 //nolint:lll
+	_ = "123456789012345"
+}

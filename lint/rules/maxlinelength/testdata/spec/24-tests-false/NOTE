@@ -1,0 +1,1 @@
+run.tests false: _test.go files (internal and external) are not linted.

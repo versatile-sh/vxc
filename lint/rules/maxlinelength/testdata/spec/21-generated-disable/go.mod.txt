@@ -1,0 +1,3 @@
+module spec.example/generateddisable
+
+go 1.24

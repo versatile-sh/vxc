@@ -1,0 +1,5 @@
+level=warning msg="[runner/source_code] Failed to get line 50 for file b.go: invalid file line index0 (49) >= len(fc) (5)"
+level=warning msg="[runner/source_code] Failed to get line 51 for file x.go: failed to get file x.go lines cache: can't get file x.go bytes from cache: can't read file x.go: open x.go: no such file or directory"
+level=warning msg="[runner/source_code] Failed to get line 50 for file  x.go: failed to get file  x.go lines cache: can't get file  x.go bytes from cache: can't read file  x.go: open  x.go: no such file or directory"
+level=warning msg="[runner/source_code] Failed to get line 50 for file y.go: failed to get file y.go lines cache: can't get file y.go bytes from cache: can't read file y.go: open y.go: no such file or directory"
+level=warning msg="[runner/source_code] Failed to get line 51 for file y.go: failed to get file y.go lines cache: can't get file y.go bytes from cache: can't read file y.go: open y.go: no such file or directory"

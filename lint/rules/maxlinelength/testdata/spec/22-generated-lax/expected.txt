@@ -1,0 +1,7 @@
+b1.go:2:1: The line is 43 characters long, which exceeds the maximum of 30 characters. (lll)
+b1.go:4:1: The line is 39 characters long, which exceeds the maximum of 30 characters. (lll)
+b3.go:2:1: The line is 43 characters long, which exceeds the maximum of 30 characters. (lll)
+b3.go:3:1: The line is 33 characters long, which exceeds the maximum of 30 characters. (lll)
+b5.go:3:1: The line is 43 characters long, which exceeds the maximum of 30 characters. (lll)
+b6.go:3:1: The line is 43 characters long, which exceeds the maximum of 30 characters. (lll)
+plain.go:2:1: The line is 43 characters long, which exceeds the maximum of 30 characters. (lll)

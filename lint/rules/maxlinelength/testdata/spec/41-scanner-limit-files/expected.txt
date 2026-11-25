@@ -1,0 +1,4 @@
+b.go:1:1: line is more than 65536 characters (lll)
+c.go:2:1: The line is 63 characters long, which exceeds the maximum of 50 characters. (lll)
+d.go:2:1: The line is 63 characters long, which exceeds the maximum of 50 characters. (lll)
+d.go:2:1: line is more than 65536 characters (lll)
