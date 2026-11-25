@@ -162,7 +162,7 @@
       }
     },
     "full-parse": {
-      "description": "Parse every file in full with go/parser, so a syntax error inside a function body is reported.",
+      "description": "Parse every function body into the tree, even when no rule reads it; a syntax error inside a body is reported either way.",
       "type": "boolean"
     },
     "uniq-by-line": {

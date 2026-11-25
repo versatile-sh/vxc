@@ -110,6 +110,28 @@ func TestShallowPassFindsWhatGoParserFinds(t *testing.T) {
 	}
 }
 
+func TestParseAllBodiesFindsWhatGoParserFinds(t *testing.T) {
+	files := goFiles(t, "testdata/shallow", "../golang/shallow/testdata", "../rules", "../service", "../app", "../golang", "../../kit/port")
+	rules := allRules()
+	for _, set := range append([][]port.SyntaxRule{rules}, slices.Collect(slices.Chunk(rules, 1))...) {
+		name := set[0].Name()
+		if len(set) > 1 {
+			name = "all rules"
+		}
+		oracle := lint(files, set, false)
+		all := service.Lint(files, service.Options{Rules: set, Load: golang.Load, Shallow: true, ParseAllBodies: true, Module: thisModule()})
+		if !slices.Equal(oracle.Findings, all.Findings) || len(oracle.Errors) != len(all.Errors) {
+			t.Errorf("%s: go/parser gives %d findings and %d errors, ParseAllBodies %d and %d", name, len(oracle.Findings), len(oracle.Errors), len(all.Findings), len(all.Errors))
+		}
+		if all.Shallow != 0 {
+			t.Errorf("%s: %d files skipped their bodies under ParseAllBodies", name, all.Shallow)
+		}
+		if len(set) > 1 && len(oracle.Findings) == 0 {
+			t.Errorf("%s: no finding in the corpus, the comparison proves nothing", name)
+		}
+	}
+}
+
 func TestEveryPairOfRulesGivesTheSameFindings(t *testing.T) {
 	files := goFiles(t, "testdata/shallow")
 	rules := allRules()
