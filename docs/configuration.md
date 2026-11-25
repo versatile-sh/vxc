@@ -1,6 +1,6 @@
 # Configuration
 
-`vxlint` runs with no configuration: every rule is on at `error`, with the shared defaults, except `nolint-unused`, `max-line-length`, `blank-assign`, `named-result`, `import-policy`, `file-header` and the `perf` rules, which a file or `-rules` turns on. A `.vxlint.yml` changes the level of a rule or of a whole category, its options, the level and the options per file, shared settings, and the files that are skipped, and it can extend other files.
+`vxlint` runs with no configuration: every rule is on at `error`, with the shared defaults, except `nolint-unused`, `max-line-length`, `blank-assign`, `named-result`, `import-policy`, `file-header`, `decl-groups` and the `perf` rules, which a file or `-rules` turns on. A `.vxlint.yml` changes the level of a rule or of a whole category, its options, the level and the options per file, shared settings, and the files that are skipped, and it can extend other files.
 
 ## Where the file is
 
@@ -60,7 +60,7 @@ Precedence, highest first:
 | The tool's section of `vxc.yml` | yes | yes | yes |
 | The per-tool file | `.vxlint.yml` (`.gvlint.yml` with a warning) | `.vxfmt.yml` | `.vxtest.yml` |
 | golangci-lint config | `.golangci.yml`, read through | none | none |
-| Built-in defaults | every rule at `error`, except `nolint-unused`, `blank-assign`, `named-result`, `import-policy`, `file-header` and the `perf` rules | gofmt with `-s` | the flag defaults |
+| Built-in defaults | every rule at `error`, except `nolint-unused`, `blank-assign`, `named-result`, `import-policy`, `file-header`, `decl-groups` and the `perf` rules | gofmt with `-s` | the flag defaults |
 
 A section wins whole: when `vxc.yml` has a `lint:` section, a `.vxlint.yml` the search also finds is not read, not merged, and the run prints `warning: <file> is ignored` on stderr. Merging two files key by key would make the effective config hard to see; put `extends: [.vxlint.yml]` in the section to build on the old file. A `vxc.yml` without the tool's section is skipped and the search goes on up to the next `vxc.yml`; with none, the tool reads its own file as before. A section wins over a per-tool file even when that file sits in a nearer folder. `-explain-config` prints the file each run uses, such as `vxlint: config /repo/vxc.yml (lint: section)`.
 
@@ -114,7 +114,7 @@ exclude:
 |---|---|
 | `extends` | A list of config files, relative to the file that names them, and built-in presets such as `vxc:recommended`; see Extends |
 | `categories` | Category to `off`, `warn` or `error`: the level of every rule in it; see Categories |
-| `rules` | Rule id to `off`, `warn` or `error`. A rule that is not listed takes the level of its category, else is on at `error`, except `nolint-unused`, `blank-assign`, `named-result`, `import-policy`, `file-header` and the `perf` rules, which are off |
+| `rules` | Rule id to `off`, `warn` or `error`. A rule that is not listed takes the level of its category, else is on at `error`, except `nolint-unused`, `blank-assign`, `named-result`, `import-policy`, `file-header`, `decl-groups` and the `perf` rules, which are off |
 | `options` | Options of one rule, under the rule id; see below. A list you give replaces the default list, it does not extend it |
 | `overrides` | A list of `{files, rules, options}`. The levels and the options of every override whose globs match the file apply in order, and the last one wins; see Overrides |
 | `settings` | Shared settings that rules read; see Settings |
@@ -138,7 +138,7 @@ A rule that is `off` at the top level still runs for the files where an override
 
 ## Categories
 
-Every rule has one category. `categories` sets the level of all the rules in a category at once, and a rule's own entry under `rules` beats its category. The level of a rule for a file is, from lowest to highest precedence: the default (`error`, `off` for `nolint-unused`, `named-result`, `import-policy`, `file-header` and the `perf` rules), its category, its entry under `rules`, then each matching override in order. `categories` is not allowed in an override.
+Every rule has one category. `categories` sets the level of all the rules in a category at once, and a rule's own entry under `rules` beats its category. The level of a rule for a file is, from lowest to highest precedence: the default (`error`, `off` for `nolint-unused`, `named-result`, `import-policy`, `file-header`, `decl-groups` and the `perf` rules), its category, its entry under `rules`, then each matching override in order. `categories` is not allowed in an override.
 
 | Rule | Category | Why |
 |---|---|---|
@@ -155,6 +155,7 @@ Every rule has one category. `categories` sets the level of all the rules in a c
 | `file-header` | `style` | A header template is a project convention, off until you give one, as `goheader` is outside golangci-lint's default set |
 | `nolint-unused` | `pedantic` | A stale directive is harmless, so it is off until you ask for it |
 | `blank-assign` | `pedantic` | Throwing most results of a call away hides what the call returns; off until a file or `-rules` turns it on, as golangci-lint leaves `dogsled` out of its default set |
+| `decl-groups` | `style` | How a project groups its top-level declarations is a choice of its own; off until a file or `-rules` turns it on, as golangci-lint leaves `grouper` out of its default set |
 | `max-line-length` | `pedantic` | A long line is valid code that is harder to read and review; off until a file or `-rules` turns it on, as golangci-lint leaves `lll` out of its default set |
 | `slice-remove-in-loop` | `perf` | One removal per iteration copies the tail of the slice each time: quadratic |
 | `regexp-on-hot-path` | `perf` | A regular expression compiled per iteration, or matched in a function the profile names hot |
@@ -199,7 +200,7 @@ categories:
   pedantic: off
 ```
 
-That is `clock-seam` and `env-root` at `error`, `doc-comment` and the `perf` rules at `warn`; `layout`, `no-init`, `forbid-call`, `deny-import`, `adr-ref`, `blank-assign`, `named-result` and `nolint-unused` are off, as are `max-line-length`, `import-policy` and `file-header`. With no config at all, every rule except `nolint-unused`, `max-line-length`, `blank-assign`, `named-result`, `import-policy`, `file-header` and the `perf` rules is at `error`, as before.
+That is `clock-seam` and `env-root` at `error`, `doc-comment` and the `perf` rules at `warn`; `layout`, `no-init`, `forbid-call`, `deny-import`, `adr-ref`, `blank-assign`, `named-result` and `nolint-unused` are off, as are `max-line-length`, `import-policy`, `file-header` and `decl-groups`. With no config at all, every rule except `nolint-unused`, `max-line-length`, `blank-assign`, `named-result`, `import-policy`, `file-header`, `decl-groups` and the `perf` rules is at `error`, as before.
 
 ## Overrides
 
@@ -236,6 +237,7 @@ Globs are slash paths relative to the folder of the config file. `*`, `?` and `[
 | `forbid-call` | `patterns`: list of `{match, message}`; `match` is a regular expression tested on the qualified name such as `fmt.Println` | `^fmt\.Print.*$` and `^context\.(Background\|TODO)$` |
 | `forbid-call` | `exclude-dirs`, `exclude-files`: folders and file base names where the calls are allowed; generated files always are, and test files are checked unless `tests: false` | `[app, cmd]`, `[main.go]` |
 | `regexp-on-hot-path`, `fmt-on-hot-path` | `hot`: functions where every call of the kind is reported: `import/path` for a whole package, `import/path.Func` or `import/path.Type.Method`; function literals inside them count. Take the names from a CPU profile | `[]`: only loops are checked |
+| `decl-groups` | `import-require-single-import`, `import-require-grouping`, `const-require-single-const`, `const-require-grouping`, `type-require-single-type`, `type-require-grouping`, `var-require-single-var`, `var-require-grouping`: booleans, `false` by default; a single check wants one top-level declaration of the kind per file, a grouping check wants every one in parentheses | all `false` |
 | `blank-assign` | `max-blank-identifiers`: the most blank identifiers an assignment directly in a function body may hold; a negative value reports every such assignment | `2` |
 | `nolint-unused` | `allow-unused`, `require-explanation`, `require-specific`: booleans, `false` by default, as in `linters.settings.nolintlint`. `allow-unused` stops the report of a directive that silences nothing; `require-explanation` reports a directive with no `// reason` and `require-specific` a bare directive or one that starts with `all`, in the wording of nolintlint. `allow-no-explanation`: linter names that may go without an explanation, written exactly as in the directive. A malformed directive gets neither finding | all `false`, `[]` |
 | `named-result` | `report-error-in-defer`, `allow-unused-named-returns`: booleans, `false` by default, as in `linters.settings.nonamedreturns`. `report-error-in-defer` also reports an error result that a deferred function literal reads and the function assigns; `allow-unused-named-returns` reports a result only when the body references it or a naked return fills it | `false`, `false` |
@@ -287,6 +289,7 @@ It looks in `dir` and in the module root, and in `.config/lint/` of each, for `.
 | `gochecknoinits` | `no-init` | Complete |
 | `dogsled` | `blank-assign` | Complete: `max-blank-identifiers`, read as golangci-lint reads it (a quoted, hexadecimal or decimal number, a decimal truncated to an integer, `true` as 1, an empty string as 0, a value beyond int64 as the minimum int64, a negative value as always over); a value that is not a number is a configuration error |
 | `lll` | `max-line-length` | Complete: `line-length` and `tab-width`, read as golangci-lint reads them (a quoted, hexadecimal or decimal number, a decimal truncated to an integer, `true` as 1, an empty string as 0, a value beyond int64 as the minimum int64); a value that is not a number, or a negative `tab-width`, is a configuration error |
+| `grouper` | `decl-groups` | Complete: the eight `*-require-*` settings, read as golangci-lint reads a bool (`true`, `"t"`, `"1"` and a non-zero number are on, an empty string and `0` are off, a string `strconv.ParseBool` rejects is a configuration error) |
 | `forbidigo` | `forbid-call` | `forbid` patterns and messages. Partial with `analyze-types` (the package is resolved by import name) or a `pkg` filter; the default patterns also name builtins that are not matched |
 | `depguard` | `import-policy` | Complete: `rules` with `list-mode`, `files`, `allow` and `deny`, and `run.relative-path-mode`, decoded as golangci-lint decodes them (a name lower-cased, one string as a one-item list, numbers as strings, unknown keys ignored); a rule that is `{}` or null is dropped, and no rule at all is the implicit `Main`. A version 1 file with a `packages` list is still read as `deny-import` lists |
 | `revive` (`exported`, `package-comments`), `godoclint`, `stylecheck` or `staticcheck` with ST1000, ST1020, ST1021 or ST1022 | `doc-comment` | Partial: vxlint wants at most two lines and bans inline comments |
@@ -349,7 +352,7 @@ For the level of one rule on one file: default, then its category, then its entr
 | `func f() { //nolint:rule` | On the first line of a declaration, silences that line only: golangci-lint does not extend a trailing directive to the body |
 | `//nolint:rule` before the `package` clause | Silences the rule from the first line of that comment block to the end of the last declaration |
 
-A trailing explanation is allowed: `//nolint:forbidigo // reason`. The names are vxlint rule ids, and the golangci-lint linter names are mapped: `gochecknoinits` is `no-init`, `forbidigo` is `forbid-call`, `depguard` is `deny-import` and `import-policy`, `lll` is `max-line-length`, `dogsled` is `blank-assign`. Names of other linters are ignored. A directive on a statement inside a function silences only that statement, not the declaration.
+A trailing explanation is allowed: `//nolint:forbidigo // reason`. The names are vxlint rule ids, and the golangci-lint linter names are mapped: `gochecknoinits` is `no-init`, `forbidigo` is `forbid-call`, `depguard` is `deny-import` and `import-policy`, `lll` is `max-line-length`, `dogsled` is `blank-assign` and `grouper` is `decl-groups`. Names of other linters are ignored. A directive on a statement inside a function silences only that statement, not the declaration.
 
 `doc-comment` already treats `//nolint:rule` as a directive, not as documentation text.
 

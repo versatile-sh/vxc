@@ -7,6 +7,7 @@ var Summaries = map[string]string{
 	"clock-seam":      "Reports time.Now, time.Since and time.Until, as calls or function values, outside app/, cmd/, main packages, tests and clock packages.",
 	"deny-import":     "Reports imports that a list of the shared depguard config denies for the file.",
 	"doc-comment":     "Reports missing, long or misplaced doc comments and every inline, trailing or block comment.",
+	"decl-groups":     "Reports top-level import, const, type and var declarations that a file repeats or leaves ungrouped, one check per option, all off by default.",
 	"env-root":        "Reports os.Getenv, os.LookupEnv and os.Environ used outside app/, cmd/, main packages, tests and test kits.",
 	"file-header":     "Reports a file whose first comment does not match the configured template, naming the first difference.",
 	"forbid-call":     "Reports uses of fmt.Print*, context.Background and context.TODO outside app/, cmd/ and main.go, test files included unless `tests: false`.",

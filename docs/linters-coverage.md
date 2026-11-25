@@ -16,7 +16,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
-| syntax linters | 5 | 5 | 3 | 0 | 34 | 47 |
+| syntax linters | 6 | 5 | 3 | 0 | 33 | 47 |
 | typed linters | 5 | 10 | 1 | 0 | 52 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
@@ -98,7 +98,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | dupword | 58 | missing |  | `github.com/Abirdcfly/dupword` | v0.1.8 | MIT | A | Syntax |  |  |  |  |
 | testableexamples | 58 | missing |  | `github.com/maratori/testableexamples` | v1.0.1 | MIT | A | Syntax |  |  |  |  |
 | ginkgolinter | 57 | missing |  | `github.com/nunnatsa/ginkgolinter` | v0.24.0 | MIT | A | TypesInfo |  |  |  |  |
-| grouper | 57 | missing |  | `github.com/leonklingele/grouper` | v1.1.2 | GPL-3.0 | A | Syntax |  |  |  |  |
+| grouper | 57 | native | `decl-groups` | `github.com/leonklingele/grouper` | v1.1.2 | GPL-3.0 | A | Syntax |  |  |  | the eight *-require-* settings, read as golangci-lint reads a bool; generated files are skipped by the strict marker only, as for every native rule; a related finding has the peer's text, 'grouper(related information): found here', and sorts after its main finding through port.Finding.IsRelated; upstream is GPL-3.0, so reimplemented from a black-box specification, not hosted |
 | gomodguard_v2 | 56 | missing |  | `github.com/ryancurrah/gomodguard/v2` | v2.1.3 | MIT | C | Syntax |  |  |  |  |
 | protogetter | 54 | missing |  | `github.com/ghostiam/protogetter` | v1.0.1 | MIT | A | TypesInfo |  |  |  |  |
 | gochecknoinits | 50 | native | `no-init` | `github.com/golangci/golangci-lint/v2 (in-tree)` | v2.15.0 | GPL-3.0 | T | Syntax |  |  |  |  |
