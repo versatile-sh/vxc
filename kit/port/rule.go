@@ -80,3 +80,9 @@ func (NoBodies) Bodies(File) Need { return Need{} }
 type GeneratedSilent interface {
 	SilentOnGenerated() bool
 }
+
+// Refuser is implemented by a rule whose peer fails the whole run on some files; the engine fails such a file with the
+// error, runs no rule on it and caches nothing for it, so the run cannot pass where the peer's stops.
+type Refuser interface {
+	Refuse(f File) error
+}

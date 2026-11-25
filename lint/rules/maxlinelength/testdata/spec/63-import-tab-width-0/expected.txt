@@ -1,0 +1,4 @@
+a.go:9:1: The line is 20 characters long, which exceeds the maximum of 10 characters. (lll)
+a.go:13:1: The line is 23 characters long, which exceeds the maximum of 10 characters. (lll)
+a.go:19:1: The line is 20 characters long, which exceeds the maximum of 10 characters. (lll)
+a.go:26:1: The line is 20 characters long, which exceeds the maximum of 10 characters. (lll)

@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("package A\nimport(/*\f*/\"0.\"\n\"1\f\")")

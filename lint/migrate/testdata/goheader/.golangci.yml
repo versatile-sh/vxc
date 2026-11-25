@@ -1,0 +1,15 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - goheader
+  settings:
+    goheader:
+      template-path: ${config-path}/header.txt
+      values:
+        const:
+          COMPANY: ACME
+          N: 7
+          Z: null
+        regexp:
+          AUTHOR: '[a-z]+@acme\.com'
