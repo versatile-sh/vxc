@@ -58,7 +58,7 @@ func wanted(src []byte) []int {
 }
 
 func TestPlacement(t *testing.T) {
-	for _, name := range []string{"placement", "file_level"} {
+	for _, name := range []string{"placement", "groups", "file_level", "clause_switch", "clause_select"} {
 		t.Run(name, func(t *testing.T) {
 			fset, f, src := parse(t, name)
 			var got []int

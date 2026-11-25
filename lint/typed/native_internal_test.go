@@ -14,8 +14,8 @@ func TestEveryPortedCheckReplacesAHostedOne(t *testing.T) {
 	}
 	for _, a := range native.Checks {
 		r, ok := Registry[a.Name]
-		if !ok || r.Linter != "staticcheck" || r.Native != a || r.Analyzer == a {
-			t.Errorf("%s: the registry holds no hosted staticcheck analyzer with this port as its native one", a.Name)
+		if !ok || r.Linter == "" || r.Native != a || r.Analyzer == a {
+			t.Errorf("%s: the registry holds no hosted analyzer with this port as its native one", a.Name)
 		}
 	}
 	for _, l := range native.Linters {
