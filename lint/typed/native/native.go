@@ -7,11 +7,16 @@ import (
 
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1001"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1003"
+	"github.com/versatile-sh/vxc/lint/typed/native/qf1005"
+	"github.com/versatile-sh/vxc/lint/typed/native/qf1006"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1007"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1008"
+	"github.com/versatile-sh/vxc/lint/typed/native/qf1009"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1010"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1012"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1001"
+	"github.com/versatile-sh/vxc/lint/typed/native/s1002"
+	"github.com/versatile-sh/vxc/lint/typed/native/s1003"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1004"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1005"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1008"
@@ -21,23 +26,28 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/s1017"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1019"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1020"
+	"github.com/versatile-sh/vxc/lint/typed/native/s1028"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1030"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1031"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1032"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1033"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1036"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1038"
+	"github.com/versatile-sh/vxc/lint/typed/native/s1039"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa1006"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa1008"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa1012"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa1013"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa1019"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa2001"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa3000"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa3001"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa4000"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa4001"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa4003"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa4004"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa4011"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa4013"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa4016"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa4021"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa4022"
@@ -63,11 +73,16 @@ import (
 var Checks = []*analysis.Analyzer{
 	qf1001.Analyzer,
 	qf1003.Analyzer,
+	qf1005.Analyzer,
+	qf1006.Analyzer,
 	qf1007.Analyzer,
 	qf1008.Analyzer,
+	qf1009.Analyzer,
 	qf1010.Analyzer,
 	qf1012.Analyzer,
 	s1001.Analyzer,
+	s1002.Analyzer,
+	s1003.Analyzer,
 	s1004.Analyzer,
 	s1005.Analyzer,
 	s1008.Analyzer,
@@ -77,23 +92,28 @@ var Checks = []*analysis.Analyzer{
 	s1017.Analyzer,
 	s1019.Analyzer,
 	s1020.Analyzer,
+	s1028.Analyzer,
 	s1030.Analyzer,
 	s1031.Analyzer,
 	s1032.Analyzer,
 	s1033.Analyzer,
 	s1036.Analyzer,
 	s1038.Analyzer,
+	s1039.Analyzer,
 	sa1006.Analyzer,
 	sa1008.Analyzer,
 	sa1012.Analyzer,
 	sa1013.Analyzer,
 	sa1019.Analyzer,
+	sa2001.Analyzer,
 	sa3000.Analyzer,
 	sa3001.Analyzer,
 	sa4000.Analyzer,
 	sa4001.Analyzer,
 	sa4003.Analyzer,
 	sa4004.Analyzer,
+	sa4011.Analyzer,
+	sa4013.Analyzer,
 	sa4016.Analyzer,
 	sa4021.Analyzer,
 	sa4022.Analyzer,
