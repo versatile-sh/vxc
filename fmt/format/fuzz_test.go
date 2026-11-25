@@ -3,7 +3,6 @@ package format_test
 import (
 	"bytes"
 	"context"
-	gofmt "go/format"
 	"go/parser"
 	"go/token"
 	"os"
@@ -74,11 +73,6 @@ func FuzzPipeline(f *testing.F) {
 	f.Fuzz(func(t *testing.T, src []byte) {
 		if _, err := parser.ParseFile(token.NewFileSet(), "x.go", src, parser.ParseComments); err != nil {
 			return
-		}
-		if out, err := gofmt.Source(src); err == nil {
-			if _, err := parser.ParseFile(token.NewFileSet(), "x.go", out, parser.ParseComments); err != nil {
-				return
-			}
 		}
 		for i, p := range pipes {
 			got, err := p.File(context.Background(), name, src, false, false)
