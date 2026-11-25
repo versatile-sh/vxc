@@ -1,0 +1,1 @@
+The type in the message is the type expression as written, printed without normalisation: aliased imports keep the alias, grouped fields and parameters stay grouped, parentheses stay, interface methods stay in source order, struct tags are dropped, and a type spanning lines prints on one line. uniq-by-line is off, so every name on a line is reported.

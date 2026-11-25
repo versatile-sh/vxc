@@ -18,6 +18,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/rules/hotfmt"
 	"github.com/versatile-sh/vxc/lint/rules/hotregexp"
 	"github.com/versatile-sh/vxc/lint/rules/layout"
+	"github.com/versatile-sh/vxc/lint/rules/namedresult"
 	"github.com/versatile-sh/vxc/lint/rules/noinit"
 	"github.com/versatile-sh/vxc/lint/rules/sliceremove"
 )
@@ -33,6 +34,7 @@ type Options struct {
 	HotFmt      hotfmt.Options      `yaml:"fmt-on-hot-path"`
 	Nolint      nolint.Options      `yaml:"nolint-unused"`
 	BlankAssign blankassign.Options `yaml:"blank-assign"`
+	NamedResult namedresult.Options `yaml:"named-result"`
 }
 
 // Build returns every syntax rule in its fixed order, configured with the options; the zero Options give the shared defaults.
@@ -42,7 +44,7 @@ func Build(o Options) ([]port.SyntaxRule, error) {
 	re, err3 := hotregexp.Rule{}.Configure(o.HotRegexp)
 	format, err4 := hotfmt.Rule{}.Configure(o.HotFmt)
 	rules := []port.SyntaxRule{doccomment.Rule{}, adrref.Rule{}, clockseam.Rule{}.Configure(o.ClockSeam), envroot.Rule{}.Configure(o.EnvRoot),
-		layout.Rule{}.Configure(o.Layout), noinit.Rule{}, forbid, deny, sliceremove.Rule{}, re, format, blankassign.Rule{}.Configure(o.BlankAssign)}
+		layout.Rule{}.Configure(o.Layout), noinit.Rule{}, forbid, deny, sliceremove.Rule{}, re, format, blankassign.Rule{}.Configure(o.BlankAssign), namedresult.Rule{}.Configure(o.NamedResult)}
 	var errs []error
 	for _, e := range []*config.OptionError{{Rule: forbidcall.Name, Err: err1}, {Rule: denyimport.Name, Err: err2}, {Rule: hotregexp.Name, Err: err3}, {Rule: hotfmt.Name, Err: err4}} {
 		if e.Err != nil {
@@ -82,7 +84,7 @@ func Default() []port.SyntaxRule {
 
 // OptIn are the rules outside perf that run only when a configuration file or -rules turns them on, as golangci-lint
 // leaves them out of its default set.
-var OptIn = []string{blankassign.Name}
+var OptIn = []string{blankassign.Name, namedresult.Name}
 
 // Off returns the ids of the rules that run only when a configuration file or -rules turns them on: the perf rules and OptIn.
 func Off() []string {
@@ -99,4 +101,14 @@ func Off() []string {
 func Unconfigured() []port.SyntaxRule {
 	off := Off()
 	return slices.DeleteFunc(Default(), func(r port.SyntaxRule) bool { return slices.Contains(off, r.Name()) })
+}
+
+// DefaultRun returns Default without the OptIn rules: the set whose cost a default run is held to.
+func DefaultRun() []port.SyntaxRule {
+	return slices.DeleteFunc(Default(), func(r port.SyntaxRule) bool { return slices.Contains(OptIn, r.Name()) })
+}
+
+// OptInRules returns only the OptIn rules, with the default options.
+func OptInRules() []port.SyntaxRule {
+	return slices.DeleteFunc(Default(), func(r port.SyntaxRule) bool { return !slices.Contains(OptIn, r.Name()) })
 }

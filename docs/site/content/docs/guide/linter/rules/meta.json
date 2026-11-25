@@ -13,6 +13,7 @@
     "regexp-on-hot-path",
     "fmt-on-hot-path",
     "blank-assign",
+    "named-result",
     "nolint-unused"
   ]
 }

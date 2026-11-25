@@ -1421,9 +1421,9 @@
    "default": false,
    "deprecated": false,
    "uses": 19,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "native",
+   "vxlint": "named-result",
+   "note": "report-error-in-defer and allow-unused-named-returns, read as golangci-lint reads a bool; the type in the message is the type expression as written in the source (import alias, grouping and parentheses kept), so no type information is needed; generated files are skipped by the strict marker only, as for every native rule; upstream is GPL-3.0, so reimplemented from a black-box specification, not hosted"
   },
   {
    "name": "nosprintfhostport",
