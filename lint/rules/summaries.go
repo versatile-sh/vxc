@@ -9,6 +9,7 @@ var Summaries = map[string]string{
 	"doc-comment":   "Reports missing, long or misplaced doc comments and every inline, trailing or block comment.",
 	"env-root":      "Reports os.Getenv, os.LookupEnv and os.Environ used outside app/, cmd/, main packages, tests and test kits.",
 	"forbid-call":   "Reports uses of fmt.Print*, context.Background and context.TODO outside app/, cmd/ and main.go, test files included unless `tests: false`.",
+	"blank-assign":  "Reports an assignment directly in a function body that holds more blank identifiers than max-blank-identifiers (2 by default).",
 	"layout":        "Reports folders outside the port/core/service/app layout and imports that point against the layers.",
 	"no-init":       "Reports every package-level func init() with no receiver, in test files too, as golangci-lint does.",
 	"nolint-unused": "Reports a //nolint directive that silences nothing for a rule that ran on the file.",

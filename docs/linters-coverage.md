@@ -16,7 +16,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
-| syntax linters | 1 | 5 | 4 | 0 | 37 | 47 |
+| syntax linters | 2 | 5 | 4 | 0 | 36 | 47 |
 | typed linters | 3 | 10 | 1 | 0 | 54 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
@@ -61,7 +61,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | prealloc | 104 | missing |  | `github.com/alexkohler/prealloc` | v1.1.0 | MIT | A | TypesInfo |  |  |  |  |
 | usetesting | 102 | missing |  | `github.com/ldez/usetesting` | v0.5.0 | Apache-2.0 | A | TypesInfo |  |  |  |  |
 | forbidigo | 99 | partial | `forbid-call` | `github.com/ashanbrown/forbidigo/v2` | v2.3.1 | Apache-2.0 | A | TypesInfo |  |  |  | patterns and messages; not yet: the `pkg` filter of a pattern; `analyze-types` resolves by import name only; a `.golangci.yml` read directly delegates it to golangci-lint when its options go beyond the native rule |
-| dogsled | 98 | missing |  | `github.com/golangci/golangci-lint/v2 (in-tree)` | v2.15.0 | GPL-3.0 | T | Syntax |  |  |  |  |
+| dogsled | 98 | native | `blank-assign` | `github.com/golangci/golangci-lint/v2 (in-tree)` | v2.15.0 | GPL-3.0 | T | Syntax |  |  |  | max-blank-identifiers (a negative value reports every assignment, as golangci-lint's run does); generated files are skipped by the strict marker only, as for every native rule; upstream is GPL-3.0, so reimplemented from a black-box specification, not hosted |
 | predeclared | 92 | missing |  | `github.com/nishanths/predeclared` | v0.3.0 | BSD-3-Clause | A | TypesInfo |  |  |  |  |
 | rowserrcheck | 92 | missing |  | `github.com/golangci/rowserrcheck` | v0.0.0-20261005233414-e0740d52dee8 | MIT | A | TypesInfo |  | yes |  |  |
 | asasalint | 90 | missing |  | `github.com/alingse/asasalint` | v0.0.11 | MIT | A | TypesInfo |  |  |  |  |

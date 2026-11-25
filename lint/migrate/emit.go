@@ -52,10 +52,15 @@ type outDeny struct {
 	Lists []outList `yaml:"lists"`
 }
 
+type outBlank struct {
+	Max *int64 `yaml:"max-blank-identifiers,omitempty"`
+}
+
 type outOptions struct {
-	ForbidCall *outForbid      `yaml:"forbid-call,omitempty"`
-	DenyImport *outDeny        `yaml:"deny-import,omitempty"`
-	Nolint     *nolint.Options `yaml:"nolint-unused,omitempty"`
+	ForbidCall  *outForbid      `yaml:"forbid-call,omitempty"`
+	DenyImport  *outDeny        `yaml:"deny-import,omitempty"`
+	BlankAssign *outBlank       `yaml:"blank-assign,omitempty"`
+	Nolint      *nolint.Options `yaml:"nolint-unused,omitempty"`
 }
 
 type outFile struct {
@@ -119,7 +124,10 @@ func (p *plan) render() (string, error) {
 		opts.DenyImport = dn
 	}
 	opts.Nolint = p.nolint
-	if opts.ForbidCall != nil || opts.DenyImport != nil || opts.Nolint != nil {
+	if p.blankMax != nil {
+		opts.BlankAssign = &outBlank{p.blankMax}
+	}
+	if opts.ForbidCall != nil || opts.DenyImport != nil || opts.BlankAssign != nil || opts.Nolint != nil {
 		out.Options = &opts
 	}
 	var buf bytes.Buffer
