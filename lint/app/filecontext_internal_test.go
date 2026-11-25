@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"testing"
+	"time"
 
 	"github.com/versatile-sh/vxc/kit/nolint"
 	"github.com/versatile-sh/vxc/kit/port"
@@ -94,5 +95,21 @@ func TestFileContextIsTheSameInAnotherProcess(t *testing.T) {
 		if a, b := fileContext(parse(), chosen)(p), fileContext(parse(), chosen)(p); !bytes.Equal(a, b) {
 			t.Fatalf("%s: context %q differs from %q between two loads of the same config", p, a, b)
 		}
+	}
+}
+
+func TestFileContextChangesWithTheYear(t *testing.T) {
+	keys := map[int]string{}
+	for _, y := range []int{2026, 2027} {
+		cfg, err := rules.Parse("/w/vxc.yml", []byte(contextConfig))
+		if err != nil {
+			t.Fatal(err)
+		}
+		at := func() time.Time { return time.Date(y, 6, 1, 0, 0, 0, 0, time.UTC) }
+		Tool{Clock: at}.pinYear(cfg)
+		keys[y] = string(fileContext(cfg, nil)("/w/a/x.go"))
+	}
+	if keys[2026] == keys[2027] {
+		t.Fatal("the cache key of a file is the same in two different years")
 	}
 }

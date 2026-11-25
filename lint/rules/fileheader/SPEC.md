@@ -40,7 +40,7 @@ Observed value handling:
 
 - No template (absent, `""`, `goheader: null`): nothing is checked, not even a file with no comment (cases 01 to 03). `values: null` and `values.const: null` are accepted as empty (cases 25, 28).
 - `template` and `template-path` both set: `template` wins and the path is never opened (a missing file is fine, case 27).
-- `template-path` relative is read from the run directory; `${config-path}/` is the configuration file's directory and `${base-path}/` the run directory (cases 25, 26, 28; all three are the case root here, so they were not told apart; stderr paths are shown relative to the case root). A missing file is a run error: `level=error msg="Running error: can't run linter goanalysis_metalinter\ngoheader: open nope.txt: no such file or directory"` after a warning, exit 3 (case 26). The file's content is the template as is: a final newline in the file is not part of it (case 25).
+- `template-path` relative is read from the run directory; `${config-path}/` is the configuration file's directory and `${base-path}/` the same directory, whatever the run directory or the target (cases 25, 26, 28 and runs from a subdirectory and with `-config` elsewhere; stderr paths are shown relative to the case root). A missing file is a run error: `level=error msg="Running error: can't run linter goanalysis_metalinter\ngoheader: open nope.txt: no such file or directory"` after a warning, exit 3 (case 26). The file's content is the template as is: a final newline in the file is not part of it (case 25).
 - A number as template is its decimal text (`2026`, case 29). A list is a configuration error: `* 'linters.settings.goheader.template' expected type 'string', got unconvertible type '[]interface {}', value: '[a]'`, exit 3 (case 30). A list as `template-path` gives the same message for `template-path`; with both wrong, one error lists both (`2 error(s) decoding:`, case 30). A list in place of `values.const`: `* 'linters.settings.goheader.values[const][0]' expected a map, got 'string'`, exit 3 (case 23); a map as one const value fails likewise (`* 'linters.settings.goheader.values[const][n]' expected type 'string', got unconvertible type 'map[string]interface {}'`, seen outside the fixtures, with the key lower-cased).
 - Value decoding is loose: a number is its decimal text (`N: 7`, a regexp `NUM: 5`), `true` becomes `"1"` (so `B true` in a header fails against `{{ B }}`), and a `null` value drops the key, which then acts as an unknown placeholder (cases 18, 19).
 - An unknown key beside `template` is ignored (case 27). An unknown kind under `values` (`vars`) is a run error: `goheader: unknown value type vars`, exit 3 (case 24).
@@ -150,7 +150,7 @@ Every row is pinned by a numbered case in `testdata/spec/`.
 | `23-values-bad-type` | A list where the const map is expected is a configuration error. |
 | `24-values-unknown-kind` | An unknown kind under values (vars) is a run error: unknown value type vars, exit 3. |
 | `25-template-path` | template-path relative to the run directory; the file's final newline is not part of the template; values.const: null is accepted. |
-| `26-template-path-missing` | A template-path that does not exist (${base-path}/nope.txt, which expands to the run directory): the linter fails at run time, exit 3. |
+| `26-template-path-missing` | A template-path that does not exist (${base-path}/nope.txt, which expands to the configuration directory): the linter fails at run time, exit 3. |
 | `27-template-and-path` | Both set: template wins and template-path is ignored (the file does not even need to exist); an unknown key (templates) is ignored. |
 | `28-config-path` | template-path with ${config-path}: resolved against the directory of the configuration file; values: null is accepted. |
 | `29-template-loose` | Loose decoding: a number as template is its decimal text. |
@@ -169,12 +169,12 @@ Delegated: vxlint runs golangci-lint for `goheader` and reprints its findings. I
 
 1. The ` (goheader)` suffix is not printed, and the text is printed untrimmed: `Missed string: \n` prints as `a.go:2:34: Missed string: ` followed by an empty line (case 11). The regen comparator reports multi-line texts as different because it compares single output lines; the exact comparison above is the reference.
 2. Suggested fixes are not shown in text output (not checked for `-fix`).
-3. Exit codes: configuration and run errors are exit 3 for the peer, 2 for vxlint (cases 20, 23, 24, 26, 30); case 33 (not enabled) is exit 3 for the peer, exit 0 for vxlint; the crash of case 22 is exit 2 for both.
+3. Exit codes: configuration and run errors are exit 3 for the peer and for vxlint (cases 20, 23, 24, 26, 30); case 33 (not enabled) is exit 3 for the peer, exit 0 for vxlint; the crash of case 22 is exit 2 for the peer, exit 3 (a configuration error naming the cycle) for vxlint.
 
 ## Open questions
 
 - `MOD-YEAR` reads the modification time of the file on disk; how it behaves for files whose mtime is in the future, and whether a Git checkout's time is ever used, was not run.
-- `${base-path}` and `run.relative-path-mode` were not told apart from the run directory, because regen always runs at the configuration's directory.
+- `run.relative-path-mode` was not told apart from the run directory, because regen always runs at the configuration's directory.
 - Whether the peer reads more than the first comment group in any layout (none found).
 - Windows paths were not run (Linux only).
 

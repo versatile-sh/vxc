@@ -13,7 +13,7 @@
     "levels": {
       "type": "object",
       "propertyNames": {
-        "enum": ["doc-comment", "adr-ref", "clock-seam", "env-root", "layout", "no-init", "forbid-call", "deny-import", "slice-remove-in-loop", "regexp-on-hot-path", "fmt-on-hot-path", "max-line-length", "blank-assign", "named-result", "import-policy", "nolint-unused"]
+        "enum": ["doc-comment", "adr-ref", "clock-seam", "env-root", "layout", "no-init", "forbid-call", "deny-import", "slice-remove-in-loop", "regexp-on-hot-path", "fmt-on-hot-path", "max-line-length", "blank-assign", "named-result", "import-policy", "file-header", "nolint-unused"]
       },
       "additionalProperties": { "$ref": "#/definitions/level" }
     },
@@ -136,6 +136,22 @@
             "allow-unused-named-returns": { "description": "Report a named result only when the body references it or a naked return fills it.", "type": "boolean" }
           }
         },
+        "file-header": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "template": { "description": "The header text, one line per header line, without comment markers; {{ NAME }} is a value. With no template nothing is checked.", "type": "string" },
+            "values": {
+              "description": "Named values the template may use as {{ NAME }}: const is matched as literal text, regexp is searched in the header.",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "const": { "description": "Named values matched as literal text.", "type": "object", "additionalProperties": { "type": "string" } },
+                "regexp": { "description": "Named values searched in the header as regular expressions.", "type": "object", "additionalProperties": { "type": "string" } }
+              }
+            }
+          }
+        },
         "nolint-unused": {
           "type": "object",
           "additionalProperties": false,
@@ -202,7 +218,7 @@
       }
     },
     "rules": {
-      "description": "Level of each rule; a rule that is not listed takes the level of its category, else is on at error, except nolint-unused, blank-assign, named-result, import-policy and the perf rules, which are off.",
+      "description": "Level of each rule; a rule that is not listed takes the level of its category, else is on at error, except nolint-unused, blank-assign, named-result, import-policy, file-header and the perf rules, which are off.",
       "$ref": "#/definitions/levels"
     },
     "options": {
