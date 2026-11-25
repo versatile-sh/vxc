@@ -1,0 +1,5 @@
+package a_b
+
+func fa() (x, y int) { return 0, 0 }
+
+func ga() (z int) { return 0 }

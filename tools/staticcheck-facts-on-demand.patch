@@ -1,0 +1,180 @@
+diff --git c/analysis/code/code.go i/analysis/code/code.go
+index 64af43c..7c2f06c 100644
+--- c/analysis/code/code.go
++++ i/analysis/code/code.go
+@@ -366,7 +366,7 @@ func MayHaveSideEffects(pass *analysis.Pass, expr ast.Expr, purity purity.Result
+ 		}
+ 		switch obj := typeutil.Callee(pass.TypesInfo, expr).(type) {
+ 		case *types.Func:
+-			if _, ok := purity[obj]; !ok {
++			if !purity(obj) {
+ 				return true
+ 			}
+ 		case *types.Builtin:
+diff --git c/analysis/facts/deprecated/deprecated.go i/analysis/facts/deprecated/deprecated.go
+index 03c0621..1ed572e 100644
+--- c/analysis/facts/deprecated/deprecated.go
++++ i/analysis/facts/deprecated/deprecated.go
+@@ -16,8 +16,23 @@ func (*IsDeprecated) AFact()           {}
+ func (d *IsDeprecated) String() string { return "Deprecated: " + d.Msg }
+ 
+ type Result struct {
+-	Objects  map[types.Object]*IsDeprecated
+-	Packages map[*types.Package]*IsDeprecated
++	pass *analysis.Pass
++}
++
++func (r Result) Object(obj types.Object) (*IsDeprecated, bool) {
++	var fact IsDeprecated
++	if obj == nil || !r.pass.ImportObjectFact(obj, &fact) {
++		return nil, false
++	}
++	return &fact, true
++}
++
++func (r Result) Package(pkg *types.Package) (*IsDeprecated, bool) {
++	var fact IsDeprecated
++	if pkg == nil || !r.pass.ImportPackageFact(pkg, &fact) {
++		return nil, false
++	}
++	return &fact, true
+ }
+ 
+ var Analyzer = &analysis.Analyzer{
+@@ -138,17 +153,5 @@ func deprecated(pass *analysis.Pass) (any, error) {
+ 		ast.Inspect(f, fn)
+ 	}
+ 
+-	out := Result{
+-		Objects:  map[types.Object]*IsDeprecated{},
+-		Packages: map[*types.Package]*IsDeprecated{},
+-	}
+-
+-	for _, fact := range pass.AllObjectFacts() {
+-		out.Objects[fact.Object] = fact.Fact.(*IsDeprecated)
+-	}
+-	for _, fact := range pass.AllPackageFacts() {
+-		out.Packages[fact.Package] = fact.Fact.(*IsDeprecated)
+-	}
+-
+-	return out, nil
++	return Result{pass: pass}, nil
+ }
+diff --git c/analysis/facts/nilness/nilness.go i/analysis/facts/nilness/nilness.go
+index 3d267fd..a526fbf 100644
+--- c/analysis/facts/nilness/nilness.go
++++ i/analysis/facts/nilness/nilness.go
+@@ -52,7 +52,7 @@ type ValueNilness struct {
+ }
+ 
+ type Result struct {
+-	m map[*types.Func][]ValueNilness
++	pass *analysis.Pass
+ }
+ 
+ var Analysis = &analysis.Analyzer{
+@@ -70,11 +70,12 @@ func (r *Result) Nilness(fn *types.Func, ret int) ValueNilness {
+ 	if !typeutil.MaybePointerLike(typ) {
+ 		return ValueNilness{Outer: NeverNil}
+ 	}
+-	if len(r.m[fn]) == 0 {
++	fact := new(nilnessFact)
++	if !r.pass.ImportObjectFact(fn, fact) || len(fact.Rets) == 0 {
+ 		return ValueNilness{Inner: MaybeNil, Outer: MaybeNil}
+ 	}
+ 
+-	return normalize(r.m[fn][ret], typ)
++	return normalize(fact.Rets[ret], typ)
+ }
+ 
+ func normalize(v ValueNilness, typ types.Type) ValueNilness {
+@@ -89,9 +90,7 @@ func normalize(v ValueNilness, typ types.Type) ValueNilness {
+ 
+ func run(pass *analysis.Pass) (any, error) {
+ 	seen := map[*ir.Function]struct{}{}
+-	out := &Result{
+-		m: map[*types.Func][]ValueNilness{},
+-	}
++	out := &Result{pass: pass}
+ 
+ 	// TODO(dh): instead of recursion and giving up on mutual recursion, we
+ 	// should compute the DFA over the call graph, at least until we have
+@@ -100,10 +99,6 @@ func run(pass *analysis.Pass) (any, error) {
+ 		impl(pass, fn, seen)
+ 	}
+ 
+-	for _, fact := range pass.AllObjectFacts() {
+-		out.m[fact.Object.(*types.Func)] = fact.Fact.(*nilnessFact).Rets
+-	}
+-
+ 	return out, nil
+ }
+ 
+diff --git c/analysis/facts/purity/purity.go i/analysis/facts/purity/purity.go
+index 92c7f28..8f184d7 100644
+--- c/analysis/facts/purity/purity.go
++++ i/analysis/facts/purity/purity.go
+@@ -19,7 +19,7 @@ type IsPure struct{}
+ func (*IsPure) AFact()           {}
+ func (d *IsPure) String() string { return "is pure" }
+ 
+-type Result map[*types.Func]*IsPure
++type Result func(fn *types.Func) bool
+ 
+ var Analyzer = &analysis.Analyzer{
+ 	Name:       "fact_purity",
+@@ -256,9 +256,5 @@ func purity(pass *analysis.Pass) (any, error) {
+ 		check(fn)
+ 	}
+ 
+-	out := Result{}
+-	for _, fact := range pass.AllObjectFacts() {
+-		out[fact.Object.(*types.Func)] = fact.Fact.(*IsPure)
+-	}
+-	return out, nil
++	return Result(func(fn *types.Func) bool { return pass.ImportObjectFact(fn, new(IsPure)) }), nil
+ }
+diff --git c/staticcheck/sa1019/sa1019.go i/staticcheck/sa1019/sa1019.go
+index 0fb9b30..909881e 100644
+--- c/staticcheck/sa1019/sa1019.go
++++ i/staticcheck/sa1019/sa1019.go
+@@ -87,7 +87,7 @@ func run(pass *analysis.Pass) (any, error) {
+ 		}
+ 
+ 		if tfn != nil {
+-			if _, ok := deprs.Objects[tfn]; ok {
++			if _, ok := deprs.Object(tfn); ok {
+ 				// functions that are deprecated may use deprecated
+ 				// symbols
+ 				return
+@@ -152,7 +152,7 @@ func run(pass *analysis.Pass) (any, error) {
+ 		if pass.TypesInfo.Types[sel.X].IsType() {
+ 			node = sel.Sel
+ 		}
+-		if depr, ok := deprs.Objects[obj]; ok {
++		if depr, ok := deprs.Object(obj); ok {
+ 			handleDeprecation(depr, node, code.SelectorName(pass, sel), obj.Pkg().Path(), tfn)
+ 		}
+ 		return true
+@@ -216,7 +216,7 @@ func run(pass *analysis.Pass) (any, error) {
+ 
+ 		p := spec.Path.Value
+ 		path := p[1 : len(p)-1]
+-		if depr, ok := deprs.Packages[imp]; ok {
++		if depr, ok := deprs.Package(imp); ok {
+ 			if path == "github.com/golang/protobuf/proto" {
+ 				gen, ok := code.Generator(pass, spec.Path.Pos())
+ 				if ok && gen == generated.ProtocGenGo {
+diff --git c/staticcheck/sa4017/sa4017.go i/staticcheck/sa4017/sa4017.go
+index 8302249..59cbd21 100644
+--- c/staticcheck/sa4017/sa4017.go
++++ i/staticcheck/sa4017/sa4017.go
+@@ -71,7 +71,7 @@ fnLoop:
+ 					// TODO(dh): support anonymous functions
+ 					continue
+ 				}
+-				if _, ok := pure[callee.Object().(*types.Func)]; ok {
++				if pure(callee.Object().(*types.Func)) {
+ 					if pass.Pkg.Path() == "fmt_test" && callee.Object().(*types.Func).FullName() == "fmt.Sprintf" {
+ 						// special case for benchmarks in the fmt package
+ 						continue

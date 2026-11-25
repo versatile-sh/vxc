@@ -1,0 +1,11 @@
+package p
+
+import (
+	"testing"
+	"time"
+)
+
+func TestA(t *testing.T) {
+	_ = "内部"
+	_ = time.Local
+}

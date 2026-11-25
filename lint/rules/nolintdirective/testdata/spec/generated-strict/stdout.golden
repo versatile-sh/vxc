@@ -1,0 +1,15 @@
+after.go:8:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+a.go:6:8: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = 1 //nolint:errcheck
+	      ^
+after.go:6:8: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = 1 //nolint:errcheck
+	      ^
+loose.go:6:8: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = 1 //nolint:errcheck
+	      ^
+4 issues:
+* errcheck: 1
+* nolintlint: 3

@@ -1,0 +1,44 @@
+package p
+
+import (
+	"fmt"
+
+	"spec.example/p/i18n"
+)
+
+func Local(s string) string { return s }
+
+var a = i18n.T("甲")
+
+var b = i18n.U("乙")
+
+var c = i18n.Msg{ID: "丙", Other: "丁"}
+
+var d = &i18n.Msg{ID: "戊"}
+
+var e = []i18n.Msg{{ID: "己"}}
+
+var f = i18n.Raw("庚")
+
+var g = i18n.G("辛")
+
+var h = i18n.G[string]("壬")
+
+var i = i18n.T(fmt.Sprint("癸"))
+
+var j = fmt.Sprint(i18n.T("子"), "丑")
+
+var k = i18n.T(func() string { return "寅" }())
+
+var l = i18n.Msg{}.M("卯")
+
+var m = Local("辰")
+
+var n = i18n.Vec{"巳"}
+
+var o = map[string]i18n.Msg{"午": {ID: "未"}}
+
+var p = (i18n.T)("申")
+
+var q = i18n.T
+var r = q("酉")

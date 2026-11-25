@@ -1,0 +1,24 @@
+package p
+
+func a() (n int) { return 0 } //nolint:nonamedreturns
+
+//nolint:nonamedreturns
+func b() (n int) { return 0 }
+
+func c() (n int) { return 0 } //nolint:govet
+
+func d() ( //nolint:nonamedreturns
+	n int,
+	m int,
+) {
+	return 0, 0
+}
+
+func e() (
+	n int, //nolint:nonamedreturns
+	m int,
+) {
+	return 0, 0
+}
+
+func f() (n int) { return 0 }

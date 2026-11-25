@@ -1,0 +1,7 @@
+package q
+
+import "time"
+
+var c = "乙"
+
+var e = time.Local

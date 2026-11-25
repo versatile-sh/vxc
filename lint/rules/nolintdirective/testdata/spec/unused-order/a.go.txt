@@ -1,0 +1,15 @@
+package p
+
+func g() error { return nil }
+
+func f() {
+	_ = 1 //nolint:govet,errcheck
+
+	_ = 2 //nolint:errcheck,govet
+
+	_ = 3 //nolint:errcheck,govet,errcheck
+
+	_ = 4 // nolint:errcheck,govet
+
+	g() //nolint:govet
+}

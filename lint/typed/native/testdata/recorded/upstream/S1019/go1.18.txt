@@ -1,0 +1,6 @@
+S1019 CheckMakeLenCap/CheckMakeLenCap.go:12:14..218: "should use make(T) instead" category="" url=""
+S1019 CheckMakeLenCap/CheckMakeLenCap.go:16:19..311: "should use make(chan T) instead" category="" url=""
+S1019 CheckMakeLenCap/CheckMakeLenCap.go:17:14..371: "should use make(C) instead" category="" url=""
+S1019 CheckMakeLenCap/CheckMakeLenCap.go:29:14..563: "should use make(T) instead" category="" url=""
+S1019 CheckMakeLenCap/CheckMakeLenCap.go:4:21..47: "should use make(chan int) instead" category="" url=""
+S1019 CheckMakeLenCap/CheckMakeLenCap.go:8:14..137: "should use make(T) instead" category="" url=""

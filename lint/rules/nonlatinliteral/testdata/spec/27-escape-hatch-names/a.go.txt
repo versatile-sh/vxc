@@ -1,0 +1,17 @@
+package p
+
+import (
+	"fmt"
+
+	"spec.example/p/i18n"
+)
+
+var a = i18n.T("甲")
+
+var b = i18n.U("乙")
+
+var c = i18n.Msg{}.M("丙")
+
+var d = fmt.Sprint("丁")
+
+var e = fmt.Sprintf("戊")

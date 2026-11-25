@@ -1,0 +1,48 @@
+a.go:91:9: Error return value is not checked (errcheck)
+	defer g()
+	       ^
+a.go:96:10: Error return value is not checked (errcheck)
+	_ = 1; g()
+	        ^
+a.go:97:10: Error return value is not checked (errcheck)
+	_ = 1; g()
+	        ^
+a.go:103:4: Error return value is not checked (errcheck)
+		g()
+		 ^
+a.go:105:9: Error return value is not checked (errcheck)
+	defer g()
+	       ^
+a.go:14:8: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = 2 //nolint:errcheck
+	      ^
+a.go:20:8: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = 1 //nolint:errcheck
+	      ^
+a.go:26:8: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = 1 //nolint:errcheck
+	      ^
+a.go:41:8: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = 1 //nolint:errcheck
+	      ^
+a.go:46:8: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = 1 //nolint:errcheck
+	      ^
+a.go:51:12: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	if true { //nolint:errcheck
+	          ^
+a.go:58:4: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	} //nolint:errcheck
+	  ^
+a.go:75:11: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+				_ = 1 //nolint:errcheck
+				      ^
+a.go:85:8: directive `// nolint:errcheck` should be written without leading space as `//nolint:errcheck` (nolintlint)
+	_ = 1 // nolint:errcheck
+	      ^
+a.go:95:8: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = 0 //nolint:errcheck
+	      ^
+15 issues:
+* errcheck: 5
+* nolintlint: 10

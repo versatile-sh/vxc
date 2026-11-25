@@ -1,0 +1,47 @@
+a.go:6:3: Error return value is not checked (errcheck)
+	g() // hello //nolint:errcheck
+	 ^
+a.go:8:3: Error return value is not checked (errcheck)
+	g() // hello nolint:errcheck
+	 ^
+a.go:10:3: Error return value is not checked (errcheck)
+	g() //nolintfoo:errcheck
+	 ^
+a.go:12:3: Error return value is not checked (errcheck)
+	g() //nolint_errcheck
+	 ^
+a.go:14:3: Error return value is not checked (errcheck)
+	g() //NOLINT
+	 ^
+a.go:16:3: Error return value is not checked (errcheck)
+	g() //NOLINT:errcheck
+	 ^
+a.go:18:3: Error return value is not checked (errcheck)
+	g() //Nolint:errcheck
+	 ^
+a.go:20:3: Error return value is not checked (errcheck)
+	g() /* nolint */
+	 ^
+a.go:22:3: Error return value is not checked (errcheck)
+	g() /*nolint:errcheck*/
+	 ^
+a.go:24:3: Error return value is not checked (errcheck)
+	g() /* x */ // y //nolint
+	 ^
+a.go:27:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+a.go:30:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+a.go:35:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+a.go:40:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+a.go:42:3: Error return value is not checked (errcheck)
+	g() //lint:ignore errcheck why
+	 ^
+15 issues:
+* errcheck: 15

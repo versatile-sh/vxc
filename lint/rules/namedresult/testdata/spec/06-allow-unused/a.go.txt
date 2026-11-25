@@ -1,0 +1,71 @@
+package p
+
+func u1(a, b int) (sum int) {
+	return a + b
+}
+
+func u2(a, b int) (sum int) {
+	sum = a + b
+	return sum
+}
+
+func u3() (sum int) {
+	return
+}
+
+func u4() (sum int) {
+	f := func() (x int) {
+		return
+	}
+	return f()
+}
+
+func u5() (sum int) {
+	_ = sum
+	return 0
+}
+
+func u6() (sum int) {
+	defer func() { _ = sum }()
+	return 0
+}
+
+func u7() (x, y int) {
+	x = 1
+	return x, 2
+}
+
+func u8() (_ int) {
+	return
+}
+
+func u9() (sum int) {
+	{
+		sum := 3
+		_ = sum
+	}
+	return 0
+}
+
+func u10() (err error) {
+	defer func() { _ = err }()
+	return nil
+}
+
+type I interface {
+	M() (q int)
+}
+
+type F func() (k int)
+
+func u11() (sum int) {
+	if true {
+		return
+	}
+	return 1
+}
+
+func u12() (n int) {
+	return n
+}
+
