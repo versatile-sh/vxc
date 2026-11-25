@@ -1,0 +1,3 @@
+a.go:5:2: import 'github.com/n' is not allowed from list 'caps' (depguard)
+a.go:5:2: import 'github.com/n' is not allowed from list 'empty': empty mode (depguard)
+a.go:6:2: import 'fmt' is not allowed from list 'caps' (depguard)

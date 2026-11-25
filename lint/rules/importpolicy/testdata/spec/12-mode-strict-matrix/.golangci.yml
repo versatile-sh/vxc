@@ -1,0 +1,37 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        main:
+          list-mode: strict
+          allow:
+            - github.com/a
+            - github.com/a/b/c
+            - github.com/d/e
+            - github.com/e
+            - github.com/f$
+            - github.com/g
+            - github.com/h/i
+          deny:
+            - pkg: github.com/a/b
+              desc: deny ab
+            - pkg: github.com/d
+              desc: deny d
+            - pkg: github.com/e
+              desc: deny e same
+            - pkg: github.com/f
+              desc: deny f prefix
+            - pkg: github.com/g$
+              desc: deny g exact
+            - pkg: github.com/h
+              desc: deny h
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

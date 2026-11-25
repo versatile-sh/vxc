@@ -1,0 +1,1 @@
+A cgo file: import "C" is a spec like any other (not standard library, so the default rule reports it), the other imports of the file are checked too, and no generated cgo file shows up.

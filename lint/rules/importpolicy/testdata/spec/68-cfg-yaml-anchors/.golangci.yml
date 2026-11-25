@@ -1,0 +1,20 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        base: &base
+          deny:
+            - pkg: github.com/n
+              desc: base
+        copy:
+          <<: *base
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

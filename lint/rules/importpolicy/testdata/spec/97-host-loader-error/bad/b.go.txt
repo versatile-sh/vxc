@@ -1,0 +1,6 @@
+package bad
+
+import (
+	_ "github.com/n"
+	_ "internal/abi"
+)

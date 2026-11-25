@@ -1,0 +1,50 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'math/rand' is not allowed from list 'main': use v2",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 30
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'golang.org/x/text' is not allowed from list 'main'",
+  "file": "a.go",
+  "line": 9,
+  "column": 2,
+  "offset": 86
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/pkg/errors' is not allowed from list 'main': no errors pkg",
+  "file": "a.go",
+  "line": 10,
+  "column": 2,
+  "offset": 109
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/pkg/errorsx' is not allowed from list 'main': no errors pkg",
+  "file": "a.go",
+  "line": 11,
+  "column": 2,
+  "offset": 136
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'example.com/m/sub' is not allowed from list 'main'",
+  "file": "a.go",
+  "line": 13,
+  "column": 2,
+  "offset": 184
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/sirupsen/logrus' is not allowed from list 'main'",
+  "file": "a.go",
+  "line": 14,
+  "column": 2,
+  "offset": 207
+ }
+]

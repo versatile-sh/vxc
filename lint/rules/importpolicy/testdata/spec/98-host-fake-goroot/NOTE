@@ -1,0 +1,1 @@
+$gostd is the list of directories of GOROOT/src, read at run time: with a GOROOT whose src has an extra top-level directory zzzstd, an import zzzstd/x is standard (allowed by the default rule) next to fmt; zzznotstd is not.

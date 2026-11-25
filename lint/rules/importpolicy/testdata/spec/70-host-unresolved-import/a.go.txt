@@ -1,0 +1,7 @@
+package m
+
+import (
+	_ "github.com/n"
+	_ "github.com/missing/pkg"
+	_ "fmt/nothere"
+)

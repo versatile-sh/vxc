@@ -1,0 +1,1 @@
+depguard enabled with no settings block at all and the default issue limits of golangci-lint (50 per linter, uniq-by-line true): see the shared processors.

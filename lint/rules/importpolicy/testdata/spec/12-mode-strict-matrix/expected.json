@@ -1,0 +1,58 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/a/x' is not allowed from list 'main'",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 39
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/a/b' is not allowed from list 'main': deny ab",
+  "file": "a.go",
+  "line": 6,
+  "column": 2,
+  "offset": 59
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/a/b/z' is not allowed from list 'main': deny ab",
+  "file": "a.go",
+  "line": 7,
+  "column": 2,
+  "offset": 79
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/d' is not allowed from list 'main': deny d",
+  "file": "a.go",
+  "line": 10,
+  "column": 2,
+  "offset": 147
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'main'",
+  "file": "a.go",
+  "line": 12,
+  "column": 2,
+  "offset": 185
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/e' is not allowed from list 'main': deny e same",
+  "file": "a.go",
+  "line": 13,
+  "column": 2,
+  "offset": 203
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/g' is not allowed from list 'main': deny g exact",
+  "file": "a.go",
+  "line": 15,
+  "column": 2,
+  "offset": 239
+ }
+]

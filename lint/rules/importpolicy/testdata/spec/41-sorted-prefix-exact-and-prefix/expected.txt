@@ -1,0 +1,2 @@
+a.go:5:2: import 'x.com/f/g/h' is not allowed from list 'r' (depguard)
+a.go:6:2: import 'x.com/f/gx' is not allowed from list 'r' (depguard)

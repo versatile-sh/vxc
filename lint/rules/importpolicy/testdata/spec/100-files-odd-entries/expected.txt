@@ -1,0 +1,5 @@
+a.go:4:2: import 'github.com/n' is not allowed from list 'bang': x (depguard)
+a.go:4:2: import 'github.com/n' is not allowed from list 'mixed-empty': x (depguard)
+a.go:4:2: import 'github.com/n' is not allowed from list 'star': x (depguard)
+sub/b.go:4:2: import 'github.com/n' is not allowed from list 'bang': x (depguard)
+sub/b.go:4:2: import 'github.com/n' is not allowed from list 'star': x (depguard)

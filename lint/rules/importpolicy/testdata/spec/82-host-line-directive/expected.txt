@@ -1,0 +1,3 @@
+moved.go:50:10: import 'github.com/n/c' is not allowed from list 'r': nope (depguard)
+other.go:100: import 'github.com/n/a' is not allowed from list 'r': nope (depguard)
+other.go:200:12: import 'github.com/n/b' is not allowed from list 'r': nope (depguard)

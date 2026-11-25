@@ -1,0 +1,15 @@
+package m
+
+import (
+	_ "fmt"
+	_ "math/rand"
+	_ "math/rand/v2"
+	_ "unsafe"
+	_ "embed"
+	_ "golang.org/x/text"
+	_ "github.com/pkg/errors"
+	_ "github.com/pkg/errorsx"
+	_ "github.com/pkg"
+	_ "example.com/m/sub"
+	_ "github.com/sirupsen/logrus"
+)
