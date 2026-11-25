@@ -99,3 +99,26 @@ func TestStreamStartsJobsAsTheyBecomeReady(t *testing.T) {
 		t.Fatalf("a job starts when it is ready, then the longest queued one: %v", order)
 	}
 }
+
+func TestStreamReturnsWhenReadyClosesAfterTheLastJobFinished(t *testing.T) {
+	b := cost.Open(t.TempDir(), "/repo")
+	for range 3000 {
+		ready := make(chan int)
+		ran := make(chan struct{})
+		go func() {
+			ready <- 0
+			<-ran
+			close(ready)
+		}()
+		returned := make(chan struct{})
+		go func() {
+			b.Stream([]string{"a"}, ready, 1, 0, func(int) { close(ran) })
+			close(returned)
+		}()
+		select {
+		case <-returned:
+		case <-time.After(2 * time.Second):
+			t.Fatal("Stream blocked after ready closed with nothing running and nothing queued")
+		}
+	}
+}

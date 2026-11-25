@@ -1,0 +1,25 @@
+package p
+
+import (
+	"fmt"
+	"time"
+)
+
+// 注释 in a comment is not a literal.
+var 世界 = "plain"
+
+var a = "中文"
+
+var b = "hello 世界 world"
+
+var c, d = "中", "文"
+
+var e = "é" + "中"
+
+var f = `raw 漢字`
+
+var g = "ひらがな カタカナ 한국어 привет"
+
+var loc = time.Local
+
+func h() string { return fmt.Sprint("中", time.Local) }

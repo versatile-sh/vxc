@@ -1,0 +1,33 @@
+tool: vxlint
+peers: golangci-lint
+category: failure
+tags: peers exclusions errcheck read-through
+summary: path and path-except together are an error
+expect.vxlint: path and path-except should not be set at the same time
+expect.golangci-lint: path and path-except should not be set at the same time
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "os"
+
+func F() { os.Remove("x") }
+
+func init() {}
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [errcheck, gochecknoinits]
+  exclusions:
+    generated: strict
+    presets: []
+    rules:
+      - path: 'a'
+        path-except: 'b'
+        linters: [errcheck]
+issues:
+  uniq-by-line: false

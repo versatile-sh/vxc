@@ -1,0 +1,1 @@
+a.go:5:12: named return "err" with type "error" found (nonamedreturns)

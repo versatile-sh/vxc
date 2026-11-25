@@ -1,0 +1,3 @@
+a.go:5:11: named return "error" with type "error" found (nonamedreturns)
+a.go:7:11: named return "fmt" with type "fmt.Stringer" found (nonamedreturns)
+a.go:9:11: named return "int" with type "int" found (nonamedreturns)

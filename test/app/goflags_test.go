@@ -28,6 +28,22 @@ func TestParseGoFlags(t *testing.T) {
 	}
 }
 
+func TestLinkGoFlagsDropOnlyTheTestRunFlags(t *testing.T) {
+	cases := map[string]string{
+		"":                                "",
+		"-short -v -count=1 -timeout=1m":  "",
+		"-run=TestA -tags=x -mod=mod":     "-tags=x -mod=mod",
+		"-race -parallel=2 -ldflags=-X=a": "-race -ldflags=-X=a",
+		"-vet=off -failfast":              "-vet=off -failfast",
+		"'-ldflags=-X main.v=1' -short":   "'-ldflags=-X main.v=1' -short",
+	}
+	for env, want := range cases {
+		if got := linkGoFlags(env); got != want {
+			t.Errorf("GOFLAGS %q: got %q, want %q", env, got, want)
+		}
+	}
+}
+
 func TestStrippedKeepsTheUserLdflags(t *testing.T) {
 	cases := map[string][]string{
 		"":                                {"-ldflags=-s -w"},

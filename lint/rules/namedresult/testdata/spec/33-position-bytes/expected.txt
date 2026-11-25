@@ -1,0 +1,5 @@
+a.go:3:22: named return "名" with type "int" found (nonamedreturns)
+a.go:3:31: named return "ü" with type "string" found (nonamedreturns)
+a.go:6:2: named return "a" with type "int" found (nonamedreturns)
+a.go:7:2: named return "b" with type "string" found (nonamedreturns)
+a.go:8:2: named return "c" with type "string" found (nonamedreturns)
