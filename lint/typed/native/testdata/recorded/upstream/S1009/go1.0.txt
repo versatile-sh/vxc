@@ -20,3 +20,6 @@ S1009 CheckRedundantNilCheckWithLen/nil-len.go:74:5..1985: "should omit nil chec
 S1009 CheckRedundantNilCheckWithLen/nil-len.go:90:5..2229: "should omit nil check; len() for nil slices is defined as zero" category="" url=""
 S1009 CheckRedundantNilCheckWithLen/nil-len.go:92:5..2300: "should omit nil check; len() for nil maps is defined as zero" category="" url=""
 S1009 CheckRedundantNilCheckWithLen/nil-len.go:94:5..2373: "should omit nil check; len() for nil channels is defined as zero" category="" url=""
+SA4024 CheckRedundantNilCheckWithLen/nil-len.go:126:17..3215: "builtin function len does not return negative values" category="" url=""
+SA4024 CheckRedundantNilCheckWithLen/nil-len.go:128:17..3309: "builtin function len does not return negative values" category="" url=""
+SA4024 CheckRedundantNilCheckWithLen/nil-len.go:130:18..3405: "builtin function len does not return negative values" category="" url=""

@@ -151,7 +151,7 @@ func TestFixesOfPortedChecksAreTheGoldenFilesOfUpstream(t *testing.T) {
 		})
 	}
 	t.Cleanup(func() {
-		for _, c := range []string{"QF1003", "QF1008", "QF1010", "QF1012", "S1001", "S1033", "SA1012", "SA1013", "SA4026", "SA6005"} {
+		for _, c := range []string{"QF1001", "QF1003", "QF1008", "QF1010", "QF1012", "S1001", "S1004", "S1016", "S1033", "SA1008", "SA1012", "SA1013", "SA4026", "SA6005", "ST1017"} {
 			if checked[c] == 0 && !t.Failed() {
 				t.Errorf("no golden file of upstream was compared for %s", c)
 			}

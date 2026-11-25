@@ -1,3 +1,4 @@
+QF1001 shapes/shapes.go:16:6..276: "could apply De Morgan's law" category="" url="" fix "Apply De Morgan's law" [shapes/shapes.go:16:6..276 -> "&x != nil"]
 SA4001 shapes/shapes.go:21:6..347: "*&x will be simplified to x. It will not copy x." category="" url=""
 SA4022 shapes/gen.go:6:9..103: "the address of a variable cannot be nil" category="" url=""
 SA4022 shapes/shapes.go:11:6..183: "the address of a variable cannot be nil" category="" url=""
