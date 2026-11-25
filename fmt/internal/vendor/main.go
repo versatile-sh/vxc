@@ -72,7 +72,7 @@ func units(goroot, tools string) []unit {
 	printer := filepath.Join(goroot, "src", "go", "printer")
 	return []unit{
 		{from: filepath.Join(printer, "printer.go"), to: "internal/goprinter/printer.go", pkg: "goprinter", origin: std + "go/printer/printer.go",
-			patches: slices.Concat(oneLinePrinter, binaryChainPrinter, alignedPrinter)},
+			patches: slices.Concat(oneLinePrinter, binaryChainPrinter, alignedPrinter, bracedCommentPrinter)},
 		{from: filepath.Join(printer, "nodes.go"), to: "internal/goprinter/nodes.go", pkg: "goprinter", origin: std + "go/printer/nodes.go",
 			patches: slices.Concat(oneLineNodeSize, binaryChainNodes, usedSizes)},
 		{from: filepath.Join(printer, "comment.go"), to: "internal/goprinter/comment.go", pkg: "goprinter", origin: std + "go/printer/comment.go"},
@@ -117,6 +117,12 @@ var lazyManifest = []patch{
 	{old: "package stdlib\n", new: "package stdlib\n\nimport \"sync\"\n"},
 	{old: "var PackageSymbols = map[string][]Symbol{", new: "var PackageSymbols = sync.OnceValue(func() map[string][]Symbol {\n\treturn map[string][]Symbol{"},
 	{old: "\t},\n}\n", new: "\t},\n\t}\n})\n"},
+}
+
+var bracedCommentPrinter = []patch{
+	{old: "\tif pos.Line == p.last.Line && (prev == nil || prev.Text[1] != '/') {", new: "\tjoined := tok == token.LBRACE && p.impliedSemi\n\tif (pos.Line == p.last.Line || joined) && (prev == nil || prev.Text[1] != '/') {"},
+	{old: "\t\t\tif pos.Line == next.Line {\n", new: "\t\t\tif pos.Line == next.Line || joined {\n"},
+	{old: "last.Text[1] == '*' && p.lineFor(last.Pos()) == next.Line &&", new: "last.Text[1] == '*' && (p.lineFor(last.Pos()) == next.Line || tok == token.LBRACE && p.impliedSemi) &&"},
 }
 
 var oneLinePrinter = []patch{
