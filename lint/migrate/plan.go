@@ -55,6 +55,7 @@ type plan struct {
 	typed        []string
 	noUniq       bool
 	maxSame      *int
+	longLines    *lineLimits
 	blankMax     *int64
 	maxPer       *int
 	buildTags    []string
@@ -101,3 +102,5 @@ func (p *plan) mapped() bool {
 	}
 	return false
 }
+
+type lineLimits struct{ length, tab *int64 }

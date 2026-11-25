@@ -1,6 +1,6 @@
 # Configuration
 
-`vxlint` runs with no configuration: every rule is on at `error`, with the shared defaults, except `nolint-unused`, `blank-assign`, `named-result` and the `perf` rules, which a file or `-rules` turns on. A `.vxlint.yml` changes the level of a rule or of a whole category, its options, the level and the options per file, shared settings, and the files that are skipped, and it can extend other files.
+`vxlint` runs with no configuration: every rule is on at `error`, with the shared defaults, except `nolint-unused`, `max-line-length`, `blank-assign`, `named-result` and the `perf` rules, which a file or `-rules` turns on. A `.vxlint.yml` changes the level of a rule or of a whole category, its options, the level and the options per file, shared settings, and the files that are skipped, and it can extend other files.
 
 ## Where the file is
 
@@ -153,11 +153,12 @@ Every rule has one category. `categories` sets the level of all the rules in a c
 | `named-result` | `style` | A named result is a style choice, off until you ask for it, as `nonamedreturns` is outside golangci-lint's default set |
 | `nolint-unused` | `pedantic` | A stale directive is harmless, so it is off until you ask for it |
 | `blank-assign` | `pedantic` | Throwing most results of a call away hides what the call returns; off until a file or `-rules` turns it on, as golangci-lint leaves `dogsled` out of its default set |
+| `max-line-length` | `pedantic` | A long line is valid code that is harder to read and review; off until a file or `-rules` turns it on, as golangci-lint leaves `lll` out of its default set |
 | `slice-remove-in-loop` | `perf` | One removal per iteration copies the tail of the slice each time: quadratic |
 | `regexp-on-hot-path` | `perf` | A regular expression compiled per iteration, or matched in a function the profile names hot |
 | `fmt-on-hot-path` | `perf` | `fmt` formatting a loop repeats for nothing, or any `fmt` call in a function the profile names hot |
 
-The categories are `correctness` (code that is wrong), `suspicious` (code that is probably wrong or hides an input), `style`, `perf`, `restriction` (a construct the project bans) and `pedantic` (strict checks that can flag valid code). No rule is in `correctness` yet. The `perf` rules and `blank-assign` are off by default, even with no config: they matter on a path that runs often, and a file turns them on with `categories: {perf: warn}` or a rule entry.
+The categories are `correctness` (code that is wrong), `suspicious` (code that is probably wrong or hides an input), `style`, `perf`, `restriction` (a construct the project bans) and `pedantic` (strict checks that can flag valid code). No rule is in `correctness` yet. The `perf` rules, `max-line-length` and `blank-assign` are off by default, even with no config: they matter on a path that runs often, and a file turns them on with `categories: {perf: warn}` or a rule entry.
 
 ```yaml
 categories: {restriction: warn, pedantic: off}
@@ -196,7 +197,7 @@ categories:
   pedantic: off
 ```
 
-That is `clock-seam` and `env-root` at `error`, `doc-comment` and the `perf` rules at `warn`; `layout`, `no-init`, `forbid-call`, `deny-import`, `adr-ref`, `blank-assign`, `named-result` and `nolint-unused` are off. With no config at all, every rule except `nolint-unused`, `blank-assign`, `named-result` and the `perf` rules is at `error`, as before.
+That is `clock-seam` and `env-root` at `error`, `doc-comment` and the `perf` rules at `warn`; `layout`, `no-init`, `forbid-call`, `deny-import`, `adr-ref`, `blank-assign`, `named-result` and `nolint-unused` are off, as is `max-line-length`. With no config at all, every rule except `nolint-unused`, `max-line-length`, `blank-assign`, `named-result` and the `perf` rules is at `error`, as before.
 
 ## Overrides
 
@@ -237,6 +238,8 @@ Globs are slash paths relative to the folder of the config file. `*`, `?` and `[
 | `nolint-unused` | `allow-unused`, `require-explanation`, `require-specific`: booleans, `false` by default, as in `linters.settings.nolintlint`. `allow-unused` stops the report of a directive that silences nothing; `require-explanation` reports a directive with no `// reason` and `require-specific` a bare directive or one that starts with `all`, in the wording of nolintlint. `allow-no-explanation`: linter names that may go without an explanation, written exactly as in the directive. A malformed directive gets neither finding | all `false`, `[]` |
 | `named-result` | `report-error-in-defer`, `allow-unused-named-returns`: booleans, `false` by default, as in `linters.settings.nonamedreturns`. `report-error-in-defer` also reports an error result that a deferred function literal reads and the function assigns; `allow-unused-named-returns` reports a result only when the body references it or a naked return fills it | `false`, `false` |
 | `deny-import` | `lists`: list of `{name, files, skip-dirs, deny}`; `files` is `tests`, `sources` or `all`; `deny` is a list of `{pkg, message}` where `pkg` is an import path prefix, exact when it ends in `$` | `no-mocks` (tests) and `one-logger` (skips `cmd`) |
+| `max-line-length` | `line-length`: the longest line allowed, in characters; each rune counts one and each tab `tab-width`. A line starting with `//go:` or `import`, and an import block, are never reported | `120` |
+| `max-line-length` | `tab-width`: what one tab counts, 0 or more, wherever it is in the line | `1` |
 
 The default `deny-import` lists, written as a config:
 
@@ -278,6 +281,7 @@ It looks in `dir` and in the module root, and in `.config/lint/` of each, for `.
 |---|---|---|
 | `gochecknoinits` | `no-init` | Complete |
 | `dogsled` | `blank-assign` | Complete: `max-blank-identifiers`, read as golangci-lint reads it (a quoted, hexadecimal or decimal number, a decimal truncated to an integer, `true` as 1, an empty string as 0, a value beyond int64 as the minimum int64, a negative value as always over); a value that is not a number is a configuration error |
+| `lll` | `max-line-length` | Complete: `line-length` and `tab-width`, read as golangci-lint reads them (a quoted, hexadecimal or decimal number, a decimal truncated to an integer, `true` as 1, an empty string as 0, a value beyond int64 as the minimum int64); a value that is not a number, or a negative `tab-width`, is a configuration error |
 | `forbidigo` | `forbid-call` | `forbid` patterns and messages. Partial with `analyze-types` (the package is resolved by import name) or a `pkg` filter; the default patterns also name builtins that are not matched |
 | `depguard` | `deny-import` | `deny` entries per rule; `files` of `$test` or `**/*_test.go` becomes `tests`, a negation `sources`, `!**/cmd/**` becomes `skip-dirs`. Partial with an `allow` list or another `files` filter |
 | `revive` (`exported`, `package-comments`), `godoclint`, `stylecheck` or `staticcheck` with ST1000, ST1020, ST1021 or ST1022 | `doc-comment` | Partial: vxlint wants at most two lines and bans inline comments |
@@ -339,7 +343,7 @@ For the level of one rule on one file: default, then its category, then its entr
 | `func f() { //nolint:rule` | On the first line of a declaration, silences that line only: golangci-lint does not extend a trailing directive to the body |
 | `//nolint:rule` before the `package` clause | Silences the rule from the first line of that comment block to the end of the last declaration |
 
-A trailing explanation is allowed: `//nolint:forbidigo // reason`. The names are vxlint rule ids, and the golangci-lint linter names are mapped: `gochecknoinits` is `no-init`, `forbidigo` is `forbid-call`, `depguard` is `deny-import` and `dogsled` is `blank-assign`. Names of other linters are ignored. A directive on a statement inside a function silences only that statement, not the declaration.
+A trailing explanation is allowed: `//nolint:forbidigo // reason`. The names are vxlint rule ids, and the golangci-lint linter names are mapped: `gochecknoinits` is `no-init`, `forbidigo` is `forbid-call`, `depguard` is `deny-import`, `lll` is `max-line-length`, `dogsled` is `blank-assign`. Names of other linters are ignored. A directive on a statement inside a function silences only that statement, not the declaration.
 
 `doc-comment` already treats `//nolint:rule` as a directive, not as documentation text.
 
