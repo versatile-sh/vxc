@@ -1,3 +1,5 @@
+QF1004 shapes/shapes.go:19:7..335: "could use strings.ReplaceAll instead" category="" url="" fix "Use strings.ReplaceAll instead" [shapes/shapes.go:19:7..335 -> "strings.ReplaceAll"] [shapes/shapes.go:19:33..348 -> ""]
+QF1004 shapes/shapes.go:34:7..650: "could use bytes.ReplaceAll instead" category="" url="" fix "Use bytes.ReplaceAll instead" [shapes/shapes.go:34:7..650 -> "bytes.ReplaceAll"] [shapes/shapes.go:34:32..664 -> ""]
 S1017 dot/dot.go:6:2..114: "should replace this if statement with an unconditional strings.TrimPrefix" category="" url=""
 S1017 dot/dot.go:9:2..134: "should replace this if statement with an unconditional strings.TrimSuffix" category="" url=""
 S1017 dotb/dotb.go:6:2..85: "should replace this if statement with an unconditional bytes.TrimPrefix" category="" url=""

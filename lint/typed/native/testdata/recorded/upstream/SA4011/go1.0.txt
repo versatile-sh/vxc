@@ -1,3 +1,4 @@
+S1000 CheckScopedBreak/CheckScopedBreak.go:14:2..276: "should use for range instead of for { select {} }" category="" url=""
 SA4011 CheckScopedBreak/CheckScopedBreak.go:10:4..141: "ineffective break statement. Did you mean to break out of the outer loop?" category="" url=""
 SA4011 CheckScopedBreak/CheckScopedBreak.go:17:4..229: "ineffective break statement. Did you mean to break out of the outer loop?" category="" url=""
 SA4011 CheckScopedBreak/CheckScopedBreak.go:28:4..346: "ineffective break statement. Did you mean to break out of the outer loop?" category="" url=""

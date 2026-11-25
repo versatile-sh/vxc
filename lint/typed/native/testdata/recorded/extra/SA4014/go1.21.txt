@@ -1,0 +1,24 @@
+QF1003 shapes/shapes.go:43:2..560: "could use tagged switch on s[0]" category="" url="" fix "Replace with tagged switch" [shapes/shapes.go:43:2..548 -> "switch s[0] {\n"] [shapes/shapes.go:43:2..562 -> "case 1:"] [shapes/shapes.go:44:2..571 -> ""] [shapes/shapes.go:44:9..585 -> "case 1:"] [shapes/shapes.go:45:2..587 -> ""]
+QF1003 shapes/shapes.go:46:2..604: "could use tagged switch on m[\"k\"]" category="" url="" fix "Replace with tagged switch" [shapes/shapes.go:46:2..590 -> "switch m[\"k\"] {\n"] [shapes/shapes.go:46:2..606 -> "case 1:"] [shapes/shapes.go:47:2..615 -> ""] [shapes/shapes.go:47:9..631 -> "case 1:"] [shapes/shapes.go:48:2..633 -> ""]
+QF1003 shapes/shapes.go:52:2..695: "could use tagged switch on t" category="" url="" fix "Replace with tagged switch" [shapes/shapes.go:52:2..678 -> "switch t {\n"] [shapes/shapes.go:52:2..697 -> "case T{1, 2}:"] [shapes/shapes.go:53:2..706 -> ""] [shapes/shapes.go:53:9..725 -> "case T{1, 2}:"] [shapes/shapes.go:54:2..727 -> ""]
+QF1003 shapes/shapes.go:79:2..1105: "could use tagged switch on s[1:2]" category="" url="" fix "Replace with tagged switch" [shapes/shapes.go:79:2..1089 -> "switch s[1:2] {\n"] [shapes/shapes.go:79:2..1107 -> "case nil:"] [shapes/shapes.go:80:2..1116 -> ""] [shapes/shapes.go:80:9..1134 -> "case nil:"] [shapes/shapes.go:81:2..1136 -> ""]
+QF1003 shapes/shapes.go:88:2..1244: "could use tagged switch on a" category="" url="" fix "Replace with tagged switch" [shapes/shapes.go:88:2..1235 -> "switch a {\n"] [shapes/shapes.go:88:2..1246 -> "case b:"] [shapes/shapes.go:89:2..1255 -> ""] [shapes/shapes.go:89:9..1266 -> "case b:"] [shapes/shapes.go:90:2..1268 -> ""]
+SA4014 shapes/gen.go:7:12..102: "this condition occurs multiple times in this if/else if chain" category="" url=""
+SA4014 shapes/moved.go:6:12..74: "this condition occurs multiple times in this if/else if chain" category="" url=""
+SA4014 shapes/shapes.go:13:12..218: "this condition occurs multiple times in this if/else if chain" category="" url=""
+SA4014 shapes/shapes.go:17:12..259: "this condition occurs multiple times in this if/else if chain" category="" url=""
+SA4014 shapes/shapes.go:20:12..293: "this condition occurs multiple times in this if/else if chain" category="" url=""
+SA4014 shapes/shapes.go:25:12..365: "this condition occurs multiple times in this if/else if chain" category="" url=""
+SA4014 shapes/shapes.go:30:12..423: "this condition occurs multiple times in this if/else if chain" category="" url=""
+SA4014 shapes/shapes.go:35:12..491: "this condition occurs multiple times in this if/else if chain" category="" url=""
+SA4014 shapes/shapes.go:40:13..537: "this condition occurs multiple times in this if/else if chain" category="" url=""
+SA4014 shapes/shapes.go:44:12..583: "this condition occurs multiple times in this if/else if chain" category="" url=""
+SA4014 shapes/shapes.go:47:12..629: "this condition occurs multiple times in this if/else if chain" category="" url=""
+SA4014 shapes/shapes.go:53:12..723: "this condition occurs multiple times in this if/else if chain" category="" url=""
+SA4014 shapes/shapes.go:63:12..917: "this condition occurs multiple times in this if/else if chain" category="" url=""
+SA4014 shapes/shapes.go:72:12..1035: "this condition occurs multiple times in this if/else if chain" category="" url=""
+SA4014 shapes/shapes.go:80:12..1132: "this condition occurs multiple times in this if/else if chain" category="" url=""
+SA4014 shapes/shapes.go:89:12..1264: "this condition occurs multiple times in this if/else if chain" category="" url=""
+SA4014 shapes/shapes.go:9:12..177: "this condition occurs multiple times in this if/else if chain" category="" url=""
+SA4022 shapes/shapes.go:55:5..742: "the address of a variable cannot be nil" category="" url=""
+SA4022 shapes/shapes.go:56:12..765: "the address of a variable cannot be nil" category="" url=""
