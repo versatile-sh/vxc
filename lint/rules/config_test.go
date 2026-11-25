@@ -95,11 +95,11 @@ func TestExcludeEnabledAndForce(t *testing.T) {
 }
 
 func TestPerfRulesRunOnlyWhenAFileTurnsThemOn(t *testing.T) {
-	if len(rules.Off()) != 8 {
-		t.Fatalf("Off() = %v, want the three perf rules, max-line-length, blank-assign, named-result, import-policy and file-header", rules.Off())
+	if len(rules.Off()) != 9 {
+		t.Fatalf("Off() = %v, want the three perf rules, max-line-length, blank-assign, named-result, import-policy, file-header and decl-groups", rules.Off())
 	}
 	for _, rule := range rules.Unconfigured() {
-		if rules.Categories[rule.Name()] == "perf" || rule.Name() == "named-result" || rule.Name() == "file-header" {
+		if rules.Categories[rule.Name()] == "perf" || rule.Name() == "named-result" || rule.Name() == "file-header" || rule.Name() == "decl-groups" {
 			t.Errorf("%s runs with no configuration file", rule.Name())
 		}
 	}

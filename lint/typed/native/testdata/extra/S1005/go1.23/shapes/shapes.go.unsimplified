@@ -1,0 +1,56 @@
+package shapes
+
+import "iter"
+
+func receives(ch chan int, chs []chan int) {
+	x, _ := <-ch
+	x, _ = <-ch
+	x, (_) = <-ch
+	_ = <-ch
+	(_) = <-ch
+	_ = (<-ch)
+	x, _ = (<-ch)
+	_ = <-chs[0]
+	_, _ = <-ch
+	_, ok := <-ch
+	_, _ = x, ok
+	var y int
+	y, _ = <-(ch)
+	_ = y
+}
+
+func ranges(m map[int]int, xs []int, seq iter.Seq[int], seq2 iter.Seq2[int, int], s string) {
+	for _ = range m {
+	}
+	for _, _ = range m {
+	}
+	for k, _ := range m {
+		_ = k
+	}
+	var k int
+	for k, _ = range xs {
+	}
+	for _ = range 10 {
+	}
+	for _, _ = range s {
+	}
+	for _ = range seq {
+	}
+	for _, _ = range seq2 {
+	}
+	for k, _ = range seq2 {
+	}
+	for _, v := range m {
+		_ = v
+	}
+	_ = k
+}
+
+func generic[S ~[]E, E any, F ~func(func(int) bool)](s S, f F) {
+	for _ = range s {
+	}
+	for _, _ = range s {
+	}
+	for _ = range f {
+	}
+}

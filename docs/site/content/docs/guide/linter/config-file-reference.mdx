@@ -15,7 +15,7 @@ The file is YAML, named `.vxlint.yml`. Unknown keys are errors. Add this line at
 | `extends` | list of strings | Config files, relative to this file, and built-in presets such as vxc:recommended, merged in order; a later one wins, and this file wins over all of them. |
 | `categories` | map | Level of every rule of a category. A rule's own entry under rules beats its category; an override beats both. |
 | `settings` | map | Settings that rules read. |
-| `rules` | map of rule id to level | Level of each rule; a rule that is not listed takes the level of its category, else is on at error, except nolint-unused, blank-assign, named-result, import-policy, file-header and the perf rules, which are off. |
+| `rules` | map of rule id to level | Level of each rule; a rule that is not listed takes the level of its category, else is on at error, except nolint-unused, blank-assign, named-result, import-policy, file-header, decl-groups and the perf rules, which are off. |
 | `options` | map | Options of one rule, under the rule id. A list you give replaces the default list, it does not extend it. |
 | `overrides` | list of objects | Applied in order; the last matching override wins. An override sets rule levels and rule options. |
 | `full-parse` | boolean | Parse every function body into the tree, even when no rule reads it; a syntax error inside a body is reported either way. |
@@ -32,6 +32,7 @@ The file is YAML, named `.vxlint.yml`. Unknown keys are errors. Add this line at
 | `exclude` | list of strings | Globs of files that are not linted, anchored at the folder of the config. |
 | `exclude-regexp` | list of strings | Regular expressions matched anywhere in the slash path of a file, relative to the config folder, as golangci-lint matches exclusions.paths; a file that matches is not linted. |
 | `exclusions` | list of objects | Findings that are dropped, as a golangci-lint exclusion rule does. Every field you set must match; expressions are unanchored and case sensitive; without linters a rule covers every linter. |
+| `severities` | list of objects | The level of the findings that match, as a golangci-lint severity rule does; the first matching rule wins. Every field you set must match; expressions are unanchored and case sensitive; without linters a rule covers every linter. |
 
 ## `extends`
 
@@ -76,9 +77,9 @@ settings:
 
 Type: map of rule id to level.
 
-Level of each rule; a rule that is not listed takes the level of its category, else is on at error, except nolint-unused, blank-assign, named-result, import-policy, file-header and the perf rules, which are off.
+Level of each rule; a rule that is not listed takes the level of its category, else is on at error, except nolint-unused, blank-assign, named-result, import-policy, file-header, decl-groups and the perf rules, which are off.
 
-Rule ids: [`doc-comment`](/docs/guide/linter/rules/doc-comment), [`adr-ref`](/docs/guide/linter/rules/adr-ref), [`clock-seam`](/docs/guide/linter/rules/clock-seam), [`env-root`](/docs/guide/linter/rules/env-root), [`layout`](/docs/guide/linter/rules/layout), [`no-init`](/docs/guide/linter/rules/no-init), [`forbid-call`](/docs/guide/linter/rules/forbid-call), [`deny-import`](/docs/guide/linter/rules/deny-import), [`slice-remove-in-loop`](/docs/guide/linter/rules/slice-remove-in-loop), [`regexp-on-hot-path`](/docs/guide/linter/rules/regexp-on-hot-path), [`fmt-on-hot-path`](/docs/guide/linter/rules/fmt-on-hot-path), [`max-line-length`](/docs/guide/linter/rules/max-line-length), [`blank-assign`](/docs/guide/linter/rules/blank-assign), [`named-result`](/docs/guide/linter/rules/named-result), [`import-policy`](/docs/guide/linter/rules/import-policy), [`file-header`](/docs/guide/linter/rules/file-header), [`nolint-unused`](/docs/guide/linter/rules/nolint-unused).
+Rule ids: [`doc-comment`](/docs/guide/linter/rules/doc-comment), [`adr-ref`](/docs/guide/linter/rules/adr-ref), [`clock-seam`](/docs/guide/linter/rules/clock-seam), [`env-root`](/docs/guide/linter/rules/env-root), [`layout`](/docs/guide/linter/rules/layout), [`no-init`](/docs/guide/linter/rules/no-init), [`forbid-call`](/docs/guide/linter/rules/forbid-call), [`deny-import`](/docs/guide/linter/rules/deny-import), [`slice-remove-in-loop`](/docs/guide/linter/rules/slice-remove-in-loop), [`regexp-on-hot-path`](/docs/guide/linter/rules/regexp-on-hot-path), [`fmt-on-hot-path`](/docs/guide/linter/rules/fmt-on-hot-path), [`max-line-length`](/docs/guide/linter/rules/max-line-length), [`blank-assign`](/docs/guide/linter/rules/blank-assign), [`named-result`](/docs/guide/linter/rules/named-result), [`import-policy`](/docs/guide/linter/rules/import-policy), [`file-header`](/docs/guide/linter/rules/file-header), [`decl-groups`](/docs/guide/linter/rules/decl-groups), [`nolint-unused`](/docs/guide/linter/rules/nolint-unused).
 
 ```yaml
 rules:
@@ -112,6 +113,14 @@ Options of one rule, under the rule id. A list you give replaces the default lis
 | [`named-result`](/docs/guide/linter/rules/named-result#options) | `allow-unused-named-returns` | boolean | Report a named result only when the body references it or a naked return fills it. |
 | [`file-header`](/docs/guide/linter/rules/file-header#options) | `template` | string | The header text, one line per header line, without comment markers; \{\{ NAME \}\} is a value. With no template nothing is checked. |
 | [`file-header`](/docs/guide/linter/rules/file-header#options) | `values` | map | Named values the template may use as \{\{ NAME \}\}: const is matched as literal text, regexp is searched in the header. |
+| [`decl-groups`](/docs/guide/linter/rules/decl-groups#options) | `import-require-single-import` | boolean | Report a second top-level import declaration in a file. |
+| [`decl-groups`](/docs/guide/linter/rules/decl-groups#options) | `import-require-grouping` | boolean | Report a top-level import declaration without parentheses. |
+| [`decl-groups`](/docs/guide/linter/rules/decl-groups#options) | `const-require-single-const` | boolean | Report a second top-level const declaration in a file. |
+| [`decl-groups`](/docs/guide/linter/rules/decl-groups#options) | `const-require-grouping` | boolean | Report a top-level const declaration without parentheses. |
+| [`decl-groups`](/docs/guide/linter/rules/decl-groups#options) | `type-require-single-type` | boolean | Report a second top-level type declaration in a file. |
+| [`decl-groups`](/docs/guide/linter/rules/decl-groups#options) | `type-require-grouping` | boolean | Report a top-level type declaration without parentheses. |
+| [`decl-groups`](/docs/guide/linter/rules/decl-groups#options) | `var-require-single-var` | boolean | Report a second top-level var declaration in a file. |
+| [`decl-groups`](/docs/guide/linter/rules/decl-groups#options) | `var-require-grouping` | boolean | Report a top-level var declaration without parentheses. |
 | [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `allow-unused` | boolean | Do not report a directive that silences nothing, as nolintlint's allow-unused. |
 | [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `require-explanation` | boolean | Report a directive with no explanation after a second //, as nolintlint's require-explanation. |
 | [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `require-specific` | boolean | Report a bare directive or one that starts with all, as nolintlint's require-specific. |
@@ -296,6 +305,18 @@ exclusions:
     path: "_test\.go$"
   - linters: [errcheck]
     text: "os\.Remove"
+```
+
+## `severities`
+
+Type: list of objects.
+
+The level of the findings that match, as a golangci-lint severity rule does; the first matching rule wins. Every field you set must match; expressions are unanchored and case sensitive; without linters a rule covers every linter.
+
+```yaml
+severities:
+  - path: "_test\\.go$"
+    level: warn
 ```
 
 Merging, precedence and globs: [Configuration](/docs/guide/linter/configuration).

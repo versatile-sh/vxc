@@ -71,8 +71,9 @@ type StaticcheckSettings struct {
 }
 
 var settingsCheck = map[string]func(map[string]any) error{
-	"bodyclose": func(m map[string]any) error { _, err := DecodeSettings[BodycloseSettings]("bodyclose", m); return err },
-	"errcheck":  func(m map[string]any) error { _, err := DecodeSettings[ErrcheckSettings]("errcheck", m); return err },
+	"bodyclose":    func(m map[string]any) error { _, err := DecodeSettings[BodycloseSettings]("bodyclose", m); return err },
+	"errcheck":     func(m map[string]any) error { _, err := DecodeSettings[ErrcheckSettings]("errcheck", m); return err },
+	"gosmopolitan": func(m map[string]any) error { _, err := DecodeGosmopolitan(m); return err },
 	"ineffassign": func(m map[string]any) error {
 		_, err := DecodeSettings[IneffassignSettings]("ineffassign", m)
 		return err

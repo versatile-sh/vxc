@@ -1,0 +1,1 @@
+S1009 CheckRedundantNilCheckWithLen/nil-len_generics.go:9:5..200: "should omit nil check; len() for nil maps is defined as zero" category="" url=""

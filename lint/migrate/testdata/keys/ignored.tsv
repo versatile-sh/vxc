@@ -1,6 +1,5 @@
 # version<TAB>key<TAB>issue<TAB>reason; a key listed here is accepted by vxlint and changes nothing; the guard fails when one starts being read, noted, rejected or delegated
 v2	issues.fix	#496	accepted and ignored; to read or note
-v2	linters.exclusions.generated	#467	exclusions.generated is not applied
 v2	linters.exclusions.paths-except	#496	accepted and ignored; to read or note
 v2	linters.exclusions.warn-unused	#496	accepted and ignored; to read or note
 v2	linters.settings.nolintlint.allow-no-explanation	#341	the nolintlint option is not read
@@ -11,22 +10,13 @@ v2	output.formats.json.path	#496	accepted and ignored; to read or note
 v2	output.formats.junit-xml.extended	#496	accepted and ignored; to read or note
 v2	output.formats.junit-xml.path	#496	accepted and ignored; to read or note
 v2	output.formats.sarif.path	#496	accepted and ignored; to read or note
-v2	output.formats.tab.colors	#496	accepted and ignored; to read or note
 v2	output.formats.tab.path	#496	accepted and ignored; to read or note
-v2	output.formats.tab.print-linter-name	#496	accepted and ignored; to read or note
 v2	output.formats.teamcity.path	#496	accepted and ignored; to read or note
-v2	output.formats.text.colors	#496	accepted and ignored; to read or note
 v2	output.formats.text.path	#496	accepted and ignored; to read or note
-v2	output.formats.text.print-issued-lines	#496	accepted and ignored; to read or note
-v2	output.formats.text.print-linter-name	#496	accepted and ignored; to read or note
-v2	output.path-mode	#496	accepted and ignored; to read or note
-v2	output.path-prefix	#496	accepted and ignored; to read or note
-v2	output.show-stats	#496	accepted and ignored; to read or note
 v2	run.allow-parallel-runners	#496	accepted and ignored; to read or note
 v2	run.allow-serial-runners	#496	accepted and ignored; to read or note
 v2	run.concurrency	#496	accepted and ignored; to read or note
 v2	run.enable-build-vcs	#496	accepted and ignored; to read or note
-v2	run.issues-exit-code	#470	not applied
 v2	run.modules-download-mode	#496	accepted and ignored; to read or note
 v1	issues.exclude-case-sensitive	#496	accepted and ignored; to read or note
 v1	issues.exclude-dirs-use-default	#496	accepted and ignored; to read or note
@@ -50,14 +40,9 @@ v1	linters.exclusions.rules[].text	#496	accepted and ignored; to read or note
 v1	linters.exclusions.warn-unused	#496	accepted and ignored; to read or note
 v1	output.formats[].format	#496	accepted and ignored; to read or note
 v1	output.formats[].path	#496	accepted and ignored; to read or note
-v1	output.path-prefix	#496	accepted and ignored; to read or note
-v1	output.print-issued-lines	#496	accepted and ignored; to read or note
-v1	output.print-linter-name	#496	accepted and ignored; to read or note
-v1	output.show-stats	#496	accepted and ignored; to read or note
-v1	output.sort-results	#496	accepted and ignored; to read or note
 v1	output.uniq-by-line	#496	accepted and ignored; to read or note
 v1	run.allow-parallel-runners	#496	accepted and ignored; to read or note
 v1	run.allow-serial-runners	#496	accepted and ignored; to read or note
 v1	run.concurrency	#496	accepted and ignored; to read or note
-v1	run.issues-exit-code	#470	not applied
 v1	run.modules-download-mode	#496	accepted and ignored; to read or note
+v1	linters-settings.gosmopolitan.ignore-tests	#431	golangci-lint 2.15.0 ignores it and lints test files either way (spec cases 33, 34); its v1 meaning is not verifiable on 2.15.0

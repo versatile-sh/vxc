@@ -1,0 +1,22 @@
+a/a.go:8:1: don't use `init` function (gochecknoinits)
+func init() {}
+^
+b/b.go:5:1: don't use `init` function (gochecknoinits)
+func init() {}
+^
+sub/c/c.go:3:1: don't use `init` function (gochecknoinits)
+func init() {}
+^
+a/a.go:11:14: printf: fmt.Printf format %d has arg "x" of wrong type string (govet)
+	fmt.Printf("%d\n", "x")
+	            ^
+b/b.go:8:14: printf: fmt.Printf format %s has arg 1 of wrong type int (govet)
+	fmt.Printf("%s\n", 1)
+	            ^
+a/a.go:12:9: ST1005: error strings should not end with punctuation or newlines (staticcheck)
+	return errors.New("Bad thing.")
+	       ^
+6 issues:
+* gochecknoinits: 3
+* govet: 2
+* staticcheck: 1

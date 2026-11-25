@@ -18,6 +18,7 @@ var Categories = map[string]string{
 	"max-line-length": "pedantic",
 	"blank-assign":    "pedantic",
 	"named-result":    "style",
+	"decl-groups":     "style",
 	"file-header":     "style",
 
 	"slice-remove-in-loop": "perf",

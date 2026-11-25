@@ -27,6 +27,7 @@ type delegation struct {
 	linters   []string
 	generated string
 	exitCode  int
+	output    migrate.Output
 }
 
 type golangciIssue struct {
