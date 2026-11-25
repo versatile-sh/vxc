@@ -23,7 +23,7 @@ func misspellLinter(s typedapi.MisspellSettings) (*analysis.Analyzer, error) {
 		r.AddRuleList(misspell.DictAmerican)
 	case "UK", "GB":
 		r.AddRuleList(misspell.DictBritish)
-	default:
+	case "NZ", "AU", "CA":
 		return nil, fmt.Errorf("unknown locale: %q", s.Locale)
 	}
 	var extra []string
