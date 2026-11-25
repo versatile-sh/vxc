@@ -192,7 +192,11 @@ func (Host) Serve(sock string, idle time.Duration) error {
 	if err != nil {
 		return err
 	}
-	defer os.Remove(sock)
+	if ul, ok := ln.(*net.UnixListener); ok {
+		ul.SetUnlinkOnClose(false)
+	}
+	mine, _ := os.Stat(sock)
+	defer removeIfOurs(sock, mine)
 	st := state{mem: cache.NewMemory(), universe: typed.NewUniverse()}
 	timer := time.AfterFunc(idle, func() { _ = ln.Close() })
 	for {
@@ -208,8 +212,20 @@ func (Host) Serve(sock string, idle time.Duration) error {
 	}
 }
 
+func removeIfOurs(sock string, mine os.FileInfo) {
+	if mine == nil {
+		return
+	}
+	if now, err := os.Stat(sock); err == nil && os.SameFile(mine, now) {
+		_ = os.Remove(sock)
+	}
+}
+
+var requestTimeout = 5 * time.Second
+
 func answer(conn net.Conn, st state) (stop bool) {
 	defer conn.Close()
+	_ = conn.SetReadDeadline(time.Now().Add(requestTimeout))
 	stop, _ = typedapi.Respond(conn, conn, func(r typedapi.Request) (typedapi.Outcome, error) { return run(context.Background(), r, st) })
 	return stop
 }
