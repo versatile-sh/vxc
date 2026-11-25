@@ -16,11 +16,11 @@ O vxlint não usa um parser de design próprio: usa o `go/parser` da biblioteca 
 
 `lint/golang/scan` é um scanner Go que grava um fluxo plano de tokens em buffers reutilizados, sem alocação por token. Ele é verificado token a token e erro a erro contra `go/scanner` em cerca de 21.000 arquivos de cinco corpora, e sob fuzzing. Medido nesses arquivos com quatro workers: 1.835 MB/s contra 678 MB/s do `go/scanner`, 2,7 vezes mais rápido.
 
-{/* i18n-section:71d79efb930e */}
+{/* i18n-section:a37524796a6a */}
 
 ## O parse raso
 
-Quando nenhuma regra lê um corpo de função, `lint/golang/shallow` escaneia o arquivo uma vez, reduz cada corpo aos seus comentários e entrega esse texto ao `go/parser`. A árvore tem as declarações reais, imports, comentários, linhas e colunas, e corpos vazios. Um arquivo vai para o parse completo quando uma regra precisa de um corpo nele, em caso de erro léxico, chaves desbalanceadas ou uma diretiva `//line`. Os achados são idênticos ao parse completo nos cinco corpora. `-full-parse` força o parse completo para cada arquivo.
+Quando nenhuma regra lê um corpo de função, `lint/golang/shallow` escaneia o arquivo uma vez, reduz cada corpo aos seus comentários e entrega esse texto ao `go/parser`. A árvore tem as declarações reais, imports, comentários, linhas e colunas, e corpos vazios. Um arquivo vai para o parse completo quando uma regra precisa de um corpo nele, em caso de erro léxico, chaves desbalanceadas ou uma diretiva `//line`. Os achados são idênticos ao parse completo nos cinco corpora. `-full-parse` faz o parse de cada corpo de cada arquivo, uma única vez, com o vxc_parser.
 
 {/* i18n-section:83c166c3e026 */}
 
