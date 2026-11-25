@@ -1,0 +1,3 @@
+S1023 CheckDeferInInfiniteLoop/CheckDeferInInfiniteLoop.go:10:4..155: "redundant return statement" category="" url=""
+SA5003 CheckDeferInInfiniteLoop/CheckDeferInInfiniteLoop.go:5:3..49: "defers in this infinite loop will never run" category="" url=""
+SA5003 CheckDeferInInfiniteLoop/CheckDeferInInfiniteLoop.go:8:3..104: "defers in this infinite loop will never run" category="" url=""

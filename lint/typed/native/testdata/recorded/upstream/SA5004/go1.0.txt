@@ -1,0 +1,2 @@
+S1000 CheckLoopEmptyDefault/CheckLoopEmptyDefault.go:25:2..283: "should use for range instead of for { select {} }" category="" url=""
+SA5004 CheckLoopEmptyDefault/CheckLoopEmptyDefault.go:13:3..119: "should not have an empty default case in a for+select loop; the loop will spin" category="" url="" fix "Remove empty default branch" [CheckLoopEmptyDefault/CheckLoopEmptyDefault.go:13:3..119 -> ""]
