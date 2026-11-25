@@ -1,0 +1,11 @@
+package p
+
+func 名前(é int) (名 int, ü string) { return 0, "" }
+
+func f() (
+	a int,
+	b,
+	c string,
+) {
+	return 0, "", ""
+}
