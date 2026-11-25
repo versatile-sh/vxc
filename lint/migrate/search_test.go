@@ -39,3 +39,14 @@ func TestIsGolangciReadsTheContentOfAnUnnamedYAML(t *testing.T) {
 		}
 	}
 }
+
+func TestUnsupportedTypeNamesTheExtensionGolangciLintRefuses(t *testing.T) {
+	for path, want := range map[string]string{"c.txt": "txt", "c.conf": "conf", "c.yml": "", "c.toml": "", "c.json": "", "c": ""} {
+		if got := UnsupportedType(path); got != want {
+			t.Errorf("UnsupportedType(%s) = %q, want %q", path, got, want)
+		}
+	}
+	if IsGolangci("c.txt") {
+		t.Error("IsGolangci(c.txt) = true")
+	}
+}

@@ -56,6 +56,9 @@ func chooseConfig(f configFlags, root, modRoot string, warn io.Writer) (*rules.C
 		return nil, nil, "", errors.New("-config and -no-config cannot be used together")
 	case f.none:
 		return nil, nil, "none (-no-config): built-in defaults", nil
+	case f.path != "" && migrate.UnsupportedType(f.path) != "":
+		err := fmt.Errorf("can't load config: can't read viper config: Unsupported Config Type %q", migrate.UnsupportedType(f.path))
+		return nil, nil, "", asConfigError(err)
 	case f.path != "" && migrate.IsGolangci(f.path):
 		return golangci(root, modRoot, f.path, warn)
 	case f.path != "":

@@ -64,10 +64,10 @@ func IsGolangci(path string) bool {
 	}
 	switch filepath.Ext(path) {
 	case ".yml", ".yaml":
-	case "":
-		return false
-	default:
+	case ".toml", ".json":
 		return true
+	default:
+		return false
 	}
 	data, err := os.ReadFile(filepath.Clean(path))
 	if err != nil {
@@ -83,6 +83,15 @@ func IsGolangci(path string) bool {
 		}
 	}
 	return false
+}
+
+// UnsupportedType is the extension, without its dot, of a -config file golangci-lint cannot read, or "" when it can or the file is not one of its own.
+func UnsupportedType(path string) string {
+	ext := strings.TrimPrefix(filepath.Ext(path), ".")
+	if slices.Contains([]string{"", "yml", "yaml", "toml", "json"}, ext) {
+		return ""
+	}
+	return ext
 }
 
 func inDir(d string, names []string) string {
