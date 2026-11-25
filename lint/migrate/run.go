@@ -1,6 +1,7 @@
 package migrate
 
 import (
+	"fmt"
 	"go/version"
 	"regexp"
 	"runtime"
@@ -8,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
@@ -22,7 +24,17 @@ var trimPattern = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompi
 
 func (p *plan) run(d *doc, m map[string]any, source string) int {
 	run := d.obj(m, "run")
-	code := issuesExitCode(d, run)
+	code := looseInt(d, run, "run", "issues-exit-code", 1)
+	looseInt(d, run, "run", "concurrency", 0)
+	checkTimeout(d, run)
+	checkChoice(d, run, "modules-download-mode", "invalid modules download path %s, only (mod|readonly|vendor) allowed", "mod", "readonly", "vendor")
+	checkChoice(d, run, "relative-path-mode", "get base path: unknown relative path mode: %s", "gomod", "gitroot", "cfg", "wd")
+	checkSortOrder(d, d.obj(m, "output"))
+	if d.str(m, "version") == "2" {
+		linters := d.obj(m, "linters")
+		checkChoice(d, linters, "default", "unknown group: %s", "standard", "all", "none", "fast")
+		checkFormatters(d, linters, d.obj(m, "formatters"))
+	}
 	if code != 1 && !p.delegateGaps {
 		p.add(source, "run.issues-exit-code", "", Unsupported, "vxc.yml has no exit status setting: vxlint exits 1 on findings")
 	}
@@ -32,11 +44,11 @@ func (p *plan) run(d *doc, m map[string]any, source string) int {
 	return code
 }
 
-func issuesExitCode(d *doc, run map[string]any) int {
-	v, ok := run["issues-exit-code"]
+func looseInt(d *doc, m map[string]any, section, key string, def int) int {
+	v, ok := m[key]
 	switch n := v.(type) {
 	case nil:
-		return 1
+		return def
 	case bool:
 		if n {
 			return 1
@@ -56,13 +68,61 @@ func issuesExitCode(d *doc, run map[string]any) int {
 		if err == nil {
 			return int(i)
 		}
-		d.failf("issues-exit-code", "cannot parse 'run.issues-exit-code' as int: %v", err)
-		return 1
+		d.failf(key, "cannot parse '%s.%s' as int: %v", section, key, err)
+		return def
 	}
 	if ok {
-		d.failf("issues-exit-code", "'run.issues-exit-code' expected type 'int', got unconvertible type '%T', value: '%v'", v, v)
+		d.failf(key, "'%s.%s' expected type 'int', got unconvertible type '%T', value: '%v'", section, key, v, v)
 	}
-	return 1
+	return def
+}
+
+func checkTimeout(d *doc, run map[string]any) {
+	switch v := run["timeout"].(type) {
+	case nil, bool, int, int64, float64:
+	case string:
+		if _, err := time.ParseDuration(v); err != nil {
+			msg, _, _ := strings.Cut(err.Error(), ` "`)
+			d.failf("timeout", "error decoding 'run.timeout': %s", msg)
+		}
+	default:
+		d.failf("timeout", "'run.timeout' expected type 'time.Duration', got unconvertible type '%T', value: '%v'", v, v)
+	}
+}
+
+func checkChoice(d *doc, m map[string]any, key, format string, allowed ...string) {
+	if v := d.str(m, key); v != "" && !slices.Contains(allowed, v) {
+		d.failf(key, format, v)
+	}
+}
+
+var formatterNames = []string{"gci", "gofmt", "gofumpt", "goimports", "golines", "swaggo"}
+
+func checkFormatters(d *doc, linters, formatters map[string]any) {
+	for _, n := range d.strs(linters, "enable") {
+		if slices.Contains(formatterNames, n) {
+			d.failf("enable", "%s is a formatter", n)
+		}
+	}
+	for _, n := range d.strs(formatters, "enable") {
+		if !slices.Contains(formatterNames, n) {
+			d.failf("enable", "%s is not a formatter", n)
+		}
+	}
+}
+
+func checkSortOrder(d *doc, output map[string]any) {
+	var seen []string
+	for _, e := range d.list(output, "sort-order") {
+		name := fmt.Sprint(e)
+		switch {
+		case !slices.Contains([]string{"linter", "file", "severity"}, name):
+			d.failf("sort-order", "unsupported sort-order name %q", name)
+		case slices.Contains(seen, name):
+			d.failf("sort-order", "the sort-order name %q is repeated several times", name)
+		}
+		seen = append(seen, name)
+	}
 }
 
 func trimGoVersion(v string) string {

@@ -1,0 +1,6 @@
+version: "2"
+linters:
+  default: none
+  enable: [gochecknoinits]
+output:
+  sort-order: [file, file]

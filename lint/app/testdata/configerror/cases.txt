@@ -1,0 +1,53 @@
+# One row per recorded config: file, vxlint's exit status, a text both outputs share (- for none), note.
+# The note is - (matches golangci-lint 2.15.0), delegate (needs golangci-lint installed) or divergence: <owner>.
+# Every row without a divergence note must exit as the .peer file records.
+bad-json.json	3	unexpected end of JSON input	-
+bad-toml.toml	3	-	-
+bad-yaml-tab.yml	3	found character that cannot start any token	-
+bad-yaml.yml	3	did not find expected node content	-
+concurrency-abc.yml	3	cannot parse 'run.concurrency' as int: strconv.ParseInt: parsing "abc": invalid syntax	-
+concurrency-list.yml	3	'run.concurrency' expected type 'int', got unconvertible type '[]interface {}', value: '[1]'	-
+control-ok.yml	1	-	-
+default-bogus.yml	3	unknown group: bogus	-
+default-case.yml	3	unknown group: Standard	-
+disable-unknown.yml	1	-	divergence: unknown linter names in linters.disable are not checked yet
+enable-and-disable.yml	0	-	divergence: an empty linter set is not refused yet
+enable-formatter.yml	3	gofmt is a formatter	-
+enable-map.yml	3	-	-
+enable-string.yml	1	-	-
+enable-unknown.yml	3	unknown linters: 'nosuchlinter'	delegate
+exclusions-generated-bogus.yml	1	-	-
+exclusions-path-regex.yml	3	error in exclude rule #0: invalid path regex	-
+exclusions-paths-regex.yml	1	-	divergence: #474
+exclusions-preset-unknown.yml	3	invalid preset: nosuch	-
+exclusions-rule-linters-only.yml	3	error in exclude rule #0: at least 2 of (text, source, path[-except], linters) should be set	-
+exclusions-rule-path-only.yml	3	error in exclude rule #0: at least 2 of (text, source, path[-except], linters) should be set	-
+exclusions-text-regex.yml	3	error in exclude rule #0: invalid text regex	-
+formatters-unknown.yml	3	nosuchfmt is not a formatter	-
+govet-unknown-analyzer.yml	1	-	-
+govet-unknown-setting.yml	1	-	divergence: #471
+issues-exit-code-abc.yml	3	cannot parse 'run.issues-exit-code' as int: strconv.ParseInt: parsing "abc": invalid syntax	-
+json-enable-unknown.json	3	unknown linters: 'nosuchlinter'	delegate
+linters-scalar.yml	3	-	-
+max-issues-abc.yml	1	-	divergence: #444
+modules-download-mode-bogus.yml	3	invalid modules download path bogus, only (mod|readonly|vendor) allowed	-
+output-format-unknown.yml	1	-	-
+relative-path-mode-bogus.yml	3	get base path: unknown relative path mode: bogus	-
+run-go-malformed.yml	3	malformed version: go1.22	-
+run-values-ok.yml	1	-	-
+setting-bool-yes-str.yml	1	-	divergence: hosted linter bool settings decode loosely
+setting-bool-yes.yml	1	-	divergence: hosted linter bool settings decode loosely
+setting-int-abc.yml	3	cannot parse 'linters.settings.gocyclo.min-complexity' as int	delegate
+severity-rule-empty.yml	1	-	divergence: severity rules are not migrated
+severity-rule-regex.yml	1	-	divergence: severity rules are not migrated
+sort-order-bogus.yml	3	unsupported sort-order name "bogus"	-
+sort-order-repeated.yml	3	the sort-order name "file" is repeated several times	-
+sort-order-scalar.yml	1	-	-
+timeout-abc.yml	3	error decoding 'run.timeout': time: invalid duration	-
+timeout-missing-unit.yml	3	error decoding 'run.timeout': time: missing unit in duration	-
+toml-enable-unknown.toml	3	unknown linters: 'nosuchlinter'	delegate
+unreadable.yml	3	permission denied	-
+version-1.yml	1	-	divergence: vxlint reads golangci-lint v1 configs, which golangci-lint 2 refuses
+version-3.yml	3	-	-
+version-list.yml	3	-	-
+version-missing.yml	0	-	divergence: vxlint reads golangci-lint v1 configs, which golangci-lint 2 refuses

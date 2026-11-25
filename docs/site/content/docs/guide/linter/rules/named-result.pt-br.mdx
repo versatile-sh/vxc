@@ -37,7 +37,7 @@ Todo resultado nomeado, não em branco, de uma função, método ou literal de f
 
 Arquivos gerados são pulados e arquivos `_test.go` são verificados. A regra fica desligada até que um arquivo ou `-rules` a ligue.
 
-A regra bate com os 46 casos da sua especificação de caixa-preta (`lint/rules/namedresult/SPEC.md`), byte a byte em 35. Os outros 11 são o comportamento compartilhado do vxlint: erros de configuração saem com código 2, um arquivo que não faz parse é um erro de carregamento, pacotes que não passam na checagem de tipos ainda recebem achados onde o golangci-lint imprime só as issues de typecheck, e configurações sem o linter ativado não rodam nada.
+A regra bate com os 46 casos da sua especificação de caixa-preta (`lint/rules/namedresult/SPEC.md`), byte a byte em 41. Os outros 5 são o comportamento compartilhado do vxlint: um arquivo que não faz parse é um erro de carregamento, pacotes que não passam na checagem de tipos ainda recebem achados onde o golangci-lint imprime só as issues de typecheck, e configurações sem o linter ativado não rodam nada.
 
 {/* i18n-section:6dd1338b0554 */}
 

@@ -90,9 +90,9 @@ func (d *doc) list(m map[string]any, key string) []any {
 		return nil
 	case []any:
 		return v
+	default:
+		return []any{v}
 	}
-	d.fail(key, "a list")
-	return nil
 }
 
 func (d *doc) strs(m map[string]any, key string) []string {

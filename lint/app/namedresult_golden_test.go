@@ -18,17 +18,11 @@ import (
 const namedresultSpecRoot = "../rules/namedresult/testdata/spec"
 
 var namedresultDivergences = map[string]string{
-	"17-report-error-in-defer-quoted-hex-string": "#485: a string ParseBool rejects is a configuration error with exit 2 and vxlint's own message; golangci-lint 2.15.0 exits 3",
-	"18-report-error-in-defer-yaml-word-yes":     "#485: a string ParseBool rejects is a configuration error with exit 2; golangci-lint 2.15.0 exits 3",
-	"19-report-error-in-defer-a-list":            "#485: a list for a bool setting is a configuration error with exit 2; golangci-lint 2.15.0 exits 3",
-	"22-allow-unused-yaml-word-yes":              "#485: a string ParseBool rejects is a configuration error with exit 2; golangci-lint 2.15.0 exits 3",
-	"40-allow-unused-quoted-hex-string":          "#485: a string ParseBool rejects is a configuration error with exit 2; golangci-lint 2.15.0 exits 3",
-	"41-allow-unused-a-list":                     "#485: a list for a bool setting is a configuration error with exit 2; golangci-lint 2.15.0 exits 3",
-	"28-syntax-error":                            "#498, #504: a file that does not parse is a vxlint load error (stderr, exit 2); golangci-lint prints typecheck issues (exit 1) and runs no linter anywhere",
-	"29-type-error":                              "#528: golangci-lint reports only the typecheck issues when a package does not type-check; vxlint reports the named results of the files it parses and prints no typecheck line",
-	"44-type-error-only":                         "#528: the same silence on a type error; vxlint reports the named results and prints no typecheck line",
-	"45-unresolved-import-only":                  "#528: the same silence on an unresolved import; vxlint reports the named results and prints no typecheck line",
-	"30-not-enabled":                             "#517: settings without the linter enabled run nothing and exit 0; golangci-lint 2.15.0 exits 3 with no linters enabled",
+	"28-syntax-error":           "#498, #504: a file that does not parse is a vxlint load error (stderr, exit 2); golangci-lint prints typecheck issues (exit 1) and runs no linter anywhere",
+	"29-type-error":             "#528: golangci-lint reports only the typecheck issues when a package does not type-check; vxlint reports the named results of the files it parses and prints no typecheck line",
+	"44-type-error-only":        "#528: the same silence on a type error; vxlint reports the named results and prints no typecheck line",
+	"45-unresolved-import-only": "#528: the same silence on an unresolved import; vxlint reports the named results and prints no typecheck line",
+	"30-not-enabled":            "#517: settings without the linter enabled run nothing and exit 0; golangci-lint 2.15.0 exits 3 with no linters enabled",
 }
 
 var namedresultFailures = map[string]string{
