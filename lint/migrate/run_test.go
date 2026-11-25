@@ -130,3 +130,15 @@ func TestNoLintersEnabledFailsAsGolangciLint(t *testing.T) {
 		}
 	}
 }
+
+func TestDefaultFastSelectsOnlyFastLinters(t *testing.T) {
+	res, err := golangciIn(t, "version: \"2\"\nlinters:\n  default: fast\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range []string{"revive", "bodyclose"} {
+		if strings.Contains(res.Config, "  - "+n+"\n") {
+			t.Fatalf("default fast must not run %s, which golangci-lint 2.15.0 leaves out of it:\n%s", n, res.Config)
+		}
+	}
+}

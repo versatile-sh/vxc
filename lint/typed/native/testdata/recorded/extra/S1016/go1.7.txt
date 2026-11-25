@@ -1,0 +1,2 @@
+S1016 shapes/shapes.go:17:6..155: "should convert b (type B) to C instead of using struct literal" category="" url="" fix "Use type conversion" [shapes/shapes.go:17:6..155 -> "C(b)"]
+S1016 shapes/shapes.go:18:6..170: "should convert c (type C) to B instead of using struct literal" category="" url="" fix "Use type conversion" [shapes/shapes.go:18:6..170 -> "B(c)"]

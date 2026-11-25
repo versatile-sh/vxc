@@ -16,6 +16,8 @@ var jsonNoise = []struct {
 	{regexp.MustCompile(`"Time":"[^"]*"`), `"Time":"T"`},
 	{regexp.MustCompile(`"Elapsed":[0-9.e+-]+`), `"Elapsed":0`},
 	{regexp.MustCompile(`[0-9]+\.[0-9]+s`), `Ns`},
+	{regexp.MustCompile(`\([0-9]+(\.[0-9]+)?[a-z]+\)`), `(Ns)`},
+	{regexp.MustCompile(`, [0-9]+ (second|minute)s?\]`), `, N]`},
 	{regexp.MustCompile(`goroutine [0-9]+`), `goroutine N`},
 	{regexp.MustCompile(`\+0x[0-9a-f]+`), ``},
 	{regexp.MustCompile(`0x[0-9a-f]+`), `0xH`},

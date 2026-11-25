@@ -1,0 +1,5 @@
+S1031 CheckNilCheckAroundRange/LintNilCheckAroundRange.go:21:2..305: "unnecessary nil check around range" category="" url=""
+S1031 CheckNilCheckAroundRange/LintNilCheckAroundRange.go:28:2..448: "unnecessary nil check around range" category="" url=""
+wastedassign CheckNilCheckAroundRange/LintNilCheckAroundRange.go:10:3..0: "assigned to s, but reassigned without using the value" category="" url=""
+wastedassign CheckNilCheckAroundRange/LintNilCheckAroundRange.go:17:4..0: "assigned to s, but reassigned without using the value" category="" url=""
+wastedassign CheckNilCheckAroundRange/LintNilCheckAroundRange.go:23:4..0: "assigned to s, but reassigned without using the value" category="" url=""

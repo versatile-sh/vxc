@@ -1,0 +1,7 @@
+S1032 CheckSortHelpers/LintSortHelpers.go:13:2..258: "should use sort.Ints(...) instead of sort.Sort(sort.IntSlice(...))" category="" url=""
+S1032 CheckSortHelpers/LintSortHelpers.go:18:2..346: "should use sort.Float64s(...) instead of sort.Sort(sort.Float64Slice(...))" category="" url=""
+S1032 CheckSortHelpers/LintSortHelpers.go:23:2..436: "should use sort.Strings(...) instead of sort.Sort(sort.StringSlice(...))" category="" url=""
+S1032 CheckSortHelpers/LintSortHelpers.go:52:2..859: "should use sort.Ints(...) instead of sort.Sort(sort.IntSlice(...))" category="" url=""
+S1032 CheckSortHelpers/LintSortHelpers.go:53:2..910: "should use sort.Ints(...) instead of sort.Sort(sort.IntSlice(...))" category="" url=""
+S1032 CheckSortHelpers/LintSortHelpers.go:59:3..1002: "should use sort.Ints(...) instead of sort.Sort(sort.IntSlice(...))" category="" url=""
+S1032 CheckSortHelpers/LintSortHelpers.go:65:2..1093: "should use sort.Ints(...) instead of sort.Sort(sort.IntSlice(...))" category="" url=""

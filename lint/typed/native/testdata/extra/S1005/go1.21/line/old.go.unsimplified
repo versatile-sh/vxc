@@ -1,0 +1,8 @@
+//go:build go1.3
+
+package line
+
+func old(m map[int]int) {
+	for _ = range m {
+	}
+}

@@ -1,0 +1,8 @@
+SA4024 CheckBuiltinZeroComparison/CheckBuiltinZeroComparison.go:11:7..159: "builtin function len does not return negative values" category="" url=""
+SA4024 CheckBuiltinZeroComparison/CheckBuiltinZeroComparison.go:15:6..221: "builtin function len does not return negative values" category="" url=""
+SA4024 CheckBuiltinZeroComparison/CheckBuiltinZeroComparison.go:19:10..288: "builtin function len does not return negative values" category="" url=""
+SA4024 CheckBuiltinZeroComparison/CheckBuiltinZeroComparison.go:21:5..328: "builtin function cap does not return negative values" category="" url=""
+SA4024 CheckBuiltinZeroComparison/CheckBuiltinZeroComparison.go:26:7..429: "builtin function cap does not return negative values" category="" url=""
+SA4024 CheckBuiltinZeroComparison/CheckBuiltinZeroComparison.go:30:6..491: "builtin function cap does not return negative values" category="" url=""
+SA4024 CheckBuiltinZeroComparison/CheckBuiltinZeroComparison.go:34:10..558: "builtin function cap does not return negative values" category="" url=""
+SA4024 CheckBuiltinZeroComparison/CheckBuiltinZeroComparison.go:6:5..58: "builtin function len does not return negative values" category="" url=""

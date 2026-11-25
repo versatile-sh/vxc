@@ -1,0 +1,11 @@
+version: "2"
+linters:
+  default: none
+  enable: [gochecknoinits, govet]
+  
+severity:
+  default: error
+  rules:
+    - linters: [govet]
+      path-except: "("
+      severity: warning

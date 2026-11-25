@@ -1,0 +1,7 @@
+# golangci-lint 2.15.0: golangci-lint run ./... with this file as .golangci.yml; exit 3
+Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:
+
+* cannot parse 'output.formats.tab.colors' as bool: strconv.ParseBool: parsing "abc": invalid syntax
+The command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:
+
+* cannot parse 'output.formats.tab.colors' as bool: strconv.ParseBool: parsing "abc": invalid syntax

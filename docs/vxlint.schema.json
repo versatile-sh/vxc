@@ -13,7 +13,7 @@
     "levels": {
       "type": "object",
       "propertyNames": {
-        "enum": ["doc-comment", "adr-ref", "clock-seam", "env-root", "layout", "no-init", "forbid-call", "deny-import", "slice-remove-in-loop", "regexp-on-hot-path", "fmt-on-hot-path", "max-line-length", "blank-assign", "named-result", "import-policy", "file-header", "nolint-unused"]
+        "enum": ["doc-comment", "adr-ref", "clock-seam", "env-root", "layout", "no-init", "forbid-call", "deny-import", "slice-remove-in-loop", "regexp-on-hot-path", "fmt-on-hot-path", "max-line-length", "blank-assign", "named-result", "import-policy", "file-header", "decl-groups", "nolint-unused"]
       },
       "additionalProperties": { "$ref": "#/definitions/level" }
     },
@@ -152,6 +152,20 @@
             }
           }
         },
+        "decl-groups": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "import-require-single-import": { "description": "Report a second top-level import declaration in a file.", "type": "boolean" },
+            "import-require-grouping": { "description": "Report a top-level import declaration without parentheses.", "type": "boolean" },
+            "const-require-single-const": { "description": "Report a second top-level const declaration in a file.", "type": "boolean" },
+            "const-require-grouping": { "description": "Report a top-level const declaration without parentheses.", "type": "boolean" },
+            "type-require-single-type": { "description": "Report a second top-level type declaration in a file.", "type": "boolean" },
+            "type-require-grouping": { "description": "Report a top-level type declaration without parentheses.", "type": "boolean" },
+            "var-require-single-var": { "description": "Report a second top-level var declaration in a file.", "type": "boolean" },
+            "var-require-grouping": { "description": "Report a top-level var declaration without parentheses.", "type": "boolean" }
+          }
+        },
         "nolint-unused": {
           "type": "object",
           "additionalProperties": false,
@@ -218,7 +232,7 @@
       }
     },
     "rules": {
-      "description": "Level of each rule; a rule that is not listed takes the level of its category, else is on at error, except nolint-unused, blank-assign, named-result, import-policy, file-header and the perf rules, which are off.",
+      "description": "Level of each rule; a rule that is not listed takes the level of its category, else is on at error, except nolint-unused, blank-assign, named-result, import-policy, file-header, decl-groups and the perf rules, which are off.",
       "$ref": "#/definitions/levels"
     },
     "options": {
@@ -335,6 +349,23 @@
           "path-except": { "description": "Expression; findings in files that do not match it are dropped.", "type": "string", "format": "regex" },
           "text": { "description": "Expression matched on the message.", "type": "string", "format": "regex" },
           "source": { "description": "Expression matched on the line of source the finding points at.", "type": "string", "format": "regex" }
+        }
+      }
+    },
+    "severities": {
+      "description": "The level of the findings that match, as a golangci-lint severity rule does; the first matching rule wins. Every field you set must match; expressions are unanchored and case sensitive; without linters a rule covers every linter.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["level"],
+        "properties": {
+          "linters": { "description": "The rules or typed linters whose findings are re-levelled.", "type": "array", "items": { "type": "string" } },
+          "path": { "description": "Expression matched on the slash path of the file relative to the config folder.", "type": "string", "format": "regex" },
+          "path-except": { "description": "Expression; findings in files that do not match it are re-levelled.", "type": "string", "format": "regex" },
+          "text": { "description": "Expression matched on the message.", "type": "string", "format": "regex" },
+          "source": { "description": "Expression matched on the line of source the finding points at.", "type": "string", "format": "regex" },
+          "level": { "description": "warn or error.", "enum": ["warn", "error"] }
         }
       }
     }

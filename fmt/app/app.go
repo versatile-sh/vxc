@@ -56,6 +56,9 @@ var ErrChanged = errors.New("files are not formatted")
 // ErrFailed is returned when a file could not be read, parsed or written, so main exits with status 2.
 var ErrFailed = errors.New("some files failed")
 
+// ErrFatal is returned when a file has no package clause under a golangci-lint configuration, so main exits with status 3.
+var ErrFatal = errors.New("failed to process files")
+
 type mode int
 
 const (
@@ -132,7 +135,7 @@ func Main(args []string, in io.Reader, out, errOut io.Writer, getenv func(string
 	}
 	idx := &gomod.Index{Dir: cacheDir}
 	src := &gomod.Source{Project: proj, Index: idx}
-	pipe, err := pipeline(cfg, proj, src)
+	pipe, err := pipeline(cfg, proj, src, cfg.Path != "" || cfg.Enabled(config.Gci))
 	if err != nil {
 		return err
 	}
@@ -318,9 +321,9 @@ func chooseConfig(o *options, errOut io.Writer) (*config.Config, string, error) 
 	return c, src.Section.String(), err
 }
 
-func pipeline(cfg *config.Config, proj *gomod.Project, src *gomod.Source) (*format.Pipeline, error) {
+func pipeline(cfg *config.Config, proj *gomod.Project, src *gomod.Source, warn bool) (*format.Pipeline, error) {
 	s := cfg.Settings
-	p := &format.Pipeline{Project: proj, Source: src, TokenCheck: s.GoFmt.TokenCheck == nil || *s.GoFmt.TokenCheck}
+	p := &format.Pipeline{Warn: warn, Project: proj, Source: src, TokenCheck: s.GoFmt.TokenCheck == nil || *s.GoFmt.TokenCheck}
 	if cfg.Enabled(config.GoFmt) {
 		g := &format.GoFmt{Simplify: s.GoFmt.Simplify == nil || *s.GoFmt.Simplify}
 		for _, r := range s.GoFmt.RewriteRules {
@@ -490,9 +493,16 @@ func (r *runner) hold(size int64) func() {
 }
 
 type result struct {
-	text    []byte
-	err     error
-	changed bool
+	text     []byte
+	err      error
+	changed  bool
+	warnings []string
+}
+
+func warn(w io.Writer, msgs []string) {
+	for _, m := range msgs {
+		fmt.Fprintf(w, "level=warning msg=%s\n", strconv.Quote(m))
+	}
 }
 
 func (r *runner) stdin(in io.Reader) error {
@@ -508,6 +518,7 @@ func (r *runner) stdin(in io.Reader) error {
 	if err != nil {
 		return err
 	}
+	warn(r.errOut, res.Warnings)
 	res.Out = r.limit(src, res.Out)
 	var buf bytes.Buffer
 	changed := !bytes.Equal(src, res.Out)
@@ -563,13 +574,23 @@ func (r *runner) files(paths []string) error {
 		results[index[d.path]] = d.res
 	}
 	failed := walkErr != nil
-	changed := false
+	changed, fatal := false, false
 	for _, res := range results {
+		var pe *format.ParseError
+		if errors.As(res.err, &pe) {
+			if !fatal {
+				msg := "failed to process files: failed to parse file: " + pe.Error()
+				fmt.Fprintf(r.errOut, "Error: %s\nThe command is terminated due to an error: %s\n", msg, msg)
+			}
+			fatal = true
+			continue
+		}
 		if res.err != nil {
 			printError(r.errOut, res.err)
 			failed = true
 			continue
 		}
+		warn(r.errOut, res.warnings)
 		changed = changed || res.changed
 		if len(res.text) > 0 {
 			if _, err := r.out.Write(res.text); err != nil {
@@ -595,6 +616,8 @@ func (r *runner) files(paths []string) error {
 			r.cached.Load(), r.fast.Load(), r.slow.Load(), r.changed.Load(), r.failed.Load())
 	}
 	switch {
+	case fatal:
+		return ErrFatal
 	case failed:
 		return ErrFailed
 	case changed && r.failsOnChange():
@@ -692,13 +715,13 @@ func (r *runner) one(c *format.Checker, f walk.File) result {
 		r.slow.Add(1)
 	}
 	if !res.Changed {
-		if r.cache != nil && r.o.lines == nil {
+		if r.cache != nil && r.o.lines == nil && len(res.Warnings) == 0 {
 			r.cache.Put(f.Path, info, key, res.Local, scope(f, src))
 		}
 		if r.o.mode == modePrint {
-			return result{text: bytes.Clone(src)}
+			return result{text: bytes.Clone(src), warnings: res.Warnings}
 		}
-		return result{}
+		return result{warnings: res.Warnings}
 	}
 	r.changed.Add(1)
 	if r.cache != nil {

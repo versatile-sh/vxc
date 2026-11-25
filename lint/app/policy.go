@@ -56,9 +56,11 @@ func chooseConfig(f configFlags, root, modRoot string, warn io.Writer) (*rules.C
 		return nil, nil, "", errors.New("-config and -no-config cannot be used together")
 	case f.none:
 		return nil, nil, "none (-no-config): built-in defaults", nil
-	case f.path != "" && slices.Contains(migrate.GolangciNames, filepath.Base(f.path)):
-		dir := filepath.Dir(f.path)
-		return golangci(dir, dir, warn)
+	case f.path != "" && migrate.UnsupportedType(f.path) != "":
+		err := fmt.Errorf("can't load config: can't read viper config: Unsupported Config Type %q", migrate.UnsupportedType(f.path))
+		return nil, nil, "", asConfigError(err)
+	case f.path != "" && migrate.IsGolangci(f.path):
+		return golangci(root, modRoot, f.path, warn)
 	case f.path != "":
 		sec, err := config.Open(f.path, "lint", warn)
 		if err != nil {
@@ -75,7 +77,7 @@ func chooseConfig(f configFlags, root, modRoot string, warn io.Writer) (*rules.C
 	case f.explicit:
 		return nil, nil, "none: -rules or -typed names what runs, so no .golangci.yml is read", nil
 	}
-	return golangci(root, modRoot, warn)
+	return golangci(root, modRoot, "", warn)
 }
 
 func parseSection(sec config.Section, warn io.Writer) (*rules.Config, *delegation, string, error) {
@@ -86,8 +88,8 @@ func parseSection(sec config.Section, warn io.Writer) (*rules.Config, *delegatio
 	return cfg, nil, sec.String(), err
 }
 
-func golangci(dir, modRoot string, warn io.Writer) (*rules.Config, *delegation, string, error) {
-	cfg, d, err := readThrough(dir, modRoot, warn)
+func golangci(dir, modRoot, file string, warn io.Writer) (*rules.Config, *delegation, string, error) {
+	cfg, d, err := readThrough(dir, modRoot, file, warn)
 	err = asConfigError(err)
 	if d == nil {
 		return cfg, nil, "none: built-in defaults", err
@@ -95,8 +97,8 @@ func golangci(dir, modRoot string, warn io.Writer) (*rules.Config, *delegation, 
 	return cfg, d, d.config + " (golangci-lint config, read through)", err
 }
 
-func readThrough(dir, modRoot string, warn io.Writer) (*rules.Config, *delegation, error) {
-	res, ok, err := migrate.Golangci(dir, modRoot)
+func readThrough(dir, modRoot, file string, warn io.Writer) (*rules.Config, *delegation, error) {
+	res, ok, err := migrate.GolangciFile(dir, modRoot, file)
 	if err != nil || !ok {
 		return nil, nil, err
 	}
@@ -116,7 +118,7 @@ func readThrough(dir, modRoot string, warn io.Writer) (*rules.Config, *delegatio
 		}
 	}
 	cfg, err := rules.Parse(res.Path(), []byte(res.Config))
-	return cfg, &delegation{config: src, linters: res.Delegate, generated: res.Generated, exitCode: res.ExitCode}, err
+	return cfg, &delegation{config: src, linters: res.Delegate, generated: res.Generated, exitCode: res.ExitCode, output: res.Output}, err
 }
 
 func selectRules(spec string, cfg *rules.Config) ([]port.SyntaxRule, *rules.Config, error) {
@@ -200,7 +202,7 @@ func newFilter(cfg *rules.Config, chosen []port.SyntaxRule, ignoreNolint bool) (
 	}
 	return func(f port.File, fset *token.FileSet, found []port.Finding) []port.Finding {
 		rel := cfg.Rel(f.Path)
-		found = levelled(cfg, rel, dropExcluded(cfg, rel, f.Path, f.Src, found))
+		found = severities(cfg, rel, f.Path, f.Src, levelled(cfg, rel, dropExcluded(cfg, rel, f.Path, f.Src, found)))
 		if ignoreNolint || f.Src != nil && !relevant(f.Src) {
 			return found
 		}
@@ -236,13 +238,10 @@ func judgeDirectives(cfg *rules.Config, rel string, fset *token.FileSet, f *ast.
 	return levelled(cfg, rel, out)
 }
 
-func dropExcluded(cfg *rules.Config, rel, file string, src []byte, in []port.Finding) []port.Finding {
-	if cfg == nil || len(cfg.Exclusions) == 0 || len(in) == 0 {
-		return in
-	}
+func sourceLines(file string, src []byte) func(n int) func() string {
 	var lines []string
 	loaded := false
-	lineAt := func(n int) func() string {
+	return func(n int) func() string {
 		return func() string {
 			if !loaded {
 				loaded = true
@@ -257,6 +256,13 @@ func dropExcluded(cfg *rules.Config, rel, file string, src []byte, in []port.Fin
 			return strings.TrimSuffix(lines[n-1], "\r")
 		}
 	}
+}
+
+func dropExcluded(cfg *rules.Config, rel, file string, src []byte, in []port.Finding) []port.Finding {
+	if cfg == nil || len(cfg.Exclusions) == 0 || len(in) == 0 {
+		return in
+	}
+	lineAt := sourceLines(file, src)
 	out := in[:0]
 	for _, k := range in {
 		if !cfg.Excluding(k.Rule, rel, k.Message, lineAt(k.Pos.Line)) {
@@ -264,6 +270,22 @@ func dropExcluded(cfg *rules.Config, rel, file string, src []byte, in []port.Fin
 		}
 	}
 	return out
+}
+
+func severities(cfg *rules.Config, rel, file string, src []byte, in []port.Finding) []port.Finding {
+	if cfg == nil || len(cfg.Severities) == 0 {
+		return in
+	}
+	lineAt := sourceLines(file, src)
+	for i := range in {
+		if lv, ok := cfg.SeverityOf(in[i].Rule, rel, in[i].Message, lineAt(in[i].Pos.Line)); ok {
+			in[i].Severity = port.Error
+			if lv == config.Warn {
+				in[i].Severity = port.Warn
+			}
+		}
+	}
+	return in
 }
 
 func (t Tool) pinYear(cfg *rules.Config) {
