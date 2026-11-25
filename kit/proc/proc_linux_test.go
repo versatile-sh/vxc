@@ -62,8 +62,15 @@ func spawnParent(t *testing.T, env ...string) (*exec.Cmd, int, int) {
 		t.Fatalf("parent said %q: %v", line, err)
 	}
 	f := strings.Fields(line)
-	child, _ := strconv.Atoi(f[0])
-	grand, _ := strconv.Atoi(f[1])
+	if len(f) < 2 {
+		t.Fatalf("spawnParent: bad pid line %q", line)
+	}
+	child, err1 := strconv.Atoi(f[0])
+	grand, err2 := strconv.Atoi(f[1])
+	if err1 != nil || err2 != nil || child <= 1 || grand <= 1 {
+		t.Fatalf("spawnParent: bad pid line %q", line)
+	}
+	t.Cleanup(func() { _ = syscall.Kill(grand, syscall.SIGKILL); _ = syscall.Kill(child, syscall.SIGKILL) })
 	return cmd, child, grand
 }
 
