@@ -1,0 +1,32 @@
+tool: vxlint
+peers: golangci-lint
+category: failure
+tags: peers exclusions errcheck read-through
+summary: a text that does not compile is an error
+expect.vxlint: invalid text regex
+expect.golangci-lint: invalid text regex
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "os"
+
+func F() { os.Remove("x") }
+
+func init() {}
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [errcheck, gochecknoinits]
+  exclusions:
+    generated: strict
+    presets: []
+    rules:
+      - text: '('
+        linters: [errcheck]
+issues:
+  uniq-by-line: false
