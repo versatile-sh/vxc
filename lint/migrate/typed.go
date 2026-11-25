@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/versatile-sh/vxc/kit/nolint"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
@@ -132,4 +133,21 @@ func staticcheckChecks(checks []string, family string) []string {
 		return []string{"staticcheck"}
 	}
 	return out
+}
+
+func (p *plan) nolintlint(d *doc, s map[string]any, use func(string, string, Status, string)) {
+	o := nolint.Options{AllowUnused: d.flag(s, "allow-unused"), RequireExplanation: d.flag(s, "require-explanation"), RequireSpecific: d.flag(s, "require-specific")}
+	switch v := s["allow-no-explanation"].(type) {
+	case string:
+		o.AllowNoExplanation = []string{v}
+	default:
+		o.AllowNoExplanation = d.strs(s, "allow-no-explanation")
+	}
+	if o.AllowUnused && !o.Style() {
+		return
+	}
+	if o.AllowUnused || o.Style() {
+		p.nolint = &o
+	}
+	use("nolintlint", "nolint-unused", Partial, "reports a nolint directive that silences nothing, only for vxlint rules; require-specific and require-explanation are read, a malformed directive or one with a leading space is not checked")
 }
