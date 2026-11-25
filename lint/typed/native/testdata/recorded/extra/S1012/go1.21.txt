@@ -11,3 +11,5 @@ S1012 shapes/shapes.go:28:6..591: "should use time.Since instead of time.Now().S
 S1012 shapes/shapes.go:35:6..758: "should use time.Since instead of time.Now().Sub" category="" url="" fix "Replace with call to time.Since" [shapes/shapes.go:35:6..758 -> "time.Since(t)"]
 S1012 shapes/shapes.go:45:8..928: "should use time.Since instead of time.Now().Sub" category="" url="" fix "Replace with call to time.Since" [shapes/shapes.go:45:8..928 -> "time.Since(t)"]
 S1012 shapes/shapes.go:46:9..954: "should use time.Since instead of time.Now().Sub" category="" url="" fix "Replace with call to time.Since" [shapes/shapes.go:46:9..954 -> "time.Since(t)"]
+S1024 shapes/shapes.go:27:6..541: "should use time.Until instead of t.Sub(time.Now())" category="" url="" fix "Replace with call to time.Until" [shapes/shapes.go:27:6..541 -> "time.Until(time.Now())"]
+S1024 shapes/shapes.go:31:6..683: "should use time.Until instead of t.Sub(time.Now())" category="" url="" fix "Replace with call to time.Until" [shapes/shapes.go:31:6..683 -> "time.Until(t)"]

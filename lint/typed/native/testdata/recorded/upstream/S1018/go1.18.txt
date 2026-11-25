@@ -1,0 +1,1 @@
+S1018 CheckLoopSlide/generics.go:8:2..97: "should use copy() instead of loop for sliding slice elements" category="" url="" fix "Use copy() instead of loop" [CheckLoopSlide/generics.go:8:2..198 -> "copy(bs[:n], bs[offset:])"]

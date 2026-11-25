@@ -1,0 +1,1 @@
+S1010 CheckSlicing/slicing.go:5:9..53: "should omit second index in slice, s[a:len(s)] is identical to s[a:]" category="" url="" fix "Simplify slice expression" [CheckSlicing/slicing.go:5:9..53 -> ""]

@@ -1,0 +1,34 @@
+S1000 shapes/dot.go:6:2..66: "should use a simple channel send/receive instead of select with a single case" category="" url=""
+S1000 shapes/review.go:21:2..239: "should use a simple channel send/receive instead of select with a single case" category="" url=""
+S1000 shapes/review.go:25:2..291: "should use a simple channel send/receive instead of select with a single case" category="" url=""
+S1000 shapes/review.go:7:2..145: "should use for range instead of for { select {} }" category="" url=""
+S1000 shapes/shapes.go:13:2..159: "should use a simple channel send/receive instead of select with a single case" category="" url=""
+S1000 shapes/shapes.go:16:2..195: "should use a simple channel send/receive instead of select with a single case" category="" url=""
+S1000 shapes/shapes.go:20:2..240: "should use a simple channel send/receive instead of select with a single case" category="" url=""
+S1000 shapes/shapes.go:23:2..278: "should use a simple channel send/receive instead of select with a single case" category="" url=""
+S1000 shapes/shapes.go:26:2..316: "should use a simple channel send/receive instead of select with a single case" category="" url=""
+S1000 shapes/shapes.go:29:2..354: "should use a simple channel send/receive instead of select with a single case" category="" url=""
+S1000 shapes/shapes.go:32:2..392: "should use a simple channel send/receive instead of select with a single case" category="" url=""
+S1000 shapes/shapes.go:35:2..426: "should use a simple channel send/receive instead of select with a single case" category="" url=""
+S1000 shapes/shapes.go:40:2..492: "should use a simple channel send/receive instead of select with a single case" category="" url=""
+S1000 shapes/shapes.go:52:2..633: "should use a simple channel send/receive instead of select with a single case" category="" url=""
+S1000 shapes/shapes.go:55:2..656: "should use a simple channel send/receive instead of select with a single case" category="" url=""
+S1000 shapes/shapes.go:58:2..691: "should use a simple channel send/receive instead of select with a single case" category="" url=""
+S1000 shapes/shapes.go:61:2..721: "should use a simple channel send/receive instead of select with a single case" category="" url=""
+S1000 shapes/shapes.go:65:2..778: "should use a simple channel send/receive instead of select with a single case" category="" url=""
+S1000 shapes/shapes.go:68:2..809: "should use a simple channel send/receive instead of select with a single case" category="" url=""
+S1000 shapes/shapes.go:72:2..840: "should use a simple channel send/receive instead of select with a single case" category="" url=""
+S1000 shapes/shapes.go:76:2..927: "should use for range instead of for { select {} }" category="" url=""
+S1037 shapes/dot.go:6:2..66: "should use time.Sleep instead of elaborate way of sleeping" category="" url="" fix "Use time.Sleep" [shapes/dot.go:6:2..89 -> "time.Sleep(d)"]
+S1037 shapes/review.go:21:2..239: "should use time.Sleep instead of elaborate way of sleeping" category="" url=""
+S1037 shapes/review.go:25:2..291: "should use time.Sleep instead of elaborate way of sleeping" category="" url="" fix "Use time.Sleep" [shapes/review.go:25:2..321 -> "time.Sleep(d)"]
+S1037 shapes/review.go:8:3..96: "should use time.Sleep instead of elaborate way of sleeping" category="" url=""
+S1037 shapes/shapes.go:13:2..159: "should use time.Sleep instead of elaborate way of sleeping" category="" url="" fix "Use time.Sleep" [shapes/shapes.go:13:2..187 -> "time.Sleep(d)"]
+S1037 shapes/shapes.go:16:2..195: "should use time.Sleep instead of elaborate way of sleeping" category="" url=""
+S1037 shapes/shapes.go:20:2..240: "should use time.Sleep instead of elaborate way of sleeping" category="" url="" fix "Use time.Sleep" [shapes/shapes.go:20:2..270 -> "time.Sleep(d)"]
+S1037 shapes/shapes.go:23:2..278: "should use time.Sleep instead of elaborate way of sleeping" category="" url="" fix "Use time.Sleep" [shapes/shapes.go:23:2..308 -> "time.Sleep(d)"]
+S1037 shapes/shapes.go:26:2..316: "should use time.Sleep instead of elaborate way of sleeping" category="" url="" fix "Use time.Sleep" [shapes/shapes.go:26:2..346 -> "time.Sleep(d)"]
+S1037 shapes/shapes.go:29:2..354: "should use time.Sleep instead of elaborate way of sleeping" category="" url="" fix "Use time.Sleep" [shapes/shapes.go:29:2..384 -> "time.Sleep(d)"]
+S1037 shapes/shapes.go:32:2..392: "should use time.Sleep instead of elaborate way of sleeping" category="" url="" fix "Use time.Sleep" [shapes/shapes.go:32:2..418 -> "time.Sleep(d)"]
+S1037 shapes/shapes.go:72:2..840: "should use time.Sleep instead of elaborate way of sleeping" category="" url=""
+S1037 shapes/shapes.go:77:3..894: "should use time.Sleep instead of elaborate way of sleeping" category="" url="" fix "Use time.Sleep" [shapes/shapes.go:77:3..924 -> "time.Sleep(d)"]

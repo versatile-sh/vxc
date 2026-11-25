@@ -1,0 +1,5 @@
+S1023 CheckRedundantBreak/LintRedundantBreak.go:7:3..70: "redundant break statement" category="" url=""
+S1023 CheckRedundantReturn/LintRedundantReturn.go:33:2..312: "redundant return statement" category="" url=""
+S1023 CheckRedundantReturn/LintRedundantReturn.go:38:3..380: "redundant return statement" category="" url=""
+S1023 CheckRedundantReturn/LintRedundantReturn.go:4:2..33: "redundant return statement" category="" url=""
+S1023 CheckRedundantReturn/LintRedundantReturn.go:8:2..91: "redundant return statement" category="" url=""

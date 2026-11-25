@@ -1,3 +1,4 @@
+S1021 CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:71:2..927: "should merge variable declaration with assignment on next line" category="" url="" fix "Merge declaration with assignment" [CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:71:2..948 -> "var x sync.Locker = new(sync.Mutex)"]
 SA2001 CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:19:2..221: "empty critical section" category="" url=""
 SA2001 CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:25:2..314: "empty critical section" category="" url=""
 SA2001 CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:28:2..374: "empty critical section" category="" url=""

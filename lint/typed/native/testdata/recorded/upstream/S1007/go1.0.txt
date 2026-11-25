@@ -1,0 +1,2 @@
+S1007 CheckRegexpRaw/regexp-raw.go:11:21..156: "should use raw string (`...`) with regexp.MustCompile to avoid having to escape twice" category="" url=""
+S1007 CheckRegexpRaw/regexp-raw.go:12:17..230: "should use raw string (`...`) with regexp.Compile to avoid having to escape twice" category="" url=""
