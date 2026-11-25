@@ -82,6 +82,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - `vxtest -all -dry-run` prints the selection and runs nothing, as `-dry-run` says; it ran every test.
 - vxtest rejects a relative cache directory (`-cache`, `VXTEST_CACHE` or the config file) with one usage error and exit 2, as `go` rejects a relative `GOCACHE`; every package failed with `fork/exec ../c/bin/...: no such file or directory`, because each test binary runs in its package directory.
 - `vxfmt lsp` answers a `Content-Length` over 1 GiB with an error and reads a message in chunks, instead of panicking in `make` on a length near the integer range and reserving the declared size at once.
+- A golangci-lint config read directly applies `run.issues-exit-code` and `run.go`, as golangci-lint 2.15.0 does. A run with findings exits with the configured status (`0` exits 0, `5` exits 5, values decoded as golangci-lint decodes them: `2.5` is 2, `"0x10"` 16) instead of always 1, and a delegated linter with findings no longer fails the run with exit 2 (`golangci-lint for dogsled: exit status 5`). `run.go` of 1.22 or later (not a pre-release such as `1.22rc1`) turns govet's `loopclosure` off, so a `go 1.21` module no longer gets its findings; a malformed or too new `run.go` is an error, as in golangci-lint. A value golangci-lint refuses exits 2 where golangci-lint exits 3.
 
 ### Changed
 

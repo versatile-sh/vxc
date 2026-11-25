@@ -56,7 +56,9 @@ type doc struct {
 	err  error
 }
 
-func (d *doc) fail(key, want string) {
+func (d *doc) fail(key, want string) { d.failf(key, "%s must be %s", key, want) }
+
+func (d *doc) failf(key, format string, a ...any) {
 	if d.err != nil {
 		return
 	}
@@ -68,7 +70,7 @@ func (d *doc) fail(key, want string) {
 			break
 		}
 	}
-	d.err = fmt.Errorf("%s:%d: %s must be %s", d.path, line, key, want)
+	d.err = fmt.Errorf("%s:%d: %s", d.path, line, fmt.Sprintf(format, a...))
 }
 
 func (d *doc) obj(m map[string]any, key string) map[string]any {
