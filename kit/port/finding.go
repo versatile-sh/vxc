@@ -3,6 +3,7 @@ package port
 import (
 	"cmp"
 	"fmt"
+	"go/token"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -154,15 +155,31 @@ func (f Finding) IsRelated() bool {
 }
 
 // CapPerLinter keeps the first n findings of each linter in golangci-lint's cold-cache order: analyzer by analyzer, then
-// package directory, file, line and column. A related entry counts against the cap and sorts under its main's analyzer. It cuts before the output sort and returns the survivors in output order.
+// package directory, file, line and column. A related entry counts against the cap and follows its main, in emission order, wherever it is located. It cuts before the output sort and returns the survivors in output order.
 func CapPerLinter(fs []Finding, n int) []Finding {
 	sort.SliceStable(fs, func(i, j int) bool {
 		a, b := &fs[i], &fs[j]
 		if c := strings.Compare(analyzerOf(a), analyzerOf(b)); c != 0 {
 			return c < 0
 		}
-		if c := strings.Compare(filepath.Dir(a.Pos.Filename), filepath.Dir(b.Pos.Filename)); c != 0 {
+		ap, bp := a.capPos(), b.capPos()
+		if c := strings.Compare(filepath.Dir(ap.Filename), filepath.Dir(bp.Filename)); c != 0 {
 			return c < 0
+		}
+		if c := strings.Compare(ap.Filename, bp.Filename); c != 0 {
+			return c < 0
+		}
+		if c := cmp.Compare(ap.Line, bp.Line); c != 0 {
+			return c < 0
+		}
+		if c := cmp.Compare(ap.Column, bp.Column); c != 0 {
+			return c < 0
+		}
+		if a.Nth != b.Nth {
+			return a.Nth < b.Nth
+		}
+		if a.Nth != 0 {
+			return false
 		}
 		return CompareFindings(a, b) < 0
 	})
@@ -175,6 +192,13 @@ func CapPerLinter(fs []Finding, n int) []Finding {
 	}
 	SortFindings(out)
 	return out
+}
+
+func (f *Finding) capPos() token.Position {
+	if f.Nth > 0 && f.Main.Filename != "" {
+		return f.Main
+	}
+	return f.Pos
 }
 
 var staticcheckGroups = []string{"SA", "ST", "S", "QF"}

@@ -3,6 +3,7 @@ package port
 import (
 	"fmt"
 	"go/token"
+	"slices"
 	"testing"
 )
 
@@ -124,5 +125,40 @@ func TestCapPerLinterCountsRelatedEntriesUnderTheirAnalyzer(t *testing.T) {
 		if fmt.Sprint(lines) != fmt.Sprint(want) {
 			t.Errorf("cap %d: got lines %v, want %v", n, lines, want)
 		}
+	}
+}
+
+func TestCapPerLinterKeepsARelatedEntryBehindItsMainWhereverItIsLocated(t *testing.T) {
+	pos := func(line, col int) token.Position {
+		return token.Position{Filename: "p/a.go", Line: line, Column: col}
+	}
+	main := func(line int) Finding {
+		return Finding{Pos: pos(line, 25), Rule: "staticcheck", Message: "SA4023: this comparison is never true"}
+	}
+	lhs := func(line int) Finding {
+		return Finding{Pos: pos(line, 25), Main: pos(line, 25), Nth: 1, Rule: "staticcheck", Message: "SA4023" + RelatedInfo + "the lhs of the comparison is the 1st return value of this function call"}
+	}
+	callee := func(line, at int, name string) Finding {
+		return Finding{Pos: pos(at, 6), Main: pos(line, 25), Nth: 2, Rule: "staticcheck", Message: "SA4023" + RelatedInfo + "example.com/rel/p." + name + " never returns a nil interface value"}
+	}
+	in := []Finding{callee(25, 9, "newErr"), callee(27, 17, "newErr2"), main(25), lhs(25), main(27), lhs(27)}
+	want := map[int][]string{
+		1: {"25:25 SA4023: this comparison is never true"},
+		2: {"25:25 SA4023: this comparison is never true", "25:25 SA4023(related information): the lhs of the comparison is the 1st return value of this function call"},
+		3: {"9:6 SA4023(related information): example.com/rel/p.newErr never returns a nil interface value", "25:25 SA4023: this comparison is never true", "25:25 SA4023(related information): the lhs of the comparison is the 1st return value of this function call"},
+		4: {"9:6 SA4023(related information): example.com/rel/p.newErr never returns a nil interface value", "25:25 SA4023: this comparison is never true", "25:25 SA4023(related information): the lhs of the comparison is the 1st return value of this function call", "27:25 SA4023: this comparison is never true"},
+		5: {"9:6 SA4023(related information): example.com/rel/p.newErr never returns a nil interface value", "25:25 SA4023: this comparison is never true", "25:25 SA4023(related information): the lhs of the comparison is the 1st return value of this function call", "27:25 SA4023: this comparison is never true", "27:25 SA4023(related information): the lhs of the comparison is the 1st return value of this function call"},
+	}
+	for n, w := range want {
+		var got []string
+		for _, f := range CapPerLinter(append([]Finding(nil), in...), n) {
+			got = append(got, fmt.Sprintf("%d:%d %s", f.Pos.Line, f.Pos.Column, f.Message))
+		}
+		if !slices.Equal(got, w) {
+			t.Errorf("cap %d: got\n%q\nwant\n%q", n, got, w)
+		}
+	}
+	if got := CapPerLinter(append([]Finding(nil), in...), 6); len(got) != 6 {
+		t.Errorf("cap 6: got %d findings, want 6", len(got))
 	}
 }

@@ -120,6 +120,9 @@ func filterFile(cfg *rules.Config, root, cwd, file string, list []port.Finding, 
 	}
 	for i := range list {
 		list[i].Pos.Filename = display(root, cwd, list[i].Pos.Filename)
+		if list[i].Main.Filename != "" {
+			list[i].Main.Filename = display(root, cwd, list[i].Main.Filename)
+		}
 	}
 	return list, perr
 }
