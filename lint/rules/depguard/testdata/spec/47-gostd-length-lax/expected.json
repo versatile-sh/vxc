@@ -1,0 +1,122 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'net/http' is not allowed from list 'goslash': d",
+  "file": "a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'net/http' is not allowed from list 'net3': d",
+  "file": "a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'net/http' is not allowed from list 'strings7': d",
+  "file": "a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'net/http' is not allowed from list 'strings8': d",
+  "file": "a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'strings' is not allowed from list 'goslash': d",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 35
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'strings' is not allowed from list 'net3': d",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 35
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'strings' is not allowed from list 'net4': d",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 35
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'strings' is not allowed from list 'strict-net4': d",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 35
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'strings' is not allowed from list 'strings7': d",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 35
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go/types' is not allowed from list 'net3': d",
+  "file": "a.go",
+  "line": 6,
+  "column": 2,
+  "offset": 48
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go/types' is not allowed from list 'net4': d",
+  "file": "a.go",
+  "line": 6,
+  "column": 2,
+  "offset": 48
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go/types' is not allowed from list 'strict-net4': d",
+  "file": "a.go",
+  "line": 6,
+  "column": 2,
+  "offset": 48
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go/types' is not allowed from list 'strings7': d",
+  "file": "a.go",
+  "line": 6,
+  "column": 2,
+  "offset": 48
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go/types' is not allowed from list 'strings8': d",
+  "file": "a.go",
+  "line": 6,
+  "column": 2,
+  "offset": 48
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'x.com/a' is not allowed from list 'strict-net4'",
+  "file": "a.go",
+  "line": 7,
+  "column": 2,
+  "offset": 62
+ }
+]

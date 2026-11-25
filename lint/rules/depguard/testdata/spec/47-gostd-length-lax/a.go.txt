@@ -1,0 +1,8 @@
+package m
+
+import (
+	_ "net/http"
+	_ "strings"
+	_ "go/types"
+	_ "x.com/a"
+)

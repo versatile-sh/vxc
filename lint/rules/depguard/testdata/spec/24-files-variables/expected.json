@@ -1,0 +1,218 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'all': all",
+  "file": "a.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'empty-list': empty-list",
+  "file": "a.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'not-test': not-test",
+  "file": "a.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'all': all",
+  "file": "a_test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'empty-list': empty-list",
+  "file": "a_test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'test': test",
+  "file": "a_test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'all': all",
+  "file": "b_test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 23
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'empty-list': empty-list",
+  "file": "b_test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 23
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'test': test",
+  "file": "b_test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 23
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'all': all",
+  "file": "cmd/main.go",
+  "line": 3,
+  "column": 8,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'empty-list': empty-list",
+  "file": "cmd/main.go",
+  "line": 3,
+  "column": 8,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'not-test': not-test",
+  "file": "cmd/main.go",
+  "line": 3,
+  "column": 8,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'all': all",
+  "file": "sub/deep/d.go",
+  "line": 3,
+  "column": 8,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'empty-list': empty-list",
+  "file": "sub/deep/d.go",
+  "line": 3,
+  "column": 8,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'not-test': not-test",
+  "file": "sub/deep/d.go",
+  "line": 3,
+  "column": 8,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'all': all",
+  "file": "sub/deep/d_test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 26
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'empty-list': empty-list",
+  "file": "sub/deep/d_test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 26
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'test': test",
+  "file": "sub/deep/d_test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 26
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'all': all",
+  "file": "sub/s.go",
+  "line": 3,
+  "column": 8,
+  "offset": 20
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'empty-list': empty-list",
+  "file": "sub/s.go",
+  "line": 3,
+  "column": 8,
+  "offset": 20
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'not-test': not-test",
+  "file": "sub/s.go",
+  "line": 3,
+  "column": 8,
+  "offset": 20
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'all': all",
+  "file": "sub/s_test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 20
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'empty-list': empty-list",
+  "file": "sub/s_test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 20
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'test': test",
+  "file": "sub/s_test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 20
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'all': all",
+  "file": "test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'empty-list': empty-list",
+  "file": "test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'not-test': not-test",
+  "file": "test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ }
+]

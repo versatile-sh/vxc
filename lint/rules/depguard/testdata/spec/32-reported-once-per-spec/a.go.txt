@@ -1,0 +1,8 @@
+package m
+
+import (
+	_ "github.com/a/b/c"
+	_ "github.com/a/b"
+	_ "github.com/a/c"
+	_ "github.com/z"
+)

@@ -1,0 +1,4 @@
+a.go:5:2: import 'zabd' is not allowed from list 'r' (depguard)
+a.go:8:2: import 'zaa' is not allowed from list 'r' (depguard)
+a.go:9:2: import 'zac' is not allowed from list 'r' (depguard)
+a.go:10:2: import 'zabx' is not allowed from list 'r' (depguard)

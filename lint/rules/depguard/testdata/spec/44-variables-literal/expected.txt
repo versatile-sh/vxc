@@ -1,0 +1,6 @@
+a.go:4:2: import 'fmt' is not allowed from list 'allvar' (depguard)
+a.go:4:2: import 'fmt' is not allowed from list 'typo' (depguard)
+a.go:4:2: import 'fmt' is not allowed from list 'upper' (depguard)
+a.go:5:2: import 'x.com/a' is not allowed from list 'allvar' (depguard)
+a.go:5:2: import 'x.com/a' is not allowed from list 'typo' (depguard)
+a.go:5:2: import 'x.com/a' is not allowed from list 'upper' (depguard)

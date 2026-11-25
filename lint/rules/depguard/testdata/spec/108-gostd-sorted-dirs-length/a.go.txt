@@ -1,0 +1,7 @@
+package m
+
+import (
+	_ "zabcd"
+	_ "zabc"
+	_ "zabd"
+)

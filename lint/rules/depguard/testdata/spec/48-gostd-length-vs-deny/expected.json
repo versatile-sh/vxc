@@ -1,0 +1,50 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'go/types' is not allowed from list 'lax': d",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 34
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go/types' is not allowed from list 'strict': d",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 34
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'image/color/palette' is not allowed from list 'lax': d",
+  "file": "a.go",
+  "line": 6,
+  "column": 2,
+  "offset": 48
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'image/color/palette' is not allowed from list 'strict': d",
+  "file": "a.go",
+  "line": 6,
+  "column": 2,
+  "offset": 48
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'hash/maphash' is not allowed from list 'lax': d",
+  "file": "a.go",
+  "line": 7,
+  "column": 2,
+  "offset": 73
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'hash/maphash' is not allowed from list 'strict': d",
+  "file": "a.go",
+  "line": 7,
+  "column": 2,
+  "offset": 73
+ }
+]

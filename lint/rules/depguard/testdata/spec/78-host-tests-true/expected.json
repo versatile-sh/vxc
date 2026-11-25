@@ -1,0 +1,26 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'sources': no n in sources",
+  "file": "a.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'tests': no n in tests",
+  "file": "a_test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'tests': no n in tests",
+  "file": "b_test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 23
+ }
+]

@@ -1,0 +1,6 @@
+package m
+
+import (
+	_ "testing"
+	_ "github.com/stretchr/testify/assert"
+)

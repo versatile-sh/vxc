@@ -1,0 +1,1 @@
+list-mode original with both lists: an import matching deny is always reported, even if allow also matches; an import in neither is reported when allow is not empty.

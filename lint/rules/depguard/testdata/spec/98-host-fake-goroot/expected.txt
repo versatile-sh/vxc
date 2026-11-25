@@ -1,0 +1,1 @@
+a.go:6:2: import 'zzznotstd' is not allowed from list 'Main' (depguard)

@@ -1,0 +1,34 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'math/rand' is not allowed from list 'main'",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 30
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/pkg/errors' is not allowed from list 'main': use the standard errors package",
+  "file": "a.go",
+  "line": 10,
+  "column": 2,
+  "offset": 109
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/pkg/errorsx' is not allowed from list 'main': use the standard errors package",
+  "file": "a.go",
+  "line": 11,
+  "column": 2,
+  "offset": 136
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/sirupsen/logrus' is not allowed from list 'main'",
+  "file": "a.go",
+  "line": 14,
+  "column": 2,
+  "offset": 207
+ }
+]

@@ -1,0 +1,5 @@
+a.go:6:2: import 'github.com/a/b' is not allowed from list 'main': deny ab (depguard)
+a.go:7:2: import 'github.com/a/b/z' is not allowed from list 'main': deny ab (depguard)
+a.go:10:2: import 'github.com/d' is not allowed from list 'main': deny d (depguard)
+a.go:13:2: import 'github.com/e' is not allowed from list 'main': deny e same (depguard)
+a.go:15:2: import 'github.com/g' is not allowed from list 'main': deny g exact (depguard)

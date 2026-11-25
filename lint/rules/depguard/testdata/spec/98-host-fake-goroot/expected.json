@@ -1,0 +1,10 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'zzznotstd' is not allowed from list 'Main'",
+  "file": "a.go",
+  "line": 6,
+  "column": 2,
+  "offset": 47
+ }
+]

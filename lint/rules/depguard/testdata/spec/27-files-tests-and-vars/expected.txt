@@ -1,0 +1,6 @@
+test.go:3:8: import 'github.com/n' is not allowed from list 'both': both (depguard)
+x_test.go:3:8: import 'github.com/n' is not allowed from list 'both': both (depguard)
+x_test.go:3:8: import 'github.com/n' is not allowed from list 'only-tests': only-tests (depguard)
+y_test.go:3:8: import 'github.com/n' is not allowed from list 'both': both (depguard)
+y_test.go:3:8: import 'github.com/n' is not allowed from list 'only-tests': only-tests (depguard)
+z.go:3:8: import 'github.com/n' is not allowed from list 'both': both (depguard)

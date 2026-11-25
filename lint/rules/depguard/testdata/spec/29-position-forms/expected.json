@@ -1,0 +1,98 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/a' is not allowed from list 'r': nope",
+  "file": "a.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/b' is not allowed from list 'r': nope",
+  "file": "a.go",
+  "line": 4,
+  "column": 8,
+  "offset": 40
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/c' is not allowed from list 'r': nope",
+  "file": "a.go",
+  "line": 5,
+  "column": 8,
+  "offset": 64
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/d' is not allowed from list 'r': nope",
+  "file": "a.go",
+  "line": 6,
+  "column": 8,
+  "offset": 88
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/e' is not allowed from list 'r': nope",
+  "file": "a.go",
+  "line": 8,
+  "column": 2,
+  "offset": 115
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/f' is not allowed from list 'r': nope",
+  "file": "a.go",
+  "line": 10,
+  "column": 2,
+  "offset": 157
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/g' is not allowed from list 'r': nope",
+  "file": "a.go",
+  "line": 11,
+  "column": 2,
+  "offset": 173
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/h' is not allowed from list 'r': nope",
+  "file": "a.go",
+  "line": 11,
+  "column": 20,
+  "offset": 191
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com\\x2fj' is not allowed from list 'r': nope",
+  "file": "a.go",
+  "line": 13,
+  "column": 2,
+  "offset": 227
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/a' is not allowed from list 'r': nope",
+  "file": "a.go",
+  "line": 14,
+  "column": 2,
+  "offset": 248
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/a' is not allowed from list 'r': nope",
+  "file": "a.go",
+  "line": 16,
+  "column": 8,
+  "offset": 274
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/k' is not allowed from list 'r': nope",
+  "file": "a.go",
+  "line": 16,
+  "column": 33,
+  "offset": 299
+ }
+]

@@ -1,0 +1,1 @@
+list-mode original with allow $gostd and deny entries on standard packages (math/rand prefix, crypto prefix, net/http exact): does the variable count as less specific than a path?
