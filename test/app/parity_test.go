@@ -1,6 +1,8 @@
 package app_test
 
 import (
+	"os/exec"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -126,5 +128,82 @@ func TestAnUnknownFlagAndItsArgumentReachTheTestBinaryAfterThePackages(t *testin
 	_, out, errOut := run(t, dir, "-all", "./p", "--", "-v", "-mine=3", "extra")
 	if !strings.Contains(out, "mine=3 args=[extra]") {
 		t.Fatalf("out %q err %q", out, errOut)
+	}
+}
+
+const reportOrderTests = `package r
+
+import (
+	"fmt"
+	"testing"
+	"time"
+)
+
+func TestFail(t *testing.T) { t.Error("boom") }
+
+func TestBeforeAfter(t *testing.T) {
+	t.Log("before")
+	fmt.Println("stdout line")
+	t.Error("fail")
+	t.Log("after\nmulti")
+}
+
+func TestPassLog(t *testing.T) {
+	fmt.Println("printed by a passing test")
+	t.Log("hidden")
+}
+
+func TestSkip(t *testing.T) { t.Skip("skipped") }
+
+func TestIndentedStdout(t *testing.T) {
+	fmt.Println("    indented before")
+	t.Error("err")
+	fmt.Println("    indented after")
+}
+
+func TestSub(t *testing.T) {
+	t.Log("parent before")
+	t.Run("ok", func(t *testing.T) { t.Log("sub ok log") })
+	t.Run("bad", func(t *testing.T) {
+		t.Log("sub bad log")
+		t.Run("deep", func(t *testing.T) { t.Error("deep fail") })
+		t.Error("sub bad")
+	})
+	t.Run("skip", func(t *testing.T) { t.Skip("sk") })
+	t.Log("parent after")
+}
+
+func TestOnlyParentFails(t *testing.T) {
+	t.Run("ok", func(t *testing.T) { t.Log("x") })
+	t.Fatal("parent")
+}
+
+func TestParallelSlow(t *testing.T) {
+	t.Parallel()
+	t.Log("slow")
+	time.Sleep(200 * time.Millisecond)
+	t.Error("slow fail")
+}
+
+func TestParallelFast(t *testing.T) {
+	t.Parallel()
+	t.Log("fast")
+	t.Error("fast fail")
+}
+`
+
+var goTestTimes = regexp.MustCompile(`\(\d+\.\d+s\)|\t\d+\.\d+s\n`)
+
+func TestFailingTextOutputMatchesGoTestByteForByte(t *testing.T) {
+	dir := repo(t)
+	write(t, dir, map[string]string{"r/r.go": "package r\n", "r/r_test.go": reportOrderTests})
+	for _, flags := range [][]string{nil, {"-run=^Test(Fail|BeforeAfter|PassLog|Skip|IndentedStdout|Sub|OnlyParentFails)$", "-v"}} {
+		cmd := exec.CommandContext(t.Context(), "go", append([]string{"test", "-count=1"}, append(flags, "./r")...)...)
+		cmd.Dir = dir
+		want, _ := cmd.Output()
+		_, got, errOut := run(t, dir, append([]string{"-all", "./r", "--"}, flags...)...)
+		if w, g := goTestTimes.ReplaceAllString(string(want), "T"), goTestTimes.ReplaceAllString(got, "T"); w != g {
+			t.Errorf("%v: go test printed\n%s\nvxtest printed\n%s\nstderr %q", flags, w, g, errOut)
+		}
 	}
 }

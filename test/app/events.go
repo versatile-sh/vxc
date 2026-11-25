@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -72,13 +73,15 @@ func recordTests(book *cost.Book, tr *trace.Trace, pkg string, evs []event) {
 }
 
 func text(evs []event, verbose bool) []byte {
-	failed := map[string]bool{}
-	for _, e := range evs {
-		if e.Action == "fail" && e.Test != "" {
-			failed[e.Test] = true
-		}
-	}
 	var b bytes.Buffer
+	held, open := map[string]*bytes.Buffer{}, map[string]*bytes.Buffer{}
+	hold := func(test string) *bytes.Buffer {
+		if held[test] == nil {
+			held[test] = &bytes.Buffer{}
+		}
+		return held[test]
+	}
+	last, logging := "", map[string]bool{}
 	for _, e := range evs {
 		if e.Action == "build-output" {
 			b.WriteString(e.Output)
@@ -87,19 +90,75 @@ func text(evs []event, verbose bool) []byte {
 		if e.Action != "output" {
 			continue
 		}
-		top, _, _ := strings.Cut(e.Test, "/")
-		switch {
-		case e.Test == "" && (strings.HasPrefix(e.Output, "ok  \t") || strings.HasPrefix(e.Output, "FAIL\t")):
-			continue
-		case verbose:
-		case e.Test == "" && (e.Output == "PASS\n" || strings.HasPrefix(e.Output, "=== ")):
-			continue
-		case e.Test != "" && !failed[e.Test] && !failed[top]:
-			continue
-		case strings.HasPrefix(e.Output, "=== "):
-			continue
+		out, dst := e.Output, &b
+		isLog := e.Test != "" && open[e.Test] == nil && logLine(out, logging[e.Test])
+		if open[e.Test] == nil {
+			logging[e.Test] = isLog
 		}
-		b.WriteString(e.Output)
+		switch {
+		case open[e.Test] != nil:
+			dst = open[e.Test]
+		case e.Test == "" && (strings.HasPrefix(out, "ok  \t") || strings.HasPrefix(out, "FAIL\t")):
+			continue
+		case e.Test == "":
+			if !verbose && (out == "PASS\n" || strings.HasPrefix(out, "=== ")) {
+				continue
+			}
+		case strings.HasPrefix(out, "=== NAME"):
+			continue
+		case strings.HasPrefix(out, "=== "):
+			if !verbose {
+				continue
+			}
+			last = e.Test
+		case strings.HasPrefix(out, "--- "):
+			body := held[e.Test]
+			delete(held, e.Test)
+			if !verbose && !strings.HasPrefix(out, "--- FAIL: ") {
+				continue
+			}
+			if body != nil {
+				out += body.String()
+			}
+			if i := strings.LastIndexByte(e.Test, '/'); i >= 0 {
+				dst, out = hold(e.Test[:i]), indent(out)
+			} else {
+				last = e.Test
+			}
+		case isLog:
+			switch {
+			case !verbose:
+				dst = hold(e.Test)
+			case last != "" && last != e.Test:
+				b.WriteString("=== NAME  " + e.Test + "\n")
+			}
+			if verbose {
+				last = e.Test
+			}
+		}
+		delete(open, e.Test)
+		if e.Test != "" && !strings.HasSuffix(out, "\n") {
+			open[e.Test] = dst
+		}
+		dst.WriteString(out)
 	}
 	return b.Bytes()
+}
+
+func indent(s string) string {
+	return "    " + strings.ReplaceAll(strings.TrimSuffix(s, "\n"), "\n", "\n    ") + "\n"
+}
+
+func logLine(s string, inLog bool) bool {
+	if inLog && strings.HasPrefix(s, "        ") {
+		return true
+	}
+	rest, indented := strings.CutPrefix(s, "    ")
+	head, _, found := strings.Cut(rest, ": ")
+	i := strings.LastIndexByte(head, ':')
+	if !indented || !found || i <= 0 || strings.ContainsAny(head, " \t") {
+		return false
+	}
+	_, err := strconv.Atoi(head[i+1:])
+	return err == nil
 }
