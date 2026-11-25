@@ -1853,7 +1853,7 @@
    "default": false,
    "deprecated": false,
    "uses": 164,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed unparam",
    "note": "`check-exported` read through `typed-options`"
   },
