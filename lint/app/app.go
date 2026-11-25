@@ -353,7 +353,7 @@ func startTyped(run typedRunner, warn *bytes.Buffer, errOut io.Writer, r typedap
 }
 
 // Main runs the command line of the vxlint binary called name and returns its exit status: 0 clean, 1 findings or nothing
-// to migrate, 2 a failure.
+// to migrate, 3 an error in a golangci-lint config it reads, as golangci-lint exits, 2 any other failure.
 func (t Tool) Main(name string, args []string, out, errOut io.Writer) int {
 	if len(args) == 1 && (args[0] == "-version" || args[0] == "--version") {
 		fmt.Fprintln(out, name, Version())
@@ -372,8 +372,11 @@ func (t Tool) Main(name string, args []string, out, errOut io.Writer) int {
 		return exitCode(err)
 	case errors.Is(err, migrate.ErrNothing):
 		return 1
-	default:
-		fmt.Fprintln(errOut, err)
-		return 2
 	}
+	if ce, ok := errors.AsType[configError](err); ok {
+		fmt.Fprintln(errOut, ce)
+		return configErrorStatus
+	}
+	fmt.Fprintln(errOut, err)
+	return 2
 }

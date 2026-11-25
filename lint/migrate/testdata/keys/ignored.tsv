@@ -26,15 +26,12 @@ v2	output.formats.text.print-linter-name	#496	accepted and ignored; to read or n
 v2	output.path-mode	#496	accepted and ignored; to read or note
 v2	output.path-prefix	#496	accepted and ignored; to read or note
 v2	output.show-stats	#496	accepted and ignored; to read or note
-v2	output.sort-order	#496	accepted and ignored; to read or note
 v2	run.allow-parallel-runners	#496	accepted and ignored; to read or note
 v2	run.allow-serial-runners	#496	accepted and ignored; to read or note
 v2	run.concurrency	#496	accepted and ignored; to read or note
 v2	run.enable-build-vcs	#496	accepted and ignored; to read or note
 v2	run.issues-exit-code	#470	not applied
 v2	run.modules-download-mode	#496	accepted and ignored; to read or note
-v2	run.relative-path-mode	#496	accepted and ignored; to read or note
-v2	run.timeout	#496	accepted and ignored; to read or note
 v2	severity.rules[].path-except	#496	accepted and ignored; to read or note
 v1	issues.exclude-case-sensitive	#496	accepted and ignored; to read or note
 v1	issues.exclude-dirs-use-default	#496	accepted and ignored; to read or note
@@ -64,7 +61,6 @@ v1	output.path-prefix	#496	accepted and ignored; to read or note
 v1	output.print-issued-lines	#496	accepted and ignored; to read or note
 v1	output.print-linter-name	#496	accepted and ignored; to read or note
 v1	output.show-stats	#496	accepted and ignored; to read or note
-v1	output.sort-order	#496	accepted and ignored; to read or note
 v1	output.sort-results	#496	accepted and ignored; to read or note
 v1	output.uniq-by-line	#496	accepted and ignored; to read or note
 v1	run.allow-parallel-runners	#496	accepted and ignored; to read or note
@@ -72,7 +68,5 @@ v1	run.allow-serial-runners	#496	accepted and ignored; to read or note
 v1	run.concurrency	#496	accepted and ignored; to read or note
 v1	run.issues-exit-code	#470	not applied
 v1	run.modules-download-mode	#496	accepted and ignored; to read or note
-v1	run.relative-path-mode	#496	accepted and ignored; to read or note
-v1	run.timeout	#496	accepted and ignored; to read or note
 v1	severity.case-sensitive	#496	accepted and ignored; to read or note
 v1	severity.rules[].path-except	#496	accepted and ignored; to read or note
