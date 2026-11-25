@@ -1,0 +1,10 @@
+[
+ {
+  "linter": "typecheck",
+  "text": "use of internal package internal/abi not allowed",
+  "file": "bad/b.go",
+  "line": 5,
+  "column": 2,
+  "offset": 0
+ }
+]

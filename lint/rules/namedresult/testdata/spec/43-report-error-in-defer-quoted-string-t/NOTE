@@ -1,0 +1,1 @@
+report-error-in-defer: "T" (a string strconv.ParseBool accepts).

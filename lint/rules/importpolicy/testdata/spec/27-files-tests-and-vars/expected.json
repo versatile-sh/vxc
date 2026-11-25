@@ -1,0 +1,50 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'both': both",
+  "file": "test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'both': both",
+  "file": "x_test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'only-tests': only-tests",
+  "file": "x_test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'both': both",
+  "file": "y_test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 23
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'only-tests': only-tests",
+  "file": "y_test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 23
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'both': both",
+  "file": "z.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ }
+]

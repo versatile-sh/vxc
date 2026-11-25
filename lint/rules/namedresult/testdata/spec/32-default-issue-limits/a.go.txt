@@ -1,0 +1,11 @@
+package p
+
+func a() (n int) { return 0 }
+
+func b() (n int) { return 0 }
+
+func c() (n int) { return 0 }
+
+func d() (n int) { return 0 }
+
+func e() (m int) { return 0 }

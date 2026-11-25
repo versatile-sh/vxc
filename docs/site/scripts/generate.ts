@@ -476,6 +476,7 @@ const keyExamples: Record<string, string> = {
   "typed-executable": "typed-executable: ../bin/vxlint-typed",
   "uniq-by-line": "uniq-by-line: false",
   "max-same-issues": "max-same-issues: 3",
+  "max-issues-per-linter": "max-issues-per-linter: 50",
   "build-tags": "build-tags: [integration]",
   exclude: 'exclude:\n  - vendor/**\n  - "*.pb.go"',
   "exclude-regexp": 'exclude-regexp:\n  - "_gen\\.go$"\n  - "^third_party/"',

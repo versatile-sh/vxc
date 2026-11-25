@@ -1,0 +1,7 @@
+//nolint
+
+package p
+
+func j() {
+	g()
+}

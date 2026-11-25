@@ -6,7 +6,7 @@ source: "docs/vxlint.schema.json"
 
 {/* i18n-meta:a55a7f8edb79 */}
 
-{/* i18n-section:cc43018305f8 */}
+{/* i18n-section:3cef393645d2 */}
 
 O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adicione esta linha no topo para completar e validar em editores que usam o servidor de linguagem YAML:
 
@@ -25,6 +25,7 @@ O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adici
 | `full-parse` | booleano | Faz o parse de todo corpo de função para a árvore, mesmo quando nenhuma regra o lê; um erro de sintaxe dentro de um corpo é reportado de qualquer forma. |
 | `uniq-by-line` | booleano | true (o padrão, como issues.uniq-by-line do golangci-lint) mantém um achado por arquivo e linha, o da regra que ordena primeiro; false reporta todos os achados. |
 | `max-same-issues` | inteiro | Mantém no máximo esta quantidade de achados com a mesma mensagem, como issues.max-same-issues do golangci-lint; 0 (o padrão) não tem limite. |
+| `max-issues-per-linter` | inteiro | Mantém no máximo esta quantidade de achados de cada linter, depois de max-same-issues, como issues.max-issues-per-linter do golangci-lint; 0 (o padrão) é sem limite. |
 | `build-tags` | lista de strings | Build tags sob as quais arquivos e analisadores tipados são selecionados, como run.build-tags do golangci-lint; -tags vence. |
 | `cache` | booleano | false roda sem o cache de resultados, como --no-cache; o padrão reaproveita os achados de arquivos que não mudaram. |
 | `memory` | mapa | Configurações de memória do runtime Go. GOGC e GOMEMLIMIT no ambiente vencem; depois esta chave da seção da ferramenta; depois o memory: de nível superior em vxc.yml; depois o padrão da ferramenta. Configurável. |
@@ -97,7 +98,7 @@ rules:
   nolint-unused: warn
 ```
 
-{/* i18n-section:fefa5c379c4e */}
+{/* i18n-section:6ab083911f96 */}
 
 ## `options`
 
@@ -116,6 +117,10 @@ Opções de uma regra, sob o id da regra. Uma lista que você informa substitui 
 | [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `tests` | booleano | Verifica arquivos _test.go, como o run.tests do golangci-lint faz. O padrão é true. |
 | [`regexp-on-hot-path`](/docs/guide/linter/rules/regexp-on-hot-path#options) | `hot` | lista de strings | Funções quentes, em que toda chamada do tipo é reportada: import/path para um pacote inteiro, import/path.Func ou import/path.Type.Method. |
 | [`fmt-on-hot-path`](/docs/guide/linter/rules/fmt-on-hot-path#options) | `hot` | lista de strings | Funções quentes, em que toda chamada do tipo é reportada: import/path para um pacote inteiro, import/path.Func ou import/path.Type.Method. |
+| [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `allow-unused` | booleano | Não reporta uma diretiva que não silencia nada, como o allow-unused do nolintlint. |
+| [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `require-explanation` | booleano | Reporta uma diretiva sem explicação depois de um segundo //, como o require-explanation do nolintlint. |
+| [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `require-specific` | booleano | Reporta uma diretiva simples ou que começa com all, como o require-specific do nolintlint. |
+| [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `allow-no-explanation` | lista de strings | Nomes de linters que podem ficar sem explicação; só é lido com require-explanation. |
 | [`deny-import`](/docs/guide/linter/rules/deny-import#options) | `lists` | lista de objetos | Substitui as listas de proibição compartilhadas. |
 
 Os padrões e o formato de cada lista estão na página da regra.
@@ -182,6 +187,18 @@ Mantém no máximo esta quantidade de achados com a mesma mensagem, como issues.
 
 ```yaml
 max-same-issues: 3
+```
+
+{/* i18n-section:d647681a3e91 */}
+
+## `max-issues-per-linter`
+
+Tipo: inteiro.
+
+Mantém no máximo esta quantidade de achados de cada linter, depois de max-same-issues, como issues.max-issues-per-linter do golangci-lint; 0 (o padrão) é sem limite.
+
+```yaml
+max-issues-per-linter: 50
 ```
 
 {/* i18n-section:4fa6ac48faee */}

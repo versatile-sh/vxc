@@ -23,9 +23,10 @@ import (
 )
 
 type delegation struct {
-	config   string
-	linters  []string
-	exitCode int
+	config    string
+	linters   []string
+	generated string
+	exitCode  int
 }
 
 type golangciIssue struct {

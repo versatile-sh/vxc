@@ -12,7 +12,6 @@ import (
 	"go/build"
 	"go/scanner"
 	"io"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -714,7 +713,7 @@ func (r *runner) one(c *format.Checker, f walk.File) result {
 	}
 	text := []byte(r.report(f.Path, src, res.Out))
 	if r.o.write {
-		if err := writeFile(f.Path, res.Out, info); err != nil {
+		if err := writeFile(f.Path, src, res.Out, info.Mode().Perm(), r.errOut); err != nil {
 			r.failed.Add(1)
 			return result{err: err}
 		}
@@ -789,32 +788,6 @@ func (r *runner) modHash(path string) string {
 func isDir(path string) bool {
 	info, err := os.Stat(path)
 	return err == nil && info.IsDir()
-}
-
-func writeFile(path string, data []byte, info fs.FileInfo) error {
-	if link, err := filepath.EvalSymlinks(path); err == nil {
-		path = link
-	}
-	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".vxfmt-*")
-	if err != nil {
-		return err
-	}
-	name := tmp.Name()
-	if _, err := tmp.Write(data); err != nil {
-		_ = tmp.Close()
-		_ = os.Remove(name)
-		return err
-	}
-	if err := tmp.Chmod(info.Mode().Perm()); err != nil {
-		_ = tmp.Close()
-		_ = os.Remove(name)
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		_ = os.Remove(name)
-		return err
-	}
-	return os.Rename(name, path)
 }
 
 func printError(w io.Writer, err error) {

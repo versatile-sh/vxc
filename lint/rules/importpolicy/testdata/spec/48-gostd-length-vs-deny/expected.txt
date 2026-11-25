@@ -1,0 +1,6 @@
+a.go:5:2: import 'go/types' is not allowed from list 'lax': d (depguard)
+a.go:5:2: import 'go/types' is not allowed from list 'strict': d (depguard)
+a.go:6:2: import 'image/color/palette' is not allowed from list 'lax': d (depguard)
+a.go:6:2: import 'image/color/palette' is not allowed from list 'strict': d (depguard)
+a.go:7:2: import 'hash/maphash' is not allowed from list 'lax': d (depguard)
+a.go:7:2: import 'hash/maphash' is not allowed from list 'strict': d (depguard)

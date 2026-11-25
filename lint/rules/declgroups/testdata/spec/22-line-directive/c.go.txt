@@ -1,0 +1,6 @@
+package p
+
+//line c.go:50
+var G = 1
+var H = 2
+var I = 3

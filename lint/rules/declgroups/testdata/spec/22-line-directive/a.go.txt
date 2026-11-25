@@ -1,0 +1,7 @@
+package p
+
+//line other.go:100
+var A = 1
+var B = 2
+//line f.go:200:7
+var C = 3

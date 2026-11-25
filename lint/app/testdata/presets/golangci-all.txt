@@ -1,0 +1,2 @@
+a.go:20:16: Error return value of `json.Unmarshal` is not checked (errcheck)
+a.go:20:16: unmarshal: call of Unmarshal passes non-pointer as second argument (govet)

@@ -1,0 +1,3 @@
+level=error msg="[runner] Panic: goheader: package \"p\" (isInitialPkg: true, needAnalyzeSource: true): regexp: Compile(`[a-z`): error parsing regexp: missing closing ]: `[a-z`: <stack trace omitted>
+level=warning msg="[runner] Can't run linter goanalysis_metalinter: goanalysis_metalinter: goheader: package \"p\" (isInitialPkg: true, needAnalyzeSource: true): regexp: Compile(`[a-z`): error parsing regexp: missing closing ]: `[a-z`"
+level=error msg="Running error: can't run linter goanalysis_metalinter\ngoanalysis_metalinter: goheader: package \"p\" (isInitialPkg: true, needAnalyzeSource: true): regexp: Compile(`[a-z`): error parsing regexp: missing closing ]: `[a-z`"

@@ -1,0 +1,9 @@
+package m
+
+import (
+	_ "fmt"
+	_ "os"
+	_ "os/exec"
+	_ "net/http"
+	_ "x.com/a"
+)

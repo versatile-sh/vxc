@@ -1,0 +1,1 @@
+Declarations inside functions, methods, closures and init are never counted; only the one top-level type T is reported (grouping).

@@ -1,0 +1,9 @@
+package p
+
+func get() error { return nil }
+
+func d1() (err error) {
+	defer func() { _ = err }()
+	err = get()
+	return
+}

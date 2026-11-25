@@ -1,0 +1,9 @@
+package i18n
+
+func T(s string) string { return s }
+
+func U(s string) string { return s }
+
+type Msg struct{ ID string }
+
+func (m Msg) M(s string) string { return s }

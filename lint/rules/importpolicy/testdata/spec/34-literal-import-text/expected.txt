@@ -1,0 +1,4 @@
+a.go:4:2: import '`fmt`' is not allowed from list 'Main' (depguard)
+a.go:5:2: import 'f\x6dt' is not allowed from list 'Main' (depguard)
+a.go:7:2: import '`github.com/x`' is not allowed from list 'Main' (depguard)
+a.go:8:2: import 'github.com/y' is not allowed from list 'Main' (depguard)

@@ -1,0 +1,5 @@
+a.go:4:1: should only use a single global 'var' declaration, 3 found (grouper)
+a.go:4:1: grouper(related information): found here (grouper)
+a.go:5:1: grouper(related information): found here (grouper)
+a.go:5:1: grouper(related information): found here (grouper)
+a.go:7:1: should only use grouped global 'const' declarations (grouper)

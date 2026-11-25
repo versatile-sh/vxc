@@ -1,0 +1,4 @@
+a.go:1:1: Missed header for check (goheader)
+b.go:1:4: Actual: Package p does things.
+Expected:Copyright 2026 ACME (goheader)
+c.go:1:1: Missed header for check (goheader)

@@ -14,17 +14,20 @@ import (
 
 	"github.com/versatile-sh/vxc/lint/host"
 	"github.com/versatile-sh/vxc/lint/typed/errstring"
+	"github.com/versatile-sh/vxc/lint/typed/native"
 	"github.com/versatile-sh/vxc/lint/typed/noskipenv"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-// Analyzer is a go/analysis analyzer the engine can run, with the imports it needs to report anything: a package that
-// imports none of Imports cannot get a finding from it. A nil Imports means it may report in any package.
+// Analyzer is a go/analysis analyzer the engine can run; a package importing none of Imports (nil: any) gets no finding.
+// Native is the vxc-owned port that reports the same; NativeConfigure builds it from the settings Configure reads.
 type Analyzer struct {
 	*analysis.Analyzer
-	Imports   []string
-	Linter    string
-	Configure func(settings map[string]any) (*analysis.Analyzer, error)
+	Imports         []string
+	Linter          string
+	Configure       func(settings map[string]any) (*analysis.Analyzer, error)
+	Native          *analysis.Analyzer
+	NativeConfigure func(settings map[string]any) (*analysis.Analyzer, error)
 }
 
 // Registry lists every analyzer vxlint can run, by name: the go vet passes and staticcheck checks golangci-lint's govet
@@ -53,7 +56,28 @@ func registry() map[string]Analyzer {
 	for _, a := range slices.Concat(staticcheck.Analyzers, simple.Analyzers, stylecheck.Analyzers, quickfix.Analyzers) {
 		r[a.Analyzer.Name] = Analyzer{Analyzer: a.Analyzer, Linter: "staticcheck"}
 	}
+	for _, a := range native.Checks {
+		hosted := r[a.Name]
+		hosted.Native = a
+		r[a.Name] = hosted
+	}
+	for _, l := range native.Linters {
+		hosted := r[l.Analyzer.Name]
+		hosted.Native, hosted.NativeConfigure = l.Analyzer, l.Configure
+		r[l.Analyzer.Name] = hosted
+	}
 	return r
+}
+
+func ported(opts Options) ([]Analyzer, string) {
+	out, salt := slices.Clone(opts.Analyzers), opts.Settings
+	for i, a := range out {
+		if a.Native != nil && opts.Levers.Native && !slices.Contains(opts.Hosted, a.Name) {
+			out[i].Analyzer = a.Native
+			salt += ";native:" + a.Name
+		}
+	}
+	return out, salt
 }
 
 func members() map[string][]string {
@@ -68,6 +92,19 @@ func members() map[string][]string {
 	for _, names := range out {
 		sort.Strings(names)
 	}
+	return out
+}
+
+// Ported returns the names of the staticcheck checks and hosted linters that have a vxc-owned analyzer, in order.
+func Ported() []string {
+	out := make([]string, 0, len(native.Checks)+len(native.Linters))
+	for _, a := range native.Checks {
+		out = append(out, a.Name)
+	}
+	for _, l := range native.Linters {
+		out = append(out, l.Analyzer.Name)
+	}
+	sort.Strings(out)
 	return out
 }
 
@@ -139,10 +176,18 @@ func factAnalyzers(as []*analysis.Analyzer) []*analysis.Analyzer {
 	return closure(with)
 }
 
-// Configure replaces each analyzer that settings names with the one its settings build, and fails on settings for an
-// analyzer that takes none; the staticcheck entry replaces staticcheck.conf for every staticcheck check.
+// Configure replaces each analyzer that settings names, and its native analyzer, with the ones its settings build, and
+// fails on settings for one that takes none; the staticcheck entry replaces staticcheck.conf.
 func Configure(as []Analyzer, settings map[string]map[string]any) ([]Analyzer, error) {
 	out := slices.Clone(as)
+	host.ResetStaticcheck()
+	for i := range out {
+		if _, named := settings[out[i].Name]; !named && out[i].Configure != nil {
+			if _, err := out[i].Configure(nil); err != nil {
+				return nil, err
+			}
+		}
+	}
 	for name, s := range settings {
 		if name == "staticcheck" {
 			if err := host.ConfigureStaticcheck(s); err != nil {
@@ -162,6 +207,15 @@ func Configure(as []Analyzer, settings map[string]map[string]any) ([]Analyzer, e
 			return nil, err
 		}
 		out[i].Analyzer = a
+		if out[i].Native == nil {
+			continue
+		}
+		if out[i].NativeConfigure == nil {
+			return nil, fmt.Errorf("the native typed analyzer %s takes no settings", name)
+		}
+		if out[i].Native, err = out[i].NativeConfigure(s); err != nil {
+			return nil, err
+		}
 	}
 	return out, nil
 }

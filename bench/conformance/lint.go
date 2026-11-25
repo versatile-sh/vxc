@@ -144,7 +144,7 @@ func Vxlint(base []string, bin string) Side {
 				o.Class = Clean
 			case 1:
 				o.Class = Findings
-			case 2:
+			case 2, 3:
 				o.Class = Errored
 			default:
 				return o, fmt.Errorf("vxlint exited %d: %s", r.exit, r.stderr)

@@ -1,0 +1,1 @@
+Only const-require-single-const: one issue at the second top-level const declaration counting grouped ones, a related line at each later one; function-level declarations ignored.

@@ -1,0 +1,1 @@
+A rule whose only key is unknown is a non-empty map with no list: the same error as a rule with no lists (unlike {} and null, which the loader drops).

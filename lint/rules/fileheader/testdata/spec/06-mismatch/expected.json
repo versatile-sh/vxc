@@ -1,0 +1,62 @@
+[
+ {
+  "linter": "goheader",
+  "text": "Actual: X\nExpected:",
+  "file": "a.go",
+  "line": 1,
+  "column": 23,
+  "offset": 22,
+  "fixes": [
+   {
+    "pos": 0,
+    "end": 56,
+    "new": "// Copyright 2026 ACME\n// SPDX-License-Identifier: MIT\n"
+   }
+  ]
+ },
+ {
+  "linter": "goheader",
+  "text": "Actual: NE\nExpected:ME",
+  "file": "b.go",
+  "line": 1,
+  "column": 21,
+  "offset": 20,
+  "fixes": [
+   {
+    "pos": 0,
+    "end": 55,
+    "new": "// Copyright 2026 ACME\n// SPDX-License-Identifier: MIT\n"
+   }
+  ]
+ },
+ {
+  "linter": "goheader",
+  "text": "Actual: GPL\nExpected:MIT",
+  "file": "c.go",
+  "line": 2,
+  "column": 29,
+  "offset": 51,
+  "fixes": [
+   {
+    "pos": 0,
+    "end": 55,
+    "new": "// Copyright 2026 ACME\n// SPDX-License-Identifier: MIT\n"
+   }
+  ]
+ },
+ {
+  "linter": "goheader",
+  "text": "Actual: copyright 2026 ACME\nExpected:Copyright 2026 ACME",
+  "file": "d.go",
+  "line": 1,
+  "column": 4,
+  "offset": 3,
+  "fixes": [
+   {
+    "pos": 0,
+    "end": 55,
+    "new": "// Copyright 2026 ACME\n// SPDX-License-Identifier: MIT\n"
+   }
+  ]
+ }
+]

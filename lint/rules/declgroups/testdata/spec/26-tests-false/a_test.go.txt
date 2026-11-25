@@ -1,0 +1,4 @@
+package p
+
+var B = 1
+var C = 2

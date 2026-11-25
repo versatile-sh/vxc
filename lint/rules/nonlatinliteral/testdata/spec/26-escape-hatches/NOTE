@@ -1,0 +1,1 @@
+escape-hatches: literals inside hatch calls, hatch conversions and hatch struct literals (also &T{}) are exempt at any depth; elided []T{{}} and map values, explicit instantiation G[string], parenthesised and variable callees, methods and non-hatch calls are reported.

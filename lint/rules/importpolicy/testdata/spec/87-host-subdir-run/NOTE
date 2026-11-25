@@ -1,0 +1,1 @@
+Run from a subdirectory with the config in the module root: only that directory is analysed; relative globs still match nothing and ** matches.

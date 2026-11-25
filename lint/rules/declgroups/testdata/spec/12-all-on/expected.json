@@ -1,0 +1,146 @@
+[
+ {
+  "linter": "grouper",
+  "text": "should only use grouped 'import' declarations",
+  "file": "a.go",
+  "line": 3,
+  "column": 1,
+  "offset": 11
+ },
+ {
+  "linter": "grouper",
+  "text": "grouper(related information): found here",
+  "file": "a.go",
+  "line": 4,
+  "column": 1,
+  "offset": 24
+ },
+ {
+  "linter": "grouper",
+  "text": "should only use a single 'import' declaration, 4 found",
+  "file": "a.go",
+  "line": 4,
+  "column": 1,
+  "offset": 24
+ },
+ {
+  "linter": "grouper",
+  "text": "grouper(related information): found here",
+  "file": "a.go",
+  "line": 5,
+  "column": 1,
+  "offset": 36
+ },
+ {
+  "linter": "grouper",
+  "text": "grouper(related information): found here",
+  "file": "a.go",
+  "line": 6,
+  "column": 1,
+  "offset": 46
+ },
+ {
+  "linter": "grouper",
+  "text": "should only use grouped global 'const' declarations",
+  "file": "a.go",
+  "line": 10,
+  "column": 1,
+  "offset": 69
+ },
+ {
+  "linter": "grouper",
+  "text": "grouper(related information): found here",
+  "file": "a.go",
+  "line": 11,
+  "column": 1,
+  "offset": 81
+ },
+ {
+  "linter": "grouper",
+  "text": "should only use a single global 'const' declaration, 4 found",
+  "file": "a.go",
+  "line": 11,
+  "column": 1,
+  "offset": 81
+ },
+ {
+  "linter": "grouper",
+  "text": "grouper(related information): found here",
+  "file": "a.go",
+  "line": 12,
+  "column": 1,
+  "offset": 93
+ },
+ {
+  "linter": "grouper",
+  "text": "grouper(related information): found here",
+  "file": "a.go",
+  "line": 13,
+  "column": 1,
+  "offset": 102
+ },
+ {
+  "linter": "grouper",
+  "text": "should only use grouped global 'type' declarations",
+  "file": "a.go",
+  "line": 17,
+  "column": 1,
+  "offset": 120
+ },
+ {
+  "linter": "grouper",
+  "text": "should only use a single global 'type' declaration, 3 found",
+  "file": "a.go",
+  "line": 18,
+  "column": 1,
+  "offset": 131
+ },
+ {
+  "linter": "grouper",
+  "text": "grouper(related information): found here",
+  "file": "a.go",
+  "line": 18,
+  "column": 1,
+  "offset": 131
+ },
+ {
+  "linter": "grouper",
+  "text": "grouper(related information): found here",
+  "file": "a.go",
+  "line": 19,
+  "column": 1,
+  "offset": 142
+ },
+ {
+  "linter": "grouper",
+  "text": "should only use grouped global 'var' declarations",
+  "file": "a.go",
+  "line": 23,
+  "column": 1,
+  "offset": 159
+ },
+ {
+  "linter": "grouper",
+  "text": "should only use a single global 'var' declaration, 3 found",
+  "file": "a.go",
+  "line": 24,
+  "column": 1,
+  "offset": 208
+ },
+ {
+  "linter": "grouper",
+  "text": "grouper(related information): found here",
+  "file": "a.go",
+  "line": 24,
+  "column": 1,
+  "offset": 208
+ },
+ {
+  "linter": "grouper",
+  "text": "grouper(related information): found here",
+  "file": "a.go",
+  "line": 25,
+  "column": 1,
+  "offset": 218
+ }
+]

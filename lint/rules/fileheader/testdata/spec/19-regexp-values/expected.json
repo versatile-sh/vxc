@@ -1,0 +1,32 @@
+[
+ {
+  "linter": "goheader",
+  "text": "Actual: extra done\nExpected:done",
+  "file": "c.go",
+  "line": 1,
+  "column": 24,
+  "offset": 23,
+  "fixes": [
+   {
+    "pos": 0,
+    "end": 44,
+    "new": "// Author [a-z]+@acme\\.com done\n// Code 5\n"
+   }
+  ]
+ },
+ {
+  "linter": "goheader",
+  "text": "Pattern [a-z]+@acme\\.com doesn't match.",
+  "file": "d.go",
+  "line": 1,
+  "column": 11,
+  "offset": 10,
+  "fixes": [
+   {
+    "pos": 0,
+    "end": 38,
+    "new": "// Author [a-z]+@acme\\.com done\n// Code 5\n"
+   }
+  ]
+ }
+]

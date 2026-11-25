@@ -1,0 +1,2 @@
+level=warning msg="[runner] Can't run linter goanalysis_metalinter: goheader: unknown value type vars"
+level=error msg="Running error: can't run linter goanalysis_metalinter\ngoheader: unknown value type vars"

@@ -1,0 +1,1 @@
+a.go:6:2: import 'x.com/b' is not allowed from list 'r' (depguard)

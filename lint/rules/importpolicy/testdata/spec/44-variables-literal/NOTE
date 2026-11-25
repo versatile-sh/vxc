@@ -1,0 +1,1 @@
+Unknown or mistyped variables are plain text entries that match nothing; $all and $test are file variables and mean nothing in a package list.

@@ -1,0 +1,122 @@
+[
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Common script",
+  "file": "a.go",
+  "line": 4,
+  "column": 13,
+  "offset": 29
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Common script",
+  "file": "a.go",
+  "line": 5,
+  "column": 13,
+  "offset": 50
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Common script",
+  "file": "a.go",
+  "line": 6,
+  "column": 13,
+  "offset": 77
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Common script",
+  "file": "a.go",
+  "line": 7,
+  "column": 13,
+  "offset": 104
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Common script",
+  "file": "a.go",
+  "line": 8,
+  "column": 13,
+  "offset": 128
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Common script",
+  "file": "a.go",
+  "line": 9,
+  "column": 13,
+  "offset": 155
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Common script",
+  "file": "a.go",
+  "line": 10,
+  "column": 13,
+  "offset": 178
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Common script",
+  "file": "a.go",
+  "line": 11,
+  "column": 13,
+  "offset": 203
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Common script",
+  "file": "a.go",
+  "line": 12,
+  "column": 13,
+  "offset": 236
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Common script",
+  "file": "a.go",
+  "line": 13,
+  "column": 13,
+  "offset": 256
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Common script",
+  "file": "a.go",
+  "line": 14,
+  "column": 13,
+  "offset": 277
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Common script",
+  "file": "a.go",
+  "line": 15,
+  "column": 13,
+  "offset": 292
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Common script",
+  "file": "a.go",
+  "line": 16,
+  "column": 13,
+  "offset": 316
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Common script",
+  "file": "a.go",
+  "line": 17,
+  "column": 13,
+  "offset": 340
+ },
+ {
+  "linter": "gosmopolitan",
+  "text": "string literal contains rune in Common script",
+  "file": "a.go",
+  "line": 18,
+  "column": 13,
+  "offset": 361
+ }
+]

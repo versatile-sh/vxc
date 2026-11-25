@@ -94,7 +94,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	fs.StringVar(&tf.names, "typed", "", "comma-separated typed analyzers or groups to run (govet, staticcheck, versatile), all, or none; beats the typed list of the config file")
 	fs.StringVar(&tf.cacheDir, "cache-dir", "", "directory of the vxc cache, results in lint/ and typed packages in typed/ (default: vxc under the user cache directory)")
 	fs.StringVar(&tf.loader, "loader", "kit", "how the typed tier lists packages: kit (vxc's own loader, falling back to go list for what it does not support) or go-list")
-	fs.StringVar(&tf.off, "typed-off", "", "comma-separated engine levers to switch off, for measurement: "+strings.Join(typedapi.Levers, ", "))
+	fs.StringVar(&tf.off, "typed-off", "", "comma-separated engine levers to switch off, for measurement: "+strings.Join(typedapi.Levers, ", ")+"; "+typedapi.HostedPrefix+"<check> runs one ported staticcheck check on its hosted analyzer")
 	fs.Usage = func() {
 		fmt.Fprintln(errOut, "usage: vxlint [flags] [dir]")
 		fs.PrintDefaults()
@@ -127,6 +127,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	if err := applyMemory(cfg); err != nil {
 		return err
 	}
+	generated := generatedMode(deleg)
 	if !*delegate && deleg != nil {
 		if len(deleg.linters) > 0 {
 			fmt.Fprintf(errOut, "vxlint: -delegate=false: not run: %s\n", strings.Join(deleg.linters, ", "))
@@ -179,16 +180,16 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	filter, filterBodies := newFilter(cfg, chosen, *ignoreNolint)
 	delegated := startDelegate(context.Background(), deleg, root)
 	var res service.Result
-	if len(chosen) > 0 || len(analyzers) == 0 {
+	if len(chosen) > 0 || len(analyzers) == 0 || styleWanted(cfg) {
 		var results *cache.Run
 		if !*noCache {
-			results = openCache(cacheRun{dir: tf.cacheDir, root: root, modRoot: modRoot, modPath: mod, build: build, shallow: shallow, ignoreNolint: *ignoreNolint, physical: *physical, cfg: cfg, chosen: chosen}, errOut)
+			results = openCache(cacheRun{dir: tf.cacheDir, root: root, modRoot: modRoot, modPath: mod, build: build, shallow: shallow, ignoreNolint: *ignoreNolint, physical: *physical, reportGenerated: generated == "disable", cfg: cfg, chosen: chosen}, errOut)
 		}
 		var clock port.Clock
 		if *timings {
 			clock = time.Now
 		}
-		res = service.LintFeed(feed, service.Options{Clock: clock, Rules: chosen, Load: build.Load, LoadInto: build.LoadInto, Workers: *workers, Module: golang.Module{Root: modRoot, Path: mod}, Filter: filter, FilterBodies: filterBodies, Shallow: true, ParseAllBodies: !shallow, Physical: *physical, FailUnreadable: *failUnreadable, Cache: results})
+		res = service.LintFeed(feed, service.Options{Clock: clock, Rules: chosen, Load: build.Load, LoadInto: build.LoadInto, Workers: *workers, Module: golang.Module{Root: modRoot, Path: mod}, Filter: filter, FilterBodies: filterBodies, Shallow: true, ParseAllBodies: !shallow, Physical: *physical, FailUnreadable: *failUnreadable, ReportGenerated: generated == "disable", Cache: results})
 		closeCache(results, errOut)
 	} else {
 		feed(func(string) { res.Files++ })
@@ -225,6 +226,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 		s := tr.Stats
 		fmt.Fprintf(errOut, "typed: packages=%d roots=%d checked=%d cached=%d prefiltered=%d\n", s.Packages, s.Roots, s.Checked, s.Hits, s.Prefilter)
 	}
+	res.Findings = dropGenerated(generated, res.Findings, errOut)
 	more, err := delegated()
 	if err != nil {
 		return err
@@ -241,7 +243,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	if *uniq && (cfg == nil || !cfg.NoUniq) {
 		res.Findings = port.UniqByLine(res.Findings)
 	}
-	res.Findings = capSameText(res.Findings, cfg)
+	res.Findings = capPerLinter(capSameText(res.Findings, cfg), cfg)
 	if !*count {
 		if err := output.WriteWith(out, *format, res.Findings, outputMeta()); err != nil {
 			return err
@@ -304,6 +306,13 @@ func capSameText(findings []port.Finding, cfg *rules.Config) []port.Finding {
 		return findings
 	}
 	return port.CapSameText(findings, cfg.MaxSame)
+}
+
+func capPerLinter(findings []port.Finding, cfg *rules.Config) []port.Finding {
+	if cfg == nil || cfg.MaxPerLinter <= 0 {
+		return findings
+	}
+	return port.CapPerLinter(findings, cfg.MaxPerLinter)
 }
 
 func dirArg(fs *flag.FlagSet) string {

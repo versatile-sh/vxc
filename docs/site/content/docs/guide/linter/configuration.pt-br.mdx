@@ -10,13 +10,13 @@ source: "docs/configuration.md"
 
 `vxlint` roda sem configuração: toda regra fica ligada em `error`, com os padrões compartilhados, exceto `nolint-unused` e as regras `perf`, que um arquivo ou `-rules` liga. Um `.vxlint.yml` muda o nível de uma regra ou de uma categoria inteira, suas opções, o nível e as opções por arquivo, configurações compartilhadas e os arquivos que são ignorados, e pode estender outros arquivos.
 
-{/* i18n-section:a1454f71a32b */}
+{/* i18n-section:50812a0956c7 */}
 
 ## Onde fica o arquivo
 
 `vxlint [dir]` procura a seção `lint:` de um `vxc.yml` (veja [Um arquivo para a suíte](#one-file-for-the-suite-vxcyml)), depois `.vxlint.yml` ou `.vxlint.yaml`, em `dir` e em cada pasta acima até a raiz do módulo inclusive (a pasta do `go.mod` mais próximo), e usa o primeiro que encontrar. `-config path` usa esse arquivo e pula a busca. `-no-config` ignora qualquer arquivo. Passar os dois é um erro. `dir` também pode ser escrito como um padrão de pacote, `./...` ou `dir/...`; a varredura é sempre recursiva. Um arquivo chamado `.gvlint.yml` ainda é lido quando a pasta não tem `.vxlint.yml`, com um aviso de descontinuação no stderr.
 
-Sem `.vxlint.yml` (e sem `-config`, `-no-config`, `-rules` ou `-typed`: esses dizem o que roda), o vxlint roda uma config do golangci-lint direto: lê o `.golangci.yml`, `.yaml`, `.toml` ou `.json` que o `vxlint migrate` leria (veja [Migrando](#migrating)) e roda exatamente o que essa tradução ativa, então o projeto não precisa de arquivo novo. `-config .golangci.yml` faz o mesmo para um arquivo nomeado. Um `.vxlint.yml` vence quando os dois existem. Os linters e settings que a config ativa e o vxlint não roda por inteiro aparecem no stderr como `vxlint: running <file>; not covered in full: ...`; o status de cada linter do golangci-lint está em [linters-coverage.md](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md).
+Sem `.vxlint.yml` (e sem `-config`, `-no-config`, `-rules` ou `-typed`: esses dizem o que roda), o vxlint roda uma config do golangci-lint direto: lê o `.golangci.yml`, `.yaml`, `.toml` ou `.json` que o `vxlint migrate` leria (veja [Migrando](#migrating)) e roda exatamente o que essa tradução ativa, então o projeto não precisa de arquivo novo. `-config .golangci.yml` faz o mesmo para um arquivo nomeado. Um `.vxlint.yml` vence quando os dois existem. Uma chave que o schema do golangci-lint não conhece, em qualquer nível do arquivo, é ignorada sem mensagem, como o `golangci-lint run` a ignora (só o `golangci-lint config verify` a rejeita, e o vxlint não reproduz esse comando; um `.vxlint.yml` continua rejeitando uma chave desconhecida). Os linters e settings que a config ativa e o vxlint não roda por inteiro aparecem no stderr como `vxlint: running <file>; not covered in full: ...`; o status de cada linter do golangci-lint está em [linters-coverage.md](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md).
 
 Um linter que a config ativa e para o qual o vxlint não tem nada é delegado: o vxlint roda `golangci-lint run` na mesma pasta, em paralelo com o próprio trabalho, com uma cópia da config cuja lista de linters fica restrita a esses linters (settings, exclusões, `issues` e a seção `formatters:` ficam como foram escritas; a cópia fica ao lado da config durante a execução e é removida depois), e junta os achados na própria saída com o nome de linter do golangci-lint, então a config não perde cobertura. Os formatters de uma config versão 2 são delegados do mesmo jeito. Uma config versão 1 funciona com qualquer golangci-lint: a versão 1 roda como está, a versão 2 roda depois de `golangci-lint migrate` numa cópia temporária. Sem `golangci-lint` no `PATH`, a execução para com exit 2 e cita os linters; `-delegate=false` roda sem eles. `revive`, `godoclint`, `forbidigo` e `depguard` também são delegados quando a config usa o que a regra nativa deles não cobre (qualquer regra do revive, godoclint, um filtro `pkg` do forbidigo ou `analyze-types`, uma lista `allow` do depguard), então os achados são os do próprio golangci-lint. Os linters delegados são citados no stderr (`delegated to golangci-lint: ...`) e, com `-delegate=false`, como não executados. Settings que o vxlint não lê aparecem como `not covered in full`.
 
@@ -122,7 +122,7 @@ exclude:
   - "*.pb.go"
 ```
 
-{/* i18n-section:519fd403ed02 */}
+{/* i18n-section:648cb9e47a41 */}
 
 ## Chaves
 
@@ -140,12 +140,13 @@ exclude:
 | `full-parse` | `true` monta todo corpo de função na árvore, como faz `-full-parse`; um erro de sintaxe dentro de um corpo é reportado de qualquer forma, então a chave é mantida por compatibilidade |
 | `uniq-by-line` | `true` (o padrão, como `issues.uniq-by-line` do golangci-lint) mantém um achado por arquivo e linha, o da regra que ordena primeiro; `false` reporta todos os achados |
 | `max-same-issues` | No máximo esta quantidade de achados com a mesma mensagem é mantida, os primeiros na ordem do relatório, como `issues.max-same-issues` do golangci-lint; `0` não tem limite, o padrão de um `vxc.yml` ou `.vxlint.yml`. Um `.golangci.yml` lido diretamente limita em 3, a menos que defina a chave |
+| `max-issues-per-linter` | No máximo esta quantidade de achados de cada linter é mantida, os primeiros na ordem em que o golangci-lint os conta com cache frio (analisador por analisador no govet e no staticcheck, depois diretório do pacote, arquivo e posição; as próprias execuções do peer com cache quente variam entre pacotes), depois de `max-same-issues`, como `issues.max-issues-per-linter` do golangci-lint; `0` é sem limite, o padrão de um `vxc.yml` ou `.vxlint.yml`. Um `.golangci.yml` lido diretamente limita a 50, a menos que defina a chave |
 | `build-tags` | Build tags sob as quais os arquivos e os analisadores tipados são selecionados, como `run.build-tags` do golangci-lint; `-tags` vence |
-| `cache` | `false` roda sem o cache de resultados, como faz `-no-cache`; o padrão reaproveita os achados de arquivos que não mudaram, veja Cache de resultados |
-| `typed` | Uma lista de analisadores tipados a rodar junto com as regras de sintaxe, ou `[all]`; veja [Analisadores tipados](#typed-analyzers). `-typed` vence |
-| `typed-options` | Configurações de um analisador tipado pelo nome, com as chaves de `linters.settings` do golangci-lint para aquele linter: `errcheck` aceita `check-type-assertions`, `check-blank`, `disable-default-exclusions`, `exclude-functions` e `verbose`; `misspell` aceita `mode`, `locale`, `extra-words` e `ignore-rules`; `unconvert` aceita `fast-math` e `safe`; `unparam` aceita `check-exported`; `unused` aceita `field-writes-are-uses`, `post-statements-are-reads`, `exported-fields-are-used`, `parameters-are-used`, `local-variables-are-used` e `generated-is-used`; uma passada do go vet aceita suas próprias flags (`shadow` aceita `strict`, `printf` aceita `funcs`), vindas de `linters.settings.govet.settings`; `staticcheck` aceita `initialisms`, `dot-import-whitelist` e `http-status-code-whitelist`, e a presença dele impede que as checagens leiam `staticcheck.conf`. Uma chave desconhecida é um erro; `vxlint migrate` e um `.golangci.yml` lido diretamente as preenchem |
-| `typed-engine` | Configurável: onde os analisadores tipados rodam, um de `auto` (o padrão), `inprocess`, `subprocess`, `daemon` ou `off`; veja [Onde o motor tipado roda](#where-the-typed-engine-runs). `-typed-engine` e `VXLINT_TYPED_ENGINE` vencem |
-| `typed-executable` | Configurável: o caminho do executável do motor tipado que `subprocess` e `daemon` iniciam, relativo à pasta do arquivo que o define; veja [Onde o motor tipado roda](#where-the-typed-engine-runs). `-typed-executable` e `VXLINT_TYPED_EXECUTABLE` vencem |
+| `cache` | `false` executa sem o cache de resultados, como `-no-cache` faz; o padrão reaproveita os achados dos arquivos que não mudaram, veja Cache de resultados |
+| `typed` | Uma lista de analisadores tipados a executar com as regras de sintaxe, ou `[all]`; veja [Analisadores tipados](#typed-analyzers). `-typed` prevalece sobre ela |
+| `typed-options` | Configurações de um analisador tipado pelo nome, com as chaves do `linters.settings` do golangci-lint para esse linter: `errcheck` aceita `check-type-assertions`, `check-blank`, `disable-default-exclusions`, `exclude-functions` e `verbose`; `bodyclose` aceita `check-consumption`; `ineffassign` aceita `check-escaping-errors`; `misspell` aceita `mode`, `locale` (um valor desconhecido é ignorado, `NZ`, `AU` e `CA` são erros, como no golangci-lint), `extra-words` e `ignore-rules`; `unconvert` aceita `fast-math` e `safe`; `unparam` aceita `check-exported`; `unused` aceita `field-writes-are-uses`, `post-statements-are-reads`, `exported-fields-are-used`, `parameters-are-used`, `local-variables-are-used` e `generated-is-used`; uma passada do go vet aceita as próprias flags (`shadow` aceita `strict`, `printf` aceita `funcs`), vindas de `linters.settings.govet.settings`; `staticcheck` aceita `initialisms`, `dot-import-whitelist` e `http-status-code-whitelist`, e a presença dele impede as verificações de lerem o `staticcheck.conf`. Uma chave desconhecida é um erro; o `vxlint migrate` e um `.golangci.yml` lido diretamente a preenchem |
+| `typed-engine` | Configurável: onde os analisadores tipados rodam, um entre `auto` (o padrão), `inprocess`, `subprocess`, `daemon` ou `off`; veja [Onde o motor tipado roda](#where-the-typed-engine-runs). `-typed-engine` e `VXLINT_TYPED_ENGINE` prevalecem sobre ela |
+| `typed-executable` | Configurável: o caminho do executável do motor tipado que `subprocess` e `daemon` iniciam, relativo à pasta do arquivo que a define; veja [Onde o motor tipado roda](#where-the-typed-engine-runs). `-typed-executable` e `VXLINT_TYPED_EXECUTABLE` prevalecem sobre ela |
 
 Chaves desconhecidas, ids de regra desconhecidos, categorias desconhecidas, configurações desconhecidas, uma entrada de `extends` que falta ou faz laço, um nível diferente de `off`, `warn` ou `error`, um glob inválido, uma expressão regular inválida e um override sem `files` são erros. Cada um é impresso como `path:line: message`, e a execução sai com código 2. `path` é o valor de `-config` como foi dado, ou o caminho absoluto do arquivo que a busca encontrou.
 
@@ -179,7 +180,7 @@ categories: {restriction: warn, pedantic: off}
 rules: {no-init: error}
 ```
 
-{/* i18n-section:ee6a77679d3a */}
+{/* i18n-section:5c698c105afd */}
 
 ## Extends
 
@@ -194,6 +195,7 @@ rules: {no-init: error}
 | `full-parse` | O último arquivo que a define vence |
 | `uniq-by-line` | O último arquivo que a define vence |
 | `max-same-issues` | O último arquivo que a define vence |
+| `max-issues-per-linter` | O último arquivo que a define vence |
 | `build-tags` | O último arquivo que a define vence |
 | `cache` | O último arquivo que a define vence |
 | `settings` | Chave por chave |
@@ -246,7 +248,7 @@ overrides:
 
 Globs são caminhos com barra relativos à pasta do arquivo de configuração. `*`, `?` e `[...]` funcionam como em `path.Match` dentro de uma pasta, e `**` atravessa qualquer número de pastas. Um glob sem barra, como `*.pb.go`, casa com o nome base em qualquer profundidade.
 
-{/* i18n-section:535feb3294f3 */}
+{/* i18n-section:401f685c7de3 */}
 
 ## Opções
 
@@ -257,6 +259,7 @@ Globs são caminhos com barra relativos à pasta do arquivo de configuração. `
 | `forbid-call` | `patterns`: lista de `{match, message}`; `match` é uma expressão regular testada sobre o nome qualificado, como `fmt.Println` | `^fmt\.Print.*$` e `^context\.(Background\|TODO)$` |
 | `forbid-call` | `exclude-dirs`, `exclude-files`: pastas e nomes base de arquivo onde as chamadas são permitidas; arquivos gerados sempre são, e arquivos de teste são verificados a menos que `tests: false` | `[app, cmd]`, `[main.go]` |
 | `regexp-on-hot-path`, `fmt-on-hot-path` | `hot`: funções em que toda chamada do tipo é reportada: `import/path` para um pacote inteiro, `import/path.Func` ou `import/path.Type.Method`; os literais de função dentro delas contam. Tire os nomes de um profile de CPU | `[]`: só os laços são verificados |
+| `nolint-unused` | `allow-unused`, `require-explanation`, `require-specific`: booleanos, `false` por padrão, como em `linters.settings.nolintlint`. `allow-unused` para o relato de uma diretiva que não silencia nada; `require-explanation` reporta uma diretiva sem `// motivo` e `require-specific` uma diretiva simples ou que começa com `all`, com a redação do nolintlint. `allow-no-explanation`: nomes de linters que podem ficar sem explicação, escritos exatamente como na diretiva. Uma diretiva malformada não recebe nenhum dos dois achados | tudo `false`, `[]` |
 | `deny-import` | `lists`: lista de `{name, files, skip-dirs, deny}`; `files` é `tests`, `sources` ou `all`; `deny` é uma lista de `{pkg, message}` em que `pkg` é um prefixo de caminho de import, exato quando termina em `$` | `no-mocks` (testes) e `one-logger` (pula `cmd`) |
 
 As listas padrão de `deny-import`, escritas como configuração:

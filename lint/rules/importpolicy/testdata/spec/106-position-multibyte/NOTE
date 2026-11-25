@@ -1,0 +1,1 @@
+Columns are byte offsets: a multibyte alias earlier on the line moves the column of a later spec on that line by its UTF-8 length.

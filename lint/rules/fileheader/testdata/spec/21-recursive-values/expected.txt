@@ -1,0 +1,2 @@
+b.go:2:4: Pattern [a-z]+@ACME\.com doesn't match. (goheader)
+c.go:1:4: Expected:ACME Corp, Actual: {{ NAME }} Corp 2026 (goheader)

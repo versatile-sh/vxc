@@ -1,0 +1,40 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        strict:
+          list-mode: strict
+          allow:
+            - $gostd
+          deny:
+            - pkg: stri
+              desc: d
+            - pkg: go/
+              desc: d
+            - pkg: image/color
+              desc: d
+            - pkg: hash
+              desc: d
+        lax:
+          list-mode: lax
+          allow:
+            - $gostd
+          deny:
+            - pkg: stri
+              desc: d
+            - pkg: go/
+              desc: d
+            - pkg: image/color
+              desc: d
+            - pkg: hash
+              desc: d
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

@@ -5,7 +5,7 @@ Migrated (1)
   gochecknoinits -> no-init
 
 Partial (1)
-  nolintlint -> nolint-unused: reports a nolint directive that silences nothing, only for vxlint rules; require-explanation and require-specific are not checked
+  nolintlint -> nolint-unused: reports a nolint directive that silences nothing, only for vxlint rules; require-specific and require-explanation are read, a malformed directive or one with a leading space is not checked
 
 Unsupported: keep running the original linter for these (0)
 

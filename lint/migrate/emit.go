@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"slices"
 
+	"github.com/versatile-sh/vxc/kit/nolint"
 	"github.com/versatile-sh/vxc/lint/rules"
 	"go.yaml.in/yaml/v3"
 )
@@ -52,8 +53,9 @@ type outDeny struct {
 }
 
 type outOptions struct {
-	ForbidCall *outForbid `yaml:"forbid-call,omitempty"`
-	DenyImport *outDeny   `yaml:"deny-import,omitempty"`
+	ForbidCall *outForbid      `yaml:"forbid-call,omitempty"`
+	DenyImport *outDeny        `yaml:"deny-import,omitempty"`
+	Nolint     *nolint.Options `yaml:"nolint-unused,omitempty"`
 }
 
 type outFile struct {
@@ -66,6 +68,7 @@ type outFile struct {
 	TypedOpts  map[string]map[string]any `yaml:"typed-options,omitempty"`
 	Uniq       *bool                     `yaml:"uniq-by-line,omitempty"`
 	MaxSame    *int                      `yaml:"max-same-issues,omitempty"`
+	MaxPer     *int                      `yaml:"max-issues-per-linter,omitempty"`
 	BuildTags  []string                  `yaml:"build-tags,omitempty"`
 }
 
@@ -83,6 +86,7 @@ func (p *plan) render() (string, error) {
 	}
 	out := outFile{Rules: levelMap{levels}, Exclude: p.exclude, ExcludeRE: p.excludeRE, Exclusions: p.drops, Typed: p.typed, TypedOpts: p.typedOpts}
 	out.MaxSame, out.BuildTags = p.maxSame, p.buildTags
+	out.MaxPer = p.maxPer
 	if p.noUniq {
 		off := false
 		out.Uniq = &off
@@ -114,7 +118,8 @@ func (p *plan) render() (string, error) {
 		}
 		opts.DenyImport = dn
 	}
-	if opts.ForbidCall != nil || opts.DenyImport != nil {
+	opts.Nolint = p.nolint
+	if opts.ForbidCall != nil || opts.DenyImport != nil || opts.Nolint != nil {
 		out.Options = &opts
 	}
 	var buf bytes.Buffer

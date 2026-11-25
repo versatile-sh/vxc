@@ -1,0 +1,64 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        lit-a:
+          files: ["${base-path}/**/a.go"]
+          deny:
+            - pkg: github.com/n
+              desc: lit-a
+        lit-test:
+          files: ["${base-path}/**/test.go"]
+          deny:
+            - pkg: github.com/n
+              desc: lit-test
+        wild-go:
+          files: ["${base-path}/**/*.go"]
+          deny:
+            - pkg: github.com/n
+              desc: wild-go
+        wild-test:
+          files: ["${base-path}/**/*_test.go"]
+          deny:
+            - pkg: github.com/n
+              desc: wild-test
+        one-level:
+          files: ["${base-path}/*/*.go"]
+          deny:
+            - pkg: github.com/n
+              desc: one-level
+        double-double:
+          files: ["${base-path}/**/**/a.go"]
+          deny:
+            - pkg: github.com/n
+              desc: double-double
+        question:
+          files: ["${base-path}/**/?.go"]
+          deny:
+            - pkg: github.com/n
+              desc: question
+        class:
+          files: ["${base-path}/**/[a].go"]
+          deny:
+            - pkg: github.com/n
+              desc: class
+        lit-deep:
+          files: ["${base-path}/**/s.go"]
+          deny:
+            - pkg: github.com/n
+              desc: lit-deep
+        brace:
+          files: ["${base-path}/**/{a,s}.go"]
+          deny:
+            - pkg: github.com/n
+              desc: brace
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

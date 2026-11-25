@@ -1,0 +1,2 @@
+a.go:4:2: import 'github.com/n' is not allowed from list 'base': base (depguard)
+a.go:4:2: import 'github.com/n' is not allowed from list 'copy': base (depguard)

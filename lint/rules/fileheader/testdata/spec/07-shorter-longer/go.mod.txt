@@ -1,0 +1,3 @@
+module spec.example/shorterlonger
+
+go 1.24

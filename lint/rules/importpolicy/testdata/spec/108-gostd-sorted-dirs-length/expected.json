@@ -1,0 +1,18 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'zabcd' is not allowed from list 'r': no std",
+  "file": "a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'zabc' is not allowed from list 'r': no std",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 32
+ }
+]

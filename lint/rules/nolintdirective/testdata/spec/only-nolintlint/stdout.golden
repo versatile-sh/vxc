@@ -1,0 +1,20 @@
+a.go:6:6: directive `//nolint` is unused (nolintlint)
+	g() //nolint
+	    ^
+a.go:8:6: directive `//nolint:all` is unused (nolintlint)
+	g() //nolint:all
+	    ^
+a.go:14:6: directive `// nolint` should be written without leading space as `//nolint` (nolintlint)
+	g() // nolint
+	    ^
+a.go:14:6: directive `// nolint` is unused (nolintlint)
+	g() // nolint
+	    ^
+a.go:16:6: directive `//nolint:` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint:
+	    ^
+a.go:20:2: directive `//nolint` is unused (nolintlint)
+	//nolint
+	^
+6 issues:
+* nolintlint: 6

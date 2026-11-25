@@ -1,0 +1,34 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import '`fmt`' is not allowed from list 'Main'",
+  "file": "a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'f\\x6dt' is not allowed from list 'Main'",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 30
+ },
+ {
+  "linter": "depguard",
+  "text": "import '`github.com/x`' is not allowed from list 'Main'",
+  "file": "a.go",
+  "line": 7,
+  "column": 2,
+  "offset": 51
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/y' is not allowed from list 'Main'",
+  "file": "a.go",
+  "line": 8,
+  "column": 2,
+  "offset": 69
+ }
+]

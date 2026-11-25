@@ -1,0 +1,9 @@
+package m
+
+import (
+	_ "x.com/a/c"
+	_ "x.com/a-bz"
+	_ "x.com/a-c"
+	_ "x.com/a/b/z"
+	_ "x.com/a/a"
+)

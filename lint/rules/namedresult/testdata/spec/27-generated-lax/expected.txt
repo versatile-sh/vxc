@@ -1,0 +1,1 @@
+a.go:3:11: named return "n" with type "int" found (nonamedreturns)
