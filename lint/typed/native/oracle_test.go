@@ -3,6 +3,7 @@ package native_test
 import (
 	"flag"
 	"fmt"
+	"go/build"
 	"go/token"
 	"maps"
 	"os"
@@ -199,11 +200,27 @@ func (f fixture) module(t *testing.T) string {
 	if err := os.CopyFS(dir, os.DirFS(f.dir)); err != nil {
 		t.Fatal(err)
 	}
+	unsimplified(t, dir)
 	mod := "module example.com\n\ngo " + strings.TrimPrefix(f.version, "go") + "\n"
 	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(mod), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	return dir
+}
+
+const keptUnsimplified = ".unsimplified"
+
+func unsimplified(t *testing.T, dir string) {
+	t.Helper()
+	err := filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go"+keptUnsimplified) {
+			return err
+		}
+		return os.Rename(path, strings.TrimSuffix(path, keptUnsimplified))
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 }
 
 var diagNote = regexp.MustCompile("diag\\((re)?(`[^`]*`|\"(?:[^\"\\\\]|\\\\.)*\")\\)")
@@ -230,6 +247,9 @@ func expectations(t *testing.T, dir string) map[line][]expectation {
 	out := map[line][]expectation{}
 	err := filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() || filepath.Ext(path) != ".go" {
+			return err
+		}
+		if built, err := build.Default.MatchFile(filepath.Dir(path), filepath.Base(path)); err != nil || !built {
 			return err
 		}
 		src, err := os.ReadFile(path)
@@ -404,11 +424,13 @@ func (f fixture) recorded(t *testing.T, label string, verdicts map[string]*verdi
 }
 
 func TestPortedChecksMatchTheHostedOnesOnTestData(t *testing.T) {
+	t.Parallel()
 	var mu sync.Mutex
 	own := map[string]int{}
 	runs := []variant{{name: "", settings: nil}}
 	runs = append(runs, variants...)
 	t.Run("fixtures", func(t *testing.T) {
+		t.Parallel()
 		for _, f := range fixtures(t) {
 			for _, r := range runs {
 				if r.settings != nil && r.settings[f.check] == nil {
@@ -416,9 +438,8 @@ func TestPortedChecksMatchTheHostedOnesOnTestData(t *testing.T) {
 				}
 				t.Run(filepath.Join(f.set, f.check, f.version, r.name), func(t *testing.T) {
 					pairs, label := ported(), ""
-					if r.settings == nil {
-						t.Parallel()
-					} else {
+					t.Parallel()
+					if r.settings != nil {
 						pairs, label = r.pairs(t), "."+r.name
 					}
 					compared := 0
@@ -440,18 +461,20 @@ func TestPortedChecksMatchTheHostedOnesOnTestData(t *testing.T) {
 			}
 		}
 	})
-	names := typed.Ported()
-	for _, r := range variants {
-		for n := range r.settings {
-			names = append(names, n+"."+r.name)
+	t.Cleanup(func() {
+		names := typed.Ported()
+		for _, r := range variants {
+			for n := range r.settings {
+				names = append(names, n+"."+r.name)
+			}
 		}
-	}
-	for _, n := range names {
-		if own[n] == 0 {
-			t.Errorf("the hosted %s reported nothing on its own test data of upstream under testdata/upstream: nothing was compared", n)
+		for _, n := range names {
+			if own[n] == 0 {
+				t.Errorf("the hosted %s reported nothing on its own test data of upstream under testdata/upstream: nothing was compared", n)
+			}
+			t.Logf("%s: %d diagnostics compared on its own upstream test data", n, own[n])
 		}
-		t.Logf("%s: %d diagnostics compared on its own upstream test data", n, own[n])
-	}
+	})
 }
 
 func intercept(a *analysis.Analyzer, mutate func([]analysis.Diagnostic) []analysis.Diagnostic) *analysis.Analyzer {

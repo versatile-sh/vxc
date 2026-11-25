@@ -23,7 +23,7 @@ source: "lint/rules/fileheader"
 
 Reporta um arquivo cujo primeiro comentário não corresponde ao modelo configurado, indicando a primeira diferença.
 
-{/* i18n-section:a26bc722f1c5 */}
+{/* i18n-section:963db2154051 */}
 
 ## Por quê
 
@@ -41,7 +41,7 @@ O texto é comparado com o modelo desde o início, uma diferença por vez, um ac
 
 Arquivos gerados são ignorados e arquivos `_test.go` são verificados. A regra fica desligada até que um arquivo ou `-rules` a ligue, e sem modelo ela não reporta nada.
 
-A regra reproduz byte a byte 31 dos 33 casos da sua especificação de caixa-preta (`lint/rules/fileheader/SPEC.md`). Os outros 2 são uma escolha do vxlint: dois valores que se referem um ao outro são um erro de configuração que nomeia o ciclo (saída 3) onde o golangci-lint estoura a pilha e o runtime do Go sai com 2, e configurações sem o linter ligado não rodam nada. O golangci-lint oferece uma correção sugerida com cada achado; o vxlint ainda não tem um corretor, então esta regra não tem nenhuma.
+A regra reproduz byte a byte 32 dos 33 casos da sua especificação de caixa-preta (`lint/rules/fileheader/SPEC.md`). O outro é uma escolha do vxlint: dois valores que se referem um ao outro são um erro de configuração que nomeia o ciclo (saída 3) onde o golangci-lint estoura a pilha e o runtime do Go sai com 2. O golangci-lint oferece uma correção sugerida com cada achado; o vxlint ainda não tem um corretor, então esta regra não tem nenhuma.
 
 {/* i18n-section:6dd1338b0554 */}
 

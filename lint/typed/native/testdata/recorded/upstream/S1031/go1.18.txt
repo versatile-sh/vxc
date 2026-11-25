@@ -1,0 +1,3 @@
+S1031 CheckNilCheckAroundRange/CheckNilCheckAroundRange.go:11:2..182: "unnecessary nil check around range" category="" url=""
+S1031 CheckNilCheckAroundRange/CheckNilCheckAroundRange.go:18:2..296: "unnecessary nil check around range" category="" url=""
+S1031 CheckNilCheckAroundRange/CheckNilCheckAroundRange.go:4:2..57: "unnecessary nil check around range" category="" url=""

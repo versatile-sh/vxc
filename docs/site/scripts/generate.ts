@@ -205,7 +205,7 @@ page(
       "| `sarif` | SARIF 2.1.0 log | Code-scanning tools |",
       "| `github` | `::error` and `::warning` workflow commands | Annotations in GitHub Actions |",
       "",
-      "Findings are sorted by file, line and column in every format, whatever `-workers` is. Paths are relative to the current folder. Every example below runs two rules on one file of an example module.",
+      "Findings are sorted by file, line and column in every format, whatever `-workers` is. A `.golangci.yml` read directly without `-format` orders and prints paths as its `output.sort-order` (default linter, then file; v1 sorts only with `sort-results: true`), `output.path-prefix` and `output.path-mode` say. Paths are relative to the current folder. Every example below runs two rules on one file of an example module.",
       "",
       "## Text",
       "",
@@ -541,7 +541,7 @@ const categoryOf = (id: string) => {
 };
 const recommendedBlock = /vxc:recommended` turns on[\s\S]*?```yaml\n([\s\S]*?)```/.exec(parts.get("Extends") ?? "")?.[1] ?? fail("docs/configuration.md Extends has no vxc:recommended block");
 const recommended = new Map([...recommendedBlock.matchAll(/^\s+(\w+): (off|warn|error)$/gm)].map((m) => [m[1]!, m[2]!]));
-const optIn = ["nolint-unused", "max-line-length", "blank-assign", "named-result", "import-policy", "file-header"];
+const optIn = ["nolint-unused", "max-line-length", "blank-assign", "named-result", "import-policy", "file-header", "decl-groups"];
 const defaultOf = (id: string) => (optIn.includes(id) || categoryOf(id) === "perf" ? "off" : "error");
 const recommendedOf = (id: string) => recommended.get(categoryOf(id)) ?? fail(`vxc:recommended sets no level for ${categoryOf(id)}`);
 
@@ -554,6 +554,7 @@ const upstream: Record<string, { name: string; url: string }> = {
   "blank-assign": { name: "dogsled", url: "https://golangci-lint.run/docs/linters/configuration/#dogsled" },
   "named-result": { name: "nonamedreturns", url: "https://golangci-lint.run/docs/linters/configuration/#nonamedreturns" },
   "file-header": { name: "goheader", url: "https://golangci-lint.run/docs/linters/configuration/#goheader" },
+  "decl-groups": { name: "grouper", url: "https://golangci-lint.run/docs/linters/configuration/#grouper" },
   "nolint-unused": { name: "nolintlint", url: "https://github.com/golangci/golangci-lint/tree/main/pkg/golinters/nolintlint" },
 };
 
@@ -736,7 +737,7 @@ page(
   fromRepo(
     "lint/rules",
     [
-      `vxlint ships ${ordered.length + 1} rules. Each one reads one parsed file and never sees types, so a run needs no build and no cache. With no configuration file every rule runs at \`error\` except \`nolint-unused\`, \`max-line-length\`, \`blank-assign\`, \`named-result\`, \`import-policy\`, \`file-header\` and the \`perf\` rules, which a file or \`-rules\` turns on. No rule has an automatic fix.`,
+      `vxlint ships ${ordered.length + 1} rules. Each one reads one parsed file and never sees types, so a run needs no build and no cache. With no configuration file every rule runs at \`error\` except \`nolint-unused\`, \`max-line-length\`, \`blank-assign\`, \`named-result\`, \`import-policy\`, \`file-header\`, \`decl-groups\` and the \`perf\` rules, which a file or \`-rules\` turns on. No rule has an automatic fix.`,
       "",
       "| Rule | Category | Default | `vxc:recommended` | Options | golangci-lint | Reports |",
       "|---|---|---|---|---|---|---|",
@@ -760,7 +761,7 @@ page(
       "",
       "## golangci-lint names",
       "",
-      "`no-init`, `forbid-call` and `deny-import` report the same findings as `gochecknoinits`, `forbidigo` and `depguard`, with the same message text, on the five corpora of the [benchmarks](/docs/guide/benchmarks). Those three golangci-lint names also work in `//nolint` directives. `blank-assign` reports what `dogsled` reports, with the same text, on the cases of its specification, and `//nolint:dogsled` works too. `max-line-length` reports what `lll` reports, with the same text, on the cases of its specification, and `//nolint:lll` works too. `named-result` reports what `nonamedreturns` reports, with the same text, on the cases of its specification, and `//nolint:nonamedreturns` works too. `import-policy` reports what `depguard` reports, with the same text, on the 115 cases of its specification except the 10 listed on its page, and `//nolint:depguard` silences it too. `file-header` reports what `goheader` reports, with the same text, on the cases of its specification, and `//nolint:goheader` works too. `nolint-unused` covers part of `nolintlint`: unused directives that name a vxlint rule.",
+      "`no-init`, `forbid-call` and `deny-import` report the same findings as `gochecknoinits`, `forbidigo` and `depguard`, with the same message text, on the five corpora of the [benchmarks](/docs/guide/benchmarks). Those three golangci-lint names also work in `//nolint` directives. `blank-assign` reports what `dogsled` reports, with the same text, on the cases of its specification, and `//nolint:dogsled` works too. `max-line-length` reports what `lll` reports, with the same text, on the cases of its specification, and `//nolint:lll` works too. `named-result` reports what `nonamedreturns` reports, with the same text, on the cases of its specification, and `//nolint:nonamedreturns` works too. `import-policy` reports what `depguard` reports, with the same text, on the 115 cases of its specification except the 10 listed on its page, and `//nolint:depguard` silences it too. `file-header` reports what `goheader` reports, with the same text, on the cases of its specification, and `//nolint:goheader` works too. `decl-groups` reports what `grouper` reports, with the same text, on the cases of its specification, and `//nolint:grouper` works too. `nolint-unused` covers part of `nolintlint`: unused directives that name a vxlint rule.",
       "",
       "New rules: [Adding rules](/docs/contribute/adding-rules).",
     ].join("\n"),

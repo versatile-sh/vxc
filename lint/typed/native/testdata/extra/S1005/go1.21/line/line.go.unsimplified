@@ -1,0 +1,9 @@
+package line
+
+func moved(ch chan int, m map[int]int) {
+//line gen.go:1
+	_ = <-ch
+//line other.y:1
+	for _ = range m {
+	}
+}

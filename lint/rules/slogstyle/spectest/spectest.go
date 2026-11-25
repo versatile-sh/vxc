@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 )
 
@@ -65,14 +66,31 @@ func Materialise(t *testing.T, caseDir string) string {
 	return out
 }
 
-// Score runs every case under root and fails on a mismatch not listed in divergences, or on a listed one that now matches.
+// Score runs every case under root one after the other and fails on a mismatch not listed in divergences, or on a listed one that now matches.
 func Score(t *testing.T, root string, run Run, divergences map[string]string) {
 	t.Helper()
+	score(t, root, run, divergences, false)
+}
+
+// ScoreParallel is Score with the cases running concurrently; run must not change the process state, such as the working directory.
+func ScoreParallel(t *testing.T, root string, run Run, divergences map[string]string) {
+	t.Helper()
+	score(t, root, run, divergences, true)
+}
+
+func score(t *testing.T, root string, run Run, divergences map[string]string, parallel bool) {
+	t.Helper()
 	cases := Cases(t, root)
-	passed := 0
+	var passed atomic.Int64
+	t.Cleanup(func() {
+		t.Logf("%d of %d cases match byte for byte, %d listed divergences", passed.Load(), len(cases), len(divergences))
+	})
 	for _, caseDir := range cases {
 		name := filepath.Base(caseDir)
 		t.Run(name, func(t *testing.T) {
+			if parallel {
+				t.Parallel()
+			}
 			files := os.DirFS(caseDir)
 			want, _ := fs.ReadFile(files, "expected.txt")
 			wantExit, _ := fs.ReadFile(files, "exit")
@@ -85,11 +103,10 @@ func Score(t *testing.T, root string, run Run, divergences map[string]string) {
 			case same && divergent:
 				t.Fatalf("listed as a divergence (%s) but now matches: drop it from the list", why)
 			case same:
-				passed++
+				passed.Add(1)
 			case !divergent:
 				t.Errorf("exit %d, want %s\n--- got\n%s--- want\n%s--- stderr\n%s\n--- want stderr\n%s", exit, wantExit, got, want, stderr, wantStderr)
 			}
 		})
 	}
-	t.Logf("%d of %d cases match byte for byte, %d listed divergences", passed, len(cases), len(divergences))
 }

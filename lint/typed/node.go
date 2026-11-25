@@ -23,6 +23,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/debug"
+	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/typed/internal/gcshallow"
 )
@@ -62,6 +63,8 @@ type node struct {
 	hasFacts   bool
 	types      *types.Package
 	deep       cache.Key
+	ignored    []string
+	ignoredOK  bool
 	kept       cache.Key
 }
 
@@ -112,6 +115,21 @@ func (n *node) sourcePath(name string) string {
 	return name
 }
 
+func (n *node) ignoredFiles() []string {
+	if !n.ignoredOK {
+		n.ignoredOK = true
+		if !n.immutable() {
+			e := n.g.env
+			cfg := load.FromGoEnv(map[string]string{"GOROOT": e.GOROOT, "GOOS": e.GOOS, "GOARCH": e.GOARCH, "GOVERSION": e.GoVersion, "CGO_ENABLED": e.CgoEnabled, "GOFLAGS": e.GoFlags}, n.pkg.Dir)
+			if len(e.Tags) > 0 {
+				cfg.Tags = e.Tags
+			}
+			n.ignored = load.IgnoredFiles(cfg, n.pkg.Dir)
+		}
+	}
+	return n.ignored
+}
+
 func (n *node) immutable() bool {
 	if n.pkg.Standard {
 		return true
@@ -148,6 +166,13 @@ func (n *node) computeKey(srcs [][]byte) cache.Key {
 			}
 			write(&b, f, string(sum[:]))
 		}
+	}
+	for _, f := range n.ignoredFiles() {
+		sum := sha256.Sum256(nil)
+		if src, err := os.ReadFile(f); err == nil {
+			sum = sha256.Sum256(src)
+		}
+		write(&b, f, string(sum[:]))
 	}
 	for _, d := range n.deps {
 		k := d.key
@@ -501,6 +526,7 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 		done[i] = make(chan struct{})
 	}
 	var wg sync.WaitGroup
+	ignored := n.ignoredFiles()
 	for i, a := range n.run {
 		wg.Go(func() {
 			defer close(done[i])
@@ -518,15 +544,16 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 				of[r] = results[j]
 			}
 			pass := &analysis.Pass{
-				Analyzer:   a,
-				Fset:       fset,
-				Files:      syntax,
-				Pkg:        pkg,
-				TypesInfo:  info,
-				TypesSizes: types.SizesFor("gc", n.g.env.GOARCH),
-				ResultOf:   of,
-				ReadFile:   os.ReadFile,
-				Module:     module,
+				Analyzer:     a,
+				Fset:         fset,
+				Files:        syntax,
+				IgnoredFiles: ignored,
+				Pkg:          pkg,
+				TypesInfo:    info,
+				TypesSizes:   types.SizesFor("gc", n.g.env.GOARCH),
+				ResultOf:     of,
+				ReadFile:     os.ReadFile,
+				Module:       module,
 				Report: func(d analysis.Diagnostic) {
 					if !n.reports[a] {
 						return

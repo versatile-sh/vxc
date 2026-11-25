@@ -1,0 +1,2 @@
+SA4028 CheckModuloOne/CheckModuloOne.go:6:6..58: "x % 1 is always zero" category="" url=""
+SA4028 CheckModuloOne/CheckModuloOne.go:8:6..113: "x % 1 is always zero" category="" url=""

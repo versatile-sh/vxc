@@ -66,8 +66,10 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	if v2 {
 		switch d.str(linters, "default") {
 		case "none":
-		case "all", "fast":
+		case "all":
 			sel.all = true
+		case "fast":
+			sel.base = fastLinters
 		default:
 			sel.base = v2Default
 		}
@@ -148,6 +150,9 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	if sel.on("nonamedreturns") {
 		p.nonamedreturns(d, d.obj(settings, "nonamedreturns"), use)
 	}
+	if sel.on("grouper") {
+		p.grouper(d, d.obj(settings, "grouper"), use)
+	}
 	if sel.on("goheader") {
 		p.goheader(d, d.obj(settings, "goheader"), use)
 	}
@@ -178,7 +183,9 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	for _, name := range typedapi.Hosted() {
 		if sel.on(name) {
 			st, note := Migrated, ""
-			if s := d.obj(settings, name); len(s) > 0 {
+			if s := d.obj(settings, name); name == "gosmopolitan" {
+				p.gosmopolitan(d, s)
+			} else if len(s) > 0 {
 				st, note = p.hostSettings(name, s)
 			}
 			p.useTyped(source, name, []string{name}, st, note)
