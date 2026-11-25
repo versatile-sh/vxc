@@ -276,3 +276,19 @@ func TestUsageErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestARelativeCacheIsRejectedOnceAsGoRejectsARelativeGOCACHE(t *testing.T) {
+	dir := repo(t)
+	for _, step := range []struct {
+		env  string
+		args []string
+	}{{"../c", []string{"-all", "./..."}}, {"../c", []string{"-all", "-no-cache", "./..."}}, {"", []string{"-all", "-cache", "c", "./..."}}} {
+		if step.env != "" {
+			t.Setenv("VXTEST_CACHE", step.env)
+		}
+		code, out, errOut := run(t, dir, step.args...)
+		if code != 2 || out != "" || strings.Count(errOut, "is not an absolute path") != 1 {
+			t.Errorf("%v: code %d out %q err %q", step, code, out, errOut)
+		}
+	}
+}

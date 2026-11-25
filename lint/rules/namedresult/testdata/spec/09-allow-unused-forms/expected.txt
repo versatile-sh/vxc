@@ -1,0 +1,4 @@
+a.go:31:11: named return "s" with type "struct{A int}" must not be referenced or used by a naked return (nonamedreturns)
+a.go:31:47: named return "l" with type "Local" must not be referenced or used by a naked return (nonamedreturns)
+a.go:31:66: named return "arr" with type "[2]error" must not be referenced or used by a naked return (nonamedreturns)
+a.go:35:47: named return "pr" with type "P" must not be referenced or used by a naked return (nonamedreturns)

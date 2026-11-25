@@ -1,0 +1,47 @@
+a.go:4:8: directive `//nolint:errcheck // why` is unused for linter "errcheck" (nolintlint)
+	_ = 1 //nolint:errcheck // why
+	      ^
+a.go:6:8: directive `//nolint:errcheck,govet` is unused for linter "errcheck" (nolintlint)
+	_ = 2 //nolint:errcheck,govet
+	      ^
+a.go:6:8: directive `//nolint:errcheck,govet` is unused for linter "govet" (nolintlint)
+	_ = 2 //nolint:errcheck,govet
+	      ^
+a.go:8:16: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = 3 /* x */ //nolint:errcheck
+	              ^
+a.go:10:8: directive `//nolint` is unused (nolintlint)
+	_ = 4 //nolint
+	      ^
+a.go:12:2: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	//nolint:errcheck
+	^
+a.go:15:2: directive `//nolint` is unused (nolintlint)
+	//nolint
+	^
+a.go:18:2: directive `// nolint:errcheck` should be written without leading space as `//nolint:errcheck` (nolintlint)
+	// nolint:errcheck
+	^
+a.go:18:2: directive `// nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	// nolint:errcheck
+	^
+a.go:21:8: directive `//nolint:all // why` is unused (nolintlint)
+	_ = 8 //nolint:all // why
+	      ^
+a.go:23:8: directive `//nolint:errcheck,errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = 9 //nolint:errcheck,errcheck
+	      ^
+a.go:23:8: directive `//nolint:errcheck,errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = 9 //nolint:errcheck,errcheck
+	      ^
+a.go:25:9: directive `//nolint:govet` is unused for linter "govet" (nolintlint)
+	_ = 10 //nolint:govet
+	       ^
+a.go:28:1: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+//nolint:errcheck
+^
+a.go:31:1: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+//nolint:errcheck
+^
+15 issues:
+* nolintlint: 15

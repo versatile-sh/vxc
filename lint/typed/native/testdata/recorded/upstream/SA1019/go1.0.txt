@@ -1,0 +1,6 @@
+SA1019 CheckDeprecated/CheckDeprecated.go:19:3..659: "(example.com/CheckDeprecated.assist_external.SD).D is deprecated: external don't use me " category="" url=""
+SA1019 CheckDeprecated/CheckDeprecated.go:4:10..101: "example.com/CheckDeprecated.assist is deprecated: Alas, it is deprecated. " category="" url=""
+SA1019 CheckDeprecated/CheckDeprecated.go:5:10..199: "example.com/AnotherCheckDeprecated.assist is deprecated: Alas, it is deprecated. " category="" url=""
+SA1019 CheckDeprecated/CheckDeprecated.go:6:12..292: "example.com/AnotherCheckDeprecated.assist is deprecated: Alas, it is deprecated. " category="" url=""
+SA1019 CheckDeprecated/CheckDeprecated.go:7:8..379: "example.com/AnotherCheckDeprecated.assist is deprecated: Alas, it is deprecated. " category="" url=""
+SA1019 CheckDeprecated/not-protobuf.go:3:10..56: "github.com/golang/protobuf/proto is deprecated: Alas, it is deprecated. " category="" url=""

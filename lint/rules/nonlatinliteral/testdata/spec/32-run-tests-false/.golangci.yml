@@ -1,0 +1,13 @@
+version: "2"
+run:
+  tests: false
+linters:
+  default: none
+  enable:
+    - gosmopolitan
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

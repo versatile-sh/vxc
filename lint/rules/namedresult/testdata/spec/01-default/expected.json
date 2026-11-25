@@ -1,0 +1,170 @@
+[
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"n\" with type \"int\" found",
+  "file": "a.go",
+  "line": 17,
+  "column": 11,
+  "offset": 140
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"x\" with type \"int\" found",
+  "file": "a.go",
+  "line": 19,
+  "column": 11,
+  "offset": 171
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"y\" with type \"int\" found",
+  "file": "a.go",
+  "line": 19,
+  "column": 14,
+  "offset": 174
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"err\" with type \"error\" found",
+  "file": "a.go",
+  "line": 21,
+  "column": 18,
+  "offset": 215
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"buf\" with type \"*bytes.Buffer\" found",
+  "file": "a.go",
+  "line": 27,
+  "column": 11,
+  "offset": 327
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"r\" with type \"io.Reader\" found",
+  "file": "a.go",
+  "line": 27,
+  "column": 30,
+  "offset": 346
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"m\" with type \"map[string][]int\" found",
+  "file": "a.go",
+  "line": 27,
+  "column": 43,
+  "offset": 359
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"fn\" with type \"func(int) error\" found",
+  "file": "a.go",
+  "line": 27,
+  "column": 63,
+  "offset": 379
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"s\" with type \"struct{A int}\" found",
+  "file": "a.go",
+  "line": 31,
+  "column": 11,
+  "offset": 441
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"ch\" with type \"<-chan Local\" found",
+  "file": "a.go",
+  "line": 31,
+  "column": 30,
+  "offset": 460
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"l\" with type \"Local\" found",
+  "file": "a.go",
+  "line": 31,
+  "column": 47,
+  "offset": 477
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"al\" with type \"Alias\" found",
+  "file": "a.go",
+  "line": 31,
+  "column": 56,
+  "offset": 486
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"arr\" with type \"[2]error\" found",
+  "file": "a.go",
+  "line": 31,
+  "column": 66,
+  "offset": 496
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"out\" with type \"T\" found",
+  "file": "a.go",
+  "line": 35,
+  "column": 40,
+  "offset": 580
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"pr\" with type \"P\" found",
+  "file": "a.go",
+  "line": 35,
+  "column": 47,
+  "offset": 587
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"pp\" with type \"*Pair[int, T]\" found",
+  "file": "a.go",
+  "line": 35,
+  "column": 53,
+  "offset": 593
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"v\" with type \"int\" found",
+  "file": "a.go",
+  "line": 39,
+  "column": 15,
+  "offset": 665
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"v\" with type \"any\" found",
+  "file": "a.go",
+  "line": 41,
+  "column": 16,
+  "offset": 701
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"w\" with type \"interface{M()}\" found",
+  "file": "a.go",
+  "line": 41,
+  "column": 23,
+  "offset": 708
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"z\" with type \"int\" found",
+  "file": "a.go",
+  "line": 43,
+  "column": 19,
+  "offset": 767
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"in\" with type \"int\" found",
+  "file": "a.go",
+  "line": 54,
+  "column": 19,
+  "offset": 912
+ }
+]

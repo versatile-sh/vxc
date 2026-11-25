@@ -1,0 +1,7 @@
+package p
+
+import "time"
+
+var s = "中"
+
+var loc = time.Local

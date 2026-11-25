@@ -1,0 +1,5 @@
+a.go:8:11: named return "n" with type "int" found (nonamedreturns)
+a.go:11:2: named return "n" with type "int" found (nonamedreturns)
+a.go:12:2: named return "m" with type "int" found (nonamedreturns)
+a.go:19:2: named return "m" with type "int" found (nonamedreturns)
+a.go:24:11: named return "n" with type "int" found (nonamedreturns)

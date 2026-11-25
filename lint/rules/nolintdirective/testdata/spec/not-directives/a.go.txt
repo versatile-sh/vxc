@@ -1,0 +1,45 @@
+package p
+
+func g() error { return nil }
+
+func f() {
+	g() // hello //nolint:errcheck
+
+	g() // hello nolint:errcheck
+
+	g() //nolintfoo:errcheck
+
+	g() //nolint_errcheck
+
+	g() //NOLINT
+
+	g() //NOLINT:errcheck
+
+	g() //Nolint:errcheck
+
+	g() /* nolint */
+
+	g() /*nolint:errcheck*/
+
+	g() /* x */ // y //nolint
+
+	_ = "//nolint:errcheck"
+	g()
+
+	_ = `//nolint:errcheck`
+	g()
+
+	/*
+		//nolint:errcheck
+	*/
+	g()
+
+	/*
+	 * nolint:errcheck
+	 */
+	g()
+
+	g() //lint:ignore errcheck why
+
+	g() //nolint
+}

@@ -1,0 +1,9 @@
+package p
+
+func g() error { return nil }
+
+func a() {
+	_ = 1 //nolint:errcheck
+}
+
+//nolint:errcheck

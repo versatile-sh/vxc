@@ -1,0 +1,10 @@
+[
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"err\" with type \"error\" found",
+  "file": "a.go",
+  "line": 5,
+  "column": 12,
+  "offset": 55
+ }
+]

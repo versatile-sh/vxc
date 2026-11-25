@@ -1,0 +1,1 @@
+No settings: only Han is watched, time.Local is reported, one issue per literal at the byte of its first Han rune; comments and identifiers are not literals.

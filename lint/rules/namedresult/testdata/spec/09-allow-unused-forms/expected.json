@@ -1,0 +1,34 @@
+[
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"s\" with type \"struct{A int}\" must not be referenced or used by a naked return",
+  "file": "a.go",
+  "line": 31,
+  "column": 11,
+  "offset": 441
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"l\" with type \"Local\" must not be referenced or used by a naked return",
+  "file": "a.go",
+  "line": 31,
+  "column": 47,
+  "offset": 477
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"arr\" with type \"[2]error\" must not be referenced or used by a naked return",
+  "file": "a.go",
+  "line": 31,
+  "column": 66,
+  "offset": 496
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"pr\" with type \"P\" must not be referenced or used by a naked return",
+  "file": "a.go",
+  "line": 35,
+  "column": 47,
+  "offset": 587
+ }
+]

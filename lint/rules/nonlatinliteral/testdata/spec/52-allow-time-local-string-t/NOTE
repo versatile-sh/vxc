@@ -1,0 +1,1 @@
+allow-time-local: "T" (a string strconv.ParseBool accepts).

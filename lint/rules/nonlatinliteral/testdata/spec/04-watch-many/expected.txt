@@ -1,0 +1,8 @@
+a.go:4:14: string literal contains rune in Han script (gosmopolitan)
+a.go:5:14: string literal contains rune in Hiragana script (gosmopolitan)
+a.go:6:14: string literal contains rune in Katakana script (gosmopolitan)
+a.go:7:14: string literal contains rune in Hangul script (gosmopolitan)
+a.go:11:14: string literal contains rune in Devanagari script (gosmopolitan)
+a.go:15:14: string literal contains rune in Hiragana script (gosmopolitan)
+a.go:16:14: string literal contains rune in Han script (gosmopolitan)
+a.go:17:14: string literal contains rune in Katakana script (gosmopolitan)

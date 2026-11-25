@@ -1,0 +1,1 @@
+allow-unused-named-returns: true on the forms fixture (interface methods, func types, function literals, generics).
