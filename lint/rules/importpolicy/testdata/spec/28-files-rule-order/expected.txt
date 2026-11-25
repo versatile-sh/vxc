@@ -1,0 +1,7 @@
+a.go:3:8: import 'github.com/n' is not allowed from list '10': 10 (depguard)
+a.go:3:8: import 'github.com/n' is not allowed from list '2': 2 (depguard)
+a.go:3:8: import 'github.com/n' is not allowed from list '_u': _u (depguard)
+a.go:3:8: import 'github.com/n' is not allowed from list 'a b': a b (depguard)
+a.go:3:8: import 'github.com/n' is not allowed from list 'alpha': Alpha (depguard)
+a.go:3:8: import 'github.com/n' is not allowed from list 'beta': beta (depguard)
+a.go:3:8: import 'github.com/n' is not allowed from list 'zeta': zeta (depguard)

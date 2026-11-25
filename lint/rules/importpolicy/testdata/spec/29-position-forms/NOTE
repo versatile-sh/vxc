@@ -1,0 +1,1 @@
+Where an issue points: the first character of the import path literal (the string, not the alias), whatever the form of the spec (single, grouped, aliased, dot, blank, raw string, several on one line). Same path twice gives two issues.

@@ -1,0 +1,4 @@
+// copyright 2026 ACME
+// SPDX-License-Identifier: MIT
+
+package p

@@ -1,0 +1,2 @@
+a.go:3:8: import 'github.com/n' is not allowed from list 'r': x (depguard)
+a.go:3:34: import 'github.com/n/a' is not allowed from list 'r': x (depguard)

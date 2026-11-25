@@ -1,0 +1,1 @@
+How long a $gostd match counts when an allow entry competes in lax or strict mode: the length of the top-level GOROOT/src name that matched (net for net/http), not of the import. Allow entries longer than that win, equal or shorter lose; an exact entry is one longer than its text.

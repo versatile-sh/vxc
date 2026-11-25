@@ -1,0 +1,1 @@
+Each mode with only one of the two lists: strict with only deny allows nothing (no allow match), strict with only allow follows the allow list, lax with only deny reports denied imports, lax with only allow reports nothing.

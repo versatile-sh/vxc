@@ -1,0 +1,3 @@
+module spec.example/importgrouping
+
+go 1.24

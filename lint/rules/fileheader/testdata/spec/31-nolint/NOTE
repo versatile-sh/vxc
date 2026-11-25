@@ -1,0 +1,1 @@
+//nolint is positional: on line 1 (package clause or own line) it silences an issue at 1:1; inside the header it is header text; on the package clause it does not reach an issue on line 1 above.

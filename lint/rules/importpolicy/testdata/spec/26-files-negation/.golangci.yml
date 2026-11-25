@@ -1,0 +1,76 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        n1-neg-only:
+          files:
+            - "!**/*_test.go"
+          deny:
+            - pkg: github.com/n
+              desc: n1-neg-only
+        n2-pos-then-neg:
+          files:
+            - "**/*.go"
+            - "!**/*_test.go"
+          deny:
+            - pkg: github.com/n
+              desc: n2-pos-then-neg
+        n3-neg-then-pos:
+          files:
+            - "!**/*_test.go"
+            - "**/*.go"
+          deny:
+            - pkg: github.com/n
+              desc: n3-neg-then-pos
+        n4-two-neg:
+          files:
+            - "!**/*_test.go"
+            - "!sub/**"
+          deny:
+            - pkg: github.com/n
+              desc: n4-two-neg
+        n5-test-not-sub:
+          files:
+            - "$test"
+            - "!sub/**"
+          deny:
+            - pkg: github.com/n
+              desc: n5-test-not-sub
+        n6-sub-not-test:
+          files:
+            - "sub/**"
+            - "!$test"
+          deny:
+            - pkg: github.com/n
+              desc: n6-sub-not-test
+        n7-two-pos:
+          files:
+            - "a.go"
+            - "sub/s.go"
+          deny:
+            - pkg: github.com/n
+              desc: n7-two-pos
+        n8-neg-all-pos:
+          files:
+            - "!a.go"
+            - "a.go"
+          deny:
+            - pkg: github.com/n
+              desc: n8-neg-all-pos
+        n9-pos-neg-same:
+          files:
+            - "a.go"
+            - "!a.go"
+          deny:
+            - pkg: github.com/n
+              desc: n9-pos-neg-same
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

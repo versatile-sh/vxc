@@ -1,0 +1,1 @@
+{{ YEAR-RANGE }} (year-dependent): the current year or any 20xx-<current> range; the message names the regexp.

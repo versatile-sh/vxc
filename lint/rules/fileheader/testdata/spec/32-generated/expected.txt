@@ -1,0 +1,2 @@
+a_test.go:1:1: Missed header for check (goheader)
+b.go:1:1: Missed header for check (goheader)

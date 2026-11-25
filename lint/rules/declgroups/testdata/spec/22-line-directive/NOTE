@@ -1,0 +1,1 @@
+//line: a related position whose file name differs from its main issue's reported file moves to the main issue's position (a.go, b.go, d.go); one in the same reported file stays (c.go, d.go:7); no column gives column 0.

@@ -1,0 +1,3 @@
+a.go:3:8: import 'github.com/n' is not allowed from list 'sources': no n in sources (depguard)
+a_test.go:3:8: import 'github.com/n' is not allowed from list 'tests': no n in tests (depguard)
+b_test.go:3:8: import 'github.com/n' is not allowed from list 'tests': no n in tests (depguard)

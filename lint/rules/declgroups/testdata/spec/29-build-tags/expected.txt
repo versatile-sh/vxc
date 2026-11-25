@@ -1,0 +1,1 @@
+a.go:4:1: should only use a single global 'var' declaration, 2 found (grouper)

@@ -1,0 +1,1 @@
+The import path is the literal as written with the double quotes trimmed, not the unquoted value: a raw string keeps its backticks (so `fmt` is not the standard library and is reported by the default rule) and an escape such as \x6d is not decoded.

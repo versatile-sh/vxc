@@ -1,0 +1,14 @@
+package p
+
+var A = 1
+var (
+	B = 2
+	C = 3
+)
+var D = 4
+
+func f() {
+	var l = 1
+	var m = 2
+	_, _ = l, m
+}

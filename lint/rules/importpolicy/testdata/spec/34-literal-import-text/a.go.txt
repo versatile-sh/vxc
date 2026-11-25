@@ -1,0 +1,9 @@
+package m
+
+import (
+	_ `fmt`
+	_ "f\x6dt"
+	_ "fmt"
+	_ `github.com/x`
+	_ "github.com/y"
+)

@@ -1,0 +1,4 @@
+c.go:1:14: Pattern ((20\d\d\-2020)|(2020)) doesn't match. (goheader)
+d.go:1:18: Actual: -2026 ACME
+Expected: ACME (goheader)
+e.go:1:14: Pattern ((20\d\d\-2020)|(2020)) doesn't match. (goheader)

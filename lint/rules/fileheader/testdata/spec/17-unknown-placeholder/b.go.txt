@@ -1,0 +1,6 @@
+// A
+// B end
+// C end
+// D x
+
+package p

@@ -1,0 +1,9 @@
+package p
+
+// A is documented.
+var A = 1
+
+/*
+B is documented too.
+*/
+var B = 2

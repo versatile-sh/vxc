@@ -1,0 +1,1 @@
+//nolint handling for an import issue: trailing on the spec, own line above one spec, on the import declaration, for another linter, nolint:all, and a directive on the package clause.

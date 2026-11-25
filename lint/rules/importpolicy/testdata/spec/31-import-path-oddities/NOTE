@@ -1,0 +1,1 @@
+Import path spellings the loader accepts: case, dashes, dots, digits, a version suffix, a trailing path element named like a prefix; matching is bytewise on the unquoted path.

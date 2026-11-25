@@ -32,7 +32,6 @@ v2	run.allow-parallel-runners	#496	accepted and ignored; to read or note
 v2	run.allow-serial-runners	#496	accepted and ignored; to read or note
 v2	run.concurrency	#496	accepted and ignored; to read or note
 v2	run.enable-build-vcs	#496	accepted and ignored; to read or note
-v2	run.go	#470	not applied
 v2	run.issues-exit-code	#470	not applied
 v2	run.modules-download-mode	#496	accepted and ignored; to read or note
 v2	run.relative-path-mode	#496	accepted and ignored; to read or note
@@ -73,7 +72,6 @@ v1	output.uniq-by-line	#496	accepted and ignored; to read or note
 v1	run.allow-parallel-runners	#496	accepted and ignored; to read or note
 v1	run.allow-serial-runners	#496	accepted and ignored; to read or note
 v1	run.concurrency	#496	accepted and ignored; to read or note
-v1	run.go	#470	not applied
 v1	run.issues-exit-code	#470	not applied
 v1	run.modules-download-mode	#496	accepted and ignored; to read or note
 v1	run.relative-path-mode	#496	accepted and ignored; to read or note

@@ -1,0 +1,10 @@
+package m
+
+/*
+#include <stdlib.h>
+*/
+import "C"
+import _ "github.com/n"
+import _ "fmt"
+
+func f() { C.free(nil) }

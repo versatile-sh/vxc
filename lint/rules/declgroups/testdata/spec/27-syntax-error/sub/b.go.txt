@@ -1,0 +1,4 @@
+package sub
+
+var C = 1
+var D = 2

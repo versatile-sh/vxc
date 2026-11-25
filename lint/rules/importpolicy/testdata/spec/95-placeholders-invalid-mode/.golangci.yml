@@ -1,0 +1,81 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        bp-all:
+          files: ["${base-path}/**"]
+          deny:
+            - pkg: github.com/n
+              desc: bp-all
+        cp-all:
+          files: ["${config-path}/**"]
+          deny:
+            - pkg: github.com/n
+              desc: cp-all
+        bp-a:
+          files: ["${base-path}/a.go"]
+          deny:
+            - pkg: github.com/n
+              desc: bp-a
+        cp-a:
+          files: ["${config-path}/a.go"]
+          deny:
+            - pkg: github.com/n
+              desc: cp-a
+        bp-sub:
+          files: ["${base-path}/sub/**"]
+          deny:
+            - pkg: github.com/n
+              desc: bp-sub
+        cp-sub:
+          files: ["${config-path}/sub/**"]
+          deny:
+            - pkg: github.com/n
+              desc: cp-sub
+        bp-sub-file:
+          files: ["${base-path}/sub/s.go"]
+          deny:
+            - pkg: github.com/n
+              desc: bp-sub-file
+        bp-deep:
+          files: ["${base-path}/**/s.go"]
+          deny:
+            - pkg: github.com/n
+              desc: bp-deep
+        any-sub:
+          files: ["**/sub/**"]
+          deny:
+            - pkg: github.com/n
+              desc: any-sub
+        bp-mod:
+          files: ["${base-path}/mod/**"]
+          deny:
+            - pkg: github.com/n
+              desc: bp-mod
+        cp-mod:
+          files: ["${config-path}/mod/**"]
+          deny:
+            - pkg: github.com/n
+              desc: cp-mod
+        bp-mod-a:
+          files: ["${base-path}/mod/a.go"]
+          deny:
+            - pkg: github.com/n
+              desc: bp-mod-a
+        bp-mod-a2:
+          files: ["${base-path}/a.go"]
+          deny:
+            - pkg: github.com/n
+              desc: bp-mod-a2
+  exclusions:
+    generated: disable
+run:
+  relative-path-mode: bogus
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

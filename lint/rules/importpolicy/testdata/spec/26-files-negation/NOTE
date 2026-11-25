@@ -1,0 +1,1 @@
+Negated globs and their combination: a negated glob alone, a positive plus a negated, the same in the other order, two negations, a variable plus a negation.

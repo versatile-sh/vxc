@@ -1,0 +1,13 @@
+package p
+
+import "fmt"
+import "os"
+
+const A = 1
+const B = 2
+
+type T int
+type U int
+
+var X = fmt.Sprint(os.Args)
+var Y = 2
