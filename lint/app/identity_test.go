@@ -21,11 +21,6 @@ var knownDivergences = map[string]string{}
 
 var identityMarker = regexp.MustCompile(`(?m)^-- (.+) --\n`)
 
-func splitTxtar(src string) (files map[string]string, expected string) {
-	files, expected, _ = splitCase(src)
-	return files, expected
-}
-
 func splitCase(src string) (files map[string]string, expected string, exit string) {
 	files = map[string]string{}
 	idx := identityMarker.FindAllStringSubmatchIndex(src, -1)

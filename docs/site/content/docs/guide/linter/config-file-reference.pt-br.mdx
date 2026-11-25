@@ -6,7 +6,7 @@ source: "docs/vxlint.schema.json"
 
 {/* i18n-meta:a55a7f8edb79 */}
 
-{/* i18n-section:ef776c93685a */}
+{/* i18n-section:8d5dd25de692 */}
 
 O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adicione esta linha no topo para completação e validação em editores que usam o YAML language server:
 
@@ -36,6 +36,7 @@ O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adici
 | `exclude` | lista de strings | Globs de arquivos que não são analisados, ancorados na pasta da configuração. |
 | `exclude-regexp` | lista de strings | Expressões regulares casadas em qualquer ponto do caminho com barras de um arquivo, relativo à pasta da configuração, como o golangci-lint casa exclusions.paths; um arquivo que casa não é analisado. |
 | `exclusions` | lista de objetos | Achados descartados, como faz uma regra de exclusão do golangci-lint. Todo campo que você define precisa casar; as expressões não são ancoradas e diferenciam maiúsculas de minúsculas; sem linters, a regra cobre todos os linters. |
+| `severities` | lista de objetos | O nível dos achados que casam, como faz uma regra de severidade do golangci-lint; a primeira regra que casa vence. Todo campo que você definir precisa casar; as expressões não são ancoradas e diferenciam maiúsculas de minúsculas; sem linters, a regra cobre todos os linters. |
 
 {/* i18n-section:8aae9acedfae */}
 
@@ -346,7 +347,7 @@ exclude-regexp:
   - "^third_party/"
 ```
 
-{/* i18n-section:2a072f24baca */}
+{/* i18n-section:ed765e316870 */}
 
 ## `exclusions`
 
@@ -360,6 +361,20 @@ exclusions:
     path: "_test\.go$"
   - linters: [errcheck]
     text: "os\.Remove"
+```
+
+{/* i18n-section:0591f6eb47df */}
+
+## `severities`
+
+Tipo: lista de objetos.
+
+O nível dos achados que casam, como faz uma regra de severidade do golangci-lint; a primeira regra que casa vence. Todo campo que você definir precisa casar; as expressões não são ancoradas e diferenciam maiúsculas de minúsculas; sem linters, a regra cobre todos os linters.
+
+```yaml
+severities:
+  - path: "_test\\.go$"
+    level: warn
 ```
 
 Mesclagem, precedência e globs: [Configuração](/docs/guide/linter/configuration).

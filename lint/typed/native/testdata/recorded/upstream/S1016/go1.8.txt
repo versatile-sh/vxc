@@ -1,0 +1,2 @@
+S1016 CheckSimplerStructConversion/convert.go:20:6..174: "should convert v1 (type t1) to t2 instead of using struct literal" category="" url="" fix "Use type conversion" [CheckSimplerStructConversion/convert.go:20:6..174 -> "t2(v1)"]
+S1016 CheckSimplerStructConversion/convert.go:21:6..224: "should convert v1 (type t1) to t3 instead of using struct literal" category="" url="" fix "Use type conversion" [CheckSimplerStructConversion/convert.go:21:6..224 -> "t3(v1)"]

@@ -71,8 +71,10 @@ type SettingsError struct {
 	Err  error
 }
 
+// Error is the message of the settings error.
 func (e *SettingsError) Error() string { return e.Err.Error() }
 
+// Unwrap returns the settings error itself, without the exit status.
 func (e *SettingsError) Unwrap() error { return e.Err }
 
 // Host is the typed engine linked into a binary: it runs one request, or serves requests on a socket until idle.

@@ -67,8 +67,10 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	if v2 {
 		switch d.str(linters, "default") {
 		case "none":
-		case "all", "fast":
+		case "all":
 			sel.all = true
+		case "fast":
+			sel.base = fastLinters
 		default:
 			sel.base = v2Default
 		}
@@ -95,13 +97,12 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 			sevRules = append(sevRules, rm)
 		}
 	}
+	p.severityRules(d, sev, sevRules, v2, source)
 	for _, r := range sevRules {
-		if r["path"] == nil && r["text"] == nil && r["source"] == nil {
+		if r["path"] == nil && r["path-except"] == nil && r["text"] == nil && r["source"] == nil {
 			for _, l := range d.strs(r, "linters") {
 				linterLevel[l] = levelOf(d.str(r, "severity"))
 			}
-		} else {
-			p.add(source, "severity", "", Unsupported, "a severity rule with path, text or source is not migrated")
 		}
 	}
 	level := func(l string) string {
@@ -213,6 +214,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	if len(d.list(issues, "exclude")) > 0 {
 		p.add(source, "issues.exclude", "", Unsupported, "message filters are not migrated")
 	}
+	p.severityEntries(d, sev, sevRules, v2, applied)
 	p.exclusions(d, m, v2, source, applied)
 	if run := d.obj(m, "run"); run != nil {
 		if v, ok := run["tests"].(bool); ok && !v {
@@ -286,12 +288,19 @@ func (p *plan) exclusions(d *doc, m map[string]any, v2 bool, source string, appl
 		p.excludeRegexes(d.strs(ex, "paths"), source, "exclusions.paths")
 		rs = d.list(ex, "rules")
 		presets = d.strs(ex, "presets")
+		p.formatterExclusions(d, d.obj(m, "formatters"), source)
 	} else {
+		if le := d.obj(d.obj(m, "linters"), "exclusions"); le["paths-except"] != nil {
+			p.add(source, "linters.exclusions.paths-except", "", Unsupported, "golangci-lint 1.64 does not apply it to a v1 file")
+		}
 		issues := d.obj(m, "issues")
 		p.excludeRegexes(d.strs(issues, "exclude-dirs"), source, "exclude-dirs")
 		p.excludeRegexes(d.strs(issues, "exclude-files"), source, "exclude-files")
 		rs = d.list(issues, "exclude-rules")
 		foldCase = !d.flag(issues, "exclude-case-sensitive")
+		if slices.Contains(p.typed, "revive") && (issues["exclude-use-default"] == nil || d.flag(issues, "exclude-use-default")) {
+			p.presetRules(d, "revive", exclusionPresets["comments"], applied)
+		}
 	}
 	for i, r := range rs {
 		rm, ok := r.(map[string]any)
@@ -320,7 +329,7 @@ func caseInsensitive(re string) string {
 	return "(?i)" + re
 }
 
-func exclusionOf(d *doc, rm map[string]any, applied map[string]string) (outExclusion, error) {
+func exclusionFields(d *doc, rm map[string]any, applied map[string]string) outExclusion {
 	var ex outExclusion
 	for _, l := range d.strs(rm, "linters") {
 		if r, ok := applied[l]; ok {
@@ -329,6 +338,11 @@ func exclusionOf(d *doc, rm map[string]any, applied map[string]string) (outExclu
 		ex.Linters = append(ex.Linters, l)
 	}
 	ex.Path, ex.PathExcept, ex.Text, ex.Source = d.str(rm, "path"), d.str(rm, "path-except"), d.str(rm, "text"), d.str(rm, "source")
+	return ex
+}
+
+func exclusionOf(d *doc, rm map[string]any, applied map[string]string) (outExclusion, error) {
+	ex := exclusionFields(d, rm, applied)
 	set := 0
 	for _, v := range []string{ex.Path + ex.PathExcept, ex.Text, ex.Source} {
 		if v != "" {

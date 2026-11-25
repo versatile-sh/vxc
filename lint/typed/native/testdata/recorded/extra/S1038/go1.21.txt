@@ -101,6 +101,18 @@ S1038 shapes/shapes.go:72:25..2001: "should use fmt.Sprintf instead of fmt.Sprin
 S1038 shapes/shapes.go:72:3..2006: "should use fmt.Printf instead of fmt.Print(fmt.Sprintf(...))" category="" url=""
 S1038 shapes/shapes.go:74:38..2096: "should use fmt.Sprintf instead of fmt.Sprint(fmt.Sprintf(...))" category="" url=""
 S1038 shapes/shapes.go:74:9..2044: "should use fmt.Sprintf instead of fmt.Sprint(fmt.Sprintf(...))" category="" url=""
+S1039 dotfmt/dot.go:15:15..264: "unnecessary use of fmt.Sprintf" category="" url="" fix "Replace with string literal" [dotfmt/dot.go:15:15..264 -> "\"x\""]
+S1039 shapes/shapes.go:156:10..4099: "unnecessary use of fmt.Sprintf" category="" url="" fix "Replace with string literal" [shapes/shapes.go:156:10..4099 -> "\"a\""]
+S1039 shapes/shapes.go:196:10..5206: "unnecessary use of fmt.Sprintf" category="" url="" fix "Replace with string literal" [shapes/shapes.go:196:10..5206 -> "\"a\""]
+S1039 shapes/shapes.go:20:14..296: "unnecessary use of fmt.Sprintf" category="" url="" fix "Replace with string literal" [shapes/shapes.go:20:14..296 -> "\"x\""]
+S1039 shapes/shapes.go:43:12..948: "unnecessary use of fmt.Sprintf" category="" url="" fix "Replace with string literal" [shapes/shapes.go:43:12..948 -> "\"a\""]
+S1039 shapes/shapes.go:44:17..987: "unnecessary use of fmt.Sprintf" category="" url="" fix "Replace with string literal" [shapes/shapes.go:44:17..987 -> "\"b\""]
+S1039 shapes/shapes.go:45:21..1025: "unnecessary use of fmt.Sprintf" category="" url="" fix "Replace with string literal" [shapes/shapes.go:45:21..1025 -> "\"b\""]
+S1039 shapes/shapes.go:46:16..1058: "unnecessary use of fmt.Sprintf" category="" url="" fix "Replace with string literal" [shapes/shapes.go:46:16..1058 -> "\"b\""]
+S1039 shapes/shapes.go:54:12..1363: "unnecessary use of fmt.Sprint" category="" url="" fix "Replace with string literal" [shapes/shapes.go:54:12..1363 -> "\"a\""]
+S1039 shapes/shapes.go:61:12..1607: "unnecessary use of fmt.Sprintf" category="" url="" fix "Replace with string literal" [shapes/shapes.go:61:12..1607 -> "\"a\""]
+S1039 shapes/shapes.go:62:17..1646: "unnecessary use of fmt.Sprintf" category="" url="" fix "Replace with string literal" [shapes/shapes.go:62:17..1646 -> "\"b\""]
+S1039 shapes/shapes.go:63:16..1679: "unnecessary use of fmt.Sprintf" category="" url="" fix "Replace with string literal" [shapes/shapes.go:63:16..1679 -> "\"b\""]
 SA1006 dotlog/dot.go:16:2..311: "printf-style function with dynamic format string and no further arguments should use print-style function instead" category="" url="" fix "Use Print instead of log.Printf" [dotlog/dot.go:16:2..289 -> "Print"]
 SA1006 shapes/shapes.go:157:2..4137: "printf-style function with dynamic format string and no further arguments should use print-style function instead" category="" url="" fix "Use l.Print instead of (*log.Logger).Printf" [shapes/shapes.go:157:2..4115 -> "l.Print"]
 SA1006 shapes/shapes.go:197:2..5244: "printf-style function with dynamic format string and no further arguments should use print-style function instead" category="" url="" fix "Use t.Error instead of (*testing.common).Errorf" [shapes/shapes.go:197:2..5222 -> "t.Error"]

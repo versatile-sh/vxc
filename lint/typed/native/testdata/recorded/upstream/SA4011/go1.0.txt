@@ -1,0 +1,7 @@
+SA4011 CheckScopedBreak/CheckScopedBreak.go:10:4..141: "ineffective break statement. Did you mean to break out of the outer loop?" category="" url=""
+SA4011 CheckScopedBreak/CheckScopedBreak.go:17:4..229: "ineffective break statement. Did you mean to break out of the outer loop?" category="" url=""
+SA4011 CheckScopedBreak/CheckScopedBreak.go:28:4..346: "ineffective break statement. Did you mean to break out of the outer loop?" category="" url=""
+SA4011 CheckScopedBreak/CheckScopedBreak.go:40:5..477: "ineffective break statement. Did you mean to break out of the outer loop?" category="" url=""
+SA4011 CheckScopedBreak/CheckScopedBreak.go:42:5..539: "ineffective break statement. Did you mean to break out of the outer loop?" category="" url=""
+SA4011 CheckScopedBreak/CheckScopedBreak.go:69:4..800: "ineffective break statement. Did you mean to break out of the outer loop?" category="" url=""
+SA4011 CheckScopedBreak/CheckScopedBreak.go:8:4..81: "ineffective break statement. Did you mean to break out of the outer loop?" category="" url=""

@@ -1,0 +1,2 @@
+S1004 CheckBytesCompare/compare.go:6:6..74: "should use bytes.Equal(nil, nil) instead" category="" url="" fix "Simplify use of bytes.Compare" [CheckBytesCompare/compare.go:6:6..74 -> "bytes.Equal(nil, nil)"]
+S1004 CheckBytesCompare/compare.go:7:6..133: "should use !bytes.Equal(nil, nil) instead" category="" url="" fix "Simplify use of bytes.Compare" [CheckBytesCompare/compare.go:7:6..133 -> "!bytes.Equal(nil, nil)"]

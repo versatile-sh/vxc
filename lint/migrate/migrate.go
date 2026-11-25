@@ -38,6 +38,7 @@ type Result struct {
 	Target   string   `json:"target"`
 	Delegate []string `json:"-"`
 	ExitCode int      `json:"-"`
+	Output   Output   `json:"-"`
 	Config   string   `json:"config"`
 	Written  bool     `json:"written"`
 	abs      string
@@ -237,6 +238,7 @@ func migrateAt(dir, modRoot string, always bool, file string) (*Result, error) {
 			kind := p.golangci(d, m, s)
 			res.Generated = p.generatedMode(d, m, s)
 			res.ExitCode = p.run(d, m, s)
+			res.Output = p.output(d, m, s)
 			return kind, nil
 		})
 		if err != nil {

@@ -12,6 +12,7 @@ import (
 	"go/token"
 	"path/filepath"
 	"regexp"
+	"strings"
 
 	gciconfig "github.com/daixiang0/gci/pkg/config"
 	gci "github.com/daixiang0/gci/pkg/gci"
@@ -45,8 +46,8 @@ type GoImports struct {
 	FormatOnly  bool
 }
 
-// Pipeline is the enabled formatters (nil: disabled), their settings and project. Exact runs each in turn with no shortcut;
-// TokenCheck first tries a proof on the node store; under ListOnly a file proved to change comes back without its output.
+// Pipeline is the enabled formatters (nil: disabled) and their settings. Exact runs each with no shortcut; TokenCheck tries a
+// proof first; ListOnly skips the output of a changed file; Warn logs a failing formatter and keeps the text, as golangci-lint fmt.
 type Pipeline struct {
 	GoFmt      *GoFmt
 	GoFumpt    *GoFumpt
@@ -58,6 +59,7 @@ type Pipeline struct {
 	Exact      bool
 	TokenCheck bool
 	ListOnly   bool
+	Warn       bool
 }
 
 // Result is the formatted output of one file with what it depended on, for the cache.
@@ -67,7 +69,18 @@ type Result struct {
 	Local   bool
 	Fast    bool
 	ModHash string
+
+	Warnings []string
 }
+
+// ParseError is a file with no package clause under Warn, which golangci-lint fmt ends the run on.
+type ParseError struct{ Err error }
+
+// Error is the parser's message.
+func (e *ParseError) Error() string { return e.Err.Error() }
+
+// Unwrap returns the parser's error.
+func (e *ParseError) Unwrap() error { return e.Err }
 
 var rxGenerated = regexp.MustCompile(`^// Code generated .* DO NOT EDIT\.$`)
 
@@ -153,7 +166,12 @@ func (p *Pipeline) FileWith(ctx context.Context, c *Checker, filename string, sr
 		}
 		fumptSeed = seed
 	}
-	out, err := p.chain(ctx, c, filename, src, explicit, fragment, gm, fumptSeed)
+	if p.Warn && !fragment {
+		if _, perr := parser.ParseFile(token.NewFileSet(), filename, src, parser.PackageClauseOnly); perr != nil {
+			return res, &ParseError{Err: perr}
+		}
+	}
+	out, err := p.chain(ctx, c, filename, src, explicit, fragment, gm, fumptSeed, &res.Warnings)
 	if err != nil {
 		return res, err
 	}
@@ -288,12 +306,15 @@ func (p *Pipeline) fumptOptions(gm *gomod.GoMod) gofumpt.Options {
 
 const fumptPasses = 3
 
-func (p *Pipeline) chain(ctx context.Context, c *Checker, filename string, src []byte, explicit, fragment bool, gm *gomod.GoMod, seed []byte) ([]byte, error) {
+func (p *Pipeline) chain(ctx context.Context, c *Checker, filename string, src []byte, explicit, fragment bool, gm *gomod.GoMod, seed []byte, warns *[]string) ([]byte, error) {
 	data := src
-	var err error
 	if p.GoFmt != nil && !p.gofmtProved(c, data, fragment) {
-		if data, err = gofmt.Source(filename, data, gofmt.Options{Simplify: p.GoFmt.Simplify, Rules: p.GoFmt.Rules}, fragment); err != nil {
+		next, err := gofmt.Source(filename, data, gofmt.Options{Simplify: p.GoFmt.Simplify, Rules: p.GoFmt.Rules}, fragment)
+		if err = p.soften(warns, "gofmt", filename, data, err); err != nil {
 			return nil, err
+		}
+		if next != nil {
+			data = next
 		}
 	}
 	if p.GoFumpt != nil {
@@ -316,8 +337,11 @@ func (p *Pipeline) chain(ctx context.Context, c *Checker, filename string, src [
 					gofumpt.File(fset, f, opts)
 				}
 			})
-			if err != nil {
+			if err = p.soften(warns, "gofumpt", filename, data, err); err != nil {
 				return nil, err
+			}
+			if next == nil {
+				break
 			}
 			stable := bytes.Equal(next, data)
 			data = next
@@ -334,8 +358,12 @@ func (p *Pipeline) chain(ctx context.Context, c *Checker, filename string, src [
 		}
 		if tree == nil || !p.importsClean(ctx, filename, tree) {
 			opt := &goimports.Options{LocalPrefix: p.GoImports.LocalPrefix, FormatOnly: p.GoImports.FormatOnly, Fragment: true, Comments: true, TabIndent: true, TabWidth: 8}
-			if data, err = goimports.Process(ctx, filename, data, opt, p.Source, p.Project.Env.GOROOT); err != nil {
+			next, err := goimports.Process(ctx, filename, data, opt, p.Source, p.Project.Env.GOROOT)
+			if err = p.soften(warns, "goimports", filename, data, err); err != nil {
 				return nil, err
+			}
+			if next != nil {
+				data = next
 			}
 			tree, printed = nil, !p.Exact
 		}
@@ -347,9 +375,11 @@ func (p *Pipeline) chain(ctx context.Context, c *Checker, filename string, src [
 		if tree == nil || !p.gciClean(tree, data) {
 			if out, ok := p.gciStore(c, data); ok {
 				data = out
-			} else if _, data, err = gci.LoadFormat(data, filename, *p.Gci); err != nil {
-				return nil, err
-			} else if p.GoFmt == nil && p.GoFumpt == nil && p.GoImports == nil {
+			} else if _, next, err := gci.LoadFormat(data, filename, *p.Gci); err != nil {
+				if err = p.soften(warns, "gci", filename, data, err); err != nil {
+					return nil, err
+				}
+			} else if data = next; p.GoFmt == nil && p.GoFumpt == nil && p.GoImports == nil {
 				if data, err = gofmt.Source(filename, data, gofmt.Options{}, fragment); err != nil {
 					return nil, err
 				}
@@ -357,11 +387,33 @@ func (p *Pipeline) chain(ctx context.Context, c *Checker, filename string, src [
 		}
 	}
 	if p.Golines != nil {
-		if data, err = lines.Process(data, *p.Golines); err != nil {
+		next, err := lines.Process(data, *p.Golines)
+		if err = p.soften(warns, "golines", filename, data, err); err != nil {
 			return nil, err
+		}
+		if next != nil {
+			data = next
 		}
 	}
 	return data, nil
+}
+
+func (p *Pipeline) soften(warns *[]string, name, filename string, data []byte, err error) error {
+	if err == nil || !p.Warn {
+		return err
+	}
+	if _, perr := parser.ParseFile(token.NewFileSet(), filename, data, parser.PackageClauseOnly); perr != nil {
+		return err
+	}
+	msg := err.Error()
+	switch name {
+	case "gofumpt":
+		msg = strings.TrimPrefix(msg, filename+":")
+	case "golines":
+		msg = "error formatting source: " + msg
+	}
+	*warns = append(*warns, "("+name+") formatting file "+filename+": "+msg)
+	return nil
 }
 
 type parsed struct {

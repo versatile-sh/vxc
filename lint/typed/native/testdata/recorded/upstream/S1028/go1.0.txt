@@ -1,0 +1,1 @@
+S1028 CheckErrorsNewSprintf/LintErrorsNewSprintf.go:11:6..136: "should use fmt.Errorf(...) instead of errors.New(fmt.Sprintf(...))" category="" url="" fix "Use fmt.Errorf" [CheckErrorsNewSprintf/LintErrorsNewSprintf.go:11:6..136 -> "fmt.Errorf(\"%d\", 0)"]

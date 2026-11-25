@@ -80,6 +80,7 @@ type Config[O any] struct {
 	Exclude      []Glob
 	ExcludeRE    []Regexp
 	Exclusions   []Exclusion
+	Severities   []Severity
 	FullParse    bool
 	Typed        []string
 	TypedOpts    map[string]map[string]any
@@ -113,6 +114,7 @@ type layer[O any] struct {
 	Exclude      []Glob                    `yaml:"exclude"`
 	ExcludeRE    []Regexp                  `yaml:"exclude-regexp"`
 	Exclusions   []Exclusion               `yaml:"exclusions"`
+	Severities   []Severity                `yaml:"severities"`
 	FullParse    *bool                     `yaml:"full-parse"`
 	Typed        []string                  `yaml:"typed"`
 	TypedOpts    map[string]map[string]any `yaml:"typed-options"`
@@ -257,7 +259,7 @@ func parse[O any](s Section, schema Schema[O], stack []string) (*Config[O], erro
 	for _, p := range parents {
 		c.overlay(p)
 	}
-	own := &Config[O]{Rules: l.Rules, Categories: l.Categories, Exclude: l.Exclude, ExcludeRE: l.ExcludeRE, Exclusions: l.Exclusions, Settings: l.Settings, Typed: l.Typed, TypedOpts: l.TypedOpts, Engine: l.Engine, Memory: l.Memory, fullSet: l.FullParse != nil}
+	own := &Config[O]{Rules: l.Rules, Categories: l.Categories, Exclude: l.Exclude, ExcludeRE: l.ExcludeRE, Exclusions: l.Exclusions, Severities: l.Severities, Settings: l.Settings, Typed: l.Typed, TypedOpts: l.TypedOpts, Engine: l.Engine, Memory: l.Memory, fullSet: l.FullParse != nil}
 	if l.EngineExe != "" {
 		own.EngineExe = l.EngineExe
 		if !filepath.IsAbs(own.EngineExe) {
@@ -372,6 +374,7 @@ func (c *Config[O]) overlay(p *Config[O]) {
 	c.Exclude = append(c.Exclude, p.Exclude...)
 	c.ExcludeRE = append(c.ExcludeRE, p.ExcludeRE...)
 	c.Exclusions = append(c.Exclusions, p.Exclusions...)
+	c.Severities = append(c.Severities, p.Severities...)
 	if p.fullSet {
 		c.FullParse, c.fullSet = p.FullParse, true
 	}
