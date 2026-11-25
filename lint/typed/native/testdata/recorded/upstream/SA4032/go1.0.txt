@@ -1,0 +1,4 @@
+SA4032 CheckGOOSComparison/complex.go:14:5..208: "due to the file's build constraints, runtime.GOOS will never equal \"darwin\"" category="" url=""
+SA4032 CheckGOOSComparison/f_linux.go:6:5..79: "due to the file's build constraints, runtime.GOOS will never equal \"windows\"" category="" url=""
+SA4032 CheckGOOSComparison/tlinux.go:8:5..93: "due to the file's build constraints, runtime.GOOS will never equal \"windows\"" category="" url=""
+SA4032 CheckGOOSComparison/tunix.go:8:5..91: "due to the file's build constraints, runtime.GOOS will never equal \"windows\"" category="" url=""
