@@ -251,9 +251,9 @@
    "default": false,
    "deprecated": false,
    "uses": 98,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "native",
+   "vxlint": "blank-assign",
+   "note": "max-blank-identifiers (a negative value reports every assignment, as golangci-lint's run does); generated files are skipped by the strict marker only, as for every native rule; upstream is GPL-3.0, so reimplemented from a black-box specification, not hosted"
   },
   {
    "name": "dupl",

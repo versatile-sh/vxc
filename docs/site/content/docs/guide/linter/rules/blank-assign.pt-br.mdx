@@ -1,0 +1,144 @@
+---
+title: "blank-assign"
+description: "Reporta uma atribuição direta no corpo de uma função que tem mais identificadores em branco do que max-blank-identifiers (2 por padrão)."
+source: "lint/rules/blankassign"
+---
+
+{/* i18n-meta:2bf10562ec51 */}
+
+{/* i18n-section:586339a9204d */}
+
+| Propriedade | Valor |
+|---|---|
+| Categoria | [`pedantic`](/docs/guide/linter/configuration#categories) |
+| Nível padrão | `off` |
+| Em `vxc:recommended` | `off` |
+| Opções | `max-blank-identifiers` |
+| Correção automática | Nenhuma |
+| Equivalente no golangci-lint | [`dogsled`](https://golangci-lint.run/docs/linters/configuration/#dogsled) |
+
+{/* i18n-section:1031230a5cff */}
+
+## O que faz
+
+Reporta uma atribuição direta no corpo de uma função que tem mais identificadores em branco do que max-blank-identifiers (2 por padrão).
+
+{/* i18n-section:c39f8b27b469 */}
+
+## Por quê
+
+`a, _, _, _ := f()` descarta três resultados e não nomeia nenhum deles: quem lê precisa abrir `f` para ver o que foi descartado, e uma mudança nos resultados de `f` passa despercebida. Manter poucos brancos empurra a chamada para uma struct, uma função mais estreita ou um resultado nomeado.
+
+A regra reporta o que o `dogsled` do golangci-lint reporta, com o mesmo texto: uma atribuição que fica diretamente no corpo de uma declaração de função (uma função, um método, uma função genérica ou `init`) e tem mais identificadores em branco à esquerda do que `max-blank-identifiers`, com `declaration has N blank identifiers` no início da instrução. Só um `_` puro conta; `s.f`, `m[k]`, `*p` e `(_)` não. Instruções aninhadas em `if`, `for`, `switch`, `select`, um bloco ou um literal de função, declarações `var` e `const`, cláusulas de range e instruções rotuladas nunca são examinadas. Arquivos gerados são pulados. Arquivos `_test.go` são verificados.
+
+A regra bate com os 41 casos da sua especificação de caixa-preta (`lint/rules/blankassign/SPEC.md`) byte a byte, exceto onde o comportamento compartilhado do vxlint difere, igual para toda regra: `exclusions.generated` é lido como `strict` (o padrão do golangci-lint é `lax`, e `disable` analisa arquivos gerados), e um pacote que não faz parse falha só esse arquivo, com um erro e saída 3, em vez de o issue de typecheck do golangci-lint e saída 1.
+
+{/* i18n-section:6dd1338b0554 */}
+
+## Exemplos
+
+Das fixtures de teste da regra. O teste falha se os achados da regra diferirem destes.
+
+{/* i18n-section:28760ed3efa8 */}
+
+### Incorreto
+
+```go title="src/example.com/m/assign.go"
+package m
+
+func three() (int, int, int, int) { return 1, 2, 3, 4 }
+
+func Wide() {
+	a, _, _, _ := three()
+	_, _, _, _ = three()
+	_, b, _, _ := three()
+	_, _, _, _, _ = a, b, 0, 0, 0
+}
+```
+
+| Linha | Achado (padrão) |
+|---|---|
+| 6 | `declaration has 3 blank identifiers` |
+| 7 | `declaration has 4 blank identifiers` |
+| 8 | `declaration has 3 blank identifiers` |
+| 9 | `declaration has 5 blank identifiers` |
+
+{/* i18n-section:41221ffc39f6 */}
+
+### Correto
+
+```go title="src/example.com/m/fits.go"
+package m
+
+func four() (int, int, int, int) { return 1, 2, 3, 4 }
+
+type T struct{ a, b int }
+
+func Fits() {
+	a, _, _, d := four()
+	_, _ = a, d
+	var t T
+	t.a, t.b, _, _ = four()
+	(_), (_), (_), _ = four()
+	if a > 0 {
+		_, _, _, _ = four()
+	}
+	_ = func() { _, _, _, _ = four() }
+	var _, _, _, _ = four()
+}
+```
+
+{/* i18n-section:ff51c18d937e */}
+
+## Opções
+
+| Opção | O que faz | Padrão |
+|---|---|---|
+| `max-blank-identifiers` | O máximo de identificadores em branco que uma atribuição diretamente no corpo de uma função pode ter; um valor negativo reporta toda atribuição assim | `2` |
+
+`max-blank-identifiers` é o máximo de identificadores em branco que uma atribuição pode ter; uma atribuição é reportada quando tem estritamente mais. O padrão é 2. Um valor negativo é aceito, como o `run` do golangci-lint o aceita, e reporta toda atribuição no escopo, mesmo uma sem nenhum branco. Lido de um `.golangci.yml`, `linters.settings.dogsled.max-blank-identifiers` é decodificado como o golangci-lint o decodifica.
+
+```yaml
+rules:
+  blank-assign: warn
+options:
+  blank-assign:
+    max-blank-identifiers: 1
+```
+
+{/* i18n-section:9d674346ee7a */}
+
+## Como usar
+
+Em `.vxlint.yml`:
+
+```yaml
+rules:
+  blank-assign: error
+```
+
+Para uma execução, só esta regra:
+
+```sh
+vxlint -rules blank-assign .
+```
+
+{/* i18n-section:71adff7b7f70 */}
+
+## Silenciar um achado
+
+```go
+//nolint:blank-assign // the reason
+```
+
+O nome do golangci-lint também funciona: `//nolint:dogsled`.
+
+Na linha do achado, ou na sua própria linha acima da declaração ou instrução. Todas as posições: [Comentários de ignorar inline](/docs/guide/linter/ignore-comments).
+
+{/* i18n-section:0a17e0e79fb9 */}
+
+## Referências
+
+- Fonte: [`lint/rules/blankassign/blankassign.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/blankassign/blankassign.go)
+- Justificativa e exemplos: [`docs/rules/blank-assign.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/blank-assign.md)
+- Equivalente no golangci-lint: [dogsled](https://golangci-lint.run/docs/linters/configuration/#dogsled)
