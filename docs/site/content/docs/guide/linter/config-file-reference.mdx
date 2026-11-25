@@ -18,7 +18,7 @@ The file is YAML, named `.vxlint.yml`. Unknown keys are errors. Add this line at
 | `rules` | map of rule id to level | Level of each rule; a rule that is not listed takes the level of its category, else is on at error, except nolint-unused and the perf rules, which are off. |
 | `options` | map | Options of one rule, under the rule id. A list you give replaces the default list, it does not extend it. |
 | `overrides` | list of objects | Applied in order; the last matching override wins. An override sets rule levels and rule options. |
-| `full-parse` | boolean | Parse every file in full with go/parser, so a syntax error inside a function body is reported. |
+| `full-parse` | boolean | Parse every function body into the tree, even when no rule reads it; a syntax error inside a body is reported either way. |
 | `uniq-by-line` | boolean | true (the default, as golangci-lint issues.uniq-by-line) keeps one finding per file and line, the one of the rule that sorts first; false reports every finding. |
 | `max-same-issues` | integer | Keeps at most this many findings with the same message, as golangci-lint issues.max-same-issues; 0 (the default) is no cap. |
 | `build-tags` | list of strings | Build tags files and typed analyzers are selected under, as golangci-lint run.build-tags; -tags beats it. |
@@ -135,7 +135,7 @@ overrides:
 
 Type: boolean.
 
-Parse every file in full with go/parser, so a syntax error inside a function body is reported.
+Parse every function body into the tree, even when no rule reads it; a syntax error inside a body is reported either way.
 
 ```yaml
 full-parse: true

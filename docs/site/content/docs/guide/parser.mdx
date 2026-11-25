@@ -12,7 +12,7 @@ vxlint does not use a parser of its own design: it uses `go/parser` from the sta
 
 ## The shallow parse
 
-When no rule reads a function body, `lint/golang/shallow` scans the file once, cuts each body down to its comments and hands that text to `go/parser`. The tree has the real declarations, imports, comments, lines and columns, and empty bodies. A file goes to the full parse when a rule needs a body in it, on a lexical error, unbalanced braces or a `//line` directive. Findings are identical to the full parse on all five corpora. `-full-parse` forces the full parse for every file.
+When no rule reads a function body, `lint/golang/shallow` scans the file once, cuts each body down to its comments and hands that text to `go/parser`. The tree has the real declarations, imports, comments, lines and columns, and empty bodies. A file goes to the full parse when a rule needs a body in it, on a lexical error, unbalanced braces or a `//line` directive. Findings are identical to the full parse on all five corpora. `-full-parse` parses every body of every file, once, with vxc_parser.
 
 ## Verdict
 

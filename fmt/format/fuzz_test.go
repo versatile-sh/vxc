@@ -185,7 +185,7 @@ func TestSinglePassImportLineCommentsAtEOF(t *testing.T) {
 	}
 	name := filepath.Join(dir, "x.go")
 	src := []byte("package A\nimport\"\"//0\nimport\"\"//0000000000000000")
-	p := fuzzPipelines(t, dir)[5]
+	p := fullChainPipeline(t, dir)
 	got, err := p.File(context.Background(), name, src, false, false)
 	if err != nil {
 		t.Fatal(err)
@@ -202,4 +202,15 @@ func TestSinglePassImportLineCommentsAtEOF(t *testing.T) {
 	if string(got.Out) != "package A\n\n//0000000000000000\n" {
 		t.Fatalf("unexpected output %q", got.Out)
 	}
+}
+
+func fullChainPipeline(tb testing.TB, dir string) *format.Pipeline {
+	tb.Helper()
+	for _, p := range fuzzPipelines(tb, dir) {
+		if p.GoFmt != nil && p.GoFumpt != nil && p.GoImports != nil && p.Gci != nil {
+			return p
+		}
+	}
+	tb.Fatal("no pipeline runs gofmt, gofumpt, goimports and gci together")
+	return nil
 }

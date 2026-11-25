@@ -6,7 +6,7 @@ source: "docs/vxlint.schema.json"
 
 {/* i18n-meta:a55a7f8edb79 */}
 
-{/* i18n-section:a479e083df80 */}
+{/* i18n-section:83a98919ee6b */}
 
 O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adicione esta linha no topo para ter autocompletar e validação nos editores que usam o YAML language server:
 
@@ -22,7 +22,7 @@ O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adici
 | `rules` | mapa de id de regra para nível | Nível de cada regra; uma regra não listada pega o nível da sua categoria, senão fica ligada em error, exceto nolint-unused e as regras perf, que ficam desligadas. |
 | `options` | mapa | Opções de uma regra, sob o id dela. Uma lista que você passa substitui a lista padrão, não a estende. |
 | `overrides` | lista de objetos | Aplicados em ordem; o último override que casa vence. Um override define níveis e opções de regras. |
-| `full-parse` | booleano | Faz o parse completo de cada arquivo com go/parser, para que um erro de sintaxe dentro do corpo de uma função seja reportado. |
+| `full-parse` | booleano | Faz o parse de cada corpo de função para a árvore, mesmo quando nenhuma regra o lê; um erro de sintaxe dentro de um corpo é reportado de qualquer forma. |
 | `uniq-by-line` | booleano | true (o padrão, como issues.uniq-by-line do golangci-lint) mantém um achado por arquivo e linha, o da regra que vem primeiro na ordenação; false reporta todos os achados. |
 | `max-same-issues` | inteiro | Mantém no máximo esta quantidade de achados com a mesma mensagem, como issues.max-same-issues do golangci-lint; 0 (o padrão) é sem limite. |
 | `build-tags` | lista de strings | Build tags sob as quais os arquivos e os analisadores tipados são selecionados, como run.build-tags do golangci-lint; -tags vence. |
@@ -147,13 +147,13 @@ overrides:
       forbid-call: {exclude-dirs: [app, cmd, legacy]}
 ```
 
-{/* i18n-section:b7c032297059 */}
+{/* i18n-section:525dc5c33d8b */}
 
 ## `full-parse`
 
 Tipo: booleano.
 
-Faz parse completo de todos os arquivos com go/parser, então um erro de sintaxe dentro de um corpo de função é reportado.
+Faz o parse de cada corpo de função para a árvore, mesmo quando nenhuma regra o lê; um erro de sintaxe dentro de um corpo é reportado de qualquer forma.
 
 ```yaml
 full-parse: true
