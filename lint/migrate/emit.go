@@ -80,6 +80,7 @@ type outFile struct {
 	Exclude    []string                  `yaml:"exclude,omitempty"`
 	ExcludeRE  []string                  `yaml:"exclude-regexp,omitempty"`
 	Exclusions []outExclusion            `yaml:"exclusions,omitempty"`
+	Severities []outSeverity             `yaml:"severities,omitempty"`
 	Typed      []string                  `yaml:"typed,omitempty"`
 	TypedOpts  map[string]map[string]any `yaml:"typed-options,omitempty"`
 	Uniq       *bool                     `yaml:"uniq-by-line,omitempty"`
@@ -100,7 +101,7 @@ func (p *plan) render() (string, error) {
 			levels[r] = "off"
 		}
 	}
-	out := outFile{Rules: levelMap{levels}, Exclude: p.exclude, ExcludeRE: p.excludeRE, Exclusions: p.drops, Typed: p.typed, TypedOpts: p.typedOpts}
+	out := outFile{Rules: levelMap{levels}, Exclude: p.exclude, ExcludeRE: p.excludeRE, Exclusions: p.drops, Severities: p.severities, Typed: p.typed, TypedOpts: p.typedOpts}
 	out.MaxSame, out.BuildTags = p.maxSame, p.buildTags
 	out.MaxPer = p.maxPer
 	if p.noUniq {
@@ -155,6 +156,11 @@ func (p *plan) render() (string, error) {
 		return "", err
 	}
 	return buf.String(), enc.Close()
+}
+
+type outSeverity struct {
+	outExclusion `yaml:",inline"`
+	Level        string `yaml:"level"`
 }
 
 type outExclusion struct {

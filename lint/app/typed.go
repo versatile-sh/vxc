@@ -106,7 +106,7 @@ func filterFile(cfg *rules.Config, root, cwd, file string, list []port.Finding, 
 		rel = cfg.Rel(file)
 	}
 	var perr error
-	list = levelled(cfg, rel, dropExcluded(cfg, rel, file, nil, list))
+	list = severities(cfg, rel, file, nil, levelled(cfg, rel, dropExcluded(cfg, rel, file, nil, list)))
 	if src, err := os.ReadFile(file); !ignoreNolint && err == nil && (styleWanted(cfg) && bytes.Contains(src, []byte("nolint")) || nolint.Relevant(src, func(rule string) bool { return slices.Contains(running, rule) })) {
 		fset := token.NewFileSet()
 		if af, err := parser.ParseFile(fset, file, src, parser.ParseComments|parser.SkipObjectResolution); err == nil {

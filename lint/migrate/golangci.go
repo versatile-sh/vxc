@@ -100,8 +100,6 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 			for _, l := range d.strs(r, "linters") {
 				linterLevel[l] = levelOf(d.str(r, "severity"))
 			}
-		} else {
-			p.add(source, "severity", "", Unsupported, "a severity rule with path, path-except, text or source is not migrated")
 		}
 	}
 	level := func(l string) string {
@@ -219,6 +217,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	if len(d.list(issues, "exclude")) > 0 {
 		p.add(source, "issues.exclude", "", Unsupported, "message filters are not migrated")
 	}
+	p.severityEntries(d, sev, sevRules, v2, applied)
 	p.exclusions(d, m, v2, source, applied)
 	if run := d.obj(m, "run"); run != nil {
 		if v, ok := run["tests"].(bool); ok && !v {
@@ -331,7 +330,7 @@ func caseInsensitive(re string) string {
 	return "(?i)" + re
 }
 
-func exclusionOf(d *doc, rm map[string]any, applied map[string]string) (outExclusion, error) {
+func exclusionFields(d *doc, rm map[string]any, applied map[string]string) outExclusion {
 	var ex outExclusion
 	for _, l := range d.strs(rm, "linters") {
 		if r, ok := applied[l]; ok {
@@ -340,6 +339,11 @@ func exclusionOf(d *doc, rm map[string]any, applied map[string]string) (outExclu
 		ex.Linters = append(ex.Linters, l)
 	}
 	ex.Path, ex.PathExcept, ex.Text, ex.Source = d.str(rm, "path"), d.str(rm, "path-except"), d.str(rm, "text"), d.str(rm, "source")
+	return ex
+}
+
+func exclusionOf(d *doc, rm map[string]any, applied map[string]string) (outExclusion, error) {
+	ex := exclusionFields(d, rm, applied)
 	set := 0
 	for _, v := range []string{ex.Path + ex.PathExcept, ex.Text, ex.Source} {
 		if v != "" {

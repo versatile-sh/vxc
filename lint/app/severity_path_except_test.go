@@ -9,7 +9,7 @@ import (
 )
 
 // TestSeverityPathExceptMatchesGolangciLint checks a severity rule with path-except against golangci-lint 2.15.0:
-// a/a.go stays error; b/b.go and sub/c/c.go are path-scoped severity, not migrated yet.
+// a/a.go stays error; b/b.go and sub/c/c.go, which the expression does not match, are warning.
 func TestSeverityPathExceptMatchesGolangciLint(t *testing.T) {
 	const cfg = "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nseverity:\n  default: error\n  rules:\n    - linters: [gochecknoinits]\n      path-except: \"^a/\"\n      severity: warning\n"
 	const initOnly = "package %s\n\nfunc init() {}\n"
@@ -45,19 +45,10 @@ func TestSeverityPathExceptMatchesGolangciLint(t *testing.T) {
 			perFile["sub/c/c.go"] = append(perFile["sub/c/c.go"], f.Severity)
 		}
 	}
-	if len(perFile["a/a.go"]) != 1 {
-		t.Fatalf("a/a.go findings = %v, want 1 (golangci-lint 2.15.0)", perFile["a/a.go"])
-	}
-	for _, sev := range perFile["a/a.go"] {
-		if sev != "error" {
-			t.Errorf("a/a.go finding severity = %q, want error (golangci-lint 2.15.0)", sev)
-		}
-	}
-	for _, name := range []string{"b/b.go", "sub/c/c.go"} {
-		for _, sev := range perFile[name] {
-			if sev != "error" {
-				t.Errorf("%s severity = %q: path-scoped severity is not migrated, so every finding stays error", name, sev)
-			}
+	want := map[string]string{"a/a.go": "error", "b/b.go": "warning", "sub/c/c.go": "warning"}
+	for name, sev := range want {
+		if got := perFile[name]; len(got) != 1 || got[0] != sev {
+			t.Errorf("%s severities = %v, want [%s] (golangci-lint 2.15.0)", name, got, sev)
 		}
 	}
 }

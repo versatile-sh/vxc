@@ -28,16 +28,13 @@ func hasItem(res *migrate.Result, linter string, st migrate.Status) bool {
 	return false
 }
 
-func TestSeverityRulePathExceptIsNotApplied(t *testing.T) {
+func TestSeverityRulePathExceptIsWrittenAsASeverity(t *testing.T) {
 	res, err := migrateConfigFile(t, "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nseverity:\n  default: error\n  rules:\n    - linters: [gochecknoinits]\n      path-except: \"^a/\"\n      severity: warning\n")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !hasItem(res, "severity", migrate.Unsupported) {
-		t.Errorf("a severity rule with path-except is not listed as unsupported: %+v", res.Items)
-	}
-	if strings.Contains(res.Config, "warning") {
-		t.Errorf("a severity rule with path-except is applied to every file:\n%s", res.Config)
+	if !strings.Contains(res.Config, "severities:") || !strings.Contains(res.Config, "path-except: ^a/") || !strings.Contains(res.Config, "level: warn") || !strings.Contains(res.Config, "no-init") {
+		t.Errorf("a severity rule with path-except is not written per file:\n%s", res.Config)
 	}
 }
 
@@ -60,7 +57,7 @@ func TestFormatterExclusionsAreNoted(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !hasItem(res, "formatters.exclusions.paths", migrate.Migrated) || !hasItem(res, "formatters.exclusions.warn-unused", migrate.Migrated) {
+	if !hasItem(res, "formatters.exclusions.paths", migrate.Migrated) || !hasItem(res, "formatters.exclusions.warn-unused", migrate.Unsupported) {
 		t.Errorf("formatters.exclusions is not noted: %+v", res.Items)
 	}
 }
@@ -72,5 +69,12 @@ func TestV1LinterExclusionsPathsExceptIsNotApplied(t *testing.T) {
 	}
 	if !hasItem(res, "linters.exclusions.paths-except", migrate.Unsupported) {
 		t.Errorf("v1 linters.exclusions.paths-except is not listed as unsupported: %+v", res.Items)
+	}
+}
+
+func TestFormatterExclusionsInvalidPathIsAnError(t *testing.T) {
+	_, err := migrateConfigFile(t, "version: \"2\"\nlinters:\n  default: none\n  enable: [govet]\nformatters:\n  exclusions:\n    paths: [\"(\"]\n")
+	if err == nil || !strings.Contains(err.Error(), "error in exclude rule #0: invalid path regex") {
+		t.Fatalf("err = %v, want the invalid path regex error", err)
 	}
 }

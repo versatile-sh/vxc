@@ -337,6 +337,23 @@
           "source": { "description": "Expression matched on the line of source the finding points at.", "type": "string", "format": "regex" }
         }
       }
+    },
+    "severities": {
+      "description": "The level of the findings that match, as a golangci-lint severity rule does; the first matching rule wins. Every field you set must match; expressions are unanchored and case sensitive; without linters a rule covers every linter.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["level"],
+        "properties": {
+          "linters": { "description": "The rules or typed linters whose findings are re-levelled.", "type": "array", "items": { "type": "string" } },
+          "path": { "description": "Expression matched on the slash path of the file relative to the config folder.", "type": "string", "format": "regex" },
+          "path-except": { "description": "Expression; findings in files that do not match it are re-levelled.", "type": "string", "format": "regex" },
+          "text": { "description": "Expression matched on the message.", "type": "string", "format": "regex" },
+          "source": { "description": "Expression matched on the line of source the finding points at.", "type": "string", "format": "regex" },
+          "level": { "description": "warn or error.", "enum": ["warn", "error"] }
+        }
+      }
     }
   }
 }
