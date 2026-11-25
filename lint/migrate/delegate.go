@@ -53,5 +53,6 @@ func DelegateConfig(cfg map[string]any, linters []string) ([]byte, error) {
 		nl["enable"] = linters
 	}
 	out["linters"] = nl
+	delete(out, "output")
 	return yaml.Marshal(out)
 }
