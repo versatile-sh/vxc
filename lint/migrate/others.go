@@ -54,3 +54,7 @@ func (p *plan) goLint(source string) {
 		p.add(source, "vlint "+a, "", Unsupported, "no vxlint rule; keep running vlint -"+a)
 	}
 }
+
+func reviveNote(names []string) string {
+	return strings.Join(names, " and ") + " map to doc-comment, which wants a doc comment of at most two lines on exported symbols and bans inline comments, and does not require the comment to start with the name"
+}

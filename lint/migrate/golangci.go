@@ -3,6 +3,8 @@ package migrate
 import (
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -12,11 +14,9 @@ import (
 
 var v1Default = []string{"errcheck", "gosimple", "govet", "ineffassign", "staticcheck", "unused"}
 
-var delegable = []string{"revive", "godoclint", "forbidigo"}
+var delegable = []string{"godoclint"}
 
 var v2Default = []string{"errcheck", "govet", "ineffassign", "staticcheck", "unused"}
-
-const forbidigoDefault = `^(fmt\.Print(|f|ln)|print|println)$`
 
 var optionKeys = []string{"new", "new-from-rev", "new-from-patch", "new-from-merge-base", "whole-files"}
 
@@ -47,6 +47,7 @@ func levelOf(s string) string {
 }
 
 func (p *plan) golangci(d *doc, m map[string]any, source string) string {
+	p.pathMode = d.str(d.obj(m, "run"), "relative-path-mode")
 	v2 := false
 	switch d.str(m, "version") {
 	case "2":
@@ -112,11 +113,9 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	applied := map[string]string{}
 	p.applied = applied
 	handled := map[string]bool{}
-	delegated := map[string]bool{}
 	use := func(linter, rule string, st Status, note string) {
 		handled[linter] = true
 		if st == Partial && p.delegateGaps && slices.Contains(delegable, linter) {
-			delegated[linter] = true
 			p.add(source, linter, "", Unsupported, "delegated to golangci-lint, which runs it in full: "+note)
 			p.delegate = append(p.delegate, linter)
 			return
@@ -127,9 +126,6 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	}
 	if sel.on("gochecknoinits") {
 		use("gochecknoinits", "no-init", Migrated, "")
-	}
-	if sel.on("forbidigo") {
-		p.forbidigo(d, d.obj(settings, "forbidigo"), use)
 	}
 	if sel.on("depguard") {
 		s := d.obj(settings, "depguard")
@@ -154,9 +150,6 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	if sel.on("goheader") {
 		p.goheader(d, d.obj(settings, "goheader"), use)
 	}
-	if sel.on("revive") {
-		p.reviveLinter(d, d.obj(settings, "revive"), use)
-	}
 	if sel.on("godoclint") {
 		use("godoclint", "doc-comment", Partial, "checks doc comment form; vxlint also requires at most two lines and bans inline comments, and does not run the godoclint options")
 	}
@@ -179,7 +172,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 		p.nolintlint(d, d.obj(settings, "nolintlint"), use)
 	}
 	for _, name := range typedapi.Hosted() {
-		if sel.on(name) {
+		if sel.on(name) && !handled[name] {
 			st, note := Migrated, ""
 			if s := d.obj(settings, name); name == "gosmopolitan" {
 				p.gosmopolitan(d, s)
@@ -201,9 +194,6 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 			p.add(source, n, "", Unsupported, "keep running golangci-lint for it")
 			p.delegate = append(p.delegate, n)
 		}
-	}
-	if handled["revive"] && !delegated["revive"] {
-		p.add(source, "revive", "", Unsupported, "its other checks are not migrated; keep running golangci-lint for them")
 	}
 	if sel.all {
 		p.add(source, "(every other linter)", "", Unsupported, "enable-all or default all turns on linters vxlint does not have")
@@ -227,7 +217,6 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	if run := d.obj(m, "run"); run != nil {
 		if v, ok := run["tests"].(bool); ok && !v {
 			p.addExclude("**/*_test.go")
-			p.noTests = true
 		}
 		if tags := d.strs(run, "build-tags"); len(tags) > 0 {
 			p.buildTags = tags
@@ -363,41 +352,6 @@ func exclusionOf(d *doc, rm map[string]any, applied map[string]string) (outExclu
 	return ex, nil
 }
 
-func (p *plan) forbidigo(d *doc, s map[string]any, use func(string, string, Status, string)) {
-	var notes []string
-	forbid := d.list(s, "forbid")
-	if forbid == nil {
-		p.forbid = append(p.forbid, pattern{forbidigoDefault, ""})
-		notes = append(notes, "the default patterns also forbid the builtins print and println, which forbid-call does not match")
-	}
-	for _, e := range forbid {
-		switch v := e.(type) {
-		case string:
-			p.forbid = append(p.forbid, pattern{v, ""})
-		case map[string]any:
-			pat := d.str(v, "pattern")
-			if pat == "" {
-				pat = d.str(v, "p")
-			}
-			if v["pkg"] != nil {
-				notes = append(notes, "the pkg filter of "+pat+" is not supported, so the pattern is tested on every package")
-			}
-			p.forbid = append(p.forbid, pattern{pat, d.str(v, "msg")})
-		default:
-			d.fail("forbid", "a list of strings or mappings")
-		}
-	}
-	p.forbidSet = true
-	if d.flag(s, "analyze-types") {
-		notes = append(notes, "analyze-types: forbid-call resolves the package by import name, so a local variable that shadows it is still matched and methods on values are not")
-	}
-	st := Migrated
-	if len(notes) > 0 {
-		st = Partial
-	}
-	use("forbidigo", "forbid-call", st, strings.Join(notes, "; "))
-}
-
 func (p *plan) depguard(d *doc, s map[string]any, use func(string, string, Status, string)) {
 	var notes []string
 	p.denyOn = true
@@ -470,28 +424,6 @@ func depguardFiles(files []string) (kind string, skip, rest []string) {
 	return
 }
 
-func (p *plan) reviveLinter(d *doc, s map[string]any, use func(string, string, Status, string)) {
-	rs := d.list(s, "rules")
-	names := []string{"exported", "package-comments"}
-	if rs != nil {
-		names = nil
-		for _, r := range rs {
-			if rm, ok := r.(map[string]any); ok && !d.flag(rm, "disabled") {
-				if n := d.str(rm, "name"); n == "exported" || n == "package-comments" {
-					names = append(names, n)
-				}
-			}
-		}
-	}
-	if len(names) > 0 {
-		use("revive", "doc-comment", Partial, reviveNote(names))
-	}
-}
-
-func reviveNote(names []string) string {
-	return strings.Join(names, " and ") + " map to doc-comment, which wants a doc comment of at most two lines on exported symbols and bans inline comments, and does not require the comment to start with the name"
-}
-
 func staticcheckDoc(checks []string) bool {
 	state := map[string]bool{}
 	for _, c := range checks {
@@ -514,6 +446,9 @@ func staticcheckDoc(checks []string) bool {
 var docChecks = []string{"ST1000", "ST1020", "ST1021", "ST1022"}
 
 func (p *plan) hostSettings(name string, s map[string]any) (Status, string) {
+	if name == "gocritic" {
+		s = p.ruleguardPaths(s)
+	}
 	if !typedapi.TakesSettings(name) {
 		return Partial, "runs with golangci-lint's default settings; its settings are not read yet"
 	}
@@ -525,4 +460,44 @@ func (p *plan) hostSettings(name string, s map[string]any) (Status, string) {
 	}
 	p.typedOpts[name] = s
 	return Migrated, ""
+}
+
+func (p *plan) ruleguardPaths(s map[string]any) map[string]any {
+	checkers, _ := s["settings"].(map[string]any)
+	for ck, cv := range checkers {
+		params, _ := cv.(map[string]any)
+		if !strings.EqualFold(ck, "ruleguard") || params == nil {
+			continue
+		}
+		for pk, pv := range params {
+			if v, ok := pv.(string); ok && strings.EqualFold(pk, "rules") && strings.Contains(v, "${") {
+				params[pk] = p.expandPaths(v)
+			}
+		}
+	}
+	return s
+}
+
+func (p *plan) expandPaths(v string) string {
+	base := p.cfgDir
+	switch p.pathMode {
+	case "gomod":
+		base = p.modRoot
+	case "gitroot":
+		base = gitRoot(p.cfgDir)
+	case "wd":
+		base = "."
+	}
+	return strings.NewReplacer("${config-path}", filepath.ToSlash(p.cfgDir), "${base-path}", filepath.ToSlash(base)).Replace(v)
+}
+
+func gitRoot(dir string) string {
+	for d := dir; ; d = filepath.Dir(d) {
+		if _, err := os.Stat(filepath.Join(d, ".git")); err == nil {
+			return d
+		}
+		if filepath.Dir(d) == d {
+			return dir
+		}
+	}
 }

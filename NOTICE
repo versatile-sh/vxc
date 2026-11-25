@@ -119,6 +119,10 @@ Copyright (c) 2025 Golangci Team, Copyright (c) 2019 Segment.io, Inc.): its mark
 statements and expressions, rewritten from dave/dst decorations to line-break insertions on go/ast and the token stream.
 Its test fixtures are read from the module cache at test time; none is copied into this repository.
 
+lint/host/errorlint/allow.go copies the allow-list logic of go-errorlint (https://codeberg.org/polyfloyd/go-errorlint v1.9.0,
+errorlint/allowed.go), MIT License, Copyright (c) 2019 polyfloyd: the default allowed errors and wildcards and the
+matching of a comparison against them, kept per configuration instead of in package variables.
+
 lint/typed/native/unparam/ is the unparam linter of mvdan.cc/unparam (https://github.com/mvdan/unparam, module version
 v0.0.0-20260823230713-2fa3d841b0c8, the one in lint/go.mod), BSD
 3-Clause, Copyright (c) 2017, Daniel Martí, and lint/typed/native/testdata/upstream/unparam/ is its testdata/script
@@ -135,3 +139,8 @@ of rebuilt for each instruction, the SSA program, which creates only the importe
 the package names and builds no package initializer, the stores that upstream drops after searching, which are skipped
 before the search (position and type-switch checks), and the driver, which is a go/analysis analyzer. The licence text is
 in lint/typed/native/wastedassign/LICENSE.
+
+github.com/hashicorp/go-version v1.9.0 (https://github.com/hashicorp/go-version), Mozilla Public License 2.0, Copyright (c)
+HashiCorp, Inc., is linked unmodified into the binaries that host revive (lint/host/revive), whose API requires it. Its
+source is at the URL above, at the version in lint/go.mod; vxc does not change it, and the MPL-2.0 terms apply to that
+module's files only.

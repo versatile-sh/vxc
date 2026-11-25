@@ -110,18 +110,6 @@ func (p *plan) render() (string, error) {
 		out.Uniq = &off
 	}
 	var opts outOptions
-	if p.forbidSet {
-		none := []string{}
-		f := &outForbid{ExcludeDirs: &none, ExcludeFiles: &none}
-		for _, x := range p.forbid {
-			f.Patterns = append(f.Patterns, outPattern{x.match, x.message})
-		}
-		if p.noTests {
-			off := false
-			f.Tests = &off
-		}
-		opts.ForbidCall = f
-	}
 	if p.denyOn {
 		dn := &outDeny{}
 		for _, l := range p.deny {

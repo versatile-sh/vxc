@@ -114,7 +114,7 @@ func main() {
 	report(results)
 }
 
-var glLinters = strings.Fields("gochecknoinits forbidigo depguard nolintlint godoclint asciicheck bodyclose containedctx durationcheck errcheck errname goprintffuncname govet ineffassign misspell nilerr nosprintfhostport staticcheck unconvert unparam unused wastedassign")
+var glLinters = strings.Fields("gochecknoinits forbidigo depguard nolintlint godoclint asciicheck bodyclose containedctx durationcheck errcheck errname goprintffuncname govet ineffassign misspell nilerr nosprintfhostport staticcheck unconvert unparam unused wastedassign revive gocritic gosec modernize errorlint usestdlibvars nakedret copyloopvar whitespace")
 
 func glDiscover() []caseDef {
 	var out []caseDef

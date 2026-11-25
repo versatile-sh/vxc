@@ -138,6 +138,7 @@ func migrate(dir, modRoot string, always bool) (*Result, error) {
 	}
 	if g := firstFile(dirs, GolangciNames...); g != "" {
 		rootDir = filepath.Dir(g)
+		p.cfgDir, p.modRoot = absDir(rootDir), absDir(modRoot)
 		p.configDir, p.baseDir = rootDir, dir
 		if filepath.Base(rootDir) == "lint" && filepath.Base(filepath.Dir(rootDir)) == ".config" {
 			rootDir = filepath.Dir(filepath.Dir(rootDir))
@@ -329,4 +330,11 @@ func report(out io.Writer, format string, r *Result) error {
 		fmt.Fprintf(out, "\nProposed %s (dry run, add -write to create it):\n\n%s", r.Target, r.Config)
 	}
 	return nil
+}
+
+func absDir(d string) string {
+	if a, err := filepath.Abs(d); err == nil {
+		return a
+	}
+	return d
 }

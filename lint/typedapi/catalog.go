@@ -24,8 +24,10 @@ var (
 	}
 	versatile = []string{"errstring", "noskipenv"}
 	hosted    = []string{
-		"asciicheck", "bodyclose", "containedctx", "durationcheck", "errcheck", "errname", "goprintffuncname", "gosmopolitan", "ineffassign", "misspell",
-		"nilerr", "nosprintfhostport", "sloglint", "unconvert", "unparam", "unused", "wastedassign",
+		"asciicheck", "bodyclose", "containedctx", "copyloopvar", "durationcheck", "errcheck", "errname", "errorlint",
+		"forbidigo", "gocritic", "goprintffuncname", "gosec", "gosmopolitan", "ineffassign", "misspell", "modernize",
+		"nakedret", "nilerr", "nosprintfhostport", "revive", "sloglint", "unconvert", "unparam", "unused", "usestdlibvars",
+		"wastedassign", "whitespace",
 	}
 	staticcheck = []string{
 		"QF1001", "QF1002", "QF1003", "QF1004", "QF1005", "QF1006", "QF1007", "QF1008", "QF1009", "QF1010", "QF1011",

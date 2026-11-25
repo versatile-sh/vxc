@@ -1,0 +1,89 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- long/a.go --
+package m
+
+func F() (x int) {
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	return
+}
+-- short/a.go --
+package m
+
+func F() (x int) {
+	x++
+	return
+}
+-- explicit/a.go --
+package m
+
+func F() (x int) {
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	return x
+}
+-- expected --
+long/a.go:36:2: naked return in func `F` with 34 lines of code (nakedret)

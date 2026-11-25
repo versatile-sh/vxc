@@ -71,18 +71,37 @@ type StaticcheckSettings struct {
 }
 
 var settingsCheck = map[string]func(map[string]any) error{
-	"bodyclose":    func(m map[string]any) error { _, err := DecodeSettings[BodycloseSettings]("bodyclose", m); return err },
+	"bodyclose": func(m map[string]any) error { _, err := DecodeSettings[BodycloseSettings]("bodyclose", m); return err },
+	"copyloopvar": func(m map[string]any) error {
+		_, err := DecodeSettings[CopyloopvarSettings]("copyloopvar", m)
+		return err
+	},
 	"errcheck":     func(m map[string]any) error { _, err := DecodeSettings[ErrcheckSettings]("errcheck", m); return err },
+	"errorlint":    func(m map[string]any) error { _, err := DecodeSettings[ErrorlintSettings]("errorlint", m); return err },
+	"forbidigo":    func(m map[string]any) error { _, err := DecodeSettings[ForbidigoSettings]("forbidigo", m); return err },
+	"gocritic":     func(m map[string]any) error { _, err := DecodeSettings[GocriticSettings]("gocritic", m); return err },
+	"gosec":        func(m map[string]any) error { _, err := DecodeSettings[GosecSettings]("gosec", m); return err },
 	"gosmopolitan": func(m map[string]any) error { _, err := DecodeGosmopolitan(m); return err },
 	"ineffassign": func(m map[string]any) error {
 		_, err := DecodeSettings[IneffassignSettings]("ineffassign", m)
 		return err
 	},
 	"misspell":  func(m map[string]any) error { _, err := DecodeSettings[MisspellSettings]("misspell", m); return err },
+	"modernize": func(m map[string]any) error { _, err := DecodeSettings[ModernizeSettings]("modernize", m); return err },
+	"nakedret":  func(m map[string]any) error { _, err := DecodeSettings[NakedretSettings]("nakedret", m); return err },
+	"revive":    func(m map[string]any) error { _, err := DecodeSettings[ReviveSettings]("revive", m); return err },
 	"sloglint":  func(m map[string]any) error { _, err := options.Decode(m); return err },
 	"unconvert": func(m map[string]any) error { _, err := DecodeSettings[UnconvertSettings]("unconvert", m); return err },
 	"unparam":   func(m map[string]any) error { _, err := DecodeSettings[UnparamSettings]("unparam", m); return err },
 	"unused":    func(m map[string]any) error { _, err := DecodeSettings[UnusedSettings]("unused", m); return err },
+	"usestdlibvars": func(m map[string]any) error {
+		_, err := DecodeSettings[UsestdlibvarsSettings]("usestdlibvars", m)
+		return err
+	},
+	"whitespace": func(m map[string]any) error {
+		_, err := DecodeSettings[WhitespaceSettings]("whitespace", m)
+		return err
+	},
 }
 
 // DecodeSettings reads the settings of the hosted analyzer name into S, refusing a key S does not declare.

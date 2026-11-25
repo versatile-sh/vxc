@@ -1,20 +1,20 @@
 Sources
   .golangci.yml  golangci-lint v1
 
-Migrated (4)
+Migrated (5)
   gochecknoinits -> no-init
   depguard -> import-policy
   gosimple -> typed: S1000, S1001, S1002, S1003, S1004, S1005, S1006, S1007, S1008, S1009, S1010, S1011, S1012, S1016, S1017, S1018, S1019, S1020, S1021, S1023, S1024, S1025, S1028, S1029, S1030, S1031, S1032, S1033, S1034, S1035, S1036, S1037, S1038, S1039, S1040
   stylecheck -> typed: ST1001, ST1003, ST1005, ST1006, ST1008, ST1011, ST1012, ST1013, ST1015, ST1016, ST1017, ST1018, ST1019, ST1020, ST1021, ST1022, ST1023
+  forbidigo -> typed: forbidigo
 
-Partial (1)
-  forbidigo -> forbid-call: the pkg filter of ^time\.Sleep$ is not supported, so the pattern is tested on every package; analyze-types: forbid-call resolves the package by import name, so a local variable that shadows it is still matched and methods on values are not
+Partial (0)
 
 Unsupported: keep running the original linter for these (2)
   issues.new-from-rev: vxlint always reports every finding
   issues.exclude: message filters are not migrated
 
-Totals: migrated=4 partial=1 unsupported=2
+Totals: migrated=5 partial=0 unsupported=2
 //nolint directives keep working: vxlint reads them with the golangci-lint semantics.
 
 Proposed .vxlint.yml (dry run, add -write to create it):
@@ -27,18 +27,10 @@ rules:
   env-root: "off"
   layout: "off"
   no-init: error
-  forbid-call: error
+  forbid-call: "off"
   deny-import: "off"
   import-policy: error
 options:
-  forbid-call:
-    patterns:
-      - match: ^fmt\.Print.*$
-        message: use the logger
-      - match: ^time\.Sleep$
-    exclude-dirs: []
-    exclude-files: []
-    tests: false
   import-policy:
     policies:
       main:
@@ -55,7 +47,7 @@ exclude-regexp:
   - third_party$
 exclusions:
   - linters:
-      - forbid-call
+      - forbidigo
       - no-init
     path: internal/legacy/
   - linters:
@@ -114,3 +106,12 @@ typed:
   - ST1021
   - ST1022
   - ST1023
+  - forbidigo
+typed-options:
+  forbidigo:
+    analyze-types: true
+    forbid:
+      - msg: use the logger
+        p: ^fmt\.Print.*$
+      - p: ^time\.Sleep$
+        pkg: ^time$

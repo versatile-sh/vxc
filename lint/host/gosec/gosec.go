@@ -1,0 +1,150 @@
+// Package gosec hosts gosec under golangci-lint's gosec name, settings and wording.
+package gosec
+
+import (
+	"fmt"
+	"go/token"
+	"log/slog"
+	"reflect"
+	"strconv"
+	"strings"
+
+	"github.com/securego/gosec/v2"
+	"github.com/securego/gosec/v2/analyzers"
+	"github.com/securego/gosec/v2/issue"
+	"github.com/securego/gosec/v2/rules"
+	"golang.org/x/tools/go/analysis"
+	"golang.org/x/tools/go/analysis/passes/buildssa"
+	"golang.org/x/tools/go/packages"
+
+	"github.com/versatile-sh/vxc/lint/host/internal/shared"
+	"github.com/versatile-sh/vxc/lint/typedapi"
+)
+
+// Linter builds the hosted gosec from its golangci-lint settings.
+func Linter(s typedapi.GosecSettings) (*analysis.Analyzer, error) {
+	minSev, minConf := gosecScore("severity", s.Severity), gosecScore("confidence", s.Confidence)
+	if s.Concurrency < 0 {
+		return nil, fmt.Errorf("concurrency %d is negative", s.Concurrency)
+	}
+	conf, err := gosecConfig(s.Config)
+	if err != nil {
+		return nil, err
+	}
+	includes, excludes := gosecIDs(s.Includes), gosecIDs(s.Excludes)
+	ruleBuilders, ruleOff := rules.Generate(false, gosecFilters(includes, excludes, rules.NewRuleFilter)...).RulesInfo()
+	ssaDefs, ssaOff := analyzers.Generate(false, gosecFilters(includes, excludes, analyzers.NewAnalyzerFilter)...).AnalyzersInfo()
+	logger := slog.NewLogLogger(slog.DiscardHandler, slog.LevelError)
+	return &analysis.Analyzer{
+		Name:       "gosec",
+		Doc:        "reports security problems, with golangci-lint's gosec settings and wording",
+		Requires:   []*analysis.Analyzer{buildssa.Analyzer},
+		ResultType: reflect.TypeFor[struct{}](),
+		Run: func(pass *analysis.Pass) (any, error) {
+			g := gosec.NewAnalyzer(conf, true, false, false, 1, logger)
+			g.LoadRules(ruleBuilders, ruleOff)
+			g.LoadAnalyzers(ssaDefs, ssaOff)
+			pkg := &packages.Package{
+				Name:       pass.Pkg.Name(),
+				PkgPath:    pass.Pkg.Path(),
+				Fset:       pass.Fset,
+				Syntax:     pass.Files,
+				Types:      pass.Pkg,
+				TypesInfo:  pass.TypesInfo,
+				TypesSizes: pass.TypesSizes,
+			}
+			files := shared.Files(pass)
+			for _, f := range pass.Files {
+				pkg.CompiledGoFiles = append(pkg.CompiledGoFiles, pass.Fset.File(f.Pos()).Name())
+			}
+			g.CheckRules(pkg)
+			if r, ok := pass.ResultOf[buildssa.Analyzer].(*buildssa.SSA); ok && r != nil {
+				g.CheckAnalyzersWithSSA(pkg, r)
+			}
+			issues, _, _ := g.Report()
+			for _, i := range issues {
+				if i.Severity < minSev || i.Confidence < minConf {
+					continue
+				}
+				if pos := gosecPos(files[i.File], i); pos.IsValid() {
+					pass.Report(analysis.Diagnostic{Pos: pos, Category: i.RuleID, Message: i.RuleID + ": " + i.What})
+				}
+			}
+			return struct{}{}, nil
+		},
+	}, nil
+}
+
+func gosecScore(key, v string) issue.Score {
+	switch strings.ToLower(v) {
+	case "", "low":
+		return issue.Low
+	case "medium":
+		return issue.Medium
+	case "high":
+		return issue.High
+	}
+	fmt.Fprintf(shared.Warnings, "gosec: The provided %s '%s' is invalid, use low instead. Valid options: low, medium, high\n", key, v)
+	return issue.Low
+}
+
+func gosecConfig(m map[string]any) (gosec.Config, error) {
+	conf := gosec.NewConfig()
+	for k, v := range m {
+		if strings.EqualFold(k, gosec.Globals) {
+			g, ok := v.(map[string]any)
+			if !ok {
+				return nil, fmt.Errorf("config.global is a %T, not a mapping", v)
+			}
+			for gk, gv := range g {
+				if strings.EqualFold(gk, string(gosec.Nosec)) && fmt.Sprint(gv) == "false" {
+					continue
+				}
+				conf.SetGlobal(gosec.GlobalOption(strings.ToLower(gk)), fmt.Sprintf("%v", gv))
+			}
+			continue
+		}
+		conf.Set(strings.ToUpper(k), v)
+	}
+	return conf, nil
+}
+
+func gosecIDs(ids []string) []string {
+	out := make([]string, 0, len(ids))
+	for _, id := range ids {
+		if id = strings.TrimSpace(id); id != "" {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
+func gosecFilters[T any](includes, excludes []string, filter func(bool, ...string) T) []T {
+	var out []T
+	if len(includes) > 0 {
+		out = append(out, filter(false, includes...))
+	}
+	if len(excludes) > 0 {
+		out = append(out, filter(true, excludes...))
+	}
+	return out
+}
+
+func gosecPos(tf *token.File, i *issue.Issue) token.Pos {
+	if tf == nil {
+		return token.NoPos
+	}
+	line, err := strconv.Atoi(strings.SplitN(i.Line, "-", 2)[0])
+	if err != nil || line < 1 || line > tf.LineCount() {
+		return token.NoPos
+	}
+	start := tf.LineStart(line)
+	col, err := strconv.Atoi(i.Col)
+	if err != nil || col < 1 {
+		return start
+	}
+	if pos := start + token.Pos(col-1); int(pos) <= tf.Base()+tf.Size() {
+		return pos
+	}
+	return start
+}

@@ -1,44 +1,36 @@
 Sources
   .golangci.yml  golangci-lint v2
 
-Migrated (5)
+Migrated (6)
   gochecknoinits -> no-init
-  forbidigo -> forbid-call
   depguard -> import-policy
   govet -> typed: govet
   errcheck -> typed: errcheck
+  forbidigo -> typed: forbidigo
+  revive -> typed: revive
 
-Partial (1)
-  revive -> doc-comment: exported map to doc-comment, which wants a doc comment of at most two lines on exported symbols and bans inline comments, and does not require the comment to start with the name
+Partial (0)
 
-Unsupported: keep running the original linter for these (2)
+Unsupported: keep running the original linter for these (1)
   nosuchlinter: keep running golangci-lint for it
-  revive: its other checks are not migrated; keep running golangci-lint for them
 
-Totals: migrated=5 partial=1 unsupported=2
+Totals: migrated=6 partial=0 unsupported=1
 //nolint directives keep working: vxlint reads them with the golangci-lint semantics.
 
 Proposed .vxlint.yml (dry run, add -write to create it):
 
 # yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
 rules:
-  doc-comment: warn
+  doc-comment: "off"
   adr-ref: "off"
   clock-seam: "off"
   env-root: "off"
   layout: "off"
   no-init: warn
-  forbid-call: warn
+  forbid-call: "off"
   deny-import: "off"
   import-policy: error
 options:
-  forbid-call:
-    patterns:
-      - match: ^fmt\.Print.*$
-        message: write through an injected writer
-      - match: ^os\.Exit$
-    exclude-dirs: []
-    exclude-files: []
   import-policy:
     policies:
       no-mocks:
@@ -58,7 +50,7 @@ exclude-regexp:
   - .*\.pb\.go$
 exclusions:
   - linters:
-      - forbid-call
+      - forbidigo
     path: (^|/)(app|cmd)/
   - linters:
       - no-init
@@ -69,4 +61,16 @@ exclusions:
     text: SA1019
 typed:
   - errcheck
+  - forbidigo
   - govet
+  - revive
+typed-options:
+  forbidigo:
+    forbid:
+      - msg: write through an injected writer
+        pattern: ^fmt\.Print.*$
+      - ^os\.Exit$
+  revive:
+    rules:
+      - name: exported
+      - name: var-naming

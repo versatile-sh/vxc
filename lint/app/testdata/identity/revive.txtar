@@ -1,0 +1,33 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- exported/a.go --
+package m
+
+func Exported() {}
+-- naming/a.go --
+// Package naming is documented.
+package naming
+
+var my_var = 1
+
+func use() int { return my_var }
+-- errstring/a.go --
+// Package errstring is documented.
+package errstring
+
+import "errors"
+
+var errX = errors.New("Something bad.")
+-- clean/a.go --
+// Package clean is documented.
+package clean
+
+// F is documented.
+func F() {}
+-- expected --
+errstring/a.go:6:23: error-strings: error strings should not be capitalized or end with punctuation or a newline (revive)
+exported/a.go:1:1: package-comments: should have a package comment (revive)
+exported/a.go:3:1: exported: exported function Exported should have comment or be unexported (revive)
+naming/a.go:4:5: var-naming: don't use underscores in Go names; var my_var should be myVar (revive)

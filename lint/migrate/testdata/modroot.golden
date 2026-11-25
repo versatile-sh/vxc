@@ -1,14 +1,14 @@
 Sources
   ../../.golangci.yml  golangci-lint v2
 
-Migrated (0)
+Migrated (1)
+  forbidigo -> typed: forbidigo
 
-Partial (1)
-  forbidigo -> forbid-call: the default patterns also forbid the builtins print and println, which forbid-call does not match
+Partial (0)
 
 Unsupported: keep running the original linter for these (0)
 
-Totals: migrated=0 partial=1 unsupported=0
+Totals: migrated=1 partial=0 unsupported=0
 //nolint directives keep working: vxlint reads them with the golangci-lint semantics.
 
 Proposed ../../.vxlint.yml (dry run, add -write to create it):
@@ -21,11 +21,7 @@ rules:
   env-root: "off"
   layout: "off"
   no-init: "off"
-  forbid-call: error
+  forbid-call: "off"
   deny-import: "off"
-options:
-  forbid-call:
-    patterns:
-      - match: ^(fmt\.Print(|f|ln)|print|println)$
-    exclude-dirs: []
-    exclude-files: []
+typed:
+  - forbidigo
