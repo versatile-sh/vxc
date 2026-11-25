@@ -1,0 +1,1 @@
+SA9010 deferr/deferr.go:5:2..58: "deferred return function not called" category="" url=""

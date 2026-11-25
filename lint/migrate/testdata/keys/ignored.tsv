@@ -1,7 +1,5 @@
 # version<TAB>key<TAB>issue<TAB>reason; a key listed here is accepted by vxlint and changes nothing; the guard fails when one starts being read, noted, rejected or delegated
 v2	issues.fix	#496	accepted and ignored; to read or note
-v2	linters.exclusions.paths-except	#496	accepted and ignored; to read or note
-v2	linters.exclusions.warn-unused	#496	accepted and ignored; to read or note
 v2	linters.settings.nolintlint.allow-no-explanation	#341	the nolintlint option is not read
 v2	output.formats.checkstyle.path	#496	accepted and ignored; to read or note
 v2	output.formats.code-climate.path	#496	accepted and ignored; to read or note

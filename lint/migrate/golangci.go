@@ -286,6 +286,7 @@ func (p *plan) exclusions(d *doc, m map[string]any, v2 bool, source string, appl
 	if v2 {
 		ex := d.obj(d.obj(m, "linters"), "exclusions")
 		p.excludeRegexes(d.strs(ex, "paths"), source, "exclusions.paths")
+		p.exclusionKeys(d, ex, source)
 		rs = d.list(ex, "rules")
 		presets = d.strs(ex, "presets")
 		p.formatterExclusions(d, d.obj(m, "formatters"), source)

@@ -30,10 +30,18 @@ func (e Exclusion) Matches(linter, rel, text string, line func() string) bool {
 	return e.Source == nil || e.Source.MatchString(line())
 }
 
-// Excluding reports whether a finding is dropped by one of the exclusions; see Exclusion.Matches.
+// Watcher sees every finding Excluding judges, before an exclusion applies; read-through uses it for warn-unused.
+type Watcher interface {
+	Saw(linter, rel, text string, line func() string)
+}
+
+// Excluding reports whether a finding is dropped by one of the exclusions (see Exclusion.Matches), after Watcher saw it.
 func (c *Config[O]) Excluding(linter, rel, text string, line func() string) bool {
 	if c == nil {
 		return false
+	}
+	if c.Watcher != nil {
+		c.Watcher.Saw(linter, rel, text, line)
 	}
 	return slices.ContainsFunc(c.Exclusions, func(e Exclusion) bool { return e.Matches(linter, rel, text, line) })
 }

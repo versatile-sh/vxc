@@ -6,19 +6,24 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1001"
+	"github.com/versatile-sh/vxc/lint/typed/native/qf1002"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1003"
+	"github.com/versatile-sh/vxc/lint/typed/native/qf1004"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1005"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1006"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1007"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1008"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1009"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1010"
+	"github.com/versatile-sh/vxc/lint/typed/native/qf1011"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1012"
+	"github.com/versatile-sh/vxc/lint/typed/native/s1000"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1001"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1002"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1003"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1004"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1005"
+	"github.com/versatile-sh/vxc/lint/typed/native/s1006"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1008"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1009"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1012"
@@ -48,6 +53,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/sa4004"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa4011"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa4013"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa4014"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa4016"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa4021"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa4022"
@@ -57,11 +63,15 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/sa4027"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa4028"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa4029"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa4030"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa4032"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa5001"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa6005"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa9001"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa9002"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa9006"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa9009"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa9010"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1011"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1017"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1018"
@@ -72,19 +82,24 @@ import (
 // Checks holds the ported checks, each under the name of the hosted analyzer it replaces.
 var Checks = []*analysis.Analyzer{
 	qf1001.Analyzer,
+	qf1002.Analyzer,
 	qf1003.Analyzer,
+	qf1004.Analyzer,
 	qf1005.Analyzer,
 	qf1006.Analyzer,
 	qf1007.Analyzer,
 	qf1008.Analyzer,
 	qf1009.Analyzer,
 	qf1010.Analyzer,
+	qf1011.Analyzer,
 	qf1012.Analyzer,
+	s1000.Analyzer,
 	s1001.Analyzer,
 	s1002.Analyzer,
 	s1003.Analyzer,
 	s1004.Analyzer,
 	s1005.Analyzer,
+	s1006.Analyzer,
 	s1008.Analyzer,
 	s1009.Analyzer,
 	s1012.Analyzer,
@@ -114,6 +129,7 @@ var Checks = []*analysis.Analyzer{
 	sa4004.Analyzer,
 	sa4011.Analyzer,
 	sa4013.Analyzer,
+	sa4014.Analyzer,
 	sa4016.Analyzer,
 	sa4021.Analyzer,
 	sa4022.Analyzer,
@@ -123,11 +139,15 @@ var Checks = []*analysis.Analyzer{
 	sa4027.Analyzer,
 	sa4028.Analyzer,
 	sa4029.Analyzer,
+	sa4030.Analyzer,
 	sa4032.Analyzer,
 	sa5001.Analyzer,
 	sa6005.Analyzer,
+	sa9001.Analyzer,
 	sa9002.Analyzer,
 	sa9006.Analyzer,
+	sa9009.Analyzer,
+	sa9010.Analyzer,
 	st1011.Analyzer,
 	st1017.Analyzer,
 	st1018.Analyzer,

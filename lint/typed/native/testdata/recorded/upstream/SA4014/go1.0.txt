@@ -1,0 +1,2 @@
+SA4014 CheckRepeatedIfElse/CheckRepeatedIfElse.go:6:12..89: "this condition occurs multiple times in this if/else if chain" category="" url=""
+SA4014 CheckRepeatedIfElse/CheckRepeatedIfElse.go:7:12..149: "this condition occurs multiple times in this if/else if chain" category="" url=""

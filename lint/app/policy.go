@@ -118,6 +118,9 @@ func readThrough(dir, modRoot, file string, warn io.Writer) (*rules.Config, *del
 		}
 	}
 	cfg, err := rules.Parse(res.Path(), []byte(res.Config))
+	if err == nil {
+		err = migrate.WatchUnused(cfg, src, res)
+	}
 	return cfg, &delegation{config: src, linters: res.Delegate, generated: res.Generated, exitCode: res.ExitCode, output: res.Output}, err
 }
 
@@ -157,7 +160,14 @@ func excludedBy(cfg *rules.Config) func(path string) bool {
 	if cfg == nil || len(cfg.Exclude) == 0 && len(cfg.ExcludeRE) == 0 {
 		return func(string) bool { return false }
 	}
-	return func(path string) bool { return cfg.Excluded(cfg.Rel(path)) }
+	w, _ := cfg.Watcher.(*migrate.Watch)
+	return func(path string) bool {
+		rel := cfg.Rel(path)
+		if w != nil {
+			w.SawFile(rel)
+		}
+		return cfg.Excluded(rel)
+	}
 }
 
 func countErrors(found []port.Finding) int {
@@ -297,4 +307,15 @@ func (t Tool) pinYear(cfg *rules.Config) {
 		now = time.Now
 	}
 	cfg.Options.FileHeader.Year = now().Year()
+}
+
+func warnUnused(w io.Writer, cfg *rules.Config) {
+	if cfg == nil {
+		return
+	}
+	if u, ok := cfg.Watcher.(*migrate.Watch); ok {
+		for _, l := range u.Warnings() {
+			fmt.Fprintln(w, l)
+		}
+	}
 }

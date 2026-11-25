@@ -1,0 +1,4 @@
+S1000 CheckSingleCaseSelect/single-case-select.go:16:2..290: "should use for range instead of for { select {} }" category="" url=""
+S1000 CheckSingleCaseSelect/single-case-select.go:24:3..307: "should use a simple channel send/receive instead of select with a single case" category="" url=""
+S1000 CheckSingleCaseSelect/single-case-select.go:5:2..49: "should use a simple channel send/receive instead of select with a single case" category="" url=""
+S1000 CheckSingleCaseSelect/single-case-select.go:9:2..204: "should use for range instead of for { select {} }" category="" url=""

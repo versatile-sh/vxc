@@ -260,6 +260,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	}
 	failing := countErrors(res.Findings)
 	fmt.Fprintf(errOut, "files=%d excluded=%d bytes=%d findings=%d errors=%d warnings=%d cached=%d\n", res.Files, res.Excluded, res.Bytes, len(res.Findings), len(res.Errors), len(res.Findings)-failing, res.Cached)
+	warnUnused(errOut, cfg)
 	if *timings {
 		fmt.Fprintf(errOut, "generated: skipped=%d bytes=%d\n", res.Generated, res.GeneratedBytes)
 	}

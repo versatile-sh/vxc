@@ -1,0 +1,2 @@
+S1006 CheckForTrue/for-true.go:6:2..50: "should use for {} instead of for true {}" category="" url=""
+S1006 CheckForTrue/generated.go:12:2..136: "should use for {} instead of for true {}" category="" url=""
