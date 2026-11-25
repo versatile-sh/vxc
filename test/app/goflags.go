@@ -108,6 +108,19 @@ func (g goFlags) timeout() time.Duration {
 	return d
 }
 
+func compileOnly(flags []string) bool {
+	for _, f := range flags {
+		name, val, _ := strings.Cut(strings.TrimLeft(f, "-"), "=")
+		if name == "args" {
+			return false
+		}
+		if name == "c" && strings.HasPrefix(f, "-") && val != "false" {
+			return true
+		}
+	}
+	return false
+}
+
 var buildOnly = map[string]bool{"tags": true, "race": true, "vet": true}
 
 func envTestFlags(goflags string) []string {
