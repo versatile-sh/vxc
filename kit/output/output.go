@@ -81,8 +81,10 @@ func appendPosition(b []byte, pos token.Position) []byte {
 			b = append(b, ':')
 		}
 		b = strconv.AppendInt(b, int64(pos.Line), 10)
-		b = append(b, ':')
-		b = strconv.AppendInt(b, int64(pos.Column), 10)
+		if pos.Column != 0 {
+			b = append(b, ':')
+			b = strconv.AppendInt(b, int64(pos.Column), 10)
+		}
 	}
 	if len(b) == start {
 		b = append(b, '-')
