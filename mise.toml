@@ -176,6 +176,10 @@ run = "cd kit && go test -tags parity -count=1 -v -timeout 30m -run Corpus ./loa
 description = "vxtest selection replayed on etcd and prometheus: injected faults and recorded commits must miss no failure of the full go test run; VXTEST_REPLAY_ETCD=<etcd work tree> VXTEST_REPLAY_PROM=<prometheus work tree> [VXTEST_REPLAY_HISTORY=200] [VXTEST_REPLAY_RECORDS=<cache dir>: selection with the parent's read records, priming each parent with vxtest --all -- -short] mise run replay"
 run = "cd test && go test -tags replay -count=1 -v -timeout 60m -run Replay ./app"
 
+[tasks."guards:test"]
+description = "Red-first tests of the repository guards: tools/no-binaries.sh refuses an ELF or Mach-O file, an executable bit on a non-script and a symlink"
+run = "tools/no-binaries.test.sh"
+
 [tasks."bench:engine"]
 description = "Go benchmarks of the lint engine: BenchmarkLint ten times per schedule, written to bench.out for benchstat"
 run = "go test -run '^$' -bench . -benchmem -count 10 ./lint/service | tee bench.out"
@@ -220,6 +224,7 @@ run = "tools/release.sh"
 description = "Everything: lint, tests, the bite check, the conformance matrix, the Rust probe, the README lint, the docs site, Semgrep, then the 10x floor"
 run = [
   "tools/no-binaries.sh",
+  { task = "guards:test" },
   { task = "lint" },
   { task = "test" },
   { task = "bite" },
