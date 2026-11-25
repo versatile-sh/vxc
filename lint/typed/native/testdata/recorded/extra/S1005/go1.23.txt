@@ -1,0 +1,22 @@
+S1005 shapes/shapes.go:10:2..139: "unnecessary assignment to the blank identifier" category="" url="" fix "Simplify channel receive operation" [shapes/shapes.go:10:2..139 -> "<-ch"]
+S1005 shapes/shapes.go:11:2..151: "unnecessary assignment to the blank identifier" category="" url="" fix "Simplify channel receive operation" [shapes/shapes.go:11:2..151 -> "<-ch"]
+S1005 shapes/shapes.go:12:2..166: "unnecessary assignment to the blank identifier" category="" url="" fix "Remove assignment to blank identifier" [shapes/shapes.go:12:2..166 -> "x = (<-ch)"]
+S1005 shapes/shapes.go:13:2..180: "unnecessary assignment to the blank identifier" category="" url="" fix "Simplify channel receive operation" [shapes/shapes.go:13:2..180 -> "<-chs[0]"]
+S1005 shapes/shapes.go:14:2..193: "unnecessary assignment to the blank identifier" category="" url="" fix "Remove assignment to blank identifier" [shapes/shapes.go:14:2..193 -> "_ = <-ch"]
+S1005 shapes/shapes.go:18:2..248: "unnecessary assignment to the blank identifier" category="" url="" fix "Remove assignment to blank identifier" [shapes/shapes.go:18:2..248 -> "y = <-(ch)"]
+S1005 shapes/shapes.go:23:6..359: "unnecessary assignment to the blank identifier" category="" url="" fix "Remove assignment to blank identifier" [shapes/shapes.go:23:6..361 -> ""]
+S1005 shapes/shapes.go:25:6..381: "unnecessary assignment to the blank identifier" category="" url="" fix "Remove assignment to blank identifier" [shapes/shapes.go:25:6..386 -> ""]
+S1005 shapes/shapes.go:27:9..409: "unnecessary assignment to the blank identifier" category="" url="" fix "Remove assignment to blank identifier" [shapes/shapes.go:27:7..409 -> ""]
+S1005 shapes/shapes.go:31:9..454: "unnecessary assignment to the blank identifier" category="" url="" fix "Remove assignment to blank identifier" [shapes/shapes.go:31:7..454 -> ""]
+S1005 shapes/shapes.go:33:6..477: "unnecessary assignment to the blank identifier" category="" url="" fix "Remove assignment to blank identifier" [shapes/shapes.go:33:6..479 -> ""]
+S1005 shapes/shapes.go:35:6..500: "unnecessary assignment to the blank identifier" category="" url="" fix "Remove assignment to blank identifier" [shapes/shapes.go:35:6..505 -> ""]
+S1005 shapes/shapes.go:50:6..714: "unnecessary assignment to the blank identifier" category="" url="" fix "Remove assignment to blank identifier" [shapes/shapes.go:50:6..716 -> ""]
+S1005 shapes/shapes.go:52:6..736: "unnecessary assignment to the blank identifier" category="" url="" fix "Remove assignment to blank identifier" [shapes/shapes.go:52:6..741 -> ""]
+S1005 shapes/shapes.go:54:6..761: "unnecessary assignment to the blank identifier" category="" url="" fix "Remove assignment to blank identifier" [shapes/shapes.go:54:6..763 -> ""]
+S1005 shapes/shapes.go:6:2..89: "unnecessary assignment to the blank identifier" category="" url="" fix "Remove assignment to blank identifier" [shapes/shapes.go:6:2..89 -> "x := <-ch"]
+S1005 shapes/shapes.go:7:2..102: "unnecessary assignment to the blank identifier" category="" url="" fix "Remove assignment to blank identifier" [shapes/shapes.go:7:2..102 -> "x = <-ch"]
+S1005 shapes/shapes.go:8:2..117: "unnecessary assignment to the blank identifier" category="" url="" fix "Remove assignment to blank identifier" [shapes/shapes.go:8:2..117 -> "x = <-ch"]
+S1005 shapes/shapes.go:9:2..127: "unnecessary assignment to the blank identifier" category="" url="" fix "Simplify channel receive operation" [shapes/shapes.go:9:2..127 -> "<-ch"]
+wastedassign shapes/shapes.go:6:2..0: "assigned to x, but reassigned without using the value" category="" url=""
+wastedassign shapes/shapes.go:7:2..0: "assigned to x, but reassigned without using the value" category="" url=""
+wastedassign shapes/shapes.go:8:2..0: "assigned to x, but reassigned without using the value" category="" url=""

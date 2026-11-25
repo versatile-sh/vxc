@@ -1,0 +1,2 @@
+S1005 line/line.go:7:6..104: "unnecessary assignment to the blank identifier" category="" url="" fix "Remove assignment to blank identifier" [line/line.go:7:6..106 -> ""]
+S1005 line/old.go:6:6..64: "unnecessary assignment to the blank identifier" category="" url="" fix "Remove assignment to blank identifier" [line/old.go:6:6..66 -> ""]

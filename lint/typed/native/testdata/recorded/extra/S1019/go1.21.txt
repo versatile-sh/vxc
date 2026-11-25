@@ -46,3 +46,5 @@ S1019 shapes/shapes.go:91:18..2364: "should use make([]int, 'a') instead" catego
 S1019 unary/unary.go:10:21..209: "should use make(chan int) instead" category="" url=""
 S1019 unary/unary.go:11:21..235: "should use make(chan int) instead" category="" url=""
 S1019 unary/unary.go:9:21..185: "should use make(chan int) instead" category="" url=""
+SA4001 shapes/shapes.go:90:18..2337: "*&x will be simplified to x. It will not copy x." category="" url=""
+SA4001 shapes/shapes.go:90:23..2342: "*&x will be simplified to x. It will not copy x." category="" url=""

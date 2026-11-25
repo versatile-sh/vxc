@@ -199,11 +199,27 @@ func (f fixture) module(t *testing.T) string {
 	if err := os.CopyFS(dir, os.DirFS(f.dir)); err != nil {
 		t.Fatal(err)
 	}
+	unsimplified(t, dir)
 	mod := "module example.com\n\ngo " + strings.TrimPrefix(f.version, "go") + "\n"
 	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(mod), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	return dir
+}
+
+const keptUnsimplified = ".unsimplified"
+
+func unsimplified(t *testing.T, dir string) {
+	t.Helper()
+	err := filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go"+keptUnsimplified) {
+			return err
+		}
+		return os.Rename(path, strings.TrimSuffix(path, keptUnsimplified))
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 }
 
 var diagNote = regexp.MustCompile("diag\\((re)?(`[^`]*`|\"(?:[^\"\\\\]|\\\\.)*\")\\)")

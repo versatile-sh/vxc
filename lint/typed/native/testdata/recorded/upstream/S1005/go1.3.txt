@@ -1,0 +1,5 @@
+wastedassign CheckUnnecessaryBlank/range.go:13:6..0: "assigned to y, but reassigned without using the value" category="" url=""
+wastedassign CheckUnnecessaryBlank/range.go:28:6..0: "assigned to y, but reassigned without using the value" category="" url=""
+wastedassign CheckUnnecessaryBlank/range.go:30:6..0: "assigned to y, but reassigned without using the value" category="" url=""
+wastedassign CheckUnnecessaryBlank/range.go:30:9..0: "assigned to x, but reassigned without using the value" category="" url=""
+wastedassign CheckUnnecessaryBlank/range.go:32:9..0: "assigned to x, but reassigned without using the value" category="" url=""
