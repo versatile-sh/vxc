@@ -91,7 +91,7 @@
    "uses": 185,
    "status": "hosted",
    "vxlint": "typed bodyclose",
-   "note": "default settings; `check-consumption` is not read yet"
+   "note": "`check-consumption` read through `typed-options`"
   },
   {
    "name": "canonicalheader",
@@ -973,7 +973,7 @@
    "uses": 409,
    "status": "hosted",
    "vxlint": "typed govet",
-   "note": "all 46 passes; the default set is golangci-lint's; per-analyzer `settings` are not read yet"
+   "note": "all 46 passes; the default set is golangci-lint's; per-analyzer `settings` are read through `typed-options`"
   },
   {
    "name": "grouper",
@@ -1063,7 +1063,7 @@
    "uses": 398,
    "status": "hosted",
    "vxlint": "typed ineffassign",
-   "note": ""
+   "note": "`check-escaping-errors` read through `typed-options`"
   },
   {
    "name": "interfacebloat",
@@ -1243,7 +1243,7 @@
    "uses": 292,
    "status": "hosted",
    "vxlint": "typed misspell",
-   "note": "`mode`, `locale`, `extra-words` and `ignore-rules` read through `typed-options`"
+   "note": "`mode`, `locale` (an unknown value is ignored), `extra-words` and `ignore-rules` read through `typed-options`"
   },
   {
    "name": "musttag",
@@ -1693,7 +1693,7 @@
    "uses": 393,
    "status": "hosted",
    "vxlint": "typed staticcheck",
-   "note": "SA, S, ST and QF checks; `checks` mapped; ST settings come from staticcheck.conf, or from linters.settings when a .golangci.yml is read directly"
+   "note": "SA, S, ST and QF checks; `checks` mapped; settings come from staticcheck.conf, or from linters.settings (also through `vxlint migrate`) when a .golangci.yml is read directly"
   },
   {
    "name": "tagalign",
