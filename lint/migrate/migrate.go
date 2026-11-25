@@ -179,12 +179,12 @@ func migrate(dir, modRoot string, always bool) (*Result, error) {
 
 func migrateAt(dir, modRoot string, always bool, file string) (*Result, error) {
 	dirs := dirsOf(dir, modRoot)
-	absDir, _ := filepath.Abs(dir)
+	dirAbs, _ := filepath.Abs(dir)
 	rel := func(p string) string {
 		if ap, err := filepath.Abs(p); err == nil {
 			p = ap
 		}
-		if r, err := filepath.Rel(absDir, p); err == nil {
+		if r, err := filepath.Rel(dirAbs, p); err == nil {
 			return filepath.ToSlash(r)
 		}
 		return p

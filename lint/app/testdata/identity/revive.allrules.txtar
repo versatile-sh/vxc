@@ -1,0 +1,41 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- settings --
+      enable-all-rules: true
+      rules:
+        - name: add-constant
+          disabled: true
+        - name: line-length-limit
+          arguments: [40]
+-- long/a.go --
+package long
+
+import "os"
+
+type T struct{ x int }
+
+func (t T) M() { t.x = 1 }
+
+func F() { println("a very long line here indeed yes, a very long one") }
+
+func G() {
+	os.Chmod("x", 0o600)
+	os.Remove("y")
+}
+-- clean/a.go --
+// Package clean is documented.
+package clean
+
+// F is documented.
+func F() {}
+-- expected --
+long/a.go:11:1: exported: exported function G should have comment or be unexported (revive)
+long/a.go:1:1: package-comments: should have a package comment (revive)
+long/a.go:5:6: exported: exported type T should have comment or be unexported (revive)
+long/a.go:7:18: modifies-value-receiver: suspicious assignment to a by-value method receiver (revive)
+long/a.go:7:1: exported: exported method T.M should have comment or be unexported (revive)
+long/a.go:9: line-length-limit: line is 73 characters, out of limit 40 (revive)
+long/a.go:9:12: use-fmt-print: avoid using built-in function "println", replace it by "fmt.Fprintln(os.Stderr, "a very long line here indeed yes, a very long one")" (revive)
+long/a.go:9:1: exported: exported function F should have comment or be unexported (revive)

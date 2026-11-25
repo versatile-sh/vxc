@@ -1,0 +1,22 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- settings --
+      rules:
+        - name: line-length-limit
+          arguments: [30]
+-- long/a.go --
+package long
+
+func F() { println("a very long line here indeed yes, a very long one") }
+
+func G() {
+	println("short")
+}
+-- clean/a.go --
+package clean
+
+func F() {}
+-- expected --
+long/a.go:3: line-length-limit: line is 73 characters, out of limit 30 (revive)

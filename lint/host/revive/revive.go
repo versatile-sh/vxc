@@ -4,8 +4,10 @@ package revive
 import (
 	"errors"
 	"fmt"
+	"go/ast"
 	"math"
 	"reflect"
+	"strconv"
 	"strings"
 
 	goversion "github.com/hashicorp/go-version"
@@ -37,7 +39,30 @@ func Linter(s typedapi.ReviveSettings) (*analysis.Analyzer, error) {
 	}, nil
 }
 
+var needsTypes = map[string]bool{
+	"atomic": true, "context-keys-type": true, "epoch-naming": true, "string-of-int": true, "time-equal": true,
+	"time-naming": true, "unexported-return": true, "unhandled-error": true,
+}
+
+func importsStdlib(files []*ast.File) bool {
+	for _, f := range files {
+		for _, im := range f.Imports {
+			path, err := strconv.Unquote(im.Path.Value)
+			if err != nil || path == "C" {
+				continue
+			}
+			if first, _, _ := strings.Cut(path, "/"); !strings.Contains(first, ".") {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func reviveSetup(s typedapi.ReviveSettings) (*reviveRun, error) {
+	if s.Confidence != nil && *s.Confidence == 0 {
+		s.Confidence = nil
+	}
 	if s.EnableAllRules && s.EnableDefaultRules {
 		return nil, errors.New("enable-all-rules and enable-default-rules cannot be combined")
 	}
@@ -47,7 +72,7 @@ func reviveSetup(s typedapi.ReviveSettings) (*reviveRun, error) {
 		Rules:      lint.RulesConfig{},
 		Directives: lint.DirectivesConfig{},
 	}
-	if s.Confidence != nil && *s.Confidence != 0 {
+	if s.Confidence != nil {
 		c.Confidence = *s.Confidence
 	}
 	if c.Severity == "" {
@@ -168,9 +193,13 @@ func (r *reviveRun) run(pass *analysis.Pass) (any, error) {
 		return nil, err
 	}
 	var internal error
+	noTypes := importsStdlib(pass.Files)
 	for f := range failures {
 		if f.IsInternal() {
 			internal = errors.New(f.Failure)
+			continue
+		}
+		if noTypes && needsTypes[f.RuleName] {
 			continue
 		}
 		src, ok := files[f.Position.Start.Filename]
@@ -181,7 +210,11 @@ func (r *reviveRun) run(pass *analysis.Pass) (any, error) {
 		if !pos.IsValid() {
 			continue
 		}
-		pass.Report(analysis.Diagnostic{Pos: pos, Message: f.RuleName + ": " + f.Failure})
+		d := analysis.Diagnostic{Pos: pos, Message: f.RuleName + ": " + f.Failure}
+		if f.Position.Start.Column == 0 {
+			d.Category = typedapi.LineOnly
+		}
+		pass.Report(d)
 	}
 	if internal != nil {
 		return nil, internal

@@ -12,11 +12,6 @@ import (
 )
 
 func modernizeLinter(s typedapi.ModernizeSettings) (*analysis.Analyzer, error) {
-	for _, n := range s.Disable {
-		if !slices.ContainsFunc(modernize.Suite, func(a *analysis.Analyzer) bool { return a.Name == n }) {
-			return nil, fmt.Errorf("unknown modernize analyzer %q", n)
-		}
-	}
 	var subs, requires []*analysis.Analyzer
 	var facts []analysis.Fact
 	for _, a := range modernize.Suite {

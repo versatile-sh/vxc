@@ -2,6 +2,7 @@ package typedapi_test
 
 import (
 	"bytes"
+	"errors"
 	"strings"
 	"testing"
 
@@ -46,5 +47,21 @@ func TestSelectExpandsGroups(t *testing.T) {
 	}
 	if _, err := typedapi.Select([]string{"nope"}); err == nil || !strings.Contains(err.Error(), `unknown typed analyzer "nope"`) {
 		t.Fatalf("unknown: %v", err)
+	}
+}
+
+func TestRespondKeepsTheExitCodeOfASettingsError(t *testing.T) {
+	var req, rep bytes.Buffer
+	if _, err := typedapi.Ask(&req, strings.NewReader(`{"Outcome":{},"Err":""}`), typedapi.Request{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := typedapi.Respond(&req, &rep, func(typedapi.Request) (typedapi.Outcome, error) {
+		return typedapi.Outcome{}, &typedapi.SettingsError{Code: 7, Err: errors.New("cannot find rule")}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	_, err := typedapi.Ask(&bytes.Buffer{}, &rep, typedapi.Request{})
+	if se, ok := errors.AsType[*typedapi.SettingsError](err); !ok || se.Code != 7 || se.Error() != "cannot find rule" {
+		t.Fatalf("Ask = %v", err)
 	}
 }

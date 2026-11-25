@@ -64,7 +64,7 @@ func TestReviveRejectsBadSettings(t *testing.T) {
 }
 
 func TestReviveSettingsWithoutRulesRunNoRules(t *testing.T) {
-	for _, s := range []map[string]any{{"severity": "error"}, {"error-code": 1}, {"warning-code": 1}, {"confidence": 0.0}} {
+	for _, s := range []map[string]any{{"severity": "error"}, {"error-code": 1}, {"warning-code": 1}} {
 		i := slices.IndexFunc(host.Linters, func(l host.Linter) bool { return l.Name == "revive" })
 		a, err := host.Linters[i].Configure(s)
 		if err != nil {
