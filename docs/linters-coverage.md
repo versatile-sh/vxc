@@ -17,7 +17,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
 | syntax linters | 2 | 5 | 4 | 0 | 36 | 47 |
-| typed linters | 2 | 10 | 1 | 0 | 55 | 68 |
+| typed linters | 3 | 10 | 1 | 0 | 54 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
 ## Table
@@ -134,7 +134,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | maintidx | 20 | missing |  | `github.com/yagipy/maintidx` | v1.0.0 | MIT | A | Syntax |  |  |  |  |
 | wrapcheck | 20 | missing |  | `github.com/tomarrell/wrapcheck/v2` | v2.13.0 | MIT | A | TypesInfo |  |  |  |  |
 | wsl_v5 | 20 | missing |  | `github.com/bombsimon/wsl/v5` | v5.9.0 | MIT | A | TypesInfo |  |  |  |  |
-| nonamedreturns | 19 | missing |  | `github.com/firefart/nonamedreturns` | v1.0.8 | GPL-3.0 | A | TypesInfo |  |  |  |  |
+| nonamedreturns | 19 | native | `named-result` | `github.com/firefart/nonamedreturns` | v1.0.8 | GPL-3.0 | A | TypesInfo |  |  |  | report-error-in-defer and allow-unused-named-returns, read as golangci-lint reads a bool; the type in the message is the type expression as written in the source (import alias, grouping and parentheses kept), so no type information is needed; generated files are skipped by the strict marker only, as for every native rule; upstream is GPL-3.0, so reimplemented from a black-box specification, not hosted |
 | err113 | 18 | missing |  | `github.com/Djarvur/go-err113` | v0.1.1 | MIT | A | TypesInfo |  |  |  |  |
 | tagliatelle | 18 | missing |  | `github.com/ldez/tagliatelle` | v0.8.0 | Apache-2.0 | A | TypesInfo |  |  |  |  |
 | gochecknoglobals | 17 | missing |  | `4d63.com/gochecknoglobals` | v0.2.2 | MIT | A | TypesInfo |  |  |  |  |

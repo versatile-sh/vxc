@@ -6,6 +6,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/nolint"
 	"github.com/versatile-sh/vxc/lint/rules"
+	"github.com/versatile-sh/vxc/lint/rules/namedresult"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -57,10 +58,11 @@ type outBlank struct {
 }
 
 type outOptions struct {
-	ForbidCall  *outForbid      `yaml:"forbid-call,omitempty"`
-	DenyImport  *outDeny        `yaml:"deny-import,omitempty"`
-	BlankAssign *outBlank       `yaml:"blank-assign,omitempty"`
-	Nolint      *nolint.Options `yaml:"nolint-unused,omitempty"`
+	ForbidCall  *outForbid           `yaml:"forbid-call,omitempty"`
+	DenyImport  *outDeny             `yaml:"deny-import,omitempty"`
+	BlankAssign *outBlank            `yaml:"blank-assign,omitempty"`
+	Nolint      *nolint.Options      `yaml:"nolint-unused,omitempty"`
+	NamedResult *namedresult.Options `yaml:"named-result,omitempty"`
 }
 
 type outFile struct {
@@ -127,7 +129,8 @@ func (p *plan) render() (string, error) {
 	if p.blankMax != nil {
 		opts.BlankAssign = &outBlank{p.blankMax}
 	}
-	if opts.ForbidCall != nil || opts.DenyImport != nil || opts.BlankAssign != nil || opts.Nolint != nil {
+	opts.NamedResult = p.namedResult
+	if opts.ForbidCall != nil || opts.DenyImport != nil || opts.BlankAssign != nil || opts.Nolint != nil || opts.NamedResult != nil {
 		out.Options = &opts
 	}
 	var buf bytes.Buffer

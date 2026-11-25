@@ -22,7 +22,7 @@ vxc has no native `nonamedreturns` under `lint/rules/`; `docs/linters-coverage.m
 
 ## What the linter does
 
-For every function declaration, method and function literal with a body, each **named, non-blank** result is a candidate. A candidate is reported unless a setting exempts it. One issue per name: `(x, y int)` gives two issues (case 01).
+For every function declaration, method and function literal with a body, each **named, non-blank** result is a candidate. A candidate is reported unless a setting exempts it. One issue per name, so `(x, y int)` gives two issues when `uniq-by-line` is off (case 01); with the default `uniq-by-line: true` one issue per line is kept, so `func E() (a, b int, c string)` gives only `a` and the names give separate issues only on separate lines (case 46 runs with it off).
 
 Not candidates (case 01): unnamed results, blank results `_` (alone or beside named ones), interface methods, function types (`type F func() (k int)`, `var vf func() (vv int)`).
 
@@ -68,7 +68,7 @@ A candidate is reported when the body references that variable (read or assigned
 
 Position: the result's name identifier (file, line, byte column; case 33 shows columns after multi-byte identifiers and names on their own lines). Linter name `nonamedreturns`, no severity, no suggested fix. Text output form: `path:line:col: text (nonamedreturns)`.
 
-`<type>` is the Go type string relative to the package under analysis (cases 01, 34): local types unqualified (`Local`, `<-chan Local`), an alias by its alias name (`Alias`, `E`), imported types qualified by package name (`*bytes.Buffer`, `io.Reader`, `fmt.Stringer`), type parameters by name (`T`, `P`), instantiations with `, ` (`*Pair[int, T]`), literal types without spaces inside braces (`struct{A int}`, `interface{M()}`), `func(int) error`, `map[string][]int`, `[2]error`, `any`. Names that shadow builtins or packages are reported as any other (`error error`, `fmt fmt.Stringer`, `int int`).
+`<type>` is the type expression printed as written in the source, one line, no type information (cases 01, 34, 46): an import alias is kept (`str.Builder`, `xhttp.Handler`), grouped fields and parameters stay grouped (`struct{a, b int}`, `func(a, b int)`), parentheses stay (`chan (<-chan int)`, `(int)`), interface methods keep source order, struct tags are dropped, a type spanning lines prints on one. Examples from the cases: local types unqualified (`Local`, `<-chan Local`), an alias by its alias name (`Alias`, `E`), imported types qualified by package name (`*bytes.Buffer`, `io.Reader`, `fmt.Stringer`), type parameters by name (`T`, `P`), instantiations with `, ` (`*Pair[int, T]`), literal types without spaces inside braces (`struct{A int}`, `interface{M()}`), `func(int) error`, `map[string][]int`, `[2]error`, `any`. Names that shadow builtins or packages are reported as any other (`error error`, `fmt fmt.Stringer`, `int int`).
 
 ### Ordering
 

@@ -6,9 +6,9 @@ source: "lint/rules"
 
 {/* i18n-meta:712f3919f947 */}
 
-{/* i18n-section:110110bb7718 */}
+{/* i18n-section:cf916c27390b */}
 
-O vxlint traz 13 regras. Cada uma lê um arquivo parseado e nunca enxerga tipos, então uma execução não precisa de build nem de cache. Sem arquivo de configuração, toda regra roda em `error` exceto `nolint-unused`, `blank-assign` e as regras `perf`, que um arquivo ou `-rules` liga. Nenhuma regra tem correção automática.
+O vxlint traz 14 regras. Cada uma lê um arquivo parseado e nunca enxerga tipos, então uma execução não precisa de build nem de cache. Sem arquivo de configuração, toda regra roda em `error` exceto `nolint-unused`, `blank-assign`, `named-result` e as regras `perf`, que um arquivo ou `-rules` liga. Nenhuma regra tem correção automática.
 
 | Regra | Categoria | Padrão | `vxc:recommended` | Opções | golangci-lint | O que reporta |
 |---|---|---|---|---|---|---|
@@ -24,9 +24,10 @@ O vxlint traz 13 regras. Cada uma lê um arquivo parseado e nunca enxerga tipos,
 | [`regexp-on-hot-path`](/docs/guide/linter/rules/regexp-on-hot-path) | `perf` | `off` | `warn` | Sim |  | Reporta regexp.Compile, MustCompile, Match, MatchString e parentes com um padrão constante dentro de um loop, e toda chamada de regexp em uma função quente. |
 | [`fmt-on-hot-path`](/docs/guide/linter/rules/fmt-on-hot-path) | `perf` | `off` | `warn` | Sim |  | Reporta fmt.Sprintf, Fprintf e Appendf com um formato constante e sem argumento, e fmt.Sprintf("%d" ou "%s", x), dentro de um loop, e toda chamada de formatação de fmt em uma função quente. |
 | [`blank-assign`](/docs/guide/linter/rules/blank-assign) | `pedantic` | `off` | `off` | Sim | `dogsled` | Reporta uma atribuição diretamente no corpo de uma função que tem mais identificadores em branco do que max-blank-identifiers (2 por padrão). |
+| [`named-result`](/docs/guide/linter/rules/named-result) | `style` | `off` | `warn` | Sim | `nonamedreturns` | Reporta todo resultado nomeado, não em branco, de uma função, método ou literal de função com corpo, a menos que uma opção o isente. |
 | [`nolint-unused`](/docs/guide/linter/rules/nolint-unused) | `pedantic` | `off` | `off` | Não | `nolintlint` | Uma diretiva `//nolint` que não silencia nada. |
 
-{/* i18n-section:531782c6524e */}
+{/* i18n-section:d2970094ac42 */}
 
 ## Categorias
 
@@ -36,15 +37,15 @@ Uma categoria agrupa regras por intenção, para que uma config as defina juntas
 |---|---|---|
 | `correctness` | Código que está errado | Nenhuma ainda |
 | `suspicious` | Código que provavelmente está errado ou esconde uma entrada | `clock-seam`, `env-root` |
-| `style` | Como o código é escrito, sem mudança de comportamento | `doc-comment` |
+| `style` | Como o código é escrito, sem mudança de comportamento | `doc-comment`, `named-result` |
 | `perf` | Código mais lento do que precisa ser | `slice-remove-in-loop`, `regexp-on-hot-path`, `fmt-on-hot-path` |
 | `restriction` | Uma construção ou dependência que o projeto proíbe | `layout`, `no-init`, `forbid-call`, `deny-import` |
 | `pedantic` | Checagens rigorosas que podem marcar código válido | `adr-ref`, `blank-assign`, `nolint-unused` |
 
-{/* i18n-section:121204306bc8 */}
+{/* i18n-section:98c11af97a96 */}
 
 ## Nomes do golangci-lint
 
-`no-init`, `forbid-call` e `deny-import` reportam os mesmos achados que `gochecknoinits`, `forbidigo` e `depguard`, com o mesmo texto de mensagem, nos cinco corpora dos [benchmarks](/docs/guide/benchmarks). Esses três nomes do golangci-lint também funcionam em diretivas `//nolint`. `blank-assign` reporta o que `dogsled` reporta, com o mesmo texto, nos casos da sua especificação, e `//nolint:dogsled` também funciona. `nolint-unused` cobre parte de `nolintlint`: diretivas não usadas que citam uma regra do vxlint.
+`no-init`, `forbid-call` e `deny-import` reportam os mesmos achados que `gochecknoinits`, `forbidigo` e `depguard`, com o mesmo texto de mensagem, nos cinco corpora dos [benchmarks](/docs/guide/benchmarks). Esses três nomes do golangci-lint também funcionam em diretivas `//nolint`. `blank-assign` reporta o que `dogsled` reporta, com o mesmo texto, nos casos da sua especificação, e `//nolint:dogsled` também funciona. `named-result` reporta o que o `nonamedreturns` reporta, com o mesmo texto, nos casos da sua especificação, e `//nolint:nonamedreturns` também funciona. `nolint-unused` cobre parte de `nolintlint`: diretivas não usadas que citam uma regra do vxlint.
 
 Novas regras: [Adicionando regras](/docs/contribute/adding-rules).

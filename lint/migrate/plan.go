@@ -5,6 +5,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/nolint"
 	"github.com/versatile-sh/vxc/lint/rules"
+	"github.com/versatile-sh/vxc/lint/rules/namedresult"
 )
 
 // Status says how much of a source setting vxlint reproduces.
@@ -58,6 +59,7 @@ type plan struct {
 	maxPer       *int
 	buildTags    []string
 	nolint       *nolint.Options
+	namedResult  *namedresult.Options
 }
 
 var ruleOrder = append(rules.Names(), "nolint-unused")

@@ -40,6 +40,8 @@ func TestGolden(t *testing.T) {
 		{name: "all-defaults", dir: "all-defaults"},
 		{name: "dogsled", dir: "dogsled"},
 		{name: "dogsled-bad", dir: "dogsled-bad", wantErr: ".golangci.yml:8: cannot parse 'linters.settings.dogsled.max-blank-identifiers' as int"},
+		{name: "nonamedreturns", dir: "nonamedreturns"},
+		{name: "nonamedreturns-bad", dir: "nonamedreturns-bad", wantErr: ".golangci.yml:8: cannot parse 'linters.settings.nonamedreturns.report-error-in-defer' as bool"},
 		{name: "empty", dir: "empty", nothing: true},
 		{name: "only-unsupported", dir: "only-unsupported", nothing: true},
 		{name: "broken-yaml", dir: "broken-yaml", wantErr: ".golangci.yml:2: did not find"},

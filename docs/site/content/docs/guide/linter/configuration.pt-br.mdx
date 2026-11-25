@@ -6,9 +6,9 @@ source: "docs/configuration.md"
 
 {/* i18n-meta:e8bc76127154 */}
 
-{/* i18n-section:f442dc4b11da */}
+{/* i18n-section:7e517034f7d0 */}
 
-`vxlint` roda sem configuração: toda regra fica ligada em `error`, com os padrões compartilhados, exceto `nolint-unused`, `blank-assign` e as regras `perf`, que um arquivo ou `-rules` liga. Um `.vxlint.yml` muda o nível de uma regra ou de uma categoria inteira, suas opções, o nível e as opções por arquivo, configurações compartilhadas e os arquivos que são ignorados, e pode estender outros arquivos.
+`vxlint` roda sem configuração: toda regra fica ligada em `error`, com os padrões compartilhados, exceto `nolint-unused`, `blank-assign`, `named-result` e as regras `perf`, que um arquivo ou `-rules` liga. Um `.vxlint.yml` muda o nível de uma regra ou de uma categoria inteira, suas opções, o nível e as opções por arquivo, configurações compartilhadas e os arquivos que são ignorados, e pode estender outros arquivos.
 
 {/* i18n-section:50812a0956c7 */}
 
@@ -26,11 +26,11 @@ Adicione esta linha no topo do arquivo para ter completação e validação em e
 # yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
 ```
 
-{/* i18n-section:2a839a72f276 */}
+{/* i18n-section:57df6395a915 */}
 
 ## Um arquivo para a suíte: vxc.yml
 
-O `vxc.yml` (ou `vxc.yaml`) guarda a configuração de todas as ferramentas do vxc num arquivo só, uma seção por ferramenta. Cada seção aceita exatamente as chaves do arquivo próprio daquela ferramenta, então mover um `.vxlint.yml` para baixo de `lint:` não muda mais nada; `vxc migrate -write` faz isso, e `vxlint migrate -write -vxc` e `vxfmt migrate -write -vxc` escrevem a própria seção no `vxc.yml` em vez do arquivo da ferramenta. Os arquivos por ferramenta continuam funcionando.
+`vxc.yml` (ou `vxc.yaml`) guarda a configuração de todas as ferramentas do vxc em um arquivo só, uma seção por ferramenta. Cada seção aceita exatamente as chaves do arquivo próprio daquela ferramenta, então mover um `.vxlint.yml` para baixo de `lint:` não muda mais nada; `vxc migrate -write` faz isso, e `vxlint migrate -write -vxc` e `vxfmt migrate -write -vxc` escrevem a própria seção no `vxc.yml` em vez do arquivo por ferramenta. Os arquivos por ferramenta continuam funcionando.
 
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxc.schema.json
@@ -52,31 +52,31 @@ test:
 
 | Seção | Aceita | Arquivo por ferramenta |
 |---|---|---|
-| `lint:` | toda chave do `.vxlint.yml` (esta página) | `.vxlint.yml` ou `.vxlint.yaml` |
-| `fmt:` | toda chave do `.vxfmt.yml` | `.vxfmt.yml` ou `.vxfmt.yaml` |
-| `test:` | toda flag do vxtest, pelo nome e com o valor (`ignore` aceita uma lista) | `.vxtest.yml` ou `.vxtest.yaml` |
-| `load:` | nada ainda: reservada | nenhum |
-| `strict` (topo) | `true` (padrão) ou `false` | nenhum |
-| `memory` (topo) | `gc_percent`, `limit`: veja [Memória](#memory) | nenhum |
+| `lint:` | toda chave de `.vxlint.yml` (esta página) | `.vxlint.yml` ou `.vxlint.yaml` |
+| `fmt:` | toda chave de `.vxfmt.yml` | `.vxfmt.yml` ou `.vxfmt.yaml` |
+| `test:` | toda flag do vxtest, pelo nome e com o seu valor (`ignore` aceita uma lista) | `.vxtest.yml` ou `.vxtest.yaml` |
+| `load:` | nada por enquanto: reservada | nenhum |
+| `strict` (nível superior) | `true` (padrão) ou `false` | nenhum |
+| `memory` (nível superior) | `gc_percent`, `limit`: veja [Memória](#memory) | nenhum |
 
-Não existe outra chave de topo: fora o `memory`, as ferramentas não compartilham nenhuma configuração hoje (o `exclude` do vxlint é glob, o `exclusions.paths` do vxfmt é expressão regular), então cada uma fica na sua seção. Toda chave é opcional e configurável, e o [vxc.schema.json](https://github.com/versatile-sh/vxc/blob/main/docs/vxc.schema.json) lista cada uma com os valores permitidos.
+Não existe outra chave de nível superior: além de `memory`, as ferramentas não compartilham nenhuma configuração hoje (o `exclude` do vxlint são globs, o `exclusions.paths` do vxfmt são expressões regulares), então cada uma fica na sua seção. Toda chave é opcional e configurável, e o [vxc.schema.json](https://github.com/versatile-sh/vxc/blob/main/docs/vxc.schema.json) lista cada uma com os valores permitidos.
 
-Cada ferramenta procura o `vxc.yml` do mesmo jeito que procura o próprio arquivo: o vxlint da pasta lintada até a raiz do módulo, o vxfmt do diretório atual até a raiz do sistema de arquivos, o vxtest do diretório de execução até a raiz do repositório. `-config vxc.yml` lê a seção da ferramenta naquele arquivo, e falha quando ela não existe.
+Cada ferramenta procura o `vxc.yml` do mesmo jeito que procura o próprio arquivo: o vxlint a partir da pasta analisada até a raiz do módulo, o vxfmt a partir da pasta atual até a raiz do sistema de arquivos, o vxtest a partir da pasta de execução até a raiz do repositório. `-config vxc.yml` lê a seção da ferramenta desse arquivo e falha quando ela não existe.
 
-Precedência, da maior para a menor:
+Precedência, da mais alta para a mais baixa:
 
 | Fonte | lint | fmt | test |
 |---|---|---|---|
-| Flags de linha de comando | sim | sim | sim |
+| Flags da linha de comando | sim | sim | sim |
 | Variáveis de ambiente | nenhuma | `VXFMT_GOFUMPT_FIXED_POINT` | `VXTEST_CACHE`, `VXTEST_REMOTE` |
-| A seção da ferramenta no `vxc.yml` | sim | sim | sim |
-| O arquivo por ferramenta | `.vxlint.yml` (`.gvlint.yml` com aviso) | `.vxfmt.yml` | `.vxtest.yml` |
-| Config do golangci-lint | `.golangci.yml`, lido diretamente | nenhuma | nenhuma |
-| Padrões embutidos | toda regra em `error`, exceto `nolint-unused` e as regras `perf` | gofmt com `-s` | os padrões das flags |
+| Seção da ferramenta no `vxc.yml` | sim | sim | sim |
+| Arquivo por ferramenta | `.vxlint.yml` (`.gvlint.yml` com um aviso) | `.vxfmt.yml` | `.vxtest.yml` |
+| Configuração do golangci-lint | `.golangci.yml`, lido de forma transparente | nenhuma | nenhuma |
+| Padrões embutidos | toda regra em `error`, exceto `nolint-unused`, `blank-assign`, `named-result` e as regras `perf` | gofmt com `-s` | os padrões das flags |
 
-Uma seção vence inteira: quando o `vxc.yml` tem uma seção `lint:`, um `.vxlint.yml` que a busca também encontra não é lido nem mesclado, e a execução imprime `warning: <file> is ignored` no stderr. Mesclar dois arquivos chave a chave deixaria a config efetiva difícil de enxergar; ponha `extends: [.vxlint.yml]` na seção para partir do arquivo antigo. Um `vxc.yml` sem a seção da ferramenta é pulado e a busca continua até o próximo `vxc.yml`; sem nenhum, a ferramenta lê o próprio arquivo como antes. Uma seção vence um arquivo por ferramenta mesmo quando esse arquivo está numa pasta mais próxima. `-explain-config` imprime o arquivo que cada execução usa, como `vxlint: config /repo/vxc.yml (lint: section)`.
+Uma seção vence por inteiro: quando o `vxc.yml` tem uma seção `lint:`, um `.vxlint.yml` que a busca também encontra não é lido nem mesclado, e a execução imprime `warning: <file> is ignored` no stderr. Mesclar dois arquivos chave por chave tornaria a configuração efetiva difícil de ver; ponha `extends: [.vxlint.yml]` na seção para construir sobre o arquivo antigo. Um `vxc.yml` sem a seção da ferramenta é pulado e a busca segue até o próximo `vxc.yml`; sem nenhum, a ferramenta lê o próprio arquivo como antes. Uma seção vence um arquivo por ferramenta mesmo quando esse arquivo está em uma pasta mais próxima. `-explain-config` imprime o arquivo que cada execução usa, como `vxlint: config /repo/vxc.yml (lint: section)`.
 
-Erros de digitação falham cedo. Duas grafias de um mesmo arquivo numa pasta (`vxc.yml` e `vxc.yaml`, `.vxlint.yml` e `.vxlint.yaml`) são um erro que cita as duas. Uma chave desconhecida, em qualquer seção ou no topo, é um erro com a linha e a chave conhecida mais próxima: `vxc.yml:4: lint: unknown key "rulse"; did you mean "rules"?`, e uma seção com erro de grafia como `lnt:` recebe `did you mean "lint"?`. `strict: false` no topo do `vxc.yml` transforma esses erros em avisos no stderr e ignora as chaves; os valores das chaves conhecidas são checados do mesmo jeito.
+Erros de digitação falham cedo. Duas grafias de um mesmo arquivo numa pasta (`vxc.yml` e `vxc.yaml`, `.vxlint.yml` e `.vxlint.yaml`) é um erro que nomeia as duas. Uma chave desconhecida, em qualquer seção ou no nível superior, é um erro com a linha dela e a chave conhecida mais próxima: `vxc.yml:4: lint: unknown key "rulse"; did you mean "rules"?`, e uma seção escrita errado, como `lnt:`, recebe `did you mean "lint"?`. `strict: false` no topo do `vxc.yml` transforma esses erros em avisos no stderr e ignora as chaves; os valores das chaves conhecidas são verificados de qualquer forma.
 
 {/* i18n-section:ff4327af43a8 */}
 
@@ -122,16 +122,16 @@ exclude:
   - "*.pb.go"
 ```
 
-{/* i18n-section:648cb9e47a41 */}
+{/* i18n-section:536c92a4e092 */}
 
 ## Chaves
 
 | Chave | Significado |
 |---|---|
-| `extends` | Lista de arquivos de configuração, relativos ao arquivo que os nomeia, e presets embutidos como `vxc:recommended`; veja Extends |
+| `extends` | Uma lista de arquivos de configuração, relativos ao arquivo que os nomeia, e presets embutidos como `vxc:recommended`; veja Extends |
 | `categories` | Categoria para `off`, `warn` ou `error`: o nível de cada regra nela; veja Categorias |
-| `rules` | Id da regra para `off`, `warn` ou `error`. Uma regra que não está listada assume o nível da sua categoria, senão fica ativa em `error`, exceto `nolint-unused` e as regras `perf`, que ficam desligadas |
-| `options` | Opções de uma regra, sob o id da regra; veja abaixo. Uma lista que você der substitui a lista padrão, não a estende |
+| `rules` | Id da regra para `off`, `warn` ou `error`. Uma regra que não está listada assume o nível da sua categoria, senão fica ativa em `error`, exceto `nolint-unused`, `blank-assign`, `named-result` e as regras `perf`, que ficam desligadas |
+| `options` | Opções de uma regra, sob o id da regra; veja abaixo. Uma lista que você informa substitui a lista padrão, não a estende |
 | `overrides` | Uma lista de `{files, rules, options}`. Os níveis e as opções de todo override cujos globs casam com o arquivo se aplicam em ordem, e o último vence; veja Overrides |
 | `settings` | Configurações compartilhadas que as regras leem; veja Settings |
 | `exclude` | Globs de arquivos que não são analisados de forma alguma, ancorados na pasta da configuração |
@@ -152,27 +152,28 @@ Chaves desconhecidas, ids de regra desconhecidos, categorias desconhecidas, conf
 
 Uma regra que está em `off` no nível superior ainda roda nos arquivos em que um override a liga. Um achado `warn` é impresso com `warning:` depois da posição e não faz a execução falhar.
 
-{/* i18n-section:637839b822e6 */}
+{/* i18n-section:c799987784db */}
 
 ## Categorias
 
-Toda regra tem uma categoria. `categories` define o nível de todas as regras de uma categoria de uma vez, e a entrada própria da regra em `rules` vence a categoria. O nível de uma regra para um arquivo é, da menor para a maior precedência: o padrão (`error`, `off` para `nolint-unused` e as regras `perf`), sua categoria, sua entrada em `rules`, depois cada override que casar, em ordem. `categories` não é permitido dentro de um override.
+Toda regra tem uma categoria. `categories` define o nível de todas as regras de uma categoria de uma vez, e a entrada própria de uma regra em `rules` vence a sua categoria. O nível de uma regra para um arquivo é, da menor para a maior precedência: o padrão (`error`, ou `off` para `nolint-unused`, `blank-assign`, `named-result` e as regras `perf`), a sua categoria, a sua entrada em `rules` e, então, cada override que casa, em ordem. `categories` não é permitido em um override.
 
 | Regra | Categoria | Por quê |
 |---|---|---|
-| `doc-comment` | `style` | O jeito como um comentário é escrito não muda o comportamento |
-| `adr-ref` | `pedantic` | Um id de registro de design em um comentário é uma política da casa que código válido pode violar |
-| `clock-seam` | `suspicious` | Uma leitura do relógio de parede esconde uma entrada e dificulta o teste do código |
-| `env-root` | `suspicious` | Uma leitura de ambiente fora da raiz de composição esconde uma entrada |
-| `layout` | `restriction` | Proíbe nomes de pasta e direções de import que o projeto escolheu não usar |
+| `doc-comment` | `style` | A forma como um comentário é escrito não muda o comportamento |
+| `adr-ref` | `pedantic` | Um id de registro de design em um comentário é uma política da casa que código válido pode quebrar |
+| `clock-seam` | `suspicious` | Uma leitura do relógio de parede esconde uma entrada e dificulta testar o código |
+| `env-root` | `suspicious` | Uma leitura do ambiente fora da raiz de composição esconde uma entrada |
+| `layout` | `restriction` | Proíbe nomes de pasta e direções de import que o projeto optou por não usar |
 | `no-init` | `restriction` | Proíbe uma construção da linguagem, `func init()` |
 | `forbid-call` | `restriction` | Proíbe as chamadas que você listar, `fmt.Print*` e `context.Background` por padrão |
 | `deny-import` | `restriction` | Proíbe os imports que você listar, mocks e um segundo logger por padrão |
 | `nolint-unused` | `pedantic` | Uma diretiva velha é inofensiva, então fica desligada até você pedir |
+| `named-result` | `style` | Um resultado nomeado é uma escolha de estilo, desligada até você pedir, como `nonamedreturns` fica fora do conjunto padrão do golangci-lint |
 | `blank-assign` | `pedantic` | Jogar fora a maior parte dos resultados de uma chamada esconde o que ela retorna; fica desligada até um arquivo ou `-rules` ligá-la, como o golangci-lint deixa o `dogsled` fora do seu conjunto padrão |
 | `slice-remove-in-loop` | `perf` | Uma remoção por iteração copia a cauda do slice a cada vez: quadrático |
-| `regexp-on-hot-path` | `perf` | Uma expressão regular compilada a cada iteração, ou casada em uma função que o profile aponta como quente |
-| `fmt-on-hot-path` | `perf` | Formatação com `fmt` em um laço que se repete à toa, ou qualquer chamada `fmt` em uma função que o profile aponta como quente |
+| `regexp-on-hot-path` | `perf` | Uma expressão regular compilada por iteração, ou casada em uma função que o perfil aponta como quente |
+| `fmt-on-hot-path` | `perf` | Formatação com `fmt` repetida dentro de um loop, sem necessidade, ou qualquer chamada de `fmt` em uma função que o perfil aponta como quente |
 
 As categorias são `correctness` (código errado), `suspicious` (código provavelmente errado ou que esconde uma entrada), `style`, `perf`, `restriction` (uma construção que o projeto proíbe) e `pedantic` (verificações rígidas que podem sinalizar código válido). Nenhuma regra está em `correctness` ainda. As regras `perf` e `blank-assign` ficam desligadas por padrão, mesmo sem configuração: elas importam em um caminho que roda com frequência, e um arquivo as liga com `categories: {perf: warn}` ou com uma entrada de regra.
 
@@ -181,29 +182,29 @@ categories: {restriction: warn, pedantic: off}
 rules: {no-init: error}
 ```
 
-{/* i18n-section:60ffe1aa8df7 */}
+{/* i18n-section:909e28044cd4 */}
 
 ## Extends
 
-`extends` é uma lista mesclada em ordem, então uma entrada posterior vence uma anterior e o próprio arquivo vence todas. Uma entrada é um caminho relativo ao arquivo que a nomeia, ou um preset embutido. Arquivos estendidos podem estender outros.
+`extends` é uma lista mesclada em ordem, então uma entrada posterior vence uma anterior, e o próprio arquivo vence todas elas. Uma entrada é um caminho relativo ao arquivo que a nomeia, ou um preset embutido. Arquivos estendidos podem estender outros.
 
 | Chave | Como mescla |
 |---|---|
 | `rules`, `categories` | Chave por chave: o nível posterior vence |
-| `options` | Opção por opção: uma lista que você der substitui a lista que ela nomeia, as outras opções permanecem |
-| `overrides` | As listas são unidas em ordem, então os overrides do filho são checados por último e vencem |
+| `options` | Opção por opção: uma lista que você informa substitui a lista que ela nomeia, as outras opções permanecem |
+| `overrides` | As listas são unidas em ordem, então os overrides do filho são verificados por último e vencem |
 | `exclude`, `exclude-regexp`, `exclusions` | As listas são unidas |
-| `full-parse` | O último arquivo que a define vence |
-| `uniq-by-line` | O último arquivo que a define vence |
-| `max-same-issues` | O último arquivo que a define vence |
-| `max-issues-per-linter` | O último arquivo que a define vence |
-| `build-tags` | O último arquivo que a define vence |
-| `cache` | O último arquivo que a define vence |
+| `full-parse` | Vence o último arquivo que a define |
+| `uniq-by-line` | Vence o último arquivo que a define |
+| `max-same-issues` | Vence o último arquivo que a define |
+| `max-issues-per-linter` | Vence o último arquivo que a define |
+| `build-tags` | Vence o último arquivo que a define |
+| `cache` | Vence o último arquivo que a define |
 | `settings` | Chave por chave |
 
-Os globs de todo arquivo são relativos à pasta da configuração que o `vxlint` carregou, não à pasta do arquivo estendido. Um arquivo ausente, um caminho absoluto, um preset desconhecido e um ciclo são erros reportados na linha de `extends`, como em `.vxlint.yml:2: extends "./base.yml": file not found`.
+Os globs de cada arquivo são relativos à pasta da configuração que o `vxlint` carregou, não à pasta do arquivo estendido. Um arquivo ausente, um caminho absoluto, um preset desconhecido e um ciclo são erros reportados na linha de `extends`, como em `.vxlint.yml:2: extends "./base.yml": file not found`.
 
-`vxc:recommended` liga as regras que apontam para um provável problema e deixa as regras de política para você escolher:
+`vxc:recommended` liga as regras que apontam para um problema provável e deixa as regras de política para você escolher:
 
 ```yaml
 categories:
@@ -215,7 +216,7 @@ categories:
   pedantic: off
 ```
 
-Isso é `clock-seam` e `env-root` em `error`, `doc-comment` e as regras `perf` em `warn`; `layout`, `no-init`, `forbid-call`, `deny-import`, `adr-ref` e `nolint-unused` ficam desligadas, assim como `blank-assign`. Sem nenhuma configuração, toda regra exceto `nolint-unused`, `blank-assign` e as regras `perf` fica em `error`, como antes.
+Isso é `clock-seam` e `env-root` em `error`, `doc-comment` e as regras `perf` em `warn`; `layout`, `no-init`, `forbid-call`, `deny-import`, `adr-ref`, `named-result` e `nolint-unused` ficam desligadas, assim como `blank-assign`. Sem nenhuma configuração, toda regra exceto `nolint-unused`, `blank-assign`, `named-result` e as regras `perf` fica em `error`, como antes.
 
 {/* i18n-section:7535d0e190f3 */}
 
@@ -249,18 +250,19 @@ overrides:
 
 Globs são caminhos com barra relativos à pasta do arquivo de configuração. `*`, `?` e `[...]` funcionam como em `path.Match` dentro de uma pasta, e `**` atravessa qualquer número de pastas. Um glob sem barra, como `*.pb.go`, casa com o nome base em qualquer profundidade.
 
-{/* i18n-section:6e31d84cb8a2 */}
+{/* i18n-section:3bba2d18c0c5 */}
 
 ## Opções
 
 | Regra | Opção | Padrão |
 |---|---|---|
-| `clock-seam`, `env-root` | `allow-dirs`: pastas de primeiro nível onde a chamada é permitida, além de pacotes main, testes e kits de teste | `[app, cmd]` |
+| `clock-seam`, `env-root` | `allow-dirs`: pastas de primeiro nível onde a chamada é permitida, além dos pacotes main, dos testes e dos kits de teste | `[app, cmd]` |
 | `layout` | `forbidden-folders`: nomes de pasta fora do layout. As direções de import entre camadas são fixas | `domain, ports, application, adapters, adapter, bootstrap, infrastructure, infra, usecase, usecases, pkg, util, utils, common, helpers, shared, lib` |
-| `forbid-call` | `patterns`: lista de `{match, message}`; `match` é uma expressão regular testada sobre o nome qualificado, como `fmt.Println` | `^fmt\.Print.*$` e `^context\.(Background\|TODO)$` |
+| `forbid-call` | `patterns`: lista de `{match, message}`; `match` é uma expressão regular testada no nome qualificado, como `fmt.Println` | `^fmt\.Print.*$` e `^context\.(Background\|TODO)$` |
 | `forbid-call` | `exclude-dirs`, `exclude-files`: pastas e nomes base de arquivo onde as chamadas são permitidas; arquivos gerados sempre são, e arquivos de teste são verificados a menos que `tests: false` | `[app, cmd]`, `[main.go]` |
 | `regexp-on-hot-path`, `fmt-on-hot-path` | `hot`: funções em que toda chamada do tipo é reportada: `import/path` para um pacote inteiro, `import/path.Func` ou `import/path.Type.Method`; os literais de função dentro delas contam. Tire os nomes de um profile de CPU | `[]`: só os laços são verificados |
 | `blank-assign` | `max-blank-identifiers`: o máximo de identificadores em branco que uma atribuição diretamente no corpo de uma função pode ter; um valor negativo reporta toda atribuição assim | `2` |
+| `named-result` | `report-error-in-defer`, `allow-unused-named-returns`: booleanos, `false` por padrão, como em `linters.settings.nonamedreturns`. `report-error-in-defer` também reporta um resultado de erro que uma função literal com defer lê e a função atribui; `allow-unused-named-returns` reporta um resultado só quando o corpo o referencia ou um return sem valores o preenche | `false`, `false` |
 | `nolint-unused` | `allow-unused`, `require-explanation`, `require-specific`: booleanos, `false` por padrão, como em `linters.settings.nolintlint`. `allow-unused` para o relato de uma diretiva que não silencia nada; `require-explanation` reporta uma diretiva sem `// motivo` e `require-specific` uma diretiva simples ou que começa com `all`, com a redação do nolintlint. `allow-no-explanation`: nomes de linters que podem ficar sem explicação, escritos exatamente como na diretiva. Uma diretiva malformada não recebe nenhum dos dois achados | tudo `false`, `[]` |
 | `deny-import` | `lists`: lista de `{name, files, skip-dirs, deny}`; `files` é `tests`, `sources` ou `all`; `deny` é uma lista de `{pkg, message}` em que `pkg` é um prefixo de caminho de import, exato quando termina em `$` | `no-mocks` (testes) e `one-logger` (pula `cmd`) |
 
