@@ -18,22 +18,11 @@ import (
 const gosmopolitanSpecRoot = "../rules/nonlatinliteral/testdata/spec"
 
 var gosmopolitanDivergences = map[string]string{
-	"08-watch-lowercase":             "#485: an unknown script name is a configuration error with exit 2 (golangci-lint 2.15.0 fails the run at analysis time, exit 3); the message is the same",
-	"09-watch-unknown":               "#485: as 08, exit 2 against 3",
-	"13-watch-category":              "#485: as 08, exit 2 against 3",
-	"14-watch-int":                   "#485: as 08, exit 2 against 3",
-	"15-watch-map":                   "#485: a configuration error exits 2, golangci-lint 2.15.0 exits 3 with the same decoding message",
-	"21-allow-time-local-yes":        "#485: a configuration error exits 2, golangci-lint 2.15.0 exits 3 with the same ParseBool message",
-	"22-allow-time-local-word":       "#485: as 21, exit 2 against 3",
-	"23-allow-time-local-list":       "#485: a configuration error exits 2, golangci-lint 2.15.0 exits 3 with the same decoding message",
-	"30-escape-hatches-map":          "#485: a configuration error exits 2, golangci-lint 2.15.0 exits 3 with the same decoding message",
-	"37-syntax-error":                "#498, #504: golangci-lint prints the compiler's own syntax error plus a header line and runs no linter anywhere; vxlint prints the parser's errors and still runs gosmopolitan in the healthy package",
-	"38-type-error":                  "#334: a package that does not load or type-check is a load failure with exit 2 in vxlint; golangci-lint prints typecheck issues, exit 1, and runs gosmopolitan nowhere",
-	"39-not-enabled":                 "#517: settings without the linter enabled run nothing and exit 0; golangci-lint 2.15.0 exits 3 with no linters enabled",
-	"44-watch-empty-string":          "#485: as 08, exit 2 against 3",
-	"49-allow-time-local-string-hex": "#485: as 21, exit 2 against 3",
-	"50-type-error-only":             "#334: golangci-lint reports only the typecheck issue (with a header line) and gosmopolitan nowhere, not even in the healthy sibling package; vxlint reports the sibling's gosmopolitan findings",
-	"51-unresolved-import-only":      "#334: as 38, a load failure with exit 2 against typecheck issues and exit 1",
+	"37-syntax-error":           "#498, #504: golangci-lint prints the compiler's own syntax error plus a header line and runs no linter anywhere; vxlint prints the parser's errors and still runs gosmopolitan in the healthy package",
+	"38-type-error":             "#334: a package that does not load or type-check is a load failure with exit 2 in vxlint; golangci-lint prints typecheck issues, exit 1, and runs gosmopolitan nowhere",
+	"39-not-enabled":            "#517: settings without the linter enabled run nothing and exit 0; golangci-lint 2.15.0 exits 3 with no linters enabled",
+	"50-type-error-only":        "#334: golangci-lint reports only the typecheck issue (with a header line) and gosmopolitan nowhere, not even in the healthy sibling package; vxlint reports the sibling's gosmopolitan findings",
+	"51-unresolved-import-only": "#334: as 38, a load failure with exit 2 against typecheck issues and exit 1",
 }
 
 var gosmopolitanFailures = map[string]string{

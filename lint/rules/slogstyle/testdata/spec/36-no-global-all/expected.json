@@ -1,0 +1,82 @@
+[
+ {
+  "linter": "sloglint",
+  "text": "default logger should not be used",
+  "file": "a.go",
+  "line": 11,
+  "column": 2,
+  "offset": 155
+ },
+ {
+  "linter": "sloglint",
+  "text": "default logger should not be used",
+  "file": "a.go",
+  "line": 12,
+  "column": 2,
+  "offset": 171
+ },
+ {
+  "linter": "sloglint",
+  "text": "default logger should not be used",
+  "file": "a.go",
+  "line": 13,
+  "column": 2,
+  "offset": 187
+ },
+ {
+  "linter": "sloglint",
+  "text": "default logger should not be used",
+  "file": "a.go",
+  "line": 14,
+  "column": 2,
+  "offset": 204
+ },
+ {
+  "linter": "sloglint",
+  "text": "default logger should not be used",
+  "file": "a.go",
+  "line": 15,
+  "column": 2,
+  "offset": 221
+ },
+ {
+  "linter": "sloglint",
+  "text": "default logger should not be used",
+  "file": "a.go",
+  "line": 16,
+  "column": 2,
+  "offset": 257
+ },
+ {
+  "linter": "sloglint",
+  "text": "default logger should not be used",
+  "file": "a.go",
+  "line": 17,
+  "column": 2,
+  "offset": 298
+ },
+ {
+  "linter": "sloglint",
+  "text": "global logger should not be used",
+  "file": "a.go",
+  "line": 20,
+  "column": 2,
+  "offset": 392
+ },
+ {
+  "linter": "sloglint",
+  "text": "global logger should not be used",
+  "file": "a.go",
+  "line": 21,
+  "column": 2,
+  "offset": 410
+ },
+ {
+  "linter": "sloglint",
+  "text": "default logger should not be used",
+  "file": "a.go",
+  "line": 27,
+  "column": 11,
+  "offset": 528
+ }
+]

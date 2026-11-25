@@ -1,0 +1,1 @@
+tab-width 0: the go: directive and import prefix are tested on the tab-expanded line, so a leading tab vanishes and they are silent.

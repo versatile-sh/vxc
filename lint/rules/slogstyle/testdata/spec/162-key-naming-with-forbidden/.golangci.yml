@@ -1,0 +1,15 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - sloglint
+  settings:
+    sloglint:
+      key-naming-case: "snake"
+      forbidden-keys: [userID]
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

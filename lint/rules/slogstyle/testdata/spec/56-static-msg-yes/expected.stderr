@@ -1,0 +1,6 @@
+Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:
+
+* cannot parse 'linters.settings.sloglint.static-msg' as bool: strconv.ParseBool: parsing "yes": invalid syntax
+The command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:
+
+* cannot parse 'linters.settings.sloglint.static-msg' as bool: strconv.ParseBool: parsing "yes": invalid syntax

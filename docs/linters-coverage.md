@@ -16,8 +16,8 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
-| syntax linters | 1 | 5 | 4 | 0 | 37 | 47 |
-| typed linters | 3 | 10 | 1 | 0 | 54 | 68 |
+| syntax linters | 4 | 5 | 3 | 0 | 35 | 47 |
+| typed linters | 5 | 10 | 1 | 0 | 52 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
 ## Table
@@ -52,7 +52,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | goprintffuncname | 113 | hosted | `typed goprintffuncname` | `github.com/golangci/go-printf-func-name` | v0.1.1 | MIT | A | Syntax |  |  |  |  |
 | gci (formatter) | 111 | vxfmt | `vxfmt` | `github.com/daixiang0/gci` | v0.13.7 | BSD-3-Clause | F | Syntax |  |  |  | gci v0.14.0 (golangci-lint embeds v0.13.7) |
 | nilerr | 110 | hosted | `typed nilerr` | `github.com/gostaticanalysis/nilerr` | v0.1.2 | MIT | A | TypesInfo |  | yes |  |  |
-| depguard | 109 | partial | `deny-import` | `github.com/OpenPeeDeeP/depguard/v2` | v2.2.1 | GPL-3.0 | A | Syntax |  |  |  | deny lists and file filters; not yet: `allow` lists; upstream is GPL-3.0, so reimplemented, not hosted; a `.golangci.yml` read directly delegates it to golangci-lint when its options go beyond the native rule |
+| depguard | 109 | native | `import-policy` | `github.com/OpenPeeDeeP/depguard/v2` | v2.2.1 | GPL-3.0 | A | Syntax |  |  |  | the policies with list-mode, files, allow, deny, $gostd, ${base-path} and ${config-path}, and run.relative-path-mode; 105 of the 115 cases of its black-box specification are identical, the other 10 are host behaviour documented in lint/rules/importpolicy/SPEC.md |
 | usestdlibvars | 109 | missing |  | `github.com/sashamelentyev/usestdlibvars` | v1.29.0 | MIT | A | Syntax |  |  |  |  |
 | bidichk | 108 | missing |  | `github.com/breml/bidichk` | v0.3.4 | MIT | A | Syntax |  |  |  |  |
 | wastedassign | 107 | native | `typed wastedassign` | `github.com/sanposhiho/wastedassign/v2` | v2.1.0 | MIT | A | TypesInfo |  | yes |  |  |
@@ -61,7 +61,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | prealloc | 104 | missing |  | `github.com/alexkohler/prealloc` | v1.1.0 | MIT | A | TypesInfo |  |  |  |  |
 | usetesting | 102 | missing |  | `github.com/ldez/usetesting` | v0.5.0 | Apache-2.0 | A | TypesInfo |  |  |  |  |
 | forbidigo | 99 | partial | `forbid-call` | `github.com/ashanbrown/forbidigo/v2` | v2.3.1 | Apache-2.0 | A | TypesInfo |  |  |  | patterns and messages; not yet: the `pkg` filter of a pattern; `analyze-types` resolves by import name only; a `.golangci.yml` read directly delegates it to golangci-lint when its options go beyond the native rule |
-| dogsled | 98 | missing |  | `github.com/golangci/golangci-lint/v2 (in-tree)` | v2.15.0 | GPL-3.0 | T | Syntax |  |  |  |  |
+| dogsled | 98 | native | `blank-assign` | `github.com/golangci/golangci-lint/v2 (in-tree)` | v2.15.0 | GPL-3.0 | T | Syntax |  |  |  | max-blank-identifiers (a negative value reports every assignment, as golangci-lint's run does); generated files are skipped by the strict marker only, as for every native rule; upstream is GPL-3.0, so reimplemented from a black-box specification, not hosted |
 | predeclared | 92 | missing |  | `github.com/nishanths/predeclared` | v0.3.0 | BSD-3-Clause | A | TypesInfo |  |  |  |  |
 | rowserrcheck | 92 | missing |  | `github.com/golangci/rowserrcheck` | v0.0.0-20261005233414-e0740d52dee8 | MIT | A | TypesInfo |  | yes |  |  |
 | asasalint | 90 | missing |  | `github.com/alingse/asasalint` | v0.0.11 | MIT | A | TypesInfo |  |  |  |  |
@@ -82,7 +82,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | godot | 73 | missing |  | `github.com/tetafro/godot` | v1.5.6 | MIT | A | Syntax |  |  |  |  |
 | decorder | 68 | missing |  | `gitlab.com/bosi/decorder` | v0.4.2 | MIT | A | Syntax |  |  |  |  |
 | fatcontext | 68 | missing |  | `go.augendre.info/fatcontext` | v0.10.1 | MIT | A | TypesInfo |  |  |  |  |
-| sloglint | 68 | missing |  | `go-simpler.org/sloglint` | v0.12.0 | MPL-2.0 | A | TypesInfo |  |  |  |  |
+| sloglint | 68 | native | `typed sloglint` | `go-simpler.org/sloglint` | v0.12.0 | MPL-2.0 | A | TypesInfo |  |  |  | clean-room from the black-box spec `lint/rules/slogstyle/SPEC.md`; upstream is MPL-2.0, so reimplemented, not hosted |
 | goheader | 67 | missing |  | `github.com/denis-tingaikin/go-header` | v0.5.0 | GPL-3.0 | A | Syntax |  |  |  |  |
 | loggercheck | 66 | missing |  | `github.com/timonwong/loggercheck` | v0.13.0 | MIT | A | TypesInfo |  | yes |  |  |
 | nilnesserr | 66 | missing |  | `github.com/alingse/nilnesserr` | v0.2.0 | MIT | A | TypesInfo |  | yes |  |  |
@@ -103,7 +103,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | protogetter | 54 | missing |  | `github.com/ghostiam/protogetter` | v1.0.1 | MIT | A | TypesInfo |  |  |  |  |
 | gochecknoinits | 50 | native | `no-init` | `github.com/golangci/golangci-lint/v2 (in-tree)` | v2.15.0 | GPL-3.0 | T | Syntax |  |  |  |  |
 | iface | 50 | missing |  | `github.com/uudashr/iface` | v1.5.3 | Apache-2.0 | C | TypesInfo |  |  |  |  |
-| lll | 49 | missing |  | `github.com/golangci/golangci-lint/v2 (in-tree)` | v2.15.0 | GPL-3.0 | T | Syntax |  |  |  |  |
+| lll | 49 | native | `max-line-length` | `github.com/golangci/golangci-lint/v2 (in-tree)` | v2.15.0 | GPL-3.0 | T | Syntax |  |  |  | line-length and tab-width; generated files are skipped by the strict marker only, as for every native rule |
 | containedctx | 46 | hosted | `typed containedctx` | `github.com/sivchari/containedctx` | v1.0.3 | MIT | A | TypesInfo |  |  |  |  |
 | golines (formatter) | 46 | vxfmt | `vxfmt` | `github.com/golangci/golines` | v0.16.0 | MIT | F | Syntax |  |  |  |  |
 | recvcheck | 46 | missing |  | `github.com/raeperd/recvcheck` | v0.3.1 | MIT | A | TypesInfo |  |  |  |  |
@@ -134,7 +134,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | maintidx | 20 | missing |  | `github.com/yagipy/maintidx` | v1.0.0 | MIT | A | Syntax |  |  |  |  |
 | wrapcheck | 20 | missing |  | `github.com/tomarrell/wrapcheck/v2` | v2.13.0 | MIT | A | TypesInfo |  |  |  |  |
 | wsl_v5 | 20 | missing |  | `github.com/bombsimon/wsl/v5` | v5.9.0 | MIT | A | TypesInfo |  |  |  |  |
-| nonamedreturns | 19 | missing |  | `github.com/firefart/nonamedreturns` | v1.0.8 | GPL-3.0 | A | TypesInfo |  |  |  |  |
+| nonamedreturns | 19 | native | `named-result` | `github.com/firefart/nonamedreturns` | v1.0.8 | GPL-3.0 | A | TypesInfo |  |  |  | report-error-in-defer and allow-unused-named-returns, read as golangci-lint reads a bool; the type in the message is the type expression as written in the source (import alias, grouping and parentheses kept), so no type information is needed; generated files are skipped by the strict marker only, as for every native rule; upstream is GPL-3.0, so reimplemented from a black-box specification, not hosted |
 | err113 | 18 | missing |  | `github.com/Djarvur/go-err113` | v0.1.1 | MIT | A | TypesInfo |  |  |  |  |
 | tagliatelle | 18 | missing |  | `github.com/ldez/tagliatelle` | v0.8.0 | Apache-2.0 | A | TypesInfo |  |  |  |  |
 | gochecknoglobals | 17 | missing |  | `4d63.com/gochecknoglobals` | v0.2.2 | MIT | A | TypesInfo |  |  |  |  |

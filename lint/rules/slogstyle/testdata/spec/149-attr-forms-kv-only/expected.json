@@ -1,0 +1,98 @@
+[
+ {
+  "linter": "sloglint",
+  "text": "attributes should not be used",
+  "file": "a.go",
+  "line": 14,
+  "column": 14,
+  "offset": 227
+ },
+ {
+  "linter": "sloglint",
+  "text": "attributes should not be used",
+  "file": "a.go",
+  "line": 15,
+  "column": 14,
+  "offset": 243
+ },
+ {
+  "linter": "sloglint",
+  "text": "attributes should not be used",
+  "file": "a.go",
+  "line": 16,
+  "column": 14,
+  "offset": 262
+ },
+ {
+  "linter": "sloglint",
+  "text": "attributes should not be used",
+  "file": "a.go",
+  "line": 17,
+  "column": 14,
+  "offset": 283
+ },
+ {
+  "linter": "sloglint",
+  "text": "attributes should not be used",
+  "file": "a.go",
+  "line": 18,
+  "column": 14,
+  "offset": 309
+ },
+ {
+  "linter": "sloglint",
+  "text": "attributes should not be used",
+  "file": "a.go",
+  "line": 19,
+  "column": 30,
+  "offset": 384
+ },
+ {
+  "linter": "sloglint",
+  "text": "attributes should not be used",
+  "file": "a.go",
+  "line": 20,
+  "column": 14,
+  "offset": 416
+ },
+ {
+  "linter": "sloglint",
+  "text": "attributes should not be used",
+  "file": "a.go",
+  "line": 21,
+  "column": 14,
+  "offset": 447
+ },
+ {
+  "linter": "sloglint",
+  "text": "attributes should not be used",
+  "file": "a.go",
+  "line": 22,
+  "column": 14,
+  "offset": 467
+ },
+ {
+  "linter": "sloglint",
+  "text": "attributes should not be used",
+  "file": "a.go",
+  "line": 23,
+  "column": 14,
+  "offset": 487
+ },
+ {
+  "linter": "sloglint",
+  "text": "attributes should not be used",
+  "file": "a.go",
+  "line": 25,
+  "column": 14,
+  "offset": 535
+ },
+ {
+  "linter": "sloglint",
+  "text": "attributes should not be used",
+  "file": "a.go",
+  "line": 28,
+  "column": 17,
+  "offset": 611
+ }
+]

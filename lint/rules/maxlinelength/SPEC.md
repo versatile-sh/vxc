@@ -81,7 +81,8 @@ When a line does not fit:
 
 ### Never reported
 
-- Lines that start (column 1, no leading blank) with `//go:`: `//go:generate`, `//go:build`, `//go:embed`, `//go:noinline`, `//go:` alone, whatever follows. The test is textual, so a raw-string line that starts with `//go:` is skipped as well, while `\t//go:...`, `// go:...`, `//   go:...`, `/*go:...*/`, `//gofmt:...`, `//go ...`, `//export`, `//lint:ignore` and a trailing `//go:...` after code are all measured (case 17).
+- Lines that start (column 1, no leading blank) with `//go:`: `//go:generate`, `//go:build`, `//go:embed`, `//go:noinline`, `//go:` alone, whatever follows. The test is textual, so a raw-string line that starts with `//go:` is skipped as well, while (at the default `tab-width`) `\t//go:...`, `// go:...`, `//   go:...`, `/*go:...*/`, `//gofmt:...`, `//go ...`, `//export`, `//lint:ignore` and a trailing `//go:...` after code are all measured (case 17).
+- Lines that start (column 1, no leading blank) with `import`, a plain prefix: `import "x"`, `import _ "x" // long`, `importantNote ...` (cases 59, 62). A line that starts with `import` and ends with `(` opens a block: every line after it is silent up to and including the first line that is exactly `)`. ` )` (leading blank), `)` followed by a backquote, trailing blanks after `)` and `import ( // c` (does not end with `(`) do not close or open (cases 60, 61, 62, 65 for CRLF). The `import` prefix is tested before the block state: a line starting with `import` inside an open block resets it to "ends with `(`", so an `importZZ` line closes the block and the next long line is measured (case 66), and under `tab-width: 0` an alias such as `\timporter "strings"` inside a real block does the same (case 67). Both prefix tests, and the `(` and `)` tests, run on the line after tabs are expanded to `tab-width`: with `tab-width: 0` a leading tab vanishes, so `\t//go:...`, `\timport...`, `import (\t` and `\t)` behave as without the tab (case 63); with `tab-width: 4` they are measured (case 64). The test is textual, so lines of a raw string are covered too.
 - Files the loader does not analyse: `_`- and `.`-prefixed files and directories, `testdata`, `vendor`, non-Go files (`.txt`, `.md`), files excluded by build constraints for the active tags and GOOS (case 30, 31, 32).
 - `_test.go` files when `run.tests: false`; they are linted by default, including external test packages (cases 24, 25).
 - Packages that do not parse. A syntax error anywhere stops the whole run's linters: only the syntax errors are printed (`a.go:3:9: expected ')', found '{' (typecheck)`), with no `lll` issue even for healthy packages (case 26). Invalid UTF-8 behaves the same (case 28). Type errors and unresolved imports do not stop `lll` (case 27).
@@ -114,7 +115,8 @@ Generic as well. `lax` skips a file when any comment, before or after the packag
 | `世界` x 15 plus `// ` (max 30) | 33 runes: reported; width ignored |
 | CRLF file | CR not counted |
 | line starting `//go:generate` ... | nothing, whatever the length |
-| `\t//go:generate ...` | measured and reported if long |
+| `\t//go:generate ...` | measured and reported if long (silent with `tab-width: 0`) |
+| line starting `import`, or inside `import (` ... `)` | nothing, whatever the length |
 | line of 65536 bytes with LF, `line-length` 50 | `line is more than 65536 characters` at the previous line, column 1; scan of that file ends |
 | same with `line-length` 65536 | exit 3, `bufio.Scanner: token too long`, no issues |
 | `line-length: 0` | all non-empty lines |
@@ -126,7 +128,7 @@ Every row is pinned by a numbered case in `testdata/spec/`.
 
 ## Coverage
 
-Settings: `line-length` (default, explicit, null, 0, negative, quoted, float, overflow, below and above the 65536 limit) and `tab-width` (default, 4, 0, negative, huge, non-numeric). Cases: boundaries, tabs, runes (CJK, combining, emoji), CRLF, CR runs, CR-only file, BOM, no final newline, trailing blanks, `//go:` directives and their near-misses, `//line` directives (case 18 and seven forms in case 19), `//nolint` (trailing, own-line, function, composite literal, package), generated files (16 markers under three modes), `run.tests`, syntax and type errors, invalid UTF-8, cgo, build tags (default and `windows`), directory visibility, ordering, scan limit (nine cases), configuration errors, unknown key, linter not enabled, default issue limits, `exclusions.rules`.
+Settings: `line-length` (default, explicit, null, 0, negative, quoted, float, overflow, below and above the 65536 limit) and `tab-width` (default, 4, 0, negative, huge, non-numeric). Cases: boundaries, tabs, runes (CJK, combining, emoji), CRLF, CR runs, CR-only file, BOM, no final newline, trailing blanks, `//go:` directives and their near-misses, `import` lines and blocks (single, block, closers, prefix, tab-width 0 and 4, CRLF), `//line` directives (case 18 and seven forms in case 19), `//nolint` (trailing, own-line, function, composite literal, package), generated files (16 markers under three modes), `run.tests`, syntax and type errors, invalid UTF-8, cgo, build tags (default and `windows`), directory visibility, ordering, scan limit (nine cases), configuration errors, unknown key, linter not enabled, default issue limits, `exclusions.rules`.
 
 ## vxc today
 
@@ -136,12 +138,11 @@ Native (`-delegate=false`): `lll` is "not run". Every fixture gives 0 findings a
 
 Delegated (default): vxlint runs golangci-lint for `lll` and reprints the findings. Differences from the peer's own output:
 
-1. The ` (lll)` suffix is not printed (vxlint's text format has no linter suffix, and no ` (typecheck)` either). Apart from the points below, texts, positions, counts and order are identical in the 48 cases that are not 18, 19, 26 or 28, including the 65536-byte scan limit cases.
-2. Cases 18 and 19: a position without a column is printed with column 0 (`other.go:100:0:`); the peer prints `other.go:100:`.
-3. Exit codes: a run or configuration error of the peer is exit 3, vxlint exits 2 (cases 08, 35, 40, 44, 45); a package that does not parse is exit 1 for the peer and exit 2 for vxlint (cases 26, 28).
-4. Case 49 (lll not enabled): the peer fails with `Running error: no linters enabled`, exit 3; vxlint exits 0 with 0 findings.
-5. Cases 26 and 28: vxlint adds a line from its own parser before the peer's (case 26: the syntax error appears twice; case 28: an extra `illegal UTF-8 encoding (and 1 more errors)` line) and ends with `1 files failed to load or parse`.
-6. Cases 08, 35, 40, 44, 45: the peer's stderr is wrapped by vxlint as `golangci-lint for lll: exit status 3: ...`, stack trace included in full (cases 08, 40).
+1. The ` (lll)` suffix is not printed (vxlint's text format has no linter suffix, and no ` (typecheck)` either). Apart from the points below, texts, positions, counts and order are identical in the 50 cases that are not 26 or 28, including the 65536-byte scan limit cases.
+2. Exit codes: a run or configuration error of the peer is exit 3, vxlint exits 2 (cases 08, 35, 40, 44, 45); a package that does not parse is exit 1 for the peer and exit 2 for vxlint (cases 26, 28).
+3. Case 49 (lll not enabled): the peer fails with `Running error: no linters enabled`, exit 3; vxlint exits 0 with 0 findings.
+4. Cases 26 and 28: vxlint adds a line from its own parser before the peer's (case 26: the syntax error appears twice; case 28: an extra `illegal UTF-8 encoding (and 1 more errors)` line) and ends with `1 files failed to load or parse`.
+5. Cases 08, 35, 40, 44, 45: the peer's stderr is wrapped by vxlint as `golangci-lint for lll: exit status 3: ...`, stack trace included in full (cases 08, 40).
 
 ## Open questions
 

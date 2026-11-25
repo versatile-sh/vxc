@@ -17,7 +17,7 @@ import (
 // Unused is the rule id of a directive that suppresses nothing.
 const Unused = "nolint-unused"
 
-var aliases = map[string]string{"gochecknoinits": "no-init", "forbidigo": "forbid-call", "depguard": "deny-import"}
+var aliases = map[string][]string{"gochecknoinits": {"no-init"}, "forbidigo": {"forbid-call"}, "depguard": {"deny-import", "import-policy"}, "lll": {"max-line-length"}, "nonamedreturns": {"named-result"}, "dogsled": {"blank-assign"}}
 
 var groups = map[string][]string{"govet": {"copylocks", "errorsas", "lostcancel", "nilness", "printf", "unusedresult"}}
 
@@ -107,17 +107,17 @@ func newEntry(pos token.Position, list string, bare bool) *entry {
 			e.all, e.names = true, nil
 			break
 		} else if name != "" {
-			e.names = append(e.names, resolve(name))
+			e.names = append(e.names, resolve(name)...)
 		}
 	}
 	return e
 }
 
-func resolve(name string) string {
-	if id, ok := aliases[name]; ok {
-		return id
+func resolve(name string) []string {
+	if ids, ok := aliases[name]; ok {
+		return ids
 	}
-	return name
+	return []string{name}
 }
 
 func ends(fset *token.FileSet, f *ast.File, want []start) map[start]int {

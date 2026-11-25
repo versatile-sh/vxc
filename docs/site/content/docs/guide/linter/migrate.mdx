@@ -20,11 +20,14 @@ It looks in `dir` and in the module root, and in `.config/lint/` of each, for `.
 | Source | vxlint | Mapping |
 |---|---|---|
 | `gochecknoinits` | `no-init` | Complete |
+| `dogsled` | `blank-assign` | Complete: `max-blank-identifiers`, read as golangci-lint reads it (a quoted, hexadecimal or decimal number, a decimal truncated to an integer, `true` as 1, an empty string as 0, a value beyond int64 as the minimum int64, a negative value as always over); a value that is not a number is a configuration error |
+| `lll` | `max-line-length` | Complete: `line-length` and `tab-width`, read as golangci-lint reads them (a quoted, hexadecimal or decimal number, a decimal truncated to an integer, `true` as 1, an empty string as 0, a value beyond int64 as the minimum int64); a value that is not a number, or a negative `tab-width`, is a configuration error |
 | `forbidigo` | `forbid-call` | `forbid` patterns and messages. Partial with `analyze-types` (the package is resolved by import name) or a `pkg` filter; the default patterns also name builtins that are not matched |
-| `depguard` | `deny-import` | `deny` entries per rule; `files` of `$test` or `**/*_test.go` becomes `tests`, a negation `sources`, `!**/cmd/**` becomes `skip-dirs`. Partial with an `allow` list or another `files` filter |
+| `depguard` | `import-policy` | Complete: `rules` with `list-mode`, `files`, `allow` and `deny`, and `run.relative-path-mode`, decoded as golangci-lint decodes them (a name lower-cased, one string as a one-item list, numbers as strings, unknown keys ignored); a rule that is `{}` or null is dropped, and no rule at all is the implicit `Main`. A version 1 file with a `packages` list is still read as `deny-import` lists |
 | `revive` (`exported`, `package-comments`), `godoclint`, `stylecheck` or `staticcheck` with ST1000, ST1020, ST1021 or ST1022 | `doc-comment` | Partial: vxlint wants at most two lines and bans inline comments |
 | `govet` | `typed:` copylocks, errorsas, lostcancel, nilness, printf, unusedresult | The analyzers vxlint runs, from `enable-all`, `disable-all`, `enable` and `disable` (the default set gives the five of `go vet`'s defaults); Partial unless `disable-all` enables only those |
 | `staticcheck` | `typed: [staticcheck]`, or the listed SA checks | The SA checks of `checks` (default all); Partial in golangci-lint v2, whose staticcheck also runs the S, ST and QF checks |
+| `nonamedreturns` | `named-result` | `report-error-in-defer` and `allow-unused-named-returns`, decoded as golangci-lint decodes a bool (a string `strconv.ParseBool` rejects is a configuration error). Type names in the message are resolved from the file alone |
 | `nolintlint` | `nolint-unused` | Partial: unused `//nolint:rule` of vxlint rules; `allow-unused`, `require-explanation`, `require-specific` and `allow-no-explanation` are read; malformed and leading-space directives are not checked |
 | Versatile shared lint config | `doc-comment`, `adr-ref`, `clock-seam`, `env-root`, `layout` | Complete; `errstring` and `noskipenv` have no rule |
 | Severities | level `warn` or `error` | `severity.default` and `severity.rules` with `linters` |
@@ -78,7 +81,8 @@ rules:
   layout: "off"
   no-init: error
   forbid-call: error
-  deny-import: error
+  deny-import: "off"
+  import-policy: error
 options:
   forbid-call:
     patterns:
@@ -86,12 +90,12 @@ options:
         message: use the injected logger
     exclude-dirs: []
     exclude-files: []
-  deny-import:
-    lists:
-      - name: logger
+  import-policy:
+    policies:
+      logger:
         deny:
           - pkg: github.com/sirupsen/logrus
-            message: use log/slog
+            desc: use log/slog
 exclusions:
   - linters:
       - forbid-call
@@ -113,7 +117,7 @@ Sources
 Migrated (4)
   gochecknoinits -> no-init
   forbidigo -> forbid-call
-  depguard -> deny-import
+  depguard -> import-policy
   errcheck -> typed: errcheck
 
 Partial (1)
@@ -136,7 +140,8 @@ rules:
   layout: "off"
   no-init: error
   forbid-call: error
-  deny-import: error
+  deny-import: "off"
+  import-policy: error
 options:
   forbid-call:
     patterns:
@@ -144,12 +149,12 @@ options:
         message: use the injected logger
     exclude-dirs: []
     exclude-files: []
-  deny-import:
-    lists:
-      - name: logger
+  import-policy:
+    policies:
+      logger:
         deny:
           - pkg: github.com/sirupsen/logrus
-            message: use log/slog
+            desc: use log/slog
 exclusions:
   - linters:
       - forbid-call
@@ -194,7 +199,7 @@ $ vxlint migrate -format json .
     {
       "source": ".golangci.yml",
       "linter": "depguard",
-      "rule": "deny-import",
+      "rule": "import-policy",
       "status": "migrated"
     },
     {
@@ -223,7 +228,7 @@ $ vxlint migrate -format json .
     "unsupported": 1
   },
   "target": ".vxlint.yml",
-  "config": "# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json\nrules:\n  doc-comment: error\n  adr-ref: \"off\"\n  clock-seam: \"off\"\n  env-root: \"off\"\n  layout: \"off\"\n  no-init: error\n  forbid-call: error\n  deny-import: error\noptions:\n  forbid-call:\n    patterns:\n      - match: ^fmt\\.Print.*$\n        message: use the injected logger\n    exclude-dirs: []\n    exclude-files: []\n  deny-import:\n    lists:\n      - name: logger\n        deny:\n          - pkg: github.com/sirupsen/logrus\n            message: use log/slog\nexclusions:\n  - linters:\n      - forbid-call\n    path: cmd/\n  - linters:\n      - doc-comment\n    text: should have comment\ntyped:\n  - errcheck\n",
+  "config": "# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json\nrules:\n  doc-comment: error\n  adr-ref: \"off\"\n  clock-seam: \"off\"\n  env-root: \"off\"\n  layout: \"off\"\n  no-init: error\n  forbid-call: error\n  deny-import: \"off\"\n  import-policy: error\noptions:\n  forbid-call:\n    patterns:\n      - match: ^fmt\\.Print.*$\n        message: use the injected logger\n    exclude-dirs: []\n    exclude-files: []\n  import-policy:\n    policies:\n      logger:\n        deny:\n          - pkg: github.com/sirupsen/logrus\n            desc: use log/slog\nexclusions:\n  - linters:\n      - forbid-call\n    path: cmd/\n  - linters:\n      - doc-comment\n    text: should have comment\ntyped:\n  - errcheck\n",
   "written": false
 }
 $ echo $?

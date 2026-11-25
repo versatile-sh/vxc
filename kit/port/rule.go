@@ -7,13 +7,15 @@ import (
 )
 
 // Finding is one problem a rule reports, with a resolved position so it outlives the file set that produced it.
-// A non-empty Package makes it package-scoped: one per directory, package name, rule and message. Severity defaults to Error.
+// A non-empty Package makes it package-scoped: one per directory, package name, rule and message. Severity defaults to Error. A related entry of a diagnostic carries the position of its main in Main and its 1-based emission index in Nth; both are zero otherwise.
 type Finding struct {
 	Pos      token.Position
 	Rule     string
 	Message  string
 	Package  string
 	Severity Severity
+	Main     token.Position
+	Nth      int
 }
 
 // File is one parsed source file handed to a syntax rule; Path is as read, Src the bytes AST was parsed from, and Rel
@@ -77,4 +79,10 @@ func (NoBodies) Bodies(File) Need { return Need{} }
 // golangci-lint; the engine may skip such a file for the Check of every rule that has it.
 type GeneratedSilent interface {
 	SilentOnGenerated() bool
+}
+
+// Refuser is implemented by a rule whose peer fails the whole run on some files; the engine fails such a file with the
+// error, runs no rule on it and caches nothing for it, so the run cannot pass where the peer's stops.
+type Refuser interface {
+	Refuse(f File) error
 }

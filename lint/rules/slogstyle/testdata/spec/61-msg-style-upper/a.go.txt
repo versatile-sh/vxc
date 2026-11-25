@@ -1,0 +1,45 @@
+package p
+
+import (
+	"fmt"
+	"log/slog"
+)
+
+const (
+	lowc = "lower const"
+	upc  = "Upper const"
+)
+
+func f(l *slog.Logger) {
+	l.Info("lower start")
+	l.Info("Upper start")
+	l.Info("HTTP request")
+	l.Info("http Request")
+	l.Info("I am")
+	l.Info("A")
+	l.Info("a")
+	l.Info("")
+	l.Info("1 digit")
+	l.Info(" leading space")
+	l.Info("Éclair")
+	l.Info("éclair")
+	l.Info("_under")
+	l.Info("\"quoted\"")
+	l.Info("ID is")
+	l.Info("Id is")
+	l.Info("ABC")
+	l.Info("Ab")
+	l.Info("aB")
+	l.Info(lowc)
+	l.Info(upc)
+	l.Info(`Raw`)
+	l.Info("A" + "b")
+	l.Info("a" + "B")
+	l.Info("日本語")
+	l.Info("ǅ title")
+	l.Info(lowc + "X")
+	l.Info(fmt.Sprintf("Dyn"))
+	slog.Info("Top")
+	l.Log(nil, slog.LevelInfo, "Top")
+	l.With("Key", "Val").Info("lower")
+}

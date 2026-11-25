@@ -20,10 +20,6 @@ import (
 	"github.com/versatile-sh/vxc/lint/service"
 )
 
-func allRules() []port.SyntaxRule {
-	return rules.Default()
-}
-
 func goFiles(tb testing.TB, roots ...string) []string {
 	tb.Helper()
 	var files []string
@@ -91,8 +87,8 @@ func TestShallowPassFindsWhatGoParserFinds(t *testing.T) {
 	if len(files) < 60 {
 		t.Fatalf("only %d files", len(files))
 	}
-	rules := allRules()
-	for _, rule := range rules {
+	all := rules.DefaultRun()
+	for _, rule := range all {
 		res := sameFindings(t, rule.Name(), files, []port.SyntaxRule{rule})
 		if rule.Name() == layout.Name {
 			res = sameFindingsIn(t, layoutModule(), rule.Name(), goFiles(t, "testdata/layout"), []port.SyntaxRule{rule})
@@ -104,7 +100,7 @@ func TestShallowPassFindsWhatGoParserFinds(t *testing.T) {
 			t.Errorf("%s: no file took the shallow path", rule.Name())
 		}
 	}
-	res := sameFindings(t, "all rules", files, rules)
+	res := sameFindings(t, "all rules", files, all)
 	if res.Shallow == 0 || res.Shallow == res.Files {
 		t.Errorf("shallow files = %d of %d, want some of each path", res.Shallow, res.Files)
 	}
@@ -112,8 +108,8 @@ func TestShallowPassFindsWhatGoParserFinds(t *testing.T) {
 
 func TestParseAllBodiesFindsWhatGoParserFinds(t *testing.T) {
 	files := goFiles(t, "testdata/shallow", "../golang/shallow/testdata", "../rules", "../service", "../app", "../golang", "../../kit/port")
-	rules := allRules()
-	for _, set := range append([][]port.SyntaxRule{rules}, slices.Collect(slices.Chunk(rules, 1))...) {
+	base := rules.DefaultRun()
+	for _, set := range append([][]port.SyntaxRule{base}, slices.Collect(slices.Chunk(base, 1))...) {
 		name := set[0].Name()
 		if len(set) > 1 {
 			name = "all rules"
@@ -134,9 +130,9 @@ func TestParseAllBodiesFindsWhatGoParserFinds(t *testing.T) {
 
 func TestEveryPairOfRulesGivesTheSameFindings(t *testing.T) {
 	files := goFiles(t, "testdata/shallow")
-	rules := allRules()
-	for i, a := range rules {
-		for _, b := range rules[i+1:] {
+	all := rules.DefaultRun()
+	for i, a := range all {
+		for _, b := range all[i+1:] {
 			sameFindings(t, a.Name()+"+"+b.Name(), files, []port.SyntaxRule{a, b})
 		}
 	}
@@ -187,7 +183,7 @@ func mentionsNolint(src []byte) bool { return bytes.Contains(src, []byte("nolint
 func TestAFilterThatReadsBodiesGetsThemWhereItAsks(t *testing.T) {
 	files := goFiles(t, "testdata/shallow")
 	opts := func(shallow bool, bodies func([]byte) bool) service.Options {
-		return service.Options{Rules: allRules(), Load: golang.Load, Shallow: shallow, Filter: nolintFilter, FilterBodies: bodies, Module: thisModule()}
+		return service.Options{Rules: rules.DefaultRun(), Load: golang.Load, Shallow: shallow, Filter: nolintFilter, FilterBodies: bodies, Module: thisModule()}
 	}
 	full := service.Lint(files, opts(false, nil))
 	got := service.Lint(files, opts(true, mentionsNolint))
@@ -215,7 +211,7 @@ func TestShallowPathReportsASyntaxErrorInsideAnUnreadBody(t *testing.T) {
 
 func BenchmarkStorePass(b *testing.B) {
 	files := goFiles(b, "..", "../../kit", "../../parser")
-	opts := service.Options{Rules: allRules(), Load: golang.Load, Shallow: true, Module: thisModule(), Workers: 1}
+	opts := service.Options{Rules: rules.DefaultRun(), Load: golang.Load, Shallow: true, Module: thisModule(), Workers: 1}
 	for b.Loop() {
 		service.Lint(files, opts)
 	}
@@ -228,7 +224,7 @@ func TestTimingsNameEveryRuleAndKeepTheFindings(t *testing.T) {
 		now = now.Add(time.Microsecond)
 		return now
 	}
-	opts := service.Options{Rules: allRules(), Load: golang.Load, Shallow: true, Module: thisModule(), Workers: 1}
+	opts := service.Options{Rules: rules.Default(), Load: golang.Load, Shallow: true, Module: thisModule(), Workers: 1}
 	plain := service.Lint(files, opts)
 	opts.Clock = clock
 	timed := service.Lint(files, opts)
@@ -261,7 +257,7 @@ func TestTimingsNameEveryRuleAndKeepTheFindings(t *testing.T) {
 
 func TestAFileLintedAfterAnotherOnTheSameWorkerKeepsItsFindings(t *testing.T) {
 	files := goFiles(t, "testdata/shallow")
-	opts := service.Options{Rules: allRules(), Load: golang.Load, Shallow: true, Module: thisModule(), Workers: 1}
+	opts := service.Options{Rules: rules.DefaultRun(), Load: golang.Load, Shallow: true, Module: thisModule(), Workers: 1}
 	var alone []port.Finding
 	for _, f := range files {
 		alone = append(alone, service.Lint([]string{f}, opts).Findings...)
@@ -287,7 +283,7 @@ func TestLineDirectivesMoveFindingsAlikeOnTheStoreAndGoParserPaths(t *testing.T)
 	}
 	slices.Sort(files)
 	for _, physical := range []bool{false, true} {
-		base := service.Options{Rules: allRules(), Load: golang.Load, Workers: 1, Physical: physical}
+		base := service.Options{Rules: rules.DefaultRun(), Load: golang.Load, Workers: 1, Physical: physical}
 		viaStore, viaParser := base, base
 		viaStore.Shallow = true
 		got, want := service.Lint(files, viaStore), service.Lint(files, viaParser)
@@ -311,7 +307,7 @@ func TestBodiesWithoutACandidateAreOnlyValidated(t *testing.T) {
 		t.Fatal(err)
 	}
 	opts := func(shallow bool) service.Options {
-		return service.Options{Rules: allRules(), Load: golang.Load, Shallow: shallow, Module: thisModule()}
+		return service.Options{Rules: rules.DefaultRun(), Load: golang.Load, Shallow: shallow, Module: thisModule()}
 	}
 	full, got := service.Lint([]string{p}, opts(false)), service.Lint([]string{p}, opts(true))
 	if len(full.Findings) < 3 || !slices.Equal(full.Findings, got.Findings) {

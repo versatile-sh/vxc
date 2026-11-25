@@ -1,0 +1,2 @@
+a.go:8:12: message should be lowercased (sloglint)
+a.go:8:19: the "a-b" key should be a constant (sloglint)

@@ -1,0 +1,19 @@
+package p
+
+import (
+	"log/slog"
+
+	"example.com/p/q"
+)
+
+const kA = "A-b"
+
+func f(l *slog.Logger) {
+	l.Info("m", kA, 1)
+	l.Info("m", kB, 1)
+	l.Info("m", q.KQ, 1)
+	l.Info("m", slog.String(kB, "x"))
+	l.Info("m", kL, 1)
+}
+
+const kL = "L-b"

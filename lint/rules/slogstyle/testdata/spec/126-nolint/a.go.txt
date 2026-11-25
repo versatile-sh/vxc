@@ -1,0 +1,28 @@
+package p
+
+import (
+	"log/slog"
+)
+
+func f(l *slog.Logger) {
+	l.Info("Msg", "a-b", 1) //nolint:sloglint
+	l.Info("Msg", "a-b", 1) //nolint
+	l.Info("Msg", "a-b", 1) //nolint:all
+	l.Info("Msg", "a-b", 1) //nolint:govet
+	//nolint:sloglint
+	l.Info("Msg", "a-b", 1)
+	l.Info("Msg", //nolint:sloglint
+		"a-b", 1)
+	l.Info("Msg",
+		"a-b", 1) //nolint:sloglint
+	l.Info("Msg", "a-b", 1) //nolint:sloglint // reason
+}
+
+//nolint:sloglint
+func g(l *slog.Logger) {
+	l.Info("Msg", "a-b", 1)
+}
+
+func h(l *slog.Logger) {
+	l.Info("Msg", "a-b", 1)
+}

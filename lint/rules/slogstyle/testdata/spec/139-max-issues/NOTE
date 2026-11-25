@@ -1,0 +1,1 @@
+Default issue limits (max-same-issues 3, max-issues-per-linter 50, uniq-by-line true).

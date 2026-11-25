@@ -1,0 +1,10 @@
+package pkg
+
+import "log/slog"
+
+var L = slog.Default()
+var G *slog.Logger
+
+func F() *slog.Logger { return slog.Default() }
+
+type S struct{ Log *slog.Logger }

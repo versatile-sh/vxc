@@ -1,0 +1,74 @@
+[
+ {
+  "linter": "sloglint",
+  "text": "message should be lowercased",
+  "file": "a.go",
+  "line": 17,
+  "column": 9,
+  "offset": 200
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be lowercased",
+  "file": "a.go",
+  "line": 19,
+  "column": 9,
+  "offset": 230
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be lowercased",
+  "file": "a.go",
+  "line": 21,
+  "column": 9,
+  "offset": 260
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be lowercased",
+  "file": "a.go",
+  "line": 23,
+  "column": 9,
+  "offset": 289
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be lowercased",
+  "file": "a.go",
+  "line": 26,
+  "column": 9,
+  "offset": 336
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be lowercased",
+  "file": "a.go",
+  "line": 28,
+  "column": 9,
+  "offset": 370
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be lowercased",
+  "file": "a.go",
+  "line": 31,
+  "column": 9,
+  "offset": 418
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be lowercased",
+  "file": "a.go",
+  "line": 33,
+  "column": 9,
+  "offset": 450
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be lowercased",
+  "file": "a.go",
+  "line": 35,
+  "column": 9,
+  "offset": 484
+ }
+]

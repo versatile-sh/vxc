@@ -1,0 +1,2 @@
+b.go:3:8: could not import nope.example/x (b.go:3:8: no required module provides package nope.example/x; to add it:
+	go get nope.example/x) (typecheck)

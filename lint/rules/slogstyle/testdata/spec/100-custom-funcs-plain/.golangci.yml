@@ -1,0 +1,23 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - sloglint
+  settings:
+    sloglint:
+      static-msg: true
+      msg-style: lowercased
+      no-raw-keys: true
+      custom-funcs:
+        - name: "example.com/p.Plain"
+          msg-pos: 0
+          args-pos: 1
+        - name: "example.com/p.Ctx"
+          msg-pos: 1
+          args-pos: 2
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

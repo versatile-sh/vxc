@@ -14,17 +14,19 @@ import (
 
 	"github.com/versatile-sh/vxc/lint/host"
 	"github.com/versatile-sh/vxc/lint/rules/nonlatinliteral"
+	"github.com/versatile-sh/vxc/lint/rules/slogstyle"
 	"github.com/versatile-sh/vxc/lint/typed/errstring"
 	"github.com/versatile-sh/vxc/lint/typed/native"
 	"github.com/versatile-sh/vxc/lint/typed/noskipenv"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-// Analyzer is a go/analysis analyzer the engine can run; a package importing none of Imports (nil: any) gets no finding.
-// Native is the vxc-owned port that reports the same; NativeConfigure builds it from the settings Configure reads.
+// Analyzer is a go/analysis analyzer the engine can run; a package that is or imports none of Imports (nil: any) gets no
+// finding, and ImportsFor gives Imports for settings. Native is the vxc-owned port; NativeConfigure builds it.
 type Analyzer struct {
 	*analysis.Analyzer
 	Imports         []string
+	ImportsFor      func(settings map[string]any) []string
 	Linter          string
 	Configure       func(settings map[string]any) (*analysis.Analyzer, error)
 	Native          *analysis.Analyzer
@@ -41,6 +43,8 @@ var Members = members()
 // Groups names the analyzers a linter runs with no settings, as typedapi.Groups does.
 var Groups = typedapi.Groups
 
+var slogImports = []string{"log/slog"}
+
 var vetImports = map[string][]string{"errorsas": {"errors"}, "lostcancel": {"context"}}
 
 func registry() map[string]Analyzer {
@@ -48,6 +52,7 @@ func registry() map[string]Analyzer {
 		errstring.Analyzer.Name: {Analyzer: errstring.Analyzer},
 		noskipenv.Analyzer.Name: {Analyzer: noskipenv.Analyzer, Imports: []string{"testing"}},
 		nonlatinliteral.Name:    {Analyzer: nonlatinliteral.Analyzer, Linter: nonlatinliteral.Name, Configure: nonlatinliteral.Configure},
+		slogstyle.Analyzer.Name: {Analyzer: slogstyle.Analyzer, Imports: slogImports, ImportsFor: slogstyle.Imports, Linter: slogstyle.Analyzer.Name, Configure: slogstyle.Configure},
 	}
 	for _, a := range host.GovetPasses {
 		r[a.Name] = Analyzer{Analyzer: a, Imports: vetImports[a.Name], Linter: "govet", Configure: func(m map[string]any) (*analysis.Analyzer, error) { return host.ConfigureGovet(a, m) }}
@@ -209,6 +214,9 @@ func Configure(as []Analyzer, settings map[string]map[string]any) ([]Analyzer, e
 			return nil, err
 		}
 		out[i].Analyzer = a
+		if out[i].ImportsFor != nil {
+			out[i].Imports = out[i].ImportsFor(s)
+		}
 		if out[i].Native == nil {
 			continue
 		}

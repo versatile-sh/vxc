@@ -1,0 +1,3 @@
+a.go:6:4: InfoContext should be used instead (sloglint)
+a.go:7:4: InfoContext should be used instead (sloglint)
+a.go:8:4: InfoContext should be used instead (sloglint)

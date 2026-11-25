@@ -1,0 +1,234 @@
+[
+ {
+  "linter": "sloglint",
+  "text": "InfoContext should be used instead",
+  "file": "a.go",
+  "line": 10,
+  "column": 4,
+  "offset": 102
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be lowercased",
+  "file": "a.go",
+  "line": 10,
+  "column": 9,
+  "offset": 107
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"a-b\" key should be a constant",
+  "file": "a.go",
+  "line": 10,
+  "column": 16,
+  "offset": 114
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 10,
+  "column": 16,
+  "offset": 114
+ },
+ {
+  "linter": "sloglint",
+  "text": "key-value pairs and attributes should not be mixed",
+  "file": "a.go",
+  "line": 10,
+  "column": 26,
+  "offset": 124
+ },
+ {
+  "linter": "sloglint",
+  "text": "attributes should not be used",
+  "file": "a.go",
+  "line": 10,
+  "column": 26,
+  "offset": 124
+ },
+ {
+  "linter": "sloglint",
+  "text": "arguments should be put on separate lines",
+  "file": "a.go",
+  "line": 10,
+  "column": 26,
+  "offset": 124
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"c\" key should be a constant",
+  "file": "a.go",
+  "line": 10,
+  "column": 35,
+  "offset": 133
+ },
+ {
+  "linter": "sloglint",
+  "text": "InfoContext should be used instead",
+  "file": "a.go",
+  "line": 12,
+  "column": 3,
+  "offset": 148
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be lowercased",
+  "file": "a.go",
+  "line": 12,
+  "column": 8,
+  "offset": 153
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"a-b\" key should be a constant",
+  "file": "a.go",
+  "line": 13,
+  "column": 4,
+  "offset": 163
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 13,
+  "column": 4,
+  "offset": 163
+ },
+ {
+  "linter": "sloglint",
+  "text": "key-value pairs and attributes should not be mixed",
+  "file": "a.go",
+  "line": 14,
+  "column": 4,
+  "offset": 176
+ },
+ {
+  "linter": "sloglint",
+  "text": "attributes should not be used",
+  "file": "a.go",
+  "line": 14,
+  "column": 4,
+  "offset": 176
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"c\" key should be a constant",
+  "file": "a.go",
+  "line": 14,
+  "column": 13,
+  "offset": 185
+ },
+ {
+  "linter": "sloglint",
+  "text": "default logger should not be used",
+  "file": "a.go",
+  "line": 15,
+  "column": 2,
+  "offset": 195
+ },
+ {
+  "linter": "sloglint",
+  "text": "InfoContext should be used instead",
+  "file": "a.go",
+  "line": 15,
+  "column": 7,
+  "offset": 200
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be lowercased",
+  "file": "a.go",
+  "line": 16,
+  "column": 3,
+  "offset": 208
+ },
+ {
+  "linter": "sloglint",
+  "text": "InfoContext should be used instead",
+  "file": "a.go",
+  "line": 19,
+  "column": 4,
+  "offset": 244
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be a string literal or a constant",
+  "file": "a.go",
+  "line": 19,
+  "column": 9,
+  "offset": 249
+ },
+ {
+  "linter": "sloglint",
+  "text": "InfoContext should be used instead",
+  "file": "a.go",
+  "line": 20,
+  "column": 4,
+  "offset": 255
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be a string literal or a constant",
+  "file": "a.go",
+  "line": 21,
+  "column": 3,
+  "offset": 263
+ },
+ {
+  "linter": "sloglint",
+  "text": "InfoContext should be used instead",
+  "file": "a.go",
+  "line": 23,
+  "column": 4,
+  "offset": 287
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be lowercased",
+  "file": "a.go",
+  "line": 23,
+  "column": 9,
+  "offset": 292
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"k\" key should be a constant",
+  "file": "a.go",
+  "line": 24,
+  "column": 3,
+  "offset": 301
+ },
+ {
+  "linter": "sloglint",
+  "text": "key-value pairs and attributes should not be mixed",
+  "file": "a.go",
+  "line": 24,
+  "column": 11,
+  "offset": 309
+ },
+ {
+  "linter": "sloglint",
+  "text": "attributes should not be used",
+  "file": "a.go",
+  "line": 24,
+  "column": 11,
+  "offset": 309
+ },
+ {
+  "linter": "sloglint",
+  "text": "arguments should be put on separate lines",
+  "file": "a.go",
+  "line": 24,
+  "column": 11,
+  "offset": 309
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"c\" key should be a constant",
+  "file": "a.go",
+  "line": 24,
+  "column": 20,
+  "offset": 318
+ }
+]

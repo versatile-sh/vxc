@@ -12,6 +12,7 @@ import (
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/golang"
+	"github.com/versatile-sh/vxc/lint/rules"
 	"github.com/versatile-sh/vxc/lint/service"
 )
 
@@ -83,11 +84,11 @@ func (f *fixture) lint(cached bool) (service.Result, map[string]int) {
 	f.t.Helper()
 	seen := map[string]int{}
 	var mu sync.Mutex
-	var rules []port.SyntaxRule
-	for _, r := range allRules() {
-		rules = append(rules, countingRule{r, &mu, seen})
+	var counted []port.SyntaxRule
+	for _, r := range rules.DefaultRun() {
+		counted = append(counted, countingRule{r, &mu, seen})
 	}
-	opts := service.Options{Rules: rules, Load: golang.Load, Module: f.m, Workers: 4}
+	opts := service.Options{Rules: counted, Load: golang.Load, Module: f.m, Workers: 4}
 	var run *cache.Run
 	if cached {
 		run = f.store.Begin(f.dir, f.salt)
@@ -100,7 +101,7 @@ func (f *fixture) lint(cached bool) (service.Result, map[string]int) {
 		}
 	}
 	for name, n := range seen {
-		seen[name] = n / len(rules)
+		seen[name] = n / len(counted)
 	}
 	return res, seen
 }

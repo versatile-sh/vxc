@@ -1,0 +1,1 @@
+no-global: all with loggers held by variables of other packages, fields and shadowed locals.

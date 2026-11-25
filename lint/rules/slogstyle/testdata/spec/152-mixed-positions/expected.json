@@ -1,0 +1,26 @@
+[
+ {
+  "linter": "sloglint",
+  "text": "key-value pairs and attributes should not be mixed",
+  "file": "a.go",
+  "line": 8,
+  "column": 22,
+  "offset": 81
+ },
+ {
+  "linter": "sloglint",
+  "text": "key-value pairs and attributes should not be mixed",
+  "file": "a.go",
+  "line": 9,
+  "column": 14,
+  "offset": 130
+ },
+ {
+  "linter": "sloglint",
+  "text": "key-value pairs and attributes should not be mixed",
+  "file": "a.go",
+  "line": 10,
+  "column": 14,
+  "offset": 187
+ }
+]

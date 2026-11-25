@@ -233,9 +233,9 @@
    "default": false,
    "deprecated": false,
    "uses": 109,
-   "status": "partial",
-   "vxlint": "deny-import",
-   "note": "deny lists and file filters; not yet: `allow` lists; upstream is GPL-3.0, so reimplemented, not hosted; a `.golangci.yml` read directly delegates it to golangci-lint when its options go beyond the native rule"
+   "status": "native",
+   "vxlint": "import-policy",
+   "note": "the policies with list-mode, files, allow, deny, $gostd, ${base-path} and ${config-path}, and run.relative-path-mode; 105 of the 115 cases of its black-box specification are identical, the other 10 are host behaviour documented in lint/rules/importpolicy/SPEC.md"
   },
   {
    "name": "dogsled",
@@ -251,9 +251,9 @@
    "default": false,
    "deprecated": false,
    "uses": 98,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "native",
+   "vxlint": "blank-assign",
+   "note": "max-blank-identifiers (a negative value reports every assignment, as golangci-lint's run does); generated files are skipped by the strict marker only, as for every native rule; upstream is GPL-3.0, so reimplemented from a black-box specification, not hosted"
   },
   {
    "name": "dupl",
@@ -1151,9 +1151,9 @@
    "default": false,
    "deprecated": false,
    "uses": 49,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "native",
+   "vxlint": "max-line-length",
+   "note": "line-length and tab-width; generated files are skipped by the strict marker only, as for every native rule"
   },
   {
    "name": "loggercheck",
@@ -1421,9 +1421,9 @@
    "default": false,
    "deprecated": false,
    "uses": 19,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "native",
+   "vxlint": "named-result",
+   "note": "report-error-in-defer and allow-unused-named-returns, read as golangci-lint reads a bool; the type in the message is the type expression as written in the source (import alias, grouping and parentheses kept), so no type information is needed; generated files are skipped by the strict marker only, as for every native rule; upstream is GPL-3.0, so reimplemented from a black-box specification, not hosted"
   },
   {
    "name": "nosprintfhostport",
@@ -1637,9 +1637,9 @@
    "default": false,
    "deprecated": false,
    "uses": 68,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "native",
+   "vxlint": "typed sloglint",
+   "note": "clean-room from the black-box spec `lint/rules/slogstyle/SPEC.md`; upstream is MPL-2.0, so reimplemented, not hosted"
   },
   {
    "name": "sqlclosecheck",

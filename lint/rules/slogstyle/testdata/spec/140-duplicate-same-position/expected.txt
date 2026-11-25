@@ -1,0 +1,2 @@
+a.go:8:4: InfoContext should be used instead (sloglint)
+a.go:9:2: default logger should not be used (sloglint)

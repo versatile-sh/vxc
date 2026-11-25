@@ -122,3 +122,37 @@ func TestHotListMatchesPackagesFunctionsAndMethods(t *testing.T) {
 		t.Error("an empty entry must fail")
 	}
 }
+
+func TestStartReachesTheFirstToken(t *testing.T) {
+	const code = "package p\n\nfunc f(x any, a, b int) {\n\t_ = x.(int)\n\t_ = a + b\n\t_ = []int{1}[0]\n\t_ = (a)\n}\n"
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, "p.go", code, parser.SkipObjectResolution)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr := shallow.FromAST(port.File{AST: f, Src: []byte(code), Path: "p.go", PkgPath: "p"})
+	st := tr.Store
+	for _, tc := range []struct {
+		rhs  string
+		kind vx.Kind
+	}{
+		{"x.(int)", vx.KindTypeAssertExpr},
+		{"a + b", vx.KindBinaryExpr},
+		{"[]int{1}[0]", vx.KindIndexExpr},
+	} {
+		found := false
+		for id, k := range st.Kind {
+			if k != tc.kind {
+				continue
+			}
+			found = true
+			pos := hotpath.Start(tr, vx.NodeID(id))
+			if got := fset.Position(pos).Column; got != 6 {
+				t.Errorf("%s: Start column = %d, want 6", tc.rhs, got)
+			}
+		}
+		if !found {
+			t.Fatalf("no %s node", tc.rhs)
+		}
+	}
+}

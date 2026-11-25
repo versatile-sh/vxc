@@ -1,0 +1,32 @@
+package p
+
+import (
+	"log/slog"
+)
+
+type K string
+
+const (
+	ok   K      = "typed_key"
+	Bad  string = "Bad-Key"
+	i    int    = 1
+	u    uint8  = 2
+)
+
+func f(l *slog.Logger, k K) {
+	l.Info("m", ok, 1)
+	l.Info("m", k, 1)
+	l.Info("m", string(ok), 1)
+	l.Info("m", Bad, 1)
+	l.Info("m", i, 1)
+	l.Info("m", u, 1)
+	l.Info("m", 'x', 1)
+	l.Info("m", 1.5, 1)
+	l.Info("m", nil, 1)
+	l.Info("m", true, 1)
+	l.Info("m", Bad+"x", 1)
+	l.Info("m", "a"+"b", 1)
+	l.Info("m", ("par"), 1)
+	l.Info("m", slog.Int(Bad, 1))
+	l.Info("m", slog.Int(string(ok), 1))
+}

@@ -1,0 +1,178 @@
+[
+ {
+  "linter": "sloglint",
+  "text": "the \"lit\" key should be a constant",
+  "file": "a.go",
+  "line": 13,
+  "column": 14,
+  "offset": 144
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"\" key should be a constant",
+  "file": "a.go",
+  "line": 16,
+  "column": 14,
+  "offset": 211
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"\" key should be a constant",
+  "file": "a.go",
+  "line": 17,
+  "column": 14,
+  "offset": 231
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"\" key should be a constant",
+  "file": "a.go",
+  "line": 18,
+  "column": 14,
+  "offset": 256
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"attr\" key should be a constant",
+  "file": "a.go",
+  "line": 19,
+  "column": 23,
+  "offset": 289
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"grp\" key should be a constant",
+  "file": "a.go",
+  "line": 21,
+  "column": 25,
+  "offset": 355
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"inner\" key should be a constant",
+  "file": "a.go",
+  "line": 21,
+  "column": 41,
+  "offset": 371
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"inner2\" key should be a constant",
+  "file": "a.go",
+  "line": 22,
+  "column": 29,
+  "offset": 413
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"anyk\" key should be a constant",
+  "file": "a.go",
+  "line": 23,
+  "column": 23,
+  "offset": 449
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"sk\" key should be a constant",
+  "file": "a.go",
+  "line": 23,
+  "column": 47,
+  "offset": 473
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"bk\" key should be a constant",
+  "file": "a.go",
+  "line": 23,
+  "column": 69,
+  "offset": 495
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"dk\" key should be a constant",
+  "file": "a.go",
+  "line": 23,
+  "column": 96,
+  "offset": 522
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"composite\" key should be a constant",
+  "file": "a.go",
+  "line": 24,
+  "column": 29,
+  "offset": 560
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"raw\" key should be a constant",
+  "file": "a.go",
+  "line": 26,
+  "column": 14,
+  "offset": 670
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"odd\" key should be a constant",
+  "file": "a.go",
+  "line": 28,
+  "column": 14,
+  "offset": 712
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"k1\" key should be a constant",
+  "file": "a.go",
+  "line": 29,
+  "column": 14,
+  "offset": 732
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"k2\" key should be a constant",
+  "file": "a.go",
+  "line": 29,
+  "column": 23,
+  "offset": 741
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"t\" key should be a constant",
+  "file": "a.go",
+  "line": 30,
+  "column": 17,
+  "offset": 763
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"w\" key should be a constant",
+  "file": "a.go",
+  "line": 31,
+  "column": 9,
+  "offset": 779
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"x\" key should be a constant",
+  "file": "a.go",
+  "line": 32,
+  "column": 31,
+  "offset": 827
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"lg\" key should be a constant",
+  "file": "a.go",
+  "line": 33,
+  "column": 34,
+  "offset": 868
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"la\" key should be a constant",
+  "file": "a.go",
+  "line": 34,
+  "column": 48,
+  "offset": 924
+ }
+]

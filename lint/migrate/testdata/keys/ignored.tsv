@@ -6,7 +6,6 @@ v2	issues.fix	#496	accepted and ignored; to read or note
 v2	linters.exclusions.generated	#467	exclusions.generated is not applied
 v2	linters.exclusions.paths-except	#496	accepted and ignored; to read or note
 v2	linters.exclusions.warn-unused	#496	accepted and ignored; to read or note
-v2	linters.settings.depguard.rules.<k>.list-mode	#425	the depguard list-mode is not read
 v2	linters.settings.nolintlint.allow-no-explanation	#341	the nolintlint option is not read
 v2	output.formats.checkstyle.path	#496	accepted and ignored; to read or note
 v2	output.formats.code-climate.path	#496	accepted and ignored; to read or note
@@ -26,15 +25,12 @@ v2	output.formats.text.print-linter-name	#496	accepted and ignored; to read or n
 v2	output.path-mode	#496	accepted and ignored; to read or note
 v2	output.path-prefix	#496	accepted and ignored; to read or note
 v2	output.show-stats	#496	accepted and ignored; to read or note
-v2	output.sort-order	#496	accepted and ignored; to read or note
 v2	run.allow-parallel-runners	#496	accepted and ignored; to read or note
 v2	run.allow-serial-runners	#496	accepted and ignored; to read or note
 v2	run.concurrency	#496	accepted and ignored; to read or note
 v2	run.enable-build-vcs	#496	accepted and ignored; to read or note
 v2	run.issues-exit-code	#470	not applied
 v2	run.modules-download-mode	#496	accepted and ignored; to read or note
-v2	run.relative-path-mode	#496	accepted and ignored; to read or note
-v2	run.timeout	#496	accepted and ignored; to read or note
 v2	severity.rules[].path-except	#496	accepted and ignored; to read or note
 v1	issues.exclude-case-sensitive	#496	accepted and ignored; to read or note
 v1	issues.exclude-dirs-use-default	#496	accepted and ignored; to read or note
@@ -43,7 +39,6 @@ v1	issues.exclude-generated-strict	#467	exclusions.generated is not applied
 v1	issues.exclude-use-default	#468	the predefined exclusion presets are not applied
 v1	issues.fix	#496	accepted and ignored; to read or note
 v1	issues.include	#496	accepted and ignored; to read or note
-v1	linters-settings.depguard.rules.<k>.list-mode	#425	the depguard list-mode is not read
 v1	linters-settings.gosimple.go	#470	not applied
 v1	linters-settings.nolintlint.allow-no-explanation	#341	the nolintlint option is not read
 v1	linters-settings.staticcheck.go	#470	not applied
@@ -64,7 +59,6 @@ v1	output.path-prefix	#496	accepted and ignored; to read or note
 v1	output.print-issued-lines	#496	accepted and ignored; to read or note
 v1	output.print-linter-name	#496	accepted and ignored; to read or note
 v1	output.show-stats	#496	accepted and ignored; to read or note
-v1	output.sort-order	#496	accepted and ignored; to read or note
 v1	output.sort-results	#496	accepted and ignored; to read or note
 v1	output.uniq-by-line	#496	accepted and ignored; to read or note
 v1	run.allow-parallel-runners	#496	accepted and ignored; to read or note
@@ -72,8 +66,6 @@ v1	run.allow-serial-runners	#496	accepted and ignored; to read or note
 v1	run.concurrency	#496	accepted and ignored; to read or note
 v1	run.issues-exit-code	#470	not applied
 v1	run.modules-download-mode	#496	accepted and ignored; to read or note
-v1	run.relative-path-mode	#496	accepted and ignored; to read or note
-v1	run.timeout	#496	accepted and ignored; to read or note
 v1	severity.case-sensitive	#496	accepted and ignored; to read or note
 v1	severity.rules[].path-except	#496	accepted and ignored; to read or note
 v1	linters-settings.gosmopolitan.ignore-tests	#431	golangci-lint 2.15.0 ignores it and lints test files either way (spec cases 33, 34); its v1 meaning is not verifiable on 2.15.0

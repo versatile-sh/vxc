@@ -6,9 +6,9 @@ source: "docs/vxlint.schema.json"
 
 {/* i18n-meta:a55a7f8edb79 */}
 
-{/* i18n-section:3cef393645d2 */}
+{/* i18n-section:645e80f3d57c */}
 
-O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adicione esta linha no topo para completar e validar em editores que usam o servidor de linguagem YAML:
+O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adicione esta linha no topo para completação e validação em editores que usam o YAML language server:
 
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
@@ -19,7 +19,7 @@ O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adici
 | `extends` | lista de strings | Arquivos de configuração, relativos a este arquivo, e presets embutidos como vxc:recommended, mesclados em ordem; um posterior vence, e este arquivo vence todos eles. |
 | `categories` | mapa | Nível de cada regra de uma categoria. A entrada própria de uma regra em rules vence a sua categoria; um override vence as duas. |
 | `settings` | mapa | Configurações que as regras leem. |
-| `rules` | mapa de id da regra para nível | Nível de cada regra; uma regra que não está listada assume o nível da sua categoria, senão fica ativa em error, exceto nolint-unused e as regras de perf, que ficam desligadas. |
+| `rules` | mapa de id da regra para nível | Nível de cada regra; uma regra que não está listada assume o nível da sua categoria, senão fica ativa em error, exceto nolint-unused, max-line-length, blank-assign, named-result, import-policy e as regras de perf, que ficam desligadas. |
 | `options` | mapa | Opções de uma regra, sob o id da regra. Uma lista que você der substitui a lista padrão, não a estende. |
 | `overrides` | lista de objetos | Aplicados em ordem; o último override correspondente vence. Um override define níveis de regras e opções de regras. |
 | `full-parse` | booleano | Faz o parse de todo corpo de função para a árvore, mesmo quando nenhuma regra o lê; um erro de sintaxe dentro de um corpo é reportado de qualquer forma. |
@@ -34,8 +34,8 @@ O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adici
 | `typed-engine` | `auto` \| `inprocess` \| `subprocess` \| `daemon` \| `off` | Configurável: onde os analisadores tipados rodam. auto (o padrão) é inprocess quando o binário inclui o motor tipado e subprocess quando não inclui; inprocess roda no processo do vxlint; subprocess em um processo separado do motor tipado por execução; daemon em um daemon em segundo plano que mantém o cache tipado em memória; off não roda. As flags -typed-engine e VXLINT_TYPED_ENGINE vencem. |
 | `typed-executable` | string | Configurável: o executável do motor tipado que subprocess e daemon iniciam, relativo à pasta deste arquivo. Padrão: o binário em execução quando ele inclui o motor tipado; senão vxlint-typed ao lado dele; senão vxlint-typed no PATH. As flags -typed-executable e VXLINT_TYPED_EXECUTABLE vencem. |
 | `exclude` | lista de strings | Globs de arquivos que não são analisados, ancorados na pasta da configuração. |
-| `exclude-regexp` | lista de strings | Expressões regulares testadas em qualquer ponto do caminho com barras de um arquivo, relativo à pasta da configuração, como o golangci-lint testa exclusions.paths; um arquivo que casa não é analisado. |
-| `exclusions` | lista de objetos | Achados descartados, como faz uma regra de exclusão do golangci-lint. Todo campo que você definir precisa casar; as expressões não são ancoradas e diferenciam maiúsculas; sem linters, uma regra cobre todos os linters. |
+| `exclude-regexp` | lista de strings | Expressões regulares casadas em qualquer ponto do caminho com barras de um arquivo, relativo à pasta da configuração, como o golangci-lint casa exclusions.paths; um arquivo que casa não é analisado. |
+| `exclusions` | lista de objetos | Achados descartados, como faz uma regra de exclusão do golangci-lint. Todo campo que você define precisa casar; as expressões não são ancoradas e diferenciam maiúsculas de minúsculas; sem linters, a regra cobre todos os linters. |
 
 {/* i18n-section:8aae9acedfae */}
 
@@ -82,15 +82,15 @@ settings:
   module-prefixes: [github.com/acme]
 ```
 
-{/* i18n-section:ffa2eb831a4a */}
+{/* i18n-section:45897e4c20b4 */}
 
 ## `rules`
 
-Tipo: mapa de id de regra para nível.
+Tipo: mapa de id da regra para nível.
 
-Nível de cada regra; uma regra que não está listada assume o nível da categoria, senão fica ativa em error, exceto nolint-unused e as regras perf, que ficam off.
+Nível de cada regra; uma regra que não está listada assume o nível da categoria, senão fica ativa em error, exceto nolint-unused, max-line-length, blank-assign, named-result, import-policy e as regras perf, que ficam off.
 
-Ids de regra: [`doc-comment`](/docs/guide/linter/rules/doc-comment), [`adr-ref`](/docs/guide/linter/rules/adr-ref), [`clock-seam`](/docs/guide/linter/rules/clock-seam), [`env-root`](/docs/guide/linter/rules/env-root), [`layout`](/docs/guide/linter/rules/layout), [`no-init`](/docs/guide/linter/rules/no-init), [`forbid-call`](/docs/guide/linter/rules/forbid-call), [`deny-import`](/docs/guide/linter/rules/deny-import), [`slice-remove-in-loop`](/docs/guide/linter/rules/slice-remove-in-loop), [`regexp-on-hot-path`](/docs/guide/linter/rules/regexp-on-hot-path), [`fmt-on-hot-path`](/docs/guide/linter/rules/fmt-on-hot-path), [`nolint-unused`](/docs/guide/linter/rules/nolint-unused).
+Ids de regra: [`doc-comment`](/docs/guide/linter/rules/doc-comment), [`adr-ref`](/docs/guide/linter/rules/adr-ref), [`clock-seam`](/docs/guide/linter/rules/clock-seam), [`env-root`](/docs/guide/linter/rules/env-root), [`layout`](/docs/guide/linter/rules/layout), [`no-init`](/docs/guide/linter/rules/no-init), [`forbid-call`](/docs/guide/linter/rules/forbid-call), [`deny-import`](/docs/guide/linter/rules/deny-import), [`slice-remove-in-loop`](/docs/guide/linter/rules/slice-remove-in-loop), [`regexp-on-hot-path`](/docs/guide/linter/rules/regexp-on-hot-path), [`fmt-on-hot-path`](/docs/guide/linter/rules/fmt-on-hot-path), [`max-line-length`](/docs/guide/linter/rules/max-line-length), [`blank-assign`](/docs/guide/linter/rules/blank-assign), [`named-result`](/docs/guide/linter/rules/named-result), [`import-policy`](/docs/guide/linter/rules/import-policy), [`nolint-unused`](/docs/guide/linter/rules/nolint-unused).
 
 ```yaml
 rules:
@@ -98,18 +98,18 @@ rules:
   nolint-unused: warn
 ```
 
-{/* i18n-section:6ab083911f96 */}
+{/* i18n-section:6c30955db13d */}
 
 ## `options`
 
 Tipo: mapa.
 
-Opções de uma regra, sob o id da regra. Uma lista que você informa substitui a lista padrão, não a estende.
+Opções de uma regra, sob o id da regra. Uma lista que você informa substitui a lista padrão; ela não a estende.
 
 | Regra | Opção | Tipo | Descrição |
 |---|---|---|---|
-| [`clock-seam`](/docs/guide/linter/rules/clock-seam#options) | `allow-dirs` | lista de strings | Pastas de nível superior, além dos pacotes main, onde a chamada é permitida. Substitui app e cmd. |
-| [`env-root`](/docs/guide/linter/rules/env-root#options) | `allow-dirs` | lista de strings | Pastas de nível superior, além dos pacotes main, onde a chamada é permitida. Substitui app e cmd. |
+| [`clock-seam`](/docs/guide/linter/rules/clock-seam#options) | `allow-dirs` | lista de strings | Pastas de primeiro nível, além dos pacotes main, onde a chamada é permitida. Substitui app e cmd. |
+| [`env-root`](/docs/guide/linter/rules/env-root#options) | `allow-dirs` | lista de strings | Pastas de primeiro nível, além dos pacotes main, onde a chamada é permitida. Substitui app e cmd. |
 | [`layout`](/docs/guide/linter/rules/layout#options) | `forbidden-folders` | lista de strings | Nomes de pasta fora do layout. Substitui a lista compartilhada. |
 | [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `patterns` | lista de objetos | Substitui os padrões compartilhados. |
 | [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `exclude-dirs` | lista de strings | Pastas onde as chamadas são permitidas. Substitui app e cmd. |
@@ -117,11 +117,18 @@ Opções de uma regra, sob o id da regra. Uma lista que você informa substitui 
 | [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `tests` | booleano | Verifica arquivos _test.go, como o run.tests do golangci-lint faz. O padrão é true. |
 | [`regexp-on-hot-path`](/docs/guide/linter/rules/regexp-on-hot-path#options) | `hot` | lista de strings | Funções quentes, em que toda chamada do tipo é reportada: import/path para um pacote inteiro, import/path.Func ou import/path.Type.Method. |
 | [`fmt-on-hot-path`](/docs/guide/linter/rules/fmt-on-hot-path#options) | `hot` | lista de strings | Funções quentes, em que toda chamada do tipo é reportada: import/path para um pacote inteiro, import/path.Func ou import/path.Type.Method. |
+| [`max-line-length`](/docs/guide/linter/rules/max-line-length#options) | `line-length` | inteiro | O maior comprimento de linha permitido, em caracteres: cada runa conta uma, cada tab conta tab-width. O padrão é 120. |
+| [`max-line-length`](/docs/guide/linter/rules/max-line-length#options) | `tab-width` | inteiro | Quanto conta um tab. O padrão é 1. |
+| [`blank-assign`](/docs/guide/linter/rules/blank-assign#options) | `max-blank-identifiers` | inteiro | O máximo de identificadores em branco que uma atribuição diretamente no corpo de uma função pode ter. Padrão 2; um valor negativo reporta toda atribuição assim, como o dogsled do golangci-lint. |
+| [`named-result`](/docs/guide/linter/rules/named-result#options) | `report-error-in-defer` | booleano | Também reporta um resultado de erro que uma função literal com defer referencia e a função atribui. |
+| [`named-result`](/docs/guide/linter/rules/named-result#options) | `allow-unused-named-returns` | booleano | Reporta um resultado nomeado só quando o corpo o referencia ou um return sem valores o preenche. |
+| [`import-policy`](/docs/guide/linter/rules/import-policy#options) | `relative-path-mode` | `cfg` \| `gomod` \| `wd` \| `gitroot` | O que $\{base-path\} significa num glob de files: a pasta da configuração (cfg, o padrão), a pasta do go.mod do arquivo (gomod), a pasta da execução (wd) ou a raiz do git (gitroot). |
+| [`import-policy`](/docs/guide/linter/rules/import-policy#options) | `policies` | mapa | Políticas nomeadas; sem nenhuma, a política Main permite só a biblioteca padrão. |
 | [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `allow-unused` | booleano | Não reporta uma diretiva que não silencia nada, como o allow-unused do nolintlint. |
 | [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `require-explanation` | booleano | Reporta uma diretiva sem explicação depois de um segundo //, como o require-explanation do nolintlint. |
-| [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `require-specific` | booleano | Reporta uma diretiva simples ou que começa com all, como o require-specific do nolintlint. |
-| [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `allow-no-explanation` | lista de strings | Nomes de linters que podem ficar sem explicação; só é lido com require-explanation. |
-| [`deny-import`](/docs/guide/linter/rules/deny-import#options) | `lists` | lista de objetos | Substitui as listas de proibição compartilhadas. |
+| [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `require-specific` | booleano | Reporta uma diretiva sem nada ou que começa com all, como o require-specific do nolintlint. |
+| [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `allow-no-explanation` | lista de strings | Nomes de linters que podem ser escritos sem explicação; só é lido com require-explanation. |
+| [`deny-import`](/docs/guide/linter/rules/deny-import#options) | `lists` | lista de objetos | Substitui as listas de bloqueio compartilhadas. |
 
 Os padrões e o formato de cada lista estão na página da regra.
 

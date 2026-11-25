@@ -1,0 +1,3 @@
+module spec.example/imp
+
+go 1.24

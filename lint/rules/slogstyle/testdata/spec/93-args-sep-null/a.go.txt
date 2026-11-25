@@ -1,0 +1,52 @@
+package p
+
+import (
+	"log/slog"
+)
+
+func f(l *slog.Logger) {
+	l.Info("m", "a", 1, "b", 2)
+	l.Info("m",
+		"a", 1,
+		"b", 2,
+	)
+	l.Info("m",
+		"a", 1, "b", 2,
+	)
+	l.Info("m",
+		"a", 1,
+		"b", 2, "c", 3,
+	)
+	l.Info("m", "a", 1)
+	l.Info("m",
+		"a", 1)
+	l.Info("m", slog.Int("a", 1), slog.Int("b", 2))
+	l.Info("m",
+		slog.Int("a", 1),
+		slog.Int("b", 2),
+	)
+	l.Info("m",
+		"a",
+		1,
+	)
+	l.Info("m", "a",
+		1)
+	l.Info(
+		"m", "a", 1,
+	)
+	l.Info(
+		"m",
+		"a", 1,
+		slog.Int("b", 2), slog.Int("c", 3),
+	)
+	l.Info("m", slog.Group("g", "x", 1, "y", 2))
+	l.Info("m",
+		slog.Group("g",
+			"x", 1, "y", 2),
+	)
+	l.Info("m", "a")
+	l.Info("m", "a", 1, "b")
+	l.Log(nil, slog.LevelInfo, "m", "a", 1, "b", 2)
+	l.Info("m", "a", 1,
+		"b", 2)
+}

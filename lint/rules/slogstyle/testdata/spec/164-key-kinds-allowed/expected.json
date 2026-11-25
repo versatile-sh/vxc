@@ -1,0 +1,18 @@
+[
+ {
+  "linter": "sloglint",
+  "text": "the \"Bad-Key\" key is not allowed and should not be used",
+  "file": "a.go",
+  "line": 20,
+  "column": 14,
+  "offset": 257
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"Bad-Key\" key is not allowed and should not be used",
+  "file": "a.go",
+  "line": 30,
+  "column": 23,
+  "offset": 485
+ }
+]

@@ -1,0 +1,2 @@
+a.go:4:2: could not import golang.org/x/exp/slog (a.go:4:2: no required module provides package golang.org/x/exp/slog; to add it:
+	go get golang.org/x/exp/slog) (typecheck)

@@ -1,0 +1,8 @@
+a.go:21:9: message should be a string literal or a constant (sloglint)
+a.go:22:9: message should be a string literal or a constant (sloglint)
+a.go:23:9: message should be a string literal or a constant (sloglint)
+a.go:24:9: message should be a string literal or a constant (sloglint)
+a.go:25:9: message should be a string literal or a constant (sloglint)
+a.go:26:9: message should be a string literal or a constant (sloglint)
+a.go:29:9: message should be a string literal or a constant (sloglint)
+a.go:31:12: message should be a string literal or a constant (sloglint)

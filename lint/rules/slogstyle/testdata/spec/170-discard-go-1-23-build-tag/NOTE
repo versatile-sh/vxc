@@ -1,0 +1,1 @@
+go 1.23 module with a //go:build go1.24 file.

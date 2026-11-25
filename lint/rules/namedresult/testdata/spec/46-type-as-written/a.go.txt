@@ -1,0 +1,45 @@
+package p
+
+import (
+	str "strings"
+	xhttp "net/http"
+	"io"
+	"fmt"
+)
+
+type Pair[K, V any] struct{ k K; v V }
+
+func Alias() (r str.Builder) { return }
+func Alias2() (r xhttp.Handler) { return }
+func Plain() (r io.Reader) { return }
+func Grouped() (r []struct{ a, b int }) { return }
+func GroupedFunc() (r func(a, b int)) { return }
+func Chan() (r chan (<-chan int)) { return }
+func Parens() (r (int)) { return }
+func ParenPtr() (r *(int)) { return }
+func Generic() (r Pair[str.Builder, map[string][]int]) { return }
+func Unsorted() (r interface{ Z(); A(x, y int) error }) { return }
+func Tagged() (r struct{ A int `json:"a"`; B, C string `x:"y"` }) { return }
+func Array() (r [2 + 3]int) { return }
+func Variadic() (r func(a ...int)) { return }
+func Embedded() (r interface{ io.Reader; fmt.Stringer }) { return }
+func Multi() (r struct {
+	A int
+	B, C string
+	D func(
+		x, y int,
+	)
+}) {
+	return
+}
+func MultiIface() (r interface {
+	Z()
+	A()
+}) {
+	return
+}
+func Anon() (r struct{}) { return }
+func EmptyIface() (r interface{}) { return }
+func Both() (a, b int, c string) { return }
+func Lines() (a,
+	b int) { return }

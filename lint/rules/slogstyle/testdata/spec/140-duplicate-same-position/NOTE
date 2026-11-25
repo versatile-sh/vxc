@@ -1,0 +1,1 @@
+Several diagnostics on one position keep their order; uniq-by-line collapses them.

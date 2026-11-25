@@ -1,0 +1,22 @@
+//go:build go1.24
+
+package p
+
+import (
+	"io"
+	"log/slog"
+	"os"
+)
+
+func f() {
+	_ = slog.New(slog.NewJSONHandler(io.Discard, nil))
+	_ = slog.New(slog.NewTextHandler(io.Discard, nil))
+	_ = slog.NewJSONHandler(io.Discard, nil)
+	_ = slog.NewTextHandler(io.Discard, nil)
+	_ = slog.NewJSONHandler(io.Discard, &slog.HandlerOptions{})
+	_ = slog.NewTextHandler(io.Discard, &slog.HandlerOptions{Level: slog.LevelDebug})
+	_ = slog.NewJSONHandler(os.Stdout, nil)
+	var w io.Writer = io.Discard
+	_ = slog.NewJSONHandler(w, nil)
+	_ = slog.New(slog.DiscardHandler)
+}

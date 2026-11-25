@@ -1,0 +1,22 @@
+package p
+
+import (
+	"log/slog"
+)
+
+const t = "time"
+
+func f(l *slog.Logger) {
+	l.Info("m", "time", 1)
+	l.Info("m", "level", 1)
+	l.Info("m", "msg", 1)
+	l.Info("m", "source", 1)
+	l.Info("m", "Time", 1)
+	l.Info("m", "ok", 1)
+	l.Info("m", t, 1)
+	l.Info("m", slog.Int("time", 1))
+	l.Info("m", slog.Group("time", slog.Int("level", 1)))
+	l.Info("m", slog.Any("msg", 1))
+	l.With("source", 1).Info("m")
+	l.Info("m", slog.Attr{Key: "time"})
+}

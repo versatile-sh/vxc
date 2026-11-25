@@ -1,0 +1,8 @@
+package p
+
+import s "log/slog"
+
+func f(l *s.Logger) {
+	s.Info("Msg", "a-b", 1)
+	l.Info("Msg", "a-b", 1)
+}

@@ -1,0 +1,210 @@
+[
+ {
+  "linter": "sloglint",
+  "text": "key-value pairs and attributes should not be mixed",
+  "file": "a.go",
+  "line": 11,
+  "column": 16,
+  "offset": 134
+ },
+ {
+  "linter": "sloglint",
+  "text": "arguments should be put on separate lines",
+  "file": "a.go",
+  "line": 11,
+  "column": 16,
+  "offset": 134
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"a\" key should be a constant",
+  "file": "a.go",
+  "line": 11,
+  "column": 25,
+  "offset": 143
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"b\" key should be a constant",
+  "file": "a.go",
+  "line": 11,
+  "column": 34,
+  "offset": 152
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"a\" key should be a constant",
+  "file": "a.go",
+  "line": 12,
+  "column": 16,
+  "offset": 175
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"G\" key should be a constant",
+  "file": "a.go",
+  "line": 12,
+  "column": 37,
+  "offset": 196
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 12,
+  "column": 37,
+  "offset": 196
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"c\" key should be a constant",
+  "file": "a.go",
+  "line": 12,
+  "column": 54,
+  "offset": 213
+ },
+ {
+  "linter": "sloglint",
+  "text": "arguments should be put on separate lines",
+  "file": "a.go",
+  "line": 12,
+  "column": 66,
+  "offset": 225
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"e\" key should be a constant",
+  "file": "a.go",
+  "line": 12,
+  "column": 66,
+  "offset": 225
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"g\" key should be a constant",
+  "file": "a.go",
+  "line": 13,
+  "column": 25,
+  "offset": 259
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"h\" key should be a constant",
+  "file": "a.go",
+  "line": 14,
+  "column": 14,
+  "offset": 277
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"i\" key should be a constant",
+  "file": "a.go",
+  "line": 14,
+  "column": 30,
+  "offset": 293
+ },
+ {
+  "linter": "sloglint",
+  "text": "arguments should be put on separate lines",
+  "file": "a.go",
+  "line": 14,
+  "column": 36,
+  "offset": 299
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"j\" key should be a constant",
+  "file": "a.go",
+  "line": 14,
+  "column": 47,
+  "offset": 310
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"\" key should be a constant",
+  "file": "a.go",
+  "line": 15,
+  "column": 17,
+  "offset": 334
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"\" key should be a constant",
+  "file": "a.go",
+  "line": 16,
+  "column": 20,
+  "offset": 361
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"Pos-key\" key should be a constant",
+  "file": "a.go",
+  "line": 17,
+  "column": 16,
+  "offset": 386
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 17,
+  "column": 16,
+  "offset": 386
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"Named-key\" key should be a constant",
+  "file": "a.go",
+  "line": 18,
+  "column": 21,
+  "offset": 435
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 18,
+  "column": 21,
+  "offset": 435
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"Elided-key\" key should be a constant",
+  "file": "a.go",
+  "line": 19,
+  "column": 19,
+  "offset": 466
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 19,
+  "column": 19,
+  "offset": 466
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"x\" key should be a constant",
+  "file": "a.go",
+  "line": 20,
+  "column": 46,
+  "offset": 544
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"Dur-key\" key should be a constant",
+  "file": "a.go",
+  "line": 21,
+  "column": 20,
+  "offset": 572
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 21,
+  "column": 20,
+  "offset": 572
+ }
+]

@@ -1,0 +1,2 @@
+a.go:6:1: The line is 30 characters long, which exceeds the maximum of 10 characters. (lll)
+a.go:9:1: The line is 33 characters long, which exceeds the maximum of 10 characters. (lll)

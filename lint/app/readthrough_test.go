@@ -15,7 +15,7 @@ func TestGolangciReadThrough(t *testing.T) {
 	}{
 		{"only its linters run", "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\n", "init.go:3:1:", ""},
 		{"nothing mapped runs no rule", "version: \"2\"\nlinters:\n  default: none\n  enable: [whitespace]\n", "", "delegated to golangci-lint: whitespace"},
-		{"a missing linter is named", "version: \"2\"\nlinters:\n  default: none\n  enable: [dogsled, gochecknoinits]\n", "init.go:3:1:", "delegated to golangci-lint: dogsled"},
+		{"a missing linter is named", "version: \"2\"\nlinters:\n  default: none\n  enable: [whitespace, gochecknoinits]\n", "init.go:3:1:", "delegated to golangci-lint: whitespace"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -296,4 +296,39 @@ func sameLimit(extra string) string {
 		return ""
 	}
 	return "  max-same-issues: 0\n"
+}
+
+func TestGolangciDelegationIgnoresUserOutputFormats(t *testing.T) {
+	if _, err := exec.LookPath("golangci-lint"); testing.Short() || err != nil {
+		t.Skip("golangci-lint is not installed")
+	}
+	src := "package m\n\nfunc f(a bool) int {\n\tif a {\n\t\tprintln()\n\t\treturn 1\n\t}\n\treturn 2\n}\n"
+	cases := []struct{ name, output string }{
+		{"text to stdout", "output:\n  formats:\n    text:\n      path: stdout\n"},
+		{"tab to stdout", "output:\n  formats:\n    tab:\n      path: stdout\n"},
+		{"json to stderr", "output:\n  formats:\n    json:\n      path: stderr\n"},
+	}
+	var plain string
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			dir := module(t)
+			write(t, dir, map[string]string{
+				".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [nlreturn]\n" + c.output,
+				"d.go":          src,
+			})
+			out, errOut, err := lintIn(dir)
+			out = strings.ReplaceAll(out, dir, "")
+			if failed(err) {
+				t.Fatalf("%v: %s", err, errOut)
+			}
+			if !strings.Contains(out, "d.go:6:3: return with no blank line before") {
+				t.Fatalf("stdout %q, want the nlreturn finding; stderr %s", out, errOut)
+			}
+			if plain == "" {
+				plain = out
+			} else if out != plain {
+				t.Fatalf("stdout %q differs from %q", out, plain)
+			}
+		})
+	}
 }

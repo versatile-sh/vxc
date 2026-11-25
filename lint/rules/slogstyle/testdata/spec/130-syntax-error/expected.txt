@@ -1,0 +1,3 @@
+a.go:1: : # example.com/p
+./b.go:3:9: syntax error: unexpected {, expected ) (typecheck)
+b.go:3:9: expected ')', found '{' (typecheck)

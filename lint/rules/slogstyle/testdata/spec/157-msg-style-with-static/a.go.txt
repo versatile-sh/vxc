@@ -1,0 +1,25 @@
+package p
+
+import (
+	"fmt"
+	"log/slog"
+)
+
+const U = "Upper"
+const (
+	L2 = "lower"
+	M  = L2 + "Sup"
+)
+
+func f(l *slog.Logger, v string) {
+	l.Info(U)
+	l.Info(M)
+	l.Info("Up" + "per")
+	l.Info("lo" + "wer")
+	l.Info(v)
+	l.Info("Up" + v)
+	l.Info(("Parenthesised"))
+	l.Info(fmt.Sprint("Up"))
+	l.Info(string("Up"))
+	l.Info(slog.LevelInfo.String())
+}

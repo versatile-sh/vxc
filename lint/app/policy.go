@@ -87,6 +87,7 @@ func parseSection(sec config.Section, warn io.Writer) (*rules.Config, *delegatio
 
 func golangci(dir, modRoot string, warn io.Writer) (*rules.Config, *delegation, string, error) {
 	cfg, d, err := readThrough(dir, modRoot, warn)
+	err = asConfigError(err)
 	if d == nil {
 		return cfg, nil, "none: built-in defaults", err
 	}
@@ -118,6 +119,9 @@ func readThrough(dir, modRoot string, warn io.Writer) (*rules.Config, *delegatio
 }
 
 func selectRules(spec string, cfg *rules.Config) ([]port.SyntaxRule, *rules.Config, error) {
+	if cfg != nil && cfg.Options.ImportPolicy.GoRoot == "" {
+		cfg.Options.ImportPolicy.GoRoot = os.Getenv("GOROOT")
+	}
 	all, err := rules.BuildFor(cfg)
 	if err != nil {
 		return nil, nil, err

@@ -1,0 +1,37 @@
+package p
+
+import (
+	"context"
+	"log/slog"
+	"net/http"
+)
+
+type T struct{ l *slog.Logger }
+
+func (t *T) unnamed(context.Context) {
+	t.l.Info("m")
+}
+
+func (t *T) blank(_ context.Context) {
+	t.l.Info("m")
+}
+
+func request(l *slog.Logger) func(*http.Request) {
+	return func(*http.Request) {
+		l.Info("m")
+	}
+}
+
+func named(l *slog.Logger, _ *http.Request) {
+	l.Info("m")
+}
+
+func mixed(l *slog.Logger) {
+	f := func(context.Context, int) {
+		l.Info("m")
+	}
+	g := func(ctx context.Context, _ int) {
+		l.Info("m")
+	}
+	_, _ = f, g
+}

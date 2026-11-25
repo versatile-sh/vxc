@@ -1,12 +1,12 @@
 # Configuration
 
-`vxlint` runs with no configuration: every rule is on at `error`, with the shared defaults, except `nolint-unused` and the `perf` rules, which a file or `-rules` turns on. A `.vxlint.yml` changes the level of a rule or of a whole category, its options, the level and the options per file, shared settings, and the files that are skipped, and it can extend other files.
+`vxlint` runs with no configuration: every rule is on at `error`, with the shared defaults, except `nolint-unused`, `max-line-length`, `blank-assign`, `named-result`, `import-policy` and the `perf` rules, which a file or `-rules` turns on. A `.vxlint.yml` changes the level of a rule or of a whole category, its options, the level and the options per file, shared settings, and the files that are skipped, and it can extend other files.
 
 ## Where the file is
 
 `vxlint [dir]` looks for the `lint:` section of a `vxc.yml` (see [One file for the suite](#one-file-for-the-suite-vxcyml)), then for `.vxlint.yml` or `.vxlint.yaml`, in `dir` and then in each parent folder up to and including the module root (the folder of the nearest `go.mod`), and uses the first one it finds. `-config path` uses that file and skips the search. `-no-config` ignores any file. Giving both is an error. `dir` may also be written as a package pattern, `./...` or `dir/...`; the walk is always recursive. A file named `.gvlint.yml` is still read when a folder has no `.vxlint.yml`, with a deprecation warning on stderr.
 
-With no `.vxlint.yml` (and no `-config`, `-no-config`, `-rules` or `-typed`: those name what runs), vxlint runs a golangci-lint config directly: it reads the `.golangci.yml`, `.yaml`, `.toml` or `.json` that `vxlint migrate` would read (see [Migrating](#migrating)) and runs exactly what that translation enables, so a project needs no new file. `-config .golangci.yml` does the same for a named file. A `.vxlint.yml` wins when both exist. The linters and settings the config enables that vxlint does not run in full are listed on standard error as `vxlint: running <file>; not covered in full: ...`; every golangci-lint linter's status is in [linters-coverage.md](linters-coverage.md).
+With no `.vxlint.yml` (and no `-config`, `-no-config`, `-rules` or `-typed`: those name what runs), vxlint runs a golangci-lint config directly: it reads the `.golangci.yml`, `.yaml`, `.toml` or `.json` that `vxlint migrate` would read (see [Migrating](#migrating)) and runs exactly what that translation enables, so a project needs no new file. `-config .golangci.yml` does the same for a named file. A `.vxlint.yml` wins when both exist. A key that golangci-lint's schema does not know, at any level of the file, is ignored without a message, as `golangci-lint run` ignores it (only `golangci-lint config verify` rejects it, and vxlint does not reproduce that command; a `.vxlint.yml` still rejects an unknown key). The linters and settings the config enables that vxlint does not run in full are listed on standard error as `vxlint: running <file>; not covered in full: ...`; every golangci-lint linter's status is in [linters-coverage.md](linters-coverage.md).
 
 A linter the config enables that vxlint has nothing for is delegated: vxlint runs `golangci-lint run` on the same folder, in parallel with its own work, with a copy of the config whose linter list is narrowed to those linters (settings, exclusions, `issues` and the `formatters:` section stay as written; the copy sits next to the config for the run and is removed after it), and merges the findings into its output under the golangci-lint linter name, so the config loses no coverage. The formatters of a version 2 config are delegated the same way. A version 1 config works with either golangci-lint: version 1 runs it as is, version 2 runs it after `golangci-lint migrate` on a temporary copy. Without `golangci-lint` on the `PATH` the run stops with exit 2 and names the linters; `-delegate=false` runs without them. `revive`, `godoclint`, `forbidigo` and `depguard` are delegated too when the config uses what their native rule does not cover (any revive rule, godoclint, a forbidigo `pkg` filter or `analyze-types`, a depguard `allow` list), so their findings are golangci-lint's own. Delegated linters are named on standard error (`delegated to golangci-lint: ...`), and with `-delegate=false` as not run. Settings vxlint does not read are listed as `not covered in full`.
 
@@ -60,7 +60,7 @@ Precedence, highest first:
 | The tool's section of `vxc.yml` | yes | yes | yes |
 | The per-tool file | `.vxlint.yml` (`.gvlint.yml` with a warning) | `.vxfmt.yml` | `.vxtest.yml` |
 | golangci-lint config | `.golangci.yml`, read through | none | none |
-| Built-in defaults | every rule at `error`, except `nolint-unused` and the `perf` rules | gofmt with `-s` | the flag defaults |
+| Built-in defaults | every rule at `error`, except `nolint-unused`, `blank-assign`, `named-result`, `import-policy` and the `perf` rules | gofmt with `-s` | the flag defaults |
 
 A section wins whole: when `vxc.yml` has a `lint:` section, a `.vxlint.yml` the search also finds is not read, not merged, and the run prints `warning: <file> is ignored` on stderr. Merging two files key by key would make the effective config hard to see; put `extends: [.vxlint.yml]` in the section to build on the old file. A `vxc.yml` without the tool's section is skipped and the search goes on up to the next `vxc.yml`; with none, the tool reads its own file as before. A section wins over a per-tool file even when that file sits in a nearer folder. `-explain-config` prints the file each run uses, such as `vxlint: config /repo/vxc.yml (lint: section)`.
 
@@ -114,7 +114,7 @@ exclude:
 |---|---|
 | `extends` | A list of config files, relative to the file that names them, and built-in presets such as `vxc:recommended`; see Extends |
 | `categories` | Category to `off`, `warn` or `error`: the level of every rule in it; see Categories |
-| `rules` | Rule id to `off`, `warn` or `error`. A rule that is not listed takes the level of its category, else is on at `error`, except `nolint-unused` and the `perf` rules, which are off |
+| `rules` | Rule id to `off`, `warn` or `error`. A rule that is not listed takes the level of its category, else is on at `error`, except `nolint-unused`, `blank-assign`, `named-result`, `import-policy` and the `perf` rules, which are off |
 | `options` | Options of one rule, under the rule id; see below. A list you give replaces the default list, it does not extend it |
 | `overrides` | A list of `{files, rules, options}`. The levels and the options of every override whose globs match the file apply in order, and the last one wins; see Overrides |
 | `settings` | Shared settings that rules read; see Settings |
@@ -138,7 +138,7 @@ A rule that is `off` at the top level still runs for the files where an override
 
 ## Categories
 
-Every rule has one category. `categories` sets the level of all the rules in a category at once, and a rule's own entry under `rules` beats its category. The level of a rule for a file is, from lowest to highest precedence: the default (`error`, `off` for `nolint-unused` and the `perf` rules), its category, its entry under `rules`, then each matching override in order. `categories` is not allowed in an override.
+Every rule has one category. `categories` sets the level of all the rules in a category at once, and a rule's own entry under `rules` beats its category. The level of a rule for a file is, from lowest to highest precedence: the default (`error`, `off` for `nolint-unused`, `named-result`, `import-policy` and the `perf` rules), its category, its entry under `rules`, then each matching override in order. `categories` is not allowed in an override.
 
 | Rule | Category | Why |
 |---|---|---|
@@ -150,12 +150,16 @@ Every rule has one category. `categories` sets the level of all the rules in a c
 | `no-init` | `restriction` | It bans a language construct, `func init()` |
 | `forbid-call` | `restriction` | It bans the calls you list, `fmt.Print*` and `context.Background` by default |
 | `deny-import` | `restriction` | It bans the imports you list, mocks and second loggers by default |
+| `named-result` | `style` | A named result is a style choice, off until you ask for it, as `nonamedreturns` is outside golangci-lint's default set |
+| `import-policy` | `restriction` | It bans the imports the allow and deny lists of a policy refuse; off until a file or `-rules` turns it on, as golangci-lint leaves `depguard` out of its default set |
 | `nolint-unused` | `pedantic` | A stale directive is harmless, so it is off until you ask for it |
+| `blank-assign` | `pedantic` | Throwing most results of a call away hides what the call returns; off until a file or `-rules` turns it on, as golangci-lint leaves `dogsled` out of its default set |
+| `max-line-length` | `pedantic` | A long line is valid code that is harder to read and review; off until a file or `-rules` turns it on, as golangci-lint leaves `lll` out of its default set |
 | `slice-remove-in-loop` | `perf` | One removal per iteration copies the tail of the slice each time: quadratic |
 | `regexp-on-hot-path` | `perf` | A regular expression compiled per iteration, or matched in a function the profile names hot |
 | `fmt-on-hot-path` | `perf` | `fmt` formatting a loop repeats for nothing, or any `fmt` call in a function the profile names hot |
 
-The categories are `correctness` (code that is wrong), `suspicious` (code that is probably wrong or hides an input), `style`, `perf`, `restriction` (a construct the project bans) and `pedantic` (strict checks that can flag valid code). No rule is in `correctness` yet. The `perf` rules are off by default, even with no config: they matter on a path that runs often, and a file turns them on with `categories: {perf: warn}` or a rule entry.
+The categories are `correctness` (code that is wrong), `suspicious` (code that is probably wrong or hides an input), `style`, `perf`, `restriction` (a construct the project bans) and `pedantic` (strict checks that can flag valid code). No rule is in `correctness` yet. The `perf` rules, `max-line-length`, `blank-assign` and `import-policy` are off by default, even with no config: they matter on a path that runs often, and a file turns them on with `categories: {perf: warn}` or a rule entry.
 
 ```yaml
 categories: {restriction: warn, pedantic: off}
@@ -194,7 +198,7 @@ categories:
   pedantic: off
 ```
 
-That is `clock-seam` and `env-root` at `error`, `doc-comment` and the `perf` rules at `warn`; `layout`, `no-init`, `forbid-call`, `deny-import`, `adr-ref` and `nolint-unused` are off. With no config at all, every rule except `nolint-unused` and the `perf` rules is at `error`, as before.
+That is `clock-seam` and `env-root` at `error`, `doc-comment` and the `perf` rules at `warn`; `layout`, `no-init`, `forbid-call`, `deny-import`, `adr-ref`, `blank-assign`, `named-result` and `nolint-unused` are off, as are `max-line-length` and `import-policy`. With no config at all, every rule except `nolint-unused`, `max-line-length`, `blank-assign`, `named-result`, `import-policy` and the `perf` rules is at `error`, as before.
 
 ## Overrides
 
@@ -231,8 +235,14 @@ Globs are slash paths relative to the folder of the config file. `*`, `?` and `[
 | `forbid-call` | `patterns`: list of `{match, message}`; `match` is a regular expression tested on the qualified name such as `fmt.Println` | `^fmt\.Print.*$` and `^context\.(Background\|TODO)$` |
 | `forbid-call` | `exclude-dirs`, `exclude-files`: folders and file base names where the calls are allowed; generated files always are, and test files are checked unless `tests: false` | `[app, cmd]`, `[main.go]` |
 | `regexp-on-hot-path`, `fmt-on-hot-path` | `hot`: functions where every call of the kind is reported: `import/path` for a whole package, `import/path.Func` or `import/path.Type.Method`; function literals inside them count. Take the names from a CPU profile | `[]`: only loops are checked |
+| `blank-assign` | `max-blank-identifiers`: the most blank identifiers an assignment directly in a function body may hold; a negative value reports every such assignment | `2` |
 | `nolint-unused` | `allow-unused`, `require-explanation`, `require-specific`: booleans, `false` by default, as in `linters.settings.nolintlint`. `allow-unused` stops the report of a directive that silences nothing; `require-explanation` reports a directive with no `// reason` and `require-specific` a bare directive or one that starts with `all`, in the wording of nolintlint. `allow-no-explanation`: linter names that may go without an explanation, written exactly as in the directive. A malformed directive gets neither finding | all `false`, `[]` |
+| `named-result` | `report-error-in-defer`, `allow-unused-named-returns`: booleans, `false` by default, as in `linters.settings.nonamedreturns`. `report-error-in-defer` also reports an error result that a deferred function literal reads and the function assigns; `allow-unused-named-returns` reports a result only when the body references it or a naked return fills it | `false`, `false` |
 | `deny-import` | `lists`: list of `{name, files, skip-dirs, deny}`; `files` is `tests`, `sources` or `all`; `deny` is a list of `{pkg, message}` where `pkg` is an import path prefix, exact when it ends in `$` | `no-mocks` (tests) and `one-logger` (skips `cmd`) |
+| `max-line-length` | `line-length`: the longest line allowed, in characters; each rune counts one and each tab `tab-width`. A line starting with `//go:` or `import`, and an import block, are never reported | `120` |
+| `max-line-length` | `tab-width`: what one tab counts, 0 or more, wherever it is in the line | `1` |
+| `import-policy` | `policies`: map from a policy name to `{list-mode, files, allow, deny}`. `list-mode` is `original`, `strict` or `lax`; `files` is a list of `$all`, `$test`, `!` negations and globs matched against the absolute path of the file, with `${config-path}` and `${base-path}` replaced; `allow` is a list of import path prefixes, exact when they end in `$`, or `$gostd`; `deny` is a list of `{pkg, desc}`. An empty map holds the implicit policy `Main`, which allows only the standard library | none: the rule does nothing |
+| `import-policy` | `relative-path-mode`: what `${base-path}` is: `cfg` the folder of the configuration, `gomod` the folder of the file's `go.mod`, `wd` the run folder, `gitroot` the root of the git repository | `cfg` |
 
 The default `deny-import` lists, written as a config:
 
@@ -273,11 +283,14 @@ It looks in `dir` and in the module root, and in `.config/lint/` of each, for `.
 | Source | vxlint | Mapping |
 |---|---|---|
 | `gochecknoinits` | `no-init` | Complete |
+| `dogsled` | `blank-assign` | Complete: `max-blank-identifiers`, read as golangci-lint reads it (a quoted, hexadecimal or decimal number, a decimal truncated to an integer, `true` as 1, an empty string as 0, a value beyond int64 as the minimum int64, a negative value as always over); a value that is not a number is a configuration error |
+| `lll` | `max-line-length` | Complete: `line-length` and `tab-width`, read as golangci-lint reads them (a quoted, hexadecimal or decimal number, a decimal truncated to an integer, `true` as 1, an empty string as 0, a value beyond int64 as the minimum int64); a value that is not a number, or a negative `tab-width`, is a configuration error |
 | `forbidigo` | `forbid-call` | `forbid` patterns and messages. Partial with `analyze-types` (the package is resolved by import name) or a `pkg` filter; the default patterns also name builtins that are not matched |
-| `depguard` | `deny-import` | `deny` entries per rule; `files` of `$test` or `**/*_test.go` becomes `tests`, a negation `sources`, `!**/cmd/**` becomes `skip-dirs`. Partial with an `allow` list or another `files` filter |
+| `depguard` | `import-policy` | Complete: `rules` with `list-mode`, `files`, `allow` and `deny`, and `run.relative-path-mode`, decoded as golangci-lint decodes them (a name lower-cased, one string as a one-item list, numbers as strings, unknown keys ignored); a rule that is `{}` or null is dropped, and no rule at all is the implicit `Main`. A version 1 file with a `packages` list is still read as `deny-import` lists |
 | `revive` (`exported`, `package-comments`), `godoclint`, `stylecheck` or `staticcheck` with ST1000, ST1020, ST1021 or ST1022 | `doc-comment` | Partial: vxlint wants at most two lines and bans inline comments |
 | `govet` | `typed:` copylocks, errorsas, lostcancel, nilness, printf, unusedresult | The analyzers vxlint runs, from `enable-all`, `disable-all`, `enable` and `disable` (the default set gives the five of `go vet`'s defaults); Partial unless `disable-all` enables only those |
 | `staticcheck` | `typed: [staticcheck]`, or the listed SA checks | The SA checks of `checks` (default all); Partial in golangci-lint v2, whose staticcheck also runs the S, ST and QF checks |
+| `nonamedreturns` | `named-result` | `report-error-in-defer` and `allow-unused-named-returns`, decoded as golangci-lint decodes a bool (a string `strconv.ParseBool` rejects is a configuration error). Type names in the message are resolved from the file alone |
 | `nolintlint` | `nolint-unused` | Partial: unused `//nolint:rule` of vxlint rules; `allow-unused`, `require-explanation`, `require-specific` and `allow-no-explanation` are read; malformed and leading-space directives are not checked |
 | Versatile shared lint config | `doc-comment`, `adr-ref`, `clock-seam`, `env-root`, `layout` | Complete; `errstring` and `noskipenv` have no rule |
 | Severities | level `warn` or `error` | `severity.default` and `severity.rules` with `linters` |
@@ -333,7 +346,7 @@ For the level of one rule on one file: default, then its category, then its entr
 | `func f() { //nolint:rule` | On the first line of a declaration, silences that line only: golangci-lint does not extend a trailing directive to the body |
 | `//nolint:rule` before the `package` clause | Silences the rule from the first line of that comment block to the end of the last declaration |
 
-A trailing explanation is allowed: `//nolint:forbidigo // reason`. The names are vxlint rule ids, and the golangci-lint linter names are mapped: `gochecknoinits` is `no-init`, `forbidigo` is `forbid-call` and `depguard` is `deny-import`. Names of other linters are ignored. A directive on a statement inside a function silences only that statement, not the declaration.
+A trailing explanation is allowed: `//nolint:forbidigo // reason`. The names are vxlint rule ids, and the golangci-lint linter names are mapped: `gochecknoinits` is `no-init`, `forbidigo` is `forbid-call`, `depguard` is `deny-import` and `import-policy`, `lll` is `max-line-length`, `dogsled` is `blank-assign`. Names of other linters are ignored. A directive on a statement inside a function silences only that statement, not the declaration.
 
 `doc-comment` already treats `//nolint:rule` as a directive, not as documentation text.
 
@@ -464,8 +477,11 @@ The SARIF log is ready for GitHub code scanning: the driver carries vxlint's ver
 | 0 | No finding of severity `error` (warnings may exist) |
 | 1 | At least one finding of severity `error`, or more warnings than `-max-warnings N` (when N is 0 or more), and no failure |
 | 2 | A failure, whatever the findings: see below |
+| 3 | An error in a golangci-lint config that vxlint reads (`.golangci.yml`, `.yaml`, `.toml`, `.json`), as golangci-lint 2.15.0 exits: see below |
 
-A golangci-lint config read directly sets the status of a run with findings through `run.issues-exit-code`, as golangci-lint does: `0` exits 0 with the findings printed, any other value exits with it (the system keeps its low 8 bits, so `-1` gives 255), and the value decodes as golangci-lint 2.15.0 decodes it (`2.5` is 2, `true` 1, `false` and `""` 0, `"0x10"` 16). A value golangci-lint refuses (`abc`, `"2.5"`, a list) is a configuration error, exit 2 where golangci-lint exits 3. Delegated linters run with `--issues-exit-code=1`, so their findings merge under the same status. `vxlint migrate` lists a value other than 1 as unsupported: `vxc.yml` has no such setting.
+A golangci-lint config read directly sets the status of a run with findings through `run.issues-exit-code`, as golangci-lint does: `0` exits 0 with the findings printed, any other value exits with it (the system keeps its low 8 bits, so `-1` gives 255), and the value decodes as golangci-lint 2.15.0 decodes it (`2.5` is 2, `true` 1, `false` and `""` 0, `"0x10"` 16). A value golangci-lint refuses (`abc`, `"2.5"`, a list) is a configuration error, exit 3. Delegated linters run with `--issues-exit-code=1`, so their findings merge under the same status. `vxlint migrate` lists a value other than 1 as unsupported: `vxc.yml` has no such setting.
+
+A golangci-lint config read directly fails the run with exit 3, as golangci-lint 2.15.0 does, and prints golangci-lint's message with the file and line: YAML, TOML or JSON that does not parse, a value of the wrong type (`run.concurrency: abc`, `run.timeout: abc`, `linters: 5`), a value golangci-lint refuses (`run.modules-download-mode`, `run.relative-path-mode`, `output.sort-order`, an unknown `linters.default`, a formatter in `linters.enable` or a linter in `formatters.enable`), an unknown linter in `linters.enable` (reported by the delegated golangci-lint), and a config file that cannot be read. A single value where golangci-lint expects a list (`enable: gochecknoinits`) is read as a one-item list, as golangci-lint reads it. A `.vxlint.yml` or `vxc.yml` error still exits 2.
 
 A failure is reported on standard error with the file and line where there is one, and it wins over findings: the findings of the files that did load are still printed.
 

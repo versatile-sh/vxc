@@ -1,0 +1,7 @@
+a.go:9:27: keys should be written in snake_case (sloglint)
+a.go:9:38: keys should be written in snake_case (sloglint)
+a.go:9:49: key-value pairs and attributes should not be mixed (sloglint)
+a.go:9:58: keys should be written in snake_case (sloglint)
+a.go:10:57: keys should be written in snake_case (sloglint)
+a.go:12:40: key-value pairs and attributes should not be mixed (sloglint)
+a.go:13:25: keys should be written in snake_case (sloglint)

@@ -1,0 +1,130 @@
+[
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in kebab-case",
+  "file": "a.go",
+  "line": 12,
+  "column": 14,
+  "offset": 111
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"A-b\" key is forbidden and should not be used",
+  "file": "a.go",
+  "line": 12,
+  "column": 14,
+  "offset": 111
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in kebab-case",
+  "file": "a.go",
+  "line": 16,
+  "column": 14,
+  "offset": 208
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"L-b\" key is forbidden and should not be used",
+  "file": "a.go",
+  "line": 16,
+  "column": 14,
+  "offset": 208
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in kebab-case",
+  "file": "b.go",
+  "line": 18,
+  "column": 14,
+  "offset": 231
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"B-b\" key is forbidden and should not be used",
+  "file": "b.go",
+  "line": 18,
+  "column": 14,
+  "offset": 231
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in kebab-case",
+  "file": "b.go",
+  "line": 22,
+  "column": 14,
+  "offset": 311
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"F-b\" key is forbidden and should not be used",
+  "file": "b.go",
+  "line": 22,
+  "column": 14,
+  "offset": 311
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in kebab-case",
+  "file": "b.go",
+  "line": 23,
+  "column": 14,
+  "offset": 331
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"F-b\" key is forbidden and should not be used",
+  "file": "b.go",
+  "line": 23,
+  "column": 14,
+  "offset": 331
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in kebab-case",
+  "file": "b.go",
+  "line": 24,
+  "column": 14,
+  "offset": 351
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"R-b\" key is forbidden and should not be used",
+  "file": "b.go",
+  "line": 24,
+  "column": 14,
+  "offset": 351
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in kebab-case",
+  "file": "b.go",
+  "line": 25,
+  "column": 14,
+  "offset": 371
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"S-b\" key is forbidden and should not be used",
+  "file": "b.go",
+  "line": 25,
+  "column": 14,
+  "offset": 371
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in kebab-case",
+  "file": "b.go",
+  "line": 27,
+  "column": 14,
+  "offset": 415
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"Loc-b\" key is forbidden and should not be used",
+  "file": "b.go",
+  "line": 27,
+  "column": 14,
+  "offset": 415
+ }
+]

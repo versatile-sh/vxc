@@ -1,0 +1,186 @@
+[
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"r\" with type \"str.Builder\" found",
+  "file": "a.go",
+  "line": 12,
+  "column": 15,
+  "offset": 123
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"r\" with type \"xhttp.Handler\" found",
+  "file": "a.go",
+  "line": 13,
+  "column": 16,
+  "offset": 164
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"r\" with type \"io.Reader\" found",
+  "file": "a.go",
+  "line": 14,
+  "column": 15,
+  "offset": 206
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"r\" with type \"[]struct{a, b int}\" found",
+  "file": "a.go",
+  "line": 15,
+  "column": 17,
+  "offset": 246
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"r\" with type \"func(a, b int)\" found",
+  "file": "a.go",
+  "line": 16,
+  "column": 21,
+  "offset": 301
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"r\" with type \"chan (<-chan int)\" found",
+  "file": "a.go",
+  "line": 17,
+  "column": 14,
+  "offset": 343
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"r\" with type \"(int)\" found",
+  "file": "a.go",
+  "line": 18,
+  "column": 16,
+  "offset": 390
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"r\" with type \"*(int)\" found",
+  "file": "a.go",
+  "line": 19,
+  "column": 18,
+  "offset": 427
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"r\" with type \"Pair[str.Builder, map[string][]int]\" found",
+  "file": "a.go",
+  "line": 20,
+  "column": 17,
+  "offset": 464
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"r\" with type \"interface{Z(); A(x, y int) error}\" found",
+  "file": "a.go",
+  "line": 21,
+  "column": 18,
+  "offset": 531
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"r\" with type \"struct{A int; B, C string}\" found",
+  "file": "a.go",
+  "line": 22,
+  "column": 16,
+  "offset": 596
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"r\" with type \"[2 + 3]int\" found",
+  "file": "a.go",
+  "line": 23,
+  "column": 15,
+  "offset": 672
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"r\" with type \"func(a ...int)\" found",
+  "file": "a.go",
+  "line": 24,
+  "column": 18,
+  "offset": 714
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"r\" with type \"interface{io.Reader; fmt.Stringer}\" found",
+  "file": "a.go",
+  "line": 25,
+  "column": 18,
+  "offset": 760
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"r\" with type \"struct{A int; B, C string; D func(x, y int)}\" found",
+  "file": "a.go",
+  "line": 26,
+  "column": 15,
+  "offset": 825
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"r\" with type \"interface{Z(); A()}\" found",
+  "file": "a.go",
+  "line": 35,
+  "column": 20,
+  "offset": 914
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"r\" with type \"struct{}\" found",
+  "file": "a.go",
+  "line": 41,
+  "column": 14,
+  "offset": 966
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"r\" with type \"interface{}\" found",
+  "file": "a.go",
+  "line": 42,
+  "column": 20,
+  "offset": 1008
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"a\" with type \"int\" found",
+  "file": "a.go",
+  "line": 43,
+  "column": 14,
+  "offset": 1047
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"b\" with type \"int\" found",
+  "file": "a.go",
+  "line": 43,
+  "column": 17,
+  "offset": 1050
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"c\" with type \"string\" found",
+  "file": "a.go",
+  "line": 43,
+  "column": 24,
+  "offset": 1057
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"a\" with type \"int\" found",
+  "file": "a.go",
+  "line": 44,
+  "column": 15,
+  "offset": 1092
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"b\" with type \"int\" found",
+  "file": "a.go",
+  "line": 45,
+  "column": 2,
+  "offset": 1096
+ }
+]

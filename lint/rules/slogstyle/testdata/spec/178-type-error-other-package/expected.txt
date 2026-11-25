@@ -1,0 +1,2 @@
+sub/b.go:1: : # example.com/p/sub
+sub/b.go:3:12: undefined: undefined (typecheck)

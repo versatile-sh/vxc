@@ -1,0 +1,8 @@
+a.go:8:22: arguments should be put on separate lines (sloglint)
+a.go:10:11: arguments should be put on separate lines (sloglint)
+a.go:12:32: arguments should be put on separate lines (sloglint)
+a.go:13:22: key-value pairs and attributes should not be mixed (sloglint)
+a.go:13:22: arguments should be put on separate lines (sloglint)
+a.go:13:61: arguments should be put on separate lines (sloglint)
+a.go:14:37: arguments should be put on separate lines (sloglint)
+a.go:15:22: arguments should be put on separate lines (sloglint)

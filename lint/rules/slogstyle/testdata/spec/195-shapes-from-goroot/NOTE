@@ -1,0 +1,1 @@
+Shapes found on GOROOT: separate-lines order (keys, then attributes and groups), a selector key reported at its selector, positional and elided slog.Attr literals, and GroupAttrs, which is not an attribute constructor.

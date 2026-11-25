@@ -1,0 +1,2 @@
+level=warning msg="[runner] Can't run linter goanalysis_metalinter: sloglint: sloglint: Options.NoGlobalLogger has an invalid value \"1\""
+level=error msg="Running error: can't run linter goanalysis_metalinter\nsloglint: sloglint: Options.NoGlobalLogger has an invalid value \"1\""
