@@ -1,0 +1,178 @@
+[
+ {
+  "linter": "sloglint",
+  "text": "the \"Grp-One\" key should be a constant",
+  "file": "a.go",
+  "line": 9,
+  "column": 27,
+  "offset": 118
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 9,
+  "column": 27,
+  "offset": 118
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"in-a\" key should be a constant",
+  "file": "a.go",
+  "line": 9,
+  "column": 38,
+  "offset": 129
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 9,
+  "column": 38,
+  "offset": 129
+ },
+ {
+  "linter": "sloglint",
+  "text": "key-value pairs and attributes should not be mixed",
+  "file": "a.go",
+  "line": 9,
+  "column": 49,
+  "offset": 140
+ },
+ {
+  "linter": "sloglint",
+  "text": "attributes should not be used",
+  "file": "a.go",
+  "line": 9,
+  "column": 49,
+  "offset": 140
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"in-b\" key should be a constant",
+  "file": "a.go",
+  "line": 9,
+  "column": 58,
+  "offset": 149
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 9,
+  "column": 58,
+  "offset": 149
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"g\" key should be a constant",
+  "file": "a.go",
+  "line": 10,
+  "column": 27,
+  "offset": 188
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"h\" key should be a constant",
+  "file": "a.go",
+  "line": 10,
+  "column": 43,
+  "offset": 204
+ },
+ {
+  "linter": "sloglint",
+  "text": "attributes should not be used",
+  "file": "a.go",
+  "line": 10,
+  "column": 48,
+  "offset": 209
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"deep-key\" key should be a constant",
+  "file": "a.go",
+  "line": 10,
+  "column": 57,
+  "offset": 218
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 10,
+  "column": 57,
+  "offset": 218
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"g\" key should be a constant",
+  "file": "a.go",
+  "line": 11,
+  "column": 27,
+  "offset": 262
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"g\" key should be a constant",
+  "file": "a.go",
+  "line": 12,
+  "column": 27,
+  "offset": 294
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"k\" key should be a constant",
+  "file": "a.go",
+  "line": 12,
+  "column": 32,
+  "offset": 299
+ },
+ {
+  "linter": "sloglint",
+  "text": "key-value pairs and attributes should not be mixed",
+  "file": "a.go",
+  "line": 12,
+  "column": 40,
+  "offset": 307
+ },
+ {
+  "linter": "sloglint",
+  "text": "attributes should not be used",
+  "file": "a.go",
+  "line": 12,
+  "column": 40,
+  "offset": 307
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"a\" key should be a constant",
+  "file": "a.go",
+  "line": 12,
+  "column": 49,
+  "offset": 316
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"g\" key should be a constant",
+  "file": "a.go",
+  "line": 13,
+  "column": 20,
+  "offset": 345
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"in-a\" key should be a constant",
+  "file": "a.go",
+  "line": 13,
+  "column": 25,
+  "offset": 350
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 13,
+  "column": 25,
+  "offset": 350
+ }
+]

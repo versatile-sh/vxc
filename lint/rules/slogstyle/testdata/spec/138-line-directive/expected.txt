@@ -1,0 +1,8 @@
+other.go:100: InfoContext should be used instead (sloglint)
+other.go:100: message should be lowercased (sloglint)
+other.go:100: the "a-b" key should be a constant (sloglint)
+other.go:100: keys should be written in snake_case (sloglint)
+other.go:200:10: InfoContext should be used instead (sloglint)
+other.go:200:15: message should be lowercased (sloglint)
+other.go:200:22: the "a-b" key should be a constant (sloglint)
+other.go:200:22: keys should be written in snake_case (sloglint)

@@ -1,0 +1,10 @@
+[
+ {
+  "linter": "sloglint",
+  "text": "global logger should not be used",
+  "file": "a.go",
+  "line": 14,
+  "column": 2,
+  "offset": 152
+ }
+]

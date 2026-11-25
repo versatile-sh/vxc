@@ -1,0 +1,17 @@
+package p
+
+import (
+	"log/slog"
+)
+
+func f(l *slog.Logger) {
+	l.Info("m", "a", 1, slog.Int("b", 2))
+	l.Info("m", slog.Int("b", 2), "a", 1)
+	l.Info("m", slog.Int("b", 2))
+	l.Info("m", "a", 1)
+	l.Info("m")
+	slog.Info("m", "a", 1, slog.Int("b", 2))
+	l.Info("m", "a", 1, slog.Group("g", "x", 1, slog.Int("y", 2)), slog.Int("b", 2))
+	l.Info("m", slog.Group("g", slog.Int("y", 2)))
+	l.Info("m", slog.Group("g", "x", 1))
+}

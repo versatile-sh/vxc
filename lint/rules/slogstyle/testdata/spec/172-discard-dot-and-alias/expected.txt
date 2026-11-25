@@ -1,0 +1,2 @@
+a.go:9:9: use slog.DiscardHandler instead (sloglint)
+a.go:10:9: use slog.DiscardHandler instead (sloglint)

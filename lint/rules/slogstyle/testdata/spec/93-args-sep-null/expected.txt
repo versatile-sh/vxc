@@ -1,0 +1,1 @@
+a.go:40:3: key-value pairs and attributes should not be mixed (sloglint)

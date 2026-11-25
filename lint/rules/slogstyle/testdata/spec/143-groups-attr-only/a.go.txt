@@ -1,0 +1,15 @@
+package p
+
+import (
+	"context"
+	"log/slog"
+)
+
+func f(l *slog.Logger, ctx context.Context) {
+	l.Info("Msg", slog.Group("Grp-One", "in-a", 1, slog.Int("in-b", 2)))
+	l.Info("Msg", slog.Group("g", slog.Group("h", slog.Int("deep-key", 1))))
+	l.Info("Msg", slog.Group("g"))
+	l.Info("Msg", slog.Group("g", "k", 1, slog.Int("a", 1)))
+	l.With(slog.Group("g", "in-a", 1)).Info("Msg")
+	l.WithGroup("g-g").Info("Msg")
+}

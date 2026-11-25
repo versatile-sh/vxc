@@ -1,0 +1,4 @@
+a.go:19:33: the "b" key should be a constant (sloglint)
+a.go:21:32: the "b" key should be a constant (sloglint)
+a.go:23:8: the "k" key should be a constant (sloglint)
+a.go:24:9: message should be lowercased (sloglint)

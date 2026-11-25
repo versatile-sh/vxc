@@ -1,0 +1,282 @@
+[
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 9,
+  "column": 14,
+  "offset": 95
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 10,
+  "column": 14,
+  "offset": 117
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 12,
+  "column": 14,
+  "offset": 165
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 13,
+  "column": 14,
+  "offset": 191
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 14,
+  "column": 14,
+  "offset": 218
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 15,
+  "column": 14,
+  "offset": 252
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 16,
+  "column": 14,
+  "offset": 286
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 17,
+  "column": 14,
+  "offset": 311
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 19,
+  "column": 14,
+  "offset": 365
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 20,
+  "column": 14,
+  "offset": 388
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 23,
+  "column": 14,
+  "offset": 457
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 25,
+  "column": 14,
+  "offset": 510
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 27,
+  "column": 14,
+  "offset": 568
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 28,
+  "column": 14,
+  "offset": 593
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 29,
+  "column": 14,
+  "offset": 618
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 30,
+  "column": 14,
+  "offset": 643
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 32,
+  "column": 14,
+  "offset": 691
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 33,
+  "column": 14,
+  "offset": 715
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 35,
+  "column": 14,
+  "offset": 757
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 37,
+  "column": 14,
+  "offset": 803
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 39,
+  "column": 14,
+  "offset": 850
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 42,
+  "column": 14,
+  "offset": 920
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 43,
+  "column": 14,
+  "offset": 942
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 44,
+  "column": 14,
+  "offset": 964
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 45,
+  "column": 14,
+  "offset": 988
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 46,
+  "column": 14,
+  "offset": 1009
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 47,
+  "column": 14,
+  "offset": 1030
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 48,
+  "column": 14,
+  "offset": 1053
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 49,
+  "column": 14,
+  "offset": 1080
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 50,
+  "column": 14,
+  "offset": 1107
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 52,
+  "column": 14,
+  "offset": 1159
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 53,
+  "column": 14,
+  "offset": 1186
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 54,
+  "column": 14,
+  "offset": 1213
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 55,
+  "column": 14,
+  "offset": 1240
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in camelCase",
+  "file": "a.go",
+  "line": 57,
+  "column": 14,
+  "offset": 1289
+ }
+]

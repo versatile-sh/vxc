@@ -1,0 +1,18 @@
+[
+ {
+  "linter": "sloglint",
+  "text": "message should be lowercased",
+  "file": "a.go",
+  "line": 8,
+  "column": 12,
+  "offset": 57
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"a-b\" key should be a constant",
+  "file": "a.go",
+  "line": 8,
+  "column": 19,
+  "offset": 64
+ }
+]

@@ -1,0 +1,1 @@
+a.go:14:2: global logger should not be used (sloglint)

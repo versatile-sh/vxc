@@ -1,0 +1,18 @@
+[
+ {
+  "linter": "sloglint",
+  "text": "use slog.DiscardHandler instead",
+  "file": "a.go",
+  "line": 9,
+  "column": 9,
+  "offset": 65
+ },
+ {
+  "linter": "sloglint",
+  "text": "use slog.DiscardHandler instead",
+  "file": "a.go",
+  "line": 10,
+  "column": 9,
+  "offset": 107
+ }
+]

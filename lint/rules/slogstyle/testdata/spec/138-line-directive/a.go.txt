@@ -1,0 +1,10 @@
+package p
+
+import "log/slog"
+
+func f(l *slog.Logger) {
+//line other.go:100
+	l.Info("Msg", "a-b", 1)
+//line other.go:200:7
+	l.Info("Msg", "a-b", 1)
+}

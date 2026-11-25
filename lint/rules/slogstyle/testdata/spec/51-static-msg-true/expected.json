@@ -1,0 +1,66 @@
+[
+ {
+  "linter": "sloglint",
+  "text": "message should be a string literal or a constant",
+  "file": "a.go",
+  "line": 21,
+  "column": 9,
+  "offset": 261
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be a string literal or a constant",
+  "file": "a.go",
+  "line": 22,
+  "column": 9,
+  "offset": 278
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be a string literal or a constant",
+  "file": "a.go",
+  "line": 23,
+  "column": 9,
+  "offset": 289
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be a string literal or a constant",
+  "file": "a.go",
+  "line": 24,
+  "column": 9,
+  "offset": 321
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be a string literal or a constant",
+  "file": "a.go",
+  "line": 25,
+  "column": 9,
+  "offset": 342
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be a string literal or a constant",
+  "file": "a.go",
+  "line": 26,
+  "column": 9,
+  "offset": 365
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be a string literal or a constant",
+  "file": "a.go",
+  "line": 29,
+  "column": 9,
+  "offset": 422
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be a string literal or a constant",
+  "file": "a.go",
+  "line": 31,
+  "column": 12,
+  "offset": 471
+ }
+]

@@ -1,0 +1,74 @@
+[
+ {
+  "linter": "sloglint",
+  "text": "the \"\" key should be a constant",
+  "file": "a.go",
+  "line": 19,
+  "column": 14,
+  "offset": 229
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 20,
+  "column": 14,
+  "offset": 257
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"Bad-Key\" key is forbidden and should not be used",
+  "file": "a.go",
+  "line": 20,
+  "column": 14,
+  "offset": 257
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"\" key should be a constant",
+  "file": "a.go",
+  "line": 27,
+  "column": 14,
+  "offset": 401
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"\" key should be a constant",
+  "file": "a.go",
+  "line": 28,
+  "column": 14,
+  "offset": 426
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"\" key should be a constant",
+  "file": "a.go",
+  "line": 29,
+  "column": 14,
+  "offset": 451
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 30,
+  "column": 23,
+  "offset": 485
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"Bad-Key\" key is forbidden and should not be used",
+  "file": "a.go",
+  "line": 30,
+  "column": 23,
+  "offset": 485
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"\" key should be a constant",
+  "file": "a.go",
+  "line": 31,
+  "column": 23,
+  "offset": 516
+ }
+]

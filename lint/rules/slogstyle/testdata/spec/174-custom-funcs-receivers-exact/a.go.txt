@@ -1,0 +1,29 @@
+package p
+
+import (
+
+)
+
+type T struct{}
+
+func (T) Info(msg string, args ...any)  {}
+func (*T) Warn(msg string, args ...any) {}
+func (T) Gen(msg string, args ...any)   {}
+
+type I interface{ Say(msg string, args ...any) }
+
+type Own struct{ I }
+
+func f(t T, pt *T, i I, o Own) {
+	t.Info("Msg", "a", 1)
+	pt.Info("Msg", "a", 1)
+	t.Warn("Msg", "a", 1)
+	pt.Warn("Msg", "a", 1)
+	i.Say("Msg", "a", 1)
+	o.Say("Msg", "a", 1)
+	o.I.Say("Msg", "a", 1)
+	(T).Info(t, "Msg", "a", 1)
+	T.Info(t, "Msg", "a", 1)
+	fn := t.Info
+	fn("Msg", "a", 1)
+}

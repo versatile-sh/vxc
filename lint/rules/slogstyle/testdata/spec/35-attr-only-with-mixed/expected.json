@@ -1,0 +1,98 @@
+[
+ {
+  "linter": "sloglint",
+  "text": "key-value pairs should not be used",
+  "file": "a.go",
+  "line": 8,
+  "column": 14,
+  "offset": 73
+ },
+ {
+  "linter": "sloglint",
+  "text": "key-value pairs and attributes should not be mixed",
+  "file": "a.go",
+  "line": 8,
+  "column": 22,
+  "offset": 81
+ },
+ {
+  "linter": "sloglint",
+  "text": "key-value pairs and attributes should not be mixed",
+  "file": "a.go",
+  "line": 9,
+  "column": 14,
+  "offset": 112
+ },
+ {
+  "linter": "sloglint",
+  "text": "key-value pairs should not be used",
+  "file": "a.go",
+  "line": 9,
+  "column": 32,
+  "offset": 130
+ },
+ {
+  "linter": "sloglint",
+  "text": "key-value pairs should not be used",
+  "file": "a.go",
+  "line": 11,
+  "column": 14,
+  "offset": 182
+ },
+ {
+  "linter": "sloglint",
+  "text": "key-value pairs should not be used",
+  "file": "a.go",
+  "line": 13,
+  "column": 17,
+  "offset": 219
+ },
+ {
+  "linter": "sloglint",
+  "text": "key-value pairs and attributes should not be mixed",
+  "file": "a.go",
+  "line": 13,
+  "column": 25,
+  "offset": 227
+ },
+ {
+  "linter": "sloglint",
+  "text": "key-value pairs should not be used",
+  "file": "a.go",
+  "line": 14,
+  "column": 14,
+  "offset": 258
+ },
+ {
+  "linter": "sloglint",
+  "text": "key-value pairs should not be used",
+  "file": "a.go",
+  "line": 14,
+  "column": 38,
+  "offset": 282
+ },
+ {
+  "linter": "sloglint",
+  "text": "key-value pairs and attributes should not be mixed",
+  "file": "a.go",
+  "line": 14,
+  "column": 46,
+  "offset": 290
+ },
+ {
+  "linter": "sloglint",
+  "text": "key-value pairs and attributes should not be mixed",
+  "file": "a.go",
+  "line": 14,
+  "column": 65,
+  "offset": 309
+ },
+ {
+  "linter": "sloglint",
+  "text": "key-value pairs should not be used",
+  "file": "a.go",
+  "line": 16,
+  "column": 30,
+  "offset": 404
+ }
+]

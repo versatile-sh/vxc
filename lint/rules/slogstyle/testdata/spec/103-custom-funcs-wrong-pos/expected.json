@@ -1,0 +1,34 @@
+[
+ {
+  "linter": "sloglint",
+  "text": "the \"b\" key should be a constant",
+  "file": "a.go",
+  "line": 19,
+  "column": 33,
+  "offset": 595
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"Msg\" key should be a constant",
+  "file": "a.go",
+  "line": 21,
+  "column": 8,
+  "offset": 635
+ },
+ {
+  "linter": "sloglint",
+  "text": "key-value pairs and attributes should not be mixed",
+  "file": "a.go",
+  "line": 21,
+  "column": 23,
+  "offset": 650
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"b\" key should be a constant",
+  "file": "a.go",
+  "line": 21,
+  "column": 32,
+  "offset": 659
+ }
+]

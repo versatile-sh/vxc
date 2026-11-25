@@ -1,0 +1,58 @@
+[
+ {
+  "linter": "sloglint",
+  "text": "the \"level\" key is not allowed and should not be used",
+  "file": "a.go",
+  "line": 11,
+  "column": 14,
+  "offset": 115
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"msg\" key is not allowed and should not be used",
+  "file": "a.go",
+  "line": 12,
+  "column": 14,
+  "offset": 140
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"source\" key is not allowed and should not be used",
+  "file": "a.go",
+  "line": 13,
+  "column": 14,
+  "offset": 163
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"Time\" key is not allowed and should not be used",
+  "file": "a.go",
+  "line": 14,
+  "column": 14,
+  "offset": 189
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"level\" key is not allowed and should not be used",
+  "file": "a.go",
+  "line": 18,
+  "column": 42,
+  "offset": 316
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"msg\" key is not allowed and should not be used",
+  "file": "a.go",
+  "line": 19,
+  "column": 23,
+  "offset": 352
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"source\" key is not allowed and should not be used",
+  "file": "a.go",
+  "line": 20,
+  "column": 9,
+  "offset": 371
+ }
+]

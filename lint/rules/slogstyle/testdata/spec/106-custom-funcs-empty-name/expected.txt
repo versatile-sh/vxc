@@ -1,0 +1,2 @@
+a.go:19:33: the "b" key should be a constant (sloglint)
+a.go:21:32: the "b" key should be a constant (sloglint)

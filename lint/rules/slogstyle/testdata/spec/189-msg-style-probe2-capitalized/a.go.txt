@@ -1,0 +1,38 @@
+package p
+
+import (
+	"log/slog"
+)
+
+func f(l *slog.Logger) {
+	l.Info("aBc")
+	l.Info("abC")
+	l.Info("aBC")
+	l.Info("a1")
+	l.Info("a1B")
+	l.Info("ab")
+	l.Info("aé")
+	l.Info("ay")
+	l.Info("aÉ")
+	l.Info("Aé")
+	l.Info("AÉ")
+	l.Info("A1b")
+	l.Info("AB1")
+	l.Info("Ab1")
+	l.Info("ǅ")
+	l.Info("ǅǅ")
+	l.Info("ǅA")
+	l.Info("日A")
+	l.Info("日日")
+	l.Info("日_")
+	l.Info("日1")
+	l.Info("éé")
+	l.Info("éÉ")
+	l.Info("Éé")
+	l.Info("ÉÉ")
+	l.Info("Ab Cd")
+	l.Info("AB Cd")
+	l.Info("Ab cd")
+	l.Info("ab Cd")
+	l.Info("aB cd")
+}

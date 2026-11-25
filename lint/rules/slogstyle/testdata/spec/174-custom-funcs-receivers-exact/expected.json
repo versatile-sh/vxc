@@ -1,0 +1,98 @@
+[
+ {
+  "linter": "sloglint",
+  "text": "message should be lowercased",
+  "file": "a.go",
+  "line": 18,
+  "column": 9,
+  "offset": 284
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"a\" key should be a constant",
+  "file": "a.go",
+  "line": 18,
+  "column": 16,
+  "offset": 291
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be lowercased",
+  "file": "a.go",
+  "line": 19,
+  "column": 10,
+  "offset": 308
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"a\" key should be a constant",
+  "file": "a.go",
+  "line": 19,
+  "column": 17,
+  "offset": 315
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be lowercased",
+  "file": "a.go",
+  "line": 20,
+  "column": 9,
+  "offset": 331
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"a\" key should be a constant",
+  "file": "a.go",
+  "line": 20,
+  "column": 16,
+  "offset": 338
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be lowercased",
+  "file": "a.go",
+  "line": 21,
+  "column": 10,
+  "offset": 355
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"a\" key should be a constant",
+  "file": "a.go",
+  "line": 21,
+  "column": 17,
+  "offset": 362
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be a string literal or a constant",
+  "file": "a.go",
+  "line": 25,
+  "column": 11,
+  "offset": 448
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"Msg\" key should be a constant",
+  "file": "a.go",
+  "line": 25,
+  "column": 14,
+  "offset": 451
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be a string literal or a constant",
+  "file": "a.go",
+  "line": 26,
+  "column": 9,
+  "offset": 474
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"Msg\" key should be a constant",
+  "file": "a.go",
+  "line": 26,
+  "column": 12,
+  "offset": 477
+ }
+]

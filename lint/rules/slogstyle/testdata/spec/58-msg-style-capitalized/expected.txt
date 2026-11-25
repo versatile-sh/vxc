@@ -1,0 +1,7 @@
+a.go:14:9: message should be capitalized (sloglint)
+a.go:17:9: message should be capitalized (sloglint)
+a.go:23:9: message should be capitalized (sloglint)
+a.go:25:9: message should be capitalized (sloglint)
+a.go:38:9: message should be capitalized (sloglint)
+a.go:39:9: message should be capitalized (sloglint)
+a.go:44:28: message should be capitalized (sloglint)

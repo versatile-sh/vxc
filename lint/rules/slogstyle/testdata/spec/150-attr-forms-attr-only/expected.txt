@@ -1,0 +1,3 @@
+a.go:24:23: key-value pairs should not be used (sloglint)
+a.go:26:14: key-value pairs should not be used (sloglint)
+a.go:27:14: key-value pairs should not be used (sloglint)

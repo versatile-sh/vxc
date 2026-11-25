@@ -1,0 +1,2 @@
+a.go:20:14: the "Bad-Key" key is not allowed and should not be used (sloglint)
+a.go:30:23: the "Bad-Key" key is not allowed and should not be used (sloglint)

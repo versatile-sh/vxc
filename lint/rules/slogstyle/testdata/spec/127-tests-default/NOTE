@@ -1,0 +1,1 @@
+_test.go files and external test packages are linted by default.

@@ -1,0 +1,10 @@
+package p
+
+import (
+	"log/slog"
+)
+
+func d(l *slog.Logger) {
+	l.Info("Msg", "a-b", 1, slog.Int("c", 2))
+	slog.Info("Msg")
+}

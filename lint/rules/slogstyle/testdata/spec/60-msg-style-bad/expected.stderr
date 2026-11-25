@@ -1,0 +1,2 @@
+level=warning msg="[runner] Can't run linter goanalysis_metalinter: sloglint: sloglint: Options.MessageStyle has an invalid value \"title\""
+level=error msg="Running error: can't run linter goanalysis_metalinter\nsloglint: sloglint: Options.MessageStyle has an invalid value \"title\""

@@ -1,0 +1,10 @@
+[
+ {
+  "linter": "typecheck",
+  "text": "could not import nope.example/x (b.go:3:8: no required module provides package nope.example/x; to add it:\n\tgo get nope.example/x)",
+  "file": "b.go",
+  "line": 3,
+  "column": 8,
+  "offset": 0
+ }
+]

@@ -1,0 +1,10 @@
+[
+ {
+  "linter": "typecheck",
+  "text": "could not import golang.org/x/exp/slog (a.go:4:2: no required module provides package golang.org/x/exp/slog; to add it:\n\tgo get golang.org/x/exp/slog)",
+  "file": "a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 0
+ }
+]

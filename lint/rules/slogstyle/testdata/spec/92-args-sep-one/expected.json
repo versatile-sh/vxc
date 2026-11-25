@@ -1,0 +1,82 @@
+[
+ {
+  "linter": "sloglint",
+  "text": "arguments should be put on separate lines",
+  "file": "a.go",
+  "line": 8,
+  "column": 22,
+  "offset": 81
+ },
+ {
+  "linter": "sloglint",
+  "text": "arguments should be put on separate lines",
+  "file": "a.go",
+  "line": 14,
+  "column": 11,
+  "offset": 148
+ },
+ {
+  "linter": "sloglint",
+  "text": "arguments should be put on separate lines",
+  "file": "a.go",
+  "line": 18,
+  "column": 11,
+  "offset": 192
+ },
+ {
+  "linter": "sloglint",
+  "text": "arguments should be put on separate lines",
+  "file": "a.go",
+  "line": 23,
+  "column": 32,
+  "offset": 278
+ },
+ {
+  "linter": "sloglint",
+  "text": "key-value pairs and attributes should not be mixed",
+  "file": "a.go",
+  "line": 40,
+  "column": 3,
+  "offset": 458
+ },
+ {
+  "linter": "sloglint",
+  "text": "arguments should be put on separate lines",
+  "file": "a.go",
+  "line": 40,
+  "column": 21,
+  "offset": 476
+ },
+ {
+  "linter": "sloglint",
+  "text": "arguments should be put on separate lines",
+  "file": "a.go",
+  "line": 42,
+  "column": 38,
+  "offset": 534
+ },
+ {
+  "linter": "sloglint",
+  "text": "arguments should be put on separate lines",
+  "file": "a.go",
+  "line": 45,
+  "column": 12,
+  "offset": 585
+ },
+ {
+  "linter": "sloglint",
+  "text": "arguments should be put on separate lines",
+  "file": "a.go",
+  "line": 48,
+  "column": 22,
+  "offset": 636
+ },
+ {
+  "linter": "sloglint",
+  "text": "arguments should be put on separate lines",
+  "file": "a.go",
+  "line": 49,
+  "column": 42,
+  "offset": 682
+ }
+]

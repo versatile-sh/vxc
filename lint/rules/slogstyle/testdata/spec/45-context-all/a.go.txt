@@ -1,0 +1,62 @@
+package p
+
+import (
+	"context"
+	"log/slog"
+	"net/http"
+)
+
+type H struct{}
+
+func (H) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	slog.Info("m")
+}
+
+func a(ctx context.Context, l *slog.Logger) {
+	l.Info("m")
+	l.InfoContext(ctx, "m")
+	l.Log(ctx, slog.LevelInfo, "m")
+	l.LogAttrs(ctx, slog.LevelInfo, "m")
+	l.Warn("m")
+	l.Debug("m")
+	l.Error("m")
+	func() { l.Info("m") }()
+	go func() { l.Info("m") }()
+}
+
+func b(l *slog.Logger) {
+	l.Info("m")
+	l.Warn("m")
+	func() { l.Info("m") }()
+	func(ctx context.Context) { l.Info("m") }(nil)
+}
+
+func c(l *slog.Logger) {
+	ctx := context.Background()
+	l.Info("m")
+	_ = ctx
+}
+
+func d(r *http.Request, l *slog.Logger) {
+	l.Info("m")
+}
+
+func e(ctx context.Context) {
+	slog.Info("m")
+	slog.Default().Info("m")
+	slog.InfoContext(ctx, "m")
+}
+
+type S struct{ ctx context.Context }
+
+func (s S) m(l *slog.Logger) {
+	l.Info("m")
+}
+
+func g(_ context.Context, l *slog.Logger) {
+	l.Info("m")
+}
+
+func h(ctx *context.Context, l *slog.Logger) {
+	l.Info("m")
+}

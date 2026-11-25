@@ -1,0 +1,5 @@
+package p
+
+import "nope.example/x"
+
+var _ = x.Y

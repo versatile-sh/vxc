@@ -1,0 +1,26 @@
+package p
+
+import (
+	"context"
+	"log/slog"
+)
+
+type T struct{}
+
+func (T) Info(msg string, args ...any)                         {}
+func (*T) Warn(msg string, args ...any)                        {}
+func Plain(msg string, args ...any)                           {}
+func Ctx(ctx context.Context, msg string, args ...any)        {}
+func NoMsg(args ...any)                                       {}
+func NoArgs(msg string)                                       {}
+func Typed[A any](a A, msg string, args ...any)               {}
+
+func f(t T, pt *T, ctx context.Context) {
+	t.Info("Msg", "a", 1, slog.Int("b", 1))
+	pt.Warn("Msg", "a", 1)
+	Plain("Msg", "a", 1, slog.Int("b", 1))
+	Ctx(ctx, "Msg", "k", 1)
+	NoMsg("k", 1)
+	NoArgs("Msg")
+	Typed(1, "Msg", "k", 1)
+}

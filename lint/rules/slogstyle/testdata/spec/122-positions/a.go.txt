@@ -1,0 +1,26 @@
+package p
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+)
+
+func f(l *slog.Logger, ctx context.Context) {
+	l.Info("Msg", "a-b", 1, slog.Int("c", 2))
+	l.
+		Info("Msg",
+			"a-b", 1,
+			slog.Int("c", 2))
+	slog.Info(
+		"Msg",
+	)
+	x := fmt.Sprintf("a")
+	l.Info(x)
+	l.Info(
+		fmt.Sprintf("a"),
+	)
+	l.Info("Msg",
+		"k", 1, slog.Int("c", 2),
+	)
+}

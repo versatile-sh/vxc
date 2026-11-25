@@ -1,0 +1,28 @@
+package p
+
+import (
+	"log/slog"
+)
+
+var logger = slog.Default()
+var other *slog.Logger = slog.New(slog.NewTextHandler(nil, nil))
+
+func f(l *slog.Logger) {
+	slog.Info("m")
+	slog.Warn("m")
+	slog.Debug("m")
+	slog.Error("m")
+	slog.Log(nil, slog.LevelInfo, "m")
+	slog.LogAttrs(nil, slog.LevelInfo, "m")
+	slog.With("a", 1).Info("m")
+	slog.Default().Info("m")
+	slog.Default().With("a", 1).Info("m")
+	logger.Info("m")
+	other.Info("m")
+	l.Info("m")
+	d := slog.Default()
+	d.Info("m")
+	slog.SetDefault(l)
+	slog.Group("g", "a", 1)
+	func() { slog.Info("m") }()
+}
