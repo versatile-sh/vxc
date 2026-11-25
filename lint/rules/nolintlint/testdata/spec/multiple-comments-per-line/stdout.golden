@@ -1,0 +1,18 @@
+a.go:8:3: Error return value is not checked (errcheck)
+	g() //nolint:errcheck /* b */
+	 ^
+a.go:8:6: directive `//nolint:errcheck /* b */` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint:errcheck /* b */
+	    ^
+a.go:12:16: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = 1 /* a */ //nolint:errcheck
+	              ^
+a.go:14:16: directive `// nolint:errcheck // why` should be written without leading space as `//nolint:errcheck // why` (nolintlint)
+	_ = 1 /* a */ // nolint:errcheck // why
+	              ^
+a.go:14:16: directive `// nolint:errcheck // why` is unused for linter "errcheck" (nolintlint)
+	_ = 1 /* a */ // nolint:errcheck // why
+	              ^
+5 issues:
+* errcheck: 1
+* nolintlint: 4

@@ -1,0 +1,8 @@
+a.go:6:8: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = 1 //nolint:errcheck
+	      ^
+a.go:8:6: directive `// nolint:errcheck` should be written without leading space as `//nolint:errcheck` (nolintlint)
+	g() // nolint:errcheck
+	    ^
+2 issues:
+* nolintlint: 2

@@ -1,0 +1,8 @@
+a.go:1: : # example.com/m
+./a.go:8:1: syntax error: unexpected }, expected expression (typecheck)
+package p
+a.go:8:1: expected operand, found '}' (typecheck)
+}
+^
+2 issues:
+* typecheck: 2

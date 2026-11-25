@@ -1,0 +1,30 @@
+b.go:6:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+e.go:4:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+f.go:9:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+h.go:7:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+j.go:6:3: Error return value is not checked (errcheck)
+	g()
+	 ^
+b.go:1:1: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+//nolint:errcheck
+^
+e.go:7:1: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+//nolint:errcheck
+^
+f.go:3:1: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+//nolint:errcheck
+^
+j.go:1:1: directive `//nolint` is unused (nolintlint)
+//nolint
+^
+9 issues:
+* errcheck: 5
+* nolintlint: 4

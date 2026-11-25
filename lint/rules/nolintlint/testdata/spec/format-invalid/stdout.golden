@@ -1,0 +1,144 @@
+a.go:6:3: Error return value is not checked (errcheck)
+	g() //nolint:
+	 ^
+a.go:8:3: Error return value is not checked (errcheck)
+	g() //nolint: 
+	 ^
+a.go:10:3: Error return value is not checked (errcheck)
+	g() //nolint:  
+	 ^
+a.go:12:3: Error return value is not checked (errcheck)
+	g() //nolint://
+	 ^
+a.go:14:3: Error return value is not checked (errcheck)
+	g() //nolint::errcheck
+	 ^
+a.go:26:3: Error return value is not checked (errcheck)
+	g() //nolint:errcheck;govet
+	 ^
+a.go:28:3: Error return value is not checked (errcheck)
+	g() //nolint:errcheck|govet
+	 ^
+a.go:30:3: Error return value is not checked (errcheck)
+	g() //nolint:errcheck&govet
+	 ^
+a.go:32:3: Error return value is not checked (errcheck)
+	g() //nolint:errcheck:govet
+	 ^
+a.go:34:3: Error return value is not checked (errcheck)
+	g() //nolint:errcheck/why
+	 ^
+a.go:36:3: Error return value is not checked (errcheck)
+	g() //nolint:errcheck why
+	 ^
+a.go:38:3: Error return value is not checked (errcheck)
+	g() //nolint:errcheck /* why */
+	 ^
+a.go:40:3: Error return value is not checked (errcheck)
+	g() //nolint:errcheck -- why
+	 ^
+a.go:44:3: Error return value is not checked (errcheck)
+	g() //nolint:govet , errcheck why
+	 ^
+a.go:46:3: Error return value is not checked (errcheck)
+	g() //nolint:err.check
+	 ^
+a.go:48:3: Error return value is not checked (errcheck)
+	g() //nolint:go.vet
+	 ^
+a.go:50:3: Error return value is not checked (errcheck)
+	g() //nolint:é
+	 ^
+a.go:52:3: Error return value is not checked (errcheck)
+	g() //nolint:a b // why
+	 ^
+a.go:54:3: Error return value is not checked (errcheck)
+	g() //nolint:a:b // why
+	 ^
+a.go:56:3: Error return value is not checked (errcheck)
+	g() //nolint	:errcheck
+	 ^
+a.go:6:6: directive `//nolint:` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint:
+	    ^
+a.go:8:6: directive `//nolint: ` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint: 
+	    ^
+a.go:10:6: directive `//nolint:  ` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint:  
+	    ^
+a.go:12:6: directive `//nolint://` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint://
+	    ^
+a.go:14:6: directive `//nolint::errcheck` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint::errcheck
+	    ^
+a.go:16:6: directive `//nolint:,errcheck` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint:,errcheck
+	    ^
+a.go:18:6: directive `//nolint:errcheck,` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint:errcheck,
+	    ^
+a.go:20:6: directive `//nolint:errcheck,,govet` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint:errcheck,,govet
+	    ^
+a.go:22:6: directive `//nolint:errcheck,errcheck,` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint:errcheck,errcheck,
+	    ^
+a.go:24:6: directive `//nolint:errcheck , ` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint:errcheck , 
+	    ^
+a.go:26:6: directive `//nolint:errcheck;govet` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint:errcheck;govet
+	    ^
+a.go:28:6: directive `//nolint:errcheck|govet` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint:errcheck|govet
+	    ^
+a.go:30:6: directive `//nolint:errcheck&govet` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint:errcheck&govet
+	    ^
+a.go:32:6: directive `//nolint:errcheck:govet` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint:errcheck:govet
+	    ^
+a.go:34:6: directive `//nolint:errcheck/why` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint:errcheck/why
+	    ^
+a.go:36:6: directive `//nolint:errcheck why` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint:errcheck why
+	    ^
+a.go:38:6: directive `//nolint:errcheck /* why */` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint:errcheck /* why */
+	    ^
+a.go:40:6: directive `//nolint:errcheck -- why` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint:errcheck -- why
+	    ^
+a.go:42:6: directive `//nolint:errcheck, // why` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint:errcheck, // why
+	    ^
+a.go:44:6: directive `//nolint:govet , errcheck why` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint:govet , errcheck why
+	    ^
+a.go:46:6: directive `//nolint:err.check` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint:err.check
+	    ^
+a.go:48:6: directive `//nolint:go.vet` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint:go.vet
+	    ^
+a.go:50:6: directive `//nolint:é` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint:é
+	    ^
+a.go:52:6: directive `//nolint:a b // why` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint:a b // why
+	    ^
+a.go:54:6: directive `//nolint:a:b // why` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint:a:b // why
+	    ^
+a.go:56:6: directive `//nolint	:errcheck` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint	:errcheck
+	    ^
+a.go:58:6: directive `//nolint :errcheck` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint :errcheck
+	    ^
+47 issues:
+* errcheck: 20
+* nolintlint: 27

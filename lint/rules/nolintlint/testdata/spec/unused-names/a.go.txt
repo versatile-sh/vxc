@@ -1,0 +1,45 @@
+package p
+
+func g() error { return nil }
+
+func f() {
+	_ = 1 //nolint:ErrCheck
+
+	_ = 1 //nolint:ERRCHECK,GoVet
+
+	_ = 1 //nolint:Errcheck,govet
+
+	_ = 1 //nolint:ALL
+
+	_ = 1 //nolint:All
+
+	_ = 1 //nolint:nolintlint
+
+	_ = 1 //nolint:NolintLint
+
+	_ = 1 //nolint:err_check
+
+	_ = 1 //nolint:errcheck2
+
+	_ = 1 //nolint:vet
+
+	_ = 1 //nolint:unknownlinter
+
+	_ = 1 //nolint:gosec
+
+	_ = 1 //nolint:Err-check
+
+	_ = 1 //nolint:1
+
+	_ = 1 //nolint:_
+
+	_ = 1 //nolint:stylecheck
+
+	_ = 1 //nolint:gosimple
+
+	_ = 1 //nolint:SA1019
+
+	_ = 1 //nolint:sa1019
+
+	_ = 1 //nolint:typecheck
+}

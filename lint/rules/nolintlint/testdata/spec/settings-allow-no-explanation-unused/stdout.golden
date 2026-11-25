@@ -1,0 +1,44 @@
+a.go:14:6: directive `//nolint:errcheck,govet // why` is unused for linter "govet" (nolintlint)
+	g() //nolint:errcheck,govet // why
+	    ^
+a.go:16:20: directive `//nolint:govet,errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = pf("%d", "x") //nolint:govet,errcheck
+	                  ^
+a.go:18:6: directive `//nolint` should provide explanation such as `//nolint // this is why` (nolintlint)
+	g() //nolint
+	    ^
+a.go:22:6: directive `//nolint:all` should provide explanation such as `//nolint:all // this is why` (nolintlint)
+	g() //nolint:all
+	    ^
+a.go:26:6: directive `// nolint:errcheck` should be written without leading space as `//nolint:errcheck` (nolintlint)
+	g() // nolint:errcheck
+	    ^
+a.go:28:8: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = 1 //nolint:errcheck
+	      ^
+a.go:30:8: directive `//nolint:govet // why` is unused for linter "govet" (nolintlint)
+	_ = 2 //nolint:govet // why
+	      ^
+a.go:38:6: directive `//nolint:govet,errcheck,unused // why` is unused for linter "govet" (nolintlint)
+	g() //nolint:govet,errcheck,unused // why
+	    ^
+a.go:42:8: directive `//nolint` is unused (nolintlint)
+	_ = 4 //nolint
+	      ^
+a.go:42:8: directive `//nolint` should provide explanation such as `//nolint // this is why` (nolintlint)
+	_ = 4 //nolint
+	      ^
+a.go:44:8: directive `//nolint:all // why` is unused (nolintlint)
+	_ = 5 //nolint:all // why
+	      ^
+a.go:46:8: directive `// nolint` should be written without leading space as `//nolint` (nolintlint)
+	_ = 6 // nolint
+	      ^
+a.go:46:8: directive `// nolint` is unused (nolintlint)
+	_ = 6 // nolint
+	      ^
+a.go:46:8: directive `// nolint` should provide explanation such as `// nolint // this is why` (nolintlint)
+	_ = 6 // nolint
+	      ^
+14 issues:
+* nolintlint: 14
