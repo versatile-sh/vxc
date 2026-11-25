@@ -1,0 +1,13 @@
+package m
+
+import (
+	_ "fmt"
+	_ "net/http"
+	_ "go"
+	_ "gofmt"
+	_ "go/ast"
+	_ "go/token"
+	_ "go/build/constraint"
+	_ "go.etcd.io/etcd"
+	_ "github.com/pkg/errors"
+)

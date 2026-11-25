@@ -1,0 +1,1 @@
+One rule per second allow entry next to $gostd: only an entry that sorts between a stdlib directory and the imports under it shadows them.

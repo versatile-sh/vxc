@@ -13,6 +13,7 @@ var Categories = map[string]string{
 	"no-init":         "restriction",
 	"forbid-call":     "restriction",
 	"deny-import":     "restriction",
+	"import-policy":   "restriction",
 	"nolint-unused":   "pedantic",
 	"max-line-length": "pedantic",
 	"blank-assign":    "pedantic",

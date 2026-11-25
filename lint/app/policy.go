@@ -119,6 +119,9 @@ func readThrough(dir, modRoot string, warn io.Writer) (*rules.Config, *delegatio
 }
 
 func selectRules(spec string, cfg *rules.Config) ([]port.SyntaxRule, *rules.Config, error) {
+	if cfg != nil && cfg.Options.ImportPolicy.GoRoot == "" {
+		cfg.Options.ImportPolicy.GoRoot = os.Getenv("GOROOT")
+	}
 	all, err := rules.BuildFor(cfg)
 	if err != nil {
 		return nil, nil, err

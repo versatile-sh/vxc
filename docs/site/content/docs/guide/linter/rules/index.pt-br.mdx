@@ -6,9 +6,9 @@ source: "lint/rules"
 
 {/* i18n-meta:712f3919f947 */}
 
-{/* i18n-section:36e8c3aa12f7 */}
+{/* i18n-section:cc2af0d1a1b9 */}
 
-O vxlint traz 15 regras. Cada uma lê um arquivo parseado e nunca enxerga tipos, então uma execução não precisa de build nem de cache. Sem arquivo de configuração, toda regra roda em `error` exceto `nolint-unused`, `max-line-length`, `blank-assign`, `named-result` e as regras `perf`, que um arquivo ou `-rules` liga. Nenhuma regra tem correção automática.
+O vxlint traz 16 regras. Cada uma lê um arquivo parseado e nunca enxerga tipos, então uma execução não precisa de build nem de cache. Sem arquivo de configuração, toda regra roda em `error` exceto `nolint-unused`, `max-line-length`, `blank-assign`, `named-result`, `import-policy` e as regras `perf`, que um arquivo ou `-rules` liga. Nenhuma regra tem correção automática.
 
 | Regra | Categoria | Padrão | `vxc:recommended` | Opções | golangci-lint | O que reporta |
 |---|---|---|---|---|---|---|
@@ -26,9 +26,10 @@ O vxlint traz 15 regras. Cada uma lê um arquivo parseado e nunca enxerga tipos,
 | [`max-line-length`](/docs/guide/linter/rules/max-line-length) | `pedantic` | `off` | `off` | Sim | `lll` | Reporta toda linha mais longa que line-length caracteres, cada runa contando uma e cada tab tab-width, exceto linhas que começam com //go: ou import e as linhas de um bloco de import. |
 | [`blank-assign`](/docs/guide/linter/rules/blank-assign) | `pedantic` | `off` | `off` | Sim | `dogsled` | Reporta uma atribuição diretamente no corpo de uma função que tem mais identificadores em branco do que max-blank-identifiers (2 por padrão). |
 | [`named-result`](/docs/guide/linter/rules/named-result) | `style` | `off` | `warn` | Sim | `nonamedreturns` | Reporta todo resultado nomeado, não em branco, de uma função, método ou literal de função com corpo, a menos que uma opção o isente. |
+| [`import-policy`](/docs/guide/linter/rules/import-policy) | `restriction` | `off` | `off` | Sim | `depguard` | Reporta um import que uma política recusa para o arquivo, como o depguard faz. |
 | [`nolint-unused`](/docs/guide/linter/rules/nolint-unused) | `pedantic` | `off` | `off` | Não | `nolintlint` | Uma diretiva `//nolint` que não silencia nada. |
 
-{/* i18n-section:b0b7364b6b3c */}
+{/* i18n-section:12e55a3c8583 */}
 
 ## Categorias
 
@@ -40,13 +41,13 @@ Uma categoria agrupa regras por intenção, para que uma config as defina juntas
 | `suspicious` | Código que provavelmente está errado ou esconde uma entrada | `clock-seam`, `env-root` |
 | `style` | Como o código é escrito, sem mudança de comportamento | `doc-comment`, `named-result` |
 | `perf` | Código mais lento do que precisa ser | `slice-remove-in-loop`, `regexp-on-hot-path`, `fmt-on-hot-path` |
-| `restriction` | Uma construção ou dependência que o projeto proíbe | `layout`, `no-init`, `forbid-call`, `deny-import` |
+| `restriction` | Uma construção ou dependência que o projeto proíbe | `layout`, `no-init`, `forbid-call`, `deny-import`, `import-policy` |
 | `pedantic` | Checagens rigorosas que podem marcar código válido | `adr-ref`, `max-line-length`, `blank-assign`, `nolint-unused` |
 
-{/* i18n-section:0043336118b8 */}
+{/* i18n-section:fe9fc4e27126 */}
 
 ## Nomes do golangci-lint
 
-`no-init`, `forbid-call` e `deny-import` reportam os mesmos achados que `gochecknoinits`, `forbidigo` e `depguard`, com o mesmo texto de mensagem, nos cinco corpora dos [benchmarks](/docs/guide/benchmarks). Esses três nomes do golangci-lint também funcionam em diretivas `//nolint`. `blank-assign` reporta o que `dogsled` reporta, com o mesmo texto, nos casos da sua especificação, e `//nolint:dogsled` também funciona. `max-line-length` reporta o que `lll` reporta, com o mesmo texto, nos casos da sua especificação, e `//nolint:lll` também funciona. `named-result` reporta o que o `nonamedreturns` reporta, com o mesmo texto, nos casos da sua especificação, e `//nolint:nonamedreturns` também funciona. `nolint-unused` cobre parte de `nolintlint`: diretivas não usadas que citam uma regra do vxlint.
+`no-init`, `forbid-call` e `deny-import` reportam os mesmos achados que `gochecknoinits`, `forbidigo` e `depguard`, com o mesmo texto de mensagem, nos cinco corpora dos [benchmarks](/docs/guide/benchmarks). Esses três nomes do golangci-lint também funcionam em diretivas `//nolint`. `blank-assign` reporta o que `dogsled` reporta, com o mesmo texto, nos casos da sua especificação, e `//nolint:dogsled` também funciona. `max-line-length` reporta o que `lll` reporta, com o mesmo texto, nos casos da sua especificação, e `//nolint:lll` também funciona. `named-result` reporta o que o `nonamedreturns` reporta, com o mesmo texto, nos casos da sua especificação, e `//nolint:nonamedreturns` também funciona. `import-policy` reporta o que o `depguard` reporta, com o mesmo texto, nos 115 casos da sua especificação, exceto os 10 listados na sua página, e `//nolint:depguard` também a silencia. `nolint-unused` cobre parte de `nolintlint`: diretivas não usadas que citam uma regra do vxlint.
 
 Novas regras: [Adicionando regras](/docs/contribute/adding-rules).

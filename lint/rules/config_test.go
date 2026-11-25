@@ -95,8 +95,8 @@ func TestExcludeEnabledAndForce(t *testing.T) {
 }
 
 func TestPerfRulesRunOnlyWhenAFileTurnsThemOn(t *testing.T) {
-	if len(rules.Off()) != 6 {
-		t.Fatalf("Off() = %v, want the three perf rules, max-line-length, blank-assign and named-result", rules.Off())
+	if len(rules.Off()) != 7 {
+		t.Fatalf("Off() = %v, want the three perf rules, max-line-length, blank-assign, named-result and import-policy", rules.Off())
 	}
 	for _, rule := range rules.Unconfigured() {
 		if rules.Categories[rule.Name()] == "perf" || rule.Name() == "named-result" {
