@@ -98,6 +98,13 @@ func (s *factStore) bind(ctx context.Context, pass *analysis.Pass, a *analysis.A
 		if obj.Pkg() == nil {
 			return false
 		}
+		if o, shared := s.n.g.byTypes.Load(obj.Pkg()); shared {
+			f, ok := o.(*node).factIndex(a.Name)[factAt{obj, reflect.TypeOf(fact)}]
+			if ok {
+				reflect.ValueOf(fact).Elem().Set(reflect.ValueOf(f).Elem())
+			}
+			return ok
+		}
 		p, err := s.enc.For(obj)
 		if err != nil {
 			return false
@@ -164,6 +171,23 @@ func (s *factStore) allObjects(a *analysis.Analyzer) []analysis.ObjectFact {
 	return out
 }
 
+type factAt struct {
+	obj types.Object
+	typ reflect.Type
+}
+
+func (n *node) factIndex(analyzer string) map[factAt]analysis.Fact {
+	if v, ok := n.indexed.Load(analyzer); ok {
+		return v.(map[factAt]analysis.Fact)
+	}
+	index := map[factAt]analysis.Fact{}
+	n.eachObjectFact(analyzer, n.types, func(f analysis.ObjectFact) {
+		index[factAt{f.Object, reflect.TypeOf(f.Fact)}] = f.Fact
+	})
+	v, _ := n.indexed.LoadOrStore(analyzer, index)
+	return v.(map[factAt]analysis.Fact)
+}
+
 func (n *node) objectFacts(analyzer string, pkg *types.Package) []analysis.ObjectFact {
 	shared := pkg == n.types
 	if shared {
@@ -172,18 +196,22 @@ func (n *node) objectFacts(analyzer string, pkg *types.Package) []analysis.Objec
 		}
 	}
 	var out []analysis.ObjectFact
+	n.eachObjectFact(analyzer, pkg, func(f analysis.ObjectFact) { out = append(out, f) })
+	if shared {
+		n.resolved.Store(analyzer, out)
+	}
+	return out
+}
+
+func (n *node) eachObjectFact(analyzer string, pkg *types.Package, yield func(analysis.ObjectFact)) {
 	for k, f := range n.facts() {
 		if k.analyzer != analyzer || k.obj == "" {
 			continue
 		}
 		if obj, err := objectpath.Object(pkg, objectpath.Path(k.obj)); err == nil {
-			out = append(out, analysis.ObjectFact{Object: obj, Fact: f})
+			yield(analysis.ObjectFact{Object: obj, Fact: f})
 		}
 	}
-	if shared {
-		n.resolved.Store(analyzer, out)
-	}
-	return out
 }
 
 func (s *factStore) allPackages(a *analysis.Analyzer, self *types.Package) []analysis.PackageFact {
