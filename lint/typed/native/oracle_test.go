@@ -3,6 +3,7 @@ package native_test
 import (
 	"flag"
 	"fmt"
+	"go/build"
 	"go/token"
 	"maps"
 	"os"
@@ -246,6 +247,9 @@ func expectations(t *testing.T, dir string) map[line][]expectation {
 	out := map[line][]expectation{}
 	err := filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() || filepath.Ext(path) != ".go" {
+			return err
+		}
+		if built, err := build.Default.MatchFile(filepath.Dir(path), filepath.Base(path)); err != nil || !built {
 			return err
 		}
 		src, err := os.ReadFile(path)
