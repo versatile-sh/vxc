@@ -18,6 +18,8 @@ func TestExclusionsMatchLikeGolangciLintRules(t *testing.T) {
 		{"path misses", "linters: [errcheck]\npath: ^sub/", false},
 		{"path-except keeps the matching file", "linters: [errcheck]\npath-except: _test\\.go", false},
 		{"path-except drops the others", "linters: [errcheck]\npath-except: ^sub/", true},
+		{"path-except alone keeps the matching file", "path-except: _test\\.go", false},
+		{"path-except alone drops the others", "path-except: ^sub/", true},
 		{"text", "linters: [errcheck]\ntext: not checked", true},
 		{"text is case sensitive", "linters: [errcheck]\ntext: NOT CHECKED", false},
 		{"source", "linters: [errcheck]\nsource: os\\.Remove", true},

@@ -94,6 +94,7 @@ type Config[O any] struct {
 	MaxPerLinter int
 	BuildTags    []string
 	Memory       memory.Config
+	Watcher      Watcher
 	cats         map[string]string
 	off          []string
 	nodes        []*yaml.Node
