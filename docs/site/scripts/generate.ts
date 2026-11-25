@@ -128,7 +128,7 @@ page(
       "",
       session("legacy", "migrate ."),
       "",
-      "`errcheck` migrates to `typed: errcheck`, the typed analyzer that vxlint hosts. The `cmd/` exclusion became an override, and the `text` exclusion was dropped, so vxlint reports what that exclusion hid.",
+      "`errcheck` migrates to `typed: errcheck`, the typed analyzer that vxlint hosts. Both exclusion rules, the `cmd/` path rule and the `text` rule, became entries of `exclusions`, which vxlint applies as golangci-lint does.",
       "",
       "## JSON report",
       "",
@@ -479,6 +479,7 @@ const keyExamples: Record<string, string> = {
   "build-tags": "build-tags: [integration]",
   exclude: 'exclude:\n  - vendor/**\n  - "*.pb.go"',
   "exclude-regexp": 'exclude-regexp:\n  - "_gen\\.go$"\n  - "^third_party/"',
+  exclusions: 'exclusions:\n  - linters: [errcheck]\n    path: "_test\\.go$"\n  - linters: [errcheck]\n    text: "os\\.Remove"',
   memory: "memory:\n  gc_percent: 200\n  limit: 4GiB",
 };
 

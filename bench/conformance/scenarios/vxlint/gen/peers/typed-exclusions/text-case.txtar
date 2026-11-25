@@ -1,0 +1,46 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: peers exclusions errcheck read-through
+summary: a text rule is case sensitive
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "os"
+
+func F() { os.Remove("x") }
+
+func init() {}
+-- a_test.go --
+package m
+
+import "os"
+
+func G() { os.Remove("x") }
+
+func init() {}
+-- sub/b.go --
+package sub
+
+import "os"
+
+func F() { os.Remove("x") }
+
+func init() {}
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [errcheck, gochecknoinits]
+  exclusions:
+    generated: strict
+    presets: []
+    rules:
+      - text: 'NOT CHECKED'
+        linters: [errcheck]
+issues:
+  uniq-by-line: false

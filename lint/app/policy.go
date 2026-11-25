@@ -187,7 +187,7 @@ func newFilter(cfg *rules.Config, chosen []port.SyntaxRule, ignoreNolint bool) (
 	relevant := func(src []byte) bool { return nolint.Relevant(src, isRunning) }
 	return func(f port.File, fset *token.FileSet, found []port.Finding) []port.Finding {
 		rel := cfg.Rel(f.Path)
-		found = levelled(cfg, rel, found)
+		found = levelled(cfg, rel, dropExcluded(cfg, rel, f.Path, f.Src, found))
 		if ignoreNolint || f.Src != nil && !relevant(f.Src) {
 			return found
 		}
@@ -199,4 +199,34 @@ func newFilter(cfg *rules.Config, chosen []port.SyntaxRule, ignoreNolint bool) (
 		active := func(rule string) bool { return slices.Contains(running, rule) && cfg.Level(rule, rel) != config.Off }
 		return append(found, levelled(cfg, rel, idx.Unused(active))...)
 	}, relevant
+}
+
+func dropExcluded(cfg *rules.Config, rel, file string, src []byte, in []port.Finding) []port.Finding {
+	if cfg == nil || len(cfg.Exclusions) == 0 || len(in) == 0 {
+		return in
+	}
+	var lines []string
+	loaded := false
+	lineAt := func(n int) func() string {
+		return func() string {
+			if !loaded {
+				loaded = true
+				if src == nil {
+					src, _ = os.ReadFile(file)
+				}
+				lines = strings.Split(string(src), "\n")
+			}
+			if n < 1 || n > len(lines) {
+				return ""
+			}
+			return strings.TrimSuffix(lines[n-1], "\r")
+		}
+	}
+	out := in[:0]
+	for _, k := range in {
+		if !cfg.Excluding(k.Rule, rel, k.Message, lineAt(k.Pos.Line)) {
+			out = append(out, k)
+		}
+	}
+	return out
 }
