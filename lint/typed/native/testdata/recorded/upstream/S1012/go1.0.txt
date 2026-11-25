@@ -1,0 +1,1 @@
+S1012 CheckTimeSince/time-since.go:7:6..81: "should use time.Since instead of time.Now().Sub" category="" url="" fix "Replace with call to time.Since" [CheckTimeSince/time-since.go:7:6..81 -> "time.Since(t1)"]

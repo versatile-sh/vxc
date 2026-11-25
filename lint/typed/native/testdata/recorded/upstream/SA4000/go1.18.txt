@@ -1,0 +1,2 @@
+SA4000 CheckLhsRhsIdentical/generics.go:19:5..256: "identical expressions on the left and right side of the '!=' operator" category="" url=""
+SA4000 CheckLhsRhsIdentical/generics.go:9:5..108: "identical expressions on the left and right side of the '!=' operator" category="" url=""
