@@ -121,6 +121,8 @@ func Test(ctx context.Context, dir string, args []string, stdout, stderr io.Writ
 	switch {
 	case o.dry:
 		return dryRun(stdout, plan, o)
+	case compileOnly(o.goFlags):
+		return goTest(ctx, dir, o, o.patterns, stdout, stderr)
 	case plan.Result.All:
 		return execute(ctx, dir, o, plan.loaded, plan.loaded.universe, stdout, stderr)
 	}
@@ -261,6 +263,9 @@ func parse(dir string, args []string, stderr io.Writer) (options, error) {
 	}
 	if o.noCache {
 		o.cache = ""
+	}
+	if c := o.cacheRoot(); c != "" && !filepath.IsAbs(c) {
+		return o, fmt.Errorf("cache directory %q (-cache, VXTEST_CACHE or the config file) is not an absolute path", c)
 	}
 	if o.cpuset != "" {
 		set, err := parseCPUSet(o.cpuset)

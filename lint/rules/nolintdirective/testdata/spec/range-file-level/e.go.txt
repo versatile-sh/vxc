@@ -1,0 +1,7 @@
+package p
+
+func e() {
+	g()
+}
+
+//nolint:errcheck

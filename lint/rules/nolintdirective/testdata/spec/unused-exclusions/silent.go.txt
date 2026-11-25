@@ -1,0 +1,7 @@
+package p
+
+func si() {
+	_ = 1 //nolint:errcheck
+
+	g() //nolint:errcheck
+}
