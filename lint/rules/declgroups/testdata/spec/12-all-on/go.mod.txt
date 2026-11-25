@@ -1,0 +1,3 @@
+module spec.example/allon
+
+go 1.24

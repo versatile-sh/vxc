@@ -1,0 +1,2 @@
+a.go:3:1: should only use grouped global 'var' declarations (grouper)
+a.go:4:1: should only use a single global 'var' declaration, 3 found (grouper)

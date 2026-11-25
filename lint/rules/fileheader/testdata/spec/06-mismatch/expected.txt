@@ -1,0 +1,8 @@
+a.go:1:23: Actual: X
+Expected: (goheader)
+b.go:1:21: Actual: NE
+Expected:ME (goheader)
+c.go:2:29: Actual: GPL
+Expected:MIT (goheader)
+d.go:1:4: Actual: copyright 2026 ACME
+Expected:Copyright 2026 ACME (goheader)

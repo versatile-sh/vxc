@@ -71,3 +71,4 @@ QF1010 shapes/shapes.go:93:21..1788: "could convert argument to string" category
 QF1010 shapes/shapes.go:94:29..1819: "could convert argument to string" category="" url="" fix "Convert argument to string" [shapes/shapes.go:94:29..1819 -> "string(n)"]
 QF1010 shapes/shapes.go:98:16..1901: "could convert argument to string" category="" url="" fix "Convert argument to string" [shapes/shapes.go:98:16..1901 -> "string(b)"]
 QF1010 shapes/shapes.go:99:14..1919: "could convert argument to string" category="" url="" fix "Convert argument to string" [shapes/shapes.go:99:14..1919 -> "string((b))"]
+unparam dot/dot.go:8:13..0: "dotted - l is unused" category="" url=""

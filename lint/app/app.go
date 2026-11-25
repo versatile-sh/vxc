@@ -131,7 +131,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 		if len(deleg.linters) > 0 {
 			fmt.Fprintf(errOut, "vxlint: -delegate=false: not run: %s\n", strings.Join(deleg.linters, ", "))
 		}
-		deleg = nil
+		deleg.linters = nil
 	}
 	chosen, cfg, err := selectRules(*names, cfg)
 	if err != nil {
@@ -179,7 +179,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	filter, filterBodies := newFilter(cfg, chosen, *ignoreNolint)
 	delegated := startDelegate(context.Background(), deleg, root)
 	var res service.Result
-	if len(chosen) > 0 || len(analyzers) == 0 {
+	if len(chosen) > 0 || len(analyzers) == 0 || styleWanted(cfg) {
 		var results *cache.Run
 		if !*noCache {
 			results = openCache(cacheRun{dir: tf.cacheDir, root: root, modRoot: modRoot, modPath: mod, build: build, shallow: shallow, ignoreNolint: *ignoreNolint, physical: *physical, cfg: cfg, chosen: chosen}, errOut)
@@ -266,10 +266,10 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	}
 	if warnings := len(res.Findings) - failing; *maxWarnings >= 0 && warnings > *maxWarnings {
 		fmt.Fprintf(errOut, "%d warnings, more than -max-warnings %d\n", warnings, *maxWarnings)
-		return ErrFindings
+		return findingsFor(deleg)
 	}
 	if failing > 0 {
-		return ErrFindings
+		return findingsFor(deleg)
 	}
 	return nil
 }
@@ -359,7 +359,9 @@ func (t Tool) Main(name string, args []string, out, errOut io.Writer) int {
 	switch {
 	case err == nil:
 		return 0
-	case errors.Is(err, ErrFindings), errors.Is(err, migrate.ErrNothing):
+	case errors.Is(err, ErrFindings):
+		return exitCode(err)
+	case errors.Is(err, migrate.ErrNothing):
 		return 1
 	default:
 		fmt.Fprintln(errOut, err)

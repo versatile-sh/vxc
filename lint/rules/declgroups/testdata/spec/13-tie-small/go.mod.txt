@@ -1,0 +1,3 @@
+module spec.example/tiesmall
+
+go 1.24

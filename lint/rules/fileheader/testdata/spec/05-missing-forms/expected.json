@@ -1,0 +1,47 @@
+[
+ {
+  "linter": "goheader",
+  "text": "Missed header for check",
+  "file": "a.go",
+  "line": 1,
+  "column": 1,
+  "offset": 0,
+  "fixes": [
+   {
+    "pos": 0,
+    "end": 0,
+    "new": "// Copyright 2026 ACME\n// SPDX-License-Identifier: MIT\n\n"
+   }
+  ]
+ },
+ {
+  "linter": "goheader",
+  "text": "Actual: Package p does things.\nExpected:Copyright 2026 ACME",
+  "file": "b.go",
+  "line": 1,
+  "column": 4,
+  "offset": 3,
+  "fixes": [
+   {
+    "pos": 0,
+    "end": 26,
+    "new": "// Copyright 2026 ACME\n// SPDX-License-Identifier: MIT\n\n"
+   }
+  ]
+ },
+ {
+  "linter": "goheader",
+  "text": "Missed header for check",
+  "file": "c.go",
+  "line": 1,
+  "column": 1,
+  "offset": 0,
+  "fixes": [
+   {
+    "pos": 0,
+    "end": 0,
+    "new": "// Copyright 2026 ACME\n// SPDX-License-Identifier: MIT\n\n"
+   }
+  ]
+ }
+]

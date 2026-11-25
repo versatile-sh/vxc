@@ -1,0 +1,32 @@
+[
+ {
+  "linter": "goheader",
+  "text": "Actual: X //nolint:goheader\nExpected:",
+  "file": "c.go",
+  "line": 1,
+  "column": 23,
+  "offset": 22,
+  "fixes": [
+   {
+    "pos": 0,
+    "end": 74,
+    "new": "// Copyright 2026 ACME\n// SPDX-License-Identifier: MIT\n"
+   }
+  ]
+ },
+ {
+  "linter": "goheader",
+  "text": "Actual: X\nExpected:",
+  "file": "d.go",
+  "line": 1,
+  "column": 23,
+  "offset": 22,
+  "fixes": [
+   {
+    "pos": 0,
+    "end": 56,
+    "new": "// Copyright 2026 ACME\n// SPDX-License-Identifier: MIT\n"
+   }
+  ]
+ }
+]

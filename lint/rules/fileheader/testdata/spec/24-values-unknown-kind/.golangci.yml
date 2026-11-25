@@ -1,0 +1,17 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - goheader
+  settings:
+    goheader:
+      values:
+        vars:
+          NAME: ACME
+      template: "Copyright {{ NAME }}"
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

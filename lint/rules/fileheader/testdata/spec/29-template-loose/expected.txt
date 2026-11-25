@@ -1,0 +1,2 @@
+b.go:1:7: Actual: 7
+Expected:6 (goheader)

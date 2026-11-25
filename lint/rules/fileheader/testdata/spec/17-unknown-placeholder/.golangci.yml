@@ -1,0 +1,18 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - goheader
+  settings:
+    goheader:
+      template: |-
+        A {{ UNKNOWN }} end
+        B {{ .YEAR }} end
+        C {{ YEAR_RANGE }} end
+        D {{YEAR open
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

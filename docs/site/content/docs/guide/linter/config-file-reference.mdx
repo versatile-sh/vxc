@@ -102,6 +102,10 @@ Options of one rule, under the rule id. A list you give replaces the default lis
 | [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `tests` | boolean | Check _test.go files, as golangci-lint's run.tests does. Defaults to true. |
 | [`regexp-on-hot-path`](/docs/guide/linter/rules/regexp-on-hot-path#options) | `hot` | list of strings | Hot functions, where every call of the kind is reported: import/path for a whole package, import/path.Func or import/path.Type.Method. |
 | [`fmt-on-hot-path`](/docs/guide/linter/rules/fmt-on-hot-path#options) | `hot` | list of strings | Hot functions, where every call of the kind is reported: import/path for a whole package, import/path.Func or import/path.Type.Method. |
+| [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `allow-unused` | boolean | Do not report a directive that silences nothing, as nolintlint's allow-unused. |
+| [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `require-explanation` | boolean | Report a directive with no explanation after a second //, as nolintlint's require-explanation. |
+| [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `require-specific` | boolean | Report a bare directive or one that starts with all, as nolintlint's require-specific. |
+| [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `allow-no-explanation` | list of strings | Linter names that may be written without an explanation; only read with require-explanation. |
 | [`deny-import`](/docs/guide/linter/rules/deny-import#options) | `lists` | list of objects | Replaces the shared ban lists. |
 
 The defaults and the shape of each list are on the rule's page.

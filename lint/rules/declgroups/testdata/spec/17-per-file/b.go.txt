@@ -1,0 +1,9 @@
+package p
+
+import "os"
+
+const B = 2
+
+type U int
+
+var Y = os.Args

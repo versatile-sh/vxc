@@ -1,0 +1,1 @@
+Counts are per file, not per package: one declaration of each kind per file passes single, and each file's ungrouped declarations are reported separately.

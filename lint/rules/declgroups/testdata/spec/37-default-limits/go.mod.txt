@@ -1,0 +1,3 @@
+module spec.example/defaultlimits
+
+go 1.24

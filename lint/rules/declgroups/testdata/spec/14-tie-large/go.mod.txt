@@ -1,0 +1,3 @@
+module spec.example/tielarge
+
+go 1.24

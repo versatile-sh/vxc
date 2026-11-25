@@ -1,0 +1,3 @@
+module spec.example/generated
+
+go 1.24

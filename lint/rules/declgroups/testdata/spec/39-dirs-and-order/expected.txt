@@ -1,0 +1,6 @@
+B.go:4:1: should only use a single global 'var' declaration, 2 found (grouper)
+a.go:4:1: should only use a single global 'var' declaration, 2 found (grouper)
+a_b/d.go:4:1: should only use a single global 'var' declaration, 2 found (grouper)
+sub/b.go:4:1: should only use a single global 'var' declaration, 2 found (grouper)
+sub/deep/c.go:4:1: should only use a single global 'var' declaration, 2 found (grouper)
+vendor/f.go:4:1: should only use a single global 'var' declaration, 2 found (grouper)

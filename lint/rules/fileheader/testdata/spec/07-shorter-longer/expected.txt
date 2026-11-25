@@ -1,0 +1,5 @@
+a.go:1:23: Missed string: 
+SPDX-License-Identifier: MIT (goheader)
+b.go:2:32: Unexpected string: 
+Extra line. (goheader)
+c.go:2:32: Unexpected string:  trailing (goheader)
