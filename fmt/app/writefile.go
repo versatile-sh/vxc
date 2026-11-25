@@ -1,10 +1,11 @@
 package app
 
 import (
+	"crypto/rand"
+	"encoding/binary"
 	"fmt"
 	"io"
 	"io/fs"
-	"math/rand"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -18,7 +19,7 @@ type outFile interface {
 }
 
 var openOut = func(name string, perm fs.FileMode) (outFile, error) {
-	return os.OpenFile(name, os.O_WRONLY, perm)
+	return os.OpenFile(filepath.Clean(name), os.O_WRONLY, perm)
 }
 
 func writeFile(filename string, orig, formatted []byte, perm fs.FileMode, errOut io.Writer) error {
@@ -79,9 +80,9 @@ func backupFile(filename string, data []byte, perm fs.FileMode) (string, error) 
 		f       *os.File
 	)
 	for {
-		bakname = filepath.Join(dir, base+"."+strconv.Itoa(rand.Int()))
+		bakname = filepath.Join(dir, base+"."+randomSuffix())
 		var err error
-		f, err = os.OpenFile(bakname, os.O_RDWR|os.O_CREATE|os.O_EXCL, perm)
+		f, err = os.OpenFile(filepath.Clean(bakname), os.O_RDWR|os.O_CREATE|os.O_EXCL, perm)
 		if err == nil {
 			break
 		}
@@ -94,4 +95,10 @@ func backupFile(filename string, data []byte, perm fs.FileMode) (string, error) 
 		err = err1
 	}
 	return bakname, err
+}
+
+func randomSuffix() string {
+	var b [8]byte
+	_, _ = rand.Read(b[:])
+	return strconv.FormatUint(binary.LittleEndian.Uint64(b[:])>>1, 10)
 }
