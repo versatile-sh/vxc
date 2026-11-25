@@ -1,0 +1,3 @@
+module spec.example/lennegative
+
+go 1.24

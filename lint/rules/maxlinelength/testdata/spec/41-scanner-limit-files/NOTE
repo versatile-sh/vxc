@@ -1,0 +1,1 @@
+The too-long marker is per file; other files are still checked, and a line already reported keeps its own issue first.

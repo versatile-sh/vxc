@@ -1,0 +1,3 @@
+module spec.example/typeerror
+
+go 1.24

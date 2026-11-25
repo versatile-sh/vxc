@@ -1,0 +1,3 @@
+module spec.example/exclusionrules
+
+go 1.24

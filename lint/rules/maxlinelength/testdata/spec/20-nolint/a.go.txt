@@ -1,0 +1,30 @@
+package p
+
+var a = 1 //nolint:lll // 12345678
+var b = 1 //nolint // 123456789012
+var c = 1 //nolint:all // 123456789012
+var d = 1 //nolint:govet // 12345678901
+
+var e = 1 //nolint:lll,govet // 12345678901
+
+//nolint:lll
+func f() {
+	_ = "1234567890123456789"
+	_ = "1234567890123456789"
+}
+
+func g() {
+	//nolint:lll
+	_ = "1234567890123456789"
+	_ = "1234567890123456789"
+}
+
+// doc 1234567890123456
+//
+//nolint:lll
+func h() {}
+
+var x = []int{
+	1, //nolint:lll
+	2, // 123456789012345
+}

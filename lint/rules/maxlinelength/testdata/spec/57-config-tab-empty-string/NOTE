@@ -1,0 +1,1 @@
+tab-width given as an empty string is 0, not the default 1: the tab counts as nothing, so the 10-character line with the tab is not reported at line-length 10.
