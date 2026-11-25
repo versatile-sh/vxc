@@ -17,7 +17,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
 | syntax linters | 1 | 5 | 4 | 0 | 37 | 47 |
-| typed linters | 1 | 11 | 1 | 0 | 55 | 68 |
+| typed linters | 2 | 11 | 1 | 0 | 54 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
 ## Table
@@ -82,7 +82,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | godot | 73 | missing |  | `github.com/tetafro/godot` | v1.5.6 | MIT | A | Syntax |  |  |  |  |
 | decorder | 68 | missing |  | `gitlab.com/bosi/decorder` | v0.4.2 | MIT | A | Syntax |  |  |  |  |
 | fatcontext | 68 | missing |  | `go.augendre.info/fatcontext` | v0.10.1 | MIT | A | TypesInfo |  |  |  |  |
-| sloglint | 68 | missing |  | `go-simpler.org/sloglint` | v0.12.0 | MPL-2.0 | A | TypesInfo |  |  |  |  |
+| sloglint | 68 | native | `typed sloglint` | `go-simpler.org/sloglint` | v0.12.0 | MPL-2.0 | A | TypesInfo |  |  |  | clean-room from the black-box spec `lint/rules/slogstyle/SPEC.md`; upstream is MPL-2.0, so reimplemented, not hosted |
 | goheader | 67 | missing |  | `github.com/denis-tingaikin/go-header` | v0.5.0 | GPL-3.0 | A | Syntax |  |  |  |  |
 | loggercheck | 66 | missing |  | `github.com/timonwong/loggercheck` | v0.13.0 | MIT | A | TypesInfo |  | yes |  |  |
 | nilnesserr | 66 | missing |  | `github.com/alingse/nilnesserr` | v0.2.0 | MIT | A | TypesInfo |  | yes |  |  |

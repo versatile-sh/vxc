@@ -1,0 +1,16 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - sloglint
+  settings:
+    sloglint:
+      key-naming-case: kebab
+      no-raw-keys: true
+      forbidden-keys: [A-b, B-b, C-b, D-b, E-b, F-b, G-b, L-b, Q-b, R-b, S-b, Loc-b]
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

@@ -1,0 +1,28 @@
+package p
+
+import "log/slog"
+
+const (
+	kB     = "B-b"
+	kC     = "C" + "-b"
+	kD     = kB
+	kE     = ("E-b")
+	kF, kG = "F-b", "G-b"
+	kR     = `R-b`
+)
+
+const kS string = "S-b"
+
+func g(l *slog.Logger) {
+	l.Info("m", kA, 1)
+	l.Info("m", kB, 1)
+	l.Info("m", kC, 1)
+	l.Info("m", kD, 1)
+	l.Info("m", kE, 1)
+	l.Info("m", kF, 1)
+	l.Info("m", kG, 1)
+	l.Info("m", kR, 1)
+	l.Info("m", kS, 1)
+	const kLocal = "Loc-b"
+	l.Info("m", kLocal, 1)
+}

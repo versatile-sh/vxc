@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+
+	"github.com/versatile-sh/vxc/lint/rules/slogstyle/options"
 )
 
 // ErrcheckSettings are the linters.settings.errcheck keys of golangci-lint that the hosted errcheck reads.
@@ -76,6 +78,7 @@ var settingsCheck = map[string]func(map[string]any) error{
 		return err
 	},
 	"misspell":  func(m map[string]any) error { _, err := DecodeSettings[MisspellSettings]("misspell", m); return err },
+	"sloglint":  func(m map[string]any) error { _, err := options.Decode(m); return err },
 	"unconvert": func(m map[string]any) error { _, err := DecodeSettings[UnconvertSettings]("unconvert", m); return err },
 	"unparam":   func(m map[string]any) error { _, err := DecodeSettings[UnparamSettings]("unparam", m); return err },
 	"unused":    func(m map[string]any) error { _, err := DecodeSettings[UnusedSettings]("unused", m); return err },

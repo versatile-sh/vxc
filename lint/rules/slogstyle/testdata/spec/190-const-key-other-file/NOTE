@@ -1,0 +1,1 @@
+A constant key is resolved only from a declaration in the same file, from the first value of its spec, when that value is a string literal.
