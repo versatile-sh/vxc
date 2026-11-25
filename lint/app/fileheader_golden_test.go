@@ -20,7 +20,6 @@ const fileheaderSpecRoot = "../rules/fileheader/testdata/spec"
 
 var fileheaderDivergences = map[string]string{
 	"22-value-cycle": "#531, #489: two values that refer to each other are a configuration error naming the cycle (exit 3); golangci-lint 2.15.0 overflows the stack and the Go runtime exits 2",
-	"33-not-enabled": "#517: settings without the linter enabled run nothing and exit 0; golangci-lint 2.15.0 exits 3 with no linters enabled",
 }
 
 var fileheaderFailures = map[string]string{
