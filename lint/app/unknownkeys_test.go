@@ -2,6 +2,7 @@ package app_test
 
 import (
 	"context"
+	"errors"
 	"os/exec"
 	"strings"
 	"testing"
@@ -42,7 +43,8 @@ func TestAGolangciConfigWithAnUnknownKeyRunsAsGolangciLintRunsIt(t *testing.T) {
 				cmd := exec.CommandContext(ctx, "golangci-lint", "run", "./...")
 				cmd.Dir = dir
 				got, runErr := cmd.CombinedOutput()
-				if ee, ok := runErr.(*exec.ExitError); !ok || ee.ExitCode() != 1 || !strings.Contains(string(got), "use.go:5:") || strings.Contains(string(got), c.key) {
+				var ee *exec.ExitError
+				if !errors.As(runErr, &ee) || ee.ExitCode() != 1 || !strings.Contains(string(got), "use.go:5:") || strings.Contains(string(got), c.key) {
 					t.Fatalf("golangci-lint run no longer accepts the key silently: %v\n%s", runErr, got)
 				}
 				verify := exec.CommandContext(ctx, "golangci-lint", "config", "verify")
