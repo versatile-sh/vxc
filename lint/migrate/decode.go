@@ -122,12 +122,9 @@ func (d *doc) str(m map[string]any, key string) string {
 }
 
 func (d *doc) flag(m map[string]any, key string) bool {
-	switch v := m[key].(type) {
-	case nil:
-		return false
-	case bool:
-		return v
+	v, err := looseBool(m[key])
+	if err != nil {
+		d.fail(key, "true or false")
 	}
-	d.fail(key, "true or false")
-	return false
+	return v
 }
