@@ -1,0 +1,1 @@
+bad/b.go:5:8: expected ')', found 'EOF' (typecheck)

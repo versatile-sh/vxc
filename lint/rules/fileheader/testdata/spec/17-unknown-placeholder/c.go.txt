@@ -1,0 +1,6 @@
+// A x end
+// B y end
+// C z
+// D {{YEAR open
+
+package p

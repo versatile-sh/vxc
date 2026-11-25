@@ -1,0 +1,22 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        r:
+          deny:
+            - pkg: github.com
+              desc: first
+            - pkg: github.com/a
+              desc: second
+            - pkg: github.com/a/b
+              desc: third
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

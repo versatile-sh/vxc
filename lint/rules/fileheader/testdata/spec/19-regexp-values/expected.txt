@@ -1,0 +1,3 @@
+c.go:1:24: Actual: extra done
+Expected:done (goheader)
+d.go:1:11: Pattern [a-z]+@acme\.com doesn't match. (goheader)

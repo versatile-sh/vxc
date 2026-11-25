@@ -1,0 +1,5 @@
+package m
+
+import "fmt"
+
+var _ = fmt.Sprint

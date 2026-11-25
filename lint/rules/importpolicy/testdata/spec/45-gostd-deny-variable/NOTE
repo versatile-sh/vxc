@@ -1,0 +1,1 @@
+$gostd in a deny list denies every standard-library import (in original mode an allow entry cannot rescue it; in lax and strict a longer allow entry does).

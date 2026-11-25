@@ -1,0 +1,6 @@
+Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:
+
+* 'linters.settings.depguard.rules[0][deny]' expected a map, got 'slice'
+The command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:
+
+* 'linters.settings.depguard.rules[0][deny]' expected a map, got 'slice'

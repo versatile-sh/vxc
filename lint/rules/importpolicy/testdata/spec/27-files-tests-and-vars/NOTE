@@ -1,0 +1,1 @@
+Test file naming: a file named test.go is not a test file, _test.go files of an external test package are, and a $test rule next to an $all rule gives two issues on one import.

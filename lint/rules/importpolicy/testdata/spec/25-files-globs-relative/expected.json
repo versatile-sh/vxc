@@ -1,0 +1,130 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'g02-dstar-go': g02-dstar-go",
+  "file": "a.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'g02-dstar-go': g02-dstar-go",
+  "file": "a_test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'g08-dstar-test': g08-dstar-test",
+  "file": "a_test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'g02-dstar-go': g02-dstar-go",
+  "file": "b_test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 23
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'g08-dstar-test': g08-dstar-test",
+  "file": "b_test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 23
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'g02-dstar-go': g02-dstar-go",
+  "file": "cmd/main.go",
+  "line": 3,
+  "column": 8,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'g02-dstar-go': g02-dstar-go",
+  "file": "sub/deep/d.go",
+  "line": 3,
+  "column": 8,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'g15-deep-name': g15-deep-name",
+  "file": "sub/deep/d.go",
+  "line": 3,
+  "column": 8,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'g02-dstar-go': g02-dstar-go",
+  "file": "sub/deep/d_test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 26
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'g08-dstar-test': g08-dstar-test",
+  "file": "sub/deep/d_test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 26
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'g02-dstar-go': g02-dstar-go",
+  "file": "sub/s.go",
+  "line": 3,
+  "column": 8,
+  "offset": 20
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'g05-dstar-sub': g05-dstar-sub",
+  "file": "sub/s.go",
+  "line": 3,
+  "column": 8,
+  "offset": 20
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'g02-dstar-go': g02-dstar-go",
+  "file": "sub/s_test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 20
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'g05-dstar-sub': g05-dstar-sub",
+  "file": "sub/s_test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 20
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'g08-dstar-test': g08-dstar-test",
+  "file": "sub/s_test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 20
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'g02-dstar-go': g02-dstar-go",
+  "file": "test.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ }
+]

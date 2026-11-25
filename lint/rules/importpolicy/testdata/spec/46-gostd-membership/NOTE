@@ -1,0 +1,1 @@
+What $gostd matches: the import has a top-level directory of GOROOT/src as a plain string prefix (not a path segment) and contains no dot anywhere. So fmtx, strings0, gofmt, net/foobar, math/rand/v3 and unsafe are standard; foo, m, C, Fmt, os.exe, fmt/a.b and golang.org/x/... are not.

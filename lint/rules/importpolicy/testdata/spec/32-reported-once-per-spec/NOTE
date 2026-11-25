@@ -1,0 +1,1 @@
+One issue per import spec per rule even when the path matches several deny entries.

@@ -1,0 +1,3 @@
+module spec.example/year
+
+go 1.24

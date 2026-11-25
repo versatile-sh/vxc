@@ -1,0 +1,22 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        main:
+          deny:
+            - pkg: github.com/pkg/errors
+              desc: prefix errors
+            - pkg: math/rand$
+              desc: exact rand
+            - pkg: example.com/m/su
+              desc: prefix of sub
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

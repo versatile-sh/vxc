@@ -1,0 +1,5 @@
+package m
+
+import ("github.com/n/a"; "github.com/n/b")
+import ( _ "github.com/n/c" )
+import . "github.com/n/d"

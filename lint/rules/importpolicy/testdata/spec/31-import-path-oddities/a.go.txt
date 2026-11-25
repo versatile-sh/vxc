@@ -1,0 +1,12 @@
+package m
+
+import (
+	_ "github.com/A/B"
+	_ "github.com/a-b/c_d"
+	_ "github.com/a.b/c"
+	_ "gopkg.in/yaml.v3"
+	_ "github.com/a/b/v2"
+	_ "GITHUB.COM/a"
+	_ "github.comx/a"
+	_ "github.co/a"
+)

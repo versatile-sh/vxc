@@ -1,0 +1,4 @@
+// Copyright 2026 ACMEX //nolint:goheader
+// SPDX-License-Identifier: MIT
+
+package p

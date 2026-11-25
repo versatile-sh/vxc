@@ -1,0 +1,25 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        orig:
+          deny:
+            - pkg: $gostd
+              desc: no std
+        lax:
+          list-mode: lax
+          allow:
+            - os/exec
+          deny:
+            - pkg: $gostd
+              desc: no std lax
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
