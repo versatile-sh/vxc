@@ -38,6 +38,8 @@ func TestGolden(t *testing.T) {
 		{name: "staticcheck", dir: "staticcheck"},
 		{name: "golint", dir: "golint"},
 		{name: "all-defaults", dir: "all-defaults"},
+		{name: "nonamedreturns", dir: "nonamedreturns"},
+		{name: "nonamedreturns-bad", dir: "nonamedreturns-bad", wantErr: ".golangci.yml:8: cannot parse 'linters.settings.nonamedreturns.report-error-in-defer' as bool"},
 		{name: "empty", dir: "empty", nothing: true},
 		{name: "only-unsupported", dir: "only-unsupported", nothing: true},
 		{name: "broken-yaml", dir: "broken-yaml", wantErr: ".golangci.yml:2: did not find"},

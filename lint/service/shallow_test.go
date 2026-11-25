@@ -21,7 +21,7 @@ import (
 )
 
 func allRules() []port.SyntaxRule {
-	return rules.Default()
+	return slices.DeleteFunc(rules.Default(), func(r port.SyntaxRule) bool { return slices.Contains(rules.OptIn, r.Name()) })
 }
 
 func goFiles(tb testing.TB, roots ...string) []string {
@@ -252,7 +252,7 @@ func TestTimingsNameEveryRuleAndKeepTheFindings(t *testing.T) {
 		t.Errorf("phases %v, want load and parse", phases)
 	}
 	slices.Sort(names)
-	want := rules.Names()
+	want := slices.DeleteFunc(rules.Names(), func(n string) bool { return slices.Contains(rules.OptIn, n) })
 	slices.Sort(want)
 	if !slices.Equal(names, want) {
 		t.Fatalf("timed %v, want %v", names, want)

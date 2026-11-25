@@ -12,6 +12,7 @@
     "slice-remove-in-loop",
     "regexp-on-hot-path",
     "fmt-on-hot-path",
+    "named-result",
     "nolint-unused"
   ]
 }

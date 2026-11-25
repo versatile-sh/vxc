@@ -17,7 +17,7 @@ import (
 // Unused is the rule id of a directive that suppresses nothing.
 const Unused = "nolint-unused"
 
-var aliases = map[string]string{"gochecknoinits": "no-init", "forbidigo": "forbid-call", "depguard": "deny-import"}
+var aliases = map[string]string{"gochecknoinits": "no-init", "forbidigo": "forbid-call", "depguard": "deny-import", "nonamedreturns": "named-result"}
 
 var groups = map[string][]string{"govet": {"copylocks", "errorsas", "lostcancel", "nilness", "printf", "unusedresult"}}
 

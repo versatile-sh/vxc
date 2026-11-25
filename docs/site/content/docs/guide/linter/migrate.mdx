@@ -25,6 +25,7 @@ It looks in `dir` and in the module root, and in `.config/lint/` of each, for `.
 | `revive` (`exported`, `package-comments`), `godoclint`, `stylecheck` or `staticcheck` with ST1000, ST1020, ST1021 or ST1022 | `doc-comment` | Partial: vxlint wants at most two lines and bans inline comments |
 | `govet` | `typed:` copylocks, errorsas, lostcancel, nilness, printf, unusedresult | The analyzers vxlint runs, from `enable-all`, `disable-all`, `enable` and `disable` (the default set gives the five of `go vet`'s defaults); Partial unless `disable-all` enables only those |
 | `staticcheck` | `typed: [staticcheck]`, or the listed SA checks | The SA checks of `checks` (default all); Partial in golangci-lint v2, whose staticcheck also runs the S, ST and QF checks |
+| `nonamedreturns` | `named-result` | `report-error-in-defer` and `allow-unused-named-returns`, decoded as golangci-lint decodes a bool (a string `strconv.ParseBool` rejects is a configuration error). Type names in the message are resolved from the file alone |
 | `nolintlint` | `nolint-unused` | Partial: unused `//nolint:rule` of vxlint rules; `allow-unused`, `require-explanation`, `require-specific` and `allow-no-explanation` are read; malformed and leading-space directives are not checked |
 | Versatile shared lint config | `doc-comment`, `adr-ref`, `clock-seam`, `env-root`, `layout` | Complete; `errstring` and `noskipenv` have no rule |
 | Severities | level `warn` or `error` | `severity.default` and `severity.rules` with `linters` |

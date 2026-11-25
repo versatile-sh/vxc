@@ -13,7 +13,7 @@
     "levels": {
       "type": "object",
       "propertyNames": {
-        "enum": ["doc-comment", "adr-ref", "clock-seam", "env-root", "layout", "no-init", "forbid-call", "deny-import", "slice-remove-in-loop", "regexp-on-hot-path", "fmt-on-hot-path", "nolint-unused"]
+        "enum": ["doc-comment", "adr-ref", "clock-seam", "env-root", "layout", "no-init", "forbid-call", "deny-import", "slice-remove-in-loop", "regexp-on-hot-path", "fmt-on-hot-path", "named-result", "nolint-unused"]
       },
       "additionalProperties": { "$ref": "#/definitions/level" }
     },
@@ -81,6 +81,14 @@
         },
         "regexp-on-hot-path": { "$ref": "#/definitions/hot" },
         "fmt-on-hot-path": { "$ref": "#/definitions/hot" },
+        "named-result": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "report-error-in-defer": { "description": "Also report an error result that a deferred function literal references and the function assigns.", "type": "boolean" },
+            "allow-unused-named-returns": { "description": "Report a named result only when the body references it or a naked return fills it.", "type": "boolean" }
+          }
+        },
         "nolint-unused": {
           "type": "object",
           "additionalProperties": false,
@@ -147,7 +155,7 @@
       }
     },
     "rules": {
-      "description": "Level of each rule; a rule that is not listed takes the level of its category, else is on at error, except nolint-unused and the perf rules, which are off.",
+      "description": "Level of each rule; a rule that is not listed takes the level of its category, else is on at error, except nolint-unused, named-result and the perf rules, which are off.",
       "$ref": "#/definitions/levels"
     },
     "options": {

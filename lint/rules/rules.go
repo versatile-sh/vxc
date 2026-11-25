@@ -17,20 +17,22 @@ import (
 	"github.com/versatile-sh/vxc/lint/rules/hotfmt"
 	"github.com/versatile-sh/vxc/lint/rules/hotregexp"
 	"github.com/versatile-sh/vxc/lint/rules/layout"
+	"github.com/versatile-sh/vxc/lint/rules/namedresult"
 	"github.com/versatile-sh/vxc/lint/rules/noinit"
 	"github.com/versatile-sh/vxc/lint/rules/sliceremove"
 )
 
 // Options holds the per-rule options of the file, one field per configurable rule.
 type Options struct {
-	ClockSeam  clockseam.Options  `yaml:"clock-seam"`
-	EnvRoot    envroot.Options    `yaml:"env-root"`
-	Layout     layout.Options     `yaml:"layout"`
-	ForbidCall forbidcall.Options `yaml:"forbid-call"`
-	DenyImport denyimport.Options `yaml:"deny-import"`
-	HotRegexp  hotregexp.Options  `yaml:"regexp-on-hot-path"`
-	HotFmt     hotfmt.Options     `yaml:"fmt-on-hot-path"`
-	Nolint     nolint.Options     `yaml:"nolint-unused"`
+	ClockSeam   clockseam.Options   `yaml:"clock-seam"`
+	EnvRoot     envroot.Options     `yaml:"env-root"`
+	Layout      layout.Options      `yaml:"layout"`
+	ForbidCall  forbidcall.Options  `yaml:"forbid-call"`
+	DenyImport  denyimport.Options  `yaml:"deny-import"`
+	HotRegexp   hotregexp.Options   `yaml:"regexp-on-hot-path"`
+	HotFmt      hotfmt.Options      `yaml:"fmt-on-hot-path"`
+	Nolint      nolint.Options      `yaml:"nolint-unused"`
+	NamedResult namedresult.Options `yaml:"named-result"`
 }
 
 // Build returns every syntax rule in its fixed order, configured with the options; the zero Options give the shared defaults.
@@ -40,7 +42,7 @@ func Build(o Options) ([]port.SyntaxRule, error) {
 	re, err3 := hotregexp.Rule{}.Configure(o.HotRegexp)
 	format, err4 := hotfmt.Rule{}.Configure(o.HotFmt)
 	rules := []port.SyntaxRule{doccomment.Rule{}, adrref.Rule{}, clockseam.Rule{}.Configure(o.ClockSeam), envroot.Rule{}.Configure(o.EnvRoot),
-		layout.Rule{}.Configure(o.Layout), noinit.Rule{}, forbid, deny, sliceremove.Rule{}, re, format}
+		layout.Rule{}.Configure(o.Layout), noinit.Rule{}, forbid, deny, sliceremove.Rule{}, re, format, namedresult.Rule{}.Configure(o.NamedResult)}
 	var errs []error
 	for _, e := range []*config.OptionError{{Rule: forbidcall.Name, Err: err1}, {Rule: denyimport.Name, Err: err2}, {Rule: hotregexp.Name, Err: err3}, {Rule: hotfmt.Name, Err: err4}} {
 		if e.Err != nil {
@@ -78,11 +80,15 @@ func Default() []port.SyntaxRule {
 	return rules
 }
 
-// Off returns the ids of the rules that run only when a configuration file or -rules turns them on: the perf rules.
+// OptIn are the rules outside perf that run only when a configuration file or -rules turns them on, as golangci-lint
+// leaves them out of its default set.
+var OptIn = []string{namedresult.Name}
+
+// Off returns the ids of the rules that run only when a configuration file or -rules turns them on: the perf rules and OptIn.
 func Off() []string {
 	var ids []string
 	for _, name := range Names() {
-		if Categories[name] == "perf" {
+		if Categories[name] == "perf" || slices.Contains(OptIn, name) {
 			ids = append(ids, name)
 		}
 	}

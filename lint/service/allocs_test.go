@@ -2,6 +2,7 @@ package service
 
 import (
 	"go/token"
+	"slices"
 	"testing"
 
 	"github.com/versatile-sh/vxc/kit/port"
@@ -59,7 +60,7 @@ func BenchmarkNodeRules(b *testing.B) {
 func TestAllocationCeilings(t *testing.T) {
 	n := newNodeRuleRun(t)
 	in := port.File{Src: memguard.Fixture, Path: "fixture.go"}
-	every := &run{opts: Options{Rules: rules.Default(), Shallow: true}, store: true, shallow: true}
+	every := &run{opts: Options{Rules: slices.DeleteFunc(rules.Default(), func(r port.SyntaxRule) bool { return slices.Contains(rules.OptIn, r.Name()) }), Shallow: true}, store: true, shallow: true}
 	ew := every.newWorker()
 	memguard.Check(t, []memguard.Row{
 		{Name: "storeRules, the three node rules on a full tree", Op: n.once, Allocs: 26, Bytes: 592, PR: visitorPR},

@@ -6,6 +6,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/nolint"
 	"github.com/versatile-sh/vxc/lint/rules"
+	"github.com/versatile-sh/vxc/lint/rules/namedresult"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -53,9 +54,10 @@ type outDeny struct {
 }
 
 type outOptions struct {
-	ForbidCall *outForbid      `yaml:"forbid-call,omitempty"`
-	DenyImport *outDeny        `yaml:"deny-import,omitempty"`
-	Nolint     *nolint.Options `yaml:"nolint-unused,omitempty"`
+	ForbidCall  *outForbid           `yaml:"forbid-call,omitempty"`
+	DenyImport  *outDeny             `yaml:"deny-import,omitempty"`
+	Nolint      *nolint.Options      `yaml:"nolint-unused,omitempty"`
+	NamedResult *namedresult.Options `yaml:"named-result,omitempty"`
 }
 
 type outFile struct {
@@ -119,7 +121,8 @@ func (p *plan) render() (string, error) {
 		opts.DenyImport = dn
 	}
 	opts.Nolint = p.nolint
-	if opts.ForbidCall != nil || opts.DenyImport != nil || opts.Nolint != nil {
+	opts.NamedResult = p.namedResult
+	if opts.ForbidCall != nil || opts.DenyImport != nil || opts.Nolint != nil || opts.NamedResult != nil {
 		out.Options = &opts
 	}
 	var buf bytes.Buffer

@@ -1,0 +1,152 @@
+---
+title: "named-result"
+description: "Reporta todo resultado nomeado, não em branco, de uma função, método ou literal de função com corpo, a menos que uma opção o isente."
+source: "lint/rules/namedresult"
+---
+
+{/* i18n-meta:21df901a7291 */}
+
+{/* i18n-section:85da9863b187 */}
+
+| Propriedade | Valor |
+|---|---|
+| Categoria | [`style`](/docs/guide/linter/configuration#categories) |
+| Nível padrão | `off` |
+| Em `vxc:recommended` | `warn` |
+| Opções | `report-error-in-defer`, `allow-unused-named-returns` |
+| Correção automática | Nenhuma |
+| Equivalente no golangci-lint | [`nonamedreturns`](https://golangci-lint.run/docs/linters/configuration/#nonamedreturns) |
+
+{/* i18n-section:3a3ac4d17f37 */}
+
+## O que faz
+
+Reporta todo resultado nomeado, não em branco, de uma função, método ou literal de função com corpo, a menos que uma opção o isente.
+
+{/* i18n-section:505ca7c917f7 */}
+
+## Por quê
+
+Um resultado nomeado é uma variável declarada na assinatura. Ele permite que um `return` sem valores esconda o que a função retorna, e pode ser atribuído por um closure com defer longe do `return` que o lê. Nomear resultados só para documentação também é ruído quando o comentário de doc já diz isso. A regra reporta o que o `nonamedreturns` do golangci-lint reporta, então um projeto que proíbe resultados nomeados mantém a proibição.
+
+Todo resultado nomeado, não em branco, de uma função, método ou literal de função com corpo é reportado, um achado por nome, na posição do nome: `(x, y int)` dá dois. Resultados sem nome, resultados em branco `_`, métodos de interface e tipos de função não são reportados. A mensagem diz `named return "<name>" with type "<type>" found`, com o tipo escrito em relação ao pacote do arquivo.
+
+- Por padrão, um resultado `error` é isento quando uma função literal chamada com defer o referencia e a função o atribui (uma atribuição simples, um range ou um `return` com valores). Uma chamada com defer que o recebe por ponteiro, um `go func` e um closure com defer que declara a própria variável não o isentam.
+- `report-error-in-defer: true` remove essa isenção.
+- `allow-unused-named-returns: true` substitui a regra padrão: um resultado só é reportado quando o corpo o referencia ou um `return` sem valores da função o preenche, com o texto `named return "<name>" with type "<type>" must not be referenced or used by a naked return`.
+
+Arquivos gerados são pulados e arquivos `_test.go` são verificados. A regra fica desligada até que um arquivo ou `-rules` a ligue.
+
+A regra bate com os 45 casos da sua especificação de caixa-preta (`lint/rules/namedresult/SPEC.md`), byte a byte em 34. Os outros 11 são o comportamento compartilhado do vxlint: erros de configuração saem com código 2, um arquivo que não faz parse é um erro de carregamento, pacotes que não passam na checagem de tipos ainda recebem achados onde o golangci-lint imprime só as issues de typecheck, e configurações sem o linter ativado não rodam nada.
+
+{/* i18n-section:6dd1338b0554 */}
+
+## Exemplos
+
+Dos fixtures de teste da regra. O teste falha se os achados da regra diferirem destes.
+
+{/* i18n-section:8b82d98a96da */}
+
+### Incorreto
+
+```go title="src/example.com/m/named.go"
+package m
+
+import "bytes"
+
+func Sum(a, b int) (total int) {
+	total = a + b
+	return
+}
+
+func Buffer() (buf *bytes.Buffer, err error) {
+	return nil, nil
+}
+
+func Closure() {
+	_ = func() (n int) { return 1 }
+}
+```
+
+| Linha | Achado (padrão) |
+|---|---|
+| 5 | `named return "total" with type "int" found` |
+| 10 | `named return "buf" with type "*bytes.Buffer" found`, `named return "err" with type "error" found` |
+| 15 | `named return "n" with type "int" found` |
+
+{/* i18n-section:27092e02fe40 */}
+
+### Correto
+
+```go title="src/example.com/m/unnamed.go"
+package m
+
+func Sum(a, b int) int {
+	return a + b
+}
+
+func Skip() (_ int, _ error) {
+	return 0, nil
+}
+
+type Reader interface {
+	Read() (n int, err error)
+}
+
+type Fn func() (n int)
+```
+
+{/* i18n-section:6fae473c0970 */}
+
+## Opções
+
+| Opção | O que faz | Padrão |
+|---|---|---|
+| `report-error-in-defer`, `allow-unused-named-returns` | Booleanos, `false` por padrão, como em `linters.settings.nonamedreturns`. `report-error-in-defer` também reporta um resultado de erro que uma função literal com defer lê e a função atribui; `allow-unused-named-returns` reporta um resultado só quando o corpo o referencia ou um return sem valores o preenche | `false`, `false` |
+
+`report-error-in-defer` e `allow-unused-named-returns` são booleanos, `false` por padrão. Lidos de um `.golangci.yml`, `linters.settings.nonamedreturns` é decodificado como o golangci-lint decodifica um booleano: `true`, `"t"`, `"1"` e qualquer número diferente de zero ligam; `false`, `""`, `"0"` e `0` desligam; e uma string que `strconv.ParseBool` rejeita é um erro de configuração.
+
+```yaml
+rules:
+  named-result: warn
+options:
+  named-result:
+    report-error-in-defer: true
+```
+
+{/* i18n-section:43f52cd01b92 */}
+
+## Como usar
+
+Em `.vxlint.yml`:
+
+```yaml
+rules:
+  named-result: error
+```
+
+Para uma execução, só esta regra:
+
+```sh
+vxlint -rules named-result .
+```
+
+{/* i18n-section:232706d09aba */}
+
+## Silenciar um achado
+
+```go
+//nolint:named-result // the reason
+```
+
+O nome do golangci-lint também funciona: `//nolint:nonamedreturns`.
+
+Na linha do achado, ou na linha própria acima da declaração ou do statement. Todas as posições: [Comentários de ignorar inline](/docs/guide/linter/ignore-comments).
+
+{/* i18n-section:088dcbaf2c64 */}
+
+## Referências
+
+- Fonte: [`lint/rules/namedresult/namedresult.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/namedresult/namedresult.go)
+- Justificativa e exemplos: [`docs/rules/named-result.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/named-result.md)
+- Equivalente no golangci-lint: [nonamedreturns](https://golangci-lint.run/docs/linters/configuration/#nonamedreturns)

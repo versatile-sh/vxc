@@ -1,0 +1,130 @@
+---
+title: "named-result"
+description: "Reports every named, non-blank result of a function, method or function literal with a body, unless an option exempts it."
+source: "lint/rules/namedresult"
+---
+
+| Property | Value |
+|---|---|
+| Category | [`style`](/docs/guide/linter/configuration#categories) |
+| Default level | `off` |
+| In `vxc:recommended` | `warn` |
+| Options | `report-error-in-defer`, `allow-unused-named-returns` |
+| Automatic fix | None |
+| golangci-lint equivalent | [`nonamedreturns`](https://golangci-lint.run/docs/linters/configuration/#nonamedreturns) |
+
+## What it does
+
+Reports every named, non-blank result of a function, method or function literal with a body, unless an option exempts it.
+
+## Why
+
+A named result is a variable declared in the signature. It lets a bare `return` hide what the function returns, and it can be assigned by a deferred closure far from the `return` that reads it. Naming results only for documentation is also noise when the doc comment already says it. The rule reports what golangci-lint's `nonamedreturns` reports, so a project that bans named results keeps the ban.
+
+Every named, non-blank result of a function, method or function literal with a body is reported, one finding per name, at the name: `(x, y int)` gives two. Unnamed results, blank results `_`, interface methods and function types are not reported. The message reads `named return "<name>" with type "<type>" found`, the type written relative to the file's package.
+
+- By default an `error` result is exempt when a deferred function literal references it and the function assigns it (a plain assignment, a range, or a `return` with values). A deferred call that takes it by pointer, a `go func` and a deferred closure that declares its own variable do not exempt it.
+- `report-error-in-defer: true` removes that exemption.
+- `allow-unused-named-returns: true` replaces the default rule: a result is reported only when the body references it or a naked `return` of the function fills it, with the text `named return "<name>" with type "<type>" must not be referenced or used by a naked return`.
+
+Generated files are skipped and `_test.go` files are checked. The rule is off until a file or `-rules` turns it on.
+
+The rule matches the 45 cases of its black-box specification (`lint/rules/namedresult/SPEC.md`) byte for byte in 34. The other 11 are the shared behaviour of vxlint: configuration errors exit 2, a file that does not parse is a load error, packages that do not type-check still get findings where golangci-lint prints only the typecheck issues, and settings without the linter enabled run nothing.
+
+## Examples
+
+From the rule's test fixtures. The test fails if the rule's findings differ from these.
+
+### Incorrect
+
+```go title="src/example.com/m/named.go"
+package m
+
+import "bytes"
+
+func Sum(a, b int) (total int) {
+	total = a + b
+	return
+}
+
+func Buffer() (buf *bytes.Buffer, err error) {
+	return nil, nil
+}
+
+func Closure() {
+	_ = func() (n int) { return 1 }
+}
+```
+
+| Line | Finding (pattern) |
+|---|---|
+| 5 | `named return "total" with type "int" found` |
+| 10 | `named return "buf" with type "*bytes.Buffer" found`, `named return "err" with type "error" found` |
+| 15 | `named return "n" with type "int" found` |
+
+### Correct
+
+```go title="src/example.com/m/unnamed.go"
+package m
+
+func Sum(a, b int) int {
+	return a + b
+}
+
+func Skip() (_ int, _ error) {
+	return 0, nil
+}
+
+type Reader interface {
+	Read() (n int, err error)
+}
+
+type Fn func() (n int)
+```
+
+## Options
+
+| Option | What it does | Default |
+|---|---|---|
+| `report-error-in-defer`, `allow-unused-named-returns` | Booleans, `false` by default, as in `linters.settings.nonamedreturns`. `report-error-in-defer` also reports an error result that a deferred function literal reads and the function assigns; `allow-unused-named-returns` reports a result only when the body references it or a naked return fills it | `false`, `false` |
+
+`report-error-in-defer` and `allow-unused-named-returns` are booleans, `false` by default. Read from a `.golangci.yml`, `linters.settings.nonamedreturns` is decoded as golangci-lint decodes a bool: `true`, `"t"`, `"1"` and any non-zero number are on, `false`, `""`, `"0"` and `0` are off, and a string `strconv.ParseBool` rejects is a configuration error.
+
+```yaml
+rules:
+  named-result: warn
+options:
+  named-result:
+    report-error-in-defer: true
+```
+
+## How to use
+
+In `.vxlint.yml`:
+
+```yaml
+rules:
+  named-result: error
+```
+
+For one run, only this rule:
+
+```sh
+vxlint -rules named-result .
+```
+
+## Silence one finding
+
+```go
+//nolint:named-result // the reason
+```
+
+The golangci-lint name works too: `//nolint:nonamedreturns`.
+
+On the line of the finding, or on its own line above the declaration or statement. Every placement: [Inline ignore comments](/docs/guide/linter/ignore-comments).
+
+## References
+
+- Source: [`lint/rules/namedresult/namedresult.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/namedresult/namedresult.go)
+- Rationale and examples: [`docs/rules/named-result.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/named-result.md)
+- golangci-lint equivalent: [nonamedreturns](https://golangci-lint.run/docs/linters/configuration/#nonamedreturns)
