@@ -1,0 +1,7 @@
+B.go:2:1: The line is 25 characters long, which exceeds the maximum of 10 characters. (lll)
+a.go:2:1: The line is 25 characters long, which exceeds the maximum of 10 characters. (lll)
+sub/b.go:2:1: The line is 25 characters long, which exceeds the maximum of 10 characters. (lll)
+sub/b.go:3:1: The line is 25 characters long, which exceeds the maximum of 10 characters. (lll)
+sub/deep/f.go:2:1: The line is 25 characters long, which exceeds the maximum of 10 characters. (lll)
+sub/z.go:2:1: The line is 25 characters long, which exceeds the maximum of 10 characters. (lll)
+é.go:2:1: The line is 25 characters long, which exceeds the maximum of 10 characters. (lll)

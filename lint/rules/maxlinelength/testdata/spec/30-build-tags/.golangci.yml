@@ -1,0 +1,17 @@
+version: "2"
+run:
+  build-tags:
+    - windows
+linters:
+  default: none
+  enable:
+    - lll
+  settings:
+    lll:
+      line-length: 20
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

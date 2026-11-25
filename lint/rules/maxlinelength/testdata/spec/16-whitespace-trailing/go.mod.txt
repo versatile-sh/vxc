@@ -1,0 +1,3 @@
+module spec.example/whitespacetrailing
+
+go 1.24

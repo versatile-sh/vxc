@@ -1,0 +1,10 @@
+package p
+
+/*
+#include <stdio.h>
+// 1234567890123456789012345 cgo comment
+*/
+import "C"
+
+// 1234567890123456789012345
+var _ = C.int(0)

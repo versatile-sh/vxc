@@ -1,0 +1,1 @@
+exclusions.generated lax: a comment containing a generated marker anywhere skips the whole file (generic processor, shared by every linter).

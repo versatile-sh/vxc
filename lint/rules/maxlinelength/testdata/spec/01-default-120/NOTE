@@ -1,0 +1,1 @@
+No settings: line-length 120 and tab-width 1. Lines of 120 characters pass, 121 fail; a leading tab counts as one.

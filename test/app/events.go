@@ -150,7 +150,7 @@ func indent(s string) string {
 }
 
 func logLine(s string, inLog bool) bool {
-	if inLog && strings.HasPrefix(s, "        ") {
+	if inLog && strings.HasPrefix(s, "        ") && !strings.HasPrefix(strings.TrimLeft(s, " "), "--- ") {
 		return true
 	}
 	rest, indented := strings.CutPrefix(s, "    ")

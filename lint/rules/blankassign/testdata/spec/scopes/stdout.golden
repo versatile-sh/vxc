@@ -1,0 +1,20 @@
+scopes.go:10:2: declaration has 4 blank identifiers (dogsled)
+	_, _, _, _ = four()
+	^
+scopes.go:14:2: declaration has 4 blank identifiers (dogsled)
+	_, _, _, _ = four()
+	^
+scopes.go:18:2: declaration has 3 blank identifiers (dogsled)
+	t.x, _, _, _ = four()
+	^
+scopes.go:22:2: declaration has 4 blank identifiers (dogsled)
+	_, _, _, _ = four()
+	^
+scopes.go:26:2: declaration has 4 blank identifiers (dogsled)
+	_, _, _, _ = four()
+	^
+scopes.go:30:2: declaration has 4 blank identifiers (dogsled)
+	_, _, _, _ = four()
+	^
+6 issues:
+* dogsled: 6

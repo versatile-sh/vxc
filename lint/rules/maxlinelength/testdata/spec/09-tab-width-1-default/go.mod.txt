@@ -1,0 +1,3 @@
+module spec.example/tabwidth1default
+
+go 1.24

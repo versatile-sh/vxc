@@ -1,0 +1,3 @@
+module spec.example/configfloat
+
+go 1.24
