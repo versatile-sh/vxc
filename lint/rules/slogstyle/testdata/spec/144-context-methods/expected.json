@@ -1,0 +1,82 @@
+[
+ {
+  "linter": "sloglint",
+  "text": "InfoContext should be used instead",
+  "file": "a.go",
+  "line": 9,
+  "column": 4,
+  "offset": 95
+ },
+ {
+  "linter": "sloglint",
+  "text": "DebugContext should be used instead",
+  "file": "a.go",
+  "line": 10,
+  "column": 4,
+  "offset": 116
+ },
+ {
+  "linter": "sloglint",
+  "text": "WarnContext should be used instead",
+  "file": "a.go",
+  "line": 11,
+  "column": 4,
+  "offset": 130
+ },
+ {
+  "linter": "sloglint",
+  "text": "ErrorContext should be used instead",
+  "file": "a.go",
+  "line": 12,
+  "column": 4,
+  "offset": 143
+ },
+ {
+  "linter": "sloglint",
+  "text": "InfoContext should be used instead",
+  "file": "a.go",
+  "line": 14,
+  "column": 7,
+  "offset": 193
+ },
+ {
+  "linter": "sloglint",
+  "text": "DebugContext should be used instead",
+  "file": "a.go",
+  "line": 15,
+  "column": 7,
+  "offset": 209
+ },
+ {
+  "linter": "sloglint",
+  "text": "WarnContext should be used instead",
+  "file": "a.go",
+  "line": 16,
+  "column": 7,
+  "offset": 226
+ },
+ {
+  "linter": "sloglint",
+  "text": "ErrorContext should be used instead",
+  "file": "a.go",
+  "line": 17,
+  "column": 7,
+  "offset": 242
+ },
+ {
+  "linter": "sloglint",
+  "text": "InfoContext should be used instead",
+  "file": "a.go",
+  "line": 20,
+  "column": 17,
+  "offset": 346
+ },
+ {
+  "linter": "sloglint",
+  "text": "InfoContext should be used instead",
+  "file": "a.go",
+  "line": 21,
+  "column": 17,
+  "offset": 372
+ }
+]

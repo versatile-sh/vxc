@@ -1,0 +1,7 @@
+a.go:10:14: the "time" key is forbidden and should not be used (sloglint)
+a.go:11:14: the "level" key is forbidden and should not be used (sloglint)
+a.go:16:14: the "time" key is forbidden and should not be used (sloglint)
+a.go:17:23: the "time" key is forbidden and should not be used (sloglint)
+a.go:18:25: the "time" key is forbidden and should not be used (sloglint)
+a.go:18:42: the "level" key is forbidden and should not be used (sloglint)
+a.go:21:29: the "time" key is forbidden and should not be used (sloglint)

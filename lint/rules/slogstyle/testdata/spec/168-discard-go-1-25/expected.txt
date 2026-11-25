@@ -1,0 +1,6 @@
+a.go:10:15: use slog.DiscardHandler instead (sloglint)
+a.go:11:15: use slog.DiscardHandler instead (sloglint)
+a.go:12:6: use slog.DiscardHandler instead (sloglint)
+a.go:13:6: use slog.DiscardHandler instead (sloglint)
+a.go:14:6: use slog.DiscardHandler instead (sloglint)
+a.go:15:6: use slog.DiscardHandler instead (sloglint)

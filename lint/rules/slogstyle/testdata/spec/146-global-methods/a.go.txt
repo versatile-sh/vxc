@@ -1,0 +1,23 @@
+package p
+
+import (
+	"context"
+	"log/slog"
+)
+
+func f(ctx context.Context, l *slog.Logger) {
+	l.Info("m", "a", 1)
+	l.Debug("m")
+	l.Warn("m")
+	l.Error("m")
+	l.Log(ctx, slog.LevelInfo, "m")
+	slog.Info("m")
+	slog.Debug("m")
+	slog.Warn("m")
+	slog.Error("m")
+	slog.Log(ctx, slog.LevelInfo, "m")
+	slog.LogAttrs(ctx, slog.LevelInfo, "m")
+	slog.Default().Info("m")
+	l.With("a", 1).Info("m")
+	l.InfoContext(ctx, "m")
+}

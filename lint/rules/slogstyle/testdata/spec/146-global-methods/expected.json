@@ -1,0 +1,50 @@
+[
+ {
+  "linter": "sloglint",
+  "text": "default logger should not be used",
+  "file": "a.go",
+  "line": 14,
+  "column": 2,
+  "offset": 188
+ },
+ {
+  "linter": "sloglint",
+  "text": "default logger should not be used",
+  "file": "a.go",
+  "line": 15,
+  "column": 2,
+  "offset": 204
+ },
+ {
+  "linter": "sloglint",
+  "text": "default logger should not be used",
+  "file": "a.go",
+  "line": 16,
+  "column": 2,
+  "offset": 221
+ },
+ {
+  "linter": "sloglint",
+  "text": "default logger should not be used",
+  "file": "a.go",
+  "line": 17,
+  "column": 2,
+  "offset": 237
+ },
+ {
+  "linter": "sloglint",
+  "text": "default logger should not be used",
+  "file": "a.go",
+  "line": 18,
+  "column": 2,
+  "offset": 254
+ },
+ {
+  "linter": "sloglint",
+  "text": "default logger should not be used",
+  "file": "a.go",
+  "line": 19,
+  "column": 2,
+  "offset": 290
+ }
+]

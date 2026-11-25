@@ -1,0 +1,5 @@
+a.go:9:38: key-value pairs should not be used (sloglint)
+a.go:9:49: key-value pairs and attributes should not be mixed (sloglint)
+a.go:12:32: key-value pairs should not be used (sloglint)
+a.go:12:40: key-value pairs and attributes should not be mixed (sloglint)
+a.go:13:25: key-value pairs should not be used (sloglint)

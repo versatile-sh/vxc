@@ -1,0 +1,22 @@
+package p
+
+import (
+	"log/slog"
+	"time"
+)
+
+type rec struct{ Key string }
+
+func f(l *slog.Logger, a slog.Attr, r rec) {
+	l.Debug("bg", slog.Int("a", 1), "b", 2)
+	l.Info("msg", "a", "b", slog.Group("G", slog.String("c", "d")), "e", "f")
+	l.Info("m", slog.Group("g",
+		slog.Group("h", slog.Group("i"), slog.Group("j"))))
+	_ = slog.Any(a.Key, 1)
+	_ = slog.String(r.Key, "x")
+	_ = slog.Attr{"Pos-key", slog.IntValue(1)}
+	_ = slog.Attr{Key: "Named-key"}
+	_ = []slog.Attr{{"Elided-key", slog.IntValue(1)}}
+	_ = slog.GroupAttrs("Group-attrs", slog.Int("x", 1))
+	_ = slog.Duration("Dur-key", time.Second)
+}

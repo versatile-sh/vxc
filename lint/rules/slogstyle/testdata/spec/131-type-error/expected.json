@@ -1,0 +1,10 @@
+[
+ {
+  "linter": "typecheck",
+  "text": ": # example.com/p\n./b.go:3:12: undefined: undefined",
+  "file": "a.go",
+  "line": 1,
+  "column": 0,
+  "offset": 0
+ }
+]

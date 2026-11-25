@@ -1,0 +1,44 @@
+package p
+
+import (
+	"context"
+	"log/slog"
+	"net/http"
+	"testing"
+)
+
+type A = context.Context
+type D context.Context
+type E interface{ context.Context }
+type Embed struct{ context.Context }
+
+func a(c A, l *slog.Logger)     { l.Info("m") }
+func b(c D, l *slog.Logger)     { l.Info("m") }
+func c(c E, l *slog.Logger)     { l.Info("m") }
+func d(c Embed, l *slog.Logger) { l.Info("m") }
+func e(c []context.Context, l *slog.Logger) { l.Info("m") }
+func f(c func() context.Context, l *slog.Logger) { l.Info("m") }
+func g(l *slog.Logger) (ctx context.Context) { l.Info("m"); return }
+func h(l *slog.Logger) {
+	var ctx context.Context
+	l.Info("m")
+	_ = ctx
+}
+func i(l *slog.Logger) {
+	func(ctx context.Context) {}(nil)
+	l.Info("m")
+}
+func j(l *slog.Logger) {
+	f := func() {
+		func(ctx context.Context) {
+			l.Info("m")
+		}(nil)
+		l.Info("m")
+	}
+	_ = f
+}
+func k(r *http.Request, w http.ResponseWriter, l *slog.Logger) {
+	func() { l.Info("m") }()
+}
+func (r Embed) m(l *slog.Logger) { l.Info("m") }
+func n(t *testing.T, b *testing.B, l *slog.Logger) { l.Info("m") }

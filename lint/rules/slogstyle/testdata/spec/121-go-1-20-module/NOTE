@@ -1,0 +1,1 @@
+go 1.20 in go.mod with log/slog imported.

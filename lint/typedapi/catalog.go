@@ -25,7 +25,7 @@ var (
 	versatile = []string{"errstring", "noskipenv"}
 	hosted    = []string{
 		"asciicheck", "bodyclose", "containedctx", "durationcheck", "errcheck", "errname", "goprintffuncname", "ineffassign", "misspell",
-		"nilerr", "nosprintfhostport", "unconvert", "unparam", "unused", "wastedassign",
+		"nilerr", "nosprintfhostport", "sloglint", "unconvert", "unparam", "unused", "wastedassign",
 	}
 	staticcheck = []string{
 		"QF1001", "QF1002", "QF1003", "QF1004", "QF1005", "QF1006", "QF1007", "QF1008", "QF1009", "QF1010", "QF1011",

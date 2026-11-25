@@ -1,0 +1,58 @@
+[
+ {
+  "linter": "sloglint",
+  "text": "message should be capitalized",
+  "file": "a.go",
+  "line": 14,
+  "column": 9,
+  "offset": 130
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be capitalized",
+  "file": "a.go",
+  "line": 17,
+  "column": 9,
+  "offset": 200
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be capitalized",
+  "file": "a.go",
+  "line": 23,
+  "column": 9,
+  "offset": 297
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be capitalized",
+  "file": "a.go",
+  "line": 25,
+  "column": 9,
+  "offset": 342
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be capitalized",
+  "file": "a.go",
+  "line": 38,
+  "column": 9,
+  "offset": 558
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be capitalized",
+  "file": "a.go",
+  "line": 39,
+  "column": 9,
+  "offset": 579
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be capitalized",
+  "file": "a.go",
+  "line": 44,
+  "column": 28,
+  "offset": 719
+ }
+]

@@ -1,0 +1,7 @@
+a.go:9:14: attributes should not be used (sloglint)
+a.go:11:30: attributes should not be used (sloglint)
+a.go:12:17: attributes should not be used (sloglint)
+a.go:13:9: attributes should not be used (sloglint)
+a.go:16:39: attributes should not be used (sloglint)
+a.go:18:34: attributes should not be used (sloglint)
+a.go:20:14: attributes should not be used (sloglint)

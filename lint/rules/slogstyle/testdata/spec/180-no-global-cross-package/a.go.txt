@@ -1,0 +1,27 @@
+package p
+
+import (
+	"log/slog"
+	"example.com/p/pkg"
+)
+
+var local = slog.Default()
+
+func f(s S) {
+	pkg.L.Info("m")
+	pkg.F().Info("m")
+	pkg.G.Info("m")
+	local.Info("m")
+	s.log.Info("m")
+	s.Logger.Info("m")
+	pkg.S{}.Log.Info("m")
+	l := pkg.L
+	l.Info("m")
+	local := slog.Default()
+	local.Info("m")
+}
+
+type S struct {
+	log    *slog.Logger
+	Logger *slog.Logger
+}

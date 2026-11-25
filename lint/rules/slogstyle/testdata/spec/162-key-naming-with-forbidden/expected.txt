@@ -1,0 +1,2 @@
+a.go:8:14: keys should be written in snake_case (sloglint)
+a.go:8:14: the "userID" key is forbidden and should not be used (sloglint)

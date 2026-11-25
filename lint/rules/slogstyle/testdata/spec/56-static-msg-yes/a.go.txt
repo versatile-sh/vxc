@@ -1,0 +1,32 @@
+package p
+
+import (
+	"fmt"
+	"log/slog"
+	"strings"
+)
+
+const c = "const msg"
+const D = c + " suffix"
+const Up = "Upper"
+
+var v = "var msg"
+
+func f(l *slog.Logger, err error, n int) {
+	l.Info("literal")
+	l.Info(c)
+	l.Info(D)
+	l.Info(Up)
+	l.Info("a" + "b")
+	l.Info("a" + v)
+	l.Info(v)
+	l.Info(fmt.Sprintf("n=%d", n))
+	l.Info(err.Error())
+	l.Info(fmt.Sprint(n))
+	l.Info(strings.ToUpper("x"))
+	l.Info(`raw`)
+	l.Info("")
+	l.Info(string([]byte("x")))
+	l.Info(c + "x")
+	slog.Info(v)
+}

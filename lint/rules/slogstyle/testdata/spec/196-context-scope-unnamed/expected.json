@@ -1,0 +1,26 @@
+[
+ {
+  "linter": "sloglint",
+  "text": "InfoContext should be used instead",
+  "file": "a.go",
+  "line": 16,
+  "column": 6,
+  "offset": 192
+ },
+ {
+  "linter": "sloglint",
+  "text": "InfoContext should be used instead",
+  "file": "a.go",
+  "line": 26,
+  "column": 4,
+  "offset": 355
+ },
+ {
+  "linter": "sloglint",
+  "text": "InfoContext should be used instead",
+  "file": "a.go",
+  "line": 34,
+  "column": 5,
+  "offset": 494
+ }
+]

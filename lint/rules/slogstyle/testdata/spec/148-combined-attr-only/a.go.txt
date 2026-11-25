@@ -1,0 +1,11 @@
+package p
+
+import (
+	"fmt"
+	"log/slog"
+)
+
+func f(l *slog.Logger) {
+	slog.Info(fmt.Sprintf("x"), "a", 1, slog.Int("b_c", 2))
+	l.Info("lower", slog.Int("A", 1), slog.Int("b_c", 2))
+}

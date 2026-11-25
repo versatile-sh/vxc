@@ -1,0 +1,250 @@
+[
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 8,
+  "column": 14,
+  "offset": 113
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 9,
+  "column": 14,
+  "offset": 137
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 10,
+  "column": 14,
+  "offset": 159
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 11,
+  "column": 14,
+  "offset": 183
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 15,
+  "column": 14,
+  "offset": 276
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 16,
+  "column": 14,
+  "offset": 300
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 17,
+  "column": 14,
+  "offset": 324
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 18,
+  "column": 14,
+  "offset": 349
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 19,
+  "column": 14,
+  "offset": 373
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 20,
+  "column": 14,
+  "offset": 398
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 21,
+  "column": 14,
+  "offset": 420
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 22,
+  "column": 14,
+  "offset": 444
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 23,
+  "column": 14,
+  "offset": 467
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 25,
+  "column": 14,
+  "offset": 515
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 26,
+  "column": 14,
+  "offset": 540
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 30,
+  "column": 14,
+  "offset": 639
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 31,
+  "column": 14,
+  "offset": 662
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 35,
+  "column": 14,
+  "offset": 750
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 36,
+  "column": 14,
+  "offset": 773
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 37,
+  "column": 14,
+  "offset": 796
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 40,
+  "column": 14,
+  "offset": 866
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 41,
+  "column": 14,
+  "offset": 889
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 44,
+  "column": 14,
+  "offset": 958
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 48,
+  "column": 14,
+  "offset": 1048
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 54,
+  "column": 14,
+  "offset": 1187
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 56,
+  "column": 14,
+  "offset": 1234
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 61,
+  "column": 14,
+  "offset": 1350
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 62,
+  "column": 14,
+  "offset": 1373
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 63,
+  "column": 14,
+  "offset": 1396
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 64,
+  "column": 14,
+  "offset": 1419
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 65,
+  "column": 14,
+  "offset": 1442
+ }
+]

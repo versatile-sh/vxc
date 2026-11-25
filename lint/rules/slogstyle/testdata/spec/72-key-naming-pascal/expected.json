@@ -1,0 +1,258 @@
+[
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in PascalCase",
+  "file": "a.go",
+  "line": 8,
+  "column": 14,
+  "offset": 73
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in PascalCase",
+  "file": "a.go",
+  "line": 9,
+  "column": 14,
+  "offset": 103
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in PascalCase",
+  "file": "a.go",
+  "line": 10,
+  "column": 14,
+  "offset": 133
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in PascalCase",
+  "file": "a.go",
+  "line": 12,
+  "column": 14,
+  "offset": 192
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in PascalCase",
+  "file": "a.go",
+  "line": 13,
+  "column": 14,
+  "offset": 217
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in PascalCase",
+  "file": "a.go",
+  "line": 14,
+  "column": 14,
+  "offset": 242
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in PascalCase",
+  "file": "a.go",
+  "line": 15,
+  "column": 14,
+  "offset": 268
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in PascalCase",
+  "file": "a.go",
+  "line": 16,
+  "column": 14,
+  "offset": 294
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in PascalCase",
+  "file": "a.go",
+  "line": 17,
+  "column": 14,
+  "offset": 321
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in PascalCase",
+  "file": "a.go",
+  "line": 18,
+  "column": 14,
+  "offset": 348
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in PascalCase",
+  "file": "a.go",
+  "line": 19,
+  "column": 14,
+  "offset": 375
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in PascalCase",
+  "file": "a.go",
+  "line": 20,
+  "column": 14,
+  "offset": 402
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in PascalCase",
+  "file": "a.go",
+  "line": 21,
+  "column": 14,
+  "offset": 424
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in PascalCase",
+  "file": "a.go",
+  "line": 23,
+  "column": 14,
+  "offset": 469
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in PascalCase",
+  "file": "a.go",
+  "line": 24,
+  "column": 14,
+  "offset": 497
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in PascalCase",
+  "file": "a.go",
+  "line": 25,
+  "column": 14,
+  "offset": 526
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in PascalCase",
+  "file": "a.go",
+  "line": 26,
+  "column": 14,
+  "offset": 559
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in PascalCase",
+  "file": "a.go",
+  "line": 27,
+  "column": 14,
+  "offset": 591
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in PascalCase",
+  "file": "a.go",
+  "line": 28,
+  "column": 14,
+  "offset": 619
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in PascalCase",
+  "file": "a.go",
+  "line": 29,
+  "column": 14,
+  "offset": 646
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in PascalCase",
+  "file": "a.go",
+  "line": 32,
+  "column": 14,
+  "offset": 715
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in PascalCase",
+  "file": "a.go",
+  "line": 33,
+  "column": 14,
+  "offset": 737
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in PascalCase",
+  "file": "a.go",
+  "line": 35,
+  "column": 14,
+  "offset": 779
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in PascalCase",
+  "file": "a.go",
+  "line": 37,
+  "column": 14,
+  "offset": 830
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in PascalCase",
+  "file": "a.go",
+  "line": 38,
+  "column": 14,
+  "offset": 860
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in PascalCase",
+  "file": "a.go",
+  "line": 39,
+  "column": 14,
+  "offset": 890
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in PascalCase",
+  "file": "a.go",
+  "line": 40,
+  "column": 14,
+  "offset": 921
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in PascalCase",
+  "file": "a.go",
+  "line": 41,
+  "column": 14,
+  "offset": 952
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in PascalCase",
+  "file": "a.go",
+  "line": 42,
+  "column": 23,
+  "offset": 991
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in PascalCase",
+  "file": "a.go",
+  "line": 42,
+  "column": 48,
+  "offset": 1016
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in PascalCase",
+  "file": "a.go",
+  "line": 43,
+  "column": 25,
+  "offset": 1055
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in PascalCase",
+  "file": "a.go",
+  "line": 43,
+  "column": 44,
+  "offset": 1074
+ }
+]

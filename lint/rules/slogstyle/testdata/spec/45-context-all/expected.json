@@ -1,0 +1,146 @@
+[
+ {
+  "linter": "sloglint",
+  "text": "InfoContext should be used instead",
+  "file": "a.go",
+  "line": 12,
+  "column": 7,
+  "offset": 142
+ },
+ {
+  "linter": "sloglint",
+  "text": "InfoContext should be used instead",
+  "file": "a.go",
+  "line": 16,
+  "column": 4,
+  "offset": 204
+ },
+ {
+  "linter": "sloglint",
+  "text": "WarnContext should be used instead",
+  "file": "a.go",
+  "line": 20,
+  "column": 4,
+  "offset": 313
+ },
+ {
+  "linter": "sloglint",
+  "text": "DebugContext should be used instead",
+  "file": "a.go",
+  "line": 21,
+  "column": 4,
+  "offset": 326
+ },
+ {
+  "linter": "sloglint",
+  "text": "ErrorContext should be used instead",
+  "file": "a.go",
+  "line": 22,
+  "column": 4,
+  "offset": 340
+ },
+ {
+  "linter": "sloglint",
+  "text": "InfoContext should be used instead",
+  "file": "a.go",
+  "line": 23,
+  "column": 13,
+  "offset": 363
+ },
+ {
+  "linter": "sloglint",
+  "text": "InfoContext should be used instead",
+  "file": "a.go",
+  "line": 24,
+  "column": 16,
+  "offset": 392
+ },
+ {
+  "linter": "sloglint",
+  "text": "InfoContext should be used instead",
+  "file": "a.go",
+  "line": 28,
+  "column": 4,
+  "offset": 437
+ },
+ {
+  "linter": "sloglint",
+  "text": "WarnContext should be used instead",
+  "file": "a.go",
+  "line": 29,
+  "column": 4,
+  "offset": 450
+ },
+ {
+  "linter": "sloglint",
+  "text": "InfoContext should be used instead",
+  "file": "a.go",
+  "line": 30,
+  "column": 13,
+  "offset": 472
+ },
+ {
+  "linter": "sloglint",
+  "text": "InfoContext should be used instead",
+  "file": "a.go",
+  "line": 31,
+  "column": 32,
+  "offset": 517
+ },
+ {
+  "linter": "sloglint",
+  "text": "InfoContext should be used instead",
+  "file": "a.go",
+  "line": 36,
+  "column": 4,
+  "offset": 594
+ },
+ {
+  "linter": "sloglint",
+  "text": "InfoContext should be used instead",
+  "file": "a.go",
+  "line": 41,
+  "column": 4,
+  "offset": 661
+ },
+ {
+  "linter": "sloglint",
+  "text": "InfoContext should be used instead",
+  "file": "a.go",
+  "line": 45,
+  "column": 7,
+  "offset": 710
+ },
+ {
+  "linter": "sloglint",
+  "text": "InfoContext should be used instead",
+  "file": "a.go",
+  "line": 46,
+  "column": 17,
+  "offset": 736
+ },
+ {
+  "linter": "sloglint",
+  "text": "InfoContext should be used instead",
+  "file": "a.go",
+  "line": 53,
+  "column": 4,
+  "offset": 849
+ },
+ {
+  "linter": "sloglint",
+  "text": "InfoContext should be used instead",
+  "file": "a.go",
+  "line": 57,
+  "column": 4,
+  "offset": 909
+ },
+ {
+  "linter": "sloglint",
+  "text": "InfoContext should be used instead",
+  "file": "a.go",
+  "line": 61,
+  "column": 4,
+  "offset": 972
+ }
+]

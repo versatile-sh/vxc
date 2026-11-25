@@ -1,0 +1,13 @@
+package p
+
+import (
+	"io"
+	s "log/slog"
+	discard "io"
+)
+
+var _ = s.NewJSONHandler(io.Discard, nil)
+var _ = s.NewTextHandler(discard.Discard, nil)
+var _ = s.NewJSONHandler(io.MultiWriter(io.Discard), nil)
+var _ = s.NewTextHandler(nil, nil)
+var _ s.Handler = s.NewJSONHandler((io.Discard), nil)

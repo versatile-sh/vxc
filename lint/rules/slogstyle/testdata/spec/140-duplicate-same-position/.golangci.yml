@@ -1,0 +1,18 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - sloglint
+  settings:
+    sloglint:
+      static-msg: true
+      msg-style: lowercased
+      key-naming-case: snake
+      context: all
+      no-global: all
+      no-raw-keys: true
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

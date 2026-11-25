@@ -1,0 +1,9 @@
+package p
+
+import (
+	"golang.org/x/exp/slog"
+)
+
+func f(l *slog.Logger) {
+	l.Info("Msg", "k", 1)
+}

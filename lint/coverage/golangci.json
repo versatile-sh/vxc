@@ -1637,9 +1637,9 @@
    "default": false,
    "deprecated": false,
    "uses": 68,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "native",
+   "vxlint": "typed sloglint",
+   "note": "clean-room from the black-box spec `lint/rules/slogstyle/SPEC.md`; upstream is MPL-2.0, so reimplemented, not hosted"
   },
   {
    "name": "sqlclosecheck",

@@ -1,0 +1,9 @@
+package p
+
+import (
+	"log/slog"
+)
+
+func f() {
+	slog.Info("Msg", "a-b", 1)
+}

@@ -1,0 +1,66 @@
+[
+ {
+  "linter": "sloglint",
+  "text": "InfoContext should be used instead",
+  "file": "a.go",
+  "line": 6,
+  "column": 4,
+  "offset": 57
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be lowercased",
+  "file": "a.go",
+  "line": 6,
+  "column": 9,
+  "offset": 62
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"a-b\" key should be a constant",
+  "file": "a.go",
+  "line": 6,
+  "column": 16,
+  "offset": 69
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 6,
+  "column": 16,
+  "offset": 69
+ },
+ {
+  "linter": "sloglint",
+  "text": "InfoContext should be used instead",
+  "file": "a.go",
+  "line": 7,
+  "column": 4,
+  "offset": 82
+ },
+ {
+  "linter": "sloglint",
+  "text": "message should be lowercased",
+  "file": "a.go",
+  "line": 7,
+  "column": 9,
+  "offset": 87
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"a-b\" key should be a constant",
+  "file": "a.go",
+  "line": 7,
+  "column": 16,
+  "offset": 94
+ },
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 7,
+  "column": 16,
+  "offset": 94
+ }
+]

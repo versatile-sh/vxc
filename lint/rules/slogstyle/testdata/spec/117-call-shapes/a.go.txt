@@ -1,0 +1,42 @@
+package p
+
+import (
+	"context"
+	"log"
+	"log/slog"
+)
+
+type L struct{ *slog.Logger }
+
+type W interface{ Info(msg string, args ...any) }
+
+type Own struct{}
+
+func (Own) Info(msg string, args ...any) {}
+
+func f(l *slog.Logger, ctx context.Context, o Own, w W, e L, h slog.Handler) {
+	l.Info("Msg", "a-b", 1)
+	e.Info("Msg", "a-b", 1)
+	w.Info("Msg", "a-b", 1)
+	o.Info("Msg", "a-b", 1)
+	slog.Info("Msg", "a-b", 1)
+	slog.InfoContext(ctx, "Msg", "a-b", 1)
+	slog.Error("Msg", "a-b", 1)
+	slog.With("a-b", 1)
+	slog.Group("g-g", "a-b", 1)
+	slog.New(h).Info("Msg", "a-b", 1)
+	l.With("a-b", 1).WithGroup("g-g").Info("Msg")
+	l.Handler().Handle(ctx, slog.Record{})
+	h.Handle(ctx, slog.Record{})
+	l.Enabled(ctx, slog.LevelInfo)
+	log.Print("Msg")
+	slog.Log(ctx, slog.LevelInfo, "Msg", "a-b", 1)
+	slog.LogAttrs(ctx, slog.LevelInfo, "Msg", slog.Int("a-b", 1))
+	s := slog.Info
+	s("Msg", "a-b", 1)
+	f2 := l.Info
+	f2("Msg", "a-b", 1)
+	defer l.Info("Msg", "a-b", 1)
+	go l.Info("Msg", "a-b", 1)
+	(*slog.Logger).Info(l, "Msg", "a-b", 1)
+}

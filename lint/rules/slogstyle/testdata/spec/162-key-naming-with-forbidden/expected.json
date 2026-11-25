@@ -1,0 +1,18 @@
+[
+ {
+  "linter": "sloglint",
+  "text": "keys should be written in snake_case",
+  "file": "a.go",
+  "line": 8,
+  "column": 14,
+  "offset": 73
+ },
+ {
+  "linter": "sloglint",
+  "text": "the \"userID\" key is forbidden and should not be used",
+  "file": "a.go",
+  "line": 8,
+  "column": 14,
+  "offset": 73
+ }
+]

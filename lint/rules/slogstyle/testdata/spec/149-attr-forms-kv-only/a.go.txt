@@ -1,0 +1,29 @@
+package p
+
+import (
+	"log/slog"
+)
+
+func mk() slog.Attr { return slog.Int("mk", 1) }
+
+type S struct{}
+
+func (S) at() slog.Attr { return slog.Int("m", 1) }
+
+func f(l *slog.Logger, a slog.Attr, as []slog.Attr, s S) {
+	l.Info("m", a)
+	l.Info("m", mk())
+	l.Info("m", s.at())
+	l.Info("m", slog.Attr{})
+	l.Info("m", slog.Attr{Key: "k", Value: slog.IntValue(1)})
+	l.Info("m", slog.Group("g", slog.Int("x", 1)))
+	l.Info("m", slog.Any("x", 1))
+	l.Info("m", as[0])
+	l.Info("m", *(&a))
+	l.Info("m", (a))
+	g := slog.Group("g", "x", 1)
+	l.Info("m", g)
+	l.Info("m", "k", a)
+	l.Info("m", "k", slog.Int("x", 1))
+	l.Info("m", 1, slog.Int("x", 1))
+}

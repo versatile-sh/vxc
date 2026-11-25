@@ -294,7 +294,7 @@ func (g *graph) compileCgo(ctx context.Context) []error {
 }
 
 func (g *graph) plan(n *node) {
-	imports := map[string]bool{}
+	imports := map[string]bool{n.pkg.Path(): true}
 	for _, d := range n.deps {
 		imports[d.pkg.Path()] = true
 	}

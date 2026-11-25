@@ -1,0 +1,9 @@
+package p
+
+import (
+	"log/slog"
+)
+
+func f(l *slog.Logger) {
+	l.Info("m", "userID", 1)
+}

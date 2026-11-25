@@ -1,0 +1,38 @@
+package p
+
+import (
+	"log/slog"
+)
+
+const kc = "const_key"
+const KebabC = "kebab-key"
+
+var kv = "var_key"
+
+func f(l *slog.Logger) {
+	l.Info("m", "lit", 1)
+	l.Info("m", kc, 1)
+	l.Info("m", KebabC, 1)
+	l.Info("m", kv, 1)
+	l.Info("m", "a"+"b", 1)
+	l.Info("m", kc+"x", 1)
+	l.Info("m", slog.Int("attr", 1))
+	l.Info("m", slog.Int(kc, 1))
+	l.Info("m", slog.Group("grp", slog.Int("inner", 1)))
+	l.Info("m", slog.Group(kc, "inner2", 1))
+	l.Info("m", slog.Any("anyk", 1), slog.String("sk", "v"), slog.Bool("bk", true), slog.Duration("dk", 0))
+	l.Info("m", slog.Attr{Key: "composite", Value: slog.IntValue(1)})
+	l.Info("m", slog.Attr{Key: kc, Value: slog.IntValue(1)})
+	l.Info("m", `raw`, 1)
+	l.Info("m", 1, 2)
+	l.Info("m", "odd")
+	l.Info("m", "k1", 1, "k2")
+	slog.Info("m", "t", 1)
+	l.With("w", 1).Info("m")
+	l.WithGroup("grp").Info("m", "x", 1)
+	l.Log(nil, slog.LevelInfo, "m", "lg", 1)
+	l.LogAttrs(nil, slog.LevelInfo, "m", slog.Int("la", 1))
+	var args []any
+	l.Info("m", args...)
+	l.Info("m", append(args, "app", 1)...)
+}
