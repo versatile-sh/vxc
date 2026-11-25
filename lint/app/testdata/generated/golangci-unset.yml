@@ -1,0 +1,8 @@
+version: "2"
+linters:
+  default: none
+  enable: [gochecknoinits, errcheck, nolintlint]
+issues:
+  uniq-by-line: false
+  max-same-issues: 0
+  max-issues-per-linter: 0

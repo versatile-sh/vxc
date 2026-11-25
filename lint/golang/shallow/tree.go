@@ -38,7 +38,11 @@ type Resolution struct {
 	generated int8
 	pkg       string
 	pkgDone   bool
+	unmarked  bool
 }
+
+// IgnoreGeneratedMarker makes Generated answer false for every file, as golangci-lint's exclusions.generated: disable.
+func (r *Resolution) IgnoreGeneratedMarker() { r.unmarked = true }
 
 // Reset forgets the resolution and the imports of the previous file or of its lazy bodies.
 func (r *Resolution) Reset() {
@@ -147,7 +151,7 @@ var generatedPrefix, generatedSuffix = []byte("// Code generated "), []byte(" DO
 func (t Tree) Generated() bool {
 	if t.res.generated == 0 {
 		t.res.generated = 2
-		if t.markedGenerated() {
+		if !t.res.unmarked && t.markedGenerated() {
 			t.res.generated = 1
 		}
 	}
