@@ -3,6 +3,7 @@ package format_test
 import (
 	"bytes"
 	"context"
+	goformat "go/format"
 	"go/parser"
 	"go/token"
 	"os"
@@ -88,11 +89,47 @@ func FuzzPipeline(f *testing.F) {
 			if !bytes.Equal(got.Out, want.Out) {
 				t.Fatalf("pipeline %d: the output differs from the plain formatter chain\n%s", i, src)
 			}
-			if _, err := parser.ParseFile(token.NewFileSet(), "x.go", got.Out, parser.ParseComments); err != nil {
+			if _, err := parser.ParseFile(token.NewFileSet(), "x.go", got.Out, parser.ParseComments); err != nil && !gofmtBreaks(src) {
 				t.Fatalf("pipeline %d: output does not parse: %v\n%s", i, err, got.Out)
 			}
 		}
 	})
+}
+
+func gofmtBreaks(src []byte) bool {
+	out, err := goformat.Source(src)
+	if err != nil {
+		return true
+	}
+	_, err = parser.ParseFile(token.NewFileSet(), "x.go", out, parser.ParseComments)
+	return err != nil
+}
+
+func TestCommentInDroppedEmptyResultsMatchesGofmt(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module example.com/m\n\ngo 1.22\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	gofmt := fuzzPipelines(t, dir)[0]
+	for _, src := range []string{
+		"package A\nfunc A()(\n/**/){}\n",
+		"package A\nfunc (T) M()(\n/**/){}\n",
+		"package A\nvar f = func()(\n/**/){}\n",
+		"package A\nfunc A()(/**/){}\n",
+		"package A\nfunc A()(//x\n){}\n",
+	} {
+		want, err := goformat.Source([]byte(src))
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := gofmt.File(context.Background(), filepath.Join(dir, "x.go"), []byte(src), false, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(got.Out, want) {
+			t.Errorf("gofmt output differs from go/format on %q\ngot:\n%s\nwant:\n%s", src, got.Out, want)
+		}
+	}
 }
 
 const messySeed = "package p\nimport (\n\"os\"\n\t\"fmt\"\n\"example.com/x\"\n)\nvar _ = []T{T{1}}\nfunc F() {\n\n\tfor _ = range os.Args {}\nfmt.Println(x.Y)\n}\n"
