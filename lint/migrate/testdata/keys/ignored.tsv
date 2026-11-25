@@ -76,3 +76,4 @@ v1	run.relative-path-mode	#496	accepted and ignored; to read or note
 v1	run.timeout	#496	accepted and ignored; to read or note
 v1	severity.case-sensitive	#496	accepted and ignored; to read or note
 v1	severity.rules[].path-except	#496	accepted and ignored; to read or note
+v1	linters-settings.gosmopolitan.ignore-tests	#431	golangci-lint 2.15.0 ignores it and lints test files either way (spec cases 33, 34); its v1 meaning is not verifiable on 2.15.0

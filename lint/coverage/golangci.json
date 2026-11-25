@@ -953,9 +953,9 @@
    "default": false,
    "deprecated": false,
    "uses": 37,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "native",
+   "vxlint": "typed gosmopolitan",
+   "note": "written from the black-box specification (lint/rules/nonlatinliteral/SPEC.md), no upstream code; `allow-time-local`, `escape-hatches` and `watch-for-scripts` read through `typed-options`"
   },
   {
    "name": "govet",
