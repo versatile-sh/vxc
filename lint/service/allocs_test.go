@@ -60,8 +60,11 @@ func BenchmarkNodeRules(b *testing.B) {
 func TestAllocationCeilings(t *testing.T) {
 	n := newNodeRuleRun(t)
 	in := port.File{Src: memguard.Fixture, Path: "fixture.go"}
-	every := &run{opts: Options{Rules: slices.DeleteFunc(rules.Default(), func(r port.SyntaxRule) bool { return slices.Contains(rules.OptIn, r.Name()) }), Shallow: true}, store: true, shallow: true}
+	every := &run{opts: Options{Rules: rules.DefaultRun(), Shallow: true}, store: true, shallow: true}
 	ew := every.newWorker()
+	opt := &run{opts: Options{Rules: rules.OptInRules(), Shallow: true}, store: true, shallow: true}
+	ow := opt.newWorker()
+	named := port.File{Src: append(slices.Clone(memguard.Fixture), "\nfunc named() (n int, err error) { return }\n"...), Path: "fixture.go"}
 	memguard.Check(t, []memguard.Row{
 		{Name: "storeRules, the three node rules on a full tree", Op: n.once, Allocs: 26, Bytes: 592, PR: visitorPR},
 		{Name: "checkStore, every default rule, warm worker", Op: func() {
@@ -70,5 +73,17 @@ func TestAllocationCeilings(t *testing.T) {
 				t.Fatal(err)
 			}
 		}, Allocs: 36, RaceAllocs: 66, Bytes: 5336, PR: visitorPR},
+		{Name: "checkStore, the opt-in rules, warm worker", Op: func() {
+			f := in
+			if _, err := opt.checkStore(ow, &f); err != nil {
+				t.Fatal(err)
+			}
+		}, Allocs: 20, RaceAllocs: 40, Bytes: 5200, PR: visitorPR},
+		{Name: "checkStore, the opt-in rules, file with named results", Op: func() {
+			f := named
+			if _, err := opt.checkStore(ow, &f); err != nil {
+				t.Fatal(err)
+			}
+		}, Allocs: 5600, RaceAllocs: 6400, Bytes: 172000, PR: visitorPR},
 	})
 }

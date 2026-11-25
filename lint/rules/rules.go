@@ -100,3 +100,13 @@ func Unconfigured() []port.SyntaxRule {
 	off := Off()
 	return slices.DeleteFunc(Default(), func(r port.SyntaxRule) bool { return slices.Contains(off, r.Name()) })
 }
+
+// DefaultRun returns Default without the OptIn rules: the set whose cost a default run is held to.
+func DefaultRun() []port.SyntaxRule {
+	return slices.DeleteFunc(Default(), func(r port.SyntaxRule) bool { return slices.Contains(OptIn, r.Name()) })
+}
+
+// OptInRules returns only the OptIn rules, with the default options.
+func OptInRules() []port.SyntaxRule {
+	return slices.DeleteFunc(Default(), func(r port.SyntaxRule) bool { return !slices.Contains(OptIn, r.Name()) })
+}

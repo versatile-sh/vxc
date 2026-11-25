@@ -4,7 +4,7 @@
 
 A named result is a variable declared in the signature. It lets a bare `return` hide what the function returns, and it can be assigned by a deferred closure far from the `return` that reads it. Naming results only for documentation is also noise when the doc comment already says it. The rule reports what golangci-lint's `nonamedreturns` reports, so a project that bans named results keeps the ban.
 
-Every named, non-blank result of a function, method or function literal with a body is reported, one finding per name, at the name: `(x, y int)` gives two. Unnamed results, blank results `_`, interface methods and function types are not reported. The message reads `named return "<name>" with type "<type>" found`, the type written relative to the file's package.
+Every named, non-blank result of a function, method or function literal with a body is reported, one finding per name, at the name; the same-line dedup that golangci-lint applies by default keeps one finding per line, so `(x, y int)` gives one (two when the names sit on separate lines). Unnamed results, blank results `_`, interface methods and function types are not reported. The message reads `named return "<name>" with type "<type>" found`, the type printed as written in the source (an import alias, grouped names, parentheses and the order of interface methods are kept; struct tags are dropped and a type that spans lines prints on one).
 
 - By default an `error` result is exempt when a deferred function literal references it and the function assigns it (a plain assignment, a range, or a `return` with values). A deferred call that takes it by pointer, a `go func` and a deferred closure that declares its own variable do not exempt it.
 - `report-error-in-defer: true` removes that exemption.
@@ -12,7 +12,7 @@ Every named, non-blank result of a function, method or function literal with a b
 
 Generated files are skipped and `_test.go` files are checked. The rule is off until a file or `-rules` turns it on.
 
-The rule matches the 45 cases of its black-box specification (`lint/rules/namedresult/SPEC.md`) byte for byte in 34. The other 11 are the shared behaviour of vxlint: configuration errors exit 2, a file that does not parse is a load error, packages that do not type-check still get findings where golangci-lint prints only the typecheck issues, and settings without the linter enabled run nothing.
+The rule matches the 46 cases of its black-box specification (`lint/rules/namedresult/SPEC.md`) byte for byte in 35. The other 11 are the shared behaviour of vxlint: configuration errors exit 2, a file that does not parse is a load error, packages that do not type-check still get findings where golangci-lint prints only the typecheck issues, and settings without the linter enabled run nothing.
 
 ## Examples
 

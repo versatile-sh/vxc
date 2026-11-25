@@ -5,11 +5,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"path"
-	"regexp"
-	"sort"
-	"strconv"
-	"strings"
+	"go/types"
 
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/golang/shallow"
@@ -438,13 +434,10 @@ func (w *walker) clauses(b *ast.BlockStmt) {
 type fileEnv struct {
 	aliases map[string]ast.Expr
 	shadow  map[string]bool
-	imports map[string]string
 }
 
-var versionElem = regexp.MustCompile(`^v[0-9]+$`)
-
 func newEnv(f *ast.File) *fileEnv {
-	e := &fileEnv{aliases: map[string]ast.Expr{}, shadow: map[string]bool{}, imports: map[string]string{}}
+	e := &fileEnv{aliases: map[string]ast.Expr{}, shadow: map[string]bool{}}
 	for _, d := range f.Decls {
 		gd, ok := d.(*ast.GenDecl)
 		if !ok {
@@ -458,30 +451,10 @@ func newEnv(f *ast.File) *fileEnv {
 				} else {
 					e.shadow[sp.Name.Name] = true
 				}
-			case *ast.ImportSpec:
-				if sp.Name == nil || sp.Name.Name == "_" || sp.Name.Name == "." {
-					continue
-				}
-				p, err := strconv.Unquote(sp.Path.Value)
-				if err != nil {
-					continue
-				}
-				e.imports[sp.Name.Name] = packageName(p)
 			}
 		}
 	}
 	return e
-}
-
-func packageName(p string) string {
-	base := path.Base(p)
-	if versionElem.MatchString(base) && strings.Contains(p, "/") {
-		base = path.Base(path.Dir(p))
-	}
-	if i := strings.IndexByte(base, '.'); i > 0 {
-		base = base[:i]
-	}
-	return base
 }
 
 func (e *fileEnv) isError(t ast.Expr) bool {
@@ -506,199 +479,4 @@ func (e *fileEnv) isError(t ast.Expr) bool {
 	return false
 }
 
-func (e *fileEnv) typeString(t ast.Expr) string {
-	var b strings.Builder
-	e.write(&b, t)
-	return b.String()
-}
-
-func (e *fileEnv) write(b *strings.Builder, t ast.Expr) {
-	switch x := t.(type) {
-	case *ast.Ident:
-		b.WriteString(x.Name)
-	case *ast.ParenExpr:
-		e.write(b, x.X)
-	case *ast.SelectorExpr:
-		if id, ok := x.X.(*ast.Ident); ok {
-			if name, renamed := e.imports[id.Name]; renamed {
-				b.WriteString(name)
-			} else {
-				b.WriteString(id.Name)
-			}
-		} else {
-			e.write(b, x.X)
-		}
-		b.WriteByte('.')
-		b.WriteString(x.Sel.Name)
-	case *ast.StarExpr:
-		b.WriteByte('*')
-		e.write(b, x.X)
-	case *ast.ArrayType:
-		b.WriteByte('[')
-		if x.Len != nil {
-			e.write(b, x.Len)
-		}
-		b.WriteByte(']')
-		e.write(b, x.Elt)
-	case *ast.Ellipsis:
-		b.WriteString("...")
-		if x.Elt != nil {
-			e.write(b, x.Elt)
-		}
-	case *ast.MapType:
-		b.WriteString("map[")
-		e.write(b, x.Key)
-		b.WriteByte(']')
-		e.write(b, x.Value)
-	case *ast.ChanType:
-		switch x.Dir {
-		case ast.RECV:
-			b.WriteString("<-chan ")
-		case ast.SEND:
-			b.WriteString("chan<- ")
-		default:
-			b.WriteString("chan ")
-			if el, ok := x.Value.(*ast.ChanType); ok && el.Dir == ast.RECV {
-				b.WriteByte('(')
-				e.write(b, el)
-				b.WriteByte(')')
-				return
-			}
-		}
-		e.write(b, x.Value)
-	case *ast.FuncType:
-		b.WriteString("func")
-		e.signature(b, x)
-	case *ast.StructType:
-		b.WriteString("struct{")
-		first := true
-		for _, f := range x.Fields.List {
-			names := len(f.Names)
-			if names == 0 {
-				names = 1
-			}
-			for i := 0; i < names; i++ {
-				if !first {
-					b.WriteString("; ")
-				}
-				first = false
-				if len(f.Names) > 0 {
-					b.WriteString(f.Names[i].Name)
-					b.WriteByte(' ')
-				}
-				e.write(b, f.Type)
-				if f.Tag != nil {
-					b.WriteByte(' ')
-					if s, err := strconv.Unquote(f.Tag.Value); err == nil {
-						b.WriteString(strconv.Quote(s))
-					} else {
-						b.WriteString(f.Tag.Value)
-					}
-				}
-			}
-		}
-		b.WriteByte('}')
-	case *ast.InterfaceType:
-		e.iface(b, x)
-	case *ast.IndexExpr:
-		e.write(b, x.X)
-		b.WriteByte('[')
-		e.write(b, x.Index)
-		b.WriteByte(']')
-	case *ast.IndexListExpr:
-		e.write(b, x.X)
-		b.WriteByte('[')
-		for i, a := range x.Indices {
-			if i > 0 {
-				b.WriteString(", ")
-			}
-			e.write(b, a)
-		}
-		b.WriteByte(']')
-	case *ast.BasicLit:
-		b.WriteString(x.Value)
-	case *ast.UnaryExpr:
-		b.WriteString(x.Op.String())
-		e.write(b, x.X)
-	case *ast.BinaryExpr:
-		e.write(b, x.X)
-		b.WriteString(" " + x.Op.String() + " ")
-		e.write(b, x.Y)
-	}
-}
-
-func (e *fileEnv) signature(b *strings.Builder, f *ast.FuncType) {
-	b.WriteByte('(')
-	e.fields(b, f.Params)
-	b.WriteByte(')')
-	if f.Results == nil || len(f.Results.List) == 0 {
-		return
-	}
-	if len(f.Results.List) == 1 && len(f.Results.List[0].Names) == 0 {
-		b.WriteByte(' ')
-		e.write(b, f.Results.List[0].Type)
-		return
-	}
-	b.WriteString(" (")
-	e.fields(b, f.Results)
-	b.WriteByte(')')
-}
-
-func (e *fileEnv) fields(b *strings.Builder, l *ast.FieldList) {
-	if l == nil {
-		return
-	}
-	first := true
-	for _, f := range l.List {
-		names := len(f.Names)
-		if names == 0 {
-			names = 1
-		}
-		for i := 0; i < names; i++ {
-			if !first {
-				b.WriteString(", ")
-			}
-			first = false
-			if len(f.Names) > 0 {
-				b.WriteString(f.Names[i].Name)
-				b.WriteByte(' ')
-			}
-			e.write(b, f.Type)
-		}
-	}
-}
-
-func (e *fileEnv) iface(b *strings.Builder, x *ast.InterfaceType) {
-	type method struct {
-		name string
-		typ  *ast.FuncType
-	}
-	var methods []method
-	var embedded []ast.Expr
-	for _, f := range x.Methods.List {
-		if ft, ok := f.Type.(*ast.FuncType); ok && len(f.Names) == 1 {
-			methods = append(methods, method{f.Names[0].Name, ft})
-			continue
-		}
-		embedded = append(embedded, f.Type)
-	}
-	sort.SliceStable(methods, func(i, j int) bool { return methods[i].name < methods[j].name })
-	b.WriteString("interface{")
-	n := 0
-	for _, m := range methods {
-		if n > 0 {
-			b.WriteString("; ")
-		}
-		n++
-		b.WriteString(m.name)
-		e.signature(b, m.typ)
-	}
-	for _, t := range embedded {
-		if n > 0 {
-			b.WriteString("; ")
-		}
-		n++
-		e.write(b, t)
-	}
-	b.WriteByte('}')
-}
+func (e *fileEnv) typeString(t ast.Expr) string { return types.ExprString(t) }

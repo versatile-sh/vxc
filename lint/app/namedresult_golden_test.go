@@ -152,8 +152,8 @@ func TestNamedResultGoldens(t *testing.T) {
 			}
 		})
 	}
-	if cases != 45 {
-		t.Fatalf("%d spec cases, want 45", cases)
+	if cases != 46 {
+		t.Fatalf("%d spec cases, want 46", cases)
 	}
 	t.Logf("%d of %d cases match byte for byte, %d documented divergences", passed, cases, len(namedresultDivergences))
 }

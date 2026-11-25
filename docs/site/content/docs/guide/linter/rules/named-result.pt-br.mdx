@@ -23,13 +23,13 @@ source: "lint/rules/namedresult"
 
 Reporta todo resultado nomeado, não em branco, de uma função, método ou literal de função com corpo, a menos que uma opção o isente.
 
-{/* i18n-section:505ca7c917f7 */}
+{/* i18n-section:7e69ce3f175a */}
 
 ## Por quê
 
 Um resultado nomeado é uma variável declarada na assinatura. Ele permite que um `return` sem valores esconda o que a função retorna, e pode ser atribuído por um closure com defer longe do `return` que o lê. Nomear resultados só para documentação também é ruído quando o comentário de doc já diz isso. A regra reporta o que o `nonamedreturns` do golangci-lint reporta, então um projeto que proíbe resultados nomeados mantém a proibição.
 
-Todo resultado nomeado, não em branco, de uma função, método ou literal de função com corpo é reportado, um achado por nome, na posição do nome: `(x, y int)` dá dois. Resultados sem nome, resultados em branco `_`, métodos de interface e tipos de função não são reportados. A mensagem diz `named return "<name>" with type "<type>" found`, com o tipo escrito em relação ao pacote do arquivo.
+Todo resultado nomeado, não em branco, de uma função, método ou literal de função com corpo é reportado, um achado por nome, na posição do nome: a deduplicação por linha que o golangci-lint aplica por padrão mantém um achado por linha, então `(x, y int)` dá um (dois quando os nomes estão em linhas separadas). Resultados sem nome, resultados em branco `_`, métodos de interface e tipos de função não são reportados. A mensagem diz `named return "<name>" with type "<type>" found`, com o tipo impresso como escrito no código (apelido de import, nomes agrupados, parênteses e a ordem dos métodos de interface são mantidos; tags de struct são descartadas e um tipo em várias linhas sai em uma).
 
 - Por padrão, um resultado `error` é isento quando uma função literal chamada com defer o referencia e a função o atribui (uma atribuição simples, um range ou um `return` com valores). Uma chamada com defer que o recebe por ponteiro, um `go func` e um closure com defer que declara a própria variável não o isentam.
 - `report-error-in-defer: true` remove essa isenção.
@@ -37,7 +37,7 @@ Todo resultado nomeado, não em branco, de uma função, método ou literal de f
 
 Arquivos gerados são pulados e arquivos `_test.go` são verificados. A regra fica desligada até que um arquivo ou `-rules` a ligue.
 
-A regra bate com os 45 casos da sua especificação de caixa-preta (`lint/rules/namedresult/SPEC.md`), byte a byte em 34. Os outros 11 são o comportamento compartilhado do vxlint: erros de configuração saem com código 2, um arquivo que não faz parse é um erro de carregamento, pacotes que não passam na checagem de tipos ainda recebem achados onde o golangci-lint imprime só as issues de typecheck, e configurações sem o linter ativado não rodam nada.
+A regra bate com os 46 casos da sua especificação de caixa-preta (`lint/rules/namedresult/SPEC.md`), byte a byte em 35. Os outros 11 são o comportamento compartilhado do vxlint: erros de configuração saem com código 2, um arquivo que não faz parse é um erro de carregamento, pacotes que não passam na checagem de tipos ainda recebem achados onde o golangci-lint imprime só as issues de typecheck, e configurações sem o linter ativado não rodam nada.
 
 {/* i18n-section:6dd1338b0554 */}
 
