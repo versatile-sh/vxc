@@ -44,7 +44,7 @@ func runCase(t *testing.T, caseDir string) (stdout string, exit int, stderr stri
 		return "", 3, err.Error()
 	}
 	tree := spectest.Materialise(t, caseDir)
-	cfg := &packages.Config{Mode: packages.LoadAllSyntax, Dir: tree, Tests: true, Context: t.Context()}
+	cfg := &packages.Config{Mode: packages.LoadSyntax, Dir: tree, Tests: true, Context: t.Context()}
 	pkgs, err := packages.Load(cfg, "./...")
 	if err != nil {
 		return "", 3, err.Error()
@@ -110,5 +110,5 @@ var analyzerPipeline = map[string]string{
 }
 
 func TestGoldens(t *testing.T) {
-	spectest.Score(t, specRoot, runCase, analyzerPipeline)
+	spectest.ScoreParallel(t, specRoot, runCase, analyzerPipeline)
 }
