@@ -1,0 +1,1 @@
+No settings: every named non-blank result of a function, method, function literal and generic function is reported; blank names, interface methods and func types are not.

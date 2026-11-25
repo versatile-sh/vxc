@@ -1,0 +1,7 @@
+package p
+
+import . "time"
+
+var k = Local
+
+var l = UTC

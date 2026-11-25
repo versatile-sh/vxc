@@ -1,0 +1,26 @@
+a.go:6:2: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	//nolint:errcheck
+	^
+a.go:52:2: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	//nolint:errcheck
+	^
+a.go:57:2: directive `//nolint` is unused (nolintlint)
+	//nolint
+	^
+a.go:64:2: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	//nolint:errcheck
+	^
+a.go:84:8: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = 3 //nolint:errcheck
+	      ^
+a.go:88:2: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	//nolint:errcheck
+	^
+a.go:90:9: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+		_ = 1 //nolint:errcheck
+		      ^
+a.go:92:8: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = 3 //nolint:errcheck
+	      ^
+8 issues:
+* nolintlint: 8

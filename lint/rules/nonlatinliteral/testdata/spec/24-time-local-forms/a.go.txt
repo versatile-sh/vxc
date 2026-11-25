@@ -1,0 +1,32 @@
+package p
+
+import (
+	"time"
+	tt "time"
+)
+
+var a = time.Local
+
+var b = tt.Local
+
+var c = &time.Local
+
+var d = time.Local.String()
+
+var e = time.UTC
+
+var f, _ = time.LoadLocation("Local")
+
+var g = []*time.Location{time.Local, time.UTC, time.Local}
+
+func h() {
+	time.Local = time.UTC
+	_ = time.Now().In(time.Local)
+}
+
+func i() int {
+	time := struct{ Local int }{}
+	return time.Local
+}
+
+func j(t time.Time) time.Time { return t.Local() }

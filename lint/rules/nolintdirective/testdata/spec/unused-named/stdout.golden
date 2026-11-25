@@ -1,0 +1,76 @@
+a.go:12:3: Error return value is not checked (errcheck)
+	g() //nolint:govet
+	 ^
+a.go:20:10: printf: example.com/m.pf format %d has arg "x" of wrong type string (govet)
+	_ = pf("%d", "x") //nolint:errcheck
+	        ^
+a.go:12:6: directive `//nolint:govet` is unused for linter "govet" (nolintlint)
+	g() //nolint:govet
+	    ^
+a.go:14:6: directive `//nolint:errcheck,govet` is unused for linter "govet" (nolintlint)
+	g() //nolint:errcheck,govet
+	    ^
+a.go:16:6: directive `//nolint:govet,errcheck` is unused for linter "govet" (nolintlint)
+	g() //nolint:govet,errcheck
+	    ^
+a.go:20:20: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = pf("%d", "x") //nolint:errcheck
+	                  ^
+a.go:22:20: directive `//nolint:errcheck,govet` is unused for linter "errcheck" (nolintlint)
+	_ = pf("%d", "x") //nolint:errcheck,govet
+	                  ^
+a.go:24:8: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = 1 //nolint:errcheck
+	      ^
+a.go:26:8: directive `//nolint:errcheck // why` is unused for linter "errcheck" (nolintlint)
+	_ = 1 //nolint:errcheck // why
+	      ^
+a.go:28:8: directive `//nolint:errcheck,govet` is unused for linter "errcheck" (nolintlint)
+	_ = 1 //nolint:errcheck,govet
+	      ^
+a.go:28:8: directive `//nolint:errcheck,govet` is unused for linter "govet" (nolintlint)
+	_ = 1 //nolint:errcheck,govet
+	      ^
+a.go:30:8: directive `//nolint:govet,errcheck` is unused for linter "govet" (nolintlint)
+	_ = 1 //nolint:govet,errcheck
+	      ^
+a.go:30:8: directive `//nolint:govet,errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = 1 //nolint:govet,errcheck
+	      ^
+a.go:32:8: directive `//nolint:errcheck,errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = 1 //nolint:errcheck,errcheck
+	      ^
+a.go:32:8: directive `//nolint:errcheck,errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = 1 //nolint:errcheck,errcheck
+	      ^
+a.go:34:8: directive `//nolint:errcheck , govet // why` is unused for linter "errcheck" (nolintlint)
+	_ = 1 //nolint:errcheck , govet // why
+	      ^
+a.go:34:8: directive `//nolint:errcheck , govet // why` is unused for linter "govet" (nolintlint)
+	_ = 1 //nolint:errcheck , govet // why
+	      ^
+a.go:36:8: directive `//nolint` is unused (nolintlint)
+	_ = 1 //nolint
+	      ^
+a.go:38:8: directive `//nolint // why` is unused (nolintlint)
+	_ = 1 //nolint // why
+	      ^
+a.go:40:8: directive `//nolint:all` is unused (nolintlint)
+	_ = 1 //nolint:all
+	      ^
+a.go:42:8: directive `//nolint:all,govet` is unused (nolintlint)
+	_ = 1 //nolint:all,govet
+	      ^
+a.go:44:8: directive `//nolint:govet,all` is unused for linter "govet" (nolintlint)
+	_ = 1 //nolint:govet,all
+	      ^
+a.go:50:8: directive `//nolint:errcheck,gosec` is unused for linter "errcheck" (nolintlint)
+	_ = 1 //nolint:errcheck,gosec
+	      ^
+a.go:52:8: directive `//nolint:gosec,errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = 1 //nolint:gosec,errcheck
+	      ^
+24 issues:
+* errcheck: 1
+* govet: 1
+* nolintlint: 22

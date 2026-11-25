@@ -1,0 +1,15 @@
+package p
+
+import (
+	"time"
+
+	"example.invalid/missing"
+)
+
+var a = "甲"
+
+var b int = "乙"
+
+var c = missing.X("丙")
+
+var d = time.Local

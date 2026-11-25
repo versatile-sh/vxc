@@ -28,9 +28,9 @@ It looks in `dir` and in the module root, and in `.config/lint/` of each, for `.
 | `nolintlint` | `nolint-unused` | Partial: only unused `//nolint:rule` of vxlint rules |
 | Versatile shared lint config | `doc-comment`, `adr-ref`, `clock-seam`, `env-root`, `layout` | Complete; `errstring` and `noskipenv` have no rule |
 | Severities | level `warn` or `error` | `severity.default` and `severity.rules` with `linters` |
-| Exclusions | `exclude` and `overrides` | `exclusions.paths`, `exclude-dirs`, `exclude-files` and `run.skip-dirs` carry over unchanged as `exclude-regexp`, and an exclusion rule with `path` and `linters` becomes an override that turns the rule `off` |
+| Exclusions | `exclude` and `overrides` | `exclusions.paths`, `exclude-dirs`, `exclude-files` and `run.skip-dirs` carry over unchanged as `exclude-regexp`, and every exclusion rule (`linters`, `path`, `path-except`, `text`, `source`), for typed and native linters alike, becomes an entry of `exclusions`; a rule golangci-lint rejects (fewer than two of `linters`, `path`/`path-except`, `text`, `source`, or `path` with `path-except`, or an expression that does not compile) is an error here too; `linters.exclusions.presets` (`comments`, `std-error-handling`, `common-false-positives`, `legacy`) adds the exclusion rules of each preset as golangci-lint 2.15.0 defines them, and an unknown preset is an error |
 
-golangci-lint presets (`linters.presets`) do not map to vxlint categories, which group vxlint's own rules, so migrate keeps reading them as before and writes no `categories`. Every rule that is not migrated is written as `off`, so the file runs only what the old config ran. Anything else is listed as unsupported: other linters, exclusions with `text`, `source` or `path-except`, regular expressions that are not plain paths, and `issues.new*`. Keep running the original tool for those. `//nolint` comments need no change: vxlint reads them with the golangci-lint semantics. Exit codes: 0 done, 1 nothing to migrate, 2 an error, including an existing `.vxlint.yml` without `-force`.
+golangci-lint presets (`linters.presets`) do not map to vxlint categories, which group vxlint's own rules, so migrate keeps reading them as before and writes no `categories`. Every rule that is not migrated is written as `off`, so the file runs only what the old config ran. Anything else is listed as unsupported: other linters and `issues.new*`. Keep running the original tool for those. `//nolint` comments need no change: vxlint reads them with the golangci-lint semantics. Exit codes: 0 done, 1 nothing to migrate, 2 an error, including an existing `.vxlint.yml` without `-force`.
 
 ## Example
 
@@ -92,11 +92,13 @@ options:
         deny:
           - pkg: github.com/sirupsen/logrus
             message: use log/slog
-overrides:
-  - files:
-      - '**/*cmd/**'
-    rules:
-      forbid-call: "off"
+exclusions:
+  - linters:
+      - forbid-call
+    path: cmd/
+  - linters:
+      - doc-comment
+    text: should have comment
 typed:
   - errcheck
 ```
@@ -117,11 +119,10 @@ Migrated (4)
 Partial (1)
   revive -> doc-comment: exported map to doc-comment, which wants a doc comment of at most two lines on exported symbols and bans inline comments, and does not require the comment to start with the name
 
-Unsupported: keep running the original linter for these (2)
+Unsupported: keep running the original linter for these (1)
   revive: its other checks are not migrated; keep running golangci-lint for them
-  exclusion for revive: needs a path alone; text, source and path-except filters are not migrated, so vxlint reports those findings
 
-Totals: migrated=4 partial=1 unsupported=2
+Totals: migrated=4 partial=1 unsupported=1
 //nolint directives keep working: vxlint reads them with the golangci-lint semantics.
 
 Proposed .vxlint.yml (dry run, add -write to create it):
@@ -149,18 +150,20 @@ options:
         deny:
           - pkg: github.com/sirupsen/logrus
             message: use log/slog
-overrides:
-  - files:
-      - '**/*cmd/**'
-    rules:
-      forbid-call: "off"
+exclusions:
+  - linters:
+      - forbid-call
+    path: cmd/
+  - linters:
+      - doc-comment
+    text: should have comment
 typed:
   - errcheck
 $ echo $?
 0
 ```
 
-`errcheck` migrates to `typed: errcheck`, the typed analyzer that vxlint hosts. The `cmd/` exclusion became an override, and the `text` exclusion was dropped, so vxlint reports what that exclusion hid.
+`errcheck` migrates to `typed: errcheck`, the typed analyzer that vxlint hosts. Both exclusion rules, the `cmd/` path rule and the `text` rule, became entries of `exclusions`, which vxlint applies as golangci-lint does.
 
 ## JSON report
 
@@ -212,21 +215,15 @@ $ vxlint migrate -format json .
       "linter": "revive",
       "status": "unsupported",
       "note": "its other checks are not migrated; keep running golangci-lint for them"
-    },
-    {
-      "source": ".golangci.yml",
-      "linter": "exclusion for revive",
-      "status": "unsupported",
-      "note": "needs a path alone; text, source and path-except filters are not migrated, so vxlint reports those findings"
     }
   ],
   "counts": {
     "migrated": 4,
     "partial": 1,
-    "unsupported": 2
+    "unsupported": 1
   },
   "target": ".vxlint.yml",
-  "config": "# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json\nrules:\n  doc-comment: error\n  adr-ref: \"off\"\n  clock-seam: \"off\"\n  env-root: \"off\"\n  layout: \"off\"\n  no-init: error\n  forbid-call: error\n  deny-import: error\noptions:\n  forbid-call:\n    patterns:\n      - match: ^fmt\\.Print.*$\n        message: use the injected logger\n    exclude-dirs: []\n    exclude-files: []\n  deny-import:\n    lists:\n      - name: logger\n        deny:\n          - pkg: github.com/sirupsen/logrus\n            message: use log/slog\noverrides:\n  - files:\n      - '**/*cmd/**'\n    rules:\n      forbid-call: \"off\"\ntyped:\n  - errcheck\n",
+  "config": "# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json\nrules:\n  doc-comment: error\n  adr-ref: \"off\"\n  clock-seam: \"off\"\n  env-root: \"off\"\n  layout: \"off\"\n  no-init: error\n  forbid-call: error\n  deny-import: error\noptions:\n  forbid-call:\n    patterns:\n      - match: ^fmt\\.Print.*$\n        message: use the injected logger\n    exclude-dirs: []\n    exclude-files: []\n  deny-import:\n    lists:\n      - name: logger\n        deny:\n          - pkg: github.com/sirupsen/logrus\n            message: use log/slog\nexclusions:\n  - linters:\n      - forbid-call\n    path: cmd/\n  - linters:\n      - doc-comment\n    text: should have comment\ntyped:\n  - errcheck\n",
   "written": false
 }
 $ echo $?

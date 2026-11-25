@@ -1,0 +1,159 @@
+package native_test
+
+import (
+	"bytes"
+	"fmt"
+	"go/format"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+
+	"golang.org/x/tools/go/analysis"
+	"golang.org/x/tools/txtar"
+
+	"github.com/versatile-sh/vxc/lint/typed"
+)
+
+type edit struct {
+	start, end int
+	text       string
+}
+
+func applyEdits(src []byte, edits []edit) string {
+	slices.SortStableFunc(edits, func(a, b edit) int { return b.start - a.start })
+	out := string(src)
+	for _, e := range edits {
+		out = out[:e.start] + e.text + out[e.end:]
+	}
+	return out
+}
+
+func goldenProblems(pass *analysis.Pass, ds []analysis.Diagnostic) []string {
+	byFile := map[string]map[string][]edit{}
+	for _, d := range ds {
+		for _, sf := range d.SuggestedFixes {
+			for _, e := range sf.TextEdits {
+				start, end := pass.Fset.PositionFor(e.Pos, false), pass.Fset.PositionFor(e.End, false)
+				if byFile[start.Filename] == nil {
+					byFile[start.Filename] = map[string][]edit{}
+				}
+				byFile[start.Filename][sf.Message] = append(byFile[start.Filename][sf.Message], edit{start.Offset, end.Offset, string(e.NewText)})
+			}
+		}
+	}
+	var problems []string
+	for file, fixes := range byFile {
+		src, err := os.ReadFile(file)
+		if err != nil {
+			problems = append(problems, err.Error())
+			continue
+		}
+		ar, err := txtar.ParseFile(file + ".golden")
+		if err != nil {
+			problems = append(problems, fmt.Sprintf("%s has fixes and no golden file: %v", file, err))
+			continue
+		}
+		compare := func(label, want string, edits []edit) {
+			got, err := format.Source([]byte(applyEdits(src, edits)))
+			if err != nil {
+				problems = append(problems, fmt.Sprintf("%s: the edited source does not format: %v", label, err))
+				return
+			}
+			if want != string(got) {
+				problems = append(problems, fmt.Sprintf("%s: the fixes give\n%s\nbut the golden file holds\n%s", label, got, want))
+			}
+		}
+		if len(ar.Files) == 0 {
+			var all []edit
+			for _, es := range fixes {
+				all = append(all, es...)
+			}
+			compare(file, string(ar.Comment), all)
+			continue
+		}
+		for msg, es := range fixes {
+			i := slices.IndexFunc(ar.Files, func(f txtar.File) bool { return f.Name == msg })
+			if i < 0 {
+				problems = append(problems, fmt.Sprintf("%s has no section for the fix %q", file+".golden", msg))
+				continue
+			}
+			compare(file+"["+msg+"]", string(bytes.TrimRight(ar.Files[i].Data, "\n"))+"\n", es)
+		}
+		for _, f := range ar.Files {
+			if _, ok := fixes[f.Name]; !ok {
+				problems = append(problems, fmt.Sprintf("%s has a section for the fix %q that was not produced", file+".golden", f.Name))
+			}
+		}
+	}
+	return problems
+}
+
+func goldenAnalyzer(a *analysis.Analyzer, label string, mu *sync.Mutex, problems *[]string) typed.Analyzer {
+	return typed.Analyzer{Linter: "staticcheck", Analyzer: &analysis.Analyzer{
+		Name:     a.Name,
+		Doc:      "applies the fixes of " + label + " " + a.Name + " and compares them with the golden files of upstream",
+		Requires: a.Requires,
+		Run: func(pass *analysis.Pass) (any, error) {
+			ds, err := diagnose(pass, a)
+			if err != nil {
+				return nil, err
+			}
+			ps := goldenProblems(pass, ds)
+			mu.Lock()
+			*problems = append(*problems, ps...)
+			mu.Unlock()
+			return nil, nil
+		},
+	}}
+}
+
+func TestFixesOfPortedChecksAreTheGoldenFilesOfUpstream(t *testing.T) {
+	t.Parallel()
+	checked := map[string]int{}
+	var cmu sync.Mutex
+	for _, f := range fixtures(t) {
+		if f.set != "upstream" {
+			continue
+		}
+		var goldens []string
+		_ = filepath.WalkDir(f.dir, func(p string, d os.DirEntry, err error) error {
+			if err == nil && strings.HasSuffix(p, ".golden") {
+				goldens = append(goldens, p)
+			}
+			return nil
+		})
+		if len(goldens) == 0 {
+			continue
+		}
+		t.Run(filepath.Join(f.check, f.version), func(t *testing.T) {
+			t.Parallel()
+			for _, p := range ported() {
+				if p.want.Name != f.check {
+					continue
+				}
+				for label, a := range map[string]*analysis.Analyzer{"the hosted": p.want, "the port of": p.got} {
+					dir := f.module(t)
+					var mu sync.Mutex
+					var problems []string
+					run(t, dir, typed.GoList{}, []typed.Analyzer{goldenAnalyzer(a, label, &mu, &problems)})
+					for _, pr := range problems {
+						t.Errorf("%s %s: %s", label, f.check, strings.ReplaceAll(pr, dir+string(filepath.Separator), ""))
+					}
+				}
+				cmu.Lock()
+				checked[f.check] += len(goldens)
+				cmu.Unlock()
+			}
+		})
+	}
+	t.Cleanup(func() {
+		for _, c := range []string{"QF1008", "QF1010", "QF1012", "SA1012", "SA4026"} {
+			if checked[c] == 0 && !t.Failed() {
+				t.Errorf("no golden file of upstream was compared for %s", c)
+			}
+		}
+	})
+}

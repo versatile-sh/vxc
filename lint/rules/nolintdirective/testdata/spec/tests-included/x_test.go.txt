@@ -1,0 +1,5 @@
+package p_test
+
+func xt() {
+	_ = 1 //nolint:errcheck
+}

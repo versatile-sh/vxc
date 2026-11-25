@@ -1,0 +1,10 @@
+[
+ {
+  "linter": "typecheck",
+  "text": ": # spec.example/p\n./a.go:5:30: cannot use 1 (untyped int constant) as string value in return statement",
+  "file": "a.go",
+  "line": 1,
+  "column": 0,
+  "offset": 0
+ }
+]

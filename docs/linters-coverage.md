@@ -17,7 +17,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
 | syntax linters | 1 | 5 | 4 | 0 | 37 | 47 |
-| typed linters | 0 | 12 | 1 | 0 | 55 | 68 |
+| typed linters | 1 | 11 | 1 | 0 | 55 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
 ## Table
@@ -26,21 +26,21 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 
 | Linter | Uses | Status | vxlint | Upstream | Version | Licence | Wrap | Load | Facts | SSA | Default | Note |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| govet | 409 | hosted | `typed govet` | `golang.org/x/tools` | v0.52.0 | BSD-3-Clause | C | TypesInfo | yes | yes | yes | all 46 passes; the default set is golangci-lint's; per-analyzer `settings` are not read yet |
-| ineffassign | 398 | hosted | `typed ineffassign` | `github.com/gordonklaus/ineffassign` | v0.2.0 | MIT | A | Syntax |  |  | yes |  |
-| staticcheck | 393 | hosted | `typed staticcheck` | `honnef.co/go/tools` | v0.8.2 | MIT | C | TypesInfo | yes | yes | yes | SA, S, ST and QF checks; `checks` mapped; ST settings come from staticcheck.conf, or from linters.settings when a .golangci.yml is read directly |
+| govet | 409 | hosted | `typed govet` | `golang.org/x/tools` | v0.52.0 | BSD-3-Clause | C | TypesInfo | yes | yes | yes | all 46 passes; the default set is golangci-lint's; per-analyzer `settings` are read through `typed-options` |
+| ineffassign | 398 | hosted | `typed ineffassign` | `github.com/gordonklaus/ineffassign` | v0.2.0 | MIT | A | Syntax |  |  | yes | `check-escaping-errors` read through `typed-options` |
+| staticcheck | 393 | hosted | `typed staticcheck` | `honnef.co/go/tools` | v0.8.2 | MIT | C | TypesInfo | yes | yes | yes | SA, S, ST and QF checks; `checks` mapped; settings come from staticcheck.conf, or from linters.settings (also through `vxlint migrate`) when a .golangci.yml is read directly |
 | unused | 379 | hosted | `typed unused` | `honnef.co/go/tools` | v0.8.2 | MIT | C | TypesInfo |  |  | yes | golangci-lint settings read through `typed-options` |
 | errcheck | 319 | hosted | `typed errcheck` | `github.com/kisielk/errcheck` | v1.30.0 | MIT | C | TypesInfo |  |  | yes | golangci-lint settings read through `typed-options` |
-| misspell | 292 | hosted | `typed misspell` | `github.com/golangci/misspell` | v0.8.0 | MIT | A | Syntax |  |  |  | `mode`, `locale`, `extra-words` and `ignore-rules` read through `typed-options` |
+| misspell | 292 | hosted | `typed misspell` | `github.com/golangci/misspell` | v0.8.0 | MIT | A | Syntax |  |  |  | `mode`, `locale` (an unknown value is ignored), `extra-words` and `ignore-rules` read through `typed-options` |
 | unconvert | 260 | hosted | `typed unconvert` | `github.com/golangci/unconvert` | v0.0.0-20250410112200-a129a6e6413e | BSD-3-Clause | A | TypesInfo |  |  |  | `fast-math` and `safe` read through `typed-options` |
 | goimports (formatter) | 249 | vxfmt | `vxfmt` | `golang.org/x/tools` | v0.52.0 | BSD-3-Clause | F | Syntax |  |  |  |  |
 | gofmt (formatter) | 224 | vxfmt | `vxfmt` | `github.com/golangci/gofmt` | v0.0.0-20260820135601-e84e05053792 | BSD-3-Clause | F | Syntax |  |  |  | with `-s` and `-r` |
 | revive | 218 | partial | `doc-comment` | `github.com/mgechev/revive` | v1.17.1 | MIT | C | Syntax |  |  |  | `exported` and `package-comments` map to doc-comment; the other rules are missing; a `.golangci.yml` read directly delegates it to golangci-lint when its options go beyond the native rule |
-| bodyclose | 185 | hosted | `typed bodyclose` | `github.com/timakin/bodyclose` | v0.0.0-20260723120731-857993a2939c | MIT | A | TypesInfo |  | yes |  | default settings; `check-consumption` is not read yet |
+| bodyclose | 185 | hosted | `typed bodyclose` | `github.com/timakin/bodyclose` | v0.0.0-20260723120731-857993a2939c | MIT | A | TypesInfo |  | yes |  | `check-consumption` read through `typed-options` |
 | gocritic | 185 | missing |  | `github.com/go-critic/go-critic` | v0.15.0 | MIT | A | TypesInfo |  |  |  |  |
 | gosec | 173 | missing |  | `github.com/securego/gosec/v2` | v2.29.0 | Apache-2.0 | C | TypesInfo | yes | yes |  |  |
 | nolintlint | 170 | partial | `nolint-unused` | `github.com/golangci/golangci-lint/v2 (in-tree)` | v2.15.0 | GPL-3.0 | T | Syntax |  |  |  | unused directives only, with vxlint's wording (DIVERGENCES.md nolint-unused-text) |
-| unparam | 164 | hosted | `typed unparam` | `mvdan.cc/unparam` | v0.0.0-20260823230713-2fa3d841b0c8 | BSD-3-Clause | A | TypesInfo |  | yes |  | `check-exported` read through `typed-options` |
+| unparam | 164 | native | `typed unparam` | `mvdan.cc/unparam` | v0.0.0-20260823230713-2fa3d841b0c8 | BSD-3-Clause | A | TypesInfo |  | yes |  | `check-exported` read through `typed-options` |
 | whitespace | 164 | missing |  | `github.com/ultraware/whitespace` | v0.2.0 | MIT | A | Syntax |  |  |  |  |
 | gofumpt (formatter) | 153 | vxfmt | `vxfmt` | `mvdan.cc/gofumpt` | v0.12.0 | BSD-3-Clause | F | Syntax |  |  |  |  |
 | copyloopvar | 151 | missing |  | `github.com/karamaru-alpha/copyloopvar` | v1.2.2 | MIT | A | Syntax |  |  |  |  |
