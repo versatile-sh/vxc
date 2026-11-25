@@ -1,0 +1,4 @@
+//nolint:lll
+package p
+
+// 12345678901234

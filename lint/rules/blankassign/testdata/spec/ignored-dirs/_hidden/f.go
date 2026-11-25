@@ -1,0 +1,5 @@
+package hidden
+
+func F() {
+	_, _, _, _ = 1, 2, 3, 4
+}

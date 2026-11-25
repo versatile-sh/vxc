@@ -1,0 +1,3 @@
+module spec.example/scannerlimiteof
+
+go 1.24

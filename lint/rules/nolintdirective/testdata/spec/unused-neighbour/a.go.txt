@@ -1,0 +1,106 @@
+package p
+
+func g() error { return nil }
+
+func sameColumnNode() {
+	g() //nolint:errcheck
+	_ = 1 //nolint:errcheck
+}
+
+func twoLines() {
+	g() //nolint:errcheck
+	g() //nolint:errcheck
+	_ = 1 //nolint:errcheck
+	_ = 2 //nolint:errcheck
+}
+
+func gapLine() {
+	g() //nolint:errcheck
+
+	_ = 1 //nolint:errcheck
+}
+
+func commentBetween() {
+	g() //nolint:errcheck
+	// c
+	_ = 1 //nolint:errcheck
+}
+
+func bareThenNamed() {
+	g() //nolint
+	_ = 1 //nolint:errcheck
+}
+
+func allThenNamed() {
+	g() //nolint:all
+	_ = 1 //nolint:errcheck
+}
+
+func otherColumn() {
+	g()   //nolint:errcheck
+	_ = 1 //nolint:errcheck
+}
+
+func otherColumnTwo() {
+	g()  //nolint:errcheck
+	_ = 1 //nolint:errcheck
+}
+
+func ifLine() {
+	g() //nolint:errcheck
+	if true { //nolint:errcheck
+	}
+}
+
+func closingBrace() {
+	if true {
+		g() //nolint:errcheck
+	} //nolint:errcheck
+}
+
+func declLine() {
+	g() //nolint:errcheck
+	var y = 1 //nolint:errcheck
+	_ = y
+}
+
+func literalLine() {
+	g() //nolint:errcheck
+	_ = []int{ //nolint:errcheck
+	}
+}
+
+func deeper() {
+	g() //nolint:errcheck
+				_ = 1 //nolint:errcheck
+}
+
+func withExplanation() {
+	g() //nolint:errcheck
+	_ = 1 //nolint:errcheck // why
+}
+
+func leadingSpace() {
+	g() //nolint:errcheck
+	_ = 1 // nolint:errcheck
+}
+
+func deferNextLine() {
+	g()   //nolint:errcheck
+	defer g()
+	defer g()
+}
+
+func semicolon() {
+	_ = 0 //nolint:errcheck
+	_ = 1; g()
+	_ = 1; g()
+}
+
+func funcLiteral() {
+	g()      //nolint:errcheck
+	defer func() {
+		g()
+	}()
+	defer g()
+}

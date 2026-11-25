@@ -1,0 +1,5 @@
+a.go:6:8: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = 1 //nolint:errcheck
+	      ^
+1 issues:
+* nolintlint: 1

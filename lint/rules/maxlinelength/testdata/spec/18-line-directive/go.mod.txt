@@ -1,0 +1,3 @@
+module spec.example/linedirective
+
+go 1.24

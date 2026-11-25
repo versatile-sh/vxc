@@ -1,0 +1,2 @@
+a.go:1: : # spec.example/p
+./a.go:5:30: cannot use 1 (untyped int constant) as string value in return statement (typecheck)

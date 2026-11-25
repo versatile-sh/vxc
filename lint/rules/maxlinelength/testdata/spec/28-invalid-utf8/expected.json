@@ -1,0 +1,26 @@
+[
+ {
+  "linter": "typecheck",
+  "text": "illegal UTF-8 encoding",
+  "file": "a.go",
+  "line": 2,
+  "column": 33,
+  "offset": 0
+ },
+ {
+  "linter": "typecheck",
+  "text": "illegal UTF-8 encoding",
+  "file": "a.go",
+  "line": 2,
+  "column": 33,
+  "offset": 0
+ },
+ {
+  "linter": "typecheck",
+  "text": "illegal UTF-8 encoding",
+  "file": "a.go",
+  "line": 2,
+  "column": 34,
+  "offset": 0
+ }
+]

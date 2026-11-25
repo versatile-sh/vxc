@@ -1,0 +1,1 @@
+How //nolint interacts with lll (the nolint filter is shared by every linter): trailing, own-line, function and package scopes.

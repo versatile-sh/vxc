@@ -1,0 +1,23 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - dogsled
+  exclusions:
+    generated: disable
+    rules:
+      - linters: [dogsled]
+        path: skipped\.go
+      - linters: [dogsled]
+        text: "has 3 blank"
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+output:
+  formats:
+    text:
+      path: stdout
+      print-linter-name: true
+      print-issued-lines: true
+      colors: false

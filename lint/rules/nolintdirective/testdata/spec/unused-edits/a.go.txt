@@ -1,0 +1,32 @@
+package p
+
+func f() {
+	_ = 1 //nolint:errcheck // why
+
+	_ = 2 //nolint:errcheck,govet
+
+	_ = 3 /* x */ //nolint:errcheck
+
+	_ = 4 //nolint
+
+	//nolint:errcheck
+	_ = 5
+
+	//nolint
+	_ = 6
+
+	// nolint:errcheck
+	_ = 7
+
+	_ = 8 //nolint:all // why
+
+	_ = 9 //nolint:errcheck,errcheck
+
+	_ = 10 //nolint:govet
+}
+
+//nolint:errcheck
+func h() {}
+
+//nolint:errcheck
+var _ = 1

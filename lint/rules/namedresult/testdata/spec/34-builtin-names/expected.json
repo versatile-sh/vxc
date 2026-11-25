@@ -1,0 +1,26 @@
+[
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"error\" with type \"error\" found",
+  "file": "a.go",
+  "line": 5,
+  "column": 11,
+  "offset": 35
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"fmt\" with type \"fmt.Stringer\" found",
+  "file": "a.go",
+  "line": 7,
+  "column": 11,
+  "offset": 74
+ },
+ {
+  "linter": "nonamedreturns",
+  "text": "named return \"int\" with type \"int\" found",
+  "file": "a.go",
+  "line": 9,
+  "column": 11,
+  "offset": 118
+ }
+]

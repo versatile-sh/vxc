@@ -1,0 +1,15 @@
+a.go:10:3: Error return value is not checked (errcheck)
+	g() // 日本 //nolint:errcheck
+	 ^
+a.go:6:28: directive `//nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = "é日本" /* 😀 */ //nolint:errcheck
+	                          ^
+a.go:8:11: directive `// nolint:errcheck` should be written without leading space as `//nolint:errcheck` (nolintlint)
+	_ = "é" // nolint:errcheck
+	         ^
+a.go:8:11: directive `// nolint:errcheck` is unused for linter "errcheck" (nolintlint)
+	_ = "é" // nolint:errcheck
+	         ^
+4 issues:
+* errcheck: 1
+* nolintlint: 3
