@@ -14,6 +14,7 @@ func BuildFor(cfg *Config) ([]port.SyntaxRule, error) {
 	var o Options
 	if cfg != nil {
 		o = cfg.Options
+		o.ImportPolicy.Dir = cfg.Dir
 	}
 	built, err := Build(o)
 	if err != nil {
@@ -43,7 +44,10 @@ func (s *scoped) pick(f port.File) port.SyntaxRule {
 	if r, ok := s.cache.Load(key); ok {
 		return r.(port.SyntaxRule)
 	}
-	rules, err := Build(s.cfg.OptionsFor(rel))
+	o := s.cfg.OptionsFor(rel)
+	o.ImportPolicy.Dir = s.cfg.Dir
+	o.ImportPolicy.GoRoot = s.cfg.Options.ImportPolicy.GoRoot
+	rules, err := Build(o)
 	if err != nil {
 		return s.base
 	}
@@ -106,4 +110,14 @@ func scope(s *scoped) port.SyntaxRule {
 
 func (s scopedBoth) CheckPackageStore(t shallow.Tree, report port.Report) {
 	s.pick(t.File).(shallow.PackageRule).CheckPackageStore(t, report)
+}
+
+func (s *scoped) Refuse(f port.File) error {
+	if _, ok := s.base.(port.Refuser); !ok {
+		return nil
+	}
+	if r, ok := s.pick(f).(port.Refuser); ok {
+		return r.Refuse(f)
+	}
+	return nil
 }

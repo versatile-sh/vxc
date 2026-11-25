@@ -19,7 +19,7 @@ Status: accepted: a vxc feature on top of behaviour that is otherwise identical.
 
 Status: accepted: a vxc feature on top of behaviour that is otherwise identical.
 
-A `//nolint` directive in `vxlint` accepts the golangci-lint linter names (`gochecknoinits`, `forbidigo`, `depguard`), so existing directives keep working, and also the vxlint rule ids (`no-init`, `forbid-call`, `deny-import`). golangci-lint does not know the vxlint ids, so `//nolint:no-init` suppresses the finding in `vxlint` and nothing in golangci-lint.
+A `//nolint` directive in `vxlint` accepts the golangci-lint linter names (`gochecknoinits`, `forbidigo`, `depguard`), so existing directives keep working, and also the vxlint rule ids (`no-init`, `forbid-call`, `deny-import`, `import-policy`); `//nolint:depguard` silences both `deny-import` and `import-policy`. golangci-lint does not know the vxlint ids, so `//nolint:no-init` suppresses the finding in `vxlint` and nothing in golangci-lint.
 
 ## long-patch-line
 

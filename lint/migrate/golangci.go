@@ -12,7 +12,7 @@ import (
 
 var v1Default = []string{"errcheck", "gosimple", "govet", "ineffassign", "staticcheck", "unused"}
 
-var delegable = []string{"revive", "godoclint", "forbidigo", "depguard"}
+var delegable = []string{"revive", "godoclint", "forbidigo"}
 
 var v2Default = []string{"errcheck", "govet", "ineffassign", "staticcheck", "unused"}
 
@@ -132,13 +132,27 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 		p.forbidigo(d, d.obj(settings, "forbidigo"), use)
 	}
 	if sel.on("depguard") {
-		p.depguard(d, d.obj(settings, "depguard"), use)
+		s := d.obj(settings, "depguard")
+		if v2 || s["rules"] != nil {
+			p.importPolicy(d, s, d.obj(m, "run"), use)
+		} else {
+			p.depguard(d, s, use)
+		}
+	}
+	if sel.on("lll") {
+		p.lll(d, d.obj(settings, "lll"), use)
 	}
 	if sel.on("dogsled") {
 		p.dogsled(d, d.obj(settings, "dogsled"), use)
 	}
 	if sel.on("nonamedreturns") {
 		p.nonamedreturns(d, d.obj(settings, "nonamedreturns"), use)
+	}
+	if sel.on("grouper") {
+		p.grouper(d, d.obj(settings, "grouper"), use)
+	}
+	if sel.on("goheader") {
+		p.goheader(d, d.obj(settings, "goheader"), use)
 	}
 	if sel.on("revive") {
 		p.reviveLinter(d, d.obj(settings, "revive"), use)
@@ -167,7 +181,9 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	for _, name := range typedapi.Hosted() {
 		if sel.on(name) {
 			st, note := Migrated, ""
-			if s := d.obj(settings, name); len(s) > 0 {
+			if s := d.obj(settings, name); name == "gosmopolitan" {
+				p.gosmopolitan(d, s)
+			} else if len(s) > 0 {
 				st, note = p.hostSettings(name, s)
 			}
 			p.useTyped(source, name, []string{name}, st, note)

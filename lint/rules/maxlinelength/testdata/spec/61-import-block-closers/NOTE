@@ -1,0 +1,1 @@
+Block closers: only a line that is exactly a close paren ends the block; a close paren with a leading blank, or followed by a backquote, does not.

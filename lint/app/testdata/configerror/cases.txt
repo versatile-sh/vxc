@@ -11,7 +11,7 @@ control-ok.yml	1	-	-
 default-bogus.yml	3	unknown group: bogus	-
 default-case.yml	3	unknown group: Standard	-
 disable-unknown.yml	1	-	divergence: unknown linter names in linters.disable are not checked yet
-enable-and-disable.yml	0	-	divergence: an empty linter set is not refused yet
+enable-and-disable.yml	3	no linters enabled	-
 enable-formatter.yml	3	gofmt is a formatter	-
 enable-map.yml	3	-	-
 enable-string.yml	1	-	-
@@ -51,3 +51,6 @@ version-1.yml	1	-	divergence: vxlint reads golangci-lint v1 configs, which golan
 version-3.yml	3	-	-
 version-list.yml	3	-	-
 version-missing.yml	0	-	divergence: vxlint reads golangci-lint v1 configs, which golangci-lint 2 refuses
+default-none.yml	3	no linters enabled	-
+disable-standard.yml	3	no linters enabled	-
+formatters-only.yml	0	-	delegate

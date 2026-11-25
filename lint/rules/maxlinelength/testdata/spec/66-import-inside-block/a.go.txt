@@ -1,0 +1,8 @@
+package p
+
+const X = `
+import (
+importZZ
+{{rep w 20}}
+)
+`

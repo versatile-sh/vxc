@@ -1,0 +1,20 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        a-literal-only:
+          allow: ["go"]
+        b-gostd-after:
+          allow: ["go", $gostd]
+        c-gostd-before:
+          allow: [$gostd, "go"]
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

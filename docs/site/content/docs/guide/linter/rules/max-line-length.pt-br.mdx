@@ -1,0 +1,134 @@
+---
+title: "max-line-length"
+description: "Reporta toda linha mais longa que line-length caracteres, cada runa contando uma e cada tab tab-width, exceto linhas que começam com //go: ou import e as linhas de um bloco de import."
+source: "lint/rules/maxlinelength"
+---
+
+{/* i18n-meta:ab1fb77a1590 */}
+
+{/* i18n-section:6d59356d3b60 */}
+
+| Propriedade | Valor |
+|---|---|
+| Categoria | [`pedantic`](/docs/guide/linter/configuration#categories) |
+| Nível padrão | `off` |
+| Em `vxc:recommended` | `off` |
+| Opções | `line-length`, `tab-width` |
+| Correção automática | Nenhuma |
+| Equivalente no golangci-lint | [`lll`](https://golangci-lint.run/docs/linters/configuration/#lll) |
+
+{/* i18n-section:e0a9594fd1c4 */}
+
+## O que faz
+
+Reporta toda linha mais longa que line-length caracteres, cada runa contando uma e cada tab tab-width, exceto linhas que começam com //go: ou import e as linhas de um bloco de import.
+
+{/* i18n-section:1b656c3a87b6 */}
+
+## Por quê
+
+Uma linha que não cabe no editor ou na tela de revisão é lida aos pedaços: o fim de uma condição, um segundo argumento ou um comentário no fim saem da tela. Um máximo mantém cada linha legível de uma vez.
+
+A regra reporta o que o `lll` do golangci-lint reporta, com o mesmo texto. O comprimento é contado em runas, não em bytes ou colunas de tela: uma letra acentuada, um caractere CJK e um emoji contam um cada, e cada tab conta `tab-width` onde quer que esteja na linha. Um CR antes do line feed não conta; espaços no fim e um byte-order mark contam. Comentários, strings e código contam igual, exceto uma linha que começa com `//go:` ou `import` na coluna 1 (`//go:generate`, `import "x"`, `importantNote`: um prefixo simples, não uma palavra-chave), que nunca é reportada, e as linhas de um bloco de import (uma linha que começa com `import` e termina com `(`, até uma linha que seja exatamente `)`). Os dois prefixos são testados depois de expandir as tabs para `tab-width`, então com `tab-width: 0` uma tab no início desaparece. Arquivos gerados são pulados. Arquivos `_test.go` são verificados.
+
+Como o `lll`, a regra lê no máximo 65,535 bytes por linha. Uma linha mais longa encerra a verificação do seu arquivo: ela é reportada como `line is more than 65536 characters` na linha anterior, e a execução falha com erro quando é a primeira linha do arquivo ou quando `line-length` é 65,536 ou mais, como a execução do golangci-lint faz.
+
+A regra casa com 58 dos 64 casos da sua especificação de caixa-preta (`lint/rules/maxlinelength/SPEC.md`), byte a byte, exceto onde o comportamento compartilhado do vxlint difere, o que vale para toda regra: `exclusions.generated` é lido como `strict` (o padrão do golangci-lint é `lax`, e `disable` analisa arquivos gerados), uma diretiva `//nolint` cobre os intervalos do leitor de `//nolint` do vxlint, um pacote que não faz parse falha só nesse arquivo em vez de na execução inteira, uma configuração que não liga nenhum linter roda limpa, e um erro de execução sai com 2 onde o golangci-lint sai com 3.
+
+{/* i18n-section:6dd1338b0554 */}
+
+## Exemplos
+
+Das fixtures de teste da regra. O teste falha se os achados da regra diferirem destes.
+
+{/* i18n-section:08498498e3ed */}
+
+### Incorreto
+
+```go title="src/example.com/m/long.go"
+package m
+
+var long = "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+
+func f() {
+	_ = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+}
+```
+
+| Linha | Achado (padrão) |
+|---|---|
+| 3 | `The line is [0-9]+ characters long, which exceeds the maximum of 120 characters.` |
+| 6 | `The line is [0-9]+ characters long` |
+
+{/* i18n-section:55fa7bfa698e */}
+
+### Correto
+
+```go title="src/example.com/m/fits.go"
+package m
+
+//go:generate echo yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+
+var exact = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+
+func g() {
+	_ = exact
+}
+```
+
+{/* i18n-section:9d36df6aab73 */}
+
+## Opções
+
+| Opção | O que faz | Padrão |
+|---|---|---|
+| `line-length` | O maior comprimento de linha permitido, em caracteres; cada runa conta uma e cada tab `tab-width`. Uma linha que começa com `//go:` ou `import`, e um bloco de import, nunca são reportados | `120` |
+| `tab-width` | Quanto conta um tab, 0 ou mais, em qualquer posição da linha | `1` |
+
+`line-length` é o máximo: uma linha é reportada quando é estritamente mais longa. `tab-width` 0 faz os tabs não contarem nada; um `tab-width` negativo é um erro de configuração. Lido de um `.golangci.yml`, `linters.settings.lll` fornece as duas opções, decodificadas como o golangci-lint as decodifica.
+
+```yaml
+rules:
+  max-line-length: warn
+options:
+  max-line-length:
+    line-length: 100
+    tab-width: 4
+```
+
+{/* i18n-section:38f6a083c292 */}
+
+## Como usar
+
+Em `.vxlint.yml`:
+
+```yaml
+rules:
+  max-line-length: error
+```
+
+Para uma execução, só esta regra:
+
+```sh
+vxlint -rules max-line-length .
+```
+
+{/* i18n-section:b6c6b90cb55f */}
+
+## Silenciar um achado
+
+```go
+//nolint:max-line-length // the reason
+```
+
+O nome do golangci-lint também funciona: `//nolint:lll`.
+
+Na linha do achado, ou em uma linha própria acima da declaração ou da instrução. Todas as posições: [Comentários de ignore inline](/docs/guide/linter/ignore-comments).
+
+{/* i18n-section:9db6ee002f84 */}
+
+## Referências
+
+- Código-fonte: [`lint/rules/maxlinelength/maxlinelength.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/maxlinelength/maxlinelength.go)
+- Justificativa e exemplos: [`docs/rules/max-line-length.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/max-line-length.md)
+- Equivalente no golangci-lint: [lll](https://golangci-lint.run/docs/linters/configuration/#lll)

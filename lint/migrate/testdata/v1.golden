@@ -1,20 +1,20 @@
 Sources
   .golangci.yml  golangci-lint v1
 
-Migrated (3)
+Migrated (4)
   gochecknoinits -> no-init
+  depguard -> import-policy
   gosimple -> typed: S1000, S1001, S1002, S1003, S1004, S1005, S1006, S1007, S1008, S1009, S1010, S1011, S1012, S1016, S1017, S1018, S1019, S1020, S1021, S1023, S1024, S1025, S1028, S1029, S1030, S1031, S1032, S1033, S1034, S1035, S1036, S1037, S1038, S1039, S1040
   stylecheck -> typed: ST1001, ST1003, ST1005, ST1006, ST1008, ST1011, ST1012, ST1013, ST1015, ST1016, ST1017, ST1018, ST1019, ST1020, ST1021, ST1022, ST1023
 
-Partial (2)
+Partial (1)
   forbidigo -> forbid-call: the pkg filter of ^time\.Sleep$ is not supported, so the pattern is tested on every package; analyze-types: forbid-call resolves the package by import name, so a local variable that shadows it is still matched and methods on values are not
-  depguard -> deny-import: rule main: the allow list is not migrated, vxlint only denies what is listed
 
 Unsupported: keep running the original linter for these (2)
   issues.new-from-rev: vxlint always reports every finding
   issues.exclude: message filters are not migrated
 
-Totals: migrated=3 partial=2 unsupported=2
+Totals: migrated=4 partial=1 unsupported=2
 //nolint directives keep working: vxlint reads them with the golangci-lint semantics.
 
 Proposed .vxlint.yml (dry run, add -write to create it):
@@ -28,7 +28,8 @@ rules:
   layout: "off"
   no-init: error
   forbid-call: error
-  deny-import: error
+  deny-import: "off"
+  import-policy: error
 options:
   forbid-call:
     patterns:
@@ -38,12 +39,15 @@ options:
     exclude-dirs: []
     exclude-files: []
     tests: false
-  deny-import:
-    lists:
-      - name: main
+  import-policy:
+    policies:
+      main:
+        list-mode: strict
+        allow:
+          - $gostd
         deny:
           - pkg: github.com/pkg/errors
-            message: use errors
+            desc: use errors
 exclude:
   - '**/*_test.go'
 exclude-regexp:
@@ -55,7 +59,7 @@ exclusions:
       - no-init
     path: internal/legacy/
   - linters:
-      - deny-import
+      - import-policy
     path: ^(a|b/.*/c)
 typed:
   - S1000

@@ -1,0 +1,1 @@
+A single-line import is never reported; the line must start with import at column 1 (plain prefix, not a keyword).

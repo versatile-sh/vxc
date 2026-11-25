@@ -1,0 +1,32 @@
+package p
+
+var a = `
+import (
+{{rep x 20}}
+)
+{{rep x 20}}
+`
+
+var b = `
+import (
+{{rep x 20}}
+ )
+{{rep x 20}}
+)
+{{rep x 20}}
+`
+
+var c = `
+import (
+{{rep x 20}}
+)`
+// {{rep x 20}}
+
+var d = `
+import (
+{{rep x 20}}
+)  
+{{rep x 20}}
+)
+`
+// {{rep x 20}}

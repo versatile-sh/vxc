@@ -1,0 +1,27 @@
+package p
+
+var a = `
+	//go:{{rep x 20}}
+	import{{rep x 20}}
+	import (
+{{rep x 20}}
+)
+{{rep x 20}}
+`
+
+	//go:{{rep x 20}}
+// {{rep x 20}}
+
+var b = `
+import (	
+{{rep x 20}}
+	)
+{{rep x 20}}
+`
+
+var c = `
+import (
+{{rep x 20}}
+)	
+{{rep x 20}}
+`

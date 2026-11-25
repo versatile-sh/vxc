@@ -4,7 +4,7 @@ description: "Every rule vxlint ships: category, default level, options and what
 source: "lint/rules"
 ---
 
-vxlint ships 14 rules. Each one reads one parsed file and never sees types, so a run needs no build and no cache. With no configuration file every rule runs at `error` except `nolint-unused`, `blank-assign`, `named-result` and the `perf` rules, which a file or `-rules` turns on. No rule has an automatic fix.
+vxlint ships 18 rules. Each one reads one parsed file and never sees types, so a run needs no build and no cache. With no configuration file every rule runs at `error` except `nolint-unused`, `max-line-length`, `blank-assign`, `named-result`, `import-policy`, `file-header`, `decl-groups` and the `perf` rules, which a file or `-rules` turns on. No rule has an automatic fix.
 
 | Rule | Category | Default | `vxc:recommended` | Options | golangci-lint | Reports |
 |---|---|---|---|---|---|---|
@@ -19,8 +19,12 @@ vxlint ships 14 rules. Each one reads one parsed file and never sees types, so a
 | [`slice-remove-in-loop`](/docs/guide/linter/rules/slice-remove-in-loop) | `perf` | `off` | `warn` | No |  | Reports s = append(s[:i], s[j:]...), s = slices.Delete(s, ...) and s = removeX(s, ...) inside a loop that goes on after the removal. |
 | [`regexp-on-hot-path`](/docs/guide/linter/rules/regexp-on-hot-path) | `perf` | `off` | `warn` | Yes |  | Reports regexp.Compile, MustCompile, Match, MatchString and their kin with a constant pattern inside a loop, and every regexp call in a hot function. |
 | [`fmt-on-hot-path`](/docs/guide/linter/rules/fmt-on-hot-path) | `perf` | `off` | `warn` | Yes |  | Reports fmt.Sprintf, Fprintf and Appendf with a constant format and no argument, and fmt.Sprintf("%d" or "%s", x), inside a loop, and every fmt formatting call in a hot function. |
+| [`max-line-length`](/docs/guide/linter/rules/max-line-length) | `pedantic` | `off` | `off` | Yes | `lll` | Reports every line longer than line-length characters, each rune one and each tab tab-width, except lines starting with //go: or import and the lines of an import block. |
 | [`blank-assign`](/docs/guide/linter/rules/blank-assign) | `pedantic` | `off` | `off` | Yes | `dogsled` | Reports an assignment directly in a function body that holds more blank identifiers than max-blank-identifiers (2 by default). |
 | [`named-result`](/docs/guide/linter/rules/named-result) | `style` | `off` | `warn` | Yes | `nonamedreturns` | Reports every named, non-blank result of a function, method or function literal with a body, unless an option exempts it. |
+| [`import-policy`](/docs/guide/linter/rules/import-policy) | `restriction` | `off` | `off` | Yes | `depguard` | Reports an import that a policy refuses for the file, as depguard does. |
+| [`file-header`](/docs/guide/linter/rules/file-header) | `style` | `off` | `warn` | Yes | `goheader` | Reports a file whose first comment does not match the configured template, naming the first difference. |
+| [`decl-groups`](/docs/guide/linter/rules/decl-groups) | `style` | `off` | `warn` | Yes | `grouper` | Reports top-level import, const, type and var declarations that a file repeats or leaves ungrouped, one check per option, all off by default. |
 | [`nolint-unused`](/docs/guide/linter/rules/nolint-unused) | `pedantic` | `off` | `off` | No | `nolintlint` | A `//nolint` directive that silences nothing. |
 
 ## Categories
@@ -31,13 +35,13 @@ A category groups rules by intent, so a config can set them together: `categorie
 |---|---|---|
 | `correctness` | Code that is wrong | None yet |
 | `suspicious` | Code that is probably wrong or hides an input | `clock-seam`, `env-root` |
-| `style` | How code is written, with no change in behaviour | `doc-comment`, `named-result` |
+| `style` | How code is written, with no change in behaviour | `doc-comment`, `named-result`, `file-header`, `decl-groups` |
 | `perf` | Code that is slower than it needs to be | `slice-remove-in-loop`, `regexp-on-hot-path`, `fmt-on-hot-path` |
-| `restriction` | A construct or a dependency the project bans | `layout`, `no-init`, `forbid-call`, `deny-import` |
-| `pedantic` | Strict checks that can flag valid code | `adr-ref`, `blank-assign`, `nolint-unused` |
+| `restriction` | A construct or a dependency the project bans | `layout`, `no-init`, `forbid-call`, `deny-import`, `import-policy` |
+| `pedantic` | Strict checks that can flag valid code | `adr-ref`, `max-line-length`, `blank-assign`, `nolint-unused` |
 
 ## golangci-lint names
 
-`no-init`, `forbid-call` and `deny-import` report the same findings as `gochecknoinits`, `forbidigo` and `depguard`, with the same message text, on the five corpora of the [benchmarks](/docs/guide/benchmarks). Those three golangci-lint names also work in `//nolint` directives. `blank-assign` reports what `dogsled` reports, with the same text, on the cases of its specification, and `//nolint:dogsled` works too. `named-result` reports what `nonamedreturns` reports, with the same text, on the cases of its specification, and `//nolint:nonamedreturns` works too. `nolint-unused` covers part of `nolintlint`: unused directives that name a vxlint rule.
+`no-init`, `forbid-call` and `deny-import` report the same findings as `gochecknoinits`, `forbidigo` and `depguard`, with the same message text, on the five corpora of the [benchmarks](/docs/guide/benchmarks). Those three golangci-lint names also work in `//nolint` directives. `blank-assign` reports what `dogsled` reports, with the same text, on the cases of its specification, and `//nolint:dogsled` works too. `max-line-length` reports what `lll` reports, with the same text, on the cases of its specification, and `//nolint:lll` works too. `named-result` reports what `nonamedreturns` reports, with the same text, on the cases of its specification, and `//nolint:nonamedreturns` works too. `import-policy` reports what `depguard` reports, with the same text, on the 115 cases of its specification except the 10 listed on its page, and `//nolint:depguard` silences it too. `file-header` reports what `goheader` reports, with the same text, on the cases of its specification, and `//nolint:goheader` works too. `decl-groups` reports what `grouper` reports, with the same text, on the cases of its specification, and `//nolint:grouper` works too. `nolint-unused` covers part of `nolintlint`: unused directives that name a vxlint rule.
 
 New rules: [Adding rules](/docs/contribute/adding-rules).

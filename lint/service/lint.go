@@ -126,6 +126,7 @@ type run struct {
 
 	silent         bool
 	pkgRules       []port.SyntaxRule
+	refusers       []port.Refuser
 	generated      atomic.Int64
 	generatedBytes atomic.Int64
 }
@@ -149,6 +150,9 @@ func LintFeed(feed func(emit func(path string)), opts Options) Result {
 	for _, rule := range opts.Rules {
 		if _, ok := rule.(port.PackageRule); ok {
 			r.pkgRules = append(r.pkgRules, rule)
+		}
+		if rf, ok := rule.(port.Refuser); ok {
+			r.refusers = append(r.refusers, rf)
 		}
 	}
 	r.store = opts.Shallow && allStoreRules(opts.Rules) && (opts.Filter == nil || opts.FilterBodies != nil)
@@ -350,6 +354,12 @@ func (r *run) file(w *worker, path string) {
 	}
 	rel, pkg := r.opts.Module.Place(abs)
 	in := port.File{Src: src, Test: strings.HasSuffix(path, "_test.go"), Path: path, PkgPath: pkg, Rel: rel, Module: r.opts.Module.Path}
+	for _, rf := range r.refusers {
+		if err := rf.Refuse(in); err != nil {
+			r.fail(path, err)
+			return
+		}
+	}
 	w.lazy = false
 	w.fset, w.pending, w.store = token.NewFileSet(), nil, nil
 	check := r.checkAST
@@ -739,6 +749,9 @@ func directivePositions(fset *token.FileSet, path string, found []port.Finding) 
 	for i, f := range out {
 		if f.Pos.Offset >= 0 && f.Pos.Offset <= tf.Size() {
 			p := tf.PositionFor(tf.Pos(f.Pos.Offset), true)
+			if p.Filename == "" {
+				continue
+			}
 			out[i].Pos.Filename, out[i].Pos.Line, out[i].Pos.Column = p.Filename, p.Line, p.Column
 		}
 	}

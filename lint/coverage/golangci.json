@@ -233,9 +233,9 @@
    "default": false,
    "deprecated": false,
    "uses": 109,
-   "status": "partial",
-   "vxlint": "deny-import",
-   "note": "deny lists and file filters; not yet: `allow` lists; upstream is GPL-3.0, so reimplemented, not hosted; a `.golangci.yml` read directly delegates it to golangci-lint when its options go beyond the native rule"
+   "status": "native",
+   "vxlint": "import-policy",
+   "note": "the policies with list-mode, files, allow, deny, $gostd, ${base-path} and ${config-path}, and run.relative-path-mode; 105 of the 115 cases of its black-box specification are identical, the other 10 are host behaviour documented in lint/rules/importpolicy/SPEC.md"
   },
   {
    "name": "dogsled",
@@ -809,9 +809,9 @@
    "default": false,
    "deprecated": false,
    "uses": 67,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "native",
+   "vxlint": "file-header",
+   "note": "template, template-path (read when the configuration is read, written into the generated config as the template), values.const and values.regexp, decoded as golangci-lint decodes strings; the first difference is reported with the same words and position as golangci-lint 2.15.0; no suggested fix, vxlint has no fixer (#409); an invalid regexp, a value cycle or an unreadable template-path is a configuration error where golangci-lint fails while linting (#531); generated files are skipped by the strict marker only, as for every native rule; upstream is GPL-3.0, so reimplemented from a black-box specification, not hosted"
   },
   {
    "name": "mnd",
@@ -953,9 +953,9 @@
    "default": false,
    "deprecated": false,
    "uses": 37,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "native",
+   "vxlint": "typed gosmopolitan",
+   "note": "written from the black-box specification (lint/rules/nonlatinliteral/SPEC.md), no upstream code; `allow-time-local`, `escape-hatches` and `watch-for-scripts` read through `typed-options`"
   },
   {
    "name": "govet",
@@ -989,9 +989,9 @@
    "default": false,
    "deprecated": false,
    "uses": 57,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "native",
+   "vxlint": "decl-groups",
+   "note": "the eight *-require-* settings, read as golangci-lint reads a bool; generated files are skipped by the strict marker only, as for every native rule; a related finding has the peer's text, 'grouper(related information): found here', and sorts after its main finding through port.Finding.IsRelated; upstream is GPL-3.0, so reimplemented from a black-box specification, not hosted"
   },
   {
    "name": "iface",
@@ -1151,9 +1151,9 @@
    "default": false,
    "deprecated": false,
    "uses": 49,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "native",
+   "vxlint": "max-line-length",
+   "note": "line-length and tab-width; generated files are skipped by the strict marker only, as for every native rule"
   },
   {
    "name": "loggercheck",
