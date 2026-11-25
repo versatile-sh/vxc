@@ -6,31 +6,32 @@ source: "lint/rules"
 
 {/* i18n-meta:712f3919f947 */}
 
-{/* i18n-section:46b32ec94583 */}
+{/* i18n-section:cf916c27390b */}
 
-O vxlint traz 13 regras. Cada uma lê um arquivo já analisado e nunca vê tipos, então uma execução não precisa de build nem de cache. Sem arquivo de configuração, toda regra roda em `error`, exceto `nolint-unused`, `named-result` e as regras `perf`, que um arquivo ou `-rules` liga. Nenhuma regra tem correção automática.
+O vxlint traz 14 regras. Cada uma lê um arquivo parseado e nunca enxerga tipos, então uma execução não precisa de build nem de cache. Sem arquivo de configuração, toda regra roda em `error` exceto `nolint-unused`, `blank-assign`, `named-result` e as regras `perf`, que um arquivo ou `-rules` liga. Nenhuma regra tem correção automática.
 
-| Regra | Categoria | Padrão | `vxc:recommended` | Opções | golangci-lint | Reporta |
+| Regra | Categoria | Padrão | `vxc:recommended` | Opções | golangci-lint | O que reporta |
 |---|---|---|---|---|---|---|
-| [`doc-comment`](/docs/guide/linter/rules/doc-comment) | `style` | `error` | `warn` | Não |  | Reporta doc comments ausentes, longos ou mal posicionados, e todo comentário inline, no fim de linha ou em bloco. |
-| [`adr-ref`](/docs/guide/linter/rules/adr-ref) | `pedantic` | `error` | `off` | Não |  | Reporta ids de registros de design e caminhos de pastas de registros em comentários e literais de string, inclusive em testes. |
-| [`clock-seam`](/docs/guide/linter/rules/clock-seam) | `suspicious` | `error` | `error` | Sim |  | Reporta time.Now, time.Since e time.Until, como chamadas ou valores de função, fora de app/, cmd/, pacotes main, testes e pacotes de relógio. |
+| [`doc-comment`](/docs/guide/linter/rules/doc-comment) | `style` | `error` | `warn` | Não |  | Reporta comentários de documentação ausentes, longos ou mal posicionados, e todo comentário inline, no fim da linha ou em bloco. |
+| [`adr-ref`](/docs/guide/linter/rules/adr-ref) | `pedantic` | `error` | `off` | Não |  | Reporta ids de registros de design e caminhos de pasta de registros em comentários e literais de string, testes incluídos. |
+| [`clock-seam`](/docs/guide/linter/rules/clock-seam) | `suspicious` | `error` | `error` | Sim |  | Reporta time.Now, time.Since e time.Until, como chamadas ou valores de função, fora de app/, cmd/, pacotes main, testes e pacotes de clock. |
 | [`env-root`](/docs/guide/linter/rules/env-root) | `suspicious` | `error` | `error` | Sim |  | Reporta os.Getenv, os.LookupEnv e os.Environ usados fora de app/, cmd/, pacotes main, testes e kits de teste. |
-| [`layout`](/docs/guide/linter/rules/layout) | `restriction` | `error` | `off` | Sim |  | Reporta pastas fora do layout port/core/service/app e imports que vão contra as camadas. |
-| [`no-init`](/docs/guide/linter/rules/no-init) | `restriction` | `error` | `off` | Não | `gochecknoinits` | Reporta todo func init() de nível de pacote sem receiver, também em arquivos de teste, como faz o golangci-lint. |
-| [`forbid-call`](/docs/guide/linter/rules/forbid-call) | `restriction` | `error` | `off` | Sim | `forbidigo` | Reporta usos de fmt.Print*, context.Background e context.TODO fora de app/, cmd/ e main.go, inclusive em arquivos de teste, a menos que `tests: false`. |
-| [`deny-import`](/docs/guide/linter/rules/deny-import) | `restriction` | `error` | `off` | Sim | `depguard` | Reporta imports que uma lista da configuração compartilhada do depguard proíbe para o arquivo. |
+| [`layout`](/docs/guide/linter/rules/layout) | `restriction` | `error` | `off` | Sim |  | Reporta pastas fora do layout de port/core/service/app e imports que apontam contra as camadas. |
+| [`no-init`](/docs/guide/linter/rules/no-init) | `restriction` | `error` | `off` | Não | `gochecknoinits` | Reporta toda func init() sem receiver em nível de pacote, inclusive em arquivos de teste, como faz o golangci-lint. |
+| [`forbid-call`](/docs/guide/linter/rules/forbid-call) | `restriction` | `error` | `off` | Sim | `forbidigo` | Reporta usos de fmt.Print*, context.Background e context.TODO fora de app/, cmd/ e main.go, inclusive arquivos de teste, a menos que `tests: false`. |
+| [`deny-import`](/docs/guide/linter/rules/deny-import) | `restriction` | `error` | `off` | Sim | `depguard` | Reporta imports que uma lista da config compartilhada de depguard nega para o arquivo. |
 | [`slice-remove-in-loop`](/docs/guide/linter/rules/slice-remove-in-loop) | `perf` | `off` | `warn` | Não |  | Reporta s = append(s[:i], s[j:]...), s = slices.Delete(s, ...) e s = removeX(s, ...) dentro de um loop que continua depois da remoção. |
-| [`regexp-on-hot-path`](/docs/guide/linter/rules/regexp-on-hot-path) | `perf` | `off` | `warn` | Sim |  | Reporta regexp.Compile, MustCompile, Match, MatchString e parentes com padrão constante dentro de um loop, e toda chamada de regexp em uma função quente. |
-| [`fmt-on-hot-path`](/docs/guide/linter/rules/fmt-on-hot-path) | `perf` | `off` | `warn` | Sim |  | Reporta fmt.Sprintf, Fprintf e Appendf com formato constante e sem argumento, e fmt.Sprintf("%d" ou "%s", x), dentro de um loop, e toda chamada de formatação do fmt em uma função quente. |
+| [`regexp-on-hot-path`](/docs/guide/linter/rules/regexp-on-hot-path) | `perf` | `off` | `warn` | Sim |  | Reporta regexp.Compile, MustCompile, Match, MatchString e parentes com um padrão constante dentro de um loop, e toda chamada de regexp em uma função quente. |
+| [`fmt-on-hot-path`](/docs/guide/linter/rules/fmt-on-hot-path) | `perf` | `off` | `warn` | Sim |  | Reporta fmt.Sprintf, Fprintf e Appendf com um formato constante e sem argumento, e fmt.Sprintf("%d" ou "%s", x), dentro de um loop, e toda chamada de formatação de fmt em uma função quente. |
+| [`blank-assign`](/docs/guide/linter/rules/blank-assign) | `pedantic` | `off` | `off` | Sim | `dogsled` | Reporta uma atribuição diretamente no corpo de uma função que tem mais identificadores em branco do que max-blank-identifiers (2 por padrão). |
 | [`named-result`](/docs/guide/linter/rules/named-result) | `style` | `off` | `warn` | Sim | `nonamedreturns` | Reporta todo resultado nomeado, não em branco, de uma função, método ou literal de função com corpo, a menos que uma opção o isente. |
 | [`nolint-unused`](/docs/guide/linter/rules/nolint-unused) | `pedantic` | `off` | `off` | Não | `nolintlint` | Uma diretiva `//nolint` que não silencia nada. |
 
-{/* i18n-section:28d92515a2ab */}
+{/* i18n-section:d2970094ac42 */}
 
 ## Categorias
 
-Uma categoria agrupa regras por intenção, então uma configuração pode defini-las juntas: `categories: {restriction: warn}`. A entrada própria de uma regra em `rules` vence a sua categoria.
+Uma categoria agrupa regras por intenção, para que uma config as defina juntas: `categories: {restriction: warn}`. A entrada própria de uma regra em `rules` vence a sua categoria.
 
 | Categoria | Reúne | Regras |
 |---|---|---|
@@ -39,12 +40,12 @@ Uma categoria agrupa regras por intenção, então uma configuração pode defin
 | `style` | Como o código é escrito, sem mudança de comportamento | `doc-comment`, `named-result` |
 | `perf` | Código mais lento do que precisa ser | `slice-remove-in-loop`, `regexp-on-hot-path`, `fmt-on-hot-path` |
 | `restriction` | Uma construção ou dependência que o projeto proíbe | `layout`, `no-init`, `forbid-call`, `deny-import` |
-| `pedantic` | Checagens rigorosas que podem marcar código válido | `adr-ref`, `nolint-unused` |
+| `pedantic` | Checagens rigorosas que podem marcar código válido | `adr-ref`, `blank-assign`, `nolint-unused` |
 
-{/* i18n-section:b847f63ae40d */}
+{/* i18n-section:98c11af97a96 */}
 
 ## Nomes do golangci-lint
 
-`no-init`, `forbid-call` e `deny-import` reportam os mesmos achados de `gochecknoinits`, `forbidigo` e `depguard`, com o mesmo texto de mensagem, nos cinco corpora dos [benchmarks](/docs/guide/benchmarks). Esses três nomes do golangci-lint também funcionam em diretivas `//nolint`. `named-result` reporta o que o `nonamedreturns` reporta, com o mesmo texto, nos casos da sua especificação, e `//nolint:nonamedreturns` também funciona. `nolint-unused` cobre parte do `nolintlint`: diretivas não usadas que nomeiam uma regra do vxlint.
+`no-init`, `forbid-call` e `deny-import` reportam os mesmos achados que `gochecknoinits`, `forbidigo` e `depguard`, com o mesmo texto de mensagem, nos cinco corpora dos [benchmarks](/docs/guide/benchmarks). Esses três nomes do golangci-lint também funcionam em diretivas `//nolint`. `blank-assign` reporta o que `dogsled` reporta, com o mesmo texto, nos casos da sua especificação, e `//nolint:dogsled` também funciona. `named-result` reporta o que o `nonamedreturns` reporta, com o mesmo texto, nos casos da sua especificação, e `//nolint:nonamedreturns` também funciona. `nolint-unused` cobre parte de `nolintlint`: diretivas não usadas que citam uma regra do vxlint.
 
-Regras novas: [Adicionando regras](/docs/contribute/adding-rules).
+Novas regras: [Adicionando regras](/docs/contribute/adding-rules).

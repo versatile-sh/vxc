@@ -6,9 +6,9 @@ source: "docs/configuration.md"
 
 {/* i18n-meta:e8bc76127154 */}
 
-{/* i18n-section:038b87574235 */}
+{/* i18n-section:7e517034f7d0 */}
 
-`vxlint` roda sem configuração: toda regra fica ativa em `error`, com os padrões compartilhados, exceto `nolint-unused`, `named-result` e as regras `perf`, que um arquivo ou `-rules` liga. Um `.vxlint.yml` muda o nível de uma regra ou de uma categoria inteira, as opções dela, o nível e as opções por arquivo, as configurações compartilhadas e os arquivos que são ignorados, e pode estender outros arquivos.
+`vxlint` roda sem configuração: toda regra fica ligada em `error`, com os padrões compartilhados, exceto `nolint-unused`, `blank-assign`, `named-result` e as regras `perf`, que um arquivo ou `-rules` liga. Um `.vxlint.yml` muda o nível de uma regra ou de uma categoria inteira, suas opções, o nível e as opções por arquivo, configurações compartilhadas e os arquivos que são ignorados, e pode estender outros arquivos.
 
 {/* i18n-section:50812a0956c7 */}
 
@@ -26,7 +26,7 @@ Adicione esta linha no topo do arquivo para ter completação e validação em e
 # yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
 ```
 
-{/* i18n-section:9a7884281bde */}
+{/* i18n-section:57df6395a915 */}
 
 ## Um arquivo para a suíte: vxc.yml
 
@@ -72,7 +72,7 @@ Precedência, da mais alta para a mais baixa:
 | Seção da ferramenta no `vxc.yml` | sim | sim | sim |
 | Arquivo por ferramenta | `.vxlint.yml` (`.gvlint.yml` com um aviso) | `.vxfmt.yml` | `.vxtest.yml` |
 | Configuração do golangci-lint | `.golangci.yml`, lido de forma transparente | nenhuma | nenhuma |
-| Padrões embutidos | toda regra em `error`, exceto `nolint-unused`, `named-result` e as regras `perf` | gofmt com `-s` | os padrões das flags |
+| Padrões embutidos | toda regra em `error`, exceto `nolint-unused`, `blank-assign`, `named-result` e as regras `perf` | gofmt com `-s` | os padrões das flags |
 
 Uma seção vence por inteiro: quando o `vxc.yml` tem uma seção `lint:`, um `.vxlint.yml` que a busca também encontra não é lido nem mesclado, e a execução imprime `warning: <file> is ignored` no stderr. Mesclar dois arquivos chave por chave tornaria a configuração efetiva difícil de ver; ponha `extends: [.vxlint.yml]` na seção para construir sobre o arquivo antigo. Um `vxc.yml` sem a seção da ferramenta é pulado e a busca segue até o próximo `vxc.yml`; sem nenhum, a ferramenta lê o próprio arquivo como antes. Uma seção vence um arquivo por ferramenta mesmo quando esse arquivo está em uma pasta mais próxima. `-explain-config` imprime o arquivo que cada execução usa, como `vxlint: config /repo/vxc.yml (lint: section)`.
 
@@ -122,7 +122,7 @@ exclude:
   - "*.pb.go"
 ```
 
-{/* i18n-section:f7a44e5dc4ac */}
+{/* i18n-section:536c92a4e092 */}
 
 ## Chaves
 
@@ -130,33 +130,33 @@ exclude:
 |---|---|
 | `extends` | Uma lista de arquivos de configuração, relativos ao arquivo que os nomeia, e presets embutidos como `vxc:recommended`; veja Extends |
 | `categories` | Categoria para `off`, `warn` ou `error`: o nível de cada regra nela; veja Categorias |
-| `rules` | Id da regra para `off`, `warn` ou `error`. Uma regra que não está listada assume o nível da sua categoria, senão fica ativa em `error`, exceto `nolint-unused`, `named-result` e as regras `perf`, que ficam desligadas |
+| `rules` | Id da regra para `off`, `warn` ou `error`. Uma regra que não está listada assume o nível da sua categoria, senão fica ativa em `error`, exceto `nolint-unused`, `blank-assign`, `named-result` e as regras `perf`, que ficam desligadas |
 | `options` | Opções de uma regra, sob o id da regra; veja abaixo. Uma lista que você informa substitui a lista padrão, não a estende |
 | `overrides` | Uma lista de `{files, rules, options}`. Os níveis e as opções de todo override cujos globs casam com o arquivo se aplicam em ordem, e o último vence; veja Overrides |
 | `settings` | Configurações compartilhadas que as regras leem; veja Settings |
-| `exclude` | Globs de arquivos que não são analisados de jeito nenhum, ancorados na pasta da configuração |
-| `exclude-regexp` | Expressões regulares não ancoradas, casadas em qualquer ponto do caminho com barras de um arquivo relativo à pasta da configuração, como o golangci-lint casa `exclusions.paths`; um arquivo que casa não é analisado. `legacy/` também casa `x/legacy/a.go` |
-| `exclusions` | Achados descartados, como faz uma regra de exclusão do golangci-lint: uma lista de `{linters, path, path-except, text, source}`. `linters` nomeia as regras ou linters tipados que produzem o achado (`errcheck`, `govet`, `no-init`); `path` e `path-except` são expressões não ancoradas sobre o caminho com barras relativo à pasta da configuração; `text` é casado na mensagem e `source` na linha para onde o achado aponta. Todo campo que você define precisa casar, as expressões diferenciam maiúsculas de minúsculas, e uma lista sem `linters` cobre todos os linters. `vxlint migrate` e um `.golangci.yml` lido diretamente escrevem a partir de `linters.exclusions.rules` e `issues.exclude-rules` |
-| `full-parse` | `true` monta todo corpo de função na árvore, como faz `-full-parse`; um erro de sintaxe dentro de um corpo é reportado de qualquer forma, então a chave fica por compatibilidade |
-| `uniq-by-line` | `true` (o padrão, como o `issues.uniq-by-line` do golangci-lint) mantém um achado por arquivo e linha, o da regra que ordena primeiro; `false` reporta todo achado |
-| `max-same-issues` | Mantém no máximo este número de achados com a mesma mensagem, os primeiros na ordem do relatório, como o `issues.max-same-issues` do golangci-lint; `0` não tem limite, que é o padrão de um `vxc.yml` ou `.vxlint.yml`. Um `.golangci.yml` lido diretamente limita a 3, a menos que defina a chave |
-| `max-issues-per-linter` | Mantém no máximo este número de achados de cada linter, os primeiros na ordem em que o golangci-lint os conta com cache frio (analisador por analisador no govet e no staticcheck, depois pacote, arquivo e posição; as execuções com cache quente variam entre pacotes), depois de `max-same-issues`, como o `issues.max-issues-per-linter` do golangci-lint; `0` não tem limite, que é o padrão de um `vxc.yml` ou `.vxlint.yml`. Um `.golangci.yml` lido diretamente limita a 50, a menos que defina a chave |
-| `build-tags` | Build tags sob as quais os arquivos e os analisadores tipados são selecionados, como o `run.build-tags` do golangci-lint; `-tags` vence |
-| `cache` | `false` roda sem o cache de resultados, como faz `-no-cache`; o padrão reaproveita os achados de arquivos que não mudaram, veja Cache de resultados |
-| `typed` | Uma lista de analisadores tipados para rodar com as regras de sintaxe, ou `[all]`; veja [Analisadores tipados](#typed-analyzers). `-typed` vence |
-| `typed-options` | Configurações de um analisador tipado pelo nome, com as chaves de `linters.settings` do golangci-lint para aquele linter: `errcheck` aceita `check-type-assertions`, `check-blank`, `disable-default-exclusions`, `exclude-functions` e `verbose`; `bodyclose` aceita `check-consumption`; `ineffassign` aceita `check-escaping-errors`; `misspell` aceita `mode`, `locale` (um valor desconhecido é ignorado; `NZ`, `AU` e `CA` são erros, como no golangci-lint), `extra-words` e `ignore-rules`; `unconvert` aceita `fast-math` e `safe`; `unparam` aceita `check-exported`; `unused` aceita `field-writes-are-uses`, `post-statements-are-reads`, `exported-fields-are-used`, `parameters-are-used`, `local-variables-are-used` e `generated-is-used`; uma passagem do go vet aceita as próprias flags (`shadow` aceita `strict`, `printf` aceita `funcs`), vindas de `linters.settings.govet.settings`; `staticcheck` aceita `initialisms`, `dot-import-whitelist` e `http-status-code-whitelist`, e a presença dele impede que as checagens leiam `staticcheck.conf`. Uma chave que o analisador não aceita é um erro; `vxlint migrate` e um `.golangci.yml` lido diretamente preenchem esta chave |
-| `typed-engine` | Configurável: onde os analisadores tipados rodam, um de `auto` (o padrão), `inprocess`, `subprocess`, `daemon` ou `off`; veja [Onde o engine tipado roda](#where-the-typed-engine-runs). `-typed-engine` e `VXLINT_TYPED_ENGINE` vencem |
-| `typed-executable` | Configurável: o caminho do executável do engine tipado que `subprocess` e `daemon` iniciam, relativo à pasta do arquivo que o define; veja [Onde o engine tipado roda](#where-the-typed-engine-runs). `-typed-executable` e `VXLINT_TYPED_EXECUTABLE` vencem |
+| `exclude` | Globs de arquivos que não são analisados de forma alguma, ancorados na pasta da configuração |
+| `exclude-regexp` | Expressões regulares não ancoradas, testadas em qualquer ponto do caminho com barras de um arquivo relativo à pasta da configuração, como o golangci-lint testa `exclusions.paths`; um arquivo que casa não é analisado. `legacy/` também casa `x/legacy/a.go` |
+| `exclusions` | Achados descartados, como faz uma regra de exclusão do golangci-lint: uma lista de `{linters, path, path-except, text, source}`. `linters` nomeia as regras ou linters tipados que produzem o achado (`errcheck`, `govet`, `no-init`); `path` e `path-except` são expressões não ancoradas sobre o caminho com barras relativo à pasta da configuração; `text` é testado na mensagem e `source` na linha apontada pelo achado. Todo campo que você definir precisa casar, as expressões diferenciam maiúsculas, e uma lista sem `linters` cobre todos os linters. `vxlint migrate` e um `.golangci.yml` lido diretamente as preenchem a partir de `linters.exclusions.rules` e `issues.exclude-rules` |
+| `full-parse` | `true` monta todo corpo de função na árvore, como faz `-full-parse`; um erro de sintaxe dentro de um corpo é reportado de qualquer forma, então a chave é mantida por compatibilidade |
+| `uniq-by-line` | `true` (o padrão, como `issues.uniq-by-line` do golangci-lint) mantém um achado por arquivo e linha, o da regra que ordena primeiro; `false` reporta todos os achados |
+| `max-same-issues` | No máximo esta quantidade de achados com a mesma mensagem é mantida, os primeiros na ordem do relatório, como `issues.max-same-issues` do golangci-lint; `0` não tem limite, o padrão de um `vxc.yml` ou `.vxlint.yml`. Um `.golangci.yml` lido diretamente limita em 3, a menos que defina a chave |
+| `max-issues-per-linter` | No máximo esta quantidade de achados de cada linter é mantida, os primeiros na ordem em que o golangci-lint os conta com cache frio (analisador por analisador no govet e no staticcheck, depois diretório do pacote, arquivo e posição; as próprias execuções do peer com cache quente variam entre pacotes), depois de `max-same-issues`, como `issues.max-issues-per-linter` do golangci-lint; `0` é sem limite, o padrão de um `vxc.yml` ou `.vxlint.yml`. Um `.golangci.yml` lido diretamente limita a 50, a menos que defina a chave |
+| `build-tags` | Build tags sob as quais os arquivos e os analisadores tipados são selecionados, como `run.build-tags` do golangci-lint; `-tags` vence |
+| `cache` | `false` executa sem o cache de resultados, como `-no-cache` faz; o padrão reaproveita os achados dos arquivos que não mudaram, veja Cache de resultados |
+| `typed` | Uma lista de analisadores tipados a executar com as regras de sintaxe, ou `[all]`; veja [Analisadores tipados](#typed-analyzers). `-typed` prevalece sobre ela |
+| `typed-options` | Configurações de um analisador tipado pelo nome, com as chaves do `linters.settings` do golangci-lint para esse linter: `errcheck` aceita `check-type-assertions`, `check-blank`, `disable-default-exclusions`, `exclude-functions` e `verbose`; `bodyclose` aceita `check-consumption`; `ineffassign` aceita `check-escaping-errors`; `misspell` aceita `mode`, `locale` (um valor desconhecido é ignorado, `NZ`, `AU` e `CA` são erros, como no golangci-lint), `extra-words` e `ignore-rules`; `unconvert` aceita `fast-math` e `safe`; `unparam` aceita `check-exported`; `unused` aceita `field-writes-are-uses`, `post-statements-are-reads`, `exported-fields-are-used`, `parameters-are-used`, `local-variables-are-used` e `generated-is-used`; uma passada do go vet aceita as próprias flags (`shadow` aceita `strict`, `printf` aceita `funcs`), vindas de `linters.settings.govet.settings`; `staticcheck` aceita `initialisms`, `dot-import-whitelist` e `http-status-code-whitelist`, e a presença dele impede as verificações de lerem o `staticcheck.conf`. Uma chave desconhecida é um erro; o `vxlint migrate` e um `.golangci.yml` lido diretamente a preenchem |
+| `typed-engine` | Configurável: onde os analisadores tipados rodam, um entre `auto` (o padrão), `inprocess`, `subprocess`, `daemon` ou `off`; veja [Onde o motor tipado roda](#where-the-typed-engine-runs). `-typed-engine` e `VXLINT_TYPED_ENGINE` prevalecem sobre ela |
+| `typed-executable` | Configurável: o caminho do executável do motor tipado que `subprocess` e `daemon` iniciam, relativo à pasta do arquivo que a define; veja [Onde o motor tipado roda](#where-the-typed-engine-runs). `-typed-executable` e `VXLINT_TYPED_EXECUTABLE` prevalecem sobre ela |
 
-Chaves desconhecidas, ids de regra desconhecidos, categorias desconhecidas, configurações desconhecidas, uma entrada de `extends` que falta ou forma um ciclo, um nível diferente de `off`, `warn` ou `error`, um glob inválido, uma expressão regular inválida e um override sem `files` são erros. Cada um é impresso como `path:line: message`, e a execução sai com código 2. `path` é o valor de `-config` como foi passado, ou o caminho absoluto do arquivo que a busca encontrou.
+Chaves desconhecidas, ids de regra desconhecidos, categorias desconhecidas, configurações desconhecidas, uma entrada de `extends` que falta ou faz laço, um nível diferente de `off`, `warn` ou `error`, um glob inválido, uma expressão regular inválida e um override sem `files` são erros. Cada um é impresso como `path:line: message`, e a execução sai com código 2. `path` é o valor de `-config` como foi dado, ou o caminho absoluto do arquivo que a busca encontrou.
 
-Uma regra que está `off` no nível superior ainda roda nos arquivos em que um override a liga. Um achado `warn` é impresso com `warning:` depois da posição e não faz a execução falhar.
+Uma regra que está em `off` no nível superior ainda roda nos arquivos em que um override a liga. Um achado `warn` é impresso com `warning:` depois da posição e não faz a execução falhar.
 
-{/* i18n-section:50059e799c37 */}
+{/* i18n-section:c799987784db */}
 
 ## Categorias
 
-Toda regra tem uma categoria. `categories` define o nível de todas as regras de uma categoria de uma vez, e a entrada própria de uma regra em `rules` vence a sua categoria. O nível de uma regra para um arquivo é, da menor para a maior precedência: o padrão (`error`, ou `off` para `nolint-unused`, `named-result` e as regras `perf`), a sua categoria, a sua entrada em `rules` e, então, cada override que casa, em ordem. `categories` não é permitido em um override.
+Toda regra tem uma categoria. `categories` define o nível de todas as regras de uma categoria de uma vez, e a entrada própria de uma regra em `rules` vence a sua categoria. O nível de uma regra para um arquivo é, da menor para a maior precedência: o padrão (`error`, ou `off` para `nolint-unused`, `blank-assign`, `named-result` e as regras `perf`), a sua categoria, a sua entrada em `rules` e, então, cada override que casa, em ordem. `categories` não é permitido em um override.
 
 | Regra | Categoria | Por quê |
 |---|---|---|
@@ -168,20 +168,21 @@ Toda regra tem uma categoria. `categories` define o nível de todas as regras de
 | `no-init` | `restriction` | Proíbe uma construção da linguagem, `func init()` |
 | `forbid-call` | `restriction` | Proíbe as chamadas que você listar, `fmt.Print*` e `context.Background` por padrão |
 | `deny-import` | `restriction` | Proíbe os imports que você listar, mocks e um segundo logger por padrão |
+| `nolint-unused` | `pedantic` | Uma diretiva velha é inofensiva, então fica desligada até você pedir |
 | `named-result` | `style` | Um resultado nomeado é uma escolha de estilo, desligada até você pedir, como `nonamedreturns` fica fora do conjunto padrão do golangci-lint |
-| `nolint-unused` | `pedantic` | Uma diretiva obsoleta é inofensiva, então fica desligada até você pedir |
+| `blank-assign` | `pedantic` | Jogar fora a maior parte dos resultados de uma chamada esconde o que ela retorna; fica desligada até um arquivo ou `-rules` ligá-la, como o golangci-lint deixa o `dogsled` fora do seu conjunto padrão |
 | `slice-remove-in-loop` | `perf` | Uma remoção por iteração copia a cauda do slice a cada vez: quadrático |
 | `regexp-on-hot-path` | `perf` | Uma expressão regular compilada por iteração, ou casada em uma função que o perfil aponta como quente |
 | `fmt-on-hot-path` | `perf` | Formatação com `fmt` repetida dentro de um loop, sem necessidade, ou qualquer chamada de `fmt` em uma função que o perfil aponta como quente |
 
-As categorias são `correctness` (código que está errado), `suspicious` (código que provavelmente está errado ou esconde uma entrada), `style`, `perf`, `restriction` (uma construção que o projeto proíbe) e `pedantic` (checagens rigorosas que podem marcar código válido). Nenhuma regra está em `correctness` ainda. As regras `perf` vêm desligadas por padrão, mesmo sem configuração: elas importam em um caminho que roda com frequência, e um arquivo as liga com `categories: {perf: warn}` ou com uma entrada de regra.
+As categorias são `correctness` (código errado), `suspicious` (código provavelmente errado ou que esconde uma entrada), `style`, `perf`, `restriction` (uma construção que o projeto proíbe) e `pedantic` (verificações rígidas que podem sinalizar código válido). Nenhuma regra está em `correctness` ainda. As regras `perf` e `blank-assign` ficam desligadas por padrão, mesmo sem configuração: elas importam em um caminho que roda com frequência, e um arquivo as liga com `categories: {perf: warn}` ou com uma entrada de regra.
 
 ```yaml
 categories: {restriction: warn, pedantic: off}
 rules: {no-init: error}
 ```
 
-{/* i18n-section:5943aa316226 */}
+{/* i18n-section:909e28044cd4 */}
 
 ## Extends
 
@@ -215,7 +216,7 @@ categories:
   pedantic: off
 ```
 
-São `clock-seam` e `env-root` em `error`, e `doc-comment` e as regras `perf` em `warn`; `layout`, `no-init`, `forbid-call`, `deny-import`, `adr-ref`, `named-result` e `nolint-unused` ficam desligadas. Sem configuração nenhuma, toda regra exceto `nolint-unused`, `named-result` e as regras `perf` fica em `error`, como antes.
+Isso é `clock-seam` e `env-root` em `error`, `doc-comment` e as regras `perf` em `warn`; `layout`, `no-init`, `forbid-call`, `deny-import`, `adr-ref`, `named-result` e `nolint-unused` ficam desligadas, assim como `blank-assign`. Sem nenhuma configuração, toda regra exceto `nolint-unused`, `blank-assign`, `named-result` e as regras `perf` fica em `error`, como antes.
 
 {/* i18n-section:7535d0e190f3 */}
 
@@ -249,7 +250,7 @@ overrides:
 
 Globs são caminhos com barra relativos à pasta do arquivo de configuração. `*`, `?` e `[...]` funcionam como em `path.Match` dentro de uma pasta, e `**` atravessa qualquer número de pastas. Um glob sem barra, como `*.pb.go`, casa com o nome base em qualquer profundidade.
 
-{/* i18n-section:3f06374da7fa */}
+{/* i18n-section:3bba2d18c0c5 */}
 
 ## Opções
 
@@ -259,10 +260,11 @@ Globs são caminhos com barra relativos à pasta do arquivo de configuração. `
 | `layout` | `forbidden-folders`: nomes de pasta fora do layout. As direções de import entre camadas são fixas | `domain, ports, application, adapters, adapter, bootstrap, infrastructure, infra, usecase, usecases, pkg, util, utils, common, helpers, shared, lib` |
 | `forbid-call` | `patterns`: lista de `{match, message}`; `match` é uma expressão regular testada no nome qualificado, como `fmt.Println` | `^fmt\.Print.*$` e `^context\.(Background\|TODO)$` |
 | `forbid-call` | `exclude-dirs`, `exclude-files`: pastas e nomes base de arquivo onde as chamadas são permitidas; arquivos gerados sempre são, e arquivos de teste são verificados a menos que `tests: false` | `[app, cmd]`, `[main.go]` |
-| `regexp-on-hot-path`, `fmt-on-hot-path` | `hot`: funções onde toda chamada do tipo é reportada: `import/path` para um pacote inteiro, `import/path.Func` ou `import/path.Type.Method`; literais de função dentro delas contam. Tire os nomes de um perfil de CPU | `[]`: só loops são verificados |
-| `nolint-unused` | `allow-unused`, `require-explanation`, `require-specific`: booleanos, `false` por padrão, como em `linters.settings.nolintlint`. `allow-unused` impede o relato de uma diretiva que não silencia nada; `require-explanation` reporta uma diretiva sem `// motivo`, e `require-specific` uma diretiva sem nada ou que começa com `all`, na redação do nolintlint. `allow-no-explanation`: nomes de linters que podem ficar sem explicação, escritos exatamente como na diretiva. Uma diretiva malformada não recebe nenhum dos dois achados | todos `false`, `[]` |
+| `regexp-on-hot-path`, `fmt-on-hot-path` | `hot`: funções em que toda chamada do tipo é reportada: `import/path` para um pacote inteiro, `import/path.Func` ou `import/path.Type.Method`; os literais de função dentro delas contam. Tire os nomes de um profile de CPU | `[]`: só os laços são verificados |
+| `blank-assign` | `max-blank-identifiers`: o máximo de identificadores em branco que uma atribuição diretamente no corpo de uma função pode ter; um valor negativo reporta toda atribuição assim | `2` |
 | `named-result` | `report-error-in-defer`, `allow-unused-named-returns`: booleanos, `false` por padrão, como em `linters.settings.nonamedreturns`. `report-error-in-defer` também reporta um resultado de erro que uma função literal com defer lê e a função atribui; `allow-unused-named-returns` reporta um resultado só quando o corpo o referencia ou um return sem valores o preenche | `false`, `false` |
-| `deny-import` | `lists`: lista de `{name, files, skip-dirs, deny}`; `files` é `tests`, `sources` ou `all`; `deny` é uma lista de `{pkg, message}`, onde `pkg` é um prefixo de caminho de import, exato quando termina em `$` | `no-mocks` (testes) e `one-logger` (pula `cmd`) |
+| `nolint-unused` | `allow-unused`, `require-explanation`, `require-specific`: booleanos, `false` por padrão, como em `linters.settings.nolintlint`. `allow-unused` para o relato de uma diretiva que não silencia nada; `require-explanation` reporta uma diretiva sem `// motivo` e `require-specific` uma diretiva simples ou que começa com `all`, com a redação do nolintlint. `allow-no-explanation`: nomes de linters que podem ficar sem explicação, escritos exatamente como na diretiva. Uma diretiva malformada não recebe nenhum dos dois achados | tudo `false`, `[]` |
+| `deny-import` | `lists`: lista de `{name, files, skip-dirs, deny}`; `files` é `tests`, `sources` ou `all`; `deny` é uma lista de `{pkg, message}` em que `pkg` é um prefixo de caminho de import, exato quando termina em `$` | `no-mocks` (testes) e `one-logger` (pula `cmd`) |
 
 As listas padrão de `deny-import`, escritas como configuração:
 

@@ -12,7 +12,7 @@ Every named, non-blank result of a function, method or function literal with a b
 
 Generated files are skipped and `_test.go` files are checked. The rule is off until a file or `-rules` turns it on.
 
-The rule matches the 46 cases of its black-box specification (`lint/rules/namedresult/SPEC.md`) byte for byte in 35. The other 11 are the shared behaviour of vxlint: configuration errors exit 2, a file that does not parse is a load error, packages that do not type-check still get findings where golangci-lint prints only the typecheck issues, and settings without the linter enabled run nothing.
+The rule matches the 46 cases of its black-box specification (`lint/rules/namedresult/SPEC.md`) byte for byte in 41. The other 5 are the shared behaviour of vxlint: a file that does not parse is a load error, packages that do not type-check still get findings where golangci-lint prints only the typecheck issues, and settings without the linter enabled run nothing.
 
 ## Examples
 

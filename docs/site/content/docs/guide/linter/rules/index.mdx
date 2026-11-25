@@ -4,7 +4,7 @@ description: "Every rule vxlint ships: category, default level, options and what
 source: "lint/rules"
 ---
 
-vxlint ships 13 rules. Each one reads one parsed file and never sees types, so a run needs no build and no cache. With no configuration file every rule runs at `error` except `nolint-unused`, `named-result` and the `perf` rules, which a file or `-rules` turns on. No rule has an automatic fix.
+vxlint ships 14 rules. Each one reads one parsed file and never sees types, so a run needs no build and no cache. With no configuration file every rule runs at `error` except `nolint-unused`, `blank-assign`, `named-result` and the `perf` rules, which a file or `-rules` turns on. No rule has an automatic fix.
 
 | Rule | Category | Default | `vxc:recommended` | Options | golangci-lint | Reports |
 |---|---|---|---|---|---|---|
@@ -19,6 +19,7 @@ vxlint ships 13 rules. Each one reads one parsed file and never sees types, so a
 | [`slice-remove-in-loop`](/docs/guide/linter/rules/slice-remove-in-loop) | `perf` | `off` | `warn` | No |  | Reports s = append(s[:i], s[j:]...), s = slices.Delete(s, ...) and s = removeX(s, ...) inside a loop that goes on after the removal. |
 | [`regexp-on-hot-path`](/docs/guide/linter/rules/regexp-on-hot-path) | `perf` | `off` | `warn` | Yes |  | Reports regexp.Compile, MustCompile, Match, MatchString and their kin with a constant pattern inside a loop, and every regexp call in a hot function. |
 | [`fmt-on-hot-path`](/docs/guide/linter/rules/fmt-on-hot-path) | `perf` | `off` | `warn` | Yes |  | Reports fmt.Sprintf, Fprintf and Appendf with a constant format and no argument, and fmt.Sprintf("%d" or "%s", x), inside a loop, and every fmt formatting call in a hot function. |
+| [`blank-assign`](/docs/guide/linter/rules/blank-assign) | `pedantic` | `off` | `off` | Yes | `dogsled` | Reports an assignment directly in a function body that holds more blank identifiers than max-blank-identifiers (2 by default). |
 | [`named-result`](/docs/guide/linter/rules/named-result) | `style` | `off` | `warn` | Yes | `nonamedreturns` | Reports every named, non-blank result of a function, method or function literal with a body, unless an option exempts it. |
 | [`nolint-unused`](/docs/guide/linter/rules/nolint-unused) | `pedantic` | `off` | `off` | No | `nolintlint` | A `//nolint` directive that silences nothing. |
 
@@ -33,10 +34,10 @@ A category groups rules by intent, so a config can set them together: `categorie
 | `style` | How code is written, with no change in behaviour | `doc-comment`, `named-result` |
 | `perf` | Code that is slower than it needs to be | `slice-remove-in-loop`, `regexp-on-hot-path`, `fmt-on-hot-path` |
 | `restriction` | A construct or a dependency the project bans | `layout`, `no-init`, `forbid-call`, `deny-import` |
-| `pedantic` | Strict checks that can flag valid code | `adr-ref`, `nolint-unused` |
+| `pedantic` | Strict checks that can flag valid code | `adr-ref`, `blank-assign`, `nolint-unused` |
 
 ## golangci-lint names
 
-`no-init`, `forbid-call` and `deny-import` report the same findings as `gochecknoinits`, `forbidigo` and `depguard`, with the same message text, on the five corpora of the [benchmarks](/docs/guide/benchmarks). Those three golangci-lint names also work in `//nolint` directives. `named-result` reports what `nonamedreturns` reports, with the same text, on the cases of its specification, and `//nolint:nonamedreturns` works too. `nolint-unused` covers part of `nolintlint`: unused directives that name a vxlint rule.
+`no-init`, `forbid-call` and `deny-import` report the same findings as `gochecknoinits`, `forbidigo` and `depguard`, with the same message text, on the five corpora of the [benchmarks](/docs/guide/benchmarks). Those three golangci-lint names also work in `//nolint` directives. `blank-assign` reports what `dogsled` reports, with the same text, on the cases of its specification, and `//nolint:dogsled` works too. `named-result` reports what `nonamedreturns` reports, with the same text, on the cases of its specification, and `//nolint:nonamedreturns` works too. `nolint-unused` covers part of `nolintlint`: unused directives that name a vxlint rule.
 
 New rules: [Adding rules](/docs/contribute/adding-rules).

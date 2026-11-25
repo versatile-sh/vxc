@@ -10,6 +10,7 @@ var Summaries = map[string]string{
 	"named-result":  "Reports every named, non-blank result of a function, method or function literal with a body, unless an option exempts it.",
 	"env-root":      "Reports os.Getenv, os.LookupEnv and os.Environ used outside app/, cmd/, main packages, tests and test kits.",
 	"forbid-call":   "Reports uses of fmt.Print*, context.Background and context.TODO outside app/, cmd/ and main.go, test files included unless `tests: false`.",
+	"blank-assign":  "Reports an assignment directly in a function body that holds more blank identifiers than max-blank-identifiers (2 by default).",
 	"layout":        "Reports folders outside the port/core/service/app layout and imports that point against the layers.",
 	"no-init":       "Reports every package-level func init() with no receiver, in test files too, as golangci-lint does.",
 	"nolint-unused": "Reports a //nolint directive that silences nothing for a rule that ran on the file.",

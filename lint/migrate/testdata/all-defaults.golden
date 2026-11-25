@@ -1,8 +1,9 @@
 Sources
   .golangci.yml  golangci-lint v2
 
-Migrated (19)
+Migrated (20)
   depguard -> deny-import
+  dogsled -> blank-assign
   nonamedreturns -> named-result
   govet -> typed: govet
   staticcheck -> typed: staticcheck
@@ -32,7 +33,7 @@ Unsupported: keep running the original linter for these (2)
   revive: its other checks are not migrated; keep running golangci-lint for them
   (every other linter): enable-all or default all turns on linters vxlint does not have
 
-Totals: migrated=19 partial=4 unsupported=2
+Totals: migrated=20 partial=4 unsupported=2
 //nolint directives keep working: vxlint reads them with the golangci-lint semantics.
 
 Proposed .vxlint.yml (dry run, add -write to create it):
@@ -47,6 +48,7 @@ rules:
   no-init: "off"
   forbid-call: error
   deny-import: error
+  blank-assign: error
   named-result: error
   nolint-unused: error
 options:

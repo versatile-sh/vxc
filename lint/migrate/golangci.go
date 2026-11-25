@@ -134,6 +134,9 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	if sel.on("depguard") {
 		p.depguard(d, d.obj(settings, "depguard"), use)
 	}
+	if sel.on("dogsled") {
+		p.dogsled(d, d.obj(settings, "dogsled"), use)
+	}
 	if sel.on("nonamedreturns") {
 		p.nonamedreturns(d, d.obj(settings, "nonamedreturns"), use)
 	}

@@ -14,6 +14,7 @@ var Categories = map[string]string{
 	"forbid-call":   "restriction",
 	"deny-import":   "restriction",
 	"nolint-unused": "pedantic",
+	"blank-assign":  "pedantic",
 	"named-result":  "style",
 
 	"slice-remove-in-loop": "perf",
