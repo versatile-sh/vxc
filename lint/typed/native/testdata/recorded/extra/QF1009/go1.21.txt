@@ -1,0 +1,17 @@
+QF1009 shapes/gen.go:8:9..124: "probably want to use time.Time.Equal instead" category="" url="" fix "Use time.Time.Equal method" [shapes/gen.go:8:9..124 -> "a.Equal(b)"]
+QF1009 shapes/other.go:6:9..96: "probably want to use time.Time.Equal instead" category="" url="" fix "Use time.Time.Equal method" [shapes/other.go:6:9..96 -> "lib.Now().Equal(*lib.Ptr())"]
+QF1009 shapes/shapes.go:14:6..217: "probably want to use time.Time.Equal instead" category="" url="" fix "Use time.Time.Equal method" [shapes/shapes.go:14:6..217 -> "a.Equal(b)"]
+QF1009 shapes/shapes.go:15:6..233: "probably want to use time.Time.Equal instead" category="" url="" fix "Use time.Time.Equal method" [shapes/shapes.go:15:6..233 -> "(a).Equal((b))"]
+QF1009 shapes/shapes.go:17:6..257: "probably want to use time.Time.Equal instead" category="" url="" fix "Use time.Time.Equal method" [shapes/shapes.go:17:6..257 -> "a.Equal(c)"]
+QF1009 shapes/shapes.go:18:6..269: "probably want to use time.Time.Equal instead" category="" url="" fix "Use time.Time.Equal method" [shapes/shapes.go:18:6..269 -> "c.Equal(l)"]
+QF1009 shapes/shapes.go:21:6..307: "probably want to use time.Time.Equal instead" category="" url="" fix "Use time.Time.Equal method" [shapes/shapes.go:21:6..307 -> "w.T.Equal(a)"]
+QF1009 shapes/shapes.go:23:6..332: "probably want to use time.Time.Equal instead" category="" url="" fix "Use time.Time.Equal method" [shapes/shapes.go:23:6..332 -> "(*p).Equal(a)"]
+QF1009 shapes/shapes.go:25:6..364: "probably want to use time.Time.Equal instead" category="" url="" fix "Use time.Time.Equal method" [shapes/shapes.go:25:6..364 -> "lib.Now().Equal(a)"]
+QF1009 shapes/shapes.go:26:6..402: "probably want to use time.Time.Equal instead" category="" url="" fix "Use time.Time.Equal method" [shapes/shapes.go:26:6..402 -> "a.Add(time.Second).Equal(b.Round(0))"]
+QF1009 shapes/shapes.go:27:6..424: "probably want to use time.Time.Equal instead" category="" url="" fix "Use time.Time.Equal method" [shapes/shapes.go:27:6..424 -> "time.Time{}.Equal(a)"]
+QF1009 shapes/shapes.go:28:6..438: "probably want to use time.Time.Equal instead" category="" url="" fix "Use time.Time.Equal method" [shapes/shapes.go:28:6..438 -> "a.Equal(b)"]
+QF1009 shapes/shapes.go:30:5..449: "probably want to use time.Time.Equal instead" category="" url="" fix "Use time.Time.Equal method" [shapes/shapes.go:30:5..449 -> "a.Equal(b)"]
+SA4000 shapes/shapes.go:19:6..281: "identical expressions on the left and right side of the '==' operator" category="" url=""
+SA4000 shapes/shapes.go:20:6..293: "identical expressions on the left and right side of the '==' operator" category="" url=""
+SA4000 shapes/shapes.go:22:6..319: "identical expressions on the left and right side of the '==' operator" category="" url=""
+SA4000 shapes/shapes.go:24:6..344: "identical expressions on the left and right side of the '==' operator" category="" url=""
