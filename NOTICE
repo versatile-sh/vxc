@@ -113,3 +113,11 @@ fmt/internal/lines is a port of the line shortener of golines (https://github.co
 Copyright (c) 2025 Golangci Team, Copyright (c) 2019 Segment.io, Inc.): its marking rule and its walk over declarations,
 statements and expressions, rewritten from dave/dst decorations to line-break insertions on go/ast and the token stream.
 Its test fixtures are read from the module cache at test time; none is copied into this repository.
+
+lint/typed/native/unparam/ is the unparam linter of mvdan.cc/unparam (https://github.com/mvdan/unparam, module version
+v0.0.0-20260823230713-2fa3d841b0c8, the one in lint/go.mod), BSD
+3-Clause, Copyright (c) 2017, Daniel Martí, and lint/typed/native/testdata/upstream/unparam/ is its testdata/script
+fixtures split into packages. The checks, messages and positions are unchanged; changed are the walk, which covers the
+functions of the package being analysed instead of the whole program, the count of declarations per directory, which is
+kept for the run and read from the files the pass already parsed, and the driver, which is a go/analysis analyzer with
+golangci-lint's settings. The licence text is in lint/typed/native/unparam/LICENSE.

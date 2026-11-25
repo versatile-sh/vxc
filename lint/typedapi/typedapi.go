@@ -75,7 +75,7 @@ const (
 )
 
 // Levers lists the engine optimisations -typed-off can switch off, for measurement; native:<check> switches one ported
-// staticcheck check back to its hosted analyzer.
+// check or linter back to its hosted analyzer.
 var Levers = []string{"critical-path", "cutoff", "list-cache", "memory-budget", "native", "prefilter", "scoped-facts", "shared-imports", "signature-deps"}
 
 // HostedPrefix starts a -typed-off entry that names one ported check to run hosted.

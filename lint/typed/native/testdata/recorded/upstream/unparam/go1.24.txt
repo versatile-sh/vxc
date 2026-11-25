@@ -1,0 +1,3 @@
+unparam typealias/foo.go:23:17..0: "use - b is unused" category="" url=""
+unparam typealias/foo.go:45:14..0: "take - m always receives 7" category="" url=""
+unparam typealias/foo.go:9:20..0: "(Alias).bar - s is unused" category="" url=""
