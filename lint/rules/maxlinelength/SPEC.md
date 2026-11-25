@@ -138,12 +138,11 @@ Native (`-delegate=false`): `lll` is "not run". Every fixture gives 0 findings a
 
 Delegated (default): vxlint runs golangci-lint for `lll` and reprints the findings. Differences from the peer's own output:
 
-1. The ` (lll)` suffix is not printed (vxlint's text format has no linter suffix, and no ` (typecheck)` either). Apart from the points below, texts, positions, counts and order are identical in the 48 cases that are not 18, 19, 26 or 28, including the 65536-byte scan limit cases.
-2. Cases 18 and 19: a position without a column is printed with column 0 (`other.go:100:0:`); the peer prints `other.go:100:`.
-3. Exit codes: a run or configuration error of the peer is exit 3, vxlint exits 2 (cases 08, 35, 40, 44, 45); a package that does not parse is exit 1 for the peer and exit 2 for vxlint (cases 26, 28).
-4. Case 49 (lll not enabled): the peer fails with `Running error: no linters enabled`, exit 3; vxlint exits 0 with 0 findings.
-5. Cases 26 and 28: vxlint adds a line from its own parser before the peer's (case 26: the syntax error appears twice; case 28: an extra `illegal UTF-8 encoding (and 1 more errors)` line) and ends with `1 files failed to load or parse`.
-6. Cases 08, 35, 40, 44, 45: the peer's stderr is wrapped by vxlint as `golangci-lint for lll: exit status 3: ...`, stack trace included in full (cases 08, 40).
+1. The ` (lll)` suffix is not printed (vxlint's text format has no linter suffix, and no ` (typecheck)` either). Apart from the points below, texts, positions, counts and order are identical in the 50 cases that are not 26 or 28, including the 65536-byte scan limit cases.
+2. Exit codes: a run or configuration error of the peer is exit 3, vxlint exits 2 (cases 08, 35, 40, 44, 45); a package that does not parse is exit 1 for the peer and exit 2 for vxlint (cases 26, 28).
+3. Case 49 (lll not enabled): the peer fails with `Running error: no linters enabled`, exit 3; vxlint exits 0 with 0 findings.
+4. Cases 26 and 28: vxlint adds a line from its own parser before the peer's (case 26: the syntax error appears twice; case 28: an extra `illegal UTF-8 encoding (and 1 more errors)` line) and ends with `1 files failed to load or parse`.
+5. Cases 08, 35, 40, 44, 45: the peer's stderr is wrapped by vxlint as `golangci-lint for lll: exit status 3: ...`, stack trace included in full (cases 08, 40).
 
 ## Open questions
 

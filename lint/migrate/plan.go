@@ -5,6 +5,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/nolint"
 	"github.com/versatile-sh/vxc/lint/rules"
+	"github.com/versatile-sh/vxc/lint/rules/fileheader"
 	"github.com/versatile-sh/vxc/lint/rules/namedresult"
 )
 
@@ -62,6 +63,9 @@ type plan struct {
 	buildTags    []string
 	nolint       *nolint.Options
 	namedResult  *namedresult.Options
+	fileHeader   *fileheader.Options
+	configDir    string
+	baseDir      string
 }
 
 var ruleOrder = append(rules.Names(), "nolint-unused")

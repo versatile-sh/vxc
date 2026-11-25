@@ -1,0 +1,4 @@
+
+Copyright {{ YEAR }} {{ COMPANY }}
+Author {{ AUTHOR }}
+

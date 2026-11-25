@@ -6,9 +6,9 @@ source: "docs/configuration.md"
 
 {/* i18n-meta:e8bc76127154 */}
 
-{/* i18n-section:2b0bedea1d95 */}
+{/* i18n-section:ff53fdc1b597 */}
 
-`vxlint` roda sem configuração: toda regra fica ligada em `error`, com os padrões compartilhados, exceto `nolint-unused`, `max-line-length`, `blank-assign`, `named-result`, `import-policy` e as regras `perf`, que um arquivo ou `-rules` liga. Um `.vxlint.yml` muda o nível de uma regra ou de uma categoria inteira, suas opções, o nível e as opções por arquivo, configurações compartilhadas e os arquivos que são ignorados, e pode estender outros arquivos.
+`vxlint` roda sem configuração: toda regra fica ligada em `error`, com os padrões compartilhados, exceto `nolint-unused`, `max-line-length`, `blank-assign`, `named-result`, `import-policy`, `file-header` e as regras `perf`, que um arquivo ou `-rules` liga. Um `.vxlint.yml` muda o nível de uma regra ou de uma categoria inteira, suas opções, o nível e as opções por arquivo, configurações compartilhadas e os arquivos que são ignorados, e pode estender outros arquivos.
 
 {/* i18n-section:50812a0956c7 */}
 
@@ -26,7 +26,7 @@ Adicione esta linha no topo do arquivo para ter completação e validação em e
 # yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
 ```
 
-{/* i18n-section:39fbbaf0139c */}
+{/* i18n-section:8b5c8513b6c2 */}
 
 ## Um arquivo para a suíte: vxc.yml
 
@@ -72,7 +72,7 @@ Precedência, da mais alta para a mais baixa:
 | Seção da ferramenta no `vxc.yml` | sim | sim | sim |
 | Arquivo por ferramenta | `.vxlint.yml` (`.gvlint.yml` com um aviso) | `.vxfmt.yml` | `.vxtest.yml` |
 | Configuração do golangci-lint | `.golangci.yml`, lido de forma transparente | nenhuma | nenhuma |
-| Padrões embutidos | toda regra em `error`, exceto `nolint-unused`, `max-line-length`, `blank-assign`, `named-result`, `import-policy` e as regras `perf` | gofmt com `-s` | os padrões das flags |
+| Padrões embutidos | toda regra em `error`, exceto `nolint-unused`, `max-line-length`, `blank-assign`, `named-result`, `import-policy`, `file-header` e as regras `perf` | gofmt com `-s` | os padrões das flags |
 
 Uma seção vence por inteiro: quando o `vxc.yml` tem uma seção `lint:`, um `.vxlint.yml` que a busca também encontra não é lido nem mesclado, e a execução imprime `warning: <file> is ignored` no stderr. Mesclar dois arquivos chave por chave tornaria a configuração efetiva difícil de ver; ponha `extends: [.vxlint.yml]` na seção para construir sobre o arquivo antigo. Um `vxc.yml` sem a seção da ferramenta é pulado e a busca segue até o próximo `vxc.yml`; sem nenhum, a ferramenta lê o próprio arquivo como antes. Uma seção vence um arquivo por ferramenta mesmo quando esse arquivo está em uma pasta mais próxima. `-explain-config` imprime o arquivo que cada execução usa, como `vxlint: config /repo/vxc.yml (lint: section)`.
 
@@ -122,7 +122,7 @@ exclude:
   - "*.pb.go"
 ```
 
-{/* i18n-section:034162c1de70 */}
+{/* i18n-section:968b405f7d3a */}
 
 ## Chaves
 
@@ -130,7 +130,7 @@ exclude:
 |---|---|
 | `extends` | Uma lista de arquivos de configuração, relativos ao arquivo que os nomeia, e presets embutidos como `vxc:recommended`; veja Extends |
 | `categories` | Categoria para `off`, `warn` ou `error`: o nível de cada regra nela; veja Categorias |
-| `rules` | Id da regra para `off`, `warn` ou `error`. Uma regra que não está listada assume o nível da sua categoria, senão fica ativa em `error`, exceto `nolint-unused`, `max-line-length`, `blank-assign`, `named-result`, `import-policy` e as regras `perf`, que ficam desligadas |
+| `rules` | Id da regra para `off`, `warn` ou `error`. Uma regra que não está listada assume o nível da sua categoria, senão fica ativa em `error`, exceto `nolint-unused`, `max-line-length`, `blank-assign`, `named-result`, `import-policy`, `file-header` e as regras `perf`, que ficam desligadas |
 | `options` | Opções de uma regra, sob o id da regra; veja abaixo. Uma lista que você informa substitui a lista padrão, não a estende |
 | `overrides` | Uma lista de `{files, rules, options}`. Os níveis e as opções de todo override cujos globs casam com o arquivo se aplicam em ordem, e o último vence; veja Overrides |
 | `settings` | Configurações compartilhadas que as regras leem; veja Settings |
@@ -152,11 +152,11 @@ Chaves desconhecidas, ids de regra desconhecidos, categorias desconhecidas, conf
 
 Uma regra que está em `off` no nível superior ainda roda nos arquivos em que um override a liga. Um achado `warn` é impresso com `warning:` depois da posição e não faz a execução falhar.
 
-{/* i18n-section:d6dd8116da3d */}
+{/* i18n-section:e47a39d0a7a9 */}
 
 ## Categorias
 
-Toda regra tem uma categoria. `categories` define o nível de todas as regras de uma categoria de uma vez, e a entrada própria de uma regra em `rules` vence a sua categoria. O nível de uma regra para um arquivo é, da menor para a maior precedência: o padrão (`error`, ou `off` para `nolint-unused`, `blank-assign`, `named-result`, `import-policy` e as regras `perf`), a sua categoria, a sua entrada em `rules` e, então, cada override que casa, em ordem. `categories` não é permitido em um override.
+Toda regra tem uma categoria. `categories` define o nível de todas as regras de uma categoria de uma vez, e a entrada própria de uma regra em `rules` vence a sua categoria. O nível de uma regra para um arquivo é, da menor para a maior precedência: o padrão (`error`, ou `off` para `nolint-unused`, `blank-assign`, `named-result`, `import-policy`, `file-header` e as regras `perf`), a sua categoria, a sua entrada em `rules` e, então, cada override que casa, em ordem. `categories` não é permitido em um override.
 
 | Regra | Categoria | Por quê |
 |---|---|---|
@@ -168,6 +168,7 @@ Toda regra tem uma categoria. `categories` define o nível de todas as regras de
 | `no-init` | `restriction` | Proíbe uma construção da linguagem, `func init()` |
 | `forbid-call` | `restriction` | Proíbe as chamadas que você listar, `fmt.Print*` e `context.Background` por padrão |
 | `deny-import` | `restriction` | Proíbe os imports que você listar, mocks e um segundo logger por padrão |
+| `file-header` | `style` | Um modelo de cabeçalho é uma convenção do projeto, fica desligada até você dar um, assim como o `goheader` está fora do conjunto padrão do golangci-lint |
 | `nolint-unused` | `pedantic` | Uma diretiva velha é inofensiva, então fica desligada até você pedir |
 | `max-line-length` | `pedantic` | Uma linha longa é código válido, mas mais difícil de ler e revisar; desligada até um arquivo ou `-rules` ligá-la, como o golangci-lint deixa `lll` fora do seu conjunto padrão |
 | `named-result` | `style` | Um resultado nomeado é uma escolha de estilo, desligada até você pedir, como `nonamedreturns` fica fora do conjunto padrão do golangci-lint |
@@ -177,14 +178,14 @@ Toda regra tem uma categoria. `categories` define o nível de todas as regras de
 | `regexp-on-hot-path` | `perf` | Uma expressão regular compilada por iteração, ou casada em uma função que o perfil aponta como quente |
 | `fmt-on-hot-path` | `perf` | Formatação com `fmt` repetida dentro de um loop, sem necessidade, ou qualquer chamada de `fmt` em uma função que o perfil aponta como quente |
 
-As categorias são `correctness` (código errado), `suspicious` (código provavelmente errado ou que esconde uma entrada), `style`, `perf`, `restriction` (uma construção que o projeto proíbe) e `pedantic` (verificações rígidas que podem sinalizar código válido). Nenhuma regra está em `correctness` ainda. As regras `perf`, `max-line-length`, `blank-assign` e `import-policy` ficam desligadas por padrão, mesmo sem configuração: elas importam em um caminho que roda com frequência, e um arquivo as liga com `categories: {perf: warn}` ou com uma entrada de regra.
+As categorias são `correctness` (código errado), `suspicious` (código provavelmente errado ou que esconde uma entrada), `style`, `perf`, `restriction` (uma construção que o projeto proíbe) e `pedantic` (verificações rígidas que podem sinalizar código válido). Nenhuma regra está em `correctness` ainda. As regras `perf`, `max-line-length`, `blank-assign` e `import-policy` e `file-header` ficam desligadas por padrão, mesmo sem configuração: elas importam em um caminho que roda com frequência, e um arquivo as liga com `categories: {perf: warn}` ou com uma entrada de regra.
 
 ```yaml
 categories: {restriction: warn, pedantic: off}
 rules: {no-init: error}
 ```
 
-{/* i18n-section:84f1347217c7 */}
+{/* i18n-section:b14b73f87039 */}
 
 ## Extends
 
@@ -218,7 +219,7 @@ categories:
   pedantic: off
 ```
 
-Isso é `clock-seam` e `env-root` em `error`, `doc-comment` e as regras `perf` em `warn`; `layout`, `no-init`, `forbid-call`, `deny-import`, `adr-ref`, `named-result` e `nolint-unused` ficam desligadas, assim como `max-line-length`, `blank-assign` e `import-policy`. Sem nenhuma configuração, toda regra exceto `nolint-unused`, `max-line-length`, `blank-assign`, `named-result`, `import-policy` e as regras `perf` fica em `error`, como antes.
+Isso é `clock-seam` e `env-root` em `error`, `doc-comment` e as regras `perf` em `warn`; `layout`, `no-init`, `forbid-call`, `deny-import`, `adr-ref`, `named-result` e `nolint-unused` ficam desligadas, assim como `max-line-length`, `blank-assign`, `import-policy` e `file-header`. Sem nenhuma configuração, toda regra exceto `nolint-unused`, `max-line-length`, `blank-assign`, `named-result`, `import-policy`, `file-header` e as regras `perf` fica em `error`, como antes.
 
 {/* i18n-section:7535d0e190f3 */}
 
@@ -252,7 +253,7 @@ overrides:
 
 Globs são caminhos com barra relativos à pasta do arquivo de configuração. `*`, `?` e `[...]` funcionam como em `path.Match` dentro de uma pasta, e `**` atravessa qualquer número de pastas. Um glob sem barra, como `*.pb.go`, casa com o nome base em qualquer profundidade.
 
-{/* i18n-section:adc43c20b8d1 */}
+{/* i18n-section:0ab06e85d234 */}
 
 ## Opções
 
@@ -265,6 +266,7 @@ Globs são caminhos com barra relativos à pasta do arquivo de configuração. `
 | `regexp-on-hot-path`, `fmt-on-hot-path` | `hot`: funções em que toda chamada do tipo é reportada: `import/path` para um pacote inteiro, `import/path.Func` ou `import/path.Type.Method`; os literais de função dentro delas contam. Tire os nomes de um profile de CPU | `[]`: só os laços são verificados |
 | `blank-assign` | `max-blank-identifiers`: o máximo de identificadores em branco que uma atribuição diretamente no corpo de uma função pode ter; um valor negativo reporta toda atribuição assim | `2` |
 | `named-result` | `report-error-in-defer`, `allow-unused-named-returns`: booleanos, `false` por padrão, como em `linters.settings.nonamedreturns`. `report-error-in-defer` também reporta um resultado de erro que uma função literal com defer lê e a função atribui; `allow-unused-named-returns` reporta um resultado só quando o corpo o referencia ou um return sem valores o preenche | `false`, `false` |
+| `file-header` | `template`, `values`: o texto do cabeçalho, uma linha por linha, sem marcadores de comentário, em que `{{ NAME }}` é um valor; `values.const` nomes comparados como texto literal e `values.regexp` nomes procurados no cabeçalho como expressões regulares. `{{ YEAR }}`, `{{ YEAR-RANGE }}`, `{{ MOD-YEAR }}` (ano da data de modificação do arquivo) e `{{ MOD-YEAR-RANGE }}` são embutidos. Sem modelo nada é verificado | sem modelo |
 | `nolint-unused` | `allow-unused`, `require-explanation`, `require-specific`: booleanos, `false` por padrão, como em `linters.settings.nolintlint`. `allow-unused` para o relato de uma diretiva que não silencia nada; `require-explanation` reporta uma diretiva sem `// motivo` e `require-specific` uma diretiva simples ou que começa com `all`, com a redação do nolintlint. `allow-no-explanation`: nomes de linters que podem ficar sem explicação, escritos exatamente como na diretiva. Uma diretiva malformada não recebe nenhum dos dois achados | tudo `false`, `[]` |
 | `deny-import` | `lists`: lista de `{name, files, skip-dirs, deny}`; `files` é `tests`, `sources` ou `all`; `deny` é uma lista de `{pkg, message}` em que `pkg` é um prefixo de caminho de import, exato quando termina em `$` | `no-mocks` (testes) e `one-logger` (pula `cmd`) |
 | `max-line-length` | `line-length`: o maior comprimento de linha permitido, em caracteres; cada runa conta uma e cada tab `tab-width`. Uma linha que começa com `//go:` ou `import`, e um bloco de import, nunca são reportados | `120` |

@@ -9,7 +9,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 )
 
 const specRoot = "testdata/spec"
@@ -67,9 +66,6 @@ func TestSpecFixturesAndGoldensAgree(t *testing.T) {
 	for _, caseDir := range cases {
 		name := filepath.Base(caseDir)
 		t.Run(name, func(t *testing.T) {
-			if y, err := os.ReadFile(filepath.Join(caseDir, "year")); err == nil && strings.TrimSpace(string(y)) != strconv.Itoa(time.Now().Year()) && os.Getenv("VXC_SKIP_CLOCK_PINNED") != "" {
-				t.Skipf("golden pinned to %s, the peer reads the clock and it is %d", strings.TrimSpace(string(y)), time.Now().Year())
-			}
 			for _, f := range []string{".golangci.yml", "go.mod.txt", "NOTE", "expected.txt", "exit"} {
 				if _, err := os.Stat(filepath.Join(caseDir, f)); err != nil {
 					t.Fatalf("missing %s: %v", f, err)

@@ -90,7 +90,7 @@ func TestFullParseRSSIndependentOfRuleCount(t *testing.T) {
 
 func TestLineDirectives(t *testing.T) {
 	table(t, []scenario{
-		{name: "line directive moves the finding to its position, as golangci-lint", files: map[string]string{"m.go": "package m\n\n//line other.go:100\nfunc Missing() {}\n"}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"other.go:100:0"}, absent: []string{"m.go:4:6"}},
+		{name: "line directive moves the finding to its position, as golangci-lint", files: map[string]string{"m.go": "package m\n\n//line other.go:100\nfunc Missing() {}\n"}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"other.go:100: "}, absent: []string{"m.go:4:6"}},
 		{name: "-physical-positions keeps the finding in its file", files: map[string]string{"m.go": "package m\n\n//line other.go:100\nfunc Missing() {}\n"}, args: []string{"-rules", docRule, "-physical-positions", "."}, exit: 1, stdout: []string{"m.go:4:6"}, absent: []string{"other.go"}},
 		{name: "line directive with a bad number", files: map[string]string{"m.go": "package m\n\n//line other.go:abc\nfunc Missing() {}\n"}, args: []string{"-rules", docRule, "."}, exit: 2, stderr: []string{"m.go:3:"}},
 		{name: "line directive keeps the nolint of the real line", files: map[string]string{"m.go": "package m\n\n//line other.go:100\nfunc Missing() {} //nolint:doc-comment\n"}, args: []string{"-rules", docRule, "."}, exit: 0},

@@ -13,14 +13,14 @@ import (
 	"github.com/versatile-sh/vxc/lint/app/typedhost"
 )
 
-var linterSuffix, noColumn = regexp.MustCompile(` \([a-z]+\)$`), regexp.MustCompile(`^([^:]+:\d+):0:`)
+var linterSuffix = regexp.MustCompile(` \([a-z]+\)$`)
 
 func issueLines(text, dir string) []string {
 	var out []string
 	for line := range strings.SplitSeq(text, "\n") {
 		line = strings.TrimPrefix(strings.TrimPrefix(line, dir), string(filepath.Separator))
 		if strings.Contains(line, ".go:") {
-			out = append(out, noColumn.ReplaceAllString(linterSuffix.ReplaceAllString(line, ""), "$1:"))
+			out = append(out, linterSuffix.ReplaceAllString(line, ""))
 		}
 	}
 	slices.Sort(out)

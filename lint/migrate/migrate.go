@@ -138,6 +138,7 @@ func migrate(dir, modRoot string, always bool) (*Result, error) {
 	}
 	if g := firstFile(dirs, GolangciNames...); g != "" {
 		rootDir = filepath.Dir(g)
+		p.configDir, p.baseDir = rootDir, dir
 		if filepath.Base(rootDir) == "lint" && filepath.Base(filepath.Dir(rootDir)) == ".config" {
 			rootDir = filepath.Dir(filepath.Dir(rootDir))
 		}
