@@ -10,7 +10,7 @@ order, and it never starts the `go` command.
 | gofumpt | `mvdan.cc/gofumpt` v0.12.0 |
 | goimports | `golang.org/x/tools` v0.53.0, `internal/imports` vendored |
 | gci | `github.com/daixiang0/gci` v0.14.0, with the toolchain's standard packages for its `standard` section |
-| golines | `github.com/golangci/golines` v0.16.0 (the fork golangci-lint embeds), ported from its decorated tree to line breaks on the token stream (`fmt/internal/lines`, [design](vxfmt-lines.md)) |
+| golines | `github.com/golangci/golines` v0.16.0 (the fork golangci-lint embeds), ported from its decorated tree to line breaks on the token stream (`fmt/internal/lines`) |
 
 `vxfmt version` prints the pins. Build it with Go 1.27.3: `go/printer` decides gofmt's output, and another Go release
 may print differently.
