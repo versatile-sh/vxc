@@ -34,7 +34,7 @@ func parent() {
 		proc.Reap()
 		proc.OnSignal(func() { _ = os.WriteFile(os.Getenv("PROC_TEST_MARK"), []byte("ran"), 0o600) })
 	}
-	cmd := exec.Command("sh", "-c", "sleep 300 & echo $! ; wait")
+	cmd := exec.Command("sh", "-c", "sleep 20 & echo $! ; wait")
 	out, _ := cmd.StdoutPipe()
 	if _, err := proc.Start(cmd); err != nil {
 		os.Exit(3)
@@ -121,7 +121,7 @@ func TestReapKillsTheTreeCleansUpAndDiesByTheSignal(t *testing.T) {
 
 func TestCancelledCommandKillsDescendants(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
-	cmd := exec.CommandContext(ctx, "sh", "-c", "sleep 300 & echo $! ; wait")
+	cmd := exec.CommandContext(ctx, "sh", "-c", "sleep 20 & echo $! ; wait")
 	out, _ := cmd.StdoutPipe()
 	release, err := proc.Start(cmd)
 	if err != nil {
@@ -129,7 +129,10 @@ func TestCancelledCommandKillsDescendants(t *testing.T) {
 	}
 	defer release()
 	line, _ := bufio.NewReader(out).ReadString('\n')
-	grand, _ := strconv.Atoi(strings.TrimSpace(line))
+	grand, err := strconv.Atoi(strings.TrimSpace(line))
+	if err != nil || grand <= 1 {
+		t.Fatalf("bad pid line %q", line)
+	}
 	cancel()
 	_ = cmd.Wait()
 	if !gone(grand) {
@@ -152,7 +155,7 @@ func alive(pid int) bool { return !gone(pid, 1) }
 
 func TestCancelKillsChildrenStartedWhileItRuns(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
-	cmd := exec.CommandContext(ctx, "sh", "-c", "for i in $(seq 1 200); do sleep 301.25 & sleep 0.01; done; wait")
+	cmd := exec.CommandContext(ctx, "sh", "-c", "for i in $(seq 1 200); do sleep 21.25 & sleep 0.01; done; wait")
 	release, err := proc.Start(cmd)
 	if err != nil {
 		t.Fatal(err)
@@ -172,7 +175,7 @@ func sleepers() int {
 	n := 0
 	for _, e := range entries {
 		b, err := os.ReadFile("/proc/" + e.Name() + "/cmdline")
-		if err == nil && strings.Contains(string(b), "sleep\x00301.25") {
+		if err == nil && strings.Contains(string(b), "sleep\x0021.25") {
 			if st, err := os.ReadFile("/proc/" + e.Name() + "/stat"); err == nil && !strings.Contains(string(st[strings.LastIndexByte(string(st), ')'):]), " Z ") {
 				n++
 			}
