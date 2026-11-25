@@ -93,7 +93,7 @@ Native (`-delegate=false`): `gosmopolitan` is not run. Every fixture gives 0 fin
 Delegated (default): vxlint runs golangci-lint for `gosmopolitan` and reprints the findings. Differences from the peer:
 
 1. The ` (gosmopolitan)` and ` (typecheck)` suffixes are not printed. Apart from that, texts, positions, counts and order are identical in every case that exits 1, the type-error cases 38, 50 and 51 included.
-2. Exit codes: a run or configuration error of the peer (exit 3) is exit 2 (cases 08, 09, 13, 14, 15, 21, 22, 23, 30, 44, 49); a syntax error is exit 1 for the peer and exit 2 for vxlint, which adds its own parse error line and `1 files failed to load or parse` (case 37).
+2. Exit codes: a run or configuration error of the peer (exit 3) is exit 3 here too since a separate change; a syntax error is exit 1 for the peer and exit 2 for vxlint, which adds its own parse error line and `1 files failed to load or parse` (case 37).
 3. Case 39 (not enabled): the peer fails with `Running error: no linters enabled`, exit 3; vxlint exits 0.
 4. The peer's stderr is wrapped as `golangci-lint for gosmopolitan: exit status 3: ...`.
 

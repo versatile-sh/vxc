@@ -17,7 +17,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
 | syntax linters | 5 | 5 | 3 | 0 | 34 | 47 |
-| typed linters | 4 | 10 | 1 | 0 | 53 | 68 |
+| typed linters | 5 | 10 | 1 | 0 | 52 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
 ## Table
@@ -116,7 +116,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | godoclint | 40 | partial | `doc-comment` | `github.com/godoc-lint/godoc-lint` | v0.11.4 | MIT | A | Syntax | yes |  |  | doc comment form only; the godoclint options are not read; a `.golangci.yml` read directly delegates it to golangci-lint when its options go beyond the native rule |
 | tagalign | 39 | missing |  | `github.com/4meepo/tagalign` | v1.4.4 | MIT | A | Syntax |  |  |  |  |
 | funlen | 37 | missing |  | `github.com/ultraware/funlen` | v0.2.0 | MIT | A | Syntax |  |  |  |  |
-| gosmopolitan | 37 | missing |  | `github.com/xen0n/gosmopolitan` | v1.3.0 | GPL-3.0 | A | TypesInfo |  |  |  |  |
+| gosmopolitan | 37 | native | `typed gosmopolitan` | `github.com/xen0n/gosmopolitan` | v1.3.0 | GPL-3.0 | A | TypesInfo |  |  |  | written from the black-box specification (lint/rules/nonlatinliteral/SPEC.md), no upstream code; `allow-time-local`, `escape-hatches` and `watch-for-scripts` read through `typed-options` |
 | nestif | 37 | missing |  | `github.com/nakabonne/nestif` | v0.3.1 | BSD-2-Clause | A | Syntax |  |  |  |  |
 | interfacebloat | 36 | missing |  | `github.com/sashamelentyev/interfacebloat` | v1.1.0 | MIT | A | Syntax |  |  |  |  |
 | swaggo (formatter) | 36 | missing |  | `github.com/golangci/swaggoswag` | v0.0.0-20250504205917-77f2aca3143e | MIT | F | Syntax |  |  |  |  |
