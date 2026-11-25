@@ -1,10 +1,13 @@
 Sources
   .golangci.yml  golangci-lint v2
 
-Migrated (21)
-  depguard -> deny-import
+Migrated (25)
+  depguard -> import-policy
+  lll -> max-line-length
   dogsled -> blank-assign
   nonamedreturns -> named-result
+  grouper -> decl-groups
+  goheader -> file-header
   govet -> typed: govet
   staticcheck -> typed: staticcheck
   asciicheck -> typed: asciicheck
@@ -14,6 +17,7 @@ Migrated (21)
   errcheck -> typed: errcheck
   errname -> typed: errname
   goprintffuncname -> typed: goprintffuncname
+  gosmopolitan -> typed: gosmopolitan
   ineffassign -> typed: ineffassign
   misspell -> typed: misspell
   nilerr -> typed: nilerr
@@ -34,7 +38,7 @@ Unsupported: keep running the original linter for these (2)
   revive: its other checks are not migrated; keep running golangci-lint for them
   (every other linter): enable-all or default all turns on linters vxlint does not have
 
-Totals: migrated=21 partial=4 unsupported=2
+Totals: migrated=25 partial=4 unsupported=2
 //nolint directives keep working: vxlint reads them with the golangci-lint semantics.
 
 Proposed .vxlint.yml (dry run, add -write to create it):
@@ -48,9 +52,13 @@ rules:
   layout: "off"
   no-init: "off"
   forbid-call: error
-  deny-import: error
+  deny-import: "off"
+  max-line-length: error
   blank-assign: error
   named-result: error
+  import-policy: error
+  file-header: error
+  decl-groups: error
   nolint-unused: error
 options:
   forbid-call:
@@ -58,9 +66,11 @@ options:
       - match: ^(fmt\.Print(|f|ln)|print|println)$
     exclude-dirs: []
     exclude-files: []
-  deny-import:
-    lists: []
+  import-policy:
+    policies: {}
+  decl-groups: {}
   named-result: {}
+  file-header: {}
 typed:
   - asciicheck
   - bodyclose
@@ -69,6 +79,7 @@ typed:
   - errcheck
   - errname
   - goprintffuncname
+  - gosmopolitan
   - govet
   - ineffassign
   - misspell

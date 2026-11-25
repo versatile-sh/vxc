@@ -39,6 +39,7 @@ type Tool struct {
 	Self    []string
 	Engine  string
 	Install string
+	Clock   port.Clock
 }
 
 // Lint runs a syntax-only vxlint, which runs the typed analyzers in a vxlint-typed subprocess or daemon.
@@ -124,6 +125,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	if err != nil {
 		return err
 	}
+	t.pinYear(cfg)
 	if err := applyMemory(cfg); err != nil {
 		return err
 	}
@@ -244,6 +246,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 		res.Findings = port.UniqByLine(res.Findings)
 	}
 	res.Findings = capPerLinter(capSameText(res.Findings, cfg), cfg)
+	res.Findings = golangciOrder(res.Findings, deleg, fs)
 	if !*count {
 		if err := output.WriteWith(out, *format, res.Findings, outputMeta()); err != nil {
 			return err

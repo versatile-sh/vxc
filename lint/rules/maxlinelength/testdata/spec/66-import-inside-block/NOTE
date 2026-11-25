@@ -1,0 +1,1 @@
+an import-prefixed line inside an open raw-string block resets the block state: the prefix test comes before the block test, so that line (ending without a paren) closes the block and the next long line is measured.

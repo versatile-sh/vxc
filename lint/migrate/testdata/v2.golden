@@ -4,7 +4,7 @@ Sources
 Migrated (5)
   gochecknoinits -> no-init
   forbidigo -> forbid-call
-  depguard -> deny-import
+  depguard -> import-policy
   govet -> typed: govet
   errcheck -> typed: errcheck
 
@@ -29,7 +29,8 @@ rules:
   layout: "off"
   no-init: warn
   forbid-call: warn
-  deny-import: error
+  deny-import: "off"
+  import-policy: error
 options:
   forbid-call:
     patterns:
@@ -38,19 +39,20 @@ options:
       - match: ^os\.Exit$
     exclude-dirs: []
     exclude-files: []
-  deny-import:
-    lists:
-      - name: no-mocks
-        files: tests
+  import-policy:
+    policies:
+      no-mocks:
+        files:
+          - $test
         deny:
           - pkg: github.com/golang/mock
-            message: write a hand fake
-      - name: one-logger
-        skip-dirs:
-          - cmd
+            desc: write a hand fake
+      one-logger:
+        files:
+          - '!**/cmd/**'
         deny:
           - pkg: log$
-            message: use log/slog
+            desc: use log/slog
 exclude-regexp:
   - vendor/
   - .*\.pb\.go$

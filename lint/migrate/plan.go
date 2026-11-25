@@ -5,6 +5,8 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/nolint"
 	"github.com/versatile-sh/vxc/lint/rules"
+	"github.com/versatile-sh/vxc/lint/rules/declgroups"
+	"github.com/versatile-sh/vxc/lint/rules/fileheader"
 	"github.com/versatile-sh/vxc/lint/rules/namedresult"
 )
 
@@ -46,6 +48,7 @@ type plan struct {
 	forbidSet    bool
 	noTests      bool
 	denyOn       bool
+	policy       *outImportPolicy
 	deny         []denyList
 	exclude      []string
 	excludeRE    []string
@@ -55,11 +58,16 @@ type plan struct {
 	typed        []string
 	noUniq       bool
 	maxSame      *int
+	longLines    *lineLimits
 	blankMax     *int64
 	maxPer       *int
 	buildTags    []string
 	nolint       *nolint.Options
+	declGroups   *declgroups.Options
 	namedResult  *namedresult.Options
+	fileHeader   *fileheader.Options
+	configDir    string
+	baseDir      string
 }
 
 var ruleOrder = append(rules.Names(), "nolint-unused")
@@ -101,3 +109,5 @@ func (p *plan) mapped() bool {
 	}
 	return false
 }
+
+type lineLimits struct{ length, tab *int64 }

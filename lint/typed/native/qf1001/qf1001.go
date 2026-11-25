@@ -42,49 +42,43 @@ func run(pass *analysis.Pass) (any, error) {
 		return found
 	}
 	render := func(n ast.Node) string { return check.Render(pass.Fset, n) }
-	parenthesized := map[ast.Expr]bool{}
-	nodes := []ast.Node{(*ast.UnaryExpr)(nil), (*ast.BinaryExpr)(nil), (*ast.IfStmt)(nil), (*ast.ForStmt)(nil), (*ast.SwitchStmt)(nil)}
-	pass.ResultOf[inspect.Analyzer].(*inspector.Inspector).Preorder(nodes, func(n ast.Node) {
-		switch n := n.(type) {
+	nodes := []ast.Node{(*ast.UnaryExpr)(nil)}
+	isParenthesized := func(c inspector.Cursor, node *ast.UnaryExpr) bool {
+		switch parent := c.Parent().Node().(type) {
 		case *ast.BinaryExpr:
-			parenthesized[n.X], parenthesized[n.Y] = true, true
-			return
+			return true
 		case *ast.IfStmt:
-			parenthesized[n.Cond] = true
-			return
+			return parent.Cond == node
 		case *ast.ForStmt:
-			if n.Cond != nil {
-				parenthesized[n.Cond] = true
-			}
-			return
+			return parent.Cond == node
 		case *ast.SwitchStmt:
-			if n.Tag != nil {
-				parenthesized[n.Tag] = true
-			}
-			return
+			return parent.Tag == node
 		}
-		node := n.(*ast.UnaryExpr)
+		return false
+	}
+	for c := range pass.ResultOf[inspect.Analyzer].(*inspector.Inspector).Root().Preorder(nodes...) {
+		node := c.Node().(*ast.UnaryExpr)
 		if node.Op != token.NOT {
-			return
+			continue
 		}
 		expr, ok := ast.Unparen(node.X).(*ast.BinaryExpr)
 		if !ok || hasFloats(expr) {
-			return
+			continue
 		}
 		neg := check.NegateDeMorgan(expr, false)
 		negr := check.NegateDeMorgan(expr, true)
 		nc, ok := check.CopyExpr(neg)
 		if !ok {
-			return
+			continue
 		}
 		ns := check.SimplifyParentheses(nc)
 		nrc, ok := check.CopyExpr(negr)
 		if !ok {
-			return
+			continue
 		}
 		nrs := check.SimplifyParentheses(nrc)
 		var bn, bnr, bns, bnrs string
-		if parenthesized[node] {
+		if isParenthesized(c, node) {
 			bn = render(&ast.ParenExpr{X: neg})
 			bnr = render(&ast.ParenExpr{X: negr})
 			bns = render(&ast.ParenExpr{X: ns})
@@ -109,6 +103,6 @@ func run(pass *analysis.Pass) (any, error) {
 			}
 		}
 		r.Report(node, "could apply De Morgan's law", fixes...)
-	})
+	}
 	return nil, nil
 }

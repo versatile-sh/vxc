@@ -1,0 +1,42 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'gofmt' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 7,
+  "column": 2,
+  "offset": 52
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go/ast' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 8,
+  "column": 2,
+  "offset": 63
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go/token' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 9,
+  "column": 2,
+  "offset": 75
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go/build/constraint' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 10,
+  "column": 2,
+  "offset": 89
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/pkg/errors' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 12,
+  "column": 2,
+  "offset": 135
+ }
+]

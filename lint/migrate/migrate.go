@@ -13,6 +13,8 @@ import (
 	"slices"
 	"strings"
 
+	"go.yaml.in/yaml/v3"
+
 	"github.com/versatile-sh/vxc/kit/config"
 	"github.com/versatile-sh/vxc/lint/golang"
 	"github.com/versatile-sh/vxc/lint/rules"
@@ -36,6 +38,7 @@ type Result struct {
 	Target   string   `json:"target"`
 	Delegate []string `json:"-"`
 	ExitCode int      `json:"-"`
+	Output   Output   `json:"-"`
 	Config   string   `json:"config"`
 	Written  bool     `json:"written"`
 	abs      string
@@ -51,17 +54,81 @@ type Counts struct {
 	Unsupported int `json:"unsupported"`
 }
 
-// GolangciNames are the golangci-lint config file names, in the order golangci-lint looks for them.
-var GolangciNames = []string{".golangci.yml", ".golangci.yaml", ".golangci.toml", ".golangci.json"}
+// GolangciNames are the golangci-lint config file names, in the order golangci-lint looks for them in one folder.
+var GolangciNames = []string{".golangci.json", ".golangci.toml", ".golangci.yaml", ".golangci.yml"}
+
+// IsGolangci reports whether the file at path is a golangci-lint config: one named as golangci-lint names it, a TOML or JSON file,
+// or a YAML file with a top-level key vxlint's own files do not have.
+func IsGolangci(path string) bool {
+	if slices.Contains(GolangciNames, filepath.Base(path)) {
+		return true
+	}
+	switch filepath.Ext(path) {
+	case ".yml", ".yaml":
+	case ".toml", ".json":
+		return true
+	default:
+		return false
+	}
+	data, err := os.ReadFile(filepath.Clean(path))
+	if err != nil {
+		return false
+	}
+	var top map[string]any
+	if yaml.Unmarshal(data, &top) != nil {
+		return false
+	}
+	for _, k := range []string{"version", "linters", "formatters", "issues"} {
+		if _, ok := top[k]; ok {
+			return true
+		}
+	}
+	return false
+}
+
+// UnsupportedType is the extension, without its dot, of a -config file golangci-lint cannot read, or "" when it can or the file is not one of its own.
+func UnsupportedType(path string) string {
+	ext := strings.TrimPrefix(filepath.Ext(path), ".")
+	if slices.Contains([]string{"", "yml", "yaml", "toml", "json"}, ext) {
+		return ""
+	}
+	return ext
+}
+
+func inDir(d string, names []string) string {
+	for _, n := range names {
+		p := filepath.Join(d, n)
+		if st, err := os.Stat(p); err == nil && st.Mode().IsRegular() {
+			return p
+		}
+	}
+	return ""
+}
+
+func searchGolangci(dir, modRoot string) string {
+	if abs, err := filepath.Abs(dir); err == nil {
+		for d := abs; ; d = filepath.Dir(d) {
+			if g := inDir(d, GolangciNames); g != "" {
+				return g
+			}
+			if filepath.Dir(d) == d {
+				break
+			}
+		}
+	}
+	if home, err := os.UserHomeDir(); err == nil {
+		if g := inDir(home, GolangciNames); g != "" {
+			return g
+		}
+	}
+	return firstFile(dirsOf(dir, modRoot), GolangciNames...)
+}
 
 func firstFile(dirs []string, names ...string) string {
 	for _, d := range dirs {
 		for _, sub := range []string{"", filepath.Join(".config", "lint")} {
-			for _, n := range names {
-				p := filepath.Join(d, sub, n)
-				if st, err := os.Stat(p); err == nil && st.Mode().IsRegular() {
-					return p
-				}
+			if p := inDir(filepath.Join(d, sub), names); p != "" {
+				return p
 			}
 		}
 	}
@@ -74,7 +141,12 @@ func Migrate(dir, modRoot string) (*Result, error) { return migrate(dir, modRoot
 // Golangci translates the golangci-lint config found from dir, as Migrate does, for vxlint to run on it directly: the
 // config enables only what it maps, even when that is nothing; ok is false when no golangci-lint config exists.
 func Golangci(dir, modRoot string) (res *Result, ok bool, err error) {
-	res, err = migrate(dir, modRoot, true)
+	return GolangciFile(dir, modRoot, "")
+}
+
+// GolangciFile is Golangci reading file, as golangci-lint's -c, when file is not empty.
+func GolangciFile(dir, modRoot, file string) (res *Result, ok bool, err error) {
+	res, err = migrateAt(dir, modRoot, true, file)
 	if err != nil || len(res.Sources) == 0 || !strings.HasPrefix(res.Sources[0].Kind, "golangci-lint") {
 		return nil, false, err
 	}
@@ -95,13 +167,25 @@ func (r *Result) Uncovered() []string {
 	return out
 }
 
-func migrate(dir, modRoot string, always bool) (*Result, error) {
-	dirs := []string{dir}
-	if modRoot != dir {
-		dirs = append(dirs, modRoot)
+func dirsOf(dir, modRoot string) []string {
+	if modRoot == dir {
+		return []string{dir}
 	}
+	return []string{dir, modRoot}
+}
+
+func migrate(dir, modRoot string, always bool) (*Result, error) {
+	return migrateAt(dir, modRoot, always, "")
+}
+
+func migrateAt(dir, modRoot string, always bool, file string) (*Result, error) {
+	dirs := dirsOf(dir, modRoot)
+	absDir, _ := filepath.Abs(dir)
 	rel := func(p string) string {
-		if r, err := filepath.Rel(dir, p); err == nil {
+		if ap, err := filepath.Abs(p); err == nil {
+			p = ap
+		}
+		if r, err := filepath.Rel(absDir, p); err == nil {
 			return filepath.ToSlash(r)
 		}
 		return p
@@ -136,8 +220,16 @@ func migrate(dir, modRoot string, always bool) (*Result, error) {
 		res.Sources = append(res.Sources, Source{rel(path), kind})
 		return nil
 	}
-	if g := firstFile(dirs, GolangciNames...); g != "" {
+	g := file
+	if abs, err := filepath.Abs(g); g != "" && err == nil {
+		g = abs
+	}
+	if g == "" {
+		g = searchGolangci(dir, modRoot)
+	}
+	if g != "" {
 		rootDir = filepath.Dir(g)
+		p.configDir, p.baseDir = rootDir, dir
 		if filepath.Base(rootDir) == "lint" && filepath.Base(filepath.Dir(rootDir)) == ".config" {
 			rootDir = filepath.Dir(filepath.Dir(rootDir))
 		}
@@ -145,6 +237,7 @@ func migrate(dir, modRoot string, always bool) (*Result, error) {
 			kind := p.golangci(d, m, s)
 			res.Generated = p.generatedMode(d, m, s)
 			res.ExitCode = p.run(d, m, s)
+			res.Output = p.output(d, m, s)
 			return kind, nil
 		})
 		if err != nil {

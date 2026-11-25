@@ -1,0 +1,164 @@
+---
+title: "decl-groups"
+description: "Reporta declarações de topo import, const, type e var que um arquivo repete ou deixa sem agrupar, uma checagem por opção, todas desligadas por padrão."
+source: "lint/rules/declgroups"
+---
+
+{/* i18n-meta:acad181b9cc9 */}
+
+{/* i18n-section:fcb9f3aa1b74 */}
+
+| Propriedade | Valor |
+|---|---|
+| Categoria | [`style`](/docs/guide/linter/configuration#categories) |
+| Nível padrão | `off` |
+| Em `vxc:recommended` | `warn` |
+| Opções | `import-require-single-import`, `import-require-grouping`, `const-require-single-const`, `const-require-grouping`, `type-require-single-type`, `type-require-grouping`, `var-require-single-var`, `var-require-grouping` |
+| Correção automática | Nenhuma |
+| Equivalente no golangci-lint | [`grouper`](https://golangci-lint.run/docs/linters/configuration/#grouper) |
+
+{/* i18n-section:873454aa59dc */}
+
+## O que faz
+
+Reporta declarações de topo import, const, type e var que um arquivo repete ou deixa sem agrupar, uma checagem por opção, todas desligadas por padrão.
+
+{/* i18n-section:04da80f9eda7 */}
+
+## Por quê
+
+Um arquivo que espalha suas declarações `import`, `const`, `type` ou `var`, ou as deixa como linhas soltas, é mais difícil de percorrer do que um que mantém cada tipo junto num bloco entre parênteses. Cada checagem é uma opção própria e nenhuma vem ligada por padrão, então a regra só pergunta o que um projeto escolheu: `*-require-single-*` quer no máximo uma declaração de topo de cada tipo por arquivo, e `*-require-grouping` quer toda declaração de um tipo entre parênteses.
+
+A regra reporta o que o `grouper` do golangci-lint reporta. Uma declaração conta como agrupada quando usa parênteses, seja qual for o conteúdo: `var (A = 1)` e `const ()` são agrupadas. Só declarações de topo são lidas, por arquivo; declarações dentro de funções não. `import "C"` é um import comum, não agrupado.
+
+- Uma checagem única reporta `should only use a single [global ]'K' declaration, N found` na palavra-chave da segunda declaração do tipo, e mais um achado em cada uma das seguintes. Declarações agrupadas e vazias contam.
+- Uma checagem de agrupamento reporta `should only use grouped [global ]'K' declarations` na palavra-chave da primeira declaração não agrupada, e mais um achado em cada uma não agrupada seguinte.
+- Os achados extras leem `grouper(related information): found here`, como no golangci-lint: são achados próprios, então `//nolint` e as exclusões valem para cada um. Quando uma diretiva `//line` põe uma declaração em outro arquivo que o reportado, o seu achado extra passa para o primeiro.
+- A posição é a palavra-chave, então um doc comment não a move. Arquivos gerados são pulados; arquivos `_test.go` são checados.
+
+A regra dá, em 35 dos 39 casos da sua especificação de caixa-preta (`lint/rules/declgroups/SPEC.md`), os mesmos achados (arquivo, linha, coluna, mensagem e ordem) e o mesmo exit code do golangci-lint; o teste não compara o formato de texto próprio do vxlint, que difere do do golangci-lint. Três dos outros diferem só na ordem dos achados numa mesma posição (a ordem do próprio golangci-lint ali é instável a partir de 13 achados numa execução), e um é o comportamento compartilhado do vxlint: um arquivo que não faz parse é erro de carga.
+
+{/* i18n-section:6dd1338b0554 */}
+
+## Exemplos
+
+Dos fixtures de teste da regra. O teste falha se os achados da regra diferirem destes.
+
+{/* i18n-section:298356b047fd */}
+
+### Incorreto
+
+```go title="src/example.com/m/repeated.go"
+package m
+
+import "fmt"
+import "os"
+
+const limit = 3
+const name = "m"
+
+type Row struct{ N int }
+type Table []Row
+
+var count = 1
+var total = 2
+
+func Show() { fmt.Println(os.Args, limit, name, count, total, Table{}) }
+```
+
+| Linha | Achado (padrão) |
+|---|---|
+| 3 | `should only use grouped 'import' declarations` |
+| 4 | `should only use a single 'import' declaration, 2 found`, `grouper(related information): found here` |
+| 6 | `should only use grouped global 'const' declarations` |
+| 7 | `should only use a single global 'const' declaration, 2 found`, `grouper(related information): found here` |
+| 9 | `should only use grouped global 'type' declarations` |
+| 10 | `should only use a single global 'type' declaration, 2 found`, `grouper(related information): found here` |
+| 12 | `should only use grouped global 'var' declarations` |
+| 13 | `should only use a single global 'var' declaration, 2 found`, `grouper(related information): found here` |
+
+{/* i18n-section:2cce1c149db0 */}
+
+### Correto
+
+```go title="src/example.com/m/grouped.go"
+package m
+
+import (
+	"fmt"
+	"os"
+)
+
+const (
+	limit = 3
+	name  = "m"
+)
+
+type (
+	Row   struct{ N int }
+	Table []Row
+)
+
+var (
+	count = 1
+	total = 2
+)
+
+func Show() { fmt.Println(os.Args, limit, name, count, total, Table{}) }
+```
+
+{/* i18n-section:4b45abcf3393 */}
+
+## Opções
+
+| Opção | O que faz | Padrão |
+|---|---|---|
+| `import-require-single-import`, `import-require-grouping`, `const-require-single-const`, `const-require-grouping`, `type-require-single-type`, `type-require-grouping`, `var-require-single-var`, `var-require-grouping` | Booleanos, `false` por padrão; uma checagem única quer uma declaração de topo do tipo por arquivo, uma checagem de agrupamento quer todas entre parênteses | todos `false` |
+
+As oito opções são booleanos, `false` por padrão: `import-require-single-import`, `import-require-grouping`, `const-require-single-const`, `const-require-grouping`, `type-require-single-type`, `type-require-grouping`, `var-require-single-var` e `var-require-grouping`. A regra fica desligada até um arquivo ou `-rules` a ligar. Lida de um `.golangci.yml`, `linters.settings.grouper` é decodificado como o golangci-lint decodifica: `true`, `"t"`, `"1"` e qualquer número diferente de zero ligam; `false`, `""`, `"0"` e `0` desligam; e uma string que `strconv.ParseBool` rejeita é erro de configuração.
+
+```yaml
+rules:
+  decl-groups: warn
+options:
+  decl-groups:
+    import-require-grouping: true
+    var-require-grouping: true
+```
+
+{/* i18n-section:d90c9cf4c2ab */}
+
+## Como usar
+
+No `.vxlint.yml`:
+
+```yaml
+rules:
+  decl-groups: error
+```
+
+Para uma execução, só esta regra:
+
+```sh
+vxlint -rules decl-groups .
+```
+
+{/* i18n-section:a5295d49a500 */}
+
+## Silenciar um achado
+
+```go
+//nolint:decl-groups // the reason
+```
+
+O nome do golangci-lint também funciona: `//nolint:grouper`.
+
+Na linha do achado, ou numa linha própria acima da declaração ou da instrução. Todas as posições: [Comentários de ignore inline](/docs/guide/linter/ignore-comments).
+
+{/* i18n-section:5437bbcc0e8c */}
+
+## Referências
+
+- Código-fonte: [`lint/rules/declgroups/declgroups.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/declgroups/declgroups.go)
+- Justificativa e exemplos: [`docs/rules/decl-groups.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/decl-groups.md)
+- Equivalente no golangci-lint: [grouper](https://golangci-lint.run/docs/linters/configuration/#grouper)

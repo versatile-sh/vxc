@@ -23,13 +23,22 @@ type edit struct {
 }
 
 func applyEdits(src []byte, edits []edit) string {
-	slices.Reverse(edits)
-	slices.SortStableFunc(edits, func(a, b edit) int { return b.start - a.start })
-	out := string(src)
-	for _, e := range edits {
-		out = out[:e.start] + e.text + out[e.end:]
+	sorted := slices.Clone(edits)
+	slices.SortStableFunc(sorted, func(a, b edit) int {
+		if a.start != b.start {
+			return a.start - b.start
+		}
+		return a.end - b.end
+	})
+	var out strings.Builder
+	at := 0
+	for _, e := range sorted {
+		out.Write(src[at:e.start])
+		out.WriteString(e.text)
+		at = e.end
 	}
-	return out
+	out.Write(src[at:])
+	return out.String()
 }
 
 func goldenProblems(pass *analysis.Pass, ds []analysis.Diagnostic) []string {

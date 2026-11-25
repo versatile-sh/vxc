@@ -1,0 +1,1 @@
+CRLF files: a carriage return before the line feed is not part of the line, so import blocks open and close as with LF.
