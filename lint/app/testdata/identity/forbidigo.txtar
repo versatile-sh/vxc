@@ -1,0 +1,23 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- print/a.go --
+package m
+
+import "fmt"
+
+func F() { fmt.Println("x") }
+-- builtin/a.go --
+package m
+
+func F() { println("x") }
+-- clean/a.go --
+package m
+
+import "fmt"
+
+func F() string { return fmt.Sprintf("%d", 1) }
+-- expected --
+builtin/a.go:3:12: use of `println` forbidden by pattern `^(fmt\.Print(|f|ln)|print|println)$` (forbidigo)
+print/a.go:5:12: use of `fmt.Println` forbidden by pattern `^(fmt\.Print(|f|ln)|print|println)$` (forbidigo)

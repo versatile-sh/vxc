@@ -1,0 +1,25 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- method/a.go --
+package m
+
+import "net/http"
+
+func F() (*http.Request, error) { return http.NewRequest("GET", "http://x", nil) }
+-- status/a.go --
+package m
+
+import "net/http"
+
+func F(w http.ResponseWriter) { w.WriteHeader(200) }
+-- clean/a.go --
+package m
+
+import "net/http"
+
+func F() (*http.Request, error) { return http.NewRequest(http.MethodGet, "http://x", nil) }
+-- expected --
+method/a.go:5:58: "GET" can be replaced by http.MethodGet (usestdlibvars)
+status/a.go:5:47: "200" can be replaced by http.StatusOK (usestdlibvars)

@@ -183,6 +183,14 @@ func factAnalyzers(as []*analysis.Analyzer) []*analysis.Analyzer {
 	return closure(with)
 }
 
+func settingsFailure(name string, err error) error {
+	code := 3
+	if name == "revive" {
+		code = 7
+	}
+	return &typedapi.SettingsError{Code: code, Err: err}
+}
+
 // Configure replaces each analyzer that settings names, and its native analyzer, with the ones its settings build, and
 // fails on settings for one that takes none; the staticcheck entry replaces staticcheck.conf.
 func Configure(as []Analyzer, settings map[string]map[string]any) ([]Analyzer, error) {
@@ -191,7 +199,7 @@ func Configure(as []Analyzer, settings map[string]map[string]any) ([]Analyzer, e
 	for i := range out {
 		if _, named := settings[out[i].Name]; !named && out[i].Configure != nil {
 			if _, err := out[i].Configure(nil); err != nil {
-				return nil, err
+				return nil, settingsFailure(out[i].Name, err)
 			}
 		}
 	}
@@ -211,7 +219,7 @@ func Configure(as []Analyzer, settings map[string]map[string]any) ([]Analyzer, e
 		}
 		a, err := out[i].Configure(s)
 		if err != nil {
-			return nil, err
+			return nil, settingsFailure(name, err)
 		}
 		out[i].Analyzer = a
 		if out[i].ImportsFor != nil {

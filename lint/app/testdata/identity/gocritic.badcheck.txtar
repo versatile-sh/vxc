@@ -1,0 +1,13 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- settings --
+      enabled-checks: [nosuch]
+-- a/a.go --
+package a
+
+func F() {}
+-- expected --
+-- exit --
+3

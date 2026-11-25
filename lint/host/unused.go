@@ -6,26 +6,20 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"honnef.co/go/tools/unused"
 
+	"github.com/versatile-sh/vxc/lint/host/internal/shared"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
-
-func or(b *bool, def bool) bool {
-	if b == nil {
-		return def
-	}
-	return *b
-}
 
 func unusedLinter(s typedapi.UnusedSettings) *analysis.Analyzer {
 	d := unusedDefaults
 	unused.DefaultOptions = unused.Options{
-		FieldWritesAreUses:     or(s.FieldWritesAreUses, d.FieldWritesAreUses),
+		FieldWritesAreUses:     shared.Or(s.FieldWritesAreUses, d.FieldWritesAreUses),
 		PostStatementsAreReads: s.PostStatementsAreReads,
 		ExportedIsUsed:         d.ExportedIsUsed,
-		ExportedFieldsAreUsed:  or(s.ExportedFieldsAreUsed, d.ExportedFieldsAreUsed),
-		ParametersAreUsed:      or(s.ParametersAreUsed, d.ParametersAreUsed),
-		LocalVariablesAreUsed:  or(s.LocalVariablesAreUsed, d.LocalVariablesAreUsed),
-		GeneratedIsUsed:        or(s.GeneratedIsUsed, d.GeneratedIsUsed),
+		ExportedFieldsAreUsed:  shared.Or(s.ExportedFieldsAreUsed, d.ExportedFieldsAreUsed),
+		ParametersAreUsed:      shared.Or(s.ParametersAreUsed, d.ParametersAreUsed),
+		LocalVariablesAreUsed:  shared.Or(s.LocalVariablesAreUsed, d.LocalVariablesAreUsed),
+		GeneratedIsUsed:        shared.Or(s.GeneratedIsUsed, d.GeneratedIsUsed),
 	}
 	return unusedAnalyzer
 }

@@ -8,8 +8,12 @@ import (
 )
 
 var objectReaders = map[string]bool{
+	"errorlint":        true,
+	"gocritic":         true,
+	"gosec":            true,
 	"httpresponse":     true,
 	"ineffassign":      true,
+	"revive":           true,
 	"sigchanyzer":      true,
 	"testinggoroutine": true,
 	"unreachable":      true,

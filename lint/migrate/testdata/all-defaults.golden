@@ -1,7 +1,7 @@
 Sources
   .golangci.yml  golangci-lint v2
 
-Migrated (25)
+Migrated (35)
   depguard -> import-policy
   lll -> max-line-length
   dogsled -> blank-assign
@@ -13,32 +13,39 @@ Migrated (25)
   asciicheck -> typed: asciicheck
   bodyclose -> typed: bodyclose
   containedctx -> typed: containedctx
+  copyloopvar -> typed: copyloopvar
   durationcheck -> typed: durationcheck
   errcheck -> typed: errcheck
   errname -> typed: errname
+  errorlint -> typed: errorlint
+  forbidigo -> typed: forbidigo
+  gocritic -> typed: gocritic
   goprintffuncname -> typed: goprintffuncname
+  gosec -> typed: gosec
   gosmopolitan -> typed: gosmopolitan
   ineffassign -> typed: ineffassign
   misspell -> typed: misspell
+  modernize -> typed: modernize
+  nakedret -> typed: nakedret
   nilerr -> typed: nilerr
   nosprintfhostport -> typed: nosprintfhostport
+  revive -> typed: revive
   sloglint -> typed: sloglint
   unconvert -> typed: unconvert
   unparam -> typed: unparam
   unused -> typed: unused
+  usestdlibvars -> typed: usestdlibvars
   wastedassign -> typed: wastedassign
+  whitespace -> typed: whitespace
 
-Partial (4)
-  forbidigo -> forbid-call: the default patterns also forbid the builtins print and println, which forbid-call does not match
-  revive -> doc-comment: exported and package-comments map to doc-comment, which wants a doc comment of at most two lines on exported symbols and bans inline comments, and does not require the comment to start with the name
+Partial (2)
   godoclint -> doc-comment: checks doc comment form; vxlint also requires at most two lines and bans inline comments, and does not run the godoclint options
   nolintlint -> nolint-unused: reports a nolint directive that silences nothing, only for vxlint rules; require-specific and require-explanation are read, a malformed directive or one with a leading space is not checked
 
-Unsupported: keep running the original linter for these (2)
-  revive: its other checks are not migrated; keep running golangci-lint for them
+Unsupported: keep running the original linter for these (1)
   (every other linter): enable-all or default all turns on linters vxlint does not have
 
-Totals: migrated=25 partial=4 unsupported=2
+Totals: migrated=35 partial=2 unsupported=1
 //nolint directives keep working: vxlint reads them with the golangci-lint semantics.
 
 Proposed .vxlint.yml (dry run, add -write to create it):
@@ -51,7 +58,7 @@ rules:
   env-root: "off"
   layout: "off"
   no-init: "off"
-  forbid-call: error
+  forbid-call: "off"
   deny-import: "off"
   max-line-length: error
   blank-assign: error
@@ -61,11 +68,6 @@ rules:
   decl-groups: error
   nolint-unused: error
 options:
-  forbid-call:
-    patterns:
-      - match: ^(fmt\.Print(|f|ln)|print|println)$
-    exclude-dirs: []
-    exclude-files: []
   import-policy:
     policies: {}
   decl-groups: {}
@@ -75,19 +77,29 @@ typed:
   - asciicheck
   - bodyclose
   - containedctx
+  - copyloopvar
   - durationcheck
   - errcheck
   - errname
+  - errorlint
+  - forbidigo
+  - gocritic
   - goprintffuncname
+  - gosec
   - gosmopolitan
   - govet
   - ineffassign
   - misspell
+  - modernize
+  - nakedret
   - nilerr
   - nosprintfhostport
+  - revive
   - sloglint
   - staticcheck
   - unconvert
   - unparam
   - unused
+  - usestdlibvars
   - wastedassign
+  - whitespace

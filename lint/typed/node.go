@@ -26,6 +26,7 @@ import (
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/typed/internal/gcshallow"
+	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
 const schema = "vxlint-typed-6"
@@ -559,7 +560,11 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 						return
 					}
 					p := fset.Position(d.Pos)
-					found[i] = append(found[i], finding{File: n.sourcePath(p.Filename), Line: p.Line, Col: p.Column, Offset: p.Offset, Rule: n.g.report[a], Message: d.Message})
+					col := p.Column
+					if d.Category == typedapi.LineOnly {
+						col = 0
+					}
+					found[i] = append(found[i], finding{File: n.sourcePath(p.Filename), Line: p.Line, Col: col, Offset: p.Offset, Rule: n.g.report[a], Message: d.Message})
 					for k, r := range d.Related {
 						rp := p
 						if q := fset.Position(r.Pos); q.Filename == p.Filename {

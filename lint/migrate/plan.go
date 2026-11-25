@@ -29,8 +29,6 @@ type Item struct {
 	Note   string `json:"note,omitempty"`
 }
 
-type pattern struct{ match, message string }
-
 type denied struct{ pkg, message string }
 
 type denyList struct {
@@ -41,12 +39,12 @@ type denyList struct {
 
 type plan struct {
 	delegateGaps bool
+	cfgDir       string
+	modRoot      string
+	pathMode     string
 	typedOpts    map[string]map[string]any
 	delegate     []string
 	levels       map[string]string
-	forbid       []pattern
-	forbidSet    bool
-	noTests      bool
 	denyOn       bool
 	policy       *outImportPolicy
 	deny         []denyList

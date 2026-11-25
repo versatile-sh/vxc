@@ -209,6 +209,9 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	typedErrors := 0
 	if typedRun != nil {
 		tr, err := typedRun()
+		if se, ok := errors.AsType[*typedapi.SettingsError](err); ok {
+			return configError{err: se, code: se.Code}
+		}
 		if err != nil {
 			return err
 		}
@@ -379,7 +382,7 @@ func (t Tool) Main(name string, args []string, out, errOut io.Writer) int {
 	}
 	if ce, ok := errors.AsType[configError](err); ok {
 		fmt.Fprintln(errOut, ce)
-		return configErrorStatus
+		return ce.status()
 	}
 	fmt.Fprintln(errOut, err)
 	return 2

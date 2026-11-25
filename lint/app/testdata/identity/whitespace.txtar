@@ -1,0 +1,27 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- leading/a.go --
+package m
+
+func F() int {
+
+	return 1
+}
+-- trailing/a.go --
+package m
+
+func F() int {
+	return 1
+
+}
+-- clean/a.go --
+package m
+
+func F() int {
+	return 1
+}
+-- expected --
+leading/a.go:3:15: unnecessary leading newline (whitespace)
+trailing/a.go:6:1: unnecessary trailing newline (whitespace)

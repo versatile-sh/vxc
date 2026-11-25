@@ -76,22 +76,16 @@ linters:
 ```yaml tab=".vxlint.yml"
 # yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
 rules:
-  doc-comment: error
+  doc-comment: "off"
   adr-ref: "off"
   clock-seam: "off"
   env-root: "off"
   layout: "off"
   no-init: error
-  forbid-call: error
+  forbid-call: "off"
   deny-import: "off"
   import-policy: error
 options:
-  forbid-call:
-    patterns:
-      - match: ^fmt\.Print.*$
-        message: use the injected logger
-    exclude-dirs: []
-    exclude-files: []
   import-policy:
     policies:
       logger:
@@ -100,13 +94,23 @@ options:
             desc: use log/slog
 exclusions:
   - linters:
-      - forbid-call
+      - forbidigo
     path: cmd/
   - linters:
-      - doc-comment
+      - revive
     text: should have comment
 typed:
   - errcheck
+  - forbidigo
+  - revive
+typed-options:
+  forbidigo:
+    forbid:
+      - msg: use the injected logger
+        pattern: ^fmt\.Print.*$
+  revive:
+    rules:
+      - name: exported
 ```
 
 The dry run prints the report, then the proposed file:
@@ -116,41 +120,34 @@ $ vxlint migrate .
 Sources
   .golangci.yml  golangci-lint v2
 
-Migrated (4)
+Migrated (5)
   gochecknoinits -> no-init
-  forbidigo -> forbid-call
   depguard -> import-policy
   errcheck -> typed: errcheck
+  forbidigo -> typed: forbidigo
+  revive -> typed: revive
 
-Partial (1)
-  revive -> doc-comment: exported map to doc-comment, which wants a doc comment of at most two lines on exported symbols and bans inline comments, and does not require the comment to start with the name
+Partial (0)
 
-Unsupported: keep running the original linter for these (1)
-  revive: its other checks are not migrated; keep running golangci-lint for them
+Unsupported: keep running the original linter for these (0)
 
-Totals: migrated=4 partial=1 unsupported=1
+Totals: migrated=5 partial=0 unsupported=0
 //nolint directives keep working: vxlint reads them with the golangci-lint semantics.
 
 Proposed .vxlint.yml (dry run, add -write to create it):
 
 # yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
 rules:
-  doc-comment: error
+  doc-comment: "off"
   adr-ref: "off"
   clock-seam: "off"
   env-root: "off"
   layout: "off"
   no-init: error
-  forbid-call: error
+  forbid-call: "off"
   deny-import: "off"
   import-policy: error
 options:
-  forbid-call:
-    patterns:
-      - match: ^fmt\.Print.*$
-        message: use the injected logger
-    exclude-dirs: []
-    exclude-files: []
   import-policy:
     policies:
       logger:
@@ -159,13 +156,23 @@ options:
             desc: use log/slog
 exclusions:
   - linters:
-      - forbid-call
+      - forbidigo
     path: cmd/
   - linters:
-      - doc-comment
+      - revive
     text: should have comment
 typed:
   - errcheck
+  - forbidigo
+  - revive
+typed-options:
+  forbidigo:
+    forbid:
+      - msg: use the injected logger
+        pattern: ^fmt\.Print.*$
+  revive:
+    rules:
+      - name: exported
 $ echo $?
 0
 ```
@@ -194,22 +201,9 @@ $ vxlint migrate -format json .
     },
     {
       "source": ".golangci.yml",
-      "linter": "forbidigo",
-      "rule": "forbid-call",
-      "status": "migrated"
-    },
-    {
-      "source": ".golangci.yml",
       "linter": "depguard",
       "rule": "import-policy",
       "status": "migrated"
-    },
-    {
-      "source": ".golangci.yml",
-      "linter": "revive",
-      "rule": "doc-comment",
-      "status": "partial",
-      "note": "exported map to doc-comment, which wants a doc comment of at most two lines on exported symbols and bans inline comments, and does not require the comment to start with the name"
     },
     {
       "source": ".golangci.yml",
@@ -219,18 +213,24 @@ $ vxlint migrate -format json .
     },
     {
       "source": ".golangci.yml",
+      "linter": "forbidigo",
+      "rule": "typed: forbidigo",
+      "status": "migrated"
+    },
+    {
+      "source": ".golangci.yml",
       "linter": "revive",
-      "status": "unsupported",
-      "note": "its other checks are not migrated; keep running golangci-lint for them"
+      "rule": "typed: revive",
+      "status": "migrated"
     }
   ],
   "counts": {
-    "migrated": 4,
-    "partial": 1,
-    "unsupported": 1
+    "migrated": 5,
+    "partial": 0,
+    "unsupported": 0
   },
   "target": ".vxlint.yml",
-  "config": "# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json\nrules:\n  doc-comment: error\n  adr-ref: \"off\"\n  clock-seam: \"off\"\n  env-root: \"off\"\n  layout: \"off\"\n  no-init: error\n  forbid-call: error\n  deny-import: \"off\"\n  import-policy: error\noptions:\n  forbid-call:\n    patterns:\n      - match: ^fmt\\.Print.*$\n        message: use the injected logger\n    exclude-dirs: []\n    exclude-files: []\n  import-policy:\n    policies:\n      logger:\n        deny:\n          - pkg: github.com/sirupsen/logrus\n            desc: use log/slog\nexclusions:\n  - linters:\n      - forbid-call\n    path: cmd/\n  - linters:\n      - doc-comment\n    text: should have comment\ntyped:\n  - errcheck\n",
+  "config": "# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json\nrules:\n  doc-comment: \"off\"\n  adr-ref: \"off\"\n  clock-seam: \"off\"\n  env-root: \"off\"\n  layout: \"off\"\n  no-init: error\n  forbid-call: \"off\"\n  deny-import: \"off\"\n  import-policy: error\noptions:\n  import-policy:\n    policies:\n      logger:\n        deny:\n          - pkg: github.com/sirupsen/logrus\n            desc: use log/slog\nexclusions:\n  - linters:\n      - forbidigo\n    path: cmd/\n  - linters:\n      - revive\n    text: should have comment\ntyped:\n  - errcheck\n  - forbidigo\n  - revive\ntyped-options:\n  forbidigo:\n    forbid:\n      - msg: use the injected logger\n        pattern: ^fmt\\.Print.*$\n  revive:\n    rules:\n      - name: exported\n",
   "written": false
 }
 $ echo $?

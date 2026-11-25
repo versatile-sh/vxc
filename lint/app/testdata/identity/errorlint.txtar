@@ -1,0 +1,44 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- compare/a.go --
+package m
+
+import "io"
+
+func F(err error) bool { return err == io.EOF }
+-- wrap/a.go --
+package m
+
+import "fmt"
+
+func F(err error) error { return fmt.Errorf("read: %v", err) }
+-- assert/a.go --
+package m
+
+import "os"
+
+func F(err error) bool {
+	_, ok := err.(*os.PathError)
+	return ok
+}
+-- clean/a.go --
+package m
+
+import (
+	"errors"
+	"fmt"
+	"io"
+)
+
+func F(err error) error {
+	if errors.Is(err, io.EOF) {
+		return nil
+	}
+	return fmt.Errorf("read: %w", err)
+}
+-- expected --
+assert/a.go:6:11: type assertion on error will fail on wrapped errors. Use errors.As to check for specific errors (errorlint)
+compare/a.go:5:33: comparing with == will fail on wrapped errors. Use errors.Is to check for a specific error (errorlint)
+wrap/a.go:5:57: non-wrapping format verb for fmt.Errorf. Use `%w` to format errors (errorlint)

@@ -6,14 +6,15 @@ source: "docs/configuration.md"
 
 {/* i18n-meta:ea1c9b6dd0af */}
 
-{/* i18n-section:0e34a35adf0f */}
+{/* i18n-section:498b70beb548 */}
 
 | Código de saída | Significado |
 |---|---|
 | 0 | Nenhum achado de severidade `error` (pode haver avisos) |
 | 1 | Pelo menos um achado de severidade `error`, ou mais avisos do que `-max-warnings N` (quando N é 0 ou mais), e nenhuma falha |
 | 2 | Uma falha, quaisquer que sejam os achados: veja abaixo |
-| 3 | Um erro numa configuração do golangci-lint que o vxlint lê (`.golangci.yml`, `.yaml`, `.toml`, `.json`), como o golangci-lint 2.15.0 sai: veja abaixo |
+| 3 | Um erro numa configuração do golangci-lint que o vxlint lê (`.golangci.yml`, `.yaml`, `.toml`, `.json`), como o golangci-lint 2.15.0 sai: veja abaixo; ou uma configuração de um linter hospedado que ele recusa (`gocritic`, `forbidigo`), informada pela própria execução |
+| 7 | Uma configuração de `revive` que o golangci-lint 2.15.0 recusa (uma regra desconhecida, um argumento que a regra não consegue ler), como ele sai |
 
 Uma configuração do golangci-lint lida diretamente define o código de uma execução com achados por `run.issues-exit-code`, como o golangci-lint faz: `0` sai com 0 com os achados impressos, qualquer outro valor sai com ele (o sistema guarda os 8 bits baixos, então `-1` dá 255), e o valor é decodificado como o golangci-lint 2.15.0 o decodifica (`2.5` é 2, `true` é 1, `false` e `""` são 0, `"0x10"` é 16). Um valor que o golangci-lint recusa (`abc`, `"2.5"`, uma lista) é um erro de configuração, saída 3. Os linters delegados rodam com `--issues-exit-code=1`, então seus achados se juntam sob o mesmo código. O `vxlint migrate` lista um valor diferente de 1 como não suportado: o `vxc.yml` não tem essa configuração.
 

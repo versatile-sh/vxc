@@ -59,7 +59,23 @@ type Outcome struct {
 type Reply struct {
 	Outcome Outcome
 	Err     string
+	Code    int `json:",omitempty"`
 }
+
+// LineOnly is the diagnostic category of a finding that golangci-lint prints as file:line, without a column.
+const LineOnly = "vxc:line-only"
+
+// SettingsError is an invalid linters.settings entry of a hosted linter, with the exit status golangci-lint gives it.
+type SettingsError struct {
+	Code int
+	Err  error
+}
+
+// Error is the message of the settings error.
+func (e *SettingsError) Error() string { return e.Err.Error() }
+
+// Unwrap returns the settings error itself, without the exit status.
+func (e *SettingsError) Unwrap() error { return e.Err }
 
 // Host is the typed engine linked into a binary: it runs one request, or serves requests on a socket until idle.
 type Host interface {
@@ -180,6 +196,9 @@ func Respond(in io.Reader, out io.Writer, run func(Request) (Outcome, error)) (s
 		o, err := run(r)
 		if err != nil {
 			rep.Err = err.Error()
+			if se, ok := errors.AsType[*SettingsError](err); ok {
+				rep.Code = se.Code
+			}
 		}
 		rep.Outcome = o
 	}
@@ -196,6 +215,9 @@ func Ask(w io.Writer, rd io.Reader, r Request) (Outcome, error) {
 		return Outcome{}, err
 	}
 	if rep.Err != "" {
+		if rep.Code != 0 {
+			return Outcome{}, &SettingsError{Code: rep.Code, Err: errors.New(rep.Err)}
+		}
 		return Outcome{}, errors.New(rep.Err)
 	}
 	return rep.Outcome, nil

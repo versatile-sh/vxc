@@ -37,9 +37,16 @@ func (p *plan) presets(d *doc, names []string, applied map[string]string) {
 			}
 			return
 		}
-		for _, r := range rules {
-			ex, _ := exclusionOf(d, map[string]any{"linters": []any{r.linter}, "text": r.text}, applied)
-			p.drops = append(p.drops, ex)
+		p.presetRules(d, "", rules, applied)
+	}
+}
+
+func (p *plan) presetRules(d *doc, linter string, rules []presetRule, applied map[string]string) {
+	for _, r := range rules {
+		if linter != "" && r.linter != linter {
+			continue
 		}
+		ex, _ := exclusionOf(d, map[string]any{"linters": []any{r.linter}, "text": r.text}, applied)
+		p.drops = append(p.drops, ex)
 	}
 }

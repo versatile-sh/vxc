@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -20,7 +21,7 @@ var knownDivergences = map[string]string{}
 
 var identityMarker = regexp.MustCompile(`(?m)^-- (.+) --\n`)
 
-func splitTxtar(src string) (files map[string]string, expected string) {
+func splitCase(src string) (files map[string]string, expected string, exit string) {
 	files = map[string]string{}
 	idx := identityMarker.FindAllStringSubmatchIndex(src, -1)
 	for i, m := range idx {
@@ -29,13 +30,16 @@ func splitTxtar(src string) (files map[string]string, expected string) {
 			end = idx[i+1][0]
 		}
 		name, body := src[m[2]:m[3]], src[m[1]:end]
-		if name == "expected" {
+		switch name {
+		case "expected":
 			expected = body
-		} else {
+		case "exit":
+			exit = strings.TrimSpace(body)
+		default:
 			files[name] = body
 		}
 	}
-	return files, expected
+	return files, expected, exit
 }
 
 func TestHostedIdentity(t *testing.T) {
@@ -44,8 +48,9 @@ func TestHostedIdentity(t *testing.T) {
 		t.Fatalf("no identity cases: %v", err)
 	}
 	for _, p := range paths {
-		linter := strings.TrimSuffix(filepath.Base(p), ".txtar")
-		t.Run(linter, func(t *testing.T) {
+		name := strings.TrimSuffix(filepath.Base(p), ".txtar")
+		linter, _, _ := strings.Cut(name, ".")
+		t.Run(name, func(t *testing.T) {
 			if testing.Short() {
 				t.Skip("runs the typed host on a module per linter")
 			}
@@ -56,7 +61,9 @@ func TestHostedIdentity(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			files, expected := splitTxtar(string(src))
+			files, expected, exit := splitCase(string(src))
+			settings := files["settings"]
+			delete(files, "settings")
 			dir := t.TempDir()
 			for name, body := range files {
 				full := filepath.Join(dir, name)
@@ -67,15 +74,26 @@ func TestHostedIdentity(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			cfg := "version: \"2\"\nlinters:\n  default: none\n  enable: [" + linter + "]\n  exclusions:\n    generated: disable\nissues:\n  max-issues-per-linter: 0\n  max-same-issues: 0\n  uniq-by-line: false\n"
+			cfg := "version: \"2\"\nlinters:\n  default: none\n  enable: [" + linter + "]\n"
+			if settings != "" {
+				cfg += "  settings:\n    " + linter + ":\n" + settings
+			}
+			cfg += "  exclusions:\n    generated: disable\nissues:\n  max-issues-per-linter: 0\n  max-same-issues: 0\n  uniq-by-line: false\n"
 			if err := os.WriteFile(filepath.Join(dir, ".golangci.yml"), []byte(cfg), 0o600); err != nil {
 				t.Fatal(err)
 			}
 			var out, errOut bytes.Buffer
 			t.Chdir(dir)
-			err = app.Tool{Host: typedhost.Host{}}.Lint([]string{"-delegate=false", "-no-cache", "."}, &out, &errOut)
-			if err != nil && !strings.Contains(err.Error(), "findings") {
-				t.Fatalf("vxlint: %v\n%s", err, errOut.String())
+			wantExit := "0"
+			if expected != "" {
+				wantExit = "1"
+			}
+			if exit != "" {
+				wantExit = exit
+			}
+			code := app.Tool{Host: typedhost.Host{}}.Main("vxlint", []string{"-delegate=false", "-no-cache", "."}, &out, &errOut)
+			if strconv.Itoa(code) != wantExit {
+				t.Fatalf("vxlint exit %d, golangci-lint %s:\n%s", code, wantExit, errOut.String())
 			}
 			got := normalise(out.String(), linter)
 			if got == expected {

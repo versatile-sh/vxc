@@ -1,0 +1,40 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- unhandled/a.go --
+package m
+
+import "os"
+
+func F() { os.Remove("x") }
+-- perms/a.go --
+package m
+
+import "os"
+
+func F() error { return os.WriteFile("x", nil, 0o644) }
+-- md5/a.go --
+package m
+
+import "crypto/md5"
+
+func F(b []byte) [16]byte { return md5.Sum(b) }
+-- include/a.go --
+package m
+
+import "os"
+
+func F(p string) ([]byte, error) { return os.ReadFile(p) }
+-- clean/a.go --
+package m
+
+import "crypto/sha256"
+
+func F(b []byte) [32]byte { return sha256.Sum256(b) }
+-- expected --
+include/a.go:5:43: G304: Potential file inclusion via variable (gosec)
+md5/a.go:3:8: G501: Blocklisted import crypto/md5: weak cryptographic primitive (gosec)
+md5/a.go:5:36: G401: Use of weak cryptographic primitive (gosec)
+perms/a.go:5:25: G306: Expect WriteFile permissions to be 0600 or less (gosec)
+unhandled/a.go:5:12: G104: Errors unhandled (gosec)

@@ -12,6 +12,7 @@ import (
 	"golang.org/x/tools/go/packages"
 	"mvdan.cc/unparam/check"
 
+	"github.com/versatile-sh/vxc/lint/host/internal/shared"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
@@ -98,11 +99,4 @@ func lparens(pass *analysis.Pass, hits []token.Position) []token.Pos {
 	return out
 }
 
-func fileIndex(pass *analysis.Pass) map[string]*token.File {
-	files := map[string]*token.File{}
-	for _, f := range pass.Files {
-		tf := pass.Fset.File(f.Pos())
-		files[tf.Name()] = tf
-	}
-	return files
-}
+func fileIndex(pass *analysis.Pass) map[string]*token.File { return shared.Files(pass) }

@@ -179,9 +179,9 @@
    "default": false,
    "deprecated": false,
    "uses": 151,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed copyloopvar",
+   "note": "`check-alias` read through `typed-options`"
   },
   {
    "name": "cyclop",
@@ -395,9 +395,9 @@
    "default": false,
    "deprecated": false,
    "uses": 144,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed errorlint",
+   "note": "all six keys read through `typed-options`; the allowed-errors lists are kept per configuration"
   },
   {
    "name": "exhaustive",
@@ -485,9 +485,9 @@
    "default": false,
    "deprecated": false,
    "uses": 99,
-   "status": "partial",
-   "vxlint": "forbid-call",
-   "note": "patterns and messages; not yet: the `pkg` filter of a pattern; `analyze-types` resolves by import name only; a `.golangci.yml` read directly delegates it to golangci-lint when its options go beyond the native rule"
+   "status": "hosted",
+   "vxlint": "typed forbidigo, forbid-call",
+   "note": "`forbid` (`pattern`, `pkg`, `msg`), `exclude-godoc-examples` and `analyze-types` read through `typed-options`; a `.golangci.yml` always runs the hosted forbidigo, the native `forbid-call` serves vxc's own config"
   },
   {
    "name": "forcetypeassert",
@@ -701,9 +701,9 @@
    "default": false,
    "deprecated": false,
    "uses": 185,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed gocritic",
+   "note": "the 34 default checks and `enabled-checks`, `disabled-checks`, `enable-all`, `disable-all`, `enabled-tags`, `disabled-tags` and per-checker `settings` read through `typed-options`; ruleguard `rules` with `${config-path}` and `${base-path}` resolved by `run.relative-path-mode` when a `.golangci.yml` is read directly"
   },
   {
    "name": "gocyclo",
@@ -845,9 +845,9 @@
    "default": false,
    "deprecated": false,
    "uses": 115,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed modernize",
+   "note": "`disable` read through `typed-options`; the 26 analyzers of the suite at x/tools v0.53.0 (golangci-lint pins v0.52.0, divergence `modernize-x-tools`), messages prefixed with the analyzer name as golangci-lint does"
   },
   {
    "name": "gomoddirectives",
@@ -935,9 +935,9 @@
    "default": false,
    "deprecated": false,
    "uses": 173,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed gosec",
+   "note": "`includes`, `excludes`, `severity`, `confidence` (an invalid level warns and falls back to low, as golangci-lint does), `concurrency` (accepted, no effect in-process) and `config` (global and per-rule) read through `typed-options`; AST rules and SSA analyzers"
   },
   {
    "name": "gosmopolitan",
@@ -1277,9 +1277,9 @@
    "default": false,
    "deprecated": false,
    "uses": 143,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed nakedret",
+   "note": "`max-func-lines` read through `typed-options`"
   },
   {
    "name": "nestif",
@@ -1601,9 +1601,9 @@
    "default": false,
    "deprecated": false,
    "uses": 218,
-   "status": "partial",
-   "vxlint": "doc-comment",
-   "note": "`exported` and `package-comments` map to doc-comment; the other rules are missing; a `.golangci.yml` read directly delegates it to golangci-lint when its options go beyond the native rule"
+   "status": "hosted",
+   "vxlint": "typed revive",
+   "note": "every rule with `rules` (`name`, `arguments`, `disabled`, `exclude`, `severity`), `enable-all-rules`, `enable-default-rules`, `confidence`, `directives`, `error-code`, `max-open-files`, `severity` and `warning-code` read through `typed-options`; findings as `rule: text`"
   },
   {
    "name": "rowserrcheck",
@@ -1907,9 +1907,9 @@
    "default": false,
    "deprecated": false,
    "uses": 109,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed usestdlibvars",
+   "note": "every golangci-lint key read through `typed-options`"
   },
   {
    "name": "usetesting",
@@ -1979,9 +1979,9 @@
    "default": false,
    "deprecated": false,
    "uses": 164,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed whitespace",
+   "note": "`multi-if` and `multi-func` read through `typed-options`"
   },
   {
    "name": "wrapcheck",

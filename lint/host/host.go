@@ -18,6 +18,10 @@ import (
 	"github.com/timakin/bodyclose/passes/bodyclose"
 	"golang.org/x/tools/go/analysis"
 
+	errorlinthost "github.com/versatile-sh/vxc/lint/host/errorlint"
+	gocritichost "github.com/versatile-sh/vxc/lint/host/gocritic"
+	gosechost "github.com/versatile-sh/vxc/lint/host/gosec"
+	revivehost "github.com/versatile-sh/vxc/lint/host/revive"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
@@ -34,18 +38,28 @@ var Linters = []Linter{
 	named("asciicheck", asciicheck.NewAnalyzer()),
 	configurable("bodyclose", bodycloseLinter),
 	named("containedctx", containedctx.Analyzer),
+	checked("copyloopvar", copyloopvarLinter),
 	named("durationcheck", durationcheck.Analyzer),
 	configurable("errcheck", errcheckLinter),
 	named("errname", errname.New()),
+	checked("errorlint", errorlinthost.Linter),
+	checked("forbidigo", forbidigoLinter),
+	checked("gocritic", gocritichost.Linter),
 	named("goprintffuncname", printffuncname.Analyzer),
+	checked("gosec", gosechost.Linter),
 	configurable("ineffassign", ineffassignLinter),
 	checked("misspell", misspellLinter),
+	checked("modernize", modernizeLinter),
+	checked("nakedret", nakedretLinter),
 	named("nilerr", nilerr.Analyzer),
 	named("nosprintfhostport", hostport.Analyzer),
+	checked("revive", revivehost.Linter),
 	configurable("unconvert", unconvertLinter),
 	configurable("unparam", unparamLinter),
 	configurable("unused", unusedLinter),
+	checked("usestdlibvars", usestdlibvarsLinter),
 	named("wastedassign", wastedassign.Analyzer),
+	checked("whitespace", whitespaceLinter),
 }
 
 func bodycloseLinter(s typedapi.BodycloseSettings) *analysis.Analyzer {

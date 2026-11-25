@@ -1,0 +1,63 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- settings --
+      rules:
+        - name: unhandled-error
+        - name: string-of-int
+        - name: time-equal
+        - name: modifies-value-receiver
+-- withimport/a.go --
+package withimport
+
+import (
+	"os"
+	"time"
+)
+
+type T struct{ x int }
+
+func (t T) M() { t.x = 1 }
+
+func g() error { return nil }
+
+func F(i int, a, b time.Time) {
+	g()
+	os.Chmod("x", 0o600)
+	os.Remove("y")
+	_ = string(i)
+	_ = a == b
+}
+-- noimport/a.go --
+package noimport
+
+type T struct{ x int }
+
+func (t T) M() { t.x = 1 }
+
+func g() error { return nil }
+
+func F(i int) {
+	g()
+	_ = string(i)
+}
+-- localimport/a.go --
+package localimport
+
+import "example.com/m/noimport"
+
+func g() error { return nil }
+
+func F(i int) {
+	g()
+	_ = string(i)
+	_ = noimport.T{}
+}
+-- expected --
+localimport/a.go:8:2: unhandled-error: Unhandled error in call to function g (revive)
+localimport/a.go:9:6: string-of-int: dubious conversion of an integer into a string, use strconv.Itoa (revive)
+noimport/a.go:10:2: unhandled-error: Unhandled error in call to function g (revive)
+noimport/a.go:11:6: string-of-int: dubious conversion of an integer into a string, use strconv.Itoa (revive)
+noimport/a.go:5:18: modifies-value-receiver: suspicious assignment to a by-value method receiver (revive)
+withimport/a.go:10:18: modifies-value-receiver: suspicious assignment to a by-value method receiver (revive)

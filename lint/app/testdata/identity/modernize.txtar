@@ -1,0 +1,40 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- rangeint/a.go --
+package m
+
+func F() int {
+	n := 0
+	for i := 0; i < 10; i++ {
+		n += i
+	}
+	return n
+}
+-- minmax/a.go --
+package m
+
+func F(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
+}
+-- any/a.go --
+package m
+
+func F(x interface{}) {}
+-- clean/a.go --
+package m
+
+func F() int {
+	n := 0
+	for i := range 10 {
+		n += i
+	}
+	return min(n, 5)
+}
+-- expected --
+any/a.go:3:10: any: interface{} can be replaced by any (modernize)
+rangeint/a.go:5:6: rangeint: for loop can be modernized using range over int (modernize)

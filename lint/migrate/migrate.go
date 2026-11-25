@@ -180,12 +180,12 @@ func migrate(dir, modRoot string, always bool) (*Result, error) {
 
 func migrateAt(dir, modRoot string, always bool, file string) (*Result, error) {
 	dirs := dirsOf(dir, modRoot)
-	absDir, _ := filepath.Abs(dir)
+	dirAbs, _ := filepath.Abs(dir)
 	rel := func(p string) string {
 		if ap, err := filepath.Abs(p); err == nil {
 			p = ap
 		}
-		if r, err := filepath.Rel(absDir, p); err == nil {
+		if r, err := filepath.Rel(dirAbs, p); err == nil {
 			return filepath.ToSlash(r)
 		}
 		return p
@@ -229,6 +229,7 @@ func migrateAt(dir, modRoot string, always bool, file string) (*Result, error) {
 	}
 	if g != "" {
 		rootDir = filepath.Dir(g)
+		p.cfgDir, p.modRoot = absDir(rootDir), absDir(modRoot)
 		p.configDir, p.baseDir = rootDir, dir
 		if filepath.Base(rootDir) == "lint" && filepath.Base(filepath.Dir(rootDir)) == ".config" {
 			rootDir = filepath.Dir(filepath.Dir(rootDir))
@@ -421,4 +422,11 @@ func report(out io.Writer, format string, r *Result) error {
 		fmt.Fprintf(out, "\nProposed %s (dry run, add -write to create it):\n\n%s", r.Target, r.Config)
 	}
 	return nil
+}
+
+func absDir(d string) string {
+	if a, err := filepath.Abs(d); err == nil {
+		return a
+	}
+	return d
 }
