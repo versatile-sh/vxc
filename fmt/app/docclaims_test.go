@@ -88,7 +88,7 @@ func claims() []claim {
 				t.Fatalf("got %q %v", out, err)
 			}
 		}},
-		{doc, "| `-w` | Rewrite those files in place (atomically, keeping their mode; a symbolic link named on the command line is followed, so its target is rewritten and the link stays); with `-l`, also list them |", func(t *testing.T) {
+		{doc, "| `-w` | Rewrite those files in place (in the same inode, as gofmt does, so every hard link to a file sees the new text; keeping their mode; a symbolic link named on the command line is followed, so its target is rewritten and the link stays; as gofmt does, a backup `<name>.<random>` is written beside the file first, the original is restored if the write fails, and the backup is removed on success); with `-l`, also list them |", func(t *testing.T) {
 			t.Helper()
 			tr := newTree(t, map[string]string{"a.go": messy, "b.go": clean})
 			if err := os.Chmod("a.go", 0o640); err != nil {
