@@ -1,0 +1,6 @@
+package p
+
+func tt() {
+	_ = 1 //nolint:errcheck
+	g()
+}

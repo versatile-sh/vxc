@@ -1,0 +1,8 @@
+//go:build !never
+
+//nolint:errcheck
+package p
+
+func i() {
+	g()
+}

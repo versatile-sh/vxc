@@ -1,0 +1,101 @@
+package p
+
+func g() error { return nil }
+
+func nestedInline() {
+	//nolint:errcheck
+	if true {
+		g() //nolint:errcheck
+	}
+}
+
+func nestedInlineSecond() {
+	//nolint:errcheck
+	if true {
+		g() //nolint:errcheck
+		g()
+	}
+}
+
+func nestedInlineOther() {
+	//nolint:errcheck
+	if true {
+		g()
+		g() //nolint:errcheck
+	}
+}
+
+func nestedInlineBoth() {
+	//nolint:errcheck
+	if true {
+		g() //nolint:errcheck
+		_ = 1
+		g()
+	}
+}
+
+func nestedOwnLine() {
+	//nolint:errcheck
+	if true {
+		//nolint:errcheck
+		g()
+	}
+}
+
+func stacked() {
+	//nolint:errcheck
+	//nolint:errcheck
+	g()
+}
+
+func ownLineAndInline() {
+	//nolint:errcheck
+	g() //nolint:errcheck
+}
+
+func outerBareInnerNamed() {
+	//nolint
+	if true {
+		g() //nolint:errcheck
+	}
+}
+
+func outerNamedInnerBare() {
+	//nolint:errcheck
+	if true {
+		g() //nolint
+	}
+}
+
+func innerOther() {
+	//nolint:errcheck
+	if true {
+		g() //nolint:govet
+	}
+}
+
+func insideUsedOwnLine() {
+	//nolint:errcheck
+	if true {
+		g()
+		_ = 1 //nolint:errcheck
+		_ = 2 //nolint:errcheck
+	}
+	_ = 3 //nolint:errcheck
+}
+
+func insideUnusedOwnLine() {
+	//nolint:errcheck
+	if true {
+		_ = 1 //nolint:errcheck
+	}
+	_ = 3 //nolint:errcheck
+}
+
+func insideBare() {
+	//nolint
+	if true {
+		g()
+		_ = 1 //nolint:errcheck
+	}
+}
