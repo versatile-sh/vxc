@@ -36,7 +36,7 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 - clock-seam e env-root compartilham um único modelo de escopo, então um import com ponto (dot import) não reporta mais declarações, e todo nome de importação de `os` conta.
 - `gvlint -rules a,b` seleciona regras, `-h` sai com código 0 e argumentos extras são rejeitados; erros de carregamento são ordenados.
 
-{/* i18n-section:974546bf222b */}
+{/* i18n-section:f3d39223c89b */}
 
 ### Corrigido
 
@@ -45,6 +45,7 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 - O vxfmt não entra mais em pânico em um arquivo cujo último import tem comentário no fim da linha e nenhuma quebra de linha final, quando o gci não segue outro formatador na passada única (`package A\nimport""//0\nimport""//0000000000000000`): a checagem de limpeza da passada única lia um byte além do fim do código-fonte e agora envia o arquivo à cadeia de formatadores, como o golangci-lint faz com o gofmt antes. Com o gci sozinho, o próprio golangci-lint 2.15.0 entra em pânico nessa entrada e o vxfmt informa a mesma recusa. Achado pelo `FuzzPipeline`, cujo corpus agora guarda a entrada.
 - Um `.golangci.yml` lido diretamente, e o `vxlint migrate`, aplicam `linters.exclusions.presets` como o golangci-lint 2.15.0 faz: `comments`, `std-error-handling`, `common-false-positives` e `legacy` adicionam cada um suas regras de exclusão fixas (linter e texto da mensagem) a `exclusions`, então por exemplo `std-error-handling` descarta achados do errcheck em `Close`, `os.Remove` e nas funções de impressão, que o vxlint reportava. Um preset desconhecido é um erro de configuração (saída 2).
 - Uma regra de exclusão que nomeia um linter tipado (`errcheck`, `govet`, ...) é aplicada aos seus achados, e `path-except`, `text` e `source` funcionam para linters tipados e nativos, como no golangci-lint 2.15.0: um `.golangci.yml` lido diretamente, `vxlint migrate` e a nova chave `exclusions` de `.vxlint.yml` (`linters`, `path`, `path-except`, `text`, `source`). Antes, tal regra era ignorada sem mensagem e os achados permaneciam (184 de 432 configurações reais têm uma). Uma regra que o golangci-lint recusa (um só campo, `path` com `path-except`, uma expressão que não compila) é um erro. Verificado contra o golangci-lint 2.15.0 em 23 fixtures e 5 casos de erro.
+- Uma regra de exclusão de um `.golangci.yml` v1 casa `text` e `source` sem diferenciar maiúsculas de minúsculas, como o golangci-lint 2.15.0 faz, a menos que `issues.exclude-case-sensitive` seja true: `DON'T USE` remove `don't use`. `path` continua diferenciando maiúsculas de minúsculas.
 
 {/* i18n-section:0dce369f9263 */}
 
