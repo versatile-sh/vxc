@@ -52,7 +52,7 @@ Comparison note: a named file with the `// Code generated ... DO NOT EDIT.` line
 
 ## golangci-fmt-empty-file
 
-Peer: golangci-lint 2.15.0 fmt with goimports (`goimports-embedded`). Standalone goimports, gofmt and vxfmt read an empty file as nothing to format and exit 0. golangci-lint fmt fails on it with `failed to parse file: expected 'package', found 'EOF'`. Files that do not parse at all are not compared with `goimports-embedded`: golangci-lint fmt logs a warning and leaves them untouched with exit 0 where goimports and vxfmt fail.
+Peer: golangci-lint 2.15.0 fmt with goimports (`goimports-embedded`). Standalone goimports, gofmt and vxfmt read an empty file as nothing to format and exit 0. golangci-lint fmt fails on it with `failed to parse file: expected 'package', found 'EOF'`. With gci among the formatters, vxfmt follows golangci-lint fmt on a file that does not parse: one `level=warning` line per failing formatter on standard error, the file untouched and not cached, exit 0 (a file with no package clause still exits 2, golangci-lint exits 3). Without gci, files that do not parse are not compared with `goimports-embedded`: golangci-lint fmt logs a warning and leaves them untouched with exit 0 where goimports and vxfmt fail.
 
 Comparison note: on an empty `.go` file vxfmt exits 0 with no output; golangci-lint fmt exits with an error.
 
