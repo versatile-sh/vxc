@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -119,6 +120,14 @@ func envTestFlags(goflags string) []string {
 		}
 	}
 	return out
+}
+
+func linkGoFlags(goflags string) string {
+	if strings.ContainsAny(goflags, "'\"") {
+		return goflags
+	}
+	run := envTestFlags(goflags)
+	return strings.Join(slices.DeleteFunc(strings.Fields(goflags), func(f string) bool { return slices.Contains(run, f) }), " ")
 }
 
 func flagsFrom(env map[string]string, flags []string) goFlags {

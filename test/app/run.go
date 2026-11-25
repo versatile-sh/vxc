@@ -177,7 +177,11 @@ func recordKeys(rf goFlags, ld loaded, pkgs []*load.Package) map[string]cache.Ke
 func sourceKeys(rf goFlags, ld loaded, pkgs []*load.Package, goMod bool) (map[string]cache.Key, map[string]cache.Key) {
 	salt := rf.build()
 	for _, k := range saltEnv {
-		salt = append(salt, k+"="+ld.env[k])
+		v := ld.env[k]
+		if k == "GOFLAGS" {
+			v = linkGoFlags(v)
+		}
+		salt = append(salt, k+"="+v)
 	}
 	if w := ld.env["GOWORK"]; w != "" && w != "off" {
 		b, _ := os.ReadFile(w)
