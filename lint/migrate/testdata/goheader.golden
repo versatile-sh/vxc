@@ -1,0 +1,37 @@
+Sources
+  .golangci.yml  golangci-lint v2
+
+Migrated (1)
+  goheader -> file-header
+
+Partial (0)
+
+Unsupported: keep running the original linter for these (0)
+
+Totals: migrated=1 partial=0 unsupported=0
+//nolint directives keep working: vxlint reads them with the golangci-lint semantics.
+
+Proposed .vxlint.yml (dry run, add -write to create it):
+
+# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
+rules:
+  doc-comment: "off"
+  adr-ref: "off"
+  clock-seam: "off"
+  env-root: "off"
+  layout: "off"
+  no-init: "off"
+  forbid-call: "off"
+  deny-import: "off"
+  file-header: error
+options:
+  file-header:
+    template: |-
+      Copyright {{ YEAR }} {{ COMPANY }}
+      Author {{ AUTHOR }}
+    values:
+      const:
+        COMPANY: ACME
+        "N": "7"
+      regexp:
+        AUTHOR: '[a-z]+@acme\.com'
