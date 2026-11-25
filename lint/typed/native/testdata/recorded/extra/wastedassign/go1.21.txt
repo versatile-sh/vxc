@@ -1,0 +1,3 @@
+wastedassign loops/loops.go:14:3..0: "assigned to x, but reassigned without using the value" category="" url=""
+wastedassign loops/loops.go:16:2..0: "assigned to x, but never used afterwards" category="" url=""
+wastedassign loops/loops.go:6:3..0: "assigned to v, but reassigned without using the value" category="" url=""

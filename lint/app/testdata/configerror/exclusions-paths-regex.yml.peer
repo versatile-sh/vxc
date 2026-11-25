@@ -1,0 +1,2 @@
+# golangci-lint 2.15.0: golangci-lint run ./... with this file as .golangci.yml; exit 3
+level=error msg="Running error: can't compile regexp \"(\": error parsing regexp: missing closing ): `(`"

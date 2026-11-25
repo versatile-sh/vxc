@@ -3,6 +3,8 @@ package port
 import (
 	"cmp"
 	"fmt"
+	"go/token"
+	"path/filepath"
 	"sort"
 	"strings"
 )
@@ -30,13 +32,13 @@ func (f Finding) String() string {
 	return fmt.Sprintf("%s: %s", f.Pos, f.Message)
 }
 
-// SortFindings orders findings by file, line, column, rule and message, so the output never depends on scheduling.
-func SortFindings(fs []Finding) { sort.Sort(byPosition(fs)) }
+// SortFindings orders findings by file, line, column, rule and message (related findings at one position keep their input order), so the output never depends on scheduling.
+func SortFindings(fs []Finding) { sort.Stable(byPosition(fs)) }
 
 // SortFindingsStable is SortFindings keeping the input order of findings that compare equal.
 func SortFindingsStable(fs []Finding) { sort.Stable(byPosition(fs)) }
 
-// CompareFindings orders two findings as SortFindings does: by file, line, column, rule and message.
+// CompareFindings orders two findings as SortFindings does: by file, line, column, main before related, rule and message; two related findings at one position keep their input order.
 func CompareFindings(a, b *Finding) int {
 	if c := strings.Compare(a.Pos.Filename, b.Pos.Filename); c != 0 {
 		return c
@@ -46,6 +48,14 @@ func CompareFindings(a, b *Finding) int {
 	}
 	if c := cmp.Compare(a.Pos.Column, b.Pos.Column); c != 0 {
 		return c
+	}
+	if ar, br := a.IsRelated(), b.IsRelated(); ar != br {
+		if ar {
+			return 1
+		}
+		return -1
+	} else if ar {
+		return 0
 	}
 	if c := strings.Compare(a.Rule, b.Rule); c != 0 {
 		return c
@@ -131,4 +141,84 @@ func sortedLines(fs []Finding) (lines int, ok bool) {
 		lines++
 	}
 	return lines, true
+}
+
+// RelatedInfo separates an analyzer name from the message of one of a diagnostic's related entries, which are reported
+// as findings of their own.
+const RelatedInfo = "(related information): "
+
+// IsRelated reports whether the finding is one of a diagnostic's related entries: its message starts with an analyzer
+// name followed by RelatedInfo.
+func (f Finding) IsRelated() bool {
+	i := strings.Index(f.Message, RelatedInfo)
+	return i > 0 && !strings.ContainsAny(f.Message[:i], " :")
+}
+
+// CapPerLinter keeps the first n findings of each linter in golangci-lint's cold-cache order: analyzer by analyzer, then
+// package directory, file, line and column. A related entry counts against the cap and follows its main, in emission order, wherever it is located. It cuts before the output sort and returns the survivors in output order.
+func CapPerLinter(fs []Finding, n int) []Finding {
+	sort.SliceStable(fs, func(i, j int) bool {
+		a, b := &fs[i], &fs[j]
+		if c := strings.Compare(analyzerOf(a), analyzerOf(b)); c != 0 {
+			return c < 0
+		}
+		ap, bp := a.capPos(), b.capPos()
+		if c := strings.Compare(filepath.Dir(ap.Filename), filepath.Dir(bp.Filename)); c != 0 {
+			return c < 0
+		}
+		if c := strings.Compare(ap.Filename, bp.Filename); c != 0 {
+			return c < 0
+		}
+		if c := cmp.Compare(ap.Line, bp.Line); c != 0 {
+			return c < 0
+		}
+		if c := cmp.Compare(ap.Column, bp.Column); c != 0 {
+			return c < 0
+		}
+		if a.Nth != b.Nth {
+			return a.Nth < b.Nth
+		}
+		if a.Nth != 0 {
+			return false
+		}
+		return CompareFindings(a, b) < 0
+	})
+	seen := make(map[string]int)
+	out := fs[:0]
+	for _, f := range fs {
+		if seen[f.Rule]++; seen[f.Rule] <= n {
+			out = append(out, f)
+		}
+	}
+	SortFindings(out)
+	return out
+}
+
+func (f *Finding) capPos() token.Position {
+	if f.Nth > 0 && f.Main.Filename != "" {
+		return f.Main
+	}
+	return f.Pos
+}
+
+var staticcheckGroups = []string{"SA", "ST", "S", "QF"}
+
+func analyzerOf(f *Finding) string {
+	if f.Rule != "govet" && f.Rule != "staticcheck" {
+		return ""
+	}
+	name, _, ok := strings.Cut(f.Message, ":")
+	name = strings.TrimSuffix(name, strings.TrimSuffix(RelatedInfo, ": "))
+	if !ok || strings.ContainsAny(name, " \t(") {
+		return ""
+	}
+	if f.Rule == "govet" {
+		return name
+	}
+	for i, g := range staticcheckGroups {
+		if rest, ok := strings.CutPrefix(name, g); ok && rest != "" && rest[0] >= '0' && rest[0] <= '9' {
+			return string(rune('0'+i)) + name
+		}
+	}
+	return ""
 }

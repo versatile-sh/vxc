@@ -21,6 +21,7 @@ The file is YAML, named `.vxlint.yml`. Unknown keys are errors. Add this line at
 | `full-parse` | boolean | Parse every function body into the tree, even when no rule reads it; a syntax error inside a body is reported either way. |
 | `uniq-by-line` | boolean | true (the default, as golangci-lint issues.uniq-by-line) keeps one finding per file and line, the one of the rule that sorts first; false reports every finding. |
 | `max-same-issues` | integer | Keeps at most this many findings with the same message, as golangci-lint issues.max-same-issues; 0 (the default) is no cap. |
+| `max-issues-per-linter` | integer | Keeps at most this many findings of each linter, after max-same-issues, as golangci-lint issues.max-issues-per-linter; 0 (the default) is no cap. |
 | `build-tags` | list of strings | Build tags files and typed analyzers are selected under, as golangci-lint run.build-tags; -tags beats it. |
 | `cache` | boolean | false runs without the result cache, as --no-cache does; the default reuses the findings of files that did not change. |
 | `memory` | map | Go runtime memory settings. GOGC and GOMEMLIMIT in the environment win; then this key of the tool's section; then the top-level memory: of vxc.yml; then the tool's default. Configurable. |
@@ -164,6 +165,16 @@ Keeps at most this many findings with the same message, as golangci-lint issues.
 
 ```yaml
 max-same-issues: 3
+```
+
+## `max-issues-per-linter`
+
+Type: integer.
+
+Keeps at most this many findings of each linter, after max-same-issues, as golangci-lint issues.max-issues-per-linter; 0 (the default) is no cap.
+
+```yaml
+max-issues-per-linter: 50
 ```
 
 ## `build-tags`

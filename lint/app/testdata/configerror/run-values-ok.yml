@@ -1,0 +1,9 @@
+version: "2"
+linters:
+  default: none
+  enable: [gochecknoinits]
+run:
+  concurrency: "4"
+  timeout: 1m
+  modules-download-mode: readonly
+  relative-path-mode: gomod

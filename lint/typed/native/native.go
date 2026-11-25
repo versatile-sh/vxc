@@ -1,5 +1,5 @@
 // Package native lists the analyzers ported into vxc, each reporting exactly what the hosted upstream one of its name
-// reports: Checks are staticcheck checks on go/ast and go/types alone, Linters hosted linters with their settings.
+// reports: Checks take no settings, Linters are hosted linters ported with their settings.
 package native
 
 import (
@@ -16,9 +16,10 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/sa4026"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa4027"
 	"github.com/versatile-sh/vxc/lint/typed/native/unparam"
+	"github.com/versatile-sh/vxc/lint/typed/native/wastedassign"
 )
 
-// Checks holds the ported checks, each under the name of the staticcheck analyzer it replaces.
+// Checks holds the ported checks, each under the name of the hosted analyzer it replaces.
 var Checks = []*analysis.Analyzer{
 	qf1008.Analyzer,
 	qf1010.Analyzer,
@@ -30,6 +31,7 @@ var Checks = []*analysis.Analyzer{
 	sa1019.Analyzer,
 	sa4026.Analyzer,
 	sa4027.Analyzer,
+	wastedassign.Analyzer,
 }
 
 // Linter is a ported hosted linter: the analyzer with the default settings and Configure, which builds it from the

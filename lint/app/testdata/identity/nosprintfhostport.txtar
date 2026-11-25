@@ -1,0 +1,30 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- clean-join/a.go --
+package m
+
+import (
+	"net"
+	"strconv"
+)
+
+func F(h string, p int) string { return net.JoinHostPort(h, strconv.Itoa(p)) }
+-- test-url/a.go --
+package m
+-- test-url/a_test.go --
+package m
+
+import "fmt"
+
+func F(h string, p int) string { return fmt.Sprintf("http://%s:%d/x", h, p) }
+-- url/a.go --
+package m
+
+import "fmt"
+
+func F(h string, p int) string { return fmt.Sprintf("http://%s:%d/x", h, p) }
+-- expected --
+test-url/a_test.go:5:41: host:port in url should be constructed with net.JoinHostPort and not directly with fmt.Sprintf (nosprintfhostport)
+url/a.go:5:41: host:port in url should be constructed with net.JoinHostPort and not directly with fmt.Sprintf (nosprintfhostport)

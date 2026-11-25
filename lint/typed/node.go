@@ -27,7 +27,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/internal/gcshallow"
 )
 
-const schema = "vxlint-typed-4"
+const schema = "vxlint-typed-6"
 
 type node struct {
 	g          *graph
@@ -71,10 +71,13 @@ type finding struct {
 	File               string
 	Line, Col, Offset  int
 	Rule, Message, Pkg string
+	MainFile           string
+	MainLine, MainCol  int
+	Nth                int
 }
 
 func (f finding) finding() port.Finding {
-	return port.Finding{Pos: token.Position{Filename: f.File, Line: f.Line, Column: f.Col, Offset: f.Offset}, Rule: f.Rule, Message: f.Message}
+	return port.Finding{Pos: token.Position{Filename: f.File, Line: f.Line, Column: f.Col, Offset: f.Offset}, Rule: f.Rule, Message: f.Message, Main: token.Position{Filename: f.MainFile, Line: f.MainLine, Column: f.MainCol}, Nth: f.Nth}
 }
 
 func write(b *bytes.Buffer, parts ...string) {
@@ -530,6 +533,13 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 					}
 					p := fset.Position(d.Pos)
 					found[i] = append(found[i], finding{File: n.sourcePath(p.Filename), Line: p.Line, Col: p.Column, Offset: p.Offset, Rule: n.g.report[a], Message: d.Message})
+					for k, r := range d.Related {
+						rp := p
+						if q := fset.Position(r.Pos); q.Filename == p.Filename {
+							rp = q
+						}
+						found[i] = append(found[i], finding{File: n.sourcePath(rp.Filename), Line: rp.Line, Col: rp.Column, Offset: rp.Offset, Rule: n.g.report[a], Message: a.Name + port.RelatedInfo + r.Message, MainFile: n.sourcePath(p.Filename), MainLine: p.Line, MainCol: p.Column, Nth: k + 1})
+					}
 				},
 			}
 			var res any

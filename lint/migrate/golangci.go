@@ -192,6 +192,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 		p.add(source, "issues.uniq-by-line", "", Migrated, "written as uniq-by-line: false")
 	}
 	p.maxSameIssues(issues, source)
+	p.maxPerLinter(issues, source)
 	for _, k := range optionKeys {
 		if v, ok := issues[k]; ok && v != false && v != "" {
 			p.add(source, "issues."+k, "", Unsupported, "vxlint always reports every finding")
@@ -236,6 +237,25 @@ func (p *plan) maxSameIssues(issues map[string]any, source string) {
 	}
 }
 
+func (p *plan) maxPerLinter(issues map[string]any, source string) {
+	n, set := 50, false
+	switch v := issues["max-issues-per-linter"].(type) {
+	case int:
+		n, set = v, true
+	case int64:
+		n, set = int(v), true
+	case float64:
+		n, set = int(v), true
+	}
+	if !set && !p.delegateGaps || n < 0 {
+		return
+	}
+	p.maxPer = &n
+	if set {
+		p.add(source, "issues.max-issues-per-linter", "", Migrated, "written as max-issues-per-linter")
+	}
+}
+
 func (p *plan) excludeRegexes(res []string, source, key string) {
 	for _, re := range res {
 		if _, err := regexp.Compile(re); err != nil {
@@ -249,6 +269,7 @@ func (p *plan) excludeRegexes(res []string, source, key string) {
 func (p *plan) exclusions(d *doc, m map[string]any, v2 bool, source string, applied map[string]string) {
 	var rs []any
 	var presets []string
+	var foldCase bool
 	if v2 {
 		ex := d.obj(d.obj(m, "linters"), "exclusions")
 		p.excludeRegexes(d.strs(ex, "paths"), source, "exclusions.paths")
@@ -259,6 +280,7 @@ func (p *plan) exclusions(d *doc, m map[string]any, v2 bool, source string, appl
 		p.excludeRegexes(d.strs(issues, "exclude-dirs"), source, "exclude-dirs")
 		p.excludeRegexes(d.strs(issues, "exclude-files"), source, "exclude-files")
 		rs = d.list(issues, "exclude-rules")
+		foldCase = !d.flag(issues, "exclude-case-sensitive")
 	}
 	for i, r := range rs {
 		rm, ok := r.(map[string]any)
@@ -272,9 +294,19 @@ func (p *plan) exclusions(d *doc, m map[string]any, v2 bool, source string, appl
 			}
 			continue
 		}
+		if foldCase {
+			ex.Text, ex.Source = caseInsensitive(ex.Text), caseInsensitive(ex.Source)
+		}
 		p.drops = append(p.drops, ex)
 	}
 	p.presets(d, presets, applied)
+}
+
+func caseInsensitive(re string) string {
+	if re == "" {
+		return ""
+	}
+	return "(?i)" + re
 }
 
 func exclusionOf(d *doc, rm map[string]any, applied map[string]string) (outExclusion, error) {
