@@ -23,6 +23,7 @@ type edit struct {
 }
 
 func applyEdits(src []byte, edits []edit) string {
+	slices.Reverse(edits)
 	slices.SortStableFunc(edits, func(a, b edit) int { return b.start - a.start })
 	out := string(src)
 	for _, e := range edits {
@@ -150,7 +151,7 @@ func TestFixesOfPortedChecksAreTheGoldenFilesOfUpstream(t *testing.T) {
 		})
 	}
 	t.Cleanup(func() {
-		for _, c := range []string{"QF1008", "QF1010", "QF1012", "SA1012", "SA4026"} {
+		for _, c := range []string{"QF1003", "QF1008", "QF1010", "QF1012", "S1001", "S1033", "SA1012", "SA1013", "SA4026", "SA6005"} {
 			if checked[c] == 0 && !t.Failed() {
 				t.Errorf("no golden file of upstream was compared for %s", c)
 			}
