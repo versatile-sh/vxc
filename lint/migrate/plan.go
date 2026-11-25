@@ -53,6 +53,7 @@ type plan struct {
 	exclude      []string
 	excludeRE    []string
 	drops        []outExclusion
+	severities   []outSeverity
 	applied      map[string]string
 	items        []Item
 	typed        []string

@@ -122,7 +122,7 @@ exclude:
   - "*.pb.go"
 ```
 
-{/* i18n-section:a81adae8e172 */}
+{/* i18n-section:d36b868bdd6f */}
 
 ## Chaves
 
@@ -137,6 +137,7 @@ exclude:
 | `exclude` | Globs de arquivos que não são analisados de forma alguma, ancorados na pasta da configuração |
 | `exclude-regexp` | Expressões regulares não ancoradas, testadas em qualquer ponto do caminho com barras de um arquivo relativo à pasta da configuração, como o golangci-lint testa `exclusions.paths`; um arquivo que casa não é analisado. `legacy/` também casa `x/legacy/a.go` |
 | `exclusions` | Achados descartados, como faz uma regra de exclusão do golangci-lint: uma lista de `{linters, path, path-except, text, source}`. `linters` nomeia as regras ou linters tipados que produzem o achado (`errcheck`, `govet`, `no-init`); `path` e `path-except` são expressões não ancoradas sobre o caminho com barras relativo à pasta da configuração; `text` é testado na mensagem e `source` na linha apontada pelo achado. Todo campo que você definir precisa casar, as expressões diferenciam maiúsculas, e uma lista sem `linters` cobre todos os linters. `vxlint migrate` e um `.golangci.yml` lido diretamente as preenchem a partir de `linters.exclusions.rules` e `issues.exclude-rules` |
+| `severities` | O nível dos achados que casam, como faz uma regra de severidade do golangci-lint: uma lista de `{linters, path, path-except, text, source, level}` com `level` `warn` ou `error`; a primeira regra que casa vence sobre o nível da própria regra, e uma regra `off` continua desligada. O `vxlint migrate` e um `.golangci.yml` lido o escrevem a partir de `severity.rules` que definem `path`, `path-except`, `text` ou `source` |
 | `full-parse` | `true` monta todo corpo de função na árvore, como faz `-full-parse`; um erro de sintaxe dentro de um corpo é reportado de qualquer forma, então a chave é mantida por compatibilidade |
 | `uniq-by-line` | `true` (o padrão, como `issues.uniq-by-line` do golangci-lint) mantém um achado por arquivo e linha, o da regra que ordena primeiro; `false` reporta todos os achados |
 | `max-same-issues` | No máximo esta quantidade de achados com a mesma mensagem é mantida, os primeiros na ordem do relatório, como `issues.max-same-issues` do golangci-lint; `0` não tem limite, o padrão de um `vxc.yml` ou `.vxlint.yml`. Um `.golangci.yml` lido diretamente limita em 3, a menos que defina a chave |

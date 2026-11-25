@@ -468,6 +468,7 @@ const keyExamples: Record<string, string> = {
   rules: "rules:\n  doc-comment: warn\n  nolint-unused: warn",
   options: "options:\n  clock-seam:\n    allow-dirs: [app, cmd, wiring]",
   overrides: 'overrides:\n  - files: ["internal/legacy/**"]\n    rules: {doc-comment: off}\n    options:\n      forbid-call: {exclude-dirs: [app, cmd, legacy]}',
+  severities: 'severities:\n  - path: "_test\\\\.go$"\n    level: warn',
   "full-parse": "full-parse: true",
   cache: "cache: false",
   typed: "typed: [govet, staticcheck]",

@@ -32,6 +32,7 @@ The file is YAML, named `.vxlint.yml`. Unknown keys are errors. Add this line at
 | `exclude` | list of strings | Globs of files that are not linted, anchored at the folder of the config. |
 | `exclude-regexp` | list of strings | Regular expressions matched anywhere in the slash path of a file, relative to the config folder, as golangci-lint matches exclusions.paths; a file that matches is not linted. |
 | `exclusions` | list of objects | Findings that are dropped, as a golangci-lint exclusion rule does. Every field you set must match; expressions are unanchored and case sensitive; without linters a rule covers every linter. |
+| `severities` | list of objects | The level of the findings that match, as a golangci-lint severity rule does; the first matching rule wins. Every field you set must match; expressions are unanchored and case sensitive; without linters a rule covers every linter. |
 
 ## `extends`
 
@@ -304,6 +305,18 @@ exclusions:
     path: "_test\.go$"
   - linters: [errcheck]
     text: "os\.Remove"
+```
+
+## `severities`
+
+Type: list of objects.
+
+The level of the findings that match, as a golangci-lint severity rule does; the first matching rule wins. Every field you set must match; expressions are unanchored and case sensitive; without linters a rule covers every linter.
+
+```yaml
+severities:
+  - path: "_test\\.go$"
+    level: warn
 ```
 
 Merging, precedence and globs: [Configuration](/docs/guide/linter/configuration).
