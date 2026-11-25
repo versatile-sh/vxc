@@ -1,0 +1,20 @@
+nolint.go:10:2: declaration has 4 blank identifiers (dogsled)
+	_, _, _, _ = four() //nolint:govet
+	^
+nolint.go:19:2: declaration has 4 blank identifiers (dogsled)
+	_, _, _, _ = four()
+	^
+nolint.go:34:2: declaration has 4 blank identifiers (dogsled)
+	_, _, _, _ = four()
+	^
+nolint.go:38:2: declaration has 4 blank identifiers (dogsled)
+	_,
+	^
+nolint.go:42:2: declaration has 4 blank identifiers (dogsled)
+	_,
+	^
+nolint.go:53:2: declaration has 4 blank identifiers (dogsled)
+	_, _, _, _ = four() //nolint:unused
+	^
+6 issues:
+* dogsled: 6

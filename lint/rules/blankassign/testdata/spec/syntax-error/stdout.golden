@@ -1,0 +1,5 @@
+b.go:5:1: expected operand, found '}' (typecheck)
+}
+^
+1 issues:
+* typecheck: 1

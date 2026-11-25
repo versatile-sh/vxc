@@ -1,0 +1,8 @@
+plain.go:4:2: declaration has 4 blank identifiers (dogsled)
+	_, _, _, _ = four()
+	^
+trailing.go:4:2: declaration has 4 blank identifiers (dogsled)
+	_, _, _, _ = four()
+	^
+2 issues:
+* dogsled: 2
