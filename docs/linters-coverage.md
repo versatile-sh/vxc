@@ -16,7 +16,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
-| syntax linters | 2 | 5 | 4 | 0 | 36 | 47 |
+| syntax linters | 3 | 5 | 4 | 0 | 35 | 47 |
 | typed linters | 4 | 10 | 1 | 0 | 53 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
@@ -103,7 +103,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | protogetter | 54 | missing |  | `github.com/ghostiam/protogetter` | v1.0.1 | MIT | A | TypesInfo |  |  |  |  |
 | gochecknoinits | 50 | native | `no-init` | `github.com/golangci/golangci-lint/v2 (in-tree)` | v2.15.0 | GPL-3.0 | T | Syntax |  |  |  |  |
 | iface | 50 | missing |  | `github.com/uudashr/iface` | v1.5.3 | Apache-2.0 | C | TypesInfo |  |  |  |  |
-| lll | 49 | missing |  | `github.com/golangci/golangci-lint/v2 (in-tree)` | v2.15.0 | GPL-3.0 | T | Syntax |  |  |  |  |
+| lll | 49 | native | `max-line-length` | `github.com/golangci/golangci-lint/v2 (in-tree)` | v2.15.0 | GPL-3.0 | T | Syntax |  |  |  | line-length and tab-width; generated files are skipped by the strict marker only, as for every native rule |
 | containedctx | 46 | hosted | `typed containedctx` | `github.com/sivchari/containedctx` | v1.0.3 | MIT | A | TypesInfo |  |  |  |  |
 | golines (formatter) | 46 | vxfmt | `vxfmt` | `github.com/golangci/golines` | v0.16.0 | MIT | F | Syntax |  |  |  |  |
 | recvcheck | 46 | missing |  | `github.com/raeperd/recvcheck` | v0.3.1 | MIT | A | TypesInfo |  |  |  |  |

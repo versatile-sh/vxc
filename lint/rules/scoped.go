@@ -107,3 +107,13 @@ func scope(s *scoped) port.SyntaxRule {
 func (s scopedBoth) CheckPackageStore(t shallow.Tree, report port.Report) {
 	s.pick(t.File).(shallow.PackageRule).CheckPackageStore(t, report)
 }
+
+func (s *scoped) Refuse(f port.File) error {
+	if _, ok := s.base.(port.Refuser); !ok {
+		return nil
+	}
+	if r, ok := s.pick(f).(port.Refuser); ok {
+		return r.Refuse(f)
+	}
+	return nil
+}

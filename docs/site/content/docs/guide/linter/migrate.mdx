@@ -21,6 +21,7 @@ It looks in `dir` and in the module root, and in `.config/lint/` of each, for `.
 |---|---|---|
 | `gochecknoinits` | `no-init` | Complete |
 | `dogsled` | `blank-assign` | Complete: `max-blank-identifiers`, read as golangci-lint reads it (a quoted, hexadecimal or decimal number, a decimal truncated to an integer, `true` as 1, an empty string as 0, a value beyond int64 as the minimum int64, a negative value as always over); a value that is not a number is a configuration error |
+| `lll` | `max-line-length` | Complete: `line-length` and `tab-width`, read as golangci-lint reads them (a quoted, hexadecimal or decimal number, a decimal truncated to an integer, `true` as 1, an empty string as 0, a value beyond int64 as the minimum int64); a value that is not a number, or a negative `tab-width`, is a configuration error |
 | `forbidigo` | `forbid-call` | `forbid` patterns and messages. Partial with `analyze-types` (the package is resolved by import name) or a `pkg` filter; the default patterns also name builtins that are not matched |
 | `depguard` | `deny-import` | `deny` entries per rule; `files` of `$test` or `**/*_test.go` becomes `tests`, a negation `sources`, `!**/cmd/**` becomes `skip-dirs`. Partial with an `allow` list or another `files` filter |
 | `revive` (`exported`, `package-comments`), `godoclint`, `stylecheck` or `staticcheck` with ST1000, ST1020, ST1021 or ST1022 | `doc-comment` | Partial: vxlint wants at most two lines and bans inline comments |

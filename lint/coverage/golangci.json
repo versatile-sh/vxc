@@ -1151,9 +1151,9 @@
    "default": false,
    "deprecated": false,
    "uses": 49,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "native",
+   "vxlint": "max-line-length",
+   "note": "line-length and tab-width; generated files are skipped by the strict marker only, as for every native rule"
   },
   {
    "name": "loggercheck",

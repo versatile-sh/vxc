@@ -15,7 +15,7 @@ source: "docs/configuration.md"
 | `func f() { //nolint:rule` | On the first line of a declaration, silences that line only: golangci-lint does not extend a trailing directive to the body |
 | `//nolint:rule` before the `package` clause | Silences the rule from the first line of that comment block to the end of the last declaration |
 
-A trailing explanation is allowed: `//nolint:forbidigo // reason`. The names are vxlint rule ids, and the golangci-lint linter names are mapped: `gochecknoinits` is `no-init`, `forbidigo` is `forbid-call`, `depguard` is `deny-import` and `dogsled` is `blank-assign`. Names of other linters are ignored. A directive on a statement inside a function silences only that statement, not the declaration.
+A trailing explanation is allowed: `//nolint:forbidigo // reason`. The names are vxlint rule ids, and the golangci-lint linter names are mapped: `gochecknoinits` is `no-init`, `forbidigo` is `forbid-call`, `depguard` is `deny-import`, `lll` is `max-line-length`, `dogsled` is `blank-assign`. Names of other linters are ignored. A directive on a statement inside a function silences only that statement, not the declaration.
 
 `doc-comment` already treats `//nolint:rule` as a directive, not as documentation text.
 

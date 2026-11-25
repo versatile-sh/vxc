@@ -1,0 +1,9 @@
+package p
+
+import (
+	_ "fmt" // {{rep x 20}}
+	// {{rep x 20}}
+	_ "os"
+)
+
+// {{rep x 20}}

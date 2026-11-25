@@ -541,7 +541,7 @@ const categoryOf = (id: string) => {
 };
 const recommendedBlock = /vxc:recommended` turns on[\s\S]*?```yaml\n([\s\S]*?)```/.exec(parts.get("Extends") ?? "")?.[1] ?? fail("docs/configuration.md Extends has no vxc:recommended block");
 const recommended = new Map([...recommendedBlock.matchAll(/^\s+(\w+): (off|warn|error)$/gm)].map((m) => [m[1]!, m[2]!]));
-const optIn = ["nolint-unused", "blank-assign", "named-result"];
+const optIn = ["nolint-unused", "max-line-length", "blank-assign", "named-result"];
 const defaultOf = (id: string) => (optIn.includes(id) || categoryOf(id) === "perf" ? "off" : "error");
 const recommendedOf = (id: string) => recommended.get(categoryOf(id)) ?? fail(`vxc:recommended sets no level for ${categoryOf(id)}`);
 
@@ -549,6 +549,7 @@ const upstream: Record<string, { name: string; url: string }> = {
   "no-init": { name: "gochecknoinits", url: "https://github.com/leighmcculloch/gochecknoinits" },
   "forbid-call": { name: "forbidigo", url: "https://github.com/ashanbrown/forbidigo" },
   "deny-import": { name: "depguard", url: "https://github.com/OpenPeeDeeP/depguard" },
+  "max-line-length": { name: "lll", url: "https://golangci-lint.run/docs/linters/configuration/#lll" },
   "blank-assign": { name: "dogsled", url: "https://golangci-lint.run/docs/linters/configuration/#dogsled" },
   "named-result": { name: "nonamedreturns", url: "https://golangci-lint.run/docs/linters/configuration/#nonamedreturns" },
   "nolint-unused": { name: "nolintlint", url: "https://github.com/golangci/golangci-lint/tree/main/pkg/golinters/nolintlint" },
@@ -733,7 +734,7 @@ page(
   fromRepo(
     "lint/rules",
     [
-      `vxlint ships ${ordered.length + 1} rules. Each one reads one parsed file and never sees types, so a run needs no build and no cache. With no configuration file every rule runs at \`error\` except \`nolint-unused\`, \`blank-assign\`, \`named-result\` and the \`perf\` rules, which a file or \`-rules\` turns on. No rule has an automatic fix.`,
+      `vxlint ships ${ordered.length + 1} rules. Each one reads one parsed file and never sees types, so a run needs no build and no cache. With no configuration file every rule runs at \`error\` except \`nolint-unused\`, \`max-line-length\`, \`blank-assign\`, \`named-result\` and the \`perf\` rules, which a file or \`-rules\` turns on. No rule has an automatic fix.`,
       "",
       "| Rule | Category | Default | `vxc:recommended` | Options | golangci-lint | Reports |",
       "|---|---|---|---|---|---|---|",
@@ -757,7 +758,7 @@ page(
       "",
       "## golangci-lint names",
       "",
-      "`no-init`, `forbid-call` and `deny-import` report the same findings as `gochecknoinits`, `forbidigo` and `depguard`, with the same message text, on the five corpora of the [benchmarks](/docs/guide/benchmarks). Those three golangci-lint names also work in `//nolint` directives. `blank-assign` reports what `dogsled` reports, with the same text, on the cases of its specification, and `//nolint:dogsled` works too. `named-result` reports what `nonamedreturns` reports, with the same text, on the cases of its specification, and `//nolint:nonamedreturns` works too. `nolint-unused` covers part of `nolintlint`: unused directives that name a vxlint rule.",
+      "`no-init`, `forbid-call` and `deny-import` report the same findings as `gochecknoinits`, `forbidigo` and `depguard`, with the same message text, on the five corpora of the [benchmarks](/docs/guide/benchmarks). Those three golangci-lint names also work in `//nolint` directives. `blank-assign` reports what `dogsled` reports, with the same text, on the cases of its specification, and `//nolint:dogsled` works too. `max-line-length` reports what `lll` reports, with the same text, on the cases of its specification, and `//nolint:lll` works too. `named-result` reports what `nonamedreturns` reports, with the same text, on the cases of its specification, and `//nolint:nonamedreturns` works too. `nolint-unused` covers part of `nolintlint`: unused directives that name a vxlint rule.",
       "",
       "New rules: [Adding rules](/docs/contribute/adding-rules).",
     ].join("\n"),
