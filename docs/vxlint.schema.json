@@ -13,7 +13,7 @@
     "levels": {
       "type": "object",
       "propertyNames": {
-        "enum": ["doc-comment", "adr-ref", "clock-seam", "env-root", "layout", "no-init", "forbid-call", "deny-import", "slice-remove-in-loop", "regexp-on-hot-path", "fmt-on-hot-path", "nolint-unused"]
+        "enum": ["doc-comment", "adr-ref", "clock-seam", "env-root", "layout", "no-init", "forbid-call", "deny-import", "slice-remove-in-loop", "regexp-on-hot-path", "fmt-on-hot-path", "blank-assign", "nolint-unused"]
       },
       "additionalProperties": { "$ref": "#/definitions/level" }
     },
@@ -81,6 +81,13 @@
         },
         "regexp-on-hot-path": { "$ref": "#/definitions/hot" },
         "fmt-on-hot-path": { "$ref": "#/definitions/hot" },
+        "blank-assign": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "max-blank-identifiers": { "description": "The most blank identifiers an assignment directly in a function body may hold. Defaults to 2; a negative value reports every such assignment, as golangci-lint's dogsled does.", "type": "integer" }
+          }
+        },
         "nolint-unused": {
           "type": "object",
           "additionalProperties": false,
@@ -147,7 +154,7 @@
       }
     },
     "rules": {
-      "description": "Level of each rule; a rule that is not listed takes the level of its category, else is on at error, except nolint-unused and the perf rules, which are off.",
+      "description": "Level of each rule; a rule that is not listed takes the level of its category, else is on at error, except nolint-unused, blank-assign and the perf rules, which are off.",
       "$ref": "#/definitions/levels"
     },
     "options": {

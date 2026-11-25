@@ -209,6 +209,16 @@ func Start(t shallow.Tree, id vx.NodeID) token.Pos {
 			id = st.IndexExpr(id).X()
 		case vx.KindSliceExpr:
 			id = st.SliceExpr(id).X()
+		case vx.KindTypeAssertExpr:
+			id = st.TypeAssertExpr(id).X()
+		case vx.KindBinaryExpr:
+			id = st.BinaryExpr(id).X()
+		case vx.KindCompositeLit:
+			if typ := st.CompositeLit(id).Type(); typ != 0 {
+				id = typ
+				continue
+			}
+			return t.Tok(st.Tok[id])
 		default:
 			return t.Tok(st.Tok[id])
 		}

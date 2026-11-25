@@ -54,6 +54,7 @@ type plan struct {
 	typed        []string
 	noUniq       bool
 	maxSame      *int
+	blankMax     *int64
 	maxPer       *int
 	buildTags    []string
 	nolint       *nolint.Options
