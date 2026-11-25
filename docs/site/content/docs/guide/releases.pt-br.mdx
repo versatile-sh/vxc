@@ -27,10 +27,11 @@ Todas as mudanças relevantes estão listadas aqui. O formato segue o [Keep a Ch
 - O manifesto de símbolos da biblioteca padrão do formatador é montado no primeiro uso, não no init: heap do init do vxfmt de 1.0 MB para 0.27 MB.
 - Uma reexecução do vxtest sem nenhuma mudança lê menos e roda menos, com os mesmos veredictos, a mesma saída e os mesmos códigos de saída. Um resultado aprovado em cache guarda a saída do teste separada do resumo, crua em vez de base64 dentro de JSON, e só a lê com `-json` ou `-v`; um binário de teste que não pode iniciar um processo roda sem rastreamento, então o seu resultado fica guardado na chave que a próxima execução procura, em vez de rodar mais uma vez. etcd, `--all -- -short`, medianas de n=5: a primeira reexecução depois de uma execução de 2.94 para 0.71 CPU-s, de 18.5G para 2.3G instruções, pico de RSS do vxtest de 189 para 36 MiB; uma reexecução estável de 1.02 para 0.72 CPU-s, de 5.1G para 2.2G instruções. Resultados guardados por um vxtest mais antigo não são lidos: a primeira execução depois da atualização roda cada pacote uma vez.
 
-{/* i18n-section:c05bbe6a117f */}
+{/* i18n-section:8632b5d91423 */}
 
 ### Corrigido
 
+- O vxfmt não entra mais em pânico em um arquivo cujo último import tem comentário no fim da linha e nenhuma quebra de linha final, quando o gci não segue outro formatador na passada única (`package A\nimport""//0\nimport""//0000000000000000`): a checagem de limpeza da passada única lia um byte além do fim do código-fonte e agora envia o arquivo à cadeia de formatadores, como o golangci-lint faz com o gofmt antes. Com o gci sozinho, o próprio golangci-lint 2.15.0 entra em pânico nessa entrada e o vxfmt informa a mesma recusa. Achado pelo `FuzzPipeline`, cujo corpus agora guarda a entrada.
 - Uma regra de exclusão que nomeia um linter tipado (`errcheck`, `govet`, ...) é aplicada aos seus achados, e `path-except`, `text` e `source` funcionam para linters tipados e nativos, como no golangci-lint 2.15.0: um `.golangci.yml` lido diretamente, `vxlint migrate` e a nova chave `exclusions` de `.vxlint.yml` (`linters`, `path`, `path-except`, `text`, `source`). Antes, tal regra era ignorada sem mensagem e os achados permaneciam (184 de 432 configurações reais têm uma). Uma regra que o golangci-lint recusa (um só campo, `path` com `path-except`, uma expressão que não compila) é um erro. Verificado contra o golangci-lint 2.15.0 em 23 fixtures e 5 casos de erro.
 
 {/* i18n-section:2f3f39fec688 */}
