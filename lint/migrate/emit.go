@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"slices"
 
+	"github.com/versatile-sh/vxc/kit/nolint"
 	"github.com/versatile-sh/vxc/lint/rules"
 	"go.yaml.in/yaml/v3"
 )
@@ -52,8 +53,9 @@ type outDeny struct {
 }
 
 type outOptions struct {
-	ForbidCall *outForbid `yaml:"forbid-call,omitempty"`
-	DenyImport *outDeny   `yaml:"deny-import,omitempty"`
+	ForbidCall *outForbid      `yaml:"forbid-call,omitempty"`
+	DenyImport *outDeny        `yaml:"deny-import,omitempty"`
+	Nolint     *nolint.Options `yaml:"nolint-unused,omitempty"`
 }
 
 type outFile struct {
@@ -116,7 +118,8 @@ func (p *plan) render() (string, error) {
 		}
 		opts.DenyImport = dn
 	}
-	if opts.ForbidCall != nil || opts.DenyImport != nil {
+	opts.Nolint = p.nolint
+	if opts.ForbidCall != nil || opts.DenyImport != nil || opts.Nolint != nil {
 		out.Options = &opts
 	}
 	var buf bytes.Buffer

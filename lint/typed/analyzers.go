@@ -19,14 +19,15 @@ import (
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-// Analyzer is a go/analysis analyzer the engine can run. A package that imports none of Imports cannot get a finding
-// from it (nil: any package may); Native is the vxc-owned analyzer that reports the same, for a ported staticcheck check.
+// Analyzer is a go/analysis analyzer the engine can run; a package importing none of Imports (nil: any) gets no finding.
+// Native is the vxc-owned port that reports the same; NativeConfigure builds it from the settings Configure reads.
 type Analyzer struct {
 	*analysis.Analyzer
-	Imports   []string
-	Linter    string
-	Configure func(settings map[string]any) (*analysis.Analyzer, error)
-	Native    *analysis.Analyzer
+	Imports         []string
+	Linter          string
+	Configure       func(settings map[string]any) (*analysis.Analyzer, error)
+	Native          *analysis.Analyzer
+	NativeConfigure func(settings map[string]any) (*analysis.Analyzer, error)
 }
 
 // Registry lists every analyzer vxlint can run, by name: the go vet passes and staticcheck checks golangci-lint's govet
@@ -60,6 +61,11 @@ func registry() map[string]Analyzer {
 		hosted.Native = a
 		r[a.Name] = hosted
 	}
+	for _, l := range native.Linters {
+		hosted := r[l.Analyzer.Name]
+		hosted.Native, hosted.NativeConfigure = l.Analyzer, l.Configure
+		r[l.Analyzer.Name] = hosted
+	}
 	return r
 }
 
@@ -89,11 +95,14 @@ func members() map[string][]string {
 	return out
 }
 
-// Ported returns the names of the staticcheck checks that have a vxc-owned analyzer, in order.
+// Ported returns the names of the staticcheck checks and hosted linters that have a vxc-owned analyzer, in order.
 func Ported() []string {
-	out := make([]string, 0, len(native.Checks))
+	out := make([]string, 0, len(native.Checks)+len(native.Linters))
 	for _, a := range native.Checks {
 		out = append(out, a.Name)
+	}
+	for _, l := range native.Linters {
+		out = append(out, l.Analyzer.Name)
 	}
 	sort.Strings(out)
 	return out
@@ -167,8 +176,8 @@ func factAnalyzers(as []*analysis.Analyzer) []*analysis.Analyzer {
 	return closure(with)
 }
 
-// Configure replaces each analyzer that settings names with the one its settings build, and fails on settings for an
-// analyzer that takes none; the staticcheck entry replaces staticcheck.conf for every staticcheck check.
+// Configure replaces each analyzer that settings names, and its native analyzer, with the ones its settings build, and
+// fails on settings for one that takes none; the staticcheck entry replaces staticcheck.conf.
 func Configure(as []Analyzer, settings map[string]map[string]any) ([]Analyzer, error) {
 	out := slices.Clone(as)
 	host.ResetStaticcheck()
@@ -198,6 +207,15 @@ func Configure(as []Analyzer, settings map[string]map[string]any) ([]Analyzer, e
 			return nil, err
 		}
 		out[i].Analyzer = a
+		if out[i].Native == nil {
+			continue
+		}
+		if out[i].NativeConfigure == nil {
+			return nil, fmt.Errorf("the native typed analyzer %s takes no settings", name)
+		}
+		if out[i].Native, err = out[i].NativeConfigure(s); err != nil {
+			return nil, err
+		}
 	}
 	return out, nil
 }

@@ -1,0 +1,62 @@
+[
+ {
+  "linter": "goheader",
+  "text": "Expected:2026, Actual: 2025 ACME",
+  "file": "b.go",
+  "line": 1,
+  "column": 14,
+  "offset": 13,
+  "fixes": [
+   {
+    "pos": 0,
+    "end": 23,
+    "new": "// Copyright 2026 ACME\n"
+   }
+  ]
+ },
+ {
+  "linter": "goheader",
+  "text": "Expected:2026, Actual: 2020-2026 ACME",
+  "file": "c.go",
+  "line": 1,
+  "column": 14,
+  "offset": 13,
+  "fixes": [
+   {
+    "pos": 0,
+    "end": 28,
+    "new": "// Copyright 2026 ACME\n"
+   }
+  ]
+ },
+ {
+  "linter": "goheader",
+  "text": "Expected:2026, Actual: 2027 ACME",
+  "file": "d.go",
+  "line": 1,
+  "column": 14,
+  "offset": 13,
+  "fixes": [
+   {
+    "pos": 0,
+    "end": 23,
+    "new": "// Copyright 2026 ACME\n"
+   }
+  ]
+ },
+ {
+  "linter": "goheader",
+  "text": "Expected:2026, Actual: ACME",
+  "file": "e.go",
+  "line": 1,
+  "column": 14,
+  "offset": 13,
+  "fixes": [
+   {
+    "pos": 0,
+    "end": 18,
+    "new": "// Copyright 2026 ACME\n"
+   }
+  ]
+ }
+]

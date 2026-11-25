@@ -1,0 +1,6 @@
+// Copyright ACME Inc.
+// By a.b*c
+// N 7 B true
+// Z x
+
+package p

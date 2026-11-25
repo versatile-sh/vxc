@@ -1,0 +1,1 @@
+Only a deny list (list-mode original): only denied imports are reported, with the description after a colon; a deny entry without desc has no colon.

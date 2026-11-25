@@ -1,0 +1,12 @@
+package m
+
+import (
+	_ "fmt"
+	_ "math/rand"
+	_ "math/rand/v2"
+	_ "crypto/sha256"
+	_ "crypto/tls"
+	_ "net/http"
+	_ "os"
+	_ "github.com/n"
+)

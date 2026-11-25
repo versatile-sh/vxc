@@ -1,0 +1,42 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/A/B' is not allowed from list 'r': nope",
+  "file": "a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/a-b/c_d' is not allowed from list 'r': nope",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 41
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/a.b/c' is not allowed from list 'r': nope",
+  "file": "a.go",
+  "line": 6,
+  "column": 2,
+  "offset": 65
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/a/b/v2' is not allowed from list 'r': nope",
+  "file": "a.go",
+  "line": 8,
+  "column": 2,
+  "offset": 109
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.comx/a' is not allowed from list 'r': nope",
+  "file": "a.go",
+  "line": 10,
+  "column": 2,
+  "offset": 150
+ }
+]

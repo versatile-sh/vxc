@@ -1,0 +1,22 @@
+package p
+
+type T struct{}
+
+func (T) m() {
+	const a = 1
+	const b = 2
+	var c = 3
+	var d = 4
+	type e int
+	type f int
+	_, _, _, _ = a, b, c+d, e(0)+e(f(0))
+}
+
+func init() {
+	g := func() {
+		var x = 1
+		var y = 2
+		_, _ = x, y
+	}
+	g()
+}

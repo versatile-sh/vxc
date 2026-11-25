@@ -1,0 +1,3 @@
+a.go:9:2: import 'golang.org/x/text' is not allowed from list 'main' (depguard)
+a.go:13:2: import 'example.com/m/sub' is not allowed from list 'main' (depguard)
+a.go:14:2: import 'github.com/sirupsen/logrus' is not allowed from list 'main' (depguard)

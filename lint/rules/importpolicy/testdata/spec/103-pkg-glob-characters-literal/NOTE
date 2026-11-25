@@ -1,0 +1,1 @@
+Entries have no glob syntax: *, ** and ? in a pkg or allow entry are plain characters, so github.com/* matches nothing but an import that literally starts with it.

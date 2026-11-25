@@ -1,0 +1,32 @@
+[
+ {
+  "linter": "goheader",
+  "text": "Pattern ((20\\d\\d\\-2026)|(2026)) doesn't match.",
+  "file": "c.go",
+  "line": 1,
+  "column": 14,
+  "offset": 13,
+  "fixes": [
+   {
+    "pos": 0,
+    "end": 28,
+    "new": "// Copyright ((20\\d\\d\\-2026)|(2026)) ACME\n"
+   }
+  ]
+ },
+ {
+  "linter": "goheader",
+  "text": "Pattern ((20\\d\\d\\-2026)|(2026)) doesn't match.",
+  "file": "e.go",
+  "line": 1,
+  "column": 14,
+  "offset": 13,
+  "fixes": [
+   {
+    "pos": 0,
+    "end": 23,
+    "new": "// Copyright ((20\\d\\d\\-2026)|(2026)) ACME\n"
+   }
+  ]
+ }
+]

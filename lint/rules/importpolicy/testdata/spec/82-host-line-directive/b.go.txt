@@ -1,0 +1,3 @@
+package m
+
+/*line moved.go:50:3*/import _ "github.com/n/c"

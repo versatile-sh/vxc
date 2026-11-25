@@ -1,0 +1,4 @@
+a.go:11:1: should only use grouped global 'const' declarations (grouper)
+a.go:16:1: should only use grouped global 'var' declarations (grouper)
+a.go:17:1: grouper(related information): found here (grouper)
+a.go:19:1: should only use grouped global 'type' declarations (grouper)

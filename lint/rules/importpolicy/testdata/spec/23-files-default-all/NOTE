@@ -1,0 +1,1 @@
+A rule without files applies to every Go file (default $all), tests included; one rule per file group is shown by the list name.

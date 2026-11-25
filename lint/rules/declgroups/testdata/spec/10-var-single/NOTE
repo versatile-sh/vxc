@@ -1,0 +1,1 @@
+Only var-require-single-var: one issue at the second top-level var declaration counting grouped ones, a related line at each later one; function-level declarations ignored.

@@ -27,16 +27,21 @@ type Source struct {
 	Kind string `json:"kind"`
 }
 
-// Result is the proposed config and the report; Delegate names the enabled golangci-lint linters vxlint has nothing for.
+// Result is the proposed config and the report; Delegate names the enabled golangci-lint linters vxlint has nothing for,
+// ExitCode the exit status of a run with findings (run.issues-exit-code).
 type Result struct {
 	Sources  []Source `json:"sources"`
 	Items    []Item   `json:"items"`
 	Counts   Counts   `json:"counts"`
 	Target   string   `json:"target"`
 	Delegate []string `json:"-"`
+	ExitCode int      `json:"-"`
 	Config   string   `json:"config"`
 	Written  bool     `json:"written"`
 	abs      string
+
+	// Generated is the exclusions.generated mode a golangci-lint v2 config applies (strict when unset), else empty.
+	Generated string `json:"-"`
 }
 
 // Counts totals the report by status.
@@ -136,7 +141,12 @@ func migrate(dir, modRoot string, always bool) (*Result, error) {
 		if filepath.Base(rootDir) == "lint" && filepath.Base(filepath.Dir(rootDir)) == ".config" {
 			rootDir = filepath.Dir(filepath.Dir(rootDir))
 		}
-		err := read(g, "golangci-lint", func(d *doc, m map[string]any, s string) (string, error) { return p.golangci(d, m, s), nil })
+		err := read(g, "golangci-lint", func(d *doc, m map[string]any, s string) (string, error) {
+			kind := p.golangci(d, m, s)
+			res.Generated = p.generatedMode(d, m, s)
+			res.ExitCode = p.run(d, m, s)
+			return kind, nil
+		})
 		if err != nil {
 			return nil, err
 		}

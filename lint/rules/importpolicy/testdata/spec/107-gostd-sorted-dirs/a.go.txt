@@ -1,0 +1,12 @@
+package m
+
+import (
+	_ "zabcd"
+	_ "zabd"
+	_ "zab"
+	_ "zabc"
+	_ "zaa"
+	_ "zac"
+	_ "zabx"
+	_ "fmt"
+)

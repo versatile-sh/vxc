@@ -155,8 +155,8 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 			handled[linter] = true
 		}
 	}
-	if sel.on("nolintlint") && !d.flag(d.obj(settings, "nolintlint"), "allow-unused") {
-		use("nolintlint", "nolint-unused", Partial, "reports a nolint directive that silences nothing, only for vxlint rules; require-explanation and require-specific are not checked")
+	if sel.on("nolintlint") {
+		p.nolintlint(d, d.obj(settings, "nolintlint"), use)
 	}
 	for _, name := range typedapi.Hosted() {
 		if sel.on(name) {

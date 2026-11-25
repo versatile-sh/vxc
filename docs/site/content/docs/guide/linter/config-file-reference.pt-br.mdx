@@ -98,7 +98,7 @@ rules:
   nolint-unused: warn
 ```
 
-{/* i18n-section:fefa5c379c4e */}
+{/* i18n-section:6ab083911f96 */}
 
 ## `options`
 
@@ -117,6 +117,10 @@ Opções de uma regra, sob o id da regra. Uma lista que você informa substitui 
 | [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `tests` | booleano | Verifica arquivos _test.go, como o run.tests do golangci-lint faz. O padrão é true. |
 | [`regexp-on-hot-path`](/docs/guide/linter/rules/regexp-on-hot-path#options) | `hot` | lista de strings | Funções quentes, em que toda chamada do tipo é reportada: import/path para um pacote inteiro, import/path.Func ou import/path.Type.Method. |
 | [`fmt-on-hot-path`](/docs/guide/linter/rules/fmt-on-hot-path#options) | `hot` | lista de strings | Funções quentes, em que toda chamada do tipo é reportada: import/path para um pacote inteiro, import/path.Func ou import/path.Type.Method. |
+| [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `allow-unused` | booleano | Não reporta uma diretiva que não silencia nada, como o allow-unused do nolintlint. |
+| [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `require-explanation` | booleano | Reporta uma diretiva sem explicação depois de um segundo //, como o require-explanation do nolintlint. |
+| [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `require-specific` | booleano | Reporta uma diretiva simples ou que começa com all, como o require-specific do nolintlint. |
+| [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `allow-no-explanation` | lista de strings | Nomes de linters que podem ficar sem explicação; só é lido com require-explanation. |
 | [`deny-import`](/docs/guide/linter/rules/deny-import#options) | `lists` | lista de objetos | Substitui as listas de proibição compartilhadas. |
 
 Os padrões e o formato de cada lista estão na página da regra.

@@ -248,7 +248,7 @@ overrides:
 
 Globs são caminhos com barra relativos à pasta do arquivo de configuração. `*`, `?` e `[...]` funcionam como em `path.Match` dentro de uma pasta, e `**` atravessa qualquer número de pastas. Um glob sem barra, como `*.pb.go`, casa com o nome base em qualquer profundidade.
 
-{/* i18n-section:535feb3294f3 */}
+{/* i18n-section:401f685c7de3 */}
 
 ## Opções
 
@@ -259,6 +259,7 @@ Globs são caminhos com barra relativos à pasta do arquivo de configuração. `
 | `forbid-call` | `patterns`: lista de `{match, message}`; `match` é uma expressão regular testada sobre o nome qualificado, como `fmt.Println` | `^fmt\.Print.*$` e `^context\.(Background\|TODO)$` |
 | `forbid-call` | `exclude-dirs`, `exclude-files`: pastas e nomes base de arquivo onde as chamadas são permitidas; arquivos gerados sempre são, e arquivos de teste são verificados a menos que `tests: false` | `[app, cmd]`, `[main.go]` |
 | `regexp-on-hot-path`, `fmt-on-hot-path` | `hot`: funções em que toda chamada do tipo é reportada: `import/path` para um pacote inteiro, `import/path.Func` ou `import/path.Type.Method`; os literais de função dentro delas contam. Tire os nomes de um profile de CPU | `[]`: só os laços são verificados |
+| `nolint-unused` | `allow-unused`, `require-explanation`, `require-specific`: booleanos, `false` por padrão, como em `linters.settings.nolintlint`. `allow-unused` para o relato de uma diretiva que não silencia nada; `require-explanation` reporta uma diretiva sem `// motivo` e `require-specific` uma diretiva simples ou que começa com `all`, com a redação do nolintlint. `allow-no-explanation`: nomes de linters que podem ficar sem explicação, escritos exatamente como na diretiva. Uma diretiva malformada não recebe nenhum dos dois achados | tudo `false`, `[]` |
 | `deny-import` | `lists`: lista de `{name, files, skip-dirs, deny}`; `files` é `tests`, `sources` ou `all`; `deny` é uma lista de `{pkg, message}` em que `pkg` é um prefixo de caminho de import, exato quando termina em `$` | `no-mocks` (testes) e `one-logger` (pula `cmd`) |
 
 As listas padrão de `deny-import`, escritas como configuração:

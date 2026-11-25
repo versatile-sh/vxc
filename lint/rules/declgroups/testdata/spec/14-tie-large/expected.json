@@ -1,0 +1,106 @@
+[
+ {
+  "linter": "grouper",
+  "text": "should only use grouped global 'var' declarations",
+  "file": "a.go",
+  "line": 3,
+  "column": 1,
+  "offset": 11
+ },
+ {
+  "linter": "grouper",
+  "text": "grouper(related information): found here",
+  "file": "a.go",
+  "line": 4,
+  "column": 1,
+  "offset": 21
+ },
+ {
+  "linter": "grouper",
+  "text": "should only use a single global 'var' declaration, 2 found",
+  "file": "a.go",
+  "line": 4,
+  "column": 1,
+  "offset": 21
+ },
+ {
+  "linter": "grouper",
+  "text": "should only use grouped global 'var' declarations",
+  "file": "b.go",
+  "line": 3,
+  "column": 1,
+  "offset": 11
+ },
+ {
+  "linter": "grouper",
+  "text": "should only use a single global 'var' declaration, 5 found",
+  "file": "b.go",
+  "line": 4,
+  "column": 1,
+  "offset": 22
+ },
+ {
+  "linter": "grouper",
+  "text": "grouper(related information): found here",
+  "file": "b.go",
+  "line": 4,
+  "column": 1,
+  "offset": 22
+ },
+ {
+  "linter": "grouper",
+  "text": "grouper(related information): found here",
+  "file": "b.go",
+  "line": 5,
+  "column": 1,
+  "offset": 33
+ },
+ {
+  "linter": "grouper",
+  "text": "grouper(related information): found here",
+  "file": "b.go",
+  "line": 5,
+  "column": 1,
+  "offset": 33
+ },
+ {
+  "linter": "grouper",
+  "text": "grouper(related information): found here",
+  "file": "b.go",
+  "line": 6,
+  "column": 1,
+  "offset": 44
+ },
+ {
+  "linter": "grouper",
+  "text": "grouper(related information): found here",
+  "file": "b.go",
+  "line": 6,
+  "column": 1,
+  "offset": 44
+ },
+ {
+  "linter": "grouper",
+  "text": "grouper(related information): found here",
+  "file": "b.go",
+  "line": 7,
+  "column": 1,
+  "offset": 55
+ },
+ {
+  "linter": "grouper",
+  "text": "grouper(related information): found here",
+  "file": "b.go",
+  "line": 7,
+  "column": 1,
+  "offset": 55
+ },
+ {
+  "linter": "grouper",
+  "text": "should only use grouped global 'var' declarations",
+  "file": "c.go",
+  "line": 3,
+  "column": 1,
+  "offset": 11
+ }
+]

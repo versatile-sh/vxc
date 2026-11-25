@@ -127,11 +127,12 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	if err := applyMemory(cfg); err != nil {
 		return err
 	}
+	generated := generatedMode(deleg)
 	if !*delegate && deleg != nil {
 		if len(deleg.linters) > 0 {
 			fmt.Fprintf(errOut, "vxlint: -delegate=false: not run: %s\n", strings.Join(deleg.linters, ", "))
 		}
-		deleg = nil
+		deleg.linters = nil
 	}
 	chosen, cfg, err := selectRules(*names, cfg)
 	if err != nil {
@@ -179,16 +180,16 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	filter, filterBodies := newFilter(cfg, chosen, *ignoreNolint)
 	delegated := startDelegate(context.Background(), deleg, root)
 	var res service.Result
-	if len(chosen) > 0 || len(analyzers) == 0 {
+	if len(chosen) > 0 || len(analyzers) == 0 || styleWanted(cfg) {
 		var results *cache.Run
 		if !*noCache {
-			results = openCache(cacheRun{dir: tf.cacheDir, root: root, modRoot: modRoot, modPath: mod, build: build, shallow: shallow, ignoreNolint: *ignoreNolint, physical: *physical, cfg: cfg, chosen: chosen}, errOut)
+			results = openCache(cacheRun{dir: tf.cacheDir, root: root, modRoot: modRoot, modPath: mod, build: build, shallow: shallow, ignoreNolint: *ignoreNolint, physical: *physical, reportGenerated: generated == "disable", cfg: cfg, chosen: chosen}, errOut)
 		}
 		var clock port.Clock
 		if *timings {
 			clock = time.Now
 		}
-		res = service.LintFeed(feed, service.Options{Clock: clock, Rules: chosen, Load: build.Load, LoadInto: build.LoadInto, Workers: *workers, Module: golang.Module{Root: modRoot, Path: mod}, Filter: filter, FilterBodies: filterBodies, Shallow: true, ParseAllBodies: !shallow, Physical: *physical, FailUnreadable: *failUnreadable, Cache: results})
+		res = service.LintFeed(feed, service.Options{Clock: clock, Rules: chosen, Load: build.Load, LoadInto: build.LoadInto, Workers: *workers, Module: golang.Module{Root: modRoot, Path: mod}, Filter: filter, FilterBodies: filterBodies, Shallow: true, ParseAllBodies: !shallow, Physical: *physical, FailUnreadable: *failUnreadable, ReportGenerated: generated == "disable", Cache: results})
 		closeCache(results, errOut)
 	} else {
 		feed(func(string) { res.Files++ })
@@ -225,6 +226,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 		s := tr.Stats
 		fmt.Fprintf(errOut, "typed: packages=%d roots=%d checked=%d cached=%d prefiltered=%d\n", s.Packages, s.Roots, s.Checked, s.Hits, s.Prefilter)
 	}
+	res.Findings = dropGenerated(generated, res.Findings, errOut)
 	more, err := delegated()
 	if err != nil {
 		return err
@@ -266,10 +268,10 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	}
 	if warnings := len(res.Findings) - failing; *maxWarnings >= 0 && warnings > *maxWarnings {
 		fmt.Fprintf(errOut, "%d warnings, more than -max-warnings %d\n", warnings, *maxWarnings)
-		return ErrFindings
+		return findingsFor(deleg)
 	}
 	if failing > 0 {
-		return ErrFindings
+		return findingsFor(deleg)
 	}
 	return nil
 }
@@ -366,7 +368,9 @@ func (t Tool) Main(name string, args []string, out, errOut io.Writer) int {
 	switch {
 	case err == nil:
 		return 0
-	case errors.Is(err, ErrFindings), errors.Is(err, migrate.ErrNothing):
+	case errors.Is(err, ErrFindings):
+		return exitCode(err)
+	case errors.Is(err, migrate.ErrNothing):
 		return 1
 	default:
 		fmt.Fprintln(errOut, err)

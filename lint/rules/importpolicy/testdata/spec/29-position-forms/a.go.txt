@@ -1,0 +1,20 @@
+package m
+
+import "github.com/a"
+import b "github.com/b"
+import . "github.com/c"
+import _ "github.com/d"
+import (
+	e "github.com/e" // trailing
+	// leading
+	"github.com/f"
+	_ "github.com/g"; _ "github.com/h"
+	_ `github.com/i`
+	_ "github.com\x2fj"
+	_ "github.com/a"
+)
+import _ "github.com/a"; import _ "github.com/k"
+
+var _ = b.X
+var _ = c
+var _ = e.X

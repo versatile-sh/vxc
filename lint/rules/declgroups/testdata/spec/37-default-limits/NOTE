@@ -1,0 +1,1 @@
+Default issue limits: uniq-by-line keeps the first issue per line and max-same-issues 3 cuts identical related lines.

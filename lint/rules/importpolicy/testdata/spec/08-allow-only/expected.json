@@ -1,0 +1,66 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'fmt' is not allowed from list 'main'",
+  "file": "a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'math/rand' is not allowed from list 'main'",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 30
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'math/rand/v2' is not allowed from list 'main'",
+  "file": "a.go",
+  "line": 6,
+  "column": 2,
+  "offset": 45
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'unsafe' is not allowed from list 'main'",
+  "file": "a.go",
+  "line": 7,
+  "column": 2,
+  "offset": 63
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'embed' is not allowed from list 'main'",
+  "file": "a.go",
+  "line": 8,
+  "column": 2,
+  "offset": 75
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'golang.org/x/text' is not allowed from list 'main'",
+  "file": "a.go",
+  "line": 9,
+  "column": 2,
+  "offset": 86
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/pkg' is not allowed from list 'main'",
+  "file": "a.go",
+  "line": 12,
+  "column": 2,
+  "offset": 164
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/sirupsen/logrus' is not allowed from list 'main'",
+  "file": "a.go",
+  "line": 14,
+  "column": 2,
+  "offset": 207
+ }
+]

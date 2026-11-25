@@ -1,0 +1,26 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'r': nope",
+  "file": "a.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'r': nope",
+  "file": "tagged.go",
+  "line": 5,
+  "column": 8,
+  "offset": 36
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'r': nope",
+  "file": "x_linux.go",
+  "line": 3,
+  "column": 8,
+  "offset": 18
+ }
+]

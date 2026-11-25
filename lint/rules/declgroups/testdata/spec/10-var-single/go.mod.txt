@@ -1,0 +1,3 @@
+module spec.example/varsingle
+
+go 1.24

@@ -1,0 +1,3 @@
+module spec.example/templateandpath
+
+go 1.24

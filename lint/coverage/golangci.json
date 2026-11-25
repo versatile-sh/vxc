@@ -1853,7 +1853,7 @@
    "default": false,
    "deprecated": false,
    "uses": 164,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed unparam",
    "note": "`check-exported` read through `typed-options`"
   },
@@ -2071,7 +2071,7 @@
    "uses": 170,
    "status": "partial",
    "vxlint": "nolint-unused",
-   "note": "unused directives only, with vxlint's wording (DIVERGENCES.md nolint-unused-text)"
+   "note": "unused directives, plus require-explanation and require-specific, with vxlint's wording for the unused ones (DIVERGENCES.md nolint-unused-text)"
   },
   {
    "name": "gci",

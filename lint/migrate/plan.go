@@ -3,6 +3,7 @@ package migrate
 import (
 	"slices"
 
+	"github.com/versatile-sh/vxc/kit/nolint"
 	"github.com/versatile-sh/vxc/lint/rules"
 )
 
@@ -55,6 +56,7 @@ type plan struct {
 	maxSame      *int
 	maxPer       *int
 	buildTags    []string
+	nolint       *nolint.Options
 }
 
 var ruleOrder = append(rules.Names(), "nolint-unused")

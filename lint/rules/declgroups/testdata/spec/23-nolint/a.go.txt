@@ -1,0 +1,9 @@
+package p
+
+var A = 1 //nolint:grouper
+var B = 2
+var C = 3
+
+const D = 1
+const E = 2 //nolint:grouper
+const F = 3 //nolint:all

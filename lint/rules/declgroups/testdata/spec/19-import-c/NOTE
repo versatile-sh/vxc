@@ -1,0 +1,1 @@
+cgo: import "C" is a declaration like any other: it counts for single and is an ungrouped import for grouping.

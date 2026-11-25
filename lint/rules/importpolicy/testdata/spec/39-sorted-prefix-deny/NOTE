@@ -1,0 +1,1 @@
+The same single-predecessor rule applies to deny entries: with [a, a/b] the import a/c is not denied although a is its prefix.

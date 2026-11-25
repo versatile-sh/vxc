@@ -1,0 +1,1 @@
+Loose decoding: "true", True, 1, 2, -1, 1.5, "t" and "1" all decode as true.

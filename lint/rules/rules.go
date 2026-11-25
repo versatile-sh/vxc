@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/versatile-sh/vxc/kit/config"
+	"github.com/versatile-sh/vxc/kit/nolint"
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/rules/adrref"
 	"github.com/versatile-sh/vxc/lint/rules/clockseam"
@@ -29,6 +30,7 @@ type Options struct {
 	DenyImport denyimport.Options `yaml:"deny-import"`
 	HotRegexp  hotregexp.Options  `yaml:"regexp-on-hot-path"`
 	HotFmt     hotfmt.Options     `yaml:"fmt-on-hot-path"`
+	Nolint     nolint.Options     `yaml:"nolint-unused"`
 }
 
 // Build returns every syntax rule in its fixed order, configured with the options; the zero Options give the shared defaults.

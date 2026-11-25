@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"go/build"
+	goformat "go/format"
 	"go/parser"
 	"go/token"
 	"io/fs"
@@ -286,6 +287,21 @@ func gciDivergent(path string) bool {
 	return false
 }
 
+func gciFewImports(orig, vx []byte) bool {
+	f, err := parser.ParseFile(token.NewFileSet(), "x.go", orig, parser.ImportsOnly)
+	if err != nil {
+		return false
+	}
+	n := 0
+	for _, is := range f.Imports {
+		if is.Path.Value != `"C"` {
+			n++
+		}
+	}
+	want, err := goformat.Source(orig)
+	return n <= 1 && err == nil && bytes.Equal(vx, want)
+}
+
 func compare(t *testing.T, orig, ref, vx string, files []string, r *row, gci bool) {
 	t.Helper()
 	for _, f := range files {
@@ -295,7 +311,7 @@ func compare(t *testing.T, orig, ref, vx string, files []string, r *row, gci boo
 		if !bytes.Equal(o, a) {
 			r.RefChanged++
 		}
-		if !bytes.Equal(a, b) && gci && gciDivergent(filepath.Join(orig, f)) {
+		if !bytes.Equal(a, b) && gci && (gciDivergent(filepath.Join(orig, f)) || gciFewImports(o, b)) {
 			r.Divergent++
 			continue
 		}

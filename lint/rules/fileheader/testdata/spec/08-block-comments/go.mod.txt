@@ -1,0 +1,3 @@
+module spec.example/blockcomments
+
+go 1.24

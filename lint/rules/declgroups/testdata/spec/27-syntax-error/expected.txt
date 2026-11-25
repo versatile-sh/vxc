@@ -1,0 +1,2 @@
+a.go:3:11: expected ')', found newline (typecheck)
+a.go:4:1: expected ';', found 'var' (typecheck)

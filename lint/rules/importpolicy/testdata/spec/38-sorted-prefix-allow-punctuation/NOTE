@@ -1,0 +1,1 @@
+Sorting is bytewise on the entry text: '-' (0x2d) sorts before '/' (0x2f) so an entry a-b sits between a and a/b.

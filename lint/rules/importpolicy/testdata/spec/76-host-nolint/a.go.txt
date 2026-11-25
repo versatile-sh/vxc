@@ -1,0 +1,23 @@
+package m
+
+import (
+	_ "github.com/n" //nolint:depguard
+	_ "github.com/n/a" //nolint:govet
+	//nolint:depguard
+	_ "github.com/n/b"
+	_ "github.com/n/c"
+	_ "github.com/n/d" //nolint
+	_ "github.com/n/e" //nolint:all
+	_ "github.com/n/f" // nolint: depguard // reason
+)
+
+import _ "github.com/n/g" //nolint:depguard
+
+//nolint:depguard
+import _ "github.com/n/h"
+
+//nolint:depguard
+import (
+	_ "github.com/n/i"
+	_ "github.com/n/j"
+)

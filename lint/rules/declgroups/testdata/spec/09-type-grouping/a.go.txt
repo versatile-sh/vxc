@@ -1,0 +1,14 @@
+package p
+
+type A int
+type (
+	B int
+	C int
+)
+type D int
+
+func f() {
+	type L int
+	type M int
+	_, _ = L(0), M(0)
+}

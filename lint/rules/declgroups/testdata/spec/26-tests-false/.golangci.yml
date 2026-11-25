@@ -1,0 +1,16 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - grouper
+  settings:
+    grouper:
+      var-require-single-var: true
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+run:
+  tests: false

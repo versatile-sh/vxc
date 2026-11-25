@@ -1,0 +1,3 @@
+package m //nolint:depguard
+
+import _ "github.com/n/k"

@@ -1,0 +1,3 @@
+level=error msg="[linters_context] create analyzer: must have an Allow and/or Deny package list\nmust have an Allow and/or Deny package list\nmust have an Allow and/or Deny package list"
+level=warning msg="[runner] Can't run linter goanalysis_metalinter: depguard: must have an Allow and/or Deny package list\nmust have an Allow and/or Deny package list\nmust have an Allow and/or Deny package list"
+level=error msg="Running error: can't run linter goanalysis_metalinter\ndepguard: must have an Allow and/or Deny package list\nmust have an Allow and/or Deny package list\nmust have an Allow and/or Deny package list"
