@@ -1,0 +1,12 @@
+package p
+
+// {{rep 世界 15}}
+// {{rep 世界 14}}世
+// {{rep é 27}}
+// {{rep é 28}}
+// {{rep e{{byte cc}}{{byte 81}} 14}}
+// {{rep e{{byte cc}}{{byte 81}} 13}}e
+// {{rep 😀 27}}
+// {{rep 😀 28}}
+var _ = "{{rep é 20}}"
+var _ = "{{rep é 21}}"

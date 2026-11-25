@@ -1,0 +1,1 @@
+A file that does not parse: only the syntax error (typecheck) is reported; lll reports nothing, not even for other packages that load fine.

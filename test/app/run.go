@@ -458,7 +458,7 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 	recordTests(book, tr, p.ImportPath, events(out.Bytes()))
 	stream := out.Bytes()
 	if runErr != nil {
-		stream = failOpen(stream, p.ImportPath)
+		stream = dropPass(stream)
 	}
 	output := append(stream, finishJSON(stream, p.ImportPath, runErr != nil, elapsed)...)
 	ins, logged := readLog(store, logf, p)
@@ -692,29 +692,14 @@ func finishJSON(stream []byte, pkg string, failed bool, elapsed float64) []byte 
 	return b.Bytes()
 }
 
-func failOpen(stream []byte, pkg string) []byte {
+func dropPass(stream []byte) []byte {
 	var kept [][]byte
-	var open []string
 	for line := range bytes.SplitSeq(bytes.TrimSuffix(stream, []byte("\n")), []byte("\n")) {
 		var e event
-		if json.Unmarshal(line, &e) != nil {
-			kept = append(kept, line)
+		if json.Unmarshal(line, &e) == nil && e.Test == "" && e.Action == "pass" {
 			continue
-		}
-		switch {
-		case e.Test == "" && e.Action == "pass":
-			continue
-		case e.Test != "" && e.Action == "run":
-			open = append(open, e.Test)
-		case e.Test != "" && (e.Action == "pass" || e.Action == "fail" || e.Action == "skip"):
-			open = slices.DeleteFunc(open, func(t string) bool { return t == e.Test })
 		}
 		kept = append(kept, line)
-	}
-	now := time.Now()
-	for i := len(open) - 1; i >= 0; i-- {
-		b, _ := json.Marshal(event{Time: now, Action: "fail", Package: pkg, Test: open[i]})
-		kept = append(kept, b)
 	}
 	if len(kept) == 0 {
 		return nil

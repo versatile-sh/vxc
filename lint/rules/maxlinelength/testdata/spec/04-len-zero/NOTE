@@ -1,0 +1,1 @@
+line-length 0 is literal: every non-empty line is reported, the empty line is not.

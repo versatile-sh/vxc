@@ -1,0 +1,226 @@
+[
+ {
+  "linter": "lll",
+  "text": "The line is 39 characters long, which exceeds the maximum of 30 characters.",
+  "file": "a1.go",
+  "line": 1,
+  "column": 1,
+  "offset": 0
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 43 characters long, which exceeds the maximum of 30 characters.",
+  "file": "a1.go",
+  "line": 3,
+  "column": 1,
+  "offset": 50
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 39 characters long, which exceeds the maximum of 30 characters.",
+  "file": "a2.go",
+  "line": 1,
+  "column": 1,
+  "offset": 0
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 43 characters long, which exceeds the maximum of 30 characters.",
+  "file": "a2.go",
+  "line": 3,
+  "column": 1,
+  "offset": 50
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 39 characters long, which exceeds the maximum of 30 characters.",
+  "file": "a3.go",
+  "line": 1,
+  "column": 1,
+  "offset": 0
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 43 characters long, which exceeds the maximum of 30 characters.",
+  "file": "a3.go",
+  "line": 3,
+  "column": 1,
+  "offset": 50
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 39 characters long, which exceeds the maximum of 30 characters.",
+  "file": "a4.go",
+  "line": 2,
+  "column": 1,
+  "offset": 10
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 43 characters long, which exceeds the maximum of 30 characters.",
+  "file": "a4.go",
+  "line": 3,
+  "column": 1,
+  "offset": 50
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 43 characters long, which exceeds the maximum of 30 characters.",
+  "file": "a5.go",
+  "line": 3,
+  "column": 1,
+  "offset": 25
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 43 characters long, which exceeds the maximum of 30 characters.",
+  "file": "a6.go",
+  "line": 3,
+  "column": 1,
+  "offset": 32
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 45 characters long, which exceeds the maximum of 30 characters.",
+  "file": "a7.go",
+  "line": 1,
+  "column": 1,
+  "offset": 0
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 43 characters long, which exceeds the maximum of 30 characters.",
+  "file": "a7.go",
+  "line": 3,
+  "column": 1,
+  "offset": 56
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 42 characters long, which exceeds the maximum of 30 characters.",
+  "file": "a8.go",
+  "line": 1,
+  "column": 1,
+  "offset": 0
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 43 characters long, which exceeds the maximum of 30 characters.",
+  "file": "a8.go",
+  "line": 3,
+  "column": 1,
+  "offset": 53
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 38 characters long, which exceeds the maximum of 30 characters.",
+  "file": "a9.go",
+  "line": 1,
+  "column": 1,
+  "offset": 0
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 43 characters long, which exceeds the maximum of 30 characters.",
+  "file": "a9.go",
+  "line": 3,
+  "column": 1,
+  "offset": 49
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 43 characters long, which exceeds the maximum of 30 characters.",
+  "file": "b1.go",
+  "line": 2,
+  "column": 1,
+  "offset": 10
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 39 characters long, which exceeds the maximum of 30 characters.",
+  "file": "b1.go",
+  "line": 4,
+  "column": 1,
+  "offset": 64
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 36 characters long, which exceeds the maximum of 30 characters.",
+  "file": "b2.go",
+  "line": 1,
+  "column": 1,
+  "offset": 0
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 43 characters long, which exceeds the maximum of 30 characters.",
+  "file": "b2.go",
+  "line": 5,
+  "column": 1,
+  "offset": 66
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 43 characters long, which exceeds the maximum of 30 characters.",
+  "file": "b3.go",
+  "line": 2,
+  "column": 1,
+  "offset": 10
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 33 characters long, which exceeds the maximum of 30 characters.",
+  "file": "b3.go",
+  "line": 3,
+  "column": 1,
+  "offset": 54
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 54 characters long, which exceeds the maximum of 30 characters.",
+  "file": "b4.go",
+  "line": 1,
+  "column": 1,
+  "offset": 0
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 43 characters long, which exceeds the maximum of 30 characters.",
+  "file": "b4.go",
+  "line": 3,
+  "column": 1,
+  "offset": 65
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 43 characters long, which exceeds the maximum of 30 characters.",
+  "file": "b5.go",
+  "line": 3,
+  "column": 1,
+  "offset": 31
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 43 characters long, which exceeds the maximum of 30 characters.",
+  "file": "b6.go",
+  "line": 3,
+  "column": 1,
+  "offset": 24
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 43 characters long, which exceeds the maximum of 30 characters.",
+  "file": "b7.go",
+  "line": 3,
+  "column": 1,
+  "offset": 41
+ },
+ {
+  "linter": "lll",
+  "text": "The line is 43 characters long, which exceeds the maximum of 30 characters.",
+  "file": "plain.go",
+  "line": 2,
+  "column": 1,
+  "offset": 10
+ }
+]
