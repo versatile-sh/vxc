@@ -1,0 +1,6 @@
+SA2003 locks/locks.go:70:3..797: "deferring Lock right after having locked already; did you mean to defer Unlock?" category="" url=""
+SA2003 locks/locks.go:73:2..844: "deferring RLock right after having locked already; did you mean to defer RUnlock?" category="" url=""
+SA2003 locks/locks.go:78:2..918: "deferring Lock right after having locked already; did you mean to defer Unlock?" category="" url=""
+ST1000 locks/locks.go:1:1..13: "at least one file in a package should have a package comment" category="" url=""
+varnamelen locks/locks.go:21:15..0: "parameter name 's' is too short for the scope of its usage" category="" url=""
+varnamelen locks/locks.go:35:14..0: "parameter name 'm' is too short for the scope of its usage" category="" url=""

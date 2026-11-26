@@ -22,6 +22,8 @@ SA4014 shapes/shapes.go:89:12..1264: "this condition occurs multiple times in th
 SA4014 shapes/shapes.go:9:12..177: "this condition occurs multiple times in this if/else if chain" category="" url=""
 SA4022 shapes/shapes.go:55:5..742: "the address of a variable cannot be nil" category="" url=""
 SA4022 shapes/shapes.go:56:12..765: "the address of a variable cannot be nil" category="" url=""
+SA4031 shapes/shapes.go:62:5..872: "this nil check is never true" category="" url=""
+SA4031 shapes/shapes.go:63:12..917: "this nil check is never true" category="" url=""
 SA9003 shapes/shapes.go:14:9..233: "empty branch" category="" url=""
 SA9003 shapes/shapes.go:17:9..259: "empty branch" category="" url=""
 SA9003 shapes/shapes.go:21:9..312: "empty branch" category="" url=""

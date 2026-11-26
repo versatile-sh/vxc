@@ -515,9 +515,33 @@ var (
 	anyGoBuild    = regexp.MustCompile(`(?:/[^/\s"]+)*/go-build/`)
 )
 
+var userDirs = sync.OnceValue(func() *strings.Replacer {
+	type dir struct{ name, path string }
+	var dirs []dir
+	for _, d := range []struct {
+		name string
+		get  func() (string, error)
+	}{
+		{"$TMPDIR", func() (string, error) { return os.TempDir(), nil }},
+		{"$CACHE", os.UserCacheDir},
+		{"$CONFIG", os.UserConfigDir},
+		{"$HOME", os.UserHomeDir},
+	} {
+		if p, err := d.get(); err == nil && p != "" {
+			dirs = append(dirs, dir{d.name, p})
+		}
+	}
+	slices.SortStableFunc(dirs, func(a, b dir) int { return len(b.path) - len(a.path) })
+	var pairs []string
+	for _, d := range dirs {
+		pairs = append(pairs, "directory, for example "+d.path+`"`, "directory, for example "+d.name+`"`)
+	}
+	return strings.NewReplacer(pairs...)
+})
+
 func machineIndependent(s, dir string) string {
 	s = strings.ReplaceAll(s, dir+string(filepath.Separator), "")
-	return anyGoBuild.ReplaceAllString(anyTempModule.ReplaceAllString(s, ""), "go-build/")
+	return userDirs().Replace(anyGoBuild.ReplaceAllString(anyTempModule.ReplaceAllString(s, ""), "go-build/"))
 }
 
 func (f fixture) compare(t *testing.T, pairs []pair) map[string]*verdict {

@@ -1,0 +1,5 @@
+SA2003 CheckDeferLock/CheckDeferLock.go:10:2..104: "deferring Lock right after having locked already; did you mean to defer Unlock?" category="" url=""
+SA2003 CheckDeferLock/CheckDeferLock.go:25:2..330: "deferring RLock right after having locked already; did you mean to defer RUnlock?" category="" url=""
+ST1000 CheckDeferLock/CheckDeferLock.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+varnamelen CheckDeferLock/CheckDeferLock.go:5:5..0: "variable name 'r' is too short for the scope of its usage" category="" url=""
+varnamelen CheckDeferLock/CheckDeferLock.go:6:5..0: "variable name 'rw' is too short for the scope of its usage" category="" url=""
