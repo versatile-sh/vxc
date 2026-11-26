@@ -127,6 +127,28 @@ results changed for vxc's lint; the methods struct_, interface_ and var_ of the 
 interfaceType and varType; the unused declarations extentNode (with its Pos and End), printDomTreeDot and printDomTreeText
 removed; and lint.ExhaustiveTypeSwitch inlined as its panic.
 
+lint/typed/native/internal/xtools/ copies the packages of golang.org/x/tools v0.53.0 under internal/ that the govet passes ported
+into vxc import, with the packages they import: analysis/{analyzerutil,intconv,typeindex}, astutil, cursorutil, moreiters,
+packagepath, refactor, stdlib, typeparams, typesinternal, typesinternal/typeindex, versions and the test helper testfiles (BSD
+3-Clause, Copyright 2009 The Go Authors; lint/typed/native/internal/xtools/LICENSE and PATENTS). The code is unchanged except
+for the import paths and the comments, which are removed except the copyright headers and the //go: directives, and a first line `// Code generated from <module>@<version>/<file>; DO NOT EDIT.`;
+the tests are kept, except delete_test.go of refactor and testfiles_test.go, which need internal packages that are not copied, errorcode_test.go,
+whose only test is always skipped, and TestToolchain122 of versions, which runs on a Go 1.22 toolchain only.
+xtools/testenv is new vxc code with the few functions of internal/testenv that the kept tests call.
+
+lint/typed/native/internal/analysisutil/ copies github.com/gostaticanalysis/analysisutil v0.7.1 (MIT License, Copyright (c)
+2019 GoStaticAnalysis; lint/typed/native/internal/analysisutil/LICENSE) and, in analysisutil/comment, github.com/gostaticanalysis/comment
+v1.5.0 with its passes/commentmap moved to comment/commentmap (MIT License, Copyright (c) 2018 Takuya Ueda; LICENSE-comment).
+The code is unchanged except for the import paths, the comments (removed; these files carry no copyright header) and the same first line; the tests are kept, with a name and a
+doc added to each analyzer they build (x/tools refuses an analyzer without them), testutil.WriteFiles replaced by
+analysistest.WriteFiles, the format-string call of t.Errorf made t.Error, the alias case of TestField removed (v0.7.1
+predates types.Alias) and pkg_test.go left out (it needs go/packages/packagestest, no longer public).
+lint/typed/native/internal/fidelity compares every copy with its upstream declaration by declaration.
+The copies are made by hand, with no vendor script: for each file, drop every comment except the copyright header and the //go:
+directives, rewrite golang.org/x/tools/internal/ (and the gostaticanalysis paths) to the copy's import path, add the first line, and
+run gofmt. To refresh a copy for a new version, repeat that on the new sources, then update the version constants, the module hashes
+and the pinned hashes of the modified declarations in fidelity_test.go, which fails until each file matches its upstream.
+
 tools/vendor/honnef.co/go/tools/ is staticcheck, honnef.co/go/tools v0.8.2 (https://github.com/dominikh/go-tools, MIT
 License, Copyright (c) 2016 Dominik Honnef; its LICENSE and LICENSE-THIRD-PARTY are kept in that folder), without its
 tests, test data and commands, written by tools/vendor-staticcheck.sh, which applies the tools/staticcheck-*.patch files.
