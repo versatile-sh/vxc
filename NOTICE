@@ -245,3 +245,5 @@ positions are unchanged; changed are what the checker skips: it reads no file to
 whether a call returns an error before it looks at the exclusions, it builds the qualified name of a callee only when a
 symbol names a function of that name, and it caches whether a type implements error. The driver is a go/analysis
 analyzer with golangci-lint's settings. The licence text is in lint/typed/native/errcheck/LICENSE.
+
+MIT License: github.com/Djarvur/go-err113 v0.1.1 (Copyright (c) 2020 Djarvur); github.com/gostaticanalysis/forcetypeassert v0.2.0 (Copyright (c) 2019 GoStaticAnalysis); 4d63.com/gochecknoglobals v0.2.2 (Copyright (c) 2018 Leigh McCulloch); github.com/AlwxSin/noinlineerr v1.0.6 (Copyright (c) 2025 Alwx).
