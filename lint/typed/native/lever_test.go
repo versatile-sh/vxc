@@ -37,7 +37,14 @@ func findings(t *testing.T, dir string, loader typed.Loader, store cache.Store, 
 
 func sameFindings(t *testing.T, what string, got, want []port.Finding) {
 	t.Helper()
-	if !slices.Equal(got, want) {
+	bare := func(fs []port.Finding) []port.Finding {
+		out := slices.Clone(fs)
+		for i := range out {
+			out[i].Seq = 0
+		}
+		return out
+	}
+	if !slices.Equal(bare(got), bare(want)) {
 		t.Errorf("%s: %d findings, the native run has %d", what, len(got), len(want))
 	}
 }

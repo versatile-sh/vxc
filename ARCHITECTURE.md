@@ -22,7 +22,7 @@ service.Lint              W workers, each with its own token.FileSet
       │                   Build.Load (go env tags, cgo, GOOS, GOARCH) ─► go/parser, or the shallow parse
       │                   ─► every SyntaxRule.Check ─► findings with resolved positions
       ▼
-port.SortFindings         file, line, column, rule, message
+port.SortFindings         file, line, column, rule, emission order, message
 ```
 
 - **One parse per file**, shared by every rule. A rule gets `port.File` (the tree, the source bytes, whether it is a test file, its path, its package import path, its module-relative directory and the module path) and a `port.Report` callback.

@@ -21,7 +21,7 @@ Cada regra pertence a uma camada. O engine executa uma camada somente quando uma
 | **S** (sintaxe) | Um arquivo parseado, sem tipos | Arquivo | Sim: `port.SyntaxRule`, `service.Lint` |
 | **T** (tipada) | Um pacote com tipos verificados contra os dados de exportação das suas dependências diretas | Pacote | Sim: `lint/typed`, seis analisadores do `go vet`, as verificações SA do staticcheck e dois analisadores do conjunto de regras anterior da Versatile, com `-typed` ou `typed:` na configuração |
 
-{/* i18n-section:79141b5cfb64 */}
+{/* i18n-section:69397d844bb8 */}
 
 ## Uma execução da Camada S
 
@@ -34,7 +34,7 @@ service.Lint              W workers, each with its own token.FileSet
       │                   Build.Load (go env tags, cgo, GOOS, GOARCH) ─► go/parser, or the shallow parse
       │                   ─► every SyntaxRule.Check ─► findings with resolved positions
       ▼
-port.SortFindings         file, line, column, rule, message
+port.SortFindings         file, line, column, rule, emission order, message
 ```
 
 - **Um parse por arquivo**, compartilhado por todas as regras. Uma regra recebe `port.File` (a árvore, os bytes do código-fonte, se é um arquivo de teste, seu caminho, o caminho de importação do pacote, seu diretório relativo ao módulo e o caminho do módulo) e um callback `port.Report`.

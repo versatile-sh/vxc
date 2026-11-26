@@ -7,7 +7,7 @@ import (
 )
 
 // Finding is one problem a rule reports, with a resolved position so it outlives the file set that produced it.
-// A non-empty Package makes it package-scoped: one per directory, package name, rule and message. Severity defaults to Error. A related entry of a diagnostic carries the position of its main in Main and its 1-based emission index in Nth; both are zero otherwise.
+// A non-empty Package makes it package-scoped: one per directory, package name, rule and message. Severity defaults to Error. A related entry of a diagnostic carries the position of its main in Main and its 1-based emission index in Nth; both are zero otherwise. A typed main finding carries Seq, its 1-based emission index within the package's analyzer run; two findings of one rule at one position keep that order.
 type Finding struct {
 	Pos      token.Position
 	Rule     string
@@ -16,6 +16,7 @@ type Finding struct {
 	Severity Severity
 	Main     token.Position
 	Nth      int
+	Seq      int
 }
 
 // File is one parsed source file handed to a syntax rule; Path is as read, Src the bytes AST was parsed from, and Rel

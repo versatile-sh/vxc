@@ -9,8 +9,8 @@ import (
 	"strings"
 
 	gciconfig "github.com/daixiang0/gci/pkg/config"
-	gciformat "github.com/daixiang0/gci/pkg/format"
 	"github.com/daixiang0/gci/pkg/parse"
+	"github.com/versatile-sh/vxc/fmt/internal/gcicore"
 )
 
 const cImport = "\"C\""
@@ -98,7 +98,7 @@ func gciAssemble(src []byte, cfg *gciconfig.Config, imports parse.ImportList, he
 			return nil, errSpanPastEnd
 		}
 	}
-	result, err := gciformat.Format(imports, cfg)
+	result, err := gcicore.Format(imports, cfg)
 	if err != nil {
 		return nil, err
 	}

@@ -39,7 +39,7 @@ func SortFindings(fs []Finding) { sort.Stable(byPosition(fs)) }
 // SortFindingsStable is SortFindings keeping the input order of findings that compare equal.
 func SortFindingsStable(fs []Finding) { sort.Stable(byPosition(fs)) }
 
-// CompareFindings orders two findings as SortFindings does: by file, line, column, main before related, rule and message; two related findings at one position keep their input order.
+// CompareFindings orders two findings as SortFindings does: by file, line, column, main before related, rule, emission sequence and message; two related findings at one position keep their input order.
 func CompareFindings(a, b *Finding) int {
 	if c := strings.Compare(a.Pos.Filename, b.Pos.Filename); c != 0 {
 		return c
@@ -60,6 +60,9 @@ func CompareFindings(a, b *Finding) int {
 	}
 	if c := strings.Compare(a.Rule, b.Rule); c != 0 {
 		return c
+	}
+	if a.Seq > 0 && b.Seq > 0 && a.Seq != b.Seq {
+		return cmp.Compare(a.Seq, b.Seq)
 	}
 	return strings.Compare(a.Message, b.Message)
 }

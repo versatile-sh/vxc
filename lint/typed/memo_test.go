@@ -74,7 +74,7 @@ func TestRunMemoKeyCoversEveryInput(t *testing.T) {
 
 func TestRunMemoRoundTrips(t *testing.T) {
 	s := cache.NewMemory()
-	want := Result{Findings: []port.Finding{{Pos: token.Position{Filename: "/src/m/m.go", Line: 3, Column: 2, Offset: 20}, Rule: "printf", Message: "bad"}}, Stats: Stats{Packages: 4, Roots: 1}}
+	want := Result{Findings: []port.Finding{{Pos: token.Position{Filename: "/src/m/m.go", Line: 3, Column: 2, Offset: 20}, Rule: "printf", Message: "bad", Seq: 5}}, Stats: Stats{Packages: 4, Roots: 1}}
 	k := cache.Key{9}
 	if err := saveMemo(s, k, want); err != nil {
 		t.Fatal(err)

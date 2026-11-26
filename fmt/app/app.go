@@ -22,7 +22,6 @@ import (
 	"time"
 
 	gciconfig "github.com/daixiang0/gci/pkg/config"
-	gcilog "github.com/daixiang0/gci/pkg/log"
 	"golang.org/x/sync/semaphore"
 	gofumpt "mvdan.cc/gofumpt/format"
 
@@ -344,7 +343,6 @@ func pipeline(cfg *config.Config, proj *gomod.Project, src *gomod.Source, warn b
 		p.GoImports = &format.GoImports{LocalPrefix: strings.Join(s.GoImports.LocalPrefixes, ",")}
 	}
 	if cfg.Enabled(config.Gci) {
-		gcilog.InitLogger()
 		sections := s.Gci.Sections
 		yc := gciconfig.YamlConfig{
 			Cfg: gciconfig.BoolConfig{NoInlineComments: s.Gci.NoInlineComments, NoPrefixComments: s.Gci.NoPrefixComments,
