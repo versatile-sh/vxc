@@ -30,7 +30,7 @@ github.com/stretchr/testify v1.3.0/go.mod h1:M5WIy9Dh21IEIfnGCwXGc5bZfKNJtfHm1UV
 github.com/stretchr/testify v1.9.0/go.mod h1:r2ic/lqez/lEtzL7wO/rwa5dbSLXVDPFyf8C91i36aY=
 github.com/stretchr/testify v1.9.0 h1:HtqpIVDClZ4nwg75+f6Lvsy/wHu+3BoSGCbBAcpTsTg=
 github.com/versatile-sh/vxc/kit v0.3.0/go.mod h1:BnO/crqb2mcq3pNEKQk+CiBBqu6vMYPhQxfsTwbjzSw=
-github.com/versatile-sh/vxc/kit v0.3.0 h1:okDzyHukkNHKSduIPar+uL2sJGqcSBHlvYEZ9T6sHxU=
+github.com/versatile-sh/vxc/kit v0.3.0 h1:XWDL5ZvIRFyUrggf/hwut2llx7+Dvb2dE9v6LxoDs8g=
 github.com/zeebo/xxh3 v1.1.0/go.mod h1:IisAie1LELR4xhVinxWS5+zf1lA4p0MW4T+w+W07F5s=
 github.com/zeebo/xxh3 v1.1.0 h1:s7DLGDK45Dyfg7++yxI0khrfwq9661w9EN78eP/UZVs=
 golang.org/x/mod v0.43.0/go.mod h1:4ec1JnuyBz5+FIVhg86UsA39YG8BpnrZdJYSNHmGzHY=
