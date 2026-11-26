@@ -209,8 +209,10 @@ v0.5.1 (Copyright (c) 2020 sonatard); github.com/timakin/bodyclose v0.0.0-202607
 2019 Seiji Takahashi).
 Apache License 2.0: github.com/kkHAIKE/contextcheck v1.1.6 and github.com/securego/gosec/v2 v2.29.0, by their authors.
 The files are unchanged except for the import paths, which point into that directory, and gofmt's layout of one doc
-comment. github.com/ccojocar/zxcvbn-go v1.0.4 (MIT License, Copyright (c) Nathan Button), which gosec's rules import, is
-linked unmodified.
+comment.
+github.com/ccojocar/zxcvbn-go v1.0.4 (MIT License, Copyright (c) Nathan Button), which gosec's rules import, is vendored in
+lint/host/internal/upstream/ccojocar/zxcvbn-go/ with the changes of tools/zxcvbn-lazy-init.patch: its package-level tables
+are built on first use instead of at init, and its output is unchanged. The licence text is next to it.
 
 lint/typed/native/errcheck/ is the errcheck linter of github.com/kisielk/errcheck v1.30.0
 (https://github.com/kisielk/errcheck), MIT License, Copyright (c) 2013 Kamil Kisiel, and

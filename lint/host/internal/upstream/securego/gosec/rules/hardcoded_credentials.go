@@ -23,7 +23,7 @@ import (
 	"regexp"
 	"strconv"
 
-	zxcvbn "github.com/ccojocar/zxcvbn-go"
+	zxcvbn "github.com/versatile-sh/vxc/lint/host/internal/upstream/ccojocar/zxcvbn-go"
 
 	"github.com/versatile-sh/vxc/lint/host/internal/upstream/securego/gosec"
 	"github.com/versatile-sh/vxc/lint/host/internal/upstream/securego/gosec/issue"

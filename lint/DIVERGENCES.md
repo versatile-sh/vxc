@@ -80,3 +80,9 @@ Status: no difference for a repository whose code compiles. `revive` and `whites
 ## misspell-fix
 
 golangci-lint 2.15.0 attaches a text edit to every `misspell` finding, so `golangci-lint run --fix` rewrites `recieve` to `receive` in place. The `misspell` linter of `vxlint` (hosted and native) reports the same finding, text and position, without the edit; `vxlint` has no fix flag, so the typo is only reported, never rewritten.
+
+## zxcvbn-lazy-init
+
+Status: no difference in findings; recorded because vxlint builds the G101 rule of gosec from a patched copy of zxcvbn-go.
+
+Builds from this repository vendor `github.com/ccojocar/zxcvbn-go` v1.0.4 (MIT) under `lint/host/internal/upstream/ccojocar/zxcvbn-go` with `tools/zxcvbn-lazy-init.patch`: the frequency lists, the keyboard graphs and the keypad figures of the entropy calculator are built on first use instead of at init, and the matchers load once through `sync.OnceFunc`. `PasswordStrength` returns the same entropy, score, crack time and matches, except for the order of equal-scoring matches, which the upstream copy already varies between runs because it ranges over Go maps. Covered by `TestPasswordStrengthEntropyUnchangedOnConcurrentFirstUse` and by `TestStartupInitWorkStaysInBudget`.
