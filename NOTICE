@@ -112,6 +112,21 @@ against them to prove identical output. Two of the ports also carry code that st
 jsonv2.go and xml.go derive from encoding/json/v2 and encoding/xml of the Go standard library, and ST1003's lintName
 from github.com/golang/lint (https://go.dev/LICENSE, BSD 3-Clause, Copyright The Go Authors).
 
+lint/typed/native/ir/ is staticcheck's IR as vxc code, from honnef.co/go/tools v0.8.2 with the tools/staticcheck-ir-*.patch
+and staticcheck-typeutil-single-term.patch changes applied. lint/typed/native/ir/ itself is go/ir (BSD 3-Clause, Copyright (c)
+2009 The Go Authors and Copyright (c) 2016 Dominik Honnef; lint/typed/native/ir/LICENSE). lint/typed/native/ir/buildir is
+internal/passes/buildir, and lint/typed/native/ir/irutil/switch.go and visit.go are from go/ir/irutil (BSD 3-Clause, Copyright
+The Go Authors; lint/typed/native/ir/LICENSE-go). The other files of lint/typed/native/ir/irutil and
+lint/typed/native/ir/internal/typeutil are the functions of go/ir/irutil and go/types/typeutil that the IR uses (MIT License,
+Copyright (c) 2016 Dominik Honnef; lint/typed/native/ir/LICENSE-staticcheck).
+lint/typed/native/ir/internal/{aliases,typeparams,typesinternal,versions} copy the parts of staticcheck's
+internal/xtools-internal that the IR uses, which staticcheck took from golang.org/x/tools (BSD 3-Clause, Copyright 2009 The Go
+Authors; lint/typed/native/ir/LICENSE-go). The code is unchanged except for: the import paths; comments removed, with the
+per-file copyright headers replaced by the LICENSE files of lint/typed/native/ir/; local and receiver names and discarded
+results changed for vxc's lint; the methods struct_, interface_ and var_ of the type substituter renamed structType,
+interfaceType and varType; the unused declarations extentNode (with its Pos and End), printDomTreeDot and printDomTreeText
+removed; and lint.ExhaustiveTypeSwitch inlined as its panic.
+
 tools/vendor/honnef.co/go/tools/ is staticcheck, honnef.co/go/tools v0.8.2 (https://github.com/dominikh/go-tools, MIT
 License, Copyright (c) 2016 Dominik Honnef; its LICENSE and LICENSE-THIRD-PARTY are kept in that folder), without its
 tests, test data and commands, written by tools/vendor-staticcheck.sh, which applies the tools/staticcheck-*.patch files.
