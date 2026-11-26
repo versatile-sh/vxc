@@ -667,6 +667,7 @@ func (r *run) storeRules(w *worker, t shallow.Tree, rules []port.SyntaxRule, loc
 		st := w.state(rule, local)
 		if nr, ok := rule.(shallow.NodeRule); ok {
 			if t.Full && !nr.Kinds().Intersects(t.Store.Seen) {
+				w.stop(TimedRule, rule.Name(), began)
 				continue
 			}
 			visit, done := st.visitor.Plan(t, st.rep.fn)
@@ -781,7 +782,7 @@ func directivePositions(fset *token.FileSet, path string, found []port.Finding) 
 	for i, f := range out {
 		if f.Pos.Offset >= 0 && f.Pos.Offset <= tf.Size() {
 			p := tf.PositionFor(tf.Pos(f.Pos.Offset), true)
-			if p.Filename == "" {
+			if !strings.HasSuffix(p.Filename, ".go") {
 				continue
 			}
 			out[i].Pos.Filename, out[i].Pos.Line, out[i].Pos.Column = p.Filename, p.Line, p.Column

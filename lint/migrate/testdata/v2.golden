@@ -69,7 +69,7 @@ typed-options:
     forbid:
       - msg: write through an injected writer
         pattern: ^fmt\.Print.*$
-      - ^os\.Exit$
+      - pattern: ^os\.Exit$
   revive:
     rules:
       - name: exported

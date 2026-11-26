@@ -4,7 +4,9 @@ package host
 
 import (
 	"fmt"
+	"math"
 	"strconv"
+	"strings"
 
 	checkcompilerdirectives "4d63.com/gocheckcompilerdirectives/checkcompilerdirectives"
 	errname "github.com/Antonboom/errname/pkg/analyzer"
@@ -65,7 +67,7 @@ var Linters = []Linter{
 	checked("gosec", gosechost.Linter),
 	checked("importas", importasLinter),
 	configurable("ineffassign", ineffassignLinter),
-	named("intrange", intrange.Analyzer),
+	named("intrange", intrangeGated()),
 	checked("makezero", makezeroLinter),
 	named("mirror", mirrorAnalyzer()),
 	checked("misspell", misspellLinter),
@@ -99,6 +101,30 @@ func bodycloseLinter(s typedapi.BodycloseSettings) *analysis.Analyzer {
 		panic(err)
 	}
 	return bodyclose.Analyzer
+}
+
+func intrangeGated() *analysis.Analyzer {
+	a := *intrange.Analyzer
+	run := a.Run
+	a.Run = func(pass *analysis.Pass) (any, error) {
+		if pass.Module != nil && goMinor(pass.Module.GoVersion) < 22 {
+			return nil, nil
+		}
+		return run(pass)
+	}
+	return &a
+}
+
+func goMinor(version string) int {
+	parts := strings.Split(version, ".")
+	if len(parts) < 2 || parts[0] != "1" {
+		return math.MaxInt
+	}
+	minor, err := strconv.Atoi(parts[1])
+	if err != nil {
+		return math.MaxInt
+	}
+	return minor
 }
 
 func named(name string, a *analysis.Analyzer) Linter {

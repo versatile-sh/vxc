@@ -86,3 +86,32 @@ func TestFixtures(t *testing.T) {
 		}
 	}
 }
+
+func TestMessagesMatchGolangciLintQuoting(t *testing.T) {
+	src, err := os.ReadFile("testdata/quoted/a.go.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	recorded, err := os.ReadFile("testdata/quoted/golangci-lint-2.15.0.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var want []string
+	for line := range strings.Lines(strings.TrimSpace(string(recorded))) {
+		rest := strings.TrimPrefix(strings.TrimSuffix(strings.TrimSpace(line), " (nonamedreturns)"), "a.go:")
+		pos, msg, _ := strings.Cut(rest, ": ")
+		want = append(want, pos+" "+msg)
+	}
+	var got []string
+	seen := map[string]bool{}
+	for _, g := range check(t, namedresult.Options{}, string(src)) {
+		line, _, _ := strings.Cut(g, ":")
+		if !seen[line] {
+			seen[line] = true
+			got = append(got, g)
+		}
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}

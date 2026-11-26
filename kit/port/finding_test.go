@@ -24,6 +24,33 @@ func TestUniqByLineKeepsTheFirstRuleOfEachLine(t *testing.T) {
 	}
 }
 
+func TestUniqByLineKeepsTheRuleGolangciLintRanksFirst(t *testing.T) {
+	at := func(line int, rule string) Finding {
+		return Finding{Pos: token.Position{Filename: "a.go", Line: line, Column: 1}, Rule: rule}
+	}
+	cases := []struct {
+		name string
+		in   []Finding
+		want []string
+	}{
+		{"revive over govet", []Finding{at(5, "govet"), at(5, "revive")}, []string{"revive"}},
+		{"revive over govet, unsorted", []Finding{at(9, "other"), at(5, "govet"), at(5, "revive")}, []string{"other", "revive"}},
+		{"errcheck over revive", []Finding{at(5, "revive"), at(5, "errcheck")}, []string{"errcheck"}},
+		{"govet over ineffassign", []Finding{at(5, "ineffassign"), at(5, "govet")}, []string{"govet"}},
+		{"ineffassign over staticcheck", []Finding{at(5, "staticcheck"), at(5, "ineffassign")}, []string{"ineffassign"}},
+	}
+	for _, tc := range cases {
+		got := UniqByLine(slices.Clone(tc.in))
+		var rules []string
+		for _, f := range got {
+			rules = append(rules, f.Rule)
+		}
+		if !slices.Equal(rules, tc.want) {
+			t.Errorf("%s: kept rules %v, want %v", tc.name, rules, tc.want)
+		}
+	}
+}
+
 func TestCompareFindingsOrdersByFileLineColumnRuleAndMessage(t *testing.T) {
 	at := func(file string, line, col int, rule, msg string) Finding {
 		return Finding{Pos: token.Position{Filename: file, Line: line, Column: col}, Rule: rule, Message: msg}

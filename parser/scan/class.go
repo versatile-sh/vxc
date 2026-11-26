@@ -21,11 +21,3 @@ func notID(w uint64) uint64 {
 	id := (l+(0x80-'a')*swarLo)&^(l+(0x80-'z'-1)*swarLo) | (x+(0x80-'0')*swarLo)&^(x+(0x80-'9'-1)*swarLo) | eqBytes(x, '_')
 	return (^id | w) & swarHi
 }
-
-func wsRun(w uint64, semi bool) int {
-	ws := eqBytes(w, ' ') | eqBytes(w, '\t') | eqBytes(w, '\r')
-	if !semi {
-		ws |= eqBytes(w, '\n')
-	}
-	return bits.TrailingZeros64(^ws&swarHi) >> 3
-}

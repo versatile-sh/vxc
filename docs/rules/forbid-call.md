@@ -4,7 +4,7 @@
 
 Library code that prints with `fmt.Print*` writes to the process's standard output: the caller cannot redirect it, silence it, or keep it out of a machine-readable stream. `context.Background` and `context.TODO` below the entry point drop the caller's deadline and cancellation, so a request that was cancelled keeps running. Take a writer or a logger, and take the `context.Context` from the caller.
 
-The patterns are regular expressions tested on the qualified name of a call or a function value, such as `fmt.Println`. The package is resolved through the file's imports, so a renamed or dot import is still matched. Generated files are always allowed. `_test.go` files are checked, as golangci-lint's `run.tests` (default true) does, unless you set `tests: false`. The folders in `exclude-dirs` and the file base names in `exclude-files` are allowed too.
+The patterns are regular expressions tested on the qualified name of a call or a function value, such as `fmt.Println`. The package is resolved through the file's imports, so a renamed or dot import is still matched. The qualifier of a package is the name goimports assumes for its path, so `gopkg.in/yaml.v3` is `yaml` and `github.com/mattn/go-isatty` is `isatty`. Generated files are always allowed. `_test.go` files are checked, as golangci-lint's `run.tests` (default true) does, unless you set `tests: false`. The folders in `exclude-dirs` and the file base names in `exclude-files` are allowed too.
 
 ## Options
 

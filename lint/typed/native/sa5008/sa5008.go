@@ -61,7 +61,8 @@ func run(pass *analysis.Pass) (any, error) {
 				report(pass, field, fmt.Sprintf("unparseable struct tag: %s", err))
 				continue
 			}
-			for k, v := range tags {
+			for _, tv := range tags {
+				k, v := tv.key, tv.values
 				if len(v) > 1 {
 					isGoFlagsTag := importsGoFlags && (k == "choice" || k == "optional-value" || k == "default")
 					if !isGoFlagsTag {
@@ -97,20 +98,21 @@ func checkJSONTag(pass *analysis.Pass, field *ast.Field, tag string) {
 
 func checkXMLTag(pass *analysis.Pass, field *ast.Field, tag string) {
 	fields := strings.Split(tag, ",")
+	var order []string
 	counts := map[string]int{}
 	for _, s := range fields[1:] {
 		switch s {
-		case "attr", "chardata", "cdata", "innerxml", "comment":
-			counts[s]++
-		case "omitempty", "any":
-			counts[s]++
+		case "attr", "chardata", "cdata", "innerxml", "comment", "omitempty", "any":
+			if counts[s]++; counts[s] == 1 {
+				order = append(order, s)
+			}
 		case "":
 		default:
 			report(pass, field, fmt.Sprintf("invalid XML tag: unknown option %q", s))
 		}
 	}
-	for k, v := range counts {
-		if v > 1 {
+	for _, k := range order {
+		if counts[k] > 1 {
 			report(pass, field, fmt.Sprintf("invalid XML tag: duplicate option %q", k))
 		}
 	}

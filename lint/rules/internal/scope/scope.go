@@ -121,23 +121,11 @@ func imports(qualifiers map[string]bool, imps []shallow.Import, importPath strin
 		if !spec.OK || spec.Path != importPath {
 			continue
 		}
-		switch {
-		case spec.Name == nil:
-			qualifiers[defaultName(importPath)] = true
-		case string(spec.Name) == ".":
+		if spec.Dot() {
 			dot = true
-		case string(spec.Name) != "_":
-			qualifiers[string(spec.Name)] = true
+		} else if q := spec.Qualifier(); q != "" {
+			qualifiers[q] = true
 		}
 	}
 	return dot
-}
-
-func defaultName(importPath string) string {
-	for i := len(importPath) - 1; i >= 0; i-- {
-		if importPath[i] == '/' {
-			return importPath[i+1:]
-		}
-	}
-	return importPath
 }

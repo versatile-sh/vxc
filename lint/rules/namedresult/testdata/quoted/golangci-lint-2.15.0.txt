@@ -1,0 +1,8 @@
+a.go:3:11: named return "n" with type "int" found (nonamedreturns)
+a.go:5:11: named return "s" with type "[]string" found (nonamedreturns)
+a.go:7:11: named return "m" with type "map[string]int" found (nonamedreturns)
+a.go:9:11: named return "t" with type "struct{A int}" found (nonamedreturns)
+a.go:15:11: named return "u" with type "struct{B int}" found (nonamedreturns)
+a.go:17:11: named return "é" with type "int" found (nonamedreturns)
+a.go:19:11: named return "a" with type "[len(\"ab\")]int" found (nonamedreturns)
+a.go:21:11: named return "b" with type "[len(`c\\d`)]int" found (nonamedreturns)

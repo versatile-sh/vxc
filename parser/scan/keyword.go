@@ -47,15 +47,3 @@ func keyword(b []byte) Kind {
 	}
 	return Ident
 }
-
-func keywordAt(src []byte, p, n int) Kind {
-	if p+8 > len(src) || n > 8 {
-		return keyword(src[p : p+n])
-	}
-	lo := binary.LittleEndian.Uint64(src[p:])
-	slot := &keywordTable[(uint(lo&0xff)<<4^uint(lo>>8&0xff)+uint(n))&63]
-	if slot.n == n && slot.lo == lo&(^uint64(0)>>((64-8*uint(n))&63)) {
-		return slot.kind
-	}
-	return Ident
-}

@@ -23,13 +23,13 @@ source: "lint/rules/forbidcall"
 
 Reporta usos de fmt.Print*, context.Background e context.TODO fora de app/, cmd/ e main.go, arquivos de teste incluídos, a menos que `tests: false`.
 
-{/* i18n-section:2665a6ab5179 */}
+{/* i18n-section:96d154ffb1c3 */}
 
 ## Por quê
 
-Código de biblioteca que imprime com `fmt.Print*` escreve na saída padrão do processo: o chamador não consegue redirecioná-la, silenciá-la nem mantê-la fora de um fluxo legível por máquina. `context.Background` e `context.TODO` abaixo do ponto de entrada descartam o deadline e o cancelamento do chamador, então uma requisição cancelada continua rodando. Receba um writer ou um logger, e receba o `context.Context` do chamador.
+Código de biblioteca que imprime com `fmt.Print*` escreve na saída padrão do processo: quem chama não consegue redirecionar, silenciar nem mantê-la fora de um fluxo legível por máquina. `context.Background` e `context.TODO` abaixo do ponto de entrada descartam o prazo e o cancelamento de quem chamou, então uma requisição cancelada continua rodando. Receba um writer ou um logger, e receba o `context.Context` de quem chama.
 
-Os padrões são expressões regulares testadas contra o nome qualificado de uma chamada ou de um valor de função, como `fmt.Println`. O pacote é resolvido pelos imports do arquivo, então um import renomeado ou com ponto ainda é casado. Arquivos gerados são sempre permitidos. Arquivos `_test.go` são verificados, como o `run.tests` do golangci-lint (padrão true) faz, a menos que você defina `tests: false`. As pastas em `exclude-dirs` e os nomes-base de arquivo em `exclude-files` também são permitidos.
+Os padrões são expressões regulares testadas sobre o nome qualificado de uma chamada ou de um valor de função, como `fmt.Println`. O pacote é resolvido pelos imports do arquivo, então um import renomeado ou com ponto ainda é casado. O qualificador de um pacote é o nome que o goimports assume para o caminho dele, então `gopkg.in/yaml.v3` é `yaml` e `github.com/mattn/go-isatty` é `isatty`. Arquivos gerados são sempre permitidos. Arquivos `_test.go` são verificados, como faz o `run.tests` do golangci-lint (padrão true), a menos que você defina `tests: false`. As pastas em `exclude-dirs` e os nomes base de arquivo em `exclude-files` também são permitidos.
 
 {/* i18n-section:6dd1338b0554 */}
 

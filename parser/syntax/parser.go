@@ -141,7 +141,10 @@ func (p *Parser) parseLazyBody(id ast.NodeID) ParseErrors {
 	p.errs, p.errLines = p.errs[:0], p.errLines[:0]
 	open := b.Tok()
 	p.run = sort.Search(len(p.runs), func(i int) bool { return p.runs[i].next > open })
-	p.scanNext = len(p.scanErrs)
+	scanErrs := p.scanErrs
+	first := sort.Search(len(scanErrs), func(i int) bool { return scanErrs[i].Token > int(open) })
+	last := sort.Search(len(scanErrs), func(i int) bool { return scanErrs[i].Token > int(p.f.Match[open]) })
+	p.scanErrs, p.scanNext = scanErrs[:last], first
 	p.i, p.tok = open, scan.Lbrace
 	p.lead, p.line = 0, 0
 	p.exprLev, p.nestLev, p.inRHS = 0, 0, b.Lazy()&2 != 0
@@ -156,7 +159,7 @@ func (p *Parser) parseLazyBody(id ast.NodeID) ParseErrors {
 		b.SetRbrace(p.expect2(scan.Rbrace))
 		b.SetLazy(0)
 	})
-	p.lazy = saved
+	p.lazy, p.scanErrs = saved, scanErrs
 	return p.errs
 }
 

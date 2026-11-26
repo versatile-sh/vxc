@@ -120,3 +120,30 @@ func BenchmarkRecognize(b *testing.B) {
 		})
 	}
 }
+
+func TestLazyBodiesReplayScannerErrorsInTheirRange(t *testing.T) {
+	const src = "package p\n\nfunc F() {\nx := 'ab'\n_ = x\n}\n\nfunc G() {\ny := 1\n_ = y\n}\n"
+	p := Parser{Bodies: Lazy}
+	f, _ := p.Parse([]byte(src))
+	var ids []ast.NodeID
+	f.Each(ast.KindBlockStmt, func(id ast.NodeID) { ids = append(ids, id) })
+	if len(ids) != 2 {
+		t.Fatalf("lazy bodies = %d, want 2", len(ids))
+	}
+	if err := p.CheckBodies(ids[1:]); err != nil {
+		t.Fatalf("clean body: %v", err)
+	}
+	err := p.CheckBodies(ids[:1])
+	if err == nil || !strings.Contains(err.Error(), "illegal rune literal") {
+		t.Fatalf("CheckBodies on the body with 'ab' = %v", err)
+	}
+	f, _ = p.Parse([]byte(src))
+	ids = ids[:0]
+	f.Each(ast.KindBlockStmt, func(id ast.NodeID) { ids = append(ids, id) })
+	if err := p.ParseBody(ids[0]); err == nil || !strings.Contains(err.Error(), "illegal rune literal") {
+		t.Fatalf("ParseBody on the body with 'ab' = %v", err)
+	}
+	if err := p.ParseBody(ids[1]); err != nil {
+		t.Fatalf("ParseBody on the clean body after it: %v", err)
+	}
+}

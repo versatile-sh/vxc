@@ -210,14 +210,8 @@ func declares(t shallow.Tree, ids []vx.NodeID, name []byte) bool {
 func qualifiers(imps []shallow.Import) []string {
 	var out []string
 	for _, is := range imps {
-		if !is.OK || is.Path != "slices" {
-			continue
-		}
-		switch {
-		case is.Name == nil:
-			out = append(out, "slices")
-		case string(is.Name) != "_" && string(is.Name) != ".":
-			out = append(out, string(is.Name))
+		if is.OK && is.Path == "slices" && is.Qualifier() != "" {
+			out = append(out, is.Qualifier())
 		}
 	}
 	return out

@@ -117,18 +117,6 @@ func mustCompile(expr, msg string) compiled {
 	return c
 }
 
-func versionDir(base string) bool {
-	if len(base) < 2 || base[0] != 'v' {
-		return false
-	}
-	for i := 1; i < len(base); i++ {
-		if base[i] < '0' || base[i] > '9' {
-			return false
-		}
-	}
-	return true
-}
-
 // Rule reports uses of fmt.Print*, context.Background and context.TODO outside app/, cmd/ and main.go, test files included unless `tests: false`.
 // The zero value uses those defaults; Configure returns a copy with other options.
 type Rule struct{ cfg *settings }
@@ -412,25 +400,15 @@ func imports(names map[string]string, dots []string, imps []shallow.Import) []st
 		if !is.OK {
 			continue
 		}
-		pkg := pkgName(is.Path)
+		pkg := shallow.AssumedName(is.Path)
 		switch {
-		case is.Name == nil:
-			names[pkg] = pkg
-		case string(is.Name) == ".":
+		case is.Dot():
 			dots = append(dots, pkg)
-		case string(is.Name) != "_":
-			names[string(is.Name)] = pkg
+		case is.Qualifier() != "":
+			names[is.Qualifier()] = pkg
 		}
 	}
 	return dots
-}
-
-func pkgName(importPath string) string {
-	base := path.Base(importPath)
-	if dir := path.Dir(importPath); dir != "." && versionDir(base) {
-		return path.Base(dir)
-	}
-	return base
 }
 
 func relevant(patterns []compiled, pkg string) bool {

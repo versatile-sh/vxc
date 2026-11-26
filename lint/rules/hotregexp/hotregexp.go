@@ -220,14 +220,8 @@ func constant(t shallow.Tree, id vx.NodeID) bool {
 func qualifiers(imps []shallow.Import) []string {
 	var out []string
 	for _, is := range imps {
-		if !is.OK || is.Path != "regexp" {
-			continue
-		}
-		switch {
-		case is.Name == nil:
-			out = append(out, "regexp")
-		case string(is.Name) != "_" && string(is.Name) != ".":
-			out = append(out, string(is.Name))
+		if is.OK && is.Path == "regexp" && is.Qualifier() != "" {
+			out = append(out, is.Qualifier())
 		}
 	}
 	return out

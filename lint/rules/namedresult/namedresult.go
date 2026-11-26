@@ -3,13 +3,13 @@ package namedresult
 
 import (
 	"go/ast"
-	"go/parser"
 	"go/token"
 	"go/types"
 
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/golang/shallow"
 	vx "github.com/versatile-sh/vxc/parser/ast"
+	"github.com/versatile-sh/vxc/parser/goast"
 )
 
 // Name is the rule name used in findings and in rule selection.
@@ -41,7 +41,7 @@ func (Rule) SilentOnGenerated() bool { return true }
 func (Rule) Bodies(port.File) port.Need { return port.Need{All: true} }
 
 // CheckStore runs the rule once the bodies are parsed (false asks the engine for them). A file with no named result costs
-// a scan of the store; any other is checked on its go/ast tree, parsed here when the engine kept none.
+// a scan of the store; any other is checked on its go/ast tree, converted here from the store when the engine kept none.
 func (r Rule) CheckStore(t shallow.Tree, report port.Report) bool {
 	if !t.Full {
 		return false
@@ -54,11 +54,8 @@ func (r Rule) CheckStore(t shallow.Tree, report port.Report) bool {
 		return true
 	}
 	fset := token.NewFileSet()
-	f, _ := parser.ParseFile(fset, t.Path, t.Src, parser.ParseComments|parser.SkipObjectResolution)
-	if f == nil {
-		return true
-	}
-	file := fset.File(f.Pos())
+	f := goast.Convert(fset, t.Path, t.Store)
+	file := fset.File(f.FileStart)
 	t.AST = f
 	r.Check(t.File, func(pos token.Pos, format string, args ...any) {
 		report(t.Base+token.Pos(file.Offset(pos)), format, args...)
@@ -172,7 +169,7 @@ func (r Rule) check(env *fileEnv, n ast.Node, typ *ast.FuncType, body *ast.Block
 		if r.o.AllowUnusedNamedReturns {
 			suffix = "must not be referenced or used by a naked return"
 		}
-		report(res.ident.Pos(), `named return "%s" with type "%s" %s`, res.ident.Name, env.typeString(res.typ), suffix)
+		report(res.ident.Pos(), "named return %q with type %q %s", res.ident.Name, env.typeString(res.typ), suffix)
 	}
 }
 

@@ -98,7 +98,7 @@ func CapSameText(fs []Finding, n int, variant PackageVariant) []Finding {
 }
 
 // UniqByLine keeps one finding per file and line, as golangci-lint's issues.uniq-by-line does: the finding of the rule
-// that sorts first wins, in the order of fs. Sorted input is compacted in place.
+// that ranks first wins (see ruleBefore), in the order of fs. Sorted input is compacted in place.
 func UniqByLine(fs []Finding) []Finding {
 	if lines, ok := sortedLines(fs); ok {
 		if lines == len(fs) {
@@ -108,7 +108,7 @@ func UniqByLine(fs []Finding) []Finding {
 		for i := 0; i < len(fs); {
 			best, j := i, i+1
 			for ; j < len(fs) && sameLine(&fs[i], &fs[j]); j++ {
-				if fs[j].Rule < fs[best].Rule {
+				if ruleBefore(fs[j].Rule, fs[best].Rule) {
 					best = j
 				}
 			}
@@ -124,7 +124,7 @@ func UniqByLine(fs []Finding) []Finding {
 	best := map[key]int{}
 	for i, f := range fs {
 		k := key{f.Pos.Filename, f.Pos.Line}
-		if j, ok := best[k]; !ok || f.Rule < fs[j].Rule {
+		if j, ok := best[k]; !ok || ruleBefore(f.Rule, fs[j].Rule) {
 			best[k] = i
 		}
 	}
@@ -135,6 +135,20 @@ func UniqByLine(fs []Finding) []Finding {
 		}
 	}
 	return out
+}
+
+var linterRank = map[string]int{"errcheck": 0, "revive": 1, "unused": 2, "govet": 3, "ineffassign": 4, "staticcheck": 5}
+
+func ruleBefore(a, b string) bool {
+	ra, oka := linterRank[a]
+	rb, okb := linterRank[b]
+	switch {
+	case oka && okb:
+		return ra < rb
+	case oka != okb:
+		return oka
+	}
+	return a < b
 }
 
 func sameLine(a, b *Finding) bool {

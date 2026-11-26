@@ -186,14 +186,8 @@ func (v *visitor) literal(id vx.NodeID) (string, bool) {
 func qualifiers(imps []shallow.Import) []string {
 	var out []string
 	for _, is := range imps {
-		if !is.OK || is.Path != "fmt" {
-			continue
-		}
-		switch {
-		case is.Name == nil:
-			out = append(out, "fmt")
-		case string(is.Name) != "_" && string(is.Name) != ".":
-			out = append(out, string(is.Name))
+		if is.OK && is.Path == "fmt" && is.Qualifier() != "" {
+			out = append(out, is.Qualifier())
 		}
 	}
 	return out

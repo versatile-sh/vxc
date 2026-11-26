@@ -233,3 +233,15 @@ func TestFindingsStaySortedWhenALineDirectiveMovesThemToAnotherFile(t *testing.T
 		}
 	}
 }
+
+func TestALineDirectiveToANonGoFileKeepsThePhysicalPosition(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "a.go")
+	if err := os.WriteFile(path, []byte("package p\n\n//line gen.tmpl:50\n\n// A has\n// three\n// lines.\nfunc A() {}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	res := run([]string{path}, 1)
+	if len(res.Findings) != 1 || res.Findings[0].Pos.Filename != path || res.Findings[0].Pos.Line != 5 {
+		t.Fatalf("got %v", res.Findings)
+	}
+}

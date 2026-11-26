@@ -23,21 +23,21 @@ source: "lint/rules/namedresult"
 
 Reporta todo resultado nomeado, não em branco, de uma função, método ou literal de função com corpo, a menos que uma opção o isente.
 
-{/* i18n-section:dfecab95a331 */}
+{/* i18n-section:d0dea7cce262 */}
 
 ## Por quê
 
-Um resultado nomeado é uma variável declarada na assinatura. Ele permite que um `return` sem valores esconda o que a função retorna, e pode ser atribuído por um closure com defer longe do `return` que o lê. Nomear resultados só para documentação também é ruído quando o comentário de doc já diz isso. A regra reporta o que o `nonamedreturns` do golangci-lint reporta, então um projeto que proíbe resultados nomeados mantém a proibição.
+Um resultado nomeado é uma variável declarada na assinatura. Ele permite que um `return` nu esconda o que a função retorna, e pode ser atribuído por uma closure com defer longe do `return` que o lê. Nomear resultados só por documentação também é ruído quando o comentário de documentação já diz isso. A regra reporta o que o `nonamedreturns` do golangci-lint reporta, então um projeto que proíbe resultados nomeados mantém a proibição.
 
-Todo resultado nomeado, não em branco, de uma função, método ou literal de função com corpo é reportado, um achado por nome, na posição do nome: a deduplicação por linha que o golangci-lint aplica por padrão mantém um achado por linha, então `(x, y int)` dá um (dois quando os nomes estão em linhas separadas). Resultados sem nome, resultados em branco `_`, métodos de interface e tipos de função não são reportados. A mensagem diz `named return "<name>" with type "<type>" found`, com o tipo impresso como escrito no código (apelido de import, nomes agrupados, parênteses e a ordem dos métodos de interface são mantidos; tags de struct são descartadas e um tipo em várias linhas sai em uma).
+Cada resultado nomeado e não vazio de uma função, método ou literal de função com corpo é reportado, um achado por nome, na posição do nome; o dedup de mesma linha que o golangci-lint aplica por padrão mantém um achado por linha, então `(x, y int)` gera um (dois quando os nomes estão em linhas separadas). Resultados sem nome, resultados vazios `_`, métodos de interface e tipos de função não são reportados. A mensagem diz `named return "<name>" with type "<type>" found`, com o tipo impresso como escrito no código-fonte (alias de import, nomes agrupados, parênteses e a ordem dos métodos de interface são mantidos; tags de struct são descartadas e um tipo que ocupa várias linhas é impresso em uma só); nome e tipo são citados no estilo Go, então um tipo com aspas ou barra invertida, como em `[len("ab")]int`, imprime `\"` e `\\`.
 
-- Por padrão, um resultado `error` é isento quando uma função literal chamada com defer o referencia e a função o atribui (uma atribuição simples, um range ou um `return` com valores). Uma chamada com defer que o recebe por ponteiro, um `go func` e um closure com defer que declara a própria variável não o isentam.
+- Por padrão, um resultado `error` é isento quando um literal de função com defer o referencia e a função o atribui (uma atribuição simples, um range ou um `return` com valores). Uma chamada com defer que o recebe por ponteiro, um `go func` e uma closure com defer que declara a própria variável não o isentam.
 - `report-error-in-defer: true` remove essa isenção.
-- `allow-unused-named-returns: true` substitui a regra padrão: um resultado só é reportado quando o corpo o referencia ou um `return` sem valores da função o preenche, com o texto `named return "<name>" with type "<type>" must not be referenced or used by a naked return`.
+- `allow-unused-named-returns: true` substitui a regra padrão: um resultado só é reportado quando o corpo o referencia ou um `return` nu da função o preenche, com o texto `named return "<name>" with type "<type>" must not be referenced or used by a naked return`.
 
-Arquivos gerados são pulados e arquivos `_test.go` são verificados. A regra fica desligada até que um arquivo ou `-rules` a ligue.
+Arquivos gerados são ignorados e arquivos `_test.go` são verificados. A regra fica desligada até que um arquivo ou `-rules` a ative.
 
-A regra bate com os 46 casos da sua especificação de caixa-preta (`lint/rules/namedresult/SPEC.md`), byte a byte em 41. Os outros 5 são o comportamento compartilhado do vxlint: um arquivo que não faz parse é um erro de carregamento, pacotes que não passam na checagem de tipos ainda recebem achados onde o golangci-lint imprime só as issues de typecheck, e configurações sem o linter ativado não rodam nada.
+A regra casa com os 46 casos da sua especificação de caixa-preta (`lint/rules/namedresult/SPEC.md`) byte a byte em 41. Os outros 5 são comportamento compartilhado do vxlint: um arquivo que não faz parse é erro de carga, pacotes que não type-checam ainda recebem achados onde o golangci-lint imprime só os issues de typecheck, e configurações sem o linter habilitado não executam nada.
 
 {/* i18n-section:6dd1338b0554 */}
 
