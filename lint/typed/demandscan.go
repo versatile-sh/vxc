@@ -27,7 +27,7 @@ func (n *node) fastScan() (demandScan, bool) {
 	s := scanners.Get().(*declScanner)
 	defer scanners.Put(s)
 	var out demandScan
-	root := !n.immutable()
+	root := !n.declared()
 	var seeds map[string]bool
 	if root {
 		seeds = map[string]bool{}
