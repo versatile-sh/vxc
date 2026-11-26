@@ -23,7 +23,7 @@ func (p *plan) useTyped(source, linter string, names []string, st Status, note s
 }
 
 func (p *plan) govet(d *doc, s map[string]any, source string) bool {
-	supported := typedapi.Members["govet"]
+	supported := typedapi.Members()["govet"]
 	enable, disable := d.strs(s, "enable"), d.strs(s, "disable")
 	var on []string
 	for _, n := range supported {
@@ -35,7 +35,7 @@ func (p *plan) govet(d *doc, s map[string]any, source string) bool {
 		case slices.Contains(enable, n):
 			on = append(on, n)
 		case slices.Contains(disable, n), d.flag(s, "disable-all"):
-		case slices.Contains(typedapi.Groups["govet"], n):
+		case slices.Contains(typedapi.Groups()["govet"], n):
 			on = append(on, n)
 		}
 	}
@@ -48,7 +48,7 @@ func (p *plan) govet(d *doc, s map[string]any, source string) bool {
 	if len(notes) > 0 {
 		st = Partial
 	}
-	if slices.Equal(on, typedapi.Groups["govet"]) {
+	if slices.Equal(on, typedapi.Groups()["govet"]) {
 		on = []string{"govet"}
 	}
 	p.useTyped(source, "govet", on, st, strings.Join(notes, "; "))
@@ -105,7 +105,7 @@ func matchCheck(c, n string) bool {
 
 func staticcheckChecks(checks []string, family string) []string {
 	var all []string
-	for _, n := range typedapi.Members["staticcheck"] {
+	for _, n := range typedapi.Members()["staticcheck"] {
 		if family == "" || strings.TrimRight(n, "0123456789") == family {
 			all = append(all, n)
 		}
@@ -129,7 +129,7 @@ func staticcheckChecks(checks []string, family string) []string {
 			out = append(out, n)
 		}
 	}
-	if family == "" && slices.Equal(out, typedapi.Groups["staticcheck"]) {
+	if family == "" && slices.Equal(out, typedapi.Groups()["staticcheck"]) {
 		return []string{"staticcheck"}
 	}
 	return out

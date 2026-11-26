@@ -366,6 +366,7 @@ func (n *node) check(ctx context.Context, srcs [][]byte) error {
 		}
 	}
 	if n.mode == modeFull || (n.mode != modeSig && len(typeErrs) == 0) {
+		n.run = n.pruneRun(syntax, info)
 		if err := n.analyze(ctx, fset, syntax, pkg, info, imp.imports, len(typeErrs) > 0); err != nil && (n.mode == modeFull || len(n.pkg.CgoFiles) == 0) {
 			return err
 		} else if err != nil {

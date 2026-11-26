@@ -18,4 +18,5 @@ replace (
 	github.com/versatile-sh/vxc/parser v0.3.0 => ./parser
 	github.com/versatile-sh/vxc/test v0.3.0 => ./test
 	honnef.co/go/tools v0.8.2 => ./tools/vendor/honnef.co/go/tools
+	mvdan.cc/gofumpt v0.12.0 => ./tools/vendor/mvdan.cc/gofumpt
 )

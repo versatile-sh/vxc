@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
 	"golang.org/x/mod/modfile"
 
@@ -17,10 +18,14 @@ import (
 )
 
 var (
-	openAt    = regexp.MustCompile(`^(?:os\.(?:Open|OpenFile|ReadFile|ReadDir|Stat|Lstat|DirFS)|ioutil\.(?:ReadFile|ReadDir))\(\s*("(?:[^"\\]|\\.)*"|` + "`[^`]*`" + `)`)
-	pathsAt   = regexp.MustCompile(`^Paths:\s*\[\]string\{([^}]*)\}`)
-	joinAt    = regexp.MustCompile(`^filepath\.Join\(((?:\s*"(?:[^"\\]|\\.)*"\s*,?)+)\)`)
-	quoted    = regexp.MustCompile(`"(?:[^"\\]|\\.)*"`)
+	openAt = sync.OnceValue(func() *regexp.Regexp {
+		return regexp.MustCompile(`^(?:os\.(?:Open|OpenFile|ReadFile|ReadDir|Stat|Lstat|DirFS)|ioutil\.(?:ReadFile|ReadDir))\(\s*("(?:[^"\\]|\\.)*"|` + "`[^`]*`" + `)`)
+	})
+	pathsAt = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^Paths:\s*\[\]string\{([^}]*)\}`) })
+	joinAt  = sync.OnceValue(func() *regexp.Regexp {
+		return regexp.MustCompile(`^filepath\.Join\(((?:\s*"(?:[^"\\]|\\.)*"\s*,?)+)\)`)
+	})
+	quoted    = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`"(?:[^"\\]|\\.)*"`) })
 	minPruned = 17
 )
 
@@ -103,21 +108,21 @@ func anchoredMatches(src string, re *regexp.Regexp, toks ...string) [][]string {
 
 func literalPaths(src string) []string {
 	var out []string
-	for _, m := range anchoredMatches(src, openAt, "os.", "ioutil.") {
+	for _, m := range anchoredMatches(src, openAt(), "os.", "ioutil.") {
 		if s, err := strconv.Unquote(m[1]); err == nil && s != "" && !filepath.IsAbs(s) {
 			out = append(out, s)
 		}
 	}
-	for _, m := range anchoredMatches(src, pathsAt, "Paths:") {
-		for _, q := range quoted.FindAllString(m[1], -1) {
+	for _, m := range anchoredMatches(src, pathsAt(), "Paths:") {
+		for _, q := range quoted().FindAllString(m[1], -1) {
 			if p, err := strconv.Unquote(q); err == nil && p != "" && !filepath.IsAbs(p) {
 				out = append(out, p)
 			}
 		}
 	}
-	for _, m := range anchoredMatches(src, joinAt, "filepath.Join(") {
+	for _, m := range anchoredMatches(src, joinAt(), "filepath.Join(") {
 		var parts []string
-		for _, q := range quoted.FindAllString(m[1], -1) {
+		for _, q := range quoted().FindAllString(m[1], -1) {
 			if s, err := strconv.Unquote(q); err == nil {
 				parts = append(parts, s)
 			}

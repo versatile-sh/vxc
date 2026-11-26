@@ -3,13 +3,14 @@ package cache
 import (
 	"bytes"
 	"encoding/binary"
-	"hash/crc32"
 	"math"
+
+	"github.com/zeebo/xxh3"
 )
 
-var magic = []byte("vxfmt-cache-4\n")
+var magic = []byte("vxfmt-cache-5\n")
 
-var crcTable = crc32.MakeTable(crc32.Castagnoli)
+const sumLen = 8
 
 func encode(m map[string]entry) []byte {
 	b := binary.AppendUvarint(bytes.Clone(magic), uint64(len(m)))
@@ -29,15 +30,15 @@ func encode(m map[string]entry) []byte {
 		b = append(b, flags)
 		b = binary.AppendVarint(b, e.Stamped)
 	}
-	return binary.LittleEndian.AppendUint32(b, crc32.Checksum(b, crcTable))
+	return binary.LittleEndian.AppendUint64(b, xxh3.Hash(b))
 }
 
 func decode(data []byte) map[string]entry {
-	if len(data) < len(magic)+4 || !bytes.HasPrefix(data, magic) {
+	if len(data) < len(magic)+sumLen || !bytes.HasPrefix(data, magic) {
 		return nil
 	}
-	body := data[:len(data)-4]
-	if binary.LittleEndian.Uint32(data[len(body):]) != crc32.Checksum(body, crcTable) {
+	body := data[:len(data)-sumLen]
+	if binary.LittleEndian.Uint64(data[len(body):]) != xxh3.Hash(body) {
 		return nil
 	}
 	text := string(body)

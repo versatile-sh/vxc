@@ -11,6 +11,7 @@ package goimports
 import (
 	"bufio"
 	"bytes"
+	"sync"
 
 	"fmt"
 	"go/ast"
@@ -248,7 +249,7 @@ func matchSpace(orig []byte, src []byte) []byte {
 	return b.Bytes()
 }
 
-var impLine = regexp.MustCompile(`^\s+(?:[\w\.]+\s+)?"(.+?)"`)
+var impLine = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^\s+(?:[\w\.]+\s+)?"(.+?)"`) })
 
 func addImportSpaces(r io.Reader, breaks []string) ([]byte, error) {
 	var out bytes.Buffer
@@ -274,7 +275,7 @@ func addImportSpaces(r io.Reader, breaks []string) ([]byte, error) {
 			inImports = false
 		}
 		if inImports && len(breaks) > 0 {
-			if m := impLine.FindStringSubmatch(s); m != nil {
+			if m := impLine().FindStringSubmatch(s); m != nil {
 				if m[1] == breaks[0] {
 					out.WriteByte('\n')
 					breaks = breaks[1:]

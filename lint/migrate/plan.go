@@ -2,6 +2,7 @@ package migrate
 
 import (
 	"slices"
+	"sync"
 
 	"github.com/versatile-sh/vxc/kit/nolint"
 	"github.com/versatile-sh/vxc/lint/rules"
@@ -69,7 +70,7 @@ type plan struct {
 	baseDir      string
 }
 
-var ruleOrder = append(rules.Names(), "nolint-unused")
+var ruleOrder = sync.OnceValue(func() []string { return append(rules.Names(), "nolint-unused") })
 
 func (p *plan) add(source, linter, rule string, st Status, note string) {
 	p.items = append(p.items, Item{Source: source, Linter: linter, Rule: rule, Status: st, Note: note})

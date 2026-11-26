@@ -421,43 +421,41 @@ Gerado por `vxbench results` a partir de `history.jsonl`. `legacy`: registrado a
 Gerado por `vxbench results` a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas nem pins), na lista de remedição.
 \<!-- /table --\>
 
-{/* i18n-section:7c7a32df3d06 */}
+{/* i18n-section:b8efb824518c */}
 
-### Reexecução sem mudança (cache do vxfmt contra o par, que não tem nenhum)
+### Nova execução sem mudanças (cache do vxfmt contra o peer, que não tem)
 
-\<!-- table:vxfmt-rerun --\>
-| Corpus | Perfil | Par | Par s | vxfmt s | Par sobre vxfmt | IC 95% | p | Par CPU s | vxfmt CPU s | Par RSS MB | vxfmt RSS MB | Execuções | Versão do vxfmt | Registro |
+| Corpus | Perfil | Peer | Peer s | vxfmt s | Peer sobre vxfmt | IC 95% | p | CPU peer s | CPU vxfmt s | RSS peer MB | RSS vxfmt MB | Execuções | versão do vxfmt | Registro |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| cobra | all | golangci-lint | 1.695 | 0.360 | 4.7 | [1.9, 12.3] | 0.008 | 0.94 | 0.30 | 71 | 41 | 5 | 0.1.0 (8bb9c4f) | `bfc8e8c58d` / `c9cb6593a0` legado |
-| cobra | gci | gci | 0.056 | 0.023 | 2.5 | [2.0, 2.9] | \< 0.001 | 0.11 | 0.01 | 19 | 11 | 10 | 0.1.0 (8bb9c4f) | `75421d0c6a` / `3229dd2429` legado |
-| cobra | gofmt | gofmt | 0.069 | 0.029 | 2.4 | [2.0, 3.2] | \< 0.001 | 0.09 | 0.01 | 11 | 11 | 10 | 0.1.0 (8bb9c4f) | `dacf2b1547` / `374da65a4c` legado |
-| cobra | gofumpt | gofumpt | 0.152 | 0.159 | 1.0 | [0.8, 1.3] | 0.971 | 0.13 | 0.14 | 13 | 26 | 10 | 0.1.0 (8bb9c4f) | `82da921a8a` / `48cf0842d8` legado |
-| cobra | goimports | goimports | 0.259 | 0.040 | 6.5 | [4.4, 7.9] | 0.008 | 0.21 | 0.02 | 15 | 11 | 5 | 0.1.0 (8bb9c4f) | `1b80b1b9ef` / `435f85d871` legado |
-| etcd | all | golangci-lint | 23.130 | 2.113 | 10.9 | [5.5, 17.4] | 0.008 | 18.81 | 4.75 | 118 | 67 | 5 | 0.1.0 (8bb9c4f) | `152d1e7457` / `c7744a312b` legado |
-| etcd | gci | gci | 0.373 | 0.259 | 1.4 | [1.2, 1.6] | 0.001 | 1.29 | 0.83 | 55 | 42 | 10 | 0.1.0 (8bb9c4f) | `ffea1fac78` / `a429d66a56` legado |
-| etcd | gofmt | gofmt | 1.093 | 0.075 | 14.7 | [10.6, 18.0] | \< 0.001 | 1.22 | 0.03 | 58 | 14 | 10 | 0.1.0 (8bb9c4f) | `11d6449014` / `006c6715e6` legado |
-| etcd | gofumpt | gofumpt | 1.295 | 0.333 | 3.9 | [1.9, 9.4] | \< 0.001 | 1.64 | 0.36 | 70 | 50 | 10 | 0.1.0 (8bb9c4f) | `cdab163a05` / `e1c7f390a6` legado |
-| etcd | goimports | goimports | 2.854 | 0.069 | 41.2 | [29.7, 45.0] | 0.008 | 6.39 | 0.08 | 64 | 26 | 5 | 0.1.0 (8bb9c4f) | `2f99f8d5d6` / `4a6ae69bf1` legado |
-| prometheus | all | golangci-lint | 24.160 | 2.632 | 9.2 | [2.9, 12.6] | 0.008 | 20.23 | 9.25 | 86 | 100 | 5 | 0.1.0 (8bb9c4f) | `570cc256ed` / `d9d53ea969` legado |
-| prometheus | gci | gci | 1.604 | 1.192 | 1.3 | [1.0, 2.0] | 0.052 | 3.32 | 2.48 | 114 | 85 | 10 | 0.1.0 (8bb9c4f) | `d27e5af828` / `c560538a50` legado |
-| prometheus | gofmt | gofmt | 0.756 | 0.037 | 20.5 | [15.1, 23.1] | \< 0.001 | 2.27 | 0.02 | 73 | 13 | 10 | 0.1.0 (8bb9c4f) | `6bc66e2f47` / `05125461ba` legado |
-| prometheus | gofumpt | gofumpt | 1.804 | 0.201 | 9.0 | [6.4, 10.6] | \< 0.001 | 3.26 | 0.24 | 79 | 32 | 10 | 0.1.0 (8bb9c4f) | `b84e74d6f7` / `6a49522fa7` legado |
-| prometheus | goimports | goimports | 7.276 | 0.136 | 53.5 | [23.0, 68.0] | 0.008 | 6.26 | 0.07 | 26 | 21 | 5 | 0.1.0 (8bb9c4f) | `8851e8e69e` / `83a315cbab` legado |
-| hugo | all | golangci-lint | 13.531 | 0.809 | 16.7 | [11.4, 25.5] | 0.008 | 15.26 | 2.18 | 127 | 63 | 5 | 0.1.0 (8bb9c4f) | `e4daca5081` / `a2a25261ea` legado |
-| hugo | gci | gci | 0.377 | 0.152 | 2.5 | [2.1, 3.1] | \< 0.001 | 1.24 | 0.44 | 49 | 38 | 10 | 0.1.0 (8bb9c4f) | `f37635d8ec` / `398e1fe35b` legado |
-| hugo | gofmt | gofmt | 0.520 | 0.042 | 12.3 | [4.7, 19.5] | \< 0.001 | 1.03 | 0.03 | 38 | 14 | 10 | 0.1.0 (8bb9c4f) | `1015e02975` / `26716cf065` legado |
-| hugo | gofumpt | gofumpt | 0.897 | 0.182 | 4.9 | [2.3, 8.3] | \< 0.001 | 1.47 | 0.26 | 63 | 32 | 10 | 0.1.0 (8bb9c4f) | `d4890c65c4` / `807727fc91` legado |
-| hugo | goimports | goimports | 1.635 | 0.047 | 34.8 | [16.9, 64.3] | 0.008 | 1.71 | 0.05 | 21 | 21 | 5 | 0.1.0 (8bb9c4f) | `74eb079f4b` / `ec03e5b8be` legado |
-| kubernetes | all | golangci-lint | 246.260 | 28.506 | 8.6 | [7.0, 10.5] | 0.100 | 233.87 | 90.60 | 163 | 410 | 3 | 0.1.1-dev (pacotes padrão do toolchain para o gci) | `b783989f82` / `1924469e7f` legado |
-| kubernetes | gci | gci | 15.094 | 7.003 | 2.2 | [1.5, 2.8] | 0.008 | 32.13 | 14.54 | 740 | 238 | 5 | 0.1.1-dev (pacotes padrão do toolchain para o gci) | `9c3a1e0a92` / `2f927008a2` legado |
-| kubernetes | gofmt | gofmt | 6.736 | 0.127 | 53.0 | [1.3, 108.2] | 0.016 | 21.93 | 0.15 | 95 | 30 | 5 | 0.1.0 (8bb9c4f) | `55014fc45c` / `f43dce7fa7` legado |
-| kubernetes | gofumpt | gofumpt | 12.771 | 10.395 | 1.2 | [0.8, 1.9] | 0.548 | 30.77 | 31.81 | 124 | 252 | 5 | 0.1.1-dev (pacotes padrão do toolchain para o gci) | `5ba5b1e7cc` / `055d32a8f9` legado |
-| kubernetes | goimports | goimports | 73.903 | 4.430 | 16.7 | [15.4, 36.0] | 0.100 | 63.70 | 6.01 | 90 | 405 | 3 | 0.1.1-dev (pacotes padrão do toolchain para o gci) | `1c58856c1d` / `e8196e398a` legado |
+| cobra | all | golangci-lint | 1.695 | 0.360 | 4.7 | [1.9, 12.3] | 0.008 | 0.94 | 0.30 | 71 | 41 | 5 | 0.1.0 (8bb9c4f) | `bfc8e8c58d` / `c9cb6593a0` legacy |
+| cobra | gci | gci | 0.056 | 0.023 | 2.5 | [2.0, 2.9] | \< 0.001 | 0.11 | 0.01 | 19 | 11 | 10 | 0.1.0 (8bb9c4f) | `75421d0c6a` / `3229dd2429` legacy |
+| cobra | gofmt | gofmt | 0.069 | 0.029 | 2.4 | [2.0, 3.2] | \< 0.001 | 0.09 | 0.01 | 11 | 11 | 10 | 0.1.0 (8bb9c4f) | `dacf2b1547` / `374da65a4c` legacy |
+| cobra | gofumpt | gofumpt | 0.152 | 0.159 | 1.0 | [0.8, 1.3] | 0.971 | 0.13 | 0.14 | 13 | 26 | 10 | 0.1.0 (8bb9c4f) | `82da921a8a` / `48cf0842d8` legacy |
+| cobra | goimports | goimports | 0.259 | 0.040 | 6.5 | [4.4, 7.9] | 0.008 | 0.21 | 0.02 | 15 | 11 | 5 | 0.1.0 (8bb9c4f) | `1b80b1b9ef` / `435f85d871` legacy |
+| etcd | all | golangci-lint | 23.130 | 2.113 | 10.9 | [5.5, 17.4] | 0.008 | 18.81 | 4.75 | 118 | 67 | 5 | 0.1.0 (8bb9c4f) | `152d1e7457` / `c7744a312b` legacy |
+| etcd | gci | gci | 0.373 | 0.259 | 1.4 | [1.2, 1.6] | 0.001 | 1.29 | 0.83 | 55 | 42 | 10 | 0.1.0 (8bb9c4f) | `ffea1fac78` / `a429d66a56` legacy |
+| etcd | gofmt | gofmt | 1.093 | 0.075 | 14.7 | [10.6, 18.0] | \< 0.001 | 1.22 | 0.03 | 58 | 14 | 10 | 0.1.0 (8bb9c4f) | `11d6449014` / `006c6715e6` legacy |
+| etcd | gofumpt | gofumpt | 1.295 | 0.333 | 3.9 | [1.9, 9.4] | \< 0.001 | 1.64 | 0.36 | 70 | 50 | 10 | 0.1.0 (8bb9c4f) | `cdab163a05` / `e1c7f390a6` legacy |
+| etcd | goimports | goimports | 2.854 | 0.069 | 41.2 | [29.7, 45.0] | 0.008 | 6.39 | 0.08 | 64 | 26 | 5 | 0.1.0 (8bb9c4f) | `2f99f8d5d6` / `4a6ae69bf1` legacy |
+| prometheus | all | golangci-lint | 24.160 | 2.632 | 9.2 | [2.9, 12.6] | 0.008 | 20.23 | 9.25 | 86 | 100 | 5 | 0.1.0 (8bb9c4f) | `570cc256ed` / `d9d53ea969` legacy |
+| prometheus | gci | gci | 1.604 | 1.192 | 1.3 | [1.0, 2.0] | 0.052 | 3.32 | 2.48 | 114 | 85 | 10 | 0.1.0 (8bb9c4f) | `d27e5af828` / `c560538a50` legacy |
+| prometheus | gofmt | gofmt | 0.756 | 0.037 | 20.5 | [15.1, 23.1] | \< 0.001 | 2.27 | 0.02 | 73 | 13 | 10 | 0.1.0 (8bb9c4f) | `6bc66e2f47` / `05125461ba` legacy |
+| prometheus | gofumpt | gofumpt | 1.804 | 0.201 | 9.0 | [6.4, 10.6] | \< 0.001 | 3.26 | 0.24 | 79 | 32 | 10 | 0.1.0 (8bb9c4f) | `b84e74d6f7` / `6a49522fa7` legacy |
+| prometheus | goimports | goimports | 7.276 | 0.136 | 53.5 | [23.0, 68.0] | 0.008 | 6.26 | 0.07 | 26 | 21 | 5 | 0.1.0 (8bb9c4f) | `8851e8e69e` / `83a315cbab` legacy |
+| hugo | all | golangci-lint | 13.531 | 0.809 | 16.7 | [11.4, 25.5] | 0.008 | 15.26 | 2.18 | 127 | 63 | 5 | 0.1.0 (8bb9c4f) | `e4daca5081` / `a2a25261ea` legacy |
+| hugo | gci | gci | 0.377 | 0.152 | 2.5 | [2.1, 3.1] | \< 0.001 | 1.24 | 0.44 | 49 | 38 | 10 | 0.1.0 (8bb9c4f) | `f37635d8ec` / `398e1fe35b` legacy |
+| hugo | gofmt | gofmt | 0.520 | 0.042 | 12.3 | [4.7, 19.5] | \< 0.001 | 1.03 | 0.03 | 38 | 14 | 10 | 0.1.0 (8bb9c4f) | `1015e02975` / `26716cf065` legacy |
+| hugo | gofumpt | gofumpt | 0.897 | 0.182 | 4.9 | [2.3, 8.3] | \< 0.001 | 1.47 | 0.26 | 63 | 32 | 10 | 0.1.0 (8bb9c4f) | `d4890c65c4` / `807727fc91` legacy |
+| hugo | goimports | goimports | 1.635 | 0.047 | 34.8 | [16.9, 64.3] | 0.008 | 1.71 | 0.05 | 21 | 21 | 5 | 0.1.0 (8bb9c4f) | `74eb079f4b` / `ec03e5b8be` legacy |
+| kubernetes | all | golangci-lint | 246.260 | 28.506 | 8.6 | [7.0, 10.5] | 0.100 | 233.87 | 90.60 | 163 | 410 | 3 | 0.1.1-dev (toolchain standard packages for gci) | `b783989f82` / `1924469e7f` legacy |
+| kubernetes | gci | gci | 15.094 | 7.003 | 2.2 | [1.5, 2.8] | 0.008 | 32.13 | 14.54 | 740 | 238 | 5 | 0.1.1-dev (toolchain standard packages for gci) | `9c3a1e0a92` / `2f927008a2` legacy |
+| kubernetes | gofmt | gofmt | 6.736 | 0.127 | 53.0 | [1.3, 108.2] | 0.016 | 21.93 | 0.15 | 95 | 30 | 5 | 0.1.0 (8bb9c4f) | `55014fc45c` / `f43dce7fa7` legacy |
+| kubernetes | gofumpt | gofumpt | 12.771 | 10.395 | 1.2 | [0.8, 1.9] | 0.548 | 30.77 | 31.81 | 124 | 252 | 5 | 0.1.1-dev (toolchain standard packages for gci) | `5ba5b1e7cc` / `055d32a8f9` legacy |
+| kubernetes | goimports | goimports | 73.903 | 4.430 | 16.7 | [15.4, 36.0] | 0.100 | 63.70 | 6.01 | 90 | 405 | 3 | 0.1.1-dev (toolchain standard packages for gci) | `1c58856c1d` / `e8196e398a` legacy |
 
-Gerado por `vxbench results` a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas nem pins), na lista de remedição.
-\<!-- /table --\>
+Gerado por `vxbench results` a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas ou pins), na lista de re-medição.
 
-As razões, o tempo de CPU e o pico de memória dos mesmos pares, como faixas sobre os cinco corpora, estão na tabela de Vereditos. O pico de memória é onde o vxfmt perde nos maiores corpora (kubernetes: 237 a 490 MB contra 85 a 165 MB dos pares); a causa ainda não foi perfilada.
+As razões, o tempo de CPU e a memória de pico dos mesmos pares, como intervalos sobre os cinco corpora, estão na tabela de Veredictos. Os valores de memória de pico desta tabela vêm de binários anteriores ao limite de memória do a separate change; a re-medição pareada abaixo os substitui (kubernetes: vxfmt de 72 a 145 MB contra 89 a 148 MB dos peers).
 
 {/* i18n-section:1ca0055f0c2b */}
 

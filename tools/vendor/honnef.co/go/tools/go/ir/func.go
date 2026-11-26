@@ -8,6 +8,7 @@ package ir
 
 import (
 	"bytes"
+	"cmp"
 	"fmt"
 	"go/ast"
 	"go/token"
@@ -15,6 +16,8 @@ import (
 	"io"
 	"iter"
 	"os"
+	"reflect"
+	"slices"
 	"strings"
 )
 
@@ -410,30 +413,43 @@ func (f *Function) finishBody() {
 	}
 
 	if f.debugInfo() {
-		// Turn debug references into a map
-		f.exprToValue = map[ast.Expr]struct {
-			v      Value
-			isAddr bool
-		}{}
+		// Turn debug references into a slice sorted by expression address.
+		n := 0
+		for _, b := range f.Blocks {
+			for _, instr := range b.Instrs {
+				if _, ok := instr.(*debugRef); ok {
+					n++
+				}
+			}
+		}
+		refs := make([]exprValue, 0, n)
 		for _, b := range f.Blocks {
 			newInstrs := b.Instrs[:0]
 			for _, instr := range b.Instrs {
 				if instr, ok := instr.(*debugRef); ok {
-					if refs := instr.X.Referrers(); refs != nil {
-						*refs = removeInstr(*refs, instr)
+					if refs := instr.X.Referrers(); refs != nil && !instr.gone {
+						// Every debugRef is being deleted: drop all of X's at once,
+						// as removing them one by one is quadratic in X's uses.
+						*refs = slices.DeleteFunc(*refs, func(ref Instruction) bool {
+							d, ok := ref.(*debugRef)
+							if ok {
+								d.gone = true
+							}
+							return ok
+						})
 					}
-					if _, ok := f.exprToValue[instr.Expr]; !ok {
-						f.exprToValue[instr.Expr] = struct {
-							v      Value
-							isAddr bool
-						}{instr.X, instr.IsAddr}
-					}
+					refs = append(refs, exprValue{exprKey(instr.Expr), instr.Expr, instr.X, instr.IsAddr})
 					continue
 				}
 				newInstrs = append(newInstrs, instr)
 			}
+			clear(b.Instrs[len(newInstrs):])
 			b.Instrs = newInstrs
 		}
+		// A stable sort keeps the first reference to an expression first,
+		// which is the one lookupExpr returns, as the map it replaces did.
+		slices.SortStableFunc(refs, func(a, b exprValue) int { return cmp.Compare(a.key, b.key) })
+		f.exprToValue = refs
 	}
 
 	// clear remaining builder state
@@ -946,4 +962,31 @@ func returnExit(fn *Function, source ast.Node) *exit {
 func (f *Function) isGenericOrigin() bool {
 	return (f.typeparams.Len() > 0 && len(f.typeargs) == 0) ||
 		(f.recvtypeparams.Len() > 0 && len(f.recvtypeargs) == 0)
+}
+
+type exprValue struct {
+	key    uintptr
+	expr   ast.Expr
+	v      Value
+	isAddr bool
+}
+
+// exprKey orders expressions by the address of their node: AST nodes are
+// heap objects that do not move, and Pos would walk the left spine of chains.
+func exprKey(e ast.Expr) uintptr { return reflect.ValueOf(e).Pointer() }
+
+// lookupExpr returns the first debug reference to e.
+func (f *Function) lookupExpr(e ast.Expr) (exprValue, bool) {
+	if e == nil {
+		return exprValue{}, false
+	}
+	refs := f.exprToValue
+	key := exprKey(e)
+	i, _ := slices.BinarySearchFunc(refs, key, func(r exprValue, k uintptr) int { return cmp.Compare(r.key, k) })
+	for ; i < len(refs) && refs[i].key == key; i++ {
+		if refs[i].expr == e {
+			return refs[i], true
+		}
+	}
+	return exprValue{}, false
 }

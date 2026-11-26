@@ -1,0 +1,133 @@
+diff -u c/go/ir/func.go i/go/ir/func.go
+--- c/go/ir/func.go
++++ i/go/ir/func.go
+@@ -8,6 +8,7 @@
+ 
+ import (
+ 	"bytes"
++	"cmp"
+ 	"fmt"
+ 	"go/ast"
+ 	"go/token"
+@@ -15,6 +16,7 @@
+ 	"io"
+ 	"iter"
+ 	"os"
++	"reflect"
+ 	"slices"
+ 	"strings"
+ )
+@@ -411,11 +413,16 @@
+ 	}
+ 
+ 	if f.debugInfo() {
+-		// Turn debug references into a map
+-		f.exprToValue = map[ast.Expr]struct {
+-			v      Value
+-			isAddr bool
+-		}{}
++		// Turn debug references into a slice sorted by expression address.
++		n := 0
++		for _, b := range f.Blocks {
++			for _, instr := range b.Instrs {
++				if _, ok := instr.(*debugRef); ok {
++					n++
++				}
++			}
++		}
++		refs := make([]exprValue, 0, n)
+ 		for _, b := range f.Blocks {
+ 			newInstrs := b.Instrs[:0]
+ 			for _, instr := range b.Instrs {
+@@ -431,12 +438,7 @@
+ 							return ok
+ 						})
+ 					}
+-					if _, ok := f.exprToValue[instr.Expr]; !ok {
+-						f.exprToValue[instr.Expr] = struct {
+-							v      Value
+-							isAddr bool
+-						}{instr.X, instr.IsAddr}
+-					}
++					refs = append(refs, exprValue{exprKey(instr.Expr), instr.Expr, instr.X, instr.IsAddr})
+ 					continue
+ 				}
+ 				newInstrs = append(newInstrs, instr)
+@@ -444,6 +446,10 @@
+ 			clear(b.Instrs[len(newInstrs):])
+ 			b.Instrs = newInstrs
+ 		}
++		// A stable sort keeps the first reference to an expression first,
++		// which is the one lookupExpr returns, as the map it replaces did.
++		slices.SortStableFunc(refs, func(a, b exprValue) int { return cmp.Compare(a.key, b.key) })
++		f.exprToValue = refs
+ 	}
+ 
+ 	// clear remaining builder state
+@@ -957,3 +963,30 @@
+ 	return (f.typeparams.Len() > 0 && len(f.typeargs) == 0) ||
+ 		(f.recvtypeparams.Len() > 0 && len(f.recvtypeargs) == 0)
+ }
++
++type exprValue struct {
++	key    uintptr
++	expr   ast.Expr
++	v      Value
++	isAddr bool
++}
++
++// exprKey orders expressions by the address of their node: AST nodes are
++// heap objects that do not move, and Pos would walk the left spine of chains.
++func exprKey(e ast.Expr) uintptr { return reflect.ValueOf(e).Pointer() }
++
++// lookupExpr returns the first debug reference to e.
++func (f *Function) lookupExpr(e ast.Expr) (exprValue, bool) {
++	if e == nil {
++		return exprValue{}, false
++	}
++	refs := f.exprToValue
++	key := exprKey(e)
++	i, _ := slices.BinarySearchFunc(refs, key, func(r exprValue, k uintptr) int { return cmp.Compare(r.key, k) })
++	for ; i < len(refs) && refs[i].key == key; i++ {
++		if refs[i].expr == e {
++			return refs[i], true
++		}
++	}
++	return exprValue{}, false
++}
+diff -u c/go/ir/source.go i/go/ir/source.go
+--- c/go/ir/source.go
++++ i/go/ir/source.go
+@@ -153,7 +153,7 @@
+ // the ir.Value.)
+ func (f *Function) ValueForExpr(e ast.Expr) (value Value, isAddr bool) {
+ 	e = ast.Unparen(e)
+-	entry := f.exprToValue[e]
++	entry, _ := f.lookupExpr(e)
+ 	return entry.v, entry.isAddr
+ }
+ 
+@@ -306,7 +306,7 @@
+ 	}
+ 
+ 	// Other ident?
+-	if v, ok := fn.exprToValue[id]; ok {
++	if v, ok := fn.lookupExpr(id); ok {
+ 		return v.v, v.isAddr
+ 	}
+ 
+diff -u c/go/ir/ssa.go i/go/ir/ssa.go
+--- c/go/ir/ssa.go
++++ i/go/ir/ssa.go
+@@ -375,10 +375,7 @@
+ 	Pkg    *Package  // enclosing package; nil for shared funcs (wrappers and error.Error)
+ 	Prog   *Program  // enclosing program
+ 
+-	exprToValue map[ast.Expr]struct {
+-		v      Value
+-		isAddr bool
+-	}
++	exprToValue []exprValue // debug references, sorted by expression address
+ 
+ 	buildshared *task // wait for a shared function to be done building (may be nil if <=1 builder ever needs to wait)
+ 

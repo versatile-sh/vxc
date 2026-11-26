@@ -216,7 +216,7 @@ func goAtLeast(v, limit string) bool {
 func (p *plan) dropLoopclosure() {
 	if i := slices.Index(p.typed, "govet"); i >= 0 {
 		p.typed = slices.Delete(p.typed, i, i+1)
-		for _, n := range typedapi.Groups["govet"] {
+		for _, n := range typedapi.Groups()["govet"] {
 			if !slices.Contains(p.typed, n) {
 				p.typed = append(p.typed, n)
 			}

@@ -25,7 +25,7 @@ func literalPathsRegexp(src string) []string {
 		}
 	}
 	for _, m := range refPaths.FindAllStringSubmatch(src, -1) {
-		for _, q := range quoted.FindAllString(m[1], -1) {
+		for _, q := range quoted().FindAllString(m[1], -1) {
 			if p, err := strconv.Unquote(q); err == nil && p != "" && !filepath.IsAbs(p) {
 				out = append(out, p)
 			}
@@ -33,7 +33,7 @@ func literalPathsRegexp(src string) []string {
 	}
 	for _, m := range refJoin.FindAllStringSubmatch(src, -1) {
 		var parts []string
-		for _, q := range quoted.FindAllString(m[1], -1) {
+		for _, q := range quoted().FindAllString(m[1], -1) {
 			if s, err := strconv.Unquote(q); err == nil {
 				parts = append(parts, s)
 			}

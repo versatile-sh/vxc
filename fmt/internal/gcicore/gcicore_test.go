@@ -44,3 +44,23 @@ func TestLoadFormatMatchesUpstream(t *testing.T) {
 		}
 	}
 }
+
+func TestEqualSpecificitySectionsMatchUpstream(t *testing.T) {
+	gcilog.InitLogger()
+	cfg, err := gciconfig.YamlConfig{SectionStrings: []string{"standard", "prefix(example.com/m)", "prefix(example.com/m)", "default"}}.Parse()
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := []byte("package m\n\nimport (\n\t\"os\"\n\t\"example.com/m/x\"\n\t\"example.com/other\"\n\t\"fmt\"\n)\n\nvar _ = os.Args\n")
+	wantSrc, want, wantErr := gci.LoadFormat(src, "x.go", *cfg)
+	gotSrc, got, gotErr := gcicore.LoadFormat(src, "x.go", *cfg)
+	if wantErr != nil || gotErr != nil {
+		t.Fatalf("errors: got %v, want %v", gotErr, wantErr)
+	}
+	if !bytes.Equal(got, want) || !bytes.Equal(gotSrc, wantSrc) {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+	if !bytes.Contains(got, []byte("import ()")) {
+		t.Fatalf("expected the upstream result, every import dropped: %q", got)
+	}
+}

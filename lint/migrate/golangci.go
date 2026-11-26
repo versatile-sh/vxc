@@ -318,7 +318,7 @@ func (p *plan) exclusions(d *doc, m map[string]any, v2 bool, source string, appl
 			p.add(source, "issues.exclude-case-sensitive", "", Migrated, "text and source of exclusion rules are case-insensitive unless it is true")
 		}
 		if slices.Contains(p.typed, "revive") && (issues["exclude-use-default"] == nil || d.flag(issues, "exclude-use-default")) {
-			p.presetRules(d, "revive", exclusionPresets["comments"], applied)
+			p.presetRules(d, "revive", exclusionPresets()["comments"], applied)
 		}
 	}
 	for i, r := range rs {

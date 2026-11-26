@@ -7,6 +7,7 @@ import (
 	"go/ast"
 	"regexp"
 	"strings"
+	"sync"
 
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/golang/shallow"
@@ -18,7 +19,7 @@ const Name = "adr-ref"
 
 const message = "design-record reference in code: state the behaviour, keep the record outside the repository"
 
-var pattern = regexp.MustCompile(`(?i)(\badr[- ]?\d+|(^|[^a-z0-9_])adrs?/)`)
+var pattern = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`(?i)(\badr[- ]?\d+|(^|[^a-z0-9_])adrs?/)`) })
 
 // Rule reports design-record ids and record-folder paths in comments and string literals, tests included.
 type Rule struct{}
@@ -54,7 +55,7 @@ func (Rule) Bodies(f port.File) port.Need {
 }
 
 func matches(s []byte) bool {
-	return hasADR(s) && pattern.Match(s)
+	return hasADR(s) && pattern().Match(s)
 }
 
 func hasADR[T string | []byte](s T) bool {

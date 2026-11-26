@@ -8,7 +8,7 @@ import (
 func TestHasADRMatchesTheByteLoopWhereAnIdCanFollow(t *testing.T) {
 	naive := func(s []byte) bool {
 		for i := 0; i+2 < len(s); i++ {
-			if s[i]|0x20 == 'a' && s[i+1]|0x20 == 'd' && s[i+2]|0x20 == 'r' && pattern.Match(s[i:]) {
+			if s[i]|0x20 == 'a' && s[i+1]|0x20 == 'd' && s[i+2]|0x20 == 'r' && pattern().Match(s[i:]) {
 				return true
 			}
 		}

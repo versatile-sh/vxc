@@ -23,6 +23,14 @@ The conformance suite (`mise run conform`) accepts the differences listed here a
 | Agreement | golangci-lint fmt with only gci: byte-identical on no import, one import, one grouped import, comments, `import "C"` with and without another import, CRLF, and code that `-s` would simplify. Five gci golden cases have at most one import and an input gofmt changes: `golden/gci/cgo-block`, `golden/gci/cgo-block-mixed`, `golden/gci/comment`, `golden/gci/comment-without-whitespace`, `golden/gci/one-import`; vxfmt prints gofmt's output for them |
 | Tests | `TestGciWithoutGofmtFormatsFilesWithAtMostOneImport` (golangci-lint fmt's recorded output); `TestGciCases` expects gofmt's output for the five golden cases; `mise run fmt-parity` counts a gci file with at most one import whose vxfmt output is gofmt's as `divergent` |
 
+## vxfmt agrees with gci and golangci-lint fmt: two sections of equal specificity drop every import
+
+| | |
+|---|---|
+| Behaviour | A config in which two `prefix(...)` sections match an import equally (a duplicated prefix) makes gci's `Format` return no result and no error, and `LoadFormat` then writes an empty `import ()`. Standalone gci v0.14.0, golangci-lint 2.15.0 fmt (gci v0.13.7) and vxfmt all print that, on `-d`/`diff` and on stdin |
+| Decision | vxfmt copies it, since the contract is the reference tools' bytes; do not rely on a duplicated prefix |
+| Tests | `TestEqualSpecificitySectionsMatchUpstream` |
+
 ## Generated files: named on the command line, or found by a walk
 
 Peers: standalone gofmt, gofumpt, goimports and gci format a generated file they are given by name; golangci-lint fmt excludes generated files (`exclusions.generated`) when it walks, even if a path names one. vxfmt follows both: a file named on the command line is always formatted, whatever `exclusions.generated` says, and the exclusion (`lax` by default, `strict`, `disable`) drops generated files found by walking a directory. Scenario `vxfmt/generated-named`.

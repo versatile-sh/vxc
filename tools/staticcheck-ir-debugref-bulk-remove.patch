@@ -1,0 +1,43 @@
+diff --git c/go/ir/func.go i/go/ir/func.go
+index c31f3e2..9198de3 100644
+--- c/go/ir/func.go
++++ i/go/ir/func.go
+@@ -15,6 +15,7 @@ import (
+ 	"io"
+ 	"iter"
+ 	"os"
++	"slices"
+ 	"strings"
+ )
+ 
+@@ -419,8 +420,16 @@ func (f *Function) finishBody() {
+ 			newInstrs := b.Instrs[:0]
+ 			for _, instr := range b.Instrs {
+ 				if instr, ok := instr.(*debugRef); ok {
+-					if refs := instr.X.Referrers(); refs != nil {
+-						*refs = removeInstr(*refs, instr)
++					if refs := instr.X.Referrers(); refs != nil && !instr.gone {
++						// Every debugRef is being deleted: drop all of X's at once,
++						// as removing them one by one is quadratic in X's uses.
++						*refs = slices.DeleteFunc(*refs, func(ref Instruction) bool {
++							d, ok := ref.(*debugRef)
++							if ok {
++								d.gone = true
++							}
++							return ok
++						})
+ 					}
+ 					if _, ok := f.exprToValue[instr.Expr]; !ok {
+ 						f.exprToValue[instr.Expr] = struct {
+diff --git c/go/ir/ssa.go i/go/ir/ssa.go
+index e927736..73f4579 100644
+--- c/go/ir/ssa.go
++++ i/go/ir/ssa.go
+@@ -1526,6 +1526,7 @@ type debugRef struct {
+ 	Expr   ast.Expr     // the referring expression (never *ast.ParenExpr)
+ 	object types.Object // the identity of the source var/func
+ 	IsAddr bool         // Expr is addressable and X is the address it denotes
++	gone   bool         // already removed from X's referrers
+ 	X      Value        // the value or address of Expr
+ }
+ 

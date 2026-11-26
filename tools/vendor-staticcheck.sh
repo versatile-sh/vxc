@@ -13,7 +13,7 @@ patch -s -d "$dest" -p1 < "$here/staticcheck-init-docs.patch"
 patch -s -d "$dest" -p1 < "$here/staticcheck-unused-encoder.patch"
 patch -s -d "$dest" -p1 < "$here/staticcheck-pattern-fastpath.patch"
 patch -s -d "$dest" -p1 < "$here/staticcheck-facts-on-demand.patch"
-for p in typeutil-single-term ir-compact-graph ir-lazy-imports ir-skip-bodies; do
-  patch -s -d "$dest" -p1 < "$here/staticcheck-$p.patch"
+for p in typeutil-single-term ir-compact-graph ir-lazy-imports ir-skip-bodies ir-clear-debugref-tail ir-debugref-bulk-remove ir-exprtovalue-sorted ir-alloc-store-referrers ir-liftable-trivial callcheck-name-prefilter; do
+  patch -s --no-backup-if-mismatch -d "$dest" -p1 < "$here/staticcheck-$p.patch"
 done
 echo "vendored honnef.co/go/tools $version with the staticcheck-*.patch files into $dest"

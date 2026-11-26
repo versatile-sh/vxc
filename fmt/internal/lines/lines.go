@@ -624,7 +624,7 @@ func Untouched(src []byte, cfg Config) bool {
 		return true
 	}
 	for _, l := range lines {
-		if isComment(l) && !directive.MatchString(l) && lineLength(l, cfg.TabLen) > cfg.MaxLen {
+		if isComment(l) && !directive().MatchString(l) && lineLength(l, cfg.TabLen) > cfg.MaxLen {
 			return false
 		}
 	}

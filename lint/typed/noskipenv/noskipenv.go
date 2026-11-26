@@ -7,6 +7,7 @@ import (
 	"go/types"
 	"regexp"
 	"strings"
+	"sync"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/types/typeutil"
@@ -20,7 +21,7 @@ var Analyzer = &analysis.Analyzer{
 	Run:  run,
 }
 
-var optOut = regexp.MustCompile(`(^|_)SKIP(_|$)`)
+var optOut = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`(^|_)SKIP(_|$)`) })
 
 const msg = "silent test skip: fail instead, or guard the skip with testing.Short, a *_SKIP_* opt-out variable or runtime.GOOS"
 
@@ -42,7 +43,7 @@ func run(pass *analysis.Pass) (any, error) {
 				}
 				if fn.Pkg().Path() == "os" && (fn.Name() == "Getenv" || fn.Name() == "LookupEnv") && len(x.Args) == 1 {
 					r.any = true
-					if v := pass.TypesInfo.Types[x.Args[0]].Value; v != nil && v.Kind() == constant.String && optOut.MatchString(constant.StringVal(v)) {
+					if v := pass.TypesInfo.Types[x.Args[0]].Value; v != nil && v.Kind() == constant.String && optOut().MatchString(constant.StringVal(v)) {
 						r.optOut = true
 					}
 				}

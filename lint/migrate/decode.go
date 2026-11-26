@@ -8,12 +8,13 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/BurntSushi/toml"
 	"go.yaml.in/yaml/v3"
 )
 
-var yamlLine = regexp.MustCompile(`line (\d+): `)
+var yamlLine = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`line (\d+): `) })
 
 func decode(path string, data []byte) (map[string]any, error) {
 	var out map[string]any
@@ -35,10 +36,10 @@ func decode(path string, data []byte) (map[string]any, error) {
 		err = yaml.Unmarshal(data, &out)
 		if err != nil {
 			line := 1
-			if m := yamlLine.FindStringSubmatch(err.Error()); m != nil {
+			if m := yamlLine().FindStringSubmatch(err.Error()); m != nil {
 				line, _ = strconv.Atoi(m[1])
 			}
-			return nil, fmt.Errorf("%s:%d: %s", path, line, strings.TrimPrefix(yamlLine.ReplaceAllString(err.Error(), ""), "yaml: "))
+			return nil, fmt.Errorf("%s:%d: %s", path, line, strings.TrimPrefix(yamlLine().ReplaceAllString(err.Error(), ""), "yaml: "))
 		}
 	}
 	if err != nil {

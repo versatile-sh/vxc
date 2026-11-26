@@ -5,6 +5,7 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"sync"
 )
 
 // Entry is one typed analyzer as the command line and the config name it, with the linter that runs it elsewhere.
@@ -63,11 +64,11 @@ var GovetDefaults = []string{
 var staticcheckOff = []string{"ST1000", "ST1003", "ST1016", "ST1020", "ST1021", "ST1022"}
 
 // Members lists every analyzer of a linter (govet, staticcheck, versatile, a hosted linter), sorted.
-var Members = members()
+var Members = sync.OnceValue(members)
 
 // Groups names the analyzers a linter runs with no settings: golangci-lint's defaults for govet and staticcheck, every
 // member for the others.
-var Groups = groups()
+var Groups = sync.OnceValue(groups)
 
 func members() map[string][]string {
 	m := map[string][]string{"govet": govet, "staticcheck": staticcheck, "versatile": versatile}
@@ -79,7 +80,7 @@ func members() map[string][]string {
 }
 
 func groups() map[string][]string {
-	g := maps.Clone(Members)
+	g := maps.Clone(Members())
 	g["govet"] = slices.Sorted(slices.Values(GovetDefaults))
 	g["staticcheck"] = slices.DeleteFunc(slices.Clone(staticcheck), func(n string) bool { return slices.Contains(staticcheckOff, n) })
 	return g
@@ -100,7 +101,7 @@ func Names() []string {
 }
 
 func lookup(name string) (Entry, bool) {
-	for g, names := range Members {
+	for g, names := range Members() {
 		if slices.Contains(names, name) {
 			return Entry{Name: name, Linter: linterOf(g)}, true
 		}
@@ -116,7 +117,7 @@ func Select(names []string) ([]Entry, error) {
 	}
 	var out []Entry
 	for _, n := range names {
-		expanded, ok := Groups[n]
+		expanded, ok := Groups()[n]
 		if !ok {
 			expanded = []string{n}
 		}

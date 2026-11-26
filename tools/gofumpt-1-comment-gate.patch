@@ -1,0 +1,29 @@
+--- a/format/format.go
++++ b/format/format.go
+@@ -468,6 +468,16 @@
+ 	return false
+ }
+ 
++func commentGroupNeedsSpace(group *ast.CommentGroup) bool {
++	for _, comment := range group.List {
++		r, _ := utf8.DecodeRuneInString(strings.TrimPrefix(comment.Text, "//"))
++		if !unicode.IsSpace(r) {
++			return true
++		}
++	}
++	return false
++}
++
+ func isTrivialStmt(stmt ast.Stmt) bool {
+ 	switch s := stmt.(type) {
+ 	case *ast.ExprStmt:
+@@ -639,6 +649,9 @@
+ 					continue groupLoop
+ 				}
+ 			}
++			if !commentGroupNeedsSpace(group) {
++				continue groupLoop
++			}
+ 			if commentGroupLooksLikeCode(group) {
+ 				continue groupLoop
+ 			}
