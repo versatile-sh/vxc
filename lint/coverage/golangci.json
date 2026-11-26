@@ -588,9 +588,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 37,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed funlen",
-   "note": "`lines`, `statements` and `ignore-comments` read through `typed-options`"
+   "note": "`lines`, `statements` and `ignore-comments` read through `typed-options`; the ignore-comments path has no upstream positive case (its upstream fixture expects nothing), so the corpora identity covers it"
   },
   {
    "name": "ginkgolinter",

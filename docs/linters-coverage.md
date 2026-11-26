@@ -16,7 +16,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
-| syntax linters | 8 | 39 | 0 | 0 | 0 | 47 |
+| syntax linters | 9 | 38 | 0 | 0 | 0 | 47 |
 | typed linters | 8 | 50 | 0 | 0 | 10 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
@@ -115,7 +115,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | forcetypeassert | 40 | missing |  | `github.com/gostaticanalysis/forcetypeassert` | v0.2.0 | MIT | A | TypesInfo |  |  |  |  |
 | godoclint | 40 | hosted | `typed godoclint` | `github.com/godoc-lint/godoc-lint` | v0.11.4 | MIT | A | Syntax | yes |  |  | `default`, `enable`, `disable`, `options.max-len.length`, `options.require-doc.ignore-exported`, `options.require-doc.ignore-unexported` and `options.start-with-name.include-unexported` read through `typed-options`; the include-tests options are fixed as golangci-lint fixes them |
 | tagalign | 39 | hosted | `typed tagalign` | `github.com/4meepo/tagalign` | v1.4.4 | MIT | A | Syntax |  |  |  | `align` and `sort` (default true), `order` and `strict` read through `typed-options`; a non-empty `order` turns sorting on and `strict` needs `sort` set, as in golangci-lint 2.15.0 |
-| funlen | 37 | hosted | `typed funlen` | `github.com/ultraware/funlen` | v0.2.0 | MIT | A | Syntax |  |  |  | `lines`, `statements` and `ignore-comments` read through `typed-options` |
+| funlen | 37 | native | `typed funlen` | `github.com/ultraware/funlen` | v0.2.0 | MIT | A | Syntax |  |  |  | `lines`, `statements` and `ignore-comments` read through `typed-options`; the ignore-comments path has no upstream positive case (its upstream fixture expects nothing), so the corpora identity covers it |
 | gosmopolitan | 37 | native | `typed gosmopolitan` | `github.com/xen0n/gosmopolitan` | v1.3.0 | GPL-3.0 | A | TypesInfo |  |  |  | written from the black-box specification (lint/rules/nonlatinliteral/SPEC.md), no upstream code; `allow-time-local`, `escape-hatches` and `watch-for-scripts` read through `typed-options` |
 | nestif | 37 | hosted | `typed nestif` | `github.com/nakabonne/nestif` | v0.3.1 | BSD-2-Clause | A | Syntax |  |  |  | `min-complexity` read through `typed-options` |
 | interfacebloat | 36 | hosted | `typed interfacebloat` | `github.com/sashamelentyev/interfacebloat` | v1.1.0 | MIT | A | Syntax |  |  |  | `max` read through `typed-options` |

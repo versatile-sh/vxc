@@ -261,3 +261,8 @@ the first with the expectation notes rewritten. The reports, messages and positi
 checker finds what it checks: the composite-literal keys, the parameters, results and type parameters of the functions and
 the type-switch assignments are looked up in sets built during one walk, and the name of a type is built once per type.
 The licence text is in lint/typed/native/varnamelen/LICENSE.
+
+lint/typed/native/funlen/ is the funlen analyzer of github.com/ultraware/funlen v0.2.0 (https://github.com/ultraware/funlen),
+MIT License, Copyright 2018 Ultraware Consultancy and Development B.V., and lint/typed/native/testdata/upstream/funlen/ is
+the testdata/src/ of its four cases, one per limit set (funlen-lines, funlen-statements, funlen-inline), with the expectation
+notes rewritten. The reports, messages and positions are unchanged. The licence text is in lint/typed/native/funlen/LICENSE.
