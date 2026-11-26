@@ -9,15 +9,15 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/securego/gosec/v2"
-	"github.com/securego/gosec/v2/analyzers"
-	"github.com/securego/gosec/v2/issue"
-	"github.com/securego/gosec/v2/rules"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/buildssa"
 	"golang.org/x/tools/go/packages"
 
 	"github.com/versatile-sh/vxc/lint/host/internal/shared"
+	"github.com/versatile-sh/vxc/lint/host/internal/upstream/securego/gosec"
+	"github.com/versatile-sh/vxc/lint/host/internal/upstream/securego/gosec/analyzers"
+	"github.com/versatile-sh/vxc/lint/host/internal/upstream/securego/gosec/issue"
+	"github.com/versatile-sh/vxc/lint/host/internal/upstream/securego/gosec/rules"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
