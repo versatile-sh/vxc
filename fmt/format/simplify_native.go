@@ -9,8 +9,6 @@ import (
 
 type span struct{ from, to uint32 }
 
-// simplifyEdits returns the byte deletions that gofmt -s applies to f: the element types gofmt elides, the len in
-// s[a:len(s)] and the blank range variables. ok is false when a rewrite is not a plain deletion.
 func simplifyEdits(f *vx.File) (spans []span, ok bool) {
 	ok = true
 	f.Each(vx.KindGenDecl, func(id vx.NodeID) {
@@ -85,7 +83,6 @@ func commentIn(f *vx.File, s span) bool {
 	return false
 }
 
-// elide appends the deletions gofmt makes for element x of a literal whose element type is typ.
 func elide(f *vx.File, typ, x vx.NodeID, spans []span) []span {
 	if f.Kind[x] == vx.KindCompositeLit {
 		if t := f.CompositeLit(x).Type(); t != 0 && printer.SameTokens(f, typ, t) {
@@ -108,7 +105,6 @@ func start(f *vx.File, id vx.NodeID) uint32 { return uint32(printer.Pos(f, id) -
 
 func end(f *vx.File, id vx.NodeID) uint32 { return uint32(printer.End(f, id) - 1) }
 
-// applySpans returns src without the spans; ok is false when two spans overlap.
 func applySpans(src []byte, spans []span) (out []byte, ok bool) {
 	slices.SortFunc(spans, func(a, b span) int { return int(a.from) - int(b.from) })
 	last := uint32(0)
