@@ -114,12 +114,16 @@ func TestStaticcheckSettingsReachTheHostedAndTheNativeChecksAlike(t *testing.T) 
 			if err != nil {
 				t.Fatal(err)
 			}
+			sc, err := typed.StaticcheckFor(v.settings)
+			if err != nil {
+				t.Fatal(err)
+			}
 			var pairs []pair
 			for _, a := range out {
 				if slices.Contains(a.Native.Requires, config.Analyzer) {
 					t.Fatalf("%s still reads staticcheck.conf under linters.settings", a.Name)
 				}
-				pairs = append(pairs, pair{want: a.Analyzer, got: a.Native})
+				pairs = append(pairs, pair{want: a.Analyzer, got: a.Native, staticcheck: sc})
 			}
 			compared := 0
 			for _, f := range fixtures(t) {

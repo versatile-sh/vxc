@@ -69,3 +69,8 @@ S1039 CheckPrintSprintf/CheckPrintSprintf.go:97:12..3302: "unnecessary use of fm
 ST1000 CheckPrintSprintf/CheckPrintSprintf.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 errcheck CheckPrintSprintf/CheckPrintSprintf.go:12:12..0: "Error return value of `fmt.Fprint` is not checked" category="" url=""
 errcheck CheckPrintSprintf/CheckPrintSprintf.go:13:14..0: "Error return value of `fmt.Fprintln` is not checked" category="" url=""
+varnamelen CheckPrintSprintf/CheckPrintSprintf.go:62:6..0: "variable name 'e1' is too short for the scope of its usage" category="" url=""
+varnamelen CheckPrintSprintf/CheckPrintSprintf.go:63:6..0: "variable name 'e2' is too short for the scope of its usage" category="" url=""
+varnamelen CheckPrintSprintf/CheckPrintSprintf.go:64:6..0: "variable name 'e3' is too short for the scope of its usage" category="" url=""
+varnamelen CheckPrintSprintf/CheckPrintSprintf.go:65:6..0: "variable name 'e4' is too short for the scope of its usage" category="" url=""
+varnamelen CheckPrintSprintf/CheckPrintSprintf.go:91:6..0: "variable name 'l' is too short for the scope of its usage" category="" url=""

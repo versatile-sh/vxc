@@ -7,20 +7,22 @@ import (
 	"sync"
 
 	"github.com/versatile-sh/vxc/kit/cache"
-	"github.com/versatile-sh/vxc/lint/host"
 )
 
 const staticcheckConfName = "staticcheck.conf"
 
 type confDigests struct {
-	mu  sync.Mutex
-	dir map[string]cache.Key
+	mu    sync.Mutex
+	reads bool
+	dir   map[string]cache.Key
 }
 
-func newConfDigests() *confDigests { return &confDigests{dir: map[string]cache.Key{}} }
+func newConfDigests(reads bool) *confDigests {
+	return &confDigests{reads: reads, dir: map[string]cache.Key{}}
+}
 
 func (c *confDigests) of(dir string) cache.Key {
-	if dir == "" || !host.ReadsStaticcheckConf() {
+	if dir == "" || !c.reads {
 		return cache.Key{}
 	}
 	return confChain(dir, c)

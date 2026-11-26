@@ -4,10 +4,8 @@ package revive
 import (
 	"errors"
 	"fmt"
-	"go/ast"
 	"math"
 	"reflect"
-	"strconv"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
@@ -42,21 +40,6 @@ func Linter(s typedapi.ReviveSettings) (*analysis.Analyzer, error) {
 var needsTypes = map[string]bool{
 	"atomic": true, "context-keys-type": true, "epoch-naming": true, "string-of-int": true, "time-equal": true,
 	"time-naming": true, "unexported-return": true, "unhandled-error": true,
-}
-
-func importsStdlib(files []*ast.File) bool {
-	for _, f := range files {
-		for _, im := range f.Imports {
-			path, err := strconv.Unquote(im.Path.Value)
-			if err != nil || path == "C" {
-				continue
-			}
-			if first, _, _ := strings.Cut(path, "/"); !strings.Contains(first, ".") {
-				return true
-			}
-		}
-	}
-	return false
 }
 
 func reviveSetup(s typedapi.ReviveSettings) (*reviveRun, error) {
@@ -194,7 +177,7 @@ func (r *reviveRun) run(pass *analysis.Pass) (any, error) {
 	}
 	var internal error
 	typed := pass.TypesInfo != nil && pass.Pkg != nil
-	noTypes := !typed && importsStdlib(pass.Files)
+	noTypes := !typed
 	for f := range failures {
 		if f.IsInternal() {
 			internal = errors.New(f.Failure)

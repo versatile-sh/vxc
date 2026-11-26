@@ -14,8 +14,8 @@ func TestGolangciReadThrough(t *testing.T) {
 		name, config, want, warn string
 	}{
 		{"only its linters run", "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\n", "init.go:3:1:", ""},
-		{"nothing mapped runs no rule", "version: \"2\"\nlinters:\n  default: none\n  enable: [forcetypeassert]\n", "", "delegated to golangci-lint: forcetypeassert"},
-		{"a missing linter is named", "version: \"2\"\nlinters:\n  default: none\n  enable: [forcetypeassert, gochecknoinits]\n", "init.go:3:1:", "delegated to golangci-lint: forcetypeassert"},
+		{"nothing mapped runs no rule", "version: \"2\"\nlinters:\n  default: none\n  enable: [forcetypeassert]\n", "", "vxlint: -delegate=false: not run: forcetypeassert"},
+		{"a missing linter is named", "version: \"2\"\nlinters:\n  default: none\n  enable: [forcetypeassert, gochecknoinits]\n", "init.go:3:1:", "vxlint: -delegate=false: not run: forcetypeassert"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

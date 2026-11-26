@@ -69,17 +69,17 @@ func TestHostedStaticcheckSettingsIgnoreTheConfFiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	as, err = typed.Configure(as, map[string]map[string]any{"staticcheck": {"initialisms": []any{"ID"}}})
+	settings := map[string]map[string]any{"staticcheck": {"initialisms": []any{"ID"}}}
+	as, err = typed.Configure(as, settings)
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() {
-		if _, err := typed.Configure(nil, nil); err != nil {
-			t.Fatal(err)
-		}
-	})
+	sc, err := typed.StaticcheckFor(settings)
+	if err != nil {
+		t.Fatal(err)
+	}
 	store := cache.NewMemory()
-	opts := typed.Options{Dir: dir, Patterns: []string{"./..."}, Analyzers: as, Loader: typed.GoList{}, Store: store, Workers: 2, Version: "v1", Settings: "staticcheck", Levers: typed.AllLevers()}
+	opts := typed.Options{Dir: dir, Patterns: []string{"./..."}, Analyzers: as, Loader: typed.GoList{}, Store: store, Workers: 2, Version: "v1", Settings: "staticcheck", Levers: typed.AllLevers(), Staticcheck: sc}
 	if _, err := typed.Run(t.Context(), opts); err != nil {
 		t.Fatal(err)
 	}

@@ -45,16 +45,35 @@ func GolangciText(w io.Writer, found []port.Finding, o GolangciOptions, read fun
 		}
 	}
 	if o.Stats {
-		if len(found) == 0 {
-			fmt.Fprintln(bw, "0 issues.")
-		} else {
-			fmt.Fprintf(bw, "%d issues:\n", len(found))
-			for _, name := range slices.Sorted(maps.Keys(stats)) {
-				fmt.Fprintf(bw, "* %s: %d\n", name, stats[name])
-			}
-		}
+		writeStats(bw, stats)
 	}
 	return bw.Flush()
+}
+
+// GolangciSummary prints the stats footer of the text printer: the count of findings and of findings per linter.
+func GolangciSummary(w io.Writer, found []port.Finding, linter func(port.Finding) string) error {
+	stats := map[string]int{}
+	for _, f := range found {
+		stats[linter(f)]++
+	}
+	bw := bufio.NewWriter(w)
+	writeStats(bw, stats)
+	return bw.Flush()
+}
+
+func writeStats(w io.Writer, stats map[string]int) {
+	total := 0
+	for _, n := range stats {
+		total += n
+	}
+	if total == 0 {
+		fmt.Fprintln(w, "0 issues.")
+		return
+	}
+	fmt.Fprintf(w, "%d issues:\n", total)
+	for _, name := range slices.Sorted(maps.Keys(stats)) {
+		fmt.Fprintf(w, "* %s: %d\n", name, stats[name])
+	}
 }
 
 func appendHead(line []byte, f port.Finding, linter string, o GolangciOptions) []byte {

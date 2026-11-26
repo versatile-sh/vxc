@@ -4,28 +4,21 @@ import (
 	"slices"
 	"testing"
 
-	"golang.org/x/tools/go/analysis"
 	"honnef.co/go/tools/config"
 )
 
-func TestConfigureStaticcheckReplacesTheConfFileLookup(t *testing.T) {
-	run := config.Analyzer.Run
-	defer func() { config.Analyzer.Run = run }()
-	if _, err := ConfigureStaticcheck(map[string]any{"initialisms": []any{"API"}}); err != nil {
-		t.Fatal(err)
-	}
-	res, err := config.Analyzer.Run(&analysis.Pass{})
+func TestStaticcheckConfigKeepsDefaultsForOmittedKeys(t *testing.T) {
+	s, cfg, err := StaticcheckConfig(map[string]any{"initialisms": []any{"API"}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg := res.(*config.Config)
-	if !slices.Equal(cfg.Initialisms, []string{"API"}) {
-		t.Errorf("initialisms = %v", cfg.Initialisms)
+	if !slices.Equal(s.Initialisms, []string{"API"}) || !slices.Equal(cfg.Initialisms, []string{"API"}) {
+		t.Errorf("initialisms = %v / %v", s.Initialisms, cfg.Initialisms)
 	}
 	if !slices.Equal(cfg.HTTPStatusCodeWhitelist, config.DefaultConfig.HTTPStatusCodeWhitelist) {
 		t.Errorf("an omitted key lost its default: %v", cfg.HTTPStatusCodeWhitelist)
 	}
-	if _, err := ConfigureStaticcheck(map[string]any{"nope": 1}); err == nil {
+	if _, _, err := StaticcheckConfig(map[string]any{"nope": 1}); err == nil {
 		t.Error("an unknown key was accepted")
 	}
 }

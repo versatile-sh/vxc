@@ -1,0 +1,35 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: output formats read-through output-format
+summary: output.formats.json on stdout is byte-identical to golangci-lint 2.15.0 for two linters
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "fmt"
+
+var a = 1
+var b = 2
+
+func F() { fmt.Println("x") }
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable:
+    - grouper
+    - forbidigo
+  settings:
+    grouper:
+      var-require-single-var: true
+    forbidigo:
+      forbid:
+        - pattern: ^fmt\.Print.*$
+output:
+  formats:
+    json:
+      path: stdout

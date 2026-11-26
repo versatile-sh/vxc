@@ -20,7 +20,7 @@ import (
 )
 
 // Linters maps a vxlint rule to the golangci-lint linter it ports.
-var Linters = map[string]string{"no-init": "gochecknoinits", "forbid-call": "forbidigo", "deny-import": "depguard", "nolint-unused": "nolintlint"}
+var Linters = map[string]string{"no-init": "gochecknoinits", "forbid-call": "forbidigo", "deny-import": "depguard", "nolint-unused": "nolintlint", "blank-assign": "dogsled", "max-line-length": "lll", "decl-groups": "grouper", "file-header": "goheader", "gosmopolitan": "gosmopolitan", "named-result": "nonamedreturns", "import-policy": "depguard"}
 
 // VlintRules are the vxlint rules ported from vlint, each run there with the flag of its name without dashes.
 var VlintRules = []string{"doc-comment", "adr-ref", "clock-seam", "env-root", "layout"}
@@ -172,6 +172,9 @@ func GolangciLint(base []string) Side {
 				}
 			}
 			env := append(Env(base, s), "GOLANGCI_LINT_CACHE="+golangciCache(s))
+			if slices.Contains(s.Tags, "output-format") {
+				return golangciRaw(ctx, dir, env, cfg, s)
+			}
 			if slices.Contains(s.Tags, "read-through") {
 				return golangciText(ctx, dir, env, cfg, s)
 			}
@@ -223,6 +226,23 @@ var sharedFlags = []string{"-new", "-new-from-rev", "-new-from-patch", "-new-fro
 func golangciText(ctx context.Context, dir string, env []string, cfg string, s *Scenario) (Observation, error) {
 	r, err := command(ctx, dir, env, "golangci-lint", append(append([]string{"run", "--allow-parallel-runners", "-c", cfg,
 		"--max-issues-per-linter=0", "--max-same-issues=0", "--output.text.path=stdout"}, golangciArgs(s.Args)...), cmp.Or(s.Target, "./..."))...)
+	if err != nil {
+		return Observation{}, err
+	}
+	o := Observation{Lines: lines(r.stdout), Reason: strings.TrimSpace(string(r.stderr))}
+	switch {
+	case r.exit == 0 && !strings.Contains(o.Reason, "level=error"):
+		o.Class = Clean
+	case r.exit == 1 && !strings.Contains(o.Reason, "level=error"):
+		o.Class = Findings
+	default:
+		o.Class = Errored
+	}
+	return o, nil
+}
+
+func golangciRaw(ctx context.Context, dir string, env []string, cfg string, s *Scenario) (Observation, error) {
+	r, err := command(ctx, dir, env, "golangci-lint", append(append([]string{"run", "--allow-parallel-runners", "-c", cfg}, golangciArgs(s.Args)...), cmp.Or(s.Target, "./..."))...)
 	if err != nil {
 		return Observation{}, err
 	}

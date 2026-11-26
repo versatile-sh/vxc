@@ -27,7 +27,7 @@ func (*UseSlicesConcatRule) Apply(file *lint.File, _ lint.Arguments) []lint.Fail
 		},
 	}
 
-	ast.Walk(walker, file.AST)
+	ast.Walk(&walker, file.AST)
 
 	return failures
 }
@@ -41,7 +41,7 @@ type lintUseSlicesConcat struct {
 	onFailure func(lint.Failure)
 }
 
-func (w lintUseSlicesConcat) Visit(n ast.Node) ast.Visitor {
+func (w *lintUseSlicesConcat) Visit(n ast.Node) ast.Visitor {
 	switch n := n.(type) {
 	case *ast.BlockStmt:
 		w.checkConsecutiveAppends(n.List)

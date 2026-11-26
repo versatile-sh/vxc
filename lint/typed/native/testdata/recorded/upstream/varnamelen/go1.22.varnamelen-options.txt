@@ -1,0 +1,6 @@
+varnamelen warnings/compositelit.go:8:2..0: "variable name 'i' is too short for the scope of its usage" category="" url=""
+varnamelen warnings/const.go:3:7..0: "constant name 'I' is too short for the scope of its usage" category="" url=""
+varnamelen warnings/param.go:13:11..0: "parameter name 'i' is too short for the scope of its usage" category="" url=""
+varnamelen warnings/param.go:3:12..0: "parameter name 'i' is too short for the scope of its usage" category="" url=""
+varnamelen warnings/variable.go:14:6..0: "variable name 'i' is too short for the scope of its usage" category="" url=""
+varnamelen warnings/variable.go:25:6..0: "variable name 'i' is too short for the scope of its usage" category="" url=""

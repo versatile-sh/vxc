@@ -1,0 +1,42 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: gpl-parity read-through
+summary: setting nolintlint/require-specific
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nolintlint]
+  settings:
+    nolintlint:
+      require-specific: true
+  exclusions:
+    generated: disable
+output:
+  formats:
+    text:
+      path: stdout
+      print-issued-lines: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- a.go --
+package m
+
+//nolint:errcheck
+func A() {}
+
+//nolint:errcheck // reason here
+func B() {}
+
+//nolint
+func C() {}
+
+//nolint:gochecknoinits // ok
+func D() {}

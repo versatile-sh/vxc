@@ -267,7 +267,7 @@
    "uses": 98,
    "status": "native",
    "vxlint": "blank-assign",
-   "note": "max-blank-identifiers (a negative value reports every assignment, as golangci-lint's run does); generated files are skipped by the strict marker only, as for every native rule; upstream is GPL-3.0, so reimplemented from a black-box specification, not hosted"
+   "note": "max-blank-identifiers (a negative value reports every assignment, as golangci-lint's run does); generated files follow exclusions.generated (lax, strict or disable), as for every native rule; upstream is GPL-3.0, so reimplemented from a black-box specification, not hosted"
   },
   {
    "name": "dupl",
@@ -856,7 +856,7 @@
    "uses": 67,
    "status": "native",
    "vxlint": "file-header",
-   "note": "template, template-path (read when the configuration is read, written into the generated config as the template), values.const and values.regexp, decoded as golangci-lint decodes strings; the first difference is reported with the same words and position as golangci-lint 2.15.0; no suggested fix, vxlint has no fixer (#409); an invalid regexp, a value cycle or an unreadable template-path is a configuration error where golangci-lint fails while linting (#531); generated files are skipped by the strict marker only, as for every native rule; upstream is GPL-3.0, so reimplemented from a black-box specification, not hosted"
+   "note": "template, template-path (read when the configuration is read, written into the generated config as the template), values.const and values.regexp, decoded as golangci-lint decodes strings; the first difference is reported with the same words and position as golangci-lint 2.15.0; no suggested fix, vxlint has no fixer (#409); an invalid regexp, a value cycle or an unreadable template-path is a configuration error where golangci-lint fails while linting (#531); generated files follow exclusions.generated (lax, strict or disable), as for every native rule; upstream is GPL-3.0, so reimplemented from a black-box specification, not hosted"
   },
   {
    "name": "mnd",
@@ -1046,7 +1046,7 @@
    "uses": 57,
    "status": "native",
    "vxlint": "decl-groups",
-   "note": "the eight *-require-* settings, read as golangci-lint reads a bool; generated files are skipped by the strict marker only, as for every native rule; a related finding has the peer's text, 'grouper(related information): found here', and sorts after its main finding through port.Finding.IsRelated; upstream is GPL-3.0, so reimplemented from a black-box specification, not hosted"
+   "note": "the eight *-require-* settings, read as golangci-lint reads a bool; generated files follow exclusions.generated (lax, strict or disable), as for every native rule; a related finding has the peer's text, 'grouper(related information): found here', and sorts after its main finding through port.Finding.IsRelated; upstream is GPL-3.0, so reimplemented from a black-box specification, not hosted"
   },
   {
    "name": "iface",
@@ -1217,7 +1217,7 @@
    "uses": 49,
    "status": "native",
    "vxlint": "max-line-length",
-   "note": "line-length and tab-width; generated files are skipped by the strict marker only, as for every native rule"
+   "note": "line-length and tab-width; generated files follow exclusions.generated (lax, strict or disable), as for every native rule"
   },
   {
    "name": "loggercheck",
@@ -1502,7 +1502,7 @@
    "uses": 19,
    "status": "native",
    "vxlint": "named-result",
-   "note": "report-error-in-defer and allow-unused-named-returns, read as golangci-lint reads a bool; the type in the message is the type expression as written in the source (import alias, grouping and parentheses kept), so no type information is needed; generated files are skipped by the strict marker only, as for every native rule; upstream is GPL-3.0, so reimplemented from a black-box specification, not hosted"
+   "note": "report-error-in-defer and allow-unused-named-returns, read as golangci-lint reads a bool; the type in the message is the type expression as written in the source (import alias, grouping and parentheses kept), so no type information is needed; generated files follow exclusions.generated (lax, strict or disable), as for every native rule; upstream is GPL-3.0, so reimplemented from a black-box specification, not hosted"
   },
   {
    "name": "nosprintfhostport",
@@ -2051,7 +2051,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 5,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed varnamelen",
    "note": "`max-distance`, `min-name-length`, `check-receiver`, `check-return`, `check-type-param`, `ignore-type-assert-ok`, `ignore-map-index-ok`, `ignore-chan-recv-ok`, `ignore-names` and `ignore-decls` read through `typed-options`"
   },

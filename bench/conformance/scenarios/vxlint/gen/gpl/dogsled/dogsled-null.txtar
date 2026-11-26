@@ -1,0 +1,40 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: gpl-parity read-through
+summary: setting dogsled/dogsled-null
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [dogsled]
+  settings:
+    dogsled:
+  exclusions:
+    generated: disable
+output:
+  formats:
+    text:
+      path: stdout
+      print-issued-lines: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- a.go --
+package m
+
+func f() (int, int, int, int) { return 1, 2, 3, 4 }
+
+func F() {
+	_, _, _, _ = f()
+	a, _, _, _ := f()
+	b, c, _, _ := f()
+	_ = a + b + c
+	_, _, _, d := f()
+	_ = d
+}

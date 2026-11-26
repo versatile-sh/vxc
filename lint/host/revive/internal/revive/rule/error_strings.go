@@ -75,7 +75,7 @@ func (r *ErrorStringsRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failu
 		},
 	}
 
-	ast.Walk(walker, fileAst)
+	ast.Walk(&walker, fileAst)
 
 	return failures
 }
@@ -93,7 +93,7 @@ type lintErrorStrings struct {
 }
 
 // Visit browses the AST.
-func (w lintErrorStrings) Visit(n ast.Node) ast.Visitor {
+func (w *lintErrorStrings) Visit(n ast.Node) ast.Visitor {
 	ce, ok := n.(*ast.CallExpr)
 	if !ok {
 		return w

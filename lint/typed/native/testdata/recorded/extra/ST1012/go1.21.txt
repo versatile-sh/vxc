@@ -16,3 +16,4 @@ ST1012 shapes/shapes.go:30:5..582: "error var B should have name of the form Err
 ST1012 shapes/shapes.go:35:5..704: "error var Typed should have name of the form ErrFoo" category="" url=""
 ST1012 shapes/shapes.go:37:5..739: "error var _ should have name of the form errFoo" category="" url=""
 ST1019 shapes/shapes.go:4:2..34: "package \"errors\" is being imported more than once" category="" url="" related shapes/shapes.go:5:2..46 "other import of \"errors\""
+varnamelen shapes/shapes.go:15:5..0: "variable name 'm' is too short for the scope of its usage" category="" url=""

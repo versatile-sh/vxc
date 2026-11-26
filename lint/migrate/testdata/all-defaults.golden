@@ -238,3 +238,5 @@ typed:
   - wastedassign
   - whitespace
   - wsl
+typed-options:
+  staticcheck: {}

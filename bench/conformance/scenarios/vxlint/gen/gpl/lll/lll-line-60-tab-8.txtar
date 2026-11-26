@@ -1,0 +1,36 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: gpl-parity read-through
+summary: setting lll/lll-line-60-tab-8
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [lll]
+  settings:
+    lll:
+      line-length: 60
+      tab-width: 8
+  exclusions:
+    generated: disable
+output:
+  formats:
+    text:
+      path: stdout
+      print-issued-lines: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- a.go --
+package m
+
+// This comment line is intentionally long enough to exceed a forty column limit.
+func F() string {
+	return "a string literal that is long enough to pass a limit of forty"
+}

@@ -8,3 +8,4 @@ errcheck CheckByteSliceInIOWriteString/CheckByteSliceInIOWriteString.go:19:16..0
 errcheck CheckByteSliceInIOWriteString/CheckByteSliceInIOWriteString.go:21:16..0: "Error return value of `io.WriteString` is not checked" category="" url=""
 errcheck CheckByteSliceInIOWriteString/CheckByteSliceInIOWriteString.go:24:16..0: "Error return value of `io.WriteString` is not checked" category="" url=""
 errcheck CheckByteSliceInIOWriteString/CheckByteSliceInIOWriteString.go:9:16..0: "Error return value of `io.WriteString` is not checked" category="" url=""
+varnamelen CheckByteSliceInIOWriteString/CheckByteSliceInIOWriteString.go:8:6..0: "variable name 'b' is too short for the scope of its usage" category="" url=""
