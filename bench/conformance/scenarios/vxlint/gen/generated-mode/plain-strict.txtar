@@ -1,0 +1,24 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through generated exclusions nonamedreturns native
+summary: exclusions.generated strict on a plain file
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nonamedreturns]
+  exclusions:
+    generated: strict
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- a.go --
+package m
+
+func f() (n int) { return 1 }
