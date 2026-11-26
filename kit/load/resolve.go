@@ -1,11 +1,14 @@
 package load
 
 import (
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/versatile-sh/vxc/kit/cache"
 )
 
 type resolved struct {
@@ -129,7 +132,7 @@ func (l *loader) dirInModule(path, modPath, modDir string, local bool) (string, 
 	dir := filepath.Join(modDir, filepath.FromSlash(strings.TrimPrefix(path[len(modPath):], "/")))
 	if local {
 		for d := dir; d != modDir && len(d) > len(modDir); d = filepath.Dir(d) {
-			if regular(filepath.Join(d, "go.mod")) {
+			if l.hasGoMod(d) {
 				return "", false
 			}
 		}
@@ -146,25 +149,57 @@ func isStdPath(path string) bool {
 	return !strings.Contains(first, ".")
 }
 
-func (l *loader) entries(dir string) []os.DirEntry {
+type listing struct {
+	entries []os.DirEntry
+	err     error
+}
+
+func (l *loader) list(dir string) listing {
 	if e, ok := l.listings.Load(dir); ok {
-		return e.([]os.DirEntry)
+		return e.(listing)
 	}
 	e, err := os.ReadDir(dir)
-	if err != nil {
-		e = nil
+	r := listing{entries: e, err: err}
+	l.listings.Store(dir, r)
+	return r
+}
+
+func (l *loader) entries(dir string) []os.DirEntry {
+	if r := l.list(dir); r.err == nil {
+		return r.entries
 	}
-	l.listings.Store(dir, e)
-	return e
+	return nil
 }
 
 func (l *loader) hasGo(dir string) bool {
-	for _, e := range l.entries(dir) {
-		if !e.IsDir() && strings.HasSuffix(e.Name(), ".go") {
-			return true
+	var id cache.Key
+	if l.idx != nil && l.immutable(dir) {
+		id = sha256.Sum256([]byte("hasgo\x00" + l.cfg.GoVersion + "\x00" + dir))
+		if v, ok := l.idx.get(id, cache.Key{}); ok {
+			return string(v) == "1"
 		}
 	}
-	return false
+	r := l.list(dir)
+	has := false
+	for _, e := range r.entries {
+		if r.err == nil && !e.IsDir() && strings.HasSuffix(e.Name(), ".go") {
+			has = true
+			break
+		}
+	}
+	if id != (cache.Key{}) && r.err == nil {
+		l.idx.put(id, cache.Key{}, []byte(map[bool]string{true: "1", false: "0"}[has]))
+	}
+	return has
+}
+
+func (l *loader) hasGoMod(dir string) bool {
+	if v, ok := l.gomods.Load(dir); ok {
+		return v.(bool)
+	}
+	ok := regular(filepath.Join(dir, "go.mod"))
+	l.gomods.Store(dir, ok)
+	return ok
 }
 
 func regular(path string) bool {

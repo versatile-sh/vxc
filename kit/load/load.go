@@ -14,8 +14,8 @@ import (
 	"sync"
 )
 
-// Config is everything a load reads from outside the files; CacheDir, when set, keeps each directory's headers, keyed by
-// path and GoVersion for GOROOT and the module cache, and by every file's name, mtime and size elsewhere, as go's module index.
+// Config is everything a load reads from outside the files; CacheDir holds one index file, trusted for GOROOT and the
+// module cache and validated by each file's name, mtime and size elsewhere, as go's module index.
 type Config struct {
 	Dir        string
 	GOROOT     string
@@ -121,7 +121,7 @@ func Load(cfg Config, patterns ...string) (*Result, error) {
 		return nil, err
 	}
 	ctx := buildContext(cfg)
-	l := &loader{cfg: cfg, ctx: ctx, fast: newMatcher(ctx), mods: mods, pkgs: map[string]*Package{}, roots: map[string]bool{}, sem: make(chan struct{}, cfg.Workers)}
+	l := &loader{cfg: cfg, ctx: ctx, fast: newMatcher(ctx), mods: mods, pkgs: map[string]*Package{}, roots: map[string]bool{}, sem: make(chan struct{}, cfg.Workers), idx: openIndex(cfg.CacheDir)}
 	roots, err := l.match(patterns)
 	if err != nil {
 		return nil, err
@@ -132,6 +132,7 @@ func Load(cfg Config, patterns ...string) (*Result, error) {
 		}
 	}
 	l.wg.Wait()
+	l.idx.flush()
 	roots = slices.DeleteFunc(roots, func(p *Package) bool { return p.noGo && p.root && l.wild[p.ImportPath] })
 	collisions(l.pkgs)
 	programs(l.pkgs)
@@ -162,6 +163,8 @@ type loader struct {
 	wild     map[string]bool
 	res      sync.Map
 	listings sync.Map
+	gomods   sync.Map
+	idx      *index
 	wg       sync.WaitGroup
 	sem      chan struct{}
 }

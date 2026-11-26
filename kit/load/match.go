@@ -120,7 +120,7 @@ func (l *loader) dirPath(dir string) (string, *Module, error) {
 func (l *loader) walk(root string, keep func(string) bool, pattern string, local bool) []candidate {
 	var out []candidate
 	var first error
-	_ = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+	_ = l.walkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			if local {
 				rel, rerr := filepath.Rel(l.cfg.Dir, p)
@@ -143,7 +143,7 @@ func (l *loader) walk(root string, keep func(string) bool, pattern string, local
 		}
 		if p != root {
 			name := d.Name()
-			if name[0] == '.' || name[0] == '_' || name == "testdata" || regular(filepath.Join(p, "go.mod")) || l.ignored(p) {
+			if name[0] == '.' || name[0] == '_' || name == "testdata" || l.listedGoMod(p) || l.ignored(p) {
 				return filepath.SkipDir
 			}
 		}
@@ -166,6 +166,63 @@ func (l *loader) walk(root string, keep func(string) bool, pattern string, local
 		out = append(out, candidate{path: pattern, err: errorf("pattern %s: %w", pattern, first)})
 	}
 	return out
+}
+
+func (l *loader) walkDir(root string, fn fs.WalkDirFunc) error {
+	info, err := os.Lstat(root)
+	if err != nil {
+		err = fn(root, nil, err)
+	} else {
+		err = l.walkEntry(root, fs.FileInfoToDirEntry(info), fn)
+	}
+	if errors.Is(err, filepath.SkipDir) || errors.Is(err, filepath.SkipAll) {
+		return nil
+	}
+	return err
+}
+
+func (l *loader) walkEntry(path string, d fs.DirEntry, fn fs.WalkDirFunc) error {
+	if err := fn(path, d, nil); err != nil || !d.IsDir() {
+		if errors.Is(err, filepath.SkipDir) && d.IsDir() {
+			err = nil
+		}
+		return err
+	}
+	r := l.list(path)
+	if r.err != nil {
+		if err := fn(path, d, r.err); err != nil {
+			if errors.Is(err, filepath.SkipDir) && d.IsDir() {
+				err = nil
+			}
+			return err
+		}
+	}
+	for _, e := range r.entries {
+		if err := l.walkEntry(filepath.Join(path, e.Name()), e, fn); err != nil {
+			if errors.Is(err, filepath.SkipDir) {
+				break
+			}
+			return err
+		}
+	}
+	return nil
+}
+
+func (l *loader) listedGoMod(dir string) bool {
+	r := l.list(dir)
+	if r.err != nil {
+		return regular(filepath.Join(dir, "go.mod"))
+	}
+	i, found := slices.BinarySearchFunc(r.entries, "go.mod", func(e os.DirEntry, name string) int { return strings.Compare(e.Name(), name) })
+	switch {
+	case !found:
+		return false
+	case r.entries[i].Type().IsRegular():
+		return true
+	case r.entries[i].Type()&fs.ModeSymlink != 0:
+		return regular(filepath.Join(dir, "go.mod"))
+	}
+	return false
 }
 
 func (l *loader) ignored(dir string) bool {
