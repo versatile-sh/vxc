@@ -172,6 +172,7 @@ type graph struct {
 	want     map[string]bool
 
 	cacheErr atomic.Pointer[error]
+	noSave   atomic.Bool
 }
 
 func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {

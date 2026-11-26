@@ -278,3 +278,21 @@ func TestCorpusIsReportedAsUpstreamDoes(t *testing.T) {
 		t.Error("the hosted analyzer reported nothing on the corpus, so nothing was compared")
 	}
 }
+
+func TestExtraWordErrorsAreGolangciLints(t *testing.T) {
+	t.Parallel()
+	cases := []struct{ typo, correction, want string }{
+		{"", "x", `process extra words: typo ("") and correction ("x") fields should not be empty`},
+		{"abc", "", `process extra words: typo ("abc") and correction ("") fields should not be empty`},
+		{"ab1c", "abc", `process extra words: the word "ab1c" in the 'typo' field should only contain letters`},
+		{"abc", "ab-c", `process extra words: the word "ab-c" in the 'correction' field should only contain letters`},
+		{"  ", "x", `process extra words: the word "  " in the 'typo' field should only contain letters`},
+		{"abc", "ab c", `process extra words: the word "ab c" in the 'correction' field should only contain letters`},
+	}
+	for _, c := range cases {
+		_, err := New(typedapi.MisspellSettings{ExtraWords: []typedapi.MisspellWord{{Typo: c.typo, Correction: c.correction}}})
+		if err == nil || err.Error() != c.want {
+			t.Errorf("typo %q correction %q: got %v, want %s", c.typo, c.correction, err, c.want)
+		}
+	}
+}

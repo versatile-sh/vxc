@@ -5,6 +5,7 @@ package typedhost
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"net"
@@ -156,6 +157,9 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 	out := typedapi.Outcome{Findings: res.Findings, Stats: typedapi.Stats{Packages: s.Packages, Roots: s.Roots, Checked: s.Checked, Hits: s.Hits, Prefilter: s.Prefilter, DepErrors: s.DepErrors}}
 	for _, e := range res.Errors {
 		out.Errors = append(out.Errors, e.Error())
+		if _, ok := errors.AsType[*typed.AnalyzerError](e); ok {
+			out.Analyzers++
+		}
 	}
 	if res.CacheErr != nil {
 		out.CacheErr = res.CacheErr.Error()

@@ -3,7 +3,6 @@
 package misspell
 
 import (
-	"errors"
 	"fmt"
 	"go/token"
 	"reflect"
@@ -42,10 +41,12 @@ func New(s typedapi.MisspellSettings) (*analysis.Analyzer, error) {
 	var extra []string
 	for _, w := range s.ExtraWords {
 		if w.Typo == "" || w.Correction == "" {
-			return nil, errors.New("extra-words need a typo and a correction")
+			return nil, fmt.Errorf("process extra words: typo (%q) and correction (%q) fields should not be empty", w.Typo, w.Correction)
 		}
-		if strings.ContainsFunc(w.Typo+w.Correction, func(r rune) bool { return !unicode.IsLetter(r) }) {
-			return nil, fmt.Errorf("extra word %q -> %q has a character that is not a letter", w.Typo, w.Correction)
+		for _, f := range [...]struct{ field, word string }{{"typo", w.Typo}, {"correction", w.Correction}} {
+			if strings.ContainsFunc(f.word, func(r rune) bool { return !unicode.IsLetter(r) }) {
+				return nil, fmt.Errorf("process extra words: the word %q in the '%s' field should only contain letters", f.word, f.field)
+			}
 		}
 		extra = append(extra, strings.ToLower(w.Typo), strings.ToLower(w.Correction))
 	}

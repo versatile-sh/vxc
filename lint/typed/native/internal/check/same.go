@@ -31,6 +31,9 @@ func Same(l, r any) bool {
 	case *ast.LabeledStmt:
 		return Same(x.Stmt, r)
 	case *ast.BlockStmt:
+		if x == nil {
+			return Same(nil, r)
+		}
 		return Same(x.List, r)
 	case *ast.FieldList:
 		if x == nil {
