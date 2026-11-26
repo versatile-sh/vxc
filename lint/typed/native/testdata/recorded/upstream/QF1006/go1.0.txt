@@ -4,6 +4,7 @@ QF1006 CheckForLoopIfBreak/CheckForLoopIfBreak.go:22:3..332: "could lift into lo
 QF1006 CheckForLoopIfBreak/CheckForLoopIfBreak.go:28:3..420: "could lift into loop condition" category="" url="" fix "Lift into loop condition" [CheckForLoopIfBreak/CheckForLoopIfBreak.go:27:5..341 -> " !x || !(a == b)"] [CheckForLoopIfBreak/CheckForLoopIfBreak.go:28:3..420 -> ""]
 QF1006 CheckForLoopIfBreak/CheckForLoopIfBreak.go:34:3..501: "could lift into loop condition" category="" url="" fix "Lift into loop condition" [CheckForLoopIfBreak/CheckForLoopIfBreak.go:33:5..429 -> " !done()"] [CheckForLoopIfBreak/CheckForLoopIfBreak.go:34:3..501 -> ""]
 ST1000 CheckForLoopIfBreak/CheckForLoopIfBreak.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+cyclop CheckForLoopIfBreak/CheckForLoopIfBreak.go:8:1..0: "calculated cyclomatic complexity for function fn is 17, max is 10" category="" url=""
 varnamelen CheckForLoopIfBreak/CheckForLoopIfBreak.go:5:5..0: "variable name 'a' is too short for the scope of its usage" category="" url=""
 varnamelen CheckForLoopIfBreak/CheckForLoopIfBreak.go:5:5..0: "variable name 'b' is too short for the scope of its usage" category="" url=""
 varnamelen CheckForLoopIfBreak/CheckForLoopIfBreak.go:6:5..0: "variable name 'x' is too short for the scope of its usage" category="" url=""

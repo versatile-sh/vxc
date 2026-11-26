@@ -253,3 +253,11 @@ the first with the expectation notes rewritten. The reports, messages and positi
 checker finds what it checks: the composite-literal keys, the parameters, results and type parameters of the functions and
 the type-switch assignments are looked up in sets built during one walk, and the name of a type is built once per type.
 The licence text is in lint/typed/native/varnamelen/LICENSE.
+
+lint/typed/native/cyclop/ is the cyclop linter of github.com/bkielbasa/cyclop v1.2.3
+(https://github.com/bkielbasa/cyclop), MIT License, Copyright (c) 2020 Bartłomiej Klimczak, and
+lint/typed/native/testdata/upstream/cyclop/ is its testdata/src/ (its p and tests packages), with the expectation notes rewritten
+to the diag form and its avg package left out, since package-average is covered by the cyclop-options variant. The reports, messages and
+positions are unchanged; changed is that the max-complexity and package-average settings are closed over by each analyzer
+instead of set on package-level flags, and the test-function skip, which golangci-lint's cyclop never enables, is dropped.
+The licence text is in lint/typed/native/cyclop/LICENSE.

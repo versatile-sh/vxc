@@ -9,6 +9,7 @@ QF1007 shapes/shapes.go:8:2..97: "could merge conditional assignment into variab
 QF1007 shapes/shapes.go:92:1..954: "could merge conditional assignment into variable declaration" category="" url="" fix "Merge conditional assignment into variable declaration" [shapes/shapes.go:93:7..954 -> "c"] [shapes/shapes.go:94:2..976 -> ""]
 SA9003 shapes/shapes.go:23:9..249: "empty branch" category="" url=""
 ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
+cyclop shapes/shapes.go:3:1..0: "calculated cyclomatic complexity for function assigns is 18, max is 10" category="" url=""
 varnamelen shapes/shapes.go:12:2..0: "variable name 'z' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:16:2..0: "variable name 'w' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:20:2..0: "variable name 'v' is too short for the scope of its usage" category="" url=""

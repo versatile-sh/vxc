@@ -16,6 +16,7 @@ QF1002 shapes/shapes.go:97:2..1113: "could use tagged switch on x" category="" u
 ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
 ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
 ST1017 shapes/shapes.go:50:7..624: "don't use Yoda conditions" category="" url="" fix "Un-Yoda-fy" [shapes/shapes.go:50:7..624 -> "x == 1"]
+cyclop shapes/shapes.go:7:1..0: "calculated cyclomatic complexity for function switches is 45, max is 10" category="" url=""
 varnamelen shapes/shapes.go:7:15..0: "parameter name 'x' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:7:15..0: "parameter name 'y' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:7:25..0: "parameter name 's' is too short for the scope of its usage" category="" url=""

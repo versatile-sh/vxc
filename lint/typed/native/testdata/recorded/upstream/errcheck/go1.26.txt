@@ -13,6 +13,7 @@ ST1003 sha3.go:14:6..168: "should not use underscores in Go names; func ignoreSH
 ST1019 main.go:7:2..57: "package \"math/rand\" is being imported more than once" category="" url="" related main.go:8:2..76 "other import of \"math/rand\""
 ST1019 main_test.go:6:2..61: "package \"math/rand\" is being imported more than once" category="" url="" related main_test.go:7:2..80 "other import of \"math/rand\""
 ST1021 main.go:69:1..1173: "comment on exported type ErrorMakerInterface should be of the form \"ErrorMakerInterface ...\" (with optional leading article)" category="" url=""
+cyclop iter.go:31:1..0: "calculated cyclomatic complexity for function testIterators is 17, max is 10" category="" url=""
 errcheck chan.go:10:2..0: "Error return value is not checked" category="" url=""
 errcheck chan.go:11:3..0: "Error return value is not checked" category="" url=""
 errcheck chan.go:12:2..0: "Error return value is not checked" category="" url=""

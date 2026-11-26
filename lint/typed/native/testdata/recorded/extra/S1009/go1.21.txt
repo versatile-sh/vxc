@@ -18,6 +18,7 @@ S1009 shapes/shapes.go:39:6..1135: "should omit nil check; len() for nil slices 
 SA4024 shapes/shapes.go:19:19..492: "builtin function len does not return negative values" category="" url=""
 ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
 ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
+cyclop shapes/shapes.go:11:1..0: "calculated cyclomatic complexity for function checks is 32, max is 10" category="" url=""
 varnamelen shapes/shapes.go:11:107..0: "parameter name 'p' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:11:118..0: "parameter name 't' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:11:123..0: "parameter name 's' is too short for the scope of its usage" category="" url=""
