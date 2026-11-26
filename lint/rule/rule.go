@@ -9,12 +9,26 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-// Diagnostic is one finding of a typed rule, over the range Pos to End with Message.
+// TextEdit replaces the source between Pos and End with NewText.
+type TextEdit struct {
+	Pos     token.Pos
+	End     token.Pos
+	NewText []byte
+}
+
+// SuggestedFix is one way to resolve a Diagnostic, as a set of edits.
+type SuggestedFix struct {
+	Message   string
+	TextEdits []TextEdit
+}
+
+// Diagnostic is one finding of a typed rule, over the range Pos to End with Message and its suggested fixes.
 type Diagnostic struct {
-	Pos      token.Pos
-	End      token.Pos
-	Category string
-	Message  string
+	Pos            token.Pos
+	End            token.Pos
+	Category       string
+	Message        string
+	SuggestedFixes []SuggestedFix
 }
 
 // Pass is what a typed rule reads of one type-checked package and reports into.
@@ -28,7 +42,27 @@ type Pass struct {
 
 // Report records one finding of the package.
 func (p *Pass) Report(d Diagnostic) {
-	p.upstream.Report(analysis.Diagnostic{Pos: d.Pos, End: d.End, Category: d.Category, Message: d.Message})
+	p.upstream.Report(analysis.Diagnostic{Pos: d.Pos, End: d.End, Category: d.Category, Message: d.Message, SuggestedFixes: upstreamFixes(d.SuggestedFixes)})
+}
+
+func upstreamFixes(fs []SuggestedFix) []analysis.SuggestedFix {
+	if fs == nil {
+		return nil
+	}
+	out := make([]analysis.SuggestedFix, len(fs))
+	for i, f := range fs {
+		edits := make([]analysis.TextEdit, len(f.TextEdits))
+		for j, e := range f.TextEdits {
+			edits[j] = analysis.TextEdit{Pos: e.Pos, End: e.End, NewText: e.NewText}
+		}
+		out[i] = analysis.SuggestedFix{Message: f.Message, TextEdits: edits}
+	}
+	return out
+}
+
+// Reportf records one finding at pos, formatted as fmt.Sprintf does.
+func (p *Pass) Reportf(pos token.Pos, format string, args ...any) {
+	p.upstream.Reportf(pos, format, args...)
 }
 
 // Result returns what the analyzer a of Typed.Requires produced for this package.

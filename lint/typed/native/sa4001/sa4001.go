@@ -9,16 +9,18 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
+
+	"github.com/versatile-sh/vxc/lint/rule"
 )
 
 // Analyzer reports &*x, unless x is an identifier cgo generated, and *&x.
-var Analyzer = &analysis.Analyzer{
+var Analyzer = rule.Typed{
 	Name:     "SA4001",
 	Doc:      "&*x gets simplified to x, it does not copy x",
 	URL:      "https://staticcheck.dev/docs/checks/#SA4001",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      run,
-}
+}.Analyzer()
 
 func cgo(name string) bool {
 	for _, prefix := range []string{"_Cfunc_", "_Cvar_"} {
@@ -29,8 +31,8 @@ func cgo(name string) bool {
 	return false
 }
 
-func run(pass *analysis.Pass) (any, error) {
-	pass.ResultOf[inspect.Analyzer].(*inspector.Inspector).Preorder([]ast.Node{(*ast.UnaryExpr)(nil), (*ast.StarExpr)(nil)}, func(n ast.Node) {
+func run(pass *rule.Pass) error {
+	pass.Result(inspect.Analyzer).(*inspector.Inspector).Preorder([]ast.Node{(*ast.UnaryExpr)(nil), (*ast.StarExpr)(nil)}, func(n ast.Node) {
 		switch e := n.(type) {
 		case *ast.UnaryExpr:
 			if e.Op != token.AND {
@@ -41,13 +43,13 @@ func run(pass *analysis.Pass) (any, error) {
 				return
 			}
 			if id, ok := ast.Unparen(star.X).(*ast.Ident); !ok || !cgo(id.Name) {
-				pass.Report(analysis.Diagnostic{Pos: e.Pos(), End: e.End(), Message: "&*x will be simplified to x. It will not copy x."})
+				pass.Report(rule.Diagnostic{Pos: e.Pos(), End: e.End(), Message: "&*x will be simplified to x. It will not copy x."})
 			}
 		case *ast.StarExpr:
 			if addr, ok := ast.Unparen(e.X).(*ast.UnaryExpr); ok && addr.Op == token.AND {
-				pass.Report(analysis.Diagnostic{Pos: e.Pos(), End: e.End(), Message: "*&x will be simplified to x. It will not copy x."})
+				pass.Report(rule.Diagnostic{Pos: e.Pos(), End: e.End(), Message: "*&x will be simplified to x. It will not copy x."})
 			}
 		}
 	})
-	return nil, nil
+	return nil
 }
