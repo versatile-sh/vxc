@@ -24,6 +24,7 @@ func findings(t *testing.T, dir string, loader typed.Loader, store cache.Store, 
 		t.Fatal(err)
 	}
 	opts := typed.Options{Dir: dir, Patterns: []string{"./..."}, Analyzers: as, Loader: loader, Store: store, DepStore: nativeDeps, Levers: typed.AllLevers()}
+	opts.Levers.NativeIR = true
 	if change != nil {
 		change(&opts)
 	}
