@@ -8,6 +8,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## Unreleased
 
+import Changes from "../../partials/changes.en.mdx";
+
+<Changes />
+
 ### Changed
 
 - `errcheck` runs on vxc's own port instead of the hosted analyzer (`lint/typed/native/errcheck`, from github.com/kisielk/errcheck v1.30.0, MIT; see NOTICE): it reads no file to quote the line of a finding, decides whether a call returns an error before it looks at the exclusions, builds the qualified name of a callee only when an excluded symbol names a function of that name, and caches whether a type implements error. Findings, messages and positions are the same with the default settings and with `check-blank`, `check-type-assertions`, `verbose`, `disable-default-exclusions` and `exclude-functions`: the differential oracle compares both on upstream's test data, on fixtures, on five corpora and the Go tree. The checker alone on kubernetes: 2.23 s to 1.10 s (-50.8%), 213.4 to 3.9 MB allocated (-98.2%); end to end (`-typed errcheck`, cache empty) the user-space instructions fall 2.1% on kubernetes and 3.0% on prometheus, because the type-check the engine shares dominates. `-typed-off native:errcheck` runs the hosted analyzer.

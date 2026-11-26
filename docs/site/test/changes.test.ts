@@ -1,0 +1,105 @@
+import { describe, expect, test } from "bun:test";
+import { assemble, readSource } from "../src/i18n";
+import labels from "../scripts/changes-labels.json";
+import { fold, releasesPage, translate, parseFragment, partial, PT, violations, type Snapshot } from "../scripts/changes";
+
+const fragment = (section: string, en: string, pt: string) => parseFragment("changes/1-x.md", `---\nsection: ${section}\n---\n\n## en\n\n${en}\n\n## pt-br\n\n${pt}\n`);
+const frontmatter = `---\ntitle: "Releases"\ndescription: "All changes."\nsource: "CHANGELOG.md"\n---\n`;
+const page = (changelog: string) => `${frontmatter}\n${releasesPage(changelog).trim()}\n`;
+const changelog = `# Changelog\n\n## [Unreleased]\n\n### Changed\n\n- legacy EN\n\n## [0.1.0] - 2026-01-01\n\n### Added\n\n- old EN\n`;
+
+describe("parseFragment", () => {
+  test("reads the section and both bodies", () => {
+    expect(fragment("Fixed", "- a", "- b")).toMatchObject({ section: "Fixed", en: "- a", pt: "- b" });
+  });
+
+  test("refuses a section outside Added, Changed, Removed and Fixed", () => {
+    expect(() => fragment("Security", "- a", "- b")).toThrow("front matter section must be");
+  });
+
+  test("refuses an empty pt-BR body", () => {
+    expect(() => fragment("Added", "- a", " ")).toThrow("must not be empty");
+  });
+});
+
+describe("partial", () => {
+  const fragments = [fragment("Added", "- new EN", "- new PT"), fragment("Fixed", "- fix EN", "- fix PT")];
+
+  test("renders the sections of one language with their labels", () => {
+    expect(partial(fragments, "en")).toBe("**Added**\n\n- new EN\n\n**Fixed**\n\n- fix EN\n");
+    expect(partial(fragments, "pt-br")).toBe(`**${PT.Added}**\n\n- new PT\n\n**${PT.Fixed}**\n\n- fix PT\n`);
+  });
+
+  test("is empty without fragments", () => {
+    expect(partial([], "en")).toBe("");
+  });
+});
+
+describe("releasesPage", () => {
+  test("imports the English partial under the Unreleased heading", () => {
+    expect(releasesPage(changelog)).toContain('## Unreleased\n\nimport Changes from "../../partials/changes.en.mdx";\n\n<Changes />\n\n### Changed');
+  });
+});
+
+describe("fold", () => {
+  test("moves the Unreleased entries and the fragments under the version and leaves Unreleased empty", () => {
+    const folded = fold(changelog, [fragment("Changed", "- new EN", "- new PT")], "0.2.0", "2026-02-01");
+    expect(folded).toContain("## [Unreleased]\n\n## [0.2.0] - 2026-02-01\n\n### Changed\n\n- legacy EN\n\n- new EN\n\n");
+    expect(folded).toContain("## [0.1.0] - 2026-01-01");
+  });
+
+  test("merges a fragment into the last entry of its category and keeps the repeated headings", () => {
+    const repeated = "# Changelog\n\n## [Unreleased]\n\n### Changed\n\n- first EN\n\n### Fixed\n\n- fix EN\n\n### Changed\n\n- second EN\n\n## [0.1.0] - 2026-01-01\n";
+    const folded = fold(repeated, [fragment("Changed", "- new EN", "- new PT")], "0.2.0", "2026-02-01");
+    expect(folded).toContain("### Changed\n\n- first EN\n\n### Fixed\n\n- fix EN\n\n### Changed\n\n- second EN\n\n- new EN");
+  });
+
+  test("refuses a release with nothing in it", () => {
+    expect(() => fold("# Changelog\n\n## [Unreleased]\n\n## [0.1.0] - 2026-01-01\n", [], "0.2.0", "2026-02-01")).toThrow("nothing to release");
+  });
+});
+
+describe("translate", () => {
+  const legacyPt = (en: string) => {
+    const source = readSource(en);
+    const done = new Map<string, string>([[source.meta.hash, source.meta.text]]);
+    for (const s of source.sections) done.set(s.hash, s.text.replace("### Changed", `### ${PT.Changed}`).replace("## Unreleased", `## ${labels.unreleased}`).replace("EN", "PT"));
+    return assemble(source, done);
+  };
+
+  test("carries the translated Unreleased entries and the fragments into the released version", () => {
+    const oldEn = page(changelog);
+    const folded = fold(changelog, [fragment("Changed", "- new EN", "- new PT")], "0.2.0", "2026-02-01");
+    const out = translate(oldEn, legacyPt(oldEn), page(folded), [fragment("Changed", "- new EN", "- new PT")]);
+    expect(out).toContain("## 0.2.0 - 2026-02-01");
+    expect(out).toContain(`### ${PT.Changed}\n\n- legacy PT\n\n- new PT`);
+    expect(out).toContain(`## ${labels.unreleased}`);
+  });
+});
+
+describe("violations", () => {
+  const base: Snapshot = { changelog, en: page(changelog), pt: "---\ntitle: \"x\"\n---\n\nbase\n" };
+
+  test("is green when a pull request only adds a fragment", () => {
+    expect(violations(base, base)).toEqual([]);
+  });
+
+  test("is red when a pull request edits the Unreleased section of CHANGELOG.md", () => {
+    const head = { ...base, changelog: changelog.replace("- legacy EN", "- legacy EN edited") };
+    expect(violations(base, head)).toEqual([expect.stringContaining("CHANGELOG.md: the Unreleased section changed")]);
+  });
+
+  test("is green on a release that adds a version heading", () => {
+    const head = { ...base, changelog: fold(changelog, [], "0.2.0", "2026-02-01") };
+    expect(violations(base, head)).toEqual([]);
+  });
+
+  test("is red when a pull request edits a generated releases page", () => {
+    expect(violations(base, { ...base, en: base.en.replace("All changes.", "Changed.") })).toEqual([expect.stringContaining("releases.mdx is generated")]);
+  });
+
+  test("is green when the only page change is the partial import", () => {
+    const withoutImport = releasesPage(changelog).replace(/import Changes .*\n\n<Changes \/>\n\n/, "");
+    expect(violations({ ...base, en: withoutImport }, { ...base, en: releasesPage(changelog) })).toEqual([]);
+  });
+});
