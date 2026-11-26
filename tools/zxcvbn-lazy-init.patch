@@ -1,0 +1,197 @@
+diff -ruN a/adjacency/adjcmartix.go b/adjacency/adjcmartix.go
+--- a/adjacency/adjcmartix.go	2026-11-26 01:33:31.980118181 -0300
++++ b/adjacency/adjcmartix.go	2026-11-26 01:33:55.263112317 -0300
+@@ -5,6 +5,7 @@
+ import (
+ 	"encoding/json"
+ 	"log"
++	"sync"
+ 
+ 	"github.com/versatile-sh/vxc/lint/host/internal/upstream/ccojocar/zxcvbn-go/data"
+ )
+@@ -17,15 +18,15 @@
+ }
+ 
+ // GraphMap is a map of all graphs
+-var GraphMap = make(map[string]Graph)
+-
+-func init() {
+-	GraphMap["qwerty"] = BuildQwerty()
+-	GraphMap["dvorak"] = BuildDvorak()
+-	GraphMap["keypad"] = BuildKeypad()
+-	GraphMap["macKeypad"] = BuildMacKeypad()
+-	GraphMap["l33t"] = BuildLeet()
+-}
++var GraphMap = sync.OnceValue(func() map[string]Graph {
++	return map[string]Graph{
++		"qwerty":    BuildQwerty(),
++		"dvorak":    BuildDvorak(),
++		"keypad":    BuildKeypad(),
++		"macKeypad": BuildMacKeypad(),
++		"l33t":      BuildLeet(),
++	}
++})
+ 
+ // BuildQwerty builds the Qwerty Graph
+ func BuildQwerty() Graph {
+diff -ruN a/entropy/entropyCalculator.go b/entropy/entropyCalculator.go
+--- a/entropy/entropyCalculator.go	2026-11-26 01:33:31.988476197 -0300
++++ b/entropy/entropyCalculator.go	2026-11-26 01:33:55.263675847 -0300
+@@ -5,6 +5,7 @@
+ import (
+ 	"math"
+ 	"regexp"
++	"sync"
+ 	"unicode"
+ 
+ 	"github.com/versatile-sh/vxc/lint/host/internal/upstream/ccojocar/zxcvbn-go/adjacency"
+@@ -19,11 +20,13 @@
+ )
+ 
+ var (
+-	startUpperRx            = regexp.MustCompile(`^[A-Z][^A-Z]+$`)
+-	endUpperRx              = regexp.MustCompile(`^[^A-Z]+[A-Z]$'`)
+-	allUpperRx              = regexp.MustCompile(`^[A-Z]+$`)
+-	keyPadStartingPositions = len(adjacency.GraphMap["keypad"].Graph)
+-	keyPadAvgDegree         = adjacency.GraphMap["keypad"].CalculateAvgDegree()
++	startUpperRx = regexp.MustCompile(`^[A-Z][^A-Z]+$`)
++	endUpperRx   = regexp.MustCompile(`^[^A-Z]+[A-Z]$'`)
++	allUpperRx   = regexp.MustCompile(`^[A-Z]+$`)
++	keyPad       = sync.OnceValues(func() (int, float64) {
++		g := adjacency.GraphMap()["keypad"]
++		return len(g.Graph), g.CalculateAvgDegree()
++	})
+ )
+ 
+ // DictionaryEntropy calculates the entropy of a dictionary match
+@@ -92,8 +95,9 @@
+ 		s = float64(len(adjacency.BuildQwerty().Graph))
+ 		d = adjacency.BuildQwerty().CalculateAvgDegree()
+ 	} else {
+-		s = float64(keyPadStartingPositions)
+-		d = keyPadAvgDegree
++		starts, avgDegree := keyPad()
++		s = float64(starts)
++		d = avgDegree
+ 	}
+ 
+ 	possibilities := float64(0)
+diff -ruN a/frequency/frequency.go b/frequency/frequency.go
+--- a/frequency/frequency.go	2026-11-26 01:33:31.988779820 -0300
++++ b/frequency/frequency.go	2026-11-26 01:33:55.263775094 -0300
+@@ -5,6 +5,7 @@
+ import (
+ 	"encoding/json"
+ 	"log"
++	"sync"
+ 
+ 	"github.com/versatile-sh/vxc/lint/host/internal/upstream/ccojocar/zxcvbn-go/data"
+ )
+@@ -16,21 +17,21 @@
+ }
+ 
+ // Lists holds all the frequency list in a map
+-var Lists = make(map[string]List)
+-
+-func init() {
++var Lists = sync.OnceValue(func() map[string]List {
+ 	maleFilePath := getAsset("data/MaleNames.json")
+ 	femaleFilePath := getAsset("data/FemaleNames.json")
+ 	surnameFilePath := getAsset("data/Surnames.json")
+ 	englishFilePath := getAsset("data/English.json")
+ 	passwordsFilePath := getAsset("data/Passwords.json")
+ 
+-	Lists["MaleNames"] = getStringListFromAsset(maleFilePath, "MaleNames")
+-	Lists["FemaleNames"] = getStringListFromAsset(femaleFilePath, "FemaleNames")
+-	Lists["Surname"] = getStringListFromAsset(surnameFilePath, "Surname")
+-	Lists["English"] = getStringListFromAsset(englishFilePath, "English")
+-	Lists["Passwords"] = getStringListFromAsset(passwordsFilePath, "Passwords")
+-}
++	return map[string]List{
++		"MaleNames":   getStringListFromAsset(maleFilePath, "MaleNames"),
++		"FemaleNames": getStringListFromAsset(femaleFilePath, "FemaleNames"),
++		"Surname":     getStringListFromAsset(surnameFilePath, "Surname"),
++		"English":     getStringListFromAsset(englishFilePath, "English"),
++		"Passwords":   getStringListFromAsset(passwordsFilePath, "Passwords"),
++	}
++})
+ 
+ func getAsset(name string) []byte {
+ 	data, err := data.Asset(name)
+diff -ruN a/matching/matching.go b/matching/matching.go
+--- a/matching/matching.go	2026-11-26 01:33:31.989051974 -0300
++++ b/matching/matching.go	2026-11-26 01:33:55.264460719 -0300
+@@ -4,6 +4,7 @@
+ 
+ import (
+ 	"sort"
++	"sync"
+ 
+ 	"github.com/versatile-sh/vxc/lint/host/internal/upstream/ccojocar/zxcvbn-go/adjacency"
+ 	"github.com/versatile-sh/vxc/lint/host/internal/upstream/ccojocar/zxcvbn-go/frequency"
+@@ -17,18 +18,13 @@
+ 	l33tTable          adjacency.Graph
+ 
+ 	sequences map[string]string
+-)
+ 
+-func init() {
+-	loadFrequencyList()
+-}
++	loadOnce = sync.OnceFunc(loadFrequencyList)
++)
+ 
+ // Omnimatch runs all matchers against the password
+ func Omnimatch(password string, userInputs []string, filters ...func(match.Matcher) bool) (matches []match.Match) {
+-	// Can I run into the issue where nil is not equal to nil?
+-	if dictionaryMatchers == nil || adjacencyGraphs == nil {
+-		loadFrequencyList()
+-	}
++	loadOnce()
+ 
+ 	if userInputs != nil {
+ 		userInputMatcher := buildDictMatcher("user_inputs", buildRankedDict(userInputs))
+@@ -52,16 +48,17 @@
+ }
+ 
+ func loadFrequencyList() {
+-	for n, list := range frequency.Lists {
++	for n, list := range frequency.Lists() {
+ 		dictionaryMatchers = append(dictionaryMatchers, match.Matcher{MatchingFunc: buildDictMatcher(n, buildRankedDict(list.List)), ID: n})
+ 	}
+ 
+-	l33tTable = adjacency.GraphMap["l33t"]
++	graphs := adjacency.GraphMap()
++	l33tTable = graphs["l33t"]
+ 
+-	adjacencyGraphs = append(adjacencyGraphs, adjacency.GraphMap["qwerty"])
+-	adjacencyGraphs = append(adjacencyGraphs, adjacency.GraphMap["dvorak"])
+-	adjacencyGraphs = append(adjacencyGraphs, adjacency.GraphMap["keypad"])
+-	adjacencyGraphs = append(adjacencyGraphs, adjacency.GraphMap["macKeypad"])
++	adjacencyGraphs = append(adjacencyGraphs, graphs["qwerty"])
++	adjacencyGraphs = append(adjacencyGraphs, graphs["dvorak"])
++	adjacencyGraphs = append(adjacencyGraphs, graphs["keypad"])
++	adjacencyGraphs = append(adjacencyGraphs, graphs["macKeypad"])
+ 
+ 	// l33tFilePath, _ := filepath.Abs("adjacency/L33t.json")
+ 	// L33T_TABLE = adjacency.GetAdjancencyGraphFromFile(l33tFilePath, "l33t")
+diff -ruN a/data/bindata.go b/data/bindata.go
+--- a/data/bindata.go	2026-11-26 07:57:41.888512935 -0300
++++ b/data/bindata.go	2026-11-26 07:57:41.892015118 -0300
+@@ -21,7 +21,6 @@
+ 	"compress/gzip"
+ 	"fmt"
+ 	"io"
+-	"io/ioutil"
+ 	"os"
+ 	"path/filepath"
+ 	"strings"
+@@ -414,7 +413,7 @@
+ 	if err != nil {
+ 		return err
+ 	}
+-	err = ioutil.WriteFile(_filePath(dir, name), data, info.Mode())
++	err = os.WriteFile(_filePath(dir, name), data, info.Mode())
+ 	if err != nil {
+ 		return err
+ 	}

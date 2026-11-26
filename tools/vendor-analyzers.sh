@@ -4,6 +4,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 dest=$here/../lint/host/internal/upstream
 to=github.com/versatile-sh/vxc/lint/host/internal/upstream
 modules=(
+  "github.com/ccojocar/zxcvbn-go v1.0.4 ccojocar/zxcvbn-go . adjacency data entropy frequency match matching scoring utils/math"
   "github.com/ckaznocha/intrange v0.3.1 ckaznocha/intrange ."
   "github.com/gostaticanalysis/analysisutil v0.7.1 gostaticanalysis/analysisutil ."
   "github.com/gostaticanalysis/comment v1.5.0 gostaticanalysis/comment . passes/commentmap"
@@ -25,3 +26,5 @@ for m in "${modules[@]}"; do
   read -r module version dir pkgs <<< "$m"
   "$here/vendor-module.sh" tools/vendor-analyzers.sh "$module" "$version" "$dest/$dir" "$pkgs" "${rewrite[@]}"
 done
+patch -s -d "$dest/ccojocar/zxcvbn-go" -p1 < "$here/zxcvbn-lazy-init.patch"
+echo "patched ccojocar/zxcvbn-go with zxcvbn-lazy-init.patch"
