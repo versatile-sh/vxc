@@ -359,3 +359,13 @@ func TestGoimportsRunLeavesNoGoroutineAndReadsSiblings(t *testing.T) {
 		t.Fatalf("goroutines: %d before the runs, %d after", before, n)
 	}
 }
+
+func TestGolangciFormattersAreReadWithoutAVxfmtFile(t *testing.T) {
+	src := "package p\n\nimport (\n\t\"example.com/m/z\"\n\t\"fmt\"\n\t\"github.com/x/y\"\n)\n\nvar _ = fmt.Sprint\nvar _ = y.X\nvar _ = z.A\n"
+	cfg := "version: \"2\"\nformatters:\n  enable: [goimports]\n  settings:\n    goimports:\n      local-prefixes: [example.com/m]\n"
+	tr := newTree(t, map[string]string{"a.go": src, ".golangci.yml": cfg})
+	out, _, err := tr.run("", "a.go")
+	if err != nil || !strings.Contains(out, "\"fmt\"\n\n\t\"github.com/x/y\"\n\n\t\"example.com/m/z\"") {
+		t.Fatalf("the golangci goimports local-prefixes was not read: %q %v", out, err)
+	}
+}
