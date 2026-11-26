@@ -19,6 +19,7 @@ SA6000 calls/calls.go:31:2..566: "calling regexp.MatchString in a loop has poor 
 SA6000 calls/calls.go:39:16..689: "calling regexp.MatchReader in a loop has poor performance, consider using regexp.Compile" category="" url=""
 SA6000 calls/calls.go:50:3..891: "calling regexp.MatchString in a loop has poor performance, consider using regexp.Compile" category="" url=""
 SA6000 calls/calls.go:97:3..1665: "calling regexp.MatchString in a loop has poor performance, consider using regexp.Compile" category="" url=""
+SA9005 calls/calls.go:56:25..1037: "struct type 'encoding/json.Decoder' doesn't have any exported fields, nor custom marshaling" category="" url=""
 ST1000 calls/calls.go:1:1..13: "at least one file in a package should have a package comment" category="" url=""
 errcheck calls/calls.go:100:18..0: "Error return value of `strconv.ParseInt` is not checked" category="" url=""
 errcheck calls/calls.go:113:21..0: "Error return value of `regexp.MatchString` is not checked" category="" url=""

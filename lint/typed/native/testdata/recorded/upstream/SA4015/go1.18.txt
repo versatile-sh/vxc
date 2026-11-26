@@ -1,0 +1,2 @@
+SA4015 CheckMathInt/CheckMathInt.go:6:2..82: "calling math.Ceil on a converted integer is pointless" category="" url=""
+ST1000 CheckMathInt/CheckMathInt.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""

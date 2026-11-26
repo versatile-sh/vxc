@@ -1,0 +1,6 @@
+SA1026 CheckUnsupportedMarshal/generics.go:15:15..210: "trying to marshal unsupported type chan int, via x[k]" category="" url=""
+ST1000 CheckUnsupportedMarshal/generics.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+errcheck CheckUnsupportedMarshal/generics.go:14:14..0: "Error return value of `json.Marshal` is not checked" category="" url=""
+errcheck CheckUnsupportedMarshal/generics.go:15:14..0: "Error return value of `json.Marshal` is not checked" category="" url=""
+errcheck CheckUnsupportedMarshal/generics.go:21:14..0: "Error return value of `json.Marshal` is not checked" category="" url=""
+errcheck CheckUnsupportedMarshal/generics.go:22:13..0: "Error return value of `xml.Marshal` is not checked" category="" url=""
