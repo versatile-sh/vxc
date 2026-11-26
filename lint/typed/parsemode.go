@@ -36,6 +36,7 @@ var objectReaders = map[string]bool{
 	"iface":            true,
 	"intrange":         true,
 	"importas":         true,
+	"inline":           true,
 	"ineffassign":      true,
 	"iotamixing":       true,
 	"loggercheck":      true,

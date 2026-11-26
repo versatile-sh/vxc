@@ -17,7 +17,6 @@ import (
 )
 
 var typecheckDivergences = map[string]string{
-	"import-nonamed":        "#528: nonamedreturns is typed in golangci-lint but a syntax rule here, so nothing type-checks the run",
 	"import-and-type-govet": "#334: an unresolved import fails the typed load, so the type error of the same package is not reported",
 	"import-whitespace":     "#334: an unresolved import fails the typed load (exit 2), so a hosted syntax-mode analyzer does not lint the package",
 }
