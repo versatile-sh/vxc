@@ -230,6 +230,9 @@ func fixtures(t *testing.T) []fixture {
 	}
 	var out []fixture
 	for _, d := range dirs {
+		if !goVersion.MatchString(filepath.Base(d)) {
+			continue
+		}
 		check := filepath.Dir(d)
 		out = append(out, fixture{set: filepath.Base(filepath.Dir(check)), check: filepath.Base(check), version: filepath.Base(d), dir: d})
 	}
