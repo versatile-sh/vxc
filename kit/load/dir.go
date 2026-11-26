@@ -11,8 +11,6 @@ import (
 	"strings"
 
 	"golang.org/x/mod/module"
-
-	"github.com/versatile-sh/vxc/kit/cache"
 )
 
 type sourceInfo struct {
@@ -22,16 +20,15 @@ type sourceInfo struct {
 }
 
 func (l *loader) read(p *Package) *sourceInfo {
-	k, cached := l.cacheKey(p.Dir)
-	store := cache.Dir(l.cfg.CacheDir)
+	id, fp, cached := l.cacheKey(p.Dir)
 	info, ok := (*sourceInfo)(nil), false
 	if cached {
-		info, ok = readCache(store, k, p)
+		info, ok = readCache(l.idx, id, fp, p)
 	}
 	if !ok {
 		info = l.readDir(p)
 		if cached {
-			writeCache(store, k, p, info)
+			writeCache(l.idx, id, fp, p, info)
 		}
 	}
 	var err error
