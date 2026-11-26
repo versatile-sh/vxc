@@ -29,7 +29,7 @@ func (*ErrorfRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failure {
 	}
 
 	file.Pkg.TypeCheck()
-	ast.Walk(walker, fileAst)
+	ast.Walk(&walker, fileAst)
 
 	return failures
 }
@@ -45,7 +45,7 @@ type lintErrorf struct {
 	onFailure func(lint.Failure)
 }
 
-func (w lintErrorf) Visit(n ast.Node) ast.Visitor {
+func (w *lintErrorf) Visit(n ast.Node) ast.Visitor {
 	ce, ok := n.(*ast.CallExpr)
 	if !ok || len(ce.Args) != 1 {
 		return w

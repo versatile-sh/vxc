@@ -1,8 +1,10 @@
 package native_test
 
 import (
+	"fmt"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -42,6 +44,7 @@ func sameFindings(t *testing.T, what string, got, want []port.Finding) {
 		for i := range out {
 			out[i].Seq = 0
 		}
+		slices.SortFunc(out, func(a, b port.Finding) int { return strings.Compare(fmt.Sprintf("%v", a), fmt.Sprintf("%v", b)) })
 		return out
 	}
 	if !slices.Equal(bare(got), bare(want)) {

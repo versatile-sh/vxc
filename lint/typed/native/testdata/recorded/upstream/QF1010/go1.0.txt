@@ -8,3 +8,7 @@ QF1010 CheckByteSlicePrinting/CheckByteSlicePrinting.go:23:14..636: "could conve
 ST1000 CheckByteSlicePrinting/CheckByteSlicePrinting.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 errcheck CheckByteSlicePrinting/CheckByteSlicePrinting.go:18:12..0: "Error return value of `fmt.Fprint` is not checked" category="" url=""
 errcheck CheckByteSlicePrinting/CheckByteSlicePrinting.go:20:12..0: "Error return value of `fmt.Fprint` is not checked" category="" url=""
+varnamelen CheckByteSlicePrinting/CheckByteSlicePrinting.go:11:6..0: "variable name 'b1' is too short for the scope of its usage" category="" url=""
+varnamelen CheckByteSlicePrinting/CheckByteSlicePrinting.go:12:6..0: "variable name 'b2' is too short for the scope of its usage" category="" url=""
+varnamelen CheckByteSlicePrinting/CheckByteSlicePrinting.go:13:6..0: "variable name 'b3' is too short for the scope of its usage" category="" url=""
+varnamelen CheckByteSlicePrinting/CheckByteSlicePrinting.go:14:6..0: "variable name 'b4' is too short for the scope of its usage" category="" url=""

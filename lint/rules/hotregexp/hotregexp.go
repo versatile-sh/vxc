@@ -2,7 +2,6 @@
 package hotregexp
 
 import (
-	"go/ast"
 	"slices"
 
 	"github.com/versatile-sh/vxc/kit/port"
@@ -62,7 +61,7 @@ func (r Rule) Visitor() shallow.Visitor { return &visitor{hot: r.hot, vars: map[
 
 // Bodies asks for every body of a package with a hot function, and otherwise for the bodies that call the regexp package.
 func (r Rule) Bodies(f port.File) port.Need {
-	if f.Test || ast.IsGenerated(f.AST) {
+	if f.Test || f.Generated {
 		return port.Need{}
 	}
 	if r.hot.Package(f.PkgPath) {

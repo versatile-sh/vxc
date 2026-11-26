@@ -1,0 +1,792 @@
+diff --git i/rule/atomic.go w/rule/atomic.go
+index d20b381f..02765cf3 100644
+--- i/rule/atomic.go
++++ w/rule/atomic.go
+@@ -24,7 +24,7 @@ func (*AtomicRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failure {
+ 		},
+ 	}
+ 
+-	ast.Walk(walker, file.AST)
++	ast.Walk(&walker, file.AST)
+ 
+ 	return failures
+ }
+@@ -39,7 +39,7 @@ type atomic struct {
+ 	onFailure    func(lint.Failure)
+ }
+ 
+-func (w atomic) Visit(node ast.Node) ast.Visitor {
++func (w *atomic) Visit(node ast.Node) ast.Visitor {
+ 	n, ok := node.(*ast.AssignStmt)
+ 	if !ok {
+ 		return w
+diff --git i/rule/banned_characters.go w/rule/banned_characters.go
+index 3487ba0e..2a5609ba 100644
+--- i/rule/banned_characters.go
++++ w/rule/banned_characters.go
+@@ -47,7 +47,7 @@ func (r *BannedCharsRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failur
+ 		onFailure:   onFailure,
+ 	}
+ 
+-	ast.Walk(w, file.AST)
++	ast.Walk(&w, file.AST)
+ 	return failures
+ }
+ 
+@@ -76,7 +76,7 @@ type lintBannedCharsRule struct {
+ }
+ 
+ // Visit checks for each node if an identifier contains banned characters.
+-func (w lintBannedCharsRule) Visit(node ast.Node) ast.Visitor {
++func (w *lintBannedCharsRule) Visit(node ast.Node) ast.Visitor {
+ 	n, ok := node.(*ast.Ident)
+ 	if !ok {
+ 		return w
+diff --git i/rule/bare_return.go w/rule/bare_return.go
+index f65d7418..d84552ee 100644
+--- i/rule/bare_return.go
++++ w/rule/bare_return.go
+@@ -20,7 +20,7 @@ func (*BareReturnRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failure {
+ 	}
+ 
+ 	w := lintBareReturnRule{onFailure: onFailure}
+-	ast.Walk(w, file.AST)
++	ast.Walk(&w, file.AST)
+ 	return failures
+ }
+ 
+@@ -33,7 +33,7 @@ type lintBareReturnRule struct {
+ 	onFailure func(lint.Failure)
+ }
+ 
+-func (w lintBareReturnRule) Visit(node ast.Node) ast.Visitor {
++func (w *lintBareReturnRule) Visit(node ast.Node) ast.Visitor {
+ 	switch n := node.(type) {
+ 	case *ast.FuncDecl:
+ 		w.checkFunc(n.Type.Results, n.Body)
+@@ -52,14 +52,14 @@ func (w lintBareReturnRule) checkFunc(results *ast.FieldList, body *ast.BlockStm
+ 	}
+ 
+ 	brf := bareReturnFinder(w)
+-	ast.Walk(brf, body)
++	ast.Walk(&brf, body)
+ }
+ 
+ type bareReturnFinder struct {
+ 	onFailure func(lint.Failure)
+ }
+ 
+-func (w bareReturnFinder) Visit(node ast.Node) ast.Visitor {
++func (w *bareReturnFinder) Visit(node ast.Node) ast.Visitor {
+ 	_, ok := node.(*ast.FuncLit)
+ 	if ok {
+ 		// skip analyzing function literals
+diff --git i/rule/call_to_gc.go w/rule/call_to_gc.go
+index 70eca77c..cab1f489 100644
+--- i/rule/call_to_gc.go
++++ w/rule/call_to_gc.go
+@@ -20,7 +20,7 @@ func (*CallToGCRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failure {
+ 	}
+ 
+ 	w := lintCallToGC{onFailure}
+-	ast.Walk(w, file.AST)
++	ast.Walk(&w, file.AST)
+ 
+ 	return failures
+ }
+@@ -34,7 +34,7 @@ type lintCallToGC struct {
+ 	onFailure func(lint.Failure)
+ }
+ 
+-func (w lintCallToGC) Visit(node ast.Node) ast.Visitor {
++func (w *lintCallToGC) Visit(node ast.Node) ast.Visitor {
+ 	ce, ok := node.(*ast.CallExpr)
+ 	if !ok {
+ 		return w // nothing to do, the node is not a function call
+diff --git i/rule/context_keys_type.go w/rule/context_keys_type.go
+index 50d8abdf..3dd1bc99 100644
+--- i/rule/context_keys_type.go
++++ w/rule/context_keys_type.go
+@@ -28,7 +28,7 @@ func (*ContextKeysType) Apply(file *lint.File, _ lint.Arguments) []lint.Failure
+ 	}
+ 
+ 	file.Pkg.TypeCheck()
+-	ast.Walk(walker, fileAst)
++	ast.Walk(&walker, fileAst)
+ 
+ 	return failures
+ }
+@@ -44,7 +44,7 @@ type lintContextKeyTypes struct {
+ 	onFailure func(lint.Failure)
+ }
+ 
+-func (w lintContextKeyTypes) Visit(n ast.Node) ast.Visitor {
++func (w *lintContextKeyTypes) Visit(n ast.Node) ast.Visitor {
+ 	if n, ok := n.(*ast.CallExpr); ok {
+ 		checkContextKeyType(w, n)
+ 	}
+@@ -52,7 +52,7 @@ func (w lintContextKeyTypes) Visit(n ast.Node) ast.Visitor {
+ 	return w
+ }
+ 
+-func checkContextKeyType(w lintContextKeyTypes, x *ast.CallExpr) {
++func checkContextKeyType(w *lintContextKeyTypes, x *ast.CallExpr) {
+ 	f := w.file
+ 	if !astutils.IsPkgDotName(x.Fun, "context", "WithValue") {
+ 		return
+diff --git i/rule/datarace.go w/rule/datarace.go
+index 873b686c..3788ad2c 100644
+--- i/rule/datarace.go
++++ w/rule/datarace.go
+@@ -75,7 +75,7 @@ type lintFunctionForDataRaces struct {
+ 	go122for bool
+ }
+ 
+-func (w lintFunctionForDataRaces) Visit(node ast.Node) ast.Visitor {
++func (w *lintFunctionForDataRaces) Visit(node ast.Node) ast.Visitor {
+ 	switch n := node.(type) {
+ 	case *ast.RangeStmt:
+ 		if n.Body == nil {
+diff --git i/rule/defer.go w/rule/defer.go
+index 86b14126..6bdc50fe 100644
+--- i/rule/defer.go
++++ w/rule/defer.go
+@@ -47,7 +47,7 @@ func (r *DeferRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failure {
+ 	}
+ 	w := lintDeferRule{onFailure: onFailure, allow: r.allow}
+ 
+-	ast.Walk(w, file.AST)
++	ast.Walk(&w, file.AST)
+ 
+ 	return failures
+ }
+@@ -96,7 +96,7 @@ type lintDeferRule struct {
+ 	allow      map[string]bool
+ }
+ 
+-func (w lintDeferRule) Visit(node ast.Node) ast.Visitor {
++func (w *lintDeferRule) Visit(node ast.Node) ast.Visitor {
+ 	switch n := node.(type) {
+ 	case *ast.ForStmt:
+ 		w.visitSubtree(n.Body, w.inADefer, true, w.inAFuncLit)
+@@ -175,7 +175,7 @@ func (w lintDeferRule) visitSubtree(n ast.Node, inADefer, inALoop bool, inAFuncL
+ 		inAFuncLit: inAFuncLit,
+ 		allow:      w.allow,
+ 	}
+-	ast.Walk(nw, n)
++	ast.Walk(&nw, n)
+ }
+ 
+ func (w lintDeferRule) newFailure(msg string, node ast.Node, confidence float64, cat lint.FailureCategory, subcase string) {
+diff --git i/rule/dot_imports.go w/rule/dot_imports.go
+index 0be43fae..20e3cf66 100644
+--- i/rule/dot_imports.go
++++ w/rule/dot_imports.go
+@@ -29,7 +29,7 @@ func (r *DotImportsRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failure
+ 		allowPackages: r.allowedPackages,
+ 	}
+ 
+-	ast.Walk(walker, fileAst)
++	ast.Walk(&walker, fileAst)
+ 
+ 	return failures
+ }
+@@ -81,7 +81,7 @@ type lintImports struct {
+ 	allowPackages allowPackages
+ }
+ 
+-func (w lintImports) Visit(_ ast.Node) ast.Visitor {
++func (w *lintImports) Visit(_ ast.Node) ast.Visitor {
+ 	for _, importSpec := range w.fileAst.Imports {
+ 		isDotImport := importSpec.Name != nil && importSpec.Name.Name == "."
+ 		if isDotImport && !w.allowPackages.isAllowedPackage(importSpec.Path.Value) {
+diff --git i/rule/empty_block.go w/rule/empty_block.go
+index ca44d63a..a5070a9b 100644
+--- i/rule/empty_block.go
++++ w/rule/empty_block.go
+@@ -20,7 +20,7 @@ func (*EmptyBlockRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failure {
+ 	}
+ 
+ 	w := lintEmptyBlock{map[*ast.BlockStmt]bool{}, onFailure}
+-	ast.Walk(w, file.AST)
++	ast.Walk(&w, file.AST)
+ 	return failures
+ }
+ 
+@@ -34,7 +34,7 @@ type lintEmptyBlock struct {
+ 	onFailure func(lint.Failure)
+ }
+ 
+-func (w lintEmptyBlock) Visit(node ast.Node) ast.Visitor {
++func (w *lintEmptyBlock) Visit(node ast.Node) ast.Visitor {
+ 	switch n := node.(type) {
+ 	case *ast.FuncDecl:
+ 		w.ignore[n.Body] = true
+diff --git i/rule/empty_lines.go w/rule/empty_lines.go
+index b4f872dc..0dc7be02 100644
+--- i/rule/empty_lines.go
++++ w/rule/empty_lines.go
+@@ -21,7 +21,7 @@ func (r *EmptyLinesRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failure
+ 	}
+ 
+ 	w := lintEmptyLines{file, r.commentLines(file.CommentMap(), file), onFailure}
+-	ast.Walk(w, file.AST)
++	ast.Walk(&w, file.AST)
+ 	return failures
+ }
+ 
+@@ -36,7 +36,7 @@ type lintEmptyLines struct {
+ 	onFailure func(lint.Failure)
+ }
+ 
+-func (w lintEmptyLines) Visit(node ast.Node) ast.Visitor {
++func (w *lintEmptyLines) Visit(node ast.Node) ast.Visitor {
+ 	block, ok := node.(*ast.BlockStmt)
+ 	if !ok || len(block.List) == 0 {
+ 		return w
+diff --git i/rule/epoch_naming.go w/rule/epoch_naming.go
+index 06a0aa79..eab324de 100644
+--- i/rule/epoch_naming.go
++++ w/rule/epoch_naming.go
+@@ -31,7 +31,7 @@ func (*EpochNamingRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failure
+ 			lint.NewInternalFailure(fmt.Sprintf("Unable to type check file %q: %v", file.Name, err)),
+ 		}
+ 	}
+-	ast.Walk(walker, file.AST)
++	ast.Walk(&walker, file.AST)
+ 
+ 	return failures
+ }
+@@ -53,7 +53,7 @@ var epochUnits = map[string][]string{
+ 	"UnixNano":  {"Nano", "Ns"},
+ }
+ 
+-func (w lintEpochNaming) Visit(node ast.Node) ast.Visitor {
++func (w *lintEpochNaming) Visit(node ast.Node) ast.Visitor {
+ 	switch v := node.(type) {
+ 	case *ast.ValueSpec:
+ 		// Handle var declarations
+diff --git i/rule/error_naming.go w/rule/error_naming.go
+index 3611b2ec..d836958e 100644
+--- i/rule/error_naming.go
++++ w/rule/error_naming.go
+@@ -28,7 +28,7 @@ func (*ErrorNamingRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failure
+ 		},
+ 	}
+ 
+-	ast.Walk(walker, fileAst)
++	ast.Walk(&walker, fileAst)
+ 
+ 	return failures
+ }
+@@ -44,7 +44,7 @@ type lintErrors struct {
+ 	onFailure func(lint.Failure)
+ }
+ 
+-func (w lintErrors) Visit(_ ast.Node) ast.Visitor {
++func (w *lintErrors) Visit(_ ast.Node) ast.Visitor {
+ 	for _, decl := range w.fileAst.Decls {
+ 		gd, ok := decl.(*ast.GenDecl)
+ 		if !ok || gd.Tok != token.VAR {
+diff --git i/rule/error_strings.go w/rule/error_strings.go
+index a7afd204..67dc625a 100644
+--- i/rule/error_strings.go
++++ w/rule/error_strings.go
+@@ -75,7 +75,7 @@ func (r *ErrorStringsRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failu
+ 		},
+ 	}
+ 
+-	ast.Walk(walker, fileAst)
++	ast.Walk(&walker, fileAst)
+ 
+ 	return failures
+ }
+@@ -93,7 +93,7 @@ type lintErrorStrings struct {
+ }
+ 
+ // Visit browses the AST.
+-func (w lintErrorStrings) Visit(n ast.Node) ast.Visitor {
++func (w *lintErrorStrings) Visit(n ast.Node) ast.Visitor {
+ 	ce, ok := n.(*ast.CallExpr)
+ 	if !ok {
+ 		return w
+diff --git i/rule/errorf.go w/rule/errorf.go
+index 4e0e3197..7277b570 100644
+--- i/rule/errorf.go
++++ w/rule/errorf.go
+@@ -29,7 +29,7 @@ func (*ErrorfRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failure {
+ 	}
+ 
+ 	file.Pkg.TypeCheck()
+-	ast.Walk(walker, fileAst)
++	ast.Walk(&walker, fileAst)
+ 
+ 	return failures
+ }
+@@ -45,7 +45,7 @@ type lintErrorf struct {
+ 	onFailure func(lint.Failure)
+ }
+ 
+-func (w lintErrorf) Visit(n ast.Node) ast.Visitor {
++func (w *lintErrorf) Visit(n ast.Node) ast.Visitor {
+ 	ce, ok := n.(*ast.CallExpr)
+ 	if !ok || len(ce.Args) != 1 {
+ 		return w
+diff --git i/rule/flag_param.go w/rule/flag_param.go
+index 8f3e82af..64610454 100644
+--- i/rule/flag_param.go
++++ w/rule/flag_param.go
+@@ -43,7 +43,7 @@ func (*FlagParamRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failure {
+ 		}
+ 
+ 		cv := conditionVisitor{boolParams, fd, onFailure}
+-		ast.Walk(cv, fd.Body)
++		ast.Walk(&cv, fd.Body)
+ 	}
+ 
+ 	return failures
+@@ -60,7 +60,7 @@ type conditionVisitor struct {
+ 	onFailure func(lint.Failure)
+ }
+ 
+-func (w conditionVisitor) Visit(node ast.Node) ast.Visitor {
++func (w *conditionVisitor) Visit(node ast.Node) ast.Visitor {
+ 	ifStmt, ok := node.(*ast.IfStmt)
+ 	if !ok {
+ 		return w
+diff --git i/rule/import_shadowing.go w/rule/import_shadowing.go
+index 50748415..da8fd3db 100644
+--- i/rule/import_shadowing.go
++++ w/rule/import_shadowing.go
+@@ -34,7 +34,7 @@ func (r *ImportShadowingRule) Apply(file *lint.File, _ lint.Arguments) []lint.Fa
+ 		skipIdents:  map[*ast.Ident]struct{}{},
+ 	}
+ 
+-	ast.Walk(walker, fileAst)
++	ast.Walk(&walker, fileAst)
+ 
+ 	return failures
+ }
+@@ -72,7 +72,7 @@ type importShadowing struct {
+ }
+ 
+ // Visit visits AST nodes and checks if id nodes (ast.Ident) shadow an import name.
+-func (w importShadowing) Visit(n ast.Node) ast.Visitor {
++func (w *importShadowing) Visit(n ast.Node) ast.Visitor {
+ 	switch n := n.(type) {
+ 	case *ast.AssignStmt:
+ 		if n.Tok == token.DEFINE {
+diff --git i/rule/increment_decrement.go w/rule/increment_decrement.go
+index b0054aaf..cd5ac7db 100644
+--- i/rule/increment_decrement.go
++++ w/rule/increment_decrement.go
+@@ -25,7 +25,7 @@ func (*IncrementDecrementRule) Apply(file *lint.File, _ lint.Arguments) []lint.F
+ 		},
+ 	}
+ 
+-	ast.Walk(walker, fileAst)
++	ast.Walk(&walker, fileAst)
+ 
+ 	return failures
+ }
+@@ -40,7 +40,7 @@ type lintIncrementDecrement struct {
+ 	onFailure func(lint.Failure)
+ }
+ 
+-func (w lintIncrementDecrement) Visit(n ast.Node) ast.Visitor {
++func (w *lintIncrementDecrement) Visit(n ast.Node) ast.Visitor {
+ 	as, ok := n.(*ast.AssignStmt)
+ 	if !ok {
+ 		return w
+diff --git i/rule/multiline_if_init.go w/rule/multiline_if_init.go
+index 2b1119f7..666a8489 100644
+--- i/rule/multiline_if_init.go
++++ w/rule/multiline_if_init.go
+@@ -22,7 +22,7 @@ func (*MultilineIfInitRule) Apply(file *lint.File, _ lint.Arguments) []lint.Fail
+ 		failures = append(failures, failure)
+ 	}
+ 
+-	ast.Walk(lintMultilineIfInit{
++	ast.Walk(&lintMultilineIfInit{
+ 		file:      file,
+ 		onFailure: onFailure,
+ 	}, file.AST)
+@@ -39,7 +39,7 @@ type lintMultilineIfInit struct {
+ 	onFailure func(lint.Failure)
+ }
+ 
+-func (w lintMultilineIfInit) Visit(n ast.Node) ast.Visitor {
++func (w *lintMultilineIfInit) Visit(n ast.Node) ast.Visitor {
+ 	ifStmt, ok := n.(*ast.IfStmt)
+ 	if !ok || ifStmt.Init == nil {
+ 		return w
+diff --git i/rule/optimize_operands_order.go w/rule/optimize_operands_order.go
+index 9e156efe..00e53867 100644
+--- i/rule/optimize_operands_order.go
++++ w/rule/optimize_operands_order.go
+@@ -24,7 +24,7 @@ func (*OptimizeOperandsOrderRule) Apply(file *lint.File, _ lint.Arguments) []lin
+ 	w := lintOptimizeOperandsOrderExpr{
+ 		onFailure: onFailure,
+ 	}
+-	ast.Walk(w, file.AST)
++	ast.Walk(&w, file.AST)
+ 	return failures
+ }
+ 
+@@ -39,7 +39,7 @@ type lintOptimizeOperandsOrderExpr struct {
+ 
+ // Visit checks boolean AND and OR expressions to determine
+ // if swapping their operands may result in an execution speedup.
+-func (w lintOptimizeOperandsOrderExpr) Visit(node ast.Node) ast.Visitor {
++func (w *lintOptimizeOperandsOrderExpr) Visit(node ast.Node) ast.Visitor {
+ 	binExpr, ok := node.(*ast.BinaryExpr)
+ 	if !ok {
+ 		return w
+diff --git i/rule/range_val_address.go w/rule/range_val_address.go
+index 486c3a05..ca21823b 100644
+--- i/rule/range_val_address.go
++++ w/rule/range_val_address.go
+@@ -30,7 +30,7 @@ func (*RangeValAddress) Apply(file *lint.File, _ lint.Arguments) []lint.Failure
+ 	}
+ 
+ 	file.Pkg.TypeCheck()
+-	ast.Walk(walker, file.AST)
++	ast.Walk(&walker, file.AST)
+ 
+ 	return failures
+ }
+@@ -45,7 +45,7 @@ type rangeValAddress struct {
+ 	onFailure func(lint.Failure)
+ }
+ 
+-func (w rangeValAddress) Visit(node ast.Node) ast.Visitor {
++func (w *rangeValAddress) Visit(node ast.Node) ast.Visitor {
+ 	n, ok := node.(*ast.RangeStmt)
+ 	if !ok {
+ 		return w
+@@ -61,7 +61,7 @@ func (w rangeValAddress) Visit(node ast.Node) ast.Visitor {
+ 		valueIsStarExpr = strings.HasPrefix(t.String(), "*")
+ 	}
+ 
+-	ast.Walk(rangeBodyVisitor{
++	ast.Walk(&rangeBodyVisitor{
+ 		valueIsStarExpr: valueIsStarExpr,
+ 		valueID:         value.Obj,
+ 		onFailure:       w.onFailure,
+@@ -76,7 +76,7 @@ type rangeBodyVisitor struct {
+ 	onFailure       func(lint.Failure)
+ }
+ 
+-func (bw rangeBodyVisitor) Visit(node ast.Node) ast.Visitor {
++func (bw *rangeBodyVisitor) Visit(node ast.Node) ast.Visitor {
+ 	asgmt, ok := node.(*ast.AssignStmt)
+ 	if !ok {
+ 		return bw
+diff --git i/rule/range_val_in_closure.go w/rule/range_val_in_closure.go
+index 1978517d..cebf43b3 100644
+--- i/rule/range_val_in_closure.go
++++ w/rule/range_val_in_closure.go
+@@ -26,7 +26,7 @@ func (*RangeValInClosureRule) Apply(file *lint.File, _ lint.Arguments) []lint.Fa
+ 		},
+ 	}
+ 
+-	ast.Walk(walker, file.AST)
++	ast.Walk(&walker, file.AST)
+ 
+ 	return failures
+ }
+@@ -40,7 +40,7 @@ type rangeValInClosure struct {
+ 	onFailure func(lint.Failure)
+ }
+ 
+-func (w rangeValInClosure) Visit(node ast.Node) ast.Visitor {
++func (w *rangeValInClosure) Visit(node ast.Node) ast.Visitor {
+ 	// Find the variables updated by the loop statement.
+ 	var vars []*ast.Ident
+ 	addVar := func(expr ast.Expr) {
+diff --git i/rule/struct_tag.go w/rule/struct_tag.go
+index b58008e9..aceb1aea 100644
+--- i/rule/struct_tag.go
++++ w/rule/struct_tag.go
+@@ -167,7 +167,7 @@ func (r *StructTagRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failure
+ 		tagCheckers:    tagCheckers,
+ 	}
+ 
+-	ast.Walk(w, file.AST)
++	ast.Walk(&w, file.AST)
+ 
+ 	return failures
+ }
+@@ -185,7 +185,7 @@ type lintStructTagRule struct {
+ 	tagCheckers    map[tagKey]tagChecker
+ }
+ 
+-func (w lintStructTagRule) Visit(node ast.Node) ast.Visitor {
++func (w *lintStructTagRule) Visit(node ast.Node) ast.Visitor {
+ 	if n, ok := node.(*ast.StructType); ok {
+ 		isEmptyStruct := n.Fields == nil || n.Fields.NumFields() < 1
+ 		if isEmptyStruct {
+diff --git i/rule/unexported_naming.go w/rule/unexported_naming.go
+index f9a2681f..f07fdb01 100644
+--- i/rule/unexported_naming.go
++++ w/rule/unexported_naming.go
+@@ -35,7 +35,7 @@ type unexportablenamingLinter struct {
+ 	onFailure func(lint.Failure)
+ }
+ 
+-func (unl unexportablenamingLinter) Visit(node ast.Node) ast.Visitor {
++func (unl *unexportablenamingLinter) Visit(node ast.Node) ast.Visitor {
+ 	switch n := node.(type) {
+ 	case *ast.FuncDecl:
+ 		unl.lintFunction(n.Type, n.Body)
+@@ -86,7 +86,7 @@ func (unl unexportablenamingLinter) lintFunction(ft *ast.FuncType, body *ast.Blo
+ 	unl.lintFields(ft.Results)
+ 
+ 	if body != nil {
+-		ast.Walk(unl, body)
++		ast.Walk(&unl, body)
+ 	}
+ }
+ 
+diff --git i/rule/unnecessary_format.go w/rule/unnecessary_format.go
+index 47164de9..4cba1ff8 100644
+--- i/rule/unnecessary_format.go
++++ w/rule/unnecessary_format.go
+@@ -27,7 +27,7 @@ func (*UnnecessaryFormatRule) Apply(file *lint.File, _ lint.Arguments) []lint.Fa
+ 		},
+ 	}
+ 
+-	ast.Walk(walker, fileAst)
++	ast.Walk(&walker, fileAst)
+ 
+ 	return failures
+ }
+@@ -92,7 +92,7 @@ var formattingFuncs = map[string]formattingSpec{
+ 	"trace.Logf": {2, `"trace.Log"`},
+ }
+ 
+-func (w lintUnnecessaryFormat) Visit(n ast.Node) ast.Visitor {
++func (w *lintUnnecessaryFormat) Visit(n ast.Node) ast.Visitor {
+ 	ce, ok := n.(*ast.CallExpr)
+ 	if !ok || len(ce.Args) < 1 {
+ 		return w
+diff --git i/rule/unnecessary_stmt.go w/rule/unnecessary_stmt.go
+index 22c9fb6d..65424b59 100644
+--- i/rule/unnecessary_stmt.go
++++ w/rule/unnecessary_stmt.go
+@@ -20,7 +20,7 @@ func (*UnnecessaryStmtRule) Apply(file *lint.File, _ lint.Arguments) []lint.Fail
+ 	}
+ 
+ 	w := lintUnnecessaryStmtRule{onFailure}
+-	ast.Walk(w, file.AST)
++	ast.Walk(&w, file.AST)
+ 	return failures
+ }
+ 
+@@ -33,7 +33,7 @@ type lintUnnecessaryStmtRule struct {
+ 	onFailure func(lint.Failure)
+ }
+ 
+-func (w lintUnnecessaryStmtRule) Visit(node ast.Node) ast.Visitor {
++func (w *lintUnnecessaryStmtRule) Visit(node ast.Node) ast.Visitor {
+ 	switch n := node.(type) {
+ 	case *ast.FuncDecl:
+ 		if n.Body == nil || n.Type.Results != nil {
+diff --git i/rule/unreachable_code.go w/rule/unreachable_code.go
+index 2e3be1d6..7bd88814 100644
+--- i/rule/unreachable_code.go
++++ w/rule/unreachable_code.go
+@@ -39,7 +39,7 @@ func (*UnreachableCodeRule) Apply(file *lint.File, _ lint.Arguments) []lint.Fail
+ 	}
+ 
+ 	w := lintUnreachableCode{onFailure, branchingFunctions}
+-	ast.Walk(w, file.AST)
++	ast.Walk(&w, file.AST)
+ 	return failures
+ }
+ 
+@@ -53,7 +53,7 @@ type lintUnreachableCode struct {
+ 	branchingFunctions map[string]map[string]bool
+ }
+ 
+-func (w lintUnreachableCode) Visit(node ast.Node) ast.Visitor {
++func (w *lintUnreachableCode) Visit(node ast.Node) ast.Visitor {
+ 	blk, ok := node.(*ast.BlockStmt)
+ 	if !ok {
+ 		return w
+diff --git i/rule/unsecure_url_scheme.go w/rule/unsecure_url_scheme.go
+index 66e1daff..a1c50f9f 100644
+--- i/rule/unsecure_url_scheme.go
++++ w/rule/unsecure_url_scheme.go
+@@ -31,7 +31,7 @@ func (*UnsecureURLSchemeRule) Apply(file *lint.File, _ lint.Arguments) []lint.Fa
+ 		onFailure: onFailure,
+ 	}
+ 
+-	ast.Walk(w, file.AST)
++	ast.Walk(&w, file.AST)
+ 	return failures
+ }
+ 
+@@ -54,7 +54,7 @@ const (
+ 	lenURLPrefixWS   = len(urlPrefixWS)
+ )
+ 
+-func (w lintUnsecureURLSchemeRule) Visit(node ast.Node) ast.Visitor {
++func (w *lintUnsecureURLSchemeRule) Visit(node ast.Node) ast.Visitor {
+ 	n, ok := node.(*ast.BasicLit)
+ 	if !ok || n.Kind != token.STRING {
+ 		return w // not a string literal
+diff --git i/rule/unused_param.go w/rule/unused_param.go
+index 028e6618..feb262c0 100644
+--- i/rule/unused_param.go
++++ w/rule/unused_param.go
+@@ -71,7 +71,7 @@ func (r *UnusedParamRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failur
+ 		failureMsg: r.failureMsg,
+ 	}
+ 
+-	ast.Walk(w, file.AST)
++	ast.Walk(&w, file.AST)
+ 
+ 	return failures
+ }
+@@ -87,7 +87,7 @@ type lintUnusedParamRule struct {
+ 	failureMsg string
+ }
+ 
+-func (w lintUnusedParamRule) Visit(node ast.Node) ast.Visitor {
++func (w *lintUnusedParamRule) Visit(node ast.Node) ast.Visitor {
+ 	var (
+ 		funcType *ast.FuncType
+ 		funcBody *ast.BlockStmt
+diff --git i/rule/use_any.go w/rule/use_any.go
+index 94e726de..e46ff00b 100644
+--- i/rule/use_any.go
++++ w/rule/use_any.go
+@@ -25,7 +25,7 @@ func (*UseAnyRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failure {
+ 		},
+ 	}
+ 	fileAst := file.AST
+-	ast.Walk(walker, fileAst)
++	ast.Walk(&walker, fileAst)
+ 
+ 	return failures
+ }
+@@ -39,7 +39,7 @@ type lintUseAny struct {
+ 	onFailure func(lint.Failure)
+ }
+ 
+-func (w lintUseAny) Visit(n ast.Node) ast.Visitor {
++func (w *lintUseAny) Visit(n ast.Node) ast.Visitor {
+ 	it, ok := n.(*ast.InterfaceType)
+ 	if !ok {
+ 		return w
+diff --git i/rule/use_errors_new.go w/rule/use_errors_new.go
+index ae095cf3..88dc0cea 100644
+--- i/rule/use_errors_new.go
++++ w/rule/use_errors_new.go
+@@ -27,7 +27,7 @@ func (*UseErrorsNewRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failure
+ 		},
+ 	}
+ 
+-	ast.Walk(walker, file.AST)
++	ast.Walk(&walker, file.AST)
+ 
+ 	return failures
+ }
+@@ -41,7 +41,7 @@ type lintFmtErrorf struct {
+ 	onFailure func(lint.Failure)
+ }
+ 
+-func (w lintFmtErrorf) Visit(n ast.Node) ast.Visitor {
++func (w *lintFmtErrorf) Visit(n ast.Node) ast.Visitor {
+ 	funcCall, ok := n.(*ast.CallExpr)
+ 	if !ok {
+ 		return w // not a function call
+diff --git i/rule/use_fmt_print.go w/rule/use_fmt_print.go
+index 4458322e..2befbeec 100644
+--- i/rule/use_fmt_print.go
++++ w/rule/use_fmt_print.go
+@@ -27,7 +27,7 @@ func (r *UseFmtPrintRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failur
+ 	}
+ 
+ 	w := lintUseFmtPrint{onFailure, redefinesPrint, redefinesPrintln}
+-	ast.Walk(w, file.AST)
++	ast.Walk(&w, file.AST)
+ 
+ 	return failures
+ }
+@@ -43,7 +43,7 @@ type lintUseFmtPrint struct {
+ 	redefinesPrintln bool
+ }
+ 
+-func (w lintUseFmtPrint) Visit(node ast.Node) ast.Visitor {
++func (w *lintUseFmtPrint) Visit(node ast.Node) ast.Visitor {
+ 	ce, ok := node.(*ast.CallExpr)
+ 	if !ok {
+ 		return w // nothing to do, the node is not a call
+diff --git i/rule/use_slices_concat.go w/rule/use_slices_concat.go
+index 05eb5c4d..70992eff 100644
+--- i/rule/use_slices_concat.go
++++ w/rule/use_slices_concat.go
+@@ -27,7 +27,7 @@ func (*UseSlicesConcatRule) Apply(file *lint.File, _ lint.Arguments) []lint.Fail
+ 		},
+ 	}
+ 
+-	ast.Walk(walker, file.AST)
++	ast.Walk(&walker, file.AST)
+ 
+ 	return failures
+ }
+@@ -41,7 +41,7 @@ type lintUseSlicesConcat struct {
+ 	onFailure func(lint.Failure)
+ }
+ 
+-func (w lintUseSlicesConcat) Visit(n ast.Node) ast.Visitor {
++func (w *lintUseSlicesConcat) Visit(n ast.Node) ast.Visitor {
+ 	switch n := n.(type) {
+ 	case *ast.BlockStmt:
+ 		w.checkConsecutiveAppends(n.List)
+diff --git i/rule/use_slices_sort.go w/rule/use_slices_sort.go
+index edf9a5d6..9cdc5ce2 100644
+--- i/rule/use_slices_sort.go
++++ w/rule/use_slices_sort.go
+@@ -27,7 +27,7 @@ func (*UseSlicesSort) Apply(file *lint.File, _ lint.Arguments) []lint.Failure {
+ 		},
+ 	}
+ 
+-	ast.Walk(walker, file.AST)
++	ast.Walk(&walker, file.AST)
+ 
+ 	return failures
+ }
+@@ -41,7 +41,7 @@ type lintSort struct {
+ 	onFailure func(lint.Failure)
+ }
+ 
+-func (w lintSort) Visit(n ast.Node) ast.Visitor {
++func (w *lintSort) Visit(n ast.Node) ast.Visitor {
+ 	funcCall, ok := n.(*ast.CallExpr)
+ 	if !ok {
+ 		return w // not a function call
+diff --git i/rule/waitgroup_by_value.go w/rule/waitgroup_by_value.go
+index 2dfaf196..f8de7c5b 100644
+--- i/rule/waitgroup_by_value.go
++++ w/rule/waitgroup_by_value.go
+@@ -21,7 +21,7 @@ func (*WaitGroupByValueRule) Apply(file *lint.File, _ lint.Arguments) []lint.Fai
+ 	}
+ 
+ 	w := lintWaitGroupByValueRule{onFailure: onFailure}
+-	ast.Walk(w, file.AST)
++	ast.Walk(&w, file.AST)
+ 	return failures
+ }
+ 
+@@ -34,7 +34,7 @@ type lintWaitGroupByValueRule struct {
+ 	onFailure func(lint.Failure)
+ }
+ 
+-func (w lintWaitGroupByValueRule) Visit(node ast.Node) ast.Visitor {
++func (w *lintWaitGroupByValueRule) Visit(node ast.Node) ast.Visitor {
+ 	// look for function declarations
+ 	fd, ok := node.(*ast.FuncDecl)
+ 	if !ok {

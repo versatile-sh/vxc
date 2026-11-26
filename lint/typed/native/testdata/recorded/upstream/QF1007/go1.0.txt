@@ -1,5 +1,12 @@
 QF1007 CheckConditionalAssignment/CheckConditionalAssignment.go:35:2..375: "could merge conditional assignment into variable declaration" category="" url="" fix "Merge conditional assignment into variable declaration" [CheckConditionalAssignment/CheckConditionalAssignment.go:35:7..375 -> "!(foo() || (bar && !baz))"] [CheckConditionalAssignment/CheckConditionalAssignment.go:36:2..460 -> ""]
 QF1007 CheckConditionalAssignment/CheckConditionalAssignment.go:9:2..96: "could merge conditional assignment into variable declaration" category="" url="" fix "Merge conditional assignment into variable declaration" [CheckConditionalAssignment/CheckConditionalAssignment.go:9:7..96 -> "foo() || (bar && !baz)"] [CheckConditionalAssignment/CheckConditionalAssignment.go:10:2..180 -> ""]
 ST1000 CheckConditionalAssignment/CheckConditionalAssignment.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+varnamelen CheckConditionalAssignment/CheckConditionalAssignment.go:19:2..0: "variable name 'y' is too short for the scope of its usage" category="" url=""
+varnamelen CheckConditionalAssignment/CheckConditionalAssignment.go:25:2..0: "variable name 'z' is too short for the scope of its usage" category="" url=""
+varnamelen CheckConditionalAssignment/CheckConditionalAssignment.go:30:2..0: "variable name 'a' is too short for the scope of its usage" category="" url=""
+varnamelen CheckConditionalAssignment/CheckConditionalAssignment.go:35:2..0: "variable name 'b' is too short for the scope of its usage" category="" url=""
+varnamelen CheckConditionalAssignment/CheckConditionalAssignment.go:40:2..0: "variable name 'c' is too short for the scope of its usage" category="" url=""
+varnamelen CheckConditionalAssignment/CheckConditionalAssignment.go:45:2..0: "variable name 'd' is too short for the scope of its usage" category="" url=""
+varnamelen CheckConditionalAssignment/CheckConditionalAssignment.go:9:2..0: "variable name 'x' is too short for the scope of its usage" category="" url=""
 wastedassign CheckConditionalAssignment/CheckConditionalAssignment.go:11:3..0: "assigned to x, but reassigned without using the value" category="" url=""
 wastedassign CheckConditionalAssignment/CheckConditionalAssignment.go:9:2..0: "assigned to x, but reassigned without using the value" category="" url=""

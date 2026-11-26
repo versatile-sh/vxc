@@ -29,7 +29,7 @@ func (r *DotImportsRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failure
 		allowPackages: r.allowedPackages,
 	}
 
-	ast.Walk(walker, fileAst)
+	ast.Walk(&walker, fileAst)
 
 	return failures
 }
@@ -81,7 +81,7 @@ type lintImports struct {
 	allowPackages allowPackages
 }
 
-func (w lintImports) Visit(_ ast.Node) ast.Visitor {
+func (w *lintImports) Visit(_ ast.Node) ast.Visitor {
 	for _, importSpec := range w.fileAst.Imports {
 		isDotImport := importSpec.Name != nil && importSpec.Name.Name == "."
 		if isDotImport && !w.allowPackages.isAllowedPackage(importSpec.Path.Value) {

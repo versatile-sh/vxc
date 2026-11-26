@@ -3,3 +3,5 @@ S1007 CheckRegexpRaw/regexp-raw.go:12:17..230: "should use raw string (`...`) wi
 ST1000 CheckRegexpRaw/regexp-raw.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 errcheck CheckRegexpRaw/regexp-raw.go:12:16..0: "Error return value of `regexp.Compile` is not checked" category="" url=""
 errcheck CheckRegexpRaw/regexp-raw.go:13:16..0: "Error return value of `regexp.Compile` is not checked" category="" url=""
+varnamelen CheckRegexpRaw/regexp-raw.go:8:2..0: "variable name 'x' is too short for the scope of its usage" category="" url=""
+varnamelen CheckRegexpRaw/regexp-raw.go:9:8..0: "constant name 'y' is too short for the scope of its usage" category="" url=""

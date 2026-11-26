@@ -20,7 +20,7 @@ func (*EmptyBlockRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failure {
 	}
 
 	w := lintEmptyBlock{map[*ast.BlockStmt]bool{}, onFailure}
-	ast.Walk(w, file.AST)
+	ast.Walk(&w, file.AST)
 	return failures
 }
 
@@ -34,7 +34,7 @@ type lintEmptyBlock struct {
 	onFailure func(lint.Failure)
 }
 
-func (w lintEmptyBlock) Visit(node ast.Node) ast.Visitor {
+func (w *lintEmptyBlock) Visit(node ast.Node) ast.Visitor {
 	switch n := node.(type) {
 	case *ast.FuncDecl:
 		w.ignore[n.Body] = true

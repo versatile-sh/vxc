@@ -25,7 +25,7 @@ func (*UseAnyRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failure {
 		},
 	}
 	fileAst := file.AST
-	ast.Walk(walker, fileAst)
+	ast.Walk(&walker, fileAst)
 
 	return failures
 }
@@ -39,7 +39,7 @@ type lintUseAny struct {
 	onFailure func(lint.Failure)
 }
 
-func (w lintUseAny) Visit(n ast.Node) ast.Visitor {
+func (w *lintUseAny) Visit(n ast.Node) ast.Visitor {
 	it, ok := n.(*ast.InterfaceType)
 	if !ok {
 		return w

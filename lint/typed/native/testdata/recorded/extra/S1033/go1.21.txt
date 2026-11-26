@@ -13,3 +13,7 @@ S1033 shapes/shapes.go:9:2..189: "unnecessary guard around call to delete" categ
 SA9003 shapes/shapes.go:22:9..360: "empty branch" category="" url=""
 ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
 ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
+varnamelen shapes/shapes.go:5:13..0: "parameter name 'm' is too short for the scope of its usage" category="" url=""
+varnamelen shapes/shapes.go:5:31..0: "parameter name 'k' is too short for the scope of its usage" category="" url=""
+varnamelen shapes/shapes.go:5:41..0: "parameter name 't' is too short for the scope of its usage" category="" url=""
+varnamelen shapes/shapes.go:5:46..0: "parameter name 'mm' is too short for the scope of its usage" category="" url=""
