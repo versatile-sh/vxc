@@ -1,0 +1,12 @@
+nilnesserr is a native vxc port of github.com/alingse/nilnesserr v0.2.0, MIT licence (see LICENSE in this directory).
+
+The port keeps code copied from other projects, each under its own licence:
+
+- nilness.go is copied from golang.org/x/tools/go/analysis/passes/nilness (Copyright 2018 The Go Authors) and
+  modified to check the error return. Licence: BSD-3-Clause, the text is in golang.org/x/tools LICENSE.
+- internal/typeparams is copied from golang.org/x/tools/internal/typeparams (Copyright 2021 The Go Authors).
+  Licence: BSD-3-Clause.
+- nilerr.go is copied from github.com/gostaticanalysis/nilerr (Copyright 2019 GoStaticAnalysis). Licence: MIT.
+
+The copies have their comments removed; the code is otherwise unchanged except for the import path of
+internal/typeparams, the analyzer entry point (nilnesserr.go) and the receiver of the nilness check.
