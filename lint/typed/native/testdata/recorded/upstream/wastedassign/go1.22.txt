@@ -27,3 +27,4 @@ wastedassign a/a.go:75:2..0: "assigned to noUse, but never used afterwards" cate
 wastedassign a/a.go:90:3..0: "assigned to useOutOfIf, but never used afterwards" category="" url=""
 wastedassign a/a.go:95:3..0: "assigned to useOutOfIf, but reassigned without using the value" category="" url=""
 wastedassign a/a.go:98:3..0: "assigned to useOutOfIf, but reassigned without using the value" category="" url=""
+whitespace a/a.go:11:57..0: "unnecessary leading newline" category="" url="" fix "" [a/a.go:11:57..131 -> "\n"]

@@ -120,6 +120,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/unparam"
 	"github.com/versatile-sh/vxc/lint/typed/native/varnamelen"
 	"github.com/versatile-sh/vxc/lint/typed/native/wastedassign"
+	"github.com/versatile-sh/vxc/lint/typed/native/whitespace"
 )
 
 // Checks holds the ported checks, each under the name of the hosted analyzer it replaces.
@@ -250,4 +251,5 @@ var Linters = []Linter{
 	{Analyzer: unparam.Analyzer, Configure: unparam.Configure},
 	{Analyzer: misspell.Analyzer, Configure: misspell.Configure},
 	{Analyzer: varnamelen.Analyzer, Configure: varnamelen.Configure},
+	{Analyzer: whitespace.Analyzer, Configure: whitespace.Configure},
 }
