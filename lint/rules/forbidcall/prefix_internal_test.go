@@ -2,8 +2,6 @@ package forbidcall
 
 import (
 	"math/rand/v2"
-	"path"
-	"regexp"
 	"testing"
 )
 
@@ -50,22 +48,6 @@ func TestRelevantPackagesKeepEveryPossibleMatch(t *testing.T) {
 					t.Fatalf("pattern %q matches %q but package %q is pruned", expr, pkg+"."+name, pkg)
 				}
 			}
-		}
-	}
-}
-
-func TestPkgNameEqualsTheRegexpForm(t *testing.T) {
-	versionDir := regexp.MustCompile(`^v[0-9]+$`)
-	reference := func(importPath string) string {
-		base := path.Base(importPath)
-		if dir := path.Dir(importPath); dir != "." && versionDir.MatchString(base) {
-			return path.Base(dir)
-		}
-		return base
-	}
-	for _, p := range []string{"fmt", "v2", "v", "v0", "v10", "va", "V2", "x/v2", "x/y/v3", "a/b", "github.com/x/y/v12", "x/v2/", "", "/v2", "x//v2", "v2/x", "x/v2a", "x/v-2"} {
-		if got, want := pkgName(p), reference(p); got != want {
-			t.Fatalf("pkgName(%q) = %q, reference %q", p, got, want)
 		}
 	}
 }

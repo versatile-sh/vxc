@@ -110,6 +110,13 @@ func (n *node) files() []string {
 	return out
 }
 
+func goPosition(fset *token.FileSet, pos token.Pos) token.Position {
+	if p := fset.Position(pos); strings.HasSuffix(p.Filename, ".go") {
+		return p
+	}
+	return fset.PositionFor(pos, false)
+}
+
 func (n *node) sourcePath(name string) string {
 	if len(n.pkg.CgoFiles) == 0 || filepath.Dir(name) == n.pkg.Dir {
 		return name
@@ -404,7 +411,7 @@ func (n *node) typecheckFindings(fset *token.FileSet, errs []error) []finding {
 				add(e.Pos, e.Msg)
 			}
 		case errors.As(err, &te):
-			add(fset.Position(te.Pos), te.Msg)
+			add(goPosition(fset, te.Pos), te.Msg)
 		default:
 			add(token.Position{}, err.Error())
 		}
@@ -574,7 +581,10 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 					if !n.reports[a] {
 						return
 					}
-					p := fset.Position(d.Pos)
+					p := goPosition(fset, d.Pos)
+					if filepath.Ext(p.Filename) == "" && p.Filename != "" {
+						return
+					}
 					col := p.Column
 					if d.Category == typedapi.LineOnly {
 						col = 0
@@ -582,7 +592,7 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 					found[i] = append(found[i], finding{File: n.sourcePath(p.Filename), Line: p.Line, Col: col, Offset: p.Offset, Rule: n.g.report[a], Message: d.Message})
 					for k, r := range d.Related {
 						rp := p
-						if q := fset.Position(r.Pos); q.Filename == p.Filename {
+						if q := goPosition(fset, r.Pos); q.Filename == p.Filename {
 							rp = q
 						}
 						found[i] = append(found[i], finding{File: n.sourcePath(rp.Filename), Line: rp.Line, Col: rp.Column, Offset: rp.Offset, Rule: n.g.report[a], Message: a.Name + port.RelatedInfo + r.Message, MainFile: n.sourcePath(p.Filename), MainLine: p.Line, MainCol: p.Column, Nth: k + 1})

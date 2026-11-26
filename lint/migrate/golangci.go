@@ -178,6 +178,9 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 			if s := d.obj(settings, name); name == "gosmopolitan" {
 				p.gosmopolitan(d, s)
 			} else if len(s) > 0 {
+				if v2 && name == "forbidigo" {
+					d.forbidigoV2(s)
+				}
 				st, note = p.hostSettings(d, name, s)
 			}
 			p.useTyped(source, name, []string{name}, st, note)

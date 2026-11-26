@@ -1,0 +1,16 @@
+package main
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/mattn/go-isatty"
+	"gopkg.in/yaml.v3"
+	y3 "gopkg.in/yaml.v3"
+)
+
+func main() {
+	b, _ := yaml.Marshal(1)
+	c, _ := y3.Marshal(2)
+	fmt.Println(b, c, isatty.IsTerminal(os.Stdout.Fd()))
+}

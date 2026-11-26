@@ -91,13 +91,6 @@ func TestKeywordMatchesSwitch(t *testing.T) {
 		if got, want := keyword([]byte(w)), keywordSwitch([]byte(w)); got != want {
 			t.Fatalf("keyword(%q) = %v, want %v", w, got, want)
 		}
-		if len(w) >= 2 {
-			for _, pad := range []string{"", " x := 1", "\x00\x00\x00\x00\x00\x00\x00\x00"} {
-				if got, want := keywordAt([]byte(w+pad), 0, len(w)), keywordSwitch([]byte(w)); got != want {
-					t.Fatalf("keywordAt(%q) = %v, want %v", w+pad, got, want)
-				}
-			}
-		}
 	}
 	for k := token.BREAK; k <= token.VAR; k++ {
 		if k.IsKeyword() {

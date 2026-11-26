@@ -16,6 +16,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/golang"
 	"github.com/versatile-sh/vxc/lint/rules"
 	"github.com/versatile-sh/vxc/lint/rules/clockseam"
+	"github.com/versatile-sh/vxc/lint/rules/hotfmt"
 	"github.com/versatile-sh/vxc/lint/rules/layout"
 	"github.com/versatile-sh/vxc/lint/service"
 )
@@ -319,5 +320,23 @@ func TestBodiesWithoutACandidateAreOnlyValidated(t *testing.T) {
 	}
 	if res := service.Lint([]string{broken}, opts(true)); len(res.Errors) != 1 {
 		t.Fatalf("errors = %v, want the syntax error of a body no rule reads", res.Errors)
+	}
+}
+
+func TestTimingsCountANodeRuleOnTheSecondPassWhenTheFileLacksItsKinds(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "p.go")
+	if err := os.WriteFile(p, []byte("package p\n\nimport \"fmt\"\n\nvar _ = fmt.Sprint\n\nfunc F() (n int) { return 1 }\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var now time.Time
+	clock := func() time.Time {
+		now = now.Add(time.Microsecond)
+		return now
+	}
+	res := service.Lint([]string{p}, service.Options{Rules: []port.SyntaxRule{hotfmt.Rule{}}, Load: golang.Load, Shallow: true, Module: thisModule(), Workers: 1, Clock: clock})
+	for _, tm := range res.Timings {
+		if tm.Kind == service.TimedRule && tm.Name == hotfmt.Name && tm.Calls != 2 {
+			t.Errorf("%s timed %d calls, want 2: one per pass over the file", tm.Name, tm.Calls)
+		}
 	}
 }

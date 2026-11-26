@@ -1,9 +1,17 @@
 package sa5008
 
-import "strconv"
+import (
+	"slices"
+	"strconv"
+)
 
-func parseStructTag(tag string) (map[string][]string, error) {
-	out := map[string][]string{}
+type tagValues struct {
+	key    string
+	values []string
+}
+
+func parseStructTag(tag string) ([]tagValues, error) {
+	var out []tagValues
 
 	for tag != "" {
 		i := 0
@@ -42,7 +50,12 @@ func parseStructTag(tag string) (map[string][]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		out[name] = append(out[name], value)
+		at := slices.IndexFunc(out, func(t tagValues) bool { return t.key == name })
+		if at < 0 {
+			out = append(out, tagValues{key: name})
+			at = len(out) - 1
+		}
+		out[at].values = append(out[at].values, value)
 	}
 	return out, nil
 }

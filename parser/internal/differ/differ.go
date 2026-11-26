@@ -12,6 +12,7 @@ import (
 	"go/token"
 	"reflect"
 	"sort"
+	"strings"
 
 	vx "github.com/versatile-sh/vxc/parser/ast"
 	"github.com/versatile-sh/vxc/parser/goast"
@@ -163,27 +164,49 @@ func emptyBodies(f *ast.File) {
 	})
 }
 
+type step struct {
+	field string
+	index int
+}
+
 type cmp struct {
 	gset, vset *token.FileSet
 	diff       string
+	root       string
+	path       []step
 }
 
 var posType = reflect.TypeFor[token.Pos]()
 
-func (c *cmp) fail(path, format string, args ...any) {
-	if c.diff == "" {
-		c.diff = path + ": " + fmt.Sprintf(format, args...)
+func (c *cmp) fail(format string, args ...any) {
+	if c.diff != "" {
+		return
 	}
+	var b strings.Builder
+	b.WriteString(c.root)
+	for _, s := range c.path {
+		if s.field != "" {
+			b.WriteString("." + s.field)
+		} else {
+			fmt.Fprintf(&b, "[%d]", s.index)
+		}
+	}
+	c.diff = b.String() + ": " + fmt.Sprintf(format, args...)
 }
 
-func (c *cmp) value(a, b reflect.Value, path string) {
+func (c *cmp) value(a, b reflect.Value, root string) {
+	c.root, c.path = root, c.path[:0]
+	c.walk(a, b)
+}
+
+func (c *cmp) walk(a, b reflect.Value) {
 	if c.diff != "" {
 		return
 	}
 	if a.Type() == posType {
 		pa, pb := token.Pos(a.Int()), token.Pos(b.Int())
 		if pa.IsValid() != pb.IsValid() {
-			c.fail(path, "go/parser %v, vxc %v", pa, pb)
+			c.fail("go/parser %v, vxc %v", pa, pb)
 			return
 		}
 		if !pa.IsValid() {
@@ -192,7 +215,7 @@ func (c *cmp) value(a, b reflect.Value, path string) {
 		qa, qb := c.gset.PositionFor(pa, true), c.vset.PositionFor(pb, true)
 		ra, rb := c.gset.PositionFor(pa, false), c.vset.PositionFor(pb, false)
 		if qa != qb || ra != rb {
-			c.fail(path, "go/parser %v (%v), vxc %v (%v)", qa, ra, qb, rb)
+			c.fail("go/parser %v (%v), vxc %v (%v)", qa, ra, qb, rb)
 		}
 		return
 	}
@@ -200,34 +223,38 @@ func (c *cmp) value(a, b reflect.Value, path string) {
 	case reflect.Interface, reflect.Pointer:
 		if a.IsNil() || b.IsNil() {
 			if a.IsNil() != b.IsNil() {
-				c.fail(path, "go/parser nil=%t, vxc nil=%t", a.IsNil(), b.IsNil())
+				c.fail("go/parser nil=%t, vxc nil=%t", a.IsNil(), b.IsNil())
 			}
 			return
 		}
 		if a.Kind() == reflect.Interface && a.Elem().Type() != b.Elem().Type() {
-			c.fail(path, "go/parser %v, vxc %v", a.Elem().Type(), b.Elem().Type())
+			c.fail("go/parser %v, vxc %v", a.Elem().Type(), b.Elem().Type())
 			return
 		}
-		c.value(a.Elem(), b.Elem(), path)
+		c.walk(a.Elem(), b.Elem())
 	case reflect.Struct:
 		for i := range a.NumField() {
 			name := a.Type().Field(i).Name
 			if name == "Scope" || name == "Unresolved" || name == "Obj" {
 				continue
 			}
-			c.value(a.Field(i), b.Field(i), path+"."+name)
+			c.path = append(c.path, step{field: name})
+			c.walk(a.Field(i), b.Field(i))
+			c.path = c.path[:len(c.path)-1]
 		}
 	case reflect.Slice:
 		if a.IsNil() != b.IsNil() || a.Len() != b.Len() {
-			c.fail(path, "go/parser len %d nil=%t, vxc len %d nil=%t", a.Len(), a.IsNil(), b.Len(), b.IsNil())
+			c.fail("go/parser len %d nil=%t, vxc len %d nil=%t", a.Len(), a.IsNil(), b.Len(), b.IsNil())
 			return
 		}
 		for i := range a.Len() {
-			c.value(a.Index(i), b.Index(i), fmt.Sprintf("%s[%d]", path, i))
+			c.path = append(c.path, step{index: i})
+			c.walk(a.Index(i), b.Index(i))
+			c.path = c.path[:len(c.path)-1]
 		}
 	default:
 		if !reflect.DeepEqual(a.Interface(), b.Interface()) {
-			c.fail(path, "go/parser %v, vxc %v", a.Interface(), b.Interface())
+			c.fail("go/parser %v, vxc %v", a.Interface(), b.Interface())
 		}
 	}
 }
@@ -310,7 +337,8 @@ func (d *Differ) CompareRecognize(filename string, src []byte) (Class, string) {
 func (d *Differ) lazyBodies(src []byte) ([]vx.NodeID, bool) {
 	d.p.Bodies = syntax.Lazy
 	f, err := d.p.Parse(src)
-	if err != nil {
+	var verrs syntax.ParseErrors
+	if err != nil && (!errors.As(err, &verrs) || f == nil) {
 		return nil, false
 	}
 	var ids []vx.NodeID
@@ -319,7 +347,21 @@ func (d *Differ) lazyBodies(src []byte) ([]vx.NodeID, bool) {
 			ids = append(ids, id)
 		}
 	})
+	for _, e := range verrs {
+		if !withinBodies(f, ids, uint32(e.Offset)) {
+			return nil, false
+		}
+	}
 	return ids, true
+}
+
+func withinBodies(f *vx.File, ids []vx.NodeID, off uint32) bool {
+	for _, id := range ids {
+		if b := f.BlockStmt(id); off > f.TokOff[b.Tok()] && off <= f.TokOff[b.Rbrace()] {
+			return true
+		}
+	}
+	return false
 }
 
 func firstBodyError(p *syntax.Parser, ids []vx.NodeID, want *scanner.Error, directives bool) (syntax.Error, bool) {

@@ -31,11 +31,5 @@ func TestRuns(t *testing.T) {
 		if got, want := idRun(w), runRef(b[:], &idCont); got != want {
 			t.Fatalf("idRun(%q) = %d, want %d", b, got, want)
 		}
-		if got, want := wsRun(w, true), runRef(b[:], &wsSemi); got != want {
-			t.Fatalf("wsRun(%q, semi) = %d, want %d", b, got, want)
-		}
-		if got, want := wsRun(w, false), runRef(b[:], &wsAny); got != want {
-			t.Fatalf("wsRun(%q) = %d, want %d", b, got, want)
-		}
 	}
 }

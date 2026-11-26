@@ -1,0 +1,21 @@
+package nr
+
+func A() (n int, err error) { return 1, nil }
+
+func B() (s []string) { return }
+
+func C() (m map[string]int) { return nil }
+
+func D() (t struct {
+	A int `json:"a"`
+}) {
+	return
+}
+
+func E() (u struct{ B int "x\\y" }) { return }
+
+func F() (é int) { return }
+
+func G() (a [len("ab")]int) { return }
+
+func H() (b [len(`c\d`)]int) { return }

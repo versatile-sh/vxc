@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -94,6 +95,17 @@ func TestComparisonSeesADifference(t *testing.T) {
 	}
 }
 
+func TestScannerErrorInsideALazyBodyIsHeldToGoParser(t *testing.T) {
+	var d Differ
+	for _, body := range []string{"x := 'ab'", "x := 1\ny := 'ab'\n_ = x", "if true {\n\tx := 'ab'\n}", "x := \"unterminated\n_ = x"} {
+		src := []byte("package p\n\nfunc F() {\n" + body + "\n}\n\nfunc G() {\n}\n")
+		class, diff := d.CompareRecognize("f.go", src)
+		if class != Declined {
+			t.Errorf("%q: %s: %s", body, class, diff)
+		}
+	}
+}
+
 func FuzzParse(f *testing.F) {
 	for _, src := range stdFiles(f, "go/parser/testdata", "go/ast", "go/types/testdata", "cmd/compile/internal/syntax/testdata") {
 		f.Add(src)
@@ -117,4 +129,22 @@ func FuzzParse(f *testing.F) {
 			t.Fatalf("resolution: %s: %s", class, diff)
 		}
 	})
+}
+
+func TestCompareAllocatesNoPathStringsWhenTreesMatch(t *testing.T) {
+	const depth = 1000
+	src := []byte("package p\n\nvar x = " + strings.Repeat("(", depth) + "1" + strings.Repeat(")", depth) + "\n")
+	var d Differ
+	if class, diff := d.Compare("f.go", src); class != Equal {
+		t.Fatalf("%s: %s", class, diff)
+	}
+	var before, after runtime.MemStats
+	runtime.GC()
+	runtime.ReadMemStats(&before)
+	d.Compare("f.go", src)
+	runtime.ReadMemStats(&after)
+	got := after.TotalAlloc - before.TotalAlloc
+	if got > 1<<20 {
+		t.Fatalf("Compare at depth %d allocated %d bytes", depth, got)
+	}
 }
