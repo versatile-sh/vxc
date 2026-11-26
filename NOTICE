@@ -253,3 +253,10 @@ the first with the expectation notes rewritten. The reports, messages and positi
 checker finds what it checks: the composite-literal keys, the parameters, results and type parameters of the functions and
 the type-switch assignments are looked up in sets built during one walk, and the name of a type is built once per type.
 The licence text is in lint/typed/native/varnamelen/LICENSE.
+
+lint/typed/native/unqueryvet/ is the unqueryvet analyzer of github.com/MirrexOne/unqueryvet v1.5.4
+(https://github.com/MirrexOne/unqueryvet), MIT License, Copyright (c) 2024 MirrexOne, with its internal/analyzer code
+minus the SQL builder checks (off in the hosted configuration), and lint/typed/native/testdata/upstream/unqueryvet/ is its
+testdata/, with the expectation notes rewritten. The reports, messages and positions are unchanged; changed is that the
+analyzer is one package with the settings it reads, unexported, and that the settings of golangci-lint are decoded from
+the typed settings. The licence text is in lint/typed/native/unqueryvet/LICENSE.
