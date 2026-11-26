@@ -53,6 +53,17 @@ run = "for m in kit lint bench fmt parser test cmd/vxc; do .bin/vxlint -full-par
 description = "Function complexity ceiling, delegated to golangci-lint (gocognit 126, gocyclo 70, the worst functions today; lower it as functions are split, never raise it): vxlint has no complexity analyzer yet"
 run = "for m in kit lint bench fmt parser test cmd/vxc; do (cd $m && golangci-lint run -c \"$OLDPWD/.config/lint/.golangci-complexity.yml\" ./...) || exit 1; done"
 
+[tasks."lint:gate"]
+description = "The lint the merge gate runs: lint without the vlint and golangci-lint steps (the vlint config drift check included)"
+run = [
+  { task = "fmt:check" },
+  { task = "vet" },
+  { task = "lint:vx" },
+  { task = "lint:complexity" },
+  { task = "directives" },
+  { task = "debug:off" },
+]
+
 [tasks.lint]
 description = "Full lint: vxfmt, vet through vxlint (the govet analyzers), config drift, vlint (every analyzer), golangci-lint per module, vxlint on this repository (syntax rules plus the typed govet and staticcheck analyzers at zero findings), the complexity ceiling and the directive-comment gate"
 run = [
@@ -182,7 +193,7 @@ run = "tools/build-all.sh"
 
 [tasks."guards:test"]
 description = "Red-first tests of the repository guards: tools/no-binaries.sh refuses an ELF or Mach-O file, an executable bit on a non-script and a symlink; tools/build-all.sh fails on the merge of two branches that each build; tools/no-decision-docs.sh refuses an ADR or a design with a Decision section in a tracked Markdown file"
-run = ["tools/no-binaries.test.sh", "tools/build-all.test.sh", "tools/changed-modules.test.sh", "tools/no-decision-docs.test.sh"]
+run = ["tools/no-binaries.test.sh", "tools/build-all.test.sh", "tools/changed-modules.test.sh", "tools/affected-packages.test.sh", "tools/no-decision-docs.test.sh"]
 
 [tasks."bench:engine"]
 description = "Go benchmarks of the lint engine: BenchmarkLint ten times per schedule, written to bench.out for benchstat"
