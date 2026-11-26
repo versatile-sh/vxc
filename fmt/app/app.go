@@ -313,11 +313,27 @@ func chooseConfig(o *options, errOut io.Writer) (*config.Config, string, error) 
 	}
 	top := string(filepath.Separator)
 	src, err := kitconfig.Resolve(cwd, top, "fmt", func() (string, error) { return kitconfig.Nearest(cwd, top, config.FileNames) }, errOut)
-	if err != nil || !src.Found {
+	if err != nil {
 		return config.Default(), "none: gofmt -s", err
+	}
+	if !src.Found {
+		return golangciFormatters(cwd, top)
 	}
 	c, err := config.ParseSection(src.Section)
 	return c, src.Section.String(), err
+}
+
+func golangciFormatters(cwd, top string) (*config.Config, string, error) {
+	path, err := kitconfig.Nearest(cwd, top, migrate.Names)
+	if err != nil || path == "" {
+		return config.Default(), "none: gofmt -s", err
+	}
+	res, err := migrate.Migrate(path)
+	if err != nil {
+		return nil, "", err
+	}
+	c, err := config.Parse([]byte(res.Config))
+	return c, "golangci-lint config, formatters read natively: " + path, err
 }
 
 func pipeline(cfg *config.Config, proj *gomod.Project, src *gomod.Source, warn bool) (*format.Pipeline, error) {
