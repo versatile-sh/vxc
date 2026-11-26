@@ -55,8 +55,12 @@ func hostedScenarios() []gen {
 		}
 		if len(l.find) > 0 {
 			c := l.find[0]
+			testName, testCat, testSummary := "test-"+c.name, Finding, c.summary+" in a test file"
+			if l.linter == "godoclint" {
+				testName, testCat, testSummary = "clean-test-"+c.name, Success, c.summary+" in a test file, reported by neither tool"
+			}
 			out = append(out,
-				hosted(l.linter, "test-"+c.name, Finding, c.summary+" in a test file", "a.go", "package m\n", "a_test.go", "package m\n\n"+c.src),
+				hosted(l.linter, testName, testCat, testSummary, "a.go", "package m\n", "a_test.go", "package m\n\n"+c.src),
 				hosted(l.linter, "nested-"+c.name, Finding, c.summary+" in a nested package", "a.go", "package m\n", "internal/x/x.go", "package x\n\n"+c.src),
 			)
 		}

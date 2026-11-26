@@ -1,7 +1,7 @@
 tool: vxlint
 peers: golangci-lint
 category: success
-tags: spancheck hosted
+tags: spancheck hosted read-through
 summary: a span ended by a defer
 -- go.mod --
 module example.com/m
