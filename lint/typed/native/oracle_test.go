@@ -378,25 +378,35 @@ type variant struct {
 
 var variants = []variant{
 	{"check-exported", map[string]map[string]any{"unparam": {"check-exported": true}}},
+	{"blank-asserts", map[string]map[string]any{"errcheck": {"check-blank": true, "check-type-assertions": true}}},
+	{"blank-asserts-verbose", map[string]map[string]any{"errcheck": {"check-blank": true, "check-type-assertions": true, "verbose": true}}},
+	{"no-default-exclusions", map[string]map[string]any{"errcheck": {"check-blank": true, "disable-default-exclusions": true}}},
+	{"exclude-functions", map[string]map[string]any{"errcheck": {"check-blank": true, "exclude-functions": []any{"main.a", "(main.ErrorMakerInterface).MakeNilError", "custom_excludes.ErrorMakerInterface.MakeNilError", "(*os.File).Close", "os.Remove", "fmt.Fprintf(*bytes.Buffer)", "io.Copy(os.Stdout)"}}}},
 }
+
+var variantPairs = func() map[string][]pair {
+	out := map[string][]pair{}
+	for _, v := range variants {
+		as, err := typed.Select(slices.Sorted(maps.Keys(v.settings)))
+		if err == nil {
+			as, err = typed.Configure(as, v.settings)
+		}
+		if err != nil {
+			panic(err)
+		}
+		for _, a := range as {
+			if a.Native == nil {
+				panic(fmt.Sprintf("the variant %s configures %s, which has no native analyzer", v.name, a.Name))
+			}
+			out[v.name] = append(out[v.name], pair{a.Analyzer, a.Native, facts[a.Name]})
+		}
+	}
+	return out
+}()
 
 func (v variant) pairs(t *testing.T) []pair {
 	t.Helper()
-	as, err := typed.Select(slices.Sorted(maps.Keys(v.settings)))
-	if err == nil {
-		as, err = typed.Configure(as, v.settings)
-	}
-	if err != nil {
-		t.Fatal(err)
-	}
-	var out []pair
-	for _, a := range as {
-		if a.Native == nil {
-			t.Fatalf("the variant %s configures %s, which has no native analyzer", v.name, a.Name)
-		}
-		out = append(out, pair{a.Analyzer, a.Native, facts[a.Name]})
-	}
-	return out
+	return variantPairs[v.name]
 }
 
 func oracles(pairs []pair) (map[string]*verdict, []typed.Analyzer) {
