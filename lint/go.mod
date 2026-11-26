@@ -18,6 +18,7 @@ require (
 	github.com/breml/errchkjson v0.4.1
 	github.com/butuzov/mirror v1.3.3
 	github.com/catenacyber/perfsprint v0.10.1
+	github.com/ccojocar/zxcvbn-go v1.0.4
 	github.com/charithe/durationcheck v0.0.11
 	github.com/curioswitch/go-reassign v0.3.0
 	github.com/fzipp/gocyclo v0.6.0

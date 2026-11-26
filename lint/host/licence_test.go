@@ -2,6 +2,7 @@ package host_test
 
 import (
 	"errors"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -10,6 +11,7 @@ import (
 	"testing"
 
 	"golang.org/x/mod/modfile"
+	"golang.org/x/mod/module"
 	"golang.org/x/mod/semver"
 )
 
@@ -20,8 +22,162 @@ var denied = []string{
 	"github.com/hashicorp/go-version",
 	"github.com/hashicorp/golang-lru/v2",
 	"github.com/hashicorp/hcl",
+	"github.com/go-sql-driver/mysql",
 	"github.com/ldez/structtags",
+	"github.com/mozilla/tls-observatory",
 	"go-simpler.org/",
+}
+
+func isDenied(path string) bool {
+	for _, d := range denied {
+		if path == d || strings.HasSuffix(d, "/") && strings.HasPrefix(path, d) {
+			return true
+		}
+	}
+	return false
+}
+
+// TestModuleFilesNameNoCopyleftModule fails when a go.mod, go.sum or go.work.sum line names a denied module or one whose
+// requirement graph, unpruned and read from the module cache, reaches one.
+func TestModuleFilesNameNoCopyleftModule(t *testing.T) {
+	root, err := filepath.Abs("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cache := strings.TrimSpace(goEnv(t, "GOMODCACHE"))
+	named, local := moduleFileEntries(t, root)
+	if len(named) == 0 {
+		t.Fatal("no module line found in the module files")
+	}
+	r := reacher{cache: cache, local: local, memo: map[module.Version]string{}}
+	for _, e := range named {
+		if isDenied(e.mod.Path) {
+			t.Errorf("%s names %s, which is on the copyleft deny list", e.file, e.mod.Path)
+			continue
+		}
+		via, err := r.reaches(e.mod)
+		if err != nil && (e.required || !errors.Is(err, errNotCached)) {
+			t.Errorf("%s names %s: %v", e.file, e.mod, err)
+		} else if via != "" {
+			t.Errorf("%s names %s, whose requirement graph reaches %s on the copyleft deny list", e.file, e.mod, via)
+		}
+	}
+}
+
+type entry struct {
+	file     string
+	mod      module.Version
+	required bool
+}
+
+var errNotCached = errors.New("its go.mod is not in the module cache, so its requirement graph cannot be checked")
+
+func moduleFileEntries(t *testing.T, root string) ([]entry, map[string]bool) {
+	t.Helper()
+	var named []entry
+	local := map[string]bool{}
+	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		name := d.Name()
+		if d.IsDir() {
+			if name == "testdata" || name == "node_modules" || strings.HasPrefix(name, ".") && path != root {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		rel, _ := filepath.Rel(root, path)
+		switch name {
+		case "go.mod":
+			data, err := os.ReadFile(path)
+			if err != nil {
+				return err
+			}
+			f, err := modfile.Parse(path, data, nil)
+			if err != nil {
+				return err
+			}
+			local[f.Module.Mod.Path] = true
+			for _, r := range f.Require {
+				named = append(named, entry{rel, r.Mod, true})
+			}
+			for _, r := range f.Replace {
+				named = append(named, entry{rel, r.Old, false}, entry{rel, r.New, false})
+			}
+		case "go.sum", "go.work.sum":
+			data, err := os.ReadFile(path)
+			if err != nil {
+				return err
+			}
+			for _, line := range strings.Split(string(data), "\n") {
+				if fields := strings.Fields(line); len(fields) >= 2 {
+					named = append(named, entry{rel, module.Version{Path: fields[0], Version: strings.TrimSuffix(fields[1], "/go.mod")}, false})
+				}
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return named, local
+}
+
+type reacher struct {
+	cache string
+	local map[string]bool
+	memo  map[module.Version]string
+}
+
+func (r *reacher) reaches(m module.Version) (string, error) {
+	if isDenied(m.Path) {
+		return m.Path, nil
+	}
+	if m.Version == "" || r.local[m.Path] {
+		return "", nil
+	}
+	if via, ok := r.memo[m]; ok {
+		return via, nil
+	}
+	path, err := module.EscapePath(m.Path)
+	if err != nil {
+		return "", err
+	}
+	version, err := module.EscapeVersion(m.Version)
+	if err != nil {
+		return "", err
+	}
+	modPath := filepath.Join(r.cache, "cache", "download", path, "@v", version+".mod")
+	data, err := os.ReadFile(modPath)
+	if err != nil {
+		return "", errNotCached
+	}
+	f, err := modfile.ParseLax(modPath, data, nil)
+	if err != nil {
+		return "", err
+	}
+	r.memo[m] = ""
+	for _, req := range f.Require {
+		via, err := r.reaches(req.Mod)
+		if err != nil && !errors.Is(err, errNotCached) {
+			return "", err
+		}
+		if via != "" {
+			r.memo[m] = via
+			return via, nil
+		}
+	}
+	return "", nil
+}
+
+func goEnv(t *testing.T, name string) string {
+	t.Helper()
+	out, err := exec.Command("go", "env", name).Output()
+	if err != nil {
+		t.Fatalf("go env %s: %v", name, err)
+	}
+	return string(out)
 }
 
 // TestShippedBinariesLinkNeitherMPLNorGPL resolves every main package as a dependent build does: no go.work and no
@@ -59,10 +215,8 @@ func TestShippedBinariesLinkNeitherMPLNorGPL(t *testing.T) {
 			continue
 		}
 		seen[path] = true
-		for _, d := range denied {
-			if path == d || strings.HasSuffix(d, "/") && strings.HasPrefix(path, d) {
-				t.Errorf("%s is linked into a shipped binary and is on the copyleft deny list", path)
-			}
+		if isDenied(path) {
+			t.Errorf("%s is linked into a shipped binary and is on the copyleft deny list", path)
 		}
 		files, _ := filepath.Glob(filepath.Join(dir, "*"))
 		for _, f := range files {
