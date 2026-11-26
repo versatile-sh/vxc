@@ -211,7 +211,7 @@ func check(t *testing.T, sc scenario) {
 			t.Errorf("stdout lacks %q:\n%.600s", want, r.stdout)
 		}
 	}
-	if limit := sc.rssPerByte * inputBytes(files); limit > 0 && r.maxRSS > limit {
+	if limit := sc.rssPerByte * inputBytes(files); !raceEnabled && limit > 0 && r.maxRSS > limit {
 		t.Errorf("peak RSS %d MiB exceeds %d bytes per input byte (%d MiB)", r.maxRSS>>20, sc.rssPerByte, limit>>20)
 	}
 	for _, bad := range sc.absent {

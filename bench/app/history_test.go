@@ -57,8 +57,11 @@ func TestRunAppendsHistoryRowsWithTheBaselineRatioAndKeepsOlderLines(t *testing.
 	if fast["baseline_tool"] != "slow" || fast["tool_version"] != "1.2.3" || fast["session"] != "s-test" || fast["source"] != "vxbench run" {
 		t.Errorf("fast row = %v", fast)
 	}
-	if r, _ := fast["ratio"].(float64); r < 2 {
-		t.Errorf("ratio = %v, want the baseline well above 1", fast["ratio"])
+	baseMedian, _ := slow["median_s"].(float64)
+	toolMedian, _ := fast["median_s"].(float64)
+	want := measure.Round4(baseMedian / toolMedian)
+	if got, _ := fast["ratio"].(float64); got != want {
+		t.Errorf("ratio = %v, want the baseline median over the tool median = %v", fast["ratio"], want)
 	}
 }
 

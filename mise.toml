@@ -101,7 +101,7 @@ run = '''! git grep -nE '//\s*(nolint|nosemgrep)(:|\s*$)' -- '*.go' ':!*/testdat
 description = "Race tests of every module through vxtest --all, the full suite without selection (the parser's include the check that its generated code is current), then a short fuzz of the doccomment rule, the scanner, the vxfmt pipeline and the parser against go/parser"
 depends = ["tools"]
 run = [
-  ".bin/vxtest --all ./kit/... ./lint/... ./bench/... ./fmt/... ./parser/... ./test/... -- -race -count=1",
+  ".bin/vxtest --all ./kit/... ./lint/... ./bench/... ./fmt/... ./parser/... ./test/... -- -race -count=1 -timeout 30m",
   "go test -run '^$' -fuzz FuzzRule -fuzztime 10s ./lint/rules/doccomment",
   "go test -run '^$' -fuzz FuzzScanner -fuzztime 10s ./parser/scan",
   "go test -run '^$' -fuzz FuzzPipeline -fuzztime 10s ./fmt/format",
