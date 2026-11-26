@@ -17,7 +17,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
 | syntax linters | 8 | 39 | 0 | 0 | 0 | 47 |
-| typed linters | 6 | 52 | 0 | 0 | 10 | 68 |
+| typed linters | 7 | 51 | 0 | 0 | 10 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
 ## Table
@@ -69,7 +69,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | sqlclosecheck | 89 | hosted | `typed sqlclosecheck` | `github.com/ryanrolds/sqlclosecheck` | v0.6.0 | MIT | A | TypesInfo |  | yes |  |  |
 | reassign | 88 | hosted | `typed reassign` | `github.com/curioswitch/go-reassign` | v0.3.0 | MIT | A | TypesInfo |  |  |  | `patterns` read through `typed-options`, joined as golangci-lint does into one anchored pattern |
 | tparallel | 88 | hosted | `typed tparallel` | `github.com/moricho/tparallel` | v0.3.2 | MIT | A | TypesInfo |  | yes |  |  |
-| exhaustive | 87 | hosted | `typed exhaustive` | `github.com/nishanths/exhaustive` | v0.15.0 | BSD-3-Clause | C | TypesInfo | yes |  |  | all eight keys, and the four old names 2.15.0 still reads (`explicit-exhaustive-switch`, `explicit-exhaustive-map`, `ignore-enum-members`, `ignore-enum-types`) read through `typed-options`; its package-level flags are set under a lock and its repeated flags reset between configurations, so two configurations never mix; its facts cross packages |
+| exhaustive | 87 | native | `typed exhaustive` | `github.com/nishanths/exhaustive` | v0.15.0 | BSD-3-Clause | C | TypesInfo | yes |  |  | all eight keys, and the four old names 2.15.0 still reads (`explicit-exhaustive-switch`, `explicit-exhaustive-map`, `ignore-enum-members`, `ignore-enum-types`) read through `typed-options`; the package-level flags are a settings struct per analyzer, so no state is shared between configurations; the `casenil` and generated-file options stay off as in the hosted configuration |
 | gocheckcompilerdirectives | 85 | hosted | `typed gocheckcompilerdirectives` | `4d63.com/gocheckcompilerdirectives` | v1.4.0 | MIT | A | Syntax |  |  |  |  |
 | noctx | 85 | hosted | `typed noctx` | `github.com/sonatard/noctx` | v0.5.1 | MIT | A | TypesInfo | yes | yes |  |  |
 | importas | 83 | hosted | `typed importas` | `github.com/julz/importas` | v0.2.0 | Apache-2.0 | A | TypesInfo |  |  |  | `no-unaliased`, `no-extra-aliases` and `alias` (`pkg`, `alias`) read through `typed-options`; its check runs with the configuration per analyzer, as upstream keeps it in package variables |
