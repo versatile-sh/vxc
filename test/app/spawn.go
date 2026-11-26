@@ -24,6 +24,26 @@ var fuzzOnly = map[string]bool{"internal/fuzz": true, "os/exec": true, "plugin":
 
 type anchors map[string]bool
 
+func reachable(roots []*load.Package) []*load.Package {
+	seen := map[*load.Package]bool{}
+	var out []*load.Package
+	var walk func(p *load.Package)
+	walk = func(p *load.Package) {
+		if seen[p] {
+			return
+		}
+		seen[p] = true
+		out = append(out, p)
+		for _, i := range p.Imported {
+			walk(i)
+		}
+	}
+	for _, r := range roots {
+		walk(r)
+	}
+	return out
+}
+
 func newAnchors(pkgs []*load.Package) anchors {
 	out := anchors{}
 	seen := map[string]bool{}
