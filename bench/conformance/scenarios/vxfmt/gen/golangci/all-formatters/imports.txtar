@@ -1,0 +1,37 @@
+tool: vxfmt
+peers: golangci-fmt
+category: edge
+tags: vxfmt golangci
+summary: the imports fixture under the golangci-lint formatter config all-formatters, which vxfmt reads with no flags
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+formatters:
+  enable: [gofmt, gofumpt, goimports, gci, golines]
+  settings:
+    gofumpt:
+      extra:
+        group-params: true
+    goimports:
+      local-prefixes: [example.com/m]
+    gci:
+      sections: [standard, default, prefix(example.com/m)]
+    golines:
+      max-len: 40
+-- a.go --
+package m
+
+import (
+	"github.com/x/y"
+	"fmt"
+	"example.com/m/z"
+	"os"
+)
+
+var _ = fmt.Sprint
+var _ = os.Args
+var _ = y.X
+var _ = z.A

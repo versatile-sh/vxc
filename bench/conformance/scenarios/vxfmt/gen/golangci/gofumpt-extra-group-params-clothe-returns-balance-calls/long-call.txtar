@@ -1,0 +1,28 @@
+tool: vxfmt
+peers: golangci-fmt
+category: edge
+tags: vxfmt golangci
+summary: the long-call fixture under the golangci-lint formatter config gofumpt-extra-group-params-clothe-returns-balance-calls, which vxfmt reads with no flags
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+formatters:
+  enable: [gofumpt]
+  settings:
+    gofumpt:
+      extra:
+        group-params: true
+        clothe-returns: true
+        balance-calls: true
+-- a.go --
+package m
+
+import "fmt"
+
+// Long is documented with a comment that goes well past the limit of most settings used here.
+func Long() {
+	fmt.Println("alpha one", "beta two", "gamma three", "delta four", "epsilon five")
+}

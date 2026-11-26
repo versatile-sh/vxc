@@ -1,0 +1,36 @@
+tool: vxfmt
+peers: golangci-fmt
+category: edge
+tags: vxfmt golangci
+summary: the mixed fixture under the golangci-lint formatter config golines-max-40-comments-false, which vxfmt reads with no flags
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+formatters:
+  enable: [golines]
+  settings:
+    golines:
+      max-len: 40
+      shorten-comments: false
+-- a.go --
+package m
+
+import (
+	"strings"
+	"fmt"
+)
+
+type T struct {
+	A int `json:"a"`
+	Bbbb string `json:"b"`
+}
+
+var (
+	x = 1
+	yy = "s"
+)
+
+func F(t T) string { return strings.Repeat(fmt.Sprint(t.A), 2) }

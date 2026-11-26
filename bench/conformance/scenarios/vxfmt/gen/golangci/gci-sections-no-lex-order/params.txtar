@@ -1,0 +1,28 @@
+tool: vxfmt
+peers: golangci-fmt
+category: edge
+tags: vxfmt golangci
+summary: the params fixture under the golangci-lint formatter config gci-sections-no-lex-order, which vxfmt reads with no flags
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+formatters:
+  enable: [gci]
+  settings:
+    gci:
+      sections: [standard, default, prefix(example.com/m)]
+      no-lex-order: true
+-- a.go --
+package m
+
+func F(a int, b int, c string) (x int, err error) {
+	return a + b, nil
+}
+
+func G(s []int) (n int) {
+	n = len(s)
+	return
+}
