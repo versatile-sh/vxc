@@ -2,63 +2,25 @@ package migrate
 
 import "github.com/versatile-sh/vxc/lint/coverage"
 
-var fastLinters = []string{
-	"asciicheck",
-	"bidichk",
-	"copyloopvar",
-	"cyclop",
-	"decorder",
-	"depguard",
-	"dogsled",
-	"dupl",
-	"dupword",
-	"embeddedstructfieldcheck",
-	"funcorder",
-	"funlen",
-	"gocheckcompilerdirectives",
-	"gochecknoinits",
-	"gocognit",
-	"gocyclo",
-	"godoclint",
-	"godot",
-	"godox",
-	"goheader",
-	"gomoddirectives",
-	"gomodguard",
-	"gomodguard_v2",
-	"goprintffuncname",
-	"grouper",
-	"inamedparam",
-	"ineffassign",
-	"interfacebloat",
-	"iotamixing",
-	"lll",
-	"maintidx",
-	"misspell",
-	"mnd",
-	"nakedret",
-	"nestif",
-	"nlreturn",
-	"nolintlint",
-	"nosprintfhostport",
-	"promlinter",
-	"tagalign",
-	"testableexamples",
-	"testpackage",
-	"unqueryvet",
-	"usestdlibvars",
-	"whitespace",
-	"wsl",
+var loadInventory = coverage.Load
+
+func (d *doc) fastLinters() []string {
+	return d.inventoryLinters(func(l coverage.Linter) bool { return l.Fast })
 }
 
-func allLinters() []string {
-	inv, err := coverage.Load()
+func (d *doc) allLinters() []string {
+	return d.inventoryLinters(func(l coverage.Linter) bool { return l.Kind == "linter" })
+}
+
+func (d *doc) inventoryLinters(keep func(coverage.Linter) bool) []string {
+	inv, err := loadInventory()
 	if err != nil {
+		d.failf("linters", "cannot read the golangci-lint linter inventory: %v", err)
 		return nil
 	}
 	var out []string
 	for _, l := range inv.Linters {
-		if l.Kind == "linter" {
+		if l.Kind == "linter" && keep(l) {
 			out = append(out, l.Name)
 		}
 	}

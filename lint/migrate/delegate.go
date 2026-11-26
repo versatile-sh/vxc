@@ -30,8 +30,8 @@ func V2(cfg map[string]any) bool {
 	return v == "2"
 }
 
-// DelegateConfig returns cfg as YAML with its linter selection narrowed to linters; settings, exclusions, issues, run
-// options and, in version 2, the formatters section stay as they are.
+// DelegateConfig returns cfg as YAML with its linter selection narrowed to linters and, in version 2, its formatters
+// to those named in linters; settings, exclusions, issues and run options stay as they are.
 func DelegateConfig(cfg map[string]any, linters []string) ([]byte, error) {
 	out := map[string]any{}
 	for k, v := range cfg {
@@ -48,6 +48,15 @@ func DelegateConfig(cfg map[string]any, linters []string) ([]byte, error) {
 	if V2(cfg) {
 		nl["default"] = "none"
 		nl["enable"] = slices.DeleteFunc(slices.Clone(linters), func(n string) bool { return slices.Contains(Formatters, n) })
+		if f, ok := cfg["formatters"].(map[string]any); ok {
+			nf := map[string]any{}
+			for k, v := range f {
+				nf[k] = v
+			}
+			enabled, _ := f["enable"].([]any)
+			nf["enable"] = slices.DeleteFunc(slices.Clone(enabled), func(n any) bool { s, _ := n.(string); return !slices.Contains(linters, s) })
+			out["formatters"] = nf
+		}
 	} else {
 		nl["disable-all"] = true
 		nl["enable"] = linters
