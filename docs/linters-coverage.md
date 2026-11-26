@@ -16,7 +16,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
-| syntax linters | 8 | 39 | 0 | 0 | 0 | 47 |
+| syntax linters | 9 | 38 | 0 | 0 | 0 | 47 |
 | typed linters | 7 | 51 | 0 | 0 | 10 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
@@ -127,7 +127,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | unqueryvet | 31 | hosted | `typed unqueryvet` | `github.com/MirrexOne/unqueryvet` | v1.5.4 | MIT | A | Syntax |  |  |  | `check-aliased-wildcard`, `check-string-concat`, `check-format-strings`, `check-subqueries`, `check-n1`, `check-sql-injection`, `check-tx-leaks`, `allowed-patterns` and `ignored-functions` read through `typed-options`; `check-sql-builders`, `check-string-builder`, `sql-builders`, `allow` and `custom-rules` are accepted and change nothing, as in golangci-lint 2.15.0 |
 | embeddedstructfieldcheck | 30 | hosted | `typed embeddedstructfieldcheck` | `github.com/manuelarte/embeddedstructfieldcheck` | v0.4.0 | Apache-2.0 | A | Syntax |  |  |  | `empty-line` (default true) and `forbid-mutex` read through `typed-options` |
 | gomodguard (deprecated) | 28 | hosted | `typed gomodguard` | `github.com/ryancurrah/gomodguard` | v1.4.1 | MIT | C | Syntax |  |  |  | every golangci-lint setting read through `typed-options` (allowed.modules, allowed.domains, blocked.modules, blocked.versions, blocked.local-replace-directives) |
-| cyclop | 25 | hosted | `typed cyclop` | `github.com/bkielbasa/cyclop` | v1.2.3 | MIT | A | Syntax |  |  |  | `max-complexity` (0 keeps 10) and `package-average` read through `typed-options` |
+| cyclop | 25 | native | `typed cyclop` | `github.com/bkielbasa/cyclop` | v1.2.3 | MIT | A | Syntax |  |  |  | `max-complexity` (0 keeps 10) and `package-average` read through `typed-options` |
 | paralleltest | 24 | hosted | `typed paralleltest` | `github.com/kunwardeep/paralleltest` | v1.0.16 | MIT | A | TypesInfo |  |  |  | `ignore-missing`, `ignore-missing-subtests` and `check-cleanup` read through `typed-options`; the loop variable check follows the module Go version, not `run.go` |
 | mnd | 22 | hosted | `typed mnd` | `github.com/tommy-muehle/go-mnd/v2` | v2.5.1 | MIT | A | Syntax |  |  |  | `checks`, `ignored-numbers`, `ignored-files` and `ignored-functions` read through `typed-options` |
 | godox | 21 | hosted | `typed godox` | `github.com/matoous/godox` | v1.1.0 | MIT | A | Syntax |  |  |  | `keywords` read through `typed-options`; an empty list or string keeps TODO, BUG and FIXME |
