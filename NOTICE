@@ -253,3 +253,10 @@ the first with the expectation notes rewritten. The reports, messages and positi
 checker finds what it checks: the composite-literal keys, the parameters, results and type parameters of the functions and
 the type-switch assignments are looked up in sets built during one walk, and the name of a type is built once per type.
 The licence text is in lint/typed/native/varnamelen/LICENSE.
+
+lint/typed/native/whitespace/ is the whitespace analyzer of github.com/ultraware/whitespace v0.2.0
+(https://github.com/ultraware/whitespace), MIT License, Copyright 2018 Ultraware Consultancy and Development B.V., with its
+analyzer and checks in one package, and lint/typed/native/testdata/upstream/whitespace/ holds its test data with the
+expectation notes rewritten and the packages moved under the fixture module. The reports, messages, positions and suggested
+fixes are unchanged for the multi-if and multi-func settings of the upstream tests. The licence text is in
+lint/typed/native/whitespace/LICENSE.

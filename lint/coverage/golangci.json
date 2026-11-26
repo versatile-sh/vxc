@@ -2089,9 +2089,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 164,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed whitespace",
-   "note": "`multi-if` and `multi-func` read through `typed-options`"
+   "note": "`multi-if` and `multi-func` read through `typed-options` by the native port, which has the same two settings and no others"
   },
   {
    "name": "wrapcheck",
