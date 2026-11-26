@@ -436,9 +436,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 87,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed exhaustive",
+   "note": "all eight keys, and the four old names 2.15.0 still reads (`explicit-exhaustive-switch`, `explicit-exhaustive-map`, `ignore-enum-members`, `ignore-enum-types`) read through `typed-options`; its package-level flags are set under a lock and its repeated flags reset between configurations, so two configurations never mix; its facts cross packages"
   },
   {
    "name": "exhaustruct",

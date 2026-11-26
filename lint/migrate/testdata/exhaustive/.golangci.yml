@@ -1,0 +1,25 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - exhaustive
+  settings:
+    exhaustive:
+      check:
+        - switch
+        - map
+        - typeswitch
+      default-signifies-exhaustive: true
+      default-case-required: true
+      package-scope-only: true
+      explicit-exhaustive: true
+      ignore-constants:
+        - Example.+
+      ignore-types:
+        - Example.+
+      only-types:
+        - Example.+
+      explicit-exhaustive-switch: true
+      explicit-exhaustive-map: true
+      ignore-enum-members: Old.+
+      ignore-enum-types: Old.+

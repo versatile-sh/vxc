@@ -66,3 +66,23 @@ func TestEveryHostedLinterSettingIsMigrated(t *testing.T) {
 		}
 	}
 }
+
+func TestEveryExhaustiveSettingMigratesIntoTypedOptions(t *testing.T) {
+	dir := "testdata/exhaustive"
+	res, ok, err := Golangci(dir, dir)
+	if err != nil || !ok {
+		t.Fatalf("Golangci: ok=%v err=%v", ok, err)
+	}
+	if u := res.Uncovered(); len(u) != 0 {
+		t.Errorf("uncovered = %v", u)
+	}
+	for _, key := range []string{
+		"check", "default-signifies-exhaustive", "default-case-required", "package-scope-only", "explicit-exhaustive",
+		"ignore-constants", "ignore-types", "only-types", "explicit-exhaustive-switch", "explicit-exhaustive-map",
+		"ignore-enum-members", "ignore-enum-types",
+	} {
+		if !strings.Contains(res.Config, "    "+key+":") {
+			t.Errorf("typed-options exhaustive lacks %q:\n%s", key, res.Config)
+		}
+	}
+}

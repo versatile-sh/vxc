@@ -1,0 +1,111 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- exh/a.go --
+package exh
+
+import "example.com/m/exh/dep"
+
+type Color int
+
+const (
+	Red Color = iota
+	Green
+	Blue
+)
+
+type Shape interface{ s() }
+
+type Sq struct{}
+type Ci struct{}
+
+func (Sq) s() {}
+func (Ci) s() {}
+
+func plain(c Color) {
+	switch c {
+	case Red:
+	}
+}
+
+func withDefault(c Color) {
+	switch c {
+	case Red:
+	default:
+	}
+}
+
+func noDefaultComplete(c Color) {
+	switch c {
+	case Red, Green, Blue:
+	}
+}
+
+func crossPkg(l dep.Level) {
+	switch l {
+	case dep.Low:
+	}
+}
+
+func shapes(s Shape) {
+	switch s.(type) {
+	case Sq:
+	}
+}
+
+var names = map[Color]string{
+	Red: "r",
+}
+
+//exhaustive:enforce
+func enforced(c Color) {
+	switch c {
+	case Red:
+	}
+}
+
+func marked(c Color) {
+	//exhaustive:enforce
+	switch c {
+	case Green:
+	}
+}
+
+func ignored(c Color) {
+	//exhaustive:ignore
+	switch c {
+	case Green:
+	}
+}
+-- exh/dep/dep.go --
+package dep
+
+type Level int
+
+const (
+	Low Level = iota
+	High
+)
+-- settings --
+      check: [switch, mapliteral, typeswitch]
+      default-signifies-exhaustive: true
+      default-case-required: true
+      package-scope-only: true
+      explicit-exhaustive: false
+      ignore-constants: ['Blue']
+      ignore-types: ['dep\.Level']
+      only-types: ['exh\.', 'dep\.']
+-- expected --
+exh/a.go:22:2: missing cases in expression switch: Green (exhaustive)
+exh/a.go:22:2: missing default case (exhaustive)
+exh/a.go:35:2: missing default case (exhaustive)
+exh/a.go:41:2: missing cases in expression switch: dep.High (exhaustive)
+exh/a.go:41:2: missing default case (exhaustive)
+exh/a.go:47:2: missing cases in type switch: Ci, *Ci, *Sq (exhaustive)
+exh/a.go:52:13: missing keys in map literal: Green (exhaustive)
+exh/a.go:58:2: missing cases in expression switch: Green (exhaustive)
+exh/a.go:58:2: missing default case (exhaustive)
+exh/a.go:65:2: missing cases in expression switch: Red (exhaustive)
+exh/a.go:65:2: missing default case (exhaustive)

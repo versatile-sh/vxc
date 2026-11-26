@@ -61,6 +61,7 @@ require (
 	github.com/manuelarte/embeddedstructfieldcheck v0.4.0
 	github.com/mitchellh/mapstructure v1.5.0
 	github.com/nakabonne/nestif v0.3.1
+	github.com/nishanths/exhaustive v0.15.0
 	github.com/nishanths/predeclared v0.3.0
 	github.com/nunnatsa/ginkgolinter v0.24.0
 	github.com/raeperd/recvcheck v0.3.1

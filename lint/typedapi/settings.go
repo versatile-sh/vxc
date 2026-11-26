@@ -101,6 +101,10 @@ var settingsCheck = sync.OnceValue(func() map[string]func(map[string]any) error 
 			return err
 		},
 		"errorlint": func(m map[string]any) error { _, err := DecodeSettings[ErrorlintSettings]("errorlint", m); return err },
+		"exhaustive": func(m map[string]any) error {
+			_, err := DecodeSettings[ExhaustiveSettings]("exhaustive", m)
+			return err
+		},
 		"fatcontext": func(m map[string]any) error {
 			_, err := DecodeSettings[FatcontextSettings]("fatcontext", m)
 			return err
