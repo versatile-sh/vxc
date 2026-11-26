@@ -51,7 +51,7 @@ jobs:
 ```text
 $ vxlint -config recommended.yml -format github .
 ::warning file=internal/quiet/quiet.go,line=35,col=11,title=clock-seam::time.Now: read time through the injected clock port
-::warning file=internal/quiet/quiet.go,line=35,col=17,title=nolint-unused:://nolint directive for env-root suppresses nothing
+::warning file=internal/quiet/quiet.go,line=35,col=17,title=nolint-unused::directive `//nolint:env-root` is unused for linter "env-root"
 ::error file=internal/store/store.go,line=17,col=1,title=no-init::don't use `init` function
 ::error file=internal/store/store.go,line=23,col=37,title=clock-seam::time.Now: read time through the injected clock port
 ::error file=internal/store/store.go,line=28,col=12,title=env-root::os.Getenv: read configuration once in the composition root

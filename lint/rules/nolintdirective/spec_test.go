@@ -304,10 +304,11 @@ func checkFinding(t *testing.T, dir, cfg string, f finding) {
 }
 
 func expectedForm(d string) string {
-	if i := strings.Index(d, ":"); i >= 0 {
-		return strings.TrimSpace(d[:i])
+	base := withoutExplanation(d)
+	if i := strings.Index(base, ":"); i >= 0 {
+		return strings.TrimSpace(base[:i])
 	}
-	return withoutExplanation(d)
+	return base
 }
 
 func withoutExplanation(d string) string {

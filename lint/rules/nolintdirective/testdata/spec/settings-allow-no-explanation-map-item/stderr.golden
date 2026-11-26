@@ -1,0 +1,6 @@
+Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:
+
+* 'linters.settings.nolintlint.allow-no-explanation[0]' expected type 'string', got unconvertible type 'map[string]interface {}', value: 'map[]'
+The command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:
+
+* 'linters.settings.nolintlint.allow-no-explanation[0]' expected type 'string', got unconvertible type 'map[string]interface {}', value: 'map[]'

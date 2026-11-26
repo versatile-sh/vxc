@@ -3,7 +3,6 @@ peers: golangci-lint
 category: finding
 tags: peers nolint forbid-call
 rules: forbid-call nolint-unused
-diverge: golangci-lint=nolint-unused-text
 summary: an unused //nolint:forbidigo is reported once nolint-unused is on
 -- go.mod --
 module example.com/m

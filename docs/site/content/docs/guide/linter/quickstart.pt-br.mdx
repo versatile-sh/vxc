@@ -68,7 +68,7 @@ files=5 excluded=1 bytes=1489 findings=2 errors=0 warnings=0
 
 `-rules` executa exatamente essas regras nesta execução e vence o arquivo de configuração. Os ids das regras: [Regras](/docs/guide/linter/rules).
 
-{/* i18n-section:2ca25fa1725c */}
+{/* i18n-section:ea853df61278 */}
 
 ### Criar um arquivo de configuração
 
@@ -90,7 +90,7 @@ overrides:
 ```text
 $ vxlint -config recommended.yml
 internal/quiet/quiet.go:35:11: warning: time.Now: read time through the injected clock port
-internal/quiet/quiet.go:35:17: warning: //nolint directive for env-root suppresses nothing
+internal/quiet/quiet.go:35:17: warning: directive `//nolint:env-root` is unused for linter "env-root"
 internal/store/store.go:17:1: don't use `init` function
 internal/store/store.go:23:37: time.Now: read time through the injected clock port
 internal/store/store.go:28:12: os.Getenv: read configuration once in the composition root

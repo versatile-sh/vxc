@@ -8,13 +8,6 @@ Syntax-only mode (no `-typed`) never type-checks. A file that parses but does no
 
 Comparison note: on a non-compiling package without `-typed`, vxlint reports its syntax findings and golangci-lint exits 1 with only `typecheck`; add `-typed` to compare.
 
-## nolint-unused-text
-
-Status: accepted: a vxc feature on top of behaviour that is otherwise identical.
-
-`vxlint`'s `nolint-unused` rule reports a `//nolint` directive that suppresses nothing as `//nolint directive for <rule> suppresses nothing`, naming the vxlint rule; golangci-lint's `nolintlint` says ``directive `//nolint:<linter>` is unused for linter "<linter>"``. Same directives, same positions, different words. The runner checks this: it rewrites the `nolintlint` text into the `vxlint` form and fails the scenario unless everything else is then equal.
-
-
 ## rule-name-directive
 
 Status: accepted: a vxc feature on top of behaviour that is otherwise identical.

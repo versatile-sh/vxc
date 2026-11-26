@@ -282,7 +282,6 @@ func nolintScenarios() []gen {
 		{"twice", "package m\n\nvar a = 1 //nolint:gochecknoinits\n\nvar b = 2 //nolint:gochecknoinits\n", "two unused directives", "no-init nolint-unused"},
 	} {
 		g := golangci("nolint-unused/"+u.name, Finding, "nolint nolint-unused", u.rules, u.summary+" is reported", "a.go", u.src)
-		g.diverge = "golangci-lint=nolint-unused-text"
 		if u.name == "two-unused" {
 			g.files = append(g.files, ".vxlint.yml", "rules:\n  nolint-unused: error\nuniq-by-line: false\n", ".golangci.yml", GolangciConfig(strings.Fields(u.rules))+"  uniq-by-line: false\n")
 		}

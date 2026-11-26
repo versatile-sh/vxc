@@ -1,0 +1,24 @@
+a.go:12:3: Error return value is not checked (errcheck)
+	g() //nolint:errcheck why: because
+	 ^
+a.go:14:3: Error return value is not checked (errcheck)
+	g() //nolint, errcheck: x
+	 ^
+a.go:6:6: directive `//nolint errcheck //nolint:ALL,govet` should match `//nolint errcheck[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint errcheck //nolint:ALL,govet
+	    ^
+a.go:8:6: directive `//nolint errcheck // why: because` should match `//nolint errcheck[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint errcheck // why: because
+	    ^
+a.go:10:6: directive `//nolint -- why: because` should match `//nolint -- why[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint -- why: because
+	    ^
+a.go:12:6: directive `//nolint:errcheck why: because` should match `//nolint[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint:errcheck why: because
+	    ^
+a.go:14:6: directive `//nolint, errcheck: x` should match `//nolint, errcheck[:<comma-separated-linters>] [// <explanation>]` (nolintlint)
+	g() //nolint, errcheck: x
+	    ^
+7 issues:
+* errcheck: 2
+* nolintlint: 5

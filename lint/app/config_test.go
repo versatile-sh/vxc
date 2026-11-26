@@ -119,7 +119,7 @@ func TestNolintSuppressesAndUnusedIsOptIn(t *testing.T) {
 		t.Fatal(err)
 	}
 	out, _, _ = lint(dir)
-	if !strings.Contains(out, "m.go:6:1: warning: //nolint directive for no-init suppresses nothing") {
+	if !strings.Contains(out, "m.go:6:1: warning: directive `//nolint:no-init` is unused for linter \"no-init\"") {
 		t.Fatalf("out = %q", out)
 	}
 }

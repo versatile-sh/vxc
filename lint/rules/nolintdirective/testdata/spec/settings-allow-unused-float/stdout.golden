@@ -1,0 +1,8 @@
+a.go:26:6: directive `// nolint:errcheck` should be written without leading space as `//nolint:errcheck` (nolintlint)
+	g() // nolint:errcheck
+	    ^
+a.go:46:8: directive `// nolint` should be written without leading space as `//nolint` (nolintlint)
+	_ = 6 // nolint
+	      ^
+2 issues:
+* nolintlint: 2

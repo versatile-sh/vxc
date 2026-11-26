@@ -6,6 +6,8 @@ import (
 	"go/ast"
 	"go/token"
 	"math"
+	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -36,11 +38,26 @@ func read(comment string) (list string, bare, ok bool) {
 	return list, false, true
 }
 
+type name struct {
+	raw   string
+	rules []string
+}
+
 type entry struct {
-	pos   token.Position
-	all   bool
-	names []string
-	used  map[string]bool
+	pos       token.Position
+	text      string
+	blanks    string
+	malformed bool
+	inline    bool
+	filtered  bool
+	lint      bool
+	bare      bool
+	all       bool
+	names     []name
+	explained bool
+	usedAny   bool
+	usedAll   bool
+	usedName  []bool
 }
 
 type span struct {
@@ -54,9 +71,12 @@ type Index struct {
 	spans   []span
 }
 
-// Parse reads every //nolint directive of f. Each covers its comment block and, as in golangci-lint, the longest node
-// that starts on the next line at the column of the block; the package tests list the placement cases.
-func Parse(fset *token.FileSet, f *ast.File) *Index {
+// Parse is ParseSource reading the file named by fset from disk.
+func Parse(fset *token.FileSet, f *ast.File) *Index { return ParseSource(fset, f, nil) }
+
+// ParseSource reads every //nolint comment of f; those the golangci-lint filter honours cover their comment block and the
+// longest node on the next line at its column. src is the file's bytes, read from disk when nil.
+func ParseSource(fset *token.FileSet, f *ast.File, src []byte) *Index {
 	x := &Index{}
 	var found []*ast.Comment
 	blocks := map[*ast.Comment]block{}
@@ -72,26 +92,65 @@ func Parse(fset *token.FileSet, f *ast.File) *Index {
 			}
 		}
 	}
-	if len(found) == 0 {
-		return x
-	}
+	lines := newLines(fset, f, src)
 	want := make([]start, 0, len(found))
 	for _, c := range found {
 		want = append(want, blocks[c].next())
 	}
-	last := ends(fset, f, want)
-	for _, c := range found {
-		list, bare, _ := read(c.Text)
-		e := newEntry(fset.PositionFor(c.Pos(), false), list, bare)
-		x.entries = append(x.entries, e)
-		b := blocks[c]
-		to := b.to
-		if leaders[c] {
-			to = max(to, last[b.next()])
+	var last map[start]int
+	if len(found) > 0 {
+		last = ends(fset, f, want)
+	}
+	for _, cg := range f.Comments {
+		for _, c := range cg.List {
+			e := newEntry(fset.PositionFor(c.Pos(), false), c.Text)
+			if !e.lint && !e.filtered {
+				continue
+			}
+			e.inline = lines.inline(e.pos)
+			x.entries = append(x.entries, e)
+			b, ok := blocks[c]
+			if !ok {
+				continue
+			}
+			to := b.to
+			if leaders[c] {
+				to = max(to, last[b.next()])
+			}
+			x.spans = append(x.spans, span{b.from, to, e})
 		}
-		x.spans = append(x.spans, span{b.from, to, e})
 	}
 	return x
+}
+
+type lineText struct {
+	fset *token.FileSet
+	file *token.File
+	src  []byte
+	name string
+}
+
+func newLines(fset *token.FileSet, f *ast.File, src []byte) *lineText {
+	l := &lineText{fset: fset, src: src}
+	if tf := fset.File(f.Package); tf != nil {
+		l.file, l.name = tf, tf.Name()
+	}
+	return l
+}
+
+func (l *lineText) inline(p token.Position) bool {
+	if l.src == nil && l.name != "" {
+		l.src, _ = os.ReadFile(filepath.Clean(l.name))
+	}
+	if l.file == nil || l.src == nil || p.Line < 1 || p.Line > l.file.LineCount() {
+		return p.Column > 1
+	}
+	start := l.file.Offset(l.file.LineStart(p.Line))
+	end := start + p.Column - 1
+	if start < 0 || end > len(l.src) {
+		return p.Column > 1
+	}
+	return len(bytes.TrimLeft(l.src[start:end], " \t\xef\xbb\xbf")) > 0
 }
 
 type block struct{ from, to, col int }
@@ -100,18 +159,38 @@ func (b block) next() start { return start{b.to + 1, b.col} }
 
 type start struct{ line, col int }
 
-func newEntry(pos token.Position, list string, bare bool) *entry {
-	e := &entry{pos: pos, used: map[string]bool{}, all: bare}
-	for name := range strings.SplitSeq(list, ",") {
-		if name = strings.ToLower(strings.TrimSpace(name)); name == "all" {
-			e.all, e.names = true, nil
-			break
-		} else if name != "" {
-			e.names = append(e.names, resolve(name)...)
+func newEntry(pos token.Position, comment string) *entry {
+	text := strings.TrimSuffix(comment, "\r")
+	e := &entry{pos: pos, text: text}
+	var list string
+	listed := false
+	if m := candidate().FindStringSubmatch(text); m != nil {
+		e.lint, e.blanks = true, m[1]
+		if s := shape().FindStringSubmatch(text); s == nil {
+			e.malformed = true
+		} else {
+			e.explained = strings.TrimSpace(strings.TrimPrefix(s[2], "//")) != ""
+			list, listed, e.bare = s[1], true, s[1] == ""
 		}
 	}
+	if l, bare, ok := read(text); ok {
+		e.filtered, e.bare, list, listed = true, bare, l, true
+	}
+	if !listed {
+		return e
+	}
+	for raw := range strings.SplitSeq(list, ",") {
+		if raw = strings.TrimSpace(raw); raw != "" && !e.bare {
+			e.names = append(e.names, name{raw: raw, rules: resolve(strings.ToLower(raw))})
+			e.all = e.all || strings.EqualFold(raw, "all")
+		}
+	}
+	e.usedName = make([]bool, len(e.names))
 	return e
 }
+
+// Resolve returns the rule ids a //nolint name stands for: the vxlint rules behind a golangci-lint linter name, else the name.
+func Resolve(name string) []string { return resolve(name) }
 
 func resolve(name string) []string {
 	if ids, ok := aliases[name]; ok {
@@ -232,47 +311,68 @@ func (x *Index) Suppress(found []port.Finding) []port.Finding {
 	}
 	kept := found[:0:0]
 	for _, f := range found {
-		if !x.covers(f) {
+		if !x.credit(f) {
 			kept = append(kept, f)
 		}
 	}
 	return kept
 }
 
-func (x *Index) covers(f port.Finding) bool {
-	hit := false
+type match struct {
+	entry *entry
+	all   bool
+	names []int
+}
+
+func (x *Index) credit(f port.Finding) bool {
+	var inline, own []match
 	for _, s := range x.spans {
 		if f.Pos.Line < s.from || f.Pos.Line > s.to {
 			continue
 		}
-		if s.entry.all {
-			s.entry.used[""] = true
-			hit = true
+		m, ok := s.entry.matches(f.Rule)
+		if !ok {
+			continue
 		}
-		for _, n := range s.entry.names {
-			if n == f.Rule || slices.Contains(groups[n], f.Rule) || n == "staticcheck" && strings.HasPrefix(f.Rule, "SA") {
-				s.entry.used[n] = true
-				hit = true
-			}
+		if s.entry.inline {
+			inline = append(inline, m)
+		} else {
+			own = append(own, m)
+		}
+	}
+	hit := len(inline)+len(own) > 0
+	if len(inline) > 0 {
+		own = inline
+	}
+	for _, m := range own {
+		m.entry.usedAny = true
+		m.entry.usedAll = m.entry.usedAll || m.all
+		for _, i := range m.names {
+			m.entry.usedName[i] = true
 		}
 	}
 	return hit
 }
 
-// Unused returns a finding for every named directive of an active rule that suppressed nothing in Suppress. A bare or
-// "all" directive is never reported, because vxlint cannot see what other linters it silences.
-func (x *Index) Unused(active func(rule string) bool) []port.Finding {
-	var out []port.Finding
-	for _, e := range x.entries {
-		done := map[string]bool{}
-		for _, n := range e.names {
-			if active(n) && !e.used[n] && !done[n] {
-				done[n] = true
-				out = append(out, port.Finding{Pos: e.pos, Rule: Unused, Message: "//nolint directive for " + n + " suppresses nothing"})
+func (e *entry) matches(rule string) (match, bool) {
+	m := match{entry: e}
+	if e.bare {
+		m.all = true
+		return m, true
+	}
+	for i, n := range e.names {
+		if strings.EqualFold(n.raw, "all") {
+			m.all = true
+			continue
+		}
+		for _, r := range n.rules {
+			if r == rule || slices.Contains(groups[r], rule) || r == "staticcheck" && strings.HasPrefix(rule, "SA") {
+				m.names = append(m.names, i)
+				break
 			}
 		}
 	}
-	return out
+	return m, m.all || len(m.names) > 0
 }
 
 var mark, slashes = []byte("nolint"), []byte("//")
@@ -304,9 +404,14 @@ func Relevant(src []byte, running func(rule string) bool) bool {
 		if !ok {
 			continue
 		}
-		e := newEntry(token.Position{}, list, bare)
-		if e.all || slices.ContainsFunc(e.names, running) {
+		if bare {
 			return true
+		}
+		for raw := range strings.SplitSeq(list, ",") {
+			raw = strings.ToLower(strings.TrimSpace(raw))
+			if raw == "all" || slices.ContainsFunc(resolve(raw), running) {
+				return true
+			}
 		}
 	}
 }

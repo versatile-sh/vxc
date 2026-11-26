@@ -16,7 +16,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
-| syntax linters | 7 | 14 | 2 | 0 | 24 | 47 |
+| syntax linters | 8 | 14 | 1 | 0 | 24 | 47 |
 | typed linters | 6 | 35 | 0 | 0 | 27 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
@@ -39,7 +39,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | bodyclose | 185 | hosted | `typed bodyclose` | `github.com/timakin/bodyclose` | v0.0.0-20260723120731-857993a2939c | MIT | A | TypesInfo |  | yes |  | `check-consumption` read through `typed-options` |
 | gocritic | 185 | hosted | `typed gocritic` | `github.com/go-critic/go-critic` | v0.15.0 | MIT | A | TypesInfo |  |  |  | the 34 default checks and `enabled-checks`, `disabled-checks`, `enable-all`, `disable-all`, `enabled-tags`, `disabled-tags` and per-checker `settings` read through `typed-options`; ruleguard `rules` with `${config-path}` and `${base-path}` resolved by `run.relative-path-mode` when a `.golangci.yml` is read directly |
 | gosec | 173 | hosted | `typed gosec` | `github.com/securego/gosec/v2` | v2.29.0 | Apache-2.0 | C | TypesInfo | yes | yes |  | `includes`, `excludes`, `severity`, `confidence` (an invalid level warns and falls back to low, as golangci-lint does), `concurrency` (accepted, no effect in-process) and `config` (global and per-rule) read through `typed-options`; AST rules and SSA analyzers |
-| nolintlint | 170 | partial | `nolint-unused` | `github.com/golangci/golangci-lint/v2 (in-tree)` | v2.15.0 | GPL-3.0 | T | Syntax |  |  |  | unused directives, plus require-explanation and require-specific, with vxlint's wording for the unused ones (DIVERGENCES.md nolint-unused-text) |
+| nolintlint | 170 | native | `nolint-unused` | `github.com/golangci/golangci-lint/v2 (in-tree)` | v2.15.0 | GPL-3.0 | T | Syntax |  |  |  |  |
 | unparam | 164 | native | `typed unparam` | `mvdan.cc/unparam` | v0.0.0-20260823230713-2fa3d841b0c8 | BSD-3-Clause | A | TypesInfo |  | yes |  | `check-exported` read through `typed-options` |
 | whitespace | 164 | hosted | `typed whitespace` | `github.com/ultraware/whitespace` | v0.2.0 | MIT | A | Syntax |  |  |  | `multi-if` and `multi-func` read through `typed-options` |
 | gofumpt (formatter) | 153 | vxfmt | `vxfmt` | `mvdan.cc/gofumpt` | v0.12.0 | BSD-3-Clause | F | Syntax |  |  |  |  |

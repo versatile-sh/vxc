@@ -3,7 +3,6 @@ peers: golangci-lint
 category: finding
 tags: nolint nolint-unused
 rules: no-init nolint-unused
-diverge: golangci-lint=nolint-unused-text
 summary: an unused //nolint:gochecknoinits is reported
 -- go.mod --
 module example.com/m

@@ -20,14 +20,14 @@ func scenario(t *testing.T, header string) *Scenario {
 
 const base = "tool: vxlint\npeers: golangci-lint\nsummary: s\n"
 
-var tool = Tool{Name: "vxlint", Self: Side{Name: "vxlint"}, Peers: []Side{{Name: "golangci-lint"}}, Rewrites: map[string]func(string) string{"nolint-unused-text": NolintText}}
+var tool = Tool{Name: "vxlint", Self: Side{Name: "vxlint"}, Peers: []Side{{Name: "golangci-lint"}}, Rewrites: map[string]func(string) string{"text-rewrite": func(line string) string { return strings.ReplaceAll(line, "theirs", "mine") }}}
 
 func TestJudge(t *testing.T) {
 	finding := Observation{Class: Findings, Lines: []string{"a.go:1:1: x"}}
 	other := Observation{Class: Findings, Lines: []string{"a.go:2:1: x"}}
 	clean := Observation{Class: Clean}
 	failed := Observation{Class: Errored, Reason: "a.go:1:1: expected ')'"}
-	listed := map[string]bool{"type-errors": true, "nolint-unused-text": true}
+	listed := map[string]bool{"type-errors": true, "text-rewrite": true}
 	for _, c := range []struct {
 		name, header string
 		mine, theirs Observation
@@ -51,15 +51,15 @@ func TestJudge(t *testing.T) {
 		{"stale divergence", "category: edge\ndiverge: golangci-lint=type-errors\nclass: vxlint=findings golangci-lint=findings", finding, finding, Fail},
 		{"unlisted divergence id", "category: edge\ndiverge: golangci-lint=nope\nclass: vxlint=findings golangci-lint=error", finding, failed, Fail},
 		{
-			"rewrite divergence", "category: finding\ndiverge: golangci-lint=nolint-unused-text",
-			Observation{Class: Findings, Lines: []string{"a.go:3:9: //nolint directive for no-init suppresses nothing"}},
-			Observation{Class: Findings, Lines: []string{"a.go:3:9: directive `//nolint:gochecknoinits` is unused for linter \"gochecknoinits\""}},
+			"rewrite divergence", "category: finding\ndiverge: golangci-lint=text-rewrite",
+			Observation{Class: Findings, Lines: []string{"a.go:3:9: mine"}},
+			Observation{Class: Findings, Lines: []string{"a.go:3:9: theirs"}},
 			Divergent,
 		},
 		{
-			"rewrite divergence that differs elsewhere", "category: finding\ndiverge: golangci-lint=nolint-unused-text",
-			Observation{Class: Findings, Lines: []string{"a.go:3:9: //nolint directive for no-init suppresses nothing"}},
-			Observation{Class: Findings, Lines: []string{"a.go:4:9: directive `//nolint:gochecknoinits` is unused for linter \"gochecknoinits\""}},
+			"rewrite divergence that differs elsewhere", "category: finding\ndiverge: golangci-lint=text-rewrite",
+			Observation{Class: Findings, Lines: []string{"a.go:3:9: mine"}},
+			Observation{Class: Findings, Lines: []string{"a.go:4:9: theirs"}},
 			Fail,
 		},
 	} {
@@ -114,18 +114,6 @@ func TestLoadRejectsDuplicates(t *testing.T) {
 	}
 	if _, err := Load(dir); err == nil || !strings.Contains(err.Error(), "same files") {
 		t.Errorf("Load = %v, want a duplicate error", err)
-	}
-}
-
-func TestNolintTextLeavesOtherLinesAlone(t *testing.T) {
-	for in, want := range map[string]string{
-		"a.go:1:2: directive `//nolint:forbidigo // why` is unused for linter \"forbidigo\"": "a.go:1:2: //nolint directive for forbid-call suppresses nothing",
-		"a.go:1:2: directive `//nolint:foo` is unused for linter \"foo\"":                    "a.go:1:2: //nolint directive for foo suppresses nothing",
-		"a.go:1:2: don't use `init` function":                                                "a.go:1:2: don't use `init` function",
-	} {
-		if got := NolintText(in); got != want {
-			t.Errorf("NolintText(%q) = %q, want %q", in, got, want)
-		}
 	}
 }
 

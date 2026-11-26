@@ -3,7 +3,6 @@ peers: golangci-lint
 category: finding
 tags: nolint nolint-unused
 rules: deny-import nolint-unused
-diverge: golangci-lint=nolint-unused-text
 summary: an unused //nolint:depguard is reported
 -- go.mod --
 module example.com/m

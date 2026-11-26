@@ -1,4 +1,4 @@
 {
   "version": "2",
-  "linters": {"default": "none", "enable": ["nolintlint", "gochecknoinits"]}
+  "linters": {"default": "none", "enable": ["godoclint", "gochecknoinits"]}
 }

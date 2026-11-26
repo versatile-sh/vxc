@@ -26,9 +26,8 @@ var Linters = map[string]string{"no-init": "gochecknoinits", "forbid-call": "for
 var VlintRules = []string{"doc-comment", "adr-ref", "clock-seam", "env-root", "layout"}
 
 var (
-	location     = regexp.MustCompile(`^(\S+\.go):(\d+):(\d+): (.*)$`)
-	crashed      = regexp.MustCompile(`(?m)^(panic: |fatal error: |goroutine \d+ \[)`)
-	nolintUnused = regexp.MustCompile("^directive `.*` is unused for linter \"([a-z0-9]+)\"$")
+	location = regexp.MustCompile(`^(\S+\.go):(\d+):(\d+): (.*)$`)
+	crashed  = regexp.MustCompile(`(?m)^(panic: |fatal error: |goroutine \d+ \[)`)
 )
 
 type ran struct {
@@ -272,27 +271,6 @@ var compilerLine = regexp.MustCompile(`^\./(\S+?):(\d+:\d+): (.*)$`)
 func golangciCache(s *Scenario) string {
 	h := sha256.Sum256([]byte(strings.Join(s.Env, "\x00")))
 	return filepath.Join(os.TempDir(), "vxc-conform-golangci-"+hex.EncodeToString(h[:8]))
-}
-
-// NolintText rewrites a nolintlint unused-directive message into the text of vxlint's nolint-unused rule.
-func NolintText(line string) string {
-	pos, msg, ok := strings.Cut(line, ": directive `")
-	if !ok {
-		return line
-	}
-	if m := nolintUnused.FindStringSubmatch("directive `" + msg); m != nil {
-		return pos + ": //nolint directive for " + ruleOf(m[1]) + " suppresses nothing"
-	}
-	return line
-}
-
-func ruleOf(linter string) string {
-	for rule, l := range Linters {
-		if l == linter {
-			return rule
-		}
-	}
-	return linter
 }
 
 // Vlint is the vlint side: one flag per rule ported from it. Exit 3 is findings; of its load errors, the first one

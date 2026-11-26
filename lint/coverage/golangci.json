@@ -2184,9 +2184,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 170,
-   "status": "partial",
+   "status": "native",
    "vxlint": "nolint-unused",
-   "note": "unused directives, plus require-explanation and require-specific, with vxlint's wording for the unused ones (DIVERGENCES.md nolint-unused-text)"
+   "note": ""
   },
   {
    "name": "gci",

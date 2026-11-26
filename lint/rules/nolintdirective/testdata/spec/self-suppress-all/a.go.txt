@@ -1,0 +1,28 @@
+package p
+
+import "fmt"
+
+func g() error { return nil }
+
+func pf(f string, a ...any) string { return fmt.Sprintf(f, a...) }
+
+//nolint:nolintlint,all
+func a() {
+	_ = 2
+		//nolint
+	_ = pf("%d", "x")
+	_ = 1 //nolint:errcheck
+}
+
+//nolint:nolintlint,errcheck
+func b() {
+	_ = 2
+		//nolint
+	_ = pf("%d", "x")
+	_ = 1 //nolint:errcheck
+}
+
+//nolint:all,nolintlint
+func c() {
+	_ = 1 //nolint:errcheck
+}

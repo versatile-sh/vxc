@@ -18,7 +18,7 @@ func TestNolintlintOptionsReadThrough(t *testing.T) {
 		{"no options judges nothing but unused", "      allow-unused: false\n", nil, []string{"should provide explanation", "should mention specific"}},
 		{"require-specific", "      allow-unused: true\n      require-specific: true\n",
 			[]string{"m.go:5:13: directive `//nolint` should mention specific linter such as `//nolint:my-linter`", "m.go:11:13: directive `//nolint:all,gochecknoinits` should mention specific linter"},
-			[]string{"should provide explanation", "suppresses nothing"}},
+			[]string{"should provide explanation", "is unused"}},
 		{"require-explanation", "      allow-unused: true\n      require-explanation: true\n",
 			[]string{"m.go:3:16: directive `//nolint:gochecknoinits` should provide explanation such as `//nolint:gochecknoinits // this is why`", "m.go:5:13: directive `//nolint` should provide explanation such as `//nolint // this is why`"},
 			[]string{"m.go:7:", "should mention specific"}},
@@ -56,7 +56,7 @@ const typedSource = "package m\n\nimport \"os\"\n\nfunc init() { os.Remove(\"x\"
 
 func TestNolintlintStyleOncePerFinding(t *testing.T) {
 	dir := module(t)
-	write(t, dir, map[string]string{".golangci.yml": typedHead, "m.go": typedSource})
+	write(t, dir, map[string]string{".golangci.yml": typedHead, "m.go": typedSource, "use.go": "package m\n"})
 	exe := filepath.Join(t.TempDir(), "vxlint-typed")
 	if b, err := exec.Command("go", "build", "-buildvcs=false", "-o", exe, "github.com/versatile-sh/vxc/lint/cmd/vxlint-typed").CombinedOutput(); err != nil {
 		t.Fatalf("build: %v: %s", err, b)
@@ -65,8 +65,8 @@ func TestNolintlintStyleOncePerFinding(t *testing.T) {
 	if failed(err) {
 		t.Fatalf("%v: %s", err, errOut)
 	}
-	if n := strings.Count(out, "directive `"); n != 3 {
-		t.Errorf("style findings = %d, want 3 (one each):\n%s", n, out)
+	if n := strings.Count(out, "directive `"); n != 4 {
+		t.Errorf("style findings = %d, want 4 (one each):\n%s", n, out)
 	}
 }
 
@@ -74,7 +74,7 @@ func TestNolintlintStyleWithOnlyTypedLinters(t *testing.T) {
 	dir := module(t)
 	cfg := strings.Replace(typedHead, "[errcheck, gochecknoinits, nolintlint]", "[errcheck, nolintlint]", 1)
 	src := "package m\n\nimport \"os\"\n\nfunc a() { os.Remove(\"x\") } //nolint:errcheck\n\nfunc b() {} //nolint\n\nfunc c() {} //nolint:all\n"
-	write(t, dir, map[string]string{".golangci.yml": cfg, "m.go": src})
+	write(t, dir, map[string]string{".golangci.yml": cfg, "m.go": src, "use.go": "package m\n"})
 	exe := filepath.Join(t.TempDir(), "vxlint-typed")
 	if b, err := exec.Command("go", "build", "-buildvcs=false", "-o", exe, "github.com/versatile-sh/vxc/lint/cmd/vxlint-typed").CombinedOutput(); err != nil {
 		t.Fatalf("build: %v: %s", err, b)
@@ -83,8 +83,8 @@ func TestNolintlintStyleWithOnlyTypedLinters(t *testing.T) {
 	if failed(err) {
 		t.Fatalf("%v: %s", err, errOut)
 	}
-	if n := strings.Count(out, "directive `"); n != 5 {
-		t.Errorf("style findings = %d, want 5 (one each):\n%s", n, out)
+	if n := strings.Count(out, "directive `"); n != 7 {
+		t.Errorf("style findings = %d, want 7 (one each):\n%s", n, out)
 	}
 }
 
