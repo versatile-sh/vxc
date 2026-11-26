@@ -20,7 +20,7 @@ import (
 )
 
 // Linters maps a vxlint rule to the golangci-lint linter it ports.
-var Linters = map[string]string{"no-init": "gochecknoinits", "forbid-call": "forbidigo", "deny-import": "depguard", "nolint-unused": "nolintlint"}
+var Linters = map[string]string{"no-init": "gochecknoinits", "forbid-call": "forbidigo", "deny-import": "depguard", "nolint-unused": "nolintlint", "blank-assign": "dogsled", "max-line-length": "lll", "decl-groups": "grouper", "file-header": "goheader", "gosmopolitan": "gosmopolitan", "named-result": "nonamedreturns", "import-policy": "depguard"}
 
 // VlintRules are the vxlint rules ported from vlint, each run there with the flag of its name without dashes.
 var VlintRules = []string{"doc-comment", "adr-ref", "clock-seam", "env-root", "layout"}

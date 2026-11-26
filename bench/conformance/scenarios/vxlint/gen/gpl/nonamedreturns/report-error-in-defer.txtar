@@ -1,0 +1,45 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: gpl-parity read-through
+summary: setting nonamedreturns/report-error-in-defer
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nonamedreturns]
+  settings:
+    nonamedreturns:
+      report-error-in-defer: true
+  exclusions:
+    generated: disable
+output:
+  formats:
+    text:
+      path: stdout
+      print-issued-lines: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- a.go --
+package m
+
+import "errors"
+
+func A() (n int) { return 1 }
+
+func B() (err error) { return errors.New("x") }
+
+func C() (err error) {
+	defer func() { err = nil }()
+	return nil
+}
+
+func D() (_ int) { return 1 }
+
+func E() (int, error) { return 0, nil }

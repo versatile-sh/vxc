@@ -58,7 +58,7 @@ func TestConfigFiles(t *testing.T) {
 		cfg("full-parse of the wrong type", "full-parse: maybe\n", "."),
 		{name: "empty config file is the defaults", files: map[string]string{"m.go": undoc, ".vxlint.yml": ""}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"m.go:3:6"}},
 		{name: "config of only comments is the defaults", files: map[string]string{"m.go": undoc, ".vxlint.yml": "# nothing\n"}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"m.go:3:6"}},
-		{name: "config naming a missing file", files: map[string]string{"m.go": undoc}, args: []string{"-config", "missing.yml", "."}, exit: 2, stderr: []string{"missing.yml", "no such file"}},
+		{name: "config naming a missing file", files: map[string]string{"m.go": undoc}, args: []string{"-config", "missing.yml", "."}, exit: 3, stderr: []string{"missing.yml", "no such file"}},
 		{name: "config path that is a directory", files: map[string]string{"m.go": undoc, "cfg/x": "y"}, args: []string{"-config", "cfg", "."}, exit: 2, stderr: []string{"cfg"}},
 		{name: "invalid config is ignored with -no-config", files: map[string]string{"m.go": undoc, ".vxlint.yml": "rules:\n\tbad\n"}, args: []string{"-no-config", "-rules", docRule, "."}, exit: 1, stdout: []string{"m.go:3:6"}},
 		{name: "error line is the line of the problem", files: map[string]string{"m.go": undoc, ".vxlint.yml": "rules:\n  doc-comment: error\n  nope: off\n"}, args: []string{"."}, exit: 2, stderr: []string{`.vxlint.yml:3: unknown rule "nope"`}},

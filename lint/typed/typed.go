@@ -18,6 +18,7 @@ import (
 	"sync/atomic"
 
 	"golang.org/x/tools/go/analysis"
+	"honnef.co/go/tools/config"
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/port"
@@ -48,19 +49,20 @@ func AllLevers() Levers {
 // Options configures one run. A nil Store runs without a cache; DepStore keeps GOROOT and module-cache packages apart.
 // Version and Settings salt every key; Budget caps the source checked at once (0: none); Hosted names ported checks kept hosted.
 type Options struct {
-	Dir       string
-	Patterns  []string
-	Analyzers []Analyzer
-	Loader    Loader
-	Store     cache.Store
-	DepStore  cache.Store
-	Workers   int
-	Version   string
-	Levers    Levers
-	Budget    int64
-	Universe  *Universe
-	Settings  string
-	Hosted    []string
+	Dir         string
+	Patterns    []string
+	Analyzers   []Analyzer
+	Loader      Loader
+	Store       cache.Store
+	DepStore    cache.Store
+	Workers     int
+	Version     string
+	Levers      Levers
+	Budget      int64
+	Universe    *Universe
+	Settings    string
+	Hosted      []string
+	Staticcheck *config.Config
 
 	goMod string
 }
@@ -91,6 +93,9 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 		return Result{}, errors.New("no typed analyzer selected")
 	}
 	opts.Analyzers, opts.Settings = ported(opts)
+	if opts.Staticcheck != nil {
+		opts.Settings += fmt.Sprintf(";staticcheck:%+v", *opts.Staticcheck)
+	}
 	end := listSpan.Start()
 	env, pkgs, err := opts.Loader.Load(ctx, opts.Dir, opts.Patterns)
 	end()
@@ -180,7 +185,7 @@ type graph struct {
 }
 
 func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
-	g := &graph{env: env, opts: opts, byID: map[string]*node{}, report: map[*analysis.Analyzer]string{}, budget: newBudget(opts.Budget), fset: token.NewFileSet(), confs: newConfDigests()}
+	g := &graph{env: env, opts: opts, byID: map[string]*node{}, report: map[*analysis.Analyzer]string{}, budget: newBudget(opts.Budget), fset: token.NewFileSet(), confs: newConfDigests(opts.Staticcheck == nil)}
 	var enabled []*analysis.Analyzer
 	for _, a := range opts.Analyzers {
 		enabled = append(enabled, a.Analyzer)
