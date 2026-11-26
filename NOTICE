@@ -305,3 +305,9 @@ minus the SQL builder checks (off in the hosted configuration), and lint/typed/n
 testdata/, with the expectation notes rewritten. The reports, messages and positions are unchanged; changed is that the
 analyzer is one package with the settings it reads, unexported, and that the settings of golangci-lint are decoded from
 the typed settings. The licence text is in lint/typed/native/unqueryvet/LICENSE.
+lint/typed/native/maintidx/ is the maintidx linter of github.com/yagipy/maintidx v1.0.0 (https://github.com/yagipy/maintidx),
+MIT License, Copyright (c) 2021 Hiroyuki Yagihashi, with its pkg/cyc and pkg/halstvol folded into the package. The
+reports, messages and positions are unchanged; changed is that the under setting is closed over by each analyzer instead
+of set on a package-level flag, and the unused debug printer is dropped. The upstream module ships no testdata, so
+lint/typed/native/testdata/upstream/maintidx/ is a fixture written for this port. The licence text is in
+lint/typed/native/maintidx/LICENSE.

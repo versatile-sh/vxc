@@ -1,0 +1,4 @@
+maintidx p/p.go:11:1..0: "Function name: trivial, Cyclomatic Complexity: 1, Halstead Volume: 34.87, Maintainability Index: 78" category="" url=""
+maintidx p/p.go:15:1..0: "Function name: tangled, Cyclomatic Complexity: 18, Halstead Volume: 1017.70, Maintainability Index: 40" category="" url=""
+maintidx p/p.go:61:1..0: "Function name: describe, Cyclomatic Complexity: 2, Halstead Volume: 118.94, Maintainability Index: 68" category="" url=""
+maintidx p/p.go:68:1..0: "Function name: sprawling, Cyclomatic Complexity: 211, Halstead Volume: 22947.66, Maintainability Index: 0" category="" url=""
