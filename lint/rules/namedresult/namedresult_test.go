@@ -2,6 +2,7 @@ package namedresult_test
 
 import (
 	"fmt"
+	"go/ast"
 	"go/parser"
 	"go/token"
 	"os"
@@ -22,7 +23,7 @@ func check(tb testing.TB, o namedresult.Options, src string) []string {
 		tb.Fatal(err)
 	}
 	var out []string
-	namedresult.Rule{}.Configure(o).Check(port.File{AST: f, Src: []byte(src), Path: "a.go"}, func(pos token.Pos, format string, args ...any) {
+	namedresult.Rule{}.Configure(o).Check(port.File{AST: f, Generated: ast.IsGenerated(f), Src: []byte(src), Path: "a.go"}, func(pos token.Pos, format string, args ...any) {
 		p := fset.Position(pos)
 		out = append(out, fmt.Sprintf("%d:%d %s", p.Line, p.Column, fmt.Sprintf(format, args...)))
 	})

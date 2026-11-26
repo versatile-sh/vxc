@@ -47,7 +47,7 @@ func (r *DeferRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failure {
 	}
 	w := lintDeferRule{onFailure: onFailure, allow: r.allow}
 
-	ast.Walk(w, file.AST)
+	ast.Walk(&w, file.AST)
 
 	return failures
 }
@@ -96,7 +96,7 @@ type lintDeferRule struct {
 	allow      map[string]bool
 }
 
-func (w lintDeferRule) Visit(node ast.Node) ast.Visitor {
+func (w *lintDeferRule) Visit(node ast.Node) ast.Visitor {
 	switch n := node.(type) {
 	case *ast.ForStmt:
 		w.visitSubtree(n.Body, w.inADefer, true, w.inAFuncLit)
@@ -175,7 +175,7 @@ func (w lintDeferRule) visitSubtree(n ast.Node, inADefer, inALoop bool, inAFuncL
 		inAFuncLit: inAFuncLit,
 		allow:      w.allow,
 	}
-	ast.Walk(nw, n)
+	ast.Walk(&nw, n)
 }
 
 func (w lintDeferRule) newFailure(msg string, node ast.Node, confidence float64, cat lint.FailureCategory, subcase string) {

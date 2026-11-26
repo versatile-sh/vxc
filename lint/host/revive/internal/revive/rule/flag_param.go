@@ -43,7 +43,7 @@ func (*FlagParamRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failure {
 		}
 
 		cv := conditionVisitor{boolParams, fd, onFailure}
-		ast.Walk(cv, fd.Body)
+		ast.Walk(&cv, fd.Body)
 	}
 
 	return failures
@@ -60,7 +60,7 @@ type conditionVisitor struct {
 	onFailure func(lint.Failure)
 }
 
-func (w conditionVisitor) Visit(node ast.Node) ast.Visitor {
+func (w *conditionVisitor) Visit(node ast.Node) ast.Visitor {
 	ifStmt, ok := node.(*ast.IfStmt)
 	if !ok {
 		return w

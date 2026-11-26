@@ -20,7 +20,7 @@ func (*BareReturnRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failure {
 	}
 
 	w := lintBareReturnRule{onFailure: onFailure}
-	ast.Walk(w, file.AST)
+	ast.Walk(&w, file.AST)
 	return failures
 }
 
@@ -33,7 +33,7 @@ type lintBareReturnRule struct {
 	onFailure func(lint.Failure)
 }
 
-func (w lintBareReturnRule) Visit(node ast.Node) ast.Visitor {
+func (w *lintBareReturnRule) Visit(node ast.Node) ast.Visitor {
 	switch n := node.(type) {
 	case *ast.FuncDecl:
 		w.checkFunc(n.Type.Results, n.Body)
@@ -52,14 +52,14 @@ func (w lintBareReturnRule) checkFunc(results *ast.FieldList, body *ast.BlockStm
 	}
 
 	brf := bareReturnFinder(w)
-	ast.Walk(brf, body)
+	ast.Walk(&brf, body)
 }
 
 type bareReturnFinder struct {
 	onFailure func(lint.Failure)
 }
 
-func (w bareReturnFinder) Visit(node ast.Node) ast.Visitor {
+func (w *bareReturnFinder) Visit(node ast.Node) ast.Visitor {
 	_, ok := node.(*ast.FuncLit)
 	if ok {
 		// skip analyzing function literals

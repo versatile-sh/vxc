@@ -35,7 +35,7 @@ type unexportablenamingLinter struct {
 	onFailure func(lint.Failure)
 }
 
-func (unl unexportablenamingLinter) Visit(node ast.Node) ast.Visitor {
+func (unl *unexportablenamingLinter) Visit(node ast.Node) ast.Visitor {
 	switch n := node.(type) {
 	case *ast.FuncDecl:
 		unl.lintFunction(n.Type, n.Body)
@@ -86,7 +86,7 @@ func (unl unexportablenamingLinter) lintFunction(ft *ast.FuncType, body *ast.Blo
 	unl.lintFields(ft.Results)
 
 	if body != nil {
-		ast.Walk(unl, body)
+		ast.Walk(&unl, body)
 	}
 }
 

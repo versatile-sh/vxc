@@ -3,8 +3,6 @@
 package envroot
 
 import (
-	"go/ast"
-
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/golang/shallow"
 	"github.com/versatile-sh/vxc/lint/rules/internal/module"
@@ -56,7 +54,7 @@ func (r Rule) Visitor() shallow.Visitor {
 
 // Bodies asks for the bodies that use a name of the os package, when the rule applies to the file.
 func (r Rule) Bodies(f port.File) port.Need {
-	if !r.applies(f, ast.IsGenerated(f.AST), f.AST.Name.Name) {
+	if !r.applies(f, f.Generated, f.AST.Name.Name) {
 		return port.Need{}
 	}
 	return port.Need{Uses: scope.Wants(f.AST, "os", reads)}

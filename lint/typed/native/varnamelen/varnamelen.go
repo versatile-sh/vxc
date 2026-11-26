@@ -3,10 +3,12 @@
 package varnamelen
 
 import (
+	"cmp"
 	"fmt"
 	"go/ast"
 	"go/token"
 	"go/types"
+	"slices"
 	"sort"
 	"strings"
 
@@ -192,7 +194,8 @@ func (c *checker) ignoredDecl(match func(declaration) bool) bool {
 }
 
 func (c *checker) checkVariables(pass *analysis.Pass, varToDist map[variable]int) {
-	for vari, dist := range varToDist {
+	for _, vari := range inReportOrder(varToDist) {
+		dist := varToDist[vari]
 		if c.ignoredName(vari.name) {
 			continue
 		}
@@ -231,7 +234,8 @@ func (c *checker) checkVariables(pass *analysis.Pass, varToDist map[variable]int
 }
 
 func (c *checker) checkParams(pass *analysis.Pass, paramToDist map[parameter]int) {
-	for param, dist := range paramToDist {
+	for _, param := range inReportOrder(paramToDist) {
+		dist := paramToDist[param]
 		if c.ignoredName(param.name) {
 			continue
 		}
@@ -253,7 +257,8 @@ func (c *checker) checkParams(pass *analysis.Pass, paramToDist map[parameter]int
 }
 
 func (c *checker) checkReturns(pass *analysis.Pass, returnToDist map[parameter]int) {
-	for returnValue, dist := range returnToDist {
+	for _, returnValue := range inReportOrder(returnToDist) {
+		dist := returnToDist[returnValue]
 		if c.ignoredName(returnValue.name) {
 			continue
 		}
@@ -271,7 +276,8 @@ func (c *checker) checkReturns(pass *analysis.Pass, returnToDist map[parameter]i
 }
 
 func (c *checker) checkTypeParams(pass *analysis.Pass, paramToDist map[typeParam]int) {
-	for param, dist := range paramToDist {
+	for _, param := range inReportOrder(paramToDist) {
+		dist := paramToDist[param]
 		if c.ignoredName(param.name) {
 			continue
 		}
@@ -764,4 +770,36 @@ func (n *namer) short(typ types.Type) string {
 
 	n.memo[typ] = typStr
 	return typStr
+}
+
+type reportKey interface {
+	comparable
+	at() (token.Pos, string)
+}
+
+func (v variable) at() (token.Pos, string) {
+	if v.assign != nil {
+		return v.assign.Pos(), v.name
+	}
+	return v.valueSpec.Pos(), v.name
+}
+
+func (p parameter) at() (token.Pos, string) { return p.field.Pos(), p.name }
+
+func (p typeParam) at() (token.Pos, string) { return p.field.Pos(), p.name }
+
+func inReportOrder[K reportKey](m map[K]int) []K {
+	keys := make([]K, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	slices.SortFunc(keys, func(a, b K) int {
+		pa, na := a.at()
+		pb, nb := b.at()
+		if c := cmp.Compare(pa, pb); c != 0 {
+			return c
+		}
+		return strings.Compare(nb, na)
+	})
+	return keys
 }

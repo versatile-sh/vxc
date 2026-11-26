@@ -4,8 +4,10 @@ package revive
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"reflect"
+	"slices"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
@@ -100,7 +102,8 @@ func reviveRules(c lint.Config) ([]lint.Rule, error) {
 		known[r.Name()] = r
 	}
 	var out []lint.Rule
-	for name, rc := range c.Rules {
+	for _, name := range slices.Sorted(maps.Keys(c.Rules)) {
+		rc := c.Rules[name]
 		proto, ok := known[name]
 		if !ok && name == "imports-blacklist" {
 			proto, ok = known["imports-blocklist"]

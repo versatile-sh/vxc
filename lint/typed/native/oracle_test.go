@@ -220,7 +220,7 @@ func run(t *testing.T, dir string, loader typed.Loader, as []typed.Analyzer) typ
 	return res
 }
 
-type fixture struct{ set, check, version, dir string }
+type fixture struct{ set, check, version, dir, flags string }
 
 func fixtures(t *testing.T) []fixture {
 	t.Helper()
@@ -233,8 +233,22 @@ func fixtures(t *testing.T) []fixture {
 		check := filepath.Dir(d)
 		out = append(out, fixture{set: filepath.Base(filepath.Dir(check)), check: filepath.Base(check), version: filepath.Base(d), dir: d})
 	}
+	flagged, err := filepath.Glob(filepath.Join("testdata", "*", "*", "*", "go*"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range flagged {
+		if !goVersion.MatchString(filepath.Base(d)) {
+			continue
+		}
+		flags := filepath.Dir(d)
+		check := filepath.Dir(flags)
+		out = append(out, fixture{set: filepath.Base(filepath.Dir(check)), check: filepath.Base(check), version: filepath.Base(d), dir: d, flags: filepath.Base(flags)})
+	}
 	return out
 }
+
+var goVersion = regexp.MustCompile(`^go[0-9.]+$`)
 
 func (f fixture) module(t *testing.T) string {
 	t.Helper()
@@ -390,9 +404,58 @@ var variants = []variant{
 	{"varnamelen-options", map[string]map[string]any{"varnamelen": {"check-receiver": true, "check-return": true, "check-type-param": true, "ignore-names": []any{"err", "x"}, "ignore-decls": []any{"ok bool"}, "max-distance": 2, "min-name-length": 2, "ignore-type-assert-ok": true, "ignore-map-index-ok": true, "ignore-chan-recv-ok": true}}},
 }
 
+var flagsetVariants = []variant{
+	{"switch-mapliteral", map[string]map[string]any{"exhaustive": {"check": []any{"switch", "mapliteral"}}}},
+	{"switch-mapliteral-enforce", map[string]map[string]any{"exhaustive": {"check": []any{"switch", "mapliteral"}, "explicit-exhaustive": true}}},
+	{"switch-default", map[string]map[string]any{"exhaustive": {"check": []any{"switch"}, "default-signifies-exhaustive": true}}},
+	{"switch-defrequire", map[string]map[string]any{"exhaustive": {"check": []any{"switch"}, "default-case-required": true}}},
+	{"switch", map[string]map[string]any{"exhaustive": {"check": []any{"switch"}}}},
+	{"switch-mapliteral-pattern", map[string]map[string]any{"exhaustive": {
+		"check":            []any{"switch", "mapliteral"},
+		"ignore-types":     []any{"t1", `^example.com/test/check/swtch/pattern\.P3$`, `^example.com/test/check/swtch/typ\.M1$`, `^example.com/test/check/swtch/pattern\.a2$`},
+		"ignore-constants": []any{`^example.com/test/check/swtch/pattern\.x2+$`, `^example.com/test/check/swtch/pattern\.Y0$`, `^example.com/test/check/swtch/typnew\.Z3$`},
+	}}},
+	{"switch-mapliteral-includetype", map[string]map[string]any{"exhaustive": {
+		"check":            []any{"switch", "mapliteral"},
+		"only-types":       []any{"t1", `^example.com/test/check/swtch/pattern/includetype\.P3$`, `^example.com/test/check/swtch/typ\.M1$`, `^example.com/test/check/swtch/pattern/includetype\.a2$`},
+		"ignore-constants": []any{`typ\.V0$`, `typ\.V4$`},
+	}}},
+	{"mapliteral-enforce", map[string]map[string]any{"exhaustive": {"check": []any{"mapliteral"}, "explicit-exhaustive": true}}},
+	{"typeswitch", map[string]map[string]any{"exhaustive": {"check": []any{"typeswitch"}}}},
+	{"typeswitch-default", map[string]map[string]any{"exhaustive": {"check": []any{"typeswitch"}, "default-signifies-exhaustive": true}}},
+	{"typeswitch-pattern", map[string]map[string]any{"exhaustive": {
+		"check":        []any{"typeswitch"},
+		"ignore-types": []any{`^example.com/test/check/typeswitch/pattern\.i$`, `^example.com/test/check/typeswitch/pattern\.j$`, `^example.com/test/check/typeswitch/pattern\.a2$`},
+	}}},
+	{"typeswitch-gostd", map[string]map[string]any{"exhaustive": {"check": []any{"typeswitch"}}}},
+	{"switch-typeswitch-doc", map[string]map[string]any{"exhaustive": {"check": []any{"switch", "typeswitch"}}}},
+}
+
+var flagsetChecks = map[string]bool{"exhaustive": true}
+
+func ownFlagset(own map[string]int, check string) bool {
+	for k, v := range own {
+		if v > 0 && strings.HasPrefix(k, check+".") {
+			return true
+		}
+	}
+	return false
+}
+
+func flagsetRuns(t *testing.T, name string) []variant {
+	t.Helper()
+	for _, v := range flagsetVariants {
+		if v.name == name {
+			return []variant{v}
+		}
+	}
+	t.Fatalf("no flag set %q is ported to the oracle", name)
+	return nil
+}
+
 var variantPairs = func() map[string][]pair {
 	out := map[string][]pair{}
-	for _, v := range variants {
+	for _, v := range append(slices.Clone(variants), flagsetVariants...) {
 		as, err := typed.Select(slices.Sorted(maps.Keys(v.settings)))
 		if err == nil {
 			as, err = typed.Configure(as, v.settings)
@@ -517,7 +580,11 @@ func TestPortedChecksMatchTheHostedOnesOnTestData(t *testing.T) {
 	t.Run("fixtures", func(t *testing.T) {
 		t.Parallel()
 		for _, f := range fixtures(t) {
-			for _, r := range runs {
+			fixtureRuns := runs
+			if f.flags != "" {
+				fixtureRuns = flagsetRuns(t, f.flags)
+			}
+			for _, r := range fixtureRuns {
 				if r.settings != nil && r.settings[f.check] == nil {
 					continue
 				}
@@ -548,13 +615,13 @@ func TestPortedChecksMatchTheHostedOnesOnTestData(t *testing.T) {
 	})
 	t.Cleanup(func() {
 		names := typed.Ported()
-		for _, r := range variants {
+		for _, r := range append(slices.Clone(variants), flagsetVariants...) {
 			for n := range r.settings {
 				names = append(names, n+"."+r.name)
 			}
 		}
 		for _, n := range names {
-			if own[n] == 0 {
+			if own[n] == 0 && (!flagsetChecks[n] || !ownFlagset(own, n)) {
 				t.Errorf("the hosted %s reported nothing on its own test data of upstream under testdata/upstream: nothing was compared", n)
 			}
 			t.Logf("%s: %d diagnostics compared on its own upstream test data", n, own[n])

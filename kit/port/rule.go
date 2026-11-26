@@ -22,13 +22,14 @@ type Finding struct {
 // File is one parsed source file handed to a syntax rule; Path is as read, Src the bytes AST was parsed from, and Rel
 // the package directory relative to the module root ("" at the root), meaningful only when PkgPath is set.
 type File struct {
-	AST     *ast.File
-	Src     []byte
-	Test    bool
-	Path    string
-	PkgPath string
-	Rel     string
-	Module  string
+	AST       *ast.File
+	Src       []byte
+	Test      bool
+	Generated bool
+	Path      string
+	PkgPath   string
+	Rel       string
+	Module    string
 }
 
 // Report records one finding at a position of the file being checked.

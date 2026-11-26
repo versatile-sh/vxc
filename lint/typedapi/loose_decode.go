@@ -49,7 +49,8 @@ func loosen(t reflect.Type, v any, key string) (any, error) {
 		}
 		out := maps.Clone(m)
 		for k, e := range m {
-			ft, ok := t, true
+			var ft reflect.Type
+			ok := true
 			if t.Kind() == reflect.Map {
 				ft = t.Elem()
 			} else {
