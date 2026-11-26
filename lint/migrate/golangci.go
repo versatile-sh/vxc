@@ -273,6 +273,8 @@ func (p *plan) maxPerLinter(issues map[string]any, source string) {
 	}
 }
 
+const defaultExcludedDirs = `(^|/)(vendor|third_party|testdata|examples|Godeps|builtin)($|/)`
+
 func (p *plan) excludeRegexes(res []string, source, key string) {
 	for _, re := range res {
 		if _, err := regexp.Compile(re); err != nil {
@@ -295,14 +297,26 @@ func (p *plan) exclusions(d *doc, m map[string]any, v2 bool, source string, appl
 		presets = d.strs(ex, "presets")
 		p.formatterExclusions(d, d.obj(m, "formatters"), source)
 	} else {
-		if le := d.obj(d.obj(m, "linters"), "exclusions"); le["paths-except"] != nil {
+		le := d.obj(d.obj(m, "linters"), "exclusions")
+		if le["paths-except"] != nil {
 			p.add(source, "linters.exclusions.paths-except", "", Unsupported, "golangci-lint 1.64 does not apply it to a v1 file")
 		}
+		if le["warn-unused"] != nil {
+			d.flag(le, "warn-unused")
+			p.add(source, "linters.exclusions.warn-unused", "", Unsupported, "golangci-lint 1.64 prints a warning for an unused exclusion; vxlint does not")
+		}
+		p.excludeRegexes(d.strs(le, "paths"), source, "linters.exclusions.paths")
 		issues := d.obj(m, "issues")
 		p.excludeRegexes(d.strs(issues, "exclude-dirs"), source, "exclude-dirs")
 		p.excludeRegexes(d.strs(issues, "exclude-files"), source, "exclude-files")
-		rs = d.list(issues, "exclude-rules")
+		if flagOr(d, issues, "exclude-dirs-use-default", true) {
+			p.addExcludeRegexp(defaultExcludedDirs)
+		}
+		rs = slices.Concat(d.list(issues, "exclude-rules"), d.list(le, "rules"))
 		foldCase = !d.flag(issues, "exclude-case-sensitive")
+		if issues["exclude-case-sensitive"] != nil {
+			p.add(source, "issues.exclude-case-sensitive", "", Migrated, "text and source of exclusion rules are case-insensitive unless it is true")
+		}
 		if slices.Contains(p.typed, "revive") && (issues["exclude-use-default"] == nil || d.flag(issues, "exclude-use-default")) {
 			p.presetRules(d, "revive", exclusionPresets["comments"], applied)
 		}
