@@ -1,0 +1,250 @@
+-- strict settings --
+strict: true
+-- strict expected --
+abbrev/a.go:5:29: Metric: wait_ms Error: metric names should not contain abbreviated units (promlinter)
+camel/a.go:5:29: Metric: queueSize Error: metric names should be written in 'snake_case' not 'camelCase' (promlinter)
+colon/a.go:5:29: Metric: app:queue_size Error: metric names should not contain ':' (promlinter)
+counter/a.go:5:31: Metric: requests Error: counter metrics should have "_total" suffix (promlinter)
+gaugetotal/a.go:5:29: Metric: queue_total Error: non-counter metrics should not have "_total" suffix (promlinter)
+generated/a.go:7:31: Metric: gen_requests Error: counter metrics should have "_total" suffix (promlinter)
+histogramname/a.go:5:33: Metric: latency_histogram_seconds Error: metric name should not include type 'histogram' (promlinter)
+internal/nested/n.go:5:31: Metric: nested_requests Error: counter metrics should have "_total" suffix (promlinter)
+noargs/a.go:5:9: Metric:  Error: NewCounterVec should have at least 2 arguments (promlinter)
+nohelp/a.go:5:31: Metric: requests_total Error: no help text (promlinter)
+reserved/a.go:5:29: Metric: queue_count Error: non-histogram and non-summary metrics should not have "_count" suffix (promlinter)
+test/a_test.go:5:31: Metric: test_requests Error: counter metrics should have "_total" suffix (promlinter)
+twice/a.go:5:31: Metric: dup_requests Error: counter metrics should have "_total" suffix (promlinter)
+units/a.go:5:29: Metric: wait_milliseconds Error: use base unit "seconds" instead of "milliseconds" (promlinter)
+unsupported/a.go:7:60: Metric:  Error: parsing Name with function name is not supported (promlinter)
+-- strict-string settings --
+strict: "true"
+-- strict-string expected --
+abbrev/a.go:5:29: Metric: wait_ms Error: metric names should not contain abbreviated units (promlinter)
+camel/a.go:5:29: Metric: queueSize Error: metric names should be written in 'snake_case' not 'camelCase' (promlinter)
+colon/a.go:5:29: Metric: app:queue_size Error: metric names should not contain ':' (promlinter)
+counter/a.go:5:31: Metric: requests Error: counter metrics should have "_total" suffix (promlinter)
+gaugetotal/a.go:5:29: Metric: queue_total Error: non-counter metrics should not have "_total" suffix (promlinter)
+generated/a.go:7:31: Metric: gen_requests Error: counter metrics should have "_total" suffix (promlinter)
+histogramname/a.go:5:33: Metric: latency_histogram_seconds Error: metric name should not include type 'histogram' (promlinter)
+internal/nested/n.go:5:31: Metric: nested_requests Error: counter metrics should have "_total" suffix (promlinter)
+noargs/a.go:5:9: Metric:  Error: NewCounterVec should have at least 2 arguments (promlinter)
+nohelp/a.go:5:31: Metric: requests_total Error: no help text (promlinter)
+reserved/a.go:5:29: Metric: queue_count Error: non-histogram and non-summary metrics should not have "_count" suffix (promlinter)
+test/a_test.go:5:31: Metric: test_requests Error: counter metrics should have "_total" suffix (promlinter)
+twice/a.go:5:31: Metric: dup_requests Error: counter metrics should have "_total" suffix (promlinter)
+units/a.go:5:29: Metric: wait_milliseconds Error: use base unit "seconds" instead of "milliseconds" (promlinter)
+unsupported/a.go:7:60: Metric:  Error: parsing Name with function name is not supported (promlinter)
+-- dis-Help settings --
+disabled-linters: [Help]
+-- dis-Help expected --
+abbrev/a.go:5:29: Metric: wait_ms Error: metric names should not contain abbreviated units (promlinter)
+camel/a.go:5:29: Metric: queueSize Error: metric names should be written in 'snake_case' not 'camelCase' (promlinter)
+colon/a.go:5:29: Metric: app:queue_size Error: metric names should not contain ':' (promlinter)
+counter/a.go:5:31: Metric: requests Error: counter metrics should have "_total" suffix (promlinter)
+gaugetotal/a.go:5:29: Metric: queue_total Error: non-counter metrics should not have "_total" suffix (promlinter)
+generated/a.go:7:31: Metric: gen_requests Error: counter metrics should have "_total" suffix (promlinter)
+histogramname/a.go:5:33: Metric: latency_histogram_seconds Error: metric name should not include type 'histogram' (promlinter)
+internal/nested/n.go:5:31: Metric: nested_requests Error: counter metrics should have "_total" suffix (promlinter)
+reserved/a.go:5:29: Metric: queue_count Error: non-histogram and non-summary metrics should not have "_count" suffix (promlinter)
+test/a_test.go:5:31: Metric: test_requests Error: counter metrics should have "_total" suffix (promlinter)
+twice/a.go:5:31: Metric: dup_requests Error: counter metrics should have "_total" suffix (promlinter)
+units/a.go:5:29: Metric: wait_milliseconds Error: use base unit "seconds" instead of "milliseconds" (promlinter)
+-- dis-MetricUnits settings --
+disabled-linters: [MetricUnits]
+-- dis-MetricUnits expected --
+abbrev/a.go:5:29: Metric: wait_ms Error: metric names should not contain abbreviated units (promlinter)
+camel/a.go:5:29: Metric: queueSize Error: metric names should be written in 'snake_case' not 'camelCase' (promlinter)
+colon/a.go:5:29: Metric: app:queue_size Error: metric names should not contain ':' (promlinter)
+counter/a.go:5:31: Metric: requests Error: counter metrics should have "_total" suffix (promlinter)
+gaugetotal/a.go:5:29: Metric: queue_total Error: non-counter metrics should not have "_total" suffix (promlinter)
+generated/a.go:7:31: Metric: gen_requests Error: counter metrics should have "_total" suffix (promlinter)
+histogramname/a.go:5:33: Metric: latency_histogram_seconds Error: metric name should not include type 'histogram' (promlinter)
+internal/nested/n.go:5:31: Metric: nested_requests Error: counter metrics should have "_total" suffix (promlinter)
+nohelp/a.go:5:31: Metric: requests_total Error: no help text (promlinter)
+reserved/a.go:5:29: Metric: queue_count Error: non-histogram and non-summary metrics should not have "_count" suffix (promlinter)
+test/a_test.go:5:31: Metric: test_requests Error: counter metrics should have "_total" suffix (promlinter)
+twice/a.go:5:31: Metric: dup_requests Error: counter metrics should have "_total" suffix (promlinter)
+-- dis-Counter settings --
+disabled-linters: [Counter]
+-- dis-Counter expected --
+abbrev/a.go:5:29: Metric: wait_ms Error: metric names should not contain abbreviated units (promlinter)
+camel/a.go:5:29: Metric: queueSize Error: metric names should be written in 'snake_case' not 'camelCase' (promlinter)
+colon/a.go:5:29: Metric: app:queue_size Error: metric names should not contain ':' (promlinter)
+histogramname/a.go:5:33: Metric: latency_histogram_seconds Error: metric name should not include type 'histogram' (promlinter)
+nohelp/a.go:5:31: Metric: requests_total Error: no help text (promlinter)
+reserved/a.go:5:29: Metric: queue_count Error: non-histogram and non-summary metrics should not have "_count" suffix (promlinter)
+units/a.go:5:29: Metric: wait_milliseconds Error: use base unit "seconds" instead of "milliseconds" (promlinter)
+-- dis-HistogramSummaryReserved settings --
+disabled-linters: [HistogramSummaryReserved]
+-- dis-HistogramSummaryReserved expected --
+abbrev/a.go:5:29: Metric: wait_ms Error: metric names should not contain abbreviated units (promlinter)
+camel/a.go:5:29: Metric: queueSize Error: metric names should be written in 'snake_case' not 'camelCase' (promlinter)
+colon/a.go:5:29: Metric: app:queue_size Error: metric names should not contain ':' (promlinter)
+counter/a.go:5:31: Metric: requests Error: counter metrics should have "_total" suffix (promlinter)
+gaugetotal/a.go:5:29: Metric: queue_total Error: non-counter metrics should not have "_total" suffix (promlinter)
+generated/a.go:7:31: Metric: gen_requests Error: counter metrics should have "_total" suffix (promlinter)
+histogramname/a.go:5:33: Metric: latency_histogram_seconds Error: metric name should not include type 'histogram' (promlinter)
+internal/nested/n.go:5:31: Metric: nested_requests Error: counter metrics should have "_total" suffix (promlinter)
+nohelp/a.go:5:31: Metric: requests_total Error: no help text (promlinter)
+test/a_test.go:5:31: Metric: test_requests Error: counter metrics should have "_total" suffix (promlinter)
+twice/a.go:5:31: Metric: dup_requests Error: counter metrics should have "_total" suffix (promlinter)
+units/a.go:5:29: Metric: wait_milliseconds Error: use base unit "seconds" instead of "milliseconds" (promlinter)
+-- dis-MetricTypeInName settings --
+disabled-linters: [MetricTypeInName]
+-- dis-MetricTypeInName expected --
+abbrev/a.go:5:29: Metric: wait_ms Error: metric names should not contain abbreviated units (promlinter)
+camel/a.go:5:29: Metric: queueSize Error: metric names should be written in 'snake_case' not 'camelCase' (promlinter)
+colon/a.go:5:29: Metric: app:queue_size Error: metric names should not contain ':' (promlinter)
+counter/a.go:5:31: Metric: requests Error: counter metrics should have "_total" suffix (promlinter)
+gaugetotal/a.go:5:29: Metric: queue_total Error: non-counter metrics should not have "_total" suffix (promlinter)
+generated/a.go:7:31: Metric: gen_requests Error: counter metrics should have "_total" suffix (promlinter)
+internal/nested/n.go:5:31: Metric: nested_requests Error: counter metrics should have "_total" suffix (promlinter)
+nohelp/a.go:5:31: Metric: requests_total Error: no help text (promlinter)
+reserved/a.go:5:29: Metric: queue_count Error: non-histogram and non-summary metrics should not have "_count" suffix (promlinter)
+test/a_test.go:5:31: Metric: test_requests Error: counter metrics should have "_total" suffix (promlinter)
+twice/a.go:5:31: Metric: dup_requests Error: counter metrics should have "_total" suffix (promlinter)
+units/a.go:5:29: Metric: wait_milliseconds Error: use base unit "seconds" instead of "milliseconds" (promlinter)
+-- dis-ReservedChars settings --
+disabled-linters: [ReservedChars]
+-- dis-ReservedChars expected --
+abbrev/a.go:5:29: Metric: wait_ms Error: metric names should not contain abbreviated units (promlinter)
+camel/a.go:5:29: Metric: queueSize Error: metric names should be written in 'snake_case' not 'camelCase' (promlinter)
+counter/a.go:5:31: Metric: requests Error: counter metrics should have "_total" suffix (promlinter)
+gaugetotal/a.go:5:29: Metric: queue_total Error: non-counter metrics should not have "_total" suffix (promlinter)
+generated/a.go:7:31: Metric: gen_requests Error: counter metrics should have "_total" suffix (promlinter)
+histogramname/a.go:5:33: Metric: latency_histogram_seconds Error: metric name should not include type 'histogram' (promlinter)
+internal/nested/n.go:5:31: Metric: nested_requests Error: counter metrics should have "_total" suffix (promlinter)
+nohelp/a.go:5:31: Metric: requests_total Error: no help text (promlinter)
+reserved/a.go:5:29: Metric: queue_count Error: non-histogram and non-summary metrics should not have "_count" suffix (promlinter)
+test/a_test.go:5:31: Metric: test_requests Error: counter metrics should have "_total" suffix (promlinter)
+twice/a.go:5:31: Metric: dup_requests Error: counter metrics should have "_total" suffix (promlinter)
+units/a.go:5:29: Metric: wait_milliseconds Error: use base unit "seconds" instead of "milliseconds" (promlinter)
+-- dis-CamelCase settings --
+disabled-linters: [CamelCase]
+-- dis-CamelCase expected --
+abbrev/a.go:5:29: Metric: wait_ms Error: metric names should not contain abbreviated units (promlinter)
+colon/a.go:5:29: Metric: app:queue_size Error: metric names should not contain ':' (promlinter)
+counter/a.go:5:31: Metric: requests Error: counter metrics should have "_total" suffix (promlinter)
+gaugetotal/a.go:5:29: Metric: queue_total Error: non-counter metrics should not have "_total" suffix (promlinter)
+generated/a.go:7:31: Metric: gen_requests Error: counter metrics should have "_total" suffix (promlinter)
+histogramname/a.go:5:33: Metric: latency_histogram_seconds Error: metric name should not include type 'histogram' (promlinter)
+internal/nested/n.go:5:31: Metric: nested_requests Error: counter metrics should have "_total" suffix (promlinter)
+nohelp/a.go:5:31: Metric: requests_total Error: no help text (promlinter)
+reserved/a.go:5:29: Metric: queue_count Error: non-histogram and non-summary metrics should not have "_count" suffix (promlinter)
+test/a_test.go:5:31: Metric: test_requests Error: counter metrics should have "_total" suffix (promlinter)
+twice/a.go:5:31: Metric: dup_requests Error: counter metrics should have "_total" suffix (promlinter)
+units/a.go:5:29: Metric: wait_milliseconds Error: use base unit "seconds" instead of "milliseconds" (promlinter)
+-- dis-lintUnitAbbreviations settings --
+disabled-linters: [lintUnitAbbreviations]
+-- dis-lintUnitAbbreviations expected --
+camel/a.go:5:29: Metric: queueSize Error: metric names should be written in 'snake_case' not 'camelCase' (promlinter)
+colon/a.go:5:29: Metric: app:queue_size Error: metric names should not contain ':' (promlinter)
+counter/a.go:5:31: Metric: requests Error: counter metrics should have "_total" suffix (promlinter)
+gaugetotal/a.go:5:29: Metric: queue_total Error: non-counter metrics should not have "_total" suffix (promlinter)
+generated/a.go:7:31: Metric: gen_requests Error: counter metrics should have "_total" suffix (promlinter)
+histogramname/a.go:5:33: Metric: latency_histogram_seconds Error: metric name should not include type 'histogram' (promlinter)
+internal/nested/n.go:5:31: Metric: nested_requests Error: counter metrics should have "_total" suffix (promlinter)
+nohelp/a.go:5:31: Metric: requests_total Error: no help text (promlinter)
+reserved/a.go:5:29: Metric: queue_count Error: non-histogram and non-summary metrics should not have "_count" suffix (promlinter)
+test/a_test.go:5:31: Metric: test_requests Error: counter metrics should have "_total" suffix (promlinter)
+twice/a.go:5:31: Metric: dup_requests Error: counter metrics should have "_total" suffix (promlinter)
+units/a.go:5:29: Metric: wait_milliseconds Error: use base unit "seconds" instead of "milliseconds" (promlinter)
+-- dis-many settings --
+disabled-linters: [Help, Counter, CamelCase]
+-- dis-many expected --
+abbrev/a.go:5:29: Metric: wait_ms Error: metric names should not contain abbreviated units (promlinter)
+colon/a.go:5:29: Metric: app:queue_size Error: metric names should not contain ':' (promlinter)
+histogramname/a.go:5:33: Metric: latency_histogram_seconds Error: metric name should not include type 'histogram' (promlinter)
+reserved/a.go:5:29: Metric: queue_count Error: non-histogram and non-summary metrics should not have "_count" suffix (promlinter)
+units/a.go:5:29: Metric: wait_milliseconds Error: use base unit "seconds" instead of "milliseconds" (promlinter)
+-- dis-string settings --
+disabled-linters: Help
+-- dis-string expected --
+abbrev/a.go:5:29: Metric: wait_ms Error: metric names should not contain abbreviated units (promlinter)
+camel/a.go:5:29: Metric: queueSize Error: metric names should be written in 'snake_case' not 'camelCase' (promlinter)
+colon/a.go:5:29: Metric: app:queue_size Error: metric names should not contain ':' (promlinter)
+counter/a.go:5:31: Metric: requests Error: counter metrics should have "_total" suffix (promlinter)
+gaugetotal/a.go:5:29: Metric: queue_total Error: non-counter metrics should not have "_total" suffix (promlinter)
+generated/a.go:7:31: Metric: gen_requests Error: counter metrics should have "_total" suffix (promlinter)
+histogramname/a.go:5:33: Metric: latency_histogram_seconds Error: metric name should not include type 'histogram' (promlinter)
+internal/nested/n.go:5:31: Metric: nested_requests Error: counter metrics should have "_total" suffix (promlinter)
+reserved/a.go:5:29: Metric: queue_count Error: non-histogram and non-summary metrics should not have "_count" suffix (promlinter)
+test/a_test.go:5:31: Metric: test_requests Error: counter metrics should have "_total" suffix (promlinter)
+twice/a.go:5:31: Metric: dup_requests Error: counter metrics should have "_total" suffix (promlinter)
+units/a.go:5:29: Metric: wait_milliseconds Error: use base unit "seconds" instead of "milliseconds" (promlinter)
+-- all settings --
+strict: true
+disabled-linters: [Help, Counter]
+-- all expected --
+abbrev/a.go:5:29: Metric: wait_ms Error: metric names should not contain abbreviated units (promlinter)
+camel/a.go:5:29: Metric: queueSize Error: metric names should be written in 'snake_case' not 'camelCase' (promlinter)
+colon/a.go:5:29: Metric: app:queue_size Error: metric names should not contain ':' (promlinter)
+histogramname/a.go:5:33: Metric: latency_histogram_seconds Error: metric name should not include type 'histogram' (promlinter)
+noargs/a.go:5:9: Metric:  Error: NewCounterVec should have at least 2 arguments (promlinter)
+reserved/a.go:5:29: Metric: queue_count Error: non-histogram and non-summary metrics should not have "_count" suffix (promlinter)
+units/a.go:5:29: Metric: wait_milliseconds Error: use base unit "seconds" instead of "milliseconds" (promlinter)
+unsupported/a.go:7:60: Metric:  Error: parsing Name with function name is not supported (promlinter)
+-- same-dis-UnitAbbreviations settings --
+disabled-linters: [UnitAbbreviations]
+-- same-dis-UnitAbbreviations expected --
+abbrev/a.go:5:29: Metric: wait_ms Error: metric names should not contain abbreviated units (promlinter)
+camel/a.go:5:29: Metric: queueSize Error: metric names should be written in 'snake_case' not 'camelCase' (promlinter)
+colon/a.go:5:29: Metric: app:queue_size Error: metric names should not contain ':' (promlinter)
+counter/a.go:5:31: Metric: requests Error: counter metrics should have "_total" suffix (promlinter)
+gaugetotal/a.go:5:29: Metric: queue_total Error: non-counter metrics should not have "_total" suffix (promlinter)
+generated/a.go:7:31: Metric: gen_requests Error: counter metrics should have "_total" suffix (promlinter)
+histogramname/a.go:5:33: Metric: latency_histogram_seconds Error: metric name should not include type 'histogram' (promlinter)
+internal/nested/n.go:5:31: Metric: nested_requests Error: counter metrics should have "_total" suffix (promlinter)
+nohelp/a.go:5:31: Metric: requests_total Error: no help text (promlinter)
+reserved/a.go:5:29: Metric: queue_count Error: non-histogram and non-summary metrics should not have "_count" suffix (promlinter)
+test/a_test.go:5:31: Metric: test_requests Error: counter metrics should have "_total" suffix (promlinter)
+twice/a.go:5:31: Metric: dup_requests Error: counter metrics should have "_total" suffix (promlinter)
+units/a.go:5:29: Metric: wait_milliseconds Error: use base unit "seconds" instead of "milliseconds" (promlinter)
+-- same-dis-empty settings --
+disabled-linters: []
+-- same-dis-empty expected --
+abbrev/a.go:5:29: Metric: wait_ms Error: metric names should not contain abbreviated units (promlinter)
+camel/a.go:5:29: Metric: queueSize Error: metric names should be written in 'snake_case' not 'camelCase' (promlinter)
+colon/a.go:5:29: Metric: app:queue_size Error: metric names should not contain ':' (promlinter)
+counter/a.go:5:31: Metric: requests Error: counter metrics should have "_total" suffix (promlinter)
+gaugetotal/a.go:5:29: Metric: queue_total Error: non-counter metrics should not have "_total" suffix (promlinter)
+generated/a.go:7:31: Metric: gen_requests Error: counter metrics should have "_total" suffix (promlinter)
+histogramname/a.go:5:33: Metric: latency_histogram_seconds Error: metric name should not include type 'histogram' (promlinter)
+internal/nested/n.go:5:31: Metric: nested_requests Error: counter metrics should have "_total" suffix (promlinter)
+nohelp/a.go:5:31: Metric: requests_total Error: no help text (promlinter)
+reserved/a.go:5:29: Metric: queue_count Error: non-histogram and non-summary metrics should not have "_count" suffix (promlinter)
+test/a_test.go:5:31: Metric: test_requests Error: counter metrics should have "_total" suffix (promlinter)
+twice/a.go:5:31: Metric: dup_requests Error: counter metrics should have "_total" suffix (promlinter)
+units/a.go:5:29: Metric: wait_milliseconds Error: use base unit "seconds" instead of "milliseconds" (promlinter)
+-- same-dis-bogus settings --
+disabled-linters: [Bogus]
+-- same-dis-bogus expected --
+abbrev/a.go:5:29: Metric: wait_ms Error: metric names should not contain abbreviated units (promlinter)
+camel/a.go:5:29: Metric: queueSize Error: metric names should be written in 'snake_case' not 'camelCase' (promlinter)
+colon/a.go:5:29: Metric: app:queue_size Error: metric names should not contain ':' (promlinter)
+counter/a.go:5:31: Metric: requests Error: counter metrics should have "_total" suffix (promlinter)
+gaugetotal/a.go:5:29: Metric: queue_total Error: non-counter metrics should not have "_total" suffix (promlinter)
+generated/a.go:7:31: Metric: gen_requests Error: counter metrics should have "_total" suffix (promlinter)
+histogramname/a.go:5:33: Metric: latency_histogram_seconds Error: metric name should not include type 'histogram' (promlinter)
+internal/nested/n.go:5:31: Metric: nested_requests Error: counter metrics should have "_total" suffix (promlinter)
+nohelp/a.go:5:31: Metric: requests_total Error: no help text (promlinter)
+reserved/a.go:5:29: Metric: queue_count Error: non-histogram and non-summary metrics should not have "_count" suffix (promlinter)
+test/a_test.go:5:31: Metric: test_requests Error: counter metrics should have "_total" suffix (promlinter)
+twice/a.go:5:31: Metric: dup_requests Error: counter metrics should have "_total" suffix (promlinter)
+units/a.go:5:29: Metric: wait_milliseconds Error: use base unit "seconds" instead of "milliseconds" (promlinter)
+-- same-strict-false settings --
+strict: false
+-- same-strict-false expected --
+abbrev/a.go:5:29: Metric: wait_ms Error: metric names should not contain abbreviated units (promlinter)
+camel/a.go:5:29: Metric: queueSize Error: metric names should be written in 'snake_case' not 'camelCase' (promlinter)
+colon/a.go:5:29: Metric: app:queue_size Error: metric names should not contain ':' (promlinter)
+counter/a.go:5:31: Metric: requests Error: counter metrics should have "_total" suffix (promlinter)
+gaugetotal/a.go:5:29: Metric: queue_total Error: non-counter metrics should not have "_total" suffix (promlinter)
+generated/a.go:7:31: Metric: gen_requests Error: counter metrics should have "_total" suffix (promlinter)
+histogramname/a.go:5:33: Metric: latency_histogram_seconds Error: metric name should not include type 'histogram' (promlinter)
+internal/nested/n.go:5:31: Metric: nested_requests Error: counter metrics should have "_total" suffix (promlinter)
+nohelp/a.go:5:31: Metric: requests_total Error: no help text (promlinter)
+reserved/a.go:5:29: Metric: queue_count Error: non-histogram and non-summary metrics should not have "_count" suffix (promlinter)
+test/a_test.go:5:31: Metric: test_requests Error: counter metrics should have "_total" suffix (promlinter)
+twice/a.go:5:31: Metric: dup_requests Error: counter metrics should have "_total" suffix (promlinter)
+units/a.go:5:29: Metric: wait_milliseconds Error: use base unit "seconds" instead of "milliseconds" (promlinter)

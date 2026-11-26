@@ -7,7 +7,7 @@ import (
 	"github.com/versatile-sh/vxc/kit/inittrace"
 )
 
-const initAllocsBudget = 24000
+const initAllocsBudget = 30000
 
 func TestMain(m *testing.M) {
 	if os.Getenv(inittrace.ProbeEnv) == "1" {
@@ -22,6 +22,6 @@ func TestStartupInitWorkStaysInBudget(t *testing.T) {
 		t.Fatal(err)
 	}
 	if w.Allocs > initAllocsBudget {
-		t.Errorf("package init made %d allocations (%d bytes), budget %d", w.Allocs, w.Bytes, initAllocsBudget)
+		t.Errorf("package init made %d allocations (%d bytes), budget %d: the hosted linters register at init and each one adds to it; raise the budget only with that reason", w.Allocs, w.Bytes, initAllocsBudget)
 	}
 }

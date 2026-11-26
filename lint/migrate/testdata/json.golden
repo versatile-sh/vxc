@@ -5,7 +5,7 @@ Migrated (1)
   gochecknoinits -> no-init
 
 Partial (1)
-  godoclint -> doc-comment: checks doc comment form; vxlint also requires at most two lines and bans inline comments, and does not run the godoclint options
+  govet -> typed: govet: unknown analyzers nosuchanalyzer
 
 Unsupported: keep running the original linter for these (0)
 
@@ -16,7 +16,7 @@ Proposed .vxlint.yml (dry run, add -write to create it):
 
 # yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
 rules:
-  doc-comment: error
+  doc-comment: "off"
   adr-ref: "off"
   clock-seam: "off"
   env-root: "off"
@@ -24,3 +24,5 @@ rules:
   no-init: error
   forbid-call: "off"
   deny-import: "off"
+typed:
+  - govet

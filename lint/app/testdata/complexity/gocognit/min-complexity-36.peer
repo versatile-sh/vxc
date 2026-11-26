@@ -1,0 +1,1 @@
+a_test.go:3:1: cognitive complexity 45 of func `TestDeep` is high (> 36) (gocognit)

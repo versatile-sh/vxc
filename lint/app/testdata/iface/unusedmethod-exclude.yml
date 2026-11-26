@@ -1,0 +1,4 @@
+      enable: [unusedmethod]
+      settings:
+        unusedmethod:
+          exclude: [example.com/m/find, example.com/m/nested/sub]

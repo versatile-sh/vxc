@@ -1,0 +1,65 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: funlen hosted
+args: -rules none -typed funlen
+summary: a function with more than 40 statements in a nested package
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [funlen]
+-- a.go --
+package m
+-- internal/x/x.go --
+package x
+
+func F() int {
+	x := 0
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	return x
+}

@@ -1,0 +1,1 @@
+a.go:69:4: the interface has more than 11 methods: 12 (interfacebloat)

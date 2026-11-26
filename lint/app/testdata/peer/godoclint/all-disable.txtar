@@ -1,0 +1,28 @@
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godoclint]
+  settings:
+    godoclint:
+      default: all
+      disable: [require-doc, max-len, start-with-name]
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- exit --
+exit 1
+-- expected --
+b.go:11:1: text "strings.Builder" should be replaced with "[strings.Builder]" to link to stdlib type (godoclint)
+ddl/a_test.go:3:1: text "strings.Builder" should be replaced with "[strings.Builder]" to link to stdlib type (godoclint)
+dep/a.go:11:1: deprecation note should be formatted as "Deprecated: " (godoclint)
+dpkg/a.go:1:9: package should have a godoc ("dpkg") (godoclint)
+dunused/a_test.go:3:1: godoc has unused link ("other link") (godoclint)
+pkgbad/a.go:1:1: package godoc should start with "Package pkgbad " (godoclint)
+tp/a.go:1:1: package has more than one godoc ("tp") (godoclint)
+tp/a_test.go:12:1: text "strings.Builder" should be replaced with "[strings.Builder]" to link to stdlib type (godoclint)
+tp/a_test.go:1:1: package has more than one godoc ("tp") (godoclint)
+tp/a_test.go:1:1: text "strings.Builder" should be replaced with "[strings.Builder]" to link to stdlib type (godoclint)

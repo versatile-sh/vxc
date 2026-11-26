@@ -114,7 +114,7 @@ func main() {
 	report(results)
 }
 
-var glLinters = strings.Fields("gochecknoinits forbidigo depguard nolintlint godoclint asciicheck bodyclose containedctx durationcheck errcheck errname goprintffuncname govet ineffassign misspell nilerr nosprintfhostport staticcheck unconvert unparam unused wastedassign revive gocritic gosec modernize errorlint usestdlibvars nakedret copyloopvar whitespace")
+var glLinters = strings.Fields("gochecknoinits forbidigo depguard nolintlint godoclint asciicheck bodyclose containedctx durationcheck errcheck errname goprintffuncname govet ineffassign misspell nilerr nosprintfhostport staticcheck unconvert unparam unused wastedassign revive gocritic gosec modernize errorlint usestdlibvars nakedret copyloopvar whitespace gochecksumtype loggercheck promlinter spancheck iotamixing testpackage")
 
 func glDiscover() []caseDef {
 	var out []caseDef
@@ -242,6 +242,7 @@ func discover() []caseDef {
 		{"containedctx", "github.com/sivchari/containedctx", "v1.0.3", "testdata/src"},
 		{"durationcheck", "github.com/charithe/durationcheck", "v0.0.11", "testdata/src"},
 		{"errname", "github.com/Antonboom/errname", "v1.1.2", "pkg/analyzer/testdata/src"},
+		{"gochecksumtype", "github.com/alecthomas/go-check-sumtype", "v0.5.1-0.20260828200218-ae6904d28606", "testdata/src"},
 		{"goprintffuncname", "github.com/golangci/go-printf-func-name", "v0.1.1", "testdata/src"},
 		{"ineffassign", "github.com/gordonklaus/ineffassign", "v0.2.0", "pkg/ineffassign/testdata"},
 		{"nilerr", "github.com/gostaticanalysis/nilerr", "v0.1.2", "testdata/src"},
@@ -249,6 +250,8 @@ func discover() []caseDef {
 		{"unconvert", "github.com/golangci/unconvert", "v0.0.0-20250410112200-a129a6e6413e", "testdata"},
 		{"errcheck", "github.com/kisielk/errcheck", "v1.30.0", "testdata"},
 		{"wastedassign", "github.com/sanposhiho/wastedassign/v2", "v2.1.0", "testdata/src"},
+		{"cyclop", "github.com/bkielbasa/cyclop", "v1.2.3", "testdata/src"},
+		{"interfacebloat", "github.com/sashamelentyev/interfacebloat", "v1.1.0", "pkg/analyzer/testdata/src"},
 	}
 	out = append(out, caseDef{Linter: "errcheck", Name: "errcheck/src", Analyzer: "errcheck", Src: filepath.Join(modDir("github.com/kisielk/errcheck", "v1.30.0"), "errcheck/testdata/src"), Gopath: true, GoVer: *goVer, AnyMsg: true})
 	for _, h := range hosted {

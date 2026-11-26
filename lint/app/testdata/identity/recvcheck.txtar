@@ -1,0 +1,56 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+type T struct{ n int }
+
+func (t T) Value() int   { return t.n }
+func (t *T) Set(n int)   { t.n = n }
+func (t *T) UnmarshalJSON(b []byte) error { return nil }
+func (t T) Skip() int { return 0 }
+func (t *T) SkipToo() {}
+
+type U struct{}
+
+func (u U) A() {}
+func (u U) B() {}
+
+type V struct{}
+
+func (v V) Marshal() {}
+func (v *V) Unmarshal() {}
+func (v *V) UnmarshalText(b []byte) error { return nil }
+func (v V) GobDecode(b []byte) error { return nil }
+
+type Y struct{}
+
+func (y Y) Foo() {}
+func (y *Y) UnmarshalJSON(b []byte) error { return nil }
+
+type Z struct{}
+
+func (z Z) Foo() {}
+func (z *Z) Bar() {}
+-- a/a_test.go --
+package a
+
+type W struct{}
+
+func (w W) A()  {}
+func (w *W) B() {}
+-- b/b.go --
+package b
+
+type X struct{}
+
+func (x X) A()  {}
+func (x *X) B() {}
+-- expected --
+a/a.go:16:6: the methods of "V" use pointer receiver and non-pointer receiver. (recvcheck)
+a/a.go:28:6: the methods of "Z" use pointer receiver and non-pointer receiver. (recvcheck)
+a/a.go:3:6: the methods of "T" use pointer receiver and non-pointer receiver. (recvcheck)
+a/a_test.go:3:6: the methods of "W" use pointer receiver and non-pointer receiver. (recvcheck)
+b/b.go:3:6: the methods of "X" use pointer receiver and non-pointer receiver. (recvcheck)

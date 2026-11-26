@@ -1,0 +1,175 @@
+-- checks-set-status settings --
+checks: [set-status]
+-- checks-set-status expected --
+custom/c.go:10:9: span is unassigned, probable memory leak (spancheck)
+errpath/a.go:12:2: span.SetStatus is not called on all paths (spancheck)
+errpath/a.go:15:3: return can be reached without calling span.SetStatus (spancheck)
+ignored/a.go:14:2: span.SetStatus is not called on all paths (spancheck)
+ignored/a.go:18:3: return can be reached without calling span.SetStatus (spancheck)
+unassigned/a.go:10:2: span is unassigned, probable memory leak (spancheck)
+unassigned/a.go:11:5: span is unassigned, probable memory leak (spancheck)
+-- checks-record-error settings --
+checks: [record-error]
+-- checks-record-error expected --
+custom/c.go:10:9: span is unassigned, probable memory leak (spancheck)
+errpath/a.go:12:2: span.RecordError is not called on all paths (spancheck)
+errpath/a.go:15:3: return can be reached without calling span.RecordError (spancheck)
+ignored/a.go:14:2: span.RecordError is not called on all paths (spancheck)
+ignored/a.go:18:3: return can be reached without calling span.RecordError (spancheck)
+unassigned/a.go:10:2: span is unassigned, probable memory leak (spancheck)
+unassigned/a.go:11:5: span is unassigned, probable memory leak (spancheck)
+-- checks-all settings --
+checks: [end, set-status, record-error]
+-- checks-all expected --
+custom/c.go:10:9: span is unassigned, probable memory leak (spancheck)
+errpath/a.go:12:2: span.RecordError is not called on all paths (spancheck)
+errpath/a.go:12:2: span.SetStatus is not called on all paths (spancheck)
+errpath/a.go:15:3: return can be reached without calling span.RecordError (spancheck)
+errpath/a.go:15:3: return can be reached without calling span.SetStatus (spancheck)
+generated/a.go:12:2: span.End is not called on all paths, possible memory leak (spancheck)
+generated/a.go:14:1: return can be reached without calling span.End (spancheck)
+ignored/a.go:14:2: span.RecordError is not called on all paths (spancheck)
+ignored/a.go:14:2: span.SetStatus is not called on all paths (spancheck)
+ignored/a.go:18:3: return can be reached without calling span.RecordError (spancheck)
+ignored/a.go:18:3: return can be reached without calling span.SetStatus (spancheck)
+internal/nested/n.go:10:2: span.End is not called on all paths, possible memory leak (spancheck)
+internal/nested/n.go:12:1: return can be reached without calling span.End (spancheck)
+test/a_test.go:10:2: span.End is not called on all paths, possible memory leak (spancheck)
+test/a_test.go:12:1: return can be reached without calling span.End (spancheck)
+unassigned/a.go:10:2: span is unassigned, probable memory leak (spancheck)
+unassigned/a.go:11:5: span is unassigned, probable memory leak (spancheck)
+-- checks-bogus settings --
+checks: [bogus]
+-- checks-bogus expected --
+custom/c.go:10:9: span is unassigned, probable memory leak (spancheck)
+unassigned/a.go:10:2: span is unassigned, probable memory leak (spancheck)
+unassigned/a.go:11:5: span is unassigned, probable memory leak (spancheck)
+-- checks-string settings --
+checks: set-status
+-- checks-string expected --
+custom/c.go:10:9: span is unassigned, probable memory leak (spancheck)
+errpath/a.go:12:2: span.SetStatus is not called on all paths (spancheck)
+errpath/a.go:15:3: return can be reached without calling span.SetStatus (spancheck)
+ignored/a.go:14:2: span.SetStatus is not called on all paths (spancheck)
+ignored/a.go:18:3: return can be reached without calling span.SetStatus (spancheck)
+unassigned/a.go:10:2: span is unassigned, probable memory leak (spancheck)
+unassigned/a.go:11:5: span is unassigned, probable memory leak (spancheck)
+-- ignore settings --
+checks: [set-status, record-error]
+ignore-check-signatures: ['reportErr']
+-- ignore expected --
+custom/c.go:10:9: span is unassigned, probable memory leak (spancheck)
+errpath/a.go:12:2: span.RecordError is not called on all paths (spancheck)
+errpath/a.go:12:2: span.SetStatus is not called on all paths (spancheck)
+errpath/a.go:15:3: return can be reached without calling span.RecordError (spancheck)
+errpath/a.go:15:3: return can be reached without calling span.SetStatus (spancheck)
+unassigned/a.go:10:2: span is unassigned, probable memory leak (spancheck)
+unassigned/a.go:11:5: span is unassigned, probable memory leak (spancheck)
+-- extra settings --
+extra-start-span-signatures: ['example.com/m/custom.StartSpan:opentelemetry']
+-- extra expected --
+generated/a.go:12:2: span.End is not called on all paths, possible memory leak (spancheck)
+generated/a.go:14:1: return can be reached without calling span.End (spancheck)
+internal/nested/n.go:10:2: span.End is not called on all paths, possible memory leak (spancheck)
+internal/nested/n.go:12:1: return can be reached without calling span.End (spancheck)
+test/a_test.go:10:2: span.End is not called on all paths, possible memory leak (spancheck)
+test/a_test.go:12:1: return can be reached without calling span.End (spancheck)
+unassigned/a.go:10:2: span is unassigned, probable memory leak (spancheck)
+unassigned/a.go:11:5: span is unassigned, probable memory leak (spancheck)
+usecustom/a.go:11:2: span.End is not called on all paths, possible memory leak (spancheck)
+usecustom/a.go:13:1: return can be reached without calling span.End (spancheck)
+-- extra-opencensus settings --
+extra-start-span-signatures: ['example.com/m/custom.StartSpan:opencensus']
+-- extra-opencensus expected --
+generated/a.go:12:2: span.End is not called on all paths, possible memory leak (spancheck)
+generated/a.go:14:1: return can be reached without calling span.End (spancheck)
+internal/nested/n.go:10:2: span.End is not called on all paths, possible memory leak (spancheck)
+internal/nested/n.go:12:1: return can be reached without calling span.End (spancheck)
+test/a_test.go:10:2: span.End is not called on all paths, possible memory leak (spancheck)
+test/a_test.go:12:1: return can be reached without calling span.End (spancheck)
+unassigned/a.go:10:2: span is unassigned, probable memory leak (spancheck)
+unassigned/a.go:11:5: span is unassigned, probable memory leak (spancheck)
+usecustom/a.go:11:2: span.End is not called on all paths, possible memory leak (spancheck)
+usecustom/a.go:13:1: return can be reached without calling span.End (spancheck)
+-- everything settings --
+checks: [end, set-status, record-error]
+ignore-check-signatures: ['reportErr']
+extra-start-span-signatures: ['example.com/m/custom.StartSpan:opentelemetry']
+-- everything expected --
+errpath/a.go:12:2: span.RecordError is not called on all paths (spancheck)
+errpath/a.go:12:2: span.SetStatus is not called on all paths (spancheck)
+errpath/a.go:15:3: return can be reached without calling span.RecordError (spancheck)
+errpath/a.go:15:3: return can be reached without calling span.SetStatus (spancheck)
+generated/a.go:12:2: span.End is not called on all paths, possible memory leak (spancheck)
+generated/a.go:14:1: return can be reached without calling span.End (spancheck)
+internal/nested/n.go:10:2: span.End is not called on all paths, possible memory leak (spancheck)
+internal/nested/n.go:12:1: return can be reached without calling span.End (spancheck)
+test/a_test.go:10:2: span.End is not called on all paths, possible memory leak (spancheck)
+test/a_test.go:12:1: return can be reached without calling span.End (spancheck)
+unassigned/a.go:10:2: span is unassigned, probable memory leak (spancheck)
+unassigned/a.go:11:5: span is unassigned, probable memory leak (spancheck)
+usecustom/a.go:11:2: span.End is not called on all paths, possible memory leak (spancheck)
+usecustom/a.go:13:1: return can be reached without calling span.End (spancheck)
+-- same-checks-empty settings --
+checks: []
+-- same-checks-empty expected --
+custom/c.go:10:9: span is unassigned, probable memory leak (spancheck)
+generated/a.go:12:2: span.End is not called on all paths, possible memory leak (spancheck)
+generated/a.go:14:1: return can be reached without calling span.End (spancheck)
+internal/nested/n.go:10:2: span.End is not called on all paths, possible memory leak (spancheck)
+internal/nested/n.go:12:1: return can be reached without calling span.End (spancheck)
+test/a_test.go:10:2: span.End is not called on all paths, possible memory leak (spancheck)
+test/a_test.go:12:1: return can be reached without calling span.End (spancheck)
+unassigned/a.go:10:2: span is unassigned, probable memory leak (spancheck)
+unassigned/a.go:11:5: span is unassigned, probable memory leak (spancheck)
+-- same-checks-null settings --
+checks: null
+-- same-checks-null expected --
+custom/c.go:10:9: span is unassigned, probable memory leak (spancheck)
+generated/a.go:12:2: span.End is not called on all paths, possible memory leak (spancheck)
+generated/a.go:14:1: return can be reached without calling span.End (spancheck)
+internal/nested/n.go:10:2: span.End is not called on all paths, possible memory leak (spancheck)
+internal/nested/n.go:12:1: return can be reached without calling span.End (spancheck)
+test/a_test.go:10:2: span.End is not called on all paths, possible memory leak (spancheck)
+test/a_test.go:12:1: return can be reached without calling span.End (spancheck)
+unassigned/a.go:10:2: span is unassigned, probable memory leak (spancheck)
+unassigned/a.go:11:5: span is unassigned, probable memory leak (spancheck)
+-- same-extra-empty settings --
+extra-start-span-signatures: []
+-- same-extra-empty expected --
+custom/c.go:10:9: span is unassigned, probable memory leak (spancheck)
+generated/a.go:12:2: span.End is not called on all paths, possible memory leak (spancheck)
+generated/a.go:14:1: return can be reached without calling span.End (spancheck)
+internal/nested/n.go:10:2: span.End is not called on all paths, possible memory leak (spancheck)
+internal/nested/n.go:12:1: return can be reached without calling span.End (spancheck)
+test/a_test.go:10:2: span.End is not called on all paths, possible memory leak (spancheck)
+test/a_test.go:12:1: return can be reached without calling span.End (spancheck)
+unassigned/a.go:10:2: span is unassigned, probable memory leak (spancheck)
+unassigned/a.go:11:5: span is unassigned, probable memory leak (spancheck)
+-- ignore-empty-string settings --
+checks: [set-status, record-error]
+ignore-check-signatures: ['']
+-- ignore-empty-string expected --
+custom/c.go:10:9: span is unassigned, probable memory leak (spancheck)
+errpath/a.go:12:2: span.RecordError is not called on all paths (spancheck)
+errpath/a.go:12:2: span.SetStatus is not called on all paths (spancheck)
+errpath/a.go:15:3: return can be reached without calling span.RecordError (spancheck)
+errpath/a.go:15:3: return can be reached without calling span.SetStatus (spancheck)
+ignored/a.go:14:2: span.RecordError is not called on all paths (spancheck)
+ignored/a.go:14:2: span.SetStatus is not called on all paths (spancheck)
+ignored/a.go:18:3: return can be reached without calling span.RecordError (spancheck)
+ignored/a.go:18:3: return can be reached without calling span.SetStatus (spancheck)
+unassigned/a.go:10:2: span is unassigned, probable memory leak (spancheck)
+unassigned/a.go:11:5: span is unassigned, probable memory leak (spancheck)
+-- same-checks-dup settings --
+checks: [end, end]
+-- same-checks-dup expected --
+custom/c.go:10:9: span is unassigned, probable memory leak (spancheck)
+generated/a.go:12:2: span.End is not called on all paths, possible memory leak (spancheck)
+generated/a.go:14:1: return can be reached without calling span.End (spancheck)
+internal/nested/n.go:10:2: span.End is not called on all paths, possible memory leak (spancheck)
+internal/nested/n.go:12:1: return can be reached without calling span.End (spancheck)
+test/a_test.go:10:2: span.End is not called on all paths, possible memory leak (spancheck)
+test/a_test.go:12:1: return can be reached without calling span.End (spancheck)
+unassigned/a.go:10:2: span is unassigned, probable memory leak (spancheck)
+unassigned/a.go:11:5: span is unassigned, probable memory leak (spancheck)

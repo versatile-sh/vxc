@@ -1,0 +1,8 @@
+find/a.go:11:2: unusedmethod: method 'Dead()' is declared on interface 'Meth' but not used within the package (iface)
+find/a.go:16:22: unusedmethod: method 'Do()' is declared on interface 'Doer' but not used within the package (iface)
+find/a.go:7:24: unusedmethod: method 'Foo()' is declared on interface 'Unused' but not used within the package (iface)
+find/a_test.go:3:27: unusedmethod: method 'X()' is declared on interface 'TestIface' but not used within the package (iface)
+find/a_test.go:5:28: unusedmethod: method 'X()' is declared on interface 'TestIface2' but not used within the package (iface)
+nested/sub/b.go:3:19: unusedmethod: method 'M()' is declared on interface 'A' but not used within the package (iface)
+nested/sub/b.go:5:19: unusedmethod: method 'M()' is declared on interface 'B' but not used within the package (iface)
+nested/sub/c.go:3:22: unusedmethod: method 'Open()' is declared on interface 'Conn' but not used within the package (iface)

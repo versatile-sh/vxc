@@ -1,0 +1,27 @@
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godoclint]
+  settings:
+    godoclint:
+      enable: [require-doc, max-len]
+      disable: [start-with-name]
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- exit --
+exit 1
+-- expected --
+dep/a.go:11:1: deprecation note should be formatted as "Deprecated: " (godoclint)
+generated.go:5:6: symbol should have a godoc ("Gen") (godoclint)
+pkgbad/a.go:1:1: package godoc should start with "Package pkgbad " (godoclint)
+tp/a.go:1:1: package has more than one godoc ("tp") (godoclint)
+tp/a_test.go:12:1: godoc line is too long (127 > 77) (godoclint)
+tp/a_test.go:1:1: godoc line is too long (137 > 77) (godoclint)
+tp/a_test.go:1:1: package has more than one godoc ("tp") (godoclint)
+tp/a_test.go:7:6: symbol should have a godoc ("TestB") (godoclint)
+tp/b_test.go:3:1: godoc line is too long (95 > 77) (godoclint)

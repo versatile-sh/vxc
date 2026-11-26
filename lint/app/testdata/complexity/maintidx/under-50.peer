@@ -1,0 +1,4 @@
+a.go:23:1: Function name: Mid, Cyclomatic Complexity: 37, Halstead Volume: 2659.77, Maintainability Index: 31 (maintidx)
+a.go:88:1: Function name: Big, Cyclomatic Complexity: 76, Halstead Volume: 6065.41, Maintainability Index: 17 (maintidx)
+a_test.go:3:1: Function name: TestBig, Cyclomatic Complexity: 76, Halstead Volume: 6065.41, Maintainability Index: 17 (maintidx)
+sub/x.go:3:1: Function name: Nested, Cyclomatic Complexity: 76, Halstead Volume: 6065.41, Maintainability Index: 17 (maintidx)

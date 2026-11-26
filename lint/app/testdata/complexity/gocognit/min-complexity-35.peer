@@ -1,0 +1,7 @@
+a.go:29:1: cognitive complexity 36 of func `(T).Val` is high (> 35) (gocognit)
+a.go:51:1: cognitive complexity 36 of func `(*T).Ptr` is high (> 35) (gocognit)
+a.go:73:1: cognitive complexity 36 of func `(*G).Gen` is high (> 35) (gocognit)
+a.go:7:1: cognitive complexity 36 of func `Deep` is high (> 35) (gocognit)
+a.go:95:1: cognitive complexity 36 of func `Fn` is high (> 35) (gocognit)
+a_test.go:3:1: cognitive complexity 45 of func `TestDeep` is high (> 35) (gocognit)
+sub/x.go:3:1: cognitive complexity 36 of func `Nested` is high (> 35) (gocognit)

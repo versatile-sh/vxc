@@ -1,0 +1,143 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+type R interface{ Read() }
+
+type W interface{ Write() }
+
+type Three interface {
+	M0()
+	M1()
+	M2()
+}
+
+type Exactly interface {
+	M0()
+	M1()
+	M2()
+	M3()
+	M4()
+	M5()
+	M6()
+	M7()
+	M8()
+	M9()
+}
+
+type Big interface {
+	M0()
+	M1()
+	M2()
+	M3()
+	M4()
+	M5()
+	M6()
+	M7()
+	M8()
+	M9()
+	M10()
+}
+
+type Emb interface {
+	R
+	W
+	M0()
+	M1()
+	M2()
+	M3()
+	M4()
+	M5()
+	M6()
+	M7()
+	M8()
+}
+
+type Con interface {
+	~int | ~string
+	C0()
+	C1()
+	C2()
+	C3()
+	C4()
+	C5()
+	C6()
+	C7()
+	C8()
+	C9()
+}
+
+type S struct {
+	f interface {
+		N0()
+		N1()
+		N2()
+		N3()
+		N4()
+		N5()
+		N6()
+		N7()
+		N8()
+		N9()
+		N10()
+		N11()
+	}
+}
+
+func F(x interface {
+	P0()
+	P1()
+	P2()
+	P3()
+	P4()
+	P5()
+	P6()
+	P7()
+	P8()
+	P9()
+	P10()
+}) {
+}
+-- a_test.go --
+package m
+
+type TB interface {
+	M0()
+	M1()
+	M2()
+	M3()
+	M4()
+	M5()
+	M6()
+	M7()
+	M8()
+	M9()
+	M10()
+}
+-- sub/x.go --
+package sub
+
+type Nested interface {
+	M0()
+	M1()
+	M2()
+	M3()
+	M4()
+	M5()
+	M6()
+	M7()
+	M8()
+	M9()
+	M10()
+}
+-- expected --
+a.go:26:10: the interface has more than 10 methods: 11 (interfacebloat)
+a.go:40:10: the interface has more than 10 methods: 11 (interfacebloat)
+a.go:54:10: the interface has more than 10 methods: 11 (interfacebloat)
+a.go:69:4: the interface has more than 10 methods: 12 (interfacebloat)
+a.go:85:10: the interface has more than 10 methods: 11 (interfacebloat)
+a_test.go:3:9: the interface has more than 10 methods: 11 (interfacebloat)
+sub/x.go:3:13: the interface has more than 10 methods: 11 (interfacebloat)

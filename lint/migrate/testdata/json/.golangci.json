@@ -1,4 +1,4 @@
 {
   "version": "2",
-  "linters": {"default": "none", "enable": ["godoclint", "gochecknoinits"]}
+  "linters": {"default": "none", "enable": ["govet", "gochecknoinits"], "settings": {"govet": {"enable": ["nosuchanalyzer"]}}}
 }

@@ -1,0 +1,21 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: iface hosted
+args: -rules none -typed iface
+summary: two interfaces with identical methods
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [iface]
+-- a.go --
+package m
+
+type A interface{ M() }
+
+type B interface{ M() }

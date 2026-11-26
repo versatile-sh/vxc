@@ -1,0 +1,17 @@
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [testpackage]
+  settings:
+    testpackage:
+      skip-regexp: ""
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- exit --
+exit 0
+-- expected --

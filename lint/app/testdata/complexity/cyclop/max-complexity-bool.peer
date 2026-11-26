@@ -1,0 +1,6 @@
+a.go:3:1: calculated cyclomatic complexity for function Over is 13, max is 1 (cyclop)
+a.go:44:1: calculated cyclomatic complexity for function Mid is 11, max is 1 (cyclop)
+a.go:79:1: calculated cyclomatic complexity for function Low is 4, max is 1 (cyclop)
+a_test.go:3:1: calculated cyclomatic complexity for function TestOver is 13, max is 1 (cyclop)
+b.go:5:1: calculated cyclomatic complexity for function Method is 12, max is 1 (cyclop)
+sub/x.go:3:1: calculated cyclomatic complexity for function Nested is 13, max is 1 (cyclop)

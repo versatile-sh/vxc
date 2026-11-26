@@ -1,0 +1,2 @@
+a.go:53:6: Function 'Lng' is too long (72 > 60) (funlen)
+sub/x.go:3:6: Function 'Nested' is too long (72 > 60) (funlen)

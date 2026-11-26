@@ -1,0 +1,21 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: loggercheck hosted
+args: -rules none -typed loggercheck
+summary: a key without a value
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [loggercheck]
+-- a.go --
+package m
+
+import "log/slog"
+
+func F() { slog.Info("msg", "key") }

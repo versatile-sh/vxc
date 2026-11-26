@@ -1,0 +1,2 @@
+find/a.go:22:16: opaque: 'NewDoer' function return 'Doer' interface at the 1st result, abstract a single concrete implementation of '*impl' (iface)
+nested/sub/c.go:9:16: opaque: 'NewConn' function return 'Conn' interface at the 1st result, abstract a single concrete implementation of '*conn' (iface)

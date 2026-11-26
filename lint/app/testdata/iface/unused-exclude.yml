@@ -1,0 +1,4 @@
+      enable: [unused]
+      settings:
+        unused:
+          exclude: [example.com/m/find]

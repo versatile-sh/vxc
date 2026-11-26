@@ -1,0 +1,33 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: spancheck hosted
+summary: a span ended by a defer
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [spancheck]
+  settings:
+    spancheck:
+      extra-start-span-signatures:
+        - example.com/m/tr.Start:opentelemetry
+-- tr/tr.go --
+package tr
+
+type Span interface{ End() }
+
+func Start() Span { return nil }
+-- a.go --
+package m
+
+import "example.com/m/tr"
+
+func F() {
+	span := tr.Start()
+	defer span.End()
+}

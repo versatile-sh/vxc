@@ -1,0 +1,27 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: promlinter hosted
+args: -rules none -typed promlinter
+summary: a counter without help text
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [promlinter]
+-- a.go --
+package m
+
+type CounterOpts struct{ Name, Help string }
+
+type prom struct{}
+
+func (prom) NewCounter(CounterOpts) int { return 0 }
+
+var prometheus prom
+
+var _ = prometheus.NewCounter(CounterOpts{Name: "requests_total"})

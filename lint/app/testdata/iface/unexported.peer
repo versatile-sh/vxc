@@ -1,0 +1,2 @@
+find/a.go:24:13: unexported: unexported interface 'unexp' used as parameter in exported function 'Take' (iface)
+nested/sub/c.go:13:12: unexported: unexported interface 'hidden' used as parameter in exported function 'Use' (iface)

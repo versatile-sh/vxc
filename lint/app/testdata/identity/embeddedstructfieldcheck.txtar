@@ -1,0 +1,64 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+import (
+	"io"
+	"sync"
+)
+
+type Base struct{}
+
+type NoGap struct {
+	Base
+	Name string
+}
+
+type Late struct {
+	Name string
+
+	Base
+}
+
+type Mu struct {
+	sync.Mutex
+
+	Name string
+}
+
+type RW struct {
+	io.Reader
+	*sync.RWMutex
+
+	Name string
+}
+
+type Fine struct {
+	Base
+
+	Name string
+}
+-- a/a_test.go --
+package a
+
+type TNoGap struct {
+	Base
+	Name string
+}
+-- b/b.go --
+package b
+
+type Base struct{}
+
+type Nested struct {
+	Base
+	Name string
+}
+-- expected --
+a/a.go:11:2: there must be an empty line separating embedded fields from regular fields (embeddedstructfieldcheck)
+a/a.go:18:2: embedded fields should be listed before regular fields (embeddedstructfieldcheck)
+a/a_test.go:4:2: there must be an empty line separating embedded fields from regular fields (embeddedstructfieldcheck)
+b/b.go:6:2: there must be an empty line separating embedded fields from regular fields (embeddedstructfieldcheck)

@@ -1,0 +1,22 @@
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godoclint]
+  settings:
+    godoclint:
+      default: none
+      enable: [require-stdlib-doclink]
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- exit --
+exit 1
+-- expected --
+b.go:11:1: text "strings.Builder" should be replaced with "[strings.Builder]" to link to stdlib type (godoclint)
+ddl/a_test.go:3:1: text "strings.Builder" should be replaced with "[strings.Builder]" to link to stdlib type (godoclint)
+tp/a_test.go:12:1: text "strings.Builder" should be replaced with "[strings.Builder]" to link to stdlib type (godoclint)
+tp/a_test.go:1:1: text "strings.Builder" should be replaced with "[strings.Builder]" to link to stdlib type (godoclint)

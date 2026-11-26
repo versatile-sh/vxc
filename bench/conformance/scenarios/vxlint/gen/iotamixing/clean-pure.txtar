@@ -1,0 +1,22 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: iotamixing hosted
+args: -rules none -typed iotamixing
+summary: an iota block of iotas only
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [iotamixing]
+-- a.go --
+package m
+
+const (
+	A = iota
+	B
+)

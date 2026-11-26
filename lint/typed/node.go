@@ -163,6 +163,9 @@ func (n *node) computeKey(srcs [][]byte) cache.Key {
 	write(&b, schema, g.opts.Version, g.opts.Settings, e.GoVersion, e.GOOS, e.GOARCH, e.CgoEnabled, e.GoFlags, e.Experiment, e.GOROOT, strings.Join(e.Tags, ","))
 	write(&b, n.mode.String(), fmt.Sprint(n.bodies()), n.pkg.ID, n.pkg.Name, n.pkg.Dir, n.goVersion())
 	b.WriteString(n.runKey)
+	if n.mode == modeFull {
+		b.WriteString(g.opts.goMod)
+	}
 	b.Write(n.kept[:])
 	conf := g.confs.of(n.pkg.Dir)
 	b.Write(conf[:])
@@ -567,6 +570,7 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 		wg.Go(func() {
 			defer close(done[i])
 			if illTyped && !syntaxOnly()[a.Name] {
+				errs[i] = errSkipped
 				return
 			}
 			of := make(map[*analysis.Analyzer]any, len(a.Requires))

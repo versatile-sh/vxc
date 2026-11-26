@@ -1,0 +1,19 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: testpackage hosted
+args: -rules none -typed testpackage
+summary: a test file in the package under test, in a nested package
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [testpackage]
+-- a.go --
+package m
+-- internal/x/x_test.go --
+package x

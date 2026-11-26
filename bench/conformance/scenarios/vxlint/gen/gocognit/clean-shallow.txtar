@@ -1,0 +1,29 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: gocognit hosted
+args: -rules none -typed gocognit
+summary: ifs nested three deep
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gocognit]
+-- a.go --
+package m
+
+func F(a int) int {
+	x := 0
+	if a > 0 {
+		if a > 1 {
+			if a > 2 {
+				x++
+			}
+		}
+	}
+	return x
+}
