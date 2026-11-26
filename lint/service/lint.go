@@ -435,7 +435,7 @@ func (r *run) replay(w *worker, p *cache.Probe, path string, src []byte) bool {
 	if !ok {
 		return false
 	}
-	o, ok := decode(v, path)
+	o, ok := decode(v)
 	if !ok {
 		return false
 	}

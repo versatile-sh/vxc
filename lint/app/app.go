@@ -232,7 +232,9 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 		res.Findings = append(res.Findings, filterTyped(cfg, root, tr.Findings, typedRunning(analyzers), *ignoreNolint, led, errOut)...)
 		port.SortFindings(res.Findings)
 		s := tr.Stats
-		fmt.Fprintf(errOut, "typed: packages=%d roots=%d checked=%d cached=%d prefiltered=%d\n", s.Packages, s.Roots, s.Checked, s.Hits, s.Prefilter)
+		if deleg == nil {
+			fmt.Fprintf(errOut, "typed: packages=%d roots=%d checked=%d cached=%d prefiltered=%d\n", s.Packages, s.Roots, s.Checked, s.Hits, s.Prefilter)
+		}
 	}
 	if !*ignoreNolint && judging(cfg) {
 		if mine := judgeNolint(led, cfg, analyzers, chosen, !unseen); len(mine) > 0 {
@@ -269,20 +271,26 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 		return fmt.Errorf("no Go files to lint under %s: all %d are excluded by build constraints (see -tags)", root, res.Files)
 	}
 	failing := countErrors(res.Findings)
-	fmt.Fprintf(errOut, "files=%d excluded=%d bytes=%d findings=%d errors=%d warnings=%d cached=%d\n", res.Files, res.Excluded, res.Bytes, len(res.Findings), len(res.Errors), len(res.Findings)-failing, res.Cached)
+	if deleg == nil {
+		fmt.Fprintf(errOut, "files=%d excluded=%d bytes=%d findings=%d errors=%d warnings=%d cached=%d\n", res.Files, res.Excluded, res.Bytes, len(res.Findings), len(res.Errors), len(res.Findings)-failing, res.Cached)
+	}
 	warnUnused(errOut, cfg)
-	if *timings {
-		fmt.Fprintf(errOut, "generated: skipped=%d bytes=%d\n", res.Generated, res.GeneratedBytes)
-	}
-	for _, t := range res.Timings {
-		fmt.Fprintf(errOut, "timing: %s=%s calls=%d time=%s\n", t.Kind, t.Name, t.Calls, t.Time)
-	}
+	reportTimings(errOut, res, *timings)
 	return lintVerdict(res, verdictInput{failing: failing, analyzerErrors: analyzerErrors, typedErrors: len(typedErrs), maxWarnings: *maxWarnings, deleg: deleg}, errOut)
 }
 
 type verdictInput struct {
 	failing, analyzerErrors, typedErrors, maxWarnings int
 	deleg                                             *delegation
+}
+
+func reportTimings(w io.Writer, res service.Result, timings bool) {
+	if timings {
+		fmt.Fprintf(w, "generated: skipped=%d bytes=%d\n", res.Generated, res.GeneratedBytes)
+	}
+	for _, t := range res.Timings {
+		fmt.Fprintf(w, "timing: %s=%s calls=%d time=%s\n", t.Kind, t.Name, t.Calls, t.Time)
+	}
 }
 
 func lintVerdict(res service.Result, in verdictInput, errOut io.Writer) error {

@@ -1,6 +1,11 @@
 package migrate
 
-import "sort"
+import (
+	"slices"
+	"sort"
+
+	"github.com/versatile-sh/vxc/kit/output"
+)
 
 func (d *doc) strictBool(m map[string]any, path, key string) bool {
 	v, err := looseBool(m[key])
@@ -50,8 +55,9 @@ func (p *plan) formatNotes(d *doc, formats map[string]any, source string) {
 	sort.Strings(names)
 	for _, n := range names {
 		f := d.obj(formats, n)
-		if d.str(f, "path") != "" {
-			p.add(source, "output.formats."+n+".path", "", Unsupported, "vxlint prints one format to stdout, chosen with -format; golangci-lint writes this one to the path")
+		if !slices.Contains(append(output.GolangciFormats, "text"), n) {
+			p.add(source, "output.formats."+n, "", Unsupported, "vxlint has no "+n+" format")
+			continue
 		}
 		if n == "junit-xml" && f["extended"] != nil && d.strictBool(f, "output.formats.junit-xml.extended", "extended") {
 			p.add(source, "output.formats.junit-xml.extended", "", Unsupported, "vxlint has no junit-xml format")

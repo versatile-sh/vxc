@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+
+	"go.yaml.in/yaml/v3"
 )
 
 // Output is how a golangci-lint config prints findings: path, order, text parts, and the linter of each vxlint rule and its severity.
@@ -12,6 +14,12 @@ type Output struct {
 	SortOrder                                      []string
 	Sorted, IssuedLines, LinterName, Stats, Colors bool
 	Linters, Severity                              map[string]string
+	Formats                                        []Format
+}
+
+// Format is one output.formats entry: the printer name and its path, stdout or a file.
+type Format struct {
+	Name, Path string
 }
 
 func (p *plan) output(d *doc, m map[string]any, source string) Output {
@@ -32,6 +40,7 @@ func (p *plan) output(d *doc, m map[string]any, source string) Output {
 		if v, ok := o["show-stats"].(map[string]any); ok {
 			d.failf("show-stats", "'output.show-stats' expected type 'bool', got unconvertible type '%T', value: '%v'", v, v)
 		}
+		out.Formats = formats(d, o)
 		out.Stats, out.Sorted = flagOr(d, o, "show-stats", true), true
 		if out.SortOrder == nil {
 			out.SortOrder = []string{"linter", "file"}
@@ -71,6 +80,54 @@ func (p *plan) output(d *doc, m map[string]any, source string) Output {
 				}
 			}
 		}
+	}
+	return out
+}
+
+func formats(d *doc, o map[string]any) []Format {
+	f := d.obj(o, "formats")
+	var out []Format
+	for _, name := range formatOrder(d.data, f) {
+		out = append(out, Format{Name: name, Path: d.str(d.obj(f, name), "path")})
+	}
+	return out
+}
+
+func formatOrder(data []byte, f map[string]any) []string {
+	var root yaml.Node
+	var written []string
+	if yaml.Unmarshal(data, &root) == nil && len(root.Content) > 0 {
+		written = keysOf(child(child(root.Content[0], "output"), "formats"))
+	}
+	rest := slices.Sorted(func(yield func(string) bool) {
+		for k := range f {
+			if !slices.Contains(written, k) && !yield(k) {
+				return
+			}
+		}
+	})
+	return append(slices.DeleteFunc(written, func(n string) bool { _, ok := f[n]; return !ok }), rest...)
+}
+
+func child(n *yaml.Node, key string) *yaml.Node {
+	if n == nil || n.Kind != yaml.MappingNode {
+		return nil
+	}
+	for i := 0; i+1 < len(n.Content); i += 2 {
+		if n.Content[i].Value == key {
+			return n.Content[i+1]
+		}
+	}
+	return nil
+}
+
+func keysOf(n *yaml.Node) []string {
+	if n == nil || n.Kind != yaml.MappingNode {
+		return nil
+	}
+	var out []string
+	for i := 0; i < len(n.Content); i += 2 {
+		out = append(out, n.Content[i].Value)
 	}
 	return out
 }
