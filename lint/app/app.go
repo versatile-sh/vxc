@@ -32,9 +32,8 @@ import (
 // so main exits with status 1.
 var ErrFindings = errors.New("findings reported")
 
-// Tool is vxlint with a typed Host, or a syntax-only build whose typed analyzers run in the sibling Engine
-// (default vxlint-typed, installed by Install); Self is the arguments that reach the lint command. Format, when set,
-// runs the gofmt and goimports formatters natively instead of delegating them.
+// Tool is vxlint with a typed Host, or a syntax-only build running typed analyzers in the sibling Engine; Self is
+// the lint command's arguments, and Format, when set, runs the gofmt and goimports formatters natively.
 type Tool struct {
 	Host    typedapi.Host
 	Self    []string
