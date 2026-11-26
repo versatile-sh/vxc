@@ -312,14 +312,14 @@ func capSameText(findings []port.Finding, cfg *rules.Config) []port.Finding {
 	if cfg == nil || cfg.MaxSame <= 0 {
 		return findings
 	}
-	return port.CapSameText(findings, cfg.MaxSame)
+	return port.CapSameText(findings, cfg.MaxSame, packageVariants())
 }
 
 func capPerLinter(findings []port.Finding, cfg *rules.Config) []port.Finding {
 	if cfg == nil || cfg.MaxPerLinter <= 0 {
 		return findings
 	}
-	return port.CapPerLinter(findings, cfg.MaxPerLinter)
+	return port.CapPerLinter(findings, cfg.MaxPerLinter, packageVariants())
 }
 
 func dirArg(fs *flag.FlagSet) string {

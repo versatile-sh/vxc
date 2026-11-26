@@ -49,7 +49,7 @@ func TestCapSameTextKeepsTheFirstNOfEachMessage(t *testing.T) {
 	for i := 1; i <= 5; i++ {
 		fs = append(fs, Finding{Pos: token.Position{Filename: "a.go", Line: i}, Message: "same"}, Finding{Pos: token.Position{Filename: "b.go", Line: i}, Message: "other"})
 	}
-	got := CapSameText(fs, 2)
+	got := CapSameText(fs, 2, nil)
 	if len(got) != 4 || got[0].Pos.Line != 1 || got[2].Pos.Line != 2 {
 		t.Fatalf("got %v", got)
 	}
@@ -85,7 +85,7 @@ func TestCapPerLinterCountsAnalyzerByAnalyzerThenPackageThenPosition(t *testing.
 		at("c.go", 5, "no-init", "no init"),
 		at("c.go", 6, "no-init", "no init"),
 	}
-	got := CapPerLinter(in, 2)
+	got := CapPerLinter(in, 2, nil)
 	var rows []string
 	for _, f := range got {
 		rows = append(rows, f.Message)
@@ -117,7 +117,7 @@ func TestCapPerLinterCountsRelatedEntriesUnderTheirAnalyzer(t *testing.T) {
 		at("a.go", 11, "SA4009"+RelatedInfo+"assignment to y"),
 	}
 	for n, want := range map[int][]int{2: {5, 6}, 3: {5, 6, 10}, 4: {5, 6, 10, 11}, 5: {1, 5, 6, 10, 11}} {
-		got := CapPerLinter(append([]Finding(nil), in...), n)
+		got := CapPerLinter(append([]Finding(nil), in...), n, nil)
 		var lines []int
 		for _, f := range got {
 			lines = append(lines, f.Pos.Line)
@@ -151,14 +151,14 @@ func TestCapPerLinterKeepsARelatedEntryBehindItsMainWhereverItIsLocated(t *testi
 	}
 	for n, w := range want {
 		var got []string
-		for _, f := range CapPerLinter(append([]Finding(nil), in...), n) {
+		for _, f := range CapPerLinter(append([]Finding(nil), in...), n, nil) {
 			got = append(got, fmt.Sprintf("%d:%d %s", f.Pos.Line, f.Pos.Column, f.Message))
 		}
 		if !slices.Equal(got, w) {
 			t.Errorf("cap %d: got\n%q\nwant\n%q", n, got, w)
 		}
 	}
-	if got := CapPerLinter(append([]Finding(nil), in...), 6); len(got) != 6 {
+	if got := CapPerLinter(append([]Finding(nil), in...), 6, nil); len(got) != 6 {
 		t.Errorf("cap 6: got %d findings, want 6", len(got))
 	}
 }
