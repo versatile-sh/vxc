@@ -1,6 +1,7 @@
 # golangci-lint 2.15.0: `golangci-lint run ./...` with linters.settings.nolintlint.<key>: <value> in a version 2 .golangci.yml;
 # each line is the key, the value and how golangci-lint read it: true, false, or 3 for a refused config (exit 3).
 # `{}` is left out: golangci-lint keeps the default for it directly under linters.settings and refuses it in a list; vxlint refuses it everywhere.
+# run.tests and issues.uniq-by-line rows (key written as section.key, placed at the top level of the config) include `{}`: golangci-lint refuses it under run and issues; null keeps the default, which is true.
 allow-unused	true	true
 allow-unused	false	false
 allow-unused	""	false
@@ -43,3 +44,47 @@ require-specific	yes	3
 require-specific	no	3
 require-specific	null	false
 require-specific	[]	3
+run.tests	true	true
+run.tests	false	false
+run.tests	1	true
+run.tests	0	false
+run.tests	-1	true
+run.tests	0.5	true
+run.tests	0x1	true
+run.tests	"true"	true
+run.tests	"T"	true
+run.tests	"t"	true
+run.tests	"1"	true
+run.tests	"false"	false
+run.tests	"F"	false
+run.tests	"f"	false
+run.tests	"0"	false
+run.tests	""	false
+run.tests	null	true
+run.tests	{}	3
+run.tests	"0x1"	3
+run.tests	yes	3
+run.tests	no	3
+run.tests	[]	3
+issues.uniq-by-line	true	true
+issues.uniq-by-line	false	false
+issues.uniq-by-line	1	true
+issues.uniq-by-line	0	false
+issues.uniq-by-line	-1	true
+issues.uniq-by-line	0.5	true
+issues.uniq-by-line	0x1	true
+issues.uniq-by-line	"true"	true
+issues.uniq-by-line	"T"	true
+issues.uniq-by-line	"t"	true
+issues.uniq-by-line	"1"	true
+issues.uniq-by-line	"false"	false
+issues.uniq-by-line	"F"	false
+issues.uniq-by-line	"f"	false
+issues.uniq-by-line	"0"	false
+issues.uniq-by-line	""	false
+issues.uniq-by-line	null	true
+issues.uniq-by-line	{}	3
+issues.uniq-by-line	"0x1"	3
+issues.uniq-by-line	yes	3
+issues.uniq-by-line	no	3
+issues.uniq-by-line	[]	3

@@ -22,12 +22,15 @@ func runMemoKey(env Env, pkgs []*Package, opts Options) (cache.Key, bool) {
 	for _, a := range opts.Analyzers {
 		write(&b, a.Name)
 	}
+	confs := newConfDigests()
 	for _, p := range pkgs {
 		immutable := p.Standard || env.ModCache != "" && strings.HasPrefix(p.Dir, env.ModCache+string(filepath.Separator)) && p.Module != nil && p.Module.Version != ""
 		if p.Error != nil || !immutable && (len(p.CgoFiles) > 0 || len(p.Sums) != len(p.GoFiles)) {
 			return cache.Key{}, false
 		}
 		write(&b, p.ID, p.Name, p.Dir, p.ForTest, fmt.Sprint(p.DepOnly, p.Standard))
+		conf := confs.of(p.Dir)
+		b.Write(conf[:])
 		write(&b, p.GoFiles...)
 		write(&b, p.CgoFiles...)
 		write(&b, p.Imports...)

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -20,6 +21,8 @@ type vxFinding struct {
 	Rule    string `json:"rule"`
 	Message string `json:"message"`
 }
+
+var configPrefix = regexp.MustCompile(`(?m)^\.golangci\.yml:\d+: `)
 
 func runVxlint(t *testing.T, caseDir string) (stdout string, exit int, stderr string) {
 	t.Helper()
@@ -43,39 +46,16 @@ func runVxlint(t *testing.T, caseDir string) (stdout string, exit int, stderr st
 	if code == 2 {
 		code = 3
 	}
-	return b.String(), code, errOut.String()
+	return b.String(), code, configPrefix.ReplaceAllString(errOut.String(), "")
 }
 
 const (
-	settingsError = "#519: a settings error runs sloglint with its defaults instead of failing the run with exit 3"
-	loadError     = "#334: a package that does not load is a vxlint error, where golangci-lint prints only typecheck issues"
-	unstableSort  = "#518: golangci-lint's sort is unstable across the files of one package; vxlint keeps emission order"
+	loadError    = "#334: a package that does not load is a vxlint error, where golangci-lint prints only typecheck issues"
+	unstableSort = "#518: golangci-lint's sort is unstable across the files of one package; vxlint keeps emission order"
 )
 
 func TestSloglintSpecThroughVxlint(t *testing.T) {
 	pipelineDivergences := map[string]string{
-		"17-mixed-yes":                 settingsError,
-		"18-mixed-string-no":           settingsError,
-		"20-mixed-list":                settingsError,
-		"21-mixed-map":                 settingsError,
-		"28-kv-only-yes":               settingsError,
-		"33-kv-and-attr-only":          settingsError,
-		"40-no-global-bad":             settingsError,
-		"41-no-global-upper":           settingsError,
-		"42-no-global-true":            settingsError,
-		"43-no-global-int":             settingsError,
-		"44-no-global-list":            settingsError,
-		"48-context-bad":               settingsError,
-		"50-context-true":              settingsError,
-		"56-static-msg-yes":            settingsError,
-		"60-msg-style-bad":             settingsError,
-		"61-msg-style-upper":           settingsError,
-		"68-no-raw-keys-yes":           settingsError,
-		"74-key-naming-bad":            settingsError,
-		"75-key-naming-upper":          settingsError,
-		"83-forbidden-keys-map":        settingsError,
-		"94-args-sep-yes":              settingsError,
-		"111-custom-funcs-bad-pos":     settingsError,
 		"178-type-error-other-package": loadError,
 		"136-ordering":                 unstableSort,
 	}

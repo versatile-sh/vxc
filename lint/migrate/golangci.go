@@ -46,6 +46,15 @@ func levelOf(s string) string {
 	return "warn"
 }
 
+func golangciFlag(d *doc, m map[string]any, key string) bool {
+	switch m[key].(type) {
+	case map[string]any, []any:
+		d.fail(key, "true or false")
+		return true
+	}
+	return flagOr(d, m, key, true)
+}
+
 func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	p.pathMode = d.str(d.obj(m, "run"), "relative-path-mode")
 	v2 := false
@@ -207,7 +216,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 		p.add(source, "(every other linter)", "", Unsupported, "enable-all or default all turns on linters vxlint does not have")
 	}
 	issues := d.obj(m, "issues")
-	if v, ok := issues["uniq-by-line"].(bool); ok && !v {
+	if !golangciFlag(d, issues, "uniq-by-line") {
 		p.noUniq = true
 		p.add(source, "issues.uniq-by-line", "", Migrated, "written as uniq-by-line: false")
 	}
@@ -224,7 +233,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	p.severityEntries(d, sev, sevRules, v2, applied)
 	p.exclusions(d, m, v2, source, applied)
 	if run := d.obj(m, "run"); run != nil {
-		if v, ok := run["tests"].(bool); ok && !v {
+		if !golangciFlag(d, run, "tests") {
 			p.addExclude("**/*_test.go")
 		}
 		if tags := d.strs(run, "build-tags"); len(tags) > 0 {
@@ -493,7 +502,11 @@ func (p *plan) hostSettings(d *doc, name string, s map[string]any) (Status, stri
 			d.failf(name, "%s", strings.Join(te.Messages, "\n* "))
 			return Partial, err.Error()
 		}
-		return Partial, "runs with golangci-lint's default settings: " + err.Error()
+		if _, ok := errors.AsType[*typedapi.UnknownKeyError](err); ok {
+			return Partial, "runs with golangci-lint's default settings: " + err.Error()
+		}
+		d.failf(name, "%s", err)
+		return Partial, err.Error()
 	}
 	if p.typedOpts == nil {
 		p.typedOpts = map[string]map[string]any{}
