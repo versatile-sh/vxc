@@ -121,15 +121,14 @@ func readThrough(dir, modRoot, file string, native bool, warn io.Writer) (*rules
 		return nil, nil, err
 	}
 	src := filepath.Join(dir, res.Sources[0].Path)
-	if u := res.Uncovered(); len(u) > 0 {
-		fmt.Fprintf(warn, "vxlint: running %s; not covered in full: %s (vxlint migrate lists why)\n", src, strings.Join(u, ", "))
+	if debug.Enabled() {
+		if u := res.Uncovered(); len(u) > 0 {
+			debug.Event("lint.uncovered", strings.Join(u, ", "), "not covered in full by vxlint in "+src)
+		}
 	}
 	delegate, formatters := res.Delegate, []string(nil)
 	if native {
 		delegate, formatters = splitFormatters(res.Delegate)
-	}
-	if len(delegate) > 0 {
-		fmt.Fprintf(warn, "vxlint: running %s; delegated to golangci-lint: %s\n", src, strings.Join(delegate, ", "))
 	}
 	if debug.Enabled() {
 		for _, l := range delegate {

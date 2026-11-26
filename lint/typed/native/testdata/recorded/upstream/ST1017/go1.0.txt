@@ -8,3 +8,4 @@ SA9003 CheckYodaConditions/CheckYodaConditions.go:9:2..135: "empty branch" categ
 ST1017 CheckYodaConditions/CheckYodaConditions.go:14:17..182: "don't use Yoda conditions" category="" url="" fix "Un-Yoda-fy" [CheckYodaConditions/CheckYodaConditions.go:14:17..182 -> "y == 0"]
 ST1017 CheckYodaConditions/CheckYodaConditions.go:5:5..70: "don't use Yoda conditions" category="" url="" fix "Un-Yoda-fy" [CheckYodaConditions/CheckYodaConditions.go:5:5..70 -> "x == \"\""]
 ST1017 CheckYodaConditions/CheckYodaConditions.go:7:5..103: "don't use Yoda conditions" category="" url="" fix "Un-Yoda-fy" [CheckYodaConditions/CheckYodaConditions.go:7:5..103 -> "y == 0"]
+varnamelen CheckYodaConditions/CheckYodaConditions.go:4:19..0: "parameter name 'y' is too short for the scope of its usage" category="" url=""

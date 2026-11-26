@@ -116,3 +116,4 @@ typed-options:
         p: ^fmt\.Print.*$
       - p: ^time\.Sleep$
         pkg: ^time$
+  staticcheck: {}

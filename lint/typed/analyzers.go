@@ -196,10 +196,9 @@ func settingsFailure(name string, err error) error {
 func SetWorkdir(dir string) { host.SetWorkdir(dir) }
 
 // Configure replaces each analyzer that settings names, and its native analyzer, with the ones its settings build; the
-// staticcheck entry replaces staticcheck.conf for hosted and native checks, and settings for an analyzer without any fail.
+// staticcheck entry sets the native checks, and its hosted half travels in Options.Staticcheck from StaticcheckFor.
 func Configure(as []Analyzer, settings map[string]map[string]any) ([]Analyzer, error) {
 	out := slices.Clone(as)
-	host.ResetStaticcheck()
 	for i := range out {
 		if _, named := settings[out[i].Name]; !named && out[i].Configure != nil {
 			if _, err := out[i].Configure(nil); err != nil {
@@ -209,7 +208,7 @@ func Configure(as []Analyzer, settings map[string]map[string]any) ([]Analyzer, e
 	}
 	for name, s := range settings {
 		if name == "staticcheck" {
-			st, err := host.ConfigureStaticcheck(s)
+			st, _, err := host.StaticcheckConfig(s)
 			if err != nil {
 				return nil, err
 			}

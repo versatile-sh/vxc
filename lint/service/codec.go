@@ -26,6 +26,8 @@ func encode(o outcome) []byte {
 	b := binary.AppendVarint([]byte{flags}, int64(o.bytes))
 	b = binary.AppendVarint(b, int64(len(o.findings)))
 	for _, f := range o.findings {
+		b = binary.AppendVarint(b, int64(len(f.Pos.Filename)))
+		b = append(b, f.Pos.Filename...)
 		for _, n := range []int{f.Pos.Offset, f.Pos.Line, f.Pos.Column} {
 			b = binary.AppendVarint(b, int64(n))
 		}
@@ -38,7 +40,7 @@ func encode(o outcome) []byte {
 	return b
 }
 
-func decode(b []byte, path string) (outcome, bool) {
+func decode(b []byte) (outcome, bool) {
 	if len(b) == 0 {
 		return outcome{}, false
 	}
@@ -76,7 +78,8 @@ func decode(b []byte, path string) (outcome, bool) {
 	}
 	for i := range o.findings {
 		f := &o.findings[i]
-		f.Pos = token.Position{Filename: path, Offset: num(), Line: num(), Column: num()}
+		name := str()
+		f.Pos = token.Position{Filename: name, Offset: num(), Line: num(), Column: num()}
 		if len(b) == 0 {
 			return outcome{}, false
 		}

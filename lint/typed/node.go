@@ -621,7 +621,7 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 			n.within(ctx, "an:"+a.Name, func(ctx context.Context) {
 				facts.bind(ctx, pass, a)
 				end := n.irSpan(a)
-				res, err = runPass(a, pass)
+				res, err = n.g.runAnalyzer(a, pass)
 				end()
 			})
 			if err != nil {

@@ -17,6 +17,7 @@ import (
 	"testing"
 
 	"golang.org/x/tools/go/analysis"
+	"honnef.co/go/tools/config"
 
 	"github.com/versatile-sh/vxc/lint/typed"
 	"github.com/versatile-sh/vxc/lint/typed/native"
@@ -352,8 +353,9 @@ func annotated(t *testing.T, dir, check string, res typed.Result) {
 }
 
 type pair struct {
-	want, got *analysis.Analyzer
-	facts     func(*analysis.Pass) (hosted, native []string)
+	want, got   *analysis.Analyzer
+	facts       func(*analysis.Pass) (hosted, native []string)
+	staticcheck *config.Config
 }
 
 func loader(dir string) typed.Loader {
@@ -366,10 +368,10 @@ func loader(dir string) typed.Loader {
 func ported() []pair {
 	var out []pair
 	for _, a := range native.Checks {
-		out = append(out, pair{hosted[a.Name], a, facts[a.Name]})
+		out = append(out, pair{want: hosted[a.Name], got: a, facts: facts[a.Name]})
 	}
 	for _, l := range native.Linters {
-		out = append(out, pair{hosted[l.Analyzer.Name], l.Analyzer, facts[l.Analyzer.Name]})
+		out = append(out, pair{want: hosted[l.Analyzer.Name], got: l.Analyzer, facts: facts[l.Analyzer.Name]})
 	}
 	return out
 }
@@ -385,6 +387,7 @@ var variants = []variant{
 	{"blank-asserts-verbose", map[string]map[string]any{"errcheck": {"check-blank": true, "check-type-assertions": true, "verbose": true}}},
 	{"no-default-exclusions", map[string]map[string]any{"errcheck": {"check-blank": true, "disable-default-exclusions": true}}},
 	{"exclude-functions", map[string]map[string]any{"errcheck": {"check-blank": true, "exclude-functions": []any{"main.a", "(main.ErrorMakerInterface).MakeNilError", "custom_excludes.ErrorMakerInterface.MakeNilError", "(*os.File).Close", "os.Remove", "fmt.Fprintf(*bytes.Buffer)", "io.Copy(os.Stdout)"}}}},
+	{"varnamelen-options", map[string]map[string]any{"varnamelen": {"check-receiver": true, "check-return": true, "check-type-param": true, "ignore-names": []any{"err", "x"}, "ignore-decls": []any{"ok bool"}, "max-distance": 2, "min-name-length": 2, "ignore-type-assert-ok": true, "ignore-map-index-ok": true, "ignore-chan-recv-ok": true}}},
 }
 
 var variantPairs = func() map[string][]pair {
@@ -401,7 +404,7 @@ var variantPairs = func() map[string][]pair {
 			if a.Native == nil {
 				panic(fmt.Sprintf("the variant %s configures %s, which has no native analyzer", v.name, a.Name))
 			}
-			out[v.name] = append(out[v.name], pair{a.Analyzer, a.Native, facts[a.Name]})
+			out[v.name] = append(out[v.name], pair{want: a.Analyzer, got: a.Native, facts: facts[a.Name]})
 		}
 	}
 	return out
@@ -428,7 +431,20 @@ func compare(t *testing.T, dir string, loader typed.Loader, pairs []pair) (map[s
 	if len(as) == 0 {
 		return verdicts, typed.Result{}
 	}
-	return verdicts, run(t, dir, loader, as)
+	var sc *config.Config
+	for _, p := range pairs {
+		if p.staticcheck != nil {
+			sc = p.staticcheck
+		}
+	}
+	res, err := typed.Run(t.Context(), typed.Options{Dir: dir, Patterns: []string{"./..."}, Analyzers: as, Loader: loader, Levers: typed.AllLevers(), Staticcheck: sc})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Errors) > 0 {
+		t.Fatalf("%s: %d errors, first: %v", dir, len(res.Errors), res.Errors[0])
+	}
+	return verdicts, res
 }
 
 var (

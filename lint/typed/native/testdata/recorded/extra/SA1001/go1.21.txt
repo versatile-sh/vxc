@@ -46,3 +46,5 @@ errcheck shapes/shapes.go:36:28..0: "Error return value of `(*text/template.Temp
 errcheck shapes/shapes.go:37:34..0: "Error return value of `(*text/template.Template).Parse` is not checked" category="" url=""
 errcheck shapes/shapes.go:38:25..0: "Error return value of `(*text/template.Template).Parse` is not checked" category="" url=""
 errcheck shapes/shapes.go:39:25..0: "Error return value of `(*text/template.Template).Parse` is not checked" category="" url=""
+varnamelen shapes/shapes.go:14:13..0: "parameter name 't' is too short for the scope of its usage" category="" url=""
+varnamelen shapes/shapes.go:14:35..0: "parameter name 's' is too short for the scope of its usage" category="" url=""

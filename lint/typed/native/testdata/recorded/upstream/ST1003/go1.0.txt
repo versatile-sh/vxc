@@ -14,3 +14,4 @@ ST1003 CheckNames/CheckNames.go:45:6..1219: "should not use underscores in Go na
 ST1003 CheckNames/CheckNames.go:48:6..1286: "should not use underscores in Go names; func fn_6 should be fn6" category="" url=""
 ST1003 CheckNames/CheckNames.go:51:6..1352: "should not use underscores in Go names; func fn_7 should be fn7" category="" url=""
 ST1003 CheckNames/CheckNames.go:9:5..173: "should not use underscores in Go names; var abc_def should be abcDef" category="" url=""
+varnamelen CheckNames/CheckNames.go:24:9..0: "parameter name 'x' is too short for the scope of its usage" category="" url=""
