@@ -40,6 +40,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/s1023"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1024"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1028"
+	"github.com/versatile-sh/vxc/lint/typed/native/s1029"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1030"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1031"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1032"
@@ -89,10 +90,12 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/sa5003"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa5004"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa5008"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa6003"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa6005"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa6006"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa9001"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa9002"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa9003"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa9004"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa9006"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa9009"
@@ -100,10 +103,13 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/st1000"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1001"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1003"
+	"github.com/versatile-sh/vxc/lint/typed/native/st1006"
+	"github.com/versatile-sh/vxc/lint/typed/native/st1008"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1011"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1012"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1013"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1015"
+	"github.com/versatile-sh/vxc/lint/typed/native/st1016"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1017"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1018"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1019"
@@ -150,6 +156,7 @@ var Checks = []*analysis.Analyzer{
 	s1023.Analyzer,
 	s1024.Analyzer,
 	s1028.Analyzer,
+	s1029.Analyzer,
 	s1030.Analyzer,
 	s1031.Analyzer,
 	s1032.Analyzer,
@@ -199,10 +206,12 @@ var Checks = []*analysis.Analyzer{
 	sa5003.Analyzer,
 	sa5004.Analyzer,
 	sa5008.Analyzer,
+	sa6003.Analyzer,
 	sa6005.Analyzer,
 	sa6006.Analyzer,
 	sa9001.Analyzer,
 	sa9002.Analyzer,
+	sa9003.Analyzer,
 	sa9004.Analyzer,
 	sa9006.Analyzer,
 	sa9009.Analyzer,
@@ -210,10 +219,13 @@ var Checks = []*analysis.Analyzer{
 	st1000.Analyzer,
 	st1001.Analyzer,
 	st1003.Analyzer,
+	st1006.Analyzer,
+	st1008.Analyzer,
 	st1011.Analyzer,
 	st1012.Analyzer,
 	st1013.Analyzer,
 	st1015.Analyzer,
+	st1016.Analyzer,
 	st1017.Analyzer,
 	st1018.Analyzer,
 	st1019.Analyzer,

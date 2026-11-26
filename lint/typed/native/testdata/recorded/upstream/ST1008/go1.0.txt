@@ -1,0 +1,2 @@
+ST1008 CheckErrorReturn/CheckErrorReturn.go:4:13..0: "error should be returned as the last argument" category="" url=""
+ST1008 CheckErrorReturn/CheckErrorReturn.go:5:16..0: "error should be returned as the last argument" category="" url=""
