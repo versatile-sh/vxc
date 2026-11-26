@@ -3,3 +3,5 @@ S1016 CheckSimplerStructConversion/convert_generics.go:28:6..271: "should conver
 S1016 CheckSimplerStructConversion/convert_generics.go:30:6..330: "should convert t1 (type T1) to T4[int] instead of using struct literal" category="" url="" fix "Use type conversion" [CheckSimplerStructConversion/convert_generics.go:30:6..330 -> "T4[int](t1)"]
 S1016 CheckSimplerStructConversion/convert_generics.go:31:6..388: "should convert t3 (type T3[int]) to T4[int] instead of using struct literal" category="" url="" fix "Use type conversion" [CheckSimplerStructConversion/convert_generics.go:31:6..388 -> "T4[int](t3)"]
 ST1000 CheckSimplerStructConversion/convert_generics.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+varnamelen CheckSimplerStructConversion/convert_generics.go:24:2..0: "variable name 't1' is too short for the scope of its usage" category="" url=""
+varnamelen CheckSimplerStructConversion/convert_generics.go:25:2..0: "variable name 't3' is too short for the scope of its usage" category="" url=""

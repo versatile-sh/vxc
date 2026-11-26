@@ -13,3 +13,7 @@ SA9003 CheckIfElseToSwitch/CheckIfElseToSwitch.go:32:10..590: "empty branch" cat
 SA9003 CheckIfElseToSwitch/CheckIfElseToSwitch.go:43:2..690: "empty branch" category="" url=""
 SA9003 CheckIfElseToSwitch/CheckIfElseToSwitch.go:9:9..146: "empty branch" category="" url=""
 ST1000 CheckIfElseToSwitch/CheckIfElseToSwitch.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+varnamelen CheckIfElseToSwitch/CheckIfElseToSwitch.go:4:6..0: "variable name 'x' is too short for the scope of its usage" category="" url=""
+varnamelen CheckIfElseToSwitch/CheckIfElseToSwitch.go:4:6..0: "variable name 'y' is too short for the scope of its usage" category="" url=""
+varnamelen CheckIfElseToSwitch/CheckIfElseToSwitch.go:5:6..0: "variable name 'z' is too short for the scope of its usage" category="" url=""
+varnamelen CheckIfElseToSwitch/CheckIfElseToSwitch.go:6:6..0: "variable name 'a' is too short for the scope of its usage" category="" url=""

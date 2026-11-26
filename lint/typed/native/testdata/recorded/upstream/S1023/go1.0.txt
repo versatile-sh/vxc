@@ -5,3 +5,4 @@ S1023 CheckRedundantReturn/LintRedundantReturn.go:4:2..33: "redundant return sta
 S1023 CheckRedundantReturn/LintRedundantReturn.go:8:2..91: "redundant return statement" category="" url=""
 ST1000 CheckRedundantBreak/LintRedundantBreak.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 ST1000 CheckRedundantReturn/LintRedundantReturn.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+varnamelen CheckRedundantBreak/LintRedundantBreak.go:3:9..0: "parameter name 'x' is too short for the scope of its usage" category="" url=""

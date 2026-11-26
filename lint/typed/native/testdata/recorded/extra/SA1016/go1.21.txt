@@ -20,3 +20,5 @@ ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a p
 ST1001 shapes/dot.go:5:2..45: "should not use dot imports" category="" url=""
 ST1001 shapes/dot.go:6:2..58: "should not use dot imports" category="" url=""
 ST1019 shapes/shapes.go:6:2..54: "package \"syscall\" is being imported more than once" category="" url="" related shapes/shapes.go:7:2..68 "other import of \"syscall\""
+varnamelen shapes/shapes.go:12:13..0: "parameter name 'c' is too short for the scope of its usage" category="" url=""
+varnamelen shapes/shapes.go:12:49..0: "parameter name 's' is too short for the scope of its usage" category="" url=""

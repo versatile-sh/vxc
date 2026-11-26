@@ -17,7 +17,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
 | syntax linters | 8 | 39 | 0 | 0 | 0 | 47 |
-| typed linters | 6 | 52 | 0 | 0 | 10 | 68 |
+| typed linters | 7 | 51 | 0 | 0 | 10 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
 ## Table
@@ -144,6 +144,6 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | nlreturn | 14 | hosted | `typed nlreturn` | `github.com/ssgreg/nlreturn/v2` | v2.2.1 | MIT | A | Syntax |  |  |  | `block-size` read through `typed-options` with golangci-lint's loose int decoding |
 | noinlineerr | 9 | missing |  | `github.com/AlwxSin/noinlineerr` | v1.0.6 | MIT | A | TypesInfo |  |  |  |  |
 | exhaustruct (deprecated) | 8 | hosted | `typed exhaustruct` | `dev.gaijin.team/go/exhaustruct/v4` | v4.0.0 | MIT | A | TypesInfo |  |  |  | `include`, `exclude`, `allow-empty`, `allow-empty-rx`, `allow-empty-returns` and `allow-empty-declarations` read through `typed-options`; an invalid pattern or a value of the wrong type exits 3, as in golangci-lint 2.15.0 |
-| varnamelen | 5 | hosted | `typed varnamelen` | `github.com/blizzy78/varnamelen` | v0.8.0 | MIT | A | TypesInfo |  |  |  | `max-distance`, `min-name-length`, `check-receiver`, `check-return`, `check-type-param`, `ignore-type-assert-ok`, `ignore-map-index-ok`, `ignore-chan-recv-ok`, `ignore-names` and `ignore-decls` read through `typed-options` |
+| varnamelen | 5 | native | `typed varnamelen` | `github.com/blizzy78/varnamelen` | v0.8.0 | MIT | A | TypesInfo |  |  |  | `max-distance`, `min-name-length`, `check-receiver`, `check-return`, `check-type-param`, `ignore-type-assert-ok`, `ignore-map-index-ok`, `ignore-chan-recv-ok`, `ignore-names` and `ignore-decls` read through `typed-options` |
 | ireturn | 4 | hosted | `typed ireturn` | `github.com/butuzov/ireturn` | v0.4.1 | MIT | A | TypesInfo |  |  |  | `allow` and `reject` read through `typed-options`; setting both is an error |
 | wsl (deprecated) | 1 | hosted | `typed wsl` | `github.com/bombsimon/wsl/v4` | v4.7.0 | MIT | A | Syntax |  |  |  | all 14 keys read through `typed-options`; a list overrides the defaults of `allow-cuddle-with-calls`, `allow-cuddle-with-rhs` and `error-variable-names` item by item, as golangci-lint 2.15.0 does |

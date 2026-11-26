@@ -20,3 +20,5 @@ ST1013 shapes/shapes.go:31:32..669: "should use constant http.StatusTemporaryRed
 ST1013 shapes/shapes.go:35:22..756: "should use constant http.StatusForbidden instead of numeric literal 403" category="" url="" fix "Use http.StatusForbidden instead of 403" [shapes/shapes.go:35:22..756 -> "http.StatusForbidden"]
 ST1013 shapes/shapes.go:38:27..843: "should use constant http.StatusBadGateway instead of numeric literal 502" category="" url="" fix "Use http.StatusBadGateway instead of 502" [shapes/shapes.go:38:27..843 -> "http.StatusBadGateway"]
 ST1019 shapes/shapes.go:4:2..36: "package \"net/http\" is being imported more than once" category="" url="" related shapes/shapes.go:5:2..50 "other import of \"net/http\""
+varnamelen shapes/shapes.go:12:13..0: "parameter name 'w' is too short for the scope of its usage" category="" url=""
+varnamelen shapes/shapes.go:12:36..0: "parameter name 'r' is too short for the scope of its usage" category="" url=""

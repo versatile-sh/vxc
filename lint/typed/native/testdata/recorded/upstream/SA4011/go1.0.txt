@@ -7,3 +7,4 @@ SA4011 CheckScopedBreak/CheckScopedBreak.go:42:5..539: "ineffective break statem
 SA4011 CheckScopedBreak/CheckScopedBreak.go:69:4..800: "ineffective break statement. Did you mean to break out of the outer loop?" category="" url=""
 SA4011 CheckScopedBreak/CheckScopedBreak.go:8:4..81: "ineffective break statement. Did you mean to break out of the outer loop?" category="" url=""
 ST1000 CheckScopedBreak/CheckScopedBreak.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+varnamelen CheckScopedBreak/CheckScopedBreak.go:4:6..0: "variable name 'ch' is too short for the scope of its usage" category="" url=""

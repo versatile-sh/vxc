@@ -1,2 +1,4 @@
 S1018 CheckLoopSlide/LintLoopSlide.go:8:2..90: "should use copy() instead of loop for sliding slice elements" category="" url="" fix "Use copy() instead of loop" [CheckLoopSlide/LintLoopSlide.go:8:2..191 -> "copy(bs[:n], bs[offset:])"]
 ST1000 CheckLoopSlide/LintLoopSlide.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+varnamelen CheckLoopSlide/LintLoopSlide.go:4:6..0: "variable name 'n' is too short for the scope of its usage" category="" url=""
+varnamelen CheckLoopSlide/LintLoopSlide.go:5:6..0: "variable name 'bs' is too short for the scope of its usage" category="" url=""
