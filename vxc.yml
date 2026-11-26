@@ -42,6 +42,7 @@ lint:
     - fmt/internal/goprinter/comment.go
     - fmt/internal/goprinter/nodes.go
     - fmt/internal/goprinter/printer.go
+    - lint/host/revive/internal/revive/**
     - lint/typed/internal/gcshallow/bimport.go
     - lint/typed/internal/gcshallow/iexport.go
     - lint/typed/internal/gcshallow/iimport.go
