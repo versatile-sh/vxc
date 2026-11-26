@@ -298,3 +298,9 @@ the first with the expectation notes rewritten. The reports, messages and positi
 checker finds what it checks: the composite-literal keys, the parameters, results and type parameters of the functions and
 the type-switch assignments are looked up in sets built during one walk, and the name of a type is built once per type.
 The licence text is in lint/typed/native/varnamelen/LICENSE.
+
+lint/typed/native/protogetter/ is the protogetter analyzer of github.com/ghostiam/protogetter v1.0.1
+(https://github.com/ghostiam/protogetter), MIT License, and lint/typed/native/testdata/upstream/protogetter/ is the testdata/
+of its upstream repository: the root cases with the expectation notes rewritten, and proto/ replaced by a stub of the
+generated test messages (the same type names, fields and getters, marked as generated, without the protobuf runtime). The
+reports, messages and suggested fixes are unchanged. The licence text is in lint/typed/native/protogetter/LICENSE.

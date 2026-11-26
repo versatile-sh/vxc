@@ -1633,7 +1633,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 54,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed protogetter",
    "note": "`skip-generated-by`, `skip-files`, `skip-any-generated` (golangci-lint 2.15.0 reports the same with it on or off) and `replace-first-arg-in-append` read through `typed-options`"
   },
