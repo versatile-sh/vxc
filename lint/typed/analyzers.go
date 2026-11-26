@@ -17,6 +17,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/rules/slogstyle"
 	"github.com/versatile-sh/vxc/lint/typed/errstring"
 	"github.com/versatile-sh/vxc/lint/typed/native"
+	nativeconfig "github.com/versatile-sh/vxc/lint/typed/native/config"
 	"github.com/versatile-sh/vxc/lint/typed/noskipenv"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
@@ -191,8 +192,8 @@ func settingsFailure(name string, err error) error {
 	return &typedapi.SettingsError{Code: code, Err: err}
 }
 
-// Configure replaces each analyzer that settings names, and its native analyzer, with the ones its settings build, and
-// fails on settings for one that takes none; the staticcheck entry replaces staticcheck.conf.
+// Configure replaces each analyzer that settings names, and its native analyzer, with the ones its settings build; the
+// staticcheck entry replaces staticcheck.conf for hosted and native checks, and settings for an analyzer without any fail.
 func Configure(as []Analyzer, settings map[string]map[string]any) ([]Analyzer, error) {
 	out := slices.Clone(as)
 	host.ResetStaticcheck()
@@ -205,8 +206,15 @@ func Configure(as []Analyzer, settings map[string]map[string]any) ([]Analyzer, e
 	}
 	for name, s := range settings {
 		if name == "staticcheck" {
-			if err := host.ConfigureStaticcheck(s); err != nil {
+			st, err := host.ConfigureStaticcheck(s)
+			if err != nil {
 				return nil, err
+			}
+			fixed := nativeconfig.Fixed(nativeconfig.Settings(st.Initialisms, st.DotImportWhitelist, st.HTTPStatusCodeWhitelist))
+			for i := range out {
+				if out[i].Native != nil {
+					out[i].Native = nativeconfig.With(out[i].Native, fixed)
+				}
 			}
 			continue
 		}

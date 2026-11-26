@@ -11,7 +11,7 @@ import (
 func TestConfigureStaticcheckReplacesTheConfFileLookup(t *testing.T) {
 	run := config.Analyzer.Run
 	defer func() { config.Analyzer.Run = run }()
-	if err := ConfigureStaticcheck(map[string]any{"initialisms": []any{"API"}}); err != nil {
+	if _, err := ConfigureStaticcheck(map[string]any{"initialisms": []any{"API"}}); err != nil {
 		t.Fatal(err)
 	}
 	res, err := config.Analyzer.Run(&analysis.Pass{})
@@ -25,7 +25,7 @@ func TestConfigureStaticcheckReplacesTheConfFileLookup(t *testing.T) {
 	if !slices.Equal(cfg.HTTPStatusCodeWhitelist, config.DefaultConfig.HTTPStatusCodeWhitelist) {
 		t.Errorf("an omitted key lost its default: %v", cfg.HTTPStatusCodeWhitelist)
 	}
-	if err := ConfigureStaticcheck(map[string]any{"nope": 1}); err == nil {
+	if _, err := ConfigureStaticcheck(map[string]any{"nope": 1}); err == nil {
 		t.Error("an unknown key was accepted")
 	}
 }

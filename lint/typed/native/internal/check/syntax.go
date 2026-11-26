@@ -5,6 +5,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"strings"
 )
 
 // Inner returns the statement upstream's matcher compares with a statement pattern: s itself, or what a label and
@@ -168,3 +169,13 @@ func MayHaveSideEffects(e ast.Expr) bool {
 
 // ShortRange is the range upstream reports for an if statement when it asks for a short one: up to the condition's end.
 func ShortRange(s *ast.IfStmt) (token.Pos, token.Pos) { return s.Pos(), s.Cond.End() }
+
+// DocText returns the text of a doc comment without its surrounding white space, as the stylecheck checks read it, and
+// whether any is left.
+func DocText(doc *ast.CommentGroup) (string, bool) {
+	if doc == nil {
+		return "", false
+	}
+	text := strings.TrimSpace(doc.Text())
+	return text, text != ""
+}

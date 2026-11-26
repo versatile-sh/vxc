@@ -17,6 +17,7 @@ S1040 CheckSameTypeTypeAssertion/CheckSameTypeTypeAssertion.go:36:9..1479: "type
 S1040 CheckSameTypeTypeAssertion/CheckSameTypeTypeAssertion.go:8:6..103: "type assertion to the same type: x already has type SomeInterface" category="" url=""
 S1040 CheckSameTypeTypeAssertion/CheckSameTypeTypeAssertion.go:9:7..223: "type assertion to the same type: x already has type SomeInterface" category="" url=""
 ST1000 CheckSameTypeTypeAssertion/CheckSameTypeTypeAssertion.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+ST1023 CheckSameTypeTypeAssertion/CheckSameTypeTypeAssertion.go:11:8..390: "should omit type SomeInterface from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [CheckSameTypeTypeAssertion/CheckSameTypeTypeAssertion.go:11:8..390 -> ""]
 wastedassign CheckSameTypeTypeAssertion/CheckSameTypeTypeAssertion.go:12:2..0: "assigned to z, but reassigned without using the value" category="" url=""
 wastedassign CheckSameTypeTypeAssertion/CheckSameTypeTypeAssertion.go:13:2..0: "assigned to z, but reassigned without using the value" category="" url=""
 wastedassign CheckSameTypeTypeAssertion/CheckSameTypeTypeAssertion.go:15:5..0: "assigned to ok, but reassigned without using the value" category="" url=""

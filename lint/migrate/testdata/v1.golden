@@ -44,7 +44,6 @@ exclude:
   - '**/*_test.go'
 exclude-regexp:
   - generated
-  - (^|/)(vendor|third_party|testdata|examples|Godeps|builtin)($|/)
   - third_party$
 exclusions:
   - linters:

@@ -107,6 +107,10 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/st1017"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1018"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1019"
+	"github.com/versatile-sh/vxc/lint/typed/native/st1020"
+	"github.com/versatile-sh/vxc/lint/typed/native/st1021"
+	"github.com/versatile-sh/vxc/lint/typed/native/st1022"
+	"github.com/versatile-sh/vxc/lint/typed/native/st1023"
 	"github.com/versatile-sh/vxc/lint/typed/native/unparam"
 	"github.com/versatile-sh/vxc/lint/typed/native/wastedassign"
 )
@@ -213,6 +217,10 @@ var Checks = []*analysis.Analyzer{
 	st1017.Analyzer,
 	st1018.Analyzer,
 	st1019.Analyzer,
+	st1020.Analyzer,
+	st1021.Analyzer,
+	st1022.Analyzer,
+	st1023.Analyzer,
 	wastedassign.Analyzer,
 }
 
