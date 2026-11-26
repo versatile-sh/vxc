@@ -43,6 +43,8 @@ func TestNativeImportsCases(t *testing.T) {
 		{"cgo in block declines", "package a\n\nimport (\n\t\"C\"\n\t\"fmt\"\n)\n\nvar _ = fmt.Sprint\n", true, false},
 		{"blank line in block declines", "package a\n\nimport (\n\n\t\"fmt\"\n)\n\nvar _ = fmt.Sprint\n", true, false},
 		{"syntax error", "package a\n\nimport (\n\t\"fmt\"\n", true, false},
+		{"comment in empty results declines", "package A\nfunc A()(\n/**/){}\n", false, false},
+		{"comment in empty method results declines", "package A\nfunc (T) M()(\n/**/){}\n", false, false},
 	}
 	for _, c := range cases {
 		var ck format.Checker

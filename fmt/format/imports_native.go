@@ -5,6 +5,7 @@ import (
 
 	"github.com/versatile-sh/vxc/fmt/internal/goimports"
 	vx "github.com/versatile-sh/vxc/parser/ast"
+	"github.com/versatile-sh/vxc/parser/scan"
 	"github.com/versatile-sh/vxc/parser/syntax"
 )
 
@@ -17,7 +18,7 @@ func (c *Checker) ImportsFormat(src []byte, localPrefix string, formatOnly bool)
 	defer c.release(src)
 	c.parser.Bodies = syntax.All
 	f, err := c.parser.Parse(src)
-	if err != nil || f == nil || goimports.HasEmbedComment(f) || indentedComment(f) {
+	if err != nil || f == nil || goimports.HasEmbedComment(f) || indentedComment(f) || signatureComment(f) {
 		return nil, false
 	}
 	if !formatOnly {
@@ -31,6 +32,27 @@ func (c *Checker) ImportsFormat(src []byte, localPrefix string, formatOnly bool)
 		return nil, false
 	}
 	return c.format(next, false, 1)
+}
+
+func signatureComment(f *vx.File) bool {
+	for t, k := range f.TokKind {
+		if k == scan.Func && signatureHasComment(f.TokKind[t+1:]) {
+			return true
+		}
+	}
+	return false
+}
+
+func signatureHasComment(kinds []scan.Kind) bool {
+	for _, k := range kinds {
+		switch k {
+		case scan.Comment:
+			return true
+		case scan.Lbrace, scan.Semicolon, scan.AutoSemi, scan.EOF:
+			return false
+		}
+	}
+	return false
 }
 
 func indentedComment(f *vx.File) bool {
