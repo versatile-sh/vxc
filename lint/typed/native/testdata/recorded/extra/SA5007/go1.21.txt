@@ -1,0 +1,5 @@
+SA5007 rec/rec.go:13:18..148: "infinite recursive call" category="" url=""
+SA5007 rec/rec.go:27:2..312: "infinite recursive call" category="" url=""
+SA5007 rec/rec.go:41:3..462: "infinite recursive call" category="" url=""
+SA5007 rec/rec.go:5:22..59: "infinite recursive call" category="" url=""
+ST1000 rec/rec.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""

@@ -5,8 +5,36 @@ import (
 	"strings"
 	"testing"
 
+	"golang.org/x/tools/go/analysis"
+
 	"github.com/versatile-sh/vxc/lint/typed/native"
+	"github.com/versatile-sh/vxc/lint/typed/native/ir/buildir"
 )
+
+func requiresIR(a *analysis.Analyzer, seen map[*analysis.Analyzer]bool) bool {
+	if a == buildir.Analyzer {
+		return true
+	}
+	if seen[a] {
+		return false
+	}
+	seen[a] = true
+	return slices.ContainsFunc(a.Requires, func(r *analysis.Analyzer) bool { return requiresIR(r, seen) })
+}
+
+func TestTheChecksAwaitingTheIRFlipAreExactlyThoseThatBuildTheIR(t *testing.T) {
+	var reads []string
+	for _, a := range native.Checks {
+		if requiresIR(a, map[*analysis.Analyzer]bool{}) {
+			reads = append(reads, a.Name)
+		}
+	}
+	slices.Sort(reads)
+	waiting := slices.Sorted(slices.Values(native.AwaitingFlip))
+	if !slices.Equal(reads, waiting) {
+		t.Errorf("the checks that require vxc's IR are %v, native.AwaitingFlip is %v", reads, waiting)
+	}
+}
 
 func TestEveryPortedCheckReplacesAHostedOne(t *testing.T) {
 	if len(native.Checks) == 0 {

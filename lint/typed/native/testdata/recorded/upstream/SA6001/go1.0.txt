@@ -1,0 +1,4 @@
+SA6001 CheckMapBytesKey/key.go:8:8..113: "m[string(key)] would be more efficient than k := string(key); m[k]" category="" url=""
+ST1000 CheckMapBytesKey/key.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+varnamelen CheckMapBytesKey/key.go:4:6..0: "variable name 'm' is too short for the scope of its usage" category="" url=""
+varnamelen CheckMapBytesKey/key.go:5:6..0: "variable name 'b' is too short for the scope of its usage" category="" url=""

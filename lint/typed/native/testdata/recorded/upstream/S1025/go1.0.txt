@@ -1,0 +1,18 @@
+S1025 CheckRedundantSprintf/LintRedundantSprintf.go:41:6..698: "the argument is already a string, there's no need to use fmt.Sprintf" category="" url="" fix "Remove unnecessary call to fmt.Sprintf" [CheckRedundantSprintf/LintRedundantSprintf.go:41:6..698 -> "\"test\""]
+S1025 CheckRedundantSprintf/LintRedundantSprintf.go:42:6..762: "the argument's underlying type is a string, should use a simple conversion instead of fmt.Sprintf" category="" url="" fix "Replace with conversion to string" [CheckRedundantSprintf/LintRedundantSprintf.go:42:6..762 -> "string(t1)"]
+S1025 CheckRedundantSprintf/LintRedundantSprintf.go:43:6..822: "the argument's underlying type is a string, should use a simple conversion instead of fmt.Sprintf" category="" url="" fix "Replace with conversion to string" [CheckRedundantSprintf/LintRedundantSprintf.go:43:6..822 -> "string(t2)"]
+S1025 CheckRedundantSprintf/LintRedundantSprintf.go:44:6..882: "should use String() instead of fmt.Sprintf" category="" url="" fix "Replace with call to String method" [CheckRedundantSprintf/LintRedundantSprintf.go:44:6..882 -> "t3.String()"]
+S1025 CheckRedundantSprintf/LintRedundantSprintf.go:45:6..982: "the argument is already a string, there's no need to use fmt.Sprintf" category="" url="" fix "Remove unnecessary call to fmt.Sprintf" [CheckRedundantSprintf/LintRedundantSprintf.go:45:6..982 -> "t3.String()"]
+S1025 CheckRedundantSprintf/LintRedundantSprintf.go:50:6..1156: "should use String() instead of fmt.Sprintf" category="" url="" fix "Replace with call to String method" [CheckRedundantSprintf/LintRedundantSprintf.go:50:6..1156 -> "t6.String()"]
+S1025 CheckRedundantSprintf/LintRedundantSprintf.go:51:6..1238: "the argument's underlying type is a slice of bytes, should use a simple conversion instead of fmt.Sprintf" category="" url="" fix "Replace with conversion to string" [CheckRedundantSprintf/LintRedundantSprintf.go:51:6..1238 -> "string(t7)"]
+SA5009 CheckRedundantSprintf/LintRedundantSprintf.go:46:18..1036: "Printf format %s has arg #1 of wrong type example.com/CheckRedundantSprintf.T4" category="" url=""
+SA5009 CheckRedundantSprintf/LintRedundantSprintf.go:47:18..1063: "Printf format %s has arg #1 of wrong type example.com/CheckRedundantSprintf.T5" category="" url=""
+ST1000 CheckRedundantSprintf/LintRedundantSprintf.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+varnamelen CheckRedundantSprintf/LintRedundantSprintf.go:30:6..0: "variable name 't1' is too short for the scope of its usage" category="" url=""
+varnamelen CheckRedundantSprintf/LintRedundantSprintf.go:31:6..0: "variable name 't2' is too short for the scope of its usage" category="" url=""
+varnamelen CheckRedundantSprintf/LintRedundantSprintf.go:32:6..0: "variable name 't3' is too short for the scope of its usage" category="" url=""
+varnamelen CheckRedundantSprintf/LintRedundantSprintf.go:33:6..0: "variable name 't4' is too short for the scope of its usage" category="" url=""
+varnamelen CheckRedundantSprintf/LintRedundantSprintf.go:34:6..0: "variable name 't5' is too short for the scope of its usage" category="" url=""
+varnamelen CheckRedundantSprintf/LintRedundantSprintf.go:35:6..0: "variable name 't6' is too short for the scope of its usage" category="" url=""
+varnamelen CheckRedundantSprintf/LintRedundantSprintf.go:36:6..0: "variable name 't7' is too short for the scope of its usage" category="" url=""
+varnamelen CheckRedundantSprintf/LintRedundantSprintf.go:37:6..0: "variable name 't9' is too short for the scope of its usage" category="" url=""

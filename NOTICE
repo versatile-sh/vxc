@@ -135,6 +135,11 @@ lint/typed/native/testdata/upstream/ (one SA1030 file kept as .go.unsimplified),
 License, Copyright (c) 2016 Dominik Honnef). The code keeps staticcheck's logic and messages; callcheck collects the call
 sites of every check's rules in one pass instead of one walk per check, and the comments are removed.
 
+lint/typed/native/ holds ST1005, SA5007, SA4012, SA9008, SA2002 and SA6001 ported on lint/typed/native/ir, and S1025, with their
+test data in lint/typed/native/testdata/upstream/, from honnef.co/go/tools v0.8.2 (MIT License, Copyright (c) 2016 Dominik
+Honnef). The code keeps staticcheck's logic and messages; S1025 and SA9008 match their syntax by hand instead of with
+staticcheck's pattern language, and the comments are removed.
+
 tools/vendor/honnef.co/go/tools/ is staticcheck, honnef.co/go/tools v0.8.2 (https://github.com/dominikh/go-tools, MIT
 License, Copyright (c) 2016 Dominik Honnef; its LICENSE and LICENSE-THIRD-PARTY are kept in that folder), without its
 tests, test data and commands, written by tools/vendor-staticcheck.sh, which applies the tools/staticcheck-*.patch files.
