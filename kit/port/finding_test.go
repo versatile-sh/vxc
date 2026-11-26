@@ -162,3 +162,23 @@ func TestCapPerLinterKeepsARelatedEntryBehindItsMainWhereverItIsLocated(t *testi
 		t.Errorf("cap 6: got %d findings, want 6", len(got))
 	}
 }
+
+func TestSamePositionFindingsOfOneRuleKeepTheirEmissionSequence(t *testing.T) {
+	at := func(rule, msg string, seq int) Finding {
+		return Finding{Pos: token.Position{Filename: "a.go", Line: 5, Column: 11}, Rule: rule, Message: msg, Seq: seq}
+	}
+	first, second := at("staticcheck", "SA5008: duplicate struct tag", 1), at("staticcheck", "SA5008: duplicate appearance", 2)
+	fs := []Finding{second, first}
+	SortFindings(fs)
+	if fs[0] != first || fs[1] != second {
+		t.Fatalf("sequence order lost: %v", fs)
+	}
+	if got := UniqByLine(fs); len(got) != 1 || got[0] != first {
+		t.Fatalf("uniq-by-line kept %v, want the first emitted", got)
+	}
+	plain := []Finding{at("govet", "b", 0), at("govet", "a", 0), at("a-rule", "z", 3)}
+	SortFindings(plain)
+	if plain[0].Rule != "a-rule" || plain[1].Message != "a" || plain[2].Message != "b" {
+		t.Fatalf("findings without a sequence sort by rule then message: %v", plain)
+	}
+}

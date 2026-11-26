@@ -8,7 +8,7 @@ import (
 
 func TestEntryCodecRoundTripsAndRejectsTruncation(t *testing.T) {
 	e := entry{Out: [32]byte{1, 2, 3}, DepErrors: true, Facts: true, Findings: []finding{
-		{File: "/m/a.go", Line: 3, Col: 7, Offset: 41, Rule: "printf", Message: "bad %d", Pkg: "m"},
+		{File: "/m/a.go", Line: 3, Col: 7, Offset: 41, Rule: "printf", Message: "bad %d", Pkg: "m", Seq: 7},
 		{File: "/m/é.go", Line: 1 << 20, Rule: "SA1000"},
 	}}
 	raw, err := e.encode()

@@ -29,7 +29,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-const schema = "vxlint-typed-6"
+const schema = "vxlint-typed-7"
 
 type node struct {
 	g          *graph
@@ -78,10 +78,11 @@ type finding struct {
 	MainFile           string
 	MainLine, MainCol  int
 	Nth                int
+	Seq                int
 }
 
 func (f finding) finding() port.Finding {
-	return port.Finding{Pos: token.Position{Filename: f.File, Line: f.Line, Column: f.Col, Offset: f.Offset}, Rule: f.Rule, Message: f.Message, Main: token.Position{Filename: f.MainFile, Line: f.MainLine, Column: f.MainCol}, Nth: f.Nth}
+	return port.Finding{Pos: token.Position{Filename: f.File, Line: f.Line, Column: f.Col, Offset: f.Offset}, Rule: f.Rule, Message: f.Message, Main: token.Position{Filename: f.MainFile, Line: f.MainLine, Column: f.MainCol}, Nth: f.Nth, Seq: f.Seq}
 }
 
 func write(b *bytes.Buffer, parts ...string) {
@@ -590,11 +591,18 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 		})
 	}
 	wg.Wait()
+	seq := 0
 	for i := range n.run {
 		if errs[i] != nil && !errors.Is(errs[i], errSkipped) {
 			return errs[i]
 		}
-		n.findings = append(n.findings, found[i]...)
+		for _, f := range found[i] {
+			if f.Nth == 0 {
+				seq++
+				f.Seq = seq
+			}
+			n.findings = append(n.findings, f)
+		}
 	}
 	var recs factSet
 	var err error
