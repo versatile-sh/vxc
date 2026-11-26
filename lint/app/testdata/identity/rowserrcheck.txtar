@@ -1,0 +1,29 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- rowserrcheck/a.go --
+package rowserrcheck
+
+import "database/sql"
+
+func Unchecked(db *sql.DB) {
+	rows, _ := db.Query("select 1")
+	defer rows.Close()
+	for rows.Next() {
+	}
+}
+
+func Checked(db *sql.DB) error {
+	rows, err := db.Query("select 1")
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+	}
+	return rows.Err()
+}
+-- expected --
+rowserrcheck/a.go:6:21: rows.Err must be checked (rowserrcheck)

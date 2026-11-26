@@ -1,0 +1,40 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- contextcheckfacts/a.go --
+package contextcheckfacts
+
+import (
+	"context"
+
+	"example.com/m/contextcheckfacts/dep"
+)
+
+func use(ctx context.Context) {}
+
+func Local() {
+	use(context.TODO())
+}
+
+func Caller(ctx context.Context) {
+	Local()
+	dep.Remote()
+	use(context.Background())
+	use(ctx)
+}
+-- contextcheckfacts/dep/dep.go --
+package dep
+
+import "context"
+
+func use(ctx context.Context) {}
+
+func Remote() {
+	use(context.TODO())
+}
+-- expected --
+contextcheckfacts/a.go:16:7: Function `Local` should pass the context parameter (contextcheck)
+contextcheckfacts/a.go:17:12: Function `Remote` should pass the context parameter (contextcheck)
+contextcheckfacts/a.go:18:5: Non-inherited new context, use function like `context.WithXXX` instead (contextcheck)

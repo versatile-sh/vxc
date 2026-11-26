@@ -1,0 +1,23 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- reassignset/a.go --
+package reassignset
+
+import (
+	"io"
+	"net/http"
+)
+
+func A() {
+	io.EOF = nil
+	http.ErrAbortHandler = nil
+	http.DefaultClient = &http.Client{}
+	http.DefaultServeMux = nil
+}
+-- settings --
+      patterns: ["DefaultC.*"]
+-- expected --
+reassignset/a.go:11:2: reassigning variable DefaultClient in other package http (reassign)

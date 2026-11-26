@@ -1,0 +1,29 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- sqlclosecheck/a.go --
+package sqlclosecheck
+
+import "database/sql"
+
+func NotClosed(db *sql.DB) {
+	rows, _ := db.Query("select 1")
+	_ = rows.Err()
+}
+
+func NoDefer(db *sql.DB) {
+	rows, _ := db.Query("select 1")
+	_ = rows.Err()
+	rows.Close()
+}
+
+func Deferred(db *sql.DB) {
+	rows, _ := db.Query("select 1")
+	defer rows.Close()
+	_ = rows.Err()
+}
+-- expected --
+sqlclosecheck/a.go:13:12: Close should use defer (sqlclosecheck)
+sqlclosecheck/a.go:6:21: Rows/Stmt/NamedStmt was not closed (sqlclosecheck)

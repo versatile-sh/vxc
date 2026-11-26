@@ -1,0 +1,20 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- predeclared/a.go --
+package predeclared
+
+type T struct{ len int }
+
+func (T) copy() {}
+
+func A() {
+	new := 1
+	int := 2
+	_, _ = new, int
+}
+-- expected --
+predeclared/a.go:8:2: new: shadows predeclared identifier (predeclared)
+predeclared/a.go:9:2: int: shadows predeclared identifier (predeclared)

@@ -1,0 +1,23 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- asasalintset/a.go --
+package asasalintset
+
+func Any(args ...interface{}) {}
+
+func Wrapf(format string, args ...interface{}) {}
+
+func Print(args ...interface{}) {}
+
+func Call(args []interface{}) {
+	Any(args)
+	Wrapf("x", args)
+	Print(args)
+}
+-- settings --
+      exclude: ["^Any$","Wrapf"]
+-- expected --
+asasalintset/a.go:12:8: pass []any as any to func Print func(args ...interface{}) (asasalint)

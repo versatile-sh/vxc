@@ -1,0 +1,49 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- goconstset/a.go --
+package goconstset
+
+const Known = "known"
+
+func f(string) {}
+
+func A() string {
+	a := "repeated"
+	b := "repeated"
+	c := "repeated"
+	_, _, _ = a, b, c
+	f("called")
+	f("called")
+	f("called")
+	x := "known"
+	y := "known"
+	z := "known"
+	_, _, _ = x, y, z
+	return "repeated"
+}
+
+const Dup = "known"
+
+func N() int {
+	n := 7
+	m := 7
+	return n + m + 7
+}
+-- settings --
+      min-len: 2
+      min-occurrences: 2
+      match-constant: false
+      numbers: true
+      min: 2
+      max: 9
+      ignore-calls: false
+      exclude-types: ["Return"]
+      find-duplicates: true
+-- expected --
+goconstset/a.go:12:4: string `called` has 3 occurrences, make it a constant (goconst)
+goconstset/a.go:15:7: string `known` has 3 occurrences, make it a constant (goconst)
+goconstset/a.go:22:7: This constant is a duplicate of `Known` at goconstset/a.go:3:7 (goconst)
+goconstset/a.go:8:7: string `repeated` has 3 occurrences, make it a constant (goconst)

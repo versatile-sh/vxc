@@ -1,0 +1,32 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- preallocset/a.go --
+package preallocset
+
+func Range(in []int) []int {
+	var out []int
+	for _, v := range in {
+		out = append(out, v)
+	}
+	return out
+}
+
+func Branch(n int) []int {
+	var out []int
+	for i := 0; i < n; i++ {
+		if i < 0 {
+			continue
+		}
+		out = append(out, i)
+	}
+	return out
+}
+-- settings --
+      simple: false
+      range-loops: false
+      for-loops: true
+-- expected --
+preallocset/a.go:12:6: Consider preallocating out with capacity n (prealloc)

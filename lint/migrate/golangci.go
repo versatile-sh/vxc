@@ -178,7 +178,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 			if s := d.obj(settings, name); name == "gosmopolitan" {
 				p.gosmopolitan(d, s)
 			} else if len(s) > 0 {
-				st, note = p.hostSettings(name, s)
+				st, note = p.hostSettings(d, name, s)
 			}
 			p.useTyped(source, name, []string{name}, st, note)
 			handled[name] = true
@@ -460,7 +460,7 @@ func staticcheckDoc(checks []string) bool {
 
 var docChecks = []string{"ST1000", "ST1020", "ST1021", "ST1022"}
 
-func (p *plan) hostSettings(name string, s map[string]any) (Status, string) {
+func (p *plan) hostSettings(d *doc, name string, s map[string]any) (Status, string) {
 	if name == "gocritic" {
 		s = p.ruleguardPaths(s)
 	}
@@ -468,6 +468,10 @@ func (p *plan) hostSettings(name string, s map[string]any) (Status, string) {
 		return Partial, "runs with golangci-lint's default settings; its settings are not read yet"
 	}
 	if err := typedapi.CheckSettings(name, s); err != nil {
+		if te, ok := errors.AsType[*typedapi.TypeError](err); ok {
+			d.failf(name, "%s", strings.Join(te.Messages, "\n* "))
+			return Partial, err.Error()
+		}
 		return Partial, "runs with golangci-lint's default settings: " + err.Error()
 	}
 	if p.typedOpts == nil {

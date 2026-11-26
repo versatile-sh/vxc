@@ -1,0 +1,37 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- fatcontext/a.go --
+package fatcontext
+
+import "context"
+
+type S struct{ ctx context.Context }
+
+func Loop(ctx context.Context) {
+	for i := 0; i < 3; i++ {
+		ctx = context.WithValue(ctx, "k", i)
+	}
+}
+
+func Lit(ctx context.Context) {
+	f := func() {
+		ctx = context.WithValue(ctx, "k", 1)
+	}
+	f()
+}
+
+func Ptr(s *S) {
+	s.ctx = context.WithValue(s.ctx, "k", 1)
+}
+
+func Ptr2(s *S) {
+	ctx := s.ctx
+	ctx = context.WithValue(ctx, "k", 1)
+	s.ctx = ctx
+}
+-- expected --
+fatcontext/a.go:15:3: nested context in function literal (fatcontext)
+fatcontext/a.go:9:3: nested context in loop (fatcontext)

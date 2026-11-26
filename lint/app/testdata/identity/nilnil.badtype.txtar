@@ -1,0 +1,31 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- nilnil/a.go --
+package nilnil
+
+import "errors"
+
+func Ptr() (*int, error) {
+	return nil, nil
+}
+
+func Map() (map[string]int, error) {
+	return nil, nil
+}
+
+func Three() (*int, int, error) {
+	return nil, 0, nil
+}
+
+func Opposite() (*int, error) {
+	v := 1
+	return &v, errors.New("x")
+}
+-- settings --
+      checked-types: ["nosuch"]
+-- expected --
+-- exit --
+3

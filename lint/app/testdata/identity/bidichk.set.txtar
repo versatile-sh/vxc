@@ -1,0 +1,16 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- bidichkset/a.go --
+package bidichkset
+
+var A = "a‭b"
+
+var B = "a⁧b"
+-- settings --
+      right-to-left-isolate: true
+      left-to-right-override: false
+-- expected --
+bidichkset/a.go:5:11: found dangerous unicode character sequence RIGHT-TO-LEFT-ISOLATE (bidichk)

@@ -1,0 +1,19 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- makezero/a.go --
+package makezero
+
+func Append() []int {
+	s := make([]int, 2)
+	s = append(s, 1)
+	return s
+}
+
+func Sized() []int {
+	return make([]int, 2)
+}
+-- expected --
+makezero/a.go:5:6: append to slice `s` with non-zero initialized length (makezero)

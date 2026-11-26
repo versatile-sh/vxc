@@ -1,0 +1,17 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- reassignempty/a.go --
+package reassignempty
+
+import "io"
+
+func A() {
+	io.EOF = nil
+}
+-- settings --
+      patterns: []
+-- expected --
+reassignempty/a.go:6:2: reassigning variable EOF in other package io (reassign)

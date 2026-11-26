@@ -1,0 +1,34 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- nilnilset/a.go --
+package nilnilset
+
+import "errors"
+
+func Ptr() (*int, error) {
+	return nil, nil
+}
+
+func Map() (map[string]int, error) {
+	return nil, nil
+}
+
+func Three() (map[string]int, int, error) {
+	return nil, 0, nil
+}
+
+func Opposite() (map[string]int, error) {
+	m := map[string]int{}
+	return m, errors.New("x")
+}
+-- settings --
+      only-two: false
+      detect-opposite: true
+      checked-types: ["map"]
+-- expected --
+nilnilset/a.go:10:2: return both a `nil` error and an invalid value: use a sentinel error instead (nilnil)
+nilnilset/a.go:14:2: return both a `nil` error and an invalid value: use a sentinel error instead (nilnil)
+nilnilset/a.go:19:2: return both a non-nil error and a valid value: use separate returns instead (nilnil)

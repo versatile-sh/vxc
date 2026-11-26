@@ -1,0 +1,33 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- thelper/a_test.go --
+package thelper
+
+import "testing"
+
+func helperT(i int, x *testing.T) {
+	_ = i
+}
+
+func helperB(i int, x *testing.B) {
+	_ = i
+}
+
+func TestA(t *testing.T) {
+	helperT(1, t)
+}
+
+func BenchmarkA(b *testing.B) {
+	helperB(1, b)
+}
+-- settings --
+      test: {"first":false,"name":false,"begin":false}
+      benchmark: {"first":false,"name":false,"begin":false}
+      tb: {"first":false,"name":false,"begin":false}
+      fuzz: {"first":false,"name":false,"begin":false}
+-- expected --
+-- exit --
+3

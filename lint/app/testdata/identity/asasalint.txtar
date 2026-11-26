@@ -1,0 +1,26 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- asasalint/a.go --
+package asasalint
+
+func Any(args ...interface{}) {}
+
+func Wrapf(format string, args ...interface{}) {}
+
+func Call(args []interface{}) {
+	Any(args)
+	Wrapf("x", args)
+}
+-- asasalint/a_test.go --
+package asasalint
+
+func helper(args []interface{}) {
+	Any(args)
+}
+-- expected --
+asasalint/a.go:8:6: pass []any as any to func Any func(args ...interface{}) (asasalint)
+asasalint/a.go:9:13: pass []any as any to func Wrapf func(format string, args ...interface{}) (asasalint)
+asasalint/a_test.go:4:6: pass []any as any to func Any func(args ...interface{}) (asasalint)

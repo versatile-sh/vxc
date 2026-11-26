@@ -1,0 +1,28 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- usetesting/a_test.go --
+package usetesting
+
+import (
+	"context"
+	"os"
+	"testing"
+)
+
+func TestA(t *testing.T) {
+	_, _ = os.MkdirTemp("", "x")
+	_ = os.Setenv("A", "b")
+	_ = os.Chdir("/")
+	_, _ = os.CreateTemp("", "x")
+	_ = os.TempDir()
+	_ = context.Background()
+	_ = context.TODO()
+}
+-- expected --
+usetesting/a_test.go:10:9: os.MkdirTemp() could be replaced by t.TempDir() in TestA (usetesting)
+usetesting/a_test.go:11:6: os.Setenv() could be replaced by t.Setenv() in TestA (usetesting)
+usetesting/a_test.go:12:6: os.Chdir() could be replaced by t.Chdir() in TestA (usetesting)
+usetesting/a_test.go:13:9: os.CreateTemp("", ...) could be replaced by os.CreateTemp(t.TempDir(), ...) in TestA (usetesting)

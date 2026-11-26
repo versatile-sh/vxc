@@ -1,0 +1,18 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- importas/a.go --
+package importas
+
+import (
+	str "strings"
+)
+
+var _ = str.ToUpper
+-- settings --
+      alias: [{"pkg":"(","alias":"x"}]
+-- expected --
+-- exit --
+7

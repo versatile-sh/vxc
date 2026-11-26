@@ -113,6 +113,10 @@ linters:
       # The misspellings are the fixture of the misspell scenario.
       - path: '(^|/)conformance/gen_hosted_test\.go$'
         linters: [misspell]
+      # importas is the name of a linter, not a misspelling of imports.
+      - path: '(^|/)(host/(host|importas(_test)?)|typedapi/(catalog|settings|settings_importas))\.go$'
+        linters: [misspell]
+        text: '`importas` is a misspelling'
 formatters:
   enable: [gofmt, goimports]
 issues:

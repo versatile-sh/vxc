@@ -1,0 +1,30 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- importasset/a.go --
+package importasset
+
+import (
+	e "errors"
+	"fmt"
+	tt "net/http"
+	str "strings"
+)
+
+var (
+	_ = e.New
+	_ = fmt.Sprint
+	_ = tt.Get
+	_ = str.ToUpper
+)
+-- settings --
+      no-unaliased: true
+      no-extra-aliases: true
+      alias: [{"pkg":"errors","alias":""},{"pkg":"fmt","alias":"format"},{"pkg":"net/(\\w+)","alias":"net$1"}]
+-- expected --
+importasset/a.go:4:2: import "errors" imported as "e" but must be "" according to config (importas)
+importasset/a.go:5:2: import "fmt" imported without alias but must be with alias "format" according to config (importas)
+importasset/a.go:6:2: import "net/http" imported as "tt" but must be "nethttp" according to config (importas)
+importasset/a.go:7:2: import "strings" has alias "str" which is not part of config (importas)

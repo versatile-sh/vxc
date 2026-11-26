@@ -1,0 +1,14 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- bidichk/a.go --
+package bidichk
+
+var A = "a‭b"
+
+var B = "a⁧b"
+-- expected --
+bidichk/a.go:3:11: found dangerous unicode character sequence LEFT-TO-RIGHT-OVERRIDE (bidichk)
+bidichk/a.go:5:11: found dangerous unicode character sequence RIGHT-TO-LEFT-ISOLATE (bidichk)

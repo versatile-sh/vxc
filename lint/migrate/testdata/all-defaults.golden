@@ -1,7 +1,7 @@
 Sources
   .golangci.yml  golangci-lint v2
 
-Migrated (35)
+Migrated (61)
   depguard -> import-policy
   lll -> max-line-length
   dogsled -> blank-assign
@@ -10,31 +10,57 @@ Migrated (35)
   goheader -> file-header
   govet -> typed: govet
   staticcheck -> typed: staticcheck
+  asasalint -> typed: asasalint
   asciicheck -> typed: asciicheck
+  bidichk -> typed: bidichk
   bodyclose -> typed: bodyclose
   containedctx -> typed: containedctx
+  contextcheck -> typed: contextcheck
   copyloopvar -> typed: copyloopvar
+  dupl -> typed: dupl
   durationcheck -> typed: durationcheck
   errcheck -> typed: errcheck
+  errchkjson -> typed: errchkjson
   errname -> typed: errname
   errorlint -> typed: errorlint
+  fatcontext -> typed: fatcontext
   forbidigo -> typed: forbidigo
+  gocheckcompilerdirectives -> typed: gocheckcompilerdirectives
+  goconst -> typed: goconst
   gocritic -> typed: gocritic
+  gocyclo -> typed: gocyclo
+  godot -> typed: godot
   goprintffuncname -> typed: goprintffuncname
   gosec -> typed: gosec
   gosmopolitan -> typed: gosmopolitan
+  importas -> typed: importas
   ineffassign -> typed: ineffassign
+  intrange -> typed: intrange
+  makezero -> typed: makezero
+  mirror -> typed: mirror
   misspell -> typed: misspell
   modernize -> typed: modernize
   nakedret -> typed: nakedret
   nilerr -> typed: nilerr
+  nilnil -> typed: nilnil
+  noctx -> typed: noctx
   nosprintfhostport -> typed: nosprintfhostport
+  perfsprint -> typed: perfsprint
+  prealloc -> typed: prealloc
+  predeclared -> typed: predeclared
+  reassign -> typed: reassign
   revive -> typed: revive
+  rowserrcheck -> typed: rowserrcheck
   sloglint -> typed: sloglint
+  sqlclosecheck -> typed: sqlclosecheck
+  testifylint -> typed: testifylint
+  thelper -> typed: thelper
+  tparallel -> typed: tparallel
   unconvert -> typed: unconvert
   unparam -> typed: unparam
   unused -> typed: unused
   usestdlibvars -> typed: usestdlibvars
+  usetesting -> typed: usetesting
   wastedassign -> typed: wastedassign
   whitespace -> typed: whitespace
 
@@ -45,7 +71,7 @@ Partial (2)
 Unsupported: keep running the original linter for these (1)
   (every other linter): enable-all or default all turns on linters vxlint does not have
 
-Totals: migrated=35 partial=2 unsupported=1
+Totals: migrated=61 partial=2 unsupported=1
 //nolint directives keep working: vxlint reads them with the golangci-lint semantics.
 
 Proposed .vxlint.yml (dry run, add -write to create it):
@@ -74,32 +100,58 @@ options:
   named-result: {}
   file-header: {}
 typed:
+  - asasalint
   - asciicheck
+  - bidichk
   - bodyclose
   - containedctx
+  - contextcheck
   - copyloopvar
+  - dupl
   - durationcheck
   - errcheck
+  - errchkjson
   - errname
   - errorlint
+  - fatcontext
   - forbidigo
+  - gocheckcompilerdirectives
+  - goconst
   - gocritic
+  - gocyclo
+  - godot
   - goprintffuncname
   - gosec
   - gosmopolitan
   - govet
+  - importas
   - ineffassign
+  - intrange
+  - makezero
+  - mirror
   - misspell
   - modernize
   - nakedret
   - nilerr
+  - nilnil
+  - noctx
   - nosprintfhostport
+  - perfsprint
+  - prealloc
+  - predeclared
+  - reassign
   - revive
+  - rowserrcheck
   - sloglint
+  - sqlclosecheck
   - staticcheck
+  - testifylint
+  - thelper
+  - tparallel
   - unconvert
   - unparam
   - unused
   - usestdlibvars
+  - usetesting
   - wastedassign
   - whitespace

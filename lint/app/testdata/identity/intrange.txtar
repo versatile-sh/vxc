@@ -1,0 +1,18 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- intrange/a.go --
+package intrange
+
+func A(n int) {
+	for i := 0; i < 10; i++ {
+		_ = i
+	}
+	for i := 0; i < n; i += 2 {
+		_ = i
+	}
+}
+-- expected --
+intrange/a.go:4:2: for loop can be changed to use an integer range (Go 1.22+) (intrange)

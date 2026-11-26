@@ -6,14 +6,20 @@ import (
 	"fmt"
 	"strconv"
 
+	checkcompilerdirectives "4d63.com/gocheckcompilerdirectives/checkcompilerdirectives"
 	errname "github.com/Antonboom/errname/pkg/analyzer"
 	"github.com/charithe/durationcheck"
+	"github.com/ckaznocha/intrange"
 	"github.com/golangci/asciicheck"
 	printffuncname "github.com/golangci/go-printf-func-name/pkg/analyzer"
 	"github.com/gordonklaus/ineffassign/pkg/ineffassign"
 	"github.com/gostaticanalysis/nilerr"
+	"github.com/kkHAIKE/contextcheck"
+	"github.com/moricho/tparallel"
+	sqlclosecheck "github.com/ryanrolds/sqlclosecheck/pkg/analyzer"
 	"github.com/sanposhiho/wastedassign/v2"
 	"github.com/sivchari/containedctx"
+	"github.com/sonatard/noctx"
 	hostport "github.com/stbenjam/no-sprintf-host-port/pkg/analyzer"
 	"github.com/timakin/bodyclose/passes/bodyclose"
 	"golang.org/x/tools/go/analysis"
@@ -35,29 +41,55 @@ type Linter struct {
 
 // Linters lists every hosted linter, by golangci-lint name.
 var Linters = []Linter{
+	checked("asasalint", asasalintLinter),
 	named("asciicheck", asciicheck.NewAnalyzer()),
+	checked("bidichk", bidichkLinter),
 	configurable("bodyclose", bodycloseLinter),
 	named("containedctx", containedctx.Analyzer),
+	named("contextcheck", contextcheck.NewAnalyzer(contextcheck.Configuration{})),
 	checked("copyloopvar", copyloopvarLinter),
+	configurable("dupl", duplLinter),
 	named("durationcheck", durationcheck.Analyzer),
 	configurable("errcheck", errcheckLinter),
+	checked("errchkjson", errchkjsonLinter),
 	named("errname", errname.New()),
 	checked("errorlint", errorlinthost.Linter),
+	checked("fatcontext", fatcontextLinter),
 	checked("forbidigo", forbidigoLinter),
+	named("gocheckcompilerdirectives", checkcompilerdirectives.Analyzer()),
+	checked("goconst", goconstLinter),
 	checked("gocritic", gocritichost.Linter),
+	configurable("gocyclo", gocycloLinter),
+	checked("godot", godotLinter),
 	named("goprintffuncname", printffuncname.Analyzer),
 	checked("gosec", gosechost.Linter),
+	checked("importas", importasLinter),
 	configurable("ineffassign", ineffassignLinter),
+	named("intrange", intrange.Analyzer),
+	checked("makezero", makezeroLinter),
+	named("mirror", mirrorAnalyzer()),
 	checked("misspell", misspellLinter),
 	checked("modernize", modernizeLinter),
 	checked("nakedret", nakedretLinter),
 	named("nilerr", nilerr.Analyzer),
+	checked("nilnil", nilnilLinter),
+	named("noctx", noctx.Analyzer),
 	named("nosprintfhostport", hostport.Analyzer),
+	checked("perfsprint", perfsprintLinter),
+	configurable("prealloc", preallocLinter),
+	configurable("predeclared", predeclaredLinter),
+	checked("reassign", reassignLinter),
 	checked("revive", revivehost.Linter),
+	configurable("rowserrcheck", rowserrcheckLinter),
+	named("sqlclosecheck", sqlclosecheck.NewAnalyzer()),
+	checked("testifylint", testifylintLinter),
+	checked("thelper", thelperLinter),
+	named("tparallel", tparallel.Analyzer),
 	configurable("unconvert", unconvertLinter),
 	configurable("unparam", unparamLinter),
 	configurable("unused", unusedLinter),
 	checked("usestdlibvars", usestdlibvarsLinter),
+	checked("usetesting", usetestingLinter),
 	named("wastedassign", wastedassign.Analyzer),
 	checked("whitespace", whitespaceLinter),
 }

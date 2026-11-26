@@ -1,0 +1,23 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- godotset/a.go --
+// Package godotset is a fixture.
+package godotset
+
+// a does nothing.
+func A() {}
+
+// todo: c has no period
+func C() {}
+
+// a top level comment
+-- settings --
+      scope: "toplevel"
+      exclude: ["^todo:"]
+      period: false
+      capital: true
+-- expected --
+godotset/a.go:10:1: Sentence should start with a capital letter (godot)

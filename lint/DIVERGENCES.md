@@ -69,6 +69,9 @@ A `.vxlint.yml` has no `exclusions.generated` key: vxlint's own rules treat a ge
 
 Status: accepted. The hosted `modernize` runs the analyzer suite of `golang.org/x/tools` v0.53.0, the version vxc builds govet's passes with; golangci-lint 2.15.0 pins v0.52.0. The suite (26 analyzers) and the message texts are the same; v0.53.0 carries fixes in `bloop`, `errorsastype`, `fmtappendf`, `minmax`, `newexpr`, `rangeint` (cgo types), `reflecttypeassert`, `reflecttypefor`, `slicesbackward` (shadowing), `stringsbuilder` and `unsafefuncs`; on the `stringsbuilder` testdata of x/tools, golangci-lint reports 6 findings that vxlint does not. On those edge cases vxlint can report fewer findings than golangci-lint.
 
+## hosted-embedded-paths
+
+Status: proposed, pending a decision. The hosted `dupl` and `goconst` (`find-duplicates`) write the path of the other copy into the message relative to the working directory; golangci-lint 2.15.0 writes it relative to its base path (`run.relative-path-mode`, the folder of the config by default). Run from the folder of the config the texts are the same.
 
 ## hosted-syntax-linters-need-types
 

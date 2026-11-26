@@ -1,0 +1,28 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- usetesting/a_test.go --
+package usetesting
+
+import (
+	"context"
+	"os"
+	"testing"
+)
+
+func TestA(t *testing.T) {
+	_, _ = os.MkdirTemp("", "x")
+	_ = os.Setenv("A", "b")
+	_ = os.Chdir("/")
+	_, _ = os.CreateTemp("", "x")
+	_ = os.TempDir()
+	_ = context.Background()
+	_ = context.TODO()
+}
+-- settings --
+      os-temp-dir: "notbool"
+-- expected --
+-- exit --
+3

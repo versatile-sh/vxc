@@ -1,0 +1,51 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- nakedret/a.go --
+package nakedret
+
+func Long() (n int) {
+	n = 1
+	n++
+	n++
+	n++
+	n++
+	n++
+	n++
+	n++
+	n++
+	n++
+	n++
+	n++
+	n++
+	n++
+	n++
+	n++
+	n++
+	n++
+	n++
+	n++
+	n++
+	n++
+	n++
+	n++
+	n++
+	n++
+	n++
+	n++
+	n++
+	n++
+	return
+}
+
+func Short() (n int) {
+	n = 2
+	return
+}
+-- settings --
+      max-func-lines: "x"
+-- expected --
+-- exit --
+3

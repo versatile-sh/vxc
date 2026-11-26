@@ -1,0 +1,24 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- godotdefault/a.go --
+// Package godotdefault is a fixture
+package godotdefault
+
+// A does nothing
+func A() {}
+
+// B does nothing.
+func B() {}
+
+// todo: c has no period
+func C() {}
+
+func D() {
+	// inside the body
+}
+-- settings --
+      scope: "nosuch"
+-- expected --

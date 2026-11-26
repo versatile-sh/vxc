@@ -1,0 +1,32 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- perfsprint/a.go --
+package perfsprint
+
+import (
+	"errors"
+	"fmt"
+)
+
+func A(i int, s string, b bool, err error, u uint) {
+	_ = fmt.Sprintf("%d", i)
+	_ = fmt.Sprintf("%s", s)
+	_ = fmt.Sprintf("%t", b)
+	_ = fmt.Sprintf("%s", err)
+	_ = fmt.Errorf("static")
+	_ = fmt.Sprintf("x" + s)
+	_ = fmt.Sprintf("a%s", s)
+	_ = fmt.Sprintf("%d", u)
+	_ = errors.New("x")
+}
+-- expected --
+perfsprint/a.go:10:6: string-format: fmt.Sprintf can be replaced with just using the string (perfsprint)
+perfsprint/a.go:11:6: bool-format: fmt.Sprintf can be replaced with faster strconv.FormatBool (perfsprint)
+perfsprint/a.go:13:6: error-format: fmt.Errorf can be replaced with errors.New (perfsprint)
+perfsprint/a.go:14:6: string-format: fmt.Sprintf can be replaced with just using the string (perfsprint)
+perfsprint/a.go:15:6: string-format: fmt.Sprintf can be replaced with string concatenation (perfsprint)
+perfsprint/a.go:16:6: integer-format: fmt.Sprintf can be replaced with faster strconv.FormatUint (perfsprint)
+perfsprint/a.go:9:6: integer-format: fmt.Sprintf can be replaced with faster strconv.Itoa (perfsprint)
