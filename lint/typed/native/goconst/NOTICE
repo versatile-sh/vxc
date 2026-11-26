@@ -1,0 +1,4 @@
+goconst is a native vxc port of github.com/jgautheron/goconst v1.11.0 (Copyright 2015 Jonathan Gautheron), MIT licence
+(see LICENSE in this directory). api.go, parser.go and visitor.go are copied from that module with their comments
+removed. linter.go is the vxc analyzer that reads the golangci-lint goconst settings and reports as the hosted
+goconst does; its source-position mapping for cgo packages is adapted from the vxc hosted helpers.

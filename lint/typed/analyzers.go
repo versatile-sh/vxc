@@ -18,6 +18,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/errstring"
 	"github.com/versatile-sh/vxc/lint/typed/native"
 	nativeconfig "github.com/versatile-sh/vxc/lint/typed/native/config"
+	"github.com/versatile-sh/vxc/lint/typed/native/goconst"
 	"github.com/versatile-sh/vxc/lint/typed/noskipenv"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
@@ -193,7 +194,10 @@ func settingsFailure(name string, err error) error {
 }
 
 // SetWorkdir sets the directory the hosted dupl and goconst name the other copy of a duplicate relative to.
-func SetWorkdir(dir string) { host.SetWorkdir(dir) }
+func SetWorkdir(dir string) {
+	host.SetWorkdir(dir)
+	goconst.SetWorkdir(dir)
+}
 
 // Configure replaces each analyzer that settings names, and its native analyzer, with the ones its settings build; the
 // staticcheck entry sets the native checks, and its hosted half travels in Options.Staticcheck from StaticcheckFor.
