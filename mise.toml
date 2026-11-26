@@ -197,8 +197,8 @@ description = "go build ./... in every module of go.work (there is no root go.mo
 run = "tools/build-all.sh"
 
 [tasks."guards:test"]
-description = "Red-first tests of the repository guards: tools/no-binaries.sh refuses an ELF or Mach-O file, an executable bit on a non-script and a symlink; tools/build-all.sh fails on the merge of two branches that each build; tools/golangci-parallel.sh refuses a golangci-lint run without --allow-parallel-runners; tools/no-decision-docs.sh refuses an ADR or a design with a Decision section in a tracked Markdown file"
-run = ["tools/no-binaries.test.sh", "tools/golangci-parallel.test.sh", "tools/build-all.test.sh", "tools/changed-modules.test.sh", "tools/affected-packages.test.sh", "tools/no-decision-docs.test.sh"]
+description = "Red-first tests of the repository guards: tools/no-binaries.sh refuses an ELF or Mach-O file, an executable bit on a non-script and a symlink; tools/build-all.sh fails on the merge of two branches that each build; tools/golangci-parallel.sh refuses a golangci-lint run without --allow-parallel-runners; tools/no-decision-docs.sh refuses an ADR or a design with a Decision section in a tracked Markdown file; tools/pre-merge check.sh passes -timeout 30m to every go test"
+run = ["tools/no-binaries.test.sh", "tools/golangci-parallel.test.sh", "tools/build-all.test.sh", "tools/changed-modules.test.sh", "tools/affected-packages.test.sh", "tools/no-decision-docs.test.sh", "tools/pre-merge check.test.sh"]
 
 [tasks."bench:engine"]
 description = "Go benchmarks of the lint engine: BenchmarkLint ten times per schedule, written to bench.out for benchstat"
