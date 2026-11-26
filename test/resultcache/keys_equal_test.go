@@ -33,7 +33,7 @@ func walk(main *load.Package, seen map[*load.Package]bool, visit func(*load.Pack
 }
 
 func keysWalk(s *Sources, pkgs []*load.Package) map[string]cache.Key {
-	s.memo, s.mods = map[*load.Package][]byte{}, map[string][]byte{}
+	s.files = NewFileHashes()
 	out := map[string]cache.Key{}
 	for _, p := range pkgs {
 		tested, isMain := strings.CutSuffix(p.ImportPath, ".test")
@@ -43,7 +43,7 @@ func keysWalk(s *Sources, pkgs []*load.Package) map[string]cache.Key {
 		var parts []string
 		ok := true
 		walk(p, map[*load.Package]bool{p: true}, func(q *load.Package) {
-			h, err := s.pkgHash(q)
+			h, err := s.pkgHash(q, make([]byte, hashBuffer))
 			if err != nil || q.Err != nil || q.Cgo && !q.Standard {
 				ok = false
 			}

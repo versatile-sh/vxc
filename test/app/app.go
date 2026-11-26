@@ -395,6 +395,7 @@ type loaded struct {
 	res      *load.Result
 	universe []*load.Package
 	env      map[string]string
+	hashes   *resultcache.FileHashes
 }
 
 func loadPackages(ctx context.Context, dir string, o options) (loaded, error) {
@@ -424,7 +425,7 @@ func loadPackages(ctx context.Context, dir string, o options) (loaded, error) {
 			universe = append(universe, p)
 		}
 	}
-	return loaded{res: res, universe: universe, env: env}, nil
+	return loaded{res: res, universe: universe, env: env, hashes: resultcache.NewFileHashes()}, nil
 }
 
 func memAvailableKiB() int64 {
