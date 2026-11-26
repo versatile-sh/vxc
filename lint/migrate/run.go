@@ -30,6 +30,7 @@ func (p *plan) run(d *doc, m map[string]any, source string) int {
 	checkChoice(d, run, "modules-download-mode", "invalid modules download path %s, only (mod|readonly|vendor) allowed", "mod", "readonly", "vendor")
 	checkChoice(d, run, "relative-path-mode", "get base path: unknown relative path mode: %s", "gomod", "gitroot", "cfg", "wd")
 	checkSortOrder(d, d.obj(m, "output"))
+	p.keyNotes(d, m, source)
 	if d.str(m, "version") == "2" {
 		linters := d.obj(m, "linters")
 		checkChoice(d, linters, "default", "unknown group: %s", "standard", "all", "none", "fast")
