@@ -1,0 +1,7 @@
+exhaustive test/check/swtch/defrequire/file.go:13:2..0: "missing cases in expression switch: x1" category="" url=""
+exhaustive test/check/swtch/defrequire/file.go:13:2..0: "missing default case" category="" url=""
+exhaustive test/check/swtch/defrequire/file.go:17:2..0: "missing default case" category="" url=""
+exhaustive test/check/swtch/defrequire/file.go:45:2..0: "missing default case" category="" url=""
+exhaustive test/check/swtch/defrequire/file.go:51:2..0: "missing default case" category="" url=""
+exhaustive test/check/swtch/defrequire/file.go:62:2..0: "error parsing comment directives: conflicting directives" category="" url=""
+exhaustive test/check/swtch/defrequire/file.go:69:2..0: "error parsing comment directives: conflicting directives" category="" url=""
