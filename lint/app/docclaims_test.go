@@ -105,13 +105,15 @@ func claims() []claim {
 		{doc, "A failure is reported on standard error with the file and line where there is one, and it wins over findings: the findings of the files that did load are still printed.", func(t *testing.T) {
 			t.Helper()
 			dir := module(t)
-			write(t, dir, map[string]string{"broken.go": brokenFile})
+			if err := os.Symlink("nowhere.go", filepath.Join(dir, "broken.go")); err != nil {
+				t.Fatal(err)
+			}
 			out, errOut, err := lintIn(dir)
-			if !failed(err) || !strings.Contains(out, "m.go:7:6") || !strings.Contains(errOut, "broken.go:3") {
+			if !failed(err) || !strings.Contains(out, "m.go:7:6") || !strings.Contains(errOut, "broken.go") {
 				t.Fatalf("got %q %q %v", out, errOut, err)
 			}
 		}},
-		{doc, "A file that cannot be read (a dangling or looping symlink, and with `-fail-unreadable` permission denied) or parsed: `file:line:col: message`. An unreadable directory fails the run. A malformed `//go:build` line fails its file.", func(t *testing.T) {
+		{doc, "A file that cannot be read (a dangling or looping symlink, and with `-fail-unreadable` permission denied): `file:line:col: message`. An unreadable directory fails the run. A malformed `//go:build` line fails its file.", func(t *testing.T) {
 			t.Helper()
 			cases := map[string]func(dir string){
 				"unreadable file": func(dir string) {
@@ -139,6 +141,15 @@ func claims() []claim {
 			_ = os.Chmod(filepath.Join(skip, "x.go"), 0)
 			if _, _, err := lintIn(skip); failed(err) {
 				t.Errorf("an unreadable file fails the run by default: %v", err)
+			}
+		}},
+		{doc, "A file that does not parse (or holds invalid UTF-8) is not a failure but a finding, as in golangci-lint 2.15.0: the run prints only the `typecheck` findings, on standard output, and exits 1.", func(t *testing.T) {
+			t.Helper()
+			dir := module(t)
+			write(t, dir, map[string]string{"broken.go": brokenFile})
+			out, errOut, err := lintIn(dir)
+			if !found(err) || !strings.Contains(out, "broken.go:3") || strings.Contains(out, "m.go:7:6") || strings.Contains(errOut, "broken.go") {
+				t.Fatalf("got %q %q %v", out, errOut, err)
 			}
 		}},
 		{doc, "What does not fail: a `//nolint` that names nothing (read as a bare directive), a byte order mark at the start of a file, nested modules, `testdata`, `vendor`, and files that start with `.` or `_` (all skipped).", func(t *testing.T) {

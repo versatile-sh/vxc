@@ -1,9 +1,9 @@
 tool: vxlint
 peers: golangci-lint
-category: failure
+category: finding
 tags: syntax
 rules: no-init
-summary: a file without a package clause fails both
+summary: a file without a package clause is a typecheck finding on both
 -- go.mod --
 module example.com/m
 

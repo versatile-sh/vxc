@@ -1,0 +1,31 @@
+type error, run from a subdirectory: the compiler header names the file from the config folder, as golangci-lint does
+exit: 1
+cwd: p
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable:
+    - govet
+    - dogsled
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- go.mod --
+module ex.com/m
+
+go 1.24
+-- p/a.go --
+package p
+
+func a() string { return 1 }
+
+func b() { _, _, _ = c() }
+
+func c() (int, int, int) { return 1, 2, 3 }
+-- want --
+p/a.go:1: : # ex.com/m/p
+./a.go:3:26: cannot use 1 (untyped int constant) as string value in return statement (typecheck)

@@ -22,6 +22,7 @@ import (
 // Request asks for one typed run over the module at Root; Stop asks a daemon to exit instead.
 type Request struct {
 	Root     string
+	Cwd      string
 	Names    []string
 	Off      []string
 	Loader   string

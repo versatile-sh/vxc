@@ -14,10 +14,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/app"
 )
 
-var lllDivergences = map[string]string{
-	"26-syntax-error": "a file that does not parse is a vxlint load error (stderr, exit 2) for that file only; golangci-lint prints it as a typecheck issue and runs no linter anywhere (#504)",
-	"28-invalid-utf8": "invalid UTF-8 is a vxlint load error (stderr, exit 2); golangci-lint prints typecheck issues and runs no linter (#504)",
-}
+var lllDivergences = map[string]string{}
 
 var lllFailures = map[string]string{
 	"08-tab-width-negative":       "tab-width is -3",
@@ -108,7 +105,11 @@ func runLllVxlint(t *testing.T, dir string) (stdout string, exit int, stderr str
 		if f.Col != 0 {
 			b.WriteString(":" + strconv.Itoa(f.Col))
 		}
-		fmt.Fprintf(&b, ": %s (lll)\n", f.Message)
+		linter := "lll"
+		if f.Rule == "typecheck" {
+			linter = f.Rule
+		}
+		fmt.Fprintf(&b, ": %s (%s)\n", f.Message, linter)
 	}
 	if code == 2 {
 		code = 3

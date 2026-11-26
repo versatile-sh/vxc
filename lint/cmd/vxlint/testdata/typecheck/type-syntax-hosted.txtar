@@ -1,0 +1,141 @@
+type error, every hosted linter whose golangci-lint load mode is syntax: each lints the broken package
+exit: 1
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable:
+    - asciicheck
+    - bidichk
+    - copyloopvar
+    - dupl
+    - gocheckcompilerdirectives
+    - gocyclo
+    - godot
+    - goprintffuncname
+    - ineffassign
+    - misspell
+    - nakedret
+    - nosprintfhostport
+    - revive
+    - usestdlibvars
+    - whitespace
+  settings:
+    gocyclo:
+      min-complexity: 1
+    dupl:
+      threshold: 20
+    nakedret:
+      max-func-lines: 0
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- go.mod --
+module ex.com/m
+
+go 1.24
+-- p/a.go --
+package p
+
+import (
+	"fmt"
+	"net/http"
+)
+
+var aé = 1
+
+const bidi = "a‮b"
+
+// Z does a thing
+func Z() string { return 1 }
+
+// go:generate echo
+func Log(format string, args ...interface{}) {}
+
+func Ineff() int {
+	x := 1
+	x = 2
+	return 0
+}
+
+// Spell will recieve.
+func Spell() {}
+
+func Naked() (r int) {
+	r = 1
+	return
+}
+
+func Host(h string, port int) string {
+	return fmt.Sprintf("http://%s:%d/", h, port)
+}
+
+func Std() {
+	_, _ = http.NewRequest("GET", "/", nil)
+}
+
+func A_b() {}
+
+func Loop() {
+	for i := range 3 {
+		i := i
+		_ = i
+	}
+}
+
+func Cyc(x int) int {
+	if x > 1 {
+
+		return 2
+	}
+	return 3
+}
+
+func Dup1(x int) int {
+	y := x + 1
+	y = y * 2
+	y = y - 3
+	return y
+}
+
+func Dup2(x int) int {
+	y := x + 1
+	y = y * 2
+	y = y - 3
+	return y
+}
+-- want --
+p/a.go:1:1: package-comments: should have a package comment (revive)
+p/a.go:8:5: identifier "aé" contain non-ASCII character: U+00E9 'é' (asciicheck)
+p/a.go:10:16: found dangerous unicode character sequence RIGHT-TO-LEFT-OVERRIDE (bidichk)
+p/a.go:12:1: Comment should end in a period (godot)
+p/a.go:15:1: compiler directive contains space: // go:generate (gocheckcompilerdirectives)
+p/a.go:15:1: exported: comment on exported function Log should be of the form "Log ..." (revive)
+p/a.go:16:1: printf-like formatting function 'Log' should be named 'Logf' (goprintffuncname)
+p/a.go:16:10: unused-parameter: parameter 'format' seems to be unused, consider removing or renaming it as _ (revive)
+p/a.go:16:25: unused-parameter: parameter 'args' seems to be unused, consider removing or renaming it as _ (revive)
+p/a.go:18:1: exported: exported function Ineff should have comment or be unexported (revive)
+p/a.go:19:2: ineffectual assignment to x (ineffassign)
+p/a.go:20:2: ineffectual assignment to x (ineffassign)
+p/a.go:24:15: `recieve` is a misspelling of `receive` (misspell)
+p/a.go:27:1: exported: exported function Naked should have comment or be unexported (revive)
+p/a.go:29:2: naked return in func `Naked` with 3 lines of code (nakedret)
+p/a.go:32:1: exported: exported function Host should have comment or be unexported (revive)
+p/a.go:33:9: host:port in url should be constructed with net.JoinHostPort and not directly with fmt.Sprintf (nosprintfhostport)
+p/a.go:36:1: exported: exported function Std should have comment or be unexported (revive)
+p/a.go:37:25: "GET" can be replaced by http.MethodGet (usestdlibvars)
+p/a.go:40:1: exported: exported function A_b should have comment or be unexported (revive)
+p/a.go:40:6: var-naming: don't use underscores in Go names; func A_b should be AB (revive)
+p/a.go:42:1: cyclomatic complexity 2 of func `Loop` is high (> 1) (gocyclo)
+p/a.go:42:1: exported: exported function Loop should have comment or be unexported (revive)
+p/a.go:44:3: The copy of the 'for' variable "i" can be deleted (Go 1.22+) (copyloopvar)
+p/a.go:49:1: cyclomatic complexity 2 of func `Cyc` is high (> 1) (gocyclo)
+p/a.go:49:1: exported: exported function Cyc should have comment or be unexported (revive)
+p/a.go:50:12: unnecessary leading newline (whitespace)
+p/a.go:57: 57-62 lines are duplicate of `p/a.go:64-69` (dupl)
+p/a.go:57:1: exported: exported function Dup1 should have comment or be unexported (revive)
+p/a.go:64: 64-69 lines are duplicate of `p/a.go:57-62` (dupl)
+p/a.go:64:1: exported: exported function Dup2 should have comment or be unexported (revive)

@@ -459,7 +459,7 @@ Memory: packages are checked in parallel only while the source they hold in memo
 ### Limits
 
 - A linted package with cgo files (`import "C"`) is checked through the cgo preprocessor, as `go vet` and golangci-lint check it: `go list -compiled` produces the Go files the compiler sees, and positions follow their `//line` directives back to the cgo sources. This needs a C compiler; without one the run stops with the cgo error (exit 2). Dependencies with cgo files are checked with a fake `C` package for their facts.
-- With `-typed`, a type error or a syntax error in a linted package is a finding of the rule `typecheck` (exit 1), at the position and with the text golangci-lint's `typecheck` prints; the package gets no other typed finding. Without `-typed` the syntax rules never type-check, so a file that parses but does not compile is linted as usual.
+- A type error in a linted package, when the run has an analyzer golangci-lint loads types for, makes the whole run report only the `typecheck` findings (exit 1), at the position and with the text golangci-lint's `typecheck` prints. When every analyzer of the run is one golangci-lint runs in syntax mode, the type error is ignored and they lint the package, as golangci-lint does. Without `-typed` the syntax rules never type-check, so a file that parses but does not compile is linted as usual.
 - The first run on a module type-checks every dependency once; for the `printf` and `lostcancel` (through `ctrlflow`) facts the bodies of the dependencies are checked too. Later runs read the cache.
 
 ## New code only
@@ -499,9 +499,11 @@ A failure is reported on standard error with the file and line where there is on
 
 - A bad flag or argument, an unknown rule or format, a `-config` and `-no-config` together, or a path that does not exist.
 - An invalid configuration: every problem is listed as `path:line: message`, and a `-config` file that is missing or unreadable is named.
-- A file that cannot be read (a dangling or looping symlink, and with `-fail-unreadable` permission denied) or parsed: `file:line:col: message`. An unreadable directory fails the run. A malformed `//go:build` line fails its file.
+- A file that cannot be read (a dangling or looping symlink, and with `-fail-unreadable` permission denied): `file:line:col: message`. An unreadable directory fails the run. A malformed `//go:build` line fails its file.
 - A `go.mod` without a module directive, a path under a `go.work` that is not inside a module, no Go file under the path, or every Go file excluded by build constraints (see `-tags`).
-- A typed run that cannot list its packages (a missing module, an import cycle), a type or syntax error in a linted package, a cgo package that the cgo preprocessor cannot build, an unknown analyzer, lever or typed engine, a typed engine executable that cannot be found or is of another release, or `-typed-engine inprocess` in a syntax-only vxlint. A typed cache that cannot be written is only a warning.
+- A typed run that cannot list its packages (a missing module, an import cycle), a cgo package that the cgo preprocessor cannot build, an unknown analyzer, lever or typed engine, a typed engine executable that cannot be found or is of another release, or `-typed-engine inprocess` in a syntax-only vxlint. A typed cache that cannot be written is only a warning.
 - A write to standard output that fails, for example a full disk. A reader that closes the pipe ends the process with SIGPIPE, and an interrupt (SIGINT) ends it at once; both leave a non-zero status and print no partial findings.
+
+A file that does not parse (or holds invalid UTF-8) is not a failure but a finding, as in golangci-lint 2.15.0: the run prints only the `typecheck` findings, on standard output, and exits 1. A run from a subfolder names them from the folder golangci-lint names files from (`run.relative-path-mode`, the folder of the config by default) when it reads a golangci-lint config. golangci-lint has no counterpart for the `.proto` rules, so their findings are still printed next to the `typecheck` findings.
 
 What does not fail: a `//nolint` that names nothing (read as a bare directive), a byte order mark at the start of a file, nested modules, `testdata`, `vendor`, and files that start with `.` or `_` (all skipped). Positions of the syntax rules ignore `//line` directives, so a finding always names the real file and line; typed findings follow them, as golangci-lint does.

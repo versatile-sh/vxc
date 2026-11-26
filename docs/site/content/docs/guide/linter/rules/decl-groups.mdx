@@ -28,7 +28,7 @@ The rule reports what golangci-lint's `grouper` reports. A declaration counts as
 - The extra findings read `grouper(related information): found here`, as in golangci-lint: they are findings of their own, so `//nolint` and exclusions apply to each one. When a `//line` directive puts a declaration in another file than the one reported, its extra finding moves onto the first.
 - A position is the keyword, so a doc comment does not move it. Generated files are skipped, `_test.go` files are checked.
 
-The rule gives, on 35 of the 39 cases of its black-box specification (`lint/rules/declgroups/SPEC.md`), the same findings (file, line, column, message and order) and the same exit code as golangci-lint; the test does not compare vxlint's own text format, which differs from golangci-lint's. Three of the others differ only in the order of findings at one position (golangci-lint's own order there is unstable from 13 findings in a run), and one is the shared behaviour of vxlint: a file that does not parse is a load error.
+The rule gives, on 36 of the 39 cases of its black-box specification (`lint/rules/declgroups/SPEC.md`), the same findings (file, line, column, message and order) and the same exit code as golangci-lint; the test does not compare vxlint's own text format, which differs from golangci-lint's. The three others differ only in the order of findings at one position (golangci-lint's own order there is unstable from 13 findings in a run).
 
 ## Examples
 

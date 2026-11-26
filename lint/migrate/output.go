@@ -36,7 +36,7 @@ func (p *plan) output(d *doc, m map[string]any, source string) Output {
 		tab := d.obj(d.obj(o, "formats"), "tab")
 		for _, k := range []string{"print-linter-name", "colors"} {
 			if tab[k] != nil {
-				d.flag(tab, k)
+				d.flagStrict(tab, k)
 				p.add(source, "output.formats.tab."+k, "", Migrated, "vxlint has no tab format")
 			}
 		}
@@ -76,5 +76,5 @@ func flagOr(d *doc, m map[string]any, key string, def bool) bool {
 	if m[key] == nil {
 		return def
 	}
-	return d.flag(m, key)
+	return d.flagStrict(m, key)
 }

@@ -6,7 +6,7 @@
 
 The rule reports what golangci-lint's `dogsled` reports, with the same text: an assignment that sits directly in the body of a function declaration (a function, a method, a generic function or `init`) and has more blank identifiers on its left than `max-blank-identifiers`, with `declaration has N blank identifiers` at the start of the statement. Only a plain `_` counts; `s.f`, `m[k]`, `*p` and `(_)` do not. Statements nested in `if`, `for`, `switch`, `select`, a block or a function literal, `var` and `const` declarations, range clauses and labelled statements are never examined. Generated files are skipped. `_test.go` files are checked.
 
-The rule matches the 41 cases of its black-box specification (`lint/rules/blankassign/SPEC.md`) byte for byte except where vxlint's shared behaviour differs, the same for every rule: `exclusions.generated` is read as `strict` (golangci-lint's default is `lax`, and `disable` lints generated files), and a package that does not parse fails that file only, with an error and exit 3, instead of golangci-lint's typecheck issue and exit 1.
+The rule matches the 41 cases of its black-box specification (`lint/rules/blankassign/SPEC.md`) byte for byte except where vxlint's shared behaviour differs, the same for every rule: `exclusions.generated` is read as `strict` (golangci-lint's default is `lax`, and `disable` lints generated files).
 
 ## Examples
 

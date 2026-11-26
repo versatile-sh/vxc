@@ -19,20 +19,20 @@ func TestSyntaxErrors(t *testing.T) {
 	bodyError := "// Package m is a fixture.\npackage m\n\n// F is documented.\nfunc F() {\n\tx := := 1\n}\n"
 	declError := "// Package m is a fixture.\npackage m\n\n// F is documented.\nfunc F( {\n}\n"
 	table(t, []scenario{
-		{name: "error in a body is reported with -full-parse", files: map[string]string{"m.go": bodyError}, args: []string{"-full-parse", "-rules", docRule, "."}, exit: 2, stderr: []string{"m.go:6:"}},
-		{name: "error in a body no rule reads is reported by default", files: map[string]string{"m.go": bodyError}, args: []string{"-rules", docRule, "."}, exit: 2, stderr: []string{"m.go:6:"}},
-		{name: "error in a declaration is reported on the shallow path", files: map[string]string{"m.go": declError}, args: []string{"-rules", docRule, "."}, exit: 2, stderr: []string{"m.go:5:"}},
-		{name: "error in a declaration is reported with -full-parse", files: map[string]string{"m.go": declError}, args: []string{"-full-parse", "-rules", docRule, "."}, exit: 2, stderr: []string{"m.go:5:"}},
-		{name: "unterminated string", files: map[string]string{"m.go": "package m\n\nvar s = \"abc\n"}, exit: 2, stderr: []string{"m.go:3:"}},
-		{name: "unterminated raw string", files: map[string]string{"m.go": "package m\n\nvar s = `abc\n"}, exit: 2, stderr: []string{"m.go:3:"}},
-		{name: "unterminated block comment", files: map[string]string{"m.go": "package m\n\n/* open\n"}, exit: 2, stderr: []string{"m.go:3:"}},
-		{name: "unbalanced open brace", files: map[string]string{"m.go": "package m\n\nfunc F() {\n"}, exit: 2, stderr: []string{"m.go:"}},
-		{name: "unbalanced close brace", files: map[string]string{"m.go": "package m\n\nfunc F() {}\n}\n"}, exit: 2, stderr: []string{"m.go:4:"}},
-		{name: "unbalanced braces with -full-parse", files: map[string]string{"m.go": "package m\n\nfunc F() {\n"}, args: []string{"-full-parse", "."}, exit: 2, stderr: []string{"m.go:"}},
-		{name: "missing package clause", files: map[string]string{"m.go": "func F() {}\n"}, exit: 2, stderr: []string{"m.go:1:"}},
-		{name: "empty file", files: map[string]string{"m.go": ""}, exit: 2, stderr: []string{"m.go:1:"}},
-		{name: "only whitespace", files: map[string]string{"m.go": "\n\n  \n"}, exit: 2, stderr: []string{"m.go:"}},
-		{name: "one bad file does not hide the findings of the others", files: map[string]string{"bad.go": "package m\n\nvar s = \"abc\n", "m.go": undoc}, args: []string{"-rules", docRule, "."}, exit: 2, stderr: []string{"bad.go:3:"}, stdout: []string{"m.go:3:6"}},
+		{name: "error in a body is reported with -full-parse", files: map[string]string{"m.go": bodyError}, args: []string{"-full-parse", "-rules", docRule, "."}, exit: 1, stdout: []string{"m.go:6:"}},
+		{name: "error in a body no rule reads is reported by default", files: map[string]string{"m.go": bodyError}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"m.go:6:"}},
+		{name: "error in a declaration is reported on the shallow path", files: map[string]string{"m.go": declError}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"m.go:5:"}},
+		{name: "error in a declaration is reported with -full-parse", files: map[string]string{"m.go": declError}, args: []string{"-full-parse", "-rules", docRule, "."}, exit: 1, stdout: []string{"m.go:5:"}},
+		{name: "unterminated string", files: map[string]string{"m.go": "package m\n\nvar s = \"abc\n"}, exit: 1, stdout: []string{"m.go:3:"}},
+		{name: "unterminated raw string", files: map[string]string{"m.go": "package m\n\nvar s = `abc\n"}, exit: 1, stdout: []string{"m.go:3:"}},
+		{name: "unterminated block comment", files: map[string]string{"m.go": "package m\n\n/* open\n"}, exit: 1, stdout: []string{"m.go:3:"}},
+		{name: "unbalanced open brace", files: map[string]string{"m.go": "package m\n\nfunc F() {\n"}, exit: 1, stdout: []string{"m.go:"}},
+		{name: "unbalanced close brace", files: map[string]string{"m.go": "package m\n\nfunc F() {}\n}\n"}, exit: 1, stdout: []string{"m.go:4:"}},
+		{name: "unbalanced braces with -full-parse", files: map[string]string{"m.go": "package m\n\nfunc F() {\n"}, args: []string{"-full-parse", "."}, exit: 1, stdout: []string{"m.go:"}},
+		{name: "missing package clause", files: map[string]string{"m.go": "func F() {}\n"}, exit: 1, stdout: []string{"m.go:1:"}},
+		{name: "empty file", files: map[string]string{"m.go": ""}, exit: 1, stdout: []string{"m.go:1:"}},
+		{name: "only whitespace", files: map[string]string{"m.go": "\n\n  \n"}, exit: 1, stdout: []string{"m.go:"}},
+		{name: "a syntax error in one file leaves only its own findings, as golangci-lint does", files: map[string]string{"bad.go": "package m\n\nvar s = \"abc\n", "m.go": undoc}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"bad.go:3:"}, absent: []string{"m.go:3:6"}},
 	})
 }
 
@@ -40,10 +40,10 @@ func TestEncodings(t *testing.T) {
 	table(t, []scenario{
 		{name: "binary file named .go", files: map[string]string{"m.go": "\x00\x01\x02\xff\xfe\x00garbage\x00"}, exit: 2, stderr: []string{"m.go:"}},
 		{name: "NUL byte in source", files: map[string]string{"m.go": "package m\n\x00\nfunc F() {}\n"}, exit: 2, stderr: []string{"m.go:"}},
-		{name: "invalid UTF-8 in a string", files: map[string]string{"m.go": "package m\n\nvar s = \"\xff\xfe\"\n"}, exit: 2, stderr: []string{"m.go:3:"}},
-		{name: "invalid UTF-8 in a comment", files: map[string]string{"m.go": "package m\n\n// \xff\xfe\nfunc F() {}\n"}, exit: 2, stderr: []string{"m.go:3:"}},
+		{name: "invalid UTF-8 in a string", files: map[string]string{"m.go": "package m\n\nvar s = \"\xff\xfe\"\n"}, exit: 1, stdout: []string{"m.go:3:"}},
+		{name: "invalid UTF-8 in a comment", files: map[string]string{"m.go": "package m\n\n// \xff\xfe\nfunc F() {}\n"}, exit: 1, stdout: []string{"m.go:3:"}},
 		{name: "byte order mark", files: map[string]string{"m.go": "\xef\xbb\xbf" + undoc}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"m.go:3:6"}},
-		{name: "byte order mark in the middle", files: map[string]string{"m.go": "package m\n\xef\xbb\xbf\nfunc F() {}\n"}, exit: 2, stderr: []string{"m.go:2:"}},
+		{name: "byte order mark in the middle", files: map[string]string{"m.go": "package m\n\xef\xbb\xbf\nfunc F() {}\n"}, exit: 1, stdout: []string{"m.go:2:"}},
 		{name: "CRLF line endings", files: map[string]string{"m.go": "package m\r\n\r\nfunc Missing() {}\r\n"}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"m.go:3:6"}},
 		{name: "no trailing newline", files: map[string]string{"m.go": "package m\n\nfunc Missing() {}"}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"m.go:3:6"}},
 		{name: "a very long line", files: map[string]string{"m.go": "package m\n\nvar s = \"" + strings.Repeat("a", 5<<20) + "\"\n"}, exit: 0},
@@ -60,15 +60,15 @@ func TestScale(t *testing.T) {
 	chainInBody := "package m\n\n// F is documented.\nfunc F() int {\n\treturn 1" + strings.Repeat("+1", 2<<20) + "\n}\n"
 	calls := "package m\n\n// F is documented.\nfunc F() int {\n\treturn " + strings.Repeat("F()+", 100000) + "1\n}\n"
 	table(t, []scenario{
-		{name: "binary chain of two million terms", files: map[string]string{"m.go": chain}, exit: 2, stderr: []string{"m.go:3:", "max nesting depth"}},
-		{name: "binary chain of two million terms in a body", files: map[string]string{"m.go": chainInBody}, exit: 2, stderr: []string{"m.go:5:", "max nesting depth"}},
-		{name: "binary chain of two million terms with -full-parse", files: map[string]string{"m.go": chainInBody}, args: []string{"-full-parse", "."}, exit: 2, stderr: []string{"m.go:5:", "max nesting depth"}},
-		{name: "a hundred thousand calls in one expression", files: map[string]string{"m.go": calls}, exit: 2, stderr: []string{"m.go:5:", "max nesting depth"}},
+		{name: "binary chain of two million terms", files: map[string]string{"m.go": chain}, exit: 1, stdout: []string{"m.go:3:", "max nesting depth"}},
+		{name: "binary chain of two million terms in a body", files: map[string]string{"m.go": chainInBody}, exit: 1, stdout: []string{"m.go:5:", "max nesting depth"}},
+		{name: "binary chain of two million terms with -full-parse", files: map[string]string{"m.go": chainInBody}, args: []string{"-full-parse", "."}, exit: 1, stdout: []string{"m.go:5:", "max nesting depth"}},
+		{name: "a hundred thousand calls in one expression is refused by the nesting limit", files: map[string]string{"m.go": calls}, exit: 1, stdout: []string{"m.go:5:", "exceeded max nesting depth"}},
 		{name: "ten megabyte generated file", files: map[string]string{"gen.go": big}, exit: 0, rssPerByte: scaleRSSPerByte},
 		{name: "ten megabyte generated file with -full-parse takes the generated skip", files: map[string]string{"gen.go": big}, args: []string{"-full-parse", "."}, exit: 0, rssPerByte: scaleFullParseRSSPerByte},
 		{name: "ten megabyte hand-written file", files: map[string]string{"big.go": hand}, exit: 1, stdout: []string{"big.go:3:5"}, rssPerByte: scaleRSSPerByte},
 		{name: "ten megabyte hand-written file with -full-parse", files: map[string]string{"big.go": hand}, args: []string{"-full-parse", "."}, exit: 1, stdout: []string{"big.go:3:5"}, rssPerByte: scaleFullParseRSSPerByte},
-		{name: "expression nested past the parser limit", files: map[string]string{"m.go": deep}, exit: 2, stderr: []string{"m.go:"}},
+		{name: "expression nested past the parser limit", files: map[string]string{"m.go": deep}, exit: 1, stdout: []string{"m.go:"}},
 		{name: "statements nested deeply", files: map[string]string{"m.go": nestedFunc}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"m.go:3:6"}},
 	})
 }
@@ -92,7 +92,7 @@ func TestLineDirectives(t *testing.T) {
 	table(t, []scenario{
 		{name: "line directive moves the finding to its position, as golangci-lint", files: map[string]string{"m.go": "package m\n\n//line other.go:100\nfunc Missing() {}\n"}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"other.go:100: "}, absent: []string{"m.go:4:6"}},
 		{name: "-physical-positions keeps the finding in its file", files: map[string]string{"m.go": "package m\n\n//line other.go:100\nfunc Missing() {}\n"}, args: []string{"-rules", docRule, "-physical-positions", "."}, exit: 1, stdout: []string{"m.go:4:6"}, absent: []string{"other.go"}},
-		{name: "line directive with a bad number", files: map[string]string{"m.go": "package m\n\n//line other.go:abc\nfunc Missing() {}\n"}, args: []string{"-rules", docRule, "."}, exit: 2, stderr: []string{"m.go:3:"}},
+		{name: "line directive with a bad number", files: map[string]string{"m.go": "package m\n\n//line other.go:abc\nfunc Missing() {}\n"}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"m.go:3:"}},
 		{name: "line directive keeps the nolint of the real line", files: map[string]string{"m.go": "package m\n\n//line other.go:100\nfunc Missing() {} //nolint:doc-comment\n"}, args: []string{"-rules", docRule, "."}, exit: 0},
 	})
 }

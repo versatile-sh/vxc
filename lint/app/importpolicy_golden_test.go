@@ -18,7 +18,6 @@ import (
 
 var divergences = map[string]string{
 	"67-cfg-v1-config":     "golangci-lint 2.15.0 rejects a version 1 file (exit 3); vxlint reads it, so the findings print and the exit is 1 (#517)",
-	"71-host-syntax-error": "a file that does not parse is a load error for that file only here; golangci-lint prints it as a typecheck issue, exit 1, and runs no linter anywhere (#498, #504)",
 	"97-host-loader-error": "an import the loader rejects (an internal package of the standard library) is not noticed; golangci-lint prints a typecheck issue for the package (#334)",
 }
 
@@ -155,7 +154,11 @@ func render(prefix string, found []vxFinding) string {
 		if f.Col == 0 {
 			at = strconv.Itoa(f.Line)
 		}
-		lines = append(lines, fmt.Sprintf("%s:%s: %s (depguard)", name, at, f.Message))
+		linter := "depguard"
+		if f.Rule == "typecheck" {
+			linter = f.Rule
+		}
+		lines = append(lines, fmt.Sprintf("%s:%s: %s (%s)", name, at, f.Message, linter))
 	}
 	return canon(lines)
 }

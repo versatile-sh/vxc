@@ -1,0 +1,26 @@
+invalid UTF-8 with a typed linter: no header
+exit: 1
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable:
+    - govet
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- go.mod --
+module ex.com/m
+
+go 1.24
+-- p/a.go --
+package p
+
+// abcÿþ
+-- want --
+p/a.go:3:7: illegal UTF-8 encoding (typecheck)
+p/a.go:3:7: illegal UTF-8 encoding (typecheck)
+p/a.go:3:8: illegal UTF-8 encoding (typecheck)

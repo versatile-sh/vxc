@@ -208,6 +208,7 @@ func DecodeSettings[S any](name string, m map[string]any) (S, error) {
 			m = norm
 		}
 	}
+	m = withoutEmptyMaps(m)
 	dec, err := mapstructure.NewDecoder(&mapstructure.DecoderConfig{
 		WeaklyTypedInput: true,
 		ErrorUnused:      true,
@@ -236,6 +237,17 @@ func DecodeSettings[S any](name string, m map[string]any) (S, error) {
 		te.Messages = append(te.Messages, msg)
 	}
 	return s, te
+}
+
+func withoutEmptyMaps(m map[string]any) map[string]any {
+	out := make(map[string]any, len(m))
+	for k, v := range m {
+		if e, ok := v.(map[string]any); ok && len(e) == 0 {
+			continue
+		}
+		out[k] = v
+	}
+	return out
 }
 
 // TakesSettings reports whether the hosted analyzer name reads settings.

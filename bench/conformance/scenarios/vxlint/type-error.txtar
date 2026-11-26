@@ -4,7 +4,7 @@ category: edge
 tags: typecheck forbid-call smoke
 rules: forbid-call
 diverge: golangci-lint=type-errors
-class: vxlint=findings golangci-lint=error
+class: vxlint=findings golangci-lint=findings
 summary: an undefined name is a type error that forbidigo type loading reports; syntax-only vxlint does not type-check
 -- go.mod --
 module example.com/m

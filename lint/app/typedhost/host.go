@@ -99,6 +99,7 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 	if err != nil {
 		return typedapi.Outcome{}, err
 	}
+	typed.SetWorkdir(r.Cwd)
 	newLister, ok := loaders[r.Loader]
 	if !ok {
 		return typedapi.Outcome{}, fmt.Errorf("unknown loader %q; known loaders: %s", r.Loader, known(loaders))
@@ -113,6 +114,9 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 	salt, err := json.Marshal(r.Settings)
 	if err != nil {
 		return typedapi.Outcome{}, err
+	}
+	if slices.ContainsFunc(r.Names, func(n string) bool { return n == "dupl" || n == "goconst" }) {
+		salt = append(salt, r.Cwd...)
 	}
 	var store, deps cache.Store
 	var remote cache.Tolerant

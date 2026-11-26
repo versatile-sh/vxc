@@ -1,0 +1,6 @@
+version: "2"
+output:
+  show-stats: @V@
+linters:
+  default: none
+  enable: [errcheck]

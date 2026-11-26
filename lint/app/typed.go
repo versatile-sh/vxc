@@ -2,21 +2,29 @@ package app
 
 import (
 	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"go/parser"
+	"go/scanner"
 	"go/token"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
 
 	"github.com/versatile-sh/vxc/kit/nolint"
 	"github.com/versatile-sh/vxc/kit/port"
+	"github.com/versatile-sh/vxc/lint/coverage"
 	"github.com/versatile-sh/vxc/lint/rules"
+	"github.com/versatile-sh/vxc/lint/service"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
@@ -146,4 +154,330 @@ func typedSettings(cfg *rules.Config) map[string]map[string]any {
 		return nil
 	}
 	return cfg.TypedOpts
+}
+
+type listError struct{ Pos, Err string }
+
+type listedPackage struct {
+	Dir, ImportPath, ForTest                     string
+	GoFiles, CgoFiles, TestGoFiles, XTestGoFiles []string
+	Error                                        *listError
+	DepsErrors                                   []listError
+}
+
+type typecheckInput struct {
+	root      string
+	modRoot   string
+	tags      []string
+	parseErrs []*service.FileError
+	loadErrs  []string
+	found     []port.Finding
+	checks    []port.Finding
+	typed     func() bool
+	base      string
+}
+
+func settleTypecheck(in typecheckInput, errOut io.Writer) ([]port.Finding, []*service.FileError, []string) {
+	found, failed := runWideTypecheck(in)
+	if failed {
+		return found, nil, nil
+	}
+	for _, e := range in.parseErrs {
+		fmt.Fprintln(errOut, e)
+	}
+	for _, e := range in.loadErrs {
+		fmt.Fprintln(errOut, e)
+	}
+	return found, in.parseErrs, in.loadErrs
+}
+
+func runWideTypecheck(in typecheckInput) (found []port.Finding, failed bool) {
+	dirs := map[string]bool{}
+	for _, e := range in.parseErrs {
+		if _, ok := errors.AsType[scanner.ErrorList](e.Err); ok {
+			dirs[absDir(e.Path)] = true
+		}
+	}
+	checks := slices.Concat(in.checks, slices.DeleteFunc(slices.Clone(in.found), func(f port.Finding) bool { return f.Rule != typecheckRule }))
+	for _, f := range checks {
+		dirs[absDir(f.Pos.Filename)] = true
+	}
+	checked := len(checks)
+	if len(dirs) == 0 && len(in.loadErrs) == 0 {
+		return in.found, false
+	}
+	typed := in.typed()
+	patterns := slices.Sorted(func(yield func(string) bool) {
+		for d := range dirs {
+			if !yield(d) {
+				return
+			}
+		}
+	})
+	if len(in.loadErrs) > 0 {
+		patterns = []string{filepath.Join(absDir(filepath.Join(in.root, "x")), "...")}
+	}
+	issues, err := peerTypecheck(in.root, in.modRoot, in.base, patterns, in.tags, typed, checks)
+	if err != nil || len(issues) == 0 {
+		if typed || checked == 0 {
+			return in.found, false
+		}
+		return slices.DeleteFunc(slices.Clone(in.found), func(f port.Finding) bool { return f.Rule == typecheckRule }), false
+	}
+	port.SortFindings(issues)
+	return issues, true
+}
+
+func insideModule(modRoot string) bool {
+	cwd, err := os.Getwd()
+	if err != nil {
+		return false
+	}
+	abs, err := filepath.Abs(modRoot)
+	if err != nil {
+		return false
+	}
+	rel, err := filepath.Rel(abs, cwd)
+	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+}
+
+func absDir(name string) string {
+	abs, err := filepath.Abs(name)
+	if err != nil {
+		return filepath.Dir(name)
+	}
+	return filepath.Dir(abs)
+}
+
+const typecheckRule = "typecheck"
+
+func peerTypecheck(root, modRoot, base string, patterns, tags []string, typed bool, found []port.Finding) ([]port.Finding, error) {
+	args := []string{"list", "-e", "-test", "-json=Dir,ImportPath,ForTest,GoFiles,CgoFiles,TestGoFiles,XTestGoFiles,Error,DepsErrors"}
+	if typed {
+		args = append(args, "-export")
+	}
+	if len(tags) > 0 {
+		args = append(args, "-tags="+strings.Join(tags, ","))
+	}
+	cmd := exec.CommandContext(context.Background(), "go", append(args, patterns...)...)
+	if !insideModule(modRoot) {
+		cmd.Dir = root
+	}
+	dir, err := filepath.Abs(cmd.Dir)
+	if err != nil {
+		return nil, err
+	}
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, err
+	}
+	absRoot, err := filepath.Abs(root)
+	if err != nil {
+		return nil, err
+	}
+	name := func(file string) string {
+		if !filepath.IsAbs(file) {
+			file = filepath.Join(dir, file)
+		}
+		if rel, err := filepath.Rel(absRoot, file); err == nil {
+			return filepath.Join(root, rel)
+		}
+		return file
+	}
+	var issues []port.Finding
+	for _, u := range typecheckUnits(out) {
+		issues = append(issues, u.issues(name, typed, found)...)
+	}
+	return rebase(issues, base), nil
+}
+
+type typecheckUnit struct {
+	pkg   listedPackage
+	files []string
+}
+
+func typecheckUnits(out []byte) []typecheckUnit {
+	units := map[string]typecheckUnit{}
+	var order []string
+	set := func(key string, u typecheckUnit) {
+		if _, ok := units[key]; !ok {
+			order = append(order, key)
+		}
+		units[key] = u
+	}
+	dec := json.NewDecoder(bytes.NewReader(out))
+	for {
+		var p listedPackage
+		if err := dec.Decode(&p); err != nil {
+			if !errors.Is(err, io.EOF) {
+				return nil
+			}
+			break
+		}
+		path, _, _ := strings.Cut(p.ImportPath, " ")
+		switch {
+		case p.ForTest == "" && strings.HasSuffix(path, ".test"):
+		case p.ForTest == "":
+			if _, ok := units[p.Dir]; !ok {
+				set(p.Dir, typecheckUnit{pkg: p, files: slices.Concat(p.GoFiles, p.CgoFiles)})
+			}
+		case path == p.ForTest:
+			set(p.Dir, typecheckUnit{pkg: p, files: slices.Concat(p.GoFiles, p.CgoFiles, p.TestGoFiles)})
+		default:
+			set(p.Dir+" xtest", typecheckUnit{pkg: p, files: slices.Concat(p.GoFiles, p.XTestGoFiles)})
+		}
+	}
+	slices.Sort(order)
+	list := make([]typecheckUnit, 0, len(order))
+	for _, k := range order {
+		list = append(list, units[k])
+	}
+	return list
+}
+
+func (u typecheckUnit) issues(name func(string) string, typed bool, found []port.Finding) []port.Finding {
+	var out []port.Finding
+	add := func(file string, line, col int, msg string) {
+		out = append(out, port.Finding{Pos: token.Position{Filename: name(file), Line: line, Column: col}, Rule: typecheckRule, Message: msg})
+	}
+	if e := u.pkg.Error; e != nil {
+		msg := strings.TrimRight(e.Err, "\n")
+		if file, line, col, ok := splitPos(e.Pos); ok {
+			add(file, line, col, msg)
+		} else if len(u.files) > 0 {
+			add(filepath.Join(u.pkg.Dir, u.files[0]), 1, 0, e.Pos+": "+msg)
+		}
+	}
+	fset := token.NewFileSet()
+	for _, f := range u.files {
+		path := filepath.Join(u.pkg.Dir, f)
+		_, err := parser.ParseFile(fset, path, nil, parser.ParseComments)
+		if list, ok := errors.AsType[scanner.ErrorList](err); ok {
+			for _, e := range list {
+				add(path, e.Pos.Line, e.Pos.Column, e.Msg)
+			}
+		}
+	}
+	if !typed || len(out) > 0 {
+		return out
+	}
+	for _, e := range u.pkg.DepsErrors {
+		if file, line, col, ok := splitPos(e.Pos); ok {
+			add(file, line, col, "could not import "+importAt(filepath.Join(u.pkg.Dir, filepath.Base(file)), line, col)+" ("+e.Pos+": "+strings.TrimRight(e.Err, "\n")+")")
+		}
+	}
+	files := map[string]bool{}
+	for _, f := range u.files {
+		files[name(filepath.Join(u.pkg.Dir, f))] = true
+	}
+	for _, f := range found {
+		if f.Rule == typecheckRule && files[filepath.Clean(f.Pos.Filename)] {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+func splitPos(pos string) (file string, line, col int, ok bool) {
+	rest, c, found := cutLastColon(pos)
+	if !found {
+		return "", 0, 0, false
+	}
+	file, l, found := cutLastColon(rest)
+	if !found {
+		return "", 0, 0, false
+	}
+	line, err1 := strconv.Atoi(l)
+	col, err2 := strconv.Atoi(c)
+	return file, line, col, err1 == nil && err2 == nil && file != ""
+}
+
+func cutLastColon(s string) (before, after string, found bool) {
+	i := strings.LastIndexByte(s, ':')
+	if i < 0 {
+		return s, "", false
+	}
+	return s[:i], s[i+1:], true
+}
+
+func importAt(file string, line, col int) string {
+	src, err := os.ReadFile(file)
+	if err != nil {
+		return ""
+	}
+	fset := token.NewFileSet()
+	f, _ := parser.ParseFile(fset, file, src, parser.ImportsOnly)
+	if f == nil {
+		return ""
+	}
+	for _, s := range f.Imports {
+		if p := fset.Position(s.Path.Pos()); p.Line == line && p.Column == col {
+			path, _ := strconv.Unquote(s.Path.Value)
+			return path
+		}
+	}
+	return ""
+}
+
+func peerTypedRun(d *delegation, analyzers []typedapi.Entry) bool {
+	if d != nil && peerTypedLinters(d.peerLinters) {
+		return true
+	}
+	if len(analyzers) == 0 {
+		return false
+	}
+	inv, err := coverage.Load()
+	if err != nil {
+		return true
+	}
+	load := map[string]string{}
+	for _, l := range inv.Linters {
+		load[l.Name] = l.Load
+	}
+	for _, a := range analyzers {
+		if l, ok := load[a.Name]; ok && l == "Syntax" {
+			continue
+		}
+		if l, ok := load[a.Linter]; ok && l == "Syntax" {
+			continue
+		}
+		return true
+	}
+	return false
+}
+
+func rebase(found []port.Finding, base string) []port.Finding {
+	if base == "" {
+		return found
+	}
+	for i := range found {
+		abs, err := filepath.Abs(found[i].Pos.Filename)
+		if err != nil {
+			continue
+		}
+		if rel, err := filepath.Rel(base, abs); err == nil {
+			found[i].Pos.Filename = rel
+		}
+	}
+	return found
+}
+
+func typecheckBase(d *delegation) string {
+	if d == nil || d.output.PathMode == "abs" {
+		return ""
+	}
+	return d.base
+}
+
+func peerTypedLinters(linters []string) bool {
+	inv, err := coverage.Load()
+	if err != nil {
+		return false
+	}
+	for _, l := range inv.Linters {
+		if l.Load != "Syntax" && slices.Contains(linters, l.Name) {
+			return true
+		}
+	}
+	return false
 }

@@ -1,0 +1,30 @@
+unresolved import and a type error in the same package
+exit: 1
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable:
+    - govet
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- go.mod --
+module ex.com/m
+
+go 1.24
+-- p/a.go --
+package p
+
+import "example.invalid/missing"
+
+var X = missing.X
+
+func a() string { return 1 }
+-- want --
+p/a.go:3:8: could not import example.invalid/missing (p/a.go:3:8: no required module provides package example.invalid/missing; to add it:
+	go get example.invalid/missing) (typecheck)
+p/a.go:7:26: cannot use 1 (untyped int constant) as string value in return statement (typecheck)

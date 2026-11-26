@@ -8,7 +8,7 @@ The rule reports what golangci-lint's `lll` reports, with the same text. The len
 
 Like `lll`, the rule reads at most 65,535 bytes per line. A longer line ends the check of its file: it is reported as `line is more than 65536 characters` at the line before it, and the run fails with an error when it is the first line of the file or when `line-length` is 65,536 or more, as golangci-lint's run does.
 
-The rule matches 58 of the 64 cases of its black-box specification (`lint/rules/maxlinelength/SPEC.md`) byte for byte except where vxlint's shared behaviour differs, the same for every rule: `exclusions.generated` is read as `strict` (golangci-lint's default is `lax`, and `disable` lints generated files), a `//nolint` directive covers the ranges of vxlint's `//nolint` reader, a package that does not parse fails that file only instead of the whole run, a config that enables no linter runs clean, and a run error exits 2 where golangci-lint exits 3.
+The rule matches 58 of the 64 cases of its black-box specification (`lint/rules/maxlinelength/SPEC.md`) byte for byte except where vxlint's shared behaviour differs, the same for every rule: `exclusions.generated` is read as `strict` (golangci-lint's default is `lax`, and `disable` lints generated files), a `//nolint` directive covers the ranges of vxlint's `//nolint` reader, a config that enables no linter runs clean, and a run error exits 2 where golangci-lint exits 3.
 
 ## Examples
 

@@ -23,7 +23,7 @@ source: "lint/rules/declgroups"
 
 Reporta declarações de topo import, const, type e var que um arquivo repete ou deixa sem agrupar, uma checagem por opção, todas desligadas por padrão.
 
-{/* i18n-section:04da80f9eda7 */}
+{/* i18n-section:11414802947b */}
 
 ## Por quê
 
@@ -36,7 +36,7 @@ A regra reporta o que o `grouper` do golangci-lint reporta. Uma declaração con
 - Os achados extras leem `grouper(related information): found here`, como no golangci-lint: são achados próprios, então `//nolint` e as exclusões valem para cada um. Quando uma diretiva `//line` põe uma declaração em outro arquivo que o reportado, o seu achado extra passa para o primeiro.
 - A posição é a palavra-chave, então um doc comment não a move. Arquivos gerados são pulados; arquivos `_test.go` são checados.
 
-A regra dá, em 35 dos 39 casos da sua especificação de caixa-preta (`lint/rules/declgroups/SPEC.md`), os mesmos achados (arquivo, linha, coluna, mensagem e ordem) e o mesmo exit code do golangci-lint; o teste não compara o formato de texto próprio do vxlint, que difere do do golangci-lint. Três dos outros diferem só na ordem dos achados numa mesma posição (a ordem do próprio golangci-lint ali é instável a partir de 13 achados numa execução), e um é o comportamento compartilhado do vxlint: um arquivo que não faz parse é erro de carga.
+A regra dá, em 36 dos 39 casos da sua especificação de caixa-preta (`lint/rules/declgroups/SPEC.md`), os mesmos achados (arquivo, linha, coluna, mensagem e ordem) e o mesmo exit code do golangci-lint; o teste não compara o formato de texto próprio do vxlint, que difere do do golangci-lint. Os outros três diferem só na ordem dos achados numa mesma posição (a ordem do próprio golangci-lint ali é instável a partir de 13 achados numa execução).
 
 {/* i18n-section:6dd1338b0554 */}
 

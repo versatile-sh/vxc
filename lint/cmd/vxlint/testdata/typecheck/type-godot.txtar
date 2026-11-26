@@ -1,0 +1,25 @@
+type error, godot alone (a hosted syntax-mode analyzer): the type error is ignored and the broken package is linted
+exit: 1
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable:
+    - godot
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- go.mod --
+module ex.com/m
+
+go 1.24
+-- p/a.go --
+package p
+
+// A does a thing
+func A() string { return 1 }
+-- want --
+p/a.go:3:1: Comment should end in a period (godot)

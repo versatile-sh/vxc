@@ -1,0 +1,37 @@
+type error, syntax-mode linters only: no typecheck, every finding kept
+exit: 1
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable:
+    - dogsled
+    - gochecknoinits
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- go.mod --
+module ex.com/m
+
+go 1.24
+-- p/a.go --
+package p
+
+func a() string { return 1 }
+-- q/q.go --
+package q
+
+func F() {
+	_, _, _ = g()
+	// recieve
+}
+
+func g() (int, int, int) { return 1, 2, 3 }
+
+func init() {}
+-- want --
+q/q.go:4:2: declaration has 3 blank identifiers (dogsled)
+q/q.go:10:1: don't use `init` function (gochecknoinits)

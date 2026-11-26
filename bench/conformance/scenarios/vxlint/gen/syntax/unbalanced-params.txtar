@@ -1,9 +1,9 @@
 tool: vxlint
 peers: golangci-lint
-category: failure
+category: finding
 tags: syntax
 rules: no-init
-summary: an unbalanced parameter list fails both
+summary: an unbalanced parameter list is a typecheck finding on both
 -- go.mod --
 module example.com/m
 

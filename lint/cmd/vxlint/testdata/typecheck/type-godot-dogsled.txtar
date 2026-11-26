@@ -1,0 +1,36 @@
+type error, godot and dogsled: the hosted syntax-mode analyzer still lints the broken package
+exit: 1
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable:
+    - godot
+    - dogsled
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- go.mod --
+module ex.com/m
+
+go 1.24
+-- p/a.go --
+package p
+
+// A does a thing
+func A() string { return 1 }
+-- q/q.go --
+package q
+
+// F does a thing.
+func F() {
+	_, _, _ = g()
+}
+
+func g() (int, int, int) { return 1, 2, 3 }
+-- want --
+p/a.go:3:1: Comment should end in a period (godot)
+q/q.go:5:2: declaration has 3 blank identifiers (dogsled)

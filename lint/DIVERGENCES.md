@@ -4,9 +4,15 @@ Every difference between `vxlint` and a peer that the conformance suites (`mise 
 
 ## type-errors
 
-Syntax-only mode (no `-typed`) never type-checks. A file that parses but does not type-check (an undefined name, a wrong argument count) is linted as usual. golangci-lint loads types for the linters that need them, `forbidigo` with `analyze-types` and `depguard`, and then reports a `typecheck` error and none of their findings on that package. With `-typed` vxlint reports the same errors as `typecheck` findings, same text and position (scenario `type-error-typed`). `gochecknoinits` needs no types, and on such a file golangci-lint and `vxlint` agree.
+Syntax-only mode (no `-typed`) never type-checks. A file that parses but does not type-check (an undefined name, a wrong argument count) is linted as usual. golangci-lint loads types for the linters that need them, `forbidigo` with `analyze-types` and `depguard`, and then reports only `typecheck` findings for the whole run, exit 1. With `-typed` vxlint reports the same errors as `typecheck` findings, same text and position (scenario `type-error-typed`). `gochecknoinits` needs no types, and on such a file golangci-lint and `vxlint` agree.
 
 Comparison note: on a non-compiling package without `-typed`, vxlint reports its syntax findings and golangci-lint exits 1 with only `typecheck`; add `-typed` to compare.
+
+## parse-error-finding
+
+Status: proposed, pending a decision.
+
+A file that does not parse is a `typecheck` finding in `vxlint`, on stdout with exit 1, and the run reports nothing else, as golangci-lint 2.15.0 does. vlint fails the load instead: the parse error on stderr and an exit other than its findings code. Scenario `syntax-error-vlint` pins both classes.
 
 ## rule-name-directive
 
@@ -62,13 +68,9 @@ A `.vxlint.yml` has no `exclusions.generated` key: vxlint's own rules treat a ge
 
 Status: accepted. The hosted `modernize` runs the analyzer suite of `golang.org/x/tools` v0.53.0, the version vxc builds govet's passes with; golangci-lint 2.15.0 pins v0.52.0. The suite (26 analyzers) and the message texts are the same; v0.53.0 carries fixes in `bloop`, `errorsastype`, `fmtappendf`, `minmax`, `newexpr`, `rangeint` (cgo types), `reflecttypeassert`, `reflecttypefor`, `slicesbackward` (shadowing), `stringsbuilder` and `unsafefuncs`; on the `stringsbuilder` testdata of x/tools, golangci-lint reports 6 findings that vxlint does not. On those edge cases vxlint can report fewer findings than golangci-lint.
 
-## hosted-embedded-paths
-
-Status: proposed, pending a decision. The hosted `dupl` and `goconst` (`find-duplicates`) write the path of the other copy into the message relative to the working directory; golangci-lint 2.15.0 writes it relative to its base path (`run.relative-path-mode`, the folder of the config by default). Run from the folder of the config the texts are the same.
-
 ## hosted-syntax-linters-need-types
 
-Status: no difference for a repository whose code compiles. `revive` and `whitespace` read syntax only in golangci-lint 2.15.0, so they report on a package that does not type-check, for example one that imports a module that is not downloaded. The hosted versions run inside the typed engine, which needs the package to type-check, and report nothing on a package that does not. On golangci-lint's own `revive.go` testdata, which imports the missing `golang.org/x/xerrors`, golangci-lint reports 3 findings and vxlint none.
+Status: no difference for a repository whose code compiles. `revive` and `whitespace` read syntax only in golangci-lint 2.15.0, so they report on a package that does not type-check, for example one that imports a module that is not downloaded. The hosted versions run inside the typed engine, which needs the package to type-check, and report nothing on a package that does not. On golangci-lint's own `revive.go` testdata, which imports the missing `golang.org/x/xerrors`, golangci-lint reports 3 findings and vxlint none. The fallback that skips the rules that need types (`unhandled-error`, `string-of-int`, `time-equal`, `unexported-return`, `atomic`, `context-keys-type`, `time-naming`, `epoch-naming`) in a package that imports the standard library applies only when the typed engine gives no type info for the package; with type info, vxlint reports them as golangci-lint 2.15.0 does.
 
 ## misspell-fix
 
@@ -79,3 +81,7 @@ golangci-lint 2.15.0 attaches a text edit to every `misspell` finding, so `golan
 Status: no difference in findings; recorded because vxlint builds the G101 rule of gosec from a patched copy of zxcvbn-go.
 
 Builds from this repository vendor `github.com/ccojocar/zxcvbn-go` v1.0.4 (MIT) under `lint/host/internal/upstream/ccojocar/zxcvbn-go` with `tools/zxcvbn-lazy-init.patch`: the frequency lists, the keyboard graphs and the keypad figures of the entropy calculator are built on first use instead of at init, and the matchers load once through `sync.OnceFunc`. `PasswordStrength` returns the same entropy, score, crack time and matches, except for the order of equal-scoring matches, which the upstream copy already varies between runs because it ranges over Go maps. Covered by `TestPasswordStrengthEntropyUnchangedOnConcurrentFirstUse` and by `TestStartupInitWorkStaysInBudget`.
+||||||| 79994866
+## syntax-error-load-failure
+
+A file that does not parse ends the whole run, as golangci-lint 2.15.0 does: vxlint prints the parse error as a `typecheck` finding, runs no rule anywhere and exits 1, the same lines and exit status golangci-lint gives. vlint treats the same file as a load failure: it prints the error on stderr and exits with an error, so its observation is the error class where vxlint's is findings. vxlint follows golangci-lint here, the peer whose behaviour its output and exit codes track; vlint is the one that differs. Conformance scenario: `syntax-error-vlint`.

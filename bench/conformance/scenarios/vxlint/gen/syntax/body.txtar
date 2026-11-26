@@ -1,9 +1,9 @@
 tool: vxlint
 peers: golangci-lint
-category: failure
+category: finding
 tags: syntax
 rules: no-init
-summary: a syntax error inside a function body no rule reads fails both
+summary: a syntax error inside a function body no rule reads is a typecheck finding on both
 -- go.mod --
 module example.com/m
 

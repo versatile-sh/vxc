@@ -23,7 +23,7 @@ source: "lint/rules/importpolicy"
 
 Reporta um import que uma política recusa para o arquivo, como o depguard faz.
 
-{/* i18n-section:fe40656caa8a */}
+{/* i18n-section:097056d3bfb1 */}
 
 ## Por que
 
@@ -39,7 +39,7 @@ As entradas são casadas do jeito que o depguard as casa, que não é "qualquer 
 
 Uma configuração sem política, ou só com políticas vazias, tem a política implícita `Main`, que permite apenas a biblioteca padrão em todo arquivo: todo outro import, inclusive os pacotes do próprio módulo, é reportado.
 
-A regra casa 105 dos 115 casos da sua especificação de caixa-preta, byte a byte; os outros 10 são comportamento do hospedeiro que não é da regra e que o vxlint compartilha com toda regra (um arquivo que não faz parse, a busca do arquivo de configuração e `-c`, um import que o carregador rejeita, uma configuração que não ativa nenhum linter, um arquivo versão 1), cada um listado em `lint/app/importpolicy_golden_test.go` com a sua issue. Onde o depguard entra em pânico (uma entrada `allow` vazia, uma entrada `deny` sem `pkg`), a configuração é um erro.
+A regra casa 106 dos 115 casos da sua especificação de caixa-preta, byte a byte; os outros 9 são comportamento do hospedeiro que não é da regra e que o vxlint compartilha com toda regra (a busca do arquivo de configuração e `-c`, um import que o carregador rejeita, uma configuração que não ativa nenhum linter, um arquivo versão 1), cada um listado em `lint/app/importpolicy_golden_test.go` com a sua issue. Onde o depguard entra em pânico (uma entrada `allow` vazia, uma entrada `deny` sem `pkg`), a configuração é um erro.
 
 {/* i18n-section:6dd1338b0554 */}
 

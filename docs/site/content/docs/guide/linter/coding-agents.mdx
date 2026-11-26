@@ -58,10 +58,10 @@ Findings are sorted by file, line and column. There is no end position, no fix a
 | Status | Meaning | What the agent does |
 |---|---|---|
 | 0 | No `error` finding; warnings may be in the array | Done |
-| 1 | At least one `error` finding | Fix them, run again |
-| 2 | The run failed | Stop editing code. Read standard error: it names the bad flag, the `.vxlint.yml` line or the file that does not parse |
+| 1 | At least one `error` finding; a file that does not parse is one, of the rule `typecheck`, and then the array holds nothing else | Fix them, run again |
+| 2 | The run failed | Stop editing code. Read standard error: it names the bad flag, the `.vxlint.yml` line or the file that cannot be read |
 
-Status 2 wins over findings: the findings of the files that did load are still printed. Do not read `errors=` in the totals as a finding count: it counts files that failed to load or parse.
+Status 2 wins over findings: the findings of the files that did load are still printed. Do not read `errors=` in the totals as a finding count: it counts files that failed to load.
 
 ## The loop
 

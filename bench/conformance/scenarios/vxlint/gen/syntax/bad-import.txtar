@@ -1,9 +1,9 @@
 tool: vxlint
 peers: golangci-lint
-category: failure
+category: finding
 tags: syntax
 rules: no-init
-summary: an import path that is not a string fails both
+summary: an import path that is not a string is a typecheck finding on both
 -- go.mod --
 module example.com/m
 

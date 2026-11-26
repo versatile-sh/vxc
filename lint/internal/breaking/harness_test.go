@@ -23,7 +23,10 @@ const (
 	cpuPoll     = 100 * time.Millisecond
 )
 
-var binary string
+var (
+	binary  string
+	goCache string
+)
 
 func TestMain(m *testing.M) {
 	os.Exit(runTests(m))
@@ -41,6 +44,11 @@ func runTests(m *testing.M) int {
 	if err := build.Run(); err != nil {
 		panic(err)
 	}
+	cache, err := exec.Command("go", "env", "GOCACHE").Output()
+	if err != nil {
+		panic(err)
+	}
+	goCache = strings.TrimSpace(string(cache))
 	return m.Run()
 }
 
@@ -89,7 +97,7 @@ func runBinary(t *testing.T, bin, dir string, env []string, args ...string) resu
 	defer cancel()
 	cmd := exec.CommandContext(ctx, bin, args...)
 	cmd.Dir = dir
-	cmd.Env = append(append(os.Environ(), "XDG_CACHE_HOME="+t.TempDir()), env...)
+	cmd.Env = append(append(os.Environ(), "XDG_CACHE_HOME="+t.TempDir(), "GOCACHE="+goCache), env...)
 	var out, errOut bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errOut
 	if err := cmd.Start(); err != nil {

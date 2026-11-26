@@ -21,6 +21,7 @@ import (
 	errorlinthost "github.com/versatile-sh/vxc/lint/host/errorlint"
 	gocritichost "github.com/versatile-sh/vxc/lint/host/gocritic"
 	gosechost "github.com/versatile-sh/vxc/lint/host/gosec"
+	"github.com/versatile-sh/vxc/lint/host/internal/shared"
 	"github.com/versatile-sh/vxc/lint/host/internal/upstream/ckaznocha/intrange"
 	"github.com/versatile-sh/vxc/lint/host/internal/upstream/gostaticanalysis/nilerr"
 	"github.com/versatile-sh/vxc/lint/host/internal/upstream/kkHAIKE/contextcheck"
@@ -40,6 +41,9 @@ type Linter struct {
 	Analyzer  *analysis.Analyzer
 	Configure func(settings map[string]any) (*analysis.Analyzer, error)
 }
+
+// SetWorkdir sets the directory dupl and goconst name the other copy of a duplicate relative to; empty means the process working directory.
+func SetWorkdir(dir string) { shared.Workdir = dir }
 
 // Linters lists every hosted linter, by golangci-lint name.
 var Linters = []Linter{

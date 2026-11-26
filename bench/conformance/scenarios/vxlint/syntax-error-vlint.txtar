@@ -3,7 +3,9 @@ peers: vlint
 category: failure
 tags: syntax smoke
 rules: doc-comment
-summary: an unbalanced parameter list fails both
+diverge: vlint=parse-error-finding
+class: vxlint=findings vlint=error
+summary: an unbalanced parameter list is a typecheck finding in vxlint and a load error in vlint
 -- go.mod --
 module example.com/m
 

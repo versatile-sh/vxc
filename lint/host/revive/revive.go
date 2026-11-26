@@ -193,7 +193,8 @@ func (r *reviveRun) run(pass *analysis.Pass) (any, error) {
 		return nil, err
 	}
 	var internal error
-	noTypes := importsStdlib(pass.Files)
+	typed := pass.TypesInfo != nil && pass.Pkg != nil
+	noTypes := !typed && importsStdlib(pass.Files)
 	for f := range failures {
 		if f.IsInternal() {
 			internal = errors.New(f.Failure)

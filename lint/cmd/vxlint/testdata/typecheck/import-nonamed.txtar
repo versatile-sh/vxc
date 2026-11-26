@@ -1,0 +1,39 @@
+unresolved import, nonamedreturns (typed in golangci-lint, a syntax rule here)
+exit: 1
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable:
+    - nonamedreturns
+    - dogsled
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- go.mod --
+module ex.com/m
+
+go 1.24
+-- p/a.go --
+package p
+
+import "example.invalid/missing"
+
+var X = missing.X
+-- q/q.go --
+package q
+
+func F() {
+	_, _, _ = g()
+	// recieve
+}
+
+func g() (int, int, int) { return 1, 2, 3 }
+
+func init() {}
+-- want --
+p/a.go:3:8: could not import example.invalid/missing (p/a.go:3:8: no required module provides package example.invalid/missing; to add it:
+	go get example.invalid/missing) (typecheck)

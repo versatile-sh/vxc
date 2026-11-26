@@ -329,11 +329,11 @@ func lintEdgeScenarios() []gen {
 		{"unterminated-string", "package m\n\nvar s = \"x\n", "an unterminated string literal"},
 		{"decl-after-body", "package m\n\nfunc init() {}\n\nimport \"fmt\"\n", "an import after a declaration"},
 	} {
-		g := golangci("syntax/"+e.name, Failure, "syntax", "no-init", e.summary+" fails both", "a.go", e.src)
+		g := golangci("syntax/"+e.name, Finding, "syntax", "no-init", e.summary+" is a typecheck finding on both", "a.go", e.src)
 		out = append(out, g)
 	}
-	body := golangci("syntax/body", Failure, "syntax", "no-init", "a syntax error inside a function body no rule reads fails both", "a.go", "package m\n\nfunc F() { x := }\n")
-	full := golangci("syntax/body-full-parse", Failure, "syntax", "no-init", "a syntax error inside a function body with -full-parse", "a.go", "package m\n\nfunc F() { x := }\n")
+	body := golangci("syntax/body", Finding, "syntax", "no-init", "a syntax error inside a function body no rule reads is a typecheck finding on both", "a.go", "package m\n\nfunc F() { x := }\n")
+	full := golangci("syntax/body-full-parse", Finding, "syntax", "no-init", "a syntax error inside a function body with -full-parse", "a.go", "package m\n\nfunc F() { x := }\n")
 	full.args = "-full-parse"
 	out = append(out, body, full)
 	for _, c := range []struct{ name, vx, gc, summary, vxSays, gcSays string }{

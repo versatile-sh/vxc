@@ -142,10 +142,10 @@ func TestFormatsPrintTheSameFindings(t *testing.T) {
 	}
 }
 
-func TestAFileThatFailsToParseExitsWithAFailure(t *testing.T) {
+func TestAFileThatFailsToParseIsATypecheckFinding(t *testing.T) {
 	dir := fixture(t, map[string]string{"bad.go": "package m\nfunc (\n"})
-	if _, _, err := lint(dir); err == nil || errors.Is(err, app.ErrFindings) {
-		t.Fatalf("err = %v", err)
+	if out, _, err := lint(dir); !errors.Is(err, app.ErrFindings) || !strings.Contains(out, "bad.go:2:8") {
+		t.Fatalf("err = %v, out = %q", err, out)
 	}
 }
 

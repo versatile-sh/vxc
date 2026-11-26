@@ -168,7 +168,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 		if err != nil {
 			return err
 		}
-		typedRun = startTyped(run, &warn, errOut, typedapi.Request{Root: abs, Names: analyzerNames(analyzers), Settings: typedSettings(cfg), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: buildTags, Workers: *workers, Remote: *remote})
+		typedRun = startTyped(run, &warn, errOut, typedapi.Request{Root: abs, Cwd: workdir(), Names: analyzerNames(analyzers), Settings: typedSettings(cfg), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: buildTags, Workers: *workers, Remote: *remote})
 		defer func() { _, _ = typedRun() }()
 	}
 	walk := startWalk(root, protoWanted(chosen))
@@ -208,10 +208,9 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 		_, _ = delegated()
 		return fmt.Errorf("no Go files found under %s", root)
 	}
-	for _, e := range res.Errors {
-		fmt.Fprintln(errOut, e)
-	}
-	typedErrors, analyzerErrors := 0, 0
+	var typedErrs []string
+	var checks []port.Finding
+	analyzerErrors := 0
 	if typedRun != nil {
 		tr, err := typedRun()
 		if se, ok := errors.AsType[*typedapi.SettingsError](err); ok {
@@ -220,10 +219,8 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 		if err != nil {
 			return err
 		}
-		for _, e := range tr.Errors {
-			fmt.Fprintln(errOut, e)
-		}
-		typedErrors, analyzerErrors = len(tr.Errors), tr.Analyzers
+		typedErrs = tr.Errors
+		analyzerErrors = tr.Analyzers
 		if tr.RemoteErr != "" {
 			fmt.Fprintf(errOut, "warning: the remote cache is off for this run: %v\n", tr.RemoteErr)
 		}
@@ -231,6 +228,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 			fmt.Fprintf(errOut, "warning: the typed cache is not written: %v\n", tr.CacheErr)
 		}
 		asGolangci(tr.Findings, analyzers)
+		checks = slices.DeleteFunc(slices.Clone(tr.Findings), func(f port.Finding) bool { return f.Rule != typecheckRule })
 		res.Findings = append(res.Findings, filterTyped(cfg, root, tr.Findings, typedRunning(analyzers), *ignoreNolint, led, errOut)...)
 		port.SortFindings(res.Findings)
 		s := tr.Stats
@@ -251,6 +249,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 		res.Findings = append(res.Findings, more...)
 		port.SortFindings(res.Findings)
 	}
+	res.Findings, res.Errors, typedErrs = settleTypecheck(typecheckInput{root: root, modRoot: modRoot, tags: buildTags, parseErrs: res.Errors, loadErrs: typedErrs, found: res.Findings, checks: checks, typed: func() bool { return peerTypedRun(deleg, analyzers) }, base: typecheckBase(deleg)}, errOut)
 	if protos := protoFindings(cfg, walk.protos, errOut); len(protos) > 0 {
 		res.Findings = append(res.Findings, protos...)
 		port.SortFindings(res.Findings)
@@ -278,7 +277,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	for _, t := range res.Timings {
 		fmt.Fprintf(errOut, "timing: %s=%s calls=%d time=%s\n", t.Kind, t.Name, t.Calls, t.Time)
 	}
-	return lintVerdict(res, verdictInput{failing: failing, analyzerErrors: analyzerErrors, typedErrors: typedErrors, maxWarnings: *maxWarnings, deleg: deleg}, errOut)
+	return lintVerdict(res, verdictInput{failing: failing, analyzerErrors: analyzerErrors, typedErrors: len(typedErrs), maxWarnings: *maxWarnings, deleg: deleg}, errOut)
 }
 
 type verdictInput struct {
@@ -409,4 +408,9 @@ func (t Tool) Main(name string, args []string, out, errOut io.Writer) int {
 	}
 	fmt.Fprintln(errOut, err)
 	return 2
+}
+
+func workdir() string {
+	wd, _ := os.Getwd()
+	return wd
 }

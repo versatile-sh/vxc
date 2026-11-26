@@ -97,14 +97,36 @@ func (d *doc) list(m map[string]any, key string) []any {
 }
 
 func (d *doc) strs(m map[string]any, key string) []string {
-	var out []string
-	for _, e := range d.list(m, key) {
-		s, ok := e.(string)
+	var elems []any
+	switch v := m[key].(type) {
+	case nil:
+		return nil
+	case string:
+		if v == "" {
+			return nil
+		}
+		elems = []any{v}
+	case map[string]any:
+		if len(v) > 0 {
+			d.fail(key, "a list of strings")
+			return nil
+		}
+	case []any:
+		elems = v
+	default:
+		elems = []any{v}
+	}
+	out := make([]string, 0, len(elems))
+	for _, e := range elems {
+		s, ok := weakString(e)
 		if !ok {
 			d.fail(key, "a list of strings")
 			return nil
 		}
 		out = append(out, s)
+	}
+	if len(out) == 0 {
+		return nil
 	}
 	return out
 }
@@ -163,6 +185,13 @@ func (d *doc) str(m map[string]any, key string) string {
 }
 
 func (d *doc) flag(m map[string]any, key string) bool {
+	if e, ok := m[key].(map[string]any); ok && len(e) == 0 {
+		return false
+	}
+	return d.flagStrict(m, key)
+}
+
+func (d *doc) flagStrict(m map[string]any, key string) bool {
 	v, err := looseBool(m[key])
 	if err != nil {
 		d.fail(key, "true or false")

@@ -7,7 +7,7 @@ import (
 )
 
 func (p *plan) severityRules(d *doc, sev map[string]any, rs []map[string]any, v2 bool, source string) {
-	if !v2 && d.flag(sev, "case-sensitive") {
+	if !v2 && d.flagStrict(sev, "case-sensitive") {
 		p.add(source, "severity.case-sensitive", "", Migrated, "the text and source of severity rules are matched case sensitively")
 	}
 	for i, r := range rs {
@@ -32,7 +32,7 @@ func severityRuleError(d *doc, r map[string]any) error {
 }
 
 func (p *plan) severityEntries(d *doc, sev map[string]any, rs []map[string]any, v2 bool, applied map[string]string) {
-	fold := !v2 && !d.flag(sev, "case-sensitive")
+	fold := !v2 && !d.flagStrict(sev, "case-sensitive")
 	for _, r := range rs {
 		if r["path"] == nil && r["path-except"] == nil && r["text"] == nil && r["source"] == nil {
 			continue
