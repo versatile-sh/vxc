@@ -1,0 +1,37 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: gpl-parity read-through
+summary: setting goheader/template-const-ok
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [goheader]
+  settings:
+    goheader:
+      template: "Copyright {{ AUTHOR }}"
+      values:
+        const:
+          AUTHOR: Acme
+  exclusions:
+    generated: disable
+output:
+  formats:
+    text:
+      path: stdout
+      print-issued-lines: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- a.go --
+// Copyright Acme
+
+package m
+
+func F() {}
