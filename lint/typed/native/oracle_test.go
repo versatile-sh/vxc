@@ -391,6 +391,16 @@ func compare(t *testing.T, dir string, loader typed.Loader, pairs []pair) (map[s
 	return verdicts, run(t, dir, loader, as)
 }
 
+var (
+	anyTempModule = regexp.MustCompile(`(?:/[^/\s"]+)*/Test[^/\s"]*/\d{3}/`)
+	anyGoBuild    = regexp.MustCompile(`(?:/[^/\s"]+)*/go-build/`)
+)
+
+func machineIndependent(s, dir string) string {
+	s = strings.ReplaceAll(s, dir+string(filepath.Separator), "")
+	return anyGoBuild.ReplaceAllString(anyTempModule.ReplaceAllString(s, ""), "go-build/")
+}
+
 func (f fixture) compare(t *testing.T, pairs []pair) map[string]*verdict {
 	t.Helper()
 	dir := f.module(t)
@@ -401,7 +411,7 @@ func (f fixture) compare(t *testing.T, pairs []pair) map[string]*verdict {
 	for _, v := range verdicts {
 		for _, list := range [][]string{v.hosted, v.diffs} {
 			for i := range list {
-				list[i] = strings.ReplaceAll(list[i], dir+string(filepath.Separator), "")
+				list[i] = machineIndependent(list[i], dir)
 			}
 		}
 	}
