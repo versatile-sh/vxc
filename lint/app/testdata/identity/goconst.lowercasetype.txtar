@@ -1,0 +1,34 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- goconst/a.go --
+package goconst
+
+const Known = "known"
+
+func f(string) {}
+
+func A() string {
+	a := "repeated"
+	b := "repeated"
+	c := "repeated"
+	_, _, _ = a, b, c
+	f("called")
+	f("called")
+	f("called")
+	x := "known"
+	y := "known"
+	z := "known"
+	_, _, _ = x, y, z
+	return "repeated"
+}
+
+const Dup = "known"
+-- settings --
+      exclude-types: ["return"]
+-- expected --
+goconst/a.go:12:4: string `called` has 3 occurrences, make it a constant (goconst)
+goconst/a.go:15:7: string `known` has 3 occurrences, but such constant `Known` already exists (goconst)
+goconst/a.go:8:7: string `repeated` has 3 occurrences, make it a constant (goconst)

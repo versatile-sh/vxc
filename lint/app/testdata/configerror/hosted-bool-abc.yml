@@ -1,0 +1,7 @@
+version: "2"
+linters:
+  default: none
+  enable: [usetesting]
+  settings:
+    usetesting:
+      os-temp-dir: notbool

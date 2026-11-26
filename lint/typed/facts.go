@@ -275,7 +275,9 @@ func (s *factStore) encode() (factSet, error) {
 	return set, nil
 }
 
-func hasFields(t reflect.Type) bool { return t.Elem().NumField() > 0 }
+func hasFields(t reflect.Type) bool {
+	return t.Elem().Kind() != reflect.Struct || t.Elem().NumField() > 0
+}
 
 func factTypesOf(as []*analysis.Analyzer) map[string]reflect.Type {
 	out := map[string]reflect.Type{}

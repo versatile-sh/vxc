@@ -1,0 +1,8 @@
+package gocyclo
+
+func Simple(a int) int {
+	if a > 0 {
+		return 1
+	}
+	return 0
+}

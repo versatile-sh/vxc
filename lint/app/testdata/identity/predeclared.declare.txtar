@@ -1,0 +1,19 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- predeclareddeclare/a.go --
+package predeclareddeclare
+
+func copy(a []int) int { return len(a) }
+
+func F() int {
+	len := 3
+	return len
+}
+-- settings --
+      mode: ["declare"]
+-- expected --
+predeclareddeclare/a.go:3:6: copy: same name as predeclared identifier (predeclared)
+predeclareddeclare/a.go:6:2: len: same name as predeclared identifier (predeclared)

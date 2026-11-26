@@ -1,0 +1,17 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- noctx/a.go --
+package noctx
+
+import "net/http"
+
+func A() {
+	_, _ = http.Get("http://x")
+	_, _ = http.NewRequest("GET", "http://x", nil)
+}
+-- expected --
+noctx/a.go:6:17: net/http.Get must not be called. use net/http.NewRequestWithContext and (*net/http.Client).Do(*http.Request) (noctx)
+noctx/a.go:7:24: net/http.NewRequest must not be called. use net/http.NewRequestWithContext (noctx)

@@ -24,10 +24,13 @@ var (
 	}
 	versatile = []string{"errstring", "noskipenv"}
 	hosted    = []string{
-		"asciicheck", "bodyclose", "containedctx", "copyloopvar", "durationcheck", "errcheck", "errname", "errorlint",
-		"forbidigo", "gocritic", "goprintffuncname", "gosec", "gosmopolitan", "ineffassign", "misspell", "modernize",
-		"nakedret", "nilerr", "nosprintfhostport", "revive", "sloglint", "unconvert", "unparam", "unused", "usestdlibvars",
-		"wastedassign", "whitespace",
+		"asasalint", "asciicheck", "bidichk", "bodyclose", "containedctx", "contextcheck", "copyloopvar", "dupl",
+		"durationcheck", "errcheck", "errchkjson", "errname", "errorlint", "fatcontext", "forbidigo",
+		"gocheckcompilerdirectives", "goconst", "gocritic", "gocyclo", "godot", "goprintffuncname", "gosec", "gosmopolitan", "importas",
+		"ineffassign", "intrange", "makezero", "mirror", "misspell", "modernize", "nakedret", "nilerr", "nilnil",
+		"noctx", "nosprintfhostport", "perfsprint", "prealloc", "predeclared", "reassign", "revive", "rowserrcheck",
+		"sloglint", "sqlclosecheck", "testifylint", "thelper", "tparallel", "unconvert", "unparam", "unused",
+		"usestdlibvars", "usetesting", "wastedassign", "whitespace",
 	}
 	staticcheck = []string{
 		"QF1001", "QF1002", "QF1003", "QF1004", "QF1005", "QF1006", "QF1007", "QF1008", "QF1009", "QF1010", "QF1011",
@@ -68,8 +71,9 @@ var Groups = groups()
 
 func members() map[string][]string {
 	m := map[string][]string{"govet": govet, "staticcheck": staticcheck, "versatile": versatile}
-	for _, n := range hosted {
-		m[n] = []string{n}
+	one := slices.Clone(hosted)
+	for i, n := range hosted {
+		m[n] = one[i : i+1 : i+1]
 	}
 	return m
 }

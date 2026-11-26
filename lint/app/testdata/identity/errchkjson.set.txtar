@@ -1,0 +1,25 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- errchkjsonset/a.go --
+package errchkjsonset
+
+import "encoding/json"
+
+type unexported struct{ a int }
+
+func A() {
+	b, err := json.Marshal("safe")
+	_, _ = b, err
+	_, _ = json.Marshal("safe")
+	_, _ = json.Marshal(unexported{})
+}
+-- settings --
+      check-error-free-encoding: true
+      report-no-exported: true
+-- expected --
+errchkjsonset/a.go:11:9: Error argument passed to `encoding/json.Marshal` does not contain any exported field (errchkjson)
+errchkjsonset/a.go:11:9: Error return value of `encoding/json.Marshal` is not checked: struct does not export any field (errchkjson)
+errchkjsonset/a.go:8:12: Error return value of `encoding/json.Marshal` is checked but passed argument is safe (errchkjson)

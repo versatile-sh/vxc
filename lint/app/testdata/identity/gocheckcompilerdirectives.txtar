@@ -1,0 +1,19 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- gocheckcompilerdirectives/a.go --
+package gocheckcompilerdirectives
+
+//go:noinline x
+func A() {}
+
+//go:nosuch x
+func B() {}
+
+// go:noinline x
+func C() {}
+-- expected --
+gocheckcompilerdirectives/a.go:6:1: compiler directive unrecognized: //go:nosuch (gocheckcompilerdirectives)
+gocheckcompilerdirectives/a.go:9:1: compiler directive contains space: // go:noinline (gocheckcompilerdirectives)

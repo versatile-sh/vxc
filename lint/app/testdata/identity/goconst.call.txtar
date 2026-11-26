@@ -1,0 +1,20 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- goconstcall/a.go --
+package goconstcall
+
+func f(string) {}
+
+func A() {
+	f("callme")
+	f("callme")
+	f("callme")
+}
+-- settings --
+      ignore-calls: false
+      exclude-types: ["Call"]
+-- expected --
+goconstcall/a.go:6:4: string `callme` has 3 occurrences, make it a constant (goconst)

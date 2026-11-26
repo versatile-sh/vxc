@@ -1,0 +1,47 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+require github.com/stretchr/testify v1.0.0
+
+replace github.com/stretchr/testify => ./testify
+
+-- testify/assert/assert.go --
+package assert
+
+type TestingT interface {
+	Errorf(format string, args ...any)
+}
+
+func Equal(t TestingT, expected, actual any, msgAndArgs ...any) bool { return true }
+
+func True(t TestingT, value bool, msgAndArgs ...any) bool { return true }
+
+func Len(t TestingT, object any, length int, msgAndArgs ...any) bool { return true }
+-- testify/go.mod --
+module github.com/stretchr/testify
+
+go 1.24
+-- testifylint/a_test.go --
+package testifylint
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+)
+
+func TestA(t *testing.T) {
+	var b bool
+	var got []int
+	expected := 1
+	assert.Equal(t, true, b)
+	assert.Equal(t, 1, len(got))
+	assert.Equal(t, got, expected)
+}
+-- settings --
+      enable: ["nosuch"]
+-- expected --
+-- exit --
+3

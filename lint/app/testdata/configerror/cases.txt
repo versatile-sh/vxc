@@ -40,9 +40,9 @@ path-mode-bogus.yml	3	unsupported output path mode "bogus"	-
 relative-path-mode-bogus.yml	3	get base path: unknown relative path mode: bogus	-
 run-go-malformed.yml	3	malformed version: go1.22	-
 run-values-ok.yml	1	-	-
-setting-bool-yes-str.yml	1	-	divergence: hosted linter bool settings decode loosely
-setting-bool-yes.yml	1	-	divergence: hosted linter bool settings decode loosely
-setting-int-abc.yml	3	cannot parse 'linters.settings.gocyclo.min-complexity' as int	delegate
+setting-bool-yes-str.yml	3	cannot parse 'linters.settings.errcheck.check-blank' as bool	-
+setting-bool-yes.yml	3	cannot parse 'linters.settings.errcheck.check-blank' as bool	-
+setting-int-abc.yml	3	cannot parse 'linters.settings.funlen.lines' as int	delegate
 severity-path-and-except.yml	3	error in severity rule #0: path and path-except should not be set at the same time	-
 severity-path-except-regex.yml	3	error in severity rule #0: invalid path-except regex	-
 severity-rule-empty.yml	1	-	divergence: severity rules are not migrated
@@ -68,3 +68,6 @@ default-fast-disabled.yml	3	no linters enabled	-
 default-none.yml	3	no linters enabled	-
 disable-standard.yml	3	no linters enabled	-
 formatters-only.yml	0	-	delegate
+hosted-int-abc.yml	3	cannot parse 'linters.settings.gocyclo.min-complexity' as int	-
+hosted-string-list.yml	3	'linters.settings.godot.scope' expected type 'string'	-
+hosted-bool-abc.yml	3	cannot parse 'linters.settings.usetesting.os-temp-dir' as bool	-

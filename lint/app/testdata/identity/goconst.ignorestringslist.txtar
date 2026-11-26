@@ -1,0 +1,33 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- goconst/a.go --
+package goconst
+
+const Known = "known"
+
+func f(string) {}
+
+func A() string {
+	a := "repeated"
+	b := "repeated"
+	c := "repeated"
+	_, _, _ = a, b, c
+	f("called")
+	f("called")
+	f("called")
+	x := "known"
+	y := "known"
+	z := "known"
+	_, _, _ = x, y, z
+	return "repeated"
+}
+
+const Dup = "known"
+-- settings --
+      ignore-strings: ["abc"]
+-- expected --
+-- exit --
+3

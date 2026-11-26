@@ -1,0 +1,25 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- errchkjson/a.go --
+package errchkjson
+
+import "encoding/json"
+
+type unexported struct{ a int }
+
+func A(m map[string]any, ch chan int) {
+	b, err := json.Marshal("safe")
+	_, _ = b, err
+	_, _ = json.Marshal("safe")
+	_, _ = json.Marshal(m)
+	_, _ = json.Marshal(ch)
+	_, _ = json.Marshal(unexported{})
+}
+-- expected --
+errchkjson/a.go:10:9: Error return value of `encoding/json.Marshal` is not checked (errchkjson)
+errchkjson/a.go:11:9: Error return value of `encoding/json.Marshal` is not checked: unsafe type `any` found (errchkjson)
+errchkjson/a.go:12:9: `encoding/json.Marshal` for unsupported type `chan int` found (errchkjson)
+errchkjson/a.go:13:9: Error return value of `encoding/json.Marshal` is not checked (errchkjson)

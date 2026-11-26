@@ -9,13 +9,16 @@ import (
 
 var objectReaders = map[string]bool{
 	"errorlint":        true,
+	"fatcontext":       true,
 	"gocritic":         true,
 	"gosec":            true,
 	"httpresponse":     true,
 	"ineffassign":      true,
+	"makezero":         true,
 	"revive":           true,
 	"sigchanyzer":      true,
 	"testinggoroutine": true,
+	"thelper":          true,
 	"unreachable":      true,
 }
 

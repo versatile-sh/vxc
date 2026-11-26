@@ -1,0 +1,27 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- asasalint/a.go --
+package asasalint
+
+func Any(args ...interface{}) {}
+
+func Wrapf(format string, args ...interface{}) {}
+
+func Call(args []interface{}) {
+	Any(args)
+	Wrapf("x", args)
+}
+-- asasalint/a_test.go --
+package asasalint
+
+func helper(args []interface{}) {
+	Any(args)
+}
+-- settings --
+      exclude: ["("]
+-- expected --
+-- exit --
+3

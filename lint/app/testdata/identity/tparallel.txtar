@@ -1,0 +1,23 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- tparallel/a_test.go --
+package tparallel
+
+import "testing"
+
+func TestTop(t *testing.T) {
+	t.Run("sub", func(t *testing.T) {
+		t.Parallel()
+	})
+}
+
+func TestSubs(t *testing.T) {
+	t.Parallel()
+	t.Run("sub", func(t *testing.T) {})
+}
+-- expected --
+tparallel/a_test.go:11:6: TestSubs's subtests should call t.Parallel (tparallel)
+tparallel/a_test.go:5:6: TestTop should call t.Parallel on the top level as well as its subtests (tparallel)

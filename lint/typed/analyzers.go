@@ -185,7 +185,7 @@ func factAnalyzers(as []*analysis.Analyzer) []*analysis.Analyzer {
 
 func settingsFailure(name string, err error) error {
 	code := 3
-	if name == "revive" {
+	if name == "revive" || strings.HasPrefix(name, "import") {
 		code = 7
 	}
 	return &typedapi.SettingsError{Code: code, Err: err}

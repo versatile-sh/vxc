@@ -1,0 +1,25 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- mirror/a.go --
+package mirror
+
+import "strings"
+
+func A(b []byte) {
+	_ = strings.Compare(string(b), string(b))
+	_ = strings.Compare(string(b), "x")
+}
+-- mirror/a_test.go --
+package mirror
+
+import "strings"
+
+func helper(b []byte) int {
+	return strings.Compare(string(b), string(b))
+}
+-- expected --
+mirror/a.go:6:6: avoid allocations with bytes.Compare (mirror)
+mirror/a_test.go:6:9: avoid allocations with bytes.Compare (mirror)

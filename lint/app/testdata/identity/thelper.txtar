@@ -1,0 +1,32 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- thelper/a_test.go --
+package thelper
+
+import "testing"
+
+func helperT(i int, x *testing.T) {
+	_ = i
+}
+
+func helperB(i int, x *testing.B) {
+	_ = i
+}
+
+func TestA(t *testing.T) {
+	helperT(1, t)
+}
+
+func BenchmarkA(b *testing.B) {
+	helperB(1, b)
+}
+-- expected --
+thelper/a_test.go:5:6: parameter *testing.T should be the first or after context.Context (thelper)
+thelper/a_test.go:5:6: parameter *testing.T should have name t (thelper)
+thelper/a_test.go:5:6: test helper function should start from t.Helper() (thelper)
+thelper/a_test.go:9:6: parameter *testing.B should be the first or after context.Context (thelper)
+thelper/a_test.go:9:6: parameter *testing.B should have name b (thelper)
+thelper/a_test.go:9:6: test helper function should start from b.Helper() (thelper)

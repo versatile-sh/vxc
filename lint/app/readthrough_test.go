@@ -14,8 +14,8 @@ func TestGolangciReadThrough(t *testing.T) {
 		name, config, want, warn string
 	}{
 		{"only its linters run", "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\n", "init.go:3:1:", ""},
-		{"nothing mapped runs no rule", "version: \"2\"\nlinters:\n  default: none\n  enable: [godot]\n", "", "delegated to golangci-lint: godot"},
-		{"a missing linter is named", "version: \"2\"\nlinters:\n  default: none\n  enable: [godot, gochecknoinits]\n", "init.go:3:1:", "delegated to golangci-lint: godot"},
+		{"nothing mapped runs no rule", "version: \"2\"\nlinters:\n  default: none\n  enable: [forcetypeassert]\n", "", "delegated to golangci-lint: forcetypeassert"},
+		{"a missing linter is named", "version: \"2\"\nlinters:\n  default: none\n  enable: [forcetypeassert, gochecknoinits]\n", "init.go:3:1:", "delegated to golangci-lint: forcetypeassert"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -44,15 +44,15 @@ func TestGolangciDelegation(t *testing.T) {
 	}
 	dir := module(t)
 	write(t, dir, map[string]string{
-		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits, godot]\n",
+		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits, forcetypeassert]\n",
 		"init.go":       "package m\n\nfunc init() {}\n",
-		"dot.go":        "package m\n\n// f does a thing\nfunc f() {}\n\nvar _ = f\n",
+		"dot.go":        "package m\n\nfunc f(i any) int {\n\treturn i.(int)\n}\n",
 	})
 	out, errOut, err := lintIn(dir)
 	if failed(err) {
 		t.Fatalf("%v: %s", err, errOut)
 	}
-	for _, want := range []string{"init.go:3:1:", "Comment should end in a period"} {
+	for _, want := range []string{"init.go:3:1:", "type assertion must be checked"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("stdout %q, want %q", out, want)
 		}
@@ -62,7 +62,7 @@ func TestGolangciDelegation(t *testing.T) {
 func TestGolangciNotReadWithExplicitRules(t *testing.T) {
 	dir := module(t)
 	write(t, dir, map[string]string{
-		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [godot]\n",
+		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [forcetypeassert]\n",
 		"init.go":       "package m\n\nfunc init() {}\n",
 	})
 	out, errOut, err := lintIn(dir, "-rules", "no-init")
@@ -80,12 +80,12 @@ func TestGolangciFormattersAndV1Delegated(t *testing.T) {
 	}
 	cases := []struct{ name, config, want string }{
 		{"v2 formatters", "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [gofmt]\n", "File is not properly formatted"},
-		{"v1 config", "linters:\n  disable-all: true\n  enable: [godot]\n", "Comment should end in a period"},
+		{"v1 config", "linters:\n  disable-all: true\n  enable: [forcetypeassert]\n", "type assertion must be checked"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			dir := module(t)
-			write(t, dir, map[string]string{".golangci.yml": c.config, "dot.go": "package m\n\n// f does a thing\nfunc f()  {}\n\nvar _ = f\n"})
+			write(t, dir, map[string]string{".golangci.yml": c.config, "dot.go": "package m\n\nfunc f(i any)  int {\n\treturn i.(int)\n}\n"})
 			out, errOut, err := lintIn(dir)
 			if failed(err) {
 				t.Fatalf("%v: %s", err, errOut)

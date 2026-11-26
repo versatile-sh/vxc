@@ -35,9 +35,9 @@
    "default": false,
    "deprecated": false,
    "uses": 90,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed asasalint",
+   "note": "`exclude` and `use-builtin-exclusions` read through `typed-options`"
   },
   {
    "name": "asciicheck",
@@ -71,9 +71,9 @@
    "default": false,
    "deprecated": false,
    "uses": 108,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed bidichk",
+   "note": "the nine rune keys read through `typed-options`; as in golangci-lint, the runes set to `true` are checked and with none `true` every rune is"
   },
   {
    "name": "bodyclose",
@@ -156,14 +156,14 @@
    "wrap": "A",
    "load": "TypesInfo",
    "types": true,
-   "facts": false,
+   "facts": true,
    "ssa": true,
    "default": false,
    "deprecated": false,
    "uses": 60,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed contextcheck",
+   "note": "run with its facts, so a call to another package that drops the context is reported, as golangci-lint does"
   },
   {
    "name": "copyloopvar",
@@ -269,9 +269,9 @@
    "default": false,
    "deprecated": false,
    "uses": 79,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed dupl",
+   "note": "`threshold` read through `typed-options`; the other copy is named relative to the working directory, see DIVERGENCES `hosted-embedded-paths`"
   },
   {
    "name": "dupword",
@@ -359,9 +359,9 @@
    "default": false,
    "deprecated": false,
    "uses": 64,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed errchkjson",
+   "note": "`check-error-free-encoding` and `report-no-exported` read through `typed-options`"
   },
   {
    "name": "errname",
@@ -539,9 +539,9 @@
    "default": false,
    "deprecated": false,
    "uses": 68,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed fatcontext",
+   "note": "all three keys read through `typed-options`"
   },
   {
    "name": "funlen",
@@ -593,8 +593,8 @@
    "default": false,
    "deprecated": false,
    "uses": 85,
-   "status": "missing",
-   "vxlint": "",
+   "status": "hosted",
+   "vxlint": "typed gocheckcompilerdirectives",
    "note": ""
   },
   {
@@ -683,9 +683,9 @@
    "default": false,
    "deprecated": false,
    "uses": 90,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed goconst",
+   "note": "all fifteen keys read through `typed-options` (`ignore-strings` deprecated, as in golangci-lint); `exclude-types`, when set, replaces the `Call` exclusion of `ignore-calls`, as in golangci-lint; the path in the duplicate message is relative to the working directory, see DIVERGENCES `hosted-embedded-paths`"
   },
   {
    "name": "gocritic",
@@ -719,9 +719,9 @@
    "default": false,
    "deprecated": false,
    "uses": 78,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed gocyclo",
+   "note": "`min-complexity` read through `typed-options`; run through `gocyclo.AnalyzeASTFile` with golangci-lint's message"
   },
   {
    "name": "godoclint",
@@ -755,9 +755,9 @@
    "default": false,
    "deprecated": false,
    "uses": 73,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed godot",
+   "note": "`scope`, `exclude`, `period` and `capital` read through `typed-options`; run through `godot.Run`"
   },
   {
    "name": "godox",
@@ -1025,9 +1025,9 @@
    "default": false,
    "deprecated": false,
    "uses": 83,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed importas",
+   "note": "`no-unaliased`, `no-extra-aliases` and `alias` (`pkg`, `alias`) read through `typed-options`; its check runs with the configuration per analyzer, as upstream keeps it in package variables"
   },
   {
    "name": "inamedparam",
@@ -1097,8 +1097,8 @@
    "default": false,
    "deprecated": false,
    "uses": 61,
-   "status": "missing",
-   "vxlint": "",
+   "status": "hosted",
+   "vxlint": "typed intrange",
    "note": ""
   },
   {
@@ -1205,9 +1205,9 @@
    "default": false,
    "deprecated": false,
    "uses": 104,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed makezero",
+   "note": "`always` read through `typed-options`"
   },
   {
    "name": "mirror",
@@ -1223,9 +1223,9 @@
    "default": false,
    "deprecated": false,
    "uses": 81,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed mirror",
+   "note": "reports in test files too, as golangci-lint does (`with-tests` on)"
   },
   {
    "name": "misspell",
@@ -1349,9 +1349,9 @@
    "default": false,
    "deprecated": false,
    "uses": 42,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed nilnil",
+   "note": "`only-two`, `detect-opposite` and `checked-types` read through `typed-options`"
   },
   {
    "name": "nlreturn",
@@ -1385,8 +1385,8 @@
    "default": false,
    "deprecated": false,
    "uses": 85,
-   "status": "missing",
-   "vxlint": "",
+   "status": "hosted",
+   "vxlint": "typed noctx",
    "note": ""
   },
   {
@@ -1475,9 +1475,9 @@
    "default": false,
    "deprecated": false,
    "uses": 81,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed perfsprint",
+   "note": "all twelve keys read through `typed-options`; the `fiximports` diagnostic is off, as golangci-lint 2.15.0 reports none"
   },
   {
    "name": "prealloc",
@@ -1493,9 +1493,9 @@
    "default": false,
    "deprecated": false,
    "uses": 104,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed prealloc",
+   "note": "`simple`, `range-loops` and `for-loops` read through `typed-options`; run through its `pkg.Check` entry point, the module root being a main package"
   },
   {
    "name": "predeclared",
@@ -1511,9 +1511,9 @@
    "default": false,
    "deprecated": false,
    "uses": 92,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed predeclared",
+   "note": "`ignore`, `qualified-name` and `mode` read through `typed-options`; its package-level flags are set under a lock, so two configurations never mix"
   },
   {
    "name": "promlinter",
@@ -1565,9 +1565,9 @@
    "default": false,
    "deprecated": false,
    "uses": 88,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed reassign",
+   "note": "`patterns` read through `typed-options`, joined as golangci-lint does into one anchored pattern"
   },
   {
    "name": "recvcheck",
@@ -1619,9 +1619,9 @@
    "default": false,
    "deprecated": false,
    "uses": 92,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed rowserrcheck",
+   "note": "`packages` read through `typed-options`; database/sql is always checked"
   },
   {
    "name": "sloglint",
@@ -1655,8 +1655,8 @@
    "default": false,
    "deprecated": false,
    "uses": 89,
-   "status": "missing",
-   "vxlint": "",
+   "status": "hosted",
+   "vxlint": "typed sqlclosecheck",
    "note": ""
   },
   {
@@ -1763,9 +1763,9 @@
    "default": false,
    "deprecated": false,
    "uses": 106,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed testifylint",
+   "note": "all ten keys read through `typed-options`, each checker group with its own keys"
   },
   {
    "name": "testpackage",
@@ -1799,9 +1799,9 @@
    "default": false,
    "deprecated": false,
    "uses": 65,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed thelper",
+   "note": "the `first`, `name` and `begin` checks of `test`, `benchmark`, `tb` and `fuzz` read through `typed-options`; every check off is an error, as in golangci-lint"
   },
   {
    "name": "tparallel",
@@ -1817,8 +1817,8 @@
    "default": false,
    "deprecated": false,
    "uses": 88,
-   "status": "missing",
-   "vxlint": "",
+   "status": "hosted",
+   "vxlint": "typed tparallel",
    "note": ""
   },
   {
@@ -1925,9 +1925,9 @@
    "default": false,
    "deprecated": false,
    "uses": 102,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed usetesting",
+   "note": "all seven keys read through `typed-options`, with golangci-lint's defaults (`os-setenv` on)"
   },
   {
    "name": "varnamelen",

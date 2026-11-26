@@ -1,0 +1,22 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- predeclaredset/a.go --
+package predeclaredset
+
+type T struct{ len int }
+
+func (T) copy() {}
+
+func A() {
+	new := 1
+	int := 2
+	_, _ = new, int
+}
+-- settings --
+      ignore: ["new"]
+      qualified-name: true
+-- expected --
+predeclaredset/a.go:9:2: int: shadows predeclared identifier (predeclared)

@@ -1,7 +1,7 @@
 version: "2"
 linters:
   default: none
-  enable: [gochecknoinits, gocyclo]
+  enable: [gochecknoinits, funlen]
   settings:
-    gocyclo:
-      min-complexity: abc
+    funlen:
+      lines: abc

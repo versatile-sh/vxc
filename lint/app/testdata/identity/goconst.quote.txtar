@@ -1,0 +1,21 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- goconstquote/a.go --
+package goconstquote
+
+func A() []string {
+	return []string{
+		"a\nb",
+		"a\nb",
+		"a\nb",
+		"has `tick`",
+		"has `tick`",
+		"has `tick`",
+	}
+}
+-- expected --
+goconstquote/a.go:5:3: string "a\nb" has 3 occurrences, make it a constant (goconst)
+goconstquote/a.go:8:3: string has `tick` has 3 occurrences, make it a constant (goconst)

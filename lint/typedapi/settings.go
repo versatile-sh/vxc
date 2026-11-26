@@ -1,9 +1,15 @@
 package typedapi
 
 import (
-	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"reflect"
+	"regexp"
+	"strings"
+	"sync"
+
+	"github.com/mitchellh/mapstructure"
 
 	"github.com/versatile-sh/vxc/lint/rules/slogstyle/options"
 )
@@ -70,64 +76,177 @@ type StaticcheckSettings struct {
 	HTTPStatusCodeWhitelist []string `json:"http-status-code-whitelist"`
 }
 
-var settingsCheck = map[string]func(map[string]any) error{
-	"bodyclose": func(m map[string]any) error { _, err := DecodeSettings[BodycloseSettings]("bodyclose", m); return err },
-	"copyloopvar": func(m map[string]any) error {
-		_, err := DecodeSettings[CopyloopvarSettings]("copyloopvar", m)
-		return err
-	},
-	"errcheck":     func(m map[string]any) error { _, err := DecodeSettings[ErrcheckSettings]("errcheck", m); return err },
-	"errorlint":    func(m map[string]any) error { _, err := DecodeSettings[ErrorlintSettings]("errorlint", m); return err },
-	"forbidigo":    func(m map[string]any) error { _, err := DecodeSettings[ForbidigoSettings]("forbidigo", m); return err },
-	"gocritic":     func(m map[string]any) error { _, err := DecodeSettings[GocriticSettings]("gocritic", m); return err },
-	"gosec":        func(m map[string]any) error { _, err := DecodeSettings[GosecSettings]("gosec", m); return err },
-	"gosmopolitan": func(m map[string]any) error { _, err := DecodeGosmopolitan(m); return err },
-	"ineffassign": func(m map[string]any) error {
-		_, err := DecodeSettings[IneffassignSettings]("ineffassign", m)
-		return err
-	},
-	"misspell":  func(m map[string]any) error { _, err := DecodeSettings[MisspellSettings]("misspell", m); return err },
-	"modernize": func(m map[string]any) error { _, err := DecodeSettings[ModernizeSettings]("modernize", m); return err },
-	"nakedret":  func(m map[string]any) error { _, err := DecodeSettings[NakedretSettings]("nakedret", m); return err },
-	"revive":    func(m map[string]any) error { _, err := DecodeSettings[ReviveSettings]("revive", m); return err },
-	"sloglint":  func(m map[string]any) error { _, err := options.Decode(m); return err },
-	"unconvert": func(m map[string]any) error { _, err := DecodeSettings[UnconvertSettings]("unconvert", m); return err },
-	"unparam":   func(m map[string]any) error { _, err := DecodeSettings[UnparamSettings]("unparam", m); return err },
-	"unused":    func(m map[string]any) error { _, err := DecodeSettings[UnusedSettings]("unused", m); return err },
-	"usestdlibvars": func(m map[string]any) error {
-		_, err := DecodeSettings[UsestdlibvarsSettings]("usestdlibvars", m)
-		return err
-	},
-	"whitespace": func(m map[string]any) error {
-		_, err := DecodeSettings[WhitespaceSettings]("whitespace", m)
-		return err
-	},
+var settingsCheck = sync.OnceValue(func() map[string]func(map[string]any) error {
+	return map[string]func(map[string]any) error{
+		"asasalint": func(m map[string]any) error {
+			_, err := DecodeSettings[AsasalintSettings]("asasalint", m)
+			return err
+		},
+		"bidichk": func(m map[string]any) error {
+			_, err := DecodeSettings[BidichkSettings]("bidichk", m)
+			return err
+		},
+		"bodyclose": func(m map[string]any) error { _, err := DecodeSettings[BodycloseSettings]("bodyclose", m); return err },
+		"copyloopvar": func(m map[string]any) error {
+			_, err := DecodeSettings[CopyloopvarSettings]("copyloopvar", m)
+			return err
+		},
+		"dupl": func(m map[string]any) error {
+			_, err := DecodeSettings[DuplSettings]("dupl", m)
+			return err
+		},
+		"errcheck": func(m map[string]any) error { _, err := DecodeSettings[ErrcheckSettings]("errcheck", m); return err },
+		"errchkjson": func(m map[string]any) error {
+			_, err := DecodeSettings[ErrchkjsonSettings]("errchkjson", m)
+			return err
+		},
+		"errorlint": func(m map[string]any) error { _, err := DecodeSettings[ErrorlintSettings]("errorlint", m); return err },
+		"fatcontext": func(m map[string]any) error {
+			_, err := DecodeSettings[FatcontextSettings]("fatcontext", m)
+			return err
+		},
+		"forbidigo": func(m map[string]any) error { _, err := DecodeSettings[ForbidigoSettings]("forbidigo", m); return err },
+		"goconst": func(m map[string]any) error {
+			_, err := DecodeSettings[GoconstSettings]("goconst", m)
+			return err
+		},
+		"gocritic": func(m map[string]any) error { _, err := DecodeSettings[GocriticSettings]("gocritic", m); return err },
+		"gocyclo": func(m map[string]any) error {
+			_, err := DecodeSettings[GocycloSettings]("gocyclo", m)
+			return err
+		},
+		"godot": func(m map[string]any) error {
+			_, err := DecodeSettings[GodotSettings]("godot", m)
+			return err
+		},
+		"gosec":        func(m map[string]any) error { _, err := DecodeSettings[GosecSettings]("gosec", m); return err },
+		"gosmopolitan": func(m map[string]any) error { _, err := DecodeGosmopolitan(m); return err },
+		"importas": func(m map[string]any) error {
+			_, err := DecodeSettings[ImportasSettings]("importas", m)
+			return err
+		},
+		"makezero": func(m map[string]any) error {
+			_, err := DecodeSettings[MakezeroSettings]("makezero", m)
+			return err
+		},
+		"ineffassign": func(m map[string]any) error {
+			_, err := DecodeSettings[IneffassignSettings]("ineffassign", m)
+			return err
+		},
+		"misspell":  func(m map[string]any) error { _, err := DecodeSettings[MisspellSettings]("misspell", m); return err },
+		"modernize": func(m map[string]any) error { _, err := DecodeSettings[ModernizeSettings]("modernize", m); return err },
+		"nakedret":  func(m map[string]any) error { _, err := DecodeSettings[NakedretSettings]("nakedret", m); return err },
+		"nilnil": func(m map[string]any) error {
+			_, err := DecodeSettings[NilnilSettings]("nilnil", m)
+			return err
+		},
+		"perfsprint": func(m map[string]any) error {
+			_, err := DecodeSettings[PerfsprintSettings]("perfsprint", m)
+			return err
+		},
+		"prealloc": func(m map[string]any) error {
+			_, err := DecodeSettings[PreallocSettings]("prealloc", m)
+			return err
+		},
+		"predeclared": func(m map[string]any) error {
+			_, err := DecodeSettings[PredeclaredSettings]("predeclared", m)
+			return err
+		},
+		"reassign": func(m map[string]any) error {
+			_, err := DecodeSettings[ReassignSettings]("reassign", m)
+			return err
+		},
+		"revive": func(m map[string]any) error { _, err := DecodeSettings[ReviveSettings]("revive", m); return err },
+		"rowserrcheck": func(m map[string]any) error {
+			_, err := DecodeSettings[RowserrcheckSettings]("rowserrcheck", m)
+			return err
+		},
+		"testifylint": func(m map[string]any) error {
+			_, err := DecodeSettings[TestifylintSettings]("testifylint", m)
+			return err
+		},
+		"thelper": func(m map[string]any) error {
+			_, err := DecodeSettings[ThelperSettings]("thelper", m)
+			return err
+		},
+		"sloglint":  func(m map[string]any) error { _, err := options.Decode(m); return err },
+		"unconvert": func(m map[string]any) error { _, err := DecodeSettings[UnconvertSettings]("unconvert", m); return err },
+		"unparam":   func(m map[string]any) error { _, err := DecodeSettings[UnparamSettings]("unparam", m); return err },
+		"unused":    func(m map[string]any) error { _, err := DecodeSettings[UnusedSettings]("unused", m); return err },
+		"usestdlibvars": func(m map[string]any) error {
+			_, err := DecodeSettings[UsestdlibvarsSettings]("usestdlibvars", m)
+			return err
+		},
+		"usetesting": func(m map[string]any) error {
+			_, err := DecodeSettings[UsetestingSettings]("usetesting", m)
+			return err
+		},
+		"whitespace": func(m map[string]any) error {
+			_, err := DecodeSettings[WhitespaceSettings]("whitespace", m)
+			return err
+		},
+	}
+})
+
+// TypeError is a linters.settings value of the wrong type, worded as golangci-lint's config loader words it.
+type TypeError struct {
+	Messages []string
 }
 
-// DecodeSettings reads the settings of the hosted analyzer name into S, refusing a key S does not declare.
+// Error joins the messages.
+func (e *TypeError) Error() string { return strings.Join(e.Messages, "; ") }
+
+var quoted = regexp.MustCompile(`'([^']*)'`)
+
+// DecodeSettings reads the settings of the hosted analyzer name into S as golangci-lint does, refusing a key S does not
+// declare; a value of the wrong type is a *TypeError.
 func DecodeSettings[S any](name string, m map[string]any) (S, error) {
 	var s S
-	raw, err := json.Marshal(m)
-	if err == nil {
-		dec := json.NewDecoder(bytes.NewReader(raw))
-		dec.DisallowUnknownFields()
-		err = dec.Decode(&s)
+	if raw, err := json.Marshal(m); err == nil {
+		var norm map[string]any
+		if json.Unmarshal(raw, &norm) == nil {
+			m = norm
+		}
 	}
-	if err != nil {
+	dec, err := mapstructure.NewDecoder(&mapstructure.DecoderConfig{
+		WeaklyTypedInput: true,
+		ErrorUnused:      true,
+		TagName:          "json",
+		DecodeHook:       unmarshalerHook,
+		Result:           &s,
+	})
+	if err == nil {
+		err = dec.Decode(m)
+	}
+	if err == nil {
+		return s, nil
+	}
+	te := &TypeError{}
+	var me *mapstructure.Error
+	if !errors.As(err, &me) {
 		return s, fmt.Errorf("%s settings: %w", name, err)
 	}
-	return s, nil
+	for _, msg := range me.Errors {
+		if _, keys, ok := strings.Cut(msg, "has invalid keys: "); ok {
+			return s, fmt.Errorf("%s settings: json: unknown field %q", name, strings.Split(keys, ", ")[0])
+		}
+		if loc := quoted.FindStringSubmatchIndex(msg); loc != nil {
+			msg = msg[:loc[2]] + "linters.settings." + name + "." + msg[loc[2]:]
+		}
+		te.Messages = append(te.Messages, msg)
+	}
+	return s, te
 }
 
 // TakesSettings reports whether the hosted analyzer name reads settings.
 func TakesSettings(name string) bool {
-	_, ok := settingsCheck[name]
+	_, ok := settingsCheck()[name]
 	return ok
 }
 
 // CheckSettings validates the settings of the hosted analyzer name as the engine will read them.
 func CheckSettings(name string, m map[string]any) error {
-	check, ok := settingsCheck[name]
+	check, ok := settingsCheck()[name]
 	if !ok {
 		return fmt.Errorf("typed analyzer %s takes no settings", name)
 	}
@@ -137,4 +256,20 @@ func CheckSettings(name string, m map[string]any) error {
 // Hosted returns the golangci-lint linters the typed engine hosts under their own names, in order.
 func Hosted() []string {
 	return append([]string(nil), hosted...)
+}
+
+func unmarshalerHook(_, to reflect.Type, data any) (any, error) {
+	u := reflect.TypeFor[json.Unmarshaler]()
+	if to.Kind() == reflect.Pointer || !reflect.PointerTo(to).Implements(u) {
+		return data, nil
+	}
+	raw, err := json.Marshal(data)
+	if err != nil {
+		return data, err
+	}
+	v := reflect.New(to)
+	if err := v.Interface().(json.Unmarshaler).UnmarshalJSON(raw); err != nil {
+		return nil, err
+	}
+	return v.Elem().Interface(), nil
 }

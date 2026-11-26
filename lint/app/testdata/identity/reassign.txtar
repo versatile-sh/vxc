@@ -1,0 +1,21 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- reassign/a.go --
+package reassign
+
+import (
+	"io"
+	"net/http"
+)
+
+func A() {
+	io.EOF = nil
+	http.ErrAbortHandler = nil
+	http.DefaultClient = &http.Client{}
+}
+-- expected --
+reassign/a.go:10:2: reassigning variable ErrAbortHandler in other package http (reassign)
+reassign/a.go:9:2: reassigning variable EOF in other package io (reassign)
