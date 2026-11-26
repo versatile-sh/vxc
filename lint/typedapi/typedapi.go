@@ -46,10 +46,12 @@ type Stats struct {
 	DepErrors int
 }
 
-// Outcome is what a typed run reports: findings, the errors that fail the run, cache warnings and stats.
+// Outcome is what a typed run reports: findings, the errors that fail the run (Analyzers of them from a failing analyzer),
+// cache warnings and stats.
 type Outcome struct {
 	Findings  []port.Finding
 	Errors    []string
+	Analyzers int `json:",omitempty"`
 	CacheErr  string
 	RemoteErr string
 	Stats     Stats

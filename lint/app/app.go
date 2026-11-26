@@ -206,7 +206,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	for _, e := range res.Errors {
 		fmt.Fprintln(errOut, e)
 	}
-	typedErrors := 0
+	typedErrors, analyzerErrors := 0, 0
 	if typedRun != nil {
 		tr, err := typedRun()
 		if se, ok := errors.AsType[*typedapi.SettingsError](err); ok {
@@ -218,7 +218,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 		for _, e := range tr.Errors {
 			fmt.Fprintln(errOut, e)
 		}
-		typedErrors = len(tr.Errors)
+		typedErrors, analyzerErrors = len(tr.Errors), tr.Analyzers
 		if tr.RemoteErr != "" {
 			fmt.Fprintf(errOut, "warning: the remote cache is off for this run: %v\n", tr.RemoteErr)
 		}
@@ -267,18 +267,30 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	for _, t := range res.Timings {
 		fmt.Fprintf(errOut, "timing: %s=%s calls=%d time=%s\n", t.Kind, t.Name, t.Calls, t.Time)
 	}
+	return lintVerdict(res, verdictInput{failing: failing, analyzerErrors: analyzerErrors, typedErrors: typedErrors, maxWarnings: *maxWarnings, deleg: deleg}, errOut)
+}
+
+type verdictInput struct {
+	failing, analyzerErrors, typedErrors, maxWarnings int
+	deleg                                             *delegation
+}
+
+func lintVerdict(res service.Result, in verdictInput, errOut io.Writer) error {
 	if len(res.Errors) > 0 {
 		return fmt.Errorf("%d files failed to load or parse", len(res.Errors))
 	}
-	if typedErrors > 0 {
-		return fmt.Errorf("%d packages failed to load or type-check", typedErrors)
+	if in.analyzerErrors > 0 {
+		return configError{err: fmt.Errorf("%d analyzers failed", in.analyzerErrors), code: configErrorStatus}
 	}
-	if warnings := len(res.Findings) - failing; *maxWarnings >= 0 && warnings > *maxWarnings {
-		fmt.Fprintf(errOut, "%d warnings, more than -max-warnings %d\n", warnings, *maxWarnings)
-		return findingsFor(deleg)
+	if in.typedErrors > 0 {
+		return fmt.Errorf("%d packages failed to load or type-check", in.typedErrors)
 	}
-	if failing > 0 {
-		return findingsFor(deleg)
+	if warnings := len(res.Findings) - in.failing; in.maxWarnings >= 0 && warnings > in.maxWarnings {
+		fmt.Fprintf(errOut, "%d warnings, more than -max-warnings %d\n", warnings, in.maxWarnings)
+		return findingsFor(in.deleg)
+	}
+	if in.failing > 0 {
+		return findingsFor(in.deleg)
 	}
 	return nil
 }

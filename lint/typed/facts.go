@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/gob"
+	"fmt"
 	"go/types"
 	"reflect"
 	"slices"
@@ -299,14 +300,23 @@ func (n *node) facts() map[factKey]analysis.Fact {
 		for _, h := range set.Heads {
 			t, ok := n.g.factTypes[h.Analyzer+"\x00"+h.Type]
 			if !ok {
+				n.brokenFacts(fmt.Errorf("%s: facts: unknown fact type %s of %s", n.pkg.ID, h.Type, h.Analyzer))
 				return
 			}
 			f := reflect.New(t.Elem()).Interface().(analysis.Fact)
-			if hasFields(t) && dec.Decode(f) != nil {
-				return
+			if hasFields(t) {
+				if err := dec.Decode(f); err != nil {
+					n.brokenFacts(fmt.Errorf("%s: facts: decode %s of %s: %w", n.pkg.ID, h.Type, h.Analyzer, err))
+					return
+				}
 			}
 			n.factsMap[factKey{h.Analyzer, path, h.Obj, t}] = f
 		}
 	})
 	return n.factsMap
+}
+
+func (n *node) brokenFacts(err error) {
+	n.g.noSave.Store(true)
+	n.g.fail(n.pkg.ID, err)
 }

@@ -76,3 +76,7 @@ Status: proposed, pending a decision. The hosted `dupl` and `goconst` (`find-dup
 ## hosted-syntax-linters-need-types
 
 Status: no difference for a repository whose code compiles. `revive` and `whitespace` read syntax only in golangci-lint 2.15.0, so they report on a package that does not type-check, for example one that imports a module that is not downloaded. The hosted versions run inside the typed engine, which needs the package to type-check, and report nothing on a package that does not. On golangci-lint's own `revive.go` testdata, which imports the missing `golang.org/x/xerrors`, golangci-lint reports 3 findings and vxlint none.
+
+## misspell-fix
+
+golangci-lint 2.15.0 attaches a text edit to every `misspell` finding, so `golangci-lint run --fix` rewrites `recieve` to `receive` in place. The `misspell` linter of `vxlint` (hosted and native) reports the same finding, text and position, without the edit; `vxlint` has no fix flag, so the typo is only reported, never rewritten.

@@ -41,6 +41,17 @@ func (n *node) load() bool {
 	if !ok {
 		return false
 	}
+	if e.Facts && n.factsMap == nil {
+		raw, ok, err := s.Get(part(n.key, "facts"))
+		if err != nil || !ok {
+			return false
+		}
+		set, ok := decodeFactSet(raw)
+		if !ok {
+			return false
+		}
+		n.loaded = set
+	}
 	n.out, n.findings, n.depErrors, n.hasFacts = e.Out, e.Findings, e.DepErrors, e.Facts
 	n.hit = true
 	return true
@@ -59,18 +70,14 @@ func (n *node) exportData() []byte {
 
 func (n *node) factSet() factSet {
 	if n.hit && n.hasFacts {
-		if raw, ok, err := n.store().Get(part(n.key, "facts")); err == nil && ok {
-			if set, ok := decodeFactSet(raw); ok {
-				return set
-			}
-		}
+		return n.loaded
 	}
 	return n.records
 }
 
 func (n *node) save() {
 	s := n.store()
-	if s == nil {
+	if s == nil || n.g.noSave.Load() {
 		return
 	}
 	err := s.Put(part(n.key, "export"), n.export)

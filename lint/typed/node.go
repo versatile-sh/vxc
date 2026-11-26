@@ -48,11 +48,14 @@ type node struct {
 	out       cache.Key
 	export    []byte
 	records   factSet
+	loaded    factSet
 	findings  []finding
 	hit       bool
 	checked   bool
 	depErrors bool
 	failed    bool
+
+	analyzerErrs []error
 
 	factsOnce  sync.Once
 	factsMap   map[factKey]analysis.Fact
@@ -246,6 +249,12 @@ func (n *node) process(ctx context.Context) {
 		return
 	}
 	n.checked = true
+	if len(n.analyzerErrs) > 0 {
+		for _, e := range n.analyzerErrs {
+			n.g.fail(n.pkg.ID, e)
+		}
+		return
+	}
 	n.phase(ctx, "cachesave", n.save)
 }
 
@@ -360,6 +369,10 @@ func (n *node) check(ctx context.Context, srcs [][]byte) error {
 		if err := n.analyze(ctx, fset, syntax, pkg, info, imp.imports, len(typeErrs) > 0); err != nil && (n.mode == modeFull || len(n.pkg.CgoFiles) == 0) {
 			return err
 		} else if err != nil {
+			n.depErrors = true
+		}
+		if n.mode != modeFull && len(n.pkg.CgoFiles) > 0 && len(n.analyzerErrs) > 0 {
+			n.analyzerErrs = nil
 			n.depErrors = true
 		}
 	}
@@ -584,7 +597,7 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 				end()
 			})
 			if err != nil {
-				errs[i] = fmt.Errorf("%s: %s: %w", n.pkg.ID, a.Name, err)
+				errs[i] = &AnalyzerError{Package: n.pkg.ID, Analyzer: a.Name, Err: err}
 				return
 			}
 			results[i] = res
@@ -593,8 +606,11 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 	wg.Wait()
 	seq := 0
 	for i := range n.run {
-		if errs[i] != nil && !errors.Is(errs[i], errSkipped) {
-			return errs[i]
+		if errs[i] != nil {
+			if !errors.Is(errs[i], errSkipped) {
+				n.analyzerErrs = append(n.analyzerErrs, errs[i])
+			}
+			continue
 		}
 		for _, f := range found[i] {
 			if f.Nth == 0 {
@@ -625,15 +641,6 @@ func (n *node) irSpan(a *analysis.Analyzer) func() {
 }
 
 var errSkipped = errors.New("a required analyzer failed")
-
-func runPass(a *analysis.Analyzer, pass *analysis.Pass) (res any, err error) {
-	defer func() {
-		if r := recover(); r != nil {
-			err = fmt.Errorf("panic: %v", r)
-		}
-	}()
-	return a.Run(pass)
-}
 
 func declBytes(files []*ast.File) int {
 	size := 0
