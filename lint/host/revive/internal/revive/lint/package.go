@@ -107,6 +107,34 @@ func (p *Package) Sortable() map[string]bool {
 	return p.sortable
 }
 
+var (
+	importerOnce sync.Once
+	importerMu   sync.Mutex
+	importerImp  types.ImporterFrom
+)
+
+func sharedImporter() types.Importer {
+	importerOnce.Do(func() {
+		importerImp = importer.Default().(types.ImporterFrom)
+	})
+	return lockedImporter{mu: &importerMu, imp: importerImp}
+}
+
+type lockedImporter struct {
+	mu  *sync.Mutex
+	imp types.ImporterFrom
+}
+
+func (l lockedImporter) Import(path string) (*types.Package, error) {
+	return l.ImportFrom(path, "", 0)
+}
+
+func (l lockedImporter) ImportFrom(path, dir string, mode types.ImportMode) (*types.Package, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.imp.ImportFrom(path, dir, mode)
+}
+
 // TypeCheck performs type checking for given package.
 func (p *Package) TypeCheck() error {
 	p.mu.Lock()
@@ -120,7 +148,7 @@ func (p *Package) TypeCheck() error {
 	config := &types.Config{
 		// By setting a no-op error reporter, the type checker does as much work as possible.
 		Error:    func(error) {},
-		Importer: importer.Default(),
+		Importer: sharedImporter(),
 	}
 	info := &types.Info{
 		Types:  map[ast.Expr]types.TypeAndValue{},
