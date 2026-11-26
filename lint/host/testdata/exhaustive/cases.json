@@ -1,0 +1,33 @@
+{
+  "default": {},
+  "check-empty": {"check": []},
+  "check-switch": {"check": ["switch"]},
+  "check-map": {"check": ["map"]},
+  "check-mapliteral": {"check": ["switch", "mapliteral"]},
+  "check-typeswitch": {"check": ["switch", "typeswitch"]},
+  "check-all": {"check": ["switch", "mapliteral", "typeswitch", "map"]},
+  "default-signifies-exhaustive": {"default-signifies-exhaustive": true},
+  "default-case-required": {"default-case-required": true},
+  "default-case-required-and-signifies": {"default-case-required": true, "default-signifies-exhaustive": true},
+  "ignore-constants": {"ignore-constants": ["Skip", "dep\\.High"]},
+  "ignore-constants-empty-pattern": {"ignore-constants": [""]},
+  "ignore-types": {"ignore-types": ["exhaustivefx\\.Mode", "dep\\.Level"]},
+  "ignore-types-empty-pattern": {"ignore-types": [""]},
+  "only-types": {"only-types": ["dep\\."]},
+  "only-types-wins-over-ignore-types": {"only-types": ["exhaustivefx\\.Color", "dep\\.Kind"], "ignore-types": ["exhaustivefx\\.Color"]},
+  "package-scope-only": {"package-scope-only": true},
+  "explicit-exhaustive": {"explicit-exhaustive": true},
+  "explicit-exhaustive-all-checks": {"explicit-exhaustive": true, "check": ["switch", "map", "typeswitch"]},
+  "explicit-exhaustive-switch-old": {"explicit-exhaustive-switch": true},
+  "explicit-exhaustive-map-old": {"explicit-exhaustive-map": true, "check": ["map", "switch"]},
+  "ignore-enum-members-old": {"ignore-enum-members": "Skip|Blue"},
+  "ignore-enum-types-old": {"ignore-enum-types": "exhaustivefx\\.Mode|exhaustivefx\\.Color"},
+  "ignore-constants-with-old-members": {"ignore-constants": ["Skip"], "ignore-enum-members": "Blue"},
+  "ignore-types-with-old-types": {"ignore-types": ["exhaustivefx\\.Mode"], "ignore-enum-types": "exhaustivefx\\.Color"},
+  "old-empty-strings": {"ignore-enum-members": "", "ignore-enum-types": ""},
+  "every-key": {
+    "check": ["switch", "map", "typeswitch"], "default-signifies-exhaustive": true, "default-case-required": true,
+    "package-scope-only": true, "explicit-exhaustive": false, "ignore-constants": ["Skip"],
+    "ignore-types": ["exhaustivefx\\.Mode"], "only-types": ["exhaustivefx\\.", "dep\\."]
+  }
+}

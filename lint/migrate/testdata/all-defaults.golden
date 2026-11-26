@@ -1,7 +1,7 @@
 Sources
   .golangci.yml  golangci-lint v2
 
-Migrated (103)
+Migrated (104)
   depguard -> import-policy
   lll -> max-line-length
   dogsled -> blank-assign
@@ -24,6 +24,7 @@ Migrated (103)
   errchkjson -> typed: errchkjson
   errname -> typed: errname
   errorlint -> typed: errorlint
+  exhaustive -> typed: exhaustive
   fatcontext -> typed: fatcontext
   forbidigo -> typed: forbidigo
   gocheckcompilerdirectives -> typed: gocheckcompilerdirectives
@@ -111,7 +112,7 @@ Partial (0)
 Unsupported: keep running the original linter for these (1)
   (every other linter): enable-all or default all turns on linters vxlint does not have
 
-Totals: migrated=103 partial=0 unsupported=1
+Totals: migrated=104 partial=0 unsupported=1
 //nolint directives keep working: vxlint reads them with the golangci-lint semantics.
 
 Proposed .vxlint.yml (dry run, add -write to create it):
@@ -160,6 +161,7 @@ typed:
   - errchkjson
   - errname
   - errorlint
+  - exhaustive
   - exhaustruct
   - exptostd
   - fatcontext

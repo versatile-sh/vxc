@@ -73,6 +73,7 @@ var Linters = []Linter{
 	checked("errorlint", errorlinthost.Linter),
 	checked("exhaustruct", exhaustructLinter),
 	named("exptostd", exptostd.NewAnalyzer()),
+	checked("exhaustive", exhaustiveLinter),
 	checked("fatcontext", fatcontextLinter),
 	checked("forbidigo", forbidigoLinter),
 	checked("ginkgolinter", ginkgolinterLinter),
