@@ -14,3 +14,6 @@ S1040 shapes/shapes.go:39:14..640: "type assertion to the same type: err already
 S1040 shapes/shapes.go:45:6..733: "type assertion to the same type: interface{}(n) already has type interface{}" category="" url=""
 S1040 shapes/shapes.go:46:6..765: "type assertion to the same type: io.Writer(nil) already has type io.Writer" category="" url=""
 S1040 shapes/shapes.go:51:6..839: "type assertion to the same type: any(t) already has type any" category="" url=""
+ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
+ST1000 shapes/moved.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
+ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""

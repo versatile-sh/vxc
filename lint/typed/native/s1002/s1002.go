@@ -59,7 +59,7 @@ func run(pass *analysis.Pass) (any, error) {
 	info := pass.TypesInfo
 	r := check.NewReporter(pass)
 	pass.ResultOf[inspect.Analyzer].(*inspector.Inspector).Preorder([]ast.Node{(*ast.BinaryExpr)(nil)}, func(n ast.Node) {
-		if f := pass.Fset.File(n.Pos()); f != nil && strings.HasSuffix(f.Name(), "_test.go") {
+		if check.InTest(pass, n.Pos()) {
 			return
 		}
 		bin := n.(*ast.BinaryExpr)

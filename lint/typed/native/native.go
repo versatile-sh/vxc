@@ -86,15 +86,25 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/sa5002"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa5003"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa5004"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa5008"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa6005"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa6006"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa9001"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa9002"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa9004"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa9006"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa9009"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa9010"
+	"github.com/versatile-sh/vxc/lint/typed/native/st1000"
+	"github.com/versatile-sh/vxc/lint/typed/native/st1001"
+	"github.com/versatile-sh/vxc/lint/typed/native/st1003"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1011"
+	"github.com/versatile-sh/vxc/lint/typed/native/st1012"
+	"github.com/versatile-sh/vxc/lint/typed/native/st1013"
+	"github.com/versatile-sh/vxc/lint/typed/native/st1015"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1017"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1018"
+	"github.com/versatile-sh/vxc/lint/typed/native/st1019"
 	"github.com/versatile-sh/vxc/lint/typed/native/unparam"
 	"github.com/versatile-sh/vxc/lint/typed/native/wastedassign"
 )
@@ -182,15 +192,25 @@ var Checks = []*analysis.Analyzer{
 	sa5002.Analyzer,
 	sa5003.Analyzer,
 	sa5004.Analyzer,
+	sa5008.Analyzer,
 	sa6005.Analyzer,
+	sa6006.Analyzer,
 	sa9001.Analyzer,
 	sa9002.Analyzer,
+	sa9004.Analyzer,
 	sa9006.Analyzer,
 	sa9009.Analyzer,
 	sa9010.Analyzer,
+	st1000.Analyzer,
+	st1001.Analyzer,
+	st1003.Analyzer,
 	st1011.Analyzer,
+	st1012.Analyzer,
+	st1013.Analyzer,
+	st1015.Analyzer,
 	st1017.Analyzer,
 	st1018.Analyzer,
+	st1019.Analyzer,
 	wastedassign.Analyzer,
 }
 

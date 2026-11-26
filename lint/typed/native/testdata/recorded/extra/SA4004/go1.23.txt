@@ -20,6 +20,7 @@ SA4004 shapes/shapes.go:51:3..589: "the surrounding loop is unconditionally term
 SA4004 shapes/shapes.go:61:3..690: "the surrounding loop is unconditionally terminated" category="" url=""
 SA4004 shapes/shapes.go:66:3..727: "the surrounding loop is unconditionally terminated" category="" url=""
 SA4004 shapes/shapes.go:89:4..979: "the surrounding loop is unconditionally terminated" category="" url=""
+ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
 unparam shapes/shapes.go:129:114..0: "generic - a is unused" category="" url=""
 unparam shapes/shapes.go:129:119..0: "generic - p is unused" category="" url=""
 unparam shapes/shapes.go:5:60..0: "loops - p is unused" category="" url=""

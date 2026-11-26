@@ -1,0 +1,2 @@
+//foo:bar
+package directive

@@ -8,3 +8,5 @@ S1031 shapes/shapes.go:61:2..741: "unnecessary nil check around range" category=
 S1031 shapes/shapes.go:84:2..968: "unnecessary nil check around range" category="" url=""
 S1031 shapes/shapes.go:88:2..1008: "unnecessary nil check around range" category="" url=""
 S1031 shapes/shapes.go:97:2..1090: "unnecessary nil check around range" category="" url=""
+ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
+ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""

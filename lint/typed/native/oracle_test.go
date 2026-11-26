@@ -7,6 +7,7 @@ import (
 	"go/token"
 	"maps"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -114,9 +115,22 @@ func diagnose(pass *analysis.Pass, a *analysis.Analyzer) ([]analysis.Diagnostic,
 	return out, err
 }
 
+var goCache = sync.OnceValue(func() string {
+	out, err := exec.Command("go", "env", "GOCACHE").Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out)) + string(filepath.Separator)
+})
+
 func rendered(fset *token.FileSet, ds []analysis.Diagnostic) []string {
 	span := func(pos, end token.Pos) string {
-		return fmt.Sprintf("%s..%d", fset.PositionFor(pos, false), fset.PositionFor(end, false).Offset)
+		p := fset.PositionFor(pos, false)
+		if c := goCache(); c != string(filepath.Separator) && strings.HasPrefix(p.Filename, c) {
+			e := fset.PositionFor(end, true)
+			return fmt.Sprintf("%s..%d:%d", fset.PositionFor(pos, true), e.Line, e.Column)
+		}
+		return fmt.Sprintf("%s..%d", p, fset.PositionFor(end, false).Offset)
 	}
 	out := make([]string, len(ds))
 	for i, d := range ds {

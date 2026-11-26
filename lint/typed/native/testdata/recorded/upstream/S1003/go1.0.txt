@@ -16,3 +16,4 @@ S1003 CheckStringsContains/contains.go:36:6..1415: "should use bytes.ContainsRun
 S1003 CheckStringsContains/contains.go:37:6..1481: "should use bytes.ContainsAny(nil, \"\") instead" category="" url="" fix "Simplify use of bytes.IndexAny" [CheckStringsContains/contains.go:37:6..1481 -> "bytes.ContainsAny(nil, \"\")"]
 S1003 CheckStringsContains/contains.go:38:6..1546: "should use bytes.Contains(nil, nil) instead" category="" url="" fix "Simplify use of bytes.Index" [CheckStringsContains/contains.go:38:6..1546 -> "bytes.Contains(nil, nil)"]
 S1003 CheckStringsContains/contains.go:9:6..93: "should use strings.ContainsRune(\"\", 'x') instead" category="" url="" fix "Simplify use of strings.IndexRune" [CheckStringsContains/contains.go:9:6..93 -> "strings.ContainsRune(\"\", 'x')"]
+ST1000 CheckStringsContains/contains.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""

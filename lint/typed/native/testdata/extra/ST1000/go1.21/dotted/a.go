@@ -1,0 +1,2 @@
+// Package dotted.
+package dotted

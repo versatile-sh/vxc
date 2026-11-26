@@ -1,1 +1,2 @@
 S1009 CheckRedundantNilCheckWithLen/nil-len_generics.go:9:5..200: "should omit nil check; len() for nil maps is defined as zero" category="" url=""
+ST1000 CheckRedundantNilCheckWithLen/nil-len_generics.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""

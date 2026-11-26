@@ -66,3 +66,4 @@ S1039 CheckPrintSprintf/CheckPrintSprintf.go:94:10..3141: "unnecessary use of fm
 S1039 CheckPrintSprintf/CheckPrintSprintf.go:95:12..3196: "unnecessary use of fmt.Sprintf" category="" url="" fix "Replace with string literal" [CheckPrintSprintf/CheckPrintSprintf.go:95:12..3196 -> "\"\""]
 S1039 CheckPrintSprintf/CheckPrintSprintf.go:96:10..3247: "unnecessary use of fmt.Sprintf" category="" url="" fix "Replace with string literal" [CheckPrintSprintf/CheckPrintSprintf.go:96:10..3247 -> "\"\""]
 S1039 CheckPrintSprintf/CheckPrintSprintf.go:97:12..3302: "unnecessary use of fmt.Sprintf" category="" url="" fix "Replace with string literal" [CheckPrintSprintf/CheckPrintSprintf.go:97:12..3302 -> "\"\""]
+ST1000 CheckPrintSprintf/CheckPrintSprintf.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""

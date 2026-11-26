@@ -71,4 +71,11 @@ QF1010 shapes/shapes.go:93:21..1788: "could convert argument to string" category
 QF1010 shapes/shapes.go:94:29..1819: "could convert argument to string" category="" url="" fix "Convert argument to string" [shapes/shapes.go:94:29..1819 -> "string(n)"]
 QF1010 shapes/shapes.go:98:16..1901: "could convert argument to string" category="" url="" fix "Convert argument to string" [shapes/shapes.go:98:16..1901 -> "string(b)"]
 QF1010 shapes/shapes.go:99:14..1919: "could convert argument to string" category="" url="" fix "Convert argument to string" [shapes/shapes.go:99:14..1919 -> "string((b))"]
+ST1000 dot/dot.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+ST1000 dot/dotlog.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+ST1000 far/b/b.go:1:1..9: "at least one file in a package should have a package comment" category="" url=""
+ST1000 shapes/shapes.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
+ST1000 testingonly/testingonly.go:1:1..19: "at least one file in a package should have a package comment" category="" url=""
+ST1001 dot/dot.go:4:2..30: "should not use dot imports" category="" url=""
+ST1001 dot/dotlog.go:3:8..27: "should not use dot imports" category="" url=""
 unparam dot/dot.go:8:13..0: "dotted - l is unused" category="" url=""
