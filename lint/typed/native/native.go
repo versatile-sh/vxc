@@ -238,6 +238,10 @@ var Checks = []*analysis.Analyzer{
 	wastedassign.Analyzer,
 }
 
+// AwaitingFlip names the ported checks that read vxc's IR. They run hosted unless Levers.NativeIR is on, so that no
+// run builds staticcheck's IR and vxc's next to each other; the IR flip empties it.
+var AwaitingFlip = []string{}
+
 // Linter is a ported hosted linter: the analyzer with the default settings and Configure, which builds it from the
 // linters.settings entry its hosted analyzer reads.
 type Linter struct {

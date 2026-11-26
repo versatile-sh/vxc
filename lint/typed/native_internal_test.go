@@ -79,3 +79,34 @@ func TestTheNativeLeverPicksTheAnalyzerAndSaltsTheKeys(t *testing.T) {
 		t.Fatal("ported changed the analyzers it was given")
 	}
 }
+
+func TestACheckAwaitingTheIRFlipRunsHostedUnlessNativeIRIsOn(t *testing.T) {
+	name := native.Checks[0].Name
+	saved := native.AwaitingFlip
+	t.Cleanup(func() { native.AwaitingFlip = saved })
+	native.AwaitingFlip = append(slices.Clone(saved), name)
+	as, err := Select([]string{name})
+	if err != nil {
+		t.Fatal(err)
+	}
+	levers := AllLevers()
+	if got, salt := ported(Options{Analyzers: as, Levers: levers}); got[0].Analyzer != Registry[name].Analyzer || strings.Contains(salt, "native:") {
+		t.Errorf("%s ran on its port by default while it awaits the IR flip (salt %q)", name, salt)
+	}
+	levers.NativeIR = true
+	if got, salt := ported(Options{Analyzers: as, Levers: levers}); got[0].Analyzer != Registry[name].Native || !strings.Contains(salt, "native:"+name) {
+		t.Errorf("%s did not run on its port with NativeIR on (salt %q)", name, salt)
+	}
+	levers.Native = false
+	if got, _ := ported(Options{Analyzers: as, Levers: levers}); got[0].Analyzer != Registry[name].Analyzer {
+		t.Errorf("%s ran on its port with the native lever off", name)
+	}
+}
+
+func TestEveryCheckAwaitingTheIRFlipIsPorted(t *testing.T) {
+	for _, name := range native.AwaitingFlip {
+		if Registry[name].Native == nil {
+			t.Errorf("%s awaits the IR flip but has no port in native.Checks", name)
+		}
+	}
+}

@@ -33,6 +33,7 @@ type Levers struct {
 	ScopedFacts       bool
 	SharedImports     bool
 	Native            bool
+	NativeIR          bool
 }
 
 // DefaultBudget is the smallest source size of packages checked at once, the cap on a machine with little memory.
@@ -41,7 +42,8 @@ const DefaultBudget = 4 << 20
 // BudgetFor returns the source size of packages checked at once under a soft memory limit: a 1024th of it, at least DefaultBudget.
 func BudgetFor(limit int64) int64 { return max(DefaultBudget, limit>>10) }
 
-// AllLevers returns every lever on.
+// AllLevers returns every lever on by default: all of them except NativeIR, the opt-in that also runs the checks of
+// native.AwaitingFlip on their ports.
 func AllLevers() Levers {
 	return Levers{SignatureOnlyDeps: true, Cutoff: true, Prefilter: true, CriticalPath: true, ScopedFacts: true, SharedImports: true, Native: true}
 }
