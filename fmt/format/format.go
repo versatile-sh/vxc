@@ -276,6 +276,13 @@ func (p *Pipeline) gofmtProved(c *Checker, src []byte, fragment bool) bool {
 	return c.cleanOf(src, p.GoFmt.Simplify)
 }
 
+func (p *Pipeline) nativeGofmt(c *Checker, src []byte, fragment bool) ([]byte, bool) {
+	if fragment || len(p.GoFmt.Rules) > 0 {
+		return nil, false
+	}
+	return c.Format(src, p.GoFmt.Simplify)
+}
+
 func (p *Pipeline) printed(buf *bytes.Buffer) []byte {
 	if p.singleStage() {
 		return buf.Bytes()
@@ -313,9 +320,13 @@ const fumptPasses = 3
 func (p *Pipeline) chain(ctx context.Context, c *Checker, filename string, src []byte, explicit, fragment bool, gm *gomod.GoMod, seed []byte, warns *[]string) ([]byte, error) {
 	data := src
 	if p.GoFmt != nil && !p.gofmtProved(c, data, fragment) {
-		next, err := gofmt.Source(filename, data, gofmt.Options{Simplify: p.GoFmt.Simplify, Rules: p.GoFmt.Rules}, fragment)
-		if err = p.soften(warns, "gofmt", filename, data, err); err != nil {
-			return nil, err
+		next, ok := p.nativeGofmt(c, data, fragment)
+		if !ok {
+			var err error
+			next, err = gofmt.Source(filename, data, gofmt.Options{Simplify: p.GoFmt.Simplify, Rules: p.GoFmt.Rules}, fragment)
+			if err = p.soften(warns, "gofmt", filename, data, err); err != nil {
+				return nil, err
+			}
 		}
 		if next != nil {
 			data = next

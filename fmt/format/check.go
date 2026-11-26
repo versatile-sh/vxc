@@ -1,6 +1,7 @@
 package format
 
 import (
+	"bytes"
 	"cmp"
 	"slices"
 	"strconv"
@@ -48,6 +49,25 @@ func (c *Checker) Clean(src []byte, simplify bool) bool {
 		return false
 	}
 	return c.cleanFile(f, src, simplify)
+}
+
+// Format prints src as gofmt would when the node store proves it exact: a whole file with sorted imports that the
+// -s rewrites leave alone. ok is false when the file needs gofmt's own printer; a nil checker uses a fresh one.
+func (c *Checker) Format(src []byte, simplify bool) (out []byte, ok bool) {
+	if c == nil {
+		c = new(Checker)
+	}
+	defer c.release(src)
+	c.parser.Bodies = syntax.All
+	f, err := c.parser.Parse(src)
+	if err != nil || f == nil || !importsSorted(f) || simplify && simplifiable(f) {
+		return nil, false
+	}
+	var buf bytes.Buffer
+	if ok, _ := c.printer.Print(&buf, f); !ok {
+		return nil, false
+	}
+	return buf.Bytes(), true
 }
 
 // ImportsClean reports whether goimports (with gofmt -s when simplify is set) leaves src as it is, proved on the node
