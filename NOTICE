@@ -246,6 +246,14 @@ whether a call returns an error before it looks at the exclusions, it builds the
 symbol names a function of that name, and it caches whether a type implements error. The driver is a go/analysis
 analyzer with golangci-lint's settings. The licence text is in lint/typed/native/errcheck/LICENSE.
 
+lint/typed/native/exhaustive/ is the exhaustive analyzer of github.com/nishanths/exhaustive v0.15.0
+(https://github.com/nishanths/exhaustive), BSD-3-Clause License, Copyright (c) 2020, Nishanth Shanmugham, with its
+passes/exhaustive, passes/enumerated and internal/passes/finder code in one package, and
+lint/typed/native/testdata/upstream/exhaustive/ is its testdata/, with the expectation notes rewritten and the import
+paths moved under the fixture module. The reports, messages and positions are unchanged for the flag sets of the upstream
+test that the hosted configuration can express; the global flags are read from the settings of golangci-lint, and the
+casenil and generated-file options stay off as in the hosted configuration. The licence text is in
+lint/typed/native/exhaustive/LICENSE.
 lint/typed/native/varnamelen/ is the varnamelen linter of github.com/blizzy78/varnamelen v0.8.0
 (https://github.com/blizzy78/varnamelen), MIT License, Copyright (c) 2021-2022 Maik Schreiber, and
 lint/typed/native/testdata/upstream/varnamelen/ and lint/typed/native/testdata/extra/varnamelen/ are its testdata/src/,
