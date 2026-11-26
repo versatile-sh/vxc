@@ -1,0 +1,3 @@
+ST1000 bad/bad.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+ST1000 good/good.go:1:1..12: "at least one file in a package should have a package comment" category="" url=""
+testpackage bad/bad_test.go:1:9..0: "package should be `bad_test` instead of `bad`" category="" url=""

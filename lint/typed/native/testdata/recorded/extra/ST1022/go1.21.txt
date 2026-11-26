@@ -5,3 +5,4 @@ ST1022 shapes/shapes.go:47:1..590: "comment on exported var Block should be of t
 ST1022 shapes/shapes.go:58:1..703: "comment on exported var Dep should be of the form \"Dep ...\"" category="" url=""
 ST1022 shapes/shapes.go:61:1..741: "comment on exported var Article should be of the form \"Article ...\"" category="" url=""
 ST1022 shapes/shapes.go:7:1..147: "comment on exported var Bad should be of the form \"Bad ...\"" category="" url=""
+testpackage shapes/shapes_test.go:1:9..0: "package should be `shapes_test` instead of `shapes`" category="" url=""

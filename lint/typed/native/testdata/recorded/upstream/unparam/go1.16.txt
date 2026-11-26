@@ -29,6 +29,8 @@ errcheck samerets/foo.go:106:16..0: "Error return value is not checked" category
 errcheck samerets/foo.go:108:27..0: "Error return value of `f.neverForwardedPtrMethod` is not checked" category="" url=""
 errcheck stubs/foo.go:15:10..0: "Error return value of `w.Write` is not checked" category="" url=""
 errcheck stubs/foo.go:26:10..0: "Error return value of `w.Write` is not checked" category="" url=""
+testpackage include_test/foo_test.go:1:9..0: "package should be `foo_test` instead of `foo`" category="" url=""
+testpackage unexported_methods/foo_test.go:1:9..0: "package should be `foo_test` instead of `foo`" category="" url=""
 unparam closure/foo.go:5:19..0: "ClosureUse$1 - v is unused" category="" url=""
 unparam crashers/foo.go:3:19..0: "oneUnused - b is unused" category="" url=""
 unparam extractparams/foo.go:21:24..0: "funcResultAsParam - a is unused" category="" url=""

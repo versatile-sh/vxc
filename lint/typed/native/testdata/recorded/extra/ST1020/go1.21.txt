@@ -12,3 +12,4 @@ ST1020 shapes/shapes.go:65:1..939: "comment on exported method GenPointer should
 ST1020 shapes/shapes.go:71:1..1051: "comment on exported method Gen2 should be of the form \"Gen2 ...\"" category="" url=""
 ST1020 shapes/shapes.go:74:1..1103: "comment on exported method Gen2Pointer should be of the form \"Gen2Pointer ...\"" category="" url=""
 ST1020 shapes/shapes.go:7:1..157: "comment on exported function Worse should be of the form \"Worse ...\"" category="" url=""
+testpackage shapes/shapes_test.go:1:9..0: "package should be `shapes_test` instead of `shapes`" category="" url=""

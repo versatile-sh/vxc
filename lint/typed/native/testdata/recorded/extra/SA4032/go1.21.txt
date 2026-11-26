@@ -25,3 +25,4 @@ ST1000 shapes/x_linux_amd64.go:1:1..14: "at least one file in a package should h
 ST1000 shapes/z_linux_nonsense.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
 ST1017 shapes/shapes_linux.go:19:6..369: "don't use Yoda conditions" category="" url="" fix "Un-Yoda-fy" [shapes/shapes_linux.go:19:6..369 -> "runtime.GOOS == \"windows\""]
 ST1019 shapes/shapes_linux.go:4:2..35: "package \"runtime\" is being imported more than once" category="" url="" related shapes/shapes_linux.go:5:2..49 "other import of \"runtime\""
+testpackage shapes/y_linux_test.go:1:9..0: "package should be `shapes_test` instead of `shapes`" category="" url=""

@@ -118,6 +118,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/st1021"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1022"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1023"
+	"github.com/versatile-sh/vxc/lint/typed/native/testpackage"
 	"github.com/versatile-sh/vxc/lint/typed/native/unparam"
 	"github.com/versatile-sh/vxc/lint/typed/native/varnamelen"
 	"github.com/versatile-sh/vxc/lint/typed/native/wastedassign"
@@ -248,6 +249,7 @@ type Linter struct {
 // Linters holds the ported hosted linters, each under the name of the linter it replaces.
 var Linters = []Linter{
 	{Analyzer: errcheck.Analyzer, Configure: errcheck.Configure},
+	{Analyzer: testpackage.Analyzer, Configure: testpackage.Configure},
 	{Analyzer: exhaustive.Analyzer, Configure: exhaustive.Configure},
 	{Analyzer: unparam.Analyzer, Configure: unparam.Configure},
 	{Analyzer: misspell.Analyzer, Configure: misspell.Configure},

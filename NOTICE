@@ -298,3 +298,8 @@ the first with the expectation notes rewritten. The reports, messages and positi
 checker finds what it checks: the composite-literal keys, the parameters, results and type parameters of the functions and
 the type-switch assignments are looked up in sets built during one walk, and the name of a type is built once per type.
 The licence text is in lint/typed/native/varnamelen/LICENSE.
+
+lint/typed/native/testpackage/ is the testpackage analyzer of github.com/maratori/testpackage v1.1.2
+(https://github.com/maratori/testpackage), MIT License, and lint/typed/native/testdata/upstream/testpackage/ is the bad and good
+testdata of its pkg/testpackage, with the expectation notes rewritten. The reports, messages and positions are unchanged. The
+licence text is in lint/typed/native/testpackage/LICENSE.

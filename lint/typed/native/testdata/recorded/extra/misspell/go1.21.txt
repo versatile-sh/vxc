@@ -20,3 +20,4 @@ misspell a/b_test.go:5:21..56: "`occured` is a misspelling of `occurred`" catego
 misspell a/b_test.go:7:17..125: "`teh` is a misspelling of `the`" category="" url=""
 misspell a/b_test.go:7:23..136: "`seperate` is a misspelling of `separate`" category="" url=""
 misspell a/b_test.go:7:7..119: "`recieve` is a misspelling of `receive`" category="" url=""
+testpackage a/b_test.go:1:9..0: "package should be `a_test` instead of `a`" category="" url=""

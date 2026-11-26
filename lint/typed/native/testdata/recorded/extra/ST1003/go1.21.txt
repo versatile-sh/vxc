@@ -52,6 +52,7 @@ ST1003 shapes/shapes.go:8:7..94: "should not use underscores in Go names; const 
 ST1003 shapes/shapes_test.go:13:6..202: "should not use underscores in Go names; func helper_func should be helperFunc" category="" url=""
 ST1003 under_score/a.go:1:9..19: "should not use underscores in package names" category="" url=""
 ST1016 shapes/shapes.go:39:19..0: "methods on the same type should have the same receiver name (seen 1x \"c\", 1x \"x\")" category="" url=""
+testpackage shapes/shapes_test.go:1:9..0: "package should be `shapes_test` instead of `shapes`" category="" url=""
 unparam shapes/shapes.go:41:16..0: "func_name - a_b is unused" category="" url=""
 unparam shapes/shapes.go:41:21..0: "func_name - c_d is unused" category="" url=""
 wastedassign shapes/shapes.go:51:7..0: "assigned to z, but reassigned without using the value" category="" url=""
