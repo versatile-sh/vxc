@@ -15,7 +15,7 @@ import (
 	"strings"
 
 	gciconfig "github.com/daixiang0/gci/pkg/config"
-	gci "github.com/daixiang0/gci/pkg/gci"
+	"github.com/versatile-sh/vxc/fmt/internal/gcicore"
 	gofumpt "mvdan.cc/gofumpt/format"
 
 	"github.com/versatile-sh/vxc/fmt/gomod"
@@ -375,7 +375,7 @@ func (p *Pipeline) chain(ctx context.Context, c *Checker, filename string, src [
 		if tree == nil || !p.gciClean(tree, data) {
 			if out, ok := p.gciStore(c, data); ok {
 				data = out
-			} else if _, next, err := gci.LoadFormat(data, filename, *p.Gci); err != nil {
+			} else if _, next, err := gcicore.LoadFormat(data, filename, *p.Gci); err != nil {
 				if err = p.soften(warns, "gci", filename, data, err); err != nil {
 					return nil, err
 				}
