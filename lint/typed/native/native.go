@@ -71,15 +71,21 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/sa1019"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa1020"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa1024"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa1025"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa1030"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa2000"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa2001"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa2003"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa3000"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa3001"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa4000"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa4001"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa4003"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa4004"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa4006"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa4008"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa4009"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa4010"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa4011"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa4013"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa4014"
@@ -95,11 +101,13 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/sa4028"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa4029"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa4030"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa4031"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa4032"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa5001"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa5002"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa5003"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa5004"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa5005"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa5008"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa5009"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa6000"
@@ -111,6 +119,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/sa9003"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa9004"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa9006"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa9007"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa9009"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa9010"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1000"
@@ -200,15 +209,21 @@ var Checks = []*analysis.Analyzer{
 	sa1019.Analyzer,
 	sa1020.Analyzer,
 	sa1024.Analyzer,
+	sa1025.Analyzer,
 	sa1030.Analyzer,
 	sa2000.Analyzer,
 	sa2001.Analyzer,
+	sa2003.Analyzer,
 	sa3000.Analyzer,
 	sa3001.Analyzer,
 	sa4000.Analyzer,
 	sa4001.Analyzer,
 	sa4003.Analyzer,
 	sa4004.Analyzer,
+	sa4006.Analyzer,
+	sa4008.Analyzer,
+	sa4009.Analyzer,
+	sa4010.Analyzer,
 	sa4011.Analyzer,
 	sa4013.Analyzer,
 	sa4014.Analyzer,
@@ -224,11 +239,13 @@ var Checks = []*analysis.Analyzer{
 	sa4028.Analyzer,
 	sa4029.Analyzer,
 	sa4030.Analyzer,
+	sa4031.Analyzer,
 	sa4032.Analyzer,
 	sa5001.Analyzer,
 	sa5002.Analyzer,
 	sa5003.Analyzer,
 	sa5004.Analyzer,
+	sa5005.Analyzer,
 	sa5008.Analyzer,
 	sa5009.Analyzer,
 	sa6000.Analyzer,
@@ -240,6 +257,7 @@ var Checks = []*analysis.Analyzer{
 	sa9003.Analyzer,
 	sa9004.Analyzer,
 	sa9006.Analyzer,
+	sa9007.Analyzer,
 	sa9009.Analyzer,
 	sa9010.Analyzer,
 	st1000.Analyzer,
@@ -264,7 +282,7 @@ var Checks = []*analysis.Analyzer{
 
 // AwaitingFlip names the ported checks that read vxc's IR. They run hosted unless Levers.NativeIR is on, so that no
 // run builds staticcheck's IR and vxc's next to each other; the IR flip empties it.
-var AwaitingFlip = []string{"SA1000", "SA1002", "SA1003", "SA1007", "SA1010", "SA1011", "SA1014", "SA1020", "SA1024", "SA1030", "SA5009", "SA6000"}
+var AwaitingFlip = []string{"SA1000", "SA1002", "SA1003", "SA1007", "SA1010", "SA1011", "SA1014", "SA1020", "SA1024", "SA1025", "SA1030", "SA2003", "SA4006", "SA4008", "SA4009", "SA4010", "SA4031", "SA5005", "SA5009", "SA6000", "SA9007"}
 
 // Linter is a ported hosted linter: the analyzer with the default settings and Configure, which builds it from the
 // linters.settings entry its hosted analyzer reads.

@@ -1,0 +1,4 @@
+SA1025 CheckTimerResetReturnValue/CheckTimerResetReturnValue.go:29:5..417: "it is not possible to use Reset's return value correctly, as there is a race condition between draining the channel and the new timer expiring" category="" url=""
+SA1025 CheckTimerResetReturnValue/CheckTimerResetReturnValue.go:56:9..931: "it is not possible to use Reset's return value correctly, as there is a race condition between draining the channel and the new timer expiring" category="" url=""
+SA1025 CheckTimerResetReturnValue/CheckTimerResetReturnValue.go:72:6..1198: "it is not possible to use Reset's return value correctly, as there is a race condition between draining the channel and the new timer expiring" category="" url=""
+ST1000 CheckTimerResetReturnValue/CheckTimerResetReturnValue.go:1:1..10: "at least one file in a package should have a package comment" category="" url=""

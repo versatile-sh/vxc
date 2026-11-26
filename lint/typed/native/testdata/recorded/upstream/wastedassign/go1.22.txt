@@ -4,6 +4,11 @@ QF1011 a/a.go:148:8..3023: "could omit type int from declaration; it will be inf
 S1023 a/a.go:117:2..2662: "redundant return statement" category="" url=""
 S1023 a/a.go:130:2..2772: "redundant return statement" category="" url=""
 S1023 a/a.go:143:2..2965: "redundant return statement" category="" url=""
+SA4006 a/a.go:104:2..2409: "this value of useOutOfIf is never used" category="" url=""
+SA4006 a/a.go:40:3..787: "this value of useOutOfIf is never used" category="" url=""
+SA4006 a/a.go:45:3..961: "this value of useOutOfIf is never used" category="" url=""
+SA4006 a/a.go:66:2..1532: "this value of useOutOfIf is never used" category="" url=""
+SA4006 a/a.go:98:3..2237: "this value of useOutOfIf is never used" category="" url=""
 ST1000 a/a.go:1:1..9: "at least one file in a package should have a package comment" category="" url=""
 ST1023 a/a.go:147:8..3008: "should omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [a/a.go:147:8..3008 -> ""]
 ST1023 a/a.go:148:8..3023: "should omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [a/a.go:148:8..3023 -> ""]
