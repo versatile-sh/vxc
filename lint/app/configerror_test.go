@@ -127,3 +127,12 @@ func TestVxlintConfigErrorStillExits2(t *testing.T) {
 		t.Fatalf("exit status %d, want 2", got)
 	}
 }
+
+func TestBrokenYAMLUnderAnotherNameExits3AsGolangciLint(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{"go.mod": "module m\n\ngo 1.24\n", "init.go": "package m\n\nfunc init() {}\n", "custom.yml": "linters: [\n"})
+	var errOut strings.Builder
+	if got := (app.Tool{}).Main("vxlint", []string{"-config", filepath.Join(dir, "custom.yml"), "-typed-engine", "off", dir}, &strings.Builder{}, &errOut); got != 3 {
+		t.Fatalf("exit status %d, want 3 (golangci-lint 2.15.0 exits 3): %s", got, errOut.String())
+	}
+}
