@@ -39,7 +39,7 @@ func TestDocClaims(t *testing.T) {
 
 func lintIn(dir string, args ...string) (string, string, error) {
 	var out, errOut bytes.Buffer
-	err := app.Lint(append(args, dir), &out, &errOut)
+	err := app.Lint(append(append([]string{"-format", "text"}, args...), dir), &out, &errOut)
 	return out.String(), errOut.String(), err
 }
 

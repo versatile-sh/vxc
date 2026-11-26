@@ -28,7 +28,7 @@ description = "Fail when vxfmt (gofmt -s and goimports, as the fmt: section of v
 depends = ["tools"]
 run = [
   ".bin/vxfmt -check kit lint bench fmt parser test",
-  "git ls-files kit lint bench fmt parser test | grep '/testdata/.*[.]go$' | xargs -r .bin/vxfmt -check -enable gofmt",
+  "git ls-files kit lint bench fmt parser test | grep '/testdata/.*[.]go$' | grep -v '^lint/app/testdata/output/crlf[.]src/' | xargs -r .bin/vxfmt -check -enable gofmt",
 ]
 
 [tasks.fmt]

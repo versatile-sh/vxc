@@ -1,0 +1,7 @@
+linters:
+  disable-all: true
+  enable: [gochecknoinits, revive]
+output:
+  print-issued-lines: false
+  print-linter-name: false
+  sort-results: true

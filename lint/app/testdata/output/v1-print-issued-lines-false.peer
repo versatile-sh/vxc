@@ -1,0 +1,4 @@
+a/a.go:12:20: error-strings: error strings should not be capitalized or end with punctuation or a newline (revive)
+a/a.go:8:1: don't use `init` function (gochecknoinits)
+b/b.go:5:1: don't use `init` function (gochecknoinits)
+sub/c/c.go:3:1: don't use `init` function (gochecknoinits)

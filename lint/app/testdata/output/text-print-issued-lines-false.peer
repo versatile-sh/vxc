@@ -1,0 +1,10 @@
+a/a.go:8:1: don't use `init` function (gochecknoinits)
+b/b.go:5:1: don't use `init` function (gochecknoinits)
+sub/c/c.go:3:1: don't use `init` function (gochecknoinits)
+a/a.go:11:14: printf: fmt.Printf format %d has arg "x" of wrong type string (govet)
+b/b.go:8:14: printf: fmt.Printf format %s has arg 1 of wrong type int (govet)
+a/a.go:12:9: ST1005: error strings should not end with punctuation or newlines (staticcheck)
+6 issues:
+* gochecknoinits: 3
+* govet: 2
+* staticcheck: 1

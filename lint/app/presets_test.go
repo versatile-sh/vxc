@@ -47,7 +47,7 @@ func TestExclusionPresetsMatchGolangciLint(t *testing.T) {
 			dir := t.TempDir()
 			write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.24\n", "a.go": string(src), ".golangci.yml": string(cfg)})
 			var out, errOut bytes.Buffer
-			if err := (app.Tool{Host: typedhost.Host{}}).Lint([]string{"-no-cache", "-delegate=false", dir}, &out, &errOut); failed(err) {
+			if err := (app.Tool{Host: typedhost.Host{}}).Lint([]string{"-format", "text", "-no-cache", "-delegate=false", dir}, &out, &errOut); failed(err) {
 				t.Fatalf("%v: %s", err, errOut.String())
 			}
 			if got, want := presetLines(out.String(), dir), presetLines(string(recorded), ""); !slices.Equal(got, want) {

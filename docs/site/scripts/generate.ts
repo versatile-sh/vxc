@@ -206,7 +206,7 @@ page(
       "| `sarif` | SARIF 2.1.0 log | Code-scanning tools |",
       "| `github` | `::error` and `::warning` workflow commands | Annotations in GitHub Actions |",
       "",
-      "Findings are sorted by file, line and column in every format, whatever `-workers` is. A `.golangci.yml` read directly without `-format` orders and prints paths as its `output.sort-order` (default linter, then file; v1 sorts only with `sort-results: true`), `output.path-prefix` and `output.path-mode` say. Paths are relative to the current folder. Every example below runs two rules on one file of an example module.",
+      "Findings are sorted by file, line and column in every format, whatever `-workers` is. A `.golangci.yml` read directly without `-format` orders and prints paths as its `output.sort-order` (default linter, then file; v1 sorts only with `sort-results: true`), `output.path-prefix` and `output.path-mode` say, and prints golangci-lint's text: the source line and a caret under each finding, the linter name, and the stats footer (`print-issued-lines`, `print-linter-name`, `show-stats`), with colors only on a terminal (`colors`). Paths are relative to the current folder. Every example below runs two rules on one file of an example module.",
       "",
       "## Text",
       "",
