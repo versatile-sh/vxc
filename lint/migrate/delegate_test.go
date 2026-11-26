@@ -40,3 +40,23 @@ func TestDelegateConfigDropsTheUsersOutputSettings(t *testing.T) {
 		}
 	}
 }
+
+func TestDelegateConfigDropsFormattersItDoesNotDelegate(t *testing.T) {
+	cfg := map[string]any{"version": "2", "formatters": map[string]any{"enable": []any{"gofmt", "goimports", "gofumpt"}, "settings": map[string]any{"gofumpt": map[string]any{"extra-rules": true}}}}
+	raw, err := migrate.DelegateConfig(cfg, []string{"misspell", "gofumpt"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got struct {
+		Formatters struct {
+			Enable   []string
+			Settings map[string]any
+		}
+	}
+	if err := yaml.Unmarshal(raw, &got); err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Formatters.Enable) != 1 || got.Formatters.Enable[0] != "gofumpt" || got.Formatters.Settings["gofumpt"] == nil {
+		t.Fatalf("formatters %+v in %s", got.Formatters, raw)
+	}
+}

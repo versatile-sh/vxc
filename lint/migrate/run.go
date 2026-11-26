@@ -117,9 +117,9 @@ func checkLintersEnabled(d *doc, linters, formatters map[string]any) {
 	switch d.str(linters, "default") {
 	case "none":
 	case "all":
-		sel.base = allLinters()
+		sel.base = d.allLinters()
 	case "fast":
-		sel.base = fastLinters
+		sel.base = d.fastLinters()
 	default:
 		sel.base = v2Default
 	}

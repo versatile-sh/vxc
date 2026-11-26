@@ -32,14 +32,15 @@ import (
 // so main exits with status 1.
 var ErrFindings = errors.New("findings reported")
 
-// Tool is vxlint with a typed Host, or a syntax-only build whose typed analyzers run in the sibling Engine
-// (default vxlint-typed, installed by Install); Self is the arguments that reach the lint command.
+// Tool is vxlint with a typed Host, or a syntax-only build running typed analyzers in the sibling Engine; Self is
+// the lint command's arguments, and Format, when set, runs the gofmt and goimports formatters natively.
 type Tool struct {
 	Host    typedapi.Host
 	Self    []string
 	Engine  string
 	Install string
 	Clock   port.Clock
+	Format  Formatter
 }
 
 // Lint runs a syntax-only vxlint, which runs the typed analyzers in a vxlint-typed subprocess or daemon.
@@ -120,6 +121,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	if err != nil {
 		return err
 	}
+	cf.native = t.Format != nil
 	cf.explicit = *names != "" || tf.names != ""
 	cfg, deleg, err := loadConfig(cf, root, modRoot, errOut)
 	if err != nil {
@@ -180,7 +182,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	build := golang.NewBuild(buildTags, os.Environ())
 	shallow := !*fullParse && (cfg == nil || !cfg.FullParse)
 	filter, filterBodies := newFilter(cfg, chosen, *ignoreNolint)
-	delegated := startDelegate(context.Background(), deleg, root)
+	delegated := both(startDelegate(context.Background(), deleg, root), startFormat(t.Format, deleg, root))
 	var res service.Result
 	if len(chosen) > 0 || len(analyzers) == 0 || styleWanted(cfg) {
 		var results *cache.Run

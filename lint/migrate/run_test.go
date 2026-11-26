@@ -1,12 +1,15 @@
 package migrate
 
 import (
+	"errors"
 	"go/version"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/versatile-sh/vxc/lint/coverage"
 )
 
 func golangciIn(t *testing.T, config string) (*Result, error) {
@@ -139,6 +142,20 @@ func TestDefaultFastSelectsOnlyFastLinters(t *testing.T) {
 	for _, n := range []string{"revive", "bodyclose"} {
 		if strings.Contains(res.Config, "  - "+n+"\n") {
 			t.Fatalf("default fast must not run %s, which golangci-lint 2.15.0 leaves out of it:\n%s", n, res.Config)
+		}
+	}
+}
+
+func TestAnUnreadableInventoryFailsTheSelectionLoudly(t *testing.T) {
+	loadInventory = func() (coverage.Inventory, error) { return coverage.Inventory{}, errors.New("broken") }
+	t.Cleanup(func() { loadInventory = coverage.Load })
+	for _, body := range []string{
+		"version: \"2\"\nlinters:\n  default: all\n",
+		"version: \"2\"\nlinters:\n  default: fast\n",
+	} {
+		_, err := golangciIn(t, body)
+		if err == nil || !strings.Contains(err.Error(), "cannot read the golangci-lint linter inventory: broken") || strings.Contains(err.Error(), "no linters enabled") {
+			t.Errorf("%q: error %v, want the inventory failure", body, err)
 		}
 	}
 }

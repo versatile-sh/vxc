@@ -70,7 +70,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 		case "all":
 			sel.all = true
 		case "fast":
-			sel.base = fastLinters
+			sel.base = d.fastLinters()
 		default:
 			sel.base = v2Default
 		}
@@ -186,7 +186,11 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	}
 	if v2 {
 		for _, n := range d.strs(d.obj(m, "formatters"), "enable") {
-			p.add(source, n, "", Unsupported, "formatter: delegated to golangci-lint, which reports unformatted files; vxfmt formats with it")
+			note := "formatter: delegated to golangci-lint, which reports unformatted files; vxfmt formats with it"
+			if n == "gofmt" || n == "goimports" {
+				note = "formatter: vxc lint runs it natively through vxfmt; vxlint alone delegates it to golangci-lint"
+			}
+			p.add(source, n, "", Unsupported, note)
 			p.delegate = append(p.delegate, n)
 		}
 	}

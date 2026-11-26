@@ -40,6 +40,7 @@ type configFlags struct {
 	none     bool
 	explain  bool
 	explicit bool
+	native   bool
 }
 
 func loadConfig(f configFlags, root, modRoot string, warn io.Writer) (*rules.Config, *delegation, error) {
@@ -60,7 +61,7 @@ func chooseConfig(f configFlags, root, modRoot string, warn io.Writer) (*rules.C
 		err := fmt.Errorf("can't load config: can't read viper config: Unsupported Config Type %q", migrate.UnsupportedType(f.path))
 		return nil, nil, "", asConfigError(err)
 	case f.path != "" && migrate.IsGolangci(f.path):
-		return golangci(root, modRoot, f.path, warn)
+		return golangci(root, modRoot, f.path, f.native, warn)
 	case f.path != "":
 		sec, err := config.Open(f.path, "lint", warn)
 		if err != nil {
@@ -77,7 +78,7 @@ func chooseConfig(f configFlags, root, modRoot string, warn io.Writer) (*rules.C
 	case f.explicit:
 		return nil, nil, "none: -rules or -typed names what runs, so no .golangci.yml is read", nil
 	}
-	return golangci(root, modRoot, "", warn)
+	return golangci(root, modRoot, "", f.native, warn)
 }
 
 func parseSection(sec config.Section, warn io.Writer) (*rules.Config, *delegation, string, error) {
@@ -88,8 +89,8 @@ func parseSection(sec config.Section, warn io.Writer) (*rules.Config, *delegatio
 	return cfg, nil, sec.String(), err
 }
 
-func golangci(dir, modRoot, file string, warn io.Writer) (*rules.Config, *delegation, string, error) {
-	cfg, d, err := readThrough(dir, modRoot, file, warn)
+func golangci(dir, modRoot, file string, native bool, warn io.Writer) (*rules.Config, *delegation, string, error) {
+	cfg, d, err := readThrough(dir, modRoot, file, native, warn)
 	err = asConfigError(err)
 	if d == nil {
 		return cfg, nil, "none: built-in defaults", err
@@ -97,7 +98,7 @@ func golangci(dir, modRoot, file string, warn io.Writer) (*rules.Config, *delega
 	return cfg, d, d.config + " (golangci-lint config, read through)", err
 }
 
-func readThrough(dir, modRoot, file string, warn io.Writer) (*rules.Config, *delegation, error) {
+func readThrough(dir, modRoot, file string, native bool, warn io.Writer) (*rules.Config, *delegation, error) {
 	res, ok, err := migrate.GolangciFile(dir, modRoot, file)
 	if err != nil || !ok {
 		return nil, nil, err
@@ -106,11 +107,15 @@ func readThrough(dir, modRoot, file string, warn io.Writer) (*rules.Config, *del
 	if u := res.Uncovered(); len(u) > 0 {
 		fmt.Fprintf(warn, "vxlint: running %s; not covered in full: %s (vxlint migrate lists why)\n", src, strings.Join(u, ", "))
 	}
-	if len(res.Delegate) > 0 {
-		fmt.Fprintf(warn, "vxlint: running %s; delegated to golangci-lint: %s\n", src, strings.Join(res.Delegate, ", "))
+	delegate, formatters := res.Delegate, []string(nil)
+	if native {
+		delegate, formatters = splitFormatters(res.Delegate)
+	}
+	if len(delegate) > 0 {
+		fmt.Fprintf(warn, "vxlint: running %s; delegated to golangci-lint: %s\n", src, strings.Join(delegate, ", "))
 	}
 	if debug.Enabled() {
-		for _, l := range res.Delegate {
+		for _, l := range delegate {
 			debug.Event("lint.delegate", l, "enabled in "+src+" and not run by vxlint")
 		}
 		for _, u := range res.Uncovered() {
@@ -121,7 +126,7 @@ func readThrough(dir, modRoot, file string, warn io.Writer) (*rules.Config, *del
 	if err == nil {
 		err = migrate.WatchUnused(cfg, src, res)
 	}
-	return cfg, &delegation{config: src, linters: res.Delegate, generated: res.Generated, exitCode: res.ExitCode, output: res.Output}, err
+	return cfg, &delegation{config: src, linters: delegate, formatters: formatters, generated: res.Generated, exitCode: res.ExitCode, output: res.Output}, err
 }
 
 func selectRules(spec string, cfg *rules.Config) ([]port.SyntaxRule, *rules.Config, error) {

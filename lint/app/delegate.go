@@ -23,11 +23,12 @@ import (
 )
 
 type delegation struct {
-	config    string
-	linters   []string
-	generated string
-	exitCode  int
-	output    migrate.Output
+	config     string
+	linters    []string
+	formatters []string
+	generated  string
+	exitCode   int
+	output     migrate.Output
 }
 
 type golangciIssue struct {

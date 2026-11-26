@@ -36,6 +36,7 @@ type Linter struct {
 	Facts      bool   `json:"facts"`
 	SSA        bool   `json:"ssa"`
 	Default    bool   `json:"default"`
+	Fast       bool   `json:"fast"`
 	Deprecated bool   `json:"deprecated"`
 	Uses       int    `json:"uses"`
 	Status     Status `json:"status"`
