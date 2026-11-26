@@ -167,7 +167,7 @@ func (r *StructTagRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failure 
 		tagCheckers:    tagCheckers,
 	}
 
-	ast.Walk(w, file.AST)
+	ast.Walk(&w, file.AST)
 
 	return failures
 }
@@ -185,7 +185,7 @@ type lintStructTagRule struct {
 	tagCheckers    map[tagKey]tagChecker
 }
 
-func (w lintStructTagRule) Visit(node ast.Node) ast.Visitor {
+func (w *lintStructTagRule) Visit(node ast.Node) ast.Visitor {
 	if n, ok := node.(*ast.StructType); ok {
 		isEmptyStruct := n.Fields == nil || n.Fields.NumFields() < 1
 		if isEmptyStruct {

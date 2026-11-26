@@ -27,7 +27,7 @@ func (r *UseFmtPrintRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failur
 	}
 
 	w := lintUseFmtPrint{onFailure, redefinesPrint, redefinesPrintln}
-	ast.Walk(w, file.AST)
+	ast.Walk(&w, file.AST)
 
 	return failures
 }
@@ -43,7 +43,7 @@ type lintUseFmtPrint struct {
 	redefinesPrintln bool
 }
 
-func (w lintUseFmtPrint) Visit(node ast.Node) ast.Visitor {
+func (w *lintUseFmtPrint) Visit(node ast.Node) ast.Visitor {
 	ce, ok := node.(*ast.CallExpr)
 	if !ok {
 		return w // nothing to do, the node is not a call

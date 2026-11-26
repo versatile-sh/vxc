@@ -27,7 +27,7 @@ func (*UseSlicesSort) Apply(file *lint.File, _ lint.Arguments) []lint.Failure {
 		},
 	}
 
-	ast.Walk(walker, file.AST)
+	ast.Walk(&walker, file.AST)
 
 	return failures
 }
@@ -41,7 +41,7 @@ type lintSort struct {
 	onFailure func(lint.Failure)
 }
 
-func (w lintSort) Visit(n ast.Node) ast.Visitor {
+func (w *lintSort) Visit(n ast.Node) ast.Visitor {
 	funcCall, ok := n.(*ast.CallExpr)
 	if !ok {
 		return w // not a function call

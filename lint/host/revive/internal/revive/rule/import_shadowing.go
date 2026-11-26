@@ -34,7 +34,7 @@ func (r *ImportShadowingRule) Apply(file *lint.File, _ lint.Arguments) []lint.Fa
 		skipIdents:  map[*ast.Ident]struct{}{},
 	}
 
-	ast.Walk(walker, fileAst)
+	ast.Walk(&walker, fileAst)
 
 	return failures
 }
@@ -72,7 +72,7 @@ type importShadowing struct {
 }
 
 // Visit visits AST nodes and checks if id nodes (ast.Ident) shadow an import name.
-func (w importShadowing) Visit(n ast.Node) ast.Visitor {
+func (w *importShadowing) Visit(n ast.Node) ast.Visitor {
 	switch n := n.(type) {
 	case *ast.AssignStmt:
 		if n.Tok == token.DEFINE {

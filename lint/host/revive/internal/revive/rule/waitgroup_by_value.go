@@ -21,7 +21,7 @@ func (*WaitGroupByValueRule) Apply(file *lint.File, _ lint.Arguments) []lint.Fai
 	}
 
 	w := lintWaitGroupByValueRule{onFailure: onFailure}
-	ast.Walk(w, file.AST)
+	ast.Walk(&w, file.AST)
 	return failures
 }
 
@@ -34,7 +34,7 @@ type lintWaitGroupByValueRule struct {
 	onFailure func(lint.Failure)
 }
 
-func (w lintWaitGroupByValueRule) Visit(node ast.Node) ast.Visitor {
+func (w *lintWaitGroupByValueRule) Visit(node ast.Node) ast.Visitor {
 	// look for function declarations
 	fd, ok := node.(*ast.FuncDecl)
 	if !ok {

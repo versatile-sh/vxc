@@ -47,7 +47,7 @@ func (r *BannedCharsRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failur
 		onFailure:   onFailure,
 	}
 
-	ast.Walk(w, file.AST)
+	ast.Walk(&w, file.AST)
 	return failures
 }
 
@@ -76,7 +76,7 @@ type lintBannedCharsRule struct {
 }
 
 // Visit checks for each node if an identifier contains banned characters.
-func (w lintBannedCharsRule) Visit(node ast.Node) ast.Visitor {
+func (w *lintBannedCharsRule) Visit(node ast.Node) ast.Visitor {
 	n, ok := node.(*ast.Ident)
 	if !ok {
 		return w
