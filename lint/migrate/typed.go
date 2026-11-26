@@ -75,18 +75,20 @@ func (p *plan) govetSettings(d *doc, settings map[string]any) []string {
 }
 
 func (p *plan) staticcheckSettings(s map[string]any) {
+	p.ignoreStaticcheckConf()
 	for _, k := range []string{"initialisms", "dot-import-whitelist", "http-status-code-whitelist"} {
-		v, ok := s[k]
-		if !ok {
-			continue
+		if v, ok := s[k]; ok {
+			p.typedOpts["staticcheck"][k] = v
 		}
-		if p.typedOpts == nil {
-			p.typedOpts = map[string]map[string]any{}
-		}
-		if p.typedOpts["staticcheck"] == nil {
-			p.typedOpts["staticcheck"] = map[string]any{}
-		}
-		p.typedOpts["staticcheck"][k] = v
+	}
+}
+
+func (p *plan) ignoreStaticcheckConf() {
+	if p.typedOpts == nil {
+		p.typedOpts = map[string]map[string]any{}
+	}
+	if p.typedOpts["staticcheck"] == nil {
+		p.typedOpts["staticcheck"] = map[string]any{}
 	}
 }
 

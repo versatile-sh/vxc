@@ -5,6 +5,7 @@ import (
 	"runtime/debug"
 
 	"golang.org/x/tools/go/analysis"
+	"honnef.co/go/tools/config"
 )
 
 // AnalyzerError is an analyzer that panicked or returned an error on one package; the other analyzers still report.
@@ -19,6 +20,13 @@ func (e *AnalyzerError) Error() string { return e.Package + ": " + e.Analyzer + 
 
 // Unwrap returns the failure of the analyzer.
 func (e *AnalyzerError) Unwrap() error { return e.Err }
+
+func (g *graph) runAnalyzer(a *analysis.Analyzer, pass *analysis.Pass) (any, error) {
+	if a == config.Analyzer && g.opts.Staticcheck != nil {
+		return g.opts.Staticcheck, nil
+	}
+	return runPass(a, pass)
+}
 
 func runPass(a *analysis.Analyzer, pass *analysis.Pass) (res any, err error) {
 	defer func() {
