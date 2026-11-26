@@ -59,6 +59,8 @@ type Counts struct {
 // GolangciNames are the golangci-lint config file names, in the order golangci-lint looks for them in one folder.
 var GolangciNames = []string{".golangci.json", ".golangci.toml", ".golangci.yaml", ".golangci.yml"}
 
+var vxlintNames = []string{".vxlint.yml", ".gvlint.yml"}
+
 // IsGolangci reports whether the file at path is a golangci-lint config: one named as golangci-lint names it, a TOML or JSON file,
 // or a YAML file with a top-level key vxlint's own files do not have.
 func IsGolangci(path string) bool {
@@ -72,13 +74,14 @@ func IsGolangci(path string) bool {
 	default:
 		return false
 	}
+	native := slices.Contains(vxlintNames, filepath.Base(path))
 	data, err := os.ReadFile(filepath.Clean(path))
 	if err != nil {
-		return false
+		return !native
 	}
 	var top map[string]any
 	if yaml.Unmarshal(data, &top) != nil {
-		return false
+		return !native
 	}
 	for _, k := range []string{"version", "linters", "formatters", "issues"} {
 		if _, ok := top[k]; ok {
