@@ -176,6 +176,8 @@ func (t Tool) inDaemon(p placement, errOut io.Writer) typedRunner {
 
 const requestWriteTimeout = 10 * time.Second
 
+var daemonReplyTimeout = 15 * time.Minute
+
 func dial(sock string) (net.Conn, error) {
 	return new(net.Dialer).DialContext(context.Background(), "unix", sock)
 }
@@ -207,6 +209,7 @@ func (t Tool) askDaemon(p placement, r typedapi.Request) (typedapi.Outcome, erro
 	}
 	defer conn.Close()
 	_ = conn.SetWriteDeadline(time.Now().Add(requestWriteTimeout))
+	_ = conn.SetReadDeadline(time.Now().Add(daemonReplyTimeout))
 	return typedapi.Ask(conn, conn, r)
 }
 
@@ -275,6 +278,7 @@ func stopDaemon(sock string) error {
 		return nil
 	}
 	defer conn.Close()
+	_ = conn.SetDeadline(time.Now().Add(daemonReplyTimeout))
 	_, err = typedapi.Ask(conn, conn, typedapi.Request{Stop: true})
 	return err
 }

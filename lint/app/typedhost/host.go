@@ -235,10 +235,16 @@ func removeIfOurs(sock string, mine os.FileInfo) {
 
 var requestTimeout = 5 * time.Second
 
+var runTimeout = 10 * time.Minute
+
 func answer(conn net.Conn, st state) (stop bool) {
 	defer conn.Close()
 	_ = conn.SetReadDeadline(time.Now().Add(requestTimeout))
-	stop, _ = typedapi.Respond(conn, conn, func(r typedapi.Request) (typedapi.Outcome, error) { return run(context.Background(), r, st) })
+	stop, _ = typedapi.Respond(conn, conn, func(r typedapi.Request) (typedapi.Outcome, error) {
+		ctx, cancel := context.WithTimeout(context.Background(), runTimeout)
+		defer cancel()
+		return run(ctx, r, st)
+	})
 	return stop
 }
 
