@@ -2051,7 +2051,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 5,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed varnamelen",
    "note": "`max-distance`, `min-name-length`, `check-receiver`, `check-return`, `check-type-param`, `ignore-type-assert-ok`, `ignore-map-index-ok`, `ignore-chan-recv-ok`, `ignore-names` and `ignore-decls` read through `typed-options`"
   },

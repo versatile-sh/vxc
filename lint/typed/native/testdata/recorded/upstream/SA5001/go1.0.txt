@@ -10,3 +10,4 @@ errcheck CheckEarlyDefer/CheckEarlyDefer.go:43:18..0: "Error return value of `t.
 errcheck CheckEarlyDefer/CheckEarlyDefer.go:49:16..0: "Error return value of `fp.Close` is not checked" category="" url=""
 errcheck CheckEarlyDefer/CheckEarlyDefer.go:56:17..0: "Error return value of `rc2.Close` is not checked" category="" url=""
 errcheck CheckEarlyDefer/CheckEarlyDefer.go:63:16..0: "Error return value of `rc.Close` is not checked" category="" url=""
+varnamelen CheckEarlyDefer/CheckEarlyDefer.go:27:2..0: "variable name 'rc' is too short for the scope of its usage" category="" url=""

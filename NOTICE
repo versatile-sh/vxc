@@ -245,3 +245,11 @@ positions are unchanged; changed are what the checker skips: it reads no file to
 whether a call returns an error before it looks at the exclusions, it builds the qualified name of a callee only when a
 symbol names a function of that name, and it caches whether a type implements error. The driver is a go/analysis
 analyzer with golangci-lint's settings. The licence text is in lint/typed/native/errcheck/LICENSE.
+
+lint/typed/native/varnamelen/ is the varnamelen linter of github.com/blizzy78/varnamelen v0.8.0
+(https://github.com/blizzy78/varnamelen), MIT License, Copyright (c) 2021-2022 Maik Schreiber, and
+lint/typed/native/testdata/upstream/varnamelen/ and lint/typed/native/testdata/extra/varnamelen/ are its testdata/src/,
+the first with the expectation notes rewritten. The reports, messages and positions are unchanged; changed is how the
+checker finds what it checks: the composite-literal keys, the parameters, results and type parameters of the functions and
+the type-switch assignments are looked up in sets built during one walk, and the name of a type is built once per type.
+The licence text is in lint/typed/native/varnamelen/LICENSE.
