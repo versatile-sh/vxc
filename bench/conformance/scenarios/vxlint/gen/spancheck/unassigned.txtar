@@ -1,7 +1,7 @@
 tool: vxlint
 peers: golangci-lint
 category: finding
-tags: spancheck hosted
+tags: spancheck hosted read-through
 summary: a span dropped
 -- go.mod --
 module example.com/m

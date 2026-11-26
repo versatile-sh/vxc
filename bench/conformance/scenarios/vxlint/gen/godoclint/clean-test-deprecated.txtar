@@ -1,9 +1,9 @@
 tool: vxlint
 peers: golangci-lint
-category: finding
+category: success
 tags: godoclint hosted
 args: -rules none -typed godoclint
-summary: a deprecation note in the wrong form in a test file
+summary: a deprecation note in the wrong form in a test file, reported by neither tool
 -- go.mod --
 module example.com/m
 

@@ -6,7 +6,7 @@ func spancheckScenarios() []gen {
 	cfg := "version: \"2\"\nlinters:\n  default: none\n  enable: [spancheck]\n  settings:\n    spancheck:\n      extra-start-span-signatures:\n        - example.com/m/tr.Start:opentelemetry\n"
 	const imp = "import \"example.com/m/tr\"\n\n"
 	scenario := func(name, category, summary string, files ...string) gen {
-		return golangci("spancheck/"+name, category, "spancheck hosted", "", summary, append([]string{".golangci.yml", cfg, "tr/tr.go", trSource}, files...)...)
+		return golangci("spancheck/"+name, category, "spancheck hosted read-through", "", summary, append([]string{".golangci.yml", cfg, "tr/tr.go", trSource}, files...)...)
 	}
 	noEnd := imp + "func F() {\n\tspan := tr.Start()\n\t_ = span\n}\n"
 	return []gen{

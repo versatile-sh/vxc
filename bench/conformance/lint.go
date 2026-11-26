@@ -201,7 +201,7 @@ func GolangciLint(base []string) Side {
 				if is.Pos.Column > 0 {
 					pos += fmt.Sprintf(":%d", is.Pos.Column)
 				}
-				o.Lines = append(o.Lines, strings.Split(pos+": "+is.Text, "\n")...)
+				o.Lines = append(o.Lines, strings.Split(pos+": "+scratchDirRE.ReplaceAllString(is.Text, ""), "\n")...)
 			}
 			switch {
 			case r.exit == 0 && !strings.Contains(o.Reason, "level=error"):
@@ -215,6 +215,8 @@ func GolangciLint(base []string) Side {
 		},
 	}
 }
+
+var scratchDirRE = regexp.MustCompile(regexp.QuoteMeta(os.TempDir()) + `/vxc-conform-[0-9]+/`)
 
 var sharedFlags = []string{"-new", "-new-from-rev", "-new-from-patch", "-new-from-merge-base", "-whole-files"}
 
