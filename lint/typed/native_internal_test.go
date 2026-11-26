@@ -30,7 +30,7 @@ func TestEveryPortedCheckReplacesAHostedOne(t *testing.T) {
 }
 
 func TestSettingsConfigureTheNativeAnalyzerToo(t *testing.T) {
-	name := native.Linters[0].Analyzer.Name
+	name := "unparam"
 	as, err := Select([]string{name})
 	if err != nil {
 		t.Fatal(err)

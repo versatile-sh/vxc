@@ -25,10 +25,23 @@ const shown = 20
 const knownUnloaded = 2
 
 func corpus(t *testing.T, dir string) {
-	t.Run("default", func(t *testing.T) { corpusUnder(t, dir, "", ported()) })
+	t.Run("default", func(t *testing.T) { corpusUnder(t, dir, "", only(ported())) })
 	for _, v := range variants {
-		t.Run(v.name, func(t *testing.T) { corpusUnder(t, dir, "."+v.name, v.pairs(t)) })
+		t.Run(v.name, func(t *testing.T) {
+			if pairs := only(v.pairs(t)); len(pairs) > 0 {
+				corpusUnder(t, dir, "."+v.name, pairs)
+			}
+		})
 	}
+}
+
+// only keeps the pairs named in VX_ORACLE_ONLY, a comma-separated list, or all of them when it is unset.
+func only(pairs []pair) []pair {
+	names := os.Getenv("VX_ORACLE_ONLY")
+	if names == "" {
+		return pairs
+	}
+	return slices.DeleteFunc(slices.Clone(pairs), func(p pair) bool { return !slices.Contains(strings.Split(names, ","), p.want.Name) })
 }
 
 func corpusUnder(t *testing.T, dir, label string, pairs []pair) {

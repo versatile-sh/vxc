@@ -5,6 +5,7 @@ package native
 import (
 	"golang.org/x/tools/go/analysis"
 
+	"github.com/versatile-sh/vxc/lint/typed/native/errcheck"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1001"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1002"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1003"
@@ -223,5 +224,6 @@ type Linter struct {
 
 // Linters holds the ported hosted linters, each under the name of the linter it replaces.
 var Linters = []Linter{
+	{Analyzer: errcheck.Analyzer, Configure: errcheck.Configure},
 	{Analyzer: unparam.Analyzer, Configure: unparam.Configure},
 }
