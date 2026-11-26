@@ -34,7 +34,7 @@ func (n *node) parseKept(fset *token.FileSet, files []string, srcs [][]byte) ([]
 				continue
 			}
 			fd := f.FuncDecl(d)
-			if fd.Body() != 0 && !s.generic(fd) && !keep(n.g.want, s.ident(fd.Name()), s.recv(fd)) {
+			if fd.Body() != 0 && !s.generic(fd) && !keep(n.g.want.set(), s.ident(fd.Name()), s.recv(fd)) {
 				skip = append(skip, fd.Body())
 			}
 		}

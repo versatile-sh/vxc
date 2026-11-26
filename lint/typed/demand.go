@@ -6,6 +6,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -46,6 +47,18 @@ func (g *graph) planDemand(workers int) {
 	if !need {
 		return
 	}
+	plan, planKey, planned := g.demandPlan()
+	if planned {
+		if want, kept, ok := decodePlan(plan, g.nodes); ok {
+			for i, n := range g.nodes {
+				if n.strippable() {
+					n.kept = kept[i]
+				}
+			}
+			g.want = want
+			return
+		}
+	}
 	scans := make([]demandScan, len(g.nodes))
 	ok := make([]bool, len(g.nodes))
 	next := make(chan int)
@@ -71,7 +84,12 @@ func (g *graph) planDemand(workers int) {
 			n.kept = keptKey(scans[i].units, want)
 		}
 	}
-	g.want = want
+	g.want = &wantSet{m: want}
+	if planned {
+		if raw, err := encodePlan(g.want, g.nodes); err == nil {
+			_ = g.opts.Store.Put(planKey, raw)
+		}
+	}
 }
 
 func demanded(scans []demandScan) map[string]bool {
@@ -312,11 +330,12 @@ func (n *node) stripBodies(files []*ast.File) int {
 	if n.g.want == nil || !n.strippable() {
 		return 0
 	}
+	want := n.g.want.set()
 	dropped := 0
 	for _, f := range files {
 		for _, d := range f.Decls {
 			fd, ok := d.(*ast.FuncDecl)
-			if !ok || fd.Body == nil || generic(fd) || keep(n.g.want, fd.Name.Name, recvName(fd)) {
+			if !ok || fd.Body == nil || generic(fd) || keep(want, fd.Name.Name, recvName(fd)) {
 				continue
 			}
 			fd.Body = nil
@@ -385,4 +404,98 @@ func decodeScan(raw []byte) (demandScan, bool) {
 		}
 	}
 	return s, !d.bad && len(d.b) == 0
+}
+
+func (g *graph) demandPlan() ([]byte, cache.Key, bool) {
+	if g.opts.Store == nil {
+		return nil, cache.Key{}, false
+	}
+	var b bytes.Buffer
+	write(&b, schema, "demandplan")
+	for _, n := range g.nodes {
+		k, keyed := n.scanKey()
+		if !keyed {
+			return nil, cache.Key{}, false
+		}
+		flag := "-"
+		if n.strippable() {
+			flag = "s"
+		}
+		write(&b, flag, string(k[:]))
+	}
+	key := sha256.Sum256(b.Bytes())
+	raw, ok, err := g.opts.Store.Get(key)
+	if err != nil || !ok {
+		raw = nil
+	}
+	return raw, key, true
+}
+
+func encodePlan(want *wantSet, nodes []*node) ([]byte, error) {
+	names := slices.Sorted(maps.Keys(want.set()))
+	e := &encoder{}
+	for _, n := range nodes {
+		if n.strippable() {
+			e.b = append(e.b, n.kept[:]...)
+		}
+	}
+	e.num(len(names))
+	for _, name := range names {
+		e.str(name)
+	}
+	return e.bytes()
+}
+
+func decodePlan(raw []byte, nodes []*node) (*wantSet, []cache.Key, bool) {
+	if raw == nil {
+		return nil, nil, false
+	}
+	d := &decoder{b: raw}
+	kept := make([]cache.Key, len(nodes))
+	for i, n := range nodes {
+		if n.strippable() {
+			kept[i] = d.key()
+		}
+	}
+	count := d.num()
+	if d.bad || count > len(d.b) {
+		return nil, nil, false
+	}
+	probe := &decoder{b: d.b}
+	for range count {
+		probe.bytes(probe.num())
+	}
+	if probe.bad || len(probe.b) != 0 {
+		return nil, nil, false
+	}
+	return &wantSet{body: string(d.b), count: count}, kept, true
+}
+
+type wantSet struct {
+	once  sync.Once
+	m     map[string]bool
+	body  string
+	count int
+}
+
+func (w *wantSet) set() map[string]bool {
+	if w == nil {
+		return nil
+	}
+	w.once.Do(func() {
+		if w.m != nil {
+			return
+		}
+		w.m = make(map[string]bool, w.count)
+		d := &decoder{b: []byte(w.body)}
+		for range w.count {
+			n := d.num()
+			off := len(w.body) - len(d.b)
+			if d.bytes(n) == nil && n > 0 {
+				return
+			}
+			w.m[w.body[off:off+n]] = true
+		}
+	})
+	return w.m
 }
