@@ -26,6 +26,7 @@ const knownUnloaded = 2
 
 func corpus(t *testing.T, dir string) {
 	t.Run("default", func(t *testing.T) { corpusUnder(t, dir, "", only(ported())) })
+	t.Run("dispatch", func(t *testing.T) { corpusUnder(t, dir, ".dispatch", only(dispatched())) })
 	for _, v := range variants {
 		t.Run(v.name, func(t *testing.T) {
 			if pairs := only(v.pairs(t)); len(pairs) > 0 {
