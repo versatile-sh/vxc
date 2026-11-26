@@ -1,0 +1,5 @@
+ST1000 CheckExportedFunctionDocs/generics.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+ST1020 CheckExportedFunctionDocs/generics.go:17:1..334: "comment on exported method Bar should be of the form \"Bar ...\"" category="" url=""
+ST1020 CheckExportedFunctionDocs/generics.go:25:1..489: "comment on exported method Bar should be of the form \"Bar ...\"" category="" url=""
+ST1020 CheckExportedFunctionDocs/generics.go:3:1..65: "comment on exported function TPFoo should be of the form \"TPFoo ...\"" category="" url=""
+ST1020 CheckExportedFunctionDocs/generics.go:6:1..142: "comment on exported function TPBar should be of the form \"TPBar ...\"" category="" url=""

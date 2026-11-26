@@ -5,8 +5,8 @@ import (
 	"slices"
 
 	"golang.org/x/tools/go/analysis"
-	"honnef.co/go/tools/config"
 
+	"github.com/versatile-sh/vxc/lint/typed/native/config"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/check"
 )
 

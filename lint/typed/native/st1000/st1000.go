@@ -3,7 +3,6 @@ package st1000
 
 import (
 	"fmt"
-	"go/ast"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
@@ -33,7 +32,7 @@ func run(pass *analysis.Pass) (any, error) {
 		if check.InTest(pass, f.Pos()) {
 			continue
 		}
-		text, ok := docText(f.Doc)
+		text, ok := check.DocText(f.Doc)
 		if !ok {
 			continue
 		}
@@ -53,12 +52,4 @@ func run(pass *analysis.Pass) (any, error) {
 		pass.Report(analysis.Diagnostic{Pos: f.Pos(), End: f.Name.End(), Message: "at least one file in a package should have a package comment"})
 	}
 	return nil, nil
-}
-
-func docText(doc *ast.CommentGroup) (string, bool) {
-	if doc == nil {
-		return "", false
-	}
-	text := strings.TrimSpace(doc.Text())
-	return text, text != ""
 }

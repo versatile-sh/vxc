@@ -12,8 +12,8 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
-	"honnef.co/go/tools/config"
 
+	"github.com/versatile-sh/vxc/lint/typed/native/config"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/check"
 )
 
