@@ -51,17 +51,33 @@ func (c *Checker) Clean(src []byte, simplify bool) bool {
 	return c.cleanFile(f, src, simplify)
 }
 
-// Format prints src as gofmt would when the node store proves it exact: a whole file with sorted imports that the
-// -s rewrites leave alone. ok is false when the file needs gofmt's own printer; a nil checker uses a fresh one.
+// Format prints src as gofmt would when the node store proves it exact: a whole file with sorted imports, where gofmt
+// -s, when asked, is a set of plain deletions applied once. ok is false when the file needs gofmt's own printer; a nil
+// checker uses a fresh one.
 func (c *Checker) Format(src []byte, simplify bool) (out []byte, ok bool) {
 	if c == nil {
 		c = new(Checker)
 	}
 	defer c.release(src)
+	return c.format(src, simplify, 1)
+}
+
+func (c *Checker) format(src []byte, simplify bool, rewrites int) ([]byte, bool) {
 	c.parser.Bodies = syntax.All
 	f, err := c.parser.Parse(src)
-	if err != nil || f == nil || !importsSorted(f) || simplify && simplifiable(f) {
+	if err != nil || f == nil || !importsSorted(f) {
 		return nil, false
+	}
+	if simplify && simplifiable(f) {
+		spans, ok := simplifyEdits(f)
+		if !ok || rewrites == 0 {
+			return nil, false
+		}
+		next, ok := applySpans(src, spans)
+		if !ok {
+			return nil, false
+		}
+		return c.format(next, simplify, rewrites-1)
 	}
 	var buf bytes.Buffer
 	if ok, _ := c.printer.Print(&buf, f); !ok {
