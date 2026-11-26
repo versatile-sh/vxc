@@ -235,9 +235,28 @@ linters:
       - path: '(^|/)(conformance/gen_hosted_test|typed/native/misspell/misspell_test)\.go$'
         linters: [misspell]
       # importas is the name of a linter, not a misspelling of imports.
-      - path: '(^|/)(host/(host|importas(_test)?)|typedapi/(catalog|settings|settings_importas))\.go$'
+      - path: '(^|/)(host/(host|importas(_test)?)|typed/parsemode|typedapi/(catalog|settings|settings_importas)|output/golangci_linters)\.go$'
         linters: [misspell]
         text: '`importas` is a misspelling'
+      # golangci-lint's code-climate fingerprint is the MD5 of file, text and source; byte parity needs the same hash, never used for security.
+      - path: '(^|/)output/golangci_formats\.go$'
+        linters: [gosec]
+        text: 'G401|G501'
+      # The output writer creates the file the user named, and the module guards and the typed cache key read the go.mod files of the modules being linted.
+      - path: '(^|/)(app/output|host/gomod|typed/gomod)\.go$'
+        linters: [gosec]
+        text: 'G304'
+      # A nil pattern means no pattern, a nil check result means nothing to check, and a nil staticcheck config means the run keeps reading staticcheck.conf files.
+      - path: '(^|/)(host/gomoddirectives|typed/staticcheck|app/check)\.go$'
+        linters: [nilnil]
+      # The config differ runs golangci-lint and vxlint on the corpus checkouts, and copies and reads the config and result files of its work tree.
+      - path: '(^|/)app/configdiff/configdiff\.go$'
+        linters: [gosec]
+        text: 'G(204|304|703)'
+      # The simplifier addresses nodes and sources with the node store's uint32 widths, since the scanner rejects sources over 4 GiB.
+      - path: '(^|/)format/simplify_native\.go$'
+        linters: [gosec]
+        text: 'G115'
 formatters:
   enable: [gofmt, goimports]
 issues:

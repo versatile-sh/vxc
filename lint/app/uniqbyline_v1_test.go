@@ -24,11 +24,7 @@ func TestV1OutputUniqByLineIsRead(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		cwd, _ := os.Getwd()
-		if err := os.Chdir(root); err != nil {
-			t.Fatal(err)
-		}
-		defer func() { _ = os.Chdir(cwd) }()
+		t.Chdir(root)
 		var out, errOut bytes.Buffer
 		exit := app.Tool{}.Main("vxlint", []string{"-delegate=false", "-no-cache", "-format", "json", "."}, &out, &errOut)
 		if exit == 2 || exit == 3 {
