@@ -5,13 +5,14 @@ package lines
 import (
 	"bytes"
 	"go/ast"
-	"go/format"
 	"go/parser"
 	"go/scanner"
 	"go/token"
 	"sort"
 	"strconv"
 	"strings"
+
+	gofmt "github.com/versatile-sh/vxc/fmt/internal/gofmt"
 )
 
 const (
@@ -35,7 +36,7 @@ func Default() Config {
 
 // Process shortens the long lines of src as golines does, round after round, and returns gofmt's output.
 func Process(src []byte, cfg Config) ([]byte, error) {
-	content, err := format.Source(src)
+	content, err := formatSource(src)
 	if err != nil {
 		return nil, err
 	}
@@ -55,7 +56,7 @@ func Process(src []byte, cfg Config) ([]byte, error) {
 	if cfg.ShortenComment {
 		content = shortenComments(content, cfg)
 	}
-	return format.Source(content)
+	return formatSource(content)
 }
 
 func lineLength(line string, tabLen int) int {
@@ -167,7 +168,7 @@ func shorten(src []byte, cfg Config) ([]byte, error) {
 	for _, d := range f.Decls {
 		s.decl(d)
 	}
-	return format.Source(s.apply())
+	return formatSource(s.apply())
 }
 
 func (s *shortener) scan() {
@@ -628,4 +629,8 @@ func Untouched(src []byte, cfg Config) bool {
 		}
 	}
 	return true
+}
+
+func formatSource(src []byte) ([]byte, error) {
+	return gofmt.Source("", src, gofmt.Options{}, true)
 }
