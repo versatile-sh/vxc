@@ -169,7 +169,7 @@ type graph struct {
 	plans     map[string]*runPlan
 
 	universe *Universe
-	want     map[string]bool
+	want     *wantSet
 
 	cacheErr atomic.Pointer[error]
 	noSave   atomic.Bool
