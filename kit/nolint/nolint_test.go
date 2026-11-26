@@ -72,19 +72,26 @@ func TestPlacement(t *testing.T) {
 	}
 }
 
-func TestUnusedNamesTheDirectivesThatSuppressedNothing(t *testing.T) {
-	fset, f, _ := parse(t, "unused")
-	x := nolint.Parse(fset, f)
+func TestJudgeNamesTheDirectivesThatSuppressedNothing(t *testing.T) {
+	fset, f, src := parse(t, "unused")
+	x := nolint.ParseSource(fset, f, src)
 	x.Suppress(calls(fset, f))
-	active := func(rule string) bool { return rule == "forbid-call" || rule == "deny-import" || rule == "no-init" }
+	active := func(linter string) bool {
+		return slices.Contains([]string{"forbid-call", "forbidigo", "deny-import", "no-init"}, linter)
+	}
 	var got []string
-	for _, k := range x.Unused(active) {
-		got = append(got, strings.Join([]string{k.Rule, strings.TrimPrefix(k.Message, "//nolint directive for ")}, " "))
+	for _, k := range x.Judge(nolint.Options{}, active, false) {
+		got = append(got, k.Rule+" "+k.Message)
 		if k.Pos.Filename != "unused.go" || k.Pos.Column == 0 {
 			t.Errorf("bad position %v", k.Pos)
 		}
 	}
-	want := []string{"nolint-unused no-init suppresses nothing", "nolint-unused deny-import suppresses nothing", "nolint-unused no-init suppresses nothing"}
+	want := []string{
+		"nolint-unused directive `//nolint:no-init` is unused for linter \"no-init\"",
+		"nolint-unused directive `//nolint:forbidigo,deny-import` is unused for linter \"deny-import\"",
+		"nolint-unused directive `//nolint:no-init,no-init` is unused for linter \"no-init\"",
+		"nolint-unused directive `//nolint:no-init,no-init` is unused for linter \"no-init\"",
+	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("unused = %q, want %q", got, want)
 	}

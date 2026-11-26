@@ -198,7 +198,7 @@ func claims() []claim {
 				t.Fatalf("got %q %v", out, err)
 			}
 		}},
-		{doc, "A bare `//nolint` or `//nolint:all` is never reported, because vxlint cannot see the findings of the other linters it silences.", func(t *testing.T) {
+		{doc, "A bare `//nolint` or `//nolint:all` is reported as unused only when the run sees every linter it enables, that is when a `.golangci.yml` is read and none of its linters is delegated to golangci-lint; otherwise vxlint cannot see what it silences and never reports it.", func(t *testing.T) {
 			t.Helper()
 			dir := t.TempDir()
 			write(t, dir, map[string]string{

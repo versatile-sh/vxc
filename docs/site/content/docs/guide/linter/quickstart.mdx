@@ -74,7 +74,7 @@ overrides:
 ```text
 $ vxlint -config recommended.yml
 internal/quiet/quiet.go:35:11: warning: time.Now: read time through the injected clock port
-internal/quiet/quiet.go:35:17: warning: //nolint directive for env-root suppresses nothing
+internal/quiet/quiet.go:35:17: warning: directive `//nolint:env-root` is unused for linter "env-root"
 internal/store/store.go:17:1: don't use `init` function
 internal/store/store.go:23:37: time.Now: read time through the injected clock port
 internal/store/store.go:28:12: os.Getenv: read configuration once in the composition root

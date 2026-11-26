@@ -108,6 +108,46 @@ func (d *doc) strs(m map[string]any, key string) []string {
 	return out
 }
 
+func (d *doc) weakStrs(m map[string]any, key string) []string {
+	var items []any
+	switch v := m[key].(type) {
+	case nil:
+		return nil
+	case []any:
+		items = v
+	case map[string]any:
+		if len(v) > 0 {
+			d.fail(key, "a list of strings")
+		}
+		return nil
+	default:
+		items = []any{v}
+	}
+	out := make([]string, 0, len(items))
+	for _, e := range items {
+		switch x := e.(type) {
+		case nil:
+			out = append(out, "")
+		case string:
+			out = append(out, x)
+		case bool:
+			out = append(out, map[bool]string{true: "1", false: "0"}[x])
+		case int:
+			out = append(out, strconv.Itoa(x))
+		case int64:
+			out = append(out, strconv.FormatInt(x, 10))
+		case uint64:
+			out = append(out, strconv.FormatUint(x, 10))
+		case float64:
+			out = append(out, strconv.FormatFloat(x, 'f', -1, 64))
+		default:
+			d.fail(key, "a list of strings")
+			return nil
+		}
+	}
+	return out
+}
+
 func (d *doc) str(m map[string]any, key string) string {
 	switch v := m[key].(type) {
 	case nil:

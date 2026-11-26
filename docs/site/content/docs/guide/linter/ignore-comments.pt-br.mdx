@@ -23,11 +23,13 @@ Uma explicação no fim é permitida: `//nolint:forbidigo // motivo`. Os nomes s
 
 `doc-comment` já trata `//nolint:rule` como diretiva, não como texto de documentação.
 
-{/* i18n-section:ee39ed26a8ee */}
+{/* i18n-section:aa48637aa64a */}
 
 ### Diretivas não usadas
 
-`rules: {nolint-unused: warn}` reporta um `//nolint:rule` que não silencia nada para uma regra que rodou no arquivo, como o `nolintlint`. Vem desligada por padrão. Um `//nolint` simples ou `//nolint:all` nunca é reportado, porque o vxlint não enxerga os achados dos outros linters que ele silencia. `options: {nolint-unused: {require-specific: true, require-explanation: true}}` também reporta uma diretiva simples ou com `all` e uma diretiva sem explicação, quer a regra que ela nomeia tenha rodado ou não; um `.golangci.yml` lido diretamente e o `vxlint migrate` preenchem as opções a partir de `linters.settings.nolintlint`.
+`rules: {nolint-unused: warn}` é o `nolintlint`: reporta um comentário `//nolint` malformado, um escrito com espaços depois das barras e um que não silencia nada, com o texto do nolintlint (``directive `//nolint:x` is unused for linter "x"``), uma vez por nome de linter sem uso. Um diretivo nomeado só é julgado para um linter que rodou (uma regra do vxlint, um analisador tipado ou `typecheck`). Um `//nolint` simples ou `//nolint:all` só é reportado como sem uso quando a execução enxerga todos os linters habilitados, isto é, quando um `.golangci.yml` é lido e nenhum de seus linters é delegado ao golangci-lint; caso contrário o vxlint não vê o que ele silencia e nunca o reporta. Vem desligada por padrão.
+
+`options: {nolint-unused: {require-specific: true, require-explanation: true}}` também reporta um diretivo simples ou `all` e um diretivo sem explicação, tenha a regra que ele nomeia rodado ou não; um `.golangci.yml` lido diretamente e o `vxlint migrate` preenchem as opções a partir de `linters.settings.nolintlint`, com os valores lidos como o golangci-lint os lê (`"true"`, `1`, `{}`, uma string como lista de um item).
 
 {/* i18n-section:12b4440dcfc6 */}
 

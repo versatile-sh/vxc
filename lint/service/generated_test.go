@@ -84,9 +84,7 @@ func appFilter(running []port.SyntaxRule) (service.Filter, func([]byte) bool) {
 		if !relevant(f.Src) {
 			return found
 		}
-		idx := nolint.Parse(fset, f.AST)
-		found = idx.Suppress(found)
-		return append(found, idx.Unused(isRunning)...)
+		return nolint.ParseSource(fset, f.AST, f.Src).Suppress(found)
 	}, relevant
 }
 

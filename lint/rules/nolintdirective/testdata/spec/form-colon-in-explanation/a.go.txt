@@ -1,0 +1,15 @@
+package p
+
+func g() error { return nil }
+
+func a() {
+	g() //nolint errcheck //nolint:ALL,govet
+
+	g() //nolint errcheck // why: because
+
+	g() //nolint -- why: because
+
+	g() //nolint:errcheck why: because
+
+	g() //nolint, errcheck: x
+}

@@ -64,6 +64,9 @@ type Options struct {
 	FilterBodies func(src []byte) bool
 	// Cache, when set, replays the findings of a file whose key it holds and records those of every other file it reads.
 	Cache *cache.Run
+	// Judged, with Cache and Filter, makes the cache hold each file's findings before Filter and run Filter on a replay,
+	// so every file reaches the nolint judgement.
+	Judged bool
 	// KeepGenerated runs every rule on a generated file too; by default a file whose header marks it generated, when
 	// every rule is port.GeneratedSilent, no //nolint directive reads it and vxc_parser accepts it, gets no rule and no go/ast tree.
 	KeepGenerated bool
@@ -319,7 +322,7 @@ func (r *run) file(w *worker, path string) {
 	var p cache.Probe
 	if c != nil {
 		p = c.Probe(path)
-		if p.Known && r.replay(w, &p, path) {
+		if p.Known && !r.opts.Judged && r.replay(w, &p, path, nil) {
 			return
 		}
 	}
@@ -335,7 +338,7 @@ func (r *run) file(w *worker, path string) {
 		return
 	}
 	cached := c != nil && src != nil
-	if cached && c.Read(&p, src) && r.replay(w, &p, path) {
+	if cached && (c.Read(&p, src) || r.opts.Judged) && r.replay(w, &p, path, src) {
 		return
 	}
 	if !ok {
@@ -348,12 +351,7 @@ func (r *run) file(w *worker, path string) {
 	cacheMisses.Add(1)
 	srcBytesMax.Max(int64(len(src)))
 	r.bytes.Add(int64(len(src)))
-	abs := path
-	if !filepath.IsAbs(abs) {
-		abs = filepath.Join(r.cwd, abs)
-	}
-	rel, pkg := r.opts.Module.Place(abs)
-	in := port.File{Src: src, Test: strings.HasSuffix(path, "_test.go"), Path: path, PkgPath: pkg, Rel: rel, Module: r.opts.Module.Path}
+	in := r.input(path, src)
 	for _, rf := range r.refusers {
 		if err := rf.Refuse(in); err != nil {
 			r.fail(path, err)
@@ -374,16 +372,46 @@ func (r *run) file(w *worker, path string) {
 		r.fail(path, err)
 		return
 	}
-	if r.opts.Filter != nil {
-		local = r.opts.Filter(in, w.fset, local)
+	if cached && r.opts.Judged {
+		c.Put(&p, encode(outcome{shallow: w.lazy, bytes: len(src), findings: local}))
 	}
-	if !r.opts.Physical && len(local) > 0 && w.mayHaveLineDirective(src) {
-		local = directivePositions(w.fset, path, local)
-	}
-	if cached {
+	local = r.filtered(w, &in, local)
+	if cached && !r.opts.Judged {
 		c.Put(&p, encode(outcome{shallow: w.lazy, bytes: len(src), findings: local}))
 	}
 	w.add(local)
+}
+
+func (r *run) input(path string, src []byte) port.File {
+	abs := path
+	if !filepath.IsAbs(abs) {
+		abs = filepath.Join(r.cwd, abs)
+	}
+	rel, pkg := r.opts.Module.Place(abs)
+	return port.File{Src: src, Test: strings.HasSuffix(path, "_test.go"), Path: path, PkgPath: pkg, Rel: rel, Module: r.opts.Module.Path}
+}
+
+func (r *run) filtered(w *worker, in *port.File, found []port.Finding) []port.Finding {
+	if r.opts.Filter != nil {
+		found = r.opts.Filter(*in, w.fset, found)
+	}
+	if !r.opts.Physical && len(found) > 0 && w.mayHaveLineDirective(in.Src) {
+		found = directivePositions(w.fset, in.Path, found)
+	}
+	return found
+}
+
+func (r *run) judgeReplay(w *worker, path string, src []byte, found []port.Finding) {
+	in := r.input(path, src)
+	w.lazy = false
+	w.fset, w.pending, w.store = token.NewFileSet(), nil, nil
+	f, _, err := r.parse(w, &in)
+	if err != nil {
+		r.fail(path, err)
+		return
+	}
+	in.AST = f
+	w.add(r.filtered(w, &in, found))
 }
 
 func (r *run) load(w *worker, path string) ([]byte, bool, error) {
@@ -402,7 +430,7 @@ func (r *run) load(w *worker, path string) ([]byte, bool, error) {
 
 const keepBuffer = 1 << 20
 
-func (r *run) replay(w *worker, p *cache.Probe, path string) bool {
+func (r *run) replay(w *worker, p *cache.Probe, path string, src []byte) bool {
 	v, ok := r.opts.Cache.Get(p)
 	if !ok {
 		return false
@@ -421,6 +449,10 @@ func (r *run) replay(w *worker, p *cache.Probe, path string) bool {
 	if o.shallow {
 		r.shallowFiles.Add(1)
 		r.shallowBytes.Add(int64(o.bytes))
+	}
+	if r.opts.Judged {
+		r.judgeReplay(w, path, src, o.findings)
+		return true
 	}
 	w.add(o.findings)
 	return true

@@ -125,7 +125,6 @@ func peerNolint() []gen {
 		g := pl("nolint/forbid-"+c.name, c.category, "nolint forbid-call", "forbid-call", c.summary, "a.go", c.src)
 		if c.name == "unused-position" {
 			g.rules = "forbid-call nolint-unused"
-			g.diverge = "golangci-lint=nolint-unused-text"
 		}
 		out = append(out, g)
 	}

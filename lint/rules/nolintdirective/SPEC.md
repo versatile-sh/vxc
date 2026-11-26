@@ -274,40 +274,19 @@ The deletion does not take the blanks before the comment; an own-line directive 
 
 `spec_test.go` (no implementation) checks, for every case: the files exist and the config carries the harness keys; `exit.golden` is 0, 1 or 3 with a `stderr.golden` for 3; exit 0 means `0 issues.`; each finding quotes the source line of the file at that line, its column is inside the line, and for a nolintlint finding the directive in the message starts at that column; the message has one of the known shapes and its parts (fixed form, expected form, example, linter name) follow the rules above; findings are in (linter, file, line, column) order and, at one position, in A, D, C, E order; the summary counts match; a finding that needs a setting appears only when the setting is on (`allow-unused` hides the unused kind); `edits.golden` offsets point at the comment or the blanks on the right line and column, and exactly the findings that this spec says carry a fix carry one.
 
-## "vxc today" differences
+## Native implementation
 
-vxc has a partial nolintlint: the `//nolint` reader in `kit/nolint`, the rule `nolint-unused` in `lint/rules`, listed as `partial` in `docs/linters-coverage.md`. Differences from the behaviour above, measured with a throwaway test that runs `kit/nolint` `Parse`, `Suppress` and `Unused` on the fixtures (`range-own-line`, `range-expr`, `unused-neighbour`, `unused-credit`, `range-file-level`) against the golangci-lint goldens, on `main` and on the branch of a separate change:
+`vxlint` runs the rule `nolint-unused` as nolintlint (listed `native` in `docs/linters-coverage.md`). `kit/nolint` reads every candidate comment, `Suppress` credits the directives per finding (an inline directive that covers a finding is credited alone, else every covering own-line one) and `Judge` produces the findings once per file after the syntax, typed and delegated passes (`lint/app/directives.go`). `lint/app/nolintdirective_golden_test.go` runs vxlint on every case here and compares the findings and the exit code with the goldens.
 
-| Area | golangci-lint 2.15.0 | vxc today |
-| --- | --- | --- |
-| Rule id and wording | `nolintlint`, the messages above | rule `nolint-unused`, message `//nolint directive for <name> suppresses nothing` (DIVERGENCES `nolint-unused-text`) |
-| Kinds A, B, D, E | reported | not implemented: no format check, no leading-space finding, no explanation or specific check |
-| Settings | `allow-unused`, `require-explanation`, `require-specific`, `allow-no-explanation` | none read; the migrator only checks `allow-unused` to decide whether to keep `nolint-unused`; the rule is off by default and never reports a bare or `all` directive |
-| Which linters are judged | every enabled linter | only vxlint rules that ran (`active`) and the `govet` analyzer group; a directive for any other linter is ignored |
-| Name case | `ErrCheck` suppresses and is never reported unused | names are lower-cased on read, so `ErrCheck` would be judged as `errcheck` |
-| Duplicates | `errcheck,errcheck` unused is reported twice | reported once |
-| Fixes | A and C carry text edits | none |
-| Unknown-linter warning | stderr warning | none |
-| Order, position | linter, file, line, column; position is the comment start | the same position (comment start); ordering is the rule engine's |
-| Exclusions before the filter | an excluded finding leaves its directive unused | not measured |
-| `//nolint:SA1019`, `stylecheck`, `gosimple` | suppress nothing | `staticcheck` matches any rule starting with `SA`; the others are not mapped |
-| Reader | blanks (not tabs) after the slashes, any number of slashes; a blank after `nolint` makes it bare | the same (`strings.TrimLeft(comment, "/ ")` and `^nolint( \|:\|$)`); but a malformed list such as `errcheck;govet` is read as one unknown name, as the filter does |
+Known differences, each pinned in that test: `syntax-error` and `type-error` (the run of a package that does not compile ends with the `typecheck` finding in golangci-lint's wording, a separate change). A bare or `all` directive is called unused only when no enabled linter is delegated to golangci-lint (its suppressions are then unseen). Suggested fixes (`edits.golden`) are not produced. The unknown-linter stderr warning is not printed.
 
-Range and credit, per case, measured on the five fixtures. "Suppression" compares which findings the directives hide; "Unused" compares the named unused findings (the other linter names `govet` in the fixtures of `errcheck` are an artefact of the throwaway test and ignored).
+Cases added with the implementation, all observed on golangci-lint 2.15.0:
 
-| Case function | `main` | a separate change |
-| --- | --- | --- |
-| `range-expr` `e1` (argument), `e2` (element), `e3` (keyed element), `e14` (two elements on a line), `e15` (struct field) | next sibling reported by golangci-lint, hidden by `main`: **differs** | same as golangci-lint |
-| `range-expr` `e5` (directive before the closing brace) | `main` hides the else branch: **differs** | same |
-| `range-expr` `e10` (group column differs from the statement) | `main` hides it: **differs** | same |
-| `range-own-line` `own12` (before `} else {`), `own16`, `own17` (column differs) | `main` hides: **differs** | same |
-| `range-expr` `e4`, `e6`..`e9`, `e11`..`e13`; `range-own-line` the other functions; `range-file-level` | same as golangci-lint | same |
-| `unused-neighbour` `deferNextLine` (inline directive expanded to the node on the next line at its column) | `main` does not hide the first `defer g()`: **differs** | same as golangci-lint |
-| `unused-neighbour`: immunity of the next-line directive (`sameColumnNode`, `twoLines`, `bareThenNamed`, `allThenNamed`, `declLine`, `literalLine`, `withExplanation`, `leadingSpace`) | vxc reports these directives as unused where golangci-lint does not: **differs** (8 of them) | unchanged: **differs** |
-| `unused-credit`: exclusive credit to the inner inline directive (`nestedInline`, `ownLineAndInline`, `outerNamedInnerBare`) | vxc credits every covering directive, so it misses the outer unused ones: **differs** | unchanged: **differs** |
-| `unused-credit`: immunity inside a used range (`insideUsedOwnLine`, `insideBare`) and `range-file-level` `a.go` | vxc reports the inner unused directives: **differs** | unchanged: **differs** |
-
-So a separate change closes every suppression difference found on these fixtures (0 of 8 on `range-expr`, 3 on `range-own-line`, 1 on `unused-neighbour` on `main`; 0 after) and none of the unused ones: those are the credit and immunity rules, which `Unused` does not model. Not run: the kubernetes corpus check of a separate change.
+- A directive whose list holds `all` anywhere (`nolintlint,all`, `all,nolintlint`) does not hide nolintlint findings, and its `nolintlint` name is judged like any other (`self-suppress-all`).
+- Only a first name written exactly `all` makes a directive generic for the unused and `require-specific` findings; `ALL`, `All` and `govet,all` do not (`unused-all-combinations`).
+- The `<form>` of a malformed directive is the text before the first `:` only when that colon comes before the first `//` that follows the opening slashes (`form-colon-in-explanation`).
+- Bool settings: `1.5` is on, `0.0` is off, `"T"` is on, `"  true"` is an error (exit 3), `{}` is off, `{a: 1}` is an error, `[]` is an error (`settings-allow-unused-float`, `settings-allow-unused-zero-float`, `settings-allow-unused-capital-t`, `settings-allow-unused-padded`, `settings-allow-unused-map-full`, `settings-allow-unused-empty-list`).
+- `allow-no-explanation`: scalars are one-element lists (`1.5`, `true` read as `"1"`, `{}` as an empty list); in a list `3`, `true`, `1.5`, `0` become `"3"`, `"1"`, `"1.5"`, `"0"`, `null` becomes `""`, a map item is an error (`settings-allow-no-explanation-float`, `-bool`, `-empty-map`, `-mixed`, `-null-item`, `-map-item`).
 
 ## Open questions
 
@@ -331,5 +310,7 @@ So a separate change closes every suppression difference found on these fixtures
 `tests-included`, `tests-excluded`, `generated-lax`, `generated-strict`, `generated-disable`, `type-error`, `syntax-error`: what is judged.
 
 `crlf`, `bom`, `utf8-columns`, `no-final-newline`: encodings and layout.
+
+Added with the implementation: `self-suppress-all`, `form-colon-in-explanation`, `unused-all-combinations`, `settings-allow-unused-float`, `settings-allow-unused-zero-float`, `settings-allow-unused-capital-t`, `settings-allow-unused-padded`, `settings-allow-unused-map-full`, `settings-allow-unused-empty-list`, `settings-allow-no-explanation-float`, `settings-allow-no-explanation-bool`, `settings-allow-no-explanation-empty-map`, `settings-allow-no-explanation-mixed`, `settings-allow-no-explanation-null-item`, `settings-allow-no-explanation-map-item`.
 
 Settings: `settings-default`, `settings-empty-section`, `settings-unknown-key`, `settings-allow-unused`, `settings-allow-unused-true`, `settings-allow-unused-1`, `settings-allow-unused-0`, `settings-allow-unused-false`, `settings-allow-unused-null`, `settings-allow-unused-empty-string`, `settings-allow-unused-map`, `settings-allow-unused-list`, `settings-allow-unused-yes`, `settings-allow-unused-abc`, `settings-require-explanation`, `settings-require-explanation-string-true`, `settings-require-explanation-one`, `settings-require-explanation-maybe`, `settings-require-specific`, `settings-require-specific-two`, `settings-require-specific-map`, `settings-require-specific-text`, `settings-require-specific-and-explanation`, `settings-all-flags`, `settings-allow-no-explanation-errcheck`, `settings-allow-no-explanation-both`, `settings-allow-no-explanation-all`, `settings-allow-no-explanation-empty-name`, `settings-allow-no-explanation-case`, `settings-allow-no-explanation-space`, `settings-allow-no-explanation-unused`, `settings-allow-no-explanation-without-require`, `settings-allow-no-explanation-string`, `settings-allow-no-explanation-number`, `settings-allow-no-explanation-null`, `settings-allow-no-explanation-map`, `settings-allow-no-explanation-nested`.

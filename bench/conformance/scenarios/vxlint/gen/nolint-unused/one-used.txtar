@@ -3,7 +3,6 @@ peers: golangci-lint
 category: finding
 tags: nolint nolint-unused
 rules: no-init forbid-call nolint-unused
-diverge: golangci-lint=nolint-unused-text
 summary: a //nolint where one linter is used and one is not is reported
 -- go.mod --
 module example.com/m

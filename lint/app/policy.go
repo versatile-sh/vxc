@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"go/ast"
 	"go/token"
 	"io"
 	"os"
@@ -202,15 +201,15 @@ func levelled(cfg *rules.Config, rel string, in []port.Finding) []port.Finding {
 	return out
 }
 
-func newFilter(cfg *rules.Config, chosen []port.SyntaxRule, ignoreNolint bool) (service.Filter, func(src []byte) bool) {
+func newFilter(cfg *rules.Config, chosen []port.SyntaxRule, ignoreNolint bool, led *ledger) (service.Filter, func(src []byte) bool) {
 	running := make([]string, len(chosen))
 	for i, r := range chosen {
 		running[i] = r.Name()
 	}
 	isRunning := func(rule string) bool { return slices.Contains(running, rule) }
-	styled := styleWanted(cfg)
+	judged := judging(cfg)
 	relevant := func(src []byte) bool {
-		if styled {
+		if judged {
 			return bytes.Contains(src, []byte("nolint"))
 		}
 		return nolint.Relevant(src, isRunning)
@@ -221,36 +220,10 @@ func newFilter(cfg *rules.Config, chosen []port.SyntaxRule, ignoreNolint bool) (
 		if ignoreNolint || f.Src != nil && !relevant(f.Src) {
 			return found
 		}
-		idx := nolint.Parse(fset, f.AST)
-		found = idx.Suppress(found)
-		active := func(rule string) bool { return slices.Contains(running, rule) && cfg.Level(rule, rel) != config.Off }
-		return append(found, judgeDirectives(cfg, rel, fset, f.AST, idx, active, true)...)
+		idx := nolint.ParseSource(fset, f.AST, f.Src)
+		led.put(f.Path, f.Path, f.Src, idx)
+		return idx.Suppress(found)
 	}, relevant
-}
-
-func styleWanted(cfg *rules.Config) bool {
-	if cfg == nil {
-		return false
-	}
-	if cfg.Options.Nolint.Style() {
-		return true
-	}
-	return slices.Contains(cfg.OptionRules(), nolint.Unused)
-}
-
-func judgeDirectives(cfg *rules.Config, rel string, fset *token.FileSet, f *ast.File, idx *nolint.Index, active func(string) bool, style bool) []port.Finding {
-	if cfg.Level(nolint.Unused, rel) == config.Off {
-		return nil
-	}
-	o := cfg.OptionsFor(rel).Nolint
-	var out []port.Finding
-	if !o.AllowUnused {
-		out = idx.Unused(active)
-	}
-	if style && !ast.IsGenerated(f) {
-		out = append(out, nolint.Style(fset, f, o)...)
-	}
-	return levelled(cfg, rel, out)
 }
 
 func sourceLines(file string, src []byte) func(n int) func() string {

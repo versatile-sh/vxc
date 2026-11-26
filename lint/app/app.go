@@ -132,6 +132,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 		return err
 	}
 	generated := generatedMode(deleg)
+	unseen := deleg == nil || len(deleg.linters) > 0
 	if !*delegate && deleg != nil {
 		if len(deleg.linters) > 0 {
 			fmt.Fprintf(errOut, "vxlint: -delegate=false: not run: %s\n", strings.Join(deleg.linters, ", "))
@@ -181,19 +182,21 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	feed := walk.feed(excluded, kept, &found)
 	build := golang.NewBuild(buildTags, os.Environ())
 	shallow := !*fullParse && (cfg == nil || !cfg.FullParse)
-	filter, filterBodies := newFilter(cfg, chosen, *ignoreNolint)
+	led := newLedger()
+	filter, filterBodies := newFilter(cfg, chosen, *ignoreNolint, led)
 	delegated := both(startDelegate(context.Background(), deleg, root), startFormat(t.Format, deleg, root))
 	var res service.Result
-	if len(chosen) > 0 || len(analyzers) == 0 || styleWanted(cfg) {
+	judged := judging(cfg) && !*ignoreNolint
+	if len(chosen) > 0 || len(analyzers) == 0 || judging(cfg) {
 		var results *cache.Run
 		if !*noCache {
-			results = openCache(cacheRun{dir: tf.cacheDir, root: root, modRoot: modRoot, modPath: mod, build: build, shallow: shallow, ignoreNolint: *ignoreNolint, physical: *physical, reportGenerated: generated == "disable", cfg: cfg, chosen: chosen}, errOut)
+			results = openCache(cacheRun{dir: tf.cacheDir, root: root, modRoot: modRoot, modPath: mod, build: build, shallow: shallow, ignoreNolint: *ignoreNolint, judged: judged, physical: *physical, reportGenerated: generated == "disable", cfg: cfg, chosen: chosen}, errOut)
 		}
 		var clock port.Clock
 		if *timings {
 			clock = time.Now
 		}
-		res = service.LintFeed(feed, service.Options{Clock: clock, Rules: chosen, Load: build.Load, LoadInto: build.LoadInto, Workers: *workers, Module: golang.Module{Root: modRoot, Path: mod}, Filter: filter, FilterBodies: filterBodies, Shallow: true, ParseAllBodies: !shallow, Physical: *physical, FailUnreadable: *failUnreadable, ReportGenerated: generated == "disable", Cache: results})
+		res = service.LintFeed(feed, service.Options{Clock: clock, Rules: chosen, Load: build.Load, LoadInto: build.LoadInto, Workers: *workers, Module: golang.Module{Root: modRoot, Path: mod}, Filter: filter, FilterBodies: filterBodies, Shallow: true, ParseAllBodies: !shallow, Physical: *physical, FailUnreadable: *failUnreadable, ReportGenerated: generated == "disable", Cache: results, Judged: judged})
 		closeCache(results, errOut)
 	} else {
 		feed(func(string) { res.Files++ })
@@ -228,10 +231,16 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 			fmt.Fprintf(errOut, "warning: the typed cache is not written: %v\n", tr.CacheErr)
 		}
 		asGolangci(tr.Findings, analyzers)
-		res.Findings = append(res.Findings, filterTyped(cfg, root, tr.Findings, typedRunning(analyzers), *ignoreNolint, errOut)...)
+		res.Findings = append(res.Findings, filterTyped(cfg, root, tr.Findings, typedRunning(analyzers), *ignoreNolint, led, errOut)...)
 		port.SortFindings(res.Findings)
 		s := tr.Stats
 		fmt.Fprintf(errOut, "typed: packages=%d roots=%d checked=%d cached=%d prefiltered=%d\n", s.Packages, s.Roots, s.Checked, s.Hits, s.Prefilter)
+	}
+	if !*ignoreNolint && judging(cfg) {
+		if mine := judgeNolint(led, cfg, analyzers, chosen, !unseen); len(mine) > 0 {
+			res.Findings = append(res.Findings, mine...)
+			port.SortFindings(res.Findings)
+		}
 	}
 	res.Findings = dropGenerated(generated, res.Findings, errOut)
 	more, err := delegated()
