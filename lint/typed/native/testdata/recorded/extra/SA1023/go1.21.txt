@@ -1,0 +1,5 @@
+SA1023 wr/wr.go:17:3..258: "io.Writer.Write must not modify the provided buffer, not even temporarily" category="" url=""
+SA1023 wr/wr.go:51:2..768: "io.Writer.Write must not modify the provided buffer, not even temporarily" category="" url=""
+SA1023 wr/wr.go:8:2..110: "io.Writer.Write must not modify the provided buffer, not even temporarily" category="" url=""
+SA1023 wr/wr.go:9:6..130: "io.Writer.Write must not modify the provided buffer, not even temporarily" category="" url=""
+ST1000 wr/wr.go:1:1..10: "at least one file in a package should have a package comment" category="" url=""
