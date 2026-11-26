@@ -2,7 +2,6 @@
 package hotfmt
 
 import (
-	"go/ast"
 	"slices"
 	"strconv"
 	"strings"
@@ -64,7 +63,7 @@ func (r Rule) Visitor() shallow.Visitor { return &visitor{hot: r.hot} }
 
 // Bodies asks for the bodies that call a fmt formatting function.
 func (r Rule) Bodies(f port.File) port.Need {
-	if f.Test || ast.IsGenerated(f.AST) {
+	if f.Test || f.Generated {
 		return port.Need{}
 	}
 	var uses []port.Use

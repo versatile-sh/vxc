@@ -546,6 +546,7 @@ func (r *run) checkAST(w *worker, in *port.File) ([]port.Finding, error) {
 		return nil, err
 	}
 	in.AST = f
+	in.Generated = !r.opts.ReportGenerated && ast.IsGenerated(f)
 	if lazy {
 		r.countShallow(w, in)
 	}

@@ -2,8 +2,6 @@
 package blankassign
 
 import (
-	"go/ast"
-
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/golang/shallow"
 	"github.com/versatile-sh/vxc/lint/rules/internal/hotpath"
@@ -108,7 +106,7 @@ var blankUses = []port.Use{{Match: isBlank}}
 // Bodies asks for the bodies that hold a blank identifier, the only ones with an assignment this rule can report,
 // or for all of them when a negative limit makes every assignment a finding.
 func (r Rule) Bodies(f port.File) port.Need {
-	if ast.IsGenerated(f.AST) {
+	if f.Generated {
 		return port.Need{}
 	}
 	if r.limit() < 0 {
