@@ -362,3 +362,65 @@ var golangciSettings = map[string]string{
               desc: use log/slog
 `,
 }
+
+// Revive is revive 1.17.1 with the scenario's revive.toml, read as revive reads it with -config. Its findings are printed as the
+// hosted revive prints them, file:line:col: rule: message, one per line as vxlint's default uniq-by-line keeps them.
+func Revive(base []string) Side {
+	return Side{
+		Name:    "revive",
+		Version: Pinned("revive"),
+		Run: func(ctx context.Context, dir string, s *Scenario) (Observation, error) {
+			args := []string{"-formatter", "json"}
+			if s.Has("revive.toml") {
+				args = append(args, "-config", "revive.toml")
+			}
+			bin, err := reviveBinary(ctx)
+			if err != nil {
+				return Observation{}, err
+			}
+			r, err := command(ctx, dir, Env(base, s), bin, append(args, "./...")...)
+			if err != nil {
+				return Observation{}, err
+			}
+			var failures []struct {
+				Failure, RuleName string
+				Position          struct {
+					Start struct {
+						Filename     string
+						Line, Column int
+					}
+				}
+			}
+			if err := json.Unmarshal(r.stdout, &failures); err != nil {
+				return Observation{}, fmt.Errorf("revive output: %w: %s", err, r.stdout)
+			}
+			o := Observation{Class: Clean}
+			seen := map[string]bool{}
+			for _, f := range failures {
+				file := strings.TrimPrefix(filepath.Clean(f.Position.Start.Filename), "./")
+				at := f.Position.Start
+				if seen[fmt.Sprintf("%s:%d", file, at.Line)] {
+					continue
+				}
+				seen[fmt.Sprintf("%s:%d", file, at.Line)] = true
+				if at.Column == 0 {
+					o.Lines = append(o.Lines, fmt.Sprintf("%s:%d: %s: %s", file, at.Line, f.RuleName, f.Failure))
+					continue
+				}
+				o.Lines = append(o.Lines, fmt.Sprintf("%s:%d:%d: %s: %s", file, at.Line, at.Column, f.RuleName, f.Failure))
+			}
+			if len(o.Lines) > 0 {
+				o.Class = Findings
+			}
+			return o, nil
+		},
+	}
+}
+
+func reviveBinary(ctx context.Context) (string, error) {
+	out, err := exec.CommandContext(ctx, "mise", "which", "revive").Output()
+	if err != nil {
+		return "", fmt.Errorf("mise which revive: %w", err)
+	}
+	return strings.TrimSpace(string(out)), nil
+}

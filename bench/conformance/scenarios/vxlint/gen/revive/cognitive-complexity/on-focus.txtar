@@ -1,0 +1,27 @@
+tool: vxlint
+peers: revive
+category: edge
+tags: vxlint revive read-through
+args: -config revive.toml
+summary: revive.toml with on for cognitive-complexity on the focus file: vxlint runs the hosted revive, as revive -config does
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- revive.toml --
+[rule.cognitive-complexity]
+-- a.go --
+package m
+
+func C(x int) int {
+	if x > 0 {
+		if x > 1 {
+			return 2
+		}
+	}
+	return 0
+}
+-- other.go --
+package m
+
+func Other() {}
