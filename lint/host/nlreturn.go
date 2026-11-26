@@ -11,8 +11,13 @@ import (
 
 func nlreturnLinter(s typedapi.NlreturnSettings) *analysis.Analyzer {
 	a := nlreturn.NewAnalyzer()
-	if err := a.Flags.Set("block-size", strconv.Itoa(int(s.BlockSize))); err != nil {
-		panic(err)
+	size := strconv.Itoa(int(s.BlockSize))
+	run := a.Run
+	a.Run = func(pass *analysis.Pass) (any, error) {
+		if err := a.Flags.Set("block-size", size); err != nil {
+			return nil, err
+		}
+		return run(pass)
 	}
 	return a
 }
