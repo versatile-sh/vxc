@@ -1,4 +1,6 @@
 S1002 shapes/shapes.go:26:6..356: "should omit comparison to bool constant, can be simplified to (1 == x)" category="" url="" fix "Simplify bool comparison" [shapes/shapes.go:26:6..356 -> "(1 == x)"]
+ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
+ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
 ST1017 shapes/shapes.go:10:6..125: "don't use Yoda conditions" category="" url="" fix "Un-Yoda-fy" [shapes/shapes.go:10:6..125 -> "x == 1"]
 ST1017 shapes/shapes.go:11:6..139: "don't use Yoda conditions" category="" url="" fix "Un-Yoda-fy" [shapes/shapes.go:11:6..139 -> "x == 1+2"]
 ST1017 shapes/shapes.go:12:6..152: "don't use Yoda conditions" category="" url="" fix "Un-Yoda-fy" [shapes/shapes.go:12:6..152 -> "x == -1"]

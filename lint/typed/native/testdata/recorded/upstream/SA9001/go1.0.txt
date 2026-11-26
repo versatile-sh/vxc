@@ -1,1 +1,2 @@
 SA9001 CheckDubiousDeferInChannelRangeLoop/CheckDubiousDeferInChannelRangeLoop.go:6:3..75: "defers in this range loop won't run unless the channel gets closed" category="" url=""
+ST1000 CheckDubiousDeferInChannelRangeLoop/CheckDubiousDeferInChannelRangeLoop.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""

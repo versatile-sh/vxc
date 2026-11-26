@@ -4,3 +4,4 @@ S1019 CheckMakeLenCap/CheckMakeLenCap.go:17:14..371: "should use make(C) instead
 S1019 CheckMakeLenCap/CheckMakeLenCap.go:29:14..563: "should use make(T) instead" category="" url=""
 S1019 CheckMakeLenCap/CheckMakeLenCap.go:4:21..47: "should use make(chan int) instead" category="" url=""
 S1019 CheckMakeLenCap/CheckMakeLenCap.go:8:14..137: "should use make(T) instead" category="" url=""
+ST1000 CheckMakeLenCap/CheckMakeLenCap.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""

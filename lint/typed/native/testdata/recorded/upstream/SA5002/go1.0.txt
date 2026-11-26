@@ -8,3 +8,4 @@ SA5002 CheckInfiniteEmptyLoop/CheckInfiniteEmptyLoop.go:24:2..409: "loop conditi
 SA5002 CheckInfiniteEmptyLoop/CheckInfiniteEmptyLoop.go:31:2..453: "this loop will spin, using 100% CPU" category="" url=""
 SA5002 CheckInfiniteEmptyLoop/CheckInfiniteEmptyLoop.go:31:2..528: "loop condition never changes or has a race condition" category="" url=""
 SA5002 CheckInfiniteEmptyLoop/CheckInfiniteEmptyLoop.go:6:2..62: "this loop will spin, using 100% CPU" category="" url=""
+ST1000 CheckInfiniteEmptyLoop/CheckInfiniteEmptyLoop.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""

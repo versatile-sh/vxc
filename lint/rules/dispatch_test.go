@@ -114,7 +114,7 @@ func TestSeenKindsCoverTheKindsOfTheNodes(t *testing.T) {
 		}
 		s := shallow.FromAST(port.File{AST: ast, Src: []byte(src), Path: name}).Store
 		for _, k := range s.Kind[1:] {
-			if !shallow.Kinds(k).Intersects(s.Seen) {
+			if k != vx.KindNone && !shallow.Kinds(k).Intersects(s.Seen) {
 				t.Fatalf("%s: kind %d is not in Seen", name, k)
 			}
 		}

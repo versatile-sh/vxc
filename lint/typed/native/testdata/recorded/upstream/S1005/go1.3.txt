@@ -1,3 +1,4 @@
+ST1000 CheckUnnecessaryBlank/range.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 wastedassign CheckUnnecessaryBlank/range.go:13:6..0: "assigned to y, but reassigned without using the value" category="" url=""
 wastedassign CheckUnnecessaryBlank/range.go:28:6..0: "assigned to y, but reassigned without using the value" category="" url=""
 wastedassign CheckUnnecessaryBlank/range.go:30:6..0: "assigned to y, but reassigned without using the value" category="" url=""

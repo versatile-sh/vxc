@@ -32,3 +32,11 @@ S1037 shapes/shapes.go:29:2..354: "should use time.Sleep instead of elaborate wa
 S1037 shapes/shapes.go:32:2..392: "should use time.Sleep instead of elaborate way of sleeping" category="" url="" fix "Use time.Sleep" [shapes/shapes.go:32:2..418 -> "time.Sleep(d)"]
 S1037 shapes/shapes.go:72:2..840: "should use time.Sleep instead of elaborate way of sleeping" category="" url=""
 S1037 shapes/shapes.go:77:3..894: "should use time.Sleep instead of elaborate way of sleeping" category="" url="" fix "Use time.Sleep" [shapes/shapes.go:77:3..924 -> "time.Sleep(d)"]
+ST1000 shapes/dot.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
+ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
+ST1000 shapes/moved.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
+ST1000 shapes/review.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
+ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
+ST1000 time/time.go:1:1..12: "at least one file in a package should have a package comment" category="" url=""
+ST1001 shapes/dot.go:3:8..31: "should not use dot imports" category="" url=""
+ST1019 shapes/shapes.go:4:2..32: "package \"time\" is being imported more than once" category="" url="" related shapes/shapes.go:5:2..43 "other import of \"time\""

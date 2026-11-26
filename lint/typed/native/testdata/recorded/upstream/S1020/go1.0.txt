@@ -2,3 +2,4 @@ S1020 CheckAssertNotNil/LintAssertNotNil.go:15:3..410: "when ok is true, i can't
 S1020 CheckAssertNotNil/LintAssertNotNil.go:20:3..590: "when ok is true, i can't be nil" category="" url=""
 S1020 CheckAssertNotNil/LintAssertNotNil.go:4:2..92: "when ok is true, i can't be nil" category="" url=""
 S1020 CheckAssertNotNil/LintAssertNotNil.go:6:2..181: "when ok is true, i can't be nil" category="" url=""
+ST1000 CheckAssertNotNil/LintAssertNotNil.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""

@@ -1,0 +1,1 @@
+ST1001 CheckDotImports/CheckDotImports.go:4:8..46: "should not use dot imports" category="" url=""

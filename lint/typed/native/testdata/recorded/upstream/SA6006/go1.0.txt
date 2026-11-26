@@ -1,0 +1,4 @@
+SA6006 CheckByteSliceInIOWriteString/CheckByteSliceInIOWriteString.go:13:2..186: "use io.Writer.Write instead of converting from []byte to string to use io.WriteString" category="" url=""
+SA6006 CheckByteSliceInIOWriteString/CheckByteSliceInIOWriteString.go:16:2..288: "use io.Writer.Write instead of converting from []byte to string to use io.WriteString" category="" url=""
+SA6006 CheckByteSliceInIOWriteString/CheckByteSliceInIOWriteString.go:9:2..87: "use io.Writer.Write instead of converting from []byte to string to use io.WriteString" category="" url=""
+ST1000 CheckByteSliceInIOWriteString/CheckByteSliceInIOWriteString.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""

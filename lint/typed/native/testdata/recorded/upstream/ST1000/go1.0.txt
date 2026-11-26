@@ -1,0 +1,3 @@
+ST1000 CheckPackageComment-1/CheckPackageComment-1.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+ST1000 CheckPackageComment-2/CheckPackageComment-2.go:1:1..74: "package comment should be of the form \"Package pkg...\"" category="" url=""
+ST1000 CheckPackageComment-6/CheckPackageComment-6.go:1:1..65: "package comment should be of the form \"Package pkg...\"" category="" url=""

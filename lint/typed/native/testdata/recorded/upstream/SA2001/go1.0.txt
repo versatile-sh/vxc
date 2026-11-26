@@ -8,4 +8,5 @@ SA2001 CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:67:2..857: "empty 
 SA2001 CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:75:2..971: "empty critical section" category="" url=""
 SA2001 CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:83:2..1092: "empty critical section" category="" url=""
 SA2001 CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:8:2..80: "empty critical section" category="" url=""
+ST1000 CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 wastedassign CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:51:2..0: "assigned to i, but never used afterwards" category="" url=""

@@ -1,2 +1,7 @@
 SA3000 CheckTestMainExit-1/CheckTestMainExit-1.go:5:1..103: "TestMain should call os.Exit to set exit code" category="" url=""
 SA3000 CheckTestMainExit-4/CheckTestMainExit-4.go:10:1..200: "TestMain should call os.Exit to set exit code" category="" url=""
+ST1000 CheckTestMainExit-1/CheckTestMainExit-1.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+ST1000 CheckTestMainExit-2/CheckTestMainExit-2.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+ST1000 CheckTestMainExit-3/CheckTestMainExit-3.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+ST1000 CheckTestMainExit-4/CheckTestMainExit-4.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+ST1000 CheckTestMainExit-5/CheckTestMainExit-5.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""

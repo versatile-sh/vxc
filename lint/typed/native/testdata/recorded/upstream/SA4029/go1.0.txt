@@ -1,5 +1,6 @@
 SA4029 CheckIneffectiveSort/CheckIneffectiveSort.go:10:2..122: "sort.StringSlice is a type, not a function, and sort.StringSlice(a) doesn't sort your values; consider using sort.Strings instead" category="" url="" fix "Replace with call to sort.Strings" [CheckIneffectiveSort/CheckIneffectiveSort.go:10:2..122 -> "sort.Strings(a)"]
 SA4029 CheckIneffectiveSort/CheckIneffectiveSort.go:11:2..229: "sort.Float64Slice is a type, not a function, and sort.Float64Slice(b) doesn't sort your values; consider using sort.Float64s instead" category="" url="" fix "Replace with call to sort.Float64s" [CheckIneffectiveSort/CheckIneffectiveSort.go:11:2..229 -> "sort.Float64s(b)"]
+ST1000 CheckIneffectiveSort/CheckIneffectiveSort.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 wastedassign CheckIneffectiveSort/CheckIneffectiveSort.go:10:2..0: "assigned to a, but never used afterwards" category="" url=""
 wastedassign CheckIneffectiveSort/CheckIneffectiveSort.go:11:2..0: "assigned to b, but never used afterwards" category="" url=""
 wastedassign CheckIneffectiveSort/CheckIneffectiveSort.go:12:2..0: "assigned to c, but never used afterwards" category="" url=""

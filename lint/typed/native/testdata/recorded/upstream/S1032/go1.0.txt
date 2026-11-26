@@ -5,3 +5,4 @@ S1032 CheckSortHelpers/LintSortHelpers.go:52:2..859: "should use sort.Ints(...) 
 S1032 CheckSortHelpers/LintSortHelpers.go:53:2..910: "should use sort.Ints(...) instead of sort.Sort(sort.IntSlice(...))" category="" url=""
 S1032 CheckSortHelpers/LintSortHelpers.go:59:3..1002: "should use sort.Ints(...) instead of sort.Sort(sort.IntSlice(...))" category="" url=""
 S1032 CheckSortHelpers/LintSortHelpers.go:65:2..1093: "should use sort.Ints(...) instead of sort.Sort(sort.IntSlice(...))" category="" url=""
+ST1000 CheckSortHelpers/LintSortHelpers.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""

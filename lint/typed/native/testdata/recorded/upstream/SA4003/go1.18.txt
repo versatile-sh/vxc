@@ -13,3 +13,4 @@ SA4003 CheckExtremeComparison/CheckExtremeComparison.go:55:6..1404: "every value
 SA4003 CheckExtremeComparison/CheckExtremeComparison.go:56:6..1457: "no value of type T is less than 0" category="" url=""
 SA4003 CheckExtremeComparison/CheckExtremeComparison.go:6:6..73: "every value of type T is >= 0" category="" url=""
 SA4003 CheckExtremeComparison/CheckExtremeComparison.go:7:6..126: "no value of type T is less than 0" category="" url=""
+ST1000 CheckExtremeComparison/CheckExtremeComparison.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""

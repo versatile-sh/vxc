@@ -1,0 +1,11 @@
+SA9004 shapes/gen.go:6:2..79: "only the first constant in this group has an explicit type" category="" url="" fix "Add type to all constants in group" [shapes/gen.go:7:2..94 -> "Gen2 Enum = 2"]
+SA9004 shapes/shapes.go:106:2..859: "only the first constant in this group has an explicit type" category="" url="" fix "Add type to all constants in group" [shapes/shapes.go:107:2..876 -> "TT string = \"b\""]
+SA9004 shapes/shapes.go:12:2..97: "only the first constant in this group has an explicit type" category="" url="" fix "Add type to all constants in group" [shapes/shapes.go:13:2..109 -> "E Enum = 2"]
+SA9004 shapes/shapes.go:26:2..180: "only the first constant in this group has an explicit type" category="" url="" fix "Add type to all constants in group" [shapes/shapes.go:27:2..193 -> "L Enum = -2"] [shapes/shapes.go:28:2..206 -> "M Enum = +3"]
+SA9004 shapes/shapes.go:48:2..358: "only the first constant in this group has an explicit type" category="" url="" fix "Add type to all constants in group" [shapes/shapes.go:49:2..372 -> "V Enum = 'v'"] [shapes/shapes.go:50:2..386 -> "W Enum = 2.0"]
+SA9004 shapes/shapes.go:59:2..454: "only the first constant in this group has an explicit type" category="" url="" fix "Add type to all constants in group" [shapes/shapes.go:60:2..476 -> "BB Enum = 2"] [shapes/shapes.go:61:2..499 -> "CC Enum = 3"]
+SA9004 shapes/shapes.go:6:2..50: "only the first constant in this group has an explicit type" category="" url="" fix "Add type to all constants in group" [shapes/shapes.go:7:2..62 -> "B Enum = 2"] [shapes/shapes.go:8:2..74 -> "C Enum = 3"]
+SA9004 shapes/shapes.go:81:2..661: "only the first constant in this group has an explicit type" category="" url="" fix "Add type to all constants in group" [shapes/shapes.go:82:2..677 -> "KK uint8 = 300"]
+SA9004 shapes/shapes.go:89:3..737: "only the first constant in this group has an explicit type" category="" url="" fix "Add type to all constants in group" [shapes/shapes.go:90:3..751 -> "NN Enum = 2"]
+ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
+ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""

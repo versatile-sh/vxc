@@ -8,3 +8,5 @@ SA9009 shapes/shapes.go:56:1..462: "ineffectual compiler directive due to extran
 SA9009 shapes/shapes.go:5:1..67: "ineffectual compiler directive due to extraneous space: \"// go:linkname bad1 runtime.bad1\"" category="" url=""
 SA9009 shapes/shapes.go:7:1..83: "ineffectual compiler directive due to extraneous space: \"//\\tgo:noinline\"" category="" url=""
 SA9009 shapes/shapes.go:9:1..99: "ineffectual compiler directive due to extraneous space: \"//  go:embed x\"" category="" url=""
+ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
+ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""

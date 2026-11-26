@@ -4,6 +4,7 @@ QF1011 a/a.go:148:8..3023: "could omit type int from declaration; it will be inf
 S1023 a/a.go:117:2..2662: "redundant return statement" category="" url=""
 S1023 a/a.go:130:2..2772: "redundant return statement" category="" url=""
 S1023 a/a.go:143:2..2965: "redundant return statement" category="" url=""
+ST1000 a/a.go:1:1..9: "at least one file in a package should have a package comment" category="" url=""
 unparam a/a.go:156:12..0: "foo - result 0 (error) is always nil" category="" url=""
 unparam a/a.go:23:18..0: "noUseParams - params is unused" category="" url=""
 unparam a/a.go:29:19..0: "f - result 0 (int) is always 0" category="" url=""

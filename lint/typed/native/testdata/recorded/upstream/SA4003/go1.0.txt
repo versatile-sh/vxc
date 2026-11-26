@@ -20,3 +20,5 @@ SA4003 CheckExtremeComparison/CheckExtremeComparison.go:53:6..1826: "no value of
 SA4003 CheckExtremeComparison/CheckExtremeComparison.go:54:6..1907: "no value of type uint8 is greater than math.MaxUint8" category="" url=""
 SA4003 CheckExtremeComparison/CheckExtremeComparison64.go:13:6..281: "no value of type uint is greater than math.MaxUint64" category="" url=""
 SA4003 CheckExtremeComparison/CheckExtremeComparison64.go:14:6..369: "no value of type int is greater than math.MaxInt64" category="" url=""
+ST1000 CheckExtremeComparison/CheckExtremeComparison.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+ST1000 CheckExtremeComparison/CheckExtremeComparison64.go:4:1..201: "at least one file in a package should have a package comment" category="" url=""

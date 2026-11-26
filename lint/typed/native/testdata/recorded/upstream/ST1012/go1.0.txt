@@ -1,0 +1,5 @@
+ST1012 CheckErrorVarNames/CheckErrorVarNames.go:10:2..71: "error var foo should have name of the form errFoo" category="" url=""
+ST1012 CheckErrorVarNames/CheckErrorVarNames.go:12:2..213: "error var qux should have name of the form errFoo" category="" url=""
+ST1012 CheckErrorVarNames/CheckErrorVarNames.go:12:7..219: "error var fisk should have name of the form errFoo" category="" url=""
+ST1012 CheckErrorVarNames/CheckErrorVarNames.go:13:2..407: "error var abc should have name of the form errFoo" category="" url=""
+ST1012 CheckErrorVarNames/CheckErrorVarNames.go:18:5..575: "error var wrong should have name of the form errFoo" category="" url=""

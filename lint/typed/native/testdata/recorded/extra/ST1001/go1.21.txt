@@ -1,0 +1,8 @@
+ST1000 conf/conf.go:1:1..12: "at least one file in a package should have a package comment" category="" url=""
+ST1000 lib/lib.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
+ST1000 shapes/moved.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
+ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
+ST1001 conf/conf.go:6:2..65: "should not use dot imports" category="" url=""
+ST1001 shapes/shapes.go:4:2..45: "should not use dot imports" category="" url=""
+ST1001 shapes/shapes.go:5:2..54: "should not use dot imports" category="" url=""

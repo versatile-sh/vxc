@@ -14,3 +14,5 @@ SA9010 shapes/shapes.go:43:2..1260: "deferred return function not called" catego
 SA9010 shapes/shapes.go:44:2..1306: "deferred return function not called" category="" url=""
 SA9010 shapes/shapes.go:45:2..1351: "deferred return function not called" category="" url=""
 SA9010 shapes/shapes.go:47:2..1405: "deferred return function not called" category="" url=""
+ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
+ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
