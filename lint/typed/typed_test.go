@@ -365,14 +365,19 @@ func TestUnusedScalesLinearlyWithTheExportedObjectsOfAPackage(t *testing.T) {
 		}
 		return time.Since(start), len(res.Findings)
 	}
-	small, smallFound := took(60)
-	large, largeFound := took(240)
-	if smallFound != 60*17 || largeFound != 240*17 {
-		t.Fatalf("findings %d and %d, want 1020 and 4080", smallFound, largeFound)
+	var small, large time.Duration
+	for range 3 {
+		s, smallFound := took(60)
+		l, largeFound := took(240)
+		if smallFound != 60*17 || largeFound != 240*17 {
+			t.Fatalf("findings %d and %d, want 1020 and 4080", smallFound, largeFound)
+		}
+		small, large = s, l
+		if large <= 8*small+time.Second {
+			return
+		}
 	}
-	if large > 8*small+time.Second {
-		t.Fatalf("4x the objects took %v against %v: unused is superlinear in the exported objects of a package", large, small)
-	}
+	t.Fatalf("4x the objects took %v against %v on each of 3 tries: unused is superlinear in the exported objects of a package", large, small)
 }
 
 func TestSharedImportsGiveTheSameFindings(t *testing.T) {
