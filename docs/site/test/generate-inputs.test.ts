@@ -9,7 +9,7 @@ const covered = (path: string) => inputs.some((input) => input.test(path));
 describe("generate.inputs", () => {
   test("covers every repository file the generator reads, so the drift check runs when one changes", () => {
     const generator = readFileSync(join(site, "scripts/generate.ts"), "utf8");
-    const read = [...generator.matchAll(/(?:read\(|join\(repo, |const path = )["`]([^"`]+)["`]|"\.\/([^"]+)"/g)].map((m) => (m[1] ?? m[2]!).replace(/\$\{[^}]+\}/g, "x"));
+    const read = [...generator.matchAll(/(?:read\(|join\(repo, |const path = )["`]([^"`]+)["`]|from "\.\/([^"]+)"/g)].map((m) => (m[1] ?? `docs/site/scripts/${m[2]}.ts`).replace(/\$\{[^}]+\}/g, "x"));
     expect(read.length).toBeGreaterThan(10);
     expect(read.filter((path) => !covered(path))).toEqual([]);
   });

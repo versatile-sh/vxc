@@ -1,0 +1,11 @@
+{
+  "unreleased": "Não lançado",
+  "sections": {
+    "Added": "Adicionado",
+    "Changed": "Alterado",
+    "Deprecated": "Descontinuado",
+    "Removed": "Removido",
+    "Fixed": "Corrigido",
+    "Security": "Segurança"
+  }
+}

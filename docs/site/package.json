@@ -4,10 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun scripts/assets.ts && react-router dev --port 3012",
+    "dev": "bun scripts/assets.ts && bun scripts/changes.ts partials && react-router dev --port 3012",
     "generate": "bun scripts/generate.ts",
     "headline": "bun scripts/headline.ts",
-    "build": "bun scripts/assets.ts && react-router build && bun scripts/postbuild.ts",
+    "build": "bun scripts/assets.ts && bun scripts/changes.ts partials && react-router build && bun scripts/postbuild.ts",
     "start": "bun src/main.ts",
     "i18n:status": "bun scripts/i18n.ts status",
     "i18n:check": "bun scripts/i18n.ts check",

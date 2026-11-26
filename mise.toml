@@ -135,6 +135,11 @@ run = "tools/site-drift.sh"
 description = "Before merging a pull request: merge it into the current base tip, build every module there and lint it when Go changed, and run the docs site gate there when it touches the site or a source of it; a change to the site's interface also needs a passing site:verify report for its head. Writes <git common dir>/pre-merge check/<head>.json: mise run build:all -- [<pr>], or -- --head <rev> [--base <rev>]"
 run = "tools/pre-merge check.sh"
 
+[tasks."changes:check"]
+description = "Changelog gate: a pull request adds a changes/ fragment instead of editing the Unreleased section of CHANGELOG.md or the releases pages, and every fragment parses; against the merge base with origin/main"
+dir = "docs/site"
+run = "bun scripts/changes.ts check"
+
 [tasks."site:verify"]
 description = "Build docs/site at HEAD, serve it and check it in a real browser with agent-browser: screenshots at 375 and 1440 wide in light and dark, scroll to the bottom, every tab selectable, no console errors, on / and /docs/guide or the pages in SITE_VERIFY_PAGES; report and screenshots in <git common dir>/site-verify/<HEAD>/"
 run = "tools/site-verify.sh"
@@ -240,6 +245,7 @@ run = [
   "node docs/benchmarks/src/verdicts.mjs --check",
   "node docs/benchmarks/src/build-report.mjs && git diff --exit-code docs/benchmarks/index.html",
   { task = "site:check" },
+  { task = "changes:check" },
   { task = "semgrep" },
   { task = "bench:verdict" },
 ]
