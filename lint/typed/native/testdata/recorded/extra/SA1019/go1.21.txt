@@ -170,6 +170,7 @@ ST1020 lib/lib.go:38:1..631: "comment on exported function Upper should be of th
 ST1021 lib/lib.go:103:2..1619: "comment on exported type G2 should be of the form \"G2 ...\" (with optional leading article)" category="" url=""
 ST1021 lib/lib.go:107:1..1655: "comment on exported type Alias should be of the form \"Alias ...\" (with optional leading article)" category="" url=""
 ST1021 lib/lib.go:41:1..671: "comment on exported type T should be of the form \"T ...\" (with optional leading article)" category="" url=""
+funlen use/use.go:13:6..0: "Function 'selectors' has too many statements (62 > 40)" category="" url=""
 varnamelen use/use.go:108:12..0: "parameter name 'a' is too short for the scope of its usage" category="" url=""
 varnamelen use/use.go:108:32..0: "parameter name 'e' is too short for the scope of its usage" category="" url=""
 varnamelen use/use.go:108:42..0: "parameter name 'p' is too short for the scope of its usage" category="" url=""

@@ -41,5 +41,6 @@ SA4026 shapes/shapes.go:62:7..1003: "in Go, the floating-point expression 'float
 SA4026 shapes/shapes.go:65:18..1042: "in Go, the floating-point literal '-0.0' is the same as '0.0', it does not produce a negative zero" category="" url="" fix "Use math.Copysign to create negative zero" [shapes/shapes.go:65:18..1042 -> "math.Copysign(0, -1)"]
 SA4026 shapes/shapes.go:67:14..1068: "in Go, the floating-point expression 'float64(-0)' is the same as 'float64(0)', it does not produce a negative zero" category="" url="" fix "Use math.Copysign to create negative zero" [shapes/shapes.go:67:14..1068 -> "math.Copysign(0, -1)"]
 ST1000 shapes/shapes.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
+funlen shapes/shapes.go:9:6..0: "Function 'zeros' has too many statements (46 > 40)" category="" url=""
 varnamelen shapes/shapes.go:48:6..0: "variable name 'x' is too short for the scope of its usage" category="" url=""
 wastedassign shapes/shapes.go:48:6..0: "assigned to x, but reassigned without using the value" category="" url=""

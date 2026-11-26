@@ -44,6 +44,7 @@ ST1000 shapes/shadow.go:1:1..14: "at least one file in a package should have a p
 ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
 ST1001 shapes/dot.go:3:8..36: "should not use dot imports" category="" url=""
 ST1019 shapes/shapes.go:4:2..37: "package \"math/rand\" is being imported more than once" category="" url="" related shapes/shapes.go:5:2..53 "other import of \"math/rand\""
+funlen shapes/shapes.go:20:6..0: "Function 'calls' has too many statements (45 > 40)" category="" url=""
 varnamelen shapes/shapes.go:20:12..0: "parameter name 'r' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:20:26..0: "parameter name 'rv' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:20:40..0: "parameter name 'r2' is too short for the scope of its usage" category="" url=""

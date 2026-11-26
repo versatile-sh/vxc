@@ -1,5 +1,6 @@
 ST1000 runtime/dep/dep.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 ST1000 runtime/runtime.go:1:1..15: "at least one file in a package should have a package comment" category="" url=""
 ST1000 twice/a.go:1:1..13: "at least one file in a package should have a package comment" category="" url=""
+funlen runtime/runtime.go:262:6..0: "Function 'calls' has too many statements (88 > 40)" category="" url=""
 unparam runtime/runtime.go:16:27..0: "(target).neverTarget - x always receives 1" category="" url=""
 unparam runtime/runtime.go:16:34..0: "(target).neverTarget - result 0 (int) is never used" category="" url=""
