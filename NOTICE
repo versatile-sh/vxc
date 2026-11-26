@@ -276,3 +276,8 @@ the first with the expectation notes rewritten. The reports, messages and positi
 checker finds what it checks: the composite-literal keys, the parameters, results and type parameters of the functions and
 the type-switch assignments are looked up in sets built during one walk, and the name of a type is built once per type.
 The licence text is in lint/typed/native/varnamelen/LICENSE.
+
+lint/typed/native/interfacebloat/ is the interfacebloat analyzer of github.com/sashamelentyev/interfacebloat v1.1.0
+(https://github.com/sashamelentyev/interfacebloat), MIT License, Copyright (c) 2022 Sasha Melentyev, and
+lint/typed/native/testdata/upstream/interfacebloat/ is its pkg/analyzer/testdata/src/a with the expectation notes rewritten.
+The reports, messages and positions are unchanged. The licence text is in lint/typed/native/interfacebloat/LICENSE.
