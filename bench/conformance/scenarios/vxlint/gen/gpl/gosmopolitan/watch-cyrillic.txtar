@@ -1,0 +1,39 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: gpl-parity read-through
+summary: setting gosmopolitan/watch-cyrillic
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gosmopolitan]
+  settings:
+    gosmopolitan:
+      watch-for-scripts:
+        - Cyrillic
+  exclusions:
+    generated: disable
+output:
+  formats:
+    text:
+      path: stdout
+      print-issued-lines: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- a.go --
+package m
+
+import "time"
+
+var han = "中文"
+var cyr = "привет"
+var loc = time.Local
+
+func F() string { return han + cyr }

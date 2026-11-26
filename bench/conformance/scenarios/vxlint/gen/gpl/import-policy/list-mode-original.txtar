@@ -1,0 +1,42 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: gpl-parity read-through
+summary: setting import-policy/list-mode-original
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [depguard]
+  settings:
+    depguard:
+      rules:
+        main:
+          deny:
+            - pkg: log
+              desc: no log
+  exclusions:
+    generated: disable
+output:
+  formats:
+    text:
+      path: stdout
+      print-issued-lines: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- a.go --
+package m
+
+import (
+	"fmt"
+	"log"
+	_ "github.com/n"
+)
+
+func F() { fmt.Println(log.Prefix()) }

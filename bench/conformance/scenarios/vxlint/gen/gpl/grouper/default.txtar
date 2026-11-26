@@ -1,0 +1,49 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: gpl-parity read-through
+summary: setting grouper/default
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [grouper]
+  settings:
+    grouper: {}
+  exclusions:
+    generated: disable
+output:
+  formats:
+    text:
+      path: stdout
+      print-issued-lines: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- a.go --
+package m
+
+import "fmt"
+import "strings"
+
+const A = 1
+const B = 2
+
+type T int
+type U int
+
+var X = 1
+var Y = 2
+
+var (
+	Z = 3
+)
+
+func F() {
+	fmt.Println(strings.ToUpper("x"), A+B, T(U(2)), X+Y+Z)
+}
