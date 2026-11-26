@@ -24,6 +24,33 @@ import (
 
 var update = flag.Bool("update", false, "record what the hosted analyzers report on the test data")
 
+// TestMain moves the user cache directory off the temporary one: staticcheck treats a file under it as Go build cache
+// and reads no staticcheck.conf for it.
+func TestMain(m *testing.M) {
+	os.Exit(runPinned(m))
+}
+
+func runPinned(m *testing.M) int {
+	cache, err := os.UserCacheDir()
+	if err != nil || !strings.HasPrefix(os.TempDir(), cache) {
+		return m.Run()
+	}
+	if os.Getenv("GOCACHE") == "" {
+		if err := os.Setenv("GOCACHE", filepath.Join(cache, "go-build")); err != nil {
+			panic(err)
+		}
+	}
+	dir, err := os.MkdirTemp("", "vxc-cache-")
+	if err != nil {
+		panic(err)
+	}
+	defer os.RemoveAll(dir)
+	if err := os.Setenv("XDG_CACHE_HOME", dir); err != nil {
+		panic(err)
+	}
+	return m.Run()
+}
+
 var hosted = func() map[string]*analysis.Analyzer {
 	m := map[string]*analysis.Analyzer{}
 	for name, a := range typed.Registry {
