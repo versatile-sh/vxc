@@ -1,0 +1,13 @@
+version: "2"
+linters:
+  default: none
+  enable: [gochecknoinits, govet, staticcheck]
+output:
+  formats:
+    text:
+      path: stdout
+      print-issued-lines: false
+      print-linter-name: false
+      colors: false
+  show-stats: false
+  sort-order: [file]

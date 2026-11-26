@@ -91,7 +91,7 @@ func TestHostedIdentity(t *testing.T) {
 			if exit != "" {
 				wantExit = exit
 			}
-			code := app.Tool{Host: typedhost.Host{}}.Main("vxlint", []string{"-delegate=false", "-no-cache", "."}, &out, &errOut)
+			code := app.Tool{Host: typedhost.Host{}}.Main("vxlint", []string{"-format", "text", "-delegate=false", "-no-cache", "."}, &out, &errOut)
 			if strconv.Itoa(code) != wantExit {
 				t.Fatalf("vxlint exit %d, golangci-lint %s:\n%s", code, wantExit, errOut.String())
 			}

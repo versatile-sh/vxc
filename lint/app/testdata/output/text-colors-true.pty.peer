@@ -1,0 +1,22 @@
+[1ma/a.go:8[22m:1: [31mdon't use `init` function[0m (gochecknoinits)
+func init() {}
+[33m^[0m
+[1mb/b.go:5[22m:1: [31mdon't use `init` function[0m (gochecknoinits)
+func init() {}
+[33m^[0m
+[1msub/c/c.go:3[22m:1: [31mdon't use `init` function[0m (gochecknoinits)
+func init() {}
+[33m^[0m
+[1ma/a.go:11[22m:14: [31mprintf: fmt.Printf format %d has arg "x" of wrong type string[0m (govet)
+	fmt.Printf("%d\n", "x")
+	            [33m^[0m
+[1mb/b.go:8[22m:14: [31mprintf: fmt.Printf format %s has arg 1 of wrong type int[0m (govet)
+	fmt.Printf("%s\n", 1)
+	            [33m^[0m
+[1ma/a.go:12[22m:9: [31mST1005: error strings should not end with punctuation or newlines[0m (staticcheck)
+	return errors.New("Bad thing.")
+	       [33m^[0m
+6 issues:
+* gochecknoinits: 3
+* govet: 2
+* staticcheck: 1

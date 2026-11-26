@@ -50,7 +50,7 @@ func TestGeneratedModesMatchGolangciLint(t *testing.T) {
 			}
 			write(t, dir, files)
 			var out, errOut bytes.Buffer
-			if err := (app.Tool{Host: typedhost.Host{}}).Lint([]string{"-no-cache", "-delegate=false", dir}, &out, &errOut); failed(err) {
+			if err := (app.Tool{Host: typedhost.Host{}}).Lint([]string{"-format", "text", "-no-cache", "-delegate=false", dir}, &out, &errOut); failed(err) {
 				t.Fatalf("%v: %s", err, errOut.String())
 			}
 			recorded, err := os.ReadFile(filepath.Join("testdata", "generated", "golangci-"+mode+".txt"))
@@ -83,7 +83,7 @@ func TestARunWithFindingsOnlyInGeneratedFilesPasses(t *testing.T) {
 		}
 		write(t, dir, files)
 		var out, errOut bytes.Buffer
-		if err := (app.Tool{Host: typedhost.Host{}}).Lint([]string{"-no-cache", "-delegate=false", dir}, &out, &errOut); err != nil || out.Len() > 0 {
+		if err := (app.Tool{Host: typedhost.Host{}}).Lint([]string{"-format", "text", "-no-cache", "-delegate=false", dir}, &out, &errOut); err != nil || out.Len() > 0 {
 			t.Errorf("%s: err %v, output %q, want exit 0 and no finding", mode, err, out.String())
 		}
 	}

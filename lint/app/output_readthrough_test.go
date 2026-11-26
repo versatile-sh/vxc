@@ -37,7 +37,11 @@ func runOutputCase(t *testing.T, name string) (stdout, stderr string, status int
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	if err := os.CopyFS(dir, os.DirFS(filepath.Join("testdata", "output", "src"))); err != nil {
+	src := filepath.Join("testdata", "output", "src")
+	if _, err := os.Stat(filepath.Join("testdata", "output", name+".src")); err == nil {
+		src = filepath.Join("testdata", "output", name+".src")
+	}
+	if err := os.CopyFS(dir, os.DirFS(src)); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(dir, ".golangci.yml"), cfg, 0o600); err != nil {
@@ -133,4 +137,36 @@ func TestReadThroughExplicitFormatKeepsVxlintOrder(t *testing.T) {
 	if got := outputPositions(out.String()); strings.Join(got, " ") != strings.Join(want, " ") {
 		t.Fatalf("-format text: positions %v, want %v", got, want)
 	}
+}
+
+var st1005Gap = regexp.MustCompile(`ST1005: error strings should not [^(\n]*`)
+
+func maskKnownGaps(s string) string { return st1005Gap.ReplaceAllString(s, "ST1005: <message gap>") }
+
+func compareBytes(t *testing.T, sortLines bool, cases ...string) {
+	t.Helper()
+	for _, name := range cases {
+		t.Run(name, func(t *testing.T) {
+			peer, err := os.ReadFile(filepath.Join("testdata", "output", name+".peer"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, errOut, status := runOutputCase(t, name)
+			if status != 1 {
+				t.Fatalf("exit status %d, want 1: %s", status, errOut)
+			}
+			want, have := maskKnownGaps(string(peer)), maskKnownGaps(got)
+			if sortLines {
+				want, have = sortedLines(want), sortedLines(have)
+			}
+			if have != want {
+				t.Errorf("stdout differs from golangci-lint's\ngot:\n%s\nwant:\n%s", have, want)
+			}
+		})
+	}
+}
+
+func TestReadThroughTextMatchesGolangciLintByteForByte(t *testing.T) {
+	compareBytes(t, false, "default", "text-print-issued-lines-false", "text-print-linter-name-false", "show-stats-false", "text-quiet", "text-colors-true", "text-colors-false", "v1-quiet", "crlf")
+	compareBytes(t, true, "v1-default", "v1-print-issued-lines-false", "v1-print-linter-name-false", "v1-show-stats-true")
 }

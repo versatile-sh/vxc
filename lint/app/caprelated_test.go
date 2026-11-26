@@ -40,7 +40,7 @@ func TestMaxIssuesPerLinterCutsRelatedEntriesInEmissionOrder(t *testing.T) {
 			write(t, dir, map[string]string{"go.mod": "module example.com/rel\n\ngo 1.22\n", "p/a.go": capRelatedSrc, ".golangci.yml": cfg})
 			t.Chdir(dir)
 			var out, errOut strings.Builder
-			err := app.Tool{Host: typedhost.Host{}}.Lint([]string{"-delegate=false", "-no-cache", "."}, &out, &errOut)
+			err := app.Tool{Host: typedhost.Host{}}.Lint([]string{"-format", "text", "-delegate=false", "-no-cache", "."}, &out, &errOut)
 			if failed(err) {
 				t.Fatalf("vxlint: %v\n%s", err, errOut.String())
 			}
@@ -82,7 +82,7 @@ func TestDefaultCapKeepsTheSameEntriesAsThePeer(t *testing.T) {
 	write(t, dir, map[string]string{"go.mod": "module example.com/rel\n\ngo 1.22\n", "p/a.go": src, ".golangci.yml": cfg})
 	t.Chdir(dir)
 	var out, errOut strings.Builder
-	if err := (app.Tool{Host: typedhost.Host{}}).Lint([]string{"-delegate=false", "-no-cache", "."}, &out, &errOut); failed(err) {
+	if err := (app.Tool{Host: typedhost.Host{}}).Lint([]string{"-format", "text", "-delegate=false", "-no-cache", "."}, &out, &errOut); failed(err) {
 		t.Fatalf("vxlint: %v\n%s", err, errOut.String())
 	}
 	var got, peer []string

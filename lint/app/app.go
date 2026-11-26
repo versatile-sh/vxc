@@ -251,7 +251,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	res.Findings = capPerLinter(capSameText(res.Findings, cfg), cfg)
 	res.Findings = golangciOrder(res.Findings, deleg, fs)
 	if !*count {
-		if err := output.WriteWith(out, *format, res.Findings, outputMeta()); err != nil {
+		if err := writeFindings(out, *format, res.Findings, deleg, fs); err != nil {
 			return err
 		}
 	}

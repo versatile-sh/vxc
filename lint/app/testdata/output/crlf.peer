@@ -1,0 +1,9 @@
+a.go:5:1: don't use `init` function (gochecknoinits)
+func init() {}
+^
+a.go:8:14: printf: fmt.Printf format %d has arg "x" of wrong type string (govet)
+	fmt.Printf("%d\n", "x")
+	            ^
+2 issues:
+* gochecknoinits: 1
+* govet: 1
