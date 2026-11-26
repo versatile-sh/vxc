@@ -341,7 +341,7 @@
    "default": true,
    "deprecated": false,
    "uses": 319,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed errcheck",
    "note": "golangci-lint settings read through `typed-options`"
   },

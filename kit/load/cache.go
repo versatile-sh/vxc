@@ -21,9 +21,9 @@ const cacheMagic = "vxc-load-2"
 
 const racyWindow = 2 * time.Second
 
-func (l *loader) cacheKey(dir string) (cache.Key, bool) {
-	if l.cfg.CacheDir == "" {
-		return cache.Key{}, false
+func (l *loader) cacheKey(dir string) (id, fp cache.Key, ok bool) {
+	if l.idx == nil {
+		return id, fp, false
 	}
 	h := sha256.New()
 	for _, s := range []string{cacheMagic, runtime.Version(), l.cfg.GoVersion, dir, l.ctx.GOOS, l.ctx.GOARCH, strconv.FormatBool(l.ctx.CgoEnabled),
@@ -31,10 +31,15 @@ func (l *loader) cacheKey(dir string) (cache.Key, bool) {
 		h.Write([]byte(s))
 		h.Write([]byte{0})
 	}
-	if !l.immutable(dir) && !fingerprint(h, l.entries(dir), wallclock.Now().Add(-racyWindow)) {
-		return cache.Key{}, false
+	copy(id[:], h.Sum(nil))
+	if !l.immutable(dir) {
+		f := sha256.New()
+		if !fingerprint(f, l.entries(dir), wallclock.Now().Add(-racyWindow)) {
+			return id, fp, false
+		}
+		copy(fp[:], f.Sum(nil))
 	}
-	return cache.Key(h.Sum(nil)), true
+	return id, fp, true
 }
 
 func (l *loader) immutable(dir string) bool {
@@ -69,7 +74,7 @@ func cachedLists(p *Package, info *sourceInfo) []*[]string {
 		&info.embeds, &info.testEmbeds, &info.xtestEmbeds}
 }
 
-func writeCache(store cache.Store, k cache.Key, p *Package, info *sourceInfo) {
+func writeCache(idx *index, id, fp cache.Key, p *Package, info *sourceInfo) {
 	errText := ""
 	if p.Err != nil {
 		errText = p.Err.Error()
@@ -87,12 +92,12 @@ func writeCache(store cache.Store, k cache.Key, p *Package, info *sourceInfo) {
 		}
 		fields = append(fields, strings.Join(*list, "\x00"))
 	}
-	_ = store.Put(k, []byte(strings.Join(fields, "\n")))
+	idx.put(id, fp, []byte(strings.Join(fields, "\n")))
 }
 
-func readCache(store cache.Store, k cache.Key, p *Package) (*sourceInfo, bool) {
-	data, ok, err := store.Get(k)
-	if !ok || err != nil {
+func readCache(idx *index, id, fp cache.Key, p *Package) (*sourceInfo, bool) {
+	data, ok := idx.get(id, fp)
+	if !ok {
 		return nil, false
 	}
 	info := &sourceInfo{}

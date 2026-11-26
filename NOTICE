@@ -197,3 +197,12 @@ module's files only.
 github.com/mitchellh/mapstructure v1.5.0 (https://github.com/mitchellh/mapstructure), MIT License, Copyright (c) 2013 Mitchell
 Hashimoto, is linked unmodified into lint/typedapi, which reads the linters.settings of a hosted linter with it, as
 golangci-lint reads them.
+
+lint/typed/native/errcheck/ is the errcheck linter of github.com/kisielk/errcheck v1.30.0
+(https://github.com/kisielk/errcheck), MIT License, Copyright (c) 2013 Kamil Kisiel, and
+lint/typed/native/testdata/upstream/errcheck/go1.26/ and lint/typed/native/testdata/extra/errcheck/go1.26/ are its
+testdata/ and errcheck/testdata/src/, the first with the expectation notes rewritten. The reports, messages and
+positions are unchanged; changed are what the checker skips: it reads no file to quote the line of a finding, it decides
+whether a call returns an error before it looks at the exclusions, it builds the qualified name of a callee only when a
+symbol names a function of that name, and it caches whether a type implements error. The driver is a go/analysis
+analyzer with golangci-lint's settings. The licence text is in lint/typed/native/errcheck/LICENSE.

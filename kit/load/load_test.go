@@ -196,9 +196,8 @@ func TestLoadCacheGivesTheSameResult(t *testing.T) {
 		}
 		runs[i] = byPath(res)["example.com/dep"]
 	}
-	entries, err := os.ReadDir(cfg.CacheDir)
-	if err != nil || len(entries) == 0 {
-		t.Fatalf("cache is empty: %v", err)
+	if load.IndexEntries(cfg.CacheDir) == 0 {
+		t.Fatal("cache is empty")
 	}
 	if !slices.Equal(runs[0].GoFiles, runs[1].GoFiles) || !slices.Equal(runs[0].EmbedFiles, runs[1].EmbedFiles) || !slices.Equal(runs[0].Imports, runs[1].Imports) || runs[1].Name != "dep" {
 		t.Errorf("cold %+v, warm %+v", runs[0], runs[1])
@@ -208,16 +207,7 @@ func TestLoadCacheGivesTheSameResult(t *testing.T) {
 func TestLoadCacheIsKeyedOnTheGoVersion(t *testing.T) {
 	cfg := config(t, tree{"go.mod": modMain, "a.go": "package m\n\nimport _ \"example.com/dep\"\n"}, depCache)
 	cfg.CacheDir = t.TempDir()
-	count := func() int {
-		n := 0
-		_ = filepath.WalkDir(cfg.CacheDir, func(_ string, d os.DirEntry, _ error) error {
-			if d != nil && !d.IsDir() {
-				n++
-			}
-			return nil
-		})
-		return n
-	}
+	count := func() int { return load.IndexEntries(cfg.CacheDir) }
 	cfg.GoVersion = "go1.27.3"
 	if _, err := load.Load(cfg, "."); err != nil {
 		t.Fatal(err)
@@ -377,18 +367,6 @@ func summary(t *testing.T, cfg load.Config) string {
 	return b.String()
 }
 
-func cacheEntries(t *testing.T, dir string) int {
-	t.Helper()
-	n := 0
-	_ = filepath.WalkDir(dir, func(_ string, d fs.DirEntry, err error) error {
-		if err == nil && !d.IsDir() {
-			n++
-		}
-		return nil
-	})
-	return n
-}
-
 var vendored = tree{
 	"go.mod":                          modMain,
 	"vendor/modules.txt":              "# example.com/dep v1.0.0\n## explicit; go 1.22\nexample.com/dep\n",
@@ -404,7 +382,7 @@ func TestLoadCachesVendorAndMainModuleDirectories(t *testing.T) {
 	cfg.Tests, cfg.CacheDir = false, t.TempDir()
 	backdate(t, cfg.Dir)
 	_ = summary(t, cfg)
-	if n := cacheEntries(t, cfg.CacheDir); n != 2 {
+	if n := load.IndexEntries(cfg.CacheDir); n != 2 {
 		t.Fatalf("cache holds %d entries, want 2: the root and the vendored package", n)
 	}
 	write(t, cfg.Dir, tree{"b.go": "package m\n"})
@@ -413,7 +391,7 @@ func TestLoadCachesVendorAndMainModuleDirectories(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = summary(t, cfg)
-	if n := cacheEntries(t, cfg.CacheDir); n != 2 {
+	if n := load.IndexEntries(cfg.CacheDir); n != 2 {
 		t.Errorf("cache holds %d entries after a recent write, want 2: a file younger than two seconds is not cached", n)
 	}
 }

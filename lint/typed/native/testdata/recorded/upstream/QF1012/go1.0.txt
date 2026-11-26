@@ -6,3 +6,9 @@ QF1012 CheckWriteBytesSprintf/CheckWriteBytesSprintf.go:29:2..597: "Use fmt.Fpri
 QF1012 CheckWriteBytesSprintf/CheckWriteBytesSprintf.go:30:2..674: "Use fmt.Fprintln(...) instead of WriteString(fmt.Sprintln(...))" category="" url="" fix "Use fmt.Fprintln(...) instead of WriteString(fmt.Sprintln(...))" [CheckWriteBytesSprintf/CheckWriteBytesSprintf.go:30:2..674 -> "fmt.Fprintln(buf, \"abc\", \"de\")"]
 QF1012 CheckWriteBytesSprintf/CheckWriteBytesSprintf.go:40:2..986: "Use fmt.Fprint(...) instead of WriteString(fmt.Sprint(...))" category="" url="" fix "Use fmt.Fprint(...) instead of WriteString(fmt.Sprint(...))" [CheckWriteBytesSprintf/CheckWriteBytesSprintf.go:40:2..986 -> "fmt.Fprint(&buf, \"abc\", \"de\")"]
 ST1000 CheckWriteBytesSprintf/CheckWriteBytesSprintf.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+errcheck CheckWriteBytesSprintf/CheckWriteBytesSprintf.go:17:9..0: "Error return value of `w.Write` is not checked" category="" url=""
+errcheck CheckWriteBytesSprintf/CheckWriteBytesSprintf.go:18:9..0: "Error return value of `w.Write` is not checked" category="" url=""
+errcheck CheckWriteBytesSprintf/CheckWriteBytesSprintf.go:19:9..0: "Error return value of `w.Write` is not checked" category="" url=""
+errcheck CheckWriteBytesSprintf/CheckWriteBytesSprintf.go:33:16..0: "Error return value of `sw.WriteString` is not checked" category="" url=""
+errcheck CheckWriteBytesSprintf/CheckWriteBytesSprintf.go:34:16..0: "Error return value of `sw.WriteString` is not checked" category="" url=""
+errcheck CheckWriteBytesSprintf/CheckWriteBytesSprintf.go:35:16..0: "Error return value of `sw.WriteString` is not checked" category="" url=""
