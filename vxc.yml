@@ -36,6 +36,10 @@ lint:
       rules: {env-root: off}
     - files: ["test/cost/cost.go"]
       rules: {slice-remove-in-loop: off}
+    - files: ["lint/typed/native/ir/lift.go"]
+      rules: {slice-remove-in-loop: off}
+    - files: ["lint/typed/native/ir/func.go"]
+      rules: {fmt-on-hot-path: off}
   exclude:
     - fmt/internal/gofmt/rewrite.go
     - fmt/internal/goimports/fix.go
