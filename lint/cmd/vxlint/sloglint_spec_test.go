@@ -49,8 +49,7 @@ func runVxlint(t *testing.T, caseDir string) (stdout string, exit int, stderr st
 const (
 	settingsError = "#519: a settings error runs sloglint with its defaults instead of failing the run with exit 3"
 	loadError     = "#334: a package that does not load is a vxlint error, where golangci-lint prints only typecheck issues"
-	generated     = "#475: exclusions.generated lax and strict are not read yet"
-	samePosition  = "#518: findings at one position are sorted by message instead of keeping the analyzer's order"
+	unstableSort  = "#518: golangci-lint's sort is unstable across the files of one package; vxlint keeps emission order"
 )
 
 func TestSloglintSpecThroughVxlint(t *testing.T) {
@@ -82,29 +81,7 @@ func TestSloglintSpecThroughVxlint(t *testing.T) {
 		"131-type-error":                      loadError,
 		"132-unresolved-slog":                 loadError,
 		"178-type-error-other-package":        loadError,
-		"124-generated-lax":                   generated,
-		"125-generated-strict":                generated,
-		"88-allowed-and-forbidden":            samePosition,
-		"89-allowed-with-raw-keys":            samePosition,
-		"118-call-shapes-all":                 samePosition,
-		"119-import-alias":                    samePosition,
-		"120-import-dot":                      samePosition,
-		"121-go-1-20-module":                  samePosition,
-		"122-positions":                       samePosition,
-		"123-generated-disable":               samePosition,
-		"126-nolint":                          samePosition,
-		"127-tests-default":                   samePosition,
-		"128-tests-false":                     samePosition,
-		"129-build-tags":                      samePosition,
-		"136-ordering":                        samePosition,
-		"137-vendored-dirs":                   samePosition,
-		"138-line-directive":                  samePosition,
-		"141-groups":                          samePosition,
-		"147-combined-order":                  samePosition,
-		"148-combined-attr-only":              samePosition,
-		"153-mixed-positions-kv-only":         samePosition,
-		"165-args-sep-three":                  samePosition,
-		"195-shapes-from-goroot":              samePosition,
+		"136-ordering":                        unstableSort,
 	}
 	spectest.Score(t, "../../rules/slogstyle/testdata/spec", runVxlint, pipelineDivergences)
 }

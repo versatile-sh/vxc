@@ -425,9 +425,11 @@ func appendUnique(out []port.Finding, seen map[port.Finding]bool, fs []finding) 
 			}
 			continue
 		}
-		keep = !seen[k]
+		id := k
+		id.Seq = 0
+		keep = !seen[id]
 		if keep {
-			seen[k] = true
+			seen[id] = true
 			out = append(out, k)
 		}
 	}
