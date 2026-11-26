@@ -2,6 +2,7 @@ SA1002 loopvar/loopvar.go:19:14..342: "parsing time \"2006-13-02\": month out of
 SA1020 loopvar/loopvar.go:21:22..380: "invalid port or service name in host:port pair" category="" url=""
 SA1020 loopvar/loopvar.go:23:22..469: "invalid port or service name in host:port pair" category="" url=""
 SA1020 loopvar/loopvar.go:24:25..508: "invalid port or service name in host:port pair" category="" url=""
+SA4017 loopvar/loopvar.go:19:3..347: "Parse doesn't have side effects and its return value is ignored" category="" url=""
 SA6000 loopvar/loopvar.go:15:3..251: "calling regexp.MatchString in a loop has poor performance, consider using regexp.Compile" category="" url=""
 ST1000 loopvar/loopvar.go:1:1..15: "at least one file in a package should have a package comment" category="" url=""
 errcheck loopvar/loopvar.go:13:22..0: "Error return value of `regexp.MatchString` is not checked" category="" url=""

@@ -1,3 +1,7 @@
+SA4017 printf/printf.go:102:2..2030: "Sprintf doesn't have side effects and its return value is ignored" category="" url=""
+SA4017 printf/printf.go:104:2..2088: "Errorf doesn't have side effects and its return value is ignored" category="" url=""
+SA4017 printf/printf.go:105:2..2109: "Errorf doesn't have side effects and its return value is ignored" category="" url=""
+SA4017 printf/printf.go:106:2..2143: "Errorf doesn't have side effects and its return value is ignored" category="" url=""
 SA5009 printf/printf.go:100:13..1980: "Printf format %d reads arg #1, but call has only 0 args" category="" url=""
 SA5009 printf/printf.go:101:13..2004: "Printf call needs 0 args but has 1 args" category="" url=""
 SA5009 printf/printf.go:102:14..2026: "Printf format %s has arg #1 of wrong type int" category="" url=""

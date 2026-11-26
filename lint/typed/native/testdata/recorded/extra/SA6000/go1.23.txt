@@ -8,6 +8,8 @@ SA1014 calls/calls.go:58:20..1093: "json.Unmarshal expects to unmarshal into a p
 SA1014 calls/calls.go:60:20..1137: "json.Unmarshal expects to unmarshal into a pointer, but the provided value is not a pointer" category="" url=""
 SA1030 calls/calls.go:100:22..1716: "'base' must not be smaller than 2, unless it is 0" category="" url=""
 SA1030 calls/calls.go:115:30..1968: "'base' must not be larger than 36" category="" url=""
+SA4017 calls/calls.go:87:2..1489: "TrimLeft doesn't have side effects and its return value is ignored" category="" url=""
+SA4017 calls/calls.go:99:2..1693: "Trim doesn't have side effects and its return value is ignored" category="" url=""
 SA6000 calls/calls.go:113:3..1933: "calling regexp.MatchString in a loop has poor performance, consider using regexp.Compile" category="" url=""
 SA6000 calls/calls.go:13:3..193: "calling regexp.MatchString in a loop has poor performance, consider using regexp.Compile" category="" url=""
 SA6000 calls/calls.go:15:3..260: "calling regexp.MatchString in a loop has poor performance, consider using regexp.Compile" category="" url=""

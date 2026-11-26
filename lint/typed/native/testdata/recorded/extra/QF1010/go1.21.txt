@@ -71,6 +71,8 @@ QF1010 shapes/shapes.go:93:21..1788: "could convert argument to string" category
 QF1010 shapes/shapes.go:94:29..1819: "could convert argument to string" category="" url="" fix "Convert argument to string" [shapes/shapes.go:94:29..1819 -> "string(n)"]
 QF1010 shapes/shapes.go:98:16..1901: "could convert argument to string" category="" url="" fix "Convert argument to string" [shapes/shapes.go:98:16..1901 -> "string(b)"]
 QF1010 shapes/shapes.go:99:14..1919: "could convert argument to string" category="" url="" fix "Convert argument to string" [shapes/shapes.go:99:14..1919 -> "string((b))"]
+SA4017 shapes/shapes.go:71:2..1022: "Sprintf doesn't have side effects and its return value is ignored" category="" url=""
+SA4017 shapes/shapes.go:72:2..1043: "Errorf doesn't have side effects and its return value is ignored" category="" url=""
 ST1000 dot/dot.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 ST1000 dot/dotlog.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 ST1000 far/b/b.go:1:1..9: "at least one file in a package should have a package comment" category="" url=""

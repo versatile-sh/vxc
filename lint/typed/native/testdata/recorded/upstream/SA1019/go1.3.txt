@@ -1,4 +1,5 @@
 SA1019 CheckDeprecated/CheckDeprecated.go:10:2..109: "path/filepath.HasPrefix has been deprecated since Go 1.0 because it shouldn't be used: HasPrefix does not respect path boundaries and does not ignore case when required. " category="" url=""
 SA1019 CheckDeprecated/CheckDeprecated.go:11:6..239: "net/http/httputil.ErrPersistEOF has been deprecated since Go 1.0: No longer used. " category="" url=""
 SA1019 CheckDeprecated/CheckDeprecated.go:12:6..333: "net/http/httputil.ServerConn has been deprecated since Go 1.0: Use the Server in package [net/http] instead. " category="" url=""
+SA4017 CheckDeprecated/CheckDeprecated.go:10:2..117: "HasPrefix doesn't have side effects and its return value is ignored" category="" url=""
 ST1000 CheckDeprecated/CheckDeprecated.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
