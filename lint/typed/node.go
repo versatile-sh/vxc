@@ -164,6 +164,8 @@ func (n *node) computeKey(srcs [][]byte) cache.Key {
 	write(&b, n.mode.String(), fmt.Sprint(n.bodies()), n.pkg.ID, n.pkg.Name, n.pkg.Dir, n.goVersion())
 	b.WriteString(n.runKey)
 	b.Write(n.kept[:])
+	conf := g.confs.of(n.pkg.Dir)
+	b.Write(conf[:])
 	files := n.files()
 	if n.immutable() {
 		if m := n.pkg.Module; m != nil {

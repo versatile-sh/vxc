@@ -150,6 +150,7 @@ const (
 func (m mode) String() string { return [...]string{"sig", "facts", "full"}[m] }
 
 type graph struct {
+	confs   *confDigests
 	env     Env
 	opts    Options
 	nodes   []*node
@@ -176,7 +177,7 @@ type graph struct {
 }
 
 func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
-	g := &graph{env: env, opts: opts, byID: map[string]*node{}, report: map[*analysis.Analyzer]string{}, budget: newBudget(opts.Budget), fset: token.NewFileSet()}
+	g := &graph{env: env, opts: opts, byID: map[string]*node{}, report: map[*analysis.Analyzer]string{}, budget: newBudget(opts.Budget), fset: token.NewFileSet(), confs: newConfDigests()}
 	var enabled []*analysis.Analyzer
 	for _, a := range opts.Analyzers {
 		enabled = append(enabled, a.Analyzer)

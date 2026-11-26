@@ -37,11 +37,11 @@ func looseBoolPeer(t *testing.T) []looseBoolRow {
 func looseBoolDir(t *testing.T, key, value string) string {
 	t.Helper()
 	dir := t.TempDir()
-	write(t, dir, map[string]string{
-		"go.mod":        "module example.com/m\n\ngo 1.22\n",
-		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [nolintlint]\n  settings:\n    nolintlint:\n      " + key + ": " + value + "\n",
-		"a.go":          "package a\n",
-	})
+	body := "version: \"2\"\nlinters:\n  default: none\n  enable: [nolintlint]\n  settings:\n    nolintlint:\n      " + key + ": " + value + "\n"
+	if section, name, ok := strings.Cut(key, "."); ok {
+		body = "version: \"2\"\nlinters:\n  default: none\n  enable: [nolintlint]\n" + section + ":\n  " + name + ": " + value + "\n"
+	}
+	write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", ".golangci.yml": body, "a.go": "package a\n"})
 	return dir
 }
 
@@ -61,7 +61,7 @@ func looseBoolRead(t *testing.T, key, value string) string {
 
 func TestBoolSettingsDecodeLooselyAsGolangciLint(t *testing.T) {
 	canon := map[string]map[string]string{}
-	for _, key := range []string{"allow-unused", "require-specific"} {
+	for _, key := range []string{"allow-unused", "require-specific", "run.tests", "issues.uniq-by-line"} {
 		canon[key] = map[string]string{"true": looseBoolRead(t, key, "true"), "false": looseBoolRead(t, key, "false")}
 		if canon[key]["true"] == canon[key]["false"] {
 			t.Fatalf("%s: true and false read the same, the test cannot tell them apart", key)
@@ -72,7 +72,7 @@ func TestBoolSettingsDecodeLooselyAsGolangciLint(t *testing.T) {
 			if row.verdict == "3" {
 				var errOut bytes.Buffer
 				code := app.Tool{}.Main("vxlint", []string{looseBoolDir(t, row.key, row.value)}, io.Discard, &errOut)
-				if code != 3 || !strings.Contains(errOut.String(), row.key) {
+				if code != 3 || !strings.Contains(errOut.String(), row.key[strings.LastIndex(row.key, ".")+1:]) {
 					t.Fatalf("exit %d, stderr %q; golangci-lint 2.15.0 refuses the value with exit 3", code, errOut.String())
 				}
 				return
