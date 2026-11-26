@@ -3,6 +3,7 @@ package breaking_test
 import (
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"runtime"
 	"strconv"
@@ -32,6 +33,9 @@ func TestInterruptStopsTheDelegatedLinter(t *testing.T) {
 	if runtime.GOOS != "linux" {
 		t.Skip("reads /proc")
 	}
+	notified := make(chan os.Signal, 1)
+	signal.Notify(notified, syscall.SIGINT, syscall.SIGTERM)
+	t.Cleanup(func() { signal.Stop(notified) })
 	for _, sig := range []syscall.Signal{syscall.SIGINT, syscall.SIGTERM} {
 		t.Run(sig.String(), func(t *testing.T) {
 			bin := t.TempDir()
