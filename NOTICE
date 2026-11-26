@@ -178,6 +178,17 @@ the package names and builds no package initializer, the stores that upstream dr
 before the search (position and type-switch checks), and the driver, which is a go/analysis analyzer. The licence text is
 in lint/typed/native/wastedassign/LICENSE.
 
+lint/typed/native/misspell/ is the misspell linter of github.com/golangci/misspell v0.8.0 (the version in lint/go.mod;
+https://github.com/golangci/misspell, a fork of https://github.com/client9/misspell), MIT License, Copyright (c)
+2015-2017 Nick Galbreath. main.txt, american.txt and british.txt are its word lists (words.go, words_us.go and words_uk.go),
+in the same order; engine.go is its stringreplacer.go, ascii.go and case.go, the string replacer being a modified
+strings.Replacer of the Go standard library (https://go.dev/LICENSE, BSD 3-Clause, Copyright 2009 The Go Authors);
+replace.go and notwords.go are its replace.go, notwords.go and url.go, with the regular expressions compiled on first use
+and without the corrected text. The matching, the redaction and the messages are unchanged; changed are the file scan
+(scan.go), which flags the lines the check could report on instead of running the replacer over every line, and the
+driver, which is a go/analysis analyzer with golangci-lint's settings. The licence text is in
+lint/typed/native/misspell/LICENSE.
+
 github.com/hashicorp/go-version v1.9.0 (https://github.com/hashicorp/go-version), Mozilla Public License 2.0, Copyright (c)
 HashiCorp, Inc., is linked unmodified into the binaries that host revive (lint/host/revive), whose API requires it. Its
 source is at the URL above, at the version in lint/go.mod; vxc does not change it, and the MPL-2.0 terms apply to that

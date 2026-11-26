@@ -1241,7 +1241,7 @@
    "default": false,
    "deprecated": false,
    "uses": 292,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed misspell",
    "note": "`mode`, `locale` (an unknown value is ignored), `extra-words` and `ignore-rules` read through `typed-options`"
   },

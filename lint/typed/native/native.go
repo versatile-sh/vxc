@@ -5,6 +5,7 @@ package native
 import (
 	"golang.org/x/tools/go/analysis"
 
+	"github.com/versatile-sh/vxc/lint/typed/native/misspell"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1001"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1002"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1003"
@@ -224,4 +225,5 @@ type Linter struct {
 // Linters holds the ported hosted linters, each under the name of the linter it replaces.
 var Linters = []Linter{
 	{Analyzer: unparam.Analyzer, Configure: unparam.Configure},
+	{Analyzer: misspell.Analyzer, Configure: misspell.Configure},
 }

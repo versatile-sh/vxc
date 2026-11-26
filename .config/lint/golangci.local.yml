@@ -123,7 +123,7 @@ exclusions:
       linters: [contextcheck]
       text: 'Start. should pass the context parameter'
     # The misspellings are the fixture of the misspell scenario.
-    - path: '(^|/)conformance/gen_hosted_test\.go$'
+    - path: '(^|/)(conformance/gen_hosted_test|typed/native/misspell/misspell_test)\.go$'
       linters: [misspell]
     # importas is the name of a linter, not a misspelling of imports.
     - path: '(^|/)(host/(host|importas(_test)?)|typedapi/(catalog|settings|settings_importas))\.go$'
