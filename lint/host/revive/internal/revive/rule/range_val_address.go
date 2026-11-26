@@ -30,7 +30,7 @@ func (*RangeValAddress) Apply(file *lint.File, _ lint.Arguments) []lint.Failure 
 	}
 
 	file.Pkg.TypeCheck()
-	ast.Walk(walker, file.AST)
+	ast.Walk(&walker, file.AST)
 
 	return failures
 }
@@ -45,7 +45,7 @@ type rangeValAddress struct {
 	onFailure func(lint.Failure)
 }
 
-func (w rangeValAddress) Visit(node ast.Node) ast.Visitor {
+func (w *rangeValAddress) Visit(node ast.Node) ast.Visitor {
 	n, ok := node.(*ast.RangeStmt)
 	if !ok {
 		return w
@@ -61,7 +61,7 @@ func (w rangeValAddress) Visit(node ast.Node) ast.Visitor {
 		valueIsStarExpr = strings.HasPrefix(t.String(), "*")
 	}
 
-	ast.Walk(rangeBodyVisitor{
+	ast.Walk(&rangeBodyVisitor{
 		valueIsStarExpr: valueIsStarExpr,
 		valueID:         value.Obj,
 		onFailure:       w.onFailure,
@@ -76,7 +76,7 @@ type rangeBodyVisitor struct {
 	onFailure       func(lint.Failure)
 }
 
-func (bw rangeBodyVisitor) Visit(node ast.Node) ast.Visitor {
+func (bw *rangeBodyVisitor) Visit(node ast.Node) ast.Visitor {
 	asgmt, ok := node.(*ast.AssignStmt)
 	if !ok {
 		return bw

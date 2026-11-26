@@ -31,7 +31,7 @@ func (*UnsecureURLSchemeRule) Apply(file *lint.File, _ lint.Arguments) []lint.Fa
 		onFailure: onFailure,
 	}
 
-	ast.Walk(w, file.AST)
+	ast.Walk(&w, file.AST)
 	return failures
 }
 
@@ -54,7 +54,7 @@ const (
 	lenURLPrefixWS   = len(urlPrefixWS)
 )
 
-func (w lintUnsecureURLSchemeRule) Visit(node ast.Node) ast.Visitor {
+func (w *lintUnsecureURLSchemeRule) Visit(node ast.Node) ast.Visitor {
 	n, ok := node.(*ast.BasicLit)
 	if !ok || n.Kind != token.STRING {
 		return w // not a string literal

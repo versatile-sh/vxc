@@ -20,7 +20,7 @@ func (*UnnecessaryStmtRule) Apply(file *lint.File, _ lint.Arguments) []lint.Fail
 	}
 
 	w := lintUnnecessaryStmtRule{onFailure}
-	ast.Walk(w, file.AST)
+	ast.Walk(&w, file.AST)
 	return failures
 }
 
@@ -33,7 +33,7 @@ type lintUnnecessaryStmtRule struct {
 	onFailure func(lint.Failure)
 }
 
-func (w lintUnnecessaryStmtRule) Visit(node ast.Node) ast.Visitor {
+func (w *lintUnnecessaryStmtRule) Visit(node ast.Node) ast.Visitor {
 	switch n := node.(type) {
 	case *ast.FuncDecl:
 		if n.Body == nil || n.Type.Results != nil {

@@ -75,7 +75,7 @@ type lintFunctionForDataRaces struct {
 	go122for bool
 }
 
-func (w lintFunctionForDataRaces) Visit(node ast.Node) ast.Visitor {
+func (w *lintFunctionForDataRaces) Visit(node ast.Node) ast.Visitor {
 	switch n := node.(type) {
 	case *ast.RangeStmt:
 		if n.Body == nil {

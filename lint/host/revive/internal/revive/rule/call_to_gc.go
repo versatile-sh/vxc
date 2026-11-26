@@ -20,7 +20,7 @@ func (*CallToGCRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failure {
 	}
 
 	w := lintCallToGC{onFailure}
-	ast.Walk(w, file.AST)
+	ast.Walk(&w, file.AST)
 
 	return failures
 }
@@ -34,7 +34,7 @@ type lintCallToGC struct {
 	onFailure func(lint.Failure)
 }
 
-func (w lintCallToGC) Visit(node ast.Node) ast.Visitor {
+func (w *lintCallToGC) Visit(node ast.Node) ast.Visitor {
 	ce, ok := node.(*ast.CallExpr)
 	if !ok {
 		return w // nothing to do, the node is not a function call

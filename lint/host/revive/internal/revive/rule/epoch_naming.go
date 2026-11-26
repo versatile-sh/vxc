@@ -31,7 +31,7 @@ func (*EpochNamingRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failure 
 			lint.NewInternalFailure(fmt.Sprintf("Unable to type check file %q: %v", file.Name, err)),
 		}
 	}
-	ast.Walk(walker, file.AST)
+	ast.Walk(&walker, file.AST)
 
 	return failures
 }
@@ -53,7 +53,7 @@ var epochUnits = map[string][]string{
 	"UnixNano":  {"Nano", "Ns"},
 }
 
-func (w lintEpochNaming) Visit(node ast.Node) ast.Visitor {
+func (w *lintEpochNaming) Visit(node ast.Node) ast.Visitor {
 	switch v := node.(type) {
 	case *ast.ValueSpec:
 		// Handle var declarations
