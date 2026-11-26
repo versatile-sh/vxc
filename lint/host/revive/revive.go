@@ -10,12 +10,12 @@ import (
 	"strconv"
 	"strings"
 
-	goversion "github.com/hashicorp/go-version"
-	"github.com/mgechev/revive/config"
-	"github.com/mgechev/revive/lint"
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/versatile-sh/vxc/lint/host/internal/shared"
+	goversion "github.com/versatile-sh/vxc/lint/host/revive/internal/goversion"
+	"github.com/versatile-sh/vxc/lint/host/revive/internal/revive/config"
+	"github.com/versatile-sh/vxc/lint/host/revive/internal/revive/lint"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
