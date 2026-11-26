@@ -20,6 +20,7 @@ var FmtPeers = map[string][]string{
 	"goimports":          {"-no-config", "-enable", "goimports"},
 	"goimports-embedded": {"-no-config", "-enable", "goimports"},
 	"golines":            {"-config", ".conform-golines.yml"},
+	"golangci-fmt":       {},
 }
 
 const (
@@ -149,6 +150,32 @@ func GolangciFmt(base []string, peer, config string, version func(ctx context.Co
 			env := append(Env(base, s), "GOLANGCI_LINT_CACHE="+golangciCache(s))
 			o, _, err := formattedWith(s, func(f string) (ran, error) {
 				r, err := command(ctx, dir, env, "golangci-lint", "fmt", "-c", cfg, f)
+				if err != nil || r.exit != 0 {
+					return r, err
+				}
+				root, err := os.OpenRoot(dir)
+				if err != nil {
+					return r, err
+				}
+				defer root.Close()
+				r.stdout, err = root.ReadFile(f)
+				return r, err
+			})
+			return o, err
+		},
+	}
+}
+
+// GolangciFmtFolder is golangci-lint fmt with the configuration its own folder search finds, as a peer called peer: the scenario's
+// .golangci.yml is the only configuration, so the peer and vxfmt with no flags read the same settings.
+func GolangciFmtFolder(base []string, peer string, version func(ctx context.Context) (string, error)) Side {
+	return Side{
+		Name:    peer,
+		Version: version,
+		Run: func(ctx context.Context, dir string, s *Scenario) (Observation, error) {
+			env := append(Env(base, s), "GOLANGCI_LINT_CACHE="+golangciCache(s))
+			o, _, err := formattedWith(s, func(f string) (ran, error) {
+				r, err := command(ctx, dir, env, "golangci-lint", "fmt", f)
 				if err != nil || r.exit != 0 {
 					return r, err
 				}

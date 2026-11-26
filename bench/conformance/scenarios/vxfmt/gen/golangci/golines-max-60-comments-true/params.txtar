@@ -1,0 +1,28 @@
+tool: vxfmt
+peers: golangci-fmt
+category: edge
+tags: vxfmt golangci
+summary: the params fixture under the golangci-lint formatter config golines-max-60-comments-true, which vxfmt reads with no flags
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+formatters:
+  enable: [golines]
+  settings:
+    golines:
+      max-len: 60
+      shorten-comments: true
+-- a.go --
+package m
+
+func F(a int, b int, c string) (x int, err error) {
+	return a + b, nil
+}
+
+func G(s []int) (n int) {
+	n = len(s)
+	return
+}
