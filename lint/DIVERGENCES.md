@@ -81,7 +81,30 @@ golangci-lint 2.15.0 attaches a text edit to every `misspell` finding, so `golan
 Status: no difference in findings; recorded because vxlint builds the G101 rule of gosec from a patched copy of zxcvbn-go.
 
 Builds from this repository vendor `github.com/ccojocar/zxcvbn-go` v1.0.4 (MIT) under `lint/host/internal/upstream/ccojocar/zxcvbn-go` with `tools/zxcvbn-lazy-init.patch`: the frequency lists, the keyboard graphs and the keypad figures of the entropy calculator are built on first use instead of at init, and the matchers load once through `sync.OnceFunc`. `PasswordStrength` returns the same entropy, score, crack time and matches, except for the order of equal-scoring matches, which the upstream copy already varies between runs because it ranges over Go maps. Covered by `TestPasswordStrengthEntropyUnchangedOnConcurrentFirstUse` and by `TestStartupInitWorkStaysInBudget`.
-||||||| 79994866
 ## syntax-error-load-failure
 
 A file that does not parse ends the whole run, as golangci-lint 2.15.0 does: vxlint prints the parse error as a `typecheck` finding, runs no rule anywhere and exits 1, the same lines and exit status golangci-lint gives. vlint treats the same file as a load failure: it prints the error on stderr and exits with an error, so its observation is the error class where vxlint's is findings. vxlint follows golangci-lint here, the peer whose behaviour its output and exit codes track; vlint is the one that differs. Conformance scenario: `syntax-error-vlint`.
+
+## fileheader-22-value-cycle
+
+Status: documented in the goheader golden test (`lint/app/fileheader_golden_test.go`), tracked separately and a separate change.
+
+Two `values` that refer to each other are a configuration error naming the cycle: vxlint exits 3 with `values refer to themselves: A -> B -> A`. golangci-lint 2.15.0 overflows the stack while expanding them and the Go runtime exits 2. The spec case `22-value-cycle` pins the exit of each side.
+
+## importpolicy-67-cfg-v1-config
+
+Status: documented in the depguard golden test (`lint/app/importpolicy_golden_test.go`), tracked separately.
+
+golangci-lint 2.15.0 rejects a version 1 configuration (`linters-settings.depguard`) with exit 3. vxlint reads it, so the findings print and the exit is 1.
+
+## importpolicy-97-host-loader-error
+
+Status: documented in the depguard golden test (`lint/app/importpolicy_golden_test.go`), tracked separately.
+
+An import the loader rejects (an internal package of the standard library) is not noticed by vxlint. golangci-lint prints a `typecheck` issue for the package instead, and the depguard findings of the other files are not reported by it.
+
+## namedresult-29-type-error, namedresult-44-type-error-only, namedresult-45-unresolved-import-only
+
+Status: documented in the nonamedreturns golden test (`lint/app/namedresult_golden_test.go`), tracked separately.
+
+golangci-lint reports only the `typecheck` issues when a package does not type-check. vxlint reports the named results of the files it parses and prints no `typecheck` line.
