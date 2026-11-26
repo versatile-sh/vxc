@@ -210,6 +210,10 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 		p.noUniq = true
 		p.add(source, "issues.uniq-by-line", "", Migrated, "written as uniq-by-line: false")
 	}
+	if output := d.obj(m, "output"); !v2 && !golangciFlag(d, output, "uniq-by-line") {
+		p.noUniq = true
+		p.add(source, "output.uniq-by-line", "", Migrated, "written as uniq-by-line: false")
+	}
 	p.maxSameIssues(issues, source)
 	p.maxPerLinter(issues, source)
 	for _, k := range optionKeys {
