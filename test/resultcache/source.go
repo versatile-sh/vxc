@@ -2,13 +2,18 @@ package resultcache
 
 import (
 	"crypto/sha256"
+	"encoding"
+	"errors"
 	"fmt"
 	"io"
 	"math/bits"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
+	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/load"
@@ -20,14 +25,55 @@ type Sources struct {
 	ModCache string
 	Salt     []string
 	GoMod    bool
-	memo     map[*load.Package][]byte
-	mods     map[string][]byte
+	Files    *FileHashes
+	files    *FileHashes
+	mods     sync.Map
+}
+
+const (
+	hashWorkers = 8
+	hashBuffer  = 64 << 10
+)
+
+var errFileChanged = errors.New("file changed while it was hashed")
+
+// FileHashes remembers each package directory's hashed files for one run, so every Sources of the run reads them once.
+// It must not outlive the run: it never notices a file changing.
+type FileHashes struct {
+	m sync.Map
+}
+
+type fileDigest struct {
+	once  sync.Once
+	state []byte
+	err   error
+}
+
+// NewFileHashes returns an empty memo for one run.
+func NewFileHashes() *FileHashes { return &FileHashes{} }
+
+func (f *FileHashes) digest(p *load.Package, buf []byte) *fileDigest {
+	key := strings.Join(slices.Concat([]string{p.ImportPath, p.Name, p.Dir}, p.GoFiles, []string{"|"}, p.CgoFiles, []string{"|"}, p.TestGoFiles, []string{"|"}, p.XTestGoFiles, []string{"|"}, p.EmbedFiles, []string{"|"}, p.TestEmbedFiles, []string{"|"}, p.XTestEmbeds), "\x00")
+	v, _ := f.m.LoadOrStore(key, &fileDigest{})
+	d := v.(*fileDigest)
+	d.once.Do(func() {
+		h := sha256.New()
+		fmt.Fprintf(h, "%s\n%s\n", p.ImportPath, p.Name)
+		if d.err = hashFiles(h, p, buf); d.err != nil {
+			return
+		}
+		d.state, d.err = h.(encoding.BinaryMarshaler).MarshalBinary()
+	})
+	return d
 }
 
 // Keys returns the key of each test binary in pkgs, by the import path it tests; a binary that links a non-standard
 // cgo package, or a file that cannot be read, gets no key and is built and keyed by its bytes instead.
 func (s *Sources) Keys(pkgs []*load.Package) map[string]cache.Key {
-	s.memo, s.mods = map[*load.Package][]byte{}, map[string][]byte{}
+	if s.files = s.Files; s.files == nil {
+		s.files = NewFileHashes()
+	}
+	s.mods.Clear()
 	var mains []*load.Package
 	ids := map[*load.Package]int{}
 	var all []*load.Package
@@ -52,11 +98,7 @@ func (s *Sources) Keys(pkgs []*load.Package) map[string]cache.Key {
 	}
 	hashes := make([]string, len(all))
 	bad := make([]bool, len(all))
-	for i, q := range all {
-		h, err := s.pkgHash(q)
-		hashes[i] = string(h)
-		bad[i] = err != nil || q.Err != nil || q.Cgo && !q.Standard
-	}
+	s.hashAll(all, hashes, bad)
 	order := make([]int, len(all))
 	for i := range order {
 		order[i] = i
@@ -115,38 +157,65 @@ func (s *Sources) Keys(pkgs []*load.Package) map[string]cache.Key {
 	return out
 }
 
-func (s *Sources) pkgHash(p *load.Package) ([]byte, error) {
-	if h, ok := s.memo[p]; ok {
-		return h, nil
+func (s *Sources) hashAll(all []*load.Package, hashes []string, bad []bool) {
+	next := make(chan int)
+	var wg sync.WaitGroup
+	for range min(hashWorkers, runtime.GOMAXPROCS(0), max(len(all), 1)) {
+		wg.Go(func() {
+			buf := make([]byte, hashBuffer)
+			for i := range next {
+				h, err := s.pkgHash(all[i], buf)
+				hashes[i] = string(h)
+				bad[i] = err != nil || all[i].Err != nil || all[i].Cgo && !all[i].Standard
+			}
+		})
 	}
-	h := sha256.New()
-	fmt.Fprintf(h, "%s\n%s\n", p.ImportPath, p.Name)
-	var err error
+	for i := range all {
+		next <- i
+	}
+	close(next)
+	wg.Wait()
+}
+
+func (s *Sources) pkgHash(p *load.Package, buf []byte) ([]byte, error) {
 	switch {
 	case p.Standard:
+		h := sha256.New()
+		fmt.Fprintf(h, "%s\n%s\n", p.ImportPath, p.Name)
+		return h.Sum(nil), nil
 	case p.Module != nil && p.Module.Version != "" && s.ModCache != "" && strings.HasPrefix(p.Dir, s.ModCache+string(filepath.Separator)):
+		h := sha256.New()
+		fmt.Fprintf(h, "%s\n%s\n", p.ImportPath, p.Name)
 		fmt.Fprintf(h, "module %s@%s\n", p.Module.Path, p.Module.Version)
-	default:
-		err = hashFiles(h, p)
-		if err == nil && s.GoMod && p.Module != nil && p.Module.Dir != "" {
-			err = s.hashGoMod(h, p.Module.Dir)
-		}
+		return h.Sum(nil), nil
 	}
-	b := h.Sum(nil)
-	if err == nil {
-		s.memo[p] = b
+	d := s.files.digest(p, buf)
+	h := sha256.New()
+	if d.err != nil {
+		fmt.Fprintf(h, "%s\n%s\n", p.ImportPath, p.Name)
+		return h.Sum(nil), d.err
 	}
-	return b, err
+	if err := h.(encoding.BinaryUnmarshaler).UnmarshalBinary(d.state); err != nil {
+		return nil, err
+	}
+	var err error
+	if s.GoMod && p.Module != nil && p.Module.Dir != "" {
+		err = s.hashGoMod(h, p.Module.Dir)
+	}
+	return h.Sum(nil), err
 }
 
 func (s *Sources) hashGoMod(h io.Writer, dir string) error {
-	b, ok := s.mods[dir]
-	if !ok {
+	var b []byte
+	if v, ok := s.mods.Load(dir); ok {
+		b = v.([]byte)
+	} else {
 		raw, err := os.ReadFile(filepath.Join(dir, "go.mod"))
 		if err != nil {
 			return err
 		}
-		b, s.mods[dir] = raw, raw
+		b = raw
+		s.mods.Store(dir, raw)
 	}
 	fmt.Fprintf(h, "go.mod %d\n", len(b))
 	_, err := h.Write(b)
@@ -190,7 +259,7 @@ var buildInputs = map[string]bool{
 	".s": true, ".S": true, ".sx": true, ".syso": true, ".f": true, ".F": true, ".for": true, ".f90": true, ".swig": true, ".swigcxx": true,
 }
 
-func hashFiles(h io.Writer, p *load.Package) error {
+func hashFiles(h io.Writer, p *load.Package, buf []byte) error {
 	entries, err := os.ReadDir(p.Dir)
 	if err != nil {
 		return err
@@ -206,14 +275,32 @@ func hashFiles(h io.Writer, p *load.Package) error {
 	}
 	slices.Sort(files)
 	for _, f := range slices.Compact(files) {
-		b, err := os.ReadFile(filepath.Join(p.Dir, f))
-		if err != nil {
+		if err := hashFile(h, filepath.Join(p.Dir, f), filepath.ToSlash(f), buf); err != nil {
 			return err
 		}
-		fmt.Fprintf(h, "file %s %d\n", filepath.ToSlash(f), len(b))
-		if _, err := h.Write(b); err != nil {
-			return err
-		}
+	}
+	return nil
+}
+
+func hashFile(h io.Writer, path, name string, buf []byte) error {
+	file, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil {
+		return err
+	}
+	if _, err := io.WriteString(h, "file "+name+" "+strconv.FormatInt(info.Size(), 10)+"\n"); err != nil {
+		return err
+	}
+	n, err := io.CopyBuffer(h, io.LimitReader(file, info.Size()), buf)
+	if err != nil {
+		return err
+	}
+	if n != info.Size() {
+		return errFileChanged
 	}
 	return nil
 }

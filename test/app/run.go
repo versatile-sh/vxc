@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -187,7 +188,7 @@ func sourceKeys(rf goFlags, ld loaded, pkgs []*load.Package, goMod bool) (map[st
 		b, _ := os.ReadFile(w)
 		salt = append(salt, "go.work="+string(b))
 	}
-	src := resultcache.Sources{ModCache: ld.env["GOMODCACHE"], Salt: salt, GoMod: goMod}
+	src := resultcache.Sources{ModCache: ld.env["GOMODCACHE"], Salt: salt, GoMod: goMod, Files: ld.hashes}
 	links := src.Keys(testMains(ld.res.Packages, pkgs))
 	keys := map[string]cache.Key{}
 	for p, k := range links {
@@ -275,6 +276,11 @@ func runMissed(ctx context.Context, conv func() (string, error), dir string, o o
 		at[p] = i
 		link = append(link, p)
 	}
+	slices.SortStableFunc(link, func(a, b *load.Package) int {
+		x, _ := book.Get(a.ImportPath)
+		y, _ := book.Get(b.ImportPath)
+		return cmp.Compare(y.Seconds, x.Seconds)
+	})
 	var failed atomic.Bool
 	go func() {
 		defer close(ready)
