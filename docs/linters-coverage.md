@@ -17,7 +17,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
 | syntax linters | 8 | 39 | 0 | 0 | 0 | 47 |
-| typed linters | 6 | 52 | 0 | 0 | 10 | 68 |
+| typed linters | 6 | 56 | 0 | 0 | 6 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
 ## Table
@@ -112,7 +112,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | musttag | 43 | missing |  | `go-simpler.org/musttag` | v0.14.0 | MPL-2.0 | A | TypesInfo |  |  |  |  |
 | nilnil | 42 | hosted | `typed nilnil` | `github.com/Antonboom/nilnil` | v1.1.2 | MIT | A | TypesInfo |  |  |  | `only-two`, `detect-opposite` and `checked-types` read through `typed-options` |
 | iotamixing | 41 | hosted | `typed iotamixing` | `github.com/AdminBenni/iota-mixing` | v1.0.0 | MIT | A | Syntax |  |  |  | `report-individual` read through `typed-options` |
-| forcetypeassert | 40 | missing |  | `github.com/gostaticanalysis/forcetypeassert` | v0.2.0 | MIT | A | TypesInfo |  |  |  |  |
+| forcetypeassert | 40 | hosted | `typed forcetypeassert` | `github.com/gostaticanalysis/forcetypeassert` | v0.2.0 | MIT | A | TypesInfo |  |  |  |  |
 | godoclint | 40 | hosted | `typed godoclint` | `github.com/godoc-lint/godoc-lint` | v0.11.4 | MIT | A | Syntax | yes |  |  | `default`, `enable`, `disable`, `options.max-len.length`, `options.require-doc.ignore-exported`, `options.require-doc.ignore-unexported` and `options.start-with-name.include-unexported` read through `typed-options`; the include-tests options are fixed as golangci-lint fixes them |
 | tagalign | 39 | hosted | `typed tagalign` | `github.com/4meepo/tagalign` | v1.4.4 | MIT | A | Syntax |  |  |  | `align` and `sort` (default true), `order` and `strict` read through `typed-options`; a non-empty `order` turns sorting on and `strict` needs `sort` set, as in golangci-lint 2.15.0 |
 | funlen | 37 | hosted | `typed funlen` | `github.com/ultraware/funlen` | v0.2.0 | MIT | A | Syntax |  |  |  | `lines`, `statements` and `ignore-comments` read through `typed-options` |
@@ -135,14 +135,14 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | wrapcheck | 20 | missing |  | `github.com/tomarrell/wrapcheck/v2` | v2.13.0 | MIT | A | TypesInfo |  |  |  |  |
 | wsl_v5 | 20 | missing |  | `github.com/bombsimon/wsl/v5` | v5.9.0 | MIT | A | TypesInfo |  |  |  |  |
 | nonamedreturns | 19 | native | `named-result` | `github.com/firefart/nonamedreturns` | v1.0.8 | GPL-3.0 | A | TypesInfo |  |  |  | report-error-in-defer and allow-unused-named-returns, read as golangci-lint reads a bool; the type in the message is the type expression as written in the source (import alias, grouping and parentheses kept), so no type information is needed; generated files are skipped by the strict marker only, as for every native rule; upstream is GPL-3.0, so reimplemented from a black-box specification, not hosted |
-| err113 | 18 | missing |  | `github.com/Djarvur/go-err113` | v0.1.1 | MIT | A | TypesInfo |  |  |  |  |
+| err113 | 18 | hosted | `typed err113` | `github.com/Djarvur/go-err113` | v0.1.1 | MIT | A | TypesInfo |  |  |  |  |
 | tagliatelle | 18 | missing |  | `github.com/ldez/tagliatelle` | v0.8.0 | Apache-2.0 | A | TypesInfo |  |  |  |  |
-| gochecknoglobals | 17 | missing |  | `4d63.com/gochecknoglobals` | v0.2.2 | MIT | A | TypesInfo |  |  |  |  |
+| gochecknoglobals | 17 | hosted | `typed gochecknoglobals` | `4d63.com/gochecknoglobals` | v0.2.2 | MIT | A | TypesInfo |  |  |  |  |
 | testpackage | 16 | hosted | `typed testpackage` | `github.com/maratori/testpackage` | v1.1.2 | MIT | A | Syntax |  |  |  | `skip-regexp` and `allow-packages` read through `typed-options` |
 | exhaustruct_v5 | 15 | missing |  | `dev.gaijin.team/go/exhaustruct/v5` | v5.2.0 | MIT | A | TypesInfo |  |  |  |  |
 | funcorder | 15 | hosted | `typed funcorder` | `github.com/manuelarte/funcorder` | v0.6.0 | Apache-2.0 | A | Syntax |  |  |  | `constructor` (default true), `struct-method` (default true), `alphabetical` and `function` read through `typed-options` |
 | nlreturn | 14 | hosted | `typed nlreturn` | `github.com/ssgreg/nlreturn/v2` | v2.2.1 | MIT | A | Syntax |  |  |  | `block-size` read through `typed-options` with golangci-lint's loose int decoding |
-| noinlineerr | 9 | missing |  | `github.com/AlwxSin/noinlineerr` | v1.0.6 | MIT | A | TypesInfo |  |  |  |  |
+| noinlineerr | 9 | hosted | `typed noinlineerr` | `github.com/AlwxSin/noinlineerr` | v1.0.6 | MIT | A | TypesInfo |  |  |  |  |
 | exhaustruct (deprecated) | 8 | hosted | `typed exhaustruct` | `dev.gaijin.team/go/exhaustruct/v4` | v4.0.0 | MIT | A | TypesInfo |  |  |  | `include`, `exclude`, `allow-empty`, `allow-empty-rx`, `allow-empty-returns` and `allow-empty-declarations` read through `typed-options`; an invalid pattern or a value of the wrong type exits 3, as in golangci-lint 2.15.0 |
 | varnamelen | 5 | hosted | `typed varnamelen` | `github.com/blizzy78/varnamelen` | v0.8.0 | MIT | A | TypesInfo |  |  |  | `max-distance`, `min-name-length`, `check-receiver`, `check-return`, `check-type-param`, `ignore-type-assert-ok`, `ignore-map-index-ok`, `ignore-chan-recv-ok`, `ignore-names` and `ignore-decls` read through `typed-options` |
 | ireturn | 4 | hosted | `typed ireturn` | `github.com/butuzov/ireturn` | v0.4.1 | MIT | A | TypesInfo |  |  |  | `allow` and `reject` read through `typed-options`; setting both is an error |
