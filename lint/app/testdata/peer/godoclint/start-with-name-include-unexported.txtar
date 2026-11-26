@@ -1,0 +1,24 @@
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godoclint]
+  settings:
+    godoclint:
+      default: none
+      enable: [start-with-name]
+      options:
+        start-with-name:
+          include-unexported: true
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- exit --
+exit 1
+-- expected --
+b.go:3:1: godoc should start with symbol name ("A") (godoclint)
+c.go:6:1: godoc should start with symbol name ("hidden2") (godoclint)
+dep/a.go:21:1: godoc should start with symbol name ("T") (godoclint)

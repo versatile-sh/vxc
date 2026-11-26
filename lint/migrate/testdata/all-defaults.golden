@@ -1,7 +1,7 @@
 Sources
   .golangci.yml  golangci-lint v2
 
-Migrated (62)
+Migrated (103)
   depguard -> import-policy
   lll -> max-line-length
   dogsled -> blank-assign
@@ -27,6 +27,7 @@ Migrated (62)
   fatcontext -> typed: fatcontext
   forbidigo -> typed: forbidigo
   gocheckcompilerdirectives -> typed: gocheckcompilerdirectives
+  gochecksumtype -> typed: gochecksumtype
   goconst -> typed: goconst
   gocritic -> typed: gocritic
   gocyclo -> typed: gocyclo
@@ -37,6 +38,7 @@ Migrated (62)
   importas -> typed: importas
   ineffassign -> typed: ineffassign
   intrange -> typed: intrange
+  loggercheck -> typed: loggercheck
   makezero -> typed: makezero
   mirror -> typed: mirror
   misspell -> typed: misspell
@@ -49,10 +51,12 @@ Migrated (62)
   perfsprint -> typed: perfsprint
   prealloc -> typed: prealloc
   predeclared -> typed: predeclared
+  promlinter -> typed: promlinter
   reassign -> typed: reassign
   revive -> typed: revive
   rowserrcheck -> typed: rowserrcheck
   sloglint -> typed: sloglint
+  spancheck -> typed: spancheck
   sqlclosecheck -> typed: sqlclosecheck
   testifylint -> typed: testifylint
   thelper -> typed: thelper
@@ -64,21 +68,57 @@ Migrated (62)
   usetesting -> typed: usetesting
   wastedassign -> typed: wastedassign
   whitespace -> typed: whitespace
+  ireturn -> typed: ireturn
+  mnd -> typed: mnd
+  paralleltest -> typed: paralleltest
+  varnamelen -> typed: varnamelen
+  decorder -> typed: decorder
+  dupword -> typed: dupword
+  ginkgolinter -> typed: ginkgolinter
+  inamedparam -> typed: inamedparam
+  cyclop -> typed: cyclop
+  funlen -> typed: funlen
+  gocognit -> typed: gocognit
+  interfacebloat -> typed: interfacebloat
+  maintidx -> typed: maintidx
+  nestif -> typed: nestif
+  godoclint -> typed: godoclint
+  iotamixing -> typed: iotamixing
+  testpackage -> typed: testpackage
+  exhaustruct -> typed: exhaustruct
+  funcorder -> typed: funcorder
+  godox -> typed: godox
+  nlreturn -> typed: nlreturn
+  tagalign -> typed: tagalign
+  wsl -> typed: wsl
+  canonicalheader -> typed: canonicalheader
+  exptostd -> typed: exptostd
+  nilnesserr -> typed: nilnesserr
+  testableexamples -> typed: testableexamples
+  embeddedstructfieldcheck -> typed: embeddedstructfieldcheck
+  protogetter -> typed: protogetter
+  recvcheck -> typed: recvcheck
+  unqueryvet -> typed: unqueryvet
+  arangolint -> typed: arangolint
+  clickhouselint -> typed: clickhouselint
+  iface -> typed: iface
+  gomoddirectives -> typed: gomoddirectives
+  gomodguard -> typed: gomodguard
+  gomodguard_v2 -> typed: gomodguard_v2
 
-Partial (1)
-  godoclint -> doc-comment: checks doc comment form; vxlint also requires at most two lines and bans inline comments, and does not run the godoclint options
+Partial (0)
 
 Unsupported: keep running the original linter for these (1)
   (every other linter): enable-all or default all turns on linters vxlint does not have
 
-Totals: migrated=62 partial=1 unsupported=1
+Totals: migrated=103 partial=0 unsupported=1
 //nolint directives keep working: vxlint reads them with the golangci-lint semantics.
 
 Proposed .vxlint.yml (dry run, add -write to create it):
 
 # yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
 rules:
-  doc-comment: error
+  doc-comment: "off"
   adr-ref: "off"
   clock-seam: "off"
   env-root: "off"
@@ -100,58 +140,99 @@ options:
   named-result: {}
   file-header: {}
 typed:
+  - arangolint
   - asasalint
   - asciicheck
   - bidichk
   - bodyclose
+  - canonicalheader
+  - clickhouselint
   - containedctx
   - contextcheck
   - copyloopvar
+  - cyclop
+  - decorder
   - dupl
+  - dupword
   - durationcheck
+  - embeddedstructfieldcheck
   - errcheck
   - errchkjson
   - errname
   - errorlint
+  - exhaustruct
+  - exptostd
   - fatcontext
   - forbidigo
+  - funcorder
+  - funlen
+  - ginkgolinter
   - gocheckcompilerdirectives
+  - gochecksumtype
+  - gocognit
   - goconst
   - gocritic
   - gocyclo
+  - godoclint
   - godot
+  - godox
+  - gomoddirectives
+  - gomodguard
+  - gomodguard_v2
   - goprintffuncname
   - gosec
   - gosmopolitan
   - govet
+  - iface
   - importas
+  - inamedparam
   - ineffassign
+  - interfacebloat
   - intrange
+  - iotamixing
+  - ireturn
+  - loggercheck
+  - maintidx
   - makezero
   - mirror
   - misspell
+  - mnd
   - modernize
   - nakedret
+  - nestif
   - nilerr
+  - nilnesserr
   - nilnil
+  - nlreturn
   - noctx
   - nosprintfhostport
+  - paralleltest
   - perfsprint
   - prealloc
   - predeclared
+  - promlinter
+  - protogetter
   - reassign
+  - recvcheck
   - revive
   - rowserrcheck
   - sloglint
+  - spancheck
   - sqlclosecheck
   - staticcheck
+  - tagalign
+  - testableexamples
   - testifylint
+  - testpackage
   - thelper
   - tparallel
   - unconvert
   - unparam
+  - unqueryvet
   - unused
   - usestdlibvars
   - usetesting
+  - varnamelen
   - wastedassign
   - whitespace
+  - wsl

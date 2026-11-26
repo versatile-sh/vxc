@@ -1,0 +1,2 @@
+nested/sub/b.go:3:6: unused: interface 'A' is declared but not used within the package (iface)
+nested/sub/b.go:5:6: unused: interface 'B' is declared but not used within the package (iface)

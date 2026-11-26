@@ -1,0 +1,22 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: godox hosted
+args: -rules none -typed godox
+summary: a TODO comment in a test file
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godox]
+-- a.go --
+package m
+-- a_test.go --
+package m
+
+// TODO: write this.
+func F() {}

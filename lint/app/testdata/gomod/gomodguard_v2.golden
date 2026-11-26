@@ -1,0 +1,63 @@
+-- default --
+-- default.expected --
+-- allowed --
+allowed: [{module: example.org/dep2}]
+-- allowed.expected --
+a.go:6:2: import of package `example.com/dep` is blocked because the module is not in the allowed modules list. (gomodguard_v2)
+gen.go:5:8: import of package `example.com/dep` is blocked because the module is not in the allowed modules list. (gomodguard_v2)
+nested/n.go:3:8: import of package `example.com/dep/sub` is blocked because the module is not in the allowed modules list. (gomodguard_v2)
+-- allowed-version --
+allowed: [{module: example.com/dep, version: ">= 2.0.0"}, {module: example.org/dep2}]
+-- allowed-version.expected --
+a.go:6:2: import of package `example.com/dep` is blocked because version `v1.2.3` does not meet the allowed version constraint `>=2.0.0`. (gomodguard_v2)
+gen.go:5:8: import of package `example.com/dep` is blocked because version `v1.2.3` does not meet the allowed version constraint `>=2.0.0`. (gomodguard_v2)
+nested/n.go:3:8: import of package `example.com/dep/sub` is blocked because version `v1.2.3` does not meet the allowed version constraint `>=2.0.0`. (gomodguard_v2)
+-- allowed-prefix --
+allowed: [{module: example.org/, match-type: prefix}]
+-- allowed-prefix.expected --
+a.go:6:2: import of package `example.com/dep` is blocked because the module is not in the allowed modules list. (gomodguard_v2)
+gen.go:5:8: import of package `example.com/dep` is blocked because the module is not in the allowed modules list. (gomodguard_v2)
+nested/n.go:3:8: import of package `example.com/dep/sub` is blocked because the module is not in the allowed modules list. (gomodguard_v2)
+-- allowed-regex --
+allowed: [{module: '^example\.org/.*', match-type: regex}]
+-- allowed-regex.expected --
+a.go:6:2: import of package `example.com/dep` is blocked because the module is not in the allowed modules list. (gomodguard_v2)
+gen.go:5:8: import of package `example.com/dep` is blocked because the module is not in the allowed modules list. (gomodguard_v2)
+nested/n.go:3:8: import of package `example.com/dep/sub` is blocked because the module is not in the allowed modules list. (gomodguard_v2)
+-- blocked --
+blocked: [{module: example.com/dep, recommendations: [example.org/dep2, example.com/x], reason: "old."}]
+-- blocked.expected --
+a.go:6:2: import of package `example.com/dep` is blocked because the module is in the blocked modules list. `example.org/dep2` and `example.com/x` are recommended modules. old. (gomodguard_v2)
+gen.go:5:8: import of package `example.com/dep` is blocked because the module is in the blocked modules list. `example.org/dep2` and `example.com/x` are recommended modules. old. (gomodguard_v2)
+nested/n.go:3:8: import of package `example.com/dep/sub` is blocked because the module is in the blocked modules list. `example.org/dep2` and `example.com/x` are recommended modules. old. (gomodguard_v2)
+-- blocked-version --
+blocked: [{module: example.com/dep, version: "< 2.0.0", reason: too old}]
+-- blocked-version.expected --
+a.go:6:2: import of package `example.com/dep` is blocked because the module is in the blocked modules list. version `v1.2.3` is blocked because it does not meet the version constraint `<2.0.0`. too old. (gomodguard_v2)
+gen.go:5:8: import of package `example.com/dep` is blocked because the module is in the blocked modules list. version `v1.2.3` is blocked because it does not meet the version constraint `<2.0.0`. too old. (gomodguard_v2)
+nested/n.go:3:8: import of package `example.com/dep/sub` is blocked because the module is in the blocked modules list. version `v1.2.3` is blocked because it does not meet the version constraint `<2.0.0`. too old. (gomodguard_v2)
+-- blocked-prefix --
+blocked: [{module: example.org, match-type: prefix, reason: gone}]
+-- blocked-prefix.expected --
+a_test.go:6:2: import of package `example.org/dep2` is blocked because the module is in the blocked modules list. gone. (gomodguard_v2)
+-- bad-match-type --
+allowed: [{module: x, match-type: glob}]
+-- bad-match-type.expected --
+-- local-replace-directives --
+local-replace-directives: true
+-- local-replace-directives.expected --
+a.go:6:2: import of package `example.com/dep` is blocked because the module has a local replace directive. (gomodguard_v2)
+gen.go:5:8: import of package `example.com/dep` is blocked because the module has a local replace directive. (gomodguard_v2)
+nested/n.go:3:8: import of package `example.com/dep/sub` is blocked because the module has a local replace directive. (gomodguard_v2)
+-- loose-bool --
+local-replace-directives: "1"
+-- loose-bool.expected --
+a.go:6:2: import of package `example.com/dep` is blocked because the module has a local replace directive. (gomodguard_v2)
+gen.go:5:8: import of package `example.com/dep` is blocked because the module has a local replace directive. (gomodguard_v2)
+nested/n.go:3:8: import of package `example.com/dep/sub` is blocked because the module has a local replace directive. (gomodguard_v2)
+-- loose-scalar-list --
+blocked: [{module: example.com/dep, recommendations: example.org/dep2}]
+-- loose-scalar-list.expected --
+a.go:6:2: import of package `example.com/dep` is blocked because the module is in the blocked modules list. `example.org/dep2` is a recommended module. (gomodguard_v2)
+gen.go:5:8: import of package `example.com/dep` is blocked because the module is in the blocked modules list. `example.org/dep2` is a recommended module. (gomodguard_v2)
+nested/n.go:3:8: import of package `example.com/dep/sub` is blocked because the module is in the blocked modules list. `example.org/dep2` is a recommended module. (gomodguard_v2)

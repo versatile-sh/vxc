@@ -158,10 +158,30 @@ github.com/catenacyber/perfsprint v0.10.1 (Copyright (c) 2023 Catena cyber); git
 github.com/jgautheron/goconst v1.11.0 (Copyright (c) 2015 Jonathan Gautheron); github.com/kulti/thelper v0.7.1
 (Copyright (c) 2020 Aleksey Bakin); github.com/tetafro/godot v1.5.6 (Copyright (c) 2020 Denis Krivak);
 go.augendre.info/fatcontext v0.10.1 (Copyright (c) 2024 Gabriel Augendre).
+MIT License: github.com/bkielbasa/cyclop v1.2.3 (Copyright (c) 2020 Bartłomiej Klimczak); github.com/ultraware/funlen
+v0.2.0 (Copyright 2018 Ultraware Consultancy and Development B.V.); github.com/uudashr/gocognit v1.3.0 (Copyright (c) 2019
+Nuruddin Ashr); github.com/sashamelentyev/interfacebloat v1.1.0 (Copyright (c) 2022 Sasha Melentyev); and
+github.com/yagipy/maintidx v1.0.0 (Copyright (c) 2021 Hiroyuki Yagihashi).
+BSD 2-Clause License: github.com/nakabonne/nestif v0.3.1 (Copyright (c) 2020, Ryo Nakao).
+MIT License: github.com/matoous/godox v1.1.0 (Copyright (c) 2018 Matous Dzivjak); github.com/ssgreg/nlreturn/v2 v2.2.1
+(Copyright (c) 2018 Grigory Zubankov); github.com/4meepo/tagalign v1.4.4 (Copyright (c) 2023 Yifei Liu); and
+github.com/bombsimon/wsl/v4 v4.7.0 (Copyright (c) 2018 Simon Sawert).
+BSD 3-Clause License: github.com/alfatraining/structtag v1.0.0, a fork of github.com/fatih/structtag used by tagalign
+(Copyright (c) 2017, Fatih Arslan).
 Apache License 2.0: github.com/ashanbrown/makezero/v2 v2.2.1 (Copyright 2019 Andrew Shannon Brown);
 github.com/julz/importas v0.2.0 and github.com/ldez/usetesting v0.5.0, by their authors.
 BSD 3-Clause License: github.com/fzipp/gocyclo v0.6.0 (Copyright (c) 2013 Frederik Zipp) and
 github.com/nishanths/predeclared v0.3.0 (Copyright (c) 2017 Nishanth Shanmugham).
+lint/host links, unmodified, the upstream analyzers of decorder, dupword, ginkgolinter and inamedparam, each under the MIT License
+of its own repository: gitlab.com/bosi/decorder v0.4.2 (Copyright (c) 2021 Florian Bosdorff); github.com/Abirdcfly/dupword v0.1.8
+(Copyright (c) 2022 Abirdcfly); github.com/nunnatsa/ginkgolinter v0.24.0 (Copyright (c) 2022 Nahshon Unna Tsameret);
+github.com/macabu/inamedparam v0.2.0 (Copyright (c) 2023 Matheus Macabu); and github.com/go-toolsmith/astcopy v1.1.0
+(Copyright (c) 2018 go-toolsmith), which ginkgolinter uses.
+lint/host links, unmodified, the upstream analyzers of canonicalheader, exptostd, nilnesserr and testableexamples, each under
+the licence of its own repository: MIT License: github.com/golangci/canonicalheader v0.0.0-20260928145534-e18e5c5a078f
+(Copyright (c) 2023 Roman Chaliy), github.com/alingse/nilnesserr v0.2.0 (Copyright (c) 2024 alingse) and
+github.com/maratori/testableexamples v1.0.1 (Copyright (c) 2022 Marat Reymers); Apache License 2.0: github.com/ldez/exptostd
+v0.4.5, by its authors.
 lint/typed/native/unparam/ is the unparam linter of mvdan.cc/unparam (https://github.com/mvdan/unparam, module version
 v0.0.0-20260823230713-2fa3d841b0c8, the one in lint/go.mod), BSD
 3-Clause, Copyright (c) 2017, Daniel Martí, and lint/typed/native/testdata/upstream/unparam/ is its testdata/script

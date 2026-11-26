@@ -1,0 +1,21 @@
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godoclint]
+  settings:
+    godoclint:
+      default: none
+      enable: [require-doc]
+      options:
+        require-doc:
+          ignore-exported: true
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- exit --
+exit 0
+-- expected --

@@ -1,0 +1,23 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: nlreturn hosted
+args: -rules none -typed nlreturn
+summary: a blank line before the return
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nlreturn]
+-- a.go --
+package m
+
+func F(x int) int {
+	y := x
+
+	return y
+}

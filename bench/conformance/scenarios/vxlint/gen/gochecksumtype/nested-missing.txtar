@@ -1,0 +1,36 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: gochecksumtype hosted
+args: -rules none -typed gochecksumtype
+summary: a type switch missing a variant of a sum type in a nested package
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gochecksumtype]
+-- a.go --
+package m
+-- internal/x/x.go --
+package x
+
+//sumtype:decl
+type T interface{ sealed() }
+
+type A struct{}
+
+func (A) sealed() {}
+
+type B struct{}
+
+func (B) sealed() {}
+
+func F(v T) {
+	switch v.(type) {
+	case A:
+	}
+}

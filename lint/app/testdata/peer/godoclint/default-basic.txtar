@@ -1,0 +1,23 @@
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godoclint]
+  settings:
+    godoclint:
+      default: basic
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- exit --
+exit 1
+-- expected --
+b.go:3:1: godoc should start with symbol name ("A") (godoclint)
+dep/a.go:11:1: deprecation note should be formatted as "Deprecated: " (godoclint)
+dep/a.go:21:1: godoc should start with symbol name ("T") (godoclint)
+pkgbad/a.go:1:1: package godoc should start with "Package pkgbad " (godoclint)
+tp/a.go:1:1: package has more than one godoc ("tp") (godoclint)
+tp/a_test.go:1:1: package has more than one godoc ("tp") (godoclint)

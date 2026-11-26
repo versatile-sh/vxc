@@ -1,0 +1,23 @@
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godoclint]
+  settings:
+    godoclint:
+      default: none
+      enable: [max-len]
+      options:
+        max-len:
+          length: 120
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- exit --
+exit 1
+-- expected --
+tp/a_test.go:12:1: godoc line is too long (127 > 120) (godoclint)
+tp/a_test.go:1:1: godoc line is too long (137 > 120) (godoclint)

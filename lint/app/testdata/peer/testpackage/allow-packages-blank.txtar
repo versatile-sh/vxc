@@ -1,0 +1,23 @@
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [testpackage]
+  settings:
+    testpackage:
+      allow-packages: [""]
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- exit --
+exit 1
+-- expected --
+a_test.go:1:9: package should be `m_test` instead of `m` (testpackage)
+ext/y_test.go:1:9: package should be `ext_test` instead of `ext` (testpackage)
+gen_dir/g_test.go:3:9: package should be `gendir_test` instead of `gendir` (testpackage)
+internalx/foo_test.go:1:9: package should be `internalx_test` instead of `internalx` (testpackage)
+mainpkg/main_test.go:1:9: package should be `main_test` instead of `main` (testpackage)
+nested/in/n_test.go:1:9: package should be `in_test` instead of `in` (testpackage)

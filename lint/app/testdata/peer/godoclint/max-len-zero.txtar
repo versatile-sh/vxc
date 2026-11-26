@@ -1,0 +1,54 @@
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godoclint]
+  settings:
+    godoclint:
+      default: none
+      enable: [max-len]
+      options:
+        max-len:
+          length: 0
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- exit --
+exit 1
+-- expected --
+b.go:11:1: godoc line is too long (32 > 0) (godoclint)
+b.go:14:1: godoc line is too long (38 > 0) (godoclint)
+b.go:19:1: godoc line is too long (18 > 0) (godoclint)
+b.go:6:1: godoc line is too long (15 > 0) (godoclint)
+b.go:8:1: godoc line is too long (18 > 0) (godoclint)
+c.go:1:1: godoc line is too long (19 > 0) (godoclint)
+c.go:6:1: godoc line is too long (22 > 0) (godoclint)
+ddl/a.go:1:1: godoc line is too long (15 > 0) (godoclint)
+ddl/a_test.go:3:1: godoc line is too long (37 > 0) (godoclint)
+dep/a.go:11:1: godoc line is too long (9 > 0) (godoclint)
+dep/a.go:13:1: godoc line is too long (18 > 0) (godoclint)
+dep/a.go:16:1: godoc line is too long (9 > 0) (godoclint)
+dep/a.go:18:1: godoc line is too long (18 > 0) (godoclint)
+dep/a.go:1:1: godoc line is too long (20 > 0) (godoclint)
+dep/a.go:21:1: godoc line is too long (6 > 0) (godoclint)
+dep/a.go:24:1: godoc line is too long (11 > 0) (godoclint)
+dep/a.go:4:1: godoc line is too long (9 > 0) (godoclint)
+dep/a.go:5:1: godoc line is too long (18 > 0) (godoclint)
+dep/a.go:8:1: godoc line is too long (36 > 0) (godoclint)
+dpkg/a_test.go:1:1: godoc line is too long (12 > 0) (godoclint)
+dreq/a.go:1:1: godoc line is too long (27 > 0) (godoclint)
+dreq2/a_test.go:3:1: godoc line is too long (16 > 0) (godoclint)
+dunused/a.go:1:1: godoc line is too long (19 > 0) (godoclint)
+dunused/a_test.go:3:1: godoc line is too long (24 > 0) (godoclint)
+pkgbad/a.go:1:1: godoc line is too long (27 > 0) (godoclint)
+tp/a.go:1:1: godoc line is too long (19 > 0) (godoclint)
+tp/a_test.go:12:1: godoc line is too long (127 > 0) (godoclint)
+tp/a_test.go:14:1: godoc line is too long (29 > 0) (godoclint)
+tp/a_test.go:18:1: godoc line is too long (16 > 0) (godoclint)
+tp/a_test.go:1:1: godoc line is too long (137 > 0) (godoclint)
+tp/a_test.go:4:1: godoc line is too long (20 > 0) (godoclint)
+tp/a_test.go:9:1: godoc line is too long (18 > 0) (godoclint)
+tp/b_test.go:3:1: godoc line is too long (95 > 0) (godoclint)

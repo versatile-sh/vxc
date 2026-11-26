@@ -1,0 +1,21 @@
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [iotamixing]
+  settings:
+    iotamixing:
+      report-individual: false
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- exit --
+exit 1
+-- expected --
+a.go:3:1: iota mixing. keep iotas in separate blocks to consts with r-val (iotamixing)
+a_test.go:3:1: iota mixing. keep iotas in separate blocks to consts with r-val (iotamixing)
+generated.go:5:1: iota mixing. keep iotas in separate blocks to consts with r-val (iotamixing)
+nested/in/n.go:3:1: iota mixing. keep iotas in separate blocks to consts with r-val (iotamixing)

@@ -1,0 +1,20 @@
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godoclint]
+  settings:
+    godoclint:
+      default: none
+      enable: [require-doc]
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- exit --
+exit 1
+-- expected --
+generated.go:5:6: symbol should have a godoc ("Gen") (godoclint)
+tp/a_test.go:7:6: symbol should have a godoc ("TestB") (godoclint)

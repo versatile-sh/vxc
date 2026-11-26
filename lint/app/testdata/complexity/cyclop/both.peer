@@ -1,0 +1,2 @@
+a_test.go:1:1: the average complexity for the package m is 9.000000, max is 5.000000 (cyclop)
+sub/x.go:1:1: the average complexity for the package sub is 13.000000, max is 5.000000 (cyclop)

@@ -1,0 +1,41 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: gocognit hosted
+args: -rules none -typed gocognit
+summary: ifs nested eight deep in a test file
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gocognit]
+-- a.go --
+package m
+-- a_test.go --
+package m
+
+func F(a int) int {
+	x := 0
+	if a > 0 {
+		if a > 1 {
+			if a > 2 {
+				if a > 3 {
+					if a > 4 {
+						if a > 5 {
+							if a > 6 {
+								if a > 7 {
+									x++
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	return x
+}

@@ -14,8 +14,6 @@ import (
 
 var v1Default = []string{"errcheck", "gosimple", "govet", "ineffassign", "staticcheck", "unused"}
 
-var delegable = []string{"godoclint"}
-
 var v2Default = []string{"errcheck", "govet", "ineffassign", "staticcheck", "unused"}
 
 var optionKeys = []string{"new", "new-from-rev", "new-from-patch", "new-from-merge-base", "whole-files"}
@@ -125,11 +123,6 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	handled := map[string]bool{}
 	use := func(linter, rule string, st Status, note string) {
 		handled[linter] = true
-		if st == Partial && p.delegateGaps && slices.Contains(delegable, linter) {
-			p.add(source, linter, "", Unsupported, "delegated to golangci-lint, which runs it in full: "+note)
-			p.delegate = append(p.delegate, linter)
-			return
-		}
 		p.add(source, linter, rule, st, note)
 		p.enable(rule, level(linter))
 		applied[linter] = rule
@@ -159,9 +152,6 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	}
 	if sel.on("goheader") {
 		p.goheader(d, d.obj(settings, "goheader"), use)
-	}
-	if sel.on("godoclint") {
-		use("godoclint", "doc-comment", Partial, "checks doc comment form; vxlint also requires at most two lines and bans inline comments, and does not run the godoclint options")
 	}
 	if sel.on("govet") && p.govet(d, d.obj(settings, "govet"), source) {
 		handled["govet"] = true

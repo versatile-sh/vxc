@@ -1,0 +1,1 @@
+a.go:57:1: `if a > 3` has complex nested blocks (complexity: 14) (nestif)

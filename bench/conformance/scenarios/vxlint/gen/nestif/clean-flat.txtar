@@ -1,0 +1,25 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: nestif hosted
+args: -rules none -typed nestif
+summary: one if
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nestif]
+-- a.go --
+package m
+
+func F(a int) int {
+	x := 0
+	if a > 0 {
+		x++
+	}
+	return x
+}

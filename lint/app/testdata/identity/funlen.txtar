@@ -1,0 +1,397 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func Stm() int {
+	x := 0
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	return x
+}
+
+func Lng() []int {
+	return []int{
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+	}
+}
+
+func Cmt() []int {
+	return []int{
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		// note 0
+		// note 1
+		// note 2
+		// note 3
+		// note 4
+		// note 5
+		// note 6
+		// note 7
+		// note 8
+		// note 9
+		// note 10
+		// note 11
+		// note 12
+		// note 13
+		// note 14
+		// note 15
+		// note 16
+		// note 17
+		// note 18
+		// note 19
+	}
+}
+
+func Short() int {
+	x := 0
+	x++
+	x++
+	x++
+	x++
+	x++
+	return x
+}
+
+func Inline() int {
+	x := 0
+	f := func() {
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+		x++
+	}
+	f()
+	return x
+}
+
+func Ext(int) int
+-- a_test.go --
+package m
+
+func TestStm() int {
+	x := 0
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	return x
+}
+-- sub/x.go --
+package sub
+
+func Nested() []int {
+	return []int{
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+		1,
+	}
+}
+-- expected --
+a.go:208:6: Function 'Inline' has too many statements (45 > 40) (funlen)
+a.go:3:6: Function 'Stm' has too many statements (47 > 40) (funlen)
+a.go:53:6: Function 'Lng' is too long (72 > 60) (funlen)
+a_test.go:3:6: Function 'TestStm' has too many statements (47 > 40) (funlen)
+sub/x.go:3:6: Function 'Nested' is too long (72 > 60) (funlen)

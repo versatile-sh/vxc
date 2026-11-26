@@ -114,7 +114,7 @@ func filterFile(cfg *rules.Config, root, cwd, file string, list []port.Finding, 
 	}
 	var perr error
 	list = severities(cfg, rel, file, nil, levelled(cfg, rel, dropExcluded(cfg, rel, file, nil, list)))
-	if src, err := os.ReadFile(file); !ignoreNolint && err == nil && (judging(cfg) && bytes.Contains(src, []byte("nolint")) || nolint.Relevant(src, func(rule string) bool { return slices.Contains(running, rule) })) {
+	if src, err := os.ReadFile(file); !ignoreNolint && err == nil && filepath.Base(file) != "go.mod" && (judging(cfg) && bytes.Contains(src, []byte("nolint")) || nolint.Relevant(src, func(rule string) bool { return slices.Contains(running, rule) })) {
 		idx := led.index(file)
 		if idx == nil {
 			fset := token.NewFileSet()

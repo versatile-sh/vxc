@@ -16,8 +16,8 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
-| syntax linters | 8 | 14 | 1 | 0 | 24 | 47 |
-| typed linters | 6 | 35 | 0 | 0 | 27 | 68 |
+| syntax linters | 8 | 39 | 0 | 0 | 0 | 47 |
+| typed linters | 6 | 51 | 0 | 0 | 11 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
 ## Table
@@ -80,70 +80,70 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | gocyclo | 78 | hosted | `typed gocyclo` | `github.com/fzipp/gocyclo` | v0.6.0 | BSD-3-Clause | A | Syntax |  |  |  | `min-complexity` read through `typed-options`; run through `gocyclo.AnalyzeASTFile` with golangci-lint's message |
 | nosprintfhostport | 77 | hosted | `typed nosprintfhostport` | `github.com/stbenjam/no-sprintf-host-port` | v0.3.1 | MIT | A | Syntax |  |  |  |  |
 | godot | 73 | hosted | `typed godot` | `github.com/tetafro/godot` | v1.5.6 | MIT | A | Syntax |  |  |  | `scope`, `exclude`, `period` and `capital` read through `typed-options`; run through `godot.Run` |
-| decorder | 68 | missing |  | `gitlab.com/bosi/decorder` | v0.4.2 | MIT | A | Syntax |  |  |  |  |
+| decorder | 68 | hosted | `typed decorder` | `gitlab.com/bosi/decorder` | v0.4.2 | MIT | A | Syntax |  |  |  | `dec-order`, `ignore-underscore-vars` and the six `disable-*` checks read through `typed-options`; the order, init-first and declaration-count checks stay off as in golangci-lint |
 | fatcontext | 68 | hosted | `typed fatcontext` | `go.augendre.info/fatcontext` | v0.10.1 | MIT | A | TypesInfo |  |  |  | all three keys read through `typed-options` |
 | sloglint | 68 | native | `typed sloglint` | `go-simpler.org/sloglint` | v0.12.0 | MPL-2.0 | A | TypesInfo |  |  |  | clean-room from the black-box spec `lint/rules/slogstyle/SPEC.md`; upstream is MPL-2.0, so reimplemented, not hosted |
 | goheader | 67 | native | `file-header` | `github.com/denis-tingaikin/go-header` | v0.5.0 | GPL-3.0 | A | Syntax |  |  |  | template, template-path (read when the configuration is read, written into the generated config as the template), values.const and values.regexp, decoded as golangci-lint decodes strings; the first difference is reported with the same words and position as golangci-lint 2.15.0; no suggested fix, vxlint has no fixer; an invalid regexp, a value cycle or an unreadable template-path is a configuration error where golangci-lint fails while linting; generated files are skipped by the strict marker only, as for every native rule; upstream is GPL-3.0, so reimplemented from a black-box specification, not hosted |
-| loggercheck | 66 | missing |  | `github.com/timonwong/loggercheck` | v0.13.0 | MIT | A | TypesInfo |  | yes |  |  |
-| nilnesserr | 66 | missing |  | `github.com/alingse/nilnesserr` | v0.2.0 | MIT | A | TypesInfo |  | yes |  |  |
-| exptostd | 65 | missing |  | `github.com/ldez/exptostd` | v0.4.5 | Apache-2.0 | A | TypesInfo |  |  |  |  |
+| loggercheck | 66 | hosted | `typed loggercheck` | `github.com/timonwong/loggercheck` | v0.13.0 | MIT | A | TypesInfo |  | yes |  | `kitlog`, `klog`, `logr`, `slog`, `zap`, `require-string-key`, `no-printf-like` and `rules` read through `typed-options` |
+| nilnesserr | 66 | hosted | `typed nilnesserr` | `github.com/alingse/nilnesserr` | v0.2.0 | MIT | A | TypesInfo |  | yes |  | no settings |
+| exptostd | 65 | hosted | `typed exptostd` | `github.com/ldez/exptostd` | v0.4.5 | Apache-2.0 | A | TypesInfo |  |  |  | no settings |
 | thelper | 65 | hosted | `typed thelper` | `github.com/kulti/thelper` | v0.7.1 | MIT | A | TypesInfo |  |  |  | the `first`, `name` and `begin` checks of `test`, `benchmark`, `tb` and `fuzz` read through `typed-options`; every check off is an error, as in golangci-lint |
 | errchkjson | 64 | hosted | `typed errchkjson` | `github.com/breml/errchkjson` | v0.4.1 | MIT | A | TypesInfo |  |  |  | `check-error-free-encoding` and `report-no-exported` read through `typed-options` |
 | intrange | 61 | hosted | `typed intrange` | `github.com/ckaznocha/intrange` | v0.3.1 | MIT | A | TypesInfo |  |  |  |  |
-| promlinter | 61 | missing |  | `github.com/yeya24/promlinter` | v0.3.0 | Apache-2.0 | A | Syntax |  |  |  |  |
+| promlinter | 61 | hosted | `typed promlinter` | `github.com/yeya24/promlinter` | v0.3.0 | Apache-2.0 | A | Syntax |  |  |  | `strict` and `disabled-linters` read through `typed-options`; promlinter reads go/ast objects, so a run that includes it resolves them |
 | contextcheck | 60 | hosted | `typed contextcheck` | `github.com/kkHAIKE/contextcheck` | v1.1.6 | Apache-2.0 | A | TypesInfo | yes | yes |  | run with its facts, so a call to another package that drops the context is reported, as golangci-lint does |
-| gochecksumtype | 60 | missing |  | `github.com/alecthomas/go-check-sumtype` | v0.5.1-0.20260828200218-ae6904d28606 | MIT | A | TypesInfo | yes |  |  |  |
-| gomoddirectives | 59 | missing |  | `github.com/ldez/gomoddirectives` | v0.10.0 | Apache-2.0 | C | Syntax |  |  |  |  |
-| spancheck | 59 | missing |  | `github.com/jjti/go-spancheck` | v0.6.5 | MIT | A | TypesInfo | yes |  |  |  |
-| dupword | 58 | missing |  | `github.com/Abirdcfly/dupword` | v0.1.8 | MIT | A | Syntax |  |  |  |  |
-| testableexamples | 58 | missing |  | `github.com/maratori/testableexamples` | v1.0.1 | MIT | A | Syntax |  |  |  |  |
-| ginkgolinter | 57 | missing |  | `github.com/nunnatsa/ginkgolinter` | v0.24.0 | MIT | A | TypesInfo |  |  |  |  |
+| gochecksumtype | 60 | hosted | `typed gochecksumtype` | `github.com/alecthomas/go-check-sumtype` | v0.5.1-0.20260828200218-ae6904d28606 | MIT | A | TypesInfo | yes |  |  | `default-signifies-exhaustive` and `include-shared-interfaces` read through `typed-options`; a message names the sum type position relative to the working directory, as golangci-lint prints it |
+| gomoddirectives | 59 | hosted | `typed gomoddirectives` | `github.com/ldez/gomoddirectives` | v0.10.0 | Apache-2.0 | C | Syntax |  |  |  | every golangci-lint setting read through `typed-options` (replace-local, replace-allow-list, replace-allow-all, retract-allow-no-explanation, exclude-forbidden, ignore-forbidden, toolchain-forbidden, toolchain-pattern, tool-forbidden, go-debug-forbidden, go-version-pattern, check-module-path); findings at go.mod positions |
+| spancheck | 59 | hosted | `typed spancheck` | `github.com/jjti/go-spancheck` | v0.6.5 | MIT | A | TypesInfo | yes |  |  | `checks`, `ignore-check-signatures` and `extra-start-span-signatures` read through `typed-options`; spancheck reads go/ast objects, so a run that includes it resolves them |
+| dupword | 58 | hosted | `typed dupword` | `github.com/Abirdcfly/dupword` | v0.1.8 | MIT | A | Syntax |  |  |  | `keywords`, `ignore`, `comments-only` and `skip-raw-strings` read through `typed-options` |
+| testableexamples | 58 | hosted | `typed testableexamples` | `github.com/maratori/testableexamples` | v1.0.1 | MIT | A | Syntax |  |  |  | no settings |
+| ginkgolinter | 57 | hosted | `typed ginkgolinter` | `github.com/nunnatsa/ginkgolinter` | v0.24.0 | MIT | A | TypesInfo |  |  |  | all 14 settings keys read through `typed-options` |
 | grouper | 57 | native | `decl-groups` | `github.com/leonklingele/grouper` | v1.1.2 | GPL-3.0 | A | Syntax |  |  |  | the eight *-require-* settings, read as golangci-lint reads a bool; generated files are skipped by the strict marker only, as for every native rule; a related finding has the peer's text, 'grouper(related information): found here', and sorts after its main finding through port.Finding.IsRelated; upstream is GPL-3.0, so reimplemented from a black-box specification, not hosted |
-| gomodguard_v2 | 56 | missing |  | `github.com/ryancurrah/gomodguard/v2` | v2.1.3 | MIT | C | Syntax |  |  |  |  |
-| protogetter | 54 | missing |  | `github.com/ghostiam/protogetter` | v1.0.1 | MIT | A | TypesInfo |  |  |  |  |
+| gomodguard_v2 | 56 | hosted | `typed gomodguard_v2` | `github.com/ryancurrah/gomodguard/v2` | v2.1.3 | MIT | C | Syntax |  |  |  | every golangci-lint setting read through `typed-options` (allowed, blocked, local-replace-directives; module, version, match-type, reason, recommendations) |
+| protogetter | 54 | hosted | `typed protogetter` | `github.com/ghostiam/protogetter` | v1.0.1 | MIT | A | TypesInfo |  |  |  | `skip-generated-by`, `skip-files`, `skip-any-generated` (golangci-lint 2.15.0 reports the same with it on or off) and `replace-first-arg-in-append` read through `typed-options` |
 | gochecknoinits | 50 | native | `no-init` | `github.com/golangci/golangci-lint/v2 (in-tree)` | v2.15.0 | GPL-3.0 | T | Syntax |  |  |  |  |
-| iface | 50 | missing |  | `github.com/uudashr/iface` | v1.5.3 | Apache-2.0 | C | TypesInfo |  |  |  |  |
+| iface | 50 | hosted | `typed iface` | `github.com/uudashr/iface` | v1.5.3 | Apache-2.0 | C | TypesInfo |  |  |  | `enable` and `settings.unused.exclude` / `settings.unusedmethod.exclude` read through `typed-options`; every finding is prefixed with the analyzer name; the `nerd` flag of each analyzer is read as golangci-lint does |
 | lll | 49 | native | `max-line-length` | `github.com/golangci/golangci-lint/v2 (in-tree)` | v2.15.0 | GPL-3.0 | T | Syntax |  |  |  | line-length and tab-width; generated files are skipped by the strict marker only, as for every native rule |
 | containedctx | 46 | hosted | `typed containedctx` | `github.com/sivchari/containedctx` | v1.0.3 | MIT | A | TypesInfo |  |  |  |  |
 | golines (formatter) | 46 | vxfmt | `vxfmt` | `github.com/golangci/golines` | v0.16.0 | MIT | F | Syntax |  |  |  |  |
-| recvcheck | 46 | missing |  | `github.com/raeperd/recvcheck` | v0.3.1 | MIT | A | TypesInfo |  |  |  |  |
-| zerologlint | 46 | missing |  | `github.com/ykadowak/zerologlint` | v0.1.5 | MIT | A | TypesInfo |  | yes |  |  |
-| canonicalheader | 45 | missing |  | `github.com/golangci/canonicalheader` | v0.0.0-20260928145534-e18e5c5a078f | MIT | A | TypesInfo |  |  |  |  |
+| recvcheck | 46 | hosted | `typed recvcheck` | `github.com/raeperd/recvcheck` | v0.3.1 | MIT | A | TypesInfo |  |  |  | `disable-builtin` and `exclusions` read through `typed-options` |
+| zerologlint | 46 | missing |  | `github.com/ykadowak/zerologlint` | v0.1.5 | MIT | A | TypesInfo |  | yes |  | not hosted: the module graph reaches github.com/hashicorp/go-version (MPL-2.0, on the copyleft deny list) |
+| canonicalheader | 45 | hosted | `typed canonicalheader` | `github.com/golangci/canonicalheader` | v0.0.0-20260928145534-e18e5c5a078f | MIT | A | TypesInfo |  |  |  | use-default-exclusions (decoded as golangci-lint decodes booleans) and exclusions (a string is one entry; entries are comma-split and trimmed, as the upstream flag reads them) |
 | musttag | 43 | missing |  | `go-simpler.org/musttag` | v0.14.0 | MPL-2.0 | A | TypesInfo |  |  |  |  |
 | nilnil | 42 | hosted | `typed nilnil` | `github.com/Antonboom/nilnil` | v1.1.2 | MIT | A | TypesInfo |  |  |  | `only-two`, `detect-opposite` and `checked-types` read through `typed-options` |
-| iotamixing | 41 | missing |  | `github.com/AdminBenni/iota-mixing` | v1.0.0 | MIT | A | Syntax |  |  |  |  |
+| iotamixing | 41 | hosted | `typed iotamixing` | `github.com/AdminBenni/iota-mixing` | v1.0.0 | MIT | A | Syntax |  |  |  | `report-individual` read through `typed-options` |
 | forcetypeassert | 40 | missing |  | `github.com/gostaticanalysis/forcetypeassert` | v0.2.0 | MIT | A | TypesInfo |  |  |  |  |
-| godoclint | 40 | partial | `doc-comment` | `github.com/godoc-lint/godoc-lint` | v0.11.4 | MIT | A | Syntax | yes |  |  | doc comment form only; the godoclint options are not read; a `.golangci.yml` read directly delegates it to golangci-lint when its options go beyond the native rule |
-| tagalign | 39 | missing |  | `github.com/4meepo/tagalign` | v1.4.4 | MIT | A | Syntax |  |  |  |  |
-| funlen | 37 | missing |  | `github.com/ultraware/funlen` | v0.2.0 | MIT | A | Syntax |  |  |  |  |
+| godoclint | 40 | hosted | `typed godoclint` | `github.com/godoc-lint/godoc-lint` | v0.11.4 | MIT | A | Syntax | yes |  |  | `default`, `enable`, `disable`, `options.max-len.length`, `options.require-doc.ignore-exported`, `options.require-doc.ignore-unexported` and `options.start-with-name.include-unexported` read through `typed-options`; the include-tests options are fixed as golangci-lint fixes them |
+| tagalign | 39 | hosted | `typed tagalign` | `github.com/4meepo/tagalign` | v1.4.4 | MIT | A | Syntax |  |  |  | `align` and `sort` (default true), `order` and `strict` read through `typed-options`; a non-empty `order` turns sorting on and `strict` needs `sort` set, as in golangci-lint 2.15.0 |
+| funlen | 37 | hosted | `typed funlen` | `github.com/ultraware/funlen` | v0.2.0 | MIT | A | Syntax |  |  |  | `lines`, `statements` and `ignore-comments` read through `typed-options` |
 | gosmopolitan | 37 | native | `typed gosmopolitan` | `github.com/xen0n/gosmopolitan` | v1.3.0 | GPL-3.0 | A | TypesInfo |  |  |  | written from the black-box specification (lint/rules/nonlatinliteral/SPEC.md), no upstream code; `allow-time-local`, `escape-hatches` and `watch-for-scripts` read through `typed-options` |
-| nestif | 37 | missing |  | `github.com/nakabonne/nestif` | v0.3.1 | BSD-2-Clause | A | Syntax |  |  |  |  |
-| interfacebloat | 36 | missing |  | `github.com/sashamelentyev/interfacebloat` | v1.1.0 | MIT | A | Syntax |  |  |  |  |
+| nestif | 37 | hosted | `typed nestif` | `github.com/nakabonne/nestif` | v0.3.1 | BSD-2-Clause | A | Syntax |  |  |  | `min-complexity` read through `typed-options` |
+| interfacebloat | 36 | hosted | `typed interfacebloat` | `github.com/sashamelentyev/interfacebloat` | v1.1.0 | MIT | A | Syntax |  |  |  | `max` read through `typed-options` |
 | swaggo (formatter) | 36 | missing |  | `github.com/golangci/swaggoswag` | v0.0.0-20250504205917-77f2aca3143e | MIT | F | Syntax |  |  |  |  |
-| inamedparam | 35 | missing |  | `github.com/macabu/inamedparam` | v0.2.0 | MIT | A | Syntax |  |  |  |  |
-| arangolint | 33 | missing |  | `go.augendre.info/arangolint` | v0.4.0 | MIT | A | TypesInfo |  |  |  |  |
-| clickhouselint | 33 | missing |  | `github.com/ClickHouse/clickhouse-go-linter` | v1.2.1 | Apache-2.0 | C | TypesInfo |  |  |  |  |
-| gocognit | 33 | missing |  | `github.com/uudashr/gocognit` | v1.3.0 | MIT | A | Syntax |  |  |  |  |
-| unqueryvet | 31 | missing |  | `github.com/MirrexOne/unqueryvet` | v1.5.4 | MIT | A | Syntax |  |  |  |  |
-| embeddedstructfieldcheck | 30 | missing |  | `github.com/manuelarte/embeddedstructfieldcheck` | v0.4.0 | Apache-2.0 | A | Syntax |  |  |  |  |
-| gomodguard (deprecated) | 28 | missing |  | `github.com/ryancurrah/gomodguard` | v1.4.1 | MIT | C | Syntax |  |  |  |  |
-| cyclop | 25 | missing |  | `github.com/bkielbasa/cyclop` | v1.2.3 | MIT | A | Syntax |  |  |  |  |
-| paralleltest | 24 | missing |  | `github.com/kunwardeep/paralleltest` | v1.0.16 | MIT | A | TypesInfo |  |  |  |  |
-| mnd | 22 | missing |  | `github.com/tommy-muehle/go-mnd/v2` | v2.5.1 | MIT | A | Syntax |  |  |  |  |
-| godox | 21 | missing |  | `github.com/matoous/godox` | v1.1.0 | MIT | A | Syntax |  |  |  |  |
-| maintidx | 20 | missing |  | `github.com/yagipy/maintidx` | v1.0.0 | MIT | A | Syntax |  |  |  |  |
+| inamedparam | 35 | hosted | `typed inamedparam` | `github.com/macabu/inamedparam` | v0.2.0 | MIT | A | Syntax |  |  |  | `skip-single-param` read through `typed-options` |
+| arangolint | 33 | hosted | `typed arangolint` | `go.augendre.info/arangolint` | v0.4.0 | MIT | A | TypesInfo |  |  |  |  |
+| clickhouselint | 33 | hosted | `typed clickhouselint` | `github.com/ClickHouse/clickhouse-go-linter` | v1.2.1 | Apache-2.0 | C | TypesInfo |  |  |  | two analyzers (`chbatchclosecheck`, `chrowserrcheck`) under one name, each finding prefixed with the analyzer name as golangci-lint prints it |
+| gocognit | 33 | hosted | `typed gocognit` | `github.com/uudashr/gocognit` | v1.3.0 | MIT | A | Syntax |  |  |  | `min-complexity` read through `typed-options` |
+| unqueryvet | 31 | hosted | `typed unqueryvet` | `github.com/MirrexOne/unqueryvet` | v1.5.4 | MIT | A | Syntax |  |  |  | `check-aliased-wildcard`, `check-string-concat`, `check-format-strings`, `check-subqueries`, `check-n1`, `check-sql-injection`, `check-tx-leaks`, `allowed-patterns` and `ignored-functions` read through `typed-options`; `check-sql-builders`, `check-string-builder`, `sql-builders`, `allow` and `custom-rules` are accepted and change nothing, as in golangci-lint 2.15.0 |
+| embeddedstructfieldcheck | 30 | hosted | `typed embeddedstructfieldcheck` | `github.com/manuelarte/embeddedstructfieldcheck` | v0.4.0 | Apache-2.0 | A | Syntax |  |  |  | `empty-line` (default true) and `forbid-mutex` read through `typed-options` |
+| gomodguard (deprecated) | 28 | hosted | `typed gomodguard` | `github.com/ryancurrah/gomodguard` | v1.4.1 | MIT | C | Syntax |  |  |  | every golangci-lint setting read through `typed-options` (allowed.modules, allowed.domains, blocked.modules, blocked.versions, blocked.local-replace-directives) |
+| cyclop | 25 | hosted | `typed cyclop` | `github.com/bkielbasa/cyclop` | v1.2.3 | MIT | A | Syntax |  |  |  | `max-complexity` (0 keeps 10) and `package-average` read through `typed-options` |
+| paralleltest | 24 | hosted | `typed paralleltest` | `github.com/kunwardeep/paralleltest` | v1.0.16 | MIT | A | TypesInfo |  |  |  | `ignore-missing`, `ignore-missing-subtests` and `check-cleanup` read through `typed-options`; the loop variable check follows the module Go version, not `run.go` |
+| mnd | 22 | hosted | `typed mnd` | `github.com/tommy-muehle/go-mnd/v2` | v2.5.1 | MIT | A | Syntax |  |  |  | `checks`, `ignored-numbers`, `ignored-files` and `ignored-functions` read through `typed-options` |
+| godox | 21 | hosted | `typed godox` | `github.com/matoous/godox` | v1.1.0 | MIT | A | Syntax |  |  |  | `keywords` read through `typed-options`; an empty list or string keeps TODO, BUG and FIXME |
+| maintidx | 20 | hosted | `typed maintidx` | `github.com/yagipy/maintidx` | v1.0.0 | MIT | A | Syntax |  |  |  | `under` read through `typed-options` |
 | wrapcheck | 20 | missing |  | `github.com/tomarrell/wrapcheck/v2` | v2.13.0 | MIT | A | TypesInfo |  |  |  |  |
 | wsl_v5 | 20 | missing |  | `github.com/bombsimon/wsl/v5` | v5.9.0 | MIT | A | TypesInfo |  |  |  |  |
 | nonamedreturns | 19 | native | `named-result` | `github.com/firefart/nonamedreturns` | v1.0.8 | GPL-3.0 | A | TypesInfo |  |  |  | report-error-in-defer and allow-unused-named-returns, read as golangci-lint reads a bool; the type in the message is the type expression as written in the source (import alias, grouping and parentheses kept), so no type information is needed; generated files are skipped by the strict marker only, as for every native rule; upstream is GPL-3.0, so reimplemented from a black-box specification, not hosted |
 | err113 | 18 | missing |  | `github.com/Djarvur/go-err113` | v0.1.1 | MIT | A | TypesInfo |  |  |  |  |
 | tagliatelle | 18 | missing |  | `github.com/ldez/tagliatelle` | v0.8.0 | Apache-2.0 | A | TypesInfo |  |  |  |  |
 | gochecknoglobals | 17 | missing |  | `4d63.com/gochecknoglobals` | v0.2.2 | MIT | A | TypesInfo |  |  |  |  |
-| testpackage | 16 | missing |  | `github.com/maratori/testpackage` | v1.1.2 | MIT | A | Syntax |  |  |  |  |
+| testpackage | 16 | hosted | `typed testpackage` | `github.com/maratori/testpackage` | v1.1.2 | MIT | A | Syntax |  |  |  | `skip-regexp` and `allow-packages` read through `typed-options` |
 | exhaustruct_v5 | 15 | missing |  | `dev.gaijin.team/go/exhaustruct/v5` | v5.2.0 | MIT | A | TypesInfo |  |  |  |  |
-| funcorder | 15 | missing |  | `github.com/manuelarte/funcorder` | v0.6.0 | Apache-2.0 | A | Syntax |  |  |  |  |
-| nlreturn | 14 | missing |  | `github.com/ssgreg/nlreturn/v2` | v2.2.1 | MIT | A | Syntax |  |  |  |  |
+| funcorder | 15 | hosted | `typed funcorder` | `github.com/manuelarte/funcorder` | v0.6.0 | Apache-2.0 | A | Syntax |  |  |  | `constructor` (default true), `struct-method` (default true), `alphabetical` and `function` read through `typed-options` |
+| nlreturn | 14 | hosted | `typed nlreturn` | `github.com/ssgreg/nlreturn/v2` | v2.2.1 | MIT | A | Syntax |  |  |  | `block-size` read through `typed-options` with golangci-lint's loose int decoding |
 | noinlineerr | 9 | missing |  | `github.com/AlwxSin/noinlineerr` | v1.0.6 | MIT | A | TypesInfo |  |  |  |  |
-| exhaustruct (deprecated) | 8 | missing |  | `dev.gaijin.team/go/exhaustruct/v4` | v4.0.0 | MIT | A | TypesInfo |  |  |  |  |
-| varnamelen | 5 | missing |  | `github.com/blizzy78/varnamelen` | v0.8.0 | MIT | A | TypesInfo |  |  |  |  |
-| ireturn | 4 | missing |  | `github.com/butuzov/ireturn` | v0.4.1 | MIT | A | TypesInfo |  |  |  |  |
-| wsl (deprecated) | 1 | missing |  | `github.com/bombsimon/wsl/v4` | v4.7.0 | MIT | A | Syntax |  |  |  |  |
+| exhaustruct (deprecated) | 8 | hosted | `typed exhaustruct` | `dev.gaijin.team/go/exhaustruct/v4` | v4.0.0 | MIT | A | TypesInfo |  |  |  | `include`, `exclude`, `allow-empty`, `allow-empty-rx`, `allow-empty-returns` and `allow-empty-declarations` read through `typed-options`; an invalid pattern or a value of the wrong type exits 3, as in golangci-lint 2.15.0 |
+| varnamelen | 5 | hosted | `typed varnamelen` | `github.com/blizzy78/varnamelen` | v0.8.0 | MIT | A | TypesInfo |  |  |  | `max-distance`, `min-name-length`, `check-receiver`, `check-return`, `check-type-param`, `ignore-type-assert-ok`, `ignore-map-index-ok`, `ignore-chan-recv-ok`, `ignore-names` and `ignore-decls` read through `typed-options` |
+| ireturn | 4 | hosted | `typed ireturn` | `github.com/butuzov/ireturn` | v0.4.1 | MIT | A | TypesInfo |  |  |  | `allow` and `reject` read through `typed-options`; setting both is an error |
+| wsl (deprecated) | 1 | hosted | `typed wsl` | `github.com/bombsimon/wsl/v4` | v4.7.0 | MIT | A | Syntax |  |  |  | all 14 keys read through `typed-options`; a list overrides the defaults of `allow-cuddle-with-calls`, `allow-cuddle-with-rhs` and `error-variable-names` item by item, as golangci-lint 2.15.0 does |

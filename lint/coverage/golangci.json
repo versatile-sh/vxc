@@ -18,8 +18,8 @@
    "fast": false,
    "deprecated": false,
    "uses": 33,
-   "status": "missing",
-   "vxlint": "",
+   "status": "hosted",
+   "vxlint": "typed arangolint",
    "note": ""
   },
   {
@@ -113,9 +113,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 45,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed canonicalheader",
+   "note": "use-default-exclusions (decoded as golangci-lint decodes booleans) and exclusions (a string is one entry; entries are comma-split and trimmed, as the upstream flag reads them)"
   },
   {
    "name": "clickhouselint",
@@ -132,9 +132,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 33,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed clickhouselint",
+   "note": "two analyzers (`chbatchclosecheck`, `chrowserrcheck`) under one name, each finding prefixed with the analyzer name as golangci-lint prints it"
   },
   {
    "name": "containedctx",
@@ -208,9 +208,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 25,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed cyclop",
+   "note": "`max-complexity` (0 keeps 10) and `package-average` read through `typed-options`"
   },
   {
    "name": "decorder",
@@ -227,9 +227,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 68,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed decorder",
+   "note": "`dec-order`, `ignore-underscore-vars` and the six `disable-*` checks read through `typed-options`; the order, init-first and declaration-count checks stay off as in golangci-lint"
   },
   {
    "name": "depguard",
@@ -303,9 +303,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 58,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed dupword",
+   "note": "`keywords`, `ignore`, `comments-only` and `skip-raw-strings` read through `typed-options`"
   },
   {
    "name": "durationcheck",
@@ -341,9 +341,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 30,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed embeddedstructfieldcheck",
+   "note": "`empty-line` (default true) and `forbid-mutex` read through `typed-options`"
   },
   {
    "name": "errcheck",
@@ -455,9 +455,9 @@
    "fast": false,
    "deprecated": true,
    "uses": 8,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed exhaustruct",
+   "note": "`include`, `exclude`, `allow-empty`, `allow-empty-rx`, `allow-empty-returns` and `allow-empty-declarations` read through `typed-options`; an invalid pattern or a value of the wrong type exits 3, as in golangci-lint 2.15.0"
   },
   {
    "name": "exhaustruct_v5",
@@ -493,9 +493,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 65,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed exptostd",
+   "note": "no settings"
   },
   {
    "name": "forbidigo",
@@ -550,9 +550,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 15,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed funcorder",
+   "note": "`constructor` (default true), `struct-method` (default true), `alphabetical` and `function` read through `typed-options`"
   },
   {
    "name": "fatcontext",
@@ -588,9 +588,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 37,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed funlen",
+   "note": "`lines`, `statements` and `ignore-comments` read through `typed-options`"
   },
   {
    "name": "ginkgolinter",
@@ -607,9 +607,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 57,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed ginkgolinter",
+   "note": "all 14 settings keys read through `typed-options`"
   },
   {
    "name": "gocheckcompilerdirectives",
@@ -683,9 +683,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 60,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed gochecksumtype",
+   "note": "`default-signifies-exhaustive` and `include-shared-interfaces` read through `typed-options`; a message names the sum type position relative to the working directory, as golangci-lint prints it"
   },
   {
    "name": "gocognit",
@@ -702,9 +702,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 33,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed gocognit",
+   "note": "`min-complexity` read through `typed-options`"
   },
   {
    "name": "goconst",
@@ -778,9 +778,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 40,
-   "status": "partial",
-   "vxlint": "doc-comment",
-   "note": "doc comment form only; the godoclint options are not read; a `.golangci.yml` read directly delegates it to golangci-lint when its options go beyond the native rule"
+   "status": "hosted",
+   "vxlint": "typed godoclint",
+   "note": "`default`, `enable`, `disable`, `options.max-len.length`, `options.require-doc.ignore-exported`, `options.require-doc.ignore-unexported` and `options.start-with-name.include-unexported` read through `typed-options`; the include-tests options are fixed as golangci-lint fixes them"
   },
   {
    "name": "godot",
@@ -816,9 +816,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 21,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed godox",
+   "note": "`keywords` read through `typed-options`; an empty list or string keeps TODO, BUG and FIXME"
   },
   {
    "name": "err113",
@@ -873,9 +873,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 22,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed mnd",
+   "note": "`checks`, `ignored-numbers`, `ignored-files` and `ignored-functions` read through `typed-options`"
   },
   {
    "name": "modernize",
@@ -911,9 +911,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 59,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed gomoddirectives",
+   "note": "every golangci-lint setting read through `typed-options` (replace-local, replace-allow-list, replace-allow-all, retract-allow-no-explanation, exclude-forbidden, ignore-forbidden, toolchain-forbidden, toolchain-pattern, tool-forbidden, go-debug-forbidden, go-version-pattern, check-module-path); findings at go.mod positions"
   },
   {
    "name": "gomodguard",
@@ -930,9 +930,9 @@
    "fast": true,
    "deprecated": true,
    "uses": 28,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed gomodguard",
+   "note": "every golangci-lint setting read through `typed-options` (allowed.modules, allowed.domains, blocked.modules, blocked.versions, blocked.local-replace-directives)"
   },
   {
    "name": "gomodguard_v2",
@@ -949,9 +949,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 56,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed gomodguard_v2",
+   "note": "every golangci-lint setting read through `typed-options` (allowed, blocked, local-replace-directives; module, version, match-type, reason, recommendations)"
   },
   {
    "name": "goprintffuncname",
@@ -1063,9 +1063,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 50,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed iface",
+   "note": "`enable` and `settings.unused.exclude` / `settings.unusedmethod.exclude` read through `typed-options`; every finding is prefixed with the analyzer name; the `nerd` flag of each analyzer is read as golangci-lint does"
   },
   {
    "name": "importas",
@@ -1101,9 +1101,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 35,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed inamedparam",
+   "note": "`skip-single-param` read through `typed-options`"
   },
   {
    "name": "ineffassign",
@@ -1139,9 +1139,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 36,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed interfacebloat",
+   "note": "`max` read through `typed-options`"
   },
   {
    "name": "intrange",
@@ -1177,9 +1177,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 41,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed iotamixing",
+   "note": "`report-individual` read through `typed-options`"
   },
   {
    "name": "ireturn",
@@ -1196,9 +1196,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 4,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed ireturn",
+   "note": "`allow` and `reject` read through `typed-options`; setting both is an error"
   },
   {
    "name": "lll",
@@ -1234,9 +1234,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 66,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed loggercheck",
+   "note": "`kitlog`, `klog`, `logr`, `slog`, `zap`, `require-string-key`, `no-printf-like` and `rules` read through `typed-options`"
   },
   {
    "name": "maintidx",
@@ -1253,9 +1253,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 20,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed maintidx",
+   "note": "`under` read through `typed-options`"
   },
   {
    "name": "makezero",
@@ -1367,9 +1367,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 37,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed nestif",
+   "note": "`min-complexity` read through `typed-options`"
   },
   {
    "name": "nilerr",
@@ -1405,9 +1405,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 66,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed nilnesserr",
+   "note": "no settings"
   },
   {
    "name": "nilnil",
@@ -1443,9 +1443,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 14,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed nlreturn",
+   "note": "`block-size` read through `typed-options` with golangci-lint's loose int decoding"
   },
   {
    "name": "noctx",
@@ -1538,9 +1538,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 24,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed paralleltest",
+   "note": "`ignore-missing`, `ignore-missing-subtests` and `check-cleanup` read through `typed-options`; the loop variable check follows the module Go version, not `run.go`"
   },
   {
    "name": "perfsprint",
@@ -1614,9 +1614,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 61,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed promlinter",
+   "note": "`strict` and `disabled-linters` read through `typed-options`; promlinter reads go/ast objects, so a run that includes it resolves them"
   },
   {
    "name": "protogetter",
@@ -1633,9 +1633,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 54,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed protogetter",
+   "note": "`skip-generated-by`, `skip-files`, `skip-any-generated` (golangci-lint 2.15.0 reports the same with it on or off) and `replace-first-arg-in-append` read through `typed-options`"
   },
   {
    "name": "reassign",
@@ -1671,9 +1671,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 46,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed recvcheck",
+   "note": "`disable-builtin` and `exclusions` read through `typed-options`"
   },
   {
    "name": "revive",
@@ -1766,9 +1766,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 59,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed spancheck",
+   "note": "`checks`, `ignore-check-signatures` and `extra-start-span-signatures` read through `typed-options`; spancheck reads go/ast objects, so a run that includes it resolves them"
   },
   {
    "name": "staticcheck",
@@ -1804,9 +1804,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 39,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed tagalign",
+   "note": "`align` and `sort` (default true), `order` and `strict` read through `typed-options`; a non-empty `order` turns sorting on and `strict` needs `sort` set, as in golangci-lint 2.15.0"
   },
   {
    "name": "tagliatelle",
@@ -1842,9 +1842,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 58,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed testableexamples",
+   "note": "no settings"
   },
   {
    "name": "testifylint",
@@ -1880,9 +1880,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 16,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed testpackage",
+   "note": "`skip-regexp` and `allow-packages` read through `typed-options`"
   },
   {
    "name": "thelper",
@@ -1975,9 +1975,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 31,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed unqueryvet",
+   "note": "`check-aliased-wildcard`, `check-string-concat`, `check-format-strings`, `check-subqueries`, `check-n1`, `check-sql-injection`, `check-tx-leaks`, `allowed-patterns` and `ignored-functions` read through `typed-options`; `check-sql-builders`, `check-string-builder`, `sql-builders`, `allow` and `custom-rules` are accepted and change nothing, as in golangci-lint 2.15.0"
   },
   {
    "name": "unused",
@@ -2051,9 +2051,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 5,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed varnamelen",
+   "note": "`max-distance`, `min-name-length`, `check-receiver`, `check-return`, `check-type-param`, `ignore-type-assert-ok`, `ignore-map-index-ok`, `ignore-chan-recv-ok`, `ignore-names` and `ignore-decls` read through `typed-options`"
   },
   {
    "name": "wastedassign",
@@ -2127,9 +2127,9 @@
    "fast": true,
    "deprecated": true,
    "uses": 1,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "hosted",
+   "vxlint": "typed wsl",
+   "note": "all 14 keys read through `typed-options`; a list overrides the defaults of `allow-cuddle-with-calls`, `allow-cuddle-with-rhs` and `error-variable-names` item by item, as golangci-lint 2.15.0 does"
   },
   {
    "name": "wsl_v5",
@@ -2167,7 +2167,7 @@
    "uses": 46,
    "status": "missing",
    "vxlint": "",
-   "note": ""
+   "note": "not hosted: the module graph reaches github.com/hashicorp/go-version (MPL-2.0, on the copyleft deny list)"
   },
   {
    "name": "nolintlint",

@@ -1,0 +1,119 @@
+-- default --
+-- default.expected --
+go.mod:11:1: local replacement are not allowed: example.com/dep (gomoddirectives)
+go.mod:13:1: replacement are not allowed: example.com/other (gomoddirectives)
+go.mod:15:1: a comment is mandatory to explain why the version has been retracted (gomoddirectives)
+go.mod:23:1: files/directories starting with '.' and '_' are ignored by default (gomoddirectives)
+-- replace-local --
+replace-local: true
+-- replace-local.expected --
+go.mod:13:1: replacement are not allowed: example.com/other (gomoddirectives)
+go.mod:15:1: a comment is mandatory to explain why the version has been retracted (gomoddirectives)
+go.mod:23:1: files/directories starting with '.' and '_' are ignored by default (gomoddirectives)
+-- replace-allow-list --
+replace-allow-list: [example.com/other]
+-- replace-allow-list.expected --
+go.mod:11:1: local replacement are not allowed: example.com/dep (gomoddirectives)
+go.mod:15:1: a comment is mandatory to explain why the version has been retracted (gomoddirectives)
+go.mod:23:1: files/directories starting with '.' and '_' are ignored by default (gomoddirectives)
+-- replace-allow-all --
+replace-allow-all: true
+-- replace-allow-all.expected --
+go.mod:15:1: a comment is mandatory to explain why the version has been retracted (gomoddirectives)
+go.mod:23:1: files/directories starting with '.' and '_' are ignored by default (gomoddirectives)
+-- retract-allow-no-explanation --
+retract-allow-no-explanation: true
+-- retract-allow-no-explanation.expected --
+go.mod:11:1: local replacement are not allowed: example.com/dep (gomoddirectives)
+go.mod:13:1: replacement are not allowed: example.com/other (gomoddirectives)
+go.mod:23:1: files/directories starting with '.' and '_' are ignored by default (gomoddirectives)
+-- exclude-forbidden --
+exclude-forbidden: true
+-- exclude-forbidden.expected --
+go.mod:11:1: local replacement are not allowed: example.com/dep (gomoddirectives)
+go.mod:13:1: replacement are not allowed: example.com/other (gomoddirectives)
+go.mod:15:1: a comment is mandatory to explain why the version has been retracted (gomoddirectives)
+go.mod:17:1: exclude directive is not allowed (gomoddirectives)
+go.mod:23:1: files/directories starting with '.' and '_' are ignored by default (gomoddirectives)
+-- ignore-forbidden --
+ignore-forbidden: true
+-- ignore-forbidden.expected --
+go.mod:11:1: local replacement are not allowed: example.com/dep (gomoddirectives)
+go.mod:13:1: replacement are not allowed: example.com/other (gomoddirectives)
+go.mod:15:1: a comment is mandatory to explain why the version has been retracted (gomoddirectives)
+go.mod:21:1: ignore directive is not allowed (gomoddirectives)
+go.mod:23:1: files/directories starting with '.' and '_' are ignored by default (gomoddirectives)
+go.mod:23:1: ignore directive is not allowed (gomoddirectives)
+-- toolchain-forbidden --
+toolchain-forbidden: true
+-- toolchain-forbidden.expected --
+go.mod:11:1: local replacement are not allowed: example.com/dep (gomoddirectives)
+go.mod:13:1: replacement are not allowed: example.com/other (gomoddirectives)
+go.mod:15:1: a comment is mandatory to explain why the version has been retracted (gomoddirectives)
+go.mod:23:1: files/directories starting with '.' and '_' are ignored by default (gomoddirectives)
+go.mod:5:1: toolchain directive is not allowed (gomoddirectives)
+-- toolchain-pattern --
+toolchain-pattern: 'go1\.23\..*'
+-- toolchain-pattern.expected --
+go.mod:11:1: local replacement are not allowed: example.com/dep (gomoddirectives)
+go.mod:13:1: replacement are not allowed: example.com/other (gomoddirectives)
+go.mod:15:1: a comment is mandatory to explain why the version has been retracted (gomoddirectives)
+go.mod:23:1: files/directories starting with '.' and '_' are ignored by default (gomoddirectives)
+go.mod:5:1: toolchain directive (go1.25.1) doesn't match the pattern 'go1\.23\..*' (gomoddirectives)
+-- tool-forbidden --
+tool-forbidden: true
+-- tool-forbidden.expected --
+go.mod:11:1: local replacement are not allowed: example.com/dep (gomoddirectives)
+go.mod:13:1: replacement are not allowed: example.com/other (gomoddirectives)
+go.mod:15:1: a comment is mandatory to explain why the version has been retracted (gomoddirectives)
+go.mod:19:1: tool directive is not allowed (gomoddirectives)
+go.mod:23:1: files/directories starting with '.' and '_' are ignored by default (gomoddirectives)
+-- go-debug-forbidden --
+go-debug-forbidden: true
+-- go-debug-forbidden.expected --
+go.mod:11:1: local replacement are not allowed: example.com/dep (gomoddirectives)
+go.mod:13:1: replacement are not allowed: example.com/other (gomoddirectives)
+go.mod:15:1: a comment is mandatory to explain why the version has been retracted (gomoddirectives)
+go.mod:23:1: files/directories starting with '.' and '_' are ignored by default (gomoddirectives)
+go.mod:7:1: godebug directive is not allowed (gomoddirectives)
+-- go-version-pattern --
+go-version-pattern: '1\.2[0-4]'
+-- go-version-pattern.expected --
+go.mod:11:1: local replacement are not allowed: example.com/dep (gomoddirectives)
+go.mod:13:1: replacement are not allowed: example.com/other (gomoddirectives)
+go.mod:15:1: a comment is mandatory to explain why the version has been retracted (gomoddirectives)
+go.mod:23:1: files/directories starting with '.' and '_' are ignored by default (gomoddirectives)
+go.mod:3:1: go directive (1.25) doesn't match the pattern '1\.2[0-4]' (gomoddirectives)
+-- check-module-path --
+check-module-path: true
+-- check-module-path.expected --
+go.mod:11:1: local replacement are not allowed: example.com/dep (gomoddirectives)
+go.mod:13:1: replacement are not allowed: example.com/other (gomoddirectives)
+go.mod:15:1: a comment is mandatory to explain why the version has been retracted (gomoddirectives)
+go.mod:1:1: malformed module path "gmd": missing dot in first path element (gomoddirectives)
+go.mod:23:1: files/directories starting with '.' and '_' are ignored by default (gomoddirectives)
+-- loose-bool --
+replace-local: "true"
+-- loose-bool.expected --
+go.mod:13:1: replacement are not allowed: example.com/other (gomoddirectives)
+go.mod:15:1: a comment is mandatory to explain why the version has been retracted (gomoddirectives)
+go.mod:23:1: files/directories starting with '.' and '_' are ignored by default (gomoddirectives)
+-- loose-number-bool --
+replace-allow-all: 1
+-- loose-number-bool.expected --
+go.mod:15:1: a comment is mandatory to explain why the version has been retracted (gomoddirectives)
+go.mod:23:1: files/directories starting with '.' and '_' are ignored by default (gomoddirectives)
+-- loose-scalar-list --
+replace-allow-list: example.com/other
+-- loose-scalar-list.expected --
+go.mod:11:1: local replacement are not allowed: example.com/dep (gomoddirectives)
+go.mod:15:1: a comment is mandatory to explain why the version has been retracted (gomoddirectives)
+go.mod:23:1: files/directories starting with '.' and '_' are ignored by default (gomoddirectives)
+-- loose-number-pattern --
+go-version-pattern: 125
+-- loose-number-pattern.expected --
+go.mod:11:1: local replacement are not allowed: example.com/dep (gomoddirectives)
+go.mod:13:1: replacement are not allowed: example.com/other (gomoddirectives)
+go.mod:15:1: a comment is mandatory to explain why the version has been retracted (gomoddirectives)
+go.mod:23:1: files/directories starting with '.' and '_' are ignored by default (gomoddirectives)
+go.mod:3:1: go directive (1.25) doesn't match the pattern '125' (gomoddirectives)

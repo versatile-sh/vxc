@@ -1,0 +1,57 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: cyclop hosted
+args: -rules none -typed cyclop
+summary: a function above the default cyclomatic complexity in a nested package
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [cyclop]
+-- a.go --
+package m
+-- internal/x/x.go --
+package x
+
+func F(a int) int {
+	x := 0
+	if a == 0 {
+		x++
+	}
+	if a == 1 {
+		x++
+	}
+	if a == 2 {
+		x++
+	}
+	if a == 3 {
+		x++
+	}
+	if a == 4 {
+		x++
+	}
+	if a == 5 {
+		x++
+	}
+	if a == 6 {
+		x++
+	}
+	if a == 7 {
+		x++
+	}
+	if a == 8 {
+		x++
+	}
+	if a == 9 {
+		x++
+	}
+	if a == 10 {
+		x++
+	}
+	return x
+}

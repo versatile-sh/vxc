@@ -1,0 +1,22 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: godoclint hosted
+args: -rules none -typed godoclint
+summary: a deprecation note in the wrong form
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godoclint]
+-- a.go --
+package m
+
+// F is old.
+//
+// deprecated: use G.
+func F() {}

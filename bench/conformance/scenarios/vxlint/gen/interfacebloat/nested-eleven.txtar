@@ -1,0 +1,33 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: interfacebloat hosted
+args: -rules none -typed interfacebloat
+summary: an interface of eleven methods in a nested package
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [interfacebloat]
+-- a.go --
+package m
+-- internal/x/x.go --
+package x
+
+type I interface {
+	M0()
+	M1()
+	M2()
+	M3()
+	M4()
+	M5()
+	M6()
+	M7()
+	M8()
+	M9()
+	M10()
+}

@@ -1,0 +1,22 @@
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [iotamixing]
+  settings:
+    iotamixing:
+      report-individual: true
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- exit --
+exit 1
+-- expected --
+a.go:6:2: C is a const with r-val in same const block as iota. keep iotas in separate const blocks (iotamixing)
+a.go:7:2: D, E is a const with r-val in same const block as iota. keep iotas in separate const blocks (iotamixing)
+a_test.go:5:2: TB is a const with r-val in same const block as iota. keep iotas in separate const blocks (iotamixing)
+generated.go:7:2: GB is a const with r-val in same const block as iota. keep iotas in separate const blocks (iotamixing)
+nested/in/n.go:5:2: N2 is a const with r-val in same const block as iota. keep iotas in separate const blocks (iotamixing)

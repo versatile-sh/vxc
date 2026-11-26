@@ -1,0 +1,24 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: iotamixing hosted
+args: -rules none -typed iotamixing
+summary: an iota block that also holds a value in a nested package
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [iotamixing]
+-- a.go --
+package m
+-- internal/x/x.go --
+package x
+
+const (
+	A = iota
+	B = "x"
+)

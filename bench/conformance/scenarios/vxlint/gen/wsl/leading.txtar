@@ -1,0 +1,22 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: wsl hosted
+args: -rules none -typed wsl
+summary: a block that starts with a blank line
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl]
+-- a.go --
+package m
+
+func F() {
+
+	_ = 1
+}

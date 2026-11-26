@@ -1,0 +1,26 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: wsl hosted
+args: -rules none -typed wsl
+summary: an if cuddled with the assignment it checks
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl]
+-- a.go --
+package m
+
+func F(x int) int {
+	y := x
+	if y > 0 {
+		return y
+	}
+
+	return 0
+}

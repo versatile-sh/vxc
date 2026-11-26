@@ -129,7 +129,7 @@ func candidates(k schemaKey) []any {
 	var out []any
 	for _, ty := range k.types {
 		switch ty {
-		case "boolean":
+		case "boolean", "?":
 			out = append(out, true, false)
 		case "integer":
 			out = append(out, 7, 0)

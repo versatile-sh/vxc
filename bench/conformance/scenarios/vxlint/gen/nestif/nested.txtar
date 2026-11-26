@@ -1,0 +1,33 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: nestif hosted
+args: -rules none -typed nestif
+summary: five ifs nested
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nestif]
+-- a.go --
+package m
+
+func F(a, b, c, d, e int) int {
+	x := 0
+	if a > 0 {
+		if b > 0 {
+			if c > 0 {
+				if d > 0 {
+					if e > 0 {
+						x++
+					}
+				}
+			}
+		}
+	}
+	return x
+}

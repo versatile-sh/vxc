@@ -1,0 +1,8 @@
+find/a.go:14:6: identical: interface 'unexp' contains identical methods or type constraints with another interface, causing redundancy (see: Doer) (iface)
+find/a.go:16:6: identical: interface 'Doer' contains identical methods or type constraints with another interface, causing redundancy (see: unexp) (iface)
+find/a.go:3:6: identical: interface 'Reader' contains identical methods or type constraints with another interface, causing redundancy (see: Same) (iface)
+find/a.go:5:6: identical: interface 'Same' contains identical methods or type constraints with another interface, causing redundancy (see: Reader) (iface)
+find/a_test.go:3:6: identical: interface 'TestIface' contains identical methods or type constraints with another interface, causing redundancy (see: TestIface2) (iface)
+find/a_test.go:5:6: identical: interface 'TestIface2' contains identical methods or type constraints with another interface, causing redundancy (see: TestIface) (iface)
+nested/sub/b.go:3:6: identical: interface 'A' contains identical methods or type constraints with another interface, causing redundancy (see: B) (iface)
+nested/sub/b.go:5:6: identical: interface 'B' contains identical methods or type constraints with another interface, causing redundancy (see: A) (iface)

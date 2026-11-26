@@ -61,6 +61,8 @@ type Options struct {
 	Universe  *Universe
 	Settings  string
 	Hosted    []string
+
+	goMod string
 }
 
 // Stats counts what a run did: packages in the graph, how many were analysed for findings, type-checked, served by
@@ -95,6 +97,7 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
+	opts.goMod = goModSalt(pkgs, opts.Analyzers)
 	memo, memoOK := cache.Key{}, false
 	if opts.Store != nil {
 		memo, memoOK = runMemoKey(env, pkgs, opts)

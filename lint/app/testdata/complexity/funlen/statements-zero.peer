@@ -1,0 +1,5 @@
+a.go:208:6: Function 'Inline' has too many statements (45 > 40) (funlen)
+a.go:3:6: Function 'Stm' has too many statements (47 > 40) (funlen)
+a.go:53:6: Function 'Lng' is too long (72 > 60) (funlen)
+a_test.go:3:6: Function 'TestStm' has too many statements (47 > 40) (funlen)
+sub/x.go:3:6: Function 'Nested' is too long (72 > 60) (funlen)

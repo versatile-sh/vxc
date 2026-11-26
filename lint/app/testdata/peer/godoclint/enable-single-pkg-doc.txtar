@@ -1,0 +1,20 @@
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godoclint]
+  settings:
+    godoclint:
+      default: none
+      enable: [single-pkg-doc]
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- exit --
+exit 1
+-- expected --
+tp/a.go:1:1: package has more than one godoc ("tp") (godoclint)
+tp/a_test.go:1:1: package has more than one godoc ("tp") (godoclint)

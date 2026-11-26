@@ -1,0 +1,6 @@
+a.go:22:1: `if a > 1` has complex nested blocks (complexity: 10) (nestif)
+a.go:40:1: `if a > 0` has complex nested blocks (complexity: 10) (nestif)
+a.go:57:1: `if a > 3` has complex nested blocks (complexity: 14) (nestif)
+a.go:5:1: `if a > 0` has complex nested blocks (complexity: 10) (nestif)
+a_test.go:5:1: `if a > 0` has complex nested blocks (complexity: 10) (nestif)
+sub/x.go:5:1: `if a > 0` has complex nested blocks (complexity: 10) (nestif)

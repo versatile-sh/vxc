@@ -1,0 +1,232 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func Over(a int) int {
+	x := 0
+	if a == 0 {
+		x++
+	}
+	if a == 1 {
+		x++
+	}
+	if a == 2 {
+		x++
+	}
+	if a == 3 {
+		x++
+	}
+	if a == 4 {
+		x++
+	}
+	if a == 5 {
+		x++
+	}
+	if a == 6 {
+		x++
+	}
+	if a == 7 {
+		x++
+	}
+	if a == 8 {
+		x++
+	}
+	if a == 9 {
+		x++
+	}
+	if a == 10 {
+		x++
+	}
+	if a == 11 {
+		x++
+	}
+	return x
+}
+
+func Mid(a int) int {
+	x := 0
+	if a == 0 {
+		x++
+	}
+	if a == 1 {
+		x++
+	}
+	if a == 2 {
+		x++
+	}
+	if a == 3 {
+		x++
+	}
+	if a == 4 {
+		x++
+	}
+	if a == 5 {
+		x++
+	}
+	if a == 6 {
+		x++
+	}
+	if a == 7 {
+		x++
+	}
+	if a == 8 {
+		x++
+	}
+	if a == 9 {
+		x++
+	}
+	return x
+}
+
+func Low(a int) int {
+	x := 0
+	if a == 0 {
+		x++
+	}
+	if a == 1 {
+		x++
+	}
+	if a == 2 {
+		x++
+	}
+	return x
+}
+-- a_test.go --
+package m
+
+func TestOver(a int) int {
+	x := 0
+	if a == 0 {
+		x++
+	}
+	if a == 1 {
+		x++
+	}
+	if a == 2 {
+		x++
+	}
+	if a == 3 {
+		x++
+	}
+	if a == 4 {
+		x++
+	}
+	if a == 5 {
+		x++
+	}
+	if a == 6 {
+		x++
+	}
+	if a == 7 {
+		x++
+	}
+	if a == 8 {
+		x++
+	}
+	if a == 9 {
+		x++
+	}
+	if a == 10 {
+		x++
+	}
+	if a == 11 {
+		x++
+	}
+	return x
+}
+-- b.go --
+package m
+
+type T struct{}
+
+func (T) Method(a int) int {
+	x := 0
+	if a == 0 {
+		x++
+	}
+	if a == 1 {
+		x++
+	}
+	if a == 2 {
+		x++
+	}
+	if a == 3 {
+		x++
+	}
+	if a == 4 {
+		x++
+	}
+	if a == 5 {
+		x++
+	}
+	if a == 6 {
+		x++
+	}
+	if a == 7 {
+		x++
+	}
+	if a == 8 {
+		x++
+	}
+	if a == 9 {
+		x++
+	}
+	if a == 10 {
+		x++
+	}
+	return x
+}
+
+func Tiny() int { return 1 }
+-- sub/x.go --
+package sub
+
+func Nested(a int) int {
+	x := 0
+	if a == 0 {
+		x++
+	}
+	if a == 1 {
+		x++
+	}
+	if a == 2 {
+		x++
+	}
+	if a == 3 {
+		x++
+	}
+	if a == 4 {
+		x++
+	}
+	if a == 5 {
+		x++
+	}
+	if a == 6 {
+		x++
+	}
+	if a == 7 {
+		x++
+	}
+	if a == 8 {
+		x++
+	}
+	if a == 9 {
+		x++
+	}
+	if a == 10 {
+		x++
+	}
+	if a == 11 {
+		x++
+	}
+	return x
+}
+-- expected --
+a.go:3:1: calculated cyclomatic complexity for function Over is 13, max is 10 (cyclop)
+a.go:44:1: calculated cyclomatic complexity for function Mid is 11, max is 10 (cyclop)
+a_test.go:3:1: calculated cyclomatic complexity for function TestOver is 13, max is 10 (cyclop)
+b.go:5:1: calculated cyclomatic complexity for function Method is 12, max is 10 (cyclop)
+sub/x.go:3:1: calculated cyclomatic complexity for function Nested is 13, max is 10 (cyclop)

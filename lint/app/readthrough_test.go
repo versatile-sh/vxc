@@ -316,7 +316,7 @@ func TestGolangciDelegationIgnoresUserOutputFormats(t *testing.T) {
 				".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [nlreturn]\n" + c.output,
 				"d.go":          src,
 			})
-			out, errOut, err := lintIn(dir)
+			out, errOut, err := lintIn(dir, "-typed-executable", nolintTypedExe(t))
 			out = strings.ReplaceAll(out, dir, "")
 			if failed(err) {
 				t.Fatalf("%v: %s", err, errOut)

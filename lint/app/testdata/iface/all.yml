@@ -1,0 +1,1 @@
+      enable: [identical, unused, opaque, unexported, unusedmethod]

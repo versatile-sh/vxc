@@ -119,6 +119,15 @@ var settingsCheck = sync.OnceValue(func() map[string]func(map[string]any) error 
 			_, err := DecodeSettings[GodotSettings]("godot", m)
 			return err
 		},
+		"gomoddirectives": func(m map[string]any) error {
+			_, err := DecodeLoose[GomoddirectivesSettings]("gomoddirectives", m)
+			return err
+		},
+		"gomodguard": func(m map[string]any) error { _, err := DecodeLoose[GomodguardSettings]("gomodguard", m); return err },
+		"gomodguard_v2": func(m map[string]any) error {
+			_, err := DecodeLoose[GomodguardV2Settings]("gomodguard_v2", m)
+			return err
+		},
 		"gosec":        func(m map[string]any) error { _, err := DecodeSettings[GosecSettings]("gosec", m); return err },
 		"gosmopolitan": func(m map[string]any) error { _, err := DecodeGosmopolitan(m); return err },
 		"importas": func(m map[string]any) error {
@@ -185,6 +194,126 @@ var settingsCheck = sync.OnceValue(func() map[string]func(map[string]any) error 
 			_, err := DecodeSettings[WhitespaceSettings]("whitespace", m)
 			return err
 		},
+		"gochecksumtype": func(m map[string]any) error { _, err := DecodeGochecksumtype(m); return err },
+		"loggercheck":    func(m map[string]any) error { _, err := DecodeLoggercheck(m); return err },
+		"promlinter":     func(m map[string]any) error { _, err := DecodePromlinter(m); return err },
+		"spancheck":      func(m map[string]any) error { _, err := DecodeSpancheck(m); return err },
+		"ireturn": func(m map[string]any) error {
+			_, err := DecodeSettings[IreturnSettings]("ireturn", m)
+			return err
+		},
+		"mnd": func(m map[string]any) error {
+			_, err := DecodeSettings[MndSettings]("mnd", m)
+			return err
+		},
+		"paralleltest": func(m map[string]any) error {
+			_, err := DecodeSettings[ParalleltestSettings]("paralleltest", m)
+			return err
+		},
+		"varnamelen": func(m map[string]any) error {
+			_, err := DecodeSettings[VarnamelenSettings]("varnamelen", m)
+			return err
+		},
+		"decorder": func(m map[string]any) error {
+			_, err := DecodeSettings[DecorderSettings]("decorder", m)
+			return err
+		},
+		"dupword": func(m map[string]any) error {
+			_, err := DecodeSettings[DupwordSettings]("dupword", m)
+			return err
+		},
+		"ginkgolinter": func(m map[string]any) error {
+			_, err := DecodeSettings[GinkgolinterSettings]("ginkgolinter", m)
+			return err
+		},
+		"inamedparam": func(m map[string]any) error {
+			_, err := DecodeSettings[InamedparamSettings]("inamedparam", m)
+			return err
+		},
+		"cyclop": func(m map[string]any) error {
+			_, err := DecodeSettings[CyclopSettings]("cyclop", m)
+			return err
+		},
+		"funlen": func(m map[string]any) error {
+			_, err := DecodeSettings[FunlenSettings]("funlen", m)
+			return err
+		},
+		"gocognit": func(m map[string]any) error {
+			_, err := DecodeSettings[GocognitSettings]("gocognit", m)
+			return err
+		},
+		"interfacebloat": func(m map[string]any) error {
+			_, err := DecodeSettings[InterfacebloatSettings]("interfacebloat", m)
+			return err
+		},
+		"maintidx": func(m map[string]any) error {
+			_, err := DecodeSettings[MaintidxSettings]("maintidx", m)
+			return err
+		},
+		"nestif": func(m map[string]any) error {
+			_, err := DecodeSettings[NestifSettings]("nestif", m)
+			return err
+		},
+		"godoclint": func(m map[string]any) error {
+			s, err := DecodeSettings[GodoclintSettings]("godoclint", m)
+			if err != nil {
+				return err
+			}
+			return s.Check()
+		},
+		"iotamixing": func(m map[string]any) error {
+			_, err := DecodeSettings[IotamixingSettings]("iotamixing", m)
+			return err
+		},
+		"testpackage": func(m map[string]any) error {
+			_, err := DecodeSettings[TestpackageSettings]("testpackage", m)
+			return err
+		},
+		"exhaustruct": func(m map[string]any) error {
+			_, err := DecodeSettings[ExhaustructSettings]("exhaustruct", m)
+			return err
+		},
+		"funcorder": func(m map[string]any) error {
+			_, err := DecodeSettings[FuncorderSettings]("funcorder", m)
+			return err
+		},
+		"godox": func(m map[string]any) error {
+			_, err := DecodeSettings[GodoxSettings]("godox", m)
+			return err
+		},
+		"nlreturn": func(m map[string]any) error {
+			_, err := DecodeSettings[NlreturnSettings]("nlreturn", m)
+			return err
+		},
+		"tagalign": func(m map[string]any) error {
+			_, err := DecodeSettings[TagalignSettings]("tagalign", m)
+			return err
+		},
+		"wsl": func(m map[string]any) error {
+			_, err := DecodeSettings[WslSettings]("wsl", m)
+			return err
+		},
+		"canonicalheader": func(m map[string]any) error {
+			_, err := DecodeCanonicalheader(m)
+			return err
+		},
+		"embeddedstructfieldcheck": func(m map[string]any) error {
+			_, err := DecodeSettings[EmbeddedstructfieldcheckSettings]("embeddedstructfieldcheck", m)
+			return err
+		},
+		"protogetter": func(m map[string]any) error {
+			_, err := DecodeSettings[ProtogetterSettings]("protogetter", m)
+			return err
+		},
+		"recvcheck": func(m map[string]any) error {
+			_, err := DecodeSettings[RecvcheckSettings]("recvcheck", m)
+			return err
+		},
+		"unqueryvet": func(m map[string]any) error {
+			_, err := DecodeSettings[UnqueryvetSettings]("unqueryvet", m)
+			return err
+		},
+		"iface": func(m map[string]any) error { _, err := DecodeIface(m); return err },
 	}
 })
 

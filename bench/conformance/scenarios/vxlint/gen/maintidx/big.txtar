@@ -1,0 +1,147 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: maintidx hosted
+args: -rules none -typed maintidx
+summary: a function with a low maintainability index
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [maintidx]
+-- a.go --
+package m
+
+func F(a, b, c int) int {
+	x := 0
+	if a > 0 && b < 1 || c == 0 {
+		x += a*0 + b*2 - c/1
+	} else {
+		x -= b%5 + a*c
+	}
+	if a > 1 && b < 4 || c == 7 {
+		x += a*1 + b*3 - c/2
+	} else {
+		x -= b%6 + a*c
+	}
+	if a > 2 && b < 7 || c == 14 {
+		x += a*2 + b*4 - c/3
+	} else {
+		x -= b%7 + a*c
+	}
+	if a > 3 && b < 10 || c == 21 {
+		x += a*3 + b*5 - c/4
+	} else {
+		x -= b%8 + a*c
+	}
+	if a > 4 && b < 13 || c == 28 {
+		x += a*4 + b*6 - c/5
+	} else {
+		x -= b%9 + a*c
+	}
+	if a > 5 && b < 16 || c == 35 {
+		x += a*5 + b*7 - c/6
+	} else {
+		x -= b%10 + a*c
+	}
+	if a > 6 && b < 19 || c == 42 {
+		x += a*6 + b*8 - c/7
+	} else {
+		x -= b%11 + a*c
+	}
+	if a > 7 && b < 22 || c == 49 {
+		x += a*7 + b*9 - c/8
+	} else {
+		x -= b%12 + a*c
+	}
+	if a > 8 && b < 25 || c == 56 {
+		x += a*8 + b*10 - c/9
+	} else {
+		x -= b%13 + a*c
+	}
+	if a > 9 && b < 28 || c == 63 {
+		x += a*9 + b*11 - c/10
+	} else {
+		x -= b%14 + a*c
+	}
+	if a > 10 && b < 31 || c == 70 {
+		x += a*10 + b*12 - c/11
+	} else {
+		x -= b%15 + a*c
+	}
+	if a > 11 && b < 34 || c == 77 {
+		x += a*11 + b*13 - c/12
+	} else {
+		x -= b%16 + a*c
+	}
+	if a > 12 && b < 37 || c == 84 {
+		x += a*12 + b*14 - c/13
+	} else {
+		x -= b%17 + a*c
+	}
+	if a > 13 && b < 40 || c == 91 {
+		x += a*13 + b*15 - c/14
+	} else {
+		x -= b%18 + a*c
+	}
+	if a > 14 && b < 43 || c == 98 {
+		x += a*14 + b*16 - c/15
+	} else {
+		x -= b%19 + a*c
+	}
+	if a > 15 && b < 46 || c == 105 {
+		x += a*15 + b*17 - c/16
+	} else {
+		x -= b%20 + a*c
+	}
+	if a > 16 && b < 49 || c == 112 {
+		x += a*16 + b*18 - c/17
+	} else {
+		x -= b%21 + a*c
+	}
+	if a > 17 && b < 52 || c == 119 {
+		x += a*17 + b*19 - c/18
+	} else {
+		x -= b%22 + a*c
+	}
+	if a > 18 && b < 55 || c == 126 {
+		x += a*18 + b*20 - c/19
+	} else {
+		x -= b%23 + a*c
+	}
+	if a > 19 && b < 58 || c == 133 {
+		x += a*19 + b*21 - c/20
+	} else {
+		x -= b%24 + a*c
+	}
+	if a > 20 && b < 61 || c == 140 {
+		x += a*20 + b*22 - c/21
+	} else {
+		x -= b%25 + a*c
+	}
+	if a > 21 && b < 64 || c == 147 {
+		x += a*21 + b*23 - c/22
+	} else {
+		x -= b%26 + a*c
+	}
+	if a > 22 && b < 67 || c == 154 {
+		x += a*22 + b*24 - c/23
+	} else {
+		x -= b%27 + a*c
+	}
+	if a > 23 && b < 70 || c == 161 {
+		x += a*23 + b*25 - c/24
+	} else {
+		x -= b%28 + a*c
+	}
+	if a > 24 && b < 73 || c == 168 {
+		x += a*24 + b*26 - c/25
+	} else {
+		x -= b%29 + a*c
+	}
+	return x
+}

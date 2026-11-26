@@ -1,0 +1,169 @@
+-- kitlog-false settings --
+kitlog: false
+-- kitlog-false expected --
+generated/a.go:7:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+internal/nested/n.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+klogodd/a.go:5:30: odd number of arguments passed as key-value pairs for logging (loggercheck)
+logrodd/a.go:5:39: odd number of arguments passed as key-value pairs for logging (loggercheck)
+slogodd/a.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+test/a_test.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+zapodd/a.go:5:47: odd number of arguments passed as key-value pairs for logging (loggercheck)
+-- klog-false settings --
+klog: false
+-- klog-false expected --
+generated/a.go:7:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+internal/nested/n.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+kitlogodd/a.go:5:42: odd number of arguments passed as key-value pairs for logging (loggercheck)
+logrodd/a.go:5:39: odd number of arguments passed as key-value pairs for logging (loggercheck)
+slogodd/a.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+test/a_test.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+zapodd/a.go:5:47: odd number of arguments passed as key-value pairs for logging (loggercheck)
+-- logr-false settings --
+logr: false
+-- logr-false expected --
+generated/a.go:7:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+internal/nested/n.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+kitlogodd/a.go:5:42: odd number of arguments passed as key-value pairs for logging (loggercheck)
+klogodd/a.go:5:30: odd number of arguments passed as key-value pairs for logging (loggercheck)
+slogodd/a.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+test/a_test.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+zapodd/a.go:5:47: odd number of arguments passed as key-value pairs for logging (loggercheck)
+-- slog-false settings --
+slog: false
+-- slog-false expected --
+kitlogodd/a.go:5:42: odd number of arguments passed as key-value pairs for logging (loggercheck)
+klogodd/a.go:5:30: odd number of arguments passed as key-value pairs for logging (loggercheck)
+logrodd/a.go:5:39: odd number of arguments passed as key-value pairs for logging (loggercheck)
+zapodd/a.go:5:47: odd number of arguments passed as key-value pairs for logging (loggercheck)
+-- zap-false settings --
+zap: false
+-- zap-false expected --
+generated/a.go:7:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+internal/nested/n.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+kitlogodd/a.go:5:42: odd number of arguments passed as key-value pairs for logging (loggercheck)
+klogodd/a.go:5:30: odd number of arguments passed as key-value pairs for logging (loggercheck)
+logrodd/a.go:5:39: odd number of arguments passed as key-value pairs for logging (loggercheck)
+slogodd/a.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+test/a_test.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+-- all-false settings --
+kitlog: false
+klog: false
+logr: false
+slog: false
+zap: false
+-- all-false expected --
+-- require-string-key settings --
+require-string-key: true
+-- require-string-key expected --
+dynamickey/a.go:5:37: logging keys are expected to be inlined constant strings, please replace "k" provided with string (loggercheck)
+generated/a.go:7:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+internal/nested/n.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+kitlogodd/a.go:5:42: odd number of arguments passed as key-value pairs for logging (loggercheck)
+klogodd/a.go:5:30: odd number of arguments passed as key-value pairs for logging (loggercheck)
+logrodd/a.go:5:39: odd number of arguments passed as key-value pairs for logging (loggercheck)
+slogkey/a.go:5:29: logging keys are expected to be inlined constant strings, please replace "1" provided with string (loggercheck)
+slogodd/a.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+test/a_test.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+zapodd/a.go:5:47: odd number of arguments passed as key-value pairs for logging (loggercheck)
+-- no-printf-like settings --
+no-printf-like: true
+-- no-printf-like expected --
+generated/a.go:7:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+internal/nested/n.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+kitlogodd/a.go:5:42: odd number of arguments passed as key-value pairs for logging (loggercheck)
+klogodd/a.go:5:30: odd number of arguments passed as key-value pairs for logging (loggercheck)
+logrodd/a.go:5:39: odd number of arguments passed as key-value pairs for logging (loggercheck)
+printf/a.go:5:36: logging message should not use format specifier "%s" (loggercheck)
+slogodd/a.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+test/a_test.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+zapodd/a.go:5:47: odd number of arguments passed as key-value pairs for logging (loggercheck)
+-- rules settings --
+rules:
+  - (*example.com/m/wrapper.Logger).Infow
+-- rules expected --
+custom/a.go:5:44: odd number of arguments passed as key-value pairs for logging (loggercheck)
+generated/a.go:7:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+internal/nested/n.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+kitlogodd/a.go:5:42: odd number of arguments passed as key-value pairs for logging (loggercheck)
+klogodd/a.go:5:30: odd number of arguments passed as key-value pairs for logging (loggercheck)
+logrodd/a.go:5:39: odd number of arguments passed as key-value pairs for logging (loggercheck)
+slogodd/a.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+test/a_test.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+zapodd/a.go:5:47: odd number of arguments passed as key-value pairs for logging (loggercheck)
+-- everything settings --
+kitlog: false
+require-string-key: true
+no-printf-like: true
+rules:
+  - (*example.com/m/wrapper.Logger).Infow
+-- everything expected --
+custom/a.go:5:44: odd number of arguments passed as key-value pairs for logging (loggercheck)
+dynamickey/a.go:5:37: logging keys are expected to be inlined constant strings, please replace "k" provided with string (loggercheck)
+generated/a.go:7:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+internal/nested/n.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+klogodd/a.go:5:30: odd number of arguments passed as key-value pairs for logging (loggercheck)
+logrodd/a.go:5:39: odd number of arguments passed as key-value pairs for logging (loggercheck)
+printf/a.go:5:36: logging message should not use format specifier "%s" (loggercheck)
+slogkey/a.go:5:29: logging keys are expected to be inlined constant strings, please replace "1" provided with string (loggercheck)
+slogodd/a.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+test/a_test.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+zapodd/a.go:5:47: odd number of arguments passed as key-value pairs for logging (loggercheck)
+-- rsk-b-int1 settings --
+require-string-key: 1
+-- rsk-b-int1 expected --
+dynamickey/a.go:5:37: logging keys are expected to be inlined constant strings, please replace "k" provided with string (loggercheck)
+generated/a.go:7:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+internal/nested/n.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+kitlogodd/a.go:5:42: odd number of arguments passed as key-value pairs for logging (loggercheck)
+klogodd/a.go:5:30: odd number of arguments passed as key-value pairs for logging (loggercheck)
+logrodd/a.go:5:39: odd number of arguments passed as key-value pairs for logging (loggercheck)
+slogkey/a.go:5:29: logging keys are expected to be inlined constant strings, please replace "1" provided with string (loggercheck)
+slogodd/a.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+test/a_test.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+zapodd/a.go:5:47: odd number of arguments passed as key-value pairs for logging (loggercheck)
+-- rsk-b-TRUE settings --
+require-string-key: "TRUE"
+-- rsk-b-TRUE expected --
+dynamickey/a.go:5:37: logging keys are expected to be inlined constant strings, please replace "k" provided with string (loggercheck)
+generated/a.go:7:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+internal/nested/n.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+kitlogodd/a.go:5:42: odd number of arguments passed as key-value pairs for logging (loggercheck)
+klogodd/a.go:5:30: odd number of arguments passed as key-value pairs for logging (loggercheck)
+logrodd/a.go:5:39: odd number of arguments passed as key-value pairs for logging (loggercheck)
+slogkey/a.go:5:29: logging keys are expected to be inlined constant strings, please replace "1" provided with string (loggercheck)
+slogodd/a.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+test/a_test.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+zapodd/a.go:5:47: odd number of arguments passed as key-value pairs for logging (loggercheck)
+-- same-kitlog-true settings --
+kitlog: true
+-- same-kitlog-true expected --
+generated/a.go:7:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+internal/nested/n.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+kitlogodd/a.go:5:42: odd number of arguments passed as key-value pairs for logging (loggercheck)
+klogodd/a.go:5:30: odd number of arguments passed as key-value pairs for logging (loggercheck)
+logrodd/a.go:5:39: odd number of arguments passed as key-value pairs for logging (loggercheck)
+slogodd/a.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+test/a_test.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+zapodd/a.go:5:47: odd number of arguments passed as key-value pairs for logging (loggercheck)
+-- same-rules-empty settings --
+rules: []
+-- same-rules-empty expected --
+generated/a.go:7:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+internal/nested/n.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+kitlogodd/a.go:5:42: odd number of arguments passed as key-value pairs for logging (loggercheck)
+klogodd/a.go:5:30: odd number of arguments passed as key-value pairs for logging (loggercheck)
+logrodd/a.go:5:39: odd number of arguments passed as key-value pairs for logging (loggercheck)
+slogodd/a.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+test/a_test.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+zapodd/a.go:5:47: odd number of arguments passed as key-value pairs for logging (loggercheck)
+-- same-null-settings settings --
+kitlog: null
+-- same-null-settings expected --
+generated/a.go:7:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+internal/nested/n.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+kitlogodd/a.go:5:42: odd number of arguments passed as key-value pairs for logging (loggercheck)
+klogodd/a.go:5:30: odd number of arguments passed as key-value pairs for logging (loggercheck)
+logrodd/a.go:5:39: odd number of arguments passed as key-value pairs for logging (loggercheck)
+slogodd/a.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+test/a_test.go:5:29: odd number of arguments passed as key-value pairs for logging (loggercheck)
+zapodd/a.go:5:47: odd number of arguments passed as key-value pairs for logging (loggercheck)
