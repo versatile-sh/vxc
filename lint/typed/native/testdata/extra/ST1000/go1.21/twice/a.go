@@ -1,0 +1,2 @@
+// Package twice
+package twice

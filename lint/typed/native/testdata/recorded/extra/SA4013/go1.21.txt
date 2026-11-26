@@ -13,3 +13,5 @@ SA4013 shapes/shapes.go:7:7..108: "negating a boolean twice has no effect; is th
 SA4013 shapes/shapes.go:8:6..119: "negating a boolean twice has no effect; is this a typo?" category="" url="" fix "Turn into single negation" [shapes/shapes.go:8:6..119 -> "!!!b"] fix "Remove double negation" [shapes/shapes.go:8:6..119 -> "!!b"]
 SA4013 shapes/shapes.go:8:7..119: "negating a boolean twice has no effect; is this a typo?" category="" url="" fix "Turn into single negation" [shapes/shapes.go:8:7..119 -> "!!b"] fix "Remove double negation" [shapes/shapes.go:8:7..119 -> "!b"]
 SA4013 shapes/shapes.go:8:8..119: "negating a boolean twice has no effect; is this a typo?" category="" url="" fix "Turn into single negation" [shapes/shapes.go:8:8..119 -> "!b"] fix "Remove double negation" [shapes/shapes.go:8:8..119 -> "b"]
+ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
+ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""

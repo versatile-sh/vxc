@@ -13,3 +13,7 @@ S1012 shapes/shapes.go:45:8..928: "should use time.Since instead of time.Now().S
 S1012 shapes/shapes.go:46:9..954: "should use time.Since instead of time.Now().Sub" category="" url="" fix "Replace with call to time.Since" [shapes/shapes.go:46:9..954 -> "time.Since(t)"]
 S1024 shapes/shapes.go:27:6..541: "should use time.Until instead of t.Sub(time.Now())" category="" url="" fix "Replace with call to time.Until" [shapes/shapes.go:27:6..541 -> "time.Until(time.Now())"]
 S1024 shapes/shapes.go:31:6..683: "should use time.Until instead of t.Sub(time.Now())" category="" url="" fix "Replace with call to time.Until" [shapes/shapes.go:31:6..683 -> "time.Until(t)"]
+ST1000 notime/notime.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
+ST1000 shapes/dot.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
+ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
+ST1019 shapes/shapes.go:4:2..32: "package \"time\" is being imported more than once" category="" url="" related shapes/shapes.go:5:2..46 "other import of \"time\""

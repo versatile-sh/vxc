@@ -8,3 +8,4 @@ QF1005 CheckMathPow/CheckMathPow.go:23:6..661: "could expand call to math.Pow" c
 QF1005 CheckMathPow/CheckMathPow.go:24:6..725: "could expand call to math.Pow" category="" url="" fix "Expand call to math.Pow" [CheckMathPow/CheckMathPow.go:24:6..725 -> "(x + 2) * (x + 2)"]
 QF1005 CheckMathPow/CheckMathPow.go:8:6..75: "could expand call to math.Pow" category="" url="" fix "Expand call to math.Pow" [CheckMathPow/CheckMathPow.go:8:6..75 -> "1.0"]
 QF1005 CheckMathPow/CheckMathPow.go:9:6..137: "could expand call to math.Pow" category="" url="" fix "Expand call to math.Pow" [CheckMathPow/CheckMathPow.go:9:6..137 -> "x"]
+ST1000 CheckMathPow/CheckMathPow.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""

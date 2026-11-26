@@ -4,3 +4,4 @@ SA4025 CheckIntegerDivisionEqualsZero/CheckIntegerDivisionEqualsZero.go:15:14..3
 SA4025 CheckIntegerDivisionEqualsZero/CheckIntegerDivisionEqualsZero.go:17:6..357: "the integer division '1 / 2' results in zero" category="" url=""
 SA4025 CheckIntegerDivisionEqualsZero/CheckIntegerDivisionEqualsZero.go:6:6..59: "the integer division '2 / 3' results in zero" category="" url=""
 SA4025 CheckIntegerDivisionEqualsZero/CheckIntegerDivisionEqualsZero.go:9:6..120: "the integer division '0 / 2' results in zero" category="" url=""
+ST1000 CheckIntegerDivisionEqualsZero/CheckIntegerDivisionEqualsZero.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""

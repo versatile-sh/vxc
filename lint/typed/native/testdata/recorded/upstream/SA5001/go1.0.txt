@@ -2,3 +2,4 @@ SA5001 CheckEarlyDefer/CheckEarlyDefer.go:28:2..304: "should check error returne
 SA5001 CheckEarlyDefer/CheckEarlyDefer.go:43:2..553: "should check error returned from fn3() before deferring t.rc.Close()" category="" url=""
 SA5001 CheckEarlyDefer/CheckEarlyDefer.go:49:2..711: "should check error returned from os.Open() before deferring fp.Close()" category="" url=""
 SA5001 CheckEarlyDefer/CheckEarlyDefer.go:56:2..882: "should check error returned from t2.create() before deferring rc2.Close()" category="" url=""
+ST1000 CheckEarlyDefer/CheckEarlyDefer.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""

@@ -5,7 +5,6 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
-	"go/version"
 	"sync"
 
 	"golang.org/x/tools/go/analysis"
@@ -50,7 +49,7 @@ func run(pass *analysis.Pass) (any, error) {
 			return
 		}
 		for _, arg := range call.Args[skipped[callee]:] {
-			if !bytesAsText(pass, arg) || types.Implements(pass.TypesInfo.TypeOf(arg), stringer()) {
+			if !check.StringConvertibleBytes(pass, arg) || types.Implements(pass.TypesInfo.TypeOf(arg), stringer()) {
 				continue
 			}
 			if !check.Visible(pass, "fmt") && !check.Visible(pass, "log") {
@@ -64,16 +63,4 @@ func run(pass *analysis.Pass) (any, error) {
 		}
 	})
 	return nil, nil
-}
-
-func bytesAsText(pass *analysis.Pass, e ast.Expr) bool {
-	s, ok := pass.TypesInfo.TypeOf(e).Underlying().(*types.Slice)
-	if !ok {
-		return false
-	}
-	elem := types.Unalias(s.Elem())
-	if version.Compare(pass.TypesInfo.FileVersions[check.File(pass, e.Pos())], "go1.18") >= 0 {
-		elem = elem.Underlying()
-	}
-	return types.Identical(elem, types.Typ[types.Byte])
 }

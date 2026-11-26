@@ -23,3 +23,4 @@ S1009 CheckRedundantNilCheckWithLen/nil-len.go:94:5..2373: "should omit nil chec
 SA4024 CheckRedundantNilCheckWithLen/nil-len.go:126:17..3215: "builtin function len does not return negative values" category="" url=""
 SA4024 CheckRedundantNilCheckWithLen/nil-len.go:128:17..3309: "builtin function len does not return negative values" category="" url=""
 SA4024 CheckRedundantNilCheckWithLen/nil-len.go:130:18..3405: "builtin function len does not return negative values" category="" url=""
+ST1000 CheckRedundantNilCheckWithLen/nil-len.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""

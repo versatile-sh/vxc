@@ -94,14 +94,17 @@ S1009, S1010, S1012, S1016, S1017, S1018, S1019, S1020, S1021, S1023, S1024, S10
 S1035, S1036, S1037, S1038, S1039, S1040, QF1001, QF1002, QF1003, QF1004, QF1005, QF1006, QF1007, QF1008, QF1009,
 QF1010, QF1011, QF1012, SA1001, SA1004, SA1005, SA1006, SA1008, SA1012, SA1013, SA1016, SA1019, SA2000, SA2001, SA3000,
 SA3001, SA4000, SA4001, SA4003, SA4004, SA4011, SA4013, SA4014, SA4016, SA4019, SA4020, SA4021, SA4022, SA4024, SA4025,
-SA4026, SA4027, SA4028, SA4029, SA4030, SA4032, SA5001, SA5002, SA5003, SA5004, SA6005, SA9001, SA9002, SA9006, SA9009,
-SA9010, ST1011, ST1017 and ST1018 and of the syntactic equality, copying and De Morgan negation of staticcheck's
-go/ast/astutil (lint/typed/native/internal/check/equal.go, lint/typed/native/internal/check/astutil.go), and
+SA4026, SA4027, SA4028, SA4029, SA4030, SA4032, SA5001, SA5002, SA5003, SA5004, SA5008, SA6005, SA6006, SA9001, SA9002,
+SA9004, SA9006, SA9009, SA9010, ST1000, ST1001, ST1003, ST1011, ST1012, ST1013, ST1015, ST1017, ST1018 and ST1019 and of
+the syntactic equality, copying and De Morgan negation of staticcheck's go/ast/astutil
+(lint/typed/native/internal/check/equal.go, lint/typed/native/internal/check/astutil.go), and
 lint/typed/native/testdata/upstream/ holds the test data of those checks, copied unchanged (the files that gofmt -s
 would rewrite are kept under a .go.unsimplified name, restored by the tests, and one ST1018 file has gofmt's comment
 alignment) from staticcheck, honnef.co/go/tools v0.8.2 (MIT License, Copyright (c) 2016 Dominik Honnef). The ports are
 rewritten on vxc's own analyzers and keep staticcheck's logic and messages; the test data is the upstream test data, run
-against them to prove identical output.
+against them to prove identical output. Two of the ports also carry code that staticcheck copied from Go: SA5008's
+jsonv2.go and xml.go derive from encoding/json/v2 and encoding/xml of the Go standard library, and ST1003's lintName
+from github.com/golang/lint (https://go.dev/LICENSE, BSD 3-Clause, Copyright The Go Authors).
 
 tools/vendor/honnef.co/go/tools/ is staticcheck, honnef.co/go/tools v0.8.2 (https://github.com/dominikh/go-tools, MIT
 License, Copyright (c) 2016 Dominik Honnef; its LICENSE and LICENSE-THIRD-PARTY are kept in that folder), without its

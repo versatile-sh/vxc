@@ -28,3 +28,4 @@ SA4013 CheckIfBoolCmp/bool-cmp.go:47:5..1077: "negating a boolean twice has no e
 SA4013 CheckIfBoolCmp/bool-cmp.go:47:6..1077: "negating a boolean twice has no effect; is this a typo?" category="" url="" fix "Turn into single negation" [CheckIfBoolCmp/bool-cmp.go:47:6..1077 -> "!y"] fix "Remove double negation" [CheckIfBoolCmp/bool-cmp.go:47:6..1077 -> "y"]
 SA5002 CheckIfBoolCmp/bool-cmp.go:27:2..586: "this loop will spin, using 100% CPU" category="" url=""
 SA5002 CheckIfBoolCmp/bool-cmp.go:27:2..620: "loop condition never changes or has a race condition" category="" url=""
+ST1000 CheckIfBoolCmp/bool-cmp.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""

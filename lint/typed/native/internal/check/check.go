@@ -385,3 +385,23 @@ func Terms(t types.Type) []types.Type {
 func LanguageVersion(pass *analysis.Pass, pos token.Pos) string {
 	return pass.TypesInfo.FileVersions[File(pass, pos)]
 }
+
+// StringConvertibleBytes reports whether an expression is a slice that converts to a string as a slice of bytes, as
+// upstream's code.IsOfStringConvertibleByteSlice decides it: from go1.18 on, a slice of a defined byte type counts.
+func StringConvertibleBytes(pass *analysis.Pass, e ast.Expr) bool {
+	s, ok := pass.TypesInfo.TypeOf(e).Underlying().(*types.Slice)
+	if !ok {
+		return false
+	}
+	elem := types.Unalias(s.Elem())
+	if version.Compare(LanguageVersion(pass, e.Pos()), "go1.18") >= 0 {
+		elem = elem.Underlying()
+	}
+	return types.Identical(elem, types.Typ[types.Byte])
+}
+
+// InTest reports whether pos is in a file whose name ends in _test.go, upstream's code.IsInTest.
+func InTest(pass *analysis.Pass, pos token.Pos) bool {
+	f := pass.Fset.File(pos)
+	return f != nil && strings.HasSuffix(f.Name(), "_test.go")
+}
