@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"net"
 	"os"
 	"path/filepath"
@@ -46,9 +47,9 @@ func TestDaemonThatNeverAnswersFailsTheClient(t *testing.T) {
 		t.Fatal(err)
 	}
 	listenSilent(t, sock)
-	old := daemonReplyTimeout
-	daemonReplyTimeout = 200 * time.Millisecond
-	t.Cleanup(func() { daemonReplyTimeout = old })
+	old := daemonIdleTimeout
+	daemonIdleTimeout = 200 * time.Millisecond
+	t.Cleanup(func() { daemonIdleTimeout = old })
 
 	done := make(chan error, 1)
 	go func() {
@@ -73,9 +74,9 @@ func TestStopOfASilentDaemonReturns(t *testing.T) {
 		t.Fatal(err)
 	}
 	listenSilent(t, sock)
-	old := daemonReplyTimeout
-	daemonReplyTimeout = 200 * time.Millisecond
-	t.Cleanup(func() { daemonReplyTimeout = old })
+	old := daemonStopTimeout
+	daemonStopTimeout = 200 * time.Millisecond
+	t.Cleanup(func() { daemonStopTimeout = old })
 
 	done := make(chan error, 1)
 	go func() { done <- stopDaemon(sock) }()
@@ -83,5 +84,40 @@ func TestStopOfASilentDaemonReturns(t *testing.T) {
 	case <-done:
 	case <-time.After(10 * time.Second):
 		t.Fatal("stopDaemon waits forever on a daemon that never answers")
+	}
+}
+
+func TestBusyDaemonIsNotTimedOut(t *testing.T) {
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	t.Setenv("TMPDIR", t.TempDir())
+	sock, err := socketPath()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(sock), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	ln, err := new(net.ListenConfig).Listen(t.Context(), "unix", sock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = ln.Close() })
+	go func() {
+		c, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		defer c.Close()
+		_, _ = typedapi.RespondContext(context.Background(), c, c, func(context.Context, typedapi.Request) (typedapi.Outcome, error) {
+			time.Sleep(1500 * time.Millisecond)
+			return typedapi.Outcome{}, nil
+		})
+	}()
+	oldIdle, oldBeat := daemonIdleTimeout, typedapi.HeartbeatInterval
+	daemonIdleTimeout, typedapi.HeartbeatInterval = 300*time.Millisecond, 50*time.Millisecond
+	t.Cleanup(func() { daemonIdleTimeout, typedapi.HeartbeatInterval = oldIdle, oldBeat })
+
+	if _, err := (Tool{}).askDaemon(placement{}, typedapi.Request{}); err != nil {
+		t.Fatalf("a busy daemon that beats was timed out: %v", err)
 	}
 }
