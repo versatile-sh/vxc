@@ -44,6 +44,37 @@ SA9003 shapes/shapes.go:64:3..710: "empty branch" category="" url=""
 SA9003 shapes/shapes.go:79:3..867: "empty branch" category="" url=""
 SA9003 shapes/shapes.go:91:3..993: "empty branch" category="" url=""
 ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
+nlreturn shapes/shapes.go:101:4..0: "break with no blank line before" category="" url="" fix "" [shapes/shapes.go:101:4..1095 -> "\n"]
+nlreturn shapes/shapes.go:105:3..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:105:3..1123 -> "\n"]
+nlreturn shapes/shapes.go:107:2..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:107:2..1136 -> "\n"]
+nlreturn shapes/shapes.go:10:3..0: "break with no blank line before" category="" url="" fix "" [shapes/shapes.go:10:3..189 -> "\n"]
+nlreturn shapes/shapes.go:115:4..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:115:4..1242 -> "\n"]
+nlreturn shapes/shapes.go:121:5..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:121:5..1317 -> "\n"]
+nlreturn shapes/shapes.go:123:4..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:123:4..1334 -> "\n"]
+nlreturn shapes/shapes.go:125:3..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:125:3..1349 -> "\n"]
+nlreturn shapes/shapes.go:133:3..0: "break with no blank line before" category="" url="" fix "" [shapes/shapes.go:133:3..1544 -> "\n"]
+nlreturn shapes/shapes.go:138:3..0: "break with no blank line before" category="" url="" fix "" [shapes/shapes.go:138:3..1586 -> "\n"]
+nlreturn shapes/shapes.go:143:3..0: "break with no blank line before" category="" url="" fix "" [shapes/shapes.go:143:3..1628 -> "\n"]
+nlreturn shapes/shapes.go:148:3..0: "break with no blank line before" category="" url="" fix "" [shapes/shapes.go:148:3..1670 -> "\n"]
+nlreturn shapes/shapes.go:153:3..0: "break with no blank line before" category="" url="" fix "" [shapes/shapes.go:153:3..1712 -> "\n"]
+nlreturn shapes/shapes.go:158:3..0: "break with no blank line before" category="" url="" fix "" [shapes/shapes.go:158:3..1754 -> "\n"]
+nlreturn shapes/shapes.go:163:3..0: "break with no blank line before" category="" url="" fix "" [shapes/shapes.go:163:3..1796 -> "\n"]
+nlreturn shapes/shapes.go:16:3..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:16:3..253 -> "\n"]
+nlreturn shapes/shapes.go:173:3..0: "break with no blank line before" category="" url="" fix "" [shapes/shapes.go:173:3..1892 -> "\n"]
+nlreturn shapes/shapes.go:181:3..0: "break with no blank line before" category="" url="" fix "" [shapes/shapes.go:181:3..1968 -> "\n"]
+nlreturn shapes/shapes.go:22:3..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:22:3..313 -> "\n"]
+nlreturn shapes/shapes.go:28:3..0: "break with no blank line before" category="" url="" fix "" [shapes/shapes.go:28:3..371 -> "\n"]
+nlreturn shapes/shapes.go:34:3..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:34:3..423 -> "\n"]
+nlreturn shapes/shapes.go:39:3..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:39:3..473 -> "\n"]
+nlreturn shapes/shapes.go:45:3..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:45:3..530 -> "\n"]
+nlreturn shapes/shapes.go:51:3..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:51:3..581 -> "\n"]
+nlreturn shapes/shapes.go:56:3..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:56:3..628 -> "\n"]
+nlreturn shapes/shapes.go:61:3..0: "break with no blank line before" category="" url="" fix "" [shapes/shapes.go:61:3..685 -> "\n"]
+nlreturn shapes/shapes.go:66:3..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:66:3..719 -> "\n"]
+nlreturn shapes/shapes.go:77:4..0: "break with no blank line before" category="" url="" fix "" [shapes/shapes.go:77:4..842 -> "\n"]
+nlreturn shapes/shapes.go:81:3..0: "break with no blank line before" category="" url="" fix "" [shapes/shapes.go:81:3..876 -> "\n"]
+nlreturn shapes/shapes.go:89:4..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:89:4..971 -> "\n"]
+nlreturn shapes/shapes.go:93:3..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:93:3..1002 -> "\n"]
 unparam shapes/shapes.go:129:114..0: "generic - a is unused" category="" url=""
 unparam shapes/shapes.go:129:119..0: "generic - p is unused" category="" url=""
 unparam shapes/shapes.go:5:60..0: "loops - p is unused" category="" url=""

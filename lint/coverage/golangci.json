@@ -1443,9 +1443,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 14,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed nlreturn",
-   "note": "`block-size` read through `typed-options` with golangci-lint's loose int decoding"
+   "note": "`block-size` read through `typed-options` with golangci-lint's loose int decoding; port with block-size unset = 0 as golangci-lint 2.15 (no default of 1); fixtures run as block-size-1 and block-size-2 variants"
   },
   {
    "name": "noctx",

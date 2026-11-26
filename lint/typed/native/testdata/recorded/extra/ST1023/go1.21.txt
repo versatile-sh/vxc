@@ -34,6 +34,8 @@ ST1023 shapes/shapes.go:25:8..418: "should omit type int from declaration; it wi
 ST1023 shapes/shapes.go:26:8..438: "should omit type rune from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [shapes/shapes.go:26:8..438 -> ""]
 ST1023 shapes/shapes.go:27:8..455: "should omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [shapes/shapes.go:27:8..455 -> ""]
 ST1023 sys/ext_test.go:4:8..39: "should omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [sys/ext_test.go:4:8..39 -> ""]
+nlreturn sys/sys.go:7:2..0: "return with no blank line before" category="" url="" fix "" [sys/sys.go:7:2..62 -> "\n"]
+nlreturn unsafe/unsafe.go:7:2..0: "return with no blank line before" category="" url="" fix "" [unsafe/unsafe.go:7:2..68 -> "\n"]
 unparam shapes/shapes.go:9:19..0: "decls - s is unused" category="" url=""
 varnamelen shapes/shapes.go:10:6..0: "variable name 'a' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:13:6..0: "variable name 'b' is too short for the scope of its usage" category="" url=""

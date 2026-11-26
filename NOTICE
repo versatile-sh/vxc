@@ -261,3 +261,9 @@ the first with the expectation notes rewritten. The reports, messages and positi
 checker finds what it checks: the composite-literal keys, the parameters, results and type parameters of the functions and
 the type-switch assignments are looked up in sets built during one walk, and the name of a type is built once per type.
 The licence text is in lint/typed/native/varnamelen/LICENSE.
+
+lint/typed/native/nlreturn/ is the nlreturn analyzer of github.com/ssgreg/nlreturn v2.2.1
+(https://github.com/ssgreg/nlreturn), MIT License, Copyright (c) 2018 Grigory Zubankov, and lint/typed/native/testdata/upstream/nlreturn/
+is its testdata/src/ (p and bs, the want notes rewritten to the oracle's diag form). The block size is read per analyzer
+instead of from a package global, and unset is 0 as golangci-lint 2.15 reads it; the reports, messages and positions are
+unchanged. The licence text is in lint/typed/native/nlreturn/LICENSE.
