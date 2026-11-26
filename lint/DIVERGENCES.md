@@ -108,3 +108,7 @@ An import the loader rejects (an internal package of the standard library) is no
 Status: documented in the nonamedreturns golden test (`lint/app/namedresult_golden_test.go`), tracked separately.
 
 golangci-lint reports only the `typecheck` issues when a package does not type-check. vxlint reports the named results of the files it parses and prints no `typecheck` line.
+
+## html-output-format
+
+Status: not rendered in v1. `output.formats.html` (and `-format html`) is not produced: golangci-lint's html template is GPL-3.0 and is not copied. A config that enables it still runs, and the migrate notes list it as unsupported. The other seven formats (text, json, tab, checkstyle, code-climate, junit-xml, sarif, teamcity) are rendered byte-identical to golangci-lint 2.15.0 (scenarios `output-format-*`).
