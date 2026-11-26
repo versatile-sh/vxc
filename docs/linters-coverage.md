@@ -16,7 +16,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
-| syntax linters | 9 | 38 | 0 | 0 | 0 | 47 |
+| syntax linters | 10 | 37 | 0 | 0 | 0 | 47 |
 | typed linters | 8 | 50 | 0 | 0 | 10 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
@@ -131,7 +131,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | paralleltest | 24 | hosted | `typed paralleltest` | `github.com/kunwardeep/paralleltest` | v1.0.16 | MIT | A | TypesInfo |  |  |  | `ignore-missing`, `ignore-missing-subtests` and `check-cleanup` read through `typed-options`; the loop variable check follows the module Go version, not `run.go` |
 | mnd | 22 | hosted | `typed mnd` | `github.com/tommy-muehle/go-mnd/v2` | v2.5.1 | MIT | A | Syntax |  |  |  | `checks`, `ignored-numbers`, `ignored-files` and `ignored-functions` read through `typed-options` |
 | godox | 21 | hosted | `typed godox` | `github.com/matoous/godox` | v1.1.0 | MIT | A | Syntax |  |  |  | `keywords` read through `typed-options`; an empty list or string keeps TODO, BUG and FIXME |
-| maintidx | 20 | hosted | `typed maintidx` | `github.com/yagipy/maintidx` | v1.0.0 | MIT | A | Syntax |  |  |  | `under` read through `typed-options` |
+| maintidx | 20 | native | `typed maintidx` | `github.com/yagipy/maintidx` | v1.0.0 | MIT | A | Syntax |  |  |  | `under` read through `typed-options` |
 | wrapcheck | 20 | missing |  | `github.com/tomarrell/wrapcheck/v2` | v2.13.0 | MIT | A | TypesInfo |  |  |  |  |
 | wsl_v5 | 20 | missing |  | `github.com/bombsimon/wsl/v5` | v5.9.0 | MIT | A | TypesInfo |  |  |  |  |
 | nonamedreturns | 19 | native | `named-result` | `github.com/firefart/nonamedreturns` | v1.0.8 | GPL-3.0 | A | TypesInfo |  |  |  | report-error-in-defer and allow-unused-named-returns, read as golangci-lint reads a bool; the type in the message is the type expression as written in the source (import alias, grouping and parentheses kept), so no type information is needed; generated files follow exclusions.generated (lax, strict or disable), as for every native rule; upstream is GPL-3.0, so reimplemented from a black-box specification, not hosted |

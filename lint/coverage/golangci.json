@@ -1253,7 +1253,7 @@
    "fast": true,
    "deprecated": false,
    "uses": 20,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed maintidx",
    "note": "`under` read through `typed-options`"
   },
