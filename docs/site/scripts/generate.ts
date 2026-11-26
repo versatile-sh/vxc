@@ -44,7 +44,7 @@ const demos = join(import.meta.dir, "../testdata");
 function session(dir: string, ...commands: string[]): string {
   const lines = commands.flatMap((args) => {
     const cache = mkdtempSync(join(tmpdir(), "vxlint-cache-"));
-    const r = spawnSync("sh", ["-c", `"$0" ${args} 2>&1`, bin], { cwd: join(demos, dir), encoding: "utf8", env: { ...process.env, GOFLAGS: "", XDG_CACHE_HOME: cache } });
+    const r = spawnSync("sh", ["-c", `"$0" ${args} 2>&1`, bin], { cwd: join(demos, dir), encoding: "utf8", env: { ...process.env, GOFLAGS: "", GOWORK: "off", XDG_CACHE_HOME: cache } });
     rmSync(cache, { recursive: true, force: true });
     if (r.status === null) fail(`vxlint ${args} in testdata/${dir} did not exit`);
     return [`$ vxlint ${args}`, ...(r.stdout.trimEnd() ? [r.stdout.trimEnd()] : []), "$ echo $?", String(r.status)];
@@ -58,7 +58,7 @@ function shown(dir: string, file: string, lang: string): string {
 
 function migrated(dir: string): string {
   const cache = mkdtempSync(join(tmpdir(), "vxlint-cache-"));
-  const r = spawnSync(bin, ["migrate", "-format", "json", "."], { cwd: join(demos, dir), encoding: "utf8", env: { ...process.env, GOFLAGS: "", XDG_CACHE_HOME: cache } });
+  const r = spawnSync(bin, ["migrate", "-format", "json", "."], { cwd: join(demos, dir), encoding: "utf8", env: { ...process.env, GOFLAGS: "", GOWORK: "off", XDG_CACHE_HOME: cache } });
   rmSync(cache, { recursive: true, force: true });
   const config = (JSON.parse(r.stdout || "{}") as { config?: string }).config;
   if (!config) fail(`vxlint migrate -format json in testdata/${dir} proposed no config: ${r.stderr}`);
@@ -175,7 +175,7 @@ page(
       "",
       session("shop", "-rules no-init internal/store"),
       "",
-      "2, a file that does not parse, found by `-full-parse`. The same file passes without it, because the error is inside a function body:",
+      "1, a file that does not parse: the run prints only its `typecheck` findings, with or without `-full-parse`:",
       "",
       session("broken", ".", "-full-parse ."),
       "",
@@ -185,7 +185,7 @@ page(
       "",
       "## The totals line",
       "",
-      "`errors=` in the totals counts files that failed to load or parse, not findings at `error` level. A run with `errors=0` and error-level findings exits 1. To decide pass or fail, read the exit status; to count findings by level, read `severity` in [JSON](/docs/guide/linter/output-formats#json).",
+      "`errors=` in the totals counts files that failed to load, not findings at `error` level. A run with `errors=0` and error-level findings exits 1. To decide pass or fail, read the exit status; to count findings by level, read `severity` in [JSON](/docs/guide/linter/output-formats#json).",
       "",
       "## There is no",
       "",
@@ -257,7 +257,7 @@ page(
       "| `excluded` | Of those, files left out by build constraints |",
       "| `bytes` | Bytes of source read |",
       "| `findings` | Findings printed, at both levels |",
-      "| `errors` | Files that failed to load or parse, not error-level findings |",
+      "| `errors` | Files that failed to load, not error-level findings |",
       "| `warnings` | Findings at `warn` level |",
     ].join("\n"),
   "docs/configuration.md",

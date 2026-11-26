@@ -61,17 +61,17 @@ $ echo $?
 
 Os achados são ordenados por arquivo, linha e coluna. A saída não traz posição final, correção nem sugestão.
 
-{/* i18n-section:241376dbf4b7 */}
+{/* i18n-section:09bc842df7c3 */}
 
 ## O código de saída
 
 | Código | Significado | O que o agente faz |
 |---|---|---|
 | 0 | Nenhum achado `error`; avisos podem estar no array | Concluído |
-| 1 | Pelo menos um achado `error` | Corrigir e executar de novo |
-| 2 | A execução falhou | Parar de editar código. Ler a saída de erro: ela nomeia a flag inválida, a linha do `.vxlint.yml` ou o arquivo que não compila |
+| 1 | Pelo menos um achado `error`; um arquivo que não faz parse é um deles, da regra `typecheck`, e aí o array não traz mais nada | Corrigir e executar de novo |
+| 2 | A execução falhou | Parar de editar código. Ler a saída de erro: ela nomeia a flag inválida, a linha do `.vxlint.yml` ou o arquivo que não pode ser lido |
 
-O código 2 prevalece sobre os achados: os achados dos arquivos que carregaram ainda são impressos. Não leia `errors=` nos totais como contagem de achados: ele conta arquivos que falharam ao carregar ou analisar.
+O código 2 prevalece sobre os achados: os achados dos arquivos que carregaram ainda são impressos. Não leia `errors=` nos totais como contagem de achados: ele conta arquivos que falharam ao carregar.
 
 {/* i18n-section:5fd74efd75e8 */}
 

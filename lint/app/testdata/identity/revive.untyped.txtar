@@ -61,3 +61,8 @@ noimport/a.go:10:2: unhandled-error: Unhandled error in call to function g (revi
 noimport/a.go:11:6: string-of-int: dubious conversion of an integer into a string, use strconv.Itoa (revive)
 noimport/a.go:5:18: modifies-value-receiver: suspicious assignment to a by-value method receiver (revive)
 withimport/a.go:10:18: modifies-value-receiver: suspicious assignment to a by-value method receiver (revive)
+withimport/a.go:15:2: unhandled-error: Unhandled error in call to function g (revive)
+withimport/a.go:16:2: unhandled-error: Unhandled error in call to function os.Chmod (revive)
+withimport/a.go:17:2: unhandled-error: Unhandled error in call to function os.Remove (revive)
+withimport/a.go:18:6: string-of-int: dubious conversion of an integer into a string, use strconv.Itoa (revive)
+withimport/a.go:19:6: time-equal: use a.Equal(b) instead of "==" operator (revive)

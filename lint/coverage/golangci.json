@@ -286,7 +286,7 @@
    "uses": 79,
    "status": "hosted",
    "vxlint": "typed dupl",
-   "note": "`threshold` read through `typed-options`; the other copy is named relative to the working directory, see DIVERGENCES `hosted-embedded-paths`"
+   "note": "`threshold` read through `typed-options`; the other copy is named relative to the working directory, as in golangci-lint"
   },
   {
    "name": "dupword",
@@ -723,7 +723,7 @@
    "uses": 90,
    "status": "hosted",
    "vxlint": "typed goconst",
-   "note": "all fifteen keys read through `typed-options` (`ignore-strings` deprecated, as in golangci-lint); `exclude-types`, when set, replaces the `Call` exclusion of `ignore-calls`, as in golangci-lint; the path in the duplicate message is relative to the working directory, see DIVERGENCES `hosted-embedded-paths`"
+   "note": "all fifteen keys read through `typed-options` (`ignore-strings` deprecated, as in golangci-lint); `exclude-types`, when set, replaces the `Call` exclusion of `ignore-calls`, as in golangci-lint; the path in the duplicate message is relative to the working directory, as in golangci-lint"
   },
   {
    "name": "gocritic",

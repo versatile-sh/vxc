@@ -11,7 +11,7 @@ func (p *plan) revive(d *doc, m map[string]any, source string) {
 	level := "warn"
 	for n, r := range rules {
 		rm, _ := r.(map[string]any)
-		if d.flag(rm, "disabled") {
+		if d.flagStrict(rm, "disabled") {
 			continue
 		}
 		if n != "exported" && n != "package-comments" {

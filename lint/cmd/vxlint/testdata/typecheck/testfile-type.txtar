@@ -1,0 +1,38 @@
+type error in a test file: the header names the test variant
+exit: 1
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable:
+    - ineffassign
+    - govet
+    - dogsled
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- go.mod --
+module ex.com/m
+
+go 1.24
+-- q/q.go --
+package q
+
+func F() {
+	_, _, _ = g()
+	// recieve
+}
+
+func g() (int, int, int) { return 1, 2, 3 }
+
+func init() {}
+-- q/q_test.go --
+package q
+
+func t() string { return 1 }
+-- want --
+q/q.go:1: : # ex.com/m/q [ex.com/m/q.test]
+q/q_test.go:3:26: cannot use 1 (untyped int constant) as string value in return statement (typecheck)

@@ -125,7 +125,15 @@ func readThrough(dir, modRoot, file string, native bool, warn io.Writer) (*rules
 	if err == nil {
 		err = migrate.WatchUnused(cfg, src, res)
 	}
-	return cfg, &delegation{config: src, linters: delegate, formatters: formatters, generated: res.Generated, exitCode: res.ExitCode, output: res.Output}, err
+	return cfg, &delegation{config: src, linters: delegate, formatters: formatters, generated: res.Generated, exitCode: res.ExitCode, output: res.Output, peerLinters: itemLinters(res.Items), base: res.Base}, err
+}
+
+func itemLinters(items []migrate.Item) []string {
+	out := make([]string, 0, len(items))
+	for _, it := range items {
+		out = append(out, it.Linter)
+	}
+	return out
 }
 
 func selectRules(spec string, cfg *rules.Config) ([]port.SyntaxRule, *rules.Config, error) {

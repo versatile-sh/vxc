@@ -1,0 +1,29 @@
+unresolved import, whitespace alone: golangci-lint ignores the load error in syntax mode and lints the package
+exit: 1
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable:
+    - whitespace
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- go.mod --
+module ex.com/m
+
+go 1.24
+-- p/a.go --
+package p
+
+import "ex.com/nope"
+
+func A() {
+
+	nope.X()
+}
+-- want --
+p/a.go:5:11: unnecessary leading newline (whitespace)

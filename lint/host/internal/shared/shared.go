@@ -14,6 +14,24 @@ import (
 // Warnings receives the warnings that a hosted linter's settings raise where golangci-lint logs a warning and goes on.
 var Warnings io.Writer = os.Stderr
 
+// Workdir is the directory a hosted linter names the other copy of a duplicate relative to, as golangci-lint does; empty means the process working directory.
+var Workdir string
+
+// RelativeToWorkdir returns name relative to Workdir, or to the process working directory when Workdir is empty.
+func RelativeToWorkdir(name string) string {
+	wd := Workdir
+	if wd == "" {
+		var err error
+		if wd, err = os.Getwd(); err != nil {
+			return name
+		}
+	}
+	if rel, err := filepath.Rel(wd, name); err == nil {
+		return rel
+	}
+	return name
+}
+
 // Files maps each file name of the pass to its token.File.
 func Files(pass *analysis.Pass) map[string]*token.File {
 	files := map[string]*token.File{}

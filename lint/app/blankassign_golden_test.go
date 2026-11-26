@@ -13,9 +13,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/app"
 )
 
-var dogsledDivergences = map[string]string{
-	"syntax-error": "#498: a file that does not parse is a vxlint load error (stderr, exit 2) for that file only; golangci-lint prints it as a typecheck issue (exit 1) and runs no linter anywhere",
-}
+var dogsledDivergences = map[string]string{}
 
 var dogsledFailures = map[string]string{
 	"settings-max-text": "as int",
@@ -70,7 +68,7 @@ func dogsledRender(tree string, found []dogsledFinding) string {
 	var b strings.Builder
 	for _, f := range found {
 		name := filepath.ToSlash(f.File)
-		fmt.Fprintf(&b, "%s:%d:%d: %s (dogsled)\n", name, f.Line, f.Col, f.Message)
+		fmt.Fprintf(&b, "%s:%d:%d: %s (%s)\n", name, f.Line, f.Col, f.Message, dogsledLinter(f.Rule))
 		src, _ := os.ReadFile(filepath.Join(tree, filepath.FromSlash(name)))
 		lines := strings.Split(string(src), "\n")
 		line := ""
@@ -81,8 +79,15 @@ func dogsledRender(tree string, found []dogsledFinding) string {
 		b.WriteString(line + "\n")
 		b.WriteString(strings.Repeat("\t", tabs) + strings.Repeat(" ", max(f.Col-1-tabs, 0)) + "^\n")
 	}
-	fmt.Fprintf(&b, "%d issues:\n* dogsled: %d\n", len(found), len(found))
+	fmt.Fprintf(&b, "%d issues:\n* %s: %d\n", len(found), dogsledLinter(found[0].Rule), len(found))
 	return b.String()
+}
+
+func dogsledLinter(rule string) string {
+	if rule == "typecheck" {
+		return rule
+	}
+	return "dogsled"
 }
 
 func dogsledRun(t *testing.T, tree string) (stdout string, exit int, stderr string) {
@@ -99,8 +104,8 @@ func dogsledRun(t *testing.T, tree string) (stdout string, exit int, stderr stri
 	switch code {
 	case 0, 1:
 		for _, f := range found {
-			if f.Rule != "blank-assign" {
-				t.Fatalf("finding rule %q, want blank-assign", f.Rule)
+			if f.Rule != "blank-assign" && f.Rule != "typecheck" {
+				t.Fatalf("finding rule %q, want blank-assign or typecheck", f.Rule)
 			}
 		}
 		if len(found) > 0 {

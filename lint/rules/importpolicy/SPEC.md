@@ -184,7 +184,7 @@ Differences, by cause:
 
 Choices where the spec leaves room: two rule names that differ only by case keep the definition whose name sorts first bytewise (`Alpha` before `alpha`, as in cases 62 and 63); an entry that makes depguard panic (an empty `allow` entry, a null `allow` item, a deny entry with no `pkg`) is a configuration error; a description is trimmed of surrounding blanks (case 30); `$gostd` reads `GOROOT` from the environment, else `go env GOROOT`, when the first file is checked; a version 1 file with a `rules` map is read like a version 2 one.
 
-The 10 cases that differ are host behaviour, each with its reason and issue in the table `divergences` of `lint/app/importpolicy_golden_test.go`: 66 (no linter enabled), 67 (a version 1 file is read), 71 (a file that does not parse, a separate change a separate change), 72, 88 to 90 (`-c` with a golangci-lint file, a separate change), 91 to 93 (a config above a nested module, a separate change), 97 (an import the loader rejects, a separate change). A configuration error is exit 3 here too, and the cases 49 to 51 and 61 that panic in the peer end in a configuration error.
+The 9 cases that differ are host behaviour, each with its reason and issue in the table `divergences` of `lint/app/importpolicy_golden_test.go`: 66 (no linter enabled), 67 (a version 1 file is read), 72, 88 to 90 (`-c` with a golangci-lint file, a separate change), 91 to 93 (a config above a nested module, a separate change), 97 (an import the loader rejects, a separate change). A configuration error is exit 3 here too, and the cases 49 to 51 and 61 that panic in the peer end in a configuration error.
 
 ## Open questions
 

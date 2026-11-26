@@ -21,7 +21,6 @@ var declgroupsDivergences = map[string]string{
 	"12-all-on":         "golangci-lint 2.15.0 sorts issues unstably from 13 in a run, so 4 ties between a main issue and a related line come out related first; vxlint keeps the main issue first (#479 orders related lines after their main). Same issues, same positions",
 	"14-tie-large":      "the same unstable tie order from 13 issues on; the case exists to record it, and vxlint keeps the main issue first (#479 orders related lines after their main). Same issues, same positions",
 	"22-line-directive": "the same unstable tie order (20 issues in the run); every position, including the related lines moved onto their main issue by //line, is identical",
-	"27-syntax-error":   "#498, #504: a file that does not parse is a vxlint load error (stderr, exit 2); golangci-lint prints typecheck issues (exit 1) and runs no linter anywhere",
 }
 
 var declgroupsRenderLimit = "the golden compares findings (file, line, column, message, order) and the exit code, rendered from vxlint's JSON output by declgroupsRender into the peer's text shape (no column when it is 0, a ' (grouper)' suffix); vxlint's own text format differs from the peer's there (a ':0' column and no linter suffix), tracked by #534 and #533, so no case here compares the real text bytes; a //line directive that names no column shows it"
@@ -85,7 +84,11 @@ func declgroupsRender(found []declgroupsFinding) string {
 		if f.Col == 0 {
 			pos = fmt.Sprintf("%s:%d", filepath.ToSlash(f.File), f.Line)
 		}
-		fmt.Fprintf(&b, "%s: %s (grouper)\n", pos, msg)
+		linter := "grouper"
+		if f.Rule == "typecheck" {
+			linter = f.Rule
+		}
+		fmt.Fprintf(&b, "%s: %s (%s)\n", pos, msg, linter)
 	}
 	return b.String()
 }
@@ -104,7 +107,7 @@ func declgroupsRun(t *testing.T, tree string) (stdout string, exit int, stderr s
 	switch code {
 	case 0, 1:
 		for _, f := range found {
-			if f.Rule != declgroups.Name {
+			if f.Rule != declgroups.Name && f.Rule != "typecheck" {
 				t.Fatalf("finding rule %q, want %s", f.Rule, declgroups.Name)
 			}
 		}

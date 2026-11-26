@@ -1,0 +1,40 @@
+invalid UTF-8: the go list error and the parse errors, no lll finding
+exit: 1
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable:
+    - lll
+  settings:
+    lll:
+      line-length: 20
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- go.mod --
+module ex.com/m
+
+go 1.24
+-- p/a.go --
+package p
+
+// abcÿþ
+-- q/q.go --
+package q
+
+func F() {
+	_, _, _ = g()
+	// recieve
+}
+
+func g() (int, int, int) { return 1, 2, 3 }
+
+func init() {}
+-- want --
+p/a.go:3:7: illegal UTF-8 encoding (typecheck)
+p/a.go:3:7: illegal UTF-8 encoding (typecheck)
+p/a.go:3:8: illegal UTF-8 encoding (typecheck)

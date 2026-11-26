@@ -14,7 +14,7 @@ Entries are matched the way depguard matches them, which is not "any entry is a 
 
 A configuration with no policy, or only policies that are empty, holds the implicit policy `Main`, which allows only the standard library in every file: every other import, the module's own packages included, is reported.
 
-The rule matches 105 of the 115 cases of its black-box specification byte for byte; the other 10 are host behaviour that is not the rule's and that vxlint shares with every rule (a file that does not parse, the configuration search and `-c`, an import the loader rejects, a config that enables no linter, a version 1 file), each listed in `lint/app/importpolicy_golden_test.go` with its issue. Where depguard panics (an empty `allow` entry, a deny entry with no `pkg`) the configuration is an error.
+The rule matches 106 of the 115 cases of its black-box specification byte for byte; the other 9 are host behaviour that is not the rule's and that vxlint shares with every rule (the configuration search and `-c`, an import the loader rejects, a config that enables no linter, a version 1 file), each listed in `lint/app/importpolicy_golden_test.go` with its issue. Where depguard panics (an empty `allow` entry, a deny entry with no `pkg`) the configuration is an error.
 
 ## Examples
 

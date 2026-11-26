@@ -23,7 +23,7 @@ source: "lint/rules/maxlinelength"
 
 Reporta toda linha mais longa que line-length caracteres, cada runa contando uma e cada tab tab-width, exceto linhas que começam com //go: ou import e as linhas de um bloco de import.
 
-{/* i18n-section:1b656c3a87b6 */}
+{/* i18n-section:63f85bde5df5 */}
 
 ## Por quê
 
@@ -33,7 +33,7 @@ A regra reporta o que o `lll` do golangci-lint reporta, com o mesmo texto. O com
 
 Como o `lll`, a regra lê no máximo 65,535 bytes por linha. Uma linha mais longa encerra a verificação do seu arquivo: ela é reportada como `line is more than 65536 characters` na linha anterior, e a execução falha com erro quando é a primeira linha do arquivo ou quando `line-length` é 65,536 ou mais, como a execução do golangci-lint faz.
 
-A regra casa com 58 dos 64 casos da sua especificação de caixa-preta (`lint/rules/maxlinelength/SPEC.md`), byte a byte, exceto onde o comportamento compartilhado do vxlint difere, o que vale para toda regra: `exclusions.generated` é lido como `strict` (o padrão do golangci-lint é `lax`, e `disable` analisa arquivos gerados), uma diretiva `//nolint` cobre os intervalos do leitor de `//nolint` do vxlint, um pacote que não faz parse falha só nesse arquivo em vez de na execução inteira, uma configuração que não liga nenhum linter roda limpa, e um erro de execução sai com 2 onde o golangci-lint sai com 3.
+A regra casa com 58 dos 64 casos da sua especificação de caixa-preta (`lint/rules/maxlinelength/SPEC.md`), byte a byte, exceto onde o comportamento compartilhado do vxlint difere, o que vale para toda regra: `exclusions.generated` é lido como `strict` (o padrão do golangci-lint é `lax`, e `disable` analisa arquivos gerados), uma diretiva `//nolint` cobre os intervalos do leitor de `//nolint` do vxlint, uma configuração que não liga nenhum linter roda limpa, e um erro de execução sai com 2 onde o golangci-lint sai com 3.
 
 {/* i18n-section:6dd1338b0554 */}
 

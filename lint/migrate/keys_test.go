@@ -318,7 +318,35 @@ var companions = []companion{
 	{"severity.rules[]", "linters", map[string]any{"severity": "warning"}},
 }
 
+var siblings = map[string]map[string]any{
+	"linters.settings.nolintlint.allow-no-explanation": {"require-explanation": true},
+	"linters-settings.nolintlint.allow-no-explanation": {"require-explanation": true},
+}
+
+func applySiblings(cfg map[string]any, path string) {
+	extra, ok := siblings[path]
+	if !ok {
+		return
+	}
+	parts := strings.Split(path, ".")
+	node := cfg
+	for _, p := range parts[:len(parts)-1] {
+		next, _ := node[p].(map[string]any)
+		if next == nil {
+			next = map[string]any{}
+			node[p] = next
+		}
+		node = next
+	}
+	for k, v := range extra {
+		if _, set := node[k]; !set {
+			node[k] = v
+		}
+	}
+}
+
 func applyCompanion(cfg map[string]any, path string) {
+	applySiblings(cfg, path)
 	for _, c := range companions {
 		rest, ok := strings.CutPrefix(path, c.list+".")
 		if !ok || (c.key == "") == (rest == c.key) {

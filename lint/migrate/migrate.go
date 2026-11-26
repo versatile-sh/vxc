@@ -45,6 +45,8 @@ type Result struct {
 
 	// Generated is the exclusions.generated mode a golangci-lint v2 config applies (strict when unset), else empty.
 	Generated string `json:"-"`
+	// Base is the folder golangci-lint names files relative to (run.relative-path-mode), else empty.
+	Base string `json:"-"`
 }
 
 // Counts totals the report by status.
@@ -244,6 +246,7 @@ func migrateAt(dir, modRoot string, always bool, file string) (*Result, error) {
 		if err != nil {
 			return nil, err
 		}
+		res.Base = p.basePath()
 		if o := firstFile([]string{rootDir, filepath.Join(rootDir, "lint")}, "golangci.local.yml"); o != "" {
 			err := read(o, "go-lint overlay", func(d *doc, m map[string]any, s string) (string, error) {
 				ex, ok := m["exclusions"].(map[string]any)

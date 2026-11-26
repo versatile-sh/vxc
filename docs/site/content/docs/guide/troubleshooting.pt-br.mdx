@@ -5,7 +5,7 @@ description: "As falhas que o vxlint reporta, o que significam e como corrigi-la
 
 {/* i18n-meta:d721c5f63875 */}
 
-{/* i18n-section:c3299291beda */}
+{/* i18n-section:40a668f36235 */}
 
 ## Código de saída 2
 
@@ -14,16 +14,16 @@ Uma falha, qualquer que seja o número de achados. A saída de erro informa a ca
 | Mensagem sobre | Correção |
 |---|---|
 | `.vxlint.yml:<line>: ...` | Uma chave, id de regra ou nível desconhecido, um glob ou expressão regular inválido, ou um override sem `files`. Corrija essa linha; o [schema](/docs/guide/linter/config-file-reference) detecta esses casos no editor |
-| `file:line:col: ...` | Um arquivo que não pode ser lido ou que falha no parse. Uma linha `//go:build` malformada faz o arquivo dela falhar |
+| `file:line:col: ...` | Um arquivo que não pode ser lido. Uma linha `//go:build` malformada faz o arquivo dela falhar. Um arquivo que não faz parse é um achado `typecheck` na saída padrão (código 1), não um erro |
 | sem módulo / sem arquivo Go | Execute de dentro de um módulo, ou passe a pasta dele. Uma raiz só de `go.work` não é um módulo |
 | todos os arquivos excluídos por restrições de build | Defina `-tags` ou `GOOS`/`GOARCH` para a plataforma para a qual os arquivos são feitos |
 | `-config` e `-no-config` | Informe apenas um deles |
 
-{/* i18n-section:a86616b04594 */}
+{/* i18n-section:378733747924 */}
 
 ## Código de saída 1 com `errors=0`
 
-`errors=` na linha de totais conta arquivos que falharam ao carregar ou no parse. Achados de nível `error` são contados em `findings=`, e qualquer um deles faz o código de saída ser 1. Veja [Códigos de saída](/docs/guide/linter/exit-codes#the-totals-line).
+`errors=` na linha de totais conta arquivos que falharam ao carregar. Achados de nível `error` são contados em `findings=`, e qualquer um deles faz o código de saída ser 1. Veja [Códigos de saída](/docs/guide/linter/exit-codes#the-totals-line).
 
 {/* i18n-section:606504959577 */}
 

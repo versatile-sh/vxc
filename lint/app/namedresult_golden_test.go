@@ -18,7 +18,6 @@ import (
 const namedresultSpecRoot = "../rules/namedresult/testdata/spec"
 
 var namedresultDivergences = map[string]string{
-	"28-syntax-error":           "#498, #504: a file that does not parse is a vxlint load error (stderr, exit 2); golangci-lint prints typecheck issues (exit 1) and runs no linter anywhere",
 	"29-type-error":             "#528: golangci-lint reports only the typecheck issues when a package does not type-check; vxlint reports the named results of the files it parses and prints no typecheck line",
 	"44-type-error-only":        "#528: the same silence on a type error; vxlint reports the named results and prints no typecheck line",
 	"45-unresolved-import-only": "#528: the same silence on an unresolved import; vxlint reports the named results and prints no typecheck line",
@@ -85,10 +84,19 @@ func namedresultRun(t *testing.T, tree string) (stdout string, exit int, stderr 
 	case 0, 1:
 		var b strings.Builder
 		for _, f := range found {
-			if f.Rule != namedresult.Name {
+			linter := "nonamedreturns"
+			switch f.Rule {
+			case namedresult.Name:
+			case "typecheck":
+				linter = f.Rule
+			default:
 				t.Fatalf("finding rule %q, want %s", f.Rule, namedresult.Name)
 			}
-			fmt.Fprintf(&b, "%s:%d:%d: %s (nonamedreturns)\n", filepath.ToSlash(f.File), f.Line, f.Col, f.Message)
+			at := fmt.Sprintf("%d:%d", f.Line, f.Col)
+			if f.Col == 0 {
+				at = strconv.Itoa(f.Line)
+			}
+			fmt.Fprintf(&b, "%s:%s: %s (%s)\n", filepath.ToSlash(f.File), at, f.Message, linter)
 		}
 		if len(found) > 0 {
 			code = 1

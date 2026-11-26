@@ -1,0 +1,46 @@
+more than ten type errors: the compiler stops at ten
+exit: 1
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable:
+    - govet
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- go.mod --
+module ex.com/m
+
+go 1.24
+-- p/a.go --
+package p
+
+func f1() string { return 1 }
+func f2() string { return 2 }
+func f3() string { return 3 }
+func f4() string { return 4 }
+func f5() string { return 5 }
+func f6() string { return 6 }
+func f7() string { return 7 }
+func f8() string { return 8 }
+func f9() string { return 9 }
+func f10() string { return 10 }
+func f11() string { return 11 }
+func f12() string { return 12 }
+-- want --
+p/a.go:1: : # ex.com/m/p
+p/a.go:3:27: cannot use 1 (untyped int constant) as string value in return statement
+p/a.go:4:27: cannot use 2 (untyped int constant) as string value in return statement
+p/a.go:5:27: cannot use 3 (untyped int constant) as string value in return statement
+p/a.go:6:27: cannot use 4 (untyped int constant) as string value in return statement
+p/a.go:7:27: cannot use 5 (untyped int constant) as string value in return statement
+p/a.go:8:27: cannot use 6 (untyped int constant) as string value in return statement
+p/a.go:9:27: cannot use 7 (untyped int constant) as string value in return statement
+p/a.go:10:27: cannot use 8 (untyped int constant) as string value in return statement
+p/a.go:11:27: cannot use 9 (untyped int constant) as string value in return statement
+p/a.go:12:28: cannot use 10 (untyped int constant) as string value in return statement
+p/a.go:12:28: too many errors (typecheck)

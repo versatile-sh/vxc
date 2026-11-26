@@ -1,6 +1,6 @@
 tool: vxlint
 peers: golangci-lint
-category: failure
+category: finding
 tags: syntax
 rules: no-init
 args: -full-parse

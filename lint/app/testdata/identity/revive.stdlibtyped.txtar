@@ -1,0 +1,17 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- settings --
+      rules:
+        - name: context-keys-type
+-- stdlib/a.go --
+package stdlib
+
+import "context"
+
+func F(ctx context.Context) context.Context {
+	return context.WithValue(ctx, "key", 1)
+}
+-- expected --
+stdlib/a.go:6:9: context-keys-type: should not use basic type string as key in context.WithValue (revive)

@@ -88,7 +88,7 @@ func goconstLinter(s typedapi.GoconstSettings) (*analysis.Analyzer, error) {
 					msg = fmt.Sprintf("string %s has %d occurrences, but such constant %s already exists", goconstFormat(i.Str), i.OccurrencesCount, goconstFormat(i.MatchingConst))
 				case i.DuplicateConst != "":
 					msg = fmt.Sprintf("This constant is a duplicate of %s at %s:%d:%d", goconstFormat(i.DuplicateConst),
-						relativeToWorkdir(i.DuplicatePos.Filename), i.DuplicatePos.Line, i.DuplicatePos.Column)
+						shared.RelativeToWorkdir(i.DuplicatePos.Filename), i.DuplicatePos.Line, i.DuplicatePos.Column)
 				}
 				src, ok := files[i.Pos.Filename]
 				if !ok {

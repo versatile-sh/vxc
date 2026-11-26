@@ -192,6 +192,9 @@ func settingsFailure(name string, err error) error {
 	return &typedapi.SettingsError{Code: code, Err: err}
 }
 
+// SetWorkdir sets the directory the hosted dupl and goconst name the other copy of a duplicate relative to.
+func SetWorkdir(dir string) { host.SetWorkdir(dir) }
+
 // Configure replaces each analyzer that settings names, and its native analyzer, with the ones its settings build; the
 // staticcheck entry replaces staticcheck.conf for hosted and native checks, and settings for an analyzer without any fail.
 func Configure(as []Analyzer, settings map[string]map[string]any) ([]Analyzer, error) {

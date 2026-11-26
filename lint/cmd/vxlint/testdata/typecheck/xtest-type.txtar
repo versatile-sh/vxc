@@ -1,0 +1,31 @@
+type error in an external test package: the header names the x_test variant
+exit: 1
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable:
+    - govet
+    - dogsled
+-- go.mod --
+module ex.com/m
+
+go 1.24
+-- q/q.go --
+package q
+
+func F() {
+	_, _, _ = g()
+	// recieve
+}
+
+func g() (int, int, int) { return 1, 2, 3 }
+
+func init() {}
+-- q/x_test.go --
+package q_test
+
+func t() string { return 1 }
+-- want --
+q/x_test.go:1: : # ex.com/m/q_test [ex.com/m/q.test]
+q/x_test.go:3:26: cannot use 1 (untyped int constant) as string value in return statement (typecheck)

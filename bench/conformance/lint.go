@@ -158,8 +158,8 @@ func Vxlint(base []string, bin string) Side {
 	}
 }
 
-// GolangciLint is the golangci-lint side: the scenario's .golangci.yml, or one built from the shared settings of the
-// linters its rules port. A typecheck issue or a logged error is the error class; a go/parser issue is an error line.
+// GolangciLint is the golangci-lint side: the scenario's .golangci.yml or one built from its rules' shared settings. A
+// typecheck issue is a finding, its text split into lines as vxlint prints it; a logged error is the error class.
 func GolangciLint(base []string) Side {
 	return Side{
 		Name:    "golangci-lint",
@@ -196,36 +196,17 @@ func GolangciLint(base []string) Side {
 					return o, fmt.Errorf("golangci-lint output: %w: %s", err, out)
 				}
 			}
-			typed := slices.Contains(s.Args, "-typed")
-			typecheck := false
 			for _, is := range report.Issues {
 				pos := fmt.Sprintf("%s:%d", is.Pos.Filename, is.Pos.Line)
 				if is.Pos.Column > 0 {
 					pos += fmt.Sprintf(":%d", is.Pos.Column)
 				}
-				switch is.FromLinter {
-				case "typecheck":
-					o.Reason += "\n" + is.Text
-					typecheck = typecheck || !typed
-					switch {
-					case typed:
-						for _, l := range strings.Split(is.Text, "\n") {
-							if m := compilerLine.FindStringSubmatch(l); m != nil {
-								o.Lines = append(o.Lines, filepath.Join(filepath.Dir(is.Pos.Filename), m[1])+":"+m[2]+": "+m[3])
-							}
-						}
-					case strings.Contains(is.Text, "\n"), strings.HasPrefix(is.Text, "syntax error"):
-					default:
-						o.Lines = append(o.Lines, "error: "+pos+": "+is.Text)
-					}
-				default:
-					o.Lines = append(o.Lines, pos+": "+is.Text)
-				}
+				o.Lines = append(o.Lines, strings.Split(pos+": "+is.Text, "\n")...)
 			}
 			switch {
 			case r.exit == 0 && !strings.Contains(o.Reason, "level=error"):
 				o.Class = Clean
-			case r.exit == 1 && !typecheck:
+			case r.exit == 1:
 				o.Class = Findings
 			default:
 				o.Class = Errored
@@ -265,8 +246,6 @@ func golangciArgs(args []string) []string {
 	}
 	return out
 }
-
-var compilerLine = regexp.MustCompile(`^\./(\S+?):(\d+:\d+): (.*)$`)
 
 func golangciCache(s *Scenario) string {
 	h := sha256.Sum256([]byte(strings.Join(s.Env, "\x00")))

@@ -3,8 +3,6 @@ package host
 import (
 	"fmt"
 	"maps"
-	"os"
-	"path/filepath"
 	"slices"
 
 	"github.com/golangci/dupl/lib"
@@ -44,21 +42,10 @@ func duplLinter(s typedapi.DuplSettings) *analysis.Analyzer {
 					Pos:      pos,
 					Category: typedapi.LineOnly,
 					Message: fmt.Sprintf("%d-%d lines are duplicate of `%s:%d-%d`", i.From.LineStart(), i.From.LineEnd(),
-						relativeToWorkdir(i.To.Filename()), i.To.LineStart(), i.To.LineEnd()),
+						shared.RelativeToWorkdir(i.To.Filename()), i.To.LineStart(), i.To.LineEnd()),
 				})
 			}
 			return nil, nil
 		},
 	}
-}
-
-func relativeToWorkdir(name string) string {
-	wd, err := os.Getwd()
-	if err != nil {
-		return name
-	}
-	if rel, err := filepath.Rel(wd, name); err == nil {
-		return rel
-	}
-	return name
 }

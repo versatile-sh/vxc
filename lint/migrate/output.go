@@ -29,6 +29,9 @@ func (p *plan) output(d *doc, m map[string]any, source string) Output {
 	if d.str(m, "version") == "2" {
 		text := d.obj(d.obj(o, "formats"), "text")
 		out.IssuedLines, out.LinterName, out.Colors = flagOr(d, text, "print-issued-lines", true), flagOr(d, text, "print-linter-name", true), flagOr(d, text, "colors", true)
+		if v, ok := o["show-stats"].(map[string]any); ok {
+			d.failf("show-stats", "'output.show-stats' expected type 'bool', got unconvertible type '%T', value: '%v'", v, v)
+		}
 		out.Stats, out.Sorted = flagOr(d, o, "show-stats", true), true
 		if out.SortOrder == nil {
 			out.SortOrder = []string{"linter", "file"}
@@ -36,7 +39,7 @@ func (p *plan) output(d *doc, m map[string]any, source string) Output {
 		tab := d.obj(d.obj(o, "formats"), "tab")
 		for _, k := range []string{"print-linter-name", "colors"} {
 			if tab[k] != nil {
-				d.flag(tab, k)
+				d.flagStrict(tab, k)
 				p.add(source, "output.formats.tab."+k, "", Migrated, "vxlint has no tab format")
 			}
 		}
@@ -76,5 +79,5 @@ func flagOr(d *doc, m map[string]any, key string, def bool) bool {
 	if m[key] == nil {
 		return def
 	}
-	return d.flag(m, key)
+	return d.flagStrict(m, key)
 }

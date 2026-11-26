@@ -1,0 +1,46 @@
+syntax error in a package with tests, typed mode: one header, of the test variant
+exit: 1
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable:
+    - dogsled
+    - govet
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- go.mod --
+module ex.com/m
+
+go 1.24
+-- p/a.go --
+package p
+
+func a( {
+}
+-- p/a_test.go --
+package p
+
+import "testing"
+
+func TestA(t *testing.T) {}
+-- q/q.go --
+package q
+
+func F() {
+	_, _, _ = g()
+	// recieve
+}
+
+func g() (int, int, int) { return 1, 2, 3 }
+
+func init() {}
+-- want --
+p/a.go:1: : # ex.com/m/p [ex.com/m/p.test]
+p/a.go:3:9: syntax error: unexpected {, expected ) (typecheck)
+p/a.go:3:9: expected ')', found '{' (typecheck)
+p/a.go:4:1: missing ',' in parameter list (typecheck)

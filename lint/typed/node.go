@@ -20,11 +20,13 @@ import (
 	"sync/atomic"
 
 	"golang.org/x/tools/go/analysis"
+	"golang.org/x/tools/go/analysis/passes/inspect"
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/kit/port"
+	"github.com/versatile-sh/vxc/lint/coverage"
 	"github.com/versatile-sh/vxc/lint/typed/internal/gcshallow"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
@@ -207,7 +209,16 @@ func (n *node) goVersion() string {
 	return "go" + m.GoVersion
 }
 
-var syntaxOnly = map[string]bool{"ineffassign": true, "misspell": true}
+var syntaxOnly = sync.OnceValue(func() map[string]bool {
+	set := map[string]bool{inspect.Analyzer.Name: true}
+	inv, _ := coverage.Load()
+	for _, l := range inv.Linters {
+		if l.Load == "Syntax" {
+			set[l.Name] = true
+		}
+	}
+	return set
+})
 
 const missingDirectiveVersion = "go1.16"
 
@@ -553,7 +564,7 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 	for i, a := range n.run {
 		wg.Go(func() {
 			defer close(done[i])
-			if illTyped && !syntaxOnly[a.Name] {
+			if illTyped && !syntaxOnly()[a.Name] {
 				return
 			}
 			of := make(map[*analysis.Analyzer]any, len(a.Requires))

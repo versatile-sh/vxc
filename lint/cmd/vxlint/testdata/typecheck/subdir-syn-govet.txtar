@@ -1,0 +1,30 @@
+syntax error, run from a subdirectory: the parse errors name the file from the config folder
+exit: 1
+cwd: p
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable:
+    - govet
+    - dogsled
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- go.mod --
+module ex.com/m
+
+go 1.24
+-- p/a.go --
+package p
+
+func a( {
+}
+-- want --
+p/a.go:1: : # ex.com/m/p
+./a.go:3:9: syntax error: unexpected {, expected ) (typecheck)
+p/a.go:3:9: expected ')', found '{' (typecheck)
+p/a.go:4:1: missing ',' in parameter list (typecheck)

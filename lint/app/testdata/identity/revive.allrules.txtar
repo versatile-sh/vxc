@@ -32,6 +32,8 @@ package clean
 func F() {}
 -- expected --
 long/a.go:11:1: exported: exported function G should have comment or be unexported (revive)
+long/a.go:12:2: unhandled-error: Unhandled error in call to function os.Chmod (revive)
+long/a.go:13:2: unhandled-error: Unhandled error in call to function os.Remove (revive)
 long/a.go:1:1: package-comments: should have a package comment (revive)
 long/a.go:5:6: exported: exported type T should have comment or be unexported (revive)
 long/a.go:7:18: modifies-value-receiver: suspicious assignment to a by-value method receiver (revive)

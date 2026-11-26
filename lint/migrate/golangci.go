@@ -77,8 +77,8 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 		settings = d.obj(linters, "settings")
 	} else {
 		switch {
-		case d.flag(linters, "disable-all"):
-		case d.flag(linters, "enable-all"), len(d.strs(linters, "presets")) > 0, d.flag(linters, "fast"):
+		case d.flagStrict(linters, "disable-all"):
+		case d.flagStrict(linters, "enable-all"), len(d.strs(linters, "presets")) > 0, d.flagStrict(linters, "fast"):
 			sel.all = true
 		default:
 			sel.base = v1Default
@@ -316,11 +316,11 @@ func (p *plan) exclusions(d *doc, m map[string]any, v2 bool, source string, appl
 			p.addExcludeRegexp(defaultExcludedDirs)
 		}
 		rs = slices.Concat(d.list(issues, "exclude-rules"), d.list(le, "rules"))
-		foldCase = !d.flag(issues, "exclude-case-sensitive")
+		foldCase = !d.flagStrict(issues, "exclude-case-sensitive")
 		if issues["exclude-case-sensitive"] != nil {
 			p.add(source, "issues.exclude-case-sensitive", "", Migrated, "text and source of exclusion rules are case-insensitive unless it is true")
 		}
-		if slices.Contains(p.typed, "revive") && (issues["exclude-use-default"] == nil || d.flag(issues, "exclude-use-default")) {
+		if slices.Contains(p.typed, "revive") && (issues["exclude-use-default"] == nil || d.flagStrict(issues, "exclude-use-default")) {
 			p.presetRules(d, "revive", exclusionPresets()["comments"], applied)
 		}
 	}
@@ -519,16 +519,19 @@ func (p *plan) ruleguardPaths(s map[string]any) map[string]any {
 }
 
 func (p *plan) expandPaths(v string) string {
-	base := p.cfgDir
+	return strings.NewReplacer("${config-path}", filepath.ToSlash(p.cfgDir), "${base-path}", filepath.ToSlash(p.basePath())).Replace(v)
+}
+
+func (p *plan) basePath() string {
 	switch p.pathMode {
 	case "gomod":
-		base = p.modRoot
+		return p.modRoot
 	case "gitroot":
-		base = gitRoot(p.cfgDir)
+		return gitRoot(p.cfgDir)
 	case "wd":
-		base = "."
+		return "."
 	}
-	return strings.NewReplacer("${config-path}", filepath.ToSlash(p.cfgDir), "${base-path}", filepath.ToSlash(base)).Replace(v)
+	return p.cfgDir
 }
 
 func gitRoot(dir string) string {
