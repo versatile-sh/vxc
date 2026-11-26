@@ -4,7 +4,10 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
+
+	"github.com/versatile-sh/vxc/kit/load"
 )
 
 const libSource = `package lib
@@ -93,5 +96,31 @@ func TestExecNameFollowsTheGoCommandOnVersionElements(t *testing.T) {
 		if got := execName(path); got != want {
 			t.Errorf("execName(%q) = %q, want %q", path, got, want)
 		}
+	}
+}
+
+func TestAnchorsStayConservativeOnUnparsableSource(t *testing.T) {
+	dir := t.TempDir()
+	broken := filepath.Join(dir, "broken.go")
+	if err := os.WriteFile(broken, []byte("package p\n\nfunc (\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	a := anchors{}
+	a.file("q", broken)
+	if !a["q.init"] || !a["q.glob."] {
+		t.Fatalf("unparsable file not kept conservative: %v", a)
+	}
+}
+
+func TestReachableIsTheImportClosureOfTheRoots(t *testing.T) {
+	c := &load.Package{ImportPath: "c"}
+	b := &load.Package{ImportPath: "b", Imported: []*load.Package{c}}
+	a := &load.Package{ImportPath: "a", Imported: []*load.Package{b, b}}
+	var got []string
+	for _, p := range reachable([]*load.Package{a, b}) {
+		got = append(got, p.ImportPath)
+	}
+	if want := "a b c"; strings.Join(got, " ") != want {
+		t.Fatalf("reachable = %q, want %q", strings.Join(got, " "), want)
 	}
 }
