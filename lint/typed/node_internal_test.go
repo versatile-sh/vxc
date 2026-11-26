@@ -56,3 +56,23 @@ func TestRelatedFindingsAreKeptPerMainAndDroppedWithADuplicateMain(t *testing.T)
 		t.Fatalf("got %q, want %q", got, want)
 	}
 }
+
+func TestOnlyADependencyThatNoRunReportsOnHasItsBodiesStripped(t *testing.T) {
+	for name, tc := range map[string]struct {
+		n    *node
+		want bool
+	}{
+		"module dependency":   {&node{mode: modeFacts, pkg: &Package{DepOnly: true, Module: &Module{Path: "m", Main: true}}}, true},
+		"vendored dependency": {&node{mode: modeFacts, pkg: &Package{DepOnly: true, Dir: "/w/vendor/x", Module: &Module{Path: "x", Version: "v1.0.0"}}}, true},
+		"root":                {&node{mode: modeFacts, root: true, pkg: &Package{Module: &Module{Path: "m"}}}, false},
+		"tested variant":      {&node{mode: modeFacts, pkg: &Package{Module: &Module{Path: "m"}}}, false},
+		"signature mode":      {&node{mode: modeSig, pkg: &Package{DepOnly: true, Module: &Module{Path: "m"}}}, false},
+		"cgo":                 {&node{mode: modeFacts, pkg: &Package{DepOnly: true, CgoFiles: []string{"c.go"}, Module: &Module{Path: "m"}}}, false},
+		"no module":           {&node{mode: modeFacts, pkg: &Package{DepOnly: true}}, false},
+	} {
+		tc.n.g = &graph{}
+		if got := tc.n.strippable(); got != tc.want {
+			t.Errorf("%s: strippable = %v, want %v", name, got, tc.want)
+		}
+	}
+}

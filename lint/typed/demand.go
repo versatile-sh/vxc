@@ -26,8 +26,14 @@ type demandScan struct {
 }
 
 func (n *node) strippable() bool {
-	return n.mode == modeFacts && n.immutable() && len(n.pkg.CgoFiles) == 0
+	return n.mode == modeFacts && n.declared() && len(n.pkg.CgoFiles) == 0
 }
+
+func (n *node) depSource() bool {
+	return !n.root && n.pkg.DepOnly && n.pkg.Module != nil && !n.pkg.Standard
+}
+
+func (n *node) declared() bool { return n.immutable() || n.depSource() }
 
 func (g *graph) planDemand(workers int) {
 	need := false
@@ -143,6 +149,9 @@ func (n *node) scanKey() (cache.Key, bool) {
 		}
 		write(&b, files...)
 	case len(n.pkg.Sums) == len(files):
+		if n.depSource() {
+			write(&b, "units")
+		}
 		for i, f := range files {
 			write(&b, f, string(n.pkg.Sums[i][:]))
 		}
@@ -180,7 +189,7 @@ func (n *node) parseScan() (demandScan, bool) {
 		if err != nil {
 			return demandScan{}, false
 		}
-		if !n.immutable() {
+		if !n.declared() {
 			ast.Inspect(f, func(x ast.Node) bool {
 				if id, ok := x.(*ast.Ident); ok {
 					seeds[id.Name] = true

@@ -71,3 +71,49 @@ func TestADependencyBodySkippedOnceIsCheckedWhenALaterRunNamesIt(t *testing.T) {
 		t.Fatalf("checked %v; want example.com/m/dep rechecked with Pure's body", res.Checked)
 	}
 }
+
+func TestAMutableDependencyBodySkippedOnceIsCheckedWhenALaterRunNamesIt(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "go.mod"), "module example.com/m\n\ngo 1.22\n")
+	dep := filepath.Join(dir, "dep/dep.go")
+	writeFile(t, dep, "package dep\n\nfunc Pure(x int) int { return x + 1 }\n\nfunc Other() {}\n")
+	root := filepath.Join(dir, "a/a.go")
+	writeFile(t, root, "package a\n\nimport \"example.com/m/dep\"\n\nfunc F() { dep.Other() }\n")
+	run := func(store cache.Store) (typed.Result, []string) {
+		t.Helper()
+		as, err := typed.Select([]string{"staticcheck"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		res, err := typed.Run(t.Context(), typed.Options{Dir: dir, Patterns: []string{"./a"}, Analyzers: as, Loader: typed.GoList{}, Store: store, Workers: 2, Version: "v1", Levers: typed.AllLevers()})
+		if err != nil || len(res.Errors) > 0 {
+			t.Fatalf("run: %v %v", err, res.Errors)
+		}
+		var out []string
+		for _, f := range res.Findings {
+			out = append(out, f.Pos.String()+": "+f.Rule+": "+f.Message)
+		}
+		return res, out
+	}
+	store := cache.NewMemory()
+	if _, out := run(store); len(out) != 0 {
+		t.Fatalf("first run findings %v, want none", out)
+	}
+	edit(t, root, "dep.Other()", "dep.Pure(1)")
+	_, cold := run(nil)
+	if !slices.ContainsFunc(cold, func(s string) bool { return strings.Contains(s, "SA4017") }) {
+		t.Fatalf("cold findings %v, want the SA4017 finding that needs dep.Pure's body", cold)
+	}
+	res, warm := run(store)
+	if !slices.Equal(warm, cold) {
+		t.Fatalf("findings after a skipped body:\nwarm %v\ncold %v", warm, cold)
+	}
+	if !slices.Contains(res.Checked, "example.com/m/dep") {
+		t.Fatalf("checked %v; want example.com/m/dep rechecked with Pure's body", res.Checked)
+	}
+	edit(t, dep, "return x + 1", "return x + 2")
+	res, _ = run(store)
+	if !slices.Contains(res.Checked, "example.com/m/dep") {
+		t.Fatalf("checked %v; want example.com/m/dep rechecked after its source changed", res.Checked)
+	}
+}
