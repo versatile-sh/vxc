@@ -33,7 +33,9 @@ function fail(message: string): never {
   throw new Error(message);
 }
 
-const bin = join(mkdtempSync(join(tmpdir(), "vxlint-")), "vxlint");
+const binDir = mkdtempSync(join(tmpdir(), "vxlint-"));
+process.on("exit", () => rmSync(binDir, { recursive: true, force: true }));
+const bin = join(binDir, "vxlint");
 const built = spawnSync("go", ["build", "-o", bin, "./lint/cmd/vxlint"], { cwd: repo, encoding: "utf8" });
 if (built.status !== 0) fail(`go build ./lint/cmd/vxlint: ${built.stderr}`);
 const demos = join(import.meta.dir, "../testdata");
