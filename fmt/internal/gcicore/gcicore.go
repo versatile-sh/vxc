@@ -1,10 +1,5 @@
-// Package gcicore is the part of github.com/daixiang0/gci v0.14.0 (pkg/format and pkg/gci LoadFormat) that vxfmt runs,
-// without the zap logger those packages import. Importing the logger links net/http, crypto/tls and the cgo resolver
-// into every vxfmt binary, which makes the process dynamically linked and slower to start (issue #435). The logic is
-// unchanged; only the debug log calls, which are off at the default level, are removed. The differential tests in
-// fmt/format compare it with the upstream package.
-//
-// Adapted from gci, BSD 3-Clause License, Copyright (c) 2020, Xiang Dai.
+// Package gcicore is gci v0.14.0's pkg/format and LoadFormat without the zap logger, which linked net/http into vxfmt.
+// Adapted from github.com/daixiang0/gci (BSD 3-Clause, Copyright (c) 2020 Xiang Dai); see NOTICE.
 package gcicore
 
 import (

@@ -6,13 +6,12 @@ import (
 	"testing"
 )
 
-// A one-file vxfmt run is bounded by process start (issue #435). net/http, crypto/tls and the zap logger each pull the
-// cgo resolver in, which makes the binary dynamically linked and adds about 10 percent CPU to every run; they came in
-// through the logger of gci. This pins them out of the link.
+// TestBinaryStaysFreeOfNetworkStack keeps net, net/http, crypto/tls and zap out of the vxfmt link (#435): they force
+// the cgo resolver in and slow every one-file run.
 func TestBinaryStaysFreeOfNetworkStack(t *testing.T) {
 	out, err := exec.CommandContext(t.Context(), "go", "list", "-deps", ".").Output()
 	if err != nil {
-		t.Skipf("go list unavailable: %v", err)
+		t.Fatalf("go list -deps: %v", err)
 	}
 	have := map[string]bool{}
 	for _, p := range strings.Fields(string(out)) {
