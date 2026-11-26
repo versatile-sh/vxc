@@ -1,10 +1,1 @@
 # version<TAB>key<TAB>issue<TAB>reason; a key listed here is accepted by vxlint and changes nothing; the guard fails when one starts being read, noted, rejected or delegated
-v1	issues.exclude-generated	#467	exclusions.generated is not applied
-v1	issues.exclude-generated-strict	#467	exclusions.generated is not applied
-v1	issues.exclude-use-default	#468	the predefined exclusion presets are not applied
-v1	linters-settings.gosimple.go	#470	not applied
-v1	linters-settings.staticcheck.go	#470	not applied
-v1	linters-settings.stylecheck.go	#470	not applied
-v1	linters.exclusions.default	#468	the predefined exclusion presets are not applied
-v1	linters.exclusions.generated	#467	exclusions.generated is not applied
-v1	linters-settings.gosmopolitan.ignore-tests	#431	golangci-lint 2.15.0 ignores it and lints test files either way (spec cases 33, 34); its v1 meaning is not verifiable on 2.15.0

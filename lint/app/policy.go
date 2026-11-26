@@ -120,11 +120,21 @@ func readThrough(dir, modRoot, file string, native bool, warn io.Writer) (*rules
 			debug.Event("lint.uncovered", u, "not covered in full by vxlint")
 		}
 	}
+	reportNotApplied(warn, src, res.Items)
 	cfg, err := rules.Parse(res.Path(), []byte(res.Config))
 	if err == nil {
 		err = migrate.WatchUnused(cfg, src, res)
 	}
 	return cfg, &delegation{config: src, linters: delegate, formatters: formatters, generated: res.Generated, exitCode: res.ExitCode, output: res.Output, peerLinters: itemLinters(res.Items), base: res.Base}, err
+}
+
+func reportNotApplied(w io.Writer, src string, items []migrate.Item) {
+	for _, it := range items {
+		if it.Status == migrate.Migrated || !strings.Contains(it.Linter, ".") {
+			continue
+		}
+		fmt.Fprintf(w, "vxlint: %s is not applied, from %s: %s\n", it.Linter, src, it.Note)
+	}
 }
 
 func itemLinters(items []migrate.Item) []string {

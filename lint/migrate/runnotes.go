@@ -35,15 +35,44 @@ func (p *plan) keyNotes(d *doc, m map[string]any, source string) {
 	if issues["fix"] != nil && d.strictBool(issues, "issues.fix", "fix") {
 		p.add(source, "issues.fix", "", Unsupported, "vxlint never rewrites files from a config; golangci-lint would apply the fixes")
 	}
+	if run["timeout"] != nil {
+		p.add(source, "run.timeout", "", Unsupported, "vxlint has no run timeout; the run is never cut short")
+	}
 	if d.str(m, "version") == "2" {
 		p.formatNotes(d, d.obj(d.obj(m, "output"), "formats"), source)
 		return
 	}
+	p.v1KeyNotes(d, m, source)
 	if len(d.strs(issues, "include")) > 0 {
 		p.add(source, "issues.include", "", Unsupported, "vxlint applies only the revive comments exclusions of golangci-lint 1.64, so include re-enables nothing")
 	}
 	if len(d.list(d.obj(m, "output"), "formats")) > 0 {
 		p.add(source, "output.formats", "", Unsupported, "vxlint prints one format to stdout, chosen with -format")
+	}
+}
+
+func (p *plan) v1KeyNotes(d *doc, m map[string]any, source string) {
+	issues, exclusions := d.obj(m, "issues"), d.obj(d.obj(m, "linters"), "exclusions")
+	settings := d.obj(m, "linters-settings")
+	const generated = "vxlint does not apply the golangci-lint 1.64 generated-file exclusions; its own rules skip only files with the go/ast generated marker"
+	const presets = "vxlint does not apply the golangci-lint 1.64 predefined exclusions"
+	for _, k := range []struct {
+		key, note string
+		set       bool
+	}{
+		{"issues.exclude-generated", generated, issues["exclude-generated"] != nil},
+		{"issues.exclude-generated-strict", generated, issues["exclude-generated-strict"] != nil},
+		{"linters.exclusions.generated", generated, exclusions["generated"] != nil},
+		{"issues.exclude-use-default", presets, issues["exclude-use-default"] != nil},
+		{"linters.exclusions.default", presets, exclusions["default"] != nil},
+		{"linters-settings.gosimple.go", "vxlint does not read this golangci-lint 1.64 setting", d.obj(settings, "gosimple")["go"] != nil},
+		{"linters-settings.staticcheck.go", "vxlint does not read this golangci-lint 1.64 setting", d.obj(settings, "staticcheck")["go"] != nil},
+		{"linters-settings.stylecheck.go", "vxlint does not read this golangci-lint 1.64 setting", d.obj(settings, "stylecheck")["go"] != nil},
+		{"linters-settings.gosmopolitan.ignore-tests", "vxlint does not read it; golangci-lint 2.15.0 ignores it too and lints test files either way", d.obj(settings, "gosmopolitan")["ignore-tests"] != nil},
+	} {
+		if k.set {
+			p.add(source, k.key, "", Unsupported, k.note)
+		}
 	}
 }
 
