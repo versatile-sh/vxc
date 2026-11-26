@@ -405,8 +405,43 @@ var variants = []variant{
 }
 
 var flagsetVariants = []variant{
+	{"switch-mapliteral", map[string]map[string]any{"exhaustive": {"check": []any{"switch", "mapliteral"}}}},
+	{"switch-mapliteral-enforce", map[string]map[string]any{"exhaustive": {"check": []any{"switch", "mapliteral"}, "explicit-exhaustive": true}}},
+	{"switch-default", map[string]map[string]any{"exhaustive": {"check": []any{"switch"}, "default-signifies-exhaustive": true}}},
+	{"switch-defrequire", map[string]map[string]any{"exhaustive": {"check": []any{"switch"}, "default-case-required": true}}},
+	{"switch", map[string]map[string]any{"exhaustive": {"check": []any{"switch"}}}},
+	{"switch-mapliteral-pattern", map[string]map[string]any{"exhaustive": {
+		"check":            []any{"switch", "mapliteral"},
+		"ignore-types":     []any{"t1", `^example.com/test/check/swtch/pattern\.P3$`, `^example.com/test/check/swtch/typ\.M1$`, `^example.com/test/check/swtch/pattern\.a2$`},
+		"ignore-constants": []any{`^example.com/test/check/swtch/pattern\.x2+$`, `^example.com/test/check/swtch/pattern\.Y0$`, `^example.com/test/check/swtch/typnew\.Z3$`},
+	}}},
+	{"switch-mapliteral-includetype", map[string]map[string]any{"exhaustive": {
+		"check":            []any{"switch", "mapliteral"},
+		"only-types":       []any{"t1", `^example.com/test/check/swtch/pattern/includetype\.P3$`, `^example.com/test/check/swtch/typ\.M1$`, `^example.com/test/check/swtch/pattern/includetype\.a2$`},
+		"ignore-constants": []any{`typ\.V0$`, `typ\.V4$`},
+	}}},
+	{"mapliteral-enforce", map[string]map[string]any{"exhaustive": {"check": []any{"mapliteral"}, "explicit-exhaustive": true}}},
+	{"typeswitch", map[string]map[string]any{"exhaustive": {"check": []any{"typeswitch"}}}},
+	{"typeswitch-default", map[string]map[string]any{"exhaustive": {"check": []any{"typeswitch"}, "default-signifies-exhaustive": true}}},
+	{"typeswitch-pattern", map[string]map[string]any{"exhaustive": {
+		"check":        []any{"typeswitch"},
+		"ignore-types": []any{`^example.com/test/check/typeswitch/pattern\.i$`, `^example.com/test/check/typeswitch/pattern\.j$`, `^example.com/test/check/typeswitch/pattern\.a2$`},
+	}}},
+	{"typeswitch-gostd", map[string]map[string]any{"exhaustive": {"check": []any{"typeswitch"}}}},
+	{"switch-typeswitch-doc", map[string]map[string]any{"exhaustive": {"check": []any{"switch", "typeswitch"}}}},
 	{"multiline", map[string]map[string]any{"whitespace": {"multi-if": true, "multi-func": true}}},
 	{"no_multiline", map[string]map[string]any{"whitespace": {"multi-if": false, "multi-func": false}}},
+}
+
+var flagsetChecks = map[string]bool{"exhaustive": true, "whitespace": true}
+
+func ownFlagset(own map[string]int, check string) bool {
+	for k, v := range own {
+		if v > 0 && strings.HasPrefix(k, check+".") {
+			return true
+		}
+	}
+	return false
 }
 
 func flagsetRuns(t *testing.T, name string) []variant {
@@ -418,15 +453,6 @@ func flagsetRuns(t *testing.T, name string) []variant {
 	}
 	t.Fatalf("no flag set %q is ported to the oracle", name)
 	return nil
-}
-
-func ownFlagset(own map[string]int, check string) bool {
-	for k, v := range own {
-		if v > 0 && strings.HasPrefix(k, check+".") {
-			return true
-		}
-	}
-	return false
 }
 
 var variantPairs = func() map[string][]pair {
@@ -597,7 +623,7 @@ func TestPortedChecksMatchTheHostedOnesOnTestData(t *testing.T) {
 			}
 		}
 		for _, n := range names {
-			if own[n] == 0 && !ownFlagset(own, n) {
+			if own[n] == 0 && (!flagsetChecks[n] || !ownFlagset(own, n)) {
 				t.Errorf("the hosted %s reported nothing on its own test data of upstream under testdata/upstream: nothing was compared", n)
 			}
 			t.Logf("%s: %d diagnostics compared on its own upstream test data", n, own[n])

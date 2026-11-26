@@ -35,7 +35,7 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith(".txtar")).sort()) 
       join(work, ".golangci.yml"),
       `version: "2"\nlinters:\n  default: none\n  enable: [${linter}]\n${settings ? `  settings:\n    ${linter}:\n${settings}` : ""}  exclusions:\n    generated: disable\nissues:\n  max-issues-per-linter: 0\n  max-same-issues: 0\n  uniq-by-line: false\n`,
     );
-    const p = Bun.spawnSync(["golangci-lint", "run", "--output.json.path=stdout", "--output.text.path=/dev/null", "--show-stats=false", "./..."], {
+    const p = Bun.spawnSync(["golangci-lint", "run", "--allow-parallel-runners", "--output.json.path=stdout", "--output.text.path=/dev/null", "--show-stats=false", "./..."], {
       cwd: work,
       env: { ...process.env, GOFLAGS: "", GOPROXY: "off", GOTOOLCHAIN: "local", GOWORK: "off", GOLANGCI_LINT_CACHE: join(work, ".cache") },
     });
