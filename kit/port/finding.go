@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"go/token"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -69,12 +70,24 @@ func (s byPosition) Len() int           { return len(s) }
 func (s byPosition) Less(i, j int) bool { return CompareFindings(&s[i], &s[j]) < 0 }
 func (s byPosition) Swap(i, j int)      { s[i], s[j] = s[j], s[i] }
 
-// CapSameText keeps the first n findings of each message, as golangci-lint's issues.max-same-issues does, in the order of fs.
-func CapSameText(fs []Finding, n int) []Finding {
+// CapSameText keeps the first n findings of each message in golangci-lint's cold-cache order (see CapPerLinter) and
+// returns the survivors in the order of fs. A nil variant treats every file as a plain package file.
+func CapSameText(fs []Finding, n int, variant PackageVariant) []Finding {
+	idx := make([]int, len(fs))
+	for i := range idx {
+		idx[i] = i
+	}
+	sort.SliceStable(idx, func(i, j int) bool { return capLess(&fs[idx[i]], &fs[idx[j]], variant) })
 	seen := make(map[string]int, len(fs))
+	drop := make([]bool, len(fs))
+	for _, i := range idx {
+		if seen[fs[i].Message]++; seen[fs[i].Message] > n {
+			drop[i] = true
+		}
+	}
 	out := fs[:0]
-	for _, f := range fs {
-		if seen[f.Message]++; seen[f.Message] <= n {
+	for i, f := range fs {
+		if !drop[i] {
 			out = append(out, f)
 		}
 	}
@@ -154,35 +167,68 @@ func (f Finding) IsRelated() bool {
 	return i > 0 && !strings.ContainsAny(f.Message[:i], " :")
 }
 
+// PackageVariant tells which compilation unit golangci-lint lints a file in: 0 for a plain package, 1 for a package
+// that has in-package test files (its test variant), 2 for an external test package.
+type PackageVariant func(file string) int
+
+func (v PackageVariant) of(file string) int {
+	if v == nil {
+		return 0
+	}
+	return v(file)
+}
+
+func capLess(a, b *Finding, variant PackageVariant) bool {
+	if c := strings.Compare(analyzerOf(a), analyzerOf(b)); c != 0 {
+		return c < 0
+	}
+	ap, bp := a.capPos(), b.capPos()
+	av, bv := variant.of(ap.Filename), variant.of(bp.Filename)
+	if (av == 0) != (bv == 0) {
+		return av == 0
+	}
+	if c := compareDirs(filepath.Dir(ap.Filename), filepath.Dir(bp.Filename)); c != 0 {
+		return c < 0
+	}
+	if av != bv {
+		return av < bv
+	}
+	if at, bt := strings.HasSuffix(ap.Filename, "_test.go"), strings.HasSuffix(bp.Filename, "_test.go"); at != bt {
+		return bt
+	}
+	if c := strings.Compare(ap.Filename, bp.Filename); c != 0 {
+		return c < 0
+	}
+	if c := cmp.Compare(ap.Line, bp.Line); c != 0 {
+		return c < 0
+	}
+	if c := cmp.Compare(ap.Column, bp.Column); c != 0 {
+		return c < 0
+	}
+	if a.Nth != b.Nth {
+		return a.Nth < b.Nth
+	}
+	if a.Nth != 0 {
+		return false
+	}
+	return CompareFindings(a, b) < 0
+}
+
+func compareDirs(a, b string) int {
+	as, bs := strings.Split(a, "/"), strings.Split(b, "/")
+	if a == "." {
+		as = nil
+	}
+	if b == "." {
+		bs = nil
+	}
+	return slices.Compare(as, bs)
+}
+
 // CapPerLinter keeps the first n findings of each linter in golangci-lint's cold-cache order: analyzer by analyzer, then
-// package directory, file, line and column. A related entry counts against the cap and follows its main, in emission order, wherever it is located. It cuts before the output sort and returns the survivors in output order.
-func CapPerLinter(fs []Finding, n int) []Finding {
-	sort.SliceStable(fs, func(i, j int) bool {
-		a, b := &fs[i], &fs[j]
-		if c := strings.Compare(analyzerOf(a), analyzerOf(b)); c != 0 {
-			return c < 0
-		}
-		ap, bp := a.capPos(), b.capPos()
-		if c := strings.Compare(filepath.Dir(ap.Filename), filepath.Dir(bp.Filename)); c != 0 {
-			return c < 0
-		}
-		if c := strings.Compare(ap.Filename, bp.Filename); c != 0 {
-			return c < 0
-		}
-		if c := cmp.Compare(ap.Line, bp.Line); c != 0 {
-			return c < 0
-		}
-		if c := cmp.Compare(ap.Column, bp.Column); c != 0 {
-			return c < 0
-		}
-		if a.Nth != b.Nth {
-			return a.Nth < b.Nth
-		}
-		if a.Nth != 0 {
-			return false
-		}
-		return CompareFindings(a, b) < 0
-	})
+// plain packages before test variants, package directory by path element, package files before test files, then file, line and column. A related entry counts against the cap and follows its main, in emission order, wherever it is located. It cuts before the output sort and returns the survivors in output order. A nil variant treats every file as a plain package file.
+func CapPerLinter(fs []Finding, n int, variant PackageVariant) []Finding {
+	sort.SliceStable(fs, func(i, j int) bool { return capLess(&fs[i], &fs[j], variant) })
 	seen := make(map[string]int)
 	out := fs[:0]
 	for _, f := range fs {
