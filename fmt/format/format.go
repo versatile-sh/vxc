@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 
 	gciconfig "github.com/daixiang0/gci/pkg/config"
 	"github.com/versatile-sh/vxc/fmt/internal/gcicore"
@@ -82,7 +83,7 @@ func (e *ParseError) Error() string { return e.Err.Error() }
 // Unwrap returns the parser's error.
 func (e *ParseError) Unwrap() error { return e.Err }
 
-var rxGenerated = regexp.MustCompile(`^// Code generated .* DO NOT EDIT\.$`)
+var rxGenerated = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^// Code generated .* DO NOT EDIT\.$`) })
 
 func isGenerated(f *ast.File) bool {
 	for _, cg := range f.Comments {
@@ -90,7 +91,7 @@ func isGenerated(f *ast.File) bool {
 			return false
 		}
 		for _, c := range cg.List {
-			if rxGenerated.MatchString(c.Text) {
+			if rxGenerated().MatchString(c.Text) {
 				return true
 			}
 		}
@@ -111,6 +112,9 @@ func (p *Pipeline) FileWith(ctx context.Context, c *Checker, filename string, sr
 			err = fmt.Errorf("%s: formatter panic: %v", filename, r)
 		}
 	}()
+	if c != nil {
+		c.memo = cleanMemo{}
+	}
 	gm := p.Project.ModFor(dirOf(filename))
 	var fumptSeed []byte
 	if gm != nil {

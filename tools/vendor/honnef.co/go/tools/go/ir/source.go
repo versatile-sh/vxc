@@ -153,7 +153,7 @@ func findNamedFunc(pkg *Package, pos token.Pos) *Function {
 // the ir.Value.)
 func (f *Function) ValueForExpr(e ast.Expr) (value Value, isAddr bool) {
 	e = ast.Unparen(e)
-	entry := f.exprToValue[e]
+	entry, _ := f.lookupExpr(e)
 	return entry.v, entry.isAddr
 }
 
@@ -306,7 +306,7 @@ func (prog *Program) VarValue(obj *types.Var, pkg *Package, ref []ast.Node) (val
 	}
 
 	// Other ident?
-	if v, ok := fn.exprToValue[id]; ok {
+	if v, ok := fn.lookupExpr(id); ok {
 		return v.v, v.isAddr
 	}
 

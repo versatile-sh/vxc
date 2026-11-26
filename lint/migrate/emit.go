@@ -16,7 +16,7 @@ type levelMap struct{ m map[string]string }
 
 func (l levelMap) MarshalYAML() (any, error) {
 	n := &yaml.Node{Kind: yaml.MappingNode}
-	for _, r := range ruleOrder {
+	for _, r := range ruleOrder() {
 		if v, ok := l.m[r]; ok {
 			k, val := &yaml.Node{}, &yaml.Node{}
 			_ = k.Encode(r)
@@ -96,7 +96,7 @@ const schemaLine = "# yaml-language-server: $schema=https://raw.githubuserconten
 func (p *plan) render() (string, error) {
 	levels := map[string]string{}
 	off := rules.Off()
-	for _, r := range ruleOrder {
+	for _, r := range ruleOrder() {
 		if v, ok := p.levels[r]; ok {
 			levels[r] = v
 		} else if r != "nolint-unused" && !slices.Contains(off, r) {

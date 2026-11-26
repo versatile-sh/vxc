@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 
 	"github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/kit/port"
@@ -39,7 +40,7 @@ type golangciIssue struct {
 	}
 }
 
-var golangciVersion = regexp.MustCompile(`version v?(\d+)\.`)
+var golangciVersion = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`version v?(\d+)\.`) })
 
 var delegateSpan = debug.NewSpan("lint.delegate")
 
@@ -75,7 +76,7 @@ func runDelegate(ctx context.Context, d *delegation, root string, env []string) 
 		return delegated{err: fmt.Errorf("%s enables %s, which vxlint does not run and golangci-lint is not installed to run; install it or pass -delegate=false", d.config, strings.Join(d.linters, ", "))}
 	}
 	out, err := exec.CommandContext(ctx, bin, "--version").Output()
-	m := golangciVersion.FindSubmatch(out)
+	m := golangciVersion().FindSubmatch(out)
 	if err != nil {
 		return fail(fmt.Errorf("cannot read its version: %w", err))
 	}

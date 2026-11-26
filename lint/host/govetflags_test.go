@@ -21,8 +21,8 @@ func TestGovetSettingsListTheFlagsOfEveryPass(t *testing.T) {
 		}
 	}
 	slices.Sort(names)
-	if !slices.Equal(names, typedapi.Members["govet"]) {
-		t.Errorf("passes %v, catalog %v", names, typedapi.Members["govet"])
+	if !slices.Equal(names, typedapi.Members()["govet"]) {
+		t.Errorf("passes %v, catalog %v", names, typedapi.Members()["govet"])
 	}
 }
 

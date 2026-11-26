@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"unicode"
 	"unicode/utf8"
 
@@ -21,8 +22,10 @@ import (
 )
 
 var (
-	rxCommentDirective = regexp.MustCompile(`^(?:[a-z0-9-]+:[a-z0-9]|export |extern |line |no(?:inspection|lint)\b|#nosec\b|NOSONAR\b|sys(?:nb)?\b)`)
-	rxShebangComment   = regexp.MustCompile(`^//[^ /].*\bbin/`)
+	rxCommentDirective = sync.OnceValue(func() *regexp.Regexp {
+		return regexp.MustCompile(`^(?:[a-z0-9-]+:[a-z0-9]|export |extern |line |no(?:inspection|lint)\b|#nosec\b|NOSONAR\b|sys(?:nb)?\b)`)
+	})
+	rxShebangComment = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^//[^ /].*\bbin/`) })
 )
 
 // Verdict is what a proof on the node store established about a file: nothing, that it is clean, or that it changes.
@@ -114,7 +117,7 @@ func generated(f *vx.File) bool {
 			if f.TokOff[t] > pkg {
 				return false
 			}
-			if rxGenerated.MatchString(f.LitText(t)) {
+			if rxGenerated().MatchString(f.LitText(t)) {
 				return true
 			}
 		}
@@ -303,7 +306,7 @@ func (r *fumptCheck) directive(doc uint32) bool {
 }
 
 func (r *fumptCheck) directiveText(text []byte) bool {
-	return rxCommentDirective.Match(bytes.TrimPrefix(text, []byte("//")))
+	return rxCommentDirective().Match(bytes.TrimPrefix(text, []byte("//")))
 }
 
 func (r *fumptCheck) unseparated(decls []vx.NodeID) bool {
@@ -357,11 +360,11 @@ func (r *fumptCheck) commentGroupFires(g int) bool {
 		if bytes.HasPrefix(text, []byte("//gofumpt:diagnose")) {
 			return !r.strict
 		}
-		if r.line(r.tokPos(t)) == 1 && rxShebangComment.Match(text) {
+		if r.line(r.tokPos(t)) == 1 && rxShebangComment().Match(text) {
 			return false
 		}
 		body, ok := bytes.CutPrefix(text, []byte("//"))
-		if !ok || rxCommentDirective.Match(body) {
+		if !ok || rxCommentDirective().Match(body) {
 			return false
 		}
 		c, _ := utf8.DecodeRune(body)

@@ -14,7 +14,7 @@ func TestPrefilterKeepsEveryMatch(t *testing.T) {
 	alphabet := []string{"a", "A", "d", "D", "r", "R", "-", "/", "s", "1", " ", "_", "K", "ſ", "0"}
 	var walk func(prefix string, depth int)
 	walk = func(prefix string, depth int) {
-		if matches([]byte(prefix)) != pattern.MatchString(prefix) {
+		if matches([]byte(prefix)) != pattern().MatchString(prefix) {
 			t.Fatalf("matches(%q) differs from the pattern", prefix)
 		}
 		if depth == 0 {
@@ -47,7 +47,7 @@ func TestMatchesEqualsThePatternOnEveryTokenOfTheStandardLibrary(t *testing.T) {
 				}
 				text := s.TokText(uint32(i))
 				got := matches(text)
-				if want := pattern.Match(text); got != want {
+				if want := pattern().Match(text); got != want {
 					t.Fatalf("%s: matches(%.80q) = %v, pattern %v", path, text, got, want)
 				}
 				checked++

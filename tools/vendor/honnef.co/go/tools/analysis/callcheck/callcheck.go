@@ -6,6 +6,7 @@ import (
 	"go/ast"
 	"go/constant"
 	"go/types"
+	"strings"
 
 	"golang.org/x/tools/go/analysis"
 	"honnef.co/go/tools/analysis/report"
@@ -45,15 +46,24 @@ func (arg *Argument) Invalid(msg string) {
 type Check func(call *Call)
 
 func Analyzer(rules map[string]Check) func(pass *analysis.Pass) (any, error) {
+	// typeutil.FuncName ends with the function's own name, so a callee
+	// whose name ends no rule cannot match, and its full name need not be built.
+	names := make(map[string]struct{}, len(rules))
+	for name := range rules {
+		names[name[strings.LastIndexByte(name, '.')+1:]] = struct{}{}
+	}
 	return func(pass *analysis.Pass) (any, error) {
-		return checkCalls(pass, rules)
+		return checkCalls(pass, rules, names)
 	}
 }
 
-func checkCalls(pass *analysis.Pass, rules map[string]Check) (any, error) {
+func checkCalls(pass *analysis.Pass, rules map[string]Check, names map[string]struct{}) (any, error) {
 	cb := func(caller *ir.Function, site ir.CallInstruction, callee *ir.Function) {
 		obj, ok := callee.Object().(*types.Func)
 		if !ok {
+			return
+		}
+		if _, ok := names[obj.Name()]; !ok {
 			return
 		}
 

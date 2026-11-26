@@ -109,3 +109,32 @@ func TestAnAnyScopeVerdictAnswersBothRuns(t *testing.T) {
 		t.Fatal("a non-generated file's verdict did not answer both named and walked runs")
 	}
 }
+
+func TestForgetDirRestampsTheSiblingsAfterAWrite(t *testing.T) {
+	old := time.Now().Add(-time.Hour)
+	dir := t.TempDir()
+	a, b := filepath.Join(dir, "a.go"), filepath.Join(dir, "b.go")
+	for _, p := range []string{a, b} {
+		if err := os.WriteFile(p, []byte("package a\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(p, old, old); err != nil {
+			t.Fatal(err)
+		}
+	}
+	info, err := os.Stat(a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().Add(time.Hour)
+	c := cache.Open(filepath.Join(dir, "cache"), "ns", func() time.Time { return now })
+	c.Put(a, info, c.ContentKey("", []byte("package a\n")), false, cache.Any)
+	if got := c.Stat(a, info, true); got != cache.Clean {
+		t.Fatalf("before the write: got %v, want Clean", got)
+	}
+	rewrite(t, b, "package a\n\nvar x = 1\n", old)
+	c.ForgetDir(b)
+	if got := c.Stat(a, info, true); got != cache.Unknown {
+		t.Fatalf("after a sibling write: got %v, want Unknown", got)
+	}
+}

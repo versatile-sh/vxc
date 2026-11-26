@@ -28,11 +28,11 @@ func TestCatalogListsTheRegistry(t *testing.T) {
 		}
 	}
 	for g, names := range typed.Members {
-		if !slices.Equal(typedapi.Members[g], names) {
-			t.Errorf("linter %s: catalog %v, registry %v", g, typedapi.Members[g], names)
+		if !slices.Equal(typedapi.Members()[g], names) {
+			t.Errorf("linter %s: catalog %v, registry %v", g, typedapi.Members()[g], names)
 		}
 	}
-	for g, names := range typedapi.Groups {
+	for g, names := range typedapi.Groups() {
 		for _, n := range names {
 			if _, ok := typed.Registry[n]; !ok {
 				t.Errorf("group %s names %s, which the registry lacks", g, n)

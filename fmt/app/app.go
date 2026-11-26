@@ -558,7 +558,7 @@ func (r *runner) files(paths []string) error {
 			walked++
 			emit(f.Path)
 		})
-	}, r.o.workers, func() *format.Checker { return &format.Checker{SplitLongLines: r.o.splitLongLines} }, func(c *format.Checker, path string) {
+	}, workerCount(r.o.workers, paths, explicit), func() *format.Checker { return &format.Checker{SplitLongLines: r.o.splitLongLines} }, func(c *format.Checker, path string) {
 		res := r.one(c, walk.File{Path: path, Explicit: explicit[path]})
 		mu.Lock()
 		done = append(done, slot{path, res})
@@ -624,6 +624,13 @@ func (r *runner) files(paths []string) error {
 	return nil
 }
 
+func workerCount(workers int, paths []string, explicit map[string]bool) int {
+	if len(paths) == 1 && explicit[paths[0]] {
+		return 1
+	}
+	return workers
+}
+
 func (r *runner) excluder() func(string) bool {
 	if !r.cfg.HasPaths() {
 		return nil
@@ -684,7 +691,8 @@ func (r *runner) one(c *format.Checker, f walk.File) result {
 		r.failed.Add(1)
 		return result{err: err}
 	}
-	if !f.Explicit && walk.Generated(r.cfg.Exclusions.Generated, f.Path, src) {
+	head := &header{path: f.Path, src: src}
+	if !f.Explicit && r.cfg.Exclusions.Generated != "disable" && head.read().Generated(r.cfg.Exclusions.Generated) {
 		debug.Event("fmt.skip", f.Path, "generated")
 		return result{}
 	}
@@ -714,7 +722,7 @@ func (r *runner) one(c *format.Checker, f walk.File) result {
 	}
 	if !res.Changed {
 		if r.cache != nil && r.o.lines == nil && len(res.Warnings) == 0 {
-			r.cache.Put(f.Path, info, key, res.Local, scope(f, src))
+			r.cache.Put(f.Path, info, key, res.Local, scope(f, head))
 		}
 		if r.o.mode == modePrint {
 			return result{text: bytes.Clone(src), warnings: res.Warnings}
@@ -724,7 +732,7 @@ func (r *runner) one(c *format.Checker, f walk.File) result {
 	r.changed.Add(1)
 	if r.cache != nil {
 		if r.listsOnly() && r.o.lines == nil {
-			r.cache.PutUnformatted(f.Path, info, key, res.Local, scope(f, src))
+			r.cache.PutUnformatted(f.Path, info, key, res.Local, scope(f, head))
 		} else {
 			r.cache.Forget(f.Path)
 		}
@@ -740,6 +748,9 @@ func (r *runner) one(c *format.Checker, f walk.File) result {
 		}
 		if abs, err := filepath.Abs(f.Path); err == nil {
 			r.src.Siblings().Forget(filepath.Dir(abs))
+		}
+		if r.cache != nil {
+			r.cache.ForgetDir(f.Path)
 		}
 	}
 	return result{text: text, changed: true}
@@ -761,9 +772,23 @@ func (r *runner) failsOnChange() bool {
 	return r.o.diff || r.o.mode == modeCheck
 }
 
-func scope(f walk.File, src []byte) cache.Scope {
+type header struct {
+	path string
+	src  []byte
+	h    walk.Header
+	done bool
+}
+
+func (h *header) read() walk.Header {
+	if !h.done {
+		h.h, h.done = walk.Inspect(h.path, h.src), true
+	}
+	return h.h
+}
+
+func scope(f walk.File, head *header) cache.Scope {
 	switch {
-	case !walk.Generated("lax", f.Path, src):
+	case !head.read().Generated("lax"):
 		return cache.Any
 	case f.Explicit:
 		return cache.Named

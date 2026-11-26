@@ -1,0 +1,24 @@
+diff --git c/go/ir/lift.go i/go/ir/lift.go
+index 61324b0..2836233 100644
+--- c/go/ir/lift.go
++++ i/go/ir/lift.go
+@@ -1095,6 +1095,9 @@ func rename(u_ *BasicBlock, renaming_ []Value, newPhis BlockMap[[]newPhi]) {
+ 					if debugLifting {
+ 						fmt.Fprintf(os.Stderr, "\tkill alloc %s\n", instr)
+ 					}
++					// The Alloc dominates its stores and is deleted, so drop its
++					// referrers once instead of removing each store from them.
++					instr.referrers = nil
+ 					// Delete the Alloc.
+ 					u.Instrs[i] = nil
+ 					u.gaps++
+@@ -1108,9 +1111,6 @@ func rename(u_ *BasicBlock, renaming_ []Value, newPhis BlockMap[[]newPhi]) {
+ 						fmt.Fprintf(os.Stderr, "\tkill store %s; new value: %s\n",
+ 							instr, instr.Val.Name())
+ 					}
+-					if refs := instr.Addr.Referrers(); refs != nil {
+-						*refs = removeInstr(*refs, instr)
+-					}
+ 					if refs := instr.Val.Referrers(); refs != nil {
+ 						*refs = removeInstr(*refs, instr)
+ 					}

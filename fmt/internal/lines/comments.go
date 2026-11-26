@@ -3,9 +3,10 @@ package lines
 import (
 	"regexp"
 	"strings"
+	"sync"
 )
 
-var directive = regexp.MustCompile(`\s*//(line |extern |export |[a-z0-9]+:[a-z0-9])`)
+var directive = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`\s*//(line |extern |export |[a-z0-9]+:[a-z0-9])`) })
 
 type wrapper struct {
 	cfg    Config
@@ -20,7 +21,7 @@ func shortenComments(content []byte, cfg Config) []byte {
 	}
 	w := &wrapper{cfg: cfg}
 	for _, line := range strings.Split(string(content), "\n") {
-		if isComment(line) && !isMarker(line) && !directive.MatchString(line) && lineLength(line, cfg.TabLen) > cfg.MaxLen {
+		if isComment(line) && !isMarker(line) && !directive().MatchString(line) && lineLength(line, cfg.TabLen) > cfg.MaxLen {
 			start := strings.Index(line, "//")
 			w.prefix = line[:start+2]
 			w.words = append(w.words, strings.Split(strings.Trim(line[start+2:], " "), " ")...)

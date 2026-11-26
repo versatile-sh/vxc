@@ -58,7 +58,7 @@ type GoMod struct {
 	Hash string
 }
 
-var modFlag = regexp.MustCompile(`-mod[ =](\w+)`)
+var modFlag = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`-mod[ =](\w+)`) })
 
 // Load reads the project seen from dir: the go.work named by GOWORK or found above dir, else the go.mod above dir.
 func Load(env Env, dir string) (*Project, error) {
@@ -162,7 +162,7 @@ func (p *Project) loadMod(path string, h hashWriter) error {
 }
 
 func (p *Project) vendorEnabled(main Module) bool {
-	if m := modFlag.FindStringSubmatch(p.Env.GOFLAGS); m != nil {
+	if m := modFlag().FindStringSubmatch(p.Env.GOFLAGS); m != nil {
 		return m[1] == "vendor"
 	}
 	fi, err := os.Stat(filepath.Join(main.Dir, "vendor"))

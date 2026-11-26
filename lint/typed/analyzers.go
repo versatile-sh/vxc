@@ -134,7 +134,7 @@ func Select(names []string) ([]Analyzer, error) {
 	}
 	var expanded []string
 	for _, n := range names {
-		if g, ok := Groups[n]; ok {
+		if g, ok := Groups()[n]; ok {
 			expanded = append(expanded, g...)
 		} else {
 			expanded = append(expanded, n)

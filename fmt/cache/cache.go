@@ -89,7 +89,7 @@ type Cache struct {
 // Open loads the cache of namespace ns under dir, stamping entries with now; a missing or unreadable file starts an empty cache.
 func Open(dir, ns string, now func() time.Time) *Cache {
 	sum := sha256.Sum256([]byte(ns))
-	c := &Cache{path: filepath.Join(dir, hex.EncodeToString(sum[:16])+".v4"), ns: sum[:], entries: map[string]entry{}, now: now}
+	c := &Cache{path: filepath.Join(dir, hex.EncodeToString(sum[:16])+".v5"), ns: sum[:], entries: map[string]entry{}, now: now}
 	if data, err := os.ReadFile(c.path); err == nil {
 		if m := decode(data); m != nil {
 			c.entries = m
@@ -241,6 +241,9 @@ func (c *Cache) Save(keep func(path string) bool) error {
 	c.dirty = false
 	return os.Rename(tmp.Name(), c.path)
 }
+
+// ForgetDir drops the sibling stamp of the directory of path, after a write changed a file there.
+func (c *Cache) ForgetDir(path string) { c.dirs.Delete(filepath.Dir(path)) }
 
 // Len returns the number of files recorded.
 func (c *Cache) Len() int {

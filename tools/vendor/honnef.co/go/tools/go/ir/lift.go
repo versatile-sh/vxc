@@ -655,6 +655,10 @@ func liftable(alloc *Alloc, instructions BlockMap[liftInstructions], heads Block
 		}
 	}
 
+	if ok, trivial := liftableTrivially(alloc); trivial {
+		return ok
+	}
+
 	blocks := fn.liftableBlockMap
 	if len(blocks) != len(fn.Blocks) {
 		blocks = make(BlockMap[liftableBlockDesc], len(fn.Blocks))
@@ -905,6 +909,25 @@ func liftable(alloc *Alloc, instructions BlockMap[liftInstructions], heads Block
 	return true
 }
 
+// liftableTrivially decides liftable from alloc's referrers alone when none of
+// them is unliftable, avoiding liftable's walks over every block.
+func liftableTrivially(alloc *Alloc) (ok, trivial bool) {
+	for _, instr := range alloc.referrers {
+		switch instr := instr.(type) {
+		case *Store:
+			if instr.Val == alloc {
+				return false, false
+			}
+			ok = true
+		case *Load, *debugRef:
+			ok = true
+		default:
+			return false, false
+		}
+	}
+	return ok, true
+}
+
 // liftAlloc lifts alloc into registers and populates newPhis with all the φ-nodes it may require.
 func liftAlloc(df domFrontier, alloc *Alloc, newPhis BlockMap[[]newPhi]) {
 	fn := alloc.Parent()
@@ -1095,6 +1118,9 @@ func rename(u_ *BasicBlock, renaming_ []Value, newPhis BlockMap[[]newPhi]) {
 					if debugLifting {
 						fmt.Fprintf(os.Stderr, "\tkill alloc %s\n", instr)
 					}
+					// The Alloc dominates its stores and is deleted, so drop its
+					// referrers once instead of removing each store from them.
+					instr.referrers = nil
 					// Delete the Alloc.
 					u.Instrs[i] = nil
 					u.gaps++
@@ -1107,9 +1133,6 @@ func rename(u_ *BasicBlock, renaming_ []Value, newPhis BlockMap[[]newPhi]) {
 					if debugLifting {
 						fmt.Fprintf(os.Stderr, "\tkill store %s; new value: %s\n",
 							instr, instr.Val.Name())
-					}
-					if refs := instr.Addr.Referrers(); refs != nil {
-						*refs = removeInstr(*refs, instr)
 					}
 					if refs := instr.Val.Referrers(); refs != nil {
 						*refs = removeInstr(*refs, instr)

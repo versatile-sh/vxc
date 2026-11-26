@@ -1,0 +1,12 @@
+diff --git c/go/ir/func.go i/go/ir/func.go
+index 9198de3..b4fcb19 100644
+--- c/go/ir/func.go
++++ i/go/ir/func.go
+@@ -441,6 +441,7 @@ func (f *Function) finishBody() {
+ 				}
+ 				newInstrs = append(newInstrs, instr)
+ 			}
++			clear(b.Instrs[len(newInstrs):])
+ 			b.Instrs = newInstrs
+ 		}
+ 	}

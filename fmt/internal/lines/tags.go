@@ -7,13 +7,14 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"unicode/utf8"
 )
 
-var multiTag = regexp.MustCompile("`( *[a-zA-Z0-9_-]+:\".*\" *){2,}`")
+var multiTag = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile("`( *[a-zA-Z0-9_-]+:\".*\" *){2,}`") })
 
 func hasMultipleTagEntries(lines []string) bool {
-	return slices.ContainsFunc(lines, multiTag.MatchString)
+	return slices.ContainsFunc(lines, multiTag().MatchString)
 }
 
 type tagEntry struct{ key, content string }

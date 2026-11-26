@@ -376,10 +376,7 @@ type Function struct {
 	Pkg    *Package  // enclosing package; nil for shared funcs (wrappers and error.Error)
 	Prog   *Program  // enclosing program
 
-	exprToValue map[ast.Expr]struct {
-		v      Value
-		isAddr bool
-	}
+	exprToValue []exprValue // debug references, sorted by expression address
 
 	buildshared *task // wait for a shared function to be done building (may be nil if <=1 builder ever needs to wait)
 
@@ -1529,6 +1526,7 @@ type debugRef struct {
 	Expr   ast.Expr     // the referring expression (never *ast.ParenExpr)
 	object types.Object // the identity of the source var/func
 	IsAddr bool         // Expr is addressable and X is the address it denotes
+	gone   bool         // already removed from X's referrers
 	X      Value        // the value or address of Expr
 }
 

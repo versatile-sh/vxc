@@ -5,6 +5,7 @@ package config
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"reflect"
@@ -258,7 +259,7 @@ func (c *Config) Hash() string {
 	norm.Path = ""
 	norm.Enable = slices.Clone(c.Enable)
 	slices.Sort(norm.Enable)
-	data, err := yaml.Marshal(&norm)
+	data, err := json.Marshal(&norm)
 	if err != nil {
 		data = []byte(fmt.Sprint(norm))
 	}
