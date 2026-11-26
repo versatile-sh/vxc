@@ -249,7 +249,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 		res.Findings = append(res.Findings, more...)
 		port.SortFindings(res.Findings)
 	}
-	res.Findings, res.Errors, typedErrs = settleTypecheck(typecheckInput{root: root, modRoot: modRoot, tags: buildTags, parseErrs: res.Errors, loadErrs: typedErrs, found: res.Findings, checks: checks, typed: func() bool { return peerTypedRun(deleg, analyzers) }, base: typecheckBase(deleg)}, errOut)
+	res.Findings, res.Errors, typedErrs = settleTypecheck(typecheckInput{root: root, modRoot: modRoot, tags: buildTags, parseErrs: res.Errors, loadErrs: typedErrs, found: res.Findings, checks: checks, typed: func() bool { return peerTypedRun(deleg, analyzers) }, untyped: typedRun == nil || len(analyzers) == 0, base: typecheckBase(deleg)}, errOut)
 	if protos := protoFindings(cfg, walk.protos, errOut); len(protos) > 0 {
 		res.Findings = append(res.Findings, protos...)
 		port.SortFindings(res.Findings)

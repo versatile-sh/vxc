@@ -1,0 +1,31 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: typecheck read-through nonamedreturns
+summary: a type error in one package silences the syntax rule nonamedreturns in every package, as golangci-lint does (typecheck only)
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func a() (n int) { return 0 }
+
+func b() (s string) { return 1 }
+-- q/q.go --
+package q
+
+func c() (m int) { return 0 }
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable:
+    - nonamedreturns
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

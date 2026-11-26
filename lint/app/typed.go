@@ -174,6 +174,7 @@ type typecheckInput struct {
 	found     []port.Finding
 	checks    []port.Finding
 	typed     func() bool
+	untyped   bool
 	base      string
 }
 
@@ -203,10 +204,10 @@ func runWideTypecheck(in typecheckInput) (found []port.Finding, failed bool) {
 		dirs[absDir(f.Pos.Filename)] = true
 	}
 	checked := len(checks)
-	if len(dirs) == 0 && len(in.loadErrs) == 0 {
+	typed := in.typed()
+	if len(dirs) == 0 && len(in.loadErrs) == 0 && (!in.untyped || !typed) {
 		return in.found, false
 	}
-	typed := in.typed()
 	patterns := slices.Sorted(func(yield func(string) bool) {
 		for d := range dirs {
 			if !yield(d) {
@@ -214,7 +215,7 @@ func runWideTypecheck(in typecheckInput) (found []port.Finding, failed bool) {
 			}
 		}
 	})
-	if len(in.loadErrs) > 0 {
+	if len(in.loadErrs) > 0 || len(dirs) == 0 {
 		patterns = []string{filepath.Join(absDir(filepath.Join(in.root, "x")), "...")}
 	}
 	issues, err := peerTypecheck(in.root, in.modRoot, in.base, patterns, in.tags, typed, checks)

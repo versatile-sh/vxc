@@ -2,10 +2,12 @@
 package gosec
 
 import (
+	"cmp"
 	"fmt"
 	"go/token"
 	"log/slog"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -62,6 +64,7 @@ func Linter(s typedapi.GosecSettings) (*analysis.Analyzer, error) {
 				g.CheckAnalyzersWithSSA(pkg, r)
 			}
 			issues, _, _ := g.Report()
+			slices.SortStableFunc(issues, compareIssues)
 			for _, i := range issues {
 				if i.Severity < minSev || i.Confidence < minConf {
 					continue
@@ -73,6 +76,10 @@ func Linter(s typedapi.GosecSettings) (*analysis.Analyzer, error) {
 			return struct{}{}, nil
 		},
 	}, nil
+}
+
+func compareIssues(a, b *issue.Issue) int {
+	return cmp.Or(strings.Compare(a.File, b.File), strings.Compare(a.Line, b.Line), strings.Compare(a.Col, b.Col), strings.Compare(a.RuleID, b.RuleID))
 }
 
 func gosecScore(key, v string) issue.Score {
