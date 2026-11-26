@@ -4,7 +4,7 @@ github.com/kisielk/errcheck v1.30.0 h1:ZIxNDAfAd4larXHTceoZP/dYPAB90dHg1OYhA2sVh
 github.com/kisielk/errcheck v1.30.0/go.mod h1:uiCAInmFuyOje4VDdbQSP9mgqf5gORYSXrDf19XilsI=
 github.com/versatile-sh/bench-engine v0.0.0-20261122065002-914bc71d0596 h1:0YwJEP/HROlLXNrq4fgAsYuJTf0Glo340NzH2uC81s4=
 github.com/versatile-sh/bench-engine v0.0.0-20261122065002-914bc71d0596/go.mod h1:0kW1FOa9LQK8gNyjds1dHGk0H9csfqYjdbwFBQDvd30=
-github.com/versatile-sh/vxc/kit v0.3.0 h1:okDzyHukkNHKSduIPar+uL2sJGqcSBHlvYEZ9T6sHxU=
+github.com/versatile-sh/vxc/kit v0.3.0 h1:XWDL5ZvIRFyUrggf/hwut2llx7+Dvb2dE9v6LxoDs8g=
 github.com/versatile-sh/vxc/kit v0.3.0/go.mod h1:BnO/crqb2mcq3pNEKQk+CiBBqu6vMYPhQxfsTwbjzSw=
 github.com/versatile-sh/vxc/lint v0.3.0 h1:THdk92iZsonV/tZIe0URlxkDDkqZzCKp85zyJeVHNII=
 github.com/versatile-sh/vxc/lint v0.3.0/go.mod h1:TYrGV3DDtznJ8k+ahHAkjdGSCYtEytYTdkj0dTF7ZO4=
