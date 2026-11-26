@@ -239,6 +239,9 @@ func corpusRoots(t *testing.T) []string {
 }
 
 func TestCorpusIsReportedAsUpstreamDoes(t *testing.T) {
+	if raceEnabled {
+		t.Skip("the full-corpus parity check is CPU-bound and runs past the race suite budget; the plain run keeps it")
+	}
 	roots := corpusRoots(t)
 	var files []string
 	for _, root := range roots {
