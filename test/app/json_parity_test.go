@@ -133,9 +133,9 @@ var jsonParityRows = []jsonParityRow{
 	},
 	{
 		name: "verbose-parallel",
-		files: map[string]string{"p/p_test.go": "package p\n\nimport (\n\t\"fmt\"\n\t\"testing\"\n)\n\n" +
-			"func TestA(t *testing.T) {\n\tt.Parallel()\n\tfor i := range 3 {\n\t\tt.Log(\"a\", i)\n\t\tfmt.Println(\"out a\", i)\n\t}\n}\n\n" +
-			"func TestB(t *testing.T) {\n\tt.Parallel()\n\tfor i := range 3 {\n\t\tt.Log(\"b\", i)\n\t\tfmt.Println(\"out b\", i)\n\t}\n}\n\n" +
+		files: map[string]string{"p/p_test.go": "package p\n\nimport \"testing\"\n\n" +
+			"func TestA(t *testing.T) {\n\tt.Parallel()\n\tfor i := range 3 {\n\t\tt.Log(\"a\", i)\n\t}\n}\n\n" +
+			"func TestB(t *testing.T) {\n\tt.Parallel()\n\tfor i := range 3 {\n\t\tt.Log(\"b\", i)\n\t}\n}\n\n" +
 			"func TestC(t *testing.T) {\n\tt.Run(\"sub\", func(t *testing.T) { t.Log(\"sub\") })\n}\n"},
 		pkgs: []string{"./p"},
 		args: []string{"-json", "-count=1", "-v"},

@@ -228,3 +228,29 @@ func TestASummaryHitNeedsNoStoredOutputAndAJSONHitWithoutItRunsAgain(t *testing.
 		t.Fatalf("a -json rerun whose output is gone must run the package again: code %d out %q err %q", code, out, errOut)
 	}
 }
+
+func TestAFailingTracedTestRunsOnceAndKeepsItsFailure(t *testing.T) {
+	env(t)
+	if _, err := spawntrace.Run(exec.Command("true"), nil); testing.Short() || errors.Is(err, spawntrace.ErrUnsupported) {
+		t.Skip("ptrace unavailable here")
+	}
+	counter := filepath.Join(t.TempDir(), "runs")
+	t.Setenv("VXTEST_COUNTER", counter)
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod": "module example.com/f\n\ngo 1.22\n",
+		"f/f.go": "package f\n",
+		"f/f_test.go": "package f\n\nimport (\n\t\"os\"\n\t\"os/exec\"\n\t\"testing\"\n)\n\nfunc TestFails(t *testing.T) {\n\t_ = exec.Command(\"true\").Run()\n" +
+			"\tfh, err := os.OpenFile(os.Getenv(\"VXTEST_COUNTER\"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\t_, _ = fh.WriteString(\"x\\n\")\n\t_ = fh.Close()\n\tt.Fatal(\"red\")\n}\n",
+	})
+	git(t, dir, "init", "-q", "-b", "main")
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-q", "-m", "base")
+	code, out, errOut := run(t, dir, "-all", "-cache", t.TempDir())
+	if code == 0 || !strings.Contains(out, "FAIL") {
+		t.Fatalf("code %d out %q err %q: the failure must reach the caller", code, out, errOut)
+	}
+	if b, err := os.ReadFile(counter); err != nil || string(b) != "x\n" {
+		t.Fatalf("the failing test ran %q times (err %v), want once", b, err)
+	}
+}

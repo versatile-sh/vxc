@@ -8,8 +8,12 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
+	"strconv"
+	"syscall"
 	"testing"
+	"time"
 )
 
 func fixture(t *testing.T) string {
@@ -133,4 +137,45 @@ func TestRunDoesNotRunTheCommandOnceTracingIsDisabled(t *testing.T) {
 	if _, err := os.Stat(marker); err == nil {
 		t.Fatal("the command ran")
 	}
+}
+
+func TestTraceReturnsItsThreadToTheScheduler(t *testing.T) {
+	sleeper := exec.Command("sleep", "60")
+	sleeper.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGKILL}
+	started := make(chan error, 1)
+	go func() {
+		runtime.LockOSThread()
+		err := sleeper.Start()
+		runtime.UnlockOSThread()
+		attached, done := make(chan error, 1), make(chan result, 1)
+		trace(0, 0, nil, attached, make(chan struct{}), done)
+		started <- err
+	}()
+	if err := <-started; err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_ = sleeper.Process.Kill()
+		_ = sleeper.Wait()
+	}()
+	for range 20 {
+		cmd := exec.Command("true")
+		if _, err := Run(cmd, nil); errors.Is(err, ErrUnsupported) {
+			break
+		}
+	}
+	time.Sleep(50 * time.Millisecond)
+	if !running(t, sleeper.Process.Pid) {
+		t.Fatal("a child started from the tracer's thread died with it")
+	}
+}
+
+func running(t *testing.T, pid int) bool {
+	t.Helper()
+	b, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/stat")
+	if err != nil {
+		return false
+	}
+	state := b[bytes.LastIndexByte(b, ')')+2]
+	return state != 'Z' && state != 'X'
 }

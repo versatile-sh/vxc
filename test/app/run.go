@@ -287,7 +287,7 @@ func runMissed(ctx context.Context, conv func() (string, error), dir string, o o
 				dst := filepath.Join(bins, strconv.Itoa(n))
 				var mu sync.Mutex
 				sent := map[int]bool{}
-				send := func(p *load.Package) {
+				send := func(p *load.Package, dst string) {
 					mu.Lock()
 					defer mu.Unlock()
 					if i := at[p]; !sent[i] {
@@ -303,31 +303,43 @@ func runMissed(ctx context.Context, conv func() (string, error), dir string, o o
 				if os.MkdirAll(dst, 0o750) == nil {
 					stop = watchDir(dst, func(name string) {
 						if p, ok := names[name]; ok {
-							send(p)
+							send(p, dst)
 						}
 					})
 				}
-				graph := o.actionGraph()
-				args := slices.Concat([]string{"test", "-c", "-o", dst + string(filepath.Separator)}, graph.flag, rf.build(), ldflags, importPaths(batch))
-				cmd := exec.CommandContext(ctx, "go", args...)
-				cmd.Dir, cmd.Stderr, cmd.Env = dir, io.Discard, append(os.Environ(), o.cacheProgEnv()...)
-				runErr := proc.Run(cmd)
-				graph.record(o.tr, cmd.ProcessState, trace.Go)
+				batchErr, runErr := compileTests(ctx, dir, o, rf, ldflags, dst, batch)
 				stop()
 				var rest []*load.Package
 				for name, p := range names {
 					if _, err := os.Stat(filepath.Join(dst, name)); runErr == nil || err == nil {
-						send(p)
+						send(p, dst)
 						continue
 					}
 					rest = append(rest, p)
 				}
-				if len(rest) > 0 {
-					slices.SortFunc(rest, func(a, b *load.Package) int { return at[a] - at[b] })
-					if goTest(ctx, dir, o, importPaths(rest), out, stderr) != 0 {
+				slices.SortFunc(rest, func(a, b *load.Package) int { return at[a] - at[b] })
+				var unbuilt []*load.Package
+				recovered := false
+				for _, p := range rest {
+					one := filepath.Join(dst, "r"+strconv.Itoa(at[p]))
+					if os.MkdirAll(one, 0o750) == nil {
+						_, _ = compileTests(ctx, dir, o, rf, ldflags, one, []*load.Package{p})
+						if fileExists(filepath.Join(one, execName(p.ImportPath)+".test")) {
+							send(p, one)
+							recovered = true
+							continue
+						}
+					}
+					unbuilt = append(unbuilt, p)
+				}
+				if recovered && batchErr != "" {
+					fmt.Fprintln(stderr, "vxtest: warning: go test -c:", batchErr)
+				}
+				if len(unbuilt) > 0 {
+					if goTest(ctx, dir, o, importPaths(unbuilt), out, stderr) != 0 {
 						failed.Store(true)
 					}
-					for _, p := range rest {
+					for _, p := range unbuilt {
 						done(p, outcome{})
 					}
 				}
@@ -363,6 +375,22 @@ func runMissed(ctx context.Context, conv func() (string, error), dir string, o o
 		fmt.Fprintln(stderr, "vxtest: warning: cost book:", err)
 	}
 	return failed.Load(), nil
+}
+
+func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflags []string, dst string, pkgs []*load.Package) (string, error) {
+	graph := o.actionGraph()
+	args := slices.Concat([]string{"test", "-c", "-o", dst + string(filepath.Separator)}, graph.flag, rf.build(), ldflags, importPaths(pkgs))
+	var stderr bytes.Buffer
+	cmd := exec.CommandContext(ctx, "go", args...)
+	cmd.Dir, cmd.Stderr, cmd.Env = dir, &stderr, append(os.Environ(), o.cacheProgEnv()...)
+	err := proc.Run(cmd)
+	graph.record(o.tr, cmd.ProcessState, trace.Go)
+	return strings.TrimSpace(stderr.String()), err
+}
+
+func fileExists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
 }
 
 func runOne(ctx context.Context, conv func() (string, error), store resultcache.Results, book *cost.Book, tr *trace.Trace, keys, recs map[string]cache.Key, sp tracing, alt cache.Key, p *load.Package, bin string, rf goFlags, stderr io.Writer) outcome {
@@ -440,7 +468,7 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 		out.Reset()
 		start = time.Now()
 		cmd, runErr = converted(exec.CommandContext(ctx, convPath, "-t", "-p", p.ImportPath), newCmd, p.ImportPath, &out, run, plain, killNote)
-		if runErr == nil || !traced {
+		if runErr == nil || !traced || spawned.Complete {
 			break
 		}
 		traced, run = false, plain
