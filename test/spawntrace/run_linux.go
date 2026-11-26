@@ -246,6 +246,7 @@ type tracer struct {
 
 func trace(pid, tid int, roots []string, attached chan<- error, rootGone chan<- struct{}, done chan<- result) {
 	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
 	if _, _, e := unix.Syscall6(unix.SYS_PTRACE, unix.PTRACE_SEIZE, uintptr(tid), 0, ptraceOpts, 0, 0); e != 0 {
 		attached <- e
 		close(rootGone)
@@ -259,6 +260,7 @@ func trace(pid, tid int, roots []string, attached chan<- error, rootGone chan<- 
 	delete(t.live, tid)
 	close(rootGone)
 	t.drain()
+	t.reap()
 	done <- t.result()
 }
 
@@ -312,6 +314,19 @@ func (t *tracer) drain() {
 		time.Sleep(drainTick)
 	}
 	t.complete = t.complete && len(t.live) == 0
+}
+
+func (t *tracer) reap() {
+	for p := range t.live {
+		_ = unix.Kill(p, unix.SIGKILL)
+		var ws unix.WaitStatus
+		for {
+			if _, err := unix.Wait4(p, &ws, unix.WALL, nil); !errors.Is(err, unix.EINTR) {
+				break
+			}
+		}
+		delete(t.live, p)
+	}
 }
 
 func peek() (pid int, code int32, err error) {
