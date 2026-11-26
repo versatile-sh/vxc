@@ -1,0 +1,5 @@
+ST1001 conf/conf.go:4:2..43: "should not use dot imports" category="" url=""
+ST1001 conf/conf.go:5:2..52: "should not use dot imports" category="" url=""
+ST1001 conf/conf.go:6:2..65: "should not use dot imports" category="" url=""
+ST1001 shapes/shapes.go:4:2..45: "should not use dot imports" category="" url=""
+ST1001 shapes/shapes.go:5:2..54: "should not use dot imports" category="" url=""

@@ -264,7 +264,10 @@ func unsimplified(t *testing.T, dir string) {
 	}
 }
 
-var diagNote = regexp.MustCompile("diag\\((re)?(`[^`]*`|\"(?:[^\"\\\\]|\\\\.)*\")\\)")
+var (
+	diagNote = regexp.MustCompile("diag\\s*\\((re)?(`[^`]*`|\"(?:[^\"\\\\]|\\\\.)*\")\\)")
+	diagCall = regexp.MustCompile(`diag\s*\(`)
+)
 
 type expectation struct {
 	text    string
@@ -298,12 +301,12 @@ func expectations(t *testing.T, dir string) map[line][]expectation {
 			return err
 		}
 		for i, text := range strings.Split(string(src), "\n") {
-			_, notes, found := strings.Cut(text, "//@ ")
+			_, notes, found := strings.Cut(text, "//@")
 			if !found {
 				continue
 			}
 			ms := diagNote.FindAllStringSubmatch(notes, -1)
-			if len(ms) != strings.Count(notes, "diag(") {
+			if len(ms) != len(diagCall.FindAllString(notes, -1)) {
 				t.Fatalf("%s:%d: an expectation this test cannot read: %s", path, i+1, notes)
 			}
 			for _, m := range ms {
@@ -440,9 +443,14 @@ func machineIndependent(s, dir string) string {
 
 func (f fixture) compare(t *testing.T, pairs []pair) map[string]*verdict {
 	t.Helper()
+	return f.compareAs(t, pairs, f.set == "upstream")
+}
+
+func (f fixture) compareAs(t *testing.T, pairs []pair, annotate bool) map[string]*verdict {
+	t.Helper()
 	dir := f.module(t)
 	verdicts, res := compare(t, dir, loader(dir), pairs)
-	if f.set == "upstream" && slices.ContainsFunc(pairs, func(p pair) bool { return p.want == hosted[f.check] }) {
+	if annotate && slices.ContainsFunc(pairs, func(p pair) bool { return p.want == hosted[f.check] }) {
 		annotated(t, dir, f.check, res)
 	}
 	for _, v := range verdicts {

@@ -6,6 +6,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"slices"
 	"sort"
 
 	"golang.org/x/tools/go/analysis"
@@ -22,7 +23,7 @@ var Analyzer = &analysis.Analyzer{
 	Doc:      "Omit redundant type from variable declaration",
 	URL:      "https://staticcheck.dev/docs/checks/#QF1011",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
-	Run:      run,
+	Run:      func(pass *analysis.Pass) (any, error) { return Redundant(pass, "could", true) },
 }
 
 func topLevel(f *ast.File, decl *ast.GenDecl) bool {
@@ -30,7 +31,12 @@ func topLevel(f *ast.File, decl *ast.GenDecl) bool {
 	return i < len(f.Decls) && f.Decls[i] == ast.Decl(decl)
 }
 
-func run(pass *analysis.Pass) (any, error) {
+// Redundant is staticcheck's RedundantTypeInDeclarationChecker, reporting with verb; unless helpful, it skips packages
+// importing syscall or unsafe, blank names, named constants not predeclared and untyped values that are no literal.
+func Redundant(pass *analysis.Pass, verb string, helpful bool) (any, error) {
+	if !helpful && slices.ContainsFunc(pass.Pkg.Imports(), func(p *types.Package) bool { return p.Path() == "syscall" || p.Path() == "unsafe" }) {
+		return nil, nil
+	}
 	info := pass.TypesInfo
 	r := check.NewReporter(pass)
 	eval := func(expr ast.Expr) types.TypeAndValue {
@@ -58,7 +64,10 @@ func run(pass *analysis.Pass) (any, error) {
 				continue
 			}
 			lhs := info.TypeOf(spec.Type)
-			for _, v := range spec.Values {
+			for i, v := range spec.Values {
+				if !helpful && spec.Names[i].Name == "_" {
+					continue specs
+				}
 				if !types.Identical(lhs, info.TypeOf(v)) {
 					continue specs
 				}
@@ -69,11 +78,26 @@ func run(pass *analysis.Pass) (any, error) {
 					}
 				}
 				tv := eval(v)
-				if b, ok := types.Unalias(tv.Type).(*types.Basic); ok && b.Info()&types.IsUntyped != 0 && lhs != types.Default(b) {
+				b, ok := types.Unalias(tv.Type).(*types.Basic)
+				if !ok || b.Info()&types.IsUntyped == 0 {
+					continue
+				}
+				if lhs != types.Default(b) {
 					continue specs
 				}
+				switch v := v.(type) {
+				case *ast.Ident:
+					if info.ObjectOf(v).Pkg() != nil && !helpful {
+						continue specs
+					}
+				case *ast.BasicLit:
+				default:
+					if !helpful {
+						continue specs
+					}
+				}
 			}
-			r.ReportHandwritten(spec.Type, fmt.Sprintf("could omit type %s from declaration; it will be inferred from the right-hand side", check.Render(pass.Fset, spec.Type)),
+			r.ReportHandwritten(spec.Type, fmt.Sprintf("%s omit type %s from declaration; it will be inferred from the right-hand side", verb, check.Render(pass.Fset, spec.Type)),
 				analysis.SuggestedFix{Message: "Remove redundant type", TextEdits: []analysis.TextEdit{{Pos: spec.Type.Pos(), End: spec.Type.End()}}})
 		}
 	})

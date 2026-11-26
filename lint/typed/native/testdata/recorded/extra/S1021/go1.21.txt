@@ -10,6 +10,7 @@ S1021 shapes/shapes.go:71:2..872: "should merge variable declaration with assign
 ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
 ST1000 shapes/moved.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
 ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
+ST1023 shapes/shapes.go:15:8..169: "should omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [shapes/shapes.go:15:8..169 -> ""]
 unparam shapes/shapes.go:5:20..0: "decls - y is unused" category="" url=""
 wastedassign shapes/shapes.go:11:2..0: "assigned to d, but reassigned without using the value" category="" url=""
 wastedassign shapes/shapes.go:15:6..0: "assigned to g, but reassigned without using the value" category="" url=""

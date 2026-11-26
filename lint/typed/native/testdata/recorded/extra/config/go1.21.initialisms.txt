@@ -1,0 +1,85 @@
+ST1001 a/a.go:6:2..53: "should not use dot imports" category="" url=""
+ST1001 a/a.go:7:2..62: "should not use dot imports" category="" url=""
+ST1001 a/b/b.go:6:2..53: "should not use dot imports" category="" url=""
+ST1001 a/b/b.go:7:2..62: "should not use dot imports" category="" url=""
+ST1001 a/b/c/c.go:6:2..53: "should not use dot imports" category="" url=""
+ST1001 a/b/c/c.go:7:2..62: "should not use dot imports" category="" url=""
+ST1001 d/d.go:6:2..53: "should not use dot imports" category="" url=""
+ST1001 d/d.go:7:2..62: "should not use dot imports" category="" url=""
+ST1001 e/e.go:6:2..53: "should not use dot imports" category="" url=""
+ST1001 e/e.go:7:2..62: "should not use dot imports" category="" url=""
+ST1001 f/f.go:6:2..53: "should not use dot imports" category="" url=""
+ST1001 f/f.go:7:2..62: "should not use dot imports" category="" url=""
+ST1001 g/g.go:6:2..53: "should not use dot imports" category="" url=""
+ST1001 g/g.go:7:2..62: "should not use dot imports" category="" url=""
+ST1001 h/h.go:6:2..53: "should not use dot imports" category="" url=""
+ST1001 h/h.go:7:2..62: "should not use dot imports" category="" url=""
+ST1001 moved/moved.go:7:2..84: "should not use dot imports" category="" url=""
+ST1001 moved/moved.go:8:2..93: "should not use dot imports" category="" url=""
+ST1001 root/root.go:6:2..56: "should not use dot imports" category="" url=""
+ST1001 root/root.go:7:2..65: "should not use dot imports" category="" url=""
+ST1003 a/a.go:10:13..84: "var myRoot should be myROOT" category="" url=""
+ST1003 a/a.go:10:21..93: "var fooRoot should be fooROOT" category="" url=""
+ST1003 a/a.go:10:5..76: "var rootId should be rootID" category="" url=""
+ST1003 a/b/b.go:10:13..84: "var myRoot should be myROOT" category="" url=""
+ST1003 a/b/b.go:10:21..93: "var fooRoot should be fooROOT" category="" url=""
+ST1003 a/b/b.go:10:5..76: "var rootId should be rootID" category="" url=""
+ST1003 a/b/c/c.go:10:13..84: "var myRoot should be myROOT" category="" url=""
+ST1003 a/b/c/c.go:10:21..93: "var fooRoot should be fooROOT" category="" url=""
+ST1003 a/b/c/c.go:10:5..76: "var rootId should be rootID" category="" url=""
+ST1003 d/d.go:10:13..84: "var myRoot should be myROOT" category="" url=""
+ST1003 d/d.go:10:21..93: "var fooRoot should be fooROOT" category="" url=""
+ST1003 d/d.go:10:5..76: "var rootId should be rootID" category="" url=""
+ST1003 e/e.go:10:13..84: "var myRoot should be myROOT" category="" url=""
+ST1003 e/e.go:10:21..93: "var fooRoot should be fooROOT" category="" url=""
+ST1003 e/e.go:10:5..76: "var rootId should be rootID" category="" url=""
+ST1003 f/f.go:10:13..84: "var myRoot should be myROOT" category="" url=""
+ST1003 f/f.go:10:21..93: "var fooRoot should be fooROOT" category="" url=""
+ST1003 f/f.go:10:5..76: "var rootId should be rootID" category="" url=""
+ST1003 g/g.go:10:13..84: "var myRoot should be myROOT" category="" url=""
+ST1003 g/g.go:10:21..93: "var fooRoot should be fooROOT" category="" url=""
+ST1003 g/g.go:10:5..76: "var rootId should be rootID" category="" url=""
+ST1003 h/h.go:10:13..84: "var myRoot should be myROOT" category="" url=""
+ST1003 h/h.go:10:21..93: "var fooRoot should be fooROOT" category="" url=""
+ST1003 h/h.go:10:5..76: "var rootId should be rootID" category="" url=""
+ST1003 h/h_test.go:8:13..66: "var testRoot should be testROOT" category="" url=""
+ST1003 h/h_test.go:8:5..56: "var testId should be testID" category="" url=""
+ST1003 moved/conf/conf.go:3:5..26: "var movedId should be movedID" category="" url=""
+ST1003 moved/moved.go:11:13..115: "var myRoot should be myROOT" category="" url=""
+ST1003 moved/moved.go:11:21..124: "var fooRoot should be fooROOT" category="" url=""
+ST1003 moved/moved.go:11:5..107: "var rootId should be rootID" category="" url=""
+ST1003 root/root.go:10:13..87: "var myRoot should be myROOT" category="" url=""
+ST1003 root/root.go:10:21..96: "var fooRoot should be fooROOT" category="" url=""
+ST1003 root/root.go:10:5..79: "var rootId should be rootID" category="" url=""
+ST1013 a/a.go:13:31..225: "should use constant http.StatusTeapot instead of numeric literal 418" category="" url="" fix "Use http.StatusTeapot instead of 418" [a/a.go:13:31..225 -> "http.StatusTeapot"]
+ST1013 a/a.go:16:21..300: "should use constant http.StatusCreated instead of numeric literal 201" category="" url="" fix "Use http.StatusCreated instead of 201" [a/a.go:16:21..300 -> "http.StatusCreated"]
+ST1013 a/a.go:17:27..331: "should use constant http.StatusMovedPermanently instead of numeric literal 301" category="" url="" fix "Use http.StatusMovedPermanently instead of 301" [a/a.go:17:27..331 -> "http.StatusMovedPermanently"]
+ST1013 a/b/b.go:13:31..225: "should use constant http.StatusTeapot instead of numeric literal 418" category="" url="" fix "Use http.StatusTeapot instead of 418" [a/b/b.go:13:31..225 -> "http.StatusTeapot"]
+ST1013 a/b/b.go:16:21..300: "should use constant http.StatusCreated instead of numeric literal 201" category="" url="" fix "Use http.StatusCreated instead of 201" [a/b/b.go:16:21..300 -> "http.StatusCreated"]
+ST1013 a/b/b.go:17:27..331: "should use constant http.StatusMovedPermanently instead of numeric literal 301" category="" url="" fix "Use http.StatusMovedPermanently instead of 301" [a/b/b.go:17:27..331 -> "http.StatusMovedPermanently"]
+ST1013 a/b/c/c.go:13:31..225: "should use constant http.StatusTeapot instead of numeric literal 418" category="" url="" fix "Use http.StatusTeapot instead of 418" [a/b/c/c.go:13:31..225 -> "http.StatusTeapot"]
+ST1013 a/b/c/c.go:16:21..300: "should use constant http.StatusCreated instead of numeric literal 201" category="" url="" fix "Use http.StatusCreated instead of 201" [a/b/c/c.go:16:21..300 -> "http.StatusCreated"]
+ST1013 a/b/c/c.go:17:27..331: "should use constant http.StatusMovedPermanently instead of numeric literal 301" category="" url="" fix "Use http.StatusMovedPermanently instead of 301" [a/b/c/c.go:17:27..331 -> "http.StatusMovedPermanently"]
+ST1013 d/d.go:13:31..225: "should use constant http.StatusTeapot instead of numeric literal 418" category="" url="" fix "Use http.StatusTeapot instead of 418" [d/d.go:13:31..225 -> "http.StatusTeapot"]
+ST1013 d/d.go:16:21..300: "should use constant http.StatusCreated instead of numeric literal 201" category="" url="" fix "Use http.StatusCreated instead of 201" [d/d.go:16:21..300 -> "http.StatusCreated"]
+ST1013 d/d.go:17:27..331: "should use constant http.StatusMovedPermanently instead of numeric literal 301" category="" url="" fix "Use http.StatusMovedPermanently instead of 301" [d/d.go:17:27..331 -> "http.StatusMovedPermanently"]
+ST1013 e/e.go:13:31..225: "should use constant http.StatusTeapot instead of numeric literal 418" category="" url="" fix "Use http.StatusTeapot instead of 418" [e/e.go:13:31..225 -> "http.StatusTeapot"]
+ST1013 e/e.go:16:21..300: "should use constant http.StatusCreated instead of numeric literal 201" category="" url="" fix "Use http.StatusCreated instead of 201" [e/e.go:16:21..300 -> "http.StatusCreated"]
+ST1013 e/e.go:17:27..331: "should use constant http.StatusMovedPermanently instead of numeric literal 301" category="" url="" fix "Use http.StatusMovedPermanently instead of 301" [e/e.go:17:27..331 -> "http.StatusMovedPermanently"]
+ST1013 f/f.go:13:31..225: "should use constant http.StatusTeapot instead of numeric literal 418" category="" url="" fix "Use http.StatusTeapot instead of 418" [f/f.go:13:31..225 -> "http.StatusTeapot"]
+ST1013 f/f.go:16:21..300: "should use constant http.StatusCreated instead of numeric literal 201" category="" url="" fix "Use http.StatusCreated instead of 201" [f/f.go:16:21..300 -> "http.StatusCreated"]
+ST1013 f/f.go:17:27..331: "should use constant http.StatusMovedPermanently instead of numeric literal 301" category="" url="" fix "Use http.StatusMovedPermanently instead of 301" [f/f.go:17:27..331 -> "http.StatusMovedPermanently"]
+ST1013 g/g.go:13:31..225: "should use constant http.StatusTeapot instead of numeric literal 418" category="" url="" fix "Use http.StatusTeapot instead of 418" [g/g.go:13:31..225 -> "http.StatusTeapot"]
+ST1013 g/g.go:16:21..300: "should use constant http.StatusCreated instead of numeric literal 201" category="" url="" fix "Use http.StatusCreated instead of 201" [g/g.go:16:21..300 -> "http.StatusCreated"]
+ST1013 g/g.go:17:27..331: "should use constant http.StatusMovedPermanently instead of numeric literal 301" category="" url="" fix "Use http.StatusMovedPermanently instead of 301" [g/g.go:17:27..331 -> "http.StatusMovedPermanently"]
+ST1013 h/h.go:13:31..225: "should use constant http.StatusTeapot instead of numeric literal 418" category="" url="" fix "Use http.StatusTeapot instead of 418" [h/h.go:13:31..225 -> "http.StatusTeapot"]
+ST1013 h/h.go:16:21..300: "should use constant http.StatusCreated instead of numeric literal 201" category="" url="" fix "Use http.StatusCreated instead of 201" [h/h.go:16:21..300 -> "http.StatusCreated"]
+ST1013 h/h.go:17:27..331: "should use constant http.StatusMovedPermanently instead of numeric literal 301" category="" url="" fix "Use http.StatusMovedPermanently instead of 301" [h/h.go:17:27..331 -> "http.StatusMovedPermanently"]
+ST1013 h/h_test.go:11:23..124: "should use constant http.StatusTeapot instead of numeric literal 418" category="" url="" fix "Use http.StatusTeapot instead of 418" [h/h_test.go:11:23..124 -> "http.StatusTeapot"]
+ST1013 h/h_test.go:12:23..151: "should use constant http.StatusMovedPermanently instead of numeric literal 301" category="" url="" fix "Use http.StatusMovedPermanently instead of 301" [h/h_test.go:12:23..151 -> "http.StatusMovedPermanently"]
+ST1013 moved/moved.go:14:31..256: "should use constant http.StatusTeapot instead of numeric literal 418" category="" url="" fix "Use http.StatusTeapot instead of 418" [moved/moved.go:14:31..256 -> "http.StatusTeapot"]
+ST1013 moved/moved.go:17:21..331: "should use constant http.StatusCreated instead of numeric literal 201" category="" url="" fix "Use http.StatusCreated instead of 201" [moved/moved.go:17:21..331 -> "http.StatusCreated"]
+ST1013 moved/moved.go:18:27..362: "should use constant http.StatusMovedPermanently instead of numeric literal 301" category="" url="" fix "Use http.StatusMovedPermanently instead of 301" [moved/moved.go:18:27..362 -> "http.StatusMovedPermanently"]
+ST1013 root/root.go:13:31..228: "should use constant http.StatusTeapot instead of numeric literal 418" category="" url="" fix "Use http.StatusTeapot instead of 418" [root/root.go:13:31..228 -> "http.StatusTeapot"]
+ST1013 root/root.go:16:21..303: "should use constant http.StatusCreated instead of numeric literal 201" category="" url="" fix "Use http.StatusCreated instead of 201" [root/root.go:16:21..303 -> "http.StatusCreated"]
+ST1013 root/root.go:17:27..334: "should use constant http.StatusMovedPermanently instead of numeric literal 301" category="" url="" fix "Use http.StatusMovedPermanently instead of 301" [root/root.go:17:27..334 -> "http.StatusMovedPermanently"]

@@ -14,6 +14,7 @@ ST1000 blank/main.go:1:1..13: "at least one file in a package should have a pack
 ST1000 custom_exclude/main.go:1:1..23: "at least one file in a package should have a package comment" category="" url=""
 ST1003 custom_exclude/main.go:1:9..23: "should not use underscores in package names" category="" url=""
 ST1019 a/main.go:10:2..181: "package \"math/rand\" is being imported more than once" category="" url="" related a/main.go:11:2..200 "other import of \"math/rand\""
+ST1021 custom_exclude/main.go:3:1..48: "comment on exported type ErrorMakerInterface should be of the form \"ErrorMakerInterface ...\" (with optional leading article)" category="" url=""
 errcheck a/main.go:100:26..0: "Error return value is not checked" category="" url=""
 errcheck a/main.go:104:20..0: "Error return value is not checked" category="" url=""
 errcheck a/main.go:106:25..0: "Error return value is not checked" category="" url=""
