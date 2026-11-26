@@ -186,16 +186,17 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	filter, filterBodies := newFilter(cfg, chosen, *ignoreNolint, led)
 	delegated := both(startDelegate(context.Background(), deleg, root), startFormat(t.Format, deleg, root))
 	var res service.Result
+	judged := judging(cfg) && !*ignoreNolint
 	if len(chosen) > 0 || len(analyzers) == 0 || judging(cfg) {
 		var results *cache.Run
-		if !*noCache && !judging(cfg) {
-			results = openCache(cacheRun{dir: tf.cacheDir, root: root, modRoot: modRoot, modPath: mod, build: build, shallow: shallow, ignoreNolint: *ignoreNolint, physical: *physical, reportGenerated: generated == "disable", cfg: cfg, chosen: chosen}, errOut)
+		if !*noCache {
+			results = openCache(cacheRun{dir: tf.cacheDir, root: root, modRoot: modRoot, modPath: mod, build: build, shallow: shallow, ignoreNolint: *ignoreNolint, judged: judged, physical: *physical, reportGenerated: generated == "disable", cfg: cfg, chosen: chosen}, errOut)
 		}
 		var clock port.Clock
 		if *timings {
 			clock = time.Now
 		}
-		res = service.LintFeed(feed, service.Options{Clock: clock, Rules: chosen, Load: build.Load, LoadInto: build.LoadInto, Workers: *workers, Module: golang.Module{Root: modRoot, Path: mod}, Filter: filter, FilterBodies: filterBodies, Shallow: true, ParseAllBodies: !shallow, Physical: *physical, FailUnreadable: *failUnreadable, ReportGenerated: generated == "disable", Cache: results})
+		res = service.LintFeed(feed, service.Options{Clock: clock, Rules: chosen, Load: build.Load, LoadInto: build.LoadInto, Workers: *workers, Module: golang.Module{Root: modRoot, Path: mod}, Filter: filter, FilterBodies: filterBodies, Shallow: true, ParseAllBodies: !shallow, Physical: *physical, FailUnreadable: *failUnreadable, ReportGenerated: generated == "disable", Cache: results, Judged: judged})
 		closeCache(results, errOut)
 	} else {
 		feed(func(string) { res.Files++ })

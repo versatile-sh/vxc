@@ -87,6 +87,7 @@ type cacheRun struct {
 	dir, root, modRoot, modPath string
 	build                       *golang.Build
 	shallow, ignoreNolint       bool
+	judged                      bool
 	physical, reportGenerated   bool
 	cfg                         *rules.Config
 	chosen                      []port.SyntaxRule
@@ -126,7 +127,7 @@ func beginCache(c cacheRun) (*cache.Run, error) {
 	if c.cfg != nil {
 		dirOf, settings = c.cfg.Dir, c.cfg.Settings
 	}
-	run := store.Begin(root, cache.SumOf([]byte(cacheSchema), binary[:], []byte(c.build.Key()), fmt.Append(nil, c.shallow, c.ignoreNolint, c.physical, c.reportGenerated),
+	run := store.Begin(root, cache.SumOf([]byte(cacheSchema), binary[:], []byte(c.build.Key()), fmt.Append(nil, c.shallow, c.ignoreNolint, c.judged, c.physical, c.reportGenerated),
 		[]byte(ruleNames(c.chosen)), []byte(c.modRoot), []byte(c.modPath), []byte(dirOf), fmt.Appendf(nil, "%#v", settings), []byte(cwd), []byte(c.cfg.ExclusionsKey())))
 	run.Context = fileContext(c.cfg, c.chosen)
 	return run, nil
