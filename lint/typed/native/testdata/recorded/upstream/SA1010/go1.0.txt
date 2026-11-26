@@ -1,0 +1,4 @@
+SA1000 checkStdlibUsageRegexpFindAll/checkStdlibUsageRegexpFindAll.go:11:21..201: "error parsing regexp: missing closing ): `foo(`" category="" url=""
+SA1010 checkStdlibUsageRegexpFindAll/checkStdlibUsageRegexpFindAll.go:11:42..217: "calling a FindAll method with n == 0 will return no results, did you mean -1?" category="" url=""
+SA1010 checkStdlibUsageRegexpFindAll/checkStdlibUsageRegexpFindAll.go:7:21..85: "calling a FindAll method with n == 0 will return no results, did you mean -1?" category="" url=""
+ST1000 checkStdlibUsageRegexpFindAll/checkStdlibUsageRegexpFindAll.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""

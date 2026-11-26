@@ -53,15 +53,25 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/s1038"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1039"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1040"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa1000"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa1001"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa1002"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa1003"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa1004"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa1005"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa1006"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa1007"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa1008"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa1010"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa1011"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa1012"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa1013"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa1014"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa1016"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa1019"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa1020"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa1024"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa1030"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa2000"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa2001"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa3000"
@@ -91,6 +101,8 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/sa5003"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa5004"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa5008"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa5009"
+	"github.com/versatile-sh/vxc/lint/typed/native/sa6000"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa6003"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa6005"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa6006"
@@ -170,15 +182,25 @@ var Checks = []*analysis.Analyzer{
 	s1038.Analyzer,
 	s1039.Analyzer,
 	s1040.Analyzer,
+	sa1000.Analyzer,
 	sa1001.Analyzer,
+	sa1002.Analyzer,
+	sa1003.Analyzer,
 	sa1004.Analyzer,
 	sa1005.Analyzer,
 	sa1006.Analyzer,
+	sa1007.Analyzer,
 	sa1008.Analyzer,
+	sa1010.Analyzer,
+	sa1011.Analyzer,
 	sa1012.Analyzer,
 	sa1013.Analyzer,
+	sa1014.Analyzer,
 	sa1016.Analyzer,
 	sa1019.Analyzer,
+	sa1020.Analyzer,
+	sa1024.Analyzer,
+	sa1030.Analyzer,
 	sa2000.Analyzer,
 	sa2001.Analyzer,
 	sa3000.Analyzer,
@@ -208,6 +230,8 @@ var Checks = []*analysis.Analyzer{
 	sa5003.Analyzer,
 	sa5004.Analyzer,
 	sa5008.Analyzer,
+	sa5009.Analyzer,
+	sa6000.Analyzer,
 	sa6003.Analyzer,
 	sa6005.Analyzer,
 	sa6006.Analyzer,
@@ -237,6 +261,10 @@ var Checks = []*analysis.Analyzer{
 	st1023.Analyzer,
 	wastedassign.Analyzer,
 }
+
+// AwaitingFlip names the ported checks that read vxc's IR. They run hosted unless Levers.NativeIR is on, so that no
+// run builds staticcheck's IR and vxc's next to each other; the IR flip empties it.
+var AwaitingFlip = []string{"SA1000", "SA1002", "SA1003", "SA1007", "SA1010", "SA1011", "SA1014", "SA1020", "SA1024", "SA1030", "SA5009", "SA6000"}
 
 // Linter is a ported hosted linter: the analyzer with the default settings and Configure, which builds it from the
 // linters.settings entry its hosted analyzer reads.

@@ -1,0 +1,5 @@
+SA1007 CheckURLs/CheckURLs.go:7:12..78: "\":\" is not a valid URL: parse \":\": missing protocol scheme" category="" url=""
+ST1000 CheckURLs/CheckURLs.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+errcheck CheckURLs/CheckURLs.go:6:11..0: "Error return value of `url.Parse` is not checked" category="" url=""
+errcheck CheckURLs/CheckURLs.go:7:11..0: "Error return value of `url.Parse` is not checked" category="" url=""
+errcheck CheckURLs/CheckURLs.go:8:11..0: "Error return value of `url.Parse` is not checked" category="" url=""

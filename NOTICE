@@ -127,6 +127,14 @@ results changed for vxc's lint; the methods struct_, interface_ and var_ of the 
 interfaceType and varType; the unused declarations extentNode (with its Pos and End), printDomTreeDot and printDomTreeText
 removed; and lint.ExhaustiveTypeSwitch inlined as its panic.
 
+lint/typed/native/internal/callcheck, lint/typed/native/internal/knowledge and lint/typed/native/internal/printf are
+staticcheck's analysis/callcheck, knowledge (its argument indices, signatures and interfaces) and printf packages as vxc
+code, and lint/typed/native/ holds the call checks SA1000, SA1002, SA1003, SA1007, SA1010, SA1011, SA1014, SA1020, SA1024,
+SA1030, SA5009 and SA6000 ported on them and on lint/typed/native/ir, with their test data in
+lint/typed/native/testdata/upstream/ (one SA1030 file kept as .go.unsimplified), from honnef.co/go/tools v0.8.2 (MIT
+License, Copyright (c) 2016 Dominik Honnef). The code keeps staticcheck's logic and messages; callcheck collects the call
+sites of every check's rules in one pass instead of one walk per check, and the comments are removed.
+
 tools/vendor/honnef.co/go/tools/ is staticcheck, honnef.co/go/tools v0.8.2 (https://github.com/dominikh/go-tools, MIT
 License, Copyright (c) 2016 Dominik Honnef; its LICENSE and LICENSE-THIRD-PARTY are kept in that folder), without its
 tests, test data and commands, written by tools/vendor-staticcheck.sh, which applies the tools/staticcheck-*.patch files.
