@@ -138,11 +138,11 @@ xtools/testenv is new vxc code with the few functions of internal/testenv that t
 
 lint/typed/native/modernize/ holds the sub-analyzers of the modernize suite of golang.org/x/tools v0.52.0, the version that
 golangci-lint 2.15.0 pins (go/analysis/passes/modernize; BSD 3-Clause, Copyright 2009 The Go Authors;
-lint/typed/native/modernize/LICENSE), ported so far: any, errorsastype, forvar, mapsloop, minmax, newexpr, omitzero, plusbuild, rangeint, reflecttypefor, slicesclip, slicescontains, slicessort, stditerators,
-stringsbuilder, stringscutprefix, testingcontext and waitgroupgo, with the helpers of
-modernize.go they use, and lint/typed/native/modernize/testdata/src/, the upstream test data of those eighteen, unchanged. The code is
+lint/typed/native/modernize/LICENSE), ported so far: any, atomictypes, errorsastype, forvar, importcomment, mapsloop, minmax, newexpr, omitzero, plusbuild, rangeint, reflecttypeassert, reflecttypefor, slicesbackward, slicesclip, slicescontains, slicessort, stditerators,
+stringsbuilder, stringscutprefix, stringsseq, testingcontext, unsafefuncs and waitgroupgo, with the helpers of
+modernize.go they use, and lint/typed/native/modernize/testdata/src/, the upstream test data of those twenty-four, unchanged. The code is
 unchanged except for the import paths (golang.org/x/tools/internal/ becomes lint/typed/native/internal/xtools/) and the
-comments, which are removed, and two conditions of minmax.go and rangeint.go rewritten by De Morgan's law with the same meaning; each file starts with `// Code generated from <module>@<version>/<file>; DO NOT EDIT.`, and
+comments, which are removed, two conditions of minmax.go and rangeint.go, one of atomictypes.go and one of unsafefuncs.go rewritten by De Morgan's law with the same meaning, and the strings.Title call of atomictypes.go (deprecated) replaced by upper-casing the first byte of the same basic type name; each file starts with `// Code generated from <module>@<version>/<file>; DO NOT EDIT.`, and
 doc.txt is doc.go of upstream, embedded as it was.
 lint/typed/native/modernize/internal/xtools/ holds the v0.52.0 copies of the x/tools internals those files import that differ from v0.53.0
 (analysis/analyzerutil, analysis/typeindex, astutil, cursorutil, refactor, typeparams, typesinternal and typesinternal/typeindex; BSD 3-Clause, LICENSE and PATENTS
