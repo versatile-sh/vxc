@@ -42,6 +42,7 @@ errcheck shapes/shapes.go:40:19..0: "Error return value of `io.WriteString` is n
 errcheck shapes/shapes.go:41:16..0: "Error return value of `io.WriteString` is not checked" category="" url=""
 errcheck shapes/shapes.go:42:16..0: "Error return value of `io.WriteString` is not checked" category="" url=""
 errcheck shapes/shapes.go:47:16..0: "Error return value of `io.WriteString` is not checked" category="" url=""
+unconvert shapes/shapes.go:30:26..0: "unnecessary conversion" category="" url=""
 varnamelen shapes/shapes.go:21:13..0: "parameter name 'w' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:21:26..0: "parameter name 'b' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:21:36..0: "parameter name 'bs' is too short for the scope of its usage" category="" url=""

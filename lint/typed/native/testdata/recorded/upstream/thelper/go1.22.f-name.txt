@@ -1,0 +1,2 @@
+thelper f_name/f.go:112:21..0: "parameter *testing.F should have name f" category="" url=""
+thelper f_name/f.go:54:6..0: "parameter *testing.F should have name f" category="" url=""

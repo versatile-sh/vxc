@@ -1,0 +1,2 @@
+thelper tb_name/tb.go:112:21..0: "parameter testing.TB should have name tb" category="" url=""
+thelper tb_name/tb.go:54:6..0: "parameter testing.TB should have name tb" category="" url=""

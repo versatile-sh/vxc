@@ -17,7 +17,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
 | syntax linters | 8 | 39 | 0 | 0 | 0 | 47 |
-| typed linters | 8 | 54 | 0 | 0 | 6 | 68 |
+| typed linters | 11 | 51 | 0 | 0 | 6 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
 ## Table
@@ -32,7 +32,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | unused | 379 | hosted | `typed unused` | `honnef.co/go/tools` | v0.8.2 | MIT | C | TypesInfo |  |  | yes | golangci-lint settings read through `typed-options` |
 | errcheck | 319 | native | `typed errcheck` | `github.com/kisielk/errcheck` | v1.30.0 | MIT | C | TypesInfo |  |  | yes | golangci-lint settings read through `typed-options` |
 | misspell | 292 | native | `typed misspell` | `github.com/golangci/misspell` | v0.8.0 | MIT | A | Syntax |  |  |  | `mode`, `locale` (an unknown value is ignored), `extra-words` and `ignore-rules` read through `typed-options` |
-| unconvert | 260 | hosted | `typed unconvert` | `github.com/golangci/unconvert` | v0.0.0-20250410112200-a129a6e6413e | BSD-3-Clause | A | TypesInfo |  |  |  | `fast-math` and `safe` read through `typed-options` |
+| unconvert | 260 | native | `typed unconvert` | `github.com/golangci/unconvert` | v0.0.0-20250410112200-a129a6e6413e | BSD-3-Clause | A | TypesInfo |  |  |  | `fast-math` and `safe` read through `typed-options` |
 | goimports (formatter) | 249 | vxfmt | `vxfmt` | `golang.org/x/tools` | v0.52.0 | BSD-3-Clause | F | Syntax |  |  |  |  |
 | gofmt (formatter) | 224 | vxfmt | `vxfmt` | `github.com/golangci/gofmt` | v0.0.0-20260820135601-e84e05053792 | BSD-3-Clause | F | Syntax |  |  |  | with `-s` and `-r` |
 | revive | 218 | hosted | `typed revive` | `github.com/mgechev/revive` | v1.17.1 | MIT | C | Syntax |  |  |  | every rule with `rules` (`name`, `arguments`, `disabled`, `exclude`, `severity`), `enable-all-rules`, `enable-default-rules`, `confidence`, `directives`, `error-code`, `max-open-files`, `severity` and `warning-code` read through `typed-options`; findings as `rule: text` |
@@ -59,7 +59,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | testifylint | 106 | hosted | `typed testifylint` | `github.com/Antonboom/testifylint` | v1.6.4 | MIT | A | TypesInfo |  |  |  | all ten keys read through `typed-options`, each checker group with its own keys |
 | makezero | 104 | hosted | `typed makezero` | `github.com/ashanbrown/makezero/v2` | v2.2.1 | Apache-2.0 | A | TypesInfo |  |  |  | `always` read through `typed-options` |
 | prealloc | 104 | hosted | `typed prealloc` | `github.com/alexkohler/prealloc` | v1.1.0 | MIT | A | TypesInfo |  |  |  | `simple`, `range-loops` and `for-loops` read through `typed-options`; run through its `pkg.Check` entry point, the module root being a main package |
-| usetesting | 102 | hosted | `typed usetesting` | `github.com/ldez/usetesting` | v0.5.0 | Apache-2.0 | A | TypesInfo |  |  |  | all seven keys read through `typed-options`, with golangci-lint's defaults (`os-setenv` on) |
+| usetesting | 102 | native | `typed usetesting` | `github.com/ldez/usetesting` | v0.5.0 | Apache-2.0 | A | TypesInfo |  |  |  | all seven keys read through `typed-options`, with golangci-lint's defaults (`os-setenv` on) |
 | forbidigo | 99 | hosted | `typed forbidigo, forbid-call` | `github.com/ashanbrown/forbidigo/v2` | v2.3.1 | Apache-2.0 | A | TypesInfo |  |  |  | `forbid` (`pattern`, `pkg`, `msg`), `exclude-godoc-examples` and `analyze-types` read through `typed-options`; a `.golangci.yml` always runs the hosted forbidigo, the native `forbid-call` serves vxc's own config |
 | dogsled | 98 | native | `blank-assign` | `github.com/golangci/golangci-lint/v2 (in-tree)` | v2.15.0 | GPL-3.0 | T | Syntax |  |  |  | max-blank-identifiers (a negative value reports every assignment, as golangci-lint's run does); generated files follow exclusions.generated (lax, strict or disable), as for every native rule; upstream is GPL-3.0, so reimplemented from a black-box specification, not hosted |
 | predeclared | 92 | hosted | `typed predeclared` | `github.com/nishanths/predeclared` | v0.3.0 | BSD-3-Clause | A | TypesInfo |  |  |  | `ignore`, `qualified-name` and `mode` read through `typed-options`; its package-level flags are set under a lock, so two configurations never mix |
@@ -87,7 +87,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | loggercheck | 66 | hosted | `typed loggercheck` | `github.com/timonwong/loggercheck` | v0.13.0 | MIT | A | TypesInfo |  | yes |  | `kitlog`, `klog`, `logr`, `slog`, `zap`, `require-string-key`, `no-printf-like` and `rules` read through `typed-options` |
 | nilnesserr | 66 | hosted | `typed nilnesserr` | `github.com/alingse/nilnesserr` | v0.2.0 | MIT | A | TypesInfo |  | yes |  | no settings |
 | exptostd | 65 | hosted | `typed exptostd` | `github.com/ldez/exptostd` | v0.4.5 | Apache-2.0 | A | TypesInfo |  |  |  | no settings |
-| thelper | 65 | hosted | `typed thelper` | `github.com/kulti/thelper` | v0.7.1 | MIT | A | TypesInfo |  |  |  | the `first`, `name` and `begin` checks of `test`, `benchmark`, `tb` and `fuzz` read through `typed-options`; every check off is an error, as in golangci-lint |
+| thelper | 65 | native | `typed thelper` | `github.com/kulti/thelper` | v0.7.1 | MIT | A | TypesInfo |  |  |  | the `first`, `name` and `begin` checks of `test`, `benchmark`, `tb` and `fuzz` read through `typed-options`; every check off is an error, as in golangci-lint |
 | errchkjson | 64 | hosted | `typed errchkjson` | `github.com/breml/errchkjson` | v0.4.1 | MIT | A | TypesInfo |  |  |  | `check-error-free-encoding` and `report-no-exported` read through `typed-options` |
 | intrange | 61 | hosted | `typed intrange` | `github.com/ckaznocha/intrange` | v0.3.1 | MIT | A | TypesInfo |  |  |  |  |
 | promlinter | 61 | hosted | `typed promlinter` | `github.com/yeya24/promlinter` | v0.3.0 | Apache-2.0 | A | Syntax |  |  |  | `strict` and `disabled-linters` read through `typed-options`; promlinter reads go/ast objects, so a run that includes it resolves them |

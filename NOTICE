@@ -299,4 +299,18 @@ checker finds what it checks: the composite-literal keys, the parameters, result
 the type-switch assignments are looked up in sets built during one walk, and the name of a type is built once per type.
 The licence text is in lint/typed/native/varnamelen/LICENSE.
 
+lint/typed/native/usetesting/ is a port of the usetesting analyzer of github.com/ldez/usetesting v0.5.0
+(https://github.com/ldez/usetesting), Apache License 2.0. The reports, messages and positions follow the upstream analyzer;
+its fixture testdata/upstream/usetesting is the testdata/src of that module with its golden files. The licence text is in
+lint/typed/native/usetesting/LICENSE.
+
+lint/typed/native/thelper/ is a port of the thelper analyzer of github.com/kulti/thelper v0.7.1
+(https://github.com/kulti/thelper), MIT License. Its fixture testdata/upstream/thelper is the testdata/src of the analyzer
+package of that module. The licence text is in lint/typed/native/thelper/LICENSE.
+
+lint/typed/native/unconvert/ is a port of the unconvert analyzer of github.com/golangci/unconvert
+v0.0.0-20250410112200-a129a6e6413e (https://github.com/golangci/unconvert), BSD 3-Clause License, Copyright (c) 2012 The Go
+Authors. Its fixture testdata/upstream/unconvert holds input_test.go and regress.go of that module; cgo.go is left out
+because it needs cgo. The licence text is in lint/typed/native/unconvert/LICENSE.
+
 MIT License: github.com/Djarvur/go-err113 v0.1.1 (Copyright (c) 2020 Djarvur); github.com/gostaticanalysis/forcetypeassert v0.2.0 (Copyright (c) 2019 GoStaticAnalysis); 4d63.com/gochecknoglobals v0.2.2 (Copyright (c) 2018 Leigh McCulloch); github.com/AlwxSin/noinlineerr v1.0.6 (Copyright (c) 2025 Alwx).

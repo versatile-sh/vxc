@@ -1,0 +1,4 @@
+thelper b_first/b.go:100:21..0: "parameter *testing.B should be the first or after context.Context" category="" url=""
+thelper b_first/b.go:104:21..0: "parameter *testing.B should be the first or after context.Context" category="" url=""
+thelper b_first/b.go:42:6..0: "parameter *testing.B should be the first or after context.Context" category="" url=""
+thelper b_first/b.go:46:6..0: "parameter *testing.B should be the first or after context.Context" category="" url=""

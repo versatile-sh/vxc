@@ -284,6 +284,8 @@ var (
 	diagCall = regexp.MustCompile(`diag\s*\(`)
 )
 
+var analysisWant = regexp.MustCompile("\"(?:[^\"\\\\]|\\\\.)*\"|`[^`]*`")
+
 type expectation struct {
 	text    string
 	pattern *regexp.Regexp
@@ -316,6 +318,16 @@ func expectations(t *testing.T, dir string) map[line][]expectation {
 			return err
 		}
 		for i, text := range strings.Split(string(src), "\n") {
+			if _, wants, ok := strings.Cut(text, "// want "); ok && !strings.Contains(text, "//@") {
+				for _, w := range analysisWant.FindAllString(wants, -1) {
+					pat, err := strconv.Unquote(w)
+					if err != nil {
+						t.Fatalf("%s:%d: %s: %v", path, i+1, w, err)
+					}
+					out[line{path, i + 1}] = append(out[line{path, i + 1}], expectation{text: pat, pattern: regexp.MustCompile(pat)})
+				}
+				continue
+			}
 			_, notes, found := strings.Cut(text, "//@")
 			if !found {
 				continue
@@ -429,6 +441,29 @@ var flagsetVariants = []variant{
 	}}},
 	{"typeswitch-gostd", map[string]map[string]any{"exhaustive": {"check": []any{"typeswitch"}}}},
 	{"switch-typeswitch-doc", map[string]map[string]any{"exhaustive": {"check": []any{"switch", "typeswitch"}}}},
+	{"context-background", map[string]map[string]any{"usetesting": {"context-background": true}}},
+	{"context-todo", map[string]map[string]any{"usetesting": {"context-todo": true}}},
+	{"os-disabled-temp-dir", map[string]map[string]any{"usetesting": {"os-chdir": false, "os-mkdir-temp": false, "os-setenv": false, "os-create-temp": false, "os-temp-dir": true}}},
+	{"t-begin", thelperOnly("test", "begin")},
+	{"t-first", thelperOnly("test", "first")},
+	{"t-name", thelperOnly("test", "name")},
+	{"f-begin", thelperOnly("fuzz", "begin")},
+	{"f-first", thelperOnly("fuzz", "first")},
+	{"f-name", thelperOnly("fuzz", "name")},
+	{"b-begin", thelperOnly("benchmark", "begin")},
+	{"b-first", thelperOnly("benchmark", "first")},
+	{"b-name", thelperOnly("benchmark", "name")},
+	{"tb-begin", thelperOnly("tb", "begin")},
+	{"tb-first", thelperOnly("tb", "first")},
+	{"tb-name", thelperOnly("tb", "name")},
+}
+
+func thelperOnly(group, check string) map[string]map[string]any {
+	settings := map[string]any{}
+	for _, g := range []string{"test", "fuzz", "benchmark", "tb"} {
+		settings[g] = map[string]any{"begin": g == group && check == "begin", "first": g == group && check == "first", "name": g == group && check == "name"}
+	}
+	return map[string]map[string]any{"thelper": settings}
 }
 
 var flagsetChecks = map[string]bool{"exhaustive": true}
