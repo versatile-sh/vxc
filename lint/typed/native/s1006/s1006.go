@@ -11,21 +11,23 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/check"
+
+	"github.com/versatile-sh/vxc/lint/rule"
 )
 
 // Analyzer reports for true { ... } without init or post statement, the condition being an identifier of an untyped or
 // bool constant whose value is true, outside generated files.
-var Analyzer = &analysis.Analyzer{
+var Analyzer = rule.Typed{
 	Name:     "S1006",
 	Doc:      `Use "for { ... }" for infinite loops`,
 	URL:      "https://staticcheck.dev/docs/checks/#S1006",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      run,
-}
+}.Analyzer()
 
-func run(pass *analysis.Pass) (any, error) {
-	r := check.NewReporter(pass)
-	pass.ResultOf[inspect.Analyzer].(*inspector.Inspector).Preorder([]ast.Node{(*ast.ForStmt)(nil)}, func(n ast.Node) {
+func run(pass *rule.Pass) error {
+	r := check.NewReporter(pass.Analysis())
+	pass.Result(inspect.Analyzer).(*inspector.Inspector).Preorder([]ast.Node{(*ast.ForStmt)(nil)}, func(n ast.Node) {
 		loop := n.(*ast.ForStmt)
 		if loop.Init != nil || loop.Post != nil {
 			return
@@ -45,7 +47,7 @@ func run(pass *analysis.Pass) (any, error) {
 		if r.Generated(loop.Pos()) {
 			return
 		}
-		pass.Report(analysis.Diagnostic{Pos: loop.For, End: loop.Cond.End(), Message: "should use for {} instead of for true {}"})
+		pass.Report(rule.Diagnostic{Pos: loop.For, End: loop.Cond.End(), Message: "should use for {} instead of for true {}"})
 	})
-	return nil, nil
+	return nil
 }

@@ -21,7 +21,7 @@ func (r *EmptyLinesRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failure
 	}
 
 	w := lintEmptyLines{file, r.commentLines(file.CommentMap(), file), onFailure}
-	ast.Walk(w, file.AST)
+	ast.Walk(&w, file.AST)
 	return failures
 }
 
@@ -36,7 +36,7 @@ type lintEmptyLines struct {
 	onFailure func(lint.Failure)
 }
 
-func (w lintEmptyLines) Visit(node ast.Node) ast.Visitor {
+func (w *lintEmptyLines) Visit(node ast.Node) ast.Visitor {
 	block, ok := node.(*ast.BlockStmt)
 	if !ok || len(block.List) == 0 {
 		return w

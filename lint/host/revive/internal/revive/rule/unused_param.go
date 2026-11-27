@@ -71,7 +71,7 @@ func (r *UnusedParamRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failur
 		failureMsg: r.failureMsg,
 	}
 
-	ast.Walk(w, file.AST)
+	ast.Walk(&w, file.AST)
 
 	return failures
 }
@@ -87,7 +87,7 @@ type lintUnusedParamRule struct {
 	failureMsg string
 }
 
-func (w lintUnusedParamRule) Visit(node ast.Node) ast.Visitor {
+func (w *lintUnusedParamRule) Visit(node ast.Node) ast.Visitor {
 	var (
 		funcType *ast.FuncType
 		funcBody *ast.BlockStmt

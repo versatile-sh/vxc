@@ -5,7 +5,6 @@ package forbidcall
 import (
 	"bytes"
 	"fmt"
-	"go/ast"
 	"go/token"
 	"path"
 	"regexp"
@@ -365,7 +364,7 @@ func wholeFileExample(t shallow.Tree) bool {
 // Bodies asks for the bodies that use a name a pattern could match, through a named or dot import.
 func (r Rule) Bodies(f port.File) port.Need {
 	s := r.settings()
-	if !applies(f, ast.IsGenerated(f.AST), s) {
+	if !applies(f, f.Generated, s) {
 		return port.Need{}
 	}
 	names := map[string]string{}

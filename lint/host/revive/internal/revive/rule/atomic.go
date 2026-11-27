@@ -24,7 +24,7 @@ func (*AtomicRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failure {
 		},
 	}
 
-	ast.Walk(walker, file.AST)
+	ast.Walk(&walker, file.AST)
 
 	return failures
 }
@@ -39,7 +39,7 @@ type atomic struct {
 	onFailure    func(lint.Failure)
 }
 
-func (w atomic) Visit(node ast.Node) ast.Visitor {
+func (w *atomic) Visit(node ast.Node) ast.Visitor {
 	n, ok := node.(*ast.AssignStmt)
 	if !ok {
 		return w

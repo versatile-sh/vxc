@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"go.yaml.in/yaml/v3"
 
@@ -30,17 +31,18 @@ type Source struct {
 }
 
 // Result is the proposed config and the report; Delegate names the enabled golangci-lint linters vxlint has nothing for,
-// ExitCode the exit status of a run with findings (run.issues-exit-code).
+// ExitCode the exit status of a run with findings (run.issues-exit-code), Timeout the run.timeout deadline (0 for none).
 type Result struct {
-	Sources  []Source `json:"sources"`
-	Items    []Item   `json:"items"`
-	Counts   Counts   `json:"counts"`
-	Target   string   `json:"target"`
-	Delegate []string `json:"-"`
-	ExitCode int      `json:"-"`
-	Output   Output   `json:"-"`
-	Config   string   `json:"config"`
-	Written  bool     `json:"written"`
+	Sources  []Source      `json:"sources"`
+	Items    []Item        `json:"items"`
+	Counts   Counts        `json:"counts"`
+	Target   string        `json:"target"`
+	Delegate []string      `json:"-"`
+	ExitCode int           `json:"-"`
+	Timeout  time.Duration `json:"-"`
+	Output   Output        `json:"-"`
+	Config   string        `json:"config"`
+	Written  bool          `json:"written"`
 	abs      string
 
 	// Generated is the exclusions.generated mode a golangci-lint v2 config applies (strict when unset), else empty.
@@ -89,6 +91,11 @@ func IsGolangci(path string) bool {
 		}
 	}
 	return false
+}
+
+// IsRevive reports whether path is a revive configuration file, which vxlint reads as revive reads it.
+func IsRevive(path string) bool {
+	return slices.Contains([]string{"revive.toml", ".revive.toml"}, filepath.Base(path))
 }
 
 // UnsupportedType is the extension, without its dot, of a -config file golangci-lint cannot read, or "" when it can or the file is not one of its own.
@@ -243,6 +250,7 @@ func migrateAt(dir, modRoot string, always bool, file string) (*Result, error) {
 			kind := p.golangci(d, m, s)
 			res.Generated = p.generatedMode(d, m, s)
 			res.ExitCode = p.run(d, m, s)
+			res.Timeout = p.timeout
 			res.Output = p.output(d, m, s)
 			return kind, nil
 		})
@@ -263,11 +271,6 @@ func migrateAt(dir, modRoot string, always bool, file string) (*Result, error) {
 			if err != nil {
 				return nil, err
 			}
-		}
-	}
-	if r := firstFile(dirs, "revive.toml", ".revive.toml"); r != "" {
-		if err := read(r, "revive", func(d *doc, m map[string]any, s string) (string, error) { p.revive(d, m, s); return "", nil }); err != nil {
-			return nil, err
 		}
 	}
 	dropIn := always && len(res.Sources) > 0 && strings.HasPrefix(res.Sources[0].Kind, "golangci-lint")

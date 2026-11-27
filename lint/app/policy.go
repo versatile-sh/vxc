@@ -42,15 +42,15 @@ type configFlags struct {
 	native   bool
 }
 
-func loadConfig(f configFlags, root, modRoot string, warn io.Writer) (*rules.Config, *delegation, error) {
-	cfg, d, used, err := chooseConfig(f, root, modRoot, warn)
+func (t Tool) loadConfig(f configFlags, root, modRoot string, warn io.Writer, getenv func(string) string) (*rules.Config, *delegation, error) {
+	cfg, d, used, err := t.chooseConfig(f, root, modRoot, warn, getenv)
 	if err == nil && f.explain {
 		fmt.Fprintln(warn, "vxlint: config "+used)
 	}
 	return cfg, d, err
 }
 
-func chooseConfig(f configFlags, root, modRoot string, warn io.Writer) (*rules.Config, *delegation, string, error) {
+func (t Tool) chooseConfig(f configFlags, root, modRoot string, warn io.Writer, getenv func(string) string) (*rules.Config, *delegation, string, error) {
 	switch {
 	case f.none && f.path != "":
 		return nil, nil, "", errors.New("-config and -no-config cannot be used together")
@@ -59,8 +59,10 @@ func chooseConfig(f configFlags, root, modRoot string, warn io.Writer) (*rules.C
 	case f.path != "" && migrate.UnsupportedType(f.path) != "":
 		err := fmt.Errorf("can't load config: can't read viper config: Unsupported Config Type %q", migrate.UnsupportedType(f.path))
 		return nil, nil, "", asConfigError(err)
+	case f.path != "" && t.ReviveSettings != nil && migrate.IsRevive(f.path):
+		return t.reviveFile(f.path, warn)
 	case f.path != "" && migrate.IsGolangci(f.path):
-		return golangci(root, modRoot, f.path, f.native, warn)
+		return t.golangci(root, modRoot, f.path, f.native, warn, getenv)
 	case f.path != "":
 		sec, err := config.Open(f.path, "lint", warn)
 		if err != nil {
@@ -77,7 +79,20 @@ func chooseConfig(f configFlags, root, modRoot string, warn io.Writer) (*rules.C
 	case f.explicit:
 		return nil, nil, "none: -rules or -typed names what runs, so no .golangci.yml is read", nil
 	}
-	return golangci(root, modRoot, "", f.native, warn)
+	return t.golangci(root, modRoot, "", f.native, warn, getenv)
+}
+
+func (t Tool) reviveFile(path string, warn io.Writer) (*rules.Config, *delegation, string, error) {
+	s, err := t.ReviveSettings(path)
+	if err != nil {
+		return nil, nil, "", asConfigError(fmt.Errorf("%s: %w", path, err))
+	}
+	res, err := migrate.ReviveFile(path, s)
+	if err != nil {
+		return nil, nil, "", asConfigError(err)
+	}
+	cfg, err := rules.Parse(path, []byte(res.Config))
+	return cfg, nil, path + " (revive configuration, run with the hosted revive)", err
 }
 
 func parseSection(sec config.Section, warn io.Writer) (*rules.Config, *delegation, string, error) {
@@ -88,10 +103,13 @@ func parseSection(sec config.Section, warn io.Writer) (*rules.Config, *delegatio
 	return cfg, nil, sec.String(), err
 }
 
-func golangci(dir, modRoot, file string, native bool, warn io.Writer) (*rules.Config, *delegation, string, error) {
+func (t Tool) golangci(dir, modRoot, file string, native bool, warn io.Writer, getenv func(string) string) (*rules.Config, *delegation, string, error) {
 	cfg, d, err := readThrough(dir, modRoot, file, native, warn)
 	err = asConfigError(err)
 	if d == nil {
+		if p := reviveDefaultPath(getenv); t.ReviveSettings != nil && file == "" && p != "" && err == nil {
+			return t.reviveFile(p, warn)
+		}
 		return cfg, nil, "none: built-in defaults", err
 	}
 	return cfg, d, d.config + " (golangci-lint config, read through)", err
@@ -124,7 +142,7 @@ func readThrough(dir, modRoot, file string, native bool, warn io.Writer) (*rules
 	if err == nil {
 		err = migrate.WatchUnused(cfg, src, res)
 	}
-	return cfg, &delegation{config: src, linters: delegate, formatters: formatters, generated: res.Generated, exitCode: res.ExitCode, output: res.Output, peerLinters: itemLinters(res.Items), base: res.Base}, err
+	return cfg, &delegation{config: src, linters: delegate, formatters: formatters, generated: res.Generated, exitCode: res.ExitCode, timeout: res.Timeout, output: res.Output, peerLinters: itemLinters(res.Items), base: res.Base}, err
 }
 
 func itemLinters(items []migrate.Item) []string {
@@ -303,4 +321,22 @@ func warnUnused(w io.Writer, cfg *rules.Config) {
 			fmt.Fprintln(w, l)
 		}
 	}
+}
+
+func reviveDefaultPath(getenv func(string) string) string {
+	const name = "revive.toml"
+	if p := filepath.Join(getenv("XDG_CONFIG_HOME"), name); fileExists(p) {
+		return p
+	}
+	if home, err := os.UserHomeDir(); err == nil {
+		if p := filepath.Join(home, name); fileExists(p) {
+			return p
+		}
+	}
+	return ""
+}
+
+func fileExists(p string) bool {
+	_, err := os.Stat(p)
+	return err == nil
 }

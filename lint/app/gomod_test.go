@@ -75,6 +75,7 @@ func lintModule(t *testing.T, dir, cacheDir, linter, settings string) string {
 }
 
 func checkGoldens(t *testing.T, linter, fixture string) {
+	t.Helper()
 	if testing.Short() {
 		t.Skip("runs the typed host on a module per settings case")
 	}

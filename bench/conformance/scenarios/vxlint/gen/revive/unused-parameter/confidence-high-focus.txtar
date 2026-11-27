@@ -1,0 +1,21 @@
+tool: vxlint
+peers: revive
+category: edge
+tags: vxlint revive read-through
+args: -config revive.toml
+summary: revive.toml with confidence-high for unused-parameter on the focus file: vxlint runs the hosted revive, as revive -config does
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- revive.toml --
+confidence = 0.99
+[rule.unused-parameter]
+-- a.go --
+package m
+
+func U(a int) {}
+-- other.go --
+package m
+
+func Other() {}

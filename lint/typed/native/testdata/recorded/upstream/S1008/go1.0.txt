@@ -15,5 +15,8 @@ SA4000 CheckIfReturn/if-return.go:41:5..480: "identical expressions on the left 
 SA4000 CheckIfReturn/if-return.go:55:5..700: "identical expressions on the left and right side of the '||' operator" category="" url=""
 ST1000 CheckIfReturn/comment.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 ST1000 CheckIfReturn/if-return.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+nilness CheckIfReturn/if-return.go:84:6..0: "index of nil slice" category="nilderef" url=""
 unparam CheckIfReturn/if-return.go:148:19..0: "fn21 - result 0 (bool) is always false" category="" url=""
 unparam CheckIfReturn/if-return.go:61:17..0: "fn9 - result 0 (bool) is always true" category="" url=""
+varnamelen CheckIfReturn/if-return.go:136:7..0: "constant name 'a' is too short for the scope of its usage" category="" url=""
+varnamelen CheckIfReturn/if-return.go:137:7..0: "constant name 'b' is too short for the scope of its usage" category="" url=""

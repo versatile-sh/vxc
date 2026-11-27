@@ -1,0 +1,5 @@
+exhaustive a.go:104:6..0: "missing keys in map literal: Red, Blue" category="" url=""
+exhaustive a.go:86:2..0: "missing cases in expression switch: Green, Blue" category="" url=""
+exhaustive a.go:86:2..0: "missing default case" category="" url=""
+exhaustive a.go:93:2..0: "missing cases in expression switch: Green, Blue" category="" url=""
+exhaustive a.go:93:2..0: "missing default case" category="" url=""

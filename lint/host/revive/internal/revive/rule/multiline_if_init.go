@@ -22,7 +22,7 @@ func (*MultilineIfInitRule) Apply(file *lint.File, _ lint.Arguments) []lint.Fail
 		failures = append(failures, failure)
 	}
 
-	ast.Walk(lintMultilineIfInit{
+	ast.Walk(&lintMultilineIfInit{
 		file:      file,
 		onFailure: onFailure,
 	}, file.AST)
@@ -39,7 +39,7 @@ type lintMultilineIfInit struct {
 	onFailure func(lint.Failure)
 }
 
-func (w lintMultilineIfInit) Visit(n ast.Node) ast.Visitor {
+func (w *lintMultilineIfInit) Visit(n ast.Node) ast.Visitor {
 	ifStmt, ok := n.(*ast.IfStmt)
 	if !ok || ifStmt.Init == nil {
 		return w

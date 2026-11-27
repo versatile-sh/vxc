@@ -1,0 +1,26 @@
+tool: vxlint
+peers: revive
+category: edge
+tags: vxlint revive read-through
+args: -config revive.toml
+summary: revive.toml with exclude-match for flag-parameter on the focus file: vxlint runs the hosted revive, as revive -config does
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- revive.toml --
+[rule.flag-parameter]
+  exclude = ["a.go"]
+-- a.go --
+package m
+
+func F(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+-- other.go --
+package m
+
+func Other() {}

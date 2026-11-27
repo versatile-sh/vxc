@@ -52,3 +52,8 @@ errcheck shapes/shapes.go:58:8..0: "Error return value of `s.Seek` is not checke
 errcheck shapes/shapes.go:60:6..0: "Error return value is not checked" category="" url=""
 errcheck shapes/shapes.go:63:8..0: "Error return value of `s.Seek` is not checked" category="" url=""
 errcheck shapes/shapes.go:67:8..0: "Error return value of `s.Seek` is not checked" category="" url=""
+varnamelen shapes/shapes.go:32:12..0: "parameter name 's' is too short for the scope of its usage" category="" url=""
+varnamelen shapes/shapes.go:32:25..0: "parameter name 'f' is too short for the scope of its usage" category="" url=""
+varnamelen shapes/shapes.go:32:37..0: "parameter name 'rs' is too short for the scope of its usage" category="" url=""
+varnamelen shapes/shapes.go:32:44..0: "parameter name 'h' is too short for the scope of its usage" category="" url=""
+varnamelen shapes/shapes.go:32:54..0: "parameter name 'fs' is too short for the scope of its usage" category="" url=""

@@ -236,3 +236,10 @@ func sourceAt(src []byte, line, column int) (string, int) {
 	}
 	return string(text), off + max(column, 1) - 1
 }
+
+func ruleLinter(d *delegation) func(string) string {
+	if d == nil {
+		return nil
+	}
+	return func(rule string) string { return linterOf(d.output, port.Finding{Rule: rule}) }
+}

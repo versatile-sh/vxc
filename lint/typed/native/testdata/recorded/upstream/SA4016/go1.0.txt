@@ -7,3 +7,8 @@ SA4016 CheckSillyBitwiseOps/CheckSillyBitwiseOps.go:26:10..475: "x & b always eq
 ST1000 CheckSillyBitwiseOps/CheckSillyBitwiseOps.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 ST1000 CheckSillyBitwiseOps_dotImport/foo.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 ST1000 CheckSillyBitwiseOps_shadowedIota/shadowed.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+varnamelen CheckSillyBitwiseOps/CheckSillyBitwiseOps.go:13:2..0: "constant name 'd' is too short for the scope of its usage" category="" url=""
+varnamelen CheckSillyBitwiseOps/CheckSillyBitwiseOps.go:16:9..0: "parameter name 'x' is too short for the scope of its usage" category="" url=""
+varnamelen CheckSillyBitwiseOps/CheckSillyBitwiseOps.go:3:7..0: "constant name 'a' is too short for the scope of its usage" category="" url=""
+varnamelen CheckSillyBitwiseOps/CheckSillyBitwiseOps.go:6:2..0: "constant name 'b' is too short for the scope of its usage" category="" url=""
+varnamelen CheckSillyBitwiseOps/CheckSillyBitwiseOps.go:7:2..0: "constant name 'c' is too short for the scope of its usage" category="" url=""

@@ -1,0 +1,2 @@
+exhaustive test/check/typeswitch/def/file.go:27:2..0: "missing cases in type switch: t, *t, *u" category="" url=""
+exhaustive test/check/typeswitch/def/file.go:34:2..0: "missing cases in type switch: *t, *u" category="" url=""
