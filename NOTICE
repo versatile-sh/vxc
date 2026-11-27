@@ -276,6 +276,20 @@ and without the corrected text. The matching, the redaction and the messages are
 driver, which is a go/analysis analyzer with golangci-lint's settings. The licence text is in
 lint/typed/native/misspell/LICENSE.
 
+lint/typed/native/makezero/ is the makezero linter of github.com/ashanbrown/makezero/v2 v2.2.1 (its makezero and
+pkg/analyzer packages), Apache License 2.0, Copyright 2019 Andrew Shannon Brown, and its testdata/src and
+lint/typed/native/testdata/upstream/makezero/ are its pkg/analyzer/testdata/src. lint/typed/native/spancheck/ is the
+spancheck linter of github.com/jjti/go-spancheck v0.6.5, MIT License, Copyright (c) 2023 Joshua Timmons, and its
+testdata/src and lint/typed/native/testdata/upstream/spancheck/ are its testdata, with the OpenTelemetry and OpenCensus
+packages it imports replaced by minimal stubs written by vxc. In the fixtures under testdata/upstream the `// want` notes
+are rewritten as `//@ diag(re"...")` notes and the packages of the test data are imported under the module path
+example.com. The checks, messages and positions are unchanged; vxc changed the settings, which both take as the
+golangci-lint keys instead of a flag or a config struct, the package-level tables of spancheck, which are built on first
+use, the parsing of spancheck's settings, which runs on the first run instead of when the analyzer is built, the
+warnings, which go through log/slog, the print failure of makezero, which panics instead of exiting, the unexported
+names, and the removal of comments. The licence texts are in lint/typed/native/makezero/LICENSE (the
+upstream notice followed by the Apache License 2.0) and lint/typed/native/spancheck/LICENSE.
+
 github.com/mitchellh/mapstructure v1.5.0 (https://github.com/mitchellh/mapstructure), MIT License, Copyright (c) 2013 Mitchell
 Hashimoto, is linked unmodified into lint/typedapi, which reads the linters.settings of a hosted linter with it, as
 golangci-lint reads them.

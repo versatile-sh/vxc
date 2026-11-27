@@ -18,6 +18,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/exhaustive"
 	"github.com/versatile-sh/vxc/lint/typed/native/httpresponse"
 	"github.com/versatile-sh/vxc/lint/typed/native/ifaceassert"
+	"github.com/versatile-sh/vxc/lint/typed/native/makezero"
 	"github.com/versatile-sh/vxc/lint/typed/native/misspell"
 	"github.com/versatile-sh/vxc/lint/typed/native/nilfunc"
 	"github.com/versatile-sh/vxc/lint/typed/native/noctx"
@@ -119,6 +120,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/shift"
 	"github.com/versatile-sh/vxc/lint/typed/native/sigchanyzer"
 	"github.com/versatile-sh/vxc/lint/typed/native/sortslice"
+	"github.com/versatile-sh/vxc/lint/typed/native/spancheck"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1000"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1001"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1003"
@@ -294,7 +296,9 @@ var Linters = []Linter{
 	{Analyzer: composite.Analyzer, Configure: govetflag.For(composite.Analyzer)},
 	{Analyzer: errcheck.Analyzer, Configure: errcheck.Configure},
 	{Analyzer: exhaustive.Analyzer, Configure: exhaustive.Configure},
+	{Analyzer: makezero.Analyzer, Configure: makezero.Configure},
 	{Analyzer: shadow.Analyzer, Configure: govetflag.For(shadow.Analyzer)},
+	{Analyzer: spancheck.Analyzer, Configure: spancheck.Configure},
 	{Analyzer: unusedresult.Analyzer, Configure: govetflag.For(unusedresult.Analyzer)},
 	{Analyzer: unparam.Analyzer, Configure: unparam.Configure},
 	{Analyzer: misspell.Analyzer, Configure: misspell.Configure},
