@@ -28,7 +28,7 @@ description = "Fail when vxfmt (gofmt -s and goimports, as the fmt: section of v
 depends = ["tools"]
 run = [
   ".bin/vxfmt -check kit lint bench fmt parser test",
-  "git ls-files kit lint bench fmt parser test | grep '/testdata/.*[.]go$' | grep -v '^lint/app/testdata/output/crlf[.]src/' | xargs -r .bin/vxfmt -check -enable gofmt",
+  "git ls-files kit lint bench fmt parser test | grep '/testdata/.*[.]go$' | grep -v '^lint/app/testdata/output/crlf[.]src/' | grep -v -e '^lint/typed/native/internal/analysisutil/' -e '^lint/typed/native/internal/xtools/' | xargs -r .bin/vxfmt -check -enable gofmt",
 ]
 
 [tasks.fmt]
@@ -51,7 +51,7 @@ run = "for m in kit lint bench fmt parser test cmd/vxc; do .bin/vxlint -full-par
 
 [tasks."lint:complexity"]
 description = "Function complexity ceiling, delegated to golangci-lint (gocognit 126, gocyclo 70, the worst functions today; lower it as functions are split, never raise it): vxlint has no complexity analyzer yet"
-run = "for m in kit lint bench fmt parser test cmd/vxc; do (cd $m && golangci-lint run -c \"$OLDPWD/.config/lint/.golangci-complexity.yml\" ./...) || exit 1; done"
+run = "for m in kit lint bench fmt parser test cmd/vxc; do (cd $m && golangci-lint run --allow-parallel-runners -c \"$OLDPWD/.config/lint/.golangci-complexity.yml\" ./...) || exit 1; done"
 
 [tasks."lint:gate"]
 description = "The lint the merge gate runs: lint without the vlint and golangci-lint steps (the vlint config drift check included)"
@@ -71,7 +71,7 @@ run = [
   { task = "vet" },
   "vlint golangci -out .config/lint -check",
   "vlint ./kit/... ./lint/... ./bench/... ./fmt/... ./parser/... ./test/...",
-  "for m in kit lint bench fmt parser test; do (cd $m && golangci-lint run -c ../.config/lint/.golangci.yml ./...) || exit 1; done",
+  "for m in kit lint bench fmt parser test; do (cd $m && golangci-lint run --allow-parallel-runners -c ../.config/lint/.golangci.yml ./...) || exit 1; done",
   { task = "lint:vx" },
   { task = "lint:complexity" },
   { task = "directives" },
@@ -197,8 +197,8 @@ description = "go build ./... in every module of go.work (there is no root go.mo
 run = "tools/build-all.sh"
 
 [tasks."guards:test"]
-description = "Red-first tests of the repository guards: tools/no-binaries.sh refuses an ELF or Mach-O file, an executable bit on a non-script and a symlink; tools/build-all.sh fails on the merge of two branches that each build; tools/no-decision-docs.sh refuses an ADR or a design with a Decision section in a tracked Markdown file"
-run = ["tools/no-binaries.test.sh", "tools/build-all.test.sh", "tools/changed-modules.test.sh", "tools/affected-packages.test.sh", "tools/no-decision-docs.test.sh"]
+description = "Red-first tests of the repository guards: tools/no-binaries.sh refuses an ELF or Mach-O file, an executable bit on a non-script and a symlink; tools/build-all.sh fails on the merge of two branches that each build; tools/golangci-parallel.sh refuses a golangci-lint run without --allow-parallel-runners; tools/no-decision-docs.sh refuses an ADR or a design with a Decision section in a tracked Markdown file; tools/pre-merge check.sh passes -timeout 30m to every go test"
+run = ["tools/no-binaries.test.sh", "tools/golangci-parallel.test.sh", "tools/build-all.test.sh", "tools/changed-modules.test.sh", "tools/affected-packages.test.sh", "tools/no-decision-docs.test.sh", "tools/pre-merge check.test.sh"]
 
 [tasks."bench:engine"]
 description = "Go benchmarks of the lint engine: BenchmarkLint ten times per schedule, written to bench.out for benchstat"
@@ -246,6 +246,7 @@ run = "tools/release.sh"
 description = "Everything: lint, tests, the bite check, the conformance matrix, the Rust probe, the README lint, the docs site, Semgrep, then the 10x floor"
 run = [
   "tools/no-binaries.sh",
+  "tools/golangci-parallel.sh",
   "tools/no-decision-docs.sh",
   { task = "guards:test" },
   { task = "lint" },

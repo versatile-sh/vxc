@@ -3,7 +3,6 @@
 package clockseam
 
 import (
-	"go/ast"
 	"path"
 	"strings"
 
@@ -60,7 +59,7 @@ func (r Rule) Visitor() shallow.Visitor {
 
 // Bodies asks for the bodies that use a name of the time package, when the rule applies to the file.
 func (r Rule) Bodies(f port.File) port.Need {
-	if !r.applies(f, ast.IsGenerated(f.AST), f.AST.Name.Name) {
+	if !r.applies(f, f.Generated, f.AST.Name.Name) {
 		return port.Need{}
 	}
 	return port.Need{Uses: scope.Wants(f.AST, "time", funcs)}

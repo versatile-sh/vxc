@@ -27,7 +27,7 @@ func (*UnnecessaryFormatRule) Apply(file *lint.File, _ lint.Arguments) []lint.Fa
 		},
 	}
 
-	ast.Walk(walker, fileAst)
+	ast.Walk(&walker, fileAst)
 
 	return failures
 }
@@ -92,7 +92,7 @@ var formattingFuncs = map[string]formattingSpec{
 	"trace.Logf": {2, `"trace.Log"`},
 }
 
-func (w lintUnnecessaryFormat) Visit(n ast.Node) ast.Visitor {
+func (w *lintUnnecessaryFormat) Visit(n ast.Node) ast.Visitor {
 	ce, ok := n.(*ast.CallExpr)
 	if !ok || len(ce.Args) < 1 {
 		return w

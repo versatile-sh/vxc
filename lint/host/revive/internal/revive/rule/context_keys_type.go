@@ -28,7 +28,7 @@ func (*ContextKeysType) Apply(file *lint.File, _ lint.Arguments) []lint.Failure 
 	}
 
 	file.Pkg.TypeCheck()
-	ast.Walk(walker, fileAst)
+	ast.Walk(&walker, fileAst)
 
 	return failures
 }
@@ -44,7 +44,7 @@ type lintContextKeyTypes struct {
 	onFailure func(lint.Failure)
 }
 
-func (w lintContextKeyTypes) Visit(n ast.Node) ast.Visitor {
+func (w *lintContextKeyTypes) Visit(n ast.Node) ast.Visitor {
 	if n, ok := n.(*ast.CallExpr); ok {
 		checkContextKeyType(w, n)
 	}
@@ -52,7 +52,7 @@ func (w lintContextKeyTypes) Visit(n ast.Node) ast.Visitor {
 	return w
 }
 
-func checkContextKeyType(w lintContextKeyTypes, x *ast.CallExpr) {
+func checkContextKeyType(w *lintContextKeyTypes, x *ast.CallExpr) {
 	f := w.file
 	if !astutils.IsPkgDotName(x.Fun, "context", "WithValue") {
 		return

@@ -25,7 +25,7 @@ func (*IncrementDecrementRule) Apply(file *lint.File, _ lint.Arguments) []lint.F
 		},
 	}
 
-	ast.Walk(walker, fileAst)
+	ast.Walk(&walker, fileAst)
 
 	return failures
 }
@@ -40,7 +40,7 @@ type lintIncrementDecrement struct {
 	onFailure func(lint.Failure)
 }
 
-func (w lintIncrementDecrement) Visit(n ast.Node) ast.Visitor {
+func (w *lintIncrementDecrement) Visit(n ast.Node) ast.Visitor {
 	as, ok := n.(*ast.AssignStmt)
 	if !ok {
 		return w

@@ -39,7 +39,7 @@ func (*UnreachableCodeRule) Apply(file *lint.File, _ lint.Arguments) []lint.Fail
 	}
 
 	w := lintUnreachableCode{onFailure, branchingFunctions}
-	ast.Walk(w, file.AST)
+	ast.Walk(&w, file.AST)
 	return failures
 }
 
@@ -53,7 +53,7 @@ type lintUnreachableCode struct {
 	branchingFunctions map[string]map[string]bool
 }
 
-func (w lintUnreachableCode) Visit(node ast.Node) ast.Visitor {
+func (w *lintUnreachableCode) Visit(node ast.Node) ast.Visitor {
 	blk, ok := node.(*ast.BlockStmt)
 	if !ok {
 		return w

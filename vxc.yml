@@ -36,6 +36,10 @@ lint:
       rules: {env-root: off}
     - files: ["test/cost/cost.go"]
       rules: {slice-remove-in-loop: off}
+    - files: ["lint/typed/native/ir/lift.go"]
+      rules: {slice-remove-in-loop: off}
+    - files: ["lint/typed/native/ir/func.go"]
+      rules: {fmt-on-hot-path: off}
   exclude:
     - fmt/internal/gofmt/rewrite.go
     - fmt/internal/goimports/fix.go
@@ -44,6 +48,18 @@ lint:
     - fmt/internal/goprinter/printer.go
     - lint/host/internal/upstream/**
     - lint/host/revive/internal/revive/**
+    - lint/typed/native/internal/xtools/analysis/**
+    - lint/typed/native/internal/xtools/astutil/**
+    - lint/typed/native/internal/xtools/cursorutil/**
+    - lint/typed/native/internal/xtools/moreiters/**
+    - lint/typed/native/internal/xtools/packagepath/**
+    - lint/typed/native/internal/xtools/refactor/**
+    - lint/typed/native/internal/xtools/stdlib/**
+    - lint/typed/native/internal/xtools/testfiles/**
+    - lint/typed/native/internal/xtools/typeparams/**
+    - lint/typed/native/internal/xtools/typesinternal/**
+    - lint/typed/native/internal/xtools/versions/**
+    - lint/typed/native/internal/analysisutil/**
     - lint/typed/internal/gcshallow/bimport.go
     - lint/typed/internal/gcshallow/iexport.go
     - lint/typed/internal/gcshallow/iimport.go
