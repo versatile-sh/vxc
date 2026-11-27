@@ -118,7 +118,10 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/st1021"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1022"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1023"
+	"github.com/versatile-sh/vxc/lint/typed/native/thelper"
+	"github.com/versatile-sh/vxc/lint/typed/native/unconvert"
 	"github.com/versatile-sh/vxc/lint/typed/native/unparam"
+	"github.com/versatile-sh/vxc/lint/typed/native/usetesting"
 	"github.com/versatile-sh/vxc/lint/typed/native/varnamelen"
 	"github.com/versatile-sh/vxc/lint/typed/native/wastedassign"
 )
@@ -252,4 +255,7 @@ var Linters = []Linter{
 	{Analyzer: unparam.Analyzer, Configure: unparam.Configure},
 	{Analyzer: misspell.Analyzer, Configure: misspell.Configure},
 	{Analyzer: varnamelen.Analyzer, Configure: varnamelen.Configure},
+	{Analyzer: thelper.Analyzer, Configure: thelper.Configure},
+	{Analyzer: unconvert.Analyzer, Configure: unconvert.Configure},
+	{Analyzer: usetesting.Analyzer, Configure: usetesting.Configure},
 }
