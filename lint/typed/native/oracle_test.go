@@ -57,24 +57,8 @@ var hosted = func() map[string]*analysis.Analyzer {
 	for name, a := range typed.Registry {
 		m[name] = a.Analyzer
 	}
-	m["bodyclose"] = pinnedBodyclose(m["bodyclose"], false)
 	return m
 }()
-
-var bodycloseMu sync.Mutex
-
-func pinnedBodyclose(a *analysis.Analyzer, consumption bool) *analysis.Analyzer {
-	pinned := *a
-	pinned.Run = func(pass *analysis.Pass) (any, error) {
-		bodycloseMu.Lock()
-		defer bodycloseMu.Unlock()
-		if err := a.Flags.Set("check-consumption", strconv.FormatBool(consumption)); err != nil {
-			return nil, err
-		}
-		return a.Run(pass)
-	}
-	return &pinned
-}
 
 type verdict struct {
 	mu       sync.Mutex
@@ -484,11 +468,7 @@ var variantPairs = func() map[string][]pair {
 			if a.Native == nil {
 				panic(fmt.Sprintf("the variant %s configures %s, which has no native analyzer", v.name, a.Name))
 			}
-			want := a.Analyzer
-			if a.Name == "bodyclose" {
-				want = pinnedBodyclose(want, true)
-			}
-			out[v.name] = append(out[v.name], pair{want: want, got: a.Native, facts: facts[a.Name]})
+			out[v.name] = append(out[v.name], pair{want: a.Analyzer, got: a.Native, facts: facts[a.Name]})
 		}
 	}
 	return out

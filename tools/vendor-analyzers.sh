@@ -28,3 +28,5 @@ for m in "${modules[@]}"; do
 done
 patch -s -d "$dest/ccojocar/zxcvbn-go" -p1 < "$here/zxcvbn-lazy-init.patch"
 echo "patched ccojocar/zxcvbn-go with zxcvbn-lazy-init.patch"
+patch -s -d "$dest/timakin/bodyclose" -p1 < "$here/bodyclose-settings.patch"
+echo "patched timakin/bodyclose with bodyclose-settings.patch"
