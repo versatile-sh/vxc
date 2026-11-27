@@ -103,6 +103,9 @@ func Sources(pass *analysis.Pass) map[string]*Source {
 				s = &Source{Name: p.Filename, File: tf, lines: map[int]token.Pos{}}
 				out[p.Filename] = s
 			}
+			if s.lines == nil {
+				continue
+			}
 			if _, seen := s.lines[p.Line]; !seen {
 				s.lines[p.Line] = tf.LineStart(i)
 			}

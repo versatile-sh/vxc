@@ -30,6 +30,10 @@ var objectReadAllowed = map[string]string{
 	"honnef.co/go/tools/knowledge/deprecated.go":                             "API names in a table",
 }
 
+var wrappedRunOwner = map[string]string{
+	"nlreturn": "github.com/ssgreg/nlreturn/v2/pkg/nlreturn",
+}
+
 func TestObjectReadersMatchTheAnalyzerSources(t *testing.T) {
 	var all []*analysis.Analyzer
 	for _, n := range Names() {
@@ -42,6 +46,9 @@ func TestObjectReadersMatchTheAnalyzerSources(t *testing.T) {
 		name := runtime.FuncForPC(reflect.ValueOf(a.Run).Pointer()).Name()
 		slash := strings.LastIndex(name, "/")
 		pkgOf[a] = name[:slash+strings.Index(name[slash:], ".")]
+		if owner, ok := wrappedRunOwner[a.Name]; ok && strings.HasSuffix(pkgOf[a], "/lint/host") {
+			pkgOf[a] = owner
+		}
 		args = append(args, pkgOf[a])
 	}
 	out, err := exec.Command("go", args...).Output()

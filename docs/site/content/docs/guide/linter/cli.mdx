@@ -34,6 +34,7 @@ usage: vxlint [flags] [dir]
 | `-remote-cache` | `string` | shared typed cache behind the local one: http(s)://host/prefix (vxlint cache-server) or s3://bucket/prefix (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION, AWS_ENDPOINT_URL) |
 | `-rules` | `string` | comma-separated rule names to run, or none; beats the config file (default: the enabled rules) |
 | `-tags` | `string` | comma-separated build tags; replaces the -tags of GOFLAGS |
+| `-timeout` | `duration` | fail the run with exit status 4 when it takes longer than this, as golangci-lint does; beats run.timeout of a read golangci-lint config; 0 is no limit |
 | `-timings` |  | print the calls and time of each syntax rule and phase to stderr; files replayed from the cache run no rule (see -no-cache) |
 | `-typed` | `string` | comma-separated typed analyzers or groups to run (govet, staticcheck, versatile), all, or none; beats the typed list of the config file |
 | `-typed-engine` | `string` | configurable: where the typed analyzers run: auto, inprocess, subprocess, daemon, off; beats VXLINT_TYPED_ENGINE and typed-engine of the config file (default auto: inprocess when this build links the typed engine, else subprocess) |

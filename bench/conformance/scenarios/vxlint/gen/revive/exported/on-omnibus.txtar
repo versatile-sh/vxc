@@ -1,0 +1,98 @@
+tool: vxlint
+peers: revive
+category: edge
+tags: vxlint revive read-through
+args: -config revive.toml
+summary: revive.toml with on for exported on the omnibus file: vxlint runs the hosted revive, as revive -config does
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- revive.toml --
+[rule.exported]
+-- a.go --
+package m
+
+import "strings"
+
+var _ = strings.ToUpper
+
+func U(a int) {}
+
+func Exported() {}
+
+var my_var = 1
+
+var _ = my_var
+
+type T struct{}
+
+func (t *T) A() {}
+
+func (s *T) B() {}
+
+func E(x bool) {
+	if x {
+	}
+}
+
+func Uc() int {
+	return 1
+	println()
+	return 2
+}
+
+var len = 3
+
+var _ = len
+
+func B(x bool) bool { return x == true }
+
+func I(err error) error {
+	if err != nil {
+		return err
+	} else {
+		return nil
+	}
+}
+
+func F(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+func R() (error, int) { return nil, 1 }
+
+func L() {
+	x := 1
+	_ = x
+}
+
+func Many(a, b, c int) int { return a + b + c }
+
+var LongLine = "this line is definitely longer than thirty characters"
+
+func C(x int) int {
+	if x > 0 {
+		if x > 1 {
+			return 2
+		}
+	}
+	return 0
+}
+
+func S() {
+	strings := "x"
+	_ = strings
+}
+
+type Ur struct{}
+
+func (u Ur) Unused() {}
+
+-- other.go --
+package m
+
+func Other() {}

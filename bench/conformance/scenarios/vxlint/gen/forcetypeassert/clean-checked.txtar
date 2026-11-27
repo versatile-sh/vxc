@@ -1,0 +1,25 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: forcetypeassert hosted
+args: -rules none -typed forcetypeassert
+summary: a type assertion with the ok result
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [forcetypeassert]
+-- a.go --
+package m
+
+func F(x any) int {
+	n, ok := x.(int)
+	if !ok {
+		return 0
+	}
+	return n
+}

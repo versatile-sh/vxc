@@ -1,8 +1,10 @@
 package host_test
 
 import (
+	"sync"
 	"testing"
 
+	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/analysistest"
 
 	"github.com/versatile-sh/vxc/lint/host"
@@ -33,4 +35,31 @@ func nlreturnHosted() host.Linter {
 		}
 	}
 	panic("nlreturn is not hosted")
+}
+
+func TestNlreturnConcurrentRuns(t *testing.T) {
+	two := configureNlreturn(t, 2)
+	one := configureNlreturn(t, 1)
+	var wg sync.WaitGroup
+	for range 25 {
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			analysistest.Run(t, analysistest.TestData(), two, "nlreturntwo")
+		}()
+		go func() {
+			defer wg.Done()
+			analysistest.Run(t, analysistest.TestData(), one, "nlreturnone")
+		}()
+	}
+	wg.Wait()
+}
+
+func configureNlreturn(t *testing.T, size int) *analysis.Analyzer {
+	t.Helper()
+	a, err := nlreturnHosted().Configure(map[string]any{"block-size": size})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return a
 }

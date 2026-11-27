@@ -14,16 +14,18 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/check"
+
+	"github.com/versatile-sh/vxc/lint/rule"
 )
 
 // Analyzer reports runtime.GOOS == "x" and runtime.GOARCH != "y" that the build constraints of the file make
 // impossible.
-var Analyzer = &analysis.Analyzer{
+var Analyzer = rule.Typed{
 	Name: "SA4032",
 	Doc:  "Comparing runtime.GOOS or runtime.GOARCH against impossible value",
 	URL:  "https://staticcheck.dev/docs/checks/#SA4032",
 	Run:  run,
-}
+}.Analyzer()
 
 func knownGOOS(s string) bool {
 	switch s {
@@ -88,17 +90,17 @@ func isBase(e ast.Expr) bool {
 	return false
 }
 
-func run(pass *analysis.Pass) (any, error) {
-	if pass.Pkg.Path() == "runtime" || !check.Visible(pass, "runtime") {
-		return nil, nil
+func run(pass *rule.Pass) error {
+	if pass.Pkg.Path() == "runtime" || !check.Visible(pass.Analysis(), "runtime") {
+		return nil
 	}
 	for _, f := range pass.Files {
-		expr, ok := buildConstraints(pass, f)
+		expr, ok := buildConstraints(pass.Analysis(), f)
 		if !ok {
 			continue
 		}
 		ast.Inspect(f, func(n ast.Node) bool {
-			symbol, value, ok := comparison(pass, n)
+			symbol, value, ok := comparison(pass.Analysis(), n)
 			if !ok {
 				return true
 			}
@@ -107,7 +109,7 @@ func run(pass *analysis.Pass) (any, error) {
 					return true
 				}
 				if sat, ok := validateGOOSComparison(expr, value); ok && !sat {
-					pass.Report(analysis.Diagnostic{Pos: n.Pos(), End: n.End(), Message: fmt.Sprintf("due to the file's build constraints, runtime.GOOS will never equal %q", value)})
+					pass.Report(rule.Diagnostic{Pos: n.Pos(), End: n.End(), Message: fmt.Sprintf("due to the file's build constraints, runtime.GOOS will never equal %q", value)})
 				}
 				return true
 			}
@@ -115,12 +117,12 @@ func run(pass *analysis.Pass) (any, error) {
 				return true
 			}
 			if sat, ok := validateGOARCHComparison(expr, value); ok && !sat {
-				pass.Report(analysis.Diagnostic{Pos: n.Pos(), End: n.End(), Message: fmt.Sprintf("due to the file's build constraints, runtime.GOARCH will never equal %q", value)})
+				pass.Report(rule.Diagnostic{Pos: n.Pos(), End: n.End(), Message: fmt.Sprintf("due to the file's build constraints, runtime.GOARCH will never equal %q", value)})
 			}
 			return true
 		})
 	}
-	return nil, nil
+	return nil
 }
 
 func buildConstraints(pass *analysis.Pass, f *ast.File) (constraint.Expr, bool) {

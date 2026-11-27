@@ -2,19 +2,20 @@
 package s1029
 
 import (
-	"golang.org/x/tools/go/analysis"
-
+	"github.com/versatile-sh/vxc/lint/rule"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/rangerunes"
 )
 
-// Analyzer reports a range over []rune(s) of a string s that ranges over s instead.
-var Analyzer = &analysis.Analyzer{
+// Rule reports a range over []rune(s) of a string s that ranges over s instead.
+var Rule = rule.Typed{
 	Name: "S1029",
 	Doc:  "Range over the string directly",
 	URL:  "https://staticcheck.dev/docs/checks/#S1029",
-	Run:  run,
+	Run: func(pass *rule.Pass) error {
+		_, err := rangerunes.Run(pass.Analysis(), "should range over string, not []rune(string)")
+		return err
+	},
 }
 
-func run(pass *analysis.Pass) (any, error) {
-	return rangerunes.Run(pass, "should range over string, not []rune(string)")
-}
+// Analyzer is Rule as the go/analysis analyzer the engine runs.
+var Analyzer = Rule.Analyzer()

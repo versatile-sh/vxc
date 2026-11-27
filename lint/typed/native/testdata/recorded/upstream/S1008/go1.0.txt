@@ -15,6 +15,7 @@ SA4000 CheckIfReturn/if-return.go:41:5..480: "identical expressions on the left 
 SA4000 CheckIfReturn/if-return.go:55:5..700: "identical expressions on the left and right side of the '||' operator" category="" url=""
 ST1000 CheckIfReturn/comment.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 ST1000 CheckIfReturn/if-return.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+nilness CheckIfReturn/if-return.go:84:6..0: "index of nil slice" category="nilderef" url=""
 nlreturn CheckIfReturn/comment.go:16:2..0: "return with no blank line before" category="" url="" fix "" [CheckIfReturn/comment.go:16:2..171 -> "\n"]
 nlreturn CheckIfReturn/comment.go:23:2..0: "return with no blank line before" category="" url="" fix "" [CheckIfReturn/comment.go:23:2..259 -> "\n"]
 nlreturn CheckIfReturn/comment.go:30:2..0: "return with no blank line before" category="" url="" fix "" [CheckIfReturn/comment.go:30:2..347 -> "\n"]
