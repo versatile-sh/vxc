@@ -197,8 +197,12 @@ description = "go build ./... in every module of go.work (there is no root go.mo
 run = "tools/build-all.sh"
 
 [tasks."guards:test"]
-description = "Red-first tests of the repository guards: tools/no-binaries.sh refuses an ELF or Mach-O file, an executable bit on a non-script and a symlink; tools/build-all.sh fails on the merge of two branches that each build; tools/golangci-parallel.sh refuses a golangci-lint run without --allow-parallel-runners; tools/no-decision-docs.sh refuses an ADR or a design with a Decision section in a tracked Markdown file; tools/pre-merge check.sh passes -timeout 30m to every go test; tools/module-sums.sh refuses a go.sum that tidy would change or a hash a tag does not serve, and tools/release/gosum.go hashes the root LICENSE of a module without one"
-run = ["tools/no-binaries.test.sh", "tools/golangci-parallel.test.sh", "tools/build-all.test.sh", "tools/changed-modules.test.sh", "tools/affected-packages.test.sh", "tools/no-decision-docs.test.sh", "tools/pre-merge check.test.sh", "tools/module-sums.test.sh"]
+description = "Red-first tests of the repository guards: tools/no-binaries.sh refuses an ELF or Mach-O file, an executable bit on a non-script and a symlink; tools/build-all.sh fails on the merge of two branches that each build; tools/golangci-parallel.sh refuses a golangci-lint run without --allow-parallel-runners; tools/no-decision-docs.sh refuses an ADR or a design with a Decision section in a tracked Markdown file; tools/pre-merge check.sh passes -timeout 30m to every go test; tools/test-wall.sh fails a `go test -json` stream where one package ran over half the test timeout; tools/module-sums.sh refuses a go.sum that tidy would change or a hash a tag does not serve, and tools/release/gosum.go hashes the root LICENSE of a module without one"
+run = ["tools/no-binaries.test.sh", "tools/golangci-parallel.test.sh", "tools/build-all.test.sh", "tools/changed-modules.test.sh", "tools/affected-packages.test.sh", "tools/no-decision-docs.test.sh", "tools/pre-merge check.test.sh", "tools/module-sums.test.sh", "tools/test-wall.test.sh"]
+
+[tasks."test:wall"]
+description = "Per-package wall of the typed-host suites under -race: fails when one package of lint/app takes over half the 30m test timeout, so a slow suite is split into sibling packages (runMu serialises typed-host runs inside one test binary)"
+run = "bash -c 'set -o pipefail; cd lint && go test -race -count=1 -timeout 30m -json ./app/... | ../tools/test-wall.sh 30'"
 
 [tasks."module-sums"]
 description = "Every module of go.work and tools/* resolves outside the workspace: GOWORK=off go mod verify and go mod tidy -diff, so a go.sum hash the tagged module does not have fails here and not in a consumer; `tools/module-sums.sh served X.Y.Z` is the release step that compares the served tags with every go.sum"
