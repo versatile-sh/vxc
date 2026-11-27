@@ -18,7 +18,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 33,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed arangolint",
    "note": ""
   },
@@ -113,7 +113,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 45,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed canonicalheader",
    "note": "use-default-exclusions (decoded as golangci-lint decodes booleans) and exclusions (a string is one entry; entries are comma-split and trimmed, as the upstream flag reads them)"
   },
@@ -132,7 +132,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 33,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed clickhouselint",
    "note": "two analyzers (`chbatchclosecheck`, `chrowserrcheck`) under one name, each finding prefixed with the analyzer name as golangci-lint prints it"
   },

@@ -5,6 +5,9 @@ package native
 import (
 	"golang.org/x/tools/go/analysis"
 
+	"github.com/versatile-sh/vxc/lint/typed/native/arangolint"
+	"github.com/versatile-sh/vxc/lint/typed/native/canonicalheader"
+	"github.com/versatile-sh/vxc/lint/typed/native/clickhouselint"
 	"github.com/versatile-sh/vxc/lint/typed/native/errcheck"
 	"github.com/versatile-sh/vxc/lint/typed/native/exhaustive"
 	"github.com/versatile-sh/vxc/lint/typed/native/misspell"
@@ -125,6 +128,8 @@ import (
 
 // Checks holds the ported checks, each under the name of the hosted analyzer it replaces.
 var Checks = []*analysis.Analyzer{
+	arangolint.Analyzer,
+	clickhouselint.Analyzer,
 	qf1001.Analyzer,
 	qf1002.Analyzer,
 	qf1003.Analyzer,
@@ -247,6 +252,7 @@ type Linter struct {
 
 // Linters holds the ported hosted linters, each under the name of the linter it replaces.
 var Linters = []Linter{
+	{Analyzer: canonicalheader.Analyzer, Configure: canonicalheader.Configure},
 	{Analyzer: errcheck.Analyzer, Configure: errcheck.Configure},
 	{Analyzer: exhaustive.Analyzer, Configure: exhaustive.Configure},
 	{Analyzer: unparam.Analyzer, Configure: unparam.Configure},
