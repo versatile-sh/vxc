@@ -89,7 +89,7 @@ func serveOn(t *testing.T, sock string, idle time.Duration) <-chan error {
 	t.Helper()
 	done := make(chan error, 1)
 	go func() { done <- Host{}.Serve(sock, idle) }()
-	for range 200 {
+	for deadline := time.Now().Add(30 * time.Second); time.Now().Before(deadline); {
 		if c, err := net.Dial("unix", sock); err == nil {
 			_ = c.Close()
 			return done
