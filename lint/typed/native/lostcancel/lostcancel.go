@@ -1,3 +1,4 @@
+// Package lostcancel is the lostcancel pass of golang.org/x/tools/go/analysis/passes, reporting a context cancel function that is not used on every path.
 package lostcancel
 
 import (

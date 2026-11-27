@@ -1,0 +1,23 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: gochecknoglobals hosted
+args: -rules none -typed gochecknoglobals
+summary: a package variable that is an error
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gochecknoglobals]
+-- a.go --
+package m
+
+import "errors"
+
+var ErrBoom = errors.New("boom")
+
+func F() error { return ErrBoom }

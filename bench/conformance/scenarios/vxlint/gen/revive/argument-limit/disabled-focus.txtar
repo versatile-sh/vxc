@@ -1,0 +1,21 @@
+tool: vxlint
+peers: revive
+category: edge
+tags: vxlint revive read-through
+args: -config revive.toml
+summary: revive.toml with disabled for argument-limit on the focus file: vxlint runs the hosted revive, as revive -config does
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- revive.toml --
+[rule.argument-limit]
+  disabled = true
+-- a.go --
+package m
+
+func Many(a, b, c int) int { return a + b + c }
+-- other.go --
+package m
+
+func Other() {}
