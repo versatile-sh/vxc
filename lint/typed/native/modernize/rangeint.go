@@ -70,7 +70,7 @@ func rangeint(pass *analysis.Pass) (any, error) {
 						limitOK = true
 					} else if id, ok := limit.(*ast.Ident); ok {
 						if v, ok := info.Uses[id].(*types.Var); ok &&
-							!(v.Exported() && typesinternal.IsPackageLevel(v)) {
+							(!v.Exported() || !typesinternal.IsPackageLevel(v)) {
 
 							for cur := range typeindex.Uses(v) {
 								if typesinternal.IsAssignedOrAddressTaken(info, cur) {

@@ -352,8 +352,8 @@ func checkMinMaxPattern(ifStmt *ast.IfStmt, falseResult ast.Expr, funcName, para
 		return false
 	}
 
-	if !(param0 == x.Name && param1 == y.Name ||
-		param0 == y.Name && param1 == x.Name) {
+	if (param0 != x.Name || param1 != y.Name) &&
+		(param0 != y.Name || param1 != x.Name) {
 		return false
 	}
 
