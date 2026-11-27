@@ -26,20 +26,6 @@ cp tools/release/gosum.go "$gosum/main.go"
 printf 'module gosum\n\ngo 1.27.3\n\nrequire golang.org/x/mod v0.43.0\n' > "$gosum/go.mod"
 (cd "$gosum" && GOWORK=off GOFLAGS=-mod=mod go build -o gosum .)
 
-# lines <dir> prints the go.sum lines the tag of <dir> will have
-lines() { "$gosum/gosum" "$base/$1" "v$v" "$PWD/$1" "$PWD"; }
-# deps <dir> prints the workspace modules <dir> requires, transitively
-deps() {
-  local seen=" " todo=$1 d n
-  while [[ -n $todo ]]; do
-    d=${todo%% *}; todo=${todo#"$d"}; todo=${todo# }
-    for n in $(grep -oE "^(\s|require )\s*$base/($alt) " "$d/go.mod" | sed "s#.*$base/##" || true); do
-      [[ $seen == *" $n "* ]] || { seen+="$n "; todo+="$n "; }
-    done
-  done
-  echo $seen
-}
-
 case $cmd in
 prepare)
   # pin the requires and drop the replaces of the vxc modules (a pseudo-version is pinned too)
@@ -54,16 +40,22 @@ prepare)
   others=$(perl -0ne 'print $1 if /\nreplace \((.*?)\n\)\n/s' go.work | grep -vF "$base/" | grep . || true)
   perl -0pi -e 's/\nreplace \(.*?\n\)\n//s' go.work
   { printf '\nreplace (\n'; for m in $mods; do [[ $m == cmd/* ]] || printf '\t%s/%s v%s => ./%s\n' "$base" "$m" "$v" "$m"; done; [[ -z $others ]] || printf '%s\n' "$others"; printf ')\n'; } >> go.work
+  # go mod tidy against a file proxy of the tree is what a consumer's go command does, so go.sum gets the lines it needs in its order;
   # a module's hash covers its go.mod and go.sum, so repeat until nothing moves
+  px=$(mktemp -d)
+  cache=$(mktemp -d)
+  trap 'chmod -R u+w "$px" "$cache" 2>/dev/null; rm -rf "$gosum" "$px" "$cache"' EXIT
   for _ in $mods x; do
+    rm -rf "$px"/*
+    "$gosum/gosum" proxy "$px" "v$v" "$PWD" $mods
+    chmod -R u+w "$cache" && rm -rf "$cache/github.com/versatile-sh" "$cache/vxc.versatile.sh" "$cache/cache/download/github.com/versatile-sh" "$cache/cache/download/vxc.versatile.sh"
     for m in $mods; do
       touch "$m/go.sum"
       sed -i -E "\#^$base/[a-z]+ v#d" "$m/go.sum"
-      for d in $(deps "$m"); do lines "$d" >> "$m/go.sum"; done
-      LC_ALL=C sort -o "$m/go.sum" "$m/go.sum"
+      (cd "$m" && GOWORK=off GOFLAGS=-mod=mod GOMODCACHE=$cache GOPROXY=file://$px,https://proxy.golang.org GOSUMDB=off GOPRIVATE=github.com/versatile-sh/bench-engine go mod tidy)
       [[ -s $m/go.sum ]] || rm "$m/go.sum"
     done
-    sums=$( (cat $(for m in $mods; do echo "$m/go.sum"; done) 2>/dev/null || true) | md5sum)
+    sums=$( (cat $(for m in $mods; do echo "$m/go.mod $m/go.sum"; done) 2>/dev/null || true) | md5sum)
     [[ ${last:-} != "$sums" ]] || break
     last=$sums
   done
