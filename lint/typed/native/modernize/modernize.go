@@ -5,6 +5,8 @@ package modernize
 import (
 	_ "embed"
 	"go/ast"
+	"go/constant"
+	"go/token"
 	"go/types"
 	"iter"
 	"regexp"
@@ -13,7 +15,9 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/packagepath"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/stdlib"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/analyzerutil"
+	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/refactor"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/typesinternal"
+	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/typesinternal/typeindex"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
@@ -43,7 +47,11 @@ func within(pass *analysis.Pass, pkgs ...string) bool {
 
 var (
 	builtinAny     = types.Universe.Lookup("any")
+	builtinBool    = types.Universe.Lookup("bool")
+	builtinFalse   = types.Universe.Lookup("false")
 	builtinLen     = types.Universe.Lookup("len")
+	builtinMake    = types.Universe.Lookup("make")
+	builtinTrue    = types.Universe.Lookup("true")
 	omitemptyRegex = regexp.MustCompile(`(?:^json| json):"[^"]*(,omitempty)(?:"|,[^"]*")\s?`)
 )
 
@@ -56,4 +64,46 @@ func lookup(info *types.Info, cur inspector.Cursor, name string) types.Object {
 func is[T any](x any) bool {
 	_, ok := x.(T)
 	return ok
+}
+
+func cond[T any](cond bool, t, f T) T {
+	if cond {
+		return t
+	}
+	return f
+}
+
+func isZeroIntConst(info *types.Info, e ast.Expr) bool {
+	return isIntLiteral(info, e, 0)
+}
+
+func isIntLiteral(info *types.Info, e ast.Expr, n int64) bool {
+	return info.Types[e].Value == constant.MakeInt64(n)
+}
+
+func isInteger(t types.Type) bool {
+	basic, ok := t.Underlying().(*types.Basic)
+	return ok && basic.Info()&types.IsInteger != 0
+}
+
+func freshName(info *types.Info, index *typeindex.Index, scope *types.Scope, pos token.Pos, defCur inspector.Cursor, useCur inspector.Cursor, useAfterPos token.Pos, preferredName string) string {
+	obj := lookup(info, defCur, preferredName)
+	if obj == nil {
+		return preferredName
+	}
+	for use := range index.Uses(obj) {
+		if useCur.Contains(use) && use.Node().Pos() >= useAfterPos {
+			return refactor.FreshName(scope, pos, preferredName)
+		}
+	}
+	return preferredName
+}
+
+func uses(index *typeindex.Index, cur inspector.Cursor, obj types.Object) bool {
+	for use := range index.Uses(obj) {
+		if cur.Contains(use) {
+			return true
+		}
+	}
+	return false
 }
