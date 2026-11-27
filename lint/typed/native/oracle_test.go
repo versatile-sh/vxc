@@ -1,10 +1,12 @@
 package native_test
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"go/build"
 	"go/token"
+	"io/fs"
 	"maps"
 	"os"
 	"os/exec"
@@ -203,12 +205,16 @@ func analyse(t *testing.T, dir string, loader typed.Loader, as []typed.Analyzer)
 	if len(res.Errors) > 0 {
 		return res, fmt.Errorf("%s: %d errors, first: %w", dir, len(res.Errors), res.Errors[0])
 	}
+	return res, typeErrors(dir, res)
+}
+
+func typeErrors(dir string, res typed.Result) error {
 	for _, f := range res.Findings {
 		if f.Rule == "typecheck" {
-			return res, fmt.Errorf("%s does not type-check, so its package was not compared: %s", dir, f)
+			return fmt.Errorf("%s does not type-check, so its package was not compared: %s", dir, f)
 		}
 	}
-	return res, nil
+	return nil
 }
 
 func run(t *testing.T, dir string, loader typed.Loader, as []typed.Analyzer) typed.Result {
@@ -507,6 +513,9 @@ func compare(t *testing.T, dir string, loader typed.Loader, pairs []pair) (map[s
 	if len(res.Errors) > 0 {
 		t.Fatalf("%s: %d errors, first: %v", dir, len(res.Errors), res.Errors[0])
 	}
+	if err := typeErrors(dir, res); err != nil {
+		t.Fatal(err)
+	}
 	return verdicts, res
 }
 
@@ -540,6 +549,32 @@ func (f fixture) compareAs(t *testing.T, pairs []pair, annotate bool) map[string
 		}
 	}
 	return verdicts
+}
+
+const noDiagnostics = ".no-diagnostics"
+
+func (f fixture) uncompared(verdicts map[string]*verdict) error {
+	v, ok := verdicts[f.check]
+	if !ok {
+		if hosted[f.check] == nil {
+			return nil
+		}
+		return fmt.Errorf("%s: the oracle runs no pair for %s here", f.dir, f.check)
+	}
+	if v.compared > 0 {
+		return nil
+	}
+	b, err := os.ReadFile(filepath.Join(f.dir, noDiagnostics))
+	if errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("%s: %s compared zero diagnostics; fix the fixture, or record why it has none in %s", f.dir, f.check, filepath.Join(f.dir, noDiagnostics))
+	}
+	if err != nil {
+		return err
+	}
+	if strings.TrimSpace(string(b)) == "" {
+		return fmt.Errorf("%s: %s is empty; it must say why the fixture compares no diagnostics", filepath.Join(f.dir, noDiagnostics), noDiagnostics)
+	}
+	return nil
 }
 
 func (f fixture) recorded(t *testing.T, label string, verdicts map[string]*verdict) {
@@ -607,6 +642,9 @@ func TestPortedChecksMatchTheHostedOnesOnTestData(t *testing.T) {
 							own[name+label] += v.compared
 							mu.Unlock()
 						}
+					}
+					if err := f.uncompared(verdicts); err != nil {
+						t.Error(err)
 					}
 					t.Logf("%d diagnostics compared", compared)
 				})
@@ -684,5 +722,44 @@ func TestTheOracleCatchesAWrongCheck(t *testing.T) {
 			}
 			t.Logf("%d diagnostics compared, %d differences, first: %.160s", v.compared, len(v.diffs), strings.Join(v.diffs[:min(1, len(v.diffs))], ""))
 		})
+	}
+}
+
+func TestTheOracleRefusesAFixtureThatCompilesNothing(t *testing.T) {
+	t.Parallel()
+	broken := t.TempDir()
+	if err := os.WriteFile(filepath.Join(broken, "go.mod"), []byte("module example.com/broken\n\ngo 1.18\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(broken, "a.go"), []byte("package a\n\nvar x int = \"not an int\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	as := []typed.Analyzer{oracle(pair{want: hosted["SA4000"], got: hosted["SA4000"]}, &verdict{})}
+	res, err := typed.Run(t.Context(), typed.Options{Dir: broken, Patterns: []string{"./..."}, Analyzers: as, Loader: typed.GoList{}, Levers: typed.AllLevers()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if typeErrors(broken, res) == nil {
+		t.Fatal("a package that does not type-check passed the oracle")
+	}
+
+	f := fixture{set: "upstream", check: "SA4000", version: "go1.18", dir: t.TempDir()}
+	if err := f.uncompared(map[string]*verdict{"SA4000": {}}); err == nil {
+		t.Fatal("a fixture that compares zero diagnostics passed without an opt-out")
+	}
+	if err := os.WriteFile(filepath.Join(f.dir, noDiagnostics), []byte("  \n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.uncompared(map[string]*verdict{"SA4000": {}}); err == nil {
+		t.Fatal("an opt-out without a reason passed")
+	}
+	if err := os.WriteFile(filepath.Join(f.dir, noDiagnostics), []byte("clean: no duplicated values to report\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.uncompared(map[string]*verdict{"SA4000": {}}); err != nil {
+		t.Fatalf("an opt-out with a reason was refused: %v", err)
+	}
+	if err := f.uncompared(map[string]*verdict{"SA4000": {compared: 1}}); err != nil {
+		t.Fatalf("a fixture that compared diagnostics was refused: %v", err)
 	}
 }
