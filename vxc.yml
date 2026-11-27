@@ -67,6 +67,9 @@ lint:
     - lint/typed/native/composite/**
     - lint/typed/native/deepequalerrors/**
     - lint/typed/native/defers/**
+    - lint/typed/native/errorsas/**
+    - lint/typed/native/hostport/**
+    - lint/typed/native/httpmux/**
     - lint/typed/native/httpresponse/**
     - lint/typed/native/ifaceassert/**
     - lint/typed/native/nilfunc/**
@@ -74,13 +77,17 @@ lint:
     - lint/typed/native/shadow/**
     - lint/typed/native/shift/**
     - lint/typed/native/sigchanyzer/**
+    - lint/typed/native/slog/**
     - lint/typed/native/sortslice/**
     - lint/typed/native/stdmethods/**
     - lint/typed/native/stringintconv/**
     - lint/typed/native/structtag/**
+    - lint/typed/native/testinggoroutine/**
+    - lint/typed/native/tests/**
     - lint/typed/native/timeformat/**
     - lint/typed/native/unmarshal/**
     - lint/typed/native/unusedresult/**
+    - lint/typed/native/waitgroup/**
     - lint/typed/internal/gcshallow/bimport.go
     - lint/typed/internal/gcshallow/iexport.go
     - lint/typed/internal/gcshallow/iimport.go

@@ -17,7 +17,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
 | syntax linters | 8 | 39 | 0 | 0 | 0 | 47 |
-| typed linters | 12 | 46 | 0 | 0 | 10 | 68 |
+| typed linters | 15 | 43 | 0 | 0 | 10 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
 ## Table
@@ -26,7 +26,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 
 | Linter | Uses | Status | vxlint | Upstream | Version | Licence | Wrap | Load | Facts | SSA | Default | Note |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| govet | 409 | hosted | `typed govet` | `golang.org/x/tools` | v0.52.0 | BSD-3-Clause | C | TypesInfo | yes | yes | yes | all 46 passes; the default set is golangci-lint's; per-analyzer `settings` are read through `typed-options`; appends, assign, atomic, bools, composites, deepequalerrors, defers, httpresponse, ifaceassert, nilfunc, reflectvaluecompare, shadow, shift, sigchanyzer, sortslice, stdmethods, stringintconv, structtag, timeformat, unmarshal and unusedresult run on vxc's own ports, `-typed-off native:<pass>` runs the hosted one |
+| govet | 409 | hosted | `typed govet` | `golang.org/x/tools` | v0.52.0 | BSD-3-Clause | C | TypesInfo | yes | yes | yes | all 46 passes; the default set is golangci-lint's; per-analyzer `settings` are read through `typed-options`; appends, assign, atomic, bools, composites, deepequalerrors, defers, errorsas, hostport, httpmux, httpresponse, ifaceassert, nilfunc, reflectvaluecompare, shadow, shift, sigchanyzer, slog, sortslice, stdmethods, stringintconv, structtag, testinggoroutine, tests, timeformat, unmarshal, unusedresult and waitgroup run on vxc's own ports, `-typed-off native:<pass>` runs the hosted one |
 | ineffassign | 398 | hosted | `typed ineffassign` | `github.com/gordonklaus/ineffassign` | v0.2.0 | MIT | A | Syntax |  |  | yes | `check-escaping-errors` read through `typed-options` |
 | staticcheck | 393 | hosted | `typed staticcheck` | `honnef.co/go/tools` | v0.8.2 | MIT | C | TypesInfo | yes | yes | yes | SA, S, ST and QF checks; `checks` mapped; settings come from staticcheck.conf, or from linters.settings (also through `vxlint migrate`) when a .golangci.yml is read directly |
 | unused | 379 | hosted | `typed unused` | `honnef.co/go/tools` | v0.8.2 | MIT | C | TypesInfo |  |  | yes | golangci-lint settings read through `typed-options` |
@@ -51,7 +51,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | modernize | 115 | hosted | `typed modernize` | `golang.org/x/tools` | v0.52.0 | BSD-3-Clause | C | TypesInfo |  |  |  | `disable` read through `typed-options`; the 26 analyzers of the suite at x/tools v0.53.0 (golangci-lint pins v0.52.0, divergence `modernize-x-tools`), messages prefixed with the analyzer name as golangci-lint does |
 | goprintffuncname | 113 | hosted | `typed goprintffuncname` | `github.com/golangci/go-printf-func-name` | v0.1.1 | MIT | A | Syntax |  |  |  |  |
 | gci (formatter) | 111 | vxfmt | `vxfmt` | `github.com/daixiang0/gci` | v0.13.7 | BSD-3-Clause | F | Syntax |  |  |  | gci v0.14.0 (golangci-lint embeds v0.13.7) |
-| nilerr | 110 | hosted | `typed nilerr` | `github.com/gostaticanalysis/nilerr` | v0.1.2 | MIT | A | TypesInfo |  | yes |  |  |
+| nilerr | 110 | native | `typed nilerr` | `github.com/gostaticanalysis/nilerr` | v0.1.2 | MIT | A | TypesInfo |  | yes |  |  |
 | depguard | 109 | native | `import-policy` | `github.com/OpenPeeDeeP/depguard/v2` | v2.2.1 | GPL-3.0 | A | Syntax |  |  |  | the policies with list-mode, files, allow, deny, $gostd, ${base-path} and ${config-path}, and run.relative-path-mode; 105 of the 115 cases of its black-box specification are identical, the other 10 are host behaviour documented in lint/rules/importpolicy/SPEC.md |
 | usestdlibvars | 109 | hosted | `typed usestdlibvars` | `github.com/sashamelentyev/usestdlibvars` | v1.29.0 | MIT | A | Syntax |  |  |  | every golangci-lint key read through `typed-options` |
 | bidichk | 108 | hosted | `typed bidichk` | `github.com/breml/bidichk` | v0.3.4 | MIT | A | Syntax |  |  |  | the nine rune keys read through `typed-options`; as in golangci-lint, the runes set to `true` are checked and with none `true` every rune is |
@@ -63,10 +63,10 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | forbidigo | 99 | hosted | `typed forbidigo, forbid-call` | `github.com/ashanbrown/forbidigo/v2` | v2.3.1 | Apache-2.0 | A | TypesInfo |  |  |  | `forbid` (`pattern`, `pkg`, `msg`), `exclude-godoc-examples` and `analyze-types` read through `typed-options`; a `.golangci.yml` always runs the hosted forbidigo, the native `forbid-call` serves vxc's own config |
 | dogsled | 98 | native | `blank-assign` | `github.com/golangci/golangci-lint/v2 (in-tree)` | v2.15.0 | GPL-3.0 | T | Syntax |  |  |  | max-blank-identifiers (a negative value reports every assignment, as golangci-lint's run does); generated files follow exclusions.generated (lax, strict or disable), as for every native rule; upstream is GPL-3.0, so reimplemented from a black-box specification, not hosted |
 | predeclared | 92 | hosted | `typed predeclared` | `github.com/nishanths/predeclared` | v0.3.0 | BSD-3-Clause | A | TypesInfo |  |  |  | `ignore`, `qualified-name` and `mode` read through `typed-options`; its package-level flags are set under a lock, so two configurations never mix |
-| rowserrcheck | 92 | hosted | `typed rowserrcheck` | `github.com/golangci/rowserrcheck` | v0.0.0-20261005233414-e0740d52dee8 | MIT | A | TypesInfo |  | yes |  | `packages` read through `typed-options`; database/sql is always checked |
+| rowserrcheck | 92 | native | `typed rowserrcheck` | `github.com/golangci/rowserrcheck` | v0.0.0-20261005233414-e0740d52dee8 | MIT | A | TypesInfo |  | yes |  | `packages` read through `typed-options`; database/sql is always checked |
 | asasalint | 90 | hosted | `typed asasalint` | `github.com/alingse/asasalint` | v0.0.11 | MIT | A | TypesInfo |  |  |  | `exclude` and `use-builtin-exclusions` read through `typed-options` |
 | goconst | 90 | hosted | `typed goconst` | `github.com/jgautheron/goconst` | v1.11.0 | MIT | A | TypesInfo |  |  |  | all fifteen keys read through `typed-options` (`ignore-strings` deprecated, as in golangci-lint); `exclude-types`, when set, replaces the `Call` exclusion of `ignore-calls`, as in golangci-lint; the path in the duplicate message is relative to the working directory, as in golangci-lint |
-| sqlclosecheck | 89 | hosted | `typed sqlclosecheck` | `github.com/ryanrolds/sqlclosecheck` | v0.6.0 | MIT | A | TypesInfo |  | yes |  |  |
+| sqlclosecheck | 89 | native | `typed sqlclosecheck` | `github.com/ryanrolds/sqlclosecheck` | v0.6.0 | MIT | A | TypesInfo |  | yes |  |  |
 | reassign | 88 | hosted | `typed reassign` | `github.com/curioswitch/go-reassign` | v0.3.0 | MIT | A | TypesInfo |  |  |  | `patterns` read through `typed-options`, joined as golangci-lint does into one anchored pattern |
 | tparallel | 88 | hosted | `typed tparallel` | `github.com/moricho/tparallel` | v0.3.2 | MIT | A | TypesInfo |  | yes |  |  |
 | exhaustive | 87 | native | `typed exhaustive` | `github.com/nishanths/exhaustive` | v0.15.0 | BSD-3-Clause | C | TypesInfo | yes |  |  | all eight keys, and the four old names 2.15.0 still reads (`explicit-exhaustive-switch`, `explicit-exhaustive-map`, `ignore-enum-members`, `ignore-enum-types`) read through `typed-options`; the package-level flags are a settings struct per analyzer, so no state is shared between configurations; the `casenil` and generated-file options stay off as in the hosted configuration |

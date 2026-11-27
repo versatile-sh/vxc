@@ -153,6 +153,7 @@ var govetSettingsVariants = []variant{
 	{"strict", map[string]map[string]any{"shadow": {"strict": true}}},
 	{"funcs", map[string]map[string]any{"unusedresult": {"funcs": []any{"example.com/typeparams/userdefs.MustUse", "errors.New", "fmt.Errorf", "fmt.Sprintf", "fmt.Sprint"}}}},
 	{"stringmethods", map[string]map[string]any{"unusedresult": {"stringmethods": []any{"Error"}}}},
+	{"subtest", map[string]map[string]any{"testinggoroutine": {"subtest": true}}},
 }
 
 func TestGovetSettingsReachTheHostedAndTheNativePassesAlike(t *testing.T) {

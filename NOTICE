@@ -236,6 +236,19 @@ is its testdata/src. The checks, messages and positions are unchanged; changed a
 is the copy vxc owns, the settings, which bodyclose takes as the golangci-lint check-consumption key instead of a flag, and
 the removal of comments. The licence texts are in lint/typed/native/bodyclose/LICENSE and lint/typed/native/noctx/LICENSE.
 
+lint/typed/native/rowserrcheck/ is the rowserrcheck linter of github.com/golangci/rowserrcheck (module version
+v0.0.0-20261005233414-e0740d52dee8, the one in lint/go.mod; passes/rowserr), MIT License, Copyright (c) 2019 Seiji
+Takahashi. lint/typed/native/sqlclosecheck/ is the defer-only analyzer of github.com/ryanrolds/sqlclosecheck v0.6.0
+(pkg/analyzer/defer_only.go, the mode golangci-lint runs), MIT License, Copyright (c) 2020 Ryan R. Olds.
+lint/typed/native/nilerr/ is the nilerr linter of github.com/gostaticanalysis/nilerr v0.1.2, MIT License, Copyright (c)
+2019 GoStaticAnalysis. lint/typed/native/testdata/upstream/{rowserrcheck,sqlclosecheck,nilerr}/ and each package's
+testdata/src hold their testdata, with the `// want` notes rewritten as `//@ diag(re"...")` notes in the former and the
+expected results of sqlclosecheck's sqlx_examples written as notes; the packages sqlx, pgx and the MySQL driver that
+the sqlclosecheck testdata imports are minimal stubs written by vxc. The checks, messages and positions are unchanged;
+changed are the import of the comment helper package, which is the copy vxc owns, the settings, which rowserrcheck takes
+as the golangci-lint packages key, the analyzer of sqlclosecheck, which is the defer-only one without its flag set, and
+the removal of comments. The licence texts are in the LICENSE file of each directory.
+
 lint/typed/native/wastedassign/wastedassign.go is the wastedassign linter of github.com/sanposhiho/wastedassign/v2 v2.1.0
 (https://github.com/sanposhiho/wastedassign), MIT License, Copyright (c) 2020 Kensei Nakada, and
 lint/typed/native/testdata/upstream/wastedassign/go1.22/a/a.go is its testdata/src/a/a.go with the expectation notes
@@ -264,6 +277,13 @@ path; the composites fixture leaves out the struct literals with too many or too
 of an unknown package, which do not type-check (its a.go is kept as a.go.unsimplified, so gofmt -s leaves its elided types
 alone), and the unusedresult fixture drops the note on userdefs.MustUse, which upstream
 expects only with its funcs setting (the oracle compares that setting on its own).
+
+lint/typed/native/{errorsas,hostport,httpmux,slog,testinggoroutine,tests,waitgroup}/ are the go vet passes of the same names
+of golang.org/x/tools v0.53.0, copied as the twelve above are, under the same licence and with the same changes (main.go, the
+build-ignored command of errorsas, hostport and waitgroup, included). Their fixtures under lint/typed/native/testdata/upstream/<pass>/
+import the packages of the test data under the module path example.com; the httpmux fixture is a go1.21 module, since the pass
+reports only before Go 1.22 (upstream's test turns that check off), and the testinggoroutine fixture drops the three notes on a
+t used inside a subtest, which upstream expects only with its subtest setting (the oracle compares that setting on its own).
 
 lint/typed/native/misspell/ is the misspell linter of github.com/golangci/misspell v0.8.0 (the version in lint/go.mod;
 https://github.com/golangci/misspell, a fork of https://github.com/client9/misspell), MIT License, Copyright (c)

@@ -1027,7 +1027,7 @@
    "uses": 409,
    "status": "hosted",
    "vxlint": "typed govet",
-   "note": "all 46 passes; the default set is golangci-lint's; per-analyzer `settings` are read through `typed-options`; appends, assign, atomic, bools, composites, deepequalerrors, defers, httpresponse, ifaceassert, nilfunc, reflectvaluecompare, shadow, shift, sigchanyzer, sortslice, stdmethods, stringintconv, structtag, timeformat, unmarshal and unusedresult run on vxc's own ports, `-typed-off native:<pass>` runs the hosted one"
+   "note": "all 46 passes; the default set is golangci-lint's; per-analyzer `settings` are read through `typed-options`; appends, assign, atomic, bools, composites, deepequalerrors, defers, errorsas, hostport, httpmux, httpresponse, ifaceassert, nilfunc, reflectvaluecompare, shadow, shift, sigchanyzer, slog, sortslice, stdmethods, stringintconv, structtag, testinggoroutine, tests, timeformat, unmarshal, unusedresult and waitgroup run on vxc's own ports, `-typed-off native:<pass>` runs the hosted one"
   },
   {
    "name": "grouper",
@@ -1386,7 +1386,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 110,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed nilerr",
    "note": ""
   },
@@ -1709,7 +1709,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 92,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed rowserrcheck",
    "note": "`packages` read through `typed-options`; database/sql is always checked"
   },
@@ -1747,7 +1747,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 89,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed sqlclosecheck",
    "note": ""
   },
