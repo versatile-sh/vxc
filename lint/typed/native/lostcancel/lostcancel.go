@@ -12,6 +12,7 @@ import (
 	"golang.org/x/tools/go/cfg"
 )
 
+// Analyzer reports a context cancel function that is not called on every path.
 var Analyzer = &analysis.Analyzer{
 	Name: "lostcancel",
 	Doc:  "check cancel func returned by context.WithCancel is called",
@@ -22,8 +23,6 @@ var Analyzer = &analysis.Analyzer{
 		ctrlflow.Analyzer,
 	},
 }
-
-const debug = false
 
 var contextPackage = "context"
 
@@ -116,10 +115,6 @@ func runFunc(pass *analysis.Pass, node ast.Node) {
 	}
 	if sig == nil {
 		return
-	}
-
-	if debug {
-		fmt.Println(g.Format(pass.Fset))
 	}
 
 	for v, stmt := range cancelvars {
@@ -237,16 +232,10 @@ outer:
 			}
 
 			if ret := b.Return(); ret != nil {
-				if debug {
-					fmt.Printf("found path to return in block %s\n", b)
-				}
 				return ret
 			}
 
 			if ret := search(b.Succs); ret != nil {
-				if debug {
-					fmt.Printf(" from block %s\n", b)
-				}
 				return ret
 			}
 		}

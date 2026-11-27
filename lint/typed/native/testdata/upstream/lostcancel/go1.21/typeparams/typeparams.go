@@ -67,7 +67,7 @@ func withCancelCause(maybe bool) {
 		defer cancel(io.EOF) // ok
 	}
 	{
-		_, cancel := context.WithCancelCause(bg) //@ diag(`the cancel function is not used on all paths \\(possible context leak\\)`)
+		_, cancel := context.WithCancelCause(bg) //@ diag(re`the cancel function is not used on all paths \(possible context leak\)`)
 		if maybe {
 			cancel(io.EOF)
 		}

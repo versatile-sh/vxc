@@ -24,7 +24,7 @@ func _() {
 } //@ diag(`this return statement may be reached without using the cancel var defined on line 20`)
 
 func _() {
-	_, cancel2 := context.WithDeadline(bg, time.Time{}) //@ diag(`the cancel2 function is not used...`)
+	_, cancel2 := context.WithDeadline(bg, time.Time{}) //@ diag(`the cancel2 function is not used on all paths (possible context leak)`)
 	if false {
 		_ = cancel2
 	}
@@ -32,7 +32,7 @@ func _() {
 
 func _() {
 	var cancel3 func()
-	_, cancel3 = context.WithTimeout(bg, 0) //@ diag(`function is not used...`)
+	_, cancel3 = context.WithTimeout(bg, 0) //@ diag(`the cancel3 function is not used on all paths (possible context leak)`)
 	if false {
 		_ = cancel3
 	}

@@ -16,11 +16,11 @@ func main() {
 }
 
 func notMain() {
-	_, cancel := context.WithCancel(nil) //@ diag(`cancel function.*not used`)
+	_, cancel := context.WithCancel(nil) //@ diag(re`cancel function.*not used`)
 
 	if maybe {
 		cancel()
 	}
-} //@ diag(`return statement.*reached without using the cancel`)
+} //@ diag(re`return statement.*reached without using the cancel`)
 
 var maybe bool
