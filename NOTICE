@@ -248,6 +248,16 @@ and without the corrected text. The matching, the redaction and the messages are
 driver, which is a go/analysis analyzer with golangci-lint's settings. The licence text is in
 lint/typed/native/misspell/LICENSE.
 
+lint/typed/native/tparallel/ is the tparallel linter of github.com/moricho/tparallel v0.3.2 (https://github.com/moricho/tparallel),
+MIT License, Copyright (c) 2020 moricho, with its pkg/ssafunc and pkg/ssainstr packages and the analysisutil functions it
+calls written into the package, over the SSA input of buildssa. The licence text is in lint/typed/native/tparallel/LICENSE.
+
+lint/typed/native/loggercheck/ is the loggercheck linter of github.com/timonwong/loggercheck v0.13.0
+(https://github.com/timonwong/loggercheck), MIT License, Copyright (c) 2022 Timon Wong, with its rule parser, its checkers
+and its nil index (a lazily built SSA with a fixed no-return set) as vxc code, without the process-wide receiver-type cache
+of the upstream. Its printf directive scanner, printf.go, is copied from golang.org/x/tools (BSD 3-Clause, Copyright 2009
+The Go Authors). The licence texts are in lint/typed/native/loggercheck/LICENSE.
+
 github.com/mitchellh/mapstructure v1.5.0 (https://github.com/mitchellh/mapstructure), MIT License, Copyright (c) 2013 Mitchell
 Hashimoto, is linked unmodified into lint/typedapi, which reads the linters.settings of a hosted linter with it, as
 golangci-lint reads them.

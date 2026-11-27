@@ -7,6 +7,7 @@ import (
 
 	"github.com/versatile-sh/vxc/lint/typed/native/errcheck"
 	"github.com/versatile-sh/vxc/lint/typed/native/exhaustive"
+	"github.com/versatile-sh/vxc/lint/typed/native/loggercheck"
 	"github.com/versatile-sh/vxc/lint/typed/native/misspell"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1001"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1002"
@@ -118,6 +119,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/st1021"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1022"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1023"
+	"github.com/versatile-sh/vxc/lint/typed/native/tparallel"
 	"github.com/versatile-sh/vxc/lint/typed/native/unparam"
 	"github.com/versatile-sh/vxc/lint/typed/native/unqueryvet"
 	"github.com/versatile-sh/vxc/lint/typed/native/varnamelen"
@@ -236,6 +238,7 @@ var Checks = []*analysis.Analyzer{
 	st1021.Analyzer,
 	st1022.Analyzer,
 	st1023.Analyzer,
+	tparallel.Analyzer,
 	wastedassign.Analyzer,
 }
 
@@ -250,6 +253,7 @@ type Linter struct {
 var Linters = []Linter{
 	{Analyzer: errcheck.Analyzer, Configure: errcheck.Configure},
 	{Analyzer: exhaustive.Analyzer, Configure: exhaustive.Configure},
+	{Analyzer: loggercheck.Analyzer, Configure: loggercheck.Configure},
 	{Analyzer: unparam.Analyzer, Configure: unparam.Configure},
 	{Analyzer: misspell.Analyzer, Configure: misspell.Configure},
 	{Analyzer: varnamelen.Analyzer, Configure: varnamelen.Configure},

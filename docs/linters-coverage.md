@@ -17,7 +17,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
 | syntax linters | 9 | 38 | 0 | 0 | 0 | 47 |
-| typed linters | 8 | 50 | 0 | 0 | 10 | 68 |
+| typed linters | 10 | 48 | 0 | 0 | 10 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
 ## Table
@@ -68,7 +68,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | goconst | 90 | hosted | `typed goconst` | `github.com/jgautheron/goconst` | v1.11.0 | MIT | A | TypesInfo |  |  |  | all fifteen keys read through `typed-options` (`ignore-strings` deprecated, as in golangci-lint); `exclude-types`, when set, replaces the `Call` exclusion of `ignore-calls`, as in golangci-lint; the path in the duplicate message is relative to the working directory, as in golangci-lint |
 | sqlclosecheck | 89 | hosted | `typed sqlclosecheck` | `github.com/ryanrolds/sqlclosecheck` | v0.6.0 | MIT | A | TypesInfo |  | yes |  |  |
 | reassign | 88 | hosted | `typed reassign` | `github.com/curioswitch/go-reassign` | v0.3.0 | MIT | A | TypesInfo |  |  |  | `patterns` read through `typed-options`, joined as golangci-lint does into one anchored pattern |
-| tparallel | 88 | hosted | `typed tparallel` | `github.com/moricho/tparallel` | v0.3.2 | MIT | A | TypesInfo |  | yes |  |  |
+| tparallel | 88 | native | `typed tparallel` | `github.com/moricho/tparallel` | v0.3.2 | MIT | A | TypesInfo |  | yes |  |  |
 | exhaustive | 87 | native | `typed exhaustive` | `github.com/nishanths/exhaustive` | v0.15.0 | BSD-3-Clause | C | TypesInfo | yes |  |  | all eight keys, and the four old names 2.15.0 still reads (`explicit-exhaustive-switch`, `explicit-exhaustive-map`, `ignore-enum-members`, `ignore-enum-types`) read through `typed-options`; the package-level flags are a settings struct per analyzer, so no state is shared between configurations; the `casenil` and generated-file options stay off as in the hosted configuration |
 | gocheckcompilerdirectives | 85 | hosted | `typed gocheckcompilerdirectives` | `4d63.com/gocheckcompilerdirectives` | v1.4.0 | MIT | A | Syntax |  |  |  |  |
 | noctx | 85 | hosted | `typed noctx` | `github.com/sonatard/noctx` | v0.5.1 | MIT | A | TypesInfo | yes | yes |  |  |
@@ -84,7 +84,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | fatcontext | 68 | hosted | `typed fatcontext` | `go.augendre.info/fatcontext` | v0.10.1 | MIT | A | TypesInfo |  |  |  | all three keys read through `typed-options` |
 | sloglint | 68 | native | `typed sloglint` | `go-simpler.org/sloglint` | v0.12.0 | MPL-2.0 | A | TypesInfo |  |  |  | clean-room from the black-box spec `lint/rules/slogstyle/SPEC.md`; upstream is MPL-2.0, so reimplemented, not hosted |
 | goheader | 67 | native | `file-header` | `github.com/denis-tingaikin/go-header` | v0.5.0 | GPL-3.0 | A | Syntax |  |  |  | template, template-path (read when the configuration is read, written into the generated config as the template), values.const and values.regexp, decoded as golangci-lint decodes strings; the first difference is reported with the same words and position as golangci-lint 2.15.0; no suggested fix, vxlint has no fixer; an invalid regexp, a value cycle or an unreadable template-path is a configuration error where golangci-lint fails while linting; generated files follow exclusions.generated (lax, strict or disable), as for every native rule; upstream is GPL-3.0, so reimplemented from a black-box specification, not hosted |
-| loggercheck | 66 | hosted | `typed loggercheck` | `github.com/timonwong/loggercheck` | v0.13.0 | MIT | A | TypesInfo |  | yes |  | `kitlog`, `klog`, `logr`, `slog`, `zap`, `require-string-key`, `no-printf-like` and `rules` read through `typed-options` |
+| loggercheck | 66 | native | `typed loggercheck` | `github.com/timonwong/loggercheck` | v0.13.0 | MIT | A | TypesInfo |  | yes |  | `kitlog`, `klog`, `logr`, `slog`, `zap`, `require-string-key`, `no-printf-like` and `rules` read through `typed-options` |
 | nilnesserr | 66 | hosted | `typed nilnesserr` | `github.com/alingse/nilnesserr` | v0.2.0 | MIT | A | TypesInfo |  | yes |  | no settings |
 | exptostd | 65 | hosted | `typed exptostd` | `github.com/ldez/exptostd` | v0.4.5 | Apache-2.0 | A | TypesInfo |  |  |  | no settings |
 | thelper | 65 | hosted | `typed thelper` | `github.com/kulti/thelper` | v0.7.1 | MIT | A | TypesInfo |  |  |  | the `first`, `name` and `begin` checks of `test`, `benchmark`, `tb` and `fuzz` read through `typed-options`; every check off is an error, as in golangci-lint |
