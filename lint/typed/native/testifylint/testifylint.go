@@ -84,6 +84,9 @@ func Configure(m map[string]any) (*analysis.Analyzer, error) {
 
 func hosted(m map[string]any) (*analysis.Analyzer, error) {
 	i := slices.IndexFunc(host.Linters, func(l host.Linter) bool { return l.Name == linterName })
+	if len(m) == 0 {
+		return host.Linters[i].Analyzer, nil
+	}
 	return host.Linters[i].Configure(m)
 }
 

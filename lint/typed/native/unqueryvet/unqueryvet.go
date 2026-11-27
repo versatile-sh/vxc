@@ -4,6 +4,7 @@ package unqueryvet
 
 import (
 	"regexp"
+	"sync"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -16,24 +17,27 @@ var Analyzer = New(typedapi.UnqueryvetSettings{})
 
 // New returns the analyzer with golangci-lint's unqueryvet settings applied over the defaults.
 func New(s typedapi.UnqueryvetSettings) *analysis.Analyzer {
-	c := defaultSettings()
-	c.checkAliasedWildcard = boolOr(s.CheckAliasedWildcard, true)
-	c.checkStringConcat = boolOr(s.CheckStringConcat, true)
-	c.checkFormatStrings = boolOr(s.CheckFormatStrings, true)
-	c.checkSubqueries = boolOr(s.CheckSubqueries, true)
-	c.n1DetectionEnabled = s.CheckN1
-	c.sqlInjectionDetectionEnabled = s.CheckSQLInjection
-	c.txLeakDetectionEnabled = s.CheckTxLeaks
-	if len(s.AllowedPatterns) > 0 {
-		c.allowedPatterns = s.AllowedPatterns
-	}
-	c.ignoredFunctions = s.IgnoredFunctions
-	c.compiledAllowed = compileAllowed(c.allowedPatterns)
+	config := sync.OnceValue(func() *unqueryvetSettings {
+		c := defaultSettings()
+		c.checkAliasedWildcard = boolOr(s.CheckAliasedWildcard, true)
+		c.checkStringConcat = boolOr(s.CheckStringConcat, true)
+		c.checkFormatStrings = boolOr(s.CheckFormatStrings, true)
+		c.checkSubqueries = boolOr(s.CheckSubqueries, true)
+		c.n1DetectionEnabled = s.CheckN1
+		c.sqlInjectionDetectionEnabled = s.CheckSQLInjection
+		c.txLeakDetectionEnabled = s.CheckTxLeaks
+		if len(s.AllowedPatterns) > 0 {
+			c.allowedPatterns = s.AllowedPatterns
+		}
+		c.ignoredFunctions = s.IgnoredFunctions
+		c.compiledAllowed = compileAllowed(c.allowedPatterns)
+		return &c
+	})
 	return &analysis.Analyzer{
 		Name: "unqueryvet",
 		Doc:  "detects SELECT * in SQL queries and SQL builders, preventing performance issues and encouraging explicit column selection",
 		Run: func(pass *analysis.Pass) (any, error) {
-			return runWithConfig(pass, &c)
+			return runWithConfig(pass, config())
 		},
 		Requires: []*analysis.Analyzer{inspect.Analyzer},
 	}
