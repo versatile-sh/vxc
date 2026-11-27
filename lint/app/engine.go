@@ -176,6 +176,21 @@ func (t Tool) inDaemon(p placement, errOut io.Writer) typedRunner {
 
 const requestWriteTimeout = 10 * time.Second
 
+var (
+	daemonIdleTimeout = 30 * time.Second
+	daemonStopTimeout = 5 * time.Second
+)
+
+type idleReader struct {
+	conn net.Conn
+	idle time.Duration
+}
+
+func (r idleReader) Read(p []byte) (int, error) {
+	_ = r.conn.SetReadDeadline(time.Now().Add(r.idle))
+	return r.conn.Read(p)
+}
+
 func dial(sock string) (net.Conn, error) {
 	return new(net.Dialer).DialContext(context.Background(), "unix", sock)
 }
@@ -211,7 +226,7 @@ func (t Tool) askDaemon(p placement, r typedapi.Request) (typedapi.Outcome, erro
 	}
 	defer conn.Close()
 	_ = conn.SetWriteDeadline(time.Now().Add(requestWriteTimeout))
-	return typedapi.Ask(conn, conn, r)
+	return typedapi.Ask(conn, idleReader{conn: conn, idle: daemonIdleTimeout}, r)
 }
 
 func (t Tool) startDaemon(p placement, sock string) (net.Conn, error) {
@@ -279,6 +294,7 @@ func stopDaemon(sock string) error {
 		return nil
 	}
 	defer conn.Close()
+	_ = conn.SetDeadline(time.Now().Add(daemonStopTimeout))
 	_, err = typedapi.Ask(conn, conn, typedapi.Request{Stop: true})
 	return err
 }
@@ -287,8 +303,8 @@ func (t Tool) worker(stdin io.Reader, stdout io.Writer) error {
 	if t.Host == nil {
 		return errors.New("this vxlint build does not link the typed engine")
 	}
-	_, err := typedapi.Respond(stdin, stdout, func(r typedapi.Request) (typedapi.Outcome, error) {
-		return t.Host.Run(context.Background(), r)
+	_, err := typedapi.RespondContext(context.Background(), stdin, stdout, func(ctx context.Context, r typedapi.Request) (typedapi.Outcome, error) {
+		return t.Host.Run(ctx, r)
 	})
 	return err
 }

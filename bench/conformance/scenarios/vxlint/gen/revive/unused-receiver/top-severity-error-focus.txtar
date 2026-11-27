@@ -1,0 +1,23 @@
+tool: vxlint
+peers: revive
+category: edge
+tags: vxlint revive read-through
+args: -config revive.toml
+summary: revive.toml with top-severity-error for unused-receiver on the focus file: vxlint runs the hosted revive, as revive -config does
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- revive.toml --
+severity = "error"
+[rule.unused-receiver]
+-- a.go --
+package m
+
+type Ur struct{}
+
+func (u Ur) Unused() {}
+-- other.go --
+package m
+
+func Other() {}

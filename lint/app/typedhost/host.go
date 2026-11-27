@@ -238,7 +238,9 @@ var requestTimeout = 5 * time.Second
 func answer(conn net.Conn, st state) (stop bool) {
 	defer conn.Close()
 	_ = conn.SetReadDeadline(time.Now().Add(requestTimeout))
-	stop, _ = typedapi.Respond(conn, conn, func(r typedapi.Request) (typedapi.Outcome, error) { return run(context.Background(), r, st) })
+	stop, _ = typedapi.RespondContext(context.Background(), conn, conn, func(ctx context.Context, r typedapi.Request) (typedapi.Outcome, error) {
+		return run(ctx, r, st)
+	})
 	return stop
 }
 
