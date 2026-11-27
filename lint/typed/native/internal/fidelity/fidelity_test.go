@@ -1,0 +1,407 @@
+package fidelity_test
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"go/ast"
+	"go/parser"
+	"go/printer"
+	"go/scanner"
+	"go/token"
+	"maps"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"sort"
+	"strconv"
+	"strings"
+	"testing"
+
+	"golang.org/x/mod/sumdb/dirhash"
+)
+
+const (
+	xtoolsVersion       = "v0.53.0"
+	analysisutilVersion = "v0.7.1"
+	commentVersion      = "v1.5.0"
+	analysisutilHash    = "h1:ZMCjoue3DtDWQ5WyU16YbjbQEQ3VuzwxALrpYd+HeKk="
+	commentHash         = "h1:X82FLl+TswsUMpMh17srGRuKaaXprTaytmEpgnKIDu8="
+	vxcNative           = "github.com/versatile-sh/vxc/lint/typed/native/internal/"
+)
+
+type tree struct {
+	name     string
+	upstream string
+	copy     string
+	skipped  []string
+	modified map[string]map[string]string
+	data     []string
+	rewrite  [][2]string
+}
+
+func xtoolsTree(t *testing.T, root, dir string) tree {
+	t.Helper()
+	return tree{
+		name:     "x/tools internal/" + dir,
+		upstream: filepath.Join(root, "internal", dir),
+		copy:     filepath.Join("..", "xtools", dir),
+		rewrite:  [][2]string{{"golang.org/x/tools/internal/", vxcNative + "xtools/"}},
+	}
+}
+
+func verifyHash(t *testing.T, dir, module, version, want string) {
+	t.Helper()
+	got, err := dirhash.HashDir(dir, module+"@"+version, dirhash.Hash1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != want {
+		t.Fatalf("%s@%s: source hash %s, expected %s", module, version, got, want)
+	}
+}
+
+func goSumHash(t *testing.T, module, version string) string {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "go.sum"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	prefix := module + " " + version + " h1:"
+	for _, line := range strings.Split(string(data), "\n") {
+		if strings.HasPrefix(line, prefix) {
+			return strings.Fields(line)[2]
+		}
+	}
+	t.Fatalf("go.sum has no hash for %s@%s", module, version)
+	return ""
+}
+
+func modCacheDir(t *testing.T, module, version string) string {
+	t.Helper()
+	out, err := exec.Command("go", "env", "GOMODCACHE").Output()
+	if err != nil {
+		t.Fatalf("go env: %v", err)
+	}
+	dir := filepath.Join(strings.TrimSpace(string(out)), filepath.FromSlash(module)+"@"+version)
+	if _, err := os.Stat(dir); err == nil {
+		return dir
+	}
+	cmd := exec.Command("go", "mod", "download", module+"@"+version)
+	cmd.Dir = t.TempDir()
+	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=-mod=mod")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("download %s@%s: %v\n%s", module, version, err, out)
+	}
+	if _, err := os.Stat(dir); err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
+func TestXtoolsFidelity(t *testing.T) {
+	root := modCacheDir(t, "golang.org/x/tools", xtoolsVersion)
+	verifyHash(t, root, "golang.org/x/tools", xtoolsVersion, goSumHash(t, "golang.org/x/tools", xtoolsVersion))
+	trees := []tree{}
+	for _, d := range []string{
+		"analysis/analyzerutil", "analysis/intconv", "analysis/typeindex", "astutil", "cursorutil", "moreiters",
+		"packagepath", "refactor", "stdlib", "typeparams", "typesinternal", "typesinternal/typeindex", "versions", "testfiles",
+	} {
+		tr := xtoolsTree(t, root, d)
+		switch d {
+		case "stdlib":
+			tr.data = []string{"testdata"}
+		case "typesinternal":
+			tr.skipped = []string{"errorcode_test.go"}
+		case "versions":
+			tr.modified = map[string]map[string]string{"types_test.go": {"TestToolchain122": ""}}
+		case "refactor":
+			tr.skipped = []string{"delete_test.go"}
+		case "testfiles":
+			tr.skipped = []string{"testfiles_test.go"}
+		}
+		trees = append(trees, tr)
+	}
+	compareAll(t, trees)
+	for _, f := range []string{"LICENSE", "PATENTS"} {
+		sameBytes(t, filepath.Join(root, f), filepath.Join("..", "xtools", f))
+	}
+	if got := goFiles(t, filepath.Join("..", "xtools", "testenv")); !slices.Equal(got, []string{"testenv.go", "testenv_test.go"}) {
+		t.Fatalf("testenv must hold only the vxc-owned files: %v", got)
+	}
+}
+
+func TestAnalysisutilFidelity(t *testing.T) {
+	au := modCacheDir(t, "github.com/gostaticanalysis/analysisutil", analysisutilVersion)
+	cm := modCacheDir(t, "github.com/gostaticanalysis/comment", commentVersion)
+	verifyHash(t, au, "github.com/gostaticanalysis/analysisutil", analysisutilVersion, analysisutilHash)
+	verifyHash(t, cm, "github.com/gostaticanalysis/comment", commentVersion, commentHash)
+	rewrite := [][2]string{
+		{"github.com/gostaticanalysis/comment/passes/commentmap", vxcNative + "analysisutil/comment/commentmap"},
+		{"github.com/gostaticanalysis/comment", vxcNative + "analysisutil/comment"},
+		{"github.com/gostaticanalysis/analysisutil", vxcNative + "analysisutil"},
+	}
+	modified := map[string]map[string]string{
+		"call_test.go":       {"var callAnalyzer": "03ee29f036b7d762"},
+		"diagnostic_test.go": {"TestReportWithoutIgnore": "6f78a8188bfaa3ac"},
+		"file_test.go":       {"TestIsGeneratedFile": "220910192172b1f3"},
+		"ssa_test.go":        {"TestUsed": "4658a13c2acf86a7"},
+		"ssainspect_test.go": {"var ssainspectAnalyzer": "e916fe094cb3d89a"},
+		"types_test.go":      {"TestField": "1e1536cd2b932cef", "TestObjectOf": "a2bcfa34fc3ca138", "TestUnder": "4657c67b8279bf7c"},
+	}
+	trees := []tree{
+		{name: "analysisutil", upstream: au, copy: filepath.Join("..", "analysisutil"), skipped: []string{"pkg_test.go", "go.mod", "go.sum", "README.md"}, data: []string{"testdata"}, modified: modified, rewrite: rewrite},
+		{name: "comment", upstream: cm, copy: filepath.Join("..", "analysisutil", "comment"), skipped: []string{"go.mod", "go.sum", "README.md", "CHANGELOG.md", "version.txt"}, data: []string{"testdata"}, modified: map[string]map[string]string{"comment_test.go": {"TestMaps_CommentsByPosLine": "eea03516495c164e"}}, rewrite: rewrite},
+		{name: "commentmap", upstream: filepath.Join(cm, "passes", "commentmap"), copy: filepath.Join("..", "analysisutil", "comment", "commentmap"), data: []string{"testdata"}, modified: map[string]map[string]string{"commentmap_test.go": {"Test_Maps_Ignore": "81968f0fc01e9816", "imports": "4134968c50dd6ce4", "parseTestdata": "da3a7067478378a2"}}, rewrite: rewrite},
+	}
+	compareAll(t, trees)
+	sameBytes(t, filepath.Join(au, "LICENSE"), filepath.Join("..", "analysisutil", "LICENSE"))
+	sameBytes(t, filepath.Join(cm, "LICENSE"), filepath.Join("..", "analysisutil", "LICENSE-comment"))
+}
+
+func compareAll(t *testing.T, trees []tree) {
+	t.Helper()
+	for _, tr := range trees {
+		t.Run(tr.name, func(t *testing.T) { compareTree(t, tr) })
+	}
+}
+
+func goFiles(t *testing.T, dir string) []string {
+	t.Helper()
+	ents, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, e := range ents {
+		if !e.IsDir() && strings.HasSuffix(e.Name(), ".go") {
+			names = append(names, e.Name())
+		}
+	}
+	sort.Strings(names)
+	return names
+}
+
+func compareTree(t *testing.T, tr tree) {
+	t.Helper()
+	up := goFiles(t, tr.upstream)
+	cp := goFiles(t, tr.copy)
+	var want []string
+	for _, f := range up {
+		if !slices.Contains(tr.skipped, f) {
+			want = append(want, f)
+		}
+	}
+	if !slices.Equal(want, cp) {
+		t.Fatalf("files differ: upstream minus skipped %v, copy %v", want, cp)
+	}
+	for _, f := range cp {
+		got, gotDirectives := normalize(t, filepath.Join(tr.copy, f), nil)
+		exp, expDirectives := normalize(t, filepath.Join(tr.upstream, f), tr.rewrite)
+		if !slices.Equal(gotDirectives, expDirectives) {
+			t.Errorf("%s: directives differ: %v vs %v", f, gotDirectives, expDirectives)
+		}
+		if hasCopyright(t, filepath.Join(tr.upstream, f)) != hasCopyright(t, filepath.Join(tr.copy, f)) {
+			t.Errorf("%s: the copyright header differs from upstream", f)
+		}
+		diff := diffDecls(got, exp)
+		pinned, isModified := tr.modified[f]
+		hashes := map[string]string{}
+		for _, k := range diff {
+			hashes[strings.TrimSuffix(k, "#1")] = hashOf(got, k)
+		}
+		if !isModified {
+			if len(diff) > 0 {
+				t.Errorf("%s: declarations differ from upstream: %v", f, diff)
+			}
+			continue
+		}
+		if !maps.Equal(pinned, hashes) {
+			t.Errorf("%s: modified declarations %v, pinned %v", f, hashes, pinned)
+		}
+	}
+	for _, d := range tr.data {
+		sameDir(t, filepath.Join(tr.upstream, d), filepath.Join(tr.copy, d))
+	}
+}
+
+func sameBytes(t *testing.T, a, b string) {
+	t.Helper()
+	x, err := os.ReadFile(a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	y, err := os.ReadFile(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(x, y) {
+		t.Errorf("%s differs from %s", b, a)
+	}
+}
+
+func sameDir(t *testing.T, a, b string) {
+	t.Helper()
+	count := 0
+	err := filepath.WalkDir(a, func(p string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		rel, _ := filepath.Rel(a, p)
+		sameBytes(t, p, filepath.Join(b, rel))
+		count++
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	copied := 0
+	_ = filepath.WalkDir(b, func(p string, d os.DirEntry, err error) error {
+		if err == nil && !d.IsDir() {
+			copied++
+		}
+		return nil
+	})
+	if copied != count {
+		t.Errorf("%s holds %d files, upstream %d", b, copied, count)
+	}
+}
+
+func normalize(t *testing.T, path string, rewrite [][2]string) (map[string]string, []string) {
+	t.Helper()
+	src, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, path, src, parser.ParseComments|parser.SkipObjectResolution)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var directives []string
+	for _, cg := range f.Comments {
+		for _, c := range cg.List {
+			if strings.HasPrefix(c.Text, "//go:") || strings.HasPrefix(c.Text, "//line ") {
+				directives = append(directives, c.Text)
+			}
+		}
+	}
+	out := map[string]string{"package": f.Name.Name}
+	var imports []string
+	seen := map[string]int{}
+	for _, d := range f.Decls {
+		if gd, ok := d.(*ast.GenDecl); ok && gd.Tok == token.IMPORT {
+			for _, s := range gd.Specs {
+				im := s.(*ast.ImportSpec)
+				p, _ := strconv.Unquote(im.Path.Value)
+				for _, r := range rewrite {
+					if strings.HasPrefix(p, r[0]) {
+						p = r[1] + strings.TrimPrefix(p, r[0])
+						break
+					}
+				}
+				name := ""
+				if im.Name != nil {
+					name = im.Name.Name
+				}
+				imports = append(imports, name+" "+p)
+			}
+			continue
+		}
+		out[declKey(d, seen)] = tokens(fset, src, d)
+	}
+	sort.Strings(imports)
+	out["imports"] = strings.Join(imports, "\n")
+	return out, directives
+}
+
+func tokens(fset *token.FileSet, src []byte, d ast.Decl) string {
+	start := fset.Position(d.Pos()).Offset
+	end := fset.Position(d.End()).Offset
+	text := src[start:end]
+	var sc scanner.Scanner
+	file := token.NewFileSet().AddFile("", -1, len(text))
+	sc.Init(file, text, nil, 0)
+	var b strings.Builder
+	for {
+		_, tok, lit := sc.Scan()
+		if tok == token.EOF {
+			break
+		}
+		b.WriteString(tok.String())
+		b.WriteByte(' ')
+		b.WriteString(lit)
+		b.WriteByte('\n')
+	}
+	return b.String()
+}
+
+func declKey(d ast.Decl, seen map[string]int) string {
+	base := declName(d)
+	seen[base]++
+	return base + "#" + strconv.Itoa(seen[base])
+}
+
+func declName(d ast.Decl) string {
+	switch d := d.(type) {
+	case *ast.FuncDecl:
+		if d.Recv != nil && len(d.Recv.List) > 0 {
+			var buf bytes.Buffer
+			_ = printer.Fprint(&buf, token.NewFileSet(), d.Recv.List[0].Type)
+			return "(" + buf.String() + ")." + d.Name.Name
+		}
+		return d.Name.Name
+	case *ast.GenDecl:
+		var names []string
+		for _, s := range d.Specs {
+			switch s := s.(type) {
+			case *ast.TypeSpec:
+				names = append(names, s.Name.Name)
+			case *ast.ValueSpec:
+				for _, n := range s.Names {
+					names = append(names, n.Name)
+				}
+			case *ast.ImportSpec:
+				names = append(names, "import")
+			}
+		}
+		return d.Tok.String() + " " + strings.Join(names, ",")
+	}
+	return "decl"
+}
+
+func diffDecls(got, want map[string]string) []string {
+	var diff []string
+	for k, v := range want {
+		if g, ok := got[k]; !ok || g != v {
+			diff = append(diff, k)
+		}
+	}
+	for k := range got {
+		if _, ok := want[k]; !ok {
+			diff = append(diff, k)
+		}
+	}
+	sort.Strings(diff)
+	return slices.Compact(diff)
+}
+
+func hashOf(decls map[string]string, key string) string {
+	text, ok := decls[key]
+	if !ok {
+		return ""
+	}
+	sum := sha256.Sum256([]byte(text))
+	return hex.EncodeToString(sum[:8])
+}
+
+func hasCopyright(t *testing.T, path string) bool {
+	t.Helper()
+	src, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	head, _, _ := bytes.Cut(src, []byte("\npackage "))
+	return bytes.Contains(head, []byte("Copyright"))
+}

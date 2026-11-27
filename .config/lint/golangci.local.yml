@@ -74,6 +74,10 @@ exclusions:
     - path: '(^|/)(golang|parser)/scan/(scan|slow|lines|lines_amd64)\.go$'
       linters: [gosec]
       text: 'G115'
+    # staticcheck's IR, kept as vxc code, numbers values, closures and type-set terms with int32 and uint32 as upstream does; no function holds 2^31 of them.
+    - path: '(^|/)typed/native/ir/(builder|dom|util)\.go$'
+      linters: [gosec]
+      text: 'G115'
     # The node store addresses tokens, nodes and source offsets with uint32 because the scanner rejects sources over 4 GiB.
     - path: '(^|/)parser/(ast|syntax|goast|version|semantic|internal/differ)/'
       linters: [gosec]

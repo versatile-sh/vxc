@@ -91,6 +91,11 @@ func IsGolangci(path string) bool {
 	return false
 }
 
+// IsRevive reports whether path is a revive configuration file, which vxlint reads as revive reads it.
+func IsRevive(path string) bool {
+	return slices.Contains([]string{"revive.toml", ".revive.toml"}, filepath.Base(path))
+}
+
 // UnsupportedType is the extension, without its dot, of a -config file golangci-lint cannot read, or "" when it can or the file is not one of its own.
 func UnsupportedType(path string) string {
 	ext := strings.TrimPrefix(filepath.Ext(path), ".")
@@ -263,11 +268,6 @@ func migrateAt(dir, modRoot string, always bool, file string) (*Result, error) {
 			if err != nil {
 				return nil, err
 			}
-		}
-	}
-	if r := firstFile(dirs, "revive.toml", ".revive.toml"); r != "" {
-		if err := read(r, "revive", func(d *doc, m map[string]any, s string) (string, error) { p.revive(d, m, s); return "", nil }); err != nil {
-			return nil, err
 		}
 	}
 	dropIn := always && len(res.Sources) > 0 && strings.HasPrefix(res.Sources[0].Kind, "golangci-lint")
