@@ -1272,7 +1272,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 104,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed makezero",
    "note": "`always` read through `typed-options`"
   },
@@ -1766,7 +1766,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 59,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed spancheck",
    "note": "`checks`, `ignore-check-signatures` and `extra-start-span-signatures` read through `typed-options`; spancheck reads go/ast objects, so a run that includes it resolves them"
   },

@@ -17,7 +17,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
 | syntax linters | 8 | 39 | 0 | 0 | 0 | 47 |
-| typed linters | 13 | 45 | 0 | 0 | 10 | 68 |
+| typed linters | 15 | 43 | 0 | 0 | 10 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
 ## Table
@@ -57,7 +57,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | bidichk | 108 | hosted | `typed bidichk` | `github.com/breml/bidichk` | v0.3.4 | MIT | A | Syntax |  |  |  | the nine rune keys read through `typed-options`; as in golangci-lint, the runes set to `true` are checked and with none `true` every rune is |
 | wastedassign | 107 | native | `typed wastedassign` | `github.com/sanposhiho/wastedassign/v2` | v2.1.0 | MIT | A | TypesInfo |  | yes |  |  |
 | testifylint | 106 | hosted | `typed testifylint` | `github.com/Antonboom/testifylint` | v1.6.4 | MIT | A | TypesInfo |  |  |  | all ten keys read through `typed-options`, each checker group with its own keys |
-| makezero | 104 | hosted | `typed makezero` | `github.com/ashanbrown/makezero/v2` | v2.2.1 | Apache-2.0 | A | TypesInfo |  |  |  | `always` read through `typed-options` |
+| makezero | 104 | native | `typed makezero` | `github.com/ashanbrown/makezero/v2` | v2.2.1 | Apache-2.0 | A | TypesInfo |  |  |  | `always` read through `typed-options` |
 | prealloc | 104 | hosted | `typed prealloc` | `github.com/alexkohler/prealloc` | v1.1.0 | MIT | A | TypesInfo |  |  |  | `simple`, `range-loops` and `for-loops` read through `typed-options`; run through its `pkg.Check` entry point, the module root being a main package |
 | usetesting | 102 | hosted | `typed usetesting` | `github.com/ldez/usetesting` | v0.5.0 | Apache-2.0 | A | TypesInfo |  |  |  | all seven keys read through `typed-options`, with golangci-lint's defaults (`os-setenv` on) |
 | forbidigo | 99 | hosted | `typed forbidigo, forbid-call` | `github.com/ashanbrown/forbidigo/v2` | v2.3.1 | Apache-2.0 | A | TypesInfo |  |  |  | `forbid` (`pattern`, `pkg`, `msg`), `exclude-godoc-examples` and `analyze-types` read through `typed-options`; a `.golangci.yml` always runs the hosted forbidigo, the native `forbid-call` serves vxc's own config |
@@ -94,7 +94,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | contextcheck | 60 | hosted | `typed contextcheck` | `github.com/kkHAIKE/contextcheck` | v1.1.6 | Apache-2.0 | A | TypesInfo | yes | yes |  | run with its facts, so a call to another package that drops the context is reported, as golangci-lint does |
 | gochecksumtype | 60 | hosted | `typed gochecksumtype` | `github.com/alecthomas/go-check-sumtype` | v0.5.1-0.20260828200218-ae6904d28606 | MIT | A | TypesInfo | yes |  |  | `default-signifies-exhaustive` and `include-shared-interfaces` read through `typed-options`; a message names the sum type position relative to the working directory, as golangci-lint prints it |
 | gomoddirectives | 59 | hosted | `typed gomoddirectives` | `github.com/ldez/gomoddirectives` | v0.10.0 | Apache-2.0 | C | Syntax |  |  |  | every golangci-lint setting read through `typed-options` (replace-local, replace-allow-list, replace-allow-all, retract-allow-no-explanation, exclude-forbidden, ignore-forbidden, toolchain-forbidden, toolchain-pattern, tool-forbidden, go-debug-forbidden, go-version-pattern, check-module-path); findings at go.mod positions |
-| spancheck | 59 | hosted | `typed spancheck` | `github.com/jjti/go-spancheck` | v0.6.5 | MIT | A | TypesInfo | yes |  |  | `checks`, `ignore-check-signatures` and `extra-start-span-signatures` read through `typed-options`; spancheck reads go/ast objects, so a run that includes it resolves them |
+| spancheck | 59 | native | `typed spancheck` | `github.com/jjti/go-spancheck` | v0.6.5 | MIT | A | TypesInfo | yes |  |  | `checks`, `ignore-check-signatures` and `extra-start-span-signatures` read through `typed-options`; spancheck reads go/ast objects, so a run that includes it resolves them |
 | dupword | 58 | hosted | `typed dupword` | `github.com/Abirdcfly/dupword` | v0.1.8 | MIT | A | Syntax |  |  |  | `keywords`, `ignore`, `comments-only` and `skip-raw-strings` read through `typed-options` |
 | testableexamples | 58 | hosted | `typed testableexamples` | `github.com/maratori/testableexamples` | v1.0.1 | MIT | A | Syntax |  |  |  | no settings |
 | ginkgolinter | 57 | hosted | `typed ginkgolinter` | `github.com/nunnatsa/ginkgolinter` | v0.24.0 | MIT | A | TypesInfo |  |  |  | all 14 settings keys read through `typed-options` |

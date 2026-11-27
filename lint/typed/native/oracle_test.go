@@ -407,6 +407,9 @@ var variants = []variant{
 
 var flagsetVariants = []variant{
 	{"check-consumption", map[string]map[string]any{"bodyclose": {"check-consumption": true}}},
+	{"always", map[string]map[string]any{"makezero": {"always": true}}},
+	{"disableerrorchecks", map[string]map[string]any{"spancheck": {"checks": []any{"end", "record-error", "set-status"}, "ignore-check-signatures": []any{"telemetry.Record", "recordErr"}}}},
+	{"enableall", map[string]map[string]any{"spancheck": {"checks": []any{"end", "record-error", "set-status"}, "extra-start-span-signatures": []any{"util.TestStartTrace:opentelemetry", "enableall.testStartTrace:opencensus"}}}},
 	{"switch-mapliteral", map[string]map[string]any{"exhaustive": {"check": []any{"switch", "mapliteral"}}}},
 	{"switch-mapliteral-enforce", map[string]map[string]any{"exhaustive": {"check": []any{"switch", "mapliteral"}, "explicit-exhaustive": true}}},
 	{"switch-default", map[string]map[string]any{"exhaustive": {"check": []any{"switch"}, "default-signifies-exhaustive": true}}},
@@ -434,6 +437,8 @@ var flagsetVariants = []variant{
 }
 
 var flagsetChecks = map[string]bool{"exhaustive": true, "bodyclose": true}
+
+var annotatedFlagsets = map[string]bool{"bodyclose": true, "makezero": true, "spancheck": true}
 
 func ownFlagset(own map[string]int, check string) bool {
 	for k, v := range own {
@@ -532,7 +537,7 @@ func (f fixture) compareAs(t *testing.T, pairs []pair, annotate bool) map[string
 	dir := f.module(t)
 	verdicts, res := compare(t, dir, loader(dir), pairs)
 	if annotate && slices.ContainsFunc(pairs, func(p pair) bool {
-		return p.want == hosted[f.check] || f.flags != "" && f.check == "bodyclose" && p.want.Name == f.check
+		return p.want == hosted[f.check] || f.flags != "" && annotatedFlagsets[f.check] && p.want.Name == f.check
 	}) {
 		annotated(t, dir, f.check, res)
 	}
