@@ -1,0 +1,23 @@
+tool: vxlint
+peers: revive
+category: edge
+tags: vxlint revive read-through
+args: -config revive.toml
+summary: revive.toml with top-severity-error for redefines-builtin-id on the focus file: vxlint runs the hosted revive, as revive -config does
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- revive.toml --
+severity = "error"
+[rule.redefines-builtin-id]
+-- a.go --
+package m
+
+var len = 3
+
+var _ = len
+-- other.go --
+package m
+
+func Other() {}

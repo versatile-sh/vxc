@@ -26,7 +26,7 @@ func (p *plan) run(d *doc, m map[string]any, source string) int {
 	run := d.obj(m, "run")
 	code := looseInt(d, run, "run", "issues-exit-code", 1)
 	looseInt(d, run, "run", "concurrency", 0)
-	checkTimeout(d, run)
+	p.timeout = checkTimeout(d, run)
 	checkChoice(d, run, "modules-download-mode", "invalid modules download path %s, only (mod|readonly|vendor) allowed", "mod", "readonly", "vendor")
 	checkChoice(d, run, "relative-path-mode", "get base path: unknown relative path mode: %s", "gomod", "gitroot", "cfg", "wd")
 	checkSortOrder(d, d.obj(m, "output"))
@@ -79,17 +79,30 @@ func looseInt(d *doc, m map[string]any, section, key string, def int) int {
 	return def
 }
 
-func checkTimeout(d *doc, run map[string]any) {
+func checkTimeout(d *doc, run map[string]any) time.Duration {
 	switch v := run["timeout"].(type) {
-	case nil, bool, int, int64, float64:
+	case bool:
+		if v {
+			return 1
+		}
+	case int:
+		return time.Duration(v)
+	case int64:
+		return time.Duration(v)
+	case float64:
+		return time.Duration(v)
 	case string:
-		if _, err := time.ParseDuration(v); err != nil {
+		t, err := time.ParseDuration(v)
+		if err != nil {
 			msg, _, _ := strings.Cut(err.Error(), ` "`)
 			d.failf("timeout", "error decoding 'run.timeout': %s", msg)
 		}
+		return t
+	case nil:
 	default:
 		d.failf("timeout", "'run.timeout' expected type 'time.Duration', got unconvertible type '%T', value: '%v'", v, v)
 	}
+	return 0
 }
 
 func checkChoice(d *doc, m map[string]any, key, format string, allowed ...string) {

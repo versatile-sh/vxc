@@ -4,7 +4,7 @@ import (
 	"go/token"
 	"go/types"
 
-	"github.com/versatile-sh/vxc/lint/typed/native/nilnesserr/internal/typeparams"
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typeparams"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/buildssa"
 	"golang.org/x/tools/go/ssa"
@@ -168,7 +168,7 @@ func nilnessOf(stack []fact, v ssa.Value) nilness {
 			return isnonnil
 		}
 
-		if terms, err := typeparams.NormalTerms(tparam.Constraint()); err == nil && len(terms) > 0 {
+		if typeparams.TypeSetOf(tparam.Constraint()).Len() > 0 {
 			return isnonnil
 		}
 

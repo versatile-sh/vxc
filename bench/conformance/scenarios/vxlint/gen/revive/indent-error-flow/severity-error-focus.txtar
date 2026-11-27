@@ -1,0 +1,27 @@
+tool: vxlint
+peers: revive
+category: edge
+tags: vxlint revive read-through
+args: -config revive.toml
+summary: revive.toml with severity-error for indent-error-flow on the focus file: vxlint runs the hosted revive, as revive -config does
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- revive.toml --
+[rule.indent-error-flow]
+  severity = "error"
+-- a.go --
+package m
+
+func I(err error) error {
+	if err != nil {
+		return err
+	} else {
+		return nil
+	}
+}
+-- other.go --
+package m
+
+func Other() {}

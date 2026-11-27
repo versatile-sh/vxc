@@ -1,0 +1,23 @@
+tool: vxlint
+peers: revive
+category: edge
+tags: vxlint revive read-through
+args: -config revive.toml
+summary: revive.toml with severity-error for var-naming on the focus file: vxlint runs the hosted revive, as revive -config does
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- revive.toml --
+[rule.var-naming]
+  severity = "error"
+-- a.go --
+package m
+
+var my_var = 1
+
+var _ = my_var
+-- other.go --
+package m
+
+func Other() {}

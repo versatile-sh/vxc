@@ -531,8 +531,8 @@
    "fast": false,
    "deprecated": false,
    "uses": 40,
-   "status": "missing",
-   "vxlint": "",
+   "status": "hosted",
+   "vxlint": "typed forcetypeassert",
    "note": ""
   },
   {
@@ -645,8 +645,8 @@
    "fast": false,
    "deprecated": false,
    "uses": 17,
-   "status": "missing",
-   "vxlint": "",
+   "status": "hosted",
+   "vxlint": "typed gochecknoglobals",
    "note": ""
   },
   {
@@ -835,8 +835,8 @@
    "fast": false,
    "deprecated": false,
    "uses": 18,
-   "status": "missing",
-   "vxlint": "",
+   "status": "hosted",
+   "vxlint": "typed err113",
    "note": ""
   },
   {
@@ -1481,8 +1481,8 @@
    "fast": false,
    "deprecated": false,
    "uses": 9,
-   "status": "missing",
-   "vxlint": "",
+   "status": "hosted",
+   "vxlint": "typed noinlineerr",
    "note": ""
   },
   {
@@ -1975,7 +1975,7 @@
    "fast": true,
    "deprecated": false,
    "uses": 31,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed unqueryvet",
    "note": "`check-aliased-wildcard`, `check-string-concat`, `check-format-strings`, `check-subqueries`, `check-n1`, `check-sql-injection`, `check-tx-leaks`, `allowed-patterns` and `ignored-functions` read through `typed-options`; `check-sql-builders`, `check-string-builder`, `sql-builders`, `allow` and `custom-rules` are accepted and change nothing, as in golangci-lint 2.15.0"
   },

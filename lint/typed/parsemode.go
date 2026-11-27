@@ -26,6 +26,7 @@ var objectReaders = map[string]bool{
 	"goconst":          true,
 	"gocritic":         true,
 	"gocyclo":          true,
+	"gochecknoglobals": true,
 	"godot":            true,
 	"godox":            true,
 	"gomoddirectives":  true,
