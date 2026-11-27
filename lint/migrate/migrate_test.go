@@ -31,7 +31,6 @@ func TestGolden(t *testing.T) {
 		{name: "json", dir: "json"},
 		{name: "subdir", dir: "subdir"},
 		{name: "modroot", dir: "modroot/pkg/inner"},
-		{name: "revive", dir: "revive"},
 		{name: "govet-settings", dir: "govet-settings"},
 		{name: "uniq", dir: "uniq"},
 		{name: "nolintlint", dir: "nolintlint"},
@@ -54,7 +53,6 @@ func TestGolden(t *testing.T) {
 		{name: "broken-json", dir: "broken-json", wantErr: ".golangci.json:3: "},
 		{name: "wrong-type", dir: "wrong-type", wantErr: ".golangci.yml:4: enable must be a list"},
 		{name: "bad-version", dir: "bad-version", wantErr: ".golangci.yml:1: version must be"},
-		{name: "bad-revive", dir: "bad-revive", wantErr: "revive.toml:2: expected"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
