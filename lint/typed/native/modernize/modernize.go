@@ -15,6 +15,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/packagepath"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/stdlib"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/analyzerutil"
+	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/astutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/refactor"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/typesinternal"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/typesinternal/typeindex"
@@ -51,7 +52,11 @@ var (
 	builtinFalse   = types.Universe.Lookup("false")
 	builtinLen     = types.Universe.Lookup("len")
 	builtinMake    = types.Universe.Lookup("make")
+	builtinNew     = types.Universe.Lookup("new")
+	builtinRecover = types.Universe.Lookup("recover")
+	builtinString  = types.Universe.Lookup("string")
 	builtinTrue    = types.Universe.Lookup("true")
+	errorType      = types.Universe.Lookup("error").Type()
 	omitemptyRegex = regexp.MustCompile(`(?:^json| json):"[^"]*(,omitempty)(?:"|,[^"]*")\s?`)
 )
 
@@ -106,4 +111,23 @@ func uses(index *typeindex.Index, cur inspector.Cursor, obj types.Object) bool {
 		}
 	}
 	return false
+}
+
+func first[T any](x T, _ any) T { return x }
+
+func enclosingFunc(c inspector.Cursor) (inspector.Cursor, bool) {
+	return moreiters.First(c.Enclosing((*ast.FuncDecl)(nil), (*ast.FuncLit)(nil)))
+}
+
+func isIncrementLoop(info *types.Info, loop *ast.ForStmt) *types.Var {
+	if assign, ok := loop.Init.(*ast.AssignStmt); ok &&
+		assign.Tok == token.DEFINE &&
+		len(assign.Rhs) == 1 &&
+		isZeroIntConst(info, assign.Rhs[0]) &&
+		is[*ast.IncDecStmt](loop.Post) &&
+		loop.Post.(*ast.IncDecStmt).Tok == token.INC &&
+		astutil.EqualSyntax(loop.Post.(*ast.IncDecStmt).X, assign.Lhs[0]) {
+		return info.Defs[assign.Lhs[0].(*ast.Ident)].(*types.Var)
+	}
+	return nil
 }
