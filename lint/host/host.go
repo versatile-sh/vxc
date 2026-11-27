@@ -37,16 +37,13 @@ import (
 	"github.com/versatile-sh/vxc/lint/host/internal/upstream/sonatard/noctx"
 	"github.com/versatile-sh/vxc/lint/host/internal/upstream/timakin/bodyclose/passes/bodyclose"
 	revivehost "github.com/versatile-sh/vxc/lint/host/revive"
+	"github.com/versatile-sh/vxc/lint/rule"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-// Linter is one hosted golangci-lint linter: the analyzer with golangci-lint's default settings and, when the linter
-// has settings, Configure building it from its linters.settings entry.
-type Linter struct {
-	Name      string
-	Analyzer  *analysis.Analyzer
-	Configure func(settings map[string]any) (*analysis.Analyzer, error)
-}
+// Linter is one hosted golangci-lint linter, declared with the vxc rule API: the analyzer with golangci-lint's default
+// settings and, when the linter has settings, Configure building it from its linters.settings entry.
+type Linter = rule.Hosted
 
 // SetWorkdir sets the directory dupl and goconst name the other copy of a duplicate relative to; empty means the process working directory.
 func SetWorkdir(dir string) { shared.Workdir = dir }
