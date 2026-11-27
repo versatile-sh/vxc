@@ -7,4 +7,4 @@
 ^docs/rules/
 ^docs/benchmarks/(methodology\.md|results\.md|src/data\.json)$
 ^(ARCHITECTURE|CHANGELOG|CONTRIBUTING|README|SECURITY)\.md$
-^docs/site/(scripts/(generate\.(ts|inputs)|changes\.ts)|src/markdown\.ts|testdata/)
+^docs/site/(scripts/(generate\.(ts|inputs)|changes\.ts|vxlint-usage\.ts)|src/markdown\.ts|testdata/)
