@@ -26,6 +26,16 @@ var Analyzer = &analysis.Analyzer{
 	},
 }
 
+// NewAnalyzer returns a bodyclose analyzer whose check-consumption is checkConsumption, independent of the flags of Analyzer.
+func NewAnalyzer(checkConsumption bool) *analysis.Analyzer {
+	return &analysis.Analyzer{
+		Name:     Analyzer.Name,
+		Doc:      Doc,
+		Run:      func(pass *analysis.Pass) (interface{}, error) { return runWith(pass, checkConsumption) },
+		Requires: Analyzer.Requires,
+	}
+}
+
 func init() {
 	Analyzer.Flags.BoolVar(&checkConsumptionFlag, "check-consumption", false, "also check that response body is consumed")
 }
@@ -53,11 +63,15 @@ type runner struct {
 
 // run executes an analysis for the pass
 func run(pass *analysis.Pass) (interface{}, error) {
+	return runWith(pass, checkConsumptionFlag)
+}
+
+func runWith(pass *analysis.Pass, checkConsumption bool) (interface{}, error) {
 	r := runner{
 		pass:                      pass,
 		skipFile:                  make(map[*ast.File]bool),
 		responseHandledDirectives: make(map[string]map[int]struct{}),
-		checkConsumption:          checkConsumptionFlag,
+		checkConsumption:          checkConsumption,
 	}
 
 	r.resObj = analysisutil.LookupFromImports(pass.Pkg.Imports(), nethttpPath, "Response")
