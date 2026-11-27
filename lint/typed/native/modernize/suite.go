@@ -10,10 +10,16 @@ import (
 var Suite = []*analysis.Analyzer{
 	AnyAnalyzer,
 	ForVarAnalyzer,
+	MapsLoopAnalyzer,
+	MinMaxAnalyzer,
 	OmitZeroAnalyzer,
 	PlusBuildAnalyzer,
+	RangeIntAnalyzer,
+	ReflectTypeForAnalyzer,
 	slicesClipAnalyzer,
+	SlicesContainsAnalyzer,
 	SlicesSortAnalyzer,
+	StringsCutPrefixAnalyzer,
 }
 
 // Names are the sub-analyzers ported so far, in the order of Suite.

@@ -10,12 +10,18 @@ import (
 )
 
 var upstream = map[string]string{
-	"any":        "any",
-	"forvar":     "forvar",
-	"omitzero":   "omitzero/...",
-	"plusbuild":  "plusbuild",
-	"slicesclip": "slicesclip",
-	"slicessort": "slicessort",
+	"any":              "any",
+	"forvar":           "forvar",
+	"omitzero":         "omitzero/...",
+	"plusbuild":        "plusbuild",
+	"slicesclip":       "slicesclip",
+	"slicessort":       "slicessort",
+	"rangeint":         "rangeint",
+	"minmax":           "minmax/...",
+	"slicescontains":   "slicescontains",
+	"mapsloop":         "mapsloop",
+	"reflecttypefor":   "reflecttypefor",
+	"stringscutprefix": "stringscutprefix/...",
 }
 
 func byName(t *testing.T, name string) *analysis.Analyzer {
