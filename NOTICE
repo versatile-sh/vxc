@@ -289,7 +289,9 @@ lint/typed/native/{asmdecl,buildtag,cgocall,directive,framepointer}/ are the go 
 v0.53.0, copied as the twelve above are, under the same licence and with the same changes. Their fixtures under
 lint/typed/native/testdata/upstream/<pass>/go1.22/ are the testdata/src of each pass byte for byte, `// want` notes included
 (buildtag reads those notes itself, so they are not rewritten), with the Go files that gofmt would change (their +build lines and
-a no-break space) kept as <file>.go.unsimplified.
+a no-break space) kept as <file>.go.unsimplified. asmdecl and framepointer build their architecture tables and regular
+expressions on first run instead of at package init (asmdecl's init function and regexp variables become a sync.OnceFunc that run
+calls first; framepointer's arches map becomes a sync.OnceValue); the fidelity test pins those declarations.
 
 lint/typed/native/misspell/ is the misspell linter of github.com/golangci/misspell v0.8.0 (the version in lint/go.mod;
 https://github.com/golangci/misspell, a fork of https://github.com/client9/misspell), MIT License, Copyright (c)

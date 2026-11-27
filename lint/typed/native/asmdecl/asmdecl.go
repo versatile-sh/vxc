@@ -17,6 +17,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/analysis/analyzerutil"
 	"golang.org/x/tools/go/analysis"
@@ -115,7 +116,11 @@ func isWasm(arch string) bool {
 	return arch == "wasm" || arch == "wasm32"
 }
 
-func init() {
+var (
+	asmPlusBuild, asmTEXT, asmDATA, asmNamedFP, asmUnnamedFP, asmSP, asmOpcode, asmWasmOpcode, ppc64Suff, abiSuff *regexp.Regexp
+)
+
+var setup = sync.OnceFunc(func() {
 	for _, arch := range arches {
 		arch.sizes = types.SizesFor("gc", arch.name)
 		if arch.sizes == nil && arch.name == "wasm32" {
@@ -133,23 +138,21 @@ func init() {
 			arch.retPCSize = arch.intSize
 		}
 	}
-}
-
-var (
-	re            = regexp.MustCompile
-	asmPlusBuild  = re(`//\s+\+build\s+([^\n]+)`)
-	asmTEXT       = re(`\bTEXT\b(.*)·([^\(]+)\(SB\)(?:\s*,\s*([0-9A-Z|+()]+))?(?:\s*,\s*\$(-?[0-9]+)(?:-([0-9]+))?)?`)
-	asmDATA       = re(`\b(DATA|GLOBL)\b`)
-	asmNamedFP    = re(`\$?([a-zA-Z0-9_\xFF-\x{10FFFF}]+)(?:\+([0-9]+))\(FP\)`)
-	asmUnnamedFP  = re(`[^+\-0-9](([0-9]+)\(FP\))`)
-	asmSP         = re(`[^+\-0-9](([0-9]+)\(([A-Z0-9]+)\))`)
-	asmOpcode     = re(`^\s*(?:[A-Z0-9a-z_]+:)?\s*([A-Z]+)\s*([^,]*)(?:,\s*(.*))?`)
+	re := regexp.MustCompile
+	asmPlusBuild = re(`//\s+\+build\s+([^\n]+)`)
+	asmTEXT = re(`\bTEXT\b(.*)·([^\(]+)\(SB\)(?:\s*,\s*([0-9A-Z|+()]+))?(?:\s*,\s*\$(-?[0-9]+)(?:-([0-9]+))?)?`)
+	asmDATA = re(`\b(DATA|GLOBL)\b`)
+	asmNamedFP = re(`\$?([a-zA-Z0-9_\xFF-\x{10FFFF}]+)(?:\+([0-9]+))\(FP\)`)
+	asmUnnamedFP = re(`[^+\-0-9](([0-9]+)\(FP\))`)
+	asmSP = re(`[^+\-0-9](([0-9]+)\(([A-Z0-9]+)\))`)
+	asmOpcode = re(`^\s*(?:[A-Z0-9a-z_]+:)?\s*([A-Z]+)\s*([^,]*)(?:,\s*(.*))?`)
 	asmWasmOpcode = re(`^\s*(?:[A-Z0-9a-z_]+:)?\s*([A-Za-z][A-Za-z0-9]*)\s*([^,]*)(?:,\s*(.*))?`)
-	ppc64Suff     = re(`([BHWD])(ZU|Z|U|BR)?$`)
-	abiSuff       = re(`^(.+)<(ABI.+)>$`)
-)
+	ppc64Suff = re(`([BHWD])(ZU|Z|U|BR)?$`)
+	abiSuff = re(`^(.+)<(ABI.+)>$`)
+})
 
 func run(pass *analysis.Pass) (any, error) {
+	setup()
 
 	var sfiles []string
 	for _, fname := range pass.OtherFiles {

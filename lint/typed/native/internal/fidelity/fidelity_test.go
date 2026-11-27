@@ -140,6 +140,16 @@ var govetPasses = []string{
 	"asmdecl", "buildtag", "cgocall", "directive", "framepointer",
 }
 
+var govetModified = map[string]map[string]map[string]string{
+	"asmdecl": {"asmdecl.go": {
+		"imports": "dd8830bb7a771cdd", "init": "", "run": "ecc2c5b75d9fc087",
+		"var asmPlusBuild,asmTEXT,asmDATA,asmNamedFP,asmUnnamedFP,asmSP,asmOpcode,asmWasmOpcode,ppc64Suff,abiSuff":    "e5987025c848efb1",
+		"var re,asmPlusBuild,asmTEXT,asmDATA,asmNamedFP,asmUnnamedFP,asmSP,asmOpcode,asmWasmOpcode,ppc64Suff,abiSuff": "",
+		"var setup": "0ff68bf7469f28b5",
+	}},
+	"framepointer": {"framepointer.go": {"imports": "8cdff50c979285af", "run": "91800da7d91f2a02", "var arches": "c640cc6099f2cc8b"}},
+}
+
 func TestGovetPassesFidelity(t *testing.T) {
 	root := modCacheDir(t, "golang.org/x/tools", xtoolsVersion)
 	verifyHash(t, root, "golang.org/x/tools", xtoolsVersion, goSumHash(t, "golang.org/x/tools", xtoolsVersion))
@@ -151,6 +161,7 @@ func TestGovetPassesFidelity(t *testing.T) {
 				upstream: upstream,
 				copy:     filepath.Join("..", "..", name),
 				data:     []string{"testdata"},
+				modified: govetModified[name],
 				rewrite: [][2]string{
 					{"golang.org/x/tools/internal/", vxcNative + "xtools/"},
 					{"golang.org/x/tools/go/analysis/passes/" + name, strings.TrimSuffix(vxcNative, "internal/") + name},

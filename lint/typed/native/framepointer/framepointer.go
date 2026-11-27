@@ -10,6 +10,7 @@ import (
 	"go/build"
 	"regexp"
 	"strings"
+	"sync"
 	"unicode"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/analysis/analyzerutil"
@@ -42,42 +43,44 @@ func hasAnyPrefix(s string, prefixes ...string) bool {
 	return false
 }
 
-var arches = map[string]arch{
-	"amd64": {
-		isFPWrite: re(`,\s*BP$`).MatchString,
-		isFPRead:  re(`\bBP\b`).MatchString,
-		isUnconditionalBranch: func(s string) bool {
-			return hasAnyPrefix(s, "JMP", "RET")
+var arches = sync.OnceValue(func() map[string]arch {
+	return map[string]arch{
+		"amd64": {
+			isFPWrite: re(`,\s*BP$`).MatchString,
+			isFPRead:  re(`\bBP\b`).MatchString,
+			isUnconditionalBranch: func(s string) bool {
+				return hasAnyPrefix(s, "JMP", "RET")
+			},
 		},
-	},
-	"arm64": {
-		isFPWrite: func(s string) bool {
-			if i := strings.LastIndex(s, ","); i > 0 && strings.HasSuffix(s[i:], "R29") {
-				return true
-			}
-			if hasAnyPrefix(s, "LDP", "LDAXP", "LDXP", "CASP") {
-
-				lp := strings.LastIndex(s, "(")
-				rp := strings.LastIndex(s, ")")
-				if lp > -1 && lp < rp {
-					return strings.Contains(s[lp:rp], ",") && strings.Contains(s[lp:rp], "R29")
+		"arm64": {
+			isFPWrite: func(s string) bool {
+				if i := strings.LastIndex(s, ","); i > 0 && strings.HasSuffix(s[i:], "R29") {
+					return true
 				}
-			}
-			return false
-		},
-		isFPRead: re(`\bR29\b`).MatchString,
-		isUnconditionalBranch: func(s string) bool {
+				if hasAnyPrefix(s, "LDP", "LDAXP", "LDXP", "CASP") {
 
-			if i := strings.IndexFunc(s, unicode.IsSpace); i > 0 {
-				s = s[:i]
-			}
-			return s == "B" || s == "JMP" || s == "RET"
+					lp := strings.LastIndex(s, "(")
+					rp := strings.LastIndex(s, ")")
+					if lp > -1 && lp < rp {
+						return strings.Contains(s[lp:rp], ",") && strings.Contains(s[lp:rp], "R29")
+					}
+				}
+				return false
+			},
+			isFPRead: re(`\bR29\b`).MatchString,
+			isUnconditionalBranch: func(s string) bool {
+
+				if i := strings.IndexFunc(s, unicode.IsSpace); i > 0 {
+					s = s[:i]
+				}
+				return s == "B" || s == "JMP" || s == "RET"
+			},
 		},
-	},
-}
+	}
+})
 
 func run(pass *analysis.Pass) (any, error) {
-	arch, ok := arches[build.Default.GOARCH]
+	arch, ok := arches()[build.Default.GOARCH]
 	if !ok {
 		return nil, nil
 	}
