@@ -7,6 +7,7 @@ import (
 
 	"github.com/versatile-sh/vxc/lint/typed/native/errcheck"
 	"github.com/versatile-sh/vxc/lint/typed/native/exhaustive"
+	"github.com/versatile-sh/vxc/lint/typed/native/lostcancel"
 	"github.com/versatile-sh/vxc/lint/typed/native/misspell"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1001"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1002"
@@ -125,6 +126,7 @@ import (
 
 // Checks holds the ported checks, each under the name of the hosted analyzer it replaces.
 var Checks = []*analysis.Analyzer{
+	lostcancel.Analyzer,
 	qf1001.Analyzer,
 	qf1002.Analyzer,
 	qf1003.Analyzer,
