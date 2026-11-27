@@ -1,3 +1,4 @@
+// Package promlinter ports github.com/yeya24/promlinter, which checks Prometheus metric names and help strings.
 package promlinter
 
 import (

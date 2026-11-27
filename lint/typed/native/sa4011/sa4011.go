@@ -10,17 +10,19 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/check"
+
+	"github.com/versatile-sh/vxc/lint/rule"
 )
 
 // Analyzer reports an unlabelled break that ends a case of a switch or select statement placed directly in the body of
 // a for or range loop, or that ends either branch of an if statement ending such a case.
-var Analyzer = &analysis.Analyzer{
+var Analyzer = rule.Typed{
 	Name:     "SA4011",
 	Doc:      "Break statement with no effect. Did you mean to break out of an outer loop?",
 	URL:      "https://staticcheck.dev/docs/checks/#SA4011",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      run,
-}
+}.Analyzer()
 
 func clauses(stmt ast.Stmt) [][]ast.Stmt {
 	var blocks [][]ast.Stmt
@@ -37,9 +39,9 @@ func clauses(stmt ast.Stmt) [][]ast.Stmt {
 	return blocks
 }
 
-func run(pass *analysis.Pass) (any, error) {
-	r := check.NewReporter(pass)
-	pass.ResultOf[inspect.Analyzer].(*inspector.Inspector).Preorder([]ast.Node{(*ast.ForStmt)(nil), (*ast.RangeStmt)(nil)}, func(n ast.Node) {
+func run(pass *rule.Pass) error {
+	r := check.NewReporter(pass.Analysis())
+	pass.Result(inspect.Analyzer).(*inspector.Inspector).Preorder([]ast.Node{(*ast.ForStmt)(nil), (*ast.RangeStmt)(nil)}, func(n ast.Node) {
 		var body *ast.BlockStmt
 		switch n := n.(type) {
 		case *ast.ForStmt:
@@ -70,5 +72,5 @@ func run(pass *analysis.Pass) (any, error) {
 			}
 		}
 	})
-	return nil, nil
+	return nil
 }

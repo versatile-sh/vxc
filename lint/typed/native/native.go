@@ -120,6 +120,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/st1021"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1022"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1023"
+	"github.com/versatile-sh/vxc/lint/typed/native/testifylint"
 	"github.com/versatile-sh/vxc/lint/typed/native/unparam"
 	"github.com/versatile-sh/vxc/lint/typed/native/unqueryvet"
 	"github.com/versatile-sh/vxc/lint/typed/native/varnamelen"
@@ -256,6 +257,7 @@ var Linters = []Linter{
 	{Analyzer: unparam.Analyzer, Configure: unparam.Configure},
 	{Analyzer: misspell.Analyzer, Configure: misspell.Configure},
 	{Analyzer: promlinter.Analyzer, Configure: promlinter.Configure},
+	{Analyzer: testifylint.Analyzer, Configure: testifylint.Configure},
 	{Analyzer: varnamelen.Analyzer, Configure: varnamelen.Configure},
 	{Analyzer: unqueryvet.Analyzer, Configure: unqueryvet.Configure},
 }

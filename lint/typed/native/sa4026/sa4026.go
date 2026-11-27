@@ -12,16 +12,18 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/check"
+
+	"github.com/versatile-sh/vxc/lint/rule"
 )
 
 // Analyzer reports -0.0, -float64(0) and float64(-0) in their float32 and float64 forms, with the math.Copysign fix.
-var Analyzer = &analysis.Analyzer{
+var Analyzer = rule.Typed{
 	Name:     "SA4026",
 	Doc:      "Go constants cannot express negative zero",
 	URL:      "https://staticcheck.dev/docs/checks/#SA4026",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      run,
-}
+}.Analyzer()
 
 const (
 	copysign = "math.Copysign(0, -1)"
@@ -84,9 +86,9 @@ func match(n ast.Node) (conv *ast.Ident, lit *ast.BasicLit, ok bool) {
 	return nil, nil, false
 }
 
-func run(pass *analysis.Pass) (any, error) {
-	r := check.NewReporter(pass)
-	pass.ResultOf[inspect.Analyzer].(*inspector.Inspector).Preorder([]ast.Node{(*ast.UnaryExpr)(nil), (*ast.CallExpr)(nil)}, func(n ast.Node) {
+func run(pass *rule.Pass) error {
+	r := check.NewReporter(pass.Analysis())
+	pass.Result(inspect.Analyzer).(*inspector.Inspector).Preorder([]ast.Node{(*ast.UnaryExpr)(nil), (*ast.CallExpr)(nil)}, func(n ast.Node) {
 		id, lit, ok := match(n)
 		if !ok {
 			return
@@ -103,5 +105,5 @@ func run(pass *analysis.Pass) (any, error) {
 		}
 		r.Report(n, message, analysis.SuggestedFix{Message: fix, TextEdits: []analysis.TextEdit{{Pos: n.Pos(), End: n.End(), NewText: []byte(replacement)}}})
 	})
-	return nil, nil
+	return nil
 }

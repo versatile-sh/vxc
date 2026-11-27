@@ -489,6 +489,7 @@ The SARIF log is ready for GitHub code scanning: the driver carries vxlint's ver
 | 1 | At least one finding of severity `error`, or more warnings than `-max-warnings N` (when N is 0 or more), and no failure |
 | 2 | A failure, whatever the findings: see below |
 | 3 | An error in a golangci-lint config that vxlint reads (`.golangci.yml`, `.yaml`, `.toml`, `.json`), as golangci-lint 2.15.0 exits: see below; or a setting of a hosted linter that it refuses (`gocritic`, `forbidigo`), reported by the run itself |
+| 4 | The run took longer than `-timeout` or the `run.timeout` of a golangci-lint config it reads, as golangci-lint 2.15.0 exits: nothing on stdout, `Timeout exceeded: try increasing it by passing --timeout option` on stderr; the default is no limit |
 | 7 | A `revive` setting that golangci-lint 2.15.0 refuses (an unknown rule, an argument a rule cannot read), as it exits |
 
 A golangci-lint config read directly sets the status of a run with findings through `run.issues-exit-code`, as golangci-lint does: `0` exits 0 with the findings printed, any other value exits with it (the system keeps its low 8 bits, so `-1` gives 255), and the value decodes as golangci-lint 2.15.0 decodes it (`2.5` is 2, `true` 1, `false` and `""` 0, `"0x10"` 16). A value golangci-lint refuses (`abc`, `"2.5"`, a list) is a configuration error, exit 3. Delegated linters run with `--issues-exit-code=1`, so their findings merge under the same status. `vxlint migrate` lists a value other than 1 as unsupported: `vxc.yml` has no such setting.

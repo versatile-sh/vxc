@@ -12,16 +12,18 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/check"
+
+	"github.com/versatile-sh/vxc/lint/rule"
 )
 
 // Analyzer reports the break or return that ends a for or range loop on its first iteration.
-var Analyzer = &analysis.Analyzer{
+var Analyzer = rule.Typed{
 	Name:     "SA4004",
 	Doc:      "The loop exits unconditionally after one iteration",
 	URL:      "https://staticcheck.dev/docs/checks/#SA4004",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      run,
-}
+}.Analyzer()
 
 func ranged(t types.Type) bool {
 	terms := check.Terms(t)
@@ -40,8 +42,8 @@ func ranged(t types.Type) bool {
 	return true
 }
 
-func run(pass *analysis.Pass) (any, error) {
-	pass.ResultOf[inspect.Analyzer].(*inspector.Inspector).Preorder([]ast.Node{(*ast.FuncDecl)(nil), (*ast.FuncLit)(nil)}, func(n ast.Node) {
+func run(pass *rule.Pass) error {
+	pass.Result(inspect.Analyzer).(*inspector.Inspector).Preorder([]ast.Node{(*ast.FuncDecl)(nil), (*ast.FuncLit)(nil)}, func(n ast.Node) {
 		var body *ast.BlockStmt
 		switch fn := n.(type) {
 		case *ast.FuncDecl:
@@ -50,10 +52,10 @@ func run(pass *analysis.Pass) (any, error) {
 			body = fn.Body
 		}
 		if body != nil {
-			function(pass, body)
+			function(pass.Analysis(), body)
 		}
 	})
-	return nil, nil
+	return nil
 }
 
 func function(pass *analysis.Pass, body *ast.BlockStmt) {
