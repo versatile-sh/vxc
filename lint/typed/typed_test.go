@@ -62,11 +62,24 @@ var shared = cache.NewMemory()
 func fixture(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
+	keepOutOfUserCache(t, dir)
 	files := map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", "r/r.go": rSrc, "q/q.go": qSrc, "p/p.go": pSrc}
 	for name, body := range files {
 		writeFile(t, filepath.Join(dir, name), body)
 	}
 	return dir
+}
+
+func keepOutOfUserCache(t *testing.T, dir string) {
+	t.Helper()
+	user, err := os.UserCacheDir()
+	if err != nil || !strings.HasPrefix(dir, user) {
+		return
+	}
+	if os.Getenv("GOCACHE") == "" {
+		t.Setenv("GOCACHE", filepath.Join(user, "go-build"))
+	}
+	t.Setenv("XDG_CACHE_HOME", filepath.Join(dir, ".usercache"))
 }
 
 func writeFile(t *testing.T, path, body string) {

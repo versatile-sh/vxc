@@ -24,7 +24,10 @@ func gomodguardV2Linter(s typedapi.GomodguardV2Settings) (*analysis.Analyzer, er
 		}
 		cfg.Blocked = append(cfg.Blocked, m)
 	}
-	idle := cfg.InitMatchers() != nil || len(cfg.Allowed)+len(cfg.Blocked) == 0 && !cfg.LocalReplaceDirectives
+	idle := len(cfg.Allowed)+len(cfg.Blocked) == 0 && !cfg.LocalReplaceDirectives
+	if cfg.InitMatchers() != nil {
+		idle = true
+	}
 	return guardAnalyzer("gomodguard_v2", idle, func(f *modfile.File) func(string) []gomodguard.Issue {
 		p := &gomodguardv2.Processor{Config: cfg, Modfile: f}
 		p.SetBlockedModules()

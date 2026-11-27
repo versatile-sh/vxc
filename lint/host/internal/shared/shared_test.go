@@ -47,3 +47,26 @@ func TestSourcesNamesTheOriginalFilesOfACgoPackage(t *testing.T) {
 		t.Fatal("a line past the file has a position")
 	}
 }
+
+func TestSourcesKeepsAFileThatALineDirectiveAlsoNames(t *testing.T) {
+	srcs := map[string]string{
+		"/src/x.go":     "package p\n\nfunc f() {}\n",
+		"/cache/gen.go": "//line /src/x.go:1:1\npackage p\n\nfunc g() {}\n",
+	}
+	for _, order := range [][]string{{"/src/x.go", "/cache/gen.go"}, {"/cache/gen.go", "/src/x.go"}} {
+		fset := token.NewFileSet()
+		var files []*ast.File
+		for _, name := range order {
+			f, err := parser.ParseFile(fset, name, srcs[name], parser.ParseComments)
+			if err != nil {
+				t.Fatal(err)
+			}
+			files = append(files, f)
+		}
+		got := shared.Sources(&analysis.Pass{Fset: fset, Files: files})
+		src := got["/src/x.go"]
+		if src == nil || !src.Pos(2, 1).IsValid() {
+			t.Fatalf("order %v: /src/x.go has no usable source: %+v", order, src)
+		}
+	}
+}

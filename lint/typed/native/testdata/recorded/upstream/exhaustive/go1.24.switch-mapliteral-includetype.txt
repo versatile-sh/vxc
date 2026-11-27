@@ -1,0 +1,5 @@
+exhaustive test/check/swtch/pattern/includetype/file.go:39:2..0: "missing cases in expression switch: w0" category="" url=""
+exhaustive test/check/swtch/pattern/includetype/file.go:51:2..0: "missing cases in expression switch: typ.VV0, typ.V2, typ.V3, typ.V5" category="" url=""
+exhaustive test/check/swtch/pattern/includetype/file.go:68:2..0: "missing cases in expression switch: u0" category="" url=""
+exhaustive test/check/swtch/pattern/includetype/file.go:74:6..0: "missing keys in map literal: w0" category="" url=""
+exhaustive test/check/swtch/pattern/includetype/file.go:90:6..0: "missing keys in map literal: u0" category="" url=""

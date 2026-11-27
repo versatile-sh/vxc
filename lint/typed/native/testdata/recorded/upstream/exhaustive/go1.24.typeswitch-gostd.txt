@@ -1,0 +1,1 @@
+exhaustive test/check/typeswitch/gostd/file.go:37:2..0: "missing cases in type switch: *types.Basic, *types.Pointer" category="" url=""
