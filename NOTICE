@@ -306,3 +306,10 @@ to the diag form and its avg package left out, since package-average is covered 
 positions are unchanged; changed is that the max-complexity and package-average settings are closed over by each analyzer
 instead of set on package-level flags, and the test-function skip, which golangci-lint's cyclop never enables, is dropped.
 The licence text is in lint/typed/native/cyclop/LICENSE.
+
+lint/typed/native/unqueryvet/ is the unqueryvet analyzer of github.com/MirrexOne/unqueryvet v1.5.4
+(https://github.com/MirrexOne/unqueryvet), MIT License, Copyright (c) 2024 MirrexOne, with its internal/analyzer code
+minus the SQL builder checks (off in the hosted configuration), and lint/typed/native/testdata/upstream/unqueryvet/ is its
+testdata/, with the expectation notes rewritten. The reports, messages and positions are unchanged; changed is that the
+analyzer is one package with the settings it reads, unexported, and that the settings of golangci-lint are decoded from
+the typed settings. The licence text is in lint/typed/native/unqueryvet/LICENSE.
