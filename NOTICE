@@ -303,6 +303,11 @@ lint/typed/native/interfacebloat/ is the interfacebloat analyzer of github.com/s
 (https://github.com/sashamelentyev/interfacebloat), MIT License, Copyright (c) 2022 Sasha Melentyev, and
 lint/typed/native/testdata/upstream/interfacebloat/ is its pkg/analyzer/testdata/src/a with the expectation notes rewritten.
 The reports, messages and positions are unchanged. The licence text is in lint/typed/native/interfacebloat/LICENSE.
+lint/typed/native/promlinter/ is the promlinter linter of github.com/yeya24/promlinter v0.3.0
+(https://github.com/yeya24/promlinter), Apache License 2.0, and lint/typed/native/testdata/upstream/promlinter/ is a fixture
+derived from its testdata with the Kubernetes blocks removed and the client_golang imports replaced by type-checking stubs.
+The upstream lint logic is kept; the command, the list mode and the comments are dropped. The licence text is in
+lint/typed/native/promlinter/LICENSE.
 lint/typed/native/unqueryvet/ is the unqueryvet analyzer of github.com/MirrexOne/unqueryvet v1.5.4
 (https://github.com/MirrexOne/unqueryvet), MIT License, Copyright (c) 2024 MirrexOne, with its internal/analyzer code
 minus the SQL builder checks (off in the hosted configuration), and lint/typed/native/testdata/upstream/unqueryvet/ is its
