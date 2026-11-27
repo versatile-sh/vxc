@@ -150,6 +150,10 @@ func (p *port) generated() error {
 	if !p.reports {
 		return nil
 	}
+	if err := tracked(p.root, p.rel(p.target), p.rel(p.native("testdata")), "changes"); err != nil {
+		p.left("the benchmark report counts the tests git knows, and the new files could not be marked as intent to add: %v", err)
+		return nil
+	}
 	for _, c := range [][]string{
 		{".", "node", "docs/benchmarks/src/verdicts.mjs"},
 		{"docs/assets/src", "npm", "ci", "--silent"},
@@ -161,6 +165,11 @@ func (p *port) generated() error {
 		}
 	}
 	return nil
+}
+
+func tracked(root string, paths ...string) error {
+	_, err := command(root, nil, "git", append([]string{"add", "--intent-to-add", "--"}, paths...)...)
+	return err
 }
 
 func (p *port) gates() error {

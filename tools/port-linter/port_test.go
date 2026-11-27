@@ -6,6 +6,7 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -337,5 +338,26 @@ func TestAnUpstreamInternalPackageStaysImportableByThePort(t *testing.T) {
 		if got := inner(rel); got != want {
 			t.Errorf("inner(%q) = %q, want %q", rel, got, want)
 		}
+	}
+}
+
+func TestNewFilesAreKnownToGitBeforeTheReportCountsItsTests(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not installed")
+	}
+	root := t.TempDir()
+	write(t, root, map[string]string{"lint/typed/native/x/x_test.go": "package x\n", "changes/1-x.md": "x\n"})
+	if out, err := command(root, nil, "git", "init", "-q"); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	if out, _ := command(root, nil, "git", "ls-files"); out != "" {
+		t.Fatalf("git already lists %q", out)
+	}
+	if err := tracked(root, "lint/typed/native/x", "changes"); err != nil {
+		t.Fatal(err)
+	}
+	out, err := command(root, nil, "git", "ls-files")
+	if err != nil || !strings.Contains(out, "lint/typed/native/x/x_test.go") || !strings.Contains(out, "changes/1-x.md") {
+		t.Fatalf("git ls-files = %q, %v", out, err)
 	}
 }
