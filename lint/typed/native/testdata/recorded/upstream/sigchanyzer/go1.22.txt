@@ -1,0 +1,10 @@
+S1005 a/a.go:15:2..197: "unnecessary assignment to the blank identifier" category="" url="" fix "Simplify channel receive operation" [a/a.go:15:2..197 -> "<-c"]
+S1005 a/a.go:21:2..361: "unnecessary assignment to the blank identifier" category="" url="" fix "Simplify channel receive operation" [a/a.go:21:2..361 -> "<-c"]
+S1005 a/a.go:27:2..525: "unnecessary assignment to the blank identifier" category="" url="" fix "Simplify channel receive operation" [a/a.go:27:2..525 -> "<-c"]
+ST1000 a/a.go:1:1..9: "at least one file in a package should have a package comment" category="" url=""
+ST1019 a/a.go:4:2..25: "package \"os\" is being imported more than once" category="" url="" related a/a.go:5:2..34 "other import of \"os\""
+sigchanyzer a/a.go:20:2..270: "misuse of unbuffered os.Signal channel as argument to signal.Notify" category="" url="" fix "Change to buffer channel" [a/a.go:19:7..238 -> "make(chan os.Signal, 1)"]
+sigchanyzer a/a.go:26:2..434: "misuse of unbuffered os.Signal channel as argument to signal.Notify" category="" url="" fix "Change to buffer channel" [a/a.go:25:7..402 -> "make(chan ao.Signal, 1)"]
+sigchanyzer a/a.go:31:2..571: "misuse of unbuffered os.Signal channel as argument to signal.Notify" category="" url="" fix "Change to buffer channel" [a/a.go:10:9..108 -> "make(chan os.Signal, 1)"]
+sigchanyzer a/a.go:37:2..734: "misuse of unbuffered os.Signal channel as argument to signal.Notify" category="" url="" fix "Change to buffer channel" [a/a.go:35:7..694 -> "make(chan os.Signal, 1)"]
+varnamelen a/a.go:10:5..0: "variable name 'd' is too short for the scope of its usage" category="" url=""

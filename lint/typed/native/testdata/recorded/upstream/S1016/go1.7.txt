@@ -1,2 +1,4 @@
 S1016 CheckSimplerStructConversion/convert.go:20:6..174: "should convert v1 (type t1) to t2 instead of using struct literal" category="" url="" fix "Use type conversion" [CheckSimplerStructConversion/convert.go:20:6..174 -> "t2(v1)"]
 ST1000 CheckSimplerStructConversion/convert.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+structtag CheckSimplerStructConversion/convert.go:14:2..100: "struct field tag `tag` not compatible with reflect.StructTag.Get: bad syntax for struct tag pair" category="" url=""
+structtag CheckSimplerStructConversion/convert.go:15:2..113: "struct field tag `tag` not compatible with reflect.StructTag.Get: bad syntax for struct tag pair" category="" url=""
