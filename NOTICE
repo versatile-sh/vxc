@@ -285,6 +285,12 @@ import the packages of the test data under the module path example.com; the http
 reports only before Go 1.22 (upstream's test turns that check off), and the testinggoroutine fixture drops the three notes on a
 t used inside a subtest, which upstream expects only with its subtest setting (the oracle compares that setting on its own).
 
+lint/typed/native/{asmdecl,buildtag,cgocall,directive,framepointer}/ are the go vet passes of the same names of golang.org/x/tools
+v0.53.0, copied as the twelve above are, under the same licence and with the same changes. Their fixtures under
+lint/typed/native/testdata/upstream/<pass>/go1.22/ are the testdata/src of each pass byte for byte, `// want` notes included
+(buildtag reads those notes itself, so they are not rewritten), with the Go files that gofmt would change (their +build lines and
+a no-break space) kept as <file>.go.unsimplified.
+
 lint/typed/native/misspell/ is the misspell linter of github.com/golangci/misspell v0.8.0 (the version in lint/go.mod;
 https://github.com/golangci/misspell, a fork of https://github.com/client9/misspell), MIT License, Copyright (c)
 2015-2017 Nick Galbreath. main.txt, american.txt and british.txt are its word lists (words.go, words_us.go and words_uk.go),

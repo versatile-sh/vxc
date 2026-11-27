@@ -137,6 +137,7 @@ var govetPasses = []string{
 	"httpresponse", "ifaceassert", "nilfunc", "reflectvaluecompare", "shadow", "shift", "sigchanyzer", "slog", "sortslice",
 	"stdmethods", "stringintconv", "structtag", "testinggoroutine", "tests", "timeformat", "unmarshal", "unusedresult",
 	"waitgroup",
+	"asmdecl", "buildtag", "cgocall", "directive", "framepointer",
 }
 
 func TestGovetPassesFidelity(t *testing.T) {
