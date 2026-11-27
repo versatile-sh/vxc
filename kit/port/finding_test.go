@@ -38,6 +38,18 @@ func TestUniqByLineKeepsTheRuleGolangciLintRanksFirst(t *testing.T) {
 		{"errcheck over revive", []Finding{at(5, "revive"), at(5, "errcheck")}, []string{"errcheck"}},
 		{"govet over ineffassign", []Finding{at(5, "ineffassign"), at(5, "govet")}, []string{"govet"}},
 		{"ineffassign over staticcheck", []Finding{at(5, "staticcheck"), at(5, "ineffassign")}, []string{"ineffassign"}},
+		{"gocognit over cyclop", []Finding{at(5, "cyclop"), at(5, "gocognit")}, []string{"gocognit"}},
+		{"gocognit over funlen", []Finding{at(5, "funlen"), at(5, "gocognit")}, []string{"gocognit"}},
+		{"gocognit over gocyclo", []Finding{at(5, "gocyclo"), at(5, "gocognit")}, []string{"gocognit"}},
+		{"gocognit over nonamedreturns", []Finding{at(5, "nonamedreturns"), at(5, "gocognit")}, []string{"gocognit"}},
+		{"gocyclo over cyclop", []Finding{at(5, "cyclop"), at(5, "gocyclo")}, []string{"gocyclo"}},
+		{"cyclop over funlen", []Finding{at(5, "funlen"), at(5, "cyclop")}, []string{"cyclop"}},
+		{"revive over unparam", []Finding{at(5, "unparam"), at(5, "revive")}, []string{"revive"}},
+		{"revive over whitespace", []Finding{at(5, "whitespace"), at(5, "revive")}, []string{"revive"}},
+		{"nonamedreturns over unparam", []Finding{at(5, "unparam"), at(5, "nonamedreturns")}, []string{"nonamedreturns"}},
+		{"unused over govet", []Finding{at(5, "govet"), at(5, "unused")}, []string{"unused"}},
+		{"nolintlint after reporters, before diagnostics", []Finding{at(5, "govet"), at(5, "nolintlint"), at(5, "unused")}, []string{"unused"}},
+		{"nolintlint over govet", []Finding{at(5, "govet"), at(5, "nolintlint")}, []string{"nolintlint"}},
 	}
 	for _, tc := range cases {
 		got := UniqByLine(slices.Clone(tc.in))
@@ -48,6 +60,19 @@ func TestUniqByLineKeepsTheRuleGolangciLintRanksFirst(t *testing.T) {
 		if !slices.Equal(rules, tc.want) {
 			t.Errorf("%s: kept rules %v, want %v", tc.name, rules, tc.want)
 		}
+	}
+}
+
+func TestUniqByLineAsRanksByTheLinterOfTheRule(t *testing.T) {
+	at := func(rule string) Finding {
+		return Finding{Pos: token.Position{Filename: "a.go", Line: 5, Column: 1}, Rule: rule}
+	}
+	linter := func(rule string) string {
+		return map[string]string{"zz-cognitive": "gocognit", "aa-cyclomatic": "cyclop"}[rule]
+	}
+	got := UniqByLineAs([]Finding{at("aa-cyclomatic"), at("zz-cognitive")}, linter)
+	if len(got) != 1 || got[0].Rule != "zz-cognitive" {
+		t.Fatalf("kept %v, want the rule of gocognit", got)
 	}
 }
 

@@ -32,15 +32,16 @@ import (
 // so main exits with status 1.
 var ErrFindings = errors.New("findings reported")
 
-// Tool is vxlint with a typed Host, or a syntax-only build running typed analyzers in the sibling Engine; Self is
-// the lint command's arguments, and Format, when set, runs the gofmt and goimports formatters natively.
+// Tool is vxlint with a typed Host, or a syntax-only build running typed analyzers in the sibling Engine; Self is the lint
+// command arguments, and ReviveSettings, when set, reads revive configuration files.
 type Tool struct {
-	Host    typedapi.Host
-	Self    []string
-	Engine  string
-	Install string
-	Clock   port.Clock
-	Format  Formatter
+	Host           typedapi.Host
+	Self           []string
+	Engine         string
+	Install        string
+	Clock          port.Clock
+	Format         Formatter
+	ReviveSettings func(path string) (typedapi.ReviveSettings, error)
 }
 
 // Lint runs a syntax-only vxlint, which runs the typed analyzers in a vxlint-typed subprocess or daemon.
@@ -123,7 +124,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	}
 	cf.native = t.Format != nil
 	cf.explicit = *names != "" || tf.names != ""
-	cfg, deleg, err := loadConfig(cf, root, modRoot, errOut)
+	cfg, deleg, err := t.loadConfig(cf, root, modRoot, errOut, os.Getenv)
 	if err != nil {
 		return err
 	}
@@ -258,7 +259,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	}
 	res.Findings = scope.findings(res.Findings)
 	if *uniq && (cfg == nil || !cfg.NoUniq) {
-		res.Findings = port.UniqByLine(res.Findings)
+		res.Findings = port.UniqByLineAs(res.Findings, ruleLinter(deleg))
 	}
 	res.Findings = capPerLinter(capSameText(res.Findings, cfg), cfg)
 	res.Findings = golangciOrder(res.Findings, deleg, fs)

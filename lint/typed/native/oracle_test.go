@@ -519,7 +519,14 @@ var (
 )
 
 func machineIndependent(s, dir string) string {
+	return withoutCache(s, dir, goCache())
+}
+
+func withoutCache(s, dir, cache string) string {
 	s = strings.ReplaceAll(s, dir+string(filepath.Separator), "")
+	if cache != string(filepath.Separator) {
+		s = strings.ReplaceAll(s, cache, "go-build/")
+	}
 	return anyGoBuild.ReplaceAllString(anyTempModule.ReplaceAllString(s, ""), "go-build/")
 }
 
@@ -687,5 +694,16 @@ func TestTheOracleCatchesAWrongCheck(t *testing.T) {
 			}
 			t.Logf("%d diagnostics compared, %d differences, first: %.160s", v.compared, len(v.diffs), strings.Join(v.diffs[:min(1, len(v.diffs))], ""))
 		})
+	}
+}
+
+func TestRecordedPositionsDoNotDependOnTheBuildCacheName(t *testing.T) {
+	const line = `ST1000 %s/60/60047a4d-d:5:1..5:12: "at least one file"`
+	want := fmt.Sprintf(line, "go-build")
+	for _, cache := range []string{"/home/user/.cache/go-build/", "/work/gocache/", "/x/y/vxc-cache-123/"} {
+		got := withoutCache(fmt.Sprintf(line, strings.TrimSuffix(cache, "/")), "/mod", cache)
+		if got != want {
+			t.Errorf("cache %q: got %q, want %q", cache, got, want)
+		}
 	}
 }
