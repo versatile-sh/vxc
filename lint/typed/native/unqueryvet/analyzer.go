@@ -302,18 +302,3 @@ func getDetailedWarningMessage(context string) string {
 		return defaultWarningMessage
 	}
 }
-
-func isRuleEnabledExported(rules ruleSeverity, ruleID string) bool {
-	if rules == nil {
-		return false
-	}
-	severity, exists := rules[ruleID]
-	if !exists {
-		return false
-	}
-	return severity != "ignore"
-}
-
-func isRuleEnabled(rules ruleSeverity, ruleID string) bool {
-	return isRuleEnabledExported(rules, ruleID)
-}

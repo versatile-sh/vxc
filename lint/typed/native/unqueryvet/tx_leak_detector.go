@@ -1491,32 +1491,3 @@ func analyzeTxLeaks(pass *analysis.Pass, file *ast.File) {
 		})
 	}
 }
-
-func getTxLeakViolations(pass *analysis.Pass, file *ast.File) []txLeakViolation {
-	detector := newTxLeakDetector()
-	return detector.checkTxLeaks(pass, file)
-}
-
-func detectTxLeaksInAST(fset *token.FileSet, file *ast.File) []txLeakViolation {
-	detector := newTxLeakDetector()
-	var violations []txLeakViolation
-
-	for _, decl := range file.Decls {
-		funcDecl, ok := decl.(*ast.FuncDecl)
-		if !ok || funcDecl.Body == nil {
-			continue
-		}
-
-		if isTestFunction(funcDecl) {
-			continue
-		}
-
-		if isTestHelperFunction(funcDecl) {
-			continue
-		}
-
-		violations = append(violations, detector.analyzeFunction(funcDecl)...)
-	}
-
-	return violations
-}

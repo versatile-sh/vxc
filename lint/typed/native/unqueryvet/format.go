@@ -163,28 +163,3 @@ func checkFormatFunction(pass *analysis.Pass, call *ast.CallExpr, cfg *unqueryve
 	analyzer := newFormatStringAnalyzer(pass, cfg)
 	return analyzer.analyzeFormatCall(call)
 }
-
-func isFormatFunction(call *ast.CallExpr) bool {
-	var funcName string
-
-	switch fun := call.Fun.(type) {
-	case *ast.SelectorExpr:
-		switch x := fun.X.(type) {
-		case *ast.Ident:
-			funcName = x.Name + "." + fun.Sel.Name
-		case *ast.SelectorExpr:
-			if ident, ok := x.X.(*ast.Ident); ok {
-				funcName = ident.Name + "." + x.Sel.Name + "." + fun.Sel.Name
-			} else {
-				funcName = x.Sel.Name + "." + fun.Sel.Name
-			}
-		default:
-			funcName = fun.Sel.Name
-		}
-	case *ast.Ident:
-		funcName = fun.Name
-	}
-
-	_, ok := formatFunctions[funcName]
-	return ok
-}

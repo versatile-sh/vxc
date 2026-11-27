@@ -457,10 +457,6 @@ func (s *sQLInjectionScanner) containsTaintedVariable(expr ast.Expr) bool {
 	return hasTainted
 }
 
-func (s *sQLInjectionScanner) markVariableAsTainted(name string) {
-	s.taintedVariables[name] = true
-}
-
 func (s *sQLInjectionScanner) isStmtMethod(call *ast.CallExpr) bool {
 	if sel, ok := call.Fun.(*ast.SelectorExpr); ok {
 		if s.pass != nil && s.pass.TypesInfo != nil {
@@ -665,35 +661,4 @@ func analyzeSQLInjection(pass *analysis.Pass, file *ast.File) {
 			Message: message,
 		})
 	}
-}
-
-func getSQLInjectionViolations(pass *analysis.Pass, file *ast.File) []sQLInjectionViolation {
-	scanner := newSQLInjectionScanner()
-	return scanner.scanFile(pass, file)
-}
-
-func scanFileAST(fset *token.FileSet, file *ast.File) []sQLInjectionViolation {
-	scanner := newSQLInjectionScanner()
-	return scanner.scanFileNoPass(fset, file)
-}
-
-func (s *sQLInjectionScanner) scanFileNoPass(fset *token.FileSet, file *ast.File) []sQLInjectionViolation {
-	s.pass = nil
-	var violations []sQLInjectionViolation
-
-	ast.Inspect(file, func(n ast.Node) bool {
-		switch node := n.(type) {
-		case *ast.CallExpr:
-			if v := s.checkCallExpr(node); v != nil {
-				violations = append(violations, *v)
-			}
-		case *ast.BinaryExpr:
-			if v := s.checkBinaryExpr(node); v != nil {
-				violations = append(violations, *v)
-			}
-		}
-		return true
-	})
-
-	return violations
 }

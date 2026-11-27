@@ -84,15 +84,6 @@ func (fc *filterContext) isIgnoredFile(filePath string) bool {
 	return false
 }
 
-func (fc *filterContext) isAllowedPattern(query string) bool {
-	for _, pattern := range fc.allowedPatterns {
-		if pattern.MatchString(query) {
-			return true
-		}
-	}
-	return false
-}
-
 func extractFunctionName(call *ast.CallExpr) string {
 	switch fun := call.Fun.(type) {
 	case *ast.SelectorExpr:
