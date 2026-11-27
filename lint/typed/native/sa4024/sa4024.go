@@ -12,16 +12,18 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/check"
+
+	"github.com/versatile-sh/vxc/lint/rule"
 )
 
 // Analyzer reports len(x) < 0, cap(x) < 0 and their mirrored forms.
-var Analyzer = &analysis.Analyzer{
+var Analyzer = rule.Typed{
 	Name:     "SA4024",
 	Doc:      "Checking for impossible return value from a builtin function",
 	URL:      "https://staticcheck.dev/docs/checks/#SA4024",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      run,
-}
+}.Analyzer()
 
 func zero(info *types.Info, e ast.Expr) bool {
 	v, ok := check.IntegerLiteral(info, e)
@@ -40,10 +42,10 @@ func builtin(info *types.Info, e ast.Expr) (*ast.Ident, bool) {
 	return id, check.Builtin(info, id, id.Name)
 }
 
-func run(pass *analysis.Pass) (any, error) {
+func run(pass *rule.Pass) error {
 	info := pass.TypesInfo
-	r := check.NewReporter(pass)
-	pass.ResultOf[inspect.Analyzer].(*inspector.Inspector).Preorder([]ast.Node{(*ast.BinaryExpr)(nil)}, func(n ast.Node) {
+	r := check.NewReporter(pass.Analysis())
+	pass.Result(inspect.Analyzer).(*inspector.Inspector).Preorder([]ast.Node{(*ast.BinaryExpr)(nil)}, func(n ast.Node) {
 		bin := n.(*ast.BinaryExpr)
 		var id *ast.Ident
 		var ok bool
@@ -61,5 +63,5 @@ func run(pass *analysis.Pass) (any, error) {
 			r.Report(bin, fmt.Sprintf("builtin function %s does not return negative values", id.Name))
 		}
 	})
-	return nil, nil
+	return nil
 }

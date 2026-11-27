@@ -10,22 +10,24 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/check"
+
+	"github.com/versatile-sh/vxc/lint/rule"
 )
 
 // Analyzer reports u.Query().Add, Del and Set on a *net/url.URL.
-var Analyzer = &analysis.Analyzer{
+var Analyzer = rule.Typed{
 	Name:     "SA4027",
 	Doc:      "(*net/url.URL).Query returns a copy, modifying it doesn't change the URL",
 	URL:      "https://staticcheck.dev/docs/checks/#SA4027",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      run,
-}
+}.Analyzer()
 
 var modifiers = map[string]bool{"Add": true, "Del": true, "Set": true}
 
-func run(pass *analysis.Pass) (any, error) {
-	r := check.NewReporter(pass)
-	pass.ResultOf[inspect.Analyzer].(*inspector.Inspector).Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
+func run(pass *rule.Pass) error {
+	r := check.NewReporter(pass.Analysis())
+	pass.Result(inspect.Analyzer).(*inspector.Inspector).Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
 		call := n.(*ast.CallExpr)
 		modify, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
 		if !ok || !modifiers[modify.Sel.Name] {
@@ -44,5 +46,5 @@ func run(pass *analysis.Pass) (any, error) {
 			r.Report(call, "(*net/url.URL).Query returns a copy, modifying it doesn't change the URL")
 		}
 	})
-	return nil, nil
+	return nil
 }
