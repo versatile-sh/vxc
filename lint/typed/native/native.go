@@ -9,6 +9,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/exhaustive"
 	"github.com/versatile-sh/vxc/lint/typed/native/interfacebloat"
 	"github.com/versatile-sh/vxc/lint/typed/native/misspell"
+	"github.com/versatile-sh/vxc/lint/typed/native/nilness"
 	"github.com/versatile-sh/vxc/lint/typed/native/nilnesserr"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1001"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1002"
@@ -129,6 +130,7 @@ import (
 
 // Checks holds the ported checks, each under the name of the hosted analyzer it replaces.
 var Checks = []*analysis.Analyzer{
+	nilness.Analyzer,
 	nilnesserr.Analyzer,
 	qf1001.Analyzer,
 	qf1002.Analyzer,

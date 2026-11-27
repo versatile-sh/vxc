@@ -60,6 +60,7 @@ lint:
     - lint/typed/native/internal/xtools/typesinternal/**
     - lint/typed/native/internal/xtools/versions/**
     - lint/typed/native/internal/analysisutil/**
+    - lint/typed/native/modernize/internal/xtools/**
     - lint/typed/internal/gcshallow/bimport.go
     - lint/typed/internal/gcshallow/iexport.go
     - lint/typed/internal/gcshallow/iimport.go
