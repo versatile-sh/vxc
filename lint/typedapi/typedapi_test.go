@@ -2,6 +2,7 @@ package typedapi_test
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"strings"
 	"testing"
@@ -15,7 +16,7 @@ func roundTrip(t *testing.T, r typedapi.Request) (typedapi.Outcome, error) {
 	if _, err := typedapi.Ask(&req, strings.NewReader(`{"Outcome":{},"Err":""}`), r); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := typedapi.Respond(&req, &rep, func(typedapi.Request) (typedapi.Outcome, error) {
+	if _, err := typedapi.RespondContext(context.Background(), &req, &rep, func(context.Context, typedapi.Request) (typedapi.Outcome, error) {
 		return typedapi.Outcome{Errors: []string{"ran"}}, nil
 	}); err != nil {
 		t.Fatal(err)
@@ -55,7 +56,7 @@ func TestRespondKeepsTheExitCodeOfASettingsError(t *testing.T) {
 	if _, err := typedapi.Ask(&req, strings.NewReader(`{"Outcome":{},"Err":""}`), typedapi.Request{}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := typedapi.Respond(&req, &rep, func(typedapi.Request) (typedapi.Outcome, error) {
+	if _, err := typedapi.RespondContext(context.Background(), &req, &rep, func(context.Context, typedapi.Request) (typedapi.Outcome, error) {
 		return typedapi.Outcome{}, &typedapi.SettingsError{Code: 7, Err: errors.New("cannot find rule")}
 	}); err != nil {
 		t.Fatal(err)
