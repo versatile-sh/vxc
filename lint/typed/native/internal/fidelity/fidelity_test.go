@@ -133,10 +133,10 @@ func TestXtoolsFidelity(t *testing.T) {
 }
 
 var govetPasses = []string{
-	"appends", "assign", "atomic", "bools", "composite", "deepequalerrors", "defers", "errorsas", "hostport", "httpmux",
-	"httpresponse", "ifaceassert", "nilfunc", "reflectvaluecompare", "shadow", "shift", "sigchanyzer", "slog", "sortslice",
-	"stdmethods", "stringintconv", "structtag", "testinggoroutine", "tests", "timeformat", "unmarshal", "unusedresult",
-	"waitgroup",
+	"appends", "assign", "atomic", "atomicalign", "bools", "composite", "deepequalerrors", "defers", "errorsas",
+	"fieldalignment", "hostport", "httpmux", "httpresponse", "ifaceassert", "loopclosure", "nilfunc", "reflectvaluecompare",
+	"shadow", "shift", "sigchanyzer", "slog", "sortslice", "stdmethods", "stdversion", "stringintconv", "structtag",
+	"testinggoroutine", "tests", "timeformat", "unmarshal", "unreachable", "unusedresult", "waitgroup",
 }
 
 func TestGovetPassesFidelity(t *testing.T) {

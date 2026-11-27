@@ -15,5 +15,6 @@ shadow a/a.go:20:5..308: "declaration of \"err\" shadows declaration at line 11"
 shadow a/a.go:39:5..595: "declaration of \"err\" shadows declaration at line 34" category="" url=""
 unparam a/a.go:167:10..0: "l - result 0 (error) is always nil" category="" url=""
 unparam a/a.go:96:15..0: "h$1 - result 0 (error) is always nil" category="" url=""
+unreachable a/a.go:112:3..1975: "unreachable code" category="" url="" fix "Remove" [a/a.go:112:1..1976 -> ""]
 varnamelen a/a.go:106:2..0: "variable name 'f1' is too short for the scope of its usage" category="" url=""
 varnamelen a/a.go:96:2..0: "variable name 'f0' is too short for the scope of its usage" category="" url=""

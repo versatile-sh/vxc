@@ -25,6 +25,25 @@ ST1000 shapes/moved.go:1:1..14: "at least one file in a package should have a pa
 ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
 unparam shapes/shapes.go:3:27..0: "selects - out is unused" category="" url=""
 unparam shapes/shapes.go:3:41..0: "selects - xs is unused" category="" url=""
+unreachable shapes/gen.go:11:2..149: "unreachable code" category="" url="" fix "Remove" [shapes/gen.go:11:1..150 -> ""]
+unreachable shapes/shapes.go:112:2..1021: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:112:1..1022 -> ""]
+unreachable shapes/shapes.go:118:2..1108: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:118:1..1109 -> ""]
+unreachable shapes/shapes.go:128:2..1189: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:128:1..1190 -> ""]
+unreachable shapes/shapes.go:134:2..1227: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:134:1..1228 -> ""]
+unreachable shapes/shapes.go:15:2..220: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:15:1..221 -> ""]
+unreachable shapes/shapes.go:21:2..231: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:21:1..232 -> ""]
+unreachable shapes/shapes.go:27:2..313: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:27:1..314 -> ""]
+unreachable shapes/shapes.go:32:2..357: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:32:1..358 -> ""]
+unreachable shapes/shapes.go:37:2..399: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:37:1..400 -> ""]
+unreachable shapes/shapes.go:42:2..435: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:42:1..436 -> ""]
+unreachable shapes/shapes.go:47:2..488: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:47:1..489 -> ""]
+unreachable shapes/shapes.go:54:2..537: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:54:1..538 -> ""]
+unreachable shapes/shapes.go:61:2..599: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:61:1..600 -> ""]
+unreachable shapes/shapes.go:70:2..665: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:70:1..666 -> ""]
+unreachable shapes/shapes.go:79:2..711: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:79:1..712 -> ""]
+unreachable shapes/shapes.go:85:2..761: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:85:1..762 -> ""]
+unreachable shapes/shapes.go:95:2..860: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:95:1..861 -> ""]
+unreachable shapes/shapes.go:9:2..157: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:9:1..158 -> ""]
 varnamelen shapes/gen.go:5:16..0: "parameter name 'ch' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:21:6..0: "variable name 'x' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:3:14..0: "parameter name 'ch' is too short for the scope of its usage" category="" url=""

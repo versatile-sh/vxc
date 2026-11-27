@@ -285,6 +285,17 @@ import the packages of the test data under the module path example.com; the http
 reports only before Go 1.22 (upstream's test turns that check off), and the testinggoroutine fixture drops the three notes on a
 t used inside a subtest, which upstream expects only with its subtest setting (the oracle compares that setting on its own).
 
+lint/typed/native/{atomicalign,fieldalignment,loopclosure,stdversion,unreachable}/ are the go vet passes of the same names of
+golang.org/x/tools v0.53.0, copied as the twelve above are, under the same licence and with the same changes (main.go, the
+build-ignored command of stdversion, included; the cmd/fieldalignment command is not). Their fixtures under
+lint/typed/native/testdata/upstream/<pass>/ are modules of the Go version each needs: atomicalign and fieldalignment also run for
+GOARCH=386 (a go1.22-386 fixture), the loopclosure test data is a go1.21 module (the pass reports only before Go 1.22) with the
+errgroup stub vendored and the two txtar cases of upstream as go1.19 and go1.22 modules, and the stdversion txtar is split into one
+module per Go version. The engine does not analyse a package that does not type-check, so the fixtures are changed to type-check:
+the unreachable functions return no value, its six type-switch fallthroughs are returns, and its two unused labels and the switch
+with a non-bool case are dropped; the stdversion uses of types.Alias are declarations, its PkgNameOf method value is assigned, its
+mod22 file imports bytes, and its despite package, a syntax error on purpose, is left out.
+
 lint/typed/native/misspell/ is the misspell linter of github.com/golangci/misspell v0.8.0 (the version in lint/go.mod;
 https://github.com/golangci/misspell, a fork of https://github.com/client9/misspell), MIT License, Copyright (c)
 2015-2017 Nick Galbreath. main.txt, american.txt and british.txt are its word lists (words.go, words_us.go and words_uk.go),

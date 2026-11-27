@@ -9,6 +9,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/appends"
 	"github.com/versatile-sh/vxc/lint/typed/native/assign"
 	"github.com/versatile-sh/vxc/lint/typed/native/atomic"
+	"github.com/versatile-sh/vxc/lint/typed/native/atomicalign"
 	"github.com/versatile-sh/vxc/lint/typed/native/bodyclose"
 	"github.com/versatile-sh/vxc/lint/typed/native/bools"
 	"github.com/versatile-sh/vxc/lint/typed/native/composite"
@@ -17,10 +18,12 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/errcheck"
 	"github.com/versatile-sh/vxc/lint/typed/native/errorsas"
 	"github.com/versatile-sh/vxc/lint/typed/native/exhaustive"
+	"github.com/versatile-sh/vxc/lint/typed/native/fieldalignment"
 	"github.com/versatile-sh/vxc/lint/typed/native/hostport"
 	"github.com/versatile-sh/vxc/lint/typed/native/httpmux"
 	"github.com/versatile-sh/vxc/lint/typed/native/httpresponse"
 	"github.com/versatile-sh/vxc/lint/typed/native/ifaceassert"
+	"github.com/versatile-sh/vxc/lint/typed/native/loopclosure"
 	"github.com/versatile-sh/vxc/lint/typed/native/makezero"
 	"github.com/versatile-sh/vxc/lint/typed/native/misspell"
 	"github.com/versatile-sh/vxc/lint/typed/native/nilerr"
@@ -146,6 +149,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/st1022"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1023"
 	"github.com/versatile-sh/vxc/lint/typed/native/stdmethods"
+	"github.com/versatile-sh/vxc/lint/typed/native/stdversion"
 	"github.com/versatile-sh/vxc/lint/typed/native/stringintconv"
 	"github.com/versatile-sh/vxc/lint/typed/native/structtag"
 	"github.com/versatile-sh/vxc/lint/typed/native/testinggoroutine"
@@ -153,6 +157,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/timeformat"
 	"github.com/versatile-sh/vxc/lint/typed/native/unmarshal"
 	"github.com/versatile-sh/vxc/lint/typed/native/unparam"
+	"github.com/versatile-sh/vxc/lint/typed/native/unreachable"
 	"github.com/versatile-sh/vxc/lint/typed/native/unusedresult"
 	"github.com/versatile-sh/vxc/lint/typed/native/varnamelen"
 	"github.com/versatile-sh/vxc/lint/typed/native/waitgroup"
@@ -167,14 +172,17 @@ var Checks = []*analysis.Analyzer{
 	appends.Analyzer,
 	assign.Analyzer,
 	atomic.Analyzer,
+	atomicalign.Analyzer,
 	bools.Analyzer,
 	deepequalerrors.Analyzer,
 	defers.Analyzer,
 	errorsas.Analyzer,
+	fieldalignment.Analyzer,
 	hostport.Analyzer,
 	httpmux.Analyzer,
 	httpresponse.Analyzer,
 	ifaceassert.Analyzer,
+	loopclosure.Analyzer,
 	nilfunc.Analyzer,
 	reflectvaluecompare.Analyzer,
 	shift.Analyzer,
@@ -182,11 +190,13 @@ var Checks = []*analysis.Analyzer{
 	slog.Analyzer,
 	sortslice.Analyzer,
 	stdmethods.Analyzer,
+	stdversion.Analyzer,
 	stringintconv.Analyzer,
 	structtag.Analyzer,
 	tests.Analyzer,
 	timeformat.Analyzer,
 	unmarshal.Analyzer,
+	unreachable.Analyzer,
 	waitgroup.Analyzer,
 	qf1001.Analyzer,
 	qf1002.Analyzer,

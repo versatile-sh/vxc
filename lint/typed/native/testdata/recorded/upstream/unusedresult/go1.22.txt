@@ -14,6 +14,7 @@ errcheck a/a.go:16:12..0: "Error return value of `fmt.Errorf` is not checked" ca
 errcheck a/a.go:19:12..0: "Error return value of `errors.New` is not checked" category="" url=""
 errcheck typeparams/typeparams.go:15:12..0: "Error return value of `fmt.Errorf` is not checked" category="" url=""
 errcheck typeparams/typeparams.go:18:12..0: "Error return value of `errors.New` is not checked" category="" url=""
+stdversion a/a.go:38:8..981: "testing.(*B).Loop requires go1.24 or later (module is go1.22)" category="" url=""
 unusedresult a/a.go:16:2..251: "result of fmt.Errorf call not used" category="" url=""
 unusedresult a/a.go:19:2..337: "result of errors.New call not used" category="" url=""
 unusedresult a/a.go:22:2..425: "result of (error).Error call not used" category="" url=""

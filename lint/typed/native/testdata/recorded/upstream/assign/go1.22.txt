@@ -18,6 +18,7 @@ assign a/a.go:58:2..0: "self-assignment of pss.s[0]" category="" url="" fix "Rem
 assign typeparams/typeparams.go:18:2..0: "self-assignment of x" category="" url="" fix "Remove self-assignment" [typeparams/typeparams.go:18:1..452 -> ""]
 assign typeparams/typeparams.go:20:2..0: "self-assignment of s.x" category="" url="" fix "Remove self-assignment" [typeparams/typeparams.go:20:1..520 -> ""]
 assign typeparams/typeparams.go:22:2..0: "self-assignment of s.l[0]" category="" url="" fix "Remove self-assignment" [typeparams/typeparams.go:22:1..578 -> ""]
+fieldalignment a/a.go:11:9..277: "ST has 16 leading bytes of pointer data but optimal value is 8" category="" url="" fix "Rearrange fields" [a/a.go:11:9..297 -> "struct {\n\tl []int\n\tx int\n}"]
 varnamelen a/a.go:16:19..0: "parameter name 'x' is too short for the scope of its usage" category="" url=""
 varnamelen a/a.go:16:26..0: "parameter name 'ch' is too short for the scope of its usage" category="" url=""
 varnamelen typeparams/typeparams.go:16:27..0: "parameter name 'ch' is too short for the scope of its usage" category="" url=""

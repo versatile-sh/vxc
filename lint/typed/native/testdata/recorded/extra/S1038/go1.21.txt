@@ -155,6 +155,7 @@ errcheck shapes/shapes.go:48:14..0: "Error return value of `fmt.Fprintln` is not
 errcheck shapes/shapes.go:58:13..0: "Error return value of `fmt.Fprintf` is not checked" category="" url=""
 errcheck shapes/shapes.go:59:12..0: "Error return value of `fmt.Errorf` is not checked" category="" url=""
 errcheck shapes/shapes.go:63:12..0: "Error return value of `log.Output` is not checked" category="" url=""
+fieldalignment shapes/shapes.go:124:13..3131: "holder has 56 leading bytes of pointer data but optimal value is 40" category="" url="" fix "Rearrange fields" [shapes/shapes.go:124:13..3199 -> "struct {\n\ttb testing.TB\n\tl  *log.Logger\n\tt  *testing.T\n\tls []*log.Logger\n}"]
 unparam dotlog/dot.go:8:13..0: "dotted - l is unused" category="" url=""
 unparam shapes/shapes.go:133:104..0: "loggers - lp is unused" category="" url=""
 unparam shapes/shapes.go:133:60..0: "loggers - o is unused" category="" url=""

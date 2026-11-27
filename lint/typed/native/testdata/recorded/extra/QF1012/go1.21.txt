@@ -98,6 +98,8 @@ errcheck shapes/shapes.go:96:16..0: "Error return value of `sw.WriteString` is n
 errcheck shapes/shapes.go:97:18..0: "Error return value of `both.WriteString` is not checked" category="" url=""
 errcheck shapes/shapes.go:98:16..0: "Error return value of `bw.WriteString` is not checked" category="" url=""
 errcheck shapes/shapes.go:99:16..0: "Error return value of `io.WriteString` is not checked" category="" url=""
+fieldalignment shapes/shapes.go:40:13..853: "embeds has 48 leading bytes of pointer data but optimal value is 24" category="" url="" fix "Rearrange fields" [shapes/shapes.go:40:13..884 -> "struct {\n\tname string\n\tbytes.Buffer\n}"]
+fieldalignment shapes/shapes.go:45:12..903: "holds has 88 leading bytes of pointer data but optimal value is 72" category="" url="" fix "Rearrange fields" [shapes/shapes.go:45:12..1005 -> "struct {\n\tw    io.Writer\n\tsw   io.StringWriter\n\tptr  *bytes.Buffer\n\tbufs []bytes.Buffer\n\tbuf  bytes.Buffer\n}"]
 varnamelen shapes/shapes.go:108:107..0: "parameter name 'h' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:108:116..0: "parameter name 'ph' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:108:127..0: "parameter name 'a' is too short for the scope of its usage" category="" url=""
