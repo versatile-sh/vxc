@@ -143,7 +143,6 @@ type options struct {
 	requireDefaultCase    bool
 	requireCaseNil        bool
 	checkEnforceOnly      bool
-	checkGenerated        bool
 	includeTypePatterns   []*regexp.Regexp
 	excludeTypePatterns   []*regexp.Regexp
 	excludeConstPatterns  []*regexp.Regexp
