@@ -258,7 +258,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	}
 	res.Findings = scope.findings(res.Findings)
 	if *uniq && (cfg == nil || !cfg.NoUniq) {
-		res.Findings = port.UniqByLine(res.Findings)
+		res.Findings = port.UniqByLineAs(res.Findings, ruleLinter(deleg))
 	}
 	res.Findings = capPerLinter(capSameText(res.Findings, cfg), cfg)
 	res.Findings = golangciOrder(res.Findings, deleg, fs)
