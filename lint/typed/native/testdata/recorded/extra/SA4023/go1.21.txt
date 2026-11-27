@@ -38,5 +38,21 @@ SA9003 use/use.go:75:2..1157: "empty branch" category="" url=""
 ST1000 lib/lib.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 ST1000 use/use.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 ST1012 lib/lib.go:11:5..131: "error var Sentinel should have name of the form ErrFoo" category="" url=""
+nlreturn lib/lib.go:15:2..0: "return with no blank line before" category="" url="" fix "" [lib/lib.go:15:2..190 -> "\n"]
+nlreturn lib/lib.go:23:2..0: "return with no blank line before" category="" url="" fix "" [lib/lib.go:23:2..274 -> "\n"]
+nlreturn lib/lib.go:32:2..0: "return with no blank line before" category="" url="" fix "" [lib/lib.go:32:2..393 -> "\n"]
+nlreturn lib/lib.go:37:2..0: "return with no blank line before" category="" url="" fix "" [lib/lib.go:37:2..446 -> "\n"]
+nlreturn lib/lib.go:45:2..0: "return with no blank line before" category="" url="" fix "" [lib/lib.go:45:2..555 -> "\n"]
+nlreturn lib/lib.go:52:2..0: "return with no blank line before" category="" url="" fix "" [lib/lib.go:52:2..621 -> "\n"]
+nlreturn lib/lib.go:57:2..0: "return with no blank line before" category="" url="" fix "" [lib/lib.go:57:2..681 -> "\n"]
+nlreturn lib/lib.go:63:3..0: "return with no blank line before" category="" url="" fix "" [lib/lib.go:63:3..754 -> "\n"]
+nlreturn lib/lib.go:65:2..0: "return with no blank line before" category="" url="" fix "" [lib/lib.go:65:2..767 -> "\n"]
+nlreturn lib/lib.go:71:3..0: "return with no blank line before" category="" url="" fix "" [lib/lib.go:71:3..845 -> "\n"]
+nlreturn lib/lib.go:73:2..0: "return with no blank line before" category="" url="" fix "" [lib/lib.go:73:2..858 -> "\n"]
+nlreturn lib/lib.go:79:3..0: "return with no blank line before" category="" url="" fix "" [lib/lib.go:79:3..929 -> "\n"]
+nlreturn lib/lib.go:81:2..0: "return with no blank line before" category="" url="" fix "" [lib/lib.go:81:2..942 -> "\n"]
+nlreturn lib/lib.go:86:2..0: "return with no blank line before" category="" url="" fix "" [lib/lib.go:86:2..1019 -> "\n"]
+nlreturn lib/lib.go:99:2..0: "return with no blank line before" category="" url="" fix "" [lib/lib.go:99:2..1237 -> "\n"]
+nlreturn use/use.go:16:2..0: "return with no blank line before" category="" url="" fix "" [use/use.go:16:2..164 -> "\n"]
 varnamelen use/use.go:19:14..0: "parameter name 't' is too short for the scope of its usage" category="" url=""
 varnamelen use/use.go:19:23..0: "parameter name 'pt' is too short for the scope of its usage" category="" url=""

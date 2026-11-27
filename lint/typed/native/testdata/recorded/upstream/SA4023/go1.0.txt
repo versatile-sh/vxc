@@ -27,6 +27,33 @@ ST1000 CheckTypedNilInterface/CheckTypedNilInterface.go:1:1..11: "at least one f
 ST1000 CheckTypedNilInterface/real.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 ST1000 i33965/33965.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 ST1003 i33965/33965.go:19:6..222: "should not use underscores in Go names; func TestWebSocketClient_basic should be TestWebSocketClientBasic" category="" url=""
+nilness CheckTypedNilInterface/CheckTypedNilInterface.go:76:7..0: "tautological condition: nil == nil" category="cond" url=""
+nilness i26000/26000.go:29:9..0: "tautological condition: non-nil != nil" category="cond" url=""
+nilness i27815/27815.go:23:7..0: "tautological condition: non-nil != nil" category="cond" url=""
+nilness i33994/33994.go:11:9..0: "tautological condition: non-nil != nil" category="cond" url=""
+nlreturn CheckTypedNilInterface/CheckTypedNilInterface.go:104:2..0: "return with no blank line before" category="" url="" fix "" [CheckTypedNilInterface/CheckTypedNilInterface.go:104:2..1828 -> "\n"]
+nlreturn CheckTypedNilInterface/CheckTypedNilInterface.go:10:55..0: "return with no blank line before" category="" url="" fix "" [CheckTypedNilInterface/CheckTypedNilInterface.go:10:55..125 -> "\n"]
+nlreturn CheckTypedNilInterface/CheckTypedNilInterface.go:110:2..0: "return with no blank line before" category="" url="" fix "" [CheckTypedNilInterface/CheckTypedNilInterface.go:110:2..1925 -> "\n"]
+nlreturn CheckTypedNilInterface/CheckTypedNilInterface.go:11:55..0: "return with no blank line before" category="" url="" fix "" [CheckTypedNilInterface/CheckTypedNilInterface.go:11:55..192 -> "\n"]
+nlreturn CheckTypedNilInterface/CheckTypedNilInterface.go:121:2..0: "return with no blank line before" category="" url="" fix "" [CheckTypedNilInterface/CheckTypedNilInterface.go:121:2..2049 -> "\n"]
+nlreturn CheckTypedNilInterface/CheckTypedNilInterface.go:136:2..0: "return with no blank line before" category="" url="" fix "" [CheckTypedNilInterface/CheckTypedNilInterface.go:136:2..2273 -> "\n"]
+nlreturn CheckTypedNilInterface/CheckTypedNilInterface.go:13:51..0: "return with no blank line before" category="" url="" fix "" [CheckTypedNilInterface/CheckTypedNilInterface.go:13:51..262 -> "\n"]
+nlreturn CheckTypedNilInterface/CheckTypedNilInterface.go:145:2..0: "return with no blank line before" category="" url="" fix "" [CheckTypedNilInterface/CheckTypedNilInterface.go:145:2..2395 -> "\n"]
+nlreturn CheckTypedNilInterface/CheckTypedNilInterface.go:14:51..0: "return with no blank line before" category="" url="" fix "" [CheckTypedNilInterface/CheckTypedNilInterface.go:14:51..328 -> "\n"]
+nlreturn CheckTypedNilInterface/CheckTypedNilInterface.go:153:2..0: "return with no blank line before" category="" url="" fix "" [CheckTypedNilInterface/CheckTypedNilInterface.go:153:2..2496 -> "\n"]
+nlreturn CheckTypedNilInterface/CheckTypedNilInterface.go:161:2..0: "return with no blank line before" category="" url="" fix "" [CheckTypedNilInterface/CheckTypedNilInterface.go:161:2..2590 -> "\n"]
+nlreturn CheckTypedNilInterface/CheckTypedNilInterface.go:168:2..0: "return with no blank line before" category="" url="" fix "" [CheckTypedNilInterface/CheckTypedNilInterface.go:168:2..2665 -> "\n"]
+nlreturn CheckTypedNilInterface/CheckTypedNilInterface.go:175:2..0: "return with no blank line before" category="" url="" fix "" [CheckTypedNilInterface/CheckTypedNilInterface.go:175:2..2734 -> "\n"]
+nlreturn CheckTypedNilInterface/CheckTypedNilInterface.go:29:2..0: "return with no blank line before" category="" url="" fix "" [CheckTypedNilInterface/CheckTypedNilInterface.go:29:2..596 -> "\n"]
+nlreturn CheckTypedNilInterface/CheckTypedNilInterface.go:35:2..0: "return with no blank line before" category="" url="" fix "" [CheckTypedNilInterface/CheckTypedNilInterface.go:35:2..710 -> "\n"]
+nlreturn CheckTypedNilInterface/CheckTypedNilInterface.go:47:3..0: "return with no blank line before" category="" url="" fix "" [CheckTypedNilInterface/CheckTypedNilInterface.go:47:3..912 -> "\n"]
+nlreturn CheckTypedNilInterface/CheckTypedNilInterface.go:63:2..0: "return with no blank line before" category="" url="" fix "" [CheckTypedNilInterface/CheckTypedNilInterface.go:63:2..1106 -> "\n"]
+nlreturn CheckTypedNilInterface/CheckTypedNilInterface.go:70:2..0: "return with no blank line before" category="" url="" fix "" [CheckTypedNilInterface/CheckTypedNilInterface.go:70:2..1190 -> "\n"]
+nlreturn CheckTypedNilInterface/CheckTypedNilInterface.go:79:2..0: "return with no blank line before" category="" url="" fix "" [CheckTypedNilInterface/CheckTypedNilInterface.go:79:2..1280 -> "\n"]
+nlreturn CheckTypedNilInterface/real.go:36:4..0: "return with no blank line before" category="" url="" fix "" [CheckTypedNilInterface/real.go:36:4..655 -> "\n"]
+nlreturn i28241/28241.go:15:2..0: "return with no blank line before" category="" url="" fix "" [i28241/28241.go:15:2..149 -> "\n"]
+nlreturn i33994/33994.go:26:2..0: "return with no blank line before" category="" url="" fix "" [i33994/33994.go:26:2..347 -> "\n"]
+nlreturn i33994/33994.go:34:2..0: "return with no blank line before" category="" url="" fix "" [i33994/33994.go:34:2..459 -> "\n"]
 unparam CheckTypedNilInterface/CheckTypedNilInterface.go:10:12..0: "fn1 - result 0 (*int) is always nil" category="" url=""
 unparam CheckTypedNilInterface/CheckTypedNilInterface.go:11:18..0: "fn2 - result 1 (*int) is always nil" category="" url=""
 unparam CheckTypedNilInterface/CheckTypedNilInterface.go:139:15..0: "gen18 - result 0 (int) is always 0" category="" url=""

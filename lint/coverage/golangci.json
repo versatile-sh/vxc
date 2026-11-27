@@ -970,7 +970,7 @@
    "uses": 113,
    "status": "hosted",
    "vxlint": "typed goprintffuncname",
-   "note": ""
+   "note": "port of x/tools v0.52.0 in progress, in groups of at most 6 of its 26 sub-analyzers: any, forvar, mapsloop, minmax, omitzero, plusbuild, rangeint, reflecttypefor, slicesclip, slicescontains, slicessort and stringscutprefix are native in lint/typed/native/modernize and tested, but not selectable until every sub-analyzer is native"
   },
   {
    "name": "gosec",
@@ -1443,9 +1443,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 14,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed nlreturn",
-   "note": "`block-size` read through `typed-options` with golangci-lint's loose int decoding"
+   "note": "`block-size` read through `typed-options` with golangci-lint's loose int decoding; port with block-size unset = 0 as golangci-lint 2.15 (no default of 1); fixtures run as block-size-1 and block-size-2 variants"
   },
   {
    "name": "noctx",
@@ -1614,7 +1614,7 @@
    "fast": true,
    "deprecated": false,
    "uses": 61,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed promlinter",
    "note": "`strict` and `disabled-linters` read through `typed-options`; promlinter reads go/ast objects, so a run that includes it resolves them"
   },
@@ -1975,7 +1975,7 @@
    "fast": true,
    "deprecated": false,
    "uses": 31,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed unqueryvet",
    "note": "`check-aliased-wildcard`, `check-string-concat`, `check-format-strings`, `check-subqueries`, `check-n1`, `check-sql-injection`, `check-tx-leaks`, `allowed-patterns` and `ignored-functions` read through `typed-options`; `check-sql-builders`, `check-string-builder`, `sql-builders`, `allow` and `custom-rules` are accepted and change nothing, as in golangci-lint 2.15.0"
   },

@@ -6,3 +6,5 @@ SA4012 nan/nan.go:7:50..137: "no value is equal to NaN, not even NaN itself" cat
 SA4012 nan/nan.go:7:66..145: "no value is equal to NaN, not even NaN itself" category="" url=""
 SA4012 nan/nan.go:7:74..171: "no value is equal to NaN, not even NaN itself" category="" url=""
 ST1000 nan/nan.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+nlreturn nan/nan.go:15:2..0: "return with no blank line before" category="" url="" fix "" [nan/nan.go:15:2..257 -> "\n"]
+nlreturn nan/nan.go:7:2..0: "return with no blank line before" category="" url="" fix "" [nan/nan.go:7:2..75 -> "\n"]

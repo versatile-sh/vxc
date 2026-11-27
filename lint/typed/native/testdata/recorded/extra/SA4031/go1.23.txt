@@ -57,6 +57,7 @@ SA9003 gen/gen.go:36:2..418: "empty branch" category="" url=""
 ST1000 exit/exit.go:1:1..12: "at least one file in a package should have a package comment" category="" url=""
 ST1000 flow/flow.go:1:1..12: "at least one file in a package should have a package comment" category="" url=""
 ST1000 gen/gen.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+nlreturn flow/flow.go:108:2..0: "return with no blank line before" category="" url="" fix "" [flow/flow.go:108:2..1164 -> "\n"]
 varnamelen flow/flow.go:13:6..0: "variable name 's' is too short for the scope of its usage" category="" url=""
 varnamelen flow/flow.go:24:6..0: "variable name 'm' is too short for the scope of its usage" category="" url=""
 varnamelen flow/flow.go:80:6..0: "variable name 'a' is too short for the scope of its usage" category="" url=""

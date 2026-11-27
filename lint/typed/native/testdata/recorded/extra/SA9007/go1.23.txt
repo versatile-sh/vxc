@@ -7,3 +7,8 @@ ST1000 dirs/dirs.go:1:1..12: "at least one file in a package should have a packa
 errcheck dirs/dirs.go:10:15..0: "Error return value of `os.RemoveAll` is not checked" category="" url=""
 errcheck dirs/dirs.go:12:20..0: "Error return value of `os.RemoveAll` is not checked" category="" url=""
 errcheck dirs/dirs.go:13:17..0: "Error return value of `os.RemoveAll` is not checked" category="" url=""
+nlreturn dirs/dirs.go:21:2..0: "return with no blank line before" category="" url="" fix "" [dirs/dirs.go:21:2..264 -> "\n"]
+nlreturn dirs/dirs.go:29:2..0: "return with no blank line before" category="" url="" fix "" [dirs/dirs.go:29:2..377 -> "\n"]
+nlreturn dirs/dirs.go:36:2..0: "return with no blank line before" category="" url="" fix "" [dirs/dirs.go:36:2..519 -> "\n"]
+nlreturn dirs/dirs.go:44:2..0: "return with no blank line before" category="" url="" fix "" [dirs/dirs.go:44:2..657 -> "\n"]
+nlreturn dirs/dirs.go:51:2..0: "return with no blank line before" category="" url="" fix "" [dirs/dirs.go:51:2..762 -> "\n"]

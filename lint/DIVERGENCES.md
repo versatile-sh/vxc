@@ -66,7 +66,7 @@ A `.vxlint.yml` has no `exclusions.generated` key: without a golangci-lint confi
 
 ## modernize-x-tools
 
-Status: accepted. The hosted `modernize` runs the analyzer suite of `golang.org/x/tools` v0.53.0, the version vxc builds govet's passes with; golangci-lint 2.15.0 pins v0.52.0. The suite (26 analyzers) and the message texts are the same; v0.53.0 carries fixes in `bloop`, `errorsastype`, `fmtappendf`, `minmax`, `newexpr`, `rangeint` (cgo types), `reflecttypeassert`, `reflecttypefor`, `slicesbackward` (shadowing), `stringsbuilder` and `unsafefuncs`; on the `stringsbuilder` testdata of x/tools, golangci-lint reports 6 findings that vxlint does not. On those edge cases vxlint can report fewer findings than golangci-lint.
+Status: accepted. The hosted `modernize` runs the analyzer suite of `golang.org/x/tools` v0.53.0, the version vxc builds govet's passes with; golangci-lint 2.15.0 pins v0.52.0. The suite (26 analyzers) and the message texts are the same; v0.53.0 carries fixes in `bloop`, `errorsastype`, `fmtappendf`, `minmax`, `newexpr`, `rangeint` (cgo types), `reflecttypeassert`, `reflecttypefor`, `slicesbackward` (shadowing), `stringsbuilder` and `unsafefuncs`; on the `stringsbuilder` testdata of x/tools, golangci-lint reports 6 findings that vxlint does not. On those edge cases vxlint can report fewer findings than golangci-lint. The native port in progress (`lint/typed/native/modernize`, not selectable until all 26 sub-analyzers land) is built from v0.52.0, so it matches golangci-lint 2.15.0; the hosted v0.53.0 `modernize` stays the selectable one until the native one replaces it.
 
 ## hosted-syntax-linters-need-types
 

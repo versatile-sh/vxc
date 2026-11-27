@@ -15,5 +15,6 @@ SA5012 use/use.go:45:9..759: "variadic argument \"kv\" is expected to have even 
 SA5012 use/use.go:46:29..790: "variadic argument \"kv\" is expected to have even number of elements, but has 3 elements" category="" url=""
 ST1000 lib/lib.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 ST1000 use/use.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+nlreturn lib/lib.go:27:2..0: "return with no blank line before" category="" url="" fix "" [lib/lib.go:27:2..353 -> "\n"]
 varnamelen use/use.go:15:12..0: "parameter name 'l' is too short for the scope of its usage" category="" url=""
 varnamelen use/use.go:15:26..0: "parameter name 'pl' is too short for the scope of its usage" category="" url=""

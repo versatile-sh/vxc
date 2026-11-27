@@ -14,6 +14,7 @@ SA9008 shadow/shadow.go:74:25..903: "x refers to the result of a failed type ass
 SA9008 shadow/shadow.go:9:15..106: "x refers to the result of a failed type assertion and is a zero value, not the value that was being type-asserted" category="" url="" related shadow/shadow.go:6:5..0 "this is the variable being read" related shadow/shadow.go:6:14..60 "this is the variable being shadowed"
 ST1000 shadow/pinned.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
 ST1000 shadow/shadow.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
+nlreturn shadow/shadow.go:38:3..0: "return with no blank line before" category="" url="" fix "" [shadow/shadow.go:38:3..448 -> "\n"]
 varnamelen shadow/pinned.go:38:21..0: "parameter name 'x' is too short for the scope of its usage" category="" url=""
 varnamelen shadow/shadow.go:14:5..0: "variable name 'x' is too short for the scope of its usage" category="" url=""
 varnamelen shadow/shadow.go:52:8..0: "parameter name 'x' is too short for the scope of its usage" category="" url=""

@@ -54,6 +54,22 @@ errcheck blank/main.go:45:2..0: "Error return value is not checked" category="" 
 errcheck blank/main.go:49:2..0: "Error return value is not checked" category="" url=""
 errcheck blank/main.go:60:2..0: "Error return value is not checked" category="" url=""
 errcheck custom_exclude/main.go:13:19..0: "Error return value of `emiw.MakeNilError` is not checked" category="" url=""
+nilness a/main.go:123:6..0: "nil dereference in field selection" category="nilderef" url=""
+nilness a/main.go:124:2..0: "nil dereference in field selection" category="nilderef" url=""
+nilness a/main.go:146:10..0: "nil dereference in type assertion" category="nilderef" url=""
+nilness a/main.go:147:9..0: "nil dereference in type assertion" category="nilderef" url=""
+nilness a/main.go:174:19..0: "nil dereference in dynamic method call" category="nilderef" url=""
+nilness assert/main.go:16:9..0: "nil dereference in type assertion" category="nilderef" url=""
+nilness assert/main.go:5:8..0: "nil dereference in type assertion" category="nilderef" url=""
+nilness assert/main.go:7:20..0: "nil dereference in type assertion" category="nilderef" url=""
+nilness assert/main.go:9:7..0: "nil dereference in type assertion" category="nilderef" url=""
+nilness custom_exclude/main.go:13:19..0: "nil dereference in dynamic method call" category="nilderef" url=""
+nlreturn a/main.go:17:2..0: "return with no blank line before" category="" url="" fix "" [a/main.go:17:2..291 -> "\n"]
+nlreturn a/main.go:22:2..0: "return with no blank line before" category="" url="" fix "" [a/main.go:22:2..404 -> "\n"]
+nlreturn a/main.go:27:2..0: "return with no blank line before" category="" url="" fix "" [a/main.go:27:2..498 -> "\n"]
+nlreturn a/main.go:64:2..0: "return with no blank line before" category="" url="" fix "" [a/main.go:64:2..1164 -> "\n"]
+nlreturn a/main.go:73:2..0: "return with no blank line before" category="" url="" fix "" [a/main.go:73:2..1337 -> "\n"]
+nlreturn a/t.go:12:2..0: "return with no blank line before" category="" url="" fix "" [a/t.go:12:2..278 -> "\n"]
 varnamelen a/main.go:109:2..0: "variable name 'x' is too short for the scope of its usage" category="" url=""
 varnamelen a/main.go:136:2..0: "variable name 'z' is too short for the scope of its usage" category="" url=""
 varnamelen a/main.go:145:6..0: "variable name 'i' is too short for the scope of its usage" category="" url=""

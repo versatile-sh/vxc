@@ -12,6 +12,18 @@ SA4006 a/a.go:98:3..2237: "this value of useOutOfIf is never used" category="" u
 ST1000 a/a.go:1:1..9: "at least one file in a package should have a package comment" category="" url=""
 ST1023 a/a.go:147:8..3008: "should omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [a/a.go:147:8..3008 -> ""]
 ST1023 a/a.go:148:8..3023: "should omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [a/a.go:148:8..3023 -> ""]
+nlreturn a/a.go:105:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:105:2..2473 -> "\n"]
+nlreturn a/a.go:117:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:117:2..2656 -> "\n"]
+nlreturn a/a.go:125:3..0: "break with no blank line before" category="" url="" fix "" [a/a.go:125:3..2728 -> "\n"]
+nlreturn a/a.go:130:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:130:2..2766 -> "\n"]
+nlreturn a/a.go:143:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:143:2..2959 -> "\n"]
+nlreturn a/a.go:170:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:170:2..3244 -> "\n"]
+nlreturn a/a.go:26:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:26:2..335 -> "\n"]
+nlreturn a/a.go:35:3..0: "return with no blank line before" category="" url="" fix "" [a/a.go:35:3..590 -> "\n"]
+nlreturn a/a.go:50:3..0: "return with no blank line before" category="" url="" fix "" [a/a.go:50:3..1136 -> "\n"]
+nlreturn a/a.go:67:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:67:2..1596 -> "\n"]
+nlreturn a/a.go:82:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:82:2..1812 -> "\n"]
+nlreturn a/a.go:91:3..0: "return with no blank line before" category="" url="" fix "" [a/a.go:91:3..1995 -> "\n"]
 unparam a/a.go:156:12..0: "foo - result 0 (error) is always nil" category="" url=""
 unparam a/a.go:23:18..0: "noUseParams - params is unused" category="" url=""
 unparam a/a.go:29:19..0: "f - result 0 (int) is always 0" category="" url=""

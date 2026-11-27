@@ -3,5 +3,8 @@ SA4006 cgo/cgo.go:9:2..9:24: "this value of r is never used" category="" url=""
 ST1000 cgo/cgo.go:1:1..1:12: "at least one file in a package should have a package comment" category="" url=""
 ST1000 go-build/52/52709e04346f162eeabb16dbe9df656d978effaafca09c371368789c95dd32d3-d:1:1..1:12: "at least one file in a package should have a package comment" category="" url=""
 ST1000 go-build/95/95dc4d2f3fa97ffd383187dc852f100d339fecfc46c69b7fc7ac627342bf98ec-d:5:1..5:12: "at least one file in a package should have a package comment" category="" url=""
+nlreturn cgo/cgo.go:13:2..0:0: "return with no blank line before" category="" url="" fix "" [cgo/cgo.go:13:2..13:2 -> "\n"]
+nlreturn cgo/cgo.go:22:2..0:0: "return with no blank line before" category="" url="" fix "" [cgo/cgo.go:22:2..22:2 -> "\n"]
+nlreturn go-build/95/95dc4d2f3fa97ffd383187dc852f100d339fecfc46c69b7fc7ac627342bf98ec-d:52:2..0:0: "return with no blank line before" category="" url="" fix "" [go-build/95/95dc4d2f3fa97ffd383187dc852f100d339fecfc46c69b7fc7ac627342bf98ec-d:52:2..52:2 -> "\n"]
 wastedassign cgo/cgo.go:11:2..0:0: "assigned to v, but reassigned without using the value" category="" url=""
 wastedassign cgo/cgo.go:9:2..0:0: "assigned to r, but reassigned without using the value" category="" url=""

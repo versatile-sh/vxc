@@ -36,6 +36,7 @@ errcheck shapes/shapes.go:68:15..0: "Error return value of `x.Close` is not chec
 errcheck shapes/shapes.go:74:15..0: "Error return value of `y.Close` is not checked" category="" url=""
 errcheck shapes/shapes.go:82:16..0: "Error return value of `g.Close` is not checked" category="" url=""
 errcheck shapes/shapes.go:85:15..0: "Error return value of `f.Close` is not checked" category="" url=""
+nlreturn shapes/shapes.go:19:51..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:19:51..569 -> "\n"]
 varnamelen shapes/shapes.go:22:2..0: "variable name 'f' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:78:2..0: "variable name 'f' is too short for the scope of its usage" category="" url=""
 wastedassign shapes/shapes.go:41:5..0: "assigned to err, but reassigned without using the value" category="" url=""

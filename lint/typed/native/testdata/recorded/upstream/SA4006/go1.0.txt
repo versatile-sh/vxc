@@ -20,6 +20,9 @@ SA4006 CheckUnreadVariableValues/CheckUnreadVariableValues.go:7:2..61: "this val
 SA4006 CheckUnreadVariableValues/CheckUnreadVariableValues.go:88:2..1417: "this value of y is never used" category="" url=""
 SA4006 CheckUnreadVariableValues/CheckUnreadVariableValues_test.go:6:2..70: "this value of x is never used" category="" url=""
 ST1000 CheckUnreadVariableValues/CheckUnreadVariableValues.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+nlreturn CheckUnreadVariableValues/CheckUnreadVariableValues.go:21:2..0: "return with no blank line before" category="" url="" fix "" [CheckUnreadVariableValues/CheckUnreadVariableValues.go:21:2..280 -> "\n"]
+nlreturn CheckUnreadVariableValues/CheckUnreadVariableValues.go:42:2..0: "return with no blank line before" category="" url="" fix "" [CheckUnreadVariableValues/CheckUnreadVariableValues.go:42:2..568 -> "\n"]
+nlreturn CheckUnreadVariableValues/CheckUnreadVariableValues.go:75:28..0: "return with no blank line before" category="" url="" fix "" [CheckUnreadVariableValues/CheckUnreadVariableValues.go:75:28..1277 -> "\n"]
 varnamelen CheckUnreadVariableValues/CheckUnreadVariableValues.go:31:2..0: "variable name 'x' is too short for the scope of its usage" category="" url=""
 wastedassign CheckUnreadVariableValues/CheckUnreadVariableValues.go:101:2..0: "assigned to b, but reassigned without using the value" category="" url=""
 wastedassign CheckUnreadVariableValues/CheckUnreadVariableValues.go:103:5..0: "assigned to c, but never used afterwards" category="" url=""

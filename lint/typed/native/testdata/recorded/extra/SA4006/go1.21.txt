@@ -15,6 +15,17 @@ ST1000 lines/other.go:3:1..68: "at least one file in a package should have a pac
 ST1000 yacc/exact.go:1:1..12: "at least one file in a package should have a package comment" category="" url=""
 ST1000 yacc/stringer.go:3:1..67: "at least one file in a package should have a package comment" category="" url=""
 ST1000 yacc/yacc.go:3:1..75: "at least one file in a package should have a package comment" category="" url=""
+nlreturn flow/flow.go:18:2..0: "return with no blank line before" category="" url="" fix "" [flow/flow.go:18:2..198 -> "\n"]
+nlreturn flow/flow.go:42:2..0: "return with no blank line before" category="" url="" fix "" [flow/flow.go:42:2..555 -> "\n"]
+nlreturn flow/flow.go:50:3..0: "return with no blank line before" category="" url="" fix "" [flow/flow.go:50:3..643 -> "\n"]
+nlreturn flow/flow.go:53:2..0: "return with no blank line before" category="" url="" fix "" [flow/flow.go:53:2..663 -> "\n"]
+nlreturn flow/flow.go:87:2..0: "return with no blank line before" category="" url="" fix "" [flow/flow.go:87:2..1053 -> "\n"]
+nlreturn lines/lines.go:14:2..0: "return with no blank line before" category="" url="" fix "" [lines/lines.go:14:2..145 -> "\n"]
+nlreturn lines/lines.go:7:2..0: "return with no blank line before" category="" url="" fix "" [lines/lines.go:7:2..75 -> "\n"]
+nlreturn lines/other.go:8:2..0: "return with no blank line before" category="" url="" fix "" [lines/other.go:8:2..109 -> "\n"]
+nlreturn yacc/exact.go:6:2..0: "return with no blank line before" category="" url="" fix "" [yacc/exact.go:6:2..49 -> "\n"]
+nlreturn yacc/stringer.go:8:2..0: "return with no blank line before" category="" url="" fix "" [yacc/stringer.go:8:2..107 -> "\n"]
+nlreturn yacc/yacc.go:8:2..0: "return with no blank line before" category="" url="" fix "" [yacc/yacc.go:8:2..120 -> "\n"]
 varnamelen flow/flow.go:31:6..0: "variable name 'fs' is too short for the scope of its usage" category="" url=""
 varnamelen flow/flow.go:46:2..0: "variable name 'y' is too short for the scope of its usage" category="" url=""
 varnamelen flow/flow.go:47:2..0: "variable name 'f' is too short for the scope of its usage" category="" url=""

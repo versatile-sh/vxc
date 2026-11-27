@@ -4,3 +4,5 @@ SA9003 CheckTypedNilInterface/generics.go:13:2..142: "empty branch" category="" 
 SA9003 CheckTypedNilInterface/generics.go:19:2..307: "empty branch" category="" url=""
 SA9003 CheckTypedNilInterface/generics.go:8:2..91: "empty branch" category="" url=""
 ST1000 CheckTypedNilInterface/generics.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+nlreturn CheckTypedNilInterface/generics.go:26:2..0: "return with no blank line before" category="" url="" fix "" [CheckTypedNilInterface/generics.go:26:2..487 -> "\n"]
+nlreturn CheckTypedNilInterface/generics.go:31:2..0: "return with no blank line before" category="" url="" fix "" [CheckTypedNilInterface/generics.go:31:2..570 -> "\n"]

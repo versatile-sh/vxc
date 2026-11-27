@@ -11,17 +11,19 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/check"
+
+	"github.com/versatile-sh/vxc/lint/rule"
 )
 
 // Analyzer reports the first constant of a run of adjacent constants given literal values when only it has a type,
 // with the fix that gives the type to every constant of the run.
-var Analyzer = &analysis.Analyzer{
+var Analyzer = rule.Typed{
 	Name:     "SA9004",
 	Doc:      "Only the first constant has an explicit type",
 	URL:      "https://staticcheck.dev/docs/checks/#SA9004",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      run,
-}
+}.Analyzer()
 
 func groupSpecs(fset *token.FileSet, specs []ast.Spec) [][]ast.Spec {
 	if len(specs) == 0 {
@@ -68,8 +70,8 @@ func uniform(info *types.Info, group []ast.Spec) bool {
 	return true
 }
 
-func run(pass *analysis.Pass) (any, error) {
-	pass.ResultOf[inspect.Analyzer].(*inspector.Inspector).Preorder([]ast.Node{(*ast.GenDecl)(nil)}, func(n ast.Node) {
+func run(pass *rule.Pass) error {
+	pass.Result(inspect.Analyzer).(*inspector.Inspector).Preorder([]ast.Node{(*ast.GenDecl)(nil)}, func(n ast.Node) {
 		decl := n.(*ast.GenDecl)
 		if !decl.Lparen.IsValid() || decl.Tok != token.CONST {
 			return
@@ -78,20 +80,20 @@ func run(pass *analysis.Pass) (any, error) {
 			if len(group) < 2 || !uniform(pass.TypesInfo, group) {
 				continue
 			}
-			var edits []analysis.TextEdit
+			var edits []rule.TextEdit
 			typ := group[0].(*ast.ValueSpec).Type
 			for _, spec := range group[1:] {
 				nspec := *spec.(*ast.ValueSpec)
 				nspec.Type = typ
 				nspec.Comment = nil
-				edits = append(edits, analysis.TextEdit{Pos: spec.Pos(), End: spec.End(), NewText: []byte(check.Render(pass.Fset, &nspec))})
+				edits = append(edits, rule.TextEdit{Pos: spec.Pos(), End: spec.End(), NewText: []byte(check.Render(pass.Fset, &nspec))})
 			}
-			pass.Report(analysis.Diagnostic{
+			pass.Report(rule.Diagnostic{
 				Pos: group[0].Pos(), End: group[0].End(),
 				Message:        "only the first constant in this group has an explicit type",
-				SuggestedFixes: []analysis.SuggestedFix{{Message: "Add type to all constants in group", TextEdits: edits}},
+				SuggestedFixes: []rule.SuggestedFix{{Message: "Add type to all constants in group", TextEdits: edits}},
 			})
 		}
 	})
-	return nil, nil
+	return nil
 }

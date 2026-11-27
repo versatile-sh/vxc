@@ -1,3 +1,6 @@
 SA4008 loops/loops.go:21:14..323: "variable in loop condition never changes" category="" url=""
 ST1000 loops/loops.go:1:1..13: "at least one file in a package should have a package comment" category="" url=""
+nlreturn loops/loops.go:16:2..0: "return with no blank line before" category="" url="" fix "" [loops/loops.go:16:2..259 -> "\n"]
+nlreturn loops/loops.go:26:2..0: "return with no blank line before" category="" url="" fix "" [loops/loops.go:26:2..362 -> "\n"]
+nlreturn loops/loops.go:8:2..0: "return with no blank line before" category="" url="" fix "" [loops/loops.go:8:2..145 -> "\n"]
 varnamelen loops/loops.go:20:2..0: "variable name 's' is too short for the scope of its usage" category="" url=""

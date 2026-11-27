@@ -41,6 +41,7 @@ errcheck calls/calls.go:61:16..0: "Error return value of `json.Unmarshal` is not
 errcheck calls/calls.go:74:20..0: "Error return value of `strconv.ParseFloat` is not checked" category="" url=""
 errcheck calls/calls.go:82:20..0: "Error return value of `strconv.ParseFloat` is not checked" category="" url=""
 errcheck calls/calls.go:97:21..0: "Error return value of `regexp.MatchString` is not checked" category="" url=""
+nlreturn calls/calls.go:115:2..0: "return with no blank line before" category="" url="" fix "" [calls/calls.go:115:2..1938 -> "\n"]
 varnamelen calls/calls.go:11:25..0: "parameter name 'n' is too short for the scope of its usage" category="" url=""
 varnamelen calls/calls.go:47:20..0: "parameter name 're' is too short for the scope of its usage" category="" url=""
 varnamelen calls/calls.go:47:39..0: "parameter name 'b' is too short for the scope of its usage" category="" url=""

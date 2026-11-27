@@ -16,6 +16,8 @@ SA5003 shapes/shapes.go:9:3..95: "defers in this infinite loop will never run" c
 SA9001 shapes/shapes.go:92:3..800: "defers in this range loop won't run unless the channel gets closed" category="" url=""
 ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
 ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
+nlreturn shapes/shapes.go:106:3..0: "goto with no blank line before" category="" url="" fix "" [shapes/shapes.go:106:3..896 -> "\n"]
+nlreturn shapes/shapes.go:65:4..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:65:4..563 -> "\n"]
 unparam shapes/shapes.go:31:18..0: "nestedBreak - ch is unused" category="" url=""
 unparam shapes/shapes.go:7:13..0: "shapes - x is unused" category="" url=""
 unparam shapes/shapes.go:7:21..0: "shapes - ch is unused" category="" url=""
