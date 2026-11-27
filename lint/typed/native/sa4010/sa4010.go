@@ -117,6 +117,11 @@ func run(pass *analysis.Pass) (any, error) {
 	return nil, nil
 }
 
+func argumentValues(arg ir.Value) (map[ir.Value]struct{}, bool) {
+	seen := map[ir.Value]struct{}{}
+	return seen, validateArgument(arg, seen)
+}
+
 func unobserved(val ir.Value, ins ir.Instruction) bool {
 	refs := val.Referrers()
 	if refs == nil {
@@ -127,8 +132,8 @@ func unobserved(val ir.Value, ins ir.Instruction) bool {
 	if w.used {
 		return false
 	}
-	seen := map[ir.Value]struct{}{}
-	if !validateArgument(ins.(*ir.Call).Call.Args[0], seen) {
+	seen, ok := argumentValues(ins.(*ir.Call).Call.Args[0])
+	if !ok {
 		return false
 	}
 	seen2 := map[ir.Instruction]struct{}{}
