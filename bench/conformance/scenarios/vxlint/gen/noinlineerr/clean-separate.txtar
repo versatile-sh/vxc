@@ -1,0 +1,27 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: noinlineerr hosted
+args: -rules none -typed noinlineerr
+summary: an error declared on its own line
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [noinlineerr]
+-- a.go --
+package m
+
+import "os"
+
+func F() error {
+	err := os.Remove("x")
+	if err != nil {
+		return err
+	}
+	return nil
+}

@@ -11,17 +11,19 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/check"
+
+	"github.com/versatile-sh/vxc/lint/rule"
 )
 
 // Analyzer reports var x T followed by x = v when v does not refer to x and the block assigns x only once, outside
 // generated files, with the fix that merges the two.
-var Analyzer = &analysis.Analyzer{
+var Analyzer = rule.Typed{
 	Name:     "S1021",
 	Doc:      "Merge variable declaration and assignment",
 	URL:      "https://staticcheck.dev/docs/checks/#S1021",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      run,
-}
+}.Analyzer()
 
 func refersTo(info *types.Info, expr ast.Expr, obj types.Object) bool {
 	found := false
@@ -75,10 +77,10 @@ func declared(stmt ast.Stmt) (*ast.DeclStmt, *ast.GenDecl, *ast.ValueSpec) {
 	return decl, gdecl, vspec
 }
 
-func run(pass *analysis.Pass) (any, error) {
+func run(pass *rule.Pass) error {
 	info := pass.TypesInfo
-	r := check.NewReporter(pass)
-	pass.ResultOf[inspect.Analyzer].(*inspector.Inspector).Preorder([]ast.Node{(*ast.BlockStmt)(nil)}, func(n ast.Node) {
+	r := check.NewReporter(pass.Analysis())
+	pass.Result(inspect.Analyzer).(*inspector.Inspector).Preorder([]ast.Node{(*ast.BlockStmt)(nil)}, func(n ast.Node) {
 		block := n.(*ast.BlockStmt)
 		if len(block.List) < 2 {
 			return
@@ -108,5 +110,5 @@ func run(pass *analysis.Pass) (any, error) {
 				analysis.SuggestedFix{Message: "Merge declaration with assignment", TextEdits: []analysis.TextEdit{{Pos: decl.Pos(), End: assign.End(), NewText: []byte(check.Render(pass.Fset, merged))}}})
 		}
 	})
-	return nil, nil
+	return nil
 }

@@ -9,18 +9,22 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 
+	"github.com/versatile-sh/vxc/lint/rule"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/check"
 )
 
-// Analyzer reports a for loop without clauses whose body is a select of one receiving case, and any other select of
+// Rule reports a for loop without clauses whose body is a select of one receiving case, and any other select of
 // one case, outside generated files.
-var Analyzer = &analysis.Analyzer{
+var Rule = rule.Typed{
 	Name:     "S1000",
 	Doc:      "Use plain channel send or receive instead of single-case select",
 	URL:      "https://staticcheck.dev/docs/checks/#S1000",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      run,
 }
+
+// Analyzer is Rule as the go/analysis analyzer the engine runs.
+var Analyzer = Rule.Analyzer()
 
 func single(s ast.Stmt) (*ast.SelectStmt, *ast.CommClause) {
 	sel, ok := s.(*ast.SelectStmt)
@@ -57,10 +61,10 @@ func loop(n *ast.ForStmt) *ast.SelectStmt {
 	return sel
 }
 
-func run(pass *analysis.Pass) (any, error) {
-	r := check.NewReporter(pass)
+func run(pass *rule.Pass) error {
+	r := check.NewReporter(pass.Analysis())
 	seen := map[*ast.SelectStmt]bool{}
-	pass.ResultOf[inspect.Analyzer].(*inspector.Inspector).Preorder([]ast.Node{(*ast.ForStmt)(nil), (*ast.SelectStmt)(nil)}, func(n ast.Node) {
+	pass.Result(inspect.Analyzer).(*inspector.Inspector).Preorder([]ast.Node{(*ast.ForStmt)(nil), (*ast.SelectStmt)(nil)}, func(n ast.Node) {
 		switch n := n.(type) {
 		case *ast.ForStmt:
 			if sel := loop(n); sel != nil {
@@ -69,9 +73,9 @@ func run(pass *analysis.Pass) (any, error) {
 			}
 		case *ast.SelectStmt:
 			if sel, _ := single(n); sel != nil && !seen[sel] && !r.Generated(n.Pos()) {
-				pass.Report(analysis.Diagnostic{Pos: n.Pos(), End: n.Pos() + token.Pos(len("select")), Message: "should use a simple channel send/receive instead of select with a single case"})
+				pass.Report(rule.Diagnostic{Pos: n.Pos(), End: n.Pos() + token.Pos(len("select")), Message: "should use a simple channel send/receive instead of select with a single case"})
 			}
 		}
 	})
-	return nil, nil
+	return nil
 }

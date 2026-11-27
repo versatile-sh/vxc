@@ -12,7 +12,7 @@ import (
 	"golang.org/x/tools/go/analysis/passes/buildssa"
 	"golang.org/x/tools/go/ssa"
 
-	"github.com/versatile-sh/vxc/lint/typed/native/internal/typeparams"
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typeparams"
 )
 
 // Analyzer reports the same findings as the x/tools nilness pass, over the same SSA input.

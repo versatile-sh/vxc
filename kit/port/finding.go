@@ -97,9 +97,18 @@ func CapSameText(fs []Finding, n int, variant PackageVariant) []Finding {
 	return out
 }
 
-// UniqByLine keeps one finding per file and line, as golangci-lint's issues.uniq-by-line does: the finding of the rule
-// that ranks first wins (see ruleBefore), in the order of fs. Sorted input is compacted in place.
-func UniqByLine(fs []Finding) []Finding {
+// UniqByLine keeps one finding per file and line, as golangci-lint's issues.uniq-by-line does: the finding golangci-lint
+// emits first wins, linters that report issues themselves before those that report diagnostics, each by name.
+func UniqByLine(fs []Finding) []Finding { return UniqByLineAs(fs, nil) }
+
+// UniqByLineAs is UniqByLine ranking each finding by the linter name that linter returns for its rule; a nil linter uses the rule.
+func UniqByLineAs(fs []Finding, linter func(rule string) string) []Finding {
+	before := func(a, b string) bool {
+		if linter != nil {
+			a, b = linter(a), linter(b)
+		}
+		return ruleBefore(a, b)
+	}
 	if lines, ok := sortedLines(fs); ok {
 		if lines == len(fs) {
 			return fs
@@ -108,7 +117,7 @@ func UniqByLine(fs []Finding) []Finding {
 		for i := 0; i < len(fs); {
 			best, j := i, i+1
 			for ; j < len(fs) && sameLine(&fs[i], &fs[j]); j++ {
-				if ruleBefore(fs[j].Rule, fs[best].Rule) {
+				if before(fs[j].Rule, fs[best].Rule) {
 					best = j
 				}
 			}
@@ -124,7 +133,7 @@ func UniqByLine(fs []Finding) []Finding {
 	best := map[key]int{}
 	for i, f := range fs {
 		k := key{f.Pos.Filename, f.Pos.Line}
-		if j, ok := best[k]; !ok || ruleBefore(f.Rule, fs[j].Rule) {
+		if j, ok := best[k]; !ok || before(f.Rule, fs[j].Rule) {
 			best[k] = i
 		}
 	}
@@ -137,18 +146,23 @@ func UniqByLine(fs []Finding) []Finding {
 	return out
 }
 
-var linterRank = map[string]int{"errcheck": 0, "revive": 1, "unused": 2, "govet": 3, "ineffassign": 4, "staticcheck": 5}
+var issueReporters = map[string]bool{"dupl": true, "errcheck": true, "goconst": true, "gocognit": true, "gocyclo": true, "gomoddirectives": true, "gomodguard": true, "gosec": true, "promlinter": true, "revive": true, "unconvert": true, "unused": true}
 
 func ruleBefore(a, b string) bool {
-	ra, oka := linterRank[a]
-	rb, okb := linterRank[b]
-	switch {
-	case oka && okb:
-		return ra < rb
-	case oka != okb:
-		return oka
+	if ta, tb := ruleTier(a), ruleTier(b); ta != tb {
+		return ta < tb
 	}
 	return a < b
+}
+
+func ruleTier(rule string) int {
+	switch {
+	case rule == "nolintlint":
+		return 1
+	case issueReporters[rule]:
+		return 0
+	}
+	return 2
 }
 
 func sameLine(a, b *Finding) bool {
