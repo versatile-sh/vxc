@@ -17,7 +17,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
 | syntax linters | 8 | 39 | 0 | 0 | 0 | 47 |
-| typed linters | 8 | 50 | 0 | 0 | 10 | 68 |
+| typed linters | 10 | 48 | 0 | 0 | 10 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
 ## Table
@@ -36,7 +36,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | goimports (formatter) | 249 | vxfmt | `vxfmt` | `golang.org/x/tools` | v0.52.0 | BSD-3-Clause | F | Syntax |  |  |  |  |
 | gofmt (formatter) | 224 | vxfmt | `vxfmt` | `github.com/golangci/gofmt` | v0.0.0-20260820135601-e84e05053792 | BSD-3-Clause | F | Syntax |  |  |  | with `-s` and `-r` |
 | revive | 218 | hosted | `typed revive` | `github.com/mgechev/revive` | v1.17.1 | MIT | C | Syntax |  |  |  | every rule with `rules` (`name`, `arguments`, `disabled`, `exclude`, `severity`), `enable-all-rules`, `enable-default-rules`, `confidence`, `directives`, `error-code`, `max-open-files`, `severity` and `warning-code` read through `typed-options`; findings as `rule: text` |
-| bodyclose | 185 | hosted | `typed bodyclose` | `github.com/timakin/bodyclose` | v0.0.0-20260723120731-857993a2939c | MIT | A | TypesInfo |  | yes |  | `check-consumption` read through `typed-options` |
+| bodyclose | 185 | native | `typed bodyclose` | `github.com/timakin/bodyclose` | v0.0.0-20260723120731-857993a2939c | MIT | A | TypesInfo |  | yes |  | `check-consumption` read through `typed-options` |
 | gocritic | 185 | hosted | `typed gocritic` | `github.com/go-critic/go-critic` | v0.15.0 | MIT | A | TypesInfo |  |  |  | the 34 default checks and `enabled-checks`, `disabled-checks`, `enable-all`, `disable-all`, `enabled-tags`, `disabled-tags` and per-checker `settings` read through `typed-options`; ruleguard `rules` with `${config-path}` and `${base-path}` resolved by `run.relative-path-mode` when a `.golangci.yml` is read directly |
 | gosec | 173 | hosted | `typed gosec` | `github.com/securego/gosec/v2` | v2.29.0 | Apache-2.0 | C | TypesInfo | yes | yes |  | `includes`, `excludes`, `severity`, `confidence` (an invalid level warns and falls back to low, as golangci-lint does), `concurrency` (accepted, no effect in-process) and `config` (global and per-rule) read through `typed-options`; AST rules and SSA analyzers |
 | nolintlint | 170 | native | `nolint-unused` | `github.com/golangci/golangci-lint/v2 (in-tree)` | v2.15.0 | GPL-3.0 | T | Syntax |  |  |  |  |
@@ -71,7 +71,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | tparallel | 88 | hosted | `typed tparallel` | `github.com/moricho/tparallel` | v0.3.2 | MIT | A | TypesInfo |  | yes |  |  |
 | exhaustive | 87 | native | `typed exhaustive` | `github.com/nishanths/exhaustive` | v0.15.0 | BSD-3-Clause | C | TypesInfo | yes |  |  | all eight keys, and the four old names 2.15.0 still reads (`explicit-exhaustive-switch`, `explicit-exhaustive-map`, `ignore-enum-members`, `ignore-enum-types`) read through `typed-options`; the package-level flags are a settings struct per analyzer, so no state is shared between configurations; the `casenil` and generated-file options stay off as in the hosted configuration |
 | gocheckcompilerdirectives | 85 | hosted | `typed gocheckcompilerdirectives` | `4d63.com/gocheckcompilerdirectives` | v1.4.0 | MIT | A | Syntax |  |  |  |  |
-| noctx | 85 | hosted | `typed noctx` | `github.com/sonatard/noctx` | v0.5.1 | MIT | A | TypesInfo | yes | yes |  |  |
+| noctx | 85 | native | `typed noctx` | `github.com/sonatard/noctx` | v0.5.1 | MIT | A | TypesInfo | yes | yes |  |  |
 | importas | 83 | hosted | `typed importas` | `github.com/julz/importas` | v0.2.0 | Apache-2.0 | A | TypesInfo |  |  |  | `no-unaliased`, `no-extra-aliases` and `alias` (`pkg`, `alias`) read through `typed-options`; its check runs with the configuration per analyzer, as upstream keeps it in package variables |
 | mirror | 81 | hosted | `typed mirror` | `github.com/butuzov/mirror` | v1.3.3 | MIT | A | TypesInfo |  |  |  | reports in test files too, as golangci-lint does (`with-tests` on) |
 | perfsprint | 81 | hosted | `typed perfsprint` | `github.com/catenacyber/perfsprint` | v0.10.1 | MIT | A | TypesInfo |  |  |  | all twelve keys read through `typed-options`; the `fiximports` diagnostic is off, as golangci-lint 2.15.0 reports none |

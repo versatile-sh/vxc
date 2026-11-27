@@ -94,7 +94,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 185,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed bodyclose",
    "note": "`check-consumption` read through `typed-options`"
   },
@@ -1462,7 +1462,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 85,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed noctx",
    "note": ""
   },
