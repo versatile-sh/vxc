@@ -9,11 +9,15 @@ import (
 	"strings"
 
 	checkcompilerdirectives "4d63.com/gocheckcompilerdirectives/checkcompilerdirectives"
+	checknoglobals "4d63.com/gochecknoglobals/checknoglobals"
+	noinlineerr "github.com/AlwxSin/noinlineerr"
 	errname "github.com/Antonboom/errname/pkg/analyzer"
+	err113 "github.com/Djarvur/go-err113"
 	"github.com/charithe/durationcheck"
 	"github.com/golangci/asciicheck"
 	printffuncname "github.com/golangci/go-printf-func-name/pkg/analyzer"
 	"github.com/gordonklaus/ineffassign/pkg/ineffassign"
+	forcetypeassert "github.com/gostaticanalysis/forcetypeassert"
 	"github.com/ldez/exptostd"
 	"github.com/maratori/testableexamples/pkg/testableexamples"
 	"github.com/sanposhiho/wastedassign/v2"
@@ -78,6 +82,10 @@ var Linters = []Linter{
 	checked("forbidigo", forbidigoLinter),
 	checked("ginkgolinter", ginkgolinterLinter),
 	configurable("funcorder", funcorderLinter),
+	named("err113", err113.NewAnalyzer()),
+	named("forcetypeassert", forcetypeassert.Analyzer),
+	named("gochecknoglobals", checknoglobals.Analyzer()),
+	named("noinlineerr", noinlineerr.NewAnalyzer()),
 	named("gocheckcompilerdirectives", checkcompilerdirectives.Analyzer()),
 	checked("goconst", goconstLinter),
 	checked("gocritic", gocritichost.Linter),
