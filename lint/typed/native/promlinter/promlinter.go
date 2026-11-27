@@ -764,7 +764,7 @@ var Analyzer = New(typedapi.PromlinterSettings{})
 
 // Configure builds the analyzer from the linters.settings.promlinter entries of the configuration.
 func Configure(m map[string]any) (*analysis.Analyzer, error) {
-	s, err := typedapi.DecodeSettings[typedapi.PromlinterSettings]("promlinter", m)
+	s, err := typedapi.DecodePromlinter(m)
 	if err != nil {
 		return nil, fmt.Errorf("promlinter settings: %w", err)
 	}
