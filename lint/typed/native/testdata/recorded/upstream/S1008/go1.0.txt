@@ -15,6 +15,33 @@ SA4000 CheckIfReturn/if-return.go:41:5..480: "identical expressions on the left 
 SA4000 CheckIfReturn/if-return.go:55:5..700: "identical expressions on the left and right side of the '||' operator" category="" url=""
 ST1000 CheckIfReturn/comment.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 ST1000 CheckIfReturn/if-return.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+nilness CheckIfReturn/if-return.go:84:6..0: "index of nil slice" category="nilderef" url=""
+nlreturn CheckIfReturn/comment.go:16:2..0: "return with no blank line before" category="" url="" fix "" [CheckIfReturn/comment.go:16:2..171 -> "\n"]
+nlreturn CheckIfReturn/comment.go:23:2..0: "return with no blank line before" category="" url="" fix "" [CheckIfReturn/comment.go:23:2..259 -> "\n"]
+nlreturn CheckIfReturn/comment.go:30:2..0: "return with no blank line before" category="" url="" fix "" [CheckIfReturn/comment.go:30:2..347 -> "\n"]
+nlreturn CheckIfReturn/comment.go:38:2..0: "return with no blank line before" category="" url="" fix "" [CheckIfReturn/comment.go:38:2..431 -> "\n"]
+nlreturn CheckIfReturn/comment.go:45:2..0: "return with no blank line before" category="" url="" fix "" [CheckIfReturn/comment.go:45:2..519 -> "\n"]
+nlreturn CheckIfReturn/if-return.go:101:2..0: "return with no blank line before" category="" url="" fix "" [CheckIfReturn/if-return.go:101:2..1386 -> "\n"]
+nlreturn CheckIfReturn/if-return.go:108:2..0: "return with no blank line before" category="" url="" fix "" [CheckIfReturn/if-return.go:108:2..1488 -> "\n"]
+nlreturn CheckIfReturn/if-return.go:114:2..0: "return with no blank line before" category="" url="" fix "" [CheckIfReturn/if-return.go:114:2..1566 -> "\n"]
+nlreturn CheckIfReturn/if-return.go:121:2..0: "return with no blank line before" category="" url="" fix "" [CheckIfReturn/if-return.go:121:2..1673 -> "\n"]
+nlreturn CheckIfReturn/if-return.go:126:2..0: "return with no blank line before" category="" url="" fix "" [CheckIfReturn/if-return.go:126:2..1720 -> "\n"]
+nlreturn CheckIfReturn/if-return.go:133:2..0: "return with no blank line before" category="" url="" fix "" [CheckIfReturn/if-return.go:133:2..1826 -> "\n"]
+nlreturn CheckIfReturn/if-return.go:145:2..0: "return with no blank line before" category="" url="" fix "" [CheckIfReturn/if-return.go:145:2..2099 -> "\n"]
+nlreturn CheckIfReturn/if-return.go:154:2..0: "return with no blank line before" category="" url="" fix "" [CheckIfReturn/if-return.go:154:2..2239 -> "\n"]
+nlreturn CheckIfReturn/if-return.go:161:2..0: "return with no blank line before" category="" url="" fix "" [CheckIfReturn/if-return.go:161:2..2362 -> "\n"]
+nlreturn CheckIfReturn/if-return.go:20:2..0: "return with no blank line before" category="" url="" fix "" [CheckIfReturn/if-return.go:20:2..230 -> "\n"]
+nlreturn CheckIfReturn/if-return.go:28:2..0: "return with no blank line before" category="" url="" fix "" [CheckIfReturn/if-return.go:28:2..298 -> "\n"]
+nlreturn CheckIfReturn/if-return.go:37:2..0: "return with no blank line before" category="" url="" fix "" [CheckIfReturn/if-return.go:37:2..429 -> "\n"]
+nlreturn CheckIfReturn/if-return.go:44:2..0: "return with no blank line before" category="" url="" fix "" [CheckIfReturn/if-return.go:44:2..548 -> "\n"]
+nlreturn CheckIfReturn/if-return.go:51:2..0: "return with no blank line before" category="" url="" fix "" [CheckIfReturn/if-return.go:51:2..650 -> "\n"]
+nlreturn CheckIfReturn/if-return.go:58:2..0: "return with no blank line before" category="" url="" fix "" [CheckIfReturn/if-return.go:58:2..721 -> "\n"]
+nlreturn CheckIfReturn/if-return.go:65:2..0: "return with no blank line before" category="" url="" fix "" [CheckIfReturn/if-return.go:65:2..790 -> "\n"]
+nlreturn CheckIfReturn/if-return.go:72:2..0: "return with no blank line before" category="" url="" fix "" [CheckIfReturn/if-return.go:72:2..899 -> "\n"]
+nlreturn CheckIfReturn/if-return.go:79:2..0: "return with no blank line before" category="" url="" fix "" [CheckIfReturn/if-return.go:79:2..1001 -> "\n"]
+nlreturn CheckIfReturn/if-return.go:87:2..0: "return with no blank line before" category="" url="" fix "" [CheckIfReturn/if-return.go:87:2..1117 -> "\n"]
+nlreturn CheckIfReturn/if-return.go:94:2..0: "return with no blank line before" category="" url="" fix "" [CheckIfReturn/if-return.go:94:2..1252 -> "\n"]
+nlreturn CheckIfReturn/if-return.go:9:2..0: "return with no blank line before" category="" url="" fix "" [CheckIfReturn/if-return.go:9:2..133 -> "\n"]
 unparam CheckIfReturn/if-return.go:148:19..0: "fn21 - result 0 (bool) is always false" category="" url=""
 unparam CheckIfReturn/if-return.go:61:17..0: "fn9 - result 0 (bool) is always true" category="" url=""
 varnamelen CheckIfReturn/if-return.go:136:7..0: "constant name 'a' is too short for the scope of its usage" category="" url=""

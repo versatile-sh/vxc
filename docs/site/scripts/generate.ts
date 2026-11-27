@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { spawnSync } from "node:child_process";
 import { escapeMdx, goOnly, neutralNames, rewriteLinks, sections, stripTitle, stripComments } from "../src/markdown";
+import { usageTable } from "./vxlint-usage";
 import { releasesPage, writePartials } from "./changes";
 
 const repo = join(import.meta.dir, "../../..");
@@ -373,10 +374,7 @@ page(
 );
 
 function usage(...args: string[]) {
-  const help = spawnSync("go", ["run", "./lint/cmd/vxlint", ...args, "-h"], { cwd: repo, encoding: "utf8" }).stderr.replace(/\(default \d+\)/, "(default GOMAXPROCS)");
-  const flags = [...help.matchAll(/^ {2}-(\S+)(?: (\S+))?\n\s+(.+)$/gm)].map(([, name, arg, text]) => ({ name: name!, arg: arg ?? "", text: text! }));
-  if (flags.length < 3) fail(`vxlint ${args.join(" ")} -h listed ${flags.length} flags`);
-  return ["| Flag | Argument | What it does |", "|---|---|---|", ...flags.map((f) => `| \`-${f.name}\` | ${f.arg ? `\`${f.arg}\`` : ""} | ${f.text.replace(/\|/g, "\\|")} |`)];
+  return usageTable(bin, args, repo);
 }
 page(
   "guide/linter/cli",

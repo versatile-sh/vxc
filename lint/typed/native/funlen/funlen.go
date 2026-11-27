@@ -19,8 +19,8 @@ const (
 // Analyzer is funlen with golangci-lint's default limits.
 var Analyzer = New(typedapi.FunlenSettings{})
 
-// New returns the analyzer with golangci-lint's funlen limits; nil keeps the defaults, and comments are ignored unless
-// ignore-comments is false.
+// New returns the analyzer with golangci-lint's funlen limits; a nil or zero limit takes the default, a negative one turns
+// that check off, and comments are ignored unless ignore-comments is false.
 func New(s typedapi.FunlenSettings) *analysis.Analyzer {
 	lineLimit := limitOr(s.Lines, defaultLineLimit)
 	stmtLimit := limitOr(s.Statements, defaultStmtLimit)
@@ -46,7 +46,7 @@ func Configure(m map[string]any) (*analysis.Analyzer, error) {
 }
 
 func limitOr(v *int, def int) int {
-	if v == nil {
+	if v == nil || *v == 0 {
 		return def
 	}
 	return *v

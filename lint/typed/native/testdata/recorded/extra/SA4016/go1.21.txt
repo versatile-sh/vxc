@@ -18,6 +18,7 @@ SA4016 shapes/shapes.go:57:9..662: "x & 0 always equals 0" category="" url=""
 ST1000 consts/consts.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
 ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
 ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
+nlreturn shapes/shapes.go:67:2..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:67:2..780 -> "\n"]
 varnamelen shapes/shapes.go:17:2..0: "constant name 'X' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:27:10..0: "parameter name 'x' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:27:17..0: "parameter name 'u' is too short for the scope of its usage" category="" url=""

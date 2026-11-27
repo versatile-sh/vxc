@@ -8,3 +8,4 @@ SA9003 CheckIfBoolCmp/bool-cmp_generics.go:25:2..435: "empty branch" category=""
 SA9003 CheckIfBoolCmp/bool-cmp_generics.go:6:2..103: "empty branch" category="" url=""
 SA9003 CheckIfBoolCmp/bool-cmp_generics.go:8:2..173: "empty branch" category="" url=""
 ST1000 CheckIfBoolCmp/bool-cmp_generics.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+nlreturn CheckIfBoolCmp/bool-cmp_generics.go:3:37..0: "return with no blank line before" category="" url="" fix "" [CheckIfBoolCmp/bool-cmp_generics.go:3:37..49 -> "\n"]

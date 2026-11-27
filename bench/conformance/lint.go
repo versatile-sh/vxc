@@ -143,7 +143,7 @@ func Vxlint(base []string, bin string) Side {
 				o.Class = Clean
 			case 1:
 				o.Class = Findings
-			case 2, 3:
+			case 2, 3, 4:
 				o.Class = Errored
 			default:
 				return o, fmt.Errorf("vxlint exited %d: %s", r.exit, r.stderr)
@@ -221,7 +221,7 @@ func GolangciLint(base []string) Side {
 
 var scratchDirRE = regexp.MustCompile(regexp.QuoteMeta(os.TempDir()) + `/vxc-conform-[0-9]+/`)
 
-var sharedFlags = []string{"-new", "-new-from-rev", "-new-from-patch", "-new-from-merge-base", "-whole-files"}
+var sharedFlags = []string{"-new", "-new-from-rev", "-new-from-patch", "-new-from-merge-base", "-whole-files", "-timeout"}
 
 func golangciText(ctx context.Context, dir string, env []string, cfg string, s *Scenario) (Observation, error) {
 	r, err := command(ctx, dir, env, "golangci-lint", append(append([]string{"run", "--allow-parallel-runners", "-c", cfg,
