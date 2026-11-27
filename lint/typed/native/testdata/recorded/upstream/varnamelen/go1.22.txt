@@ -17,6 +17,8 @@ ST1003 warnings/variable.go:24:6..404: "should not use underscores in Go names; 
 ST1003 warnings/variable.go:35:6..602: "should not use underscores in Go names; func Variable_ValueSpec should be VariableValueSpec" category="" url=""
 ST1003 warnings/variable.go:3:6..38: "should not use underscores in Go names; func Variable_Assign should be VariableAssign" category="" url=""
 ST1003 warnings/variable.go:45:6..769: "should not use underscores in Go names; func Variable_TypeSwitch should be VariableTypeSwitch" category="" url=""
+modernize warnings/typeassert.go:4:11..61: "any: interface{} can be replaced by any" category="" url="" fix "Replace interface{} by any" [warnings/typeassert.go:4:11..61 -> "any"]
+modernize warnings/variable.go:46:14..798: "any: interface{} can be replaced by any" category="" url="" fix "Replace interface{} by any" [warnings/variable.go:46:14..798 -> "any"]
 varnamelen warnings/chanrecv.go:4:2..0: "variable name 'ok' is too short for the scope of its usage" category="" url=""
 varnamelen warnings/compositelit.go:8:2..0: "variable name 'i' is too short for the scope of its usage" category="" url=""
 varnamelen warnings/const.go:3:7..0: "constant name 'I' is too short for the scope of its usage" category="" url=""

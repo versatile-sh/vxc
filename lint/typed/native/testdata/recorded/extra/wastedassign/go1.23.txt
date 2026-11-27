@@ -9,6 +9,12 @@ ST1000 twofiles/b.go:1:1..16: "at least one file in a package should have a pack
 ST1000 twofiles/c.go:1:1..16: "at least one file in a package should have a package comment" category="" url=""
 ST1001 shapes/shapes.go:10:2..96: "should not use dot imports" category="" url=""
 ST1019 shapes/shapes.go:9:2..75: "package \"example.com/lib\" is being imported more than once" category="" url="" related shapes/shapes.go:10:2..96 "other import of \"example.com/lib\""
+modernize flow/flow.go:21:6..213: "rangeint: for loop can be modernized using range over int" category="" url="" fix "Replace for loop with range n" [flow/flow.go:21:11..207 -> "range "] [flow/flow.go:21:18..207 -> ""] [flow/flow.go:21:19..213 -> ""] [flow/flow.go:21:19..208 -> ""]
+modernize flow/flow.go:33:6..354: "rangeint: for loop can be modernized using range over int" category="" url="" fix "Replace for loop with range n" [flow/flow.go:33:11..348 -> "range "] [flow/flow.go:33:18..348 -> ""] [flow/flow.go:33:19..354 -> ""] [flow/flow.go:33:19..349 -> ""]
+modernize flow/flow.go:34:7..381: "rangeint: for loop can be modernized using range over int" category="" url="" fix "Replace for loop with range n" [flow/flow.go:34:12..375 -> "range "] [flow/flow.go:34:19..375 -> ""] [flow/flow.go:34:20..381 -> ""] [flow/flow.go:34:20..376 -> ""]
+modernize flow/flow.go:36:8..422: "rangeint: for loop can be modernized using range over int" category="" url="" fix "Replace for loop with range n" [flow/flow.go:36:13..416 -> "range "] [flow/flow.go:36:20..416 -> ""] [flow/flow.go:36:21..422 -> ""] [flow/flow.go:36:21..417 -> ""]
+modernize shapes/shapes.go:186:7..2103: "rangeint: for loop can be modernized using range over int" category="" url="" fix "Replace for loop with range 3" [shapes/shapes.go:186:12..2097 -> "range "] [shapes/shapes.go:186:19..2097 -> ""] [shapes/shapes.go:186:20..2103 -> ""] [shapes/shapes.go:186:20..2098 -> ""]
+modernize shapes/shapes.go:96:7..1133: "rangeint: for loop can be modernized using range over int" category="" url="" fix "Replace for loop with range x" [shapes/shapes.go:96:12..1127 -> "range "] [shapes/shapes.go:96:19..1127 -> ""] [shapes/shapes.go:96:20..1133 -> ""] [shapes/shapes.go:96:20..1128 -> ""]
 varnamelen flow/flow.go:32:2..0: "variable name 'v' is too short for the scope of its usage" category="" url=""
 varnamelen flow/flow.go:3:14..0: "parameter name 'a' is too short for the scope of its usage" category="" url=""
 varnamelen flow/flow.go:4:2..0: "variable name 'x' is too short for the scope of its usage" category="" url=""

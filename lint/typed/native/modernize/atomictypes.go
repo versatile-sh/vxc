@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/atomictypes.go; DO NOT EDIT.
+// adapted from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/atomictypes.go
 
 // Copyright 2026 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -27,6 +27,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 )
 
+// AtomicTypesAnalyzer is the atomictypes sub-analyzer of the modernize suite.
 var AtomicTypesAnalyzer = &analysis.Analyzer{
 	Name: "atomictypes",
 	Doc:  analyzerutil.MustExtractDoc(doc, "atomictypes"),
@@ -48,6 +49,10 @@ var syncAtomicFuncs = []string{
 
 	"AndInt32", "AndInt64", "AndUint32", "AndUint64", "AndUintptr",
 	"OrInt32", "OrInt64", "OrUint32", "OrUint64", "OrUintptr",
+}
+
+func capitalize(name string) string {
+	return strings.ToUpper(name[:1]) + name[1:]
 }
 
 func runAtomic(pass *analysis.Pass) (any, error) {
@@ -153,8 +158,7 @@ nextvar:
 			continue
 		}
 		oldType := info.TypeOf(typ)
-		basic := oldType.Underlying().String()
-		newType := strings.ToUpper(basic[:1]) + basic[1:]
+		newType := capitalize(oldType.Underlying().String())
 
 		file := astutil.EnclosingFile(def)
 

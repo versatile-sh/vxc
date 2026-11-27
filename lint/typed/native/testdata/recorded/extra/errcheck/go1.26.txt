@@ -48,6 +48,9 @@ errcheck blank/main.go:45:2..0: "Error return value is not checked" category="" 
 errcheck blank/main.go:49:2..0: "Error return value is not checked" category="" url=""
 errcheck blank/main.go:60:2..0: "Error return value is not checked" category="" url=""
 errcheck custom_exclude/main.go:13:19..0: "Error return value of `emiw.MakeNilError` is not checked" category="" url=""
+modernize a/main.go:145:8..3391: "any: interface{} can be replaced by any" category="" url="" fix "Replace interface{} by any" [a/main.go:145:8..3391 -> "any"]
+modernize assert/main.go:21:24..346: "any: interface{} can be replaced by any" category="" url="" fix "Replace interface{} by any" [assert/main.go:21:24..346 -> "any"]
+modernize assert/main.go:4:8..48: "any: interface{} can be replaced by any" category="" url="" fix "Replace interface{} by any" [assert/main.go:4:8..48 -> "any"]
 nilness a/main.go:123:6..0: "nil dereference in field selection" category="nilderef" url=""
 nilness a/main.go:124:2..0: "nil dereference in field selection" category="nilderef" url=""
 nilness a/main.go:146:10..0: "nil dereference in type assertion" category="nilderef" url=""

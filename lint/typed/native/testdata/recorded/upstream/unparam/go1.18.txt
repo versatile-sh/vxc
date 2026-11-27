@@ -6,6 +6,9 @@ ST1000 typeparams/foo_main.go:4:1..47: "at least one file in a package should ha
 ST1020 typeparams/foo.go:93:1..2332: "comment on exported function Expose should be of the form \"Expose ...\"" category="" url=""
 ST1021 typeparams/foo.go:47:1..1019: "comment on exported type GenericType1 should be of the form \"GenericType1 ...\" (with optional leading article)" category="" url=""
 ST1022 typeparams/foo.go:44:1..845: "comment on exported var Sink should be of the form \"Sink ...\"" category="" url=""
+modernize build_tags/foo_main.go:2:1..34: "plusbuild: +build line is no longer needed" category="" url="" fix "Remove obsolete +build line" [build_tags/foo_main.go:2:1..34 -> ""]
+modernize typeparams/foo.go:45:10..866: "any: interface{} can be replaced by any" category="" url="" fix "Replace interface{} by any" [typeparams/foo.go:45:10..866 -> "any"]
+modernize typeparams/foo_main.go:2:1..34: "plusbuild: +build line is no longer needed" category="" url="" fix "Remove obsolete +build line" [typeparams/foo_main.go:2:1..34 -> ""]
 unparam build_tags/foo_main.go:25:22..0: "multImplsMethod - f is unused" category="" url=""
 unparam build_tags/foo_main.go:6:23..0: "oneUnusedMain - b is unused" category="" url=""
 unparam parenthesized_expression/foo.go:12:38..0: "(*FooType).multImplsMethod2 - a is unused" category="" url=""

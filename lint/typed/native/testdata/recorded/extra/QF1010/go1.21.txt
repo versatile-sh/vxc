@@ -92,6 +92,12 @@ errcheck shapes/shapes.go:77:10..0: "Error return value of `l.Output` is not che
 errcheck shapes/shapes.go:80:11..0: "Error return value of `fmt.Sscan` is not checked" category="" url=""
 errcheck shapes/shapes.go:92:12..0: "Error return value of `fmt.Fprint` is not checked" category="" url=""
 errcheck shapes/shapes.go:93:14..0: "Error return value of `fmt.Fprintln` is not checked" category="" url=""
+modernize far/a/a.go:10:15..193: "any: interface{} can be replaced by any" category="" url="" fix "Replace interface{} by any" [far/a/a.go:10:15..193 -> "any"]
+modernize shapes/shapes.go:127:25..2376: "any: interface{} can be replaced by any" category="" url="" fix "Replace interface{} by any" [shapes/shapes.go:127:25..2376 -> "any"]
+modernize shapes/shapes.go:131:25..2440: "any: interface{} can be replaced by any" category="" url="" fix "Replace interface{} by any" [shapes/shapes.go:131:25..2440 -> "any"]
+modernize shapes/shapes.go:132:27..2484: "any: interface{} can be replaced by any" category="" url="" fix "Replace interface{} by any" [shapes/shapes.go:132:27..2484 -> "any"]
+modernize shapes/shapes.go:134:17..2517: "any: interface{} can be replaced by any" category="" url="" fix "Replace interface{} by any" [shapes/shapes.go:134:17..2517 -> "any"]
+modernize shapes/shapes.go:83:220..1430: "any: interface{} can be replaced by any" category="" url="" fix "Replace interface{} by any" [shapes/shapes.go:83:220..1430 -> "any"]
 unparam dot/dot.go:8:13..0: "dotted - l is unused" category="" url=""
 varnamelen dot/dotlog.go:5:27..0: "parameter name 'b' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:136:38..0: "parameter name 'p' is too short for the scope of its usage" category="" url=""

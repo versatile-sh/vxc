@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/rangeint.go; DO NOT EDIT.
+// adapted from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/rangeint.go
 
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -11,7 +11,6 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
-	"log"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/versions"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/analyzerutil"
@@ -25,6 +24,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 )
 
+// RangeIntAnalyzer is the rangeint sub-analyzer of the modernize suite.
 var RangeIntAnalyzer = &analysis.Analyzer{
 	Name: "rangeint",
 	Doc:  analyzerutil.MustExtractDoc(doc, "rangeint"),
@@ -155,7 +155,7 @@ func rangeint(pass *analysis.Pass) (any, error) {
 
 						terms, err := typeparams.NormalTerms(v.Type())
 						if err != nil {
-							log.Fatalf("internal error: cannot compute type set of loop var %v: %v", v, err)
+							panic(fmt.Sprintf("internal error: cannot compute type set of loop var %v: %v", v, err))
 						}
 						if len(terms) != 0 {
 
