@@ -98,8 +98,6 @@ func expected(t *testing.T, dir, check string, res typed.Result) {
 	}
 }
 
-var platformBound = map[string][2]string{"SA1027": {"GOARCH", "386"}}
-
 func TestHostedChecksReportWhatTheTestDataOfUpstreamExpects(t *testing.T) {
 	t.Setenv("GOFLAGS", "-mod=vendor")
 	dirs, err := filepath.Glob(filepath.Join(upstreamModule(t), "*", "*", "testdata", "go*"))

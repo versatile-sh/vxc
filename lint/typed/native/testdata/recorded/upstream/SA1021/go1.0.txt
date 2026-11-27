@@ -1,0 +1,4 @@
+SA1021 CheckBytesEqualIP/CheckBytesEqualIP.go:14:2..141: "use net.IP.Equal to compare net.IPs, not bytes.Equal" category="" url=""
+ST1000 CheckBytesEqualIP/CheckBytesEqualIP.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+varnamelen CheckBytesEqualIP/CheckBytesEqualIP.go:10:6..0: "variable name 'i1' is too short for the scope of its usage" category="" url=""
+varnamelen CheckBytesEqualIP/CheckBytesEqualIP.go:11:6..0: "variable name 'b1' is too short for the scope of its usage" category="" url=""

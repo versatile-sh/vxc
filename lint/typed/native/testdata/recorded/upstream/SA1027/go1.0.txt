@@ -1,0 +1,4 @@
+SA1027 CheckAtomicAlignment/atomic32.go:17:2..293: "address of non 64-bit aligned field C passed to sync/atomic.AddInt64" category="" url=""
+SA1027 CheckAtomicAlignment/atomic32.go:18:2..398: "address of non 64-bit aligned field C passed to sync/atomic.LoadInt64" category="" url=""
+SA1027 CheckAtomicAlignment/atomic32.go:24:3..552: "address of non 64-bit aligned field C passed to sync/atomic.LoadInt64" category="" url=""
+ST1000 CheckAtomicAlignment/atomic32.go:4:1..151: "at least one file in a package should have a package comment" category="" url=""

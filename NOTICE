@@ -149,6 +149,9 @@ order it uses, which staticcheck took from golang.org/x/tools (BSD 3-Clause, Cop
 lint/typed/native/facts/nilness/LICENSE-go). Their facts are exported as one page per package instead of one fact per
 object; the logic and the messages are staticcheck's. lint/typed/native/testdata/upstream/ also holds the test data of
 these five checks, copied unchanged.
+lint/typed/native/ also holds the call checks SA1017, SA1018, SA1021, SA1026, SA1027, SA1028, SA1029, SA1031, SA1032, SA4015,
+SA6002 and SA9005, ported the same way from honnef.co/go/tools v0.8.2 (MIT License, Copyright (c) 2016 Dominik Honnef), with
+their test data in lint/typed/native/testdata/upstream/.
 
 lint/typed/native/internal/xtools/ copies the packages of golang.org/x/tools v0.53.0 under internal/ that the govet passes ported
 into vxc import, with the packages they import: analysis/{analyzerutil,intconv,typeindex}, astutil, cursorutil, moreiters,
