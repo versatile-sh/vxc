@@ -10,6 +10,7 @@ lll
 misspell
 nolintlint
 nonamedreturns
+promlinter
 sloglint
 unparam
 unqueryvet

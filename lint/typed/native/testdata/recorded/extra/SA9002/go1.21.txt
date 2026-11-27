@@ -8,3 +8,6 @@ SA9002 shapes/shapes.go:30:4..490: "file mode '644' evaluates to 01204; did you 
 SA9002 shapes/shapes.go:33:18..537: "file mode '644' evaluates to 01204; did you mean '0644'?" category="" url="" fix "Fix octal literal" [shapes/shapes.go:33:18..537 -> "0644"]
 SA9002 shapes/shapes.go:35:42..594: "file mode '640' evaluates to 01200; did you mean '0640'?" category="" url="" fix "Fix octal literal" [shapes/shapes.go:35:42..594 -> "0640"]
 ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
+nilness shapes/shapes.go:28:3..0: "nil dereference in dynamic function call" category="nilderef" url=""
+nilness shapes/shapes.go:30:3..0: "nil dereference in dynamic function call" category="nilderef" url=""
+nilness shapes/shapes.go:32:3..0: "nil dereference in dynamic function call" category="nilderef" url=""

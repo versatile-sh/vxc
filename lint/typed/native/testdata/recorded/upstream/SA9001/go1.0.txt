@@ -1,3 +1,6 @@
 SA9001 CheckDubiousDeferInChannelRangeLoop/CheckDubiousDeferInChannelRangeLoop.go:6:3..75: "defers in this range loop won't run unless the channel gets closed" category="" url=""
 ST1000 CheckDubiousDeferInChannelRangeLoop/CheckDubiousDeferInChannelRangeLoop.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+nilness CheckDubiousDeferInChannelRangeLoop/CheckDubiousDeferInChannelRangeLoop.go:12:2..0: "receive from nil channel" category="nilderef" url=""
+nilness CheckDubiousDeferInChannelRangeLoop/CheckDubiousDeferInChannelRangeLoop.go:17:2..0: "receive from nil channel" category="nilderef" url=""
+nilness CheckDubiousDeferInChannelRangeLoop/CheckDubiousDeferInChannelRangeLoop.go:5:2..0: "receive from nil channel" category="nilderef" url=""
 varnamelen CheckDubiousDeferInChannelRangeLoop/CheckDubiousDeferInChannelRangeLoop.go:11:6..0: "variable name 'ch' is too short for the scope of its usage" category="" url=""
