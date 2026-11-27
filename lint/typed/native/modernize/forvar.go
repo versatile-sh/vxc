@@ -39,9 +39,9 @@ func forvar(pass *analysis.Pass) (any, error) {
 					len(assign.Lhs) == len(assign.Rhs) {
 
 					for i, lhs := range assign.Lhs {
-						if !(astutil.EqualSyntax(lhs, assign.Rhs[i]) &&
-							(astutil.EqualSyntax(lhs, loop.Key) ||
-								astutil.EqualSyntax(lhs, loop.Value))) {
+						if !astutil.EqualSyntax(lhs, assign.Rhs[i]) ||
+							(!astutil.EqualSyntax(lhs, loop.Key) &&
+								!astutil.EqualSyntax(lhs, loop.Value)) {
 							return false
 						}
 					}
