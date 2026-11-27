@@ -62,8 +62,12 @@ type Outcome struct {
 type Reply struct {
 	Outcome Outcome
 	Err     string
-	Code    int `json:",omitempty"`
+	Code    int  `json:",omitempty"`
+	Beat    bool `json:",omitempty"`
 }
+
+// HeartbeatInterval is how often a Respond that is still running writes a Beat, so the asker can tell a busy engine from a dead one.
+var HeartbeatInterval = 2 * time.Second
 
 // LineOnly is the diagnostic category of a finding that golangci-lint prints as file:line, without a column.
 const LineOnly = "vxc:line-only"
@@ -183,9 +187,9 @@ func executableHash() string {
 	return hex.EncodeToString(sum[:])
 }
 
-// Respond reads one Request from in, runs it unless it is a Stop, and writes the Reply to out; it reports whether the
-// request asked to stop. A request from another vxc release is refused, so a stale engine never answers.
-func Respond(in io.Reader, out io.Writer, run func(Request) (Outcome, error)) (stop bool, err error) {
+// RespondContext reads one Request from in, runs it under ctx unless it is a Stop, and writes the Reply to out, beating while it runs.
+// It cancels the run's context when a beat cannot be written, which means the asker has gone.
+func RespondContext(ctx context.Context, in io.Reader, out io.Writer, run func(context.Context, Request) (Outcome, error)) (stop bool, err error) {
 	var r Request
 	if err := json.NewDecoder(in).Decode(&r); err != nil {
 		return false, err
@@ -196,7 +200,7 @@ func Respond(in io.Reader, out io.Writer, run func(Request) (Outcome, error)) (s
 	case r.Build != "" && mine != "" && r.Build != mine:
 		rep.Err = fmt.Sprintf("the typed engine is vxc %s and vxlint is %s; install both from the same release", mine, r.Build)
 	default:
-		o, err := run(r)
+		o, err := beating(ctx, out, func(ctx context.Context) (Outcome, error) { return run(ctx, r) })
 		if err != nil {
 			rep.Err = err.Error()
 			if se, ok := errors.AsType[*SettingsError](err); ok {
@@ -208,14 +212,48 @@ func Respond(in io.Reader, out io.Writer, run func(Request) (Outcome, error)) (s
 	return r.Stop, json.NewEncoder(out).Encode(rep)
 }
 
-// Ask writes r to w and reads the Reply from rd, returning its outcome or its error.
+func beating(parent context.Context, out io.Writer, run func(context.Context) (Outcome, error)) (Outcome, error) {
+	ctx, cancel := context.WithCancel(parent)
+	defer cancel()
+	done := make(chan struct{})
+	stopped := make(chan struct{})
+	go func() {
+		defer close(stopped)
+		t := time.NewTicker(HeartbeatInterval)
+		defer t.Stop()
+		for {
+			select {
+			case <-done:
+				return
+			case <-t.C:
+				if err := json.NewEncoder(out).Encode(Reply{Beat: true}); err != nil {
+					cancel()
+					return
+				}
+			}
+		}
+	}()
+	o, err := run(ctx)
+	close(done)
+	<-stopped
+	return o, err
+}
+
+// Ask writes r to w and reads the Reply from rd, skipping beats, and returns its outcome or its error.
 func Ask(w io.Writer, rd io.Reader, r Request) (Outcome, error) {
 	if err := json.NewEncoder(w).Encode(r); err != nil {
 		return Outcome{}, err
 	}
+	dec := json.NewDecoder(rd)
 	var rep Reply
-	if err := json.NewDecoder(rd).Decode(&rep); err != nil {
-		return Outcome{}, err
+	for {
+		rep = Reply{}
+		if err := dec.Decode(&rep); err != nil {
+			return Outcome{}, err
+		}
+		if !rep.Beat {
+			break
+		}
 	}
 	if rep.Err != "" {
 		if rep.Code != 0 {

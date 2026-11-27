@@ -1,6 +1,8 @@
 package goimports
 
 import (
+	"bytes"
+	"cmp"
 	"slices"
 	"strconv"
 	"strings"
@@ -97,7 +99,7 @@ func commentWithin(f *vx.File, lo, hi uint32) bool {
 		}
 		return 1
 	})
-	return i < len(f.Comments) && f.TokEnd[f.Comments[i]] < hi
+	return i < len(f.Comments) && f.TokEnd[f.Comments[i]] <= hi
 }
 
 func storeLayoutClean(f *vx.File, localPrefix string) bool {
@@ -176,4 +178,114 @@ func storeImportName(f *vx.File, is vx.ImportSpec) string {
 		return ""
 	}
 	return string(f.Name(f.Ident(is.Name()).NameID()))
+}
+
+// FixFree reports whether goimports would add or remove no import of f, resolved in info; false also when it cannot tell.
+func FixFree(f *vx.File, info *semantic.Info) bool {
+	return !f.Aborted && !info.TooDeep && refsMatchImports(f, info)
+}
+
+// Group is the goimports section of an import path: standard library, third party, then the local prefixes.
+func Group(localPrefix, importPath string) int { return importGroup(localPrefix, importPath) }
+
+// HasEmbedComment reports whether f has a //go:embed directive, which goimports answers with an import fix.
+func HasEmbedComment(f *vx.File) bool { return hasEmbedComment(f) }
+
+type layoutSpec struct {
+	text        []byte
+	path, name  string
+	group       int
+	first, last int
+}
+
+func compareLayoutSpec(a, b layoutSpec) int {
+	if c := cmp.Compare(a.group, b.group); c != 0 {
+		return c
+	}
+	if c := strings.Compare(a.path, b.path); c != 0 {
+		return c
+	}
+	return strings.Compare(a.name, b.name)
+}
+
+// LayoutRewrite returns src with its one import block sorted, deduplicated and grouped as goimports sorts it, as text.
+// ok is false for a comment or a shape it does not cover, several import declarations, a duplicate, or "C".
+func LayoutRewrite(f *vx.File, src []byte, localPrefix string) (out []byte, ok bool) {
+	var g vx.GenDecl
+	n := 0
+	for _, d := range f.Root(1).Decls() {
+		if f.Kind[d] != vx.KindGenDecl || f.TokKind[f.Tok[d]].Token().String() != "import" {
+			break
+		}
+		n++
+		g = f.GenDecl(d)
+	}
+	if n == 0 {
+		return src, true
+	}
+	if n > 1 {
+		return nil, false
+	}
+	if g.Lparen() == vx.NoTok {
+		return src, true
+	}
+	specs := g.Specs()
+	lp, rp := f.TokOff[g.Lparen()], f.TokOff[g.Rparen()]
+	if len(specs) == 0 || commentWithin(f, lp, rp) {
+		return nil, false
+	}
+	if lineOfOffset(f, specNameStart(f, f.ImportSpec(specs[0]))) != lineOfOffset(f, lp)+1 {
+		return nil, false
+	}
+	last := f.ImportSpec(specs[len(specs)-1])
+	if lineOfOffset(f, rp) != lineOfOffset(f, f.TokEnd[f.Tok[last.Path()]])+1 {
+		return nil, false
+	}
+	list := make([]layoutSpec, 0, len(specs))
+	seen := make(map[string]bool, len(specs))
+	for _, id := range specs {
+		is := f.ImportSpec(id)
+		path, err := strconv.Unquote(string(f.TokText(f.Tok[is.Path()])))
+		if err != nil || path == "C" {
+			return nil, false
+		}
+		name := storeImportName(f, is)
+		key := name + " " + path
+		if seen[key] {
+			return nil, false
+		}
+		seen[key] = true
+		start, end := specNameStart(f, is), f.TokEnd[f.Tok[is.Path()]]
+		first, last := lineOfOffset(f, start), lineOfOffset(f, end)
+		if first != last || len(list) > 0 && list[len(list)-1].last >= first {
+			return nil, false
+		}
+		list = append(list, layoutSpec{text: src[start:end], path: path, name: name, group: importGroup(localPrefix, path), first: first, last: last})
+	}
+	var b bytes.Buffer
+	b.Grow(len(src) + 2*len(list))
+	b.Write(src[:lp+1])
+	b.WriteByte('\n')
+	for i := 0; i < len(list); {
+		j := i + 1
+		for j < len(list) && list[j].first <= list[j-1].last+1 {
+			j++
+		}
+		run := list[i:j]
+		slices.SortFunc(run, compareLayoutSpec)
+		if i > 0 {
+			b.WriteByte('\n')
+		}
+		for k, s := range run {
+			if k > 0 && s.group != run[k-1].group {
+				b.WriteByte('\n')
+			}
+			b.WriteByte('\t')
+			b.Write(s.text)
+			b.WriteByte('\n')
+		}
+		i = j
+	}
+	b.Write(src[rp:])
+	return b.Bytes(), true
 }
