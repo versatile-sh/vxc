@@ -188,10 +188,14 @@ func socketPath() (string, error) {
 	sum := sha256.Sum256([]byte(typedapi.BuildVersion()))
 	name := hex.EncodeToString(sum[:8]) + ".sock"
 	sock := filepath.Join(base, "vxc", "daemon", name)
-	if len(sock) > maxSocketPath {
-		sock = filepath.Join(os.TempDir(), "vxc-"+strconv.Itoa(os.Getuid()), name)
+	if len(sock) <= maxSocketPath {
+		return sock, nil
 	}
-	return sock, nil
+	sock = filepath.Join(os.TempDir(), "vxc-"+strconv.Itoa(os.Getuid()), name)
+	if len(sock) <= maxSocketPath {
+		return sock, nil
+	}
+	return filepath.Join("/tmp", "vxc-"+strconv.Itoa(os.Getuid()), name), nil
 }
 
 func (t Tool) askDaemon(p placement, r typedapi.Request) (typedapi.Outcome, error) {

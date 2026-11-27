@@ -1,0 +1,7 @@
+exhaustive test/packagedoc/exprswitch/exprswitch.go:23:2..0: "missing cases in expression switch: X2" category="" url=""
+exhaustive test/packagedoc/exprswitch/exprswitch.go:42:2..0: "missing cases in expression switch: b.X1" category="" url=""
+exhaustive test/packagedoc/exprswitch/exprswitch.go:46:2..0: "missing cases in expression switch: b.X1" category="" url=""
+exhaustive test/packagedoc/typeswitch/typeswitch.go:40:2..0: "missing cases in type switch: *T or *A" category="" url=""
+exhaustive test/packagedoc/typeswitch/typeswitch.go:6:2..0: "missing cases in type switch: *types.Basic, *types.TypeParam" category="" url=""
+exhaustive test/readmedoc/example.com/a/a.go:15:2..0: "missing cases in expression switch: mercurial, darcs" category="" url=""
+exhaustive test/readmedoc/example.com/b/b.go:6:2..0: "missing cases in type switch: *types.Basic, *types.TypeParam" category="" url=""
