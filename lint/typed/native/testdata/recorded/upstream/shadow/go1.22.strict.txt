@@ -1,0 +1,8 @@
+shadow a/a.go:20:6..528: "declaration of \"err\" shadows declaration at line 13" category="" url=""
+shadow a/a.go:28:3..690: "declaration of \"x\" shadows declaration at line 14" category="" url=""
+shadow a/a.go:29:10..790: "declaration of \"err\" shadows declaration at line 13" category="" url=""
+shadow a/a.go:47:7..1313: "declaration of \"f\" shadows declaration at line 13" category="" url=""
+shadow a/a.go:49:7..1454: "declaration of \"x\" shadows declaration at line 14" category="" url=""
+shadow a/a.go:81:4..2124: "declaration of \"t\" shadows declaration at line 78" category="" url=""
+shadow a/a.go:87:4..2235: "declaration of \"t\" shadows declaration at line 78" category="" url=""
+shadow a/a.go:96:7..2364: "declaration of \"a\" shadows declaration at line 94" category="" url=""

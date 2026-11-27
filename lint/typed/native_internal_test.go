@@ -20,7 +20,7 @@ func TestEveryPortedCheckReplacesAHostedOne(t *testing.T) {
 	}
 	for _, l := range native.Linters {
 		r, ok := Registry[l.Analyzer.Name]
-		if !ok || r.Linter != l.Analyzer.Name || r.Native != l.Analyzer || r.Analyzer == l.Analyzer || r.Configure == nil || r.NativeConfigure == nil {
+		if !ok || r.Linter != l.Analyzer.Name && r.Linter != "govet" || r.Native != l.Analyzer || r.Analyzer == l.Analyzer || r.Configure == nil || r.NativeConfigure == nil {
 			t.Errorf("%s: the registry holds no hosted linter with this port and its settings as its native one", l.Analyzer.Name)
 		}
 	}
@@ -81,7 +81,11 @@ func TestTheNativeLeverPicksTheAnalyzerAndSaltsTheKeys(t *testing.T) {
 }
 
 func TestGovetSettingsOnAPortedPassBehaveAsOnTheHostedOne(t *testing.T) {
-	for _, a := range native.Checks {
+	passes := slices.Clone(native.Checks)
+	for _, l := range native.Linters {
+		passes = append(passes, l.Analyzer)
+	}
+	for _, a := range passes {
 		if Registry[a.Name].Linter != "govet" {
 			continue
 		}

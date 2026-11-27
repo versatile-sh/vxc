@@ -23,6 +23,11 @@ SA9003 CheckSameTypeTypeAssertion/CheckSameTypeTypeAssertion.go:34:2..1404: "emp
 SA9003 CheckSameTypeTypeAssertion/CheckSameTypeTypeAssertion.go:36:2..1485: "empty branch" category="" url=""
 ST1000 CheckSameTypeTypeAssertion/CheckSameTypeTypeAssertion.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 ST1023 CheckSameTypeTypeAssertion/CheckSameTypeTypeAssertion.go:11:8..390: "should omit type SomeInterface from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [CheckSameTypeTypeAssertion/CheckSameTypeTypeAssertion.go:11:8..390 -> ""]
+shadow CheckSameTypeTypeAssertion/CheckSameTypeTypeAssertion.go:19:5..848: "declaration of \"z\" shadows declaration at line 12" category="" url=""
+shadow CheckSameTypeTypeAssertion/CheckSameTypeTypeAssertion.go:19:8..852: "declaration of \"ok\" shadows declaration at line 15" category="" url=""
+shadow CheckSameTypeTypeAssertion/CheckSameTypeTypeAssertion.go:22:8..944: "declaration of \"ok\" shadows declaration at line 15" category="" url=""
+shadow CheckSameTypeTypeAssertion/CheckSameTypeTypeAssertion.go:28:5..1192: "declaration of \"z\" shadows declaration at line 12" category="" url=""
+shadow CheckSameTypeTypeAssertion/CheckSameTypeTypeAssertion.go:31:5..1282: "declaration of \"z\" shadows declaration at line 12" category="" url=""
 varnamelen CheckSameTypeTypeAssertion/CheckSameTypeTypeAssertion.go:11:6..0: "variable name 'a' is too short for the scope of its usage" category="" url=""
 varnamelen CheckSameTypeTypeAssertion/CheckSameTypeTypeAssertion.go:12:2..0: "variable name 'z' is too short for the scope of its usage" category="" url=""
 varnamelen CheckSameTypeTypeAssertion/CheckSameTypeTypeAssertion.go:15:2..0: "variable name 'ok' is too short for the scope of its usage" category="" url=""
