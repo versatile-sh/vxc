@@ -8,6 +8,7 @@ gosmopolitan
 grouper
 lll
 misspell
+modernize
 nolintlint
 nonamedreturns
 promlinter
