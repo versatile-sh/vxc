@@ -1,4 +1,4 @@
-package app_test
+package hostedsettings_test
 
 import (
 	"bytes"
@@ -8,16 +8,17 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/internal/hostedcase"
 	"github.com/versatile-sh/vxc/lint/app/typedhost"
 )
 
 func complexityDefault(t *testing.T, linter string) (files map[string]string, expected string) {
 	t.Helper()
-	src, err := os.ReadFile(filepath.Join("testdata", "identity", linter+".txtar"))
+	src, err := os.ReadFile(filepath.Join("..", "testdata", "identity", linter+".txtar"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	files, expected, _ = splitCase(string(src))
+	files, expected, _ = hostedcase.SplitCase(string(src))
 	return files, expected
 }
 
@@ -50,13 +51,13 @@ func complexityRun(t *testing.T, linter string, files map[string]string, setting
 	if code != 0 && code != 1 {
 		t.Fatalf("vxlint exit %d:\n%s", code, errOut.String())
 	}
-	return normalise(out.String(), linter)
+	return hostedcase.Normalise(out.String(), linter)
 }
 
 func complexitySettings(t *testing.T, linter string, keys ...string) {
 	t.Helper()
 	files, def := complexityDefault(t, linter)
-	dir := filepath.Join("testdata", "complexity", linter)
+	dir := filepath.Join("..", "testdata", "complexity", linter)
 	ymls, err := filepath.Glob(filepath.Join(dir, "*.yml"))
 	if err != nil || len(ymls) == 0 {
 		t.Fatalf("no %s settings cases: %v", linter, err)
@@ -94,7 +95,7 @@ func complexitySettings(t *testing.T, linter string, keys ...string) {
 				t.Fatal(err)
 			}
 			if got := complexityRun(t, linter, files, string(settings)); got != golden[name] {
-				t.Fatalf("%s %s differs from golangci-lint (-golangci-lint +vxlint):\n%s", linter, name, diffLines(golden[name], got))
+				t.Fatalf("%s %s differs from golangci-lint (-golangci-lint +vxlint):\n%s", linter, name, hostedcase.DiffLines(golden[name], got))
 			}
 		})
 	}
