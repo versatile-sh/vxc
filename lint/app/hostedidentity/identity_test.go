@@ -1,49 +1,25 @@
 // Package app_test also holds the output-identity guard for hosted linters;
 // CONTRIBUTING.md explains how to add a case.
-package app_test
+package hostedidentity_test
 
 import (
 	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"regexp"
-	"sort"
 	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/internal/hostedcase"
 	"github.com/versatile-sh/vxc/lint/app/typedhost"
 )
 
 var knownDivergences = map[string]string{}
 
-var identityMarker = regexp.MustCompile(`(?m)^-- (.+) --\n`)
-
-func splitCase(src string) (files map[string]string, expected string, exit string) {
-	files = map[string]string{}
-	idx := identityMarker.FindAllStringSubmatchIndex(src, -1)
-	for i, m := range idx {
-		end := len(src)
-		if i+1 < len(idx) {
-			end = idx[i+1][0]
-		}
-		name, body := src[m[2]:m[3]], src[m[1]:end]
-		switch name {
-		case "expected":
-			expected = body
-		case "exit":
-			exit = strings.TrimSpace(body)
-		default:
-			files[name] = body
-		}
-	}
-	return files, expected, exit
-}
-
 func TestHostedIdentity(t *testing.T) {
-	paths, err := filepath.Glob(filepath.Join("testdata", "identity", "*.txtar"))
+	paths, err := filepath.Glob(filepath.Join("..", "testdata", "identity", "*.txtar"))
 	if err != nil || len(paths) == 0 {
 		t.Fatalf("no identity cases: %v", err)
 	}
@@ -61,7 +37,7 @@ func TestHostedIdentity(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			files, expected, exit := splitCase(string(src))
+			files, expected, exit := hostedcase.SplitCase(string(src))
 			settings := files["settings"]
 			delete(files, "settings")
 			dir := t.TempDir()
@@ -95,56 +71,21 @@ func TestHostedIdentity(t *testing.T) {
 			if strconv.Itoa(code) != wantExit {
 				t.Fatalf("vxlint exit %d, golangci-lint %s:\n%s", code, wantExit, errOut.String())
 			}
-			got := normalise(out.String(), linter)
+			got := hostedcase.Normalise(out.String(), linter)
 			if got == expected {
 				return
 			}
 			if issue, ok := knownDivergences[linter]; ok {
-				t.Logf("still diverges (%s):\n%s", issue, diffLines(expected, got))
+				t.Logf("still diverges (%s):\n%s", issue, hostedcase.DiffLines(expected, got))
 				return
 			}
-			t.Fatalf("%s differs from golangci-lint (-golangci-lint +vxlint):\n%s", linter, diffLines(expected, got))
+			t.Fatalf("%s differs from golangci-lint (-golangci-lint +vxlint):\n%s", linter, hostedcase.DiffLines(expected, got))
 		})
 	}
 }
 
-func normalise(out, linter string) string {
-	var lines []string
-	for _, l := range strings.Split(out, "\n") {
-		if l == "" || strings.HasPrefix(l, "files=") || strings.HasPrefix(l, "typed:") {
-			continue
-		}
-		lines = append(lines, l+" ("+linter+")")
-	}
-	sort.Slice(lines, func(i, j int) bool { return lines[i] < lines[j] })
-	if len(lines) == 0 {
-		return ""
-	}
-	return strings.Join(lines, "\n") + "\n"
-}
-
-func diffLines(want, got string) string {
-	w, g := map[string]bool{}, map[string]bool{}
-	for _, l := range strings.Split(want, "\n") {
-		w[l] = true
-	}
-	var b strings.Builder
-	for _, l := range strings.Split(got, "\n") {
-		g[l] = true
-		if l != "" && !w[l] {
-			b.WriteString("+ " + l + "\n")
-		}
-	}
-	for _, l := range strings.Split(want, "\n") {
-		if l != "" && !g[l] {
-			b.WriteString("- " + l + "\n")
-		}
-	}
-	return b.String()
-}
-
 func TestEveryHostedLinterHasAnIdentityCase(t *testing.T) {
-	raw, err := os.ReadFile(filepath.Join("..", "coverage", "golangci.json"))
+	raw, err := os.ReadFile(filepath.Join("..", "..", "coverage", "golangci.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +101,7 @@ func TestEveryHostedLinterHasAnIdentityCase(t *testing.T) {
 			continue
 		}
 		hosted++
-		if _, err := os.Stat(filepath.Join("testdata", "identity", l.Name+".txtar")); err != nil {
+		if _, err := os.Stat(filepath.Join("..", "testdata", "identity", l.Name+".txtar")); err != nil {
 			t.Errorf("hosted linter %s has no testdata/identity/%s.txtar", l.Name, l.Name)
 		}
 	}

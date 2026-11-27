@@ -1,4 +1,4 @@
-package app_test
+package hostedgoldens_test
 
 import (
 	"bytes"
@@ -16,22 +16,13 @@ import (
 	"github.com/versatile-sh/vxc/lint/app"
 )
 
-const nolintSpecRoot = "../rules/nolintdirective/testdata/spec"
+const nolintSpecRoot = "../../rules/nolintdirective/testdata/spec"
 
 var nolintGoldenLine = regexp.MustCompile(`^(\S+\.go):(\d+):(\d+): (.+) \(([a-z0-9]+)\)$`)
 
 var nolintDivergences = map[string]string{
 	"syntax-error": "#586: a package that does not compile ends the run with the typecheck finding only, in golangci-lint's wording",
 	"type-error":   "#586: a package that does not compile ends the run with the typecheck finding only, in golangci-lint's wording",
-}
-
-func nolintTypedExe(t *testing.T) string {
-	t.Helper()
-	exe := filepath.Join(t.TempDir(), "vxlint-typed")
-	if b, err := exec.Command("go", "build", "-buildvcs=false", "-o", exe, "github.com/versatile-sh/vxc/lint/cmd/vxlint-typed").CombinedOutput(); err != nil {
-		t.Fatalf("build vxlint-typed: %v: %s", err, b)
-	}
-	return exe
 }
 
 func nolintMaterialise(t *testing.T, caseDir string) string {
@@ -153,4 +144,13 @@ func TestNolintDirectiveGoldens(t *testing.T) {
 		t.Fatalf("%d spec cases, want at least 60", cases)
 	}
 	t.Logf("%d of %d cases match, %d listed divergences", matched, cases, len(nolintDivergences))
+}
+
+func nolintTypedExe(t *testing.T) string {
+	t.Helper()
+	exe := filepath.Join(t.TempDir(), "vxlint-typed")
+	if b, err := exec.Command("go", "build", "-buildvcs=false", "-o", exe, "github.com/versatile-sh/vxc/lint/cmd/vxlint-typed").CombinedOutput(); err != nil {
+		t.Fatalf("build vxlint-typed: %v: %s", err, b)
+	}
+	return exe
 }

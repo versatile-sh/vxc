@@ -1,4 +1,4 @@
-package app_test
+package hostedsettings_test
 
 import (
 	"bytes"
@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/internal/hostedcase"
 	"github.com/versatile-sh/vxc/lint/app/typedhost"
 )
 
@@ -36,7 +37,7 @@ func sections(t *testing.T, path string) (names []string, body map[string]string
 
 func lintFixture(t *testing.T, linter, settings string) string {
 	t.Helper()
-	names, files := sections(t, filepath.Join("testdata", "identity", linter+".txtar"))
+	names, files := sections(t, filepath.Join("..", "testdata", "identity", linter+".txtar"))
 	dir := t.TempDir()
 	for _, name := range names {
 		if name == "expected" {
@@ -64,7 +65,7 @@ func lintFixture(t *testing.T, linter, settings string) string {
 	var out, errOut bytes.Buffer
 	t.Chdir(dir)
 	app.Tool{Host: typedhost.Host{}}.Main("vxlint", []string{"-format", "text", "-delegate=false", "-no-cache", "."}, &out, &errOut)
-	return normalise(out.String(), linter)
+	return hostedcase.Normalise(out.String(), linter)
 }
 
 func checkSettingsAgainstGoldens(t *testing.T, linter string) {
@@ -72,9 +73,9 @@ func checkSettingsAgainstGoldens(t *testing.T, linter string) {
 	if testing.Short() {
 		t.Skip("runs the typed host on a module per case")
 	}
-	_, fixture := sections(t, filepath.Join("testdata", "identity", linter+".txtar"))
+	_, fixture := sections(t, filepath.Join("..", "testdata", "identity", linter+".txtar"))
 	def := fixture["expected"]
-	names, body := sections(t, filepath.Join("testdata", "settings", linter+".txtar"))
+	names, body := sections(t, filepath.Join("..", "testdata", "settings", linter+".txtar"))
 	for _, name := range names {
 		kase, ok := strings.CutSuffix(name, " settings")
 		if !ok {

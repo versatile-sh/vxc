@@ -1,4 +1,4 @@
-package app_test
+package hostedidentity_test
 
 import (
 	"bytes"
@@ -15,7 +15,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/app/typedhost"
 )
 
-const gosmopolitanSpecRoot = "../rules/nonlatinliteral/testdata/spec"
+const gosmopolitanSpecRoot = "../../rules/nonlatinliteral/testdata/spec"
 
 var gosmopolitanDivergences = map[string]string{
 	"38-type-error": "#334: an unresolved import fails the typed load, so vxlint prints the import's typecheck issue but not the type error of the same package; golangci-lint prints both",

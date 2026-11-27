@@ -1,4 +1,4 @@
-package app_test
+package hostedsettings_test
 
 import (
 	"bytes"
@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/internal/hostedcase"
 	"github.com/versatile-sh/vxc/lint/app/typedhost"
 )
 
@@ -34,7 +35,7 @@ func hostedPeerSections(t *testing.T, path string) map[string]string {
 
 func hostedPeerRun(t *testing.T, linter, name string) (got, want string) {
 	t.Helper()
-	dir := filepath.Join("testdata", "peer", linter)
+	dir := filepath.Join("..", "testdata", "peer", linter)
 	files, c := hostedPeerSections(t, filepath.Join(dir, "fixture.txtar")), hostedPeerSections(t, filepath.Join(dir, name+".txtar"))
 	work := t.TempDir()
 	for f, body := range files {
@@ -52,13 +53,13 @@ func hostedPeerRun(t *testing.T, linter, name string) (got, want string) {
 	var out, errOut bytes.Buffer
 	t.Chdir(work)
 	app.Tool{Host: typedhost.Host{}}.Main("vxlint", []string{"-format", "text", "-delegate=false", "-no-cache", "."}, &out, &errOut)
-	got = normalise(out.String(), linter)
+	got = hostedcase.Normalise(out.String(), linter)
 	return got, c["expected"]
 }
 
 func hostedPeerCases(t *testing.T, linter string) []string {
 	t.Helper()
-	paths, err := filepath.Glob(filepath.Join("testdata", "peer", linter, "*.txtar"))
+	paths, err := filepath.Glob(filepath.Join("..", "testdata", "peer", linter, "*.txtar"))
 	if err != nil || len(paths) < 2 {
 		t.Fatalf("%s: no peer cases: %v", linter, err)
 	}
@@ -109,10 +110,10 @@ func TestEveryTestpackageSettingChangesTheFindings(t *testing.T) {
 
 func hostedPeerKeyChanges(t *testing.T, linter string, keyCase map[string]string) {
 	t.Helper()
-	def := hostedPeerSections(t, filepath.Join("testdata", "peer", linter, "default.txtar"))["expected"]
+	def := hostedPeerSections(t, filepath.Join("..", "testdata", "peer", linter, "default.txtar"))["expected"]
 	for key, name := range keyCase {
 		t.Run(key, func(t *testing.T) {
-			if hostedPeerSections(t, filepath.Join("testdata", "peer", linter, name+".txtar"))["expected"] == def {
+			if hostedPeerSections(t, filepath.Join("..", "testdata", "peer", linter, name+".txtar"))["expected"] == def {
 				t.Fatalf("%s: golangci-lint prints the same findings with %s set, so the case proves nothing", linter, key)
 			}
 		})
