@@ -16,6 +16,7 @@ S1018 shapes/shapes.go:88:2..1441: "should use copy() instead of loop for slidin
 S1018 shapes/shapes.go:8:2..161: "should use copy() instead of loop for sliding slice elements" category="" url="" fix "Use copy() instead of loop" [shapes/shapes.go:8:2..186 -> "copy(bs[:n], bs[off:])"]
 S1018 shapes/shapes.go:94:2..1539: "should use copy() instead of loop for sliding slice elements" category="" url="" fix "Use copy() instead of loop" [shapes/shapes.go:94:2..1562 -> "copy(bs[:n], bs[n:])"]
 S1018 shapes/shapes.go:97:2..1586: "should use copy() instead of loop for sliding slice elements" category="" url="" fix "Use copy() instead of loop" [shapes/shapes.go:97:2..1609 -> "copy(bs[:n], bs[j:])"]
+SA4018 shapes/shapes.go:134:3..2145: "self-assignment of m[\"\"] to m[\"\"]" category="" url=""
 ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
 ST1000 shapes/moved.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
 ST1000 shapes/review.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""

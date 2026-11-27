@@ -140,6 +140,16 @@ test data in lint/typed/native/testdata/upstream/, from honnef.co/go/tools v0.8.
 Honnef). The code keeps staticcheck's logic and messages; S1025 and SA9008 match their syntax by hand instead of with
 staticcheck's pattern language, and the comments are removed.
 
+lint/typed/native/facts/nilness and lint/typed/native/facts/purity port staticcheck's analysis/facts/nilness and
+analysis/facts/purity, and lint/typed/native/sa4017, sa4018, sa4023, sa5012 and s1011 the checks SA4017, SA4018, SA4023,
+SA5012 and S1011, onto vxc's IR, from honnef.co/go/tools v0.8.2 (MIT License, Copyright (c) 2016 Dominik Honnef;
+LICENSE-staticcheck in lint/typed/native/facts/nilness and lint/typed/native/facts/purity).
+lint/typed/native/facts/nilness/dfa.go copies the dense forward analysis of staticcheck's analysis/dfa and the graph
+order it uses, which staticcheck took from golang.org/x/tools (BSD 3-Clause, Copyright The Go Authors;
+lint/typed/native/facts/nilness/LICENSE-go). Their facts are exported as one page per package instead of one fact per
+object; the logic and the messages are staticcheck's. lint/typed/native/testdata/upstream/ also holds the test data of
+these five checks, copied unchanged.
+
 tools/vendor/honnef.co/go/tools/ is staticcheck, honnef.co/go/tools v0.8.2 (https://github.com/dominikh/go-tools, MIT
 License, Copyright (c) 2016 Dominik Honnef; its LICENSE and LICENSE-THIRD-PARTY are kept in that folder), without its
 tests, test data and commands, written by tools/vendor-staticcheck.sh, which applies the tools/staticcheck-*.patch files.

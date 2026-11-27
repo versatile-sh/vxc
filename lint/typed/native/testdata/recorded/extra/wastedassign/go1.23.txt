@@ -16,6 +16,8 @@ SA4006 shapes/shapes.go:33:2..407: "this value of p is never used" category="" u
 SA4006 shapes/shapes.go:45:2..564: "this value of a is never used" category="" url=""
 SA4006 shapes/shapes.go:77:3..932: "this value of y is never used" category="" url=""
 SA4009 shapes/shapes.go:44:14..533: "argument b is overwritten before first use" category="" url="" related shapes/shapes.go:45:2..564 "assignment to b"
+SA4017 shapes/shapes.go:127:7..1474: "Sprint doesn't have side effects and its return value is ignored" category="" url=""
+SA4017 shapes/shapes.go:17:7..181: "Value doesn't have side effects and its return value is ignored" category="" url=""
 ST1000 deep/deep.go:1:1..12: "at least one file in a package should have a package comment" category="" url=""
 ST1000 flow/flow.go:1:1..12: "at least one file in a package should have a package comment" category="" url=""
 ST1000 globals/globals.go:1:1..15: "at least one file in a package should have a package comment" category="" url=""
