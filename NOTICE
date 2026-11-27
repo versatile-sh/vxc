@@ -245,6 +245,17 @@ the package names and builds no package initializer, the stores that upstream dr
 before the search (position and type-switch checks), and the driver, which is a go/analysis analyzer. The licence text is
 in lint/typed/native/wastedassign/LICENSE.
 
+lint/typed/native/{appends,assign,atomic,bools,deepequalerrors,defers,nilfunc,shift,sortslice,stringintconv,timeformat,unmarshal}/
+are the go vet passes of the same names of golang.org/x/tools v0.53.0 (go/analysis/passes/<name>; BSD 3-Clause, Copyright 2009
+The Go Authors; each directory carries its LICENSE, and the PATENTS grant is lint/typed/native/internal/xtools/PATENTS). The
+code is unchanged except for the import paths of golang.org/x/tools/internal, which point at lint/typed/native/internal/xtools,
+and the comments, which are removed except the copyright headers, the //go: directives and doc.go (the analyzer's embedded
+documentation), each file starting with a line `// Code generated from <module>@<version>/<file>; DO NOT EDIT.`; the tests and
+their testdata/src are kept as upstream has them. lint/typed/native/testdata/upstream/<name>/go1.22/ holds the same testdata/src
+with the `// want` notes rewritten as `//@ diag(re"...")` notes (the .golden files are not kept; the expected fixes are what the
+hosted analyzer reports, which the oracle compares), and for atomic without the file of generic code and the call that do not
+type-check, which the engine does not analyse.
+
 lint/typed/native/misspell/ is the misspell linter of github.com/golangci/misspell v0.8.0 (the version in lint/go.mod;
 https://github.com/golangci/misspell, a fork of https://github.com/client9/misspell), MIT License, Copyright (c)
 2015-2017 Nick Galbreath. main.txt, american.txt and british.txt are its word lists (words.go, words_us.go and words_uk.go),

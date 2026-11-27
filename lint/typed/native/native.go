@@ -5,10 +5,17 @@ package native
 import (
 	"golang.org/x/tools/go/analysis"
 
+	"github.com/versatile-sh/vxc/lint/typed/native/appends"
+	"github.com/versatile-sh/vxc/lint/typed/native/assign"
+	"github.com/versatile-sh/vxc/lint/typed/native/atomic"
 	"github.com/versatile-sh/vxc/lint/typed/native/bodyclose"
+	"github.com/versatile-sh/vxc/lint/typed/native/bools"
+	"github.com/versatile-sh/vxc/lint/typed/native/deepequalerrors"
+	"github.com/versatile-sh/vxc/lint/typed/native/defers"
 	"github.com/versatile-sh/vxc/lint/typed/native/errcheck"
 	"github.com/versatile-sh/vxc/lint/typed/native/exhaustive"
 	"github.com/versatile-sh/vxc/lint/typed/native/misspell"
+	"github.com/versatile-sh/vxc/lint/typed/native/nilfunc"
 	"github.com/versatile-sh/vxc/lint/typed/native/noctx"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1001"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1002"
@@ -103,6 +110,8 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/sa9006"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa9009"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa9010"
+	"github.com/versatile-sh/vxc/lint/typed/native/shift"
+	"github.com/versatile-sh/vxc/lint/typed/native/sortslice"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1000"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1001"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1003"
@@ -120,6 +129,9 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/st1021"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1022"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1023"
+	"github.com/versatile-sh/vxc/lint/typed/native/stringintconv"
+	"github.com/versatile-sh/vxc/lint/typed/native/timeformat"
+	"github.com/versatile-sh/vxc/lint/typed/native/unmarshal"
 	"github.com/versatile-sh/vxc/lint/typed/native/unparam"
 	"github.com/versatile-sh/vxc/lint/typed/native/varnamelen"
 	"github.com/versatile-sh/vxc/lint/typed/native/wastedassign"
@@ -128,6 +140,18 @@ import (
 // Checks holds the ported checks, each under the name of the hosted analyzer it replaces.
 var Checks = []*analysis.Analyzer{
 	noctx.Analyzer,
+	appends.Analyzer,
+	assign.Analyzer,
+	atomic.Analyzer,
+	bools.Analyzer,
+	deepequalerrors.Analyzer,
+	defers.Analyzer,
+	nilfunc.Analyzer,
+	shift.Analyzer,
+	sortslice.Analyzer,
+	stringintconv.Analyzer,
+	timeformat.Analyzer,
+	unmarshal.Analyzer,
 	qf1001.Analyzer,
 	qf1002.Analyzer,
 	qf1003.Analyzer,
