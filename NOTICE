@@ -256,6 +256,15 @@ with the `// want` notes rewritten as `//@ diag(re"...")` notes (the .golden fil
 hosted analyzer reports, which the oracle compares), and for atomic without the file of generic code and the call that do not
 type-check, which the engine does not analyse.
 
+lint/typed/native/{composite,httpresponse,ifaceassert,reflectvaluecompare,shadow,sigchanyzer,stdmethods,structtag,unusedresult}/
+are the go vet passes of the same names of golang.org/x/tools v0.53.0 (composite is the composites pass), copied as the twelve
+above are, under the same licence and with the same changes. Their fixtures under lint/typed/native/testdata/upstream/<pass>/go1.22/
+also import the packages of the test data under the module path example.com, and the notes that name such a package carry that
+path; the composites fixture leaves out the struct literals with too many or too few values, the sync.Mutex literal and the type
+of an unknown package, which do not type-check (its a.go is kept as a.go.unsimplified, so gofmt -s leaves its elided types
+alone), and the unusedresult fixture drops the note on userdefs.MustUse, which upstream
+expects only with its funcs setting (the oracle compares that setting on its own).
+
 lint/typed/native/misspell/ is the misspell linter of github.com/golangci/misspell v0.8.0 (the version in lint/go.mod;
 https://github.com/golangci/misspell, a fork of https://github.com/client9/misspell), MIT License, Copyright (c)
 2015-2017 Nick Galbreath. main.txt, american.txt and british.txt are its word lists (words.go, words_us.go and words_uk.go),

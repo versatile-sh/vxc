@@ -52,6 +52,7 @@ errcheck shapes/shapes.go:58:8..0: "Error return value of `s.Seek` is not checke
 errcheck shapes/shapes.go:60:6..0: "Error return value is not checked" category="" url=""
 errcheck shapes/shapes.go:63:8..0: "Error return value of `s.Seek` is not checked" category="" url=""
 errcheck shapes/shapes.go:67:8..0: "Error return value of `s.Seek` is not checked" category="" url=""
+stdmethods shapes/shapes.go:19:14..229: "method Seek(offset int64, whence int64) (int64, error) should have signature Seek(int64, int) (int64, error)" category="" url=""
 varnamelen shapes/shapes.go:32:12..0: "parameter name 's' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:32:25..0: "parameter name 'f' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:32:37..0: "parameter name 'rs' is too short for the scope of its usage" category="" url=""

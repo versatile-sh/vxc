@@ -20,3 +20,5 @@ SA5008 CheckStructTags2/CheckStructTags2.go:5:10..168: "duplicate struct tag \"o
 SA5008 CheckStructTags2/CheckStructTags2.go:6:10..240: "duplicate struct tag \"default\"" category="" url=""
 ST1000 CheckStructTags/CheckStructTags.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 ST1000 CheckStructTags2/CheckStructTags2.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+structtag CheckStructTags/CheckStructTags.go:23:2..1083: "struct field O repeats json tag \"some-name\" also at CheckStructTags.go:22" category="" url=""
+structtag CheckStructTags/CheckStructTags.go:60:3..2306: "struct field tag `xml:\"ns \"` not compatible with reflect.StructTag.Get: suspicious space in struct tag value" category="" url=""

@@ -64,14 +64,23 @@ lint:
     - lint/typed/native/assign/**
     - lint/typed/native/atomic/**
     - lint/typed/native/bools/**
+    - lint/typed/native/composite/**
     - lint/typed/native/deepequalerrors/**
     - lint/typed/native/defers/**
+    - lint/typed/native/httpresponse/**
+    - lint/typed/native/ifaceassert/**
     - lint/typed/native/nilfunc/**
+    - lint/typed/native/reflectvaluecompare/**
+    - lint/typed/native/shadow/**
     - lint/typed/native/shift/**
+    - lint/typed/native/sigchanyzer/**
     - lint/typed/native/sortslice/**
+    - lint/typed/native/stdmethods/**
     - lint/typed/native/stringintconv/**
+    - lint/typed/native/structtag/**
     - lint/typed/native/timeformat/**
     - lint/typed/native/unmarshal/**
+    - lint/typed/native/unusedresult/**
     - lint/typed/internal/gcshallow/bimport.go
     - lint/typed/internal/gcshallow/iexport.go
     - lint/typed/internal/gcshallow/iimport.go
