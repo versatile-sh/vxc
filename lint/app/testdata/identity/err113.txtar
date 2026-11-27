@@ -1,0 +1,12 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "errors"
+
+func F() error { return errors.New("boom") }
+-- expected --
+a.go:5:25: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"boom\")" (err113)
