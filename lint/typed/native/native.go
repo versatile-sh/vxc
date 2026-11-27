@@ -15,6 +15,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/errcheck"
 	"github.com/versatile-sh/vxc/lint/typed/native/exhaustive"
 	"github.com/versatile-sh/vxc/lint/typed/native/misspell"
+	"github.com/versatile-sh/vxc/lint/typed/native/nilerr"
 	"github.com/versatile-sh/vxc/lint/typed/native/nilfunc"
 	"github.com/versatile-sh/vxc/lint/typed/native/noctx"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1001"
@@ -29,6 +30,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1010"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1011"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1012"
+	"github.com/versatile-sh/vxc/lint/typed/native/rowserrcheck"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1000"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1001"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1002"
@@ -112,6 +114,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/sa9010"
 	"github.com/versatile-sh/vxc/lint/typed/native/shift"
 	"github.com/versatile-sh/vxc/lint/typed/native/sortslice"
+	"github.com/versatile-sh/vxc/lint/typed/native/sqlclosecheck"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1000"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1001"
 	"github.com/versatile-sh/vxc/lint/typed/native/st1003"
@@ -139,7 +142,9 @@ import (
 
 // Checks holds the ported checks, each under the name of the hosted analyzer it replaces.
 var Checks = []*analysis.Analyzer{
+	nilerr.Analyzer,
 	noctx.Analyzer,
+	sqlclosecheck.Analyzer,
 	appends.Analyzer,
 	assign.Analyzer,
 	atomic.Analyzer,
@@ -277,6 +282,7 @@ var Linters = []Linter{
 	{Analyzer: bodyclose.Analyzer, Configure: bodyclose.Configure},
 	{Analyzer: errcheck.Analyzer, Configure: errcheck.Configure},
 	{Analyzer: exhaustive.Analyzer, Configure: exhaustive.Configure},
+	{Analyzer: rowserrcheck.Analyzer, Configure: rowserrcheck.Configure},
 	{Analyzer: unparam.Analyzer, Configure: unparam.Configure},
 	{Analyzer: misspell.Analyzer, Configure: misspell.Configure},
 	{Analyzer: varnamelen.Analyzer, Configure: varnamelen.Configure},
