@@ -120,7 +120,7 @@ func TestGolangciReadThroughCapsSameMessagesAndReadsBuildTags(t *testing.T) {
 			if failed(err) {
 				t.Fatalf("%v: %s", err, errOut)
 			}
-			if got := strings.Count(out, "init"); got != c.want {
+			if got := strings.Count(out, "don't use `init` function"); got != c.want {
 				t.Fatalf("%d findings, want %d:\n%s", got, c.want, out)
 			}
 		})
@@ -175,7 +175,7 @@ func TestGolangciReadThroughCapsEachLinterAndMatchesThePeer(t *testing.T) {
 			if failed(err) {
 				t.Fatalf("%v: %s", err, errOut)
 			}
-			if got := strings.Count(out, "init"); got != c.want {
+			if got := strings.Count(out, "don't use `init` function"); got != c.want {
 				t.Fatalf("%d findings, want %d:\n%s", got, c.want, out)
 			}
 			if _, err := exec.LookPath("golangci-lint"); testing.Short() || err != nil {
