@@ -145,10 +145,7 @@ var Linters = []Linter{
 }
 
 func bodycloseLinter(s typedapi.BodycloseSettings) *analysis.Analyzer {
-	if err := bodyclose.Analyzer.Flags.Set("check-consumption", strconv.FormatBool(s.CheckConsumption)); err != nil {
-		panic(err)
-	}
-	return bodyclose.Analyzer
+	return bodyclose.NewAnalyzer(s.CheckConsumption)
 }
 
 func intrangeGated() *analysis.Analyzer {

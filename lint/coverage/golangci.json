@@ -1386,7 +1386,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 110,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed nilerr",
    "note": ""
   },
@@ -1709,7 +1709,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 92,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed rowserrcheck",
    "note": "`packages` read through `typed-options`; database/sql is always checked"
   },
@@ -1747,7 +1747,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 89,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed sqlclosecheck",
    "note": ""
   },

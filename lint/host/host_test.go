@@ -48,6 +48,19 @@ func TestSettings(t *testing.T) {
 	}
 }
 
+func TestBodycloseSettingsDoNotLeakAcrossConfigurations(t *testing.T) {
+	i := slices.IndexFunc(host.Linters, func(l host.Linter) bool { return l.Name == "bodyclose" })
+	consuming, err := host.Linters[i].Configure(map[string]any{"check-consumption": true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	analysistest.Run(t, analysistest.TestData(), host.Linters[i].Analyzer, "bodycloseclosed")
+	if _, err := host.Linters[i].Configure(nil); err != nil {
+		t.Fatal(err)
+	}
+	analysistest.Run(t, analysistest.TestData(), consuming, "bodycloseconsume")
+}
+
 func TestUnknownSetting(t *testing.T) {
 	for _, l := range host.Linters {
 		if l.Configure == nil {

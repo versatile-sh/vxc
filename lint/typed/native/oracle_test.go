@@ -57,24 +57,8 @@ var hosted = func() map[string]*analysis.Analyzer {
 	for name, a := range typed.Registry {
 		m[name] = a.Analyzer
 	}
-	m["bodyclose"] = pinnedBodyclose(m["bodyclose"], false)
 	return m
 }()
-
-var bodycloseMu sync.Mutex
-
-func pinnedBodyclose(a *analysis.Analyzer, consumption bool) *analysis.Analyzer {
-	pinned := *a
-	pinned.Run = func(pass *analysis.Pass) (any, error) {
-		bodycloseMu.Lock()
-		defer bodycloseMu.Unlock()
-		if err := a.Flags.Set("check-consumption", strconv.FormatBool(consumption)); err != nil {
-			return nil, err
-		}
-		return a.Run(pass)
-	}
-	return &pinned
-}
 
 type verdict struct {
 	mu       sync.Mutex
@@ -417,6 +401,7 @@ var variants = []variant{
 	{"blank-asserts-verbose", map[string]map[string]any{"errcheck": {"check-blank": true, "check-type-assertions": true, "verbose": true}}},
 	{"no-default-exclusions", map[string]map[string]any{"errcheck": {"check-blank": true, "disable-default-exclusions": true}}},
 	{"exclude-functions", map[string]map[string]any{"errcheck": {"check-blank": true, "exclude-functions": []any{"main.a", "(main.ErrorMakerInterface).MakeNilError", "custom_excludes.ErrorMakerInterface.MakeNilError", "(*os.File).Close", "os.Remove", "fmt.Fprintf(*bytes.Buffer)", "io.Copy(os.Stdout)"}}}},
+	{"rowserrcheck-packages", map[string]map[string]any{"rowserrcheck": {"packages": []any{"example.com/rowserrcheckpkg/db", "github.com/jmoiron/sqlx"}}}},
 	{"varnamelen-options", map[string]map[string]any{"varnamelen": {"check-receiver": true, "check-return": true, "check-type-param": true, "ignore-names": []any{"err", "x"}, "ignore-decls": []any{"ok bool"}, "max-distance": 2, "min-name-length": 2, "ignore-type-assert-ok": true, "ignore-map-index-ok": true, "ignore-chan-recv-ok": true}}},
 }
 
@@ -484,11 +469,7 @@ var variantPairs = func() map[string][]pair {
 			if a.Native == nil {
 				panic(fmt.Sprintf("the variant %s configures %s, which has no native analyzer", v.name, a.Name))
 			}
-			want := a.Analyzer
-			if a.Name == "bodyclose" {
-				want = pinnedBodyclose(want, true)
-			}
-			out[v.name] = append(out[v.name], pair{want: want, got: a.Native, facts: facts[a.Name]})
+			out[v.name] = append(out[v.name], pair{want: a.Analyzer, got: a.Native, facts: facts[a.Name]})
 		}
 	}
 	return out
