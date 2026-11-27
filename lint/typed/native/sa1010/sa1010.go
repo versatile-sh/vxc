@@ -4,6 +4,7 @@ package sa1010
 import (
 	"fmt"
 	"go/constant"
+	"sync"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/callcheck"
 	"github.com/versatile-sh/vxc/lint/typed/native/ir"
@@ -12,16 +13,18 @@ import (
 // Analyzer reports what staticcheck's SA1010 reports, from the call sites callcheck.Sites collects.
 var Analyzer = callcheck.New("SA1010", "'(*regexp.Regexp).FindAll' called with 'n == 0', which will always return zero results", checkRegexpFindAllRules)
 
-var checkRegexpFindAllRules = map[string]callcheck.Check{
-	"(*regexp.Regexp).FindAll":                    repeatZeroTimes("a FindAll method", 1),
-	"(*regexp.Regexp).FindAllIndex":               repeatZeroTimes("a FindAll method", 1),
-	"(*regexp.Regexp).FindAllString":              repeatZeroTimes("a FindAll method", 1),
-	"(*regexp.Regexp).FindAllStringIndex":         repeatZeroTimes("a FindAll method", 1),
-	"(*regexp.Regexp).FindAllStringSubmatch":      repeatZeroTimes("a FindAll method", 1),
-	"(*regexp.Regexp).FindAllStringSubmatchIndex": repeatZeroTimes("a FindAll method", 1),
-	"(*regexp.Regexp).FindAllSubmatch":            repeatZeroTimes("a FindAll method", 1),
-	"(*regexp.Regexp).FindAllSubmatchIndex":       repeatZeroTimes("a FindAll method", 1),
-}
+var checkRegexpFindAllRules = sync.OnceValue(func() map[string]callcheck.Check {
+	return map[string]callcheck.Check{
+		"(*regexp.Regexp).FindAll":                    repeatZeroTimes("a FindAll method", 1),
+		"(*regexp.Regexp).FindAllIndex":               repeatZeroTimes("a FindAll method", 1),
+		"(*regexp.Regexp).FindAllString":              repeatZeroTimes("a FindAll method", 1),
+		"(*regexp.Regexp).FindAllStringIndex":         repeatZeroTimes("a FindAll method", 1),
+		"(*regexp.Regexp).FindAllStringSubmatch":      repeatZeroTimes("a FindAll method", 1),
+		"(*regexp.Regexp).FindAllStringSubmatchIndex": repeatZeroTimes("a FindAll method", 1),
+		"(*regexp.Regexp).FindAllSubmatch":            repeatZeroTimes("a FindAll method", 1),
+		"(*regexp.Regexp).FindAllSubmatchIndex":       repeatZeroTimes("a FindAll method", 1),
+	}
+})
 
 func repeatZeroTimes(name string, arg int) callcheck.Check {
 	return func(call *callcheck.Call) {

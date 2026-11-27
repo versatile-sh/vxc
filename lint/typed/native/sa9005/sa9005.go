@@ -4,6 +4,7 @@ package sa9005
 import (
 	"fmt"
 	"go/types"
+	"sync"
 
 	"honnef.co/go/tools/go/types/typeutil"
 
@@ -15,19 +16,21 @@ import (
 // Analyzer reports what staticcheck's SA9005 reports, from the call sites callcheck.Sites collects.
 var Analyzer = callcheck.New("SA9005", "Trying to marshal a struct with no public fields nor custom marshaling", rules)
 
-var rules = map[string]callcheck.Check{
-	"encoding/json.Marshal":           marshalCheck(knowledge.Arg("json.Marshal.v"), "MarshalJSON", "MarshalText"),
-	"encoding/json.MarshalIndent":     marshalCheck(knowledge.Arg("json.MarshalIndent.v"), "MarshalJSON", "MarshalText"),
-	"encoding/xml.Marshal":            marshalCheck(knowledge.Arg("xml.Marshal.v"), "MarshalXML", "MarshalText"),
-	"encoding/xml.MarshalIndent":      marshalCheck(knowledge.Arg("xml.MarshalIndent.v"), "MarshalXML", "MarshalText"),
-	"(*encoding/json.Encoder).Encode": marshalCheck(knowledge.Arg("(*encoding/json.Encoder).Encode.v"), "MarshalJSON", "MarshalText"),
-	"(*encoding/xml.Encoder).Encode":  marshalCheck(knowledge.Arg("(*encoding/xml.Encoder).Encode.v"), "MarshalXML", "MarshalText"),
+var rules = sync.OnceValue(func() map[string]callcheck.Check {
+	return map[string]callcheck.Check{
+		"encoding/json.Marshal":           marshalCheck(knowledge.Arg("json.Marshal.v"), "MarshalJSON", "MarshalText"),
+		"encoding/json.MarshalIndent":     marshalCheck(knowledge.Arg("json.MarshalIndent.v"), "MarshalJSON", "MarshalText"),
+		"encoding/xml.Marshal":            marshalCheck(knowledge.Arg("xml.Marshal.v"), "MarshalXML", "MarshalText"),
+		"encoding/xml.MarshalIndent":      marshalCheck(knowledge.Arg("xml.MarshalIndent.v"), "MarshalXML", "MarshalText"),
+		"(*encoding/json.Encoder).Encode": marshalCheck(knowledge.Arg("(*encoding/json.Encoder).Encode.v"), "MarshalJSON", "MarshalText"),
+		"(*encoding/xml.Encoder).Encode":  marshalCheck(knowledge.Arg("(*encoding/xml.Encoder).Encode.v"), "MarshalXML", "MarshalText"),
 
-	"encoding/json.Unmarshal":         marshalCheck(knowledge.Arg("json.Unmarshal.v"), "UnmarshalJSON", "UnmarshalText"),
-	"encoding/xml.Unmarshal":          marshalCheck(knowledge.Arg("xml.Unmarshal.v"), "UnmarshalXML", "UnmarshalText"),
-	"(*encoding/json.Decoder).Decode": marshalCheck(knowledge.Arg("(*encoding/json.Decoder).Decode.v"), "UnmarshalJSON", "UnmarshalText"),
-	"(*encoding/xml.Decoder).Decode":  marshalCheck(knowledge.Arg("(*encoding/xml.Decoder).Decode.v"), "UnmarshalXML", "UnmarshalText"),
-}
+		"encoding/json.Unmarshal":         marshalCheck(knowledge.Arg("json.Unmarshal.v"), "UnmarshalJSON", "UnmarshalText"),
+		"encoding/xml.Unmarshal":          marshalCheck(knowledge.Arg("xml.Unmarshal.v"), "UnmarshalXML", "UnmarshalText"),
+		"(*encoding/json.Decoder).Decode": marshalCheck(knowledge.Arg("(*encoding/json.Decoder).Decode.v"), "UnmarshalJSON", "UnmarshalText"),
+		"(*encoding/xml.Decoder).Decode":  marshalCheck(knowledge.Arg("(*encoding/xml.Decoder).Decode.v"), "UnmarshalXML", "UnmarshalText"),
+	}
+})
 
 func marshalCheck(argN int, meths ...string) callcheck.Check {
 	return func(call *callcheck.Call) {

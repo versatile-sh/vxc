@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"go/types"
+	"sync"
 
 	"honnef.co/go/tools/staticcheck/fakejson"
 	"honnef.co/go/tools/staticcheck/fakexml"
@@ -15,14 +16,16 @@ import (
 // Analyzer reports what staticcheck's SA1026 reports, from the call sites callcheck.Sites collects.
 var Analyzer = callcheck.New("SA1026", "Cannot marshal channels or functions", rules)
 
-var rules = map[string]callcheck.Check{
-	"encoding/json.Marshal":           checkJSON,
-	"encoding/json.MarshalIndent":     checkJSON,
-	"encoding/xml.Marshal":            checkXML,
-	"encoding/xml.MarshalIndent":      checkXML,
-	"(*encoding/json.Encoder).Encode": checkJSON,
-	"(*encoding/xml.Encoder).Encode":  checkXML,
-}
+var rules = sync.OnceValue(func() map[string]callcheck.Check {
+	return map[string]callcheck.Check{
+		"encoding/json.Marshal":           checkJSON,
+		"encoding/json.MarshalIndent":     checkJSON,
+		"encoding/xml.Marshal":            checkXML,
+		"encoding/xml.MarshalIndent":      checkXML,
+		"(*encoding/json.Encoder).Encode": checkJSON,
+		"(*encoding/xml.Encoder).Encode":  checkXML,
+	}
+})
 
 func checkJSON(call *callcheck.Call) {
 	arg := call.Args[0]

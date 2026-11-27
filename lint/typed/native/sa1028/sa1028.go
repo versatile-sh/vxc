@@ -4,6 +4,7 @@ package sa1028
 import (
 	"fmt"
 	"go/types"
+	"sync"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/callcheck"
 	"github.com/versatile-sh/vxc/lint/typed/native/ir"
@@ -12,11 +13,13 @@ import (
 // Analyzer reports what staticcheck's SA1028 reports, from the call sites callcheck.Sites collects.
 var Analyzer = callcheck.New("SA1028", "'sort.Slice' can only be used on slices", rules)
 
-var rules = map[string]callcheck.Check{
-	"sort.Slice":         check,
-	"sort.SliceIsSorted": check,
-	"sort.SliceStable":   check,
-}
+var rules = sync.OnceValue(func() map[string]callcheck.Check {
+	return map[string]callcheck.Check{
+		"sort.Slice":         check,
+		"sort.SliceIsSorted": check,
+		"sort.SliceStable":   check,
+	}
+})
 
 func check(call *callcheck.Call) {
 	c := call.Instr.Common().StaticCallee()

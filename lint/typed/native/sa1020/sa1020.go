@@ -6,6 +6,7 @@ import (
 	"net"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/callcheck"
 )
@@ -13,10 +14,12 @@ import (
 // Analyzer reports what staticcheck's SA1020 reports, from the call sites callcheck.Sites collects.
 var Analyzer = callcheck.New("SA1020", "Using an invalid host:port pair with a 'net.Listen'-related function", checkListenAddressRules)
 
-var checkListenAddressRules = map[string]callcheck.Check{
-	"net/http.ListenAndServe":    checkValidHostPort(0),
-	"net/http.ListenAndServeTLS": checkValidHostPort(0),
-}
+var checkListenAddressRules = sync.OnceValue(func() map[string]callcheck.Check {
+	return map[string]callcheck.Check{
+		"net/http.ListenAndServe":    checkValidHostPort(0),
+		"net/http.ListenAndServeTLS": checkValidHostPort(0),
+	}
+})
 
 func checkValidHostPort(arg int) callcheck.Check {
 	return func(call *callcheck.Call) {

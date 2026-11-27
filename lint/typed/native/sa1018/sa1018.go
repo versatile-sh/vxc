@@ -4,6 +4,7 @@ package sa1018
 import (
 	"fmt"
 	"go/constant"
+	"sync"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/callcheck"
 	"github.com/versatile-sh/vxc/lint/typed/native/ir"
@@ -12,10 +13,12 @@ import (
 // Analyzer reports what staticcheck's SA1018 reports, from the call sites callcheck.Sites collects.
 var Analyzer = callcheck.New("SA1018", "'strings.Replace' called with 'n == 0', which does nothing", rules)
 
-var rules = map[string]callcheck.Check{
-	"strings.Replace": check("strings.Replace", 3),
-	"bytes.Replace":   check("bytes.Replace", 3),
-}
+var rules = sync.OnceValue(func() map[string]callcheck.Check {
+	return map[string]callcheck.Check{
+		"strings.Replace": check("strings.Replace", 3),
+		"bytes.Replace":   check("bytes.Replace", 3),
+	}
+})
 
 func check(name string, arg int) callcheck.Check {
 	return func(call *callcheck.Call) {

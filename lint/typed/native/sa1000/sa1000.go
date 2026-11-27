@@ -4,6 +4,7 @@ package sa1000
 import (
 	"go/constant"
 	"regexp"
+	"sync"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/callcheck"
 )
@@ -11,13 +12,15 @@ import (
 // Analyzer reports what staticcheck's SA1000 reports, from the call sites callcheck.Sites collects.
 var Analyzer = callcheck.New("SA1000", "Invalid regular expression", rules)
 
-var rules = map[string]callcheck.Check{
-	"regexp.MustCompile": check,
-	"regexp.Compile":     check,
-	"regexp.Match":       check,
-	"regexp.MatchReader": check,
-	"regexp.MatchString": check,
-}
+var rules = sync.OnceValue(func() map[string]callcheck.Check {
+	return map[string]callcheck.Check{
+		"regexp.MustCompile": check,
+		"regexp.Compile":     check,
+		"regexp.Match":       check,
+		"regexp.MatchReader": check,
+		"regexp.MatchString": check,
+	}
+})
 
 func check(call *callcheck.Call) {
 	arg := call.Args[0]
