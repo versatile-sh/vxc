@@ -33,14 +33,14 @@ func marshalCheck(argN int, meths ...string) callcheck.Check {
 	return func(call *callcheck.Call) {
 		arg := call.Args[argN]
 		T := arg.Value.Value.Type()
-		Ts, ok := typeutil.Dereference(T).Underlying().(*types.Struct)
+		st, ok := typeutil.Dereference(T).Underlying().(*types.Struct)
 		if !ok {
 			return
 		}
-		if Ts.NumFields() == 0 {
+		if st.NumFields() == 0 {
 			return
 		}
-		fields := typeutil.FlattenFields(Ts)
+		fields := typeutil.FlattenFields(st)
 		for _, field := range fields {
 			if field.Var.Exported() {
 				return

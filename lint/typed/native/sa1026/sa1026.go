@@ -2,6 +2,7 @@
 package sa1026
 
 import (
+	"errors"
 	"fmt"
 	"go/types"
 
@@ -40,20 +41,22 @@ func checkXML(call *callcheck.Call) {
 	arg := call.Args[0]
 	T := arg.Value.Value.Type()
 	if err := fakexml.Marshal(T); err != nil {
-		switch err := err.(type) {
-		case *fakexml.UnsupportedTypeError:
-			typ := types.TypeString(err.Type, types.RelativeTo(call.Parent.Pkg.Pkg))
-			if err.Path == "x" {
+		var unsupported *fakexml.UnsupportedTypeError
+		var cyclic *fakexml.CyclicTypeError
+		switch {
+		case errors.As(err, &unsupported):
+			typ := types.TypeString(unsupported.Type, types.RelativeTo(call.Parent.Pkg.Pkg))
+			if unsupported.Path == "x" {
 				arg.Invalid(fmt.Sprintf("trying to marshal unsupported type %s", typ))
 			} else {
-				arg.Invalid(fmt.Sprintf("trying to marshal unsupported type %s, via %s", typ, err.Path))
+				arg.Invalid(fmt.Sprintf("trying to marshal unsupported type %s, via %s", typ, unsupported.Path))
 			}
-		case *fakexml.CyclicTypeError:
-			typ := types.TypeString(err.Type, types.RelativeTo(call.Parent.Pkg.Pkg))
-			if err.Path == "x" {
+		case errors.As(err, &cyclic):
+			typ := types.TypeString(cyclic.Type, types.RelativeTo(call.Parent.Pkg.Pkg))
+			if cyclic.Path == "x" {
 				arg.Invalid(fmt.Sprintf("trying to marshal cyclic type %s", typ))
 			} else {
-				arg.Invalid(fmt.Sprintf("trying to marshal cyclic type %s, via %s", typ, err.Path))
+				arg.Invalid(fmt.Sprintf("trying to marshal cyclic type %s, via %s", typ, cyclic.Path))
 			}
 		}
 	}
