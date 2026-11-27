@@ -269,6 +269,13 @@ func (p *Pipeline) proved(c *Checker, src []byte) bool {
 	return c.cleanOf(src, p.GoFmt != nil && p.GoFmt.Simplify)
 }
 
+func (p *Pipeline) importsNative(c *Checker, src []byte, fragment bool) ([]byte, bool) {
+	if !p.TokenCheck || p.Exact || fragment {
+		return nil, false
+	}
+	return c.ImportsFormat(src, p.GoImports.LocalPrefix, p.GoImports.FormatOnly)
+}
+
 func (p *Pipeline) gofmtProved(c *Checker, src []byte, fragment bool) bool {
 	if !p.TokenCheck || p.Exact || fragment || p.GoFumpt == nil || len(p.GoFmt.Rules) > 0 {
 		return false
@@ -372,13 +379,17 @@ func (p *Pipeline) chain(ctx context.Context, c *Checker, filename string, src [
 			tree = p.parseTree(c, filename, data)
 		}
 		if tree == nil || !p.importsClean(ctx, filename, tree) {
-			opt := &goimports.Options{LocalPrefix: p.GoImports.LocalPrefix, FormatOnly: p.GoImports.FormatOnly, Fragment: true, Comments: true, TabIndent: true, TabWidth: 8}
-			next, err := goimports.Process(ctx, filename, data, opt, p.Source, p.Project.Env.GOROOT)
-			if err = p.soften(warns, "goimports", filename, data, err); err != nil {
-				return nil, err
-			}
-			if next != nil {
-				data = next
+			if out, ok := p.importsNative(c, data, fragment); ok {
+				data = out
+			} else {
+				opt := &goimports.Options{LocalPrefix: p.GoImports.LocalPrefix, FormatOnly: p.GoImports.FormatOnly, Fragment: true, Comments: true, TabIndent: true, TabWidth: 8}
+				next, err := goimports.Process(ctx, filename, data, opt, p.Source, p.Project.Env.GOROOT)
+				if err = p.soften(warns, "goimports", filename, data, err); err != nil {
+					return nil, err
+				}
+				if next != nil {
+					data = next
+				}
 			}
 			tree, printed = nil, !p.Exact
 		}

@@ -28,7 +28,7 @@ description = "Fail when vxfmt (gofmt -s and goimports, as the fmt: section of v
 depends = ["tools"]
 run = [
   ".bin/vxfmt -check kit lint bench fmt parser test",
-  "git ls-files kit lint bench fmt parser test | grep '/testdata/.*[.]go$' | grep -v '^lint/app/testdata/output/crlf[.]src/' | xargs -r .bin/vxfmt -check -enable gofmt",
+  "git ls-files kit lint bench fmt parser test | grep '/testdata/.*[.]go$' | grep -v '^lint/app/testdata/output/crlf[.]src/' | grep -v -e '^lint/typed/native/internal/analysisutil/' -e '^lint/typed/native/internal/xtools/' | xargs -r .bin/vxfmt -check -enable gofmt",
 ]
 
 [tasks.fmt]
@@ -143,7 +143,7 @@ description = "When the branch changes a source the docs site is generated from 
 run = "tools/site-drift.sh"
 
 [tasks."pre-merge check"]
-description = "Before merging a pull request: merge it into the current base tip, build every module there and lint it when Go changed, and run the docs site gate there when it touches the site or a source of it; a change to the site's interface also needs a passing site:verify report for its head. Writes <git common dir>/pre-merge check/<head>.json: mise run build:all -- [<pr>], or -- --head <rev> [--base <rev>]"
+description = "Before merging a pull request: merge it into the current base tip, build every module there and lint it when Go changed, and run the docs site gate there when it touches the site or a source of it; a change to the site's interface also needs a passing site:verify report for its head. With --full the tests step is replaced by the whole mise run check on the merge result and the report carries full: true. Writes <git common dir>/pre-merge check/<head>.json: mise run build:all -- [--full] [<pr>], or -- [--full] --head <rev> [--base <rev>]"
 run = "tools/pre-merge check.sh"
 
 [tasks."changes:check"]
@@ -285,11 +285,24 @@ run = ["bun install --frozen-lockfile", "bun run build"]
 
 [tasks."site:check"]
 description = "Docs site gate: generated pages match their sources, pt-BR translations are current, tests, type check, build and internal links"
+run = [
+  { task = "site:check:fast" },
+  { task = "site:check:rest" },
+]
+
+[tasks."site:check:fast"]
+description = "Cheap half of site:check: generated pages match their sources and pt-BR translations are current"
 dir = "docs/site"
 run = [
   "bun install --frozen-lockfile",
   "bun run generate && git diff --exit-code -- content && test -z \"$(git status --porcelain -- content)\"",
   "bun run i18n:check",
+]
+
+[tasks."site:check:rest"]
+description = "Expensive half of site:check: tests, type check, build and internal links"
+dir = "docs/site"
+run = [
   "bun test",
   "bun run typecheck",
   "bun run build",

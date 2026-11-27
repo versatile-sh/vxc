@@ -15,7 +15,7 @@ import (
 func Tools(root string, bins map[string]string, env []string) []Tool {
 	vxlintBin := bins["vxlint"]
 	return []Tool{
-		{Name: "vxlint", Self: Vxlint(env, vxlintBin), Peers: []Side{GolangciLint(env), Vlint(env)}, Divergences: filepath.Join(root, "lint", "DIVERGENCES.md")},
+		{Name: "vxlint", Self: Vxlint(env, vxlintBin), Peers: []Side{GolangciLint(env), Vlint(env), Revive(env)}, Divergences: filepath.Join(root, "lint", "DIVERGENCES.md")},
 		{Name: "vxfmt", Self: Vxfmt(env, bins["vxfmt"]), SelfPerPeer: true, Divergences: filepath.Join(root, "fmt", "DIVERGENCES.md"), Peers: []Side{
 			Formatter(env, "gofmt", "gofmt", Pinned("go")),
 			Formatter(env, "gofmt-s", "gofmt", Pinned("go"), "-s"),
@@ -37,7 +37,6 @@ var Pending = map[string][]string{}
 // NotPeers names, per tool, the tools that look like peers but are not, with the reason; the report lists them.
 var NotPeers = map[string]map[string]string{
 	"vxlint": {
-		"revive":      "doc-comment ports go-lint's comment rule, not revive's exported rule; vxlint migrate maps revive to it only as partial",
 		"staticcheck": "ST1000, ST1020, ST1021 and ST1022 check doc comment wording, a different rule; vxlint migrate maps them only as partial",
 	},
 }
