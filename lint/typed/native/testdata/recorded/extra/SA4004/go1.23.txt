@@ -20,6 +20,7 @@ SA4004 shapes/shapes.go:51:3..589: "the surrounding loop is unconditionally term
 SA4004 shapes/shapes.go:61:3..690: "the surrounding loop is unconditionally terminated" category="" url=""
 SA4004 shapes/shapes.go:66:3..727: "the surrounding loop is unconditionally terminated" category="" url=""
 SA4004 shapes/shapes.go:89:4..979: "the surrounding loop is unconditionally terminated" category="" url=""
+SA4008 shapes/shapes.go:58:14..658: "variable in loop condition never changes" category="" url=""
 SA9003 shapes/shapes.go:103:3..1114: "empty branch" category="" url=""
 SA9003 shapes/shapes.go:113:4..1231: "empty branch" category="" url=""
 SA9003 shapes/shapes.go:113:4..1231: "empty branch" category="" url=""

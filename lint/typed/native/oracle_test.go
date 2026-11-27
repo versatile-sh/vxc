@@ -304,14 +304,18 @@ type line struct {
 	n    int
 }
 
-func expectations(t *testing.T, dir string) map[line][]expectation {
+func expectations(t *testing.T, dir, check string) map[line][]expectation {
 	t.Helper()
 	out := map[line][]expectation{}
+	ctx := build.Default
+	if env, ok := platformBound[strings.ToUpper(check)]; ok && env[0] == "GOARCH" {
+		ctx.GOARCH = env[1]
+	}
 	err := filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() || filepath.Ext(path) != ".go" {
 			return err
 		}
-		if built, err := build.Default.MatchFile(filepath.Dir(path), filepath.Base(path)); err != nil || !built {
+		if built, err := ctx.MatchFile(filepath.Dir(path), filepath.Base(path)); err != nil || !built {
 			return err
 		}
 		src, err := os.ReadFile(path)
@@ -349,7 +353,7 @@ func expectations(t *testing.T, dir string) map[line][]expectation {
 
 func annotated(t *testing.T, dir, check string, res typed.Result) {
 	t.Helper()
-	want := expectations(t, dir)
+	want := expectations(t, dir, check)
 	for _, f := range res.Findings {
 		if f.Rule != check || strings.HasPrefix(f.Message, check+"(related information): ") {
 			continue
@@ -522,6 +526,30 @@ var (
 	anyGoBuild    = regexp.MustCompile(`(?:/[^/\s"]+)*/go-build/`)
 )
 
+var userDirs = sync.OnceValue(func() *strings.Replacer {
+	type dir struct{ name, path string }
+	var dirs []dir
+	for _, d := range []struct {
+		name string
+		get  func() (string, error)
+	}{
+		{"$TMPDIR", func() (string, error) { return os.TempDir(), nil }},
+		{"$CACHE", os.UserCacheDir},
+		{"$CONFIG", os.UserConfigDir},
+		{"$HOME", os.UserHomeDir},
+	} {
+		if p, err := d.get(); err == nil && p != "" {
+			dirs = append(dirs, dir{d.name, p})
+		}
+	}
+	slices.SortStableFunc(dirs, func(a, b dir) int { return len(b.path) - len(a.path) })
+	var pairs []string
+	for _, d := range dirs {
+		pairs = append(pairs, "directory, for example "+d.path+`"`, "directory, for example "+d.name+`"`)
+	}
+	return strings.NewReplacer(pairs...)
+})
+
 func machineIndependent(s, dir string) string {
 	return withoutCache(s, dir, goCache())
 }
@@ -531,7 +559,7 @@ func withoutCache(s, dir, cache string) string {
 	if cache != string(filepath.Separator) {
 		s = strings.ReplaceAll(s, cache, "go-build/")
 	}
-	return anyGoBuild.ReplaceAllString(anyTempModule.ReplaceAllString(s, ""), "go-build/")
+	return userDirs().Replace(anyGoBuild.ReplaceAllString(anyTempModule.ReplaceAllString(s, ""), "go-build/"))
 }
 
 func (f fixture) compare(t *testing.T, pairs []pair) map[string]*verdict {
@@ -542,7 +570,7 @@ func (f fixture) compare(t *testing.T, pairs []pair) map[string]*verdict {
 func (f fixture) compareAs(t *testing.T, pairs []pair, annotate bool) map[string]*verdict {
 	t.Helper()
 	dir := f.module(t)
-	verdicts, res := compare(t, dir, loader(dir), pairs)
+	verdicts, res := compare(t, dir, f.loader(dir), pairs)
 	if annotate && slices.ContainsFunc(pairs, func(p pair) bool { return p.want == hosted[f.check] }) {
 		annotated(t, dir, f.check, res)
 	}
@@ -699,6 +727,15 @@ func TestTheOracleCatchesAWrongCheck(t *testing.T) {
 			t.Logf("%d diagnostics compared, %d differences, first: %.160s", v.compared, len(v.diffs), strings.Join(v.diffs[:min(1, len(v.diffs))], ""))
 		})
 	}
+}
+
+var platformBound = map[string][2]string{"SA1027": {"GOARCH", "386"}}
+
+func (f fixture) loader(dir string) typed.Loader {
+	if env, ok := platformBound[strings.ToUpper(f.check)]; ok {
+		return typed.GoList{Environ: append(os.Environ(), env[0]+"="+env[1])}
+	}
+	return loader(dir)
 }
 
 func TestRecordedPositionsDoNotDependOnTheBuildCacheName(t *testing.T) {

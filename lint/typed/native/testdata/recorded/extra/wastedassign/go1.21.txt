@@ -1,5 +1,6 @@
 QF1011 loops/loops.go:21:8..280: "could omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [loops/loops.go:21:8..280 -> ""]
 QF1011 loops/loops.go:22:8..295: "could omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [loops/loops.go:22:8..295 -> ""]
+SA4006 loops/loops.go:6:3..101: "this value of v is never used" category="" url=""
 ST1000 loops/loops.go:1:1..13: "at least one file in a package should have a package comment" category="" url=""
 ST1023 loops/loops.go:21:8..280: "should omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [loops/loops.go:21:8..280 -> ""]
 ST1023 loops/loops.go:22:8..295: "should omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [loops/loops.go:22:8..295 -> ""]

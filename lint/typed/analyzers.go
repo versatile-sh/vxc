@@ -80,7 +80,7 @@ func registry() map[string]Analyzer {
 func ported(opts Options) ([]Analyzer, string) {
 	out, salt := slices.Clone(opts.Analyzers), opts.Settings
 	for i, a := range out {
-		if a.Native != nil && opts.Levers.Native && !slices.Contains(opts.Hosted, a.Name) {
+		if a.Native != nil && opts.Levers.Native && !slices.Contains(opts.Hosted, a.Name) && (opts.Levers.NativeIR || !slices.Contains(native.AwaitingFlip, a.Name)) {
 			out[i].Analyzer = a.Native
 			salt += ";native:" + a.Name
 		}

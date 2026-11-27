@@ -1,0 +1,8 @@
+SA4023 CheckTypedNilInterface/generics.go:19:5..307: "this comparison is never true" category="" url="" related CheckTypedNilInterface/generics.go:18:20..284 "the lhs of the comparison gets its value from here and has a concrete type"
+SA4023 CheckTypedNilInterface/generics.go:42:6..800: "this comparison is never true" category="" url="" related CheckTypedNilInterface/generics.go:42:6..793 "the lhs of the comparison is the 1st return value of this function call" related CheckTypedNilInterface/generics.go:29:6..0 "example.com/CheckTypedNilInterface.tpgen4 never returns a nil interface value"
+SA9003 CheckTypedNilInterface/generics.go:13:2..142: "empty branch" category="" url=""
+SA9003 CheckTypedNilInterface/generics.go:19:2..307: "empty branch" category="" url=""
+SA9003 CheckTypedNilInterface/generics.go:8:2..91: "empty branch" category="" url=""
+ST1000 CheckTypedNilInterface/generics.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+nlreturn CheckTypedNilInterface/generics.go:26:2..0: "return with no blank line before" category="" url="" fix "" [CheckTypedNilInterface/generics.go:26:2..487 -> "\n"]
+nlreturn CheckTypedNilInterface/generics.go:31:2..0: "return with no blank line before" category="" url="" fix "" [CheckTypedNilInterface/generics.go:31:2..570 -> "\n"]

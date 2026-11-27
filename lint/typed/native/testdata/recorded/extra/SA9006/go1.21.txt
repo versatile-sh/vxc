@@ -1,3 +1,7 @@
+SA4006 shapes/shapes.go:27:2..504: "this value of u8 is never used" category="" url=""
+SA4006 shapes/shapes.go:28:2..516: "this value of i16 is never used" category="" url=""
+SA4006 shapes/shapes.go:29:2..525: "this value of s is never used" category="" url=""
+SA4006 shapes/shapes.go:30:2..538: "this value of a is never used" category="" url=""
 SA9006 shapes/shapes.go:10:6..261: "shifting 8-bit value by 8 bits will always clear it" category="" url=""
 SA9006 shapes/shapes.go:11:6..276: "shifting 16-bit value by 16 bits will always clear it" category="" url=""
 SA9006 shapes/shapes.go:12:6..293: "shifting 16-bit value by 16 bits will always clear it" category="" url=""

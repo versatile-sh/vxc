@@ -1,3 +1,8 @@
+SA4023 c/c.go:33:5..540: "this comparison is never true" category="" url="" related c/c.go:32:4..517 "the lhs of the comparison gets its value from here and has a concrete type"
+SA4023 c/c.go:51:5..856: "this comparison is never true" category="" url="" related c/c.go:50:46..833 "the lhs of the comparison gets its value from here and has a concrete type"
+SA4031 a/a.go:164:5..2894: "this nil check is never true" category="" url="" related a/a.go:163:8..2880 "this is the value of s0"
+SA4031 a/a.go:73:5..1489: "this nil check is never true" category="" url="" related a/a.go:72:8..1475 "this is the value of ch"
+SA4031 a/a.go:76:5..1568: "this nil check is always true" category="" url="" related a/a.go:72:8..1475 "this is the value of ch"
 ST1000 a/a.go:1:1..9: "at least one file in a package should have a package comment" category="" url=""
 ST1000 b/b.go:1:1..9: "at least one file in a package should have a package comment" category="" url=""
 ST1000 c/c.go:1:1..9: "at least one file in a package should have a package comment" category="" url=""
