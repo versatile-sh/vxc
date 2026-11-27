@@ -99,7 +99,7 @@ func commentWithin(f *vx.File, lo, hi uint32) bool {
 		}
 		return 1
 	})
-	return i < len(f.Comments) && f.TokEnd[f.Comments[i]] < hi
+	return i < len(f.Comments) && f.TokEnd[f.Comments[i]] <= hi
 }
 
 func storeLayoutClean(f *vx.File, localPrefix string) bool {

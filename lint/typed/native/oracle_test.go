@@ -405,6 +405,7 @@ var variants = []variant{
 	{"blank-asserts-verbose", map[string]map[string]any{"errcheck": {"check-blank": true, "check-type-assertions": true, "verbose": true}}},
 	{"no-default-exclusions", map[string]map[string]any{"errcheck": {"check-blank": true, "disable-default-exclusions": true}}},
 	{"exclude-functions", map[string]map[string]any{"errcheck": {"check-blank": true, "exclude-functions": []any{"main.a", "(main.ErrorMakerInterface).MakeNilError", "custom_excludes.ErrorMakerInterface.MakeNilError", "(*os.File).Close", "os.Remove", "fmt.Fprintf(*bytes.Buffer)", "io.Copy(os.Stdout)"}}}},
+	{"unqueryvet-options", map[string]map[string]any{"unqueryvet": {"check-n1": true, "check-sql-injection": true, "check-tx-leaks": true, "allowed-patterns": []any{`(?i)SELECT \* FROM audit\..*`}, "ignored-functions": []any{"Query"}}}},
 	{"varnamelen-options", map[string]map[string]any{"varnamelen": {"check-receiver": true, "check-return": true, "check-type-param": true, "ignore-names": []any{"err", "x"}, "ignore-decls": []any{"ok bool"}, "max-distance": 2, "min-name-length": 2, "ignore-type-assert-ok": true, "ignore-map-index-ok": true, "ignore-chan-recv-ok": true}}},
 }
 
@@ -544,7 +545,14 @@ var userDirs = sync.OnceValue(func() *strings.Replacer {
 })
 
 func machineIndependent(s, dir string) string {
+	return withoutCache(s, dir, goCache())
+}
+
+func withoutCache(s, dir, cache string) string {
 	s = strings.ReplaceAll(s, dir+string(filepath.Separator), "")
+	if cache != string(filepath.Separator) {
+		s = strings.ReplaceAll(s, cache, "go-build/")
+	}
 	return userDirs().Replace(anyGoBuild.ReplaceAllString(anyTempModule.ReplaceAllString(s, ""), "go-build/"))
 }
 
@@ -722,4 +730,15 @@ func (f fixture) loader(dir string) typed.Loader {
 		return typed.GoList{Environ: append(os.Environ(), env[0]+"="+env[1])}
 	}
 	return loader(dir)
+}
+
+func TestRecordedPositionsDoNotDependOnTheBuildCacheName(t *testing.T) {
+	const line = `ST1000 %s/60/60047a4d-d:5:1..5:12: "at least one file"`
+	want := fmt.Sprintf(line, "go-build")
+	for _, cache := range []string{"/home/user/.cache/go-build/", "/work/gocache/", "/x/y/vxc-cache-123/"} {
+		got := withoutCache(fmt.Sprintf(line, strings.TrimSuffix(cache, "/")), "/mod", cache)
+		if got != want {
+			t.Errorf("cache %q: got %q, want %q", cache, got, want)
+		}
+	}
 }
