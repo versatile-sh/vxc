@@ -387,6 +387,21 @@ errcheck ossetenv/nottestfiles/nottestfiles_test.go:64:12..0: "Error return valu
 errcheck ossetenv/nottestfiles/nottestfiles_test.go:70:12..0: "Error return value of `os.Setenv` is not checked" category="" url=""
 errcheck ossetenv/nottestfiles/nottestfiles_test.go:75:17..0: "Error return value of `os.Setenv` is not checked" category="" url=""
 errcheck ostempdir/disable/disable_test.go:106:5..0: "Error return value is not checked" category="" url=""
+nlreturn contextbackground/disable/disable_test.go:26:2..0: "return with no blank line before" category="" url="" fix "" [contextbackground/disable/disable_test.go:26:2..313 -> "\n"]
+nlreturn contexttodo/disable/disable_test.go:26:2..0: "return with no blank line before" category="" url="" fix "" [contexttodo/disable/disable_test.go:26:2..295 -> "\n"]
+nlreturn oschdir/basic/basic_test.go:27:2..0: "return with no blank line before" category="" url="" fix "" [oschdir/basic/basic_test.go:27:2..485 -> "\n"]
+nlreturn oschdir/dot/dot_test.go:27:2..0: "return with no blank line before" category="" url="" fix "" [oschdir/dot/dot_test.go:27:2..476 -> "\n"]
+nlreturn oschdir/nottestfiles/nottestfiles.go:27:2..0: "return with no blank line before" category="" url="" fix "" [oschdir/nottestfiles/nottestfiles.go:27:2..485 -> "\n"]
+nlreturn oscreatetemp/basic/basic_test.go:24:2..0: "return with no blank line before" category="" url="" fix "" [oscreatetemp/basic/basic_test.go:24:2..613 -> "\n"]
+nlreturn oscreatetemp/dot/dot_test.go:24:2..0: "return with no blank line before" category="" url="" fix "" [oscreatetemp/dot/dot_test.go:24:2..604 -> "\n"]
+nlreturn oscreatetemp/nottestfiles/nottestfiles_test.go:24:2..0: "return with no blank line before" category="" url="" fix "" [oscreatetemp/nottestfiles/nottestfiles_test.go:24:2..620 -> "\n"]
+nlreturn osmkdirtemp/basic/basic_test.go:26:2..0: "return with no blank line before" category="" url="" fix "" [osmkdirtemp/basic/basic_test.go:26:2..517 -> "\n"]
+nlreturn osmkdirtemp/dot/dot_test.go:26:2..0: "return with no blank line before" category="" url="" fix "" [osmkdirtemp/dot/dot_test.go:26:2..508 -> "\n"]
+nlreturn osmkdirtemp/nottestfiles/nottestfiles_test.go:26:2..0: "return with no blank line before" category="" url="" fix "" [osmkdirtemp/nottestfiles/nottestfiles_test.go:26:2..524 -> "\n"]
+nlreturn ossetenv/basic/basic_test.go:26:2..0: "return with no blank line before" category="" url="" fix "" [ossetenv/basic/basic_test.go:26:2..513 -> "\n"]
+nlreturn ossetenv/dot/dot_test.go:26:2..0: "return with no blank line before" category="" url="" fix "" [ossetenv/dot/dot_test.go:26:2..504 -> "\n"]
+nlreturn ossetenv/nottestfiles/nottestfiles_test.go:26:2..0: "return with no blank line before" category="" url="" fix "" [ossetenv/nottestfiles/nottestfiles_test.go:26:2..520 -> "\n"]
+nlreturn ostempdir/disable/disable_test.go:26:2..0: "return with no blank line before" category="" url="" fix "" [ostempdir/disable/disable_test.go:26:2..284 -> "\n"]
 thelper contextbackground/disable/disable_test.go:109:6..0: "test helper function should start from t.Helper()" category="" url=""
 thelper contextbackground/disable/disable_test.go:13:9..0: "test helper function should start from t.Helper()" category="" url=""
 thelper contextbackground/disable/disable_test.go:18:6..0: "test helper function should start from t.Helper()" category="" url=""

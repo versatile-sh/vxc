@@ -1,3 +1,4 @@
+// Package usetesting reports uses of os and context functions that the testing package replaces, as the hosted usetesting does.
 package usetesting
 
 import (

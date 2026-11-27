@@ -1,3 +1,4 @@
+// Package thelper reports test helpers that do not call t.Helper and misuse the testing parameter names, as the hosted thelper does.
 package thelper
 
 import (

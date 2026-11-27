@@ -14,17 +14,19 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/check"
+
+	"github.com/versatile-sh/vxc/lint/rule"
 )
 
 // Analyzer reports x & 0, x | 0 and x ^ 0 on integers, the 0 written as a literal or as a constant of this package
 // declared alone as iota.
-var Analyzer = &analysis.Analyzer{
+var Analyzer = rule.Typed{
 	Name:     "SA4016",
 	Doc:      "Certain bitwise operations, such as x ^ 0, do not do anything useful",
 	URL:      "https://staticcheck.dev/docs/checks/#SA4016",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      run,
-}
+}.Analyzer()
 
 func isIota(obj types.Object) bool {
 	if obj.Name() != "iota" {
@@ -48,11 +50,11 @@ func integers(t types.Type) bool {
 	return true
 }
 
-func run(pass *analysis.Pass) (any, error) {
+func run(pass *rule.Pass) error {
 	info := pass.TypesInfo
-	r := check.NewReporter(pass)
+	r := check.NewReporter(pass.Analysis())
 	render := func(n ast.Node) string { return check.Render(pass.Fset, n) }
-	pass.ResultOf[inspect.Analyzer].(*inspector.Inspector).Preorder([]ast.Node{(*ast.BinaryExpr)(nil)}, func(node ast.Node) {
+	pass.Result(inspect.Analyzer).(*inspector.Inspector).Preorder([]ast.Node{(*ast.BinaryExpr)(nil)}, func(node ast.Node) {
 		binop := node.(*ast.BinaryExpr)
 		switch binop.Op {
 		case token.AND, token.OR, token.XOR:
@@ -75,7 +77,7 @@ func run(pass *analysis.Pass) (any, error) {
 			if v, _ := constant.Int64Val(obj.Val()); v != 0 {
 				return
 			}
-			path, _ := astutil.PathEnclosingInterval(check.File(pass, obj.Pos()), obj.Pos(), obj.Pos())
+			path, _ := astutil.PathEnclosingInterval(check.File(pass.Analysis(), obj.Pos()), obj.Pos(), obj.Pos())
 			if len(path) < 2 {
 				return
 			}
@@ -102,5 +104,5 @@ func run(pass *analysis.Pass) (any, error) {
 			}
 		}
 	})
-	return nil, nil
+	return nil
 }

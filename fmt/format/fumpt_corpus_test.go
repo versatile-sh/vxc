@@ -127,8 +127,10 @@ func (c *Checker) missReason(src []byte, o gofumpt.Options) string {
 		return "file: comments"
 	}
 	for id, k := range f.Kind {
-		if int(k) < len(fumptRules) && fumptRules[k] != nil && fumptRules[k](&r, vx.NodeID(id)) {
-			return "rule: " + k.String()
+		for _, rule := range fumptByKind[k] {
+			if rule.fire(&r, vx.NodeID(id)) {
+				return "rule: " + rule.name
+			}
 		}
 	}
 	if r.unsure {

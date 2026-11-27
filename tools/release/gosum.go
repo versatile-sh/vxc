@@ -1,4 +1,5 @@
-// Command gosum prints the go.sum lines of a module directory as the Go proxy would serve it at a version: gosum <module path> <version> <dir>.
+// Command gosum prints the go.sum lines of a module directory as the Go proxy would serve it at a version: gosum <module path> <version> <dir> <repository root>.
+// A module without its own LICENSE gets the root one, as the go command does when it zips a subdirectory module.
 package main
 
 import (
@@ -14,9 +15,15 @@ import (
 )
 
 func main() {
-	path, version, dir := os.Args[1], os.Args[2], os.Args[3]
+	path, version, dir, root := os.Args[1], os.Args[2], os.Args[3], os.Args[4]
+	zipDir, err := withLicense(dir, root)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	defer os.RemoveAll(zipDir)
 	var buf bytes.Buffer
-	if err := zip.CreateFromDir(&buf, module.Version{Path: path, Version: version}, dir); err != nil {
+	if err := zip.CreateFromDir(&buf, module.Version{Path: path, Version: version}, zipDir); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
@@ -37,4 +44,22 @@ func main() {
 		os.Exit(1)
 	}
 	fmt.Printf("%s %s %s\n%s %s/go.mod %s\n", path, version, zipSum, path, version, modSum)
+}
+
+func withLicense(dir, root string) (string, error) {
+	tmp, err := os.MkdirTemp("", "gosum-tree-")
+	if err != nil {
+		return "", err
+	}
+	if err := os.CopyFS(tmp, os.DirFS(dir)); err != nil {
+		return "", err
+	}
+	if _, err := os.Stat(filepath.Join(dir, "LICENSE")); err == nil {
+		return tmp, nil
+	}
+	lic, err := os.ReadFile(filepath.Join(root, "LICENSE"))
+	if err != nil {
+		return tmp, nil
+	}
+	return tmp, os.WriteFile(filepath.Join(tmp, "LICENSE"), lic, 0o644)
 }

@@ -185,19 +185,20 @@ func TestWatchdogRejectsABadStall(t *testing.T) {
 func TestManifestRecordsTheRunWithoutSecrets(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "out")
 	env := map[string]string{"VXC_DEBUG": "counters", "VXC_DEBUG_DIR": dir}
-	t.Setenv("GOPROXY", "https://user:pass@proxy.example/mod,direct")
-	t.Setenv("GOAUTH", "netrc")
-	t.Setenv("VXC_API_TOKEN", "abc")
-	t.Setenv("HOME_SECRET", "abc")
+	const secret, password, goauth = "vxc-test-secret-Q7", "vxc-test-pw-Q7", "vxc-test-goauth-Q7"
+	t.Setenv("GOPROXY", "https://user:"+password+"@proxy.example/mod,direct")
+	t.Setenv("GOAUTH", goauth)
+	t.Setenv("VXC_API_TOKEN", secret)
+	t.Setenv("HOME_SECRET", secret)
 	stop := Begin(environ(env), &bytes.Buffer{})
 	RecordConfig("vxc.yml", map[string]int{"max_same": 3})
-	RecordConfig("vxtest flags", map[string]string{"remote": "https://u:pass@cache.example/x"})
+	RecordConfig("vxtest flags", map[string]string{"remote": "https://u:" + password + "@cache.example/x"})
 	stop()
 	b, err := os.ReadFile(filepath.Join(dir, "manifest.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(b), "pass") || strings.Contains(string(b), "abc") || strings.Contains(string(b), "netrc") {
+	if strings.Contains(string(b), password) || strings.Contains(string(b), secret) || strings.Contains(string(b), goauth) {
 		t.Errorf("manifest leaks a secret:\n%s", b)
 	}
 	var m Manifest

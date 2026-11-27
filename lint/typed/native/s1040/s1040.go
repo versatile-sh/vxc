@@ -11,21 +11,23 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/check"
+
+	"github.com/versatile-sh/vxc/lint/rule"
 )
 
 // Analyzer reports x.(T) when T is an interface type identical to the type of x, outside generated files.
-var Analyzer = &analysis.Analyzer{
+var Analyzer = rule.Typed{
 	Name:     "S1040",
 	Doc:      "Type assertion to current type",
 	URL:      "https://staticcheck.dev/docs/checks/#S1040",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      run,
-}
+}.Analyzer()
 
-func run(pass *analysis.Pass) (any, error) {
+func run(pass *rule.Pass) error {
 	info := pass.TypesInfo
-	r := check.NewReporter(pass)
-	pass.ResultOf[inspect.Analyzer].(*inspector.Inspector).Preorder([]ast.Node{(*ast.TypeAssertExpr)(nil)}, func(n ast.Node) {
+	r := check.NewReporter(pass.Analysis())
+	pass.Result(inspect.Analyzer).(*inspector.Inspector).Preorder([]ast.Node{(*ast.TypeAssertExpr)(nil)}, func(n ast.Node) {
 		expr := n.(*ast.TypeAssertExpr)
 		if expr.Type == nil {
 			return
@@ -36,5 +38,5 @@ func run(pass *analysis.Pass) (any, error) {
 		}
 		r.ReportHandwritten(expr, fmt.Sprintf("type assertion to the same type: %s already has type %s", check.Render(pass.Fset, expr.X), check.Render(pass.Fset, expr.Type)))
 	})
-	return nil, nil
+	return nil
 }

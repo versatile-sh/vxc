@@ -3,4 +3,7 @@ S1000 CheckSingleCaseSelect/single-case-select.go:24:3..307: "should use a simpl
 S1000 CheckSingleCaseSelect/single-case-select.go:5:2..49: "should use a simple channel send/receive instead of select with a single case" category="" url=""
 S1000 CheckSingleCaseSelect/single-case-select.go:9:2..204: "should use for range instead of for { select {} }" category="" url=""
 ST1000 CheckSingleCaseSelect/single-case-select.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+nilness CheckSingleCaseSelect/single-case-select.go:11:8..0: "receive from nil channel" category="nilderef" url=""
+nilness CheckSingleCaseSelect/single-case-select.go:18:13..0: "receive from nil channel" category="nilderef" url=""
+nilness CheckSingleCaseSelect/single-case-select.go:6:7..0: "receive from nil channel" category="nilderef" url=""
 varnamelen CheckSingleCaseSelect/single-case-select.go:4:6..0: "variable name 'ch' is too short for the scope of its usage" category="" url=""

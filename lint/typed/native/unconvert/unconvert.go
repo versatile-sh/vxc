@@ -1,3 +1,4 @@
+// Package unconvert reports unnecessary type conversions, as the hosted unconvert does.
 package unconvert
 
 import (

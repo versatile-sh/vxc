@@ -10,3 +10,8 @@ errcheck checkStdlibUsageSeeker/checkStdlibUsageSeeker.go:22:8..0: "Error return
 errcheck checkStdlibUsageSeeker/checkStdlibUsageSeeker.go:23:8..0: "Error return value of `s.Seek` is not checked" category="" url=""
 errcheck checkStdlibUsageSeeker/checkStdlibUsageSeeker.go:26:8..0: "Error return value of `f.Seek` is not checked" category="" url=""
 errcheck checkStdlibUsageSeeker/checkStdlibUsageSeeker.go:29:8..0: "Error return value of `t.Seek` is not checked" category="" url=""
+nilness checkStdlibUsageSeeker/checkStdlibUsageSeeker.go:19:8..0: "nil dereference in dynamic method call" category="nilderef" url=""
+nilness checkStdlibUsageSeeker/checkStdlibUsageSeeker.go:20:8..0: "nil dereference in dynamic method call" category="nilderef" url=""
+nilness checkStdlibUsageSeeker/checkStdlibUsageSeeker.go:21:8..0: "nil dereference in dynamic method call" category="nilderef" url=""
+nilness checkStdlibUsageSeeker/checkStdlibUsageSeeker.go:22:8..0: "nil dereference in dynamic method call" category="nilderef" url=""
+nilness checkStdlibUsageSeeker/checkStdlibUsageSeeker.go:23:8..0: "nil dereference in dynamic method call" category="nilderef" url=""
