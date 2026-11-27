@@ -27,7 +27,7 @@ printf 'module gosum\n\ngo 1.27.3\n\nrequire golang.org/x/mod v0.43.0\n' > "$gos
 (cd "$gosum" && GOWORK=off GOFLAGS=-mod=mod go build -o gosum .)
 
 # lines <dir> prints the go.sum lines the tag of <dir> will have
-lines() { "$gosum/gosum" "$base/$1" "v$v" "$PWD/$1"; }
+lines() { "$gosum/gosum" "$base/$1" "v$v" "$PWD/$1" "$PWD"; }
 # deps <dir> prints the workspace modules <dir> requires, transitively
 deps() {
   local seen=" " todo=$1 d n
@@ -94,6 +94,7 @@ publish)
   GOBIN=$out/vxc GOPRIVATE=github.com/versatile-sh,vxc.versatile.sh go install "$(path cmd/vxc)@v$v" "$(path cmd/vxc)/vxc-typed@v$v" && echo "installed cmd/vxc and cmd/vxc/vxc-typed" ||
     echo "vxc.versatile.sh/cmd/vxc@v$v does not resolve yet: the site must answer ?go-get=1 publicly and the repository must be public" >&2
   for b in "$out"/*/*; do "$b" -version; done
+  tools/module-sums.sh served "$v"
   ;;
 *) echo "usage: release.sh prepare|publish X.Y.Z" >&2; exit 2 ;;
 esac

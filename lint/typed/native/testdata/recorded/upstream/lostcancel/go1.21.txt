@@ -33,6 +33,10 @@ lostcancel typeparams/typeparams.go:42:7..980: "the cancel function returned by 
 lostcancel typeparams/typeparams.go:43:7..1137: "the cancel function returned by context.WithTimeout should be called, not discarded, to avoid a context leak" category="" url=""
 lostcancel typeparams/typeparams.go:70:3..1836: "the cancel function is not used on all paths (possible context leak)" category="" url=""
 lostcancel typeparams/typeparams.go:75:1..1966: "this return statement may be reached without using the cancel var defined on line 70" category="" url=""
+nlreturn a/a.go:166:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:166:2..3922 -> "\n"]
+nlreturn a/a.go:172:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:172:2..4131 -> "\n"]
+nlreturn a/a.go:58:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:58:2..1894 -> "\n"]
+nlreturn a/a.go:96:3..0: "fallthrough with no blank line before" category="" url="" fix "" [a/a.go:96:3..2563 -> "\n"]
 varnamelen a/a.go:118:8..0: "parameter name 'ch' is too short for the scope of its usage" category="" url=""
 varnamelen a/a.go:15:5..0: "variable name 'bg' is too short for the scope of its usage" category="" url=""
 varnamelen typeparams/typeparams.go:19:5..0: "variable name 'bg' is too short for the scope of its usage" category="" url=""

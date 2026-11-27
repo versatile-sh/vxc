@@ -22,6 +22,12 @@ var upstream = map[string]string{
 	"mapsloop":         "mapsloop",
 	"reflecttypefor":   "reflecttypefor",
 	"stringscutprefix": "stringscutprefix/...",
+	"errorsastype":     "errorsastype/...",
+	"newexpr":          "newexpr",
+	"stditerators":     "stditerators",
+	"stringsbuilder":   "stringsbuilder",
+	"testingcontext":   "testingcontext",
+	"waitgroupgo":      "waitgroupgo",
 }
 
 func byName(t *testing.T, name string) *analysis.Analyzer {

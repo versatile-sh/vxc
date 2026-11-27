@@ -24,6 +24,9 @@ errcheck sqli/a.go:9:10..0: "Error return value of `db.Query` is not checked" ca
 errcheck subq/a.go:11:10..0: "Error return value of `db.Query` is not checked" category="" url=""
 errcheck subq/a.go:6:10..0: "Error return value of `db.Query` is not checked" category="" url=""
 errcheck subq/a.go:7:10..0: "Error return value of `db.Query` is not checked" category="" url=""
+nlreturn concat/a.go:6:2..0: "return with no blank line before" category="" url="" fix "" [concat/a.go:6:2..277 -> "\n"]
+nlreturn sb/a.go:9:2..0: "return with no blank line before" category="" url="" fix "" [sb/a.go:9:2..245 -> "\n"]
+nlreturn txleak/a.go:11:2..0: "return with no blank line before" category="" url="" fix "" [txleak/a.go:11:2..163 -> "\n"]
 unqueryvet alias/a.go:6:11..0: "avoid SELECT * - explicitly specify needed columns for better performance, maintainability and stability" category="" url=""
 unqueryvet alias/a.go:7:11..0: "avoid SELECT * - explicitly specify needed columns for better performance, maintainability and stability" category="" url=""
 unqueryvet basic/a.go:10:11..0: "avoid SELECT * - explicitly specify needed columns for better performance, maintainability and stability" category="" url=""
