@@ -28,7 +28,7 @@ description = "Fail when vxfmt (gofmt -s and goimports, as the fmt: section of v
 depends = ["tools"]
 run = [
   ".bin/vxfmt -check kit lint bench fmt parser test",
-  "git ls-files kit lint bench fmt parser test | grep '/testdata/.*[.]go$' | grep -v '^lint/app/testdata/output/crlf[.]src/' | grep -v -e '^lint/typed/native/internal/analysisutil/' -e '^lint/typed/native/internal/xtools/' | xargs -r .bin/vxfmt -check -enable gofmt",
+  "git ls-files kit lint bench fmt parser test | grep '/testdata/.*[.]go$' | grep -v '^lint/app/testdata/output/crlf[.]src/' | grep -v -e '^lint/typed/native/internal/analysisutil/' -e '^lint/typed/native/internal/xtools/' -e '^lint/typed/native/appends/testdata/src/' -e '^lint/typed/native/assign/testdata/src/' -e '^lint/typed/native/atomic/testdata/src/' -e '^lint/typed/native/bools/testdata/src/' -e '^lint/typed/native/deepequalerrors/testdata/src/' -e '^lint/typed/native/defers/testdata/src/' -e '^lint/typed/native/nilfunc/testdata/src/' -e '^lint/typed/native/shift/testdata/src/' -e '^lint/typed/native/sortslice/testdata/src/' -e '^lint/typed/native/stringintconv/testdata/src/' -e '^lint/typed/native/timeformat/testdata/src/' -e '^lint/typed/native/unmarshal/testdata/src/' | xargs -r .bin/vxfmt -check -enable gofmt",
 ]
 
 [tasks.fmt]

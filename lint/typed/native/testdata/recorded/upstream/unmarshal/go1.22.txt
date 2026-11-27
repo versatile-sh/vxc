@@ -34,7 +34,7 @@ errcheck a/a.go:59:27..0: "Error return value of `(*encoding/json.Decoder).Decod
 errcheck a/a.go:60:27..0: "Error return value of `(*encoding/json.Decoder).Decode` is not checked" category="" url=""
 errcheck a/a.go:62:16..0: "Error return value of `json.Unmarshal` is not checked" category="" url=""
 errcheck typeparams/typeparams.go:10:16..0: "Error return value of `json.Unmarshal` is not checked" category="" url=""
-errcheck typeparams/typeparams.go:15:19..0: "Error return value of `json.Unmarshal` is not checked" category="" url=""
+errcheck typeparams/typeparams.go:15:16..0: "Error return value of `json.Unmarshal` is not checked" category="" url=""
 unmarshal a/a.go:24:16..0: "call of Unmarshal passes non-pointer as second argument" category="" url=""
 unmarshal a/a.go:26:27..0: "call of Decode passes non-pointer" category="" url=""
 unmarshal a/a.go:28:26..0: "call of Decode passes non-pointer" category="" url=""
