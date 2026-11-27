@@ -304,3 +304,9 @@ lint/typed/native/protogetter/ is the protogetter analyzer of github.com/ghostia
 of its upstream repository: the root cases with the expectation notes rewritten, and proto/ replaced by a stub of the
 generated test messages (the same type names, fields and getters, marked as generated, without the protobuf runtime). The
 reports, messages and suggested fixes are unchanged. The licence text is in lint/typed/native/protogetter/LICENSE.
+lint/typed/native/unqueryvet/ is the unqueryvet analyzer of github.com/MirrexOne/unqueryvet v1.5.4
+(https://github.com/MirrexOne/unqueryvet), MIT License, Copyright (c) 2024 MirrexOne, with its internal/analyzer code
+minus the SQL builder checks (off in the hosted configuration), and lint/typed/native/testdata/upstream/unqueryvet/ is its
+testdata/, with the expectation notes rewritten. The reports, messages and positions are unchanged; changed is that the
+analyzer is one package with the settings it reads, unexported, and that the settings of golangci-lint are decoded from
+the typed settings. The licence text is in lint/typed/native/unqueryvet/LICENSE.
