@@ -12,7 +12,6 @@ import (
 	"go/token"
 	"log"
 
-	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/analysis/analyzerutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/refactor"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -22,9 +21,15 @@ import (
 //go:embed doc.go
 var doc string
 
+const docText = `check for unreachable code
+
+The unreachable analyzer finds statements that execution can never reach
+because they are preceded by a return statement, a call to panic, an
+infinite loop, or similar constructs.`
+
 var Analyzer = &analysis.Analyzer{
 	Name:             "unreachable",
-	Doc:              analyzerutil.MustExtractDoc(doc, "unreachable"),
+	Doc:              docText,
 	URL:              "https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/unreachable",
 	Requires:         []*analysis.Analyzer{inspect.Analyzer},
 	RunDespiteErrors: true,

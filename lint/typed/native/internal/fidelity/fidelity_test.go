@@ -20,6 +20,11 @@ import (
 	"testing"
 
 	"golang.org/x/mod/sumdb/dirhash"
+	"golang.org/x/tools/go/analysis"
+
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/analysis/analyzerutil"
+	"github.com/versatile-sh/vxc/lint/typed/native/loopclosure"
+	"github.com/versatile-sh/vxc/lint/typed/native/unreachable"
 )
 
 const (
@@ -112,8 +117,10 @@ func TestXtoolsFidelity(t *testing.T) {
 		switch d {
 		case "stdlib":
 			tr.data = []string{"testdata"}
+			tr.modified = map[string]map[string]string{"manifest.go": {"imports": "d88ae06a0d48c87a", "var PackageSymbols": "f3831cb04cbe9e79"}, "stdlib.go": {"HasPackage": "264b721b7f7c044d"}}
 		case "typesinternal":
 			tr.skipped = []string{"errorcode_test.go"}
+			tr.modified = map[string]map[string]string{"toonew.go": {"TooNewStdSymbols": "4f02702b08dbbeaf"}}
 		case "versions":
 			tr.modified = map[string]map[string]string{"types_test.go": {"TestToolchain122": ""}}
 		case "refactor":
@@ -139,6 +146,14 @@ var govetPasses = []string{
 	"testinggoroutine", "tests", "timeformat", "unmarshal", "unreachable", "unusedresult", "waitgroup",
 }
 
+var literalDoc = map[string]struct {
+	analyzer *analysis.Analyzer
+	modified map[string]string
+}{
+	"loopclosure": {loopclosure.Analyzer, map[string]string{"const docText": "dc15b32653864087", "var Analyzer": "a61f961cd4c4272a"}},
+	"unreachable": {unreachable.Analyzer, map[string]string{"const docText": "7d0065cfa3486f60", "imports": "823de8c49cc377e2", "var Analyzer": "51baae8d68bac523"}},
+}
+
 func TestGovetPassesFidelity(t *testing.T) {
 	root := modCacheDir(t, "golang.org/x/tools", xtoolsVersion)
 	verifyHash(t, root, "golang.org/x/tools", xtoolsVersion, goSumHash(t, "golang.org/x/tools", xtoolsVersion))
@@ -155,6 +170,10 @@ func TestGovetPassesFidelity(t *testing.T) {
 					{"golang.org/x/tools/go/analysis/passes/" + name, strings.TrimSuffix(vxcNative, "internal/") + name},
 				},
 			}
+			lit, literal := literalDoc[name]
+			if literal {
+				tr.modified = map[string]map[string]string{name + ".go": lit.modified}
+			}
 			compareTree(t, tr)
 			sameBytes(t, filepath.Join(root, "LICENSE"), filepath.Join("..", "..", name, "LICENSE"))
 			docUpstream, err := os.ReadFile(filepath.Join(upstream, "doc.go"))
@@ -168,6 +187,9 @@ func TestGovetPassesFidelity(t *testing.T) {
 			header, body, _ := bytes.Cut(docCopy, []byte("\n\n"))
 			if !strings.HasPrefix(string(header), "// Code generated from golang.org/x/tools@"+xtoolsVersion+"/go/analysis/passes/"+name+"/doc.go;") || !bytes.Equal(body, docUpstream) {
 				t.Errorf("doc.go is the analyzer's embedded documentation and must equal upstream after its generated header")
+			}
+			if literal && lit.analyzer.Doc != analyzerutil.MustExtractDoc(string(docUpstream), name) {
+				t.Errorf("the literal Doc of the port must be what upstream extracts from doc.go at init")
 			}
 		})
 	}
