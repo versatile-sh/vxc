@@ -332,3 +332,12 @@ func TestGolangciDelegationIgnoresUserOutputFormats(t *testing.T) {
 		})
 	}
 }
+
+func nolintTypedExe(t *testing.T) string {
+	t.Helper()
+	exe := filepath.Join(t.TempDir(), "vxlint-typed")
+	if b, err := exec.Command("go", "build", "-buildvcs=false", "-o", exe, "github.com/versatile-sh/vxc/lint/cmd/vxlint-typed").CombinedOutput(); err != nil {
+		t.Fatalf("build vxlint-typed: %v: %s", err, b)
+	}
+	return exe
+}

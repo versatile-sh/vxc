@@ -1,4 +1,4 @@
-package app_test
+package hostedgoldens_test
 
 import (
 	"bytes"
@@ -19,7 +19,7 @@ var findingLine = regexp.MustCompile(`^\S+:\d+:\d+: `)
 
 func readTxtar(t *testing.T, name string) (names []string, bodies map[string]string) {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join("testdata", "gomod", name))
+	raw, err := os.ReadFile(filepath.Join("..", "testdata", "gomod", name))
 	if err != nil {
 		t.Fatal(err)
 	}

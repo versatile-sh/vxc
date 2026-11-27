@@ -1,4 +1,4 @@
-package app_test
+package hostedsettings_test
 
 import (
 	"bytes"
@@ -19,7 +19,7 @@ var ifaceFindingLine = regexp.MustCompile(`^\S+:\d+:\d+: `)
 
 func writeIfaceModule(t *testing.T, dir string) {
 	t.Helper()
-	src, err := os.ReadFile(filepath.Join("testdata", "iface", "module.txtar"))
+	src, err := os.ReadFile(filepath.Join("..", "testdata", "iface", "module.txtar"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +70,7 @@ func TestEveryIfaceSettingChangesTheFindings(t *testing.T) {
 	if testing.Short() {
 		t.Skip("runs the typed host on a module per case")
 	}
-	cases, err := filepath.Glob(filepath.Join("testdata", "iface", "*.peer"))
+	cases, err := filepath.Glob(filepath.Join("..", "testdata", "iface", "*.peer"))
 	if err != nil || len(cases) == 0 {
 		t.Fatalf("no iface peer goldens: %v", err)
 	}
