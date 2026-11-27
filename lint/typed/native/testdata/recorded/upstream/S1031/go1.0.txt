@@ -4,6 +4,7 @@ SA4006 CheckNilCheckAroundRange/LintNilCheckAroundRange.go:10:3..144: "this valu
 SA4006 CheckNilCheckAroundRange/LintNilCheckAroundRange.go:17:4..282: "this value of s is never used" category="" url=""
 SA4006 CheckNilCheckAroundRange/LintNilCheckAroundRange.go:23:4..395: "this value of s is never used" category="" url=""
 SA4031 CheckNilCheckAroundRange/LintNilCheckAroundRange.go:14:5..214: "this nil check is always true" category="" url="" related CheckNilCheckAroundRange/LintNilCheckAroundRange.go:6:9..59 "this is the value of str"
+SA5000 CheckNilCheckAroundRange/LintNilCheckAroundRange.go:30:4..559: "assignment to nil map" category="" url=""
 ST1000 CheckNilCheckAroundRange/LintNilCheckAroundRange.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 wastedassign CheckNilCheckAroundRange/LintNilCheckAroundRange.go:10:3..0: "assigned to s, but reassigned without using the value" category="" url=""
 wastedassign CheckNilCheckAroundRange/LintNilCheckAroundRange.go:17:4..0: "assigned to s, but reassigned without using the value" category="" url=""
