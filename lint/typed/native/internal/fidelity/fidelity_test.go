@@ -132,6 +132,45 @@ func TestXtoolsFidelity(t *testing.T) {
 	}
 }
 
+var govetPasses = []string{
+	"appends", "assign", "atomic", "bools", "deepequalerrors", "defers", "nilfunc", "shift", "sortslice", "stringintconv",
+	"timeformat", "unmarshal",
+}
+
+func TestGovetPassesFidelity(t *testing.T) {
+	root := modCacheDir(t, "golang.org/x/tools", xtoolsVersion)
+	verifyHash(t, root, "golang.org/x/tools", xtoolsVersion, goSumHash(t, "golang.org/x/tools", xtoolsVersion))
+	for _, name := range govetPasses {
+		t.Run(name, func(t *testing.T) {
+			upstream := filepath.Join(root, "go", "analysis", "passes", name)
+			tr := tree{
+				name:     "x/tools go/analysis/passes/" + name,
+				upstream: upstream,
+				copy:     filepath.Join("..", "..", name),
+				data:     []string{"testdata"},
+				rewrite: [][2]string{
+					{"golang.org/x/tools/internal/", vxcNative + "xtools/"},
+					{"golang.org/x/tools/go/analysis/passes/" + name, strings.TrimSuffix(vxcNative, "internal/") + name},
+				},
+			}
+			compareTree(t, tr)
+			sameBytes(t, filepath.Join(root, "LICENSE"), filepath.Join("..", "..", name, "LICENSE"))
+			docUpstream, err := os.ReadFile(filepath.Join(upstream, "doc.go"))
+			if err != nil {
+				return
+			}
+			docCopy, err := os.ReadFile(filepath.Join(tr.copy, "doc.go"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			header, body, _ := bytes.Cut(docCopy, []byte("\n\n"))
+			if !strings.HasPrefix(string(header), "// Code generated from golang.org/x/tools@"+xtoolsVersion+"/go/analysis/passes/"+name+"/doc.go;") || !bytes.Equal(body, docUpstream) {
+				t.Errorf("doc.go is the analyzer's embedded documentation and must equal upstream after its generated header")
+			}
+		})
+	}
+}
+
 func TestAnalysisutilFidelity(t *testing.T) {
 	au := modCacheDir(t, "github.com/gostaticanalysis/analysisutil", analysisutilVersion)
 	cm := modCacheDir(t, "github.com/gostaticanalysis/comment", commentVersion)

@@ -1027,7 +1027,7 @@
    "uses": 409,
    "status": "hosted",
    "vxlint": "typed govet",
-   "note": "all 46 passes; the default set is golangci-lint's; per-analyzer `settings` are read through `typed-options`"
+   "note": "all 46 passes; the default set is golangci-lint's; per-analyzer `settings` are read through `typed-options`; appends, assign, atomic, bools, deepequalerrors, defers, nilfunc, shift, sortslice, stringintconv, timeformat and unmarshal run on vxc's own ports, `-typed-off native:<pass>` runs the hosted one"
   },
   {
    "name": "grouper",

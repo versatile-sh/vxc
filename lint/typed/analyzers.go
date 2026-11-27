@@ -238,6 +238,9 @@ func Configure(as []Analyzer, settings map[string]map[string]any) ([]Analyzer, e
 		if out[i].Native == nil {
 			continue
 		}
+		if out[i].NativeConfigure == nil && out[i].Linter == "govet" && len(s) == 0 {
+			continue
+		}
 		if out[i].NativeConfigure == nil {
 			return nil, fmt.Errorf("the native typed analyzer %s takes no settings", name)
 		}

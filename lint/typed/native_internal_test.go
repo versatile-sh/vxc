@@ -79,3 +79,30 @@ func TestTheNativeLeverPicksTheAnalyzerAndSaltsTheKeys(t *testing.T) {
 		t.Fatal("ported changed the analyzers it was given")
 	}
 }
+
+func TestGovetSettingsOnAPortedPassBehaveAsOnTheHostedOne(t *testing.T) {
+	for _, a := range native.Checks {
+		if Registry[a.Name].Linter != "govet" {
+			continue
+		}
+		t.Run(a.Name, func(t *testing.T) {
+			as, err := Select([]string{a.Name})
+			if err != nil {
+				t.Fatal(err)
+			}
+			hosted := slices.Clone(as)
+			hosted[0].Native = nil
+			for _, s := range []map[string]any{{}, {"nope": true}} {
+				settings := map[string]map[string]any{a.Name: s}
+				want, wantErr := Configure(hosted, settings)
+				got, gotErr := Configure(as, settings)
+				if (wantErr == nil) != (gotErr == nil) || (wantErr != nil && wantErr.Error() != gotErr.Error()) {
+					t.Fatalf("settings %v: hosted error %v, native error %v", s, wantErr, gotErr)
+				}
+				if gotErr == nil && (got[0].Native != a || got[0].Analyzer != want[0].Analyzer) {
+					t.Fatalf("settings %v: the port or the hosted pass was dropped", s)
+				}
+			}
+		})
+	}
+}
