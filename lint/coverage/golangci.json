@@ -1614,7 +1614,7 @@
    "fast": true,
    "deprecated": false,
    "uses": 61,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed promlinter",
    "note": "`strict` and `disabled-linters` read through `typed-options`; promlinter reads go/ast objects, so a run that includes it resolves them"
   },

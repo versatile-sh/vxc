@@ -16,7 +16,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
-| syntax linters | 9 | 38 | 0 | 0 | 0 | 47 |
+| syntax linters | 10 | 37 | 0 | 0 | 0 | 47 |
 | typed linters | 8 | 54 | 0 | 0 | 6 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
@@ -90,7 +90,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | thelper | 65 | hosted | `typed thelper` | `github.com/kulti/thelper` | v0.7.1 | MIT | A | TypesInfo |  |  |  | the `first`, `name` and `begin` checks of `test`, `benchmark`, `tb` and `fuzz` read through `typed-options`; every check off is an error, as in golangci-lint |
 | errchkjson | 64 | hosted | `typed errchkjson` | `github.com/breml/errchkjson` | v0.4.1 | MIT | A | TypesInfo |  |  |  | `check-error-free-encoding` and `report-no-exported` read through `typed-options` |
 | intrange | 61 | hosted | `typed intrange` | `github.com/ckaznocha/intrange` | v0.3.1 | MIT | A | TypesInfo |  |  |  |  |
-| promlinter | 61 | hosted | `typed promlinter` | `github.com/yeya24/promlinter` | v0.3.0 | Apache-2.0 | A | Syntax |  |  |  | `strict` and `disabled-linters` read through `typed-options`; promlinter reads go/ast objects, so a run that includes it resolves them |
+| promlinter | 61 | native | `typed promlinter` | `github.com/yeya24/promlinter` | v0.3.0 | Apache-2.0 | A | Syntax |  |  |  | `strict` and `disabled-linters` read through `typed-options`; promlinter reads go/ast objects, so a run that includes it resolves them |
 | contextcheck | 60 | hosted | `typed contextcheck` | `github.com/kkHAIKE/contextcheck` | v1.1.6 | Apache-2.0 | A | TypesInfo | yes | yes |  | run with its facts, so a call to another package that drops the context is reported, as golangci-lint does |
 | gochecksumtype | 60 | hosted | `typed gochecksumtype` | `github.com/alecthomas/go-check-sumtype` | v0.5.1-0.20260828200218-ae6904d28606 | MIT | A | TypesInfo | yes |  |  | `default-signifies-exhaustive` and `include-shared-interfaces` read through `typed-options`; a message names the sum type position relative to the working directory, as golangci-lint prints it |
 | gomoddirectives | 59 | hosted | `typed gomoddirectives` | `github.com/ldez/gomoddirectives` | v0.10.0 | Apache-2.0 | C | Syntax |  |  |  | every golangci-lint setting read through `typed-options` (replace-local, replace-allow-list, replace-allow-all, retract-allow-no-explanation, exclude-forbidden, ignore-forbidden, toolchain-forbidden, toolchain-pattern, tool-forbidden, go-debug-forbidden, go-version-pattern, check-module-path); findings at go.mod positions |
