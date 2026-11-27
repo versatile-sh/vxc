@@ -1,0 +1,23 @@
+tool: vxlint
+peers: golangci-lint
+category: failure
+tags: exit read-through
+args: -timeout=1ms
+summary: -timeout 1ms beats a run.timeout of ten minutes
+expect.vxlint: Timeout exceeded: try increasing it by passing --timeout option
+expect.golangci-lint: Timeout exceeded: try increasing it by passing --timeout option
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func init() {}
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gochecknoinits]
+run:
+  timeout: 10m

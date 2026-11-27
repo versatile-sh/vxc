@@ -531,8 +531,8 @@
    "fast": false,
    "deprecated": false,
    "uses": 40,
-   "status": "missing",
-   "vxlint": "",
+   "status": "hosted",
+   "vxlint": "typed forcetypeassert",
    "note": ""
   },
   {
@@ -645,8 +645,8 @@
    "fast": false,
    "deprecated": false,
    "uses": 17,
-   "status": "missing",
-   "vxlint": "",
+   "status": "hosted",
+   "vxlint": "typed gochecknoglobals",
    "note": ""
   },
   {
@@ -835,8 +835,8 @@
    "fast": false,
    "deprecated": false,
    "uses": 18,
-   "status": "missing",
-   "vxlint": "",
+   "status": "hosted",
+   "vxlint": "typed err113",
    "note": ""
   },
   {
@@ -970,7 +970,7 @@
    "uses": 113,
    "status": "hosted",
    "vxlint": "typed goprintffuncname",
-   "note": ""
+   "note": "port of x/tools v0.52.0 in progress, in groups of at most 6 of its 26 sub-analyzers: any, forvar, mapsloop, minmax, omitzero, plusbuild, rangeint, reflecttypefor, slicesclip, slicescontains, slicessort and stringscutprefix are native in lint/typed/native/modernize and tested, but not selectable until every sub-analyzer is native"
   },
   {
    "name": "gosec",
@@ -1481,8 +1481,8 @@
    "fast": false,
    "deprecated": false,
    "uses": 9,
-   "status": "missing",
-   "vxlint": "",
+   "status": "hosted",
+   "vxlint": "typed noinlineerr",
    "note": ""
   },
   {

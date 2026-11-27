@@ -30,6 +30,7 @@ errcheck samerets/foo.go:108:27..0: "Error return value of `f.neverForwardedPtrM
 errcheck stubs/foo.go:15:10..0: "Error return value of `w.Write` is not checked" category="" url=""
 errcheck stubs/foo.go:26:10..0: "Error return value of `w.Write` is not checked" category="" url=""
 goconst usedas/foo.go:155:20..0: "string `GET` has 3 occurrences, make it a constant" category="" url=""
+nilness main/main.go:17:3..0: "nil dereference in dynamic function call" category="nilderef" url=""
 unparam closure/foo.go:5:19..0: "ClosureUse$1 - v is unused" category="" url=""
 unparam crashers/foo.go:3:19..0: "oneUnused - b is unused" category="" url=""
 unparam extractparams/foo.go:21:24..0: "funcResultAsParam - a is unused" category="" url=""

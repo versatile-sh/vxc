@@ -3,6 +3,7 @@ package migrate
 import (
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/versatile-sh/vxc/kit/nolint"
 	"github.com/versatile-sh/vxc/lint/rules"
@@ -40,6 +41,7 @@ type denyList struct {
 
 type plan struct {
 	delegateGaps bool
+	timeout      time.Duration
 	cfgDir       string
 	modRoot      string
 	pathMode     string

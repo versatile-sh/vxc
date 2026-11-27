@@ -1,9 +1,11 @@
+// Package goconst finds repeated strings that could be constants, as the hosted goconst does.
 package goconst
 
 import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"regexp"
 	"sort"
 	"strings"
 	"sync"
@@ -21,7 +23,7 @@ type Issue struct {
 
 // Config holds the goconst settings that decide which strings and constants are reported.
 type Config struct {
-	IgnoreStrings []string
+	IgnoreRegex *regexp.Regexp
 
 	IgnoreTests bool
 
@@ -48,63 +50,9 @@ type Config struct {
 	IgnoreMapKeys bool
 }
 
-// NewWithIgnorePatterns builds a Parser for the path with the ignore patterns applied.
-func NewWithIgnorePatterns(
-	path, ignore string,
-	ignoreStrings []string,
-	ignoreTests, matchConstant, numbers, findDuplicates, evalConstExpressions bool,
-	numberMin, numberMax, minLength, minOccurrences int,
-	excludeTypes map[Type]bool) *Parser {
-
-	var ignoreStringsPattern string
-	if len(ignoreStrings) > 0 {
-		if len(ignoreStrings) > 1 {
-
-			patterns := make([]string, len(ignoreStrings))
-			for i, pattern := range ignoreStrings {
-				patterns[i] = "(" + pattern + ")"
-			}
-			ignoreStringsPattern = strings.Join(patterns, "|")
-		} else {
-
-			ignoreStringsPattern = ignoreStrings[0]
-		}
-	}
-
-	return New(
-		path,
-		ignore,
-		ignoreStringsPattern,
-		ignoreTests,
-		matchConstant,
-		numbers,
-		findDuplicates,
-		evalConstExpressions,
-		numberMin,
-		numberMax,
-		minLength,
-		minOccurrences,
-		excludeTypes,
-	)
-}
-
-// RunWithConfig reports the repeated strings and duplicate constants of files under cfg.
-func RunWithConfig(files []*ast.File, fset *token.FileSet, typeInfo *types.Info, cfg *Config) ([]Issue, error) {
-	p := NewWithIgnorePatterns(
-		"",
-		"",
-		cfg.IgnoreStrings,
-		cfg.IgnoreTests,
-		cfg.MatchWithConstants,
-		cfg.ParseNumbers,
-		cfg.FindDuplicates,
-		cfg.EvalConstExpressions,
-		cfg.NumberMin,
-		cfg.NumberMax,
-		cfg.MinStringLength,
-		cfg.MinOccurrences,
-		cfg.ExcludeTypes,
-	)
+// Run reports the repeated strings and duplicate constants of files under cfg.
+func Run(files []*ast.File, fset *token.FileSet, typeInfo *types.Info, cfg *Config) []Issue {
+	p := newParser(cfg)
 
 	if len(cfg.IgnoreFunctions) > 0 {
 		p.SetIgnoreFunctions(cfg.IgnoreFunctions)
@@ -281,12 +229,7 @@ func RunWithConfig(files []*ast.File, fset *token.FileSet, typeInfo *types.Info,
 		p.constMutex.RUnlock()
 	}
 
-	return issueBuffer, nil
-}
-
-// Run reports the repeated strings and duplicate constants of files with the default settings.
-func Run(files []*ast.File, fset *token.FileSet, typeInfo *types.Info, cfg *Config) ([]Issue, error) {
-	return RunWithConfig(files, fset, typeInfo, cfg)
+	return issueBuffer
 }
 
 func lessPosition(a, b token.Position) bool {

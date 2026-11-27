@@ -70,8 +70,12 @@ func newAnalyzer(s typedapi.GoconstSettings) (*analysis.Analyzer, error) {
 		fmt.Fprintln(os.Stderr, "goconst: ignore-strings is deprecated, use ignore-string-values")
 		ignoreValues = append(slices.Clone(ignoreValues), s.IgnoreStrings)
 	}
+	ignoreRegex, err := ignorePattern(ignoreValues)
+	if err != nil {
+		return nil, err
+	}
 	cfg := &Config{
-		IgnoreStrings:        ignoreValues,
+		IgnoreRegex:          ignoreRegex,
 		IgnoreTests:          s.IgnoreTests,
 		MatchWithConstants:   or(s.MatchConstant, true),
 		MinStringLength:      num(s.MinLen),
@@ -99,20 +103,12 @@ func newAnalyzer(s typedapi.GoconstSettings) (*analysis.Analyzer, error) {
 	if ignoreCalls && len(cfg.ExcludeTypes) == 0 {
 		cfg.ExcludeTypes[Call] = true
 	}
-	for _, p := range ignoreValues {
-		if _, err := regexp.Compile(p); err != nil {
-			return nil, err
-		}
-	}
 	return &analysis.Analyzer{
 		Name: "goconst",
 		Doc:  "Finds repeated strings that could be replaced by a constant",
 		Run: func(pass *analysis.Pass) (any, error) {
 			defer StringInternPool.Clear()
-			issues, err := Run(pass.Files, pass.Fset, pass.TypesInfo, cfg)
-			if err != nil {
-				return nil, err
-			}
+			issues := Run(pass.Files, pass.Fset, pass.TypesInfo, cfg)
 			files := sources(pass)
 			for _, i := range issues {
 				msg := fmt.Sprintf("string %s has %d occurrences, make it a constant", goconstFormat(i.Str), i.OccurrencesCount)
@@ -134,6 +130,32 @@ func newAnalyzer(s typedapi.GoconstSettings) (*analysis.Analyzer, error) {
 			return nil, nil
 		},
 	}, nil
+}
+
+func ignorePattern(patterns []string) (*regexp.Regexp, error) {
+	for _, p := range patterns {
+		if _, err := regexp.Compile(p); err != nil {
+			return nil, err
+		}
+	}
+	var joined string
+	switch len(patterns) {
+	case 0:
+	case 1:
+		joined = patterns[0]
+	default:
+		wrapped := make([]string, len(patterns))
+		for i, p := range patterns {
+			wrapped[i] = "(" + p + ")"
+		}
+		joined = strings.Join(wrapped, "|")
+	}
+	var re *regexp.Regexp
+	var err error
+	if joined != "" {
+		re, err = regexp.Compile(joined)
+	}
+	return re, err
 }
 
 func relativeToWorkdir(name string) string {

@@ -1,0 +1,106 @@
+// Code generated from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/sortslice.go; DO NOT EDIT.
+
+// Copyright 2024 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+package modernize
+
+import (
+	"go/ast"
+	"go/token"
+	"go/types"
+
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/versions"
+	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/analyzerutil"
+	typeindexanalyzer "github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/typeindex"
+	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/astutil"
+	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/refactor"
+	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/typesinternal"
+	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/typesinternal/typeindex"
+	"golang.org/x/tools/go/analysis"
+	"golang.org/x/tools/go/analysis/passes/inspect"
+)
+
+var SlicesSortAnalyzer = &analysis.Analyzer{
+	Name: "slicessort",
+	Doc:  analyzerutil.MustExtractDoc(doc, "slicessort"),
+	Requires: []*analysis.Analyzer{
+		inspect.Analyzer,
+		typeindexanalyzer.Analyzer,
+	},
+	Run: slicessort,
+	URL: "https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/modernize#hdr-Analyzer_slicessort",
+}
+
+func slicessort(pass *analysis.Pass) (any, error) {
+
+	if within(pass, "slices", "sort", "runtime") {
+		return nil, nil
+	}
+
+	var (
+		info      = pass.TypesInfo
+		index     = pass.ResultOf[typeindexanalyzer.Analyzer].(*typeindex.Index)
+		sortSlice = index.Object("sort", "Slice")
+	)
+	for curCall := range index.Calls(sortSlice) {
+		call := curCall.Node().(*ast.CallExpr)
+		if len(call.Args) != 2 {
+
+			continue
+		}
+		if lit, ok := call.Args[1].(*ast.FuncLit); ok && len(lit.Body.List) == 1 {
+			sig := info.Types[lit.Type].Type.(*types.Signature)
+
+			s := call.Args[0]
+			i := sig.Params().At(0)
+			j := sig.Params().At(1)
+
+			if ret, ok := lit.Body.List[0].(*ast.ReturnStmt); ok {
+				if compare, ok := ret.Results[0].(*ast.BinaryExpr); ok && compare.Op == token.LSS {
+
+					isIndex := func(e ast.Expr, v *types.Var) bool {
+						index, ok := e.(*ast.IndexExpr)
+						return ok &&
+							astutil.EqualSyntax(index.X, s) &&
+							is[*ast.Ident](index.Index) &&
+							info.Uses[index.Index.(*ast.Ident)] == v
+					}
+					file := astutil.EnclosingFile(curCall)
+					if isIndex(compare.X, i) && isIndex(compare.Y, j) &&
+						typesinternal.NoEffects(info, s) &&
+						analyzerutil.FileUsesGoVersion(pass, file, versions.Go1_21) {
+
+						prefix, importEdits := refactor.AddImport(
+							info, file, "slices", "slices", "Sort", call.Pos())
+
+						pass.Report(analysis.Diagnostic{
+
+							Pos:     call.Fun.Pos(),
+							End:     call.Fun.End(),
+							Message: "sort.Slice can be modernized using slices.Sort",
+							SuggestedFixes: []analysis.SuggestedFix{{
+								Message: "Replace sort.Slice call by slices.Sort",
+								TextEdits: append(importEdits, []analysis.TextEdit{
+									{
+
+										Pos:     call.Fun.Pos(),
+										End:     call.Fun.End(),
+										NewText: []byte(prefix + "Sort"),
+									},
+									{
+
+										Pos: call.Args[0].End(),
+										End: call.Rparen,
+									},
+								}...),
+							}},
+						})
+					}
+				}
+			}
+		}
+	}
+	return nil, nil
+}

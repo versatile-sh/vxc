@@ -6,19 +6,19 @@ import (
 	"fmt"
 	"strings"
 
-	"golang.org/x/tools/go/analysis"
+	"github.com/versatile-sh/vxc/lint/rule"
 )
 
 // Analyzer reports a // comment in the first column whose text, after spaces and tabs, starts with "go:" and a lower
 // case letter.
-var Analyzer = &analysis.Analyzer{
+var Analyzer = rule.Typed{
 	Name: "SA9009",
 	Doc:  "Ineffectual Go compiler directive",
 	URL:  "https://staticcheck.dev/docs/checks/#SA9009",
 	Run:  run,
-}
+}.Analyzer()
 
-func run(pass *analysis.Pass) (any, error) {
+func run(pass *rule.Pass) error {
 	for _, f := range pass.Files {
 		for _, cg := range f.Comments {
 			for _, c := range cg.List {
@@ -36,9 +36,9 @@ func run(pass *analysis.Pass) (any, error) {
 				if pass.Fset.PositionFor(c.Pos(), false).Column != 1 {
 					continue
 				}
-				pass.Report(analysis.Diagnostic{Pos: c.Pos(), End: c.End(), Message: fmt.Sprintf("ineffectual compiler directive due to extraneous space: %q", c.Text)})
+				pass.Report(rule.Diagnostic{Pos: c.Pos(), End: c.End(), Message: fmt.Sprintf("ineffectual compiler directive due to extraneous space: %q", c.Text)})
 			}
 		}
 	}
-	return nil, nil
+	return nil
 }

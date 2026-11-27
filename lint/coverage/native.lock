@@ -1,0 +1,17 @@
+depguard
+dogsled
+errcheck
+exhaustive
+gochecknoinits
+goheader
+gosmopolitan
+grouper
+lll
+misspell
+nolintlint
+nonamedreturns
+sloglint
+unparam
+unqueryvet
+varnamelen
+wastedassign
