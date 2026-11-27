@@ -65,6 +65,11 @@ nilness d/d.go:68:11..0: "nil dereference in array index operation" category="ni
 nilness d/d.go:79:8..0: "impossible condition: nil != nil" category="cond" url=""
 nilness d/d.go:7:13..0: "nil dereference in dynamic method call" category="nilderef" url=""
 nilness d/d.go:87:8..0: "impossible condition: nil != nil" category="cond" url=""
+nlreturn a/a.go:237:3..0: "return with no blank line before" category="" url="" fix "" [a/a.go:237:3..4028 -> "\n"]
+nlreturn a/a.go:79:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:79:2..1637 -> "\n"]
+nlreturn c/c.go:7:2..0: "return with no blank line before" category="" url="" fix "" [c/c.go:7:2..115 -> "\n"]
+nlreturn d/d.go:63:2..0: "return with no blank line before" category="" url="" fix "" [d/d.go:63:2..1399 -> "\n"]
+nlreturn d/d.go:70:2..0: "return with no blank line before" category="" url="" fix "" [d/d.go:70:2..1550 -> "\n"]
 unparam a/a.go:108:9..0: "f6 - x is unused" category="" url=""
 varnamelen a/a.go:10:8..0: "parameter name 'x' is too short for the scope of its usage" category="" url=""
 varnamelen a/a.go:10:8..0: "parameter name 'y' is too short for the scope of its usage" category="" url=""

@@ -16,7 +16,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
-| syntax linters | 10 | 37 | 0 | 0 | 0 | 47 |
+| syntax linters | 11 | 36 | 0 | 0 | 0 | 47 |
 | typed linters | 8 | 54 | 0 | 0 | 6 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
@@ -141,7 +141,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | testpackage | 16 | hosted | `typed testpackage` | `github.com/maratori/testpackage` | v1.1.2 | MIT | A | Syntax |  |  |  | `skip-regexp` and `allow-packages` read through `typed-options` |
 | exhaustruct_v5 | 15 | missing |  | `dev.gaijin.team/go/exhaustruct/v5` | v5.2.0 | MIT | A | TypesInfo |  |  |  |  |
 | funcorder | 15 | hosted | `typed funcorder` | `github.com/manuelarte/funcorder` | v0.6.0 | Apache-2.0 | A | Syntax |  |  |  | `constructor` (default true), `struct-method` (default true), `alphabetical` and `function` read through `typed-options` |
-| nlreturn | 14 | hosted | `typed nlreturn` | `github.com/ssgreg/nlreturn/v2` | v2.2.1 | MIT | A | Syntax |  |  |  | `block-size` read through `typed-options` with golangci-lint's loose int decoding |
+| nlreturn | 14 | native | `typed nlreturn` | `github.com/ssgreg/nlreturn/v2` | v2.2.1 | MIT | A | Syntax |  |  |  | `block-size` read through `typed-options` with golangci-lint's loose int decoding; port with block-size unset = 0 as golangci-lint 2.15 (no default of 1); fixtures run as block-size-1 and block-size-2 variants |
 | noinlineerr | 9 | hosted | `typed noinlineerr` | `github.com/AlwxSin/noinlineerr` | v1.0.6 | MIT | A | TypesInfo |  |  |  |  |
 | exhaustruct (deprecated) | 8 | hosted | `typed exhaustruct` | `dev.gaijin.team/go/exhaustruct/v4` | v4.0.0 | MIT | A | TypesInfo |  |  |  | `include`, `exclude`, `allow-empty`, `allow-empty-rx`, `allow-empty-returns` and `allow-empty-declarations` read through `typed-options`; an invalid pattern or a value of the wrong type exits 3, as in golangci-lint 2.15.0 |
 | varnamelen | 5 | native | `typed varnamelen` | `github.com/blizzy78/varnamelen` | v0.8.0 | MIT | A | TypesInfo |  |  |  | `max-distance`, `min-name-length`, `check-receiver`, `check-return`, `check-type-param`, `ignore-type-assert-ok`, `ignore-map-index-ok`, `ignore-chan-recv-ok`, `ignore-names` and `ignore-decls` read through `typed-options` |

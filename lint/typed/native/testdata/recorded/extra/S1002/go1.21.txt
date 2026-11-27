@@ -25,6 +25,8 @@ SA4013 shapes/shapes.go:30:6..469: "negating a boolean twice has no effect; is t
 ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
 ST1000 shapes/moved.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
 ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
+nlreturn shapes/shapes.go:46:2..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:46:2..690 -> "\n"]
+nlreturn shapes/shapes.go:51:2..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:51:2..754 -> "\n"]
 varnamelen shapes/shapes.go:14:15..0: "parameter name 'x' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:14:23..0: "parameter name 'b' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:14:28..0: "parameter name 'i' is too short for the scope of its usage" category="" url=""
