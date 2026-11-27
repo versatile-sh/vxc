@@ -438,9 +438,11 @@ var flagsetVariants = []variant{
 	}}},
 	{"typeswitch-gostd", map[string]map[string]any{"exhaustive": {"check": []any{"typeswitch"}}}},
 	{"switch-typeswitch-doc", map[string]map[string]any{"exhaustive": {"check": []any{"switch", "typeswitch"}}}},
+	{"block-size-1", map[string]map[string]any{"nlreturn": {"block-size": 1}}},
+	{"block-size-2", map[string]map[string]any{"nlreturn": {"block-size": 2}}},
 }
 
-var flagsetChecks = map[string]bool{"exhaustive": true}
+var flagsetChecks = map[string]bool{"exhaustive": true, "nlreturn": true}
 
 func ownFlagset(own map[string]int, check string) bool {
 	for k, v := range own {

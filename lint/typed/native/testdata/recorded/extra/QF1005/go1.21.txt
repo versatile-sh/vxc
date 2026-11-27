@@ -35,6 +35,7 @@ ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a pack
 ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
 ST1001 shapes/dot.go:3:8..31: "should not use dot imports" category="" url=""
 ST1019 shapes/shapes.go:4:2..32: "package \"math\" is being imported more than once" category="" url="" related shapes/shapes.go:5:2..42 "other import of \"math\""
+nlreturn shapes/shapes.go:59:2..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:59:2..1088 -> "\n"]
 varnamelen shapes/shapes.go:17:10..0: "parameter name 'x' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:17:10..0: "parameter name 'y' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:17:24..0: "parameter name 'xs' is too short for the scope of its usage" category="" url=""
