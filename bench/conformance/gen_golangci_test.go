@@ -348,6 +348,20 @@ func lintEdgeScenarios() []gen {
 		g.expect = []string{"vxlint: " + c.vxSays, "golangci-lint: " + c.gcSays}
 		out = append(out, g)
 	}
+	timeoutMsg := "Timeout exceeded: try increasing it by passing --timeout option"
+	timeoutBase := "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\n"
+	timeoutSrc := "package m\n\nfunc init() {}\n"
+	for _, c := range []struct{ name, cfg, args, summary string }{
+		{"run-timeout", timeoutBase + "run:\n  timeout: 1ms\n", "", "run.timeout of 1ms: exit 4, nothing on stdout, the timeout message on stderr"},
+		{"run-timeout-flag", timeoutBase, "-timeout=1ms", "-timeout 1ms on the command line"},
+		{"run-timeout-flag-beats-config", timeoutBase + "run:\n  timeout: 10m\n", "-timeout=1ms", "-timeout 1ms beats a run.timeout of ten minutes"},
+	} {
+		g := golangci("exit/"+c.name, Failure, "exit read-through", "", c.summary, "a.go", timeoutSrc, ".golangci.yml", c.cfg)
+		g.args = c.args
+		g.expect = []string{"vxlint: " + timeoutMsg, "golangci-lint: " + timeoutMsg}
+		out = append(out, g)
+	}
+	out = append(out, golangci("exit/run-timeout-generous", Finding, "exit read-through", "", "run.timeout of ten minutes does not stop the run", "a.go", timeoutSrc, ".golangci.yml", timeoutBase+"run:\n  timeout: 10m\n"))
 	uniqConfig := "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits, forbidigo]\n  settings:\n    forbidigo:\n      forbid:\n        - pattern: '^fmt\\.Print.*$'\n          msg: write through an injected writer or logger\n"
 	uniqSrc := "package m\n\nimport \"fmt\"\n\nfunc init() { fmt.Println() }\n"
 	uniq := golangci("exit/uniq-by-line-default", Finding, "exit", "no-init forbid-call", "one finding per line by default on both sides: the forbid-call one", "a.go", uniqSrc, ".golangci.yml", uniqConfig)

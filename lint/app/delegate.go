@@ -16,6 +16,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/kit/port"
@@ -29,6 +30,7 @@ type delegation struct {
 	formatters  []string
 	generated   string
 	exitCode    int
+	timeout     time.Duration
 	peerLinters []string
 	base        string
 	output      migrate.Output
