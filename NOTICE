@@ -136,6 +136,17 @@ the tests are kept, except delete_test.go of refactor and testfiles_test.go, whi
 whose only test is always skipped, and TestToolchain122 of versions, which runs on a Go 1.22 toolchain only.
 xtools/testenv is new vxc code with the few functions of internal/testenv that the kept tests call.
 
+lint/typed/native/modernize/ holds the sub-analyzers of the modernize suite of golang.org/x/tools v0.52.0, the version that
+golangci-lint 2.15.0 pins (go/analysis/passes/modernize; BSD 3-Clause, Copyright 2009 The Go Authors;
+lint/typed/native/modernize/LICENSE), ported so far: any, forvar, omitzero, plusbuild, slicesclip and slicessort, with the helpers of
+modernize.go they use, and lint/typed/native/modernize/testdata/src/, the upstream test data of those six, unchanged. The code is
+unchanged except for the import paths (golang.org/x/tools/internal/ becomes lint/typed/native/internal/xtools/) and the
+comments, which are removed; each file starts with `// Code generated from <module>@<version>/<file>; DO NOT EDIT.`, and
+doc.txt is doc.go of upstream, embedded as it was.
+lint/typed/native/modernize/internal/xtools/ holds the v0.52.0 copies of the x/tools internals those files import that differ from v0.53.0
+(analysis/analyzerutil, analysis/typeindex, astutil, cursorutil, refactor, typesinternal and typesinternal/typeindex; BSD 3-Clause, LICENSE and PATENTS
+alongside), changed in the same way.
+
 lint/typed/native/internal/analysisutil/ copies github.com/gostaticanalysis/analysisutil v0.7.1 (MIT License, Copyright (c)
 2019 GoStaticAnalysis; lint/typed/native/internal/analysisutil/LICENSE) and, in analysisutil/comment, github.com/gostaticanalysis/comment
 v1.5.0 with its passes/commentmap moved to comment/commentmap (MIT License, Copyright (c) 2018 Takuya Ueda; LICENSE-comment).
