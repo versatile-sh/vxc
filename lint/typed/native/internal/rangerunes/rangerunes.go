@@ -8,8 +8,8 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 
-	"honnef.co/go/tools/go/ast/astutil"
-	"honnef.co/go/tools/go/types/typeutil"
+	"github.com/versatile-sh/vxc/tools/staticcheck/go/ast/astutil"
+	"github.com/versatile-sh/vxc/tools/staticcheck/go/types/typeutil"
 )
 
 // Run reports each range statement with a blank key over a []rune conversion of a string that is used only by that

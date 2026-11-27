@@ -162,7 +162,7 @@ directives, rewrite golang.org/x/tools/internal/ (and the gostaticanalysis paths
 run gofmt. To refresh a copy for a new version, repeat that on the new sources, then update the version constants, the module hashes
 and the pinned hashes of the modified declarations in fidelity_test.go, which fails until each file matches its upstream.
 
-tools/vendor/honnef.co/go/tools/ is staticcheck, honnef.co/go/tools v0.8.2 (https://github.com/dominikh/go-tools, MIT
+tools/staticcheck/ is staticcheck, honnef.co/go/tools v0.8.2 (https://github.com/dominikh/go-tools, MIT
 License, Copyright (c) 2016 Dominik Honnef; its LICENSE and LICENSE-THIRD-PARTY are kept in that folder), without its
 tests, test data and commands, written by tools/vendor-staticcheck.sh, which applies the tools/staticcheck-*.patch files.
 staticcheck-init-docs.patch: the documentation each analyzer carries is built at startup with shared string replacers and

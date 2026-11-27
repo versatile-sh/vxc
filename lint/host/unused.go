@@ -3,8 +3,8 @@ package host
 import (
 	"reflect"
 
+	"github.com/versatile-sh/vxc/tools/staticcheck/unused"
 	"golang.org/x/tools/go/analysis"
-	"honnef.co/go/tools/unused"
 
 	"github.com/versatile-sh/vxc/lint/host/internal/shared"
 	"github.com/versatile-sh/vxc/lint/typedapi"

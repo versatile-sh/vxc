@@ -5,7 +5,7 @@ import (
 	"go/parser"
 	"testing"
 
-	"honnef.co/go/tools/pattern"
+	"github.com/versatile-sh/vxc/tools/staticcheck/pattern"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/check"
 )

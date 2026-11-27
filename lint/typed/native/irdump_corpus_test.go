@@ -46,7 +46,7 @@ func TestTheIRCopyBuildsWhatUpstreamBuildsOnTheGoTree(t *testing.T) {
 func TestTheIRCopyBuildsWhatUpstreamBuildsOnAllTheTestDataOfUpstream(t *testing.T) {
 	dirs, err := filepath.Glob(filepath.Join(upstreamModule(t), "*", "*", "testdata", "go*"))
 	if err != nil || len(dirs) == 0 {
-		t.Fatalf("no test data of upstream in the module cache (go mod download honnef.co/go/tools): %v", err)
+		t.Fatalf("no test data of upstream in the module cache (go mod download honnef.co/go/tools@v0.8.2): %v", err)
 	}
 	tot, unloaded := irTotals{}, 0
 	for _, d := range dirs {
