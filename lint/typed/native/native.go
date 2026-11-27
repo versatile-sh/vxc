@@ -5,7 +5,10 @@ package native
 import (
 	"golang.org/x/tools/go/analysis"
 
+	"github.com/versatile-sh/vxc/lint/typed/native/containedctx"
+	"github.com/versatile-sh/vxc/lint/typed/native/durationcheck"
 	"github.com/versatile-sh/vxc/lint/typed/native/errcheck"
+	"github.com/versatile-sh/vxc/lint/typed/native/errname"
 	"github.com/versatile-sh/vxc/lint/typed/native/exhaustive"
 	"github.com/versatile-sh/vxc/lint/typed/native/misspell"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1001"
@@ -236,6 +239,9 @@ var Checks = []*analysis.Analyzer{
 	st1021.Analyzer,
 	st1022.Analyzer,
 	st1023.Analyzer,
+	containedctx.Analyzer,
+	durationcheck.Analyzer,
+	errname.New(),
 	wastedassign.Analyzer,
 }
 
