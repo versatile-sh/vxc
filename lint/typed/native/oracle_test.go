@@ -230,6 +230,9 @@ func fixtures(t *testing.T) []fixture {
 	}
 	var out []fixture
 	for _, d := range dirs {
+		if !goVersion.MatchString(filepath.Base(d)) {
+			continue
+		}
 		check := filepath.Dir(d)
 		out = append(out, fixture{set: filepath.Base(filepath.Dir(check)), check: filepath.Base(check), version: filepath.Base(d), dir: d})
 	}
@@ -406,6 +409,8 @@ var variants = []variant{
 }
 
 var flagsetVariants = []variant{
+	{"min-complexity-0", map[string]map[string]any{"gocognit": {"min-complexity": 0}}},
+	{"min-complexity-3", map[string]map[string]any{"gocognit": {"min-complexity": 3}}},
 	{"switch-mapliteral", map[string]map[string]any{"exhaustive": {"check": []any{"switch", "mapliteral"}}}},
 	{"switch-mapliteral-enforce", map[string]map[string]any{"exhaustive": {"check": []any{"switch", "mapliteral"}, "explicit-exhaustive": true}}},
 	{"switch-default", map[string]map[string]any{"exhaustive": {"check": []any{"switch"}, "default-signifies-exhaustive": true}}},
@@ -432,7 +437,7 @@ var flagsetVariants = []variant{
 	{"switch-typeswitch-doc", map[string]map[string]any{"exhaustive": {"check": []any{"switch", "typeswitch"}}}},
 }
 
-var flagsetChecks = map[string]bool{"exhaustive": true}
+var flagsetChecks = map[string]bool{"exhaustive": true, "gocognit": true}
 
 func ownFlagset(own map[string]int, check string) bool {
 	for k, v := range own {

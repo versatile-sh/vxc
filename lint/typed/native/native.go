@@ -7,6 +7,7 @@ import (
 
 	"github.com/versatile-sh/vxc/lint/typed/native/errcheck"
 	"github.com/versatile-sh/vxc/lint/typed/native/exhaustive"
+	"github.com/versatile-sh/vxc/lint/typed/native/gocognit"
 	"github.com/versatile-sh/vxc/lint/typed/native/misspell"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1001"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1002"
@@ -254,4 +255,5 @@ var Linters = []Linter{
 	{Analyzer: misspell.Analyzer, Configure: misspell.Configure},
 	{Analyzer: varnamelen.Analyzer, Configure: varnamelen.Configure},
 	{Analyzer: unqueryvet.Analyzer, Configure: unqueryvet.Configure},
+	{Analyzer: gocognit.Analyzer, Configure: gocognit.Configure},
 }

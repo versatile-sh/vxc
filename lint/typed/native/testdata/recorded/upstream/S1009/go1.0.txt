@@ -69,6 +69,7 @@ SA9003 CheckRedundantNilCheckWithLen/nil-len.go:92:2..2300: "empty branch" categ
 SA9003 CheckRedundantNilCheckWithLen/nil-len.go:94:2..2373: "empty branch" category="" url=""
 SA9003 CheckRedundantNilCheckWithLen/nil-len.go:96:2..2446: "empty branch" category="" url=""
 ST1000 CheckRedundantNilCheckWithLen/nil-len.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+gocognit CheckRedundantNilCheckWithLen/nil-len.go:5:1..0: "cognitive complexity 48 of func `fn` is high (> 30)" category="" url=""
 varnamelen CheckRedundantNilCheckWithLen/nil-len.go:101:6..0: "variable name 's' is too short for the scope of its usage" category="" url=""
 varnamelen CheckRedundantNilCheckWithLen/nil-len.go:102:6..0: "variable name 'm' is too short for the scope of its usage" category="" url=""
 varnamelen CheckRedundantNilCheckWithLen/nil-len.go:103:6..0: "variable name 'ch' is too short for the scope of its usage" category="" url=""
