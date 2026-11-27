@@ -17,7 +17,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
 | syntax linters | 11 | 36 | 0 | 0 | 0 | 47 |
-| typed linters | 8 | 54 | 0 | 0 | 6 | 68 |
+| typed linters | 9 | 53 | 0 | 0 | 6 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
 ## Table
@@ -112,7 +112,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | musttag | 43 | missing |  | `go-simpler.org/musttag` | v0.14.0 | MPL-2.0 | A | TypesInfo |  |  |  |  |
 | nilnil | 42 | hosted | `typed nilnil` | `github.com/Antonboom/nilnil` | v1.1.2 | MIT | A | TypesInfo |  |  |  | `only-two`, `detect-opposite` and `checked-types` read through `typed-options` |
 | iotamixing | 41 | hosted | `typed iotamixing` | `github.com/AdminBenni/iota-mixing` | v1.0.0 | MIT | A | Syntax |  |  |  | `report-individual` read through `typed-options` |
-| forcetypeassert | 40 | hosted | `typed forcetypeassert` | `github.com/gostaticanalysis/forcetypeassert` | v0.2.0 | MIT | A | TypesInfo |  |  |  |  |
+| forcetypeassert | 40 | native | `typed forcetypeassert` | `github.com/gostaticanalysis/forcetypeassert` | v0.2.0 | MIT | A | TypesInfo |  |  |  |  |
 | godoclint | 40 | hosted | `typed godoclint` | `github.com/godoc-lint/godoc-lint` | v0.11.4 | MIT | A | Syntax | yes |  |  | `default`, `enable`, `disable`, `options.max-len.length`, `options.require-doc.ignore-exported`, `options.require-doc.ignore-unexported` and `options.start-with-name.include-unexported` read through `typed-options`; the include-tests options are fixed as golangci-lint fixes them |
 | tagalign | 39 | hosted | `typed tagalign` | `github.com/4meepo/tagalign` | v1.4.4 | MIT | A | Syntax |  |  |  | `align` and `sort` (default true), `order` and `strict` read through `typed-options`; a non-empty `order` turns sorting on and `strict` needs `sort` set, as in golangci-lint 2.15.0 |
 | funlen | 37 | hosted | `typed funlen` | `github.com/ultraware/funlen` | v0.2.0 | MIT | A | Syntax |  |  |  | `lines`, `statements` and `ignore-comments` read through `typed-options` |

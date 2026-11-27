@@ -11,6 +11,7 @@ SA5000 CheckUnnecessaryGuard/LintUnnecessaryGuard.go:55:3..1073: "assignment to 
 SA5000 CheckUnnecessaryGuard/LintUnnecessaryGuard.go:59:3..1119: "assignment to nil map" category="" url=""
 SA5000 CheckUnnecessaryGuard/LintUnnecessaryGuard.go:61:3..1143: "assignment to nil map" category="" url=""
 ST1000 CheckUnnecessaryGuard/LintUnnecessaryGuard.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+forcetypeassert CheckUnnecessaryGuard/LintUnnecessaryGuard.go:70:3..0: "type assertion must be checked" category="" url=""
 nilness CheckUnnecessaryGuard/LintUnnecessaryGuard.go:41:5..0: "nil dereference in map update" category="nilderef" url=""
 nilness CheckUnnecessaryGuard/LintUnnecessaryGuard.go:43:5..0: "nil dereference in map update" category="nilderef" url=""
 nilness CheckUnnecessaryGuard/LintUnnecessaryGuard.go:47:5..0: "nil dereference in map update" category="nilderef" url=""

@@ -2,6 +2,7 @@ depguard
 dogsled
 errcheck
 exhaustive
+forcetypeassert
 gochecknoinits
 goheader
 gosmopolitan

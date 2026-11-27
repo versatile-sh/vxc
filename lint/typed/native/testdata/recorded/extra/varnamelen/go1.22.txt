@@ -37,6 +37,7 @@ ST1003 ignoredecls/ignoredecls.go:68:6..631: "should not use underscores in Go n
 ST1003 ignoredecls/ignoredecls.go:77:6..728: "should not use underscores in Go names; func Param_ImportAlias should be ParamImportAlias" category="" url=""
 ST1003 ignoredeclsreceiver/receiver.go:14:15..166: "should not use underscores in Go names; method Receiver_Pointer should be ReceiverPointer" category="" url=""
 ST1003 ignoredeclsreceiver/receiver.go:5:14..76: "should not use underscores in Go names; method Receiver_Struct should be ReceiverStruct" category="" url=""
+forcetypeassert falsenegativetypeassert/typeassert.go:14:2..0: "type assertion must be checked" category="" url=""
 nlreturn distancereturn/return.go:5:2..0: "return with no blank line before" category="" url="" fix "" [distancereturn/return.go:5:2..58 -> "\n"]
 nlreturn ignoredecls/ignoredecls.go:93:2..0: "return with no blank line before" category="" url="" fix "" [ignoredecls/ignoredecls.go:93:2..882 -> "\n"]
 nlreturn ignoredeclsreturn/return.go:10:2..0: "return with no blank line before" category="" url="" fix "" [ignoredeclsreturn/return.go:10:2..106 -> "\n"]

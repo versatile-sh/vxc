@@ -10,6 +10,8 @@ ST1000 d/d.go:1:1..9: "at least one file in a package should have a package comm
 ST1020 c/c.go:21:1..307: "comment on exported function TypeParamInterface should be of the form \"TypeParamInterface ...\"" category="" url=""
 ST1020 c/c.go:28:1..457: "comment on exported function TypeParamTypeSetWithInt should be of the form \"TypeParamTypeSetWithInt ...\"" category="" url=""
 errcheck a/a.go:320:9..0: "Error return value of `f.Close` is not checked" category="" url=""
+forcetypeassert a/a.go:56:9..0: "type assertion must be checked" category="" url=""
+forcetypeassert a/a.go:58:9..0: "type assertion must be checked" category="" url=""
 nilness a/a.go:105:7..0: "panic with nil value" category="nilpanic" url=""
 nilness a/a.go:110:7..0: "panic with nil value" category="nilpanic" url=""
 nilness a/a.go:119:8..0: "panic with nil value" category="nilpanic" url=""

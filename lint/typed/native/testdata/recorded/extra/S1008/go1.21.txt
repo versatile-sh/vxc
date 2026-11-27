@@ -74,6 +74,7 @@ ST1000 gen/gen.go:3:1..52: "at least one file in a package should have a package
 ST1000 gen/plain.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 ST1000 shapes/comments.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
 ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
+forcetypeassert shapes/shapes.go:105:5..0: "type assertion must be checked" category="" url=""
 nlreturn calls/calls.go:15:2..0: "return with no blank line before" category="" url="" fix "" [calls/calls.go:15:2..227 -> "\n"]
 nlreturn calls/calls.go:22:2..0: "return with no blank line before" category="" url="" fix "" [calls/calls.go:22:2..320 -> "\n"]
 nlreturn calls/calls.go:29:2..0: "return with no blank line before" category="" url="" fix "" [calls/calls.go:29:2..402 -> "\n"]

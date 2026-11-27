@@ -30,6 +30,7 @@ errcheck samerets/foo.go:106:16..0: "Error return value is not checked" category
 errcheck samerets/foo.go:108:27..0: "Error return value of `f.neverForwardedPtrMethod` is not checked" category="" url=""
 errcheck stubs/foo.go:15:10..0: "Error return value of `w.Write` is not checked" category="" url=""
 errcheck stubs/foo.go:26:10..0: "Error return value of `w.Write` is not checked" category="" url=""
+forcetypeassert stubs/foo.go:49:56..0: "type assertion must be checked" category="" url=""
 nilness main/main.go:17:3..0: "nil dereference in dynamic function call" category="nilderef" url=""
 nlreturn extractparams/foo.go:11:2..0: "return with no blank line before" category="" url="" fix "" [extractparams/foo.go:11:2..131 -> "\n"]
 nlreturn extractparams/foo.go:16:2..0: "return with no blank line before" category="" url="" fix "" [extractparams/foo.go:16:2..220 -> "\n"]
