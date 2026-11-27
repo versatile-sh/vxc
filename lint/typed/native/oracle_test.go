@@ -57,8 +57,24 @@ var hosted = func() map[string]*analysis.Analyzer {
 	for name, a := range typed.Registry {
 		m[name] = a.Analyzer
 	}
+	m["bodyclose"] = pinnedBodyclose(m["bodyclose"], false)
 	return m
 }()
+
+var bodycloseMu sync.Mutex
+
+func pinnedBodyclose(a *analysis.Analyzer, consumption bool) *analysis.Analyzer {
+	pinned := *a
+	pinned.Run = func(pass *analysis.Pass) (any, error) {
+		bodycloseMu.Lock()
+		defer bodycloseMu.Unlock()
+		if err := a.Flags.Set("check-consumption", strconv.FormatBool(consumption)); err != nil {
+			return nil, err
+		}
+		return a.Run(pass)
+	}
+	return &pinned
+}
 
 type verdict struct {
 	mu       sync.Mutex
@@ -405,6 +421,7 @@ var variants = []variant{
 }
 
 var flagsetVariants = []variant{
+	{"check-consumption", map[string]map[string]any{"bodyclose": {"check-consumption": true}}},
 	{"switch-mapliteral", map[string]map[string]any{"exhaustive": {"check": []any{"switch", "mapliteral"}}}},
 	{"switch-mapliteral-enforce", map[string]map[string]any{"exhaustive": {"check": []any{"switch", "mapliteral"}, "explicit-exhaustive": true}}},
 	{"switch-default", map[string]map[string]any{"exhaustive": {"check": []any{"switch"}, "default-signifies-exhaustive": true}}},
@@ -431,7 +448,7 @@ var flagsetVariants = []variant{
 	{"switch-typeswitch-doc", map[string]map[string]any{"exhaustive": {"check": []any{"switch", "typeswitch"}}}},
 }
 
-var flagsetChecks = map[string]bool{"exhaustive": true}
+var flagsetChecks = map[string]bool{"exhaustive": true, "bodyclose": true}
 
 func ownFlagset(own map[string]int, check string) bool {
 	for k, v := range own {
@@ -467,7 +484,11 @@ var variantPairs = func() map[string][]pair {
 			if a.Native == nil {
 				panic(fmt.Sprintf("the variant %s configures %s, which has no native analyzer", v.name, a.Name))
 			}
-			out[v.name] = append(out[v.name], pair{want: a.Analyzer, got: a.Native, facts: facts[a.Name]})
+			want := a.Analyzer
+			if a.Name == "bodyclose" {
+				want = pinnedBodyclose(want, true)
+			}
+			out[v.name] = append(out[v.name], pair{want: want, got: a.Native, facts: facts[a.Name]})
 		}
 	}
 	return out
@@ -529,7 +550,9 @@ func (f fixture) compareAs(t *testing.T, pairs []pair, annotate bool) map[string
 	t.Helper()
 	dir := f.module(t)
 	verdicts, res := compare(t, dir, loader(dir), pairs)
-	if annotate && slices.ContainsFunc(pairs, func(p pair) bool { return p.want == hosted[f.check] }) {
+	if annotate && slices.ContainsFunc(pairs, func(p pair) bool {
+		return p.want == hosted[f.check] || f.flags != "" && f.check == "bodyclose" && p.want.Name == f.check
+	}) {
 		annotated(t, dir, f.check, res)
 	}
 	for _, v := range verdicts {
