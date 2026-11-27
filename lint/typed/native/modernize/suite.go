@@ -9,9 +9,11 @@ import (
 // Suite lists the ported sub-analyzers of x/tools v0.52.0's modernize suite, in the order of its Suite.
 var Suite = []*analysis.Analyzer{
 	AnyAnalyzer,
+	ErrorsAsTypeAnalyzer,
 	ForVarAnalyzer,
 	MapsLoopAnalyzer,
 	MinMaxAnalyzer,
+	NewExprAnalyzer,
 	OmitZeroAnalyzer,
 	PlusBuildAnalyzer,
 	RangeIntAnalyzer,
@@ -19,7 +21,11 @@ var Suite = []*analysis.Analyzer{
 	slicesClipAnalyzer,
 	SlicesContainsAnalyzer,
 	SlicesSortAnalyzer,
+	StdIteratorsAnalyzer,
+	StringsBuilderAnalyzer,
 	StringsCutPrefixAnalyzer,
+	TestingContextAnalyzer,
+	WaitGroupGoAnalyzer,
 }
 
 // Names are the sub-analyzers ported so far, in the order of Suite.
