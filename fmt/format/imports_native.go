@@ -9,7 +9,7 @@ import (
 	"github.com/versatile-sh/vxc/parser/syntax"
 )
 
-// ImportsFormat prints src as goimports does when the node store proves it: sorted, deduplicated and grouped imports.
+// ImportsFormat prints src twice as goimports does when the node store proves it: sorted, deduplicated and grouped imports.
 // Without formatOnly, no import may need adding or removing; ok false means goimports must run.
 func (c *Checker) ImportsFormat(src []byte, localPrefix string, formatOnly bool) (out []byte, ok bool) {
 	if c == nil {
@@ -31,7 +31,11 @@ func (c *Checker) ImportsFormat(src []byte, localPrefix string, formatOnly bool)
 	if !ok {
 		return nil, false
 	}
-	return c.format(next, false, 1)
+	out, ok = c.format(next, false, 1)
+	if !ok {
+		return nil, false
+	}
+	return c.format(out, false, 0)
 }
 
 func signatureComment(f *vx.File) bool {
