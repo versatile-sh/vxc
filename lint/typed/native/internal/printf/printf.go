@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 // ErrInvalid is returned for invalid format strings or verbs.
@@ -97,7 +98,7 @@ func ParseVerb(f string) (Verb, int, error) {
 		verb      = 12
 	)
 
-	m := re.FindStringSubmatch(f)
+	m := re().FindStringSubmatch(f)
 	if m == nil {
 		return Verb{}, 0, ErrInvalid
 	}
@@ -159,4 +160,6 @@ const (
 	widthAndPrecision = `(?:(?:` + width + `)?(?:(\.)(?:` + precision + `)?)?)`
 )
 
-var re = regexp.MustCompile(`^%` + flags + widthAndPrecision + `?` + index + `?` + verb)
+var re = sync.OnceValue(func() *regexp.Regexp {
+	return regexp.MustCompile(`^%` + flags + widthAndPrecision + `?` + index + `?` + verb)
+})

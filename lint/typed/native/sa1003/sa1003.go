@@ -6,6 +6,7 @@ import (
 	"go/token"
 	"go/types"
 	"go/version"
+	"sync"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/callcheck"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/check"
@@ -17,14 +18,16 @@ import (
 // Analyzer reports what staticcheck's SA1003 reports, from the call sites callcheck.Sites collects.
 var Analyzer = callcheck.New("SA1003", "Unsupported argument to functions in 'encoding/binary'", checkEncodingBinaryRules)
 
-var checkEncodingBinaryRules = map[string]callcheck.Check{
-	"encoding/binary.Write": func(call *callcheck.Call) {
-		arg := call.Args[knowledge.Arg("encoding/binary.Write.data")]
-		if !canBinaryMarshal(call.Pass, call.Parent.Pos(), arg.Value) {
-			arg.Invalid(fmt.Sprintf("value of type %s cannot be used with binary.Write", arg.Value.Value.Type()))
-		}
-	},
-}
+var checkEncodingBinaryRules = sync.OnceValue(func() map[string]callcheck.Check {
+	return map[string]callcheck.Check{
+		"encoding/binary.Write": func(call *callcheck.Call) {
+			arg := call.Args[knowledge.Arg("encoding/binary.Write.data")]
+			if !canBinaryMarshal(call.Pass, call.Parent.Pos(), arg.Value) {
+				arg.Invalid(fmt.Sprintf("value of type %s cannot be used with binary.Write", arg.Value.Value.Type()))
+			}
+		},
+	}
+})
 
 func canBinaryMarshal(pass *analysis.Pass, pos token.Pos, v callcheck.Value) bool {
 	typ := v.Value.Type().Underlying()

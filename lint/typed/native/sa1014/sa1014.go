@@ -4,6 +4,7 @@ package sa1014
 import (
 	"fmt"
 	"go/types"
+	"sync"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/callcheck"
 )
@@ -11,13 +12,15 @@ import (
 // Analyzer reports what staticcheck's SA1014 reports, from the call sites callcheck.Sites collects.
 var Analyzer = callcheck.New("SA1014", "Non-pointer value passed to 'Unmarshal' or 'Decode'", checkUnmarshalPointerRules)
 
-var checkUnmarshalPointerRules = map[string]callcheck.Check{
-	"encoding/xml.Unmarshal":                unmarshalPointer("xml.Unmarshal", 1),
-	"(*encoding/xml.Decoder).Decode":        unmarshalPointer("Decode", 0),
-	"(*encoding/xml.Decoder).DecodeElement": unmarshalPointer("DecodeElement", 0),
-	"encoding/json.Unmarshal":               unmarshalPointer("json.Unmarshal", 1),
-	"(*encoding/json.Decoder).Decode":       unmarshalPointer("Decode", 0),
-}
+var checkUnmarshalPointerRules = sync.OnceValue(func() map[string]callcheck.Check {
+	return map[string]callcheck.Check{
+		"encoding/xml.Unmarshal":                unmarshalPointer("xml.Unmarshal", 1),
+		"(*encoding/xml.Decoder).Decode":        unmarshalPointer("Decode", 0),
+		"(*encoding/xml.Decoder).DecodeElement": unmarshalPointer("DecodeElement", 0),
+		"encoding/json.Unmarshal":               unmarshalPointer("json.Unmarshal", 1),
+		"(*encoding/json.Decoder).Decode":       unmarshalPointer("Decode", 0),
+	}
+})
 
 func unmarshalPointer(name string, arg int) callcheck.Check {
 	return func(call *callcheck.Call) {

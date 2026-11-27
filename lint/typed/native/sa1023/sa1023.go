@@ -30,7 +30,7 @@ func run(pass *analysis.Pass) (any, error) {
 		if fn.Name() != "Write" || sig.Recv() == nil {
 			continue
 		}
-		if !types.Identical(sig, knowledge.Signatures["(io.Writer).Write"]) {
+		if !types.Identical(sig, knowledge.Signatures()["(io.Writer).Write"]) {
 			continue
 		}
 

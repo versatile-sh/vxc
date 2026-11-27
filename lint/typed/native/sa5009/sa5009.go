@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"go/constant"
 	"go/types"
+	"sync"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/callcheck"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/knowledge"
@@ -17,13 +18,15 @@ import (
 // Analyzer reports what staticcheck's SA5009 reports, from the call sites callcheck.Sites collects.
 var Analyzer = callcheck.New("SA5009", "Invalid Printf call", rules)
 
-var rules = map[string]callcheck.Check{
-	"fmt.Errorf":                  func(call *callcheck.Call) { check(call, 0, 1) },
-	"fmt.Printf":                  func(call *callcheck.Call) { check(call, 0, 1) },
-	"fmt.Sprintf":                 func(call *callcheck.Call) { check(call, 0, 1) },
-	"fmt.Fprintf":                 func(call *callcheck.Call) { check(call, 1, 2) },
-	"golang.org/x/xerrors.Errorf": func(call *callcheck.Call) { check(call, 0, 1) },
-}
+var rules = sync.OnceValue(func() map[string]callcheck.Check {
+	return map[string]callcheck.Check{
+		"fmt.Errorf":                  func(call *callcheck.Call) { check(call, 0, 1) },
+		"fmt.Printf":                  func(call *callcheck.Call) { check(call, 0, 1) },
+		"fmt.Sprintf":                 func(call *callcheck.Call) { check(call, 0, 1) },
+		"fmt.Fprintf":                 func(call *callcheck.Call) { check(call, 1, 2) },
+		"golang.org/x/xerrors.Errorf": func(call *callcheck.Call) { check(call, 0, 1) },
+	}
+})
 
 type verbFlag int
 
@@ -259,7 +262,7 @@ func (c *typeChecker) checkType(verb rune, T types.Type, top bool) bool {
 		return true
 	}
 
-	if flags&isString != 0 && (types.Implements(T, knowledge.Interfaces["fmt.Stringer"]) || types.Implements(T, knowledge.Interfaces["error"])) {
+	if flags&isString != 0 && (types.Implements(T, knowledge.Interfaces()["fmt.Stringer"]) || types.Implements(T, knowledge.Interfaces()["error"])) {
 		return true
 	}
 
@@ -313,7 +316,7 @@ func (c *typeChecker) checkType(verb rune, T types.Type, top bool) bool {
 				return true
 			}
 		}
-		if types.Implements(T, knowledge.Interfaces["fmt.Stringer"]) || types.Implements(T, knowledge.Interfaces["error"]) {
+		if types.Implements(T, knowledge.Interfaces()["fmt.Stringer"]) || types.Implements(T, knowledge.Interfaces()["error"]) {
 			return true
 		}
 	}

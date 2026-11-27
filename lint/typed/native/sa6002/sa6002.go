@@ -3,6 +3,7 @@ package sa6002
 
 import (
 	"go/types"
+	"sync"
 
 	"honnef.co/go/tools/go/types/typeutil"
 
@@ -13,13 +14,15 @@ import (
 // Analyzer reports what staticcheck's SA6002 reports, from the call sites callcheck.Sites collects.
 var Analyzer = callcheck.New("SA6002", "Storing non-pointer values in 'sync.Pool' allocates memory", rules)
 
-var rules = map[string]callcheck.Check{
-	"(*sync.Pool).Put": func(call *callcheck.Call) {
-		arg := call.Args[knowledge.Arg("(*sync.Pool).Put.x")]
-		typ := arg.Value.Value.Type()
-		_, isSlice := typ.Underlying().(*types.Slice)
-		if !typeutil.MaybePointerLike(typ) || isSlice {
-			arg.Invalid("argument should be pointer-like to avoid allocations")
-		}
-	},
-}
+var rules = sync.OnceValue(func() map[string]callcheck.Check {
+	return map[string]callcheck.Check{
+		"(*sync.Pool).Put": func(call *callcheck.Call) {
+			arg := call.Args[knowledge.Arg("(*sync.Pool).Put.x")]
+			typ := arg.Value.Value.Type()
+			_, isSlice := typ.Underlying().(*types.Slice)
+			if !typeutil.MaybePointerLike(typ) || isSlice {
+				arg.Invalid("argument should be pointer-like to avoid allocations")
+			}
+		},
+	}
+})

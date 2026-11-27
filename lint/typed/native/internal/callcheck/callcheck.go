@@ -65,17 +65,42 @@ var registry = struct {
 	sync.RWMutex
 	short  map[string]struct{}
 	full   map[string]struct{}
-	checks map[*analysis.Analyzer]rules
-}{short: map[string]struct{}{}, full: map[string]struct{}{}, checks: map[*analysis.Analyzer]rules{}}
+	checks map[*analysis.Analyzer]func() rules
+	filled map[*analysis.Analyzer]struct{}
+}{
+	short:  map[string]struct{}{},
+	full:   map[string]struct{}{},
+	checks: map[*analysis.Analyzer]func() rules{},
+	filled: map[*analysis.Analyzer]struct{}{},
+}
+
+func fill() {
+	registry.Lock()
+	defer registry.Unlock()
+	for a, get := range registry.checks {
+		if _, ok := registry.filled[a]; ok {
+			continue
+		}
+		registry.filled[a] = struct{}{}
+		for _, full := range get().names {
+			registry.full[full] = struct{}{}
+			registry.short[shortName(full)] = struct{}{}
+		}
+	}
+}
 
 // New returns the analyzer of a call check named name, with the rules of each function by its full name, as
-// typeutil.FuncName prints it. Its call sites come from Sites, shared by every check New made.
-func New(name, doc string, byName map[string]Check) *analysis.Analyzer {
-	rs := rules{byName: byName, names: make([]string, 0, len(byName))}
-	for full := range byName {
-		rs.names = append(rs.names, full)
-	}
-	slices.Sort(rs.names)
+// typeutil.FuncName prints it; byName runs on first use. Its call sites come from Sites, shared by every check New made.
+func New(name, doc string, byName func() map[string]Check) *analysis.Analyzer {
+	get := sync.OnceValue(func() rules {
+		m := byName()
+		rs := rules{byName: m, names: make([]string, 0, len(m))}
+		for full := range m {
+			rs.names = append(rs.names, full)
+		}
+		slices.Sort(rs.names)
+		return rs
+	})
 	a := &analysis.Analyzer{
 		Name:     name,
 		Doc:      doc,
@@ -83,16 +108,12 @@ func New(name, doc string, byName map[string]Check) *analysis.Analyzer {
 		Requires: []*analysis.Analyzer{Sites},
 	}
 	a.Run = func(pass *analysis.Pass) (any, error) {
-		dispatch(pass, rs, pass.ResultOf[Sites].(*Index))
+		dispatch(pass, get(), pass.ResultOf[Sites].(*Index))
 		return nil, nil
 	}
 	registry.Lock()
 	defer registry.Unlock()
-	for _, full := range rs.names {
-		registry.full[full] = struct{}{}
-		registry.short[shortName(full)] = struct{}{}
-	}
-	registry.checks[a] = rs
+	registry.checks[a] = get
 	return a
 }
 
@@ -100,11 +121,12 @@ func New(name, doc string, byName map[string]Check) *analysis.Analyzer {
 // function itself as upstream's callcheck does; nil when New did not make a.
 func Walking(a *analysis.Analyzer) *analysis.Analyzer {
 	registry.RLock()
-	rs, ok := registry.checks[a]
+	get, ok := registry.checks[a]
 	registry.RUnlock()
 	if !ok {
 		return nil
 	}
+	rs := get()
 	short := map[string]struct{}{}
 	for _, full := range rs.names {
 		short[shortName(full)] = struct{}{}
@@ -161,6 +183,7 @@ var Sites = &analysis.Analyzer{
 }
 
 func collect(pass *analysis.Pass) (any, error) {
+	fill()
 	registry.RLock()
 	defer registry.RUnlock()
 	idx := &Index{byName: map[string][]int{}}

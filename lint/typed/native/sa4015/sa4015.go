@@ -4,6 +4,7 @@ package sa4015
 import (
 	"fmt"
 	"go/types"
+	"sync"
 
 	"honnef.co/go/tools/go/types/typeutil"
 
@@ -15,13 +16,15 @@ import (
 // Analyzer reports what staticcheck's SA4015 reports, from the call sites callcheck.Sites collects.
 var Analyzer = callcheck.New("SA4015", "Calling functions like 'math.Ceil' on floats converted from integers doesn't do anything useful", checkMathIntRules)
 
-var checkMathIntRules = map[string]callcheck.Check{
-	"math.Ceil":  pointlessIntMath,
-	"math.Floor": pointlessIntMath,
-	"math.IsNaN": pointlessIntMath,
-	"math.Trunc": pointlessIntMath,
-	"math.IsInf": pointlessIntMath,
-}
+var checkMathIntRules = sync.OnceValue(func() map[string]callcheck.Check {
+	return map[string]callcheck.Check{
+		"math.Ceil":  pointlessIntMath,
+		"math.Floor": pointlessIntMath,
+		"math.IsNaN": pointlessIntMath,
+		"math.Trunc": pointlessIntMath,
+		"math.IsInf": pointlessIntMath,
+	}
+})
 
 func pointlessIntMath(call *callcheck.Call) {
 	if convertedFromInt(call.Args[0].Value) {

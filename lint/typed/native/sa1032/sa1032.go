@@ -2,6 +2,8 @@
 package sa1032
 
 import (
+	"sync"
+
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/callcheck"
 	"github.com/versatile-sh/vxc/lint/typed/native/ir"
 )
@@ -9,9 +11,11 @@ import (
 // Analyzer reports what staticcheck's SA1032 reports, from the call sites callcheck.Sites collects.
 var Analyzer = callcheck.New("SA1032", "Wrong order of arguments to 'errors.Is'", rules)
 
-var rules = map[string]callcheck.Check{
-	"errors.Is": validateIs,
-}
+var rules = sync.OnceValue(func() map[string]callcheck.Check {
+	return map[string]callcheck.Check{
+		"errors.Is": validateIs,
+	}
+})
 
 func validateIs(call *callcheck.Call) {
 	if len(call.Args) != 2 {

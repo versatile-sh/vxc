@@ -3,6 +3,7 @@ package sa1017
 
 import (
 	"go/constant"
+	"sync"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/callcheck"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/knowledge"
@@ -12,14 +13,16 @@ import (
 // Analyzer reports what staticcheck's SA1017 reports, from the call sites callcheck.Sites collects.
 var Analyzer = callcheck.New("SA1017", "Channels used with 'os/signal.Notify' should be buffered", rules)
 
-var rules = map[string]callcheck.Check{
-	"os/signal.Notify": func(call *callcheck.Call) {
-		arg := call.Args[knowledge.Arg("os/signal.Notify.c")]
-		if isUnbufferedChannel(arg.Value) {
-			arg.Invalid("the channel used with signal.Notify should be buffered")
-		}
-	},
-}
+var rules = sync.OnceValue(func() map[string]callcheck.Check {
+	return map[string]callcheck.Check{
+		"os/signal.Notify": func(call *callcheck.Call) {
+			arg := call.Args[knowledge.Arg("os/signal.Notify.c")]
+			if isUnbufferedChannel(arg.Value) {
+				arg.Invalid("the channel used with signal.Notify should be buffered")
+			}
+		},
+	}
+})
 
 func isUnbufferedChannel(v callcheck.Value) bool {
 	val := v.Value

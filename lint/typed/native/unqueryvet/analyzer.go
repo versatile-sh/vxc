@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -16,12 +17,14 @@ const (
 	defaultWarningMessage = "avoid SELECT * - explicitly specify needed columns for better performance, maintainability and stability"
 )
 
-var whitespaceRun = regexp.MustCompile(`\s+`)
+var whitespaceRun = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`\s+`) })
 
 var (
-	aliasedWildcardPattern = regexp.MustCompile(`(?i)SELECT\s+(?:[A-Za-z_][A-Za-z0-9_]*\s*\.\s*\*\s*,?\s*)+`)
+	aliasedWildcardPattern = sync.OnceValue(func() *regexp.Regexp {
+		return regexp.MustCompile(`(?i)SELECT\s+(?:[A-Za-z_][A-Za-z0-9_]*\s*\.\s*\*\s*,?\s*)+`)
+	})
 
-	subquerySelectStarPattern = regexp.MustCompile(`(?i)\(\s*SELECT\s+\*`)
+	subquerySelectStarPattern = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`(?i)\(\s*SELECT\s+\*`) })
 )
 
 type analysisContext struct {
@@ -225,7 +228,7 @@ func normalizeSQLQuery(query string) string {
 	query = strings.Join(processedParts, " ")
 	query = strings.ToUpper(query)
 	query = strings.ReplaceAll(query, "\t", " ")
-	query = whitespaceRun.ReplaceAllString(query, " ")
+	query = whitespaceRun().ReplaceAllString(query, " ")
 
 	return strings.TrimSpace(query)
 }
@@ -271,11 +274,11 @@ func isSelectStarQuery(query string, cfg *unqueryvetSettings) bool {
 }
 
 func isSelectAliasStarQuery(query string) bool {
-	return aliasedWildcardPattern.MatchString(query)
+	return aliasedWildcardPattern().MatchString(query)
 }
 
 func isSelectStarInSubquery(query string) bool {
-	return subquerySelectStarPattern.MatchString(query)
+	return subquerySelectStarPattern().MatchString(query)
 }
 
 func getWarningMessage() string {

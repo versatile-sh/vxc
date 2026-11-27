@@ -4,6 +4,7 @@ package sa1024
 import (
 	"go/constant"
 	"sort"
+	"sync"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/callcheck"
 )
@@ -11,11 +12,13 @@ import (
 // Analyzer reports what staticcheck's SA1024 reports, from the call sites callcheck.Sites collects.
 var Analyzer = callcheck.New("SA1024", "A string cutset contains duplicate characters", rules)
 
-var rules = map[string]callcheck.Check{
-	"strings.Trim":      check,
-	"strings.TrimLeft":  check,
-	"strings.TrimRight": check,
-}
+var rules = sync.OnceValue(func() map[string]callcheck.Check {
+	return map[string]callcheck.Check{
+		"strings.Trim":      check,
+		"strings.TrimLeft":  check,
+		"strings.TrimRight": check,
+	}
+})
 
 func check(call *callcheck.Call) {
 	arg := call.Args[1]

@@ -4,6 +4,7 @@ package sa1029
 import (
 	"fmt"
 	"go/types"
+	"sync"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/callcheck"
 )
@@ -11,9 +12,11 @@ import (
 // Analyzer reports what staticcheck's SA1029 reports, from the call sites callcheck.Sites collects.
 var Analyzer = callcheck.New("SA1029", "Inappropriate key in call to 'context.WithValue'", checkWithValueKeyRules)
 
-var checkWithValueKeyRules = map[string]callcheck.Check{
-	"context.WithValue": checkWithValueKey,
-}
+var checkWithValueKeyRules = sync.OnceValue(func() map[string]callcheck.Check {
+	return map[string]callcheck.Check{
+		"context.WithValue": checkWithValueKey,
+	}
+})
 
 func checkWithValueKey(call *callcheck.Call) {
 	arg := call.Args[1]

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"go/constant"
 	"net/url"
+	"sync"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/callcheck"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/knowledge"
@@ -13,15 +14,17 @@ import (
 // Analyzer reports what staticcheck's SA1007 reports, from the call sites callcheck.Sites collects.
 var Analyzer = callcheck.New("SA1007", "Invalid URL in 'net/url.Parse'", rules)
 
-var rules = map[string]callcheck.Check{
-	"net/url.Parse": func(call *callcheck.Call) {
-		arg := call.Args[knowledge.Arg("net/url.Parse.rawurl")]
-		if c := callcheck.ExtractConstExpectKind(arg.Value, constant.String); c != nil {
-			s := constant.StringVal(c.Value)
-			_, err := url.Parse(s)
-			if err != nil {
-				arg.Invalid(fmt.Sprintf("%q is not a valid URL: %s", s, err))
+var rules = sync.OnceValue(func() map[string]callcheck.Check {
+	return map[string]callcheck.Check{
+		"net/url.Parse": func(call *callcheck.Call) {
+			arg := call.Args[knowledge.Arg("net/url.Parse.rawurl")]
+			if c := callcheck.ExtractConstExpectKind(arg.Value, constant.String); c != nil {
+				s := constant.StringVal(c.Value)
+				_, err := url.Parse(s)
+				if err != nil {
+					arg.Invalid(fmt.Sprintf("%q is not a valid URL: %s", s, err))
+				}
 			}
-		}
-	},
-}
+		},
+	}
+})
