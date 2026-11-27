@@ -970,7 +970,7 @@
    "uses": 113,
    "status": "hosted",
    "vxlint": "typed goprintffuncname",
-   "note": "port of x/tools v0.52.0 in progress, in groups of at most 6 of its 26 sub-analyzers: any, forvar, omitzero, plusbuild, slicesclip and slicessort are native in lint/typed/native/modernize and tested, but not selectable until every sub-analyzer is native"
+   "note": "port of x/tools v0.52.0 in progress, in groups of at most 6 of its 26 sub-analyzers: any, forvar, mapsloop, minmax, omitzero, plusbuild, rangeint, reflecttypefor, slicesclip, slicescontains, slicessort and stringscutprefix are native in lint/typed/native/modernize and tested, but not selectable until every sub-analyzer is native"
   },
   {
    "name": "gosec",
