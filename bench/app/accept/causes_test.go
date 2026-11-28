@@ -1,0 +1,140 @@
+package accept
+
+import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+)
+
+func TestCheckConfigNoneRefusesARootConfig(t *testing.T) {
+	dir := t.TempDir()
+	if err := checkConfig(dir, NoConfig); err != nil {
+		t.Fatalf("no config at the root: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, ".golangci.yaml"), []byte("version: \"2\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkConfig(dir, NoConfig); err == nil {
+		t.Fatal("config none accepted a tree whose .golangci.yaml discovery would read")
+	}
+}
+
+func TestNoConfigMigrateIsNotMissingLinter(t *testing.T) {
+	base := newSide(SideGolangci, Repo{Repo: "o/n"})
+	change := newSide(SideMigrate, Repo{Repo: "o/n"})
+	change.Overrides = []string{noConfigNote}
+	base.Lint.Findings = []Finding{finding("a.go", 1, 1, "errcheck", "Error return value of `f` is not checked")}
+	c, err := Compare(base, change, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Classes[classMissing] != 1 || c.Classes[classMissingLinter] != 0 {
+		t.Fatalf("classes %v: with no config there is nothing vxc migrate could have ported", c.Classes)
+	}
+}
+
+func cmpOf(repo, path string, ds ...Difference) Comparison {
+	return Comparison{Repo: repo, Path: path, Differences: ds}
+}
+
+func TestCausesRankByRepositoriesAndFallBackToClassAndLinter(t *testing.T) {
+	doc := Finding{Linter: "doc-comment", Message: "inline comment: delete it"}
+	errc := Finding{Linter: "errcheck", Message: "Error return value of `x` is not checked"}
+	sa := Finding{Linter: "staticcheck", Rule: "SA1019", Message: "SA1019: old"}
+	cmps := []Comparison{
+		cmpOf("a/a", SideReadthrough, Difference{Class: classExtra, Finding: &doc}, Difference{Class: classExtra, Finding: &doc}, Difference{Class: classMissing, Finding: &sa}),
+		cmpOf("b/b", SideMigrate, Difference{Class: classExtra, Finding: &doc}, Difference{Class: classMissing, Finding: &errc}),
+		cmpOf("c/c", SideMigrate, Difference{Class: classMissing, Finding: &errc}, Difference{Class: classKnown, Finding: &errc}),
+	}
+	rules := []CauseRule{{ID: "defaults", Title: "vxlint defaults", Issue: "https://github.com/o/r/issues/1", Path: "*", Config: "none", Class: classExtra, Linter: "doc-comment", Match: "."}}
+	cs, breakdowns, err := Causes(rules, cmps, map[string]string{"a/a": NoConfig, "b/b": NoConfig, "c/c": "2"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cs) != 3 {
+		t.Fatalf("causes %+v", cs)
+	}
+	if cs[0].ID != "defaults" || cs[0].Repos != 2 || cs[0].Differences != 3 || cs[0].PathRepos[SideReadthrough] != 1 || cs[0].PathRepos[SideMigrate] != 1 {
+		t.Fatalf("first cause %+v", cs[0])
+	}
+	if cs[1].ID != "auto/missing-finding/errcheck" || cs[1].Repos != 2 || cs[1].Differences != 2 {
+		t.Fatalf("second cause %+v: the known difference must not count", cs[1])
+	}
+	if cs[2].ID != "auto/missing-finding/staticcheck/SA1019" {
+		t.Fatalf("third cause %+v", cs[2])
+	}
+	want := []BreakdownRow{{Cause: "auto/missing-finding/errcheck", Class: classMissing, Linter: "errcheck", Count: 1}, {Cause: "known", Class: classKnown, Linter: "errcheck", Count: 1}}
+	if got := breakdowns[breakdownKey("c/c", SideMigrate)]; !reflect.DeepEqual(got, want) {
+		t.Fatalf("breakdown of c/c = %+v, want every class counted, known included", got)
+	}
+	if again := RankCauses(nil, breakdowns); len(again) != len(cs) || again[0].ID != cs[0].ID || again[0].Repos != cs[0].Repos || again[0].Differences != cs[0].Differences || again[1].Differences != cs[1].Differences {
+		t.Fatalf("ranking from the breakdowns alone = %+v, want %+v", again, cs)
+	}
+	if _, _, err := Causes([]CauseRule{{ID: "x", Title: "t", Match: "."}}, nil, nil); err == nil {
+		t.Fatal("a cause with no issue link was accepted")
+	}
+}
+
+func TestHeadlineCountsFailedApart(t *testing.T) {
+	rs := []RepoResult{
+		{Repo: "a/a", Path: SideReadthrough, Verdict: verdictIdentical},
+		{Repo: "b/b", Path: SideReadthrough, Verdict: verdictDifferent},
+		{Repo: "c/c", Path: SideReadthrough, Verdict: verdictDifferent, Failed: []string{SideGolangci}},
+		{Repo: "a/a", Path: SideMigrate, Verdict: verdictDifferent, Failed: []string{SideMigrate}},
+	}
+	s := summarize("d", "c", nil, "go", rs)
+	s.Excluded = []Excluded{{Repo: "x/x", Commit: "0123456789abcdef", Reason: "a book"}}
+	want := []Headline{{Path: SideReadthrough, Identical: 1, Different: 1, Failed: 1}, {Path: SideMigrate, Failed: 1}}
+	for i, h := range want {
+		if s.Headline[i] != h {
+			t.Fatalf("headline %d = %+v, want %+v", i, s.Headline[i], h)
+		}
+	}
+	var b bytes.Buffer
+	if err := WriteReport(&b, s); err != nil {
+		t.Fatal(err)
+	}
+	for _, w := range []string{"| vxc-readthrough | 1 | 1 | 1 |", "## Excluded", "| x/x |", "a book"} {
+		if !strings.Contains(b.String(), w) {
+			t.Errorf("report lacks %q", w)
+		}
+	}
+}
+
+func TestCommittedCauseRankingFollowsFromTheBreakdowns(t *testing.T) {
+	files, err := filepath.Glob(filepath.Join("..", "..", "..", "accept", "results", "*", "summary.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range files {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var s Summary
+		if err := json.Unmarshal(b, &s); err != nil {
+			t.Fatalf("%s: %v", f, err)
+		}
+		if len(s.Causes) == 0 {
+			continue
+		}
+		breakdowns := map[string][]BreakdownRow{}
+		for _, r := range s.Repos {
+			breakdowns[breakdownKey(r.Repo, r.Path)] = r.Breakdown
+		}
+		again := RankCauses(nil, breakdowns)
+		if len(again) != len(s.Causes) {
+			t.Fatalf("%s: %d causes from the breakdowns, %d committed", f, len(again), len(s.Causes))
+		}
+		for i, c := range s.Causes {
+			a := again[i]
+			if a.ID != c.ID || a.Repos != c.Repos || a.Differences != c.Differences || !reflect.DeepEqual(a.PathRepos, c.PathRepos) {
+				t.Fatalf("%s: cause %d is %+v from the breakdowns, %+v committed", f, i, a, c)
+			}
+		}
+	}
+}

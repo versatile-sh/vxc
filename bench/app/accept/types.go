@@ -25,6 +25,7 @@ type Repo struct {
 	Stars        int               `json:"stars"`
 	Commit       string            `json:"commit"`
 	License      string            `json:"license"`
+	Dir          string            `json:"dir,omitempty"`
 	Config       string            `json:"config"`
 	ConfigV      string            `json:"configVersion"`
 	GoVersion    string            `json:"goVersion"`
@@ -35,6 +36,7 @@ type Repo struct {
 	GoFiles      int               `json:"goFiles"`
 	Env          map[string]string `json:"env,omitempty"`
 	Why          string            `json:"why"`
+	Exclude      string            `json:"exclude,omitempty"`
 }
 
 // Known is one line of accept/known-differences.jsonl: a difference accepted for a reason that DIVERGENCES.md records.
