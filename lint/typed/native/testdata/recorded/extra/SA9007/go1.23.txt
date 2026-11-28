@@ -3,21 +3,3 @@ SA9007 dirs/dirs.go:12:2..143: "this call to os.RemoveAll deletes the user's ent
 SA9007 dirs/dirs.go:13:2..174: "this call to os.RemoveAll deletes the user's entire temporary directory, not a subdirectory therein" category="" url="" related dirs/dirs.go:13:18..173 "this call to os.TempDir returns the user's temporary directory, for example $TMPDIR"
 SA9007 dirs/dirs.go:36:9..544: "this call to os.RemoveAll deletes the user's entire home directory, not a subdirectory therein" category="" url="" related dirs/dirs.go:33:2..478 "this call to os.UserHomeDir returns the user's home directory, for example $HOME"
 SA9007 dirs/dirs.go:49:10..757: "this call to os.RemoveAll deletes the user's entire temporary directory, not a subdirectory therein" category="" url="" related dirs/dirs.go:49:23..756 "this call to os.TempDir returns the user's temporary directory, for example $TMPDIR"
-ST1000 dirs/dirs.go:1:1..12: "at least one file in a package should have a package comment" category="" url=""
-errcheck dirs/dirs.go:10:15..0: "Error return value of `os.RemoveAll` is not checked" category="" url=""
-errcheck dirs/dirs.go:12:20..0: "Error return value of `os.RemoveAll` is not checked" category="" url=""
-errcheck dirs/dirs.go:13:17..0: "Error return value of `os.RemoveAll` is not checked" category="" url=""
-nlreturn dirs/dirs.go:21:2..0: "return with no blank line before" category="" url="" fix "" [dirs/dirs.go:21:2..264 -> "\n"]
-nlreturn dirs/dirs.go:29:2..0: "return with no blank line before" category="" url="" fix "" [dirs/dirs.go:29:2..377 -> "\n"]
-nlreturn dirs/dirs.go:36:2..0: "return with no blank line before" category="" url="" fix "" [dirs/dirs.go:36:2..519 -> "\n"]
-nlreturn dirs/dirs.go:44:2..0: "return with no blank line before" category="" url="" fix "" [dirs/dirs.go:44:2..657 -> "\n"]
-nlreturn dirs/dirs.go:51:2..0: "return with no blank line before" category="" url="" fix "" [dirs/dirs.go:51:2..762 -> "\n"]
-unused dirs/dirs.go:16:6..0: "func viaVariable is unused" category="" url=""
-unused dirs/dirs.go:24:6..0: "func joined is unused" category="" url=""
-unused dirs/dirs.go:32:6..0: "func ignored is unused" category="" url=""
-unused dirs/dirs.go:39:6..0: "func errorOnly is unused" category="" url=""
-unused dirs/dirs.go:47:6..0: "func generic is unused" category="" url=""
-unused dirs/dirs.go:54:6..0: "func use is unused" category="" url=""
-unused dirs/dirs.go:56:5..0: "var remove is unused" category="" url=""
-unused dirs/dirs.go:58:6..0: "func indirect is unused" category="" url=""
-unused dirs/dirs.go:8:6..0: "func closure is unused" category="" url=""

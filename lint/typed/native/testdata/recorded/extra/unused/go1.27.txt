@@ -1,4 +1,2 @@
-ST1000 promoted/promoted.go:1:1..16: "at least one file in a package should have a package comment" category="" url=""
-fieldalignment promoted/promoted.go:13:12..120: "outer has 32 leading bytes of pointer data but optimal value is 8" category="" url="" fix "Rearrange fields" [promoted/promoted.go:13:12..145 -> "struct {\n\tname string\n\tmiddle\n}"]
 unused promoted/promoted.go:22:6..0: "type unusedOuter is unused" category="" url=""
 unused promoted/promoted.go:5:2..0: "field spare is unused" category="" url=""

@@ -1,8 +1,2 @@
 S1024 shapes/new.go:8:6..97: "should use time.Until instead of t.Sub(time.Now())" category="" url="" fix "Replace with call to time.Until" [shapes/new.go:8:6..97 -> "time.Until(t)"]
 S1024 shapes/newest.go:8:6..99: "should use time.Until instead of t.Sub(time.Now())" category="" url="" fix "Replace with call to time.Until" [shapes/newest.go:8:6..99 -> "time.Until(t)"]
-ST1000 shapes/new.go:3:1..32: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/newest.go:3:1..33: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/old.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-unused shapes/new.go:7:6..0: "func newer is unused" category="" url=""
-unused shapes/newest.go:7:6..0: "func newest is unused" category="" url=""
-unused shapes/old.go:5:6..0: "func old is unused" category="" url=""

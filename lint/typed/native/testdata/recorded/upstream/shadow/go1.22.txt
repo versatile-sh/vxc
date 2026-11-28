@@ -1,16 +1,6 @@
-ST1000 a/a.go:9:1..362: "at least one file in a package should have a package comment" category="" url=""
-nlreturn a/a.go:54:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:54:2..1630 -> "\n"]
-nlreturn a/a.go:72:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:72:2..1925 -> "\n"]
 shadow a/a.go:20:6..528: "declaration of \"err\" shadows declaration at line 13" category="" url=""
 shadow a/a.go:28:3..690: "declaration of \"x\" shadows declaration at line 14" category="" url=""
 shadow a/a.go:29:10..790: "declaration of \"err\" shadows declaration at line 13" category="" url=""
 shadow a/a.go:49:7..1454: "declaration of \"x\" shadows declaration at line 14" category="" url=""
 shadow a/a.go:81:4..2124: "declaration of \"t\" shadows declaration at line 78" category="" url=""
 shadow a/a.go:96:7..2364: "declaration of \"a\" shadows declaration at line 94" category="" url=""
-unused a/a.go:63:6..0: "func issue26725 is unused" category="" url=""
-unused a/a.go:77:6..0: "func shadowTypeSwitch is unused" category="" url=""
-unused a/a.go:93:6..0: "func shadowBlock is unused" category="" url=""
-varnamelen a/a.go:13:17..0: "parameter name 'f' is too short for the scope of its usage" category="" url=""
-varnamelen a/a.go:14:6..0: "variable name 'x' is too short for the scope of its usage" category="" url=""
-varnamelen a/a.go:64:9..0: "variable name 'v' is too short for the scope of its usage" category="" url=""
-varnamelen a/a.go:78:9..0: "variable name 't' is too short for the scope of its usage" category="" url=""

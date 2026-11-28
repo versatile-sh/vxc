@@ -1,13 +1,3 @@
 SA6006 CheckByteSliceInIOWriteString/CheckByteSliceInIOWriteString.go:13:2..186: "use io.Writer.Write instead of converting from []byte to string to use io.WriteString" category="" url=""
 SA6006 CheckByteSliceInIOWriteString/CheckByteSliceInIOWriteString.go:16:2..288: "use io.Writer.Write instead of converting from []byte to string to use io.WriteString" category="" url=""
 SA6006 CheckByteSliceInIOWriteString/CheckByteSliceInIOWriteString.go:9:2..87: "use io.Writer.Write instead of converting from []byte to string to use io.WriteString" category="" url=""
-ST1000 CheckByteSliceInIOWriteString/CheckByteSliceInIOWriteString.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-errcheck CheckByteSliceInIOWriteString/CheckByteSliceInIOWriteString.go:13:16..0: "Error return value of `io.WriteString` is not checked" category="" url=""
-errcheck CheckByteSliceInIOWriteString/CheckByteSliceInIOWriteString.go:16:16..0: "Error return value of `io.WriteString` is not checked" category="" url=""
-errcheck CheckByteSliceInIOWriteString/CheckByteSliceInIOWriteString.go:19:16..0: "Error return value of `io.WriteString` is not checked" category="" url=""
-errcheck CheckByteSliceInIOWriteString/CheckByteSliceInIOWriteString.go:21:16..0: "Error return value of `io.WriteString` is not checked" category="" url=""
-errcheck CheckByteSliceInIOWriteString/CheckByteSliceInIOWriteString.go:24:16..0: "Error return value of `io.WriteString` is not checked" category="" url=""
-errcheck CheckByteSliceInIOWriteString/CheckByteSliceInIOWriteString.go:9:16..0: "Error return value of `io.WriteString` is not checked" category="" url=""
-stringintconv CheckByteSliceInIOWriteString/CheckByteSliceInIOWriteString.go:21:22..0: "conversion from untyped int to string yields a string of one rune, not a string of digits" category="" url="" fix "Convert a single rune to a string" [CheckByteSliceInIOWriteString/CheckByteSliceInIOWriteString.go:21:29..389 -> "rune("] [CheckByteSliceInIOWriteString/CheckByteSliceInIOWriteString.go:21:32..392 -> ")"] fix "Format number as decimal (changes behavior)" [CheckByteSliceInIOWriteString/CheckByteSliceInIOWriteString.go:4:2..23 -> "\"fmt\"\n\t"] [CheckByteSliceInIOWriteString/CheckByteSliceInIOWriteString.go:21:22..389 -> "fmt.Sprintf(\"%d\", "] [CheckByteSliceInIOWriteString/CheckByteSliceInIOWriteString.go:21:32..393 -> ")"]
-unused CheckByteSliceInIOWriteString/CheckByteSliceInIOWriteString.go:7:6..0: "func f is unused" category="" url=""
-varnamelen CheckByteSliceInIOWriteString/CheckByteSliceInIOWriteString.go:8:6..0: "variable name 'b' is too short for the scope of its usage" category="" url=""

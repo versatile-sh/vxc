@@ -28,9 +28,3 @@ testifylint a_test.go:40:2..2453: "compares: use assert.Equal" category="compare
 testifylint a_test.go:41:2..2538: "bool-compare: need to simplify the assertion" category="bool-compare" url="" fix "Simplify the assertion" [a_test.go:41:17..2537 -> "b"]
 testifylint a_test.go:42:2..2640: "bool-compare: use assert.True" category="bool-compare" url="" fix "Replace `False` with `True`" [a_test.go:42:9..2625 -> "True"] [a_test.go:42:18..2639 -> "b"]
 testifylint a_test.go:45:2..2773: "bool-compare: need to simplify the assertion" category="bool-compare" url="" fix "Simplify the assertion" [a_test.go:45:17..2761 -> "b"]
-unused a_test.go:10:6..0: "type flag is unused" category="" url=""
-unused a_test.go:12:6..0: "func cases is unused" category="" url=""
-varnamelen a_test.go:12:26..0: "parameter name 'b' is too short for the scope of its usage" category="" url=""
-varnamelen a_test.go:12:34..0: "parameter name 'f' is too short for the scope of its usage" category="" url=""
-varnamelen a_test.go:12:42..0: "parameter name 'n' is too short for the scope of its usage" category="" url=""
-varnamelen a_test.go:12:49..0: "parameter name 'p' is too short for the scope of its usage" category="" url=""

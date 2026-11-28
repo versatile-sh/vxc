@@ -1,4 +1,3 @@
-ST1000 errs/errs.go:1:1..12: "at least one file in a package should have a package comment" category="" url=""
 ST1005 errs/errs.go:18:10..248: "error strings should not be capitalized" category="" url=""
 ST1005 errs/errs.go:20:9..289: "error strings should not end with punctuation or newlines" category="" url=""
 ST1005 errs/errs.go:25:10..387: "error strings should not be capitalized" category="" url=""
@@ -10,11 +9,3 @@ ST1005 errs/errs.go:41:44..786: "error strings should not be capitalized" catego
 ST1005 errs/errs.go:41:44..786: "error strings should not end with punctuation or newlines" category="" url=""
 ST1005 errs/errs.go:53:29..1052: "error strings should not be capitalized" category="" url=""
 ST1005 errs/errs.go:53:29..1052: "error strings should not end with punctuation or newlines" category="" url=""
-ST1019 errs/errs.go:4:2..32: "package \"errors\" is being imported more than once" category="" url="" related errs/errs.go:5:2..52 "other import of \"errors\""
-nlreturn errs/errs.go:20:2..0: "return with no blank line before" category="" url="" fix "" [errs/errs.go:20:2..253 -> "\n"]
-nlreturn errs/errs.go:49:2..0: "return with no blank line before" category="" url="" fix "" [errs/errs.go:49:2..964 -> "\n"]
-unused errs/errs.go:14:7..0: "const named is unused" category="" url=""
-unused errs/errs.go:16:6..0: "func all is unused" category="" url=""
-unused errs/errs.go:23:6..0: "func closures is unused" category="" url=""
-unused errs/errs.go:29:6..0: "func names is unused" category="" url=""
-unused errs/errs.go:53:6..0: "func moved is unused" category="" url=""

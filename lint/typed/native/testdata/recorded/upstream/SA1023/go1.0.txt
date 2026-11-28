@@ -1,8 +1,2 @@
 SA1023 CheckWriterBufferModified/CheckWriterBufferModified.go:14:6..213: "io.Writer.Write must not modify the provided buffer, not even temporarily" category="" url=""
 SA1023 CheckWriterBufferModified/CheckWriterBufferModified.go:20:2..353: "io.Writer.Write must not modify the provided buffer, not even temporarily" category="" url=""
-ST1000 CheckWriterBufferModified/CheckWriterBufferModified.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-nlreturn CheckWriterBufferModified/CheckWriterBufferModified.go:16:2..0: "return with no blank line before" category="" url="" fix "" [CheckWriterBufferModified/CheckWriterBufferModified.go:16:2..286 -> "\n"]
-nlreturn CheckWriterBufferModified/CheckWriterBufferModified.go:21:2..0: "return with no blank line before" category="" url="" fix "" [CheckWriterBufferModified/CheckWriterBufferModified.go:21:2..419 -> "\n"]
-nlreturn CheckWriterBufferModified/CheckWriterBufferModified.go:26:2..0: "return with no blank line before" category="" url="" fix "" [CheckWriterBufferModified/CheckWriterBufferModified.go:26:2..482 -> "\n"]
-nlreturn CheckWriterBufferModified/CheckWriterBufferModified.go:31:2..0: "return with no blank line before" category="" url="" fix "" [CheckWriterBufferModified/CheckWriterBufferModified.go:31:2..555 -> "\n"]
-nlreturn CheckWriterBufferModified/CheckWriterBufferModified.go:36:2..0: "return with no blank line before" category="" url="" fix "" [CheckWriterBufferModified/CheckWriterBufferModified.go:36:2..623 -> "\n"]

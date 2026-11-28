@@ -3,22 +3,3 @@ QF1003 CheckIfElseToSwitch/CheckIfElseToSwitch.go:22:2..325: "could use tagged s
 QF1003 CheckIfElseToSwitch/CheckIfElseToSwitch.go:26:2..426: "could use tagged switch on z[0]" category="" url="" fix "Replace with tagged switch" [CheckIfElseToSwitch/CheckIfElseToSwitch.go:26:2..401 -> "switch z[0] {\n"] [CheckIfElseToSwitch/CheckIfElseToSwitch.go:26:2..428 -> "case 1, 2:"] [CheckIfElseToSwitch/CheckIfElseToSwitch.go:27:2..481 -> ""] [CheckIfElseToSwitch/CheckIfElseToSwitch.go:27:9..495 -> "case 3:"] [CheckIfElseToSwitch/CheckIfElseToSwitch.go:28:2..497 -> ""]
 QF1003 CheckIfElseToSwitch/CheckIfElseToSwitch.go:31:3..528: "could use tagged switch on x" category="" url="" fix "Replace with tagged switch" [CheckIfElseToSwitch/CheckIfElseToSwitch.go:31:3..509 -> "switch x {\n"] [CheckIfElseToSwitch/CheckIfElseToSwitch.go:31:3..530 -> "case 1, 2:"] [CheckIfElseToSwitch/CheckIfElseToSwitch.go:32:3..581 -> ""] [CheckIfElseToSwitch/CheckIfElseToSwitch.go:32:10..592 -> "case 3:"] [CheckIfElseToSwitch/CheckIfElseToSwitch.go:33:3..595 -> ""]
 QF1003 CheckIfElseToSwitch/CheckIfElseToSwitch.go:8:2..85: "could use tagged switch on x" category="" url="" fix "Replace with tagged switch" [CheckIfElseToSwitch/CheckIfElseToSwitch.go:8:2..66 -> "switch x {\n"] [CheckIfElseToSwitch/CheckIfElseToSwitch.go:8:2..87 -> "case 1, 2:"] [CheckIfElseToSwitch/CheckIfElseToSwitch.go:9:2..137 -> ""] [CheckIfElseToSwitch/CheckIfElseToSwitch.go:9:9..148 -> "case 3:"] [CheckIfElseToSwitch/CheckIfElseToSwitch.go:10:2..150 -> ""]
-SA9003 CheckIfElseToSwitch/CheckIfElseToSwitch.go:13:9..234: "empty branch" category="" url=""
-SA9003 CheckIfElseToSwitch/CheckIfElseToSwitch.go:14:9..249: "empty branch" category="" url=""
-SA9003 CheckIfElseToSwitch/CheckIfElseToSwitch.go:18:9..291: "empty branch" category="" url=""
-SA9003 CheckIfElseToSwitch/CheckIfElseToSwitch.go:19:9..306: "empty branch" category="" url=""
-SA9003 CheckIfElseToSwitch/CheckIfElseToSwitch.go:23:9..393: "empty branch" category="" url=""
-SA9003 CheckIfElseToSwitch/CheckIfElseToSwitch.go:27:9..493: "empty branch" category="" url=""
-SA9003 CheckIfElseToSwitch/CheckIfElseToSwitch.go:32:10..590: "empty branch" category="" url=""
-SA9003 CheckIfElseToSwitch/CheckIfElseToSwitch.go:43:2..690: "empty branch" category="" url=""
-SA9003 CheckIfElseToSwitch/CheckIfElseToSwitch.go:9:9..146: "empty branch" category="" url=""
-ST1000 CheckIfElseToSwitch/CheckIfElseToSwitch.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-nilness CheckIfElseToSwitch/CheckIfElseToSwitch.go:26:19..0: "index of nil slice" category="nilderef" url=""
-nilness CheckIfElseToSwitch/CheckIfElseToSwitch.go:26:6..0: "index of nil slice" category="nilderef" url=""
-nilness CheckIfElseToSwitch/CheckIfElseToSwitch.go:27:13..0: "index of nil slice" category="nilderef" url=""
-unreachable CheckIfElseToSwitch/CheckIfElseToSwitch.go:36:2..668: "unreachable code" category="" url="" fix "Remove" [CheckIfElseToSwitch/CheckIfElseToSwitch.go:36:1..669 -> ""]
-unused CheckIfElseToSwitch/CheckIfElseToSwitch.go:3:6..0: "func fn is unused" category="" url=""
-varnamelen CheckIfElseToSwitch/CheckIfElseToSwitch.go:4:6..0: "variable name 'x' is too short for the scope of its usage" category="" url=""
-varnamelen CheckIfElseToSwitch/CheckIfElseToSwitch.go:4:6..0: "variable name 'y' is too short for the scope of its usage" category="" url=""
-varnamelen CheckIfElseToSwitch/CheckIfElseToSwitch.go:5:6..0: "variable name 'z' is too short for the scope of its usage" category="" url=""
-varnamelen CheckIfElseToSwitch/CheckIfElseToSwitch.go:6:6..0: "variable name 'a' is too short for the scope of its usage" category="" url=""
