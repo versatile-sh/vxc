@@ -10,6 +10,7 @@ import (
 	"go/scanner"
 	"go/token"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -591,10 +592,16 @@ func pickCandidate(units []typecheckUnit, cands map[string]*typecheckCandidate) 
 	}
 	var pick *typecheckCandidate
 	var pickW int64
+	var leaves []*typecheckCandidate
 	for _, c := range cands {
-		if reaches(c.unit) {
-			continue
+		if !reaches(c.unit) {
+			leaves = append(leaves, c)
 		}
+	}
+	if len(leaves) == 0 {
+		leaves = slices.Collect(maps.Values(cands))
+	}
+	for _, c := range leaves {
 		w := unitWeight(c.unit)
 		if pick == nil || w < pickW || (w == pickW && (c.unit.pkg.Dir < pick.unit.pkg.Dir || c.unit.pkg.Dir == pick.unit.pkg.Dir && c.unit.pkg.ImportPath < pick.unit.pkg.ImportPath)) {
 			pick, pickW = c, w

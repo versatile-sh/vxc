@@ -161,6 +161,9 @@ func (f *loadFailures) report(u typecheckUnit, name func(string) string) (issues
 		if e.Pos != "" || strings.HasPrefix(e.Err, "# ") {
 			return nil, nil
 		}
+		if msg, ok := importCycle(e); ok && len(u.files) > 0 {
+			return []port.Finding{{Pos: token.Position{Filename: name(filepath.Join(u.pkg.Dir, u.files[0])), Line: 1}, Rule: typecheckRule, Message: ": " + msg}}, nil
+		}
 		return nil, []string{strings.TrimRight(e.Err, "\n")}
 	}
 	specs := f.importSpecs(u.pkg.Dir, u.files)
@@ -180,4 +183,16 @@ func (f *loadFailures) report(u typecheckUnit, name func(string) string) (issues
 		}
 	}
 	return issues, logged
+}
+
+func importCycle(e *listError) (string, bool) {
+	msg := strings.TrimSpace(e.Err)
+	if msg != "import cycle not allowed" && msg != "import cycle not allowed in test" || len(e.ImportStack) == 0 {
+		return "", false
+	}
+	stack := make([]string, len(e.ImportStack))
+	for i, p := range e.ImportStack {
+		stack[i] = strings.TrimSuffix(p, " (test)")
+	}
+	return msg + ": import stack: [" + strings.Join(stack, " ") + "]", true
 }
