@@ -7,11 +7,9 @@
 package atomic
 
 import (
-	_ "embed"
 	"go/ast"
 	"go/token"
 
-	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/analysis/analyzerutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/astutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typesinternal"
 	"golang.org/x/tools/go/analysis"
@@ -20,12 +18,17 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 )
 
-//go:embed doc.go
-var doc string
+const docText = `check for common mistakes using the sync/atomic package
+
+The atomic checker looks for assignment statements of the form:
+
+	x = atomic.AddUint64(&x, 1)
+
+which are not atomic.`
 
 var Analyzer = &analysis.Analyzer{
 	Name:             "atomic",
-	Doc:              analyzerutil.MustExtractDoc(doc, "atomic"),
+	Doc:              docText,
 	URL:              "https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/atomic",
 	Requires:         []*analysis.Analyzer{inspect.Analyzer},
 	RunDespiteErrors: true,

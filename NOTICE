@@ -349,7 +349,9 @@ a package that does not type-check, so the fixtures are changed to type-check: t
 its six type-switch fallthroughs are returns, and its two unused labels and the switch with a non-bool case are dropped;
 the stdversion uses of types.Alias are declarations, its PkgNameOf method value is assigned, its mod22 file imports bytes,
 and its despite package, a syntax error on purpose, is left out. To keep the startup cost of the hosted passes alone, the
-loopclosure, shadow, tests, unreachable, unusedresult and waitgroup ports carry their Doc as a constant, without the embedded doc.go (the fidelity test checks it
+appends, assign, atomic, defers, ifaceassert, loopclosure, nilfunc, reflectvaluecompare, shadow, sigchanyzer, slog,
+stdmethods, stringintconv, testinggoroutine, tests, timeformat, unmarshal, unreachable, unusedresult and waitgroup ports
+carry their Doc as a constant, without the embedded doc.go (the fidelity test checks it
 equals what upstream extracts from doc.go at init), and the vxc copy of internal/stdlib builds PackageSymbols on
 first use (sync.OnceValue) instead of at init; its callers in stdlib.go and typesinternal/toonew.go, and in the modernize copy
 stditerators.go and modernize/internal/xtools/typesinternal/toonew.go, call it.
@@ -401,6 +403,8 @@ v0.5.1 (Copyright (c) 2020 sonatard); github.com/timakin/bodyclose v0.0.0-202607
 Apache License 2.0: github.com/kkHAIKE/contextcheck v1.1.6 and github.com/securego/gosec/v2 v2.29.0, by their authors.
 The files are unchanged except for the import paths, which point into that directory, and gofmt's layout of one doc
 comment.
+gosec's rules/hardcoded_credentials.go carries the change of tools/gosec-lazy-secret-patterns.patch: the G101 secret
+patterns are compiled on first use (sync.OnceValue) instead of at init, with the same patterns in the same order.
 github.com/ccojocar/zxcvbn-go v1.0.4 (MIT License, Copyright (c) Nathan Button), which gosec's rules import, is vendored in
 lint/host/internal/upstream/ccojocar/zxcvbn-go/ with the changes of tools/zxcvbn-lazy-init.patch: its package-level tables
 are built on first use instead of at init, and its output is unchanged. The licence text is next to it.

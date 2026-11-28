@@ -10,25 +10,28 @@ import (
 	"bytes"
 	"slices"
 
-	_ "embed"
 	"go/ast"
 	"go/format"
 	"go/token"
 	"go/types"
 
-	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/analysis/analyzerutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typesinternal"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 )
 
-//go:embed doc.go
-var doc string
+const docText = `check for unbuffered channel of os.Signal
+
+This checker reports call expression of the form
+
+	signal.Notify(c <-chan os.Signal, sig ...os.Signal),
+
+where c is an unbuffered channel, which can be at risk of missing the signal.`
 
 var Analyzer = &analysis.Analyzer{
 	Name:     "sigchanyzer",
-	Doc:      analyzerutil.MustExtractDoc(doc, "sigchanyzer"),
+	Doc:      docText,
 	URL:      "https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/sigchanyzer",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      run,
