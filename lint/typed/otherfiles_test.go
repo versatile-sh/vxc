@@ -87,13 +87,13 @@ func TestAnUnreadableNonGoFileIsLeftOutAsGoListLeavesItOut(t *testing.T) {
 	if got := probe(t, dir, store, typed.GoList{}); !slices.Equal(got, []string{"a.go: m: h.h=0"}) {
 		t.Fatalf("findings = %q", got)
 	}
+	if os.Geteuid() == 0 && os.Getenv("VXC_SKIP_ROOT_TESTS") != "" {
+		t.Skip("root reads everything")
+	}
 	if err := os.Chmod(filepath.Join(dir, "h.h"), 0); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.Chmod(filepath.Join(dir, "h.h"), 0o644) })
-	if _, err := os.ReadFile(filepath.Join(dir, "h.h")); err == nil {
-		t.Skip("the file stays readable (running as root)")
-	}
 	if got := probe(t, dir, store, typed.GoList{}); !slices.Equal(got, []string{"a.go: m: "}) {
 		t.Fatalf("findings = %q, want the unreadable h.h left out, as go list leaves it out of HFiles", got)
 	}

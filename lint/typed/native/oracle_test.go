@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -700,7 +701,7 @@ func TestPortedChecksMatchTheHostedOnesOnTestData(t *testing.T) {
 				t.Run(filepath.Join(f.set, f.check, f.version, r.name), func(t *testing.T) {
 					pairs, label := ported(), ""
 					t.Parallel()
-					if hostBound[f.check] && !onRecordedHost() {
+					if hostBound[f.check] && runtime.GOOS+"/"+runtime.GOARCH != recordedHost {
 						t.Skipf("%s reads the GOOS and GOARCH of the process, and its record holds for %s only", f.check, recordedHost)
 					}
 					if r.settings != nil {
