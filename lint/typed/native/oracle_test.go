@@ -478,6 +478,7 @@ var variants = []variant{
 	{"unused-local-variables", map[string]map[string]any{"unused": {"local-variables-are-used": false}}},
 	{"unused-generated", map[string]map[string]any{"unused": {"generated-is-used": false}}},
 	{"unused-explicit-defaults", map[string]map[string]any{"unused": {"field-writes-are-uses": true, "post-statements-are-reads": false, "exported-fields-are-used": true, "parameters-are-used": true, "local-variables-are-used": true, "generated-is-used": true}}},
+	{"unused-same-line", map[string]map[string]any{"unused": {"local-variables-are-used": false, "parameters-are-used": false}}},
 	{"unused-all-flipped", map[string]map[string]any{"unused": {"field-writes-are-uses": false, "post-statements-are-reads": true, "exported-fields-are-used": false, "parameters-are-used": false, "local-variables-are-used": false, "generated-is-used": false}}},
 }
 
