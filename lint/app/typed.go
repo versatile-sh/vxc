@@ -224,7 +224,7 @@ func runWideTypecheck(in typecheckInput) (found []port.Finding, failed bool, log
 	if len(in.loadErrs) > 0 || len(dirs) == 0 {
 		patterns = []string{filepath.Join(absDir(filepath.Join(in.root, "x")), "...")}
 	}
-	issues, logged, err := peerTypecheck(in.root, in.modRoot, in.base, patterns, in.tags, typed, in.untyped || len(dirs) > 0 || len(in.loadErrs) > 0, checks)
+	issues, logged, err := peerTypecheck(in.root, in.modRoot, in.base, patterns, in.tags, typed, checks)
 	if err != nil || len(issues) == 0 && len(logged) == 0 {
 		if typed || checked == 0 {
 			return in.found, false, nil
@@ -284,24 +284,11 @@ func goOutput(root, modRoot string, args, patterns, tags []string) ([]byte, stri
 	return out, dir, err
 }
 
-func needsExport(out []byte, root, modRoot string, patterns, tags []string) bool {
-	if slices.ContainsFunc(decodeList(out), func(p listedPackage) bool { return p.Error != nil || len(p.DepsErrors) > 0 }) {
-		return true
-	}
-	cgo, _, err := goOutput(root, modRoot, []string{"list", "-e", "-deps", "-f", "{{if and .CgoFiles (not .Standard)}}{{.ImportPath}}{{end}}"}, patterns, tags)
-	return err != nil || len(bytes.TrimSpace(cgo)) > 0
-}
 
-func peerTypecheck(root, modRoot, base string, patterns, tags []string, typed, compile bool, found []port.Finding) ([]port.Finding, []string, error) {
-	always := typed && compile
-	out, dir, err := goList(root, modRoot, patterns, tags, always)
+func peerTypecheck(root, modRoot, base string, patterns, tags []string, typed bool, found []port.Finding) ([]port.Finding, []string, error) {
+	out, dir, err := goList(root, modRoot, patterns, tags, typed)
 	if err != nil {
 		return nil, nil, err
-	}
-	if typed && !always && needsExport(out, root, modRoot, patterns, tags) {
-		if out, dir, err = goList(root, modRoot, patterns, tags, true); err != nil {
-			return nil, nil, err
-		}
 	}
 	absRoot, err := filepath.Abs(root)
 	if err != nil {
