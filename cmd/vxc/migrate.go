@@ -160,7 +160,7 @@ func fmtFromGolangci(dir string) ([]part, error) {
 	if src == "" {
 		return nil, nil
 	}
-	res, err := fmtmigrate.MigrateSuite(src)
+	res, err := fmtmigrate.MigrateFmt(src)
 	if err != nil || res.Config == "" && len(res.Lost()) == 0 {
 		return nil, err
 	}

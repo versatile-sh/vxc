@@ -77,12 +77,13 @@ func Find(dir string) string {
 	return ""
 }
 
-// Migrate reads the golangci-lint configuration at path and builds the equivalent .vxfmt.yml.
+// Migrate reads the golangci-lint configuration at path and builds the .vxfmt.yml of the formatters it enables, as
+// golangci-lint run reports them; a configuration that enables none yields no config.
 func Migrate(path string) (*Result, error) { return migrate(path, false) }
 
-// MigrateSuite is Migrate for the fmt: section of vxc.yml: a configuration that enables no formatter becomes gofmt alone,
-// with its settings, as golangci-lint fmt runs gofmt then.
-func MigrateSuite(path string) (*Result, error) { return migrate(path, true) }
+// MigrateFmt is Migrate for golangci-lint fmt: a configuration that enables no formatter becomes gofmt without
+// simplification and without its settings, as golangci-lint fmt then formats with go/format alone.
+func MigrateFmt(path string) (*Result, error) { return migrate(path, true) }
 
 func migrate(path string, fallback bool) (*Result, error) {
 	data, err := os.ReadFile(path)
@@ -117,13 +118,13 @@ func migrate(path string, fallback bool) (*Result, error) {
 		}
 	}
 	if len(cfg.Enable) == 0 && fallback && !r.lostFormatters() {
+		off := false
 		cfg.Enable = []string{config.GoFmt}
-		r.note("migrated", config.GoFmt, "no formatter is enabled, so golangci-lint fmt runs gofmt")
+		cfg.Settings.GoFmt.Simplify = &off
+		settings = nil
+		r.note("migrated", config.GoFmt, "no formatter is enabled, so golangci-lint fmt runs gofmt without -s and ignores formatters.settings")
 	}
 	if len(cfg.Enable) == 0 {
-		if r.Version == "2" && len(f.Formatters.Enable) == 0 {
-			r.note("nothing", "formatters.enable", "no formatter is enabled, so golangci-lint fmt changes nothing for this config")
-		}
 		return r, nil
 	}
 	if err := r.settings(cfg, settings, filepath.Dir(path), f.Run.Go, r.Version == "1"); err != nil {
@@ -340,12 +341,13 @@ func Run(args []string, out, errOut io.Writer) error {
 		fmt.Fprintf(errOut, "no golangci-lint configuration in %s\n", dir)
 		return ErrNothing
 	}
-	res, err := Migrate(src)
+	res, err := MigrateFmt(src)
 	if err != nil {
 		return err
 	}
 	if res.Config == "" {
 		_ = report(out, *format, res)
+		fmt.Fprintf(errOut, "vxfmt migrate: nothing to migrate: %s enables only formatters vxfmt does not run: %s\n", src, strings.Join(res.Lost(), ", "))
 		return ErrNothing
 	}
 	if *write && *suite {
