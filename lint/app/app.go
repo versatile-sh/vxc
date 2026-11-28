@@ -287,15 +287,12 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 	}
 	warnUnused(errOut, cfg)
 	reportTimings(errOut, res, *timings)
-	if len(logged) > 0 && failing == 0 {
-		return findingsError{code: loggedErrorStatus}
-	}
-	return lintVerdict(res, verdictInput{failing: failing, analyzerErrors: analyzerErrors, typedErrors: len(typedErrs), maxWarnings: *maxWarnings, deleg: deleg}, errOut)
+	return lintVerdict(res, verdictInput{logged: len(logged), failing: failing, analyzerErrors: analyzerErrors, typedErrors: len(typedErrs), maxWarnings: *maxWarnings, deleg: deleg}, errOut)
 }
 
 type verdictInput struct {
-	failing, analyzerErrors, typedErrors, maxWarnings int
-	deleg                                             *delegation
+	logged, failing, analyzerErrors, typedErrors, maxWarnings int
+	deleg                                                     *delegation
 }
 
 func reportTimings(w io.Writer, res service.Result, timings bool) {
@@ -308,6 +305,9 @@ func reportTimings(w io.Writer, res service.Result, timings bool) {
 }
 
 func lintVerdict(res service.Result, in verdictInput, errOut io.Writer) error {
+	if in.logged > 0 && in.failing == 0 {
+		return findingsError{code: loggedErrorStatus}
+	}
 	if len(res.Errors) > 0 {
 		return fmt.Errorf("%d files failed to load or parse", len(res.Errors))
 	}
