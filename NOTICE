@@ -306,9 +306,9 @@ a package that does not type-check, so the fixtures are changed to type-check: t
 its six type-switch fallthroughs are returns, and its two unused labels and the switch with a non-bool case are dropped;
 the stdversion uses of types.Alias are declarations, its PkgNameOf method value is assigned, its mod22 file imports bytes,
 and its despite package, a syntax error on purpose, is left out. To keep the startup cost of the hosted passes alone, the
-loopclosure and unreachable ports carry their Doc as a constant (the fidelity test checks it equals what upstream extracts
-from doc.go at init), and the vxc copy of internal/stdlib builds PackageSymbols on first use (sync.OnceValue) instead of
-at init; its callers in stdlib.go and typesinternal/toonew.go call it.
+loopclosure and unreachable ports carry their Doc as a constant, without the embedded doc.go (the fidelity test checks it
+equals what upstream extracts from doc.go at init), and the vxc copy of internal/stdlib builds PackageSymbols on
+first use (sync.OnceValue) instead of at init; its callers in stdlib.go and typesinternal/toonew.go call it.
 
 lint/typed/native/misspell/ is the misspell linter of github.com/golangci/misspell v0.8.0 (the version in lint/go.mod;
 https://github.com/golangci/misspell, a fork of https://github.com/client9/misspell), MIT License, Copyright (c)

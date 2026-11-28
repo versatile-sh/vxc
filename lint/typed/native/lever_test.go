@@ -59,10 +59,10 @@ func TestTheNativeLeverChangesNoFinding(t *testing.T) {
 		t.Run(filepath.Join(f.set, f.check, f.version), func(t *testing.T) {
 			t.Parallel()
 			dir, store := f.module(t), cache.NewMemory()
-			native := findings(t, dir, loader(dir), store, nil)
-			hosted := findings(t, dir, loader(dir), store, func(o *typed.Options) { o.Levers.Native, o.DepStore = false, hostedDeps })
-			kept := findings(t, dir, loader(dir), store, func(o *typed.Options) { o.Hosted, o.DepStore = typed.Ported(), keptDeps })
-			again := findings(t, dir, loader(dir), store, nil)
+			native := findings(t, dir, loader(t, dir), store, nil)
+			hosted := findings(t, dir, loader(t, dir), store, func(o *typed.Options) { o.Levers.Native, o.DepStore = false, hostedDeps })
+			kept := findings(t, dir, loader(t, dir), store, func(o *typed.Options) { o.Hosted, o.DepStore = typed.Ported(), keptDeps })
+			again := findings(t, dir, loader(t, dir), store, nil)
 			sameFindings(t, "every check hosted", hosted.Findings, native.Findings)
 			sameFindings(t, "each check kept hosted", kept.Findings, native.Findings)
 			sameFindings(t, "the native run from the cache", again.Findings, native.Findings)
@@ -88,7 +88,7 @@ func deprecatedUses(t *testing.T, dir string, store cache.Store, names []string,
 	if err != nil {
 		t.Fatal(err)
 	}
-	opts := typed.Options{Dir: dir, Patterns: []string{"./use/..."}, Analyzers: as, Loader: loader(dir), Store: store, Levers: typed.AllLevers()}
+	opts := typed.Options{Dir: dir, Patterns: []string{"./use/..."}, Analyzers: as, Loader: loader(t, dir), Store: store, Levers: typed.AllLevers()}
 	if change != nil {
 		change(&opts)
 	}

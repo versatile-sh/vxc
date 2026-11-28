@@ -58,7 +58,7 @@ func TestTheConfigLayoutsAreReadAsUpstreamReadsThem(t *testing.T) {
 			return nil, nil
 		},
 	}}
-	run(t, dir, loader(dir), []typed.Analyzer{probe})
+	run(t, dir, loader(t, dir), []typed.Analyzer{probe})
 	def := config.Default()
 	root := append(slices.Clone(def.Initialisms), "ROOT")
 	want := map[string][]string{

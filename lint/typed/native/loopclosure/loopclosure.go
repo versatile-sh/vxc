@@ -7,7 +7,6 @@
 package loopclosure
 
 import (
-	_ "embed"
 	"go/ast"
 	"go/types"
 
@@ -19,9 +18,6 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 )
-
-//go:embed doc.go
-var doc string
 
 const docText = `check references to loop variables from within nested functions
 

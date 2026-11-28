@@ -7,7 +7,6 @@
 package unreachable
 
 import (
-	_ "embed"
 	"go/ast"
 	"go/token"
 	"log"
@@ -17,9 +16,6 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 )
-
-//go:embed doc.go
-var doc string
 
 const docText = `check for unreachable code
 
