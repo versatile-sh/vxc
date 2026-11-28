@@ -13,6 +13,7 @@ errorsas typeparams/typeparams.go:31:2..700: "second argument to errors.As shoul
 errorsas typeparams/typeparams.go:33:2..785: "second argument to errors.As must be a non-nil pointer to either a type that implements error, or to any interface type" category="" url=""
 errorsas typeparams/typeparams.go:34:2..941: "second argument to errors.As must be a non-nil pointer to either a type that implements error, or to any interface type" category="" url=""
 errorsas typeparams/typeparams.go:35:2..1100: "second argument to errors.As must be a non-nil pointer to either a type that implements error, or to any interface type" category="" url=""
+unused typeparams/typeparams.go:11:29..0: "field t is unused" category="" url=""
 varnamelen a/a.go:25:3..0: "variable name 'e' is too short for the scope of its usage" category="" url=""
 varnamelen a/a.go:26:3..0: "variable name 'm' is too short for the scope of its usage" category="" url=""
 varnamelen a/a.go:27:3..0: "variable name 'i' is too short for the scope of its usage" category="" url=""

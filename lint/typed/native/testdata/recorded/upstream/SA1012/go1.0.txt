@@ -1,2 +1,6 @@
 SA1012 checkStdlibUsageNilContext/checkStdlibUsageNilContext.go:14:6..219: "do not pass a nil Context, even if a function permits it; pass context.TODO if you are unsure about which Context to use" category="" url="" fix "Use context.TODO" [checkStdlibUsageNilContext/checkStdlibUsageNilContext.go:14:6..219 -> "context.TODO()"] fix "Use context.Background" [checkStdlibUsageNilContext/checkStdlibUsageNilContext.go:14:6..219 -> "context.Background()"]
 ST1000 checkStdlibUsageNilContext/checkStdlibUsageNilContext.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+unused checkStdlibUsageNilContext/checkStdlibUsageNilContext.go:13:6..0: "func fn3 is unused" category="" url=""
+unused checkStdlibUsageNilContext/checkStdlibUsageNilContext.go:5:6..0: "func fn1 is unused" category="" url=""
+unused checkStdlibUsageNilContext/checkStdlibUsageNilContext.go:6:6..0: "func fn2 is unused" category="" url=""
+unused checkStdlibUsageNilContext/checkStdlibUsageNilContext.go:7:6..0: "func fn4 is unused" category="" url=""

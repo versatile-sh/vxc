@@ -1994,7 +1994,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 379,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed unused",
    "note": "golangci-lint settings read through `typed-options`"
   },

@@ -1,2 +1,4 @@
 SA9001 loops/loops.go:10:3..136: "defers in this range loop won't run unless the channel gets closed" category="" url=""
 ST1000 loops/loops.go:1:1..13: "at least one file in a package should have a package comment" category="" url=""
+unused loops/loops.go:3:6..0: "func done is unused" category="" url=""
+unused loops/loops.go:5:6..0: "func ints is unused" category="" url=""

@@ -16,6 +16,9 @@ fieldalignment shapes/shapes.go:15:13..134: "Tagged has 16 leading bytes of poin
 fieldalignment shapes/shapes.go:31:8..274: "Q has 16 leading bytes of pointer data but optimal value is 8" category="" url="" fix "Rearrange fields" [shapes/shapes.go:31:8..295 -> "struct {\n\tB string\n\tA int\n}"]
 fieldalignment shapes/shapes.go:5:8..57: "A has 16 leading bytes of pointer data but optimal value is 8" category="" url="" fix "Rearrange fields" [shapes/shapes.go:5:8..78 -> "struct {\n\tY string\n\tX int\n}"]
 unparam shapes/shapes.go:38:30..0: "converts - c is unused" category="" url=""
+unused shapes/shapes.go:36:21..0: "field b is unused" category="" url=""
+unused shapes/shapes.go:38:6..0: "func converts is unused" category="" url=""
+unused shapes/shapes.go:74:6..0: "func generic is unused" category="" url=""
 varnamelen shapes/shapes.go:38:15..0: "parameter name 'b' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:38:20..0: "parameter name 't' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:38:35..0: "parameter name 'd' is too short for the scope of its usage" category="" url=""

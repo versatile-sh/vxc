@@ -18,5 +18,8 @@ nilness CheckWriteBytesSprintf/CheckWriteBytesSprintf.go:19:9..0: "nil dereferen
 nilness CheckWriteBytesSprintf/CheckWriteBytesSprintf.go:33:16..0: "nil dereference in dynamic method call" category="nilderef" url=""
 nilness CheckWriteBytesSprintf/CheckWriteBytesSprintf.go:34:16..0: "nil dereference in dynamic method call" category="nilderef" url=""
 nilness CheckWriteBytesSprintf/CheckWriteBytesSprintf.go:35:16..0: "nil dereference in dynamic method call" category="nilderef" url=""
+unused CheckWriteBytesSprintf/CheckWriteBytesSprintf.go:13:6..0: "func fn1 is unused" category="" url=""
+unused CheckWriteBytesSprintf/CheckWriteBytesSprintf.go:24:6..0: "func fn2 is unused" category="" url=""
+unused CheckWriteBytesSprintf/CheckWriteBytesSprintf.go:38:6..0: "func fn3 is unused" category="" url=""
 varnamelen CheckWriteBytesSprintf/CheckWriteBytesSprintf.go:15:6..0: "variable name 'w2' is too short for the scope of its usage" category="" url=""
 varnamelen CheckWriteBytesSprintf/CheckWriteBytesSprintf.go:26:6..0: "variable name 'sw' is too short for the scope of its usage" category="" url=""

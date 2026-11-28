@@ -11,3 +11,4 @@ ST1000 CheckForTrue/for-true.go:1:1..11: "at least one file in a package should 
 ST1000 CheckForTrue/generated.go:3:1..63: "at least one file in a package should have a package comment" category="" url=""
 ST1000 CheckForTrue/input.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 unreachable CheckForTrue/for-true.go:10:2..120: "unreachable code" category="" url="" fix "Remove" [CheckForTrue/for-true.go:10:1..121 -> ""]
+unused CheckForTrue/for-true.go:3:6..0: "func fn is unused" category="" url=""

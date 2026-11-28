@@ -3,4 +3,8 @@ ST1000 loops/loops.go:1:1..13: "at least one file in a package should have a pac
 nlreturn loops/loops.go:16:2..0: "return with no blank line before" category="" url="" fix "" [loops/loops.go:16:2..259 -> "\n"]
 nlreturn loops/loops.go:26:2..0: "return with no blank line before" category="" url="" fix "" [loops/loops.go:26:2..362 -> "\n"]
 nlreturn loops/loops.go:8:2..0: "return with no blank line before" category="" url="" fix "" [loops/loops.go:8:2..145 -> "\n"]
+unused loops/loops.go:11:6..0: "func addressed is unused" category="" url=""
+unused loops/loops.go:19:6..0: "func plain is unused" category="" url=""
+unused loops/loops.go:29:6..0: "func changes is unused" category="" url=""
+unused loops/loops.go:3:6..0: "func captured is unused" category="" url=""
 varnamelen loops/loops.go:20:2..0: "variable name 's' is too short for the scope of its usage" category="" url=""

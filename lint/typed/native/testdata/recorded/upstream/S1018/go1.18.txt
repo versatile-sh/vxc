@@ -2,3 +2,4 @@ S1018 CheckLoopSlide/generics.go:8:2..97: "should use copy() instead of loop for
 ST1000 CheckLoopSlide/generics.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 nilness CheckLoopSlide/generics.go:9:13..0: "index of nil slice" category="nilderef" url=""
 nilness CheckLoopSlide/generics.go:9:5..0: "index of nil slice" category="nilderef" url=""
+unused CheckLoopSlide/generics.go:3:6..0: "func tpfn is unused" category="" url=""

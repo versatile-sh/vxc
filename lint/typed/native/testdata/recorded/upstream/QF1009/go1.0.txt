@@ -3,3 +3,6 @@ QF1009 CheckTimeEquality/CheckTimeEquality.go:13:5..245: "probably want to use t
 SA9003 CheckTimeEquality/CheckTimeEquality.go:10:2..163: "empty branch" category="" url=""
 SA9003 CheckTimeEquality/CheckTimeEquality.go:13:2..245: "empty branch" category="" url=""
 ST1000 CheckTimeEquality/CheckTimeEquality.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+unused CheckTimeEquality/CheckTimeEquality.go:5:6..0: "func foo is unused" category="" url=""
+unused CheckTimeEquality/CheckTimeEquality.go:6:6..0: "func bar is unused" category="" url=""
+unused CheckTimeEquality/CheckTimeEquality.go:8:6..0: "func fn is unused" category="" url=""

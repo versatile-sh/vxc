@@ -22,6 +22,8 @@ SA4003 CheckExtremeComparison/CheckExtremeComparison64.go:13:6..281: "no value o
 SA4003 CheckExtremeComparison/CheckExtremeComparison64.go:14:6..369: "no value of type int is greater than math.MaxInt64" category="" url=""
 ST1000 CheckExtremeComparison/CheckExtremeComparison.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 ST1000 CheckExtremeComparison/CheckExtremeComparison64.go:4:1..201: "at least one file in a package should have a package comment" category="" url=""
+unused CheckExtremeComparison/CheckExtremeComparison.go:5:6..0: "func fn1 is unused" category="" url=""
+unused CheckExtremeComparison/CheckExtremeComparison64.go:8:6..0: "func fn2 is unused" category="" url=""
 varnamelen CheckExtremeComparison/CheckExtremeComparison.go:11:3..0: "variable name 'i8' is too short for the scope of its usage" category="" url=""
 varnamelen CheckExtremeComparison/CheckExtremeComparison.go:13:3..0: "variable name 'i' is too short for the scope of its usage" category="" url=""
 varnamelen CheckExtremeComparison/CheckExtremeComparison.go:7:3..0: "variable name 'u8' is too short for the scope of its usage" category="" url=""

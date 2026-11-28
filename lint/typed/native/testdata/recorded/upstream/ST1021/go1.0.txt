@@ -2,3 +2,6 @@ ST1000 CheckExportedTypeDocs/CheckExportedTypeDocs.go:1:1..11: "at least one fil
 ST1021 CheckExportedTypeDocs/CheckExportedTypeDocs.go:13:2..204: "comment on exported type T4 should be of the form \"T4 ...\" (with optional leading article)" category="" url=""
 ST1021 CheckExportedTypeDocs/CheckExportedTypeDocs.go:55:1..939: "comment on exported type T14 should be of the form \"T14 ...\" (with optional leading article)" category="" url=""
 ST1021 CheckExportedTypeDocs/CheckExportedTypeDocs.go:6:1..93: "comment on exported type T2 should be of the form \"T2 ...\" (with optional leading article)" category="" url=""
+unused CheckExportedTypeDocs/CheckExportedTypeDocs.go:18:2..0: "type t6 is unused" category="" url=""
+unused CheckExportedTypeDocs/CheckExportedTypeDocs.go:32:6..0: "func fn is unused" category="" url=""
+unused CheckExportedTypeDocs/CheckExportedTypeDocs.go:4:6..0: "type t1 is unused" category="" url=""
