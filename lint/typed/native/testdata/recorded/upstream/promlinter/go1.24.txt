@@ -5,4 +5,8 @@ promlinter a.go:19:3..0: "Metric: test_metric_name Error: counter metrics should
 promlinter a.go:28:3..0: "Metric: test_metric_total Error: no help text" category="" url=""
 promlinter a.go:35:30..0: "Metric: foo Error: counter metrics should have \"_total\" suffix" category="" url=""
 promlinter a.go:94:8..0: "Metric: foo_bar_total Error: non-counter metrics should not have \"_total\" suffix" category="" url=""
+unused a.go:107:6..0: "func newDesc is unused" category="" url=""
+unused a.go:11:2..0: "var descDaemonSetLabelsName is unused" category="" url=""
+unused a.go:12:2..0: "var descDaemonSetLabelsHelp is unused" category="" url=""
+unused a.go:15:6..0: "func main is unused" category="" url=""
 varnamelen a.go:71:2..0: "variable name 'ch' is too short for the scope of its usage" category="" url=""

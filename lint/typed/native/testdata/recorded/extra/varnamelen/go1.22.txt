@@ -43,6 +43,15 @@ nlreturn ignoredeclsreturn/return.go:10:2..0: "return with no blank line before"
 nlreturn ignorenamesreturn/return.go:10:2..0: "return with no blank line before" category="" url="" fix "" [ignorenamesreturn/return.go:10:2..106 -> "\n"]
 nlreturn namelenreturn/return.go:10:2..0: "return with no blank line before" category="" url="" fix "" [namelenreturn/return.go:10:2..116 -> "\n"]
 nlreturn warningsreturn/return.go:10:2..0: "return with no blank line before" category="" url="" fix "" [warningsreturn/return.go:10:2..169 -> "\n"]
+unused distancereceiver/receiver.go:3:6..0: "type foo is unused" category="" url=""
+unused distancereceiver/receiver.go:5:15..0: "func (*foo).Receiver is unused" category="" url=""
+unused ignoredeclsreceiver/receiver.go:14:15..0: "func (*foo).Receiver_Pointer is unused" category="" url=""
+unused ignoredeclsreceiver/receiver.go:3:6..0: "type foo is unused" category="" url=""
+unused ignoredeclsreceiver/receiver.go:5:14..0: "func foo.Receiver_Struct is unused" category="" url=""
+unused ignorenamesreceiver/receiver.go:3:6..0: "type foo is unused" category="" url=""
+unused ignorenamesreceiver/receiver.go:5:15..0: "func (*foo).Receiver is unused" category="" url=""
+unused warningsreceiver/receiver.go:3:6..0: "type foo is unused" category="" url=""
+unused warningsreceiver/receiver.go:5:15..0: "func (*foo).Receiver is unused" category="" url=""
 varnamelen chanrecv/chanrecv.go:4:2..0: "variable name 'ok' is too short for the scope of its usage" category="" url=""
 varnamelen falsenegativechanrecv/chanrecv.go:14:2..0: "variable name 'ok' is too short for the scope of its usage" category="" url=""
 varnamelen falsenegativechanrecv/chanrecv.go:4:2..0: "variable name 'o' is too short for the scope of its usage" category="" url=""

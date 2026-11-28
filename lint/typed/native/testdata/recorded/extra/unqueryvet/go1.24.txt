@@ -76,3 +76,5 @@ unqueryvet ign/a.go:11:10..0: "avoid SELECT * - explicitly specify needed column
 unqueryvet sb/a.go:7:16..0: "avoid SELECT * - explicitly specify needed columns for better performance, maintainability and stability" category="" url=""
 unqueryvet subq/a.go:11:11..0: "avoid SELECT * - explicitly specify needed columns for better performance, maintainability and stability" category="" url=""
 unqueryvet subq/a.go:6:11..0: "avoid SELECT * - explicitly specify needed columns for better performance, maintainability and stability" category="" url=""
+unused basic/a.go:5:7..0: "const q1 is unused" category="" url=""
+unused basic/a.go:7:5..0: "var q2 is unused" category="" url=""

@@ -124,3 +124,9 @@ Builds from this repository apply `tools/gosec-lazy-secret-patterns.patch` to th
 Status: no difference in findings; the warning line differs in format.
 
 The `makezero` and `spancheck` ports warn about an unusable option or an unresolved object on stderr through a package writer (`warnings`, `os.Stderr` by default, as in `exhaustive`) instead of slog's default logger. The text is unchanged and each line now starts with the linter name: `makezero: <text>` and `spancheck: <text>`, with no date and no `WARN` level. The `spancheck` regex-flag warning prints its former slog attributes as `regex=<value> err=<value>` at the end of the line.
+
+## v1-staticcheck-scope
+
+Status: a difference of the baseline, not of vxlint; seen by the acceptance harness (`accept/`) on every v1 config.
+
+With a v1 config (no `version: "2"`), vxlint keeps the meaning that golangci-lint 1.x gave it. `staticcheck` runs the SA checks, and the S and ST checks run only when the config enables `gosimple` or `stylecheck`. The acceptance baseline cannot run a v1 config on golangci-lint 2.15.0 as it is: it runs `golangci-lint migrate` first. That migration folds `gosimple` and `stylecheck` into v2's `staticcheck`, whose default `checks` (`all` minus ST1000, ST1003, ST1016, ST1020, ST1021 and ST1022) also turn on the other ST checks and the QF quick fixes. On such a config, golangci-lint 2.15.0 reports ST and QF findings that the v1 config never asked for, and vxlint does not report them. `accept/known-differences.jsonl` lists this for each v1 repository it pins, limited to `staticcheck` findings that golangci-lint alone reports and whose message starts with an ST or QF check. A v1 config that enables `stylecheck` (directly or through `enable-all`) keeps the ST checks on in vxlint too, so its entry covers only QF.

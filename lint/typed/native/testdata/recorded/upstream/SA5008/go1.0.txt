@@ -26,3 +26,4 @@ fieldalignment CheckStructTags/CheckStructTags.go:9:9..90: "T1 has 168 leading b
 fieldalignment CheckStructTags2/CheckStructTags2.go:3:9..27: "T5 has 40 leading bytes of pointer data but optimal value is 32" category="" url="" fix "Rearrange fields" [CheckStructTags2/CheckStructTags2.go:3:9..289 -> "struct {\n\tB []int `optional-value:\"foo\" optional-value:\"bar\"`\n\tC []int `default:\"foo\" default:\"bar\"`\n\tA int   `choice:\"foo\" choice:\"bar\"`\n}"]
 structtag CheckStructTags/CheckStructTags.go:23:2..1083: "struct field O repeats json tag \"some-name\" also at CheckStructTags.go:22" category="" url=""
 structtag CheckStructTags/CheckStructTags.go:60:3..2306: "struct field tag `xml:\"ns \"` not compatible with reflect.StructTag.Get: suspicious space in struct tag value" category="" url=""
+unused CheckStructTags/CheckStructTags.go:57:6..0: "func xmlTags is unused" category="" url=""

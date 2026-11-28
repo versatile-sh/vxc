@@ -596,6 +596,12 @@ func (c *Config[O]) Excluded(rel string) bool {
 	return c != nil && (anyMatch(c.Exclude, rel) || slices.ContainsFunc(c.ExcludeRE, func(r Regexp) bool { return r.MatchString(rel) }))
 }
 
+// ExcludesTests reports whether exclude holds `**/*_test.go`, which vxlint migrate writes for golangci-lint's run.tests: false, or
+// `*_test.go`, the same set of files.
+func (c *Config[O]) ExcludesTests() bool {
+	return c != nil && slices.ContainsFunc(c.Exclude, func(g Glob) bool { return g == "**/*_test.go" || g == "*_test.go" })
+}
+
 // Level returns the level of rule for the file rel: the default, then its category, then the rule's own setting, then each
 // matching override in order.
 func (c *Config[O]) Level(rule, rel string) Level {

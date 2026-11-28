@@ -58,6 +58,10 @@ exclusions:
     - path: '(^|/)app/corpus/'
       linters: [gosec]
       text: 'G(204|301|302|304|306|404|702|703)'
+    # The acceptance harness clones the pinned repositories into its cache, copies them, runs git, go, golangci-lint and the vxc tools on the copies, and reads and writes its outputs there.
+    - path: '(^|/)app/accept/'
+      linters: [gosec]
+      text: 'G(122|204|301|304|306|703)'
     # vxc debug replay runs the current vxc executable with the arguments a bundle's manifest recorded.
     - path: '(^|/)debug/bundle/replay\.go$'
       linters: [gosec]

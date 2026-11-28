@@ -5,4 +5,6 @@ nilness CheckDubiousDeferInChannelRangeLoop/CheckDubiousDeferInChannelRangeLoop.
 nilness CheckDubiousDeferInChannelRangeLoop/CheckDubiousDeferInChannelRangeLoop.go:5:2..0: "receive from nil channel" category="nilderef" url=""
 nlreturn CheckDubiousDeferInChannelRangeLoop/CheckDubiousDeferInChannelRangeLoop.go:14:3..0: "break with no blank line before" category="" url="" fix "" [CheckDubiousDeferInChannelRangeLoop/CheckDubiousDeferInChannelRangeLoop.go:14:3..186 -> "\n"]
 nlreturn CheckDubiousDeferInChannelRangeLoop/CheckDubiousDeferInChannelRangeLoop.go:19:3..0: "return with no blank line before" category="" url="" fix "" [CheckDubiousDeferInChannelRangeLoop/CheckDubiousDeferInChannelRangeLoop.go:19:3..232 -> "\n"]
+unused CheckDubiousDeferInChannelRangeLoop/CheckDubiousDeferInChannelRangeLoop.go:10:6..0: "func fn2 is unused" category="" url=""
+unused CheckDubiousDeferInChannelRangeLoop/CheckDubiousDeferInChannelRangeLoop.go:3:6..0: "func fn is unused" category="" url=""
 varnamelen CheckDubiousDeferInChannelRangeLoop/CheckDubiousDeferInChannelRangeLoop.go:11:6..0: "variable name 'ch' is too short for the scope of its usage" category="" url=""

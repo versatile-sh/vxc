@@ -1,3 +1,4 @@
 SA4028 CheckModuloOne/CheckModuloOne.go:6:6..58: "x % 1 is always zero" category="" url=""
 SA4028 CheckModuloOne/CheckModuloOne.go:8:6..113: "x % 1 is always zero" category="" url=""
 ST1000 CheckModuloOne/CheckModuloOne.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+unused CheckModuloOne/CheckModuloOne.go:3:6..0: "func fn is unused" category="" url=""

@@ -9,3 +9,8 @@ SA9003 CheckIfBoolCmp/bool-cmp_generics.go:6:2..103: "empty branch" category="" 
 SA9003 CheckIfBoolCmp/bool-cmp_generics.go:8:2..173: "empty branch" category="" url=""
 ST1000 CheckIfBoolCmp/bool-cmp_generics.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 nlreturn CheckIfBoolCmp/bool-cmp_generics.go:3:37..0: "return with no blank line before" category="" url="" fix "" [CheckIfBoolCmp/bool-cmp_generics.go:3:37..49 -> "\n"]
+unused CheckIfBoolCmp/bool-cmp_generics.go:12:6..0: "func tpfn2 is unused" category="" url=""
+unused CheckIfBoolCmp/bool-cmp_generics.go:17:6..0: "func tpfn3 is unused" category="" url=""
+unused CheckIfBoolCmp/bool-cmp_generics.go:24:6..0: "func tpfn4 is unused" category="" url=""
+unused CheckIfBoolCmp/bool-cmp_generics.go:3:6..0: "func tpfn1 is unused" category="" url=""
+unused CheckIfBoolCmp/bool-cmp_generics.go:5:6..0: "func tpfn is unused" category="" url=""
