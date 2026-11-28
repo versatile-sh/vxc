@@ -331,7 +331,7 @@ func golangciFormatters(cwd, top string) (*config.Config, string, error) {
 	if err != nil || path == "" {
 		return config.Default(), "none: gofmt", err
 	}
-	res, err := migrate.Migrate(path)
+	res, err := migrate.MigrateFmt(path)
 	if err != nil {
 		return nil, "", err
 	}

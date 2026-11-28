@@ -101,6 +101,7 @@ func TestMigrateWritesGofmtWhenNoFormatterIsEnabled(t *testing.T) {
 	for _, golangci := range []string{
 		"version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\n",
 		"version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nformatters:\n  settings:\n    gofmt:\n      simplify: false\n",
+		"version: \"2\"\nformatters:\n  settings:\n    gofmt:\n      simplify: true\n      rewrite-rules:\n        - pattern: 'interface{}'\n          replacement: 'any'\n",
 		"linters:\n  disable-all: true\n  enable: [gochecknoinits]\n",
 	} {
 		dir := golangciDir(t, golangci)
@@ -112,8 +113,8 @@ func TestMigrateWritesGofmtWhenNoFormatterIsEnabled(t *testing.T) {
 		if err != nil || !strings.Contains(string(data), "fmt:\n") || !strings.Contains(string(data), "- gofmt") {
 			t.Fatalf("%q: golangci-lint fmt runs gofmt when no formatter is enabled, so vxc.yml needs it:\n%s", golangci, data)
 		}
-		if strings.Contains(golangci, "simplify") != strings.Contains(string(data), "simplify: false") {
-			t.Errorf("%q: the gofmt settings must carry over:\n%s", golangci, data)
+		if !strings.Contains(string(data), "simplify: false") || strings.Contains(string(data), "rewrite-rules") {
+			t.Errorf("%q: golangci-lint fmt formats with go/format alone here, without -s or the gofmt settings:\n%s", golangci, data)
 		}
 		if err := os.WriteFile(filepath.Join(dir, "a.go"), []byte("package m\nfunc  F( ) {}\n"), 0o600); err != nil {
 			t.Fatal(err)

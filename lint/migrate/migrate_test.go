@@ -151,8 +151,12 @@ func TestDryRunWritesNothing(t *testing.T) {
 
 func TestNothingToMigrateWritesNothing(t *testing.T) {
 	dir := copyTree(t, filepath.Join("testdata", "only-unsupported"))
-	if _, err := run(t, "-write", dir); !errors.Is(err, ErrNothing) {
+	var out, errOut bytes.Buffer
+	if err := Run([]string{"-write", dir}, &out, &errOut); !errors.Is(err, ErrNothing) {
 		t.Fatalf("error = %v, want ErrNothing", err)
+	}
+	if !strings.Contains(errOut.String(), "nothing to migrate") {
+		t.Fatalf("exit 1 without a reason on stderr: %q", errOut.String())
 	}
 	if _, err := os.Stat(filepath.Join(dir, ".vxlint.yml")); !os.IsNotExist(err) {
 		t.Fatal("a .vxlint.yml was written with nothing to migrate")
