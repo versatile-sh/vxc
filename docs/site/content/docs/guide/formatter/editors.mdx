@@ -1,6 +1,6 @@
 ---
 title: "Editor setup"
-description: "Run vxfmt on save through standard input; there is no language server yet."
+description: "Format on save with vxfmt, through its language server or through standard input."
 status: available
 ---
 
@@ -10,7 +10,13 @@ vxfmt formats standard input when no path is given, like gofmt, and accepts a pr
 vxfmt -stdin-filename internal/app/app.go < internal/app/app.go
 ```
 
-Any editor that can pipe a buffer through a command can format on save with it. vxfmt has no language server: in VS Code with gopls, keep gopls for formatting or call vxfmt through a run-on-save extension.
+Any editor that can pipe a buffer through a command can format on save with it.
+
+## Language server
+
+`vxfmt lsp` speaks the Language Server Protocol on standard input and output: full-text document sync, `textDocument/formatting` and `textDocument/rangeFormatting`, nothing else. It takes the same flags as a run (`-config`, `-enable`, and the rest) and formats each document as a file named on the command line. A range request formats the whole document and keeps the edits that touch the requested lines, so alignment that spans the range edge may stay as it was.
+
+Point any editor that can start a language server for Go files at the command `vxfmt lsp`. Keep gopls for completion and navigation and give formatting to vxfmt.
 
 ## Neovim (conform.nvim)
 

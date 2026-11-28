@@ -1,26 +1,28 @@
 ---
 title: "vxfmt"
-description: "Um formatador Go que roda gofmt, gofumpt, goimports e gci em uma só passada, idêntico byte a byte a cada um, em paralelo e com cache."
+description: "Um formatador de Go que roda gofmt, gofumpt, goimports, gci e golines em uma só passada, idêntico byte a byte a cada um, em paralelo e com cache."
 status: available
 ---
 
-{/* i18n-meta:71594cf73b15 */}
+{/* i18n-meta:8d6b38a59620 */}
 
-{/* i18n-section:2b9062738976 */}
+{/* i18n-section:a5503bdbeebd */}
 
 <ToolBenchmarks tool="vxfmt" compact />
 
-O vxfmt roda gofmt (com `-s` e `-r`), gofumpt, goimports e gci em um só processo. Sua saída é idêntica byte a byte à dos quatro comandos executados um após o outro na ordem do golangci-lint, em versões fixadas: gofmt do Go 1.27.3, gofumpt v0.12.0, goimports do golang.org/x/tools v0.53.0 e gci v0.14.0.
+O vxfmt roda gofmt (com `-s` e `-r`), gofumpt, goimports, gci e golines em um só processo. Sua saída é idêntica byte a byte à dos cinco comandos executados um após o outro na ordem do golangci-lint, em versões fixas: gofmt do Go 1.27.3, gofumpt v0.12.0, goimports do golang.org/x/tools v0.53.0, gci v0.14.0 e golines v0.16.0 (o fork que o golangci-lint embute).
 
-{/* i18n-section:706249b54b0b */}
+{/* i18n-section:8e27dafcbae5 */}
 
 ## Recursos
 
-- Um parse e uma impressão para um arquivo que já está formatado; qualquer outro arquivo passa por cada formatador exatamente como faz o seu comando. [Como](/docs/guide/formatter/beyond-gofmt)
-- goimports sem o comando `go`: nomes de pacote e imports ausentes vêm do go.work, do go.mod, de `vendor/` e de um índice de pacotes. [Ordenação](/docs/guide/formatter/sorting)
+- Um parse e uma impressão para um arquivo que já está formatado; qualquer outro arquivo passa por cada formatador exatamente como o seu comando faz. [Como](/docs/guide/formatter/beyond-gofmt)
+- goimports sem o comando `go`: nomes de pacote e imports ausentes vêm de go.work, go.mod, `vendor/` e um índice de pacotes. [Ordenação](/docs/guide/formatter/sorting)
 - Paralelo por arquivo, com um cache de arquivos formatados indexado por versão, configuração e contexto do módulo.
-- `-l`, `-w`, `-d`, `-check` e entrada padrão. [CLI](/docs/guide/formatter/cli)
-- Um [`.vxfmt.yml`](/docs/guide/formatter/configuration) no formato da seção `formatters:` do golangci-lint v2 e o [`vxfmt migrate`](/docs/guide/formatter/migrate) para converter um.
+- `-l`, `-w`, `-d`, `-check` e entrada padrão; `-lines start:end` para formatação por intervalo e `-stats` para o que o cache economizou. [CLI](/docs/guide/formatter/cli)
+- `vxfmt lsp`, um servidor de linguagem para formatar ao salvar e formatar por intervalo. [Editores](/docs/guide/formatter/editors)
+- Quebra de linhas longas (golines) como mais um formatador na mesma passada. [Configuração](/docs/guide/formatter/configuration#golines)
+- Um [`.vxfmt.yml`](/docs/guide/formatter/configuration) no formato da seção `formatters:` do golangci-lint v2, e o [`vxfmt migrate`](/docs/guide/formatter/migrate) para converter um.
 
 {/* i18n-section:11bdbdabd47a */}
 

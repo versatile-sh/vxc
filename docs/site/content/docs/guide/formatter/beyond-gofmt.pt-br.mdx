@@ -1,28 +1,34 @@
 ---
 title: "Além do gofmt"
-description: "O que o vxfmt acrescenta ao gofmt: gofumpt, goimports e gci em uma só passada, um cache e nenhum subprocesso go."
+description: "O que o vxfmt acrescenta ao gofmt: gofumpt, goimports, gci e golines em uma só passada, um cache e nenhum subprocesso go."
 status: available
 ---
 
-{/* i18n-meta:e62caaf492d8 */}
+{/* i18n-meta:4276bd066e75 */}
 
-{/* i18n-section:3922496bc059 */}
+{/* i18n-section:2f4178a05195 */}
 
-O vxfmt não tem estilo próprio. Tudo o que ele faz em um arquivo é o que uma de quatro ferramentas de referência faz, em uma versão fixada, e sua saída é idêntica byte a byte à delas. O que ele acrescenta é a forma como o trabalho é feito.
+O vxfmt não tem estilo próprio. Tudo o que ele faz em um arquivo é o que uma de cinco ferramentas de referência faz, em uma versão fixa, e a saída é idêntica byte a byte à delas. O que ele acrescenta é a forma como o trabalho é feito.
 
-| | Os quatro comandos | golangci-lint fmt | vxfmt |
+| | Os cinco comandos | golangci-lint fmt | vxfmt |
 |---|---|---|---|
 | Parse por arquivo | um por ferramenta, goimports duas vezes | um por formatador, goimports duas vezes | um quando o arquivo já está formatado |
 | Paralelo | gofmt, gofumpt, gci | não | sim, um worker por núcleo |
 | Subprocessos `go` | goimports: `go env` e `go list` por processo | goimports: `go env` por arquivo | nenhum |
 | Cache de arquivos formatados | não | não | sim, por stat e hash do conteúdo |
-| Ordem dos formatadores | a sua | gofmt, gofumpt, goimports, gci | gofmt, gofumpt, goimports, gci |
+| Ordem dos formatadores | a sua | gofmt, gofumpt, goimports, gci, golines | gofmt, gofumpt, goimports, gci, golines |
 
 {/* i18n-section:e7d5c876dca2 */}
 
 ## A passada única
 
 Um arquivo passa por parse uma vez. Nessa árvore o vxfmt confere que o goimports não adicionaria, removeria nem reordenaria nada e que o bloco de imports do gci já está no lugar, aplica as regras do gofumpt (ou o `-s` do gofmt) e imprime uma vez. Quando o que foi impresso é igual à entrada, o arquivo está pronto. Qualquer outro arquivo passa por cada formatador em sequência, como fazem os comandos. A passada única só diz "sem mudanças"; um teste de fuzz a compara com a cadeia simples.
+
+{/* i18n-section:960bb8b84a6e */}
+
+## A verificação por tokens
+
+Com apenas o gofmt, ou apenas o gofumpt, habilitado, um arquivo já formatado é provado com o parser e o printer do próprio projeto antes de o pipeline `go/printer` rodar. A saída é a mesma e o trabalho é menor. `-token-check=false` desliga a verificação, para comparar ou descartá-la como causa.
 
 {/* i18n-section:5622e92d10b9 */}
 

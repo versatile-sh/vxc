@@ -1,20 +1,28 @@
 ---
 title: "Configuração de editores"
-description: "Rode o vxfmt ao salvar pela entrada padrão; ainda não há language server."
+description: "Formate ao salvar com o vxfmt, pelo servidor de linguagem ou pela entrada padrão."
 status: available
 ---
 
-{/* i18n-meta:eeec1743fe45 */}
+{/* i18n-meta:7c89a478dcd5 */}
 
-{/* i18n-section:fe4e66b174c0 */}
+{/* i18n-section:9b4588ab0dcf */}
 
-O vxfmt formata a entrada padrão quando nenhum caminho é informado, como o gofmt, e aceita um fragmento de programa nela. `-stdin-filename` diz a qual arquivo a entrada corresponde, para que o goimports veja seu módulo e seus arquivos vizinhos e o gofumpt o seu go.mod:
+O vxfmt formata a entrada padrão quando nenhum caminho é dado, como o gofmt, e aceita um fragmento de programa nela. `-stdin-filename` diz qual arquivo a entrada representa, para que o goimports veja seu módulo e seus arquivos vizinhos e o gofumpt seu go.mod:
 
 ```sh
 vxfmt -stdin-filename internal/app/app.go < internal/app/app.go
 ```
 
-Qualquer editor que consiga passar um buffer por um comando pode formatar ao salvar com ele. O vxfmt não tem language server: no VS Code com gopls, mantenha o gopls para formatar ou chame o vxfmt por uma extensão de executar ao salvar.
+Qualquer editor que consiga passar um buffer por um comando pode formatar ao salvar com ele.
+
+{/* i18n-section:449658adbde3 */}
+
+## Servidor de linguagem
+
+`vxfmt lsp` fala o Language Server Protocol na entrada e na saída padrão: sincronização de documento por texto completo, `textDocument/formatting` e `textDocument/rangeFormatting`, nada além disso. Ele aceita as mesmas flags de uma execução (`-config`, `-enable` e as demais) e formata cada documento como um arquivo nomeado na linha de comando. Uma requisição de intervalo formata o documento inteiro e mantém as edições que tocam as linhas pedidas, então um alinhamento que cruza a borda do intervalo pode ficar como estava.
+
+Aponte qualquer editor que consiga iniciar um servidor de linguagem para arquivos Go para o comando `vxfmt lsp`. Mantenha o gopls para completar e navegar e entregue a formatação ao vxfmt.
 
 {/* i18n-section:0bb60071f1ca */}
 

@@ -6,10 +6,11 @@ status: available
 
 {/* i18n-meta:0054b0898617 */}
 
-{/* i18n-section:79ade5bda5d6 */}
+{/* i18n-section:1e3f651b5ae1 */}
 
 ```
 vxfmt [flags] [path ...]
+vxfmt lsp [flags]
 vxfmt migrate [-write] [-force] [-format text|json] [dir]
 vxfmt version
 ```
@@ -18,7 +19,7 @@ vxfmt version
 |---|---|
 | (sem modo) | Imprime o código formatado de cada arquivo, como o gofmt |
 | `-l` | Lista os arquivos cuja formatação difere |
-| `-w` | Grava o resultado no arquivo, de forma atômica, preservando seu modo; com `-l`, lista também os arquivos |
+| `-w` | Reescreve o arquivo no lugar, no mesmo inode e preservando seu modo, como o gofmt; com `-l`, lista também os arquivos |
 | `-d` | Imprime um diff unificado por arquivo, no formato do gofmt |
 | `-check` | Lista os arquivos que diferem; sai com 1 quando há algum |
 | `-config file` | Usa este `.vxfmt.yml` (padrão: o mais próximo, subindo a partir do diretório atual) |
@@ -28,16 +29,25 @@ vxfmt version
 | `-cache-dir dir` | Diretório do cache (padrão `$VXFMT_CACHE`, senão o diretório de cache do usuário) |
 | `-workers n` | Workers paralelos (padrão `GOMAXPROCS`) |
 | `-stdin-filename name` | O arquivo que a entrada padrão representa, para seu módulo e seus vizinhos |
-| `-stats` | Imprime na saída de erro padrão as contagens de arquivos em cache, de passada única, reformatados, alterados e com falha |
+| `-explain-config` | Imprime na saída de erro padrão o arquivo de configuração que a execução usa e os que ignora |
+| `-s`, `-s=false` | Liga ou desliga a simplificação do gofmt, sobrepondo `settings.gofmt.simplify` |
+| `-local a,b` | Prefixos de caminho de import que o goimports coloca depois dos outros imports de terceiros, sobrepondo `settings.goimports.local-prefixes` |
+| `-lines start:end` | Mantém apenas as mudanças que tocam essas linhas (base 1, inclusivas): formatação por intervalo de um arquivo ou da entrada padrão. O arquivo é formatado inteiro e as outras mudanças são descartadas |
+| `-token-check=false` | Desliga a verificação por tokens (`settings.gofmt.token-check`, ligada por padrão). Com apenas o gofmt, ou apenas o gofumpt, habilitado, um arquivo já formatado é provado sem o `go/printer`; a saída é a mesma. Desligue para descartá-la ao depurar |
+| `-gofumpt-fixed-point` | Roda o gofumpt até a saída ficar estável, em vez de imprimir a primeira passada (`settings.gofumpt.fixed-point`, ou `VXFMT_GOFUMPT_FIXED_POINT=true`); desligado por padrão, como no comando gofumpt |
+| `-stats` | Imprime na saída de erro padrão as contagens de arquivos do cache, de passada única, reformatados, alterados e com falha |
 
 Sem caminho, o vxfmt formata a entrada padrão e aceita um fragmento de programa; `-w` é recusado nesse caso.
 
-{/* i18n-section:262be69344d7 */}
+{/* i18n-section:4f0547abb67c */}
 
 ## Códigos de saída
 
 | Código | Quando |
 |---|---|
 | 0 | Concluído; com `-l` ou `-w`, mesmo quando arquivos mudaram |
-| 1 | `-check` ou `-d` achou um arquivo a alterar; `migrate` não achou nada a migrar |
-| 2 | Um arquivo não pôde ser lido, passar por parse ou ser gravado (os outros ainda são formatados), uma flag inválida ou uma configuração inválida |
+| 1 | `-check` ou `-d` encontrou um arquivo a alterar; `migrate` não encontrou nada a migrar |
+| 2 | Um arquivo não pôde ser lido, analisado ou gravado (os outros continuam sendo formatados), uma flag inválida ou uma configuração inválida |
+| 3 | Um arquivo não tem cláusula de pacote sob uma configuração |
+
+Sob uma configuração (um `.vxfmt.yml`, um `vxc.yml` com uma seção `fmt:`, ou sempre que o gci está habilitado), um formatador que falha em um arquivo é registrado como `level=warning msg="(<formatter>) formatting file x.go: ..."` na saída de erro padrão, o arquivo fica como estava e o status de saída continua 0, como faz o `golangci-lint fmt`. Sem configuração, uma falha sai com 2, como o gofmt.

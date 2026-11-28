@@ -1,10 +1,10 @@
 ---
 title: "Início rápido"
-description: "Instale o vxfmt e formate um módulo Go com gofmt, gofumpt, goimports e gci em uma só passada."
+description: "Instale o vxfmt e formate um módulo Go com gofmt, gofumpt, goimports, gci e golines em uma só passada."
 status: available
 ---
 
-{/* i18n-meta:b00b63e06492 */}
+{/* i18n-meta:3854820c1f2a */}
 
 {/* i18n-section:96a190d63b3c */}
 
@@ -19,9 +19,9 @@ go build -o ~/go/bin/vxfmt ./fmt/cmd/vxfmt
 vxfmt version
 ```
 
-{/* i18n-section:aedfe30e321f */}
+{/* i18n-section:0af0bb274fa5 */}
 
-## Formatar um módulo
+## Formate um módulo
 
 Sem arquivo de configuração, o vxfmt roda o gofmt com `-s`:
 
@@ -29,15 +29,16 @@ Sem arquivo de configuração, o vxfmt roda o gofmt com `-s`:
 vxfmt -l .     # list the files that would change
 vxfmt -d .     # show the changes as a diff
 vxfmt -w .     # write them
+vxfmt -stats . # how many files the cache answered, and how many changed
 ```
 
 Para rodar mais formatadores, coloque um `.vxfmt.yml` na raiz do módulo:
 
 ```yaml
-enable: [gofmt, gofumpt, goimports, gci]
+enable: [gofmt, gofumpt, goimports, gci, golines]
 ```
 
-Os formatadores sempre rodam na ordem do golangci-lint, gofmt, gofumpt, goimports, gci, e o resultado é idêntico byte a byte a rodar os quatro comandos um após o outro. Veja [Configuração](/docs/guide/formatter/configuration) para todas as opções.
+Os formatadores sempre rodam na ordem do golangci-lint, gofmt, gofumpt, goimports, gci, golines, e o resultado é idêntico byte a byte ao de rodar os comandos um após o outro. Veja [Configuração](/docs/guide/formatter/configuration) para todas as opções.
 
 {/* i18n-section:8f4bd5d3fc50 */}
 

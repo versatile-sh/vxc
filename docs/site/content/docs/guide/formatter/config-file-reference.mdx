@@ -6,7 +6,7 @@ status: available
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `enable` | list of `gofmt`, `gofumpt`, `goimports`, `gci` | `[gofmt]` without a file | The formatters to run, always in the order gofmt, gofumpt, goimports, gci |
+| `enable` | list of `gofmt`, `gofumpt`, `goimports`, `gci`, `golines` | `[gofmt]` without a file | The formatters to run, always in the order gofmt, gofumpt, goimports, gci, golines |
 | `settings.gofmt.simplify` | bool | `true` | gofmt `-s` |
 | `settings.gofmt.token-check` | bool | `true` | With only gofmt enabled, prove an already formatted file with vxc_parser and vxc_printer instead of printing it with go/printer: same output, fewer instructions. `false` (or `-token-check=false`) always takes the go/printer path |
 | `settings.gofmt.rewrite-rules` | list of `{pattern, replacement}` | none | gofmt `-r` rules, applied in order |
@@ -20,5 +20,10 @@ status: available
 | `settings.gci.custom-order` | bool | `false` | Keep the sections in the order written |
 | `settings.gci.no-lex-order` | bool | `false` | Do not sort custom sections by name |
 | `settings.gci.no-inline-comments`, `no-prefix-comments` | bool | `false` | Drop the comments on and above an import |
+| `settings.golines.max-len` | int | `100` | Longest line before golines splits it |
+| `settings.golines.tab-len` | int | `4` | Width of a tab when measuring a line |
+| `settings.golines.shorten-comments` | bool | `false` | Also shorten long comments |
+| `settings.golines.reformat-tags` | bool | `true` | Align struct tags |
+| `settings.golines.chain-split-dots` | bool | `true` | Split method chains at the dots |
 | `exclusions.generated` | `lax`, `strict` or `disable` | `lax` | Leave generated files alone: `lax` matches golangci-lint's markers in the comments before the package clause, `strict` only the `// Code generated ... DO NOT EDIT.` line, `disable` formats them |
 | `exclusions.paths` | list of regular expressions | none | Skip walked files whose slash-separated path matches |
