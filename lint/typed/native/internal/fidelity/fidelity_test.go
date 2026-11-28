@@ -140,10 +140,21 @@ func TestXtoolsFidelity(t *testing.T) {
 }
 
 var govetPasses = []string{
-	"appends", "assign", "atomic", "atomicalign", "bools", "composite", "deepequalerrors", "defers", "errorsas",
-	"fieldalignment", "hostport", "httpmux", "httpresponse", "ifaceassert", "loopclosure", "nilfunc", "reflectvaluecompare",
-	"shadow", "shift", "sigchanyzer", "slog", "sortslice", "stdmethods", "stdversion", "stringintconv", "structtag",
-	"testinggoroutine", "tests", "timeformat", "unmarshal", "unreachable", "unusedresult", "waitgroup",
+	"appends", "asmdecl", "assign", "atomic", "atomicalign", "bools", "buildtag", "cgocall", "composite", "deepequalerrors",
+	"defers", "directive", "errorsas", "fieldalignment", "framepointer", "hostport", "httpmux", "httpresponse", "ifaceassert",
+	"loopclosure", "nilfunc", "reflectvaluecompare", "shadow", "shift", "sigchanyzer", "slog", "sortslice", "stdmethods",
+	"stdversion", "stringintconv", "structtag", "testinggoroutine", "tests", "timeformat", "unmarshal", "unreachable",
+	"unusedresult", "waitgroup",
+}
+
+var govetModified = map[string]map[string]map[string]string{
+	"asmdecl": {"asmdecl.go": {
+		"imports": "dd8830bb7a771cdd", "init": "", "run": "ecc2c5b75d9fc087",
+		"var asmPlusBuild,asmTEXT,asmDATA,asmNamedFP,asmUnnamedFP,asmSP,asmOpcode,asmWasmOpcode,ppc64Suff,abiSuff":    "e5987025c848efb1",
+		"var re,asmPlusBuild,asmTEXT,asmDATA,asmNamedFP,asmUnnamedFP,asmSP,asmOpcode,asmWasmOpcode,ppc64Suff,abiSuff": "",
+		"var setup": "0ff68bf7469f28b5",
+	}},
+	"framepointer": {"framepointer.go": {"imports": "8cdff50c979285af", "run": "91800da7d91f2a02", "var arches": "c640cc6099f2cc8b"}},
 }
 
 var literalDoc = map[string]struct {
@@ -165,6 +176,7 @@ func TestGovetPassesFidelity(t *testing.T) {
 				upstream: upstream,
 				copy:     filepath.Join("..", "..", name),
 				data:     []string{"testdata"},
+				modified: govetModified[name],
 				rewrite: [][2]string{
 					{"golang.org/x/tools/internal/", vxcNative + "xtools/"},
 					{"golang.org/x/tools/go/analysis/passes/" + name, strings.TrimSuffix(vxcNative, "internal/") + name},

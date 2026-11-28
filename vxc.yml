@@ -61,15 +61,20 @@ lint:
     - lint/typed/native/internal/xtools/versions/**
     - lint/typed/native/internal/analysisutil/**
     - lint/typed/native/appends/**
+    - lint/typed/native/asmdecl/**
     - lint/typed/native/assign/**
     - lint/typed/native/atomic/**
     - lint/typed/native/atomicalign/**
     - lint/typed/native/bools/**
+    - lint/typed/native/buildtag/**
+    - lint/typed/native/cgocall/**
     - lint/typed/native/composite/**
     - lint/typed/native/deepequalerrors/**
     - lint/typed/native/defers/**
+    - lint/typed/native/directive/**
     - lint/typed/native/errorsas/**
     - lint/typed/native/fieldalignment/**
+    - lint/typed/native/framepointer/**
     - lint/typed/native/hostport/**
     - lint/typed/native/httpmux/**
     - lint/typed/native/httpresponse/**

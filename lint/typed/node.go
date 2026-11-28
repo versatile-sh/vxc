@@ -31,7 +31,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-const schema = "vxlint-typed-8"
+const schema = "vxlint-typed-9"
 
 type node struct {
 	g          *graph
@@ -71,6 +71,8 @@ type node struct {
 	deep       cache.Key
 	ignored    []string
 	ignoredOK  bool
+	other      []string
+	otherOK    bool
 	kept       cache.Key
 }
 
@@ -144,6 +146,21 @@ func (n *node) ignoredFiles() []string {
 	return n.ignored
 }
 
+func (n *node) otherFiles() []string {
+	if !n.otherOK {
+		n.otherOK = true
+		if p := n.pkg; !n.immutable() && (p.ForTest == "" || p.Path() == p.ForTest) && (p.Name != "main" || !strings.HasSuffix(p.Path(), ".test")) {
+			e := n.g.env
+			cfg := load.FromGoEnv(map[string]string{"GOROOT": e.GOROOT, "GOOS": e.GOOS, "GOARCH": e.GOARCH, "GOVERSION": e.GoVersion, "CGO_ENABLED": e.CgoEnabled, "GOFLAGS": e.GoFlags}, p.Dir)
+			if len(e.Tags) > 0 {
+				cfg.Tags = e.Tags
+			}
+			n.other = load.OtherFiles(cfg, p.Dir)
+		}
+	}
+	return n.other
+}
+
 func (n *node) immutable() bool {
 	if n.pkg.Standard {
 		return true
@@ -186,7 +203,7 @@ func (n *node) computeKey(srcs [][]byte) cache.Key {
 			write(&b, f, string(sum[:]))
 		}
 	}
-	for _, f := range n.ignoredFiles() {
+	for _, f := range slices.Concat(n.ignoredFiles(), n.otherFiles()) {
 		sum := sha256.Sum256(nil)
 		if src, err := os.ReadFile(f); err == nil {
 			sum = sha256.Sum256(src)
@@ -565,7 +582,7 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 		done[i] = make(chan struct{})
 	}
 	var wg sync.WaitGroup
-	ignored := n.ignoredFiles()
+	ignored, other := n.ignoredFiles(), n.otherFiles()
 	for i, a := range n.run {
 		wg.Go(func() {
 			defer close(done[i])
@@ -587,6 +604,7 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 				Analyzer:     a,
 				Fset:         fset,
 				Files:        syntax,
+				OtherFiles:   other,
 				IgnoredFiles: ignored,
 				Pkg:          pkg,
 				TypesInfo:    info,
@@ -599,7 +617,7 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 						return
 					}
 					p := goPosition(fset, d.Pos)
-					if filepath.Ext(p.Filename) == "" && p.Filename != "" {
+					if p.Filename != "" && filepath.Ext(p.Filename) != ".go" && filepath.Base(p.Filename) != "go.mod" {
 						return
 					}
 					col := p.Column

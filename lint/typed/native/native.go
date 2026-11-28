@@ -7,18 +7,23 @@ import (
 
 	"github.com/versatile-sh/vxc/lint/typed/govetflag"
 	"github.com/versatile-sh/vxc/lint/typed/native/appends"
+	"github.com/versatile-sh/vxc/lint/typed/native/asmdecl"
 	"github.com/versatile-sh/vxc/lint/typed/native/assign"
 	"github.com/versatile-sh/vxc/lint/typed/native/atomic"
 	"github.com/versatile-sh/vxc/lint/typed/native/atomicalign"
 	"github.com/versatile-sh/vxc/lint/typed/native/bodyclose"
 	"github.com/versatile-sh/vxc/lint/typed/native/bools"
+	"github.com/versatile-sh/vxc/lint/typed/native/buildtag"
+	"github.com/versatile-sh/vxc/lint/typed/native/cgocall"
 	"github.com/versatile-sh/vxc/lint/typed/native/composite"
 	"github.com/versatile-sh/vxc/lint/typed/native/deepequalerrors"
 	"github.com/versatile-sh/vxc/lint/typed/native/defers"
+	"github.com/versatile-sh/vxc/lint/typed/native/directive"
 	"github.com/versatile-sh/vxc/lint/typed/native/errcheck"
 	"github.com/versatile-sh/vxc/lint/typed/native/errorsas"
 	"github.com/versatile-sh/vxc/lint/typed/native/exhaustive"
 	"github.com/versatile-sh/vxc/lint/typed/native/fieldalignment"
+	"github.com/versatile-sh/vxc/lint/typed/native/framepointer"
 	"github.com/versatile-sh/vxc/lint/typed/native/hostport"
 	"github.com/versatile-sh/vxc/lint/typed/native/httpmux"
 	"github.com/versatile-sh/vxc/lint/typed/native/httpresponse"
@@ -170,14 +175,19 @@ var Checks = []*analysis.Analyzer{
 	noctx.Analyzer,
 	sqlclosecheck.Analyzer,
 	appends.Analyzer,
+	asmdecl.Analyzer,
 	assign.Analyzer,
 	atomic.Analyzer,
 	atomicalign.Analyzer,
 	bools.Analyzer,
+	buildtag.Analyzer,
+	cgocall.Analyzer,
 	deepequalerrors.Analyzer,
 	defers.Analyzer,
+	directive.Analyzer,
 	errorsas.Analyzer,
 	fieldalignment.Analyzer,
+	framepointer.Analyzer,
 	hostport.Analyzer,
 	httpmux.Analyzer,
 	httpresponse.Analyzer,
