@@ -246,6 +246,9 @@ func parseFlags(args []string, errOut io.Writer) (*options, []string, error) {
 	if flagSet.NArg() == 0 && o.write {
 		return nil, nil, errors.New("cannot use -w with standard input")
 	}
+	if flagSet.NArg() == 0 && *check && o.stdinName == "" && o.lines == nil {
+		return o, []string{"."}, nil
+	}
 	return o, flagSet.Args(), nil
 }
 

@@ -60,6 +60,31 @@ func (tr *tree) read(name string) string {
 	return string(data)
 }
 
+func TestCheckWithoutPathChecksTheCurrentDirectory(t *testing.T) {
+	tr := newTree(t, map[string]string{"a.go": messy, "b.go": clean})
+	out, _, err := tr.run("", "-check")
+	if !errors.Is(err, app.ErrChanged) || out != "a.go\n" {
+		t.Fatalf("-check without a path: %q %v", out, err)
+	}
+	formatted := newTree(t, map[string]string{"b.go": clean})
+	if _, _, err := formatted.run("", "-check"); err != nil {
+		t.Fatalf("-check without a path on a formatted tree: %v", err)
+	}
+}
+
+func TestCheckKeepsStandardInputWithStdinFilenameOrLines(t *testing.T) {
+	tr := newTree(t, map[string]string{"b.go": clean})
+	if _, _, err := tr.run(messy, "-check", "-stdin-filename", "a.go"); !errors.Is(err, app.ErrChanged) {
+		t.Fatalf("-check -stdin-filename on unformatted stdin: %v", err)
+	}
+	if _, _, err := tr.run(clean, "-check", "-stdin-filename", "a.go"); err != nil {
+		t.Fatalf("-check -stdin-filename on formatted stdin: %v", err)
+	}
+	if _, _, err := tr.run(messy, "-no-config", "-check", "-lines", "1:2"); err != nil && !errors.Is(err, app.ErrChanged) {
+		t.Fatalf("-check -lines on stdin: %v", err)
+	}
+}
+
 func TestModes(t *testing.T) {
 	tr := newTree(t, map[string]string{"a.go": messy, "b.go": clean})
 	out, _, err := tr.run("", "-l", ".")
