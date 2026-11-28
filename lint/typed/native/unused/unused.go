@@ -65,11 +65,25 @@ func report(pass *analysis.Pass, g *graph) {
 		files[tf.Name()] = tf
 	}
 	states := g.colorAndQuieten()
+	type site struct {
+		file, name string
+		line       int
+	}
+	used := map[site]bool{}
+	for _, n := range g.nodes[1:] {
+		if states[n.id].seen() {
+			p := pass.Fset.PositionFor(n.obj.Pos(), false)
+			used[site{p.Filename, n.obj.Name(), p.Line}] = true
+		}
+	}
 	for _, n := range g.nodes[1:] {
 		if states[n.id].seen() || states[n.id].quiet() {
 			continue
 		}
 		p := pass.Fset.PositionFor(n.obj.Pos(), false)
+		if used[site{p.Filename, n.obj.Name(), p.Line}] {
+			continue
+		}
 		if tf, ok := files[p.Filename]; ok {
 			pass.Report(analysis.Diagnostic{Pos: tf.Pos(p.Offset), Message: typString(n.obj) + " " + displayName(n.obj) + " is unused"})
 		}

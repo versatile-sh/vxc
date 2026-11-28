@@ -12,8 +12,10 @@ import (
 	"go/scanner"
 	"go/token"
 	"go/types"
+	"go/version"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -229,12 +231,28 @@ func (n *node) computeKey(srcs [][]byte) cache.Key {
 func (n *node) goVersion() string {
 	m := n.pkg.Module
 	switch {
+	case n.pkg.Standard:
+		return n.toolchainVersion()
 	case m == nil:
 		return ""
 	case m.GoVersion == "":
 		return missingDirectiveVersion
 	}
 	return "go" + m.GoVersion
+}
+
+func (n *node) toolchainVersion() string {
+	if n.g == nil {
+		return ""
+	}
+	v, _, _ := strings.Cut(n.g.env.GoVersion, " ")
+	if !version.IsValid(v) {
+		return ""
+	}
+	if built := version.Lang(runtime.Version()); built != "" && version.Compare(version.Lang(v), built) > 0 {
+		return ""
+	}
+	return v
 }
 
 var syntaxOnly = sync.OnceValue(func() map[string]bool {

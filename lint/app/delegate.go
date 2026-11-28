@@ -110,7 +110,11 @@ func runDelegate(ctx context.Context, d *delegation, root string, env []string) 
 	if err != nil {
 		return fail(err)
 	}
-	tmp, err := tempConfig(filepath.Dir(d.config), data)
+	dir, err := filepath.Abs(filepath.Dir(d.config))
+	if err != nil {
+		return fail(err)
+	}
+	tmp, err := tempConfig(dir, data)
 	if err != nil {
 		return fail(err)
 	}

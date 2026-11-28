@@ -1,0 +1,173 @@
+package app_test
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/typedhost"
+)
+
+func illTypedModule(t *testing.T, extra map[string]string) string {
+	t.Helper()
+	dir := t.TempDir()
+	files := map[string]string{
+		"go.mod":      "module example.com/m\n\ngo 1.22\n",
+		"ok/ok.go":    "package ok\n\nfunc Missing() {}\n",
+		"gen/gen.go":  "package gen\n\nimport \"embed\"\n\n//go:embed dist\nvar FS embed.FS\n",
+		"user/use.go": "package user\n\nimport \"example.com/m/gen\"\n\nvar _ = gen.FS\n",
+	}
+	for k, v := range extra {
+		files[k] = v
+	}
+	write(t, dir, files)
+	return dir
+}
+
+func runIllTyped(t *testing.T, dir string) (code int, out, errOut string) {
+	t.Helper()
+	t.Chdir(dir)
+	var o, e strings.Builder
+	code = app.Tool{Host: typedhost.Host{}}.Main("vxlint", []string{"-delegate=false", "-no-cache", "-typed", "govet", "./..."}, &o, &e)
+	return code, o.String(), e.String()
+}
+
+func TestAnIllTypedPackageSilencesEveryOtherFindingInTheRun(t *testing.T) {
+	code, out, errOut := runIllTyped(t, illTypedModule(t, nil))
+	if code != 1 {
+		t.Fatalf("exit %d, want 1\n%s\n%s", code, out, errOut)
+	}
+	if !strings.Contains(out, "gen/gen.go:5:12: pattern dist: no matching files found") {
+		t.Errorf("no typecheck line:\n%s", out)
+	}
+	if strings.Contains(out, "Missing") {
+		t.Errorf("a finding of a well-typed package survived:\n%s", out)
+	}
+	if strings.Contains(out, "could not import") {
+		t.Errorf("the importer was reported before its failing dependency:\n%s", out)
+	}
+}
+
+func TestAnImportWithoutGoFilesIsReportedAtTheImporter(t *testing.T) {
+	code, out, errOut := runIllTyped(t, illTypedModule(t, map[string]string{"nogo/x.go": "//go:build ignore\n\npackage nogo\n", "nogo/use/use.go": "package use\n\nimport _ \"example.com/m/nogo\"\n"}))
+	if code != 1 {
+		t.Fatalf("exit %d, want 1\n%s\n%s", code, out, errOut)
+	}
+	if !strings.Contains(out, "nogo/use/use.go:3:10: could not import example.com/m/nogo (-: build constraints exclude all Go files in nogo)") {
+		t.Errorf("importer line missing:\n%s", out)
+	}
+}
+
+func TestAnImportThatFailsToCompileNestsItsCompilerOutput(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod":       "module example.com/m\n\ngo 1.22\n\nrequire example.com/dep v0.0.0\n\nreplace example.com/dep => ./dep\n",
+		"ok/ok.go":     "package ok\n\nfunc Missing() {}\n",
+		"cuse/cuse.go": "package cuse\n\nimport \"example.com/dep/cg\"\n\nfunc F(x string) { _ = x; var n int = cg.Level; _ = n }\n",
+		"dep/go.mod":   "module example.com/dep\n\ngo 1.22\n",
+		"dep/cg/cg.go": "package cg\n\n// #include \"vxc_missing_header.h\"\nimport \"C\"\n\nconst Level = 1\n",
+	})
+	code, out, errOut := runIllTyped(t, dir)
+	if code != 1 {
+		t.Fatalf("exit %d, want 1\n%s\n%s", code, out, errOut)
+	}
+	if !strings.Contains(out, "cuse/cuse.go:3:8: could not import example.com/dep/cg (-: # example.com/dep/cg") || !strings.Contains(out, "vxc_missing_header.h") {
+		t.Errorf("compiler output not nested:\n%s", out)
+	}
+	if strings.Contains(out, "invalid type") || strings.Contains(out, "Missing") {
+		t.Errorf("a follow-on or unrelated finding leaked:\n%s", out)
+	}
+}
+
+func TestOnlyOneBrokenPackageIsReportedWhenSeveralFailToTypeCheck(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod": "module example.com/m\n\ngo 1.22\n",
+		"a/a.go": "package a\n\nvar _ = undefinedA\n",
+		"b/b.go": "package b\n\nvar _ = undefinedB\n\nfunc Padding() int { return 1 }\n",
+		"c/c.go": "package c\n\nvar _ = undefinedC\n\nfunc Padding() int { return 1 }\n",
+	})
+	code, out, errOut := runIllTyped(t, dir)
+	if code != 1 {
+		t.Fatalf("exit %d, want 1\n%s\n%s", code, out, errOut)
+	}
+	if n := strings.Count(out, "undefined: undefined"); n != 1 {
+		t.Errorf("want one package reported, got %d:\n%s", n, out)
+	}
+}
+
+func TestAMixedPackageNameDirectoryExitsSevenWithTheLoggedError(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod":   "module example.com/m\n\ngo 1.22\n",
+		"ok/ok.go": "package ok\n\nfunc Missing() {}\n",
+		"mix/a.go": "package a\n",
+		"mix/b.go": "package b\n",
+	})
+	code, out, errOut := runIllTyped(t, dir)
+	if code != 7 {
+		t.Fatalf("exit %d, want 7\n%s\n%s", code, out, errOut)
+	}
+	if out != "" {
+		t.Errorf("stdout not empty:\n%s", out)
+	}
+	if !strings.Contains(errOut, "typechecking error: found packages a (a.go) and b (b.go) in ") {
+		t.Errorf("no logged line:\n%s", errOut)
+	}
+}
+
+func TestABrokenTestFileIsNotTypeCheckedWhenTestsAreExcluded(t *testing.T) {
+	dir := illTypedModule(t, map[string]string{
+		"gen/gen.go":    "package gen\n\nfunc G() {}\n",
+		"user/use.go":   "package user\n",
+		"bt/bt.go":      "package bt\n\nimport \"fmt\"\n\nfunc F() { fmt.Printf(\"%d\\n\", \"x\") }\n",
+		"bt/bt_test.go": "package bt\n\nvar _ = undefinedT\n",
+		".vxlint.yml":   "exclude:\n  - \"**/*_test.go\"\n",
+	})
+	code, out, errOut := runIllTyped(t, dir)
+	if code != 1 || !strings.Contains(out, "bt/bt.go:5") || strings.Contains(out, "typecheck") {
+		t.Fatalf("exit %d, want the printf finding and no typecheck line\n%s\n%s", code, out, errOut)
+	}
+}
+
+func TestACgoHeaderMissingInATransitiveDependencyIsReachedThroughTheImportedPackage(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod":           "module example.com/m\n\ngo 1.22\n\nrequire example.com/dep v0.0.0\n\nreplace example.com/dep => ./dep\n",
+		"ok/ok.go":         "package ok\n\nfunc Missing() {}\n",
+		"use/use.go":       "package use\n\nimport \"example.com/dep/mid\"\n\nvar _ = mid.V\n",
+		"dep/go.mod":       "module example.com/dep\n\ngo 1.22\n",
+		"dep/mid/mid.go":   "package mid\n\nimport \"example.com/dep/leaf\"\n\nvar V = leaf.F\n",
+		"dep/leaf/leaf.go": "package leaf\n\n// #include <vxc_missing_header.h>\nimport \"C\"\n\nfunc F() { _ = C.int(1) }\n",
+	})
+	code, out, errOut := runIllTyped(t, dir)
+	if code != 1 {
+		t.Fatalf("exit %d, want 1\n%s\n%s", code, out, errOut)
+	}
+	if !strings.Contains(out, "use/use.go:3:8: could not import example.com/dep/mid") || !strings.Contains(out, "vxc_missing_header.h") {
+		t.Errorf("transitive cgo failure not reported:\n%s", out)
+	}
+	if strings.Contains(out, "Missing") {
+		t.Errorf("an unrelated finding leaked:\n%s", out)
+	}
+}
+
+func TestAPackageWithTestsImportingAFailingCgoDependencyExitsOneNotTwo(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod":           "module example.com/m\n\ngo 1.22\n\nrequire example.com/dep v0.0.0\n\nreplace example.com/dep => ./dep\n",
+		"ok/ok.go":         "package ok\n\nfunc Missing() {}\n",
+		"use/use.go":       "package use\n\nimport \"example.com/dep/mid\"\n\nvar V = mid.V\n",
+		"use/use_test.go":  "package use\n\nimport \"testing\"\n\nfunc TestV(t *testing.T) { _ = V }\n",
+		"dep/go.mod":       "module example.com/dep\n\ngo 1.22\n",
+		"dep/mid/mid.go":   "package mid\n\nimport \"example.com/dep/leaf\"\n\nvar V = leaf.F\n",
+		"dep/leaf/leaf.go": "package leaf\n\n// #include <vxc_missing_header.h>\nimport \"C\"\n\nfunc F() { _ = C.int(1) }\n",
+	})
+	code, out, errOut := runIllTyped(t, dir)
+	if code != 1 {
+		t.Fatalf("exit %d, want 1\n%s\n%s", code, out, errOut)
+	}
+	if strings.Contains(errOut, "cgo preprocessor returned no files") || strings.Contains(out, "Missing") {
+		t.Errorf("want only the typecheck finding:\n%s\n%s", out, errOut)
+	}
+}
