@@ -62,11 +62,34 @@ func TestOtherFilesMatchesGoList(t *testing.T) {
 				want = append(want, filepath.Join(pkg, f))
 			}
 		}
-		if got := OtherFiles(cfg, pkg); !slices.Equal(got, want) {
-			t.Errorf("%s: %q, go list %q", sub, got, want)
+		if got, err := OtherFiles(cfg, pkg); err != nil || !slices.Equal(got, want) {
+			t.Errorf("%s: %q, %v, go list %q", sub, got, err, want)
 		}
 	}
-	if got := OtherFiles(cfg, filepath.Join(dir, ".")); len(got) != 4 {
+	if got, _ := OtherFiles(cfg, filepath.Join(dir, ".")); len(got) != 4 {
 		t.Errorf("the root package keeps a_amd64.s, d.s, f.h and g.syso: %q", got)
+	}
+}
+
+func TestOtherFilesReportsWhatGoListWouldFailOn(t *testing.T) {
+	cfg := Config{GOROOT: t.TempDir(), GOOS: "linux", GOARCH: "amd64"}
+	if _, err := OtherFiles(cfg, filepath.Join(t.TempDir(), "missing")); err == nil {
+		t.Error("a directory that cannot be read gives no error")
+	}
+	dir := t.TempDir()
+	for n, b := range map[string]string{"a.go": "package a\n", "b.go": "package b\n", "c.s": ""} {
+		if err := os.WriteFile(filepath.Join(dir, n), []byte(b), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got, err := OtherFiles(cfg, dir); err == nil {
+		t.Errorf("two packages in one directory give no error: %q", got)
+	}
+	only := t.TempDir()
+	if err := os.WriteFile(filepath.Join(only, "c.s"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := OtherFiles(cfg, only); err != nil || len(got) != 1 {
+		t.Errorf("a directory with assembly and no Go file: %q, %v, want c.s and no error, as go list's no-Go-files case", got, err)
 	}
 }

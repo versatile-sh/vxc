@@ -77,3 +77,24 @@ func TestNonGoFilesReachTheAnalyzersAsGoPackagesListsThem(t *testing.T) {
 		t.Fatalf("after editing the assembly, findings = %q, want %q", got, want)
 	}
 }
+
+func TestAnUnreadableNonGoFileIsLeftOutAsGoListLeavesItOut(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "go.mod"), "module example.com/m\n\ngo 1.22\n")
+	writeFile(t, filepath.Join(dir, "a.go"), "package m\n")
+	writeFile(t, filepath.Join(dir, "h.h"), "")
+	store := cache.NewMemory()
+	if got := probe(t, dir, store, typed.GoList{}); !slices.Equal(got, []string{"a.go: m: h.h=0"}) {
+		t.Fatalf("findings = %q", got)
+	}
+	if err := os.Chmod(filepath.Join(dir, "h.h"), 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(filepath.Join(dir, "h.h"), 0o644) })
+	if _, err := os.ReadFile(filepath.Join(dir, "h.h")); err == nil {
+		t.Skip("the file stays readable (running as root)")
+	}
+	if got := probe(t, dir, store, typed.GoList{}); !slices.Equal(got, []string{"a.go: m: "}) {
+		t.Fatalf("findings = %q, want the unreadable h.h left out, as go list leaves it out of HFiles", got)
+	}
+}
