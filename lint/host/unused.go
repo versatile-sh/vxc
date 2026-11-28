@@ -33,7 +33,18 @@ func unusedLinter(s typedapi.UnusedSettings) *analysis.Analyzer {
 				return nil, err
 			}
 			files := fileIndex(pass)
+			type site struct {
+				file, name string
+				line       int
+			}
+			used := map[site]bool{}
+			for _, o := range res.Used {
+				used[site{o.Position.Filename, o.Name, o.Position.Line}] = true
+			}
 			for _, o := range res.Unused {
+				if used[site{o.Position.Filename, o.Name, o.Position.Line}] {
+					continue
+				}
 				if tf, ok := files[o.Position.Filename]; ok {
 					pass.Report(analysis.Diagnostic{Pos: tf.Pos(o.Position.Offset), Message: o.Kind + " " + o.Name + " is unused"})
 				}
