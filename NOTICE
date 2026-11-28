@@ -278,20 +278,37 @@ of an unknown package, which do not type-check (its a.go is kept as a.go.unsimpl
 alone), and the unusedresult fixture drops the note on userdefs.MustUse, which upstream
 expects only with its funcs setting (the oracle compares that setting on its own).
 
-lint/typed/native/{errorsas,hostport,httpmux,slog,testinggoroutine,tests,waitgroup}/ are the go vet passes of the same names
-of golang.org/x/tools v0.53.0, copied as the twelve above are, under the same licence and with the same changes (main.go, the
-build-ignored command of errorsas, hostport and waitgroup, included). Their fixtures under lint/typed/native/testdata/upstream/<pass>/
-import the packages of the test data under the module path example.com; the httpmux fixture is a go1.21 module, since the pass
-reports only before Go 1.22 (upstream's test turns that check off), and the testinggoroutine fixture drops the three notes on a
-t used inside a subtest, which upstream expects only with its subtest setting (the oracle compares that setting on its own).
+lint/typed/native/{errorsas,hostport,httpmux,slog,testinggoroutine,tests,waitgroup}/ are the go vet passes of the same
+names of golang.org/x/tools v0.53.0, copied as the twelve passes from appends to unmarshal are, under the same licence and
+with the same changes (main.go, the build-ignored command of errorsas, hostport and waitgroup, included). Their fixtures
+under lint/typed/native/testdata/upstream/<pass>/ import the packages of the test data under the module path example.com;
+the httpmux fixture is a go1.21 module, since the pass reports only before Go 1.22 (upstream's test turns that check off),
+and the testinggoroutine fixture drops the three notes on a t used inside a subtest, which upstream expects only with its
+subtest setting (the oracle compares that setting on its own).
 
 lint/typed/native/{asmdecl,buildtag,cgocall,directive,framepointer}/ are the go vet passes of the same names of golang.org/x/tools
-v0.53.0, copied as the twelve above are, under the same licence and with the same changes. Their fixtures under
-lint/typed/native/testdata/upstream/<pass>/go1.22/ are the testdata/src of each pass byte for byte, `// want` notes included
-(buildtag reads those notes itself, so they are not rewritten), with the Go files that gofmt would change (their +build lines and
-a no-break space) kept as <file>.go.unsimplified. asmdecl and framepointer build their architecture tables and regular
-expressions on first run instead of at package init (asmdecl's init function and regexp variables become a sync.OnceFunc that run
-calls first; framepointer's arches map becomes a sync.OnceValue); the fidelity test pins those declarations.
+v0.53.0, copied as the twelve passes from appends to unmarshal are, under the same licence and with the same changes. Their
+fixtures under lint/typed/native/testdata/upstream/<pass>/go1.22/ are the testdata/src of each pass byte for byte, `// want`
+notes included (buildtag reads those notes itself, so they are not rewritten), with the Go files that gofmt would change
+(their +build lines and a no-break space) kept as <file>.go.unsimplified. asmdecl and framepointer build their architecture
+tables and regular expressions on first run instead of at package init (asmdecl's init function and regexp variables become
+a sync.OnceFunc that run calls first; framepointer's arches map becomes a sync.OnceValue); the fidelity test pins those
+declarations.
+
+lint/typed/native/{atomicalign,fieldalignment,loopclosure,stdversion,unreachable}/ are the go vet passes of the same
+names of golang.org/x/tools v0.53.0, copied as the twelve passes from appends to unmarshal are, under the same licence
+and with the same changes (main.go, the build-ignored command of stdversion, included; the cmd/fieldalignment command
+is not). Their fixtures under lint/typed/native/testdata/upstream/<pass>/ are modules of the Go version each needs:
+atomicalign and fieldalignment also run for GOARCH=386 (a go1.22-386 fixture), the loopclosure test data is a go1.21
+module (the pass reports only before Go 1.22) with the errgroup stub vendored and the two txtar cases of upstream as
+go1.19 and go1.22 modules, and the stdversion txtar is split into one module per Go version. The engine does not analyse
+a package that does not type-check, so the fixtures are changed to type-check: the unreachable functions return no value,
+its six type-switch fallthroughs are returns, and its two unused labels and the switch with a non-bool case are dropped;
+the stdversion uses of types.Alias are declarations, its PkgNameOf method value is assigned, its mod22 file imports bytes,
+and its despite package, a syntax error on purpose, is left out. To keep the startup cost of the hosted passes alone, the
+loopclosure and unreachable ports carry their Doc as a constant (the fidelity test checks it equals what upstream extracts
+from doc.go at init), and the vxc copy of internal/stdlib builds PackageSymbols on first use (sync.OnceValue) instead of
+at init; its callers in stdlib.go and typesinternal/toonew.go call it.
 
 lint/typed/native/misspell/ is the misspell linter of github.com/golangci/misspell v0.8.0 (the version in lint/go.mod;
 https://github.com/golangci/misspell, a fork of https://github.com/client9/misspell), MIT License, Copyright (c)

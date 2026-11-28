@@ -5,4 +5,7 @@ S1023 CheckRedundantReturn/LintRedundantReturn.go:4:2..33: "redundant return sta
 S1023 CheckRedundantReturn/LintRedundantReturn.go:8:2..91: "redundant return statement" category="" url=""
 ST1000 CheckRedundantBreak/LintRedundantBreak.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 ST1000 CheckRedundantReturn/LintRedundantReturn.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+unreachable CheckRedundantBreak/LintRedundantBreak.go:15:3..222: "unreachable code" category="" url="" fix "Remove" [CheckRedundantBreak/LintRedundantBreak.go:15:1..223 -> ""]
+unreachable CheckRedundantReturn/LintRedundantReturn.go:27:2..264: "unreachable code" category="" url="" fix "Remove" [CheckRedundantReturn/LintRedundantReturn.go:27:1..265 -> ""]
+unreachable CheckRedundantReturn/LintRedundantReturn.go:32:2..304: "unreachable code" category="" url="" fix "Remove" [CheckRedundantReturn/LintRedundantReturn.go:32:1..305 -> ""]
 varnamelen CheckRedundantBreak/LintRedundantBreak.go:3:9..0: "parameter name 'x' is too short for the scope of its usage" category="" url=""

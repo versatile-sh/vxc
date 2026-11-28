@@ -1,0 +1,2 @@
+ST1000 mod22/notag.go:1:1..24: "package comment should be of the form \"Package mod22...\"" category="" url=""
+stdversion mod22/tag16.go:15:13..308: "types.Alias requires go1.22 or later (file is go1.21)" category="" url=""

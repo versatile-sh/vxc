@@ -194,3 +194,5 @@ asmdecl a/asm1.s:94:1..0: "[amd64] arg8: invalid MOVW of x+0(FP); int64 is 8-byt
 asmdecl a/asm1.s:95:1..0: "[amd64] arg8: invalid MOVW of y+8(FP); uint64 is 8-byte value" category="" url=""
 asmdecl a/asm1.s:96:1..0: "[amd64] arg8: invalid MOVL of x+0(FP); int64 is 8-byte value" category="" url=""
 asmdecl a/asm1.s:97:1..0: "[amd64] arg8: invalid MOVL of y+8(FP); uint64 is 8-byte value" category="" url=""
+fieldalignment a/asm.go:9:8..256: "S has 16 leading bytes of pointer data but optimal value is 8" category="" url="" fix "Rearrange fields" [a/asm.go:9:8..287 -> "struct {\n\ts string\n\ti int32\n\tb bool\n}"]
+fieldalignment wasm32/asm.go:10:16..271: "struct has 24 leading bytes of pointer data but optimal value is 8" category="" url="" fix "Rearrange fields" [wasm32/asm.go:10:16..301 -> "struct {\n\tp *byte\n\tn int64\n\tb byte\n}"]

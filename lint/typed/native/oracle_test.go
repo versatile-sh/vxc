@@ -257,11 +257,27 @@ func (f fixture) module(t *testing.T) string {
 		t.Fatal(err)
 	}
 	unsimplified(t, dir)
-	mod := "module example.com\n\ngo " + strings.TrimPrefix(f.version, "go") + "\n"
+	version, arch, _ := strings.Cut(strings.TrimPrefix(f.version, "go"), "-")
+	mod := "module example.com\n\ngo " + version + "\n"
 	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(mod), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	if arch != "" {
+		if err := os.WriteFile(filepath.Join(dir, archFile), []byte(arch), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
 	return dir
+}
+
+const archFile = "GOARCH"
+
+func goarch(dir string) string {
+	arch, err := os.ReadFile(filepath.Join(dir, archFile))
+	if err != nil {
+		return ""
+	}
+	return string(arch)
 }
 
 const keptUnsimplified = ".unsimplified"
@@ -308,11 +324,15 @@ type line struct {
 func expectations(t *testing.T, dir, check string) map[line][]expectation {
 	t.Helper()
 	out := map[line][]expectation{}
+	ctx := build.Default
+	if arch := goarch(dir); arch != "" {
+		ctx.GOARCH = arch
+	}
 	err := filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() || filepath.Ext(path) != ".go" {
 			return err
 		}
-		if built, err := build.Default.MatchFile(filepath.Dir(path), filepath.Base(path)); err != nil || !built && !ignoredExpectations[check] {
+		if built, err := ctx.MatchFile(filepath.Dir(path), filepath.Base(path)); err != nil || !built && !ignoredExpectations[check] {
 			return err
 		}
 		src, err := os.ReadFile(path)
@@ -395,10 +415,17 @@ type pair struct {
 }
 
 func loader(dir string) typed.Loader {
-	if _, err := os.Stat(filepath.Join(dir, "vendor")); err == nil {
-		return typed.GoList{Environ: append(os.Environ(), "GOFLAGS=-mod=vendor")}
+	var env []string
+	if arch := goarch(dir); arch != "" {
+		env = append(env, "GOARCH="+arch)
 	}
-	return typed.GoList{}
+	if _, err := os.Stat(filepath.Join(dir, "vendor")); err == nil {
+		env = append(env, "GOFLAGS=-mod=vendor")
+	}
+	if env == nil {
+		return typed.GoList{}
+	}
+	return typed.GoList{Environ: append(os.Environ(), env...)}
 }
 
 func ported() []pair {

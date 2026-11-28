@@ -72,6 +72,7 @@ ST1000 gen/gen.go:3:1..52: "at least one file in a package should have a package
 ST1000 gen/plain.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 ST1000 shapes/comments.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
 ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
+fieldalignment shapes/shapes.go:3:8..29: "S has 24 leading bytes of pointer data but optimal value is 16" category="" url="" fix "Rearrange fields" [shapes/shapes.go:3:8..75 -> "struct {\n\tptr *bool\n\tm   map[string]bool\n\tok  bool\n}"]
 unparam shadow/shadow.go:6:27..0: "packageLevel - result 0 (bool) is always false" category="" url=""
 unparam shapes/shapes.go:262:19..0: "same - result 0 (bool) is always true" category="" url=""
 unparam shapes/shapes.go:269:25..0: "two - result 1 (error) is always nil" category="" url=""
