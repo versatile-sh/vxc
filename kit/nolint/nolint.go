@@ -413,7 +413,7 @@ func Relevant(src []byte, running func(rule string) bool) bool {
 		}
 		for raw := range strings.SplitSeq(list, ",") {
 			raw = strings.ToLower(strings.TrimSpace(raw))
-			if raw == "all" || slices.ContainsFunc(resolve(raw), running) {
+			if raw == "all" || running(raw) || slices.ContainsFunc(resolve(raw), running) {
 				return true
 			}
 		}
