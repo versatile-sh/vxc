@@ -140,7 +140,7 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 	if err := applyMemory(cfg); err != nil {
 		return err
 	}
-	generated := generatedMode(deleg)
+	generated := generatedMode(deleg, cfg)
 	unseen := deleg == nil || len(deleg.linters) > 0
 	if !*delegate && deleg != nil {
 		if len(deleg.linters) > 0 {
@@ -182,6 +182,7 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 	}
 	walk := startWalk(root, protoWanted(chosen))
 	defer walk.stop()
+	nf.fromConfig(cfg)
 	scope, err := nf.load(context.Background())
 	if err != nil {
 		return err

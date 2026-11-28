@@ -78,7 +78,13 @@ func Find(dir string) string {
 }
 
 // Migrate reads the golangci-lint configuration at path and builds the equivalent .vxfmt.yml.
-func Migrate(path string) (*Result, error) {
+func Migrate(path string) (*Result, error) { return migrate(path, false) }
+
+// MigrateSuite is Migrate for the fmt: section of vxc.yml: a configuration that enables no formatter becomes gofmt alone,
+// with its settings, as golangci-lint fmt runs gofmt then.
+func MigrateSuite(path string) (*Result, error) { return migrate(path, true) }
+
+func migrate(path string, fallback bool) (*Result, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
@@ -109,6 +115,10 @@ func Migrate(path string) (*Result, error) {
 		if v, ok := f.Issues["exclude-generated"].(string); ok {
 			r.exclusions(cfg, map[string]any{"generated": v})
 		}
+	}
+	if len(cfg.Enable) == 0 && fallback && !r.lostFormatters() {
+		cfg.Enable = []string{config.GoFmt}
+		r.note("migrated", config.GoFmt, "no formatter is enabled, so golangci-lint fmt runs gofmt")
 	}
 	if len(cfg.Enable) == 0 {
 		return r, nil
@@ -352,7 +362,7 @@ func Run(args []string, out, errOut io.Writer) error {
 		if *force {
 			flags = os.O_WRONLY | os.O_CREATE | os.O_TRUNC
 		}
-		f, err := os.OpenFile(target, flags, 0o600)
+		f, err := os.OpenFile(target, flags, 0o644)
 		if errors.Is(err, os.ErrExist) {
 			return fmt.Errorf("%s exists; use -force to replace it", target)
 		}
@@ -374,14 +384,7 @@ func report(out io.Writer, format string, r *Result) error {
 		enc.SetIndent("", "  ")
 		return enc.Encode(r)
 	}
-	fmt.Fprintf(out, "Source: %s (golangci-lint v%s)\n", r.Source, r.Version)
-	for _, n := range r.Notes {
-		line := "  " + n.Status + "  " + n.Setting
-		if n.Detail != "" {
-			line += ": " + n.Detail
-		}
-		fmt.Fprintln(out, line)
-	}
+	r.Report(out)
 	if r.Written != "" {
 		fmt.Fprintf(out, "Wrote %s\n", r.Written)
 		return nil
@@ -390,4 +393,46 @@ func report(out io.Writer, format string, r *Result) error {
 		fmt.Fprintf(out, "\n%s", r.Config)
 	}
 	return nil
+}
+
+// Report writes the text report of the migration to out: the source and one line per note.
+func (r *Result) Report(out io.Writer) {
+	fmt.Fprintf(out, "Source: %s (golangci-lint v%s)\n", r.Source, r.Version)
+	for _, n := range r.Notes {
+		line := "  " + n.Status + "  " + n.Setting
+		if n.Detail != "" {
+			line += ": " + n.Detail
+		}
+		fmt.Fprintln(out, line)
+	}
+}
+
+// Migrated lists the formatters the proposed config enables.
+func (r *Result) Migrated() []string {
+	var out []string
+	for _, n := range r.Notes {
+		if n.Status == "migrated" && slices.Contains(config.Order, n.Setting) {
+			out = append(out, n.Setting)
+		}
+	}
+	return out
+}
+
+// Lost lists what the proposed config does not carry in full: the enabled formatters it cannot run and the unsupported or
+// partial settings, with "(partial)" after a partial one.
+func (r *Result) Lost() []string {
+	var out []string
+	for _, n := range r.Notes {
+		switch n.Status {
+		case "unsupported":
+			out = append(out, n.Setting)
+		case "partial":
+			out = append(out, n.Setting+" (partial)")
+		}
+	}
+	return out
+}
+
+func (r *Result) lostFormatters() bool {
+	return slices.ContainsFunc(r.Notes, func(n Note) bool { return n.Status == "unsupported" && !strings.Contains(n.Setting, ".") })
 }

@@ -125,6 +125,10 @@ linters:
       - path: '(^|/)app/delegate\.go$'
         linters: [gosec]
         text: 'G(204|304|703)'
+      # The migrate commands write a configuration file meant to be committed and read by every contributor, so it is world-readable.
+      - path: '(^|/)(kit/config/suite|lint/migrate/migrate|fmt/migrate/migrate)\.go$'
+        linters: [gosec]
+        text: 'G302'
       # The engine client starts the typed engine executable as a subprocess or a daemon.
       - path: '(^|/)app/engine\.go$'
         linters: [gosec]
