@@ -167,7 +167,14 @@ type listedPackage struct {
 	GoFiles, CgoFiles, TestGoFiles, XTestGoFiles, Imports []string
 	Error                                                 *listError
 	DepsErrors                                            []listError
-	DepOnly                                               bool
+	SFiles, SysoFiles                                     []string
+	DepOnly, Standard                                     bool
+	Module                                                *listedModule
+}
+
+type listedModule struct {
+	Main    bool
+	Replace *struct{ Version string }
 }
 
 type typecheckInput struct {
@@ -266,15 +273,18 @@ func absDir(name string) string {
 
 const typecheckRule = "typecheck"
 
-const listFields = "-json=Dir,ImportPath,ForTest,GoFiles,CgoFiles,TestGoFiles,XTestGoFiles,Imports,EmbedFiles,Error,DepsErrors,DepOnly"
+const listFields = "-json=Dir,ImportPath,ForTest,GoFiles,CgoFiles,TestGoFiles,XTestGoFiles,Imports,EmbedFiles,Error,DepsErrors,DepOnly,SFiles,SysoFiles,Standard,Module"
 
-func goList(root, modRoot string, patterns, tags []string, export, noTests bool) (out []byte, dir string, err error) {
+func goList(root, modRoot string, patterns, tags []string, export, deps, noTests bool) (out []byte, dir string, err error) {
 	args := []string{"list", "-e", listFields}
 	if !noTests {
 		args = append(args, "-test")
 	}
 	if export {
-		args = append(args, "-export", "-deps")
+		args = append(args, "-export")
+	}
+	if export || deps {
+		args = append(args, "-deps")
 	}
 	return goOutput(root, modRoot, args, patterns, tags)
 }
@@ -296,9 +306,14 @@ func goOutput(root, modRoot string, args, patterns, tags []string) ([]byte, stri
 }
 
 func peerTypecheck(root, modRoot, base string, patterns, tags []string, typed, export, noTests bool, found []port.Finding) ([]port.Finding, []string, error) {
-	out, dir, err := goList(root, modRoot, patterns, tags, export, noTests)
+	out, dir, err := goList(root, modRoot, patterns, tags, export, typed, noTests)
 	if err != nil {
 		return nil, nil, err
+	}
+	if typed && !export && compileFails(root, modRoot, gcOnlyRisk(decodeList(out)), tags) {
+		if out, dir, err = goList(root, modRoot, patterns, tags, true, true, noTests); err != nil {
+			return nil, nil, err
+		}
 	}
 	absRoot, err := filepath.Abs(root)
 	if err != nil {
