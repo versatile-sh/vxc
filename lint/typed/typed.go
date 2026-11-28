@@ -65,6 +65,7 @@ type Options struct {
 	Settings    string
 	Hosted      []string
 	Staticcheck *config.Config
+	NoTests     bool
 
 	goMod string
 }
@@ -103,6 +104,9 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 	end()
 	if err != nil {
 		return Result{}, err
+	}
+	if opts.NoTests {
+		pkgs = withoutTests(pkgs)
 	}
 	opts.goMod = goModSalt(pkgs, opts.Analyzers)
 	memo, memoOK := cache.Key{}, false
@@ -446,4 +450,10 @@ func appendUnique(out []port.Finding, seen map[port.Finding]bool, fs []finding) 
 		}
 	}
 	return out
+}
+
+func withoutTests(pkgs []*Package) []*Package {
+	return slices.DeleteFunc(slices.Clone(pkgs), func(p *Package) bool {
+		return p.ForTest != ""
+	})
 }
