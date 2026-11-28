@@ -365,6 +365,10 @@ func (e *entry) matches(rule string) (match, bool) {
 			m.all = true
 			continue
 		}
+		if strings.EqualFold(n.raw, rule) {
+			m.names = append(m.names, i)
+			continue
+		}
 		for _, r := range n.rules {
 			if r == rule || slices.Contains(groups[r], rule) || r == "staticcheck" && strings.HasPrefix(rule, "SA") {
 				m.names = append(m.names, i)
