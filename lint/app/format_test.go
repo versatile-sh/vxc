@@ -30,7 +30,7 @@ func TestNativeFormattersStartNoGolangciLintChild(t *testing.T) {
 	dir := module(t)
 	write(t, dir, map[string]string{".golangci.yml": formatterConfig})
 	var asked []string
-	tool := app.Tool{Format: func(root, config, name string) ([]port.Finding, error) {
+	tool := app.Tool{Format: func(root, config, name, generated string) ([]port.Finding, error) {
 		asked = append(asked, name)
 		f := port.Finding{Rule: name, Message: "File is not properly formatted"}
 		f.Pos.Filename, f.Pos.Line, f.Pos.Column = filepath.Join(root, "m.go"), 7, 1
@@ -70,7 +70,7 @@ func TestFormatterFindingsSkipTestFilesWhenRunTestsIsFalse(t *testing.T) {
 	}{{"", true}, {"run:\n  tests: false\n", false}} {
 		dir := module(t)
 		write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\n" + tc.runTests + "linters:\n  default: none\nformatters:\n  enable: [gofmt]\n"})
-		tool := app.Tool{Format: func(root, config, name string) ([]port.Finding, error) {
+		tool := app.Tool{Format: func(root, config, name, _ string) ([]port.Finding, error) {
 			var out []port.Finding
 			for _, file := range []string{"m.go", "m_test.go"} {
 				f := port.Finding{Rule: name, Message: "File is not properly formatted"}
@@ -98,7 +98,7 @@ func TestFormatterFindingsHonourLintersExclusions(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := module(t)
 			write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  exclusions:\n" + tc.exclusions + "formatters:\n  enable: [gofmt]\n"})
-			tool := app.Tool{Format: func(root, config, name string) ([]port.Finding, error) {
+			tool := app.Tool{Format: func(root, config, name, _ string) ([]port.Finding, error) {
 				var out []port.Finding
 				for _, file := range []string{"m.go", "m_test.go"} {
 					f := port.Finding{Rule: name, Message: "File is not properly formatted"}
@@ -119,7 +119,7 @@ func TestFormatterFindingsHonourLintersExclusions(t *testing.T) {
 }
 
 func formatterTool() app.Tool {
-	return app.Tool{Format: func(root, config, name string) ([]port.Finding, error) {
+	return app.Tool{Format: func(root, config, name, _ string) ([]port.Finding, error) {
 		f := port.Finding{Rule: name, Message: "File is not properly formatted"}
 		f.Pos.Filename, f.Pos.Line, f.Pos.Column = filepath.Join(root, "m.go"), 7, 1
 		return []port.Finding{f}, nil
