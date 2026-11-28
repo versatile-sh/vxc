@@ -91,7 +91,7 @@ func TestRunMemoRoundTrips(t *testing.T) {
 
 func TestRunMemoKeyChangesWithTheRuleVersion(t *testing.T) {
 	env, pkgs, opts := memoInputs()
-	name := Registry["printf"].Analyzer.Name
+	name := Registry["printf"].Name
 	rule.Typed{Name: name, Version: "1", Run: func(*rule.Pass) error { return nil }}.Analyzer()
 	one, _ := runMemoKey(env, pkgs, opts)
 	rule.Typed{Name: name, Version: "2", Run: func(*rule.Pass) error { return nil }}.Analyzer()

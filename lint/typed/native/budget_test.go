@@ -1,4 +1,4 @@
-package rule_test
+package native_test
 
 import (
 	"fmt"
