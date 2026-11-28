@@ -108,11 +108,21 @@ func UniqByLineAs(fs []Finding, linter func(rule string) string) []Finding {
 		if linter != nil {
 			ra, rb = linter(ra), linter(rb)
 		}
+		if ta, tb := findingTier(a, ra), findingTier(b, rb); ta != tb {
+			return ta < tb
+		}
 		if ra != rb {
-			return ruleBefore(ra, rb)
+			return ra < rb
 		}
 		na, nb := analyzerOf(a), analyzerOf(b)
-		return na != "" && nb != "" && na < nb
+		if na != nb && na != "" && nb != "" {
+			return na < nb
+		}
+		// golangci-lint emits a diagnostic before its related entries, and goconst sorted by the string it reports.
+		if ar, br := a.IsRelated(), b.IsRelated(); ar != br {
+			return br
+		}
+		return ra == "goconst" && goconstString(a) < goconstString(b)
 	}
 	if lines, ok := sortedLines(fs); ok {
 		if lines == len(fs) {
@@ -153,11 +163,20 @@ func UniqByLineAs(fs []Finding, linter func(rule string) string) []Finding {
 
 var issueReporters = map[string]bool{"dupl": true, "errcheck": true, "goconst": true, "gocognit": true, "gocyclo": true, "gomoddirectives": true, "gomodguard": true, "gosec": true, "promlinter": true, "revive": true, "unconvert": true, "unused": true}
 
-func ruleBefore(a, b string) bool {
-	if ta, tb := ruleTier(a), ruleTier(b); ta != tb {
-		return ta < tb
+// findingTier ranks f by the stage golangci-lint emits it in: unused-directive reports come from its nolint processor,
+// after every linter.
+func findingTier(f *Finding, rule string) int {
+	if rule == "nolintlint" && strings.Contains(f.Message, "` is unused for linter ") {
+		return 3
 	}
-	return a < b
+	return ruleTier(rule)
+}
+
+// goconstString is the string a goconst finding reports, between its first pair of backticks.
+func goconstString(f *Finding) string {
+	_, rest, _ := strings.Cut(f.Message, "`")
+	str, _, _ := strings.Cut(rest, "`")
+	return str
 }
 
 func ruleTier(rule string) int {

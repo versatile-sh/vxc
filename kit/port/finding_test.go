@@ -64,6 +64,30 @@ func TestUniqByLineKeepsTheRuleGolangciLintRanksFirst(t *testing.T) {
 	}
 }
 
+func TestUniqByLineTiesFollowGolangciLintEmissionOrder(t *testing.T) {
+	at := func(col int, rule, msg string) Finding {
+		return Finding{Pos: token.Position{Filename: "a.go", Line: 5, Column: col}, Rule: rule, Message: msg}
+	}
+	unused := "directive `//nolint:forbidigo` is unused for linter \"forbidigo\""
+	cases := []struct {
+		name string
+		in   []Finding
+		want string
+	}{
+		{"goconst keeps the smallest string", []Finding{at(10, "goconst", "string `module` has 4 occurrences"), at(20, "goconst", "string `browser` has 4 occurrences")}, "string `browser` has 4 occurrences"},
+		{"staticcheck main over its related entry", []Finding{at(15, "staticcheck", "SA4023(related information): the lhs"), at(36, "staticcheck", "SA4023: always true")}, "SA4023: always true"},
+		{"lll over an unused directive", []Finding{at(103, "nolintlint", unused), at(1, "lll", "too long")}, "too long"},
+		{"govet over an unused directive", []Finding{at(1, "nolintlint", unused), at(9, "govet", "printf: x")}, "printf: x"},
+		{"nolintlint other reports keep their tier", []Finding{at(1, "govet", "printf: x"), at(9, "nolintlint", "directive `//nolint` should mention a linter")}, "directive `//nolint` should mention a linter"},
+	}
+	for _, tc := range cases {
+		got := UniqByLine(slices.Clone(tc.in))
+		if len(got) != 1 || got[0].Message != tc.want {
+			t.Errorf("%s: kept %v, want %q", tc.name, got, tc.want)
+		}
+	}
+}
+
 func TestUniqByLineAsRanksByTheLinterOfTheRule(t *testing.T) {
 	at := func(rule string) Finding {
 		return Finding{Pos: token.Position{Filename: "a.go", Line: 5, Column: 1}, Rule: rule}
