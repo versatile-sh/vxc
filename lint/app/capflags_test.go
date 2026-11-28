@@ -18,8 +18,10 @@ func lintCapped(t *testing.T, src, config string, flags ...string) int {
 	t.Helper()
 	dir := t.TempDir()
 	files := map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", "m.go": src}
+	files[".vxlint.yml"] = "rules: {}\n"
 	if config != "" {
 		files[".golangci.yml"] = config
+		delete(files, ".vxlint.yml")
 	}
 	for name, body := range files {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {

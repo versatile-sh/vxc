@@ -59,9 +59,18 @@ func TestNewCodeFlagsAreExclusive(t *testing.T) {
 	}
 }
 
-func lintWithGolangciIssues(t *testing.T, issues string) (string, error) {
+func golangciModule(t *testing.T) string {
 	t.Helper()
 	dir := module(t)
+	if err := os.Remove(filepath.Join(dir, ".vxlint.yml")); err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
+func lintWithGolangciIssues(t *testing.T, issues string) (string, error) {
+	t.Helper()
+	dir := golangciModule(t)
 	cfg := "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\n" + issues
 	for name, body := range map[string]string{
 		"m.go":          "package m\n\nfunc init() {}\n\nfunc init() {}\n",
@@ -90,7 +99,7 @@ func TestGolangciIssuesNewFromPatchLimitsTheRunLikeTheFlag(t *testing.T) {
 }
 
 func TestGolangciIssuesNewReportsNothingWhenOnlyANonGoFileChanged(t *testing.T) {
-	dir := module(t)
+	dir := golangciModule(t)
 	cfg := "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nissues:\n  new: true\n"
 	for name, body := range map[string]string{".golangci.yml": cfg, "m.go": "package m\n\nfunc init() {}\n"} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
@@ -116,7 +125,7 @@ func TestGolangciIssuesNewReportsNothingWhenOnlyANonGoFileChanged(t *testing.T) 
 }
 
 func TestGolangciIssuesNewWithoutAParentCommitReportsEveryFinding(t *testing.T) {
-	dir := module(t)
+	dir := golangciModule(t)
 	cfg := "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nissues:\n  new: true\n"
 	for name, body := range map[string]string{".golangci.yml": cfg, "m.go": "package m\n\nfunc init() {}\n"} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
