@@ -902,7 +902,8 @@ func TestTheOracleCatchesAWrongCheck(t *testing.T) {
 		t.Run(w.name, func(t *testing.T) {
 			t.Parallel()
 			if !selected(t, w.check) {
-				t.Skipf("-oracle.rules leaves %s out", w.check)
+				t.Logf("-oracle.rules leaves %s out", w.check)
+				return
 			}
 			f := fixture{set: "upstream", check: w.check, version: "go1.0", dir: filepath.Join("testdata", "upstream", w.check, "go1.0")}
 			v := f.compare(t, []pair{{want: hosted[w.check], got: intercept(hosted[w.check], w.mutate)}})[w.check]

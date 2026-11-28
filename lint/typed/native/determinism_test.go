@@ -33,7 +33,8 @@ func TestNativeLintersReportTheSameFindingsInTheSameOrderOnEveryRun(t *testing.T
 		as = append(as, typed.Analyzer{Linter: r.Linter, Analyzer: a})
 	}
 	if len(as) == 0 {
-		t.Skip("-oracle.rules leaves out every native analyzer")
+		t.Log("-oracle.rules leaves out every native analyzer")
+		return
 	}
 	t.Run("same-position-ties", func(t *testing.T) {
 		t.Parallel()

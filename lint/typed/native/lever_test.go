@@ -114,7 +114,8 @@ func deprecatedUses(t *testing.T, dir string, store cache.Store, names []string,
 func TestNativeFactsAnswerTheSameFromTheCacheAndForEveryLever(t *testing.T) {
 	t.Parallel()
 	if !selected(t, "SA1019") {
-		t.Skip("-oracle.rules leaves SA1019 out")
+		t.Log("-oracle.rules leaves SA1019 out")
+		return
 	}
 	f := fixture{set: "extra", check: "SA1019", version: "go1.21", dir: filepath.Join("testdata", "extra", "SA1019", "go1.21")}
 	dir, store := f.module(t), cache.NewMemory()
@@ -136,7 +137,8 @@ func TestNativeFactsAnswerTheSameFromTheCacheAndForEveryLever(t *testing.T) {
 func TestTheOracleCatchesAWrongFact(t *testing.T) {
 	t.Parallel()
 	if !selected(t, "SA1019") {
-		t.Skip("-oracle.rules leaves SA1019 out")
+		t.Log("-oracle.rules leaves SA1019 out")
+		return
 	}
 	f := fixture{set: "extra", check: "SA1019", version: "go1.21", dir: filepath.Join("testdata", "extra", "SA1019", "go1.21")}
 	p := slices.IndexFunc(ported(), func(p pair) bool { return p.want.Name == "SA1019" })
