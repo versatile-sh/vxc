@@ -55,7 +55,6 @@ func formatterNames(d *delegation) []string {
 	return d.formatters
 }
 
-// filterFormatted waits for the formatter findings and passes them through the nolint filter and severity rules.
 func filterFormatted(wait func() ([]port.Finding, error), cfg *rules.Config, root string, names []string, ignoreNolint bool, led *ledger, errOut io.Writer) ([]port.Finding, error) {
 	found, err := wait()
 	if err != nil {
