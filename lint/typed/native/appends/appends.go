@@ -7,23 +7,29 @@
 package appends
 
 import (
-	_ "embed"
 	"go/ast"
 	"go/types"
 
-	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/analysis/analyzerutil"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 )
 
-//go:embed doc.go
-var doc string
+const docText = `check for missing values after append
+
+This checker reports calls to append that pass
+no values to be appended to the slice.
+
+	s := []string{"a", "b", "c"}
+	_ = append(s)
+
+Such calls are always no-ops and often indicate an
+underlying mistake.`
 
 var Analyzer = &analysis.Analyzer{
 	Name:     "appends",
-	Doc:      analyzerutil.MustExtractDoc(doc, "appends"),
+	Doc:      docText,
 	URL:      "https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/appends",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      run,

@@ -7,13 +7,11 @@
 package testinggoroutine
 
 import (
-	_ "embed"
 	"fmt"
 	"go/ast"
 	"go/token"
 	"go/types"
 
-	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/analysis/analyzerutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typesinternal"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -21,8 +19,18 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 )
 
-//go:embed doc.go
-var doc string
+const docText = `report calls to (*testing.T).Fatal from goroutines started by a test
+
+Functions that abruptly terminate a test, such as the Fatal, Fatalf, FailNow, and
+Skip{,f,Now} methods of *testing.T, must be called from the test goroutine itself.
+This checker detects calls to these functions that occur within a goroutine
+started by the test. For example:
+
+	func TestFoo(t *testing.T) {
+	    go func() {
+	        t.Fatal("oops") // error: (*T).Fatal called from non-test goroutine
+	    }()
+	}`
 
 var reportSubtest bool
 
@@ -32,7 +40,7 @@ func init() {
 
 var Analyzer = &analysis.Analyzer{
 	Name:     "testinggoroutine",
-	Doc:      analyzerutil.MustExtractDoc(doc, "testinggoroutine"),
+	Doc:      docText,
 	URL:      "https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/testinggoroutine",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      run,

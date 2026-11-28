@@ -7,14 +7,12 @@
 package assign
 
 import (
-	_ "embed"
 	"go/ast"
 	"go/token"
 	"go/types"
 	"reflect"
 	"strings"
 
-	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/analysis/analyzerutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/astutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/refactor"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typesinternal"
@@ -23,12 +21,15 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 )
 
-//go:embed doc.go
-var doc string
+const docText = `check for useless assignments
+
+This checker reports assignments of the form x = x or a[i] = a[i].
+These are almost always useless, and even when they aren't they are
+usually a mistake.`
 
 var Analyzer = &analysis.Analyzer{
 	Name:     "assign",
-	Doc:      analyzerutil.MustExtractDoc(doc, "assign"),
+	Doc:      docText,
 	URL:      "https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/assign",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      run,
