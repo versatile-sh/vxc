@@ -28,7 +28,7 @@ description = "Fail when vxfmt (gofmt -s and goimports, as the fmt: section of v
 depends = ["tools"]
 run = [
   ".bin/vxfmt -check kit lint bench fmt parser test",
-  "git ls-files kit lint bench fmt parser test | grep '/testdata/.*[.]go$' | grep -v '^lint/app/testdata/output/crlf[.]src/' | grep -v -e '^lint/typed/native/internal/analysisutil/' -e '^lint/typed/native/internal/xtools/' -e '^lint/typed/native/appends/testdata/src/' -e '^lint/typed/native/asmdecl/testdata/src/' -e '^lint/typed/native/assign/testdata/src/' -e '^lint/typed/native/atomic/testdata/src/' -e '^lint/typed/native/atomicalign/testdata/src/' -e '^lint/typed/native/bools/testdata/src/' -e '^lint/typed/native/buildtag/testdata/src/' -e '^lint/typed/native/cgocall/testdata/src/' -e '^lint/typed/native/composite/testdata/src/' -e '^lint/typed/native/deepequalerrors/testdata/src/' -e '^lint/typed/native/defers/testdata/src/' -e '^lint/typed/native/directive/testdata/src/' -e '^lint/typed/native/errorsas/testdata/src/' -e '^lint/typed/native/fieldalignment/testdata/src/' -e '^lint/typed/native/framepointer/testdata/src/' -e '^lint/typed/native/hostport/testdata/src/' -e '^lint/typed/native/httpmux/testdata/src/' -e '^lint/typed/native/httpresponse/testdata/src/' -e '^lint/typed/native/ifaceassert/testdata/src/' -e '^lint/typed/native/loopclosure/testdata/src/' -e '^lint/typed/native/nilfunc/testdata/src/' -e '^lint/typed/native/reflectvaluecompare/testdata/src/' -e '^lint/typed/native/shadow/testdata/src/' -e '^lint/typed/native/shift/testdata/src/' -e '^lint/typed/native/sigchanyzer/testdata/src/' -e '^lint/typed/native/slog/testdata/src/' -e '^lint/typed/native/sortslice/testdata/src/' -e '^lint/typed/native/stdmethods/testdata/src/' -e '^lint/typed/native/stringintconv/testdata/src/' -e '^lint/typed/native/structtag/testdata/src/' -e '^lint/typed/native/testinggoroutine/testdata/src/' -e '^lint/typed/native/tests/testdata/src/' -e '^lint/typed/native/timeformat/testdata/src/' -e '^lint/typed/native/unmarshal/testdata/src/' -e '^lint/typed/native/unreachable/testdata/src/' -e '^lint/typed/native/unusedresult/testdata/src/' -e '^lint/typed/native/waitgroup/testdata/src/' | xargs -r .bin/vxfmt -check -enable gofmt",
+  "git ls-files kit lint bench fmt parser test | grep '/testdata/.*[.]go$' | grep -v '^lint/app/testdata/output/crlf[.]src/' | grep -v -e '^lint/typed/native/internal/analysisutil/' -e '^lint/typed/native/internal/xtools/' -e '^lint/typed/native/modernize/testdata/' -e '^lint/typed/native/appends/testdata/src/' -e '^lint/typed/native/asmdecl/testdata/src/' -e '^lint/typed/native/assign/testdata/src/' -e '^lint/typed/native/atomic/testdata/src/' -e '^lint/typed/native/atomicalign/testdata/src/' -e '^lint/typed/native/bools/testdata/src/' -e '^lint/typed/native/buildtag/testdata/src/' -e '^lint/typed/native/cgocall/testdata/src/' -e '^lint/typed/native/composite/testdata/src/' -e '^lint/typed/native/deepequalerrors/testdata/src/' -e '^lint/typed/native/defers/testdata/src/' -e '^lint/typed/native/directive/testdata/src/' -e '^lint/typed/native/errorsas/testdata/src/' -e '^lint/typed/native/fieldalignment/testdata/src/' -e '^lint/typed/native/framepointer/testdata/src/' -e '^lint/typed/native/hostport/testdata/src/' -e '^lint/typed/native/httpmux/testdata/src/' -e '^lint/typed/native/httpresponse/testdata/src/' -e '^lint/typed/native/ifaceassert/testdata/src/' -e '^lint/typed/native/loopclosure/testdata/src/' -e '^lint/typed/native/nilfunc/testdata/src/' -e '^lint/typed/native/reflectvaluecompare/testdata/src/' -e '^lint/typed/native/shadow/testdata/src/' -e '^lint/typed/native/shift/testdata/src/' -e '^lint/typed/native/sigchanyzer/testdata/src/' -e '^lint/typed/native/slog/testdata/src/' -e '^lint/typed/native/sortslice/testdata/src/' -e '^lint/typed/native/stdmethods/testdata/src/' -e '^lint/typed/native/stringintconv/testdata/src/' -e '^lint/typed/native/structtag/testdata/src/' -e '^lint/typed/native/testinggoroutine/testdata/src/' -e '^lint/typed/native/tests/testdata/src/' -e '^lint/typed/native/timeformat/testdata/src/' -e '^lint/typed/native/unmarshal/testdata/src/' -e '^lint/typed/native/unreachable/testdata/src/' -e '^lint/typed/native/unusedresult/testdata/src/' -e '^lint/typed/native/waitgroup/testdata/src/' | xargs -r .bin/vxfmt -check -enable gofmt",
 ]
 
 [tasks.fmt]
@@ -36,7 +36,7 @@ description = "Format every module with vxfmt, as fmt:check wants"
 depends = ["tools"]
 run = [
   ".bin/vxfmt -w kit lint bench fmt parser test",
-  "git ls-files kit lint bench fmt parser test | grep '/testdata/.*[.]go$' | xargs -r .bin/vxfmt -w -enable gofmt",
+  "git ls-files kit lint bench fmt parser test | grep '/testdata/.*[.]go$' | grep -v '^lint/typed/native/modernize/testdata/' | xargs -r .bin/vxfmt -w -enable gofmt",
 ]
 
 [tasks."fmt:files"]
@@ -98,24 +98,34 @@ description = "Fail on any nolint or nosemgrep directive comment outside testdat
 run = '''! git grep -nE '//\s*(nolint|nosemgrep)(:|\s*$)' -- '*.go' ':!*/testdata/*' ':!*_test.go' ':!lint/host/revive/internal/revive/*' ':!lint/host/internal/upstream/*' '''
 
 [tasks.test]
-description = "Race tests of every module through vxtest --all, the full suite without selection (the parser's include the check that its generated code is current), then a short fuzz of the doccomment rule, the scanner, the vxfmt pipeline and the parser against go/parser"
+description = "Race tests of every module through vxtest --all, the full suite without selection (the parser's include the check that its generated code is current), then the committed fuzz corpus of the doccomment rule, the scanner, the vxfmt pipeline and the parser against go/parser (seeds and testdata/fuzz only, no random exploration: that is mise run fuzz)"
 depends = ["tools"]
 run = [
   ".bin/vxtest --all ./kit/... ./lint/... ./bench/... ./fmt/... ./parser/... ./test/... -- -race -count=1 -timeout 30m",
-  "go test -run '^$' -fuzz FuzzRule -fuzztime 10s ./lint/rules/doccomment",
-  "go test -run '^$' -fuzz FuzzScanner -fuzztime 10s ./parser/scan",
-  "go test -run '^$' -fuzz FuzzPipeline -fuzztime 10s ./fmt/format",
-  "go test -run '^$' -fuzz FuzzParse -fuzztime 10s ./parser/internal/differ",
+  "go test -count=1 -run '^FuzzRule$' ./lint/rules/doccomment",
+  "go test -count=1 -run '^FuzzScanner$' ./parser/scan",
+  "go test -count=1 -run '^FuzzPipeline$' ./fmt/format",
+  "go test -count=1 -run '^FuzzParse$' ./parser/internal/differ",
+]
+
+[tasks.fuzz]
+description = "Random exploration, outside the gate: every fuzz target for FUZZTIME each (default 60s) with the go test -fuzz engine; a crash it finds becomes a committed corpus entry under testdata/fuzz in the same pull request as its fix"
+run = [
+  "go test -run '^$' -fuzz '^FuzzRule$' -fuzztime ${FUZZTIME:-60s} ./lint/rules/doccomment",
+  "go test -run '^$' -fuzz '^FuzzScanner$' -fuzztime ${FUZZTIME:-60s} ./parser/scan",
+  "go test -run '^$' -fuzz '^FuzzPipeline$' -fuzztime ${FUZZTIME:-60s} ./fmt/format",
+  "go test -run '^$' -fuzz '^FuzzParse$' -fuzztime ${FUZZTIME:-60s} ./parser/internal/differ",
+  "cd tools/vxparser && GOWORK=off go test -run '^$' -fuzz '^FuzzFork$' -fuzztime ${FUZZTIME:-60s} ./fork",
 ]
 
 [tasks.vxparser]
-description = "Vet and test the parser spike in tools/vxparser (its own module, outside go.work and the lint gate), then a short fuzz of the fork against go/parser; VX_PARSE_CORPUS=<dir> adds the corpus equality tests"
+description = "Vet and test the parser spike in tools/vxparser (its own module, outside go.work and the lint gate), then the committed fuzz corpus of the fork against go/parser (random exploration is mise run fuzz); VX_PARSE_CORPUS=<dir> adds the corpus equality tests"
 dir = "tools/vxparser"
 env = { GOWORK = "off" }
 run = [
   "go vet ./...",
   "go test -count=1 ./...",
-  "go test -run '^$' -fuzz FuzzFork -fuzztime 10s ./fork",
+  "go test -count=1 -run '^FuzzFork$' ./fork",
 ]
 
 [tasks.conform]
@@ -143,7 +153,7 @@ description = "When the branch changes a source the docs site is generated from 
 run = "tools/site-drift.sh"
 
 [tasks."pre-merge check"]
-description = "Before merging a pull request: merge it into the current base tip, build every module there and lint it when Go changed, and run the docs site gate there when it touches the site or a source of it; a change to the site's interface also needs a passing site:verify report for its head. Writes <git common dir>/pre-merge check/<head>.json: mise run build:all -- [<pr>], or -- --head <rev> [--base <rev>]"
+description = "Before merging a pull request: merge it into the current base tip, build every module there and lint it when Go changed, and run the docs site gate there when it touches the site or a source of it; a change to the site's interface also needs a passing site:verify report for its head. With --full the tests step is replaced by the whole mise run check on the merge result and the report carries full: true. Writes <git common dir>/pre-merge check/<head>.json: mise run build:all -- [--full] [<pr>], or -- [--full] --head <rev> [--base <rev>]"
 run = "tools/pre-merge check.sh"
 
 [tasks."changes:check"]
@@ -197,8 +207,16 @@ description = "go build ./... in every module of go.work (there is no root go.mo
 run = "tools/build-all.sh"
 
 [tasks."guards:test"]
-description = "Red-first tests of the repository guards: tools/no-binaries.sh refuses an ELF or Mach-O file, an executable bit on a non-script and a symlink; tools/build-all.sh fails on the merge of two branches that each build; tools/golangci-parallel.sh refuses a golangci-lint run without --allow-parallel-runners; tools/no-decision-docs.sh refuses an ADR or a design with a Decision section in a tracked Markdown file; tools/pre-merge check.sh passes -timeout 30m to every go test"
-run = ["tools/no-binaries.test.sh", "tools/golangci-parallel.test.sh", "tools/build-all.test.sh", "tools/changed-modules.test.sh", "tools/affected-packages.test.sh", "tools/no-decision-docs.test.sh", "tools/pre-merge check.test.sh"]
+description = "Red-first tests of the repository guards: tools/no-binaries.sh refuses an ELF or Mach-O file, an executable bit on a non-script and a symlink; tools/build-all.sh fails on the merge of two branches that each build; tools/golangci-parallel.sh refuses a golangci-lint run without --allow-parallel-runners; tools/no-decision-docs.sh refuses an ADR or a design with a Decision section in a tracked Markdown file; tools/pre-merge check.sh passes -timeout 30m to every go test; tools/test-wall.sh fails a `go test -json` stream where one package ran over half the test timeout; tools/module-sums.sh refuses a go.sum that tidy would change or a hash a tag does not serve, and tools/release/gosum.go hashes the root LICENSE of a module without one"
+run = ["tools/no-binaries.test.sh", "tools/golangci-parallel.test.sh", "tools/build-all.test.sh", "tools/changed-modules.test.sh", "tools/affected-packages.test.sh", "tools/no-decision-docs.test.sh", "tools/pre-merge check.test.sh", "tools/module-sums.test.sh", "tools/test-wall.test.sh"]
+
+[tasks."test:wall"]
+description = "Per-package wall of the typed-host suites under -race: fails when one package of lint/app takes over half the 30m test timeout, so a slow suite is split into sibling packages (runMu serialises typed-host runs inside one test binary)"
+run = "bash -c 'set -o pipefail; cd lint && go test -race -count=1 -timeout 30m -json ./app/... | ../tools/test-wall.sh 30'"
+
+[tasks."module-sums"]
+description = "Every module of go.work and tools/* resolves outside the workspace: GOWORK=off go mod verify and go mod tidy -diff, so a go.sum hash the tagged module does not have fails here and not in a consumer; `tools/module-sums.sh served X.Y.Z` is the release step that compares the served tags with every go.sum"
+run = "tools/module-sums.sh"
 
 [tasks."bench:engine"]
 description = "Go benchmarks of the lint engine: BenchmarkLint ten times per schedule, written to bench.out for benchstat"
@@ -226,7 +244,7 @@ dir = "tools/rust/treesitter-probe"
 run = ["cargo fmt --check", "cargo clippy --release -- -D warnings", "cargo build --release"]
 
 [tasks.semgrep]
-description = "Semgrep on the new findings since the merge base; dangerous-exec-command is excluded because running the commands of a benchmark suite is the purpose of vxbench run (see SECURITY.md); math-random-used is excluded because the bootstrap and the mutant sampling must be seeded and reproducible, which crypto/rand cannot be; lint/host/revive/internal/revive and lint/host/internal/upstream are excluded because tools/vendor-revive.sh and tools/vendor-analyzers.sh generate them unchanged from upstream"
+description = "Semgrep on the new findings since the merge base; dangerous-exec-command is excluded because running the commands of a benchmark suite is the purpose of vxbench run (see SECURITY.md); math-random-used is excluded because the bootstrap and the mutant sampling must be seeded and reproducible, which crypto/rand cannot be; lint/host/revive/internal/revive and lint/host/internal/upstream are excluded because tools/vendor-revive.sh and tools/vendor-analyzers.sh generate them unchanged from upstream; lint/typed/native/testdata and each port's testdata are excluded because their fixtures are the buggy code the analyzers must report"
 run = """
 semgrep scan --metrics=off --disable-version-check --error --severity WARNING --severity ERROR \
   --config p/default --config p/secrets --config p/golang --config p/rust \
@@ -235,6 +253,8 @@ semgrep scan --metrics=off --disable-version-check --error --severity WARNING --
   --exclude-rule go.lang.security.audit.crypto.math_random.math-random-used \
   --exclude lint/host/revive/internal/revive \
   --exclude lint/host/internal/upstream \
+  --exclude lint/typed/native/testdata \
+  --exclude 'lint/typed/native/*/testdata' \
   --baseline-commit "$(git merge-base HEAD origin/main)"
 """
 
@@ -242,8 +262,8 @@ semgrep scan --metrics=off --disable-version-check --error --severity WARNING --
 description = "Release the modules: `mise run release -- prepare X.Y.Z` in the release PR, `mise run release -- publish X.Y.Z` on main after it merged (tags, GitHub release); see tools/release.sh"
 run = "tools/release.sh"
 
-[tasks.check]
-description = "Everything: lint, tests, the bite check, the conformance matrix, the Rust probe, the README lint, the docs site, Semgrep, then the 10x floor"
+[tasks."check:gate"]
+description = "mise run check without the 10x floor: what a merge passes before main (tools/pre-merge check.sh --full)"
 run = [
   "tools/no-binaries.sh",
   "tools/golangci-parallel.sh",
@@ -261,8 +281,11 @@ run = [
   { task = "site:check" },
   { task = "changes:check" },
   { task = "semgrep" },
-  { task = "bench:verdict" },
 ]
+
+[tasks.check]
+description = "Everything: lint, tests, the bite check, the conformance matrix, the Rust probe, the README lint, the docs site, Semgrep, then the 10x floor"
+run = [{ task = "check:gate" }, { task = "bench:verdict" }]
 
 [tasks.images]
 description = "Regenerate the README images in docs/assets"
@@ -285,11 +308,24 @@ run = ["bun install --frozen-lockfile", "bun run build"]
 
 [tasks."site:check"]
 description = "Docs site gate: generated pages match their sources, pt-BR translations are current, tests, type check, build and internal links"
+run = [
+  { task = "site:check:fast" },
+  { task = "site:check:rest" },
+]
+
+[tasks."site:check:fast"]
+description = "Cheap half of site:check: generated pages match their sources and pt-BR translations are current"
 dir = "docs/site"
 run = [
   "bun install --frozen-lockfile",
   "bun run generate && git diff --exit-code -- content && test -z \"$(git status --porcelain -- content)\"",
   "bun run i18n:check",
+]
+
+[tasks."site:check:rest"]
+description = "Expensive half of site:check: tests, type check, build and internal links"
+dir = "docs/site"
+run = [
   "bun test",
   "bun run typecheck",
   "bun run build",

@@ -1,0 +1,2 @@
+SA4023 CheckTypedNilInterface/CheckTypedNilInterface.go:6:6..79: "this comparison is never true" category="" url="" related CheckTypedNilInterface/CheckTypedNilInterface.go:6:10..71 "the lhs of the comparison gets its value from here and has a concrete type"
+ST1000 CheckTypedNilInterface/CheckTypedNilInterface.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""

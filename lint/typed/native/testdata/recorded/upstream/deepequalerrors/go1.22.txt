@@ -18,5 +18,6 @@ deepequalerrors typeparams/typeparams.go:44:2..1045: "avoid using reflect.DeepEq
 deepequalerrors typeparams/typeparams.go:45:2..1145: "avoid using reflect.DeepEqual with errors" category="" url=""
 deepequalerrors typeparams/typeparams.go:46:2..1240: "avoid using reflect.DeepEqual with errors" category="" url=""
 deepequalerrors typeparams/typeparams.go:49:2..1461: "avoid using reflect.DeepEqual with errors" category="" url=""
+nlreturn typeparams/typeparams.go:21:2..0: "return with no blank line before" category="" url="" fix "" [typeparams/typeparams.go:21:2..363 -> "\n"]
 varnamelen a/a.go:34:6..0: "variable name 'e' is too short for the scope of its usage" category="" url=""
 varnamelen typeparams/typeparams.go:37:6..0: "variable name 'e' is too short for the scope of its usage" category="" url=""

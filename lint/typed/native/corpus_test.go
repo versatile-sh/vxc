@@ -26,6 +26,7 @@ const knownUnloaded = 2
 
 func corpus(t *testing.T, dir string) {
 	t.Run("default", func(t *testing.T) { corpusUnder(t, dir, "", only(ported())) })
+	t.Run("dispatch", func(t *testing.T) { corpusUnder(t, dir, ".dispatch", only(dispatched())) })
 	for _, v := range variants {
 		t.Run(v.name, func(t *testing.T) {
 			if pairs := only(v.pairs(t)); len(pairs) > 0 {
@@ -105,7 +106,7 @@ func TestPortedChecksMatchTheHostedOnesOnAllTheTestDataOfUpstream(t *testing.T) 
 		f := fixture{set: "module cache", check: filepath.Base(filepath.Dir(filepath.Dir(d))), version: filepath.Base(d), dir: d}
 		verdicts, as := oracles(ported())
 		dir := f.module(t)
-		if _, err := analyse(t, dir, loader(t, dir), as); err != nil {
+		if _, err := analyse(t, dir, f.loader(t, dir), as); err != nil {
 			unloaded++
 			t.Logf("%s/%s not compared: %.200s", f.check, f.version, err.Error())
 			continue

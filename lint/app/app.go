@@ -32,15 +32,16 @@ import (
 // so main exits with status 1.
 var ErrFindings = errors.New("findings reported")
 
-// Tool is vxlint with a typed Host, or a syntax-only build running typed analyzers in the sibling Engine; Self is
-// the lint command's arguments, and Format, when set, runs the gofmt and goimports formatters natively.
+// Tool is vxlint with a typed Host, or a syntax-only build running typed analyzers in the sibling Engine; Self is the lint
+// command arguments, and ReviveSettings, when set, reads revive configuration files.
 type Tool struct {
-	Host    typedapi.Host
-	Self    []string
-	Engine  string
-	Install string
-	Clock   port.Clock
-	Format  Formatter
+	Host           typedapi.Host
+	Self           []string
+	Engine         string
+	Install        string
+	Clock          port.Clock
+	Format         Formatter
+	ReviveSettings func(path string) (typedapi.ReviveSettings, error)
 }
 
 // Lint runs a syntax-only vxlint, which runs the typed analyzers in a vxlint-typed subprocess or daemon.
@@ -51,6 +52,10 @@ func Lint(args []string, out, errOut io.Writer) error {
 // Lint runs vxlint, or its daemon, migrate, cache, cache-server or typed-worker command when the first argument names
 // it; out receives findings, errOut receives diagnostics.
 func (t Tool) Lint(args []string, out, errOut io.Writer) error {
+	return t.lint(args, out, errOut, false)
+}
+
+func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 	if len(args) > 0 && args[0] == "daemon" {
 		return t.daemonCmd(args[1:], errOut)
 	}
@@ -77,6 +82,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	fs.StringVar(&cf.path, "config", "", "path of the "+rules.FileName+", or of a vxc.yml whose lint: section to use (default: the lint: section of the nearest vxc.yml, else the nearest "+rules.FileName+", both searched up to the module root, else a .golangci.yml)")
 	fs.BoolVar(&cf.explain, "explain-config", false, "print which configuration file the run uses, and any it ignores, to stderr")
 	fullParse := fs.Bool("full-parse", false, "parse every function body into the tree, even when no rule reads it; syntax errors in bodies are reported either way")
+	timeout := fs.Duration("timeout", 0, "fail the run with exit status 4 when it takes longer than this, as golangci-lint does; beats run.timeout of a read golangci-lint config; 0 is no limit")
 	uniq := fs.Bool("uniq-by-line", true, "keep one finding per file and line, as golangci-lint does; -uniq-by-line=false reports every finding")
 	fs.BoolVar(&cf.none, "no-config", false, "ignore every configuration file: vxc.yml, "+rules.FileName+" and .golangci.yml")
 	delegate := fs.Bool("delegate", true, "when vxlint runs a .golangci.yml, run golangci-lint for the linters it enables that vxlint has nothing for, and merge their findings")
@@ -123,9 +129,12 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	}
 	cf.native = t.Format != nil
 	cf.explicit = *names != "" || tf.names != ""
-	cfg, deleg, err := loadConfig(cf, root, modRoot, errOut)
+	cfg, deleg, err := t.loadConfig(cf, root, modRoot, errOut, os.Getenv)
 	if err != nil {
 		return err
+	}
+	if limit := runTimeout(fs, *timeout, deleg, timed); limit > 0 {
+		return guarded(limit, out, errOut, func(o, e io.Writer) error { return t.lint(args, o, e, true) })
 	}
 	t.pinYear(cfg)
 	if err := applyMemory(cfg); err != nil {
@@ -258,7 +267,7 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	}
 	res.Findings = scope.findings(res.Findings)
 	if *uniq && (cfg == nil || !cfg.NoUniq) {
-		res.Findings = port.UniqByLine(res.Findings)
+		res.Findings = port.UniqByLineAs(res.Findings, ruleLinter(deleg))
 	}
 	res.Findings = capPerLinter(capSameText(res.Findings, cfg), cfg)
 	res.Findings = golangciOrder(res.Findings, deleg, fs)

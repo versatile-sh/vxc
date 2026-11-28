@@ -17,6 +17,7 @@ ST1011 shapes/shapes.go:33:13..648: "var innerMilliseconds is of type time.Durat
 ST1011 shapes/shapes.go:39:27..815: "var resMs is of type time.Duration; don't use unit-specific suffix \"Ms\"" category="" url=""
 ST1011 shapes/shapes.go:39:4..793: "var argSec is of type time.Duration; don't use unit-specific suffix \"Sec\"" category="" url=""
 fieldalignment shapes/shapes.go:9:8..95: "T has 16 leading bytes of pointer data but optimal value is 8" category="" url="" fix "Rearrange fields" [shapes/shapes.go:9:8..227 -> "struct {\n\tDelayMs    *time.Duration\n\tTimeoutSec time.Duration\n\ta          time.Duration\n\tbMS        time.Duration\n\tPlainSec   int\n\tOwnSec     mine\n\tAliasSec   dur\n}"]
+nlreturn shapes/shapes.go:35:2..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:35:2..755 -> "\n"]
 unparam shapes/shapes.go:22:34..0: "f - countSec is unused" category="" url=""
 unparam shapes/shapes.go:22:8..0: "f - waitMillis is unused" category="" url=""
 wastedassign shapes/shapes.go:23:2..0: "assigned to intervalSeconds, but reassigned without using the value" category="" url=""

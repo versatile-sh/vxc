@@ -5,8 +5,111 @@ import (
 	"strings"
 	"testing"
 
+	"golang.org/x/tools/go/analysis"
+
 	"github.com/versatile-sh/vxc/lint/typed/native"
+	"github.com/versatile-sh/vxc/lint/typed/native/ir/buildir"
 )
+
+func requiresIR(a *analysis.Analyzer, seen map[*analysis.Analyzer]bool) bool {
+	if a == buildir.Analyzer {
+		return true
+	}
+	if seen[a] {
+		return false
+	}
+	seen[a] = true
+	return slices.ContainsFunc(a.Requires, func(r *analysis.Analyzer) bool { return requiresIR(r, seen) })
+}
+
+func buildsUpstreamIR(a *analysis.Analyzer, seen map[*analysis.Analyzer]bool) bool {
+	if a.Name == buildir.Analyzer.Name && a != buildir.Analyzer {
+		return true
+	}
+	if seen[a] {
+		return false
+	}
+	seen[a] = true
+	return slices.ContainsFunc(a.Requires, func(r *analysis.Analyzer) bool { return buildsUpstreamIR(r, seen) })
+}
+
+func buildingUpstreamIR(t *testing.T, levers Levers) []string {
+	t.Helper()
+	all, err := Select(Names())
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, _ := ported(Options{Analyzers: all, Levers: levers})
+	var names []string
+	for _, a := range out {
+		if buildsUpstreamIR(a.Analyzer, map[*analysis.Analyzer]bool{}) {
+			names = append(names, a.Name)
+		}
+	}
+	slices.Sort(names)
+	return names
+}
+
+func TestNoDefaultRunBuildsStaticchecksOwnIR(t *testing.T) {
+	if len(native.AwaitingFlip) != 0 {
+		t.Errorf("native.AwaitingFlip is %v after the IR flip: those checks run hosted and build staticcheck's IR", native.AwaitingFlip)
+	}
+	if got := buildingUpstreamIR(t, AllLevers()); len(got) != 0 {
+		t.Errorf("a default run builds staticcheck's own IR for %v", got)
+	}
+	if len(buildingUpstreamIR(t, Levers{})) == 0 {
+		t.Fatal("no hosted analyzer builds staticcheck's IR with the native lever off: the guard sees nothing")
+	}
+	ports := slices.Clone(native.Checks)
+	for _, l := range native.Linters {
+		ports = append(ports, l.Analyzer)
+	}
+	for _, a := range ports {
+		if !requiresIR(a, map[*analysis.Analyzer]bool{}) {
+			continue
+		}
+		if !buildsIR(Registry[a.Name].Analyzer) {
+			t.Errorf("%s requires vxc's IR but its hosted analyzer builds no IR", a.Name)
+		}
+		as, err := Select([]string{a.Name})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if out, _ := ported(Options{Analyzers: as, Levers: AllLevers()}); out[0].Analyzer != Registry[a.Name].Native {
+			t.Errorf("%s requires vxc's IR but a default run keeps it hosted", a.Name)
+		}
+	}
+}
+
+func TestTheFactOnlyIRAnalyzersHaveNamesNoOtherIRAnalyzerTakes(t *testing.T) {
+	var roots []*analysis.Analyzer
+	for _, r := range Registry {
+		roots = append(roots, r.Analyzer)
+		if r.Native != nil {
+			roots = append(roots, r.Native)
+		}
+	}
+	for _, l := range native.Linters {
+		roots = append(roots, l.Analyzer)
+	}
+	var building []*analysis.Analyzer
+	for _, a := range closure(roots) {
+		if !slices.Contains(irBuilders, a) && buildsIR(a) {
+			building = append(building, a)
+		}
+	}
+	for _, f := range irFactOnly {
+		if !slices.Contains(building, f) {
+			t.Errorf("the fact-only %s builds no IR or is not reachable from the registry", f.Name)
+		}
+		pair := Registry[f.Name]
+		for _, a := range building {
+			if a.Name == f.Name && !slices.Contains(irFactOnly, a) && a != pair.Analyzer && a != pair.Native {
+				t.Errorf("%s is the name of a fact-only IR analyzer and of another analyzer that builds an IR, whose bodies a dependency would skip", f.Name)
+			}
+		}
+	}
+}
 
 func TestEveryPortedCheckReplacesAHostedOne(t *testing.T) {
 	if len(native.Checks) == 0 {
@@ -108,5 +211,36 @@ func TestGovetSettingsOnAPortedPassBehaveAsOnTheHostedOne(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestACheckAwaitingTheIRFlipRunsHostedUnlessNativeIRIsOn(t *testing.T) {
+	name := native.Checks[0].Name
+	saved := native.AwaitingFlip
+	t.Cleanup(func() { native.AwaitingFlip = saved })
+	native.AwaitingFlip = append(slices.Clone(saved), name)
+	as, err := Select([]string{name})
+	if err != nil {
+		t.Fatal(err)
+	}
+	levers := AllLevers()
+	if got, salt := ported(Options{Analyzers: as, Levers: levers}); got[0].Analyzer != Registry[name].Analyzer || strings.Contains(salt, "native:") {
+		t.Errorf("%s ran on its port by default while it awaits the IR flip (salt %q)", name, salt)
+	}
+	levers.NativeIR = true
+	if got, salt := ported(Options{Analyzers: as, Levers: levers}); got[0].Analyzer != Registry[name].Native || !strings.Contains(salt, "native:"+name) {
+		t.Errorf("%s did not run on its port with NativeIR on (salt %q)", name, salt)
+	}
+	levers.Native = false
+	if got, _ := ported(Options{Analyzers: as, Levers: levers}); got[0].Analyzer != Registry[name].Analyzer {
+		t.Errorf("%s ran on its port with the native lever off", name)
+	}
+}
+
+func TestEveryCheckAwaitingTheIRFlipIsPorted(t *testing.T) {
+	for _, name := range native.AwaitingFlip {
+		if Registry[name].Native == nil {
+			t.Errorf("%s awaits the IR flip but has no port in native.Checks", name)
+		}
 	}
 }

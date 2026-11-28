@@ -56,3 +56,4 @@ sqlclosecheck sqlx_examples/non_defer_close.go:30:12..0: "Close should use defer
 unparam pgx_examples/return_stmt.go:21:34..0: "returnStmtConn - result 1 (error) is always nil" category="" url=""
 unparam pgx_examples/return_stmt.go:34:37..0: "returnStmtPgxPool - result 1 (error) is always nil" category="" url=""
 unparam pgx_examples/return_stmt.go:8:32..0: "returnStmtTx - result 1 (error) is always nil" category="" url=""
+unqueryvet sqlx_examples/missing_close_named_stmt.go:8:31..0: "avoid SELECT * - explicitly specify needed columns for better performance, maintainability and stability" category="" url=""

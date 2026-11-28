@@ -66,9 +66,14 @@ S1039 CheckPrintSprintf/CheckPrintSprintf.go:94:10..3141: "unnecessary use of fm
 S1039 CheckPrintSprintf/CheckPrintSprintf.go:95:12..3196: "unnecessary use of fmt.Sprintf" category="" url="" fix "Replace with string literal" [CheckPrintSprintf/CheckPrintSprintf.go:95:12..3196 -> "\"\""]
 S1039 CheckPrintSprintf/CheckPrintSprintf.go:96:10..3247: "unnecessary use of fmt.Sprintf" category="" url="" fix "Replace with string literal" [CheckPrintSprintf/CheckPrintSprintf.go:96:10..3247 -> "\"\""]
 S1039 CheckPrintSprintf/CheckPrintSprintf.go:97:12..3302: "unnecessary use of fmt.Sprintf" category="" url="" fix "Replace with string literal" [CheckPrintSprintf/CheckPrintSprintf.go:97:12..3302 -> "\"\""]
+SA4017 CheckPrintSprintf/CheckPrintSprintf.go:14:2..402: "Sprint doesn't have side effects and its return value is ignored" category="" url=""
 ST1000 CheckPrintSprintf/CheckPrintSprintf.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 errcheck CheckPrintSprintf/CheckPrintSprintf.go:12:12..0: "Error return value of `fmt.Fprint` is not checked" category="" url=""
 errcheck CheckPrintSprintf/CheckPrintSprintf.go:13:14..0: "Error return value of `fmt.Fprintln` is not checked" category="" url=""
+nilness CheckPrintSprintf/CheckPrintSprintf.go:49:2..0: "nil dereference in field selection" category="nilderef" url=""
+nilness CheckPrintSprintf/CheckPrintSprintf.go:50:2..0: "nil dereference in field selection" category="nilderef" url=""
+nilness CheckPrintSprintf/CheckPrintSprintf.go:51:10..0: "nil dereference in dynamic method call" category="nilderef" url=""
+nilness CheckPrintSprintf/CheckPrintSprintf.go:52:2..0: "nil dereference in field selection" category="nilderef" url=""
 unusedresult CheckPrintSprintf/CheckPrintSprintf.go:14:2..380: "result of fmt.Sprint call not used" category="" url=""
 unusedresult CheckPrintSprintf/CheckPrintSprintf.go:15:2..458: "result of fmt.Sprintln call not used" category="" url=""
 varnamelen CheckPrintSprintf/CheckPrintSprintf.go:62:6..0: "variable name 'e1' is too short for the scope of its usage" category="" url=""

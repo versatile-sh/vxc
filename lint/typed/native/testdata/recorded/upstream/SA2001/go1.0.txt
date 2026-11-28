@@ -8,6 +8,7 @@ SA2001 CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:67:2..857: "empty 
 SA2001 CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:75:2..971: "empty critical section" category="" url=""
 SA2001 CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:83:2..1092: "empty critical section" category="" url=""
 SA2001 CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:8:2..80: "empty critical section" category="" url=""
+SA4006 CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:51:2..679: "this value of i is never used" category="" url=""
 ST1000 CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 varnamelen CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:12:2..0: "variable name 'x' is too short for the scope of its usage" category="" url=""
 varnamelen CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:23:6..0: "variable name 'x' is too short for the scope of its usage" category="" url=""

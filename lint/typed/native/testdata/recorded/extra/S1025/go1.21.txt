@@ -1,0 +1,41 @@
+S1025 pinned/pinned.go:14:3..235: "the argument is already a string, there's no need to use fmt.Sprintf" category="" url="" fix "Remove unnecessary call to fmt.Sprintf" [pinned/pinned.go:14:3..235 -> "s"]
+S1025 pinned/pinned.go:15:3..261: "the argument is already a string, there's no need to use fmt.Sprintf" category="" url="" fix "Remove unnecessary call to fmt.Sprintf" [pinned/pinned.go:15:3..261 -> "s"]
+S1025 pinned/pinned.go:16:3..289: "the argument is already a string, there's no need to use fmt.Sprintf" category="" url="" fix "Remove unnecessary call to fmt.Sprintf" [pinned/pinned.go:16:3..289 -> "s"]
+S1025 pinned/pinned.go:17:3..312: "should use String() instead of fmt.Sprintf" category="" url="" fix "Replace with call to String method" [pinned/pinned.go:17:3..312 -> "(&t).String()"]
+S1025 pinned/pinned.go:18:3..343: "the argument is already a string, there's no need to use fmt.Sprintf" category="" url="" fix "Remove unnecessary call to fmt.Sprintf" [pinned/pinned.go:18:3..343 -> "t.String()"]
+S1025 shadowed/shadowed.go:10:18..182: "the argument is already a string, there's no need to use fmt.Sprintf" category="" url="" fix "Remove unnecessary call to fmt.Sprintf" [shadowed/shadowed.go:10:18..182 -> "s"]
+S1025 sprintf/gen.go:12:40..237: "should use String() instead of fmt.Sprintf" category="" url="" fix "Replace with call to String method" [sprintf/gen.go:12:40..237 -> "g.String()"]
+S1025 sprintf/sprintf.go:29:40..506: "should use String() instead of fmt.Sprintf" category="" url="" fix "Replace with call to String method" [sprintf/sprintf.go:29:40..506 -> "u.String()"]
+S1025 sprintf/sprintf.go:35:3..715: "the argument is already a string, there's no need to use fmt.Sprintf" category="" url="" fix "Remove unnecessary call to fmt.Sprintf" [sprintf/sprintf.go:35:3..715 -> "s"]
+S1025 sprintf/sprintf.go:36:3..740: "the argument's underlying type is a string, should use a simple conversion instead of fmt.Sprintf" category="" url="" fix "Replace with conversion to string" [sprintf/sprintf.go:36:3..740 -> "string(ss)"]
+S1025 sprintf/sprintf.go:37:3..764: "the argument's underlying type is a slice of bytes, should use a simple conversion instead of fmt.Sprintf" category="" url="" fix "Replace with conversion to string" [sprintf/sprintf.go:37:3..764 -> "string(b)"]
+S1025 sprintf/sprintf.go:38:3..789: "the argument's underlying type is a slice of bytes, should use a simple conversion instead of fmt.Sprintf" category="" url="" fix "Replace with conversion to string" [sprintf/sprintf.go:38:3..789 -> "string(mb)"]
+S1025 sprintf/sprintf.go:39:3..814: "should use String() instead of fmt.Sprintf" category="" url="" fix "Replace with call to String method" [sprintf/sprintf.go:39:3..814 -> "st.String()"]
+S1025 sprintf/sprintf.go:40:3..838: "should use String() instead of fmt.Sprintf" category="" url="" fix "Replace with call to String method" [sprintf/sprintf.go:40:3..838 -> "p.String()"]
+S1025 sprintf/sprintf.go:43:3..911: "the argument is already a string, there's no need to use fmt.Sprintf" category="" url="" fix "Remove unnecessary call to fmt.Sprintf" [sprintf/sprintf.go:43:3..911 -> "a"]
+S1025 sprintf/sprintf.go:44:3..935: "should use String() instead of fmt.Sprintf" category="" url="" fix "Replace with call to String method" [sprintf/sprintf.go:44:3..935 -> "d.String()"]
+S1025 sprintf/sprintf.go:46:3..982: "the argument is already a string, there's no need to use fmt.Sprintf" category="" url="" fix "Remove unnecessary call to fmt.Sprintf" [sprintf/sprintf.go:46:3..982 -> "s"]
+S1025 sprintf/sprintf.go:47:3..1009: "the argument is already a string, there's no need to use fmt.Sprintf" category="" url="" fix "Remove unnecessary call to fmt.Sprintf" [sprintf/sprintf.go:47:3..1009 -> "s"]
+S1025 sprintf/sprintf.go:50:3..1089: "the argument is already a string, there's no need to use fmt.Sprintf" category="" url="" fix "Remove unnecessary call to fmt.Sprintf" [sprintf/sprintf.go:50:3..1089 -> "s"]
+S1025 sprintf/sprintf.go:51:3..1128: "the argument is already a string, there's no need to use fmt.Sprintf" category="" url="" fix "Remove unnecessary call to fmt.Sprintf" [sprintf/sprintf.go:51:3..1128 -> "[]string{\"a\"}[0]"]
+S1025 sprintf/sprintf.go:52:3..1179: "the argument is already a string, there's no need to use fmt.Sprintf" category="" url="" fix "Remove unnecessary call to fmt.Sprintf" [sprintf/sprintf.go:52:3..1179 -> "func() string { return s }()"]
+S1025 sprintf/sprintf.go:53:3..1205: "the argument is already a string, there's no need to use fmt.Sprintf" category="" url="" fix "Remove unnecessary call to fmt.Sprintf" [sprintf/sprintf.go:53:3..1205 -> "s + s"]
+SA5009 pinned/pinned.go:29:13..503: "Printf call needs 1 args but has 2 args" category="" url=""
+SA5009 pinned/pinned.go:30:13..528: "Printf format %s reads arg #1, but call has only 0 args" category="" url=""
+ST1000 pinned/pinned.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
+ST1000 shadowed/shadowed.go:1:1..16: "at least one file in a package should have a package comment" category="" url=""
+ST1000 sprintf/gen.go:3:1..56: "at least one file in a package should have a package comment" category="" url=""
+ST1000 sprintf/sprintf.go:1:1..15: "at least one file in a package should have a package comment" category="" url=""
+nlreturn pinned/pinned.go:24:2..0: "return with no blank line before" category="" url="" fix "" [pinned/pinned.go:24:2..405 -> "\n"]
+nlreturn shadowed/shadowed.go:15:2..0: "return with no blank line before" category="" url="" fix "" [shadowed/shadowed.go:15:2..250 -> "\n"]
+nlreturn sprintf/sprintf.go:34:2..0: "return with no blank line before" category="" url="" fix "" [sprintf/sprintf.go:34:2..676 -> "\n"]
+varnamelen pinned/pinned.go:12:30..0: "parameter name 't' is too short for the scope of its usage" category="" url=""
+varnamelen sprintf/sprintf.go:32:10..0: "parameter name 's' is too short for the scope of its usage" category="" url=""
+varnamelen sprintf/sprintf.go:32:31..0: "parameter name 'mb' is too short for the scope of its usage" category="" url=""
+varnamelen sprintf/sprintf.go:32:38..0: "parameter name 'st' is too short for the scope of its usage" category="" url=""
+varnamelen sprintf/sprintf.go:32:46..0: "parameter name 'p' is too short for the scope of its usage" category="" url=""
+varnamelen sprintf/sprintf.go:32:54..0: "parameter name 'f' is too short for the scope of its usage" category="" url=""
+varnamelen sprintf/sprintf.go:32:61..0: "parameter name 'pf' is too short for the scope of its usage" category="" url=""
+varnamelen sprintf/sprintf.go:32:71..0: "parameter name 'a' is too short for the scope of its usage" category="" url=""
+varnamelen sprintf/sprintf.go:32:80..0: "parameter name 'd' is too short for the scope of its usage" category="" url=""
+varnamelen sprintf/sprintf.go:32:97..0: "parameter name 'v' is too short for the scope of its usage" category="" url=""

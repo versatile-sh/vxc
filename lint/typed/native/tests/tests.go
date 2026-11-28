@@ -7,7 +7,6 @@
 package tests
 
 import (
-	_ "embed"
 	"go/ast"
 	"go/token"
 	"go/types"
@@ -16,18 +15,23 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/analysis/analyzerutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/astutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typesinternal"
 	"golang.org/x/tools/go/analysis"
 )
 
-//go:embed doc.go
-var doc string
+const docText = `check for common mistaken usages of tests and examples
+
+The tests checker walks Test, Benchmark, Fuzzing and Example functions checking
+malformed names, wrong signatures and examples documenting non-existent
+identifiers.
+
+Please see the documentation for package testing in golang.org/pkg/testing
+for the conventions that are enforced for Tests, Benchmarks, and Examples.`
 
 var Analyzer = &analysis.Analyzer{
 	Name: "tests",
-	Doc:  analyzerutil.MustExtractDoc(doc, "tests"),
+	Doc:  docText,
 	URL:  "https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/tests",
 	Run:  run,
 }

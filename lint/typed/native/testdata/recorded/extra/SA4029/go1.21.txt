@@ -1,4 +1,6 @@
 S1021 shapes/shapes.go:32:2..562: "should merge variable declaration with assignment on next line" category="" url="" fix "Merge declaration with assignment" [shapes/shapes.go:32:2..586 -> "var ys []int = sort.IntSlice(xs)"]
+SA4006 shapes/shapes.go:27:2..507: "this value of named is never used" category="" url=""
+SA4009 shapes/shapes.go:16:59..222: "argument named is overwritten before first use" category="" url="" related shapes/shapes.go:27:2..507 "assignment to named"
 SA4029 shapes/shapes.go:17:2..263: "sort.IntSlice is a type, not a function, and sort.IntSlice(xs) doesn't sort your values; consider using sort.Ints instead" category="" url="" fix "Replace with call to sort.Ints" [shapes/shapes.go:17:2..263 -> "sort.Ints(xs)"]
 SA4029 shapes/shapes.go:18:2..291: "sort.Float64Slice is a type, not a function, and sort.Float64Slice(fs) doesn't sort your values; consider using sort.Float64s instead" category="" url="" fix "Replace with call to sort.Float64s" [shapes/shapes.go:18:2..291 -> "sort.Float64s(fs)"]
 SA4029 shapes/shapes.go:19:2..318: "sort.StringSlice is a type, not a function, and sort.StringSlice(ss) doesn't sort your values; consider using sort.Strings instead" category="" url="" fix "Replace with call to sort.Strings" [shapes/shapes.go:19:2..318 -> "sort.Strings(ss)"]

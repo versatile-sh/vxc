@@ -1,0 +1,20 @@
+tool: vxlint
+peers: revive
+category: edge
+tags: vxlint revive read-through
+args: -config revive.toml
+summary: revive.toml with on for line-length-limit on the focus file: vxlint runs the hosted revive, as revive -config does
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- revive.toml --
+[rule.line-length-limit]
+-- a.go --
+package m
+
+var LongLine = "this line is definitely longer than thirty characters"
+-- other.go --
+package m
+
+func Other() {}

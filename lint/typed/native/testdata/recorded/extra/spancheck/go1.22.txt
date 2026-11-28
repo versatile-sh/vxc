@@ -1,4 +1,14 @@
+SA4009 a/a.go:27:37..476: "argument span is overwritten before first use" category="" url="" related a/a.go:28:2..554 "assignment to span"
 ST1000 a/a.go:1:1..9: "at least one file in a package should have a package comment" category="" url=""
+nlreturn a/a.go:108:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:108:2..2010 -> "\n"]
+nlreturn a/a.go:120:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:120:2..2210 -> "\n"]
+nlreturn a/a.go:33:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:33:2..615 -> "\n"]
+nlreturn a/a.go:42:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:42:2..778 -> "\n"]
+nlreturn a/a.go:54:3..0: "return with no blank line before" category="" url="" fix "" [a/a.go:54:3..1038 -> "\n"]
+nlreturn a/a.go:57:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:57:2..1079 -> "\n"]
+nlreturn a/a.go:68:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:68:2..1278 -> "\n"]
+nlreturn a/a.go:78:3..0: "return with no blank line before" category="" url="" fix "" [a/a.go:78:3..1487 -> "\n"]
+nlreturn a/a.go:99:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:99:2..1864 -> "\n"]
 shadow a/a.go:85:6..1602: "declaration of \"span\" shadows declaration at line 83" category="" url=""
 spancheck a/a.go:103:2..1964: "span.End is not called on all paths, possible memory leak" category="" url=""
 spancheck a/a.go:110:2..2053: "return can be reached without calling span.End" category="" url=""

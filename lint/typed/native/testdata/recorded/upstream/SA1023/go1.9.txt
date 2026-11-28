@@ -1,0 +1,5 @@
+SA1023 CheckWriterBufferModified/CheckWriterBufferModified.go:12:2..199: "io.Writer.Write must not modify the provided buffer, not even temporarily" category="" url=""
+SA1023 CheckWriterBufferModified/CheckWriterBufferModified.go:17:2..350: "io.Writer.Write must not modify the provided buffer, not even temporarily" category="" url=""
+ST1000 CheckWriterBufferModified/CheckWriterBufferModified.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+nlreturn CheckWriterBufferModified/CheckWriterBufferModified.go:13:2..0: "return with no blank line before" category="" url="" fix "" [CheckWriterBufferModified/CheckWriterBufferModified.go:13:2..265 -> "\n"]
+nlreturn CheckWriterBufferModified/CheckWriterBufferModified.go:18:2..0: "return with no blank line before" category="" url="" fix "" [CheckWriterBufferModified/CheckWriterBufferModified.go:18:2..416 -> "\n"]

@@ -24,7 +24,11 @@ import (
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/analysis/analyzerutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/loopclosure"
+	"github.com/versatile-sh/vxc/lint/typed/native/shadow"
+	"github.com/versatile-sh/vxc/lint/typed/native/tests"
 	"github.com/versatile-sh/vxc/lint/typed/native/unreachable"
+	"github.com/versatile-sh/vxc/lint/typed/native/unusedresult"
+	"github.com/versatile-sh/vxc/lint/typed/native/waitgroup"
 )
 
 const (
@@ -162,8 +166,12 @@ var literalDoc = map[string]struct {
 	analyzer *analysis.Analyzer
 	modified map[string]string
 }{
-	"loopclosure": {loopclosure.Analyzer, map[string]string{"const docText": "dc15b32653864087", "imports": "bc28e73c3eeebfe1", "var Analyzer": "a61f961cd4c4272a", "var doc": ""}},
-	"unreachable": {unreachable.Analyzer, map[string]string{"const docText": "7d0065cfa3486f60", "imports": "8ba4d9d278d75efe", "var Analyzer": "51baae8d68bac523", "var doc": ""}},
+	"loopclosure":  {loopclosure.Analyzer, map[string]string{"const docText": "dc15b32653864087", "imports": "bc28e73c3eeebfe1", "var Analyzer": "a61f961cd4c4272a", "var doc": ""}},
+	"shadow":       {shadow.Analyzer, map[string]string{"const docText": "8b0555eecf2c7dc2", "imports": "595c1f2703b57436", "var Analyzer": "f84bdf7bf57f8e24", "var doc": ""}},
+	"tests":        {tests.Analyzer, map[string]string{"const docText": "0b447ff6adc5b0ba", "imports": "a8614376598935c9", "var Analyzer": "5a5390b2574197aa", "var doc": ""}},
+	"unreachable":  {unreachable.Analyzer, map[string]string{"const docText": "7d0065cfa3486f60", "imports": "8ba4d9d278d75efe", "var Analyzer": "51baae8d68bac523", "var doc": ""}},
+	"unusedresult": {unusedresult.Analyzer, map[string]string{"const docText": "089531358032b7cc", "imports": "ccae39de5d5517af", "var Analyzer": "50c03614b2152d63", "var doc": ""}},
+	"waitgroup":    {waitgroup.Analyzer, map[string]string{"const docText": "4aefb6772a0fce39", "imports": "fd8eb04138eab7b9", "var Analyzer": "bb00086919047d7b", "var doc": ""}},
 }
 
 func TestGovetPassesFidelity(t *testing.T) {

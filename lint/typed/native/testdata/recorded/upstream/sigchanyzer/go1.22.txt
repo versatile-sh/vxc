@@ -1,6 +1,11 @@
 S1005 a/a.go:15:2..197: "unnecessary assignment to the blank identifier" category="" url="" fix "Simplify channel receive operation" [a/a.go:15:2..197 -> "<-c"]
 S1005 a/a.go:21:2..361: "unnecessary assignment to the blank identifier" category="" url="" fix "Simplify channel receive operation" [a/a.go:21:2..361 -> "<-c"]
 S1005 a/a.go:27:2..525: "unnecessary assignment to the blank identifier" category="" url="" fix "Simplify channel receive operation" [a/a.go:27:2..525 -> "<-c"]
+SA1017 a/a.go:20:16..255: "the channel used with signal.Notify should be buffered" category="" url=""
+SA1017 a/a.go:26:16..419: "the channel used with signal.Notify should be buffered" category="" url=""
+SA1017 a/a.go:37:4..719: "the channel used with signal.Notify should be buffered" category="" url=""
+SA1017 a/a.go:41:16..866: "the channel used with signal.Notify should be buffered" category="" url=""
+SA1017 a/a.go:53:16..1085: "the channel used with signal.Notify should be buffered" category="" url=""
 ST1000 a/a.go:1:1..9: "at least one file in a package should have a package comment" category="" url=""
 ST1019 a/a.go:4:2..25: "package \"os\" is being imported more than once" category="" url="" related a/a.go:5:2..34 "other import of \"os\""
 sigchanyzer a/a.go:20:2..270: "misuse of unbuffered os.Signal channel as argument to signal.Notify" category="" url="" fix "Change to buffer channel" [a/a.go:19:7..238 -> "make(chan os.Signal, 1)"]

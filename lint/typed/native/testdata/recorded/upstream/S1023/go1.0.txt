@@ -5,6 +5,9 @@ S1023 CheckRedundantReturn/LintRedundantReturn.go:4:2..33: "redundant return sta
 S1023 CheckRedundantReturn/LintRedundantReturn.go:8:2..91: "redundant return statement" category="" url=""
 ST1000 CheckRedundantBreak/LintRedundantBreak.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 ST1000 CheckRedundantReturn/LintRedundantReturn.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+nlreturn CheckRedundantBreak/LintRedundantBreak.go:14:3..0: "break with no blank line before" category="" url="" fix "" [CheckRedundantBreak/LintRedundantBreak.go:14:3..205 -> "\n"]
+nlreturn CheckRedundantBreak/LintRedundantBreak.go:34:4..0: "break with no blank line before" category="" url="" fix "" [CheckRedundantBreak/LintRedundantBreak.go:34:4..418 -> "\n"]
+nlreturn CheckRedundantBreak/LintRedundantBreak.go:7:3..0: "break with no blank line before" category="" url="" fix "" [CheckRedundantBreak/LintRedundantBreak.go:7:3..65 -> "\n"]
 unreachable CheckRedundantBreak/LintRedundantBreak.go:15:3..222: "unreachable code" category="" url="" fix "Remove" [CheckRedundantBreak/LintRedundantBreak.go:15:1..223 -> ""]
 unreachable CheckRedundantReturn/LintRedundantReturn.go:27:2..264: "unreachable code" category="" url="" fix "Remove" [CheckRedundantReturn/LintRedundantReturn.go:27:1..265 -> ""]
 unreachable CheckRedundantReturn/LintRedundantReturn.go:32:2..304: "unreachable code" category="" url="" fix "Remove" [CheckRedundantReturn/LintRedundantReturn.go:32:1..305 -> ""]

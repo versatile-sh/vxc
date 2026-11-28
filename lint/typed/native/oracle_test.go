@@ -261,6 +261,9 @@ func (f fixture) module(t *testing.T) string {
 	unsimplified(t, dir)
 	version, arch, _ := strings.Cut(strings.TrimPrefix(f.version, "go"), "-")
 	mod := "module example.com\n\ngo " + version + "\n"
+	if extra, err := os.ReadFile(filepath.Join(dir, "go.mod.extra")); err == nil {
+		mod += string(extra)
+	}
 	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(mod), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -333,6 +336,9 @@ func expectations(t *testing.T, dir, check string) map[line][]expectation {
 	out := map[line][]expectation{}
 	ctx := build.Default
 	ctx.GOOS, ctx.GOARCH = target(t, dir)
+	if env, ok := platformBound[strings.ToUpper(check)]; ok && env[0] == "GOARCH" {
+		ctx.GOARCH = env[1]
+	}
 	err := filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() || filepath.Ext(path) != ".go" {
 			return err
@@ -421,6 +427,11 @@ type pair struct {
 
 func loader(t testing.TB, dir string) typed.Loader {
 	t.Helper()
+	return goList(t, dir)
+}
+
+func goList(t testing.TB, dir string) typed.GoList {
+	t.Helper()
 	goos, goarch := target(t, dir)
 	env := append(os.Environ(), "GOOS="+goos, "GOARCH="+goarch)
 	_, err := os.Stat(filepath.Join(dir, "vendor"))
@@ -456,7 +467,9 @@ var variants = []variant{
 	{"no-default-exclusions", map[string]map[string]any{"errcheck": {"check-blank": true, "disable-default-exclusions": true}}},
 	{"exclude-functions", map[string]map[string]any{"errcheck": {"check-blank": true, "exclude-functions": []any{"main.a", "(main.ErrorMakerInterface).MakeNilError", "custom_excludes.ErrorMakerInterface.MakeNilError", "(*os.File).Close", "os.Remove", "fmt.Fprintf(*bytes.Buffer)", "io.Copy(os.Stdout)"}}}},
 	{"rowserrcheck-packages", map[string]map[string]any{"rowserrcheck": {"packages": []any{"example.com/rowserrcheckpkg/db", "github.com/jmoiron/sqlx"}}}},
+	{"unqueryvet-options", map[string]map[string]any{"unqueryvet": {"check-n1": true, "check-sql-injection": true, "check-tx-leaks": true, "allowed-patterns": []any{`(?i)SELECT \* FROM audit\..*`}, "ignored-functions": []any{"Query"}}}},
 	{"varnamelen-options", map[string]map[string]any{"varnamelen": {"check-receiver": true, "check-return": true, "check-type-param": true, "ignore-names": []any{"err", "x"}, "ignore-decls": []any{"ok bool"}, "max-distance": 2, "min-name-length": 2, "ignore-type-assert-ok": true, "ignore-map-index-ok": true, "ignore-chan-recv-ok": true}}},
+	{"testifylint-bool-compare", map[string]map[string]any{"testifylint": {"disable-all": true, "enable": []any{"bool-compare"}}}},
 }
 
 var flagsetVariants = []variant{
@@ -488,9 +501,11 @@ var flagsetVariants = []variant{
 	}}},
 	{"typeswitch-gostd", map[string]map[string]any{"exhaustive": {"check": []any{"typeswitch"}}}},
 	{"switch-typeswitch-doc", map[string]map[string]any{"exhaustive": {"check": []any{"switch", "typeswitch"}}}},
+	{"block-size-1", map[string]map[string]any{"nlreturn": {"block-size": 1}}},
+	{"block-size-2", map[string]map[string]any{"nlreturn": {"block-size": 2}}},
 }
 
-var flagsetChecks = map[string]bool{"exhaustive": true, "bodyclose": true}
+var flagsetChecks = map[string]bool{"exhaustive": true, "bodyclose": true, "nlreturn": true}
 
 var annotatedFlagsets = map[string]bool{"bodyclose": true, "makezero": true, "spancheck": true}
 
@@ -576,9 +591,40 @@ var (
 	anyGoBuild    = regexp.MustCompile(`(?:/[^/\s"]+)*/go-build/`)
 )
 
+var userDirs = sync.OnceValue(func() *strings.Replacer {
+	type dir struct{ name, path string }
+	var dirs []dir
+	for _, d := range []struct {
+		name string
+		get  func() (string, error)
+	}{
+		{"$TMPDIR", func() (string, error) { return os.TempDir(), nil }},
+		{"$CACHE", os.UserCacheDir},
+		{"$CONFIG", os.UserConfigDir},
+		{"$HOME", os.UserHomeDir},
+	} {
+		if p, err := d.get(); err == nil && p != "" {
+			dirs = append(dirs, dir{d.name, p})
+		}
+	}
+	slices.SortStableFunc(dirs, func(a, b dir) int { return len(b.path) - len(a.path) })
+	var pairs []string
+	for _, d := range dirs {
+		pairs = append(pairs, "directory, for example "+d.path+`"`, "directory, for example "+d.name+`"`)
+	}
+	return strings.NewReplacer(pairs...)
+})
+
 func machineIndependent(s, dir string) string {
+	return withoutCache(s, dir, goCache())
+}
+
+func withoutCache(s, dir, cache string) string {
 	s = strings.ReplaceAll(s, dir+string(filepath.Separator), "")
-	return anyGoBuild.ReplaceAllString(anyTempModule.ReplaceAllString(s, ""), "go-build/")
+	if cache != string(filepath.Separator) {
+		s = strings.ReplaceAll(s, cache, "go-build/")
+	}
+	return userDirs().Replace(anyGoBuild.ReplaceAllString(anyTempModule.ReplaceAllString(s, ""), "go-build/"))
 }
 
 func (f fixture) compare(t *testing.T, pairs []pair) map[string]*verdict {
@@ -589,7 +635,7 @@ func (f fixture) compare(t *testing.T, pairs []pair) map[string]*verdict {
 func (f fixture) compareAs(t *testing.T, pairs []pair, annotate bool) map[string]*verdict {
 	t.Helper()
 	dir := f.module(t)
-	verdicts, res := compare(t, dir, loader(t, dir), pairs)
+	verdicts, res := compare(t, dir, f.loader(t, dir), pairs)
 	if annotate && slices.ContainsFunc(pairs, func(p pair) bool {
 		return p.want == hosted[f.check] || f.flags != "" && annotatedFlagsets[f.check] && p.want.Name == f.check
 	}) {
@@ -750,5 +796,27 @@ func TestTheOracleCatchesAWrongCheck(t *testing.T) {
 			}
 			t.Logf("%d diagnostics compared, %d differences, first: %.160s", v.compared, len(v.diffs), strings.Join(v.diffs[:min(1, len(v.diffs))], ""))
 		})
+	}
+}
+
+var platformBound = map[string][2]string{"SA1027": {"GOARCH", "386"}}
+
+func (f fixture) loader(t testing.TB, dir string) typed.Loader {
+	t.Helper()
+	g := goList(t, dir)
+	if env, ok := platformBound[strings.ToUpper(f.check)]; ok {
+		g.Environ = append(g.Environ, env[0]+"="+env[1])
+	}
+	return g
+}
+
+func TestRecordedPositionsDoNotDependOnTheBuildCacheName(t *testing.T) {
+	const line = `ST1000 %s/60/60047a4d-d:5:1..5:12: "at least one file"`
+	want := fmt.Sprintf(line, "go-build")
+	for _, cache := range []string{"/home/user/.cache/go-build/", "/work/gocache/", "/x/y/vxc-cache-123/"} {
+		got := withoutCache(fmt.Sprintf(line, strings.TrimSuffix(cache, "/")), "/mod", cache)
+		if got != want {
+			t.Errorf("cache %q: got %q, want %q", cache, got, want)
+		}
 	}
 }

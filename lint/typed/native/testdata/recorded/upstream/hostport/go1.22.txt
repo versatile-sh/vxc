@@ -1,3 +1,6 @@
+SA5009 a/a.go:45:37..1449: "Printf format %s reads arg #1, but call has only 0 args" category="" url=""
+SA5009 a/a.go:46:37..1495: "Printf format %d reads arg #2, but call has only 1 args" category="" url=""
+SA5009 a/a.go:47:37..1549: "Printf format %d has arg #2 of wrong type string" category="" url=""
 ST1000 a/a.go:1:1..9: "at least one file in a package should have a package comment" category="" url=""
 errcheck a/a.go:10:10..0: "Error return value of `net.Dial` is not checked" category="" url=""
 errcheck a/a.go:12:10..0: "Error return value of `net.Dial` is not checked" category="" url=""

@@ -36,6 +36,8 @@ httpresponse a/a.go:67:8..1291: "using resp before checking for errors" category
 httpresponse a/a.go:81:8..1579: "using resp before checking for errors" category="" url=""
 httpresponse typeparams/typeparams.go:16:8..344: "using res before checking for errors" category="" url=""
 httpresponse typeparams/typeparams.go:29:8..589: "using res before checking for errors" category="" url=""
+nlreturn a/a.go:105:3..0: "return with no blank line before" category="" url="" fix "" [a/a.go:105:3..2133 -> "\n"]
+nlreturn a/a.go:92:3..0: "return with no blank line before" category="" url="" fix "" [a/a.go:92:3..1816 -> "\n"]
 noctx a/a.go:107:23..0: "net/http.Get must not be called. use net/http.NewRequestWithContext and (*net/http.Client).Do(*http.Request)" category="" url=""
 noctx a/a.go:107:43..0: "net/http.Get must not be called. use net/http.NewRequestWithContext and (*net/http.Client).Do(*http.Request)" category="" url=""
 noctx a/a.go:17:22..0: "net/http.Get must not be called. use net/http.NewRequestWithContext and (*net/http.Client).Do(*http.Request)" category="" url=""

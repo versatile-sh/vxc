@@ -9,11 +9,15 @@ import (
 	"strings"
 
 	checkcompilerdirectives "4d63.com/gocheckcompilerdirectives/checkcompilerdirectives"
+	checknoglobals "4d63.com/gochecknoglobals/checknoglobals"
+	noinlineerr "github.com/AlwxSin/noinlineerr"
 	errname "github.com/Antonboom/errname/pkg/analyzer"
+	err113 "github.com/Djarvur/go-err113"
 	"github.com/charithe/durationcheck"
 	"github.com/golangci/asciicheck"
 	printffuncname "github.com/golangci/go-printf-func-name/pkg/analyzer"
 	"github.com/gordonklaus/ineffassign/pkg/ineffassign"
+	forcetypeassert "github.com/gostaticanalysis/forcetypeassert"
 	"github.com/ldez/exptostd"
 	"github.com/maratori/testableexamples/pkg/testableexamples"
 	"github.com/sanposhiho/wastedassign/v2"
@@ -33,16 +37,13 @@ import (
 	"github.com/versatile-sh/vxc/lint/host/internal/upstream/sonatard/noctx"
 	"github.com/versatile-sh/vxc/lint/host/internal/upstream/timakin/bodyclose/passes/bodyclose"
 	revivehost "github.com/versatile-sh/vxc/lint/host/revive"
+	"github.com/versatile-sh/vxc/lint/rule"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-// Linter is one hosted golangci-lint linter: the analyzer with golangci-lint's default settings and, when the linter
-// has settings, Configure building it from its linters.settings entry.
-type Linter struct {
-	Name      string
-	Analyzer  *analysis.Analyzer
-	Configure func(settings map[string]any) (*analysis.Analyzer, error)
-}
+// Linter is one hosted golangci-lint linter, declared with the vxc rule API: the analyzer with golangci-lint's default
+// settings and, when the linter has settings, Configure building it from its linters.settings entry.
+type Linter = rule.Hosted
 
 // SetWorkdir sets the directory dupl and goconst name the other copy of a duplicate relative to; empty means the process working directory.
 func SetWorkdir(dir string) { shared.Workdir = dir }
@@ -78,6 +79,10 @@ var Linters = []Linter{
 	checked("forbidigo", forbidigoLinter),
 	checked("ginkgolinter", ginkgolinterLinter),
 	configurable("funcorder", funcorderLinter),
+	named("err113", err113.NewAnalyzer()),
+	named("forcetypeassert", forcetypeassert.Analyzer),
+	named("gochecknoglobals", checknoglobals.Analyzer()),
+	named("noinlineerr", noinlineerr.NewAnalyzer()),
 	named("gocheckcompilerdirectives", checkcompilerdirectives.Analyzer()),
 	checked("goconst", goconstLinter),
 	checked("gocritic", gocritichost.Linter),

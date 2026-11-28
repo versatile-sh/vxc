@@ -27,5 +27,7 @@ appends shapes/shapes.go:7:7..138: "append with no values" category="" url=""
 appends shapes/shapes.go:8:7..157: "append with no values" category="" url=""
 appends shapes/shapes.go:9:14..181: "append with no values" category="" url=""
 appends shapes/shapes.go:9:7..182: "append with no values" category="" url=""
+nlreturn shapes/shapes.go:15:2..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:15:2..311 -> "\n"]
+nlreturn shapes/shapes.go:20:2..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:20:2..424 -> "\n"]
 varnamelen shapes/shapes.go:3:14..0: "parameter name 'xs' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:3:24..0: "parameter name 'ys' is too short for the scope of its usage" category="" url=""

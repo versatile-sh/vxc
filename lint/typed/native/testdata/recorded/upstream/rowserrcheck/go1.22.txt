@@ -26,6 +26,11 @@ errcheck a/issue943.go:67:18..0: "Error return value of `rows.Close` is not chec
 errcheck a/issue943.go:78:16..0: "Error return value of `db.Close` is not checked" category="" url=""
 errcheck a/issue943.go:81:18..0: "Error return value of `rows.Close` is not checked" category="" url=""
 errcheck b/b.go:12:9..0: "Error return value of `i.Close` is not checked" category="" url=""
+nilness b/b.go:12:9..0: "nil dereference in dynamic method call" category="nilderef" url=""
+nlreturn a/a.go:58:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:58:2..928 -> "\n"]
+nlreturn a/issue1.go:7:2..0: "return with no blank line before" category="" url="" fix "" [a/issue1.go:7:2..93 -> "\n"]
+nlreturn a/issue16.go:11:2..0: "return with no blank line before" category="" url="" fix "" [a/issue16.go:11:2..162 -> "\n"]
+nlreturn b/b.go:22:2..0: "return with no blank line before" category="" url="" fix "" [b/b.go:22:2..237 -> "\n"]
 noctx a/a.go:17:21..0: "(*database/sql.DB).Query must not be called. use (*database/sql.DB).QueryContext" category="" url=""
 noctx a/a.go:25:23..0: "(*database/sql.DB).Query must not be called. use (*database/sql.DB).QueryContext" category="" url=""
 noctx a/a.go:32:24..0: "(*database/sql.DB).Query must not be called. use (*database/sql.DB).QueryContext" category="" url=""
