@@ -7,14 +7,12 @@
 package timeformat
 
 import (
-	_ "embed"
 	"go/ast"
 	"go/constant"
 	"go/token"
 	"go/types"
 	"strings"
 
-	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/analysis/analyzerutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typesinternal"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -25,12 +23,15 @@ import (
 const badFormat = "2006-02-01"
 const goodFormat = "2006-01-02"
 
-//go:embed doc.go
-var doc string
+const docText = `check for calls of (time.Time).Format or time.Parse with 2006-02-01
+
+The timeformat checker looks for time formats with the 2006-02-01 (yyyy-dd-mm)
+format. Internationally, "yyyy-dd-mm" does not occur in common calendar date
+standards, and so it is more likely that 2006-01-02 (yyyy-mm-dd) was intended.`
 
 var Analyzer = &analysis.Analyzer{
 	Name:     "timeformat",
-	Doc:      analyzerutil.MustExtractDoc(doc, "timeformat"),
+	Doc:      docText,
 	URL:      "https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/timeformat",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      run,
