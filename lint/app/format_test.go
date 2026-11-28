@@ -117,3 +117,55 @@ func TestFormatterFindingsHonourLintersExclusions(t *testing.T) {
 		})
 	}
 }
+
+func formatterTool() app.Tool {
+	return app.Tool{Format: func(root, config, name, _ string) ([]port.Finding, error) {
+		f := port.Finding{Rule: name, Message: "File is not properly formatted"}
+		f.Pos.Filename, f.Pos.Line, f.Pos.Column = filepath.Join(root, "m.go"), 7, 1
+		return []port.Finding{f}, nil
+	}}
+}
+
+func TestFormatterFindingsHonourNolintDirectives(t *testing.T) {
+	const cfg = "version: \"2\"\nlinters:\n  default: none\n  enable: [nolintlint]\nformatters:\n  enable: [gofmt]\n"
+	for _, tc := range []struct{ name, directive string }{
+		{"by name", "//nolint:gofmt"},
+		{"bare", "//nolint"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := module(t)
+			write(t, dir, map[string]string{
+				".golangci.yml": cfg,
+				"m.go":          "// Package m is a fixture.\npackage m\n\n// Documented is fine.\nfunc Documented() error { return nil }\n\nfunc Missing() {} " + tc.directive + "\n",
+			})
+			var out, errOut bytes.Buffer
+			if err := formatterTool().Lint([]string{dir}, &out, &errOut); failed(err) {
+				t.Fatalf("%v: %s", err, errOut.String())
+			}
+			if strings.Contains(out.String(), "m.go:7:1") || strings.Contains(out.String(), "nolintlint") {
+				t.Errorf("the directive must silence the formatter finding and stay used: %s", out.String())
+			}
+		})
+	}
+	dir := module(t)
+	write(t, dir, map[string]string{".golangci.yml": cfg})
+	var out, errOut bytes.Buffer
+	if err := formatterTool().Lint([]string{dir}, &out, &errOut); failed(err) {
+		t.Fatalf("%v: %s", err, errOut.String())
+	}
+	if !strings.Contains(out.String(), "m.go:7:1") {
+		t.Errorf("without a directive the finding must be reported: %s", out.String())
+	}
+}
+
+func TestFormatterFindingsFollowSeverityRules(t *testing.T) {
+	dir := module(t)
+	write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [gofmt]\nseverity:\n  default: error\n  rules:\n    - linters: [gofmt]\n      severity: warning\n"})
+	var out, errOut bytes.Buffer
+	if err := formatterTool().Lint([]string{"-format", "json", dir}, &out, &errOut); failed(err) {
+		t.Fatalf("%v: %s", err, errOut.String())
+	}
+	if !strings.Contains(out.String(), `"severity": "warning"`) && !strings.Contains(out.String(), `"severity":"warning"`) {
+		t.Errorf("a severity rule for gofmt must reach its finding: %s", out.String())
+	}
+}
