@@ -232,6 +232,10 @@ func (h *harness) vxcSide(ctx context.Context, name string, r Repo) (Side, error
 		}
 		s.Overrides = append(s.Overrides, o...)
 	}
+	if none {
+		lintArgs = slices.Insert(lintArgs, len(lintArgs)-1, noCapFlags...)
+		s.Overrides = append(s.Overrides, noCapFlags...)
+	}
 	var out bytes.Buffer
 	lint := h.run(ctx, d.log(s.Side, "lint"), "lint", d.tree, "copy of clone", &out, lintArgs...)
 	s.Steps = append(s.Steps, lint)
@@ -252,6 +256,8 @@ func (h *harness) vxcSide(ctx context.Context, name string, r Repo) (Side, error
 	s.Fmt, err = h.changes(ctx, d.tree, f.Exit)
 	return s, err
 }
+
+var noCapFlags = []string{"-max-issues-per-linter=0", "-max-same-issues=0"}
 
 const noCapsWritten = "vxc.yml: no max-same-issues or max-issues-per-linter written"
 
