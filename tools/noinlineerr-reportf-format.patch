@@ -1,0 +1,16 @@
+The input tools/port-linter needs to port github.com/AlwxSin/noinlineerr v1.0.6: go vet refuses its non-constant
+Reportf format string, so the port is generated from a copy of the upstream module with this patch applied
+(patch -p1 in the module root, then tools/port-linter -upstream <copy> -module-dir <copy>). The text of every report
+is unchanged: the messages hold no %.
+
+--- a/noinlineerr.go
++++ b/noinlineerr.go
+@@ -75,7 +75,7 @@
+ 			// then we can make a shadow conflict with other variables
+ 			// so don't do anything beside simple error message
+ 			if len(assignStmt.Lhs) != 1 || (assignStmt.Tok == token.DEFINE && shadowVarsExists(ident.Name, pass.TypesInfo.Scopes[ifStmt])) {
+-				pass.Reportf(ident.Pos(), errMessage(assignStmt.Tok))
++				pass.Reportf(ident.Pos(), "%s", errMessage(assignStmt.Tok))
+ 				return
+ 			}
+ 
