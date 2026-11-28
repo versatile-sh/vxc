@@ -1,6 +1,7 @@
 package typed_test
 
 import (
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -96,7 +97,10 @@ func needCCompiler(t *testing.T) {
 	t.Helper()
 	if _, err := exec.LookPath("gcc"); err != nil {
 		if _, err := exec.LookPath("cc"); err != nil {
-			t.Skip("no C compiler")
+			if os.Getenv("VXC_SKIP_CGO_TESTS") != "" {
+				t.Skip("no C compiler")
+			}
+			t.Fatal("no C compiler: install gcc, or set VXC_SKIP_CGO_TESTS=1")
 		}
 	}
 }
