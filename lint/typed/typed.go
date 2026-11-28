@@ -23,6 +23,7 @@ import (
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/host"
+	"github.com/versatile-sh/vxc/lint/rule"
 )
 
 const contextcheckName = "contextcheck"
@@ -412,7 +413,7 @@ type runPlan struct {
 func runKey(run []*analysis.Analyzer, reports map[*analysis.Analyzer]bool) string {
 	var b bytes.Buffer
 	for _, a := range run {
-		write(&b, a.Name, strconv.FormatBool(reports[a]))
+		write(&b, a.Name, rule.VersionOf(a.Name), strconv.FormatBool(reports[a]))
 	}
 	return b.String()
 }
