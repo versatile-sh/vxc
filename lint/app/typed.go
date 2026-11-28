@@ -166,6 +166,7 @@ type listedPackage struct {
 	GoFiles, CgoFiles, TestGoFiles, XTestGoFiles, Imports []string
 	Error                                                 *listError
 	DepsErrors                                            []listError
+	DepOnly                                               bool
 }
 
 type typecheckInput struct {
@@ -258,12 +259,12 @@ func absDir(name string) string {
 
 const typecheckRule = "typecheck"
 
-const listFields = "-json=Dir,ImportPath,ForTest,GoFiles,CgoFiles,TestGoFiles,XTestGoFiles,Imports,EmbedFiles,Error,DepsErrors"
+const listFields = "-json=Dir,ImportPath,ForTest,GoFiles,CgoFiles,TestGoFiles,XTestGoFiles,Imports,EmbedFiles,Error,DepsErrors,DepOnly"
 
 func goList(root, modRoot string, patterns, tags []string, export bool) (out []byte, dir string, err error) {
 	args := []string{"list", "-e", "-test", listFields}
 	if export {
-		args = append(args, "-export")
+		args = append(args, "-export", "-deps")
 	}
 	return goOutput(root, modRoot, args, patterns, tags)
 }
@@ -377,6 +378,7 @@ func typecheckUnits(out []byte) []typecheckUnit {
 		}
 		path, _, _ := strings.Cut(p.ImportPath, " ")
 		switch {
+		case p.DepOnly:
 		case p.ForTest == "" && strings.HasSuffix(path, ".test"):
 		case p.ForTest == "":
 			if _, ok := units[p.Dir]; !ok {
