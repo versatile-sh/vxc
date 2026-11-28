@@ -17,7 +17,7 @@ vxfmt version
 
 ## Format a module
 
-Without a configuration file vxfmt runs gofmt with `-s`:
+Without a configuration file vxfmt runs plain gofmt, as `golangci-lint fmt` does with no config:
 
 ```sh
 vxfmt -l .     # list the files that would change

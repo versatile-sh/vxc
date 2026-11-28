@@ -32,7 +32,7 @@ vxfmt version
 | `-d` | Print a unified diff per file, in gofmt's format; `-l`, `-w` and `-d` combine as in gofmt, and the exit status is 1 when `-d` found a file to change |
 | `-check` | List the files that differ and exit 1 when one does: the CI mode |
 | `-config file` | Use this `.vxfmt.yml`, or the `fmt:` section of this `vxc.yml`, instead of the nearest one up from the current directory |
-| `-no-config` | Ignore `vxc.yml` and any `.vxfmt.yml`: gofmt with `-s` |
+| `-no-config` | Ignore `vxc.yml` and any `.vxfmt.yml`: plain gofmt |
 | `-explain-config` | Print the config file the run uses, and any it ignores, to stderr |
 | `-enable a,b` | Run these formatters, replacing the config's list |
 | `-s`, `-s=false` | Turn gofmt's simplification on or off, overriding `settings.gofmt.simplify` |
@@ -64,7 +64,7 @@ copy. It is a file of its own rather than a section of `.vxlint.yml`, as oxfmt's
 two tools release and validate their configs independently. The same keys also live under `fmt:` in `vxc.yml`, the one
 file for the whole suite; when the nearest `vxc.yml` has a `fmt:` section it wins whole over a `.vxfmt.yml` (also spelled
 `.vxfmt.yaml`), which is then ignored with a warning. Precedence: flags, then `VXFMT_GOFUMPT_FIXED_POINT`, then that
-section, then `.vxfmt.yml`, then gofmt with `-s`. See [One file for the suite](configuration.md#one-file-for-the-suite-vxcyml).
+section, then `.vxfmt.yml`, then plain gofmt. See [One file for the suite](configuration.md#one-file-for-the-suite-vxcyml).
 
 ```yaml
 enable: [gofmt, gofumpt, goimports, gci, golines]   # applied in this order, whatever the order here
@@ -102,7 +102,7 @@ exclusions:
   warn-unused: false                        # true: warn on standard error for a pattern that matched no walked file
 ```
 
-Unknown keys and unknown formatters are errors. Without a file, vxfmt runs gofmt with `-s`. A file whose `enable` is absent or empty runs gofmt without `-s`, as golangci-lint fmt does when no formatter is enabled.
+Unknown keys and unknown formatters are errors. Without a file, vxfmt runs gofmt without `-s`, as `golangci-lint fmt` does with no config. A file whose `enable` is absent or empty does the same. A file that enables `gofmt` runs it with `-s` unless `settings.gofmt.simplify` is false.
 
 ## What each formatter reads
 
