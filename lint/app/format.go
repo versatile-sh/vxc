@@ -3,9 +3,9 @@ package app
 import (
 	"os"
 	"slices"
-	"strings"
 
 	"github.com/versatile-sh/vxc/kit/port"
+	"github.com/versatile-sh/vxc/lint/rules"
 )
 
 var nativeFormatters = []string{"gofmt", "goimports"}
@@ -25,7 +25,7 @@ func splitFormatters(names []string) (rest, formatters []string) {
 	return rest, formatters
 }
 
-func startFormat(f Formatter, d *delegation, root string, noTests bool) func() ([]port.Finding, error) {
+func startFormat(f Formatter, d *delegation, root string, cfg *rules.Config) func() ([]port.Finding, error) {
 	if f == nil || d == nil || len(d.formatters) == 0 {
 		return func() ([]port.Finding, error) { return nil, nil }
 	}
@@ -40,7 +40,7 @@ func startFormat(f Formatter, d *delegation, root string, noTests bool) func() (
 				break
 			}
 			for _, x := range found {
-				if noTests && strings.HasSuffix(x.Pos.Filename, "_test.go") {
+				if excludedFinding(cfg, x) {
 					continue
 				}
 				x.Pos.Filename = display(root, cwd, x.Pos.Filename)
@@ -64,4 +64,12 @@ func both(a, b func() ([]port.Finding, error)) func() ([]port.Finding, error) {
 		}
 		return append(x, y...), errB
 	}
+}
+
+func excludedFinding(cfg *rules.Config, f port.Finding) bool {
+	if cfg == nil {
+		return false
+	}
+	rel := cfg.Rel(f.Pos.Filename)
+	return cfg.Excluded(rel) || len(dropExcluded(cfg, rel, f.Pos.Filename, nil, []port.Finding{f})) == 0
 }
