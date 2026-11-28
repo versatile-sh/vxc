@@ -2,7 +2,3 @@ SA4012 CheckNaNComparison/CheckNaNComparison.go:14:6..287: "no value is equal to
 SA4012 CheckNaNComparison/CheckNaNComparison.go:6:6..69: "no value is equal to NaN, not even NaN itself" category="" url=""
 SA4012 CheckNaNComparison/CheckNaNComparison.go:7:6..126: "no value is equal to NaN, not even NaN itself" category="" url=""
 SA4012 CheckNaNComparison/CheckNaNComparison.go:8:6..185: "no value is equal to NaN, not even NaN itself" category="" url=""
-SA9003 CheckNaNComparison/CheckNaNComparison.go:14:3..287: "empty branch" category="" url=""
-ST1000 CheckNaNComparison/CheckNaNComparison.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-unused CheckNaNComparison/CheckNaNComparison.go:11:6..0: "func fn2 is unused" category="" url=""
-unused CheckNaNComparison/CheckNaNComparison.go:5:6..0: "func fn is unused" category="" url=""

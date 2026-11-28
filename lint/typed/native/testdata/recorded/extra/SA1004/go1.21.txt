@@ -16,16 +16,3 @@ SA1004 shapes/shapes.go:38:11..556: "sleeping for 9 nanoseconds is probably a bu
 SA1004 shapes/shapes.go:43:19..639: "sleeping for 13 nanoseconds is probably a bug; be explicit if it isn't" category="" url="" fix "Explicitly use nanoseconds" [shapes/shapes.go:43:19..639 -> "13 * time.Nanosecond"] fix "Use seconds" [shapes/shapes.go:43:19..639 -> "13 * time.Second"]
 SA1004 shapes/shapes.go:44:16..658: "sleeping for 14 nanoseconds is probably a bug; be explicit if it isn't" category="" url="" fix "Explicitly use nanoseconds" [shapes/shapes.go:44:16..658 -> "14 * time.Nanosecond"] fix "Use seconds" [shapes/shapes.go:44:16..658 -> "14 * time.Second"]
 SA1004 shapes/shapes.go:46:3..677: "sleeping for 15 nanoseconds is probably a bug; be explicit if it isn't" category="" url="" fix "Explicitly use nanoseconds" [shapes/shapes.go:46:3..677 -> "15 * time.Nanosecond"] fix "Use seconds" [shapes/shapes.go:46:3..677 -> "15 * time.Second"]
-ST1000 shapes/dot.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-ST1000 time/time.go:1:1..12: "at least one file in a package should have a package comment" category="" url=""
-ST1001 shapes/dot.go:3:8..31: "should not use dot imports" category="" url=""
-ST1019 shapes/shapes.go:4:2..32: "package \"time\" is being imported more than once" category="" url="" related shapes/shapes.go:5:2..43 "other import of \"time\""
-unused shapes/dot.go:5:6..0: "func dotted is unused" category="" url=""
-unused shapes/shapes.go:10:7..0: "const n is unused" category="" url=""
-unused shapes/shapes.go:12:6..0: "type clock is unused" category="" url=""
-unused shapes/shapes.go:14:14..0: "func clock.Sleep is unused" category="" url=""
-unused shapes/shapes.go:16:6..0: "func shapes is unused" category="" url=""
-varnamelen shapes/shapes.go:10:7..0: "constant name 'n' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:16:13..0: "parameter name 'c' is too short for the scope of its usage" category="" url=""

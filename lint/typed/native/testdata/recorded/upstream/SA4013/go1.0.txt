@@ -1,7 +1,3 @@
 SA4013 CheckDoubleNegation/CheckDoubleNegation.go:12:5..180: "negating a boolean twice has no effect; is this a typo?" category="" url="" fix "Turn into single negation" [CheckDoubleNegation/CheckDoubleNegation.go:12:5..180 -> "!b1"] fix "Remove double negation" [CheckDoubleNegation/CheckDoubleNegation.go:12:5..180 -> "b1"]
 SA4013 CheckDoubleNegation/CheckDoubleNegation.go:4:5..44: "negating a boolean twice has no effect; is this a typo?" category="" url="" fix "Turn into single negation" [CheckDoubleNegation/CheckDoubleNegation.go:4:5..44 -> "!b1"] fix "Remove double negation" [CheckDoubleNegation/CheckDoubleNegation.go:4:5..44 -> "b1"]
 SA4013 CheckDoubleNegation/CheckDoubleNegation.go:8:11..114: "negating a boolean twice has no effect; is this a typo?" category="" url="" fix "Turn into single negation" [CheckDoubleNegation/CheckDoubleNegation.go:8:11..114 -> "!b2"] fix "Remove double negation" [CheckDoubleNegation/CheckDoubleNegation.go:8:11..114 -> "b2"]
-ST1000 CheckDoubleNegation/CheckDoubleNegation.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-unused CheckDoubleNegation/CheckDoubleNegation.go:3:6..0: "func fn is unused" category="" url=""
-varnamelen CheckDoubleNegation/CheckDoubleNegation.go:3:9..0: "parameter name 'b1' is too short for the scope of its usage" category="" url=""
-varnamelen CheckDoubleNegation/CheckDoubleNegation.go:3:9..0: "parameter name 'b2' is too short for the scope of its usage" category="" url=""

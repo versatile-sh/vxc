@@ -1,5 +1,2 @@
-ST1000 CheckExportedVarDocs/CheckExportedVarDocs.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 ST1022 CheckExportedVarDocs/CheckExportedVarDocs.go:39:1..658: "comment on exported var I should be of the form \"I ...\"" category="" url=""
 ST1022 CheckExportedVarDocs/CheckExportedVarDocs.go:6:1..81: "comment on exported var B should be of the form \"B ...\"" category="" url=""
-unused CheckExportedVarDocs/CheckExportedVarDocs.go:15:6..0: "func fn is unused" category="" url=""
-unused CheckExportedVarDocs/CheckExportedVarDocs.go:4:5..0: "var a is unused" category="" url=""

@@ -1,7 +1,3 @@
-S1002 shapes/shapes.go:26:6..356: "should omit comparison to bool constant, can be simplified to (1 == x)" category="" url="" fix "Simplify bool comparison" [shapes/shapes.go:26:6..356 -> "(1 == x)"]
-SA9003 shapes/shapes.go:29:2..381: "empty branch" category="" url=""
-ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
 ST1017 shapes/shapes.go:10:6..125: "don't use Yoda conditions" category="" url="" fix "Un-Yoda-fy" [shapes/shapes.go:10:6..125 -> "x == 1"]
 ST1017 shapes/shapes.go:11:6..139: "don't use Yoda conditions" category="" url="" fix "Un-Yoda-fy" [shapes/shapes.go:11:6..139 -> "x == 1+2"]
 ST1017 shapes/shapes.go:12:6..152: "don't use Yoda conditions" category="" url="" fix "Un-Yoda-fy" [shapes/shapes.go:12:6..152 -> "x == -1"]
@@ -18,11 +14,3 @@ ST1017 shapes/shapes.go:27:6..370: "don't use Yoda conditions" category="" url="
 ST1017 shapes/shapes.go:29:5..381: "don't use Yoda conditions" category="" url="" fix "Un-Yoda-fy" [shapes/shapes.go:29:5..381 -> "x == 0"]
 ST1017 shapes/shapes.go:8:6..97: "don't use Yoda conditions" category="" url="" fix "Un-Yoda-fy" [shapes/shapes.go:8:6..97 -> "x == 1"]
 ST1017 shapes/shapes.go:9:6..109: "don't use Yoda conditions" category="" url="" fix "Un-Yoda-fy" [shapes/shapes.go:9:6..109 -> "x != 1"]
-unused shapes/shapes.go:3:7..0: "const c is unused" category="" url=""
-unused shapes/shapes.go:7:6..0: "func yoda is unused" category="" url=""
-varnamelen shapes/shapes.go:3:7..0: "constant name 'c' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:3:7..0: "constant name 'c' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:7:11..0: "parameter name 'x' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:7:18..0: "parameter name 's' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:7:28..0: "parameter name 't' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:7:33..0: "parameter name 'f' is too short for the scope of its usage" category="" url=""

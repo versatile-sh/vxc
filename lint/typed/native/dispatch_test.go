@@ -30,6 +30,9 @@ func TestSharedCallDispatchMatchesOneWalkPerCheck(t *testing.T) {
 	t.Run("fixtures", func(t *testing.T) {
 		t.Parallel()
 		for _, f := range fixtures(t) {
+			if !selected(t, f.check) {
+				continue
+			}
 			t.Run(filepath.Join(f.set, f.check, f.version), func(t *testing.T) {
 				t.Parallel()
 				for name, v := range f.compareAs(t, pairs, false) {
@@ -45,6 +48,9 @@ func TestSharedCallDispatchMatchesOneWalkPerCheck(t *testing.T) {
 	})
 	t.Cleanup(func() {
 		for _, p := range pairs {
+			if !selected(t, p.want.Name) {
+				continue
+			}
 			if compared[p.want.Name] == 0 {
 				t.Errorf("%s reported nothing on the test data, so its dispatch was not compared", p.want.Name)
 			}

@@ -171,3 +171,22 @@ func TestAPackageWithTestsImportingAFailingCgoDependencyExitsOneNotTwo(t *testin
 		t.Errorf("want only the typecheck finding:\n%s\n%s", out, errOut)
 	}
 }
+
+func TestAnImportCycleIsATypecheckFindingAtTheFirstFile(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod": "module example.com/m\n\ngo 1.22\n",
+		"a/a.go": "package a\n\nimport _ \"example.com/m/b\"\n",
+		"b/b.go": "package b\n\nimport _ \"example.com/m/a\"\n",
+	})
+	code, out, errOut := runIllTyped(t, dir)
+	if code != 1 {
+		t.Fatalf("exit %d, want 1\n%s\n%s", code, out, errOut)
+	}
+	if !strings.Contains(out, "a/a.go:1: : import cycle not allowed: import stack: [example.com/m/a example.com/m/b example.com/m/a]") {
+		t.Errorf("no import cycle finding:\n%s\n%s", out, errOut)
+	}
+	if strings.Contains(out, "b/b.go") || strings.Contains(errOut, "typechecking error") {
+		t.Errorf("the cycle was reported more than once or logged:\n%s\n%s", out, errOut)
+	}
+}

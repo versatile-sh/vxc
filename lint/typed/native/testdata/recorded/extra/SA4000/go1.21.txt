@@ -1,4 +1,1 @@
 SA4000 line/line.go:5:6..56: "identical expressions on the left and right side of the '==' operator" category="" url=""
-ST1000 line/gen.go:3:1..53: "at least one file in a package should have a package comment" category="" url=""
-ST1000 line/line.go:1:1..12: "at least one file in a package should have a package comment" category="" url=""
-unused line/line.go:3:6..0: "func moved is unused" category="" url=""

@@ -1,3 +1,1 @@
 SA1019 std/std.go:19:6..282: "path/filepath.HasPrefix has been deprecated since Go 1.0 because it shouldn't be used: HasPrefix does not respect path boundaries and does not ignore case when required. " category="" url=""
-ST1000 std/std.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-unused std/std.go:13:6..0: "func plain is unused" category="" url=""

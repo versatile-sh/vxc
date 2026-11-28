@@ -1,6 +1,1 @@
 SA1017 CheckUnbufferedSignalChan/CheckUnbufferedSignalChan.go:11:16..118: "the channel used with signal.Notify should be buffered" category="" url=""
-ST1000 CheckUnbufferedSignalChan/CheckUnbufferedSignalChan.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-sigchanyzer CheckUnbufferedSignalChan/CheckUnbufferedSignalChan.go:11:2..133: "misuse of unbuffered os.Signal channel as argument to signal.Notify" category="" url="" fix "Change to buffer channel" [CheckUnbufferedSignalChan/CheckUnbufferedSignalChan.go:10:8..100 -> "make(chan os.Signal, 1)"]
-unused CheckUnbufferedSignalChan/CheckUnbufferedSignalChan.go:9:6..0: "func fn is unused" category="" url=""
-varnamelen CheckUnbufferedSignalChan/CheckUnbufferedSignalChan.go:10:2..0: "variable name 'c0' is too short for the scope of its usage" category="" url=""
-varnamelen CheckUnbufferedSignalChan/CheckUnbufferedSignalChan.go:9:9..0: "parameter name 'b' is too short for the scope of its usage" category="" url=""

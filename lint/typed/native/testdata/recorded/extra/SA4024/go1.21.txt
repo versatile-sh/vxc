@@ -13,12 +13,3 @@ SA4024 shapes/shapes.go:6:6..137: "builtin function len does not return negative
 SA4024 shapes/shapes.go:7:6..154: "builtin function cap does not return negative values" category="" url=""
 SA4024 shapes/shapes.go:8:6..170: "builtin function len does not return negative values" category="" url=""
 SA4024 shapes/shapes.go:9:6..188: "builtin function len does not return negative values" category="" url=""
-ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-nlreturn shapes/shapes.go:26:2..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:26:2..480 -> "\n"]
-unparam shapes/shapes.go:3:63..0: "lengths - a is unused" category="" url=""
-unused shapes/shapes.go:24:6..0: "func shadowed is unused" category="" url=""
-unused shapes/shapes.go:29:6..0: "func generic is unused" category="" url=""
-unused shapes/shapes.go:3:6..0: "func lengths is unused" category="" url=""
-varnamelen shapes/shapes.go:3:14..0: "parameter name 's' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:3:63..0: "parameter name 'a' is too short for the scope of its usage" category="" url=""

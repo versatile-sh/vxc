@@ -56,6 +56,9 @@ func TestTypedRulesStayWithinTheirAllocationBudgetPerNode(t *testing.T) {
 		a      *analysis.Analyzer
 		budget float64
 	}{{s1000.Analyzer, 0.001}, {s1029.Analyzer, 0.03}, {s1040.Analyzer, 0.3}} {
+		if !selected(t, c.a.Name) {
+			continue
+		}
 		allocs := testing.AllocsPerRun(5, func() {
 			if _, err := c.a.Run(pass); err != nil {
 				t.Fatal(err)
