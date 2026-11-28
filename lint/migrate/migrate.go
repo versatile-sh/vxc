@@ -158,7 +158,7 @@ func Golangci(dir, modRoot string) (res *Result, ok bool, err error) {
 
 // GolangciFile is Golangci reading file, as golangci-lint's -c, when file is not empty.
 func GolangciFile(dir, modRoot, file string) (res *Result, ok bool, err error) {
-	res, err = migrateAt(dir, modRoot, true, file)
+	res, err = migrateAt(dir, modRoot, true, file, false)
 	if err != nil || len(res.Sources) == 0 || !strings.HasPrefix(res.Sources[0].Kind, "golangci-lint") {
 		return nil, false, err
 	}
@@ -186,11 +186,21 @@ func dirsOf(dir, modRoot string) []string {
 	return []string{dir, modRoot}
 }
 
-func migrate(dir, modRoot string, always bool) (*Result, error) {
-	return migrateAt(dir, modRoot, always, "")
+// GolangciDefaults is GolangciFile for a tree with no configuration: the result golangci-lint's own defaults give, as an empty version 2 .golangci.yml would.
+func GolangciDefaults(dir, modRoot string) (*Result, error) {
+	res, err := migrateAt(dir, modRoot, true, "", true)
+	if err != nil {
+		return nil, err
+	}
+	res.Sources[0].Kind = "golangci-lint defaults"
+	return res, nil
 }
 
-func migrateAt(dir, modRoot string, always bool, file string) (*Result, error) {
+func migrate(dir, modRoot string, always bool) (*Result, error) {
+	return migrateAt(dir, modRoot, always, "", false)
+}
+
+func migrateAt(dir, modRoot string, always bool, file string, builtin bool) (*Result, error) {
 	dirs := dirsOf(dir, modRoot)
 	dirAbs, _ := filepath.Abs(dir)
 	rel := func(p string) string {
@@ -205,8 +215,12 @@ func migrateAt(dir, modRoot string, always bool, file string) (*Result, error) {
 	p := plan{delegateGaps: always}
 	res := &Result{}
 	rootDir := dir
+	var builtinPath string
 	read := func(path, kind string, apply func(*doc, map[string]any, string) (string, error)) error {
 		data, err := os.ReadFile(filepath.Clean(path))
+		if builtinPath != "" && path == builtinPath {
+			data, err = []byte("version: \"2\"\n"), nil
+		}
 		if err != nil {
 			return err
 		}
@@ -238,6 +252,10 @@ func migrateAt(dir, modRoot string, always bool, file string) (*Result, error) {
 	}
 	if g == "" {
 		g = searchGolangci(dir, modRoot)
+	}
+	if g == "" && builtin {
+		g = filepath.Join(dir, ".golangci.yml")
+		builtinPath = g
 	}
 	if g != "" {
 		rootDir = filepath.Dir(g)

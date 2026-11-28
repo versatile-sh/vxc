@@ -52,16 +52,21 @@ const brokenFile = "package m\n\nfunc {\n"
 func claims() []claim {
 	const doc = "docs/configuration.md"
 	return []claim{
-		{doc, "`-config path` uses that file and skips the search. `-no-config` ignores any file. Giving both is an error.", func(t *testing.T) {
+		{doc, "`-config path` uses that file and skips the search. `-no-config` ignores any file and runs golangci-lint's default set, as `golangci-lint run --no-config` does. Giving both is an error.", func(t *testing.T) {
 			t.Helper()
 			dir := module(t)
 			write(t, dir, map[string]string{".vxlint.yml": "rules: {doc-comment: off}\n", "on.yml": "rules: {doc-comment: error}\n"})
 			if _, _, err := lintIn(dir); err != nil {
 				t.Fatalf("the found file: %v", err)
 			}
-			if _, _, err := lintIn(dir, "-no-config"); !found(err) {
+			write(t, dir, map[string]string{".vxlint.yml": "rules:\n  nope: off\n"})
+			if _, _, err := lintIn(dir); !failed(err) {
+				t.Fatalf("a bad file: %v", err)
+			}
+			if _, _, err := lintIn(dir, "-no-config", "-rules", "none"); err != nil {
 				t.Fatalf("-no-config: %v", err)
 			}
+			write(t, dir, map[string]string{".vxlint.yml": "rules: {doc-comment: off}\n"})
 			if _, _, err := lintIn(dir, "-config", filepath.Join(dir, "on.yml")); !found(err) {
 				t.Fatalf("-config: %v", err)
 			}
@@ -156,7 +161,7 @@ func claims() []claim {
 			t.Helper()
 			dir := t.TempDir()
 			write(t, dir, map[string]string{
-				"go.mod": "module example.com/m\n\ngo 1.22\n", "m.go": "// Package m is a fixture.\npackage m\n",
+				"go.mod": "module example.com/m\n\ngo 1.22\n", ".vxlint.yml": "rules: {}\n", "m.go": "// Package m is a fixture.\npackage m\n",
 				"bom.go": "\xef\xbb\xbf// Package m is a fixture.\npackage m\n", "nolint.go": "package m\n\n// F is documented.\nfunc F() {} //nolint\n",
 				"nested/go.mod": "module example.com/n\n\ngo 1.22\n", "nested/n.go": brokenFile,
 				"testdata/t.go": brokenFile, "vendor/v/v.go": brokenFile, ".hidden.go": brokenFile, "_under.go": brokenFile,
