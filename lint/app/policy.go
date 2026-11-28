@@ -333,6 +333,10 @@ func (t Tool) pinYear(cfg *rules.Config) {
 	cfg.Options.FileHeader.Year = now().Year()
 }
 
+func resultCache(noCache bool, cfg *rules.Config) bool {
+	return !noCache && (cfg == nil || cfg.Watcher == nil)
+}
+
 func warnUnused(w io.Writer, cfg *rules.Config) {
 	if cfg == nil {
 		return
