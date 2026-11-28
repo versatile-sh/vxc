@@ -10,3 +10,4 @@ SA4017 CheckStringsReplaceAll/CheckStringsReplaceAll.go:10:2..170: "Replace does
 SA4017 CheckStringsReplaceAll/CheckStringsReplaceAll.go:11:2..202: "Replace doesn't have side effects and its return value is ignored" category="" url=""
 SA4017 CheckStringsReplaceAll/CheckStringsReplaceAll.go:9:2..89: "Replace doesn't have side effects and its return value is ignored" category="" url=""
 ST1000 CheckStringsReplaceAll/CheckStringsReplaceAll.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+unused CheckStringsReplaceAll/CheckStringsReplaceAll.go:8:6..0: "func fn is unused" category="" url=""

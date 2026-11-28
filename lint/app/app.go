@@ -140,7 +140,7 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 	if err := applyMemory(cfg); err != nil {
 		return err
 	}
-	generated := generatedMode(deleg)
+	generated := generatedMode(deleg, cfg)
 	unseen := deleg == nil || len(deleg.linters) > 0
 	if !*delegate && deleg != nil {
 		if len(deleg.linters) > 0 {
@@ -177,11 +177,12 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 		if err != nil {
 			return err
 		}
-		typedRun = startTyped(run, &warn, errOut, typedapi.Request{Root: abs, Cwd: workdir(), Names: analyzerNames(analyzers), Settings: typedSettings(cfg), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: buildTags, Workers: *workers, Remote: *remote})
+		typedRun = startTyped(run, &warn, errOut, typedapi.Request{Root: abs, Cwd: workdir(), Names: analyzerNames(analyzers), Settings: typedSettings(cfg), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: buildTags, Workers: *workers, Remote: *remote, NoTests: cfg.ExcludesTests()})
 		defer func() { _, _ = typedRun() }()
 	}
 	walk := startWalk(root, protoWanted(chosen))
 	defer walk.stop()
+	nf.fromConfig(cfg)
 	scope, err := nf.load(context.Background())
 	if err != nil {
 		return err

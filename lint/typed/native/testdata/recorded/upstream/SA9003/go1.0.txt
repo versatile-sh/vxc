@@ -8,3 +8,4 @@ SA9003 CheckEmptyBranch/CheckEmptyBranch_test.go:6:2..68: "empty branch" categor
 ST1000 CheckEmptyBranch/CheckEmptyBranch.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 ST1000 CheckEmptyBranch/CheckEmptyBranch_generated.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
 tests CheckEmptyBranch/CheckEmptyBranch_test.go:11:1..0: "ExampleFoo refers to unknown identifier: Foo" category="" url=""
+unused CheckEmptyBranch/CheckEmptyBranch.go:3:6..0: "func fn1 is unused" category="" url=""

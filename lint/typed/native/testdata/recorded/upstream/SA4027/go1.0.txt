@@ -2,3 +2,4 @@ SA4027 CheckIneffectiveURLQueryModification/CheckIneffectiveURLQueryModification
 SA4027 CheckIneffectiveURLQueryModification/CheckIneffectiveURLQueryModification.go:7:2..125: "(*net/url.URL).Query returns a copy, modifying it doesn't change the URL" category="" url=""
 SA4027 CheckIneffectiveURLQueryModification/CheckIneffectiveURLQueryModification.go:8:2..171: "(*net/url.URL).Query returns a copy, modifying it doesn't change the URL" category="" url=""
 ST1000 CheckIneffectiveURLQueryModification/CheckIneffectiveURLQueryModification.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+unused CheckIneffectiveURLQueryModification/CheckIneffectiveURLQueryModification.go:5:6..0: "func fn is unused" category="" url=""

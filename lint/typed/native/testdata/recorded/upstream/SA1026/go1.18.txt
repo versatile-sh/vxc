@@ -5,3 +5,4 @@ errcheck CheckUnsupportedMarshal/generics.go:15:14..0: "Error return value of `j
 errcheck CheckUnsupportedMarshal/generics.go:21:14..0: "Error return value of `json.Marshal` is not checked" category="" url=""
 errcheck CheckUnsupportedMarshal/generics.go:22:13..0: "Error return value of `xml.Marshal` is not checked" category="" url=""
 stdmethods CheckUnsupportedMarshal/generics.go:13:23..165: "method MarshalJSON() should have signature MarshalJSON() ([]byte, error)" category="" url=""
+unused CheckUnsupportedMarshal/generics.go:18:6..0: "func recursiveGeneric is unused" category="" url=""

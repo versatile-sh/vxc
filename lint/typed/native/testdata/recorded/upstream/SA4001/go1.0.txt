@@ -2,3 +2,5 @@ SA4001 CheckIneffectiveCopy/CheckIneffectiveCopy.go:10:6..120: "*&x will be simp
 SA4001 CheckIneffectiveCopy/CheckIneffectiveCopy.go:9:6..83: "&*x will be simplified to x. It will not copy x." category="" url=""
 ST1000 CheckIneffectiveCopy/CheckIneffectiveCopy.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 ST1003 CheckIneffectiveCopy/CheckIneffectiveCopy.go:12:2..165: "should not use underscores in Go names; var _Cvar_something should be _CvarSomething" category="" url=""
+unused CheckIneffectiveCopy/CheckIneffectiveCopy.go:5:6..0: "func fn1 is unused" category="" url=""
+unused CheckIneffectiveCopy/CheckIneffectiveCopy.go:7:6..0: "func fn2 is unused" category="" url=""

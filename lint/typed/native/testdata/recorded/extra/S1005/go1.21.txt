@@ -3,3 +3,5 @@ S1005 line/old.go:6:6..64: "unnecessary assignment to the blank identifier" cate
 ST1000 line/gen.go:3:1..53: "at least one file in a package should have a package comment" category="" url=""
 ST1000 line/line.go:1:1..12: "at least one file in a package should have a package comment" category="" url=""
 ST1000 line/old.go:3:1..30: "at least one file in a package should have a package comment" category="" url=""
+unused line/line.go:3:6..0: "func moved is unused" category="" url=""
+unused line/old.go:5:6..0: "func old is unused" category="" url=""

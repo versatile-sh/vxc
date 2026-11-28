@@ -7,3 +7,5 @@ SA4024 CheckBuiltinZeroComparison/CheckBuiltinZeroComparison.go:30:6..491: "buil
 SA4024 CheckBuiltinZeroComparison/CheckBuiltinZeroComparison.go:34:10..558: "builtin function cap does not return negative values" category="" url=""
 SA4024 CheckBuiltinZeroComparison/CheckBuiltinZeroComparison.go:6:5..58: "builtin function len does not return negative values" category="" url=""
 ST1000 CheckBuiltinZeroComparison/CheckBuiltinZeroComparison.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+unused CheckBuiltinZeroComparison/CheckBuiltinZeroComparison.go:37:6..0: "func fn2 is unused" category="" url=""
+unused CheckBuiltinZeroComparison/CheckBuiltinZeroComparison.go:3:6..0: "func fn1 is unused" category="" url=""

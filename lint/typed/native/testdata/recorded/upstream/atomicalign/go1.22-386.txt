@@ -43,6 +43,23 @@ fieldalignment a/a.go:180:8..3653: "struct has 24 leading bytes of pointer data 
 fieldalignment a/a.go:195:8..3940: "struct has 20 leading bytes of pointer data but optimal value is 12" category="" url="" fix "Rearrange fields" [a/a.go:195:8..4004 -> "struct {\n\ta *int\n\tb *int\n\td *interface{}\n\tc int64\n\te uint64\n}"]
 fieldalignment a/a.go:83:8..1528: "struct has 16 leading bytes of pointer data but optimal value is 8" category="" url="" fix "Rearrange fields" [a/a.go:83:8..1592 -> "struct {\n\ta chan struct{}\n\tc <-chan struct{}\n\tb int64\n\td uint64\n}"]
 fieldalignment a/a.go:95:8..1766: "struct has size 36 (allocator size class 48) but the optimal size is 32 leading to a waste of 16 bytes (33%)" category="" url="" fix "Rearrange fields" [a/a.go:95:8..1844 -> "struct {\n\tb int64\n\tc int64\n\te uint64\n\t_ [2]uint16\n\ta [1]uint16\n\td [1]uint16\n}"]
+unused a/a.go:110:6..0: "func anonymousFieldAlignment is unused" category="" url=""
+unused a/a.go:124:6..0: "type ts is unused" category="" url=""
+unused a/a.go:130:6..0: "func typedStructAlignment is unused" category="" url=""
+unused a/a.go:136:6..0: "func aliasAlignment is unused" category="" url=""
+unused a/a.go:158:6..0: "func stringAlignment is unused" category="" url=""
+unused a/a.go:167:6..0: "func sliceAlignment is unused" category="" url=""
+unused a/a.go:179:6..0: "func interfaceAlignment is unused" category="" url=""
+unused a/a.go:17:6..0: "func intsAlignment is unused" category="" url=""
+unused a/a.go:194:6..0: "func pointerAlignment is unused" category="" url=""
+unused a/a.go:207:6..0: "func nonStructFields is unused" category="" url=""
+unused a/a.go:219:6..0: "func embeddedStructFields is unused" category="" url=""
+unused a/a.go:33:6..0: "func floatAlignment is unused" category="" url=""
+unused a/a.go:45:6..0: "func uintptrAlignment is unused" category="" url=""
+unused a/a.go:58:6..0: "func runeAlignment is unused" category="" url=""
+unused a/a.go:69:6..0: "func complexAlignment is unused" category="" url=""
+unused a/a.go:82:6..0: "func channelAlignment is unused" category="" url=""
+unused a/a.go:94:6..0: "func arrayAlignment is unused" category="" url=""
 varnamelen a/a.go:111:6..0: "variable name 'f' is too short for the scope of its usage" category="" url=""
 varnamelen a/a.go:144:6..0: "variable name 'e' is too short for the scope of its usage" category="" url=""
 varnamelen a/a.go:168:6..0: "variable name 's' is too short for the scope of its usage" category="" url=""

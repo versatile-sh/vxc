@@ -74,6 +74,7 @@ unparam a/a.go:388:12..0: "TestFreeVariableAssignedWithinEnclosing$1 - t2 is unu
 unparam a/a.go:45:11..0: "TestBadFatal$1 - id is unused" category="" url=""
 unparam a/a.go:86:11..0: "BenchmarkBadFatal$1 - id is unused" category="" url=""
 unparam a/a.go:99:11..0: "BenchmarkOKErrorf$1 - id is unused" category="" url=""
+unused a/a.go:56:6..0: "func g is unused" category="" url=""
 varnamelen a/a.go:107:6..0: "variable name 'wg' is too short for the scope of its usage" category="" url=""
 varnamelen a/a.go:110:6..0: "variable name 'i' is too short for the scope of its usage" category="" url=""
 varnamelen a/a.go:14:6..0: "variable name 'wg' is too short for the scope of its usage" category="" url=""

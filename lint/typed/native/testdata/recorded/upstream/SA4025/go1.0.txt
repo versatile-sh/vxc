@@ -5,3 +5,5 @@ SA4025 CheckIntegerDivisionEqualsZero/CheckIntegerDivisionEqualsZero.go:17:6..35
 SA4025 CheckIntegerDivisionEqualsZero/CheckIntegerDivisionEqualsZero.go:6:6..59: "the integer division '2 / 3' results in zero" category="" url=""
 SA4025 CheckIntegerDivisionEqualsZero/CheckIntegerDivisionEqualsZero.go:9:6..120: "the integer division '0 / 2' results in zero" category="" url=""
 ST1000 CheckIntegerDivisionEqualsZero/CheckIntegerDivisionEqualsZero.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+unused CheckIntegerDivisionEqualsZero/CheckIntegerDivisionEqualsZero.go:3:6..0: "func foo is unused" category="" url=""
+unused CheckIntegerDivisionEqualsZero/CheckIntegerDivisionEqualsZero.go:5:6..0: "func fn is unused" category="" url=""

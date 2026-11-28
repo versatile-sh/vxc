@@ -471,6 +471,14 @@ var variants = []variant{
 	{"unqueryvet-options", map[string]map[string]any{"unqueryvet": {"check-n1": true, "check-sql-injection": true, "check-tx-leaks": true, "allowed-patterns": []any{`(?i)SELECT \* FROM audit\..*`}, "ignored-functions": []any{"Query"}}}},
 	{"varnamelen-options", map[string]map[string]any{"varnamelen": {"check-receiver": true, "check-return": true, "check-type-param": true, "ignore-names": []any{"err", "x"}, "ignore-decls": []any{"ok bool"}, "max-distance": 2, "min-name-length": 2, "ignore-type-assert-ok": true, "ignore-map-index-ok": true, "ignore-chan-recv-ok": true}}},
 	{"testifylint-bool-compare", map[string]map[string]any{"testifylint": {"disable-all": true, "enable": []any{"bool-compare"}}}},
+	{"unused-field-writes", map[string]map[string]any{"unused": {"field-writes-are-uses": false}}},
+	{"unused-post-statements", map[string]map[string]any{"unused": {"post-statements-are-reads": true}}},
+	{"unused-exported-fields", map[string]map[string]any{"unused": {"exported-fields-are-used": false}}},
+	{"unused-parameters", map[string]map[string]any{"unused": {"parameters-are-used": false}}},
+	{"unused-local-variables", map[string]map[string]any{"unused": {"local-variables-are-used": false}}},
+	{"unused-generated", map[string]map[string]any{"unused": {"generated-is-used": false}}},
+	{"unused-explicit-defaults", map[string]map[string]any{"unused": {"field-writes-are-uses": true, "post-statements-are-reads": false, "exported-fields-are-used": true, "parameters-are-used": true, "local-variables-are-used": true, "generated-is-used": true}}},
+	{"unused-all-flipped", map[string]map[string]any{"unused": {"field-writes-are-uses": false, "post-statements-are-reads": true, "exported-fields-are-used": false, "parameters-are-used": false, "local-variables-are-used": false, "generated-is-used": false}}},
 }
 
 var flagsetVariants = []variant{

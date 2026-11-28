@@ -9,6 +9,7 @@ ST1000 CheckNilCheckAroundRange/LintNilCheckAroundRange.go:1:1..11: "at least on
 nilness CheckNilCheckAroundRange/LintNilCheckAroundRange.go:14:9..0: "tautological condition: non-nil != nil" category="cond" url=""
 nilness CheckNilCheckAroundRange/LintNilCheckAroundRange.go:28:12..0: "impossible condition: nil != nil" category="cond" url=""
 nilness CheckNilCheckAroundRange/LintNilCheckAroundRange.go:36:13..0: "impossible condition: nil != nil" category="cond" url=""
+unused CheckNilCheckAroundRange/LintNilCheckAroundRange.go:5:6..0: "func main is unused" category="" url=""
 wastedassign CheckNilCheckAroundRange/LintNilCheckAroundRange.go:10:3..0: "assigned to s, but reassigned without using the value" category="" url=""
 wastedassign CheckNilCheckAroundRange/LintNilCheckAroundRange.go:17:4..0: "assigned to s, but reassigned without using the value" category="" url=""
 wastedassign CheckNilCheckAroundRange/LintNilCheckAroundRange.go:23:4..0: "assigned to s, but reassigned without using the value" category="" url=""

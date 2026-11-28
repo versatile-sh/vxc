@@ -8,5 +8,6 @@ nilness CheckLoopSlide/LintLoopSlide.go:21:13..0: "index of nil slice" category=
 nilness CheckLoopSlide/LintLoopSlide.go:21:5..0: "index of nil slice" category="nilderef" url=""
 nilness CheckLoopSlide/LintLoopSlide.go:9:13..0: "index of nil slice" category="nilderef" url=""
 nilness CheckLoopSlide/LintLoopSlide.go:9:5..0: "index of nil slice" category="nilderef" url=""
+unused CheckLoopSlide/LintLoopSlide.go:3:6..0: "func fn is unused" category="" url=""
 varnamelen CheckLoopSlide/LintLoopSlide.go:4:6..0: "variable name 'n' is too short for the scope of its usage" category="" url=""
 varnamelen CheckLoopSlide/LintLoopSlide.go:5:6..0: "variable name 'bs' is too short for the scope of its usage" category="" url=""

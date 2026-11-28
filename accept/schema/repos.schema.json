@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "repos.schema.json",
+  "title": "One line of accept/repos.jsonl",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["repo", "stars", "commit", "license", "config", "configVersion", "goVersion", "ciLint", "ciLintLink", "ciFormat", "ciFormatLink", "goFiles", "why"],
+  "properties": {
+    "repo": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", "description": "owner/name on GitHub."},
+    "stars": {"type": "integer", "description": "Stars when the repository was picked."},
+    "commit": {"type": "string", "pattern": "^[0-9a-f]{40}$", "description": "The pinned commit; both sides run on exactly this tree."},
+    "license": {"type": "string", "description": "SPDX id GitHub reports."},
+    "config": {"type": "string", "description": "Path of the golangci-lint config at the root."},
+    "configVersion": {"enum": ["1", "2"]},
+    "goVersion": {"type": "string", "description": "The go directive of the root go.mod."},
+    "ciLint": {"type": "string", "description": "The lint command the repository's CI runs, best effort."},
+    "ciLintLink": {"type": "string", "description": "Permalink to the CI line that runs it, at the pinned commit; empty when none was found."},
+    "ciFormat": {"type": "string", "description": "The format check the CI runs, best effort."},
+    "ciFormatLink": {"type": "string"},
+    "goFiles": {"type": "integer", "description": "Tracked .go files outside vendor/."},
+    "env": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Environment every side of this repository runs with, when the pinned tree needs it to load (for example GOFLAGS=-mod=mod); why says why, and the side outputs list it under overrides."},
+    "why": {"type": "string", "description": "What this repository adds to the sample."}
+  }
+}

@@ -1,0 +1,2674 @@
+{
+  "schema": "vxc-accept/summary/1",
+  "date": "2026-11-28",
+  "command": "mise run accept",
+  "goVersion": "go1.27.3",
+  "tools": [
+    {
+      "name": "golangci-lint",
+      "version": "golangci-lint has version 2.15.0 built with go1.27.0 from 25c5369a on 2026-10-16T11:03:09Z",
+      "sha256": "d9af4564c05beb2f5e130119aec45e5e89d28e5017d558d3ca382659f2427894"
+    },
+    {
+      "name": "vxc",
+      "version": "vxc (devel) (commit 47d0f3cecb450ff9b5819252064fe2fd86adeb89)",
+      "sha256": "4fe9907157b9d3365215afa2eee0f9cdd98808b5b150182cb3ba9784cafeaf86"
+    },
+    {
+      "name": "vxlint",
+      "version": "vxlint (devel) (commit 47d0f3cecb450ff9b5819252064fe2fd86adeb89)",
+      "sha256": "9376ed1936937856c0a9c0a50b828ceaea96c67c4df9c99f58b1d58323b0b5eb"
+    },
+    {
+      "name": "vxfmt",
+      "version": "vxfmt 0.2.0-dev (go1.27.3 gofmt, gofumpt v0.12.0, goimports (golang.org/x/tools v0.53.0), gci v0.14.0 with the toolchain's standard packages, golines (github.com/golangci/golines v0.16.0); built with go1.27.3) (commit 47d0f3cecb450ff9b5819252064fe2fd86adeb89)",
+      "sha256": "50083e5f56fb883e9474250564cfaae477212b82f45ae797681ef0f2a89bc702"
+    }
+  ],
+  "verdicts": {
+    "different": 15,
+    "identical": 5
+  },
+  "classes": {
+    "depguard-default": 228,
+    "exclusion-preset": 99,
+    "exit-code": 12,
+    "extra-finding": 62,
+    "formatter": 3,
+    "generated-file": 716,
+    "known": 252,
+    "missing-finding": 1920,
+    "missing-linter": 1845
+  },
+  "repos": [
+    {
+      "repo": "prometheus/prometheus",
+      "path": "vxc-readthrough",
+      "commit": "ccdfcea89903f5966d3f6b73631f1b37f907dbeb",
+      "stars": 67907,
+      "configVersion": "2",
+      "goFiles": 769,
+      "verdict": "different",
+      "matched": 0,
+      "golangci": {
+        "findings": 0,
+        "lintExit": 0,
+        "fmtRan": true,
+        "fmtChanged": 1,
+        "fmtExit": 0,
+        "lintWallMs": 79356,
+        "lintCpuMs": 405470,
+        "lintRssKiB": 5197708,
+        "fmtWallMs": 49105,
+        "errors": 0,
+        "formatterFindings": 0
+      },
+      "vxc": {
+        "findings": 1,
+        "lintExit": 1,
+        "fmtRan": false,
+        "fmtChanged": 0,
+        "fmtExit": 0,
+        "lintWallMs": 24584,
+        "lintCpuMs": 161675,
+        "lintRssKiB": 2895708,
+        "fmtWallMs": 0,
+        "errors": 0,
+        "formatterFindings": 0
+      },
+      "classes": {
+        "exit-code": 1,
+        "extra-finding": 1
+      },
+      "top": [
+        {
+          "key": "exit-code/exit",
+          "count": 1
+        },
+        {
+          "key": "extra-finding/revive",
+          "count": 1
+        }
+      ],
+      "samples": [
+        {
+          "class": "extra-finding",
+          "side": "vxc-readthrough",
+          "finding": {
+            "file": "promql/estimate.go",
+            "line": 378,
+            "col": 2,
+            "linter": "revive",
+            "rule": "time-naming",
+            "message": "time-naming: var histogramSampleWindowMin is of type time.Duration; don't use unit-specific suffix \"Min\""
+          }
+        },
+        {
+          "class": "exit-code",
+          "side": "both",
+          "detail": "lint exit 0 (golangci-lint) vs 1 (vxlint)"
+        }
+      ],
+      "gaps": [],
+      "overrides": {
+        "golangci": "--max-issues-per-linter=0; --max-same-issues=0",
+        "vxc-readthrough": ""
+      },
+      "errors": []
+    },
+    {
+      "repo": "prometheus/prometheus",
+      "path": "vxc-migrate",
+      "commit": "ccdfcea89903f5966d3f6b73631f1b37f907dbeb",
+      "stars": 67907,
+      "configVersion": "2",
+      "goFiles": 769,
+      "verdict": "identical",
+      "matched": 0,
+      "golangci": {
+        "findings": 0,
+        "lintExit": 0,
+        "fmtRan": true,
+        "fmtChanged": 1,
+        "fmtExit": 0,
+        "lintWallMs": 79356,
+        "lintCpuMs": 405470,
+        "lintRssKiB": 5197708,
+        "fmtWallMs": 49105,
+        "errors": 0,
+        "formatterFindings": 0
+      },
+      "vxc": {
+        "findings": 0,
+        "lintExit": 0,
+        "fmtRan": true,
+        "fmtChanged": 1,
+        "fmtExit": 0,
+        "lintWallMs": 453,
+        "lintCpuMs": 1292,
+        "lintRssKiB": 287312,
+        "fmtWallMs": 222,
+        "errors": 0,
+        "formatterFindings": 0
+      },
+      "classes": {},
+      "top": [],
+      "samples": [],
+      "gaps": [
+        "vxlint migrate: gci unsupported: formatter: delegated to golangci-lint, which reports unformatted files; vxfmt formats with it",
+        "vxlint migrate: gofumpt unsupported: formatter: delegated to golangci-lint, which reports unformatted files; vxfmt formats with it",
+        "vxlint migrate: goimports unsupported: formatter: vxc lint runs it natively through vxfmt; vxlint alone delegates it to golangci-lint"
+      ],
+      "overrides": {
+        "golangci": "--max-issues-per-linter=0; --max-same-issues=0",
+        "vxc-migrate": "vxc.yml max-same-issues 0 (kept); vxc.yml max-issues-per-linter 0 (kept)"
+      },
+      "errors": []
+    },
+    {
+      "repo": "rclone/rclone",
+      "path": "vxc-readthrough",
+      "commit": "311d5270607240dac5774f0a7dd727ca5c02f943",
+      "stars": 61331,
+      "configVersion": "2",
+      "goFiles": 1226,
+      "verdict": "identical",
+      "matched": 0,
+      "golangci": {
+        "findings": 0,
+        "lintExit": 0,
+        "fmtRan": true,
+        "fmtChanged": 1,
+        "fmtExit": 0,
+        "lintWallMs": 31250,
+        "lintCpuMs": 264597,
+        "lintRssKiB": 3076180,
+        "fmtWallMs": 20641,
+        "errors": 0,
+        "formatterFindings": 0
+      },
+      "vxc": {
+        "findings": 0,
+        "lintExit": 0,
+        "fmtRan": false,
+        "fmtChanged": 0,
+        "fmtExit": 0,
+        "lintWallMs": 1518,
+        "lintCpuMs": 11266,
+        "lintRssKiB": 445584,
+        "fmtWallMs": 0,
+        "errors": 0,
+        "formatterFindings": 0
+      },
+      "classes": {},
+      "top": [],
+      "samples": [],
+      "gaps": [],
+      "overrides": {
+        "golangci": "--max-issues-per-linter=0; --max-same-issues=0",
+        "vxc-readthrough": ""
+      },
+      "errors": []
+    },
+    {
+      "repo": "rclone/rclone",
+      "path": "vxc-migrate",
+      "commit": "311d5270607240dac5774f0a7dd727ca5c02f943",
+      "stars": 61331,
+      "configVersion": "2",
+      "goFiles": 1226,
+      "verdict": "different",
+      "matched": 0,
+      "golangci": {
+        "findings": 0,
+        "lintExit": 0,
+        "fmtRan": true,
+        "fmtChanged": 1,
+        "fmtExit": 0,
+        "lintWallMs": 31250,
+        "lintCpuMs": 264597,
+        "lintRssKiB": 3076180,
+        "fmtWallMs": 20641,
+        "errors": 0,
+        "formatterFindings": 0
+      },
+      "vxc": {
+        "findings": 3,
+        "lintExit": 1,
+        "fmtRan": true,
+        "fmtChanged": 1,
+        "fmtExit": 0,
+        "lintWallMs": 1007,
+        "lintCpuMs": 4088,
+        "lintRssKiB": 249656,
+        "fmtWallMs": 85,
+        "errors": 0,
+        "formatterFindings": 0
+      },
+      "classes": {
+        "exit-code": 1,
+        "generated-file": 3
+      },
+      "top": [
+        {
+          "key": "generated-file/staticcheck",
+          "count": 3
+        },
+        {
+          "key": "exit-code/exit",
+          "count": 1
+        }
+      ],
+      "samples": [
+        {
+          "class": "generated-file",
+          "side": "vxc-migrate",
+          "finding": {
+            "file": "backend/s3/setfrom.go",
+            "line": 91,
+            "col": 14,
+            "linter": "staticcheck",
+            "rule": "SA1019",
+            "message": "SA1019: (github.com/aws/aws-sdk-go-v2/service/s3.HeadObjectOutput).Expires is deprecated: This field is handled inconsistently across AWS SDKs. Prefer using the ExpiresString field which contains the unparsed value from the service response. ",
+            "generated": true
+          },
+          "detail": "in a generated file"
+        },
+        {
+          "class": "generated-file",
+          "side": "vxc-migrate",
+          "finding": {
+            "file": "backend/s3/setfrom.go",
+            "line": 178,
+            "col": 2,
+            "linter": "staticcheck",
+            "rule": "SA1019",
+            "message": "SA1019: (github.com/aws/aws-sdk-go-v2/service/s3.HeadObjectOutput).Expires is deprecated: This field is handled inconsistently across AWS SDKs. Prefer using the ExpiresString field which contains the unparsed value from the service response. ",
+            "generated": true
+          },
+          "detail": "in a generated file"
+        },
+        {
+          "class": "generated-file",
+          "side": "vxc-migrate",
+          "finding": {
+            "file": "backend/s3/setfrom.go",
+            "line": 249,
+            "col": 2,
+            "linter": "staticcheck",
+            "rule": "SA1019",
+            "message": "SA1019: (github.com/aws/aws-sdk-go-v2/service/s3.HeadObjectOutput).Expires is deprecated: This field is handled inconsistently across AWS SDKs. Prefer using the ExpiresString field which contains the unparsed value from the service response. ",
+            "generated": true
+          },
+          "detail": "in a generated file"
+        },
+        {
+          "class": "exit-code",
+          "side": "both",
+          "detail": "lint exit 0 (golangci-lint) vs 1 (vxlint)"
+        }
+      ],
+      "gaps": [
+        "vxlint migrate: goimports unsupported: formatter: vxc lint runs it natively through vxfmt; vxlint alone delegates it to golangci-lint"
+      ],
+      "overrides": {
+        "golangci": "--max-issues-per-linter=0; --max-same-issues=0",
+        "vxc-migrate": "vxc.yml max-same-issues 0 (kept); vxc.yml max-issues-per-linter 0 (kept)"
+      },
+      "errors": []
+    },
+    {
+      "repo": "charmbracelet/bubbletea",
+      "path": "vxc-readthrough",
+      "commit": "f510168f189558d57c36ea990c4509c7ba9778f1",
+      "stars": 45904,
+      "configVersion": "2",
+      "goFiles": 126,
+      "verdict": "identical",
+      "matched": 0,
+      "golangci": {
+        "findings": 0,
+        "lintExit": 0,
+        "fmtRan": true,
+        "fmtChanged": 2,
+        "fmtExit": 0,
+        "lintWallMs": 1803,
+        "lintCpuMs": 9553,
+        "lintRssKiB": 320444,
+        "fmtWallMs": 2228,
+        "errors": 0,
+        "formatterFindings": 0
+      },
+      "vxc": {
+        "findings": 0,
+        "lintExit": 0,
+        "fmtRan": false,
+        "fmtChanged": 0,
+        "fmtExit": 0,
+        "lintWallMs": 502,
+        "lintCpuMs": 1046,
+        "lintRssKiB": 163128,
+        "fmtWallMs": 0,
+        "errors": 0,
+        "formatterFindings": 0
+      },
+      "classes": {},
+      "top": [],
+      "samples": [],
+      "gaps": [],
+      "overrides": {
+        "golangci": "--max-issues-per-linter=0; --max-same-issues=0",
+        "vxc-readthrough": ""
+      },
+      "errors": []
+    },
+    {
+      "repo": "charmbracelet/bubbletea",
+      "path": "vxc-migrate",
+      "commit": "f510168f189558d57c36ea990c4509c7ba9778f1",
+      "stars": 45904,
+      "configVersion": "2",
+      "goFiles": 126,
+      "verdict": "identical",
+      "matched": 0,
+      "golangci": {
+        "findings": 0,
+        "lintExit": 0,
+        "fmtRan": true,
+        "fmtChanged": 2,
+        "fmtExit": 0,
+        "lintWallMs": 1803,
+        "lintCpuMs": 9553,
+        "lintRssKiB": 320444,
+        "fmtWallMs": 2228,
+        "errors": 0,
+        "formatterFindings": 0
+      },
+      "vxc": {
+        "findings": 0,
+        "lintExit": 0,
+        "fmtRan": true,
+        "fmtChanged": 2,
+        "fmtExit": 0,
+        "lintWallMs": 37,
+        "lintCpuMs": 124,
+        "lintRssKiB": 155520,
+        "fmtWallMs": 7,
+        "errors": 0,
+        "formatterFindings": 0
+      },
+      "classes": {},
+      "top": [],
+      "samples": [],
+      "gaps": [
+        "vxlint migrate: gofumpt unsupported: formatter: delegated to golangci-lint, which reports unformatted files; vxfmt formats with it",
+        "vxlint migrate: goimports unsupported: formatter: vxc lint runs it natively through vxfmt; vxlint alone delegates it to golangci-lint",
+        "vxlint migrate: wrapcheck unsupported: keep running golangci-lint for it",
+        "vxlint migrate: formatters.exclusions.generated unsupported: golangci-lint run does not apply it; vxfmt reads it for formatting",
+        "vxlint migrate: exclusions.generated unsupported: a .vxlint.yml has no such key: vxlint's own rules skip the files with go/ast's generated marker and the typed analyzers skip none; running the golangci-lint config directly applies it"
+      ],
+      "overrides": {
+        "golangci": "--max-issues-per-linter=0; --max-same-issues=0",
+        "vxc-migrate": "vxc.yml max-same-issues 0 (kept); vxc.yml max-issues-per-linter 0 (kept)"
+      },
+      "errors": []
+    },
+    {
+      "repo": "authelia/authelia",
+      "path": "vxc-readthrough",
+      "commit": "c1c01b7cfc2a10d9720e3cd9b5fc244519702f5e",
+      "stars": 29756,
+      "configVersion": "2",
+      "goFiles": 1083,
+      "verdict": "different",
+      "matched": 0,
+      "golangci": {
+        "findings": 0,
+        "lintExit": 0,
+        "fmtRan": true,
+        "fmtChanged": 1,
+        "fmtExit": 0,
+        "lintWallMs": 28307,
+        "lintCpuMs": 221293,
+        "lintRssKiB": 3573896,
+        "fmtWallMs": 53172,
+        "errors": 0,
+        "formatterFindings": 0
+      },
+      "vxc": {
+        "findings": 5,
+        "lintExit": 1,
+        "fmtRan": false,
+        "fmtChanged": 0,
+        "fmtExit": 0,
+        "lintWallMs": 996,
+        "lintCpuMs": 7089,
+        "lintRssKiB": 335728,
+        "fmtWallMs": 0,
+        "errors": 0,
+        "formatterFindings": 0
+      },
+      "classes": {
+        "exit-code": 1,
+        "extra-finding": 5
+      },
+      "top": [
+        {
+          "key": "extra-finding/nolintlint",
+          "count": 5
+        },
+        {
+          "key": "exit-code/exit",
+          "count": 1
+        }
+      ],
+      "samples": [
+        {
+          "class": "extra-finding",
+          "side": "vxc-readthrough",
+          "finding": {
+            "file": "internal/suites/docker.go",
+            "line": 234,
+            "col": 21,
+            "linter": "nolintlint",
+            "message": "directive `//nolint:forbidigo` is unused for linter \"forbidigo\""
+          }
+        },
+        {
+          "class": "extra-finding",
+          "side": "vxc-readthrough",
+          "finding": {
+            "file": "internal/suites/utils.go",
+            "line": 211,
+            "col": 23,
+            "linter": "nolintlint",
+            "message": "directive `//nolint:forbidigo` is unused for linter \"forbidigo\""
+          }
+        },
+        {
+          "class": "extra-finding",
+          "side": "vxc-readthrough",
+          "finding": {
+            "file": "internal/utils/exec.go",
+            "line": 110,
+            "col": 44,
+            "linter": "nolintlint",
+            "message": "directive `//nolint:forbidigo` is unused for linter \"forbidigo\""
+          }
+        },
+        {
+          "class": "exit-code",
+          "side": "both",
+          "detail": "lint exit 0 (golangci-lint) vs 1 (vxlint)"
+        }
+      ],
+      "gaps": [],
+      "overrides": {
+        "golangci": "--max-issues-per-linter=0; --max-same-issues=0",
+        "vxc-readthrough": ""
+      },
+      "errors": []
+    },
+    {
+      "repo": "authelia/authelia",
+      "path": "vxc-migrate",
+      "commit": "c1c01b7cfc2a10d9720e3cd9b5fc244519702f5e",
+      "stars": 29756,
+      "configVersion": "2",
+      "goFiles": 1083,
+      "verdict": "different",
+      "matched": 0,
+      "golangci": {
+        "findings": 0,
+        "lintExit": 0,
+        "fmtRan": true,
+        "fmtChanged": 1,
+        "fmtExit": 0,
+        "lintWallMs": 28307,
+        "lintCpuMs": 221293,
+        "lintRssKiB": 3573896,
+        "fmtWallMs": 53172,
+        "errors": 0,
+        "formatterFindings": 0
+      },
+      "vxc": {
+        "findings": 374,
+        "lintExit": 1,
+        "fmtRan": true,
+        "fmtChanged": 1,
+        "fmtExit": 0,
+        "lintWallMs": 274,
+        "lintCpuMs": 1389,
+        "lintRssKiB": 177596,
+        "fmtWallMs": 121,
+        "errors": 0,
+        "formatterFindings": 0
+      },
+      "classes": {
+        "exit-code": 1,
+        "extra-finding": 5,
+        "generated-file": 369
+      },
+      "top": [
+        {
+          "key": "generated-file/godot",
+          "count": 294
+        },
+        {
+          "key": "generated-file/errcheck",
+          "count": 48
+        },
+        {
+          "key": "generated-file/gocyclo",
+          "count": 18
+        },
+        {
+          "key": "extra-finding/forbidigo",
+          "count": 5
+        },
+        {
+          "key": "generated-file/prealloc",
+          "count": 5
+        },
+        {
+          "key": "generated-file/gocritic",
+          "count": 2
+        },
+        {
+          "key": "generated-file/gosec",
+          "count": 2
+        },
+        {
+          "key": "exit-code/exit",
+          "count": 1
+        }
+      ],
+      "samples": [
+        {
+          "class": "generated-file",
+          "side": "vxc-migrate",
+          "finding": {
+            "file": "internal/authentication/ldap_client_dialer_mock_test.go",
+            "line": 49,
+            "col": 2,
+            "linter": "prealloc",
+            "message": "Consider preallocating varargs with capacity 1 + len(opts)",
+            "generated": true
+          },
+          "detail": "in a generated file"
+        },
+        {
+          "class": "generated-file",
+          "side": "vxc-migrate",
+          "finding": {
+            "file": "internal/authentication/ldap_client_factory_mock_test.go",
+            "line": 62,
+            "col": 2,
+            "linter": "prealloc",
+            "message": "Consider preallocating varargs with capacity len(opts)",
+            "generated": true
+          },
+          "detail": "in a generated file"
+        },
+        {
+          "class": "generated-file",
+          "side": "vxc-migrate",
+          "finding": {
+            "file": "internal/authentication/ldap_client_mock_test.go",
+            "line": 236,
+            "col": 112,
+            "linter": "gocritic",
+            "rule": "captLocal",
+            "message": "captLocal: `APOptions' should not be capitalized",
+            "generated": true
+          },
+          "detail": "in a generated file"
+        },
+        {
+          "class": "extra-finding",
+          "side": "vxc-migrate",
+          "finding": {
+            "file": "internal/suites/docker.go",
+            "line": 234,
+            "col": 3,
+            "linter": "forbidigo",
+            "message": "use of `fmt.Println` forbidden because \"Do not commit print statements.\""
+          }
+        },
+        {
+          "class": "extra-finding",
+          "side": "vxc-migrate",
+          "finding": {
+            "file": "internal/suites/utils.go",
+            "line": 211,
+            "col": 3,
+            "linter": "forbidigo",
+            "message": "use of `fmt.Println` forbidden because \"Do not commit print statements.\""
+          }
+        },
+        {
+          "class": "extra-finding",
+          "side": "vxc-migrate",
+          "finding": {
+            "file": "internal/utils/exec.go",
+            "line": 110,
+            "col": 3,
+            "linter": "forbidigo",
+            "message": "use of `fmt.Println` forbidden because \"Do not commit print statements.\""
+          }
+        },
+        {
+          "class": "exit-code",
+          "side": "both",
+          "detail": "lint exit 0 (golangci-lint) vs 1 (vxlint)"
+        }
+      ],
+      "gaps": [
+        "vxlint migrate: gci unsupported: formatter: delegated to golangci-lint, which reports unformatted files; vxfmt formats with it",
+        "vxlint migrate: gofmt unsupported: formatter: vxc lint runs it natively through vxfmt; vxlint alone delegates it to golangci-lint",
+        "vxlint migrate: goimports unsupported: formatter: vxc lint runs it natively through vxfmt; vxlint alone delegates it to golangci-lint",
+        "vxlint migrate: wsl_v5 unsupported: keep running golangci-lint for it",
+        "vxlint migrate: formatters.exclusions.generated unsupported: golangci-lint run does not apply it; vxfmt reads it for formatting",
+        "vxlint migrate: exclusions.generated unsupported: a .vxlint.yml has no such key: vxlint's own rules skip the files with go/ast's generated marker and the typed analyzers skip none; running the golangci-lint config directly applies it"
+      ],
+      "overrides": {
+        "golangci": "--max-issues-per-linter=0; --max-same-issues=0",
+        "vxc-migrate": "vxc.yml max-same-issues 0 (kept); vxc.yml max-issues-per-linter 0 (kept)"
+      },
+      "errors": []
+    },
+    {
+      "repo": "go-playground/validator",
+      "path": "vxc-readthrough",
+      "commit": "5e29d8d3e539a4175fa1b7bc2d8826f0d0d5802f",
+      "stars": 20250,
+      "configVersion": "2",
+      "goFiles": 86,
+      "verdict": "identical",
+      "matched": 0,
+      "golangci": {
+        "findings": 0,
+        "lintExit": 0,
+        "fmtRan": true,
+        "fmtChanged": 1,
+        "fmtExit": 0,
+        "lintWallMs": 9790,
+        "lintCpuMs": 35712,
+        "lintRssKiB": 1243632,
+        "fmtWallMs": 698,
+        "errors": 0,
+        "formatterFindings": 0
+      },
+      "vxc": {
+        "findings": 0,
+        "lintExit": 0,
+        "fmtRan": false,
+        "fmtChanged": 0,
+        "fmtExit": 0,
+        "lintWallMs": 130,
+        "lintCpuMs": 226,
+        "lintRssKiB": 155520,
+        "fmtWallMs": 0,
+        "errors": 0,
+        "formatterFindings": 0
+      },
+      "classes": {},
+      "top": [],
+      "samples": [],
+      "gaps": [],
+      "overrides": {
+        "golangci": "--max-issues-per-linter=0; --max-same-issues=0",
+        "vxc-readthrough": ".golangci.yaml issues.max-same-issues (unset) -\u003e 0; .golangci.yaml issues.max-issues-per-linter (unset) -\u003e 0"
+      },
+      "errors": []
+    },
+    {
+      "repo": "go-playground/validator",
+      "path": "vxc-migrate",
+      "commit": "5e29d8d3e539a4175fa1b7bc2d8826f0d0d5802f",
+      "stars": 20250,
+      "configVersion": "2",
+      "goFiles": 86,
+      "verdict": "different",
+      "matched": 0,
+      "golangci": {
+        "findings": 0,
+        "lintExit": 0,
+        "fmtRan": true,
+        "fmtChanged": 1,
+        "fmtExit": 0,
+        "lintWallMs": 9790,
+        "lintCpuMs": 35712,
+        "lintRssKiB": 1243632,
+        "fmtWallMs": 698,
+        "errors": 0,
+        "formatterFindings": 0
+      },
+      "vxc": {
+        "findings": 0,
+        "lintExit": 0,
+        "fmtRan": true,
+        "fmtChanged": 0,
+        "fmtExit": 2,
+        "lintWallMs": 126,
+        "lintCpuMs": 337,
+        "lintRssKiB": 155520,
+        "fmtWallMs": 9,
+        "errors": 1,
+        "formatterFindings": 0
+      },
+      "classes": {
+        "exit-code": 2,
+        "formatter": 1
+      },
+      "top": [
+        {
+          "key": "exit-code/exit",
+          "count": 2
+        },
+        {
+          "key": "formatter/fmt",
+          "count": 1
+        }
+      ],
+      "samples": [
+        {
+          "class": "formatter",
+          "side": "both",
+          "file": "translations/ko/ko_test.go",
+          "detail": "golangci-lint fmt changes it, vxfmt does not"
+        },
+        {
+          "class": "exit-code",
+          "side": "both",
+          "detail": "vxc-migrate failed: fmt exited 2 "
+        },
+        {
+          "class": "exit-code",
+          "side": "both",
+          "detail": "fmt exit 0 (golangci-lint fmt) vs 2 (vxfmt)"
+        }
+      ],
+      "gaps": [
+        "vxlint migrate: (every other linter) unsupported: enable-all or default all turns on linters vxlint does not have",
+        "vxc.yml: no max-same-issues or max-issues-per-linter written: golangci-lint caps at 3 per message and 50 per linter unless the config sets them, vxlint does not cap"
+      ],
+      "overrides": {
+        "golangci": "--max-issues-per-linter=0; --max-same-issues=0",
+        "vxc-migrate": "vxc.yml: no max-same-issues or max-issues-per-linter written"
+      },
+      "errors": [
+        "vxc-migrate: vxfmt migrate: exited 1 "
+      ]
+    },
+    {
+      "repo": "jesseduffield/lazydocker",
+      "path": "vxc-readthrough",
+      "commit": "596fd59df6b088bb1e38c5bb08cd4fbf28b3ebfb",
+      "stars": 53473,
+      "configVersion": "1",
+      "goFiles": 87,
+      "verdict": "different",
+      "matched": 6,
+      "golangci": {
+        "findings": 36,
+        "lintExit": 1,
+        "fmtRan": true,
+        "fmtChanged": 0,
+        "fmtExit": 0,
+        "lintWallMs": 16178,
+        "lintCpuMs": 42537,
+        "lintRssKiB": 728144,
+        "fmtWallMs": 3570,
+        "errors": 0,
+        "formatterFindings": 0
+      },
+      "vxc": {
+        "findings": 25,
+        "lintExit": 1,
+        "fmtRan": false,
+        "fmtChanged": 0,
+        "fmtExit": 0,
+        "lintWallMs": 478,
+        "lintCpuMs": 1651,
+        "lintRssKiB": 163328,
+        "fmtWallMs": 0,
+        "errors": 0,
+        "formatterFindings": 0
+      },
+      "classes": {
+        "exclusion-preset": 19,
+        "known": 30
+      },
+      "top": [
+        {
+          "key": "known/staticcheck",
+          "count": 30
+        },
+        {
+          "key": "exclusion-preset/errcheck",
+          "count": 19
+        }
+      ],
+      "samples": [
+        {
+          "class": "known",
+          "side": "golangci",
+          "finding": {
+            "file": "pkg/commands/image.go",
+            "line": 60,
+            "col": 14,
+            "linter": "staticcheck",
+            "rule": "QF1004",
+            "message": "QF1004: could use strings.ReplaceAll instead"
+          },
+          "detail": "would be missing-finding: v1 config: golangci-lint migrate turns on the ST and QF checks of v2 staticcheck, which the v1 config never enabled",
+          "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#v1-staticcheck-scope"
+        },
+        {
+          "class": "known",
+          "side": "golangci",
+          "finding": {
+            "file": "pkg/commands/os.go",
+            "line": 223,
+            "col": 9,
+            "linter": "staticcheck",
+            "rule": "QF1004",
+            "message": "QF1004: could use strings.ReplaceAll instead"
+          },
+          "detail": "would be missing-finding: v1 config: golangci-lint migrate turns on the ST and QF checks of v2 staticcheck, which the v1 config never enabled",
+          "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#v1-staticcheck-scope"
+        },
+        {
+          "class": "known",
+          "side": "golangci",
+          "finding": {
+            "file": "pkg/commands/ssh/ssh.go",
+            "line": 47,
+            "col": 7,
+            "linter": "staticcheck",
+            "rule": "ST1006",
+            "message": "ST1006: receiver name should be a reflection of its identity; don't use generic names such as \"this\" or \"self\""
+          },
+          "detail": "would be missing-finding: v1 config: golangci-lint migrate turns on the ST and QF checks of v2 staticcheck, which the v1 config never enabled",
+          "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#v1-staticcheck-scope"
+        },
+        {
+          "class": "exclusion-preset",
+          "side": "vxc-readthrough",
+          "finding": {
+            "file": "main.go",
+            "line": 85,
+            "col": 11,
+            "linter": "errcheck",
+            "message": "Error return value of `app.Close` is not checked"
+          },
+          "detail": "golangci-lint drops it with the exclusion preset std-error-handling"
+        },
+        {
+          "class": "exclusion-preset",
+          "side": "vxc-readthrough",
+          "finding": {
+            "file": "pkg/cheatsheet/generate.go",
+            "line": 42,
+            "col": 12,
+            "linter": "errcheck",
+            "message": "Error return value of `os.Setenv` is not checked"
+          },
+          "detail": "golangci-lint drops it with the exclusion preset std-error-handling"
+        },
+        {
+          "class": "exclusion-preset",
+          "side": "vxc-readthrough",
+          "finding": {
+            "file": "pkg/cheatsheet/validate.go",
+            "line": 23,
+            "col": 20,
+            "linter": "errcheck",
+            "message": "Error return value of `os.RemoveAll` is not checked"
+          },
+          "detail": "golangci-lint drops it with the exclusion preset std-error-handling"
+        }
+      ],
+      "gaps": [],
+      "overrides": {
+        "golangci": "golangci-lint migrate --skip-validation -c .golangci.yml; --max-issues-per-linter=0; --max-same-issues=0",
+        "vxc-readthrough": ".golangci.yml issues.max-same-issues (unset) -\u003e 0; .golangci.yml issues.max-issues-per-linter (unset) -\u003e 0"
+      },
+      "errors": []
+    },
+    {
+      "repo": "jesseduffield/lazydocker",
+      "path": "vxc-migrate",
+      "commit": "596fd59df6b088bb1e38c5bb08cd4fbf28b3ebfb",
+      "stars": 53473,
+      "configVersion": "1",
+      "goFiles": 87,
+      "verdict": "different",
+      "matched": 6,
+      "golangci": {
+        "findings": 36,
+        "lintExit": 1,
+        "fmtRan": true,
+        "fmtChanged": 0,
+        "fmtExit": 0,
+        "lintWallMs": 16178,
+        "lintCpuMs": 42537,
+        "lintRssKiB": 728144,
+        "fmtWallMs": 3570,
+        "errors": 0,
+        "formatterFindings": 0
+      },
+      "vxc": {
+        "findings": 25,
+        "lintExit": 1,
+        "fmtRan": true,
+        "fmtChanged": 0,
+        "fmtExit": 0,
+        "lintWallMs": 152,
+        "lintCpuMs": 386,
+        "lintRssKiB": 155520,
+        "fmtWallMs": 13,
+        "errors": 0,
+        "formatterFindings": 0
+      },
+      "classes": {
+        "exclusion-preset": 19,
+        "known": 30
+      },
+      "top": [
+        {
+          "key": "known/staticcheck",
+          "count": 30
+        },
+        {
+          "key": "exclusion-preset/errcheck",
+          "count": 19
+        }
+      ],
+      "samples": [
+        {
+          "class": "known",
+          "side": "golangci",
+          "finding": {
+            "file": "pkg/commands/image.go",
+            "line": 60,
+            "col": 14,
+            "linter": "staticcheck",
+            "rule": "QF1004",
+            "message": "QF1004: could use strings.ReplaceAll instead"
+          },
+          "detail": "would be missing-finding: v1 config: golangci-lint migrate turns on the ST and QF checks of v2 staticcheck, which the v1 config never enabled",
+          "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#v1-staticcheck-scope"
+        },
+        {
+          "class": "known",
+          "side": "golangci",
+          "finding": {
+            "file": "pkg/commands/os.go",
+            "line": 223,
+            "col": 9,
+            "linter": "staticcheck",
+            "rule": "QF1004",
+            "message": "QF1004: could use strings.ReplaceAll instead"
+          },
+          "detail": "would be missing-finding: v1 config: golangci-lint migrate turns on the ST and QF checks of v2 staticcheck, which the v1 config never enabled",
+          "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#v1-staticcheck-scope"
+        },
+        {
+          "class": "known",
+          "side": "golangci",
+          "finding": {
+            "file": "pkg/commands/ssh/ssh.go",
+            "line": 47,
+            "col": 7,
+            "linter": "staticcheck",
+            "rule": "ST1006",
+            "message": "ST1006: receiver name should be a reflection of its identity; don't use generic names such as \"this\" or \"self\""
+          },
+          "detail": "would be missing-finding: v1 config: golangci-lint migrate turns on the ST and QF checks of v2 staticcheck, which the v1 config never enabled",
+          "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#v1-staticcheck-scope"
+        },
+        {
+          "class": "exclusion-preset",
+          "side": "vxc-migrate",
+          "finding": {
+            "file": "main.go",
+            "line": 85,
+            "col": 11,
+            "linter": "errcheck",
+            "message": "Error return value of `app.Close` is not checked"
+          },
+          "detail": "golangci-lint drops it with the exclusion preset std-error-handling"
+        },
+        {
+          "class": "exclusion-preset",
+          "side": "vxc-migrate",
+          "finding": {
+            "file": "pkg/cheatsheet/generate.go",
+            "line": 42,
+            "col": 12,
+            "linter": "errcheck",
+            "message": "Error return value of `os.Setenv` is not checked"
+          },
+          "detail": "golangci-lint drops it with the exclusion preset std-error-handling"
+        },
+        {
+          "class": "exclusion-preset",
+          "side": "vxc-migrate",
+          "finding": {
+            "file": "pkg/cheatsheet/validate.go",
+            "line": 23,
+            "col": 20,
+            "linter": "errcheck",
+            "message": "Error return value of `os.RemoveAll` is not checked"
+          },
+          "detail": "golangci-lint drops it with the exclusion preset std-error-handling"
+        }
+      ],
+      "gaps": [
+        "vxlint migrate: gofumpt unsupported: keep running golangci-lint for it",
+        "vxlint migrate: goimports unsupported: keep running golangci-lint for it",
+        "vxc.yml: no max-same-issues or max-issues-per-linter written: golangci-lint caps at 3 per message and 50 per linter unless the config sets them, vxlint does not cap"
+      ],
+      "overrides": {
+        "golangci": "golangci-lint migrate --skip-validation -c .golangci.yml; --max-issues-per-linter=0; --max-same-issues=0",
+        "vxc-migrate": "vxc.yml: no max-same-issues or max-issues-per-linter written"
+      },
+      "errors": []
+    },
+    {
+      "repo": "TheAlgorithms/Go",
+      "path": "vxc-readthrough",
+      "commit": "5ba447ec5ff3d1213de65b92e726ee74c5d5cc19",
+      "stars": 18278,
+      "configVersion": "1",
+      "goFiles": 494,
+      "verdict": "different",
+      "matched": 0,
+      "golangci": {
+        "findings": 32,
+        "lintExit": 1,
+        "fmtRan": true,
+        "fmtChanged": 0,
+        "fmtExit": 0,
+        "lintWallMs": 10613,
+        "lintCpuMs": 17163,
+        "lintRssKiB": 340820,
+        "fmtWallMs": 1008,
+        "errors": 0,
+        "formatterFindings": 0
+      },
+      "vxc": {
+        "findings": 2,
+        "lintExit": 1,
+        "fmtRan": false,
+        "fmtChanged": 0,
+        "fmtExit": 0,
+        "lintWallMs": 61,
+        "lintCpuMs": 183,
+        "lintRssKiB": 155520,
+        "fmtWallMs": 0,
+        "errors": 0,
+        "formatterFindings": 0
+      },
+      "classes": {
+        "exclusion-preset": 2,
+        "known": 32
+      },
+      "top": [
+        {
+          "key": "known/staticcheck",
+          "count": 32
+        },
+        {
+          "key": "exclusion-preset/errcheck",
+          "count": 2
+        }
+      ],
+      "samples": [
+        {
+          "class": "known",
+          "side": "golangci",
+          "finding": {
+            "file": "conversion/binarytodecimal.go",
+            "line": 34,
+            "col": 19,
+            "linter": "staticcheck",
+            "rule": "ST1023",
+            "message": "ST1023: should omit type int from declaration; it will be inferred from the right-hand side"
+          },
+          "detail": "would be missing-finding: v1 config: golangci-lint migrate turns on the ST and QF checks of v2 staticcheck, which the v1 config never enabled",
+          "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#v1-staticcheck-scope"
+        },
+        {
+          "class": "known",
+          "side": "golangci",
+          "finding": {
+            "file": "conversion/decimaltobinary.go",
+            "line": 41,
+            "col": 13,
+            "linter": "staticcheck",
+            "rule": "ST1023",
+            "message": "ST1023: should omit type string from declaration; it will be inferred from the right-hand side"
+          },
+          "detail": "would be missing-finding: v1 config: golangci-lint migrate turns on the ST and QF checks of v2 staticcheck, which the v1 config never enabled",
+          "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#v1-staticcheck-scope"
+        },
+        {
+          "class": "known",
+          "side": "golangci",
+          "finding": {
+            "file": "dynamic/wildcardmatching.go",
+            "line": 25,
+            "col": 4,
+            "linter": "staticcheck",
+            "rule": "QF1003",
+            "message": "QF1003: could use tagged switch on p[j-1]"
+          },
+          "detail": "would be missing-finding: v1 config: golangci-lint migrate turns on the ST and QF checks of v2 staticcheck, which the v1 config never enabled",
+          "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#v1-staticcheck-scope"
+        },
+        {
+          "class": "exclusion-preset",
+          "side": "vxc-readthrough",
+          "finding": {
+            "file": "math/matrix/string_test.go",
+            "line": 32,
+            "col": 9,
+            "linter": "errcheck",
+            "message": "Error return value of `w.Close` is not checked"
+          },
+          "detail": "golangci-lint drops it with the exclusion preset std-error-handling"
+        },
+        {
+          "class": "exclusion-preset",
+          "side": "vxc-readthrough",
+          "finding": {
+            "file": "math/matrix/string_test.go",
+            "line": 67,
+            "col": 9,
+            "linter": "errcheck",
+            "message": "Error return value of `w.Close` is not checked"
+          },
+          "detail": "golangci-lint drops it with the exclusion preset std-error-handling"
+        }
+      ],
+      "gaps": [],
+      "overrides": {
+        "golangci": "golangci-lint migrate --skip-validation -c .golangci.yml; --max-issues-per-linter=0; --max-same-issues=0",
+        "vxc-readthrough": ".golangci.yml issues.max-same-issues (unset) -\u003e 0; .golangci.yml issues.max-issues-per-linter (unset) -\u003e 0"
+      },
+      "errors": []
+    },
+    {
+      "repo": "TheAlgorithms/Go",
+      "path": "vxc-migrate",
+      "commit": "5ba447ec5ff3d1213de65b92e726ee74c5d5cc19",
+      "stars": 18278,
+      "configVersion": "1",
+      "goFiles": 494,
+      "verdict": "different",
+      "matched": 0,
+      "golangci": {
+        "findings": 32,
+        "lintExit": 1,
+        "fmtRan": true,
+        "fmtChanged": 0,
+        "fmtExit": 0,
+        "lintWallMs": 10613,
+        "lintCpuMs": 17163,
+        "lintRssKiB": 340820,
+        "fmtWallMs": 1008,
+        "errors": 0,
+        "formatterFindings": 0
+      },
+      "vxc": {
+        "findings": 2,
+        "lintExit": 1,
+        "fmtRan": true,
+        "fmtChanged": 0,
+        "fmtExit": 2,
+        "lintWallMs": 49,
+        "lintCpuMs": 180,
+        "lintRssKiB": 155520,
+        "fmtWallMs": 2,
+        "errors": 1,
+        "formatterFindings": 0
+      },
+      "classes": {
+        "exclusion-preset": 2,
+        "exit-code": 2,
+        "known": 32
+      },
+      "top": [
+        {
+          "key": "known/staticcheck",
+          "count": 32
+        },
+        {
+          "key": "exclusion-preset/errcheck",
+          "count": 2
+        },
+        {
+          "key": "exit-code/exit",
+          "count": 2
+        }
+      ],
+      "samples": [
+        {
+          "class": "known",
+          "side": "golangci",
+          "finding": {
+            "file": "conversion/binarytodecimal.go",
+            "line": 34,
+            "col": 19,
+            "linter": "staticcheck",
+            "rule": "ST1023",
+            "message": "ST1023: should omit type int from declaration; it will be inferred from the right-hand side"
+          },
+          "detail": "would be missing-finding: v1 config: golangci-lint migrate turns on the ST and QF checks of v2 staticcheck, which the v1 config never enabled",
+          "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#v1-staticcheck-scope"
+        },
+        {
+          "class": "known",
+          "side": "golangci",
+          "finding": {
+            "file": "conversion/decimaltobinary.go",
+            "line": 41,
+            "col": 13,
+            "linter": "staticcheck",
+            "rule": "ST1023",
+            "message": "ST1023: should omit type string from declaration; it will be inferred from the right-hand side"
+          },
+          "detail": "would be missing-finding: v1 config: golangci-lint migrate turns on the ST and QF checks of v2 staticcheck, which the v1 config never enabled",
+          "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#v1-staticcheck-scope"
+        },
+        {
+          "class": "known",
+          "side": "golangci",
+          "finding": {
+            "file": "dynamic/wildcardmatching.go",
+            "line": 25,
+            "col": 4,
+            "linter": "staticcheck",
+            "rule": "QF1003",
+            "message": "QF1003: could use tagged switch on p[j-1]"
+          },
+          "detail": "would be missing-finding: v1 config: golangci-lint migrate turns on the ST and QF checks of v2 staticcheck, which the v1 config never enabled",
+          "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#v1-staticcheck-scope"
+        },
+        {
+          "class": "exclusion-preset",
+          "side": "vxc-migrate",
+          "finding": {
+            "file": "math/matrix/string_test.go",
+            "line": 32,
+            "col": 9,
+            "linter": "errcheck",
+            "message": "Error return value of `w.Close` is not checked"
+          },
+          "detail": "golangci-lint drops it with the exclusion preset std-error-handling"
+        },
+        {
+          "class": "exclusion-preset",
+          "side": "vxc-migrate",
+          "finding": {
+            "file": "math/matrix/string_test.go",
+            "line": 67,
+            "col": 9,
+            "linter": "errcheck",
+            "message": "Error return value of `w.Close` is not checked"
+          },
+          "detail": "golangci-lint drops it with the exclusion preset std-error-handling"
+        },
+        {
+          "class": "exit-code",
+          "side": "both",
+          "detail": "vxc-migrate failed: fmt exited 2 "
+        },
+        {
+          "class": "exit-code",
+          "side": "both",
+          "detail": "fmt exit 0 (golangci-lint fmt) vs 2 (vxfmt)"
+        }
+      ],
+      "gaps": [
+        "vxc.yml: no max-same-issues or max-issues-per-linter written: golangci-lint caps at 3 per message and 50 per linter unless the config sets them, vxlint does not cap"
+      ],
+      "overrides": {
+        "golangci": "golangci-lint migrate --skip-validation -c .golangci.yml; --max-issues-per-linter=0; --max-same-issues=0",
+        "vxc-migrate": "vxc.yml: no max-same-issues or max-issues-per-linter written"
+      },
+      "errors": [
+        "vxc-migrate: vxfmt migrate: exited 1 "
+      ]
+    },
+    {
+      "repo": "robertkrimen/otto",
+      "path": "vxc-readthrough",
+      "commit": "c96866b0bbd17b9b3d06a06984c546bf6715b4b7",
+      "stars": 8464,
+      "configVersion": "1",
+      "goFiles": 135,
+      "verdict": "different",
+      "matched": 410,
+      "golangci": {
+        "findings": 2265,
+        "lintExit": 1,
+        "fmtRan": true,
+        "fmtChanged": 1,
+        "fmtExit": 0,
+        "lintWallMs": 51760,
+        "lintCpuMs": 124913,
+        "lintRssKiB": 781056,
+        "fmtWallMs": 6504,
+        "errors": 0,
+        "formatterFindings": 1
+      },
+      "vxc": {
+        "findings": 592,
+        "lintExit": 1,
+        "fmtRan": false,
+        "fmtChanged": 0,
+        "fmtExit": 0,
+        "lintWallMs": 108,
+        "lintCpuMs": 401,
+        "lintRssKiB": 155520,
+        "fmtWallMs": 0,
+        "errors": 0,
+        "formatterFindings": 0
+      },
+      "classes": {
+        "extra-finding": 10,
+        "formatter": 1,
+        "generated-file": 172,
+        "known": 5,
+        "missing-finding": 1850
+      },
+      "top": [
+        {
+          "key": "missing-finding/wsl_v5",
+          "count": 1651
+        },
+        {
+          "key": "missing-finding/exhaustruct_v5",
+          "count": 194
+        },
+        {
+          "key": "generated-file/goconst",
+          "count": 172
+        },
+        {
+          "key": "extra-finding/goconst",
+          "count": 5
+        },
+        {
+          "key": "known/staticcheck",
+          "count": 5
+        },
+        {
+          "key": "missing-finding/goconst",
+          "count": 5
+        },
+        {
+          "key": "extra-finding/nolintlint",
+          "count": 4
+        },
+        {
+          "key": "extra-finding/modernize",
+          "count": 1
+        }
+      ],
+      "samples": [
+        {
+          "class": "missing-finding",
+          "side": "golangci",
+          "finding": {
+            "file": "ast/comments.go",
+            "line": 111,
+            "col": 15,
+            "linter": "exhaustruct_v5",
+            "message": "ast.Comments is missing fields Comments, Current, future, wasLineBreak, primary, afterBlock"
+          }
+        },
+        {
+          "class": "missing-finding",
+          "side": "golangci",
+          "finding": {
+            "file": "ast/comments.go",
+            "line": 183,
+            "col": 2,
+            "linter": "wsl_v5",
+            "message": "missing whitespace above this line (invalid statement above range)"
+          }
+        },
+        {
+          "class": "missing-finding",
+          "side": "golangci",
+          "finding": {
+            "file": "ast/comments.go",
+            "line": 197,
+            "col": 2,
+            "linter": "wsl_v5",
+            "message": "missing whitespace above this line (invalid statement above assign)"
+          }
+        },
+        {
+          "class": "known",
+          "side": "golangci",
+          "finding": {
+            "file": "cmpl_evaluate_statement.go",
+            "line": 393,
+            "col": 3,
+            "linter": "staticcheck",
+            "rule": "QF1006",
+            "message": "QF1006: could lift into loop condition"
+          },
+          "detail": "would be missing-finding: v1 config with enable-all, so stylecheck is on and ST findings must match: golangci-lint migrate turns on only the QF checks, which v1 never had",
+          "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#v1-staticcheck-scope"
+        },
+        {
+          "class": "known",
+          "side": "golangci",
+          "finding": {
+            "file": "parser/expression.go",
+            "line": 980,
+            "col": 4,
+            "linter": "staticcheck",
+            "rule": "QF1006",
+            "message": "QF1006: could lift into loop condition"
+          },
+          "detail": "would be missing-finding: v1 config with enable-all, so stylecheck is on and ST findings must match: golangci-lint migrate turns on only the QF checks, which v1 never had",
+          "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#v1-staticcheck-scope"
+        },
+        {
+          "class": "known",
+          "side": "golangci",
+          "finding": {
+            "file": "parser/statement.go",
+            "line": 476,
+            "col": 3,
+            "linter": "staticcheck",
+            "rule": "QF1006",
+            "message": "QF1006: could lift into loop condition"
+          },
+          "detail": "would be missing-finding: v1 config with enable-all, so stylecheck is on and ST findings must match: golangci-lint migrate turns on only the QF checks, which v1 never had",
+          "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#v1-staticcheck-scope"
+        },
+        {
+          "class": "generated-file",
+          "side": "vxc-readthrough",
+          "finding": {
+            "file": "inline.go",
+            "line": 34,
+            "col": 3,
+            "linter": "goconst",
+            "message": "string `hasOwnProperty` has 4 occurrences, make it a constant",
+            "generated": true
+          },
+          "detail": "in a generated file"
+        },
+        {
+          "class": "generated-file",
+          "side": "vxc-readthrough",
+          "finding": {
+            "file": "inline.go",
+            "line": 71,
+            "col": 3,
+            "linter": "goconst",
+            "message": "string `isPrototypeOf` has 4 occurrences, make it a constant",
+            "generated": true
+          },
+          "detail": "in a generated file"
+        },
+        {
+          "class": "generated-file",
+          "side": "vxc-readthrough",
+          "finding": {
+            "file": "inline.go",
+            "line": 108,
+            "col": 3,
+            "linter": "goconst",
+            "message": "string `propertyIsEnumerable` has 4 occurrences, make it a constant",
+            "generated": true
+          },
+          "detail": "in a generated file"
+        },
+        {
+          "class": "extra-finding",
+          "side": "vxc-readthrough",
+          "finding": {
+            "file": "issue_test.go",
+            "line": 52,
+            "col": 4,
+            "linter": "goconst",
+            "message": "string `string` has 4 occurrences, make it a constant"
+          }
+        },
+        {
+          "class": "extra-finding",
+          "side": "vxc-readthrough",
+          "finding": {
+            "file": "issue_test.go",
+            "line": 79,
+            "col": 7,
+            "linter": "goconst",
+            "message": "string `jkl` has 8 occurrences, make it a constant"
+          }
+        },
+        {
+          "class": "extra-finding",
+          "side": "vxc-readthrough",
+          "finding": {
+            "file": "object.go",
+            "line": 79,
+            "col": 29,
+            "linter": "goconst",
+            "message": "string `valueOf` has 22 occurrences, make it a constant"
+          }
+        },
+        {
+          "class": "formatter",
+          "side": "golangci",
+          "finding": {
+            "file": "parser/comments_test.go",
+            "line": 62,
+            "col": 1,
+            "linter": "gofumpt",
+            "message": "File is not properly formatted"
+          },
+          "detail": "golangci-lint run reports this file unformatted, vxlint does not"
+        }
+      ],
+      "gaps": [],
+      "overrides": {
+        "golangci": "golangci-lint migrate --skip-validation -c .golangci.yml; --max-issues-per-linter=0; --max-same-issues=0",
+        "vxc-readthrough": ".golangci.yml issues.max-issues-per-linter (unset) -\u003e 0"
+      },
+      "errors": []
+    },
+    {
+      "repo": "robertkrimen/otto",
+      "path": "vxc-migrate",
+      "commit": "c96866b0bbd17b9b3d06a06984c546bf6715b4b7",
+      "stars": 8464,
+      "configVersion": "1",
+      "goFiles": 135,
+      "verdict": "different",
+      "matched": 410,
+      "golangci": {
+        "findings": 2265,
+        "lintExit": 1,
+        "fmtRan": true,
+        "fmtChanged": 1,
+        "fmtExit": 0,
+        "lintWallMs": 51760,
+        "lintCpuMs": 124913,
+        "lintRssKiB": 781056,
+        "fmtWallMs": 6504,
+        "errors": 0,
+        "formatterFindings": 1
+      },
+      "vxc": {
+        "findings": 592,
+        "lintExit": 1,
+        "fmtRan": true,
+        "fmtChanged": 0,
+        "fmtExit": 2,
+        "lintWallMs": 65,
+        "lintCpuMs": 336,
+        "lintRssKiB": 155520,
+        "fmtWallMs": 7,
+        "errors": 1,
+        "formatterFindings": 0
+      },
+      "classes": {
+        "exit-code": 2,
+        "extra-finding": 10,
+        "formatter": 1,
+        "generated-file": 172,
+        "known": 5,
+        "missing-finding": 5,
+        "missing-linter": 1845
+      },
+      "top": [
+        {
+          "key": "missing-linter/wsl_v5",
+          "count": 1651
+        },
+        {
+          "key": "missing-linter/exhaustruct_v5",
+          "count": 194
+        },
+        {
+          "key": "generated-file/goconst",
+          "count": 172
+        },
+        {
+          "key": "extra-finding/goconst",
+          "count": 5
+        },
+        {
+          "key": "known/staticcheck",
+          "count": 5
+        },
+        {
+          "key": "missing-finding/goconst",
+          "count": 5
+        },
+        {
+          "key": "extra-finding/forbidigo",
+          "count": 4
+        },
+        {
+          "key": "exit-code/exit",
+          "count": 2
+        }
+      ],
+      "samples": [
+        {
+          "class": "missing-linter",
+          "side": "golangci",
+          "finding": {
+            "file": "ast/comments.go",
+            "line": 111,
+            "col": 15,
+            "linter": "exhaustruct_v5",
+            "message": "ast.Comments is missing fields Comments, Current, future, wasLineBreak, primary, afterBlock"
+          },
+          "detail": "vxc migrate did not port exhaustruct_v5"
+        },
+        {
+          "class": "missing-linter",
+          "side": "golangci",
+          "finding": {
+            "file": "ast/comments.go",
+            "line": 183,
+            "col": 2,
+            "linter": "wsl_v5",
+            "message": "missing whitespace above this line (invalid statement above range)"
+          },
+          "detail": "vxc migrate did not port wsl_v5"
+        },
+        {
+          "class": "missing-linter",
+          "side": "golangci",
+          "finding": {
+            "file": "ast/comments.go",
+            "line": 197,
+            "col": 2,
+            "linter": "wsl_v5",
+            "message": "missing whitespace above this line (invalid statement above assign)"
+          },
+          "detail": "vxc migrate did not port wsl_v5"
+        },
+        {
+          "class": "known",
+          "side": "golangci",
+          "finding": {
+            "file": "cmpl_evaluate_statement.go",
+            "line": 393,
+            "col": 3,
+            "linter": "staticcheck",
+            "rule": "QF1006",
+            "message": "QF1006: could lift into loop condition"
+          },
+          "detail": "would be missing-finding: v1 config with enable-all, so stylecheck is on and ST findings must match: golangci-lint migrate turns on only the QF checks, which v1 never had",
+          "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#v1-staticcheck-scope"
+        },
+        {
+          "class": "missing-finding",
+          "side": "golangci",
+          "finding": {
+            "file": "issue_test.go",
+            "line": 52,
+            "col": 14,
+            "linter": "goconst",
+            "message": "string `Xyzzy` has 7 occurrences, make it a constant"
+          }
+        },
+        {
+          "class": "missing-finding",
+          "side": "golangci",
+          "finding": {
+            "file": "issue_test.go",
+            "line": 79,
+            "col": 14,
+            "linter": "goconst",
+            "message": "string `Nothing happens.` has 10 occurrences, make it a constant"
+          }
+        },
+        {
+          "class": "missing-finding",
+          "side": "golangci",
+          "finding": {
+            "file": "object.go",
+            "line": 79,
+            "col": 40,
+            "linter": "goconst",
+            "message": "string `toString` has 17 occurrences, but such constant `methodToString` already exists"
+          }
+        },
+        {
+          "class": "known",
+          "side": "golangci",
+          "finding": {
+            "file": "parser/expression.go",
+            "line": 980,
+            "col": 4,
+            "linter": "staticcheck",
+            "rule": "QF1006",
+            "message": "QF1006: could lift into loop condition"
+          },
+          "detail": "would be missing-finding: v1 config with enable-all, so stylecheck is on and ST findings must match: golangci-lint migrate turns on only the QF checks, which v1 never had",
+          "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#v1-staticcheck-scope"
+        },
+        {
+          "class": "known",
+          "side": "golangci",
+          "finding": {
+            "file": "parser/statement.go",
+            "line": 476,
+            "col": 3,
+            "linter": "staticcheck",
+            "rule": "QF1006",
+            "message": "QF1006: could lift into loop condition"
+          },
+          "detail": "would be missing-finding: v1 config with enable-all, so stylecheck is on and ST findings must match: golangci-lint migrate turns on only the QF checks, which v1 never had",
+          "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#v1-staticcheck-scope"
+        },
+        {
+          "class": "generated-file",
+          "side": "vxc-migrate",
+          "finding": {
+            "file": "inline.go",
+            "line": 34,
+            "col": 3,
+            "linter": "goconst",
+            "message": "string `hasOwnProperty` has 4 occurrences, make it a constant",
+            "generated": true
+          },
+          "detail": "in a generated file"
+        },
+        {
+          "class": "generated-file",
+          "side": "vxc-migrate",
+          "finding": {
+            "file": "inline.go",
+            "line": 71,
+            "col": 3,
+            "linter": "goconst",
+            "message": "string `isPrototypeOf` has 4 occurrences, make it a constant",
+            "generated": true
+          },
+          "detail": "in a generated file"
+        },
+        {
+          "class": "generated-file",
+          "side": "vxc-migrate",
+          "finding": {
+            "file": "inline.go",
+            "line": 108,
+            "col": 3,
+            "linter": "goconst",
+            "message": "string `propertyIsEnumerable` has 4 occurrences, make it a constant",
+            "generated": true
+          },
+          "detail": "in a generated file"
+        },
+        {
+          "class": "extra-finding",
+          "side": "vxc-migrate",
+          "finding": {
+            "file": "issue_test.go",
+            "line": 52,
+            "col": 4,
+            "linter": "goconst",
+            "message": "string `string` has 4 occurrences, make it a constant"
+          }
+        },
+        {
+          "class": "extra-finding",
+          "side": "vxc-migrate",
+          "finding": {
+            "file": "issue_test.go",
+            "line": 79,
+            "col": 7,
+            "linter": "goconst",
+            "message": "string `jkl` has 8 occurrences, make it a constant"
+          }
+        },
+        {
+          "class": "extra-finding",
+          "side": "vxc-migrate",
+          "finding": {
+            "file": "object.go",
+            "line": 79,
+            "col": 29,
+            "linter": "goconst",
+            "message": "string `valueOf` has 22 occurrences, make it a constant"
+          }
+        },
+        {
+          "class": "formatter",
+          "side": "both",
+          "file": "parser/comments_test.go",
+          "detail": "golangci-lint fmt changes it, vxfmt does not"
+        },
+        {
+          "class": "exit-code",
+          "side": "both",
+          "detail": "vxc-migrate failed: fmt exited 2 "
+        },
+        {
+          "class": "exit-code",
+          "side": "both",
+          "detail": "fmt exit 0 (golangci-lint fmt) vs 2 (vxfmt)"
+        }
+      ],
+      "gaps": [
+        "vxlint migrate: (every other linter) unsupported: enable-all or default all turns on linters vxlint does not have",
+        "vxlint migrate: issues.exclude unsupported: message filters are not migrated",
+        "golangci-lint run reports 1 unformatted files as findings; with vxc.yml the formatters move to fmt: and vxlint reports none (the fmt comparison covers them)"
+      ],
+      "overrides": {
+        "golangci": "golangci-lint migrate --skip-validation -c .golangci.yml; --max-issues-per-linter=0; --max-same-issues=0",
+        "vxc-migrate": "vxc.yml max-same-issues 0 (kept)"
+      },
+      "errors": [
+        "vxc-migrate: vxfmt migrate: exited 1 "
+      ]
+    },
+    {
+      "repo": "99designs/aws-vault",
+      "path": "vxc-readthrough",
+      "commit": "74e2f7ac256f4da1efbc8a48a4c0c364e454acd4",
+      "stars": 8994,
+      "configVersion": "1",
+      "goFiles": 55,
+      "verdict": "different",
+      "matched": 0,
+      "golangci": {
+        "findings": 198,
+        "lintExit": 1,
+        "fmtRan": true,
+        "fmtChanged": 0,
+        "fmtExit": 0,
+        "lintWallMs": 14759,
+        "lintCpuMs": 44006,
+        "lintRssKiB": 746536,
+        "fmtWallMs": 4219,
+        "errors": 0,
+        "formatterFindings": 0
+      },
+      "vxc": {
+        "findings": 0,
+        "lintExit": 3,
+        "fmtRan": false,
+        "fmtChanged": 0,
+        "fmtExit": 0,
+        "lintWallMs": 152,
+        "lintCpuMs": 350,
+        "lintRssKiB": 155520,
+        "fmtWallMs": 0,
+        "errors": 2,
+        "formatterFindings": 0
+      },
+      "classes": {
+        "depguard-default": 114,
+        "exit-code": 2,
+        "known": 51,
+        "missing-finding": 33
+      },
+      "top": [
+        {
+          "key": "depguard-default/depguard",
+          "count": 114
+        },
+        {
+          "key": "known/staticcheck",
+          "count": 51
+        },
+        {
+          "key": "missing-finding/revive",
+          "count": 17
+        },
+        {
+          "key": "missing-finding/noctx",
+          "count": 13
+        },
+        {
+          "key": "missing-finding/prealloc",
+          "count": 3
+        },
+        {
+          "key": "exit-code/exit",
+          "count": 2
+        }
+      ],
+      "samples": [
+        {
+          "class": "depguard-default",
+          "side": "golangci",
+          "finding": {
+            "file": "cli/add.go",
+            "line": 8,
+            "col": 2,
+            "linter": "depguard",
+            "message": "import 'github.com/99designs/aws-vault/v7/prompt' is not allowed from list 'Main'"
+          },
+          "detail": "golangci-lint's depguard applies its default Main list when the config has no depguard rules"
+        },
+        {
+          "class": "depguard-default",
+          "side": "golangci",
+          "finding": {
+            "file": "cli/add.go",
+            "line": 9,
+            "col": 2,
+            "linter": "depguard",
+            "message": "import 'github.com/99designs/aws-vault/v7/vault' is not allowed from list 'Main'"
+          },
+          "detail": "golangci-lint's depguard applies its default Main list when the config has no depguard rules"
+        },
+        {
+          "class": "depguard-default",
+          "side": "golangci",
+          "finding": {
+            "file": "cli/add.go",
+            "line": 10,
+            "col": 2,
+            "linter": "depguard",
+            "message": "import 'github.com/99designs/keyring' is not allowed from list 'Main'"
+          },
+          "detail": "golangci-lint's depguard applies its default Main list when the config has no depguard rules"
+        },
+        {
+          "class": "missing-finding",
+          "side": "golangci",
+          "finding": {
+            "file": "cli/add.go",
+            "line": 37,
+            "col": 18,
+            "linter": "revive",
+            "rule": "unused-parameter",
+            "message": "unused-parameter: parameter 'c' seems to be unused, consider removing or renaming it as _"
+          }
+        },
+        {
+          "class": "known",
+          "side": "golangci",
+          "finding": {
+            "file": "cli/add.go",
+            "line": 57,
+            "col": 10,
+            "linter": "staticcheck",
+            "rule": "ST1005",
+            "message": "ST1005: error strings should not be capitalized"
+          },
+          "detail": "would be missing-finding: v1 config: golangci-lint migrate turns on the ST and QF checks of v2 staticcheck, which the v1 config never enabled",
+          "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#v1-staticcheck-scope"
+        },
+        {
+          "class": "known",
+          "side": "golangci",
+          "finding": {
+            "file": "cli/add.go",
+            "line": 63,
+            "col": 11,
+            "linter": "staticcheck",
+            "rule": "ST1005",
+            "message": "ST1005: error strings should not be capitalized"
+          },
+          "detail": "would be missing-finding: v1 config: golangci-lint migrate turns on the ST and QF checks of v2 staticcheck, which the v1 config never enabled",
+          "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#v1-staticcheck-scope"
+        },
+        {
+          "class": "known",
+          "side": "golangci",
+          "finding": {
+            "file": "cli/add.go",
+            "line": 66,
+            "col": 11,
+            "linter": "staticcheck",
+            "rule": "ST1005",
+            "message": "ST1005: error strings should not be capitalized"
+          },
+          "detail": "would be missing-finding: v1 config: golangci-lint migrate turns on the ST and QF checks of v2 staticcheck, which the v1 config never enabled",
+          "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#v1-staticcheck-scope"
+        },
+        {
+          "class": "missing-finding",
+          "side": "golangci",
+          "finding": {
+            "file": "cli/clear.go",
+            "line": 24,
+            "col": 18,
+            "linter": "revive",
+            "rule": "unused-parameter",
+            "message": "unused-parameter: parameter 'c' seems to be unused, consider removing or renaming it as _"
+          }
+        },
+        {
+          "class": "missing-finding",
+          "side": "golangci",
+          "finding": {
+            "file": "cli/exec.go",
+            "line": 121,
+            "col": 18,
+            "linter": "revive",
+            "rule": "unused-parameter",
+            "message": "unused-parameter: parameter 'c' seems to be unused, consider removing or renaming it as _"
+          }
+        },
+        {
+          "class": "exit-code",
+          "side": "both",
+          "detail": "vxc-readthrough failed: lint exited 3 "
+        },
+        {
+          "class": "exit-code",
+          "side": "both",
+          "detail": "lint exit 1 (golangci-lint) vs 3 (vxlint); vxc-readthrough: Error: unknown linters: 'exportloopref', run 'golangci-lint help linters' to see the list of supported linters"
+        }
+      ],
+      "gaps": [],
+      "overrides": {
+        "golangci": "golangci-lint migrate --skip-validation -c .golangci.yml; --max-issues-per-linter=0; --max-same-issues=0",
+        "vxc-readthrough": ".golangci.yml issues.max-same-issues (unset) -\u003e 0; .golangci.yml issues.max-issues-per-linter (unset) -\u003e 0"
+      },
+      "errors": [
+        "vxc-readthrough: Error: unknown linters: 'exportloopref', run 'golangci-lint help linters' to see the list of supported linters",
+        "vxc-readthrough: The command is terminated due to an error: unknown linters: 'exportloopref', run 'golangci-lint help linters' to see the list of supported linters"
+      ]
+    },
+    {
+      "repo": "99designs/aws-vault",
+      "path": "vxc-migrate",
+      "commit": "74e2f7ac256f4da1efbc8a48a4c0c364e454acd4",
+      "stars": 8994,
+      "configVersion": "1",
+      "goFiles": 55,
+      "verdict": "different",
+      "matched": 33,
+      "golangci": {
+        "findings": 198,
+        "lintExit": 1,
+        "fmtRan": true,
+        "fmtChanged": 0,
+        "fmtExit": 0,
+        "lintWallMs": 14759,
+        "lintCpuMs": 44006,
+        "lintRssKiB": 746536,
+        "fmtWallMs": 4219,
+        "errors": 0,
+        "formatterFindings": 0
+      },
+      "vxc": {
+        "findings": 97,
+        "lintExit": 1,
+        "fmtRan": true,
+        "fmtChanged": 0,
+        "fmtExit": 0,
+        "lintWallMs": 33,
+        "lintCpuMs": 110,
+        "lintRssKiB": 155520,
+        "fmtWallMs": 4,
+        "errors": 0,
+        "formatterFindings": 0
+      },
+      "classes": {
+        "depguard-default": 114,
+        "exclusion-preset": 57,
+        "extra-finding": 7,
+        "known": 51
+      },
+      "top": [
+        {
+          "key": "depguard-default/depguard",
+          "count": 114
+        },
+        {
+          "key": "exclusion-preset/errcheck",
+          "count": 57
+        },
+        {
+          "key": "known/staticcheck",
+          "count": 51
+        },
+        {
+          "key": "extra-finding/contextcheck",
+          "count": 7
+        }
+      ],
+      "samples": [
+        {
+          "class": "depguard-default",
+          "side": "golangci",
+          "finding": {
+            "file": "cli/add.go",
+            "line": 8,
+            "col": 2,
+            "linter": "depguard",
+            "message": "import 'github.com/99designs/aws-vault/v7/prompt' is not allowed from list 'Main'"
+          },
+          "detail": "golangci-lint's depguard applies its default Main list when the config has no depguard rules"
+        },
+        {
+          "class": "depguard-default",
+          "side": "golangci",
+          "finding": {
+            "file": "cli/add.go",
+            "line": 9,
+            "col": 2,
+            "linter": "depguard",
+            "message": "import 'github.com/99designs/aws-vault/v7/vault' is not allowed from list 'Main'"
+          },
+          "detail": "golangci-lint's depguard applies its default Main list when the config has no depguard rules"
+        },
+        {
+          "class": "depguard-default",
+          "side": "golangci",
+          "finding": {
+            "file": "cli/add.go",
+            "line": 10,
+            "col": 2,
+            "linter": "depguard",
+            "message": "import 'github.com/99designs/keyring' is not allowed from list 'Main'"
+          },
+          "detail": "golangci-lint's depguard applies its default Main list when the config has no depguard rules"
+        },
+        {
+          "class": "known",
+          "side": "golangci",
+          "finding": {
+            "file": "cli/add.go",
+            "line": 57,
+            "col": 10,
+            "linter": "staticcheck",
+            "rule": "ST1005",
+            "message": "ST1005: error strings should not be capitalized"
+          },
+          "detail": "would be missing-finding: v1 config: golangci-lint migrate turns on the ST and QF checks of v2 staticcheck, which the v1 config never enabled",
+          "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#v1-staticcheck-scope"
+        },
+        {
+          "class": "known",
+          "side": "golangci",
+          "finding": {
+            "file": "cli/add.go",
+            "line": 63,
+            "col": 11,
+            "linter": "staticcheck",
+            "rule": "ST1005",
+            "message": "ST1005: error strings should not be capitalized"
+          },
+          "detail": "would be missing-finding: v1 config: golangci-lint migrate turns on the ST and QF checks of v2 staticcheck, which the v1 config never enabled",
+          "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#v1-staticcheck-scope"
+        },
+        {
+          "class": "known",
+          "side": "golangci",
+          "finding": {
+            "file": "cli/add.go",
+            "line": 66,
+            "col": 11,
+            "linter": "staticcheck",
+            "rule": "ST1005",
+            "message": "ST1005: error strings should not be capitalized"
+          },
+          "detail": "would be missing-finding: v1 config: golangci-lint migrate turns on the ST and QF checks of v2 staticcheck, which the v1 config never enabled",
+          "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#v1-staticcheck-scope"
+        },
+        {
+          "class": "exclusion-preset",
+          "side": "vxc-migrate",
+          "finding": {
+            "file": "cli/add_test.go",
+            "line": 15,
+            "col": 17,
+            "linter": "errcheck",
+            "message": "Error return value of `os.Remove` is not checked"
+          },
+          "detail": "golangci-lint drops it with the exclusion preset std-error-handling"
+        },
+        {
+          "class": "exclusion-preset",
+          "side": "vxc-migrate",
+          "finding": {
+            "file": "cli/add_test.go",
+            "line": 17,
+            "col": 11,
+            "linter": "errcheck",
+            "message": "Error return value of `os.Setenv` is not checked"
+          },
+          "detail": "golangci-lint drops it with the exclusion preset std-error-handling"
+        },
+        {
+          "class": "exclusion-preset",
+          "side": "vxc-migrate",
+          "finding": {
+            "file": "cli/add_test.go",
+            "line": 18,
+            "col": 11,
+            "linter": "errcheck",
+            "message": "Error return value of `os.Setenv` is not checked"
+          },
+          "detail": "golangci-lint drops it with the exclusion preset std-error-handling"
+        },
+        {
+          "class": "extra-finding",
+          "side": "vxc-migrate",
+          "finding": {
+            "file": "cli/login.go",
+            "line": 122,
+            "col": 40,
+            "linter": "contextcheck",
+            "message": "Function `getCredsProvider-\u003eGetProviderForProfile-\u003egetSourceCredWithSession-\u003eNewAssumeRoleProvider-\u003eNewFromConfig-\u003eresolveUseDualStackEndpoint` should pass the context parameter"
+          }
+        },
+        {
+          "class": "extra-finding",
+          "side": "vxc-migrate",
+          "finding": {
+            "file": "cli/login.go",
+            "line": 210,
+            "col": 29,
+            "linter": "contextcheck",
+            "message": "Function `NewFromConfig-\u003eresolveUseDualStackEndpoint` should pass the context parameter"
+          }
+        },
+        {
+          "class": "extra-finding",
+          "side": "vxc-migrate",
+          "finding": {
+            "file": "cli/login.go",
+            "line": 273,
+            "col": 36,
+            "linter": "contextcheck",
+            "message": "Function `Do-\u003edo-\u003esend-\u003esend-\u003esetRequestCancel` should pass the context parameter"
+          }
+        }
+      ],
+      "gaps": [
+        "vxlint migrate: exportloopref unsupported: keep running golangci-lint for it",
+        "vxlint migrate: gofmt unsupported: keep running golangci-lint for it",
+        "vxlint migrate: goimports unsupported: keep running golangci-lint for it",
+        "vxc.yml: no max-same-issues or max-issues-per-linter written: golangci-lint caps at 3 per message and 50 per linter unless the config sets them, vxlint does not cap"
+      ],
+      "overrides": {
+        "golangci": "golangci-lint migrate --skip-validation -c .golangci.yml; --max-issues-per-linter=0; --max-same-issues=0",
+        "vxc-migrate": "vxc.yml: no max-same-issues or max-issues-per-linter written"
+      },
+      "errors": []
+    },
+    {
+      "repo": "segmentio/kafka-go",
+      "path": "vxc-readthrough",
+      "commit": "2e0b3968aa51b16beb4e221876499a6ff816cd91",
+      "stars": 8644,
+      "configVersion": "1",
+      "goFiles": 269,
+      "verdict": "different",
+      "matched": 28,
+      "golangci": {
+        "findings": 52,
+        "lintExit": 1,
+        "fmtRan": true,
+        "fmtChanged": 6,
+        "fmtExit": 0,
+        "lintWallMs": 21352,
+        "lintCpuMs": 39652,
+        "lintRssKiB": 562176,
+        "fmtWallMs": 15449,
+        "errors": 0,
+        "formatterFindings": 4
+      },
+      "vxc": {
+        "findings": 40,
+        "lintExit": 1,
+        "fmtRan": false,
+        "fmtChanged": 0,
+        "fmtExit": 0,
+        "lintWallMs": 323,
+        "lintCpuMs": 1128,
+        "lintRssKiB": 166132,
+        "fmtWallMs": 0,
+        "errors": 0,
+        "formatterFindings": 4
+      },
+      "classes": {
+        "extra-finding": 12,
+        "known": 8,
+        "missing-finding": 16
+      },
+      "top": [
+        {
+          "key": "extra-finding/govet",
+          "count": 12
+        },
+        {
+          "key": "missing-finding/govet",
+          "count": 12
+        },
+        {
+          "key": "known/staticcheck",
+          "count": 8
+        },
+        {
+          "key": "missing-finding/staticcheck",
+          "count": 4
+        }
+      ],
+      "samples": [
+        {
+          "class": "known",
+          "side": "golangci",
+          "finding": {
+            "file": "builder_test.go",
+            "line": 233,
+            "col": 6,
+            "linter": "staticcheck",
+            "rule": "QF1008",
+            "message": "QF1008: could remove embedded field \"writeBuffer\" from selector"
+          },
+          "detail": "would be missing-finding: v1 config: golangci-lint migrate turns on the ST and QF checks of v2 staticcheck, which the v1 config never enabled",
+          "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#v1-staticcheck-scope"
+        },
+        {
+          "class": "missing-finding",
+          "side": "golangci",
+          "finding": {
+            "file": "compress/compress_test.go",
+            "line": 304,
+            "col": 25,
+            "linter": "govet",
+            "rule": "inline",
+            "message": "inline: cannot inline call to ioutil.NopCloser (declared using go1.27.0) into a file using go1.23.0"
+          }
+        },
+        {
+          "class": "missing-finding",
+          "side": "golangci",
+          "finding": {
+            "file": "compress/compress_test.go",
+            "line": 353,
+            "col": 32,
+            "linter": "govet",
+            "rule": "inline",
+            "message": "inline: cannot inline call to ioutil.ReadAll (declared using go1.27.0) into a file using go1.23.0"
+          }
+        },
+        {
+          "class": "known",
+          "side": "golangci",
+          "finding": {
+            "file": "describegroups.go",
+            "line": 220,
+            "col": 14,
+            "linter": "staticcheck",
+            "rule": "ST1005",
+            "message": "ST1005: error strings should not be capitalized"
+          },
+          "detail": "would be missing-finding: v1 config: golangci-lint migrate turns on the ST and QF checks of v2 staticcheck, which the v1 config never enabled",
+          "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#v1-staticcheck-scope"
+        },
+        {
+          "class": "known",
+          "side": "golangci",
+          "finding": {
+            "file": "describegroups.go",
+            "line": 278,
+            "col": 14,
+            "linter": "staticcheck",
+            "rule": "ST1005",
+            "message": "ST1005: error strings should not be capitalized"
+          },
+          "detail": "would be missing-finding: v1 config: golangci-lint migrate turns on the ST and QF checks of v2 staticcheck, which the v1 config never enabled",
+          "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#v1-staticcheck-scope"
+        },
+        {
+          "class": "missing-finding",
+          "side": "golangci",
+          "finding": {
+            "file": "dialer.go",
+            "line": 351,
+            "col": 4,
+            "linter": "staticcheck",
+            "rule": "SA1019",
+            "message": "SA1019: (net.Dialer).DualStack has been deprecated since Go 1.12: Fast Fallback is enabled by default. To disable, set FallbackDelay to a negative value. "
+          }
+        },
+        {
+          "class": "extra-finding",
+          "side": "vxc-readthrough",
+          "finding": {
+            "file": "compress/compress_test.go",
+            "line": 304,
+            "col": 9,
+            "linter": "govet",
+            "rule": "inline",
+            "message": "inline: Call of ioutil.NopCloser should be inlined"
+          }
+        },
+        {
+          "class": "extra-finding",
+          "side": "vxc-readthrough",
+          "finding": {
+            "file": "compress/compress_test.go",
+            "line": 353,
+            "col": 18,
+            "linter": "govet",
+            "rule": "inline",
+            "message": "inline: Call of ioutil.ReadAll should be inlined"
+          }
+        },
+        {
+          "class": "extra-finding",
+          "side": "vxc-readthrough",
+          "finding": {
+            "file": "example_groupbalancer_test.go",
+            "line": 60,
+            "col": 13,
+            "linter": "govet",
+            "rule": "inline",
+            "message": "inline: Call of ioutil.ReadFile should be inlined"
+          }
+        }
+      ],
+      "gaps": [],
+      "overrides": {
+        "golangci": "env GOFLAGS=-mod=mod (accept/repos.jsonl); golangci-lint migrate --skip-validation -c .golangci.yml; --max-issues-per-linter=0; --max-same-issues=0",
+        "vxc-readthrough": "env GOFLAGS=-mod=mod (accept/repos.jsonl); .golangci.yml issues.max-same-issues (unset) -\u003e 0; .golangci.yml issues.max-issues-per-linter (unset) -\u003e 0"
+      },
+      "errors": []
+    },
+    {
+      "repo": "segmentio/kafka-go",
+      "path": "vxc-migrate",
+      "commit": "2e0b3968aa51b16beb4e221876499a6ff816cd91",
+      "stars": 8644,
+      "configVersion": "1",
+      "goFiles": 269,
+      "verdict": "different",
+      "matched": 28,
+      "golangci": {
+        "findings": 52,
+        "lintExit": 1,
+        "fmtRan": true,
+        "fmtChanged": 6,
+        "fmtExit": 0,
+        "lintWallMs": 21352,
+        "lintCpuMs": 39652,
+        "lintRssKiB": 562176,
+        "fmtWallMs": 15449,
+        "errors": 0,
+        "formatterFindings": 4
+      },
+      "vxc": {
+        "findings": 40,
+        "lintExit": 1,
+        "fmtRan": true,
+        "fmtChanged": 6,
+        "fmtExit": 0,
+        "lintWallMs": 33,
+        "lintCpuMs": 114,
+        "lintRssKiB": 155520,
+        "fmtWallMs": 24,
+        "errors": 0,
+        "formatterFindings": 0
+      },
+      "classes": {
+        "extra-finding": 12,
+        "known": 8,
+        "missing-finding": 16
+      },
+      "top": [
+        {
+          "key": "extra-finding/govet",
+          "count": 12
+        },
+        {
+          "key": "missing-finding/govet",
+          "count": 12
+        },
+        {
+          "key": "known/staticcheck",
+          "count": 8
+        },
+        {
+          "key": "missing-finding/staticcheck",
+          "count": 4
+        }
+      ],
+      "samples": [
+        {
+          "class": "known",
+          "side": "golangci",
+          "finding": {
+            "file": "builder_test.go",
+            "line": 233,
+            "col": 6,
+            "linter": "staticcheck",
+            "rule": "QF1008",
+            "message": "QF1008: could remove embedded field \"writeBuffer\" from selector"
+          },
+          "detail": "would be missing-finding: v1 config: golangci-lint migrate turns on the ST and QF checks of v2 staticcheck, which the v1 config never enabled",
+          "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#v1-staticcheck-scope"
+        },
+        {
+          "class": "missing-finding",
+          "side": "golangci",
+          "finding": {
+            "file": "compress/compress_test.go",
+            "line": 304,
+            "col": 25,
+            "linter": "govet",
+            "rule": "inline",
+            "message": "inline: cannot inline call to ioutil.NopCloser (declared using go1.27.0) into a file using go1.23.0"
+          }
+        },
+        {
+          "class": "missing-finding",
+          "side": "golangci",
+          "finding": {
+            "file": "compress/compress_test.go",
+            "line": 353,
+            "col": 32,
+            "linter": "govet",
+            "rule": "inline",
+            "message": "inline: cannot inline call to ioutil.ReadAll (declared using go1.27.0) into a file using go1.23.0"
+          }
+        },
+        {
+          "class": "known",
+          "side": "golangci",
+          "finding": {
+            "file": "describegroups.go",
+            "line": 220,
+            "col": 14,
+            "linter": "staticcheck",
+            "rule": "ST1005",
+            "message": "ST1005: error strings should not be capitalized"
+          },
+          "detail": "would be missing-finding: v1 config: golangci-lint migrate turns on the ST and QF checks of v2 staticcheck, which the v1 config never enabled",
+          "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#v1-staticcheck-scope"
+        },
+        {
+          "class": "known",
+          "side": "golangci",
+          "finding": {
+            "file": "describegroups.go",
+            "line": 278,
+            "col": 14,
+            "linter": "staticcheck",
+            "rule": "ST1005",
+            "message": "ST1005: error strings should not be capitalized"
+          },
+          "detail": "would be missing-finding: v1 config: golangci-lint migrate turns on the ST and QF checks of v2 staticcheck, which the v1 config never enabled",
+          "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#v1-staticcheck-scope"
+        },
+        {
+          "class": "missing-finding",
+          "side": "golangci",
+          "finding": {
+            "file": "dialer.go",
+            "line": 351,
+            "col": 4,
+            "linter": "staticcheck",
+            "rule": "SA1019",
+            "message": "SA1019: (net.Dialer).DualStack has been deprecated since Go 1.12: Fast Fallback is enabled by default. To disable, set FallbackDelay to a negative value. "
+          }
+        },
+        {
+          "class": "extra-finding",
+          "side": "vxc-migrate",
+          "finding": {
+            "file": "compress/compress_test.go",
+            "line": 304,
+            "col": 9,
+            "linter": "govet",
+            "rule": "inline",
+            "message": "inline: Call of ioutil.NopCloser should be inlined"
+          }
+        },
+        {
+          "class": "extra-finding",
+          "side": "vxc-migrate",
+          "finding": {
+            "file": "compress/compress_test.go",
+            "line": 353,
+            "col": 18,
+            "linter": "govet",
+            "rule": "inline",
+            "message": "inline: Call of ioutil.ReadAll should be inlined"
+          }
+        },
+        {
+          "class": "extra-finding",
+          "side": "vxc-migrate",
+          "finding": {
+            "file": "example_groupbalancer_test.go",
+            "line": 60,
+            "col": 13,
+            "linter": "govet",
+            "rule": "inline",
+            "message": "inline: Call of ioutil.ReadFile should be inlined"
+          }
+        }
+      ],
+      "gaps": [
+        "vxlint migrate: gofmt unsupported: keep running golangci-lint for it",
+        "vxlint migrate: goimports unsupported: keep running golangci-lint for it",
+        "vxc.yml: no max-same-issues or max-issues-per-linter written: golangci-lint caps at 3 per message and 50 per linter unless the config sets them, vxlint does not cap",
+        "golangci-lint run reports 4 unformatted files as findings; with vxc.yml the formatters move to fmt: and vxlint reports none (the fmt comparison covers them)"
+      ],
+      "overrides": {
+        "golangci": "env GOFLAGS=-mod=mod (accept/repos.jsonl); golangci-lint migrate --skip-validation -c .golangci.yml; --max-issues-per-linter=0; --max-same-issues=0",
+        "vxc-migrate": "env GOFLAGS=-mod=mod (accept/repos.jsonl); vxc.yml: no max-same-issues or max-issues-per-linter written"
+      },
+      "errors": []
+    }
+  ]
+}

@@ -39,3 +39,5 @@ structtag shapes/shapes.go:28:2..519: "struct field unexp has json tag but is no
 structtag shapes/shapes.go:38:2..903: "struct field Trailing repeats json tag \"x\" also at shapes.go:25" category="" url=""
 structtag shapes/shapes.go:53:5..1274: "struct field B repeats xml tag \"a\" also at shapes.go:53" category="" url=""
 structtag shapes/shapes.go:58:2..1433: "struct field tag `xml:\"ns \"` not compatible with reflect.StructTag.Get: suspicious space in struct tag value" category="" url=""
+unused shapes/shapes.go:28:2..0: "field unexp is unused" category="" url=""
+unused shapes/shapes.go:78:6..0: "func local is unused" category="" url=""
