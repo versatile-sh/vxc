@@ -30,7 +30,7 @@ func TestNativeFormattersStartNoGolangciLintChild(t *testing.T) {
 	dir := module(t)
 	write(t, dir, map[string]string{".golangci.yml": formatterConfig})
 	var asked []string
-	tool := app.Tool{Format: func(root, config, name string) ([]port.Finding, error) {
+	tool := app.Tool{Format: func(root, config, name, generated string) ([]port.Finding, error) {
 		asked = append(asked, name)
 		f := port.Finding{Rule: name, Message: "File is not properly formatted"}
 		f.Pos.Filename, f.Pos.Line, f.Pos.Column = filepath.Join(root, "m.go"), 7, 1
