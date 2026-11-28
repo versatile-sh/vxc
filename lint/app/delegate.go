@@ -77,6 +77,9 @@ func runDelegate(ctx context.Context, d *delegation, root string, env []string) 
 	}
 	bin, err := exec.LookPath("golangci-lint")
 	if err != nil {
+		if p := pluginLinters(d); len(p) > 0 {
+			return delegated{err: pluginError(d.config, p)}
+		}
 		return delegated{err: fmt.Errorf("%s enables %s, which vxlint does not run and golangci-lint is not installed to run; install it or pass -delegate=false", d.config, strings.Join(d.linters, ", "))}
 	}
 	out, err := exec.CommandContext(ctx, bin, "--version").Output()
@@ -135,6 +138,9 @@ func runDelegate(ctx context.Context, d *delegation, root string, env []string) 
 	err = cmd.Wait()
 	var ee *exec.ExitError
 	if errors.As(err, &ee) && ee.ExitCode() == configErrorStatus {
+		if p := pluginLinters(d); len(p) > 0 && pluginFailure(stderr.String(), p) {
+			return delegated{err: pluginError(d.config, p)}
+		}
 		return delegated{err: configError{err: errors.New(string(bytes.TrimSpace(stderr.Bytes())))}}
 	}
 	if err != nil && (!errors.As(err, &ee) || ee.ExitCode() != 1) {
@@ -144,6 +150,27 @@ func runDelegate(ctx context.Context, d *delegation, root string, env []string) 
 		return fail(fmt.Errorf("output: %w", decErr))
 	}
 	return delegated{found: found}
+}
+
+func pluginLinters(d *delegation) []string {
+	cfg, err := migrate.Read(d.config)
+	if err != nil {
+		return nil
+	}
+	return migrate.CustomPlugins(cfg, d.linters)
+}
+
+func pluginFailure(stderr string, plugins []string) bool {
+	for _, p := range plugins {
+		if strings.Contains(stderr, "plugin("+p+")") && strings.Contains(stderr, "not found") {
+			return true
+		}
+	}
+	return false
+}
+
+func pluginError(config string, plugins []string) error {
+	return configError{err: fmt.Errorf("%s enables %s, a golangci-lint custom plugin (linters.settings.custom): vxc cannot load plugins, and golangci-lint runs one only from a binary built with `golangci-lint custom` or a build that loads .so goplugins; remove it from the config or run such a golangci-lint for it", config, strings.Join(plugins, ", "))}
 }
 
 func decodeIssues(r io.Reader, emit func(golangciIssue)) error {
