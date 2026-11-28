@@ -11,3 +11,6 @@ errcheck CheckTimeParse/CheckTimeParse.go:11:12..0: "Error return value of `time
 errcheck CheckTimeParse/CheckTimeParse.go:12:12..0: "Error return value of `time.Parse` is not checked" category="" url=""
 errcheck CheckTimeParse/CheckTimeParse.go:13:12..0: "Error return value of `time.Parse` is not checked" category="" url=""
 errcheck CheckTimeParse/CheckTimeParse.go:9:12..0: "Error return value of `time.Parse` is not checked" category="" url=""
+unused CheckTimeParse/CheckTimeParse.go:5:7..0: "const c1 is unused" category="" url=""
+unused CheckTimeParse/CheckTimeParse.go:6:7..0: "const c2 is unused" category="" url=""
+unused CheckTimeParse/CheckTimeParse.go:8:6..0: "func fn is unused" category="" url=""

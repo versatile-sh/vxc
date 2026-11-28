@@ -35,6 +35,7 @@ shadow CheckSameTypeTypeAssertion/CheckSameTypeTypeAssertion.go:19:8..852: "decl
 shadow CheckSameTypeTypeAssertion/CheckSameTypeTypeAssertion.go:22:8..944: "declaration of \"ok\" shadows declaration at line 15" category="" url=""
 shadow CheckSameTypeTypeAssertion/CheckSameTypeTypeAssertion.go:28:5..1192: "declaration of \"z\" shadows declaration at line 12" category="" url=""
 shadow CheckSameTypeTypeAssertion/CheckSameTypeTypeAssertion.go:31:5..1282: "declaration of \"z\" shadows declaration at line 12" category="" url=""
+unused CheckSameTypeTypeAssertion/CheckSameTypeTypeAssertion.go:7:6..0: "func fn is unused" category="" url=""
 varnamelen CheckSameTypeTypeAssertion/CheckSameTypeTypeAssertion.go:11:6..0: "variable name 'a' is too short for the scope of its usage" category="" url=""
 varnamelen CheckSameTypeTypeAssertion/CheckSameTypeTypeAssertion.go:12:2..0: "variable name 'z' is too short for the scope of its usage" category="" url=""
 varnamelen CheckSameTypeTypeAssertion/CheckSameTypeTypeAssertion.go:15:2..0: "variable name 'ok' is too short for the scope of its usage" category="" url=""

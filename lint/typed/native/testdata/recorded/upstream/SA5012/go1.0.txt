@@ -17,3 +17,8 @@ SA5012 CheckEvenSliceLength/CheckEvenSliceLength.go:55:15..2295: "argument \"arg
 ST1000 CheckEvenSliceLength/CheckEvenSliceLength.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 unparam CheckEvenSliceLength/CheckEvenSliceLength.go:11:14..0: "fnSlice - s is unused" category="" url=""
 unparam CheckEvenSliceLength/CheckEvenSliceLength.go:5:17..0: "fnVariadic - s is unused" category="" url=""
+unused CheckEvenSliceLength/CheckEvenSliceLength.go:11:6..0: "func fnSlice is unused" category="" url=""
+unused CheckEvenSliceLength/CheckEvenSliceLength.go:17:6..0: "func fnIndirect is unused" category="" url=""
+unused CheckEvenSliceLength/CheckEvenSliceLength.go:21:6..0: "func fn2 is unused" category="" url=""
+unused CheckEvenSliceLength/CheckEvenSliceLength.go:52:6..0: "func fn3 is unused" category="" url=""
+unused CheckEvenSliceLength/CheckEvenSliceLength.go:5:6..0: "func fnVariadic is unused" category="" url=""

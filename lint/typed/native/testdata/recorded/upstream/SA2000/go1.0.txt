@@ -1,4 +1,6 @@
 SA2000 CheckWaitgroupAdd/CheckWaitgroupAdd.go:15:3..135: "should call wg.Add(1) before starting the goroutine to avoid a race" category="" url=""
 ST1000 CheckWaitgroupAdd/CheckWaitgroupAdd.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+unused CheckWaitgroupAdd/CheckWaitgroupAdd.go:32:6..0: "func fn2 is unused" category="" url=""
+unused CheckWaitgroupAdd/CheckWaitgroupAdd.go:7:6..0: "func fn is unused" category="" url=""
 varnamelen CheckWaitgroupAdd/CheckWaitgroupAdd.go:8:2..0: "variable name 'wg' is too short for the scope of its usage" category="" url=""
 waitgroup CheckWaitgroupAdd/CheckWaitgroupAdd.go:15:9..0: "WaitGroup.Add called from inside new goroutine" category="" url=""

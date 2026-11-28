@@ -152,6 +152,13 @@ fieldalignment shapes/shapes.go:10:12..126: "Inner has 72 leading bytes of point
 nlreturn shapes/shapes.go:128:35..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:128:35..2392 -> "\n"]
 nlreturn shapes/shapes.go:182:2..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:182:2..3540 -> "\n"]
 nlreturn shapes/shapes.go:203:2..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:203:2..3844 -> "\n"]
+unused instances/instances.go:9:6..0: "func use is unused" category="" url=""
+unused lib/lib.go:6:2..0: "field inner is unused" category="" url=""
+unused shapes/second.go:10:20..0: "field x is unused" category="" url=""
+unused shapes/second.go:19:2..0: "field x is unused" category="" url=""
+unused shapes/second.go:27:6..0: "func ambiguous is unused" category="" url=""
+unused shapes/second.go:3:6..0: "func second is unused" category="" url=""
+unused shapes/second.go:8:19..0: "field x is unused" category="" url=""
 varnamelen shapes/second.go:27:34..0: "parameter name 'l' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:159:17..0: "parameter name 'o' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:159:26..0: "parameter name 'd' is too short for the scope of its usage" category="" url=""

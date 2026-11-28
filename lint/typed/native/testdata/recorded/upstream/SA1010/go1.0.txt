@@ -2,3 +2,5 @@ SA1000 checkStdlibUsageRegexpFindAll/checkStdlibUsageRegexpFindAll.go:11:21..201
 SA1010 checkStdlibUsageRegexpFindAll/checkStdlibUsageRegexpFindAll.go:11:42..217: "calling a FindAll method with n == 0 will return no results, did you mean -1?" category="" url=""
 SA1010 checkStdlibUsageRegexpFindAll/checkStdlibUsageRegexpFindAll.go:7:21..85: "calling a FindAll method with n == 0 will return no results, did you mean -1?" category="" url=""
 ST1000 checkStdlibUsageRegexpFindAll/checkStdlibUsageRegexpFindAll.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+unused checkStdlibUsageRegexpFindAll/checkStdlibUsageRegexpFindAll.go:10:6..0: "func fn2 is unused" category="" url=""
+unused checkStdlibUsageRegexpFindAll/checkStdlibUsageRegexpFindAll.go:5:6..0: "func fn is unused" category="" url=""

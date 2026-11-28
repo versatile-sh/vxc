@@ -11,5 +11,8 @@ SA4020 CheckUnreachableTypeCases/CheckUnreachableTypeCases.go:82:2..2137: "unrea
 ST1000 CheckUnreachableTypeCases/CheckUnreachableTypeCases.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 nilness CheckUnreachableTypeCases/CheckUnreachableTypeCases.go:134:7..0: "tautological condition: nil == nil" category="cond" url=""
 nilness CheckUnreachableTypeCases/CheckUnreachableTypeCases.go:68:7..0: "tautological condition: nil == nil" category="cond" url=""
+unused CheckUnreachableTypeCases/CheckUnreachableTypeCases.go:13:6..0: "func fn1 is unused" category="" url=""
+unused CheckUnreachableTypeCases/CheckUnreachableTypeCases.go:87:6..0: "func fn3 is unused" category="" url=""
+unused CheckUnreachableTypeCases/CheckUnreachableTypeCases.go:8:10..0: "func T.something is unused" category="" url=""
 varnamelen CheckUnreachableTypeCases/CheckUnreachableTypeCases.go:15:3..0: "variable name 'v' is too short for the scope of its usage" category="" url=""
 varnamelen CheckUnreachableTypeCases/CheckUnreachableTypeCases.go:89:3..0: "variable name 'v' is too short for the scope of its usage" category="" url=""

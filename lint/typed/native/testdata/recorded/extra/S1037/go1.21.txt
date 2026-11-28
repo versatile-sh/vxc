@@ -41,6 +41,11 @@ ST1000 time/time.go:1:1..12: "at least one file in a package should have a packa
 ST1001 shapes/dot.go:3:8..31: "should not use dot imports" category="" url=""
 ST1019 shapes/shapes.go:4:2..32: "package \"time\" is being imported more than once" category="" url="" related shapes/shapes.go:5:2..43 "other import of \"time\""
 unreachable shapes/review.go:25:2..321: "unreachable code" category="" url="" fix "Remove" [shapes/review.go:25:1..322 -> ""]
+unused shapes/dot.go:5:6..0: "func dotted is unused" category="" url=""
+unused shapes/moved.go:6:6..0: "func moved is unused" category="" url=""
+unused shapes/review.go:5:6..0: "func review is unused" category="" url=""
+unused shapes/shapes.go:10:6..0: "func work is unused" category="" url=""
+unused shapes/shapes.go:12:6..0: "func sleeps is unused" category="" url=""
 varnamelen shapes/review.go:5:13..0: "parameter name 'd' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/review.go:5:30..0: "parameter name 'ch' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:12:13..0: "parameter name 'd' is too short for the scope of its usage" category="" url=""

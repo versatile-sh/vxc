@@ -1,4 +1,5 @@
 ST1015 CheckDefaultCaseOrder/CheckDefaultCaseOrder.go:33:2..258: "default case should be first or last in switch statement" category="" url=""
 ST1015 CheckDefaultCaseOrder/CheckDefaultCaseOrder.go:61:2..722: "default case should be first or last in switch statement" category="" url=""
 ST1015 CheckDefaultCaseOrder/CheckDefaultCaseOrder.go:72:2..887: "default case should be first or last in switch statement" category="" url=""
+unused CheckDefaultCaseOrder/CheckDefaultCaseOrder.go:4:6..0: "func fn is unused" category="" url=""
 varnamelen CheckDefaultCaseOrder/CheckDefaultCaseOrder.go:4:9..0: "parameter name 'x' is too short for the scope of its usage" category="" url=""

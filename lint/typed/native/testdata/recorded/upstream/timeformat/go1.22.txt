@@ -13,4 +13,7 @@ timeformat a/a.go:16:22..315: "2006-02-01 should be 2006-01-02" category="" url=
 timeformat a/a.go:17:12..417: "2006-02-01 should be 2006-01-02" category="" url="" fix "Replace 2006-02-01 with 2006-01-02" [a/a.go:17:12..417 -> "2006-01-02"]
 timeformat a/a.go:18:12..529: "2006-02-01 should be 2006-01-02" category="" url="" fix "Replace 2006-02-01 with 2006-01-02" [a/a.go:18:12..529 -> "2006-01-02"]
 timeformat a/a.go:21:11..0: "2006-02-01 should be 2006-01-02" category="" url=""
+unused a/a.go:15:6..0: "func hasError is unused" category="" url=""
+unused a/a.go:24:6..0: "func notHasError is unused" category="" url=""
+unused a/a.go:48:6..0: "func badFormat is unused" category="" url=""
 varnamelen a/a.go:25:2..0: "variable name 'a' is too short for the scope of its usage" category="" url=""

@@ -29,6 +29,18 @@ ST1000 sprintf/sprintf.go:1:1..15: "at least one file in a package should have a
 nlreturn pinned/pinned.go:24:2..0: "return with no blank line before" category="" url="" fix "" [pinned/pinned.go:24:2..405 -> "\n"]
 nlreturn shadowed/shadowed.go:15:2..0: "return with no blank line before" category="" url="" fix "" [shadowed/shadowed.go:15:2..250 -> "\n"]
 nlreturn sprintf/sprintf.go:34:2..0: "return with no blank line before" category="" url="" fix "" [sprintf/sprintf.go:34:2..676 -> "\n"]
+unused pinned/pinned.go:10:18..0: "func fmtShadow.Sprintf is unused" category="" url=""
+unused pinned/pinned.go:12:6..0: "func parenthesised is unused" category="" url=""
+unused pinned/pinned.go:22:6..0: "func shadowed is unused" category="" url=""
+unused pinned/pinned.go:27:6..0: "func notTwo is unused" category="" url=""
+unused pinned/pinned.go:8:6..0: "type fmtShadow is unused" category="" url=""
+unused shadowed/shadowed.go:18:6..0: "func param is unused" category="" url=""
+unused shadowed/shadowed.go:5:6..0: "type local is unused" category="" url=""
+unused shadowed/shadowed.go:7:14..0: "func local.Sprintf is unused" category="" url=""
+unused shadowed/shadowed.go:9:6..0: "func shadow is unused" category="" url=""
+unused sprintf/sprintf.go:28:6..0: "func g is unused" category="" url=""
+unused sprintf/sprintf.go:32:6..0: "func all is unused" category="" url=""
+unused sprintf/sprintf.go:57:6..0: "func variadic is unused" category="" url=""
 varnamelen pinned/pinned.go:12:30..0: "parameter name 't' is too short for the scope of its usage" category="" url=""
 varnamelen sprintf/sprintf.go:32:10..0: "parameter name 's' is too short for the scope of its usage" category="" url=""
 varnamelen sprintf/sprintf.go:32:31..0: "parameter name 'mb' is too short for the scope of its usage" category="" url=""
