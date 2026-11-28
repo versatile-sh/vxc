@@ -225,13 +225,20 @@ func (r *reviveRun) run(pass *analysis.Pass) (any, error) {
 
 type passImporter struct{ pkg *types.Package }
 
+// Import resolves a standard-library path among the analyzed package's imports; revive's own importer resolves only the standard library, so module paths stay unresolved as in golangci-lint.
 func (p passImporter) Import(path string) (*types.Package, error) {
-	if p.pkg != nil {
+	if p.pkg != nil && isStdPath(path, p.pkg.Path()) {
 		for _, imp := range p.pkg.Imports() {
 			if imp.Path() == path {
 				return imp, nil
 			}
 		}
 	}
-	return nil, fmt.Errorf("%s: not among the imports of the analyzed package", path)
+	return nil, fmt.Errorf("%s: not a standard-library import of the analyzed package", path)
+}
+
+func isStdPath(path, own string) bool {
+	root, _, _ := strings.Cut(path, "/")
+	ownRoot, _, _ := strings.Cut(own, "/")
+	return !strings.Contains(root, ".") && root != ownRoot
 }
