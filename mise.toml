@@ -341,3 +341,19 @@ run = [
 description = "Every golden case the formatters ship (gofmt and go/printer testdata, gofumpt scripts, goimports and gci table tests, golines testdata), read from the toolchain and the module cache at run time, through the vxfmt binary with the matching config, byte for byte; fails on a difference fmt/DIVERGENCES.md does not list under a golden/<peer>/<case> entry"
 depends = ["tools"]
 run = "go run ./bench/cmd/fmtgolden -vxfmt .bin/vxfmt -divergences fmt/DIVERGENCES.md"
+
+[tasks.accept]
+description = "Acceptance run: golangci-lint 2.15.0 and vxc (vxlint reading the .golangci.yml, and vxc migrate then vxlint and vxfmt) on every repository pinned in accept/repos.jsonl, compared and classified; writes accept/results/<date>/summary.json and report.md; accept/README.md says how to read them"
+run = "go run ./bench/cmd/vxaccept all"
+
+[tasks."accept:one"]
+description = "The three acceptance sides and their two comparisons on one pinned repository: mise run accept:one -- prometheus/prometheus; the comparisons land in $ACCEPT_CACHE/out/<owner>__<name>/"
+run = "go run ./bench/cmd/vxaccept one"
+
+[tasks."accept:side"]
+description = "One acceptance side on one pinned repository, the side chosen by ACCEPT_SIDE=golangci|vxc-readthrough|vxc-migrate (vxc is vxc-migrate), its normalized output written to ACCEPT_OUT (default $ACCEPT_CACHE/out/<owner>__<name>/<side>.json): the proof adapter, one command run twice"
+run = "go run ./bench/cmd/vxaccept side"
+
+[tasks."accept:compare"]
+description = "Compare two accept:side outputs, golangci first: mise run accept:compare -- base.json change.json; prints the comparison JSON (accept/schema/comparison.schema.json), exit 1 when it is different"
+run = "go run ./bench/cmd/vxaccept compare"
