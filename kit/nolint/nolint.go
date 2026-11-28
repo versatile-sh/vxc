@@ -194,7 +194,7 @@ func Resolve(name string) []string { return resolve(name) }
 
 func resolve(name string) []string {
 	if ids, ok := aliases[name]; ok {
-		return append(slices.Clone(ids), name)
+		return ids
 	}
 	return []string{name}
 }
@@ -363,6 +363,10 @@ func (e *entry) matches(rule string) (match, bool) {
 	for i, n := range e.names {
 		if strings.EqualFold(n.raw, "all") {
 			m.all = true
+			continue
+		}
+		if strings.EqualFold(n.raw, rule) {
+			m.names = append(m.names, i)
 			continue
 		}
 		for _, r := range n.rules {
