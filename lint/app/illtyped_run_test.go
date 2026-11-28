@@ -116,6 +116,20 @@ func TestAMixedPackageNameDirectoryExitsSevenWithTheLoggedError(t *testing.T) {
 	}
 }
 
+func TestABrokenTestFileIsNotTypeCheckedWhenTestsAreExcluded(t *testing.T) {
+	dir := illTypedModule(t, map[string]string{
+		"gen/gen.go":    "package gen\n\nfunc G() {}\n",
+		"user/use.go":   "package user\n",
+		"bt/bt.go":      "package bt\n\nimport \"fmt\"\n\nfunc F() { fmt.Printf(\"%d\\n\", \"x\") }\n",
+		"bt/bt_test.go": "package bt\n\nvar _ = undefinedT\n",
+		".vxlint.yml":   "exclude:\n  - \"**/*_test.go\"\n",
+	})
+	code, out, errOut := runIllTyped(t, dir)
+	if code != 1 || !strings.Contains(out, "bt/bt.go:5") || strings.Contains(out, "typecheck") {
+		t.Fatalf("exit %d, want the printf finding and no typecheck line\n%s\n%s", code, out, errOut)
+	}
+}
+
 func TestACgoHeaderMissingInATransitiveDependencyIsReachedThroughTheImportedPackage(t *testing.T) {
 	dir := t.TempDir()
 	write(t, dir, map[string]string{

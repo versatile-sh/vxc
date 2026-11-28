@@ -180,6 +180,7 @@ type typecheckInput struct {
 	typed     func() bool
 	untyped   bool
 	base      string
+	noTests   bool
 }
 
 func settleTypecheck(in typecheckInput, errOut io.Writer) (found []port.Finding, parseErrs []*service.FileError, loadErrs []string, logged []string) {
@@ -225,7 +226,7 @@ func runWideTypecheck(in typecheckInput) (found []port.Finding, failed bool, log
 	if len(in.loadErrs) > 0 || len(dirs) == 0 {
 		patterns = []string{filepath.Join(absDir(filepath.Join(in.root, "x")), "...")}
 	}
-	issues, logged, err := peerTypecheck(in.root, in.modRoot, in.base, patterns, in.tags, typed, checks)
+	issues, logged, err := peerTypecheck(in.root, in.modRoot, in.base, patterns, in.tags, typed, in.noTests, checks)
 	if err != nil || len(issues) == 0 && len(logged) == 0 {
 		if typed || checked == 0 {
 			return in.found, false, nil
@@ -261,8 +262,11 @@ const typecheckRule = "typecheck"
 
 const listFields = "-json=Dir,ImportPath,ForTest,GoFiles,CgoFiles,TestGoFiles,XTestGoFiles,Imports,EmbedFiles,Error,DepsErrors,DepOnly"
 
-func goList(root, modRoot string, patterns, tags []string, export bool) (out []byte, dir string, err error) {
-	args := []string{"list", "-e", "-test", listFields}
+func goList(root, modRoot string, patterns, tags []string, export, noTests bool) (out []byte, dir string, err error) {
+	args := []string{"list", "-e", listFields}
+	if !noTests {
+		args = append(args, "-test")
+	}
 	if export {
 		args = append(args, "-export", "-deps")
 	}
@@ -285,8 +289,8 @@ func goOutput(root, modRoot string, args, patterns, tags []string) ([]byte, stri
 	return out, dir, err
 }
 
-func peerTypecheck(root, modRoot, base string, patterns, tags []string, typed bool, found []port.Finding) ([]port.Finding, []string, error) {
-	out, dir, err := goList(root, modRoot, patterns, tags, typed)
+func peerTypecheck(root, modRoot, base string, patterns, tags []string, typed, noTests bool, found []port.Finding) ([]port.Finding, []string, error) {
+	out, dir, err := goList(root, modRoot, patterns, tags, typed, noTests)
 	if err != nil {
 		return nil, nil, err
 	}
