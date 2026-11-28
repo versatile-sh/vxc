@@ -179,6 +179,7 @@ type typecheckInput struct {
 	typed     func() bool
 	untyped   bool
 	base      string
+	noTests   bool
 }
 
 func settleTypecheck(in typecheckInput, errOut io.Writer) (found []port.Finding, parseErrs []*service.FileError, loadErrs []string, logged []string) {
@@ -224,7 +225,7 @@ func runWideTypecheck(in typecheckInput) (found []port.Finding, failed bool, log
 	if len(in.loadErrs) > 0 || len(dirs) == 0 {
 		patterns = []string{filepath.Join(absDir(filepath.Join(in.root, "x")), "...")}
 	}
-	issues, logged, err := peerTypecheck(in.root, in.modRoot, in.base, patterns, in.tags, typed, checks)
+	issues, logged, err := peerTypecheck(in.root, in.modRoot, in.base, patterns, in.tags, typed, in.noTests, checks)
 	if err != nil || len(issues) == 0 && len(logged) == 0 {
 		if typed || checked == 0 {
 			return in.found, false, nil
@@ -258,8 +259,11 @@ func absDir(name string) string {
 
 const typecheckRule = "typecheck"
 
-func peerTypecheck(root, modRoot, base string, patterns, tags []string, typed bool, found []port.Finding) ([]port.Finding, []string, error) {
-	args := []string{"list", "-e", "-test", "-json=Dir,ImportPath,ForTest,GoFiles,CgoFiles,TestGoFiles,XTestGoFiles,Imports,Error,DepsErrors"}
+func peerTypecheck(root, modRoot, base string, patterns, tags []string, typed, noTests bool, found []port.Finding) ([]port.Finding, []string, error) {
+	args := []string{"list", "-e", "-json=Dir,ImportPath,ForTest,GoFiles,CgoFiles,TestGoFiles,XTestGoFiles,Imports,Error,DepsErrors"}
+	if !noTests {
+		args = append(args, "-test")
+	}
 	if typed {
 		args = append(args, "-export")
 	}
