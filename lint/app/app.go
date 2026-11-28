@@ -142,7 +142,7 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 	if err := applyMemory(cfg); err != nil {
 		return err
 	}
-	generated := generatedMode(deleg)
+	generated := generatedMode(deleg, cfg)
 	unseen := deleg == nil || len(deleg.linters) > 0
 	if !*delegate && deleg != nil {
 		if len(deleg.linters) > 0 {
@@ -179,14 +179,12 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 		if err != nil {
 			return err
 		}
-		typedRun = startTyped(run, &warn, errOut, typedapi.Request{Root: abs, Cwd: workdir(), Names: analyzerNames(analyzers), Settings: typedSettings(cfg), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: buildTags, Workers: *workers, Remote: *remote})
+		typedRun = startTyped(run, &warn, errOut, typedapi.Request{Root: abs, Cwd: workdir(), Names: analyzerNames(analyzers), Settings: typedSettings(cfg), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: buildTags, Workers: *workers, Remote: *remote, NoTests: cfg.ExcludesTests()})
 		defer func() { _, _ = typedRun() }()
 	}
 	walk := startWalk(root, protoWanted(chosen))
 	defer walk.stop()
-	if deleg != nil {
-		nf.adopt(deleg.newCode)
-	}
+	nf.fromConfig(cfg)
 	scope, err := nf.load(context.Background())
 	if err != nil {
 		return err
@@ -198,7 +196,7 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 	shallow := !*fullParse && (cfg == nil || !cfg.FullParse)
 	led := newLedger()
 	filter, filterBodies := newFilter(cfg, chosen, *ignoreNolint, led)
-	delegated := both(startDelegate(context.Background(), deleg, root), startFormat(t.Format, deleg, root))
+	delegated := both(startDelegate(context.Background(), deleg, root), startFormat(t.Format, deleg, root, cfg.ExcludesTests()))
 	var res service.Result
 	judged := judging(cfg) && !*ignoreNolint
 	if len(chosen) > 0 || len(analyzers) == 0 || judging(cfg) {

@@ -29,5 +29,9 @@ appends shapes/shapes.go:9:14..181: "append with no values" category="" url=""
 appends shapes/shapes.go:9:7..182: "append with no values" category="" url=""
 nlreturn shapes/shapes.go:15:2..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:15:2..311 -> "\n"]
 nlreturn shapes/shapes.go:20:2..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:20:2..424 -> "\n"]
+unused shapes/shapes.go:18:6..0: "func shadowed is unused" category="" url=""
+unused shapes/shapes.go:23:6..0: "func generic is unused" category="" url=""
+unused shapes/shapes.go:27:5..0: "var global is unused" category="" url=""
+unused shapes/shapes.go:3:6..0: "func appends is unused" category="" url=""
 varnamelen shapes/shapes.go:3:14..0: "parameter name 'xs' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:3:24..0: "parameter name 'ys' is too short for the scope of its usage" category="" url=""

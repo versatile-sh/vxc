@@ -16,8 +16,6 @@ var v1Default = []string{"errcheck", "gosimple", "govet", "ineffassign", "static
 
 var v2Default = []string{"errcheck", "govet", "ineffassign", "staticcheck", "unused"}
 
-var optionKeys = []string{"new", "new-from-rev", "new-from-patch", "new-from-merge-base", "whole-files"}
-
 type selection struct {
 	base, enable, disable []string
 	all                   bool
@@ -67,6 +65,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	if v2 {
 		kind = "golangci-lint v2"
 	}
+	p.v1 = !v2
 	linters := d.obj(m, "linters")
 	var sel selection
 	sel.enable, sel.disable = d.strs(linters, "enable"), d.strs(linters, "disable")
@@ -120,7 +119,10 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	}
 	applied := map[string]string{}
 	p.applied = applied
-	handled := map[string]bool{}
+	handled := map[string]bool{"typecheck": true}
+	if v2 {
+		rejectTypecheck(d, linters)
+	}
 	use := func(linter, rule string, st Status, note string) {
 		handled[linter] = true
 		p.add(source, linter, rule, st, note)
@@ -132,7 +134,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	}
 	if sel.on("depguard") {
 		s := d.obj(settings, "depguard")
-		if v2 || s["rules"] != nil {
+		if v2 || s["rules"] != nil || s["packages"] == nil {
 			p.importPolicy(d, s, d.obj(m, "run"), use)
 		} else {
 			p.depguard(d, s, use)
@@ -165,6 +167,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 			s := d.obj(settings, linter)
 			p.staticcheckSettings(s)
 			p.useTyped(source, linter, staticcheckChecks(d.strs(s, "checks"), family), Migrated, "")
+			p.onlyNegations(source, linter, d.strs(s, "checks"))
 			handled[linter] = true
 		}
 	}
@@ -216,15 +219,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	}
 	p.maxSameIssues(issues, source)
 	p.maxPerLinter(issues, source)
-	for _, k := range optionKeys {
-		if v, ok := issues[k]; ok && v != false && v != "" {
-			if p.delegateGaps {
-				p.add(source, "issues."+k, "", Migrated, "applied as the -"+k+" flag")
-			} else {
-				p.add(source, "issues."+k, "", Unsupported, "vxlint always reports every finding")
-			}
-		}
-	}
+	p.newCodeKeys(d, issues, source)
 	if len(d.list(issues, "exclude")) > 0 {
 		p.add(source, "issues.exclude", "", Unsupported, "message filters are not migrated")
 	}
@@ -245,16 +240,6 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	return kind
 }
 
-func newCode(d *doc, issues map[string]any) NewCode {
-	return NewCode{
-		New:        flagOr(d, issues, "new", false),
-		Rev:        d.str(issues, "new-from-rev"),
-		Patch:      d.str(issues, "new-from-patch"),
-		MergeBase:  d.str(issues, "new-from-merge-base"),
-		WholeFiles: flagOr(d, issues, "whole-files", false),
-	}
-}
-
 func (p *plan) maxSameIssues(issues map[string]any, source string) {
 	n, set := 3, false
 	switch v := issues["max-same-issues"].(type) {
@@ -265,7 +250,7 @@ func (p *plan) maxSameIssues(issues map[string]any, source string) {
 	case float64:
 		n, set = int(v), true
 	}
-	if !set && !p.delegateGaps || n < 0 {
+	if n < 0 {
 		return
 	}
 	p.maxSame = &n
@@ -284,7 +269,7 @@ func (p *plan) maxPerLinter(issues map[string]any, source string) {
 	case float64:
 		n, set = int(v), true
 	}
-	if !set && !p.delegateGaps || n < 0 {
+	if n < 0 {
 		return
 	}
 	p.maxPer = &n
@@ -337,9 +322,7 @@ func (p *plan) exclusions(d *doc, m map[string]any, v2 bool, source string, appl
 		if issues["exclude-case-sensitive"] != nil {
 			p.add(source, "issues.exclude-case-sensitive", "", Migrated, "text and source of exclusion rules are case-insensitive unless it is true")
 		}
-		if slices.Contains(p.typed, "revive") && (issues["exclude-use-default"] == nil || d.flagStrict(issues, "exclude-use-default")) {
-			p.presetRules(d, "revive", exclusionPresets()["comments"], applied)
-		}
+		p.v1Presets(d, issues, source, applied)
 	}
 	for i, r := range rs {
 		rm, ok := r.(map[string]any)
@@ -505,7 +488,14 @@ func (p *plan) hostSettings(d *doc, name string, s map[string]any) (Status, stri
 	if !typedapi.TakesSettings(name) {
 		return Partial, "runs with golangci-lint's default settings; its settings are not read yet"
 	}
-	if err := typedapi.CheckSettings(name, s); err != nil {
+	if p.v1 {
+		s = v1Settings(name, s)
+	}
+	kept, dropped, err := typedapi.WithoutUnknownKeys(name, s)
+	if len(dropped) > 0 {
+		s = kept
+	}
+	if err != nil {
 		if te, ok := errors.AsType[*typedapi.TypeError](err); ok {
 			d.failf(name, "%s", strings.Join(te.Messages, "\n* "))
 			return Partial, err.Error()
@@ -519,8 +509,10 @@ func (p *plan) hostSettings(d *doc, name string, s map[string]any) (Status, stri
 	if p.typedOpts == nil {
 		p.typedOpts = map[string]map[string]any{}
 	}
-	p.typedOpts[name] = s
-	return Migrated, ""
+	if len(s) > 0 {
+		p.typedOpts[name] = s
+	}
+	return p.droppedStatus(name, dropped)
 }
 
 func (p *plan) ruleguardPaths(s map[string]any) map[string]any {

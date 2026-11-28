@@ -44,6 +44,8 @@ unreachable shapes/shapes.go:79:2..711: "unreachable code" category="" url="" fi
 unreachable shapes/shapes.go:85:2..761: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:85:1..762 -> ""]
 unreachable shapes/shapes.go:95:2..860: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:95:1..861 -> ""]
 unreachable shapes/shapes.go:9:2..157: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:9:1..158 -> ""]
+unused shapes/moved.go:4:6..0: "func moved is unused" category="" url=""
+unused shapes/shapes.go:3:6..0: "func selects is unused" category="" url=""
 varnamelen shapes/gen.go:5:16..0: "parameter name 'ch' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:21:6..0: "variable name 'x' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:3:14..0: "parameter name 'ch' is too short for the scope of its usage" category="" url=""

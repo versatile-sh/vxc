@@ -19,3 +19,6 @@ SA1019 std/tagged.go:7:2..71: "io/ioutil has been deprecated since Go 1.19: As o
 ST1000 std/old.go:3:1..29: "at least one file in a package should have a package comment" category="" url=""
 ST1000 std/std.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 ST1000 std/tagged.go:3:1..30: "at least one file in a package should have a package comment" category="" url=""
+unused std/old.go:15:6..0: "func old is unused" category="" url=""
+unused std/std.go:13:6..0: "func plain is unused" category="" url=""
+unused std/tagged.go:15:6..0: "func tagged is unused" category="" url=""

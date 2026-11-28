@@ -9,3 +9,21 @@ ST1018 shapes/shapes.go:5:6..52: "string literal contains the Unicode format cha
 ST1018 shapes/shapes.go:6:6..65: "string literal contains the Unicode control character U+0007, consider using the '\\a' escape sequence instead" category="" url="" fix "replace control character U+0007 with '\\a'" [shapes/shapes.go:6:11..64 -> "\\a"] fix "delete control character U+0007" [shapes/shapes.go:6:11..64 -> ""]
 ST1018 shapes/shapes.go:7:6..80: "string literal contains the Unicode format character U+202E, consider using the '\\u202e' escape sequence instead" category="" url="" fix "replace format character U+202E with '\\u202e'" [shapes/shapes.go:7:7..75 -> "\\u202e"] fix "delete format character U+202E" [shapes/shapes.go:7:7..75 -> ""]
 ST1018 shapes/shapes.go:8:6..91: "string literal contains the Unicode format character U+2066, consider using the '\\u2066' escape sequence instead" category="" url="" fix "replace format character U+2066 with '\\u2066'" [shapes/shapes.go:8:7..90 -> "\\u2066"] fix "delete format character U+2066" [shapes/shapes.go:8:7..90 -> ""]
+unused shapes/shapes.go:10:2..0: "var g is unused" category="" url=""
+unused shapes/shapes.go:11:2..0: "var h is unused" category="" url=""
+unused shapes/shapes.go:12:2..0: "var i is unused" category="" url=""
+unused shapes/shapes.go:13:2..0: "var j is unused" category="" url=""
+unused shapes/shapes.go:14:2..0: "var k is unused" category="" url=""
+unused shapes/shapes.go:15:2..0: "var l is unused" category="" url=""
+unused shapes/shapes.go:16:2..0: "var m is unused" category="" url=""
+unused shapes/shapes.go:17:2..0: "var n is unused" category="" url=""
+unused shapes/shapes.go:18:2..0: "var o is unused" category="" url=""
+unused shapes/shapes.go:19:2..0: "var p is unused" category="" url=""
+unused shapes/shapes.go:20:2..0: "var q is unused" category="" url=""
+unused shapes/shapes.go:21:2..0: "var r is unused" category="" url=""
+unused shapes/shapes.go:4:2..0: "var a is unused" category="" url=""
+unused shapes/shapes.go:5:2..0: "var b is unused" category="" url=""
+unused shapes/shapes.go:6:2..0: "var c is unused" category="" url=""
+unused shapes/shapes.go:7:2..0: "var d is unused" category="" url=""
+unused shapes/shapes.go:8:2..0: "var e is unused" category="" url=""
+unused shapes/shapes.go:9:2..0: "var f is unused" category="" url=""

@@ -37,6 +37,11 @@ unparam shapes/shapes.go:12:65..0: "shapes - list is unused" category="" url=""
 unreachable shapes/shapes.go:15:2..210: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:15:1..211 -> ""]
 unreachable shapes/shapes.go:44:2..472: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:44:1..473 -> ""]
 unreachable shapes/shapes.go:51:2..536: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:51:1..537 -> ""]
+unused shapes/shapes.go:10:6..0: "func f is unused" category="" url=""
+unused shapes/shapes.go:12:6..0: "func shapes is unused" category="" url=""
+unused shapes/shapes.go:4:2..0: "const yes is unused" category="" url=""
+unused shapes/shapes.go:5:2..0: "const no is unused" category="" url=""
+unused shapes/shapes.go:8:6..0: "type s is unused" category="" url=""
 varnamelen shapes/shapes.go:12:13..0: "parameter name 'x' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:12:13..0: "parameter name 'y' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:12:24..0: "parameter name 'ch' is too short for the scope of its usage" category="" url=""

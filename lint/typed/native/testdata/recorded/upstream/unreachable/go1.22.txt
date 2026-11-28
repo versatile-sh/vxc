@@ -255,5 +255,6 @@ unreachable a/a.go:986:2..10495: "unreachable code" category="" url="" fix "Remo
 unreachable a/a.go:98:3..1196: "unreachable code" category="" url="" fix "Remove" [a/a.go:98:1..1228 -> ""]
 unreachable a/a.go:991:2..10585: "unreachable code" category="" url="" fix "Remove" [a/a.go:991:1..10586 -> ""]
 unreachable a/a.go:999:2..10664: "unreachable code" category="" url="" fix "Remove" [a/a.go:999:1..10665 -> ""]
+unused a/a.go:15:6..0: "func external is unused" category="" url=""
 varnamelen a/a.go:12:5..0: "variable name 'x' is too short for the scope of its usage" category="" url=""
 varnamelen a/a.go:13:5..0: "variable name 'c' is too short for the scope of its usage" category="" url=""

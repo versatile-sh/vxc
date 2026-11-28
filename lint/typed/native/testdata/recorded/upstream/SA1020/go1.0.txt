@@ -9,3 +9,4 @@ errcheck CheckListenAddress/CheckListenAddress.go:14:21..0: "Error return value 
 errcheck CheckListenAddress/CheckListenAddress.go:7:21..0: "Error return value of `http.ListenAndServe` is not checked" category="" url=""
 errcheck CheckListenAddress/CheckListenAddress.go:8:21..0: "Error return value of `http.ListenAndServe` is not checked" category="" url=""
 errcheck CheckListenAddress/CheckListenAddress.go:9:21..0: "Error return value of `http.ListenAndServe` is not checked" category="" url=""
+unused CheckListenAddress/CheckListenAddress.go:5:6..0: "func fn is unused" category="" url=""

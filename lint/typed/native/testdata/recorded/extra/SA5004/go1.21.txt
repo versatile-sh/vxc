@@ -23,5 +23,6 @@ unreachable shapes/shapes.go:56:2..531: "unreachable code" category="" url="" fi
 unreachable shapes/shapes.go:62:2..553: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:62:1..554 -> ""]
 unreachable shapes/shapes.go:65:2..604: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:65:1..605 -> ""]
 unreachable shapes/shapes.go:72:2..649: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:72:1..650 -> ""]
+unused shapes/shapes.go:3:6..0: "func shapes is unused" category="" url=""
 varnamelen shapes/shapes.go:3:13..0: "parameter name 'ch' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:3:26..0: "parameter name 'x' is too short for the scope of its usage" category="" url=""

@@ -9,7 +9,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/diff"
 	"github.com/versatile-sh/vxc/kit/port"
-	"github.com/versatile-sh/vxc/lint/migrate"
+	"github.com/versatile-sh/vxc/lint/rules"
 )
 
 type newCodeFlags struct {
@@ -28,11 +28,13 @@ func (n *newCodeFlags) register(fs *flag.FlagSet) {
 	fs.BoolVar(&n.wholeFiles, "whole-files", false, "with a -new flag, report findings anywhere in a changed file")
 }
 
-func (n *newCodeFlags) adopt(c migrate.NewCode) {
-	if n.active() {
+func (n *newCodeFlags) fromConfig(cfg *rules.Config) {
+	if cfg == nil || n.active() {
 		return
 	}
-	n.onlyNew, n.rev, n.patch, n.mergeBase, n.wholeFiles = c.New, c.Rev, c.Patch, c.MergeBase, c.WholeFiles
+	c := cfg.NewCode
+	n.onlyNew, n.rev, n.mergeBase, n.patch = c.New, c.FromRev, c.FromMergeBase, c.FromPatch
+	n.wholeFiles = n.wholeFiles || c.WholeFiles
 }
 
 func (n *newCodeFlags) active() bool {

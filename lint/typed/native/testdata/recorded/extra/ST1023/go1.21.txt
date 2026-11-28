@@ -37,6 +37,12 @@ ST1023 sys/ext_test.go:4:8..39: "should omit type int from declaration; it will 
 nlreturn sys/sys.go:7:2..0: "return with no blank line before" category="" url="" fix "" [sys/sys.go:7:2..62 -> "\n"]
 nlreturn unsafe/unsafe.go:7:2..0: "return with no blank line before" category="" url="" fix "" [unsafe/unsafe.go:7:2..68 -> "\n"]
 unparam shapes/shapes.go:9:19..0: "decls - s is unused" category="" url=""
+unused shapes/shapes.go:7:6..0: "func gen is unused" category="" url=""
+unused shapes/shapes.go:9:6..0: "func decls is unused" category="" url=""
+unused sys/ext_test.go:3:6..0: "func h is unused" category="" url=""
+unused sys/sys.go:5:6..0: "func f is unused" category="" url=""
+unused sys/sys_test.go:3:6..0: "func g is unused" category="" url=""
+unused unsafe/unsafe.go:5:6..0: "func f is unused" category="" url=""
 varnamelen shapes/shapes.go:10:6..0: "variable name 'a' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:13:6..0: "variable name 'b' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:14:6..0: "variable name 'c' is too short for the scope of its usage" category="" url=""

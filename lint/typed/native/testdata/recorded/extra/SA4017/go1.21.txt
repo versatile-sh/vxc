@@ -25,6 +25,11 @@ nlreturn lib/lib.go:41:2..0: "return with no blank line before" category="" url=
 nlreturn lib/lib.go:51:2..0: "return with no blank line before" category="" url="" fix "" [lib/lib.go:51:2..770 -> "\n"]
 nlreturn use/use.go:71:3..0: "goto with no blank line before" category="" url="" fix "" [use/use.go:71:3..1258 -> "\n"]
 nlreturn use/use.go:78:2..0: "return with no blank line before" category="" url="" fix "" [use/use.go:78:2..1333 -> "\n"]
+unused lib/lib.go:30:5..0: "var counter is unused" category="" url=""
+unused use/use.go:10:6..0: "func own is unused" category="" url=""
+unused use/use.go:12:6..0: "func discarded is unused" category="" url=""
+unused use/use.go:35:6..0: "func selfAssign is unused" category="" url=""
+unused use/use.go:46:6..0: "func loops is unused" category="" url=""
 unusedresult use/use.go:28:2..364: "result of fmt.Sprintf call not used" category="" url=""
 varnamelen use/use.go:35:17..0: "parameter name 'xs' is too short for the scope of its usage" category="" url=""
 varnamelen use/use.go:35:42..0: "parameter name 'p' is too short for the scope of its usage" category="" url=""

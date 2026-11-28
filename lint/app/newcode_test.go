@@ -84,7 +84,7 @@ func TestGolangciIssuesNewFromPatchLimitsTheRunLikeTheFlag(t *testing.T) {
 		t.Fatalf("without the option: err=%v out=%q", err, out)
 	}
 	out, err = lintWithGolangciIssues(t, "issues:\n  new-from-patch: change.patch\n")
-	if err != nil || out != "" {
+	if err != nil || strings.TrimSpace(out) != "0 issues." {
 		t.Fatalf("with issues.new-from-patch: err=%v out=%q", err, out)
 	}
 }
@@ -110,7 +110,7 @@ func TestGolangciIssuesNewReportsNothingWhenOnlyANonGoFileChanged(t *testing.T) 
 	t.Chdir(dir)
 	var out bytes.Buffer
 	err := app.Lint([]string{"-delegate=false", "."}, &out, &bytes.Buffer{})
-	if err != nil || out.String() != "" {
+	if err != nil || strings.TrimSpace(out.String()) != "0 issues." {
 		t.Fatalf("err=%v out=%q", err, out.String())
 	}
 }

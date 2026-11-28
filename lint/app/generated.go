@@ -9,13 +9,17 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/golang"
+	"github.com/versatile-sh/vxc/lint/rules"
 )
 
-func generatedMode(d *delegation) string {
-	if d == nil {
-		return ""
+func generatedMode(d *delegation, cfg *rules.Config) string {
+	switch {
+	case d != nil:
+		return d.generated
+	case cfg != nil:
+		return cfg.Generated
 	}
-	return d.generated
+	return ""
 }
 
 func dropGenerated(mode string, found []port.Finding, errOut io.Writer) []port.Finding {

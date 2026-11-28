@@ -11,6 +11,7 @@ errcheck CheckUnmarshalPointer/CheckUnmarshalPointer.go:15:16..0: "Error return 
 errcheck CheckUnmarshalPointer/CheckUnmarshalPointer.go:17:29..0: "Error return value of `(*encoding/json.Decoder).Decode` is not checked" category="" url=""
 unmarshal CheckUnmarshalPointer/CheckUnmarshalPointer.go:10:16..0: "call of Unmarshal passes non-pointer as second argument" category="" url=""
 unmarshal CheckUnmarshalPointer/CheckUnmarshalPointer.go:17:29..0: "call of Decode passes non-pointer" category="" url=""
+unused CheckUnmarshalPointer/CheckUnmarshalPointer.go:5:6..0: "func fn1 is unused" category="" url=""
 varnamelen CheckUnmarshalPointer/CheckUnmarshalPointer.go:5:10..0: "parameter name 'i3' is too short for the scope of its usage" category="" url=""
 varnamelen CheckUnmarshalPointer/CheckUnmarshalPointer.go:6:6..0: "variable name 'v' is too short for the scope of its usage" category="" url=""
 varnamelen CheckUnmarshalPointer/CheckUnmarshalPointer.go:9:2..0: "variable name 'p' is too short for the scope of its usage" category="" url=""

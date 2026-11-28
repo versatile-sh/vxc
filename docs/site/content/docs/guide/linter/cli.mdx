@@ -23,6 +23,8 @@ usage: vxlint [flags] [dir]
 | `-full-parse` |  | parse every function body into the tree, even when no rule reads it; syntax errors in bodies are reported either way |
 | `-ignore-nolint` |  | report what //nolint directives would silence, to compare with tools that do not read them |
 | `-loader` | `string` | how the typed tier lists packages: kit (vxc's own loader, falling back to go list for what it does not support) or go-list (default "kit") |
+| `-max-issues-per-linter` | `int` | keep at most this many findings per linter, as golangci-lint does; 0 keeps every one; beats max-issues-per-linter of a read golangci-lint config (default: the config, else every finding) (default -1) |
+| `-max-same-issues` | `int` | keep at most this many findings with the same text, as golangci-lint does; 0 keeps every one; beats max-same-issues of a read golangci-lint config (default: the config, else every finding) (default -1) |
 | `-max-warnings` | `int` | fail the run, exit 1, when there are more warnings than this; -1 never does (default -1) |
 | `-new` |  | report only findings on lines of the unstaged and untracked changes, or else of the last commit |
 | `-new-from-merge-base` | `rev` | report only findings on lines changed since the merge base of rev and HEAD |

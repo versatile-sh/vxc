@@ -77,6 +77,16 @@ ST1023 shapes/shapes.go:83:10..1420: "should omit type int from declaration; it 
 ST1023 shapes/shapes.go:84:10..1446: "should omit type float64 from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [shapes/shapes.go:84:10..1446 -> ""]
 ST1023 shapes/shapes.go:86:10..1491: "should omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [shapes/shapes.go:86:10..1491 -> ""]
 ST1023 shapes/shapes.go:91:14..1891: "should omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [shapes/shapes.go:91:14..1891 -> ""]
+unused shapes/moved.go:4:6..0: "func moved is unused" category="" url=""
+unused shapes/shapes.go:106:6..0: "func unsafeLike is unused" category="" url=""
+unused shapes/shapes.go:108:6..0: "func generic is unused" category="" url=""
+unused shapes/shapes.go:117:10..0: "func S.method is unused" category="" url=""
+unused shapes/shapes.go:20:6..0: "func gen is unused" category="" url=""
+unused shapes/shapes.go:21:6..0: "func genA is unused" category="" url=""
+unused shapes/shapes.go:22:6..0: "func genR is unused" category="" url=""
+unused shapes/shapes.go:24:5..0: "var top is unused" category="" url=""
+unused shapes/shapes.go:28:5..0: "var fn is unused" category="" url=""
+unused shapes/shapes.go:33:6..0: "func decls is unused" category="" url=""
 varnamelen shapes/shapes.go:16:7..0: "constant name 'Y' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:16:7..0: "constant name 'Y' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:33:12..0: "parameter name 'x' is too short for the scope of its usage" category="" url=""

@@ -1,4 +1,5 @@
 SA2000 a/a.go:9:3..101: "should call wg.Add(1) before starting the goroutine to avoid a race" category="" url=""
 ST1000 a/a.go:1:1..9: "at least one file in a package should have a package comment" category="" url=""
+unused a/a.go:5:6..0: "func f is unused" category="" url=""
 varnamelen a/a.go:6:6..0: "variable name 'wg' is too short for the scope of its usage" category="" url=""
 waitgroup a/a.go:9:9..0: "WaitGroup.Add called from inside new goroutine" category="" url=""
