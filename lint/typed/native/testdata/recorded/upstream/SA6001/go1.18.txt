@@ -1,3 +1,4 @@
 SA6001 CheckMapBytesKey/key_generics.go:5:7..93: "m[string(key)] would be more efficient than k := string(key); m[k]" category="" url=""
 ST1000 CheckMapBytesKey/key_generics.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 stringintconv CheckMapBytesKey/key_generics.go:5:7..0: "conversion from int (in T) to string yields a string of one rune, not a string of digits" category="" url=""
+unused CheckMapBytesKey/key_generics.go:3:6..0: "func tpfn is unused" category="" url=""

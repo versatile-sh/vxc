@@ -3,4 +3,5 @@ SA5004 CheckLoopEmptyDefault/CheckLoopEmptyDefault.go:13:3..119: "should not hav
 ST1000 CheckLoopEmptyDefault/CheckLoopEmptyDefault.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 unreachable CheckLoopEmptyDefault/CheckLoopEmptyDefault.go:17:2..244: "unreachable code" category="" url="" fix "Remove" [CheckLoopEmptyDefault/CheckLoopEmptyDefault.go:17:1..245 -> ""]
 unreachable CheckLoopEmptyDefault/CheckLoopEmptyDefault.go:25:2..283: "unreachable code" category="" url="" fix "Remove" [CheckLoopEmptyDefault/CheckLoopEmptyDefault.go:25:1..284 -> ""]
+unused CheckLoopEmptyDefault/CheckLoopEmptyDefault.go:3:6..0: "func fn is unused" category="" url=""
 varnamelen CheckLoopEmptyDefault/CheckLoopEmptyDefault.go:4:6..0: "variable name 'ch' is too short for the scope of its usage" category="" url=""

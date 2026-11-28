@@ -11,4 +11,13 @@ nlreturn CheckRedundantBreak/LintRedundantBreak.go:7:3..0: "break with no blank 
 unreachable CheckRedundantBreak/LintRedundantBreak.go:15:3..222: "unreachable code" category="" url="" fix "Remove" [CheckRedundantBreak/LintRedundantBreak.go:15:1..223 -> ""]
 unreachable CheckRedundantReturn/LintRedundantReturn.go:27:2..264: "unreachable code" category="" url="" fix "Remove" [CheckRedundantReturn/LintRedundantReturn.go:27:1..265 -> ""]
 unreachable CheckRedundantReturn/LintRedundantReturn.go:32:2..304: "unreachable code" category="" url="" fix "Remove" [CheckRedundantReturn/LintRedundantReturn.go:32:1..305 -> ""]
+unused CheckRedundantBreak/LintRedundantBreak.go:3:6..0: "func fn is unused" category="" url=""
+unused CheckRedundantReturn/LintRedundantReturn.go:11:6..0: "func fn3 is unused" category="" url=""
+unused CheckRedundantReturn/LintRedundantReturn.go:15:6..0: "func fn4 is unused" category="" url=""
+unused CheckRedundantReturn/LintRedundantReturn.go:19:6..0: "func fn5 is unused" category="" url=""
+unused CheckRedundantReturn/LintRedundantReturn.go:25:6..0: "func fn6 is unused" category="" url=""
+unused CheckRedundantReturn/LintRedundantReturn.go:30:6..0: "func fn7 is unused" category="" url=""
+unused CheckRedundantReturn/LintRedundantReturn.go:36:6..0: "func fn8 is unused" category="" url=""
+unused CheckRedundantReturn/LintRedundantReturn.go:3:6..0: "func fn1 is unused" category="" url=""
+unused CheckRedundantReturn/LintRedundantReturn.go:7:6..0: "func fn2 is unused" category="" url=""
 varnamelen CheckRedundantBreak/LintRedundantBreak.go:3:9..0: "parameter name 'x' is too short for the scope of its usage" category="" url=""

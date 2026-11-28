@@ -6,5 +6,6 @@ ST1015 shapes/shapes.go:55:3..539: "default case should be first or last in swit
 ST1015 shapes/shapes.go:68:2..640: "default case should be first or last in switch statement" category="" url=""
 ST1015 shapes/shapes.go:6:2..74: "default case should be first or last in switch statement" category="" url=""
 nlreturn shapes/shapes.go:33:3..0: "fallthrough with no blank line before" category="" url="" fix "" [shapes/shapes.go:33:3..309 -> "\n"]
+unused shapes/shapes.go:3:6..0: "func shapes is unused" category="" url=""
 varnamelen shapes/shapes.go:3:13..0: "parameter name 'x' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:3:20..0: "parameter name 'v' is too short for the scope of its usage" category="" url=""

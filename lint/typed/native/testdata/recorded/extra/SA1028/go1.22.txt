@@ -24,6 +24,10 @@ sortslice shapes/shapes.go:23:8..404: "sort.Slice's argument must be a slice; is
 sortslice shapes/shapes.go:24:5..433: "sort.SliceStable's argument must be a slice; is called with example.com/shapes.ar" category="" url="" fix "Get a slice of the full array" [shapes/shapes.go:24:22..427 -> "a[:]"]
 sortslice shapes/shapes.go:26:3..464: "sort.Slice's argument must be a slice; is called with map[int]int" category="" url=""
 sortslice shapes/shapes.go:34:2..590: "sort.Slice's argument must be a slice; is called with map[int]int" category="" url=""
+unused shapes/shapes.go:11:6..0: "func shapes is unused" category="" url=""
+unused shapes/shapes.go:32:6..0: "func generic is unused" category="" url=""
+unused shapes/shapes.go:7:6..0: "type sl is unused" category="" url=""
+unused shapes/shapes.go:9:6..0: "type ar is unused" category="" url=""
 varnamelen shapes/shapes.go:11:13..0: "parameter name 'a' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:11:36..0: "parameter name 's' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:11:42..0: "parameter name 'm' is too short for the scope of its usage" category="" url=""

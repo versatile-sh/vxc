@@ -1,0 +1,259 @@
+package accept
+
+import (
+	"context"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+)
+
+func failedSide(name string) Side {
+	s := newSide(name, Repo{Repo: "o/n", Commit: "c"})
+	s.Steps = []Step{{Name: "lint", Exit: 3}}
+	s.Lint.Exit = 3
+	s.Lint.Errors = []string{"context loading failed"}
+	return s
+}
+
+func TestEqualFailuresAreNotIdentical(t *testing.T) {
+	c, err := Compare(failedSide(SideGolangci), failedSide(SideReadthrough), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Verdict != verdictDifferent || c.Classes[classExit] != 2 {
+		t.Fatalf("verdict %s classes %v, want both failures reported", c.Verdict, c.Classes)
+	}
+	ok := newSide(SideMigrate, Repo{Repo: "o/n"})
+	ok.Steps = []Step{{Name: "fmt", Exit: 2}}
+	if f := Failures(ok); len(f) != 1 {
+		t.Fatalf("a fmt step that exits 2 is a failure: %q", f)
+	}
+}
+
+func TestMissingGolangciOutputIsAnError(t *testing.T) {
+	l := Lint{Exit: 1}
+	readGolangciOutput(&l, filepath.Join(t.TempDir(), "absent.json"), t.TempDir())
+	if len(l.Errors) != 1 || !strings.Contains(l.Errors[0], "without its JSON output") {
+		t.Fatalf("errors %q", l.Errors)
+	}
+}
+
+func TestUncapGolangciHandlesNullEmptyAndTOML(t *testing.T) {
+	dir := t.TempDir()
+	for name, body := range map[string]string{".golangci.yml": "version: \"2\"\nissues:\n", "empty.yml": ""} {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := uncapGolangci(p); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		b, _ := os.ReadFile(p)
+		if !strings.Contains(string(b), "max-same-issues: 0") || !strings.Contains(string(b), "max-issues-per-linter: 0") {
+			t.Fatalf("%s: caps not written:\n%s", name, b)
+		}
+	}
+	if _, err := uncapGolangci(filepath.Join(dir, ".golangci.toml")); err == nil {
+		t.Fatal("a TOML config was left capped without an error")
+	}
+}
+
+func TestReadthroughIgnoresMigrateNotes(t *testing.T) {
+	base := newSide(SideGolangci, Repo{Repo: "o/n"})
+	change := newSide(SideReadthrough, Repo{Repo: "o/n"})
+	change.Notes = []Note{{Tool: "vxlint", Linter: "revive", Status: "partial"}}
+	base.Lint.Findings = []Finding{finding("a.go", 1, 1, "wrapcheck", "x"), finding("a.go", 2, 1, "revive", "y")}
+	c, err := Compare(base, change, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Classes[classMissing] != 2 || c.Classes[classMissingLinter] != 0 || c.Classes[classIgnoredKey] != 0 {
+		t.Fatalf("classes %v, want two missing-finding", c.Classes)
+	}
+}
+
+func TestCheckConfigRefusesAConfigDiscoveryWouldNotRead(t *testing.T) {
+	dir := t.TempDir()
+	for _, n := range []string{".golangci.yml", ".golangci.yaml"} {
+		if err := os.WriteFile(filepath.Join(dir, n), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := checkConfig(dir, ".golangci.yml"); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkConfig(dir, ".golangci.yaml"); err == nil {
+		t.Fatal(".golangci.yaml accepted though .golangci.yml comes first")
+	}
+	if err := checkConfig(dir, ".config/lint/.golangci.yml"); err == nil {
+		t.Fatal("a config below the root accepted")
+	}
+}
+
+func TestReadthroughFormatterFindingsCountOncePerFile(t *testing.T) {
+	base := newSide(SideGolangci, Repo{Repo: "o/n"})
+	base.Fmt.Ran = true
+	change := newSide(SideReadthrough, Repo{Repo: "o/n"})
+	base.Lint.FormatterFindings = []Finding{finding("a.go", 1, 1, "gofumpt", "File is not properly formatted"), finding("a.go", 9, 1, "gofumpt", "other")}
+	change.Lint.FormatterFindings = []Finding{finding("a.go", 3, 1, "gofumpt", "File is not `gofumpt`-ed")}
+	c, err := Compare(base, change, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Classes[classFormatter] != 0 || c.Matched != 0 {
+		t.Fatalf("classes %v matched %d", c.Classes, c.Matched)
+	}
+}
+
+func TestKnownExitCodeMatchesTheDetail(t *testing.T) {
+	base := newSide(SideGolangci, Repo{Repo: "o/n"})
+	change := newSide(SideMigrate, Repo{Repo: "o/n"})
+	base.Lint.Exit, change.Lint.Exit = 0, 1
+	known := []Known{{Repo: "*", Linter: "*", Kind: classExit, Match: `lint exit 0 \(golangci-lint\) vs 1`, Reason: "r", Link: "lint/DIVERGENCES.md#x"}}
+	c, err := Compare(base, change, known)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Classes[classKnown] != 1 {
+		t.Fatalf("classes %v", c.Classes)
+	}
+}
+
+func TestBeginResetsTheRepositoryEnvAndIsolatesTheLintCache(t *testing.T) {
+	h := &harness{cache: "/c", getenv: func(string) string { return "" }}
+	h.begin(SideGolangci, Repo{Env: map[string]string{"GOFLAGS": "-mod=mod"}})
+	h.begin("vxc", Repo{})
+	env := h.toolEnv()
+	if slices.Contains(env, "GOFLAGS=-mod=mod") || !slices.Contains(env, "GOLANGCI_LINT_CACHE=/c/golangci-cache/vxc-migrate") || !slices.Contains(env, "GOOS=") {
+		t.Fatalf("env %q", env)
+	}
+}
+
+func TestReuseSkipsFailedAndChangedRuns(t *testing.T) {
+	r := Repo{Commit: "c", Env: map[string]string{"GOFLAGS": "-mod=mod"}}
+	good := newSide(SideGolangci, r)
+	good.GoVersion, good.Overrides = "go1.27.3", envOverrides(r)
+	if !reusable(good, r, "go1.27.3") {
+		t.Fatal("a clean matching run was not reused")
+	}
+	if reusable(good, r, "go1.27.4") || reusable(good, Repo{Commit: "c"}, "go1.27.3") {
+		t.Fatal("a run with another Go or env was reused")
+	}
+	bad := good
+	bad.Lint.Errors = []string{"timeout"}
+	if reusable(bad, r, "go1.27.3") {
+		t.Fatal("a failed run was reused")
+	}
+}
+
+func TestIsGeneratedFollowsTheLaxRule(t *testing.T) {
+	dir := t.TempDir()
+	cases := map[string]bool{
+		"/*\n * Generated by: Swagger Codegen (https://github.com/swagger-api/swagger-codegen.git)\n */\npackage p\n": true,
+		"// Package p maps codes; edit it with care.\npackage p\n":                                                    false,
+		"// Package p does things.\npackage p\n":                                                                      false,
+	}
+	i := 0
+	for src, want := range cases {
+		i++
+		p := filepath.Join(dir, strings.Repeat("f", i)+".go")
+		if err := os.WriteFile(p, []byte(src), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if got := isGenerated(p); got != want {
+			t.Errorf("%q: generated %v, want %v", src, got, want)
+		}
+	}
+}
+
+func TestUncapReadsTheYAMLNotItsLayout(t *testing.T) {
+	cfg := filepath.Join(t.TempDir(), "vxc.yml")
+	if err := os.WriteFile(cfg, []byte("lint:\n    max-same-issues: 3 # default\n    max-issues-per-linter: 50\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	notes, err := uncap(cfg)
+	if err != nil || len(notes) != 2 {
+		t.Fatalf("notes %q err %v", notes, err)
+	}
+	b, _ := os.ReadFile(cfg)
+	if strings.Contains(string(b), "3") || strings.Contains(string(b), "50") {
+		t.Fatalf("caps left:\n%s", b)
+	}
+}
+
+func TestChangesReadsUnusualFileNames(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Fatal("git is not on PATH: the harness needs it")
+	}
+	dir := t.TempDir()
+	name := "café.go"
+	run := func(args ...string) {
+		cmd := exec.Command("git", args...)
+		cmd.Dir = dir
+		cmd.Env = append(os.Environ(), "GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@t", "GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@t")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	run("init", "-q")
+	if err := os.WriteFile(filepath.Join(dir, name), []byte("package p\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	run("add", ".")
+	run("commit", "-q", "-m", "x")
+	if err := os.WriteFile(filepath.Join(dir, name), []byte("package p\n\nvar x int\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	h := &harness{cache: t.TempDir(), getenv: func(string) string { return "" }, now: time.Now}
+	f, err := h.changes(context.Background(), dir, 0)
+	if err != nil || len(f.Changed) != 1 || f.Changed[0].File != name {
+		t.Fatalf("changes %+v err %v", f, err)
+	}
+}
+
+func TestNewHarnessResolvesASymlinkedCache(t *testing.T) {
+	root, real := t.TempDir(), t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "accept"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "accept", "repos.jsonl"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(real, link); err != nil {
+		t.Fatal(err)
+	}
+	h, err := newHarness(root, Env{Getenv: func(k string) string {
+		if k == "ACCEPT_CACHE" {
+			return link
+		}
+		return ""
+	}, Now: time.Now})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, _ := filepath.EvalSymlinks(real)
+	if h.cache != want {
+		t.Fatalf("cache %s, want %s", h.cache, want)
+	}
+}
+
+func TestNothingToMigrateIsANoteNotAFailure(t *testing.T) {
+	st := Step{Name: "vxfmt migrate", Exit: 1}
+	notes, err := migrateNotes("vxfmt", st, nil)
+	if err != nil || len(notes) != 1 {
+		t.Fatalf("notes %v err %v", notes, err)
+	}
+	s := newSide(SideMigrate, Repo{})
+	s.Steps = []Step{st}
+	if f := Failures(s); len(f) != 0 {
+		t.Fatalf("failures %q", f)
+	}
+	if _, err := migrateNotes("vxfmt", Step{Name: "vxfmt migrate", Exit: 2}, nil); err == nil {
+		t.Fatal("exit 2 accepted")
+	}
+}

@@ -22,5 +22,6 @@ spancheck
 sqlclosecheck
 unparam
 unqueryvet
+unused
 varnamelen
 wastedassign

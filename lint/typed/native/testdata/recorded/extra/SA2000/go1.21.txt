@@ -19,6 +19,10 @@ ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a p
 ST1000 sync/sync.go:1:1..12: "at least one file in a package should have a package comment" category="" url=""
 ST1019 shapes/shapes.go:4:2..32: "package \"sync\" is being imported more than once" category="" url="" related shapes/shapes.go:5:2..43 "other import of \"sync\""
 nlreturn shapes/shapes.go:40:3..0: "goto with no blank line before" category="" url="" fix "" [shapes/shapes.go:40:3..461 -> "\n"]
+unused far/far.go:5:6..0: "func far is unused" category="" url=""
+unused shapes/shapes.go:10:6..0: "type embeds is unused" category="" url=""
+unused shapes/shapes.go:12:6..0: "type alias is unused" category="" url=""
+unused shapes/shapes.go:14:6..0: "func shapes is unused" category="" url=""
 varnamelen shapes/shapes.go:14:13..0: "parameter name 'wg' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:14:33..0: "parameter name 'e' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:14:44..0: "parameter name 'f' is too short for the scope of its usage" category="" url=""

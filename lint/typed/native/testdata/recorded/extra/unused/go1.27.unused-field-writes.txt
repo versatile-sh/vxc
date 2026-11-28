@@ -1,0 +1,6 @@
+unused promoted/promoted.go:10:2..0: "field count is unused" category="" url=""
+unused promoted/promoted.go:14:2..0: "field middle is unused" category="" url=""
+unused promoted/promoted.go:15:2..0: "field name is unused" category="" url=""
+unused promoted/promoted.go:22:6..0: "type unusedOuter is unused" category="" url=""
+unused promoted/promoted.go:3:6..0: "type leaf is unused" category="" url=""
+unused promoted/promoted.go:9:2..0: "field leaf is unused" category="" url=""

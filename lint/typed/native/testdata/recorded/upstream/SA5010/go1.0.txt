@@ -10,3 +10,8 @@ nilness CheckImpossibleTypeAssertion/CheckImpossibleTypeAssertion.go:25:9..0: "n
 nilness CheckImpossibleTypeAssertion/CheckImpossibleTypeAssertion.go:26:9..0: "nil dereference in type assertion" category="nilderef" url=""
 nilness CheckImpossibleTypeAssertion/CheckImpossibleTypeAssertion.go:27:9..0: "nil dereference in type assertion" category="nilderef" url=""
 nilness CheckImpossibleTypeAssertion/CheckImpossibleTypeAssertion.go:28:9..0: "nil dereference in type assertion" category="nilderef" url=""
+unused CheckImpossibleTypeAssertion/CheckImpossibleTypeAssertion.go:13:6..0: "type i3 is unused" category="" url=""
+unused CheckImpossibleTypeAssertion/CheckImpossibleTypeAssertion.go:17:6..0: "type i4 is unused" category="" url=""
+unused CheckImpossibleTypeAssertion/CheckImpossibleTypeAssertion.go:22:6..0: "func fn is unused" category="" url=""
+unused CheckImpossibleTypeAssertion/CheckImpossibleTypeAssertion.go:5:6..0: "type i1 is unused" category="" url=""
+unused CheckImpossibleTypeAssertion/CheckImpossibleTypeAssertion.go:9:6..0: "type i2 is unused" category="" url=""

@@ -454,6 +454,16 @@ minus the SQL builder checks (off in the hosted configuration), and lint/typed/n
 testdata/, with the expectation notes rewritten. The reports, messages and positions are unchanged; changed is that the
 analyzer is one package with the settings it reads, unexported, and that the settings of golangci-lint are decoded from
 the typed settings. The licence text is in lint/typed/native/unqueryvet/LICENSE.
+lint/typed/native/unused/ is the unused linter of staticcheck, honnef.co/go/tools/unused v0.8.2
+(https://github.com/dominikh/go-tools), MIT License, Copyright (c) 2016 Dominik Honnef, with the parts of
+analysis/facts/directives, analysis/lint, go/ast/astutil and go/types/typeutil it uses, and unused_test.go is its
+test; lint/typed/native/testdata/upstream/unused/ is its testdata/src/example.com, with diag notes added beside
+upstream's used notes (the two files gofmt -s would rewrite are kept under a .go.unsimplified name). The graph,
+its rules and the messages are unchanged; changed are that the options come from golangci-lint's settings instead
+of a package variable, that a node keeps its object and builds its name, kind and position only when it is reported,
+that no object path is computed, that a file without a //lint: comment builds no comment map, that the comments
+are removed, that sameId, clause_ and node_ are renamed sameID, item and nd (Go naming), and that the test helper
+checkResult calls t.Helper and drops one redundant conversion. The licence text is in lint/typed/native/unused/LICENSE.
 
 MIT License: github.com/Djarvur/go-err113 v0.1.1 (Copyright (c) 2020 Djarvur); github.com/gostaticanalysis/forcetypeassert v0.2.0 (Copyright (c) 2019 GoStaticAnalysis); 4d63.com/gochecknoglobals v0.2.2 (Copyright (c) 2018 Leigh McCulloch); github.com/AlwxSin/noinlineerr v1.0.6 (Copyright (c) 2025 Alwx).
 lint/typed/native/testifylint/LICENSE is the licence of github.com/Antonboom/testifylint v1.6.4 (MIT, Copyright 2022 Anton Telyshev, see the file). The checker registry, its priority order and the enabled-set rules in lint/typed/native/testifylint/testifylint.go follow the upstream analyzer/checkers_factory.go and internal/checkers/checkers_registry.go; the checkers themselves are ported in the follow-up pull requests of a separate change to a separate change.

@@ -305,3 +305,30 @@ func TestMaxSameIssuesAndBuildTagsAreReadAndTheLastFileWins(t *testing.T) {
 		}
 	}
 }
+
+func TestExcludesTestsOnlyForAGlobOverEveryTestFile(t *testing.T) {
+	for yml, want := range map[string]bool{
+		"exclude: ['**/*_test.go']\n":       true,
+		"exclude: ['*_test.go']\n":          true,
+		"exclude: ['pkg/**/*_test.go']\n":   false,
+		"exclude-regexp: ['_test\\.go$']\n": false,
+		"exclude: ['vendor/**']\n":          false,
+		"exclude: ['**/x_test.go']\n":       false,
+		"exclude: ['x_test.go']\n":          false,
+		"exclude: ['**/?_test.go']\n":       false,
+		"exclude: ['**/*x*']\n":             false,
+		"exclude: ['**']\n":                 false,
+	} {
+		c, err := config.Parse("t.yml", []byte(yml), schema)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := c.ExcludesTests(); got != want {
+			t.Errorf("%q: ExcludesTests = %v, want %v", yml, got, want)
+		}
+	}
+	var none *config.Config[options]
+	if none.ExcludesTests() {
+		t.Error("a nil config excludes tests")
+	}
+}

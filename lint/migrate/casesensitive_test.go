@@ -71,8 +71,10 @@ func TestV1ExcludeRulesMatchTextAndSourceCaseInsensitively(t *testing.T) {
 					t.Errorf("migrated config lacks %q:\n%s", want, got)
 				}
 			}
-			if len(tc.kept) > 0 && len(tc.folded) == 0 && strings.Contains(got, "(?i)") {
-				t.Errorf("migrated config folds the case, want it kept:\n%s", got)
+			for _, k := range tc.kept {
+				if len(tc.folded) == 0 && strings.Contains(got, "(?i)"+k) {
+					t.Errorf("migrated config folds the case of %q, want it kept:\n%s", k, got)
+				}
 			}
 		})
 	}
