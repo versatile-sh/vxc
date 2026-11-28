@@ -10,9 +10,9 @@ import (
 
 var nativeFormatters = []string{"gofmt", "goimports"}
 
-// Formatter reports the files a golangci-lint formatter, gofmt or goimports, would change under root with the
-// formatters section of the golangci-lint config at config, as golangci-lint reports them.
-type Formatter func(root, config, name string) ([]port.Finding, error)
+// Formatter reports the files the formatter name would change under root, as golangci-lint does, with the
+// config at config and the linters.exclusions.generated mode.
+type Formatter func(root, config, name, generated string) ([]port.Finding, error)
 
 func splitFormatters(names []string) (rest, formatters []string) {
 	for _, n := range names {
@@ -34,7 +34,7 @@ func startFormat(f Formatter, d *delegation, root string, cfg *rules.Config) fun
 		cwd, _ := os.Getwd()
 		var out delegated
 		for _, n := range d.formatters {
-			found, err := f(root, d.config, n)
+			found, err := f(root, d.config, n, d.generated)
 			if err != nil {
 				out.err = err
 				break
