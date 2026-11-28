@@ -111,6 +111,7 @@ func Migrate(path string) (*Result, error) {
 		}
 	}
 	if len(cfg.Enable) == 0 {
+		r.note("nothing", "formatters.enable", "no formatter is enabled, so golangci-lint fmt changes nothing for this config")
 		return r, nil
 	}
 	if err := r.settings(cfg, settings, filepath.Dir(path), f.Run.Go, r.Version == "1"); err != nil {

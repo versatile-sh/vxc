@@ -75,6 +75,11 @@ func runDelegate(ctx context.Context, d *delegation, root string, env []string) 
 	fail := func(err error) delegated {
 		return delegated{err: fmt.Errorf("golangci-lint for %s: %w", strings.Join(d.linters, ", "), err)}
 	}
+	if cfg, err := migrate.Read(d.config); err == nil {
+		if p := migrate.CustomPlugins(cfg, d.linters); len(p) > 0 {
+			return delegated{err: configError{err: fmt.Errorf("%s enables %s, a golangci-lint custom plugin (linters.settings.custom): vxc cannot load plugins and golangci-lint can run one only from a binary built with `golangci-lint custom`; remove it from the config or run that binary for it", d.config, strings.Join(p, ", "))}}
+		}
+	}
 	bin, err := exec.LookPath("golangci-lint")
 	if err != nil {
 		return delegated{err: fmt.Errorf("%s enables %s, which vxlint does not run and golangci-lint is not installed to run; install it or pass -delegate=false", d.config, strings.Join(d.linters, ", "))}

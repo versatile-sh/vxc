@@ -148,3 +148,26 @@ func TestMigrateKeepsWarnUnusedAndFlagsAWorkingDirectoryPathBase(t *testing.T) {
 		t.Errorf("unsupported = %v", unsupported)
 	}
 }
+
+func TestConfigsWithoutFormattersMigrateToNothing(t *testing.T) {
+	cases := map[string]string{
+		"photoprism": "version: \"2\"\nlinters:\n  default: standard\n  enable: [revive, gosec, gocritic, misspell]\n  disable: [funlen, errcheck]\n  settings:\n    misspell:\n      locale: US\n",
+		"dive":       "version: \"2\"\nlinters:\n  settings:\n    funlen:\n      lines: 110\n  exclusions:\n    generated: lax\n    paths:\n      - third_party$\nformatters:\n  exclusions:\n    generated: lax\n    paths:\n      - third_party$\n      - builtin$\n",
+	}
+	for name, src := range cases {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			write(t, dir, ".golangci.yml", src)
+			var out, errOut bytes.Buffer
+			if err := migrate.Run([]string{"-write", "-force", dir}, &out, &errOut); !errors.Is(err, migrate.ErrNothing) {
+				t.Fatalf("got %v, want ErrNothing", err)
+			}
+			if !strings.Contains(out.String(), "no formatter is enabled") {
+				t.Fatalf("the report does not say why:\n%s", out.String())
+			}
+			if _, err := os.Stat(filepath.Join(dir, config.FileName)); !errors.Is(err, os.ErrNotExist) {
+				t.Fatal("wrote a config for a repository with no formatter")
+			}
+		})
+	}
+}
