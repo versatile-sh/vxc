@@ -97,9 +97,9 @@ $ echo $?
 
 `errors=` nos totais conta arquivos que falharam ao carregar, não achados de nível `error`. Uma execução com `errors=0` e achados de nível error sai com 1. Para decidir aprovação ou falha, leia o código de saída; para contar achados por nível, leia `severity` no [JSON](/docs/guide/linter/output-formats#json).
 
-{/* i18n-section:98b16885c874 */}
+{/* i18n-section:0db809324090 */}
 
-## O que não existe
+## Não existe
 
-- Flag de limite, como um número máximo de avisos: defina uma regra como `error` para que ela faça a execução falhar.
+- Flag de limite além de `-max-warnings N`, que sai com 1 quando sobram mais de N avisos; para fazer uma regra falhar a execução, defina-a como `error`.
 - Flag que transforma avisos em falha.

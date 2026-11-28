@@ -10,28 +10,34 @@ status: available
 
 `vxlint -typed a,b` roda analisadores `go/analysis` em pacotes que o engine da Camada T verifica quanto a tipos, junto com as regras de sintaxe. `typed: [a, b]` no `.vxlint.yml` faz o mesmo, e `-rules none -typed all` roda apenas os analisadores tipados.
 
-{/* i18n-section:bd31c82b2156 */}
+{/* i18n-section:381e9b66371f */}
 
-## Analisadores
+## O que roda
 
-| Analisador | Mesmos achados que |
+`-typed` recebe o nome de um linter ou de um grupo. Os grupos são `govet` (os passes do go vet que o `govet` do golangci-lint roda por padrão), `staticcheck` (as verificações SA, S, ST e QF que o golangci-lint habilita por padrão) e `versatile` (`errstring` e `noskipenv`). Todo outro linter roda sob o nome que tem no golangci-lint, então um `.golangci.yml` que o habilita o executa.
+
+Cada linter tem um destes status na [cobertura de linters](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md), uma tabela gerada a partir do código e verificada por um teste:
+
+| Status | Significado |
 |---|---|
-| `copylocks`, `errorsas`, `lostcancel`, `nilness`, `printf`, `unusedresult` | golangci-lint 2.15.0 com `govet` e somente esses analisadores |
-| `copylocks`, `errorsas`, `lostcancel`, `printf`, `unusedresult` | `go vet` com os mesmos analisadores |
-| As 95 verificações SA (`-typed staticcheck`) | `staticcheck -checks 'SA*'` 2026.2.2, e golangci-lint com `staticcheck` e `checks: ["SA*"]` |
-| `errstring`, `noskipenv` | o conjunto de regras anterior da Versatile |
+| native | O vxc o reimplementou; os findings são iguais aos do original por conformidade |
+| hosted | O código `go/analysis` upstream roda sem modificação no motor tipado |
+| partial | Algumas verificações ou opções são cobertas; a nota diz quais |
+| missing | Não coberto; o vxlint o entrega ao golangci-lint quando há um instalado |
 
-Os testes de paridade comparam todos os achados, posições e mensagens no cobra, no etcd e no prometheus, com violações plantadas em uma amostra de pacotes, incluindo um wrapper de printf em um pacote chamado a partir de outro. `//nolint:govet` silencia os seis analisadores do `govet` e `//nolint:staticcheck`, as verificações SA.
+A tabela também traz o módulo upstream, a versão e a licença de cada linter, e as configurações que cada um lê por `typed-options`. Os testes de paridade comparam cada finding, posição e mensagem com a ferramenta original no cobra, no etcd e no prometheus, com violações plantadas em uma amostra de pacotes. `//nolint:govet` silencia os passes do go vet e `//nolint:staticcheck` as verificações do staticcheck, como no golangci-lint.
 
-{/* i18n-section:5122f004c8e2 */}
+Para ver onde um port nativo e o seu upstream hospedado diferem em velocidade, `-typed-off native` roda as verificações portadas nos seus analisadores hospedados, e `-typed-off native:<check>` faz isso para uma; os findings são os mesmos. Os outros valores de `-typed-off` desligam otimizações do motor para medição, e estão listados na [referência da CLI](/docs/guide/linter/cli).
 
-## Como ele se mantém barato
+{/* i18n-section:0e08c7fc2e43 */}
 
-- Cada pacote tem os tipos verificados isoladamente, contra o export data de suas dependências diretas. As dependências são verificadas apenas pela assinatura, a menos que um analisador habilitado precise de seus fatos (`printf`, e `lostcancel` por meio de `ctrlflow`).
-- Export data, fatos e achados são mantidos por pacote em um cache sob o diretório de cache do usuário (`-cache-dir`, `-no-cache`), com chave formada pelo conteúdo dos arquivos, a versão do Go, o ambiente de build, os analisadores e o build do vxlint, nunca pelo horário de modificação.
-- Uma dependência entra nas chaves de seus dependentes por meio de um hash de sua API e de seus fatos, de modo que uma edição dentro do corpo de uma função verifica de novo apenas aquele pacote.
-- Um pacote que não importa nada que um analisador habilitado procure (`errors` para `errorsas`, `context` para `lostcancel`, `testing` para `noskipenv`) não é analisado em busca de achados.
-- O resultado de `go list` também é mantido em cache, com chave formada pelos arquivos do módulo e pelo conteúdo de todo arquivo `.go`.
+## Como se mantém barato
+
+- Cada pacote tem os tipos verificados sozinho, contra os dados de exportação das suas dependências diretas. As dependências são verificadas só pela assinatura, a menos que um analisador habilitado precise dos seus facts (`printf`, e `lostcancel` por meio de `ctrlflow`).
+- Dados de exportação, facts e findings são guardados por pacote em um cache sob o diretório de cache do usuário (`-cache-dir`, `-no-cache`), identificados pelo conteúdo dos arquivos, a versão do Go, o ambiente de build, os analisadores e o build do vxlint, nunca pelo horário de modificação. O cache, seus dois níveis tipados e como compartilhá-lo entre máquinas: [Cache](/docs/guide/linter/cache).
+- Uma dependência entra nas chaves dos seus dependentes por um hash da sua API e dos seus facts, então uma edição dentro do corpo de uma função reverifica só aquele pacote.
+- Um pacote que não importa nada que um analisador habilitado procura (`errors` para `errorsas`, `context` para `lostcancel`, `testing` para `noskipenv`) não é analisado em busca de findings.
+- O resultado do `go list` também é guardado em cache, identificado pelos arquivos do módulo e pelo conteúdo de cada arquivo `.go`.
 
 {/* i18n-section:643b76e06455 */}
 

@@ -1,0 +1,79 @@
+---
+title: "Cache"
+description: "Como o vxlint guarda em cache os findings e os pacotes tipados, o que uma chave contém, como compartilhar o cache entre máquinas e onde o motor tipado roda."
+status: available
+source: "docs/configuration.md"
+---
+
+{/* i18n-meta:a9f48d8abe9c */}
+
+{/* i18n-section:3d34f8b128ca */}
+
+`vxlint` guarda os findings de cada arquivo que analisa em `lint/` do cache do vxc: `vxc` dentro do diretório de cache do usuário (`$XDG_CACHE_HOME`, senão `~/.cache` no Linux; `~/Library/Caches` no macOS), ou a pasta que `-cache-dir` indicar. Os analisadores tipados guardam os deles em `typed/` da mesma pasta. Uma execução posterior sobre um arquivo cujos findings não podem ter mudado os reproduz em vez de fazer o parse, então uma execução sem nenhuma mudança custa a varredura das pastas e um `stat` por arquivo. A saída é idêntica byte a byte com e sem o cache.
+
+A entrada de um arquivo é identificada por:
+
+- o hash dos seus bytes (XXH3, 128 bits) e o seu caminho;
+- o binário do `vxlint` (o hash do executável, então uma recompilação ou uma atualização invalida todas as entradas);
+- a configuração efetiva para aquele arquivo: o nível de cada regra em execução e de `nolint-unused` depois de categories, extends e overrides, e as opções das regras depois dos overrides que se aplicam a ele;
+- as regras em execução, as configurações compartilhadas, a pasta do arquivo de config, a raiz e o caminho do módulo, o contexto de build (GOOS, GOARCH, cgo, as build tags e as release tags da toolchain), `-full-parse` e o diretório de trabalho.
+
+Assim, editar um arquivo analisa esse arquivo de novo; um override para um glob analisa só os arquivos que ele casa; um `vxlint` novo, um novo `-tags` ou `-rules`, ou uma opção de nível superior analisa todos os arquivos. O processamento de `//nolint` faz parte da entrada. Um finding no escopo do pacote (o finding de pasta do `layout`) é guardado com o arquivo que o reportou e mantido uma vez por pacote depois da execução, então adicionar ou remover um arquivo do pacote o move como uma execução sem cache moveria.
+
+Para evitar ler arquivos que não mudaram, um índice por pasta analisada registra o tamanho, os horários de modificação e de mudança e o inode de cada arquivo ao lado do seu hash. O hash só é tirado do índice quando os quatro coincidem e o arquivo não mudou nos dois segundos anteriores à escrita do índice; caso contrário o arquivo é lido e calculado o hash, e o hash decide. Um `touch` sem mudança é um acerto; uma edição que mantém o tamanho e restaura o horário de modificação é percebida pelo horário de mudança.
+
+- `-no-cache` ou `cache: false` em `.vxlint.yml` não lê nem escreve nada, para as regras de sintaxe e para os analisadores tipados.
+- `vxlint cache stats [-cache-dir dir] [-format text|json]` mostra a pasta e, para `lint`, `typed` e `typed-deps`, o número de entradas, de índices e de bytes; `vxlint cache clean` remove as três pastas. O cache tipado tem dois níveis: `typed-deps` guarda os pacotes da biblioteca padrão e do cache de módulos, que nunca mudam, e `typed` guarda os do próprio projeto. `vxlint cache clean -results` remove só `lint` e `typed`, assim como um cache de build do Go aquecido mantém as dependências compiladas enquanto os resultados de um linter são limpos. Para analisar uma pasta chamada `cache`, escreva `vxlint ./cache`.
+- O armazenamento tem no máximo 1 GiB; acima disso, os arquivos usados menos recentemente são removidos até restar três quartos, no máximo uma vez por hora.
+- Cada arquivo é escrito com um nome temporário e renomeado, então execuções concorrentes compartilham o armazenamento. Uma entrada ou um índice corrompido ou truncado é ignorado e escrito de novo. Uma pasta de cache que não pode ser criada ou escrita roda sem o cache, com um aviso no stderr.
+- Arquivos com findings também são guardados por chave, onde uma execução sobre outra pasta ou com outras configurações os encontra; arquivos sem findings vivem só no índice da pasta.
+
+A linha de resumo no stderr termina com `cached=N`, os arquivos cujos findings foram reproduzidos.
+
+{/* i18n-section:d79029521c6a */}
+
+## Cache tipado
+
+Os resultados ficam em `typed/` do cache do vxc (`vxc` dentro do diretório de cache do usuário: `$XDG_CACHE_HOME` ou `~/.cache` no Linux, `~/Library/Caches` no macOS, `%LocalAppData%` no Windows; ou a pasta que `-cache-dir` indicar). `-no-cache` e `cache: false` não o leem nem o escrevem. As entradas são identificadas pelo conteúdo dos arquivos, a versão do Go, `GOOS`, `GOARCH`, `CGO_ENABLED`, `GOFLAGS`, as build tags, os analisadores e o build do vxlint, nunca por horário de modificação, então uma entrada obsoleta não pode ser lida; qualquer um deles mudar é um erro de cache (miss). Nada é removido ainda: apague a pasta para recuperar o espaço (cerca de 90 MB para o prometheus com os seis analisadores do `govet`).
+
+{/* i18n-section:417077f205da */}
+
+## Onde o motor tipado roda
+
+Onde os analisadores tipados rodam é configurável, e toda posição reporta os mesmos findings. Escolha com `typed-engine` em `.vxlint.yml`, com a variável de ambiente `VXLINT_TYPED_ENGINE` ou com a flag `-typed-engine`; a flag vence a variável, que vence o arquivo.
+
+| `typed-engine` | Onde os analisadores tipados rodam |
+|---|---|
+| `auto` (padrão) | `inprocess` quando o binário inclui o motor tipado, `subprocess` quando não inclui |
+| `inprocess` | No processo do vxlint, ao lado das regras de sintaxe: um processo e nenhuma transferência. Um vxlint só de sintaxe o recusa (exit 2) |
+| `subprocess` | Em um processo separado do motor tipado, iniciado para a execução, que recebe o pedido na entrada padrão e responde na saída padrão |
+| `daemon` | Em um daemon em segundo plano que mantém o cache tipado na memória entre execuções: a primeira execução o inicia, ele para depois de 15 minutos sem pedidos, e `vxlint daemon -stop` o para. Quando nenhum daemon consegue iniciar, a execução continua no processo (ou em um subprocesso, para um vxlint só de sintaxe) com um aviso. `-daemon` é o mesmo que `-typed-engine daemon` |
+| `off` | Em lugar nenhum: os analisadores tipados que a config ou `-typed` indicam não rodam, e o stderr diz quantos foram pulados |
+
+Quatro binários levam o vxlint; cada um inclui o motor tipado ou não, e `auto` segue isso:
+
+| Binário | Instalação | Inclui o motor tipado | `auto` significa |
+|---|---|---|---|
+| `vxlint` | `go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest` | sim | `inprocess` |
+| `vxc` (`vxc lint`) | `go install vxc.versatile.sh/cmd/vxc@latest` | não: inicia mais rápido e roda os analisadores tipados em `vxc-typed` | `subprocess` |
+| `vxc-typed` | `go install vxc.versatile.sh/cmd/vxc/vxc-typed@latest` | sim: o motor tipado que o `vxc` inicia, e um vxlint completo por si só | `inprocess` |
+| `vxlint` só de sintaxe | `go install github.com/versatile-sh/vxc/lint/cmd/lean/vxlint@latest` | não: inicia mais rápido e roda os analisadores tipados em `vxlint-typed` | `subprocess` |
+| `vxlint-typed` | `go install github.com/versatile-sh/vxc/lint/cmd/vxlint-typed@latest` | sim: o motor tipado que um vxlint só de sintaxe inicia, e um vxlint completo por si só | `inprocess` |
+
+O executável do motor tipado que `subprocess` e `daemon` iniciam também é configurável: `typed-executable` em `.vxlint.yml` (relativo à pasta do arquivo que o define), `VXLINT_TYPED_EXECUTABLE` ou `-typed-executable`, na mesma ordem de precedência. Sem nenhum deles, um binário que inclui o motor inicia a si mesmo (`vxlint typed-worker`); um vxlint só de sintaxe inicia `vxlint-typed` e o `vxc` inicia `vxc-typed`, cada um ao lado do seu próprio executável, senão no `PATH`, e sai com 2 citando os lugares que tentou e o comando de instalação quando não há nenhum. O motor recusa um pedido de um vxlint de outra release, então instale os dois da mesma versão.
+
+`-remote-cache URL` compartilha o cache tipado entre máquinas: uma execução lê o cache local, depois o remoto, e escreve nos dois. `http://host:port/prefix` fala com `vxlint cache-server -addr host:port -dir path` ou com qualquer servidor que responda GET e PUT de `<prefix>/<key>`; `s3://bucket/prefix` usa S3 ou um armazenamento compatível com `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` e `AWS_ENDPOINT_URL`. Cada entrada leva um checksum, então uma entrada corrompida é um miss; um remoto inacessível é um aviso e a execução continua com o cache local. As entradas do módulo analisado são identificadas pelo seu caminho absoluto, então os checkouts só as compartilham no mesmo caminho (os runners de CI geralmente estão); as dependências e a biblioteca padrão são compartilhadas entre caminhos.
+
+`-loader kit` (o padrão) lista os pacotes com o loader próprio do vxc e recorre ao `go list` para o modo GOPATH, os padrões `all`, `std` e `cmd` e qualquer pacote que falhe ao carregar; `-loader go-list` sempre roda `go list`. Os dois dão o mesmo grafo de pacotes.
+
+`-typed-off` desliga otimizações do motor para medição (`signature-deps`, `cutoff`, `prefilter`, `critical-path`, `scoped-facts`, `shared-imports`, `list-cache`, `memory-budget`, `native`); os findings não mudam. `native` roda cada verificação e linter de staticcheck portado (`errcheck`, `unparam` e `wastedassign`) no analisador upstream hospedado em vez do port próprio do vxc, e `native:<check>` (como em `native:S1038`, `native:errcheck`, `native:unparam` ou `native:wastedassign`) faz isso para um deles; um linter portado lê as mesmas configurações do seu analisador hospedado.
+
+Memória: os pacotes são verificados em paralelo apenas enquanto o código-fonte que mantêm na memória, contado depois de pular os corpos das dependências, fica abaixo de 1/1024 do limite flexível de memória (`memory.limit`), com no mínimo 4 MiB (um pacote maior que isso roda sozinho), e o nível tipado roda o coletor de lixo no alvo padrão, em vez dos 400 por cento que o nível de sintaxe usa. No prometheus com as verificações SA isso mantém o pico em cerca de 2,5 GB com 4 núcleos.
+
+{/* i18n-section:7389bb9ccee8 */}
+
+## Limites
+
+- Um pacote analisado com arquivos cgo (`import "C"`) é verificado pelo pré-processador do cgo, como `go vet` e golangci-lint o verificam: `go list -compiled` produz os arquivos Go que o compilador vê, e as posições seguem suas diretivas `//line` de volta aos fontes cgo. Isso exige um compilador C; sem um, a execução para com o erro do cgo (exit 2). As dependências com arquivos cgo são verificadas com um pacote `C` falso para os seus facts.
+- Um erro de tipo em um pacote analisado, quando a execução tem um analisador para o qual o golangci-lint carrega tipos, faz a execução inteira reportar apenas os findings de `typecheck` (exit 1), na posição e com o texto que o `typecheck` do golangci-lint imprime. Quando todos os analisadores da execução são do tipo que o golangci-lint roda em modo de sintaxe, o erro de tipo é ignorado e eles analisam o pacote, como o golangci-lint faz. Sem `-typed` as regras de sintaxe nunca verificam tipos, então um arquivo que faz parse mas não compila é analisado normalmente.
+- A primeira execução em um módulo verifica os tipos de cada dependência uma vez; para os facts de `printf` e `lostcancel` (por meio de `ctrlflow`) os corpos das dependências também são verificados. As execuções seguintes leem o cache.

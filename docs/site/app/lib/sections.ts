@@ -38,6 +38,8 @@ function spec(names: SidebarNames): Spec[] {
             `${linter}/multi-file-analysis`,
             `${linter}/output-formats`,
             `${linter}/type-aware`,
+            `${linter}/cache`,
+            `${linter}/new-code`,
             `${linter}/custom-rules`,
           ],
         },

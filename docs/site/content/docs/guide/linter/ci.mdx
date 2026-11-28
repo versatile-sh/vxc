@@ -13,10 +13,16 @@ vxlint needs a Go toolchain to build and nothing else at run time: no module dow
 
 ## Install in CI
 
-Pin a release, so a new rule does not change a build by itself:
+Pin a version, so a new rule does not change a build by itself:
 
 ```sh
-go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.2.0
+go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.3.0
+```
+
+Several things on this page, the shared cache, `-new-from-rev`, `-timeout`, reading a `.golangci.yml` directly and the typed linters that vxlint hosts, are on `main` and not in v0.3.0. Until the next release carries them, install the current `main`, and pin the commit once your build depends on it:
+
+```sh
+go install github.com/versatile-sh/vxc/lint/cmd/vxlint@main
 ```
 
 The build takes a few seconds and needs Go 1.27.3 or later.
@@ -42,7 +48,7 @@ jobs:
         with:
           go-version: "1.27.3"
           cache: false
-      - run: go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.2.0
+      - run: go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.3.0
       - run: vxlint -full-parse -format github .
 ```
 
@@ -81,7 +87,7 @@ vxlint:
   stage: test
   image: golang:1.27
   script:
-    - go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.2.0
+    - go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.3.0
     - vxlint -full-parse .
 ```
 
@@ -151,6 +157,66 @@ vxlint...................................................................Failed
 exec vxlint -full-parse
 ```
 
+## Fail only on new findings
+
+A repository with old findings can still gate pull requests. In a pull-request job, fetch the target branch and report only what the change adds:
+
+```yaml
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: vxlint -full-parse -new-from-merge-base origin/main .
+```
+
+`-new-from-merge-base` counts the lines changed since the merge base with the target branch, which is what a pull request adds. `-new-from-rev` and `-new-from-patch` take a revision or a `git diff` file instead, and `-whole-files` widens the filter to every line of a changed file. The flags have the meaning of golangci-lint's of the same names; the details and one difference are in [Configuration](/docs/guide/linter/new-code).
+
+## Limit the run
+
+`-timeout 10m` fails the run with exit status 4 when it takes longer, as golangci-lint does. `-max-warnings 0` exits 1 when any `warn` finding is left, so a team that rolls a rule out as a warning can fail the build once the count is zero.
+
 ## Cache
 
-There is nothing to cache. A typed linter on a fresh runner compiles every dependency first; vxlint parses source only. The cold and warm numbers: [Benchmarks](/docs/guide/benchmarks).
+vxlint keeps two kinds of result, both under one folder: `$XDG_CACHE_HOME/vxc` or `~/.cache/vxc` on Linux, set with `-cache-dir`.
+
+| Kept | Folder | What a hit saves |
+|---|---|---|
+| Findings of each file, keyed by its bytes, the vxlint binary and the effective config | `lint/` | Parsing and running the syntax rules; a run where nothing changed costs a folder walk |
+| Type-checked packages and the findings of the typed analyzers | `typed/` for your module, `typed-deps/` for the standard library and the module cache | Type-checking every dependency, which a runner with an empty cache does on every run |
+
+An entry is keyed by file contents, the Go version, `GOOS`, `GOARCH`, `CGO_ENABLED`, the build tags and the vxlint build, never by modification time, so a stale entry cannot be read and an output is byte-identical with and without the cache. `vxlint cache stats` prints the size of each folder, `vxlint cache clean` removes them, and `vxlint cache clean -results` keeps `typed-deps`.
+
+### One runner, between runs
+
+Restore the folder at the start of a job and save it at the end. In GitHub Actions:
+
+```yaml
+      - uses: actions/cache@v5
+        with:
+          path: ~/.cache/vxc
+          key: vxc-${{ runner.os }}-${{ hashFiles('**/go.sum') }}-${{ github.sha }}
+          restore-keys: |
+            vxc-${{ runner.os }}-${{ hashFiles('**/go.sum') }}-
+            vxc-${{ runner.os }}-
+```
+
+The newest entry wins, so a run starts from the last one. A syntax-only run, with no `typed:` list, gains little from the cache: it already parses source only. The typed tier is where it pays.
+
+The folder is capped at 1 GiB, and the least recently used files go first. Do not restore a folder written by another vxlint build and expect hits: the binary hash is in every key, so a version bump starts cold, as it should.
+
+### Many runners, one cache
+
+Self-hosted or ephemeral runners start empty each time. `-remote-cache` puts a shared store behind the local one: a run reads the local cache, then the remote, and writes both.
+
+```sh
+vxlint cache-server -addr 0.0.0.0:7878 -dir /srv/vxlint-cache    # on one machine
+vxlint -full-parse -remote-cache http://cache.internal:7878/vx .  # in the job
+vxlint -full-parse -remote-cache s3://my-bucket/vxlint .          # or an S3-compatible store
+```
+
+For `s3://`, set `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` and `AWS_ENDPOINT_URL` as secrets of the job. Each entry carries a checksum, so a corrupted one is a miss, and an unreachable store is a warning, not a failure. Entries for your own module are keyed by its absolute path, so checkouts share them only at the same path, which CI runners usually are.
+
+`vxlint cache-server` has no authentication of its own: put it on a private network. The shared-cache design and its limits: [Configuration](/docs/guide/linter/cache).
+
+### Cold and warm numbers
+
+Cold means an empty cache, warm means the cache of the previous run. How much each saves, and on which repositories, is measured, not claimed here: [Benchmarks](/docs/guide/benchmarks) and, for what it adds up to in a month of pipelines, [A real CI month](/docs/guide/ci-month).

@@ -1,0 +1,23 @@
+---
+title: "Só código novo"
+description: "Reporte apenas os findings nas linhas que uma mudança adiciona, para que um time adote o vxlint em uma base de código com findings antigos."
+status: available
+source: "docs/configuration.md"
+---
+
+{/* i18n-meta:44d2d0535c52 */}
+
+{/* i18n-section:97f1f79dc62e */}
+
+Quatro flags reportam apenas os findings nas linhas que uma mudança adiciona, com a semântica das flags de mesmo nome do golangci-lint, para que um time adote o vxlint em uma base de código com findings antigos e bloqueie só os novos. Use uma de cada vez.
+
+| Flag | Linhas que contam como novas |
+|---|---|
+| `-new-from-rev rev` | Alteradas entre `rev` e a árvore de trabalho, em stage ou não, mais todas as linhas de um arquivo não rastreado |
+| `-new-from-merge-base rev` | Como `-new-from-rev` a partir do merge base de `rev` e `HEAD`: o que um pull request para `rev` adiciona |
+| `-new-from-patch file` | Adicionadas pelo patch unificado em `file` (saída de `git diff`); arquivos não rastreados não contam |
+| `-new` | As mudanças sem stage e não rastreadas; se não houver nenhuma, o último commit (`HEAD~`). Mudanças só com stage são puladas, como no golangci-lint; no CI prefira `-new-from-rev HEAD~` |
+
+`-whole-files` amplia cada uma delas para todas as linhas de um arquivo alterado. Os caminhos no patch são relativos ao diretório atual, como `git diff --relative` os escreve, e um arquivo renomeado conta só as linhas alteradas, como a detecção de renomeação do git as reporta. O git roda no diretório atual; fora de uma árvore de trabalho só `-new-from-patch` funciona. O filtro vale também para os findings dos analisadores tipados.
+
+As regras de sintaxe analisam só as pastas que têm um arquivo alterado, então uma mudança pequena em um módulo grande custa pouco: o finding de uma regra de sintaxe só pode cair na pasta que ela verifica, então o resultado é a execução completa filtrada por linha. Os analisadores tipados ainda verificam o módulo inteiro e são filtrados depois. O filtro concorda com o do golangci-lint (golangci/revgrep v0.8.0) em todas as linhas dos últimos 100 commits de um corpus (`mise run parity-diff`), com uma divergência conhecida listada em `lint/DIVERGENCES.md`.

@@ -17,19 +17,25 @@ O vxlint precisa de uma toolchain Go para compilar e de mais nada em tempo de ex
 - Passe `-full-parse`, ou defina `full-parse: true` em `.vxlint.yml`. Sem isso, o vxlint pula corpos de função que nenhuma regra lê, e um erro de sintaxe dentro de um deles passa na etapa de lint.
 - Falhe pelo código de saída: 0 limpo, 1 achados `error`, 2 uma falha como configuração inválida ou arquivo que não faz parse. Não faça parse da linha de totais: o `errors=` dela conta falhas de carga, não achados. [Códigos de saída](/docs/guide/linter/exit-codes).
 
-{/* i18n-section:b52adc8e921e */}
+{/* i18n-section:838c5a6bc5c7 */}
 
-## Instalar na CI
+## Instalar no CI
 
-Fixe uma release, para que uma regra nova não mude um build sozinha:
+Fixe uma versão, para que uma regra nova não mude um build por conta própria:
 
 ```sh
-go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.2.0
+go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.3.0
 ```
 
-O build leva alguns segundos e exige Go 1.27.3 ou superior.
+Várias coisas desta página, o cache compartilhado, `-new-from-rev`, `-timeout`, a leitura direta de um `.golangci.yml` e os linters tipados que o vxlint hospeda, estão no `main` e não na v0.3.0. Até a próxima release incluí-las, instale o `main` atual e fixe o commit quando o seu build depender disso:
 
-{/* i18n-section:11e6abb0b63a */}
+```sh
+go install github.com/versatile-sh/vxc/lint/cmd/vxlint@main
+```
+
+A compilação leva alguns segundos e exige Go 1.27.3 ou posterior.
+
+{/* i18n-section:f0752b45c8fe */}
 
 ## GitHub Actions
 
@@ -52,11 +58,11 @@ jobs:
         with:
           go-version: "1.27.3"
           cache: false
-      - run: go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.2.0
+      - run: go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.3.0
       - run: vxlint -full-parse -format github .
 ```
 
-`-format github` imprime cada achado como um comando de workflow, que o GitHub mostra como anotação na linha alterada. Um achado `warn` vira `::warning`:
+`-format github` imprime cada finding como um comando de workflow, que o GitHub mostra como anotação na linha alterada. Um finding `warn` vira `::warning`:
 
 ```text
 $ vxlint -config recommended.yml -format github .
@@ -69,7 +75,7 @@ $ vxlint -config recommended.yml -format github .
 files=5 excluded=1 bytes=1489 findings=6 errors=0 warnings=3
 ```
 
-O vxlint não detecta o GitHub Actions: sem `-format github`, imprime texto simples. Fixe cada action em um SHA de commit no seu próprio workflow.
+O vxlint não detecta o GitHub Actions: sem `-format github` ele imprime texto simples. Fixe cada action em um SHA de commit no seu próprio workflow.
 
 {/* i18n-section:763ac8e39477 */}
 
@@ -86,7 +92,7 @@ O vxlint não detecta o GitHub Actions: sem `-format github`, imprime texto simp
 
 O job precisa de `security-events: write`. `if: always()` envia o arquivo quando o vxlint sai com 1. O formato SARIF: [Formatos de saída](/docs/guide/linter/output-formats#sarif).
 
-{/* i18n-section:a80f90bc7b42 */}
+{/* i18n-section:bde6be3f4366 */}
 
 ## GitLab CI
 
@@ -95,11 +101,11 @@ vxlint:
   stage: test
   image: golang:1.27
   script:
-    - go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.2.0
+    - go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.3.0
     - vxlint -full-parse .
 ```
 
-O vxlint não tem formato GitLab Code Quality nem JUnit. O job falha com código de saída 1 ou 2, e o log lista cada achado como `file:line:col: message`.
+O vxlint não tem formato GitLab Code Quality nem JUnit. O job falha com status de saída 1 ou 2, e o log lista cada finding como `file:line:col: message`.
 
 {/* i18n-section:3192e39c775f */}
 
@@ -175,8 +181,78 @@ vxlint...................................................................Failed
 exec vxlint -full-parse
 ```
 
-{/* i18n-section:ad86cfa0597e */}
+{/* i18n-section:1d8617ca079b */}
+
+## Falhar só em findings novos
+
+Um repositório com findings antigos ainda pode barrar pull requests. Em um job de pull request, busque a branch de destino e reporte só o que a mudança adiciona:
+
+```yaml
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: vxlint -full-parse -new-from-merge-base origin/main .
+```
+
+`-new-from-merge-base` conta as linhas alteradas desde o merge base com a branch de destino, que é o que um pull request adiciona. `-new-from-rev` e `-new-from-patch` recebem uma revisão ou um arquivo de `git diff`, e `-whole-files` amplia o filtro para todas as linhas de um arquivo alterado. As flags têm o significado das de mesmo nome do golangci-lint; os detalhes e uma diferença estão em [Configuration](/docs/guide/linter/new-code).
+
+{/* i18n-section:1dd29a7627e6 */}
+
+## Limitar a execução
+
+`-timeout 10m` faz a execução falhar com status de saída 4 quando ela demora mais, como o golangci-lint faz. `-max-warnings 0` sai com 1 quando sobra qualquer finding `warn`, para que um time que lança uma regra como aviso possa falhar o build quando a contagem chegar a zero.
+
+{/* i18n-section:a58a0dbb367c */}
 
 ## Cache
 
-Não há nada para cachear. Um linter tipado em um runner novo compila todas as dependências primeiro; o vxlint só faz parse do código-fonte. Os números a frio e a quente: [Benchmarks](/docs/guide/benchmarks).
+O vxlint guarda dois tipos de resultado, ambos sob uma pasta: `$XDG_CACHE_HOME/vxc` ou `~/.cache/vxc` no Linux, definida com `-cache-dir`.
+
+| Guardado | Pasta | O que um acerto economiza |
+|---|---|---|
+| Findings de cada arquivo, identificados pelos seus bytes, pelo binário do vxlint e pela config efetiva | `lint/` | O parse e a execução das regras de sintaxe; uma execução sem mudanças custa uma varredura de pastas |
+| Pacotes com tipos verificados e os findings dos analisadores tipados | `typed/` para o seu módulo, `typed-deps/` para a biblioteca padrão e o cache de módulos | A verificação de tipos de cada dependência, que um runner com cache vazio faz a cada execução |
+
+Uma entrada é identificada pelo conteúdo dos arquivos, a versão do Go, `GOOS`, `GOARCH`, `CGO_ENABLED`, as build tags e o build do vxlint, nunca pelo horário de modificação, então uma entrada obsoleta não pode ser lida e a saída é idêntica byte a byte com e sem o cache. `vxlint cache stats` mostra o tamanho de cada pasta, `vxlint cache clean` as remove, e `vxlint cache clean -results` mantém `typed-deps`.
+
+{/* i18n-section:5df28e2384a0 */}
+
+### Um runner, entre execuções
+
+Restaure a pasta no início de um job e salve-a no fim. No GitHub Actions:
+
+```yaml
+      - uses: actions/cache@v5
+        with:
+          path: ~/.cache/vxc
+          key: vxc-${{ runner.os }}-${{ hashFiles('**/go.sum') }}-${{ github.sha }}
+          restore-keys: |
+            vxc-${{ runner.os }}-${{ hashFiles('**/go.sum') }}-
+            vxc-${{ runner.os }}-
+```
+
+A entrada mais recente vence, então uma execução parte da última. Uma execução só de sintaxe, sem lista `typed:`, ganha pouco com o cache: ela já faz parse apenas do código-fonte. O nível tipado é onde ele compensa.
+
+A pasta é limitada a 1 GiB, e os arquivos usados menos recentemente saem primeiro. Não restaure uma pasta escrita por outro build do vxlint esperando acertos: o hash do binário está em toda chave, então uma troca de versão começa fria, como deve ser.
+
+{/* i18n-section:a335c02043b0 */}
+
+### Vários runners, um cache
+
+Runners self-hosted ou efêmeros começam vazios a cada vez. `-remote-cache` põe um armazenamento compartilhado atrás do local: uma execução lê o cache local, depois o remoto, e escreve nos dois.
+
+```sh
+vxlint cache-server -addr 0.0.0.0:7878 -dir /srv/vxlint-cache    # on one machine
+vxlint -full-parse -remote-cache http://cache.internal:7878/vx .  # in the job
+vxlint -full-parse -remote-cache s3://my-bucket/vxlint .          # or an S3-compatible store
+```
+
+Para `s3://`, defina `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` e `AWS_ENDPOINT_URL` como secrets do job. Cada entrada leva um checksum, então uma corrompida é um miss, e um armazenamento inacessível é um aviso, não uma falha. As entradas do seu próprio módulo são identificadas pelo caminho absoluto, então os checkouts só as compartilham no mesmo caminho, o que os runners de CI geralmente têm.
+
+`vxlint cache-server` não tem autenticação própria: ponha-o em uma rede privada. O desenho do cache compartilhado e seus limites: [Configuration](/docs/guide/linter/cache).
+
+{/* i18n-section:5126a56938f6 */}
+
+### Números a frio e a quente
+
+A frio significa cache vazio, a quente significa o cache da execução anterior. Quanto cada um economiza, e em quais repositórios, é medido, não afirmado aqui: [Benchmarks](/docs/guide/benchmarks) e, para o que isso soma em um mês de pipelines, [A real CI month](/docs/guide/ci-month).
