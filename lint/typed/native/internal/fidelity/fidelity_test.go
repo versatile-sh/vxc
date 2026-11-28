@@ -159,7 +159,7 @@ var govetModified = map[string]map[string]map[string]string{
 		"var re,asmPlusBuild,asmTEXT,asmDATA,asmNamedFP,asmUnnamedFP,asmSP,asmOpcode,asmWasmOpcode,ppc64Suff,abiSuff": "",
 		"var setup": "0ff68bf7469f28b5",
 	}},
-	"framepointer": {"framepointer.go": {"imports": "8cdff50c979285af", "run": "91800da7d91f2a02", "var arches": "c640cc6099f2cc8b"}},
+	"framepointer": {"framepointer.go": {"imports": "8cdff50c979285af", "run": "91800da7d91f2a02", "var arches": "c640cc6099f2cc8b"}, "framepointer_test.go": {"Test": "e317c358b7863e6a", "imports": "8b909b65601cf284"}},
 }
 
 var literalDoc = map[string]struct {

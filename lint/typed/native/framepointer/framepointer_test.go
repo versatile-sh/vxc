@@ -7,7 +7,7 @@
 package framepointer_test
 
 import (
-	"go/build"
+	"runtime"
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/framepointer"
@@ -15,9 +15,8 @@ import (
 )
 
 func Test(t *testing.T) {
-	if build.Default.GOOS != "linux" && build.Default.GOOS != "darwin" {
-
-		t.Skipf("test for GOOS=%s is not implemented", build.Default.GOOS)
+	if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
+		t.Skipf("test for GOOS=%s is not implemented", runtime.GOOS)
 	}
 	analysistest.Run(t, analysistest.TestData(), framepointer.Analyzer, "a")
 }
