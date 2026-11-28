@@ -201,7 +201,7 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 	judged := judging(cfg) && !*ignoreNolint
 	if len(chosen) > 0 || len(analyzers) == 0 || judging(cfg) {
 		var results *cache.Run
-		if !*noCache {
+		if resultCache(*noCache, cfg) {
 			results = openCache(cacheRun{dir: tf.cacheDir, root: root, modRoot: modRoot, modPath: mod, build: build, shallow: shallow, ignoreNolint: *ignoreNolint, judged: judged, physical: *physical, reportGenerated: generated == "disable", cfg: cfg, chosen: chosen}, errOut)
 		}
 		var clock port.Clock

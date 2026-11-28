@@ -46,7 +46,7 @@ type watched struct {
 }
 
 // WatchUnused applies linters.exclusions.warn-unused of the golangci-lint v2 config at path, read through as res, to cfg:
-// the result cache goes off and cfg.Watcher becomes a *Watch.
+// cfg.Watcher becomes a *Watch, and the syntax result cache must stay off for the run (see resultCache in lint/app).
 func WatchUnused(cfg *rules.Config, path string, res *Result) error {
 	m, err := Read(path)
 	if err != nil || cfg == nil || !V2(m) {
@@ -73,7 +73,7 @@ func WatchUnused(cfg *rules.Config, path string, res *Result) error {
 			w.addRule(d, rm, res.Delegate)
 		}
 	}
-	cfg.NoCache, cfg.Watcher = true, w
+	cfg.Watcher = w
 	return d.err
 }
 
