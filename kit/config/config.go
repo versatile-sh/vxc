@@ -95,6 +95,10 @@ type Config[O any] struct {
 	BuildTags    []string
 	Memory       memory.Config
 	Watcher      Watcher
+	Generated    string
+	NewCode      NewCode
+	newSet       bool
+	wholeSet     bool
 	cats         map[string]string
 	off          []string
 	nodes        []*yaml.Node
@@ -107,27 +111,33 @@ type Config[O any] struct {
 }
 
 type layer[O any] struct {
-	Extends      []Ref                     `yaml:"extends"`
-	Categories   Levels                    `yaml:"categories"`
-	Rules        Levels                    `yaml:"rules"`
-	Options      O                         `yaml:"options"`
-	Overrides    []layerOverride[O]        `yaml:"overrides"`
-	Exclude      []Glob                    `yaml:"exclude"`
-	ExcludeRE    []Regexp                  `yaml:"exclude-regexp"`
-	Exclusions   []Exclusion               `yaml:"exclusions"`
-	Severities   []Severity                `yaml:"severities"`
-	FullParse    *bool                     `yaml:"full-parse"`
-	Typed        []string                  `yaml:"typed"`
-	TypedOpts    map[string]map[string]any `yaml:"typed-options"`
-	Engine       Engine                    `yaml:"typed-engine"`
-	EngineExe    string                    `yaml:"typed-executable"`
-	Settings     map[string]any            `yaml:"settings"`
-	Cache        *bool                     `yaml:"cache"`
-	Uniq         *bool                     `yaml:"uniq-by-line"`
-	MaxSame      *int                      `yaml:"max-same-issues"`
-	MaxPerLinter *int                      `yaml:"max-issues-per-linter"`
-	BuildTags    []string                  `yaml:"build-tags"`
-	Memory       memory.Config             `yaml:"memory"`
+	Extends          []Ref                     `yaml:"extends"`
+	Categories       Levels                    `yaml:"categories"`
+	Rules            Levels                    `yaml:"rules"`
+	Options          O                         `yaml:"options"`
+	Overrides        []layerOverride[O]        `yaml:"overrides"`
+	Exclude          []Glob                    `yaml:"exclude"`
+	ExcludeRE        []Regexp                  `yaml:"exclude-regexp"`
+	Exclusions       []Exclusion               `yaml:"exclusions"`
+	Severities       []Severity                `yaml:"severities"`
+	FullParse        *bool                     `yaml:"full-parse"`
+	Typed            []string                  `yaml:"typed"`
+	TypedOpts        map[string]map[string]any `yaml:"typed-options"`
+	Engine           Engine                    `yaml:"typed-engine"`
+	EngineExe        string                    `yaml:"typed-executable"`
+	Settings         map[string]any            `yaml:"settings"`
+	Cache            *bool                     `yaml:"cache"`
+	Uniq             *bool                     `yaml:"uniq-by-line"`
+	MaxSame          *int                      `yaml:"max-same-issues"`
+	MaxPerLinter     *int                      `yaml:"max-issues-per-linter"`
+	BuildTags        []string                  `yaml:"build-tags"`
+	Memory           memory.Config             `yaml:"memory"`
+	Generated        string                    `yaml:"generated"`
+	New              *bool                     `yaml:"new"`
+	NewFromRev       *string                   `yaml:"new-from-rev"`
+	NewFromMergeBase *string                   `yaml:"new-from-merge-base"`
+	NewFromPatch     *string                   `yaml:"new-from-patch"`
+	WholeFiles       *bool                     `yaml:"whole-files"`
 }
 
 type layerOverride[O any] struct {
@@ -291,6 +301,7 @@ func parse[O any](s Section, schema Schema[O], stack []string) (*Config[O], erro
 		own.MaxPerLinter, own.maxPerSet = *l.MaxPerLinter, true
 	}
 	own.BuildTags = l.BuildTags
+	l.ownFilters(own)
 	c.overlay(own)
 	for _, n := range c.nodes {
 		if err := n.Decode(&c.Options); err != nil {
@@ -391,6 +402,7 @@ func (c *Config[O]) overlay(p *Config[O]) {
 	if p.BuildTags != nil {
 		c.BuildTags = p.BuildTags
 	}
+	c.overlayFilters(p)
 	if p.cacheSet {
 		c.NoCache, c.cacheSet = p.NoCache, true
 	}
@@ -494,6 +506,7 @@ func (l *layer[O]) validate(root *yaml.Node, schema Schema[O]) []finding {
 		checkOptions(o.Options, "overrides", i, "options")
 	}
 	checkOptions(l.Options, "options")
+	out = append(out, l.checkFilters(root)...)
 	for name, v := range l.Settings {
 		kind, ok := schema.Settings[name]
 		at := line(root, "settings", name)

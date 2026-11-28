@@ -368,7 +368,7 @@ func Run(args []string, out, errOut io.Writer) error {
 		if *force {
 			flags = os.O_WRONLY | os.O_CREATE | os.O_TRUNC
 		}
-		f, err := os.OpenFile(res.abs, flags, 0o600)
+		f, err := os.OpenFile(res.abs, flags, 0o644)
 		if errors.Is(err, os.ErrExist) {
 			return fmt.Errorf("%s exists; use -force to replace it", res.Target)
 		}
@@ -390,37 +390,7 @@ func report(out io.Writer, format string, r *Result) error {
 		enc.SetIndent("", "  ")
 		return enc.Encode(r)
 	}
-	fmt.Fprintln(out, "Sources")
-	for _, s := range r.Sources {
-		fmt.Fprintf(out, "  %s  %s\n", s.Path, s.Kind)
-	}
-	if len(r.Sources) == 0 {
-		fmt.Fprintln(out, "  none found: looked for .golangci.{yml,yaml,toml,json}, revive.toml, .revive.toml and staticcheck.conf, here and in .config/lint and the module root")
-	}
-	section := func(title string, st Status) {
-		var lines []string
-		for _, it := range r.Items {
-			if it.Status != st {
-				continue
-			}
-			l := "  " + it.Linter
-			if it.Rule != "" {
-				l += " -> " + it.Rule
-			}
-			if it.Note != "" {
-				l += ": " + it.Note
-			}
-			lines = append(lines, l)
-		}
-		fmt.Fprintf(out, "\n%s (%d)\n%s", title, len(lines), strings.Join(lines, "\n"))
-		if len(lines) > 0 {
-			fmt.Fprintln(out)
-		}
-	}
-	section("Migrated", Migrated)
-	section("Partial", Partial)
-	section("Unsupported: keep running the original linter for these", Unsupported)
-	fmt.Fprintf(out, "\nTotals: migrated=%d partial=%d unsupported=%d\n", r.Counts.Migrated, r.Counts.Partial, r.Counts.Unsupported)
+	Report(out, r.Sources, r.Items)
 	fmt.Fprintln(out, "//nolint directives keep working: vxlint reads them with the golangci-lint semantics.")
 	switch {
 	case r.Config == "":
