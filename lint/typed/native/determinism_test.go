@@ -51,7 +51,7 @@ func assertDeterministic(t *testing.T, dir string, as []typed.Analyzer, runs int
 	t.Helper()
 	var first []string
 	for i := range runs {
-		res := run(t, dir, loader(dir), as)
+		res := run(t, dir, loader(t, dir), as)
 		got := make([]string, 0, len(res.Findings))
 		for _, d := range res.Findings {
 			got = append(got, fmt.Sprintf("%s:%d:%d %s %s", d.Pos.Filename, d.Pos.Line, d.Pos.Column, d.Rule, d.Message))

@@ -157,6 +157,7 @@ errcheck shapes/shapes.go:48:14..0: "Error return value of `fmt.Fprintln` is not
 errcheck shapes/shapes.go:58:13..0: "Error return value of `fmt.Fprintf` is not checked" category="" url=""
 errcheck shapes/shapes.go:59:12..0: "Error return value of `fmt.Errorf` is not checked" category="" url=""
 errcheck shapes/shapes.go:63:12..0: "Error return value of `log.Output` is not checked" category="" url=""
+fieldalignment shapes/shapes.go:124:13..3131: "holder has 56 leading bytes of pointer data but optimal value is 40" category="" url="" fix "Rearrange fields" [shapes/shapes.go:124:13..3199 -> "struct {\n\ttb testing.TB\n\tl  *log.Logger\n\tt  *testing.T\n\tls []*log.Logger\n}"]
 nlreturn shapes/shapes.go:74:2..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:74:2..2011 -> "\n"]
 unparam dotlog/dot.go:8:13..0: "dotted - l is unused" category="" url=""
 unparam shapes/shapes.go:133:104..0: "loggers - lp is unused" category="" url=""
@@ -175,6 +176,8 @@ unparam shapes/shapes.go:175:69..0: "tests - et is unused" category="" url=""
 unparam shapes/shapes.go:175:81..0: "tests - etb is unused" category="" url=""
 unparam shapes/shapes.go:175:95..0: "tests - w is unused" category="" url=""
 unparam shapes/shapes.go:66:17..0: "statements - w is unused" category="" url=""
+unusedresult shapes/shapes.go:50:2..1197: "result of fmt.Sprintln call not used" category="" url=""
+unusedresult shapes/shapes.go:59:2..1523: "result of fmt.Errorf call not used" category="" url=""
 varnamelen dotfmt/dot.go:9:27..0: "parameter name 'l' is too short for the scope of its usage" category="" url=""
 varnamelen dotlog/dot.go:8:13..0: "parameter name 'l' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:133:104..0: "parameter name 'lp' is too short for the scope of its usage" category="" url=""

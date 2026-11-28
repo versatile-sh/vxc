@@ -1,0 +1,25 @@
+S1021 a/a.go:27:2..377: "should merge variable declaration with assignment on next line" category="" url="" fix "Merge declaration with assignment" [a/a.go:27:2..397 -> "var x []int = make([]int, 4)"]
+ST1000 a/a.go:1:1..9: "at least one file in a package should have a package comment" category="" url=""
+ST1000 a/b.go:1:1..9: "at least one file in a package should have a package comment" category="" url=""
+makezero a/a.go:13:19..0: "append to slice `y` with non-zero initialized length" category="restriction" url=""
+makezero a/a.go:13:9..0: "append to slice `x` with non-zero initialized length" category="restriction" url=""
+makezero a/a.go:23:9..0: "append to slice `x` with non-zero initialized length" category="restriction" url=""
+makezero a/a.go:29:9..0: "append to slice `x` with non-zero initialized length" category="restriction" url=""
+makezero a/a.go:46:6..0: "append to slice `l` with non-zero initialized length" category="restriction" url=""
+makezero a/a.go:48:6..0: "append to slice `o` with non-zero initialized length" category="restriction" url=""
+makezero a/a.go:64:9..0: "append to slice `pkg` with non-zero initialized length" category="restriction" url=""
+makezero a/a.go:70:10..0: "append to slice `x` with non-zero initialized length" category="restriction" url=""
+makezero a/a.go:81:9..0: "append to slice `x` with non-zero initialized length" category="restriction" url=""
+nlreturn a/a.go:13:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:13:2..185 -> "\n"]
+nlreturn a/a.go:23:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:23:2..316 -> "\n"]
+nlreturn a/a.go:29:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:29:2..399 -> "\n"]
+nlreturn a/a.go:36:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:36:2..518 -> "\n"]
+nlreturn a/a.go:41:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:41:2..617 -> "\n"]
+nlreturn a/a.go:64:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:64:2..1013 -> "\n"]
+nlreturn a/a.go:69:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:69:2..1090 -> "\n"]
+nlreturn a/a.go:76:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:76:2..1190 -> "\n"]
+nlreturn a/a.go:81:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:81:2..1271 -> "\n"]
+shadow a/a.go:19:3..273: "declaration of \"x\" shadows declaration at line 17" category="" url=""
+varnamelen a/a.go:17:2..0: "variable name 'x' is too short for the scope of its usage" category="" url=""
+varnamelen a/a.go:45:2..0: "variable name 'l' is too short for the scope of its usage" category="" url=""
+varnamelen a/a.go:47:2..0: "variable name 'o' is too short for the scope of its usage" category="" url=""

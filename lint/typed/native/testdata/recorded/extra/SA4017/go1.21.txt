@@ -16,12 +16,16 @@ SA4018 use/use.go:43:2..740: "self-assignment of p to p" category="" url=""
 SA4018 use/use.go:43:2..740: "self-assignment of xs to xs" category="" url=""
 ST1000 lib/lib.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 ST1000 use/use.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+assign use/use.go:39:2..0: "self-assignment of p.X" category="" url="" fix "Remove self-assignment" [use/use.go:39:1..617 -> ""]
+assign use/use.go:40:2..0: "self-assignment of xs[len(xs)-1]" category="" url="" fix "Remove self-assignment" [use/use.go:40:1..648 -> ""]
+assign use/use.go:43:2..0: "self-assignment of p, xs" category="" url="" fix "Remove self-assignment" [use/use.go:43:1..741 -> ""]
 nlreturn lib/lib.go:21:2..0: "return with no blank line before" category="" url="" fix "" [lib/lib.go:21:2..354 -> "\n"]
 nlreturn lib/lib.go:34:2..0: "return with no blank line before" category="" url="" fix "" [lib/lib.go:34:2..571 -> "\n"]
 nlreturn lib/lib.go:41:2..0: "return with no blank line before" category="" url="" fix "" [lib/lib.go:41:2..644 -> "\n"]
 nlreturn lib/lib.go:51:2..0: "return with no blank line before" category="" url="" fix "" [lib/lib.go:51:2..770 -> "\n"]
 nlreturn use/use.go:71:3..0: "goto with no blank line before" category="" url="" fix "" [use/use.go:71:3..1258 -> "\n"]
 nlreturn use/use.go:78:2..0: "return with no blank line before" category="" url="" fix "" [use/use.go:78:2..1333 -> "\n"]
+unusedresult use/use.go:28:2..364: "result of fmt.Sprintf call not used" category="" url=""
 varnamelen use/use.go:35:17..0: "parameter name 'xs' is too short for the scope of its usage" category="" url=""
 varnamelen use/use.go:35:42..0: "parameter name 'p' is too short for the scope of its usage" category="" url=""
 varnamelen use/use.go:46:12..0: "parameter name 'xs' is too short for the scope of its usage" category="" url=""

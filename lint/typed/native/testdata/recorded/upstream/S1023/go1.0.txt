@@ -8,4 +8,7 @@ ST1000 CheckRedundantReturn/LintRedundantReturn.go:1:1..11: "at least one file i
 nlreturn CheckRedundantBreak/LintRedundantBreak.go:14:3..0: "break with no blank line before" category="" url="" fix "" [CheckRedundantBreak/LintRedundantBreak.go:14:3..205 -> "\n"]
 nlreturn CheckRedundantBreak/LintRedundantBreak.go:34:4..0: "break with no blank line before" category="" url="" fix "" [CheckRedundantBreak/LintRedundantBreak.go:34:4..418 -> "\n"]
 nlreturn CheckRedundantBreak/LintRedundantBreak.go:7:3..0: "break with no blank line before" category="" url="" fix "" [CheckRedundantBreak/LintRedundantBreak.go:7:3..65 -> "\n"]
+unreachable CheckRedundantBreak/LintRedundantBreak.go:15:3..222: "unreachable code" category="" url="" fix "Remove" [CheckRedundantBreak/LintRedundantBreak.go:15:1..223 -> ""]
+unreachable CheckRedundantReturn/LintRedundantReturn.go:27:2..264: "unreachable code" category="" url="" fix "Remove" [CheckRedundantReturn/LintRedundantReturn.go:27:1..265 -> ""]
+unreachable CheckRedundantReturn/LintRedundantReturn.go:32:2..304: "unreachable code" category="" url="" fix "Remove" [CheckRedundantReturn/LintRedundantReturn.go:32:1..305 -> ""]
 varnamelen CheckRedundantBreak/LintRedundantBreak.go:3:9..0: "parameter name 'x' is too short for the scope of its usage" category="" url=""

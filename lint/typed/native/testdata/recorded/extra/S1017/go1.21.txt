@@ -32,6 +32,7 @@ nlreturn dot/dot.go:12:2..0: "return with no blank line before" category="" url=
 nlreturn dotb/dotb.go:12:2..0: "return with no blank line before" category="" url="" fix "" [dotb/dotb.go:12:2..157 -> "\n"]
 nlreturn shapes/gen.go:14:2..0: "return with no blank line before" category="" url="" fix "" [shapes/gen.go:14:2..227 -> "\n"]
 nlreturn shapes/shapes.go:113:2..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:113:2..2017 -> "\n"]
+shadow shapes/shapes.go:102:3..1845: "declaration of \"s\" shadows declaration at line 11" category="" url=""
 varnamelen dot/dot.go:5:13..0: "parameter name 's' is too short for the scope of its usage" category="" url=""
 varnamelen dotb/dotb.go:5:13..0: "parameter name 'b' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/gen.go:7:16..0: "parameter name 's' is too short for the scope of its usage" category="" url=""

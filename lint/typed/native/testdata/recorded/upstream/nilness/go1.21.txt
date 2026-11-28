@@ -76,6 +76,7 @@ nlreturn c/c.go:7:2..0: "return with no blank line before" category="" url="" fi
 nlreturn d/d.go:63:2..0: "return with no blank line before" category="" url="" fix "" [d/d.go:63:2..1399 -> "\n"]
 nlreturn d/d.go:70:2..0: "return with no blank line before" category="" url="" fix "" [d/d.go:70:2..1550 -> "\n"]
 unparam a/a.go:108:9..0: "f6 - x is unused" category="" url=""
+unusedresult b/b.go:36:3..696: "result of (error).Error call not used" category="" url=""
 varnamelen a/a.go:10:8..0: "parameter name 'x' is too short for the scope of its usage" category="" url=""
 varnamelen a/a.go:10:8..0: "parameter name 'y' is too short for the scope of its usage" category="" url=""
 varnamelen a/a.go:133:9..0: "parameter name 'x' is too short for the scope of its usage" category="" url=""

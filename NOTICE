@@ -271,6 +271,27 @@ functions of the package being analysed instead of the whole program, the count 
 kept for the run and read from the files the pass already parsed, and the driver, which is a go/analysis analyzer with
 golangci-lint's settings. The licence text is in lint/typed/native/unparam/LICENSE.
 
+lint/typed/native/bodyclose/ is the bodyclose linter of github.com/timakin/bodyclose (module version
+v0.0.0-20260723120731-857993a2939c, the one in lint/go.mod), MIT License, Copyright (c) 2019 Seiji Takahashi, and
+lint/typed/native/testdata/upstream/bodyclose/ is its testdata/src. lint/typed/native/noctx/ is the noctx linter of
+github.com/sonatard/noctx v0.5.1, MIT License, Copyright (c) 2020 sonatard, and lint/typed/native/testdata/upstream/noctx/
+is its testdata/src. The checks, messages and positions are unchanged; changed are the import of the helper package, which
+is the copy vxc owns, the settings, which bodyclose takes as the golangci-lint check-consumption key instead of a flag, and
+the removal of comments. The licence texts are in lint/typed/native/bodyclose/LICENSE and lint/typed/native/noctx/LICENSE.
+
+lint/typed/native/rowserrcheck/ is the rowserrcheck linter of github.com/golangci/rowserrcheck (module version
+v0.0.0-20261005233414-e0740d52dee8, the one in lint/go.mod; passes/rowserr), MIT License, Copyright (c) 2019 Seiji
+Takahashi. lint/typed/native/sqlclosecheck/ is the defer-only analyzer of github.com/ryanrolds/sqlclosecheck v0.6.0
+(pkg/analyzer/defer_only.go, the mode golangci-lint runs), MIT License, Copyright (c) 2020 Ryan R. Olds.
+lint/typed/native/nilerr/ is the nilerr linter of github.com/gostaticanalysis/nilerr v0.1.2, MIT License, Copyright (c)
+2019 GoStaticAnalysis. lint/typed/native/testdata/upstream/{rowserrcheck,sqlclosecheck,nilerr}/ and each package's
+testdata/src hold their testdata, with the `// want` notes rewritten as `//@ diag(re"...")` notes in the former and the
+expected results of sqlclosecheck's sqlx_examples written as notes; the packages sqlx, pgx and the MySQL driver that
+the sqlclosecheck testdata imports are minimal stubs written by vxc. The checks, messages and positions are unchanged;
+changed are the import of the comment helper package, which is the copy vxc owns, the settings, which rowserrcheck takes
+as the golangci-lint packages key, the analyzer of sqlclosecheck, which is the defer-only one without its flag set, and
+the removal of comments. The licence texts are in the LICENSE file of each directory.
+
 lint/typed/native/wastedassign/wastedassign.go is the wastedassign linter of github.com/sanposhiho/wastedassign/v2 v2.1.0
 (https://github.com/sanposhiho/wastedassign), MIT License, Copyright (c) 2020 Kensei Nakada, and
 lint/typed/native/testdata/upstream/wastedassign/go1.22/a/a.go is its testdata/src/a/a.go with the expectation notes
@@ -279,6 +300,61 @@ of rebuilt for each instruction, the SSA program, which creates only the importe
 the package names and builds no package initializer, the stores that upstream drops after searching, which are skipped
 before the search (position and type-switch checks), and the driver, which is a go/analysis analyzer. The licence text is
 in lint/typed/native/wastedassign/LICENSE.
+
+lint/typed/native/{appends,assign,atomic,bools,deepequalerrors,defers,nilfunc,shift,sortslice,stringintconv,timeformat,unmarshal}/
+are the go vet passes of the same names of golang.org/x/tools v0.53.0 (go/analysis/passes/<name>; BSD 3-Clause, Copyright 2009
+The Go Authors; each directory carries its LICENSE, and the PATENTS grant is lint/typed/native/internal/xtools/PATENTS). The
+code is unchanged except for the import paths of golang.org/x/tools/internal, which point at lint/typed/native/internal/xtools,
+and the comments, which are removed except the copyright headers, the //go: directives and doc.go (the analyzer's embedded
+documentation), each file starting with a line `// Code generated from <module>@<version>/<file>; DO NOT EDIT.`; the tests and
+their testdata/src are kept as upstream has them. lint/typed/native/testdata/upstream/<name>/go1.22/ holds the same testdata/src
+with the `// want` notes rewritten as `//@ diag(re"...")` notes (the .golden files are not kept; the expected fixes are what the
+hosted analyzer reports, which the oracle compares), and for atomic without the file of generic code and the call that do not
+type-check, which the engine does not analyse.
+
+lint/typed/native/{composite,httpresponse,ifaceassert,reflectvaluecompare,shadow,sigchanyzer,stdmethods,structtag,unusedresult}/
+are the go vet passes of the same names of golang.org/x/tools v0.53.0 (composite is the composites pass), copied as the twelve
+above are, under the same licence and with the same changes. Their fixtures under lint/typed/native/testdata/upstream/<pass>/go1.22/
+also import the packages of the test data under the module path example.com, and the notes that name such a package carry that
+path; the composites fixture leaves out the struct literals with too many or too few values, the sync.Mutex literal and the type
+of an unknown package, which do not type-check (its a.go is kept as a.go.unsimplified, so gofmt -s leaves its elided types
+alone), and the unusedresult fixture drops the note on userdefs.MustUse, which upstream
+expects only with its funcs setting (the oracle compares that setting on its own).
+
+lint/typed/native/{errorsas,hostport,httpmux,slog,testinggoroutine,tests,waitgroup}/ are the go vet passes of the same
+names of golang.org/x/tools v0.53.0, copied as the twelve passes from appends to unmarshal are, under the same licence and
+with the same changes (main.go, the build-ignored command of errorsas, hostport and waitgroup, included). Their fixtures
+under lint/typed/native/testdata/upstream/<pass>/ import the packages of the test data under the module path example.com;
+the httpmux fixture is a go1.21 module, since the pass reports only before Go 1.22 (upstream's test turns that check off),
+and the testinggoroutine fixture drops the three notes on a t used inside a subtest, which upstream expects only with its
+subtest setting (the oracle compares that setting on its own).
+
+lint/typed/native/{asmdecl,buildtag,cgocall,directive,framepointer}/ are the go vet passes of the same names of golang.org/x/tools
+v0.53.0, copied as the twelve passes from appends to unmarshal are, under the same licence and with the same changes. Their
+fixtures under lint/typed/native/testdata/upstream/<pass>/go1.22/ are the testdata/src of each pass byte for byte, `// want`
+notes included (buildtag reads those notes itself, so they are not rewritten), with the Go files that gofmt would change
+(their +build lines and a no-break space) kept as <file>.go.unsimplified. asmdecl and framepointer build their architecture
+tables and regular expressions on first run instead of at package init (asmdecl's init function and regexp variables become
+a sync.OnceFunc that run calls first; framepointer's arches map becomes a sync.OnceValue); the fidelity test pins those
+declarations.
+
+lint/typed/native/{atomicalign,fieldalignment,loopclosure,stdversion,unreachable}/ are the go vet passes of the same
+names of golang.org/x/tools v0.53.0, copied as the twelve passes from appends to unmarshal are, under the same licence
+and with the same changes (main.go, the build-ignored command of stdversion, included; the cmd/fieldalignment command
+is not). Their fixtures under lint/typed/native/testdata/upstream/<pass>/ are modules of the Go version each needs:
+atomicalign and fieldalignment also run for GOARCH=386 (a go1.22-386 fixture), the loopclosure test data is a go1.21
+module (the pass reports only before Go 1.22) with the errgroup stub vendored and the two txtar cases of upstream as
+go1.19 and go1.22 modules, and the stdversion txtar is split into one module per Go version. The engine does not analyse
+a package that does not type-check, so the fixtures are changed to type-check: the unreachable functions return no value,
+its six type-switch fallthroughs are returns, and its two unused labels and the switch with a non-bool case are dropped;
+the stdversion uses of types.Alias are declarations, its PkgNameOf method value is assigned, its mod22 file imports bytes,
+and its despite package, a syntax error on purpose, is left out. To keep the startup cost of the hosted passes alone, the
+appends, assign, atomic, defers, ifaceassert, loopclosure, nilfunc, reflectvaluecompare, shadow, sigchanyzer, slog,
+stdmethods, stringintconv, testinggoroutine, tests, timeformat, unmarshal, unreachable, unusedresult and waitgroup ports
+carry their Doc as a constant, without the embedded doc.go (the fidelity test checks it
+equals what upstream extracts from doc.go at init), and the vxc copy of internal/stdlib builds PackageSymbols on
+first use (sync.OnceValue) instead of at init; its callers in stdlib.go and typesinternal/toonew.go, and in the modernize copy
+stditerators.go and modernize/internal/xtools/typesinternal/toonew.go, call it.
 
 lint/typed/native/misspell/ is the misspell linter of github.com/golangci/misspell v0.8.0 (the version in lint/go.mod;
 https://github.com/golangci/misspell, a fork of https://github.com/client9/misspell), MIT License, Copyright (c)
@@ -290,6 +366,20 @@ and without the corrected text. The matching, the redaction and the messages are
 (scan.go), which flags the lines the check could report on instead of running the replacer over every line, and the
 driver, which is a go/analysis analyzer with golangci-lint's settings. The licence text is in
 lint/typed/native/misspell/LICENSE.
+
+lint/typed/native/makezero/ is the makezero linter of github.com/ashanbrown/makezero/v2 v2.2.1 (its makezero and
+pkg/analyzer packages), Apache License 2.0, Copyright 2019 Andrew Shannon Brown, and its testdata/src and
+lint/typed/native/testdata/upstream/makezero/ are its pkg/analyzer/testdata/src. lint/typed/native/spancheck/ is the
+spancheck linter of github.com/jjti/go-spancheck v0.6.5, MIT License, Copyright (c) 2023 Joshua Timmons, and its
+testdata/src and lint/typed/native/testdata/upstream/spancheck/ are its testdata, with the OpenTelemetry and OpenCensus
+packages it imports replaced by minimal stubs written by vxc. In the fixtures under testdata/upstream the `// want` notes
+are rewritten as `//@ diag(re"...")` notes and the packages of the test data are imported under the module path
+example.com. The checks, messages and positions are unchanged; vxc changed the settings, which both take as the
+golangci-lint keys instead of a flag or a config struct, the package-level tables of spancheck, which are built on first
+use, the parsing of spancheck's settings, which runs on the first run instead of when the analyzer is built, the
+warnings, which go through log/slog, the print failure of makezero, which panics instead of exiting, the unexported
+names, and the removal of comments. The licence texts are in lint/typed/native/makezero/LICENSE (the
+upstream notice followed by the Apache License 2.0) and lint/typed/native/spancheck/LICENSE.
 
 github.com/mitchellh/mapstructure v1.5.0 (https://github.com/mitchellh/mapstructure), MIT License, Copyright (c) 2013 Mitchell
 Hashimoto, is linked unmodified into lint/typedapi, which reads the linters.settings of a hosted linter with it, as
@@ -313,6 +403,8 @@ v0.5.1 (Copyright (c) 2020 sonatard); github.com/timakin/bodyclose v0.0.0-202607
 Apache License 2.0: github.com/kkHAIKE/contextcheck v1.1.6 and github.com/securego/gosec/v2 v2.29.0, by their authors.
 The files are unchanged except for the import paths, which point into that directory, and gofmt's layout of one doc
 comment.
+gosec's rules/hardcoded_credentials.go carries the change of tools/gosec-lazy-secret-patterns.patch: the G101 secret
+patterns are compiled on first use (sync.OnceValue) instead of at init, with the same patterns in the same order.
 github.com/ccojocar/zxcvbn-go v1.0.4 (MIT License, Copyright (c) Nathan Button), which gosec's rules import, is vendored in
 lint/host/internal/upstream/ccojocar/zxcvbn-go/ with the changes of tools/zxcvbn-lazy-init.patch: its package-level tables
 are built on first use instead of at init, and its output is unchanged. The licence text is next to it.

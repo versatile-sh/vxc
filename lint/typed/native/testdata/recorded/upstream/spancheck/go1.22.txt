@@ -1,0 +1,19 @@
+SA4006 base/base.go:38:2..1093: "this value of span is never used" category="" url=""
+nlreturn base/base.go:108:3..0: "return with no blank line before" category="" url="" fix "" [base/base.go:108:3..2774 -> "\n"]
+nlreturn base/base.go:120:3..0: "return with no blank line before" category="" url="" fix "" [base/base.go:120:3..2976 -> "\n"]
+nlreturn base/base.go:82:3..0: "return with no blank line before" category="" url="" fix "" [base/base.go:82:3..2293 -> "\n"]
+nlreturn base/base.go:88:3..0: "return with no blank line before" category="" url="" fix "" [base/base.go:88:3..2396 -> "\n"]
+spancheck base/base.go:147:2..3637: "span.End is not called on all paths, possible memory leak" category="" url=""
+spancheck base/base.go:153:1..3774: "return can be reached without calling span.End" category="" url=""
+spancheck base/base.go:22:2..272: "span is unassigned, probable memory leak" category="" url=""
+spancheck base/base.go:23:7..374: "span is unassigned, probable memory leak" category="" url=""
+spancheck base/base.go:28:2..584: "span.End is not called on all paths, possible memory leak" category="" url=""
+spancheck base/base.go:30:1..702: "return can be reached without calling span.End" category="" url=""
+spancheck base/base.go:33:6..841: "span.End is not called on all paths, possible memory leak" category="" url=""
+spancheck base/base.go:35:1..959: "return can be reached without calling span.End" category="" url=""
+spancheck base/base.go:38:2..1093: "span.End is not called on all paths, possible memory leak" category="" url=""
+spancheck base/base.go:42:1..1272: "return can be reached without calling span.End" category="" url=""
+spancheck base/base.go:45:2..1397: "span.End is not called on all paths, possible memory leak" category="" url=""
+spancheck base/base.go:47:1..1493: "return can be reached without calling span.End" category="" url=""
+spancheck base/base.go:50:2..1655: "span.End is not called on all paths, possible memory leak" category="" url=""
+spancheck base/base.go:52:1..1751: "return can be reached without calling span.End" category="" url=""

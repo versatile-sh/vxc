@@ -1,0 +1,11 @@
+S1021 a/a.go:26:2..883: "should merge variable declaration with assignment on next line" category="" url="" fix "Merge declaration with assignment" [a/a.go:26:2..916 -> "var s interface{} = interface{}([]int{2, 1, 0})"]
+S1021 a/a.go:47:2..1381: "should merge variable declaration with assignment on next line" category="" url="" fix "Merge declaration with assignment" [a/a.go:47:2..1411 -> "var s slicecompare = intslice([]int{2, 1, 0})"]
+SA1028 a/a.go:10:19..270: "sort.SliceStable must only be called on slices, was called on int" category="" url=""
+SA1028 a/a.go:11:21..381: "sort.SliceIsSorted must only be called on slices, was called on int" category="" url=""
+SA1028 a/a.go:71:13..2089: "sort.Slice must only be called on slices, was called on *[]string" category="" url=""
+SA1028 a/a.go:9:13..161: "sort.Slice must only be called on slices, was called on int" category="" url=""
+ST1000 a/a.go:1:1..9: "at least one file in a package should have a package comment" category="" url=""
+sortslice a/a.go:10:2..279: "sort.SliceStable's argument must be a slice; is called with int" category="" url=""
+sortslice a/a.go:11:2..390: "sort.SliceIsSorted's argument must be a slice; is called with int" category="" url=""
+sortslice a/a.go:71:2..2090: "sort.Slice's argument must be a slice; is called with (*[]string, func(i int, j int) bool)" category="" url=""
+sortslice a/a.go:9:2..170: "sort.Slice's argument must be a slice; is called with int" category="" url=""

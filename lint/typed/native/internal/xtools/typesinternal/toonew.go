@@ -25,7 +25,7 @@ func TooNewStdSymbols(pkg *types.Package, version string) map[types.Object]stdli
 		return disallowed
 	}
 
-	symbols := stdlib.PackageSymbols[pkg.Path()]
+	symbols := stdlib.PackageSymbols()[pkg.Path()]
 	for _, sym := range symbols {
 		if versions.Before(version, sym.Version.String()) {
 			switch sym.Kind {

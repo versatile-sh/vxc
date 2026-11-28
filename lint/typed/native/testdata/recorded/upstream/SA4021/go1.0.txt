@@ -2,4 +2,6 @@ SA4006 CheckSingleArgAppend/CheckSingleArgAppend.go:15:2..368: "this value of ar
 SA4021 CheckSingleArgAppend/CheckSingleArgAppend.go:4:7..51: "x = append(y) is equivalent to x = y" category="" url=""
 SA4021 CheckSingleArgAppend/CheckSingleArgAppend.go:8:8..154: "x = append(y) is equivalent to x = y" category="" url=""
 ST1000 CheckSingleArgAppend/CheckSingleArgAppend.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+appends CheckSingleArgAppend/CheckSingleArgAppend.go:4:7..51: "append with no values" category="" url=""
+appends CheckSingleArgAppend/CheckSingleArgAppend.go:8:8..154: "append with no values" category="" url=""
 wastedassign CheckSingleArgAppend/CheckSingleArgAppend.go:15:2..0: "assigned to arg, but never used afterwards" category="" url=""

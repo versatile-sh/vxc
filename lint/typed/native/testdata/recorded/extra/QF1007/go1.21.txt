@@ -11,6 +11,7 @@ SA9003 shapes/shapes.go:23:9..249: "empty branch" category="" url=""
 ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
 nlreturn shapes/shapes.go:79:2..0: "goto with no blank line before" category="" url="" fix "" [shapes/shapes.go:79:2..815 -> "\n"]
 nlreturn shapes/shapes.go:98:2..0: "goto with no blank line before" category="" url="" fix "" [shapes/shapes.go:98:2..985 -> "\n"]
+shadow shapes/shapes.go:32:5..323: "declaration of \"x\" shadows declaration at line 4" category="" url=""
 varnamelen shapes/shapes.go:12:2..0: "variable name 'z' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:16:2..0: "variable name 'w' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:20:2..0: "variable name 'v' is too short for the scope of its usage" category="" url=""

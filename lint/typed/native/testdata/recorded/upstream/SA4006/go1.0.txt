@@ -23,6 +23,7 @@ ST1000 CheckUnreadVariableValues/CheckUnreadVariableValues.go:1:1..11: "at least
 nlreturn CheckUnreadVariableValues/CheckUnreadVariableValues.go:21:2..0: "return with no blank line before" category="" url="" fix "" [CheckUnreadVariableValues/CheckUnreadVariableValues.go:21:2..280 -> "\n"]
 nlreturn CheckUnreadVariableValues/CheckUnreadVariableValues.go:42:2..0: "return with no blank line before" category="" url="" fix "" [CheckUnreadVariableValues/CheckUnreadVariableValues.go:42:2..568 -> "\n"]
 nlreturn CheckUnreadVariableValues/CheckUnreadVariableValues.go:75:28..0: "return with no blank line before" category="" url="" fix "" [CheckUnreadVariableValues/CheckUnreadVariableValues.go:75:28..1277 -> "\n"]
+tests CheckUnreadVariableValues/CheckUnreadVariableValues_test.go:11:1..0: "ExampleFoo refers to unknown identifier: Foo" category="" url=""
 varnamelen CheckUnreadVariableValues/CheckUnreadVariableValues.go:31:2..0: "variable name 'x' is too short for the scope of its usage" category="" url=""
 wastedassign CheckUnreadVariableValues/CheckUnreadVariableValues.go:101:2..0: "assigned to b, but reassigned without using the value" category="" url=""
 wastedassign CheckUnreadVariableValues/CheckUnreadVariableValues.go:103:5..0: "assigned to c, but never used afterwards" category="" url=""

@@ -1,0 +1,3 @@
+makezero always/append.go:14:2..0: "slice `x` does not have non-zero initial length" category="restriction" url=""
+makezero always/append.go:15:6..0: "append to slice `x` with non-zero initialized length" category="restriction" url=""
+makezero always/append.go:9:2..0: "slice `x` does not have non-zero initial length" category="restriction" url=""

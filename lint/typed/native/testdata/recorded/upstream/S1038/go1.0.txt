@@ -74,6 +74,8 @@ nilness CheckPrintSprintf/CheckPrintSprintf.go:49:2..0: "nil dereference in fiel
 nilness CheckPrintSprintf/CheckPrintSprintf.go:50:2..0: "nil dereference in field selection" category="nilderef" url=""
 nilness CheckPrintSprintf/CheckPrintSprintf.go:51:10..0: "nil dereference in dynamic method call" category="nilderef" url=""
 nilness CheckPrintSprintf/CheckPrintSprintf.go:52:2..0: "nil dereference in field selection" category="nilderef" url=""
+unusedresult CheckPrintSprintf/CheckPrintSprintf.go:14:2..380: "result of fmt.Sprint call not used" category="" url=""
+unusedresult CheckPrintSprintf/CheckPrintSprintf.go:15:2..458: "result of fmt.Sprintln call not used" category="" url=""
 varnamelen CheckPrintSprintf/CheckPrintSprintf.go:62:6..0: "variable name 'e1' is too short for the scope of its usage" category="" url=""
 varnamelen CheckPrintSprintf/CheckPrintSprintf.go:63:6..0: "variable name 'e2' is too short for the scope of its usage" category="" url=""
 varnamelen CheckPrintSprintf/CheckPrintSprintf.go:64:6..0: "variable name 'e3' is too short for the scope of its usage" category="" url=""

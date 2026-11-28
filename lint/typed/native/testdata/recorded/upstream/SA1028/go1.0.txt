@@ -6,6 +6,12 @@ SA1028 CheckSortSlice/slice.go:36:13..881: "cannot call sort.Slice on nil litera
 SA1028 CheckSortSlice/slice.go:37:21..965: "sort.SliceIsSorted must only be called on slices, was called on int" category="" url=""
 SA1028 CheckSortSlice/slice.go:38:19..1071: "sort.SliceStable must only be called on slices, was called on int" category="" url=""
 ST1000 CheckSortSlice/slice.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+sortslice CheckSortSlice/slice.go:28:2..412: "sort.Slice's argument must be a slice; is called with example.com/CheckSortSlice.T3" category="" url="" fix "Get a slice of the full array" [CheckSortSlice/slice.go:28:13..406 -> "v3[:]"]
+sortslice CheckSortSlice/slice.go:29:2..508: "sort.Slice's argument must be a slice; is called with example.com/CheckSortSlice.T4" category="" url=""
+sortslice CheckSortSlice/slice.go:35:2..785: "sort.Slice's argument must be a slice; is called with int" category="" url=""
+sortslice CheckSortSlice/slice.go:36:2..887: "sort.Slice's argument must be a slice; is called with untyped nil" category="" url=""
+sortslice CheckSortSlice/slice.go:37:2..971: "sort.SliceIsSorted's argument must be a slice; is called with int" category="" url=""
+sortslice CheckSortSlice/slice.go:38:2..1077: "sort.SliceStable's argument must be a slice; is called with int" category="" url=""
 varnamelen CheckSortSlice/slice.go:11:6..0: "variable name 'v1' is too short for the scope of its usage" category="" url=""
 varnamelen CheckSortSlice/slice.go:12:6..0: "variable name 'v2' is too short for the scope of its usage" category="" url=""
 varnamelen CheckSortSlice/slice.go:13:6..0: "variable name 'v3' is too short for the scope of its usage" category="" url=""

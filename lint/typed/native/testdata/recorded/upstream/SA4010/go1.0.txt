@@ -31,6 +31,8 @@ SA4010 CheckIneffectiveAppend/CheckIneffectiveAppend.go:64:7..889: "this result 
 SA4010 CheckIneffectiveAppend/CheckIneffectiveAppend.go:7:6..70: "this result of append is never used, except maybe in other appends" category="" url=""
 SA4010 CheckIneffectiveAppend/CheckIneffectiveAppend.go:8:6..136: "this result of append is never used, except maybe in other appends" category="" url=""
 ST1000 CheckIneffectiveAppend/CheckIneffectiveAppend.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+makezero CheckIneffectiveAppend/CheckIneffectiveAppend.go:23:6..0: "append to slice `s` with non-zero initialized length" category="restriction" url=""
+makezero CheckIneffectiveAppend/CheckIneffectiveAppend.go:81:7..0: "append to slice `a` with non-zero initialized length" category="restriction" url=""
 nlreturn CheckIneffectiveAppend/CheckIneffectiveAppend.go:127:2..0: "return with no blank line before" category="" url="" fix "" [CheckIneffectiveAppend/CheckIneffectiveAppend.go:127:2..1671 -> "\n"]
 nlreturn CheckIneffectiveAppend/CheckIneffectiveAppend.go:13:2..0: "return with no blank line before" category="" url="" fix "" [CheckIneffectiveAppend/CheckIneffectiveAppend.go:13:2..242 -> "\n"]
 nlreturn CheckIneffectiveAppend/CheckIneffectiveAppend.go:163:2..0: "return with no blank line before" category="" url="" fix "" [CheckIneffectiveAppend/CheckIneffectiveAppend.go:163:2..2421 -> "\n"]
@@ -39,6 +41,7 @@ nlreturn CheckIneffectiveAppend/CheckIneffectiveAppend.go:29:2..0: "return with 
 nlreturn CheckIneffectiveAppend/CheckIneffectiveAppend.go:57:2..0: "return with no blank line before" category="" url="" fix "" [CheckIneffectiveAppend/CheckIneffectiveAppend.go:57:2..789 -> "\n"]
 nlreturn CheckIneffectiveAppend/CheckIneffectiveAppend.go:83:2..0: "return with no blank line before" category="" url="" fix "" [CheckIneffectiveAppend/CheckIneffectiveAppend.go:83:2..1147 -> "\n"]
 nlreturn CheckIneffectiveAppend/CheckIneffectiveAppend.go:92:2..0: "return with no blank line before" category="" url="" fix "" [CheckIneffectiveAppend/CheckIneffectiveAppend.go:92:2..1264 -> "\n"]
+unreachable CheckIneffectiveAppend/CheckIneffectiveAppend.go:58:2..813: "unreachable code" category="" url="" fix "Remove" [CheckIneffectiveAppend/CheckIneffectiveAppend.go:58:1..814 -> ""]
 varnamelen CheckIneffectiveAppend/CheckIneffectiveAppend.go:193:6..0: "variable name 's' is too short for the scope of its usage" category="" url=""
 varnamelen CheckIneffectiveAppend/CheckIneffectiveAppend.go:203:6..0: "variable name 's' is too short for the scope of its usage" category="" url=""
 wastedassign CheckIneffectiveAppend/CheckIneffectiveAppend.go:126:2..0: "assigned to s, but never used afterwards" category="" url=""

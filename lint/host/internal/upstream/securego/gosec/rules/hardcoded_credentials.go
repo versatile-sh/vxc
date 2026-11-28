@@ -22,6 +22,7 @@ import (
 	"go/token"
 	"regexp"
 	"strconv"
+	"sync"
 
 	zxcvbn "github.com/versatile-sh/vxc/lint/host/internal/upstream/ccojocar/zxcvbn-go"
 
@@ -40,149 +41,151 @@ type entropyCacheKey string
 // secretPatternCacheKey is the cache key for secret pattern scan results.
 type secretPatternCacheKey string
 
-var secretsPatterns = [...]secretPattern{
-	{
-		name:   "RSA private key",
-		regexp: regexp.MustCompile(`-----BEGIN RSA PRIVATE KEY-----`),
-	},
-	{
-		name:   "SSH (DSA) private key",
-		regexp: regexp.MustCompile(`-----BEGIN DSA PRIVATE KEY-----`),
-	},
-	{
-		name:   "SSH (EC) private key",
-		regexp: regexp.MustCompile(`-----BEGIN EC PRIVATE KEY-----`),
-	},
-	{
-		name:   "PGP private key block",
-		regexp: regexp.MustCompile(`-----BEGIN PGP PRIVATE KEY BLOCK-----`),
-	},
-	{
-		name:   "Slack Token",
-		regexp: regexp.MustCompile(`xox[pborsa]-[0-9]{12}-[0-9]{12}-[0-9]{12}-[a-z0-9]{32}`),
-	},
-	{
-		name:   "AWS API Key",
-		regexp: regexp.MustCompile(`AKIA[0-9A-Z]{16}`),
-	},
-	{
-		name:   "AWS Temporary Access Key",
-		regexp: regexp.MustCompile(`ASIA[0-9A-Z]{16}`),
-	},
-	{
-		name:   "Amazon MWS Auth Token",
-		regexp: regexp.MustCompile(`amzn\.mws\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`),
-	},
-	{
-		name:   "AWS AppSync GraphQL Key",
-		regexp: regexp.MustCompile(`da2-[a-z0-9]{26}`),
-	},
-	{
-		name:   "GitHub personal access token",
-		regexp: regexp.MustCompile(`ghp_[a-zA-Z0-9]{36}`),
-	},
-	{
-		name:   "GitHub fine-grained access token",
-		regexp: regexp.MustCompile(`github_pat_[a-zA-Z0-9]{22}_[a-zA-Z0-9]{59}`),
-	},
-	{
-		name:   "GitHub action temporary token",
-		regexp: regexp.MustCompile(`ghs_[a-zA-Z0-9]{36}`),
-	},
-	{
-		name:   "Google API Key", // Also Google Cloud Platform, Gmail, Drive, YouTube, etc.
-		regexp: regexp.MustCompile(`AIza[0-9A-Za-z\-_]{35}`),
-	},
+var secretsPatterns = sync.OnceValue(func() []secretPattern {
+	return []secretPattern{
+		{
+			name:   "RSA private key",
+			regexp: regexp.MustCompile(`-----BEGIN RSA PRIVATE KEY-----`),
+		},
+		{
+			name:   "SSH (DSA) private key",
+			regexp: regexp.MustCompile(`-----BEGIN DSA PRIVATE KEY-----`),
+		},
+		{
+			name:   "SSH (EC) private key",
+			regexp: regexp.MustCompile(`-----BEGIN EC PRIVATE KEY-----`),
+		},
+		{
+			name:   "PGP private key block",
+			regexp: regexp.MustCompile(`-----BEGIN PGP PRIVATE KEY BLOCK-----`),
+		},
+		{
+			name:   "Slack Token",
+			regexp: regexp.MustCompile(`xox[pborsa]-[0-9]{12}-[0-9]{12}-[0-9]{12}-[a-z0-9]{32}`),
+		},
+		{
+			name:   "AWS API Key",
+			regexp: regexp.MustCompile(`AKIA[0-9A-Z]{16}`),
+		},
+		{
+			name:   "AWS Temporary Access Key",
+			regexp: regexp.MustCompile(`ASIA[0-9A-Z]{16}`),
+		},
+		{
+			name:   "Amazon MWS Auth Token",
+			regexp: regexp.MustCompile(`amzn\.mws\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`),
+		},
+		{
+			name:   "AWS AppSync GraphQL Key",
+			regexp: regexp.MustCompile(`da2-[a-z0-9]{26}`),
+		},
+		{
+			name:   "GitHub personal access token",
+			regexp: regexp.MustCompile(`ghp_[a-zA-Z0-9]{36}`),
+		},
+		{
+			name:   "GitHub fine-grained access token",
+			regexp: regexp.MustCompile(`github_pat_[a-zA-Z0-9]{22}_[a-zA-Z0-9]{59}`),
+		},
+		{
+			name:   "GitHub action temporary token",
+			regexp: regexp.MustCompile(`ghs_[a-zA-Z0-9]{36}`),
+		},
+		{
+			name:   "Google API Key", // Also Google Cloud Platform, Gmail, Drive, YouTube, etc.
+			regexp: regexp.MustCompile(`AIza[0-9A-Za-z\-_]{35}`),
+		},
 
-	{
-		name:   "Google Cloud Platform OAuth", // Also Gmail, Drive, YouTube, etc.
-		regexp: regexp.MustCompile(`[0-9]+-[0-9A-Za-z_]{32}\.apps\.googleusercontent\.com`),
-	},
+		{
+			name:   "Google Cloud Platform OAuth", // Also Gmail, Drive, YouTube, etc.
+			regexp: regexp.MustCompile(`[0-9]+-[0-9A-Za-z_]{32}\.apps\.googleusercontent\.com`),
+		},
 
-	{
-		name:   "Google (GCP) Service-account",
-		regexp: regexp.MustCompile(`"type": "service_account"`),
-	},
+		{
+			name:   "Google (GCP) Service-account",
+			regexp: regexp.MustCompile(`"type": "service_account"`),
+		},
 
-	{
-		name:   "Google OAuth Access Token",
-		regexp: regexp.MustCompile(`ya29\.[0-9A-Za-z\-_]+`),
-	},
+		{
+			name:   "Google OAuth Access Token",
+			regexp: regexp.MustCompile(`ya29\.[0-9A-Za-z\-_]+`),
+		},
 
-	{
-		name:   "Generic API Key",
-		regexp: regexp.MustCompile(`[aA][pP][iI]_?[kK][eE][yY].*[''|"][0-9a-zA-Z]{32,45}[''|"]`),
-	},
-	{
-		name:   "Generic Secret",
-		regexp: regexp.MustCompile(`[sS][eE][cC][rR][eE][tT].*[''|"][0-9a-zA-Z]{32,45}[''|"]`),
-	},
-	{
-		name:   "Heroku API Key",
-		regexp: regexp.MustCompile(`[hH][eE][rR][oO][kK][uU].*[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}`),
-	},
-	{
-		name:   "MailChimp API Key",
-		regexp: regexp.MustCompile(`[0-9a-f]{32}-us[0-9]{1,2}`),
-	},
-	{
-		name:   "Mailgun API Key",
-		regexp: regexp.MustCompile(`key-[0-9a-zA-Z]{32}`),
-	},
-	{
-		name:   "Password in URL",
-		regexp: regexp.MustCompile(`[a-zA-Z]{3,10}://[a-zA-Z0-9\.\-\_\+]{1,64}:[a-zA-Z0-9\.\-\_\!\$\%\&\*\+\=\^\(\)]{1,128}@[a-zA-Z0-9\.\-\_]+(:[0-9]+)?(/[^"'\s]*)?(["'\s]|$)`),
-	},
-	{
-		name:   "Slack Webhook",
-		regexp: regexp.MustCompile(`https://hooks\.slack\.com/services/T[a-zA-Z0-9_]{8}/B[a-zA-Z0-9_]{8}/[a-zA-Z0-9_]{24}`),
-	},
-	{
-		name:   "Stripe API Key",
-		regexp: regexp.MustCompile(`sk_live_[0-9a-zA-Z]{24}`),
-	},
-	{
-		name:   "Stripe Restricted API Key",
-		regexp: regexp.MustCompile(`rk_live_[0-9a-zA-Z]{24}`),
-	},
-	{
-		name:   "Square Access Token",
-		regexp: regexp.MustCompile(`sq0atp-[0-9A-Za-z\-_]{22}`),
-	},
-	{
-		name:   "Square OAuth Secret",
-		regexp: regexp.MustCompile(`sq0csp-[0-9A-Za-z\-_]{43}`),
-	},
-	{
-		name:   "Telegram Bot API Key",
-		regexp: regexp.MustCompile(`[0-9]+:AA[0-9A-Za-z\-_]{33}`),
-	},
-	{
-		name:   "Twilio API Key",
-		regexp: regexp.MustCompile(`SK[0-9a-fA-F]{32}`),
-	},
-	{
-		name:   "Twitter Access Token",
-		regexp: regexp.MustCompile(`[tT][wW][iI][tT][tT][eE][rR].*[1-9][0-9]+-[0-9a-zA-Z]{40}`),
-	},
-	{
-		name:   "Twitter OAuth",
-		regexp: regexp.MustCompile(`[tT][wW][iI][tT][tT][eE][rR].*[''|"][0-9a-zA-Z]{35,44}[''|"]`),
-	},
+		{
+			name:   "Generic API Key",
+			regexp: regexp.MustCompile(`[aA][pP][iI]_?[kK][eE][yY].*[''|"][0-9a-zA-Z]{32,45}[''|"]`),
+		},
+		{
+			name:   "Generic Secret",
+			regexp: regexp.MustCompile(`[sS][eE][cC][rR][eE][tT].*[''|"][0-9a-zA-Z]{32,45}[''|"]`),
+		},
+		{
+			name:   "Heroku API Key",
+			regexp: regexp.MustCompile(`[hH][eE][rR][oO][kK][uU].*[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}`),
+		},
+		{
+			name:   "MailChimp API Key",
+			regexp: regexp.MustCompile(`[0-9a-f]{32}-us[0-9]{1,2}`),
+		},
+		{
+			name:   "Mailgun API Key",
+			regexp: regexp.MustCompile(`key-[0-9a-zA-Z]{32}`),
+		},
+		{
+			name:   "Password in URL",
+			regexp: regexp.MustCompile(`[a-zA-Z]{3,10}://[a-zA-Z0-9\.\-\_\+]{1,64}:[a-zA-Z0-9\.\-\_\!\$\%\&\*\+\=\^\(\)]{1,128}@[a-zA-Z0-9\.\-\_]+(:[0-9]+)?(/[^"'\s]*)?(["'\s]|$)`),
+		},
+		{
+			name:   "Slack Webhook",
+			regexp: regexp.MustCompile(`https://hooks\.slack\.com/services/T[a-zA-Z0-9_]{8}/B[a-zA-Z0-9_]{8}/[a-zA-Z0-9_]{24}`),
+		},
+		{
+			name:   "Stripe API Key",
+			regexp: regexp.MustCompile(`sk_live_[0-9a-zA-Z]{24}`),
+		},
+		{
+			name:   "Stripe Restricted API Key",
+			regexp: regexp.MustCompile(`rk_live_[0-9a-zA-Z]{24}`),
+		},
+		{
+			name:   "Square Access Token",
+			regexp: regexp.MustCompile(`sq0atp-[0-9A-Za-z\-_]{22}`),
+		},
+		{
+			name:   "Square OAuth Secret",
+			regexp: regexp.MustCompile(`sq0csp-[0-9A-Za-z\-_]{43}`),
+		},
+		{
+			name:   "Telegram Bot API Key",
+			regexp: regexp.MustCompile(`[0-9]+:AA[0-9A-Za-z\-_]{33}`),
+		},
+		{
+			name:   "Twilio API Key",
+			regexp: regexp.MustCompile(`SK[0-9a-fA-F]{32}`),
+		},
+		{
+			name:   "Twitter Access Token",
+			regexp: regexp.MustCompile(`[tT][wW][iI][tT][tT][eE][rR].*[1-9][0-9]+-[0-9a-zA-Z]{40}`),
+		},
+		{
+			name:   "Twitter OAuth",
+			regexp: regexp.MustCompile(`[tT][wW][iI][tT][tT][eE][rR].*[''|"][0-9a-zA-Z]{35,44}[''|"]`),
+		},
 
-	{
-		name:   "GitHub personal access token",
-		regexp: regexp.MustCompile(`ghp_[a-zA-Z0-9]{36}`),
-	},
-	{
-		name:   "GitHub fine-grained access token",
-		regexp: regexp.MustCompile(`github_pat_[a-zA-Z0-9]{22}_[a-zA-Z0-9]{59}`),
-	},
-	{
-		name:   "GitHub action temporary token",
-		regexp: regexp.MustCompile(`ghs_[a-zA-Z0-9]{36}`),
-	},
-}
+		{
+			name:   "GitHub personal access token",
+			regexp: regexp.MustCompile(`ghp_[a-zA-Z0-9]{36}`),
+		},
+		{
+			name:   "GitHub fine-grained access token",
+			regexp: regexp.MustCompile(`github_pat_[a-zA-Z0-9]{22}_[a-zA-Z0-9]{59}`),
+		},
+		{
+			name:   "GitHub action temporary token",
+			regexp: regexp.MustCompile(`ghs_[a-zA-Z0-9]{36}`),
+		},
+	}
+})
 
 type credentials struct {
 	issue.MetaData
@@ -234,7 +237,7 @@ func (r *credentials) isSecretPattern(str string) (bool, string) {
 		secretRes := res.(secretResult)
 		return secretRes.ok, secretRes.patternName
 	}
-	for _, pattern := range secretsPatterns {
+	for _, pattern := range secretsPatterns() {
 		if gosec.RegexMatchWithCache(pattern.regexp, str) {
 			gosec.GlobalCache.Add(key, secretResult{true, pattern.name})
 			return true, pattern.name

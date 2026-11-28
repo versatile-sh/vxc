@@ -27,6 +27,7 @@ nlreturn a/a.go:91:3..0: "return with no blank line before" category="" url="" f
 unparam a/a.go:156:12..0: "foo - result 0 (error) is always nil" category="" url=""
 unparam a/a.go:23:18..0: "noUseParams - params is unused" category="" url=""
 unparam a/a.go:29:19..0: "f - result 0 (int) is always 0" category="" url=""
+unreachable a/a.go:115:2..2639: "unreachable code" category="" url="" fix "Remove" [a/a.go:115:1..2640 -> ""]
 varnamelen a/a.go:109:6..0: "variable name 'i' is too short for the scope of its usage" category="" url=""
 varnamelen a/a.go:121:6..0: "variable name 'i' is too short for the scope of its usage" category="" url=""
 varnamelen a/a.go:147:6..0: "variable name 'x' is too short for the scope of its usage" category="" url=""

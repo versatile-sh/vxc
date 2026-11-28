@@ -14,6 +14,7 @@ nlreturn args/args.go:43:2..0: "return with no blank line before" category="" ur
 nlreturn args/args.go:58:2..0: "return with no blank line before" category="" url="" fix "" [args/args.go:58:2..595 -> "\n"]
 nlreturn args/args.go:5:2..0: "return with no blank line before" category="" url="" fix "" [args/args.go:5:2..49 -> "\n"]
 nlreturn args/args.go:63:2..0: "return with no blank line before" category="" url="" fix "" [args/args.go:63:2..649 -> "\n"]
+shadow args/args.go:33:3..356: "declaration of \"n\" shadows declaration at line 31" category="" url=""
 unparam args/args.go:3:12..0: "plain - a is unused" category="" url=""
 unparam args/args.go:55:16..0: "(R).set - n is unused" category="" url=""
 unparam args/args.go:61:15..0: "variadic - xs is unused" category="" url=""

@@ -38,6 +38,8 @@ errcheck shapes/shapes.go:59:26..0: "Error return value of `(*encoding/xml.Encod
 errcheck shapes/shapes.go:60:20..0: "Error return value of `json.Marshal` is not checked" category="" url=""
 errcheck shapes/shapes.go:61:16..0: "Error return value of `xml.Marshal` is not checked" category="" url=""
 errcheck shapes/shapes.go:63:15..0: "Error return value of `json.Marshal` is not checked" category="" url=""
+fieldalignment shapes/shapes.go:16:13..166: "xmlCyc has 32 leading bytes of pointer data but optimal value is 16" category="" url="" fix "Rearrange fields" [shapes/shapes.go:16:13..193 -> "struct {\n\tP *xmlCyc\n\tX []xmlCyc\n}"]
+fieldalignment shapes/shapes.go:35:13..375: "tagged has 16 leading bytes of pointer data but optimal value is 8" category="" url="" fix "Rearrange fields" [shapes/shapes.go:35:13..442 -> "struct {\n\tC chan int `json:\"-\"`\n\tA int      `json:\"a,string\" xml:\"a>b\"`\n}"]
 varnamelen shapes/shapes.go:40:13..0: "parameter name 'w' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:40:26..0: "parameter name 'c' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:40:38..0: "parameter name 'f' is too short for the scope of its usage" category="" url=""

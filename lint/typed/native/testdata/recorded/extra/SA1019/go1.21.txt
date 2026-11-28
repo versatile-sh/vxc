@@ -170,6 +170,7 @@ ST1020 lib/lib.go:38:1..631: "comment on exported function Upper should be of th
 ST1021 lib/lib.go:103:2..1619: "comment on exported type G2 should be of the form \"G2 ...\" (with optional leading article)" category="" url=""
 ST1021 lib/lib.go:107:1..1655: "comment on exported type Alias should be of the form \"Alias ...\" (with optional leading article)" category="" url=""
 ST1021 lib/lib.go:41:1..671: "comment on exported type T should be of the form \"T ...\" (with optional leading article)" category="" url=""
+composites use/use.go:83:6..1204: "example.com/lib.T struct literal uses unkeyed fields" category="" url="" fix "Add field names to struct literal" [use/use.go:83:12..1162 -> "F: "] [use/use.go:83:15..1165 -> "A: "] [use/use.go:83:18..1168 -> "B: "] [use/use.go:83:21..1171 -> "G: "] [use/use.go:83:24..1174 -> "Inner: "] [use/use.go:83:43..1193 -> "E: "] [use/use.go:83:52..1202 -> "Kept: "]
 varnamelen use/use.go:108:12..0: "parameter name 'a' is too short for the scope of its usage" category="" url=""
 varnamelen use/use.go:108:32..0: "parameter name 'e' is too short for the scope of its usage" category="" url=""
 varnamelen use/use.go:108:42..0: "parameter name 'p' is too short for the scope of its usage" category="" url=""
