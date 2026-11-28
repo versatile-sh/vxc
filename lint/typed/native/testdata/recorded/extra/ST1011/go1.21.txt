@@ -20,4 +20,9 @@ fieldalignment shapes/shapes.go:9:8..95: "T has 16 leading bytes of pointer data
 nlreturn shapes/shapes.go:35:2..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:35:2..755 -> "\n"]
 unparam shapes/shapes.go:22:34..0: "f - countSec is unused" category="" url=""
 unparam shapes/shapes.go:22:8..0: "f - waitMillis is unused" category="" url=""
+unused shapes/shapes.go:12:2..0: "field a is unused" category="" url=""
+unused shapes/shapes.go:12:5..0: "field bMS is unused" category="" url=""
+unused shapes/shapes.go:18:5..0: "var globalSecs is unused" category="" url=""
+unused shapes/shapes.go:20:7..0: "const constSec is unused" category="" url=""
+unused shapes/shapes.go:22:6..0: "func f is unused" category="" url=""
 wastedassign shapes/shapes.go:23:2..0: "assigned to intervalSeconds, but reassigned without using the value" category="" url=""

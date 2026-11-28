@@ -27,6 +27,16 @@ ST1000 shapes/moved.go:1:1..14: "at least one file in a package should have a pa
 ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
 nlreturn shapes/shapes.go:46:2..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:46:2..690 -> "\n"]
 nlreturn shapes/shapes.go:51:2..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:51:2..754 -> "\n"]
+unused shapes/moved.go:4:6..0: "func moved is unused" category="" url=""
+unused shapes/shapes.go:10:2..0: "const custom is unused" category="" url=""
+unused shapes/shapes.go:11:2..0: "const alias is unused" category="" url=""
+unused shapes/shapes.go:14:6..0: "func compares is unused" category="" url=""
+unused shapes/shapes.go:44:6..0: "func shadowed is unused" category="" url=""
+unused shapes/shapes.go:49:6..0: "func shadowedVar is unused" category="" url=""
+unused shapes/shapes.go:54:6..0: "func generic is unused" category="" url=""
+unused shapes/shapes.go:8:2..0: "const typed is unused" category="" url=""
+unused shapes/shapes.go:9:2..0: "const untyped is unused" category="" url=""
+unused shapes/shapes_test.go:3:6..0: "func inTest is unused" category="" url=""
 varnamelen shapes/shapes.go:14:15..0: "parameter name 'x' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:14:23..0: "parameter name 'b' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:14:28..0: "parameter name 'i' is too short for the scope of its usage" category="" url=""

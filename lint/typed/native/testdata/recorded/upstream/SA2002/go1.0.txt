@@ -2,3 +2,8 @@ SA2002 CheckConcurrentTesting/CheckConcurrentTesting.go:10:2..198: "the goroutin
 SA2002 CheckConcurrentTesting/CheckConcurrentTesting.go:15:2..335: "the goroutine calls T.Fatal, which must be called in the same goroutine as the test" category="" url="" related CheckConcurrentTesting/CheckConcurrentTesting.go:13:3..323 "call to T.Fatal"
 SA2002 CheckConcurrentTesting/CheckConcurrentTesting.go:7:2..187: "the goroutine calls T.Fatal, which must be called in the same goroutine as the test" category="" url="" related CheckConcurrentTesting/CheckConcurrentTesting.go:8:3..182 "call to T.Fatal"
 ST1000 CheckConcurrentTesting/CheckConcurrentTesting.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+unused CheckConcurrentTesting/CheckConcurrentTesting.go:18:6..0: "func fn2 is unused" category="" url=""
+unused CheckConcurrentTesting/CheckConcurrentTesting.go:22:6..0: "func fn3 is unused" category="" url=""
+unused CheckConcurrentTesting/CheckConcurrentTesting.go:29:6..0: "func fn4 is unused" category="" url=""
+unused CheckConcurrentTesting/CheckConcurrentTesting.go:33:6..0: "func fn5 is unused" category="" url=""
+unused CheckConcurrentTesting/CheckConcurrentTesting.go:5:6..0: "func fn1 is unused" category="" url=""

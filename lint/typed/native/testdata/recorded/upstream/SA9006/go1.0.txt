@@ -106,6 +106,8 @@ shift CheckStaticBitShift/CheckStaticBitShift.go:96:6..2742: "i (64 bits) too sm
 shift CheckStaticBitShift/CheckStaticBitShift.go:97:6..2755: "i (64 bits) too small for shift of 64" category="" url=""
 shift CheckStaticBitShift/CheckStaticBitShift.go:98:2..2765: "i (64 bits) too small for shift of 64" category="" url=""
 shift CheckStaticBitShift/CheckStaticBitShift.go:99:2..2775: "i (64 bits) too small for shift of 64" category="" url=""
+unused CheckStaticBitShift/CheckStaticBitShift.go:11:6..0: "func fn is unused" category="" url=""
+unused CheckStaticBitShift/CheckStaticBitShift.go:82:6..0: "func fn1 is unused" category="" url=""
 varnamelen CheckStaticBitShift/CheckStaticBitShift.go:15:6..0: "variable name 'i8' is too short for the scope of its usage" category="" url=""
 varnamelen CheckStaticBitShift/CheckStaticBitShift.go:48:6..0: "variable name 'u8' is too short for the scope of its usage" category="" url=""
 wastedassign CheckStaticBitShift/CheckStaticBitShift.go:13:2..0: "assigned to n8, but never used afterwards" category="" url=""

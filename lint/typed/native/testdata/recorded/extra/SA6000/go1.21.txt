@@ -13,4 +13,5 @@ errcheck loopvar/loopvar.go:22:21..0: "Error return value of `http.ListenAndServ
 errcheck loopvar/loopvar.go:23:21..0: "Error return value of `http.ListenAndServe` is not checked" category="" url=""
 errcheck loopvar/loopvar.go:24:24..0: "Error return value of `http.ListenAndServeTLS` is not checked" category="" url=""
 nlreturn loopvar/loopvar.go:25:2..0: "return with no blank line before" category="" url="" fix "" [loopvar/loopvar.go:25:2..524 -> "\n"]
+unused loopvar/loopvar.go:9:6..0: "func loops is unused" category="" url=""
 varnamelen loopvar/loopvar.go:10:6..0: "variable name 'fs' is too short for the scope of its usage" category="" url=""

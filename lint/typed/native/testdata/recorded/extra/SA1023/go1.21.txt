@@ -13,3 +13,4 @@ nlreturn wr/wr.go:52:2..0: "return with no blank line before" category="" url=""
 nlreturn wr/wr.go:59:2..0: "return with no blank line before" category="" url="" fix "" [wr/wr.go:59:2..859 -> "\n"]
 nlreturn wr/wr.go:64:2..0: "return with no blank line before" category="" url="" fix "" [wr/wr.go:64:2..918 -> "\n"]
 nlreturn wr/wr.go:72:2..0: "return with no blank line before" category="" url="" fix "" [wr/wr.go:72:2..1029 -> "\n"]
+unused wr/wr.go:48:23..0: "field v is unused" category="" url=""

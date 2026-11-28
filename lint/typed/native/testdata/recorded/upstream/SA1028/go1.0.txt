@@ -12,6 +12,7 @@ sortslice CheckSortSlice/slice.go:35:2..785: "sort.Slice's argument must be a sl
 sortslice CheckSortSlice/slice.go:36:2..887: "sort.Slice's argument must be a slice; is called with untyped nil" category="" url=""
 sortslice CheckSortSlice/slice.go:37:2..971: "sort.SliceIsSorted's argument must be a slice; is called with int" category="" url=""
 sortslice CheckSortSlice/slice.go:38:2..1077: "sort.SliceStable's argument must be a slice; is called with int" category="" url=""
+unused CheckSortSlice/slice.go:10:6..0: "func fn is unused" category="" url=""
 varnamelen CheckSortSlice/slice.go:11:6..0: "variable name 'v1' is too short for the scope of its usage" category="" url=""
 varnamelen CheckSortSlice/slice.go:12:6..0: "variable name 'v2' is too short for the scope of its usage" category="" url=""
 varnamelen CheckSortSlice/slice.go:13:6..0: "variable name 'v3' is too short for the scope of its usage" category="" url=""

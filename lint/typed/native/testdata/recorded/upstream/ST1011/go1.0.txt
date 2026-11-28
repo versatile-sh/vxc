@@ -5,6 +5,8 @@ ST1011 CheckTimeNames/CheckTimeNames.go:16:6..415: "var zMS is of type time.Dura
 ST1011 CheckTimeNames/CheckTimeNames.go:17:2..480: "var aMS is of type time.Duration; don't use unit-specific suffix \"MS\"" category="" url=""
 ST1011 CheckTimeNames/CheckTimeNames.go:19:7..578: "var bMS is of type time.Duration; don't use unit-specific suffix \"MS\"" category="" url=""
 ST1011 CheckTimeNames/CheckTimeNames.go:9:2..108: "var BMillis is of type time.Duration; don't use unit-specific suffix \"Millis\"" category="" url=""
+unused CheckTimeNames/CheckTimeNames.go:12:6..0: "func fn1 is unused" category="" url=""
+unused CheckTimeNames/CheckTimeNames.go:7:2..0: "field aMS is unused" category="" url=""
 varnamelen CheckTimeNames/CheckTimeNames.go:13:6..0: "variable name 'x' is too short for the scope of its usage" category="" url=""
 varnamelen CheckTimeNames/CheckTimeNames.go:15:6..0: "variable name 'y' is too short for the scope of its usage" category="" url=""
 wastedassign CheckTimeNames/CheckTimeNames.go:17:2..0: "assigned to aMS, but reassigned without using the value" category="" url=""

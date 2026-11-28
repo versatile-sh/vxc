@@ -4,4 +4,5 @@ SA4022 CheckAddressIsNil/CheckAddressIsNil.go:7:5..186: "the address of a variab
 SA9003 CheckAddressIsNil/CheckAddressIsNil.go:11:2..281: "empty branch" category="" url=""
 ST1000 CheckAddressIsNil/CheckAddressIsNil.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 nilness CheckAddressIsNil/CheckAddressIsNil.go:7:8..0: "tautological condition: non-nil != nil" category="cond" url=""
+unused CheckAddressIsNil/CheckAddressIsNil.go:3:6..0: "func fn is unused" category="" url=""
 varnamelen CheckAddressIsNil/CheckAddressIsNil.go:3:16..0: "parameter name 'y' is too short for the scope of its usage" category="" url=""

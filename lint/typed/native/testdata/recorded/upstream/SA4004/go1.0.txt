@@ -10,3 +10,5 @@ nlreturn CheckIneffectiveLoop/CheckIneffectiveLoop.go:40:3..0: "break with no bl
 nlreturn CheckIneffectiveLoop/CheckIneffectiveLoop.go:46:3..0: "break with no blank line before" category="" url="" fix "" [CheckIneffectiveLoop/CheckIneffectiveLoop.go:46:3..530 -> "\n"]
 nlreturn CheckIneffectiveLoop/CheckIneffectiveLoop.go:55:3..0: "break with no blank line before" category="" url="" fix "" [CheckIneffectiveLoop/CheckIneffectiveLoop.go:55:3..597 -> "\n"]
 nlreturn CheckIneffectiveLoop/CheckIneffectiveLoop.go:8:3..0: "break with no blank line before" category="" url="" fix "" [CheckIneffectiveLoop/CheckIneffectiveLoop.go:8:3..63 -> "\n"]
+unused CheckIneffectiveLoop/CheckIneffectiveLoop.go:3:6..0: "func fn is unused" category="" url=""
+unused CheckIneffectiveLoop/CheckIneffectiveLoop.go:50:5..0: "var z is unused" category="" url=""

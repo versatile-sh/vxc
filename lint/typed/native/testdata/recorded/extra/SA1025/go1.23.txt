@@ -3,3 +3,10 @@ SA1025 timers/timers.go:48:6..668: "it is not possible to use Reset's return val
 SA1025 timers/timers.go:8:6..123: "it is not possible to use Reset's return value correctly, as there is a race condition between draining the channel and the new timer expiring" category="" url=""
 ST1000 timers/timers.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
 nlreturn timers/timers.go:51:2..0: "return with no blank line before" category="" url="" fix "" [timers/timers.go:51:2..685 -> "\n"]
+unused timers/timers.go:13:6..0: "func field is unused" category="" url=""
+unused timers/timers.go:24:6..0: "func merged is unused" category="" url=""
+unused timers/timers.go:30:6..0: "func ignored is unused" category="" url=""
+unused timers/timers.go:36:6..0: "func otherChannel is unused" category="" url=""
+unused timers/timers.go:54:6..0: "func use is unused" category="" url=""
+unused timers/timers.go:5:16..0: "field t is unused" category="" url=""
+unused timers/timers.go:7:6..0: "func drain is unused" category="" url=""

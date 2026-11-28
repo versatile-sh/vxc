@@ -12,3 +12,12 @@ nlreturn dirs/dirs.go:29:2..0: "return with no blank line before" category="" ur
 nlreturn dirs/dirs.go:36:2..0: "return with no blank line before" category="" url="" fix "" [dirs/dirs.go:36:2..519 -> "\n"]
 nlreturn dirs/dirs.go:44:2..0: "return with no blank line before" category="" url="" fix "" [dirs/dirs.go:44:2..657 -> "\n"]
 nlreturn dirs/dirs.go:51:2..0: "return with no blank line before" category="" url="" fix "" [dirs/dirs.go:51:2..762 -> "\n"]
+unused dirs/dirs.go:16:6..0: "func viaVariable is unused" category="" url=""
+unused dirs/dirs.go:24:6..0: "func joined is unused" category="" url=""
+unused dirs/dirs.go:32:6..0: "func ignored is unused" category="" url=""
+unused dirs/dirs.go:39:6..0: "func errorOnly is unused" category="" url=""
+unused dirs/dirs.go:47:6..0: "func generic is unused" category="" url=""
+unused dirs/dirs.go:54:6..0: "func use is unused" category="" url=""
+unused dirs/dirs.go:56:5..0: "var remove is unused" category="" url=""
+unused dirs/dirs.go:58:6..0: "func indirect is unused" category="" url=""
+unused dirs/dirs.go:8:6..0: "func closure is unused" category="" url=""

@@ -139,6 +139,22 @@ fieldalignment CheckUnsupportedMarshal/CheckUnsupportedMarshal.go:245:11..5924: 
 fieldalignment CheckUnsupportedMarshal/CheckUnsupportedMarshal.go:35:9..324: "T7 has 24 leading bytes of pointer data but optimal value is 8" category="" url="" fix "Rearrange fields" [CheckUnsupportedMarshal/CheckUnsupportedMarshal.go:35:9..346 -> "struct {\n\tT3\n\tA int\n\tB int\n}"]
 fieldalignment CheckUnsupportedMarshal/CheckUnsupportedMarshal.go:41:9..362: "T8 has 16 leading bytes of pointer data but optimal value is 8" category="" url="" fix "Rearrange fields" [CheckUnsupportedMarshal/CheckUnsupportedMarshal.go:41:9..378 -> "struct {\n\t*T7\n\tC int\n}"]
 fieldalignment CheckUnsupportedMarshal/CheckUnsupportedMarshal.go:9:9..80: "T1 has 24 leading bytes of pointer data but optimal value is 16" category="" url="" fix "Rearrange fields" [CheckUnsupportedMarshal/CheckUnsupportedMarshal.go:9:9..132 -> "struct {\n\tB func() `json:\"-\" xml:\"-\"`\n\tc chan int\n\tA int\n}"]
+unused CheckUnsupportedMarshal/CheckUnsupportedMarshal.go:119:6..0: "func addressabilityJSON is unused" category="" url=""
+unused CheckUnsupportedMarshal/CheckUnsupportedMarshal.go:12:2..0: "field c is unused" category="" url=""
+unused CheckUnsupportedMarshal/CheckUnsupportedMarshal.go:146:6..0: "func addressabilityXML is unused" category="" url=""
+unused CheckUnsupportedMarshal/CheckUnsupportedMarshal.go:164:6..0: "func mapsJSON is unused" category="" url=""
+unused CheckUnsupportedMarshal/CheckUnsupportedMarshal.go:202:6..0: "func mapsXML is unused" category="" url=""
+unused CheckUnsupportedMarshal/CheckUnsupportedMarshal.go:208:6..0: "func fieldPriorityJSON is unused" category="" url=""
+unused CheckUnsupportedMarshal/CheckUnsupportedMarshal.go:230:6..0: "func fieldPriorityXML is unused" category="" url=""
+unused CheckUnsupportedMarshal/CheckUnsupportedMarshal.go:252:6..0: "func longPathJSON is unused" category="" url=""
+unused CheckUnsupportedMarshal/CheckUnsupportedMarshal.go:263:6..0: "func otherPackageJSON is unused" category="" url=""
+unused CheckUnsupportedMarshal/CheckUnsupportedMarshal.go:268:6..0: "func longPathXML is unused" category="" url=""
+unused CheckUnsupportedMarshal/CheckUnsupportedMarshal.go:279:6..0: "func otherPackageXML is unused" category="" url=""
+unused CheckUnsupportedMarshal/CheckUnsupportedMarshal.go:300:6..0: "func toplevelPointer is unused" category="" url=""
+unused CheckUnsupportedMarshal/CheckUnsupportedMarshal.go:307:6..0: "func cyclicPointer is unused" category="" url=""
+unused CheckUnsupportedMarshal/CheckUnsupportedMarshal.go:319:6..0: "func functionAsArgument is unused" category="" url=""
+unused CheckUnsupportedMarshal/CheckUnsupportedMarshal.go:326:6..0: "func indent is unused" category="" url=""
+unused CheckUnsupportedMarshal/CheckUnsupportedMarshal.go:68:6..0: "func fn is unused" category="" url=""
 varnamelen CheckUnsupportedMarshal/CheckUnsupportedMarshal.go:120:6..0: "variable name 'a' is too short for the scope of its usage" category="" url=""
 varnamelen CheckUnsupportedMarshal/CheckUnsupportedMarshal.go:121:6..0: "variable name 'b' is too short for the scope of its usage" category="" url=""
 varnamelen CheckUnsupportedMarshal/CheckUnsupportedMarshal.go:122:6..0: "variable name 'c' is too short for the scope of its usage" category="" url=""
