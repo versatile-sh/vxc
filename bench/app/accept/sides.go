@@ -45,12 +45,25 @@ func (h *harness) begin(name string, r Repo) {
 	if name == "vxc" {
 		name = SideMigrate
 	}
-	h.current, h.repoEnv = name, r.Env
+	h.current, h.repoEnv, h.slug = name, r.Env, slug(r.Repo)
 }
 
 var configLookup = []string{".golangci.yml", ".golangci.yaml", ".golangci.toml", ".golangci.json"}
 
+// NoConfig is the config of a repository with no golangci-lint config: each tool runs its own defaults.
+const NoConfig = "none"
+
+const noConfigNote = "config none: no golangci-lint config at the root; vxc migrate has nothing to migrate, so vxlint and vxfmt run with their defaults"
+
 func checkConfig(tree, cfg string) error {
+	if cfg == NoConfig {
+		for _, name := range configLookup {
+			if _, err := os.Stat(filepath.Join(tree, name)); err == nil {
+				return fmt.Errorf("config none: %s exists at the root, so discovery would read it", name)
+			}
+		}
+		return nil
+	}
 	if !slices.Contains(configLookup, cfg) {
 		return fmt.Errorf("config %s: the vxc sides find the config by discovery at the root, so it must be one of %s", cfg, strings.Join(configLookup, ", "))
 	}
@@ -73,9 +86,13 @@ func (h *harness) prepare(ctx context.Context, s *Side, r Repo) (sideDirs, error
 	}
 	s.GoVersion = h.goVersion(ctx, clone)
 	d := sideDirs{work: filepath.Join(h.cache, "work", slug(r.Repo), s.Side), logs: filepath.Join(h.cache, "logs", slug(r.Repo))}
-	d.tree = filepath.Join(d.work, "tree")
-	if err := h.copyTree(ctx, clone, d.tree); err != nil {
+	top := filepath.Join(d.work, "tree")
+	if err := h.copyTree(ctx, clone, top); err != nil {
 		return d, err
+	}
+	d.tree = filepath.Join(top, filepath.FromSlash(r.Dir))
+	if r.Dir != "" {
+		s.Overrides = append(s.Overrides, "dir "+r.Dir+": every step runs in this module directory, and paths are relative to it")
 	}
 	return d, checkConfig(d.tree, r.Config)
 }
@@ -100,7 +117,12 @@ func (h *harness) golangci(ctx context.Context, r Repo) (Side, error) {
 	if err != nil {
 		return s, err
 	}
-	if r.ConfigV != "2" {
+	cfgArgs := []string{"-c", r.Config}
+	if r.Config == NoConfig {
+		cfgArgs = []string{"--no-config"}
+		s.Overrides = append(s.Overrides, "--no-config: no golangci-lint config at the root, golangci-lint runs its default set")
+	}
+	if r.ConfigV == "1" {
 		st := h.run(ctx, d.log(s.Side, "migrate"), "migrate", d.tree, "copy of clone", nil, gl.Path, "migrate", "--skip-validation", "-c", r.Config)
 		s.Steps = append(s.Steps, st)
 		s.Overrides = append(s.Overrides, "golangci-lint migrate --skip-validation -c "+r.Config)
@@ -109,20 +131,22 @@ func (h *harness) golangci(ctx context.Context, r Repo) (Side, error) {
 			return s, nil
 		}
 	}
-	s.Lint.Presets = presets(filepath.Join(d.tree, r.Config))
+	if r.Config != NoConfig {
+		s.Lint.Presets = presets(filepath.Join(d.tree, r.Config))
+	}
 	s.Overrides = append(s.Overrides, "--max-issues-per-linter=0", "--max-same-issues=0")
 	jsonOut := filepath.Join(d.work, "golangci.json")
 	_ = os.Remove(jsonOut)
 	lint := h.run(ctx, d.log(s.Side, "lint"), "lint", d.tree, "copy of clone", nil,
-		gl.Path, "run", "-c", r.Config, "--output.json.path="+jsonOut, "--show-stats=false", "--issues-exit-code=1",
-		"--max-issues-per-linter=0", "--max-same-issues=0", "--timeout=0", "./...")
+		append(append([]string{gl.Path, "run"}, cfgArgs...), "--output.json.path="+jsonOut, "--show-stats=false", "--issues-exit-code=1",
+			"--max-issues-per-linter=0", "--max-same-issues=0", "--timeout=0", "./...")...)
 	s.Steps = append(s.Steps, lint)
 	s.Lint.Exit = lint.Exit
 	readGolangciOutput(&s.Lint, jsonOut, d.tree)
 	if lint.Exit > 1 || lint.Error != "" {
 		h.failed(&s, lint, d.log(s.Side, "lint"))
 	}
-	f := h.run(ctx, d.log(s.Side, "fmt"), "fmt", d.tree, "copy of clone", nil, gl.Path, "fmt", "-c", r.Config)
+	f := h.run(ctx, d.log(s.Side, "fmt"), "fmt", d.tree, "copy of clone", nil, append([]string{gl.Path, "fmt"}, cfgArgs...)...)
 	s.Steps = append(s.Steps, f)
 	s.Fmt, err = h.changes(ctx, d.tree, f.Exit)
 	return s, err
@@ -163,8 +187,12 @@ func (h *harness) vxcSide(ctx context.Context, name string, r Repo) (Side, error
 	if err != nil {
 		return s, err
 	}
+	none := r.Config == NoConfig
+	if none {
+		s.Overrides = append(s.Overrides, noConfigNote)
+	}
 	for _, n := range []struct{ tool, bin string }{{"vxlint", t.vxlint.Path}, {"vxfmt", t.vxfmt.Path}} {
-		if name != SideMigrate {
+		if name != SideMigrate || none {
 			break
 		}
 		var out bytes.Buffer
@@ -178,7 +206,13 @@ func (h *harness) vxcSide(ctx context.Context, name string, r Repo) (Side, error
 		s.Notes = append(s.Notes, notes...)
 	}
 	lintArgs := []string{t.vxlint.Path, "-format", "json", "."}
-	if name == SideMigrate {
+	fmtArgs := []string{t.vxfmt.Path, "-config", "vxc.yml", "-w", "."}
+	switch {
+	case none && name == SideMigrate:
+		lintArgs = []string{t.vxlint.Path, "-format", "json", "-delegate=false", "."}
+		fmtArgs = []string{t.vxfmt.Path, "-w", "."}
+	case none:
+	case name == SideMigrate:
 		mig := h.run(ctx, d.log(s.Side, "migrate"), "migrate", d.tree, "copy of clone", nil, t.vxc.Path, "migrate", "-write", ".")
 		s.Steps = append(s.Steps, mig)
 		if mig.Exit != 0 {
@@ -191,7 +225,7 @@ func (h *harness) vxcSide(ctx context.Context, name string, r Repo) (Side, error
 		}
 		s.Overrides = append(s.Overrides, o...)
 		lintArgs = []string{t.vxlint.Path, "-format", "json", "-config", "vxc.yml", "-delegate=false", "."}
-	} else {
+	default:
 		o, err := uncapGolangci(filepath.Join(d.tree, r.Config))
 		if err != nil {
 			s.Lint.Errors = append(s.Lint.Errors, "caps not removed: "+err.Error())
@@ -213,7 +247,7 @@ func (h *harness) vxcSide(ctx context.Context, name string, r Repo) (Side, error
 	if name == SideReadthrough {
 		return s, nil
 	}
-	f := h.run(ctx, d.log(s.Side, "fmt"), "fmt", d.tree, "copy of clone", nil, t.vxfmt.Path, "-config", "vxc.yml", "-w", ".")
+	f := h.run(ctx, d.log(s.Side, "fmt"), "fmt", d.tree, "copy of clone", nil, fmtArgs...)
 	s.Steps = append(s.Steps, f)
 	s.Fmt, err = h.changes(ctx, d.tree, f.Exit)
 	return s, err
@@ -367,7 +401,7 @@ func (h *harness) tail(path, extra string) []string {
 
 func (h *harness) changes(ctx context.Context, dir string, exit int) (Fmt, error) {
 	f := Fmt{Ran: true, Exit: exit, Changed: []FileHash{}}
-	names, err := h.output(ctx, dir, "git", "diff", "--name-only", "-z", "--", "*.go")
+	names, err := h.output(ctx, dir, "git", "diff", "--relative", "--name-only", "-z", "--", "*.go")
 	if err != nil {
 		return f, err
 	}
@@ -381,7 +415,7 @@ func (h *harness) changes(ctx context.Context, dir string, exit int) (Fmt, error
 		}
 		f.Changed = append(f.Changed, FileHash{File: n, SHA256: sum})
 	}
-	diff, err := h.output(ctx, dir, "git", "diff", "--binary", "--", "*.go")
+	diff, err := h.output(ctx, dir, "git", "diff", "--relative", "--binary", "--", "*.go")
 	if err != nil {
 		return f, err
 	}
