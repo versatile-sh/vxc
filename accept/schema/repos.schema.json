@@ -10,8 +10,9 @@
     "stars": {"type": "integer", "description": "Stars when the repository was picked."},
     "commit": {"type": "string", "pattern": "^[0-9a-f]{40}$", "description": "The pinned commit; both sides run on exactly this tree."},
     "license": {"type": "string", "description": "SPDX id GitHub reports."},
-    "config": {"type": "string", "description": "Path of the golangci-lint config at the root."},
-    "configVersion": {"enum": ["1", "2"]},
+    "dir": {"type": "string", "description": "Module directory, relative to the repository root, that every side runs in when the root has no go.mod; paths in the outputs are relative to it. Absent: the root."},
+    "config": {"type": "string", "description": "Path of the golangci-lint config at the root (or at dir), or none when there is none: golangci-lint then runs with --no-config (its default set) and the vxc sides with vxlint's and vxfmt's own defaults."},
+    "configVersion": {"enum": ["1", "2", "none"]},
     "goVersion": {"type": "string", "description": "The go directive of the root go.mod."},
     "ciLint": {"type": "string", "description": "The lint command the repository's CI runs, best effort."},
     "ciLintLink": {"type": "string", "description": "Permalink to the CI line that runs it, at the pinned commit; empty when none was found."},
@@ -19,6 +20,7 @@
     "ciFormatLink": {"type": "string"},
     "goFiles": {"type": "integer", "description": "Tracked .go files outside vendor/."},
     "env": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Environment every side of this repository runs with, when the pinned tree needs it to load (for example GOFLAGS=-mod=mod); why says why, and the side outputs list it under overrides."},
-    "why": {"type": "string", "description": "What this repository adds to the sample."}
+    "why": {"type": "string", "description": "What this repository adds to the sample."},
+    "exclude": {"type": "string", "description": "Why the run skips this repository (for example: no Go module to load). mise run accept lists it under excluded in summary.json and report.md."}
   }
 }

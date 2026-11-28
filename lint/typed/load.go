@@ -7,8 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/versatile-sh/vxc/kit/cache"
@@ -122,9 +124,14 @@ func (g GoList) Compile(ctx context.Context, dir string, paths []string) (map[st
 		return nil, err
 	}
 	out := map[string][]string{}
+	var failed *CompileError
 	for _, p := range pkgs {
 		if p.Error != nil {
-			return nil, fmt.Errorf("%s: %s", p.ImportPath, strings.TrimSpace(p.Error.Err))
+			if failed == nil {
+				failed = &CompileError{Packages: map[string]string{}}
+			}
+			failed.Packages[p.ImportPath] = strings.TrimSpace(p.Error.Err)
+			continue
 		}
 		for _, f := range p.CompiledGoFiles {
 			if !filepath.IsAbs(f) {
@@ -133,7 +140,25 @@ func (g GoList) Compile(ctx context.Context, dir string, paths []string) (map[st
 			out[p.ImportPath] = append(out[p.ImportPath], f)
 		}
 	}
+	if failed != nil {
+		for path := range failed.Packages {
+			delete(out, path)
+		}
+		return out, failed
+	}
 	return out, nil
+}
+
+// CompileError reports the packages whose cgo preprocessing failed; Compile still returns the packages that succeeded.
+type CompileError struct{ Packages map[string]string }
+
+func (e *CompileError) Error() string {
+	var first string
+	for _, p := range slices.Sorted(maps.Keys(e.Packages)) {
+		first = p + ": " + e.Packages[p]
+		break
+	}
+	return fmt.Sprintf("cgo preprocessing failed for %d package(s), first %s", len(e.Packages), first)
 }
 
 type compiled struct {

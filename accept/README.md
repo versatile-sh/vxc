@@ -7,8 +7,9 @@ Everything a reader needs to check a run is committed here. Third-party code is 
 | File | What it holds |
 | --- | --- |
 | [`repos.jsonl`](repos.jsonl) | The pinned repositories, one JSON object per line: commit, stars when picked, SPDX licence, config path and version, Go version of `go.mod`, the lint and format commands their CI runs (best effort, with a permalink to the CI line) and why each was picked |
+| [`causes.jsonl`](causes.jsonl) | Known causes of differences, one per line, each with the issue that tracks it. The report groups the differences of the run by them; a cause never changes a verdict |
 | [`known-differences.jsonl`](known-differences.jsonl) | Accepted divergences, one per line. Each line has a reason and a link to the [`lint/DIVERGENCES.md`](../lint/DIVERGENCES.md) section that explains it. Today it holds only `v1-staticcheck-scope`, once for each v1 repository |
-| [`schema/`](schema) | JSON Schemas (draft 2020-12) of every file the harness reads or writes: `repos`, `known-differences`, `side`, `comparison`, `summary`, and the shared `common` definitions |
+| [`schema/`](schema) | JSON Schemas (draft 2020-12) of every file the harness reads or writes: `repos`, `known-differences`, `causes`, `side`, `comparison`, `summary`, and the shared `common` definitions |
 | `results/<date>/` | `summary.json` (see `schema/summary.schema.json`) and `report.md` of one run over every repository |
 
 ## The three sides
@@ -20,6 +21,8 @@ Each repository runs three times, from the same commit. Each run uses its own co
 | `golangci` (base) | `golangci-lint run -c <config> ./...` and `golangci-lint fmt -c <config>` with the repository's config. For a v1 config, `golangci-lint migrate --skip-validation` runs first, as anyone moving to golangci-lint 2.15.0 must do |
 | `vxc-readthrough` | `vxlint -format json .` with the repository's `.golangci.yml` as it is (a v1 config is not converted). vxlint hands the linters it does not have to golangci-lint, the pinned one, and adds their findings to its own |
 | `vxc-migrate` (alias `vxc`) | `vxc migrate -write .`, then `vxlint -config vxc.yml -delegate=false` and `vxfmt -config vxc.yml -w .`. The notes of `vxlint migrate -format json` and `vxfmt migrate -format json` are recorded too |
+
+A repository with no golangci-lint config at its root has `config` and `configVersion` set to `none`. golangci-lint then runs with `--no-config`, its default set (errcheck, govet, ineffassign, staticcheck, unused) and gofmt for `fmt`; `vxc migrate` has nothing to migrate, so the vxc sides run `vxlint` and `vxfmt` with their own defaults (`vxlint -delegate=false` on `vxc-migrate`). The side outputs list this under `overrides`. A repository whose module is not at the root names it in `dir`: every step runs there and every path is relative to it. A repository the harness cannot run at all keeps its line with an `exclude` reason, and the run lists it under `excluded`.
 
 The vxc sides find the config by discovery at the root, so the harness refuses a `config` that is not at the root or that another config file would shadow in golangci-lint's lookup order (`.golangci.yml`, `.yaml`, `.toml`, `.json`).
 
@@ -56,6 +59,8 @@ For each repository, each vxc side is compared with `golangci` (`schema/comparis
 | `formatter` | A file that one side's formatters change and the other's do not, or change differently. For `vxc-readthrough`, which has no formatter step, the formatter findings of the two lint runs are compared instead |
 | `exit-code` | The lint or fmt exit codes differ, or a side failed: a step that did not run, a migrate or fmt step with a non-zero exit, a lint exit above 1, a missing JSON output, or caps that could not be removed. A failed side is never `identical`, even when both sides fail the same way. The detail has the first error |
 
+`summary.json` also has `headline`, the verdicts per vxc path with failed comparisons counted apart from different ones, and `causes`: every difference that is not `known`, grouped by the first line of `causes.jsonl` that matches it (path, class, linter and a regular expression over the message, or over the detail of a formatter or exit-code difference), or by class, linter and check when none does (an id starting `auto/`), ranked by the number of repositories it hits. Each entry of `repos` carries its `breakdown`: every difference of that comparison counted by cause, class, linter and check, known ones included, so the ranking can be summed again from `summary.json` alone (a test does it for every committed summary).
+
 `gaps` lists what the migrate commands report they did not carry over: unsupported linters, unsupported keys, partial settings, caps not written, and formatters that move from lint to `fmt:`.
 
 ## Rerunning
@@ -76,11 +81,12 @@ The cache is `ACCEPT_CACHE`, by default `vxc-accept` under the user cache direct
 - `repos/<owner>__<name>`: the clones, shallow, at the pinned commit, reused while they are clean;
 - `work/`: the copies the sides run in;
 - `golangci-cache/<side>`: a golangci-lint cache for each side, so the base and the delegated run do not share one;
-- `bin/<commit>`: the vxc tools, built with `-trimpath -buildvcs=false` from the current checkout;
+- `bin/<commit>`: the vxc tools, built with `-trimpath -buildvcs=false` from the current checkout, or from the checkout `ACCEPT_VXC` names (so a change to the harness does not change the tools under test); a clean commit whose tools are already there is not built again;
+- `tmp/<owner>__<name>`: the `TMPDIR` of every step of that repository, so runs of different repositories in parallel do not share golangci-lint's lock file;
 - `out/<owner>__<name>/`: the side outputs (`<side>.json`) and the comparisons (`comparison-<side>.json`), every difference included;
 - `logs/`: the stdout and stderr of every step.
 
-`-reuse` reads a side output left by an earlier run only if that run did not fail and its commit, Go version, `env` and tool versions and hashes are the current ones. `accept:side` exits 1 when its side failed.
+`-reuse` reads a side output left by an earlier run only if that run did not fail (with `-reuse-failed`, also one that failed, to assemble a summary without running a failed side again) and its commit, Go version, `env` and tool versions and hashes are the current ones. `accept:side` exits 1 when its side failed.
 
 Timings are one run each, with whatever caches the machine already has. Read them as orders of magnitude, not as a benchmark.
 
