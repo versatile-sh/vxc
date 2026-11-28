@@ -9,7 +9,8 @@ import (
 	"go/printer"
 	"go/token"
 	"go/types"
-	"log/slog"
+	"io"
+	"os"
 	"regexp"
 
 	"golang.org/x/tools/go/analysis"
@@ -219,10 +220,12 @@ func (v *visitor) textFor(node ast.Node) string {
 	return typeBuf.String()
 }
 
+var warnings io.Writer = os.Stderr
+
 func (v *visitor) hasNonZeroInitialLength(ident *ast.Ident) bool {
 	if ident.Obj == nil {
-		slog.Warn(fmt.Sprintf("could not determine with %q at %s is a slice (missing object type)",
-			ident.Name, v.fset.Position(ident.Pos()).String()))
+		fmt.Fprintf(warnings, "makezero: could not determine with %q at %s is a slice (missing object type)\n",
+			ident.Name, v.fset.Position(ident.Pos()).String())
 		return false
 	}
 	_, exists := v.nonZeroLengthSliceDecls[uniqDecl{

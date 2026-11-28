@@ -118,3 +118,9 @@ Status: not rendered in v1. `output.formats.html` (and `-format html`) is not pr
 Status: no difference in findings; recorded because vxlint builds the G101 rule of gosec from a patched copy of gosec.
 
 Builds from this repository apply `tools/gosec-lazy-secret-patterns.patch` to the vendored `github.com/securego/gosec/v2` v2.29.0 under `lint/host/internal/upstream/securego/gosec`: the 34 secret patterns of `rules/hardcoded_credentials.go` are compiled on the first G101 check (`sync.OnceValue`) instead of at init. The patterns, their names and their order are the upstream ones, so the same string matches the same pattern first. Covered by the G101 cases of the gosec tests and by `TestStartupInitWorkStaysInBudget`.
+
+## native-port-warning-format
+
+Status: no difference in findings; the warning line differs in format.
+
+The `makezero` and `spancheck` ports warn about an unusable option or an unresolved object on stderr through a package writer (`warnings`, `os.Stderr` by default, as in `exhaustive`) instead of slog's default logger. The text is unchanged and each line now starts with the linter name: `makezero: <text>` and `spancheck: <text>`, with no date and no `WARN` level. The `spancheck` regex-flag warning prints its former slog attributes as `regex=<value> err=<value>` at the end of the line.

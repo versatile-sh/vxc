@@ -2,11 +2,14 @@ package spancheck
 
 import (
 	"fmt"
-	"log/slog"
+	"io"
+	"os"
 	"regexp"
 	"strings"
 	"sync"
 )
+
+var warnings io.Writer = os.Stderr
 
 type check int
 
@@ -111,14 +114,14 @@ func (c *checkConfig) parseStartSpanSignatures() {
 		parts := strings.Split(sig, ":")
 
 		if len(parts) != startSpanSignatureCols {
-			slog.Warn(fmt.Sprintf("invalid start span signature \"%s\". expected regex:telemetry-type", sig))
+			fmt.Fprintf(warnings, "spancheck: invalid start span signature \"%s\". expected regex:telemetry-type\n", sig)
 
 			continue
 		}
 
 		sig, sigType := parts[0], parts[1]
 		if len(sig) < 1 {
-			slog.Warn("invalid start span signature, empty pattern")
+			fmt.Fprintln(warnings, "spancheck: invalid start span signature, empty pattern")
 
 			continue
 		}
@@ -130,14 +133,14 @@ func (c *checkConfig) parseStartSpanSignatures() {
 				validSpanTypes = append(validSpanTypes, k)
 			}
 
-			slog.Warn(fmt.Sprintf("invalid start span type \"%s\". expected one of %s", sigType, strings.Join(validSpanTypes, ", ")))
+			fmt.Fprintf(warnings, "spancheck: invalid start span type \"%s\". expected one of %s\n", sigType, strings.Join(validSpanTypes, ", "))
 
 			continue
 		}
 
 		regex, err := regexp.Compile(sig)
 		if err != nil {
-			slog.Warn(fmt.Sprintf("failed to compile regex from signature %s: %v", sig, err))
+			fmt.Fprintf(warnings, "spancheck: failed to compile regex from signature %s: %v\n", sig, err)
 
 			continue
 		}
@@ -186,7 +189,7 @@ func createRegex(sigs []string) *regexp.Regexp {
 	regex := fmt.Sprintf("(%s)", strings.Join(sigs, "|"))
 	regexCompiled, err := regexp.Compile(regex)
 	if err != nil {
-		slog.Warn("failed to compile regex from signature flag", "regex", regex, "err", err)
+		fmt.Fprintf(warnings, "spancheck: failed to compile regex from signature flag regex=%s err=%v\n", regex, err)
 		return nil
 	}
 
