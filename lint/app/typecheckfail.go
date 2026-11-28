@@ -125,7 +125,7 @@ func (f *loadFailures) chain(path string) string {
 		if pos == "" {
 			pos = "-"
 		}
-		return pos + ": " + strings.TrimRight(e.Err, "\n")
+		return pos + ": " + f.relative(strings.TrimRight(e.Err, "\n"))
 	}
 	if out, ok := f.leaf[path]; ok {
 		return "-: " + out
