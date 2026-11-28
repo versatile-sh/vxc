@@ -105,7 +105,7 @@ func TestPortedChecksMatchTheHostedOnesOnAllTheTestDataOfUpstream(t *testing.T) 
 		f := fixture{set: "module cache", check: filepath.Base(filepath.Dir(filepath.Dir(d))), version: filepath.Base(d), dir: d}
 		verdicts, as := oracles(ported())
 		dir := f.module(t)
-		if _, err := analyse(t, dir, loader(dir), as); err != nil {
+		if _, err := analyse(t, dir, loader(t, dir), as); err != nil {
 			unloaded++
 			t.Logf("%s/%s not compared: %.200s", f.check, f.version, err.Error())
 			continue

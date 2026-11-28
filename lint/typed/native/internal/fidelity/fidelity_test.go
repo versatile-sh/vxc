@@ -38,6 +38,7 @@ const (
 
 type tree struct {
 	name     string
+	dropped  []string
 	upstream string
 	copy     string
 	skipped  []string
@@ -161,8 +162,8 @@ var literalDoc = map[string]struct {
 	analyzer *analysis.Analyzer
 	modified map[string]string
 }{
-	"loopclosure": {loopclosure.Analyzer, map[string]string{"const docText": "dc15b32653864087", "var Analyzer": "a61f961cd4c4272a"}},
-	"unreachable": {unreachable.Analyzer, map[string]string{"const docText": "7d0065cfa3486f60", "imports": "823de8c49cc377e2", "var Analyzer": "51baae8d68bac523"}},
+	"loopclosure": {loopclosure.Analyzer, map[string]string{"const docText": "dc15b32653864087", "imports": "bc28e73c3eeebfe1", "var Analyzer": "a61f961cd4c4272a", "var doc": ""}},
+	"unreachable": {unreachable.Analyzer, map[string]string{"const docText": "7d0065cfa3486f60", "imports": "8ba4d9d278d75efe", "var Analyzer": "51baae8d68bac523", "var doc": ""}},
 }
 
 func TestGovetPassesFidelity(t *testing.T) {
@@ -185,6 +186,7 @@ func TestGovetPassesFidelity(t *testing.T) {
 			lit, literal := literalDoc[name]
 			if literal {
 				tr.modified = map[string]map[string]string{name + ".go": lit.modified}
+				tr.dropped = []string{"//go:embed doc.go"}
 			}
 			compareTree(t, tr)
 			sameBytes(t, filepath.Join(root, "LICENSE"), filepath.Join("..", "..", name, "LICENSE"))
@@ -274,6 +276,7 @@ func compareTree(t *testing.T, tr tree) {
 	for _, f := range cp {
 		got, gotDirectives := normalize(t, filepath.Join(tr.copy, f), nil)
 		exp, expDirectives := normalize(t, filepath.Join(tr.upstream, f), tr.rewrite)
+		expDirectives = slices.DeleteFunc(expDirectives, func(d string) bool { return slices.Contains(tr.dropped, d) })
 		if !slices.Equal(gotDirectives, expDirectives) {
 			t.Errorf("%s: directives differ: %v vs %v", f, gotDirectives, expDirectives)
 		}

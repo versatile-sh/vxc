@@ -1,10 +1,12 @@
 package native_test
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"go/build"
 	"go/token"
+	"io/fs"
 	"maps"
 	"os"
 	"os/exec"
@@ -272,12 +274,17 @@ func (f fixture) module(t *testing.T) string {
 
 const archFile = "GOARCH"
 
-func goarch(dir string) string {
+func target(t testing.TB, dir string) (goos, goarch string) {
+	t.Helper()
+	goos, goarch, _ = strings.Cut(recordedHost, "/")
 	arch, err := os.ReadFile(filepath.Join(dir, archFile))
-	if err != nil {
-		return ""
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return goos, goarch
+	case err != nil:
+		t.Fatal(err)
 	}
-	return string(arch)
+	return goos, string(arch)
 }
 
 const keptUnsimplified = ".unsimplified"
@@ -325,9 +332,7 @@ func expectations(t *testing.T, dir, check string) map[line][]expectation {
 	t.Helper()
 	out := map[line][]expectation{}
 	ctx := build.Default
-	if arch := goarch(dir); arch != "" {
-		ctx.GOARCH = arch
-	}
+	ctx.GOOS, ctx.GOARCH = target(t, dir)
 	err := filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() || filepath.Ext(path) != ".go" {
 			return err
@@ -414,18 +419,18 @@ type pair struct {
 	staticcheck *config.Config
 }
 
-func loader(dir string) typed.Loader {
-	var env []string
-	if arch := goarch(dir); arch != "" {
-		env = append(env, "GOARCH="+arch)
-	}
-	if _, err := os.Stat(filepath.Join(dir, "vendor")); err == nil {
+func loader(t testing.TB, dir string) typed.Loader {
+	t.Helper()
+	goos, goarch := target(t, dir)
+	env := append(os.Environ(), "GOOS="+goos, "GOARCH="+goarch)
+	_, err := os.Stat(filepath.Join(dir, "vendor"))
+	switch {
+	case err == nil:
 		env = append(env, "GOFLAGS=-mod=vendor")
+	case !errors.Is(err, fs.ErrNotExist):
+		t.Fatal(err)
 	}
-	if env == nil {
-		return typed.GoList{}
-	}
-	return typed.GoList{Environ: append(os.Environ(), env...)}
+	return typed.GoList{Environ: env}
 }
 
 func ported() []pair {
@@ -584,7 +589,7 @@ func (f fixture) compare(t *testing.T, pairs []pair) map[string]*verdict {
 func (f fixture) compareAs(t *testing.T, pairs []pair, annotate bool) map[string]*verdict {
 	t.Helper()
 	dir := f.module(t)
-	verdicts, res := compare(t, dir, loader(dir), pairs)
+	verdicts, res := compare(t, dir, loader(t, dir), pairs)
 	if annotate && slices.ContainsFunc(pairs, func(p pair) bool {
 		return p.want == hosted[f.check] || f.flags != "" && annotatedFlagsets[f.check] && p.want.Name == f.check
 	}) {
