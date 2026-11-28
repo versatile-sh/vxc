@@ -80,8 +80,11 @@ func TestCheckKeepsStandardInputWithStdinFilenameOrLines(t *testing.T) {
 	if _, _, err := tr.run(clean, "-check", "-stdin-filename", "a.go"); err != nil {
 		t.Fatalf("-check -stdin-filename on formatted stdin: %v", err)
 	}
-	if _, _, err := tr.run(messy, "-no-config", "-check", "-lines", "1:2"); err != nil && !errors.Is(err, app.ErrChanged) {
-		t.Fatalf("-check -lines on stdin: %v", err)
+	if _, _, err := tr.run(messy, "-no-config", "-check", "-lines", "1:2"); err != nil {
+		t.Fatalf("-check -lines on stdin, range without a change: %v", err)
+	}
+	if _, _, err := tr.run(messy, "-no-config", "-check", "-lines", "9:9"); !errors.Is(err, app.ErrChanged) {
+		t.Fatalf("-check -lines on stdin, range with a change: %v", err)
 	}
 }
 
