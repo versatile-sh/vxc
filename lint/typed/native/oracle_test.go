@@ -278,15 +278,15 @@ func (f fixture) module(t *testing.T) string {
 
 const archFile = "GOARCH"
 
-func target(t testing.TB, dir string) (goos, goarch string) {
-	t.Helper()
+func target(tb testing.TB, dir string) (goos, goarch string) {
+	tb.Helper()
 	goos, goarch, _ = strings.Cut(recordedHost, "/")
 	arch, err := os.ReadFile(filepath.Join(dir, archFile))
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
 		return goos, goarch
 	case err != nil:
-		t.Fatal(err)
+		tb.Fatal(err)
 	}
 	return goos, string(arch)
 }
@@ -426,21 +426,21 @@ type pair struct {
 	staticcheck *config.Config
 }
 
-func loader(t testing.TB, dir string) typed.Loader {
-	t.Helper()
-	return goList(t, dir)
+func loader(tb testing.TB, dir string) typed.Loader {
+	tb.Helper()
+	return goList(tb, dir)
 }
 
-func goList(t testing.TB, dir string) typed.GoList {
-	t.Helper()
-	goos, goarch := target(t, dir)
+func goList(tb testing.TB, dir string) typed.GoList {
+	tb.Helper()
+	goos, goarch := target(tb, dir)
 	env := append(os.Environ(), "GOOS="+goos, "GOARCH="+goarch)
 	_, err := os.Stat(filepath.Join(dir, "vendor"))
 	switch {
 	case err == nil:
 		env = append(env, "GOFLAGS=-mod=vendor")
 	case !errors.Is(err, fs.ErrNotExist):
-		t.Fatal(err)
+		tb.Fatal(err)
 	}
 	return typed.GoList{Environ: env}
 }
@@ -802,9 +802,9 @@ func TestTheOracleCatchesAWrongCheck(t *testing.T) {
 
 var platformBound = map[string][2]string{"SA1027": {"GOARCH", "386"}}
 
-func (f fixture) loader(t testing.TB, dir string) typed.Loader {
-	t.Helper()
-	g := goList(t, dir)
+func (f fixture) loader(tb testing.TB, dir string) typed.Loader {
+	tb.Helper()
+	g := goList(tb, dir)
 	if env, ok := platformBound[strings.ToUpper(f.check)]; ok {
 		g.Environ = append(g.Environ, env[0]+"="+env[1])
 	}

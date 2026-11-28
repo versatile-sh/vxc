@@ -1,6 +1,7 @@
 package load
 
 import (
+	"errors"
 	"go/build"
 	"io/fs"
 	"os"
@@ -90,7 +91,7 @@ func OtherFiles(cfg Config, dir string) ([]string, error) {
 	}
 	ctx := buildContext(cfg)
 	bp, err := ctx.ImportDir(dir, 0)
-	if _, noGo := err.(*build.NoGoError); err != nil && !noGo {
+	if noGo := (*build.NoGoError)(nil); err != nil && !errors.As(err, &noGo) {
 		return nil, err
 	}
 	var out []string
