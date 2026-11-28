@@ -86,6 +86,8 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 	uniq := fs.Bool("uniq-by-line", true, "keep one finding per file and line, as golangci-lint does; -uniq-by-line=false reports every finding")
 	fs.BoolVar(&cf.none, "no-config", false, "ignore every configuration file: vxc.yml, "+rules.FileName+" and .golangci.yml")
 	delegate := fs.Bool("delegate", true, "when vxlint runs a .golangci.yml, run golangci-lint for the linters it enables that vxlint has nothing for, and merge their findings")
+	maxSame := fs.Int("max-same-issues", -1, "keep at most this many findings with the same text, as golangci-lint does; 0 keeps every one; beats max-same-issues of a read golangci-lint config (default: the config, else every finding)")
+	maxPer := fs.Int("max-issues-per-linter", -1, "keep at most this many findings per linter, as golangci-lint does; 0 keeps every one; beats max-issues-per-linter of a read golangci-lint config (default: the config, else every finding)")
 	var nf newCodeFlags
 	nf.register(fs)
 	maxWarnings := fs.Int("max-warnings", -1, "fail the run, exit 1, when there are more warnings than this; -1 never does")
@@ -182,8 +184,7 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 	}
 	walk := startWalk(root, protoWanted(chosen))
 	defer walk.stop()
-	nf.fromConfig(cfg)
-	scope, err := nf.load(context.Background())
+	scope, err := nf.scope(cfg, errOut)
 	if err != nil {
 		return err
 	}
@@ -265,7 +266,8 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 		res.Findings = append(res.Findings, more...)
 		port.SortFindings(res.Findings)
 	}
-	res.Findings, res.Errors, typedErrs = settleTypecheck(typecheckInput{root: root, modRoot: modRoot, tags: buildTags, parseErrs: res.Errors, loadErrs: typedErrs, found: res.Findings, checks: checks, typed: func() bool { return peerTypedRun(deleg, analyzers) }, untyped: typedRun == nil || len(analyzers) == 0, base: typecheckBase(deleg)}, errOut)
+	var logged []string
+	res.Findings, res.Errors, typedErrs, logged = settleTypecheck(typecheckInput{root: root, modRoot: modRoot, tags: buildTags, parseErrs: res.Errors, loadErrs: typedErrs, found: res.Findings, checks: checks, typed: func() bool { return peerTypedRun(deleg, analyzers) }, untyped: typedRun == nil || len(analyzers) == 0, base: typecheckBase(deleg), noTests: cfg.ExcludesTests()}, errOut)
 	if protos := protoFindings(cfg, walk.protos, errOut); len(protos) > 0 {
 		res.Findings = append(res.Findings, protos...)
 		port.SortFindings(res.Findings)
@@ -274,7 +276,7 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 	if *uniq && (cfg == nil || !cfg.NoUniq) {
 		res.Findings = port.UniqByLineAs(res.Findings, ruleLinter(deleg))
 	}
-	res.Findings = capPerLinter(capSameText(res.Findings, cfg), cfg)
+	res.Findings = capPerLinter(capSameText(res.Findings, cfg, *maxSame), cfg, *maxPer)
 	res.Findings = golangciOrder(res.Findings, deleg, fs)
 	if !*count {
 		if err := writeFindings(out, *format, res.Findings, deleg, fs); err != nil {
@@ -290,12 +292,12 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 	}
 	warnUnused(errOut, cfg)
 	reportTimings(errOut, res, *timings)
-	return lintVerdict(res, verdictInput{failing: failing, analyzerErrors: analyzerErrors, typedErrors: len(typedErrs), maxWarnings: *maxWarnings, deleg: deleg}, errOut)
+	return lintVerdict(res, verdictInput{logged: len(logged), failing: failing, analyzerErrors: analyzerErrors, typedErrors: len(typedErrs), maxWarnings: *maxWarnings, deleg: deleg}, errOut)
 }
 
 type verdictInput struct {
-	failing, analyzerErrors, typedErrors, maxWarnings int
-	deleg                                             *delegation
+	logged, failing, analyzerErrors, typedErrors, maxWarnings int
+	deleg                                                     *delegation
 }
 
 func reportTimings(w io.Writer, res service.Result, timings bool) {
@@ -308,6 +310,9 @@ func reportTimings(w io.Writer, res service.Result, timings bool) {
 }
 
 func lintVerdict(res service.Result, in verdictInput, errOut io.Writer) error {
+	if in.logged > 0 && in.failing == 0 {
+		return findingsError{code: loggedErrorStatus}
+	}
 	if len(res.Errors) > 0 {
 		return fmt.Errorf("%d files failed to load or parse", len(res.Errors))
 	}
@@ -352,18 +357,33 @@ func selectedTags(flagValue string, cfg *rules.Config) []string {
 	return cfg.BuildTags
 }
 
-func capSameText(findings []port.Finding, cfg *rules.Config) []port.Finding {
-	if cfg == nil || cfg.MaxSame <= 0 {
-		return findings
+func capLimit(configured int, override int) int {
+	if override >= 0 {
+		return override
 	}
-	return port.CapSameText(findings, cfg.MaxSame, packageVariants())
+	return configured
 }
 
-func capPerLinter(findings []port.Finding, cfg *rules.Config) []port.Finding {
-	if cfg == nil || cfg.MaxPerLinter <= 0 {
+func capSameText(findings []port.Finding, cfg *rules.Config, override int) []port.Finding {
+	limit := 0
+	if cfg != nil {
+		limit = cfg.MaxSame
+	}
+	if limit = capLimit(limit, override); limit <= 0 {
 		return findings
 	}
-	return port.CapPerLinter(findings, cfg.MaxPerLinter, packageVariants())
+	return port.CapSameText(findings, limit, packageVariants())
+}
+
+func capPerLinter(findings []port.Finding, cfg *rules.Config, override int) []port.Finding {
+	limit := 0
+	if cfg != nil {
+		limit = cfg.MaxPerLinter
+	}
+	if limit = capLimit(limit, override); limit <= 0 {
+		return findings
+	}
+	return port.CapPerLinter(findings, limit, packageVariants())
 }
 
 func dirArg(fs *flag.FlagSet) string {

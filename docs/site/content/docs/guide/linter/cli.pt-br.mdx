@@ -6,7 +6,7 @@ source: "vxlint -h"
 
 {/* i18n-meta:1cf8dbc7fb26 */}
 
-{/* i18n-section:8ba064b34ba4 */}
+{/* i18n-section:33d5e459937e */}
 
 ```text
 usage: vxlint [flags] [dir]
@@ -27,6 +27,8 @@ usage: vxlint [flags] [dir]
 | `-full-parse` |  | analisa cada corpo de função para dentro da árvore, mesmo quando nenhuma regra o lê; erros de sintaxe nos corpos são reportados de qualquer modo |
 | `-ignore-nolint` |  | reporta o que as diretivas //nolint silenciariam, para comparar com ferramentas que não as leem |
 | `-loader` | `string` | como a camada tipada lista os pacotes: kit (o loader próprio do vxc, recorrendo ao go list para o que ele não suporta) ou go-list (padrão "kit") |
+| `-max-issues-per-linter` | `int` | mantém no máximo este número de achados por linter, como o golangci-lint faz; 0 mantém todos; prevalece sobre max-issues-per-linter de uma configuração do golangci-lint lida (padrão: a configuração, senão todos os achados) (padrão -1) |
+| `-max-same-issues` | `int` | mantém no máximo este número de achados com o mesmo texto, como o golangci-lint faz; 0 mantém todos; prevalece sobre max-same-issues de uma configuração do golangci-lint lida (padrão: a configuração, senão todos os achados) (padrão -1) |
 | `-max-warnings` | `int` | falha a execução, saída 1, quando há mais avisos que isto; -1 nunca falha (padrão -1) |
 | `-new` |  | reporta só os achados em linhas das mudanças não staged e não rastreadas, ou então do último commit |
 | `-new-from-merge-base` | `rev` | reporta só os achados em linhas alteradas desde a base de merge de rev e HEAD |

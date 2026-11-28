@@ -50,7 +50,7 @@ func TestUniqByLineKeepsTheRuleGolangciLintRanksFirst(t *testing.T) {
 		{"nonamedreturns over unparam", []Finding{at(5, "unparam"), at(5, "nonamedreturns")}, []string{"nonamedreturns"}},
 		{"unused over govet", []Finding{at(5, "govet"), at(5, "unused")}, []string{"unused"}},
 		{"nolintlint after reporters, before diagnostics", []Finding{at(5, "govet"), at(5, "nolintlint"), at(5, "unused")}, []string{"unused"}},
-		{"nolintlint over govet", []Finding{at(5, "govet"), at(5, "nolintlint")}, []string{"nolintlint"}},
+		{"govet over nolintlint", []Finding{at(5, "govet"), at(5, "nolintlint")}, []string{"govet"}},
 	}
 	for _, tc := range cases {
 		got := UniqByLine(slices.Clone(tc.in))
@@ -60,6 +60,33 @@ func TestUniqByLineKeepsTheRuleGolangciLintRanksFirst(t *testing.T) {
 		}
 		if !slices.Equal(rules, tc.want) {
 			t.Errorf("%s: kept rules %v, want %v", tc.name, rules, tc.want)
+		}
+	}
+}
+
+func TestUniqByLineTiesFollowGolangciLintEmissionOrder(t *testing.T) {
+	at := func(col int, rule, msg string) Finding {
+		return Finding{Pos: token.Position{Filename: "a.go", Line: 5, Column: col}, Rule: rule, Message: msg}
+	}
+	unused := "directive `//nolint:forbidigo` is unused for linter \"forbidigo\""
+	cases := []struct {
+		name string
+		in   []Finding
+		want string
+	}{
+		{"goconst keeps the smallest string", []Finding{at(10, "goconst", "string `module` has 4 occurrences"), at(20, "goconst", "string `browser` has 4 occurrences")}, "string `browser` has 4 occurrences"},
+		{"staticcheck main over its related entry", []Finding{at(15, "staticcheck", "SA4023(related information): the lhs"), at(36, "staticcheck", "SA4023: always true")}, "SA4023: always true"},
+		{"lll over an unused directive", []Finding{at(103, "nolintlint", unused), at(1, "lll", "too long")}, "too long"},
+		{"govet over an unused directive", []Finding{at(1, "nolintlint", unused), at(9, "govet", "printf: x")}, "printf: x"},
+		{"govet over a nolintlint report", []Finding{at(1, "nolintlint", "directive `//nolint` should mention a linter"), at(9, "govet", "printf: x")}, "printf: x"},
+		{"govet over a bare unused directive", []Finding{at(1, "nolintlint", "directive `//nolint` is unused"), at(9, "govet", "printf: x")}, "printf: x"},
+		{"goconst orders a quoted string by its value", []Finding{at(10, "goconst", "string `abc` has 3 occurrences"), at(20, "goconst", "string \"zzz\\n\" has 3 occurrences")}, "string `abc` has 3 occurrences"},
+		{"goconst orders a string with a backtick raw", []Finding{at(10, "goconst", "string a`b has 3 occurrences"), at(20, "goconst", "string `a` has 3 occurrences")}, "string `a` has 3 occurrences"},
+	}
+	for _, tc := range cases {
+		got := UniqByLine(slices.Clone(tc.in))
+		if len(got) != 1 || got[0].Message != tc.want {
+			t.Errorf("%s: kept %v, want %q", tc.name, got, tc.want)
 		}
 	}
 }
