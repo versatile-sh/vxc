@@ -266,7 +266,8 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 		res.Findings = append(res.Findings, more...)
 		port.SortFindings(res.Findings)
 	}
-	res.Findings, res.Errors, typedErrs = settleTypecheck(typecheckInput{root: root, modRoot: modRoot, tags: buildTags, parseErrs: res.Errors, loadErrs: typedErrs, found: res.Findings, checks: checks, typed: func() bool { return peerTypedRun(deleg, analyzers) }, untyped: typedRun == nil || len(analyzers) == 0, base: typecheckBase(deleg)}, errOut)
+	var logged []string
+	res.Findings, res.Errors, typedErrs, logged = settleTypecheck(typecheckInput{root: root, modRoot: modRoot, tags: buildTags, parseErrs: res.Errors, loadErrs: typedErrs, found: res.Findings, checks: checks, typed: func() bool { return peerTypedRun(deleg, analyzers) }, untyped: typedRun == nil || len(analyzers) == 0, base: typecheckBase(deleg)}, errOut)
 	if protos := protoFindings(cfg, walk.protos, errOut); len(protos) > 0 {
 		res.Findings = append(res.Findings, protos...)
 		port.SortFindings(res.Findings)
@@ -291,12 +292,12 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 	}
 	warnUnused(errOut, cfg)
 	reportTimings(errOut, res, *timings)
-	return lintVerdict(res, verdictInput{failing: failing, analyzerErrors: analyzerErrors, typedErrors: len(typedErrs), maxWarnings: *maxWarnings, deleg: deleg}, errOut)
+	return lintVerdict(res, verdictInput{logged: len(logged), failing: failing, analyzerErrors: analyzerErrors, typedErrors: len(typedErrs), maxWarnings: *maxWarnings, deleg: deleg}, errOut)
 }
 
 type verdictInput struct {
-	failing, analyzerErrors, typedErrors, maxWarnings int
-	deleg                                             *delegation
+	logged, failing, analyzerErrors, typedErrors, maxWarnings int
+	deleg                                                     *delegation
 }
 
 func reportTimings(w io.Writer, res service.Result, timings bool) {
@@ -309,6 +310,9 @@ func reportTimings(w io.Writer, res service.Result, timings bool) {
 }
 
 func lintVerdict(res service.Result, in verdictInput, errOut io.Writer) error {
+	if in.logged > 0 && in.failing == 0 {
+		return findingsError{code: loggedErrorStatus}
+	}
 	if len(res.Errors) > 0 {
 		return fmt.Errorf("%d files failed to load or parse", len(res.Errors))
 	}
