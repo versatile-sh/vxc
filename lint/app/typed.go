@@ -543,8 +543,6 @@ func unitPath(u typecheckUnit) string {
 	return path
 }
 
-// pickCandidate returns the one package golangci-lint reports: dependencies are analyzed before their importers, so a
-// failing dependency wins; the smallest package decides between the rest.
 func pickCandidate(units []typecheckUnit, cands map[string]*typecheckCandidate) ([]port.Finding, []string) {
 	byPath := map[string]typecheckUnit{}
 	for _, u := range units {

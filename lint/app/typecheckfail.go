@@ -12,7 +12,6 @@ import (
 	"github.com/versatile-sh/vxc/kit/port"
 )
 
-// loadFailures mirrors how golangci-lint reports packages that go list cannot load or build.
 type loadFailures struct {
 	pkgs map[string]*listedPackage
 	leaf map[string]string
@@ -180,5 +179,5 @@ func (f *loadFailures) report(u typecheckUnit, name func(string) string) (issues
 			issues = append(issues, port.Finding{Pos: token.Position{Filename: name(s.file), Line: s.line, Column: s.col}, Rule: typecheckRule, Message: "could not import " + s.path + " (" + f.chain(s.path) + ")"})
 		}
 	}
-	return issues, nil
+	return issues, logged
 }
