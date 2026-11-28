@@ -368,6 +368,7 @@ func Run(args []string, out, errOut io.Writer) error {
 		if err := report(out, *format, res); err != nil {
 			return err
 		}
+		fmt.Fprintf(errOut, "vxlint migrate: nothing to migrate in %s: no source config, or none of its settings maps to a vxlint rule\n", dir)
 		return ErrNothing
 	}
 	if *write && *suite {

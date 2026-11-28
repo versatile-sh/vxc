@@ -146,7 +146,10 @@ A directory that cannot be read ends the walk of that path, as in gofmt: the fil
 
 `vxfmt migrate` reads `.golangci.yml`, `.yaml`, `.toml` or `.json` (v2 `formatters:` or v1 formatter linters) in the
 directory or in `.config/lint/`, prints the `.vxfmt.yml` and a report of migrated, partial and unsupported settings, and
-writes nothing without `-write`. Differences that remain by design:
+writes nothing without `-write`. A configuration that enables no formatter migrates to `gofmt` with `simplify: false`
+and no other setting, because `golangci-lint fmt` then formats with go/format alone and ignores `formatters.settings`.
+`vxfmt migrate` exits 1 only when nothing can be migrated (no configuration, or only formatters vxfmt does not run),
+and says why on standard error. Differences that remain by design:
 
 | golangci-lint 2.15.0 fmt | vxfmt |
 |---|---|

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -121,9 +122,8 @@ func TestNothingToMigrate(t *testing.T) {
 	if err := migrate.Run([]string{dir}, &out, &errOut); !errors.Is(err, migrate.ErrNothing) {
 		t.Fatalf("no config: %v", err)
 	}
-	write(t, dir, ".golangci.yml", "version: \"2\"\nlinters:\n  enable: [errcheck]\n")
-	if err := migrate.Run([]string{dir}, &out, &errOut); !errors.Is(err, migrate.ErrNothing) {
-		t.Fatalf("no formatters: %v", err)
+	if !strings.Contains(errOut.String(), "no golangci-lint configuration") {
+		t.Fatalf("exit 1 without a reason on stderr: %q", errOut.String())
 	}
 }
 
@@ -149,47 +149,67 @@ func TestMigrateKeepsWarnUnusedAndFlagsAWorkingDirectoryPathBase(t *testing.T) {
 	}
 }
 
-func TestConfigsWithoutFormattersMigrateToNothing(t *testing.T) {
+func TestConfigsWithoutFormattersMigrateToPlainGofmt(t *testing.T) {
 	cases := map[string]string{
-		"photoprism": "version: \"2\"\nlinters:\n  default: standard\n  enable: [revive, gosec, gocritic, misspell]\n  disable: [funlen, errcheck]\n  settings:\n    misspell:\n      locale: US\n",
-		"dive":       "version: \"2\"\nlinters:\n  settings:\n    funlen:\n      lines: 110\n  exclusions:\n    generated: lax\n    paths:\n      - third_party$\nformatters:\n  exclusions:\n    generated: lax\n    paths:\n      - third_party$\n      - builtin$\n",
+		"no formatters":   "version: \"2\"\nlinters:\n  enable: [errcheck]\n",
+		"photoprism":      "version: \"2\"\nlinters:\n  default: standard\n  enable: [revive, gosec, gocritic, misspell]\n  disable: [funlen, errcheck]\n  settings:\n    misspell:\n      locale: US\n",
+		"dive":            "version: \"2\"\nlinters:\n  settings:\n    funlen:\n      lines: 110\n  exclusions:\n    generated: lax\n    paths:\n      - third_party$\nformatters:\n  exclusions:\n    generated: lax\n    paths:\n      - third_party$\n      - builtin$\n",
+		"settings only":   "version: \"2\"\nformatters:\n  settings:\n    gofmt:\n      simplify: true\n      rewrite-rules:\n        - pattern: 'interface{}'\n          replacement: 'any'\n",
+		"v1 no formatter": "linters:\n  enable: [errcheck]\n",
 	}
 	for name, src := range cases {
 		t.Run(name, func(t *testing.T) {
 			dir := t.TempDir()
 			write(t, dir, ".golangci.yml", src)
 			var out, errOut bytes.Buffer
-			if err := migrate.Run([]string{"-write", "-force", dir}, &out, &errOut); !errors.Is(err, migrate.ErrNothing) {
-				t.Fatalf("got %v, want ErrNothing", err)
+			if err := migrate.Run([]string{"-write", "-force", dir}, &out, &errOut); err != nil {
+				t.Fatalf("got %v, want a migrated config; stderr %q", err, errOut.String())
 			}
-			if !strings.Contains(out.String(), "no formatter is enabled") {
-				t.Fatalf("the report does not say why:\n%s", out.String())
+			cfg, err := config.Load(filepath.Join(dir, config.FileName))
+			if err != nil {
+				t.Fatal(err)
 			}
-			if _, err := os.Stat(filepath.Join(dir, config.FileName)); !errors.Is(err, os.ErrNotExist) {
-				t.Fatal("wrote a config for a repository with no formatter")
+			g := cfg.Settings.GoFmt
+			if !slices.Equal(cfg.Enable, []string{config.GoFmt}) || g.Simplify == nil || *g.Simplify || len(g.RewriteRules) != 0 {
+				t.Fatalf("golangci-lint fmt runs go/format alone here, got enable %v simplify %v rules %v", cfg.Enable, g.Simplify, g.RewriteRules)
 			}
 		})
 	}
 }
 
-func TestNothingNoteOnlyForAV2ConfigWithNoFormatterListed(t *testing.T) {
-	cases := map[string]struct {
-		src  string
-		want bool
-	}{
-		"v2 only an unsupported formatter": {"version: \"2\"\nformatters:\n  enable: [swaggo]\n", false},
-		"v1 without formatters":            {"linters:\n  enable: [errcheck]\n", false},
-		"v2 empty enable":                  {"version: \"2\"\nlinters:\n  enable: [errcheck]\n", true},
+func TestPlainGofmtKeepsTheFormatterExclusions(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, ".golangci.yml", "version: \"2\"\nformatters:\n  exclusions:\n    generated: strict\n    paths: ['^gen/']\n")
+	res, err := migrate.MigrateFmt(migrate.Find(dir))
+	if err != nil {
+		t.Fatal(err)
 	}
-	for name, c := range cases {
-		t.Run(name, func(t *testing.T) {
-			dir := t.TempDir()
-			write(t, dir, ".golangci.yml", c.src)
-			var out, errOut bytes.Buffer
-			_ = migrate.Run([]string{dir}, &out, &errOut)
-			if got := strings.Contains(out.String(), "no formatter is enabled"); got != c.want {
-				t.Fatalf("note shown %v, want %v:\n%s", got, c.want, out.String())
-			}
-		})
+	cfg, err := config.Parse([]byte(res.Config))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Exclusions.Generated != config.GeneratedStrict || !slices.Equal(cfg.Exclusions.Paths, []string{"^gen/"}) {
+		t.Fatalf("exclusions lost: %+v", cfg.Exclusions)
+	}
+}
+
+func TestMigrateForRunEnablesNothingWithoutAFormatter(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, ".golangci.yml", "version: \"2\"\nlinters:\n  enable: [errcheck]\n")
+	res, err := migrate.Migrate(migrate.Find(dir))
+	if err != nil || res.Config != "" {
+		t.Fatalf("golangci-lint run reports no formatter here, got %q %v", res.Config, err)
+	}
+}
+
+func TestOnlyUnsupportedFormattersExitOneWithAReason(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, ".golangci.yml", "version: \"2\"\nformatters:\n  enable: [swaggo]\n")
+	var out, errOut bytes.Buffer
+	if err := migrate.Run([]string{"-format", "json", dir}, &out, &errOut); !errors.Is(err, migrate.ErrNothing) {
+		t.Fatalf("got %v, want ErrNothing", err)
+	}
+	if !strings.Contains(errOut.String(), "swaggo") {
+		t.Fatalf("exit 1 without a reason on stderr: %q", errOut.String())
 	}
 }
