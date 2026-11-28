@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -102,13 +103,14 @@ func CapSameText(fs []Finding, n int, variant PackageVariant) []Finding {
 func UniqByLine(fs []Finding) []Finding { return UniqByLineAs(fs, nil) }
 
 // UniqByLineAs is UniqByLine ranking each finding by the linter name that linter returns for its rule; a nil linter uses the rule.
+// A diagnostic precedes its related entries, goconst orders by its string, and nolintlint (sorted last by golangci-lint's nolint filter) loses to every linter.
 func UniqByLineAs(fs []Finding, linter func(rule string) string) []Finding {
 	before := func(a, b *Finding) bool {
 		ra, rb := a.Rule, b.Rule
 		if linter != nil {
 			ra, rb = linter(ra), linter(rb)
 		}
-		if ta, tb := findingTier(a, ra), findingTier(b, rb); ta != tb {
+		if ta, tb := ruleTier(ra), ruleTier(rb); ta != tb {
 			return ta < tb
 		}
 		if ra != rb {
@@ -118,7 +120,6 @@ func UniqByLineAs(fs []Finding, linter func(rule string) string) []Finding {
 		if na != nb && na != "" && nb != "" {
 			return na < nb
 		}
-		// golangci-lint emits a diagnostic before its related entries, and goconst sorted by the string it reports.
 		if ar, br := a.IsRelated(), b.IsRelated(); ar != br {
 			return br
 		}
@@ -163,26 +164,23 @@ func UniqByLineAs(fs []Finding, linter func(rule string) string) []Finding {
 
 var issueReporters = map[string]bool{"dupl": true, "errcheck": true, "goconst": true, "gocognit": true, "gocyclo": true, "gomoddirectives": true, "gomodguard": true, "gosec": true, "promlinter": true, "revive": true, "unconvert": true, "unused": true}
 
-// findingTier ranks f by the stage golangci-lint emits it in: unused-directive reports come from its nolint processor,
-// after every linter.
-func findingTier(f *Finding, rule string) int {
-	if rule == "nolintlint" && strings.Contains(f.Message, "` is unused for linter ") {
-		return 3
-	}
-	return ruleTier(rule)
-}
-
-// goconstString is the string a goconst finding reports, between its first pair of backticks.
 func goconstString(f *Finding) string {
-	_, rest, _ := strings.Cut(f.Message, "`")
-	str, _, _ := strings.Cut(rest, "`")
+	rest, ok := strings.CutPrefix(f.Message, "string ")
+	i := strings.LastIndex(rest, " has ")
+	if !ok || i < 0 {
+		return ""
+	}
+	str := rest[:i]
+	if u, err := strconv.Unquote(str); err == nil {
+		return u
+	}
 	return str
 }
 
 func ruleTier(rule string) int {
 	switch {
 	case rule == "nolintlint":
-		return 1
+		return 3
 	case issueReporters[rule]:
 		return 0
 	}

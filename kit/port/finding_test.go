@@ -50,7 +50,7 @@ func TestUniqByLineKeepsTheRuleGolangciLintRanksFirst(t *testing.T) {
 		{"nonamedreturns over unparam", []Finding{at(5, "unparam"), at(5, "nonamedreturns")}, []string{"nonamedreturns"}},
 		{"unused over govet", []Finding{at(5, "govet"), at(5, "unused")}, []string{"unused"}},
 		{"nolintlint after reporters, before diagnostics", []Finding{at(5, "govet"), at(5, "nolintlint"), at(5, "unused")}, []string{"unused"}},
-		{"nolintlint over govet", []Finding{at(5, "govet"), at(5, "nolintlint")}, []string{"nolintlint"}},
+		{"govet over nolintlint", []Finding{at(5, "govet"), at(5, "nolintlint")}, []string{"govet"}},
 	}
 	for _, tc := range cases {
 		got := UniqByLine(slices.Clone(tc.in))
@@ -78,7 +78,10 @@ func TestUniqByLineTiesFollowGolangciLintEmissionOrder(t *testing.T) {
 		{"staticcheck main over its related entry", []Finding{at(15, "staticcheck", "SA4023(related information): the lhs"), at(36, "staticcheck", "SA4023: always true")}, "SA4023: always true"},
 		{"lll over an unused directive", []Finding{at(103, "nolintlint", unused), at(1, "lll", "too long")}, "too long"},
 		{"govet over an unused directive", []Finding{at(1, "nolintlint", unused), at(9, "govet", "printf: x")}, "printf: x"},
-		{"nolintlint other reports keep their tier", []Finding{at(1, "govet", "printf: x"), at(9, "nolintlint", "directive `//nolint` should mention a linter")}, "directive `//nolint` should mention a linter"},
+		{"govet over a nolintlint report", []Finding{at(1, "nolintlint", "directive `//nolint` should mention a linter"), at(9, "govet", "printf: x")}, "printf: x"},
+		{"govet over a bare unused directive", []Finding{at(1, "nolintlint", "directive `//nolint` is unused"), at(9, "govet", "printf: x")}, "printf: x"},
+		{"goconst orders a quoted string by its value", []Finding{at(10, "goconst", "string `abc` has 3 occurrences"), at(20, "goconst", "string \"zzz\\n\" has 3 occurrences")}, "string `abc` has 3 occurrences"},
+		{"goconst orders a string with a backtick raw", []Finding{at(10, "goconst", "string a`b has 3 occurrences"), at(20, "goconst", "string `a` has 3 occurrences")}, "string `a` has 3 occurrences"},
 	}
 	for _, tc := range cases {
 		got := UniqByLine(slices.Clone(tc.in))
