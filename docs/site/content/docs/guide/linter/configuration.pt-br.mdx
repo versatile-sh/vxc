@@ -6,9 +6,9 @@ source: "docs/configuration.md"
 
 {/* i18n-meta:e8bc76127154 */}
 
-{/* i18n-section:c649876be5a9 */}
+{/* i18n-section:95632b2a22d0 */}
 
-Sem nenhuma configuração (sem `vxc.yml`, sem `.vxlint.yml`, sem `.golangci.yml` e sem `-rules`), o `vxlint` roda o que o `golangci-lint run` roda sem config: o conjunto padrão (`errcheck`, `govet`, `ineffassign`, `staticcheck`, `unused`), com as exclusões padrão e o status de saída do golangci-lint. As regras próprias dele nunca rodam sem pedido: rodam por um `.vxlint.yml`, pela seção `lint:` de um `vxc.yml` (uma vazia, `rules: {}`, basta) ou por `-rules`. Com um arquivo assim, toda regra fica ligada em `error`, com os padrões compartilhados, exceto `nolint-unused`, `max-line-length`, `blank-assign`, `named-result`, `import-policy`, `file-header`, `decl-groups` e as regras `perf`, que um arquivo ou `-rules` liga. Um `.vxlint.yml` muda o nível de uma regra ou de uma categoria inteira, suas opções, o nível e as opções por arquivo, configurações compartilhadas e os arquivos que são ignorados, e pode estender outros arquivos.
+Sem nenhuma configuração (sem seção `lint:` em um `vxc.yml`, sem `.vxlint.yml`, sem `.golangci.yml` e sem `-rules`), o `vxlint` roda o que o `golangci-lint run` roda sem config: o conjunto padrão (`errcheck`, `govet`, `ineffassign`, `staticcheck`, `unused`), com as exclusões padrão e o status de saída do golangci-lint. As regras próprias dele nunca rodam sem pedido: rodam por um `.vxlint.yml`, pela seção `lint:` de um `vxc.yml` (uma vazia, `rules: {}`, basta) ou por `-rules`. Com um arquivo assim, toda regra fica ligada em `error`, com os padrões compartilhados, exceto `nolint-unused`, `max-line-length`, `blank-assign`, `named-result`, `import-policy`, `file-header`, `decl-groups` e as regras `perf`, que um arquivo ou `-rules` liga. Um `.vxlint.yml` muda o nível de uma regra ou de uma categoria inteira, suas opções, o nível e as opções por arquivo, configurações compartilhadas e os arquivos que são ignorados, e pode estender outros arquivos.
 
 {/* i18n-section:b00ce7472321 */}
 
