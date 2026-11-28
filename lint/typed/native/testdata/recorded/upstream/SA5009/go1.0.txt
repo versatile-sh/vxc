@@ -73,6 +73,9 @@ SA5009 CheckPrintf/CheckPrintf.go:99:13..4990: "Printf format %t has arg #1 of w
 ST1020 CheckPrintf/CheckPrintf.go:389:1..15308: "comment on exported function DisableErrorForFlag0 should be of the form \"DisableErrorForFlag0 ...\"" category="" url=""
 ST1021 CheckPrintf/CheckPrintf.go:295:1..12861: "comment on exported type FormatterVal should be of the form \"FormatterVal ...\" (with optional leading article)" category="" url=""
 errcheck CheckPrintf/CheckPrintf.go:71:13..0: "Error return value of `fmt.Fprintf` is not checked" category="" url=""
+fieldalignment CheckPrintf/CheckPrintf.go:264:21..12402: "percentDStruct has 40 leading bytes of pointer data but optimal value is 16" category="" url="" fix "Rearrange fields" [CheckPrintf/CheckPrintf.go:264:21..12435 -> "struct {\n\tc *float64\n\tb []byte\n\ta int\n}"]
+fieldalignment CheckPrintf/CheckPrintf.go:273:24..12548: "notPercentDStruct has 16 leading bytes of pointer data but optimal value is 8" category="" url="" fix "Rearrange fields" [CheckPrintf/CheckPrintf.go:273:24..12577 -> "struct {\n\tb []byte\n\ta int\n\tc bool\n}"]
+fieldalignment CheckPrintf/CheckPrintf.go:333:36..13557: "unexportedStringerOtherFields has 32 leading bytes of pointer data but optimal value is 24" category="" url="" fix "Rearrange fields" [CheckPrintf/CheckPrintf.go:333:36..13596 -> "struct {\n\ts string\n\tS string\n\tt ptrStringer\n}"]
 varnamelen CheckPrintf/CheckPrintf.go:16:6..0: "variable name 'b' is too short for the scope of its usage" category="" url=""
 varnamelen CheckPrintf/CheckPrintf.go:17:6..0: "variable name 'i' is too short for the scope of its usage" category="" url=""
 varnamelen CheckPrintf/CheckPrintf.go:18:6..0: "variable name 'r' is too short for the scope of its usage" category="" url=""

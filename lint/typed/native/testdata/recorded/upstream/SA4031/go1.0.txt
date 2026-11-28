@@ -35,6 +35,8 @@ SA9003 CheckAllocationNilCheck/CheckAllocationNilCheck.go:72:2..1269: "empty bra
 SA9003 CheckAllocationNilCheck/CheckAllocationNilCheck.go:74:2..1311: "empty branch" category="" url=""
 SA9003 CheckAllocationNilCheck/CheckAllocationNilCheck.go:83:2..1417: "empty branch" category="" url=""
 ST1000 CheckAllocationNilCheck/CheckAllocationNilCheck.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+nilfunc CheckAllocationNilCheck/CheckAllocationNilCheck.go:56:5..883: "comparison of function Method != nil is always true" category="" url=""
+nilfunc CheckAllocationNilCheck/CheckAllocationNilCheck.go:62:5..1029: "comparison of function fn1 != nil is always true" category="" url=""
 nilness CheckAllocationNilCheck/CheckAllocationNilCheck.go:34:11..0: "nil dereference in field selection" category="nilderef" url=""
 varnamelen CheckAllocationNilCheck/CheckAllocationNilCheck.go:12:6..0: "variable name 'a' is too short for the scope of its usage" category="" url=""
 varnamelen CheckAllocationNilCheck/CheckAllocationNilCheck.go:13:2..0: "variable name 'b' is too short for the scope of its usage" category="" url=""

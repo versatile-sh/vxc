@@ -74,6 +74,7 @@ errcheck shapes/shapes.go:96:13..0: "Error return value of `xml.Marshal` is not 
 errcheck shapes/shapes.go:97:13..0: "Error return value of `xml.Marshal` is not checked" category="" url=""
 errcheck shapes/shapes.go:98:13..0: "Error return value of `xml.Marshal` is not checked" category="" url=""
 errcheck shapes/shapes.go:99:19..0: "Error return value of `xml.MarshalIndent` is not checked" category="" url=""
+unmarshal shapes/shapes.go:92:16..0: "call of Unmarshal passes non-pointer as second argument" category="" url=""
 varnamelen shapes/shapes.go:63:13..0: "parameter name 'w' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:63:26..0: "parameter name 'r' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:63:39..0: "parameter name 'x' is too short for the scope of its usage" category="" url=""

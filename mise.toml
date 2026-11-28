@@ -28,7 +28,7 @@ description = "Fail when vxfmt (gofmt -s and goimports, as the fmt: section of v
 depends = ["tools"]
 run = [
   ".bin/vxfmt -check kit lint bench fmt parser test",
-  "git ls-files kit lint bench fmt parser test | grep '/testdata/.*[.]go$' | grep -v '^lint/app/testdata/output/crlf[.]src/' | grep -v -e '^lint/typed/native/internal/analysisutil/' -e '^lint/typed/native/internal/xtools/' -e '^lint/typed/native/modernize/testdata/' | xargs -r .bin/vxfmt -check -enable gofmt",
+  "git ls-files kit lint bench fmt parser test | grep '/testdata/.*[.]go$' | grep -v '^lint/app/testdata/output/crlf[.]src/' | grep -v -e '^lint/typed/native/internal/analysisutil/' -e '^lint/typed/native/internal/xtools/' -e '^lint/typed/native/modernize/testdata/' -e '^lint/typed/native/appends/testdata/src/' -e '^lint/typed/native/asmdecl/testdata/src/' -e '^lint/typed/native/assign/testdata/src/' -e '^lint/typed/native/atomic/testdata/src/' -e '^lint/typed/native/atomicalign/testdata/src/' -e '^lint/typed/native/bools/testdata/src/' -e '^lint/typed/native/buildtag/testdata/src/' -e '^lint/typed/native/cgocall/testdata/src/' -e '^lint/typed/native/composite/testdata/src/' -e '^lint/typed/native/deepequalerrors/testdata/src/' -e '^lint/typed/native/defers/testdata/src/' -e '^lint/typed/native/directive/testdata/src/' -e '^lint/typed/native/errorsas/testdata/src/' -e '^lint/typed/native/fieldalignment/testdata/src/' -e '^lint/typed/native/framepointer/testdata/src/' -e '^lint/typed/native/hostport/testdata/src/' -e '^lint/typed/native/httpmux/testdata/src/' -e '^lint/typed/native/httpresponse/testdata/src/' -e '^lint/typed/native/ifaceassert/testdata/src/' -e '^lint/typed/native/loopclosure/testdata/src/' -e '^lint/typed/native/nilfunc/testdata/src/' -e '^lint/typed/native/reflectvaluecompare/testdata/src/' -e '^lint/typed/native/shadow/testdata/src/' -e '^lint/typed/native/shift/testdata/src/' -e '^lint/typed/native/sigchanyzer/testdata/src/' -e '^lint/typed/native/slog/testdata/src/' -e '^lint/typed/native/sortslice/testdata/src/' -e '^lint/typed/native/stdmethods/testdata/src/' -e '^lint/typed/native/stringintconv/testdata/src/' -e '^lint/typed/native/structtag/testdata/src/' -e '^lint/typed/native/testinggoroutine/testdata/src/' -e '^lint/typed/native/tests/testdata/src/' -e '^lint/typed/native/timeformat/testdata/src/' -e '^lint/typed/native/unmarshal/testdata/src/' -e '^lint/typed/native/unreachable/testdata/src/' -e '^lint/typed/native/unusedresult/testdata/src/' -e '^lint/typed/native/waitgroup/testdata/src/' | xargs -r .bin/vxfmt -check -enable gofmt",
 ]
 
 [tasks.fmt]
@@ -244,7 +244,7 @@ dir = "tools/rust/treesitter-probe"
 run = ["cargo fmt --check", "cargo clippy --release -- -D warnings", "cargo build --release"]
 
 [tasks.semgrep]
-description = "Semgrep on the new findings since the merge base; dangerous-exec-command is excluded because running the commands of a benchmark suite is the purpose of vxbench run (see SECURITY.md); math-random-used is excluded because the bootstrap and the mutant sampling must be seeded and reproducible, which crypto/rand cannot be; lint/host/revive/internal/revive and lint/host/internal/upstream are excluded because tools/vendor-revive.sh and tools/vendor-analyzers.sh generate them unchanged from upstream; lint/typed/native/testdata and each port's testdata are excluded because their fixtures are the buggy code the analyzers must report"
+description = "Semgrep on the new findings since the merge base; dangerous-exec-command is excluded because running the commands of a benchmark suite is the purpose of vxbench run (see SECURITY.md); math-random-used is excluded because the bootstrap and the mutant sampling must be seeded and reproducible, which crypto/rand cannot be; lint/host/revive/internal/revive and lint/host/internal/upstream are excluded because tools/vendor-revive.sh and tools/vendor-analyzers.sh generate them unchanged from upstream; tools/*.patch are excluded because they are diffs of that vendored upstream code (gosec's G101 secret patterns read as secrets); lint/typed/native/testdata and each port's testdata are excluded because their fixtures are the buggy code the analyzers must report"
 run = """
 semgrep scan --metrics=off --disable-version-check --error --severity WARNING --severity ERROR \
   --config p/default --config p/secrets --config p/golang --config p/rust \
@@ -253,6 +253,7 @@ semgrep scan --metrics=off --disable-version-check --error --severity WARNING --
   --exclude-rule go.lang.security.audit.crypto.math_random.math-random-used \
   --exclude lint/host/revive/internal/revive \
   --exclude lint/host/internal/upstream \
+  --exclude 'tools/*.patch' \
   --exclude lint/typed/native/testdata \
   --exclude 'lint/typed/native/*/testdata' \
   --baseline-commit "$(git merge-base HEAD origin/main)"

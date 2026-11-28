@@ -1,6 +1,7 @@
 package native_test
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -57,7 +58,7 @@ func TestTheConfigLayoutsAreReadAsUpstreamReadsThem(t *testing.T) {
 			return nil, nil
 		},
 	}}
-	run(t, dir, loader(dir), []typed.Analyzer{probe})
+	run(t, dir, loader(t, dir), []typed.Analyzer{probe})
 	def := config.Default()
 	root := append(slices.Clone(def.Initialisms), "ROOT")
 	want := map[string][]string{
@@ -145,4 +146,77 @@ func TestStaticcheckSettingsReachTheHostedAndTheNativeChecksAlike(t *testing.T) 
 			t.Logf("%d diagnostics compared", compared)
 		})
 	}
+}
+
+var govetSettingsVariants = []variant{
+	{"whitelist-off", map[string]map[string]any{"composites": {"whitelist": false}}},
+	{"strict", map[string]map[string]any{"shadow": {"strict": true}}},
+	{"funcs", map[string]map[string]any{"unusedresult": {"funcs": []any{"example.com/typeparams/userdefs.MustUse", "errors.New", "fmt.Errorf", "fmt.Sprintf", "fmt.Sprint"}}}},
+	{"stringmethods", map[string]map[string]any{"unusedresult": {"stringmethods": []any{"Error"}}}},
+	{"subtest", map[string]map[string]any{"testinggoroutine": {"subtest": true}}},
+}
+
+func TestGovetSettingsReachTheHostedAndTheNativePassesAlike(t *testing.T) {
+	for _, v := range govetSettingsVariants {
+		t.Run(v.name, func(t *testing.T) {
+			names := slices.Sorted(maps.Keys(v.settings))
+			as, err := typed.Select(names)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() {
+				if _, err := typed.Configure(as, nil); err != nil {
+					t.Error(err)
+				}
+			})
+			out, err := typed.Configure(as, v.settings)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var pairs []pair
+			for _, a := range out {
+				if a.Native == nil || a.Native == a.Analyzer {
+					t.Fatalf("%s has no native pass of its own", a.Name)
+				}
+				pairs = append(pairs, pair{want: a.Analyzer, got: a.Native})
+			}
+			compared, changed := 0, false
+			for _, f := range fixtures(t) {
+				if !slices.Contains(names, f.check) {
+					continue
+				}
+				verdicts := f.compareAs(t, pairs, false)
+				f.recorded(t, "."+v.name, verdicts)
+				for name, vd := range verdicts {
+					for _, d := range vd.diffs {
+						t.Errorf("%s %s: %s", f.dir, name, d)
+					}
+					compared += vd.compared
+					changed = changed || !slices.Equal(slices.Sorted(slices.Values(vd.hosted)), defaultRecord(t, f, name))
+				}
+			}
+			if compared == 0 {
+				t.Fatal("nothing was compared")
+			}
+			if !changed {
+				t.Error("the setting changed nothing the hosted pass reports on its test data")
+			}
+			t.Logf("%d diagnostics compared", compared)
+		})
+	}
+}
+
+func defaultRecord(t *testing.T, f fixture, name string) []string {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("testdata", "recorded", f.set, f.check, f.version+".txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []string
+	for _, l := range strings.Split(strings.TrimSuffix(string(data), "\n"), "\n") {
+		if rest, ok := strings.CutPrefix(l, name+" "); ok {
+			out = append(out, rest)
+		}
+	}
+	return out
 }

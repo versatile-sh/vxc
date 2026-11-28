@@ -204,6 +204,11 @@ func Configure(as []Analyzer, settings map[string]map[string]any) ([]Analyzer, e
 			if _, err := out[i].Configure(nil); err != nil {
 				return nil, settingsFailure(out[i].Name, err)
 			}
+			if out[i].NativeConfigure != nil && out[i].Linter == "govet" {
+				if _, err := out[i].NativeConfigure(nil); err != nil {
+					return nil, settingsFailure(out[i].Name, err)
+				}
+			}
 		}
 	}
 	for name, s := range settings {
@@ -236,6 +241,9 @@ func Configure(as []Analyzer, settings map[string]map[string]any) ([]Analyzer, e
 			out[i].Imports = out[i].ImportsFor(s)
 		}
 		if out[i].Native == nil {
+			continue
+		}
+		if out[i].NativeConfigure == nil && out[i].Linter == "govet" && len(s) == 0 {
 			continue
 		}
 		if out[i].NativeConfigure == nil {

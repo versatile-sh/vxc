@@ -6,5 +6,6 @@ SA4006 CheckIneffectiveFieldAssignments/CheckIneffectiveFieldAssignments.go:100:
 SA4006 CheckIneffectiveFieldAssignments/CheckIneffectiveFieldAssignments.go:78:2..1035: "this value of v is never used" category="" url=""
 ST1000 CheckIneffectiveFieldAssignments/CheckIneffectiveFieldAssignments.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 ST1000 CheckIneffectiveFieldAssignments/issue141.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+fieldalignment CheckIneffectiveFieldAssignments/issue141.go:6:8..50: "T has 16 leading bytes of pointer data but optimal value is 8" category="" url="" fix "Rearrange fields" [CheckIneffectiveFieldAssignments/issue141.go:6:8..72 -> "struct {\n\tF string\n\tX bool\n}"]
 wastedassign CheckIneffectiveFieldAssignments/CheckIneffectiveFieldAssignments.go:100:2..0: "assigned to v, but never used afterwards" category="" url=""
 wastedassign CheckIneffectiveFieldAssignments/CheckIneffectiveFieldAssignments.go:78:2..0: "assigned to v, but never used afterwards" category="" url=""

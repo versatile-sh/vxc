@@ -4,6 +4,7 @@ QF1002 CheckTaglessSwitch/CheckTaglessSwitch.go:21:2..336: "could use tagged swi
 QF1002 CheckTaglessSwitch/CheckTaglessSwitch.go:25:2..436: "could use tagged switch on a" category="" url="" fix "Replace with tagged switch" [CheckTaglessSwitch/CheckTaglessSwitch.go:26:7..516 -> "x == y, x != y"] [CheckTaglessSwitch/CheckTaglessSwitch.go:25:9..437 -> " a"]
 QF1002 CheckTaglessSwitch/CheckTaglessSwitch.go:61:2..870: "could use tagged switch on b" category="" url="" fix "Replace with tagged switch" [CheckTaglessSwitch/CheckTaglessSwitch.go:62:7..926 -> "0"] [CheckTaglessSwitch/CheckTaglessSwitch.go:63:7..940 -> "1"] [CheckTaglessSwitch/CheckTaglessSwitch.go:61:18..871 -> " b"]
 ST1000 CheckTaglessSwitch/CheckTaglessSwitch.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+bools CheckTaglessSwitch/CheckTaglessSwitch.go:58:7..838: "suspect and: x == 1 && x == 2" category="" url=""
 varnamelen CheckTaglessSwitch/CheckTaglessSwitch.go:6:6..0: "variable name 'x' is too short for the scope of its usage" category="" url=""
 varnamelen CheckTaglessSwitch/CheckTaglessSwitch.go:6:6..0: "variable name 'y' is too short for the scope of its usage" category="" url=""
 varnamelen CheckTaglessSwitch/CheckTaglessSwitch.go:7:6..0: "variable name 'z' is too short for the scope of its usage" category="" url=""

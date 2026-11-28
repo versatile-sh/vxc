@@ -6,4 +6,5 @@ ST1000 CheckSingleCaseSelect/single-case-select.go:1:1..11: "at least one file i
 nilness CheckSingleCaseSelect/single-case-select.go:11:8..0: "receive from nil channel" category="nilderef" url=""
 nilness CheckSingleCaseSelect/single-case-select.go:18:13..0: "receive from nil channel" category="nilderef" url=""
 nilness CheckSingleCaseSelect/single-case-select.go:6:7..0: "receive from nil channel" category="nilderef" url=""
+unreachable CheckSingleCaseSelect/single-case-select.go:23:2..377: "unreachable code" category="" url="" fix "Remove" [CheckSingleCaseSelect/single-case-select.go:23:1..378 -> ""]
 varnamelen CheckSingleCaseSelect/single-case-select.go:4:6..0: "variable name 'ch' is too short for the scope of its usage" category="" url=""

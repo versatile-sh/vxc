@@ -69,6 +69,8 @@ errcheck CheckNoopMarshal/CheckNoopMarshal.go:93:14..0: "Error return value of `
 errcheck CheckNoopMarshal/CheckNoopMarshal.go:95:14..0: "Error return value of `json.Marshal` is not checked" category="" url=""
 errcheck CheckNoopMarshal/CheckNoopMarshal.go:98:13..0: "Error return value of `xml.Marshal` is not checked" category="" url=""
 errcheck CheckNoopMarshal/CheckNoopMarshal.go:99:19..0: "Error return value of `xml.MarshalIndent` is not checked" category="" url=""
+stdmethods CheckNoopMarshal/CheckNoopMarshal.go:21:11..375: "method MarshalXML() ([]byte, error) should have signature MarshalXML(*xml.Encoder, xml.StartElement) error" category="" url=""
+stdmethods CheckNoopMarshal/CheckNoopMarshal.go:22:12..461: "method UnmarshalXML(*xml.Decoder, *xml.StartElement) error should have signature UnmarshalXML(*xml.Decoder, xml.StartElement) error" category="" url=""
 varnamelen CheckNoopMarshal/CheckNoopMarshal.go:103:6..0: "variable name 't2' is too short for the scope of its usage" category="" url=""
 varnamelen CheckNoopMarshal/CheckNoopMarshal.go:104:6..0: "variable name 't3' is too short for the scope of its usage" category="" url=""
 varnamelen CheckNoopMarshal/CheckNoopMarshal.go:105:6..0: "variable name 't7' is too short for the scope of its usage" category="" url=""

@@ -6,5 +6,7 @@ SA1027 shapes/shapes.go:29:2..360: "address of non 64-bit aligned field z passed
 SA1027 shapes/shapes.go:30:2..400: "address of non 64-bit aligned field b passed to sync/atomic.CompareAndSwapInt64" category="" url=""
 SA1027 shapes/shapes.go:33:2..488: "address of non 64-bit aligned field z passed to sync/atomic.LoadUint64" category="" url=""
 ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
+atomicalign shapes/shapes.go:26:19..271: "address of non 64-bit aligned field .y passed to atomic.AddUint64" category="" url=""
+atomicalign shapes/shapes.go:28:20..328: "address of non 64-bit aligned field .c passed to atomic.StoreInt64" category="" url=""
 varnamelen shapes/shapes.go:24:13..0: "parameter name 'p' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:24:19..0: "parameter name 'o' is too short for the scope of its usage" category="" url=""

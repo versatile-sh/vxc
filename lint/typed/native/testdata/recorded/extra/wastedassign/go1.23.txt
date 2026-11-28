@@ -28,6 +28,7 @@ ST1000 twofiles/b.go:1:1..16: "at least one file in a package should have a pack
 ST1000 twofiles/c.go:1:1..16: "at least one file in a package should have a package comment" category="" url=""
 ST1001 shapes/shapes.go:10:2..96: "should not use dot imports" category="" url=""
 ST1019 shapes/shapes.go:9:2..75: "package \"example.com/lib\" is being imported more than once" category="" url="" related shapes/shapes.go:10:2..96 "other import of \"example.com/lib\""
+fieldalignment lib/lib.go:7:12..74: "Outer has 16 leading bytes of pointer data but optimal value is 8" category="" url="" fix "Rearrange fields" [lib/lib.go:7:12..103 -> "struct {\n\tName string\n\tdeep.Inner\n}"]
 nlreturn deep/deep.go:20:2..0: "return with no blank line before" category="" url="" fix "" [deep/deep.go:20:2..348 -> "\n"]
 nlreturn flow/flow.go:16:2..0: "return with no blank line before" category="" url="" fix "" [flow/flow.go:16:2..142 -> "\n"]
 nlreturn flow/flow.go:25:4..0: "continue with no blank line before" category="" url="" fix "" [flow/flow.go:25:4..262 -> "\n"]

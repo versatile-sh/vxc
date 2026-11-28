@@ -1,0 +1,71 @@
+SA4006 a/a.go:18:2..400: "this value of x is never used" category="" url=""
+SA4006 a/a.go:25:2..651: "this value of x is never used" category="" url=""
+SA4006 a/a.go:26:2..701: "this value of x is never used" category="" url=""
+SA4006 a/a.go:29:2..790: "this value of x is never used" category="" url=""
+SA4006 a/a.go:30:2..880: "this value of x is never used" category="" url=""
+SA4006 a/a.go:31:2..959: "this value of x is never used" category="" url=""
+SA4006 a/a.go:32:2..1038: "this value of x is never used" category="" url=""
+SA4006 a/a.go:33:2..1128: "this value of x is never used" category="" url=""
+SA4006 a/a.go:34:2..1207: "this value of x is never used" category="" url=""
+SA4006 typeparams/typeparams.go:18:2..416: "this value of x is never used" category="" url=""
+SA4009 a/a.go:16:19..318: "argument x is overwritten before first use" category="" url="" related a/a.go:18:2..400 "assignment to x"
+SA4009 typeparams/typeparams.go:16:22..338: "argument x is overwritten before first use" category="" url="" related typeparams/typeparams.go:18:2..416 "assignment to x"
+SA4018 a/a.go:18:2..400: "self-assignment of x to x" category="" url=""
+SA4018 a/a.go:20:2..466: "self-assignment of s.x to s.x" category="" url=""
+SA4018 a/a.go:22:2..521: "self-assignment of s.l[0] to s.l[0]" category="" url=""
+SA4018 a/a.go:25:2..651: "self-assignment of x to x" category="" url=""
+SA4018 a/a.go:26:2..701: "self-assignment of x to x" category="" url=""
+SA4018 a/a.go:29:2..790: "self-assignment of s.x to s.x" category="" url=""
+SA4018 a/a.go:29:2..790: "self-assignment of x to x" category="" url=""
+SA4018 a/a.go:30:2..880: "self-assignment of s.x to s.x" category="" url=""
+SA4018 a/a.go:30:2..880: "self-assignment of x to x" category="" url=""
+SA4018 a/a.go:31:2..959: "self-assignment of s.x to s.x" category="" url=""
+SA4018 a/a.go:31:2..959: "self-assignment of x to x" category="" url=""
+SA4018 a/a.go:32:2..1038: "self-assignment of s.x to s.x" category="" url=""
+SA4018 a/a.go:32:2..1038: "self-assignment of x to x" category="" url=""
+SA4018 a/a.go:33:2..1128: "self-assignment of s.x to s.x" category="" url=""
+SA4018 a/a.go:33:2..1128: "self-assignment of x to x" category="" url=""
+SA4018 a/a.go:34:2..1207: "self-assignment of s.x to s.x" category="" url=""
+SA4018 a/a.go:34:2..1207: "self-assignment of x to x" category="" url=""
+SA4018 a/a.go:47:2..1522: "self-assignment of s[0] to s[0]" category="" url=""
+SA4018 a/a.go:50:2..1580: "self-assignment of a[0] to a[0]" category="" url=""
+SA4018 a/a.go:53:2..1647: "self-assignment of pa[1] to pa[1]" category="" url=""
+SA4018 a/a.go:58:2..1781: "self-assignment of pss.s[0] to pss.s[0]" category="" url=""
+SA4018 a/a.go:61:2..1854: "self-assignment of m[0] to m[0]" category="" url=""
+SA4018 a/a.go:62:2..1923: "self-assignment of m[1] to m[1]" category="" url=""
+SA4018 a/a.go:63:2..1993: "self-assignment of (m[2]) to (m[2])" category="" url=""
+SA4018 a/a.go:66:2..2084: "self-assignment of named[\"s\"] to named[\"s\"]" category="" url=""
+SA4018 a/a.go:70:2..2177: "self-assignment of psm.m[\"key\"] to psm.m[\"key\"]" category="" url=""
+SA4018 typeparams/typeparams.go:18:2..416: "self-assignment of x to x" category="" url=""
+SA4018 typeparams/typeparams.go:20:2..482: "self-assignment of s.x to s.x" category="" url=""
+SA4018 typeparams/typeparams.go:22:2..537: "self-assignment of s.l[0] to s.l[0]" category="" url=""
+ST1000 a/a.go:7:1..241: "at least one file in a package should have a package comment" category="" url=""
+ST1000 typeparams/typeparams.go:7:1..241: "at least one file in a package should have a package comment" category="" url=""
+assign a/a.go:18:2..0: "self-assignment of x" category="" url="" fix "Remove self-assignment" [a/a.go:18:1..436 -> ""]
+assign a/a.go:20:2..0: "self-assignment of s.x" category="" url="" fix "Remove self-assignment" [a/a.go:20:1..504 -> ""]
+assign a/a.go:22:2..0: "self-assignment of s.l[0]" category="" url="" fix "Remove self-assignment" [a/a.go:22:1..562 -> ""]
+assign a/a.go:25:2..0: "self-assignment of x" category="" url="" fix "Remove self-assignment" [a/a.go:25:2..641 -> ""] [a/a.go:25:11..650 -> ""]
+assign a/a.go:26:2..0: "self-assignment of x" category="" url="" fix "Remove self-assignment" [a/a.go:26:5..694 -> ""] [a/a.go:26:12..701 -> ""]
+assign a/a.go:29:2..0: "self-assignment of x, s.x" category="" url="" fix "Remove self-assignment" [a/a.go:29:1..853 -> ""]
+assign a/a.go:30:2..0: "self-assignment of x, s.x" category="" url="" fix "Remove self-assignment" [a/a.go:30:8..868 -> ""] [a/a.go:30:20..880 -> ""]
+assign a/a.go:31:2..0: "self-assignment of x, s.x" category="" url="" fix "Remove self-assignment" [a/a.go:31:2..936 -> ""] [a/a.go:31:19..953 -> ""] [a/a.go:31:11..947 -> ""] [a/a.go:31:23..959 -> ""]
+assign a/a.go:32:2..0: "self-assignment of x, s.x" category="" url="" fix "Remove self-assignment" [a/a.go:32:2..1020 -> ""] [a/a.go:32:19..1037 -> ""]
+assign a/a.go:33:2..0: "self-assignment of x, s.x" category="" url="" fix "Remove self-assignment" [a/a.go:33:8..1105 -> ""] [a/a.go:33:28..1125 -> ""]
+assign a/a.go:34:2..0: "self-assignment of x, s.x" category="" url="" fix "Remove self-assignment" [a/a.go:34:2..1173 -> ""] [a/a.go:34:27..1198 -> ""] [a/a.go:34:19..1192 -> ""] [a/a.go:34:34..1207 -> ""]
+assign a/a.go:47:2..0: "self-assignment of s[0]" category="" url="" fix "Remove self-assignment" [a/a.go:47:1..1553 -> ""]
+assign a/a.go:50:2..0: "self-assignment of a[0]" category="" url="" fix "Remove self-assignment" [a/a.go:50:1..1611 -> ""]
+assign a/a.go:53:2..0: "self-assignment of pa[1]" category="" url="" fix "Remove self-assignment" [a/a.go:53:1..1678 -> ""]
+assign a/a.go:58:2..0: "self-assignment of pss.s[0]" category="" url="" fix "Remove self-assignment" [a/a.go:58:1..1812 -> ""]
+assign typeparams/typeparams.go:18:2..0: "self-assignment of x" category="" url="" fix "Remove self-assignment" [typeparams/typeparams.go:18:1..452 -> ""]
+assign typeparams/typeparams.go:20:2..0: "self-assignment of s.x" category="" url="" fix "Remove self-assignment" [typeparams/typeparams.go:20:1..520 -> ""]
+assign typeparams/typeparams.go:22:2..0: "self-assignment of s.l[0]" category="" url="" fix "Remove self-assignment" [typeparams/typeparams.go:22:1..578 -> ""]
+fieldalignment a/a.go:11:9..277: "ST has 16 leading bytes of pointer data but optimal value is 8" category="" url="" fix "Rearrange fields" [a/a.go:11:9..297 -> "struct {\n\tl []int\n\tx int\n}"]
+nilness a/a.go:58:17..0: "nil dereference in field selection" category="nilderef" url=""
+nilness a/a.go:58:6..0: "nil dereference in field selection" category="nilderef" url=""
+nilness a/a.go:70:21..0: "nil dereference in field selection" category="nilderef" url=""
+nilness a/a.go:70:6..0: "nil dereference in field selection" category="nilderef" url=""
+varnamelen a/a.go:16:19..0: "parameter name 'x' is too short for the scope of its usage" category="" url=""
+varnamelen a/a.go:16:26..0: "parameter name 'ch' is too short for the scope of its usage" category="" url=""
+varnamelen typeparams/typeparams.go:16:27..0: "parameter name 'ch' is too short for the scope of its usage" category="" url=""
+wastedassign a/a.go:34:2..0: "assigned to x, but never used afterwards" category="" url=""
+wastedassign typeparams/typeparams.go:18:2..0: "assigned to x, but never used afterwards" category="" url=""

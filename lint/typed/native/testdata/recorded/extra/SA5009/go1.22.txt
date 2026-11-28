@@ -34,5 +34,11 @@ errcheck printf/printf.go:104:12..0: "Error return value of `fmt.Errorf` is not 
 errcheck printf/printf.go:105:12..0: "Error return value of `fmt.Errorf` is not checked" category="" url=""
 errcheck printf/printf.go:106:12..0: "Error return value of `fmt.Errorf` is not checked" category="" url=""
 errcheck printf/printf.go:118:7..0: "Error return value is not checked" category="" url=""
+fieldalignment printf/printf.go:34:13..388: "nested has 56 leading bytes of pointer data but optimal value is 40" category="" url="" fix "Rearrange fields" [printf/printf.go:34:13..430 -> "struct {\n\tm map[string]int\n\tc chan int\n\tp pair\n}"]
+stdmethods printf/printf.go:20:18..250: "method Format(fmt.State) should have signature Format(fmt.State, rune)" category="" url=""
+unusedresult printf/printf.go:102:2..2021: "result of fmt.Sprintf call not used" category="" url=""
+unusedresult printf/printf.go:104:2..2077: "result of fmt.Errorf call not used" category="" url=""
+unusedresult printf/printf.go:105:2..2100: "result of fmt.Errorf call not used" category="" url=""
+unusedresult printf/printf.go:106:2..2121: "result of fmt.Errorf call not used" category="" url=""
 varnamelen printf/printf.go:48:35..0: "parameter name 'p' is too short for the scope of its usage" category="" url=""
 varnamelen printf/printf.go:48:43..0: "parameter name 's' is too short for the scope of its usage" category="" url=""

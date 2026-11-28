@@ -1,15 +1,18 @@
 package native_test
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"go/build"
 	"go/token"
+	"io/fs"
 	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -257,14 +260,35 @@ func (f fixture) module(t *testing.T) string {
 		t.Fatal(err)
 	}
 	unsimplified(t, dir)
-	mod := "module example.com\n\ngo " + strings.TrimPrefix(f.version, "go") + "\n"
+	version, arch, _ := strings.Cut(strings.TrimPrefix(f.version, "go"), "-")
+	mod := "module example.com\n\ngo " + version + "\n"
 	if extra, err := os.ReadFile(filepath.Join(dir, "go.mod.extra")); err == nil {
 		mod += string(extra)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(mod), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	if arch != "" {
+		if err := os.WriteFile(filepath.Join(dir, archFile), []byte(arch), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
 	return dir
+}
+
+const archFile = "GOARCH"
+
+func target(tb testing.TB, dir string) (goos, goarch string) {
+	tb.Helper()
+	goos, goarch, _ = strings.Cut(recordedHost, "/")
+	arch, err := os.ReadFile(filepath.Join(dir, archFile))
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return goos, goarch
+	case err != nil:
+		tb.Fatal(err)
+	}
+	return goos, string(arch)
 }
 
 const keptUnsimplified = ".unsimplified"
@@ -285,7 +309,11 @@ func unsimplified(t *testing.T, dir string) {
 var (
 	diagNote = regexp.MustCompile("diag\\s*\\((re)?(`[^`]*`|\"(?:[^\"\\\\]|\\\\.)*\")\\)")
 	diagCall = regexp.MustCompile(`diag\s*\(`)
+	wantNote = regexp.MustCompile("//\\s*want(?:\\s+\\+([0-9]+))?((?:\\s+(?:`[^`]*`|\"(?:[^\"\\\\]|\\\\.)*\"))+)\\s*$")
+	wantPart = regexp.MustCompile("`[^`]*`|\"(?:[^\"\\\\]|\\\\.)*\"")
 )
+
+var ignoredExpectations = map[string]bool{"buildtag": true, "directive": true}
 
 type expectation struct {
 	text    string
@@ -308,6 +336,7 @@ func expectations(t *testing.T, dir, check string) map[line][]expectation {
 	t.Helper()
 	out := map[line][]expectation{}
 	ctx := build.Default
+	ctx.GOOS, ctx.GOARCH = target(t, dir)
 	if env, ok := platformBound[strings.ToUpper(check)]; ok && env[0] == "GOARCH" {
 		ctx.GOARCH = env[1]
 	}
@@ -315,7 +344,7 @@ func expectations(t *testing.T, dir, check string) map[line][]expectation {
 		if err != nil || d.IsDir() || filepath.Ext(path) != ".go" {
 			return err
 		}
-		if built, err := ctx.MatchFile(filepath.Dir(path), filepath.Base(path)); err != nil || !built {
+		if built, err := ctx.MatchFile(filepath.Dir(path), filepath.Base(path)); err != nil || !built && !ignoredExpectations[check] {
 			return err
 		}
 		src, err := os.ReadFile(path)
@@ -323,6 +352,24 @@ func expectations(t *testing.T, dir, check string) map[line][]expectation {
 			return err
 		}
 		for i, text := range strings.Split(string(src), "\n") {
+			if m := wantNote.FindStringSubmatch(text); m != nil {
+				n := i + 1
+				if m[1] != "" {
+					offset, err := strconv.Atoi(m[1])
+					if err != nil {
+						t.Fatalf("%s:%d: %s: %v", path, i+1, m[1], err)
+					}
+					n += offset
+				}
+				for _, part := range wantPart.FindAllString(m[2], -1) {
+					text, err := strconv.Unquote(part)
+					if err != nil {
+						t.Fatalf("%s:%d: %s: %v", path, i+1, part, err)
+					}
+					out[line{path, n}] = append(out[line{path, n}], expectation{text: text, pattern: regexp.MustCompile(text)})
+				}
+				continue
+			}
 			_, notes, found := strings.Cut(text, "//@")
 			if !found {
 				continue
@@ -379,11 +426,23 @@ type pair struct {
 	staticcheck *config.Config
 }
 
-func loader(dir string) typed.Loader {
-	if _, err := os.Stat(filepath.Join(dir, "vendor")); err == nil {
-		return typed.GoList{Environ: append(os.Environ(), "GOFLAGS=-mod=vendor")}
+func loader(tb testing.TB, dir string) typed.Loader {
+	tb.Helper()
+	return goList(tb, dir)
+}
+
+func goList(tb testing.TB, dir string) typed.GoList {
+	tb.Helper()
+	goos, goarch := target(tb, dir)
+	env := append(os.Environ(), "GOOS="+goos, "GOARCH="+goarch)
+	_, err := os.Stat(filepath.Join(dir, "vendor"))
+	switch {
+	case err == nil:
+		env = append(env, "GOFLAGS=-mod=vendor")
+	case !errors.Is(err, fs.ErrNotExist):
+		tb.Fatal(err)
 	}
-	return typed.GoList{}
+	return typed.GoList{Environ: env}
 }
 
 func ported() []pair {
@@ -408,12 +467,17 @@ var variants = []variant{
 	{"blank-asserts-verbose", map[string]map[string]any{"errcheck": {"check-blank": true, "check-type-assertions": true, "verbose": true}}},
 	{"no-default-exclusions", map[string]map[string]any{"errcheck": {"check-blank": true, "disable-default-exclusions": true}}},
 	{"exclude-functions", map[string]map[string]any{"errcheck": {"check-blank": true, "exclude-functions": []any{"main.a", "(main.ErrorMakerInterface).MakeNilError", "custom_excludes.ErrorMakerInterface.MakeNilError", "(*os.File).Close", "os.Remove", "fmt.Fprintf(*bytes.Buffer)", "io.Copy(os.Stdout)"}}}},
+	{"rowserrcheck-packages", map[string]map[string]any{"rowserrcheck": {"packages": []any{"example.com/rowserrcheckpkg/db", "github.com/jmoiron/sqlx"}}}},
 	{"unqueryvet-options", map[string]map[string]any{"unqueryvet": {"check-n1": true, "check-sql-injection": true, "check-tx-leaks": true, "allowed-patterns": []any{`(?i)SELECT \* FROM audit\..*`}, "ignored-functions": []any{"Query"}}}},
 	{"varnamelen-options", map[string]map[string]any{"varnamelen": {"check-receiver": true, "check-return": true, "check-type-param": true, "ignore-names": []any{"err", "x"}, "ignore-decls": []any{"ok bool"}, "max-distance": 2, "min-name-length": 2, "ignore-type-assert-ok": true, "ignore-map-index-ok": true, "ignore-chan-recv-ok": true}}},
 	{"testifylint-bool-compare", map[string]map[string]any{"testifylint": {"disable-all": true, "enable": []any{"bool-compare"}}}},
 }
 
 var flagsetVariants = []variant{
+	{"check-consumption", map[string]map[string]any{"bodyclose": {"check-consumption": true}}},
+	{"always", map[string]map[string]any{"makezero": {"always": true}}},
+	{"disableerrorchecks", map[string]map[string]any{"spancheck": {"checks": []any{"end", "record-error", "set-status"}, "ignore-check-signatures": []any{"telemetry.Record", "recordErr"}}}},
+	{"enableall", map[string]map[string]any{"spancheck": {"checks": []any{"end", "record-error", "set-status"}, "extra-start-span-signatures": []any{"util.TestStartTrace:opentelemetry", "enableall.testStartTrace:opencensus"}}}},
 	{"switch-mapliteral", map[string]map[string]any{"exhaustive": {"check": []any{"switch", "mapliteral"}}}},
 	{"switch-mapliteral-enforce", map[string]map[string]any{"exhaustive": {"check": []any{"switch", "mapliteral"}, "explicit-exhaustive": true}}},
 	{"switch-default", map[string]map[string]any{"exhaustive": {"check": []any{"switch"}, "default-signifies-exhaustive": true}}},
@@ -442,7 +506,9 @@ var flagsetVariants = []variant{
 	{"block-size-2", map[string]map[string]any{"nlreturn": {"block-size": 2}}},
 }
 
-var flagsetChecks = map[string]bool{"exhaustive": true, "nlreturn": true}
+var flagsetChecks = map[string]bool{"exhaustive": true, "bodyclose": true, "nlreturn": true}
+
+var annotatedFlagsets = map[string]bool{"bodyclose": true, "makezero": true, "spancheck": true}
 
 func ownFlagset(own map[string]int, check string) bool {
 	for k, v := range own {
@@ -573,8 +639,10 @@ func (f fixture) compare(t *testing.T, pairs []pair) map[string]*verdict {
 func (f fixture) compareAs(t *testing.T, pairs []pair, annotate bool) map[string]*verdict {
 	t.Helper()
 	dir := f.module(t)
-	verdicts, res := compare(t, dir, f.loader(dir), pairs)
-	if annotate && slices.ContainsFunc(pairs, func(p pair) bool { return p.want == hosted[f.check] }) {
+	verdicts, res := compare(t, dir, f.loader(t, dir), pairs)
+	if annotate && slices.ContainsFunc(pairs, func(p pair) bool {
+		return p.want == hosted[f.check] || f.flags != "" && annotatedFlagsets[f.check] && p.want.Name == f.check
+	}) {
 		annotated(t, dir, f.check, res)
 	}
 	for _, v := range verdicts {
@@ -636,6 +704,9 @@ func TestPortedChecksMatchTheHostedOnesOnTestData(t *testing.T) {
 				t.Run(filepath.Join(f.set, f.check, f.version, r.name), func(t *testing.T) {
 					pairs, label := ported(), ""
 					t.Parallel()
+					if hostBound[f.check] && runtime.GOOS+"/"+runtime.GOARCH != recordedHost {
+						t.Skipf("%s reads the GOOS and GOARCH of the process, and its record holds for %s only", f.check, recordedHost)
+					}
 					if r.settings != nil {
 						pairs, label = r.pairs(t), "."+r.name
 					}
@@ -666,7 +737,7 @@ func TestPortedChecksMatchTheHostedOnesOnTestData(t *testing.T) {
 			}
 		}
 		for _, n := range names {
-			if own[n] == 0 && (!flagsetChecks[n] || !ownFlagset(own, n)) {
+			if own[n] == 0 && (!flagsetChecks[n] || !ownFlagset(own, n)) && (!hostBound[n] || onRecordedHost()) {
 				t.Errorf("the hosted %s reported nothing on its own test data of upstream under testdata/upstream: nothing was compared", n)
 			}
 			t.Logf("%s: %d diagnostics compared on its own upstream test data", n, own[n])
@@ -734,11 +805,13 @@ func TestTheOracleCatchesAWrongCheck(t *testing.T) {
 
 var platformBound = map[string][2]string{"SA1027": {"GOARCH", "386"}}
 
-func (f fixture) loader(dir string) typed.Loader {
+func (f fixture) loader(tb testing.TB, dir string) typed.Loader {
+	tb.Helper()
+	g := goList(tb, dir)
 	if env, ok := platformBound[strings.ToUpper(f.check)]; ok {
-		return typed.GoList{Environ: append(os.Environ(), env[0]+"="+env[1])}
+		g.Environ = append(g.Environ, env[0]+"="+env[1])
 	}
-	return loader(dir)
+	return g
 }
 
 func TestRecordedPositionsDoNotDependOnTheBuildCacheName(t *testing.T) {

@@ -33,6 +33,7 @@ nlreturn shapes/shapes.go:79:2..0: "return with no blank line before" category="
 nlreturn shapes/shapes.go:85:3..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:85:3..732 -> "\n"]
 nlreturn shapes/shapes.go:96:2..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:96:2..806 -> "\n"]
 nlreturn shapes/shapes.go:9:3..0: "break with no blank line before" category="" url="" fix "" [shapes/shapes.go:9:3..113 -> "\n"]
+unreachable shapes/shapes.go:58:3..528: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:58:1..529 -> ""]
 varnamelen shapes/shapes.go:100:2..0: "variable name 'f' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:5:13..0: "parameter name 'x' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:5:20..0: "parameter name 'v' is too short for the scope of its usage" category="" url=""
