@@ -218,7 +218,11 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	p.maxPerLinter(issues, source)
 	for _, k := range optionKeys {
 		if v, ok := issues[k]; ok && v != false && v != "" {
-			p.add(source, "issues."+k, "", Unsupported, "vxlint always reports every finding")
+			if p.delegateGaps {
+				p.add(source, "issues."+k, "", Migrated, "applied as the -"+k+" flag")
+			} else {
+				p.add(source, "issues."+k, "", Unsupported, "vxlint always reports every finding")
+			}
 		}
 	}
 	if len(d.list(issues, "exclude")) > 0 {

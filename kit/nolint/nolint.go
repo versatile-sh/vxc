@@ -194,7 +194,7 @@ func Resolve(name string) []string { return resolve(name) }
 
 func resolve(name string) []string {
 	if ids, ok := aliases[name]; ok {
-		return ids
+		return append(slices.Clone(ids), name)
 	}
 	return []string{name}
 }

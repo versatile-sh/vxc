@@ -96,3 +96,18 @@ func TestJudgeNamesTheDirectivesThatSuppressedNothing(t *testing.T) {
 		t.Fatalf("unused = %q, want %q", got, want)
 	}
 }
+
+func TestLinterNameSuppressesAHostedFindingOfThatName(t *testing.T) {
+	src := "package p\n\nfunc f() {\n\t//nolint:forbidigo\n\tbad()\n}\n"
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, "p.go", src, parser.ParseComments|parser.SkipObjectResolution)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, rule := range []string{"forbid-call", "forbidigo"} {
+		found := []port.Finding{{Pos: fset.Position(f.Decls[0].(*ast.FuncDecl).Body.List[0].Pos()), Rule: rule}}
+		if kept := nolint.ParseSource(fset, f, []byte(src)).Suppress(found); len(kept) != 0 {
+			t.Errorf("a //nolint:forbidigo directive kept the %s finding", rule)
+		}
+	}
+}
