@@ -365,3 +365,9 @@ the typed settings. The licence text is in lint/typed/native/unqueryvet/LICENSE.
 
 MIT License: github.com/Djarvur/go-err113 v0.1.1 (Copyright (c) 2020 Djarvur); github.com/gostaticanalysis/forcetypeassert v0.2.0 (Copyright (c) 2019 GoStaticAnalysis); 4d63.com/gochecknoglobals v0.2.2 (Copyright (c) 2018 Leigh McCulloch); github.com/AlwxSin/noinlineerr v1.0.6 (Copyright (c) 2025 Alwx).
 lint/typed/native/testifylint/LICENSE is the licence of github.com/Antonboom/testifylint v1.6.4 (MIT, Copyright 2022 Anton Telyshev, see the file). The checker registry, its priority order and the enabled-set rules in lint/typed/native/testifylint/testifylint.go follow the upstream analyzer/checkers_factory.go and internal/checkers/checkers_registry.go; the checkers themselves are ported in the follow-up pull requests of a separate change to a separate change.
+lint/typed/native/noinlineerr/ is the noinlineerr linter of github.com/AlwxSin/noinlineerr v1.0.6
+(https://github.com/AlwxSin/noinlineerr), MIT, Copyright (c) 2025 Alwx, and
+lint/typed/native/testdata/upstream/noinlineerr/ is its testdata/src with the want notes rewritten to the oracle's diag
+form and the imports of its own test packages moved under example.com. The comments are stripped and the imports point
+at the copies vxc owns; the reports, messages and positions are unchanged. The licence text is in
+lint/typed/native/noinlineerr/LICENSE.

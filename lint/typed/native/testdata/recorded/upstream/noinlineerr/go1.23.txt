@@ -1,0 +1,12 @@
+ST1000 a/main.go:1:1..9: "at least one file in a package should have a package comment" category="" url=""
+nlreturn a/main.go:124:2..0: "return with no blank line before" category="" url="" fix "" [a/main.go:124:2..2638 -> "\n"]
+nlreturn a/main.go:79:3..0: "return with no blank line before" category="" url="" fix "" [a/main.go:79:3..1387 -> "\n"]
+noinlineerr a/main.go:104:5..2029: "avoid inline error handling using `if err := ...; err != nil`; use plain assignment `err := ...`" category="" url="" fix "move err assignment outside if" [a/main.go:104:2..2017 -> "otherName := doSomething()\n"] [a/main.go:104:5..2047 -> ""]
+noinlineerr a/main.go:117:5..2312: "avoid inline error handling using `if err = ...; err != nil`; use plain assignment `err = ...`" category="" url="" fix "move err assignment outside if" [a/main.go:117:2..2306 -> "err = doSomething2()\n"] [a/main.go:117:5..2330 -> ""]
+noinlineerr a/main.go:121:8..0: "avoid inline error handling using `if err = ...; err != nil`; use plain assignment `err = ...`" category="" url=""
+noinlineerr a/main.go:65:5..862: "avoid inline error handling using `if err := ...; err != nil`; use plain assignment `err := ...`" category="" url="" fix "move err assignment outside if" [a/main.go:65:2..856 -> "err := doSomething()\n"] [a/main.go:65:5..880 -> ""]
+noinlineerr a/main.go:69:5..1029: "avoid inline error handling using `if err := ...; err != nil`; use plain assignment `err := ...`" category="" url="" fix "move err assignment outside if" [a/main.go:69:2..1023 -> "err := doSmthManyArgs(0,\n\t0,\n\t0,\n\t0,\n)\n"] [a/main.go:69:5..1180 -> ""]
+noinlineerr a/main.go:77:8..0: "avoid inline error handling using `if err := ...; err != nil`; use plain assignment `err := ...`" category="" url=""
+noinlineerr a/main.go:82:5..1409: "avoid inline error handling using `if err := ...; err != nil`; use plain assignment `err := ...`" category="" url="" fix "move err assignment outside if" [a/main.go:82:2..1403 -> "err := doMyAliasErr()\n"] [a/main.go:82:5..1428 -> ""]
+noinlineerr a/main.go:86:5..1577: "avoid inline error handling using `if err := ...; err != nil`; use plain assignment `err := ...`" category="" url="" fix "move err assignment outside if" [a/main.go:86:2..1571 -> "err := doMyCustomErr()\n"] [a/main.go:86:5..1597 -> ""]
+noinlineerr a/main.go:95:5..0: "avoid inline error handling using `if err := ...; err != nil`; use plain assignment `err := ...`" category="" url=""

@@ -54,6 +54,8 @@ nlreturn CheckTypedNilInterface/real.go:36:4..0: "return with no blank line befo
 nlreturn i28241/28241.go:15:2..0: "return with no blank line before" category="" url="" fix "" [i28241/28241.go:15:2..149 -> "\n"]
 nlreturn i33994/33994.go:26:2..0: "return with no blank line before" category="" url="" fix "" [i33994/33994.go:26:2..347 -> "\n"]
 nlreturn i33994/33994.go:34:2..0: "return with no blank line before" category="" url="" fix "" [i33994/33994.go:34:2..459 -> "\n"]
+noinlineerr issue1737/issue1737.go:19:6..261: "avoid inline error handling using `if err := ...; err != nil`; use plain assignment `err := ...`" category="" url="" fix "move err assignment outside if" [issue1737/issue1737.go:19:3..255 -> "err := f1()\n"] [issue1737/issue1737.go:19:6..270 -> ""]
+noinlineerr issue1737/issue1737.go:26:5..329: "avoid inline error handling using `if err := ...; err != nil`; use plain assignment `err := ...`" category="" url="" fix "move err assignment outside if" [issue1737/issue1737.go:26:2..323 -> "err := f2()\n"] [issue1737/issue1737.go:26:5..338 -> ""]
 unparam CheckTypedNilInterface/CheckTypedNilInterface.go:10:12..0: "fn1 - result 0 (*int) is always nil" category="" url=""
 unparam CheckTypedNilInterface/CheckTypedNilInterface.go:11:18..0: "fn2 - result 1 (*int) is always nil" category="" url=""
 unparam CheckTypedNilInterface/CheckTypedNilInterface.go:139:15..0: "gen18 - result 0 (int) is always 0" category="" url=""

@@ -1481,7 +1481,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 9,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed noinlineerr",
    "note": ""
   },

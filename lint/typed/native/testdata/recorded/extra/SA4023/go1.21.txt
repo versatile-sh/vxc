@@ -54,5 +54,9 @@ nlreturn lib/lib.go:81:2..0: "return with no blank line before" category="" url=
 nlreturn lib/lib.go:86:2..0: "return with no blank line before" category="" url="" fix "" [lib/lib.go:86:2..1019 -> "\n"]
 nlreturn lib/lib.go:99:2..0: "return with no blank line before" category="" url="" fix "" [lib/lib.go:99:2..1237 -> "\n"]
 nlreturn use/use.go:16:2..0: "return with no blank line before" category="" url="" fix "" [use/use.go:16:2..164 -> "\n"]
+noinlineerr use/use.go:28:8..0: "avoid inline error handling using `if err := ...; err != nil`; use plain assignment `err := ...`" category="" url=""
+noinlineerr use/use.go:38:8..0: "avoid inline error handling using `if err := ...; err != nil`; use plain assignment `err := ...`" category="" url=""
+noinlineerr use/use.go:40:5..0: "avoid inline error handling using `if err := ...; err != nil`; use plain assignment `err := ...`" category="" url=""
+noinlineerr use/use.go:58:8..0: "avoid inline error handling using `if err := ...; err != nil`; use plain assignment `err := ...`" category="" url=""
 varnamelen use/use.go:19:14..0: "parameter name 't' is too short for the scope of its usage" category="" url=""
 varnamelen use/use.go:19:23..0: "parameter name 'pt' is too short for the scope of its usage" category="" url=""

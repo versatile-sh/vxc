@@ -9,6 +9,7 @@ grouper
 lll
 misspell
 nlreturn
+noinlineerr
 nolintlint
 nonamedreturns
 promlinter

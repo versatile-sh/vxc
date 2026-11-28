@@ -100,6 +100,7 @@ errcheck shapes/shapes.go:96:16..0: "Error return value of `sw.WriteString` is n
 errcheck shapes/shapes.go:97:18..0: "Error return value of `both.WriteString` is not checked" category="" url=""
 errcheck shapes/shapes.go:98:16..0: "Error return value of `bw.WriteString` is not checked" category="" url=""
 errcheck shapes/shapes.go:99:16..0: "Error return value of `io.WriteString` is not checked" category="" url=""
+noinlineerr shapes/shapes.go:77:8..0: "avoid inline error handling using `if err := ...; err != nil`; use plain assignment `err := ...`" category="" url=""
 varnamelen shapes/shapes.go:108:107..0: "parameter name 'h' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:108:116..0: "parameter name 'ph' is too short for the scope of its usage" category="" url=""
 varnamelen shapes/shapes.go:108:127..0: "parameter name 'a' is too short for the scope of its usage" category="" url=""
