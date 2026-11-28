@@ -72,6 +72,7 @@ type node struct {
 	ignored    []string
 	ignoredOK  bool
 	other      []string
+	otherErr   error
 	otherOK    bool
 	kept       cache.Key
 }
@@ -149,13 +150,13 @@ func (n *node) ignoredFiles() []string {
 func (n *node) otherFiles() []string {
 	if !n.otherOK {
 		n.otherOK = true
-		if p := n.pkg; !n.immutable() && (p.ForTest == "" || p.Path() == p.ForTest) && (p.Name != "main" || !strings.HasSuffix(p.Path(), ".test")) {
+		if p := n.pkg; !n.immutable() && (p.ForTest == "" || p.Path() == p.ForTest) {
 			e := n.g.env
 			cfg := load.FromGoEnv(map[string]string{"GOROOT": e.GOROOT, "GOOS": e.GOOS, "GOARCH": e.GOARCH, "GOVERSION": e.GoVersion, "CGO_ENABLED": e.CgoEnabled, "GOFLAGS": e.GoFlags}, p.Dir)
 			if len(e.Tags) > 0 {
 				cfg.Tags = e.Tags
 			}
-			n.other = load.OtherFiles(cfg, p.Dir)
+			n.other, n.otherErr = load.OtherFiles(cfg, p.Dir)
 		}
 	}
 	return n.other
@@ -204,11 +205,16 @@ func (n *node) computeKey(srcs [][]byte) cache.Key {
 		}
 	}
 	for _, f := range slices.Concat(n.ignoredFiles(), n.otherFiles()) {
-		sum := sha256.Sum256(nil)
-		if src, err := os.ReadFile(f); err == nil {
-			sum = sha256.Sum256(src)
+		src, err := os.ReadFile(f)
+		if err != nil {
+			write(&b, f, "unreadable: "+err.Error())
+			continue
 		}
+		sum := sha256.Sum256(src)
 		write(&b, f, string(sum[:]))
+	}
+	if n.otherErr != nil {
+		write(&b, "other files: "+n.otherErr.Error())
 	}
 	for _, d := range n.deps {
 		k := d.key
@@ -583,6 +589,9 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 	}
 	var wg sync.WaitGroup
 	ignored, other := n.ignoredFiles(), n.otherFiles()
+	if n.otherErr != nil {
+		return fmt.Errorf("%s: listing the non-Go files: %w", n.pkg.ID, n.otherErr)
+	}
 	for i, a := range n.run {
 		wg.Go(func() {
 			defer close(done[i])

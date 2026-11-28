@@ -343,7 +343,10 @@ func expectations(t *testing.T, dir, check string) map[line][]expectation {
 			if m := wantNote.FindStringSubmatch(text); m != nil {
 				n := i + 1
 				if m[1] != "" {
-					offset, _ := strconv.Atoi(m[1])
+					offset, err := strconv.Atoi(m[1])
+					if err != nil {
+						t.Fatalf("%s:%d: %s: %v", path, i+1, m[1], err)
+					}
 					n += offset
 				}
 				for _, part := range wantPart.FindAllString(m[2], -1) {
@@ -646,6 +649,9 @@ func TestPortedChecksMatchTheHostedOnesOnTestData(t *testing.T) {
 				t.Run(filepath.Join(f.set, f.check, f.version, r.name), func(t *testing.T) {
 					pairs, label := ported(), ""
 					t.Parallel()
+					if hostBound[f.check] && !onRecordedHost() {
+						t.Skipf("%s reads the GOOS and GOARCH of the process, and its record holds for %s only", f.check, recordedHost)
+					}
 					if r.settings != nil {
 						pairs, label = r.pairs(t), "."+r.name
 					}
@@ -676,7 +682,7 @@ func TestPortedChecksMatchTheHostedOnesOnTestData(t *testing.T) {
 			}
 		}
 		for _, n := range names {
-			if own[n] == 0 && (!flagsetChecks[n] || !ownFlagset(own, n)) {
+			if own[n] == 0 && (!flagsetChecks[n] || !ownFlagset(own, n)) && (!hostBound[n] || onRecordedHost()) {
 				t.Errorf("the hosted %s reported nothing on its own test data of upstream under testdata/upstream: nothing was compared", n)
 			}
 			t.Logf("%s: %d diagnostics compared on its own upstream test data", n, own[n])
