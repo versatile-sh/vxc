@@ -46,6 +46,7 @@ func TestAPackageWithoutAModuleIsCheckedAtTheToolchainVersion(t *testing.T) {
 		{"go1.27.3", "go1.27.3"},
 		{"go1.27.3 X:nocoverageredesign", "go1.27.3"},
 		{"devel go1.28-abc Sat", ""},
+		{"go99.1.0", ""},
 		{"", ""},
 	} {
 		n := &node{g: &graph{env: Env{GoVersion: tc.goVersion}}, pkg: &Package{}}

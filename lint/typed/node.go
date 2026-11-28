@@ -15,6 +15,7 @@ import (
 	"go/version"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -230,7 +231,7 @@ func (n *node) computeKey(srcs [][]byte) cache.Key {
 func (n *node) goVersion() string {
 	m := n.pkg.Module
 	switch {
-	case m == nil:
+	case n.pkg.Standard || m == nil:
 		return n.toolchainVersion()
 	case m.GoVersion == "":
 		return missingDirectiveVersion
@@ -244,6 +245,10 @@ func (n *node) toolchainVersion() string {
 	}
 	v, _, _ := strings.Cut(n.g.env.GoVersion, " ")
 	if !version.IsValid(v) {
+		return ""
+	}
+	// A toolchain newer than the Go that built vxc would make go/types reject every package with "requires newer Go version".
+	if built := version.Lang(runtime.Version()); built != "" && version.Compare(version.Lang(v), built) > 0 {
 		return ""
 	}
 	return v

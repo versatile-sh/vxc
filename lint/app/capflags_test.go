@@ -46,3 +46,24 @@ func TestMaxIssuesPerLinterFlagBeatsTheConfig(t *testing.T) {
 		t.Fatalf("flag 0 over config 1: %d findings, want 3", got)
 	}
 }
+
+const initsConfig = "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\n"
+
+func TestMaxSameIssuesFlagCapsFindingsWithTheSameText(t *testing.T) {
+	if got := lintCapped(t, initsSrc, initsConfig, "-max-same-issues", "2"); got != 2 {
+		t.Fatalf("capped at 2: %d findings, want 2", got)
+	}
+	if got := lintCapped(t, initsSrc, initsConfig, "-max-same-issues", "0"); got != 3 {
+		t.Fatalf("uncapped: %d findings, want 3", got)
+	}
+}
+
+func TestMaxSameIssuesFlagBeatsTheConfig(t *testing.T) {
+	cfg := initsConfig + "issues:\n  max-same-issues: 1\n"
+	if got := lintCapped(t, initsSrc, cfg); got != 1 {
+		t.Fatalf("config 1 alone: %d findings, want 1", got)
+	}
+	if got := lintCapped(t, initsSrc, cfg, "-max-same-issues", "0"); got != 3 {
+		t.Fatalf("flag 0 over config 1: %d findings, want 3", got)
+	}
+}
