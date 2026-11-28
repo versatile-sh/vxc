@@ -1,6 +1,7 @@
 package load
 
 import (
+	"go/build"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -79,15 +80,18 @@ var otherExts = []string{".c", ".cc", ".cpp", ".cxx", ".m", ".h", ".hh", ".hpp",
 
 // OtherFiles returns the absolute paths of the non-Go source files in dir that the build of cfg keeps, in go list's
 // order (CFiles, CXXFiles, MFiles, HFiles, FFiles, SFiles, SwigFiles, SwigCXXFiles, SysoFiles): go/packages' OtherFiles.
-func OtherFiles(cfg Config, dir string) []string {
+func OtherFiles(cfg Config, dir string) ([]string, error) {
 	ents, err := os.ReadDir(dir)
-	if err != nil || !slices.ContainsFunc(ents, func(e os.DirEntry) bool { return !e.IsDir() && slices.Contains(otherExts, fileExt(e.Name())) }) {
-		return nil
+	if err != nil {
+		return nil, err
+	}
+	if !slices.ContainsFunc(ents, func(e os.DirEntry) bool { return !e.IsDir() && slices.Contains(otherExts, fileExt(e.Name())) }) {
+		return nil, nil
 	}
 	ctx := buildContext(cfg)
-	bp, _ := ctx.ImportDir(dir, 0)
-	if bp == nil {
-		return nil
+	bp, err := ctx.ImportDir(dir, 0)
+	if _, noGo := err.(*build.NoGoError); err != nil && !noGo {
+		return nil, err
 	}
 	var out []string
 	for _, files := range [][]string{bp.CFiles, bp.CXXFiles, bp.MFiles, bp.HFiles, bp.FFiles, bp.SFiles, bp.SwigFiles, bp.SwigCXXFiles, bp.SysoFiles} {
@@ -95,5 +99,5 @@ func OtherFiles(cfg Config, dir string) []string {
 			out = append(out, filepath.Join(dir, f))
 		}
 	}
-	return out
+	return out, nil
 }
