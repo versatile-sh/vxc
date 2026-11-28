@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/typedhost"
 )
 
 func illTypedModule(t *testing.T, extra map[string]string) string {
@@ -27,7 +28,7 @@ func runIllTyped(t *testing.T, dir string) (code int, out, errOut string) {
 	t.Helper()
 	t.Chdir(dir)
 	var o, e strings.Builder
-	code = app.Tool{Host: failingHost{}}.Main("vxlint", []string{"-delegate=false", "-no-cache", "-typed", "govet", "./..."}, &o, &e)
+	code = app.Tool{Host: typedhost.Host{}}.Main("vxlint", []string{"-delegate=false", "-no-cache", "-typed", "govet", "./..."}, &o, &e)
 	return code, o.String(), e.String()
 }
 
@@ -57,5 +58,43 @@ func TestAPackageThatCannotBeLoadedWithoutAPositionExitsLikeALoggedError(t *test
 	}
 	if !strings.Contains(errOut, "typechecking error: build constraints exclude all Go files in") {
 		t.Errorf("error not logged:\n%s", errOut)
+	}
+}
+
+func TestAnImportThatFailsToCompileNestsItsCompilerOutput(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod":       "module example.com/m\n\ngo 1.22\n\nrequire example.com/dep v0.0.0\n\nreplace example.com/dep => ./dep\n",
+		"ok/ok.go":     "package ok\n\nfunc Missing() {}\n",
+		"cuse/cuse.go": "package cuse\n\nimport \"example.com/dep/cg\"\n\nfunc F(x string) { _ = x; var n int = cg.Level; _ = n }\n",
+		"dep/go.mod":   "module example.com/dep\n\ngo 1.22\n",
+		"dep/cg/cg.go": "package cg\n\n// #include \"vxc_missing_header.h\"\nimport \"C\"\n\nconst Level = 1\n",
+	})
+	code, out, errOut := runIllTyped(t, dir)
+	if code != 1 {
+		t.Fatalf("exit %d, want 1\n%s\n%s", code, out, errOut)
+	}
+	if !strings.Contains(out, "cuse/cuse.go:3:8: could not import example.com/dep/cg (-: # example.com/dep/cg") || !strings.Contains(out, "vxc_missing_header.h") {
+		t.Errorf("compiler output not nested:\n%s", out)
+	}
+	if strings.Contains(out, "invalid type") || strings.Contains(out, "Missing") {
+		t.Errorf("a follow-on or unrelated finding leaked:\n%s", out)
+	}
+}
+
+func TestOnlyOneBrokenPackageIsReportedWhenSeveralFailToTypeCheck(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod": "module example.com/m\n\ngo 1.22\n",
+		"a/a.go": "package a\n\nvar _ = undefinedA\n",
+		"b/b.go": "package b\n\nvar _ = undefinedB\n\nfunc Padding() int { return 1 }\n",
+		"c/c.go": "package c\n\nvar _ = undefinedC\n\nfunc Padding() int { return 1 }\n",
+	})
+	code, out, errOut := runIllTyped(t, dir)
+	if code != 1 {
+		t.Fatalf("exit %d, want 1\n%s\n%s", code, out, errOut)
+	}
+	if n := strings.Count(out, "undefined: undefined"); n != 1 {
+		t.Errorf("want one package reported, got %d:\n%s", n, out)
 	}
 }

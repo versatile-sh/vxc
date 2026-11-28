@@ -291,18 +291,37 @@ func peerTypecheck(root, modRoot, base string, patterns, tags []string, typed bo
 		}
 		return file
 	}
-	var issues []port.Finding
 	units := typecheckUnits(out)
-	for _, u := range units {
-		issues = append(issues, u.issues(name, typed, found)...)
-	}
-	var logged []string
+	var fails *loadFailures
 	if typed {
-		fails := newLoadFailures(decodeList(out))
+		fails = newLoadFailures(decodeList(out))
+	}
+	var pick *typecheckUnit
+	var pickW int64
+	var issues []port.Finding
+	var logged []string
+	consider := func(u typecheckUnit, found []port.Finding, lines []string) {
+		w := unitWeight(u)
+		if pick == nil || w < pickW || (w == pickW && u.pkg.Dir <= pick.pkg.Dir) {
+			pick, pickW, issues, logged = &u, w, found, lines
+		}
+	}
+	for _, u := range units {
+		own := u.issues(name, typed, found)
+		if fails != nil && fails.direct(u) {
+			own = slices.DeleteFunc(own, func(f port.Finding) bool { return strings.Contains(f.Message, "invalid type") })
+		}
+		if len(own) > 0 {
+			consider(u, own, nil)
+		}
+	}
+	if fails != nil {
 		if u, ok := fails.first(units); ok {
 			more, lines := fails.report(u, name)
-			issues = append(issues, more...)
-			logged = lines
+			if pick != nil && pick.pkg.Dir == u.pkg.Dir {
+				more = append(issues, more...)
+			}
+			consider(u, more, lines)
 		}
 	}
 	return rebase(issues, base), logged, nil
@@ -369,6 +388,14 @@ func (u typecheckUnit) issues(name func(string) string, typed bool, found []port
 	add := func(file string, line, col int, msg string) {
 		out = append(out, port.Finding{Pos: token.Position{Filename: name(file), Line: line, Column: col}, Rule: typecheckRule, Message: msg})
 	}
+	if e := u.pkg.Error; e != nil {
+		msg := strings.TrimRight(e.Err, "\n")
+		if file, line, col, ok := splitPos(e.Pos); ok {
+			add(file, line, col, msg)
+		} else if strings.HasPrefix(msg, "# ") && len(u.files) > 0 {
+			add(filepath.Join(u.pkg.Dir, u.files[0]), 1, 0, e.Pos+": "+msg)
+		}
+	}
 	fset := token.NewFileSet()
 	for _, f := range u.files {
 		path := filepath.Join(u.pkg.Dir, f)
@@ -381,6 +408,11 @@ func (u typecheckUnit) issues(name func(string) string, typed bool, found []port
 	}
 	if !typed || len(out) > 0 {
 		return out
+	}
+	for _, e := range u.pkg.DepsErrors {
+		if file, line, col, ok := splitPos(e.Pos); ok && importAt(filepath.Join(u.pkg.Dir, filepath.Base(file)), line, col) != "" {
+			add(file, line, col, "could not import "+importAt(filepath.Join(u.pkg.Dir, filepath.Base(file)), line, col)+" ("+e.Pos+": "+strings.TrimRight(e.Err, "\n")+")")
+		}
 	}
 	files := map[string]bool{}
 	for _, f := range u.files {

@@ -53,11 +53,12 @@ func (f *loadFailures) broken(path string) bool {
 		return v
 	}
 	f.memo[path] = false
+	_, compiled := f.leaf[path]
 	p := f.pkgs[path]
 	if p == nil {
-		return false
+		f.memo[path] = compiled
+		return compiled
 	}
-	_, compiled := f.leaf[path]
 	bad := p.Error != nil || compiled || slices.ContainsFunc(p.Imports, f.broken)
 	f.memo[path] = bad
 	return bad
@@ -102,6 +103,9 @@ type importSpec struct {
 func (f *loadFailures) chain(path string) string {
 	p := f.pkgs[path]
 	if p == nil {
+		if out, ok := f.leaf[path]; ok {
+			return "-: " + out
+		}
 		return ""
 	}
 	if e := p.Error; e != nil {
@@ -122,7 +126,7 @@ func (f *loadFailures) chain(path string) string {
 	return ""
 }
 
-func (f *loadFailures) weight(u typecheckUnit) int64 {
+func unitWeight(u typecheckUnit) int64 {
 	var n int64
 	for _, name := range u.files {
 		if st, err := os.Stat(filepath.Join(u.pkg.Dir, name)); err == nil {
@@ -134,13 +138,13 @@ func (f *loadFailures) weight(u typecheckUnit) int64 {
 
 func (f *loadFailures) direct(u typecheckUnit) bool {
 	path, _, _ := strings.Cut(u.pkg.ImportPath, " ")
-	return u.pkg.Error != nil || len(f.bare[path]) > 0 || slices.ContainsFunc(u.pkg.Imports, func(imp string) bool {
+	return u.pkg.Error != nil && u.pkg.Error.Pos == "" && !strings.HasPrefix(u.pkg.Error.Err, "# ") || len(f.bare[path]) > 0 || slices.ContainsFunc(u.pkg.Imports, func(imp string) bool {
 		path, _, _ := strings.Cut(imp, " ")
 		return f.broken(path)
 	})
 }
 
-// first picks the one package golangci-lint reports: the smallest package with a direct failure.
+// first picks the one package golangci-lint reports among those with a direct load failure: the smallest.
 func (f *loadFailures) first(units []typecheckUnit) (typecheckUnit, bool) {
 	var best typecheckUnit
 	var bestW int64
@@ -149,7 +153,7 @@ func (f *loadFailures) first(units []typecheckUnit) (typecheckUnit, bool) {
 		if !f.direct(u) {
 			continue
 		}
-		w := f.weight(u)
+		w := unitWeight(u)
 		if !found || w < bestW || (w == bestW && u.pkg.Dir < best.pkg.Dir) {
 			best, bestW, found = u, w, true
 		}
@@ -159,11 +163,10 @@ func (f *loadFailures) first(units []typecheckUnit) (typecheckUnit, bool) {
 
 func (f *loadFailures) report(u typecheckUnit, name func(string) string) (issues []port.Finding, logged []string) {
 	if e := u.pkg.Error; e != nil {
-		msg := strings.TrimRight(e.Err, "\n")
-		if file, line, col, ok := splitPos(e.Pos); ok {
-			return []port.Finding{{Pos: token.Position{Filename: name(file), Line: line, Column: col}, Rule: typecheckRule, Message: msg}}, nil
+		if e.Pos != "" || strings.HasPrefix(e.Err, "# ") {
+			return nil, nil
 		}
-		return nil, []string{msg}
+		return nil, []string{strings.TrimRight(e.Err, "\n")}
 	}
 	if path, _, _ := strings.Cut(u.pkg.ImportPath, " "); len(f.bare[path]) > 0 {
 		return nil, f.bare[path]
