@@ -26,6 +26,7 @@ type Package struct {
 	goVersion *goversion.Version
 	typesPkg  *types.Package
 	typesInfo *types.Info
+	importer  types.Importer
 	// sortable is the set of types in the package that implement sort.Interface.
 	sortable map[string]bool
 	// main is whether this is a "main" package.
@@ -148,7 +149,7 @@ func (p *Package) TypeCheck() error {
 	config := &types.Config{
 		// By setting a no-op error reporter, the type checker does as much work as possible.
 		Error:    func(error) {},
-		Importer: sharedImporter(),
+		Importer: chainImporter{first: p.importer, then: sharedImporter()},
 	}
 	info := &types.Info{
 		Types:  map[ast.Expr]types.TypeAndValue{},
@@ -278,4 +279,15 @@ func getSortableMethodFlagForFunction(fn *ast.FuncDecl) sortableMethodsFlags {
 	default:
 		return 0
 	}
+}
+
+type chainImporter struct{ first, then types.Importer }
+
+func (c chainImporter) Import(path string) (*types.Package, error) {
+	if c.first != nil {
+		if pkg, err := c.first.Import(path); err == nil && pkg != nil {
+			return pkg, nil
+		}
+	}
+	return c.then.Import(path)
 }
