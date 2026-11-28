@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "causes.schema.json",
+  "title": "One line of accept/causes.jsonl",
+  "description": "A known cause of differences and the issue that tracks it. The report groups every difference that is not known by the first line that matches it; a difference no line matches is grouped by its class, linter and check (auto/...). A cause never changes a verdict: only known-differences.jsonl does.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "title", "issue", "path", "config", "class", "linter", "match"],
+  "properties": {
+    "id": {"type": "string", "description": "Short stable name of the cause."},
+    "title": {"type": "string", "description": "What the cause is, in one line."},
+    "issue": {"type": "string", "pattern": "/issues/[0-9]+$", "description": "Link to the issue that tracks it."},
+    "path": {"type": "string", "description": "vxc-readthrough, vxc-migrate or * for both."},
+    "config": {"type": "string", "description": "The configVersion of the repository (1, 2 or none), or *."},
+    "class": {"type": "string", "description": "The class of the difference, or *."},
+    "linter": {"type": "string", "description": "The linter of the finding, or * (formatter and exit-code differences have no linter: use *)."},
+    "match": {"type": "string", "description": "Go regular expression over the finding's message, or over the file path and detail of a formatter or exit-code difference."}
+  }
+}

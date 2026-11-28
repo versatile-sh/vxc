@@ -181,7 +181,8 @@ func TestCommittedFilesDecodeAndKnownDifferencesCompile(t *testing.T) {
 	}
 	seen := map[string]bool{}
 	for _, r := range repos {
-		if len(r.Commit) != 40 || r.License == "" || r.Why == "" || seen[r.Repo] {
+		none := r.Config == NoConfig
+		if len(r.Commit) != 40 || r.License == "" || r.Why == "" || seen[r.Repo] || none != (r.ConfigV == NoConfig) {
 			t.Fatalf("incomplete or repeated repository line: %+v", r)
 		}
 		seen[r.Repo] = true
@@ -191,6 +192,13 @@ func TestCommittedFilesDecodeAndKnownDifferencesCompile(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := compileKnown(known); err != nil {
+		t.Fatal(err)
+	}
+	causes, err := readJSONL[CauseRule](filepath.Join("..", "..", "..", "accept", "causes.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := compileCauses(causes); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -249,7 +257,7 @@ func TestSchemasDescribeEveryField(t *testing.T) {
 		schemaNames(v, described)
 	}
 	fields := map[string]bool{}
-	for _, v := range []any{Repo{}, Known{}, Side{}, Comparison{}, Summary{}} {
+	for _, v := range []any{Repo{}, Known{}, CauseRule{}, Side{}, Comparison{}, Summary{}} {
 		jsonNames(reflect.TypeOf(v), fields)
 	}
 	for f := range fields {
