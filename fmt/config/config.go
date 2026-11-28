@@ -126,9 +126,9 @@ type Config struct {
 	used       []atomic.Bool
 }
 
-// Default is the configuration without a file: gofmt with -s, generated files left alone as golangci-lint does.
+// Default is the configuration without a file: plain gofmt, without -s as golangci-lint fmt runs it with no config, generated files left alone as golangci-lint does.
 func Default() *Config {
-	c := &Config{Enable: []string{GoFmt}}
+	c := &Config{}
 	_ = c.validate()
 	return c
 }

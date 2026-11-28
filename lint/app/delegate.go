@@ -26,6 +26,7 @@ import (
 
 type delegation struct {
 	config      string
+	defaults    bool
 	linters     []string
 	formatters  []string
 	generated   string
@@ -91,7 +92,7 @@ func runDelegate(ctx context.Context, d *delegation, root string, env []string) 
 		return fail(fmt.Errorf("cannot read its version from %q", bytes.TrimSpace(out)))
 	}
 	v2 := string(m[1]) != "1"
-	cfg, err := delegateSource(ctx, bin, d.config, v2)
+	cfg, err := d.source(ctx, bin, v2)
 	if err != nil {
 		return fail(err)
 	}
@@ -152,7 +153,20 @@ func runDelegate(ctx context.Context, d *delegation, root string, env []string) 
 	return delegated{found: found}
 }
 
+func (d *delegation) source(ctx context.Context, bin string, v2 bool) (map[string]any, error) {
+	switch {
+	case !d.defaults:
+		return delegateSource(ctx, bin, d.config, v2)
+	case v2:
+		return map[string]any{"version": "2"}, nil
+	}
+	return map[string]any{}, nil
+}
+
 func pluginLinters(d *delegation) []string {
+	if d.defaults {
+		return nil
+	}
 	cfg, err := migrate.Read(d.config)
 	if err != nil {
 		return nil
