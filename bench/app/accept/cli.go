@@ -54,6 +54,7 @@ func Main(ctx context.Context, args []string, e Env) int {
 	reuse := fs.Bool("reuse", false, "reuse side outputs of an earlier run that match the current commits")
 	date := fs.String("date", "", "results folder name (default: today, UTC)")
 	only := fs.String("only", "", "comma-separated repositories to run (default: all)")
+	reuseFailed := fs.Bool("reuse-failed", false, "with -reuse, also reuse a side output whose run failed, instead of running it again")
 	if err := fs.Parse(args[1:]); err != nil {
 		return 2
 	}
@@ -62,6 +63,7 @@ func Main(ctx context.Context, args []string, e Env) int {
 		fmt.Fprintln(e.Err, "vxaccept:", err)
 		return 2
 	}
+	h.reuseFailed = *reuseFailed
 	var code int
 	switch args[0] {
 	case "side":
@@ -191,8 +193,9 @@ func (h *harness) cmdSide(ctx context.Context, args []string) (int, error) {
 
 func (h *harness) cachedSide(ctx context.Context, name string, r Repo, reuse bool) (Side, error) {
 	path := h.outPath(r.Repo, name)
+	h.begin(name, r)
 	if reuse {
-		if s, err := readSide(path); err == nil && reusable(s, r, h.goVersion(ctx, h.root)) && h.sameTools(ctx, s) {
+		if s, err := readSide(path); err == nil && reusable(s, r, h.goVersion(ctx, h.root), h.reuseFailed) && h.sameTools(ctx, s) {
 			return s, nil
 		}
 	}
@@ -204,8 +207,8 @@ func (h *harness) cachedSide(ctx context.Context, name string, r Repo, reuse boo
 	return s, writeJSON(path, s)
 }
 
-func reusable(s Side, r Repo, goVersion string) bool {
-	if s.Commit != r.Commit || s.GoVersion != goVersion || len(Failures(s)) > 0 {
+func reusable(s Side, r Repo, goVersion string, failed bool) bool {
+	if s.Commit != r.Commit || s.GoVersion != goVersion || (!failed && len(Failures(s)) > 0) {
 		return false
 	}
 	var env []string
@@ -310,6 +313,9 @@ func (h *harness) cmdOne(ctx context.Context, args []string, reuse bool, out io.
 	if err != nil {
 		return 2, err
 	}
+	if r.Exclude != "" {
+		return 2, fmt.Errorf("%s is excluded: %s", r.Repo, r.Exclude)
+	}
 	o, err := h.compareRepo(ctx, r, known, reuse)
 	if err != nil {
 		return 2, err
@@ -344,12 +350,23 @@ func (h *harness) cmdAll(ctx context.Context, date, only string, reuse bool, out
 			sel[strings.ToLower(s)] = true
 		}
 	}
+	causes, err := readJSONL[CauseRule](filepath.Join(h.root, "accept", "causes.jsonl"))
+	if err != nil {
+		return 2, err
+	}
 	var results []RepoResult
+	var cmps []Comparison
+	configs := map[string]string{}
+	excluded := []Excluded{}
 	var tools []Tool
 	goVersion := ""
 	code := 0
 	for _, r := range repos {
 		if len(sel) > 0 && !sel[strings.ToLower(r.Repo)] {
+			continue
+		}
+		if r.Exclude != "" {
+			excluded = append(excluded, Excluded{Repo: r.Repo, Stars: r.Stars, Commit: r.Commit, Reason: r.Exclude})
 			continue
 		}
 		o, err := h.compareRepo(ctx, r, known, reuse)
@@ -359,6 +376,8 @@ func (h *harness) cmdAll(ctx context.Context, date, only string, reuse bool, out
 		for _, c := range o.cmps {
 			fmt.Fprintln(out, line(c))
 			results = append(results, repoResult(r, o.base, o.sides[c.Path], c))
+			cmps = append(cmps, c)
+			configs[c.Repo] = r.ConfigV
 			code = max(code, verdictCode(c.Verdict))
 		}
 		if tools == nil {
@@ -371,15 +390,31 @@ func (h *harness) cmdAll(ctx context.Context, date, only string, reuse bool, out
 		cmdline += " -- -only " + only
 	}
 	s := summarize(date, cmdline, tools, goVersion, results)
+	s.Excluded = excluded
+	ranked, breakdowns, err := Causes(causes, cmps, configs)
+	if err != nil {
+		return 2, err
+	}
+	s.Causes = ranked
+	for i := range s.Repos {
+		s.Repos[i].Breakdown = breakdowns[breakdownKey(s.Repos[i].Repo, s.Repos[i].Path)]
+	}
 	dir := filepath.Join(h.root, "accept", "results", date)
-	if err := writeJSON(filepath.Join(dir, "summary.json"), s); err != nil {
+	b, err := json.MarshalIndent(s, "", "  ")
+	if err != nil {
 		return 2, err
 	}
 	var md bytes.Buffer
 	if err := WriteReport(&md, s); err != nil {
 		return 2, err
 	}
-	if err := os.WriteFile(filepath.Join(dir, "report.md"), md.Bytes(), 0o600); err != nil {
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		return 2, err
+	}
+	if err := os.WriteFile(filepath.Join(dir, "summary.json"), []byte(h.public(string(b))+"\n"), 0o600); err != nil {
+		return 2, err
+	}
+	if err := os.WriteFile(filepath.Join(dir, "report.md"), []byte(h.public(md.String())), 0o600); err != nil {
 		return 2, err
 	}
 	fmt.Fprintf(h.log, "vxaccept: wrote %s\n", h.public(dir))

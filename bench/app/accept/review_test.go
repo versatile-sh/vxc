@@ -137,16 +137,22 @@ func TestReuseSkipsFailedAndChangedRuns(t *testing.T) {
 	r := Repo{Commit: "c", Env: map[string]string{"GOFLAGS": "-mod=mod"}}
 	good := newSide(SideGolangci, r)
 	good.GoVersion, good.Overrides = "go1.27.3", envOverrides(r)
-	if !reusable(good, r, "go1.27.3") {
+	if !reusable(good, r, "go1.27.3", false) {
 		t.Fatal("a clean matching run was not reused")
 	}
-	if reusable(good, r, "go1.27.4") || reusable(good, Repo{Commit: "c"}, "go1.27.3") {
+	if reusable(good, r, "go1.27.4", false) || reusable(good, Repo{Commit: "c"}, "go1.27.3", false) {
 		t.Fatal("a run with another Go or env was reused")
 	}
 	bad := good
 	bad.Lint.Errors = []string{"timeout"}
-	if reusable(bad, r, "go1.27.3") {
+	if reusable(bad, r, "go1.27.3", false) {
 		t.Fatal("a failed run was reused")
+	}
+	if !reusable(bad, r, "go1.27.3", true) {
+		t.Fatal("-reuse-failed did not reuse a failed run of the same commit and tools")
+	}
+	if reusable(bad, Repo{Commit: "other", Env: r.Env}, "go1.27.3", true) {
+		t.Fatal("-reuse-failed reused a failed run of another commit")
 	}
 }
 

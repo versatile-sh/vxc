@@ -50,11 +50,14 @@ type harness struct {
 
 	golangciDir string
 	current     string
+	slug        string
 	repoEnv     map[string]string
 
 	buildOnce sync.Once
 	vxc       vxcTools
 	buildErr  error
+
+	reuseFailed bool
 }
 
 type vxcTools struct {
@@ -63,7 +66,7 @@ type vxcTools struct {
 }
 
 func (h *harness) toolEnv() []string {
-	env := []string{"GOTOOLCHAIN=local", "GOWORK=off", "GOFLAGS=", "GOOS=", "GOARCH=", "GOEXPERIMENT=", "TMPDIR=" + filepath.Join(h.cache, "tmp")}
+	env := []string{"GOTOOLCHAIN=local", "GOWORK=off", "GOFLAGS=", "GOOS=", "GOARCH=", "GOEXPERIMENT=", "TMPDIR=" + h.tmpDir()}
 	if h.current != "" {
 		env = append(env, "GOLANGCI_LINT_CACHE="+filepath.Join(h.cache, "golangci-cache", h.current))
 	}
@@ -74,6 +77,12 @@ func (h *harness) toolEnv() []string {
 		env = append(env, k+"="+h.repoEnv[k])
 	}
 	return env
+}
+
+func (h *harness) tmpDir() string {
+	dir := filepath.Join(h.cache, "tmp", h.slug)
+	_ = os.MkdirAll(dir, 0o750)
+	return dir
 }
 
 func (h *harness) public(s string) string {
@@ -243,23 +252,33 @@ func (h *harness) buildVxc(ctx context.Context) (vxcTools, error) {
 	return h.vxc, h.buildErr
 }
 
+var vxcBinaries = []string{"vxc", "vxlint", "vxfmt"}
+
 func (h *harness) build(ctx context.Context) (vxcTools, error) {
-	commit, err := h.output(ctx, h.root, "git", "rev-parse", "HEAD")
+	src := h.root
+	if v := h.getenv("ACCEPT_VXC"); v != "" {
+		src = v
+	}
+	commit, err := h.output(ctx, src, "git", "rev-parse", "HEAD")
 	if err != nil {
 		return vxcTools{}, err
 	}
-	if st, err := h.output(ctx, h.root, "git", "status", "--porcelain", "--untracked-files=no"); err == nil && st != "" {
+	dirty := false
+	if st, err := h.output(ctx, src, "git", "status", "--porcelain", "--untracked-files=no"); err == nil && st != "" {
 		commit += "-dirty"
+		dirty = true
 	}
 	bin := filepath.Join(h.cache, "bin", commit)
 	if err := os.MkdirAll(bin, 0o750); err != nil {
 		return vxcTools{}, err
 	}
-	cmd := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false", "-o", bin+string(filepath.Separator), "./cmd/vxc", "./lint/cmd/vxlint", "./fmt/cmd/vxfmt")
-	cmd.Dir = h.root
-	cmd.Env = append(cmd.Environ(), "GOTOOLCHAIN=local", "GOFLAGS=", "GOOS=", "GOARCH=", "GOEXPERIMENT=")
-	if out, err := cmd.CombinedOutput(); err != nil {
-		return vxcTools{}, fmt.Errorf("go build vxc: %w: %s", err, out)
+	if dirty || !allExist(bin, vxcBinaries) {
+		cmd := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false", "-o", bin+string(filepath.Separator), "./cmd/vxc", "./lint/cmd/vxlint", "./fmt/cmd/vxfmt")
+		cmd.Dir = src
+		cmd.Env = append(cmd.Environ(), "GOTOOLCHAIN=local", "GOFLAGS=", "GOOS=", "GOARCH=", "GOEXPERIMENT=")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			return vxcTools{}, fmt.Errorf("go build vxc: %w: %s", err, out)
+		}
 	}
 	t := vxcTools{commit: commit}
 	for _, x := range []struct {
@@ -274,6 +293,15 @@ func (h *harness) build(ctx context.Context) (vxcTools, error) {
 		*x.dst = tl
 	}
 	return t, nil
+}
+
+func allExist(dir string, names []string) bool {
+	for _, n := range names {
+		if _, err := os.Stat(filepath.Join(dir, n)); err != nil {
+			return false
+		}
+	}
+	return true
 }
 
 func (h *harness) goVersion(ctx context.Context, dir string) string {
