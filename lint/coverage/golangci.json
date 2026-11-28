@@ -1027,7 +1027,7 @@
    "uses": 409,
    "status": "hosted",
    "vxlint": "typed govet",
-   "note": "all 46 passes; the default set is golangci-lint's; per-analyzer `settings` are read through `typed-options`; appends, assign, atomic, bools, composites, deepequalerrors, defers, errorsas, hostport, httpmux, httpresponse, ifaceassert, nilfunc, reflectvaluecompare, shadow, shift, sigchanyzer, slog, sortslice, stdmethods, stringintconv, structtag, testinggoroutine, tests, timeformat, unmarshal, unusedresult and waitgroup run on vxc's own ports, `-typed-off native:<pass>` runs the hosted one"
+   "note": "all 46 passes; the default set is golangci-lint's; per-analyzer `settings` are read through `typed-options`; appends, asmdecl, assign, atomic, bools, buildtag, cgocall, composites, deepequalerrors, defers, directive, errorsas, framepointer, hostport, httpmux, httpresponse, ifaceassert, nilfunc, reflectvaluecompare, shadow, shift, sigchanyzer, slog, sortslice, stdmethods, stringintconv, structtag, testinggoroutine, tests, timeformat, unmarshal, unusedresult and waitgroup run on vxc's own ports, `-typed-off native:<pass>` runs the hosted one"
   },
   {
    "name": "grouper",

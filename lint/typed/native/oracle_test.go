@@ -282,7 +282,11 @@ func unsimplified(t *testing.T, dir string) {
 var (
 	diagNote = regexp.MustCompile("diag\\s*\\((re)?(`[^`]*`|\"(?:[^\"\\\\]|\\\\.)*\")\\)")
 	diagCall = regexp.MustCompile(`diag\s*\(`)
+	wantNote = regexp.MustCompile("//\\s*want(?:\\s+\\+([0-9]+))?((?:\\s+(?:`[^`]*`|\"(?:[^\"\\\\]|\\\\.)*\"))+)\\s*$")
+	wantPart = regexp.MustCompile("`[^`]*`|\"(?:[^\"\\\\]|\\\\.)*\"")
 )
+
+var ignoredExpectations = map[string]bool{"buildtag": true, "directive": true}
 
 type expectation struct {
 	text    string
@@ -301,14 +305,14 @@ type line struct {
 	n    int
 }
 
-func expectations(t *testing.T, dir string) map[line][]expectation {
+func expectations(t *testing.T, dir, check string) map[line][]expectation {
 	t.Helper()
 	out := map[line][]expectation{}
 	err := filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() || filepath.Ext(path) != ".go" {
 			return err
 		}
-		if built, err := build.Default.MatchFile(filepath.Dir(path), filepath.Base(path)); err != nil || !built {
+		if built, err := build.Default.MatchFile(filepath.Dir(path), filepath.Base(path)); err != nil || !built && !ignoredExpectations[check] {
 			return err
 		}
 		src, err := os.ReadFile(path)
@@ -316,6 +320,21 @@ func expectations(t *testing.T, dir string) map[line][]expectation {
 			return err
 		}
 		for i, text := range strings.Split(string(src), "\n") {
+			if m := wantNote.FindStringSubmatch(text); m != nil {
+				n := i + 1
+				if m[1] != "" {
+					offset, _ := strconv.Atoi(m[1])
+					n += offset
+				}
+				for _, part := range wantPart.FindAllString(m[2], -1) {
+					text, err := strconv.Unquote(part)
+					if err != nil {
+						t.Fatalf("%s:%d: %s: %v", path, i+1, part, err)
+					}
+					out[line{path, n}] = append(out[line{path, n}], expectation{text: text, pattern: regexp.MustCompile(text)})
+				}
+				continue
+			}
 			_, notes, found := strings.Cut(text, "//@")
 			if !found {
 				continue
@@ -346,7 +365,7 @@ func expectations(t *testing.T, dir string) map[line][]expectation {
 
 func annotated(t *testing.T, dir, check string, res typed.Result) {
 	t.Helper()
-	want := expectations(t, dir)
+	want := expectations(t, dir, check)
 	for _, f := range res.Findings {
 		if f.Rule != check || strings.HasPrefix(f.Message, check+"(related information): ") {
 			continue

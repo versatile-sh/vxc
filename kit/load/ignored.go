@@ -74,3 +74,26 @@ func (m *matcher) ignored(dir string) ([]string, bool) {
 	slices.Sort(out)
 	return out, true
 }
+
+var otherExts = []string{".c", ".cc", ".cpp", ".cxx", ".m", ".h", ".hh", ".hpp", ".hxx", ".f", ".F", ".for", ".f90", ".s", ".S", ".sx", ".swig", ".swigcxx", ".syso"}
+
+// OtherFiles returns the absolute paths of the non-Go source files in dir that the build of cfg keeps, in go list's
+// order (CFiles, CXXFiles, MFiles, HFiles, FFiles, SFiles, SwigFiles, SwigCXXFiles, SysoFiles): go/packages' OtherFiles.
+func OtherFiles(cfg Config, dir string) []string {
+	ents, err := os.ReadDir(dir)
+	if err != nil || !slices.ContainsFunc(ents, func(e os.DirEntry) bool { return !e.IsDir() && slices.Contains(otherExts, fileExt(e.Name())) }) {
+		return nil
+	}
+	ctx := buildContext(cfg)
+	bp, _ := ctx.ImportDir(dir, 0)
+	if bp == nil {
+		return nil
+	}
+	var out []string
+	for _, files := range [][]string{bp.CFiles, bp.CXXFiles, bp.MFiles, bp.HFiles, bp.FFiles, bp.SFiles, bp.SwigFiles, bp.SwigCXXFiles, bp.SysoFiles} {
+		for _, f := range files {
+			out = append(out, filepath.Join(dir, f))
+		}
+	}
+	return out
+}
