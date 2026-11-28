@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -79,7 +80,7 @@ func TestAnImportThatFailsToCompileNestsItsCompilerOutput(t *testing.T) {
 	}
 }
 
-func TestOnlyOneBrokenPackageIsReportedWhenSeveralFailToTypeCheck(t *testing.T) {
+func TestEveryBrokenPackageTiedAtTheLowestImportHeightIsReported(t *testing.T) {
 	dir := t.TempDir()
 	write(t, dir, map[string]string{
 		"go.mod": "module example.com/m\n\ngo 1.22\n",
@@ -91,8 +92,82 @@ func TestOnlyOneBrokenPackageIsReportedWhenSeveralFailToTypeCheck(t *testing.T) 
 	if code != 1 {
 		t.Fatalf("exit %d, want 1\n%s\n%s", code, out, errOut)
 	}
-	if n := strings.Count(out, "undefined: undefined"); n != 1 {
-		t.Errorf("want one package reported, got %d:\n%s", n, out)
+	if n := strings.Count(out, "undefined: undefined"); n != 3 {
+		t.Errorf("want the three tied packages reported, got %d:\n%s", n, out)
+	}
+}
+
+func TestTheBrokenPackageWithTheShortestImportChainIsReported(t *testing.T) {
+	files := map[string]string{
+		"go.mod":  "module example.com/m\n\ngo 1.22\n",
+		"p1/p.go": "package p1\n\nimport (\n\t\"example.com/m/gen/m1\"\n\t\"example.com/m/k1\"\n\t\"example.com/m/k2\"\n\t\"example.com/m/k3\"\n)\n\nvar V = m1.X + k1.K + k2.K + k3.K\n",
+		"p2/p.go": "package p2\n\nimport (\n\t\"example.com/m/gen/m2\"\n\t\"example.com/m/l1\"\n)\n\nvar V = m2.X + l1.L\n",
+		"l1/l.go": "package l1\n\nimport \"example.com/m/l2\"\n\nconst L = l2.L\n",
+		"l2/l.go": "package l2\n\nimport \"example.com/m/l3\"\n\nconst L = l3.L\n",
+		"l3/l.go": "package l3\n\nconst L = 3\n",
+		"q1/q.go": "package q1\n\nimport (\n\t\"unicode\"\n\n\t\"example.com/m/gen/n1\"\n)\n\nvar V = n1.X\n\nvar _ = unicode.IsUpper\n",
+		"q2/q.go": "package q2\n\nimport (\n\t\"io\"\n\n\t\"example.com/m/gen/n2\"\n)\n\nvar V = n2.X\n\nvar _ = io.EOF\n",
+		"k1/k.go": "package k1\n\nconst K = 1\n",
+		"k2/k.go": "package k2\n\nconst K = 2\n",
+		"k3/k.go": "package k3\n\nconst K = 3\n",
+	}
+	for name, drop := range map[string][]string{"local chain": {"q1/q.go", "q2/q.go"}, "standard library": {"p1/p.go", "p2/p.go"}} {
+		t.Run(name, func(t *testing.T) {
+			sub := t.TempDir()
+			kept := map[string]string{}
+			for k, v := range files {
+				if !slices.Contains(drop, k) {
+					kept[k] = v
+				}
+			}
+			write(t, sub, kept)
+			code, out, errOut := runIllTyped(t, sub)
+			if code != 1 {
+				t.Fatalf("exit %d, want 1\n%s\n%s", code, out, errOut)
+			}
+			want, other := "p1/p.go:4:2: could not import example.com/m/gen/m1", "p2/p.go"
+			if name == "standard library" {
+				want, other = "q1/q.go:6:2: could not import example.com/m/gen/n1", "q2/q.go"
+			}
+			if !strings.Contains(out, want) || strings.Contains(out, other) {
+				t.Errorf("want only %q:\n%s", want, out)
+			}
+		})
+	}
+}
+
+func TestEveryImportOfTiedBrokenPackagesIsReported(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod": "module example.com/m\n\ngo 1.22\n",
+		"a/a.go": "package a\n\nimport \"example.com/m/gen/api\"\n\nvar V = api.X\n",
+		"c/c.go": "package c\n\nimport \"example.com/m/gen/other\"\n\nvar V = other.X\n",
+		"e/e.go": "package e\n\nimport (\n\t\"example.com/m/gen/one\"\n\t\"example.com/m/gen/two\"\n)\n\nvar V = one.X + two.X\n",
+	})
+	code, out, errOut := runIllTyped(t, dir)
+	if code != 1 {
+		t.Fatalf("exit %d, want 1\n%s\n%s", code, out, errOut)
+	}
+	for _, want := range []string{"a/a.go:3:8: could not import example.com/m/gen/api", "c/c.go:3:8: could not import example.com/m/gen/other", "e/e.go:4:2: could not import example.com/m/gen/one", "e/e.go:5:2: could not import example.com/m/gen/two"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q:\n%s", want, out)
+		}
+	}
+}
+
+func TestAMissingImportSharedByTwoFilesIsReportedOnceAtTheFirstFile(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod": "module example.com/m\n\ngo 1.22\n",
+		"a/a.go": "package a\n\nimport \"example.com/m/gen/api\"\n\nvar V = api.X\n",
+		"a/b.go": "package a\n\nimport \"example.com/m/gen/api\"\n\nvar W = api.Y\n",
+	})
+	code, out, errOut := runIllTyped(t, dir)
+	if code != 1 {
+		t.Fatalf("exit %d, want 1\n%s\n%s", code, out, errOut)
+	}
+	if !strings.Contains(out, "a/a.go:3:8: could not import example.com/m/gen/api") || strings.Contains(out, "a/b.go") {
+		t.Errorf("want one finding at a/a.go:\n%s", out)
 	}
 }
 
