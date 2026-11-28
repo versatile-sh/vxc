@@ -96,6 +96,26 @@ func TestOnlyOneBrokenPackageIsReportedWhenSeveralFailToTypeCheck(t *testing.T) 
 	}
 }
 
+func TestAMixedPackageNameDirectoryExitsSevenWithTheLoggedError(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod":   "module example.com/m\n\ngo 1.22\n",
+		"ok/ok.go": "package ok\n\nfunc Missing() {}\n",
+		"mix/a.go": "package a\n",
+		"mix/b.go": "package b\n",
+	})
+	code, out, errOut := runIllTyped(t, dir)
+	if code != 7 {
+		t.Fatalf("exit %d, want 7\n%s\n%s", code, out, errOut)
+	}
+	if out != "" {
+		t.Errorf("stdout not empty:\n%s", out)
+	}
+	if !strings.Contains(errOut, "typechecking error: found packages a (a.go) and b (b.go) in ") {
+		t.Errorf("no logged line:\n%s", errOut)
+	}
+}
+
 func TestABrokenTestFileIsNotTypeCheckedWhenTestsAreExcluded(t *testing.T) {
 	dir := illTypedModule(t, map[string]string{
 		"gen/gen.go":    "package gen\n\nfunc G() {}\n",

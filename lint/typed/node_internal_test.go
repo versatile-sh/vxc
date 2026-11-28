@@ -41,6 +41,21 @@ func TestAModuleWithoutAGoDirectiveIsCheckedAsGo116(t *testing.T) {
 	}
 }
 
+func TestAStandardLibraryPackageIsCheckedAtTheToolchainVersion(t *testing.T) {
+	for _, tc := range []struct{ goVersion, want string }{
+		{"go1.27.3", "go1.27.3"},
+		{"go1.27.3 X:nocoverageredesign", "go1.27.3"},
+		{"devel go1.28-abc Sat", ""},
+		{"go99.1.0", ""},
+		{"", ""},
+	} {
+		n := &node{g: &graph{env: Env{GoVersion: tc.goVersion}}, pkg: &Package{Standard: true}}
+		if got := n.goVersion(); got != tc.want {
+			t.Errorf("goVersion with GOVERSION %q = %q, want %q", tc.goVersion, got, tc.want)
+		}
+	}
+}
+
 func TestRelatedFindingsAreKeptPerMainAndDroppedWithADuplicateMain(t *testing.T) {
 	at := func(line int, msg string) finding {
 		return finding{File: "a.go", Line: line, Col: 1, Rule: "SA5011", Message: msg}

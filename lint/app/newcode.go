@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"flag"
+	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 
@@ -121,4 +123,16 @@ func (c newCode) findings(fs []port.Finding) []port.Finding {
 		}
 	}
 	return kept
+}
+
+func (n *newCodeFlags) scope(cfg *rules.Config, errOut io.Writer) (newCode, error) {
+	fromConfig := !n.active()
+	n.fromConfig(cfg)
+	fromConfig = fromConfig && n.active()
+	scope, err := n.load(context.Background())
+	if err != nil && fromConfig {
+		fmt.Fprintf(errOut, "level=warning msg=\"Can't process result by diff processor: %v\"\n", err)
+		return newCode{}, nil
+	}
+	return scope, err
 }

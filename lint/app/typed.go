@@ -259,14 +259,20 @@ func absDir(name string) string {
 
 const typecheckRule = "typecheck"
 
-func peerTypecheck(root, modRoot, base string, patterns, tags []string, typed, noTests bool, found []port.Finding) ([]port.Finding, []string, error) {
-	args := []string{"list", "-e", "-json=Dir,ImportPath,ForTest,GoFiles,CgoFiles,TestGoFiles,XTestGoFiles,Imports,Error,DepsErrors"}
+const listFields = "-json=Dir,ImportPath,ForTest,GoFiles,CgoFiles,TestGoFiles,XTestGoFiles,Imports,EmbedFiles,Error,DepsErrors"
+
+func goList(root, modRoot string, patterns, tags []string, export, noTests bool) (out []byte, dir string, err error) {
+	args := []string{"list", "-e", listFields}
 	if !noTests {
 		args = append(args, "-test")
 	}
-	if typed {
+	if export {
 		args = append(args, "-export")
 	}
+	return goOutput(root, modRoot, args, patterns, tags)
+}
+
+func goOutput(root, modRoot string, args, patterns, tags []string) ([]byte, string, error) {
 	if len(tags) > 0 {
 		args = append(args, "-tags="+strings.Join(tags, ","))
 	}
@@ -276,9 +282,14 @@ func peerTypecheck(root, modRoot, base string, patterns, tags []string, typed, n
 	}
 	dir, err := filepath.Abs(cmd.Dir)
 	if err != nil {
-		return nil, nil, err
+		return nil, "", err
 	}
 	out, err := cmd.Output()
+	return out, dir, err
+}
+
+func peerTypecheck(root, modRoot, base string, patterns, tags []string, typed, noTests bool, found []port.Finding) ([]port.Finding, []string, error) {
+	out, dir, err := goList(root, modRoot, patterns, tags, typed, noTests)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -398,7 +409,7 @@ func (u typecheckUnit) issues(name func(string) string, typed bool, found []port
 		msg := strings.TrimRight(e.Err, "\n")
 		if file, line, col, ok := splitPos(e.Pos); ok {
 			add(file, line, col, msg)
-		} else if strings.HasPrefix(msg, "# ") && len(u.files) > 0 {
+		} else if len(u.files) > 0 && (!typed || strings.HasPrefix(msg, "# ")) {
 			add(filepath.Join(u.pkg.Dir, u.files[0]), 1, 0, e.Pos+": "+msg)
 		}
 	}
@@ -547,8 +558,6 @@ func unitPath(u typecheckUnit) string {
 	return path
 }
 
-// pickCandidate returns the one package golangci-lint reports: dependencies are analyzed before their importers, so a
-// failing dependency wins; the smallest package decides between the rest.
 func pickCandidate(units []typecheckUnit, cands map[string]*typecheckCandidate) ([]port.Finding, []string) {
 	byPath := map[string]typecheckUnit{}
 	for _, u := range units {
@@ -585,7 +594,7 @@ func pickCandidate(units []typecheckUnit, cands map[string]*typecheckCandidate) 
 			continue
 		}
 		w := unitWeight(c.unit)
-		if pick == nil || w < pickW || (w == pickW && c.unit.pkg.Dir < pick.unit.pkg.Dir) {
+		if pick == nil || w < pickW || (w == pickW && (c.unit.pkg.Dir < pick.unit.pkg.Dir || c.unit.pkg.Dir == pick.unit.pkg.Dir && c.unit.pkg.ImportPath < pick.unit.pkg.ImportPath)) {
 			pick, pickW = c, w
 		}
 	}
