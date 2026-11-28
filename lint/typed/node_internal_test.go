@@ -1,11 +1,16 @@
 package typed
 
 import (
+	"debug/buildinfo"
 	"fmt"
+	"os"
+	"os/exec"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/versatile-sh/vxc/kit/port"
+	"github.com/versatile-sh/vxc/lint/coverage"
 )
 
 func TestACgoFindingNamesTheSourceInThePackageDirectory(t *testing.T) {
@@ -33,7 +38,7 @@ func TestAModuleWithoutAGoDirectiveIsCheckedAsGo116(t *testing.T) {
 	}{
 		{&Module{Path: "m"}, "go1.16"},
 		{&Module{Path: "m", GoVersion: "1.22"}, "go1.22"},
-		{nil, ""},
+		{nil, peerGoVersion},
 	} {
 		if got := (&node{pkg: &Package{Module: tc.mod}}).goVersion(); got != tc.want {
 			t.Errorf("goVersion(%+v) = %q, want %q", tc.mod, got, tc.want)
@@ -41,18 +46,37 @@ func TestAModuleWithoutAGoDirectiveIsCheckedAsGo116(t *testing.T) {
 	}
 }
 
-func TestAStandardLibraryPackageIsCheckedAtTheToolchainVersion(t *testing.T) {
-	for _, tc := range []struct{ goVersion, want string }{
-		{"go1.27.3", "go1.27.3"},
-		{"go1.27.3 X:nocoverageredesign", "go1.27.3"},
-		{"devel go1.28-abc Sat", ""},
-		{"go99.1.0", ""},
-		{"", ""},
-	} {
-		n := &node{g: &graph{env: Env{GoVersion: tc.goVersion}}, pkg: &Package{Standard: true}}
-		if got := n.goVersion(); got != tc.want {
-			t.Errorf("goVersion with GOVERSION %q = %q, want %q", tc.goVersion, got, tc.want)
+func TestAStandardLibraryPackageIsCheckedAtTheGoVersionThatBuiltThePeer(t *testing.T) {
+	for _, goVersion := range []string{"go1.27.3", "go1.26.4", "devel go1.28-abc Sat", ""} {
+		n := &node{g: &graph{env: Env{GoVersion: goVersion}}, pkg: &Package{Standard: true}}
+		if got := n.goVersion(); got != peerGoVersion {
+			t.Errorf("goVersion with GOVERSION %q = %q, want %q", goVersion, got, peerGoVersion)
 		}
+	}
+}
+
+func TestThePeerGoVersionIsTheOneThatBuiltThePinnedGolangciLint(t *testing.T) {
+	inv, err := coverage.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	bin, err := exec.LookPath("golangci-lint")
+	if err != nil || testing.Short() {
+		t.Skip("golangci-lint is not installed")
+	}
+	out, err := exec.Command(bin, "--version").Output()
+	if err != nil || !strings.Contains(string(out), strings.TrimPrefix(inv.Peer, "golangci-lint ")) {
+		if os.Getenv("VX_SKIP_PEER_VERSION") != "" {
+			t.Skipf("the golangci-lint on PATH is not %s", inv.Peer)
+		}
+		t.Fatalf("the golangci-lint on PATH is not %s: run through mise, or set VX_SKIP_PEER_VERSION=1", inv.Peer)
+	}
+	info, err := buildinfo.ReadFile(bin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.GoVersion != peerGoVersion {
+		t.Errorf("%s is built with %s, peerGoVersion is %s", inv.Peer, info.GoVersion, peerGoVersion)
 	}
 }
 

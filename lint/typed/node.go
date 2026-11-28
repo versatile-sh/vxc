@@ -12,10 +12,8 @@ import (
 	"go/scanner"
 	"go/token"
 	"go/types"
-	"go/version"
 	"os"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -33,7 +31,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-const schema = "vxlint-typed-9"
+const schema = "vxlint-typed-10"
 
 type node struct {
 	g          *graph
@@ -48,16 +46,17 @@ type node struct {
 	pending    atomic.Int64
 	prio, seq  int
 
-	key       cache.Key
-	out       cache.Key
-	export    []byte
-	records   factSet
-	loaded    factSet
-	findings  []finding
-	hit       bool
-	checked   bool
-	depErrors bool
-	failed    bool
+	key        cache.Key
+	out        cache.Key
+	export     []byte
+	records    factSet
+	loaded     factSet
+	findings   []finding
+	hit        bool
+	checked    bool
+	depErrors  bool
+	failed     bool
+	uncompiled bool
 
 	analyzerErrs []error
 
@@ -231,28 +230,12 @@ func (n *node) computeKey(srcs [][]byte) cache.Key {
 func (n *node) goVersion() string {
 	m := n.pkg.Module
 	switch {
-	case n.pkg.Standard:
-		return n.toolchainVersion()
-	case m == nil:
-		return ""
+	case n.pkg.Standard || m == nil:
+		return peerGoVersion
 	case m.GoVersion == "":
 		return missingDirectiveVersion
 	}
 	return "go" + m.GoVersion
-}
-
-func (n *node) toolchainVersion() string {
-	if n.g == nil {
-		return ""
-	}
-	v, _, _ := strings.Cut(n.g.env.GoVersion, " ")
-	if !version.IsValid(v) {
-		return ""
-	}
-	if built := version.Lang(runtime.Version()); built != "" && version.Compare(version.Lang(v), built) > 0 {
-		return ""
-	}
-	return v
 }
 
 var syntaxOnly = sync.OnceValue(func() map[string]bool {
@@ -266,7 +249,10 @@ var syntaxOnly = sync.OnceValue(func() map[string]bool {
 	return set
 })
 
-const missingDirectiveVersion = "go1.16"
+const (
+	missingDirectiveVersion = "go1.16"
+	peerGoVersion           = "go1.27.0"
+)
 
 var (
 	nodeHit    = debug.NewCounter("typed.node.hit")
@@ -303,6 +289,15 @@ func (n *node) process(ctx context.Context) {
 	if hit {
 		nodeHit.Add(1)
 		return
+	}
+	if n.mode == modeFacts && n.pkg.Standard && len(n.pkg.CgoFiles) > 0 && len(n.pkg.Compiled) == 0 {
+		if n.uncompiled = !n.g.compileStd(ctx, n); !n.uncompiled {
+			if srcs, err = n.read(); err != nil {
+				n.failed = true
+				n.g.fail(n.pkg.ID, err)
+				return
+			}
+		}
 	}
 	end := nodeCheck.Start()
 	err = n.check(ctx, srcs)

@@ -178,6 +178,7 @@ type graph struct {
 	facts      []*analysis.Analyzer
 	roots      int
 	uncompiled bool
+	stdCgo     stdCgo
 	mu         sync.Mutex
 	errs       []failure
 	stats      Stats
@@ -298,6 +299,8 @@ func (g *graph) compileCgo(ctx context.Context) []error {
 			need = append(need, n)
 		case !n.pkg.Standard:
 			deps = append(deps, n)
+		case n.mode == modeFacts:
+			g.stdCgo.paths = append(g.stdCgo.paths, n.pkg.Path())
 		}
 	}
 	if len(need) == 0 && len(deps) == 0 {
@@ -343,6 +346,28 @@ func (g *graph) compileCgo(ctx context.Context) []error {
 		g.uncompiled = true
 	}
 	return errs
+}
+
+type stdCgo struct {
+	once   sync.Once
+	paths  []string
+	files  map[string][]string
+	missed atomic.Bool
+}
+
+func (g *graph) compileStd(ctx context.Context, n *node) bool {
+	c, ok := g.opts.Loader.(Compiler)
+	if !ok {
+		return true
+	}
+	s := &g.stdCgo
+	s.once.Do(func() { s.files, _ = c.Compile(ctx, g.opts.Dir, s.paths) })
+	if files := s.files[n.pkg.ID]; len(files) > 0 {
+		n.pkg.Compiled = files
+		return true
+	}
+	s.missed.Store(true)
+	return false
 }
 
 func (g *graph) contextcheckScope(pkgs []*Package) func(string) bool {
@@ -485,7 +510,7 @@ func (g *graph) result() Result {
 		}
 	}
 	slices.Sort(checked)
-	r := Result{Findings: out, Checked: checked, Errors: sorted(g.errs), Stats: g.stats, uncompiled: g.uncompiled}
+	r := Result{Findings: out, Checked: checked, Errors: sorted(g.errs), Stats: g.stats, uncompiled: g.uncompiled || g.stdCgo.missed.Load()}
 	if e := g.cacheErr.Load(); e != nil {
 		r.CacheErr = *e
 	}

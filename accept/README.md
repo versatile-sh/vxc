@@ -36,7 +36,7 @@ Each side writes the same normalized shape (`schema/side.schema.json`):
 Two settings are changed on every side so the comparison sees every finding:
 
 - golangci-lint runs with `--max-issues-per-linter=0 --max-same-issues=0`;
-- in the copy the vxc sides use, the caps in the config (`issues.*` in `.golangci.yml`, `max-*` in `vxc.yml`) are set to 0.
+- in the copy the vxc sides use, the caps in the config (`issues.*` in `.golangci.yml`, `max-*` in `vxc.yml`) are set to 0. With no config (`none`), vxlint applies the default caps of golangci-lint, so it runs with `-max-issues-per-linter=0 -max-same-issues=0`.
 
 Every such change is listed under `overrides`. When `vxc migrate` writes no caps at all, that is listed too, because golangci-lint caps at 3 and 50 by default and vxlint does not cap.
 
