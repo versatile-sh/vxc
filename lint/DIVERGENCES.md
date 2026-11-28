@@ -133,4 +133,6 @@ With a v1 config (no `version: "2"`), vxlint keeps the meaning that golangci-lin
 
 ## typecheck-package-race
 
+Status: proposed, pending a decision.
+
 When several packages fail to load, golangci-lint 2.15.0 reports the packages whose analysis fails before the first failure cancels the run: each package waits for all of its imports, and the first failing action cancels every package not yet analyzed. Which packages win that race changes from run to run (a fixture with three tied packages gave six different outputs in fifteen runs). `vxlint` reports a fixed answer: the failing packages with the lowest import height in the go/packages import graph (the longest chain of imports down to a package with none, standard library included, cycle edges dropped as go/packages drops them), and every failing package tied at that height. That is the set golangci-lint reports when the packages of one height finish together, its most frequent output on the a separate change fixtures. A golangci-lint run that lost a tie, or that let a deeper package finish first, reports a subset or a different package.
