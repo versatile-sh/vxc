@@ -194,7 +194,8 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 	shallow := !*fullParse && (cfg == nil || !cfg.FullParse)
 	led := newLedger()
 	filter, filterBodies := newFilter(cfg, chosen, *ignoreNolint, led)
-	delegated := both(startDelegate(context.Background(), deleg, root), startFormat(t.Format, deleg, root, cfg))
+	delegated := startDelegate(context.Background(), deleg, root)
+	formatted := startFormat(t.Format, deleg, root)
 	var res service.Result
 	judged := judging(cfg) && !*ignoreNolint
 	if len(chosen) > 0 || len(analyzers) == 0 || judging(cfg) {
@@ -216,6 +217,7 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 	}
 	if found == 0 && !scope.on() {
 		_, _ = delegated()
+		_, _ = formatted()
 		return fmt.Errorf("no Go files found under %s", root)
 	}
 	var typedErrs []string
@@ -246,17 +248,19 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 			fmt.Fprintf(errOut, "typed: packages=%d roots=%d checked=%d cached=%d prefiltered=%d\n", s.Packages, s.Roots, s.Checked, s.Hits, s.Prefilter)
 		}
 	}
+	formatFound, formatErr := filterFormatted(formatted, cfg, root, formatterNames(deleg), *ignoreNolint, led, errOut)
 	if !*ignoreNolint && judging(cfg) {
-		if mine := judgeNolint(led, cfg, analyzers, chosen, !unseen); len(mine) > 0 {
+		if mine := judgeNolint(led, cfg, analyzers, chosen, formatterNames(deleg), !unseen); len(mine) > 0 {
 			res.Findings = append(res.Findings, mine...)
 			port.SortFindings(res.Findings)
 		}
 	}
 	res.Findings = dropGenerated(generated, res.Findings, errOut)
 	more, err := delegated()
-	if err != nil {
+	if err = errors.Join(formatErr, err); err != nil {
 		return err
 	}
+	more = append(formatFound, more...)
 	if len(more) > 0 {
 		res.Findings = append(res.Findings, more...)
 		port.SortFindings(res.Findings)
