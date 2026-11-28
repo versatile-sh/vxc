@@ -224,7 +224,7 @@ func runWideTypecheck(in typecheckInput) (found []port.Finding, failed bool, log
 	if len(in.loadErrs) > 0 || len(dirs) == 0 {
 		patterns = []string{filepath.Join(absDir(filepath.Join(in.root, "x")), "...")}
 	}
-	issues, logged, err := peerTypecheck(in.root, in.modRoot, in.base, patterns, in.tags, typed, checks)
+	issues, logged, err := peerTypecheck(in.root, in.modRoot, in.base, patterns, in.tags, typed, in.untyped, checks)
 	if err != nil || len(issues) == 0 && len(logged) == 0 {
 		if typed || checked == 0 {
 			return in.found, false, nil
@@ -258,11 +258,17 @@ func absDir(name string) string {
 
 const typecheckRule = "typecheck"
 
-func peerTypecheck(root, modRoot, base string, patterns, tags []string, typed bool, found []port.Finding) ([]port.Finding, []string, error) {
-	args := []string{"list", "-e", "-test", "-json=Dir,ImportPath,ForTest,GoFiles,CgoFiles,TestGoFiles,XTestGoFiles,Imports,Error,DepsErrors"}
-	if typed {
+const listFields = "-json=Dir,ImportPath,ForTest,GoFiles,CgoFiles,TestGoFiles,XTestGoFiles,Imports,EmbedFiles,Error,DepsErrors"
+
+func goList(root, modRoot string, patterns, tags []string, export bool) (out []byte, dir string, err error) {
+	args := []string{"list", "-e", "-test", listFields}
+	if export {
 		args = append(args, "-export")
 	}
+	return goOutput(root, modRoot, args, patterns, tags)
+}
+
+func goOutput(root, modRoot string, args, patterns, tags []string) ([]byte, string, error) {
 	if len(tags) > 0 {
 		args = append(args, "-tags="+strings.Join(tags, ","))
 	}
@@ -272,11 +278,30 @@ func peerTypecheck(root, modRoot, base string, patterns, tags []string, typed bo
 	}
 	dir, err := filepath.Abs(cmd.Dir)
 	if err != nil {
-		return nil, nil, err
+		return nil, "", err
 	}
 	out, err := cmd.Output()
+	return out, dir, err
+}
+
+func needsExport(out []byte, root, modRoot string, patterns, tags []string) bool {
+	if slices.ContainsFunc(decodeList(out), func(p listedPackage) bool { return p.Error != nil || len(p.DepsErrors) > 0 }) {
+		return true
+	}
+	cgo, _, err := goOutput(root, modRoot, []string{"list", "-e", "-deps", "-f", "{{if and .CgoFiles (not .Standard)}}{{.ImportPath}}{{end}}"}, patterns, tags)
+	return err != nil || len(bytes.TrimSpace(cgo)) > 0
+}
+
+func peerTypecheck(root, modRoot, base string, patterns, tags []string, typed, untyped bool, found []port.Finding) ([]port.Finding, []string, error) {
+	always := typed && untyped
+	out, dir, err := goList(root, modRoot, patterns, tags, always)
 	if err != nil {
 		return nil, nil, err
+	}
+	if typed && !always && needsExport(out, root, modRoot, patterns, tags) {
+		if out, dir, err = goList(root, modRoot, patterns, tags, true); err != nil {
+			return nil, nil, err
+		}
 	}
 	absRoot, err := filepath.Abs(root)
 	if err != nil {
@@ -394,7 +419,7 @@ func (u typecheckUnit) issues(name func(string) string, typed bool, found []port
 		msg := strings.TrimRight(e.Err, "\n")
 		if file, line, col, ok := splitPos(e.Pos); ok {
 			add(file, line, col, msg)
-		} else if strings.HasPrefix(msg, "# ") && len(u.files) > 0 {
+		} else if len(u.files) > 0 && (!typed || strings.HasPrefix(msg, "# ")) {
 			add(filepath.Join(u.pkg.Dir, u.files[0]), 1, 0, e.Pos+": "+msg)
 		}
 	}
@@ -579,7 +604,7 @@ func pickCandidate(units []typecheckUnit, cands map[string]*typecheckCandidate) 
 			continue
 		}
 		w := unitWeight(c.unit)
-		if pick == nil || w < pickW || (w == pickW && c.unit.pkg.Dir < pick.unit.pkg.Dir) {
+		if pick == nil || w < pickW || (w == pickW && (c.unit.pkg.Dir < pick.unit.pkg.Dir || c.unit.pkg.Dir == pick.unit.pkg.Dir && c.unit.pkg.ImportPath < pick.unit.pkg.ImportPath)) {
 			pick, pickW = c, w
 		}
 	}

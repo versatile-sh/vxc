@@ -1,6 +1,9 @@
 package app_test
 
 import (
+	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -93,5 +96,70 @@ func TestOnlyOneBrokenPackageIsReportedWhenSeveralFailToTypeCheck(t *testing.T) 
 	}
 	if n := strings.Count(out, "undefined: undefined"); n != 1 {
 		t.Errorf("want one package reported, got %d:\n%s", n, out)
+	}
+}
+
+func TestAMixedPackageNameDirectoryExitsSevenWithTheLoggedError(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod":   "module example.com/m\n\ngo 1.22\n",
+		"ok/ok.go": "package ok\n\nfunc Missing() {}\n",
+		"mix/a.go": "package a\n",
+		"mix/b.go": "package b\n",
+	})
+	code, out, errOut := runIllTyped(t, dir)
+	if code != 7 {
+		t.Fatalf("exit %d, want 7\n%s\n%s", code, out, errOut)
+	}
+	if out != "" {
+		t.Errorf("stdout not empty:\n%s", out)
+	}
+	if !strings.Contains(errOut, "typechecking error: found packages a (a.go) and b (b.go) in ") {
+		t.Errorf("no logged line:\n%s", errOut)
+	}
+}
+
+func goListCalls(t *testing.T, dir string) []string {
+	t.Helper()
+	realGo, err := exec.LookPath("go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bin := t.TempDir()
+	logFile := filepath.Join(bin, "calls.log")
+	script := "#!/bin/sh\nprintf '%s\\n' \"$*\" >> " + logFile + "\nexec " + realGo + " \"$@\"\n"
+	if err := os.WriteFile(filepath.Join(bin, "go"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	runIllTyped(t, dir)
+	raw, _ := os.ReadFile(logFile)
+	var calls []string
+	for _, l := range strings.Split(string(raw), "\n") {
+		if strings.Contains(l, "-json=Dir,ImportPath,ForTest") {
+			calls = append(calls, l)
+		}
+	}
+	return calls
+}
+
+func TestACleanTypedRunNeverCompilesThroughGoList(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", "ok/ok.go": "package ok\n\nfunc F() int { return 1 }\n"})
+	calls := goListCalls(t, dir)
+	if len(calls) == 0 {
+		t.Fatal("peer go list never ran")
+	}
+	for _, c := range calls {
+		if strings.Contains(c, "-export") {
+			t.Errorf("clean run compiled: %s", c)
+		}
+	}
+}
+
+func TestATypedRunWithALoadErrorListsAgainWithExport(t *testing.T) {
+	calls := goListCalls(t, illTypedModule(t, nil))
+	if len(calls) < 2 || strings.Contains(calls[0], "-export") || !strings.Contains(calls[len(calls)-1], "-export") {
+		t.Errorf("want a plain listing then an -export one, got %q", calls)
 	}
 }
