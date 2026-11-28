@@ -150,6 +150,7 @@ func (g GoList) Compile(ctx context.Context, dir string, paths []string) (map[st
 }
 
 // CompileError reports the packages whose cgo preprocessing failed; Compile still returns the packages that succeeded.
+// A dependency that fails keeps the C-less fallback, an analyzed package must succeed.
 type CompileError struct{ Packages map[string]string }
 
 // Error names every package whose cgo preprocessing failed, with the first failure's text.
