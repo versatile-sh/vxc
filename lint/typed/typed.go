@@ -22,7 +22,10 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/port"
+	"github.com/versatile-sh/vxc/lint/host"
 )
+
+const contextcheckName = "contextcheck"
 
 // Levers turns each optimisation on; vxlint enables all of them, the benchmarks switch one off at a time.
 type Levers struct {
@@ -184,6 +187,7 @@ type graph struct {
 	factTypes map[string]reflect.Type
 	factsKey  string
 	plans     map[string]*runPlan
+	outScope  *runPlan
 
 	universe *Universe
 	want     *wantSet
@@ -252,11 +256,15 @@ func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
 		slices.SortFunc(n.deps, func(a, b *node) int { return strings.Compare(a.pkg.ID, b.pkg.ID) })
 		n.pending.Store(int64(len(n.deps)))
 	}
+	inScope := g.contextcheckScope(pkgs)
 	for _, n := range g.nodes {
-		if n.root {
+		switch {
+		case n.root:
 			g.plan(n)
-		} else {
+		case inScope(n.pkg.Path()):
 			n.run, n.runKey = g.facts, g.factsKey
+		default:
+			g.planOutOfScope(n)
 		}
 	}
 	if !acyclic(g.nodes) {
@@ -336,6 +344,31 @@ func (g *graph) compileCgo(ctx context.Context) []error {
 		g.uncompiled = true
 	}
 	return errs
+}
+
+func (g *graph) contextcheckScope(pkgs []*Package) func(string) bool {
+	if !slices.ContainsFunc(g.facts, func(a *analysis.Analyzer) bool { return a.Name == contextcheckName }) {
+		return func(string) bool { return true }
+	}
+	var linted []string
+	for _, p := range pkgs {
+		if !p.DepOnly {
+			linted = append(linted, p.Path())
+		}
+	}
+	return host.ContextcheckScope(linted)
+}
+
+func (g *graph) planOutOfScope(n *node) {
+	if g.outScope == nil {
+		kept := slices.DeleteFunc(slices.Clone(g.facts), func(a *analysis.Analyzer) bool { return a.Name == contextcheckName })
+		run := factAnalyzers(kept)
+		g.outScope = &runPlan{run: run, key: runKey(run, nil)}
+	}
+	n.run, n.runKey = g.outScope.run, g.outScope.key
+	if len(n.run) == 0 {
+		n.mode = modeSig
+	}
 }
 
 func (g *graph) plan(n *node) {

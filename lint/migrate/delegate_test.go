@@ -60,3 +60,17 @@ func TestDelegateConfigDropsFormattersItDoesNotDelegate(t *testing.T) {
 		t.Fatalf("formatters %+v in %s", got.Formatters, raw)
 	}
 }
+
+func TestCustomPluginsNamesTheEnabledPluginLinters(t *testing.T) {
+	v2 := map[string]any{"version": "2", "linters": map[string]any{"settings": map[string]any{"custom": map[string]any{"customlint": map[string]any{"type": "module"}}}}}
+	if got := migrate.CustomPlugins(v2, []string{"errcheck", "customlint"}); len(got) != 1 || got[0] != "customlint" {
+		t.Fatalf("v2: %v", got)
+	}
+	v1 := map[string]any{"linters-settings": map[string]any{"custom": map[string]any{"mylint": map[string]any{"path": "x.so"}}}}
+	if got := migrate.CustomPlugins(v1, []string{"mylint"}); len(got) != 1 {
+		t.Fatalf("v1: %v", got)
+	}
+	if got := migrate.CustomPlugins(v2, []string{"errcheck"}); len(got) != 0 {
+		t.Fatalf("a declared but not enabled plugin is not reported: %v", got)
+	}
+}
