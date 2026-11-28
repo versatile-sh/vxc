@@ -16,13 +16,13 @@ import (
 type loadFailures struct {
 	pkgs map[string]*listedPackage
 	leaf map[string]string
-	bare map[string][]string
+	bare map[string][]bareError
 	memo map[string]bool
 	cwd  string
 }
 
 func newLoadFailures(all []listedPackage) *loadFailures {
-	f := &loadFailures{pkgs: map[string]*listedPackage{}, leaf: map[string]string{}, bare: map[string][]string{}, memo: map[string]bool{}}
+	f := &loadFailures{pkgs: map[string]*listedPackage{}, leaf: map[string]string{}, bare: map[string][]bareError{}, memo: map[string]bool{}}
 	f.cwd, _ = os.Getwd()
 	for i := range all {
 		p := &all[i]
@@ -32,8 +32,9 @@ func newLoadFailures(all []listedPackage) *loadFailures {
 		for _, e := range p.DepsErrors {
 			if e.Pos == "" && !strings.HasPrefix(e.Err, "# ") && len(e.ImportStack) >= 2 {
 				importer, _, _ := strings.Cut(e.ImportStack[len(e.ImportStack)-2], " ")
-				if msg := strings.TrimRight(e.Err, "\n"); !slices.Contains(f.bare[importer], msg) {
-					f.bare[importer] = append(f.bare[importer], msg)
+				imported, _, _ := strings.Cut(e.ImportStack[len(e.ImportStack)-1], " ")
+				if b := (bareError{imported, strings.TrimRight(e.Err, "\n")}); !slices.Contains(f.bare[importer], b) {
+					f.bare[importer] = append(f.bare[importer], b)
 				}
 			}
 			if e.Pos != "" || !strings.HasPrefix(e.Err, "# ") {
@@ -71,6 +72,18 @@ func (f *loadFailures) display(abs string) string {
 		}
 	}
 	return abs
+}
+
+type bareError struct {
+	imported, msg string
+}
+
+func (f *loadFailures) relative(msg string) string {
+	head, abs, ok := strings.Cut(msg, " in /")
+	if !ok {
+		return msg
+	}
+	return head + " in " + f.display("/"+abs)
 }
 
 func (f *loadFailures) importSpecs(dir string, files []string) []importSpec {
@@ -144,23 +157,6 @@ func (f *loadFailures) direct(u typecheckUnit) bool {
 	})
 }
 
-// first picks the one package golangci-lint reports among those with a direct load failure: the smallest.
-func (f *loadFailures) first(units []typecheckUnit) (typecheckUnit, bool) {
-	var best typecheckUnit
-	var bestW int64
-	found := false
-	for _, u := range units {
-		if !f.direct(u) {
-			continue
-		}
-		w := unitWeight(u)
-		if !found || w < bestW || (w == bestW && u.pkg.Dir < best.pkg.Dir) {
-			best, bestW, found = u, w, true
-		}
-	}
-	return best, found
-}
-
 func (f *loadFailures) report(u typecheckUnit, name func(string) string) (issues []port.Finding, logged []string) {
 	if e := u.pkg.Error; e != nil {
 		if e.Pos != "" || strings.HasPrefix(e.Err, "# ") {
@@ -168,10 +164,18 @@ func (f *loadFailures) report(u typecheckUnit, name func(string) string) (issues
 		}
 		return nil, []string{strings.TrimRight(e.Err, "\n")}
 	}
-	if path, _, _ := strings.Cut(u.pkg.ImportPath, " "); len(f.bare[path]) > 0 {
-		return nil, f.bare[path]
+	specs := f.importSpecs(u.pkg.Dir, u.files)
+	path, _, _ := strings.Cut(u.pkg.ImportPath, " ")
+	for _, b := range f.bare[path] {
+		at := slices.IndexFunc(specs, func(s importSpec) bool { return s.path == b.imported })
+		if at < 0 {
+			logged = append(logged, b.msg)
+			continue
+		}
+		s := specs[at]
+		issues = append(issues, port.Finding{Pos: token.Position{Filename: name(s.file), Line: s.line, Column: s.col}, Rule: typecheckRule, Message: "could not import " + s.path + " (-: " + f.relative(b.msg) + ")"})
 	}
-	for _, s := range f.importSpecs(u.pkg.Dir, u.files) {
+	for _, s := range specs {
 		if f.broken(s.path) {
 			issues = append(issues, port.Finding{Pos: token.Position{Filename: name(s.file), Line: s.line, Column: s.col}, Rule: typecheckRule, Message: "could not import " + s.path + " (" + f.chain(s.path) + ")"})
 		}

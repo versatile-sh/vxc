@@ -296,34 +296,36 @@ func peerTypecheck(root, modRoot, base string, patterns, tags []string, typed bo
 	if typed {
 		fails = newLoadFailures(decodeList(out))
 	}
-	var pick *typecheckUnit
-	var pickW int64
-	var issues []port.Finding
-	var logged []string
-	consider := func(u typecheckUnit, found []port.Finding, lines []string) {
-		w := unitWeight(u)
-		if pick == nil || w < pickW || (w == pickW && u.pkg.Dir <= pick.pkg.Dir) {
-			pick, pickW, issues, logged = &u, w, found, lines
+	cands := map[string]*typecheckCandidate{}
+	candidate := func(u typecheckUnit, found []port.Finding, lines []string) {
+		if len(found)+len(lines) == 0 {
+			return
 		}
+		c := cands[u.pkg.ImportPath]
+		if c == nil {
+			c = &typecheckCandidate{unit: u}
+			cands[u.pkg.ImportPath] = c
+		}
+		prior := len(c.issues)
+		for _, f := range found {
+			if !slices.ContainsFunc(c.issues[:prior], func(i port.Finding) bool { return i.Pos == f.Pos && i.Message == f.Message }) {
+				c.issues = append(c.issues, f)
+			}
+		}
+		c.logged = append(c.logged, lines...)
 	}
 	for _, u := range units {
 		own := u.issues(name, typed, found)
 		if fails != nil && fails.direct(u) {
 			own = slices.DeleteFunc(own, func(f port.Finding) bool { return strings.Contains(f.Message, "invalid type") })
 		}
-		if len(own) > 0 {
-			consider(u, own, nil)
-		}
-	}
-	if fails != nil {
-		if u, ok := fails.first(units); ok {
+		candidate(u, own, nil)
+		if fails != nil && fails.direct(u) {
 			more, lines := fails.report(u, name)
-			if pick != nil && pick.pkg.Dir == u.pkg.Dir {
-				more = append(issues, more...)
-			}
-			consider(u, more, lines)
+			candidate(u, more, lines)
 		}
 	}
+	issues, logged := pickCandidate(units, cands)
 	return rebase(issues, base), logged, nil
 }
 
@@ -528,4 +530,63 @@ func peerTypedLinters(linters []string) bool {
 		}
 	}
 	return false
+}
+
+type typecheckCandidate struct {
+	unit   typecheckUnit
+	issues []port.Finding
+	logged []string
+}
+
+func unitPath(u typecheckUnit) string {
+	path, _, _ := strings.Cut(u.pkg.ImportPath, " ")
+	return path
+}
+
+// pickCandidate returns the one package golangci-lint reports: dependencies are analyzed before their importers, so a
+// failing dependency wins; the smallest package decides between the rest.
+func pickCandidate(units []typecheckUnit, cands map[string]*typecheckCandidate) ([]port.Finding, []string) {
+	byPath := map[string]typecheckUnit{}
+	for _, u := range units {
+		byPath[unitPath(u)] = u
+	}
+	failing := map[string]bool{}
+	for _, c := range cands {
+		failing[unitPath(c.unit)] = true
+	}
+	reaches := func(start typecheckUnit) bool {
+		seen := map[string]bool{unitPath(start): true}
+		stack := []string{unitPath(start)}
+		for len(stack) > 0 {
+			cur := stack[len(stack)-1]
+			stack = stack[:len(stack)-1]
+			for _, imp := range byPath[cur].pkg.Imports {
+				imp, _, _ = strings.Cut(imp, " ")
+				if seen[imp] {
+					continue
+				}
+				seen[imp] = true
+				if failing[imp] {
+					return true
+				}
+				stack = append(stack, imp)
+			}
+		}
+		return false
+	}
+	var pick *typecheckCandidate
+	var pickW int64
+	for _, c := range cands {
+		if reaches(c.unit) {
+			continue
+		}
+		w := unitWeight(c.unit)
+		if pick == nil || w < pickW || (w == pickW && c.unit.pkg.Dir < pick.unit.pkg.Dir) {
+			pick, pickW = c, w
+		}
+	}
+	if pick == nil {
+		return nil, nil
+	}
+	return pick.issues, pick.logged
 }

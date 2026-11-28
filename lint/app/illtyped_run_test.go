@@ -37,27 +37,24 @@ func TestAnIllTypedPackageSilencesEveryOtherFindingInTheRun(t *testing.T) {
 	if code != 1 {
 		t.Fatalf("exit %d, want 1\n%s\n%s", code, out, errOut)
 	}
-	if !strings.Contains(out, "user/use.go:3:8: could not import example.com/m/gen (gen/gen.go:5:12: pattern dist: no matching files found)") {
+	if !strings.Contains(out, "gen/gen.go:5:12: pattern dist: no matching files found") {
 		t.Errorf("no typecheck line:\n%s", out)
 	}
 	if strings.Contains(out, "Missing") {
 		t.Errorf("a finding of a well-typed package survived:\n%s", out)
 	}
-	if strings.Count(out, "could not import") != 1 {
-		t.Errorf("want one typecheck line:\n%s", out)
+	if strings.Contains(out, "could not import") {
+		t.Errorf("the importer was reported before its failing dependency:\n%s", out)
 	}
 }
 
-func TestAPackageThatCannotBeLoadedWithoutAPositionExitsLikeALoggedError(t *testing.T) {
+func TestAnImportWithoutGoFilesIsReportedAtTheImporter(t *testing.T) {
 	code, out, errOut := runIllTyped(t, illTypedModule(t, map[string]string{"nogo/x.go": "//go:build ignore\n\npackage nogo\n", "nogo/use/use.go": "package use\n\nimport _ \"example.com/m/nogo\"\n"}))
-	if code != 7 {
-		t.Fatalf("exit %d, want 7\n%s\n%s", code, out, errOut)
+	if code != 1 {
+		t.Fatalf("exit %d, want 1\n%s\n%s", code, out, errOut)
 	}
-	if strings.TrimSpace(out) != "" {
-		t.Errorf("findings were printed:\n%s", out)
-	}
-	if !strings.Contains(errOut, "typechecking error: build constraints exclude all Go files in") {
-		t.Errorf("error not logged:\n%s", errOut)
+	if !strings.Contains(out, "nogo/use/use.go:3:10: could not import example.com/m/nogo (-: build constraints exclude all Go files in nogo)") {
+		t.Errorf("importer line missing:\n%s", out)
 	}
 }
 
