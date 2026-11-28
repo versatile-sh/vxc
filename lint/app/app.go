@@ -248,10 +248,7 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 			fmt.Fprintf(errOut, "typed: packages=%d roots=%d checked=%d cached=%d prefiltered=%d\n", s.Packages, s.Roots, s.Checked, s.Hits, s.Prefilter)
 		}
 	}
-	formatFound, err := filterFormatted(formatted, cfg, root, formatterNames(deleg), *ignoreNolint, led, errOut)
-	if err != nil {
-		return err
-	}
+	formatFound, formatErr := filterFormatted(formatted, cfg, root, formatterNames(deleg), *ignoreNolint, led, errOut)
 	if !*ignoreNolint && judging(cfg) {
 		if mine := judgeNolint(led, cfg, analyzers, chosen, formatterNames(deleg), !unseen); len(mine) > 0 {
 			res.Findings = append(res.Findings, mine...)
@@ -260,7 +257,7 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 	}
 	res.Findings = dropGenerated(generated, res.Findings, errOut)
 	more, err := delegated()
-	if err != nil {
+	if err = errors.Join(formatErr, err); err != nil {
 		return err
 	}
 	more = append(formatFound, more...)

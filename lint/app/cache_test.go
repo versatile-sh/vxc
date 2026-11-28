@@ -81,7 +81,7 @@ func TestConfigChangesReLintOnlyTheFilesTheyTouch(t *testing.T) {
 }
 
 func TestCacheCommand(t *testing.T) {
-	dir := fixture(t, map[string]string{"m.go": missing})
+	dir := fixture(t, map[string]string{"m.go": missing, ".vxlint.yml": "rules: {}\n"})
 	cachedRun(t, dir)
 	out, _, err := lint("cache", "stats")
 	if err != nil || !regexp.MustCompile(`lint: entries=0 indexes=[1-9]`).MatchString(out) || !strings.Contains(out, "typed: entries=0 bytes=0") {
@@ -118,7 +118,7 @@ func TestCacheCommand(t *testing.T) {
 }
 
 func TestCacheDirAndNoCacheGovernBothTiers(t *testing.T) {
-	dir := fixture(t, map[string]string{"m.go": missing})
+	dir := fixture(t, map[string]string{"m.go": missing, ".vxlint.yml": "rules: {}\n"})
 	root := t.TempDir()
 	if _, errOut, _ := lint("-cache-dir", root, dir); !strings.Contains(errOut, "cached=0") {
 		t.Fatalf("first run: %s", errOut)
