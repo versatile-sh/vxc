@@ -41,7 +41,7 @@ func TestAModuleWithoutAGoDirectiveIsCheckedAsGo116(t *testing.T) {
 	}
 }
 
-func TestAPackageWithoutAModuleIsCheckedAtTheToolchainVersion(t *testing.T) {
+func TestAStandardLibraryPackageIsCheckedAtTheToolchainVersion(t *testing.T) {
 	for _, tc := range []struct{ goVersion, want string }{
 		{"go1.27.3", "go1.27.3"},
 		{"go1.27.3 X:nocoverageredesign", "go1.27.3"},
@@ -49,7 +49,7 @@ func TestAPackageWithoutAModuleIsCheckedAtTheToolchainVersion(t *testing.T) {
 		{"go99.1.0", ""},
 		{"", ""},
 	} {
-		n := &node{g: &graph{env: Env{GoVersion: tc.goVersion}}, pkg: &Package{}}
+		n := &node{g: &graph{env: Env{GoVersion: tc.goVersion}}, pkg: &Package{Standard: true}}
 		if got := n.goVersion(); got != tc.want {
 			t.Errorf("goVersion with GOVERSION %q = %q, want %q", tc.goVersion, got, tc.want)
 		}

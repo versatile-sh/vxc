@@ -231,8 +231,10 @@ func (n *node) computeKey(srcs [][]byte) cache.Key {
 func (n *node) goVersion() string {
 	m := n.pkg.Module
 	switch {
-	case n.pkg.Standard || m == nil:
+	case n.pkg.Standard:
 		return n.toolchainVersion()
+	case m == nil:
+		return ""
 	case m.GoVersion == "":
 		return missingDirectiveVersion
 	}
