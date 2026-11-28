@@ -284,7 +284,6 @@ func goOutput(root, modRoot string, args, patterns, tags []string) ([]byte, stri
 	return out, dir, err
 }
 
-
 func peerTypecheck(root, modRoot, base string, patterns, tags []string, typed bool, found []port.Finding) ([]port.Finding, []string, error) {
 	out, dir, err := goList(root, modRoot, patterns, tags, typed)
 	if err != nil {
