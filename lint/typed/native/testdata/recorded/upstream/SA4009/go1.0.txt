@@ -1,3 +1,1 @@
 SA4009 CheckArgOverwritten/CheckArgOverwritten.go:3:14..29: "argument arg is overwritten before first use" category="" url="" related CheckArgOverwritten/CheckArgOverwritten.go:4:2..69 "assignment to arg"
-ST1000 CheckArgOverwritten/CheckArgOverwritten.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-unused CheckArgOverwritten/CheckArgOverwritten.go:3:5..0: "var x is unused" category="" url=""

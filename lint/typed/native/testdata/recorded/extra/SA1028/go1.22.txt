@@ -11,23 +11,3 @@ SA1028 shapes/shapes.go:23:19..398: "sort.Slice must only be called on slices, w
 SA1028 shapes/shapes.go:24:22..427: "sort.SliceStable must only be called on slices, was called on [3]int" category="" url=""
 SA1028 shapes/shapes.go:26:14..458: "sort.Slice must only be called on slices, was called on map[int]int" category="" url=""
 SA1028 shapes/shapes.go:34:13..584: "sort.Slice must only be called on slices, was called on map[int]int" category="" url=""
-ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-sortslice shapes/shapes.go:12:2..146: "sort.Slice's argument must be a slice; is called with untyped nil" category="" url=""
-sortslice shapes/shapes.go:13:2..166: "sort.Slice's argument must be a slice; is called with example.com/shapes.ar" category="" url="" fix "Get a slice of the full array" [shapes/shapes.go:13:13..160 -> "a[:]"]
-sortslice shapes/shapes.go:14:2..187: "sort.Slice's argument must be a slice; is called with *example.com/shapes.ar" category="" url=""
-sortslice shapes/shapes.go:15:2..207: "sort.Slice's argument must be a slice; is called with *[]int" category="" url="" fix "Dereference the pointer to the slice" [shapes/shapes.go:15:13..201 -> "*p"]
-sortslice shapes/shapes.go:18:2..267: "sort.Slice's argument must be a slice; is called with map[int]int" category="" url=""
-sortslice shapes/shapes.go:19:2..287: "sort.Slice's argument must be a slice; is called with int" category="" url=""
-sortslice shapes/shapes.go:20:2..315: "sort.SliceStable's argument must be a slice; is called with string" category="" url=""
-sortslice shapes/shapes.go:21:2..343: "sort.SliceIsSorted's argument must be a slice; is called with example.com/shapes.ar" category="" url="" fix "Get a slice of the full array" [shapes/shapes.go:21:21..337 -> "a[:]"]
-sortslice shapes/shapes.go:23:8..404: "sort.Slice's argument must be a slice; is called with map[int]int" category="" url=""
-sortslice shapes/shapes.go:24:5..433: "sort.SliceStable's argument must be a slice; is called with example.com/shapes.ar" category="" url="" fix "Get a slice of the full array" [shapes/shapes.go:24:22..427 -> "a[:]"]
-sortslice shapes/shapes.go:26:3..464: "sort.Slice's argument must be a slice; is called with map[int]int" category="" url=""
-sortslice shapes/shapes.go:34:2..590: "sort.Slice's argument must be a slice; is called with map[int]int" category="" url=""
-unused shapes/shapes.go:11:6..0: "func shapes is unused" category="" url=""
-unused shapes/shapes.go:32:6..0: "func generic is unused" category="" url=""
-unused shapes/shapes.go:7:6..0: "type sl is unused" category="" url=""
-unused shapes/shapes.go:9:6..0: "type ar is unused" category="" url=""
-varnamelen shapes/shapes.go:11:13..0: "parameter name 'a' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:11:36..0: "parameter name 's' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:11:42..0: "parameter name 'm' is too short for the scope of its usage" category="" url=""

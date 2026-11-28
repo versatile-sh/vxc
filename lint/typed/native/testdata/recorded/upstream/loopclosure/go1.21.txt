@@ -1,8 +1,3 @@
-ST1000 a/a.go:8:1..292: "at least one file in a package should have a package comment" category="" url=""
-ST1000 a/b.go:5:1..176: "at least one file in a package should have a package comment" category="" url=""
-ST1000 subtests/subtest.go:9:1..345: "at least one file in a package should have a package comment" category="" url=""
-ST1000 typeparams/typeparams.go:10:1..328: "at least one file in a package should have a package comment" category="" url=""
-fieldalignment a/a.go:102:12..2304: "cons has 16 leading bytes of pointer data but optimal value is 8" category="" url="" fix "Rearrange fields" [a/a.go:102:12..2331 -> "struct {\n\tcdr *cons\n\tcar int\n}"]
 loopclosure a/a.go:109:10..2410: "loop variable p captured by func literal" category="" url=""
 loopclosure a/a.go:121:12..2657: "loop variable i captured by func literal" category="" url=""
 loopclosure a/a.go:125:12..2771: "loop variable i captured by func literal" category="" url=""
@@ -47,33 +42,3 @@ loopclosure typeparams/typeparams.go:22:6..479: "loop variable i captured by fun
 loopclosure typeparams/typeparams.go:23:6..542: "loop variable v captured by func literal" category="" url=""
 loopclosure typeparams/typeparams.go:56:10..1178: "loop variable i captured by func literal" category="" url=""
 loopclosure typeparams/typeparams.go:57:10..1245: "loop variable v captured by func literal" category="" url=""
-nilness a/a.go:188:20..0: "range of nil slice" category="nilderef" url=""
-nilness a/a.go:196:20..0: "range of nil slice" category="nilderef" url=""
-nilness a/a.go:20:20..0: "range of nil slice" category="nilderef" url=""
-nilness a/a.go:212:20..0: "range of nil slice" category="nilderef" url=""
-nilness a/a.go:231:23..0: "range of nil slice" category="nilderef" url=""
-nilness a/a.go:26:20..0: "range of nil slice" category="nilderef" url=""
-nilness a/a.go:37:20..0: "range of nil slice" category="nilderef" url=""
-nilness a/a.go:42:20..0: "range of nil slice" category="nilderef" url=""
-nilness a/a.go:48:20..0: "range of nil slice" category="nilderef" url=""
-nilness a/a.go:53:20..0: "range of nil slice" category="nilderef" url=""
-nilness a/a.go:76:22..0: "range of nil slice" category="nilderef" url=""
-nilness a/a.go:84:20..0: "range of nil slice" category="nilderef" url=""
-nilness typeparams/typeparams.go:20:20..0: "range of nil slice" category="nilderef" url=""
-nilness typeparams/typeparams.go:30:20..0: "range of nil slice" category="nilderef" url=""
-nilness typeparams/typeparams.go:53:20..0: "range of nil slice" category="nilderef" url=""
-nlreturn a/a.go:192:4..0: "return with no blank line before" category="" url="" fix "" [a/a.go:192:4..4335 -> "\n"]
-nlreturn a/a.go:200:5..0: "return with no blank line before" category="" url="" fix "" [a/a.go:200:5..4486 -> "\n"]
-nlreturn a/a.go:205:5..0: "return with no blank line before" category="" url="" fix "" [a/a.go:205:5..4609 -> "\n"]
-nlreturn a/a.go:216:4..0: "return with no blank line before" category="" url="" fix "" [a/a.go:216:4..4763 -> "\n"]
-nlreturn typeparams/typeparams.go:35:4..0: "return with no blank line before" category="" url="" fix "" [typeparams/typeparams.go:35:4..818 -> "\n"]
-nlreturn typeparams/typeparams.go:58:4..0: "return with no blank line before" category="" url="" fix "" [typeparams/typeparams.go:58:4..1305 -> "\n"]
-varnamelen a/a.go:117:6..0: "variable name 'i' is too short for the scope of its usage" category="" url=""
-varnamelen a/a.go:136:6..0: "variable name 'i' is too short for the scope of its usage" category="" url=""
-varnamelen a/a.go:137:7..0: "variable name 'j' is too short for the scope of its usage" category="" url=""
-varnamelen a/a.go:16:5..0: "variable name 'A' is too short for the scope of its usage" category="" url=""
-varnamelen a/a.go:185:6..0: "variable name 's' is too short for the scope of its usage" category="" url=""
-varnamelen a/a.go:187:2..0: "variable name 'g' is too short for the scope of its usage" category="" url=""
-varnamelen a/a.go:196:6..0: "variable name 'v' is too short for the scope of its usage" category="" url=""
-varnamelen a/a.go:19:6..0: "variable name 's' is too short for the scope of its usage" category="" url=""
-varnamelen subtests/subtest.go:28:6..0: "variable name 'i' is too short for the scope of its usage" category="" url=""

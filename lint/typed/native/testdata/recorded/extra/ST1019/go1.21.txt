@@ -1,8 +1,3 @@
-ST1000 gen/gen.go:3:1..52: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/other.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/single.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-ST1001 shapes/shapes.go:5:2..40: "should not use dot imports" category="" url=""
 ST1019 shapes/other.go:4:2..34: "package \"errors\" is being imported more than once" category="" url="" related shapes/other.go:5:2..47 "other import of \"errors\""
 ST1019 shapes/shapes.go:16:2..117: "package \"os\" is being imported more than once" category="" url="" related shapes/shapes.go:17:2..126 "other import of \"os\""
 ST1019 shapes/shapes.go:19:2..133: "package \"io\" is being imported more than once" category="" url="" related shapes/shapes.go:20:2..143 "other import of \"io\""

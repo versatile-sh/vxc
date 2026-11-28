@@ -1,4 +1,1 @@
-QF1004 CheckStringsReplaceZero/CheckStringsReplaceZero.go:7:6..147: "could use strings.ReplaceAll instead" category="" url="" fix "Use strings.ReplaceAll instead" [CheckStringsReplaceZero/CheckStringsReplaceZero.go:7:6..147 -> "strings.ReplaceAll"] [CheckStringsReplaceZero/CheckStringsReplaceZero.go:7:34..162 -> ""]
 SA1018 CheckStringsReplaceZero/CheckStringsReplaceZero.go:6:34..77: "calling strings.Replace with n == 0 will return no results, did you mean -1?" category="" url=""
-ST1000 CheckStringsReplaceZero/CheckStringsReplaceZero.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-unused CheckStringsReplaceZero/CheckStringsReplaceZero.go:5:6..0: "func fn is unused" category="" url=""

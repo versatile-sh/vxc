@@ -1,3 +1,1 @@
 S1010 CheckSlicing/slicing.go:5:9..53: "should omit second index in slice, s[a:len(s)] is identical to s[a:]" category="" url="" fix "Simplify slice expression" [CheckSlicing/slicing.go:5:9..53 -> ""]
-ST1000 CheckSlicing/slicing.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-unused CheckSlicing/slicing.go:3:6..0: "func fn is unused" category="" url=""

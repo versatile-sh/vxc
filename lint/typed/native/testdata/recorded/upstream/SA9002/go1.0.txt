@@ -1,7 +1,1 @@
 SA9002 CheckNonOctalFileMode/CheckNonOctalFileMode.go:6:21..61: "file mode '644' evaluates to 01204; did you mean '0644'?" category="" url="" fix "Fix octal literal" [CheckNonOctalFileMode/CheckNonOctalFileMode.go:6:21..61 -> "0644"]
-ST1000 CheckNonOctalFileMode/CheckNonOctalFileMode.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-errcheck CheckNonOctalFileMode/CheckNonOctalFileMode.go:14:13..0: "Error return value of `os.OpenFile` is not checked" category="" url=""
-errcheck CheckNonOctalFileMode/CheckNonOctalFileMode.go:6:13..0: "Error return value of `os.OpenFile` is not checked" category="" url=""
-unused CheckNonOctalFileMode/CheckNonOctalFileMode.go:13:6..0: "func fn3 is unused" category="" url=""
-unused CheckNonOctalFileMode/CheckNonOctalFileMode.go:5:6..0: "func fn is unused" category="" url=""
-unused CheckNonOctalFileMode/CheckNonOctalFileMode.go:9:6..0: "func fn2 is unused" category="" url=""

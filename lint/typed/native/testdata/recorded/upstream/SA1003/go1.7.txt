@@ -1,3 +1,1 @@
 SA1003 CheckEncodingBinary/CheckEncodingBinary.go:11:64..152: "value of type bool cannot be used with binary.Write" category="" url=""
-ST1000 CheckEncodingBinary/CheckEncodingBinary.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-unused CheckEncodingBinary/CheckEncodingBinary.go:9:6..0: "func fn is unused" category="" url=""

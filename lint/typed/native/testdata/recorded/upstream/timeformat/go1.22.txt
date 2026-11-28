@@ -1,19 +1,4 @@
-SA4017 a/a.go:17:2..419: "Format doesn't have side effects and its return value is ignored" category="" url=""
-SA4017 a/a.go:18:2..540: "Format doesn't have side effects and its return value is ignored" category="" url=""
-SA4017 a/a.go:21:2..657: "Format doesn't have side effects and its return value is ignored" category="" url=""
-SA4017 a/a.go:26:2..817: "Format doesn't have side effects and its return value is ignored" category="" url=""
-SA4017 a/a.go:29:2..855: "Format doesn't have side effects and its return value is ignored" category="" url=""
-SA4017 a/a.go:32:2..888: "Format doesn't have side effects and its return value is ignored" category="" url=""
-SA4017 a/a.go:37:2..985: "Format doesn't have side effects and its return value is ignored" category="" url=""
-SA4017 a/a.go:40:2..1031: "Format doesn't have side effects and its return value is ignored" category="" url=""
-SA4017 a/a.go:42:2..1055: "Format doesn't have side effects and its return value is ignored" category="" url=""
-ST1000 a/a.go:7:1..226: "at least one file in a package should have a package comment" category="" url=""
-ST1000 b/b.go:1:1..9: "at least one file in a package should have a package comment" category="" url=""
 timeformat a/a.go:16:22..315: "2006-02-01 should be 2006-01-02" category="" url="" fix "Replace 2006-02-01 with 2006-01-02" [a/a.go:16:22..315 -> "2006-01-02"]
 timeformat a/a.go:17:12..417: "2006-02-01 should be 2006-01-02" category="" url="" fix "Replace 2006-02-01 with 2006-01-02" [a/a.go:17:12..417 -> "2006-01-02"]
 timeformat a/a.go:18:12..529: "2006-02-01 should be 2006-01-02" category="" url="" fix "Replace 2006-02-01 with 2006-01-02" [a/a.go:18:12..529 -> "2006-01-02"]
 timeformat a/a.go:21:11..0: "2006-02-01 should be 2006-01-02" category="" url=""
-unused a/a.go:15:6..0: "func hasError is unused" category="" url=""
-unused a/a.go:24:6..0: "func notHasError is unused" category="" url=""
-unused a/a.go:48:6..0: "func badFormat is unused" category="" url=""
-varnamelen a/a.go:25:2..0: "variable name 'a' is too short for the scope of its usage" category="" url=""

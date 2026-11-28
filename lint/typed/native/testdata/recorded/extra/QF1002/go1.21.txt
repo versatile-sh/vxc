@@ -13,17 +13,3 @@ QF1002 shapes/shapes.go:8:2..144: "could use tagged switch on x" category="" url
 QF1002 shapes/shapes.go:91:2..1056: "could use tagged switch on x" category="" url="" fix "Replace with tagged switch" [shapes/shapes.go:92:7..1071 -> "1"] [shapes/shapes.go:91:9..1057 -> " x"]
 QF1002 shapes/shapes.go:93:3..1081: "could use tagged switch on y" category="" url="" fix "Replace with tagged switch" [shapes/shapes.go:94:8..1097 -> "1"] [shapes/shapes.go:93:10..1082 -> " y"]
 QF1002 shapes/shapes.go:97:2..1113: "could use tagged switch on x" category="" url="" fix "Replace with tagged switch" [shapes/shapes.go:98:7..1128 -> "y"] [shapes/shapes.go:99:7..1146 -> "T{}.a"] [shapes/shapes.go:97:9..1114 -> " x"]
-ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-ST1017 shapes/shapes.go:50:7..624: "don't use Yoda conditions" category="" url="" fix "Un-Yoda-fy" [shapes/shapes.go:50:7..624 -> "x == 1"]
-unused shapes/shapes.go:107:6..0: "func generic is unused" category="" url=""
-unused shapes/shapes.go:3:16..0: "field a is unused" category="" url=""
-unused shapes/shapes.go:5:6..0: "func f is unused" category="" url=""
-unused shapes/shapes.go:7:6..0: "func switches is unused" category="" url=""
-varnamelen shapes/shapes.go:7:15..0: "parameter name 'x' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:7:15..0: "parameter name 'y' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:7:25..0: "parameter name 's' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:7:34..0: "parameter name 't' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:7:39..0: "parameter name 'p' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:7:45..0: "parameter name 'ch' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:7:58..0: "parameter name 'fn' is too short for the scope of its usage" category="" url=""

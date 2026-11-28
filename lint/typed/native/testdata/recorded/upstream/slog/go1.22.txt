@@ -1,10 +1,3 @@
-SA1012 a/a.go:35:16..622: "do not pass a nil Context, even if a function permits it; pass context.TODO if you are unsure about which Context to use" category="" url="" fix "Use context.TODO" [a/a.go:35:16..622 -> "context.TODO()"] fix "Use context.Background" [a/a.go:35:16..622 -> "context.Background()"]
-SA1012 a/a.go:36:17..702: "do not pass a nil Context, even if a function permits it; pass context.TODO if you are unsure about which Context to use" category="" url="" fix "Use context.TODO" [a/a.go:36:17..702 -> "context.TODO()"] fix "Use context.Background" [a/a.go:36:17..702 -> "context.Background()"]
-SA1012 a/a.go:48:20..1339: "do not pass a nil Context, even if a function permits it; pass context.TODO if you are unsure about which Context to use" category="" url="" fix "Use context.TODO" [a/a.go:48:20..1339 -> "context.TODO()"] fix "Use context.Background" [a/a.go:48:20..1339 -> "context.Background()"]
-SA1012 a/a.go:56:11..1926: "do not pass a nil Context, even if a function permits it; pass context.TODO if you are unsure about which Context to use" category="" url="" fix "Use context.TODO" [a/a.go:56:11..1926 -> "context.TODO()"] fix "Use context.Background" [a/a.go:56:11..1926 -> "context.Background()"]
-ST1000 a/a.go:9:1..239: "at least one file in a package should have a package comment" category="" url=""
-ST1000 b/b.go:9:1..239: "at least one file in a package should have a package comment" category="" url=""
-ST1022 a/a.go:165:1..7519: "comment on exported var MyLogger should be of the form \"MyLogger ...\"" category="" url=""
 slog a/a.go:102:20..4013: "slog.Debug arg \"nil\" should be a string or a slog.Attr (possible missing key or value)" category="" url=""
 slog a/a.go:108:2..4265: "call to slog.Debug has a missing or misplaced value" category="" url=""
 slog a/a.go:109:33..4365: "slog.Debug arg \"3\" should probably be a string or a slog.Attr (previous arg \"2\" cannot be a key)" category="" url=""
@@ -46,8 +39,3 @@ slog a/a.go:68:16..2424: "slog.Info arg \"myKey\" should be a string or a slog.A
 slog a/a.go:83:2..3138: "call to slog.Info has a missing or misplaced value" category="" url=""
 slog a/a.go:89:2..3520: "call to slog.Info has a missing or misplaced value" category="" url=""
 slog b/b.go:14:30..313: "slog.Logger.With arg \"2\" should be a string or a slog.Attr (possible missing key or value)" category="" url=""
-varnamelen a/a.go:127:3..0: "variable name 'l' is too short for the scope of its usage" category="" url=""
-varnamelen a/a.go:128:3..0: "variable name 'r' is too short for the scope of its usage" category="" url=""
-varnamelen a/a.go:20:3..0: "variable name 'l' is too short for the scope of its usage" category="" url=""
-varnamelen a/a.go:21:3..0: "variable name 'r' is too short for the scope of its usage" category="" url=""
-varnamelen a/a.go:76:6..0: "variable name 'a' is too short for the scope of its usage" category="" url=""

@@ -113,6 +113,9 @@ func TestHostedChecksReportWhatTheTestDataOfUpstreamExpects(t *testing.T) {
 			unknown = append(unknown, check)
 			continue
 		}
+		if !selected(t, check) {
+			continue
+		}
 		f := fixture{set: "module cache", check: check, version: filepath.Base(d), dir: d}
 		t.Run(check+"/"+f.version, func(t *testing.T) {
 			if env, ok := platformBound[check]; ok {

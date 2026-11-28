@@ -27,6 +27,10 @@ func TestAsmdeclMatchesTheHostedOneOnEveryArchitecture(t *testing.T) {
 	if runtime.GOOS+"/"+runtime.GOARCH != recordedHost {
 		t.Skipf("asmdecl falls back to the GOARCH of the process for a file with no +build line, and the records hold for %s only", recordedHost)
 	}
+	if !selected(t, "asmdecl") {
+		t.Log("-oracle.rules leaves asmdecl out")
+		return
+	}
 	pairs := []pair{{want: hosted["asmdecl"], got: asmdecl.Analyzer}}
 	for _, target := range asmTargets {
 		t.Run(target, func(t *testing.T) {
