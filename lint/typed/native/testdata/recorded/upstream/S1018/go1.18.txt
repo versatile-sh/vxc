@@ -1,5 +1,1 @@
 S1018 CheckLoopSlide/generics.go:8:2..97: "should use copy() instead of loop for sliding slice elements" category="" url="" fix "Use copy() instead of loop" [CheckLoopSlide/generics.go:8:2..198 -> "copy(bs[:n], bs[offset:])"]
-ST1000 CheckLoopSlide/generics.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-nilness CheckLoopSlide/generics.go:9:13..0: "index of nil slice" category="nilderef" url=""
-nilness CheckLoopSlide/generics.go:9:5..0: "index of nil slice" category="nilderef" url=""
-unused CheckLoopSlide/generics.go:3:6..0: "func tpfn is unused" category="" url=""

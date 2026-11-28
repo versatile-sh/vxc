@@ -1,3 +1,1 @@
 S1012 CheckTimeSince/time-since.go:7:6..81: "should use time.Since instead of time.Now().Sub" category="" url="" fix "Replace with call to time.Since" [CheckTimeSince/time-since.go:7:6..81 -> "time.Since(t1)"]
-ST1000 CheckTimeSince/time-since.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-unused CheckTimeSince/time-since.go:5:6..0: "func fn is unused" category="" url=""

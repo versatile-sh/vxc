@@ -1,4 +1,3 @@
-S1002 shapes/shapes.go:32:20..502: "should omit comparison to bool constant, can be simplified to ok" category="" url="" fix "Simplify bool comparison" [shapes/shapes.go:32:20..502 -> "ok"]
 S1033 shapes/shapes.go:12:2..235: "unnecessary guard around call to delete" category="" url="" fix "Remove guard" [shapes/shapes.go:12:2..257 -> "(delete)(m, k)"]
 S1033 shapes/shapes.go:15:2..279: "unnecessary guard around call to delete" category="" url="" fix "Remove guard" [shapes/shapes.go:15:2..308 -> "delete(m, k)"]
 S1033 shapes/shapes.go:20:2..330: "unnecessary guard around call to delete" category="" url="" fix "Remove guard" [shapes/shapes.go:20:2..360 -> "delete(m, k)"]
@@ -10,14 +9,3 @@ S1033 shapes/shapes.go:50:2..784: "unnecessary guard around call to delete" cate
 S1033 shapes/shapes.go:68:2..1038: "unnecessary guard around call to delete" category="" url="" fix "Remove guard" [shapes/shapes.go:68:2..1058 -> "delete(m, k)"]
 S1033 shapes/shapes.go:6:2..143: "unnecessary guard around call to delete" category="" url="" fix "Remove guard" [shapes/shapes.go:6:2..163 -> "delete(m, k)"]
 S1033 shapes/shapes.go:9:2..189: "unnecessary guard around call to delete" category="" url="" fix "Remove guard" [shapes/shapes.go:9:2..213 -> "delete((m), (k))"]
-SA9003 shapes/shapes.go:22:9..360: "empty branch" category="" url=""
-ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-unused shapes/shapes.go:3:16..0: "field m is unused" category="" url=""
-unused shapes/shapes.go:5:6..0: "func guards is unused" category="" url=""
-unused shapes/shapes.go:67:6..0: "func generic is unused" category="" url=""
-unused shapes/shapes.go:73:6..0: "func shadowed is unused" category="" url=""
-varnamelen shapes/shapes.go:5:13..0: "parameter name 'm' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:5:31..0: "parameter name 'k' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:5:41..0: "parameter name 't' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:5:46..0: "parameter name 'mm' is too short for the scope of its usage" category="" url=""

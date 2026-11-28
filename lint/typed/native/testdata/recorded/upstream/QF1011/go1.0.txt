@@ -7,26 +7,3 @@ QF1011 CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:29:8..
 QF1011 CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:30:8..837: "could omit type string from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:30:8..837 -> ""]
 QF1011 CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:31:8..901: "could omit type MyInt from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:31:8..901 -> ""]
 QF1011 CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:34:8..1094: "could omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:34:8..1094 -> ""]
-ST1000 CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-ST1023 CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:23:8..401: "should omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:23:8..401 -> ""]
-ST1023 CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:26:8..585: "should omit type io.ReadCloser from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:26:8..585 -> ""]
-ST1023 CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:29:8..772: "should omit type bool from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:29:8..772 -> ""]
-ST1023 CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:30:8..837: "should omit type string from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:30:8..837 -> ""]
-ST1023 CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:31:8..901: "should omit type MyInt from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:31:8..901 -> ""]
-unused CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:13:6..0: "func gen1 is unused" category="" url=""
-unused CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:14:6..0: "func gen2 is unused" category="" url=""
-unused CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:15:6..0: "func gen3 is unused" category="" url=""
-unused CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:18:5..0: "var a is unused" category="" url=""
-unused CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:20:6..0: "func fn is unused" category="" url=""
-varnamelen CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:11:7..0: "constant name 'Y' is too short for the scope of its usage" category="" url=""
-varnamelen CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:11:7..0: "constant name 'Y' is too short for the scope of its usage" category="" url=""
-varnamelen CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:11:7..0: "constant name 'Y' is too short for the scope of its usage" category="" url=""
-varnamelen CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:22:6..0: "variable name 'a' is too short for the scope of its usage" category="" url=""
-varnamelen CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:23:6..0: "variable name 'b' is too short for the scope of its usage" category="" url=""
-varnamelen CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:24:6..0: "variable name 'c' is too short for the scope of its usage" category="" url=""
-varnamelen CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:25:6..0: "variable name 'd' is too short for the scope of its usage" category="" url=""
-varnamelen CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:26:6..0: "variable name 'e' is too short for the scope of its usage" category="" url=""
-varnamelen CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:27:6..0: "variable name 'f' is too short for the scope of its usage" category="" url=""
-varnamelen CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:28:6..0: "variable name 'g' is too short for the scope of its usage" category="" url=""
-varnamelen CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:29:6..0: "variable name 'h' is too short for the scope of its usage" category="" url=""
-varnamelen CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:30:6..0: "variable name 'i' is too short for the scope of its usage" category="" url=""

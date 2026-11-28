@@ -1,7 +1,4 @@
-ST1000 CheckExportedFunctionDocs/CheckExportedFunctionDocs.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 ST1020 CheckExportedFunctionDocs/CheckExportedFunctionDocs.go:20:1..276: "comment on exported method Bar should be of the form \"Bar ...\"" category="" url=""
 ST1020 CheckExportedFunctionDocs/CheckExportedFunctionDocs.go:44:1..845: "comment on exported function F3 should be of the form \"F3 ...\"" category="" url=""
 ST1020 CheckExportedFunctionDocs/CheckExportedFunctionDocs.go:55:1..1047: "comment on exported function F6 should be of the form \"F6 ...\"" category="" url=""
 ST1020 CheckExportedFunctionDocs/CheckExportedFunctionDocs.go:9:1..125: "comment on exported function Bar should be of the form \"Bar ...\"" category="" url=""
-unused CheckExportedFunctionDocs/CheckExportedFunctionDocs.go:15:10..0: "func T.foo is unused" category="" url=""
-unused CheckExportedFunctionDocs/CheckExportedFunctionDocs.go:4:6..0: "func foo is unused" category="" url=""

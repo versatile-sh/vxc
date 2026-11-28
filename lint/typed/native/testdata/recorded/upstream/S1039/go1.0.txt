@@ -1,5 +1,2 @@
 S1039 CheckSprintLiteral/CheckSprintLiteral.go:6:6..61: "unnecessary use of fmt.Sprint" category="" url="" fix "Replace with string literal" [CheckSprintLiteral/CheckSprintLiteral.go:6:6..61 -> "\"foo\""]
 S1039 CheckSprintLiteral/CheckSprintLiteral.go:7:6..128: "unnecessary use of fmt.Sprintf" category="" url="" fix "Replace with string literal" [CheckSprintLiteral/CheckSprintLiteral.go:7:6..128 -> "\"foo\""]
-SA5009 CheckSprintLiteral/CheckSprintLiteral.go:8:18..197: "Printf format %d reads arg #1, but call has only 0 args" category="" url=""
-ST1000 CheckSprintLiteral/CheckSprintLiteral.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-unused CheckSprintLiteral/CheckSprintLiteral.go:5:6..0: "func fn is unused" category="" url=""
