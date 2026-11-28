@@ -247,7 +247,6 @@ func (n *node) toolchainVersion() string {
 	if !version.IsValid(v) {
 		return ""
 	}
-	// A toolchain newer than the Go that built vxc would make go/types reject every package with "requires newer Go version".
 	if built := version.Lang(runtime.Version()); built != "" && version.Compare(version.Lang(v), built) > 0 {
 		return ""
 	}
