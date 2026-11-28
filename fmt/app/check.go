@@ -25,9 +25,9 @@ import (
 
 const unformattedMessage = "File is not properly formatted"
 
-// Check runs the golangci-lint formatter name over the Go files under root with the formatters section of the
-// golangci-lint configuration at golangci, and returns one finding per file it would change, placed as golangci-lint does.
-func Check(root, golangci, name string) ([]port.Finding, error) {
+// Check returns one finding per Go file under root the golangci-lint formatter name would change, placed as golangci-lint
+// does, skipping generated files by the linters.exclusions.generated mode generated.
+func Check(root, golangci, name, generated string) ([]port.Finding, error) {
 	res, err := migrate.Migrate(golangci)
 	if err != nil {
 		return nil, err
@@ -87,7 +87,7 @@ func Check(root, golangci, name string) ([]port.Finding, error) {
 			return err == nil && cfg.Excluded(filepath.ToSlash(rel))
 		}, func(f walk.File) { emit(f.Path) })
 	}, runtime.GOMAXPROCS(0), func() *format.Checker { return &format.Checker{} }, func(c *format.Checker, path string) {
-		f, err := checkFile(pipe, before, c, cfg, path, name)
+		f, err := checkFile(pipe, before, c, generated, path, name)
 		mu.Lock()
 		defer mu.Unlock()
 		if err != nil {
@@ -153,7 +153,7 @@ func stagesUpTo(cfg *config.Config, name string) []string {
 	return out
 }
 
-func checkFile(pipe, before *format.Pipeline, c *format.Checker, cfg *config.Config, path, name string) (*port.Finding, error) {
+func checkFile(pipe, before *format.Pipeline, c *format.Checker, generated, path, name string) (*port.Finding, error) {
 	info, err := os.Stat(path)
 	if err != nil {
 		return nil, err
@@ -162,7 +162,7 @@ func checkFile(pipe, before *format.Pipeline, c *format.Checker, cfg *config.Con
 	if err != nil {
 		return nil, err
 	}
-	if walk.Generated(cfg.Exclusions.Generated, path, src) {
+	if walk.Generated(generated, path, src) {
 		return nil, nil
 	}
 	res, err := pipe.FileWith(context.Background(), c, path, src, false, false)
