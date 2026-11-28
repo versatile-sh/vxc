@@ -309,9 +309,10 @@ func peerTypecheck(root, modRoot, base string, patterns, tags []string, typed, n
 		return file
 	}
 	units := typecheckUnits(out)
+	all := decodeList(out)
 	var fails *loadFailures
 	if typed {
-		fails = newLoadFailures(decodeList(out))
+		fails = newLoadFailures(all)
 	}
 	cands := map[string]*typecheckCandidate{}
 	candidate := func(u typecheckUnit, found []port.Finding, lines []string) {
@@ -342,7 +343,7 @@ func peerTypecheck(root, modRoot, base string, patterns, tags []string, typed, n
 			candidate(u, more, lines)
 		}
 	}
-	issues, logged := pickCandidate(units, cands)
+	issues, logged := pickCandidate(all, cands)
 	return rebase(issues, base), logged, nil
 }
 
@@ -556,59 +557,63 @@ type typecheckCandidate struct {
 	logged []string
 }
 
-func unitPath(u typecheckUnit) string {
-	path, _, _ := strings.Cut(u.pkg.ImportPath, " ")
-	return path
-}
-
-func pickCandidate(units []typecheckUnit, cands map[string]*typecheckCandidate) ([]port.Finding, []string) {
-	byPath := map[string]typecheckUnit{}
-	for _, u := range units {
-		byPath[unitPath(u)] = u
+func pickCandidate(all []listedPackage, cands map[string]*typecheckCandidate) ([]port.Finding, []string) {
+	heights := importHeights(all)
+	low := -1
+	for id := range cands {
+		if h := heights[id]; low < 0 || h < low {
+			low = h
+		}
 	}
-	failing := map[string]bool{}
-	for _, c := range cands {
-		failing[unitPath(c.unit)] = true
-	}
-	reaches := func(start typecheckUnit) bool {
-		seen := map[string]bool{unitPath(start): true}
-		stack := []string{unitPath(start)}
-		for len(stack) > 0 {
-			cur := stack[len(stack)-1]
-			stack = stack[:len(stack)-1]
-			for _, imp := range byPath[cur].pkg.Imports {
-				imp, _, _ = strings.Cut(imp, " ")
-				if seen[imp] {
-					continue
-				}
-				seen[imp] = true
-				if failing[imp] {
-					return true
-				}
-				stack = append(stack, imp)
+	var issues []port.Finding
+	var logged []string
+	for _, id := range slices.Sorted(maps.Keys(cands)) {
+		if heights[id] != low {
+			continue
+		}
+		prior := len(issues)
+		for _, f := range cands[id].issues {
+			if !slices.ContainsFunc(issues[:prior], func(i port.Finding) bool { return i.Pos == f.Pos && i.Message == f.Message }) {
+				issues = append(issues, f)
 			}
 		}
-		return false
-	}
-	var pick *typecheckCandidate
-	var pickW int64
-	var leaves []*typecheckCandidate
-	for _, c := range cands {
-		if !reaches(c.unit) {
-			leaves = append(leaves, c)
+		for _, l := range cands[id].logged {
+			if !slices.Contains(logged, l) {
+				logged = append(logged, l)
+			}
 		}
 	}
-	if len(leaves) == 0 {
-		leaves = slices.Collect(maps.Values(cands))
+	return issues, logged
+}
+
+func importHeights(all []listedPackage) map[string]int {
+	byID := make(map[string]*listedPackage, len(all))
+	for i := range all {
+		byID[all[i].ImportPath] = &all[i]
 	}
-	for _, c := range leaves {
-		w := unitWeight(c.unit)
-		if pick == nil || w < pickW || (w == pickW && (c.unit.pkg.Dir < pick.unit.pkg.Dir || c.unit.pkg.Dir == pick.unit.pkg.Dir && c.unit.pkg.ImportPath < pick.unit.pkg.ImportPath)) {
-			pick, pickW = c, w
+	heights := make(map[string]int, len(all))
+	open := map[string]bool{}
+	var visit func(p *listedPackage)
+	visit = func(p *listedPackage) {
+		open[p.ImportPath] = true
+		h := 0
+		for _, id := range p.Imports {
+			imp := byID[id]
+			if imp == nil || open[id] {
+				continue
+			}
+			if _, done := heights[id]; !done {
+				visit(imp)
+			}
+			h = max(h, heights[id]+1)
+		}
+		heights[p.ImportPath] = h
+		delete(open, p.ImportPath)
+	}
+	for i := range all {
+		if _, done := heights[all[i].ImportPath]; !done && !all[i].DepOnly {
+			visit(&all[i])
 		}
 	}
-	if pick == nil {
-		return nil, nil
-	}
-	return pick.issues, pick.logged
+	return heights
 }

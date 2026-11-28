@@ -138,16 +138,6 @@ func (f *loadFailures) chain(path string) string {
 	return ""
 }
 
-func unitWeight(u typecheckUnit) int64 {
-	var n int64
-	for _, name := range u.files {
-		if st, err := os.Stat(filepath.Join(u.pkg.Dir, name)); err == nil {
-			n += st.Size()
-		}
-	}
-	return n
-}
-
 func (f *loadFailures) direct(u typecheckUnit) bool {
 	path, _, _ := strings.Cut(u.pkg.ImportPath, " ")
 	return u.pkg.Error != nil && u.pkg.Error.Pos == "" && !strings.HasPrefix(u.pkg.Error.Err, "# ") || len(f.bare[path]) > 0 || slices.ContainsFunc(u.pkg.Imports, func(imp string) bool {
@@ -177,8 +167,10 @@ func (f *loadFailures) report(u typecheckUnit, name func(string) string) (issues
 		s := specs[at]
 		issues = append(issues, port.Finding{Pos: token.Position{Filename: name(s.file), Line: s.line, Column: s.col}, Rule: typecheckRule, Message: "could not import " + s.path + " (-: " + f.relative(b.msg) + ")"})
 	}
+	seen := map[string]bool{}
 	for _, s := range specs {
-		if f.broken(s.path) {
+		if !seen[s.path] && f.broken(s.path) {
+			seen[s.path] = true
 			issues = append(issues, port.Finding{Pos: token.Position{Filename: name(s.file), Line: s.line, Column: s.col}, Rule: typecheckRule, Message: "could not import " + s.path + " (" + f.chain(s.path) + ")"})
 		}
 	}
