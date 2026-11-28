@@ -10,8 +10,6 @@ import (
 	"github.com/versatile-sh/vxc/lint/app"
 )
 
-const docSrc = "// Package m is a fixture.\npackage m\n\nfunc A() {}\n\nfunc B() {}\n\nfunc C() {}\n"
-
 const initsSrc = "package m\n\nfunc init() {}\n\nfunc init() {}\n\nfunc init() {}\n"
 
 func lintCapped(t *testing.T, src, config string, flags ...string) int {
@@ -34,10 +32,10 @@ func lintCapped(t *testing.T, src, config string, flags ...string) int {
 }
 
 func TestMaxIssuesPerLinterFlagCapsFindings(t *testing.T) {
-	if got := lintCapped(t, docSrc, "", "-max-issues-per-linter", "2"); got != 2 {
+	if got := lintCapped(t, initsSrc, initsConfig, "-max-issues-per-linter", "2"); got != 2 {
 		t.Fatalf("capped at 2: %d findings, want 2", got)
 	}
-	if got := lintCapped(t, docSrc, "", "-max-issues-per-linter", "0"); got != 3 {
+	if got := lintCapped(t, initsSrc, initsConfig, "-max-issues-per-linter", "0"); got != 3 {
 		t.Fatalf("uncapped: %d findings, want 3", got)
 	}
 }
