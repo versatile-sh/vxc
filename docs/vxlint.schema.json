@@ -281,6 +281,34 @@
         "type": "string"
       }
     },
+    "generated": {
+      "description": "Which files count as generated, whose findings are dropped, as golangci-lint linters.exclusions.generated: strict, lax or disable. Unset, the syntax rules skip files with go/ast's generated marker and the typed analyzers report in every file.",
+      "enum": [
+        "strict",
+        "lax",
+        "disable"
+      ]
+    },
+    "new": {
+      "description": "true reports only the findings on new lines, as the -new flag does; set at most one of new, new-from-rev, new-from-merge-base and new-from-patch. A flag on the command line replaces the file's filter.",
+      "type": "boolean"
+    },
+    "new-from-rev": {
+      "description": "Reports only the findings on lines changed between this revision and the working tree, plus every line of an untracked file, as the -new-from-rev flag does.",
+      "type": "string"
+    },
+    "new-from-merge-base": {
+      "description": "As new-from-rev, from the merge base of this revision and HEAD: what a pull request into it adds, as the -new-from-merge-base flag does.",
+      "type": "string"
+    },
+    "new-from-patch": {
+      "description": "Reports only the findings on lines a patch file adds, as the -new-from-patch flag does.",
+      "type": "string"
+    },
+    "whole-files": {
+      "description": "true reports every finding of a file that has a new line, not only the findings on the new lines, as the -whole-files flag does. Used with the new filters.",
+      "type": "boolean"
+    },
     "cache": {
       "description": "false runs without the result cache, as --no-cache does; the default reuses the findings of files that did not change.",
       "type": "boolean"

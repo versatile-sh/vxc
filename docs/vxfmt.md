@@ -45,7 +45,7 @@ vxfmt version
 | `-gofumpt-fixed-point` | Run gofumpt until its output is stable instead of printing its first pass (`settings.gofumpt.fixed-point`, or `VXFMT_GOFUMPT_FIXED_POINT=true`); off by default, as the gofumpt command |
 | `-stats` | Print how many files came from the cache, passed the single pass, were reformatted and changed |
 
-With no path, vxfmt formats standard input; like gofmt, it accepts a program fragment there. Exit status: 0 when done,
+With no path, vxfmt formats standard input; like gofmt, it accepts a program fragment there. `-check` is the exception: with no path it checks the current directory, unless `-stdin-filename` or `-lines` is set, which keep it on standard input. Exit status: 0 when done,
 1 when `-check` or `-d` found a file to change (or `migrate` found nothing), 2 when a file could not be read, parsed or
 written, or on a bad flag or config, 3 when a file has no package clause under a configuration. A file that fails does
 not stop the others. Under a configuration (a `.vxfmt.yml` or a `vxc.yml` fmt section), or whenever gci is enabled, a
