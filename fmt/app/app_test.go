@@ -397,3 +397,21 @@ func TestGolangciFormattersAreReadWithoutAVxfmtFile(t *testing.T) {
 		t.Fatalf("the golangci goimports local-prefixes was not read: %q %v", out, err)
 	}
 }
+
+func TestGolangciConfigWithoutAFormatterIsReadAsPlainGofmtWithItsExclusions(t *testing.T) {
+	src := "package p\n\ntype T struct{}\n\nvar V  = []T{T{}}\n\nvar W interface{}\n"
+	cfg := "version: \"2\"\nformatters:\n  exclusions:\n    paths: ['^gen/']\n  settings:\n    gofmt:\n      simplify: true\n      rewrite-rules:\n        - pattern: 'interface{}'\n          replacement: 'any'\n"
+	tr := newTree(t, map[string]string{"a.go": src, "gen/b.go": src, ".golangci.yml": cfg})
+	out, _, err := tr.run("", "-l", ".")
+	if !errors.Is(err, app.ErrChanged) && err != nil {
+		t.Fatal(err)
+	}
+	if out != "a.go\n" {
+		t.Fatalf("golangci-lint fmt formats a.go and skips the excluded gen/: listed %q", out)
+	}
+	out, _, err = tr.run("", "a.go")
+	want := "package p\n\ntype T struct{}\n\nvar V = []T{T{}}\n\nvar W interface{}\n"
+	if err != nil || out != want {
+		t.Fatalf("golangci-lint fmt formats with go/format alone here, without -s or rewrite rules: %q %v", out, err)
+	}
+}
