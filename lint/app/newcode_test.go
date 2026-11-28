@@ -114,3 +114,26 @@ func TestGolangciIssuesNewReportsNothingWhenOnlyANonGoFileChanged(t *testing.T) 
 		t.Fatalf("err=%v out=%q", err, out.String())
 	}
 }
+
+func TestGolangciIssuesNewWithoutAParentCommitReportsEveryFinding(t *testing.T) {
+	dir := module(t)
+	cfg := "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nissues:\n  new: true\n"
+	for name, body := range map[string]string{".golangci.yml": cfg, "m.go": "package m\n\nfunc init() {}\n"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, args := range [][]string{{"init", "-q"}, {"add", "-A"}, {"-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "x"}} {
+		cmd := exec.Command("git", args...)
+		cmd.Dir = dir
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v: %s", args, err, out)
+		}
+	}
+	t.Chdir(dir)
+	var out, errOut bytes.Buffer
+	err := app.Lint([]string{"-delegate=false", "."}, &out, &errOut)
+	if !errors.Is(err, app.ErrFindings) || !strings.Contains(out.String(), "m.go:3") || !strings.Contains(errOut.String(), "diff processor") {
+		t.Fatalf("err=%v out=%q errOut=%q", err, out.String(), errOut.String())
+	}
+}

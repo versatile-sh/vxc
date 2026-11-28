@@ -184,8 +184,14 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 	}
 	walk := startWalk(root, protoWanted(chosen))
 	defer walk.stop()
+	fromConfig := !nf.active()
 	nf.fromConfig(cfg)
+	fromConfig = fromConfig && nf.active()
 	scope, err := nf.load(context.Background())
+	if err != nil && fromConfig {
+		fmt.Fprintf(errOut, "level=warning msg=\"Can't process result by diff processor: %v\"\n", err)
+		scope, err = newCode{}, nil
+	}
 	if err != nil {
 		return err
 	}
