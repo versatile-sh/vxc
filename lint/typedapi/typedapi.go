@@ -19,7 +19,7 @@ import (
 	"github.com/versatile-sh/vxc/kit/port"
 )
 
-// Request asks for one typed run over the module at Root; Stop asks a daemon to exit instead.
+// Request asks for one typed run over the module at Root, without tests if NoTests; Stop asks a daemon to exit instead.
 type Request struct {
 	Root     string
 	Cwd      string
@@ -35,6 +35,7 @@ type Request struct {
 	Settings map[string]map[string]any
 	Build    string
 	Stop     bool
+	NoTests  bool
 }
 
 // Stats counts the packages a typed run listed, checked and replayed from the cache.
