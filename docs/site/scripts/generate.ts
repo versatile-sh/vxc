@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { spawnSync } from "node:child_process";
+import { hiddenTools, isToolShown } from "../src/visibility";
 import { escapeMdx, goOnly, neutralNames, rewriteLinks, sections, stripTitle, stripComments } from "../src/markdown";
 import { usageTable } from "./vxlint-usage";
 import { releasesPage, writePartials } from "./changes";
@@ -299,23 +300,24 @@ const benchTools: { id: string; lead: string; component: string; sections: RegEx
   { id: "vxfmt", lead: "vxfmt against gofmt, gofumpt, goimports, gci and golangci-lint fmt: the same profile, the same unformatted files, then the time.", component: '<ToolBenchmarks tool="vxfmt" />', sections: /^vxfmt/ },
   { id: "vxtest", lead: "vxtest against go test and gotestsum on real etcd commits: the same test results, then the CPU.", component: '<ToolBenchmarks tool="vxtest" />', sections: /^vxtest/ },
   { id: "Parser", lead: "The parser inside vxlint, against go/parser on the same files. Its rows come from the preliminary scoreboard above (row 5).", component: '<ToolBenchmarks tool="parser" />', sections: /^$^/ },
-  { id: "Resolver", lead: "kit/load, the package loader inside vxlint and vxtest, against go list: the same packages and fields, then the time.", component: '<ToolBenchmarks tool="resolver" />', sections: /^Package loading/ },
+  { id: "Resolver", lead: "kit/load, the package loader inside vxlint, against go list: the same packages and fields, then the time.", component: '<ToolBenchmarks tool="resolver" />', sections: /^Package loading/ },
 ];
 const benchUsed = new Set<string>();
+const benchHidden = (name: string) => hiddenTools.some((tool) => name.startsWith(tool));
 const benchSection = (name: string, body: string) => {
   benchUsed.add(name);
   return fromRepo("docs/benchmarks/results.md", body);
 };
-const benchOf = (re: RegExp) => [...results].filter(([name, body]) => name !== "" && re.test(name) && !internal.test(body)).map(([name, body]) => benchSection(name, body));
+const benchOf = (re: RegExp) => [...results].filter(([name, body]) => name !== "" && re.test(name) && !benchHidden(name) && !internal.test(body)).map(([name, body]) => benchSection(name, body));
 
 page(
   "guide/benchmarks",
-  { title: "Benchmarks", description: "Every measured result of vxlint, vxfmt, vxtest, the parser and the package loader, by tool, with its corpus, versions and caveats. Same result before any ratio." },
+  { title: "Benchmarks", description: "Every measured result of vxlint, vxfmt, the parser and the package loader, by tool, with its corpus, versions and caveats. Same result before any ratio." },
   [
     fromRepo(
       "docs/benchmarks/results.md",
       [
-        "Every result below was measured as [Benchmark methodology](/docs/learn/benchmark-methodology) describes, and is grouped by tool: [vxlint](#vxlint), [vxfmt](#vxfmt), [vxtest](#vxtest), the [parser](#parser) and the [resolver](#resolver). A ratio appears only where both sides were proven to give the same result first.",
+        "Every result below was measured as [Benchmark methodology](/docs/learn/benchmark-methodology) describes, and is grouped by tool: [vxlint](#vxlint), [vxfmt](#vxfmt), the [parser](#parser) and the [resolver](#resolver). A ratio appears only where both sides were proven to give the same result first.",
         "",
         results.get("") ?? "",
         "",
@@ -333,9 +335,9 @@ page(
       ].join("\n"),
     ),
     ...benchOf(/^Verdicts$/),
-    ...benchTools.flatMap((t) => [`## ${t.id}\n\n${t.lead}\n\n${t.component}`, ...benchOf(t.sections)]),
+    ...benchTools.filter((t) => isToolShown(t.id)).flatMap((t) => [`## ${t.id}\n\n${t.lead}\n\n${t.component}`, ...benchOf(t.sections)]),
     ...(() => {
-      const rest = [...results].filter(([name, body]) => name !== "" && !benchUsed.has(name) && !internal.test(body) && name !== "Measurement backlog" && name !== "The 10x floor");
+      const rest = [...results].filter(([name, body]) => name !== "" && !benchUsed.has(name) && !benchHidden(name) && !internal.test(body) && name !== "Measurement backlog" && name !== "The 10x floor");
       return rest.length ? ["## Across tools", ...rest.map(([name, body]) => benchSection(name, body))] : [];
     })(),
     ...benchOf(/^Measurement backlog$/),

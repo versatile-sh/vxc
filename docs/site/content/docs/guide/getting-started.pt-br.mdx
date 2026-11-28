@@ -5,7 +5,7 @@ description: "Instale o vxc com go install e rode em um módulo."
 
 {/* i18n-meta:458cb6cd8cb9 */}
 
-{/* i18n-section:21b97dca2121 */}
+{/* i18n-section:96e979a2cec1 */}
 
 ## Instalar
 
@@ -15,7 +15,6 @@ Um binário roda todas as ferramentas:
 go install vxc.versatile.sh/cmd/vxc@latest
 vxc lint      # the linter
 vxc fmt -l .  # the formatter
-vxc test      # go test on the packages a change can affect
 ```
 
 `vxc.versatile.sh/cmd/vxc` passa a resolver a partir da primeira versão que publica o `vxc`. Cada ferramenta também se instala como binário próprio, com as mesmas flags:
@@ -23,7 +22,6 @@ vxc test      # go test on the packages a change can affect
 ```sh
 go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest
 go install github.com/versatile-sh/vxc/fmt/cmd/vxfmt@latest
-go install github.com/versatile-sh/vxc/test/cmd/vxtest@latest
 ```
 
 Os binários vão para `$(go env GOBIN)`, ou para `$(go env GOPATH)/bin` quando `GOBIN` não está definido. Coloque essa pasta no `PATH`. Para fixar uma versão, use o número dela no lugar de `latest`, como `@v0.3.0`.

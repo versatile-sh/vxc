@@ -3,14 +3,24 @@ import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { aimIris, canIris, pageLink, pointOf } from '@/lib/iris';
 
-function pointsToThisPageTop(event: MouseEvent): boolean {
-  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
+/** The hash of the link a plain left click follows within this page ('' for the top), or null when the click leaves the page or another handler owns it. */
+export function samePageHash(event: MouseEvent): string | null {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null;
   const link = event.target instanceof Element ? event.target.closest('a') : null;
   const href = link?.getAttribute('href');
-  if (!link || !href || link.getAttribute('target')) return false;
+  if (!link || !href || link.getAttribute('target') || link.hasAttribute('download')) return null;
   const url = new URL(href, window.location.href);
-  if (url.origin !== window.location.origin || url.pathname !== window.location.pathname) return false;
-  return url.hash === '' || url.hash === '#top';
+  if (url.origin !== window.location.origin || url.pathname !== window.location.pathname) return null;
+  return url.hash === '#top' ? '' : url.hash;
+}
+
+/** The element a hash names, or null when the page has none. */
+function anchorOf(hash: string): HTMLElement | null {
+  try {
+    return document.getElementById(decodeURIComponent(hash.slice(1)));
+  } catch {
+    return null;
+  }
 }
 
 /** Elements that scroll on their own: the wheel over them scrolls them, never the page. */
@@ -21,16 +31,18 @@ export function ownScroll(node: HTMLElement): boolean {
   return typeof node.closest === 'function' && node.closest(OWN_SCROLL) !== null;
 }
 
-/** Eases wheel scrolling and anchor jumps and opens every page reached by a link at its top: versatile.sh's smooth-scroll.tsx at a0c3c7f on React Router. */
+/** Eases wheel scrolling, takes every link to a place of the same page as one smooth scroll (the browser's own jump and the router never see it) and opens every page reached by a link at its top: versatile.sh's smooth-scroll.tsx at a0c3c7f on React Router. */
 export function SmoothScroll() {
   const { pathname } = useLocation();
   const lenis = useRef<Lenis | null>(null);
   const arrived = useRef(false);
+  const offset = useRef(0);
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--site-header')) * 16 || 76;
-    const instance = new Lenis({ autoRaf: true, lerp: 0.09, anchors: { offset: -(header + 16) }, prevent: ownScroll });
+    offset.current = -(header + 16);
+    const instance = new Lenis({ autoRaf: true, lerp: 0.09, prevent: ownScroll });
     lenis.current = instance;
     return () => {
       instance.destroy();
@@ -39,14 +51,24 @@ export function SmoothScroll() {
   }, []);
 
   useEffect(() => {
-    function toTop(event: MouseEvent) {
-      if (!pointsToThisPageTop(event)) return;
+    function toPlace(event: MouseEvent) {
+      const hash = samePageHash(event);
+      if (hash === null) return;
+      if (hash === '') {
+        event.preventDefault();
+        if (lenis.current) lenis.current.scrollTo(0, { duration: 1.3 });
+        else window.scrollTo(0, 0);
+        return;
+      }
+      const target = anchorOf(hash);
+      if (!target) return;
       event.preventDefault();
-      if (lenis.current) lenis.current.scrollTo(0, { duration: 1.3 });
-      else window.scrollTo(0, 0);
+      window.history.replaceState(window.history.state, '', hash);
+      if (lenis.current) lenis.current.scrollTo(target, { offset: offset.current });
+      else target.scrollIntoView();
     }
-    document.addEventListener('click', toTop, true);
-    return () => document.removeEventListener('click', toTop, true);
+    document.addEventListener('click', toPlace, true);
+    return () => document.removeEventListener('click', toPlace, true);
   }, []);
 
   useEffect(() => {

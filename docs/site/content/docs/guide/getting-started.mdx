@@ -11,7 +11,6 @@ One binary runs every tool:
 go install vxc.versatile.sh/cmd/vxc@latest
 vxc lint      # the linter
 vxc fmt -l .  # the formatter
-vxc test      # go test on the packages a change can affect
 ```
 
 `vxc.versatile.sh/cmd/vxc` resolves from the first release that ships `vxc`. Each tool also installs as its own binary, with the same flags:
@@ -19,7 +18,6 @@ vxc test      # go test on the packages a change can affect
 ```sh
 go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest
 go install github.com/versatile-sh/vxc/fmt/cmd/vxfmt@latest
-go install github.com/versatile-sh/vxc/test/cmd/vxtest@latest
 ```
 
 The binaries land in `$(go env GOBIN)`, or `$(go env GOPATH)/bin` when `GOBIN` is unset. Put that folder on your `PATH`. To pin a release, use its version instead of `latest`, such as `@v0.3.0`.
