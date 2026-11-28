@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"go/token"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -232,5 +233,26 @@ func TestSamePositionFindingsOfOneRuleKeepTheirEmissionSequence(t *testing.T) {
 	SortFindings(plain)
 	if plain[0].Rule != "a-rule" || plain[1].Message != "a" || plain[2].Message != "b" {
 		t.Fatalf("findings without a sequence sort by rule then message: %v", plain)
+	}
+}
+
+func TestUniqByLineKeepsTheStaticcheckAnalyzerGolangciLintEmitsFirst(t *testing.T) {
+	at := func(msg string) Finding {
+		return Finding{Pos: token.Position{Filename: "a.go", Line: 5, Column: 1}, Rule: "staticcheck", Message: msg}
+	}
+	for _, c := range []struct{ name, want string }{
+		{"ST1023 over QF1011", "ST1023: x"},
+		{"SA1019 over ST1005", "SA1019: x"},
+		{"ST1005 over S1000", "ST1005: x"},
+		{"S1000 over QF1004", "S1000: x"},
+	} {
+		first, _, _ := strings.Cut(c.name, " over ")
+		second := strings.Split(c.name, " over ")[1]
+		for _, in := range [][]Finding{{at(first + ": x"), at(second + ": x")}, {at(second + ": x"), at(first + ": x")}} {
+			got := UniqByLine(slices.Clone(in))
+			if len(got) != 1 || got[0].Message != c.want {
+				t.Errorf("%s: kept %v, want %q", c.name, got, c.want)
+			}
+		}
 	}
 }

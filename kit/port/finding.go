@@ -103,11 +103,16 @@ func UniqByLine(fs []Finding) []Finding { return UniqByLineAs(fs, nil) }
 
 // UniqByLineAs is UniqByLine ranking each finding by the linter name that linter returns for its rule; a nil linter uses the rule.
 func UniqByLineAs(fs []Finding, linter func(rule string) string) []Finding {
-	before := func(a, b string) bool {
+	before := func(a, b *Finding) bool {
+		ra, rb := a.Rule, b.Rule
 		if linter != nil {
-			a, b = linter(a), linter(b)
+			ra, rb = linter(ra), linter(rb)
 		}
-		return ruleBefore(a, b)
+		if ra != rb {
+			return ruleBefore(ra, rb)
+		}
+		na, nb := analyzerOf(a), analyzerOf(b)
+		return na != "" && nb != "" && na < nb
 	}
 	if lines, ok := sortedLines(fs); ok {
 		if lines == len(fs) {
@@ -117,7 +122,7 @@ func UniqByLineAs(fs []Finding, linter func(rule string) string) []Finding {
 		for i := 0; i < len(fs); {
 			best, j := i, i+1
 			for ; j < len(fs) && sameLine(&fs[i], &fs[j]); j++ {
-				if before(fs[j].Rule, fs[best].Rule) {
+				if before(&fs[j], &fs[best]) {
 					best = j
 				}
 			}
@@ -133,7 +138,7 @@ func UniqByLineAs(fs []Finding, linter func(rule string) string) []Finding {
 	best := map[key]int{}
 	for i, f := range fs {
 		k := key{f.Pos.Filename, f.Pos.Line}
-		if j, ok := best[k]; !ok || before(f.Rule, fs[j].Rule) {
+		if j, ok := best[k]; !ok || before(&f, &fs[j]) {
 			best[k] = i
 		}
 	}
