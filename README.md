@@ -236,7 +236,7 @@ Write a rule: [docs/rules/authoring.md](docs/rules/authoring.md). Reproduce the 
 | `-full-parse` | off | Build every function body into the tree, even when no rule reads it. A syntax error inside a body is reported either way, so the flag is kept for compatibility |
 | `-max-same-issues`, `-max-issues-per-linter` | the config, else no cap | Keep at most this many findings with the same text, or per linter, as golangci-lint does; `0` keeps every one; beats the same keys of a read golangci-lint config |
 | `-uniq-by-line` | on | Keep one finding per file and line, as golangci-lint does (the rule that sorts first wins); `-uniq-by-line=false`, or `uniq-by-line: false` in `.vxlint.yml`, reports every finding |
-| `-config`, `-no-config` | the `lint:` section of the nearest `vxc.yml`, else the nearest `.vxlint.yml`, up to the module root | Use a given config file (a `vxc.yml` reads its `lint:` section), or ignore every one |
+| `-config`, `-no-config` | the `lint:` section of the nearest `vxc.yml`, else the nearest `.vxlint.yml`, up to the module root | Use a given config file (a `vxc.yml` reads its `lint:` section), or ignore every one (`vxlint` then runs golangci-lint's default set, `vxfmt` plain gofmt) |
 | `-explain-config` | off | Print the config file the run uses, and any it ignores |
 | `-rules` | the enabled rules | Run exactly these rules, or `none`; beats the config file |
 | `-typed` | the `typed` list of the config file | Typed analyzers to run, `all` or `none` |

@@ -15,7 +15,7 @@ import (
 // FmtPeers are the formatters vxfmt is compared with, each with the vxfmt flags that select the same formatting.
 var FmtPeers = map[string][]string{
 	"gofmt":              {"-no-config", "-enable", "gofmt", "-s=false"},
-	"gofmt-s":            {"-no-config"},
+	"gofmt-s":            {"-no-config", "-s"},
 	"gofumpt":            {"-no-config", "-enable", "gofumpt"},
 	"goimports":          {"-no-config", "-enable", "goimports"},
 	"goimports-embedded": {"-no-config", "-enable", "goimports"},
