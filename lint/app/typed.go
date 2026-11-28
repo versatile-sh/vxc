@@ -156,13 +156,16 @@ func typedSettings(cfg *rules.Config) map[string]map[string]any {
 	return cfg.TypedOpts
 }
 
-type listError struct{ Pos, Err string }
+type listError struct {
+	Pos, Err    string
+	ImportStack []string
+}
 
 type listedPackage struct {
-	Dir, ImportPath, ForTest                     string
-	GoFiles, CgoFiles, TestGoFiles, XTestGoFiles []string
-	Error                                        *listError
-	DepsErrors                                   []listError
+	Dir, ImportPath, ForTest                              string
+	GoFiles, CgoFiles, TestGoFiles, XTestGoFiles, Imports []string
+	Error                                                 *listError
+	DepsErrors                                            []listError
 }
 
 type typecheckInput struct {
@@ -178,10 +181,13 @@ type typecheckInput struct {
 	base      string
 }
 
-func settleTypecheck(in typecheckInput, errOut io.Writer) ([]port.Finding, []*service.FileError, []string) {
-	found, failed := runWideTypecheck(in)
+func settleTypecheck(in typecheckInput, errOut io.Writer) (found []port.Finding, parseErrs []*service.FileError, loadErrs []string, logged []string) {
+	found, failed, logged := runWideTypecheck(in)
+	for _, l := range logged {
+		fmt.Fprintln(errOut, "typechecking error: "+l)
+	}
 	if failed {
-		return found, nil, nil
+		return found, nil, nil, logged
 	}
 	for _, e := range in.parseErrs {
 		fmt.Fprintln(errOut, e)
@@ -189,10 +195,10 @@ func settleTypecheck(in typecheckInput, errOut io.Writer) ([]port.Finding, []*se
 	for _, e := range in.loadErrs {
 		fmt.Fprintln(errOut, e)
 	}
-	return found, in.parseErrs, in.loadErrs
+	return found, in.parseErrs, in.loadErrs, nil
 }
 
-func runWideTypecheck(in typecheckInput) (found []port.Finding, failed bool) {
+func runWideTypecheck(in typecheckInput) (found []port.Finding, failed bool, logged []string) {
 	dirs := map[string]bool{}
 	for _, e := range in.parseErrs {
 		if _, ok := errors.AsType[scanner.ErrorList](e.Err); ok {
@@ -205,8 +211,8 @@ func runWideTypecheck(in typecheckInput) (found []port.Finding, failed bool) {
 	}
 	checked := len(checks)
 	typed := in.typed()
-	if len(dirs) == 0 && len(in.loadErrs) == 0 && (!in.untyped || !typed) {
-		return in.found, false
+	if len(dirs) == 0 && len(in.loadErrs) == 0 && !typed {
+		return in.found, false, nil
 	}
 	patterns := slices.Sorted(func(yield func(string) bool) {
 		for d := range dirs {
@@ -218,15 +224,15 @@ func runWideTypecheck(in typecheckInput) (found []port.Finding, failed bool) {
 	if len(in.loadErrs) > 0 || len(dirs) == 0 {
 		patterns = []string{filepath.Join(absDir(filepath.Join(in.root, "x")), "...")}
 	}
-	issues, err := peerTypecheck(in.root, in.modRoot, in.base, patterns, in.tags, typed, checks)
-	if err != nil || len(issues) == 0 {
+	issues, logged, err := peerTypecheck(in.root, in.modRoot, in.base, patterns, in.tags, typed, checks)
+	if err != nil || len(issues) == 0 && len(logged) == 0 {
 		if typed || checked == 0 {
-			return in.found, false
+			return in.found, false, nil
 		}
-		return slices.DeleteFunc(slices.Clone(in.found), func(f port.Finding) bool { return f.Rule == typecheckRule }), false
+		return slices.DeleteFunc(slices.Clone(in.found), func(f port.Finding) bool { return f.Rule == typecheckRule }), false, nil
 	}
 	port.SortFindings(issues)
-	return issues, true
+	return issues, true, logged
 }
 
 func insideModule(modRoot string) bool {
@@ -252,8 +258,8 @@ func absDir(name string) string {
 
 const typecheckRule = "typecheck"
 
-func peerTypecheck(root, modRoot, base string, patterns, tags []string, typed bool, found []port.Finding) ([]port.Finding, error) {
-	args := []string{"list", "-e", "-test", "-json=Dir,ImportPath,ForTest,GoFiles,CgoFiles,TestGoFiles,XTestGoFiles,Error,DepsErrors"}
+func peerTypecheck(root, modRoot, base string, patterns, tags []string, typed bool, found []port.Finding) ([]port.Finding, []string, error) {
+	args := []string{"list", "-e", "-test", "-json=Dir,ImportPath,ForTest,GoFiles,CgoFiles,TestGoFiles,XTestGoFiles,Imports,Error,DepsErrors"}
 	if typed {
 		args = append(args, "-export")
 	}
@@ -266,15 +272,15 @@ func peerTypecheck(root, modRoot, base string, patterns, tags []string, typed bo
 	}
 	dir, err := filepath.Abs(cmd.Dir)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	out, err := cmd.Output()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	absRoot, err := filepath.Abs(root)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	name := func(file string) string {
 		if !filepath.IsAbs(file) {
@@ -286,15 +292,37 @@ func peerTypecheck(root, modRoot, base string, patterns, tags []string, typed bo
 		return file
 	}
 	var issues []port.Finding
-	for _, u := range typecheckUnits(out) {
+	units := typecheckUnits(out)
+	for _, u := range units {
 		issues = append(issues, u.issues(name, typed, found)...)
 	}
-	return rebase(issues, base), nil
+	var logged []string
+	if typed {
+		fails := newLoadFailures(decodeList(out))
+		if u, ok := fails.first(units); ok {
+			more, lines := fails.report(u, name)
+			issues = append(issues, more...)
+			logged = lines
+		}
+	}
+	return rebase(issues, base), logged, nil
 }
 
 type typecheckUnit struct {
 	pkg   listedPackage
 	files []string
+}
+
+func decodeList(out []byte) []listedPackage {
+	var all []listedPackage
+	dec := json.NewDecoder(bytes.NewReader(out))
+	for {
+		var p listedPackage
+		if err := dec.Decode(&p); err != nil {
+			return all
+		}
+		all = append(all, p)
+	}
 }
 
 func typecheckUnits(out []byte) []typecheckUnit {
@@ -341,14 +369,6 @@ func (u typecheckUnit) issues(name func(string) string, typed bool, found []port
 	add := func(file string, line, col int, msg string) {
 		out = append(out, port.Finding{Pos: token.Position{Filename: name(file), Line: line, Column: col}, Rule: typecheckRule, Message: msg})
 	}
-	if e := u.pkg.Error; e != nil {
-		msg := strings.TrimRight(e.Err, "\n")
-		if file, line, col, ok := splitPos(e.Pos); ok {
-			add(file, line, col, msg)
-		} else if len(u.files) > 0 {
-			add(filepath.Join(u.pkg.Dir, u.files[0]), 1, 0, e.Pos+": "+msg)
-		}
-	}
 	fset := token.NewFileSet()
 	for _, f := range u.files {
 		path := filepath.Join(u.pkg.Dir, f)
@@ -361,11 +381,6 @@ func (u typecheckUnit) issues(name func(string) string, typed bool, found []port
 	}
 	if !typed || len(out) > 0 {
 		return out
-	}
-	for _, e := range u.pkg.DepsErrors {
-		if file, line, col, ok := splitPos(e.Pos); ok {
-			add(file, line, col, "could not import "+importAt(filepath.Join(u.pkg.Dir, filepath.Base(file)), line, col)+" ("+e.Pos+": "+strings.TrimRight(e.Err, "\n")+")")
-		}
 	}
 	files := map[string]bool{}
 	for _, f := range u.files {

@@ -1,0 +1,61 @@
+package app_test
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/versatile-sh/vxc/lint/app"
+)
+
+func illTypedModule(t *testing.T, extra map[string]string) string {
+	t.Helper()
+	dir := t.TempDir()
+	files := map[string]string{
+		"go.mod":      "module example.com/m\n\ngo 1.22\n",
+		"ok/ok.go":    "package ok\n\nfunc Missing() {}\n",
+		"gen/gen.go":  "package gen\n\nimport \"embed\"\n\n//go:embed dist\nvar FS embed.FS\n",
+		"user/use.go": "package user\n\nimport \"example.com/m/gen\"\n\nvar _ = gen.FS\n",
+	}
+	for k, v := range extra {
+		files[k] = v
+	}
+	write(t, dir, files)
+	return dir
+}
+
+func runIllTyped(t *testing.T, dir string) (code int, out, errOut string) {
+	t.Helper()
+	t.Chdir(dir)
+	var o, e strings.Builder
+	code = app.Tool{Host: failingHost{}}.Main("vxlint", []string{"-delegate=false", "-no-cache", "-typed", "govet", "./..."}, &o, &e)
+	return code, o.String(), e.String()
+}
+
+func TestAnIllTypedPackageSilencesEveryOtherFindingInTheRun(t *testing.T) {
+	code, out, errOut := runIllTyped(t, illTypedModule(t, nil))
+	if code != 1 {
+		t.Fatalf("exit %d, want 1\n%s\n%s", code, out, errOut)
+	}
+	if !strings.Contains(out, "user/use.go:3:8: could not import example.com/m/gen (gen/gen.go:5:12: pattern dist: no matching files found)") {
+		t.Errorf("no typecheck line:\n%s", out)
+	}
+	if strings.Contains(out, "Missing") {
+		t.Errorf("a finding of a well-typed package survived:\n%s", out)
+	}
+	if strings.Count(out, "could not import") != 1 {
+		t.Errorf("want one typecheck line:\n%s", out)
+	}
+}
+
+func TestAPackageThatCannotBeLoadedWithoutAPositionExitsLikeALoggedError(t *testing.T) {
+	code, out, errOut := runIllTyped(t, illTypedModule(t, map[string]string{"nogo/x.go": "//go:build ignore\n\npackage nogo\n", "nogo/use/use.go": "package use\n\nimport _ \"example.com/m/nogo\"\n"}))
+	if code != 7 {
+		t.Fatalf("exit %d, want 7\n%s\n%s", code, out, errOut)
+	}
+	if strings.TrimSpace(out) != "" {
+		t.Errorf("findings were printed:\n%s", out)
+	}
+	if !strings.Contains(errOut, "typechecking error: build constraints exclude all Go files in") {
+		t.Errorf("error not logged:\n%s", errOut)
+	}
+}

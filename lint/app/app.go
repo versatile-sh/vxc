@@ -260,7 +260,8 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 		res.Findings = append(res.Findings, more...)
 		port.SortFindings(res.Findings)
 	}
-	res.Findings, res.Errors, typedErrs = settleTypecheck(typecheckInput{root: root, modRoot: modRoot, tags: buildTags, parseErrs: res.Errors, loadErrs: typedErrs, found: res.Findings, checks: checks, typed: func() bool { return peerTypedRun(deleg, analyzers) }, untyped: typedRun == nil || len(analyzers) == 0, base: typecheckBase(deleg)}, errOut)
+	var logged []string
+	res.Findings, res.Errors, typedErrs, logged = settleTypecheck(typecheckInput{root: root, modRoot: modRoot, tags: buildTags, parseErrs: res.Errors, loadErrs: typedErrs, found: res.Findings, checks: checks, typed: func() bool { return peerTypedRun(deleg, analyzers) }, untyped: typedRun == nil || len(analyzers) == 0, base: typecheckBase(deleg)}, errOut)
 	if protos := protoFindings(cfg, walk.protos, errOut); len(protos) > 0 {
 		res.Findings = append(res.Findings, protos...)
 		port.SortFindings(res.Findings)
@@ -285,6 +286,9 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 	}
 	warnUnused(errOut, cfg)
 	reportTimings(errOut, res, *timings)
+	if len(logged) > 0 && failing == 0 {
+		return findingsError{code: loggedErrorStatus}
+	}
 	return lintVerdict(res, verdictInput{failing: failing, analyzerErrors: analyzerErrors, typedErrors: len(typedErrs), maxWarnings: *maxWarnings, deleg: deleg}, errOut)
 }
 
