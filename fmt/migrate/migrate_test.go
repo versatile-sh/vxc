@@ -171,3 +171,25 @@ func TestConfigsWithoutFormattersMigrateToNothing(t *testing.T) {
 		})
 	}
 }
+
+func TestNothingNoteOnlyForAV2ConfigWithNoFormatterListed(t *testing.T) {
+	cases := map[string]struct {
+		src  string
+		want bool
+	}{
+		"v2 only an unsupported formatter": {"version: \"2\"\nformatters:\n  enable: [swaggo]\n", false},
+		"v1 without formatters":            {"linters:\n  enable: [errcheck]\n", false},
+		"v2 empty enable":                  {"version: \"2\"\nlinters:\n  enable: [errcheck]\n", true},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			write(t, dir, ".golangci.yml", c.src)
+			var out, errOut bytes.Buffer
+			_ = migrate.Run([]string{dir}, &out, &errOut)
+			if got := strings.Contains(out.String(), "no formatter is enabled"); got != c.want {
+				t.Fatalf("note shown %v, want %v:\n%s", got, c.want, out.String())
+			}
+		})
+	}
+}
