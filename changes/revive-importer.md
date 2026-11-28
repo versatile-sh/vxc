@@ -4,7 +4,7 @@ section: Fixed
 
 ## en
 
-- revive's type-needing rules (`time-naming`, `unhandled-error`, `epoch-naming` and others) no longer go silent when revive's own importer cannot resolve a package: imports are resolved through the analyzed package's type-checked imports first. Refs a separate change.
+- revive's type-needing rules (`time-naming`, `unhandled-error`, `epoch-naming` and others) no longer go silent when revive's own importer cannot resolve a package: standard-library imports only are resolved through the analyzed package's type-checked imports first (module imports stay unresolved, as in golangci-lint). Refs a separate change.
 
 ## pt-br
 

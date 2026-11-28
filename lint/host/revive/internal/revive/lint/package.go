@@ -114,6 +114,20 @@ var (
 	importerImp  types.ImporterFrom
 )
 
+// UseDefaultImporter replaces the shared fallback importer and returns a function restoring the previous one.
+func UseDefaultImporter(imp types.ImporterFrom) func() {
+	sharedImporter()
+	importerMu.Lock()
+	defer importerMu.Unlock()
+	prev := importerImp
+	importerImp = imp
+	return func() {
+		importerMu.Lock()
+		defer importerMu.Unlock()
+		importerImp = prev
+	}
+}
+
 func sharedImporter() types.Importer {
 	importerOnce.Do(func() {
 		importerImp = importer.Default().(types.ImporterFrom)

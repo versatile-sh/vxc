@@ -18,3 +18,12 @@ func TestPassImporterResolvesOnlyStandardLibraryImports(t *testing.T) {
 		t.Fatal("module import resolved; revive's own importer cannot, and golangci-lint stays silent on it")
 	}
 }
+
+func TestPassImporterKeepsTheAnalyzedModulesOwnPathsUnresolved(t *testing.T) {
+	sub := types.NewPackage("local/sub", "sub")
+	own := types.NewPackage("local/own", "own")
+	own.SetImports([]*types.Package{sub})
+	if _, err := (passImporter{own}).Import("local/sub"); err == nil {
+		t.Fatal("a dotless path under the analyzed package's own root resolved as standard library")
+	}
+}
