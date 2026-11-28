@@ -3,6 +3,7 @@ package app
 import (
 	"os"
 	"slices"
+	"strings"
 
 	"github.com/versatile-sh/vxc/kit/port"
 )
@@ -24,7 +25,7 @@ func splitFormatters(names []string) (rest, formatters []string) {
 	return rest, formatters
 }
 
-func startFormat(f Formatter, d *delegation, root string) func() ([]port.Finding, error) {
+func startFormat(f Formatter, d *delegation, root string, noTests bool) func() ([]port.Finding, error) {
 	if f == nil || d == nil || len(d.formatters) == 0 {
 		return func() ([]port.Finding, error) { return nil, nil }
 	}
@@ -39,6 +40,9 @@ func startFormat(f Formatter, d *delegation, root string) func() ([]port.Finding
 				break
 			}
 			for _, x := range found {
+				if noTests && strings.HasSuffix(x.Pos.Filename, "_test.go") {
+					continue
+				}
 				x.Pos.Filename = display(root, cwd, x.Pos.Filename)
 				out.found = append(out.found, x)
 			}
