@@ -58,3 +58,17 @@ func TestACgoFindingKeepsThePathOfItsPackage(t *testing.T) {
 		}
 	}
 }
+
+func TestACgoDependencyConstantKeepsItsTypeForTheCallerThatPassesIt(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "dep/go.mod"), "module example.com/dep\n\ngo 1.22\n")
+	writeFile(t, filepath.Join(dir, "dep/dep.go"), "package dep\n\n/*\n#define ONE 1\n*/\nimport \"C\"\n\ntype Flag uint32\n\nconst One = Flag(C.ONE)\n")
+	writeFile(t, filepath.Join(dir, "m/go.mod"), "module example.com/m\n\ngo 1.22\n\nrequire example.com/dep v0.0.0\n\nreplace example.com/dep => ../dep\n")
+	writeFile(t, filepath.Join(dir, "m/a.go"), "package m\n\nimport \"example.com/dep\"\n\nfunc use(dep.Flag) {}\n\nfunc F() { use(dep.One) }\n")
+	got := lint(t, filepath.Join(dir, "m"), cache.NewMemory(), nil, "v1", "govet")
+	for _, f := range got.findings {
+		if strings.Contains(f, "typecheck") {
+			t.Errorf("false typecheck finding: %s", f)
+		}
+	}
+}

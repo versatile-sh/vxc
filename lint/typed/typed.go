@@ -278,33 +278,58 @@ func cgoImplicit(p *Package) []string {
 	return out
 }
 
+// compileCgo preprocesses every module cgo package so a dependency's C-derived constants have types; a dependency that
+// fails keeps the C-less fallback, an analyzed package must succeed.
 func (g *graph) compileCgo(ctx context.Context) []error {
-	var need []*node
-	var paths []string
+	var need, deps []*node
 	for _, n := range g.nodes {
-		if n.mode == modeFull && len(n.pkg.CgoFiles) > 0 {
+		switch {
+		case len(n.pkg.CgoFiles) == 0:
+		case n.mode == modeFull:
 			need = append(need, n)
-			if !slices.Contains(paths, n.pkg.Path()) {
-				paths = append(paths, n.pkg.Path())
-			}
+		case !n.pkg.Standard:
+			deps = append(deps, n)
 		}
 	}
-	if len(need) == 0 {
+	if len(need) == 0 && len(deps) == 0 {
 		return nil
 	}
 	c, ok := g.opts.Loader.(Compiler)
 	if !ok {
+		if len(need) == 0 {
+			return nil
+		}
 		return []error{fmt.Errorf("%s: cgo files need the cgo preprocessor, which this loader cannot run; set CGO_ENABLED=0 to check the pure Go files", need[0].pkg.ID)}
+	}
+	if len(need) > 0 {
+		if err := g.compile(ctx, c, need); err != nil {
+			return []error{err}
+		}
+	}
+	if len(deps) > 0 {
+		_ = g.compile(ctx, c, deps)
+	}
+	return nil
+}
+
+func (g *graph) compile(ctx context.Context, c Compiler, nodes []*node) error {
+	var paths []string
+	for _, n := range nodes {
+		if !slices.Contains(paths, n.pkg.Path()) {
+			paths = append(paths, n.pkg.Path())
+		}
 	}
 	compiled, err := c.Compile(ctx, g.opts.Dir, paths)
 	if err != nil {
-		return []error{fmt.Errorf("cgo preprocessing: %w", err)}
+		return fmt.Errorf("cgo preprocessing: %w", err)
 	}
-	for _, n := range need {
-		n.pkg.Compiled = compiled[n.pkg.ID]
-		if len(n.pkg.Compiled) == 0 {
-			return []error{fmt.Errorf("%s: the cgo preprocessor returned no files", n.pkg.ID)}
+	for _, n := range nodes {
+		if len(compiled[n.pkg.ID]) == 0 {
+			return fmt.Errorf("%s: the cgo preprocessor returned no files", n.pkg.ID)
 		}
+	}
+	for _, n := range nodes {
+		n.pkg.Compiled = compiled[n.pkg.ID]
 	}
 	return nil
 }
