@@ -3,3 +3,4 @@ QF1010 CheckByteSlicePrinting/CheckByteSlicePrinting.go:13:12..239: "could conve
 QF1010 CheckByteSlicePrinting/CheckByteSlicePrinting.go:14:12..305: "could convert argument to string" category="" url="" fix "Convert argument to string" [CheckByteSlicePrinting/CheckByteSlicePrinting.go:14:12..305 -> "string(Alias4{})"]
 ST1000 CheckByteSlicePrinting/CheckByteSlicePrinting.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 errcheck CheckByteSlicePrinting/CheckByteSlicePrinting.go:16:12..0: "Error return value of `fmt.Fprint` is not checked" category="" url=""
+unused CheckByteSlicePrinting/CheckByteSlicePrinting.go:5:6..0: "func fn is unused" category="" url=""

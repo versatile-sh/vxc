@@ -1,1 +1,2 @@
 ST1008 CheckErrorReturn/CheckErrorReturn.go:6:14..0: "error should be returned as the last argument" category="" url=""
+unused CheckErrorReturn/CheckErrorReturn.go:6:6..0: "func fn10 is unused" category="" url=""

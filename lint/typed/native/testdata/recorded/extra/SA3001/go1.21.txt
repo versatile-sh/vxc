@@ -13,5 +13,7 @@ ST1019 shapes/shapes_test.go:4:2..35: "package \"testing\" is being imported mor
 nilness shapes/shapes_test.go:27:4..0: "nil dereference in field selection" category="nilderef" url=""
 nilness shapes/shapes_test.go:29:4..0: "nil dereference in field selection" category="nilderef" url=""
 nilness shapes/shapes_test.go:31:4..0: "nil dereference in field selection" category="nilderef" url=""
+unused shapes/shapes.go:5:6..0: "func notATest is unused" category="" url=""
+unused shapes/shapes_test.go:46:6..0: "func generic is unused" category="" url=""
 varnamelen shapes/shapes_test.go:19:22..0: "parameter name 'b' is too short for the scope of its usage" category="" url=""
 wastedassign shapes/shapes_test.go:41:2..0: "assigned to n, but reassigned without using the value" category="" url=""

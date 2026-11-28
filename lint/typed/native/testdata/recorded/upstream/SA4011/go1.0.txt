@@ -12,4 +12,5 @@ unreachable CheckScopedBreak/CheckScopedBreak.go:21:2..422: "unreachable code" c
 unreachable CheckScopedBreak/CheckScopedBreak.go:36:2..591: "unreachable code" category="" url="" fix "Remove" [CheckScopedBreak/CheckScopedBreak.go:36:1..592 -> ""]
 unreachable CheckScopedBreak/CheckScopedBreak.go:47:2..681: "unreachable code" category="" url="" fix "Remove" [CheckScopedBreak/CheckScopedBreak.go:47:1..682 -> ""]
 unreachable CheckScopedBreak/CheckScopedBreak.go:58:1..742: "unreachable code" category="" url="" fix "Remove" [CheckScopedBreak/CheckScopedBreak.go:58:1..743 -> ""]
+unused CheckScopedBreak/CheckScopedBreak.go:3:6..0: "func fn is unused" category="" url=""
 varnamelen CheckScopedBreak/CheckScopedBreak.go:4:6..0: "variable name 'ch' is too short for the scope of its usage" category="" url=""

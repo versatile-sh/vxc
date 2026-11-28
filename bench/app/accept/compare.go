@@ -118,10 +118,11 @@ func newMigration(notes []Note) migration {
 }
 
 type comparer struct {
-	repo  string
-	known []knownRule
-	mig   migration
-	out   []Difference
+	repo   string
+	known  []knownRule
+	mig    migration
+	ported bool
+	out    []Difference
 }
 
 func (c *comparer) add(class, side string, f, other *Finding, detail string) {
@@ -161,14 +162,15 @@ func Compare(base, change Side, known []Known) (Comparison, error) {
 		return Comparison{}, err
 	}
 	c := &comparer{repo: base.Repo, known: rules}
-	if change.Side == SideMigrate {
+	if change.Side == SideMigrate && !slices.Contains(change.Overrides, noConfigNote) {
 		c.mig = newMigration(change.Notes)
+		c.ported = true
 	}
 	a, b, matched := exact(base.Lint.Findings, change.Lint.Findings)
 	a, b = c.pair(a, b, func(f Finding) string { return fmt.Sprintf("%s\x00%s\x00%d\x00%d", f.File, f.Linter, f.Line, f.Col) }, classMessage)
 	a, b = c.pair(a, b, func(f Finding) string { return f.File + "\x00" + f.Linter + "\x00" + f.Message }, classPosition)
 	for i := range a {
-		c.onlyBase(a[i], change.Side)
+		c.onlyBase(a[i])
 	}
 	for i := range b {
 		c.onlyChange(b[i], base.Lint.Presets, change.Side)
@@ -180,7 +182,7 @@ func Compare(base, change Side, known []Known) (Comparison, error) {
 	}
 	for _, s := range []Side{base, change} {
 		if f := Failures(s); len(f) > 0 {
-			c.addFile(classExit, "", s.Side+" failed: "+f[0])
+			c.addFile(classExit, "", s.Side+" failed: "+strings.Join(f[:min(2, len(f))], "; "))
 		}
 	}
 	if base.Lint.Exit != change.Lint.Exit {
@@ -240,13 +242,13 @@ func (c *comparer) formatterFindings(a, b []Finding, path string) {
 	}
 }
 
-func (c *comparer) onlyBase(f Finding, path string) {
+func (c *comparer) onlyBase(f Finding) {
 	switch {
 	case f.Generated:
 		c.add(classGenerated, SideGolangci, &f, nil, "in a generated file")
 	case f.Linter == "depguard" && strings.Contains(f.Message, "from list 'Main'"):
 		c.add(classDepguard, SideGolangci, &f, nil, "golangci-lint's depguard applies its default Main list when the config has no depguard rules")
-	case path == SideMigrate && !c.mig.ported[f.Linter]:
+	case c.ported && !c.mig.ported[f.Linter]:
 		c.add(classMissingLinter, SideGolangci, &f, nil, "vxc migrate did not port "+f.Linter)
 	case c.mig.partial[f.Linter]:
 		c.add(classIgnoredKey, SideGolangci, &f, nil, "vxc migrate ported "+f.Linter+" without some of its settings")

@@ -22,5 +22,7 @@ ST1000 CheckUnsafePrintf/CheckUnsafePrintf.go:1:1..11: "at least one file in a p
 errcheck CheckUnsafePrintf/CheckUnsafePrintf.go:17:13..0: "Error return value of `fmt.Fprintf` is not checked" category="" url=""
 errcheck CheckUnsafePrintf/CheckUnsafePrintf.go:18:13..0: "Error return value of `fmt.Fprintf` is not checked" category="" url=""
 errcheck CheckUnsafePrintf/CheckUnsafePrintf.go:47:12..0: "Error return value of `fmt.Errorf` is not checked" category="" url=""
+unused CheckUnsafePrintf/CheckUnsafePrintf.go:10:6..0: "func fn is unused" category="" url=""
+unused CheckUnsafePrintf/CheckUnsafePrintf.go:55:6..0: "func fn3 is unused" category="" url=""
 unusedresult CheckUnsafePrintf/CheckUnsafePrintf.go:47:2..1482: "result of fmt.Errorf call not used" category="" url=""
 varnamelen CheckUnsafePrintf/CheckUnsafePrintf.go:10:9..0: "parameter name 's' is too short for the scope of its usage" category="" url=""

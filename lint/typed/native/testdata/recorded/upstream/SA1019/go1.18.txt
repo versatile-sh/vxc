@@ -4,4 +4,6 @@ SA1019 CheckDeprecated/CheckDeprecated_generics.go:8:2..109: "(example.com/Check
 SA1019 CheckDeprecated/CheckDeprecated_generics.go:9:2..141: "(example.com/CheckDeprecated.assist.S[int]).Baz is deprecated: don't use me " category="" url=""
 ST1000 CheckDeprecated.assist/CheckDeprecatedassist_generics.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 ST1000 CheckDeprecated/CheckDeprecated_generics.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
+unused CheckDeprecated/CheckDeprecated_generics.go:15:6..0: "func tpCompositeLit is unused" category="" url=""
+unused CheckDeprecated/CheckDeprecated_generics.go:5:6..0: "func tpFn is unused" category="" url=""
 varnamelen CheckDeprecated/CheckDeprecated_generics.go:6:6..0: "variable name 'x' is too short for the scope of its usage" category="" url=""

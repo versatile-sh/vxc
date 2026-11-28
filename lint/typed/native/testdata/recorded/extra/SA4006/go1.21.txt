@@ -26,6 +26,16 @@ nlreturn lines/other.go:8:2..0: "return with no blank line before" category="" u
 nlreturn yacc/exact.go:6:2..0: "return with no blank line before" category="" url="" fix "" [yacc/exact.go:6:2..49 -> "\n"]
 nlreturn yacc/stringer.go:8:2..0: "return with no blank line before" category="" url="" fix "" [yacc/stringer.go:8:2..107 -> "\n"]
 nlreturn yacc/yacc.go:8:2..0: "return with no blank line before" category="" url="" fix "" [yacc/yacc.go:8:2..120 -> "\n"]
+unused flow/flow.go:10:6..0: "func get is unused" category="" url=""
+unused flow/flow.go:12:6..0: "func noReturn is unused" category="" url=""
+unused flow/flow.go:21:6..0: "func afterNoReturn is unused" category="" url=""
+unused flow/flow.go:30:6..0: "func loops is unused" category="" url=""
+unused flow/flow.go:45:6..0: "func closures is unused" category="" url=""
+unused flow/flow.go:56:6..0: "func incs is unused" category="" url=""
+unused flow/flow.go:65:6..0: "func switches is unused" category="" url=""
+unused flow/flow.go:96:6..0: "func multi is unused" category="" url=""
+unused lines/lines.go:11:6..0: "func fromOther is unused" category="" url=""
+unused lines/lines.go:4:6..0: "func fromGrammar is unused" category="" url=""
 varnamelen flow/flow.go:31:6..0: "variable name 'fs' is too short for the scope of its usage" category="" url=""
 varnamelen flow/flow.go:46:2..0: "variable name 'y' is too short for the scope of its usage" category="" url=""
 varnamelen flow/flow.go:47:2..0: "variable name 'f' is too short for the scope of its usage" category="" url=""

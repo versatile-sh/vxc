@@ -9,6 +9,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/diff"
 	"github.com/versatile-sh/vxc/kit/port"
+	"github.com/versatile-sh/vxc/lint/rules"
 )
 
 type newCodeFlags struct {
@@ -25,6 +26,15 @@ func (n *newCodeFlags) register(fs *flag.FlagSet) {
 	fs.StringVar(&n.patch, "new-from-patch", "", "report only findings on lines the unified patch at `path` adds")
 	fs.StringVar(&n.mergeBase, "new-from-merge-base", "", "report only findings on lines changed since the merge base of `rev` and HEAD")
 	fs.BoolVar(&n.wholeFiles, "whole-files", false, "with a -new flag, report findings anywhere in a changed file")
+}
+
+func (n *newCodeFlags) fromConfig(cfg *rules.Config) {
+	if cfg == nil || n.active() {
+		return
+	}
+	c := cfg.NewCode
+	n.onlyNew, n.rev, n.mergeBase, n.patch = c.New, c.FromRev, c.FromMergeBase, c.FromPatch
+	n.wholeFiles = n.wholeFiles || c.WholeFiles
 }
 
 func (n *newCodeFlags) active() bool {

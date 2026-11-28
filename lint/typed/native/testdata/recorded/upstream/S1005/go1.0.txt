@@ -14,6 +14,8 @@ nilness CheckUnnecessaryBlank/receive-blank.go:13:10..0: "receive from nil chann
 nilness CheckUnnecessaryBlank/receive-blank.go:13:16..0: "receive from nil channel" category="nilderef" url=""
 nilness CheckUnnecessaryBlank/receive-blank.go:5:2..0: "receive from nil channel" category="nilderef" url=""
 nilness CheckUnnecessaryBlank/receive-blank.go:6:6..0: "receive from nil channel" category="nilderef" url=""
+unused CheckUnnecessaryBlank/LintBlankOK.go:3:6..0: "func fn is unused" category="" url=""
+unused CheckUnnecessaryBlank/receive-blank.go:3:6..0: "func fn2 is unused" category="" url=""
 varnamelen CheckUnnecessaryBlank/receive-blank.go:4:6..0: "variable name 'ch' is too short for the scope of its usage" category="" url=""
 wastedassign CheckUnnecessaryBlank/LintBlankOK.go:8:2..0: "assigned to x, but reassigned without using the value" category="" url=""
 wastedassign CheckUnnecessaryBlank/LintBlankOK.go:9:2..0: "assigned to x, but reassigned without using the value" category="" url=""

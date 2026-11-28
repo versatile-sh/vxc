@@ -11,5 +11,12 @@ nlreturn CheckInfiniteRecursion/CheckInfiniteRecursion.go:6:2..0: "return with n
 unparam CheckInfiniteRecursion/CheckInfiniteRecursion.go:28:10..0: "fn4 - p is unused" category="" url=""
 unparam CheckInfiniteRecursion/CheckInfiniteRecursion.go:39:10..0: "fn5 - p is unused" category="" url=""
 unreachable CheckInfiniteRecursion/CheckInfiniteRecursion.go:6:2..115: "unreachable code" category="" url="" fix "Remove" [CheckInfiniteRecursion/CheckInfiniteRecursion.go:6:1..116 -> ""]
+unused CheckInfiniteRecursion/CheckInfiniteRecursion.go:17:6..0: "func fn3 is unused" category="" url=""
+unused CheckInfiniteRecursion/CheckInfiniteRecursion.go:28:6..0: "func fn4 is unused" category="" url=""
+unused CheckInfiniteRecursion/CheckInfiniteRecursion.go:39:6..0: "func fn5 is unused" category="" url=""
+unused CheckInfiniteRecursion/CheckInfiniteRecursion.go:3:6..0: "func fn1 is unused" category="" url=""
+unused CheckInfiniteRecursion/CheckInfiniteRecursion.go:47:6..0: "func fn6 is unused" category="" url=""
+unused CheckInfiniteRecursion/CheckInfiniteRecursion.go:71:6..0: "func fn7 is unused" category="" url=""
+unused CheckInfiniteRecursion/CheckInfiniteRecursion.go:9:6..0: "func fn2 is unused" category="" url=""
 varnamelen CheckInfiniteRecursion/CheckInfiniteRecursion.go:17:10..0: "parameter name 'x' is too short for the scope of its usage" category="" url=""
 varnamelen CheckInfiniteRecursion/CheckInfiniteRecursion.go:28:18..0: "parameter name 'n' is too short for the scope of its usage" category="" url=""

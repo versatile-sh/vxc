@@ -15,6 +15,12 @@ ST1023 CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:26:8..
 ST1023 CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:29:8..781: "should omit type bool from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:29:8..781 -> ""]
 ST1023 CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:30:8..847: "should omit type string from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:30:8..847 -> ""]
 ST1023 CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:31:8..912: "should omit type MyInt from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:31:8..912 -> ""]
+unused CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:13:6..0: "func gen1 is unused" category="" url=""
+unused CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:14:6..0: "func gen2 is unused" category="" url=""
+unused CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:15:6..0: "func gen3 is unused" category="" url=""
+unused CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:18:5..0: "var a is unused" category="" url=""
+unused CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:20:6..0: "func fn is unused" category="" url=""
+unused CheckRedundantTypeInDeclaration_syscall/CheckRedundantTypeInDeclaration_syscall.go:5:6..0: "func fn is unused" category="" url=""
 varnamelen CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:11:7..0: "constant name 'Y' is too short for the scope of its usage" category="" url=""
 varnamelen CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:11:7..0: "constant name 'Y' is too short for the scope of its usage" category="" url=""
 varnamelen CheckRedundantTypeInDeclaration/CheckRedundantTypeInDeclaration.go:11:7..0: "constant name 'Y' is too short for the scope of its usage" category="" url=""

@@ -1,3 +1,4 @@
 SA3001 CheckBenchmarkN/CheckBenchmarkN.go:7:2..70: "should not assign to b.N" category="" url=""
 ST1000 CheckBenchmarkN/CheckBenchmarkN.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
 nilness CheckBenchmarkN/CheckBenchmarkN.go:7:4..0: "nil dereference in field selection" category="nilderef" url=""
+unused CheckBenchmarkN/CheckBenchmarkN.go:5:6..0: "func foo is unused" category="" url=""

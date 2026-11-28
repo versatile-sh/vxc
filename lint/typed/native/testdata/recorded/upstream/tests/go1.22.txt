@@ -51,3 +51,4 @@ tests typeparams/typeparams_test.go:16:6..571: "TesttypeParam has malformed name
 tests typeparams/typeparams_test.go:17:24..773: "BenchmarktypeParam has type parameters: it will not be run by go test as a BenchmarkXXX function" category="" url=""
 tests typeparams/typeparams_test.go:17:6..767: "BenchmarktypeParam has malformed name: first letter after 'Benchmark' must not be lowercase" category="" url=""
 tests typeparams/typeparams_test.go:19:1..0: "ExampleZero should not have type params" category="" url=""
+unused a/a_test.go:96:6..0: "func nonTest is unused" category="" url=""

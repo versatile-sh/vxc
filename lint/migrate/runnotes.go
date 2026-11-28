@@ -39,9 +39,6 @@ func (p *plan) keyNotes(d *doc, m map[string]any, source string) {
 		p.formatNotes(d, d.obj(d.obj(m, "output"), "formats"), source)
 		return
 	}
-	if len(d.strs(issues, "include")) > 0 {
-		p.add(source, "issues.include", "", Unsupported, "vxlint applies only the revive comments exclusions of golangci-lint 1.64, so include re-enables nothing")
-	}
 	if len(d.list(d.obj(m, "output"), "formats")) > 0 {
 		p.add(source, "output.formats", "", Unsupported, "vxlint prints one format to stdout, chosen with -format")
 	}

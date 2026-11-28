@@ -15,3 +15,4 @@ nilness checkStdlibUsageSeeker/checkStdlibUsageSeeker.go:20:8..0: "nil dereferen
 nilness checkStdlibUsageSeeker/checkStdlibUsageSeeker.go:21:8..0: "nil dereference in dynamic method call" category="nilderef" url=""
 nilness checkStdlibUsageSeeker/checkStdlibUsageSeeker.go:22:8..0: "nil dereference in dynamic method call" category="nilderef" url=""
 nilness checkStdlibUsageSeeker/checkStdlibUsageSeeker.go:23:8..0: "nil dereference in dynamic method call" category="nilderef" url=""
+unused checkStdlibUsageSeeker/checkStdlibUsageSeeker.go:16:6..0: "func fn is unused" category="" url=""

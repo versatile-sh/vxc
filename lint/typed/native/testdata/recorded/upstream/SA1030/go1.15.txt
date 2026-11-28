@@ -9,3 +9,4 @@ errcheck CheckStrconv/CheckStrconv.go:10:22..0: "Error return value of `strconv.
 errcheck CheckStrconv/CheckStrconv.go:11:22..0: "Error return value of `strconv.ParseComplex` is not checked" category="" url=""
 errcheck CheckStrconv/CheckStrconv.go:8:22..0: "Error return value of `strconv.ParseComplex` is not checked" category="" url=""
 errcheck CheckStrconv/CheckStrconv.go:9:22..0: "Error return value of `strconv.ParseComplex` is not checked" category="" url=""
+unused CheckStrconv/CheckStrconv.go:7:6..0: "func fn is unused" category="" url=""
