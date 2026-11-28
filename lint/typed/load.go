@@ -152,6 +152,7 @@ func (g GoList) Compile(ctx context.Context, dir string, paths []string) (map[st
 // CompileError reports the packages whose cgo preprocessing failed; Compile still returns the packages that succeeded.
 type CompileError struct{ Packages map[string]string }
 
+// Error names every package whose cgo preprocessing failed, with the first failure's text.
 func (e *CompileError) Error() string {
 	var first string
 	for _, p := range slices.Sorted(maps.Keys(e.Packages)) {

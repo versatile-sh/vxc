@@ -288,9 +288,9 @@ func cgoImplicit(p *Package) []string {
 	return out
 }
 
-// compileCgo preprocesses every module cgo package so a dependency's C-derived constants have types; a dependency that
-// fails keeps the C-less fallback, an analyzed package must succeed.
 func (g *graph) compileCgo(ctx context.Context) []error {
+	// Preprocesses every module cgo package so a dependency's C-derived constants have types; a dependency that fails keeps
+	// the C-less fallback, an analyzed package must succeed.
 	var need, deps []*node
 	for _, n := range g.nodes {
 		switch {
