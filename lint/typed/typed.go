@@ -86,11 +86,12 @@ type Stats struct {
 
 // Result is the outcome of a run: findings sorted and deduplicated, errors that make the verdict unusable, and stats.
 type Result struct {
-	Findings []port.Finding
-	Checked  []string
-	Errors   []error
-	CacheErr error
-	Stats    Stats
+	Findings   []port.Finding
+	Checked    []string
+	Errors     []error
+	CacheErr   error
+	Stats      Stats
+	uncompiled bool
 }
 
 // Run loads the packages of opts.Patterns, checks each along the import graph and returns the findings of the roots.
@@ -122,7 +123,7 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 		}
 	}
 	res, err := runGraph(ctx, env, pkgs, opts)
-	if memoOK && err == nil && len(res.Errors) == 0 && res.CacheErr == nil {
+	if memoOK && err == nil && len(res.Errors) == 0 && res.CacheErr == nil && !res.uncompiled {
 		if err := saveMemo(opts.Store, memo, res); err != nil {
 			res.CacheErr = err
 		}
@@ -167,20 +168,21 @@ const (
 func (m mode) String() string { return [...]string{"sig", "facts", "full"}[m] }
 
 type graph struct {
-	confs   *confDigests
-	env     Env
-	opts    Options
-	nodes   []*node
-	byID    map[string]*node
-	byTypes sync.Map
-	facts   []*analysis.Analyzer
-	roots   int
-	mu      sync.Mutex
-	errs    []failure
-	stats   Stats
-	report  map[*analysis.Analyzer]string
-	budget  *budget
-	fset    *token.FileSet
+	confs      *confDigests
+	env        Env
+	opts       Options
+	nodes      []*node
+	byID       map[string]*node
+	byTypes    sync.Map
+	facts      []*analysis.Analyzer
+	roots      int
+	uncompiled bool
+	mu         sync.Mutex
+	errs       []failure
+	stats      Stats
+	report     map[*analysis.Analyzer]string
+	budget     *budget
+	fset       *token.FileSet
 
 	factTypes map[string]reflect.Type
 	factsKey  string
@@ -287,34 +289,59 @@ func cgoImplicit(p *Package) []string {
 }
 
 func (g *graph) compileCgo(ctx context.Context) []error {
-	var need []*node
-	var paths []string
+	var need, deps []*node
 	for _, n := range g.nodes {
-		if n.mode == modeFull && len(n.pkg.CgoFiles) > 0 {
+		switch {
+		case len(n.pkg.CgoFiles) == 0:
+		case n.mode == modeFull:
 			need = append(need, n)
-			if !slices.Contains(paths, n.pkg.Path()) {
-				paths = append(paths, n.pkg.Path())
-			}
+		case !n.pkg.Standard:
+			deps = append(deps, n)
 		}
 	}
-	if len(need) == 0 {
+	if len(need) == 0 && len(deps) == 0 {
 		return nil
 	}
 	c, ok := g.opts.Loader.(Compiler)
 	if !ok {
+		if len(need) == 0 {
+			return nil
+		}
 		return []error{fmt.Errorf("%s: cgo files need the cgo preprocessor, which this loader cannot run; set CGO_ENABLED=0 to check the pure Go files", need[0].pkg.ID)}
 	}
-	compiled, err := c.Compile(ctx, g.opts.Dir, paths)
-	if err != nil {
-		return []error{fmt.Errorf("cgo preprocessing: %w", err)}
-	}
-	for _, n := range need {
-		n.pkg.Compiled = compiled[n.pkg.ID]
-		if len(n.pkg.Compiled) == 0 {
-			return []error{fmt.Errorf("%s: the cgo preprocessor returned no files", n.pkg.ID)}
+	nodes := append(need[:len(need):len(need)], deps...)
+	var paths []string
+	for _, n := range nodes {
+		if !slices.Contains(paths, n.pkg.Path()) {
+			paths = append(paths, n.pkg.Path())
 		}
 	}
-	return nil
+	compiled, err := c.Compile(ctx, g.opts.Dir, paths)
+	var failed *CompileError
+	if err != nil && !errors.As(err, &failed) {
+		if len(need) == 0 {
+			g.uncompiled = true
+			return nil
+		}
+		return []error{fmt.Errorf("cgo preprocessing: %w", err)}
+	}
+	var errs []error
+	for _, n := range nodes {
+		if files := compiled[n.pkg.ID]; len(files) > 0 {
+			n.pkg.Compiled = files
+			continue
+		}
+		if slices.Contains(need, n) {
+			msg := "the cgo preprocessor returned no files"
+			if failed != nil && failed.Packages[n.pkg.Path()] != "" {
+				msg = failed.Packages[n.pkg.Path()]
+			}
+			errs = append(errs, fmt.Errorf("cgo preprocessing: %s: %s", n.pkg.ID, msg))
+			continue
+		}
+		g.uncompiled = true
+	}
+	return errs
 }
 
 func (g *graph) contextcheckScope(pkgs []*Package) func(string) bool {
@@ -457,7 +484,7 @@ func (g *graph) result() Result {
 		}
 	}
 	slices.Sort(checked)
-	r := Result{Findings: out, Checked: checked, Errors: sorted(g.errs), Stats: g.stats}
+	r := Result{Findings: out, Checked: checked, Errors: sorted(g.errs), Stats: g.stats, uncompiled: g.uncompiled}
 	if e := g.cacheErr.Load(); e != nil {
 		r.CacheErr = *e
 	}
