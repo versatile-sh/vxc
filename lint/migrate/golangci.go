@@ -241,6 +241,16 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	return kind
 }
 
+func newCode(d *doc, issues map[string]any) NewCode {
+	return NewCode{
+		New:        flagOr(d, issues, "new", false),
+		Rev:        d.str(issues, "new-from-rev"),
+		Patch:      d.str(issues, "new-from-patch"),
+		MergeBase:  d.str(issues, "new-from-merge-base"),
+		WholeFiles: flagOr(d, issues, "whole-files", false),
+	}
+}
+
 func (p *plan) maxSameIssues(issues map[string]any, source string) {
 	n, set := 3, false
 	switch v := issues["max-same-issues"].(type) {

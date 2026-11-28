@@ -34,6 +34,7 @@ type delegation struct {
 	peerLinters []string
 	base        string
 	output      migrate.Output
+	newCode     migrate.NewCode
 }
 
 type golangciIssue struct {

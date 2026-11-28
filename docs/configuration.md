@@ -473,6 +473,8 @@ Four flags report only the findings on lines a change adds, with the semantics o
 | `-new-from-patch file` | Added by the unified patch in `file` (`git diff` output); untracked files do not count |
 | `-new` | The unstaged and untracked changes; with none, the last commit (`HEAD~`). Staged-only changes are skipped, as in golangci-lint; in CI prefer `-new-from-rev HEAD~` |
 
+A golangci-lint config read through (`-config`, or a `.golangci.yml`) applies its `issues.new`, `new-from-rev`, `new-from-patch`, `new-from-merge-base` and `whole-files` when no `-new*` flag is given, so a config with `issues.new: true` reports nothing on a clean checkout, as golangci-lint does.
+
 `-whole-files` widens each of them to every line of a changed file. Paths in the patch are relative to the current directory, as `git diff --relative` writes them, and a renamed file counts only its changed lines, as git's rename detection reports them. Git runs in the current directory; outside a work tree only `-new-from-patch` works. The filter applies to the typed analyzers' findings too.
 
 The syntax rules lint only the folders that hold a changed file, so a small change in a large module costs little: a syntax rule's finding can only land in the folder it checks, so the result is the full run filtered by line. The typed analyzers still check the whole module and are filtered afterwards. The filter agrees with golangci-lint's (golangci/revgrep v0.8.0) on every line of a corpus's last 100 commits (`mise run parity-diff`), with one known divergence listed in `lint/DIVERGENCES.md`.

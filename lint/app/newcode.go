@@ -9,6 +9,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/diff"
 	"github.com/versatile-sh/vxc/kit/port"
+	"github.com/versatile-sh/vxc/lint/migrate"
 )
 
 type newCodeFlags struct {
@@ -25,6 +26,13 @@ func (n *newCodeFlags) register(fs *flag.FlagSet) {
 	fs.StringVar(&n.patch, "new-from-patch", "", "report only findings on lines the unified patch at `path` adds")
 	fs.StringVar(&n.mergeBase, "new-from-merge-base", "", "report only findings on lines changed since the merge base of `rev` and HEAD")
 	fs.BoolVar(&n.wholeFiles, "whole-files", false, "with a -new flag, report findings anywhere in a changed file")
+}
+
+func (n *newCodeFlags) adopt(c migrate.NewCode) {
+	if n.active() {
+		return
+	}
+	n.onlyNew, n.rev, n.patch, n.mergeBase, n.wholeFiles = c.New, c.Rev, c.Patch, c.MergeBase, c.WholeFiles
 }
 
 func (n *newCodeFlags) active() bool {

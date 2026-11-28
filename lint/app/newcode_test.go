@@ -57,3 +57,32 @@ func TestNewCodeFlagsAreExclusive(t *testing.T) {
 		t.Fatalf("err = %v, want a usage error", err)
 	}
 }
+
+func lintWithGolangciIssues(t *testing.T, issues string) (string, error) {
+	t.Helper()
+	dir := module(t)
+	cfg := "version: \"2\"\nlinters:\n  default: none\n  enable: [revive]\n" + issues
+	for name, body := range map[string]string{
+		".golangci.yml": cfg,
+		"change.patch":  "--- a/m.go\n+++ b/m.go\n@@ -1,0 +2,1 @@\n+package m\n",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Chdir(dir)
+	var out bytes.Buffer
+	err := app.Lint([]string{"-delegate=false", "."}, &out, &bytes.Buffer{})
+	return out.String(), err
+}
+
+func TestGolangciIssuesNewFromPatchLimitsTheRunLikeTheFlag(t *testing.T) {
+	out, err := lintWithGolangciIssues(t, "")
+	if !errors.Is(err, app.ErrFindings) || out == "" {
+		t.Fatalf("without the option: err=%v out=%q", err, out)
+	}
+	out, err = lintWithGolangciIssues(t, "issues:\n  new-from-patch: change.patch\n")
+	if err != nil || out != "" {
+		t.Fatalf("with issues.new-from-patch: err=%v out=%q", err, out)
+	}
+}

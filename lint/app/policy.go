@@ -142,7 +142,7 @@ func readThrough(dir, modRoot, file string, native bool, warn io.Writer) (*rules
 	if err == nil {
 		err = migrate.WatchUnused(cfg, src, res)
 	}
-	return cfg, &delegation{config: src, linters: delegate, formatters: formatters, generated: res.Generated, exitCode: res.ExitCode, timeout: res.Timeout, output: res.Output, peerLinters: itemLinters(res.Items), base: res.Base}, err
+	return cfg, &delegation{config: src, linters: delegate, formatters: formatters, generated: res.Generated, exitCode: res.ExitCode, timeout: res.Timeout, output: res.Output, newCode: res.NewCode, peerLinters: itemLinters(res.Items), base: res.Base}, err
 }
 
 func itemLinters(items []migrate.Item) []string {

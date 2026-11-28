@@ -41,6 +41,7 @@ type Result struct {
 	ExitCode int           `json:"-"`
 	Timeout  time.Duration `json:"-"`
 	Output   Output        `json:"-"`
+	NewCode  NewCode       `json:"-"`
 	Config   string        `json:"config"`
 	Written  bool          `json:"written"`
 	abs      string
@@ -49,6 +50,16 @@ type Result struct {
 	Generated string `json:"-"`
 	// Base is the folder golangci-lint names files relative to (run.relative-path-mode), else empty.
 	Base string `json:"-"`
+}
+
+// NewCode is the golangci-lint issues options that keep only findings on changed lines (issues.new, new-from-rev,
+// new-from-patch, new-from-merge-base, whole-files).
+type NewCode struct {
+	New        bool
+	Rev        string
+	Patch      string
+	MergeBase  string
+	WholeFiles bool
 }
 
 // Counts totals the report by status.
@@ -252,6 +263,7 @@ func migrateAt(dir, modRoot string, always bool, file string) (*Result, error) {
 			res.ExitCode = p.run(d, m, s)
 			res.Timeout = p.timeout
 			res.Output = p.output(d, m, s)
+			res.NewCode = newCode(d, d.obj(m, "issues"))
 			return kind, nil
 		})
 		if err != nil {
