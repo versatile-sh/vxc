@@ -83,6 +83,8 @@ No golangci-lint code (GPL-3.0) was copied: vxfmt's file selection, formatter or
 migrate were written from its documentation, from reading its source for behaviour, and from black-box runs of
 golangci-lint 2.15.0; only the generated-file marker strings are reproduced, for identical file selection.
 
+lint/migrate/run.go (Go version trimming and checking): reimplemented clean-room from a behaviour specification; no upstream code was used.
+
 lint/typed/errstring/ and lint/typed/noskipenv/, with their fixtures under testdata/, are the errstring and noskipenv
 analyzers of go-lint (https://github.com/versatile-sh/go-lint, v0.4.1), MIT License, Copyright (c) 2026 Versatile
 (versatile.sh). The analyzers are unchanged except that errstring reads the test and generated status of a file directly
