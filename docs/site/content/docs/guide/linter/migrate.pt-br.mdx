@@ -6,7 +6,7 @@ source: "docs/configuration.md"
 
 {/* i18n-meta:a3075b3be9b5 */}
 
-{/* i18n-section:23ddf38c69fa */}
+{/* i18n-section:ea0efbf54320 */}
 
 `vxlint migrate [dir]` lê a configuração de outros linters do Go e imprime o `.vxlint.yml` que reproduz o que o vxlint suporta, com um relatório. Ele só lê configurações: nunca as edita nem apaga, e não mexe em scripts, CI ou código-fonte.
 
@@ -28,7 +28,7 @@ Ele procura em `dir` e na raiz do módulo, e em `.config/lint/` de cada um, por 
 | `forbidigo` | `forbid-call` | Padrões e mensagens de `forbid`. Parcial com `analyze-types` (o pacote é resolvido pelo nome de importação) ou um filtro `pkg`; os padrões padrão também nomeiam builtins que não são casados |
 | `depguard` | `import-policy` | Completo: `rules` com `list-mode`, `files`, `allow` e `deny`, e `run.relative-path-mode`, decodificados como o golangci-lint os decodifica (um nome em minúsculas, uma string como lista de um item, números como strings, chaves desconhecidas ignoradas); uma regra `{}` ou nula é descartada, e nenhuma regra é a `Main` implícita do golangci-lint 2.15.0 (só a biblioteca padrão pode ser importada, em todos os arquivos), também num arquivo da versão 1. Um arquivo da versão 1 com uma lista `packages` ainda é lido como listas de `deny-import` |
 | `lll` | `max-line-length` | Completo: `line-length` e `tab-width`, lidos como o golangci-lint os lê (um número entre aspas, hexadecimal ou decimal, um decimal truncado para inteiro, `true` como 1, uma string vazia como 0, um valor além de int64 como o int64 mínimo); um valor que não é número, ou um `tab-width` negativo, é um erro de configuração |
-| `revive` (`exported`, `package-comments`), `godoclint`, `stylecheck` ou `staticcheck` com ST1000, ST1020, ST1021 ou ST1022 | `doc-comment` | Parcial: o vxlint quer no máximo duas linhas e proíbe comentários inline |
+| `staticcheck.conf` | nenhum | Não migrado: continue rodando o staticcheck. Seus ST1000, ST1020, ST1021 e ST1022 nunca ativam o `doc-comment`, que também reporta doc comments longos e todo comentário inline |
 | `govet` | `typed:` copylocks, errorsas, lostcancel, nilness, printf, unusedresult | Os analisadores que o vxlint roda, a partir de `enable-all`, `disable-all`, `enable` e `disable` (o conjunto padrão dá os cinco do padrão do `go vet`); Parcial, a menos que `disable-all` ative só esses |
 | `staticcheck` | `typed: [staticcheck]`, ou as checagens SA listadas | As checagens SA de `checks` (padrão: todas); Parcial no golangci-lint v2, cujo staticcheck também roda as checagens S, ST e QF |
 | `nonamedreturns` | `named-result` | `report-error-in-defer` e `allow-unused-named-returns`, decodificados como o golangci-lint decodifica um booleano (uma string que `strconv.ParseBool` rejeita é um erro de configuração). Os nomes de tipo na mensagem são resolvidos só pelo arquivo |
